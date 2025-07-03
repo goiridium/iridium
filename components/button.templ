@@ -1,0 +1,44 @@
+package components
+
+type IButton interface {
+    IFormComponent
+    colour()
+    icon()
+    mode()
+}
+
+type Button struct{
+    IComponent
+    message string
+    mode string
+    icon string
+}
+
+func NewButton() *Button{
+    return &Button{}
+}
+
+func (b *Button) SetMessage(m string) *Button{
+    b.message = m
+    return b
+}
+
+func (b *Button) SetIcon(i string) *Button {
+    b.icon = i
+    return b
+}
+
+func (b *Button) SetMode(m string) *Button{
+    b.mode = m
+    return b
+}
+
+func (b *Button) Render() templ.Component {
+    return Component(b)
+}
+
+templ Component(b *Button) {
+    <button class={b.mode}>
+        {b.message}
+    </button>
+}
