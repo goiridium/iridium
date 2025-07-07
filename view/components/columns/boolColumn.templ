@@ -1,0 +1,34 @@
+package table
+
+type BooleanColumn struct {
+	TextColumn
+}
+
+func NewBooleanColumn(key, label string) *BooleanColumn {
+	return &BooleanColumn{
+		TextColumn: *NewTextColumn(key, label),
+	}
+}
+
+func (c *BooleanColumn) Render(data interface{}) templ.Component {
+	value := c.extractValue(data)
+	boolValue, ok := value.(bool)
+	if !ok {
+		return booleanColumnComponent(false)
+	}
+	return booleanColumnComponent(boolValue)
+}
+
+templ booleanColumnComponent(value bool) {
+	<td class="px-4 py-2 text-sm">
+		if value {
+			<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+				✓ Yes
+			</span>
+		} else {
+			<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
+				✗ No
+			</span>
+		}
+	</td>
+}
