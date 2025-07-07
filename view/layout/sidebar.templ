@@ -1,7 +1,7 @@
 package layout
 
 templ SideBar() {
-	<aside id="sidebar" class="sidebar" data-side="left" aria-hidden="false" data-sidebar-initialized="true">
+	<aside id="sidebar" class="sidebar" data-side="left" data-sidebar-initialized="true" :aria-hidden="!showSideBar">
 		<nav aria-label="Sidebar navigation">
 			<header>
 				<a href="/" class="btn-ghost p-2 h-12 w-full justify-start" aria-current="page">
