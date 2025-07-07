@@ -1,6 +1,8 @@
 package layout
 
-templ Root(){
+import "iridium/admin"
+
+templ Root(panel admin.AdminPanel){
     <!DOCTYPE html>
     <html lang="en" class="dark">
     <head>
@@ -30,9 +32,12 @@ templ Root(){
         </script>
     </head>
     <body>
-        <div x-data="{showSideBar: false}">
-            @SideBar()
-            @Content()
+        <div x-data="{showSideBar: true}">
+            @SideBar(panel)
+            <main>
+                @Header()
+                @Content()
+            </main>
         </div>
     </body>
     </html>
