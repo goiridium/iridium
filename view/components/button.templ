@@ -1,14 +1,16 @@
 package components
 
+import "iridium/view"
+
 type IButton interface {
-    IFormComponent
+    view.IFormComponent
     colour()
     icon()
     mode()
 }
 
 type Button struct{
-    IComponent
+    view.IComponent
     message string
     mode string
     icon string

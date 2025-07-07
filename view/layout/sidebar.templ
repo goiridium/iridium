@@ -1,0 +1,79 @@
+package layout
+
+templ SideBar() {
+	<aside id="sidebar" class="sidebar" data-side="left" aria-hidden="false" data-sidebar-initialized="true">
+		<nav aria-label="Sidebar navigation">
+			<header>
+				<a href="/" class="btn-ghost p-2 h-12 w-full justify-start" aria-current="page">
+					<div class="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
+						<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" class="h-4 w-4">
+							<rect width="256" height="256" fill="none"></rect>
+							<line x1="208" y1="128" x2="128" y2="208" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32"></line>
+							<line x1="192" y1="40" x2="40" y2="192" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32"></line>
+						</svg>
+					</div>
+					<div class="grid flex-1 text-left text-sm leading-tight">
+						<span class="truncate font-medium">Basecoat</span>
+						<span class="truncate text-xs">v0.2.8</span>
+					</div>
+				</a>
+			</header>
+			<section class="scrollbar">
+				<div role="group" aria-labelledby="group-label-sidebar-content-1">
+					<h3 id="group-label-sidebar-content-1">Getting started</h3>
+					<ul>
+						<li>
+							<a href="/introduction" hx-boost="true" hx-select="#content" hx-target="#content" hx-swap="outerHTML">
+								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+									<circle cx="12" cy="12" r="10"></circle>
+									<path d="M12 16v-4"></path>
+									<path d="M12 8h.01"></path>
+								</svg>
+								<span>Introduction</span>
+							</a>
+						</li>
+					</ul>
+				</div>
+				<div role="group" aria-labelledby="group-label-sidebar-content-2">
+					<h3 id="group-label-sidebar-content-2">Components</h3>
+					<ul>
+						<li>
+							<a href="/components/accordion" hx-boost="true" hx-select="#content" hx-target="#content" hx-swap="outerHTML">
+								<span>Accordion</span>
+							</a>
+						</li>
+					</ul>
+				</div>
+			</section>
+			<footer>
+				<div id="popover-560536" class="popover" data-popover-initialized="true">
+					<button id="popover-560536-trigger" type="button" aria-expanded="false" aria-controls="popover-560536-popover" class="btn-ghost p-2 h-12 w-full flex items-center justify-start" data-keep-mobile-sidebar-open="">
+						<img src="https://github.com/hunvreus.png" class="rounded-lg shrink-0 size-8">
+						<div class="grid flex-1 text-left text-sm leading-tight">
+							<span class="truncate font-medium">Ronan Berder</span>
+							<span class="truncate text-xs">"@hunvreus"</span>
+						</div>
+						<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+							<path d="m7 15 5 5 5-5"></path>
+							<path d="m7 9 5-5 5 5"></path>
+						</svg>
+					</button>
+					<div id="popover-560536-popover" data-popover="" aria-hidden="true" data-side="top" class="w-[271px] md:w-[239px]">
+						<div class="grid gap-4">
+							<header class="grid gap-1.5">
+								<h2 class="font-semibold">I hope you like Basecoat...</h2>
+								<p class="text-muted-foreground text-sm">
+									My name is <a href="https://ronanberder.com" target="_blank" aria-current="page">Ronan</a> and I made this (and <a class="underline underline-offset-4" href="https://pagescms.org" target="_target" aria-current="page">other things</a>). If you find it useful, please consider sponsoring me on GitHub or following me on X.
+								</p>
+							</header>
+							<footer class="grid gap-2">
+								<a href="https://github.com/sponsors/hunvreus" class="btn-sm" target="_blank">Sponsor me on GitHub</a>
+								<a href="https://x.com/hunvreus" class="btn-sm-outline" target="_blank">Follow me on X</a>
+							</footer>
+						</div>
+					</div>
+				</div>
+			</footer>
+		</nav>
+	</aside>
+}
