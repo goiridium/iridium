@@ -9,6 +9,7 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 import "iridium/admin"
+import "iridium/view/utils"
 
 func SideBar(panel admin.AdminPanel) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
@@ -43,31 +44,39 @@ func SideBar(panel admin.AdminPanel) templ.Component {
 			var templ_7745c5c3_Var2 templ.SafeURL
 			templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinURLErrs("/admin/" + slug)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/layout/sidebar.templ`, Line: 29, Col: 57}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/layout/sidebar.templ`, Line: 30, Col: 57}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "\" hx-boost=\"true\" hx-target=\"#content\" hx-swap=\"outerHTML\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"></circle> <path d=\"M12 16v-4\"></path> <path d=\"M12 8h.01\"></path></svg> <span>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "\" hx-boost=\"true\" hx-target=\"#content\" hx-swap=\"outerHTML\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = utils.Icon(resource.GetIcon(), utils.IconProps{Size: "lg"}).Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<span>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var3 string
 			templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(resource.GetName())
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/layout/sidebar.templ`, Line: 35, Col: 61}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/layout/sidebar.templ`, Line: 32, Col: 61}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</span></a>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</span></a>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</li></ul></div><div role=\"group\" aria-labelledby=\"group-label-sidebar-content-2\"><h3 id=\"group-label-sidebar-content-2\">Components</h3><ul><li><a href=\"/components/accordion\" hx-boost=\"true\" hx-select=\"#content\" hx-target=\"#content\" hx-swap=\"outerHTML\"><span>Accordion</span></a></li></ul></div></section><footer><div id=\"popover-560536\" class=\"popover\" data-popover-initialized=\"true\"><button id=\"popover-560536-trigger\" type=\"button\" aria-expanded=\"false\" aria-controls=\"popover-560536-popover\" class=\"btn-ghost p-2 h-12 w-full flex items-center justify-start\" data-keep-mobile-sidebar-open=\"\"><img src=\"https://github.com/hunvreus.png\" class=\"rounded-lg shrink-0 size-8\"><div class=\"grid flex-1 text-left text-sm leading-tight\"><span class=\"truncate font-medium\">Ronan Berder</span> <span class=\"truncate text-xs\">\"@hunvreus\"</span></div><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m7 15 5 5 5-5\"></path> <path d=\"m7 9 5-5 5 5\"></path></svg></button><div id=\"popover-560536-popover\" data-popover=\"\" aria-hidden=\"true\" data-side=\"top\" class=\"w-[271px] md:w-[239px]\"><div class=\"grid gap-4\"><header class=\"grid gap-1.5\"><h2 class=\"font-semibold\">I hope you like Basecoat...</h2><p class=\"text-muted-foreground text-sm\">My name is <a href=\"https://ronanberder.com\" target=\"_blank\" aria-current=\"page\">Ronan</a> and I made this (and <a class=\"underline underline-offset-4\" href=\"https://pagescms.org\" target=\"_target\" aria-current=\"page\">other things</a>). If you find it useful, please consider sponsoring me on GitHub or following me on X.</p></header><footer class=\"grid gap-2\"><a href=\"https://github.com/sponsors/hunvreus\" class=\"btn-sm\" target=\"_blank\">Sponsor me on GitHub</a> <a href=\"https://x.com/hunvreus\" class=\"btn-sm-outline\" target=\"_blank\">Follow me on X</a></footer></div></div></div></footer></nav></aside>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "</li></ul></div><div role=\"group\" aria-labelledby=\"group-label-sidebar-content-2\"><h3 id=\"group-label-sidebar-content-2\">Components</h3><ul><li><a href=\"/components/accordion\" hx-boost=\"true\" hx-select=\"#content\" hx-target=\"#content\" hx-swap=\"outerHTML\"><span>Accordion</span></a></li></ul></div></section><footer><div id=\"popover-560536\" class=\"popover\" data-popover-initialized=\"true\"><button id=\"popover-560536-trigger\" type=\"button\" aria-expanded=\"false\" aria-controls=\"popover-560536-popover\" class=\"btn-ghost p-2 h-12 w-full flex items-center justify-start\" data-keep-mobile-sidebar-open=\"\"><img src=\"https://github.com/hunvreus.png\" class=\"rounded-lg shrink-0 size-8\"><div class=\"grid flex-1 text-left text-sm leading-tight\"><span class=\"truncate font-medium\">Ronan Berder</span> <span class=\"truncate text-xs\">\"@hunvreus\"</span></div><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m7 15 5 5 5-5\"></path> <path d=\"m7 9 5-5 5 5\"></path></svg></button><div id=\"popover-560536-popover\" data-popover=\"\" aria-hidden=\"true\" data-side=\"top\" class=\"w-[271px] md:w-[239px]\"><div class=\"grid gap-4\"><header class=\"grid gap-1.5\"><h2 class=\"font-semibold\">I hope you like Basecoat...</h2><p class=\"text-muted-foreground text-sm\">My name is <a href=\"https://ronanberder.com\" target=\"_blank\" aria-current=\"page\">Ronan</a> and I made this (and <a class=\"underline underline-offset-4\" href=\"https://pagescms.org\" target=\"_target\" aria-current=\"page\">other things</a>). If you find it useful, please consider sponsoring me on GitHub or following me on X.</p></header><footer class=\"grid gap-2\"><a href=\"https://github.com/sponsors/hunvreus\" class=\"btn-sm\" target=\"_blank\">Sponsor me on GitHub</a> <a href=\"https://x.com/hunvreus\" class=\"btn-sm-outline\" target=\"_blank\">Follow me on X</a></footer></div></div></div></footer></nav></aside>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
