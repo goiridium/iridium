@@ -8,6 +8,7 @@ type BaseResource struct {
 	model         interface{}
 	name          string
 	slug          string
+	icon          string
 	columns       []Column
 	form          Form
 	headerActions []Action
@@ -36,6 +37,7 @@ func NewResource(model interface{}, name string) *BaseResource {
 func (r *BaseResource) GetModel() interface{}      { return r.model }
 func (r *BaseResource) GetName() string            { return r.name }
 func (r *BaseResource) GetSlug() string            { return r.slug }
+func (r *BaseResource) GetIcon() string            { return r.icon }
 func (r *BaseResource) GetColumns() []Column       { return r.columns }
 func (r *BaseResource) GetForm() Form              { return r.form }
 func (r *BaseResource) GetHeaderActions() []Action { return r.headerActions }
@@ -69,5 +71,15 @@ func (r *BaseResource) SetTableActions(actions ...Action) *BaseResource {
 
 func (r *BaseResource) SetRepository(repo Repository) *BaseResource {
 	r.repository = repo
+	return r
+}
+
+func (r *BaseResource) SetBulkActions(actions ...Action) *BaseResource {
+	r.bulkActions = actions
+	return r
+}
+
+func (r *BaseResource) SetIcon(icon string) *BaseResource {
+	r.icon = icon
 	return r
 }

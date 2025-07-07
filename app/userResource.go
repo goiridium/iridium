@@ -15,6 +15,7 @@ type User struct {
 
 func NewUserResource() core.Resource {
 	return core.NewResource(&User{}, "Users").
+		SetIcon("users").
 		SetColumns(
 			columns.NewTextColumn("ID", "ID").Width("w-16"),
 			columns.NewTextColumn("Name", "Name").Searchable(true),

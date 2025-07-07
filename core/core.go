@@ -9,6 +9,7 @@ type Resource interface {
 	GetModel() interface{}
 	GetName() string
 	GetSlug() string
+	GetIcon() string
 	GetColumns() []Column
 	GetForm() Form
 	GetHeaderActions() []Action
