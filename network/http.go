@@ -32,7 +32,9 @@ func handleList(resource core.Resource) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
-		page := layout.List(resource)
+		data := core.ListQuery(resource)
+
+		page := layout.List(resource.GetColumns(), data)
 		err := page.Render(r.Context(), w)
 		if err != nil {
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)

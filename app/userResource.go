@@ -1,13 +1,14 @@
 package app
 
 import (
+	"gorm.io/gorm"
 	"iridium/core"
 	"iridium/view/components/columns"
 	//"iridium/view/components/fields"
 )
 
 type User struct {
-	ID     int    `json:"id"`
+	gorm.Model
 	Name   string `json:"name"`
 	Email  string `json:"email"`
 	Active bool   `json:"active"`

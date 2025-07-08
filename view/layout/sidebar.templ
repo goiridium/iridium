@@ -47,24 +47,26 @@ templ SideBar(panel admin.AdminPanel) {
 				</div>
 			</section>
 			<footer>
-				<div id="popover-560536" class="popover" data-popover-initialized="true">
-					<button id="popover-560536-trigger" type="button" aria-expanded="false" aria-controls="popover-560536-popover" class="btn-ghost p-2 h-12 w-full flex items-center justify-start" data-keep-mobile-sidebar-open="">
-						<img src="https://github.com/hunvreus.png" class="rounded-lg shrink-0 size-8">
+				<div id="sidebar-profile" class="popover"
+				    x-data="{show: false}"
+				    >
+					<button @click="show = !show" type="button" aria-expanded="false" class="btn-ghost p-2 h-12 w-full flex items-center justify-start">
+						<img src="https://github.com/asosick.png" class="rounded-lg shrink-0 size-8">
 						<div class="grid flex-1 text-left text-sm leading-tight">
-							<span class="truncate font-medium">Ronan Berder</span>
-							<span class="truncate text-xs">"@hunvreus"</span>
+							<span class="truncate font-medium">August Sosick</span>
+							<span class="truncate text-xs">{"@asosick"}</span>
 						</div>
 						<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 							<path d="m7 15 5 5 5-5"></path>
 							<path d="m7 9 5-5 5 5"></path>
 						</svg>
 					</button>
-					<div id="popover-560536-popover" data-popover="" aria-hidden="true" data-side="top" class="w-[271px] md:w-[239px]">
+					<div id="sidebar-profile-popover" data-popover="" :aria-hidden="!show" data-side="top" class="w-[271px] md:w-[239px]">
 						<div class="grid gap-4">
 							<header class="grid gap-1.5">
-								<h2 class="font-semibold">I hope you like Basecoat...</h2>
+								<h2 class="font-semibold">Welcome to Iridium</h2>
 								<p class="text-muted-foreground text-sm">
-									My name is <a href="https://ronanberder.com" target="_blank" aria-current="page">Ronan</a> and I made this (and <a class="underline underline-offset-4" href="https://pagescms.org" target="_target" aria-current="page">other things</a>). If you find it useful, please consider sponsoring me on GitHub or following me on X.
+								    Hello There!
 								</p>
 							</header>
 							<footer class="grid gap-2">
