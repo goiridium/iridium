@@ -9,6 +9,7 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 import "iridium/admin"
+import "iridium/view/page"
 
 func Root(panel admin.AdminPanel) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
@@ -31,7 +32,7 @@ func Root(panel admin.AdminPanel) templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<!doctype html><html lang=\"en\" class=\"dark\"><head><title>My First Web Page</title><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\"><link rel=\"stylesheet\" href=\"static/style.css\"><script src=\"https://cdn.jsdelivr.net/npm/htmx.org@2.0.6/dist/htmx.min.js\" integrity=\"sha384-Akqfrbj/HpNVo8k11SXBb6TlBWmXXlYQrCSqEWmyKJe+hDm3Z/B2WVG4smwBkRVm\" crossorigin=\"anonymous\"></script><script src=\"https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js\"></script><script src=\"https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4\"></script><link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/basecoat-css@0.2.8/dist/basecoat.cdn.min.css\"><script src=\"https://cdn.jsdelivr.net/npm/basecoat-css@0.2.8/dist/js/all.min.js\" defer></script><script src=\"https://unpkg.com/lucide@latest/dist/umd/lucide.js\"></script><script>\n            document.addEventListener('DOMContentLoaded', function() {\n                lucide.createIcons();\n            });\n\n            document.addEventListener('htmx:afterSwap', function() {\n                lucide.createIcons();\n            });\n        </script><script>\n            document.addEventListener('DOMContentLoaded', function() {\n                // Initialize theme from localStorage or default to dark\n                const storedTheme = localStorage.getItem('theme') || 'light';\n                document.documentElement.className = storedTheme;\n\n                // Theme toggle function\n                window.toggleTheme = function() {\n                    const currentTheme = document.documentElement.className;\n                    const newTheme = currentTheme === 'dark' ? 'light' : 'dark';\n                    document.documentElement.className = newTheme;\n                    localStorage.setItem('theme', newTheme);\n                };\n            });\n        </script></head><body><div x-data=\"{showSideBar: true}\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<!doctype html><html lang=\"en\" class=\"dark\"><head><title>My First Web Page</title><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\"><link rel=\"stylesheet\" href=\"static/style.css\"><script src=\"https://cdn.jsdelivr.net/npm/htmx.org@2.0.6/dist/htmx.min.js\" integrity=\"sha384-Akqfrbj/HpNVo8k11SXBb6TlBWmXXlYQrCSqEWmyKJe+hDm3Z/B2WVG4smwBkRVm\" crossorigin=\"anonymous\"></script><script src=\"https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js\"></script><script src=\"https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4\"></script><link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/basecoat-css@0.2.8/dist/basecoat.cdn.min.css\"><script src=\"https://cdn.jsdelivr.net/npm/basecoat-css@0.2.8/dist/js/all.min.js\" defer></script><script src=\"https://unpkg.com/lucide@latest/dist/umd/lucide.js\"></script><script>\n            document.addEventListener('DOMContentLoaded', function() {\n                lucide.createIcons();\n                htmx.config.defaultSwapStyle = 'scroll:top';\n                htmx.config.scrollBehavior = 'smooth';\n            });\n\n            document.addEventListener('htmx:afterSwap', function() {\n                lucide.createIcons();\n            });\n        </script><script>\n            document.addEventListener('DOMContentLoaded', function() {\n                // Initialize theme from localStorage or default to dark\n                const storedTheme = localStorage.getItem('theme') || 'light';\n                document.documentElement.className = storedTheme;\n\n                // Theme toggle function\n                window.toggleTheme = function() {\n                    const currentTheme = document.documentElement.className;\n                    const newTheme = currentTheme === 'dark' ? 'light' : 'dark';\n                    document.documentElement.className = newTheme;\n                    localStorage.setItem('theme', newTheme);\n                };\n            });\n        </script></head><body><div x-data=\"{showSideBar: true}\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -47,11 +48,15 @@ func Root(panel admin.AdminPanel) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = Content().Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<div id=\"content\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</main></div></body></html>")
+		templ_7745c5c3_Err = page.Dashboard().Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</div></main></div></body></html>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

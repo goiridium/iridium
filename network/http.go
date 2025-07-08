@@ -24,7 +24,7 @@ func SetupRoutes(a *admin.AdminPanel, mux *http.ServeMux) {
 		//// Edit page
 		//mux.HandleFunc("/admin/"+slug+"/edit/", a.handleEdit(resource))
 		//// View page
-		//mux.HandleFunc("/admin/"+slug+"/view/", a.handleView(resource))
+		mux.HandleFunc("/admin/"+slug+"/{id}", handleView(resource))
 	}
 }
 
@@ -34,12 +34,29 @@ func handleList(resource core.Resource) http.HandlerFunc {
 
 		data := core.ListQuery(resource)
 
-		page := layout.List(resource.GetColumns(), data)
+		page := layout.List(resource, resource.GetColumns(), data)
 		err := page.Render(r.Context(), w)
 		if err != nil {
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			return
 		}
+	}
+}
 
+func handleView(resource core.Resource) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		r.PathValue("id")
+
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+
+		//data := core.ViewQuery(resource)
+
+		page := layout.View(resource)
+		resource.GetForm()
+		err := page.Render(r.Context(), w)
+		if err != nil {
+			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			return
+		}
 	}
 }

@@ -1,6 +1,7 @@
 package layout
 
 import "iridium/admin"
+import "iridium/view/page"
 
 templ Root(panel admin.AdminPanel){
     <!DOCTYPE html>
@@ -19,6 +20,8 @@ templ Root(panel admin.AdminPanel){
         <script>
             document.addEventListener('DOMContentLoaded', function() {
                 lucide.createIcons();
+                htmx.config.defaultSwapStyle = 'scroll:top';
+                htmx.config.scrollBehavior = 'smooth';
             });
 
             document.addEventListener('htmx:afterSwap', function() {
@@ -46,7 +49,9 @@ templ Root(panel admin.AdminPanel){
             @SideBar(panel)
             <main>
                 @Header()
-                @Content()
+                <div id="content">
+                    @page.Dashboard()
+                </div>
             </main>
         </div>
     </body>

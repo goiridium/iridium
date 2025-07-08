@@ -27,7 +27,7 @@ templ SideBar(panel admin.AdminPanel) {
 					<ul>
 						<li>
 						    for slug, resource := range panel.GetResources() {
-                                <a href={"/admin/" + slug} hx-boost="true"  hx-target="#content" hx-swap="outerHTML">
+                                <a href={"/admin/" + slug} hx-boost="true" hx-push-url="true" hx-target="#content" hx-swap="innerHTML">
                                     @utils.Icon(resource.GetIcon(), utils.IconProps{Size: "lg"})
                                     <span>{resource.GetName()}</span>
                                 </a>
@@ -39,7 +39,7 @@ templ SideBar(panel admin.AdminPanel) {
 					<h3 id="group-label-sidebar-content-2">Components</h3>
 					<ul>
 						<li>
-							<a href="/components/accordion" hx-boost="true" hx-select="#content" hx-target="#content" hx-swap="outerHTML">
+							<a href="/components/accordion" hx-boost="true" hx-select="#content" hx-target="#content" hx-swap="innerHTML">
 								<span>Accordion</span>
 							</a>
 						</li>

@@ -1,0 +1,13 @@
+package layout
+
+import "iridium/core"
+import "iridium/view/page"
+
+
+templ View(resource core.Resource){
+    @page.CRUDContent(page.CRUDPage{Title : resource.GetName(), Description: "My Description"}){
+        <div>
+            Hello!
+        </div>
+    }
+}
