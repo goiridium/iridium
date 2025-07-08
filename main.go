@@ -3,8 +3,11 @@ package main
 import (
 	"errors"
 	"fmt"
+	"gorm.io/driver/sqlite"
+	"gorm.io/gorm"
 	"iridium/admin"
 	"iridium/app"
+	"iridium/core"
 	"iridium/network"
 	"iridium/network/middleware"
 	"net/http"
@@ -12,6 +15,8 @@ import (
 )
 
 func main() {
+	initDB()
+
 	mux := http.NewServeMux()
 
 	panel := admin.NewAdminPanel()
@@ -29,4 +34,21 @@ func main() {
 		fmt.Printf("error starting server: %s\n", err)
 		os.Exit(1)
 	}
+}
+
+func initDB() {
+	db, err := gorm.Open(sqlite.Open("gorm.db"), &gorm.Config{})
+	if err != nil {
+		panic("failed to connect database")
+	}
+
+	core.SetDB(db)
+	core.DB.AutoMigrate(&app.User{})
+
+	users := []*app.User{
+		{Name: "Jinzhu", Email: "joe@gmail.com", Active: true},
+		{Name: "Jackson", Email: "larry@gmail.com", Active: false},
+	}
+
+	core.DB.Create(users)
 }
