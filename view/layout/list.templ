@@ -1,35 +1,39 @@
 package layout
 
 import "iridium/core"
+import "iridium/view/page"
 
-templ List(columns []core.Column, data [][]string){
-    <div>
-        <div class="overflow-x-auto">
-        <table class="table">
-          <caption>A list of your recent invoices.</caption>
-          <thead>
-            <tr>
-              for _, column := range columns{
-                   <th>{column.GetLabel()}</th>
-              }
-            </tr>
-          </thead>
-          <tbody>
-            for _, row := range data {
-              <tr>
-                for _, cell := range row {
-                  <td>{cell}</td>
+templ List(resource core.Resource, columns []core.Column, data [][]string){
+    @page.CRUDContent(page.CRUDPage{Title : resource.GetName(), Description: "My Description"}){
+        <div>
+            <div class="overflow-x-auto">
+            <table class="table">
+              <caption>A list of your recent invoices.</caption>
+              <thead>
+                <tr>
+                  for _, column := range columns{
+                       <th>{column.GetLabel()}</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                for _, row := range data {
+                  <tr hx-trigger="click" hx-get={"/admin/" + resource.GetSlug() + "/1"} hx-push-url="true" hx-target="#content" hx-swap="innerHTML" class="cursor-pointer">
+                    for _, cell := range row {
+                      <td>{cell}</td>
+                    }
+                  </tr>
                 }
-              </tr>
-            }
-          </tbody>
-          <tfoot>
-            <tr>
-              <td colspan="3">Total</td>
-              <td class="text-right">$2,500.00</td>
-            </tr>
-          </tfoot>
-        </table>
+
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td colspan="3">Total</td>
+                  <td class="text-right">$2,500.00</td>
+                </tr>
+              </tfoot>
+            </table>
+            </div>
         </div>
-    </div>
+    }
 }
