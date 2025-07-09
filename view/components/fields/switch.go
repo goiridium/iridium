@@ -4,25 +4,34 @@ import "iridium/core"
 
 type Switch struct {
 	core.BaseField
-	title  string
-	active bool
+	title      string
+	active     bool
+	defaultVal bool
 }
 
-func NewSwitch() *Switch {
+func NewSwitch(field string) *Switch {
 	return &Switch{
-		title:  "Switch",
+		BaseField: core.BaseField{
+			StructField: field,
+		},
+		title:  field,
 		active: false,
 	}
 }
 
-func (i *Switch) Title(t string) *Switch {
-	i.title = t
-	return i
+func (s *Switch) Title(t string) *Switch {
+	s.title = t
+	return s
 }
 
-func (i *Switch) Active(active bool) *Switch {
-	i.active = active
-	return i
+func (s *Switch) Active(active bool) *Switch {
+	s.active = active
+	return s
+}
+
+func (s *Switch) Default(defaultVal bool) *Switch {
+	s.defaultVal = defaultVal
+	return s
 }
 
 // Override

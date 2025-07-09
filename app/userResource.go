@@ -25,29 +25,10 @@ func NewUserResource() core.Resource {
 			columns.NewBooleanColumn("Active", "Status"),
 		).
 		SetForm(core.NewForm(
-			fields.NewSection("User Details").
-				Description("Hello world!").
-				Schema(
-					fields.NewInput().Text("Hello!"),
-				),
-			fields.NewInput().Text("Hi There!"),
-			fields.NewInput().Text("Hello!!"),
-			fields.NewGrid().
-				Columns(map[string]int{
-					"sm": 2,
-					"lg": 4,
-				}).
-				Schema(
-					fields.NewInput().Text("In Grid").ColumnSpan(1),
-					fields.NewInput().Text("In 2").ColumnSpan(2),
-					fields.NewInput().Text("In 2").ColumnSpan(2),
-					fields.NewSwitch().Title("Switch").ColumnSpan(2),
-					fields.NewSelect().Options(map[string]string{
-						"1": "One",
-						"2": "Two",
-						"3": "Three",
-					}).ColumnSpan(2),
-				),
+			fields.NewInput("ID"),
+			fields.NewInput("Name"),
+			fields.NewInput("Email"),
+			fields.NewSwitch("Active"),
 		),
 		)
 }
