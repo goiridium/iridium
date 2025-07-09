@@ -1,0 +1,17 @@
+package fields
+
+templ (s *Select) Component() {
+    <div>
+        @nativeSelect(s)
+    </div>
+}
+
+templ nativeSelect(s *Select){
+    <select class="select">
+      <optgroup label={s.title}>
+        for key, value := range s.options {
+            <option value={key}>{value}</option>
+        }
+      </optgroup>
+    </select>
+}
