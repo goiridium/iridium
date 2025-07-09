@@ -1,11 +1,12 @@
 package app
 
 import (
+	"fmt"
 	"gorm.io/gorm"
 	"iridium/core"
+	"iridium/view/components/actions"
 	"iridium/view/components/columns"
 	"iridium/view/components/fields"
-	//"iridium/view/components/fields"
 )
 
 type User struct {
@@ -29,6 +30,12 @@ func NewUserResource() core.Resource {
 			fields.NewInput("Name"),
 			fields.NewInput("Email"),
 			fields.NewSwitch("Active"),
-		),
-		)
+		).SetHeaderActions(
+			actions.NewCreateAction().SetAction(func() {
+				fmt.Println("Create")
+			}).SetSlug("create"),
+			actions.NewCreateAction().SetAction(func() {
+				fmt.Println("Create")
+			}).SetSlug("delete"),
+		))
 }

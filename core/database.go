@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"gorm.io/gorm"
 	"reflect"
+	"strconv"
 )
 
 var DB *gorm.DB
@@ -13,11 +14,36 @@ func SetDB(db *gorm.DB) *gorm.DB {
 	return db
 }
 
-func ListQuery(resource Resource) [][]string {
+type ListQueryResultRow struct {
+	ID   uint
+	Data []string
+}
+
+func (lqr *ListQueryResultRow) GetID() string {
+	return strconv.FormatUint(uint64(lqr.ID), 10)
+}
+
+// ListQueryResult represents the entire result set, including columns and rows.
+type ListQueryResult struct {
+	Columns []string
+	Rows    []ListQueryResultRow
+}
+
+func ListQuery(resource Resource) ListQueryResult {
 	columns := resource.GetColumns()
 	var rawColumns []string
+	// Always ensure 'ID' is part of the selected columns, even if not explicitly defined in GetColumns
+	idColumnExists := false
 	for _, column := range columns {
+		if column.GetKey() == "ID" {
+			idColumnExists = true
+		}
 		rawColumns = append(rawColumns, column.GetKey())
+	}
+
+	if !idColumnExists {
+		// Prepend ID to rawColumns if it's not already there, ensuring it's queried
+		rawColumns = append([]string{"ID"}, rawColumns...)
 	}
 
 	modelType := reflect.TypeOf(resource.GetModel()).Elem()
@@ -25,34 +51,55 @@ func ListQuery(resource Resource) [][]string {
 
 	// Query the database
 	result := DB.Select(rawColumns).Find(results)
-
 	if result.Error != nil {
-		return [][]string{}
+		fmt.Printf("Database query error: %v\n", result.Error)
+		return ListQueryResult{}
 	}
 
-	// Convert to nested array of strings
-	var data [][]string
+	// Prepare the final result structure
+	var queryResult ListQueryResult
+	queryResult.Columns = rawColumns // The columns that were actually queried, including ID
 
 	// Use reflection to iterate through the results
 	resultsValue := reflect.ValueOf(results).Elem()
 	for i := 0; i < resultsValue.Len(); i++ {
 		record := resultsValue.Index(i)
-		var row []string
+		var rowData []string
+		var rowID uint
 
-		for _, column := range columns {
-			fieldValue := record.FieldByName(column.GetKey())
+		// Get the ID
+		idField := record.FieldByName("ID")
+		if idField.IsValid() && idField.CanInterface() {
+			if id, ok := idField.Interface().(uint); ok {
+				rowID = id
+			} else {
+				// Handle cases where ID might be int, int64 etc. if your model uses different types
+				if id64, ok := idField.Interface().(int64); ok {
+					rowID = uint(id64)
+				} else if idInt, ok := idField.Interface().(int); ok {
+					rowID = uint(idInt)
+				}
+				// You might need more robust type assertion here depending on your ID types
+			}
+		}
+
+		// Get data for other columns in the order they were queried
+		for _, colName := range rawColumns {
+			if colName == "ID" && !idColumnExists {
+				continue
+			}
+			fieldValue := record.FieldByName(colName)
 			var strValue string
-			if fieldValue.IsValid() {
+			if fieldValue.IsValid() && fieldValue.CanInterface() {
 				strValue = fmt.Sprintf("%v", fieldValue.Interface())
 			} else {
 				strValue = ""
 			}
-			row = append(row, strValue)
+			rowData = append(rowData, strValue)
 		}
-		data = append(data, row)
+		queryResult.Rows = append(queryResult.Rows, ListQueryResultRow{ID: rowID, Data: rowData})
 	}
-
-	return data
+	return queryResult
 }
 
 func ViewQuery(resource Resource, id string) error {
