@@ -3,27 +3,28 @@ package fields
 import (
     "fmt"
     "strings"
+	"iridium/core"
 )
 
 type Grid struct {
-    BaseField
-    schema []Field
+    core.BaseField
+    schema []core.Field
     columns map[string]int
 }
 
 func NewGrid() *Grid {
     return &Grid{
-        schema: []Field{},
+        schema: []core.Field{},
         columns: map[string]int{"xs": 1},
     }
 }
 
-func (g *Grid) Schema(fields ...Field) *Grid {
+func (g *Grid) Schema(fields ...core.Field) *Grid {
     g.schema = fields
     return g
 }
 
-func (g *Grid) GetSchema() []Field {
+func (g *Grid) GetSchema() []core.Field {
     return g.schema
 }
 
@@ -68,7 +69,7 @@ func (g *Grid) getGridClasses() string {
 }
 
 // Generate Tailwind CSS classes for individual grid items based on their column span
-func (g *Grid) getSpanClasses(field Field) string {
+func (g *Grid) getSpanClasses(field core.Field) string {
     var classes []string
 
     for breakpoint, span := range field.GetColumnSpan() {

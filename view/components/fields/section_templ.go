@@ -11,11 +11,11 @@ import templruntime "github.com/a-h/templ/runtime"
 import "iridium/core"
 
 type Section struct {
-	BaseField
+	core.BaseField
 	title       string
 	description string
 	footer      string
-	schema      []Field
+	schema      []core.Field
 	columns     int
 	collapsible bool
 	expanded    bool
@@ -54,7 +54,7 @@ func (s *Section) Expanded(expanded bool) *Section {
 	return s
 }
 
-func (s *Section) Schema(fields ...Field) *Section {
+func (s *Section) Schema(fields ...core.Field) *Section {
 	s.schema = fields
 	return s
 }
@@ -71,7 +71,7 @@ func (s *Section) GetDescription() string {
 	return s.description
 }
 
-func (s *Section) GetSchema() []Field {
+func (s *Section) GetSchema() []core.Field {
 	return s.schema
 }
 

@@ -3,7 +3,6 @@ package core
 import (
 	"context"
 	"github.com/a-h/templ"
-	"iridium/view/components/fields"
 )
 
 type Resource interface {
@@ -42,7 +41,7 @@ type Column interface {
 // Form defines form interface
 type Form interface {
 	// GetFields() []Field
-	GetSchema() []fields.Field
+	GetSchema() []Field
 	// Validate(data map[string]interface{}) error
 	// GetColumns() int // For form layout
 }

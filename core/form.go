@@ -1,17 +1,15 @@
 package core
 
-import "iridium/view/components/fields"
-
 type BaseForm struct {
-	Schema []fields.Field
+	Schema []Field
 }
 
-func NewForm(schema ...fields.Field) *BaseForm {
+func NewForm(schema ...Field) *BaseForm {
 	return &BaseForm{
 		Schema: schema,
 	}
 }
 
-func (f *BaseForm) GetSchema() []fields.Field {
+func (f *BaseForm) GetSchema() []Field {
 	return f.Schema
 }
