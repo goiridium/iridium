@@ -40,10 +40,10 @@ type Column interface {
 
 // Form defines form interface
 type Form interface {
-	GetFields() []Field
-	GetSchema() map[string]interface{}
-	Validate(data map[string]interface{}) error
-	GetColumns() int // For form layout
+	// GetFields() []Field
+	GetSchema() []Component
+	// Validate(data map[string]interface{}) error
+	// GetColumns() int // For form layout
 }
 
 // Field defines form field interface

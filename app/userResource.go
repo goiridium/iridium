@@ -4,6 +4,7 @@ import (
 	"gorm.io/gorm"
 	"iridium/core"
 	"iridium/view/components/columns"
+	"iridium/view/components/fields"
 	//"iridium/view/components/fields"
 )
 
@@ -22,26 +23,35 @@ func NewUserResource() core.Resource {
 			columns.NewTextColumn("Name", "Name").Searchable(true),
 			columns.NewTextColumn("Email", "Email").Searchable(true),
 			columns.NewBooleanColumn("Active", "Status"),
+		).
+		SetForm(
+			&core.BaseForm{
+				Schema: []core.Component{
+					core.NewSection("User Details").
+						SetDescription("Hello world!").
+						Schema(
+							[]core.Component{
+								fields.NewButton().SetMessage("Hello!"),
+							},
+						),
+					fields.Input(),
+				},
+				//,					fields.Input("Name", "Name").Required(true),
+				//					fields.NewTextInput("Email", "Email").Required(true),
+				//					fields.NewSelect("Active", "Status").Options(map[string]interface{}{
+				//						"true":  "Active",
+				//						"false": "Inactive",
+				//					}),
+			},
 		)
-	//SetForm(
-	//	&core.BaseForm{
-	//		Fields: []core.Field{
-	//			fields.Input("Name", "Name").Required(true),
-	//			fields.NewTextInput("Email", "Email").Required(true),
-	//			fields.NewSelect("Active", "Status").Options(map[string]interface{}{
-	//				"true":  "Active",
-	//				"false": "Inactive",
-	//			}),
-	//		},
-	//	},
-	//)
-	//SetHeaderActions(
-	//	actions.NewCreateAction(),
-	//	actions.NewImportAction(),
-	//).
-	//SetTableActions(
-	//	actions.NewViewAction(),
-	//	actions.NewEditAction(),
-	//	actions.NewDeleteAction(),
-	//)
 }
+
+//SetHeaderActions(
+//	actions.NewCreateAction(),
+//	actions.NewImportAction(),
+//).
+//SetTableActions(
+//	actions.NewViewAction(),
+//	actions.NewEditAction(),
+//	actions.NewDeleteAction(),
+//)
