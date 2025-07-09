@@ -8,94 +8,6 @@ package fields
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "iridium/core"
-
-type Section struct {
-	core.BaseField
-	title       string
-	description string
-	footer      string
-	schema      []core.Field
-	columns     int
-	collapsible bool
-	expanded    bool
-}
-
-func NewSection(title string) *Section {
-	return &Section{
-		title:    title,
-		columns:  1,
-		expanded: true,
-	}
-}
-
-func (s *Section) Description(description string) *Section {
-	s.description = description
-	return s
-}
-
-func (s *Section) Footer(footer string) *Section {
-	s.footer = footer
-	return s
-}
-
-func (s *Section) Columns(columns int) *Section {
-	s.columns = columns
-	return s
-}
-
-func (s *Section) Collapsible(collapsible bool) *Section {
-	s.collapsible = collapsible
-	return s
-}
-
-func (s *Section) Expanded(expanded bool) *Section {
-	s.expanded = expanded
-	return s
-}
-
-func (s *Section) Schema(fields ...core.Field) *Section {
-	s.schema = fields
-	return s
-}
-
-func (s *Section) GetType() string {
-	return "section"
-}
-
-func (s *Section) GetTitle() string {
-	return s.title
-}
-
-func (s *Section) GetDescription() string {
-	return s.description
-}
-
-func (s *Section) GetSchema() []core.Field {
-	return s.schema
-}
-
-func (s *Section) GetColumns() int {
-	return s.columns
-}
-
-func (s *Section) IsCollapsible() bool {
-	return s.collapsible
-}
-
-func (s *Section) IsExpanded() bool {
-	return s.expanded
-}
-
-// Override
-func (s *Section) ColumnSpan(spans interface{}) *Section {
-	s.BaseField.ColumnSpan(spans)
-	return s
-}
-
-//	func (s *Section) Render(ctx context.Context) templ.Component {
-//		return SectionComponent(s)
-//	}
 func (s *Section) Component() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -124,7 +36,7 @@ func (s *Section) Component() templ.Component {
 		var templ_7745c5c3_Var2 string
 		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(s.title)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/fields/section.templ`, Line: 97, Col: 20}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/fields/section.templ`, Line: 6, Col: 20}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 		if templ_7745c5c3_Err != nil {
@@ -137,7 +49,7 @@ func (s *Section) Component() templ.Component {
 		var templ_7745c5c3_Var3 string
 		templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(s.description)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/fields/section.templ`, Line: 98, Col: 25}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/fields/section.templ`, Line: 7, Col: 25}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
 		if templ_7745c5c3_Err != nil {
@@ -160,7 +72,7 @@ func (s *Section) Component() templ.Component {
 		var templ_7745c5c3_Var4 string
 		templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(s.footer)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/fields/section.templ`, Line: 106, Col: 20}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/fields/section.templ`, Line: 15, Col: 20}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
 		if templ_7745c5c3_Err != nil {
