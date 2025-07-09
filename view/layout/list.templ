@@ -3,7 +3,7 @@ package layout
 import "iridium/core"
 import "iridium/view/page"
 
-templ List(resource core.Resource, columns []core.Column, data [][]string){
+templ List(resource core.Resource, columns []core.Column, data core.ListQueryResult){
     @page.CRUDContent(page.CRUDPage{Title : resource.GetName(), Description: "My Description"}){
         <div>
             <div class="overflow-x-auto">
@@ -17,9 +17,9 @@ templ List(resource core.Resource, columns []core.Column, data [][]string){
                 </tr>
               </thead>
               <tbody>
-                for _, row := range data {
-                  <tr hx-trigger="click" hx-get={"/admin/" + resource.GetSlug() + "/1"} hx-push-url="true" hx-target="#content" hx-swap="innerHTML" class="cursor-pointer">
-                    for _, cell := range row {
+                for index, _ := range data.Rows {
+                  <tr hx-trigger="click" hx-get={"/admin/" + resource.GetSlug() + "/" + data.Rows[index].GetID()} hx-push-url="true" hx-target="#content" hx-swap="innerHTML" class="cursor-pointer">
+                    for _, cell := range data.Rows[index].Data {
                       <td>{cell}</td>
                     }
                   </tr>
