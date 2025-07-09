@@ -10,6 +10,7 @@ type IButton interface {
 }
 
 type Button struct{
+    BaseField
     message string
     color string
     mode string
@@ -37,6 +38,13 @@ func (b *Button) SetMode(m string) *Button{
 
 func (b *Button) SetColour(c string) *Button{
     b.color = c
+    return b
+}
+
+
+// Override
+func (b *Button) ColumnSpan(spans interface{}) *Button {
+    b.BaseField.ColumnSpan(spans)
     return b
 }
 
