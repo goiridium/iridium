@@ -8,18 +8,17 @@ package fields
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "iridium/view"
-
 type IButton interface {
-	view.IFormComponent
-	colour()
-	icon()
-	mode()
+	Field
+	SetColour() *Button
+	SetIcon() *Button
+	SetMode() *Button
+	SetMessage() *Button
 }
 
 type Button struct {
-	view.IComponent
 	message string
+	color   string
 	mode    string
 	icon    string
 }
@@ -43,11 +42,12 @@ func (b *Button) SetMode(m string) *Button {
 	return b
 }
 
-func (b *Button) Render() templ.Component {
-	return Component(b)
+func (b *Button) SetColour(c string) *Button {
+	b.color = c
+	return b
 }
 
-func Component(b *Button) templ.Component {
+func (b *Button) Component() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -93,7 +93,7 @@ func Component(b *Button) templ.Component {
 		var templ_7745c5c3_Var4 string
 		templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(b.message)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/fields/button.templ`, Line: 44, Col: 18}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/fields/button.templ`, Line: 46, Col: 18}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
 		if templ_7745c5c3_Err != nil {

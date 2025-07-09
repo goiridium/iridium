@@ -1,17 +1,17 @@
 package fields
 
-import "iridium/view"
 
 type IButton interface {
-    view.IFormComponent
-    colour()
-    icon()
-    mode()
+    Field
+    SetColour() *Button
+    SetIcon() *Button
+    SetMode() *Button
+    SetMessage() *Button
 }
 
 type Button struct{
-    view.IComponent
     message string
+    color string
     mode string
     icon string
 }
@@ -35,11 +35,13 @@ func (b *Button) SetMode(m string) *Button{
     return b
 }
 
-func (b *Button) Render() templ.Component {
-    return Component(b)
+func (b *Button) SetColour(c string) *Button{
+    b.color = c
+    return b
 }
 
-templ Component(b *Button) {
+
+templ (b *Button) Component() {
     <button class={b.mode}>
         {b.message}
     </button>

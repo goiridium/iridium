@@ -1,8 +1,33 @@
 package fields
 
-templ Input(){
+
+type IInput interface {
+    Field
+    SetText()
+}
+
+type Input struct{
+    text string
+}
+
+func NewInput() *Input{
+    return &Input{
+        text: "Hello!",
+    }
+}
+
+func (i *Input) SetText(t string) *Input{
+    i.text = t
+    return i
+}
+
+//func (i *Input) Render() templ.Component{
+//    return InputComponent(i)
+//}
+
+templ (i *Input) Component(){
     <div class="grid gap-3">
-      <label for="input-with-text" class="label">Label</label>
+      <label for="input-with-text" class="label">{i.text}</label>
         <div class="flex items-center space-x-2">
           <input class="input" type="email" placeholder="Email">
           <button type="submit" class="btn">Submit</button>

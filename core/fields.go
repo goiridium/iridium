@@ -1,10 +1,5 @@
 package core
 
-import (
-	"context"
-	"github.com/a-h/templ"
-)
-
 // Field component
 type FormField struct {
 	key          string
@@ -98,6 +93,6 @@ func (f *FormField) GetHelpText() string {
 	return f.helpText
 }
 
-func (f *FormField) Render(ctx context.Context) templ.Component {
-	return FieldComponent(*f)
-}
+//func (f *FormField) Render(ctx context.Context) templ.Component {
+//	return FieldComponent(*f)
+//}

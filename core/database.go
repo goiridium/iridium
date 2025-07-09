@@ -55,11 +55,11 @@ func ListQuery(resource Resource) [][]string {
 	return data
 }
 
-func ViewQuery(resource Resource, id string) []string {
-	fields := resource.GetForm().GetFields()
-	var rawColumns []string
-	for _, field := range fields {
-		rawColumns = append(rawColumns, field.GetKey())
-	}
-	return nil
-}
+//func ViewQuery(resource Resource, id string) []string {
+//	fields := resource.GetForm().GetFields()
+//	var rawColumns []string
+//	for _, field := range fields {
+//		rawColumns = append(rawColumns, field.GetKey())
+//	}
+//	return nil
+//}
