@@ -24,27 +24,24 @@ func NewUserResource() core.Resource {
 			columns.NewTextColumn("Email", "Email").Searchable(true),
 			columns.NewBooleanColumn("Active", "Status"),
 		).
-		SetForm(
-			&core.BaseForm{
-				Schema: []core.Component{
-					fields.NewSection("User Details").
-						SetDescription("Hello world!").
-						Schema(
-							fields.NewInput().SetText("Hello!"),
-						),
-					fields.NewInput().SetText("Hi There!"),
-					fields.NewInput().SetText("Hello!!"),
-					fields.NewGrid().
-						SetColumns(map[string]int{
-							"sm": 2,
-							"lg": 4,
-						}).
-						Schema(
-							fields.NewInput().SetText("In Grid").ColumnSpan(1),
-							fields.NewInput().SetText("In 2").ColumnSpan(2),
-							fields.NewInput().SetText("In 2").ColumnSpan(2),
-						),
-				},
-			},
+		SetForm(core.NewForm(
+			fields.NewSection("User Details").
+				Description("Hello world!").
+				Schema(
+					fields.NewInput().Text("Hello!"),
+				),
+			fields.NewInput().Text("Hi There!"),
+			fields.NewInput().Text("Hello!!"),
+			fields.NewGrid().
+				Columns(map[string]int{
+					"sm": 2,
+					"lg": 4,
+				}).
+				Schema(
+					fields.NewInput().Text("In Grid").ColumnSpan(1),
+					fields.NewInput().Text("In 2").ColumnSpan(2),
+					fields.NewInput().Text("In 2").ColumnSpan(2),
+				),
+		),
 		)
 }

@@ -1,7 +1,6 @@
 package core
 
 import (
-	"github.com/a-h/templ"
 	"strings"
 )
 
@@ -84,20 +83,3 @@ func (r *BaseResource) SetIcon(icon string) *BaseResource {
 	r.icon = icon
 	return r
 }
-
-// Base Form
-type BaseForm struct {
-	Schema []Component
-}
-
-func (f *BaseForm) GetSchema() []Component {
-	return f.Schema
-}
-
-// Component interface for form components
-type Component interface {
-	Component() templ.Component
-	//GetType() string
-}
-
-// Section component that can contain other components

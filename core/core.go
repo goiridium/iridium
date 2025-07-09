@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"github.com/a-h/templ"
+	"iridium/view/components/fields"
 )
 
 type Resource interface {
@@ -41,22 +42,22 @@ type Column interface {
 // Form defines form interface
 type Form interface {
 	// GetFields() []Field
-	GetSchema() []Component
+	GetSchema() []fields.Field
 	// Validate(data map[string]interface{}) error
 	// GetColumns() int // For form layout
 }
 
 // Field defines form field interface
-type Field interface {
-	GetKey() string
-	GetLabel() string
-	GetType() string
-	GetRequired() bool
-	GetValidationRules() []string
-	GetDefaultValue() interface{}
-	GetOptions() map[string]interface{} // For selects, etc.
-	Render(value interface{}) templ.Component
-}
+//type Field interface {
+//	GetKey() string
+//	GetLabel() string
+//	GetType() string
+//	GetRequired() bool
+//	GetValidationRules() []string
+//	GetDefaultValue() interface{}
+//	GetOptions() map[string]interface{} // For selects, etc.
+//	Render(value interface{}) templ.Component
+//}
 
 // Action defines action interface (buttons, links, etc.)
 type Action interface {

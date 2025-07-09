@@ -14,6 +14,7 @@ import (
 )
 
 type Grid struct {
+	BaseField
 	schema  []Field
 	columns map[string]int
 }
@@ -34,12 +35,12 @@ func (g *Grid) GetSchema() []Field {
 	return g.schema
 }
 
-func (g *Grid) SetFixedColumns(columns int) *Grid {
+func (g *Grid) FixedColumns(columns int) *Grid {
 	g.columns = map[string]int{"xs": columns}
 	return g
 }
 
-func (g *Grid) SetColumns(columns map[string]int) *Grid {
+func (g *Grid) Columns(columns map[string]int) *Grid {
 	g.columns = columns
 	return g
 }
