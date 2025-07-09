@@ -30,10 +30,20 @@ func NewUserResource() core.Resource {
 					fields.NewSection("User Details").
 						SetDescription("Hello world!").
 						Schema(
-							fields.NewButton().SetMessage("Hello!"),
+							fields.NewInput().SetText("Hello!"),
 						),
 					fields.NewInput().SetText("Hi There!"),
 					fields.NewInput().SetText("Hello!!"),
+					fields.NewGrid().
+						SetColumns(map[string]int{
+							"sm": 2,
+							"lg": 4,
+						}).
+						Schema(
+							fields.NewInput().SetText("In Grid").ColumnSpan(1),
+							fields.NewInput().SetText("In 2").ColumnSpan(2),
+							fields.NewInput().SetText("In 2").ColumnSpan(2),
+						),
 				},
 				//,					fields.Input("Name", "Name").Required(true),
 				//					fields.NewTextInput("Email", "Email").Required(true),

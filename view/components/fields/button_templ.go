@@ -17,6 +17,7 @@ type IButton interface {
 }
 
 type Button struct {
+	BaseField
 	message string
 	color   string
 	mode    string
@@ -44,6 +45,12 @@ func (b *Button) SetMode(m string) *Button {
 
 func (b *Button) SetColour(c string) *Button {
 	b.color = c
+	return b
+}
+
+// Override
+func (b *Button) ColumnSpan(spans interface{}) *Button {
+	b.BaseField.ColumnSpan(spans)
 	return b
 }
 
@@ -93,7 +100,7 @@ func (b *Button) Component() templ.Component {
 		var templ_7745c5c3_Var4 string
 		templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(b.message)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/fields/button.templ`, Line: 46, Col: 18}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/fields/button.templ`, Line: 54, Col: 18}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
 		if templ_7745c5c3_Err != nil {

@@ -5,10 +5,12 @@ import "iridium/view/page"
 
 templ View(resource core.Resource){
     @page.CRUDContent(page.CRUDPage{Title : resource.GetName(), Description: "My Description"}){
-        <div>
-            for _, component := range resource.GetForm().GetSchema(){
-                @component.Component()
-            }
-        </div>
+        <form class="form grid gap-6">
+            <div class="grid gap-2">
+                for _, component := range resource.GetForm().GetSchema(){
+                    @component.Component()
+                }
+            </div>
+        </form>
     }
 }
