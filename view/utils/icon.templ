@@ -1,0 +1,50 @@
+package utils
+
+type IconProps struct {
+    Size  string
+    Class string
+}
+
+templ Icon(name string, props ...IconProps) {
+    if name != "" {
+        <i
+            data-lucide={ name }
+            class={ getIconClass(props) }
+        ></i>
+    }
+}
+
+func getIconClass(props []IconProps) string {
+    var p IconProps
+    if len(props) > 0 {
+        p = props[0]
+    }
+
+    size := getIconSize(p.Size)
+
+    class := p.Class
+    if class == "" {
+        class = "inline-block"
+    }
+
+    return class + " " + size
+}
+
+func getIconSize(size string) string {
+    switch size {
+    case "xs":
+        return "w-3 h-3"
+    case "sm":
+        return "w-4 h-4"
+    case "md":
+        return "w-5 h-5"
+    case "lg":
+        return "w-6 h-6"
+    case "xl":
+        return "w-8 h-8"
+    case "2xl":
+        return "w-10 h-10"
+    default:
+        return "w-4 h-4"
+    }
+}
