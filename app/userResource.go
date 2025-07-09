@@ -27,14 +27,13 @@ func NewUserResource() core.Resource {
 		SetForm(
 			&core.BaseForm{
 				Schema: []core.Component{
-					core.NewSection("User Details").
+					fields.NewSection("User Details").
 						SetDescription("Hello world!").
 						Schema(
-							[]core.Component{
-								fields.NewButton().SetMessage("Hello!"),
-							},
+							fields.NewButton().SetMessage("Hello!"),
 						),
-					fields.Input(),
+					fields.NewInput().SetText("Hi There!"),
+					fields.NewInput().SetText("Hello!!"),
 				},
 				//,					fields.Input("Name", "Name").Required(true),
 				//					fields.NewTextInput("Email", "Email").Required(true),

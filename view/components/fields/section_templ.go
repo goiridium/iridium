@@ -10,7 +10,80 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import "iridium/core"
 
-func Section(s core.Section) templ.Component {
+type Section struct {
+	title       string
+	description string
+	schema      []core.Component
+	columns     int
+	collapsible bool
+	expanded    bool
+}
+
+func NewSection(title string) *Section {
+	return &Section{
+		title:    title,
+		columns:  1,
+		expanded: true,
+	}
+}
+
+func (s *Section) SetDescription(description string) *Section {
+	s.description = description
+	return s
+}
+
+func (s *Section) SetColumns(columns int) *Section {
+	s.columns = columns
+	return s
+}
+
+func (s *Section) SetCollapsible(collapsible bool) *Section {
+	s.collapsible = collapsible
+	return s
+}
+
+func (s *Section) SetExpanded(expanded bool) *Section {
+	s.expanded = expanded
+	return s
+}
+
+func (s *Section) Schema(components ...core.Component) *Section {
+	s.schema = components
+	return s
+}
+
+func (s *Section) GetType() string {
+	return "section"
+}
+
+func (s *Section) GetTitle() string {
+	return s.title
+}
+
+func (s *Section) GetDescription() string {
+	return s.description
+}
+
+func (s *Section) GetSchema() []core.Component {
+	return s.schema
+}
+
+func (s *Section) GetColumns() int {
+	return s.columns
+}
+
+func (s *Section) IsCollapsible() bool {
+	return s.collapsible
+}
+
+func (s *Section) IsExpanded() bool {
+	return s.expanded
+}
+
+//	func (s *Section) Render(ctx context.Context) templ.Component {
+//		return SectionComponent(s)
+//	}
+func (s *Section) Component() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -36,12 +109,12 @@ func Section(s core.Section) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		for _, field := range s.GetSchema() {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "field.Render()")
+			templ_7745c5c3_Err = field.Component().Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
