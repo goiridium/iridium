@@ -1,0 +1,13 @@
+package fields
+
+import "iridium/core"
+
+
+templ Section(s core.Section){
+    <div>
+        for _, field := range s.GetSchema(){
+            field.Render()
+        }
+    </div>
+
+}
