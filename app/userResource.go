@@ -41,6 +41,7 @@ func NewUserResource() core.Resource {
 					fields.NewInput().Text("In Grid").ColumnSpan(1),
 					fields.NewInput().Text("In 2").ColumnSpan(2),
 					fields.NewInput().Text("In 2").ColumnSpan(2),
+					fields.NewSwitch().Title("Switch").ColumnSpan(2),
 					fields.NewSelect().Options(map[string]string{
 						"1": "One",
 						"2": "Two",
