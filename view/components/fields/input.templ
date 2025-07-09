@@ -1,12 +1,22 @@
 package fields
 
-templ (i *Input) Component(){
+templ (i *Input) Component() {
     <div class="grid gap-3">
-      <label for="input-with-text" class="label">{i.text}</label>
+        <label for="input-with-text" class="label">{i.text}</label>
         <div class="flex items-center space-x-2">
-          <input class="input" type="email" placeholder="Email">
-          <button type="submit" class="btn">Submit</button>
+            <input
+                class="input"
+                type="email"
+                value={i.GetDefaultValue()}
+                placeholder="Email"
+                disabled?={i.IsDisabled()}
+            >
+            if i.action != nil {
+                <button type="submit" class="btn">Submit</button>
+            }
         </div>
-      <p class="text-muted-foreground text-sm">Fill in your email address.</p>
+        if i.description != "" {
+            <p class="text-muted-foreground text-sm">{i.description}</p>
+        }
     </div>
 }

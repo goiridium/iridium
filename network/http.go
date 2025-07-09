@@ -49,11 +49,14 @@ func handleView(resource core.Resource) http.HandlerFunc {
 
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
-		//data := core.ViewQuery(resource)
+		err := core.ViewQuery(resource, "1")
+		if err != nil {
+			panic("FAILURE")
+		}
 
 		page := layout.View(resource)
 		resource.GetForm()
-		err := page.Render(r.Context(), w)
+		err = page.Render(r.Context(), w)
 		if err != nil {
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			return

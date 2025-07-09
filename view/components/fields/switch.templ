@@ -1,12 +1,8 @@
 package fields
 
-import bool
-
-import string
-
 templ (s *Switch) Component(){
     <label class="label">
-      <input type="checkbox" name="switch" role="switch" class="input" checked={s.active)}>
-      {s.title)}
+      <input type="checkbox" name="switch" role="switch" class="input" checked?={s.active} disabled?={s.IsDisabled()}>
+      {s.title}
     </label>
 }
