@@ -45,22 +45,6 @@ func NewUserResource() core.Resource {
 							fields.NewInput().SetText("In 2").ColumnSpan(2),
 						),
 				},
-				//,					fields.Input("Name", "Name").Required(true),
-				//					fields.NewTextInput("Email", "Email").Required(true),
-				//					fields.NewSelect("Active", "Status").Options(map[string]interface{}{
-				//						"true":  "Active",
-				//						"false": "Inactive",
-				//					}),
 			},
 		)
 }
-
-//SetHeaderActions(
-//	actions.NewCreateAction(),
-//	actions.NewImportAction(),
-//).
-//SetTableActions(
-//	actions.NewViewAction(),
-//	actions.NewEditAction(),
-//	actions.NewDeleteAction(),
-//)
