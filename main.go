@@ -1,20 +1,33 @@
 package main
 
 import (
-	"context"
 	"errors"
 	"fmt"
-	"iridium/view/layout"
+	"gorm.io/driver/sqlite"
+	"gorm.io/gorm"
+	"iridium/admin"
+	"iridium/app"
+	"iridium/core"
+	"iridium/network"
+	"iridium/network/middleware"
 	"net/http"
 	"os"
 )
 
 func main() {
+	initDB()
 
-	http.HandleFunc("/", render)
+	mux := http.NewServeMux()
+
+	panel := admin.NewAdminPanel()
+	panel.Register(
+		app.NewUserResource(),
+	)
+
+	network.SetupRoutes(panel, mux)
 
 	fmt.Println("Listening on :3333")
-	err := http.ListenAndServe(":3333", nil)
+	err := http.ListenAndServe(":3333", middleware.Spa(mux))
 	if errors.Is(err, http.ErrServerClosed) {
 		fmt.Printf("server closed\n")
 	} else if err != nil {
@@ -23,16 +36,19 @@ func main() {
 	}
 }
 
-func render(w http.ResponseWriter, r *http.Request) {
-	root := layout.Root()
-	root.Render(context.Background(), w)
+func initDB() {
+	db, err := gorm.Open(sqlite.Open("gorm.db"), &gorm.Config{})
+	if err != nil {
+		panic("failed to connect database")
+	}
 
-	//c := []view.IComponent{
-	//	components.NewButton().SetMessage("Hi!").SetMode("Hello!"),
-	//}
-	//
-	//for _, v := range c {
-	//	w.Header().Set("Content-Type", "text/html")
-	//	v.Render().Render(context.Background(), w)
-	//}
+	core.SetDB(db)
+	core.DB.AutoMigrate(&app.User{})
+
+	users := []*app.User{
+		{Name: "Jinzhu", Email: "joe@gmail.com", Active: true},
+		{Name: "Jackson", Email: "larry@gmail.com", Active: false},
+	}
+
+	core.DB.Create(users)
 }

@@ -1,0 +1,24 @@
+package page
+
+
+type CRUDPage struct{
+    Title string
+    Description string
+    HasBreadCrumbs bool
+}
+
+templ CRUDContent(config CRUDPage){
+    <div class="p-4 md:p-6 xl:p-12">
+        <div class="max-w-screen-xxl mx-auto">
+            <header class="flex flex-col gap-4">
+                <div class="flex flex-col gap-2">
+                  <h1 class="text-2xl font-bold tracking-tight sm:text-3xl md:text-4xl">{config.Title}</h1>
+                  <p class="sm:text-lg text-muted-foreground">{config.Description}</p>
+                </div>
+            </header>
+            <section class="grid gri-cols-1 lg:grid-cols-1 gap-4 mt-8">
+                {children...}
+            </section>
+        </div>
+    </div>
+}

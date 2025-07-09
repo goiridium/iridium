@@ -1,6 +1,9 @@
 package layout
 
-templ Root(){
+import "iridium/admin"
+import "iridium/view/page"
+
+templ Root(panel admin.AdminPanel){
     <!DOCTYPE html>
     <html lang="en" class="dark">
     <head>
@@ -13,6 +16,18 @@ templ Root(){
         <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/basecoat-css@0.2.8/dist/basecoat.cdn.min.css">
         <script src="https://cdn.jsdelivr.net/npm/basecoat-css@0.2.8/dist/js/all.min.js" defer></script>
+        <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                lucide.createIcons();
+                htmx.config.defaultSwapStyle = 'scroll:top';
+                htmx.config.scrollBehavior = 'smooth';
+            });
+
+            document.addEventListener('htmx:afterSwap', function() {
+                lucide.createIcons();
+            });
+        </script>
         <script>
             document.addEventListener('DOMContentLoaded', function() {
                 // Initialize theme from localStorage or default to dark
@@ -30,9 +45,14 @@ templ Root(){
         </script>
     </head>
     <body>
-        <div x-data="{showSideBar: false}">
-            @SideBar()
-            @Content()
+        <div x-data="{showSideBar: true}">
+            @SideBar(panel)
+            <main>
+                @Header()
+                <div id="content">
+                    @page.Dashboard()
+                </div>
+            </main>
         </div>
     </body>
     </html>
