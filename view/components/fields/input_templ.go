@@ -14,6 +14,7 @@ type IInput interface {
 }
 
 type Input struct {
+	BaseField
 	text string
 }
 
@@ -25,6 +26,12 @@ func NewInput() *Input {
 
 func (i *Input) SetText(t string) *Input {
 	i.text = t
+	return i
+}
+
+// Override
+func (i *Input) ColumnSpan(spans interface{}) *Input {
+	i.BaseField.ColumnSpan(spans)
 	return i
 }
 
@@ -59,7 +66,7 @@ func (i *Input) Component() templ.Component {
 		var templ_7745c5c3_Var2 string
 		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(i.text)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/fields/input.templ`, Line: 30, Col: 56}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/fields/input.templ`, Line: 37, Col: 56}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 		if templ_7745c5c3_Err != nil {
