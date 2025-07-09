@@ -1,14 +1,6 @@
 package fields
 
 
-type IButton interface {
-    Field
-    SetColour() *Button
-    SetIcon() *Button
-    SetMode() *Button
-    SetMessage() *Button
-}
-
 type Button struct{
     BaseField
     message string
@@ -21,22 +13,22 @@ func NewButton() *Button{
     return &Button{}
 }
 
-func (b *Button) SetMessage(m string) *Button{
+func (b *Button) Message(m string) *Button{
     b.message = m
     return b
 }
 
-func (b *Button) SetIcon(i string) *Button {
+func (b *Button) Icon(i string) *Button {
     b.icon = i
     return b
 }
 
-func (b *Button) SetMode(m string) *Button{
+func (b *Button) Mode(m string) *Button{
     b.mode = m
     return b
 }
 
-func (b *Button) SetColour(c string) *Button{
+func (b *Button) Colour(c string) *Button{
     b.color = c
     return b
 }

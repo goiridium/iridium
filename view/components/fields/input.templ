@@ -1,11 +1,5 @@
 package fields
 
-
-type IInput interface {
-    Field
-    SetText()
-}
-
 type Input struct{
     BaseField
     text string
@@ -17,7 +11,7 @@ func NewInput() *Input{
     }
 }
 
-func (i *Input) SetText(t string) *Input{
+func (i *Input) Text(t string) *Input{
     i.text = t
     return i
 }
