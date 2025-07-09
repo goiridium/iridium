@@ -25,6 +25,12 @@ func SetupRoutes(a *admin.AdminPanel, mux *http.ServeMux) {
 		//mux.HandleFunc("/admin/"+slug+"/edit/", a.handleEdit(resource))
 		//// View page
 		mux.HandleFunc("/admin/"+slug+"/{id}", handleView(resource))
+
+		for _, action := range resource.GetForm().GetHeaderActions() {
+			mux.HandleFunc("/admin/"+slug+"/{id}/"+action.GetSlug(), func(writer http.ResponseWriter, request *http.Request) {
+				action.ExecuteAction()
+			})
+		}
 	}
 }
 
@@ -45,16 +51,16 @@ func handleList(resource core.Resource) http.HandlerFunc {
 
 func handleView(resource core.Resource) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		r.PathValue("id")
-
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
-		err := core.ViewQuery(resource, "1")
+		id := r.PathValue("id")
+
+		err := core.ViewQuery(resource, id)
 		if err != nil {
 			panic("FAILURE")
 		}
 
-		page := layout.View(resource)
+		page := layout.View(resource, id)
 		resource.GetForm()
 		err = page.Render(r.Context(), w)
 		if err != nil {

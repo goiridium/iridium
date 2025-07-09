@@ -39,12 +39,6 @@ type Column interface {
 }
 
 // Form defines form interface
-type Form interface {
-	// GetFields() []Field
-	GetSchema() []Field
-	// Validate(data map[string]interface{}) error
-	// GetColumns() int // For form layout
-}
 
 // Field defines form field interface
 //type Field interface {
@@ -59,18 +53,6 @@ type Form interface {
 //}
 
 // Action defines action interface (buttons, links, etc.)
-type Action interface {
-	GetLabel() string
-	GetIcon() string
-	GetUrl() string
-	GetAction() string       // JavaScript action or HTTP action
-	GetMethod() string       // GET, POST, DELETE, etc.
-	GetConfirmation() string // Confirmation message
-	GetColor() string        // primary, secondary, danger, etc.
-	RequiresConfirmation() bool
-	IsVisible(data interface{}) bool
-	Render() templ.Component
-}
 
 // Repository defines data access interface
 type Repository interface {
