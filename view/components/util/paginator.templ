@@ -1,0 +1,61 @@
+package util
+
+import "strconv"
+
+templ Paginator(p *PaginationInfo) {
+	if p.TotalPages > 1 {
+		<nav role="navigation" aria-label="pagination" class="mx-auto flex w-full justify-center">
+			<ul class="flex flex-row items-center gap-1">
+				// Previous button
+				<li>
+					if p.HasPrevious {
+						<a href={ templ.URL(p.PreviousURL()) } class="btn-ghost">
+							<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6" /></svg>
+							Previous
+						</a>
+					} else {
+						<span class="btn-ghost opacity-50 cursor-not-allowed">
+							<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6" /></svg>
+							Previous
+						</span>
+					}
+				</li>
+
+				// Page numbers
+				for _, pageLink := range p.PageNumbers {
+					<li>
+						if pageLink.Page == -1 {
+							// Ellipsis
+							<div class="size-9 flex items-center justify-center">
+								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0">
+									<circle cx="12" cy="12" r="1" />
+									<circle cx="19" cy="12" r="1" />
+									<circle cx="5" cy="12" r="1" />
+								</svg>
+							</div>
+						} else if pageLink.IsCurrent {
+							<span class="btn-icon-outline">{ strconv.Itoa(int(pageLink.Page))}</span>
+						} else {
+							<a href={ templ.URL(pageLink.URL) } class="btn-icon-ghost">{ strconv.Itoa(int(pageLink.Page))}</a>
+						}
+					</li>
+				}
+
+				// Next button
+				<li>
+					if p.HasNext {
+						<a href={ templ.URL(p.NextURL()) } class="btn-ghost">
+							Next
+							<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6" /></svg>
+						</a>
+					} else {
+						<span class="btn-ghost opacity-50 cursor-not-allowed">
+							Next
+							<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6" /></svg>
+						</span>
+					}
+				</li>
+			</ul>
+		</nav>
+	}
+}
