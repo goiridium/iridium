@@ -44,7 +44,7 @@ func handleList[T any](resource core.Resource[T]) http.HandlerFunc {
 
 		data := core.ListQuery(resource)
 
-		page := layout.List[T](resource, resource.GetColumns(), data)
+		page := layout.List[T](resource, resource.GetTable().GetColumns(), data)
 		err := page.Render(r.Context(), w)
 		if err != nil {
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)

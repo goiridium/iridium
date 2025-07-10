@@ -17,7 +17,7 @@ type ResourceInterface interface {
 
 type Resource[T any] interface {
 	ResourceInterface
-	GetColumns() []Column
+	GetTable() Table[T]
 	GetForm() Form[T]
 	GetHeaderActions() []CoreAction[T]
 	GetTableActions() []CoreAction[T]
