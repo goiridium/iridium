@@ -18,11 +18,12 @@ type User struct {
 func NewUserResource() core.Resource[User] {
 	return core.NewResource[User]("Users").
 		SetIcon("users").
-		SetColumns(
+		SetTable(core.NewTable[User](
 			columns.NewTextColumn("ID", "ID").Width("w-16"),
 			columns.NewTextColumn("Name", "Name").Searchable(true),
 			columns.NewTextColumn("Email", "Email").Searchable(true),
 			columns.NewBooleanColumn("Active", "Status"),
+		),
 		).
 		SetForm(core.NewForm[User](
 			fields.NewInput("ID"),

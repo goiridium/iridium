@@ -9,7 +9,7 @@ type BaseResource[T any] struct {
 	name          string
 	slug          string
 	icon          string
-	columns       []Column
+	table         Table[T]
 	form          Form[T]
 	headerActions []CoreAction[T]
 	tableActions  []CoreAction[T]
@@ -37,7 +37,7 @@ func (r *BaseResource[T]) GetModel() interface{}             { return r.model }
 func (r *BaseResource[T]) GetName() string                   { return r.name }
 func (r *BaseResource[T]) GetSlug() string                   { return r.slug }
 func (r *BaseResource[T]) GetIcon() string                   { return r.icon }
-func (r *BaseResource[T]) GetColumns() []Column              { return r.columns }
+func (r *BaseResource[T]) GetTable() Table[T]                { return r.table }
 func (r *BaseResource[T]) GetForm() Form[T]                  { return r.form }
 func (r *BaseResource[T]) GetHeaderActions() []CoreAction[T] { return r.headerActions }
 func (r *BaseResource[T]) GetTableActions() []CoreAction[T]  { return r.tableActions }
@@ -47,9 +47,13 @@ func (r *BaseResource[T]) CanEdit() bool                     { return r.canEdit 
 func (r *BaseResource[T]) CanDelete() bool                   { return r.canDelete }
 func (r *BaseResource[T]) CanView() bool                     { return r.canView }
 
-// Builder methods
-func (r *BaseResource[T]) SetColumns(columns ...Column) *BaseResource[T] {
-	r.columns = columns
+func (r *BaseResource[T]) SetTable(table Table[T]) *BaseResource[T] {
+	r.table = table
+	return r
+}
+
+func (r *BaseResource[T]) SetModel(model interface{}) *BaseResource[T] {
+	r.model = model
 	return r
 }
 

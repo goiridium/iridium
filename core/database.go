@@ -30,7 +30,7 @@ type ListQueryResult struct {
 }
 
 func ListQuery[T any](resource Resource[T]) ListQueryResult {
-	columns := resource.GetColumns()
+	columns := resource.GetTable().GetColumns()
 	var rawColumns []string
 	// Always ensure 'ID' is part of the selected columns, even if not explicitly defined in GetColumns
 	idColumnExists := false
