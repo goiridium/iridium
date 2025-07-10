@@ -2,14 +2,14 @@ package page
 
 import "iridium/core"
 
-type CRUDPage struct{
+type CRUDPage[T any] struct{
     Title string
     Description string
     HasBreadCrumbs bool
-    Actions []core.Action
+    Actions []core.CoreAction[T]
 }
 
-templ CRUDContent(config CRUDPage){
+templ CRUDContent[T any](config CRUDPage[T]){
     <div class="p-4 md:p-6 xl:p-12">
         <div class="max-w-screen-xxl mx-auto">
             <header class="flex flex-row items-center justify-between gap-4">
@@ -18,8 +18,10 @@ templ CRUDContent(config CRUDPage){
                     <p class="sm:text-lg text-muted-foreground">{config.Description}</p>
                 </div>
                 <div class="flex gap-2">
-                    for _, action := range config.Actions {
-                        <button class="btn btn-primary" hx-post={"/admin/users/1/" + action.GetSlug()}>{action.GetLabel()}</button>
+                <!--                     for _, action := range config.Actions { -->
+                    for range config.Actions {
+                        <!-- <button class="btn btn-primary" hx-post={"/admin/users/1/" + action.GetSlug()}>{action.GetLabel()}</button> -->
+                        <button class="btn btn-primary" hx-post="/admin/users/1/create">a</button>
                     }
                 </div>
             </header>

@@ -29,7 +29,7 @@ type ListQueryResult struct {
 	Rows    []ListQueryResultRow
 }
 
-func ListQuery(resource Resource) ListQueryResult {
+func ListQuery[T any](resource Resource[T]) ListQueryResult {
 	columns := resource.GetColumns()
 	var rawColumns []string
 	// Always ensure 'ID' is part of the selected columns, even if not explicitly defined in GetColumns
@@ -102,7 +102,7 @@ func ListQuery(resource Resource) ListQueryResult {
 	return queryResult
 }
 
-func ViewQuery(resource Resource, id string) error {
+func ViewQuery[T any](resource Resource[T], id string) error {
 	fields := resource.GetForm().GetSchema()
 	var rawColumns []string
 	for _, field := range fields {

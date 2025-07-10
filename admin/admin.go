@@ -5,27 +5,19 @@ import (
 )
 
 type AdminPanel struct {
-	resources map[string]core.Resource
+	resources map[string]core.ResourceInterface
 }
 
 func NewAdminPanel() *AdminPanel {
 	return &AdminPanel{
-		resources: make(map[string]core.Resource),
+		resources: make(map[string]core.ResourceInterface),
 	}
 }
 
-func (a *AdminPanel) Register(resource core.Resource) {
+func (a *AdminPanel) Register(resource core.ResourceInterface) {
 	a.resources[resource.GetSlug()] = resource
 }
 
-func (a *AdminPanel) GetResources() map[string]core.Resource {
+func (a *AdminPanel) GetResources() map[string]core.ResourceInterface {
 	return a.resources
 }
-
-//
-//func (a *AdminPanel) handleCreate(resource core.Resource) http.HandlerFunc {
-//	return func(w http.ResponseWriter, r *http.Request) {
-//		page := NewCreatePage(resource)
-//		page.Render(r.Context()).Render(r.Context(), w)
-//	}
-//}

@@ -26,21 +26,21 @@ func SetupRoutes(a *admin.AdminPanel, mux *http.ServeMux) {
 		//// View page
 		mux.HandleFunc("/admin/"+slug+"/{id}", handleView(resource))
 
-		for _, action := range resource.GetForm().GetHeaderActions() {
-			mux.HandleFunc("/admin/"+slug+"/{id}/"+action.GetSlug(), func(writer http.ResponseWriter, request *http.Request) {
-				action.ExecuteAction()
-			})
-		}
+		//for _, action := range resource.GetForm().GetHeaderActions() {
+		//	mux.HandleFunc("/admin/"+slug+"/{id}/create", func(writer http.ResponseWriter, request *http.Request) {
+		//		action.ExecuteAction()
+		//	})
+		//}
 	}
 }
 
-func handleList(resource core.Resource) http.HandlerFunc {
+func handleList[T any](resource core.Resource[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
 		data := core.ListQuery(resource)
 
-		page := layout.List(resource, resource.GetColumns(), data)
+		page := layout.List[T](resource, resource.GetColumns(), data)
 		err := page.Render(r.Context(), w)
 		if err != nil {
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
@@ -49,7 +49,7 @@ func handleList(resource core.Resource) http.HandlerFunc {
 	}
 }
 
-func handleView(resource core.Resource) http.HandlerFunc {
+func handleView[T any](resource core.Resource[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
@@ -60,7 +60,7 @@ func handleView(resource core.Resource) http.HandlerFunc {
 			panic("FAILURE")
 		}
 
-		page := layout.View(resource, id)
+		page := layout.View[T](resource, id)
 		resource.GetForm()
 		err = page.Render(r.Context(), w)
 		if err != nil {

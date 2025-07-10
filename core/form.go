@@ -1,35 +1,35 @@
 package core
 
-type Form interface {
+type Form[T any] interface {
 	GetSchema() []Field
-	GetHeaderActions() []Action
+	GetHeaderActions() []CoreAction[T]
 }
 
-type BaseForm struct {
+type BaseForm[T any] struct {
 	Schema        []Field
-	HeaderActions []Action
+	HeaderActions []CoreAction[T]
 }
 
-func NewForm(schema ...Field) *BaseForm {
-	return &BaseForm{
+func NewForm[T any](schema ...Field) *BaseForm[T] {
+	return &BaseForm[T]{
 		Schema: schema,
 	}
 }
 
-func (f *BaseForm) GetSchema() []Field {
+func (f *BaseForm[T]) GetSchema() []Field {
 	return f.Schema
 }
 
-func (f *BaseForm) SetSchema(schema ...Field) *BaseForm {
+func (f *BaseForm[T]) SetSchema(schema ...Field) *BaseForm[T] {
 	f.Schema = schema
 	return f
 }
 
-func (f *BaseForm) GetHeaderActions() []Action {
+func (f *BaseForm[T]) GetHeaderActions() []CoreAction[T] {
 	return f.HeaderActions
 }
 
-func (f *BaseForm) SetHeaderActions(actions ...Action) *BaseForm {
+func (f *BaseForm[T]) SetHeaderActions(actions ...CoreAction[T]) *BaseForm[T] {
 	f.HeaderActions = actions
 	return f
 }
