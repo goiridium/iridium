@@ -2,6 +2,7 @@ package layout
 
 import "iridium/core"
 import "iridium/view/page"
+import "iridium/view/components/util"
 
 templ List[T any](resource core.Resource[T], columns []core.Column, data core.ListQueryResult){
     @page.CRUDContent[T](page.CRUDPage[T]{Title : resource.GetName(), Description: "My Description"}){
@@ -29,7 +30,7 @@ templ List[T any](resource core.Resource[T], columns []core.Column, data core.Li
               <tfoot>
                 <tr>
                   <td colspan="3">Total</td>
-                  <td class="text-right">$2,500.00</td>
+                  <td class="text-right">@util.Paginator(util.NewPaginationInfo(2, data.Count, 10, "/users"))</td>
                 </tr>
               </tfoot>
             </table>

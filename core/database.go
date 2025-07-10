@@ -27,10 +27,22 @@ func (lqr *ListQueryResultRow) GetID() string {
 type ListQueryResult struct {
 	Columns []string
 	Rows    []ListQueryResultRow
+	Count   int64
+	Page    int
+	Limit   int
 }
 
-func ListQuery[T any](resource Resource[T]) ListQueryResult {
-	columns := resource.GetTable().GetColumns()
+func NewListQueryResult() ListQueryResult {
+	return ListQueryResult{
+		Columns: []string{},
+		Rows:    []ListQueryResultRow{},
+		Count:   0,
+		Page:    1,
+		Limit:   10,
+	}
+}
+
+func getRawColumns(columns []Column) ([]string, bool) {
 	var rawColumns []string
 	// Always ensure 'ID' is part of the selected columns, even if not explicitly defined in GetColumns
 	idColumnExists := false
@@ -45,20 +57,33 @@ func ListQuery[T any](resource Resource[T]) ListQueryResult {
 		// Prepend ID to rawColumns if it's not already there, ensuring it's queried
 		rawColumns = append([]string{"ID"}, rawColumns...)
 	}
+	return rawColumns, idColumnExists
+}
+
+func ListQuery[T any](resource Resource[T]) ListQueryResult {
+	columns := resource.GetTable().GetColumns()
+	rawColumns, idColumnExists := getRawColumns(columns)
 
 	var zero T
 	modelType := reflect.TypeOf(zero)
 	results := reflect.New(reflect.SliceOf(modelType)).Interface()
 
+	// Get Count
+	var totalCount int64
+	DB.Select(rawColumns).Find(results).Count(&totalCount)
+
 	// Query the database
-	result := DB.Select(rawColumns).Find(results)
+	result := DB.Select(rawColumns).Limit(10).Find(results)
 	if result.Error != nil {
 		fmt.Printf("Database query error: %v\n", result.Error)
 		return ListQueryResult{}
 	}
 
 	// Prepare the final result structure
-	var queryResult ListQueryResult
+	queryResult := NewListQueryResult()
+	queryResult.Count = totalCount
+	queryResult.Limit = resource.GetTable().GetPaginationOptions().PerPage
+	//queryResult.Page = resource.GetTable().GetPaginationOptions().Page
 	queryResult.Columns = rawColumns // The columns that were actually queried, including ID
 
 	// Use reflection to iterate through the results
