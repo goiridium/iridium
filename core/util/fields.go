@@ -23,6 +23,10 @@ type BoolOrFunc[T any] interface {
 	bool | func(*T) bool
 }
 
+func (r *Resolvable[T, V]) GetStatic() V {
+	return r.StaticValue
+}
+
 func (r *Resolvable[T, V]) Get(ctx *T) V {
 	if r.IsStatic {
 		return r.StaticValue

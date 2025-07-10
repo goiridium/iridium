@@ -5,7 +5,7 @@ import (
 )
 
 type BaseResource[T any] struct {
-	model         T
+	model         interface{}
 	name          string
 	slug          string
 	icon          string

@@ -2,12 +2,12 @@ package core
 
 type Form[T any] interface {
 	GetSchema() []Field
-	GetHeaderActions() []CoreAction[T]
+	GetHeaderActions() []*CoreAction[T]
 }
 
 type BaseForm[T any] struct {
 	Schema        []Field
-	HeaderActions []CoreAction[T]
+	HeaderActions []*CoreAction[T]
 }
 
 func NewForm[T any](schema ...Field) *BaseForm[T] {
@@ -25,11 +25,11 @@ func (f *BaseForm[T]) SetSchema(schema ...Field) *BaseForm[T] {
 	return f
 }
 
-func (f *BaseForm[T]) GetHeaderActions() []CoreAction[T] {
+func (f *BaseForm[T]) GetHeaderActions() []*CoreAction[T] {
 	return f.HeaderActions
 }
 
-func (f *BaseForm[T]) SetHeaderActions(actions ...CoreAction[T]) *BaseForm[T] {
+func (f *BaseForm[T]) SetHeaderActions(actions ...*CoreAction[T]) *BaseForm[T] {
 	f.HeaderActions = actions
 	return f
 }
