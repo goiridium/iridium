@@ -14,7 +14,7 @@ type CRUDPage[T any] struct {
 	Title          string
 	Description    string
 	HasBreadCrumbs bool
-	Actions        []core.CoreAction[T]
+	Actions        []*core.CoreAction[T]
 }
 
 func CRUDContent[T any](config CRUDPage[T]) templ.Component {
@@ -68,13 +68,26 @@ func CRUDContent[T any](config CRUDPage[T]) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		for range config.Actions {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<!-- <button class=\"btn btn-primary\" hx-post={\"/admin/users/1/\" + action.GetSlug()}>{action.GetLabel()}</button> --> <button class=\"btn btn-primary\" hx-post=\"/admin/users/1/create\">a</button>")
+		for _, action := range config.Actions {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<!-- <button class=\"btn btn-primary\" hx-post={\"/admin/users/1/\" + action.GetSlug()}>{action.GetLabel()}</button> --> <button class=\"btn btn-primary\" hx-post=\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var4 string
+			templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs("/admin/users/1/" + action.GetSlug())
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/page/crud.templ`, Line: 24, Col: 99}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "\">a</button>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</div></header><section class=\"grid gri-cols-1 lg:grid-cols-1 gap-4 mt-8\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "</div></header><section class=\"grid gri-cols-1 lg:grid-cols-1 gap-4 mt-8\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -82,7 +95,7 @@ func CRUDContent[T any](config CRUDPage[T]) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "</section></div></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</section></div></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

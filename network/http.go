@@ -8,30 +8,34 @@ import (
 	"net/http"
 )
 
-func SetupRoutes(a *admin.AdminPanel, mux *http.ServeMux) {
-	// Register user resource
-	// Setup routes for each resource
+func GeneralRoutes(a *admin.AdminPanel, mux *http.ServeMux) {
 	mux.HandleFunc("/admin", func(w http.ResponseWriter, r *http.Request) {
 		root := layout.Root(*a)
 		root.Render(context.Background(), w)
 	})
+}
 
-	for slug, resource := range a.GetResources() {
-		// List page
-		mux.HandleFunc("/admin/"+slug, handleList(resource))
-		//// Create page
-		//mux.HandleFunc("/admin/"+slug+"/create", a.handleCreate(resource))
-		//// Edit page
-		//mux.HandleFunc("/admin/"+slug+"/edit/", a.handleEdit(resource))
-		//// View page
-		mux.HandleFunc("/admin/"+slug+"/{id}", handleView(resource))
+func SetupRoutes[T any](resource core.Resource[T], mux *http.ServeMux) {
+	// Register user resource
+	// Setup routes for each resource
 
-		//for _, action := range resource.GetForm().GetHeaderActions() {
-		//	mux.HandleFunc("/admin/"+slug+"/{id}/create", func(writer http.ResponseWriter, request *http.Request) {
-		//		action.ExecuteAction()
-		//	})
-		//}
+	// List page
+	mux.HandleFunc("/admin/"+resource.GetSlug(), handleList(resource))
+	//// Create page
+	//mux.HandleFunc("/admin/"+slug+"/create", a.handleCreate(resource))
+	//// Edit page
+	//mux.HandleFunc("/admin/"+slug+"/edit/", a.handleEdit(resource))
+	//// View page
+	mux.HandleFunc("/admin/"+resource.GetSlug()+"/{id}", handleView(resource))
+
+	for _, action := range resource.GetForm().GetHeaderActions() {
+		mux.HandleFunc("/admin/"+resource.GetSlug()+"/{id}/"+action.GetSlug(), action.HandleAuto(loadRecordFromRequest[T]))
 	}
+
+}
+func loadRecordFromRequest[T any](r *http.Request) *T {
+	var record T
+	return &record
 }
 
 func handleList[T any](resource core.Resource[T]) http.HandlerFunc {

@@ -20,11 +20,15 @@ func main() {
 	mux := http.NewServeMux()
 
 	panel := admin.NewAdminPanel()
+	network.GeneralRoutes(panel, mux)
+
+	p := app.NewUserResource()
+	network.SetupRoutes(p, mux)
 	panel.Register(
 		app.NewUserResource(),
 	)
 
-	network.SetupRoutes(panel, mux)
+	//network.SetupRoutes(panel, mux)
 
 	fmt.Println("Listening on :3333")
 	err := http.ListenAndServe(":3333", middleware.Spa(mux))

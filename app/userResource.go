@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"gorm.io/gorm"
 	"iridium/core"
 	"iridium/view/components/columns"
@@ -29,6 +30,8 @@ func NewUserResource() core.Resource[User] {
 			fields.NewInput("Email"),
 			fields.NewSwitch("Active"),
 		).SetHeaderActions(
-		//core.NewCoreAction[*core.RecordActionContext[User]]()
+			core.NewCoreAction[User]().SetHandler(func(r *core.RecordActionContext[User]) {
+				fmt.Println(r.Request.URL.Path)
+			}),
 		))
 }

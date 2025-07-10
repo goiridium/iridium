@@ -46,7 +46,8 @@ func ListQuery[T any](resource Resource[T]) ListQueryResult {
 		rawColumns = append([]string{"ID"}, rawColumns...)
 	}
 
-	modelType := reflect.TypeOf(resource.GetModel()).Elem()
+	var zero T
+	modelType := reflect.TypeOf(zero)
 	results := reflect.New(reflect.SliceOf(modelType)).Interface()
 
 	// Query the database
@@ -109,7 +110,8 @@ func ViewQuery[T any](resource Resource[T], id string) error {
 		rawColumns = append(rawColumns, field.GetStructField())
 	}
 
-	modelType := reflect.TypeOf(resource.GetModel()).Elem()
+	var zero T
+	modelType := reflect.TypeOf(zero)
 	result := reflect.New(modelType).Interface()
 
 	// Query the database for a single record by ID
