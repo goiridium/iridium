@@ -8,12 +8,29 @@ import (
 
 type ActionContext struct {
 	Request *http.Request
+	Writer  http.ResponseWriter
 	// Session *SessionData
+}
+
+func (a *ActionContext) GetRequest() *http.Request {
+	return a.Request
+}
+
+func (a *ActionContext) GetWriter() http.ResponseWriter {
+	return a.Writer
+}
+
+func (a *ActionContext) HXRedirect(url string) {
+	a.Writer.Header().Set("HX-Redirect", url)
 }
 
 type RecordActionContext[T any] struct {
 	ActionContext
 	Record *T
+}
+
+func (a *RecordActionContext[T]) GetRecord() *T {
+	return a.Record
 }
 
 // Core action struct with Field types
@@ -148,8 +165,8 @@ func (a *CoreAction[T]) HandleAuto(loadRecord func(*http.Request) *T) http.Handl
 		ctx := &RecordActionContext[T]{
 			ActionContext: ActionContext{
 				Request: r,
+				Writer:  w,
 			},
-			//Writer:  w,
 			Record: loadRecord(r),
 		}
 		if a.handlerFunc != nil {

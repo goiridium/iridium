@@ -30,8 +30,9 @@ func NewUserResource() core.Resource[User] {
 			fields.NewInput("Email"),
 			fields.NewSwitch("Active"),
 		).SetHeaderActions(
-			core.NewCoreAction[User]().SetHandler(func(r *core.RecordActionContext[User]) {
-				fmt.Println(r.Request.URL.Path)
+			core.NewCoreAction[User]().SetHandler(func(ctx *core.RecordActionContext[User]) {
+				fmt.Println(ctx.Request.URL.Path)
+				ctx.HXRedirect("/admin/users")
 			}),
 		))
 }
