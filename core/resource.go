@@ -4,16 +4,16 @@ import (
 	"strings"
 )
 
-type BaseResource struct {
-	model         interface{}
+type BaseResource[T any] struct {
+	model         T
 	name          string
 	slug          string
 	icon          string
 	columns       []Column
-	form          Form
-	headerActions []Action
-	tableActions  []Action
-	bulkActions   []Action
+	form          Form[T]
+	headerActions []CoreAction[T]
+	tableActions  []CoreAction[T]
+	bulkActions   []CoreAction[T]
 	repository    Repository
 	canCreate     bool
 	canEdit       bool
@@ -21,10 +21,9 @@ type BaseResource struct {
 	canView       bool
 }
 
-func NewResource(model interface{}, name string) *BaseResource {
+func NewResource[T any](name string) *BaseResource[T] {
 	slug := strings.ToLower(strings.ReplaceAll(name, " ", "-"))
-	return &BaseResource{
-		model:     model,
+	return &BaseResource[T]{
 		name:      name,
 		slug:      slug,
 		canCreate: true,
@@ -34,52 +33,52 @@ func NewResource(model interface{}, name string) *BaseResource {
 	}
 }
 
-func (r *BaseResource) GetModel() interface{}      { return r.model }
-func (r *BaseResource) GetName() string            { return r.name }
-func (r *BaseResource) GetSlug() string            { return r.slug }
-func (r *BaseResource) GetIcon() string            { return r.icon }
-func (r *BaseResource) GetColumns() []Column       { return r.columns }
-func (r *BaseResource) GetForm() Form              { return r.form }
-func (r *BaseResource) GetHeaderActions() []Action { return r.headerActions }
-func (r *BaseResource) GetTableActions() []Action  { return r.tableActions }
-func (r *BaseResource) GetBulkActions() []Action   { return r.bulkActions }
-func (r *BaseResource) CanCreate() bool            { return r.canCreate }
-func (r *BaseResource) CanEdit() bool              { return r.canEdit }
-func (r *BaseResource) CanDelete() bool            { return r.canDelete }
-func (r *BaseResource) CanView() bool              { return r.canView }
+func (r *BaseResource[T]) GetModel() interface{}             { return r.model }
+func (r *BaseResource[T]) GetName() string                   { return r.name }
+func (r *BaseResource[T]) GetSlug() string                   { return r.slug }
+func (r *BaseResource[T]) GetIcon() string                   { return r.icon }
+func (r *BaseResource[T]) GetColumns() []Column              { return r.columns }
+func (r *BaseResource[T]) GetForm() Form[T]                  { return r.form }
+func (r *BaseResource[T]) GetHeaderActions() []CoreAction[T] { return r.headerActions }
+func (r *BaseResource[T]) GetTableActions() []CoreAction[T]  { return r.tableActions }
+func (r *BaseResource[T]) GetBulkActions() []CoreAction[T]   { return r.bulkActions }
+func (r *BaseResource[T]) CanCreate() bool                   { return r.canCreate }
+func (r *BaseResource[T]) CanEdit() bool                     { return r.canEdit }
+func (r *BaseResource[T]) CanDelete() bool                   { return r.canDelete }
+func (r *BaseResource[T]) CanView() bool                     { return r.canView }
 
 // Builder methods
-func (r *BaseResource) SetColumns(columns ...Column) *BaseResource {
+func (r *BaseResource[T]) SetColumns(columns ...Column) *BaseResource[T] {
 	r.columns = columns
 	return r
 }
 
-func (r *BaseResource) SetForm(form Form) *BaseResource {
+func (r *BaseResource[T]) SetForm(form Form[T]) *BaseResource[T] {
 	r.form = form
 	return r
 }
 
-func (r *BaseResource) SetHeaderActions(actions ...Action) *BaseResource {
+func (r *BaseResource[T]) SetHeaderActions(actions ...CoreAction[T]) *BaseResource[T] {
 	r.headerActions = actions
 	return r
 }
 
-func (r *BaseResource) SetTableActions(actions ...Action) *BaseResource {
+func (r *BaseResource[T]) SetTableActions(actions ...CoreAction[T]) *BaseResource[T] {
 	r.tableActions = actions
 	return r
 }
 
-func (r *BaseResource) SetRepository(repo Repository) *BaseResource {
+func (r *BaseResource[T]) SetRepository(repo Repository) *BaseResource[T] {
 	r.repository = repo
 	return r
 }
 
-func (r *BaseResource) SetBulkActions(actions ...Action) *BaseResource {
+func (r *BaseResource[T]) SetBulkActions(actions ...CoreAction[T]) *BaseResource[T] {
 	r.bulkActions = actions
 	return r
 }
 
-func (r *BaseResource) SetIcon(icon string) *BaseResource {
+func (r *BaseResource[T]) SetIcon(icon string) *BaseResource[T] {
 	r.icon = icon
 	return r
 }

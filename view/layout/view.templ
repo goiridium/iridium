@@ -3,8 +3,8 @@ package layout
 import "iridium/core"
 import "iridium/view/page"
 
-templ View(resource core.Resource, id string){
-    @page.CRUDContent(page.CRUDPage{Title : resource.GetName() + " - " + id , Description: "My Description", Actions: resource.GetForm().GetHeaderActions()}){
+templ View[T any](resource core.Resource[T], id string){
+    @page.CRUDContent[T](page.CRUDPage[T]{Title : resource.GetName() + " - " + id , Description: "My Description", Actions: resource.GetForm().GetHeaderActions()}){
         <form class="form grid gap-6">
             <div class="grid gap-2">
                 for _, component := range resource.GetForm().GetSchema(){

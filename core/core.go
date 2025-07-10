@@ -1,32 +1,35 @@
 package core
 
 import (
-	"context"
 	"github.com/a-h/templ"
 )
 
-type Resource interface {
+type ResourceInterface interface {
 	GetModel() interface{}
 	GetName() string
 	GetSlug() string
 	GetIcon() string
-	GetColumns() []Column
-	GetForm() Form
-	GetHeaderActions() []Action
-	GetTableActions() []Action
-	GetBulkActions() []Action
 	CanCreate() bool
 	CanEdit() bool
 	CanDelete() bool
 	CanView() bool
 }
 
-// Page defines different page types
-type Page interface {
-	Render(ctx context.Context) templ.Component
-	GetTitle() string
-	GetResource() Resource
+type Resource[T any] interface {
+	ResourceInterface
+	GetColumns() []Column
+	GetForm() Form[T]
+	GetHeaderActions() []CoreAction[T]
+	GetTableActions() []CoreAction[T]
+	GetBulkActions() []CoreAction[T]
 }
+
+// Page defines different page types
+//type Page interface {
+//	Render(ctx context.Context) templ.Component
+//	GetTitle() string
+//	GetResource() Resource
+//}
 
 // Column defines table column interface
 type Column interface {

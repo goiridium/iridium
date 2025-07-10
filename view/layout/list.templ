@@ -3,8 +3,8 @@ package layout
 import "iridium/core"
 import "iridium/view/page"
 
-templ List(resource core.Resource, columns []core.Column, data core.ListQueryResult){
-    @page.CRUDContent(page.CRUDPage{Title : resource.GetName(), Description: "My Description"}){
+templ List[T any](resource core.Resource[T], columns []core.Column, data core.ListQueryResult){
+    @page.CRUDContent[T](page.CRUDPage[T]{Title : resource.GetName(), Description: "My Description"}){
         <div>
             <div class="overflow-x-auto">
             <table class="table">

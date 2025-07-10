@@ -1,10 +1,8 @@
 package app
 
 import (
-	"fmt"
 	"gorm.io/gorm"
 	"iridium/core"
-	"iridium/view/components/actions"
 	"iridium/view/components/columns"
 	"iridium/view/components/fields"
 )
@@ -16,8 +14,8 @@ type User struct {
 	Active bool   `json:"active"`
 }
 
-func NewUserResource() core.Resource {
-	return core.NewResource(&User{}, "Users").
+func NewUserResource() core.Resource[User] {
+	return core.NewResource[User]("Users").
 		SetIcon("users").
 		SetColumns(
 			columns.NewTextColumn("ID", "ID").Width("w-16"),
@@ -25,17 +23,12 @@ func NewUserResource() core.Resource {
 			columns.NewTextColumn("Email", "Email").Searchable(true),
 			columns.NewBooleanColumn("Active", "Status"),
 		).
-		SetForm(core.NewForm(
+		SetForm(core.NewForm[User](
 			fields.NewInput("ID"),
 			fields.NewInput("Name"),
 			fields.NewInput("Email"),
 			fields.NewSwitch("Active"),
 		).SetHeaderActions(
-			actions.NewCreateAction().SetAction(func() {
-				fmt.Println("Create")
-			}).SetSlug("create"),
-			actions.NewCreateAction().SetAction(func() {
-				fmt.Println("Create")
-			}).SetSlug("delete"),
+		//core.NewCoreAction[*core.RecordActionContext[User]]()
 		))
 }
