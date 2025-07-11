@@ -1,0 +1,168 @@
+package widgets
+
+templ Chart() {
+	<div>
+		<div class="bg-card text-card-foreground rounded-xl border shadow-sm p-6">
+			<div class="flex items-center justify-between mb-6">
+				<div>
+					<h3 class="text-lg font-semibold tracking-tight">Monthly Revenue</h3>
+					<p class="text-sm text-muted-foreground">January - June 2024</p>
+				</div>
+				<div class="flex items-center gap-2">
+					<div class="flex items-center gap-1">
+						<div class="w-3 h-3 rounded-full bg-primary"></div>
+						<span class="text-sm font-medium">Revenue</span>
+					</div>
+				</div>
+			</div>
+			<div class="h-[300px]">
+				<canvas id="revenue-chart"></canvas>
+			</div>
+		</div>
+	</div>
+
+	<script>
+		(function() {
+			function initChart() {
+				const canvas = document.getElementById('revenue-chart');
+				if (!canvas) return;
+
+				const ctx = canvas.getContext('2d');
+
+				// Helper function to get computed RGB/RGBA color
+				function getComputedCssColor(property) {
+					// Create a temporary element to apply the color and then read its computed style
+					const tempElement = document.createElement('div');
+					tempElement.style.color = `var(${property})`;
+					document.body.appendChild(tempElement);
+					const color = getComputedStyle(tempElement).color;
+					document.body.removeChild(tempElement);
+					return color;
+				}
+
+				const primaryColorRgb = getComputedCssColor('--primary');
+				const backgroundColorRgb = getComputedCssColor('--background');
+				const borderColorRgb = getComputedCssColor('--border');
+				const popoverColorRgb = getComputedCssColor('--popover');
+				const popoverForegroundColorRgb = getComputedCssColor('--popover-foreground');
+				const mutedForegroundColorRgb = getComputedCssColor('--muted-foreground');
+
+
+				// Create gradient with resolved colors
+				const gradient = ctx.createLinearGradient(0, 0, 0, 400);
+
+				// For gradient, we need to extract RGB values and manually add alpha
+				// This regex will match rgb(R, G, B) or rgba(R, G, B, A) and extract the R, G, B parts
+				const rgbMatch = primaryColorRgb.match(/\d+,\s*\d+,\s*\d+/);
+				const primaryRgbValues = rgbMatch ? rgbMatch[0] : '0,0,0'; // Default to black if not found
+
+				gradient.addColorStop(0, `rgba(${primaryRgbValues}, 0.8)`);
+				gradient.addColorStop(0.5, `rgba(${primaryRgbValues}, 0.4)`);
+				gradient.addColorStop(1, `rgba(${primaryRgbValues}, 0.05)`);
+
+
+				new Chart(ctx, {
+					type: 'line',
+					data: {
+						labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+						datasets: [{
+							label: 'Revenue',
+							data: [12, 19, 3, 5, 2, 3],
+							borderColor: primaryColorRgb, // Use the computed RGB color directly
+							backgroundColor: gradient,
+							borderWidth: 3,
+							fill: true,
+							tension: 0.4,
+							pointBackgroundColor: primaryColorRgb,
+							pointBorderColor: backgroundColorRgb,
+							pointBorderWidth: 2,
+							pointRadius: 6,
+							pointHoverRadius: 8,
+							pointHoverBackgroundColor: primaryColorRgb,
+							pointHoverBorderColor: backgroundColorRgb,
+							pointHoverBorderWidth: 3
+						}]
+					},
+					options: {
+						responsive: true,
+						maintainAspectRatio: false,
+						interaction: {
+							intersect: false,
+							mode: 'index'
+						},
+						plugins: {
+							legend: {
+								display: false
+							},
+							tooltip: {
+								backgroundColor: popoverColorRgb,
+								titleColor: popoverForegroundColorRgb,
+								bodyColor: popoverForegroundColorRgb,
+								borderColor: borderColorRgb,
+								borderWidth: 1,
+								cornerRadius: 8,
+								padding: 12,
+								displayColors: false,
+								titleFont: {
+									size: 14,
+									weight: 'bold'
+								},
+								bodyFont: {
+									size: 13
+								}
+							}
+						},
+						scales: {
+							x: {
+								display: true,
+								grid: {
+									display: false
+								},
+								border: {
+									display: false
+								},
+								ticks: {
+									color: mutedForegroundColorRgb,
+									font: {
+										size: 12,
+										weight: 500
+									},
+									padding: 8
+								}
+							},
+							y: {
+								display: true,
+								grid: {
+									color: borderColorRgb,
+									lineWidth: 1,
+									drawBorder: false
+								},
+								border: {
+									display: false
+								},
+								ticks: {
+									color: mutedForegroundColorRgb,
+									font: {
+										size: 12,
+										weight: 500
+									},
+									padding: 8,
+									callback: function(value) {
+										return value + 'k';
+									}
+								}
+							}
+						}
+					}
+				});
+			}
+
+			// Initialize when DOM is loaded
+			if (document.readyState === 'loading') {
+				document.addEventListener('DOMContentLoaded', initChart);
+			} else {
+				initChart();
+			}
+		})();
+	</script>
+}
