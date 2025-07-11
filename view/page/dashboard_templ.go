@@ -8,6 +8,8 @@ package page
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
+import "iridium/view/widgets"
+
 func Dashboard() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -29,7 +31,15 @@ func Dashboard() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"p-4 md:p-6 xl:p-12\"><div class=\"max-w-screen-lg mx-auto\"><header class=\"flex flex-col gap-4\"><div class=\"flex flex-col gap-2\"><h1 class=\"text-2xl font-bold tracking-tight sm:text-3xl md:text-4xl\">All of the shadcn/ui magic, none of the React</h1><p class=\"sm:text-lg text-muted-foreground\">A components library built with Tailwind CSS that works with any web stack.</p></div></header><section class=\"grid gri-cols-1 lg:grid-cols-2 gap-4 mt-8\"></section></div></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"p-4 md:p-6 xl:p-12\"><div class=\"max-w-screen-lg mx-auto\"><header class=\"flex flex-col gap-4\"><div class=\"flex flex-col gap-2\"><h1 class=\"text-2xl font-bold tracking-tight sm:text-3xl md:text-4xl\">All of the shadcn/ui magic, none of the React</h1><p class=\"sm:text-lg text-muted-foreground\">A components library built with Tailwind CSS that works with any web stack.</p></div></header><section class=\"grid gri-cols-1 lg:grid-cols-1 gap-4 mt-8\">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = widgets.Chart().Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</section></div></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

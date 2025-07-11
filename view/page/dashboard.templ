@@ -1,5 +1,7 @@
 package page
 
+import "iridium/view/widgets"
+
 templ Dashboard(){
     <div class="p-4 md:p-6 xl:p-12">
         <div class="max-w-screen-lg mx-auto">
@@ -9,8 +11,8 @@ templ Dashboard(){
                   <p class="sm:text-lg text-muted-foreground">A components library built with Tailwind CSS that works with any web stack.</p>
                 </div>
             </header>
-            <section class="grid gri-cols-1 lg:grid-cols-2 gap-4 mt-8">
-
+            <section class="grid gri-cols-1 lg:grid-cols-1 gap-4 mt-8">
+                @widgets.Chart()
             </section>
         </div>
     </div>
