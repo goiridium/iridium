@@ -5,11 +5,13 @@ type Table[T any] interface {
 	GetHeaderActions() []*CoreAction[T]
 	IsPaginated() bool
 	GetPaginationOptions() PaginationOptions
+	GetFilters() []Filters
 }
 
 type BaseTable[T any] struct {
 	Columns       []Column
 	HeaderActions []*CoreAction[T]
+	Filters       []Filters
 	Pagination    PaginationOptions
 	Paginate      bool
 }
@@ -58,5 +60,14 @@ func (t *BaseTable[T]) GetPaginationOptions() PaginationOptions {
 
 func (t *BaseTable[T]) SetPaginate(paginate bool) *BaseTable[T] {
 	t.Paginate = paginate
+	return t
+}
+
+func (t *BaseTable[T]) GetFilters() []Filters {
+	return t.Filters
+}
+
+func (t *BaseTable[T]) SetFilters(filters ...Filters) *BaseTable[T] {
+	t.Filters = filters
 	return t
 }

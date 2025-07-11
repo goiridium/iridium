@@ -7,11 +7,18 @@ type Input struct {
 	text        string
 	action      func()
 	description string
+	Inline      bool
+}
+
+func (i *Input) SetLabel(label string) *Input {
+	i.BaseField.SetLabel(label)
+	return i
 }
 
 func NewInput(field string) *Input {
 	return &Input{
 		BaseField: core.BaseField{
+			Name:        field,
 			StructField: field,
 		},
 		text: field,
@@ -37,6 +44,15 @@ func (i *Input) Description(description string) *Input {
 func (i *Input) ColumnSpan(spans interface{}) *Input {
 	i.BaseField.ColumnSpan(spans)
 	return i
+}
+
+func (i *Input) SetInline(inline bool) *Input {
+	i.Inline = inline
+	return i
+}
+
+func (i *Input) IsLine() bool {
+	return i.Inline
 }
 
 //func (i *Input) Render() templ.Component{
