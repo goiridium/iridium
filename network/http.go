@@ -9,6 +9,8 @@ import (
 )
 
 func GeneralRoutes(a *admin.AdminPanel, mux *http.ServeMux) {
+	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("./static"))))
+
 	mux.HandleFunc("/admin", func(w http.ResponseWriter, r *http.Request) {
 		root := layout.Root(*a)
 		root.Render(context.Background(), w)
