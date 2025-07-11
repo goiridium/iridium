@@ -34,7 +34,7 @@ templ List[T any](resource core.Resource[T], columns []core.Column, data core.Li
                   Total: {strconv.Itoa(int(data.Count))} records
               </div>
               <div>
-                  @util.Paginator(util.NewPaginationInfo(1, data.Count, 10, "/users"))
+                  @util.Paginator(util.NewPaginationInfo(data.Page, data.Count, 10, "/admin/users"))
               </div>
           </div>
             </div>

@@ -6,6 +6,7 @@ import (
 	"iridium/core"
 	"iridium/view/layout"
 	"net/http"
+	"strconv"
 )
 
 func GeneralRoutes(a *admin.AdminPanel, mux *http.ServeMux) {
@@ -44,10 +45,11 @@ func handleList[T any](resource core.Resource[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
-		data := core.ListQuery(resource)
+		pageNumber, err := strconv.Atoi(r.URL.Query().Get("page"))
+		data := core.ListQuery(resource, pageNumber)
 
 		page := layout.List[T](resource, resource.GetTable().GetColumns(), data)
-		err := page.Render(r.Context(), w)
+		err = page.Render(r.Context(), w)
 		if err != nil {
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			return

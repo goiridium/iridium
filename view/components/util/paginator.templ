@@ -9,7 +9,7 @@ templ Paginator(p *PaginationInfo) {
 				// Previous button
 				<li>
 					if p.HasPrevious {
-						<button hx-post={ templ.URL(p.PreviousURL()) } class="btn-ghost">
+						<button hx-post={ templ.URL(p.PreviousURL()) } hx-target="#content" hx-swap="innerHTML" hx-push-url="true" class="btn-ghost">
 							<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6" /></svg>
 							Previous
 						</button>
@@ -36,7 +36,7 @@ templ Paginator(p *PaginationInfo) {
 						} else if pageLink.IsCurrent {
 							<span class="btn-icon-outline">{ strconv.Itoa(int(pageLink.Page))}</span>
 						} else {
-							<button hx-post={ templ.URL(pageLink.URL) } class="btn-icon-ghost">{ strconv.Itoa(int(pageLink.Page))}</button>
+							<button hx-post={ templ.URL(pageLink.URL) } hx-target="#content" hx-swap="innerHTML" hx-push-url="true" class="btn-icon-ghost">{ strconv.Itoa(int(pageLink.Page))}</button>
 						}
 					</li>
 				}
@@ -44,7 +44,7 @@ templ Paginator(p *PaginationInfo) {
 				// Next button
 				<li>
 					if p.HasNext {
-						<button hx-post={ templ.URL(p.NextURL()) } class="btn-ghost">
+						<button hx-post={ templ.URL(p.NextURL()) } hx-target="#content" hx-swap="innerHTML" hx-push-url="true" class="btn-ghost">
 							Next
 							<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6" /></svg>
 						</button>
