@@ -3,11 +3,20 @@ package layout
 import "iridium/core"
 import "iridium/view/page"
 import "iridium/view/components/util"
+import "iridium/view/components/fields"
 import "strconv"
 
 templ List[T any](resource core.Resource[T], columns []core.Column, data core.ListQueryResult){
     @page.CRUDContent[T](page.CRUDPage[T]{Title : resource.GetName(), Description: "My Description"}){
         <div id="table">
+            <div class="flex justify-between items-center  px-4 py-2 border-b">
+              <div>
+                @fields.NewPopover("hello").Component()
+              </div>
+              <div class="text-sm text-gray-600">
+                @fields.NewInput("Search").SetLabel("Hello").SetInline(true).Component()
+            </div>
+            </div>
             <div class="overflow-x-auto">
             <table class="table">
               <!-- <caption>A list of your recent invoices.</caption> -->
@@ -36,7 +45,7 @@ templ List[T any](resource core.Resource[T], columns []core.Column, data core.Li
               <div>
                   @util.Paginator(util.NewPaginationInfo(data.Page, data.Count, int64(data.Limit), "/admin/users"))
               </div>
-          </div>
+            </div>
             </div>
         </div>
     }

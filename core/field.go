@@ -5,19 +5,34 @@ import "github.com/a-h/templ"
 type Field interface {
 	Component() templ.Component
 	GetColumnSpan() map[string]int
+
 	GetStructField() string
 	SetStructField(string)
+
 	SetDefaultValue(string)  // Add this method
 	GetDefaultValue() string // And this one for getting the value
+
 	SetDisabled(bool)
 	IsDisabled() bool
+
+	SetLabel(string) Field
+	GetLabel() string
+
+	SetName(string) Field
+	GetName() string
 }
 
 type BaseField struct {
+	Name         string
+	Label        string
 	columnSpan   map[string]int
 	StructField  string
 	DefaultValue string // Add this field
 	Disabled     bool
+}
+
+func (bf *BaseField) Component() templ.Component {
+	return templ.NopComponent
 }
 
 func (bf *BaseField) GetColumnSpan() map[string]int {
@@ -61,4 +76,22 @@ func (bf *BaseField) SetDisabled(disabled bool) {
 
 func (bf *BaseField) IsDisabled() bool {
 	return bf.Disabled
+}
+
+func (bf *BaseField) SetLabel(label string) Field {
+	bf.Label = label
+	return bf
+}
+
+func (bf *BaseField) GetLabel() string {
+	return bf.Label
+}
+
+func (bf *BaseField) SetName(name string) Field {
+	bf.Name = name
+	return bf
+}
+
+func (bf *BaseField) GetName() string {
+	return bf.Name
 }

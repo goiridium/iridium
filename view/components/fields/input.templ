@@ -2,21 +2,58 @@ package fields
 
 templ (i *Input) Component() {
     <div class="grid gap-3">
-        <label for="input-with-text" class="label">{i.text}</label>
-        <div class="flex items-center space-x-2">
-            <input
-                class="input"
-                type="email"
-                value={i.GetDefaultValue()}
-                placeholder="Email"
-                disabled?={i.IsDisabled()}
-            >
-            if i.action != nil {
-                <button type="submit" class="btn">Submit</button>
-            }
-        </div>
-        if i.description != "" {
-            <p class="text-muted-foreground text-sm">{i.description}</p>
+        if i.Inline {
+            @inputInline(i)
+        } else {
+            @inputStacked(i)
         }
+        @inputDescription(i)
     </div>
+}
+
+// Inline layout: label and input on same line
+templ inputInline(i *Input) {
+    <div class="flex items-center space-x-2">
+        @inputLabel(i)
+        @inputField(i)
+        @inputButton(i)
+    </div>
+}
+
+// Stacked layout: label above input
+templ inputStacked(i *Input) {
+    @inputLabel(i)
+    <div class="flex items-center space-x-2">
+        @inputField(i)
+        @inputButton(i)
+    </div>
+}
+
+// Reusable components
+templ inputLabel(i *Input) {
+    if i.Label != "" {
+        <label for="input-with-text" class="label">{i.Label}</label>
+    }
+}
+
+templ inputField(i *Input) {
+    <input
+        class="input"
+        type="email"
+        value={i.GetDefaultValue()}
+        placeholder="Email"
+        disabled?={i.IsDisabled()}
+    />
+}
+
+templ inputButton(i *Input) {
+    if i.action != nil {
+        <button type="submit" class="btn">Submit</button>
+    }
+}
+
+templ inputDescription(i *Input) {
+    if i.description != "" {
+        <p class="text-muted-foreground text-sm">{i.description}</p>
+    }
 }
