@@ -3,13 +3,14 @@ package layout
 import "iridium/core"
 import "iridium/view/page"
 import "iridium/view/components/util"
+import "strconv"
 
 templ List[T any](resource core.Resource[T], columns []core.Column, data core.ListQueryResult){
     @page.CRUDContent[T](page.CRUDPage[T]{Title : resource.GetName(), Description: "My Description"}){
-        <div>
+        <div id="table">
             <div class="overflow-x-auto">
             <table class="table">
-              <caption>A list of your recent invoices.</caption>
+              <!-- <caption>A list of your recent invoices.</caption> -->
               <thead>
                 <tr>
                   for _, column := range columns{
@@ -27,13 +28,15 @@ templ List[T any](resource core.Resource[T], columns []core.Column, data core.Li
                 }
 
               </tbody>
-              <tfoot>
-                <tr>
-                  <td colspan="3">Total</td>
-                  <td class="text-right">@util.Paginator(util.NewPaginationInfo(2, data.Count, 10, "/users"))</td>
-                </tr>
-              </tfoot>
             </table>
+            <div class="flex justify-between items-center  px-4 py-2 border-t">
+              <div class="text-sm text-gray-600">
+                  Total: {strconv.Itoa(int(data.Count))} records
+              </div>
+              <div>
+                  @util.Paginator(util.NewPaginationInfo(1, data.Count, 10, "/users"))
+              </div>
+          </div>
             </div>
         </div>
     }

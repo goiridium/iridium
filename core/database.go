@@ -70,7 +70,7 @@ func ListQuery[T any](resource Resource[T]) ListQueryResult {
 
 	// Get Count
 	var totalCount int64
-	DB.Select(rawColumns).Find(results).Count(&totalCount)
+	DB.Find(results).Count(&totalCount)
 
 	// Query the database
 	result := DB.Select(rawColumns).Limit(10).Find(results)
