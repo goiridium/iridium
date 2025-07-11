@@ -24,7 +24,7 @@ func NewUserResource() core.Resource[User] {
 			columns.NewTextColumn("Email", "Email").Searchable(true),
 			columns.NewBooleanColumn("Active", "Status"),
 		).SetPaginationOptions(core.PaginationOptions{
-			PerPage: 10,
+			PerPage: 20,
 		}),
 		).
 		SetForm(core.NewForm[User](

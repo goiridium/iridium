@@ -132,7 +132,7 @@ func List[T any](resource core.Resource[T], columns []core.Column, data core.Lis
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = util.Paginator(util.NewPaginationInfo(data.Page, data.Count, 10, "/admin/users")).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = util.Paginator(util.NewPaginationInfo(data.Page, data.Count, int64(data.Limit), "/admin/users")).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

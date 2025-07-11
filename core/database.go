@@ -73,7 +73,8 @@ func ListQuery[T any](resource Resource[T], pageNumber int) ListQueryResult {
 	DB.Find(results).Count(&totalCount)
 
 	// Query the database
-	result := DB.Select(rawColumns).Offset(10 * (pageNumber - 1)).Limit(10).Find(results)
+	perPage := resource.GetTable().GetPaginationOptions().PerPage
+	result := DB.Select(rawColumns).Offset(perPage * (pageNumber - 1)).Limit(perPage).Find(results)
 	if result.Error != nil {
 		fmt.Printf("Database query error: %v\n", result.Error)
 		return ListQueryResult{}
@@ -83,6 +84,7 @@ func ListQuery[T any](resource Resource[T], pageNumber int) ListQueryResult {
 	queryResult := NewListQueryResult()
 	queryResult.Count = totalCount
 	queryResult.Page = int64(pageNumber)
+	queryResult.Limit = perPage
 	queryResult.Limit = resource.GetTable().GetPaginationOptions().PerPage
 	//queryResult.Page = resource.GetTable().GetPaginationOptions().Page
 	queryResult.Columns = rawColumns // The columns that were actually queried, including ID
