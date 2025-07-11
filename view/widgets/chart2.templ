@@ -1,0 +1,130 @@
+package widgets
+
+templ MetricChart(id string, title string, value string, change string, changePositive bool) {
+	<div>
+		<div class="bg-card text-card-foreground rounded-xl border shadow-sm p-6">
+			<div class="flex items-start justify-between mb-6">
+				<div>
+					<h3 class="text-sm font-medium text-muted-foreground mb-2">{title}</h3>
+					<div class="text-3xl font-bold tracking-tight mb-4">{value}</div>
+				</div>
+				<div class={
+					"text-sm font-medium",
+					templ.KV("text-green-600", changePositive),
+					templ.KV("text-red-600", !changePositive)
+				}>
+					{change}
+				</div>
+			</div>
+			<div class="h-[80px]">
+				<canvas id={"metric-chart-"+id}></canvas>
+			</div>
+		</div>
+	</div>
+	<script>
+		(function() {
+			function initChart() {
+				const chartId = "metric-chart-" + {{id}};
+				const canvas = document.getElementById(chartId);
+				if (!canvas) return;
+				const ctx = canvas.getContext('2d');
+
+				// Helper function to get computed CSS color
+				function getComputedCssColor(property) {
+					const tempElement = document.createElement('div');
+					tempElement.style.color = `var(${property})`;
+					document.body.appendChild(tempElement);
+					const color = getComputedStyle(tempElement).color;
+					document.body.removeChild(tempElement);
+					return color;
+				}
+
+				const primaryColorRgb = getComputedCssColor('--primary');
+				const popoverColorRgb = getComputedCssColor('--popover');
+				const popoverForegroundColorRgb = getComputedCssColor('--popover-foreground');
+				const borderColorRgb = getComputedCssColor('--border');
+
+				new Chart(ctx, {
+					type: 'line',
+					data: {
+						labels: ['', '', '', '', '', '', ''],
+						datasets: [{
+							label: '',
+							data: [32, 45, 42, 38, 25, 35, 38],
+							borderColor: primaryColorRgb,
+							backgroundColor: 'transparent',
+							borderWidth: 2,
+							fill: false,
+							tension: 0.4,
+							pointRadius: 4,
+							pointHoverRadius: 6,
+							pointBackgroundColor: primaryColorRgb,
+							pointBorderColor: primaryColorRgb,
+							pointBorderWidth: 0
+						}]
+					},
+					options: {
+						responsive: true,
+						maintainAspectRatio: false,
+						interaction: {
+							intersect: false,
+							mode: 'index'
+						},
+						plugins: {
+							legend: {
+								display: false
+							},
+							tooltip: {
+								enabled: true,
+								backgroundColor: popoverColorRgb,
+								titleColor: popoverForegroundColorRgb,
+								bodyColor: popoverForegroundColorRgb,
+								borderColor: borderColorRgb,
+								borderWidth: 1,
+								cornerRadius: 8,
+								padding: 8,
+								displayColors: false,
+								titleFont: {
+									size: 12,
+									weight: 'bold'
+								},
+								bodyFont: {
+									size: 12
+								},
+								callbacks: {
+									title: function() {
+										return '';
+									},
+									label: function(context) {
+										return context.parsed.y + 'k';
+									}
+								}
+							}
+						},
+						scales: {
+							x: {
+								display: false,
+								grid: {
+									display: false
+								}
+							},
+							y: {
+								display: false,
+								grid: {
+									display: false
+								}
+							}
+						}
+					}
+				});
+			}
+
+			// Initialize when DOM is loaded
+			if (document.readyState === 'loading') {
+				document.addEventListener('DOMContentLoaded', initChart);
+			} else {
+				initChart();
+			}
+		})();
+	</script>
+}

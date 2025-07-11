@@ -11,9 +11,10 @@ templ Dashboard(){
                   <p class="sm:text-lg text-muted-foreground">An Iridium Based Application</p>
                 </div>
             </header>
-            <section class="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-8">
+            <section class="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-8">
                 @widgets.Chart("1")
                 @widgets.Chart("2")
+                @widgets.MetricChart("revenue", "Revenue", "$125,231", "+20.1% from last month", true)
             </section>
         </div>
     </div>
