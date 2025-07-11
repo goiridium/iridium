@@ -1,7 +1,9 @@
 package fields
 
+import "iridium/view/utils"
+
 templ (i *Input) Component() {
-    <div class="grid gap-3">
+    <div>
         if i.Inline {
             @inputInline(i)
         } else {
@@ -11,7 +13,6 @@ templ (i *Input) Component() {
     </div>
 }
 
-// Inline layout: label and input on same line
 templ inputInline(i *Input) {
     <div class="flex items-center space-x-2">
         @inputLabel(i)
@@ -22,38 +23,69 @@ templ inputInline(i *Input) {
 
 // Stacked layout: label above input
 templ inputStacked(i *Input) {
-    @inputLabel(i)
-    <div class="flex items-center space-x-2">
-        @inputField(i)
-        @inputButton(i)
+    <div class="space-y-1">
+        @inputLabel(i)
+        <div class="space-y-2">
+            @inputField(i)
+            @inputButton(i)
+        </div>
     </div>
 }
 
 // Reusable components
 templ inputLabel(i *Input) {
     if i.Label != "" {
-        <label for="input-with-text" class="label">{i.Label}</label>
+        <label class="block">
+            {i.Label}
+        </label>
     }
 }
 
 templ inputField(i *Input) {
-    <input
-        class="input"
-        type="email"
-        value={i.GetDefaultValue()}
-        placeholder="Email"
-        disabled?={i.IsDisabled()}
-    />
+    <div class="relative">
+        // Prefix icon
+        if i.PrefixIcon != "" {
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                @utils.Icon(i.PrefixIcon)
+            </div>
+        }
+
+        // Input field with dynamic padding based on icons
+        <input
+            type="text"
+            name={ i.Name }
+            id={ i.Name }
+            value={ i.text }
+            class={
+                templ.KV("pl-10", i.PrefixIcon != ""),
+                templ.KV("pr-10", i.SuffixIcon != ""),
+                templ.KV("px-3", i.PrefixIcon == "" && i.SuffixIcon == ""),
+                "input"
+            }
+            disabled?={i.Disabled}
+        />
+
+        // Suffix icon
+        if i.SuffixIcon != "" {
+            <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+                @utils.Icon(i.SuffixIcon)
+            </div>
+        }
+    </div>
 }
 
 templ inputButton(i *Input) {
     if i.action != nil {
-        <button type="submit" class="btn">Submit</button>
+        <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+            Submit
+        </button>
     }
 }
 
 templ inputDescription(i *Input) {
     if i.description != "" {
-        <p class="text-muted-foreground text-sm">{i.description}</p>
+        <p class="mt-2 text-sm">
+            {i.description}
+        </p>
     }
 }

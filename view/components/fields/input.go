@@ -8,10 +8,12 @@ type Input struct {
 	action      func()
 	description string
 	Inline      bool
+	SuffixIcon  string
+	PrefixIcon  string
 }
 
 func (i *Input) SetLabel(label string) *Input {
-	i.BaseField.SetLabel(label)
+	i.Label = label
 	return i
 }
 
@@ -51,10 +53,16 @@ func (i *Input) SetInline(inline bool) *Input {
 	return i
 }
 
-func (i *Input) IsLine() bool {
+func (i *Input) IsInline() bool {
 	return i.Inline
 }
 
-//func (i *Input) Render() templ.Component{
-//    return InputComponent(i)
-//}
+func (i *Input) SetSuffixIcon(icon string) *Input {
+	i.SuffixIcon = icon
+	return i
+}
+
+func (i *Input) SetPrefixIcon(icon string) *Input {
+	i.PrefixIcon = icon
+	return i
+}

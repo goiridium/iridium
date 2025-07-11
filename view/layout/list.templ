@@ -14,7 +14,7 @@ templ List[T any](resource core.Resource[T], columns []core.Column, data core.Li
                 @fields.NewPopover("hello").Component()
               </div>
               <div class="text-sm text-gray-600">
-                @fields.NewInput("Search").SetLabel("Hello").SetInline(true).Component()
+                @fields.NewInput("Search").SetLabel("Hello").SetPrefixIcon("user").SetSuffixIcon("user").SetInline(true).Component()
             </div>
             </div>
             <div class="overflow-x-auto">

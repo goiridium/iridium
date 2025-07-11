@@ -85,7 +85,7 @@ func getIconClass(props []IconProps) string {
 
 	class := p.Class
 	if class == "" {
-		class = "inline-block"
+		class = "inline-block bg-primary"
 	}
 
 	return class + " " + size
