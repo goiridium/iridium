@@ -6,6 +6,7 @@ import (
 	"iridium/core"
 	"iridium/view/components/columns"
 	"iridium/view/components/fields"
+	"iridium/view/components/filters"
 )
 
 type User struct {
@@ -16,7 +17,7 @@ type User struct {
 }
 
 func NewUserResource() core.Resource[User] {
-	return core.NewResource[User]("Users").
+	r := core.NewResource[User]("Users").
 		SetIcon("users").
 		SetTable(core.NewTable[User](
 			columns.NewTextColumn("ID", "ID").Width("w-16"),
@@ -26,7 +27,7 @@ func NewUserResource() core.Resource[User] {
 		).SetPaginationOptions(core.PaginationOptions{
 			PerPage: 15,
 		}).SetFilters(
-			core.NewFilter("Hello!"),
+			filters.NewFilter("Hello!"),
 		),
 		).
 		SetForm(core.NewForm[User](
@@ -40,4 +41,5 @@ func NewUserResource() core.Resource[User] {
 				ctx.HXRedirect("/admin/users")
 			}),
 		))
+	return r
 }

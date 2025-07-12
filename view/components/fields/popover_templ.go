@@ -29,7 +29,61 @@ func (p *Popover) Component() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div id=\"demo-popover\" class=\"popover\"><button id=\"demo-popover-trigger\" type=\"button\" aria-expanded=\"false\" aria-controls=\"demo-popover-popover\" class=\"btn-outline\">Open popover</button><div id=\"demo-popover-popover\" data-popover aria-hidden=\"true\" class=\"w-80\"><div class=\"grid gap-4\"><header class=\"grid gap-1.5\"><h4 class=\"leading-none font-medium\">Dimensions</h4><p class=\"text-muted-foreground text-sm\">Set the dimensions for the layer.</p></header><form class=\"form grid gap-2\"><div class=\"grid grid-cols-3 items-center gap-4\"><label for=\"demo-popover-width\">Width</label> <input type=\"text\" id=\"demo-popover-width\" value=\"100%\" class=\"col-span-2 h-8\" autofocus></div><div class=\"grid grid-cols-3 items-center gap-4\"><label for=\"demo-popover-max-width\">Max. width</label> <input type=\"text\" id=\"demo-popover-max-width\" value=\"300px\" class=\"col-span-2 h-8\"></div><div class=\"grid grid-cols-3 items-center gap-4\"><label for=\"demo-popover-height\">Height</label> <input type=\"text\" id=\"demo-popover-height\" value=\"25px\" class=\"col-span-2 h-8\"></div><div class=\"grid grid-cols-3 items-center gap-4\"><label for=\"demo-popover-max-height\">Max. height</label> <input type=\"text\" id=\"demo-popover-max-height\" value=\"none\" class=\"col-span-2 h-8\"></div></form></div></div></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div id=\"demo-popover\" class=\"popover\"><div id=\"demo-popover-trigger\" type=\"button\" aria-expanded=\"false\" aria-controls=\"demo-popover-popover\" class=\"btn-outline\">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = p.GetButton().Component().Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</div><div id=\"demo-popover-popover\" data-popover aria-hidden=\"true\" class=\"w-80\"><div class=\"grid gap-4\">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		if p.Label != "" || p.Description != "" {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<header class=\"grid gap-1.5\"><h4 class=\"leading-none font-medium\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var2 string
+			templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(p.Label)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/fields/popover.templ`, Line: 12, Col: 59}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</h4><p class=\"text-muted-foreground text-sm\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var3 string
+			templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(p.Description)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/fields/popover.templ`, Line: 13, Col: 69}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</p></header>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<form class=\"form grid gap-2\">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		for _, field := range p.GetFields() {
+			templ_7745c5c3_Err = field.Component().Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</form></div></div></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
