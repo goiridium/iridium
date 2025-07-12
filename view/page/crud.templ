@@ -10,12 +10,12 @@ type CRUDPage[T any] struct{
 }
 
 templ CRUDContent[T any](config CRUDPage[T]){
-    <div class="p-4 md:p-6 xl:p-12">
+    <div class="pl-6 pr-6">
         <div class="max-w-screen-xxl mx-auto">
-            <header class="flex flex-row items-center justify-between gap-4">
-                <div class="flex flex-col gap-2">
-                    <h1 class="text-2xl font-bold tracking-tight sm:text-3xl md:text-4xl">{config.Title}</h1>
-                    <p class="sm:text-lg text-muted-foreground">{config.Description}</p>
+            <header class="flex flex-row items-center justify-between">
+                <div class="flex flex-col ">
+                    <h1 class="text-2xl font-bold tracking-tight sm:text-lg md:text-xl">{config.Title}</h1>
+                    <p class="text-sm text-muted-foreground">{config.Description}</p>
                 </div>
                 <div class="flex gap-2">
                 <!--                     for _, action := range config.Actions { -->

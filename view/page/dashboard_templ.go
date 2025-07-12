@@ -31,7 +31,7 @@ func Dashboard() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"p-4 md:p-6 xl:p-12\"><div class=\"max-w-screen-xxl mx-auto\"><header class=\"flex flex-col gap-4\"><div class=\"flex flex-col gap-2\"><h1 class=\"text-2xl font-bold tracking-tight sm:text-3xl md:text-4xl\">Dashboard</h1><p class=\"sm:text-lg text-muted-foreground\">An Iridium Based Application</p></div></header><section class=\"grid grid-cols-1 lg:grid-cols-3 gap-4 mt-8\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"pl-6 pr-6\"><div class=\"max-w-screen-xxl mx-auto\"><header class=\"flex flex-col gap-4\"><div class=\"flex flex-col \"><h1 class=\"text-2xl font-bold tracking-tight sm:text-lg md:text-xl\">Dashboard</h1><p class=\"text-sm text-muted-foreground\">An Iridium Based Application</p></div></header><section class=\"grid grid-cols-1 lg:grid-cols-3 gap-4 mt-8\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
