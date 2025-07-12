@@ -1,0 +1,7 @@
+package table
+
+import "iridium/view/components/fields"
+
+templ (fp *FilterPopover) Component(){
+    @fields.NewPopover("Hello").SetFields(fp.GetFields()).Component()
+}

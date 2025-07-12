@@ -4,6 +4,7 @@ import "iridium/core"
 import "iridium/view/page"
 import "iridium/view/components/util"
 import "iridium/view/components/fields"
+import "iridium/view/components/table"
 import "strconv"
 
 templ List[T any](resource core.Resource[T], columns []core.Column, data core.ListQueryResult){
@@ -11,7 +12,7 @@ templ List[T any](resource core.Resource[T], columns []core.Column, data core.Li
         <div id="table">
             <div class="flex justify-between items-center  px-4 py-2 border-b">
               <div>
-                @fields.NewPopover("hello").Component()
+                @table.NewFilterPopover("hello").SetFilters(resource.GetTable().GetFilters()).Component()
               </div>
               <div class="text-sm text-gray-600">
                 @fields.NewInput("Search").SetLabel("Hello").SetPrefixIcon("user").SetSuffixIcon("user").SetInline(true).Component()

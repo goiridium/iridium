@@ -24,6 +24,15 @@ func (g *Grid) Schema(fields ...core.Field) *Grid {
 	return g
 }
 
+func (g *Grid) SetFields(schema []core.Field) *Grid {
+	g.schema = schema
+	return g
+}
+
+func (g *Grid) GetFields() []core.Field {
+	return g.schema
+}
+
 func (g *Grid) GetSchema() []core.Field {
 	return g.schema
 }
