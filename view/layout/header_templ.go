@@ -31,7 +31,7 @@ func Header() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<header class=\"bg-background/95 backdrop-blur-md sticky inset-x-0 top-0 isolate flex shrink-0 items-center gap-2 ml-2 z-50 shadow-sm\"><div class=\"flex h-14 w-full items-center gap-2 px-4\"><div @click=\"showSideBar = !showSideBar\" class=\"mr-auto size-7 -ml-1.5\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<header class=\"bg-background/95 backdrop-blur-md sticky inset-x-0 top-0 isolate flex shrink-0 items-center gap-2 ml-2 z-50\"><div class=\"flex h-14 w-full items-center gap-2 px-4\"><div @click=\"showSideBar = !showSideBar\" class=\"mr-auto size-7 -ml-1.5\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
