@@ -1,37 +1,84 @@
 package fields
 
-import "iridium/core"
+import (
+	"iridium/core"
+	"strings"
+)
 
 type Button struct {
 	core.BaseField
-	message string
-	color   string
-	mode    string
-	icon    string
+	style ButtonStyle
+	size  ButtonSize
+	icon  string
 }
 
-func NewButton() *Button {
-	return &Button{}
+type ButtonStyle string
+
+const (
+	ButtonStylePrimary     ButtonStyle = ""
+	ButtonStyleSecondary   ButtonStyle = "secondary"
+	ButtonStyleDestructive ButtonStyle = "destructive"
+	ButtonStyleOutline     ButtonStyle = "outline"
+	ButtonStyleGhost       ButtonStyle = "ghost"
+)
+
+func (style ButtonStyle) String() string {
+	return string(style)
 }
 
-func (b *Button) Message(m string) *Button {
-	b.message = m
+type ButtonSize string
+
+const (
+	ButtonSizeSmall ButtonSize = "sm"
+	ButtonSizeLarge ButtonSize = "lg"
+)
+
+func (size ButtonSize) String() string {
+	return string(size)
+}
+
+func NewButton(name string) *Button {
+	return &Button{
+		BaseField: core.BaseField{
+			Name:  name,
+			Label: name,
+		},
+		style: ButtonStylePrimary,
+		size:  ButtonSizeSmall,
+	}
+}
+
+func (b *Button) SetLabel(m string) *Button {
+	b.Label = m
 	return b
 }
 
-func (b *Button) Icon(i string) *Button {
+func (b *Button) SetIcon(i string) *Button {
 	b.icon = i
 	return b
 }
 
-func (b *Button) Mode(m string) *Button {
-	b.mode = m
+func (b *Button) SetStyle(s ButtonStyle) *Button {
+	b.style = s
 	return b
 }
 
-func (b *Button) Colour(c string) *Button {
-	b.color = c
+func (b *Button) IconButton() *Button {
+	b.Label = ""
 	return b
+}
+
+func (b *Button) SetSize(size ButtonSize) *Button {
+	b.size = size
+	return b
+}
+
+func (b *Button) GetCSSStyle() string {
+	sb := strings.Builder{}
+	sb.WriteString("btn")
+	sb.WriteString("-" + b.size.String())
+	sb.WriteString("-" + b.style.String())
+	return sb.String()
 }
 
 // Override

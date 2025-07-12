@@ -1,7 +1,14 @@
 package fields
 
+import "iridium/view/utils"
+
 templ (b *Button) Component() {
-    <button class={b.mode}>
-        {b.message}
+    <button class={b.GetCSSStyle()}>
+        if b.icon != "" {
+            @utils.Icon(b.icon)
+        }
+        if b.Label != "" {
+            {b.Label}
+        }
     </button>
 }

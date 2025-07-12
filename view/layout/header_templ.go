@@ -31,11 +31,11 @@ func Header() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<header class=\"bg-background/95 backdrop-blur-md sticky inset-x-0 top-0 isolate flex shrink-0 items-center gap-2 ml-2 z-50 shadow-sm\"><div class=\"flex h-14 w-full items-center gap-2 px-4\"><button type=\"button\" @click=\"showSideBar = !showSideBar\" aria-label=\"Toggle sidebar\" data-tooltip=\"Toggle sidebar\" data-side=\"bottom\" data-align=\"start\" class=\"btn-sm-icon-ghost mr-auto size-7 -ml-1.5\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"></rect><path d=\"M9 3v18\"></path></svg></button><div @click=\"showSideBar = !showSideBar\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<header class=\"bg-background/95 backdrop-blur-md sticky inset-x-0 top-0 isolate flex shrink-0 items-center gap-2 ml-2 z-50 shadow-sm\"><div class=\"flex h-14 w-full items-center gap-2 px-4\"><div @click=\"showSideBar = !showSideBar\" class=\"mr-auto size-7 -ml-1.5\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = fields.NewButton().Icon("user").Component().Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = fields.NewButton("Sidebar").SetIcon("panel-left").IconButton().SetStyle(fields.ButtonStyleOutline).Component().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
