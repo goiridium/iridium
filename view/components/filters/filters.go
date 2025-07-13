@@ -11,6 +11,11 @@ func NewFilter(name string) *core.Filter {
 	}
 }
 
-type SelectFilter struct {
-	core.Filter
+func NewSelectFilter(name string) *core.Filter {
+	return &core.Filter{
+		Field: fields.NewSelect(name).Options(map[string]string{
+			"Name": "Filter",
+			"Joe":  "Smith",
+		}),
+	}
 }
