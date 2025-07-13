@@ -86,3 +86,8 @@ func (b *Button) ColumnSpan(spans interface{}) *Button {
 	b.BaseField.ColumnSpan(spans)
 	return b
 }
+
+func (b *Button) SetAttributes(attributes map[string]any) *Button {
+	b.BaseField.Attributes = attributes
+	return b
+}

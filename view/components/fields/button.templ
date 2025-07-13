@@ -3,7 +3,7 @@ package fields
 import "iridium/view/utils"
 
 templ (b *Button) Component() {
-    <button class={b.GetCSSStyle()}>
+    <button class={b.GetCSSStyle()} {b.Attributes...}>
         if b.icon != "" {
             @utils.Icon(b.icon)
         }
