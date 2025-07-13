@@ -14,7 +14,7 @@ func NewPopover(name string) *Popover {
 		BaseField: core.BaseField{
 			Name: name,
 		},
-		Button: NewButton("Joe"),
+		Button: NewButton("Open").SetStyle(ButtonStyleOutline),
 		Grid:   NewGrid(),
 	}
 }

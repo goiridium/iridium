@@ -10,6 +10,7 @@ type Field interface {
 	IsDisabled() bool
 	GetLabel() string
 	GetName() string
+	GetAttributes() templ.Attributes
 }
 
 type BaseField struct {
@@ -19,6 +20,7 @@ type BaseField struct {
 	StructField  string
 	DefaultValue string // Add this field
 	Disabled     bool
+	Attributes   templ.Attributes
 }
 
 func (bf *BaseField) Component() templ.Component {
@@ -62,4 +64,8 @@ func (bf *BaseField) GetLabel() string {
 
 func (bf *BaseField) GetName() string {
 	return bf.Name
+}
+
+func (bf *BaseField) GetAttributes() templ.Attributes {
+	return bf.Attributes
 }

@@ -1,11 +1,9 @@
 package fields
 
 templ (p *Popover) Component(){
-    <div id="demo-popover" class="popover">
-      <div id="demo-popover-trigger" type="button" aria-expanded="false" aria-controls="demo-popover-popover" class="btn-outline">
-        @p.GetButton().Component()
-      </div>
-      <div id="demo-popover-popover" data-popover aria-hidden="true" class="w-80">
+    <div id="demo-popover" class="popover" x-data="{hidden: true}">
+      @p.GetButton().SetAttributes(map[string]any{"@click": "hidden != hidden"}).Component()
+      <div id="demo-popover-popover" data-popover :aria-hidden="hidden" class="w-80">
         <div class="grid gap-4">
           if p.Label != "" || p.Description != "" {
             <header class="grid gap-1.5">
