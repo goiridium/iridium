@@ -31,6 +31,7 @@ templ List[T any](resource core.Resource[T], columns []core.Column, data core.Li
               <tbody>
                 for index, _ := range data.Rows {
                   <tr hx-trigger="click" hx-get={"/admin/" + resource.GetSlug() + "/" + data.Rows[index].GetID()} hx-push-url="true" hx-target="#content" hx-swap="innerHTML" class="cursor-pointer">
+                    <td class="w-4" @click.stop> @fields.NewSwitch("id").SetLabel("").SetCheckBox(true).Component() </td>
                     for _, cell := range data.Rows[index].Data {
                       <td>{cell}</td>
                     }
