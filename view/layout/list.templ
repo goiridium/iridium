@@ -23,6 +23,7 @@ templ List[T any](resource core.Resource[T], columns []core.Column, data core.Li
               <!-- <caption>A list of your recent invoices.</caption> -->
               <thead>
                 <tr>
+                  <th class="w-4" @click.stop> @fields.NewSwitch("id").SetLabel("").SetCheckBox(true).Component() </th>
                   for _, column := range columns{
                        <th>{column.GetLabel()}</th>
                   }
