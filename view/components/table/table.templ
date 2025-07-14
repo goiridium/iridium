@@ -1,0 +1,38 @@
+package table
+
+import "iridium/view/components/util"
+import "iridium/view/components/fields"
+import "strconv"
+
+templ (t *BaseTable[T]) Component(){
+ <table id="table-content" class="table">
+   <!-- <caption>A list of your recent invoices.</caption> -->
+   <thead>
+     <tr>
+       <th class="w-4" @click.stop> @fields.NewSwitch("id").SetLabel("").SetCheckBox(true).Component() </th>
+       for _, column := range t.Columns{
+            <th>{column.GetLabel()}</th>
+       }
+     </tr>
+   </thead>
+   <tbody>
+     for index, _ := range t.Data.Rows {
+       <tr hx-trigger="click" hx-get={"/admin/" + t.Slug + "/" + t.Data.Rows[index].GetID()} hx-push-url="true" hx-target="#content" hx-swap="innerHTML" class="cursor-pointer">
+         <td class="w-4" @click.stop> @fields.NewSwitch("id").SetLabel("").SetCheckBox(true).Component() </td>
+         for _, cell := range t.Data.Rows[index].Data {
+           <td>{cell}</td>
+         }
+       </tr>
+     }
+
+   </tbody>
+ </table>
+ <div class="flex justify-between items-center  px-4 py-2 border-t">
+   <div class="text-sm text-gray-600">
+       Total: {strconv.Itoa(int(t.Data.Count))} records
+   </div>
+   <div>
+       @util.Paginator(util.NewPaginationInfo(t.Data.Page, t.Data.Count, int64(t.Data.Limit), "/admin/users"))
+   </div>
+ </div>
+}
