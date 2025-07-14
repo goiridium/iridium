@@ -57,7 +57,7 @@ func NewTableRequest(r *http.Request) *TableRequest {
 	}
 
 	// Parse search
-	tr.Search = query.Get("search")
+	tr.Search = query.Get("Search")
 
 	return tr
 }
