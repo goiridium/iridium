@@ -193,44 +193,39 @@ func QueryBuilder[T any](resource core.Resource[T], rawColumns []string, request
 	}
 
 	// Apply Search
-	//if requestData.Search != "" {
-	//	var searchConditions []func(*gorm.DB)
-	//
-	//	for _, column := range resource.GetTable().GetColumns() {
-	//		if column.GetSearchable() {
-	//			searchContext := core.SearchQueryContext{
-	//				Name:  column.GetKey(),
-	//				Value: requestData.Search,
-	//			}
-	//
-	//			if customSearch := column.GetSearchQuery(); customSearch != nil {
-	//				// Capture the custom search in a closure
-	//				searchConditions = append(searchConditions, func(db *gorm.DB) {
-	//					customSearch(db, searchContext)
-	//				})
-	//			} else {
-	//				// Capture the default search in a closure
-	//				key := column.GetKey()
-	//				searchConditions = append(searchConditions, func(db *gorm.DB) {
-	//					db.Where(key+" LIKE ?", "%"+requestData.Search+"%")
-	//				})
-	//			}
-	//		}
-	//	}
-	//
-	//	if len(searchConditions) > 0 {
-	//		// Apply all search conditions with OR logic
-	//		orQuery := db.Where("1 = 0")
-	//		for _, condition := range searchConditions {
-	//			tempQuery := db.Where("1 = 1")
-	//			condition(tempQuery)
-	//			orQuery = orQuery.Or(tempQuery)
-	//		}
-	//
-	//		query.Where(orQuery)
-	//		countQuery.Where(orQuery)
-	//	}
-	//}
+	if requestData.Search != "" {
+		var searchConditions []func(*gorm.DB)
+
+		for _, column := range resource.GetTable().GetColumns() {
+			if column.GetSearchable() {
+				searchContext := core.ColumnSearchQueryContext{
+					Name:  column.GetKey(),
+					Value: requestData.Search,
+				}
+
+				customSearch := column.GetSearchQuery()
+				// Capture the custom search in a closure
+				searchConditions = append(searchConditions, func(db *gorm.DB) {
+					customSearch(db, searchContext)
+				})
+			}
+		}
+
+		if len(searchConditions) > 0 {
+			// Apply all search conditions with OR logic
+			orQuery := DB.Where("1 = 0")
+			for _, condition := range searchConditions {
+				tempQuery := DB.Where("1 = 1")
+				condition(tempQuery)
+				orQuery = orQuery.Or(tempQuery)
+			}
+
+			query.Where(orQuery)
+			countQuery.Where(orQuery)
+		}
+	}
+
+	// Apply Sorting
 
 	query.Debug().Find(results)
 

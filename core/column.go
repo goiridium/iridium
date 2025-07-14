@@ -2,7 +2,7 @@ package core
 
 import (
 	"github.com/a-h/templ"
-	"reflect"
+	"gorm.io/gorm"
 )
 
 type Column interface {
@@ -10,18 +10,32 @@ type Column interface {
 	GetLabel() string
 	GetSortable() bool
 	GetSearchable() bool
+	GetSearchQuery() func(query *gorm.DB, ctx ColumnSearchQueryContext)
+	GetSortQuery() func(query *gorm.DB, ctx ColumnSortQueryContext)
 	GetWidth() string
 	GetAttributes() templ.Attributes
 	Component(value string) templ.Component
 }
 
+type ColumnSearchQueryContext struct {
+	Name  string
+	Value string
+}
+
+type ColumnSortQueryContext struct {
+	Name  string
+	Value string
+}
+
 type BaseColumn struct {
-	Key        string
-	Label      string
-	Sortable   bool
-	Searchable bool
-	Width      string
-	Attributes templ.Attributes
+	Key         string
+	Label       string
+	Sortable    bool
+	SortQuery   func(query *gorm.DB, ctx ColumnSortQueryContext)
+	Searchable  bool
+	SearchQuery func(query *gorm.DB, ctx ColumnSearchQueryContext)
+	Width       string
+	Attributes  templ.Attributes
 }
 
 func NewColumn(key string) *BaseColumn {
@@ -31,6 +45,12 @@ func NewColumn(key string) *BaseColumn {
 		Sortable:   true,
 		Searchable: false,
 		Width:      "w-4",
+		SortQuery: func(query *gorm.DB, ctx ColumnSortQueryContext) {
+			query.Order(ctx.Name + " " + ctx.Value)
+		},
+		SearchQuery: func(query *gorm.DB, ctx ColumnSearchQueryContext) {
+			query.Where("\""+ctx.Name+"\""+" LIKE ?", "%"+ctx.Value+"%")
+		},
 	}
 }
 
@@ -58,16 +78,10 @@ func (bc *BaseColumn) GetAttributes() templ.Attributes {
 	return bc.Attributes
 }
 
-func (c *BaseColumn) extractValue(data interface{}) interface{} {
-	v := reflect.ValueOf(data)
-	if v.Kind() == reflect.Ptr {
-		v = v.Elem()
-	}
+func (bc *BaseColumn) GetSearchQuery() func(query *gorm.DB, ctx ColumnSearchQueryContext) {
+	return bc.SearchQuery
+}
 
-	field := v.FieldByName(c.Key)
-	if !field.IsValid() {
-		return ""
-	}
-
-	return field.Interface()
+func (bc *BaseColumn) GetSortQuery() func(query *gorm.DB, ctx ColumnSortQueryContext) {
+	return bc.SortQuery
 }

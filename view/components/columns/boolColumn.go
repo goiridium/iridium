@@ -1,6 +1,9 @@
 package columns
 
-import "iridium/core"
+import (
+	"gorm.io/gorm"
+	"iridium/core"
+)
 
 type BooleanColumn struct {
 	core.BaseColumn
@@ -34,5 +37,15 @@ func (bc *BooleanColumn) SetSearchable(searchable bool) *BooleanColumn {
 
 func (bc *BooleanColumn) SetWidth(width string) *BooleanColumn {
 	bc.Width = width
+	return bc
+}
+
+func (bc *BooleanColumn) SetSearchQuery(callback func(query *gorm.DB, ctx core.ColumnSearchQueryContext)) *BooleanColumn {
+	bc.SearchQuery = callback
+	return bc
+}
+
+func (bc *BooleanColumn) SetSortQuery(callback func(query *gorm.DB, ctx core.ColumnSortQueryContext)) *BooleanColumn {
+	bc.SortQuery = callback
 	return bc
 }
