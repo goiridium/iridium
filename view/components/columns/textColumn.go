@@ -1,6 +1,7 @@
 package columns
 
 import (
+	"gorm.io/gorm"
 	"iridium/core"
 )
 
@@ -36,5 +37,15 @@ func (tc *TextColumn) SetSearchable(searchable bool) *TextColumn {
 
 func (tc *TextColumn) SetWidth(width string) *TextColumn {
 	tc.Width = width
+	return tc
+}
+
+func (tc *TextColumn) SetSearchQuery(callback func(query *gorm.DB, ctx core.ColumnSearchQueryContext)) *TextColumn {
+	tc.SearchQuery = callback
+	return tc
+}
+
+func (tc *TextColumn) SetSortQuery(callback func(query *gorm.DB, ctx core.ColumnSortQueryContext)) *TextColumn {
+	tc.SortQuery = callback
 	return tc
 }
