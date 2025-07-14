@@ -12,9 +12,9 @@ templ List[T any](resource core.Resource[T], columns []core.Column, data databas
             <div id="filters"
                  hx-get={resource.GetSlug() +"/table" }
                  hx-target="#table-content"
+                 hx-swap="innerHTML"
                  hx-include="#filters"
                  hx-trigger="change from:select, keyup changed delay:500ms from:input[type=text]"
-                 hx-push-url="true"
                  class="flex justify-between items-center px-4 py-2 border-b"
             >
                 @table.NewFilterPopover("hello").SetFilters(resource.GetTable().GetFilterList()).Component()

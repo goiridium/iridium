@@ -18,6 +18,7 @@ func NewFilterPopover(name string) *FilterPopover {
 func (p *FilterPopover) SetFilters(filters []core.Filters) *FilterPopover {
 	var filterFields []core.Field
 	for _, f := range filters {
+
 		filterFields = append(filterFields, f.GetField())
 	}
 	p.Popover.SetFields(filterFields)
