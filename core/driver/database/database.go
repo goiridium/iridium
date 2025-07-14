@@ -135,10 +135,13 @@ func QueryBuilder[T any](resource core.Resource[T], rawColumns []string, request
 
 	query := DB.Select(rawColumns)
 	countQuery := DB.Find(results)
-	filters := resource.GetTable().GetFilters()
 
 	for _, filterData := range requestData.Filters {
-		filter := filters[filterData.Name]
+		table := resource.GetTable()
+		filter, ok := table.GetFilters()[filterData.Name]
+		if !ok {
+			continue
+		}
 		filterContext := core.FilterQueryContext{
 			Name:  filterData.Name,
 			Value: filterData.Value,

@@ -60,7 +60,7 @@ func List[T any](resource core.Resource[T], columns []core.Column, data database
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" hx-target=\"#table-content\" hx-include=\"#filters\" hx-trigger=\"change from:select, keyup changed delay:500ms from:input[type=text]\" hx-push-url=\"true\" class=\"flex justify-between items-center px-4 py-2 border-b\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" hx-target=\"#table-content\" hx-swap=\"innerHTML\" hx-include=\"#filters\" hx-trigger=\"change from:select, keyup changed delay:500ms from:input[type=text]\" class=\"flex justify-between items-center px-4 py-2 border-b\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

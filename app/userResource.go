@@ -27,8 +27,10 @@ func NewUserResource() core.Resource[User] {
 		).SetPaginationOptions(core.PaginationOptions{
 			PerPage: 15,
 		}).SetFilters(
-			filters.NewFilter("Hello!"),
-			filters.NewSelectFilter("Hi There!"),
+			filters.NewFilter("Email").SetQuery(func(query *gorm.DB, ctx core.FilterQueryContext) {
+				query.Where("email LIKE ?", "%"+ctx.Value+"%")
+			}),
+			//filters.NewSelectFilter("HiThere!"),
 		),
 		).
 		SetForm(core.NewForm[User](

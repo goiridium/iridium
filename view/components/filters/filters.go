@@ -6,27 +6,27 @@ import (
 	"iridium/view/components/fields"
 )
 
-func filterNameWrap(name string) string {
-	return "filter[" + name + "]"
-}
-
 func NewFilter(name string) *core.Filter {
 	return &core.Filter{
-		Field: fields.NewInput(filterNameWrap(name)).SetLabel("Filter").SetInline(true),
+		Field: fields.NewInput(name).SetLabel("Filter").SetInline(true),
 		Query: func(query *gorm.DB, ctx core.FilterQueryContext) {
-			query.Where(ctx.Name+" = ?", ctx.Value)
+			defaultQuery(query, ctx)
 		},
 	}
 }
 
 func NewSelectFilter(name string) *core.Filter {
 	return &core.Filter{
-		Field: fields.NewSelect(filterNameWrap(name)).Options(map[string]string{
+		Field: fields.NewSelect(name).Options(map[string]string{
 			"joe":   "Joe",
 			"larry": "Larry",
 		}),
 		Query: func(query *gorm.DB, ctx core.FilterQueryContext) {
-			query.Where(ctx.Name+" = ?", ctx.Value)
+			defaultQuery(query, ctx)
 		},
 	}
+}
+
+func defaultQuery(query *gorm.DB, ctx core.FilterQueryContext) {
+	query.Where("\""+ctx.Name+"\""+" = ?", ctx.Value)
 }
