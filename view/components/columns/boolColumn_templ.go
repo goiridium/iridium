@@ -8,26 +8,7 @@ package columns
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-type BooleanColumn struct {
-	TextColumn
-}
-
-func NewBooleanColumn(key, label string) *BooleanColumn {
-	return &BooleanColumn{
-		TextColumn: *NewTextColumn(key, label),
-	}
-}
-
-func (c *BooleanColumn) Render(data interface{}) templ.Component {
-	value := c.extractValue(data)
-	boolValue, ok := value.(bool)
-	if !ok {
-		return booleanColumnComponent(false)
-	}
-	return booleanColumnComponent(boolValue)
-}
-
-func booleanColumnComponent(value bool) templ.Component {
+func (bc *BooleanColumn) Component(value string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -52,7 +33,7 @@ func booleanColumnComponent(value bool) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		if value {
+		if value == "true" {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<span class=\"inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800\">✓ Yes</span>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err

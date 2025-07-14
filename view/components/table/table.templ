@@ -21,8 +21,8 @@ templ (t *BaseTable[T]) Component(){
      for index, _ := range t.Data.Rows {
        <tr hx-trigger="click" hx-get={"/admin/" + t.Slug + "/" + t.Data.Rows[index].GetID()} hx-push-url="true" hx-target="#content" hx-swap="innerHTML" class="cursor-pointer">
          <td class="w-4" @click.stop> @fields.NewSwitch("id").SetLabel("").SetCheckBox(true).Component() </td>
-         for _, cell := range t.Data.Rows[index].Data {
-           <td>{cell}</td>
+         for i, cell := range t.Data.Rows[index].Data {
+           @t.Columns[i].Component(cell)
          }
        </tr>
      }

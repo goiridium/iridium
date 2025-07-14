@@ -8,69 +8,7 @@ package columns
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import (
-	"fmt"
-	"reflect"
-)
-
-type TextColumn struct {
-	key        string
-	label      string
-	sortable   bool
-	searchable bool
-	width      string
-}
-
-func NewTextColumn(key, label string) *TextColumn {
-	return &TextColumn{
-		key:        key,
-		label:      label,
-		sortable:   true,
-		searchable: false,
-	}
-}
-
-func (c *TextColumn) GetKey() string      { return c.key }
-func (c *TextColumn) GetLabel() string    { return c.label }
-func (c *TextColumn) GetSortable() bool   { return c.sortable }
-func (c *TextColumn) GetSearchable() bool { return c.searchable }
-func (c *TextColumn) GetWidth() string    { return c.width }
-
-func (c *TextColumn) Sortable(sortable bool) *TextColumn {
-	c.sortable = sortable
-	return c
-}
-
-func (c *TextColumn) Searchable(searchable bool) *TextColumn {
-	c.searchable = searchable
-	return c
-}
-
-func (c *TextColumn) Width(width string) *TextColumn {
-	c.width = width
-	return c
-}
-
-func (c *TextColumn) Render(data interface{}) templ.Component {
-	value := c.extractValue(data)
-	return textColumnComponent(fmt.Sprintf("%v", value))
-}
-
-func (c *TextColumn) extractValue(data interface{}) interface{} {
-	v := reflect.ValueOf(data)
-	if v.Kind() == reflect.Ptr {
-		v = v.Elem()
-	}
-
-	field := v.FieldByName(c.key)
-	if !field.IsValid() {
-		return ""
-	}
-
-	return field.Interface()
-}
-
-func textColumnComponent(value string) templ.Component {
+func (tc *TextColumn) Component(value string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -98,7 +36,7 @@ func textColumnComponent(value string) templ.Component {
 		var templ_7745c5c3_Var2 string
 		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(value)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/columns/textColumn.templ`, Line: 67, Col: 8}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/columns/textColumn.templ`, Line: 5, Col: 8}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 		if templ_7745c5c3_Err != nil {

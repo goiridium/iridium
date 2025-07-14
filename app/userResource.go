@@ -20,10 +20,10 @@ func NewUserResource() core.Resource[User] {
 	r := core.NewResource[User]("Users").
 		SetIcon("users").
 		SetTable(core.NewTable[User](
-			columns.NewTextColumn("ID", "ID").Width("w-16"),
-			columns.NewTextColumn("Name", "Name").Searchable(true),
-			columns.NewTextColumn("Email", "Email").Searchable(true),
-			columns.NewBooleanColumn("Active", "Status"),
+			columns.NewTextColumn("ID"),
+			columns.NewTextColumn("Name").SetSearchable(true),
+			columns.NewTextColumn("Email").SetSearchable(true),
+			columns.NewBooleanColumn("Active"),
 		).SetPaginationOptions(core.PaginationOptions{
 			PerPage: 15,
 		}).SetFilters(
