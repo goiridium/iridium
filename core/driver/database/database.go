@@ -7,6 +7,7 @@ import (
 	"iridium/network/request"
 	"reflect"
 	"strconv"
+	"strings"
 )
 
 var DB *gorm.DB
@@ -66,16 +67,9 @@ func ListQuery[T any](resource core.Resource[T], requestData *request.TableReque
 	columns := resource.GetTable().GetColumns()
 	rawColumns, idColumnExists := getRawColumns(columns)
 
-	// Get Count
-
 	// Query the database
 	perPage := resource.GetTable().GetPaginationOptions().PerPage
 	results, totalCount := QueryBuilder[T](resource, rawColumns, requestData)
-
-	//if result.Error != nil {
-	//	fmt.Printf("Database query error: %v\n", result.Error)
-	//	return ListQueryResult{}
-	//}
 
 	// Prepare the final result structure
 	queryResult := NewListQueryResult()
@@ -128,39 +122,6 @@ func ListQuery[T any](resource core.Resource[T], requestData *request.TableReque
 	return queryResult
 }
 
-func QueryBuilder[T any](resource core.Resource[T], rawColumns []string, requestData *request.TableRequest) (any, int64) {
-	var zero T
-	modelType := reflect.TypeOf(zero)
-	results := reflect.New(reflect.SliceOf(modelType)).Interface()
-
-	query := DB.Select(rawColumns)
-	countQuery := DB.Find(results)
-
-	for _, filterData := range requestData.Filters {
-		table := resource.GetTable()
-		filter, ok := table.GetFilters()[filterData.Name]
-		if !ok {
-			continue
-		}
-		filterContext := core.FilterQueryContext{
-			Name:  filterData.Name,
-			Value: filterData.Value,
-		}
-		filterQuery := filter.GetQuery()
-		filterQuery(query, filterContext)
-		filterQuery(countQuery, filterContext)
-	}
-
-	var totalCount int64
-	countQuery.Count(&totalCount)
-
-	query.Offset(requestData.PerPage * (requestData.Page - 1)).
-		Limit(requestData.PerPage).
-		Find(results)
-
-	return results, totalCount
-}
-
 func ViewQuery[T any](resource core.Resource[T], id string) error {
 	fields := resource.GetForm().GetSchema()
 	var rawColumns []string
@@ -203,4 +164,59 @@ func ViewQuery[T any](resource core.Resource[T], id string) error {
 	}
 
 	return nil
+}
+
+func QueryBuilder[T any](resource core.Resource[T], rawColumns []string, requestData *request.TableRequest) (any, int64) {
+	var zero T
+	modelType := reflect.TypeOf(zero)
+	results := reflect.New(reflect.SliceOf(modelType)).Interface()
+
+	query := DB.Select(rawColumns)
+	countQuery := DB.Find(results)
+
+	// Apply filters
+	for _, filterData := range requestData.Filters {
+		if filterData.Value == "" {
+			continue
+		}
+		table := resource.GetTable()
+		filter, ok := table.GetFilters()[filterData.Name]
+		if !ok {
+			continue
+		}
+		filterContext := core.FilterQueryContext{
+			Name:  filterData.Name,
+			Value: filterData.Value,
+		}
+		filterQuery := filter.GetQuery()
+		filterQuery(query, filterContext)
+		filterQuery(countQuery, filterContext)
+	}
+
+	// Apply Search
+	if requestData.Search != "" {
+		var orConditions []string
+		var args []interface{}
+
+		for _, column := range resource.GetTable().GetColumns() {
+			if column.GetSearchable() {
+				orConditions = append(orConditions, column.GetKey()+" LIKE ?")
+				args = append(args, "%"+requestData.Search+"%")
+			}
+		}
+
+		if len(orConditions) > 0 {
+			query.Where(strings.Join(orConditions, " OR "), args...)
+		}
+	}
+	query.Debug().Find(results)
+
+	var totalCount int64
+	countQuery.Count(&totalCount)
+
+	query.Offset(requestData.PerPage * (requestData.Page - 1)).
+		Limit(requestData.PerPage).
+		Find(results)
+
+	return results, totalCount
 }

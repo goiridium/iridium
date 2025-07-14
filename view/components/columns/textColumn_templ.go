@@ -26,7 +26,7 @@ func NewTextColumn(key, label string) *TextColumn {
 		key:        key,
 		label:      label,
 		sortable:   true,
-		searchable: true,
+		searchable: false,
 	}
 }
 
