@@ -28,7 +28,7 @@ func NewUserResource() core.Resource[User] {
 			PerPage: 15,
 		}).SetFilters(
 			filters.NewFilter("Hello!"),
-			filters.NewSelectFilter("Hello!"),
+			filters.NewSelectFilter("Hi There!"),
 		),
 		).
 		SetForm(core.NewForm[User](

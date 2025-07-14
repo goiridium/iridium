@@ -7,7 +7,7 @@ templ (s *Select) Component() {
 }
 
 templ nativeSelect(s *Select){
-    <select class="select">
+    <select class="select" name={s.Name}>
       <optgroup label={s.title}>
         for key, value := range s.options {
             <option value={key}>{value}</option>

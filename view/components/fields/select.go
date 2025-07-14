@@ -8,10 +8,11 @@ type Select struct {
 	options map[string]string
 }
 
-func NewSelect(field string) *Select {
+func NewSelect(name string) *Select {
 	return &Select{
 		BaseField: core.BaseField{
-			StructField: field,
+			Name:        name,
+			StructField: name,
 		},
 		title:   "Select",
 		options: map[string]string{},

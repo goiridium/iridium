@@ -10,45 +10,53 @@ import "strconv"
 templ List[T any](resource core.Resource[T], columns []core.Column, data core.ListQueryResult){
     @page.CRUDContent[T](page.CRUDPage[T]{Title : resource.GetName(), Description: "My Description"}){
         <div id="table">
-            <div class="flex justify-between items-center  px-4 py-2 border-b">
-              <div>
+            <div id="filters"
+                 hx-get="/your-data-endpoint"
+                 hx-target="#table-content"
+                 hx-include="#filters"
+                 hx-trigger="change from:select, keyup changed delay:500ms from:input[type=text]"
+                 hx-push-url="true"
+                 class="flex justify-between items-center px-4 py-2 border-b"
+            >
                 @table.NewFilterPopover("hello").SetFilters(resource.GetTable().GetFilters()).Component()
-              </div>
-              <div class="text-sm text-gray-600">
-                @fields.NewInput("Search").SetLabel("Hello").SetPrefixIcon("user").SetSuffixIcon("user").SetInline(true).Component()
-            </div>
+                @fields.NewInput("Search").
+                    SetLabel("Hello").
+                    SetPrefixIcon("user").
+                    SetSuffixIcon("user").
+                    SetInline(true).
+                    Component()
             </div>
             <div class="overflow-x-auto">
-            <table class="table">
-              <!-- <caption>A list of your recent invoices.</caption> -->
-              <thead>
-                <tr>
-                  <th class="w-4" @click.stop> @fields.NewSwitch("id").SetLabel("").SetCheckBox(true).Component() </th>
-                  for _, column := range columns{
-                       <th>{column.GetLabel()}</th>
-                  }
-                </tr>
-              </thead>
-              <tbody>
-                for index, _ := range data.Rows {
-                  <tr hx-trigger="click" hx-get={"/admin/" + resource.GetSlug() + "/" + data.Rows[index].GetID()} hx-push-url="true" hx-target="#content" hx-swap="innerHTML" class="cursor-pointer">
-                    <td class="w-4" @click.stop> @fields.NewSwitch("id").SetLabel("").SetCheckBox(true).Component() </td>
-                    for _, cell := range data.Rows[index].Data {
-                      <td>{cell}</td>
+                <table id="table-content" class="table">
+                  <!-- <caption>A list of your recent invoices.</caption> -->
+                  <thead>
+                    <tr>
+                      <th class="w-4" @click.stop> @fields.NewSwitch("id").SetLabel("").SetCheckBox(true).Component() </th>
+                      for _, column := range columns{
+                           <th>{column.GetLabel()}</th>
+                      }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    for index, _ := range data.Rows {
+                      <tr hx-trigger="click" hx-get={"/admin/" + resource.GetSlug() + "/" + data.Rows[index].GetID()} hx-push-url="true" hx-target="#content" hx-swap="innerHTML" class="cursor-pointer">
+                        <td class="w-4" @click.stop> @fields.NewSwitch("id").SetLabel("").SetCheckBox(true).Component() </td>
+                        for _, cell := range data.Rows[index].Data {
+                          <td>{cell}</td>
+                        }
+                      </tr>
                     }
-                  </tr>
-                }
 
-              </tbody>
-            </table>
-            <div class="flex justify-between items-center  px-4 py-2 border-t">
-              <div class="text-sm text-gray-600">
-                  Total: {strconv.Itoa(int(data.Count))} records
-              </div>
-              <div>
-                  @util.Paginator(util.NewPaginationInfo(data.Page, data.Count, int64(data.Limit), "/admin/users"))
-              </div>
-            </div>
+                  </tbody>
+                </table>
+                <div class="flex justify-between items-center  px-4 py-2 border-t">
+                  <div class="text-sm text-gray-600">
+                      Total: {strconv.Itoa(int(data.Count))} records
+                  </div>
+                  <div>
+                      @util.Paginator(util.NewPaginationInfo(data.Page, data.Count, int64(data.Limit), "/admin/users"))
+                  </div>
+                </div>
             </div>
         </div>
     }
