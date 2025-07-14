@@ -4,8 +4,9 @@ import "iridium/core"
 import "iridium/view/page"
 import "iridium/view/components/fields"
 import "iridium/view/components/table"
+import "iridium/core/driver/database"
 
-templ List[T any](resource core.Resource[T], columns []core.Column, data core.ListQueryResult){
+templ List[T any](resource core.Resource[T], columns []core.Column, data database.ListQueryResult){
     @page.CRUDContent[T](page.CRUDPage[T]{Title : resource.GetName(), Description: "My Description"}){
         <div id="table">
             <div id="filters"
@@ -16,15 +17,13 @@ templ List[T any](resource core.Resource[T], columns []core.Column, data core.Li
                  hx-push-url="true"
                  class="flex justify-between items-center px-4 py-2 border-b"
             >
-                @table.NewFilterPopover("hello").SetFilters(resource.GetTable().GetFilters()).Component()
+                @table.NewFilterPopover("hello").SetFilters(resource.GetTable().GetFilterList()).Component()
                 @fields.NewInput("Search").
                     SetPrefixIcon("search").
                     SetInline(true).
                     Component()
             </div>
-            <div class="overflow-x-auto">
-                @table.NewBaseTable[T](resource.GetSlug(), columns, data).Component()
-            </div>
+            @table.NewBaseTable[T](resource.GetSlug(), columns, data).Component()
         </div>
     }
 }

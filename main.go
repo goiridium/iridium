@@ -7,7 +7,7 @@ import (
 	"gorm.io/gorm"
 	"iridium/admin"
 	"iridium/app"
-	"iridium/core"
+	"iridium/core/driver/database"
 	"iridium/network"
 	"iridium/network/middleware"
 	"net/http"
@@ -46,13 +46,13 @@ func initDB() {
 		panic("failed to connect database")
 	}
 
-	core.SetDB(db)
-	core.DB.AutoMigrate(&app.User{})
+	database.SetDB(db)
+	database.DB.AutoMigrate(&app.User{})
 
 	users := []*app.User{
 		{Name: "Jinzhu", Email: "joe@gmail.com", Active: true},
 		{Name: "Jackson", Email: "larry@gmail.com", Active: false},
 	}
 
-	core.DB.Create(users)
+	database.DB.Create(users)
 }

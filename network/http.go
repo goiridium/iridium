@@ -4,10 +4,11 @@ import (
 	"context"
 	"iridium/admin"
 	"iridium/core"
+	"iridium/core/driver/database"
+	"iridium/network/request"
 	"iridium/view/components/table"
 	"iridium/view/layout"
 	"net/http"
-	"strconv"
 )
 
 func GeneralRoutes(a *admin.AdminPanel, mux *http.ServeMux) {
@@ -47,11 +48,11 @@ func handleTableData[T any](resource core.Resource[T]) func(http.ResponseWriter,
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
-		pageNumber, err := strconv.Atoi(r.URL.Query().Get("page"))
-		data := core.ListQuery(resource, pageNumber)
+		requestData := request.NewTableRequest(r)
+		data := database.ListQuery(resource, requestData)
 
 		component := table.NewBaseTable[T](resource.GetSlug(), resource.GetTable().GetColumns(), data).Component()
-		err = component.Render(r.Context(), w)
+		err := component.Render(r.Context(), w)
 		if err != nil {
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			return
@@ -63,11 +64,11 @@ func handleList[T any](resource core.Resource[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
-		pageNumber, err := strconv.Atoi(r.URL.Query().Get("page"))
-		data := core.ListQuery(resource, pageNumber)
+		requestData := request.NewTableRequest(r)
+		data := database.ListQuery(resource, requestData)
 
 		page := layout.List[T](resource, resource.GetTable().GetColumns(), data)
-		err = page.Render(r.Context(), w)
+		err := page.Render(r.Context(), w)
 		if err != nil {
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			return
@@ -81,7 +82,7 @@ func handleView[T any](resource core.Resource[T]) http.HandlerFunc {
 
 		id := r.PathValue("id")
 
-		err := core.ViewQuery(resource, id)
+		err := database.ViewQuery(resource, id)
 		if err != nil {
 			panic("FAILURE")
 		}

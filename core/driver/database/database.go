@@ -1,8 +1,10 @@
-package core
+package database
 
 import (
 	"fmt"
 	"gorm.io/gorm"
+	"iridium/core"
+	"iridium/network/request"
 	"reflect"
 	"strconv"
 )
@@ -42,7 +44,7 @@ func NewListQueryResult() ListQueryResult {
 	}
 }
 
-func getRawColumns(columns []Column) ([]string, bool) {
+func getRawColumns(columns []core.Column) ([]string, bool) {
 	var rawColumns []string
 	// Always ensure 'ID' is part of the selected columns, even if not explicitly defined in GetColumns
 	idColumnExists := false
@@ -60,30 +62,25 @@ func getRawColumns(columns []Column) ([]string, bool) {
 	return rawColumns, idColumnExists
 }
 
-func ListQuery[T any](resource Resource[T], pageNumber int) ListQueryResult {
+func ListQuery[T any](resource core.Resource[T], requestData *request.TableRequest) ListQueryResult {
 	columns := resource.GetTable().GetColumns()
 	rawColumns, idColumnExists := getRawColumns(columns)
 
-	var zero T
-	modelType := reflect.TypeOf(zero)
-	results := reflect.New(reflect.SliceOf(modelType)).Interface()
-
 	// Get Count
-	var totalCount int64
-	DB.Find(results).Count(&totalCount)
 
 	// Query the database
 	perPage := resource.GetTable().GetPaginationOptions().PerPage
-	result := DB.Select(rawColumns).Offset(perPage * (pageNumber - 1)).Limit(perPage).Find(results)
-	if result.Error != nil {
-		fmt.Printf("Database query error: %v\n", result.Error)
-		return ListQueryResult{}
-	}
+	results, totalCount := QueryBuilder[T](resource, rawColumns, requestData)
+
+	//if result.Error != nil {
+	//	fmt.Printf("Database query error: %v\n", result.Error)
+	//	return ListQueryResult{}
+	//}
 
 	// Prepare the final result structure
 	queryResult := NewListQueryResult()
 	queryResult.Count = totalCount
-	queryResult.Page = int64(pageNumber)
+	queryResult.Page = int64(requestData.Page)
 	queryResult.Limit = perPage
 	queryResult.Limit = resource.GetTable().GetPaginationOptions().PerPage
 	//queryResult.Page = resource.GetTable().GetPaginationOptions().Page
@@ -131,7 +128,37 @@ func ListQuery[T any](resource Resource[T], pageNumber int) ListQueryResult {
 	return queryResult
 }
 
-func ViewQuery[T any](resource Resource[T], id string) error {
+func QueryBuilder[T any](resource core.Resource[T], rawColumns []string, requestData *request.TableRequest) (any, int64) {
+	var zero T
+	modelType := reflect.TypeOf(zero)
+	results := reflect.New(reflect.SliceOf(modelType)).Interface()
+
+	query := DB.Select(rawColumns)
+	countQuery := DB.Find(results)
+	filters := resource.GetTable().GetFilters()
+
+	for _, filterData := range requestData.Filters {
+		filter := filters[filterData.Name]
+		filterContext := core.FilterQueryContext{
+			Name:  filterData.Name,
+			Value: filterData.Value,
+		}
+		filterQuery := filter.GetQuery()
+		filterQuery(query, filterContext)
+		filterQuery(countQuery, filterContext)
+	}
+
+	var totalCount int64
+	countQuery.Count(&totalCount)
+
+	query.Offset(requestData.PerPage * (requestData.Page - 1)).
+		Limit(requestData.PerPage).
+		Find(results)
+
+	return results, totalCount
+}
+
+func ViewQuery[T any](resource core.Resource[T], id string) error {
 	fields := resource.GetForm().GetSchema()
 	var rawColumns []string
 	for _, field := range fields {
