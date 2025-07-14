@@ -23,7 +23,7 @@ func NewInput(field string) *Input {
 			Name:        field,
 			StructField: field,
 		},
-		text: field,
+		//text: field,
 	}
 }
 
