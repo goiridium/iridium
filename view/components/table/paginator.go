@@ -1,4 +1,4 @@
-package util
+package table
 
 import (
 	"fmt"
@@ -14,6 +14,7 @@ type PaginationInfo struct {
 	StartRecord  int64  // Starting record number for current page
 	EndRecord    int64  // Ending record number for current page
 	BasePath     string // Base URL path for links (e.g., "/users")
+	HXTarget     string
 
 	// For generating page links efficiently
 	PageNumbers []PageLink // Slice of page numbers to display
@@ -27,7 +28,7 @@ type PageLink struct {
 }
 
 // NewPaginationInfo creates a new pagination info struct
-func NewPaginationInfo(currentPage, totalRecords int64, perPage int64, basePath string) *PaginationInfo {
+func NewPaginationInfo(currentPage, totalRecords int64, perPage int64, basePath string, hxTarget string) *PaginationInfo {
 	if currentPage < 1 {
 		currentPage = 1
 	}
@@ -61,6 +62,7 @@ func NewPaginationInfo(currentPage, totalRecords int64, perPage int64, basePath 
 		StartRecord:  startRecord,
 		EndRecord:    endRecord,
 		BasePath:     basePath,
+		HXTarget:     hxTarget,
 	}
 
 	p.PageNumbers = p.generatePageNumbers()

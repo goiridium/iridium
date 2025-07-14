@@ -1,11 +1,13 @@
 package table
 
-import "iridium/view/components/util"
 import "iridium/view/components/fields"
 import "strconv"
 
 templ (t *BaseTable[T]) Component(){
- <table id="table-content" class="table">
+<div id="table-content" class="overflow-x-auto">
+
+
+ <table  class="table">
    <!-- <caption>A list of your recent invoices.</caption> -->
    <thead>
      <tr>
@@ -32,7 +34,8 @@ templ (t *BaseTable[T]) Component(){
        Total: {strconv.Itoa(int(t.Data.Count))} records
    </div>
    <div>
-       @util.Paginator(util.NewPaginationInfo(t.Data.Page, t.Data.Count, int64(t.Data.Limit), "/admin/users"))
+       @Paginator(NewPaginationInfo(t.Data.Page, t.Data.Count, int64(t.Data.Limit), "/admin/users/table", "#table-content"))
    </div>
+ </div>
  </div>
 }

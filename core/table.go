@@ -5,13 +5,14 @@ type Table[T any] interface {
 	GetHeaderActions() []*CoreAction[T]
 	IsPaginated() bool
 	GetPaginationOptions() PaginationOptions
-	GetFilters() []Filters
+	GetFilters() map[string]Filters
+	GetFilterList() []Filters
 }
 
 type BaseTable[T any] struct {
 	Columns       []Column
 	HeaderActions []*CoreAction[T]
-	Filters       []Filters
+	Filters       map[string]Filters
 	Pagination    PaginationOptions
 	Paginate      bool
 }
@@ -23,7 +24,9 @@ type PaginationOptions struct {
 
 func NewTable[T any](schema ...Column) *BaseTable[T] {
 	return &BaseTable[T]{
-		Columns: schema,
+		Columns:       schema,
+		HeaderActions: make([]*CoreAction[T], 0),
+		Filters:       make(map[string]Filters),
 	}
 }
 
@@ -63,11 +66,21 @@ func (t *BaseTable[T]) SetPaginate(paginate bool) *BaseTable[T] {
 	return t
 }
 
-func (t *BaseTable[T]) GetFilters() []Filters {
+func (t *BaseTable[T]) GetFilters() map[string]Filters {
 	return t.Filters
 }
 
+func (t *BaseTable[T]) GetFilterList() []Filters {
+	var filters []Filters
+	for _, filter := range t.Filters {
+		filters = append(filters, filter)
+	}
+	return filters
+}
+
 func (t *BaseTable[T]) SetFilters(filters ...Filters) *BaseTable[T] {
-	t.Filters = filters
+	for _, filter := range filters {
+		t.Filters[filter.GetField().GetName()] = filter
+	}
 	return t
 }

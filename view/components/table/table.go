@@ -3,6 +3,7 @@ package table
 import (
 	"github.com/a-h/templ"
 	"iridium/core"
+	"iridium/core/driver/database"
 )
 
 type Table interface {
@@ -11,11 +12,11 @@ type Table interface {
 
 type BaseTable[T any] struct {
 	Columns []core.Column
-	Data    core.ListQueryResult
+	Data    database.ListQueryResult
 	Slug    string
 }
 
-func NewBaseTable[T any](slug string, columns []core.Column, data core.ListQueryResult) *BaseTable[T] {
+func NewBaseTable[T any](slug string, columns []core.Column, data database.ListQueryResult) *BaseTable[T] {
 	return &BaseTable[T]{
 		Slug:    slug,
 		Columns: columns,
@@ -28,7 +29,7 @@ func (t *BaseTable[T]) SetColumns(columns []core.Column) *BaseTable[T] {
 	return t
 }
 
-func (t *BaseTable[T]) SetData(data core.ListQueryResult) *BaseTable[T] {
+func (t *BaseTable[T]) SetData(data database.ListQueryResult) *BaseTable[T] {
 	t.Data = data
 	return t
 }
