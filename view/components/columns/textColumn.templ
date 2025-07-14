@@ -1,68 +1,6 @@
 package columns
 
-import (
-	"fmt"
-	"reflect"
-)
-
-type TextColumn struct {
-	key        string
-	label      string
-	sortable   bool
-	searchable bool
-	width      string
-}
-
-func NewTextColumn(key, label string) *TextColumn {
-	return &TextColumn{
-		key:        key,
-		label:      label,
-		sortable:   true,
-		searchable: false,
-	}
-}
-
-func (c *TextColumn) GetKey() string { return c.key }
-func (c *TextColumn) GetLabel() string { return c.label }
-func (c *TextColumn) GetSortable() bool { return c.sortable }
-func (c *TextColumn) GetSearchable() bool { return c.searchable }
-func (c *TextColumn) GetWidth() string { return c.width }
-
-func (c *TextColumn) Sortable(sortable bool) *TextColumn {
-	c.sortable = sortable
-	return c
-}
-
-func (c *TextColumn) Searchable(searchable bool) *TextColumn {
-	c.searchable = searchable
-	return c
-}
-
-func (c *TextColumn) Width(width string) *TextColumn {
-	c.width = width
-	return c
-}
-
-func (c *TextColumn) Render(data interface{}) templ.Component {
-	value := c.extractValue(data)
-	return textColumnComponent(fmt.Sprintf("%v", value))
-}
-
-func (c *TextColumn) extractValue(data interface{}) interface{} {
-	v := reflect.ValueOf(data)
-	if v.Kind() == reflect.Ptr {
-		v = v.Elem()
-	}
-
-	field := v.FieldByName(c.key)
-	if !field.IsValid() {
-		return ""
-	}
-
-	return field.Interface()
-}
-
-templ textColumnComponent(value string) {
+templ (tc *TextColumn) Component(value string) {
 	<td class="px-4 py-2 text-sm">
 		{value}
 	</td>

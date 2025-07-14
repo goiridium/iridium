@@ -1,9 +1,5 @@
 package core
 
-import (
-	"github.com/a-h/templ"
-)
-
 type ResourceInterface interface {
 	GetModel() interface{}
 	GetName() string
@@ -30,16 +26,6 @@ type Resource[T any] interface {
 //	GetTitle() string
 //	GetResource() Resource
 //}
-
-// Column defines table column interface
-type Column interface {
-	GetKey() string
-	GetLabel() string
-	GetSortable() bool
-	GetSearchable() bool
-	Render(data interface{}) templ.Component
-	GetWidth() string
-}
 
 // Form defines form interface
 
