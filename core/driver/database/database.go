@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"gorm.io/gorm"
 	"iridium/core"
+	"iridium/network/helpers"
 	"iridium/network/request"
 	"reflect"
 	"strconv"
@@ -184,7 +185,7 @@ func QueryBuilder[T any](resource core.Resource[T], rawColumns []string, request
 			continue
 		}
 		filterContext := core.FilterQueryContext{
-			Name:  filterData.Name,
+			Name:  helpers.UnWrapFilterName(filterData.Name),
 			Value: filterData.Value,
 		}
 		filterQuery := filter.GetQuery()
