@@ -20,7 +20,7 @@ func NewUserResource() core.Resource[User] {
 	r := core.NewResource[User]("Users").
 		SetIcon("users").
 		SetTable(core.NewTable[User](
-			columns.NewTextColumn("ID"),
+			columns.NewTextColumn("ID").SetSortable(false),
 			columns.NewTextColumn("Name").SetSearchable(true).SetSearchQuery(func(query *gorm.DB, ctx core.ColumnSearchQueryContext) {
 				query.Where("name LIKE ?", ctx.Value)
 			}),
@@ -33,7 +33,7 @@ func NewUserResource() core.Resource[User] {
 				query.Where("email LIKE ?", "%"+ctx.Value+"%")
 			}),
 			//filters.NewSelectFilter("HiThere!"),
-		),
+		).SetBulkActions(),
 		).
 		SetForm(core.NewForm[User](
 			fields.NewInput("ID"),

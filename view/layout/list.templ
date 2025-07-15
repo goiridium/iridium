@@ -3,10 +3,10 @@ package layout
 import "iridium/core"
 import "iridium/view/page"
 import "iridium/view/components/fields"
-import "iridium/view/components/table"
+import tableComponent "iridium/view/components/table"
 import "iridium/core/driver/database"
 
-templ List[T any](resource core.Resource[T], columns []core.Column, data database.ListQueryResult){
+templ List[T any](resource core.Resource[T], table core.Table[T], data database.ListQueryResult){
     @page.CRUDContent[T](page.CRUDPage[T]{Title : resource.GetName(), Description: "My Description"}){
         <div id="table"
             x-data="{
@@ -299,7 +299,7 @@ templ List[T any](resource core.Resource[T], columns []core.Column, data databas
         >
             <div class="flex justify-between items-center px-4 py-2 border-b">
                 if resource.GetTable().GetFilterList() != nil{
-                    @table.NewFilterPopover("hello").SetFilters(resource.GetTable().GetFilterList()).Component()
+                    @tableComponent.NewFilterPopover("hello").SetFilters(resource.GetTable().GetFilterList()).Component()
                 }else {
                     <div/>
                 }
@@ -314,7 +314,7 @@ templ List[T any](resource core.Resource[T], columns []core.Column, data databas
                         Component()
                 }
             </div>
-            @table.NewBaseTable[T](resource.GetSlug(), columns, data).Component()
+            @tableComponent.NewBaseTable[T](resource, table, data).Component()
         </div>
     }
 }
