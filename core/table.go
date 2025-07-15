@@ -1,23 +1,26 @@
 package core
 
-import "iridium/enum"
+import (
+	"iridium/core/collections"
+	"iridium/enum"
+)
 
 type Table[T any] interface {
-	GetColumns() map[string]Column
+	GetColumns() *collections.OrderedMap[string, Column]
 	GetColumnList() []Column
 	GetHeaderActions() []*CoreAction[T]
 	IsPaginated() bool
 	GetPaginationOptions() PaginationOptions
-	GetFilters() map[string]Filters
+	GetFilters() *collections.OrderedMap[string, Filters]
 	GetFilterList() []Filters
 	GetSort() []Sort
 }
 
 type BaseTable[T any] struct {
-	Columns       map[string]Column
+	Columns       *collections.OrderedMap[string, Column]
 	HeaderActions []*CoreAction[T]
 	Sort          []Sort
-	Filters       map[string]Filters
+	Filters       *collections.OrderedMap[string, Filters]
 	Pagination    PaginationOptions
 	Paginate      bool
 }
@@ -34,29 +37,26 @@ type PaginationOptions struct {
 
 func NewTable[T any](schema ...Column) *BaseTable[T] {
 	bt := &BaseTable[T]{
-		Columns:       make(map[string]Column, 0),
+		Columns:       collections.NewOrderedMap[string, Column](),
 		HeaderActions: make([]*CoreAction[T], 0),
-		Filters:       make(map[string]Filters),
+		Filters:       collections.NewOrderedMap[string, Filters](),
 		Sort:          make([]Sort, 0),
 	}
 	bt.SetColumns(schema...)
 	return bt
 }
 
-func (t *BaseTable[T]) GetColumns() map[string]Column {
+func (t *BaseTable[T]) GetColumns() *collections.OrderedMap[string, Column] {
 	return t.Columns
 }
+
 func (t *BaseTable[T]) GetColumnList() []Column {
-	var columns []Column
-	for _, column := range t.Columns {
-		columns = append(columns, column)
-	}
-	return columns
+	return t.Columns.Values()
 }
 
 func (t *BaseTable[T]) SetColumns(schema ...Column) *BaseTable[T] {
 	for _, column := range schema {
-		t.Columns[column.GetKey()] = column
+		t.Columns.Set(column.GetKey(), column)
 	}
 	return t
 }
@@ -88,21 +88,17 @@ func (t *BaseTable[T]) SetPaginate(paginate bool) *BaseTable[T] {
 	return t
 }
 
-func (t *BaseTable[T]) GetFilters() map[string]Filters {
+func (t *BaseTable[T]) GetFilters() *collections.OrderedMap[string, Filters] {
 	return t.Filters
 }
 
 func (t *BaseTable[T]) GetFilterList() []Filters {
-	var filters []Filters
-	for _, filter := range t.Filters {
-		filters = append(filters, filter)
-	}
-	return filters
+	return t.Filters.Values()
 }
 
 func (t *BaseTable[T]) SetFilters(filters ...Filters) *BaseTable[T] {
 	for _, filter := range filters {
-		t.Filters[filter.GetField().GetName()] = filter
+		t.Filters.Set(filter.GetField().GetName(), filter)
 	}
 	return t
 }

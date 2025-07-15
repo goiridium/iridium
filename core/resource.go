@@ -88,7 +88,7 @@ func (r *BaseResource[T]) SetIcon(icon string) *BaseResource[T] {
 }
 
 func (r *BaseResource[T]) HasOneSearchableField() bool {
-	for _, columm := range r.table.GetColumns() {
+	for _, columm := range r.table.GetColumns().Values() {
 		if columm.GetSearchable() {
 			return true
 		}

@@ -1,0 +1,62 @@
+package collections
+
+type OrderedMap[K comparable, V any] struct {
+	keys   []K
+	values map[K]V
+}
+
+func NewOrderedMap[K comparable, V any]() *OrderedMap[K, V] {
+	return &OrderedMap[K, V]{
+		keys:   make([]K, 0),
+		values: make(map[K]V),
+	}
+}
+
+// Set adds or updates the key with the given value.
+func (om *OrderedMap[K, V]) Set(key K, value V) {
+	if _, exists := om.values[key]; !exists {
+		om.keys = append(om.keys, key)
+	}
+	om.values[key] = value
+}
+
+// Get returns the value for the key and whether it exists.
+func (om *OrderedMap[K, V]) Get(key K) (V, bool) {
+	val, ok := om.values[key]
+	return val, ok
+}
+
+// Keys returns the keys in insertion order.
+func (om *OrderedMap[K, V]) Keys() []K {
+	return om.keys
+}
+
+// Values returns the values in insertion order.
+func (om *OrderedMap[K, V]) Values() []V {
+	values := make([]V, 0, len(om.keys))
+	for _, k := range om.keys {
+		values = append(values, om.values[k])
+	}
+	return values
+}
+
+// Delete removes a key and its value.
+func (om *OrderedMap[K, V]) Delete(key K) {
+	if _, exists := om.values[key]; !exists {
+		return
+	}
+	delete(om.values, key)
+
+	// Remove key from keys slice
+	for i, k := range om.keys {
+		if k == key {
+			om.keys = append(om.keys[:i], om.keys[i+1:]...)
+			break
+		}
+	}
+}
+
+// Len returns the number of items in the map.
+func (om *OrderedMap[K, V]) Len() int {
+	return len(om.keys)
+}
