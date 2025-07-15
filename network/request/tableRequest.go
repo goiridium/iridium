@@ -3,6 +3,7 @@ package request
 import (
 	"iridium/core"
 	"iridium/enum"
+	"iridium/network/helpers"
 	"net/http"
 	"strconv"
 	"strings"
@@ -35,18 +36,20 @@ func NewTableRequest(r *http.Request) *TableRequest {
 	// Filters
 	for key, values := range query {
 		if strings.HasPrefix(key, "filter[") && strings.HasSuffix(key, "]") {
+			name := helpers.UnWrapFilterName(key)
 			if len(values) > 0 {
 				tr.Filters = append(tr.Filters, TableFilter{
-					Name:  key,
+					Name:  name,
 					Value: values[0],
 				})
 			}
 		}
 		if strings.HasPrefix(key, "sort[") && strings.HasSuffix(key, "]") {
 			if len(values) > 0 {
+				name := helpers.UnWrapSortName(key)
 				tr.Sort = append(tr.Sort, core.Sort{
-					Column:    key,
-					Direction: enum.SortDirectionFromBool(values[0] == "true"),
+					Column:    name,
+					Direction: enum.SortDirectionFromKey(values[0]),
 				})
 			}
 		}
@@ -68,7 +71,7 @@ func NewTableRequest(r *http.Request) *TableRequest {
 	}
 
 	// Parse search
-	tr.Search = query.Get("Search")
+	tr.Search = query.Get("search")
 
 	return tr
 }

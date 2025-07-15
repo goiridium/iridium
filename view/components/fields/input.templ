@@ -65,6 +65,7 @@ templ inputField(i *Input) {
                 "input"
             }
             disabled?={i.Disabled}
+            {i.Attributes...}
         />
 
         // Suffix icon

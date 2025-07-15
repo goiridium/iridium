@@ -5,7 +5,6 @@ import (
 	"gorm.io/gorm"
 	"iridium/core"
 	"iridium/enum"
-	"iridium/network/helpers"
 	"iridium/network/request"
 	"reflect"
 	"strconv"
@@ -181,12 +180,12 @@ func QueryBuilder[T any](resource core.Resource[T], rawColumns []string, request
 			continue
 		}
 		table := resource.GetTable()
-		filter, ok := table.GetFilters()[filterData.Name]
+		filter, ok := table.GetFilters().Get(filterData.Name)
 		if !ok {
 			continue
 		}
 		filterContext := core.FilterQueryContext{
-			Name:  helpers.UnWrapFilterName(filterData.Name),
+			Name:  filterData.Name,
 			Value: filterData.Value,
 		}
 		filterQuery := filter.GetQuery()
@@ -196,12 +195,12 @@ func QueryBuilder[T any](resource core.Resource[T], rawColumns []string, request
 
 	// Apply Search
 	if requestData.Search != "" {
-		if len(resource.GetTable().GetColumns()) > 0 {
+		if resource.GetTable().GetColumns().Len() > 0 {
 			// Build OR conditions directly
 			orQuery := DB.Model(modelType)
 
 			first := true
-			for _, column := range resource.GetTable().GetColumns() {
+			for _, column := range resource.GetTable().GetColumns().Values() {
 				if column.GetSearchable() {
 					searchContext := core.ColumnSearchQueryContext{
 						Name:  column.GetKey(),
@@ -233,12 +232,12 @@ func QueryBuilder[T any](resource core.Resource[T], rawColumns []string, request
 			continue
 		}
 		table := resource.GetTable()
-		sort, ok := table.GetColumns()[helpers.UnWrapFilterName(sortData.Column)]
+		sort, ok := table.GetColumns().Get(sortData.Column)
 		if !ok {
 			continue
 		}
 		sortContext := core.ColumnSortQueryContext{
-			Name:  helpers.UnWrapFilterName(sortData.Column),
+			Name:  sortData.Column,
 			Value: sortData.Direction,
 		}
 		sortQuery := sort.GetSortQuery()

@@ -28,6 +28,17 @@ func SortDirectionFromBool(value bool) SortIconDirection {
 	}
 }
 
+func SortDirectionFromKey(key string) SortIconDirection {
+	switch key {
+	case "asc":
+		return SORTASCENDING
+	case "desc":
+		return SORTDESCENDING
+	default:
+		return SORTNONE
+	}
+}
+
 func (s SortIconDirection) GetIcon() string {
 	switch s {
 	case SORTASCENDING:

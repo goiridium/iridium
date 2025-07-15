@@ -51,3 +51,8 @@ func (p *Popover) SetButton(b *Button) *Popover {
 func (p *Popover) GetButton() *Button {
 	return p.Button
 }
+
+func (p *Popover) SetAttributes(attributes map[string]any) *Popover {
+	p.BaseField.Attributes = attributes
+	return p
+}

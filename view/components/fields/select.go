@@ -29,3 +29,8 @@ func (s *Select) ColumnSpan(spans interface{}) *Select {
 	s.BaseField.ColumnSpan(spans)
 	return s
 }
+
+func (s *Select) SetAttributes(attributes map[string]any) *Select {
+	s.BaseField.Attributes = attributes
+	return s
+}

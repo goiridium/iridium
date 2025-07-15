@@ -66,3 +66,8 @@ func (i *Input) SetPrefixIcon(icon string) *Input {
 	i.PrefixIcon = icon
 	return i
 }
+
+func (i *Input) SetAttributes(attributes map[string]any) *Input {
+	i.BaseField.Attributes = attributes
+	return i
+}
