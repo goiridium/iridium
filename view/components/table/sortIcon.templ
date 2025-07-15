@@ -1,0 +1,9 @@
+package table
+
+import "iridium/view/utils"
+import "iridium/enum"
+
+
+templ SortIcon(state enum.SortIconDirection){
+    @utils.Icon(state.String())
+}

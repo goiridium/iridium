@@ -1,6 +1,7 @@
 package table
 
 import "iridium/view/components/fields"
+import "iridium/enum"
 import "strconv"
 
 templ (t *BaseTable[T]) Component(){
@@ -9,14 +10,23 @@ templ (t *BaseTable[T]) Component(){
 
  <table  class="table">
    <!-- <caption>A list of your recent invoices.</caption> -->
-   <thead>
-     <tr>
-       <th class="w-4" @click.stop> @fields.NewSwitch("id").SetLabel("").SetCheckBox(true).Component() </th>
-       for _, column := range t.Columns{
-            <th>{column.GetLabel()}</th>
-       }
-     </tr>
-   </thead>
+    <thead>
+      <tr>
+        <th class="w-4" @click.stop>
+          @fields.NewSwitch("id").SetLabel("").SetCheckBox(true).Component()
+        </th>
+        for _, column := range t.Columns {
+          <th class="cursor-pointer">
+            <div class="flex items-center gap-1">
+              if column.GetSortable() {
+                @SortIcon(enum.SORTASCENDING)
+              }
+              {column.GetLabel()}
+            </div>
+          </th>
+        }
+      </tr>
+    </thead>
    <tbody>
      for index, _ := range t.Data.Rows {
        <tr hx-trigger="click" hx-get={"/admin/" + t.Slug + "/" + t.Data.Rows[index].GetID()} hx-push-url="true" hx-target="#content" hx-swap="innerHTML" class="cursor-pointer">

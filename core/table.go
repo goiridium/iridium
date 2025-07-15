@@ -1,5 +1,7 @@
 package core
 
+import "iridium/enum"
+
 type Table[T any] interface {
 	GetColumns() []Column
 	GetHeaderActions() []*CoreAction[T]
@@ -7,14 +9,21 @@ type Table[T any] interface {
 	GetPaginationOptions() PaginationOptions
 	GetFilters() map[string]Filters
 	GetFilterList() []Filters
+	GetSort() []Sort
 }
 
 type BaseTable[T any] struct {
 	Columns       []Column
 	HeaderActions []*CoreAction[T]
+	Sort          []Sort
 	Filters       map[string]Filters
 	Pagination    PaginationOptions
 	Paginate      bool
+}
+
+type Sort struct {
+	Column    string
+	Direction enum.SortIconDirection
 }
 
 type PaginationOptions struct {
@@ -27,6 +36,7 @@ func NewTable[T any](schema ...Column) *BaseTable[T] {
 		Columns:       schema,
 		HeaderActions: make([]*CoreAction[T], 0),
 		Filters:       make(map[string]Filters),
+		Sort:          make([]Sort, 0),
 	}
 }
 
@@ -83,4 +93,8 @@ func (t *BaseTable[T]) SetFilters(filters ...Filters) *BaseTable[T] {
 		t.Filters[filter.GetField().GetName()] = filter
 	}
 	return t
+}
+
+func (t *BaseTable[T]) GetSort() []Sort {
+	return t.Sort
 }

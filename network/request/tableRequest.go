@@ -9,6 +9,7 @@ import (
 
 type TableRequest struct {
 	Filters []TableFilter
+	Sort    []core.Sort
 	Page    int
 	PerPage int
 	Search  string
@@ -26,8 +27,11 @@ func NewTableRequest(r *http.Request) *TableRequest {
 	tr := &TableRequest{
 		Page:    1,
 		PerPage: 10,
+		Filters: make([]TableFilter, 0),
+		Sort:    make([]core.Sort, 0),
 	}
 
+	// Filters
 	for key, values := range query {
 		//if strings.HasPrefix(key, "filter[") && strings.HasSuffix(key, "]") {
 		//name := key[len("filter[") : len(key)-1]
@@ -42,6 +46,8 @@ func NewTableRequest(r *http.Request) *TableRequest {
 		}
 		//}
 	}
+
+	// Sorts
 
 	// Parse pagination
 	if pageStr := query.Get("page"); pageStr != "" {

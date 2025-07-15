@@ -21,7 +21,9 @@ func NewUserResource() core.Resource[User] {
 		SetIcon("users").
 		SetTable(core.NewTable[User](
 			columns.NewTextColumn("ID"),
-			columns.NewTextColumn("Name").SetSearchable(true),
+			columns.NewTextColumn("Name").SetSearchable(true).SetSearchQuery(func(query *gorm.DB, ctx core.ColumnSearchQueryContext) {
+				query.Where("name LIKE ?", ctx.Value)
+			}),
 			columns.NewTextColumn("Email").SetSearchable(true),
 			columns.NewBooleanColumn("Active"),
 		).SetPaginationOptions(core.PaginationOptions{

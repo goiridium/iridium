@@ -7,3 +7,15 @@ const (
 	Secondary   Color = "secondary"
 	Destructive Color = "destructive"
 )
+
+type SortIconDirection string
+
+const (
+	SORTASCENDING  SortIconDirection = "chevron-up"
+	SORTDESCENDING SortIconDirection = "chevron-down"
+	SORTNONE       SortIconDirection = "chevrons-up-down"
+)
+
+func (s SortIconDirection) String() string {
+	return string(s)
+}

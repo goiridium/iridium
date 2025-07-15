@@ -194,37 +194,37 @@ func QueryBuilder[T any](resource core.Resource[T], rawColumns []string, request
 
 	// Apply Search
 	if requestData.Search != "" {
-		var searchConditions []func(*gorm.DB)
+		if len(resource.GetTable().GetColumns()) > 0 {
+			// Build OR conditions directly
+			orQuery := DB.Model(modelType)
 
-		for _, column := range resource.GetTable().GetColumns() {
-			if column.GetSearchable() {
-				searchContext := core.ColumnSearchQueryContext{
-					Name:  column.GetKey(),
-					Value: requestData.Search,
+			first := true
+			for _, column := range resource.GetTable().GetColumns() {
+				if column.GetSearchable() {
+					searchContext := core.ColumnSearchQueryContext{
+						Name:  column.GetKey(),
+						Value: requestData.Search,
+					}
+
+					if first {
+						// First condition uses Where
+						column.GetSearchQuery()(orQuery, searchContext)
+						first = false
+					} else {
+						// Subsequent conditions use Or
+						tempQuery := DB.Model(modelType)
+						column.GetSearchQuery()(tempQuery, searchContext)
+						orQuery = orQuery.Or(tempQuery)
+					}
 				}
-
-				customSearch := column.GetSearchQuery()
-				// Capture the custom search in a closure
-				searchConditions = append(searchConditions, func(db *gorm.DB) {
-					customSearch(db, searchContext)
-				})
-			}
-		}
-
-		if len(searchConditions) > 0 {
-			// Apply all search conditions with OR logic
-			orQuery := DB.Where("1 = 0")
-			for _, condition := range searchConditions {
-				tempQuery := DB.Where("1 = 1")
-				condition(tempQuery)
-				orQuery = orQuery.Or(tempQuery)
 			}
 
-			query.Where(orQuery)
-			countQuery.Where(orQuery)
+			if !first { // Only apply if we added at least one condition
+				query.Where(orQuery)
+				countQuery.Where(orQuery)
+			}
 		}
 	}
-
 	// Apply Sorting
 
 	query.Debug().Find(results)
