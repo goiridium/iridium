@@ -8,21 +8,22 @@ import (
 type Table[T any] interface {
 	GetColumns() *collections.OrderedMap[string, Column]
 	GetColumnList() []Column
-	GetHeaderActions() []*CoreAction[T]
+	GetBulkActions() []*CoreAction[T]
 	IsPaginated() bool
 	GetPaginationOptions() PaginationOptions
 	GetFilters() *collections.OrderedMap[string, Filters]
 	GetFilterList() []Filters
 	GetSort() []Sort
+	HasABulkAction() bool
 }
 
 type BaseTable[T any] struct {
-	Columns       *collections.OrderedMap[string, Column]
-	HeaderActions []*CoreAction[T]
-	Sort          []Sort
-	Filters       *collections.OrderedMap[string, Filters]
-	Pagination    PaginationOptions
-	Paginate      bool
+	Columns     *collections.OrderedMap[string, Column]
+	BulkActions []*CoreAction[T]
+	Sort        []Sort
+	Filters     *collections.OrderedMap[string, Filters]
+	Pagination  PaginationOptions
+	Paginate    bool
 }
 
 type Sort struct {
@@ -37,10 +38,10 @@ type PaginationOptions struct {
 
 func NewTable[T any](schema ...Column) *BaseTable[T] {
 	bt := &BaseTable[T]{
-		Columns:       collections.NewOrderedMap[string, Column](),
-		HeaderActions: make([]*CoreAction[T], 0),
-		Filters:       collections.NewOrderedMap[string, Filters](),
-		Sort:          make([]Sort, 0),
+		Columns:     collections.NewOrderedMap[string, Column](),
+		BulkActions: make([]*CoreAction[T], 0),
+		Filters:     collections.NewOrderedMap[string, Filters](),
+		Sort:        make([]Sort, 0),
 	}
 	bt.SetColumns(schema...)
 	return bt
@@ -61,12 +62,12 @@ func (t *BaseTable[T]) SetColumns(schema ...Column) *BaseTable[T] {
 	return t
 }
 
-func (t *BaseTable[T]) GetHeaderActions() []*CoreAction[T] {
-	return t.HeaderActions
+func (t *BaseTable[T]) GetBulkActions() []*CoreAction[T] {
+	return t.BulkActions
 }
 
-func (t *BaseTable[T]) SetHeaderActions(actions ...*CoreAction[T]) *BaseTable[T] {
-	t.HeaderActions = actions
+func (t *BaseTable[T]) SetBulkActions(actions ...*CoreAction[T]) *BaseTable[T] {
+	t.BulkActions = actions
 	return t
 }
 
@@ -105,4 +106,8 @@ func (t *BaseTable[T]) SetFilters(filters ...Filters) *BaseTable[T] {
 
 func (t *BaseTable[T]) GetSort() []Sort {
 	return t.Sort
+}
+
+func (t *BaseTable[T]) HasABulkAction() bool {
+	return len(t.BulkActions) > 0
 }

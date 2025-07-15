@@ -11,10 +11,10 @@ import templruntime "github.com/a-h/templ/runtime"
 import "iridium/core"
 import "iridium/view/page"
 import "iridium/view/components/fields"
-import "iridium/view/components/table"
+import tableComponent "iridium/view/components/table"
 import "iridium/core/driver/database"
 
-func List[T any](resource core.Resource[T], columns []core.Column, data database.ListQueryResult) templ.Component {
+func List[T any](resource core.Resource[T], table core.Table[T], data database.ListQueryResult) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -52,7 +52,7 @@ func List[T any](resource core.Resource[T], columns []core.Column, data database
 				return templ_7745c5c3_Err
 			}
 			if resource.GetTable().GetFilterList() != nil {
-				templ_7745c5c3_Err = table.NewFilterPopover("hello").SetFilters(resource.GetTable().GetFilterList()).Component().Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = tableComponent.NewFilterPopover("hello").SetFilters(resource.GetTable().GetFilterList()).Component().Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -79,7 +79,7 @@ func List[T any](resource core.Resource[T], columns []core.Column, data database
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = table.NewBaseTable[T](resource.GetSlug(), columns, data).Component().Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = tableComponent.NewBaseTable[T](resource, table, data).Component().Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

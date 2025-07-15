@@ -11,30 +11,15 @@ type Table interface {
 }
 
 type BaseTable[T any] struct {
-	Columns []core.Column
-	Data    database.ListQueryResult
-	Slug    string
+	Resource core.Resource[T]
+	Table    core.Table[T]
+	Data     database.ListQueryResult
 }
 
-func NewBaseTable[T any](slug string, columns []core.Column, data database.ListQueryResult) *BaseTable[T] {
+func NewBaseTable[T any](resource core.Resource[T], table core.Table[T], data database.ListQueryResult) *BaseTable[T] {
 	return &BaseTable[T]{
-		Slug:    slug,
-		Columns: columns,
-		Data:    data,
+		Resource: resource,
+		Table:    table,
+		Data:     data,
 	}
-}
-
-func (t *BaseTable[T]) SetColumns(columns []core.Column) *BaseTable[T] {
-	t.Columns = columns
-	return t
-}
-
-func (t *BaseTable[T]) SetData(data database.ListQueryResult) *BaseTable[T] {
-	t.Data = data
-	return t
-}
-
-func (t *BaseTable[T]) SetSlug(slug string) *BaseTable[T] {
-	t.Slug = slug
-	return t
 }

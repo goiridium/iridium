@@ -49,3 +49,8 @@ func (s *Switch) ColumnSpan(spans interface{}) *Switch {
 	s.BaseField.ColumnSpan(spans)
 	return s
 }
+
+func (s *Switch) SetAttributes(attributes map[string]any) *Switch {
+	s.BaseField.Attributes = attributes
+	return s
+}
