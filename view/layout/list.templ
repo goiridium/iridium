@@ -9,6 +9,7 @@ import "iridium/core/driver/database"
 templ List[T any](resource core.Resource[T], table core.Table[T], data database.ListQueryResult){
     @page.CRUDContent[T](page.CRUDPage[T]{Title : resource.GetName(), Description: "My Description"}){
         <div id="table"
+            class="border"
             x-data="{
                 // State properties
                 selectedRows: [],
@@ -297,12 +298,14 @@ templ List[T any](resource core.Resource[T], table core.Table[T], data database.
             }"
 
         >
-            <div class="flex justify-between items-center px-4 py-2 border-b">
+            <!-- Filters and Search Row -->
+            <div class="flex justify-between items-center px-2 py-2 border-b">
                 if resource.GetTable().GetFilterList() != nil{
                     @tableComponent.NewFilterPopover("hello").SetFilters(resource.GetTable().GetFilterList()).Component()
                 }else {
                     <div/>
                 }
+
                 if resource.HasOneSearchableField() {
                     @fields.NewInput("Search").
                         SetPrefixIcon("search").
@@ -314,6 +317,17 @@ templ List[T any](resource core.Resource[T], table core.Table[T], data database.
                         Component()
                 }
             </div>
+
+            <!-- Bulk Actions Row -->
+            if resource.GetTable().GetBulkActions() != nil {
+                <div class="flex items-center gap-2 px-4 py-2 border-b" x-show="selectedRows.length > 0">
+                    for _, action := range resource.GetTable().GetBulkActions() {
+                        <button class="btn btn-sm-primary" hx-post={"/admin/users/1/"+action.GetSlug()}>a</button>
+                    }
+                </div>
+            }
+
+            <!-- Table -->
             @tableComponent.NewBaseTable[T](resource, table, data).Component()
         </div>
     }
