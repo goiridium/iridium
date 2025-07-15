@@ -73,6 +73,11 @@ func (b *Button) SetSize(size ButtonSize) *Button {
 	return b
 }
 
+func (b *Button) SetValue(value string) *Button {
+	b.Value = value
+	return b
+}
+
 func (b *Button) GetCSSStyle() string {
 	sb := strings.Builder{}
 	sb.WriteString("btn")
