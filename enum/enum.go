@@ -19,3 +19,11 @@ const (
 func (s SortIconDirection) String() string {
 	return string(s)
 }
+
+func SortDirectionFromBool(value bool) SortIconDirection {
+	if value {
+		return SORTASCENDING
+	} else {
+		return SORTDESCENDING
+	}
+}

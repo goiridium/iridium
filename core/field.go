@@ -69,3 +69,8 @@ func (bf *BaseField) GetName() string {
 func (bf *BaseField) GetAttributes() templ.Attributes {
 	return bf.Attributes
 }
+
+func (bf *BaseField) SetName(name string) *BaseField {
+	bf.Name = name
+	return bf
+}

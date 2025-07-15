@@ -6,6 +6,7 @@ import (
 	"iridium/core"
 	"iridium/view/components/columns"
 	"iridium/view/components/fields"
+	"iridium/view/components/filters"
 )
 
 type User struct {
@@ -22,16 +23,18 @@ func NewUserResource() core.Resource[User] {
 			columns.NewTextColumn("ID"),
 			columns.NewTextColumn("Name").SetSearchable(true).SetSearchQuery(func(query *gorm.DB, ctx core.ColumnSearchQueryContext) {
 				query.Where("name LIKE ?", ctx.Value)
+			}).SetSortable(true).SetSortQuery(func(query *gorm.DB, ctx core.ColumnSortQueryContext) {
+				query.Order("name")
 			}),
 			columns.NewTextColumn("Email").SetSearchable(true),
 			columns.NewBooleanColumn("Active"),
 		).SetPaginationOptions(core.PaginationOptions{
 			PerPage: 15,
 		}).SetFilters(
-		//filters.NewFilter("Email").SetQuery(func(query *gorm.DB, ctx core.FilterQueryContext) {
-		//	query.Where("email LIKE ?", "%"+ctx.Value+"%")
-		//}),
-		//filters.NewSelectFilter("HiThere!"),
+			filters.NewFilter("email").SetQuery(func(query *gorm.DB, ctx core.FilterQueryContext) {
+				query.Where("email LIKE ?", "%"+ctx.Value+"%")
+			}),
+			//filters.NewSelectFilter("HiThere!"),
 		),
 		).
 		SetForm(core.NewForm[User](
