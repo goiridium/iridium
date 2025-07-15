@@ -233,7 +233,7 @@ func (t *BaseTable[T]) Component() templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "</tbody></table><div class=\"flex justify-between items-center  px-4 py-2 border-t\"><div class=\"text-sm text-gray-600\">Total: ")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "</tbody></table><div class=\"flex justify-between items-center  px-2 py-2 border-t\"><div class=\"text-sm text-gray-600\">Total: ")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

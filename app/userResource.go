@@ -33,7 +33,9 @@ func NewUserResource() core.Resource[User] {
 				query.Where("email LIKE ?", "%"+ctx.Value+"%")
 			}),
 			//filters.NewSelectFilter("HiThere!"),
-		).SetBulkActions(),
+		).SetBulkActions(
+			core.NewCoreAction[User](),
+		),
 		).
 		SetForm(core.NewForm[User](
 			fields.NewInput("ID"),
