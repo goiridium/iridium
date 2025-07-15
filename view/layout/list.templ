@@ -300,11 +300,16 @@ templ List[T any](resource core.Resource[T], table core.Table[T], data database.
         >
             <!-- Filters and Search Row -->
             <div class="flex justify-between items-center px-2 py-2 border-b">
-                if resource.GetTable().GetFilterList() != nil{
-                    @tableComponent.NewFilterPopover("hello").SetFilters(resource.GetTable().GetFilterList()).Component()
-                }else {
-                    <div/>
-                }
+                <div class="flex items-center gap-2">
+                    if resource.GetTable().GetFilterList() != nil {
+                        @tableComponent.NewFilterPopover("filters").SetFilters(resource.GetTable().GetFilterList()).Component()
+                    }
+                    for _, filter := range table.GetFilterList() {
+                        if filter.IsPinned() {
+                            @filter.GetField().Component()
+                        }
+                    }
+                </div>
 
                 if resource.HasOneSearchableField() {
                     @fields.NewInput("Search").

@@ -5,6 +5,7 @@ import "gorm.io/gorm"
 type Filters interface {
 	GetField() Field
 	GetQuery() func(query *gorm.DB, ctx FilterQueryContext)
+	IsPinned() bool
 }
 
 type FilterQueryContext struct {
@@ -13,8 +14,9 @@ type FilterQueryContext struct {
 }
 
 type Filter struct {
-	Field Field
-	Query func(query *gorm.DB, ctx FilterQueryContext)
+	Field  Field
+	Query  func(query *gorm.DB, ctx FilterQueryContext)
+	Pinned bool
 }
 
 func (f *Filter) GetLabel() string {
@@ -31,5 +33,14 @@ func (f *Filter) GetQuery() func(query *gorm.DB, ctx FilterQueryContext) {
 
 func (f *Filter) SetQuery(customQuery func(query *gorm.DB, ctx FilterQueryContext)) *Filter {
 	f.Query = customQuery
+	return f
+}
+
+func (f *Filter) IsPinned() bool {
+	return f.Pinned
+}
+
+func (f *Filter) SetPinned(pinned bool) *Filter {
+	f.Pinned = pinned
 	return f
 }

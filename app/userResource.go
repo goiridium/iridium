@@ -31,7 +31,7 @@ func NewUserResource() core.Resource[User] {
 		}).SetFilters(
 			filters.NewFilter("email").SetQuery(func(query *gorm.DB, ctx core.FilterQueryContext) {
 				query.Where("email LIKE ?", "%"+ctx.Value+"%")
-			}),
+			}).SetPinned(true),
 			//filters.NewSelectFilter("HiThere!"),
 		).SetBulkActions(
 			core.NewCoreAction[User](),
