@@ -18,6 +18,7 @@ type Resource[T any] interface {
 	GetHeaderActions() []CoreAction[T]
 	GetTableActions() []CoreAction[T]
 	GetBulkActions() []CoreAction[T]
+	HasOneSearchableField() bool
 }
 
 // Page defines different page types
