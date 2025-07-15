@@ -6,7 +6,6 @@ import (
 	"iridium/core"
 	"iridium/view/components/columns"
 	"iridium/view/components/fields"
-	"iridium/view/components/filters"
 )
 
 type User struct {
@@ -29,10 +28,10 @@ func NewUserResource() core.Resource[User] {
 		).SetPaginationOptions(core.PaginationOptions{
 			PerPage: 15,
 		}).SetFilters(
-			filters.NewFilter("Email").SetQuery(func(query *gorm.DB, ctx core.FilterQueryContext) {
-				query.Where("email LIKE ?", "%"+ctx.Value+"%")
-			}),
-			//filters.NewSelectFilter("HiThere!"),
+		//filters.NewFilter("Email").SetQuery(func(query *gorm.DB, ctx core.FilterQueryContext) {
+		//	query.Where("email LIKE ?", "%"+ctx.Value+"%")
+		//}),
+		//filters.NewSelectFilter("HiThere!"),
 		),
 		).
 		SetForm(core.NewForm[User](

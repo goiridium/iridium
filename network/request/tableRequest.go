@@ -33,18 +33,24 @@ func NewTableRequest(r *http.Request) *TableRequest {
 
 	// Filters
 	for key, values := range query {
-		//if strings.HasPrefix(key, "filter[") && strings.HasSuffix(key, "]") {
-		//name := key[len("filter[") : len(key)-1]
-		if strings.ToLower(key) == "Search" {
-			continue
+		if strings.HasPrefix(key, "filter[") && strings.HasSuffix(key, "]") {
+			name := key[len("filter[") : len(key)-1]
+			if len(values) > 0 {
+				tr.Filters = append(tr.Filters, TableFilter{
+					Name:  name,
+					Value: values[0],
+				})
+			}
 		}
-		if len(values) > 0 {
-			tr.Filters = append(tr.Filters, TableFilter{
-				Name:  key,
-				Value: values[0],
-			})
+		if strings.HasPrefix(key, "sort[") && strings.HasSuffix(key, "]") {
+			name := key[len("sort[") : len(key)-1]
+			if len(values) > 0 {
+				tr.Filters = append(tr.Filters, TableFilter{
+					Name:  name,
+					Value: values[0],
+				})
+			}
 		}
-		//}
 	}
 
 	// Sorts

@@ -17,11 +17,17 @@ templ List[T any](resource core.Resource[T], columns []core.Column, data databas
                  hx-trigger="change from:select, keyup changed delay:500ms from:input[type=text]"
                  class="flex justify-between items-center px-4 py-2 border-b"
             >
-                @table.NewFilterPopover("hello").SetFilters(resource.GetTable().GetFilterList()).Component()
-                @fields.NewInput("Search").
-                    SetPrefixIcon("search").
-                    SetInline(true).
-                    Component()
+                if resource.GetTable().GetFilterList() != nil{
+                    @table.NewFilterPopover("hello").SetFilters(resource.GetTable().GetFilterList()).Component()
+                }else {
+                    <div/>
+                }
+                if resource.HasOneSearchableField() {
+                    @fields.NewInput("Search").
+                        SetPrefixIcon("search").
+                        SetInline(true).
+                        Component()
+                }
             </div>
             @table.NewBaseTable[T](resource.GetSlug(), columns, data).Component()
         </div>
