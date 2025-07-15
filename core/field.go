@@ -10,11 +10,13 @@ type Field interface {
 	IsDisabled() bool
 	GetLabel() string
 	GetName() string
+	GetValue() string
 	GetAttributes() templ.Attributes
 }
 
 type BaseField struct {
 	Name         string
+	Value        string
 	Label        string
 	columnSpan   map[string]int
 	StructField  string
@@ -64,6 +66,10 @@ func (bf *BaseField) GetLabel() string {
 
 func (bf *BaseField) GetName() string {
 	return bf.Name
+}
+
+func (bf *BaseField) GetValue() string {
+	return bf.Value
 }
 
 func (bf *BaseField) GetAttributes() templ.Attributes {

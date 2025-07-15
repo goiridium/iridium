@@ -51,7 +51,7 @@ func handleTableData[T any](resource core.Resource[T]) func(http.ResponseWriter,
 		requestData := request.NewTableRequest(r)
 		data := database.ListQuery(resource, requestData)
 
-		component := table.NewBaseTable[T](resource.GetSlug(), resource.GetTable().GetColumns(), data).Component()
+		component := table.NewBaseTable[T](resource.GetSlug(), resource.GetTable().GetColumnList(), data).Component()
 		err := component.Render(r.Context(), w)
 		if err != nil {
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
@@ -67,7 +67,7 @@ func handleList[T any](resource core.Resource[T]) http.HandlerFunc {
 		requestData := request.NewTableRequest(r)
 		data := database.ListQuery(resource, requestData)
 
-		page := layout.List[T](resource, resource.GetTable().GetColumns(), data)
+		page := layout.List[T](resource, resource.GetTable().GetColumnList(), data)
 		err := page.Render(r.Context(), w)
 		if err != nil {
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)

@@ -11,9 +11,9 @@ const (
 type SortIconDirection string
 
 const (
-	SORTASCENDING  SortIconDirection = "chevron-up"
-	SORTDESCENDING SortIconDirection = "chevron-down"
-	SORTNONE       SortIconDirection = "chevrons-up-down"
+	SORTASCENDING  SortIconDirection = "asc"
+	SORTDESCENDING SortIconDirection = "desc"
+	SORTNONE       SortIconDirection = ""
 )
 
 func (s SortIconDirection) String() string {
@@ -25,5 +25,16 @@ func SortDirectionFromBool(value bool) SortIconDirection {
 		return SORTASCENDING
 	} else {
 		return SORTDESCENDING
+	}
+}
+
+func (s SortIconDirection) GetIcon() string {
+	switch s {
+	case SORTASCENDING:
+		return "chevron-up"
+	case SORTDESCENDING:
+		return "chevron-down"
+	default:
+		return "chevrons-up-down"
 	}
 }

@@ -3,6 +3,7 @@ package core
 import (
 	"github.com/a-h/templ"
 	"gorm.io/gorm"
+	"iridium/enum"
 )
 
 type Column interface {
@@ -24,7 +25,7 @@ type ColumnSearchQueryContext struct {
 
 type ColumnSortQueryContext struct {
 	Name  string
-	Value string
+	Value enum.SortIconDirection
 }
 
 type BaseColumn struct {
@@ -46,7 +47,7 @@ func NewColumn(key string) *BaseColumn {
 		Searchable: false,
 		Width:      "w-4",
 		SortQuery: func(query *gorm.DB, ctx ColumnSortQueryContext) {
-			query.Order(ctx.Name + " " + ctx.Value)
+			query.Order(ctx.Name + " " + ctx.Value.String())
 		},
 		SearchQuery: func(query *gorm.DB, ctx ColumnSearchQueryContext) {
 			query.Where("\""+ctx.Name+"\""+" LIKE ?", "%"+ctx.Value+"%")

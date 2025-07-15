@@ -6,8 +6,6 @@ import "strconv"
 
 templ (t *BaseTable[T]) Component(){
 <div id="table-content" class="overflow-x-auto">
-
-
  <table  class="table">
    <!-- <caption>A list of your recent invoices.</caption> -->
     <thead>
@@ -19,9 +17,21 @@ templ (t *BaseTable[T]) Component(){
           <th class="cursor-pointer">
             <div class="flex items-center gap-1">
               if column.GetSortable() {
-                @SortIcon(enum.SORTASCENDING)
+                @fields.NewButton("sort[" + column.GetLabel() + "]").
+                    SetLabel(column.GetLabel()).
+                    SetIcon(enum.SORTASCENDING.GetIcon()).
+                    SetValue("ASC").
+                    SetAttributes(map[string]any{
+                        "hx-get":     "/admin/" + t.Slug + "/table",
+                        "hx-target":  "#table-content",
+                        "hx-swap":    "innerHTML",
+                        "hx-include": "#filters",
+                        "hx-trigger": "click",
+                    }).
+                    Component()
+              } else {
+                {column.GetLabel()}
               }
-              {column.GetLabel()}
             </div>
           </th>
         }

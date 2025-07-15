@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"gorm.io/gorm"
 	"iridium/core"
+	"iridium/enum"
 	"iridium/network/helpers"
 	"iridium/network/request"
 	"reflect"
@@ -64,7 +65,7 @@ func getRawColumns(columns []core.Column) ([]string, bool) {
 }
 
 func ListQuery[T any](resource core.Resource[T], requestData *request.TableRequest) ListQueryResult {
-	columns := resource.GetTable().GetColumns()
+	columns := resource.GetTable().GetColumnList()
 	rawColumns, idColumnExists := getRawColumns(columns)
 
 	// Query the database
@@ -227,6 +228,22 @@ func QueryBuilder[T any](resource core.Resource[T], rawColumns []string, request
 		}
 	}
 	// Apply Sorting
+	for _, sortData := range requestData.Sort {
+		if sortData.Direction == enum.SORTNONE {
+			continue
+		}
+		table := resource.GetTable()
+		sort, ok := table.GetColumns()[helpers.UnWrapFilterName(sortData.Column)]
+		if !ok {
+			continue
+		}
+		sortContext := core.ColumnSortQueryContext{
+			Name:  helpers.UnWrapFilterName(sortData.Column),
+			Value: sortData.Direction,
+		}
+		sortQuery := sort.GetSortQuery()
+		sortQuery(query, sortContext)
+	}
 
 	query.Debug().Find(results)
 

@@ -3,7 +3,8 @@ package core
 import "iridium/enum"
 
 type Table[T any] interface {
-	GetColumns() []Column
+	GetColumns() map[string]Column
+	GetColumnList() []Column
 	GetHeaderActions() []*CoreAction[T]
 	IsPaginated() bool
 	GetPaginationOptions() PaginationOptions
@@ -13,7 +14,7 @@ type Table[T any] interface {
 }
 
 type BaseTable[T any] struct {
-	Columns       []Column
+	Columns       map[string]Column
 	HeaderActions []*CoreAction[T]
 	Sort          []Sort
 	Filters       map[string]Filters
@@ -32,20 +33,31 @@ type PaginationOptions struct {
 }
 
 func NewTable[T any](schema ...Column) *BaseTable[T] {
-	return &BaseTable[T]{
-		Columns:       schema,
+	bt := &BaseTable[T]{
+		Columns:       make(map[string]Column, 0),
 		HeaderActions: make([]*CoreAction[T], 0),
 		Filters:       make(map[string]Filters),
 		Sort:          make([]Sort, 0),
 	}
+	bt.SetColumns(schema...)
+	return bt
 }
 
-func (t *BaseTable[T]) GetColumns() []Column {
+func (t *BaseTable[T]) GetColumns() map[string]Column {
 	return t.Columns
+}
+func (t *BaseTable[T]) GetColumnList() []Column {
+	var columns []Column
+	for _, column := range t.Columns {
+		columns = append(columns, column)
+	}
+	return columns
 }
 
 func (t *BaseTable[T]) SetColumns(schema ...Column) *BaseTable[T] {
-	t.Columns = schema
+	for _, column := range schema {
+		t.Columns[column.GetKey()] = column
+	}
 	return t
 }
 
