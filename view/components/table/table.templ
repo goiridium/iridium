@@ -1,6 +1,7 @@
 package table
 
 import "iridium/view/components/fields"
+import "iridium/view/utils"
 import "strconv"
 
 templ (t *BaseTable[T]) Component(){
@@ -19,18 +20,25 @@ templ (t *BaseTable[T]) Component(){
           @fields.NewSwitch("id").SetLabel("").SetCheckBox(true).Component()
         </th>
         for _, column := range t.Columns {
-          <th  @click={"toggleSort('"+ column.GetLabel() + "')"} class="cursor-pointer">
-            <div class="flex items-center gap-1">
+          <th class="cursor-pointer">
               if column.GetSortable() {
-                    {column.GetLabel()}
-                    <span x-show={"isSorted('"+column.GetLabel()+"')"}>
-                        <span x-show={"getSortDirection('" + column.GetLabel() +"') === 'asc'"}>↑</span>
-                        <span x-show={"getSortDirection('" + column.GetLabel() +"') === 'desc'"}>↓</span>
+              <div class="flex items-center gap-1" @click={"toggleSort('"+ column.GetLabel() + "')"}>
+                <span>
+                    <span x-show={"getSortDirection('" + column.GetLabel() +"') === 'asc'"}>
+                        @utils.Icon("chevron-up")
                     </span>
+                    <span x-show={"getSortDirection('" + column.GetLabel() +"') === 'desc'"}>
+                        @utils.Icon("chevron-down")
+                    </span>
+                    <span x-show={"getSortDirection('" + column.GetLabel() +"') === null"}>
+                        @utils.Icon("chevrons-up-down")
+                    </span>
+                </span>
+                {column.GetLabel()}
+                </div>
               } else {
                 {column.GetLabel()}
               }
-            </div>
           </th>
         }
       </tr>
