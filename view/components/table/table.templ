@@ -43,7 +43,7 @@ templ (t *BaseTable[T]) Component(){
      for index, row := range t.Data.Rows {
        <tr hx-trigger="click" hx-get={"/admin/" + t.Resource.GetSlug() + "/" + row.GetID()} hx-push-url="true" hx-target="#content" hx-swap="innerHTML" class="cursor-pointer">
             if t.Table.HasABulkAction() {
-                <td>
+                <td @click.stop>
                      @fields.NewSwitch("id").
                         SetLabel("").
                         SetCheckBox(true).
