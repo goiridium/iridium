@@ -166,6 +166,14 @@ func ViewQuery[T any](resource core.Resource[T], id string) error {
 	return nil
 }
 
+func GetRawFields(resource core.Resource[any], fields []core.Field) []string {
+	var rawColumns []string
+	for _, field := range fields {
+		rawColumns = append(rawColumns, field.GetStructField())
+	}
+	return rawColumns
+}
+
 func QueryBuilder[T any](resource core.Resource[T], rawColumns []string, requestData *request.TableRequest) (any, int64) {
 	var zero T
 	modelType := reflect.TypeOf(zero)

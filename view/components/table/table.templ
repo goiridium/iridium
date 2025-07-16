@@ -5,13 +5,7 @@ import "iridium/view/utils"
 import "strconv"
 
 templ (t *BaseTable[T]) Component(){
-<div id="table-content"
-    class="overflow-x-auto"
-    hx-get={t.Resource.GetSlug() + "/table"}
-     hx-trigger="refresh"
-     hx-vals="js:document.querySelector('#table').__x.$data.getHxVals()"
-     hx-swap="innerHTML"
-    >
+<div id="table-content">
  <table  class="table">
    <!-- `<caption>A list of your recent invoices.</caption> -->
     <thead>
