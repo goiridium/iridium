@@ -189,7 +189,7 @@ func (t *BaseTable[T]) Component() templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if t.Table.HasABulkAction() {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<td>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<td @click.stop>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
