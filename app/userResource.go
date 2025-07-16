@@ -42,6 +42,7 @@ func NewUserResource() core.Resource[User] {
 			fields.NewInput("Name"),
 			fields.NewInput("Email"),
 			fields.NewSwitch("Active"),
+			//fields.NewSection("hello").Schema(),
 		).SetHeaderActions(
 			core.NewCoreAction[User]().SetHandler(func(ctx *core.RecordActionContext[User]) {
 				fmt.Println(ctx.Request.URL.Path)
