@@ -4,6 +4,28 @@ import (
 	"strings"
 )
 
+type ResourceInterface interface {
+	GetModel() interface{}
+	GetName() string
+	GetSlug() string
+	GetIcon() string
+	//CanCreate() bool
+	//CanEdit() bool
+	//CanDelete() bool
+	//CanView() bool
+}
+
+type Resource[T any] interface {
+	ResourceInterface
+	GetTable() Table[T]
+	GetForm() Form[T]
+	GetHeaderActions() []CoreAction[T]
+	GetPages() []Page
+	//GetTableActions() []CoreAction[T]
+	//GetBulkActions() []CoreAction[T]
+	HasOneSearchableField() bool
+}
+
 type BaseResource[T any] struct {
 	model         interface{}
 	name          string
@@ -12,25 +34,20 @@ type BaseResource[T any] struct {
 	table         Table[T]
 	form          Form[T]
 	headerActions []CoreAction[T]
-	tableActions  []CoreAction[T]
-	bulkActions   []CoreAction[T]
-	repository    Repository
-	canCreate     bool
-	canEdit       bool
-	canDelete     bool
-	canView       bool
+	pages         []Page
 }
 
 func NewResource[T any](name string) *BaseResource[T] {
 	slug := strings.ToLower(strings.ReplaceAll(name, " ", "-"))
 	return &BaseResource[T]{
-		name:      name,
-		slug:      slug,
-		canCreate: true,
-		canEdit:   true,
-		canDelete: true,
-		canView:   true,
+		name:  name,
+		slug:  slug,
+		pages: make([]Page, 0),
 	}
+}
+
+func (r *BaseResource[T]) GetPages() []Page {
+	return r.pages
 }
 
 func (r *BaseResource[T]) GetModel() interface{}             { return r.model }
@@ -40,12 +57,6 @@ func (r *BaseResource[T]) GetIcon() string                   { return r.icon }
 func (r *BaseResource[T]) GetTable() Table[T]                { return r.table }
 func (r *BaseResource[T]) GetForm() Form[T]                  { return r.form }
 func (r *BaseResource[T]) GetHeaderActions() []CoreAction[T] { return r.headerActions }
-func (r *BaseResource[T]) GetTableActions() []CoreAction[T]  { return r.tableActions }
-func (r *BaseResource[T]) GetBulkActions() []CoreAction[T]   { return r.bulkActions }
-func (r *BaseResource[T]) CanCreate() bool                   { return r.canCreate }
-func (r *BaseResource[T]) CanEdit() bool                     { return r.canEdit }
-func (r *BaseResource[T]) CanDelete() bool                   { return r.canDelete }
-func (r *BaseResource[T]) CanView() bool                     { return r.canView }
 
 func (r *BaseResource[T]) SetTable(table Table[T]) *BaseResource[T] {
 	r.table = table
@@ -67,21 +78,6 @@ func (r *BaseResource[T]) SetHeaderActions(actions ...CoreAction[T]) *BaseResour
 	return r
 }
 
-func (r *BaseResource[T]) SetTableActions(actions ...CoreAction[T]) *BaseResource[T] {
-	r.tableActions = actions
-	return r
-}
-
-func (r *BaseResource[T]) SetRepository(repo Repository) *BaseResource[T] {
-	r.repository = repo
-	return r
-}
-
-func (r *BaseResource[T]) SetBulkActions(actions ...CoreAction[T]) *BaseResource[T] {
-	r.bulkActions = actions
-	return r
-}
-
 func (r *BaseResource[T]) SetIcon(icon string) *BaseResource[T] {
 	r.icon = icon
 	return r
@@ -94,4 +90,9 @@ func (r *BaseResource[T]) HasOneSearchableField() bool {
 		}
 	}
 	return false
+}
+
+func (r *BaseResource[T]) SetPages(pages ...Page) *BaseResource[T] {
+	r.pages = pages
+	return r
 }

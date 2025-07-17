@@ -1,9 +1,9 @@
 package layout
 
-import "iridium/admin"
 import "iridium/view/page"
+import "iridium/core"
 
-templ Root(panel admin.AdminPanel){
+templ Root(panel *core.Panel, content ...templ.Component){
     <!DOCTYPE html>
     <html lang="en" class="dark">
     <head>
@@ -51,7 +51,11 @@ templ Root(panel admin.AdminPanel){
             <main>
                 @Header()
                 <div id="content">
-                    @page.Dashboard()
+                    if len(content) > 0 {
+                        @content[0]
+                    } else {
+                        @page.Dashboard()
+                    }
                 </div>
             </main>
         </div>

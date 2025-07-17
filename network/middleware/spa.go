@@ -1,26 +1,58 @@
 package middleware
 
 import (
+	"bytes"
+	"context"
+	"github.com/a-h/templ"
+	"io"
+	"iridium/core"
+	"iridium/network/helpers"
+	"iridium/view/layout"
 	"net/http"
 	"strings"
 )
 
+// ResponseWriter wrapper to capture response
+type responseWriter struct {
+	http.ResponseWriter
+	body   *bytes.Buffer
+	status int
+}
+
+func (rw *responseWriter) Write(b []byte) (int, error) {
+	return rw.body.Write(b)
+}
+
+func (rw *responseWriter) WriteHeader(statusCode int) {
+	rw.status = statusCode
+}
+
 func Spa(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Always serve admin routes normally
-		if strings.HasSuffix(r.URL.Path, "/admin") {
-			next.ServeHTTP(w, r)
-			return
-		}
-
 		// Serve static files normally
 		if strings.Contains(r.URL.Path, ".") {
 			next.ServeHTTP(w, r)
 			return
 		}
 
+		// Handle admin routes
+		panelSegment := helpers.GetFirstSegment(r)
+		panel, found := core.Registry.GetPanelBySlug(panelSegment)
+		if !found {
+			http.NotFound(w, r)
+			return
+		}
+
+		if r.Header.Get("HX-Request") == "true" {
+			next.ServeHTTP(w, r)
+			return
+		} else {
+			WrapContent(next, w, r, panel)
+			return
+		}
+
 		// For root path, redirect to admin
-		if strings.Contains(r.URL.Path, "/admin/") && r.Header.Get("HX-Request") != "true" {
+		if r.URL.Path == "/" {
 			http.Redirect(w, r, "/admin", http.StatusTemporaryRedirect)
 			return
 		}
@@ -28,5 +60,39 @@ func Spa(next http.Handler) http.Handler {
 		// For any other path, serve normally or 404
 		next.ServeHTTP(w, r)
 	})
+}
 
+func WrapContent(next http.Handler, w http.ResponseWriter, r *http.Request, panel *core.Panel) {
+	// For non-HX requests (like refresh), capture the response and wrap it
+	captured := &responseWriter{
+		ResponseWriter: w,
+		body:           &bytes.Buffer{},
+		status:         http.StatusOK,
+	}
+
+	next.ServeHTTP(captured, r)
+
+	// If the response was successful, wrap it in the Root template
+	if captured.status == http.StatusOK {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+
+		// Create a custom component that renders the captured content
+		contentComponent := templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
+			_, err := w.Write(captured.body.Bytes())
+			return err
+		})
+
+		// Create a modified Root template that uses the captured content
+		rootWithContent := layout.Root(panel, contentComponent)
+
+		if err := rootWithContent.Render(context.Background(), w); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+	} else {
+		// If not successful, write the original response
+		w.WriteHeader(captured.status)
+		w.Write(captured.body.Bytes())
+	}
+	return
 }

@@ -1,26 +1,5 @@
 package core
 
-type ResourceInterface interface {
-	GetModel() interface{}
-	GetName() string
-	GetSlug() string
-	GetIcon() string
-	CanCreate() bool
-	CanEdit() bool
-	CanDelete() bool
-	CanView() bool
-}
-
-type Resource[T any] interface {
-	ResourceInterface
-	GetTable() Table[T]
-	GetForm() Form[T]
-	GetHeaderActions() []CoreAction[T]
-	GetTableActions() []CoreAction[T]
-	GetBulkActions() []CoreAction[T]
-	HasOneSearchableField() bool
-}
-
 // Page defines different page types
 //type Page interface {
 //	Render(ctx context.Context) templ.Component

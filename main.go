@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
-	"iridium/admin"
 	"iridium/app"
+	"iridium/core"
 	"iridium/core/driver/database"
 	"iridium/network"
 	"iridium/network/middleware"
@@ -19,15 +19,16 @@ func main() {
 
 	mux := http.NewServeMux()
 
-	panel := admin.NewAdminPanel()
+	panel := core.NewPanel()
 	network.GeneralRoutes(panel, mux)
 
 	p := app.NewUserResource()
-	network.SetupRoutes(p, mux)
-	panel.Register(
+	panel.RegisterResource(
 		app.NewUserResource(),
 	)
+	core.Registry.RegisterPanel(*panel)
 
+	network.SetupRoutes(p, mux)
 	//network.SetupRoutes(panel, mux)
 
 	fmt.Println("Listening on :3333")

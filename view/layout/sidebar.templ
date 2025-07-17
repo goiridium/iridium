@@ -1,9 +1,9 @@
 package layout
 
-import "iridium/admin"
 import "iridium/view/utils"
+import "iridium/core"
 
-templ SideBar(panel admin.AdminPanel) {
+templ SideBar(panel *core.Panel) {
 	<aside id="sidebar" class="sidebar" data-side="left" data-sidebar-initialized="true" :aria-hidden="!showSideBar">
 		<nav aria-label="Sidebar navigation" class="m-1.5 rounded-xl">
 			<header>

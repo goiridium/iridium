@@ -16,7 +16,9 @@ type User struct {
 	Active bool   `json:"active"`
 }
 
-func NewUserResource() core.Resource[User] {
+type UserResource core.Resource[User]
+
+func NewUserResource() UserResource {
 	r := core.NewResource[User]("Users").
 		SetIcon("users").
 		SetTable(core.NewTable[User](
@@ -43,11 +45,17 @@ func NewUserResource() core.Resource[User] {
 			fields.NewInput("Email"),
 			fields.NewSwitch("Active"),
 			//fields.NewSection("hello").Schema(),
-		).SetHeaderActions(
-			core.NewCoreAction[User]().SetHandler(func(ctx *core.RecordActionContext[User]) {
-				fmt.Println(ctx.Request.URL.Path)
-				ctx.HXRedirect("/admin/users")
-			}),
-		))
+		).
+			SetHeaderActions(
+				core.NewCoreAction[User]().SetHandler(func(ctx *core.RecordActionContext[User]) {
+					fmt.Println(ctx.Request.URL.Path)
+					ctx.HXRedirect("/admin/users/create")
+				}),
+			)).
+		SetPages(
+			core.NewCreatePage(),
+			core.NewEditPage(),
+			core.NewViewPage(),
+		)
 	return r
 }

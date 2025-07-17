@@ -2,7 +2,6 @@ package network
 
 import (
 	"context"
-	"iridium/admin"
 	"iridium/core"
 	"iridium/core/driver/database"
 	"iridium/network/request"
@@ -11,11 +10,11 @@ import (
 	"net/http"
 )
 
-func GeneralRoutes(a *admin.AdminPanel, mux *http.ServeMux) {
+func GeneralRoutes(a *core.Panel, mux *http.ServeMux) {
 	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("./static"))))
 
 	mux.HandleFunc("/admin", func(w http.ResponseWriter, r *http.Request) {
-		root := layout.Root(*a)
+		root := layout.Root(a)
 		root.Render(context.Background(), w)
 	})
 }
@@ -32,13 +31,24 @@ func SetupRoutes[T any](resource core.Resource[T], mux *http.ServeMux) {
 	//// Edit page
 	//mux.HandleFunc("/admin/"+slug+"/edit/", a.handleEdit(resource))
 	//// View page
-	mux.HandleFunc("/admin/"+resource.GetSlug()+"/{id}", handleView(resource))
+	//mux.HandleFunc("/admin/"+resource.GetSlug()+"/{id}", handleView(resource))
 
 	for _, action := range resource.GetForm().GetHeaderActions() {
 		mux.HandleFunc("/admin/"+resource.GetSlug()+"/{id}/"+action.GetSlug(), action.HandleAuto(loadRecordFromRequest[T]))
 	}
 
+	for _, page := range resource.GetPages() {
+		switch page.GetSlug() {
+		case "create":
+			mux.HandleFunc("/admin/"+resource.GetSlug()+"/create", handleCreate(resource))
+		case "edit":
+			mux.HandleFunc("/admin/"+resource.GetSlug()+"/{id}/edit", handleEdit(resource))
+		case "view":
+			mux.HandleFunc("/admin/"+resource.GetSlug()+"/{id}", handleView(resource))
+		}
+	}
 }
+
 func loadRecordFromRequest[T any](r *http.Request) *T {
 	var record T
 	return &record
@@ -94,5 +104,17 @@ func handleView[T any](resource core.Resource[T]) http.HandlerFunc {
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			return
 		}
+	}
+}
+
+func handleCreate[T any](resource core.Resource[T]) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	}
+}
+
+func handleEdit[T any](resource core.Resource[T]) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	}
 }
