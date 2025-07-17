@@ -32,19 +32,19 @@ func SideBar(panel *core.Panel) templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<aside id=\"sidebar\" class=\"sidebar\" data-side=\"left\" data-sidebar-initialized=\"true\" :aria-hidden=\"!showSideBar\"><nav aria-label=\"Sidebar navigation\" class=\"m-1.5 rounded-xl\"><header><a href=\"/admin\" class=\"btn-ghost p-2 h-12 w-full justify-start\" aria-current=\"page\"><div class=\"bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\" class=\"h-4 w-4\"><rect width=\"256\" height=\"256\" fill=\"none\"></rect> <line x1=\"208\" y1=\"128\" x2=\"128\" y2=\"208\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"32\"></line> <line x1=\"192\" y1=\"40\" x2=\"40\" y2=\"192\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"32\"></line></svg></div><div class=\"grid flex-1 text-left text-sm leading-tight\"><span class=\"truncate font-medium\">Iridium</span> <span class=\"truncate text-xs\">v0.0.1</span></div></a></header><section class=\"scrollbar\"><div role=\"group\" aria-labelledby=\"group-label-sidebar-content-1\"><h3 id=\"group-label-sidebar-content-1\">Getting started</h3><ul><li>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<aside id=\"sidebar\" class=\"sidebar\" data-side=\"left\" data-sidebar-initialized=\"true\" :aria-hidden=\"!showSideBar\"><nav aria-label=\"Sidebar navigation\" class=\"m-1.5 rounded-xl\"><header><a href=\"/admin\" class=\"btn-ghost p-2 h-12 w-full justify-start\" aria-current=\"page\"><div class=\"bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\" class=\"h-4 w-4\"><rect width=\"256\" height=\"256\" fill=\"none\"></rect> <line x1=\"208\" y1=\"128\" x2=\"128\" y2=\"208\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"32\"></line> <line x1=\"192\" y1=\"40\" x2=\"40\" y2=\"192\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"32\"></line></svg></div><div class=\"grid flex-1 text-left text-sm leading-tight\"><span class=\"truncate font-medium\">Iridium</span> <span class=\"truncate text-xs\">v0.0.1</span></div></a></header><section class=\"scrollbar\"><div role=\"group\" class=\"text-sm\" aria-labelledby=\"group-label-sidebar-content-1\"><h3 id=\"group-label-sidebar-content-1\">Getting started</h3><ul>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		for slug, resource := range panel.GetResources() {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<a href=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<li x-data=\"{ open: false }\" class=\"mb-1\"><!-- Main link + toggle --><div class=\"flex items-center justify-between px-3 py-2 cursor-pointer rounded\"><a class=\"flex items-center space-x-2\" href=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var2 templ.SafeURL
 			templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinURLErrs("/admin/" + slug)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/layout/sidebar.templ`, Line: 30, Col: 57}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/layout/sidebar.templ`, Line: 33, Col: 62}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 			if templ_7745c5c3_Err != nil {
@@ -54,7 +54,7 @@ func SideBar(panel *core.Panel) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = utils.Icon(resource.GetIcon(), utils.IconProps{Size: "lg"}).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = utils.Icon(resource.GetIcon(), utils.IconProps{Size: "sm"}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -65,31 +65,69 @@ func SideBar(panel *core.Panel) templ.Component {
 			var templ_7745c5c3_Var3 string
 			templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(resource.GetName())
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/layout/sidebar.templ`, Line: 32, Col: 61}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/layout/sidebar.templ`, Line: 36, Col: 65}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</span></a>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</span></a> <svg class=\"w-4 h-4 transform transition-transform duration-200\" :class=\"{ 'rotate-90': open }\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke=\"currentColor\" @click=\"open = !open\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M9 5l7 7-7 7\"></path></svg></div><!-- Sub-links with left border --><ul x-show=\"open\" x-transition class=\"ml-4 border-l pl-1 text-sm\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			if pageProvider, ok := resource.(core.PageProvider); ok {
+				for _, page := range pageProvider.GetPages() {
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<li><a href=\"")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					var templ_7745c5c3_Var4 templ.SafeURL
+					templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinURLErrs("/admin/" + slug + "/" + page.GetSlug())
+					if templ_7745c5c3_Err != nil {
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/layout/sidebar.templ`, Line: 54, Col: 96}
+					}
+					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "\" class=\"block pl-1\" hx-boost=\"true\" hx-push-url=\"true\" hx-target=\"#content\" hx-swap=\"innerHTML\">")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					var templ_7745c5c3_Var5 string
+					templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(page.GetName())
+					if templ_7745c5c3_Err != nil {
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/layout/sidebar.templ`, Line: 60, Col: 67}
+					}
+					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</a></li>")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+				}
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</ul></li>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "</li></ul></div><div role=\"group\" aria-labelledby=\"group-label-sidebar-content-2\"><h3 id=\"group-label-sidebar-content-2\">Components</h3><ul><li><a href=\"/components/accordion\" hx-boost=\"true\" hx-select=\"#content\" hx-target=\"#content\" hx-swap=\"innerHTML\"><span>Accordion</span></a></li></ul></div></section><footer><div id=\"sidebar-profile\" class=\"popover\" x-data=\"{show: false}\"><button @click=\"show = !show\" type=\"button\" aria-expanded=\"false\" class=\"btn-ghost p-2 h-12 w-full flex items-center justify-start\"><img src=\"https://github.com/asosick.png\" class=\"rounded-lg shrink-0 size-8\"><div class=\"grid flex-1 text-left text-sm leading-tight\"><span class=\"truncate font-medium\">August Sosick</span> <span class=\"truncate text-xs\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "</ul></div><div role=\"group\" aria-labelledby=\"group-label-sidebar-content-2\"><h3 id=\"group-label-sidebar-content-2\">Components</h3><ul><li><a href=\"/components/accordion\" hx-boost=\"true\" hx-select=\"#content\" hx-target=\"#content\" hx-swap=\"innerHTML\"><span>Accordion</span></a></li></ul></div></section><footer><div id=\"sidebar-profile\" class=\"popover\" x-data=\"{show: false}\"><button @click=\"show = !show\" type=\"button\" aria-expanded=\"false\" class=\"btn-ghost p-2 h-12 w-full flex items-center justify-start\"><img src=\"https://github.com/asosick.png\" class=\"rounded-lg shrink-0 size-8\"><div class=\"grid flex-1 text-left text-sm leading-tight\"><span class=\"truncate font-medium\">August Sosick</span> <span class=\"truncate text-xs\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var4 string
-		templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs("@asosick")
+		var templ_7745c5c3_Var6 string
+		templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs("@asosick")
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/layout/sidebar.templ`, Line: 57, Col: 49}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/layout/sidebar.templ`, Line: 89, Col: 49}
 		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</span></div><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m7 15 5 5 5-5\"></path> <path d=\"m7 9 5-5 5 5\"></path></svg></button><div id=\"sidebar-profile-popover\" data-popover=\"\" :aria-hidden=\"!show\" data-side=\"top\" class=\"w-[271px] md:w-[239px]\"><div class=\"grid gap-4\"><header class=\"grid gap-1.5\"><h2 class=\"font-semibold\">Welcome to Iridium</h2><p class=\"text-muted-foreground text-sm\">Hello There!</p></header><footer class=\"grid gap-2\"><a href=\"https://github.com/sponsors/hunvreus\" class=\"btn-sm\" target=\"_blank\">Sponsor me on GitHub</a> <a href=\"https://x.com/hunvreus\" class=\"btn-sm-outline\" target=\"_blank\">Follow me on X</a></footer></div></div></div></footer></nav></aside>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "</span></div><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m7 15 5 5 5-5\"></path> <path d=\"m7 9 5-5 5 5\"></path></svg></button><div id=\"sidebar-profile-popover\" data-popover=\"\" :aria-hidden=\"!show\" data-side=\"top\" class=\"w-[271px] md:w-[239px]\"><div class=\"grid gap-4\"><header class=\"grid gap-1.5\"><h2 class=\"font-semibold\">Welcome to Iridium</h2><p class=\"text-muted-foreground text-sm\">Hello There!</p></header><footer class=\"grid gap-2\"><a href=\"https://github.com/sponsors/hunvreus\" class=\"btn-sm\" target=\"_blank\">Sponsor me on GitHub</a> <a href=\"https://x.com/hunvreus\" class=\"btn-sm-outline\" target=\"_blank\">Follow me on X</a></footer></div></div></div></footer></nav></aside>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
