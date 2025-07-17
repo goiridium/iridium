@@ -22,19 +22,51 @@ templ SideBar(panel *core.Panel) {
 				</a>
 			</header>
 			<section class="scrollbar">
-				<div role="group" aria-labelledby="group-label-sidebar-content-1">
-					<h3 id="group-label-sidebar-content-1">Getting started</h3>
-					<ul>
-						<li>
-						    for slug, resource := range panel.GetResources() {
-                                <a href={"/admin/" + slug} hx-boost="true" hx-push-url="true" hx-target="#content" hx-swap="innerHTML">
-                                    @utils.Icon(resource.GetIcon(), utils.IconProps{Size: "lg"})
-                                    <span>{resource.GetName()}</span>
-                                </a>
-						    }
-						</li>
-					</ul>
-				</div>
+				<div role="group" class="text-sm" aria-labelledby="group-label-sidebar-content-1">
+                    <h3 id="group-label-sidebar-content-1" >Getting started</h3>
+                    <ul>
+                        for slug, resource := range panel.GetResources() {
+                            <li x-data="{ open: false }" class="mb-1">
+                                <!-- Main link + toggle -->
+                                <div class="flex items-center justify-between px-3 py-2 cursor-pointer rounded">
+                                    <a class="flex items-center space-x-2"
+                                        href={"/admin/" + slug} hx-boost="true" hx-push-url="true" hx-target="#content" hx-swap="innerHTML"
+                                    >
+                                        @utils.Icon(resource.GetIcon(), utils.IconProps{Size: "sm"})
+                                        <span>{resource.GetName()}</span>
+                                    </a>
+                                    <svg
+                                        class="w-4 h-4 transform transition-transform duration-200"
+                                        :class="{ 'rotate-90': open }"
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                                        @click="open = !open"
+                                        >
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                                    </svg>
+                                </div>
+
+                                <!-- Sub-links with left border -->
+                                <ul x-show="open" x-transition class="ml-4 border-l pl-1 text-sm">
+                                    if pageProvider, ok := resource.(core.PageProvider); ok {
+                                        for _, page := range pageProvider.GetPages() {
+                                            <li>
+                                                <a href={"/admin/" + slug + "/" + page.GetSlug()}
+                                                   class="block pl-1"
+                                                   hx-boost="true"
+                                                   hx-push-url="true"
+                                                   hx-target="#content"
+                                                   hx-swap="innerHTML">
+                                                    {page.GetName()}
+                                                </a>
+                                            </li>
+                                        }
+                                    }
+                                </ul>
+                            </li>
+                        }
+                    </ul>
+                </div>
 				<div role="group" aria-labelledby="group-label-sidebar-content-2">
 					<h3 id="group-label-sidebar-content-2">Components</h3>
 					<ul>

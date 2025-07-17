@@ -15,6 +15,10 @@ type ResourceInterface interface {
 	//CanView() bool
 }
 
+type PageProvider interface {
+	GetPages() []Page
+}
+
 type Resource[T any] interface {
 	ResourceInterface
 	GetTable() Table[T]
