@@ -49,3 +49,15 @@ func (s SortIconDirection) GetIcon() string {
 		return "chevrons-up-down"
 	}
 }
+
+type BaseCrudPageType string
+
+const (
+	CreatePage BaseCrudPageType = "create"
+	EditPage   BaseCrudPageType = "edit"
+	ViewPage   BaseCrudPageType = "view"
+)
+
+func (s BaseCrudPageType) String() string {
+	return string(s)
+}
