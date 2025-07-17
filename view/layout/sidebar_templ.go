@@ -75,7 +75,7 @@ func SideBar(panel *core.Panel) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			if pageProvider, ok := resource.(core.PageProvider); ok {
+			if pageProvider, ok := resource.(core.ResourcePageProvider[interface{}]); ok {
 				for _, page := range pageProvider.GetPages() {
 					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<li><a href=\"")
 					if templ_7745c5c3_Err != nil {

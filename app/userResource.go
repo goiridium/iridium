@@ -7,6 +7,7 @@ import (
 	"iridium/view/components/columns"
 	"iridium/view/components/fields"
 	"iridium/view/components/filters"
+	"iridium/view/page/crud"
 )
 
 type User struct {
@@ -53,9 +54,7 @@ func NewUserResource() UserResource {
 				}),
 			)).
 		SetPages(
-			core.NewCreatePage(),
-			core.NewEditPage(),
-			core.NewViewPage(),
+			crud.NewCreatePage[User](),
 		)
 	return r
 }

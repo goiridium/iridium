@@ -15,8 +15,8 @@ type ResourceInterface interface {
 	//CanView() bool
 }
 
-type PageProvider interface {
-	GetPages() []Page
+type ResourcePageProvider[T any] interface {
+	GetPages() []ResourcePage[T]
 }
 
 type Resource[T any] interface {
@@ -24,7 +24,7 @@ type Resource[T any] interface {
 	GetTable() Table[T]
 	GetForm() Form[T]
 	GetHeaderActions() []CoreAction[T]
-	GetPages() []Page
+	GetPages() []ResourcePage[T]
 	//GetTableActions() []CoreAction[T]
 	//GetBulkActions() []CoreAction[T]
 	HasOneSearchableField() bool
@@ -38,7 +38,7 @@ type BaseResource[T any] struct {
 	table         Table[T]
 	form          Form[T]
 	headerActions []CoreAction[T]
-	pages         []Page
+	pages         []ResourcePage[T]
 }
 
 func NewResource[T any](name string) *BaseResource[T] {
@@ -46,11 +46,11 @@ func NewResource[T any](name string) *BaseResource[T] {
 	return &BaseResource[T]{
 		name:  name,
 		slug:  slug,
-		pages: make([]Page, 0),
+		pages: make([]ResourcePage[T], 0),
 	}
 }
 
-func (r *BaseResource[T]) GetPages() []Page {
+func (r *BaseResource[T]) GetPages() []ResourcePage[T] {
 	return r.pages
 }
 
@@ -96,7 +96,7 @@ func (r *BaseResource[T]) HasOneSearchableField() bool {
 	return false
 }
 
-func (r *BaseResource[T]) SetPages(pages ...Page) *BaseResource[T] {
+func (r *BaseResource[T]) SetPages(pages ...ResourcePage[T]) *BaseResource[T] {
 	r.pages = pages
 	return r
 }
