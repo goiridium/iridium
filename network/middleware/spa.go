@@ -51,12 +51,6 @@ func Spa(next http.Handler) http.Handler {
 			return
 		}
 
-		// For root path, redirect to admin
-		if r.URL.Path == "/" {
-			http.Redirect(w, r, "/admin", http.StatusTemporaryRedirect)
-			return
-		}
-
 		// For any other path, serve normally or 404
 		next.ServeHTTP(w, r)
 	})
