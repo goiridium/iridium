@@ -1,71 +1,86 @@
 package core
 
-import "iridium/enum"
+import (
+	"github.com/a-h/templ"
+)
 
 type Page interface {
 	GetName() string
 	GetSlug() string
+	Component() templ.Component
 }
 
-type CrudPage interface {
+type ResourcePage[T any] interface {
 	Page
-	GetType() string
+	GetFields() []Field
+	GetHeaderActions() []*CoreAction[T]
+	GetResource() Resource[T]
+	SetResource(resource Resource[T]) *BaseResourcePage[T]
 }
 
 type BasePage struct {
-	name string
-	slug string
+	Name string
+	Slug string
 }
 
-type BaseCrudPage struct {
+type BaseResourcePage[T any] struct {
 	BasePage
-	pageType enum.BaseCrudPageType
-}
-
-func NewPage(name string) *BasePage {
-	return &BasePage{
-		name: name,
-	}
+	Fields        []Field
+	HeaderActions []*CoreAction[T]
+	BaseResource  Resource[T]
 }
 
 func (p *BasePage) GetName() string {
-	return p.name
+	return p.Name
 }
 
 func (p *BasePage) GetSlug() string {
-	return p.slug
+	return p.Slug
 }
 
-func (p *BaseCrudPage) GetType() enum.BaseCrudPageType {
-	return p.pageType
+func (p *BaseResourcePage[T]) GetFields() []Field {
+	return p.Fields
 }
 
-func NewCreatePage() *BaseCrudPage {
-	return &BaseCrudPage{
-		BasePage: BasePage{
-			name: "Create",
-			slug: "create",
-		},
-		pageType: enum.CreatePage,
-	}
+func (p *BaseResourcePage[T]) GetHeaderActions() []*CoreAction[T] {
+	return p.HeaderActions
 }
 
-func NewEditPage() *BaseCrudPage {
-	return &BaseCrudPage{
-		BasePage: BasePage{
-			name: "Edit",
-			slug: "edit",
-		},
-		pageType: enum.EditPage,
-	}
+func (p *BaseResourcePage[T]) GetResource() Resource[T] {
+	return p.BaseResource
 }
 
-func NewViewPage() *BaseCrudPage {
-	return &BaseCrudPage{
-		BasePage: BasePage{
-			name: "View",
-			slug: "view",
-		},
-		pageType: enum.ViewPage,
-	}
+func (cp *BaseResourcePage[T]) SetResource(resource Resource[T]) *BaseResourcePage[T] {
+	cp.BaseResource = resource
+	return cp
 }
+
+//func NewCreatePage() *BaseCrudPage {
+//	return &BaseCrudPage{
+//		BasePage: BasePage{
+//			name: "Create",
+//			slug: "create",
+//		},
+//		pageType: enum.CreatePage,
+//	}
+//}
+//
+//func NewEditPage() *BaseCrudPage {
+//	return &BaseCrudPage{
+//		BasePage: BasePage{
+//			name: "Edit",
+//			slug: "edit",
+//		},
+//		pageType: enum.EditPage,
+//	}
+//}
+//
+//func NewViewPage() *BaseCrudPage {
+//	return &BaseCrudPage{
+//		BasePage: BasePage{
+//			name: "View",
+//			slug: "view",
+//		},
+//		pageType: enum.ViewPage,
+//	}
+//}

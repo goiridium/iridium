@@ -48,7 +48,7 @@ templ SideBar(panel *core.Panel) {
 
                                 <!-- Sub-links with left border -->
                                 <ul x-show="open" x-transition class="ml-4 border-l pl-1 text-sm">
-                                    if pageProvider, ok := resource.(core.PageProvider); ok {
+                                    if pageProvider, ok := resource.(core.ResourcePageProvider[interface{}]); ok {
                                         for _, page := range pageProvider.GetPages() {
                                             <li>
                                                 <a href={"/admin/" + slug + "/" + page.GetSlug()}
