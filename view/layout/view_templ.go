@@ -10,6 +10,7 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import "iridium/core"
 import "iridium/view/page"
+import "iridium/core/context"
 
 func View[T any](resource core.Resource[T], id string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
@@ -49,7 +50,7 @@ func View[T any](resource core.Resource[T], id string) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			for _, component := range resource.GetForm().GetSchema() {
-				templ_7745c5c3_Err = component.Component().Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = component.Component(&context.FieldContext{}).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

@@ -1,7 +1,6 @@
 package app
 
 import (
-	"fmt"
 	"gorm.io/gorm"
 	"iridium/core"
 	"iridium/core/context"
@@ -9,6 +8,8 @@ import (
 	"iridium/view/components/fields"
 	"iridium/view/components/filters"
 	"iridium/view/page/crud"
+	"math/rand"
+	"strconv"
 )
 
 type User struct {
@@ -43,21 +44,21 @@ func NewUserResource() UserResource {
 		).
 		SetForm(core.NewForm[User](
 			fields.NewInput("ID").SetLabel(func(ctx *context.FieldContext) string {
-				return "Yo!"
+				return strconv.Itoa(rand.Int())
 			}),
 			fields.NewInput("Name"),
 			fields.NewInput("Email"),
-			fields.NewSwitch("Active"),
+			//fields.NewSwitch("Active"),
 			//fields.NewSection("hello").Schema(),
-		).
-			SetHeaderActions(
-				core.NewCoreAction[User]("create").SetHandler(func(ctx *core.RecordActionContext[User]) {
-					fmt.Println(ctx.Request.URL.Path)
-					ctx.HXRedirect("/admin/users/create")
-				}).SetLabel(func(ctx *core.RecordActionContext[User]) string {
-					return "Create"
-				}),
-			)).
+		)).
+		//SetHeaderActions(
+		//	core.NewCoreAction[User]("create").SetHandler(func(ctx *core.RecordActionContext[User]) {
+		//		fmt.Println(ctx.Request.URL.Path)
+		//		ctx.HXRedirect("/admin/users/create")
+		//	}).SetLabel(func(ctx *core.RecordActionContext[User]) string {
+		//		return "Create"
+		//	}),
+		//))
 		SetPages(
 			crud.NewCreatePage[User](),
 			crud.NewViewPage[User](),

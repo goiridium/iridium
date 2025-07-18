@@ -1,6 +1,7 @@
 package fields
 
 import (
+	"github.com/a-h/templ"
 	"iridium/core"
 	"iridium/core/context"
 	"iridium/core/util"
@@ -29,7 +30,7 @@ type ResolvableInput struct {
 func NewInput(name string) *ResolvableInput {
 	return &ResolvableInput{
 		BaseResolvableField: core.BaseResolvableField{
-			Name: util.Resolvable[string]{StaticValue: name, IsStatic: true},
+			Name: name,
 		},
 	}
 }
@@ -44,6 +45,11 @@ func (i *ResolvableInput) Resolve(context *context.FieldContext) ResolvedInput {
 		SuffixIcon:  i.SuffixIcon.Get(context),
 		PrefixIcon:  i.PrefixIcon.Get(context),
 	}
+}
+
+func (i *ResolvableInput) Component(context *context.FieldContext) templ.Component {
+	resolved := i.Resolve(context)
+	return resolved.Component()
 }
 
 func (i *ResolvableInput) SetLabel(label any) *ResolvableInput {
@@ -107,4 +113,12 @@ func (i *ResolvedInput) SetPrefixIcon(icon string) *ResolvedInput {
 func (i *ResolvedInput) SetAttributes(attributes map[string]any) *ResolvedInput {
 	i.BaseField.Attributes = attributes
 	return i
+}
+
+func (i *ResolvableInput) ISetDefaultValue(value string) {
+	i.DefaultValue = util.Resolvable[string]{StaticValue: value, IsStatic: true}
+}
+
+func (i *ResolvableInput) ISetDisabled(value bool) {
+	i.Disabled = util.Resolvable[bool]{StaticValue: value, IsStatic: true}
 }

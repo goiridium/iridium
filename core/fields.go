@@ -1,18 +1,18 @@
 package core
 
-func SetDefaultFieldValuesFromMap(fields []Field, data map[string]string) []Field {
+func SetDefaultFieldValuesFromMap(fields []ResolvableField, data map[string]string) []ResolvableField {
 	for _, field := range fields {
-		value, ok := data[field.GetName()]
+		value, ok := data[field.GetKey()]
 		if ok {
-			field.SetDefaultValue(value)
+			field.ISetDefaultValue(value)
 		}
 	}
 	return fields
 }
 
-func SetFieldsDisabled(fields []Field, disabled bool) []Field {
+func SetFieldsDisabled(fields []ResolvableField, disabled bool) []ResolvableField {
 	for _, field := range fields {
-		field.SetDisabled(disabled)
+		field.ISetDisabled(disabled)
 	}
 	return fields
 }

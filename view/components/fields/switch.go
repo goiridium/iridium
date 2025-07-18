@@ -12,8 +12,7 @@ type Switch struct {
 func NewSwitch(name string) *Switch {
 	return &Switch{
 		BaseField: core.BaseField{
-			Name:        name,
-			StructField: name,
+			Name: name,
 		},
 		active: false,
 	}

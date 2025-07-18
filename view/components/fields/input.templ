@@ -2,7 +2,7 @@ package fields
 
 import "iridium/view/utils"
 
-templ (i *Input) Component() {
+templ (i *ResolvedInput) Component() {
     <div>
         if i.Inline {
             @inputInline(i)
@@ -13,7 +13,7 @@ templ (i *Input) Component() {
     </div>
 }
 
-templ inputInline(i *Input) {
+templ inputInline(i *ResolvedInput) {
     <div class="flex items-center space-x-2">
         @inputLabel(i)
         @inputField(i)
@@ -22,7 +22,7 @@ templ inputInline(i *Input) {
 }
 
 // Stacked layout: label above input
-templ inputStacked(i *Input) {
+templ inputStacked(i *ResolvedInput) {
     <div class="space-y-1">
         @inputLabel(i)
         <div class="space-y-2">
@@ -33,7 +33,7 @@ templ inputStacked(i *Input) {
 }
 
 // Reusable components
-templ inputLabel(i *Input) {
+templ inputLabel(i *ResolvedInput) {
     if i.Label != "" {
         <label class="block">
             {i.Label}
@@ -41,7 +41,7 @@ templ inputLabel(i *Input) {
     }
 }
 
-templ inputField(i *Input) {
+templ inputField(i *ResolvedInput) {
     <div class="relative">
         // Prefix icon
         if i.PrefixIcon != "" {
@@ -50,7 +50,7 @@ templ inputField(i *Input) {
             </div>
         }
 
-        // Input field with dynamic padding based on icons
+        // ResolvedInput field with dynamic padding based on icons
         <input
             type="text"
             name={ i.Name }
@@ -77,7 +77,7 @@ templ inputField(i *Input) {
     </div>
 }
 
-templ inputButton(i *Input) {
+templ inputButton(i *ResolvedInput) {
     if i.action != nil {
         <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
             Submit
@@ -85,7 +85,7 @@ templ inputButton(i *Input) {
     }
 }
 
-templ inputDescription(i *Input) {
+templ inputDescription(i *ResolvedInput) {
     if i.description != "" {
         <p class="mt-2 text-sm">
             {i.description}

@@ -8,7 +8,7 @@ import (
 
 func NewFilter(name string) *core.Filter {
 	return &core.Filter{
-		Field: fields.NewInput(name).
+		Field: fields.NewResolvedInput(name).
 			SetLabel("Filter").
 			SetInline(true).
 			SetAttributes(map[string]any{

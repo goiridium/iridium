@@ -11,8 +11,7 @@ type Select struct {
 func NewSelect(name string) *Select {
 	return &Select{
 		BaseField: core.BaseField{
-			Name:        name,
-			StructField: name,
+			Name: name,
 		},
 		title:   "Select",
 		options: map[string]string{},
