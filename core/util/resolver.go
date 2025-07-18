@@ -15,14 +15,6 @@ func SetFieldValue[T any, V any](field *Resolvable[T, V], value any) {
 	}
 }
 
-type StringOrFunc[T any] interface {
-	string | func(*T) string
-}
-
-type BoolOrFunc[T any] interface {
-	bool | func(*T) bool
-}
-
 func (r *Resolvable[T, V]) GetStatic() V {
 	return r.StaticValue
 }
