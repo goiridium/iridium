@@ -23,7 +23,7 @@ type Resource[T any] interface {
 	ResourceInterface
 	GetTable() Table[T]
 	GetForm() Form[T]
-	GetHeaderActions() []CoreAction[T]
+	//GetHeaderActions() []CoreAction[T]
 	GetPages() []ResourcePage[T]
 	//GetTableActions() []CoreAction[T]
 	//GetBulkActions() []CoreAction[T]

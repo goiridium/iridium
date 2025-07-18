@@ -126,7 +126,7 @@ func FieldQuery[T any](resource core.Resource[T], id string) (map[string]string,
 	fields := resource.GetForm().GetSchema()
 	var rawColumns []string
 	for _, field := range fields {
-		rawColumns = append(rawColumns, field.GetStructField())
+		rawColumns = append(rawColumns, field.GetKey())
 	}
 
 	var zero T
@@ -147,22 +147,14 @@ func FieldQuery[T any](resource core.Resource[T], id string) (map[string]string,
 	var data map[string]string
 	data = make(map[string]string)
 	for _, field := range fields {
-		structFieldName := field.GetStructField()
+		structFieldName := field.GetKey()
 		fieldValue := resultValue.FieldByName(structFieldName)
 		if fieldValue.IsValid() {
 			strValue := fmt.Sprintf("%v", fieldValue.Interface())
-			data[field.GetName()] = strValue
+			data[field.GetKey()] = strValue
 		}
 	}
 	return data, nil
-}
-
-func GetRawFields(resource core.Resource[any], fields []core.Field) []string {
-	var rawColumns []string
-	for _, field := range fields {
-		rawColumns = append(rawColumns, field.GetStructField())
-	}
-	return rawColumns
 }
 
 func QueryBuilder[T any](resource core.Resource[T], rawColumns []string, requestData *request.TableRequest) (any, int64) {

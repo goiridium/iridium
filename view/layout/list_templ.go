@@ -70,7 +70,7 @@ func List[T any](resource core.Resource[T], table core.Table[T], data database.L
 				return templ_7745c5c3_Err
 			}
 			if resource.HasOneSearchableField() {
-				templ_7745c5c3_Err = fields.NewInput("Search").
+				templ_7745c5c3_Err = fields.NewResolvedInput("Search").
 					SetPrefixIcon("search").
 					SetInline(true).
 					SetAttributes(map[string]any{

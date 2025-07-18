@@ -20,11 +20,15 @@ type Field interface {
 }
 
 type ResolvableField interface {
-	Resolve(context *context.FieldContext) BaseResolvableField
+	GetKey() string
+	Component(context *context.FieldContext) templ.Component
+	ISetDisabled(disabled bool)
+	ISetDefaultValue(defaultValue string)
+	//Resolve(context *context.FieldContext) BaseResolvableField
 }
 
 type BaseResolvableField struct {
-	Name         util.Resolvable[string]
+	Name         string
 	Value        util.Resolvable[string]
 	Label        util.Resolvable[string]
 	ColumnSpan   util.Resolvable[map[string]int]
@@ -33,9 +37,21 @@ type BaseResolvableField struct {
 	Attributes   util.Resolvable[templ.Attributes]
 }
 
+func (bf *BaseResolvableField) GetKey() string {
+	return bf.Name
+}
+
+func (bf *BaseResolvableField) ISetDisabled(disabled bool) {
+	bf.Disabled = util.Resolvable[bool]{StaticValue: disabled, IsStatic: true}
+}
+
+func (bf *BaseResolvableField) ISetDefaultValue(defaultValue string) {
+	bf.DefaultValue = util.Resolvable[string]{StaticValue: defaultValue, IsStatic: true}
+}
+
 func (bf *BaseResolvableField) Resolve(context *context.FieldContext) BaseField {
 	return BaseField{
-		Name:         bf.Name.Get(context),
+		Name:         bf.Name,
 		Value:        bf.Value.Get(context),
 		Label:        bf.Label.Get(context),
 		columnSpan:   bf.ColumnSpan.Get(context),

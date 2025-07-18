@@ -1,7 +1,7 @@
 package core
 
 type Form[T any] interface {
-	GetSchema() []Field
+	GetSchema() []ResolvableField
 	GetHeaderActions() []*CoreAction[T]
 }
 
@@ -34,3 +34,11 @@ func (f *BaseForm[T]) SetHeaderActions(actions ...*CoreAction[T]) *BaseForm[T] {
 	f.HeaderActions = actions
 	return f
 }
+
+//func (f *BaseForm[T]) GetResolvedFields() []Field {
+//	var fields []Field
+//	for _, resolvableField := range f.Schema {
+//		fields = append(fields, resolvableField.Resolve(&context.FieldContext{}))
+//	}
+//
+//}

@@ -312,7 +312,7 @@ templ List[T any](resource core.Resource[T], table core.Table[T], data database.
                 </div>
 
                 if resource.HasOneSearchableField() {
-                    @fields.NewInput("Search").
+                    @fields.NewResolvedInput("Search").
                         SetPrefixIcon("search").
                         SetInline(true).
                         SetAttributes(map[string]any{

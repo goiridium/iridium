@@ -35,16 +35,16 @@ func (a *RecordActionContext[T]) GetRecord() *T {
 
 // Core action struct with Field types
 type CoreAction[T any] struct {
-	name  util.Resolvable[T, string]
-	label util.Resolvable[T, string]
-	icon  util.Resolvable[T, string]
-	slug  util.Resolvable[T, string]
-	url   util.Resolvable[T, string]
-	//method                   util.Resolvable[T, string]
-	confirmation             util.Resolvable[T, string]
-	color                    util.Resolvable[T, string]
-	visible                  util.Resolvable[T, bool]
-	doesRequiresConfirmation util.Resolvable[T, bool]
+	name  util.ResolvableOld[T, string]
+	label util.ResolvableOld[T, string]
+	icon  util.ResolvableOld[T, string]
+	slug  util.ResolvableOld[T, string]
+	url   util.ResolvableOld[T, string]
+	//method                   util.ResolvableOld[T, string]
+	confirmation             util.ResolvableOld[T, string]
+	color                    util.ResolvableOld[T, string]
+	visible                  util.ResolvableOld[T, bool]
+	doesRequiresConfirmation util.ResolvableOld[T, bool]
 	handlerFunc              func(ctx *RecordActionContext[T])
 }
 
@@ -75,11 +75,11 @@ func (a *CoreAction[T]) Resolve(ctx *T) *ResolvedCoreAction {
 // Constructor
 func NewCoreAction[T any](name string) *CoreAction[T] {
 	return &CoreAction[T]{
-		name: util.Resolvable[T, string]{StaticValue: name, IsStatic: true},
+		name: util.ResolvableOld[T, string]{StaticValue: name, IsStatic: true},
 		// Set some defaults
-		//method:  util.Resolvable[T, string]{StaticValue: "POST", IsStatic: true},
-		slug:    util.Resolvable[T, string]{StaticValue: uuid.New().String(), IsStatic: true},
-		visible: util.Resolvable[T, bool]{StaticValue: true, IsStatic: true},
+		//method:  util.ResolvableOld[T, string]{StaticValue: "POST", IsStatic: true},
+		slug:    util.ResolvableOld[T, string]{StaticValue: uuid.New().String(), IsStatic: true},
+		visible: util.ResolvableOld[T, bool]{StaticValue: true, IsStatic: true},
 	}
 }
 
@@ -92,47 +92,47 @@ func (a *CoreAction[T]) SetHandler(
 }
 
 func (a *CoreAction[T]) SetLabel(value any) *CoreAction[T] {
-	util.SetFieldValue(&a.label, value)
+	util.SetFieldValueOld(&a.label, value)
 	return a
 }
 
 func (a *CoreAction[T]) SetIcon(value any) *CoreAction[T] {
-	util.SetFieldValue(&a.icon, value)
+	util.SetFieldValueOld(&a.icon, value)
 	return a
 }
 
 func (a *CoreAction[T]) SetSlug(value any) *CoreAction[T] {
-	util.SetFieldValue(&a.slug, value)
+	util.SetFieldValueOld(&a.slug, value)
 	return a
 }
 
 func (a *CoreAction[T]) SetUrl(value any) *CoreAction[T] {
-	util.SetFieldValue(&a.url, value)
+	util.SetFieldValueOld(&a.url, value)
 	return a
 }
 
 //func (a *CoreAction[T]) SetMethod(value any) *CoreAction[T] {
-//	util.SetFieldValue(&a.method, value)
+//	util.SetFieldValueOld(&a.method, value)
 //	return a
 //}
 
 func (a *CoreAction[T]) SetConfirmation(value any) *CoreAction[T] {
-	util.SetFieldValue(&a.confirmation, value)
+	util.SetFieldValueOld(&a.confirmation, value)
 	return a
 }
 
 func (a *CoreAction[T]) SetColor(value any) *CoreAction[T] {
-	util.SetFieldValue(&a.color, value)
+	util.SetFieldValueOld(&a.color, value)
 	return a
 }
 
 func (a *CoreAction[T]) SetVisible(value any) *CoreAction[T] {
-	util.SetFieldValue(&a.visible, value)
+	util.SetFieldValueOld(&a.visible, value)
 	return a
 }
 
 func (a *CoreAction[T]) SetRequiresConfirmation(value any) *CoreAction[T] {
-	util.SetFieldValue(&a.doesRequiresConfirmation, value)
+	util.SetFieldValueOld(&a.doesRequiresConfirmation, value)
 	return a
 }
 
