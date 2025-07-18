@@ -122,7 +122,7 @@ func ListQuery[T any](resource core.Resource[T], requestData *request.TableReque
 	return queryResult
 }
 
-func ViewQuery[T any](resource core.Resource[T], id string) error {
+func FieldQuery[T any](resource core.Resource[T], id string) (map[string]string, error) {
 	fields := resource.GetForm().GetSchema()
 	var rawColumns []string
 	for _, field := range fields {
@@ -137,33 +137,24 @@ func ViewQuery[T any](resource core.Resource[T], id string) error {
 	dbResult := DB.Select(rawColumns).Where("id = ?", id).First(result)
 
 	if dbResult.Error != nil {
-		return dbResult.Error
+		return nil, dbResult.Error
 	}
 
 	// Use reflection to get the values from the result
 	resultValue := reflect.ValueOf(result).Elem()
 
 	// Populate the form fields with the database values
+	var data map[string]string
+	data = make(map[string]string)
 	for _, field := range fields {
 		structFieldName := field.GetStructField()
 		fieldValue := resultValue.FieldByName(structFieldName)
-
 		if fieldValue.IsValid() {
-			// Convert the field value to string and set it as default
 			strValue := fmt.Sprintf("%v", fieldValue.Interface())
-
-			// You'll need to add a SetDefaultValue method to your Field interface
-			// and implement it in BaseField
-			if setter, ok := field.(interface{ SetDefaultValue(string) }); ok {
-				setter.SetDefaultValue(strValue)
-			}
-			if setter, ok := field.(interface{ SetDisabled(bool) }); ok {
-				setter.SetDisabled(true)
-			}
+			data[field.GetName()] = strValue
 		}
 	}
-
-	return nil
+	return data, nil
 }
 
 func GetRawFields(resource core.Resource[any], fields []core.Field) []string {
