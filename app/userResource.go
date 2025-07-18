@@ -51,6 +51,8 @@ func NewUserResource() UserResource {
 				core.NewCoreAction[User]().SetHandler(func(ctx *core.RecordActionContext[User]) {
 					fmt.Println(ctx.Request.URL.Path)
 					ctx.HXRedirect("/admin/users/create")
+				}).SetLabel(func(ctx *core.RecordActionContext[User]) string {
+					return "Create"
 				}),
 			)).
 		SetPages(
