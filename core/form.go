@@ -10,7 +10,7 @@ type BaseForm[T any] struct {
 	HeaderActions []*CoreAction[T]
 }
 
-func NewForm[T any](schema ...Field) *BaseForm[T] {
+func NewForm[T any](schema ...ResolvableField[]) *BaseForm[T] {
 	return &BaseForm[T]{
 		Schema: schema,
 	}

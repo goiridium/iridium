@@ -1,25 +1,27 @@
 package util
 
-type Resolvable[T any, V any] struct {
+import "iridium/core/context"
+
+type Resolvable[V any] struct {
 	StaticValue V
-	Resolver    func(*T) V
+	Resolver    func(fieldContext *context.FieldContext) V
 	IsStatic    bool
 }
 
-func SetFieldValue[T any, V any](field *Resolvable[T, V], value any) {
+func SetFieldValue[V any](field *Resolvable[V], value any) {
 	switch v := value.(type) {
 	case V:
-		*field = Resolvable[T, V]{StaticValue: v, IsStatic: true}
-	case func(*T) V:
-		*field = Resolvable[T, V]{Resolver: v, IsStatic: false}
+		*field = Resolvable[V]{StaticValue: v, IsStatic: true}
+	case func(fieldContext *context.FieldContext) V:
+		*field = Resolvable[V]{Resolver: v, IsStatic: false}
 	}
 }
 
-func (r *Resolvable[T, V]) GetStatic() V {
+func (r *Resolvable[V]) GetStatic() V {
 	return r.StaticValue
 }
 
-func (r *Resolvable[T, V]) Get(ctx *T) V {
+func (r *Resolvable[V]) Get(ctx *context.FieldContext) V {
 	if r.IsStatic {
 		return r.StaticValue
 	}

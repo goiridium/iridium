@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"gorm.io/gorm"
 	"iridium/core"
+	"iridium/core/context"
 	"iridium/view/components/columns"
 	"iridium/view/components/fields"
 	"iridium/view/components/filters"
@@ -37,11 +38,13 @@ func NewUserResource() UserResource {
 			}).SetPinned(true),
 			//filters.NewSelectFilter("HiThere!"),
 		).SetBulkActions(
-			core.NewCoreAction[User](),
+			core.NewCoreAction[User]("Joe"),
 		),
 		).
 		SetForm(core.NewForm[User](
-			fields.NewInput("ID"),
+			fields.NewInput("ID").SetLabel(func(ctx *context.FieldContext) string {
+				return "Yo!"
+			}),
 			fields.NewInput("Name"),
 			fields.NewInput("Email"),
 			fields.NewSwitch("Active"),

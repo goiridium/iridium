@@ -1,11 +1,14 @@
 package core
 
-import "github.com/a-h/templ"
+import (
+	"github.com/a-h/templ"
+	"iridium/core/context"
+	"iridium/core/util"
+)
 
 type Field interface {
 	Component() templ.Component
 	GetColumnSpan() map[string]int
-	GetStructField() string
 	GetDefaultValue() string // And this one for getting the value
 	SetDefaultValue(defaultValue string) *BaseField
 	SetDisabled(disabled bool) *BaseField
@@ -16,12 +19,37 @@ type Field interface {
 	GetAttributes() templ.Attributes
 }
 
+type ResolvableField[T any] interface {
+	Resolve(context context.FieldContext) *BaseResolvableField[T]
+}
+
+type BaseResolvableField[Context any] struct {
+	Name         util.Resolvable[Context, string]
+	Value        util.Resolvable[Context, string]
+	Label        util.Resolvable[Context, string]
+	ColumnSpan   util.Resolvable[Context, map[string]int]
+	DefaultValue util.Resolvable[Context, string]
+	Disabled     util.Resolvable[Context, bool]
+	Attributes   util.Resolvable[Context, templ.Attributes]
+}
+
+func (bf *BaseResolvableField) Resolve(context *context.FieldContext) BaseField {
+	return BaseField{
+		Name:         bf.Name.Get(context),
+		Value:        bf.Value.Get(context),
+		Label:        bf.Label.Get(context),
+		columnSpan:   bf.ColumnSpan.Get(context),
+		DefaultValue: bf.DefaultValue.Get(context),
+		Disabled:     bf.Disabled.Get(context),
+		Attributes:   bf.Attributes.Get(context),
+	}
+}
+
 type BaseField struct {
 	Name         string
 	Value        string
 	Label        string
 	columnSpan   map[string]int
-	StructField  string
 	DefaultValue string // Add this field
 	Disabled     bool
 	Attributes   templ.Attributes
@@ -48,10 +76,6 @@ func (bf *BaseField) ColumnSpan(spans interface{}) *BaseField {
 		bf.columnSpan = v
 	}
 	return bf
-}
-
-func (bf *BaseField) GetStructField() string {
-	return bf.StructField
 }
 
 func (bf *BaseField) GetDefaultValue() string {

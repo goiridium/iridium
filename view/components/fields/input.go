@@ -1,8 +1,12 @@
 package fields
 
-import "iridium/core"
+import (
+	"iridium/core"
+	"iridium/core/context"
+	"iridium/core/util"
+)
 
-type Input struct {
+type ResolvedInput struct {
 	core.BaseField
 	text        string
 	action      func()
@@ -12,62 +16,95 @@ type Input struct {
 	PrefixIcon  string
 }
 
-func (i *Input) SetLabel(label string) *Input {
+type ResolvableInput struct {
+	core.BaseResolvableField
+	text        util.Resolvable[string]
+	action      util.Resolvable[func()]
+	description util.Resolvable[string]
+	Inline      util.Resolvable[bool]
+	SuffixIcon  util.Resolvable[string]
+	PrefixIcon  util.Resolvable[string]
+}
+
+func NewInput(name string) *ResolvableInput {
+	return &ResolvableInput{
+		BaseResolvableField: core.BaseResolvableField{
+			Name: util.Resolvable[string]{StaticValue: name, IsStatic: true},
+		},
+	}
+}
+
+func (i *ResolvableInput[Context]) Resolve(context *Context) *ResolvedInput {
+	return &ResolvedInput{
+		BaseField:   i.BaseResolvableField.Resolve(context),
+		text:        i.text.Get(context),
+		action:      i.action.Get(context),
+		description: i.description.Get(context),
+		Inline:      i.Inline.Get(context),
+		SuffixIcon:  i.SuffixIcon.Get(context),
+		PrefixIcon:  i.PrefixIcon.Get(context),
+	}
+}
+
+func (i *ResolvableInput[Context]) SetLabel(label any) *ResolvableInput[Context] {
+	util.SetFieldValue(&i.Label, label)
+	return i
+}
+
+func (i *ResolvedInput) SetLabel(label string) *ResolvedInput {
 	i.Label = label
 	return i
 }
 
-func NewInput(field string) *Input {
-	return &Input{
+func NewResolvedInput(name string) *ResolvedInput {
+	return &ResolvedInput{
 		BaseField: core.BaseField{
-			Name:        field,
-			StructField: field,
+			Name: name,
 		},
-		//text: field,
 	}
 }
 
-func (i *Input) Text(t string) *Input {
+func (i *ResolvedInput) Text(t string) *ResolvedInput {
 	i.text = t
 	return i
 }
 
-func (i *Input) Action(action func()) *Input {
+func (i *ResolvedInput) Action(action func()) *ResolvedInput {
 	i.action = action
 	return i
 }
 
-func (i *Input) Description(description string) *Input {
+func (i *ResolvedInput) Description(description string) *ResolvedInput {
 	i.description = description
 	return i
 }
 
 // Override
-func (i *Input) ColumnSpan(spans interface{}) *Input {
+func (i *ResolvedInput) ColumnSpan(spans interface{}) *ResolvedInput {
 	i.BaseField.ColumnSpan(spans)
 	return i
 }
 
-func (i *Input) SetInline(inline bool) *Input {
+func (i *ResolvedInput) SetInline(inline bool) *ResolvedInput {
 	i.Inline = inline
 	return i
 }
 
-func (i *Input) IsInline() bool {
+func (i *ResolvedInput) IsInline() bool {
 	return i.Inline
 }
 
-func (i *Input) SetSuffixIcon(icon string) *Input {
+func (i *ResolvedInput) SetSuffixIcon(icon string) *ResolvedInput {
 	i.SuffixIcon = icon
 	return i
 }
 
-func (i *Input) SetPrefixIcon(icon string) *Input {
+func (i *ResolvedInput) SetPrefixIcon(icon string) *ResolvedInput {
 	i.PrefixIcon = icon
 	return i
 }
 
-func (i *Input) SetAttributes(attributes map[string]any) *Input {
+func (i *ResolvedInput) SetAttributes(attributes map[string]any) *ResolvedInput {
 	i.BaseField.Attributes = attributes
 	return i
 }
