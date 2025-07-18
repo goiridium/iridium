@@ -7,6 +7,8 @@ type Field interface {
 	GetColumnSpan() map[string]int
 	GetStructField() string
 	GetDefaultValue() string // And this one for getting the value
+	SetDefaultValue(defaultValue string) *BaseField
+	SetDisabled(disabled bool) *BaseField
 	IsDisabled() bool
 	GetLabel() string
 	GetName() string
@@ -78,5 +80,15 @@ func (bf *BaseField) GetAttributes() templ.Attributes {
 
 func (bf *BaseField) SetName(name string) *BaseField {
 	bf.Name = name
+	return bf
+}
+
+func (bf *BaseField) SetDefaultValue(defaultValue string) *BaseField {
+	bf.DefaultValue = defaultValue
+	return bf
+}
+
+func (bf *BaseField) SetDisabled(disabled bool) *BaseField {
+	bf.Disabled = disabled
 	return bf
 }

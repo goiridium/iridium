@@ -42,9 +42,9 @@ func SetupRoutes[T any](resource core.Resource[T], mux *http.ServeMux) {
 		case "create":
 			mux.HandleFunc("/admin/"+resource.GetSlug()+"/create", handleCreate(resource, page))
 		case "edit":
-			mux.HandleFunc("/admin/"+resource.GetSlug()+"/{id}/edit", handleEdit(resource))
+			mux.HandleFunc("/admin/"+resource.GetSlug()+"/{id}/edit", handleEdit(resource, page))
 		case "view":
-			mux.HandleFunc("/admin/"+resource.GetSlug()+"/{id}", handleView(resource))
+			mux.HandleFunc("/admin/"+resource.GetSlug()+"/{id}", handleView(resource, page))
 		default:
 			mux.HandleFunc("/admin/"+page.GetSlug(), func(w http.ResponseWriter, r *http.Request) {
 				w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -96,20 +96,22 @@ func handleList[T any](resource core.Resource[T]) http.HandlerFunc {
 	}
 }
 
-func handleView[T any](resource core.Resource[T]) http.HandlerFunc {
+func handleView[T any](resource core.Resource[T], page core.ResourcePage[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
 		id := r.PathValue("id")
 
-		err := database.ViewQuery(resource, id)
+		data, err := database.FieldQuery(resource, id)
 		if err != nil {
-			panic("FAILURE")
+			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			return
 		}
+		core.SetDefaultFieldValuesFromMap(resource.GetForm().GetSchema(), data)
+		core.SetFieldsDisabled(resource.GetForm().GetSchema(), true)
 
-		page := layout.View[T](resource, id)
-		resource.GetForm()
-		err = page.Render(r.Context(), w)
+		page.SetResource(resource)
+		err = page.Component().Render(r.Context(), w)
 		if err != nil {
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			return
@@ -120,12 +122,29 @@ func handleView[T any](resource core.Resource[T]) http.HandlerFunc {
 func handleCreate[T any](resource core.Resource[T], page core.ResourcePage[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		page.SetResource(resource)
-		page.Component().Render(r.Context(), w)
+		err := page.Component().Render(r.Context(), w)
+		if err != nil {
+			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			return
+		}
 	}
 }
 
-func handleEdit[T any](resource core.Resource[T]) http.HandlerFunc {
+func handleEdit[T any](resource core.Resource[T], page core.ResourcePage[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		id := r.PathValue("id")
+
+		data, err := database.FieldQuery(resource, id)
+		if err != nil {
+			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			return
+		}
+		core.SetDefaultFieldValuesFromMap(resource.GetForm().GetSchema(), data)
+		page.SetResource(resource)
+		err = page.Component().Render(r.Context(), w)
+		if err != nil {
+			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			return
+		}
 	}
 }

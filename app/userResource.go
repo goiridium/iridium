@@ -55,6 +55,8 @@ func NewUserResource() UserResource {
 			)).
 		SetPages(
 			crud.NewCreatePage[User](),
+			crud.NewViewPage[User](),
+			crud.NewEditPage[User](),
 		)
 	return r
 }
