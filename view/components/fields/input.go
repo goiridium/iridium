@@ -34,8 +34,8 @@ func NewInput(name string) *ResolvableInput {
 	}
 }
 
-func (i *ResolvableInput[Context]) Resolve(context *Context) *ResolvedInput {
-	return &ResolvedInput{
+func (i *ResolvableInput) Resolve(context *context.FieldContext) ResolvedInput {
+	return ResolvedInput{
 		BaseField:   i.BaseResolvableField.Resolve(context),
 		text:        i.text.Get(context),
 		action:      i.action.Get(context),
@@ -46,7 +46,7 @@ func (i *ResolvableInput[Context]) Resolve(context *Context) *ResolvedInput {
 	}
 }
 
-func (i *ResolvableInput[Context]) SetLabel(label any) *ResolvableInput[Context] {
+func (i *ResolvableInput) SetLabel(label any) *ResolvableInput {
 	util.SetFieldValue(&i.Label, label)
 	return i
 }

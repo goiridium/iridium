@@ -6,21 +6,22 @@ type Form[T any] interface {
 }
 
 type BaseForm[T any] struct {
-	Schema        []Field
+	Schema        []ResolvableField
 	HeaderActions []*CoreAction[T]
 }
 
-func NewForm[T any](schema ...ResolvableField[]) *BaseForm[T] {
+func NewForm[T any](schema ...ResolvableField) *BaseForm[T] {
+
 	return &BaseForm[T]{
 		Schema: schema,
 	}
 }
 
-func (f *BaseForm[T]) GetSchema() []Field {
+func (f *BaseForm[T]) GetSchema() []ResolvableField {
 	return f.Schema
 }
 
-func (f *BaseForm[T]) SetSchema(schema ...Field) *BaseForm[T] {
+func (f *BaseForm[T]) SetSchema(schema ...ResolvableField) *BaseForm[T] {
 	f.Schema = schema
 	return f
 }

@@ -19,18 +19,18 @@ type Field interface {
 	GetAttributes() templ.Attributes
 }
 
-type ResolvableField[T any] interface {
-	Resolve(context context.FieldContext) *BaseResolvableField[T]
+type ResolvableField interface {
+	Resolve(context *context.FieldContext) BaseResolvableField
 }
 
-type BaseResolvableField[Context any] struct {
-	Name         util.Resolvable[Context, string]
-	Value        util.Resolvable[Context, string]
-	Label        util.Resolvable[Context, string]
-	ColumnSpan   util.Resolvable[Context, map[string]int]
-	DefaultValue util.Resolvable[Context, string]
-	Disabled     util.Resolvable[Context, bool]
-	Attributes   util.Resolvable[Context, templ.Attributes]
+type BaseResolvableField struct {
+	Name         util.Resolvable[string]
+	Value        util.Resolvable[string]
+	Label        util.Resolvable[string]
+	ColumnSpan   util.Resolvable[map[string]int]
+	DefaultValue util.Resolvable[string]
+	Disabled     util.Resolvable[bool]
+	Attributes   util.Resolvable[templ.Attributes]
 }
 
 func (bf *BaseResolvableField) Resolve(context *context.FieldContext) BaseField {
