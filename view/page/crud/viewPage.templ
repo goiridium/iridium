@@ -3,7 +3,7 @@ package crud
 import "iridium/view/page"
 
 templ (cp *ViewPage[T]) Component() {
-    @page.CRUDContent[T](page.CRUDPage[T]{Title : cp.BaseResource.GetName() + " - ", Description: "My Description", Actions: cp.GetHeaderActions()}){
+    @page.CRUDContent[T](page.CRUDPage[T]{Title : cp.BaseResource.GetName(), Description: "My Description", Actions: cp.GetHeaderActions()}){
         <form class="form grid gap-6">
             <div class="grid gap-2">
                 for _, component := range cp.BaseResource.GetForm().GetSchema(){
