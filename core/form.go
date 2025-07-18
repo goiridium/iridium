@@ -1,27 +1,29 @@
 package core
 
+import "iridium/core/context"
+
 type Form[T any] interface {
-	GetSchema() []ResolvableField
+	GetSchema() []ResolvableField[context.FieldContext[T]]
 	GetHeaderActions() []*CoreAction[T]
 }
 
 type BaseForm[T any] struct {
-	Schema        []ResolvableField
+	Schema        []ResolvableField[context.FieldContext[T]]
 	HeaderActions []*CoreAction[T]
 }
 
-func NewForm[T any](schema ...ResolvableField) *BaseForm[T] {
+func NewForm[T any](schema ...ResolvableField[context.FieldContext[T]]) *BaseForm[T] {
 
 	return &BaseForm[T]{
 		Schema: schema,
 	}
 }
 
-func (f *BaseForm[T]) GetSchema() []ResolvableField {
+func (f *BaseForm[T]) GetSchema() []ResolvableField[context.FieldContext[T]] {
 	return f.Schema
 }
 
-func (f *BaseForm[T]) SetSchema(schema ...ResolvableField) *BaseForm[T] {
+func (f *BaseForm[T]) SetSchema(schema ...ResolvableField[context.FieldContext[T]]) *BaseForm[T] {
 	f.Schema = schema
 	return f
 }

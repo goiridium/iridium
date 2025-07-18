@@ -1,6 +1,8 @@
 package core
 
-func SetDefaultFieldValuesFromMap(fields []ResolvableField, data map[string]string) []ResolvableField {
+import "iridium/core/context"
+
+func SetDefaultFieldValuesFromMap[T any](fields []ResolvableField[context.FieldContext[T]], data map[string]string) []ResolvableField[context.FieldContext[T]] {
 	for _, field := range fields {
 		value, ok := data[field.GetKey()]
 		if ok {
@@ -10,7 +12,7 @@ func SetDefaultFieldValuesFromMap(fields []ResolvableField, data map[string]stri
 	return fields
 }
 
-func SetFieldsDisabled(fields []ResolvableField, disabled bool) []ResolvableField {
+func SetFieldsDisabled[T any](fields []ResolvableField[context.FieldContext[T]], disabled bool) []ResolvableField[context.FieldContext[T]] {
 	for _, field := range fields {
 		field.ISetDisabled(disabled)
 	}

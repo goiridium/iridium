@@ -50,7 +50,7 @@ func View[T any](resource core.Resource[T], id string) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			for _, component := range resource.GetForm().GetSchema() {
-				templ_7745c5c3_Err = component.Component(&context.FieldContext{}).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = component.Component(&context.FieldContext[T]{}).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

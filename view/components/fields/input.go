@@ -17,25 +17,33 @@ type ResolvedInput struct {
 	PrefixIcon  string
 }
 
-type ResolvableInput struct {
-	core.BaseResolvableField
-	text        util.Resolvable[string]
-	action      util.Resolvable[func()]
-	description util.Resolvable[string]
-	Inline      util.Resolvable[bool]
-	SuffixIcon  util.Resolvable[string]
-	PrefixIcon  util.Resolvable[string]
+type ResolvableInput[Context any] struct {
+	core.BaseResolvableField[Context]
+	text        util.Resolvable[Context, string]
+	action      util.Resolvable[Context, func()]
+	description util.Resolvable[Context, string]
+	Inline      util.Resolvable[Context, bool]
+	SuffixIcon  util.Resolvable[Context, string]
+	PrefixIcon  util.Resolvable[Context, string]
 }
 
-func NewInput(name string) *ResolvableInput {
-	return &ResolvableInput{
-		BaseResolvableField: core.BaseResolvableField{
+func NewFormInput[M any](name string) *ResolvableInput[context.FieldContext[M]] {
+	return &ResolvableInput[context.FieldContext[M]]{
+		BaseResolvableField: core.BaseResolvableField[context.FieldContext[M]]{
 			Name: name,
 		},
 	}
 }
 
-func (i *ResolvableInput) Resolve(context *context.FieldContext) ResolvedInput {
+func NewTableInput[M any](name string) *ResolvableInput[context.TableFieldContext[M]] {
+	return &ResolvableInput[context.TableFieldContext[M]]{
+		BaseResolvableField: core.BaseResolvableField[context.TableFieldContext[M]]{
+			Name: name,
+		},
+	}
+}
+
+func (i *ResolvableInput[Context]) Resolve(context *Context) ResolvedInput {
 	return ResolvedInput{
 		BaseField:   i.BaseResolvableField.Resolve(context),
 		text:        i.text.Get(context),
@@ -47,17 +55,17 @@ func (i *ResolvableInput) Resolve(context *context.FieldContext) ResolvedInput {
 	}
 }
 
-func (i *ResolvableInput) Component(context *context.FieldContext) templ.Component {
+func (i *ResolvableInput[Context]) Component(context *Context) templ.Component {
 	resolved := i.Resolve(context)
 	return resolved.Component()
 }
 
-func (i *ResolvableInput) SetLabel(label any) *ResolvableInput {
+func (i *ResolvableInput[Context]) SetLabel(label any) *ResolvableInput[Context] {
 	util.SetFieldValue(&i.Label, label)
 	return i
 }
 
-func (i *ResolvableInput) SetDefaultValue(value any) *ResolvableInput {
+func (i *ResolvableInput[Context]) SetDefaultValue(value any) *ResolvableInput[Context] {
 	util.SetFieldValue(&i.DefaultValue, value)
 	return i
 }
@@ -122,10 +130,10 @@ func (i *ResolvedInput) SetAttributes(attributes map[string]any) *ResolvedInput 
 	return i
 }
 
-func (i *ResolvableInput) ISetDefaultValue(value string) {
-	i.DefaultValue = util.Resolvable[string]{StaticValue: value, IsStatic: true}
+func (i *ResolvableInput[Context]) ISetDefaultValue(value string) {
+	i.DefaultValue = util.Resolvable[Context, string]{StaticValue: value, IsStatic: true}
 }
 
-func (i *ResolvableInput) ISetDisabled(value bool) {
-	i.Disabled = util.Resolvable[bool]{StaticValue: value, IsStatic: true}
+func (i *ResolvableInput[Context]) ISetDisabled(value bool) {
+	i.Disabled = util.Resolvable[Context, bool]{StaticValue: value, IsStatic: true}
 }
