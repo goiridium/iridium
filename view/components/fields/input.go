@@ -57,6 +57,13 @@ func (i *ResolvableInput) SetLabel(label any) *ResolvableInput {
 	return i
 }
 
+func (i *ResolvableInput) SetDefaultValue(value any) *ResolvableInput {
+	util.SetFieldValue(&i.DefaultValue, value)
+	return i
+}
+
+// Resolved
+
 func (i *ResolvedInput) SetLabel(label string) *ResolvedInput {
 	i.Label = label
 	return i

@@ -45,6 +45,8 @@ func NewUserResource() UserResource {
 		SetForm(core.NewForm[User](
 			fields.NewInput("ID").SetLabel(func(ctx *context.FieldContext) string {
 				return strconv.Itoa(rand.Int())
+			}).SetDefaultValue(func(ctx *context.FieldContext) string {
+				return "JOE"
 			}),
 			fields.NewInput("Name"),
 			fields.NewInput("Email"),
