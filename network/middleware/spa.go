@@ -43,6 +43,12 @@ func Spa(next http.Handler) http.Handler {
 			return
 		}
 
+		// If the path is exactly /admin (with or without trailing slash), skip wrapping
+		if r.URL.Path == "/"+panelSegment || r.URL.Path == "/"+panelSegment+"/" {
+			next.ServeHTTP(w, r)
+			return
+		}
+		
 		if r.Header.Get("HX-Request") == "true" {
 			next.ServeHTTP(w, r)
 			return

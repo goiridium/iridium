@@ -43,24 +43,23 @@ func NewUserResource() UserResource {
 		),
 		).
 		SetForm(core.NewForm[User](
-			fields.NewInput("ID").SetLabel(func(ctx *context.FieldContext) string {
+			fields.NewFormInput[User]("ID").SetLabel(func(ctx *context.FieldContext[User]) string {
 				return strconv.Itoa(rand.Int())
-			}).SetDefaultValue(func(ctx *context.FieldContext) string {
+			}).SetDefaultValue(func(ctx *context.FieldContext[User]) string {
 				return "JOE"
 			}),
-			fields.NewInput("Name"),
-			fields.NewInput("Email"),
+			fields.NewFormInput[User]("Name"),
+			fields.NewFormInput[User]("Email"),
 			//fields.NewSwitch("Active"),
 			//fields.NewSection("hello").Schema(),
 		)).
-		//SetHeaderActions(
-		//	core.NewCoreAction[User]("create").SetHandler(func(ctx *core.RecordActionContext[User]) {
-		//		fmt.Println(ctx.Request.URL.Path)
-		//		ctx.HXRedirect("/admin/users/create")
-		//	}).SetLabel(func(ctx *core.RecordActionContext[User]) string {
-		//		return "Create"
-		//	}),
-		//))
+		SetHeaderActions(
+			*core.NewCoreAction[User]("create").SetHandler(func(ctx *core.RecordActionContext[User]) {
+				ctx.HXRedirect("/admin/users/create")
+			}).SetLabel(func(ctx *core.RecordActionContext[User]) string {
+				return "Create"
+			}),
+		).
 		SetPages(
 			crud.NewCreatePage[User](),
 			crud.NewViewPage[User](),

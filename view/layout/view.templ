@@ -9,7 +9,7 @@ templ View[T any](resource core.Resource[T], id string){
         <form class="form grid gap-6">
             <div class="grid gap-2">
                 for _, component := range resource.GetForm().GetSchema(){
-                    @component.Component(&context.FieldContext{})
+                    @component.Component(&context.FieldContext[T]{})
                 }
             </div>
         </form>

@@ -2,7 +2,6 @@ package core
 
 import (
 	"github.com/a-h/templ"
-	"iridium/core/context"
 	"iridium/core/util"
 )
 
@@ -19,37 +18,37 @@ type Field interface {
 	GetAttributes() templ.Attributes
 }
 
-type ResolvableField interface {
+type ResolvableField[Context any] interface {
 	GetKey() string
-	Component(context *context.FieldContext) templ.Component
+	Component(context *Context) templ.Component
 	ISetDisabled(disabled bool)
 	ISetDefaultValue(defaultValue string)
 	//Resolve(context *context.FieldContext) BaseResolvableField
 }
 
-type BaseResolvableField struct {
+type BaseResolvableField[Context any] struct {
 	Name         string
-	Value        util.Resolvable[string]
-	Label        util.Resolvable[string]
-	ColumnSpan   util.Resolvable[map[string]int]
-	DefaultValue util.Resolvable[string]
-	Disabled     util.Resolvable[bool]
-	Attributes   util.Resolvable[templ.Attributes]
+	Value        util.Resolvable[Context, string]
+	Label        util.Resolvable[Context, string]
+	ColumnSpan   util.Resolvable[Context, map[string]int]
+	DefaultValue util.Resolvable[Context, string]
+	Disabled     util.Resolvable[Context, bool]
+	Attributes   util.Resolvable[Context, templ.Attributes]
 }
 
-func (bf *BaseResolvableField) GetKey() string {
+func (bf *BaseResolvableField[Context]) GetKey() string {
 	return bf.Name
 }
 
-func (bf *BaseResolvableField) ISetDisabled(disabled bool) {
-	bf.Disabled = util.Resolvable[bool]{StaticValue: disabled, IsStatic: true}
+func (bf *BaseResolvableField[Context]) ISetDisabled(disabled bool) {
+	bf.Disabled = util.Resolvable[Context, bool]{StaticValue: disabled, IsStatic: true}
 }
 
-func (bf *BaseResolvableField) ISetDefaultValue(defaultValue string) {
-	bf.DefaultValue = util.Resolvable[string]{StaticValue: defaultValue, IsStatic: true}
+func (bf *BaseResolvableField[Context]) ISetDefaultValue(defaultValue string) {
+	bf.DefaultValue = util.Resolvable[Context, string]{StaticValue: defaultValue, IsStatic: true}
 }
 
-func (bf *BaseResolvableField) Resolve(context *context.FieldContext) BaseField {
+func (bf *BaseResolvableField[Context]) Resolve(context *Context) BaseField {
 	return BaseField{
 		Name:         bf.Name,
 		Value:        bf.Value.Get(context),
