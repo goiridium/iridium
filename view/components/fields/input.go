@@ -44,8 +44,8 @@ func NewTableInput[M any](name string) *ResolvableInput[context.TableFieldContex
 	}
 }
 
-func (i *ResolvableInput[Context]) Resolve(context *Context) ResolvedInput {
-	return ResolvedInput{
+func (i *ResolvableInput[Context]) Resolve(context *Context) core.Field {
+	return &ResolvedInput{
 		BaseField:   i.BaseResolvableField.Resolve(context),
 		text:        i.text.Get(context),
 		action:      i.action.Get(context),

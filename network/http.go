@@ -102,13 +102,13 @@ func handleView[T any](resource core.Resource[T], page core.ResourcePage[T]) htt
 
 		id := r.PathValue("id")
 
-		data, err := database.FieldQuery(resource, id)
+		_, err := database.FieldQuery(resource, id)
 		if err != nil {
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			return
 		}
-		core.SetDefaultFieldValuesFromMap(resource.GetForm().GetSchema(), data)
-		core.SetFieldsDisabled(resource.GetForm().GetSchema(), true)
+		//core.SetDefaultFieldValuesFromMap(resource.GetForm().GetFlatSchema(), data)
+		//core.SetFieldsDisabled(resource.GetForm().GetSchema(), true)
 
 		page.SetResource(resource)
 		err = page.Component().Render(r.Context(), w)
@@ -134,12 +134,12 @@ func handleEdit[T any](resource core.Resource[T], page core.ResourcePage[T]) htt
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
 
-		data, err := database.FieldQuery(resource, id)
+		_, err := database.FieldQuery(resource, id)
 		if err != nil {
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			return
 		}
-		core.SetDefaultFieldValuesFromMap(resource.GetForm().GetSchema(), data)
+		//core.SetDefaultFieldValuesFromMap(resource.GetForm().GetSchema(), data)
 		page.SetResource(resource)
 		err = page.Component().Render(r.Context(), w)
 		if err != nil {

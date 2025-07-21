@@ -123,7 +123,7 @@ func ListQuery[T any](resource core.Resource[T], requestData *request.TableReque
 }
 
 func FieldQuery[T any](resource core.Resource[T], id string) (map[string]string, error) {
-	fields := resource.GetForm().GetSchema()
+	fields := resource.GetForm().GetFlatSchema()
 	var rawColumns []string
 	for _, field := range fields {
 		rawColumns = append(rawColumns, field.GetKey())

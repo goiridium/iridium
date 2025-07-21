@@ -2,7 +2,6 @@ package app
 
 import (
 	"gorm.io/gorm"
-	"iridium//context"
 	"iridium/core"
 	"iridium/view/components/columns"
 	"iridium/view/components/fields"
@@ -42,7 +41,7 @@ func NewUserResource() UserResource {
 		).
 		SetForm(core.NewForm[User](
 			fields.NewFormInput[User]("Name"),
-			fields.NewGrid[User]("personal-info").SetFields(
+			fields.NewFormGrid[User]("personal-info").SetFields(
 				fields.NewFormInput[User]("Email"),
 				fields.NewFormInput[User]("Phone"),
 			),

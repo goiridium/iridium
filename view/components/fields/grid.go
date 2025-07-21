@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"github.com/a-h/templ"
 	"iridium/core"
+	"iridium/core/context"
 	"strings"
 )
 
@@ -11,13 +12,13 @@ type ResolvableGrid[Context any] struct {
 	core.BaseResolvableFieldLayout[Context]
 }
 
-func NewGrid[Context any](name string) *ResolvableGrid[Context] {
-	return &ResolvableGrid[Context]{
-		BaseResolvableFieldLayout: core.BaseResolvableFieldLayout[Context]{
-			BaseResolvableField: core.BaseResolvableField[Context]{
+func NewFormGrid[T any](name string) *ResolvableGrid[context.FieldContext[T]] {
+	return &ResolvableGrid[context.FieldContext[T]]{
+		BaseResolvableFieldLayout: core.BaseResolvableFieldLayout[context.FieldContext[T]]{
+			BaseResolvableField: core.BaseResolvableField[context.FieldContext[T]]{
 				Name: name,
 			},
-			Fields: make([]core.ResolvableField[Context], 0),
+			Fields: make([]core.ResolvableField[context.FieldContext[T]], 0),
 		},
 	}
 }
@@ -27,7 +28,7 @@ func (rg *ResolvableGrid[Context]) SetFields(fields ...core.ResolvableField[Cont
 	return rg
 }
 
-func (rg *ResolvableGrid[Context]) Resolve(context *Context) *Grid {
+func (rg *ResolvableGrid[Context]) Resolve(context *Context) core.Field {
 	return &Grid{
 		BaseFieldLayout: rg.BaseResolvableFieldLayout.Resolve(context),
 	}
