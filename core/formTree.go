@@ -11,38 +11,53 @@ type FormTree[Context any] struct {
 
 func NewFormTree[Context any](fields []ResolvableField[Context]) *FormTree[Context] {
 	return &FormTree[Context]{
-		Root: &FormNode[Context]{},
+		Root: NewFormNode[Context](),
 	}
 }
 
 func (ft *FormTree[Context]) Populate(fields []ResolvableField[Context]) {
-	node := ft.Root
+	ft.populateNode(ft.Root, fields)
+}
+
+func (ft *FormTree[Context]) populateNode(node *FormNode[Context], fields []ResolvableField[Context]) {
 	for _, field := range fields {
-		node.SubFields[field.GetKey()] = &FormNode[Context]{
+		childNode := &FormNode[Context]{
 			Key:             field.GetKey(),
 			ParentNode:      node,
 			SubFields:       make(map[string]*FormNode[Context]),
-			ResolvableFiled: field,
+			ResolvableField: field,
+		}
+		node.SubFields[field.GetKey()] = childNode
+
+		// Handle nested fields (like Grid with sub-fields)
+		if layout, ok := field.(ResolvableFieldLayout[Context]); ok {
+			ft.populateNode(childNode, layout.GetFields())
 		}
 	}
 }
 
-//func (ft *FormNode[Context]) SetSubFields(fields []core.ResolvableField[Context]) {
-//	for _, field := range fields {
-//		if field.
-//		ft.SubFields[field.GetKey()] = &FormNode[Context]{
-//			Key:        field.GetKey(),
-//			ParentNode: ft,
-//			SubFields:  make(map[string]*FormNode[Context]),
-//		}
-//	}
-//}
+// ResolveWithContext resolves the entire tree with proper context injection
+func (ft *FormTree[Context]) ResolveWithContext(contextFactory func(*FormNode[Context]) *Context) []Field {
+	return ft.resolveNode(ft.Root, contextFactory)
+}
+
+func (ft *FormTree[Context]) resolveNode(node *FormNode[Context], contextFactory func(*FormNode[Context]) *Context) []Field {
+	var resolvedFields []Field
+
+	for _, childNode := range node.SubFields {
+		ctx := contextFactory(childNode)
+		resolved := childNode.ResolvableField.Resolve(ctx)
+		resolvedFields = append(resolvedFields, resolved)
+	}
+
+	return resolvedFields
+}
 
 type FormNode[Context any] struct {
 	Key             string
 	ParentNode      *FormNode[Context]
 	SubFields       map[string]*FormNode[Context]
-	ResolvableFiled ResolvableField[Context]
+	ResolvableField ResolvableField[Context]
 }
 
 func NewFormNode[Context any]() *FormNode[Context] {
@@ -50,56 +65,67 @@ func NewFormNode[Context any]() *FormNode[Context] {
 		Key:             "root",
 		ParentNode:      nil,
 		SubFields:       make(map[string]*FormNode[Context]),
-		ResolvableFiled: nil,
+		ResolvableField: nil,
 	}
 }
 
 func (fn *FormNode[Context]) Set(path string, value string) error {
 	node, ok := fn.navigateTree(path)
-	if ok != true {
-		return errors.New("could not find field form specified path")
+	if !ok {
+		return errors.New("could not find field from specified path")
 	}
-	node.ResolvableFiled.ISetDefaultValue(value)
+	node.ResolvableField.ISetDefaultValue(value)
 	return nil
 }
 
 func (fn *FormNode[Context]) Get(path string) (string, error) {
 	node, ok := fn.navigateTree(path)
-	if ok != true {
+	if !ok {
 		return "", errors.New("could not find field from specified path")
 	}
-	return node.ResolvableFiled.GetKey(), nil
+	// Return the actual value, not just the key
+	if node.ResolvableField != nil {
+		return node.ResolvableField.GetKey(), nil
+	}
+	return "", nil
+}
+
+// GetNode returns the actual node for more complex operations
+func (fn *FormNode[Context]) GetNode(path string) (*FormNode[Context], error) {
+	node, ok := fn.navigateTree(path)
+	if !ok {
+		return nil, errors.New("could not find field from specified path")
+	}
+	return node, nil
 }
 
 func (fn *FormNode[Context]) navigateTree(path string) (*FormNode[Context], bool) {
+	if path == "" {
+		return fn, true
+	}
+
 	cmds := strings.Split(path, "/")
 	node := fn
-	var ok bool
+
 	for _, cmd := range cmds {
 		switch cmd {
 		case "..":
 			if node.ParentNode == nil {
-				ok = false
-				break
+				return nil, false
 			}
 			node = node.ParentNode
-			continue
-		case ".":
+		case ".", "":
+			// Stay at current node
 			continue
 		default:
-			if node.ParentNode == nil {
-				ok = false
-				break
+			// Navigate to child
+			child, exists := node.SubFields[cmd]
+			if !exists {
+				return nil, false
 			}
-			node, ok = node.ParentNode.SubFields[cmd]
-			if ok != true {
-				break
-			}
-			continue
+			node = child
 		}
 	}
-	if ok != true {
-		return nil, false
-	}
+
 	return node, true
 }
