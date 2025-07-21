@@ -1,8 +1,7 @@
-package pipeline
+package core
 
 import (
 	"errors"
-	"iridium/core"
 	"strings"
 )
 
@@ -10,13 +9,13 @@ type FormTree[Context any] struct {
 	Root *FormNode[Context]
 }
 
-func NewFormTree[Context any](fields []core.ResolvableField[Context]) *FormTree[Context] {
+func NewFormTree[Context any](fields []ResolvableField[Context]) *FormTree[Context] {
 	return &FormTree[Context]{
 		Root: &FormNode[Context]{},
 	}
 }
 
-func (ft *FormTree[Context]) Populate(fields []core.ResolvableField[Context]) {
+func (ft *FormTree[Context]) Populate(fields []ResolvableField[Context]) {
 	node := ft.Root
 	for _, field := range fields {
 		node.SubFields[field.GetKey()] = &FormNode[Context]{
@@ -43,7 +42,7 @@ type FormNode[Context any] struct {
 	Key             string
 	ParentNode      *FormNode[Context]
 	SubFields       map[string]*FormNode[Context]
-	ResolvableFiled core.ResolvableField[Context]
+	ResolvableFiled ResolvableField[Context]
 }
 
 func NewFormNode[Context any]() *FormNode[Context] {

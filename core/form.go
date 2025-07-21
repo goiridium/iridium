@@ -2,19 +2,18 @@ package core
 
 import (
 	"iridium/core/context"
-	"iridium/core/pipeline"
 )
 
 type Form[T any] interface {
-	GetSchema() pipeline.FormTree[context.FieldContext[T]]
+	GetSchema() FormTree[context.FieldContext[T]]
 }
 
 type BaseForm[T any] struct {
-	Schema []ResolvableField[context.FieldContext[T]]
+	Schema FormTree[context.FieldContext[T]]
 }
 
 func NewForm[T any](fields ...ResolvableField[context.FieldContext[T]]) *BaseForm[T] {
-	formTree := pipeline.NewFormTree(fields)
+	formTree := NewFormTree(fields)
 	formTree.Populate(fields)
 	return &BaseForm[T]{
 		Schema: fields,
@@ -30,6 +29,8 @@ func (f *BaseForm[T]) SetSchema(schema ...ResolvableField[context.FieldContext[T
 	return f
 }
 
-func (f *BaseForm[T]) Resolve(context *context.FieldContext[T]) {
-
+func (f *BaseForm[T]) Render(context *context.FieldContext[T]) {
+	for _, field := range f.Schema.Root {
+		field.Component(context)
+	}
 }

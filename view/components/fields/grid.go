@@ -2,48 +2,79 @@ package fields
 
 import (
 	"fmt"
+	"github.com/a-h/templ"
 	"iridium/core"
 	"strings"
 )
 
-type Grid struct {
-	core.BaseField
-	schema  []core.Field
-	columns map[string]int
+type ResolvableGrid[Context any] struct {
+	core.BaseResolvableFieldLayout[Context]
 }
 
-func NewGrid() *Grid {
+func NewGrid[Context any](name string) *ResolvableGrid[Context] {
+	return &ResolvableGrid[Context]{
+		BaseResolvableFieldLayout: core.BaseResolvableFieldLayout[Context]{
+			BaseResolvableField: core.BaseResolvableField[Context]{
+				Name: name,
+			},
+		},
+	}
+}
+
+func (rg *ResolvableGrid[Context]) SetFields(fields ...core.ResolvableField[Context]) *ResolvableGrid[Context] {
+	rg.Fields = fields
+	return rg
+}
+
+func (rg *ResolvableGrid[Context]) Resolve(context *Context) *Grid {
 	return &Grid{
-		schema:  []core.Field{},
-		columns: map[string]int{"xs": 1},
+		BaseFieldLayout: rg.BaseResolvableFieldLayout.Resolve(context),
+	}
+}
+
+func (brg *ResolvableGrid[Context]) Component(context *Context) templ.Component {
+	resolvedGrid := brg.Resolve(context)
+	return resolvedGrid.Component()
+}
+
+type Grid struct {
+	core.BaseFieldLayout
+}
+
+func NewResolvedGrid() *Grid {
+	return &Grid{
+		BaseFieldLayout: core.BaseFieldLayout{
+			Fields:  []core.Field{},
+			Columns: map[string]int{"xs": 1},
+		},
 	}
 }
 
 func (g *Grid) Schema(fields ...core.Field) *Grid {
-	g.schema = fields
+	g.Fields = fields
 	return g
 }
 
 func (g *Grid) SetFields(schema []core.Field) *Grid {
-	g.schema = schema
+	g.Fields = schema
 	return g
 }
 
 func (g *Grid) GetFields() []core.Field {
-	return g.schema
+	return g.Fields
 }
 
 func (g *Grid) GetSchema() []core.Field {
-	return g.schema
+	return g.Fields
 }
 
 func (g *Grid) FixedColumns(columns int) *Grid {
-	g.columns = map[string]int{"xs": columns}
+	g.Columns = map[string]int{"xs": columns}
 	return g
 }
 
-func (g *Grid) Columns(columns map[string]int) *Grid {
-	g.columns = columns
+func (g *Grid) SetColumns(columns map[string]int) *Grid {
+	g.Columns = columns
 	return g
 }
 
@@ -52,7 +83,7 @@ func (g *Grid) getGridClasses() string {
 	classes = append(classes, "grid gap-4")
 
 	// Add responsive grid column classes
-	for breakpoint, cols := range g.columns {
+	for breakpoint, cols := range g.Columns {
 		var prefix string
 		switch breakpoint {
 		case "xs":

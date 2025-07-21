@@ -1,7 +1,5 @@
 
 
-templ Component(form core.Form){
-    for _, component := range cp.BaseResource.GetForm().GetSchema(){
-        @component.Component(&context.FieldContext[T]{})
-    }
+templ Component[Context any](form core.Form, context *Context){
+    form.Resolve(context)
 }
