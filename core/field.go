@@ -5,6 +5,16 @@ import (
 	"iridium/core/util"
 )
 
+type ResolvableFieldLayout[Context any] interface {
+	GetFields() []ResolvableField[Context]
+	GetColumns() map[string]int
+}
+
+type FieldLayout interface {
+	GetFields() []Field
+	GetColumns() map[string]int
+}
+
 type Field interface {
 	Component() templ.Component
 	GetColumnSpan() map[string]int
@@ -20,6 +30,7 @@ type Field interface {
 
 type ResolvableField[Context any] interface {
 	GetKey() string
+	Resolve(context *Context) Field
 	Component(context *Context) templ.Component
 	ISetDisabled(disabled bool)
 	ISetDefaultValue(defaultValue string)
@@ -34,6 +45,38 @@ type BaseResolvableField[Context any] struct {
 	DefaultValue util.Resolvable[Context, string]
 	Disabled     util.Resolvable[Context, bool]
 	Attributes   util.Resolvable[Context, templ.Attributes]
+}
+
+type BaseResolvableFieldLayout[Context any] struct {
+	BaseResolvableField[Context]
+	Fields  []ResolvableField[Context]
+	Columns util.Resolvable[Context, map[string]int]
+}
+
+func (brfl *BaseResolvableFieldLayout[Context]) GetFields() []ResolvableField[Context] {
+	return brfl.Fields
+}
+
+func (brfl *BaseResolvableFieldLayout[Context]) GetColumns(context *Context) map[string]int {
+	return brfl.Columns.Get(context)
+}
+
+type BaseFieldLayout struct {
+	BaseField
+	Fields  []Field
+	Columns map[string]int
+}
+
+func (brfl *BaseResolvableFieldLayout[Context]) Resolve(context *Context) BaseFieldLayout {
+	var fields = make([]Field, 0)
+	for _, field := range brfl.Fields {
+		fields = append(fields, field.Resolve(context))
+	}
+	return BaseFieldLayout{
+		BaseField: brfl.BaseResolvableField.Resolve(context),
+		Fields:    fields,
+		Columns:   brfl.Columns.Get(context),
+	}
 }
 
 func (bf *BaseResolvableField[Context]) GetKey() string {
