@@ -1,21 +1,23 @@
 package core
 
-import "iridium/core/context"
+import (
+	"iridium/core/context"
+	"iridium/core/pipeline"
+)
 
 type Form[T any] interface {
-	GetSchema() []ResolvableField[context.FieldContext[T]]
-	GetHeaderActions() []*CoreAction[T]
+	GetSchema() pipeline.FormTree[context.FieldContext[T]]
 }
 
 type BaseForm[T any] struct {
-	Schema        []ResolvableField[context.FieldContext[T]]
-	HeaderActions []*CoreAction[T]
+	Schema []ResolvableField[context.FieldContext[T]]
 }
 
-func NewForm[T any](schema ...ResolvableField[context.FieldContext[T]]) *BaseForm[T] {
-
+func NewForm[T any](fields ...ResolvableField[context.FieldContext[T]]) *BaseForm[T] {
+	formTree := pipeline.NewFormTree(fields)
+	formTree.Populate(fields)
 	return &BaseForm[T]{
-		Schema: schema,
+		Schema: fields,
 	}
 }
 
@@ -28,19 +30,6 @@ func (f *BaseForm[T]) SetSchema(schema ...ResolvableField[context.FieldContext[T
 	return f
 }
 
-func (f *BaseForm[T]) GetHeaderActions() []*CoreAction[T] {
-	return f.HeaderActions
-}
+func (f *BaseForm[T]) Resolve(context *context.FieldContext[T]) {
 
-func (f *BaseForm[T]) SetHeaderActions(actions ...*CoreAction[T]) *BaseForm[T] {
-	f.HeaderActions = actions
-	return f
 }
-
-//func (f *BaseForm[T]) GetResolvedFields() []Field {
-//	var fields []Field
-//	for _, resolvableField := range f.Schema {
-//		fields = append(fields, resolvableField.Resolve(&context.FieldContext{}))
-//	}
-//
-//}

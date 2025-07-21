@@ -1,0 +1,7 @@
+
+
+templ Component(form core.Form){
+    for _, component := range cp.BaseResource.GetForm().GetSchema(){
+        @component.Component(&context.FieldContext[T]{})
+    }
+}

@@ -19,9 +19,9 @@ type FieldContext struct {
 	operation string
 }
 
-func HydrateFormFields(fields []core.Field) {
+func HydrateFormFields[Context any](fields []core.ResolvableField[Context], context *Context) {
 	resolvedFields := make([]FormFieldHydration, 0)
 	for _, field := range fields {
-		resolvedFields = append(resolvedFields, field.Resolve())
+		resolvedFields = append(resolvedFields, field.Component(context))
 	}
 }
