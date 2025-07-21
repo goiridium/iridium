@@ -48,7 +48,7 @@ func (cp *CreatePage[T]) Component() templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			for _, component := range cp.BaseResource.GetForm().GetSchema() {
+			for _, component := range cp.BaseResource.GetForm().GetFlatSchema() {
 				templ_7745c5c3_Err = component.Component(&context.FieldContext[T]{}).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err

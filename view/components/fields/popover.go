@@ -15,7 +15,7 @@ func NewPopover(name string) *Popover {
 			Name: name,
 		},
 		Button: NewButton("Open").SetStyle(ButtonStyleOutline),
-		Grid:   NewGrid().FixedColumns(2),
+		Grid:   NewResolvedGrid().FixedColumns(2),
 	}
 }
 

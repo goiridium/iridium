@@ -16,13 +16,14 @@ func NewFormTree[Context any](fields []ResolvableField[Context]) *FormTree[Conte
 }
 
 func (ft *FormTree[Context]) Populate(fields []ResolvableField[Context]) {
-	ft.populateNode(ft.Root, fields)
+	ft.populateNode(ft.Root, fields, "")
 }
 
-func (ft *FormTree[Context]) populateNode(node *FormNode[Context], fields []ResolvableField[Context]) {
+func (ft *FormTree[Context]) populateNode(node *FormNode[Context], fields []ResolvableField[Context], path string) {
 	for _, field := range fields {
 		childNode := &FormNode[Context]{
 			Key:             field.GetKey(),
+			FullPath:        path + "/" + field.GetKey(),
 			ParentNode:      node,
 			SubFields:       make(map[string]*FormNode[Context]),
 			ResolvableField: field,
@@ -31,9 +32,24 @@ func (ft *FormTree[Context]) populateNode(node *FormNode[Context], fields []Reso
 
 		// Handle nested fields (like Grid with sub-fields)
 		if layout, ok := field.(ResolvableFieldLayout[Context]); ok {
-			ft.populateNode(childNode, layout.GetFields())
+			ft.populateNode(childNode, layout.GetFields(), path+"/"+field.GetKey())
 		}
 	}
+}
+
+func (ft *FormTree[Context]) FlattenedPaths() map[string]ResolvableField[Context] {
+	flat := make(map[string]ResolvableField[Context])
+	var walk func(*FormNode[Context])
+	walk = func(n *FormNode[Context]) {
+		if n.FullPath != "root" && n.ResolvableField != nil {
+			flat[n.FullPath] = n.ResolvableField
+		}
+		for _, child := range n.SubFields {
+			walk(child)
+		}
+	}
+	walk(ft.Root)
+	return flat
 }
 
 // ResolveWithContext resolves the entire tree with proper context injection
@@ -55,6 +71,7 @@ func (ft *FormTree[Context]) resolveNode(node *FormNode[Context], contextFactory
 
 type FormNode[Context any] struct {
 	Key             string
+	FullPath        string
 	ParentNode      *FormNode[Context]
 	SubFields       map[string]*FormNode[Context]
 	ResolvableField ResolvableField[Context]
