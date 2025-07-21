@@ -17,6 +17,7 @@ func NewGrid[Context any](name string) *ResolvableGrid[Context] {
 			BaseResolvableField: core.BaseResolvableField[Context]{
 				Name: name,
 			},
+			Fields: make([]core.ResolvableField[Context], 0),
 		},
 	}
 }
@@ -32,8 +33,8 @@ func (rg *ResolvableGrid[Context]) Resolve(context *Context) *Grid {
 	}
 }
 
-func (brg *ResolvableGrid[Context]) Component(context *Context) templ.Component {
-	resolvedGrid := brg.Resolve(context)
+func (rg *ResolvableGrid[Context]) Component(context *Context) templ.Component {
+	resolvedGrid := rg.Resolve(context)
 	return resolvedGrid.Component()
 }
 

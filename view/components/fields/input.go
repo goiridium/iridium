@@ -27,6 +27,7 @@ type ResolvableInput[Context any] struct {
 	PrefixIcon  util.Resolvable[Context, string]
 }
 
+// Change this to return a pointer
 func NewFormInput[M any](name string) *ResolvableInput[context.FieldContext[M]] {
 	return &ResolvableInput[context.FieldContext[M]]{
 		BaseResolvableField: core.BaseResolvableField[context.FieldContext[M]]{

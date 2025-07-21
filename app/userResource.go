@@ -2,14 +2,12 @@ package app
 
 import (
 	"gorm.io/gorm"
+	"iridium//context"
 	"iridium/core"
-	"iridium/core/context"
 	"iridium/view/components/columns"
 	"iridium/view/components/fields"
 	"iridium/view/components/filters"
 	"iridium/view/page/crud"
-	"math/rand"
-	"strconv"
 )
 
 type User struct {
@@ -43,15 +41,12 @@ func NewUserResource() UserResource {
 		),
 		).
 		SetForm(core.NewForm[User](
-			fields.NewFormInput[User]("ID").SetLabel(func(ctx *context.FieldContext[User]) string {
-				return strconv.Itoa(rand.Int())
-			}).SetDefaultValue(func(ctx *context.FieldContext[User]) string {
-				return "JOE"
-			}),
 			fields.NewFormInput[User]("Name"),
-			fields.NewFormInput[User]("Email"),
-			//fields.NewSwitch("Active"),
-			//fields.NewSection("hello").Schema(),
+			fields.NewGrid[User]("personal-info").SetFields(
+				fields.NewFormInput[User]("Email"),
+				fields.NewFormInput[User]("Phone"),
+			),
+			fields.NewFormInput[User]("Active"),
 		)).
 		SetHeaderActions(
 			*core.NewCoreAction[User]("create").SetHandler(func(ctx *core.RecordActionContext[User]) {

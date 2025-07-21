@@ -7,7 +7,6 @@ import (
 
 type ResolvableFieldLayout[Context any] interface {
 	GetFields() []ResolvableField[Context]
-	GetColumns() map[string]int
 }
 
 type FieldLayout interface {
@@ -34,7 +33,6 @@ type ResolvableField[Context any] interface {
 	Component(context *Context) templ.Component
 	ISetDisabled(disabled bool)
 	ISetDefaultValue(defaultValue string)
-	//Resolve(context *context.FieldContext) BaseResolvableField
 }
 
 type BaseResolvableField[Context any] struct {
