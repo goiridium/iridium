@@ -44,8 +44,9 @@ func NewUserResource() UserResource {
 		SetForm(core.NewForm[User](
 			fields.NewFormInput[User]("Name").SetLabel(func(ctx *context.FieldContext[User]) string {
 
-				return "a"
+				return "Name"
 			}).SetRules(rules.In[User]([]string{"Joe"})),
+			fields.NewFormInput[User]("Whatever").SetLabel("Whatever").SetRules(rules.In[User]([]string{"Joe"})),
 			fields.NewFormGrid[User]("personal-info").SetFields(
 				fields.NewFormInput[User]("Email").SetLabel(func(ctx *context.FieldContext[User]) string {
 					return "Joe"
