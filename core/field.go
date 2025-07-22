@@ -32,10 +32,9 @@ type Field interface {
 
 type ResolvableField[Context any] interface {
 	GetKey() string
+	Validate(context *Context, value string) (bool, string)
 	Resolve(context *Context) Field
 	Component(context *Context) templ.Component
-	ISetDisabled(disabled bool)
-	ISetDefaultValue(defaultValue string)
 	IGetDefaultValue() string
 }
 
@@ -54,14 +53,6 @@ func (bf *BaseResolvableField[M, Context]) GetKey() string {
 	return bf.Name
 }
 
-func (bf *BaseResolvableField[M, Context]) ISetDisabled(disabled bool) {
-	bf.Disabled = util.Resolvable[context.FieldContext[M], bool]{StaticValue: disabled, IsStatic: true}
-}
-
-func (bf *BaseResolvableField[M, Context]) ISetDefaultValue(defaultValue string) {
-	bf.DefaultValue = util.Resolvable[context.FieldContext[M], string]{StaticValue: defaultValue, IsStatic: true}
-}
-
 func (bf *BaseResolvableField[M, Context]) IGetDefaultValue() string {
 	return bf.DefaultValue.Get(nil)
 }
@@ -74,16 +65,8 @@ func (bf *BaseResolvableField[M, Context]) Resolve(context *context.FieldContext
 		currentValue = bf.DefaultValue.Get(context)
 	}
 
-	var passed = true
-	var validationMessage string
-	for _, validationFunc := range bf.ValidationFuncs {
-		ok, errorMessage := validationFunc(context, currentValue)
-		if ok != true {
-			passed = false
-			validationMessage = errorMessage
-			break
-		}
-	}
+	passed, validationMessage := bf.Validate(context, currentValue)
+
 	return BaseField{
 		Name:              bf.Name,
 		Value:             currentValue,
@@ -95,6 +78,20 @@ func (bf *BaseResolvableField[M, Context]) Resolve(context *context.FieldContext
 		ValidationMessage: validationMessage,
 		Attributes:        bf.Attributes.Get(context),
 	}
+}
+
+func (bf *BaseResolvableField[M, Context]) Validate(context *context.FieldContext[M], value string) (bool, string) {
+	var passed = true
+	var validationMessage string
+	for _, validationFunc := range bf.ValidationFuncs {
+		ok, errorMessage := validationFunc(context, value)
+		if ok != true {
+			passed = false
+			validationMessage = errorMessage
+			break
+		}
+	}
+	return passed, validationMessage
 }
 
 type BaseField struct {
