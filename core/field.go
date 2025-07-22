@@ -25,6 +25,8 @@ type Field interface {
 	GetLabel() string
 	GetName() string
 	GetValue() string
+	HasFailedValidation() bool
+	GetValidationMessage() string
 	GetAttributes() templ.Attributes
 }
 
@@ -38,13 +40,14 @@ type ResolvableField[Context any] interface {
 }
 
 type BaseResolvableField[M any, Context context.FieldContext[M]] struct {
-	Name         string
-	Value        util.Resolvable[context.FieldContext[M], string]
-	Label        util.Resolvable[context.FieldContext[M], string]
-	ColumnSpan   util.Resolvable[context.FieldContext[M], map[string]int]
-	DefaultValue util.Resolvable[context.FieldContext[M], string]
-	Disabled     util.Resolvable[context.FieldContext[M], bool]
-	Attributes   util.Resolvable[context.FieldContext[M], templ.Attributes]
+	Name            string
+	Value           util.Resolvable[context.FieldContext[M], string]
+	Label           util.Resolvable[context.FieldContext[M], string]
+	ColumnSpan      util.Resolvable[context.FieldContext[M], map[string]int]
+	DefaultValue    util.Resolvable[context.FieldContext[M], string]
+	Disabled        util.Resolvable[context.FieldContext[M], bool]
+	ValidationFuncs []func(ctx *context.FieldContext[M], value string) (bool, string)
+	Attributes      util.Resolvable[context.FieldContext[M], templ.Attributes]
 }
 
 func (bf *BaseResolvableField[M, Context]) GetKey() string {
@@ -70,25 +73,40 @@ func (bf *BaseResolvableField[M, Context]) Resolve(context *context.FieldContext
 	} else {
 		currentValue = bf.DefaultValue.Get(context)
 	}
+
+	var passed = true
+	var validationMessage string
+	for _, validationFunc := range bf.ValidationFuncs {
+		ok, errorMessage := validationFunc(context, currentValue)
+		if ok != true {
+			passed = false
+			validationMessage = errorMessage
+			break
+		}
+	}
 	return BaseField{
-		Name:         bf.Name,
-		Value:        currentValue,
-		Label:        bf.Label.Get(context),
-		columnSpan:   bf.ColumnSpan.Get(context),
-		DefaultValue: bf.DefaultValue.Get(context),
-		Disabled:     bf.Disabled.Get(context),
-		Attributes:   bf.Attributes.Get(context),
+		Name:              bf.Name,
+		Value:             currentValue,
+		Label:             bf.Label.Get(context),
+		columnSpan:        bf.ColumnSpan.Get(context),
+		DefaultValue:      bf.DefaultValue.Get(context),
+		Disabled:          bf.Disabled.Get(context),
+		FailedValidation:  !passed,
+		ValidationMessage: validationMessage,
+		Attributes:        bf.Attributes.Get(context),
 	}
 }
 
 type BaseField struct {
-	Name         string
-	Value        string
-	Label        string
-	columnSpan   map[string]int
-	DefaultValue string // Add this field
-	Disabled     bool
-	Attributes   templ.Attributes
+	Name              string
+	Value             string
+	Label             string
+	FailedValidation  bool
+	ValidationMessage string
+	columnSpan        map[string]int
+	DefaultValue      string // Add this field
+	Disabled          bool
+	Attributes        templ.Attributes
 }
 
 func (bf *BaseField) Component() templ.Component {
@@ -151,4 +169,12 @@ func (bf *BaseField) SetDefaultValue(defaultValue string) *BaseField {
 func (bf *BaseField) SetDisabled(disabled bool) *BaseField {
 	bf.Disabled = disabled
 	return bf
+}
+
+func (bf *BaseField) HasFailedValidation() bool {
+	return bf.FailedValidation
+}
+
+func (bf *BaseField) GetValidationMessage() string {
+	return bf.ValidationMessage
 }

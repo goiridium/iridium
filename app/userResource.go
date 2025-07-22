@@ -4,6 +4,7 @@ import (
 	"gorm.io/gorm"
 	"iridium/core"
 	"iridium/core/context"
+	"iridium/core/rules"
 	"iridium/view/components/columns"
 	"iridium/view/components/fields"
 	"iridium/view/components/filters"
@@ -44,7 +45,7 @@ func NewUserResource() UserResource {
 			fields.NewFormInput[User]("Name").SetLabel(func(ctx *context.FieldContext[User]) string {
 
 				return "a"
-			}),
+			}).SetRules(rules.In[User]([]string{"Joe"})),
 			fields.NewFormGrid[User]("personal-info").SetFields(
 				fields.NewFormInput[User]("Email").SetLabel(func(ctx *context.FieldContext[User]) string {
 					return "Joe"

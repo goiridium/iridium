@@ -72,6 +72,36 @@ func (i *ResolvableInput[M, Context]) SetDefaultValue(value any) *ResolvableInpu
 	return i
 }
 
+func (i *ResolvableInput[M, Context]) SetDisabled(value any) *ResolvableInput[M, Context] {
+	util.SetFieldValue(&i.Disabled, value)
+	return i
+}
+
+func (i *ResolvableInput[M, Context]) SetSuffixIcon(icon any) *ResolvableInput[M, Context] {
+	util.SetFieldValue(&i.SuffixIcon, icon)
+	return i
+}
+
+func (i *ResolvableInput[M, Context]) SetPrefixIcon(icon any) *ResolvableInput[M, Context] {
+	util.SetFieldValue(&i.PrefixIcon, icon)
+	return i
+}
+
+func (i *ResolvableInput[M, Context]) SetAttributes(attributes map[string]any) *ResolvableInput[M, Context] {
+	util.SetFieldValue(&i.Attributes, attributes)
+	return i
+}
+
+func (i *ResolvableInput[M, Context]) SetInline(inline bool) *ResolvableInput[M, Context] {
+	util.SetFieldValue(&i.Inline, inline)
+	return i
+}
+
+func (i *ResolvableInput[M, Context]) SetRules(fns ...func(ctx *context.FieldContext[M], value string) (bool, string)) *ResolvableInput[M, Context] {
+	i.ValidationFuncs = fns
+	return i
+}
+
 // Resolved
 
 func (i *ResolvedInput) SetLabel(label string) *ResolvedInput {
