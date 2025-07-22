@@ -90,26 +90,6 @@ func NewFormNode[Context any]() *FormNode[Context] {
 	}
 }
 
-func (fn *FormNode[Context]) Set(path string, value string) error {
-	node, ok := fn.navigateTree(path)
-	if !ok {
-		return errors.New("could not find field from specified path")
-	}
-	node.ResolvableField.ISetDefaultValue(value)
-	return nil
-}
-
-func (fn *FormNode[Context]) Get(path string) (string, error) {
-	node, ok := fn.navigateTree(path)
-	if !ok {
-		return "", errors.New("could not find field from specified path")
-	}
-	if node.ResolvableField != nil {
-		return node.ResolvableField.GetKey(), nil
-	}
-	return "", nil
-}
-
 // GetNode returns the actual node for more complex operations
 func (fn *FormNode[Context]) GetNode(path string) (*FormNode[Context], error) {
 	node, ok := fn.navigateTree(path)

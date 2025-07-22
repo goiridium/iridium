@@ -32,6 +32,7 @@ func NewForm[T any](fields ...ResolvableField[context.FieldContext[T]]) *BaseFor
 
 func (f *BaseForm[T]) Fill(data map[string]string) *BaseForm[T] {
 	// TODO - check if field is defined in our form before filling in info
+	f.State = make(map[string]string)
 	for key, value := range data {
 		f.State[key] = value
 	}
