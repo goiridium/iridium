@@ -124,9 +124,29 @@ func handleView[T any](resource core.Resource[T], page core.ResourcePage[T]) htt
 
 func handleCreate[T any](resource core.Resource[T], page core.ResourcePage[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		// Parse the form body
+		if err := r.ParseForm(); err != nil {
+			http.Error(w, "Failed to parse form", http.StatusBadRequest)
+			return
+		}
+
+		// Convert to map[string]string (take only first value)
+		paramMap := make(map[string]string)
+		for key, values := range r.PostForm {
+			if len(values) > 0 {
+				paramMap[key] = values[0]
+			}
+		}
+
+		var zero T
+		form := resource.GetForm()
+		form.Fill(paramMap)
+		fields := form.Resolve(zero, r)
+
 		page.SetResource(resource)
-		err := page.Component().Render(r.Context(), w)
-		if err != nil {
+		page.SetFields(fields)
+
+		if err := page.Component().Render(r.Context(), w); err != nil {
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			return
 		}
