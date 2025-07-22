@@ -9,7 +9,12 @@ templ (i *ResolvedInput) Component() {
         } else {
             @inputStacked(i)
         }
-        @inputDescription(i)
+        if i.FailedValidation == true {
+            @inputValidationMessage(i)
+        }
+        if i.description != "" {
+            @inputDescription(i)
+        }
     </div>
 }
 
@@ -84,9 +89,13 @@ templ inputButton(i *ResolvedInput) {
 }
 
 templ inputDescription(i *ResolvedInput) {
-    if i.description != "" {
-        <p class="mt-2 text-sm">
-            {i.description}
-        </p>
-    }
+    <p class="mt-2 text-sm">
+        {i.description}
+    </p>
+}
+
+templ inputValidationMessage(i *ResolvedInput){
+    <p class="mt-2 text-sm text-red-600">
+        {i.ValidationMessage}
+    </p>
 }
