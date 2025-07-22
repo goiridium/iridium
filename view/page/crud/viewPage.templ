@@ -1,15 +1,19 @@
 package crud
 
 import "iridium/view/page"
+//import "iridium/view/components/fields"
 
 templ (cp *ViewPage[T]) Component() {
     @page.CRUDContent[T](page.CRUDPage[T]{Title : cp.BaseResource.GetName(), Description: "My Description", Actions: cp.BaseResource.GetForm().GetHeaderActions()}){
-        <form class="form grid gap-6">
+        <form class="form grid gap-6"
+              hx-post="/your-post-route"
+        >
             <div class="grid gap-2">
                 for _, component := range cp.Fields{
                     @component.Component()
                 }
             </div>
+            <button type="submit">Hello </button>
         </form>
     }
 }

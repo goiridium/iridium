@@ -5,6 +5,7 @@ import (
 	"github.com/a-h/templ"
 	"iridium/core"
 	"iridium/core/context"
+	"iridium/core/util"
 	"strings"
 )
 
@@ -25,6 +26,11 @@ func NewFormGrid[T any](name string) *ResolvableGrid[context.FieldContext[T]] {
 
 func (rg *ResolvableGrid[Context]) SetFields(fields ...core.ResolvableField[Context]) *ResolvableGrid[Context] {
 	rg.Fields = fields
+	return rg
+}
+
+func (rg *ResolvableGrid[Context]) SetFixedColumns(columns int) *ResolvableGrid[Context] {
+	rg.BaseResolvableFieldLayout.Columns = util.Resolvable[Context, map[string]int]{StaticValue: map[string]int{"xs": columns}, IsStatic: true}
 	return rg
 }
 
