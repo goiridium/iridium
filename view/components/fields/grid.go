@@ -9,38 +9,38 @@ import (
 	"strings"
 )
 
-type ResolvableGrid[Context any] struct {
-	core.BaseResolvableFieldLayout[Context]
+type ResolvableGrid[M any, Context context.FieldContext[M]] struct {
+	core.BaseResolvableFieldLayout[M, context.FieldContext[M]]
 }
 
-func NewFormGrid[T any](name string) *ResolvableGrid[context.FieldContext[T]] {
-	return &ResolvableGrid[context.FieldContext[T]]{
-		BaseResolvableFieldLayout: core.BaseResolvableFieldLayout[context.FieldContext[T]]{
-			BaseResolvableField: core.BaseResolvableField[context.FieldContext[T]]{
+func NewFormGrid[M any](name string) *ResolvableGrid[M, context.FieldContext[M]] {
+	return &ResolvableGrid[M, context.FieldContext[M]]{
+		BaseResolvableFieldLayout: core.BaseResolvableFieldLayout[M, context.FieldContext[M]]{
+			BaseResolvableField: core.BaseResolvableField[M, context.FieldContext[M]]{
 				Name: name,
 			},
-			Fields: make([]core.ResolvableField[context.FieldContext[T]], 0),
+			Fields: make([]core.ResolvableField[context.FieldContext[M]], 0),
 		},
 	}
 }
 
-func (rg *ResolvableGrid[Context]) SetFields(fields ...core.ResolvableField[Context]) *ResolvableGrid[Context] {
+func (rg *ResolvableGrid[M, Context]) SetFields(fields ...core.ResolvableField[context.FieldContext[M]]) *ResolvableGrid[M, Context] {
 	rg.Fields = fields
 	return rg
 }
 
-func (rg *ResolvableGrid[Context]) SetFixedColumns(columns int) *ResolvableGrid[Context] {
-	rg.BaseResolvableFieldLayout.Columns = util.Resolvable[Context, map[string]int]{StaticValue: map[string]int{"xs": columns}, IsStatic: true}
+func (rg *ResolvableGrid[M, Context]) SetFixedColumns(columns int) *ResolvableGrid[M, Context] {
+	rg.BaseResolvableFieldLayout.Columns = util.Resolvable[context.FieldContext[M], map[string]int]{StaticValue: map[string]int{"xs": columns}, IsStatic: true}
 	return rg
 }
 
-func (rg *ResolvableGrid[Context]) Resolve(context *Context) core.Field {
+func (rg *ResolvableGrid[M, Context]) Resolve(context *context.FieldContext[M]) core.Field {
 	return &Grid{
 		BaseFieldLayout: rg.BaseResolvableFieldLayout.Resolve(context),
 	}
 }
 
-func (rg *ResolvableGrid[Context]) Component(context *Context) templ.Component {
+func (rg *ResolvableGrid[M, Context]) Component(context *context.FieldContext[M]) templ.Component {
 	resolvedGrid := rg.Resolve(context)
 	return resolvedGrid.Component()
 }

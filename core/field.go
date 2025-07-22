@@ -2,6 +2,7 @@ package core
 
 import (
 	"github.com/a-h/templ"
+	"iridium/core/context"
 	"iridium/core/util"
 )
 
@@ -36,33 +37,33 @@ type ResolvableField[Context any] interface {
 	IGetDefaultValue() string
 }
 
-type BaseResolvableField[Context any] struct {
+type BaseResolvableField[M any, Context context.FieldContext[M]] struct {
 	Name         string
-	Value        util.Resolvable[Context, string]
-	Label        util.Resolvable[Context, string]
-	ColumnSpan   util.Resolvable[Context, map[string]int]
-	DefaultValue util.Resolvable[Context, string]
-	Disabled     util.Resolvable[Context, bool]
-	Attributes   util.Resolvable[Context, templ.Attributes]
+	Value        util.Resolvable[context.FieldContext[M], string]
+	Label        util.Resolvable[context.FieldContext[M], string]
+	ColumnSpan   util.Resolvable[context.FieldContext[M], map[string]int]
+	DefaultValue util.Resolvable[context.FieldContext[M], string]
+	Disabled     util.Resolvable[context.FieldContext[M], bool]
+	Attributes   util.Resolvable[context.FieldContext[M], templ.Attributes]
 }
 
-func (bf *BaseResolvableField[Context]) GetKey() string {
+func (bf *BaseResolvableField[M, Context]) GetKey() string {
 	return bf.Name
 }
 
-func (bf *BaseResolvableField[Context]) ISetDisabled(disabled bool) {
-	bf.Disabled = util.Resolvable[Context, bool]{StaticValue: disabled, IsStatic: true}
+func (bf *BaseResolvableField[M, Context]) ISetDisabled(disabled bool) {
+	bf.Disabled = util.Resolvable[context.FieldContext[M], bool]{StaticValue: disabled, IsStatic: true}
 }
 
-func (bf *BaseResolvableField[Context]) ISetDefaultValue(defaultValue string) {
-	bf.DefaultValue = util.Resolvable[Context, string]{StaticValue: defaultValue, IsStatic: true}
+func (bf *BaseResolvableField[M, Context]) ISetDefaultValue(defaultValue string) {
+	bf.DefaultValue = util.Resolvable[context.FieldContext[M], string]{StaticValue: defaultValue, IsStatic: true}
 }
 
-func (bf *BaseResolvableField[Context]) IGetDefaultValue() string {
+func (bf *BaseResolvableField[M, Context]) IGetDefaultValue() string {
 	return bf.DefaultValue.Get(nil)
 }
 
-func (bf *BaseResolvableField[Context]) Resolve(context *Context) BaseField {
+func (bf *BaseResolvableField[M, Context]) Resolve(context *context.FieldContext[M]) BaseField {
 	var currentValue string
 	if val := context.Get(bf.GetKey()); val != nil {
 		currentValue, _ = val.(string)

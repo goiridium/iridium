@@ -110,7 +110,11 @@ func handleView[T any](resource core.Resource[T], page core.ResourcePage[T]) htt
 		//core.SetDefaultFieldValuesFromMap(resource.GetForm().GetFlatSchema(), data)
 		//core.SetFieldsDisabled(resource.GetForm().GetSchema(), true)
 		var zero T
-		fields := resource.GetForm().Resolve(zero, r)
+		form := resource.GetForm()
+		form = form.Fill(map[string]any{
+			"Name": "23",
+		})
+		fields := form.Resolve(zero, r)
 		page.SetResource(resource)
 		page.SetFields(fields)
 		err = page.Component().Render(r.Context(), w)
