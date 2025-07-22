@@ -1,7 +1,6 @@
 package core
 
 import (
-	"fmt"
 	"github.com/a-h/templ"
 	"iridium/core/context"
 	"net/http"
@@ -18,6 +17,7 @@ type Form[T any] interface {
 type BaseForm[T any] struct {
 	Schema        *FormTree[context.FieldContext[T]]
 	HeaderActions []*CoreAction[T]
+	State         map[string]any
 }
 
 func NewForm[T any](fields ...ResolvableField[context.FieldContext[T]]) *BaseForm[T] {
@@ -25,7 +25,16 @@ func NewForm[T any](fields ...ResolvableField[context.FieldContext[T]]) *BaseFor
 	formTree.Populate(fields)
 	return &BaseForm[T]{
 		Schema: formTree,
+		State:  make(map[string]any),
 	}
+}
+
+func (f *BaseForm[T]) Fill(data map[string]any) *BaseForm[T] {
+	// TODO - check if field is defined in our form before filling in info
+	for key, value := range data {
+		f.State[key] = value
+	}
+	return f
 }
 
 func (f *BaseForm[T]) GetSchema() *FormTree[context.FieldContext[T]] {
@@ -39,15 +48,24 @@ func (f *BaseForm[T]) GetFlatSchema() map[string]ResolvableField[context.FieldCo
 func (f *BaseForm[T]) Resolve(model T, req *http.Request) []Field {
 	return f.Schema.ResolveWithContext(func(node *FormNode[context.FieldContext[T]]) *context.FieldContext[T] {
 		return &context.FieldContext[T]{
-			Set: func(target string, value interface{}) {
-				node.Set(target, fmt.Sprintf("%v", value))
-			},
-			Get: func(path string) string {
-				val, err := node.Get(path)
+			Setter: func(path string, value any) {
+				targetNode, err := node.GetNode(path)
 				if err != nil {
-					return ""
+					return
 				}
-				return val
+				f.State[targetNode.FullPath] = value
+			},
+			Getter: func(path string) any {
+				targetNode, err := node.GetNode(path)
+				if err != nil {
+					return nil
+				}
+
+				if val, exists := f.State[targetNode.FullPath]; exists {
+					return val
+				}
+
+				return targetNode.ResolvableField.IGetDefaultValue()
 			},
 			Request: req,
 			Model:   model,

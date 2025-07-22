@@ -56,7 +56,7 @@ templ inputField(i *ResolvedInput) {
             name={ i.Name }
             id={ i.Name }
             if i.DefaultValue != "" {
-                value={ i.DefaultValue }
+                value={ i.Value }
             }
             class={
                 templ.KV("pl-10", i.PrefixIcon != ""),

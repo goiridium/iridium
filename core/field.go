@@ -33,6 +33,7 @@ type ResolvableField[Context any] interface {
 	Component(context *Context) templ.Component
 	ISetDisabled(disabled bool)
 	ISetDefaultValue(defaultValue string)
+	IGetDefaultValue() string
 }
 
 type BaseResolvableField[Context any] struct {
@@ -57,10 +58,20 @@ func (bf *BaseResolvableField[Context]) ISetDefaultValue(defaultValue string) {
 	bf.DefaultValue = util.Resolvable[Context, string]{StaticValue: defaultValue, IsStatic: true}
 }
 
+func (bf *BaseResolvableField[Context]) IGetDefaultValue() string {
+	return bf.DefaultValue.Get(nil)
+}
+
 func (bf *BaseResolvableField[Context]) Resolve(context *Context) BaseField {
+	var currentValue string
+	if val := context.Get(bf.GetKey()); val != nil {
+		currentValue, _ = val.(string)
+	} else {
+		currentValue = bf.DefaultValue.Get(context)
+	}
 	return BaseField{
 		Name:         bf.Name,
-		Value:        bf.Value.Get(context),
+		Value:        currentValue,
 		Label:        bf.Label.Get(context),
 		columnSpan:   bf.ColumnSpan.Get(context),
 		DefaultValue: bf.DefaultValue.Get(context),

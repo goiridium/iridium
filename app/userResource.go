@@ -46,13 +46,13 @@ func NewUserResource() UserResource {
 				return "a"
 			}),
 			fields.NewFormGrid[User]("personal-info").SetFields(
-				fields.NewFormInput[User]("Email").SetLabel(func(ctx context.FieldContext[User]) string {
+				fields.NewFormInput[User]("Email").SetLabel(func(ctx *context.FieldContext[User]) string {
 					return "Joe"
 				}),
 				fields.NewFormInput[User]("Phone").SetDefaultValue(func(ctx *context.FieldContext[User]) string {
 					return ctx.Get("../Name")
 				}).SetLabel("Phone"),
-			),
+			).SetFixedColumns(2),
 			fields.NewFormInput[User]("Active").SetLabel("joe4").SetDefaultValue("Hello"),
 		)).
 		SetHeaderActions(
