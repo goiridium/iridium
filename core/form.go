@@ -9,7 +9,7 @@ import (
 type Form[T any] interface {
 	GetSchema() *FormTree[context.FieldContext[T]]
 	GetFlatSchema() map[string]ResolvableField[context.FieldContext[T]]
-	Fill(data map[string]any) *BaseForm[T]
+	Fill(data map[string]string) *BaseForm[T]
 	Resolve(model T, req *http.Request) []Field
 	RenderComponents(model T, req *http.Request) []templ.Component
 	GetHeaderActions() []*CoreAction[T]
@@ -18,7 +18,7 @@ type Form[T any] interface {
 type BaseForm[T any] struct {
 	Schema        *FormTree[context.FieldContext[T]]
 	HeaderActions []*CoreAction[T]
-	State         map[string]any
+	State         map[string]string
 }
 
 func NewForm[T any](fields ...ResolvableField[context.FieldContext[T]]) *BaseForm[T] {
@@ -26,11 +26,11 @@ func NewForm[T any](fields ...ResolvableField[context.FieldContext[T]]) *BaseFor
 	formTree.Populate(fields)
 	return &BaseForm[T]{
 		Schema: formTree,
-		State:  make(map[string]any),
+		State:  make(map[string]string),
 	}
 }
 
-func (f *BaseForm[T]) Fill(data map[string]any) *BaseForm[T] {
+func (f *BaseForm[T]) Fill(data map[string]string) *BaseForm[T] {
 	// TODO - check if field is defined in our form before filling in info
 	for key, value := range data {
 		f.State[key] = value
@@ -49,7 +49,7 @@ func (f *BaseForm[T]) GetFlatSchema() map[string]ResolvableField[context.FieldCo
 func (f *BaseForm[T]) Resolve(model T, req *http.Request) []Field {
 	return f.Schema.ResolveWithContext(func(node *FormNode[context.FieldContext[T]]) *context.FieldContext[T] {
 		return &context.FieldContext[T]{
-			Set: func(path string, value any) {
+			Set: func(path string, value string) {
 				targetNode, err := node.GetNode(path)
 				if err != nil {
 					return
