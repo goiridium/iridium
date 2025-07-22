@@ -16,6 +16,7 @@ type ResourcePage[T any] interface {
 	GetHeaderActions() []*CoreAction[T]
 	GetResource() Resource[T]
 	SetResource(resource Resource[T]) *BaseResourcePage[T]
+	SetFields(fields []Field) *BaseResourcePage[T]
 }
 
 type BasePage struct {
@@ -53,6 +54,11 @@ func (p *BaseResourcePage[T]) GetResource() Resource[T] {
 func (cp *BaseResourcePage[T]) SetResource(resource Resource[T]) *BaseResourcePage[T] {
 	cp.BaseResource = resource
 	return cp
+}
+
+func (p *BaseResourcePage[T]) SetFields(fields []Field) *BaseResourcePage[T] {
+	p.Fields = fields
+	return p
 }
 
 //func NewCreatePage() *BaseCrudPage {

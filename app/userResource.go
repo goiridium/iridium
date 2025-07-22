@@ -3,6 +3,7 @@ package app
 import (
 	"gorm.io/gorm"
 	"iridium/core"
+	"iridium/core/context"
 	"iridium/view/components/columns"
 	"iridium/view/components/fields"
 	"iridium/view/components/filters"
@@ -40,12 +41,19 @@ func NewUserResource() UserResource {
 		),
 		).
 		SetForm(core.NewForm[User](
-			fields.NewFormInput[User]("Name"),
+			fields.NewFormInput[User]("Name").SetLabel(func(ctx *context.FieldContext[User]) string {
+
+				return "a"
+			}),
 			fields.NewFormGrid[User]("personal-info").SetFields(
-				fields.NewFormInput[User]("Email"),
-				fields.NewFormInput[User]("Phone"),
+				fields.NewFormInput[User]("Email").SetLabel(func(ctx context.FieldContext[User]) string {
+					return "Joe"
+				}),
+				fields.NewFormInput[User]("Phone").SetDefaultValue(func(ctx *context.FieldContext[User]) string {
+					return ctx.Get("../Name")
+				}).SetLabel("Phone"),
 			),
-			fields.NewFormInput[User]("Active"),
+			fields.NewFormInput[User]("Active").SetLabel("joe4").SetDefaultValue("Hello"),
 		)).
 		SetHeaderActions(
 			*core.NewCoreAction[User]("create").SetHandler(func(ctx *core.RecordActionContext[User]) {
