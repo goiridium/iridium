@@ -21,9 +21,13 @@ func (ft *FormTree[Context]) Populate(fields []ResolvableField[Context]) {
 
 func (ft *FormTree[Context]) populateNode(node *FormNode[Context], fields []ResolvableField[Context], path string) {
 	for _, field := range fields {
+		fullPath := ""
+		if path != "" {
+			fullPath += path + "/"
+		}
 		childNode := &FormNode[Context]{
 			Key:             field.GetKey(),
-			FullPath:        path + "/" + field.GetKey(),
+			FullPath:        fullPath + field.GetKey(),
 			ParentNode:      node,
 			SubFields:       make(map[string]*FormNode[Context]),
 			ResolvableField: field,
@@ -100,7 +104,6 @@ func (fn *FormNode[Context]) Get(path string) (string, error) {
 	if !ok {
 		return "", errors.New("could not find field from specified path")
 	}
-	// Return the actual value, not just the key
 	if node.ResolvableField != nil {
 		return node.ResolvableField.GetKey(), nil
 	}
@@ -122,20 +125,18 @@ func (fn *FormNode[Context]) navigateTree(path string) (*FormNode[Context], bool
 	}
 
 	cmds := strings.Split(path, "/")
-	node := fn
+	node := fn.ParentNode
 
 	for _, cmd := range cmds {
 		switch cmd {
 		case "..":
 			if node.ParentNode == nil {
-				return nil, false
+				continue
 			}
 			node = node.ParentNode
 		case ".", "":
-			// Stay at current node
 			continue
 		default:
-			// Navigate to child
 			child, exists := node.SubFields[cmd]
 			if !exists {
 				return nil, false

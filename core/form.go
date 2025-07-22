@@ -42,12 +42,12 @@ func (f *BaseForm[T]) Resolve(model T, req *http.Request) []Field {
 			Set: func(target string, value interface{}) {
 				node.Set(target, fmt.Sprintf("%v", value))
 			},
-			Get: func() interface{} {
-				// Return the current field's value
-				if node.ResolvableField != nil {
-					return node.ResolvableField.GetKey()
+			Get: func(path string) string {
+				val, err := node.Get(path)
+				if err != nil {
+					return ""
 				}
-				return nil
+				return val
 			},
 			Request: req,
 			Model:   model,

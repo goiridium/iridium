@@ -8,6 +8,7 @@ import (
 	"iridium/network/request"
 	"reflect"
 	"strconv"
+	"strings"
 )
 
 var DB *gorm.DB
@@ -123,10 +124,15 @@ func ListQuery[T any](resource core.Resource[T], requestData *request.TableReque
 }
 
 func FieldQuery[T any](resource core.Resource[T], id string) (map[string]string, error) {
-	fields := resource.GetForm().GetFlatSchema()
-	var rawColumns []string
-	for _, field := range fields {
-		rawColumns = append(rawColumns, field.GetKey())
+	formFields := resource.GetForm().GetFlatSchema()
+
+	modelFields := GetDBFields[T]()
+	var selected []string
+
+	for _, field := range formFields {
+		if modelFields[field.GetKey()] {
+			selected = append(selected, field.GetKey())
+		}
 	}
 
 	var zero T
@@ -134,7 +140,7 @@ func FieldQuery[T any](resource core.Resource[T], id string) (map[string]string,
 	result := reflect.New(modelType).Interface()
 
 	// Query the database for a single record by ID
-	dbResult := DB.Select(rawColumns).Where("id = ?", id).First(result)
+	dbResult := DB.Select(selected).Where("id = ?", id).First(result)
 
 	if dbResult.Error != nil {
 		return nil, dbResult.Error
@@ -146,7 +152,7 @@ func FieldQuery[T any](resource core.Resource[T], id string) (map[string]string,
 	// Populate the form fields with the database values
 	var data map[string]string
 	data = make(map[string]string)
-	for _, field := range fields {
+	for _, field := range formFields {
 		structFieldName := field.GetKey()
 		fieldValue := resultValue.FieldByName(structFieldName)
 		if fieldValue.IsValid() {
@@ -245,4 +251,39 @@ func QueryBuilder[T any](resource core.Resource[T], rawColumns []string, request
 		Find(results)
 
 	return results, totalCount
+}
+
+func GetDBFields[T any]() map[string]bool {
+	var zero T
+	t := reflect.TypeOf(zero)
+	if t.Kind() == reflect.Ptr {
+		t = t.Elem()
+	}
+
+	fields := map[string]bool{}
+	for i := 0; i < t.NumField(); i++ {
+		field := t.Field(i)
+
+		// Skip ignored fields
+		if field.PkgPath != "" { // unexported
+			continue
+		}
+
+		tag := field.Tag.Get("gorm")
+		name := field.Name // default to field name
+
+		// If custom column name is set
+		if strings.Contains(tag, "column:") {
+			parts := strings.Split(tag, ";")
+			for _, part := range parts {
+				if strings.HasPrefix(part, "column:") {
+					name = strings.TrimPrefix(part, "column:")
+					break
+				}
+			}
+		}
+
+		fields[name] = true
+	}
+	return fields
 }

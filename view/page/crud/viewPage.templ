@@ -1,14 +1,13 @@
 package crud
 
 import "iridium/view/page"
-import	"iridium/core/context"
 
 templ (cp *ViewPage[T]) Component() {
     @page.CRUDContent[T](page.CRUDPage[T]{Title : cp.BaseResource.GetName(), Description: "My Description", Actions: cp.BaseResource.GetForm().GetHeaderActions()}){
         <form class="form grid gap-6">
             <div class="grid gap-2">
-                for _, component := range cp.BaseResource.GetForm().GetFlatSchema(){
-                    @component.Component(&context.FieldContext[T]{})
+                for _, component := range cp.Fields{
+                    @component.Component()
                 }
             </div>
         </form>

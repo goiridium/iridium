@@ -109,8 +109,10 @@ func handleView[T any](resource core.Resource[T], page core.ResourcePage[T]) htt
 		}
 		//core.SetDefaultFieldValuesFromMap(resource.GetForm().GetFlatSchema(), data)
 		//core.SetFieldsDisabled(resource.GetForm().GetSchema(), true)
-
+		var zero T
+		fields := resource.GetForm().Resolve(zero, r)
 		page.SetResource(resource)
+		page.SetFields(fields)
 		err = page.Component().Render(r.Context(), w)
 		if err != nil {
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
