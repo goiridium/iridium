@@ -50,7 +50,8 @@ func NewUserResource() UserResource {
 					return "Joe"
 				}),
 				fields.NewFormInput[User]("Phone").SetDefaultValue(func(ctx *context.FieldContext[User]) string {
-					return ctx.Get("../Name")
+					ctx.Get("../Name")
+					return ""
 				}).SetLabel("Phone"),
 			).SetFixedColumns(2),
 			fields.NewFormInput[User]("Active").SetLabel("joe4").SetDefaultValue("Hello"),

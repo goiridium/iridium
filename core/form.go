@@ -9,6 +9,7 @@ import (
 type Form[T any] interface {
 	GetSchema() *FormTree[context.FieldContext[T]]
 	GetFlatSchema() map[string]ResolvableField[context.FieldContext[T]]
+	Fill(data map[string]any) *BaseForm[T]
 	Resolve(model T, req *http.Request) []Field
 	RenderComponents(model T, req *http.Request) []templ.Component
 	GetHeaderActions() []*CoreAction[T]
@@ -48,14 +49,14 @@ func (f *BaseForm[T]) GetFlatSchema() map[string]ResolvableField[context.FieldCo
 func (f *BaseForm[T]) Resolve(model T, req *http.Request) []Field {
 	return f.Schema.ResolveWithContext(func(node *FormNode[context.FieldContext[T]]) *context.FieldContext[T] {
 		return &context.FieldContext[T]{
-			Setter: func(path string, value any) {
+			Set: func(path string, value any) {
 				targetNode, err := node.GetNode(path)
 				if err != nil {
 					return
 				}
 				f.State[targetNode.FullPath] = value
 			},
-			Getter: func(path string) any {
+			Get: func(path string) any {
 				targetNode, err := node.GetNode(path)
 				if err != nil {
 					return nil

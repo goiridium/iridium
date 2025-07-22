@@ -5,17 +5,17 @@ import (
 	"iridium/core/util"
 )
 
-type BaseResolvableFieldLayout[Context context.FormContext] struct {
-	BaseResolvableField[context.FormContext]
-	Fields  []ResolvableField[context.FormContext]
-	Columns util.Resolvable[context.FormContext, map[string]int]
+type BaseResolvableFieldLayout[M any, Context context.FieldContext[M]] struct {
+	BaseResolvableField[M, context.FieldContext[M]]
+	Fields  []ResolvableField[context.FieldContext[M]]
+	Columns util.Resolvable[context.FieldContext[M], map[string]int]
 }
 
-func (brfl *BaseResolvableFieldLayout[Context]) GetFields() []ResolvableField[context.FormContext] {
+func (brfl *BaseResolvableFieldLayout[M, Context]) GetFields() []ResolvableField[context.FieldContext[M]] {
 	return brfl.Fields
 }
 
-func (brfl *BaseResolvableFieldLayout[Context]) GetColumns(context *context.FormContext) map[string]int {
+func (brfl *BaseResolvableFieldLayout[M, Context]) GetColumns(context *context.FieldContext[M]) map[string]int {
 	return brfl.Columns.Get(context)
 }
 
@@ -25,7 +25,7 @@ type BaseFieldLayout struct {
 	Columns map[string]int
 }
 
-func (brfl *BaseResolvableFieldLayout[Context]) Resolve(context *context.FormContext) BaseFieldLayout {
+func (brfl *BaseResolvableFieldLayout[M, Context]) Resolve(context *context.FieldContext[M]) BaseFieldLayout {
 	var fields = make([]Field, 0)
 	for _, field := range brfl.Fields {
 		fields = append(fields, field.Resolve(context))
