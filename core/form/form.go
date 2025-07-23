@@ -10,7 +10,7 @@ type BaseForm[T any] struct {
 	Schema *FormTree[context.FieldContext[T]]
 }
 
-func NewForm[T any](fields ...field.ResolvableField[context.FieldContext[T]]) BaseForm[T] {
+func NewTreeForm[T any](fields ...field.ResolvableField[context.FieldContext[T]]) BaseForm[T] {
 	formTree := NewFormTree(fields)
 	formTree.Populate(fields)
 	return BaseForm[T]{

@@ -49,12 +49,12 @@ func SetupRoutes[T any](resource resource.Resource[T], mux *http.ServeMux) {
 		default:
 			mux.HandleFunc("/admin/"+page.GetSlug(), func(w http.ResponseWriter, r *http.Request) {
 				w.Header().Set("Content-Type", "text/html; charset=utf-8")
-				component := page.Component()
-				err := component.Render(r.Context(), w)
-				if err != nil {
-					http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-					return
-				}
+				//component := page.Component()
+				//err := component.Render(r.Context(), w)
+				//if err != nil {
+				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+				return
+				//}
 			})
 		}
 	}
@@ -97,7 +97,7 @@ func handleList[T any](resource resource.Resource[T]) http.HandlerFunc {
 	}
 }
 
-func handleView[T any](resource resource.Resource[T], page resource.ResourcePage[T]) http.HandlerFunc {
+func handleView[T any](resource resource.Resource[T], page resource.BaseResourcePage[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
@@ -122,7 +122,7 @@ func handleView[T any](resource resource.Resource[T], page resource.ResourcePage
 	}
 }
 
-func handleCreate[T any](resource resource.Resource[T], page resource.ResourcePage[T]) http.HandlerFunc {
+func handleCreate[T any](resource resource.Resource[T], page resource.BaseResourcePage[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		// Parse the form body
 		if err := r.ParseForm(); err != nil {
@@ -150,7 +150,7 @@ func handleCreate[T any](resource resource.Resource[T], page resource.ResourcePa
 	}
 }
 
-func handleEdit[T any](resource resource.Resource[T], page resource.ResourcePage[T]) http.HandlerFunc {
+func handleEdit[T any](resource resource.Resource[T], page resource.BaseResourcePage[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
 

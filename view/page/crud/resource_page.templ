@@ -2,8 +2,8 @@ package crud
 
 import "iridium/view/page"
 
-templ (cp *CreatePage[T]) Component() {
-    @page.CRUDContent[T](page.CRUDPage[T]{Title : cp.BaseResource.GetName() + " - ", Description: "My Description", Actions: cp.GetHeaderActions()}){
+templ (cp *ResourcePage[T]) Component() {
+    @page.CRUDContent[T](page.CRUDPage[T]{Title : cp.Name + " - ", Description: "My Description", Actions: cp.Actions}){
         <form class="form grid gap-6"
               hx-post="/admin/users/create"
               hx-target="#content"

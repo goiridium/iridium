@@ -2,6 +2,7 @@ package resource
 
 import (
 	"iridium/core/action"
+	"iridium/core/form"
 	"iridium/core/table"
 )
 
@@ -13,15 +14,15 @@ type ResourceInterface interface {
 }
 
 type ResourcePageProvider[T any] interface {
-	GetPages() []ResourcePage[T]
+	GetPages() []BaseResourcePage[T]
 }
 
 type Resource[T any] interface {
 	ResourceInterface
 	GetTable() table.Table[T]
-	GetForm() BaseResourceForm[T]
+	GetForm() form.BaseResourceForm[T]
 	GetHeaderActions() []action.ConcreteAction[T]
-	GetPages() []ResourcePage[T]
+	GetPages() []BaseResourcePage[T]
 	//GetTableActions() []ConcreteAction[T]
 	//GetBulkActions() []ConcreteAction[T]
 	HasOneSearchableField() bool

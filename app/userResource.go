@@ -4,6 +4,7 @@ import (
 	"gorm.io/gorm"
 	"iridium/core/action"
 	"iridium/core/context"
+	"iridium/core/form"
 	"iridium/core/resource"
 	"iridium/core/rules"
 	"iridium/core/table"
@@ -43,7 +44,7 @@ func NewUserResource() UserResource {
 			action.NewCoreAction[User]("Joe"),
 		),
 		).
-		SetForm(*resource.NewForm[User]().
+		SetForm(*form.NewForm[User]().
 			SetFields(
 				fields.NewFormInput[User]("Name").SetLabel(func(ctx *context.FieldContext[User]) string {
 
