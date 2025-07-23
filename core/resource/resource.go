@@ -1,6 +1,9 @@
-package core
+package resource
 
 import (
+	"iridium/core/action"
+	"iridium/core/form"
+	"iridium/core/table"
 	"strings"
 )
 
@@ -21,9 +24,9 @@ type ResourcePageProvider[T any] interface {
 
 type Resource[T any] interface {
 	ResourceInterface
-	GetTable() Table[T]
-	GetForm() BaseForm[T]
-	GetHeaderActions() []CoreAction[T]
+	GetTable() table.Table[T]
+	GetForm() form.BaseForm[T]
+	GetHeaderActions() []action.CoreAction[T]
 	GetPages() []ResourcePage[T]
 	//GetTableActions() []CoreAction[T]
 	//GetBulkActions() []CoreAction[T]
@@ -35,9 +38,9 @@ type BaseResource[T any] struct {
 	name          string
 	slug          string
 	icon          string
-	table         Table[T]
-	form          BaseForm[T]
-	headerActions []CoreAction[T]
+	table         table.Table[T]
+	form          form.BaseForm[T]
+	headerActions []action.CoreAction[T]
 	pages         []ResourcePage[T]
 }
 
@@ -54,15 +57,15 @@ func (r *BaseResource[T]) GetPages() []ResourcePage[T] {
 	return r.pages
 }
 
-func (r *BaseResource[T]) GetModel() interface{}             { return r.model }
-func (r *BaseResource[T]) GetName() string                   { return r.name }
-func (r *BaseResource[T]) GetSlug() string                   { return r.slug }
-func (r *BaseResource[T]) GetIcon() string                   { return r.icon }
-func (r *BaseResource[T]) GetTable() Table[T]                { return r.table }
-func (r *BaseResource[T]) GetForm() BaseForm[T]              { return r.form }
-func (r *BaseResource[T]) GetHeaderActions() []CoreAction[T] { return r.headerActions }
+func (r *BaseResource[T]) GetModel() interface{}                    { return r.model }
+func (r *BaseResource[T]) GetName() string                          { return r.name }
+func (r *BaseResource[T]) GetSlug() string                          { return r.slug }
+func (r *BaseResource[T]) GetIcon() string                          { return r.icon }
+func (r *BaseResource[T]) GetTable() table.Table[T]                 { return r.table }
+func (r *BaseResource[T]) GetForm() form.BaseForm[T]                { return r.form }
+func (r *BaseResource[T]) GetHeaderActions() []action.CoreAction[T] { return r.headerActions }
 
-func (r *BaseResource[T]) SetTable(table Table[T]) *BaseResource[T] {
+func (r *BaseResource[T]) SetTable(table table.Table[T]) *BaseResource[T] {
 	r.table = table
 	return r
 }
@@ -72,12 +75,12 @@ func (r *BaseResource[T]) SetModel(model interface{}) *BaseResource[T] {
 	return r
 }
 
-func (r *BaseResource[T]) SetForm(form BaseForm[T]) *BaseResource[T] {
+func (r *BaseResource[T]) SetForm(form form.BaseForm[T]) *BaseResource[T] {
 	r.form = form
 	return r
 }
 
-func (r *BaseResource[T]) SetHeaderActions(actions ...CoreAction[T]) *BaseResource[T] {
+func (r *BaseResource[T]) SetHeaderActions(actions ...action.CoreAction[T]) *BaseResource[T] {
 	r.headerActions = actions
 	return r
 }

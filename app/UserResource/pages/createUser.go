@@ -1,7 +1,10 @@
 package pages
 
-import "iridium/core"
+import (
+	"iridium/core"
+	"iridium/core/page"
+)
 
-func NewCreateUserPage() core.Page {
+func NewCreateUserPage() page.Page {
 	return core.NewPage("Create User")
 }

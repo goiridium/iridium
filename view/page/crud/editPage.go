@@ -1,15 +1,18 @@
 package crud
 
-import "iridium/core"
+import (
+	"iridium/core/page"
+	"iridium/core/resource"
+)
 
 type EditPage[T any] struct {
-	core.BaseResourcePage[T]
+	resource.BaseResourcePage[T]
 }
 
 func NewEditPage[T any]() *EditPage[T] {
 	return &EditPage[T]{
-		BaseResourcePage: core.BaseResourcePage[T]{
-			BasePage: core.BasePage{
+		BaseResourcePage: resource.BaseResourcePage[T]{
+			BasePage: page.BasePage{
 				Name: "Edit",
 				Slug: "edit",
 			},

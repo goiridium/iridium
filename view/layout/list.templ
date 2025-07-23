@@ -1,12 +1,13 @@
 package layout
 
-import "iridium/core"
 import "iridium/view/page"
 import "iridium/view/components/fields"
 import tableComponent "iridium/view/components/table"
 import "iridium/core/driver/database"
+import "iridium/core/resource"
+import "iridium/core/table"
 
-templ List[T any](resource core.Resource[T], table core.Table[T], data database.ListQueryResult){
+templ List[T any](resource resource.Resource[T], table table.Table[T], data database.ListQueryResult){
     @page.CRUDContent[T](page.CRUDPage[T]{Title : resource.GetName(), Description: "My Description"}){
         <div id="table"
             class="border"

@@ -1,16 +1,18 @@
 package fields
 
-import "iridium/core"
+import (
+	"iridium/core/field"
+)
 
 type Select struct {
-	core.BaseField
+	field.BaseField
 	title   string
 	options map[string]string
 }
 
 func NewSelect(name string) *Select {
 	return &Select{
-		BaseField: core.BaseField{
+		BaseField: field.BaseField{
 			Name: name,
 		},
 		title:   "Select",

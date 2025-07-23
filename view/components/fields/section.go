@@ -1,13 +1,15 @@
 package fields
 
-import "iridium/core"
+import (
+	"iridium/core/field"
+)
 
 type Section struct {
-	core.BaseField
+	field.BaseField
 	title       string
 	description string
 	footer      string
-	schema      []core.Field
+	schema      []field.Field
 	columns     int
 	collapsible bool
 	expanded    bool
@@ -46,7 +48,7 @@ func (s *Section) Expanded(expanded bool) *Section {
 	return s
 }
 
-func (s *Section) Schema(fields ...core.Field) *Section {
+func (s *Section) Schema(fields ...field.Field) *Section {
 	s.schema = fields
 	return s
 }
@@ -63,7 +65,7 @@ func (s *Section) GetDescription() string {
 	return s.description
 }
 
-func (s *Section) GetSchema() []core.Field {
+func (s *Section) GetSchema() []field.Field {
 	return s.schema
 }
 

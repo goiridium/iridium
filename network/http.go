@@ -4,6 +4,7 @@ import (
 	"context"
 	"iridium/core"
 	"iridium/core/driver/database"
+	"iridium/core/resource"
 	"iridium/network/request"
 	"iridium/view/components/table"
 	"iridium/view/layout"
@@ -19,7 +20,7 @@ func GeneralRoutes(a *core.Panel, mux *http.ServeMux) {
 	})
 }
 
-func SetupRoutes[T any](resource core.Resource[T], mux *http.ServeMux) {
+func SetupRoutes[T any](resource resource.Resource[T], mux *http.ServeMux) {
 	// Register user resource
 	// Setup routes for each resource
 
@@ -64,7 +65,7 @@ func loadRecordFromRequest[T any](r *http.Request) *T {
 	return &record
 }
 
-func handleTableData[T any](resource core.Resource[T]) func(http.ResponseWriter, *http.Request) {
+func handleTableData[T any](resource resource.Resource[T]) func(http.ResponseWriter, *http.Request) {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
@@ -80,7 +81,7 @@ func handleTableData[T any](resource core.Resource[T]) func(http.ResponseWriter,
 	}
 }
 
-func handleList[T any](resource core.Resource[T]) http.HandlerFunc {
+func handleList[T any](resource resource.Resource[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
@@ -96,7 +97,7 @@ func handleList[T any](resource core.Resource[T]) http.HandlerFunc {
 	}
 }
 
-func handleView[T any](resource core.Resource[T], page core.ResourcePage[T]) http.HandlerFunc {
+func handleView[T any](resource resource.Resource[T], page resource.ResourcePage[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
@@ -121,7 +122,7 @@ func handleView[T any](resource core.Resource[T], page core.ResourcePage[T]) htt
 	}
 }
 
-func handleCreate[T any](resource core.Resource[T], page core.ResourcePage[T]) http.HandlerFunc {
+func handleCreate[T any](resource resource.Resource[T], page resource.ResourcePage[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		// Parse the form body
 		if err := r.ParseForm(); err != nil {
@@ -149,7 +150,7 @@ func handleCreate[T any](resource core.Resource[T], page core.ResourcePage[T]) h
 	}
 }
 
-func handleEdit[T any](resource core.Resource[T], page core.ResourcePage[T]) http.HandlerFunc {
+func handleEdit[T any](resource resource.Resource[T], page resource.ResourcePage[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
 

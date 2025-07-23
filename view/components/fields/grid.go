@@ -3,28 +3,28 @@ package fields
 import (
 	"fmt"
 	"github.com/a-h/templ"
-	"iridium/core"
 	"iridium/core/context"
+	"iridium/core/field"
 	"iridium/core/util"
 	"strings"
 )
 
 type ResolvableGrid[M any, Context context.FieldContext[M]] struct {
-	core.BaseResolvableFieldLayout[M, context.FieldContext[M]]
+	field.BaseResolvableFieldLayout[M, context.FieldContext[M]]
 }
 
 func NewFormGrid[M any](name string) *ResolvableGrid[M, context.FieldContext[M]] {
 	return &ResolvableGrid[M, context.FieldContext[M]]{
-		BaseResolvableFieldLayout: core.BaseResolvableFieldLayout[M, context.FieldContext[M]]{
-			BaseResolvableField: core.BaseResolvableField[M, context.FieldContext[M]]{
+		BaseResolvableFieldLayout: field.BaseResolvableFieldLayout[M, context.FieldContext[M]]{
+			BaseResolvableField: field.BaseResolvableField[M, context.FieldContext[M]]{
 				Name: name,
 			},
-			Fields: make([]core.ResolvableField[context.FieldContext[M]], 0),
+			Fields: make([]field.ResolvableField[context.FieldContext[M]], 0),
 		},
 	}
 }
 
-func (rg *ResolvableGrid[M, Context]) SetFields(fields ...core.ResolvableField[context.FieldContext[M]]) *ResolvableGrid[M, Context] {
+func (rg *ResolvableGrid[M, Context]) SetFields(fields ...field.ResolvableField[context.FieldContext[M]]) *ResolvableGrid[M, Context] {
 	rg.Fields = fields
 	return rg
 }
@@ -34,7 +34,7 @@ func (rg *ResolvableGrid[M, Context]) SetFixedColumns(columns int) *ResolvableGr
 	return rg
 }
 
-func (rg *ResolvableGrid[M, Context]) Resolve(context *context.FieldContext[M]) core.Field {
+func (rg *ResolvableGrid[M, Context]) Resolve(context *context.FieldContext[M]) field.Field {
 	return &Grid{
 		BaseFieldLayout: rg.BaseResolvableFieldLayout.Resolve(context),
 	}
@@ -46,33 +46,33 @@ func (rg *ResolvableGrid[M, Context]) Component(context *context.FieldContext[M]
 }
 
 type Grid struct {
-	core.BaseFieldLayout
+	field.BaseFieldLayout
 }
 
 func NewResolvedGrid() *Grid {
 	return &Grid{
-		BaseFieldLayout: core.BaseFieldLayout{
-			Fields:  []core.Field{},
+		BaseFieldLayout: field.BaseFieldLayout{
+			Fields:  []field.Field{},
 			Columns: map[string]int{"xs": 1},
 		},
 	}
 }
 
-func (g *Grid) Schema(fields ...core.Field) *Grid {
+func (g *Grid) Schema(fields ...field.Field) *Grid {
 	g.Fields = fields
 	return g
 }
 
-func (g *Grid) SetFields(schema []core.Field) *Grid {
+func (g *Grid) SetFields(schema []field.Field) *Grid {
 	g.Fields = schema
 	return g
 }
 
-func (g *Grid) GetFields() []core.Field {
+func (g *Grid) GetFields() []field.Field {
 	return g.Fields
 }
 
-func (g *Grid) GetSchema() []core.Field {
+func (g *Grid) GetSchema() []field.Field {
 	return g.Fields
 }
 
@@ -117,7 +117,7 @@ func (g *Grid) getGridClasses() string {
 }
 
 // Generate Tailwind CSS classes for individual grid items based on their column span
-func (g *Grid) getSpanClasses(field core.Field) string {
+func (g *Grid) getSpanClasses(field field.Field) string {
 	var classes []string
 
 	for breakpoint, span := range field.GetColumnSpan() {

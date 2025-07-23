@@ -3,8 +3,9 @@ package database
 import (
 	"fmt"
 	"gorm.io/gorm"
-	"iridium/core"
-	"iridium/enum"
+	"iridium/core/enum"
+	"iridium/core/resource"
+	"iridium/core/table"
 	"iridium/network/request"
 	"reflect"
 	"strconv"
@@ -46,7 +47,7 @@ func NewListQueryResult() ListQueryResult {
 	}
 }
 
-func getRawColumns(columns []core.Column) ([]string, bool) {
+func getRawColumns(columns []table.Column) ([]string, bool) {
 	var rawColumns []string
 	// Always ensure 'ID' is part of the selected columns, even if not explicitly defined in GetColumns
 	idColumnExists := false
@@ -64,7 +65,7 @@ func getRawColumns(columns []core.Column) ([]string, bool) {
 	return rawColumns, idColumnExists
 }
 
-func ListQuery[T any](resource core.Resource[T], requestData *request.TableRequest) ListQueryResult {
+func ListQuery[T any](resource resource.Resource[T], requestData *request.TableRequest) ListQueryResult {
 	columns := resource.GetTable().GetColumnList()
 	rawColumns, idColumnExists := getRawColumns(columns)
 
@@ -123,8 +124,9 @@ func ListQuery[T any](resource core.Resource[T], requestData *request.TableReque
 	return queryResult
 }
 
-func FieldQuery[T any](resource core.Resource[T], id string) (map[string]string, error) {
-	formFields := resource.GetForm().GetFlatSchema()
+func FieldQuery[T any](resource resource.Resource[T], id string) (map[string]string, error) {
+	form := resource.GetForm()
+	formFields := form.GetFlatSchema()
 
 	modelFields := GetDBFields[T]()
 	var selected []string
@@ -163,7 +165,7 @@ func FieldQuery[T any](resource core.Resource[T], id string) (map[string]string,
 	return data, nil
 }
 
-func QueryBuilder[T any](resource core.Resource[T], rawColumns []string, requestData *request.TableRequest) (any, int64) {
+func QueryBuilder[T any](resource resource.Resource[T], rawColumns []string, requestData *request.TableRequest) (any, int64) {
 	var zero T
 	modelType := reflect.TypeOf(zero)
 	results := reflect.New(reflect.SliceOf(modelType)).Interface()
@@ -176,12 +178,12 @@ func QueryBuilder[T any](resource core.Resource[T], rawColumns []string, request
 		if filterData.Value == "" {
 			continue
 		}
-		table := resource.GetTable()
-		filter, ok := table.GetFilters().Get(filterData.Name)
+		t := resource.GetTable()
+		filter, ok := t.GetFilters().Get(filterData.Name)
 		if !ok {
 			continue
 		}
-		filterContext := core.FilterQueryContext{
+		filterContext := table.FilterQueryContext{
 			Name:  filterData.Name,
 			Value: filterData.Value,
 		}
@@ -199,7 +201,7 @@ func QueryBuilder[T any](resource core.Resource[T], rawColumns []string, request
 			first := true
 			for _, column := range resource.GetTable().GetColumns().Values() {
 				if column.GetSearchable() {
-					searchContext := core.ColumnSearchQueryContext{
+					searchContext := table.ColumnSearchQueryContext{
 						Name:  column.GetKey(),
 						Value: requestData.Search,
 					}
@@ -228,12 +230,12 @@ func QueryBuilder[T any](resource core.Resource[T], rawColumns []string, request
 		if sortData.Direction == enum.SORTNONE {
 			continue
 		}
-		table := resource.GetTable()
-		sort, ok := table.GetColumns().Get(sortData.Column)
+		t := resource.GetTable()
+		sort, ok := t.GetColumns().Get(sortData.Column)
 		if !ok {
 			continue
 		}
-		sortContext := core.ColumnSortQueryContext{
+		sortContext := table.ColumnSortQueryContext{
 			Name:  sortData.Column,
 			Value: sortData.Direction,
 		}

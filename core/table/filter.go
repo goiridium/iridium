@@ -1,9 +1,12 @@
-package core
+package table
 
-import "gorm.io/gorm"
+import (
+	"gorm.io/gorm"
+	"iridium/core/field"
+)
 
 type Filters interface {
-	GetField() Field
+	GetField() field.Field
 	GetQuery() func(query *gorm.DB, ctx FilterQueryContext)
 	IsPinned() bool
 }
@@ -14,7 +17,7 @@ type FilterQueryContext struct {
 }
 
 type Filter struct {
-	Field  Field
+	Field  field.Field
 	Query  func(query *gorm.DB, ctx FilterQueryContext)
 	Pinned bool
 }
@@ -23,7 +26,7 @@ func (f *Filter) GetLabel() string {
 	return f.Field.GetLabel()
 }
 
-func (f *Filter) GetField() Field {
+func (f *Filter) GetField() field.Field {
 	return f.Field
 }
 

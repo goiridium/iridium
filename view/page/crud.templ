@@ -1,12 +1,12 @@
 package page
 
-import "iridium/core"
+import "iridium/core/action"
 
 type CRUDPage[T any] struct{
     Title string
     Description string
     HasBreadCrumbs bool
-    Actions []*core.CoreAction[T]
+    Actions []*action.CoreAction[T]
 }
 
 templ CRUDContent[T any](config CRUDPage[T]){

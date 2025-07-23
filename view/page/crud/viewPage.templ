@@ -4,7 +4,7 @@ import "iridium/view/page"
 //import "iridium/view/components/fields"
 
 templ (cp *ViewPage[T]) Component() {
-    @page.CRUDContent[T](page.CRUDPage[T]{Title : cp.BaseResource.GetName(), Description: "My Description", Actions: cp.BaseResource.GetForm().GetHeaderActions()}){
+    @page.CRUDContent[T](page.CRUDPage[T]{Title : cp.BaseResource.GetName(), Description: "My Description", Actions: cp.GetHeaderActions()}){
         <form class="form grid gap-6"
               hx-post="/your-post-route"
         >
