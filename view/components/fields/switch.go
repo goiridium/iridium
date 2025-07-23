@@ -5,7 +5,7 @@ import (
 )
 
 type Switch struct {
-	field.BaseField
+	field.BaseConcreteField
 	active     bool
 	defaultVal bool
 	CheckBox   bool
@@ -13,7 +13,7 @@ type Switch struct {
 
 func NewSwitch(name string) *Switch {
 	return &Switch{
-		BaseField: field.BaseField{
+		BaseConcreteField: field.BaseConcreteField{
 			Name: name,
 		},
 		active: false,
@@ -47,11 +47,11 @@ func (s *Switch) SetCheckBox(check bool) *Switch {
 
 // Override
 func (s *Switch) ColumnSpan(spans interface{}) *Switch {
-	s.BaseField.ColumnSpan(spans)
+	s.BaseConcreteField.ColumnSpan(spans)
 	return s
 }
 
 func (s *Switch) SetAttributes(attributes map[string]any) *Switch {
-	s.BaseField.Attributes = attributes
+	s.BaseConcreteField.Attributes = attributes
 	return s
 }

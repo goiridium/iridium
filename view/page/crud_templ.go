@@ -14,7 +14,7 @@ type CRUDPage[T any] struct {
 	Title          string
 	Description    string
 	HasBreadCrumbs bool
-	Actions        []*action.CoreAction[T]
+	Actions        []*action.ConcreteAction[T]
 }
 
 func CRUDContent[T any](config CRUDPage[T]) templ.Component {

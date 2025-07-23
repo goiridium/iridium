@@ -6,7 +6,7 @@ import (
 )
 
 type Button struct {
-	field.BaseField
+	field.BaseConcreteField
 	style ButtonStyle
 	size  ButtonSize
 	icon  string
@@ -39,7 +39,7 @@ func (size ButtonSize) String() string {
 
 func NewButton(name string) *Button {
 	return &Button{
-		BaseField: field.BaseField{
+		BaseConcreteField: field.BaseConcreteField{
 			Name:  name,
 			Label: name,
 		},
@@ -88,11 +88,11 @@ func (b *Button) GetCSSStyle() string {
 
 // Override
 func (b *Button) ColumnSpan(spans interface{}) *Button {
-	b.BaseField.ColumnSpan(spans)
+	b.BaseConcreteField.ColumnSpan(spans)
 	return b
 }
 
 func (b *Button) SetAttributes(attributes map[string]any) *Button {
-	b.BaseField.Attributes = attributes
+	b.BaseConcreteField.Attributes = attributes
 	return b
 }

@@ -36,7 +36,7 @@ func (rg *ResolvableGrid[M, Context]) SetFixedColumns(columns int) *ResolvableGr
 
 func (rg *ResolvableGrid[M, Context]) Resolve(context *context.FieldContext[M]) field.Field {
 	return &Grid{
-		BaseFieldLayout: rg.BaseResolvableFieldLayout.Resolve(context),
+		BaseConcreteFieldLayout: rg.BaseResolvableFieldLayout.Resolve(context),
 	}
 }
 
@@ -46,12 +46,12 @@ func (rg *ResolvableGrid[M, Context]) Component(context *context.FieldContext[M]
 }
 
 type Grid struct {
-	field.BaseFieldLayout
+	field.BaseConcreteFieldLayout
 }
 
 func NewResolvedGrid() *Grid {
 	return &Grid{
-		BaseFieldLayout: field.BaseFieldLayout{
+		BaseConcreteFieldLayout: field.BaseConcreteFieldLayout{
 			Fields:  []field.Field{},
 			Columns: map[string]int{"xs": 1},
 		},

@@ -8,7 +8,7 @@ import (
 )
 
 type ResolvedInput struct {
-	field.BaseField
+	field.BaseConcreteField
 	text        string
 	action      func()
 	description string
@@ -47,13 +47,13 @@ func NewFormInput[M any](name string) *ResolvableInput[M, context.FieldContext[M
 
 func (i *ResolvableInput[M, Context]) Resolve(context *context.FieldContext[M]) field.Field {
 	return &ResolvedInput{
-		BaseField:   i.BaseResolvableField.Resolve(context),
-		text:        i.text.Get(context),
-		action:      i.action.Get(context),
-		description: i.description.Get(context),
-		Inline:      i.Inline.Get(context),
-		SuffixIcon:  i.SuffixIcon.Get(context),
-		PrefixIcon:  i.PrefixIcon.Get(context),
+		BaseConcreteField: i.BaseResolvableField.Resolve(context),
+		text:              i.text.Get(context),
+		action:            i.action.Get(context),
+		description:       i.description.Get(context),
+		Inline:            i.Inline.Get(context),
+		SuffixIcon:        i.SuffixIcon.Get(context),
+		PrefixIcon:        i.PrefixIcon.Get(context),
 	}
 }
 
@@ -111,7 +111,7 @@ func (i *ResolvedInput) SetLabel(label string) *ResolvedInput {
 
 func NewResolvedInput(name string) *ResolvedInput {
 	return &ResolvedInput{
-		BaseField: field.BaseField{
+		BaseConcreteField: field.BaseConcreteField{
 			Name: name,
 		},
 	}
@@ -134,7 +134,7 @@ func (i *ResolvedInput) Description(description string) *ResolvedInput {
 
 // Override
 func (i *ResolvedInput) ColumnSpan(spans interface{}) *ResolvedInput {
-	i.BaseField.ColumnSpan(spans)
+	i.BaseConcreteField.ColumnSpan(spans)
 	return i
 }
 
@@ -158,7 +158,7 @@ func (i *ResolvedInput) SetPrefixIcon(icon string) *ResolvedInput {
 }
 
 func (i *ResolvedInput) SetAttributes(attributes map[string]any) *ResolvedInput {
-	i.BaseField.Attributes = attributes
+	i.BaseConcreteField.Attributes = attributes
 	return i
 }
 
