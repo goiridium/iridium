@@ -1,20 +1,3 @@
 package crud
 
-import "iridium/view/page"
-
-templ (cp *BaseResourcePage[T]) Component() {
-    @page.CRUDContent[T](page.CRUDPage[T]{Title : cp.Name + " - ", Description: "My Description", Actions: cp.Actions}){
-        <form class="form grid gap-6"
-              hx-post="/admin/users/create"
-              hx-target="#content"
-              hx-swap="innerHTML"
-        >
-            <div class="grid gap-2">
-                for _, component := range cp.Fields{
-                    @component.Component()
-                }
-            </div>
-            <button type="submit">Hello </button>
-        </form>
-    }
-}
+templ A(){}

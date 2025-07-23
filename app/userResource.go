@@ -11,7 +11,6 @@ import (
 	"iridium/view/components/columns"
 	"iridium/view/components/fields"
 	"iridium/view/components/filters"
-	"iridium/view/page/crud"
 )
 
 type User struct {
@@ -68,11 +67,7 @@ func NewUserResource() UserResource {
 			}).SetLabel(func(ctx *context.RecordActionContext[User]) string {
 				return "Create"
 			}),
-		).
-		SetPages(
-			crud.NewCreatePage[User](),
-			crud.NewViewPage[User](),
-			crud.NewEditPage[User](),
 		)
+	r.SetPages(*r.NewViewPage(), *r.NewCreatePage(), *r.NewEditPage())
 	return r
 }

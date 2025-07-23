@@ -2,7 +2,9 @@ package resource
 
 import (
 	"iridium/core/action"
+	"iridium/core/context"
 	"iridium/core/form"
+	"iridium/core/form/tree"
 	"iridium/core/page"
 	"iridium/core/table"
 	"strings"
@@ -20,7 +22,7 @@ type BaseResource[T any] struct {
 }
 
 func NewResource[T any](name string) *BaseResource[T] {
-	slug := strings.ToLower(strings.ReplaceAll(name, " ", "-"))
+	slug := "/admin/" + strings.ToLower(strings.ReplaceAll(name, " ", "-"))
 	return &BaseResource[T]{
 		name:  name,
 		slug:  slug,
@@ -77,4 +79,17 @@ func (r *BaseResource[T]) HasOneSearchableField() bool {
 func (r *BaseResource[T]) SetPages(pages ...page.FormPage[T]) *BaseResource[T] {
 	r.pages = pages
 	return r
+}
+
+func (r *BaseResource[T]) NewResourcePage(name string, slug string, action func(ctx context.FormSubmitContext[T], data map[string]string)) *page.FormPage[T] {
+	return &page.FormPage[T]{
+		BasePage: page.BasePage{
+			Name: name,
+		},
+		Form:           tree.NewTreeForm[T](r.form.Fields...),
+		Route:          slug,
+		LiveRoute:      slug + "/live",
+		ActionRoute:    slug + "/action",
+		ActionCallback: action,
+	}
 }
