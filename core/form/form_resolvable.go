@@ -1,9 +1,10 @@
-package resource
+package form
 
 import (
 	"iridium/core/action"
 	"iridium/core/context"
 	"iridium/core/field"
+	"net/http"
 )
 
 type BaseResourceForm[T any] struct {
@@ -34,4 +35,14 @@ func (brf *BaseResourceForm[T]) SetFields(fields ...field.ResolvableField[contex
 func (brf *BaseResourceForm[T]) SetHeaderActions(actions ...action.ConcreteAction[T]) *BaseResourceForm[T] {
 	brf.HeaderActions = actions
 	return brf
+}
+
+func (brf *BaseResourceForm[T]) Resolve(model T, req *http.Request, data map[string]string) CoreForm[T] {
+	treeForm := NewTreeForm[T](brf.Fields...)
+	fields := treeForm.Resolve(model, req, data)
+
+	return CoreForm[T]{
+		Fields:  fields,
+		Actions: brf.HeaderActions,
+	}
 }
