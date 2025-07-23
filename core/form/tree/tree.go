@@ -1,4 +1,4 @@
-package form
+package tree
 
 import (
 	"iridium/core/context"
@@ -6,27 +6,27 @@ import (
 	"net/http"
 )
 
-type BaseForm[T any] struct {
-	Schema *FormTree[context.FieldContext[T]]
+type FormTree[T any] struct {
+	Schema *FormRoot[context.FieldContext[T]]
 }
 
-func NewTreeForm[T any](fields ...field.ResolvableField[context.FieldContext[T]]) BaseForm[T] {
+func NewTreeForm[T any](fields ...field.ResolvableField[context.FieldContext[T]]) FormTree[T] {
 	formTree := NewFormTree(fields)
 	formTree.Populate(fields)
-	return BaseForm[T]{
+	return FormTree[T]{
 		Schema: formTree,
 	}
 }
 
-func (f *BaseForm[T]) GetSchema() *FormTree[context.FieldContext[T]] {
+func (f *FormTree[T]) GetSchema() *FormRoot[context.FieldContext[T]] {
 	return f.Schema
 }
 
-func (f *BaseForm[T]) GetFlatSchema() map[string]field.ResolvableField[context.FieldContext[T]] {
+func (f *FormTree[T]) GetFlatSchema() map[string]field.ResolvableField[context.FieldContext[T]] {
 	return f.Schema.FlattenedPaths()
 }
 
-func (f *BaseForm[T]) Resolve(model T, req *http.Request, data map[string]string) []field.Field {
+func (f *FormTree[T]) Resolve(model T, req *http.Request, data map[string]string) []field.Field {
 	return f.Schema.ResolveWithContext(
 		createContext(model, req, data),
 	)
@@ -60,7 +60,7 @@ func createContext[T any](model T, req *http.Request, data map[string]string) fu
 	}
 }
 
-func (f *BaseForm[T]) Validate(model T, req *http.Request, data map[string]string) bool {
+func (f *FormTree[T]) Validate(model T, req *http.Request, data map[string]string) bool {
 	return f.Schema.Validate(
 		createContext(model, req, data),
 	)

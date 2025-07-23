@@ -4,6 +4,7 @@ import (
 	"iridium/core/action"
 	"iridium/core/context"
 	"iridium/core/field"
+	"iridium/core/form/tree"
 	"net/http"
 )
 
@@ -38,7 +39,7 @@ func (brf *BaseResourceForm[T]) SetHeaderActions(actions ...action.ConcreteActio
 }
 
 func (brf *BaseResourceForm[T]) Resolve(model T, req *http.Request, data map[string]string) CoreForm[T] {
-	treeForm := NewTreeForm[T](brf.Fields...)
+	treeForm := tree.NewTreeForm[T](brf.Fields...)
 	fields := treeForm.Resolve(model, req, data)
 
 	return CoreForm[T]{
