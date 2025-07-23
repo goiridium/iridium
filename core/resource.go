@@ -22,7 +22,7 @@ type ResourcePageProvider[T any] interface {
 type Resource[T any] interface {
 	ResourceInterface
 	GetTable() Table[T]
-	GetForm() Form[T]
+	GetForm() BaseForm[T]
 	GetHeaderActions() []CoreAction[T]
 	GetPages() []ResourcePage[T]
 	//GetTableActions() []CoreAction[T]
@@ -36,7 +36,7 @@ type BaseResource[T any] struct {
 	slug          string
 	icon          string
 	table         Table[T]
-	form          Form[T]
+	form          BaseForm[T]
 	headerActions []CoreAction[T]
 	pages         []ResourcePage[T]
 }
@@ -59,7 +59,7 @@ func (r *BaseResource[T]) GetName() string                   { return r.name }
 func (r *BaseResource[T]) GetSlug() string                   { return r.slug }
 func (r *BaseResource[T]) GetIcon() string                   { return r.icon }
 func (r *BaseResource[T]) GetTable() Table[T]                { return r.table }
-func (r *BaseResource[T]) GetForm() Form[T]                  { return r.form }
+func (r *BaseResource[T]) GetForm() BaseForm[T]              { return r.form }
 func (r *BaseResource[T]) GetHeaderActions() []CoreAction[T] { return r.headerActions }
 
 func (r *BaseResource[T]) SetTable(table Table[T]) *BaseResource[T] {
@@ -72,7 +72,7 @@ func (r *BaseResource[T]) SetModel(model interface{}) *BaseResource[T] {
 	return r
 }
 
-func (r *BaseResource[T]) SetForm(form Form[T]) *BaseResource[T] {
+func (r *BaseResource[T]) SetForm(form BaseForm[T]) *BaseResource[T] {
 	r.form = form
 	return r
 }

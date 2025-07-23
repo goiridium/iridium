@@ -73,6 +73,17 @@ func (ft *FormTree[Context]) resolveNode(node *FormNode[Context], contextFactory
 	return resolvedFields
 }
 
+func (ft *FormTree[Context]) Validate(contextFactory func(*FormNode[Context]) *Context) bool {
+	for _, childNode := range ft.Root.SubFields {
+		ctx := contextFactory(childNode)
+		ok, _, _ := childNode.ResolvableField.Validate(ctx)
+		if !ok {
+			return false
+		}
+	}
+	return true
+}
+
 type FormNode[Context any] struct {
 	Key             string
 	FullPath        string

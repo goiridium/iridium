@@ -32,7 +32,7 @@ type Field interface {
 
 type ResolvableField[Context any] interface {
 	GetKey() string
-	Validate(context *Context, value string) (bool, string)
+	Validate(context *Context) (bool, string, string)
 	Resolve(context *Context) Field
 	Component(context *Context) templ.Component
 	IGetDefaultValue() string
@@ -58,15 +58,7 @@ func (bf *BaseResolvableField[M, Context]) IGetDefaultValue() string {
 }
 
 func (bf *BaseResolvableField[M, Context]) Resolve(context *context.FieldContext[M]) BaseField {
-	var currentValue string
-	if val := context.Get(bf.GetKey()); val != nil {
-		currentValue, _ = val.(string)
-	} else {
-		currentValue = bf.DefaultValue.Get(context)
-	}
-
-	passed, validationMessage := bf.Validate(context, currentValue)
-
+	passed, currentValue, validationMessage := bf.Validate(context)
 	return BaseField{
 		Name:              bf.Name,
 		Value:             currentValue,
@@ -80,7 +72,19 @@ func (bf *BaseResolvableField[M, Context]) Resolve(context *context.FieldContext
 	}
 }
 
-func (bf *BaseResolvableField[M, Context]) Validate(context *context.FieldContext[M], value string) (bool, string) {
+func (bf *BaseResolvableField[M, Context]) GetCurrentValueFromContext(context *context.FieldContext[M]) string {
+	var currentValue string
+	if val := context.Get(bf.GetKey()); val != nil {
+		currentValue, _ = val.(string)
+	} else {
+		currentValue = bf.DefaultValue.Get(context)
+	}
+	return currentValue
+}
+
+func (bf *BaseResolvableField[M, Context]) Validate(context *context.FieldContext[M]) (bool, string, string) {
+	value := bf.GetCurrentValueFromContext(context)
+
 	var passed = true
 	var validationMessage string
 	for _, validationFunc := range bf.ValidationFuncs {
@@ -91,7 +95,7 @@ func (bf *BaseResolvableField[M, Context]) Validate(context *context.FieldContex
 			break
 		}
 	}
-	return passed, validationMessage
+	return passed, value, validationMessage
 }
 
 type BaseField struct {

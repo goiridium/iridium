@@ -1,5 +1,16 @@
 package layout
 
-templ Joe(){
-
+templ (gf *ConcreteForm) Component(){
+    <form class="form grid gap-6"
+          hx-post={i.Route}
+          hx-target="#content"
+          hx-swap="innerHTML"
+    >
+        <div class="grid gap-2">
+            for _, component := range cp.Fields{
+                @component.Component()
+            }
+        </div>
+        <button type="submit">Hello </button>
+    </form>
 }
