@@ -2,36 +2,10 @@ package action
 
 import (
 	"github.com/google/uuid"
+	"iridium/core/context"
 	"iridium/core/util"
 	"net/http"
 )
-
-type ActionContext struct {
-	Request *http.Request
-	Writer  http.ResponseWriter
-	// Session *SessionData
-}
-
-func (a *ActionContext) GetRequest() *http.Request {
-	return a.Request
-}
-
-func (a *ActionContext) GetWriter() http.ResponseWriter {
-	return a.Writer
-}
-
-func (a *ActionContext) HXRedirect(url string) {
-	a.Writer.Header().Set("HX-Redirect", url)
-}
-
-type RecordActionContext[T any] struct {
-	ActionContext
-	Record *T
-}
-
-func (a *RecordActionContext[T]) GetRecord() *T {
-	return a.Record
-}
 
 // Core action struct with Field types
 type CoreAction[T any] struct {
@@ -45,7 +19,7 @@ type CoreAction[T any] struct {
 	color                    util.Resolvable[T, string]
 	visible                  util.Resolvable[T, bool]
 	doesRequiresConfirmation util.Resolvable[T, bool]
-	handlerFunc              func(ctx *RecordActionContext[T])
+	handlerFunc              func(ctx *context.RecordActionContext[T])
 }
 
 type ResolvedCoreAction struct {
@@ -85,7 +59,7 @@ func NewCoreAction[T any](name string) *CoreAction[T] {
 
 // Setter methods - just one line each using the generic helper
 func (a *CoreAction[T]) SetHandler(
-	f func(ctx *RecordActionContext[T]),
+	f func(ctx *context.RecordActionContext[T]),
 ) *CoreAction[T] {
 	a.handlerFunc = f
 	return a
@@ -178,8 +152,8 @@ func (a *CoreAction[T]) GetRequiresConfirmation(ctx *T) bool {
 
 func (a *CoreAction[T]) HandleAuto(loadRecord func(*http.Request) *T) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		ctx := &RecordActionContext[T]{
-			ActionContext: ActionContext{
+		ctx := &context.RecordActionContext[T]{
+			ActionContext: context.ActionContext{
 				Request: r,
 				Writer:  w,
 			},

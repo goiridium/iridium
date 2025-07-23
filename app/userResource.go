@@ -62,9 +62,9 @@ func NewUserResource() UserResource {
 			fields.NewFormInput[User]("Active").SetLabel("joe4").SetDefaultValue("Hello"),
 		)).
 		SetHeaderActions(
-			*action.NewCoreAction[User]("create").SetHandler(func(ctx *action.RecordActionContext[User]) {
+			*action.NewCoreAction[User]("create").SetHandler(func(ctx *context.RecordActionContext[User]) {
 				ctx.HXRedirect("/admin/users/create")
-			}).SetLabel(func(ctx *action.RecordActionContext[User]) string {
+			}).SetLabel(func(ctx *context.RecordActionContext[User]) string {
 				return "Create"
 			}),
 		).
