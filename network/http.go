@@ -39,24 +39,25 @@ func SetupRoutes[T any](resource resource.Resource[T], mux *http.ServeMux) {
 	//}
 
 	for _, page := range resource.GetPages() {
-		switch page.GetSlug() {
-		case "create":
-			mux.HandleFunc("/admin/"+resource.GetSlug()+"/create", handleCreate(resource, page))
-		case "edit":
-			mux.HandleFunc("/admin/"+resource.GetSlug()+"/{id}/edit", handleEdit(resource, page))
-		case "view":
-			mux.HandleFunc("/admin/"+resource.GetSlug()+"/{id}", handleView(resource, page))
-		default:
-			mux.HandleFunc("/admin/"+page.GetSlug(), func(w http.ResponseWriter, r *http.Request) {
-				w.Header().Set("Content-Type", "text/html; charset=utf-8")
-				//component := page.Component()
-				//err := component.Render(r.Context(), w)
-				//if err != nil {
-				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-				return
-				//}
-			})
-		}
+		page.RegisterRoutes(mux)
+		//switch page.GetSlug() {
+		//case "create":
+		//	mux.HandleFunc("/admin/"+resource.GetSlug()+"/create", handleCreate(resource, page))
+		//case "edit":
+		//	mux.HandleFunc("/admin/"+resource.GetSlug()+"/{id}/edit", handleEdit(resource, page))
+		//case "view":
+		//	mux.HandleFunc("/admin/"+resource.GetSlug()+"/{id}", handleView(resource, page))
+		//default:
+		//	mux.HandleFunc("/admin/"+page.GetSlug(), func(w http.ResponseWriter, r *http.Request) {
+		//		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		//		//component := page.Component()
+		//		//err := component.Render(r.Context(), w)
+		//		//if err != nil {
+		//		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+		//		return
+		//		//}
+		//	})
+		//}
 	}
 }
 

@@ -7,10 +7,10 @@ import (
 
 type BaseResourcePage[T any] struct {
 	page.BasePage
-	Form form.CoreForm[T]
+	Form form.ConcreteForm[T]
 }
 
-func NewCreatePage[T any](form form.CoreForm[T]) *BaseResourcePage[T] {
+func NewCreatePage[T any](form form.ConcreteForm[T]) *BaseResourcePage[T] {
 	return &BaseResourcePage[T]{
 		BasePage: page.BasePage{
 			Name: "Create",
@@ -20,7 +20,7 @@ func NewCreatePage[T any](form form.CoreForm[T]) *BaseResourcePage[T] {
 	}
 }
 
-func NewEditPage[T any](form form.CoreForm[T]) *BaseResourcePage[T] {
+func NewEditPage[T any](form form.ConcreteForm[T]) *BaseResourcePage[T] {
 	return &BaseResourcePage[T]{
 		BasePage: page.BasePage{
 			Name: "Edit",
@@ -30,7 +30,7 @@ func NewEditPage[T any](form form.CoreForm[T]) *BaseResourcePage[T] {
 	}
 }
 
-func NewViewPage[T any](form form.CoreForm[T]) *BaseResourcePage[T] {
+func NewViewPage[T any](form form.ConcreteForm[T]) *BaseResourcePage[T] {
 	return &BaseResourcePage[T]{
 		BasePage: page.BasePage{
 			Name: "View",

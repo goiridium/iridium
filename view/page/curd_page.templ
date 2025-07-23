@@ -1,0 +1,10 @@
+package page
+
+import "iridium/view/page"
+
+templ CrudContentPage(title string, description string, actions []*action.ConcreteAction[T], content templ.Component) {
+    @page.CRUDContent[T](page.CRUDPage[T]{Title : cp.Name + " - ", Description: "My Description", Actions: cp.Actions}){
+        @content()
+    }
+}
+

@@ -3,6 +3,7 @@ package resource
 import (
 	"iridium/core/action"
 	"iridium/core/form"
+	"iridium/core/page"
 	"iridium/core/table"
 	"strings"
 )
@@ -13,9 +14,9 @@ type BaseResource[T any] struct {
 	slug          string
 	icon          string
 	table         table.Table[T]
-	form          form.BaseResourceForm[T]
+	form          form.ResolvableForm[T]
 	headerActions []action.ConcreteAction[T]
-	pages         []BaseResourcePage[T]
+	pages         []page.FormPage[T]
 }
 
 func NewResource[T any](name string) *BaseResource[T] {
@@ -23,11 +24,11 @@ func NewResource[T any](name string) *BaseResource[T] {
 	return &BaseResource[T]{
 		name:  name,
 		slug:  slug,
-		pages: make([]BaseResourcePage[T], 0),
+		pages: make([]page.FormPage[T], 0),
 	}
 }
 
-func (r *BaseResource[T]) GetPages() []BaseResourcePage[T] {
+func (r *BaseResource[T]) GetPages() []page.FormPage[T] {
 	return r.pages
 }
 
@@ -36,7 +37,7 @@ func (r *BaseResource[T]) GetName() string                              { return
 func (r *BaseResource[T]) GetSlug() string                              { return r.slug }
 func (r *BaseResource[T]) GetIcon() string                              { return r.icon }
 func (r *BaseResource[T]) GetTable() table.Table[T]                     { return r.table }
-func (r *BaseResource[T]) GetForm() form.BaseResourceForm[T]            { return r.form }
+func (r *BaseResource[T]) GetForm() form.ResolvableForm[T]              { return r.form }
 func (r *BaseResource[T]) GetHeaderActions() []action.ConcreteAction[T] { return r.headerActions }
 
 func (r *BaseResource[T]) SetTable(table table.Table[T]) *BaseResource[T] {
@@ -49,7 +50,7 @@ func (r *BaseResource[T]) SetModel(model interface{}) *BaseResource[T] {
 	return r
 }
 
-func (r *BaseResource[T]) SetForm(form form.BaseResourceForm[T]) *BaseResource[T] {
+func (r *BaseResource[T]) SetForm(form form.ResolvableForm[T]) *BaseResource[T] {
 	r.form = form
 	return r
 }
@@ -73,7 +74,7 @@ func (r *BaseResource[T]) HasOneSearchableField() bool {
 	return false
 }
 
-func (r *BaseResource[T]) SetPages(pages ...BaseResourcePage[T]) *BaseResource[T] {
+func (r *BaseResource[T]) SetPages(pages ...page.FormPage[T]) *BaseResource[T] {
 	r.pages = pages
 	return r
 }
