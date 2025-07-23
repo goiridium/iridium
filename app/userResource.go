@@ -4,7 +4,6 @@ import (
 	"gorm.io/gorm"
 	"iridium/core/action"
 	"iridium/core/context"
-	"iridium/core/form"
 	"iridium/core/resource"
 	"iridium/core/rules"
 	"iridium/core/table"
@@ -44,23 +43,24 @@ func NewUserResource() UserResource {
 			action.NewCoreAction[User]("Joe"),
 		),
 		).
-		SetForm(form.NewForm[User](
-			fields.NewFormInput[User]("Name").SetLabel(func(ctx *context.FieldContext[User]) string {
+		SetForm(*resource.NewForm[User]().
+			SetFields(
+				fields.NewFormInput[User]("Name").SetLabel(func(ctx *context.FieldContext[User]) string {
 
-				return "Name"
-			}).SetRules(rules.In[User]([]string{"Joe"})),
-			fields.NewFormInput[User]("Whatever").SetLabel("Whatever").SetRules(rules.In[User]([]string{"Joe"})),
-			fields.NewFormGrid[User]("personal-info").SetFields(
-				fields.NewFormInput[User]("Email").SetLabel(func(ctx *context.FieldContext[User]) string {
-					return "Joe"
-				}),
-				fields.NewFormInput[User]("Phone").SetDefaultValue(func(ctx *context.FieldContext[User]) string {
-					ctx.Get("../Name")
-					return ""
-				}).SetLabel("Phone"),
-			).SetFixedColumns(2),
-			fields.NewFormInput[User]("Active").SetLabel("joe4").SetDefaultValue("Hello"),
-		)).
+					return "Name"
+				}).SetRules(rules.In[User]([]string{"Joe"})),
+				fields.NewFormInput[User]("Whatever").SetLabel("Whatever").SetRules(rules.In[User]([]string{"Joe"})),
+				fields.NewFormGrid[User]("personal-info").SetFields(
+					fields.NewFormInput[User]("Email").SetLabel(func(ctx *context.FieldContext[User]) string {
+						return "Joe"
+					}),
+					fields.NewFormInput[User]("Phone").SetDefaultValue(func(ctx *context.FieldContext[User]) string {
+						ctx.Get("../Name")
+						return ""
+					}).SetLabel("Phone"),
+				).SetFixedColumns(2),
+				fields.NewFormInput[User]("Active").SetLabel("joe4").SetDefaultValue("Hello"),
+			)).
 		SetHeaderActions(
 			*action.NewCoreAction[User]("create").SetHandler(func(ctx *context.RecordActionContext[User]) {
 				ctx.HXRedirect("/admin/users/create")

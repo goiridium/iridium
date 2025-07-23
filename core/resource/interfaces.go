@@ -2,7 +2,6 @@ package resource
 
 import (
 	"iridium/core/action"
-	"iridium/core/form"
 	"iridium/core/table"
 )
 
@@ -20,7 +19,7 @@ type ResourcePageProvider[T any] interface {
 type Resource[T any] interface {
 	ResourceInterface
 	GetTable() table.Table[T]
-	GetForm() form.BaseForm[T]
+	GetForm() BaseResourceForm[T]
 	GetHeaderActions() []action.ConcreteAction[T]
 	GetPages() []ResourcePage[T]
 	//GetTableActions() []ConcreteAction[T]
