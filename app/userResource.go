@@ -2,6 +2,7 @@ package app
 
 import (
 	"gorm.io/gorm"
+	"iridium/app/models"
 	"iridium/core/action"
 	"iridium/core/context"
 	"iridium/core/form"
@@ -13,25 +14,18 @@ import (
 	"iridium/view/components/filters"
 )
 
-type User struct {
-	gorm.Model
-	Name   string `json:"name"`
-	Email  string `json:"email"`
-	Active bool   `json:"active"`
-}
-
-type UserResource resource.Resource[User]
+type UserResource resource.Resource[models.User]
 
 func NewUserResource() UserResource {
-	r := resource.NewResource[User]("Users").
+	r := resource.NewResource[models.User]("Users").
 		SetIcon("users").
-		SetTable(table.NewTable[User](
-			columns.NewTextColumn("ID").SetSortable(false),
+		SetTable(table.NewTable[models.User](
+			columns.NewTextColumn("ID").SetSortable(false).SetSearchable(false),
 			columns.NewTextColumn("Name").SetSearchable(true).SetSearchQuery(func(query *gorm.DB, ctx table.ColumnSearchQueryContext) {
 				query.Where("name LIKE ?", ctx.Value)
 			}),
-			columns.NewTextColumn("Email").SetSearchable(true),
-			columns.NewBooleanColumn("Active"),
+			columns.NewTextColumn("Email").SetSearchable(false),
+			columns.NewBooleanColumn("Active").SetSearchable(false),
 		).SetPaginationOptions(table.PaginationOptions{
 			PerPage: 15,
 		}).SetFilters(
@@ -40,31 +34,31 @@ func NewUserResource() UserResource {
 			}).SetPinned(true),
 			//filters.NewSelectFilter("HiThere!"),
 		).SetBulkActions(
-			action.NewCoreAction[User]("Joe"),
+			action.NewCoreAction[models.User]("Joe"),
 		),
 		).
-		SetForm(*form.NewForm[User]().
+		SetForm(*form.NewForm[models.User]().
 			SetFields(
-				fields.NewFormInput[User]("Name").SetLabel(func(ctx *context.FieldContext[User]) string {
+				fields.NewFormInput[models.User]("Name").SetLabel(func(ctx *context.FieldContext[models.User]) string {
 
 					return "Name"
-				}).SetRules(rules.In[User]([]string{"Joe"})),
-				fields.NewFormInput[User]("Whatever").SetLabel("Whatever").SetRules(rules.In[User]([]string{"Joe"})),
-				fields.NewFormGrid[User]("personal-info").SetFields(
-					fields.NewFormInput[User]("Email").SetLabel(func(ctx *context.FieldContext[User]) string {
+				}).SetRules(rules.In[models.User]([]string{"Joe"})),
+				fields.NewFormInput[models.User]("Whatever").SetLabel("Whatever").SetRules(rules.In[models.User]([]string{"Joe"})),
+				fields.NewFormGrid[models.User]("personal-info").SetFields(
+					fields.NewFormInput[models.User]("Email").SetLabel(func(ctx *context.FieldContext[models.User]) string {
 						return "Joe"
 					}),
-					fields.NewFormInput[User]("Phone").SetDefaultValue(func(ctx *context.FieldContext[User]) string {
+					fields.NewFormInput[models.User]("Phone").SetDefaultValue(func(ctx *context.FieldContext[models.User]) string {
 						ctx.Get("../Name")
 						return ""
 					}).SetLabel("Phone"),
 				).SetFixedColumns(2),
-				fields.NewFormInput[User]("Active").SetLabel("joe4").SetDefaultValue("Hello"),
+				fields.NewFormInput[models.User]("Active").SetLabel("joe4").SetDefaultValue("Hello"),
 			)).
 		SetHeaderActions(
-			*action.NewCoreAction[User]("create").SetHandler(func(ctx *context.RecordActionContext[User]) {
+			*action.NewCoreAction[models.User]("create").SetHandler(func(ctx *context.RecordActionContext[models.User]) {
 				ctx.HXRedirect("/admin/users/create")
-			}).SetLabel(func(ctx *context.RecordActionContext[User]) string {
+			}).SetLabel(func(ctx *context.RecordActionContext[models.User]) string {
 				return "Create"
 			}),
 		)

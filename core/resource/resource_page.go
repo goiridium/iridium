@@ -2,7 +2,9 @@ package resource
 
 import (
 	"fmt"
+	"iridium/app/models"
 	"iridium/core/context"
+	"iridium/core/driver/database"
 	"iridium/core/page"
 )
 
@@ -10,12 +12,18 @@ func (r *BaseResource[T]) NewCreatePage() *page.FormPage[T] {
 	return r.NewResourcePage("create",
 		r.GetSlug()+"/create",
 		func(ctx context.FormSubmitContext[T], data map[string]string) {
-			fmt.Println(data)
+			user := models.User{
+				Name:  data["Name"],
+				Email: data["Email"],
+			}
+			result := database.DB.Create(&user)
+			if result.Error != nil {
+				fmt.Println(result.Error)
+			}
+			fmt.Println(result.RowsAffected)
 		},
 		func(ctx context.FormSubmitContext[T]) map[string]string {
-			return map[string]string{
-				"Name": "HASDHAHSDA",
-			}
+			return map[string]string{}
 		},
 	)
 }
@@ -27,10 +35,11 @@ func (r *BaseResource[T]) NewEditPage() *page.FormPage[T] {
 			fmt.Println(data)
 		},
 		func(ctx context.FormSubmitContext[T]) map[string]string {
-			return map[string]string{
-				"id":   ctx.Request.URL.Query().Get("id"),
-				"Name": "HASDHAHSDA",
+			data, err := database.FieldQuery[T]([]string{"Name", "Email"}, ctx.Request.PathValue("id"))
+			if err != nil {
+				return map[string]string{}
 			}
+			return data
 		},
 	)
 }
@@ -42,10 +51,11 @@ func (r *BaseResource[T]) NewViewPage() *page.FormPage[T] {
 			fmt.Println(data)
 		},
 		func(ctx context.FormSubmitContext[T]) map[string]string {
-			return map[string]string{
-				"id":   ctx.Request.URL.Query().Get("id"),
-				"Name": "HASDHAHSDA",
+			data, err := database.FieldQuery[T]([]string{"Name", "Email"}, ctx.Request.PathValue("id"))
+			if err != nil {
+				return map[string]string{}
 			}
+			return data
 		},
 	)
 }

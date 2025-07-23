@@ -4,6 +4,7 @@ import (
 	"iridium/core/action"
 	"iridium/core/context"
 	"iridium/core/form/tree"
+	"iridium/network/helpers"
 	"iridium/view/layout/form"
 	"iridium/view/page"
 	"net/http"
@@ -54,7 +55,7 @@ func (fp *FormPage[T]) RunActionCallback() http.HandlerFunc {
 			Request: r,
 			Writer:  w,
 		}
-		data := fp.DataCallback(ctx)
+		data := helpers.GetFormParams(ctx.Writer, ctx.Request)
 		fp.ActionCallback(ctx, data)
 	}
 }
