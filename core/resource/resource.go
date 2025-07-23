@@ -2,7 +2,6 @@ package resource
 
 import (
 	"iridium/core/action"
-	"iridium/core/form"
 	"iridium/core/table"
 	"strings"
 )
@@ -13,7 +12,7 @@ type BaseResource[T any] struct {
 	slug          string
 	icon          string
 	table         table.Table[T]
-	form          form.BaseForm[T]
+	form          BaseResourceForm[T]
 	headerActions []action.ConcreteAction[T]
 	pages         []ResourcePage[T]
 }
@@ -36,7 +35,7 @@ func (r *BaseResource[T]) GetName() string                              { return
 func (r *BaseResource[T]) GetSlug() string                              { return r.slug }
 func (r *BaseResource[T]) GetIcon() string                              { return r.icon }
 func (r *BaseResource[T]) GetTable() table.Table[T]                     { return r.table }
-func (r *BaseResource[T]) GetForm() form.BaseForm[T]                    { return r.form }
+func (r *BaseResource[T]) GetForm() BaseResourceForm[T]                 { return r.form }
 func (r *BaseResource[T]) GetHeaderActions() []action.ConcreteAction[T] { return r.headerActions }
 
 func (r *BaseResource[T]) SetTable(table table.Table[T]) *BaseResource[T] {
@@ -49,7 +48,7 @@ func (r *BaseResource[T]) SetModel(model interface{}) *BaseResource[T] {
 	return r
 }
 
-func (r *BaseResource[T]) SetForm(form form.BaseForm[T]) *BaseResource[T] {
+func (r *BaseResource[T]) SetForm(form BaseResourceForm[T]) *BaseResource[T] {
 	r.form = form
 	return r
 }
