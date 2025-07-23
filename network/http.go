@@ -25,8 +25,8 @@ func SetupRoutes[T any](resource resource.Resource[T], mux *http.ServeMux) {
 	// Setup routes for each resource
 
 	// List page
-	mux.HandleFunc("/admin/"+resource.GetSlug(), handleList(resource))
-	mux.HandleFunc("/admin/"+resource.GetSlug()+"/table", handleTableData(resource))
+	mux.HandleFunc(resource.GetSlug(), handleList(resource))
+	mux.HandleFunc(resource.GetSlug()+"/table", handleTableData(resource))
 	//// Create page
 	//mux.HandleFunc("/admin/"+slug+"/create", a.handleCreate(resource))
 	//// Edit page
@@ -98,74 +98,74 @@ func handleList[T any](resource resource.Resource[T]) http.HandlerFunc {
 	}
 }
 
-func handleView[T any](resource resource.Resource[T], page resource.BaseResourcePage[T]) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-
-		id := r.PathValue("id")
-
-		data, err := database.FieldQuery(resource, id)
-		if err != nil {
-			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-			return
-		}
-
-		var zero T
-		form := resource.GetForm()
-		fields := form.Resolve(zero, r, data)
-		page.SetResource(resource)
-		page.SetFields(fields)
-		err = page.Component().Render(r.Context(), w)
-		if err != nil {
-			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-			return
-		}
-	}
-}
-
-func handleCreate[T any](resource resource.Resource[T], page resource.BaseResourcePage[T]) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		// Parse the form body
-		if err := r.ParseForm(); err != nil {
-			http.Error(w, "Failed to parse form", http.StatusBadRequest)
-			return
-		}
-
-		// Convert to map[string]string (take only first value)
-		paramMap := make(map[string]string)
-		for key, values := range r.PostForm {
-			if len(values) > 0 {
-				paramMap[key] = values[0]
-			}
-		}
-
-		var zero T
-		form := resource.GetForm()
-		fields := form.Resolve(zero, r, paramMap)
-
-		concreteForm := layout.NewConcreteForm[T](fields, resource.GetSlug())
-		if err := concreteForm.Component().Render(r.Context(), w); err != nil {
-			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-			return
-		}
-	}
-}
-
-func handleEdit[T any](resource resource.Resource[T], page resource.BaseResourcePage[T]) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		id := r.PathValue("id")
-
-		_, err := database.FieldQuery(resource, id)
-		if err != nil {
-			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-			return
-		}
-		//core.SetDefaultFieldValuesFromMap(resource.GetForm().GetSchema(), data)
-		page.SetResource(resource)
-		err = page.Component().Render(r.Context(), w)
-		if err != nil {
-			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-			return
-		}
-	}
-}
+//func handleView[T any](resource resource.Resource[T], page resource.BaseResourcePage[T]) http.HandlerFunc {
+//	return func(w http.ResponseWriter, r *http.Request) {
+//		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+//
+//		id := r.PathValue("id")
+//
+//		data, err := database.FieldQuery(resource, id)
+//		if err != nil {
+//			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+//			return
+//		}
+//
+//		var zero T
+//		form := resource.GetForm()
+//		fields := form.Resolve(zero, r, data)
+//		page.SetResource(resource)
+//		page.SetFields(fields)
+//		err = page.Component().Render(r.Context(), w)
+//		if err != nil {
+//			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+//			return
+//		}
+//	}
+//}
+//
+//func handleCreate[T any](resource resource.Resource[T], page resource.BaseResourcePage[T]) http.HandlerFunc {
+//	return func(w http.ResponseWriter, r *http.Request) {
+//		// Parse the form body
+//		if err := r.ParseForm(); err != nil {
+//			http.Error(w, "Failed to parse form", http.StatusBadRequest)
+//			return
+//		}
+//
+//		// Convert to map[string]string (take only first value)
+//		paramMap := make(map[string]string)
+//		for key, values := range r.PostForm {
+//			if len(values) > 0 {
+//				paramMap[key] = values[0]
+//			}
+//		}
+//
+//		var zero T
+//		form := resource.GetForm()
+//		fields := form.Resolve(zero, r, paramMap)
+//
+//		concreteForm := form.NewConcreteForm[T](fields, resource.GetSlug())
+//		if err := concreteForm.Component().Render(r.Context(), w); err != nil {
+//			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+//			return
+//		}
+//	}
+//}
+//
+//func handleEdit[T any](resource resource.Resource[T], page resource.BaseResourcePage[T]) http.HandlerFunc {
+//	return func(w http.ResponseWriter, r *http.Request) {
+//		id := r.PathValue("id")
+//
+//		_, err := database.FieldQuery(resource, id)
+//		if err != nil {
+//			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+//			return
+//		}
+//		//core.SetDefaultFieldValuesFromMap(resource.GetForm().GetSchema(), data)
+//		page.SetResource(resource)
+//		err = page.Component().Render(r.Context(), w)
+//		if err != nil {
+//			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+//			return
+//		}
+//	}
+//}

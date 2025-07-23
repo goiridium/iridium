@@ -4,7 +4,7 @@ import (
 	"iridium/core/action"
 	"iridium/core/context"
 	"iridium/core/form/tree"
-	"iridium/view/layout"
+	"iridium/view/layout/form"
 	"iridium/view/page"
 	"net/http"
 )
@@ -13,19 +13,23 @@ type FormPage[T any] struct {
 	BasePage
 	Form           tree.FormTree[T]
 	Actions        []*action.ConcreteAction[T]
+	Route          string
 	LiveRoute      string
 	ActionRoute    string
 	ActionCallback func(ctx context.FormSubmitContext[T], data map[string]string)
 }
 
-func NewResourcePage[T any](name string, slug string, action func(ctx context.FormSubmitContext[T], data map[string]string), data map[string]string) *FormPage[T] {
-	return &FormPage[T]{
-		BasePage: BasePage{
-			Name: name,
-		},
-		LiveRoute:      slug + "/live",
-		ActionRoute:    slug + "/action",
-		ActionCallback: action,
+func (fp *FormPage[T]) RunRoute() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		ctx := context.FormSubmitContext[T]{
+			Request: r,
+			Writer:  w,
+		}
+		data := GetParams(w, r)
+		fields := fp.Form.Resolve(ctx.Model, ctx.Request, data)
+		concreteForm := form.NewConcreteForm[T](fields, fp.ActionRoute)
+		p := page.CrudContentPage[T](fp.Name, "", fp.Actions, concreteForm.Component())
+		p.Render(ctx.Request.Context(), ctx.Writer)
 	}
 }
 
@@ -37,12 +41,10 @@ func (fp *FormPage[T]) RunLiveCallback() http.HandlerFunc {
 		}
 		data := GetParams(w, r)
 		fields := fp.Form.Resolve(ctx.Model, ctx.Request, data)
-		layout.Form(fp.ActionRoute, fields)
-		concreteForm := layout.NewConcreteForm[T](fields, fp.ActionRoute)
+		concreteForm := form.NewConcreteForm[T](fields, fp.ActionRoute)
 		p := page.CrudContentPage[T](fp.Name, "", fp.Actions, concreteForm.Component())
 		p.Render(ctx.Request.Context(), ctx.Writer)
 	}
-
 }
 
 func (fp *FormPage[T]) RunActionCallback() http.HandlerFunc {
@@ -57,6 +59,7 @@ func (fp *FormPage[T]) RunActionCallback() http.HandlerFunc {
 }
 
 func (fp *FormPage[T]) RegisterRoutes(mux *http.ServeMux) {
+	mux.HandleFunc(fp.Route, fp.RunRoute())
 	mux.HandleFunc(fp.LiveRoute, fp.RunLiveCallback())
 	mux.HandleFunc(fp.ActionRoute, fp.RunActionCallback())
 }

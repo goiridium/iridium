@@ -126,7 +126,7 @@ func ListQuery[T any](resource resource.Resource[T], requestData *request.TableR
 
 func FieldQuery[T any](resource resource.Resource[T], id string) (map[string]string, error) {
 	form := resource.GetForm()
-	formFields := form.GetFlatSchema()
+	formFields := form.GetFields()
 
 	modelFields := GetDBFields[T]()
 	var selected []string
