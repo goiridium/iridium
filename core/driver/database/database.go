@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"gorm.io/gorm"
 	"iridium/core/enum"
-	"iridium/core/resource"
 	"iridium/core/table"
 	"iridium/network/request"
 	"reflect"
@@ -65,21 +64,21 @@ func getRawColumns(columns []table.Column) ([]string, bool) {
 	return rawColumns, idColumnExists
 }
 
-func ListQuery[T any](resource resource.Resource[T], requestData *request.TableRequest) ListQueryResult {
-	columns := resource.GetTable().GetColumnList()
+func ListQuery[T any](t table.Table[T], requestData *request.TableRequest) ListQueryResult {
+	columns := t.GetColumnList()
 	rawColumns, idColumnExists := getRawColumns(columns)
 
 	// Query the database
-	perPage := resource.GetTable().GetPaginationOptions().PerPage
-	results, totalCount := QueryBuilder[T](resource, rawColumns, requestData)
+	perPage := t.GetPaginationOptions().PerPage
+	results, totalCount := QueryBuilder[T](t, rawColumns, requestData)
 
 	// Prepare the final result structure
 	queryResult := NewListQueryResult()
 	queryResult.Count = totalCount
 	queryResult.Page = int64(requestData.Page)
 	queryResult.Limit = perPage
-	queryResult.Limit = resource.GetTable().GetPaginationOptions().PerPage
-	//queryResult.Page = resource.GetTable().GetPaginationOptions().Page
+	queryResult.Limit = t.GetPaginationOptions().PerPage
+	//queryResult.Page = t.GetPaginationOptions().Page
 	queryResult.Columns = rawColumns // The columns that were actually queried, including ID
 
 	// Use reflection to iterate through the results
@@ -124,16 +123,13 @@ func ListQuery[T any](resource resource.Resource[T], requestData *request.TableR
 	return queryResult
 }
 
-func FieldQuery[T any](resource resource.Resource[T], id string) (map[string]string, error) {
-	form := resource.GetForm()
-	formFields := form.GetFields()
-
+func FieldQuery[T any](selectRows []string, id string) (map[string]string, error) {
 	modelFields := GetDBFields[T]()
 	var selected []string
 
-	for _, field := range formFields {
-		if modelFields[field.GetKey()] {
-			selected = append(selected, field.GetKey())
+	for _, field := range selectRows {
+		if modelFields[field] {
+			selected = append(selected, field)
 		}
 	}
 
@@ -154,18 +150,17 @@ func FieldQuery[T any](resource resource.Resource[T], id string) (map[string]str
 	// Populate the form fields with the database values
 	var data map[string]string
 	data = make(map[string]string)
-	for _, field := range formFields {
-		structFieldName := field.GetKey()
-		fieldValue := resultValue.FieldByName(structFieldName)
+	for _, field := range selected {
+		fieldValue := resultValue.FieldByName(field)
 		if fieldValue.IsValid() {
 			strValue := fmt.Sprintf("%v", fieldValue.Interface())
-			data[field.GetKey()] = strValue
+			data[field] = strValue
 		}
 	}
 	return data, nil
 }
 
-func QueryBuilder[T any](resource resource.Resource[T], rawColumns []string, requestData *request.TableRequest) (any, int64) {
+func QueryBuilder[T any](t table.Table[T], rawColumns []string, requestData *request.TableRequest) (any, int64) {
 	var zero T
 	modelType := reflect.TypeOf(zero)
 	results := reflect.New(reflect.SliceOf(modelType)).Interface()
@@ -178,7 +173,6 @@ func QueryBuilder[T any](resource resource.Resource[T], rawColumns []string, req
 		if filterData.Value == "" {
 			continue
 		}
-		t := resource.GetTable()
 		filter, ok := t.GetFilters().Get(filterData.Name)
 		if !ok {
 			continue
@@ -194,12 +188,12 @@ func QueryBuilder[T any](resource resource.Resource[T], rawColumns []string, req
 
 	// Apply Search
 	if requestData.Search != "" {
-		if resource.GetTable().GetColumns().Len() > 0 {
+		if t.GetColumns().Len() > 0 {
 			// Build OR conditions directly
 			orQuery := DB.Model(modelType)
 
 			first := true
-			for _, column := range resource.GetTable().GetColumns().Values() {
+			for _, column := range t.GetColumns().Values() {
 				if column.GetSearchable() {
 					searchContext := table.ColumnSearchQueryContext{
 						Name:  column.GetKey(),
@@ -230,7 +224,6 @@ func QueryBuilder[T any](resource resource.Resource[T], rawColumns []string, req
 		if sortData.Direction == enum.SORTNONE {
 			continue
 		}
-		t := resource.GetTable()
 		sort, ok := t.GetColumns().Get(sortData.Column)
 		if !ok {
 			continue

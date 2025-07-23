@@ -6,6 +6,7 @@ import (
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 	"iridium/app"
+	"iridium/app/models"
 	"iridium/core"
 	"iridium/core/driver/database"
 	"iridium/network"
@@ -48,9 +49,9 @@ func initDB() {
 	}
 
 	database.SetDB(db)
-	database.DB.AutoMigrate(&app.User{})
+	database.DB.AutoMigrate(&models.User{})
 
-	users := []*app.User{
+	users := []*models.User{
 		{Name: "Jinzhu", Email: "joe@gmail.com", Active: true},
 		{Name: "Jackson", Email: "larry@gmail.com", Active: false},
 	}

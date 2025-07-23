@@ -71,7 +71,7 @@ func handleTableData[T any](resource resource.Resource[T]) func(http.ResponseWri
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
 		requestData := request.NewTableRequest(r)
-		data := database.ListQuery(resource, requestData)
+		data := database.ListQuery(resource.GetTable(), requestData)
 
 		component := table.NewBaseTable[T](resource, resource.GetTable(), data).Component()
 		err := component.Render(r.Context(), w)
@@ -87,7 +87,7 @@ func handleList[T any](resource resource.Resource[T]) http.HandlerFunc {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
 		requestData := request.NewTableRequest(r)
-		data := database.ListQuery(resource, requestData)
+		data := database.ListQuery(resource.GetTable(), requestData)
 
 		page := layout.List[T](resource, resource.GetTable(), data)
 		err := page.Render(r.Context(), w)

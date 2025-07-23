@@ -9,6 +9,7 @@ import (
 type Table[T any] interface {
 	GetColumns() *collections.OrderedMap[string, Column]
 	GetColumnList() []Column
+	GetColumnNames() []string
 	GetBulkActions() []*action.ConcreteAction[T]
 	IsPaginated() bool
 	GetPaginationOptions() PaginationOptions
@@ -111,4 +112,8 @@ func (t *BaseTable[T]) GetSort() []Sort {
 
 func (t *BaseTable[T]) HasABulkAction() bool {
 	return len(t.BulkActions) > 0
+}
+
+func (t *BaseTable[T]) GetColumnNames() []string {
+	return t.GetColumns().Keys()
 }
