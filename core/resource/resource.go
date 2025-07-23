@@ -81,12 +81,13 @@ func (r *BaseResource[T]) SetPages(pages ...page.FormPage[T]) *BaseResource[T] {
 	return r
 }
 
-func (r *BaseResource[T]) NewResourcePage(name string, slug string, action func(ctx context.FormSubmitContext[T], data map[string]string)) *page.FormPage[T] {
+func (r *BaseResource[T]) NewResourcePage(name string, slug string, action func(ctx context.FormSubmitContext[T], data map[string]string), dataCallback func(ctx context.FormSubmitContext[T]) map[string]string) *page.FormPage[T] {
 	return &page.FormPage[T]{
 		BasePage: page.BasePage{
 			Name: name,
 		},
 		Form:           tree.NewTreeForm[T](r.form.Fields...),
+		DataCallback:   dataCallback,
 		Route:          slug,
 		LiveRoute:      slug + "/live",
 		ActionRoute:    slug + "/action",

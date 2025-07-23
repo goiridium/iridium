@@ -12,6 +12,11 @@ func (r *BaseResource[T]) NewCreatePage() *page.FormPage[T] {
 		func(ctx context.FormSubmitContext[T], data map[string]string) {
 			fmt.Println(data)
 		},
+		func(ctx context.FormSubmitContext[T]) map[string]string {
+			return map[string]string{
+				"Name": "HASDHAHSDA",
+			}
+		},
 	)
 }
 
@@ -21,6 +26,12 @@ func (r *BaseResource[T]) NewEditPage() *page.FormPage[T] {
 		func(ctx context.FormSubmitContext[T], data map[string]string) {
 			fmt.Println(data)
 		},
+		func(ctx context.FormSubmitContext[T]) map[string]string {
+			return map[string]string{
+				"id":   ctx.Request.URL.Query().Get("id"),
+				"Name": "HASDHAHSDA",
+			}
+		},
 	)
 }
 
@@ -29,6 +40,12 @@ func (r *BaseResource[T]) NewViewPage() *page.FormPage[T] {
 		r.GetSlug()+"/{id}/view",
 		func(ctx context.FormSubmitContext[T], data map[string]string) {
 			fmt.Println(data)
+		},
+		func(ctx context.FormSubmitContext[T]) map[string]string {
+			return map[string]string{
+				"id":   ctx.Request.URL.Query().Get("id"),
+				"Name": "HASDHAHSDA",
+			}
 		},
 	)
 }

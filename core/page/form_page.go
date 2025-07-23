@@ -17,6 +17,7 @@ type FormPage[T any] struct {
 	LiveRoute      string
 	ActionRoute    string
 	ActionCallback func(ctx context.FormSubmitContext[T], data map[string]string)
+	DataCallback   func(ctx context.FormSubmitContext[T]) map[string]string
 }
 
 func (fp *FormPage[T]) RunRoute() http.HandlerFunc {
@@ -25,7 +26,7 @@ func (fp *FormPage[T]) RunRoute() http.HandlerFunc {
 			Request: r,
 			Writer:  w,
 		}
-		data := GetParams(w, r)
+		data := fp.DataCallback(ctx)
 		fields := fp.Form.Resolve(ctx.Model, ctx.Request, data)
 		concreteForm := form.NewConcreteForm[T](fields, fp.ActionRoute)
 		p := page.CrudContentPage[T](fp.Name, "", fp.Actions, concreteForm.Component())
@@ -39,7 +40,7 @@ func (fp *FormPage[T]) RunLiveCallback() http.HandlerFunc {
 			Request: r,
 			Writer:  w,
 		}
-		data := GetParams(w, r)
+		data := fp.DataCallback(ctx)
 		fields := fp.Form.Resolve(ctx.Model, ctx.Request, data)
 		concreteForm := form.NewConcreteForm[T](fields, fp.ActionRoute)
 		p := page.CrudContentPage[T](fp.Name, "", fp.Actions, concreteForm.Component())
@@ -53,7 +54,7 @@ func (fp *FormPage[T]) RunActionCallback() http.HandlerFunc {
 			Request: r,
 			Writer:  w,
 		}
-		data := GetParams(w, r)
+		data := fp.DataCallback(ctx)
 		fp.ActionCallback(ctx, data)
 	}
 }
@@ -62,20 +63,4 @@ func (fp *FormPage[T]) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc(fp.Route, fp.RunRoute())
 	mux.HandleFunc(fp.LiveRoute, fp.RunLiveCallback())
 	mux.HandleFunc(fp.ActionRoute, fp.RunActionCallback())
-}
-
-func GetParams(w http.ResponseWriter, r *http.Request) map[string]string {
-	if err := r.ParseForm(); err != nil {
-		http.Error(w, "Failed to parse form", http.StatusBadRequest)
-		return make(map[string]string)
-	}
-
-	// Convert to map[string]string (take only first value)
-	paramMap := make(map[string]string)
-	for key, values := range r.PostForm {
-		if len(values) > 0 {
-			paramMap[key] = values[0]
-		}
-	}
-	return paramMap
 }
