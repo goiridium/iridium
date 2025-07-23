@@ -33,9 +33,9 @@ func SetupRoutes[T any](resource core.Resource[T], mux *http.ServeMux) {
 	//// View page
 	//mux.HandleFunc("/admin/"+resource.GetSlug()+"/{id}", handleView(resource))
 
-	for _, action := range resource.GetForm().GetHeaderActions() {
-		mux.HandleFunc("/admin/"+resource.GetSlug()+"/{id}/"+action.GetSlug(), action.HandleAuto(loadRecordFromRequest[T]))
-	}
+	//for _, action := range resource.GetForm().GetHeaderActions() {
+	//	mux.HandleFunc("/admin/"+resource.GetSlug()+"/{id}/"+action.GetSlug(), action.HandleAuto(loadRecordFromRequest[T]))
+	//}
 
 	for _, page := range resource.GetPages() {
 		switch page.GetSlug() {
@@ -110,8 +110,7 @@ func handleView[T any](resource core.Resource[T], page core.ResourcePage[T]) htt
 
 		var zero T
 		form := resource.GetForm()
-		form = form.Fill(data)
-		fields := form.Resolve(zero, r)
+		fields := form.Resolve(zero, r, data)
 		page.SetResource(resource)
 		page.SetFields(fields)
 		err = page.Component().Render(r.Context(), w)
@@ -140,13 +139,10 @@ func handleCreate[T any](resource core.Resource[T], page core.ResourcePage[T]) h
 
 		var zero T
 		form := resource.GetForm()
-		form.Fill(paramMap)
-		fields := form.Resolve(zero, r)
+		fields := form.Resolve(zero, r, paramMap)
 
-		page.SetResource(resource)
-		page.SetFields(fields)
-
-		if err := page.Component().Render(r.Context(), w); err != nil {
+		concreteForm := layout.NewConcreteForm[T](fields, resource.GetSlug())
+		if err := concreteForm.Component().Render(r.Context(), w); err != nil {
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			return
 		}
