@@ -1,12 +1,12 @@
 package fields
 
 import (
-	"iridium/core"
+	"iridium/core/field"
 	"strings"
 )
 
 type Button struct {
-	core.BaseField
+	field.BaseField
 	style ButtonStyle
 	size  ButtonSize
 	icon  string
@@ -39,7 +39,7 @@ func (size ButtonSize) String() string {
 
 func NewButton(name string) *Button {
 	return &Button{
-		BaseField: core.BaseField{
+		BaseField: field.BaseField{
 			Name:  name,
 			Label: name,
 		},

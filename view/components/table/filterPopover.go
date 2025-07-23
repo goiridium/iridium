@@ -1,7 +1,8 @@
 package table
 
 import (
-	"iridium/core"
+	"iridium/core/field"
+	"iridium/core/table"
 	"iridium/view/components/fields"
 )
 
@@ -15,8 +16,8 @@ func NewFilterPopover(name string) *FilterPopover {
 	}
 }
 
-func (p *FilterPopover) SetFilters(filters []core.Filters) *FilterPopover {
-	var filterFields []core.Field
+func (p *FilterPopover) SetFilters(filters []table.Filters) *FilterPopover {
+	var filterFields []field.Field
 	for _, filter := range filters {
 		field := filter.GetField()
 		filterFields = append(filterFields, field)
@@ -25,6 +26,6 @@ func (p *FilterPopover) SetFilters(filters []core.Filters) *FilterPopover {
 	return p
 }
 
-func (p *FilterPopover) GetFields() []core.Field {
+func (p *FilterPopover) GetFields() []field.Field {
 	return p.Popover.GetFields()
 }

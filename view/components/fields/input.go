@@ -2,13 +2,13 @@ package fields
 
 import (
 	"github.com/a-h/templ"
-	"iridium/core"
 	"iridium/core/context"
+	"iridium/core/field"
 	"iridium/core/util"
 )
 
 type ResolvedInput struct {
-	core.BaseField
+	field.BaseField
 	text        string
 	action      func()
 	description string
@@ -18,7 +18,7 @@ type ResolvedInput struct {
 }
 
 type ResolvableInput[M any, Context context.FieldContext[M]] struct {
-	core.BaseResolvableField[M, context.FieldContext[M]]
+	field.BaseResolvableField[M, context.FieldContext[M]]
 	text        util.Resolvable[context.FieldContext[M], string]
 	action      util.Resolvable[context.FieldContext[M], func()]
 	description util.Resolvable[context.FieldContext[M], string]
@@ -30,7 +30,7 @@ type ResolvableInput[M any, Context context.FieldContext[M]] struct {
 // Change this to return a pointer
 func NewFormInput[M any](name string) *ResolvableInput[M, context.FieldContext[M]] {
 	return &ResolvableInput[M, context.FieldContext[M]]{
-		BaseResolvableField: core.BaseResolvableField[M, context.FieldContext[M]]{
+		BaseResolvableField: field.BaseResolvableField[M, context.FieldContext[M]]{
 			Name: name,
 		},
 	}
@@ -45,7 +45,7 @@ func NewFormInput[M any](name string) *ResolvableInput[M, context.FieldContext[M
 //	}
 //}
 
-func (i *ResolvableInput[M, Context]) Resolve(context *context.FieldContext[M]) core.Field {
+func (i *ResolvableInput[M, Context]) Resolve(context *context.FieldContext[M]) field.Field {
 	return &ResolvedInput{
 		BaseField:   i.BaseResolvableField.Resolve(context),
 		text:        i.text.Get(context),
@@ -111,7 +111,7 @@ func (i *ResolvedInput) SetLabel(label string) *ResolvedInput {
 
 func NewResolvedInput(name string) *ResolvedInput {
 	return &ResolvedInput{
-		BaseField: core.BaseField{
+		BaseField: field.BaseField{
 			Name: name,
 		},
 	}

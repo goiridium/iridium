@@ -2,16 +2,16 @@ package columns
 
 import (
 	"gorm.io/gorm"
-	"iridium/core"
+	"iridium/core/table"
 )
 
 type BooleanColumn struct {
-	core.BaseColumn
+	table.BaseColumn
 }
 
 func NewBooleanColumn(key string) *BooleanColumn {
 	return &BooleanColumn{
-		BaseColumn: *core.NewColumn(key),
+		BaseColumn: *table.NewColumn(key),
 	}
 }
 
@@ -40,12 +40,12 @@ func (bc *BooleanColumn) SetWidth(width string) *BooleanColumn {
 	return bc
 }
 
-func (bc *BooleanColumn) SetSearchQuery(callback func(query *gorm.DB, ctx core.ColumnSearchQueryContext)) *BooleanColumn {
+func (bc *BooleanColumn) SetSearchQuery(callback func(query *gorm.DB, ctx table.ColumnSearchQueryContext)) *BooleanColumn {
 	bc.SearchQuery = callback
 	return bc
 }
 
-func (bc *BooleanColumn) SetSortQuery(callback func(query *gorm.DB, ctx core.ColumnSortQueryContext)) *BooleanColumn {
+func (bc *BooleanColumn) SetSortQuery(callback func(query *gorm.DB, ctx table.ColumnSortQueryContext)) *BooleanColumn {
 	bc.SortQuery = callback
 	return bc
 }

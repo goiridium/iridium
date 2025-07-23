@@ -1,13 +1,13 @@
 package layout
 
-templ (gf *ConcreteForm) Component(){
+templ (cf *ConcreteForm[T]) Component(){
     <form class="form grid gap-6"
-          hx-post={i.Route}
+          hx-post={cf.Route}
           hx-target="#content"
           hx-swap="innerHTML"
     >
         <div class="grid gap-2">
-            for _, component := range cp.Fields{
+            for _, component := range cf.Fields{
                 @component.Component()
             }
         </div>

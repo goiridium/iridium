@@ -2,12 +2,12 @@ package filters
 
 import (
 	"gorm.io/gorm"
-	"iridium/core"
+	"iridium/core/table"
 	"iridium/view/components/fields"
 )
 
-func NewFilter(name string) *core.Filter {
-	return &core.Filter{
+func NewFilter(name string) *table.Filter {
+	return &table.Filter{
 		Field: fields.NewResolvedInput(name).
 			SetLabel("Filter").
 			SetInline(true).
@@ -15,14 +15,14 @@ func NewFilter(name string) *core.Filter {
 				"x-model": "filters." + name,
 				"@change": "setFilter('" + name + "', $event.target.value)",
 			}),
-		Query: func(query *gorm.DB, ctx core.FilterQueryContext) {
+		Query: func(query *gorm.DB, ctx table.FilterQueryContext) {
 			defaultQuery(query, ctx)
 		},
 	}
 }
 
-func NewSelectFilter(name string) *core.Filter {
-	return &core.Filter{
+func NewSelectFilter(name string) *table.Filter {
+	return &table.Filter{
 		Field: fields.NewSelect(name).
 			Options(map[string]string{
 				"joe":   "Joe",
@@ -32,12 +32,12 @@ func NewSelectFilter(name string) *core.Filter {
 				"x-model": "filters." + name,
 				"@change": "setFilter('" + name + "', $event.target.value)",
 			}),
-		Query: func(query *gorm.DB, ctx core.FilterQueryContext) {
+		Query: func(query *gorm.DB, ctx table.FilterQueryContext) {
 			defaultQuery(query, ctx)
 		},
 	}
 }
 
-func defaultQuery(query *gorm.DB, ctx core.FilterQueryContext) {
+func defaultQuery(query *gorm.DB, ctx table.FilterQueryContext) {
 	query.Where("\""+ctx.Name+"\""+" = ?", ctx.Value)
 }

@@ -1,4 +1,4 @@
-package core
+package field
 
 import (
 	"github.com/a-h/templ"

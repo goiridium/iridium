@@ -1,9 +1,11 @@
 package fields
 
-import "iridium/core"
+import (
+	"iridium/core/field"
+)
 
 type Popover struct {
-	core.BaseField
+	field.BaseField
 	Button      *Button
 	Description string
 	Grid        *Grid
@@ -11,7 +13,7 @@ type Popover struct {
 
 func NewPopover(name string) *Popover {
 	return &Popover{
-		BaseField: core.BaseField{
+		BaseField: field.BaseField{
 			Name: name,
 		},
 		Button: NewButton("Open").SetStyle(ButtonStyleOutline),
@@ -34,12 +36,12 @@ func (p *Popover) SetGrid(grid *Grid) *Popover {
 	return p
 }
 
-func (p *Popover) SetFields(fields []core.Field) *Popover {
+func (p *Popover) SetFields(fields []field.Field) *Popover {
 	p.Grid.SetFields(fields)
 	return p
 }
 
-func (p *Popover) GetFields() []core.Field {
+func (p *Popover) GetFields() []field.Field {
 	return p.Grid.GetFields()
 }
 

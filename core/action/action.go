@@ -1,4 +1,4 @@
-package core
+package action
 
 import (
 	"github.com/google/uuid"

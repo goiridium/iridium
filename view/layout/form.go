@@ -1,13 +1,15 @@
 package layout
 
-import "iridium/core"
+import (
+	"iridium/core/field"
+)
 
 type ConcreteForm[T any] struct {
-	Fields []core.Field
+	Fields []field.Field
 	Route  string
 }
 
-func NewConcreteForm[T any](fields []core.Field, route string) ConcreteForm[T] {
+func NewConcreteForm[T any](fields []field.Field, route string) ConcreteForm[T] {
 	return ConcreteForm[T]{
 		Fields: fields,
 		Route:  route,

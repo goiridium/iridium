@@ -1,17 +1,18 @@
 package crud
 
 import (
-	"iridium/core"
+	"iridium/core/page"
+	"iridium/core/resource"
 )
 
 type CreatePage[T any] struct {
-	core.BaseResourcePage[T]
+	resource.BaseResourcePage[T]
 }
 
 func NewCreatePage[T any]() *CreatePage[T] {
 	return &CreatePage[T]{
-		BaseResourcePage: core.BaseResourcePage[T]{
-			BasePage: core.BasePage{
+		BaseResourcePage: resource.BaseResourcePage[T]{
+			BasePage: page.BasePage{
 				Name: "Create",
 				Slug: "create",
 			},

@@ -2,8 +2,9 @@ package table
 
 import (
 	"github.com/a-h/templ"
-	"iridium/core"
 	"iridium/core/driver/database"
+	"iridium/core/resource"
+	"iridium/core/table"
 )
 
 type Table interface {
@@ -11,12 +12,12 @@ type Table interface {
 }
 
 type BaseTable[T any] struct {
-	Resource core.Resource[T]
-	Table    core.Table[T]
+	Resource resource.Resource[T]
+	Table    table.Table[T]
 	Data     database.ListQueryResult
 }
 
-func NewBaseTable[T any](resource core.Resource[T], table core.Table[T], data database.ListQueryResult) *BaseTable[T] {
+func NewBaseTable[T any](resource resource.Resource[T], table table.Table[T], data database.ListQueryResult) *BaseTable[T] {
 	return &BaseTable[T]{
 		Resource: resource,
 		Table:    table,

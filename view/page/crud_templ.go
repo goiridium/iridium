@@ -8,13 +8,13 @@ package page
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "iridium/core"
+import "iridium/core/action"
 
 type CRUDPage[T any] struct {
 	Title          string
 	Description    string
 	HasBreadCrumbs bool
-	Actions        []*core.CoreAction[T]
+	Actions        []*action.CoreAction[T]
 }
 
 func CRUDContent[T any](config CRUDPage[T]) templ.Component {

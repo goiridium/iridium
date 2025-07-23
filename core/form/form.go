@@ -1,7 +1,8 @@
-package core
+package form
 
 import (
 	"iridium/core/context"
+	"iridium/core/field"
 	"net/http"
 )
 
@@ -9,7 +10,7 @@ type BaseForm[T any] struct {
 	Schema *FormTree[context.FieldContext[T]]
 }
 
-func NewForm[T any](fields ...ResolvableField[context.FieldContext[T]]) BaseForm[T] {
+func NewForm[T any](fields ...field.ResolvableField[context.FieldContext[T]]) BaseForm[T] {
 	formTree := NewFormTree(fields)
 	formTree.Populate(fields)
 	return BaseForm[T]{
@@ -21,11 +22,11 @@ func (f *BaseForm[T]) GetSchema() *FormTree[context.FieldContext[T]] {
 	return f.Schema
 }
 
-func (f *BaseForm[T]) GetFlatSchema() map[string]ResolvableField[context.FieldContext[T]] {
+func (f *BaseForm[T]) GetFlatSchema() map[string]field.ResolvableField[context.FieldContext[T]] {
 	return f.Schema.FlattenedPaths()
 }
 
-func (f *BaseForm[T]) Resolve(model T, req *http.Request, data map[string]string) []Field {
+func (f *BaseForm[T]) Resolve(model T, req *http.Request, data map[string]string) []field.Field {
 	return f.Schema.ResolveWithContext(
 		createContext(model, req, data),
 	)

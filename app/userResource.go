@@ -2,9 +2,12 @@ package app
 
 import (
 	"gorm.io/gorm"
-	"iridium/core"
+	"iridium/core/action"
 	"iridium/core/context"
+	"iridium/core/form"
+	"iridium/core/resource"
 	"iridium/core/rules"
+	"iridium/core/table"
 	"iridium/view/components/columns"
 	"iridium/view/components/fields"
 	"iridium/view/components/filters"
@@ -18,30 +21,30 @@ type User struct {
 	Active bool   `json:"active"`
 }
 
-type UserResource core.Resource[User]
+type UserResource resource.Resource[User]
 
 func NewUserResource() UserResource {
-	r := core.NewResource[User]("Users").
+	r := resource.NewResource[User]("Users").
 		SetIcon("users").
-		SetTable(core.NewTable[User](
+		SetTable(table.NewTable[User](
 			columns.NewTextColumn("ID").SetSortable(false),
-			columns.NewTextColumn("Name").SetSearchable(true).SetSearchQuery(func(query *gorm.DB, ctx core.ColumnSearchQueryContext) {
+			columns.NewTextColumn("Name").SetSearchable(true).SetSearchQuery(func(query *gorm.DB, ctx table.ColumnSearchQueryContext) {
 				query.Where("name LIKE ?", ctx.Value)
 			}),
 			columns.NewTextColumn("Email").SetSearchable(true),
 			columns.NewBooleanColumn("Active"),
-		).SetPaginationOptions(core.PaginationOptions{
+		).SetPaginationOptions(table.PaginationOptions{
 			PerPage: 15,
 		}).SetFilters(
-			filters.NewFilter("email").SetQuery(func(query *gorm.DB, ctx core.FilterQueryContext) {
+			filters.NewFilter("email").SetQuery(func(query *gorm.DB, ctx table.FilterQueryContext) {
 				query.Where("email LIKE ?", "%"+ctx.Value+"%")
 			}).SetPinned(true),
 			//filters.NewSelectFilter("HiThere!"),
 		).SetBulkActions(
-			core.NewCoreAction[User]("Joe"),
+			action.NewCoreAction[User]("Joe"),
 		),
 		).
-		SetForm(core.NewForm[User](
+		SetForm(form.NewForm[User](
 			fields.NewFormInput[User]("Name").SetLabel(func(ctx *context.FieldContext[User]) string {
 
 				return "Name"
@@ -59,9 +62,9 @@ func NewUserResource() UserResource {
 			fields.NewFormInput[User]("Active").SetLabel("joe4").SetDefaultValue("Hello"),
 		)).
 		SetHeaderActions(
-			*core.NewCoreAction[User]("create").SetHandler(func(ctx *core.RecordActionContext[User]) {
+			*action.NewCoreAction[User]("create").SetHandler(func(ctx *action.RecordActionContext[User]) {
 				ctx.HXRedirect("/admin/users/create")
-			}).SetLabel(func(ctx *core.RecordActionContext[User]) string {
+			}).SetLabel(func(ctx *action.RecordActionContext[User]) string {
 				return "Create"
 			}),
 		).

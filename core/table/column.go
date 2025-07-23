@@ -1,9 +1,9 @@
-package core
+package table
 
 import (
 	"github.com/a-h/templ"
 	"gorm.io/gorm"
-	"iridium/enum"
+	"iridium/core/enum"
 )
 
 type Column interface {

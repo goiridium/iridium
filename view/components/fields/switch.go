@@ -1,9 +1,11 @@
 package fields
 
-import "iridium/core"
+import (
+	"iridium/core/field"
+)
 
 type Switch struct {
-	core.BaseField
+	field.BaseField
 	active     bool
 	defaultVal bool
 	CheckBox   bool
@@ -11,7 +13,7 @@ type Switch struct {
 
 func NewSwitch(name string) *Switch {
 	return &Switch{
-		BaseField: core.BaseField{
+		BaseField: field.BaseField{
 			Name: name,
 		},
 		active: false,

@@ -1,15 +1,18 @@
 package crud
 
-import "iridium/core"
+import (
+	"iridium/core/page"
+	"iridium/core/resource"
+)
 
 type ViewPage[T any] struct {
-	core.BaseResourcePage[T]
+	resource.BaseResourcePage[T]
 }
 
 func NewViewPage[T any]() *ViewPage[T] {
 	return &ViewPage[T]{
-		BaseResourcePage: core.BaseResourcePage[T]{
-			BasePage: core.BasePage{
+		BaseResourcePage: resource.BaseResourcePage[T]{
+			BasePage: page.BasePage{
 				Name: "View",
 				Slug: "view",
 			},
