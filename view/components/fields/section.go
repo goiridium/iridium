@@ -5,7 +5,7 @@ import (
 )
 
 type Section struct {
-	field.BaseField
+	field.BaseConcreteField
 	title       string
 	description string
 	footer      string
@@ -83,7 +83,7 @@ func (s *Section) IsExpanded() bool {
 
 // Override
 func (s *Section) ColumnSpan(spans interface{}) *Section {
-	s.BaseField.ColumnSpan(spans)
+	s.BaseConcreteField.ColumnSpan(spans)
 	return s
 }
 

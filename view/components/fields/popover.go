@@ -5,7 +5,7 @@ import (
 )
 
 type Popover struct {
-	field.BaseField
+	field.BaseConcreteField
 	Button      *Button
 	Description string
 	Grid        *Grid
@@ -13,7 +13,7 @@ type Popover struct {
 
 func NewPopover(name string) *Popover {
 	return &Popover{
-		BaseField: field.BaseField{
+		BaseConcreteField: field.BaseConcreteField{
 			Name: name,
 		},
 		Button: NewButton("Open").SetStyle(ButtonStyleOutline),
@@ -55,6 +55,6 @@ func (p *Popover) GetButton() *Button {
 }
 
 func (p *Popover) SetAttributes(attributes map[string]any) *Popover {
-	p.BaseField.Attributes = attributes
+	p.BaseConcreteField.Attributes = attributes
 	return p
 }

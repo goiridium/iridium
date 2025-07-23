@@ -9,7 +9,7 @@ import (
 type Table[T any] interface {
 	GetColumns() *collections.OrderedMap[string, Column]
 	GetColumnList() []Column
-	GetBulkActions() []*action.CoreAction[T]
+	GetBulkActions() []*action.ConcreteAction[T]
 	IsPaginated() bool
 	GetPaginationOptions() PaginationOptions
 	GetFilters() *collections.OrderedMap[string, Filters]
@@ -20,7 +20,7 @@ type Table[T any] interface {
 
 type BaseTable[T any] struct {
 	Columns     *collections.OrderedMap[string, Column]
-	BulkActions []*action.CoreAction[T]
+	BulkActions []*action.ConcreteAction[T]
 	Sort        []Sort
 	Filters     *collections.OrderedMap[string, Filters]
 	Pagination  PaginationOptions
@@ -40,7 +40,7 @@ type PaginationOptions struct {
 func NewTable[T any](schema ...Column) *BaseTable[T] {
 	bt := &BaseTable[T]{
 		Columns:     collections.NewOrderedMap[string, Column](),
-		BulkActions: make([]*action.CoreAction[T], 0),
+		BulkActions: make([]*action.ConcreteAction[T], 0),
 		Filters:     collections.NewOrderedMap[string, Filters](),
 		Sort:        make([]Sort, 0),
 	}
@@ -63,11 +63,11 @@ func (t *BaseTable[T]) SetColumns(schema ...Column) *BaseTable[T] {
 	return t
 }
 
-func (t *BaseTable[T]) GetBulkActions() []*action.CoreAction[T] {
+func (t *BaseTable[T]) GetBulkActions() []*action.ConcreteAction[T] {
 	return t.BulkActions
 }
 
-func (t *BaseTable[T]) SetBulkActions(actions ...*action.CoreAction[T]) *BaseTable[T] {
+func (t *BaseTable[T]) SetBulkActions(actions ...*action.ConcreteAction[T]) *BaseTable[T] {
 	t.BulkActions = actions
 	return t
 }

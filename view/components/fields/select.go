@@ -5,14 +5,14 @@ import (
 )
 
 type Select struct {
-	field.BaseField
+	field.BaseConcreteField
 	title   string
 	options map[string]string
 }
 
 func NewSelect(name string) *Select {
 	return &Select{
-		BaseField: field.BaseField{
+		BaseConcreteField: field.BaseConcreteField{
 			Name: name,
 		},
 		title:   "Select",
@@ -27,11 +27,11 @@ func (i *Select) Options(options map[string]string) *Select {
 
 // Override
 func (s *Select) ColumnSpan(spans interface{}) *Select {
-	s.BaseField.ColumnSpan(spans)
+	s.BaseConcreteField.ColumnSpan(spans)
 	return s
 }
 
 func (s *Select) SetAttributes(attributes map[string]any) *Select {
-	s.BaseField.Attributes = attributes
+	s.BaseConcreteField.Attributes = attributes
 	return s
 }

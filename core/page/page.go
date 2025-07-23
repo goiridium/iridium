@@ -22,33 +22,3 @@ func (p *BasePage) GetName() string {
 func (p *BasePage) GetSlug() string {
 	return p.Slug
 }
-
-//func NewCreatePage() *BaseCrudPage {
-//	return &BaseCrudPage{
-//		BasePage: BasePage{
-//			name: "Create",
-//			slug: "create",
-//		},
-//		pageType: enum.CreatePage,
-//	}
-//}
-//
-//func NewEditPage() *BaseCrudPage {
-//	return &BaseCrudPage{
-//		BasePage: BasePage{
-//			name: "Edit",
-//			slug: "edit",
-//		},
-//		pageType: enum.EditPage,
-//	}
-//}
-//
-//func NewViewPage() *BaseCrudPage {
-//	return &BaseCrudPage{
-//		BasePage: BasePage{
-//			name: "View",
-//			slug: "view",
-//		},
-//		pageType: enum.ViewPage,
-//	}
-//}
