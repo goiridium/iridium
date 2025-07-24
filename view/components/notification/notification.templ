@@ -406,15 +406,4 @@ templ NotificationCentre() {
                 </li>
             </template>
         </ul>
-    <script>
-    function testNotification() {
-        window.dispatchEvent(new CustomEvent('notify', {
-            detail: {
-                title: 'Test Notification',
-                description: 'This is a test',
-                type: 'success'
-            }
-        }));
-    }
-    </script>
 }
