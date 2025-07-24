@@ -5,6 +5,7 @@ import (
 	"iridium/app/models"
 	"iridium/core/context"
 	"iridium/core/driver/database"
+	"iridium/core/notification"
 	"iridium/core/page"
 )
 
@@ -22,6 +23,12 @@ func (r *BaseResource[T]) NewCreatePage() *page.FormPage[T] {
 				fmt.Println(result.Error)
 			}
 			fmt.Println(result.RowsAffected)
+			notification.Notify(ctx.Writer, notification.Notification{
+				Title:    "User Created",
+				Type:     "success",
+				Icon:     "AlarmCheck",
+				Position: "bottom-right",
+			})
 		},
 		func(ctx context.FormSubmitContext[T]) map[string]string {
 			return map[string]string{}
