@@ -1,7 +1,6 @@
 package app
 
 import (
-	"gorm.io/gorm"
 	"iridium/app/models"
 	"iridium/core/action"
 	"iridium/core/context"
@@ -11,7 +10,6 @@ import (
 	"iridium/core/table"
 	"iridium/view/components/columns"
 	"iridium/view/components/fields"
-	"iridium/view/components/filters"
 )
 
 type UserResource resource.Resource[models.User]
@@ -19,22 +17,11 @@ type UserResource resource.Resource[models.User]
 func NewUserResource() UserResource {
 	r := resource.NewResource[models.User]("Users").
 		SetIcon("users").
-		SetTable(table.NewTable[models.User](
-			columns.NewTextColumn("ID").SetSortable(false).SetSearchable(false),
-			columns.NewTextColumn("Name").SetSearchable(true).SetSearchQuery(func(query *gorm.DB, ctx context.ColumnSearchQueryContext) {
-				query.Where("name LIKE ?", ctx.Value)
-			}),
-			columns.NewTextColumn("Email").SetSearchable(false),
-			columns.NewBooleanColumn("Active").SetSearchable(false),
-		).SetPaginationOptions(table.PaginationOptions{
-			PerPage: 15,
-		}).SetFilters(
-			filters.NewFilter("email").SetQuery(func(query *gorm.DB, ctx table.FilterQueryContext) {
-				query.Where("email LIKE ?", "%"+ctx.Value+"%")
-			}).SetPinned(true),
-			//filters.NewSelectFilter("HiThere!"),
-		).SetBulkActions(
-			action.NewCoreAction[models.User]("Joe"),
+		SetTable(*table.NewTable[models.User](
+			columns.NewTextColumn[models.User]("ID"),
+			columns.NewTextColumn[models.User]("Name"),
+			columns.NewTextColumn[models.User]("Email"),
+			//columns.NewBooleanColumn("Active")
 		),
 		).
 		SetForm(*form.NewForm[models.User]().
@@ -65,3 +52,28 @@ func NewUserResource() UserResource {
 	r.SetPages(*r.NewViewPage(), *r.NewCreatePage(), *r.NewEditPage())
 	return r
 }
+
+//columns.NewConcreteTextColumn("ID").SetSortable(false).SetSearchable(false),
+//columns.NewConcreteTextColumn("Name").SetSearchable(true).SetSearchQuery(func(query *gorm.DB, ctx context.ColumnSearchQueryContext) {
+//	query.Where("name LIKE ?", ctx.Value)
+//}),
+//columns.NewConcreteTextColumn("Email").SetSearchable(false),
+//columns.NewBooleanColumn("Active").SetSearchable(false),
+
+//SetTable(table.NewConcreteTable[models.User](
+//columns.NewConcreteTextColumn("ID").SetSortable(false).SetSearchable(false),
+//columns.NewConcreteTextColumn("Name").SetSearchable(true).SetSearchQuery(func(query *gorm.DB, ctx context.ColumnSearchQueryContext) {
+//	query.Where("name LIKE ?", ctx.Value)
+//}),
+//columns.NewConcreteTextColumn("Email").SetSearchable(false),
+//columns.NewBooleanColumn("Active").SetSearchable(false),
+//).SetPaginationOptions(table.PaginationOptions{
+//PerPage: 15,
+//}).SetFilters(
+//filters.NewFilter("email").SetQuery(func(query *gorm.DB, ctx table.FilterQueryContext) {
+//	query.Where("email LIKE ?", "%"+ctx.Value+"%")
+//}).SetPinned(true),
+////filters.NewSelectFilter("HiThere!"),
+//).SetBulkActions(
+//action.NewCoreAction[models.User]("Joe"),
+//),

@@ -3,20 +3,27 @@ package columns
 import (
 	"iridium/core/context"
 	"iridium/core/table"
-	"iridium/core/util"
 )
 
-type ResolvableTextColumn[M any, T any] struct {
-	table.ResolvableColumn[M, T]
+type ResolvableTextColumn[M any] struct {
+	table.ResolvableColumn[M, string]
 }
 
-func (tc *ResolvableTextColumn[M, T]) Resolve(context *context.ColumnContext[M]) *TextColumn {
-	return &TextColumn{
-		ConcreteColumn: tc.ResolvableColumn.Resolve(context),
+//func (tc *ResolvableTextColumn[M]) SetState(state any) *ResolvableTextColumn[M] {
+//	util.SetFieldValue(&tc.ResolvableColumn.Cell.State, state)
+//	return tc
+//}
+
+func NewTextColumn[M any](key string) *ResolvableTextColumn[M] {
+	return &ResolvableTextColumn[M]{
+		ResolvableColumn: table.ResolvableColumn[M, string]{
+			Key: key,
+		},
 	}
 }
 
-func (tc *ResolvableTextColumn[M, T]) SetState(state any) *ResolvableTextColumn[M, T] {
-	util.SetFieldValue(&tc.Cell.State, state)
-	return tc
+func (tc *ResolvableTextColumn[M]) Resolve(context *context.ColumnContext) table.Column {
+	return &TextColumn{
+		ConcreteColumn: tc.ResolvableColumn.Resolve(context),
+	}
 }

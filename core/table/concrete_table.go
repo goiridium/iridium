@@ -38,7 +38,7 @@ type PaginationOptions struct {
 	Page    int
 }
 
-func NewTable[T any](schema ...Column) *ConcreteTable[T] {
+func NewConcreteTable[T any](schema ...Column) *ConcreteTable[T] {
 	bt := &ConcreteTable[T]{
 		Columns:     collections.NewOrderedMap[string, Column](),
 		BulkActions: make([]*action.ConcreteAction[T], 0),

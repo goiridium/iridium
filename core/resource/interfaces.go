@@ -20,7 +20,7 @@ type ResourcePageProvider[T any] interface {
 
 type Resource[T any] interface {
 	ResourceInterface
-	GetTable() table.Table[T]
+	GetTable() table.ResolvableTable[T]
 	GetForm() form.ResolvableForm[T]
 	GetHeaderActions() []action.ConcreteAction[T]
 	GetPages() []page.FormPage[T]

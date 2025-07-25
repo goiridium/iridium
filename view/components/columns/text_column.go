@@ -10,7 +10,7 @@ type TextColumn struct {
 	table.ConcreteColumn
 }
 
-func NewTextColumn(key string) *TextColumn {
+func NewConcreteTextColumn(key string) *TextColumn {
 	return &TextColumn{
 		ConcreteColumn: *table.NewColumn(key),
 	}
