@@ -72,31 +72,42 @@ func ListQuery[T any](resolvableTable table.ResolvableTable[T], ctx *context.Col
 
 	// Query the database
 	perPage := ctx.TableRequest.PerPage
-	results, totalCount := QueryBuilder[T](resolvedTable, rawColumns, ctx)
+	queryBuilderResult, err := QueryBuilder[T](resolvedTable, rawColumns, ctx)
+	if err != nil {
+		panic(err)
+	}
 
 	// Prepare the final result structure
 	queryResult := NewListQueryResult()
-	queryResult.Count = totalCount
+	queryResult.Count = queryBuilderResult.Count
 	queryResult.Page = int64(ctx.TableRequest.Page)
 	queryResult.Limit = perPage
-	queryResult.Limit = ctx.TableRequest.PerPage
 	//queryResult.Page = t.GetPaginationOptions().Page
 	queryResult.Columns = rawColumns // The columns that were actually queried, including ID
 
 	// Use reflection to iterate through the results
-	resultsValue := reflect.ValueOf(results).Elem()
-	for i := 0; i < resultsValue.Len(); i++ {
-		record := resultsValue.Index(i)
+	for _, model := range queryBuilderResult.Models {
 		var rowData []string
 		var rowID uint
 
+		// Get reflection value of the model
+		modelValue := reflect.ValueOf(model)
+
+		// Handle pointer types
+		if modelValue.Kind() == reflect.Ptr {
+			if modelValue.IsNil() {
+				continue // Skip nil pointers
+			}
+			modelValue = modelValue.Elem()
+		}
+
 		// Get the ID
-		idField := record.FieldByName("ID")
+		idField := modelValue.FieldByName("ID")
 		if idField.IsValid() && idField.CanInterface() {
 			if id, ok := idField.Interface().(uint); ok {
 				rowID = id
 			} else {
-				// Handle cases where ID might be int, int64 etc. if your model uses different types
+				// Handle cases where ID might be int, int64 etc.
 				if id64, ok := idField.Interface().(int64); ok {
 					rowID = uint(id64)
 				} else if idInt, ok := idField.Interface().(int); ok {
@@ -111,17 +122,32 @@ func ListQuery[T any](resolvableTable table.ResolvableTable[T], ctx *context.Col
 			if colName == "ID" && !idColumnExists {
 				continue
 			}
-			fieldValue := record.FieldByName(colName)
+
+			fieldValue := modelValue.FieldByName(colName)
 			var strValue string
+
 			if fieldValue.IsValid() && fieldValue.CanInterface() {
-				strValue = fmt.Sprintf("%v", stateCallbacks[colName](ctx, fieldValue.Interface()))
+				// Apply state callback if it exists for this column
+				if callback, exists := stateCallbacks[colName]; exists {
+					modelCtx := &context.TableCellContext[T]{
+						ColumnContext: *ctx,
+						Model:         model,
+						Value:         fieldValue.Interface(),
+					}
+					strValue = fmt.Sprintf("%v", callback(modelCtx))
+				} else {
+					// No callback, just convert to string
+					strValue = fmt.Sprintf("%v", fieldValue.Interface())
+				}
 			} else {
 				strValue = ""
 			}
 			rowData = append(rowData, strValue)
 		}
+
 		queryResult.Rows = append(queryResult.Rows, ListQueryResultRow{ID: rowID, Data: rowData})
 	}
+
 	return queryResult
 }
 
@@ -162,14 +188,22 @@ func FieldQuery[T any](selectRows []string, id string) (map[string]string, error
 	return data, nil
 }
 
-func QueryBuilder[T any](t table.ConcreteTable[T], rawColumns []string, ctx *context.ColumnContext) (any, int64) {
+type QueryResult[T any] struct {
+	Models []T
+	Count  int64
+}
+
+func QueryBuilder[T any](t table.ConcreteTable[T], rawColumns []string, ctx *context.ColumnContext) (*QueryResult[T], error) {
 	requestData := ctx.TableRequest
 	var zero T
 	modelType := reflect.TypeOf(zero)
 	results := reflect.New(reflect.SliceOf(modelType)).Interface()
 
-	query := DB.Select(rawColumns)
-	countQuery := DB.Find(results)
+	// Result models
+	models := make([]T, 0)
+
+	dataQuery := DB.Model(&zero)
+	countQuery := DB.Model(&zero)
 
 	// Apply filters
 	for _, filterData := range requestData.Filters {
@@ -185,7 +219,7 @@ func QueryBuilder[T any](t table.ConcreteTable[T], rawColumns []string, ctx *con
 			Value: filterData.Value,
 		}
 		filterQuery := filter.GetQuery()
-		filterQuery(query, filterContext)
+		filterQuery(dataQuery, filterContext)
 		filterQuery(countQuery, filterContext)
 	}
 
@@ -217,7 +251,7 @@ func QueryBuilder[T any](t table.ConcreteTable[T], rawColumns []string, ctx *con
 			}
 
 			if !first { // Only apply if we added at least one condition
-				query.Where(orQuery)
+				dataQuery.Where(orQuery)
 				countQuery.Where(orQuery)
 			}
 		}
@@ -236,19 +270,25 @@ func QueryBuilder[T any](t table.ConcreteTable[T], rawColumns []string, ctx *con
 			Value: sortData.Direction,
 		}
 		sortQuery := sort.GetSortQuery()
-		sortQuery(query, sortContext)
+		sortQuery(dataQuery, sortContext)
 	}
 
-	query.Debug().Find(results)
+	dataQuery.Debug().Find(results)
 
 	var totalCount int64
 	countQuery.Count(&totalCount)
 
-	query.Offset(requestData.PerPage * (requestData.Page - 1)).
-		Limit(requestData.PerPage).
-		Find(results)
+	offset := requestData.PerPage * (requestData.Page - 1)
+	limit := requestData.PerPage
 
-	return results, totalCount
+	if err := dataQuery.Offset(offset).Limit(limit).Find(&models).Error; err != nil {
+		return nil, fmt.Errorf("failed to execute query: %w", err)
+	}
+
+	return &QueryResult[T]{
+		Models: models,
+		Count:  totalCount,
+	}, nil
 }
 
 func GetDBFields[T any]() map[string]bool {

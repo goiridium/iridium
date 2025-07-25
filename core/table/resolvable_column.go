@@ -21,7 +21,7 @@ type ResolvableColumn[M any, T any] struct {
 }
 
 type ResolvableCell[M any, T any] struct {
-	State      func(cellContext context.TableCellContext[M]) T
+	State      func(cellContext *context.TableCellContext[M]) T
 	Attributes util.Resolvable[context.TableCellContext[M], templ.Attributes]
 }
 
@@ -49,6 +49,10 @@ func (rc *ResolvableColumn[M, T]) GetKey() string {
 
 func (rc *ResolvableColumn[M, T]) IsHidden(context *context.ColumnContext) bool {
 	return rc.Hidden.Get(context)
+}
+
+func (rc *ResolvableColumn[M, T]) GetStateCallback() func(context *context.TableCellContext[M]) T {
+	return rc.Cell.State
 }
 
 //func (rc *ResolvableColumn[M,T]) GetColumnList() {
