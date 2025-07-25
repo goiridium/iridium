@@ -6,7 +6,6 @@ import (
 	"iridium/core/context"
 	"iridium/core/enum"
 	"iridium/core/table"
-	"iridium/network/request"
 	"reflect"
 	"strconv"
 	"strings"
@@ -47,15 +46,15 @@ func NewListQueryResult() ListQueryResult {
 	}
 }
 
-func getRawColumns(columns []table.Column) ([]string, bool) {
+func getRawColumns(columns []string) ([]string, bool) {
 	var rawColumns []string
 	// Always ensure 'ID' is part of the selected columns, even if not explicitly defined in GetColumns
 	idColumnExists := false
 	for _, column := range columns {
-		if column.GetKey() == "ID" {
+		if column == "ID" {
 			idColumnExists = true
 		}
-		rawColumns = append(rawColumns, column.GetKey())
+		rawColumns = append(rawColumns, column)
 	}
 
 	if !idColumnExists {
@@ -65,20 +64,22 @@ func getRawColumns(columns []table.Column) ([]string, bool) {
 	return rawColumns, idColumnExists
 }
 
-func ListQuery[T any](t table.Table[T], requestData *request.TableRequest) ListQueryResult {
-	columns := t.GetColumnList()
+func ListQuery[T any](resolvableTable table.ResolvableTable[T], ctx *context.ColumnContext) ListQueryResult {
+	resolvedTable := resolvableTable.Resolve(ctx)
+	stateCallbacks := resolvableTable.GetStateCallbacks()
+	columns := resolvedTable.GetColumnList()
 	rawColumns, idColumnExists := getRawColumns(columns)
 
 	// Query the database
-	perPage := t.GetPaginationOptions().PerPage
-	results, totalCount := QueryBuilder[T](t, rawColumns, requestData)
+	perPage := ctx.TableRequest.PerPage
+	results, totalCount := QueryBuilder[T](resolvedTable, rawColumns, ctx)
 
 	// Prepare the final result structure
 	queryResult := NewListQueryResult()
 	queryResult.Count = totalCount
-	queryResult.Page = int64(requestData.Page)
+	queryResult.Page = int64(ctx.TableRequest.Page)
 	queryResult.Limit = perPage
-	queryResult.Limit = t.GetPaginationOptions().PerPage
+	queryResult.Limit = ctx.TableRequest.PerPage
 	//queryResult.Page = t.GetPaginationOptions().Page
 	queryResult.Columns = rawColumns // The columns that were actually queried, including ID
 
@@ -113,7 +114,7 @@ func ListQuery[T any](t table.Table[T], requestData *request.TableRequest) ListQ
 			fieldValue := record.FieldByName(colName)
 			var strValue string
 			if fieldValue.IsValid() && fieldValue.CanInterface() {
-				strValue = fmt.Sprintf("%v", fieldValue.Interface())
+				strValue = fmt.Sprintf("%v", stateCallbacks[colName](ctx, fieldValue.Interface()))
 			} else {
 				strValue = ""
 			}
@@ -161,7 +162,8 @@ func FieldQuery[T any](selectRows []string, id string) (map[string]string, error
 	return data, nil
 }
 
-func QueryBuilder[T any](t table.Table[T], rawColumns []string, requestData *request.TableRequest) (any, int64) {
+func QueryBuilder[T any](t table.ConcreteTable[T], rawColumns []string, ctx *context.ColumnContext) (any, int64) {
+	requestData := ctx.TableRequest
 	var zero T
 	modelType := reflect.TypeOf(zero)
 	results := reflect.New(reflect.SliceOf(modelType)).Interface()

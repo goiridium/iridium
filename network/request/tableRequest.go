@@ -2,7 +2,6 @@ package request
 
 import (
 	"iridium/core/enum"
-	"iridium/core/table"
 	"iridium/network/helpers"
 	"net/http"
 	"strconv"
@@ -11,26 +10,31 @@ import (
 
 type TableRequest struct {
 	Filters []TableFilter
-	Sort    []table.Sort
+	Sort    []TableSort
 	Page    int
 	PerPage int
 	Search  string
 }
 
-type TableFilter struct {
-	Name   string
-	Value  string
-	Filter table.Filter // your core.Filter field if needed
+type TableSort struct {
+	Column    string
+	Direction enum.SortIconDirection
 }
 
-func NewTableRequest(r *http.Request) *TableRequest {
+type TableFilter struct {
+	Name  string
+	Value string
+	//Filter table.Filter // your core.Filter field if needed
+}
+
+func NewTableRequest(r *http.Request) TableRequest {
 	query := r.URL.Query()
 
-	tr := &TableRequest{
+	tr := TableRequest{
 		Page:    1,
 		PerPage: 10,
 		Filters: make([]TableFilter, 0),
-		Sort:    make([]table.Sort, 0),
+		Sort:    make([]TableSort, 0),
 	}
 
 	// Filters
@@ -47,7 +51,7 @@ func NewTableRequest(r *http.Request) *TableRequest {
 		if strings.HasPrefix(key, "sort[") && strings.HasSuffix(key, "]") {
 			if len(values) > 0 {
 				name := helpers.UnWrapSortName(key)
-				tr.Sort = append(tr.Sort, table.Sort{
+				tr.Sort = append(tr.Sort, TableSort{
 					Column:    name,
 					Direction: enum.SortDirectionFromKey(values[0]),
 				})

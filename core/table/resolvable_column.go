@@ -11,6 +11,7 @@ import (
 type ResolvableColumn[M any, T any] struct {
 	Key         string
 	Label       util.Resolvable[context.ColumnContext, string]
+	Hidden      util.Resolvable[context.ColumnContext, bool]
 	Sortable    util.Resolvable[context.ColumnContext, bool]
 	SortQuery   func(query *gorm.DB, ctx context.ColumnSortQueryContext)
 	Searchable  util.Resolvable[context.ColumnContext, bool]
@@ -45,3 +46,11 @@ func (rc *ResolvableColumn[M, T]) Resolve(context *context.ColumnContext) Concre
 func (rc *ResolvableColumn[M, T]) GetKey() string {
 	return rc.Key
 }
+
+func (rc *ResolvableColumn[M, T]) IsHidden(context *context.ColumnContext) bool {
+	return rc.Hidden.Get(context)
+}
+
+//func (rc *ResolvableColumn[M,T]) GetColumnList() {
+//
+//}

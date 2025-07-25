@@ -3,6 +3,7 @@ package network
 import (
 	"context"
 	"iridium/core"
+	iridiumContext "iridium/core/context"
 	"iridium/core/driver/database"
 	"iridium/core/resource"
 	"iridium/network/request"
@@ -70,8 +71,8 @@ func handleTableData[T any](resource resource.Resource[T]) func(http.ResponseWri
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
-		requestData := request.NewTableRequest(r)
-		data := database.ListQuery(resource.GetTable(), requestData)
+		ctx := iridiumContext.NewColumnContext(r, w, request.NewTableRequest(r))
+		data := database.ListQuery(resource.GetTable(), ctx)
 
 		component := table.NewBaseTable[T](resource, resource.GetTable(), data).Component()
 		err := component.Render(r.Context(), w)

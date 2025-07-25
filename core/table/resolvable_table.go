@@ -7,7 +7,7 @@ import (
 )
 
 type ResolvableTable[M any] struct {
-	Columns     *collections.OrderedMap[string, IResolvableColumn]
+	Columns     *collections.OrderedMap[string, IResolvableColumn[M]]
 	BulkActions []*action.ConcreteAction[M]
 	Sort        []Sort
 	Filters     *collections.OrderedMap[string, Filters]
@@ -15,8 +15,8 @@ type ResolvableTable[M any] struct {
 	Paginate    bool
 }
 
-func NewTable[M any](columns ...IResolvableColumn) *ResolvableTable[M] {
-	var columnMap collections.OrderedMap[string, IResolvableColumn]
+func NewTable[M any](columns ...IResolvableColumn[M]) *ResolvableTable[M] {
+	var columnMap collections.OrderedMap[string, IResolvableColumn[M]]
 	for _, column := range columns {
 		columnMap.Set(column.GetKey(), column)
 	}
@@ -29,7 +29,7 @@ func NewTable[M any](columns ...IResolvableColumn) *ResolvableTable[M] {
 	}
 }
 
-func (rt *ResolvableTable[M]) SetColumns(schema ...IResolvableColumn) *ResolvableTable[M] {
+func (rt *ResolvableTable[M]) SetColumns(schema ...IResolvableColumn[M]) *ResolvableTable[M] {
 	for _, column := range schema {
 		rt.Columns.Set(column.GetKey(), column)
 	}
@@ -39,10 +39,29 @@ func (rt *ResolvableTable[M]) SetColumns(schema ...IResolvableColumn) *Resolvabl
 func (rt *ResolvableTable[M]) Resolve(context *context.ColumnContext) ConcreteTable[M] {
 	var columns collections.OrderedMap[string, Column]
 	for _, pair := range rt.Columns.Items() {
+		if pair.Value.IsHidden() {
+			continue
+		}
 		columns.Set(pair.Key, pair.Value.Resolve(context))
 	}
 
 	return ConcreteTable[M]{
 		Columns: &columns,
 	}
+}
+
+func (rt *ResolvableTable[M]) GetStateCallbacks() map[string]func(ctx *context.TableCellContext[M], value any) any {
+	var m = map[string]func(ctx *context.TableCellContext[M], value any) any{}
+	for _, column := range rt.Columns.Values() {
+		m[column.GetKey()] = column.GetStateCallback()
+	}
+	return m
+}
+
+func (rt *ResolvableTable[M]) GetColumnList(ctx context.ColumnContext) []string {
+	var columnList = make([]string, 0)
+	for _, key := range rt.Columns.Keys() {
+		columnList = append(columnList, key)
+	}
+	return columnList
 }
