@@ -4,7 +4,7 @@ import "iridium/core/context"
 
 type IResolvableColumn[M any] interface {
 	GetKey() string
-	IsHidden() bool
-	GetStateCallback() func(ctx *context.TableCellContext[M], value any) any
+	IsHidden(context *context.ColumnContext) bool
+	GetStateCallback() func(ctx *context.TableCellContext[M]) any
 	Resolve(context *context.ColumnContext) Column
 }

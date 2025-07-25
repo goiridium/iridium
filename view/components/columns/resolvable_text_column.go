@@ -27,3 +27,8 @@ func (tc *ResolvableTextColumn[M]) Resolve(context *context.ColumnContext) table
 		ConcreteColumn: tc.ResolvableColumn.Resolve(context),
 	}
 }
+
+func (tc *ResolvableTextColumn[M]) SetStateCallback(callback func(context *context.TableCellContext[M]) string) *ResolvableTextColumn[M] {
+	tc.Cell.State = callback
+	return tc
+}

@@ -39,7 +39,7 @@ func (rt *ResolvableTable[M]) SetColumns(schema ...IResolvableColumn[M]) *Resolv
 func (rt *ResolvableTable[M]) Resolve(context *context.ColumnContext) ConcreteTable[M] {
 	var columns collections.OrderedMap[string, Column]
 	for _, pair := range rt.Columns.Items() {
-		if pair.Value.IsHidden() {
+		if pair.Value.IsHidden(context) {
 			continue
 		}
 		columns.Set(pair.Key, pair.Value.Resolve(context))
@@ -50,8 +50,8 @@ func (rt *ResolvableTable[M]) Resolve(context *context.ColumnContext) ConcreteTa
 	}
 }
 
-func (rt *ResolvableTable[M]) GetStateCallbacks() map[string]func(ctx *context.TableCellContext[M], value any) any {
-	var m = map[string]func(ctx *context.TableCellContext[M], value any) any{}
+func (rt *ResolvableTable[M]) GetStateCallbacks() map[string]func(ctx *context.TableCellContext[M]) any {
+	var m = map[string]func(ctx *context.TableCellContext[M]) any{}
 	for _, column := range rt.Columns.Values() {
 		m[column.GetKey()] = column.GetStateCallback()
 	}
