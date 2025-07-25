@@ -17,18 +17,62 @@ type ResolvableColumn[M any, T any] struct {
 	Searchable  util.Resolvable[context.ColumnContext, bool]
 	SearchQuery func(query *gorm.DB, ctx context.ColumnSearchQueryContext)
 	Attributes  util.Resolvable[context.ColumnContext, templ.Attributes]
-	Cell        ResolvableCell[M, T]
+
+	// Type-erased functions that are set by the constructor
+	ProcessValue   func(model M, rawValue any, columnCtx context.ColumnContext) any
+	CellAttributes func(model M, rawValue any, columnCtx context.ColumnContext) templ.Attributes
+
+	// Internal storage for the typed functions (private)
+	StateFunc      func(ctx *context.TableCellContext[M, T]) T
+	attributesFunc util.Resolvable[context.TableCellContext[M, T], templ.Attributes]
 }
 
-type ResolvableCell[M any, T any] struct {
-	State      func(cellContext *context.TableCellContext[M]) T
-	Attributes util.Resolvable[context.TableCellContext[M], templ.Attributes]
-}
-
-func NewResolveableColumn[M any, T any](key string) *ResolvableColumn[M, T] {
-	return &ResolvableColumn[M, T]{
+func NewResolvableColumn[M any, T any](key string) *ResolvableColumn[M, T] {
+	col := &ResolvableColumn[M, T]{
 		Key: key,
 	}
+
+	col.ProcessValue = func(model M, rawValue any, columnCtx context.ColumnContext) any {
+		if typedValue, ok := rawValue.(T); ok {
+			typedContext := &context.TableCellContext[M, T]{
+				ColumnContext: columnCtx,
+				Model:         model,
+				Value:         typedValue,
+			}
+
+			if col.StateFunc != nil {
+				return col.StateFunc(typedContext)
+			}
+		}
+		return rawValue
+	}
+
+	col.CellAttributes = func(model M, rawValue any, columnCtx context.ColumnContext) templ.Attributes {
+		if typedValue, ok := rawValue.(T); ok {
+			typedContext := &context.TableCellContext[M, T]{
+				ColumnContext: columnCtx,
+				Model:         model,
+				Value:         typedValue,
+			}
+
+			if col.attributesFunc.Get(typedContext) != nil {
+				return col.attributesFunc.Get(typedContext)
+			}
+		}
+		return templ.Attributes{}
+	}
+
+	return col
+}
+
+func (c *ResolvableColumn[M, T]) SetState(stateFunc func(ctx *context.TableCellContext[M, T]) T) *ResolvableColumn[M, T] {
+	c.StateFunc = stateFunc
+	return c
+}
+
+func (c *ResolvableColumn[M, T]) SetCellAttributes(attributesFunc util.Resolvable[context.TableCellContext[M, T], templ.Attributes]) *ResolvableColumn[M, T] {
+	c.attributesFunc = attributesFunc
+	return c
 }
 
 func (rc *ResolvableColumn[M, T]) Resolve(context *context.ColumnContext) ConcreteColumn {
@@ -51,8 +95,8 @@ func (rc *ResolvableColumn[M, T]) IsHidden(context *context.ColumnContext) bool 
 	return rc.Hidden.Get(context)
 }
 
-func (rc *ResolvableColumn[M, T]) GetStateCallback() func(context *context.TableCellContext[M]) T {
-	return rc.Cell.State
+func (rb *ResolvableColumn[M, T]) GetProcessValue() func(model M, rawValue any, columnCtx context.ColumnContext) any {
+	return rb.ProcessValue
 }
 
 //func (rc *ResolvableColumn[M,T]) GetColumnList() {

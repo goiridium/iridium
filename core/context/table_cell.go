@@ -1,7 +1,7 @@
 package context
 
-type TableCellContext[M any] struct {
+type TableCellContext[M any, T any] struct {
 	ColumnContext
 	Model M
-	Value any
+	Value T
 }

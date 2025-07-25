@@ -28,7 +28,8 @@ func (tc *ResolvableTextColumn[M]) Resolve(context *context.ColumnContext) table
 	}
 }
 
-func (tc *ResolvableTextColumn[M]) SetStateCallback(callback func(context *context.TableCellContext[M]) string) *ResolvableTextColumn[M] {
-	tc.Cell.State = callback
-	return tc
+func (c *ResolvableTextColumn[M]) SetState(stateFunc func(ctx *context.TableCellContext[M, string]) string) *ResolvableTextColumn[M] {
+	// Store the user's typed callback in the private field
+	c.StateFunc = stateFunc
+	return c // Return self for method chaining
 }

@@ -66,7 +66,6 @@ func getRawColumns(columns []string) ([]string, bool) {
 
 func ListQuery[T any](resolvableTable table.ResolvableTable[T], ctx *context.ColumnContext) ListQueryResult {
 	resolvedTable := resolvableTable.Resolve(ctx)
-	stateCallbacks := resolvableTable.GetStateCallbacks()
 	columns := resolvedTable.GetColumnList()
 	rawColumns, idColumnExists := getRawColumns(columns)
 
@@ -128,15 +127,10 @@ func ListQuery[T any](resolvableTable table.ResolvableTable[T], ctx *context.Col
 
 			if fieldValue.IsValid() && fieldValue.CanInterface() {
 				// Apply state callback if it exists for this column
-				if callback, exists := stateCallbacks[colName]; exists {
-					modelCtx := &context.TableCellContext[T]{
-						ColumnContext: *ctx,
-						Model:         model,
-						Value:         fieldValue.Interface(),
-					}
-					strValue = fmt.Sprintf("%v", callback(modelCtx))
+				if column, ok := resolvableTable.GetColumns().Get(colName); ok != false {
+					processedValue := column.GetProcessValue()(model, fieldValue.Interface(), *ctx)
+					strValue = fmt.Sprintf("%v", processedValue)
 				} else {
-					// No callback, just convert to string
 					strValue = fmt.Sprintf("%v", fieldValue.Interface())
 				}
 			} else {
