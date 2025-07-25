@@ -15,9 +15,14 @@ type ResolvableTable[M any] struct {
 	Paginate    bool
 }
 
-func NewResolvableTable[M any]() *ResolvableTable[M] {
+func NewTable[M any](columns ...IResolvableColumn) *ResolvableTable[M] {
+	var columnMap collections.OrderedMap[string, IResolvableColumn]
+	for _, column := range columns {
+		columnMap.Set(column.GetKey(), column)
+	}
+
 	return &ResolvableTable[M]{
-		Columns:     collections.NewOrderedMap[string, IResolvableColumn](),
+		Columns:     &columnMap,
 		BulkActions: make([]*action.ConcreteAction[M], 0),
 		Filters:     collections.NewOrderedMap[string, Filters](),
 		Sort:        make([]Sort, 0),

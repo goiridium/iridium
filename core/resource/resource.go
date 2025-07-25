@@ -15,7 +15,7 @@ type BaseResource[T any] struct {
 	name          string
 	slug          string
 	icon          string
-	table         table.Table[T]
+	table         table.ResolvableTable[T]
 	form          form.ResolvableForm[T]
 	headerActions []action.ConcreteAction[T]
 	pages         []page.FormPage[T]
@@ -38,11 +38,11 @@ func (r *BaseResource[T]) GetModel() interface{}                        { return
 func (r *BaseResource[T]) GetName() string                              { return r.name }
 func (r *BaseResource[T]) GetSlug() string                              { return r.slug }
 func (r *BaseResource[T]) GetIcon() string                              { return r.icon }
-func (r *BaseResource[T]) GetTable() table.Table[T]                     { return r.table }
+func (r *BaseResource[T]) GetTable() table.ResolvableTable[T]           { return r.table }
 func (r *BaseResource[T]) GetForm() form.ResolvableForm[T]              { return r.form }
 func (r *BaseResource[T]) GetHeaderActions() []action.ConcreteAction[T] { return r.headerActions }
 
-func (r *BaseResource[T]) SetTable(table table.Table[T]) *BaseResource[T] {
+func (r *BaseResource[T]) SetTable(table table.ResolvableTable[T]) *BaseResource[T] {
 	r.table = table
 	return r
 }
@@ -67,9 +67,10 @@ func (r *BaseResource[T]) SetIcon(icon string) *BaseResource[T] {
 	return r
 }
 
+// TODO - FIX & Update. This implementation is wrong
 func (r *BaseResource[T]) HasOneSearchableField() bool {
-	for _, columm := range r.table.GetColumns().Values() {
-		if columm.GetSearchable() {
+	for _, columm := range r.table.Columns.Values() {
+		if columm.GetKey() == "" {
 			return true
 		}
 	}

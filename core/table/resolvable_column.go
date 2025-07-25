@@ -20,7 +20,7 @@ type ResolvableColumn[M any, T any] struct {
 }
 
 type ResolvableCell[M any, T any] struct {
-	State      func(cellContext context.TableCellContext[M], value T) T
+	State      func(cellContext context.TableCellContext[M]) T
 	Attributes util.Resolvable[context.TableCellContext[M], templ.Attributes]
 }
 
@@ -40,4 +40,8 @@ func (rc *ResolvableColumn[M, T]) Resolve(context *context.ColumnContext) Concre
 		SearchQuery: rc.SearchQuery,
 		Width:       "w-4",
 	}
+}
+
+func (rc *ResolvableColumn[M, T]) GetKey() string {
+	return rc.Key
 }
