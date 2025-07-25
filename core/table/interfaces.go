@@ -2,7 +2,9 @@ package table
 
 import "iridium/core/context"
 
-type IResolvableColumn interface {
+type IResolvableColumn[M any] interface {
 	GetKey() string
+	IsHidden() bool
+	GetStateCallback() func(ctx *context.TableCellContext[M], value any) any
 	Resolve(context *context.ColumnContext) Column
 }
