@@ -21,7 +21,7 @@ func NewUserResource() UserResource {
 		SetIcon("users").
 		SetTable(table.NewTable[models.User](
 			columns.NewTextColumn("ID").SetSortable(false).SetSearchable(false),
-			columns.NewTextColumn("Name").SetSearchable(true).SetSearchQuery(func(query *gorm.DB, ctx table.ColumnSearchQueryContext) {
+			columns.NewTextColumn("Name").SetSearchable(true).SetSearchQuery(func(query *gorm.DB, ctx context.ColumnSearchQueryContext) {
 				query.Where("name LIKE ?", ctx.Value)
 			}),
 			columns.NewTextColumn("Email").SetSearchable(false),

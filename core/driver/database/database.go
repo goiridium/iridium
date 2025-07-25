@@ -3,6 +3,7 @@ package database
 import (
 	"fmt"
 	"gorm.io/gorm"
+	"iridium/core/context"
 	"iridium/core/enum"
 	"iridium/core/table"
 	"iridium/network/request"
@@ -195,7 +196,7 @@ func QueryBuilder[T any](t table.Table[T], rawColumns []string, requestData *req
 			first := true
 			for _, column := range t.GetColumns().Values() {
 				if column.GetSearchable() {
-					searchContext := table.ColumnSearchQueryContext{
+					searchContext := context.ColumnSearchQueryContext{
 						Name:  column.GetKey(),
 						Value: requestData.Search,
 					}
@@ -228,7 +229,7 @@ func QueryBuilder[T any](t table.Table[T], rawColumns []string, requestData *req
 		if !ok {
 			continue
 		}
-		sortContext := table.ColumnSortQueryContext{
+		sortContext := context.ColumnSortQueryContext{
 			Name:  sortData.Column,
 			Value: sortData.Direction,
 		}
