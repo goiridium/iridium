@@ -65,3 +65,7 @@ func (rt *ResolvableTable[M]) GetColumnList(ctx context.ColumnContext) []string 
 	}
 	return columnList
 }
+
+func (rt *ResolvableTable[M]) GetColumns() *collections.OrderedMap[string, IResolvableColumn[M]] {
+	return rt.Columns
+}

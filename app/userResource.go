@@ -18,7 +18,9 @@ func NewUserResource() UserResource {
 	r := resource.NewResource[models.User]("Users").
 		SetIcon("users").
 		SetTable(*table.NewTable[models.User](
-			columns.NewTextColumn[models.User]("ID"),
+			columns.NewTextColumn[models.User]("ID").SetState(func(ctx *context.TableCellContext[models.User, string]) string {
+				return ctx.Value + "whatever!"
+			}),
 			columns.NewTextColumn[models.User]("Name"),
 			columns.NewTextColumn[models.User]("Email"),
 			//columns.NewBooleanColumn("Active")
