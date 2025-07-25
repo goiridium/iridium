@@ -20,6 +20,14 @@ func (om *OrderedMap[K, V]) Set(key K, value V) {
 	om.values[key] = value
 }
 
+func (om *OrderedMap[K, V]) Items() []Pair[K, V] {
+	items := make([]Pair[K, V], 0, len(om.keys))
+	for _, k := range om.keys {
+		items = append(items, Pair[K, V]{Key: k, Value: om.values[k]})
+	}
+	return items
+}
+
 // Get returns the value for the key and whether it exists.
 func (om *OrderedMap[K, V]) Get(key K) (V, bool) {
 	val, ok := om.values[key]
