@@ -7,6 +7,7 @@ import (
 	"iridium/core/driver"
 	"iridium/core/enum"
 	"iridium/core/table"
+	"iridium/core/util"
 	"reflect"
 	"strconv"
 	"strings"
@@ -117,6 +118,19 @@ func (d *GormDriver[T]) FindByID(id string) (*T, error) {
 		return nil, err
 	}
 	return &result, nil
+}
+
+func (d *GormDriver[T]) FindByIDRaw(id string) (map[string]string, error) {
+	model, err := d.FindByID(id)
+	if err != nil {
+		return nil, err
+	}
+	var value map[string]string
+	value, err = util.StructToMap(model)
+	if err != nil {
+		return nil, err
+	}
+	return value, nil
 }
 
 func (d *GormDriver[T]) Create(data map[string]interface{}) (*T, error) {

@@ -5,6 +5,7 @@ import (
 	"iridium/core/context"
 	"iridium/core/driver"
 	"iridium/core/table"
+	"iridium/core/util"
 	"reflect"
 )
 
@@ -60,6 +61,19 @@ func (d *ArrayDriver[T]) FindByID(id string) (*T, error) {
 		}
 	}
 	return nil, fmt.Errorf("item with ID %s not found", id)
+}
+
+func (d *ArrayDriver[T]) FindByIDRaw(id string) (map[string]string, error) {
+	model, err := d.FindByID(id)
+	if err != nil {
+		return nil, err
+	}
+	var value map[string]string
+	value, err = util.StructToMap(model)
+	if err != nil {
+		return nil, err
+	}
+	return value, nil
 }
 
 func (d *ArrayDriver[T]) Create(data map[string]interface{}) (*T, error) {
@@ -211,7 +225,10 @@ func (d *ArrayDriver[T]) applyPagination(data []T, ctx *context.ColumnContext) [
 func (d *ArrayDriver[T]) convertToRow(item T, table table.ResolvableTable[T], ctx *context.ColumnContext) driver.ListQueryResultRow {
 	// Convert item to row format
 	// Implementation similar to your existing code
-	return driver.ListQueryResultRow{}
+	return driver.ListQueryResultRow{
+		ID:   "1",
+		Data: []string{"1234", "543453"},
+	}
 }
 
 // Register the driver

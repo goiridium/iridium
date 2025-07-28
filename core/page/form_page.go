@@ -58,6 +58,12 @@ func (fp *FormPage[T]) RunActionCallback() http.HandlerFunc {
 			Writer:  w,
 		}
 		data := helpers.GetFormParams(ctx.Writer, ctx.Request)
+		passed := fp.Form.Validate(ctx.Model, ctx.Request, data)
+		if !passed {
+			w.WriteHeader(http.StatusBadRequest)
+			w.Write([]byte("Validation failed"))
+			return
+		}
 		fp.ActionCallback(ctx, data)
 	}
 }

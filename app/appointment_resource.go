@@ -26,7 +26,7 @@ func NewAppointmentResource() AppointmentResource {
 	arrayDriver := drivers.NewArrayDriver[Appointment](appointments)
 	r := resource.NewResource[Appointment]("Appointments").
 		SetDriver(arrayDriver).
-		SetIcon("appointment").
+		SetIcon("calendar").
 		SetTable(*table.NewTable[Appointment](
 			columns.NewTextColumn[Appointment]("ID"),
 			columns.NewTextColumn[Appointment]("Name"),
