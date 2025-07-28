@@ -225,9 +225,17 @@ func (d *ArrayDriver[T]) applyPagination(data []T, ctx *context.ColumnContext) [
 func (d *ArrayDriver[T]) convertToRow(item T, table table.ResolvableTable[T], ctx *context.ColumnContext) driver.ListQueryResultRow {
 	// Convert item to row format
 	// Implementation similar to your existing code
+	dataMap, err := util.StructToMap(item)
+	if err != nil {
+		return driver.ListQueryResultRow{}
+	}
+	var values []string
+	for _, val := range dataMap {
+		values = append(values, val)
+	}
 	return driver.ListQueryResultRow{
 		ID:   "1",
-		Data: []string{"1234", "543453"},
+		Data: values,
 	}
 }
 
