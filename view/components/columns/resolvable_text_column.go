@@ -3,6 +3,7 @@ package columns
 import (
 	"iridium/core/context"
 	"iridium/core/table"
+	"iridium/core/util"
 )
 
 type ResolvableTextColumn[M any] struct {
@@ -29,5 +30,15 @@ func (tc *ResolvableTextColumn[M]) Resolve(context *context.ColumnContext) table
 func (c *ResolvableTextColumn[M]) SetState(stateFunc func(ctx *context.TableCellContext[M, string]) string) *ResolvableTextColumn[M] {
 	c.StateFunc = stateFunc
 	c.WrapStateFunction()
+	return c
+}
+
+func (c *ResolvableTextColumn[M]) SetSortable(sortable any) *ResolvableTextColumn[M] {
+	util.SetFieldValue(&c.Sortable, sortable)
+	return c
+}
+
+func (c *ResolvableTextColumn[M]) SetSearchable(searchable any) *ResolvableTextColumn[M] {
+	util.SetFieldValue(&c.Searchable, searchable)
 	return c
 }

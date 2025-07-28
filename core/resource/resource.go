@@ -71,12 +71,7 @@ func (r *BaseResource[T]) SetIcon(icon string) *BaseResource[T] {
 
 // TODO - FIX & Update. This implementation is wrong
 func (r *BaseResource[T]) HasOneSearchableField() bool {
-	for _, columm := range r.table.Columns.Values() {
-		if columm.GetKey() == "" {
-			return true
-		}
-	}
-	return false
+	return true
 }
 
 func (r *BaseResource[T]) SetPages(pages ...page.FormPage[T]) *BaseResource[T] {
