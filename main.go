@@ -24,12 +24,17 @@ func main() {
 	network.GeneralRoutes(panel, mux)
 
 	p := app.NewUserResource()
+	appointmentResource := app.NewAppointmentResource()
 	panel.RegisterResource(
 		app.NewUserResource(),
+	)
+	panel.RegisterResource(
+		appointmentResource,
 	)
 	core.Registry.RegisterPanel(*panel)
 
 	network.SetupRoutes(p, mux)
+	network.SetupRoutes(appointmentResource, mux)
 	//network.SetupRoutes(panel, mux)
 
 	fmt.Println("Listening on :3333")
