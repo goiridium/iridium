@@ -1,0 +1,58 @@
+package driver
+
+import (
+	"iridium/core/context"
+	"iridium/core/table"
+)
+
+type Driver[T any] interface {
+	// Query operations
+	ListQuery(resolvableTable table.ResolvableTable[T], ctx *context.ColumnContext) (*ListQueryResult, error)
+	FindByID(id string) (*T, error)
+
+	// CRUD operations
+	Create(data map[string]interface{}) (*T, error)
+	Update(id string, data map[string]interface{}) (*T, error)
+	Delete(id string) error
+	BulkDelete(ids []string) error
+
+	// Validation and schema
+	GetSchema() map[string]FieldDefinition
+	ValidateData(data map[string]interface{}) error
+
+	// Driver metadata
+	GetName() string
+	GetType() DriverType
+}
+
+type DriverType string
+
+const (
+	DatabaseDriver DriverType = "database"
+	ArrayDriver    DriverType = "array"
+	APIDriver      DriverType = "api"
+	CustomDriver   DriverType = "custom"
+)
+
+type FieldDefinition struct {
+	Name         string
+	Type         string
+	Required     bool
+	Searchable   bool
+	Sortable     bool
+	Filterable   bool
+	DefaultValue interface{}
+}
+
+type ListQueryResult struct {
+	Columns []string
+	Rows    []ListQueryResultRow
+	Count   int64
+	Page    int64
+	Limit   int
+}
+
+type ListQueryResultRow struct {
+	ID   string
+	Data []string
+}

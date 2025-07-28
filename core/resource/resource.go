@@ -3,6 +3,7 @@ package resource
 import (
 	"iridium/core/action"
 	"iridium/core/context"
+	"iridium/core/driver"
 	"iridium/core/form"
 	"iridium/core/form/tree"
 	"iridium/core/page"
@@ -19,6 +20,7 @@ type BaseResource[T any] struct {
 	form          form.ResolvableForm[T]
 	headerActions []action.ConcreteAction[T]
 	pages         []page.FormPage[T]
+	driver        driver.Driver[T]
 }
 
 func NewResource[T any](name string) *BaseResource[T] {
@@ -94,4 +96,9 @@ func (r *BaseResource[T]) NewResourcePage(name string, slug string, action func(
 		ActionRoute:    slug + "/action",
 		ActionCallback: action,
 	}
+}
+
+func (r *BaseResource[T]) SetDriver(driver driver.Driver[T]) *BaseResource[T] {
+	r.driver = driver
+	return r
 }

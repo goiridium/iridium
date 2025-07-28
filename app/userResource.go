@@ -4,6 +4,8 @@ import (
 	"iridium/app/models"
 	"iridium/core/action"
 	"iridium/core/context"
+	"iridium/core/driver/database"
+	"iridium/core/driver/drivers"
 	"iridium/core/form"
 	"iridium/core/resource"
 	"iridium/core/rules"
@@ -15,7 +17,9 @@ import (
 type UserResource resource.Resource[models.User]
 
 func NewUserResource() UserResource {
+	gormDriver := drivers.NewGormDriver[models.User](database.DB)
 	r := resource.NewResource[models.User]("Users").
+		SetDriver(gormDriver).
 		SetIcon("users").
 		SetTable(*table.NewTable[models.User](
 			columns.NewTextColumn[models.User]("ID"),
