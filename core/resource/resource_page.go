@@ -2,7 +2,6 @@ package resource
 
 import (
 	"fmt"
-	"iridium/app/models"
 	"iridium/core/context"
 	"iridium/core/driver/database"
 	"iridium/core/notification"
@@ -14,15 +13,15 @@ func (r *BaseResource[T]) NewCreatePage() *page.FormPage[T] {
 	return r.NewResourcePage("create",
 		r.GetSlug()+"/create",
 		func(ctx context.FormSubmitContext[T], data map[string]string) {
-			user := models.User{
-				Name:  data["Name"],
-				Email: data["Email"],
+			converted := make(map[string]interface{})
+
+			for k, v := range data {
+				converted[k] = v
 			}
-			result := database.DB.Create(&user)
-			if result.Error != nil {
-				fmt.Println(result.Error)
+			_, err := r.driver.Create(converted)
+			if err != nil {
+				fmt.Println(err.Error())
 			}
-			fmt.Println(result.RowsAffected)
 			notification.Notify(ctx.Writer, notification.Notification{
 				Title:    "User Created",
 				Type:     "success",

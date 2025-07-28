@@ -40,6 +40,11 @@ func GetFormParams(w http.ResponseWriter, r *http.Request) map[string]string {
 	paramMap := make(map[string]string)
 	for key, values := range r.PostForm {
 		if len(values) > 0 {
+			value := values[0]
+			if value == "" || value == "null" {
+				continue
+			}
+			paramMap[key] = value
 			paramMap[key] = values[0]
 		}
 	}

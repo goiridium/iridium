@@ -46,7 +46,7 @@ func NewUserResource() UserResource {
 						return ""
 					}).SetLabel("Phone"),
 				).SetFixedColumns(2),
-				fields.NewFormInput[models.User]("Active").SetLabel("joe4").SetDefaultValue("Hello"),
+				fields.NewFormInput[models.User]("Active").SetLabel("joe4").SetDefaultValue(true),
 			)).
 		SetHeaderActions(
 			*action.NewCoreAction[models.User]("create").SetHandler(func(ctx *context.RecordActionContext[models.User]) {

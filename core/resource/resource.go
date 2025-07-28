@@ -102,3 +102,7 @@ func (r *BaseResource[T]) SetDriver(driver driver.Driver[T]) *BaseResource[T] {
 	r.driver = driver
 	return r
 }
+
+func (r *BaseResource[T]) GetDriver() driver.Driver[T] {
+	return r.driver
+}
