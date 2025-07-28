@@ -66,12 +66,12 @@ func getRawColumns(columns []string) ([]string, bool) {
 
 func ListQuery[T any](resolvableTable table.ResolvableTable[T], ctx *context.ColumnContext) ListQueryResult {
 	resolvedTable := resolvableTable.Resolve(ctx)
-	columns := resolvedTable.GetColumnList()
+	columns := resolvedTable.GetColumnNames()
 	rawColumns, idColumnExists := getRawColumns(columns)
 
 	// Query the database
 	perPage := ctx.TableRequest.PerPage
-	queryBuilderResult, err := QueryBuilder[T](resolvedTable, rawColumns, ctx)
+	queryBuilderResult, err := QueryBuilder[T](*resolvedTable, rawColumns, ctx)
 	if err != nil {
 		panic(err)
 	}
@@ -128,8 +128,13 @@ func ListQuery[T any](resolvableTable table.ResolvableTable[T], ctx *context.Col
 			if fieldValue.IsValid() && fieldValue.CanInterface() {
 				// Apply state callback if it exists for this column
 				if column, ok := resolvableTable.GetColumns().Get(colName); ok != false {
-					processedValue := column.GetProcessValue()(model, fieldValue.Interface(), *ctx)
-					strValue = fmt.Sprintf("%v", processedValue)
+					callback := column.GetProcessValue()
+					if callback != nil {
+						processedValue := callback(model, fieldValue.Interface(), *ctx)
+						strValue = fmt.Sprintf("%v", processedValue)
+					} else {
+						strValue = fmt.Sprintf("%v", fieldValue.Interface())
+					}
 				} else {
 					strValue = fmt.Sprintf("%v", fieldValue.Interface())
 				}

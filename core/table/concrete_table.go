@@ -53,8 +53,8 @@ func (t *ConcreteTable[T]) GetColumns() *collections.OrderedMap[string, Column] 
 	return t.Columns
 }
 
-func (t *ConcreteTable[T]) GetColumnList() []string {
-	return t.Columns.Keys()
+func (t *ConcreteTable[T]) GetColumnList() []Column {
+	return t.Columns.Values()
 }
 
 func (t *ConcreteTable[T]) SetColumns(schema ...Column) *ConcreteTable[T] {

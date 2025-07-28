@@ -71,10 +71,11 @@ func handleTableData[T any](resource resource.Resource[T]) func(http.ResponseWri
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
+		t := resource.GetTable()
 		ctx := iridiumContext.NewColumnContext(r, w, request.NewTableRequest(r))
-		data := database.ListQuery(resource.GetTable(), ctx)
+		data := database.ListQuery(t, ctx)
 
-		component := table.NewBaseTable[T](resource, resource.GetTable(), data).Component()
+		component := table.NewBaseTable[T](resource, t.Resolve(ctx), data).Component()
 		err := component.Render(r.Context(), w)
 		if err != nil {
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
@@ -87,10 +88,11 @@ func handleList[T any](resource resource.Resource[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
-		requestData := request.NewTableRequest(r)
-		data := database.ListQuery(resource.GetTable(), requestData)
+		t := resource.GetTable()
+		ctx := iridiumContext.NewColumnContext(r, w, request.NewTableRequest(r))
+		data := database.ListQuery(t, ctx)
 
-		page := layout.List[T](resource, resource.GetTable(), data)
+		page := layout.List[T](resource, t.Resolve(ctx), data)
 		err := page.Render(r.Context(), w)
 		if err != nil {
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)

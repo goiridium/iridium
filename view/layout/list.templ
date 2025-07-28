@@ -302,8 +302,8 @@ templ List[T any](resource resource.Resource[T], table table.Table[T], data data
             <!-- Filters and Search Row -->
             <div class="flex justify-between items-center px-2 py-2 border-b">
                 <div class="flex items-center gap-2">
-                    if resource.GetTable().GetFilterList() != nil {
-                        @tableComponent.NewFilterPopover("filters").SetFilters(resource.GetTable().GetFilterList()).Component()
+                    if table.GetFilterList() != nil {
+                        @tableComponent.NewFilterPopover("filters").SetFilters(table.GetFilterList()).Component()
                     }
                     for _, filter := range table.GetFilterList() {
                         if filter.IsPinned() {
@@ -325,9 +325,9 @@ templ List[T any](resource resource.Resource[T], table table.Table[T], data data
             </div>
 
             <!-- Bulk Actions Row -->
-            if resource.GetTable().GetBulkActions() != nil {
+            if table.GetBulkActions() != nil {
                 <div class="flex items-center gap-2 px-4 py-2 border-b" x-show="selectedRows.length > 0">
-                    for _, action := range resource.GetTable().GetBulkActions() {
+                    for _, action := range table.GetBulkActions() {
                         <button class="btn btn-sm-primary" hx-post={"/admin/users/1/"+action.GetSlug()}>a</button>
                     }
                 </div>
