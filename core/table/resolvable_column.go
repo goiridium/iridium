@@ -24,7 +24,7 @@ type ResolvableColumn[M any, T any] struct {
 
 	// Internal storage for the typed functions (private)
 	StateFunc      func(ctx *context.TableCellContext[M, T]) T
-	attributesFunc util.Resolvable[context.TableCellContext[M, T], templ.Attributes]
+	AttributesFunc util.Resolvable[context.TableCellContext[M, T], templ.Attributes]
 }
 
 func NewResolvableColumn[M any, T any](key string) *ResolvableColumn[M, T] {
@@ -32,7 +32,13 @@ func NewResolvableColumn[M any, T any](key string) *ResolvableColumn[M, T] {
 		Key: key,
 	}
 
-	col.ProcessValue = func(model M, rawValue any, columnCtx context.ColumnContext) any {
+	col.WrapStateFunction()
+
+	return col
+}
+
+func (c *ResolvableColumn[M, T]) WrapStateFunction() {
+	c.ProcessValue = func(model M, rawValue any, columnCtx context.ColumnContext) any {
 		if typedValue, ok := rawValue.(T); ok {
 			typedContext := &context.TableCellContext[M, T]{
 				ColumnContext: columnCtx,
@@ -40,14 +46,16 @@ func NewResolvableColumn[M any, T any](key string) *ResolvableColumn[M, T] {
 				Value:         typedValue,
 			}
 
-			if col.StateFunc != nil {
-				return col.StateFunc(typedContext)
+			if c.StateFunc != nil {
+				return c.StateFunc(typedContext)
 			}
 		}
 		return rawValue
 	}
+}
 
-	col.CellAttributes = func(model M, rawValue any, columnCtx context.ColumnContext) templ.Attributes {
+func (c *ResolvableColumn[M, T]) GetCellAttributes() {
+	c.CellAttributes = func(model M, rawValue any, columnCtx context.ColumnContext) templ.Attributes {
 		if typedValue, ok := rawValue.(T); ok {
 			typedContext := &context.TableCellContext[M, T]{
 				ColumnContext: columnCtx,
@@ -55,14 +63,12 @@ func NewResolvableColumn[M any, T any](key string) *ResolvableColumn[M, T] {
 				Value:         typedValue,
 			}
 
-			if col.attributesFunc.Get(typedContext) != nil {
-				return col.attributesFunc.Get(typedContext)
+			if c.AttributesFunc.Get(typedContext) != nil {
+				return c.AttributesFunc.Get(typedContext)
 			}
 		}
 		return templ.Attributes{}
 	}
-
-	return col
 }
 
 func (c *ResolvableColumn[M, T]) SetState(stateFunc func(ctx *context.TableCellContext[M, T]) T) *ResolvableColumn[M, T] {
@@ -71,7 +77,7 @@ func (c *ResolvableColumn[M, T]) SetState(stateFunc func(ctx *context.TableCellC
 }
 
 func (c *ResolvableColumn[M, T]) SetCellAttributes(attributesFunc util.Resolvable[context.TableCellContext[M, T], templ.Attributes]) *ResolvableColumn[M, T] {
-	c.attributesFunc = attributesFunc
+	c.AttributesFunc = attributesFunc
 	return c
 }
 
