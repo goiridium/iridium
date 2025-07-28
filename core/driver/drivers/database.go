@@ -1,0 +1,433 @@
+package drivers
+
+import (
+	"fmt"
+	"gorm.io/gorm"
+	"iridium/core/context"
+	"iridium/core/driver"
+	"iridium/core/enum"
+	"iridium/core/table"
+	"reflect"
+	"strconv"
+	"strings"
+)
+
+type GormDriver[T any] struct {
+	db   *gorm.DB
+	name string
+}
+
+func NewGormDriver[T any](db *gorm.DB) *GormDriver[T] {
+	return &GormDriver[T]{
+		db:   db,
+		name: "gorm",
+	}
+}
+
+func (d *GormDriver[T]) ListQuery(resolvableTable table.ResolvableTable[T], ctx *context.ColumnContext) (*driver.ListQueryResult, error) {
+	resolvedTable := resolvableTable.Resolve(ctx)
+	columns := resolvedTable.GetColumnNames()
+	rawColumns, idColumnExists := d.getRawColumns(columns)
+
+	// Query the database
+	perPage := ctx.TableRequest.PerPage
+	queryBuilderResult, err := d.QueryBuilder(*resolvedTable, rawColumns, ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	// Prepare the final result structure
+	queryResult := &driver.ListQueryResult{
+		Columns: rawColumns,
+		Rows:    make([]driver.ListQueryResultRow, 0),
+		Count:   queryBuilderResult.Count,
+		Page:    int64(ctx.TableRequest.Page),
+		Limit:   perPage,
+	}
+
+	// Use reflection to iterate through the results
+	for _, model := range queryBuilderResult.Models {
+		var rowData []string
+		var rowID string
+
+		// Get reflection value of the model
+		modelValue := reflect.ValueOf(model)
+
+		// Handle pointer types
+		if modelValue.Kind() == reflect.Ptr {
+			if modelValue.IsNil() {
+				continue // Skip nil pointers
+			}
+			modelValue = modelValue.Elem()
+		}
+
+		// Get the ID
+		idField := modelValue.FieldByName("ID")
+		if idField.IsValid() && idField.CanInterface() {
+			if id, ok := idField.Interface().(uint); ok {
+				rowID = strconv.FormatUint(uint64(id), 10)
+			} else {
+				// Handle cases where ID might be int, int64 etc.
+				if id64, ok := idField.Interface().(int64); ok {
+					rowID = strconv.FormatInt(id64, 10)
+				} else if idInt, ok := idField.Interface().(int); ok {
+					rowID = strconv.Itoa(idInt)
+				}
+			}
+		}
+
+		// Get data for other columns in the order they were queried
+		for _, colName := range rawColumns {
+			if colName == "ID" && !idColumnExists {
+				continue
+			}
+
+			fieldValue := modelValue.FieldByName(colName)
+			var strValue string
+
+			if fieldValue.IsValid() && fieldValue.CanInterface() {
+				// Apply state callback if it exists for this column
+				if column, ok := resolvableTable.GetColumns().Get(colName); ok {
+					callback := column.GetProcessValue()
+					if callback != nil {
+						processedValue := callback(model, fieldValue.Interface(), *ctx)
+						strValue = fmt.Sprintf("%v", processedValue)
+					} else {
+						strValue = fmt.Sprintf("%v", fieldValue.Interface())
+					}
+				} else {
+					strValue = fmt.Sprintf("%v", fieldValue.Interface())
+				}
+			} else {
+				strValue = ""
+			}
+			rowData = append(rowData, strValue)
+		}
+
+		queryResult.Rows = append(queryResult.Rows, driver.ListQueryResultRow{ID: rowID, Data: rowData})
+	}
+
+	return queryResult, nil
+}
+
+func (d *GormDriver[T]) FindByID(id string) (*T, error) {
+	var result T
+	err := d.db.Where("id = ?", id).First(&result).Error
+	if err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+func (d *GormDriver[T]) Create(data map[string]interface{}) (*T, error) {
+	var result T
+
+	// Use reflection to populate the struct
+	resultValue := reflect.ValueOf(&result).Elem()
+	for key, value := range data {
+		field := resultValue.FieldByName(key)
+		if field.IsValid() && field.CanSet() {
+			// Convert value to appropriate type
+			if field.Type() == reflect.TypeOf(value) {
+				field.Set(reflect.ValueOf(value))
+			} else {
+				// Handle type conversion if needed
+				convertedValue := reflect.ValueOf(value).Convert(field.Type())
+				field.Set(convertedValue)
+			}
+		}
+	}
+
+	err := d.db.Create(&result).Error
+	if err != nil {
+		return nil, err
+	}
+
+	return &result, nil
+}
+
+func (d *GormDriver[T]) Update(id string, data map[string]interface{}) (*T, error) {
+	var result T
+
+	err := d.db.Where("id = ?", id).First(&result).Error
+	if err != nil {
+		return nil, err
+	}
+
+	err = d.db.Model(&result).Updates(data).Error
+	if err != nil {
+		return nil, err
+	}
+
+	return &result, nil
+}
+
+func (d *GormDriver[T]) Delete(id string) error {
+	var result T
+	return d.db.Where("id = ?", id).Delete(&result).Error
+}
+
+func (d *GormDriver[T]) BulkDelete(ids []string) error {
+	var result T
+	return d.db.Where("id IN ?", ids).Delete(&result).Error
+}
+
+func (d *GormDriver[T]) FieldQuery(selectRows []string, id string) (map[string]string, error) {
+	modelFields := d.GetDBFields()
+	var selected []string
+
+	for _, field := range selectRows {
+		if modelFields[field] {
+			selected = append(selected, field)
+		}
+	}
+
+	var zero T
+	modelType := reflect.TypeOf(zero)
+	result := reflect.New(modelType).Interface()
+
+	// Query the database for a single record by ID
+	dbResult := d.db.Select(selected).Where("id = ?", id).First(result)
+
+	if dbResult.Error != nil {
+		return nil, dbResult.Error
+	}
+
+	// Use reflection to get the values from the result
+	resultValue := reflect.ValueOf(result).Elem()
+
+	// Populate the form fields with the database values
+	data := make(map[string]string)
+	for _, field := range selected {
+		fieldValue := resultValue.FieldByName(field)
+		if fieldValue.IsValid() {
+			strValue := fmt.Sprintf("%v", fieldValue.Interface())
+			data[field] = strValue
+		}
+	}
+	return data, nil
+}
+
+func (d *GormDriver[T]) GetSchema() map[string]driver.FieldDefinition {
+	var zero T
+	t := reflect.TypeOf(zero)
+	if t.Kind() == reflect.Ptr {
+		t = t.Elem()
+	}
+
+	schema := make(map[string]driver.FieldDefinition)
+	for i := 0; i < t.NumField(); i++ {
+		field := t.Field(i)
+
+		// Skip ignored fields
+		if field.PkgPath != "" { // unexported
+			continue
+		}
+
+		name := field.Name // default to field name
+		tag := field.Tag.Get("gorm")
+
+		// If custom column name is set
+		if strings.Contains(tag, "column:") {
+			parts := strings.Split(tag, ";")
+			for _, part := range parts {
+				if strings.HasPrefix(part, "column:") {
+					name = strings.TrimPrefix(part, "column:")
+					break
+				}
+			}
+		}
+
+		schema[name] = driver.FieldDefinition{
+			Name:       name,
+			Type:       field.Type.String(),
+			Required:   strings.Contains(tag, "not null"),
+			Searchable: true,
+			Sortable:   true,
+			Filterable: true,
+		}
+	}
+
+	return schema
+}
+
+func (d *GormDriver[T]) ValidateData(data map[string]interface{}) error {
+	// Implement validation logic based on your needs
+	return nil
+}
+
+func (d *GormDriver[T]) GetName() string {
+	return d.name
+}
+
+func (d *GormDriver[T]) GetType() driver.DriverType {
+	return driver.DatabaseDriver
+}
+
+// Helper methods (moved from your database package)
+func (d *GormDriver[T]) getRawColumns(columns []string) ([]string, bool) {
+	var rawColumns []string
+	idColumnExists := false
+	for _, column := range columns {
+		if column == "ID" {
+			idColumnExists = true
+		}
+		rawColumns = append(rawColumns, column)
+	}
+
+	if !idColumnExists {
+		rawColumns = append([]string{"ID"}, rawColumns...)
+	}
+	return rawColumns, idColumnExists
+}
+
+type QueryResult[T any] struct {
+	Models []T
+	Count  int64
+}
+
+func (d *GormDriver[T]) QueryBuilder(t table.ConcreteTable[T], rawColumns []string, ctx *context.ColumnContext) (*QueryResult[T], error) {
+	requestData := ctx.TableRequest
+	var zero T
+	modelType := reflect.TypeOf(zero)
+
+	// Result models
+	models := make([]T, 0)
+
+	dataQuery := d.db.Model(&zero)
+	countQuery := d.db.Model(&zero)
+
+	// Apply filters
+	for _, filterData := range requestData.Filters {
+		if filterData.Value == "" {
+			continue
+		}
+		filter, ok := t.GetFilters().Get(filterData.Name)
+		if !ok {
+			continue
+		}
+		filterContext := table.FilterQueryContext{
+			Name:  filterData.Name,
+			Value: filterData.Value,
+		}
+		filterQuery := filter.GetQuery()
+		filterQuery(dataQuery, filterContext)
+		filterQuery(countQuery, filterContext)
+	}
+
+	// Apply Search
+	if requestData.Search != "" {
+		if t.GetColumns().Len() > 0 {
+			orQuery := d.db.Model(modelType)
+
+			first := true
+			for _, column := range t.GetColumns().Values() {
+				if column.GetSearchable() {
+					searchContext := context.ColumnSearchQueryContext{
+						Name:  column.GetKey(),
+						Value: requestData.Search,
+					}
+
+					if first {
+						column.GetSearchQuery()(orQuery, searchContext)
+						first = false
+					} else {
+						tempQuery := d.db.Model(modelType)
+						column.GetSearchQuery()(tempQuery, searchContext)
+						orQuery = orQuery.Or(tempQuery)
+					}
+				}
+			}
+
+			if !first {
+				dataQuery.Where(orQuery)
+				countQuery.Where(orQuery)
+			}
+		}
+	}
+
+	// Apply Sorting
+	for _, sortData := range requestData.Sort {
+		if sortData.Direction == enum.SORTNONE {
+			continue
+		}
+		sort, ok := t.GetColumns().Get(sortData.Column)
+		if !ok {
+			continue
+		}
+		sortContext := context.ColumnSortQueryContext{
+			Name:  sortData.Column,
+			Value: sortData.Direction,
+		}
+		sortQuery := sort.GetSortQuery()
+		sortQuery(dataQuery, sortContext)
+	}
+
+	var totalCount int64
+	countQuery.Count(&totalCount)
+
+	offset := requestData.PerPage * (requestData.Page - 1)
+	limit := requestData.PerPage
+
+	if err := dataQuery.Offset(offset).Limit(limit).Find(&models).Error; err != nil {
+		return nil, fmt.Errorf("failed to execute query: %w", err)
+	}
+
+	return &QueryResult[T]{
+		Models: models,
+		Count:  totalCount,
+	}, nil
+}
+
+func (d *GormDriver[T]) GetDBFields() map[string]bool {
+	var zero T
+	t := reflect.TypeOf(zero)
+	if t.Kind() == reflect.Ptr {
+		t = t.Elem()
+	}
+
+	fields := map[string]bool{}
+	for i := 0; i < t.NumField(); i++ {
+		field := t.Field(i)
+
+		// Skip ignored fields
+		if field.PkgPath != "" { // unexported
+			continue
+		}
+
+		tag := field.Tag.Get("gorm")
+		name := field.Name // default to field name
+
+		// If custom column name is set
+		if strings.Contains(tag, "column:") {
+			parts := strings.Split(tag, ";")
+			for _, part := range parts {
+				if strings.HasPrefix(part, "column:") {
+					name = strings.TrimPrefix(part, "column:")
+					break
+				}
+			}
+		}
+
+		fields[name] = true
+	}
+	return fields
+}
+
+// Register the GORM driver
+func init() {
+	driver.RegisterDriver("gorm", func(config map[string]interface{}) (interface{}, error) {
+		db, ok := config["db"].(*gorm.DB)
+		if !ok {
+			return nil, fmt.Errorf("gorm driver requires 'db' config parameter")
+		}
+
+		// Return a factory function that creates the actual typed driver
+		return func() interface{} {
+			return &GormDriver[interface{}]{
+				db:   db,
+				name: "gorm",
+			}
+		}, nil
+	})
+}
