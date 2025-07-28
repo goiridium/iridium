@@ -52,8 +52,8 @@ func List[T any](resource resource.Resource[T], table table.Table[T], data datab
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			if resource.GetTable().GetFilterList() != nil {
-				templ_7745c5c3_Err = tableComponent.NewFilterPopover("filters").SetFilters(resource.GetTable().GetFilterList()).Component().Render(ctx, templ_7745c5c3_Buffer)
+			if table.GetFilterList() != nil {
+				templ_7745c5c3_Err = tableComponent.NewFilterPopover("filters").SetFilters(table.GetFilterList()).Component().Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -87,12 +87,12 @@ func List[T any](resource resource.Resource[T], table table.Table[T], data datab
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			if resource.GetTable().GetBulkActions() != nil {
+			if table.GetBulkActions() != nil {
 				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<div class=\"flex items-center gap-2 px-4 py-2 border-b\" x-show=\"selectedRows.length > 0\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				for _, action := range resource.GetTable().GetBulkActions() {
+				for _, action := range table.GetBulkActions() {
 					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<button class=\"btn btn-sm-primary\" hx-post=\"")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err

@@ -16,13 +16,13 @@ type ResolvableTable[M any] struct {
 }
 
 func NewTable[M any](columns ...IResolvableColumn[M]) *ResolvableTable[M] {
-	var columnMap collections.OrderedMap[string, IResolvableColumn[M]]
+	columnMap := collections.NewOrderedMap[string, IResolvableColumn[M]]()
 	for _, column := range columns {
 		columnMap.Set(column.GetKey(), column)
 	}
 
 	return &ResolvableTable[M]{
-		Columns:     &columnMap,
+		Columns:     columnMap,
 		BulkActions: make([]*action.ConcreteAction[M], 0),
 		Filters:     collections.NewOrderedMap[string, Filters](),
 		Sort:        make([]Sort, 0),
@@ -36,8 +36,8 @@ func (rt *ResolvableTable[M]) SetColumns(schema ...IResolvableColumn[M]) *Resolv
 	return rt
 }
 
-func (rt *ResolvableTable[M]) Resolve(context *context.ColumnContext) ConcreteTable[M] {
-	var columns collections.OrderedMap[string, Column]
+func (rt *ResolvableTable[M]) Resolve(context *context.ColumnContext) *ConcreteTable[M] {
+	var columns = collections.NewOrderedMap[string, Column]()
 	for _, pair := range rt.Columns.Items() {
 		if pair.Value.IsHidden(context) {
 			continue
@@ -45,18 +45,23 @@ func (rt *ResolvableTable[M]) Resolve(context *context.ColumnContext) ConcreteTa
 		columns.Set(pair.Key, pair.Value.Resolve(context))
 	}
 
-	return ConcreteTable[M]{
-		Columns: &columns,
+	return &ConcreteTable[M]{
+		Columns:     columns,
+		BulkActions: rt.BulkActions,
+		Sort:        rt.Sort,
+		Filters:     rt.Filters,
+		Pagination:  rt.Pagination,
+		Paginate:    rt.Paginate,
 	}
 }
 
-func (rt *ResolvableTable[M]) GetStateCallbacks() map[string]func(ctx *context.TableCellContext[M]) any {
-	var m = map[string]func(ctx *context.TableCellContext[M]) any{}
-	for _, column := range rt.Columns.Values() {
-		m[column.GetKey()] = column.GetStateCallback()
-	}
-	return m
-}
+//func (rt *ResolvableTable[M]) GetStateCallbacks() map[string]func(ctx *context.TableCellContext[M]) any {
+//	var m = map[string]func(ctx *context.TableCellContext[M]) any{}
+//	for _, column := range rt.Columns.Values() {
+//		m[column.GetKey()] = column.GetStateCallback()
+//	}
+//	return m
+//}
 
 func (rt *ResolvableTable[M]) GetColumnList(ctx context.ColumnContext) []string {
 	var columnList = make([]string, 0)
@@ -68,4 +73,12 @@ func (rt *ResolvableTable[M]) GetColumnList(ctx context.ColumnContext) []string 
 
 func (rt *ResolvableTable[M]) GetColumns() *collections.OrderedMap[string, IResolvableColumn[M]] {
 	return rt.Columns
+}
+
+func (rt *ResolvableTable[T]) GetBulkActions() []*action.ConcreteAction[T] {
+	return rt.BulkActions
+}
+
+func (rt *ResolvableTable[T]) GetFilterList() []Filters {
+	return rt.Filters.Values()
 }
