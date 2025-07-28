@@ -11,11 +11,11 @@ import templruntime "github.com/a-h/templ/runtime"
 import "iridium/view/page"
 import "iridium/view/components/fields"
 import tableComponent "iridium/view/components/table"
-import "iridium/core/driver/database"
 import "iridium/core/resource"
 import "iridium/core/table"
+import "iridium/core/driver"
 
-func List[T any](resource resource.Resource[T], table table.Table[T], data database.ListQueryResult) templ.Component {
+func List[T any](resource resource.Resource[T], table table.Table[T], data driver.ListQueryResult) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {

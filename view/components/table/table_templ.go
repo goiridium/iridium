@@ -176,9 +176,9 @@ func (t *BaseTable[T]) Component() templ.Component {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var8 string
-			templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinStringErrs(t.Resource.GetSlug() + "/" + row.GetID() + "/view")
+			templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinStringErrs(t.Resource.GetSlug() + "/" + row.ID + "/view")
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/table/table.templ`, Line: 44, Col: 88}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/table/table.templ`, Line: 44, Col: 83}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var8))
 			if templ_7745c5c3_Err != nil {
@@ -197,8 +197,8 @@ func (t *BaseTable[T]) Component() templ.Component {
 					SetLabel("").
 					SetCheckBox(true).
 					SetAttributes(map[string]any{
-						":checked": "isRowSelected(" + row.GetID() + ")",
-						"@change":  "toggleRowSelection(" + row.GetID() + ")",
+						":checked": "isRowSelected(" + row.ID + ")",
+						"@change":  "toggleRowSelection(" + row.ID + ")",
 					}).
 					Component().Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {

@@ -3,6 +3,7 @@ package page
 import (
 	"iridium/core/action"
 	"iridium/core/context"
+	"iridium/core/driver"
 	"iridium/core/form/tree"
 	"iridium/network/helpers"
 	"iridium/view/layout/form"
@@ -19,6 +20,7 @@ type FormPage[T any] struct {
 	ActionRoute    string
 	ActionCallback func(ctx context.FormSubmitContext[T], data map[string]string)
 	DataCallback   func(ctx context.FormSubmitContext[T]) map[string]string
+	Driver         driver.Driver[T]
 }
 
 func (fp *FormPage[T]) RunRoute() http.HandlerFunc {

@@ -41,15 +41,15 @@ templ (t *BaseTable[T]) Component(){
     </thead>
    <tbody>
      for index, row := range t.Data.Rows {
-       <tr hx-trigger="click" hx-get={t.Resource.GetSlug() + "/" + row.GetID() + "/view"} hx-push-url="true" hx-target="#content" hx-swap="innerHTML" class="cursor-pointer">
+       <tr hx-trigger="click" hx-get={t.Resource.GetSlug() + "/" + row.ID + "/view"} hx-push-url="true" hx-target="#content" hx-swap="innerHTML" class="cursor-pointer">
             if t.Table.HasABulkAction() {
                 <td @click.stop>
                      @fields.NewSwitch("id").
                         SetLabel("").
                         SetCheckBox(true).
                         SetAttributes(map[string]any{
-                            ":checked" : "isRowSelected("+row.GetID()+")",
-                            "@change" : "toggleRowSelection("+row.GetID()+")",
+                            ":checked" : "isRowSelected("+row.ID+")",
+                            "@change" : "toggleRowSelection("+row.ID+")",
                         }).
                         Component()
                 </td>

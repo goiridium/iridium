@@ -4,7 +4,6 @@ import (
 	"context"
 	"iridium/core"
 	iridiumContext "iridium/core/context"
-	"iridium/core/driver/database"
 	"iridium/core/resource"
 	"iridium/network/request"
 	"iridium/view/components/table"
@@ -73,10 +72,10 @@ func handleTableData[T any](resource resource.Resource[T]) func(http.ResponseWri
 
 		t := resource.GetTable()
 		ctx := iridiumContext.NewColumnContext(r, w, request.NewTableRequest(r))
-		data := database.ListQuery(t, ctx)
+		data, err := resource.GetDriver().ListQuery(t, ctx)
 
-		component := table.NewBaseTable[T](resource, t.Resolve(ctx), data).Component()
-		err := component.Render(r.Context(), w)
+		component := table.NewBaseTable[T](resource, t.Resolve(ctx), *data).Component()
+		err = component.Render(r.Context(), w)
 		if err != nil {
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			return
@@ -90,15 +89,22 @@ func handleList[T any](resource resource.Resource[T]) http.HandlerFunc {
 
 		t := resource.GetTable()
 		ctx := iridiumContext.NewColumnContext(r, w, request.NewTableRequest(r))
-		data := database.ListQuery(t, ctx)
 
-		page := layout.List[T](resource, t.Resolve(ctx), data)
-		err := page.Render(r.Context(), w)
+		// Use the driver instead of direct database access
+		data, err := resource.GetDriver().ListQuery(t, ctx)
+		if err != nil {
+			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			return
+		}
+
+		component := table.NewBaseTable[T](resource, t.Resolve(ctx), *data).Component()
+		err = component.Render(r.Context(), w)
 		if err != nil {
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			return
 		}
 	}
+
 }
 
 //func handleView[T any](resource resource.Resource[T], page resource.BaseResourcePage[T]) http.HandlerFunc {
