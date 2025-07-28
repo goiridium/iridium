@@ -25,7 +25,7 @@ func NewUserResource() UserResource {
 			columns.NewTextColumn[models.User]("ID"),
 			columns.NewTextColumn[models.User]("Name").SetState(func(ctx *context.TableCellContext[models.User, string]) string {
 				return ctx.Model.Name + " " + ctx.Model.Email
-			}),
+			}).SetSortable(true).SetSearchable(true),
 			columns.NewTextColumn[models.User]("Email"),
 			//columns.NewBooleanColumn("Active")
 		),

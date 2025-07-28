@@ -97,7 +97,8 @@ func handleList[T any](resource resource.Resource[T]) http.HandlerFunc {
 			return
 		}
 
-		component := table.NewBaseTable[T](resource, t.Resolve(ctx), *data).Component()
+		//baseTable := table.NewBaseTable[T](resource, t.Resolve(ctx), *data)
+		component := layout.List(resource, t.Resolve(ctx), *data)
 		err = component.Render(r.Context(), w)
 		if err != nil {
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)

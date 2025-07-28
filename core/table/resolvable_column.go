@@ -29,7 +29,14 @@ type ResolvableColumn[M any, T any] struct {
 
 func NewResolvableColumn[M any, T any](key string) *ResolvableColumn[M, T] {
 	col := &ResolvableColumn[M, T]{
-		Key: key,
+		Key:   key,
+		Label: util.Resolvable[context.ColumnContext, string]{StaticValue: key, IsStatic: true},
+		SortQuery: func(query *gorm.DB, ctx context.ColumnSortQueryContext) {
+			query.Order(ctx.Name + " " + ctx.Value.String())
+		},
+		SearchQuery: func(query *gorm.DB, ctx context.ColumnSearchQueryContext) {
+			query.Where("\""+ctx.Name+"\""+" LIKE ?", "%"+ctx.Value+"%")
+		},
 	}
 
 	col.WrapStateFunction()
