@@ -41,7 +41,7 @@ func NewAppointmentResource() AppointmentResource {
 func GenerateMockAppointments() []Appointment {
 	appointments := make([]Appointment, 0)
 
-	for i := 1; i <= 10; i++ {
+	for i := 1; i <= 100; i++ {
 		appt := Appointment{
 			ID:         i,
 			Name:       fmt.Sprintf("Appointment %d", i),

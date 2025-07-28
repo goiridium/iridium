@@ -209,8 +209,8 @@ func (t *BaseTable[T]) Component() templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			for i, cell := range t.Data.Rows[index].Data {
-				templ_7745c5c3_Err = t.Table.GetColumnList()[i].Component(cell).Render(ctx, templ_7745c5c3_Buffer)
+			for i, column := range t.Table.GetColumnList() {
+				templ_7745c5c3_Err = column.Component(t.Data.Rows[index].Data[i]).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

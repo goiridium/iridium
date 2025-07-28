@@ -3,7 +3,6 @@ package resource
 import (
 	"fmt"
 	"iridium/core/context"
-	"iridium/core/driver/database"
 	"iridium/core/notification"
 	"iridium/core/page"
 )
@@ -42,8 +41,7 @@ func (r *BaseResource[T]) NewEditPage() *page.FormPage[T] {
 			fmt.Println(data)
 		},
 		func(ctx context.FormSubmitContext[T]) map[string]string {
-			data, err := r.driver.FindByID(ctx.Request.PathValue("id"))
-			data, err := database.FieldQueryAll[T](ctx.Request.PathValue("id"))
+			data, err := r.driver.FindByIDRaw(ctx.Request.PathValue("id"))
 			if err != nil {
 				return map[string]string{}
 			}
@@ -59,7 +57,7 @@ func (r *BaseResource[T]) NewViewPage() *page.FormPage[T] {
 			fmt.Println(data)
 		},
 		func(ctx context.FormSubmitContext[T]) map[string]string {
-			data, err := database.FieldQueryAll[T](ctx.Request.PathValue("id"))
+			data, err := r.driver.FindByIDRaw(ctx.Request.PathValue("id"))
 			if err != nil {
 				return map[string]string{}
 			}
