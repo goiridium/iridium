@@ -16,9 +16,7 @@ type ResolvableTextColumn[M any] struct {
 
 func NewTextColumn[M any](key string) *ResolvableTextColumn[M] {
 	return &ResolvableTextColumn[M]{
-		ResolvableColumn: table.ResolvableColumn[M, string]{
-			Key: key,
-		},
+		ResolvableColumn: *table.NewResolvableColumn[M, string](key),
 	}
 }
 
@@ -29,7 +27,7 @@ func (tc *ResolvableTextColumn[M]) Resolve(context *context.ColumnContext) table
 }
 
 func (c *ResolvableTextColumn[M]) SetState(stateFunc func(ctx *context.TableCellContext[M, string]) string) *ResolvableTextColumn[M] {
-	// Store the user's typed callback in the private field
 	c.StateFunc = stateFunc
-	return c // Return self for method chaining
+	c.WrapStateFunction()
+	return c
 }
