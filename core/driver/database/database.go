@@ -150,6 +150,10 @@ func ListQuery[T any](resolvableTable table.ResolvableTable[T], ctx *context.Col
 	return queryResult
 }
 
+func FieldQueryAll[T any](id string) (map[string]string, error) {
+	return executeFieldQuery[T](GetDBFieldsFlat[T](), id)
+}
+
 func FieldQuery[T any](selectRows []string, id string) (map[string]string, error) {
 	modelFields := GetDBFields[T]()
 	var selected []string
@@ -159,13 +163,16 @@ func FieldQuery[T any](selectRows []string, id string) (map[string]string, error
 			selected = append(selected, field)
 		}
 	}
+	return executeFieldQuery[T](selected, id)
+}
 
+func executeFieldQuery[T any](rows []string, id string) (map[string]string, error) {
 	var zero T
 	modelType := reflect.TypeOf(zero)
 	result := reflect.New(modelType).Interface()
 
 	// Query the database for a single record by ID
-	dbResult := DB.Select(selected).Where("id = ?", id).First(result)
+	dbResult := DB.Select(rows).Where("id = ?", id).First(result)
 
 	if dbResult.Error != nil {
 		return nil, dbResult.Error
@@ -177,7 +184,7 @@ func FieldQuery[T any](selectRows []string, id string) (map[string]string, error
 	// Populate the form fields with the database values
 	var data map[string]string
 	data = make(map[string]string)
-	for _, field := range selected {
+	for _, field := range rows {
 		fieldValue := resultValue.FieldByName(field)
 		if fieldValue.IsValid() {
 			strValue := fmt.Sprintf("%v", fieldValue.Interface())
@@ -321,6 +328,15 @@ func GetDBFields[T any]() map[string]bool {
 		}
 
 		fields[name] = true
+	}
+	return fields
+}
+
+func GetDBFieldsFlat[T any]() []string {
+	fieldMap := GetDBFields[T]()
+	var fields []string
+	for field := range fieldMap {
+		fields = append(fields, field)
 	}
 	return fields
 }
