@@ -9,7 +9,6 @@ import (
 )
 
 type ResourceInterface interface {
-	GetModel() interface{}
 	GetName() string
 	GetSlug() string
 	GetIcon() string

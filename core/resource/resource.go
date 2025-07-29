@@ -12,7 +12,6 @@ import (
 )
 
 type BaseResource[T any] struct {
-	model         interface{}
 	name          string
 	slug          string
 	icon          string
@@ -36,7 +35,6 @@ func (r *BaseResource[T]) GetPages() []page.FormPage[T] {
 	return r.pages
 }
 
-func (r *BaseResource[T]) GetModel() interface{}                          { return r.model }
 func (r *BaseResource[T]) GetName() string                                { return r.name }
 func (r *BaseResource[T]) GetSlug() string                                { return r.slug }
 func (r *BaseResource[T]) GetIcon() string                                { return r.icon }
@@ -46,11 +44,6 @@ func (r *BaseResource[T]) GetHeaderActions() []action.ResolvableAction[T] { retu
 
 func (r *BaseResource[T]) SetTable(table table.ResolvableTable[T]) *BaseResource[T] {
 	r.table = table
-	return r
-}
-
-func (r *BaseResource[T]) SetModel(model interface{}) *BaseResource[T] {
-	r.model = model
 	return r
 }
 
