@@ -1,8 +1,10 @@
 package app
 
+import "iridium/view/components/fields"
 
 templ GeneralPageComponent() {
     <div class="pl-6 pr-6">
         <p>Hello World!</p>
+         @fields.NewSelect("Hello").Options(map[string]string{"Hello": "Hello", "World" : "World"}).Component()
     </div>
 }
