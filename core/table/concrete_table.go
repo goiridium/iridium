@@ -17,6 +17,7 @@ type Table[T any] interface {
 	GetFilterList() []Filters
 	GetSort() []Sort
 	HasABulkAction() bool
+	HasOneSearchableField() bool
 }
 
 type ConcreteTable[T any] struct {
@@ -116,4 +117,13 @@ func (t *ConcreteTable[T]) HasABulkAction() bool {
 
 func (t *ConcreteTable[T]) GetColumnNames() []string {
 	return t.GetColumns().Keys()
+}
+
+func (t *ConcreteTable[T]) HasOneSearchableField() bool {
+	for _, field := range t.GetColumns().Values() {
+		if field.GetSearchable() {
+			return true
+		}
+	}
+	return false
 }

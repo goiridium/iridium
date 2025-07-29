@@ -74,7 +74,7 @@ func handleTableData[T any](resource resource.Resource[T]) func(http.ResponseWri
 		ctx := iridiumContext.NewColumnContext(r, w, request.NewTableRequest(r))
 		data, err := resource.GetDriver().ListQuery(t, ctx)
 
-		component := table.NewBaseTable[T](resource, t.Resolve(ctx), *data).Component()
+		component := table.TableContent[T](t.Resolve(ctx), *data)
 		err = component.Render(r.Context(), w)
 		if err != nil {
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
