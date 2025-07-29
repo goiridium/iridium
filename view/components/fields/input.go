@@ -31,7 +31,8 @@ type ResolvableInput[M any, Context context.FieldContext[M]] struct {
 func NewFormInput[M any](name string) *ResolvableInput[M, context.FieldContext[M]] {
 	return &ResolvableInput[M, context.FieldContext[M]]{
 		BaseResolvableField: field.BaseResolvableField[M, context.FieldContext[M]]{
-			Name: name,
+			Name:  name,
+			Label: util.Resolvable[context.FieldContext[M], string]{StaticValue: name, IsStatic: true},
 		},
 	}
 }

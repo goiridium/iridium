@@ -5,6 +5,7 @@ import (
 	"iridium/core/driver/drivers"
 	"iridium/core/form"
 	"iridium/core/resource"
+	"iridium/core/rules"
 	"iridium/core/table"
 	"iridium/view/components/columns"
 	"iridium/view/components/fields"
@@ -32,7 +33,10 @@ func NewAppointmentResource() AppointmentResource {
 			columns.NewTextColumn[Appointment]("Name"),
 		)).
 		SetForm(*form.NewForm[Appointment]().SetFields(
-			fields.NewFormInput[Appointment]("Name"),
+			fields.NewFormInput[Appointment]("ID"),
+			fields.NewFormInput[Appointment]("Name").SetRules(rules.In[Appointment]([]string{"Larry"})),
+			fields.NewFormInput[Appointment]("City"),
+			fields.NewFormInput[Appointment]("Location"),
 		))
 	r.SetPages(*r.NewViewPage(), *r.NewCreatePage(), *r.NewEditPage())
 	return r

@@ -65,3 +65,9 @@ func (f *FormTree[T]) Validate(model T, req *http.Request, data map[string]strin
 		createContext(model, req, data),
 	)
 }
+
+func (f *FormTree[T]) ResolveAndValidate(model T, req *http.Request, data map[string]string) ([]field.Field, bool) {
+	fields := f.Resolve(model, req, data)
+	valid := f.Validate(model, req, data)
+	return fields, valid
+}
