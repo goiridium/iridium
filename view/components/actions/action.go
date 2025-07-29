@@ -2,10 +2,11 @@ package actions
 
 import (
 	"iridium/core"
+	"iridium/core/action"
 )
 
 type CreateAction struct {
-	core.BaseAction
+	action.ConcreteAction[]
 }
 
 func (ca *CreateAction) SetAction(f func()) core.Action {
