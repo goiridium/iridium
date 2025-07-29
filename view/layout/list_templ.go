@@ -10,11 +10,11 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import "iridium/view/page"
 import tableComponent "iridium/view/components/table"
-import "iridium/core/resource"
 import "iridium/core/driver"
 import "iridium/core/table"
+import "iridium/core/action"
 
-func List[T any](resource resource.Resource[T], t table.Table[T], data driver.ListQueryResult) templ.Component {
+func List[T any](pageName string, t table.Table[T], data driver.ListQueryResult, headerActions []action.ConcreteAction[T]) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -53,7 +53,7 @@ func List[T any](resource resource.Resource[T], t table.Table[T], data driver.Li
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = page.CRUDContent[T](page.CRUDPage[T]{Title: resource.GetName(), Description: "My Description", Actions: resource.GetHeaderActions()}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = page.CRUDContent[T](page.CRUDPage[T]{Title: pageName, Description: "My Description", Actions: headerActions}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

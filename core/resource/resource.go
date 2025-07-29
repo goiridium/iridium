@@ -8,6 +8,7 @@ import (
 	"iridium/core/form/tree"
 	"iridium/core/page"
 	"iridium/core/table"
+	"net/http"
 	"strings"
 )
 
@@ -93,4 +94,18 @@ func (r *BaseResource[T]) SetDriver(driver driver.Driver[T]) *BaseResource[T] {
 
 func (r *BaseResource[T]) GetDriver() driver.Driver[T] {
 	return r.driver
+}
+
+func (r *BaseResource[T]) ResolveActions(w http.ResponseWriter, req *http.Request) []action.ConcreteAction[T] {
+	ctx := &context.RecordActionContext[T]{
+		ActionContext: context.ActionContext{
+			Request: req,
+			Writer:  w,
+		},
+	}
+	var actions []action.ConcreteAction[T]
+	for _, a := range r.headerActions {
+		actions = append(actions, *a.Resolve(ctx))
+	}
+	return actions
 }

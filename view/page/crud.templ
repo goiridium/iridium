@@ -21,7 +21,7 @@ templ CRUDContent[T any](config CRUDPage[T]){
                 <!--                     for _, action := range config.Actions { -->
                     for _, action := range config.Actions {
                         <!-- <button class="btn btn-primary" hx-post={"/admin/users/1/" + action.GetSlug()}>{action.GetLabel()}</button> -->
-                        <button class="btn btn-primary" hx-post={"/admin/users/"+action.GetSlug()}>a</button>
+                        <button class="btn btn-primary" hx-post={"/admin/users/"+action.Slug}>{action.Label}</button>
                     }
                 </div>
             </header>

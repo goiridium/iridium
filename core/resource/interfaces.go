@@ -6,6 +6,7 @@ import (
 	"iridium/core/form"
 	"iridium/core/page"
 	"iridium/core/table"
+	"net/http"
 )
 
 type ResourceInterface interface {
@@ -28,4 +29,5 @@ type Resource[T any] interface {
 	//GetBulkActions() []ResolvableAction[T]
 	HasOneSearchableField() bool
 	GetDriver() driver.Driver[T]
+	ResolveActions(w http.ResponseWriter, req *http.Request) []action.ConcreteAction[T]
 }
