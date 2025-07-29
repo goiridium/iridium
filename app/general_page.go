@@ -7,6 +7,7 @@ func GeneralPage() page.Page {
 		BasePage: page.BasePage{
 			Name: "General Page",
 			Slug: "/admin/general-page",
+			Icon: "notepad-text",
 		},
 	}
 	p.SetComponent(GeneralPageComponent())

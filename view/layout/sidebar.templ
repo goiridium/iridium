@@ -124,9 +124,10 @@ templ PageSidebarLink(pages map[string]page.Page){
     for _, page := range pages {
         <ul>
             <li>
-                <a class="flex items-center space-x-2"
+                <a class="flex items-center"
                     href={page.GetSlug()} hx-boost="true" hx-push-url="true" hx-target="#content" hx-swap="innerHTML"
                 >
+                    @utils.Icon(page.GetIcon(), utils.IconProps{Size: "sm"})
                     <span>{page.GetName()}</span>
                 </a>
             </li>
