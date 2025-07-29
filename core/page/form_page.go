@@ -58,10 +58,11 @@ func (fp *FormPage[T]) RunActionCallback() http.HandlerFunc {
 			Writer:  w,
 		}
 		data := helpers.GetFormParams(ctx.Writer, ctx.Request)
-		passed := fp.Form.Validate(ctx.Model, ctx.Request, data)
+		fields, passed := fp.Form.ResolveAndValidate(ctx.Model, ctx.Request, data)
 		if !passed {
-			w.WriteHeader(http.StatusBadRequest)
-			w.Write([]byte("Validation failed"))
+			concreteForm := form.NewConcreteForm[T](fields, fp.ActionRoute)
+			p := page.CrudContentPage[T](fp.Name, "", fp.Actions, concreteForm.Component())
+			p.Render(ctx.Request.Context(), ctx.Writer)
 			return
 		}
 		fp.ActionCallback(ctx, data)
