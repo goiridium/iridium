@@ -23,11 +23,11 @@ func NewUserResource() UserResource {
 		SetDriver(gormDriver).
 		SetIcon("users").
 		SetTable(*table.NewTable[models.User](
-			columns.NewTextColumn[models.User]("ID"),
+			columns.NewTextColumn[models.User]("ID").SetSearchable(true).SetSortable(true),
 			columns.NewTextColumn[models.User]("Name").SetState(func(ctx *context.TableCellContext[models.User, string]) string {
 				return ctx.Model.Name + " " + ctx.Model.Email
 			}).SetSortable(true).SetSearchable(true),
-			columns.NewTextColumn[models.User]("Email"),
+			columns.NewTextColumn[models.User]("Email").SetSortable(true).SetSearchable(true),
 			//columns.NewBooleanColumn("Active")
 		),
 		).
