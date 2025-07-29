@@ -72,6 +72,13 @@ templ TableContent[T any](t table.Table[T], data driver.ListQueryResult) {
              for i, column := range t.GetColumnList() {
                @column.Component(data.Rows[index].Data[i])
              }
+             if len(t.GetActions()) != 0 {
+                <td>
+                   for _, action := range t.GetActions(){
+                        <button>{action.GetLabel()}</button>
+                   }
+                </td>
+             }
            </tr>
          }
 

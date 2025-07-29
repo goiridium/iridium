@@ -30,7 +30,9 @@ func NewUserResource() UserResource {
 			columns.NewTextColumn[models.User]("Email").SetSortable(true).SetSearchable(true),
 			//columns.NewBooleanColumn("Active")
 		).SetBulkActions(
-			action.NewResolvableAction[models.User]("Joe"),
+			*action.NewResolvableAction[models.User]("Joe"),
+		).SetActions(
+			*action.NewResolvableAction[models.User]("Joe").SetLabel("Joe"),
 		),
 		).
 		SetForm(*form.NewForm[models.User]().
