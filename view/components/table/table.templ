@@ -8,6 +8,7 @@ templ (t *BaseTable[T]) Component(){
         x-data="{
             // State properties
             selectedRows: [],
+            rowIds: [],
             filters: {},
             sorts: {},
             bulkActions: [],
@@ -52,7 +53,6 @@ templ (t *BaseTable[T]) Component(){
                 this.$watch('perPage', () => this.updateAndRefresh());
                 this.$watch('filters', () => this.updateAndRefresh());
                 this.$watch('sorts', () => this.updateAndRefresh());
-                this.$watch('selectedRows', () => this.updateAndRefresh());
             },
 
             // Update URL parameters and trigger HTMX refresh
@@ -196,6 +196,33 @@ templ (t *BaseTable[T]) Component(){
                 } else {
                     this.sorts[column] = 'asc';
                 }
+            },
+
+            clearRowIds() {
+                this.rowIds = [];
+            },
+
+            addRowId(rowId) {
+                if (!this.rowIds.includes(rowId)) {
+                    this.rowIds.push(rowId);
+                }
+            },
+
+            toggleSelectAllVisibleRows() {
+                if (this.isAllRowsSelected()) {
+                    this.clearAllSelections();
+                } else {
+                    this.selectedRows = [...this.selectedRows, ...this.rowIds]; // Copy the array
+                }
+            },
+
+            isAllVisibleRowsSelected() {
+                visibleRowsThatAreSelected = this.rowIds.filter(id => this.selectedRows.includes(id));
+                return this.rowIds.length > 0 && visibleRowsThatAreSelected === this.rowIds.length;
+            },
+
+            isRowSelected(rowId) {
+                return this.selectedRows.includes(rowId);
             },
 
             selectRow(rowId) {

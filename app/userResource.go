@@ -29,6 +29,8 @@ func NewUserResource() UserResource {
 			}).SetSortable(true).SetSearchable(true),
 			columns.NewTextColumn[models.User]("Email").SetSortable(true).SetSearchable(true),
 			//columns.NewBooleanColumn("Active")
+		).SetBulkActions(
+			action.NewResolvableAction[models.User]("Joe"),
 		),
 		).
 		SetForm(*form.NewForm[models.User]().
@@ -48,7 +50,8 @@ func NewUserResource() UserResource {
 					}).SetLabel("Phone"),
 				).SetFixedColumns(2),
 				fields.NewFormInput[models.User]("Active").SetLabel("joe4").SetDefaultValue(true),
-			)).
+			),
+		).
 		SetHeaderActions(
 			*action.NewResolvableAction[models.User]("create").SetHandler(func(ctx *context.RecordActionContext[models.User]) {
 				notification.Notify(ctx.Writer, notification.Notification{

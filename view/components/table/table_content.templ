@@ -7,14 +7,21 @@ import "iridium/view/utils"
 import "strconv"
 
 templ TableContent[T any](t table.Table[T], data driver.ListQueryResult) {
-    <div id="table-content">
+    <div id="table-content" x-init="clearRowIds();">
      <table  class="table table-fixed w-full">
        <!-- `<caption>A list of your recent invoices.</caption> -->
         <thead>
           <tr>
             if t.HasABulkAction() {
-                <th @click.stop>
-                  @fields.NewSwitch("id").SetLabel("").SetCheckBox(true).Component()
+                <th @click.stop class="w-6">
+                  @fields.NewSwitch("id").
+                    SetLabel("").
+                    SetCheckBox(true).
+                    SetAttributes(map[string]any{
+                        "@change" : "toggleSelectAllVisibleRows()",
+                        ":checked" : "isAllVisibleRowsSelected()",
+                    }).
+                    Component()
                 </th>
             }
             for _, column := range t.GetColumnList() {
@@ -43,15 +50,21 @@ templ TableContent[T any](t table.Table[T], data driver.ListQueryResult) {
         </thead>
        <tbody>
          for index, row := range data.Rows {
-           <tr hx-trigger="click" hx-get={"slug" + "/" + row.ID + "/view"} hx-push-url="true" hx-target="#content" hx-swap="innerHTML" class="cursor-pointer">
+           <tr hx-trigger="click"
+                hx-get={"slug" + "/" + row.ID + "/view"}
+                hx-push-url="true" hx-target="#content"
+                hx-swap="innerHTML"
+                class="cursor-pointer"
+                x-init={"addRowId('"+ row.ID + "')"}
+                >
                 if t.HasABulkAction() {
                     <td @click.stop>
                          @fields.NewSwitch("id").
                             SetLabel("").
                             SetCheckBox(true).
                             SetAttributes(map[string]any{
-                                ":checked" : "isRowSelected("+row.ID+")",
-                                "@change" : "toggleRowSelection("+row.ID+")",
+                                ":checked" : "isRowSelected('"+ row.ID + "')",
+                                "@change" : "toggleRowSelection('"+ row.ID + "')",
                             }).
                             Component()
                     </td>
