@@ -10,7 +10,7 @@ type Table[T any] interface {
 	GetColumns() *collections.OrderedMap[string, Column]
 	GetColumnList() []Column
 	GetColumnNames() []string
-	GetBulkActions() []*action.ConcreteAction[T]
+	GetBulkActions() []*action.ResolvableAction[T]
 	IsPaginated() bool
 	GetPaginationOptions() PaginationOptions
 	GetFilters() *collections.OrderedMap[string, Filters]
@@ -22,7 +22,7 @@ type Table[T any] interface {
 
 type ConcreteTable[T any] struct {
 	Columns     *collections.OrderedMap[string, Column]
-	BulkActions []*action.ConcreteAction[T]
+	BulkActions []*action.ResolvableAction[T]
 	Sort        []Sort
 	Filters     *collections.OrderedMap[string, Filters]
 	Pagination  PaginationOptions
@@ -42,7 +42,7 @@ type PaginationOptions struct {
 func NewConcreteTable[T any](schema ...Column) *ConcreteTable[T] {
 	bt := &ConcreteTable[T]{
 		Columns:     collections.NewOrderedMap[string, Column](),
-		BulkActions: make([]*action.ConcreteAction[T], 0),
+		BulkActions: make([]*action.ResolvableAction[T], 0),
 		Filters:     collections.NewOrderedMap[string, Filters](),
 		Sort:        make([]Sort, 0),
 	}
@@ -65,11 +65,11 @@ func (t *ConcreteTable[T]) SetColumns(schema ...Column) *ConcreteTable[T] {
 	return t
 }
 
-func (t *ConcreteTable[T]) GetBulkActions() []*action.ConcreteAction[T] {
+func (t *ConcreteTable[T]) GetBulkActions() []*action.ResolvableAction[T] {
 	return t.BulkActions
 }
 
-func (t *ConcreteTable[T]) SetBulkActions(actions ...*action.ConcreteAction[T]) *ConcreteTable[T] {
+func (t *ConcreteTable[T]) SetBulkActions(actions ...*action.ResolvableAction[T]) *ConcreteTable[T] {
 	t.BulkActions = actions
 	return t
 }

@@ -8,7 +8,7 @@ import (
 
 type ResolvableTable[M any] struct {
 	Columns     *collections.OrderedMap[string, IResolvableColumn[M]]
-	BulkActions []*action.ConcreteAction[M]
+	BulkActions []*action.ResolvableAction[M]
 	Sort        []Sort
 	Filters     *collections.OrderedMap[string, Filters]
 	Pagination  PaginationOptions
@@ -23,7 +23,7 @@ func NewTable[M any](columns ...IResolvableColumn[M]) *ResolvableTable[M] {
 
 	return &ResolvableTable[M]{
 		Columns:     columnMap,
-		BulkActions: make([]*action.ConcreteAction[M], 0),
+		BulkActions: make([]*action.ResolvableAction[M], 0),
 		Filters:     collections.NewOrderedMap[string, Filters](),
 		Sort:        make([]Sort, 0),
 	}
@@ -75,7 +75,7 @@ func (rt *ResolvableTable[M]) GetColumns() *collections.OrderedMap[string, IReso
 	return rt.Columns
 }
 
-func (rt *ResolvableTable[T]) GetBulkActions() []*action.ConcreteAction[T] {
+func (rt *ResolvableTable[T]) GetBulkActions() []*action.ResolvableAction[T] {
 	return rt.BulkActions
 }
 
