@@ -31,10 +31,14 @@ func main() {
 	panel.RegisterResource(
 		appointmentResource,
 	)
+	panel.RegisterPage(
+		app.GeneralPage(),
+	)
 	core.Registry.RegisterPanel(*panel)
 
 	network.SetupRoutes(p, mux)
 	network.SetupRoutes(appointmentResource, mux)
+	network.SetupPageRoutes(panel.GetPages(), mux)
 	//network.SetupRoutes(panel, mux)
 
 	fmt.Println("Listening on :3333")
