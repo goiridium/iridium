@@ -1,15 +1,20 @@
 package core
 
-import "iridium/core/resource"
+import (
+	"iridium/core/page"
+	"iridium/core/resource"
+)
 
 type Panel struct {
 	resources map[string]resource.ResourceInterface
+	pages     map[string]page.Page
 	slug      string
 }
 
 func NewPanel() *Panel {
 	return &Panel{
 		resources: make(map[string]resource.ResourceInterface),
+		pages:     make(map[string]page.Page),
 		slug:      "admin",
 	}
 }
@@ -23,6 +28,15 @@ func (a *Panel) RegisterResources(resource ...resource.ResourceInterface) *Panel
 	for _, r := range resource {
 		a.resources[r.GetSlug()] = r
 	}
+	return a
+}
+
+func (a *Panel) GetPages() map[string]page.Page {
+	return a.pages
+}
+
+func (a *Panel) RegisterPage(page page.Page) *Panel {
+	a.pages[page.GetSlug()] = page
 	return a
 }
 
