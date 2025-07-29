@@ -32,7 +32,7 @@ func (fp *FormPage[T]) ResolveActions(w http.ResponseWriter, r *http.Request) []
 	}
 	var actions []action.ConcreteAction[T]
 	for _, a := range fp.Actions {
-		actions = append(actions, *a.Resolve(ctx))
+		actions = append(actions, a.Resolve(ctx))
 	}
 	return actions
 }

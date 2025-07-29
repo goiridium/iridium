@@ -8,7 +8,8 @@ import (
 
 type ResolvableTable[M any] struct {
 	Columns     *collections.OrderedMap[string, IResolvableColumn[M]]
-	BulkActions []*action.ResolvableAction[M]
+	BulkActions []action.ResolvableAction[M]
+	Actions     []action.ResolvableAction[M]
 	Sort        []Sort
 	Filters     *collections.OrderedMap[string, Filters]
 	Pagination  PaginationOptions
@@ -23,7 +24,8 @@ func NewTable[M any](columns ...IResolvableColumn[M]) *ResolvableTable[M] {
 
 	return &ResolvableTable[M]{
 		Columns:     columnMap,
-		BulkActions: make([]*action.ResolvableAction[M], 0),
+		BulkActions: make([]action.ResolvableAction[M], 0),
+		Actions:     make([]action.ResolvableAction[M], 0),
 		Filters:     collections.NewOrderedMap[string, Filters](),
 		Sort:        make([]Sort, 0),
 	}
@@ -36,28 +38,62 @@ func (rt *ResolvableTable[M]) SetColumns(schema ...IResolvableColumn[M]) *Resolv
 	return rt
 }
 
-func (rt *ResolvableTable[M]) SetBulkActions(actions ...*action.ResolvableAction[M]) *ResolvableTable[M] {
+func (rt *ResolvableTable[M]) SetBulkActions(actions ...action.ResolvableAction[M]) *ResolvableTable[M] {
 	rt.BulkActions = actions
 	return rt
 }
 
+func (rt *ResolvableTable[M]) SetActions(actions ...action.ResolvableAction[M]) *ResolvableTable[M] {
+	rt.Actions = actions
+	return rt
+}
+
 func (rt *ResolvableTable[M]) Resolve(context *context.ColumnContext) *ConcreteTable[M] {
-	var columns = collections.NewOrderedMap[string, Column]()
-	for _, pair := range rt.Columns.Items() {
-		if pair.Value.IsHidden(context) {
-			continue
-		}
-		columns.Set(pair.Key, pair.Value.Resolve(context))
-	}
 
 	return &ConcreteTable[M]{
-		Columns:     columns,
-		BulkActions: rt.BulkActions,
+		Columns:     rt.resolveColumns(context),
+		BulkActions: rt.resolveBulkActions(context).Values(),
+		Actions:     rt.resolveActions(context).Values(),
 		Sort:        rt.Sort,
 		Filters:     rt.Filters,
 		Pagination:  rt.Pagination,
 		Paginate:    rt.Paginate,
 	}
+}
+
+func (rt *ResolvableTable[M]) resolveColumns(c *context.ColumnContext) *collections.OrderedMap[string, Column] {
+	var columns = collections.NewOrderedMap[string, Column]()
+	for _, pair := range rt.Columns.Items() {
+		if pair.Value.IsHidden(c) {
+			continue
+		}
+		columns.Set(pair.Key, pair.Value.Resolve(c))
+	}
+	return columns
+}
+
+func (rt *ResolvableTable[M]) resolveBulkActions(c *context.ColumnContext) *collections.OrderedMap[string, action.ConcreteAction[M]] {
+	var actions = collections.NewOrderedMap[string, action.ConcreteAction[M]]()
+	for _, a := range rt.BulkActions {
+		//if action.IsHidden(context) {
+		//	continue
+		//}
+		ctx := &context.RecordActionContext[M]{}
+		actions.Set(a.GetName(), a.Resolve(ctx))
+	}
+	return actions
+}
+
+func (rt *ResolvableTable[M]) resolveActions(c *context.ColumnContext) *collections.OrderedMap[string, action.ConcreteAction[M]] {
+	var actions = collections.NewOrderedMap[string, action.ConcreteAction[M]]()
+	for _, a := range rt.Actions {
+		//if action.IsHidden(context) {
+		//	continue
+		//}
+		ctx := &context.RecordActionContext[M]{}
+		actions.Set(a.GetName(), a.Resolve(ctx))
+	}
+	return actions
 }
 
 //func (rt *ResolvableTable[M]) GetStateCallbacks() map[string]func(ctx *context.TableCellContext[M]) any {
@@ -80,7 +116,7 @@ func (rt *ResolvableTable[M]) GetColumns() *collections.OrderedMap[string, IReso
 	return rt.Columns
 }
 
-func (rt *ResolvableTable[T]) GetBulkActions() []*action.ResolvableAction[T] {
+func (rt *ResolvableTable[T]) GetBulkActions() []action.ResolvableAction[T] {
 	return rt.BulkActions
 }
 

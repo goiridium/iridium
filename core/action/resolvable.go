@@ -8,7 +8,7 @@ import (
 )
 
 type ResolvableAction[M any] struct {
-	name  util.Resolvable[context.RecordActionContext[M], string]
+	name  string
 	label util.Resolvable[context.RecordActionContext[M], string]
 	icon  util.Resolvable[context.RecordActionContext[M], string]
 	slug  util.Resolvable[context.RecordActionContext[M], string]
@@ -21,8 +21,9 @@ type ResolvableAction[M any] struct {
 	handlerFunc              func(ctx *context.RecordActionContext[M])
 }
 
-func (a *ResolvableAction[M]) Resolve(ctx *context.RecordActionContext[M]) *ConcreteAction[M] {
-	return &ConcreteAction[M]{
+func (a *ResolvableAction[M]) Resolve(ctx *context.RecordActionContext[M]) ConcreteAction[M] {
+	return ConcreteAction[M]{
+		Name:                 a.name,
 		Label:                a.label.Get(ctx),
 		Icon:                 a.icon.Get(ctx),
 		Slug:                 a.slug.Get(ctx),
@@ -38,7 +39,7 @@ func (a *ResolvableAction[M]) Resolve(ctx *context.RecordActionContext[M]) *Conc
 // Constructor
 func NewResolvableAction[M any](name string) *ResolvableAction[M] {
 	return &ResolvableAction[M]{
-		name: util.Resolvable[context.RecordActionContext[M], string]{StaticValue: name, IsStatic: true},
+		name: name,
 		// Set some defaults
 		//method:  util.Resolvable[M, string]{StaticValue: "POST", IsStatic: true},
 		slug:    util.Resolvable[context.RecordActionContext[M], string]{StaticValue: uuid.New().String(), IsStatic: true},
@@ -100,6 +101,10 @@ func (a *ResolvableAction[M]) SetRequiresConfirmation(value any) *ResolvableActi
 }
 
 // Getter methods
+func (a *ResolvableAction[M]) GetName() string {
+	return a.name
+}
+
 func (a *ResolvableAction[M]) GetLabel(ctx *context.RecordActionContext[M]) string {
 	return a.label.Get(ctx)
 }

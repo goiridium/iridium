@@ -105,7 +105,7 @@ func (r *BaseResource[T]) ResolveActions(w http.ResponseWriter, req *http.Reques
 	}
 	var actions []action.ConcreteAction[T]
 	for _, a := range r.headerActions {
-		actions = append(actions, *a.Resolve(ctx))
+		actions = append(actions, a.Resolve(ctx))
 	}
 	return actions
 }
