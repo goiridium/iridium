@@ -23,6 +23,20 @@ type FormPage[T any] struct {
 	Driver         driver.Driver[T]
 }
 
+func (fp *FormPage[T]) ResolveActions(w http.ResponseWriter, r *http.Request) []action.ConcreteAction[T] {
+	ctx := &context.RecordActionContext[T]{
+		ActionContext: context.ActionContext{
+			Request: r,
+			Writer:  w,
+		},
+	}
+	var actions []action.ConcreteAction[T]
+	for _, a := range fp.Actions {
+		actions = append(actions, *a.Resolve(ctx))
+	}
+	return actions
+}
+
 func (fp *FormPage[T]) RunRoute() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx := context.FormSubmitContext[T]{
@@ -32,7 +46,7 @@ func (fp *FormPage[T]) RunRoute() http.HandlerFunc {
 		data := fp.DataCallback(ctx)
 		fields := fp.Form.Resolve(ctx.Model, ctx.Request, data)
 		concreteForm := form.NewConcreteForm[T](fields, fp.ActionRoute)
-		p := page.CrudContentPage[T](fp.Name, "", fp.Actions, concreteForm.Component())
+		p := page.CrudContentPage[T](fp.Name, "", fp.ResolveActions(w, r), concreteForm.Component())
 		p.Render(ctx.Request.Context(), ctx.Writer)
 	}
 }
@@ -46,7 +60,7 @@ func (fp *FormPage[T]) RunLiveCallback() http.HandlerFunc {
 		data := fp.DataCallback(ctx)
 		fields := fp.Form.Resolve(ctx.Model, ctx.Request, data)
 		concreteForm := form.NewConcreteForm[T](fields, fp.ActionRoute)
-		p := page.CrudContentPage[T](fp.Name, "", fp.Actions, concreteForm.Component())
+		p := page.CrudContentPage[T](fp.Name, "", fp.ResolveActions(w, r), concreteForm.Component())
 		p.Render(ctx.Request.Context(), ctx.Writer)
 	}
 }
@@ -61,7 +75,7 @@ func (fp *FormPage[T]) RunActionCallback() http.HandlerFunc {
 		fields, passed := fp.Form.ResolveAndValidate(ctx.Model, ctx.Request, data)
 		if !passed {
 			concreteForm := form.NewConcreteForm[T](fields, fp.ActionRoute)
-			p := page.CrudContentPage[T](fp.Name, "", fp.Actions, concreteForm.Component())
+			p := page.CrudContentPage[T](fp.Name, "", fp.ResolveActions(w, r), concreteForm.Component())
 			p.Render(ctx.Request.Context(), ctx.Writer)
 			return
 		}
