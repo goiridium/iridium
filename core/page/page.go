@@ -7,12 +7,14 @@ import (
 type Page interface {
 	GetName() string
 	GetSlug() string
+	GetIcon() string
 	Component() templ.Component
 }
 
 type BasePage struct {
 	Name string
 	Slug string
+	Icon string
 }
 
 func (p *BasePage) GetName() string {
@@ -22,3 +24,5 @@ func (p *BasePage) GetName() string {
 func (p *BasePage) GetSlug() string {
 	return p.Slug
 }
+
+func (p *BasePage) GetIcon() string { return p.Icon }
