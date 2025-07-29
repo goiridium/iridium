@@ -1,8 +1,10 @@
 package action
 
+import "iridium/core/context"
+
 // TODO RENAME TO CONVENTION
 
-type ConcreteAction struct {
+type ConcreteAction[M any] struct {
 	Name                 string
 	Label                string
 	Icon                 string
@@ -12,4 +14,13 @@ type ConcreteAction struct {
 	Confirmation         string
 	Visible              bool
 	RequiresConfirmation bool
+	HandlerFunc          func(ctx *context.RecordActionContext[M])
+}
+
+func (a *ConcreteAction[M]) GetName() string {
+	return a.Name
+}
+
+func (a *ConcreteAction[M]) GetLabel() string {
+	return a.Label
 }
