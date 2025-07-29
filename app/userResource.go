@@ -32,7 +32,14 @@ func NewUserResource() UserResource {
 		).SetBulkActions(
 			*action.NewResolvableAction[models.User]("Joe"),
 		).SetActions(
-			*action.NewResolvableAction[models.User]("Joe").SetLabel("Joe"),
+			*action.NewResolvableAction[models.User]("Joe").SetLabel("Joe").SetHandler(func(ctx *context.RecordActionContext[models.User]) {
+				notification.Notify(ctx.Writer, notification.Notification{
+					Title:    "User Created",
+					Type:     "info",
+					Icon:     "AlarmCheck",
+					Position: "bottom-right",
+				})
+			}),
 		),
 		).
 		SetForm(*form.NewForm[models.User]().

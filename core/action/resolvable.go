@@ -39,7 +39,8 @@ func (a *ResolvableAction[M]) Resolve(ctx *context.RecordActionContext[M]) Concr
 // Constructor
 func NewResolvableAction[M any](name string) *ResolvableAction[M] {
 	return &ResolvableAction[M]{
-		name: name,
+		name:  name,
+		label: util.Resolvable[context.RecordActionContext[M], string]{StaticValue: name, IsStatic: true},
 		// Set some defaults
 		//method:  util.Resolvable[M, string]{StaticValue: "POST", IsStatic: true},
 		slug:    util.Resolvable[context.RecordActionContext[M], string]{StaticValue: uuid.New().String(), IsStatic: true},
@@ -155,6 +156,9 @@ func (a *ResolvableAction[M]) HandleAuto(loadRecord func(*http.Request) *M) http
 		}
 		if a.handlerFunc != nil {
 			a.handlerFunc(ctx)
+			w.WriteHeader(http.StatusOK)
+			return
 		}
+		w.WriteHeader(http.StatusInternalServerError)
 	}
 }
