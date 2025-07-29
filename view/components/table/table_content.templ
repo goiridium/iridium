@@ -8,12 +8,12 @@ import "strconv"
 
 templ TableContent[T any](t table.Table[T], data driver.ListQueryResult) {
     <div id="table-content">
-     <table  class="table">
+     <table  class="table table-fixed w-full">
        <!-- `<caption>A list of your recent invoices.</caption> -->
         <thead>
           <tr>
             if t.HasABulkAction() {
-                <th class="w-4" @click.stop>
+                <th @click.stop>
                   @fields.NewSwitch("id").SetLabel("").SetCheckBox(true).Component()
                 </th>
             }

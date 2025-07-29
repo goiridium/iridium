@@ -5,7 +5,7 @@ import "iridium/core"
 import resourcePackage "iridium/core/resource"
 
 templ SideBar(panel *core.Panel) {
-	<aside id="sidebar" class="sidebar" data-side="left" data-sidebar-initialized="true" :aria-hidden="!showSideBar">
+	<aside id="sidebar" class="sidebar" data-side="left" data-sidebar-initialized="true" aria-hidden="true" :aria-hidden="!showSideBar">
 		<nav aria-label="Sidebar navigation" class="m-1.5 rounded-xl">
 			<header>
 				<a href="/admin" class="btn-ghost p-2 h-12 w-full justify-start" aria-current="page">
