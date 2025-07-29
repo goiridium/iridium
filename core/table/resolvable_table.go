@@ -36,6 +36,11 @@ func (rt *ResolvableTable[M]) SetColumns(schema ...IResolvableColumn[M]) *Resolv
 	return rt
 }
 
+func (rt *ResolvableTable[M]) SetBulkActions(actions ...*action.ResolvableAction[M]) *ResolvableTable[M] {
+	rt.BulkActions = actions
+	return rt
+}
+
 func (rt *ResolvableTable[M]) Resolve(context *context.ColumnContext) *ConcreteTable[M] {
 	var columns = collections.NewOrderedMap[string, Column]()
 	for _, pair := range rt.Columns.Items() {
