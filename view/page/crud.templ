@@ -6,7 +6,7 @@ type CRUDPage[T any] struct{
     Title string
     Description string
     HasBreadCrumbs bool
-    Actions []*action.ConcreteAction[T]
+    Actions []action.ConcreteAction[T]
 }
 
 templ CRUDContent[T any](config CRUDPage[T]){
@@ -21,7 +21,7 @@ templ CRUDContent[T any](config CRUDPage[T]){
                 <!--                     for _, action := range config.Actions { -->
                     for _, action := range config.Actions {
                         <!-- <button class="btn btn-primary" hx-post={"/admin/users/1/" + action.GetSlug()}>{action.GetLabel()}</button> -->
-                        <button class="btn btn-primary" hx-post={"/admin/users/1/"+action.GetSlug()}>a</button>
+                        <button class="btn btn-primary" hx-post={"/admin/users/"+action.GetSlug()}>a</button>
                     }
                 </div>
             </header>

@@ -7,6 +7,7 @@ import (
 	"iridium/core/driver/database"
 	"iridium/core/driver/drivers"
 	"iridium/core/form"
+	"iridium/core/notification"
 	"iridium/core/resource"
 	"iridium/core/rules"
 	"iridium/core/table"
@@ -50,7 +51,12 @@ func NewUserResource() UserResource {
 			)).
 		SetHeaderActions(
 			*action.NewCoreAction[models.User]("create").SetHandler(func(ctx *context.RecordActionContext[models.User]) {
-				ctx.HXRedirect("/admin/users/create")
+				notification.Notify(ctx.Writer, notification.Notification{
+					Title:    "User Created",
+					Type:     "danger",
+					Icon:     "AlarmCheck",
+					Position: "top-right",
+				})
 			}).SetLabel(func(ctx *context.RecordActionContext[models.User]) string {
 				return "Create"
 			}),

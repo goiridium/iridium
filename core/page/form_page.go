@@ -14,7 +14,7 @@ import (
 type FormPage[T any] struct {
 	BasePage
 	Form           tree.FormTree[T]
-	Actions        []*action.ConcreteAction[T]
+	Actions        []action.ConcreteAction[T]
 	Route          string
 	LiveRoute      string
 	ActionRoute    string
