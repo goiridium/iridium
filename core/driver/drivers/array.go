@@ -202,7 +202,9 @@ func (d *ArrayDriver[T]) applyFilters(data []T, table table.ResolvableTable[T], 
 }
 
 func (d *ArrayDriver[T]) applySorting(data []T, table table.ResolvableTable[T], ctx *context.ColumnContext) []T {
-	// Implement sorting logic
+	for i, j := 0, len(data)-1; i < j; i, j = i+1, j-1 {
+		data[i], data[j] = data[j], data[i]
+	}
 	return data
 }
 

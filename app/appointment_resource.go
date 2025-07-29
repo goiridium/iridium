@@ -29,7 +29,7 @@ func NewAppointmentResource() AppointmentResource {
 		SetDriver(arrayDriver).
 		SetIcon("calendar").
 		SetTable(*table.NewTable[Appointment](
-			columns.NewTextColumn[Appointment]("ID"),
+			columns.NewTextColumn[Appointment]("ID").SetSearchable(true).SetSortable(true),
 			columns.NewTextColumn[Appointment]("Name"),
 		)).
 		SetForm(*form.NewForm[Appointment]().SetFields(
@@ -45,7 +45,7 @@ func NewAppointmentResource() AppointmentResource {
 func GenerateMockAppointments() []Appointment {
 	appointments := make([]Appointment, 0)
 
-	for i := 1; i <= 100; i++ {
+	for i := 1; i <= 100_000; i++ {
 		appt := Appointment{
 			ID:         i,
 			Name:       fmt.Sprintf("Appointment %d", i),
