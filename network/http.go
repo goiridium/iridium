@@ -34,9 +34,10 @@ func SetupRoutes[T any](resource resource.Resource[T], mux *http.ServeMux) {
 	//// View page
 	//mux.HandleFunc("/admin/"+resource.GetSlug()+"/{id}", handleView(resource))
 
-	//for _, action := range resource.GetForm().GetHeaderActions() {
-	//	mux.HandleFunc("/admin/"+resource.GetSlug()+"/{id}/"+action.GetSlug(), action.HandleAuto(loadRecordFromRequest[T]))
-	//}
+	for _, action := range resource.GetHeaderActions() {
+		route := resource.GetSlug() + "/" + action.GetSlug()
+		mux.HandleFunc(route, action.HandleAuto(loadRecordFromRequest[T]))
+	}
 
 	for _, page := range resource.GetPages() {
 		page.RegisterRoutes(mux)

@@ -7,7 +7,7 @@ import "iridium/core/driver"
 import "iridium/core/table"
 
 templ List[T any](resource resource.Resource[T], t table.Table[T], data driver.ListQueryResult){
-    @page.CRUDContent[T](page.CRUDPage[T]{Title : resource.GetName(), Description: "My Description"}){
+    @page.CRUDContent[T](page.CRUDPage[T]{Title : resource.GetName(), Description: "My Description", Actions: resource.GetHeaderActions()}){
          @tableComponent.NewBaseTable(t, data).Component()
     }
 }

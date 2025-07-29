@@ -53,7 +53,7 @@ func List[T any](resource resource.Resource[T], t table.Table[T], data driver.Li
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = page.CRUDContent[T](page.CRUDPage[T]{Title: resource.GetName(), Description: "My Description"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = page.CRUDContent[T](page.CRUDPage[T]{Title: resource.GetName(), Description: "My Description", Actions: resource.GetHeaderActions()}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
