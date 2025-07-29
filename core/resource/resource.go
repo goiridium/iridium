@@ -18,7 +18,7 @@ type BaseResource[T any] struct {
 	icon          string
 	table         table.ResolvableTable[T]
 	form          form.ResolvableForm[T]
-	headerActions []action.ConcreteAction[T]
+	headerActions []action.ResolvableAction[T]
 	pages         []page.FormPage[T]
 	driver        driver.Driver[T]
 }
@@ -36,13 +36,13 @@ func (r *BaseResource[T]) GetPages() []page.FormPage[T] {
 	return r.pages
 }
 
-func (r *BaseResource[T]) GetModel() interface{}                        { return r.model }
-func (r *BaseResource[T]) GetName() string                              { return r.name }
-func (r *BaseResource[T]) GetSlug() string                              { return r.slug }
-func (r *BaseResource[T]) GetIcon() string                              { return r.icon }
-func (r *BaseResource[T]) GetTable() table.ResolvableTable[T]           { return r.table }
-func (r *BaseResource[T]) GetForm() form.ResolvableForm[T]              { return r.form }
-func (r *BaseResource[T]) GetHeaderActions() []action.ConcreteAction[T] { return r.headerActions }
+func (r *BaseResource[T]) GetModel() interface{}                          { return r.model }
+func (r *BaseResource[T]) GetName() string                                { return r.name }
+func (r *BaseResource[T]) GetSlug() string                                { return r.slug }
+func (r *BaseResource[T]) GetIcon() string                                { return r.icon }
+func (r *BaseResource[T]) GetTable() table.ResolvableTable[T]             { return r.table }
+func (r *BaseResource[T]) GetForm() form.ResolvableForm[T]                { return r.form }
+func (r *BaseResource[T]) GetHeaderActions() []action.ResolvableAction[T] { return r.headerActions }
 
 func (r *BaseResource[T]) SetTable(table table.ResolvableTable[T]) *BaseResource[T] {
 	r.table = table
@@ -59,7 +59,7 @@ func (r *BaseResource[T]) SetForm(form form.ResolvableForm[T]) *BaseResource[T] 
 	return r
 }
 
-func (r *BaseResource[T]) SetHeaderActions(actions ...action.ConcreteAction[T]) *BaseResource[T] {
+func (r *BaseResource[T]) SetHeaderActions(actions ...action.ResolvableAction[T]) *BaseResource[T] {
 	r.headerActions = actions
 	return r
 }

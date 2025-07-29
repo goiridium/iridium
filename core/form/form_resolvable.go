@@ -10,13 +10,13 @@ import (
 
 type ResolvableForm[T any] struct {
 	Fields        []field.ResolvableField[context.FieldContext[T]]
-	HeaderActions []action.ConcreteAction[T]
+	HeaderActions []action.ResolvableAction[T]
 }
 
 func NewForm[T any]() *ResolvableForm[T] {
 	return &ResolvableForm[T]{
 		Fields:        make([]field.ResolvableField[context.FieldContext[T]], 0),
-		HeaderActions: make([]action.ConcreteAction[T], 0),
+		HeaderActions: make([]action.ResolvableAction[T], 0),
 	}
 }
 
@@ -24,7 +24,7 @@ func (brf *ResolvableForm[T]) GetFields() []field.ResolvableField[context.FieldC
 	return brf.Fields
 }
 
-func (brf *ResolvableForm[T]) GetHeaderActions() []action.ConcreteAction[T] {
+func (brf *ResolvableForm[T]) GetHeaderActions() []action.ResolvableAction[T] {
 	return brf.HeaderActions
 }
 
@@ -33,7 +33,7 @@ func (brf *ResolvableForm[T]) SetFields(fields ...field.ResolvableField[context.
 	return brf
 }
 
-func (brf *ResolvableForm[T]) SetHeaderActions(actions ...action.ConcreteAction[T]) *ResolvableForm[T] {
+func (brf *ResolvableForm[T]) SetHeaderActions(actions ...action.ResolvableAction[T]) *ResolvableForm[T] {
 	brf.HeaderActions = actions
 	return brf
 }

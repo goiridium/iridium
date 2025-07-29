@@ -50,7 +50,7 @@ func NewUserResource() UserResource {
 				fields.NewFormInput[models.User]("Active").SetLabel("joe4").SetDefaultValue(true),
 			)).
 		SetHeaderActions(
-			*action.NewCoreAction[models.User]("create").SetHandler(func(ctx *context.RecordActionContext[models.User]) {
+			*action.NewResolvableAction[models.User]("create").SetHandler(func(ctx *context.RecordActionContext[models.User]) {
 				notification.Notify(ctx.Writer, notification.Notification{
 					Title:    "User Created",
 					Type:     "danger",
@@ -87,5 +87,5 @@ func NewUserResource() UserResource {
 //}).SetPinned(true),
 ////filters.NewSelectFilter("HiThere!"),
 //).SetBulkActions(
-//action.NewCoreAction[models.User]("Joe"),
+//action.NewResolvableAction[models.User]("Joe"),
 //),
