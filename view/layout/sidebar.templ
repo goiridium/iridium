@@ -78,31 +78,31 @@ templ SideBar(panel *core.Panel) {
 templ ResourceSidebarLink(panel *core.Panel) {
 <ul>
     for slug, resource := range panel.GetResources() {
-        <li x-data="{ open: false }" class="mb-1">
-            <!-- Main link + toggle -->
-            <div class="flex items-center justify-between px-3 py-2 cursor-pointer rounded">
-                <a class="flex items-center space-x-2"
-                    href={slug} hx-boost="true" hx-push-url="true" hx-target="#content" hx-swap="innerHTML"
-                >
-                    @utils.Icon(resource.GetIcon(), utils.IconProps{Size: "sm"})
-                    <span>{resource.GetName()}</span>
-                </a>
-                <svg
-                    class="w-4 h-4 transform transition-transform duration-200"
-                    :class="{ 'rotate-90': open }"
-                    xmlns="http://www.w3.org/2000/svg"
-                    fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                    @click="open = !open"
-                    >
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-                </svg>
-            </div>
+        <div x-data="{ open: false }">
+            <li  class="mb-1 flex items-center justify-between space-x-2 cursor-pointer rounded">
+                        <!-- Main link + toggle -->
+                        <a class="flex items-center "
+                            href={slug} hx-boost="true" hx-push-url="true" hx-target="#content" hx-swap="innerHTML"
+                        >
+                            @utils.Icon(resource.GetIcon(), utils.IconProps{Size: "sm"})
+                            <span>{resource.GetName()}</span>
+                        </a>
+                        <svg
+                            class="w-4 h-4 transform transition-transform duration-200"
+                            :class="{ 'rotate-90': open }"
+                            xmlns="http://www.w3.org/2000/svg"
+                            fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                            @click="open = !open"
+                            >
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                        </svg>
+                    </li>
 
             <!-- Sub-links with left border -->
-            <ul x-show="open" x-transition class="ml-4 border-l pl-1 text-sm">
-                if pageProvider, ok := resource.(resourcePackage.ResourcePageProvider[interface{}]); ok {
-                    for _, page := range pageProvider.GetPages() {
-                        <li>
+            <div x-show="open">
+                <li x-transition class="ml-4 border-l pl-1 text-sm">
+                    if pageProvider, ok := resource.(resourcePackage.ResourcePageProvider[interface{}]); ok {
+                        for _, page := range pageProvider.GetPages() {
                             <a href={"/admin/" + slug + "/" + page.GetSlug()}
                                class="block pl-1"
                                hx-boost="true"
@@ -111,11 +111,11 @@ templ ResourceSidebarLink(panel *core.Panel) {
                                hx-swap="innerHTML">
                                 {page.GetName()}
                             </a>
-                        </li>
+                        }
                     }
-                }
-            </ul>
-        </li>
+                </li>
+            </div>
+        </div>
     }
 </ul>
 }
