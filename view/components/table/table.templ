@@ -209,8 +209,8 @@ templ (t *BaseTable[T]) Component(){
             },
 
             toggleSelectAllVisibleRows() {
-                if (this.isAllRowsSelected()) {
-                    this.clearAllSelections();
+                if (this.isAllVisibleRowsSelected()) {
+                    this.clearAllVisibleRowSelections();
                 } else {
                     this.selectedRows = [...this.selectedRows, ...this.rowIds]; // Copy the array
                 }
@@ -218,7 +218,7 @@ templ (t *BaseTable[T]) Component(){
 
             isAllVisibleRowsSelected() {
                 visibleRowsThatAreSelected = this.rowIds.filter(id => this.selectedRows.includes(id));
-                return this.rowIds.length > 0 && visibleRowsThatAreSelected === this.rowIds.length;
+                return this.rowIds.length > 0 && visibleRowsThatAreSelected.length === this.rowIds.length;
             },
 
             isRowSelected(rowId) {
@@ -241,6 +241,11 @@ templ (t *BaseTable[T]) Component(){
                 } else {
                     this.selectRow(rowId);
                 }
+            },
+
+            clearAllVisibleRowSelections() {
+                visibleRowsThatAreSelected = this.rowIds.filter(id => this.selectedRows.includes(id));
+                this.selectedRows = this.selectedRows.filter(id => !visibleRowsThatAreSelected.includes(id));
             },
 
             clearAllSelections() {
