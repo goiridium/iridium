@@ -53,9 +53,9 @@ func NewUserResource() UserResource {
 			*action.NewResolvableAction[models.User]("create").SetHandler(func(ctx *context.RecordActionContext[models.User]) {
 				notification.Notify(ctx.Writer, notification.Notification{
 					Title:    "User Created",
-					Type:     "danger",
+					Type:     "info",
 					Icon:     "AlarmCheck",
-					Position: "top-right",
+					Position: "bottom-right",
 				})
 			}).SetLabel(func(ctx *context.RecordActionContext[models.User]) string {
 				return "Create"
