@@ -1,16 +1,19 @@
 package form
 
 templ (cf *ConcreteForm[T]) Component(){
-    <form class="form grid gap-6"
+   <form class="form grid gap-6"
           hx-post={cf.Route}
           hx-target="#content"
           hx-swap="innerHTML"
     >
         <div class="grid gap-2">
-            for _, component := range cf.Fields{
+            for _, component := range cf.Fields {
                 @component.Component()
             }
         </div>
-        <button type="submit">Submit</button>
+
+        <div class="flex justify-end">
+            <button type="submit" class="btn-sm-outline">Submit</button>
+        </div>
     </form>
 }

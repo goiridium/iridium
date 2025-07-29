@@ -11,7 +11,7 @@ type CRUDPage[T any] struct{
 
 templ CRUDContent[T any](config CRUDPage[T]){
     <div class="pl-6 pr-6">
-        <div class="max-w-screen-xxl mx-auto">
+        <div class={"max-w-screen-xxl mx-auto"}>
             <header class="flex flex-row items-center justify-between">
                 <div class="flex flex-col ">
                     <h1 class="text-2xl font-bold tracking-tight sm:text-lg md:text-xl">{config.Title}</h1>
@@ -25,7 +25,7 @@ templ CRUDContent[T any](config CRUDPage[T]){
                     }
                 </div>
             </header>
-            <section class="grid gri-cols-1 lg:grid-cols-1 gap-4 mt-8">
+            <section class="grid grid-cols-1 lg:grid-cols-1 gap-4 mt-8">
                 {children...}
             </section>
         </div>
