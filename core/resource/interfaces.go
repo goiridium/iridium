@@ -23,11 +23,11 @@ type Resource[T any] interface {
 	ResourceInterface
 	GetTable() table.ResolvableTable[T]
 	GetForm() form.ResolvableForm[T]
-	GetHeaderActions() []action.ResolvableAction[T]
+	GetHeaderActions() []action.IResolvableAction
 	GetPages() []page.FormPage[T]
 	//GetTableActions() []ResolvableAction[T]
 	//GetBulkActions() []ResolvableAction[T]
 	HasOneSearchableField() bool
 	GetDriver() driver.Driver[T]
-	ResolveActions(w http.ResponseWriter, req *http.Request) []action.ConcreteAction[T]
+	ResolveActions(w http.ResponseWriter, req *http.Request) []action.IConcreteAction
 }

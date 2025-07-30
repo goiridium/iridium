@@ -30,9 +30,9 @@ func NewUserResource() UserResource {
 			columns.NewTextColumn[models.User]("Email").SetSortable(true).SetSearchable(true),
 			//columns.NewBooleanColumn("Active")
 		).SetBulkActions(
-			*action.NewResolvableAction[context.RecordActionContext[models.User]]("Joe"),
+			*action.NewRecordAction[models.User]("Joe"),
 		).SetActions(
-			*action.NewResolvableAction[context.RecordActionContext[models.User]]("Joe").SetLabel("Joe").SetHandler(func(ctx *context.RecordActionContext[models.User]) {
+			*action.NewRecordAction[models.User]("Joe").SetLabel("Joe").SetHandler(func(ctx *context.RecordActionContext[models.User]) {
 				notification.Notify(ctx.Writer, notification.Notification{
 					Title:    "User Created",
 					Type:     "info",
@@ -62,7 +62,7 @@ func NewUserResource() UserResource {
 			),
 		).
 		SetHeaderActions(
-			action.NewResolvableAction[context.ActionContext]("create").SetHandler(func(ctx *context.ActionContext) {
+			action.NewAction("create").SetHandler(func(ctx *context.ActionContext) {
 				notification.Notify(ctx.Writer, notification.Notification{
 					Title:    "User Created",
 					Type:     "info",

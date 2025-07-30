@@ -72,26 +72,18 @@ func (rt *ResolvableTable[M]) resolveColumns(c *context.ColumnContext) *collecti
 	return columns
 }
 
-func (rt *ResolvableTable[M]) resolveBulkActions(c *context.ColumnContext) *collections.OrderedMap[string, action.ConcreteAction[context.RecordActionContext[M]]] {
-	var actions = collections.NewOrderedMap[string, action.ConcreteAction[context.RecordActionContext[M]]]()
+func (rt *ResolvableTable[M]) resolveBulkActions(c *context.ColumnContext) *collections.OrderedMap[string, action.IConcreteAction] {
+	var actions = collections.NewOrderedMap[string, action.IConcreteAction]()
 	for _, a := range rt.BulkActions {
-		//if action.IsHidden(context) {
-		//	continue
-		//}
-		ctx := &context.RecordActionContext[M]{}
-		actions.Set(a.GetName(), a.Resolve(ctx))
+		actions.Set(a.GetName(), a.Resolve(c.Writer, c.Request))
 	}
 	return actions
 }
 
-func (rt *ResolvableTable[M]) resolveActions(c *context.ColumnContext) *collections.OrderedMap[string, action.ConcreteAction[context.RecordActionContext[M]]] {
-	var actions = collections.NewOrderedMap[string, action.ConcreteAction[context.RecordActionContext[M]]]()
+func (rt *ResolvableTable[M]) resolveActions(c *context.ColumnContext) *collections.OrderedMap[string, action.IConcreteAction] {
+	var actions = collections.NewOrderedMap[string, action.IConcreteAction]()
 	for _, a := range rt.Actions {
-		//if action.IsHidden(context) {
-		//	continue
-		//}
-		ctx := &context.RecordActionContext[M]{}
-		actions.Set(a.GetName(), a.Resolve(ctx))
+		actions.Set(a.GetName(), a.Resolve(c.Writer, c.Request))
 	}
 	return actions
 }

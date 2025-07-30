@@ -23,16 +23,10 @@ type FormPage[T any] struct {
 	Driver         driver.Driver[T]
 }
 
-func (fp *FormPage[T]) ResolveActions(w http.ResponseWriter, r *http.Request) []action.ConcreteAction[T] {
-	ctx := &context.RecordActionContext[T]{
-		ActionContext: context.ActionContext{
-			Request: r,
-			Writer:  w,
-		},
-	}
-	var actions []action.ConcreteAction[T]
+func (fp *FormPage[T]) ResolveActions(w http.ResponseWriter, r *http.Request) []action.IConcreteAction {
+	var actions []action.IConcreteAction
 	for _, a := range fp.Actions {
-		actions = append(actions, a.Resolve(ctx))
+		actions = append(actions, a.Resolve(w, r))
 	}
 	return actions
 }

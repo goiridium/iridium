@@ -18,7 +18,7 @@ type BaseResource[T any] struct {
 	icon          string
 	table         table.ResolvableTable[T]
 	form          form.ResolvableForm[T]
-	headerActions []action.ResolvableAction[T]
+	headerActions []action.IResolvableAction
 	pages         []page.FormPage[T]
 	driver        driver.Driver[T]
 }
@@ -36,12 +36,12 @@ func (r *BaseResource[T]) GetPages() []page.FormPage[T] {
 	return r.pages
 }
 
-func (r *BaseResource[T]) GetName() string                                { return r.name }
-func (r *BaseResource[T]) GetSlug() string                                { return r.slug }
-func (r *BaseResource[T]) GetIcon() string                                { return r.icon }
-func (r *BaseResource[T]) GetTable() table.ResolvableTable[T]             { return r.table }
-func (r *BaseResource[T]) GetForm() form.ResolvableForm[T]                { return r.form }
-func (r *BaseResource[T]) GetHeaderActions() []action.ResolvableAction[T] { return r.headerActions }
+func (r *BaseResource[T]) GetName() string                              { return r.name }
+func (r *BaseResource[T]) GetSlug() string                              { return r.slug }
+func (r *BaseResource[T]) GetIcon() string                              { return r.icon }
+func (r *BaseResource[T]) GetTable() table.ResolvableTable[T]           { return r.table }
+func (r *BaseResource[T]) GetForm() form.ResolvableForm[T]              { return r.form }
+func (r *BaseResource[T]) GetHeaderActions() []action.IResolvableAction { return r.headerActions }
 
 func (r *BaseResource[T]) SetTable(table table.ResolvableTable[T]) *BaseResource[T] {
 	r.table = table
@@ -53,7 +53,7 @@ func (r *BaseResource[T]) SetForm(form form.ResolvableForm[T]) *BaseResource[T] 
 	return r
 }
 
-func (r *BaseResource[T]) SetHeaderActions(actions ...action.ResolvableAction[T]) *BaseResource[T] {
+func (r *BaseResource[T]) SetHeaderActions(actions ...action.IResolvableAction) *BaseResource[T] {
 	r.headerActions = actions
 	return r
 }
@@ -96,16 +96,10 @@ func (r *BaseResource[T]) GetDriver() driver.Driver[T] {
 	return r.driver
 }
 
-func (r *BaseResource[T]) ResolveActions(w http.ResponseWriter, req *http.Request) []action.ConcreteAction[T] {
-	ctx := &context.RecordActionContext[T]{
-		ActionContext: context.ActionContext{
-			Request: req,
-			Writer:  w,
-		},
-	}
-	var actions []action.ConcreteAction[T]
+func (r *BaseResource[T]) ResolveActions(w http.ResponseWriter, req *http.Request) []action.IConcreteAction {
+	var actions []action.IConcreteAction
 	for _, a := range r.headerActions {
-		actions = append(actions, a.Resolve(ctx))
+		actions = append(actions, a.Resolve(w, req))
 	}
 	return actions
 }

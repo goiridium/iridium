@@ -2,7 +2,7 @@ package page
 
 import "iridium/core/action"
 
-templ CrudContentPage[T any](title string, description string, actions []action.ConcreteAction[T], content templ.Component) {
+templ CrudContentPage[T any](title string, description string, actions []action.IConcreteAction, content templ.Component) {
     @CRUDContent(CRUDPage[T]{Title : title + " - ", Description: description, Actions: actions}){
         @content
     }

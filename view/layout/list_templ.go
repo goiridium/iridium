@@ -14,7 +14,7 @@ import "iridium/core/driver"
 import "iridium/core/table"
 import "iridium/core/action"
 
-func List[T any](pageName string, t table.Table[T], data driver.ListQueryResult, headerActions []action.ConcreteAction[T]) templ.Component {
+func List[T any](pageName string, t table.Table[T], data driver.ListQueryResult, headerActions []action.IConcreteAction) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -47,7 +47,7 @@ func List[T any](pageName string, t table.Table[T], data driver.ListQueryResult,
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = tableComponent.NewBaseTable(t, data).Component().Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = tableComponent.NewBaseTable[T](t, data).Component().Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
