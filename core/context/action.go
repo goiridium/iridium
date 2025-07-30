@@ -8,6 +8,17 @@ type ActionContext struct {
 	// Session *SessionData
 }
 
+func NewActionContext(request *http.Request, writer http.ResponseWriter) *ActionContext {
+	return &ActionContext{
+		Request: request,
+		Writer:  writer,
+	}
+}
+
+func (ac *ActionContext) Resolve() T {
+	return *ac
+}
+
 func (a *ActionContext) GetRequest() *http.Request {
 	return a.Request
 }
@@ -27,4 +38,12 @@ type RecordActionContext[T any] struct {
 
 func (a *RecordActionContext[T]) GetRecord() *T {
 	return a.Record
+}
+
+func NewRecordActionContext[T any](request *http.Request, writer http.ResponseWriter) *RecordActionContext[T] {
+	var zero T
+	return &RecordActionContext[T]{
+		ActionContext: *NewActionContext(request, writer),
+		Record:        &zero,
+	}
 }
