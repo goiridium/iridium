@@ -13,6 +13,7 @@ type Table[T any] interface {
 	GetBulkActions() []action.IConcreteAction
 	GetActions() []action.IConcreteAction
 	IsPaginated() bool
+	IsInfiniteScroll() bool
 	GetPaginationOptions() PaginationOptions
 	GetFilters() *collections.OrderedMap[string, Filters]
 	GetFilterList() []Filters
@@ -22,13 +23,14 @@ type Table[T any] interface {
 }
 
 type ConcreteTable[T any] struct {
-	Columns     *collections.OrderedMap[string, Column]
-	BulkActions []action.IConcreteAction
-	Actions     []action.IConcreteAction
-	Sort        []Sort
-	Filters     *collections.OrderedMap[string, Filters]
-	Pagination  PaginationOptions
-	Paginate    bool
+	Columns        *collections.OrderedMap[string, Column]
+	BulkActions    []action.IConcreteAction
+	Actions        []action.IConcreteAction
+	Sort           []Sort
+	Filters        *collections.OrderedMap[string, Filters]
+	Pagination     PaginationOptions
+	Paginate       bool
+	InfiniteScroll bool
 }
 
 type Sort struct {
@@ -133,4 +135,8 @@ func (t *ConcreteTable[T]) HasOneSearchableField() bool {
 
 func (t *ConcreteTable[T]) GetActions() []action.IConcreteAction {
 	return t.Actions
+}
+
+func (t *ConcreteTable[T]) IsInfiniteScroll() bool {
+	return t.InfiniteScroll
 }
