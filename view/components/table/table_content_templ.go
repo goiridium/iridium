@@ -36,7 +36,7 @@ func TableContent[T any](t table.Table[T], data driver.ListQueryResult) templ.Co
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div id=\"table-content\" class=\"flex flex-col h-[calc(100vh-200px)]\" x-init=\"clearRowIds();\"><div class=\"flex-1 overflow-auto\"><table class=\"table table-fixed w-full\"><thead class=\"sticky top-0 z-10\" style=\"background-color: var(--background);\"><tr>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div id=\"table-content\" class=\"flex flex-col h-[calc(70vh-200px)]\" x-init=\"clearRowIds();\"><div class=\"flex-1 overflow-auto\"><table class=\"table table-fixed w-full\"><thead class=\"sticky top-0 border-b z-10\" style=\"background-color: var(--background);\"><tr>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

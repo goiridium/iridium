@@ -8,10 +8,10 @@ import "strconv"
 import "fmt"
 
 templ TableContent[T any](t table.Table[T], data driver.ListQueryResult) {
-    <div id="table-content" class="flex flex-col h-[calc(100vh-200px)]" x-init="clearRowIds();">
+    <div id="table-content" class="flex flex-col h-[calc(70vh-200px)]" x-init="clearRowIds();">
         <div class="flex-1 overflow-auto">
             <table class="table table-fixed w-full">
-                <thead class="sticky top-0 z-10" style="background-color: var(--background);">
+                <thead class="sticky top-0 border-b z-10" style="background-color: var(--background);">
                     <tr>
                         if t.HasABulkAction() {
                             <th @click.stop class="w-6">
