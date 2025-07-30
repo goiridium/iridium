@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"iridium/app/models"
 	"iridium/core/action"
 	"iridium/core/context"
@@ -62,12 +63,13 @@ func NewUserResource() UserResource {
 			),
 		).
 		SetHeaderActions(
-			action.NewAction("create").SetHandler(func(ctx *context.ActionContext) {
+			action.NewRecordAction[models.User]("createa").SetHandler(func(ctx *context.RecordActionContext[models.User]) {
 				notification.Notify(ctx.Writer, notification.Notification{
-					Title:    "User Created",
-					Type:     "info",
-					Icon:     "AlarmCheck",
-					Position: "bottom-right",
+					Title:       "User Created",
+					Type:        "info",
+					Description: fmt.Sprintf("Update the user with record id %d", ctx.Record.ID),
+					Icon:        "AlarmCheck",
+					Position:    "bottom-right",
 				})
 			}).SetLabel(func(ctx *context.ActionContext) string {
 				return "Create"

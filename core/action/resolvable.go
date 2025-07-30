@@ -168,7 +168,7 @@ func (a *ResolvableAction[Context]) SetGetContextFunc(f func(w http.ResponseWrit
 }
 
 // Action Types
-func NewRecordAction[T any](name string) IResolvableAction {
+func NewRecordAction[T any](name string) *ResolvableAction[context.RecordActionContext[T]] {
 	action := newResolvableAction[context.RecordActionContext[T]](name)
 	action.SetGetContextFunc(func(w http.ResponseWriter, r *http.Request) *context.RecordActionContext[T] {
 		return context.NewRecordActionContext[T](r, w)
@@ -180,7 +180,7 @@ func NewRecordAction[T any](name string) IResolvableAction {
 	return action
 }
 
-func NewAction(name string) IResolvableAction {
+func NewAction(name string) *ResolvableAction[context.ActionContext] {
 	action := newResolvableAction[context.ActionContext](name)
 	action.SetGetContextFunc(func(w http.ResponseWriter, r *http.Request) *context.ActionContext {
 		return context.NewActionContext(r, w)
