@@ -1,0 +1,22 @@
+package layout
+
+import "iridium/core"
+import "iridium/view/components/notification"
+import "iridium/view/components/modal"
+
+
+templ AppRoot(panel *core.Panel, content templ.Component){
+    @Root(){
+           <div x-data="{showSideBar: true}">
+               @SideBar(panel)
+               <main>
+                   @Header()
+                   <div id="content">
+                       @content
+                   </div>
+               </main>
+           </div>
+           @modal.ConfirmDialog()
+           @notification.NotificationCentre()
+    }
+}

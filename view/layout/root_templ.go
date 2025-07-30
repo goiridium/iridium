@@ -8,12 +8,7 @@ package layout
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "iridium/view/page"
-import "iridium/core"
-import "iridium/view/components/notification"
-import "iridium/view/components/modal"
-
-func Root(panel *core.Panel, content ...templ.Component) templ.Component {
+func Root() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -34,50 +29,15 @@ func Root(panel *core.Panel, content ...templ.Component) templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<!doctype html><html lang=\"en\" class=\"dark\"><head><title>My First Web Page</title><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\"><script src=\"https://cdn.jsdelivr.net/npm/htmx.org@2.0.6/dist/htmx.min.js\" integrity=\"sha384-Akqfrbj/HpNVo8k11SXBb6TlBWmXXlYQrCSqEWmyKJe+hDm3Z/B2WVG4smwBkRVm\" crossorigin=\"anonymous\"></script><script defer src=\"https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js\"></script><script src=\"https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4\"></script><script src=\"https://cdn.jsdelivr.net/npm/chart.js\"></script><link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/basecoat-css@0.2.8/dist/basecoat.cdn.min.css\"><script src=\"https://cdn.jsdelivr.net/npm/basecoat-css@0.2.8/dist/js/all.min.js\" defer></script><script src=\"https://unpkg.com/lucide@latest/dist/umd/lucide.js\"></script><link rel=\"stylesheet\" href=\"/static/style.css\"><script>\n            document.addEventListener('DOMContentLoaded', function() {\n                lucide.createIcons();\n                htmx.config.defaultSwapStyle = 'scroll:top';\n                htmx.config.scrollBehavior = 'smooth';\n            });\n\n            document.addEventListener('htmx:afterSwap', function() {\n                lucide.createIcons();\n            });\n        </script><script>\n            document.addEventListener('DOMContentLoaded', function() {\n                // Initialize theme from localStorage or default to dark\n                const storedTheme = localStorage.getItem('theme') || 'light';\n                document.documentElement.className = storedTheme;\n\n                // Theme toggle function\n                window.toggleTheme = function() {\n                    const currentTheme = document.documentElement.className;\n                    const newTheme = currentTheme === 'dark' ? 'light' : 'dark';\n                    document.documentElement.className = newTheme;\n                    localStorage.setItem('theme', newTheme);\n                };\n            });\n        </script></head><body><div x-data=\"{showSideBar: true}\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<!doctype html><html lang=\"en\" class=\"dark\"><head><title>My First Web Page</title><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\"><script src=\"https://cdn.jsdelivr.net/npm/htmx.org@2.0.6/dist/htmx.min.js\" integrity=\"sha384-Akqfrbj/HpNVo8k11SXBb6TlBWmXXlYQrCSqEWmyKJe+hDm3Z/B2WVG4smwBkRVm\" crossorigin=\"anonymous\"></script><script defer src=\"https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js\"></script><script src=\"https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4\"></script><script src=\"https://cdn.jsdelivr.net/npm/chart.js\"></script><link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/basecoat-css@0.2.8/dist/basecoat.cdn.min.css\"><script src=\"https://cdn.jsdelivr.net/npm/basecoat-css@0.2.8/dist/js/all.min.js\" defer></script><script src=\"https://unpkg.com/lucide@latest/dist/umd/lucide.js\"></script><link rel=\"stylesheet\" href=\"/static/style.css\"><script>\n            document.addEventListener('DOMContentLoaded', function() {\n                lucide.createIcons();\n                htmx.config.defaultSwapStyle = 'scroll:top';\n                htmx.config.scrollBehavior = 'smooth';\n            });\n\n            document.addEventListener('htmx:afterSwap', function() {\n                lucide.createIcons();\n            });\n        </script><script>\n            document.addEventListener('DOMContentLoaded', function() {\n                // Initialize theme from localStorage or default to dark\n                const storedTheme = localStorage.getItem('theme') || 'light';\n                document.documentElement.className = storedTheme;\n\n                // Theme toggle function\n                window.toggleTheme = function() {\n                    const currentTheme = document.documentElement.className;\n                    const newTheme = currentTheme === 'dark' ? 'light' : 'dark';\n                    document.documentElement.className = newTheme;\n                    localStorage.setItem('theme', newTheme);\n                };\n            });\n        </script></head><body>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = SideBar(panel).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = templ_7745c5c3_Var1.Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<main>")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = Header().Render(ctx, templ_7745c5c3_Buffer)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<div id=\"content\">")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		if len(content) > 0 {
-			templ_7745c5c3_Err = content[0].Render(ctx, templ_7745c5c3_Buffer)
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-		} else {
-			templ_7745c5c3_Err = page.Dashboard().Render(ctx, templ_7745c5c3_Buffer)
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</div></main></div></body>")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = modal.ConfirmDialog().Render(ctx, templ_7745c5c3_Buffer)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = notification.NotificationCentre().Render(ctx, templ_7745c5c3_Buffer)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</html>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</body></html>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

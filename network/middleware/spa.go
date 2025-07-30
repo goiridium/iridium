@@ -39,7 +39,7 @@ func Spa(next http.Handler) http.Handler {
 		panelSegment := helpers.GetFirstSegment(r)
 		panel, found := core.Registry.GetPanelBySlug(panelSegment)
 		if !found {
-			http.NotFound(w, r)
+			next.ServeHTTP(w, r)
 			return
 		}
 
@@ -48,7 +48,7 @@ func Spa(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		
+
 		if r.Header.Get("HX-Request") == "true" {
 			next.ServeHTTP(w, r)
 			return
@@ -83,7 +83,7 @@ func WrapContent(next http.Handler, w http.ResponseWriter, r *http.Request, pane
 		})
 
 		// Create a modified Root template that uses the captured content
-		rootWithContent := layout.Root(panel, contentComponent)
+		rootWithContent := layout.AppRoot(panel, contentComponent)
 
 		if err := rootWithContent.Render(context.Background(), w); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)

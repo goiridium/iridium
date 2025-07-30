@@ -9,6 +9,7 @@ import (
 	"iridium/network/request"
 	"iridium/view/components/table"
 	"iridium/view/layout"
+	page2 "iridium/view/page"
 	"net/http"
 )
 
@@ -16,7 +17,7 @@ func GeneralRoutes(a *core.Panel, mux *http.ServeMux) {
 	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("./static"))))
 
 	mux.HandleFunc("/admin", func(w http.ResponseWriter, r *http.Request) {
-		root := layout.Root(a)
+		root := layout.AppRoot(a, page2.Dashboard())
 		root.Render(context.Background(), w)
 	})
 }
@@ -74,6 +75,19 @@ func SetupPageRoutes(pages map[string]page.Page, mux *http.ServeMux) {
 		mux.HandleFunc(p.GetSlug(), func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			err := p.Component().Render(r.Context(), w)
+			if err != nil {
+				http.Error(w, "Failed to render page", 400)
+				return
+			}
+		})
+	}
+}
+
+func SetupExternalPages(pages map[string]page.Page, mux *http.ServeMux) {
+	for _, p := range pages {
+		mux.HandleFunc(p.GetSlug(), func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			err := layout.ExternalRoot(p.Component()).Render(r.Context(), w)
 			if err != nil {
 				http.Error(w, "Failed to render page", 400)
 				return
