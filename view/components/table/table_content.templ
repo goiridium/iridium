@@ -114,10 +114,7 @@ templ TableRow[T any](t table.Table[T], data driver.ListQueryResult){
     for index, row := range data.Rows {
         if t.IsInfiniteScroll() && index == (data.Limit - 1) {
             <tr
-                hx-get={fmt.Sprintf("/admin/users/table/row?page=%d", data.Page + 1)}
-                hx-trigger="intersect once"
-                hx-swap="afterend"
-                x-init={"addRowId('"+ row.ID + "')"}
+                x-init={fmt.Sprintf("addRowId('%s'); $nextTick(() => { $el.setAttribute('hx-get', '/admin/users/table/row' + getInfiniteScrollParams(%d)); $el.setAttribute('hx-trigger', 'intersect once'); $el.setAttribute('hx-swap', 'afterend'); htmx.process($el); })", row.ID, data.Page + 1)}
             >
                 @TableRowContent[T](t, row, index)
             </tr>

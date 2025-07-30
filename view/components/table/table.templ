@@ -137,6 +137,12 @@ templ (t *BaseTable[T]) Component(){
                 return new URLSearchParams(params).toString();
             },
 
+            getInfiniteScrollParams(pageNumber) {
+                const baseParams = this.getQueryString();
+                const separator = baseParams ? '&' : '';
+                return `?${baseParams}${separator}page=${pageNumber}`;
+            },
+
             // State management methods
             setSearch(value) {
                 this.search = value;
