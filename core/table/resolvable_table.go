@@ -8,8 +8,8 @@ import (
 
 type ResolvableTable[M any] struct {
 	Columns     *collections.OrderedMap[string, IResolvableColumn[M]]
-	BulkActions []action.ResolvableAction[context.RecordActionContext[M]]
-	Actions     []action.ResolvableAction[context.RecordActionContext[M]]
+	BulkActions []action.IResolvableAction
+	Actions     []action.IResolvableAction
 	Sort        []Sort
 	Filters     *collections.OrderedMap[string, Filters]
 	Pagination  PaginationOptions
@@ -24,8 +24,8 @@ func NewTable[M any](columns ...IResolvableColumn[M]) *ResolvableTable[M] {
 
 	return &ResolvableTable[M]{
 		Columns:     columnMap,
-		BulkActions: make([]action.ResolvableAction[context.RecordActionContext[M]], 0),
-		Actions:     make([]action.ResolvableAction[context.RecordActionContext[M]], 0),
+		BulkActions: make([]action.IResolvableAction, 0),
+		Actions:     make([]action.IResolvableAction, 0),
 		Filters:     collections.NewOrderedMap[string, Filters](),
 		Sort:        make([]Sort, 0),
 	}
@@ -38,12 +38,12 @@ func (rt *ResolvableTable[M]) SetColumns(schema ...IResolvableColumn[M]) *Resolv
 	return rt
 }
 
-func (rt *ResolvableTable[M]) SetBulkActions(actions ...action.ResolvableAction[context.RecordActionContext[M]]) *ResolvableTable[M] {
+func (rt *ResolvableTable[M]) SetBulkActions(actions ...action.IResolvableAction) *ResolvableTable[M] {
 	rt.BulkActions = actions
 	return rt
 }
 
-func (rt *ResolvableTable[M]) SetActions(actions ...action.ResolvableAction[context.RecordActionContext[M]]) *ResolvableTable[M] {
+func (rt *ResolvableTable[M]) SetActions(actions ...action.IResolvableAction) *ResolvableTable[M] {
 	rt.Actions = actions
 	return rt
 }
@@ -108,7 +108,7 @@ func (rt *ResolvableTable[M]) GetColumns() *collections.OrderedMap[string, IReso
 	return rt.Columns
 }
 
-func (rt *ResolvableTable[T]) GetBulkActions() []action.ResolvableAction[context.RecordActionContext[T]] {
+func (rt *ResolvableTable[T]) GetBulkActions() []action.IResolvableAction {
 	return rt.BulkActions
 }
 

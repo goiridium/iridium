@@ -31,9 +31,18 @@ func NewUserResource() UserResource {
 			columns.NewTextColumn[models.User]("Email").SetSortable(true).SetSearchable(true),
 			//columns.NewBooleanColumn("Active")
 		).SetBulkActions(
-			*action.NewRecordAction[models.User]("Joe"),
+			action.NewRecordAction[models.User]("Joe"),
 		).SetActions(
-			*action.NewRecordAction[models.User]("Joe").SetLabel("Joe").SetHandler(func(ctx *context.RecordActionContext[models.User]) {
+			action.NewRecordAction[models.User]("Joe").SetLabel("Joe").SetHandler(func(ctx *context.RecordActionContext[models.User]) {
+				notification.Notify(ctx.Writer, notification.Notification{
+					Title:       "User Created",
+					Type:        "info",
+					Description: fmt.Sprintf("Update the user with record id %d", ctx.Record.ID),
+					Icon:        "AlarmCheck",
+					Position:    "bottom-right",
+				})
+			}),
+			action.NewAction("Joe2").SetLabel("Joe").SetHandler(func(ctx *context.ActionContext) {
 				notification.Notify(ctx.Writer, notification.Notification{
 					Title:    "User Created",
 					Type:     "info",
