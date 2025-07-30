@@ -19,7 +19,8 @@ This project would not be possible without the work of other talented developers
 * [Alpine](https://alpinejs.dev/) - Client side reactivity
 * [Templ](https://templ.guide/) - Component based templating
 * [LucidIcons](https://lucide.dev/) - Icons support
-* And other technologies. Did I mention [Go](https://go.dev/) & [Gorm](https://gorm.io/)?
+* [ChartJS](https://www.chartjs.org/) - Chart Support
+* And other technologies. Did I mention [Go](https://go.dev/), [Gorm](https://gorm.io/), & [Tailwind](https://tailwindcss.com/)?
 #### Inspiration
 * [FilamentPHP](https://filamentphp.com/) - Inspired Iridiums dev workflow
 * [ShadCN](https://ui.shadcn.com/) - Inspired Iridiums look
