@@ -78,12 +78,14 @@ func (r *BaseResource[T]) NewResourcePage(name string, slug string, action func(
 		BasePage: page.BasePage{
 			Name: name,
 		},
-		Form:           tree.NewTreeForm[T](r.form.Fields...),
-		DataCallback:   dataCallback,
-		Route:          slug,
-		LiveRoute:      slug + "/live",
-		ActionRoute:    slug + "/action",
-		ActionCallback: action,
+		Form: form.ConcreteForm[T]{
+			Form:           tree.NewTreeForm[T](r.form.Fields...),
+			DataCallback:   dataCallback,
+			Route:          slug,
+			LiveRoute:      slug + "/live",
+			ActionRoute:    slug + "/action",
+			ActionCallback: action,
+		},
 	}
 }
 
