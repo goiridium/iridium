@@ -5,145 +5,123 @@ import "iridium/core/driver"
 import "iridium/view/components/fields"
 import "iridium/view/utils"
 import "strconv"
+import "fmt"
 
 templ TableContent[T any](t table.Table[T], data driver.ListQueryResult) {
-    <div id="table-content" x-init="clearRowIds();">
-     <table  class="table table-fixed w-full">
-       <!-- `<caption>A list of your recent invoices.</caption> -->
-        <thead>
-          <tr>
-            if t.HasABulkAction() {
-                <th @click.stop class="w-6">
-                  @fields.NewSwitch("id").
-                    SetLabel("").
-                    SetCheckBox(true).
-                    SetAttributes(map[string]any{
-                        "@change" : "toggleSelectAllVisibleRows()",
-                        ":checked" : "isAllVisibleRowsSelected()",
-                    }).
-                    Component()
-                </th>
-            }
-            for _, column := range t.GetColumnList() {
-              <th class="cursor-pointer">
-                  if column.GetSortable() {
-                  <div class="flex items-center gap-1" @click={"toggleSort('"+ column.GetLabel() + "')"}>
-                    <span>
-                        <span x-show={"getSortDirection('" + column.GetLabel() +"') === 'asc'"}>
-                            @utils.Icon("chevron-up")
-                        </span>
-                        <span x-show={"getSortDirection('" + column.GetLabel() +"') === 'desc'"}>
-                            @utils.Icon("chevron-down")
-                        </span>
-                        <span x-show={"getSortDirection('" + column.GetLabel() +"') === null"}>
-                            @utils.Icon("chevrons-up-down")
-                        </span>
-                    </span>
-                    {column.GetLabel()}
-                    </div>
-                  } else {
-                    {column.GetLabel()}
-                  }
-              </th>
-            }
-          </tr>
-        </thead>
-       <tbody>
-           @TableRow[T](t, data)
-       </tbody>
-     </table>
-     <div class="flex justify-between items-center  px-2 py-2 border-t">
-       <div class="text-sm text-gray-600">
-           Total: {strconv.Itoa(int(data.Count))} records
-       </div>
-       <div>
-           @Paginator(NewPaginationInfo(data.Page, data.Count, int64(data.Limit), "/admin/users/table", "#table-content"))
-       </div>
-     </div>
-     </div>
+    <div id="table-content" class="flex flex-col h-[calc(100vh-200px)]" x-init="clearRowIds();">
+        <div class="flex-1 overflow-auto">
+            <table class="table table-fixed w-full">
+                <thead class="sticky top-0 z-10" style="background-color: var(--background);">
+                    <tr>
+                        if t.HasABulkAction() {
+                            <th @click.stop class="w-6">
+                                @fields.NewSwitch("id").
+                                    SetLabel("").
+                                    SetCheckBox(true).
+                                    SetAttributes(map[string]any{
+                                        "@change" : "toggleSelectAllVisibleRows()",
+                                        ":checked" : "isAllVisibleRowsSelected()",
+                                    }).
+                                    Component()
+                            </th>
+                        }
+                        for _, column := range t.GetColumnList() {
+                            <th class="cursor-pointer">
+                                if column.GetSortable() {
+                                    <div class="flex items-center gap-1" @click={"toggleSort('"+ column.GetLabel() + "')"}>
+                                        <span>
+                                            <span x-show={"getSortDirection('" + column.GetLabel() +"') === 'asc'"}>
+                                                @utils.Icon("chevron-up")
+                                            </span>
+                                            <span x-show={"getSortDirection('" + column.GetLabel() +"') === 'desc'"}>
+                                                @utils.Icon("chevron-down")
+                                            </span>
+                                            <span x-show={"getSortDirection('" + column.GetLabel() +"') === null"}>
+                                                @utils.Icon("chevrons-up-down")
+                                            </span>
+                                        </span>
+                                        {column.GetLabel()}
+                                    </div>
+                                } else {
+                                    {column.GetLabel()}
+                                }
+                            </th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @TableRow[T](t, data)
+                </tbody>
+            </table>
+        </div>
+        <div class="flex justify-between items-center px-2 py-2 border-t">
+            <div class="text-sm text-gray-600">
+                Total: {strconv.Itoa(int(data.Count))} records
+            </div>
+            <div>
+                @Paginator(NewPaginationInfo(data.Page, data.Count, int64(data.Limit), "/admin/users/table", "#table-content"))
+            </div>
+        </div>
+    </div>
 }
 
+// Helper template for row content to eliminate duplication
+templ TableRowContent[T any](t table.Table[T], row driver.ListQueryResultRow, index int) {
+    if t.HasABulkAction() {
+        <td @click.stop>
+            @fields.NewSwitch("id").
+                SetLabel("").
+                SetCheckBox(true).
+                SetAttributes(map[string]any{
+                    ":checked" : "isRowSelected('"+ row.ID + "')",
+                    "@change" : "toggleRowSelection('"+ row.ID + "')",
+                }).
+                Component()
+        </td>
+    }
+    for i, column := range t.GetColumnList() {
+        @column.Component(row.Data[i])
+    }
+    <td @click.stop class="text-right">
+        <div class="flex justify-end gap-2">
+            for _, action := range t.GetActions(){
+                <button
+                    hx-post={"/admin/users/" + action.GetSlug()}
+                    hx-push-url="false"
+                    hx-swap="none"
+                    hx-confirm="Are you sure blah?"
+                    hx-custom-confirm-title="Joe"
+                    class="btn-sm"
+                >
+                    {action.GetLabel()}
+                </button>
+            }
+        </div>
+    </td>
+}
 
 templ TableRow[T any](t table.Table[T], data driver.ListQueryResult){
     for index, row := range data.Rows {
         if index == 9 {
             <tr
-                hx-get={"/admin/users/table/row"}
-                hx-trigger="revealed"
+                hx-get={fmt.Sprint("/admin/users/table/row?page=%d", data.Page + 1)}
+                hx-trigger="intersect once"
                 hx-swap="afterend"
                 x-init={"addRowId('"+ row.ID + "')"}
-                >
-                if t.HasABulkAction() {
-                    <td @click.stop>
-                         @fields.NewSwitch("id").
-                            SetLabel("").
-                            SetCheckBox(true).
-                            SetAttributes(map[string]any{
-                                ":checked" : "isRowSelected('"+ row.ID + "')",
-                                "@change" : "toggleRowSelection('"+ row.ID + "')",
-                            }).
-                            Component()
-                    </td>
-                }
-                 for i, column := range t.GetColumnList() {
-                   @column.Component(data.Rows[index].Data[i])
-                 }
-                 <td @click.stop class="text-right">
-                     <div class="flex justify-end gap-2">
-                         for _, action := range t.GetActions(){
-                             <button
-                                 hx-post={"/admin/users/" + action.GetSlug()}
-                                 hx-push-url="false"
-                                 hx-swap="none"
-                                 hx-confirm="Are you sure blah?"
-                                 hx-confirm-title="Joe"
-                                 class="btn-sm"
-                             >
-                                 {action.GetLabel()}
-                             </button>
-                         }
-                     </div>
-                 </td>
+            >
+                @TableRowContent[T](t, row, index)
             </tr>
         }
-        <tr hx-trigger="click"
+        <tr
+            hx-trigger="click"
             hx-get={"slug" + "/" + row.ID + "/view"}
-            hx-push-url="true" hx-target="#content"
+            hx-push-url="true"
+            hx-target="#content"
             hx-swap="innerHTML"
             class="cursor-pointer"
             x-init={"addRowId('"+ row.ID + "')"}
-            >
-            if t.HasABulkAction() {
-                <td @click.stop>
-                     @fields.NewSwitch("id").
-                        SetLabel("").
-                        SetCheckBox(true).
-                        SetAttributes(map[string]any{
-                            ":checked" : "isRowSelected('"+ row.ID + "')",
-                            "@change" : "toggleRowSelection('"+ row.ID + "')",
-                        }).
-                        Component()
-                </td>
-            }
-             for i, column := range t.GetColumnList() {
-               @column.Component(data.Rows[index].Data[i])
-             }
-             <td @click.stop class="text-right">
-                 <div class="flex justify-end gap-2">
-                     for _, action := range t.GetActions(){
-                         <button
-                             hx-post={"/admin/users/" + action.GetSlug()}
-                             hx-push-url="false"
-                             hx-swap="none"
-                             hx-confirm="Are you sure blah?"
-                             hx-confirm-title="Joe"
-                             class="btn-sm"
-                         >
-                             {action.GetLabel()}
-                         </button>
-                     }
-                 </div>
-             </td>
+        >
+            @TableRowContent[T](t, row, index)
         </tr>
     }
 }
