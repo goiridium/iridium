@@ -5,7 +5,6 @@ import "iridium/core/driver"
 import "iridium/view/components/fields"
 import "iridium/view/utils"
 import "strconv"
-import "fmt"
 
 templ TableContent[T any](t table.Table[T], data driver.ListQueryResult) {
     <div id="table-content" x-init="clearRowIds();">
@@ -50,88 +49,7 @@ templ TableContent[T any](t table.Table[T], data driver.ListQueryResult) {
           </tr>
         </thead>
        <tbody>
-         for index, row := range data.Rows {
-            if index == 9 {
-                <tr
-                    hx-get={fmt.Sprintf("/admin/users/table?page=%d", (data.Page + 1)) }
-                        hx-trigger="revealed"
-                        hx-swap="afterend"
-                    x-init={"addRowId('"+ row.ID + "')"}
-                    >
-                    if t.HasABulkAction() {
-                        <td @click.stop>
-                             @fields.NewSwitch("id").
-                                SetLabel("").
-                                SetCheckBox(true).
-                                SetAttributes(map[string]any{
-                                    ":checked" : "isRowSelected('"+ row.ID + "')",
-                                    "@change" : "toggleRowSelection('"+ row.ID + "')",
-                                }).
-                                Component()
-                        </td>
-                    }
-                     for i, column := range t.GetColumnList() {
-                       @column.Component(data.Rows[index].Data[i])
-                     }
-                     <td @click.stop class="text-right">
-                         <div class="flex justify-end gap-2">
-                             for _, action := range t.GetActions(){
-                                 <button
-                                     hx-post={"/admin/users/" + action.GetSlug()}
-                                     hx-push-url="false"
-                                     hx-swap="none"
-                                     hx-confirm="Are you sure blah?"
-                                     hx-confirm-title="Joe"
-                                     class="btn-sm"
-                                 >
-                                     {action.GetLabel()}
-                                 </button>
-                             }
-                         </div>
-                     </td>
-               </tr>
-            }
-           <tr hx-trigger="click"
-                hx-get={"slug" + "/" + row.ID + "/view"}
-                hx-push-url="true" hx-target="#content"
-                hx-swap="innerHTML"
-                class="cursor-pointer"
-                x-init={"addRowId('"+ row.ID + "')"}
-                >
-                if t.HasABulkAction() {
-                    <td @click.stop>
-                         @fields.NewSwitch("id").
-                            SetLabel("").
-                            SetCheckBox(true).
-                            SetAttributes(map[string]any{
-                                ":checked" : "isRowSelected('"+ row.ID + "')",
-                                "@change" : "toggleRowSelection('"+ row.ID + "')",
-                            }).
-                            Component()
-                    </td>
-                }
-                 for i, column := range t.GetColumnList() {
-                   @column.Component(data.Rows[index].Data[i])
-                 }
-                 <td @click.stop class="text-right">
-                     <div class="flex justify-end gap-2">
-                         for _, action := range t.GetActions(){
-                             <button
-                                 hx-post={"/admin/users/" + action.GetSlug()}
-                                 hx-push-url="false"
-                                 hx-swap="none"
-                                 hx-confirm="Are you sure blah?"
-                                 hx-confirm-title="Joe"
-                                 class="btn-sm"
-                             >
-                                 {action.GetLabel()}
-                             </button>
-                         }
-                     </div>
-                 </td>
-           </tr>
-         }
-
+           @TableRow[T](t, data)
        </tbody>
      </table>
      <div class="flex justify-between items-center  px-2 py-2 border-t">
@@ -146,8 +64,46 @@ templ TableContent[T any](t table.Table[T], data driver.ListQueryResult) {
 }
 
 
-templ TableRow(){
-
-
-
+templ TableRow[T any](t table.Table[T], data driver.ListQueryResult){
+    for index, row := range data.Rows {
+        <tr hx-trigger="click"
+            hx-get={"slug" + "/" + row.ID + "/view"}
+            hx-push-url="true" hx-target="#content"
+            hx-swap="innerHTML"
+            class="cursor-pointer"
+            x-init={"addRowId('"+ row.ID + "')"}
+            >
+            if t.HasABulkAction() {
+                <td @click.stop>
+                     @fields.NewSwitch("id").
+                        SetLabel("").
+                        SetCheckBox(true).
+                        SetAttributes(map[string]any{
+                            ":checked" : "isRowSelected('"+ row.ID + "')",
+                            "@change" : "toggleRowSelection('"+ row.ID + "')",
+                        }).
+                        Component()
+                </td>
+            }
+             for i, column := range t.GetColumnList() {
+               @column.Component(data.Rows[index].Data[i])
+             }
+             <td @click.stop class="text-right">
+                 <div class="flex justify-end gap-2">
+                     for _, action := range t.GetActions(){
+                         <button
+                             hx-post={"/admin/users/" + action.GetSlug()}
+                             hx-push-url="false"
+                             hx-swap="none"
+                             hx-confirm="Are you sure blah?"
+                             hx-confirm-title="Joe"
+                             class="btn-sm"
+                         >
+                             {action.GetLabel()}
+                         </button>
+                     }
+                 </div>
+             </td>
+        </tr>
+    }
 }

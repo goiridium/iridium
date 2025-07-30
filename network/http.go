@@ -28,6 +28,7 @@ func SetupRoutes[T any](resource resource.Resource[T], mux *http.ServeMux) {
 	// List page
 	mux.HandleFunc(resource.GetSlug(), handleList(resource))
 	mux.HandleFunc(resource.GetSlug()+"/table", handleTableData(resource))
+	mux.HandleFunc(resource.GetSlug()+"/table/row", handleTableRows(resource))
 	//// Create page
 	//mux.HandleFunc("/admin/"+slug+"/create", a.handleCreate(resource))
 	//// Edit page
@@ -84,6 +85,23 @@ func SetupPageRoutes(pages map[string]page.Page, mux *http.ServeMux) {
 func loadRecordFromRequest[T any](r *http.Request) *T {
 	var record T
 	return &record
+}
+
+func handleTableRows[T any](resource resource.Resource[T]) func(http.ResponseWriter, *http.Request) {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+
+		t := resource.GetTable()
+		ctx := iridiumContext.NewColumnContext(r, w, request.NewTableRequest(r))
+		data, err := resource.GetDriver().ListQuery(t, ctx)
+
+		component := table.TableRow[T](t.Resolve(ctx), *data)
+		err = component.Render(r.Context(), w)
+		if err != nil {
+			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			return
+		}
+	}
 }
 
 func handleTableData[T any](resource resource.Resource[T]) func(http.ResponseWriter, *http.Request) {
