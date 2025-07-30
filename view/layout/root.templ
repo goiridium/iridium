@@ -1,11 +1,6 @@
 package layout
 
-import "iridium/view/page"
-import "iridium/core"
-import "iridium/view/components/notification"
-import "iridium/view/components/modal"
-
-templ Root(panel *core.Panel, content ...templ.Component){
+templ Root(){
     <!DOCTYPE html>
     <html lang="en" class="dark">
     <head>
@@ -48,21 +43,8 @@ templ Root(panel *core.Panel, content ...templ.Component){
         </script>
     </head>
     <body>
-        <div x-data="{showSideBar: true}">
-            @SideBar(panel)
-            <main>
-                @Header()
-                <div id="content">
-                    if len(content) > 0 {
-                        @content[0]
-                    } else {
-                        @page.Dashboard()
-                    }
-                </div>
-            </main>
-        </div>
+        {children...}
     </body>
-    @modal.ConfirmDialog()
-    @notification.NotificationCentre()
+
     </html>
 }
