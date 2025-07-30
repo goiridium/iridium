@@ -15,10 +15,6 @@ func NewActionContext(request *http.Request, writer http.ResponseWriter) *Action
 	}
 }
 
-func (ac *ActionContext) Resolve() T {
-	return *ac
-}
-
 func (a *ActionContext) GetRequest() *http.Request {
 	return a.Request
 }

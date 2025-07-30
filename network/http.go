@@ -37,12 +37,12 @@ func SetupRoutes[T any](resource resource.Resource[T], mux *http.ServeMux) {
 
 	for _, action := range resource.GetTable().Actions {
 		route := resource.GetSlug() + "/" + action.GetSlug()
-		mux.HandleFunc(route, action.HandleAuto(loadRecordFromRequest[T]))
+		mux.HandleFunc(route, action.RegisterFunc)
 	}
 
 	for _, action := range resource.GetHeaderActions() {
 		route := resource.GetSlug() + "/" + action.GetSlug()
-		mux.HandleFunc(route, action.HandleAuto(loadRecordFromRequest[T]))
+		mux.HandleFunc(route, action.HandleRegisterFunc)
 	}
 
 	for _, page := range resource.GetPages() {
@@ -118,7 +118,7 @@ func handleList[T any](resource resource.Resource[T]) http.HandlerFunc {
 		}
 
 		//baseTable := table.NewBaseTable[T](resource, t.Resolve(ctx), *data)
-		component := layout.List(resource.GetName(), t.Resolve(ctx), *data, resource.ResolveActions(w, r))
+		component := layout.List[T](resource.GetName(), t.Resolve(ctx), *data, resource.ResolveActions(w, r))
 		err = component.Render(r.Context(), w)
 		if err != nil {
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)

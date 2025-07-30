@@ -6,8 +6,8 @@ import "iridium/core/driver"
 import "iridium/core/table"
 import "iridium/core/action"
 
-templ List[T any](pageName string, t table.Table[T], data driver.ListQueryResult, headerActions []action.ConcreteAction[T]){
+templ List[T any](pageName string, t table.Table[T], data driver.ListQueryResult, headerActions []action.IConcreteAction){
     @page.CRUDContent[T](page.CRUDPage[T]{Title : pageName, Description: "My Description", Actions: headerActions}){
-         @tableComponent.NewBaseTable(t, data).Component()
+         @tableComponent.NewBaseTable[T](t, data).Component()
     }
 }

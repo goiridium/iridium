@@ -1,15 +1,23 @@
 package action
 
 import (
-	"github.com/google/uuid"
+	"iridium/core/context"
 	"iridium/core/util"
+	"net/http"
 )
+
+type IResolvableAction interface {
+	GetName() string
+	GetSlug() string
+	Resolve(w http.ResponseWriter, r *http.Request) IConcreteAction
+	HandleRegisterFunc(w http.ResponseWriter, r *http.Request)
+}
 
 type ResolvableAction[Context any] struct {
 	name  string
 	label util.Resolvable[Context, string]
 	icon  util.Resolvable[Context, string]
-	slug  util.Resolvable[Context, string]
+	slug  string
 	url   util.Resolvable[Context, string]
 	//method                   util.Resolvable[Context, string]
 	confirmation             util.Resolvable[Context, string]
@@ -17,14 +25,21 @@ type ResolvableAction[Context any] struct {
 	visible                  util.Resolvable[Context, bool]
 	doesRequiresConfirmation util.Resolvable[Context, bool]
 	handlerFunc              func(ctx *Context)
+	RegisterFunc             func(w http.ResponseWriter, r *http.Request)
+	getContextFunc           func(w http.ResponseWriter, r *http.Request) *Context
 }
 
-func (a *ResolvableAction[Context]) Resolve(ctx *Context) ConcreteAction[Context] {
-	return ConcreteAction[Context]{
+func (a *ResolvableAction[Context]) HandleRegisterFunc(w http.ResponseWriter, r *http.Request) {
+	a.RegisterFunc(w, r)
+}
+
+func (a *ResolvableAction[Context]) Resolve(w http.ResponseWriter, r *http.Request) IConcreteAction {
+	ctx := a.getContextFunc(w, r)
+	return &ConcreteAction[Context]{
 		Name:                 a.name,
 		Label:                a.label.Get(ctx),
 		Icon:                 a.icon.Get(ctx),
-		Slug:                 a.slug.Get(ctx),
+		Slug:                 a.slug,
 		Url:                  a.url.Get(ctx),
 		Color:                a.color.Get(ctx),
 		Confirmation:         a.confirmation.Get(ctx),
@@ -35,13 +50,13 @@ func (a *ResolvableAction[Context]) Resolve(ctx *Context) ConcreteAction[Context
 }
 
 // Constructor
-func NewResolvableAction[Context any](name string) *ResolvableAction[Context] {
+func newResolvableAction[Context any](name string) *ResolvableAction[Context] {
 	return &ResolvableAction[Context]{
 		name:  name,
 		label: util.Resolvable[Context, string]{StaticValue: name, IsStatic: true},
 		// Set some defaults
 		//method:  util.Resolvable[M, string]{StaticValue: "POST", IsStatic: true},
-		slug:    util.Resolvable[Context, string]{StaticValue: uuid.New().String(), IsStatic: true},
+		slug:    name,
 		visible: util.Resolvable[Context, bool]{StaticValue: true, IsStatic: true},
 	}
 }
@@ -64,8 +79,8 @@ func (a *ResolvableAction[Context]) SetIcon(value any) *ResolvableAction[Context
 	return a
 }
 
-func (a *ResolvableAction[Context]) SetSlug(value any) *ResolvableAction[Context] {
-	util.SetFieldValue(&a.slug, value)
+func (a *ResolvableAction[Context]) SetSlug(value string) *ResolvableAction[Context] {
+	a.slug = value
 	return a
 }
 
@@ -112,11 +127,15 @@ func (a *ResolvableAction[Context]) GetIcon(ctx *Context) string {
 	return a.icon.Get(ctx)
 }
 
-func (a *ResolvableAction[Context]) GetSlug(ctx ...*Context) string {
-	if len(ctx) == 0 {
-		return a.slug.GetStatic()
-	}
-	return a.slug.Get(ctx[0])
+//func (a *ResolvableAction[Context]) GetSlug(ctx ...*Context) string {
+//	if len(ctx) == 0 {
+//		return a.slug.GetStatic()
+//	}
+//	return a.slug.Get(ctx[0])
+//}
+
+func (a *ResolvableAction[Context]) GetSlug() string {
+	return a.slug
 }
 
 func (a *ResolvableAction[Context]) GetUrl(ctx *Context) string {
@@ -141,6 +160,36 @@ func (a *ResolvableAction[Context]) GetVisible(ctx *Context) bool {
 
 func (a *ResolvableAction[Context]) GetRequiresConfirmation(ctx *Context) bool {
 	return a.doesRequiresConfirmation.Get(ctx)
+}
+
+func (a *ResolvableAction[Context]) SetGetContextFunc(f func(w http.ResponseWriter, r *http.Request) *Context) *ResolvableAction[Context] {
+	a.getContextFunc = f
+	return a
+}
+
+// Action Types
+func NewRecordAction[T any](name string) IResolvableAction {
+	action := newResolvableAction[context.RecordActionContext[T]](name)
+	action.SetGetContextFunc(func(w http.ResponseWriter, r *http.Request) *context.RecordActionContext[T] {
+		return context.NewRecordActionContext[T](r, w)
+	})
+	action.RegisterFunc = func(w http.ResponseWriter, r *http.Request) {
+		ctx := action.getContextFunc(w, r)
+		action.handlerFunc(ctx)
+	}
+	return action
+}
+
+func NewAction(name string) IResolvableAction {
+	action := newResolvableAction[context.ActionContext](name)
+	action.SetGetContextFunc(func(w http.ResponseWriter, r *http.Request) *context.ActionContext {
+		return context.NewActionContext(r, w)
+	})
+	action.RegisterFunc = func(w http.ResponseWriter, r *http.Request) {
+		ctx := context.NewActionContext(r, w)
+		action.handlerFunc(ctx)
+	}
+	return action
 }
 
 //
