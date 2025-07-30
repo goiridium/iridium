@@ -2,28 +2,26 @@ package app
 
 import (
 	"iridium/app/models"
-	"iridium/core/context"
+	"iridium/core/form"
 	"iridium/core/page"
+	"iridium/view/components/fields"
 )
 
 type LoginPage struct {
-	page.FormPage[models.User]
+	page.BasePage
+	form.ConcreteForm[models.User]
 }
 
 func NewLoginPage() *LoginPage {
 	return &LoginPage{
-		FormPage: page.FormPage[models.User]{
-			BasePage: page.BasePage{
-				Name: "Login Page",
-				Slug: "/login",
-				Icon: "notepad-text",
-			},
-			ActionCallback: func(ctx context.FormSubmitContext[models.User], data map[string]string) {
-
-			},
-			DataCallback: func(ctx context.FormSubmitContext[models.User]) map[string]string {
-				return map[string]string{}
-			},
+		BasePage: page.BasePage{
+			Name: "Login Page",
+			Slug: "/login",
+			Icon: "notepad-text",
 		},
+		ConcreteForm: *form.NewConcreteForm[models.User](
+			"/login",
+			fields.NewFormInput[models.User]("Email"),
+		),
 	}
 }

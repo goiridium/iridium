@@ -4,8 +4,6 @@ import (
 	"iridium/core/action"
 	"iridium/core/context"
 	"iridium/core/field"
-	"iridium/core/form/tree"
-	"net/http"
 )
 
 type ResolvableForm[T any] struct {
@@ -38,12 +36,12 @@ func (brf *ResolvableForm[T]) SetHeaderActions(actions ...action.ResolvableActio
 	return brf
 }
 
-func (brf *ResolvableForm[T]) Resolve(model T, req *http.Request, data map[string]string) ConcreteForm[T] {
-	treeForm := tree.NewTreeForm[T](brf.Fields...)
-	fields := treeForm.Resolve(model, req, data)
-
-	return ConcreteForm[T]{
-		Fields:  fields,
-		Actions: brf.HeaderActions,
-	}
-}
+//func (brf *ResolvableForm[T]) Resolve(model T, req *http.Request, data map[string]string) ConcreteForm[T] {
+//	treeForm := tree.NewTreeForm[T](brf.Fields...)
+//	fields := treeForm.Resolve(model, req, data)
+//
+//	return ConcreteForm[T]{
+//		Fields:  fields,
+//		Actions: brf.HeaderActions,
+//	}
+//}

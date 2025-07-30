@@ -9,7 +9,6 @@ import (
 	"iridium/app/models"
 	"iridium/core"
 	"iridium/core/driver/database"
-	"iridium/core/page"
 	"iridium/network"
 	"iridium/network/middleware"
 	"net/http"
@@ -40,9 +39,12 @@ func main() {
 	network.SetupRoutes(p, mux)
 	network.SetupRoutes(appointmentResource, mux)
 	network.SetupPageRoutes(panel.GetPages(), mux)
-	network.SetupExternalPages(map[string]page.Page{
-		"login": app.GetLoginPage(),
-	}, mux)
+
+	loginPage := app.NewLoginPage()
+	loginPage.RegisterRoutes(mux)
+	//network.SetupExternalPages(map[string]page.Page{
+	//	"login": loginPage,
+	//}, mux)
 	//network.SetupRoutes(panel, mux)
 
 	fmt.Println("Listening on :3333")
