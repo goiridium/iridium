@@ -79,6 +79,7 @@ templ TableContent[T any](t table.Table[T], data driver.ListQueryResult) {
                              hx-post={"/admin/users/" + action.GetSlug()}
                              hx-push-url="false"
                              hx-swap="none"
+                             hx-confirm="Are you sure blah?"
                              class="btn-sm"
                          >
                              {action.GetLabel()}

@@ -3,6 +3,7 @@ package layout
 import "iridium/view/page"
 import "iridium/core"
 import "iridium/view/components/notification"
+import "iridium/view/components/modal"
 
 templ Root(panel *core.Panel, content ...templ.Component){
     <!DOCTYPE html>
@@ -61,6 +62,7 @@ templ Root(panel *core.Panel, content ...templ.Component){
             </main>
         </div>
     </body>
+    @modal.ConfirmDialog()
     @notification.NotificationCentre()
     </html>
 }
