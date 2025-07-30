@@ -80,7 +80,6 @@ func getTableStyles[T any](t table.Table[T]) string{
     }
 }
 
-// Helper template for row content to eliminate duplication
 templ TableRowContent[T any](t table.Table[T], row driver.ListQueryResultRow, index int) {
     if t.HasABulkAction() {
         <td @click.stop>

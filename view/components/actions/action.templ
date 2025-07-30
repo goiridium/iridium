@@ -1,6 +1,8 @@
 package actions
 
+import "iridium/core/action"
 
-templ (c *CreateAction) Component() {
+
+templ ActionButton(a action.IConcreteAction) {
     <button>Hello!</button>
 }

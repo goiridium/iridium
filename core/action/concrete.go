@@ -1,5 +1,11 @@
 package action
 
+import (
+	"github.com/a-h/templ"
+	"iridium/core/field"
+	"iridium/view/components/fields"
+)
+
 // TODO RENAME TO CONVENTION
 
 type IConcreteAction interface {
@@ -7,6 +13,7 @@ type IConcreteAction interface {
 	GetSlug() string
 	GetIcon() string
 	GetLabel() string
+	Component() templ.Component
 }
 
 type ConcreteAction[Context any] struct {
@@ -20,6 +27,16 @@ type ConcreteAction[Context any] struct {
 	Visible              bool
 	RequiresConfirmation bool
 	HandlerFunc          func(ctx *Context)
+	button               *fields.Button
+}
+
+func NewConcreteAction[Context any](name string) *ConcreteAction[Context] {
+	return &ConcreteAction[Context]{
+		Name:    name,
+		Label:   name,
+		Visible: true,
+		button:  fields.NewButton(name),
+	}
 }
 
 func (a *ConcreteAction[Context]) GetName() string {
@@ -36,4 +53,18 @@ func (a *ConcreteAction[Context]) GetIcon() string {
 
 func (a *ConcreteAction[Context]) GetSlug() string {
 	return a.Slug
+}
+
+func (a *ConcreteAction[Context]) Component() templ.Component {
+	a.button = &fields.Button{
+		BaseConcreteField: field.BaseConcreteField{
+			Name:  a.Name,
+			Label: a.Label,
+			Attributes: map[string]any{
+				"hx-post":    a.Url,
+				"hx-confirm": a.Confirmation,
+			},
+		},
+	}
+	return a.button.Component()
 }
