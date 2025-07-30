@@ -37,7 +37,7 @@ func SetupRoutes[T any](resource resource.Resource[T], mux *http.ServeMux) {
 
 	for _, action := range resource.GetTable().Actions {
 		route := resource.GetSlug() + "/" + action.GetSlug()
-		mux.HandleFunc(route, action.RegisterFunc)
+		mux.HandleFunc(route, action.HandleRegisterFunc)
 	}
 
 	for _, action := range resource.GetHeaderActions() {
