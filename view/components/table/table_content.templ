@@ -8,10 +8,10 @@ import "strconv"
 import "fmt"
 
 templ TableContent[T any](t table.Table[T], data driver.ListQueryResult) {
-    <div id="table-content" class="flex flex-col h-[calc(70vh-200px)]" x-init="clearRowIds();">
+    <div id="table-content" class={getTableStyles[T](t)} x-init="clearRowIds();">
         <div class="flex-1 overflow-auto">
             <table class="table table-fixed w-full">
-                <thead class="sticky top-0 border-b z-10" style="background-color: var(--background);">
+                <thead class="sticky top-0 z-10" style="background-color: var(--background);">
                     <tr>
                         if t.HasABulkAction() {
                             <th @click.stop class="w-6">
@@ -54,15 +54,25 @@ templ TableContent[T any](t table.Table[T], data driver.ListQueryResult) {
                 </tbody>
             </table>
         </div>
-        <div class="flex justify-between items-center px-2 py-2 border-t">
-            <div class="text-sm text-gray-600">
-                Total: {strconv.Itoa(int(data.Count))} records
+        if t.IsInfiniteScroll() == false {
+            <div class="flex justify-between items-center px-2 py-2 border-t">
+                <div class="text-sm text-gray-600">
+                    Total: {strconv.Itoa(int(data.Count))} records
+                </div>
+                <div>
+                    @Paginator(NewPaginationInfo(data.Page, data.Count, int64(data.Limit), "/admin/users/table", "#table-content"))
+                </div>
             </div>
-            <div>
-                @Paginator(NewPaginationInfo(data.Page, data.Count, int64(data.Limit), "/admin/users/table", "#table-content"))
-            </div>
-        </div>
+        }
     </div>
+}
+
+func getTableStyles[T any](t table.Table[T]) string{
+    if t.IsInfiniteScroll() {
+        return "flex flex-col h-[calc(70vh-200px)]"
+    } else {
+        return "flex flex-col"
+    }
 }
 
 // Helper template for row content to eliminate duplication
@@ -102,26 +112,27 @@ templ TableRowContent[T any](t table.Table[T], row driver.ListQueryResultRow, in
 
 templ TableRow[T any](t table.Table[T], data driver.ListQueryResult){
     for index, row := range data.Rows {
-        if index == 9 {
+        if t.IsInfiniteScroll() && index == (data.Limit - 1) {
             <tr
-                hx-get={fmt.Sprint("/admin/users/table/row?page=%d", data.Page + 1)}
+                hx-get={fmt.Sprintf("/admin/users/table/row?page=%d", data.Page + 1)}
                 hx-trigger="intersect once"
                 hx-swap="afterend"
                 x-init={"addRowId('"+ row.ID + "')"}
             >
                 @TableRowContent[T](t, row, index)
             </tr>
+        } else {
+            <tr
+                hx-trigger="click"
+                hx-get={"slug" + "/" + row.ID + "/view"}
+                hx-push-url="true"
+                hx-target="#content"
+                hx-swap="innerHTML"
+                class="cursor-pointer"
+                x-init={"addRowId('"+ row.ID + "')"}
+            >
+                @TableRowContent[T](t, row, index)
+            </tr>
         }
-        <tr
-            hx-trigger="click"
-            hx-get={"slug" + "/" + row.ID + "/view"}
-            hx-push-url="true"
-            hx-target="#content"
-            hx-swap="innerHTML"
-            class="cursor-pointer"
-            x-init={"addRowId('"+ row.ID + "')"}
-        >
-            @TableRowContent[T](t, row, index)
-        </tr>
     }
 }

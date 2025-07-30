@@ -50,7 +50,7 @@ func NewUserResource() UserResource {
 					Position: "bottom-right",
 				})
 			}),
-		),
+		).SetInfiniteScroll(true),
 		).
 		SetForm(*form.NewForm[models.User]().
 			SetFields(

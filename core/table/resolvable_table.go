@@ -4,16 +4,18 @@ import (
 	"iridium/core/action"
 	"iridium/core/collections"
 	"iridium/core/context"
+	"iridium/core/util"
 )
 
 type ResolvableTable[M any] struct {
-	Columns     *collections.OrderedMap[string, IResolvableColumn[M]]
-	BulkActions []action.IResolvableAction
-	Actions     []action.IResolvableAction
-	Sort        []Sort
-	Filters     *collections.OrderedMap[string, Filters]
-	Pagination  PaginationOptions
-	Paginate    bool
+	Columns        *collections.OrderedMap[string, IResolvableColumn[M]]
+	BulkActions    []action.IResolvableAction
+	Actions        []action.IResolvableAction
+	Sort           []Sort
+	Filters        *collections.OrderedMap[string, Filters]
+	Pagination     PaginationOptions
+	Paginate       bool
+	InfiniteScroll util.Resolvable[context.ColumnContext, bool]
 }
 
 func NewTable[M any](columns ...IResolvableColumn[M]) *ResolvableTable[M] {
@@ -48,16 +50,22 @@ func (rt *ResolvableTable[M]) SetActions(actions ...action.IResolvableAction) *R
 	return rt
 }
 
+func (rt *ResolvableTable[M]) SetInfiniteScroll(value any) *ResolvableTable[M] {
+	util.SetFieldValue(&rt.InfiniteScroll, value)
+	return rt
+}
+
 func (rt *ResolvableTable[M]) Resolve(context *context.ColumnContext) *ConcreteTable[M] {
 
 	return &ConcreteTable[M]{
-		Columns:     rt.resolveColumns(context),
-		BulkActions: rt.resolveBulkActions(context).Values(),
-		Actions:     rt.resolveActions(context).Values(),
-		Sort:        rt.Sort,
-		Filters:     rt.Filters,
-		Pagination:  rt.Pagination,
-		Paginate:    rt.Paginate,
+		Columns:        rt.resolveColumns(context),
+		BulkActions:    rt.resolveBulkActions(context).Values(),
+		Actions:        rt.resolveActions(context).Values(),
+		Sort:           rt.Sort,
+		Filters:        rt.Filters,
+		Pagination:     rt.Pagination,
+		Paginate:       rt.Paginate,
+		InfiniteScroll: rt.InfiniteScroll.Get(context),
 	}
 }
 
