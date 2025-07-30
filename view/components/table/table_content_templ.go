@@ -54,7 +54,7 @@ func TableContent[T any](t table.Table[T], data driver.ListQueryResult) templ.Co
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" x-init=\"clearRowIds();\"><div class=\"flex-1 overflow-auto\"><table class=\"table table-fixed w-full\"><thead class=\"sticky top-0 z-10\" style=\"background-color: var(--background);\"><tr>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" x-init=\"clearRowIds();\" x-data=\"{loading : false}\"><div class=\"flex-1 overflow-auto\"><table class=\"table table-fixed w-full\"><thead class=\"sticky top-0 z-10\" style=\"background-color: var(--background);\"><tr>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -202,7 +202,7 @@ func TableContent[T any](t table.Table[T], data driver.ListQueryResult) templ.Co
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "</tbody></table></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<tr x-show=\"loading\" class=\"animate-pulse text-center\"><td class=\"py-4 w-full\">Loading more...</td></tr></tbody></table></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -214,7 +214,7 @@ func TableContent[T any](t table.Table[T], data driver.ListQueryResult) templ.Co
 			var templ_7745c5c3_Var10 string
 			templ_7745c5c3_Var10, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(int(data.Count)))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/table/table_content.templ`, Line: 60, Col: 57}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/table/table_content.templ`, Line: 65, Col: 57}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var10))
 			if templ_7745c5c3_Err != nil {
@@ -310,7 +310,7 @@ func TableRowContent[T any](t table.Table[T], row driver.ListQueryResultRow, ind
 			var templ_7745c5c3_Var12 string
 			templ_7745c5c3_Var12, templ_7745c5c3_Err = templ.JoinStringErrs("/admin/users/" + action.GetSlug())
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/table/table_content.templ`, Line: 99, Col: 63}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/table/table_content.templ`, Line: 104, Col: 63}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var12))
 			if templ_7745c5c3_Err != nil {
@@ -323,7 +323,7 @@ func TableRowContent[T any](t table.Table[T], row driver.ListQueryResultRow, ind
 			var templ_7745c5c3_Var13 string
 			templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.JoinStringErrs(action.GetLabel())
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/table/table_content.templ`, Line: 106, Col: 38}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/table/table_content.templ`, Line: 111, Col: 38}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var13))
 			if templ_7745c5c3_Err != nil {
@@ -370,9 +370,19 @@ func TableRow[T any](t table.Table[T], data driver.ListQueryResult) templ.Compon
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var15 string
-				templ_7745c5c3_Var15, templ_7745c5c3_Err = templ.JoinStringErrs(fmt.Sprintf("addRowId('%s'); $nextTick(() => { $el.setAttribute('hx-get', '/admin/users/table/row' + getInfiniteScrollParams(%d)); $el.setAttribute('hx-trigger', 'intersect once'); $el.setAttribute('hx-swap', 'afterend'); htmx.process($el); })", row.ID, data.Page+1))
+				templ_7745c5c3_Var15, templ_7745c5c3_Err = templ.JoinStringErrs(fmt.Sprintf(`
+                    addRowId('%s');
+                    $nextTick(() => {
+                        $el.setAttribute('hx-get', '/admin/users/table/row' + getInfiniteScrollParams(%d));
+                        $el.setAttribute('hx-trigger', 'intersect once');
+                        $el.setAttribute('hx-swap', 'afterend');
+                        $el.addEventListener('htmx:beforeRequest', () => loading = true);
+                        $el.addEventListener('htmx:afterSwap', () => loading = false);
+                        htmx.process($el);
+                    })
+                `, row.ID, data.Page+1))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/table/table_content.templ`, Line: 117, Col: 292}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/table/table_content.templ`, Line: 132, Col: 41}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var15))
 				if templ_7745c5c3_Err != nil {
@@ -398,7 +408,7 @@ func TableRow[T any](t table.Table[T], data driver.ListQueryResult) templ.Compon
 				var templ_7745c5c3_Var16 string
 				templ_7745c5c3_Var16, templ_7745c5c3_Err = templ.JoinStringErrs("slug" + "/" + row.ID + "/view")
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/table/table_content.templ`, Line: 124, Col: 55}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/table/table_content.templ`, Line: 139, Col: 55}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var16))
 				if templ_7745c5c3_Err != nil {
@@ -411,7 +421,7 @@ func TableRow[T any](t table.Table[T], data driver.ListQueryResult) templ.Compon
 				var templ_7745c5c3_Var17 string
 				templ_7745c5c3_Var17, templ_7745c5c3_Err = templ.JoinStringErrs("addRowId('" + row.ID + "')")
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/table/table_content.templ`, Line: 129, Col: 51}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/table/table_content.templ`, Line: 144, Col: 51}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var17))
 				if templ_7745c5c3_Err != nil {

@@ -8,7 +8,7 @@ import "strconv"
 import "fmt"
 
 templ TableContent[T any](t table.Table[T], data driver.ListQueryResult) {
-    <div id="table-content" class={getTableStyles[T](t)} x-init="clearRowIds();">
+    <div id="table-content" class={getTableStyles[T](t)} x-init="clearRowIds();" x-data="{loading : false}">
         <div class="flex-1 overflow-auto">
             <table class="table table-fixed w-full">
                 <thead class="sticky top-0 z-10" style="background-color: var(--background);">
@@ -51,6 +51,11 @@ templ TableContent[T any](t table.Table[T], data driver.ListQueryResult) {
                 </thead>
                 <tbody>
                     @TableRow[T](t, data)
+                    <tr x-show="loading" class="animate-pulse text-center">
+                        <td class="py-4 w-full">
+                            Loading more...
+                        </td>
+                    </tr>
                 </tbody>
             </table>
         </div>
@@ -114,7 +119,17 @@ templ TableRow[T any](t table.Table[T], data driver.ListQueryResult){
     for index, row := range data.Rows {
         if t.IsInfiniteScroll() && index == (data.Limit - 1) {
             <tr
-                x-init={fmt.Sprintf("addRowId('%s'); $nextTick(() => { $el.setAttribute('hx-get', '/admin/users/table/row' + getInfiniteScrollParams(%d)); $el.setAttribute('hx-trigger', 'intersect once'); $el.setAttribute('hx-swap', 'afterend'); htmx.process($el); })", row.ID, data.Page + 1)}
+                x-init={fmt.Sprintf(`
+                    addRowId('%s');
+                    $nextTick(() => {
+                        $el.setAttribute('hx-get', '/admin/users/table/row' + getInfiniteScrollParams(%d));
+                        $el.setAttribute('hx-trigger', 'intersect once');
+                        $el.setAttribute('hx-swap', 'afterend');
+                        $el.addEventListener('htmx:beforeRequest', () => loading = true);
+                        $el.addEventListener('htmx:afterSwap', () => loading = false);
+                        htmx.process($el);
+                    })
+                `, row.ID, data.Page + 1)}
             >
                 @TableRowContent[T](t, row, index)
             </tr>
