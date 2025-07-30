@@ -30,9 +30,9 @@ func NewUserResource() UserResource {
 			columns.NewTextColumn[models.User]("Email").SetSortable(true).SetSearchable(true),
 			//columns.NewBooleanColumn("Active")
 		).SetBulkActions(
-			*action.NewResolvableAction[models.User]("Joe"),
+			*action.NewResolvableAction[context.RecordActionContext[models.User]]("Joe"),
 		).SetActions(
-			*action.NewResolvableAction[models.User]("Joe").SetLabel("Joe").SetHandler(func(ctx *context.RecordActionContext[models.User]) {
+			*action.NewResolvableAction[context.RecordActionContext[models.User]]("Joe").SetLabel("Joe").SetHandler(func(ctx *context.RecordActionContext[models.User]) {
 				notification.Notify(ctx.Writer, notification.Notification{
 					Title:    "User Created",
 					Type:     "info",
@@ -62,14 +62,14 @@ func NewUserResource() UserResource {
 			),
 		).
 		SetHeaderActions(
-			*action.NewResolvableAction[models.User]("create").SetHandler(func(ctx *context.RecordActionContext[models.User]) {
+			action.NewResolvableAction[context.ActionContext]("create").SetHandler(func(ctx *context.ActionContext) {
 				notification.Notify(ctx.Writer, notification.Notification{
 					Title:    "User Created",
 					Type:     "info",
 					Icon:     "AlarmCheck",
 					Position: "bottom-right",
 				})
-			}).SetLabel(func(ctx *context.RecordActionContext[models.User]) string {
+			}).SetLabel(func(ctx *context.ActionContext) string {
 				return "Create"
 			}),
 		)

@@ -3,6 +3,7 @@ package table
 import (
 	"iridium/core/action"
 	"iridium/core/collections"
+	"iridium/core/context"
 	"iridium/core/enum"
 )
 
@@ -10,8 +11,8 @@ type Table[T any] interface {
 	GetColumns() *collections.OrderedMap[string, Column]
 	GetColumnList() []Column
 	GetColumnNames() []string
-	GetBulkActions() []action.ConcreteAction[T]
-	GetActions() []action.ConcreteAction[T]
+	GetBulkActions() []action.ConcreteAction[context.RecordActionContext[T]]
+	GetActions() []action.ConcreteAction[context.RecordActionContext[T]]
 	IsPaginated() bool
 	GetPaginationOptions() PaginationOptions
 	GetFilters() *collections.OrderedMap[string, Filters]
@@ -23,8 +24,8 @@ type Table[T any] interface {
 
 type ConcreteTable[T any] struct {
 	Columns     *collections.OrderedMap[string, Column]
-	BulkActions []action.ConcreteAction[T]
-	Actions     []action.ConcreteAction[T]
+	BulkActions []action.ConcreteAction[context.RecordActionContext[T]]
+	Actions     []action.ConcreteAction[context.RecordActionContext[T]]
 	Sort        []Sort
 	Filters     *collections.OrderedMap[string, Filters]
 	Pagination  PaginationOptions
@@ -44,8 +45,8 @@ type PaginationOptions struct {
 func NewConcreteTable[T any](schema ...Column) *ConcreteTable[T] {
 	bt := &ConcreteTable[T]{
 		Columns:     collections.NewOrderedMap[string, Column](),
-		BulkActions: make([]action.ConcreteAction[T], 0),
-		Actions:     make([]action.ConcreteAction[T], 0),
+		BulkActions: make([]action.ConcreteAction[context.RecordActionContext[T]], 0),
+		Actions:     make([]action.ConcreteAction[context.RecordActionContext[T]], 0),
 		Filters:     collections.NewOrderedMap[string, Filters](),
 		Sort:        make([]Sort, 0),
 	}
@@ -68,11 +69,11 @@ func (t *ConcreteTable[T]) SetColumns(schema ...Column) *ConcreteTable[T] {
 	return t
 }
 
-func (t *ConcreteTable[T]) GetBulkActions() []action.ConcreteAction[T] {
+func (t *ConcreteTable[T]) GetBulkActions() []action.ConcreteAction[context.RecordActionContext[T]] {
 	return t.BulkActions
 }
 
-func (t *ConcreteTable[T]) SetBulkActions(actions ...action.ConcreteAction[T]) *ConcreteTable[T] {
+func (t *ConcreteTable[T]) SetBulkActions(actions ...action.ConcreteAction[context.RecordActionContext[T]]) *ConcreteTable[T] {
 	t.BulkActions = actions
 	return t
 }
@@ -131,6 +132,6 @@ func (t *ConcreteTable[T]) HasOneSearchableField() bool {
 	return false
 }
 
-func (t *ConcreteTable[T]) GetActions() []action.ConcreteAction[T] {
+func (t *ConcreteTable[T]) GetActions() []action.ConcreteAction[context.RecordActionContext[T]] {
 	return t.Actions
 }
