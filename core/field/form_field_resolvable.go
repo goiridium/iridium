@@ -1,0 +1,65 @@
+package field
+
+import (
+	"iridium/core/attributes"
+	"iridium/core/context"
+	"iridium/core/util"
+)
+
+type BaseResolvableFormField[M any, Context context.FieldContext[M]] struct {
+	BaseResolvableField[M, Context]
+	Live     util.Resolvable[context.FieldContext[M], bool]
+	Debounce util.Resolvable[context.FieldContext[M], string]
+}
+
+func NewBaseResolvableFormField[M any, Context context.FieldContext[M]](name string) *BaseResolvableFormField[M, Context] {
+	return &BaseResolvableFormField[M, Context]{
+		BaseResolvableField: BaseResolvableField[M, Context]{
+			Name: name,
+		},
+	}
+}
+
+func (bf *BaseResolvableFormField[M, Context]) Resolve(context *context.FieldContext[M], withValidation bool) BaseConcreteFormField {
+	bcff := BaseConcreteFormField{
+		BaseConcreteField: bf.BaseResolvableField.Resolve(context, withValidation),
+		Live:              bf.Live.Get(context),
+		Debounce:          bf.Debounce.Get(context),
+	}
+	bcff.Attributes = bf.generateAttributes(context)
+	return bcff
+}
+
+func (bf *BaseResolvableFormField[M, Context]) Validate(context *context.FieldContext[M]) (bool, string, string) {
+	value := bf.GetCurrentValueFromContext(context)
+
+	var passed = true
+	var validationMessage string
+	for _, validationFunc := range bf.ValidationFuncs {
+		ok, errorMessage := validationFunc(context, value)
+		if ok != true {
+			passed = false
+			validationMessage = errorMessage
+			break
+		}
+	}
+	return passed, value, validationMessage
+}
+
+func (bf *BaseResolvableFormField[M, Context]) generateAttributes(context *context.FieldContext[M]) map[string]any {
+	var att = map[string]any{}
+	if bf.Live.Get(context) == true {
+		util.MergeMaps(att, attributes.LiveFieldAttributes("/admin/login-form", bf.Debounce.Get(context)))
+	}
+	return att
+}
+
+//func (bf *BaseResolvableField[M, Context]) GetAttributes(context *context.FieldContext[M]) map[string]any {
+//	resolvedAttributes := bf.Attributes.Get(context)
+//	return util.MergeMaps(resolvedAttributes, bf.fixedAttributes)
+//}
+//
+//func (bf *BaseResolvableField[M, Context]) SetFixedAttributes(attributes templ.Attributes) *BaseResolvableField[M, Context] {
+//	bf.fixedAttributes = util.MergeMaps(bf.fixedAttributes, attributes)
+//	return bf
+//}

@@ -85,3 +85,8 @@ func (bf *BaseConcreteField) HasFailedValidation() bool {
 func (bf *BaseConcreteField) GetValidationMessage() string {
 	return bf.ValidationMessage
 }
+
+//// Based on certain properties, like `live`, we need to set attributes for users
+//func (bf *BaseConcreteField) ConfigureAttributes() {
+//	if bf.Live
+//}

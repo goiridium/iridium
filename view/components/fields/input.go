@@ -25,6 +25,7 @@ type ResolvableInput[M any, Context context.FieldContext[M]] struct {
 	Inline      util.Resolvable[context.FieldContext[M], bool]
 	SuffixIcon  util.Resolvable[context.FieldContext[M], string]
 	PrefixIcon  util.Resolvable[context.FieldContext[M], string]
+	Live        util.Resolvable[context.FieldContext[M], bool]
 }
 
 // Change this to return a pointer
@@ -33,6 +34,12 @@ func NewFormInput[M any](name string) *ResolvableInput[M, context.FieldContext[M
 		BaseResolvableField: field.BaseResolvableField[M, context.FieldContext[M]]{
 			Name:  name,
 			Label: util.Resolvable[context.FieldContext[M], string]{StaticValue: name, IsStatic: true},
+			Attributes: util.Resolvable[context.FieldContext[M], templ.Attributes]{StaticValue: map[string]any{
+				"hx-post":    "/login-form/live",
+				"hx-trigger": "input changed delay:500ms",
+				"hx-target":  "form",
+				"hx-swap":    "outerHTML",
+			}, IsStatic: true},
 		},
 	}
 }
@@ -100,6 +107,11 @@ func (i *ResolvableInput[M, Context]) SetInline(inline bool) *ResolvableInput[M,
 
 func (i *ResolvableInput[M, Context]) SetRules(fns ...func(ctx *context.FieldContext[M], value string) (bool, string)) *ResolvableInput[M, Context] {
 	i.ValidationFuncs = fns
+	return i
+}
+
+func (i *ResolvableInput[M, Context]) SetLive(live any) *ResolvableInput[M, Context] {
+	util.SetFieldValue(&i.Live, live)
 	return i
 }
 

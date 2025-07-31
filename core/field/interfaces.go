@@ -26,6 +26,12 @@ type Field interface {
 	GetAttributes() templ.Attributes
 }
 
+type FormField interface {
+	Field
+	GetDebounceRate() string
+	IsLive() bool
+}
+
 type ResolvableField[Context any] interface {
 	GetKey() string
 	Validate(context *Context) (bool, string, string)

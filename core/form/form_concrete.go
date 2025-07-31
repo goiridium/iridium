@@ -53,7 +53,7 @@ func (fp *ConcreteForm[T]) RunLiveCallback() http.HandlerFunc {
 			Request: r,
 			Writer:  w,
 		}
-		data := fp.DataCallback(ctx)
+		data := helpers.GetFormParams(ctx.Writer, ctx.Request)
 		fields := fp.Form.Resolve(ctx.Model, ctx.Request, data)
 		concreteForm := form.NewConcreteForm[T](fields, fp.ActionRoute)
 		concreteForm.Component().Render(ctx.Request.Context(), ctx.Writer)
