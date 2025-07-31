@@ -11,7 +11,7 @@ type FormNode[Context any] struct {
 	FullPath        string
 	ParentNode      *FormNode[Context]
 	SubFields       map[string]*FormNode[Context]
-	ResolvableField field.ResolvableField[Context]
+	ResolvableField field.ResolvableFormField[Context]
 }
 
 func NewFormNode[Context any]() *FormNode[Context] {

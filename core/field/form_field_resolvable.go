@@ -8,16 +8,21 @@ import (
 
 type BaseResolvableFormField[M any, Context context.FieldContext[M]] struct {
 	BaseResolvableField[M, Context]
-	Live     util.Resolvable[context.FieldContext[M], bool]
-	Debounce util.Resolvable[context.FieldContext[M], string]
+	formRoute string
+	Live      util.Resolvable[context.FieldContext[M], bool]
+	Debounce  util.Resolvable[context.FieldContext[M], string]
 }
 
-func NewBaseResolvableFormField[M any, Context context.FieldContext[M]](name string) *BaseResolvableFormField[M, Context] {
-	return &BaseResolvableFormField[M, Context]{
-		BaseResolvableField: BaseResolvableField[M, Context]{
-			Name: name,
-		},
-	}
+//func NewBaseResolvableFormField[M any, Context context.FieldContext[M]](name string) *BaseResolvableFormField[M, Context] {
+//	return &BaseResolvableFormField[M, Context]{
+//		BaseResolvableField: BaseResolvableField[M, Context]{
+//			Name: name,
+//		},
+//	}
+//}
+
+func (bf *BaseResolvableFormField[M, Context]) ISetFormRoute(route string) {
+	bf.formRoute = route
 }
 
 func (bf *BaseResolvableFormField[M, Context]) Resolve(context *context.FieldContext[M], withValidation bool) BaseConcreteFormField {
@@ -49,7 +54,7 @@ func (bf *BaseResolvableFormField[M, Context]) Validate(context *context.FieldCo
 func (bf *BaseResolvableFormField[M, Context]) generateAttributes(context *context.FieldContext[M]) map[string]any {
 	var att = map[string]any{}
 	if bf.Live.Get(context) == true {
-		att = util.MergeMaps(att, attributes.LiveFieldAttributes("/admin/login-form", bf.Debounce.Get(context)))
+		att = util.MergeMaps(att, attributes.LiveFieldAttributes(bf.formRoute+"/live", bf.Debounce.Get(context)))
 	}
 	return att
 }

@@ -10,7 +10,7 @@ type FormTree[T any] struct {
 	Schema *FormRoot[context.FieldContext[T]]
 }
 
-func NewTreeForm[T any](fields ...field.ResolvableField[context.FieldContext[T]]) FormTree[T] {
+func NewTreeForm[T any](fields ...field.ResolvableFormField[context.FieldContext[T]]) FormTree[T] {
 	formTree := NewFormTree(fields)
 	formTree.Populate(fields)
 	return FormTree[T]{
@@ -22,7 +22,7 @@ func (f *FormTree[T]) GetSchema() *FormRoot[context.FieldContext[T]] {
 	return f.Schema
 }
 
-func (f *FormTree[T]) GetFlatSchema() map[string]field.ResolvableField[context.FieldContext[T]] {
+func (f *FormTree[T]) GetFlatSchema() map[string]field.ResolvableFormField[context.FieldContext[T]] {
 	return f.Schema.FlattenedPaths()
 }
 

@@ -6,17 +6,17 @@ type FormRoot[Context any] struct {
 	Root *FormNode[Context]
 }
 
-func NewFormTree[Context any](fields []field.ResolvableField[Context]) *FormRoot[Context] {
+func NewFormTree[Context any](fields []field.ResolvableFormField[Context]) *FormRoot[Context] {
 	return &FormRoot[Context]{
 		Root: NewFormNode[Context](),
 	}
 }
 
-func (ft *FormRoot[Context]) Populate(fields []field.ResolvableField[Context]) {
+func (ft *FormRoot[Context]) Populate(fields []field.ResolvableFormField[Context]) {
 	ft.populateNode(ft.Root, fields, "")
 }
 
-func (ft *FormRoot[Context]) populateNode(node *FormNode[Context], fields []field.ResolvableField[Context], path string) {
+func (ft *FormRoot[Context]) populateNode(node *FormNode[Context], fields []field.ResolvableFormField[Context], path string) {
 	for _, f := range fields {
 		fullPath := ""
 		if path != "" {
@@ -38,8 +38,8 @@ func (ft *FormRoot[Context]) populateNode(node *FormNode[Context], fields []fiel
 	}
 }
 
-func (ft *FormRoot[Context]) FlattenedPaths() map[string]field.ResolvableField[Context] {
-	flat := make(map[string]field.ResolvableField[Context])
+func (ft *FormRoot[Context]) FlattenedPaths() map[string]field.ResolvableFormField[Context] {
+	flat := make(map[string]field.ResolvableFormField[Context])
 	var walk func(*FormNode[Context])
 	walk = func(n *FormNode[Context]) {
 		if n.FullPath != "root" && n.ResolvableField != nil {
