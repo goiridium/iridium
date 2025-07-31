@@ -26,6 +26,12 @@ func (f *FormTree[T]) GetFlatSchema() map[string]field.ResolvableField[context.F
 	return f.Schema.FlattenedPaths()
 }
 
+func (f *FormTree[T]) ResolveWithoutValidation(model T, req *http.Request, data map[string]string) []field.Field {
+	return f.Schema.ResolveWithContextNoValidation(
+		createContext(model, req, data),
+	)
+}
+
 func (f *FormTree[T]) Resolve(model T, req *http.Request, data map[string]string) []field.Field {
 	return f.Schema.ResolveWithContext(
 		createContext(model, req, data),

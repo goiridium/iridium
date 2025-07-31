@@ -25,19 +25,22 @@ func (bf *BaseResolvableField[M, Context]) IGetDefaultValue() string {
 	return bf.DefaultValue.Get(nil)
 }
 
-func (bf *BaseResolvableField[M, Context]) Resolve(context *context.FieldContext[M]) BaseConcreteField {
+func (bf *BaseResolvableField[M, Context]) Resolve(context *context.FieldContext[M], withValidation bool) BaseConcreteField {
 	passed, currentValue, validationMessage := bf.Validate(context)
-	return BaseConcreteField{
-		Name:              bf.Name,
-		Value:             currentValue,
-		Label:             bf.Label.Get(context),
-		columnSpan:        bf.ColumnSpan.Get(context),
-		DefaultValue:      bf.DefaultValue.Get(context),
-		Disabled:          bf.Disabled.Get(context),
-		FailedValidation:  !passed,
-		ValidationMessage: validationMessage,
-		Attributes:        bf.Attributes.Get(context),
+	bcf := BaseConcreteField{
+		Name:         bf.Name,
+		Value:        currentValue,
+		Label:        bf.Label.Get(context),
+		columnSpan:   bf.ColumnSpan.Get(context),
+		DefaultValue: bf.DefaultValue.Get(context),
+		Disabled:     bf.Disabled.Get(context),
+		Attributes:   bf.Attributes.Get(context),
 	}
+	if withValidation {
+		bcf.FailedValidation = !passed
+		bcf.ValidationMessage = validationMessage
+	}
+	return bcf
 }
 
 func (bf *BaseResolvableField[M, Context]) GetCurrentValueFromContext(context *context.FieldContext[M]) string {

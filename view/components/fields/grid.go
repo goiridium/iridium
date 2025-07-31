@@ -34,14 +34,14 @@ func (rg *ResolvableGrid[M, Context]) SetFixedColumns(columns int) *ResolvableGr
 	return rg
 }
 
-func (rg *ResolvableGrid[M, Context]) Resolve(context *context.FieldContext[M]) field.Field {
+func (rg *ResolvableGrid[M, Context]) Resolve(context *context.FieldContext[M], withValdation bool) field.Field {
 	return &Grid{
-		BaseConcreteFieldLayout: rg.BaseResolvableFieldLayout.Resolve(context),
+		BaseConcreteFieldLayout: rg.BaseResolvableFieldLayout.Resolve(context, withValdation),
 	}
 }
 
 func (rg *ResolvableGrid[M, Context]) Component(context *context.FieldContext[M]) templ.Component {
-	resolvedGrid := rg.Resolve(context)
+	resolvedGrid := rg.Resolve(context, false)
 	return resolvedGrid.Component()
 }
 
