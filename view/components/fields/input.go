@@ -46,9 +46,9 @@ func NewFormInput[M any](name string) *ResolvableInput[M, context.FieldContext[M
 //	}
 //}
 
-func (i *ResolvableInput[M, Context]) Resolve(context *context.FieldContext[M]) field.Field {
+func (i *ResolvableInput[M, Context]) Resolve(context *context.FieldContext[M], withValidation bool) field.Field {
 	return &ResolvedInput{
-		BaseConcreteField: i.BaseResolvableField.Resolve(context),
+		BaseConcreteField: i.BaseResolvableField.Resolve(context, withValidation),
 		text:              i.text.Get(context),
 		action:            i.action.Get(context),
 		description:       i.description.Get(context),
@@ -59,7 +59,7 @@ func (i *ResolvableInput[M, Context]) Resolve(context *context.FieldContext[M]) 
 }
 
 func (i *ResolvableInput[M, Context]) Component(context *context.FieldContext[M]) templ.Component {
-	resolved := i.Resolve(context)
+	resolved := i.Resolve(context, false)
 	return resolved.Component()
 }
 

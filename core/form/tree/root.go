@@ -55,15 +55,19 @@ func (ft *FormRoot[Context]) FlattenedPaths() map[string]field.ResolvableField[C
 
 // ResolveWithContext resolves the entire tree with proper context injection
 func (ft *FormRoot[Context]) ResolveWithContext(contextFactory func(*FormNode[Context]) *Context) []field.Field {
-	return ft.resolveNode(ft.Root, contextFactory)
+	return ft.resolveNode(ft.Root, contextFactory, true)
 }
 
-func (ft *FormRoot[Context]) resolveNode(node *FormNode[Context], contextFactory func(*FormNode[Context]) *Context) []field.Field {
+func (ft *FormRoot[Context]) ResolveWithContextNoValidation(contextFactory func(*FormNode[Context]) *Context) []field.Field {
+	return ft.resolveNode(ft.Root, contextFactory, false)
+}
+
+func (ft *FormRoot[Context]) resolveNode(node *FormNode[Context], contextFactory func(*FormNode[Context]) *Context, withValidation bool) []field.Field {
 	var resolvedFields []field.Field
 
 	for _, childNode := range node.SubFields {
 		ctx := contextFactory(childNode)
-		resolved := childNode.ResolvableField.Resolve(ctx)
+		resolved := childNode.ResolvableField.Resolve(ctx, withValidation)
 		resolvedFields = append(resolvedFields, resolved)
 	}
 
