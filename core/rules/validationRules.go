@@ -153,9 +153,6 @@ func In[T any](allowed []string) ValidationCallback[T] {
 	}
 
 	return func(ctx *context.FieldContext[T], value string) (bool, string) {
-		if value == "" {
-			return true, ""
-		}
 		if !allowedMap[value] {
 			return false, "Must be one of: " + strings.Join(allowed, ", ")
 		}
