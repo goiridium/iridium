@@ -8,7 +8,7 @@ import (
 )
 
 type ResolvedInput struct {
-	field.BaseConcreteField
+	field.BaseConcreteFormField
 	text        string
 	action      func()
 	description string
@@ -18,28 +18,23 @@ type ResolvedInput struct {
 }
 
 type ResolvableInput[M any, Context context.FieldContext[M]] struct {
-	field.BaseResolvableField[M, context.FieldContext[M]]
+	field.BaseResolvableFormField[M, context.FieldContext[M]]
 	text        util.Resolvable[context.FieldContext[M], string]
 	action      util.Resolvable[context.FieldContext[M], func()]
 	description util.Resolvable[context.FieldContext[M], string]
 	Inline      util.Resolvable[context.FieldContext[M], bool]
 	SuffixIcon  util.Resolvable[context.FieldContext[M], string]
 	PrefixIcon  util.Resolvable[context.FieldContext[M], string]
-	Live        util.Resolvable[context.FieldContext[M], bool]
 }
 
 // Change this to return a pointer
 func NewFormInput[M any](name string) *ResolvableInput[M, context.FieldContext[M]] {
 	return &ResolvableInput[M, context.FieldContext[M]]{
-		BaseResolvableField: field.BaseResolvableField[M, context.FieldContext[M]]{
-			Name:  name,
-			Label: util.Resolvable[context.FieldContext[M], string]{StaticValue: name, IsStatic: true},
-			Attributes: util.Resolvable[context.FieldContext[M], templ.Attributes]{StaticValue: map[string]any{
-				"hx-post":    "/login-form/live",
-				"hx-trigger": "input changed delay:500ms",
-				"hx-target":  "form",
-				"hx-swap":    "outerHTML",
-			}, IsStatic: true},
+		BaseResolvableFormField: field.BaseResolvableFormField[M, context.FieldContext[M]]{
+			BaseResolvableField: field.BaseResolvableField[M, context.FieldContext[M]]{
+				Name:  name,
+				Label: util.Resolvable[context.FieldContext[M], string]{StaticValue: name, IsStatic: true},
+			},
 		},
 	}
 }
@@ -55,13 +50,13 @@ func NewFormInput[M any](name string) *ResolvableInput[M, context.FieldContext[M
 
 func (i *ResolvableInput[M, Context]) Resolve(context *context.FieldContext[M], withValidation bool) field.Field {
 	return &ResolvedInput{
-		BaseConcreteField: i.BaseResolvableField.Resolve(context, withValidation),
-		text:              i.text.Get(context),
-		action:            i.action.Get(context),
-		description:       i.description.Get(context),
-		Inline:            i.Inline.Get(context),
-		SuffixIcon:        i.SuffixIcon.Get(context),
-		PrefixIcon:        i.PrefixIcon.Get(context),
+		BaseConcreteFormField: i.BaseResolvableFormField.Resolve(context, withValidation),
+		text:                  i.text.Get(context),
+		action:                i.action.Get(context),
+		description:           i.description.Get(context),
+		Inline:                i.Inline.Get(context),
+		SuffixIcon:            i.SuffixIcon.Get(context),
+		PrefixIcon:            i.PrefixIcon.Get(context),
 	}
 }
 
@@ -95,23 +90,18 @@ func (i *ResolvableInput[M, Context]) SetPrefixIcon(icon any) *ResolvableInput[M
 	return i
 }
 
-func (i *ResolvableInput[M, Context]) SetAttributes(attributes map[string]any) *ResolvableInput[M, Context] {
+func (i *ResolvableInput[M, Context]) SetAttributes(attributes any) *ResolvableInput[M, Context] {
 	util.SetFieldValue(&i.Attributes, attributes)
 	return i
 }
 
-func (i *ResolvableInput[M, Context]) SetInline(inline bool) *ResolvableInput[M, Context] {
+func (i *ResolvableInput[M, Context]) SetInline(inline any) *ResolvableInput[M, Context] {
 	util.SetFieldValue(&i.Inline, inline)
 	return i
 }
 
 func (i *ResolvableInput[M, Context]) SetRules(fns ...func(ctx *context.FieldContext[M], value string) (bool, string)) *ResolvableInput[M, Context] {
 	i.ValidationFuncs = fns
-	return i
-}
-
-func (i *ResolvableInput[M, Context]) SetLive(live any) *ResolvableInput[M, Context] {
-	util.SetFieldValue(&i.Live, live)
 	return i
 }
 
@@ -124,8 +114,10 @@ func (i *ResolvedInput) SetLabel(label string) *ResolvedInput {
 
 func NewResolvedInput(name string) *ResolvedInput {
 	return &ResolvedInput{
-		BaseConcreteField: field.BaseConcreteField{
-			Name: name,
+		BaseConcreteFormField: field.BaseConcreteFormField{
+			BaseConcreteField: field.BaseConcreteField{
+				Name: name,
+			},
 		},
 	}
 }
@@ -181,4 +173,14 @@ func (i *ResolvableInput[M, Context]) ISetDefaultValue(value string) {
 
 func (i *ResolvableInput[M, Context]) ISetDisabled(value bool) {
 	i.Disabled = util.Resolvable[context.FieldContext[M], bool]{StaticValue: value, IsStatic: true}
+}
+
+func (i *ResolvableInput[M, Context]) SetLive(live any) *ResolvableInput[M, Context] {
+	util.SetFieldValue(&i.BaseResolvableFormField.Live, live)
+	return i
+}
+
+func (i *ResolvableInput[M, Context]) SetDebounce(debounce any) *ResolvableInput[M, Context] {
+	util.SetFieldValue(&i.BaseResolvableFormField.Debounce, debounce)
+	return i
 }
