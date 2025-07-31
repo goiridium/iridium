@@ -3,7 +3,7 @@ package field
 import "github.com/a-h/templ"
 
 type ResolvableFieldLayout[Context any] interface {
-	GetFields() []ResolvableField[Context]
+	GetFields() []ResolvableFormField[Context]
 }
 
 type FieldLayout interface {
@@ -38,4 +38,9 @@ type ResolvableField[Context any] interface {
 	Resolve(context *Context, withValidation bool) Field
 	Component(context *Context) templ.Component
 	IGetDefaultValue() string
+}
+
+type ResolvableFormField[Context any] interface {
+	ResolvableField[Context]
+	ISetFormRoute(route string)
 }

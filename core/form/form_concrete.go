@@ -19,7 +19,10 @@ type ConcreteForm[T any] struct {
 	DataCallback   func(ctx context.FormSubmitContext[T]) map[string]string
 }
 
-func NewConcreteForm[T any](name string, fields ...field.ResolvableField[context.FieldContext[T]]) *ConcreteForm[T] {
+func NewConcreteForm[T any](name string, fields ...field.ResolvableFormField[context.FieldContext[T]]) *ConcreteForm[T] {
+	for _, f := range fields {
+		f.ISetFormRoute(name)
+	}
 	return &ConcreteForm[T]{
 		Form:        tree.NewTreeForm[T](fields...),
 		Route:       name,
