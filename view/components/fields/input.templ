@@ -60,7 +60,7 @@ templ inputField(i *ResolvedInput) {
             type="text"
             name={ i.Name }
             id={ i.Name }
-            value={ i.Value }
+            value={i.GetValue()}
             class={
                 templ.KV("pl-10", i.PrefixIcon != ""),
                 templ.KV("pr-10", i.SuffixIcon != ""),
@@ -78,6 +78,13 @@ templ inputField(i *ResolvedInput) {
             </div>
         }
     </div>
+}
+
+func (i *ResolvedInput) GetValue() string{
+    if i.Value != "" {
+        return i.Value
+    }
+    return i.DefaultValue
 }
 
 templ inputButton(i *ResolvedInput) {
