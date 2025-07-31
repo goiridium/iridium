@@ -23,7 +23,7 @@ func NewLoginPage() *LoginPage {
 			rules.Required[models.User](),
 			rules.Email[models.User](),
 			rules.In[models.User]([]string{"joe@gmail.com"}),
-		),
+		).SetLive(true).SetDebounce("500"),
 		fields.NewFormInput[models.User]("Password").SetRules(
 			rules.Required[models.User](),
 		).SetDefaultValue(func(ctx *context.FieldContext[models.User]) string {

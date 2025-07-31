@@ -49,7 +49,7 @@ func (bf *BaseResolvableFormField[M, Context]) Validate(context *context.FieldCo
 func (bf *BaseResolvableFormField[M, Context]) generateAttributes(context *context.FieldContext[M]) map[string]any {
 	var att = map[string]any{}
 	if bf.Live.Get(context) == true {
-		util.MergeMaps(att, attributes.LiveFieldAttributes("/admin/login-form", bf.Debounce.Get(context)))
+		att = util.MergeMaps(att, attributes.LiveFieldAttributes("/admin/login-form", bf.Debounce.Get(context)))
 	}
 	return att
 }
