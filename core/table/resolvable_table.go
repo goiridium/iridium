@@ -52,6 +52,13 @@ func (rt *ResolvableTable[M]) SetInfiniteScroll(value any) *ResolvableTable[M] {
 	return rt
 }
 
+func (rt *ResolvableTable[M]) SetFilters(filters ...Filters) *ResolvableTable[M] {
+	for _, filter := range filters {
+		rt.Filters.Set(filter.GetField().GetName(), filter)
+	}
+	return rt
+}
+
 func (rt *ResolvableTable[M]) Resolve(context *context.ColumnContext) *ConcreteTable[M] {
 
 	return &ConcreteTable[M]{

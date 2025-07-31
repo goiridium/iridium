@@ -4,7 +4,6 @@ import "iridium/view/components/fields"
 
 templ (t *BaseTable[T]) Component(){
     <div id="table"
-        class="border"
         x-data="{
             // State properties
             selectedRows: [],
@@ -331,41 +330,50 @@ templ (t *BaseTable[T]) Component(){
         }"
 
     >
-        <!-- Filters and Search Row -->
-        <div class="flex justify-between items-center px-2 py-2 border-b">
-            <div class="flex items-center gap-2">
-                if t.Table.GetFilterList() != nil {
-                    @NewFilterPopover("filters").SetFilters(t.Table.GetFilterList()).Component()
-                }
-                for _, filter := range t.Table.GetFilterList() {
-                    if filter.IsPinned() {
-                        @filter.GetField().Component()
-                    }
-                }
-            </div>
-
-            if t.Table.HasOneSearchableField() {
-                @fields.NewResolvedInput("Search").
-                    SetPrefixIcon("search").
-                    SetInline(true).
-                    SetAttributes(map[string]any{
-                        "x-model": "search",
-                        "@input" : "setSearch($event.target.value)",
-                    }).
-                    Component()
+        <div class="flex items-center gap-2 mb-1">
+         for _, filter := range t.Table.GetFilterList() {
+            if filter.IsAboveTable() {
+                @filter.GetField().Component()
             }
+        }
         </div>
+        <div  class="border">
+            <!-- Filters and Search Row -->
+            <div class="flex justify-between items-center px-2 py-2 border-b">
+                <div class="flex items-center gap-2">
+                    if t.Table.GetFilterList() != nil {
+                        @NewFilterPopover("filters").SetFilters(t.Table.GetFilterList()).Component()
+                    }
+                    for _, filter := range t.Table.GetFilterList() {
+                        if filter.IsPinned() {
+                            @filter.GetField().Component()
+                        }
+                    }
+                </div>
 
-        <!-- Bulk Actions Row -->
-        if t.Table.GetBulkActions() != nil {
-            <div class="flex items-center gap-2 px-4 py-2 border-b" x-show="selectedRows.length > 0">
-                for _, action := range t.Table.GetBulkActions() {
-                    <button class="btn btn-sm-primary" hx-post={t.Table.GetSlug() + "/"+action.GetSlug()}>{action.GetName()}</button>
+                if t.Table.HasOneSearchableField() {
+                    @fields.NewResolvedInput("Search").
+                        SetPrefixIcon("search").
+                        SetInline(true).
+                        SetAttributes(map[string]any{
+                            "x-model": "search",
+                            "@input" : "setSearch($event.target.value)",
+                        }).
+                        Component()
                 }
             </div>
-        }
 
-        <!-- Table -->
-        @TableContent[T](t.Table, t.Data)
+            <!-- Bulk Actions Row -->
+            if t.Table.GetBulkActions() != nil {
+                <div class="flex items-center gap-2 px-4 py-2 border-b" x-show="selectedRows.length > 0">
+                    for _, action := range t.Table.GetBulkActions() {
+                        <button class="btn btn-sm-primary" hx-post={t.Table.GetSlug() + "/"+action.GetSlug()}>{action.GetName()}</button>
+                    }
+                </div>
+            }
+
+            <!-- Table -->
+            @TableContent[T](t.Table, t.Data)
+        </div>
     </div>
 }

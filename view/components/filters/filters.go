@@ -38,6 +38,24 @@ func NewSelectFilter(name string) *table.Filter {
 	}
 }
 
+func NewTabFilter(name string) *table.Filter {
+	return &table.Filter{
+		Field: fields.NewTabButton(name).
+			SetLabel("Filter").
+			SetOptions(map[string]string{
+				"joe":   "Jane",
+				"larry": "Michael",
+			}).
+			SetAttributes(map[string]any{
+				"x-model":  "filters." + name,
+				"x-effect": "setFilter('" + name + "', value)",
+			}),
+		Query: func(query *gorm.DB, ctx table.FilterQueryContext) {
+			defaultQuery(query, ctx)
+		},
+	}
+}
+
 func defaultQuery(query *gorm.DB, ctx table.FilterQueryContext) {
 	query.Where("\""+ctx.Name+"\""+" = ?", ctx.Value)
 }

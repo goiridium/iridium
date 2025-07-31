@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"gorm.io/gorm"
 	"iridium/app/models"
 	"iridium/core/action"
 	"iridium/core/context"
@@ -14,6 +15,7 @@ import (
 	"iridium/core/table"
 	"iridium/view/components/columns"
 	"iridium/view/components/fields"
+	"iridium/view/components/filters"
 )
 
 type UserResource resource.Resource[models.User]
@@ -32,6 +34,13 @@ func NewUserResource() UserResource {
 			//columns.NewBooleanColumn("Active")
 		).SetBulkActions(
 			action.NewRecordAction[models.User]("Joe"),
+		).SetFilters(
+			filters.NewFilter("email").SetQuery(func(query *gorm.DB, ctx table.FilterQueryContext) {
+				query.Where("email LIKE ?", "%"+ctx.Value+"%")
+			}).SetPinned(true),
+			filters.NewTabFilter("hello").SetAboveTable(true).SetQuery(func(query *gorm.DB, ctx table.FilterQueryContext) {
+				query.Where("name LIKE ?", "%"+ctx.Value+"%")
+			}),
 		).SetActions(
 			action.NewRecordAction[models.User]("Joe").SetLabel("Joe").SetHandler(func(ctx *context.RecordActionContext[models.User]) {
 				notification.Notify(ctx.Writer, notification.Notification{
