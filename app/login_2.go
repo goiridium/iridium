@@ -1,9 +1,13 @@
 package app
 
 import (
+	"fmt"
+	"github.com/a-h/templ"
 	"iridium/app/models"
+	"iridium/core/context"
 	"iridium/core/form"
 	"iridium/core/page"
+	"iridium/core/rules"
 	"iridium/view/components/fields"
 )
 
@@ -13,15 +17,31 @@ type LoginPage struct {
 }
 
 func NewLoginPage() *LoginPage {
+	form := *form.NewConcreteForm[models.User](
+		"/login-form",
+		fields.NewFormInput[models.User]("Email").SetRules(
+			rules.Email[models.User](),
+			rules.In[models.User]([]string{"joe@gmail.com"}),
+		),
+		fields.NewFormInput[models.User]("Password").SetRules(
+			rules.Email[models.User](),
+			rules.In[models.User]([]string{"joe@gmail.com"}),
+		),
+	)
+	form.ActionCallback = func(ctx context.FormSubmitContext[models.User], data map[string]string) {
+		fmt.Println(data)
+	}
+
 	return &LoginPage{
 		BasePage: page.BasePage{
 			Name: "Login Page",
 			Slug: "/login",
 			Icon: "notepad-text",
 		},
-		ConcreteForm: *form.NewConcreteForm[models.User](
-			"/login",
-			fields.NewFormInput[models.User]("Email"),
-		),
+		ConcreteForm: form,
 	}
+}
+
+func (lp *LoginPage) Component() templ.Component {
+	return Login(lp.ConcreteForm)
 }

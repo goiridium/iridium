@@ -3,8 +3,8 @@ package form
 templ (cf *ConcreteForm[T]) Component(){
    <form class="form grid gap-6"
           hx-post={cf.Route}
-          hx-target="#content"
-          hx-swap="innerHTML"
+          hx-target="form"
+          hx-swap="outerHTML"
     >
         <div class="grid gap-2">
             for _, component := range cf.Fields {

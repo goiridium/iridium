@@ -26,7 +26,7 @@ func NewConcreteForm[T any](name string, fields ...field.ResolvableField[context
 		LiveRoute:   name + "/live",
 		ActionRoute: name + "/action",
 		ActionCallback: func(ctx context.FormSubmitContext[T], data map[string]string) {
-			// NEED to wrap concrete forms to other components to enable futher functionality.
+
 		},
 		DataCallback: func(ctx context.FormSubmitContext[T]) map[string]string {
 			return make(map[string]string)
