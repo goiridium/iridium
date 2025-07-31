@@ -135,7 +135,7 @@ templ TableRow[T any](t table.Table[T], data driver.ListQueryResult){
         } else {
             <tr
                 hx-trigger="click"
-                hx-get={"slug" + "/" + row.ID + "/view"}
+                hx-get={t.GetSlug() + "/" + row.ID + "/view"}
                 hx-push-url="true"
                 hx-target="#content"
                 hx-swap="innerHTML"

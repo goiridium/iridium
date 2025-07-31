@@ -23,7 +23,7 @@ func NewUserResource() UserResource {
 	r := resource.NewResource[models.User]("Users").
 		SetDriver(gormDriver).
 		SetIcon("users").
-		SetTable(*table.NewTable[models.User](
+		SetTable(*table.NewTable[models.User]("/admin/users").SetColumns(
 			columns.NewTextColumn[models.User]("ID").SetSearchable(true).SetSortable(true),
 			columns.NewTextColumn[models.User]("Name").SetState(func(ctx *context.TableCellContext[models.User, string]) string {
 				return ctx.Model.Name + " " + ctx.Model.Email
