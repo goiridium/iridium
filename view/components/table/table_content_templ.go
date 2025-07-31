@@ -405,9 +405,9 @@ func TableRow[T any](t table.Table[T], data driver.ListQueryResult) templ.Compon
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var16 string
-				templ_7745c5c3_Var16, templ_7745c5c3_Err = templ.JoinStringErrs("slug" + "/" + row.ID + "/view")
+				templ_7745c5c3_Var16, templ_7745c5c3_Err = templ.JoinStringErrs(t.GetSlug() + "/" + row.ID + "/view")
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/table/table_content.templ`, Line: 138, Col: 55}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/table/table_content.templ`, Line: 138, Col: 60}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var16))
 				if templ_7745c5c3_Err != nil {

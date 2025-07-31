@@ -7,6 +7,7 @@ import (
 )
 
 type Table[T any] interface {
+	GetSlug() string
 	GetColumns() *collections.OrderedMap[string, Column]
 	GetColumnList() []Column
 	GetColumnNames() []string
@@ -23,6 +24,7 @@ type Table[T any] interface {
 }
 
 type ConcreteTable[T any] struct {
+	Slug           string
 	Columns        *collections.OrderedMap[string, Column]
 	BulkActions    []action.IConcreteAction
 	Actions        []action.IConcreteAction
@@ -139,4 +141,8 @@ func (t *ConcreteTable[T]) GetActions() []action.IConcreteAction {
 
 func (t *ConcreteTable[T]) IsInfiniteScroll() bool {
 	return t.InfiniteScroll
+}
+
+func (t *ConcreteTable[T]) GetSlug() string {
+	return t.Slug
 }

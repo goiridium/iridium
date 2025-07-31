@@ -8,6 +8,7 @@ import (
 )
 
 type ResolvableTable[M any] struct {
+	Slug           string
 	Columns        *collections.OrderedMap[string, IResolvableColumn[M]]
 	BulkActions    []action.IResolvableAction
 	Actions        []action.IResolvableAction
@@ -18,14 +19,10 @@ type ResolvableTable[M any] struct {
 	InfiniteScroll util.Resolvable[context.ColumnContext, bool]
 }
 
-func NewTable[M any](columns ...IResolvableColumn[M]) *ResolvableTable[M] {
-	columnMap := collections.NewOrderedMap[string, IResolvableColumn[M]]()
-	for _, column := range columns {
-		columnMap.Set(column.GetKey(), column)
-	}
-
+func NewTable[M any](slug string) *ResolvableTable[M] {
 	return &ResolvableTable[M]{
-		Columns:     columnMap,
+		Slug:        slug,
+		Columns:     collections.NewOrderedMap[string, IResolvableColumn[M]](),
 		BulkActions: make([]action.IResolvableAction, 0),
 		Actions:     make([]action.IResolvableAction, 0),
 		Filters:     collections.NewOrderedMap[string, Filters](),
@@ -33,8 +30,8 @@ func NewTable[M any](columns ...IResolvableColumn[M]) *ResolvableTable[M] {
 	}
 }
 
-func (rt *ResolvableTable[M]) SetColumns(schema ...IResolvableColumn[M]) *ResolvableTable[M] {
-	for _, column := range schema {
+func (rt *ResolvableTable[M]) SetColumns(columns ...IResolvableColumn[M]) *ResolvableTable[M] {
+	for _, column := range columns {
 		rt.Columns.Set(column.GetKey(), column)
 	}
 	return rt
@@ -58,6 +55,7 @@ func (rt *ResolvableTable[M]) SetInfiniteScroll(value any) *ResolvableTable[M] {
 func (rt *ResolvableTable[M]) Resolve(context *context.ColumnContext) *ConcreteTable[M] {
 
 	return &ConcreteTable[M]{
+		Slug:           rt.Slug,
 		Columns:        rt.resolveColumns(context),
 		BulkActions:    rt.resolveBulkActions(context).Values(),
 		Actions:        rt.resolveActions(context).Values(),
