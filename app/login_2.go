@@ -26,7 +26,9 @@ func NewLoginPage() *LoginPage {
 		),
 		fields.NewFormInput[models.User]("Password").SetRules(
 			rules.Required[models.User](),
-		),
+		).SetDefaultValue(func(ctx *context.FieldContext[models.User]) string {
+			return fmt.Sprintf("%v", ctx.Get("Email"))
+		}),
 	)
 	form.ActionCallback = func(ctx context.FormSubmitContext[models.User], data map[string]string) {
 		fmt.Println(data)
