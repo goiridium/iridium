@@ -20,12 +20,12 @@ func NewLoginPage() *LoginPage {
 	form := *form.NewConcreteForm[models.User](
 		"/login-form",
 		fields.NewFormInput[models.User]("Email").SetRules(
+			rules.Required[models.User](),
 			rules.Email[models.User](),
 			rules.In[models.User]([]string{"joe@gmail.com"}),
 		),
 		fields.NewFormInput[models.User]("Password").SetRules(
-			rules.Email[models.User](),
-			rules.In[models.User]([]string{"joe@gmail.com"}),
+			rules.Required[models.User](),
 		),
 	)
 	form.ActionCallback = func(ctx context.FormSubmitContext[models.User], data map[string]string) {

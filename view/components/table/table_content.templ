@@ -47,6 +47,9 @@ templ TableContent[T any](t table.Table[T], data driver.ListQueryResult) {
                                 }
                             </th>
                         }
+                        if len(t.GetActions()) != 0 {
+                            <th></th>
+                        }
                     </tr>
                 </thead>
                 <tbody>
