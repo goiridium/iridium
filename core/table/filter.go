@@ -9,6 +9,7 @@ type Filters interface {
 	GetField() field.Field
 	GetQuery() func(query *gorm.DB, ctx FilterQueryContext)
 	IsPinned() bool
+	IsAboveTable() bool
 }
 
 type FilterQueryContext struct {
@@ -17,9 +18,10 @@ type FilterQueryContext struct {
 }
 
 type Filter struct {
-	Field  field.Field
-	Query  func(query *gorm.DB, ctx FilterQueryContext)
-	Pinned bool
+	Field      field.Field
+	Query      func(query *gorm.DB, ctx FilterQueryContext)
+	Pinned     bool
+	AboveTable bool
 }
 
 func (f *Filter) GetLabel() string {
@@ -46,4 +48,13 @@ func (f *Filter) IsPinned() bool {
 func (f *Filter) SetPinned(pinned bool) *Filter {
 	f.Pinned = pinned
 	return f
+}
+
+func (f *Filter) SetAboveTable(aboveTable bool) *Filter {
+	f.AboveTable = aboveTable
+	return f
+}
+
+func (f *Filter) IsAboveTable() bool {
+	return f.AboveTable
 }
