@@ -1,8 +1,8 @@
 package request
 
 import (
-	"iridium/core/enum"
-	"iridium/network/helpers"
+	"github.com/asosick/iridium/core/enum"
+	"github.com/asosick/iridium/network/helpers"
 	"net/http"
 	"strconv"
 	"strings"

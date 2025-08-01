@@ -8,10 +8,10 @@ package table
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "iridium/core/table"
-import "iridium/core/driver"
-import "iridium/view/components/fields"
-import "iridium/view/utils"
+import "github.com/asosick/iridium/core/table"
+import "github.com/asosick/iridium/core/driver"
+import "github.com/asosick/iridium/view/components/fields"
+import "github.com/asosick/iridium/view/utils"
 import "strconv"
 import "fmt"
 

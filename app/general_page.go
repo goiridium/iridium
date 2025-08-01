@@ -1,6 +1,6 @@
 package app
 
-import "iridium/core/page"
+import "github.com/asosick/iridium/core/page"
 
 func GeneralPage() page.Page {
 	p := page.ComponentPage{

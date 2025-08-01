@@ -1,7 +1,7 @@
 package rules
 
 import (
-	"iridium/core/context"
+	"github.com/asosick/iridium/core/context"
 	"regexp"
 	"strconv"
 	"strings"

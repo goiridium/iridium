@@ -1,10 +1,10 @@
 package layout
 
-import "iridium/view/page"
+import "github.com/asosick/iridium/view/page"
 import tableComponent "iridium/view/components/table"
-import "iridium/core/driver"
-import "iridium/core/table"
-import "iridium/core/action"
+import "github.com/asosick/iridium/core/driver"
+import "github.com/asosick/iridium/core/table"
+import "github.com/asosick/iridium/core/action"
 
 templ List[T any](pageName string, t table.Table[T], data driver.ListQueryResult, headerActions []action.IConcreteAction){
     @page.CRUDContent[T](page.CRUDPage[T]{Title : pageName, Description: "My Description", Actions: headerActions}){

@@ -3,8 +3,8 @@ package table
 import (
 	"github.com/a-h/templ"
 	"gorm.io/gorm"
-	"iridium/core/context"
-	"iridium/core/util"
+	"github.com/asosick/iridium/core/context"
+	"github.com/asosick/iridium/core/util"
 )
 
 // M => Model, T => Column data type

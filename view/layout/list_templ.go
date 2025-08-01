@@ -8,11 +8,11 @@ package layout
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "iridium/view/page"
-import tableComponent "iridium/view/components/table"
-import "iridium/core/driver"
-import "iridium/core/table"
-import "iridium/core/action"
+import "github.com/asosick/iridium/view/page"
+import tableComponent "github.com/asosick/iridium/view/components/table"
+import "github.com/asosick/iridium/core/driver"
+import "github.com/asosick/iridium/core/table"
+import "github.com/asosick/iridium/core/action"
 
 func List[T any](pageName string, t table.Table[T], data driver.ListQueryResult, headerActions []action.IConcreteAction) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {

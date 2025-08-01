@@ -2,7 +2,7 @@ package table
 
 import (
 	"gorm.io/gorm"
-	"iridium/core/field"
+	"github.com/asosick/iridium/core/field"
 )
 
 type Filters interface {

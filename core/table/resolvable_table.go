@@ -1,10 +1,10 @@
 package table
 
 import (
-	"iridium/core/action"
-	"iridium/core/collections"
-	"iridium/core/context"
-	"iridium/core/util"
+	"github.com/asosick/iridium/core/action"
+	"github.com/asosick/iridium/core/collections"
+	"github.com/asosick/iridium/core/context"
+	"github.com/asosick/iridium/core/util"
 )
 
 type ResolvableTable[M any] struct {

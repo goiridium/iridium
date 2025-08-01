@@ -5,9 +5,9 @@ import (
 	"context"
 	"github.com/a-h/templ"
 	"io"
-	"iridium/core"
-	"iridium/network/helpers"
-	"iridium/view/layout"
+	"github.com/asosick/iridium/core"
+	"github.com/asosick/iridium/network/helpers"
+	"github.com/asosick/iridium/view/layout"
 	"net/http"
 	"strings"
 )

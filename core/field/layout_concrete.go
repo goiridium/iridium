@@ -1,6 +1,6 @@
 package field
 
-import "iridium/core/context"
+import "github.com/asosick/iridium/core/context"
 
 type BaseConcreteFieldLayout struct {
 	BaseConcreteField

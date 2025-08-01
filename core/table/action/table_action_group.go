@@ -1,6 +1,6 @@
 package action
 
-import "iridium/core/action"
+import "github.com/asosick/iridium/core/action"
 
 type ActionGroup[M any] struct {
 	actions []action.ResolvableAction[M]

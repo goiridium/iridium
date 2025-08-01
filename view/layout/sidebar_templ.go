@@ -8,10 +8,10 @@ package layout
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "iridium/view/utils"
-import "iridium/core"
-import resourcePackage "iridium/core/resource"
-import "iridium/core/page"
+import "github.com/asosick/iridium/view/utils"
+import "github.com/asosick/iridium/core"
+import resourcePackage "github.com/asosick/iridium/core/resource"
+import "github.com/asosick/iridium/core/page"
 
 func SideBar(panel *core.Panel) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {

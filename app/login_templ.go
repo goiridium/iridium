@@ -8,8 +8,8 @@ package app
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "iridium/core/form"
-import "iridium/app/models"
+import "github.com/asosick/iridium/core/form"
+import "github.com/asosick/iridium/app/models"
 
 func Login(form form.ConcreteForm[models.User]) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {

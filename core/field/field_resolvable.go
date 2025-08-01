@@ -2,8 +2,8 @@ package field
 
 import (
 	"github.com/a-h/templ"
-	"iridium/core/context"
-	"iridium/core/util"
+	"github.com/asosick/iridium/core/context"
+	"github.com/asosick/iridium/core/util"
 )
 
 type BaseResolvableField[M any, Context context.FieldContext[M]] struct {

@@ -1,8 +1,8 @@
 package core
 
 import (
-	"iridium/core/page"
-	"iridium/core/resource"
+	"github.com/asosick/iridium/core/page"
+	"github.com/asosick/iridium/core/resource"
 )
 
 type Panel struct {

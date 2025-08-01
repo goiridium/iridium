@@ -1,10 +1,10 @@
 package page
 
 import (
-	"iridium/core/action"
-	"iridium/core/driver"
-	"iridium/core/form"
-	"iridium/view/page"
+	"github.com/asosick/iridium/core/action"
+	"github.com/asosick/iridium/core/driver"
+	"github.com/asosick/iridium/core/form"
+	"github.com/asosick/iridium/view/page"
 	"net/http"
 )
 

@@ -3,9 +3,9 @@ package database
 import (
 	"fmt"
 	"gorm.io/gorm"
-	"iridium/core/context"
-	"iridium/core/enum"
-	"iridium/core/table"
+	"github.com/asosick/iridium/core/context"
+	"github.com/asosick/iridium/core/enum"
+	"github.com/asosick/iridium/core/table"
 	"reflect"
 	"strconv"
 	"strings"

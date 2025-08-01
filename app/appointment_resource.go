@@ -2,13 +2,13 @@ package app
 
 import (
 	"fmt"
-	"iridium/core/driver/drivers"
-	"iridium/core/form"
-	"iridium/core/resource"
-	"iridium/core/rules"
-	"iridium/core/table"
-	"iridium/view/components/columns"
-	"iridium/view/components/fields"
+	"github.com/asosick/iridium/core/driver/drivers"
+	"github.com/asosick/iridium/core/form"
+	"github.com/asosick/iridium/core/resource"
+	"github.com/asosick/iridium/core/rules"
+	"github.com/asosick/iridium/core/table"
+	"github.com/asosick/iridium/view/components/columns"
+	"github.com/asosick/iridium/view/components/fields"
 )
 
 type AppointmentResource resource.Resource[Appointment]

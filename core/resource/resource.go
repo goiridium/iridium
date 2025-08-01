@@ -1,13 +1,13 @@
 package resource
 
 import (
-	"iridium/core/action"
-	"iridium/core/context"
-	"iridium/core/driver"
-	"iridium/core/form"
-	"iridium/core/form/tree"
-	"iridium/core/page"
-	"iridium/core/table"
+	"github.com/asosick/iridium/core/action"
+	"github.com/asosick/iridium/core/context"
+	"github.com/asosick/iridium/core/driver"
+	"github.com/asosick/iridium/core/form"
+	"github.com/asosick/iridium/core/form/tree"
+	"github.com/asosick/iridium/core/page"
+	"github.com/asosick/iridium/core/table"
 	"net/http"
 	"strings"
 )
