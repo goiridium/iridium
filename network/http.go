@@ -48,7 +48,7 @@ func SetupRoutes[T any](resource resource.Resource[T], mux *http.ServeMux) {
 	}
 
 	for _, page := range resource.GetPages() {
-		page.Form.RegisterRoutes(mux)
+		page.RegisterRoutes(mux)
 		//switch page.GetSlug() {
 		//case "create":
 		//	mux.HandleFunc("/admin/"+resource.GetSlug()+"/create", handleCreate(resource, page))
