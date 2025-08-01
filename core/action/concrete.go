@@ -2,8 +2,8 @@ package action
 
 import (
 	"github.com/a-h/templ"
-	"iridium/core/field"
-	"iridium/view/components/fields"
+	"github.com/asosick/iridium/core/field"
+	"github.com/asosick/iridium/view/components/fields"
 )
 
 // TODO RENAME TO CONVENTION

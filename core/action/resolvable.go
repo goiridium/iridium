@@ -1,8 +1,8 @@
 package action
 
 import (
-	"iridium/core/context"
-	"iridium/core/util"
+	"github.com/asosick/iridium/core/context"
+	"github.com/asosick/iridium/core/util"
 	"net/http"
 )
 

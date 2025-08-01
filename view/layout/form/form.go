@@ -1,7 +1,7 @@
 package form
 
 import (
-	"iridium/core/field"
+	"github.com/asosick/iridium/core/field"
 )
 
 type ConcreteForm[T any] struct {

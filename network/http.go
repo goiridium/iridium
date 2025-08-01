@@ -2,14 +2,14 @@ package network
 
 import (
 	"context"
-	"iridium/core"
-	iridiumContext "iridium/core/context"
-	"iridium/core/page"
-	"iridium/core/resource"
-	"iridium/network/request"
-	"iridium/view/components/table"
-	"iridium/view/layout"
-	page2 "iridium/view/page"
+	"github.com/asosick/iridium/core"
+	iridiumContext "github.com/asosick/iridium/core/context"
+	"github.com/asosick/iridium/core/page"
+	"github.com/asosick/iridium/core/resource"
+	"github.com/asosick/iridium/network/request"
+	"github.com/asosick/iridium/view/components/table"
+	"github.com/asosick/iridium/view/layout"
+	page2 "github.com/asosick/iridium/view/page"
 	"net/http"
 )
 

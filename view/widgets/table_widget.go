@@ -1,6 +1,6 @@
 package widgets
 
-import "iridium/core/table"
+import "github.com/asosick/iridium/core/table"
 
 type TableWidget[T any] struct {
 	Table table.ConcreteTable[T]

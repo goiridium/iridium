@@ -2,8 +2,8 @@ package columns
 
 import (
 	"gorm.io/gorm"
-	"iridium/core/context"
-	"iridium/core/table"
+	"github.com/asosick/iridium/core/context"
+	"github.com/asosick/iridium/core/table"
 )
 
 type BooleanColumn struct {

@@ -1,9 +1,9 @@
 package form
 
 import (
-	"iridium/core/action"
-	"iridium/core/context"
-	"iridium/core/field"
+	"github.com/asosick/iridium/core/action"
+	"github.com/asosick/iridium/core/context"
+	"github.com/asosick/iridium/core/field"
 )
 
 type ResolvableForm[T any] struct {

@@ -2,9 +2,9 @@ package fields
 
 import (
 	"github.com/a-h/templ"
-	"iridium/core/context"
-	"iridium/core/field"
-	"iridium/core/util"
+	"github.com/asosick/iridium/core/context"
+	"github.com/asosick/iridium/core/field"
+	"github.com/asosick/iridium/core/util"
 )
 
 type ResolvedInput struct {

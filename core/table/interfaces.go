@@ -1,6 +1,6 @@
 package table
 
-import "iridium/core/context"
+import "github.com/asosick/iridium/core/context"
 
 type IResolvableColumn[M any] interface {
 	GetKey() string

@@ -2,7 +2,7 @@ package tree
 
 import (
 	"errors"
-	"iridium/core/field"
+	"github.com/asosick/iridium/core/field"
 	"strings"
 )
 

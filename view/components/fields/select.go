@@ -1,7 +1,7 @@
 package fields
 
 import (
-	"iridium/core/field"
+	"github.com/asosick/iridium/core/field"
 )
 
 type Select struct {

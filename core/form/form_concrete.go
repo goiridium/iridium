@@ -2,11 +2,11 @@ package form
 
 import (
 	"github.com/a-h/templ"
-	"iridium/core/context"
-	"iridium/core/field"
-	"iridium/core/form/tree"
-	"iridium/network/helpers"
-	"iridium/view/layout/form"
+	"github.com/asosick/iridium/core/context"
+	"github.com/asosick/iridium/core/field"
+	"github.com/asosick/iridium/core/form/tree"
+	"github.com/asosick/iridium/network/helpers"
+	"github.com/asosick/iridium/view/layout/form"
 	"net/http"
 )
 

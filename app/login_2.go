@@ -3,12 +3,12 @@ package app
 import (
 	"fmt"
 	"github.com/a-h/templ"
-	"iridium/app/models"
-	"iridium/core/context"
-	"iridium/core/form"
-	"iridium/core/page"
-	"iridium/core/rules"
-	"iridium/view/components/fields"
+	"github.com/asosick/iridium/app/models"
+	"github.com/asosick/iridium/core/context"
+	"github.com/asosick/iridium/core/form"
+	"github.com/asosick/iridium/core/page"
+	"github.com/asosick/iridium/core/rules"
+	"github.com/asosick/iridium/view/components/fields"
 )
 
 type LoginPage struct {

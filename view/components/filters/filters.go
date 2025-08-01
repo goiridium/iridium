@@ -2,8 +2,8 @@ package filters
 
 import (
 	"gorm.io/gorm"
-	"iridium/core/table"
-	"iridium/view/components/fields"
+	"github.com/asosick/iridium/core/table"
+	"github.com/asosick/iridium/view/components/fields"
 )
 
 func NewFilter(name string) *table.Filter {

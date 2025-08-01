@@ -1,6 +1,6 @@
 package tree
 
-import "iridium/core/field"
+import "github.com/asosick/iridium/core/field"
 
 type FormRoot[Context any] struct {
 	Root *FormNode[Context]

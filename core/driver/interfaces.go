@@ -1,8 +1,8 @@
 package driver
 
 import (
-	"iridium/core/context"
-	"iridium/core/table"
+	"github.com/asosick/iridium/core/context"
+	"github.com/asosick/iridium/core/table"
 )
 
 type Driver[T any] interface {

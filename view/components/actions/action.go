@@ -2,8 +2,8 @@ package actions
 
 //
 //import (
-//	"iridium/core"
-//	"iridium/core/action"
+//	"github.com/asosick/iridium/core"
+//	"github.com/asosick/iridium/core/action"
 //)
 //
 //type CreateAction struct {

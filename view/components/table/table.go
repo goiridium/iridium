@@ -1,8 +1,8 @@
 package table
 
 import (
-	"iridium/core/driver"
-	"iridium/core/table"
+	"github.com/asosick/iridium/core/driver"
+	"github.com/asosick/iridium/core/table"
 )
 
 type BaseTable[T any] struct {

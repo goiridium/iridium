@@ -1,6 +1,6 @@
 package fields
 
-import "iridium/core/field"
+import "github.com/asosick/iridium/core/field"
 
 type TabButton struct {
 	field.BaseConcreteField

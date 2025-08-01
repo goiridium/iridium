@@ -1,9 +1,9 @@
 package table
 
 import (
-	"iridium/core/action"
-	"iridium/core/collections"
-	"iridium/core/enum"
+	"github.com/asosick/iridium/core/action"
+	"github.com/asosick/iridium/core/collections"
+	"github.com/asosick/iridium/core/enum"
 )
 
 type Table[T any] interface {

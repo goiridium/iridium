@@ -8,7 +8,7 @@ package page
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "iridium/core/action"
+import "github.com/asosick/iridium/core/action"
 
 type CRUDPage[T any] struct {
 	Title          string

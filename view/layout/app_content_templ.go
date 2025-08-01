@@ -8,9 +8,9 @@ package layout
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "iridium/core"
-import "iridium/view/components/notification"
-import "iridium/view/components/modal"
+import "github.com/asosick/iridium/core"
+import "github.com/asosick/iridium/view/components/notification"
+import "github.com/asosick/iridium/view/components/modal"
 
 func AppRoot(panel *core.Panel, content templ.Component) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {

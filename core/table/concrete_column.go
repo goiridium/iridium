@@ -3,7 +3,7 @@ package table
 import (
 	"github.com/a-h/templ"
 	"gorm.io/gorm"
-	"iridium/core/context"
+	"github.com/asosick/iridium/core/context"
 )
 
 type Column interface {

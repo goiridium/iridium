@@ -2,9 +2,9 @@ package resource
 
 import (
 	"fmt"
-	"iridium/core/context"
-	"iridium/core/notification"
-	"iridium/core/page"
+	"github.com/asosick/iridium/core/context"
+	"github.com/asosick/iridium/core/notification"
+	"github.com/asosick/iridium/core/page"
 )
 
 // TODO Handle getting the default field columns and inserting them & regenerating a struct based on the type for insertion.

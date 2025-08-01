@@ -1,6 +1,6 @@
 package fields
 
-import "iridium/view/utils"
+import "github.com/asosick/iridium/view/utils"
 
 templ (b *Button) Component() {
     <button class={b.GetCSSStyle()} name={b.Name} value={b.Value} {b.Attributes...}>

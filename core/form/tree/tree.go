@@ -1,8 +1,8 @@
 package tree
 
 import (
-	"iridium/core/context"
-	"iridium/core/field"
+	"github.com/asosick/iridium/core/context"
+	"github.com/asosick/iridium/core/field"
 	"net/http"
 )
 

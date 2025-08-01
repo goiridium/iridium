@@ -1,9 +1,9 @@
 package field
 
 import (
-	"iridium/core/attributes"
-	"iridium/core/context"
-	"iridium/core/util"
+	"github.com/asosick/iridium/core/attributes"
+	"github.com/asosick/iridium/core/context"
+	"github.com/asosick/iridium/core/util"
 )
 
 type BaseResolvableFormField[M any, Context context.FieldContext[M]] struct {
