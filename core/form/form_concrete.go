@@ -83,7 +83,7 @@ func (fp *ConcreteForm[T]) RunActionCallback() http.HandlerFunc {
 // Ill need some way to get the base component without injecting context. I dunno if this is possible. I mean it is, but how?
 func (fp *ConcreteForm[T]) Component() templ.Component {
 	ctx := context.FormSubmitContext[T]{}
-	data := fp.DataCallback(ctx)
+	data := map[string]string{}
 	fields := fp.Form.ResolveWithoutValidation(ctx.Model, ctx.Writer, ctx.Request, data)
 	concreteForm := form.NewConcreteForm[T](fields, fp.ActionRoute)
 	return concreteForm.Component()

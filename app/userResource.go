@@ -66,7 +66,7 @@ func NewUserResource() UserResource {
 				fields.NewFormInput[models.User]("Name").SetLabel(func(ctx *context.FieldContext[models.User]) string {
 
 					return "Name"
-				}).SetRules(rules.In[models.User]([]string{"Joe"})),
+				}).SetRules(rules.In[models.User]([]string{"Joe"})).SetDefaultValue("Hello!"),
 				fields.NewFormInput[models.User]("Whatever").SetLabel("Whatever").SetRules(rules.In[models.User]([]string{"Joe"})),
 				fields.NewFormGrid[models.User]("personal-info").SetFields(
 					fields.NewFormInput[models.User]("Email").SetLabel(func(ctx *context.FieldContext[models.User]) string {
@@ -81,14 +81,15 @@ func NewUserResource() UserResource {
 			),
 		).
 		SetHeaderActions(
-			action.NewRecordAction[models.User]("createa").SetHandler(func(ctx *context.RecordActionContext[models.User]) {
-				notification.Notify(ctx.Writer, notification.Notification{
-					Title:       "User Created",
-					Type:        "info",
-					Description: fmt.Sprintf("Update the user with record id %d", ctx.Record.ID),
-					Icon:        "AlarmCheck",
-					Position:    "bottom-right",
-				})
+			action.NewRecordAction[models.User]("Create").SetHandler(func(ctx *context.RecordActionContext[models.User]) {
+				//notification.Notify(ctx.Writer, notification.Notification{
+				//	Title:       "User Created",
+				//	Type:        "info",
+				//	Description: fmt.Sprintf("Update the user with record id %d", ctx.Record.ID),
+				//	Icon:        "AlarmCheck",
+				//	Position:    "bottom-right",
+				//})
+				ctx.HXRedirect("/admin/users/create")
 			}).SetLabel(func(ctx *context.ActionContext) string {
 				return "Create"
 			}),
