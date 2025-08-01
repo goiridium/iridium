@@ -142,7 +142,7 @@ templ ResourceSidebarLink(panel *core.Panel) {
 </ul>
 }
 
-templ PageSidebarLink(pages map[string]page.Page){
+templ PageSidebarLink(pages map[string]page.ResolvablePage){
     for _, page := range pages {
         <ul>
             <li>

@@ -2,7 +2,7 @@ package app
 
 import "github.com/asosick/iridium/core/page"
 
-func GeneralPage() page.Page {
+func GeneralPage() page.ResolvablePage {
 	p := page.ComponentPage{
 		BasePage: page.BasePage{
 			Name: "General Page",

@@ -9,6 +9,7 @@ import (
 	"github.com/asosick/iridium/core/page"
 	"github.com/asosick/iridium/core/rules"
 	"github.com/asosick/iridium/view/components/fields"
+	"net/http"
 )
 
 type LoginPage struct {
@@ -46,6 +47,6 @@ func NewLoginPage() *LoginPage {
 	}
 }
 
-func (lp *LoginPage) Component() templ.Component {
-	return Login(lp.ConcreteForm)
+func (lp *LoginPage) Component(writer http.ResponseWriter, req *http.Request) templ.Component {
+	return Login(lp.ConcreteForm.Component(writer, req))
 }

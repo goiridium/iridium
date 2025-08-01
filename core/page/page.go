@@ -2,6 +2,7 @@ package page
 
 import (
 	"github.com/a-h/templ"
+	"net/http"
 )
 
 type Page interface {
@@ -9,6 +10,13 @@ type Page interface {
 	GetSlug() string
 	GetIcon() string
 	Component() templ.Component
+}
+
+type ResolvablePage interface {
+	GetName() string
+	GetSlug() string
+	GetIcon() string
+	Component(writer http.ResponseWriter, req *http.Request) templ.Component
 }
 
 type BasePage struct {

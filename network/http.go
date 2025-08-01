@@ -70,11 +70,11 @@ func SetupRoutes[T any](resource resource.Resource[T], mux *http.ServeMux) {
 	}
 }
 
-func SetupPageRoutes(pages map[string]page.Page, mux *http.ServeMux) {
+func SetupPageRoutes(pages map[string]page.ResolvablePage, mux *http.ServeMux) {
 	for _, p := range pages {
 		mux.HandleFunc(p.GetSlug(), func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			err := p.Component().Render(r.Context(), w)
+			err := p.Component(w, r).Render(r.Context(), w)
 			if err != nil {
 				http.Error(w, "Failed to render page", 400)
 				return
@@ -83,11 +83,11 @@ func SetupPageRoutes(pages map[string]page.Page, mux *http.ServeMux) {
 	}
 }
 
-func SetupExternalPages(pages map[string]page.Page, mux *http.ServeMux) {
+func SetupExternalPages(pages map[string]page.ResolvablePage, mux *http.ServeMux) {
 	for _, p := range pages {
 		mux.HandleFunc(p.GetSlug(), func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			err := layout.ExternalRoot(p.Component()).Render(r.Context(), w)
+			err := layout.ExternalRoot(p.Component(w, r)).Render(r.Context(), w)
 			if err != nil {
 				http.Error(w, "Failed to render page", 400)
 				return

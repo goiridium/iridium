@@ -242,7 +242,7 @@ func ResourceSidebarLink(panel *core.Panel) templ.Component {
 	})
 }
 
-func PageSidebarLink(pages map[string]page.Page) templ.Component {
+func PageSidebarLink(pages map[string]page.ResolvablePage) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {

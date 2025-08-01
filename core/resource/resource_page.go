@@ -58,6 +58,7 @@ func (r *BaseResource[T]) NewViewPage() *page.FormPage[T] {
 		},
 		func(ctx context.FormSubmitContext[T]) map[string]string {
 			data, err := r.driver.FindByIDRaw(ctx.Request.PathValue("id"))
+			fmt.Println(data)
 			if err != nil {
 				return map[string]string{}
 			}
