@@ -19,7 +19,7 @@ type LoginPage struct {
 
 func NewLoginPage() *LoginPage {
 	form := *form.NewConcreteForm[models.User](
-		"/login-form",
+		"/login/form",
 		fields.NewFormInput[models.User]("Email").SetRules(
 			rules.Required[models.User](),
 			rules.Email[models.User](),

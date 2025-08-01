@@ -5,6 +5,7 @@ import (
 	"github.com/asosick/iridium/core/attributes"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/util"
+	"strings"
 )
 
 type BaseResolvableFormField[M any, Context context.FieldContext[M]] struct {
@@ -56,7 +57,12 @@ func (bf *BaseResolvableFormField[M, Context]) generateAttributes(context *conte
 	var att = map[string]any{}
 	if bf.Live.Get(context) == true {
 		fmt.Println(context.Request.URL.Path)
-		att = util.MergeMaps(att, attributes.LiveFieldAttributes(context.Request.URL.Path+"/form/live", bf.Debounce.Get(context)))
+		// todo fix. - kludge
+		url := context.Request.URL.Path
+		if !strings.Contains(url, "form/live") {
+			url = url + "/form/live"
+		}
+		att = util.MergeMaps(att, attributes.LiveFieldAttributes(url, bf.Debounce.Get(context)))
 	}
 	return att
 }
