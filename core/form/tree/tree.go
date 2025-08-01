@@ -26,19 +26,19 @@ func (f *FormTree[T]) GetFlatSchema() map[string]field.ResolvableFormField[conte
 	return f.Schema.FlattenedPaths()
 }
 
-func (f *FormTree[T]) ResolveWithoutValidation(model T, req *http.Request, data map[string]string) []field.Field {
+func (f *FormTree[T]) ResolveWithoutValidation(model T, w http.ResponseWriter, req *http.Request, data map[string]string) []field.Field {
 	return f.Schema.ResolveWithContextNoValidation(
-		createContext(model, req, data),
+		createContext(model, w, req, data),
 	)
 }
 
-func (f *FormTree[T]) Resolve(model T, req *http.Request, data map[string]string) []field.Field {
+func (f *FormTree[T]) Resolve(model T, w http.ResponseWriter, req *http.Request, data map[string]string) []field.Field {
 	return f.Schema.ResolveWithContext(
-		createContext(model, req, data),
+		createContext(model, w, req, data),
 	)
 }
 
-func createContext[T any](model T, req *http.Request, data map[string]string) func(node *FormNode[context.FieldContext[T]]) *context.FieldContext[T] {
+func createContext[T any](model T, w http.ResponseWriter, req *http.Request, data map[string]string) func(node *FormNode[context.FieldContext[T]]) *context.FieldContext[T] {
 	return func(node *FormNode[context.FieldContext[T]]) *context.FieldContext[T] {
 		return &context.FieldContext[T]{
 			Set: func(path string, value string) {
@@ -60,20 +60,21 @@ func createContext[T any](model T, req *http.Request, data map[string]string) fu
 
 				return targetNode.ResolvableField.IGetDefaultValue()
 			},
+			Writer:  w,
 			Request: req,
 			Model:   model,
 		}
 	}
 }
 
-func (f *FormTree[T]) Validate(model T, req *http.Request, data map[string]string) bool {
+func (f *FormTree[T]) Validate(model T, w http.ResponseWriter, req *http.Request, data map[string]string) bool {
 	return f.Schema.Validate(
-		createContext(model, req, data),
+		createContext(model, w, req, data),
 	)
 }
 
-func (f *FormTree[T]) ResolveAndValidate(model T, req *http.Request, data map[string]string) ([]field.Field, bool) {
-	fields := f.Resolve(model, req, data)
-	valid := f.Validate(model, req, data)
+func (f *FormTree[T]) ResolveAndValidate(model T, w http.ResponseWriter, req *http.Request, data map[string]string) ([]field.Field, bool) {
+	fields := f.Resolve(model, w, req, data)
+	valid := f.Validate(model, w, req, data)
 	return fields, valid
 }

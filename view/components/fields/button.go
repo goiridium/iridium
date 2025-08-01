@@ -82,7 +82,9 @@ func (b *Button) GetCSSStyle() string {
 	sb := strings.Builder{}
 	sb.WriteString("btn")
 	sb.WriteString("-" + b.size.String())
-	sb.WriteString("-" + b.style.String())
+	if b.style != ButtonStylePrimary {
+		sb.WriteString("-" + b.style.String())
+	}
 	return sb.String()
 }
 
