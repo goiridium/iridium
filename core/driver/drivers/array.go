@@ -24,9 +24,9 @@ func NewArrayDriver[T any](data []T) *ArrayDriver[T] {
 func (d *ArrayDriver[T]) ListQuery(resolvableTable table.ResolvableTable[T], ctx *context.ColumnContext) (*driver.ListQueryResult, error) {
 	// Your array processing logic here
 	// Filter, sort, paginate the data slice
-	filteredData := d.applyFilters(d.data, resolvableTable, ctx)
-	sortedData := d.applySorting(filteredData, resolvableTable, ctx)
-
+	//filteredData := d.applyFilters(d.data, resolvableTable, ctx)
+	//sortedData := d.applySorting(filteredData, resolvableTable, ctx)
+	sortedData := d.data
 	totalCount := len(sortedData)
 	paginatedData := d.applyPagination(sortedData, ctx)
 
@@ -227,12 +227,12 @@ func (d *ArrayDriver[T]) applyPagination(data []T, ctx *context.ColumnContext) [
 func (d *ArrayDriver[T]) convertToRow(item T, table table.ResolvableTable[T], ctx *context.ColumnContext) driver.ListQueryResultRow {
 	// Convert item to row format
 	// Implementation similar to your existing code
-	dataMap, err := util.StructToMap(item)
+	data, err := util.StructToSlice(item)
 	if err != nil {
 		return driver.ListQueryResultRow{}
 	}
 	var values []string
-	for _, val := range dataMap {
+	for _, val := range data {
 		values = append(values, val)
 	}
 	return driver.ListQueryResultRow{
