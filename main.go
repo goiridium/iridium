@@ -3,8 +3,6 @@ package main
 import (
 	"errors"
 	"fmt"
-	"gorm.io/driver/sqlite"
-	"gorm.io/gorm"
 	"github.com/asosick/iridium/app"
 	"github.com/asosick/iridium/app/models"
 	"github.com/asosick/iridium/core"
@@ -12,6 +10,8 @@ import (
 	"github.com/asosick/iridium/core/page"
 	"github.com/asosick/iridium/network"
 	"github.com/asosick/iridium/network/middleware"
+	"gorm.io/driver/sqlite"
+	"gorm.io/gorm"
 	"net/http"
 	"os"
 )
@@ -43,7 +43,7 @@ func main() {
 
 	loginPage := app.NewLoginPage()
 	loginPage.RegisterRoutes(mux)
-	network.SetupExternalPages(map[string]page.Page{
+	network.SetupExternalPages(map[string]page.ResolvablePage{
 		"login": loginPage,
 	}, mux)
 	//network.SetupRoutes(panel, mux)

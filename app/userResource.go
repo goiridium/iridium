@@ -2,7 +2,6 @@ package app
 
 import (
 	"fmt"
-	"gorm.io/gorm"
 	"github.com/asosick/iridium/app/models"
 	"github.com/asosick/iridium/core/action"
 	"github.com/asosick/iridium/core/context"
@@ -16,6 +15,7 @@ import (
 	"github.com/asosick/iridium/view/components/columns"
 	"github.com/asosick/iridium/view/components/fields"
 	"github.com/asosick/iridium/view/components/filters"
+	"gorm.io/gorm"
 )
 
 type UserResource resource.Resource[models.User]
@@ -67,10 +67,10 @@ func NewUserResource() UserResource {
 
 					return "Name"
 				}).SetRules(rules.In[models.User]([]string{"Joe"})).SetDefaultValue("Hello!").SetPrefixIcon("users"),
-				fields.NewFormInput[models.User]("Whatever").SetLabel("Whatever").SetRules(rules.In[models.User]([]string{"Joe"})),
+				fields.NewFormInput[models.User]("email").SetLabel("Whatever").SetRules(rules.In[models.User]([]string{"Joe"})).SetLive(true),
 				fields.NewFormGrid[models.User]("personal-info").SetFields(
-					fields.NewFormInput[models.User]("Email").SetLabel(func(ctx *context.FieldContext[models.User]) string {
-						return "Joe"
+					fields.NewFormInput[models.User]("email").SetLabel(func(ctx *context.FieldContext[models.User]) string {
+						return "Email"
 					}),
 					fields.NewFormInput[models.User]("Phone").SetDefaultValue(func(ctx *context.FieldContext[models.User]) string {
 						ctx.Get("../Name")

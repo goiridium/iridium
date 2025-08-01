@@ -74,6 +74,10 @@ func (r *BaseResource[T]) SetPages(pages ...page.FormPage[T]) *BaseResource[T] {
 }
 
 func (r *BaseResource[T]) NewResourcePage(name string, slug string, action func(ctx context.FormSubmitContext[T], data map[string]string), dataCallback func(ctx context.FormSubmitContext[T]) map[string]string) *page.FormPage[T] {
+	for _, f := range r.form.Fields {
+		f.ISetFormRoute(slug)
+	}
+
 	return &page.FormPage[T]{
 		BasePage: page.BasePage{
 			Name: name,

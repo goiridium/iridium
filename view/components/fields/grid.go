@@ -16,7 +16,7 @@ type ResolvableGrid[M any, Context context.FieldContext[M]] struct {
 func (rg *ResolvableGrid[M, Context]) ISetFormRoute(route string) {
 	//TODO implement me - THe resolvable grid needs to follow the form of the input where it has a base class, then form version, then its implemented by a particualr templ
 	// component. This is a crutch to keep moving forward.
-	panic("implement me")
+	fmt.Println("ISetFormRoute not implemented for ResolvableGrid")
 }
 
 func NewFormGrid[M any](name string) *ResolvableGrid[M, context.FieldContext[M]] {

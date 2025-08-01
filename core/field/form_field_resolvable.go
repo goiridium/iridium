@@ -1,6 +1,7 @@
 package field
 
 import (
+	"fmt"
 	"github.com/asosick/iridium/core/attributes"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/util"
@@ -54,7 +55,8 @@ func (bf *BaseResolvableFormField[M, Context]) Validate(context *context.FieldCo
 func (bf *BaseResolvableFormField[M, Context]) generateAttributes(context *context.FieldContext[M]) map[string]any {
 	var att = map[string]any{}
 	if bf.Live.Get(context) == true {
-		att = util.MergeMaps(att, attributes.LiveFieldAttributes(bf.formRoute+"/live", bf.Debounce.Get(context)))
+		fmt.Println(context.Request.URL.Path)
+		att = util.MergeMaps(att, attributes.LiveFieldAttributes(context.Request.URL.Path+"/form/live", bf.Debounce.Get(context)))
 	}
 	return att
 }
