@@ -99,22 +99,25 @@ templ TableRowContent[T any](t table.Table[T], row driver.ListQueryResultRow, in
     for i, column := range t.GetColumnList() {
         @column.Component(row.Data[i])
     }
-    <td @click.stop class="text-right">
-        <div class="flex justify-end gap-2">
-            for _, action := range t.GetActions(){
-                <button
-                    hx-post={"/admin/users/" + action.GetSlug()}
-                    hx-push-url="false"
-                    hx-swap="none"
-                    hx-confirm="Are you sure blah?"
-                    hx-custom-confirm-title="Joe"
-                    class="btn-sm"
-                >
-                    {action.GetLabel()}
-                </button>
-            }
-        </div>
-    </td>
+    if len(t.GetActions()) > 0 {
+        <td @click.stop class="text-right">
+            <div class="flex justify-end gap-2">
+                for _, action := range t.GetActions(){
+                    <button
+                        hx-post={"/admin/users/" + action.GetSlug()}
+                        hx-push-url="false"
+                        hx-swap="none"
+                        hx-confirm="Are you sure blah?"
+                        hx-custom-confirm-title="Joe"
+                        class="btn-sm"
+                    >
+                        {action.GetLabel()}
+                    </button>
+                }
+            </div>
+        </td>
+    }
+
 }
 
 templ TableRow[T any](t table.Table[T], data driver.ListQueryResult){

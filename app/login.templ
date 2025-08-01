@@ -6,7 +6,7 @@ import "iridium/app/models"
 
 templ Login(form form.ConcreteForm[models.User]) {
     <div class="min-h-screen flex items-center justify-center ">
-        <div class="p-8 rounded-lg shadow-md w-96 border ">
+        <div class="p-8 rounded-lg shadow-md w-96 border bg-[var(--card)]">
             <h2 class="text-2xl text-center font-bold mb-6">Login</h2>
             @form.Component()
             <div class="mt-4 text-sm text-blue-600 hover:text-blue-800">
