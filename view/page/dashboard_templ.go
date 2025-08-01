@@ -31,7 +31,7 @@ func Dashboard() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"pl-6 pr-6\"><div class=\"max-w-screen-xxl mx-auto\"><header class=\"flex flex-col gap-4\"><div class=\"flex flex-col \"><h1 class=\"text-2xl font-bold tracking-tight sm:text-lg md:text-xl\">Dashboard</h1><p class=\"text-sm text-muted-foreground\">An Iridium Based Application</p></div></header><section class=\"grid grid-cols-1 lg:grid-cols-3 gap-4 mt-8\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"pl-6 pr-6\"><div class=\"max-w-screen-xxl mx-auto\"><header class=\"flex flex-col gap-4\"><div class=\"flex flex-col \"><h1 class=\"text-2xl font-bold tracking-tight sm:text-lg md:text-xl\">Dashboard</h1><p class=\"text-sm text-muted-foreground\">An Iridium Based Application</p></div></header><section class=\"grid grid-cols-1 lg:grid-cols-1 gap-4 mt-8\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -39,7 +39,7 @@ func Dashboard() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = widgets.Chart("2").Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</section><section class=\"grid grid-cols-1 lg:grid-cols-2 gap-4 mt-8\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -47,7 +47,11 @@ func Dashboard() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</section></div></div>")
+		templ_7745c5c3_Err = widgets.MetricChart("growth", "Growth", "$165,231", "+27.1% from last month", true).Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</section></div></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
