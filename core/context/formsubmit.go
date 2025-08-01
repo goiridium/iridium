@@ -10,3 +10,7 @@ type FormSubmitContext[M any] struct {
 	Model      M
 	FieldNames []string
 }
+
+func (a *FormSubmitContext[M]) HXRedirect(url string) {
+	a.Writer.Header().Set("HX-Redirect", url)
+}
