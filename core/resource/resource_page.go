@@ -27,6 +27,7 @@ func (r *BaseResource[T]) NewCreatePage() *page.FormPage[T] {
 				Icon:     "AlarmCheck",
 				Position: "bottom-right",
 			})
+			ctx.HXRedirect("/admin/users")
 		},
 		func(ctx context.FormSubmitContext[T]) map[string]string {
 			return map[string]string{}
