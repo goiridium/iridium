@@ -59,14 +59,16 @@ func NewUserResource() UserResource {
 					Position: "bottom-right",
 				})
 			}),
-		).SetInfiniteScroll(true),
+		),
 		).
 		SetForm(*form.NewForm[models.User]().
 			SetFields(
 				fields.NewFormInput[models.User]("Name").SetLabel(func(ctx *context.FieldContext[models.User]) string {
-
 					return "Name"
-				}).SetRules(rules.In[models.User]([]string{"Joe"})).SetDefaultValue("Hello!").SetPrefixIcon("users"),
+				}).
+					SetRules(rules.In[models.User]([]string{"Joe"})).
+					SetDefaultValue("Hello!").
+					SetPrefixIcon("users"),
 				fields.NewFormInput[models.User]("email").SetLabel("Whatever").SetRules(rules.In[models.User]([]string{"Joe"})).SetLive(true),
 				fields.NewFormGrid[models.User]("personal-info").SetFields(
 					fields.NewFormInput[models.User]("email").SetLabel(func(ctx *context.FieldContext[models.User]) string {
