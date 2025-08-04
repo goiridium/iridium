@@ -799,9 +799,18 @@
     &:not([aria-hidden]),
     &[aria-hidden=false] {
         @apply max-md:bg-black/50 max-md:fixed max-md:inset-0 max-md:z-40;
+        nav {
+            @apply m-1.5;
+        }
     }
     nav {
         @apply bg-sidebar text-sidebar-foreground flex flex-col w-(--sidebar-mobile-width) md:w-(--sidebar-width) fixed inset-y-0 z-50 transition-transform ease-in-out duration-300;
+        @apply rounded-xl border;
+    }
+    &[aria-hidden=true] {
+        nav {
+            @apply mt-1.5 mb-1.5;
+        }
     }
     & + * {
         @apply transition-[margin] ease-in-out duration-300;
