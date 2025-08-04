@@ -792,10 +792,40 @@
 }
 
 /* Sidebar */
+/* Sidebar */
 .sidebar {
     &:not([data-sidebar-initialized]) {
         @apply max-md:hidden;
     }
+
+    &[data-sidebar-state='collapsed'] {
+        nav {
+            @apply w-[4rem] border-r-0;
+        }
+        nav > header, nav > footer {
+            @apply items-center;
+        }
+        nav > header h3,
+        nav > footer a span,
+        nav > section h3,
+        nav > section ul li > a span,
+        nav > section ul li > details > summary span,
+        nav > section ul ul {
+            @apply hidden;
+        }
+        nav > section ul li > a,
+        nav > section ul li > details > summary {
+            @apply justify-center;
+        }
+        nav > section ul li > details > summary::after {
+            @apply hidden;
+        }
+
+        footer > div > button svg {
+            @apply hidden;
+        }
+    }
+
     &:not([aria-hidden]),
     &[aria-hidden=false] {
         @apply max-md:bg-black/50 max-md:fixed max-md:inset-0 max-md:z-40;
@@ -804,7 +834,7 @@
         }
     }
     nav {
-        @apply bg-sidebar text-sidebar-foreground flex flex-col w-(--sidebar-mobile-width) md:w-(--sidebar-width) fixed inset-y-0 z-50 transition-transform ease-in-out duration-300;
+        @apply bg-sidebar text-sidebar-foreground flex flex-col w-(--sidebar-mobile-width) md:w-(--sidebar-width) fixed inset-y-0 z-50 transition-[width,transform] ease-in-out duration-300;
         @apply rounded-xl border;
     }
     &[aria-hidden=true] {
@@ -831,6 +861,11 @@
                 @apply md:ml-0;
             }
         }
+        &[data-sidebar-state='collapsed'] {
+            & + * {
+                @apply md:ml-[4rem];
+            }
+        }
     }
     &[data-side=right] {
         nav {
@@ -845,6 +880,11 @@
             }
             & + * {
                 @apply md:mr-0;
+            }
+        }
+        &[data-sidebar-state='collapsed'] {
+            & + * {
+                @apply md:mr-[4rem];
             }
         }
     }
@@ -870,7 +910,6 @@
 
                 li {
                     @apply relative;
-
                     > a,
                     > details > summary {
                         @apply flex w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm outline-hidden ring-sidebar-ring transition-[width,height,padding] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&[aria-current=page]]:bg-sidebar-accent [&[aria-current=page]]:font-medium [&[aria-current=page]]:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0;
@@ -905,6 +944,7 @@
                             &::after {
                                 @apply content-[''] block size-3.5 bg-primary ml-auto transition-transform ease-linear;
                                 @apply mask-[image:var(--chevron-down-icon)] mask-size-[1rem] mask-no-repeat mask-center;
+                                @apply hidden;
                             }
                         }
                         &::details-content {
