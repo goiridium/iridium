@@ -7,7 +7,7 @@ import "github.com/asosick/iridium/core/page"
 
 templ SideBar(panel *core.Panel) {
 	<aside id="sidebar" class="sidebar" data-side="left" data-sidebar-initialized="true" aria-hidden="true" :aria-hidden="!showSideBar">
-		<nav aria-label="Sidebar navigation" class="m-1.5 rounded-xl border" x-data="{ currentPath: window.location.pathname }"
+		<nav aria-label="Sidebar navigation" x-data="{ currentPath: window.location.pathname }"
           x-init="
             document.body.addEventListener('htmx:afterRequest', () => {
               setTimeout(() => { currentPath = window.location.pathname; }, 10);
