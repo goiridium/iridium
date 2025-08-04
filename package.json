@@ -1,0 +1,25 @@
+{
+  "name": "iridium",
+  "version": "1.0.0",
+  "description": "Iridium is an Admin Panel builder stylized like [ShadCN](https://ui.shadcn.com/), built with [HTMX](https://htmx.org/) & [Alpine.js](https://alpinejs.dev/), inspired by [FilamentPHP](https://filamentphp.com/), and ready for use in developing lean full-stack applications all in GoLang.",
+  "main": "index.js",
+  "scripts": {
+    "dev": "npx @tailwindcss/cli --input ./static/core.css --output ./static/core-compiled.css --watch",
+    "build": "npx @tailwindcss/cli --input ./static/core.css --output ./static/core-compiled.css --minify"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/asosick/iridium.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/asosick/iridium/issues"
+  },
+  "homepage": "https://github.com/asosick/iridium#readme",
+  "devDependencies": {
+    "tailwindcss": "^4.0.0"
+  }
+}
