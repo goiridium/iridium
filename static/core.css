@@ -43,6 +43,7 @@
     --chevron-down-icon: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="oklch(0.556 0 0)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down-icon lucide-chevron-down"><path d="m6 9 6 6 6-6"/></svg>'); /* --muted-foreground */
     --chevron-down-icon-50: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="oklch(0.556 0 0 / 0.5)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down-icon lucide-chevron-down"><path d="m6 9 6 6 6-6"/></svg>'); /* --muted-foreground + 50% opacity */
     --check-icon: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="oklch(0.556 0 0)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check-icon lucide-check"><path d="M20 6 9 17l-5-5"/></svg>'); /* --muted-foreground */
+    --topbar-height: 4rem; /* 64px */
 }
 
 .dark {
@@ -791,7 +792,55 @@
     }
 }
 
-/* Sidebar */
+/* TopBar */
+.topbar {
+    & + * {
+        @apply pt-[--topbar-height];
+    }
+
+    nav {
+        @apply bg-sidebar text-sidebar-foreground fixed inset-x-0 top-0 z-50 flex rounded-xl border m-1.5 sticky h-[--topbar-height] items-center transition;
+    }
+
+    nav > section {
+        @apply flex h-full items-center;
+
+        h3 {
+            @apply hidden;
+        }
+
+        ul {
+            @apply flex h-full items-center;
+
+            li {
+                @apply relative flex h-full items-center;
+
+                > a,
+                > details > summary {
+                    @apply flex h-auto items-center gap-2 rounded-md px-3 py-2 text-sm;
+                }
+
+                > div[x-show] {
+                    @apply absolute left-0 top-full mt-2 w-56 origin-top-right rounded-md bg-sidebar p-2 shadow-lg ring-1 ring-black;
+
+                    ul {
+                        @apply flex w-full flex-col gap-1;
+                    }
+                }
+            }
+        }
+    }
+
+    nav > footer {
+        @apply ml-auto;
+    }
+
+    nav > header button,
+    nav > section ul li > details > summary::after {
+        @apply hidden;
+    }
+}
+
 /* Sidebar */
 .sidebar {
     &:not([data-sidebar-initialized]) {
