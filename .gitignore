@@ -1,2 +1,4 @@
 .idea/
 gorm.db
+node_modules/
+package-lock.json
