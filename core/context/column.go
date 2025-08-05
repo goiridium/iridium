@@ -8,15 +8,13 @@ import (
 )
 
 type ColumnContext struct {
-	Request      *http.Request
-	Writer       http.ResponseWriter
+	Context
 	TableRequest request.TableRequest
 }
 
 func NewColumnContext(request *http.Request, writer http.ResponseWriter, tableRequest request.TableRequest) *ColumnContext {
 	return &ColumnContext{
-		Request:      request,
-		Writer:       writer,
+		Context:      NewContext(request, writer),
 		TableRequest: tableRequest,
 	}
 }

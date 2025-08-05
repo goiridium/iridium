@@ -41,6 +41,7 @@ func (f *FormTree[T]) Resolve(model T, w http.ResponseWriter, req *http.Request,
 func createContext[T any](model T, w http.ResponseWriter, req *http.Request, data map[string]string) func(node *FormNode[context.FieldContext[T]]) *context.FieldContext[T] {
 	return func(node *FormNode[context.FieldContext[T]]) *context.FieldContext[T] {
 		return &context.FieldContext[T]{
+			Context: context.NewContext(req, w),
 			Set: func(path string, value string) {
 				targetNode, err := node.GetNode(path)
 				if err != nil {
@@ -60,9 +61,7 @@ func createContext[T any](model T, w http.ResponseWriter, req *http.Request, dat
 
 				return targetNode.ResolvableField.IGetDefaultValue()
 			},
-			Writer:  w,
-			Request: req,
-			Model:   model,
+			Model: model,
 		}
 	}
 }
