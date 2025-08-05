@@ -40,8 +40,7 @@ func NewConcreteForm[T any](name string, fields ...field.ResolvableFormField[con
 func (cf *ConcreteForm[T]) RunRoute() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx := context.FormSubmitContext[T]{
-			Request: r,
-			Writer:  w,
+			Context: context.NewContext(r, w),
 		}
 		data := cf.DataCallback(ctx)
 		fields := cf.Form.ResolveWithoutValidation(ctx.Model, w, ctx.Request, data)
@@ -53,8 +52,7 @@ func (cf *ConcreteForm[T]) RunRoute() http.HandlerFunc {
 func (fp *ConcreteForm[T]) RunLiveCallback() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx := context.FormSubmitContext[T]{
-			Request: r,
-			Writer:  w,
+			Context: context.NewContext(r, w),
 		}
 		data := helpers.GetFormParams(ctx.Writer, ctx.Request)
 		fields := fp.Form.Resolve(ctx.Model, w, ctx.Request, data)
@@ -66,8 +64,7 @@ func (fp *ConcreteForm[T]) RunLiveCallback() http.HandlerFunc {
 func (fp *ConcreteForm[T]) RunActionCallback() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx := context.FormSubmitContext[T]{
-			Request: r,
-			Writer:  w,
+			Context: context.NewContext(r, w),
 		}
 		data := helpers.GetFormParams(ctx.Writer, ctx.Request)
 		fields, passed := fp.Form.ResolveAndValidate(ctx.Model, w, ctx.Request, data)
@@ -83,8 +80,7 @@ func (fp *ConcreteForm[T]) RunActionCallback() http.HandlerFunc {
 // Ill need some way to get the base component without injecting context. I dunno if this is possible. I mean it is, but how?
 func (fp *ConcreteForm[T]) Component(writer http.ResponseWriter, req *http.Request) templ.Component {
 	ctx := context.FormSubmitContext[T]{
-		Request: req,
-		Writer:  writer,
+		Context: context.NewContext(req, writer),
 	}
 	data := fp.DataCallback(ctx)
 	fields := fp.Form.ResolveWithoutValidation(ctx.Model, ctx.Writer, ctx.Request, data)
