@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"github.com/asosick/iridium/app"
 	"github.com/asosick/iridium/app/models"
+	"github.com/asosick/iridium/app/resources/user"
 	"github.com/asosick/iridium/core"
 	"github.com/asosick/iridium/core/driver/database"
 	"github.com/asosick/iridium/core/page"
@@ -24,10 +25,10 @@ func main() {
 	panel := core.NewPanel()
 	network.GeneralRoutes(panel, mux)
 
-	p := app.NewUserResource()
+	p := user.NewUserResource()
 	appointmentResource := app.NewAppointmentResource()
 	panel.RegisterResource(
-		app.NewUserResource(),
+		user.NewUserResource(),
 	)
 	panel.RegisterResource(
 		appointmentResource,
