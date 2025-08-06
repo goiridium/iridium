@@ -65,7 +65,12 @@ func (i *ResolvableInput[M, Context]) Component(context *context.FieldContext[M]
 	return resolved.Component()
 }
 
-func (i *ResolvableInput[M, Context]) SetLabel(label any) *ResolvableInput[M, Context] {
+func (i *ResolvableInput[M, Context]) SetLabel(label string) *ResolvableInput[M, Context] {
+	util.SetFieldValue(&i.Label, label)
+	return i
+}
+
+func (i *ResolvableInput[M, Context]) SetLabelFn(label func(ctx *context.FieldContext[M]) string) *ResolvableInput[M, Context] {
 	util.SetFieldValue(&i.Label, label)
 	return i
 }

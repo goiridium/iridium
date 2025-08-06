@@ -63,7 +63,7 @@ func NewUserResource() UserResource {
 		).
 		SetForm(*form.NewForm[models.User]().
 			SetFields(
-				fields.NewFormInput[models.User]("Name").SetLabel(func(ctx *context.FieldContext[models.User]) string {
+				fields.NewFormInput[models.User]("Name").SetLabelFn(func(ctx *context.FieldContext[models.User]) string {
 					return "Name"
 				}).
 					SetRules(rules.In[models.User]([]string{"Joe"})).
@@ -71,7 +71,7 @@ func NewUserResource() UserResource {
 					SetPrefixIcon("users"),
 				fields.NewFormInput[models.User]("email").SetLabel("Whatever").SetRules(rules.In[models.User]([]string{"Joe"})).SetLive(true),
 				fields.NewFormGrid[models.User]("personal-info").SetFields(
-					fields.NewFormInput[models.User]("email").SetLabel(func(ctx *context.FieldContext[models.User]) string {
+					fields.NewFormInput[models.User]("email").SetLabelFn(func(ctx *context.FieldContext[models.User]) string {
 						return "Email"
 					}),
 					fields.NewFormInput[models.User]("Phone").SetDefaultValue(func(ctx *context.FieldContext[models.User]) string {
