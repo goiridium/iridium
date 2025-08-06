@@ -22,7 +22,7 @@ type LoginInfo struct {
 
 func NewLoginPage() *LoginPage {
 	form := Form("/login-form").SetFields(
-		Input("Hello").SetLabel(func(ctx *FormContext) string {
+		Input("Hello").SetLabelFn(func(ctx *FormContext) string {
 			return fmt.Sprintf("%d", rand.Int())
 		}),
 	)
