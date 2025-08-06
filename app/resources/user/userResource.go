@@ -2,7 +2,6 @@
 package user
 
 import (
-	"fmt"
 	"github.com/asosick/iridium/app/models"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/driver/database"
@@ -57,16 +56,10 @@ func userResourceTable() *UserTable {
 		}),
 	).SetActions(
 		RecordAction("Joe").SetLabel("Joe").SetHandler(func(ctx *RecordActionContext) {
-			notification.Notify(ctx.Writer, notification.Notification{
-				Title:       "User Created",
-				Type:        "info",
-				Description: fmt.Sprintf("Update the user with record id %d", ctx.Record.ID),
-				Icon:        "AlarmCheck",
-				Position:    "bottom-right",
-			})
+			notification.Notify(ctx.Writer, notification.NewNotification("Success").SetType(notification.Danger).SetPosition(notification.BottomLeft))
 		}),
-		Action("Joe2").SetLabel("Joe").SetHandler(func(ctx *context.ActionContext) {
-			notification.Notify(ctx.Writer, notification.Notification{
+		Action("Joe2").SetLabel("Harry").SetHandler(func(ctx *context.ActionContext) {
+			notification.Notify(ctx.Writer, &notification.Notification{
 				Title:    "User Created",
 				Type:     "info",
 				Icon:     "AlarmCheck",

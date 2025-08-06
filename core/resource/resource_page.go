@@ -22,7 +22,7 @@ func (r *BaseResource[T]) NewCreatePage() *page.FormPage[T] {
 			if err != nil {
 				fmt.Println(err.Error())
 			}
-			notification.Notify(ctx.Writer, notification.Notification{
+			notification.Notify(ctx.Writer, &notification.Notification{
 				Title:    "User Created",
 				Type:     "success",
 				Icon:     "AlarmCheck",
