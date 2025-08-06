@@ -1,6 +1,9 @@
 package tree
 
-import "github.com/asosick/iridium/core/field"
+import (
+	"github.com/asosick/iridium/core/collections"
+	"github.com/asosick/iridium/core/field"
+)
 
 type FormRoot[Context any] struct {
 	Root *FormNode[Context]
@@ -26,10 +29,10 @@ func (ft *FormRoot[Context]) populateNode(node *FormNode[Context], fields []fiel
 			Key:             f.GetKey(),
 			FullPath:        fullPath + f.GetKey(),
 			ParentNode:      node,
-			SubFields:       make(map[string]*FormNode[Context]),
+			SubFields:       *collections.NewOrderedMap[string, *FormNode[Context]](),
 			ResolvableField: f,
 		}
-		node.SubFields[f.GetKey()] = childNode
+		node.SubFields.Set(f.GetKey(), childNode)
 
 		// Handle nested fields (like Grid with sub-fields)
 		if layout, ok := f.(field.ResolvableFieldLayout[Context]); ok {
@@ -45,7 +48,7 @@ func (ft *FormRoot[Context]) FlattenedPaths() map[string]field.ResolvableFormFie
 		if n.FullPath != "root" && n.ResolvableField != nil {
 			flat[n.FullPath] = n.ResolvableField
 		}
-		for _, child := range n.SubFields {
+		for _, child := range n.SubFields.Values() {
 			walk(child)
 		}
 	}
@@ -65,7 +68,7 @@ func (ft *FormRoot[Context]) ResolveWithContextNoValidation(contextFactory func(
 func (ft *FormRoot[Context]) resolveNode(node *FormNode[Context], contextFactory func(*FormNode[Context]) *Context, withValidation bool) []field.Field {
 	var resolvedFields []field.Field
 
-	for _, childNode := range node.SubFields {
+	for _, childNode := range node.SubFields.Values() {
 		ctx := contextFactory(childNode)
 		resolved := childNode.ResolvableField.Resolve(ctx, withValidation)
 		resolvedFields = append(resolvedFields, resolved)
@@ -75,7 +78,7 @@ func (ft *FormRoot[Context]) resolveNode(node *FormNode[Context], contextFactory
 }
 
 func (ft *FormRoot[Context]) Validate(contextFactory func(*FormNode[Context]) *Context) bool {
-	for _, childNode := range ft.Root.SubFields {
+	for _, childNode := range ft.Root.SubFields.Values() {
 		ctx := contextFactory(childNode)
 		ok, _, _ := childNode.ResolvableField.Validate(ctx)
 		if !ok {
