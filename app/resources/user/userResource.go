@@ -95,7 +95,7 @@ func userResourceForm() form.ResolvableForm[Model] {
 				//SetRules(rules.In[Model]([]string{"Joe"})).
 				SetDefaultValue("Hello!").
 				SetPrefixIcon("users"),
-			FormInput("email").SetLabel("Whatever").SetRules(rules.In[Model]([]string{"Joe"})).SetLive(true),
+			FormInput("email").SetLabel("Whatever").Required().SetRules(rules.In[Model]([]string{"Joe"})).SetLive(true),
 			FormGrid("personal-info").SetFields(
 				fields.NewFormInput[Model]("email").SetLabelFn(func(ctx *context.FieldContext[Model]) string {
 					return "Email"

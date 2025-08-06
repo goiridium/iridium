@@ -4,6 +4,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/field"
+	"github.com/asosick/iridium/core/rules"
 	"github.com/asosick/iridium/core/util"
 )
 
@@ -107,6 +108,11 @@ func (i *ResolvableInput[M, Context]) SetInline(inline any) *ResolvableInput[M, 
 
 func (i *ResolvableInput[M, Context]) SetRules(fns ...func(ctx *context.FieldContext[M], value string) (bool, string)) *ResolvableInput[M, Context] {
 	i.ValidationFuncs = fns
+	return i
+}
+
+func (i *ResolvableInput[M, Context]) Required() *ResolvableInput[M, Context] {
+	i.ValidationFuncs = append(i.ValidationFuncs, rules.Required[M]())
 	return i
 }
 

@@ -26,6 +26,7 @@ func (bf *BaseResolvableField[M, Context]) IGetDefaultValue() string {
 }
 
 func (bf *BaseResolvableField[M, Context]) Resolve(context *context.FieldContext[M], withValidation bool) BaseConcreteField {
+
 	passed, currentValue, validationMessage := bf.Validate(context)
 	bcf := BaseConcreteField{
 		Name:         bf.Name,
