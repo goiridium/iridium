@@ -3,7 +3,6 @@ package app
 import (
 	"fmt"
 	"github.com/a-h/templ"
-	"github.com/asosick/iridium/app/models"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/form"
 	"github.com/asosick/iridium/core/page"
@@ -14,26 +13,32 @@ import (
 
 type LoginPage struct {
 	page.BasePage
-	form.ConcreteForm[models.User]
+	form.ConcreteForm[LoginInfo]
+}
+
+type LoginInfo struct {
+	Email    string
+	Password string
 }
 
 func NewLoginPage() *LoginPage {
-	form := *form.NewConcreteForm[models.User](
+	form := *form.NewConcreteForm[LoginInfo](
 		"/login/form",
-		fields.NewFormInput[models.User]("Email").SetRules(
-			rules.Required[models.User](),
-			rules.Email[models.User](),
-			rules.In[models.User]([]string{"joe@gmail.com"}),
-		).SetLive(func(context *context.FieldContext[models.User]) bool {
+		fields.NewFormInput[LoginInfo]("Email").SetRules(
+			rules.Required[LoginInfo](),
+			rules.Email[LoginInfo](),
+			rules.In[LoginInfo]([]string{"joe@gmail.com"}),
+		).SetLive(func(context *context.FieldContext[LoginInfo]) bool {
 			return true
 		}).SetDebounce("500"),
-		fields.NewFormInput[models.User]("Password").SetRules(
-			rules.Required[models.User](),
-		).SetDefaultValue(func(ctx *context.FieldContext[models.User]) string {
+		fields.NewFormInput[LoginInfo]("Password").SetRules(
+			rules.Required[LoginInfo](),
+		).SetDefaultValue(func(ctx *context.FieldContext[LoginInfo]) string {
 			return fmt.Sprintf("%v", ctx.Get("Email"))
 		}),
+		fields.NewFormInput[LoginInfo]("Remember Me"),
 	)
-	form.ActionCallback = func(ctx context.FormSubmitContext[models.User], data map[string]string) {
+	form.ActionCallback = func(ctx context.FormSubmitContext[LoginInfo], data map[string]string) {
 		fmt.Println(data)
 	}
 

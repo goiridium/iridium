@@ -3,6 +3,7 @@ package tree
 import (
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/field"
+	"github.com/asosick/iridium/network/helpers"
 	"net/http"
 )
 
@@ -26,19 +27,19 @@ func (f *FormTree[T]) GetFlatSchema() map[string]field.ResolvableFormField[conte
 	return f.Schema.FlattenedPaths()
 }
 
-func (f *FormTree[T]) ResolveWithoutValidation(model T, w http.ResponseWriter, req *http.Request, data map[string]string) []field.Field {
+func (f *FormTree[T]) ResolveWithoutValidation(model T, w http.ResponseWriter, req *http.Request, data helpers.FormValues) []field.Field {
 	return f.Schema.ResolveWithContextNoValidation(
 		createContext(model, w, req, data),
 	)
 }
 
-func (f *FormTree[T]) Resolve(model T, w http.ResponseWriter, req *http.Request, data map[string]string) []field.Field {
+func (f *FormTree[T]) Resolve(model T, w http.ResponseWriter, req *http.Request, data helpers.FormValues) []field.Field {
 	return f.Schema.ResolveWithContext(
 		createContext(model, w, req, data),
 	)
 }
 
-func createContext[T any](model T, w http.ResponseWriter, req *http.Request, data map[string]string) func(node *FormNode[context.FieldContext[T]]) *context.FieldContext[T] {
+func createContext[T any](model T, w http.ResponseWriter, req *http.Request, data helpers.FormValues) func(node *FormNode[context.FieldContext[T]]) *context.FieldContext[T] {
 	return func(node *FormNode[context.FieldContext[T]]) *context.FieldContext[T] {
 		return &context.FieldContext[T]{
 			Context: context.NewContext(req, w),
@@ -47,7 +48,7 @@ func createContext[T any](model T, w http.ResponseWriter, req *http.Request, dat
 				if err != nil {
 					return
 				}
-				data[targetNode.FullPath] = value
+				data[targetNode.FullPath] = []string{value}
 			},
 			Get: func(path string) any {
 				targetNode, err := node.GetNode(path)
@@ -62,17 +63,18 @@ func createContext[T any](model T, w http.ResponseWriter, req *http.Request, dat
 				return targetNode.ResolvableField.IGetDefaultValue()
 			},
 			Model: model,
+			Form:  model,
 		}
 	}
 }
 
-func (f *FormTree[T]) Validate(model T, w http.ResponseWriter, req *http.Request, data map[string]string) bool {
+func (f *FormTree[T]) Validate(model T, w http.ResponseWriter, req *http.Request, data helpers.FormValues) bool {
 	return f.Schema.Validate(
 		createContext(model, w, req, data),
 	)
 }
 
-func (f *FormTree[T]) ResolveAndValidate(model T, w http.ResponseWriter, req *http.Request, data map[string]string) ([]field.Field, bool) {
+func (f *FormTree[T]) ResolveAndValidate(model T, w http.ResponseWriter, req *http.Request, data helpers.FormValues) ([]field.Field, bool) {
 	fields := f.Resolve(model, w, req, data)
 	valid := f.Validate(model, w, req, data)
 	return fields, valid

@@ -5,13 +5,14 @@ import (
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/notification"
 	"github.com/asosick/iridium/core/page"
+	"net/url"
 )
 
 // TODO Handle getting the default field columns and inserting them & regenerating a struct based on the type for insertion.
 func (r *BaseResource[T]) NewCreatePage() *page.FormPage[T] {
 	return r.NewResourcePage("create",
 		r.GetSlug()+"/create",
-		func(ctx context.FormSubmitContext[T], data map[string]string) {
+		func(ctx context.FormSubmitContext[T], data url.Values) {
 			converted := make(map[string]interface{})
 
 			for k, v := range data {
@@ -29,8 +30,8 @@ func (r *BaseResource[T]) NewCreatePage() *page.FormPage[T] {
 			})
 			ctx.HXRedirect("/admin/users")
 		},
-		func(ctx context.FormSubmitContext[T]) map[string]string {
-			return map[string]string{}
+		func(ctx context.FormSubmitContext[T]) url.Values {
+			return url.Values{}
 		},
 	)
 }
@@ -38,13 +39,13 @@ func (r *BaseResource[T]) NewCreatePage() *page.FormPage[T] {
 func (r *BaseResource[T]) NewEditPage() *page.FormPage[T] {
 	return r.NewResourcePage("Edit",
 		r.GetSlug()+"/{id}/edit",
-		func(ctx context.FormSubmitContext[T], data map[string]string) {
+		func(ctx context.FormSubmitContext[T], data url.Values) {
 			fmt.Println(data)
 		},
-		func(ctx context.FormSubmitContext[T]) map[string]string {
+		func(ctx context.FormSubmitContext[T]) url.Values {
 			data, err := r.driver.FindByIDRaw(ctx.Request.PathValue("id"))
 			if err != nil {
-				return map[string]string{}
+				return url.Values{}
 			}
 			return data
 		},
@@ -54,14 +55,14 @@ func (r *BaseResource[T]) NewEditPage() *page.FormPage[T] {
 func (r *BaseResource[T]) NewViewPage() *page.FormPage[T] {
 	return r.NewResourcePage("View",
 		r.GetSlug()+"/{id}/view",
-		func(ctx context.FormSubmitContext[T], data map[string]string) {
+		func(ctx context.FormSubmitContext[T], data url.Values) {
 			fmt.Println(data)
 		},
-		func(ctx context.FormSubmitContext[T]) map[string]string {
+		func(ctx context.FormSubmitContext[T]) url.Values {
 			data, err := r.driver.FindByIDRaw(ctx.Request.PathValue("id"))
 			fmt.Println(data)
 			if err != nil {
-				return map[string]string{}
+				return url.Values{}
 			}
 			return data
 		},

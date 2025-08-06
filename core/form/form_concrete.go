@@ -1,6 +1,7 @@
 package form
 
 import (
+	"fmt"
 	"github.com/a-h/templ"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/field"
@@ -8,6 +9,7 @@ import (
 	"github.com/asosick/iridium/network/helpers"
 	"github.com/asosick/iridium/view/layout/form"
 	"net/http"
+	"net/url"
 )
 
 type ConcreteForm[T any] struct {
@@ -15,8 +17,8 @@ type ConcreteForm[T any] struct {
 	Route          string
 	LiveRoute      string
 	ActionRoute    string
-	ActionCallback func(ctx context.FormSubmitContext[T], data map[string]string)
-	DataCallback   func(ctx context.FormSubmitContext[T]) map[string]string
+	ActionCallback func(ctx context.FormSubmitContext[T], data url.Values)
+	DataCallback   func(ctx context.FormSubmitContext[T]) url.Values
 }
 
 func NewConcreteForm[T any](name string, fields ...field.ResolvableFormField[context.FieldContext[T]]) *ConcreteForm[T] {
@@ -28,11 +30,11 @@ func NewConcreteForm[T any](name string, fields ...field.ResolvableFormField[con
 		Route:       name,
 		LiveRoute:   name + "/live",
 		ActionRoute: name + "/action",
-		ActionCallback: func(ctx context.FormSubmitContext[T], data map[string]string) {
+		ActionCallback: func(ctx context.FormSubmitContext[T], data url.Values) {
 
 		},
-		DataCallback: func(ctx context.FormSubmitContext[T]) map[string]string {
-			return make(map[string]string)
+		DataCallback: func(ctx context.FormSubmitContext[T]) url.Values {
+			return make(url.Values)
 		},
 	}
 }
@@ -54,8 +56,12 @@ func (fp *ConcreteForm[T]) RunLiveCallback() http.HandlerFunc {
 		ctx := context.FormSubmitContext[T]{
 			Context: context.NewContext(r, w),
 		}
-		data := helpers.GetFormParams(ctx.Writer, ctx.Request)
-		fields := fp.Form.Resolve(ctx.Model, w, ctx.Request, data)
+		data, err := helpers.GetFormData(r)
+		if err != nil {
+			http.Error(w, "Could not get form data", 500)
+			return
+		}
+		fields := fp.Form.Resolve(ctx.Model, w, ctx.Request, data.Values)
 		concreteForm := form.NewConcreteForm[T](fields, fp.ActionRoute)
 		concreteForm.Component().Render(ctx.Request.Context(), ctx.Writer)
 	}
@@ -63,17 +69,29 @@ func (fp *ConcreteForm[T]) RunLiveCallback() http.HandlerFunc {
 
 func (fp *ConcreteForm[T]) RunActionCallback() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		data, err := helpers.GetFormData(r)
+		if err != nil {
+			http.Error(w, "Could not get form data", 500)
+			return
+		}
+		f, err := helpers.BindFormToStruct[T](data)
+		if err != nil {
+			http.Error(w, "Could not bind form data to struct", 500)
+			return
+		}
+		fmt.Println(f)
 		ctx := context.FormSubmitContext[T]{
 			Context: context.NewContext(r, w),
+			Model:   f,
+			Form:    f,
 		}
-		data := helpers.GetFormParams(ctx.Writer, ctx.Request)
-		fields, passed := fp.Form.ResolveAndValidate(ctx.Model, w, ctx.Request, data)
+		fields, passed := fp.Form.ResolveAndValidate(ctx.Model, w, ctx.Request, data.Values)
 		if !passed {
 			concreteForm := form.NewConcreteForm[T](fields, fp.ActionRoute)
 			concreteForm.Component().Render(ctx.Request.Context(), ctx.Writer)
 			return
 		}
-		fp.ActionCallback(ctx, data)
+		fp.ActionCallback(ctx, data.Values)
 	}
 }
 

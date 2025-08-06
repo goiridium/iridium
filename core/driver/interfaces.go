@@ -9,7 +9,7 @@ type Driver[T any] interface {
 	// Query operations
 	ListQuery(resolvableTable table.ResolvableTable[T], ctx *context.ColumnContext) (*ListQueryResult, error)
 	FindByID(id string) (*T, error)
-	FindByIDRaw(id string) (map[string]string, error)
+	FindByIDRaw(id string) (map[string][]string, error)
 
 	// CRUD operations
 	Create(data map[string]interface{}) (*T, error)
