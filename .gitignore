@@ -4,3 +4,4 @@ node_modules/
 package-lock.json
 static/core-compiled.css
 iridium
+*_iridium.go
