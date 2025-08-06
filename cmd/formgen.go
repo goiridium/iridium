@@ -9,6 +9,7 @@ import (
 	"go/token"
 	"log"
 	"os"
+	"path/filepath"
 	"strings"
 	"text/template"
 )
@@ -54,7 +55,7 @@ func processFile(filename, typeName string) error {
 	}
 
 	// Generate the output filename
-	outputFilename := strings.TrimSuffix(filename, ".go") + "_iridium.go"
+	outputFilename := strings.TrimSuffix(filename, ".go") + "_gen/form/iridium.go"
 
 	// Create the generated file content
 	var result strings.Builder
@@ -81,7 +82,11 @@ func processFile(filename, typeName string) error {
 		return fmt.Errorf("failed to format generated code: %v", err)
 	}
 
-	// Write to the _iridium.go file
+	dir := filepath.Dir(outputFilename)
+	err = os.MkdirAll(dir, 0755)
+	if err != nil {
+		panic("Error creating directories")
+	}
 	return os.WriteFile(outputFilename, formatted, 0644)
 }
 
