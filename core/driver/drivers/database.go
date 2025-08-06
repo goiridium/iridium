@@ -2,12 +2,13 @@ package drivers
 
 import (
 	"fmt"
-	"gorm.io/gorm"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/driver"
 	"github.com/asosick/iridium/core/enum"
 	"github.com/asosick/iridium/core/table"
 	"github.com/asosick/iridium/core/util"
+	"gorm.io/gorm"
+	"net/url"
 	"reflect"
 	"strconv"
 	"strings"
@@ -120,13 +121,13 @@ func (d *GormDriver[T]) FindByID(id string) (*T, error) {
 	return &result, nil
 }
 
-func (d *GormDriver[T]) FindByIDRaw(id string) (map[string]string, error) {
+func (d *GormDriver[T]) FindByIDRaw(id string) (map[string][]string, error) {
 	model, err := d.FindByID(id)
 	if err != nil {
 		return nil, err
 	}
-	var value map[string]string
-	value, err = util.StructToMap(model)
+	var value url.Values
+	value, err = util.StructToURLValues[T](*model)
 	if err != nil {
 		return nil, err
 	}

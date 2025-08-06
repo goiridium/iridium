@@ -29,24 +29,3 @@ func GetFirstSegment(r *http.Request) string {
 	}
 	return ""
 }
-
-func GetFormParams(w http.ResponseWriter, r *http.Request) map[string]string {
-	if err := r.ParseForm(); err != nil {
-		http.Error(w, "Failed to parse form", http.StatusBadRequest)
-		return make(map[string]string)
-	}
-
-	// Convert to map[string]string (take only first value)
-	paramMap := make(map[string]string)
-	for key, values := range r.PostForm {
-		if len(values) > 0 {
-			value := values[0]
-			if value == "" || value == "null" {
-				continue
-			}
-			paramMap[key] = value
-			paramMap[key] = values[0]
-		}
-	}
-	return paramMap
-}

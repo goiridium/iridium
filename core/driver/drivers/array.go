@@ -63,13 +63,13 @@ func (d *ArrayDriver[T]) FindByID(id string) (*T, error) {
 	return nil, fmt.Errorf("item with ID %s not found", id)
 }
 
-func (d *ArrayDriver[T]) FindByIDRaw(id string) (map[string]string, error) {
+func (d *ArrayDriver[T]) FindByIDRaw(id string) (map[string][]string, error) {
 	model, err := d.FindByID(id)
 	if err != nil {
 		return nil, err
 	}
-	var value map[string]string
-	value, err = util.StructToMap(model)
+	var value map[string][]string
+	value, err = util.StructToURLValues(model)
 	if err != nil {
 		return nil, err
 	}

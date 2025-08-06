@@ -9,6 +9,7 @@ import (
 	"github.com/asosick/iridium/core/page"
 	"github.com/asosick/iridium/core/table"
 	"net/http"
+	"net/url"
 	"strings"
 )
 
@@ -73,7 +74,7 @@ func (r *BaseResource[T]) SetPages(pages ...page.FormPage[T]) *BaseResource[T] {
 	return r
 }
 
-func (r *BaseResource[T]) NewResourcePage(name string, slug string, action func(ctx context.FormSubmitContext[T], data map[string]string), dataCallback func(ctx context.FormSubmitContext[T]) map[string]string) *page.FormPage[T] {
+func (r *BaseResource[T]) NewResourcePage(name string, slug string, action func(ctx context.FormSubmitContext[T], data url.Values), dataCallback func(ctx context.FormSubmitContext[T]) url.Values) *page.FormPage[T] {
 	for _, f := range r.form.Fields {
 		f.ISetFormRoute(slug)
 	}
