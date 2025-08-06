@@ -1,4 +1,4 @@
-//go:generate go run github.com/asosick/iridium/cmd -type=LoginInfo login_2.go
+//go:generate go run github.com/asosick/iridium/cmd/generate/form -type=LoginInfo login_2.go
 package app
 
 import (

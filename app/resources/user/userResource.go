@@ -1,4 +1,4 @@
-//go:generate go run github.com/asosick/iridium/cmd/generate/resource -type=Model userResource.go
+//go:generate go run github.com/asosick/iridium/cmd/generate/resource -type=User -source=app/models/user.go
 package user
 
 import (
@@ -7,31 +7,21 @@ import (
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/driver/database"
 	"github.com/asosick/iridium/core/driver/drivers"
-	"github.com/asosick/iridium/core/form"
 	"github.com/asosick/iridium/core/notification"
-	"github.com/asosick/iridium/core/resource"
-	"github.com/asosick/iridium/core/rules"
 	"github.com/asosick/iridium/core/table"
-	"github.com/asosick/iridium/view/components/fields"
 	"github.com/asosick/iridium/view/components/filters"
 	"gorm.io/gorm"
 )
 
-type UserResource resource.Resource[Model]
-
-type Model struct {
-	models.User
-}
-
 func NewUserResource() UserResource {
-	gormDriver := drivers.NewGormDriver[Model](database.DB)
+	gormDriver := drivers.NewGormDriver[models.User](database.DB)
 	r := Resource("Users").
 		SetDriver(gormDriver).
 		SetIcon("users").
 		SetTable(*userResourceTable()).
-		SetForm(userResourceForm()).
+		SetForm(*userResourceForm()).
 		SetHeaderActions(
-			RecordAction("Create").SetHandler(func(ctx *context.RecordActionContext[Model]) {
+			RecordAction("Create").SetHandler(func(ctx *RecordActionContext) {
 				//notification.Notify(ctx.Writer, notification.Notification{
 				//	Title:       "User Created",
 				//	Type:        "info",
@@ -48,10 +38,10 @@ func NewUserResource() UserResource {
 	return r
 }
 
-func userResourceTable() *table.ResolvableTable[Model] {
+func userResourceTable() *UserTable {
 	return Table("/admin/users").SetColumns(
 		TextColumn("ID").SetSearchable(true).SetSortable(true),
-		TextColumn("Name").SetState(func(ctx *context.TableCellContext[Model, string]) string {
+		TextColumn("Name").SetState(func(ctx *TableCellContext) string {
 			return ctx.Model.Name + " " + ctx.Model.Email
 		}).SetSortable(true).SetSearchable(true),
 		TextColumn("Email").SetSortable(true).SetSearchable(true),
@@ -66,7 +56,7 @@ func userResourceTable() *table.ResolvableTable[Model] {
 			query.Where("name LIKE ?", "%"+ctx.Value+"%")
 		}),
 	).SetActions(
-		RecordAction("Joe").SetLabel("Joe").SetHandler(func(ctx *context.RecordActionContext[Model]) {
+		RecordAction("Joe").SetLabel("Joe").SetHandler(func(ctx *RecordActionContext) {
 			notification.Notify(ctx.Writer, notification.Notification{
 				Title:       "User Created",
 				Type:        "info",
@@ -86,21 +76,21 @@ func userResourceTable() *table.ResolvableTable[Model] {
 	)
 }
 
-func userResourceForm() form.ResolvableForm[Model] {
-	return *Form().
+func userResourceForm() *UserForm {
+	return Form().
 		SetFields(
-			FormInput("Name").SetLabelFn(func(ctx *context.FieldContext[Model]) string {
+			FormInput("Name").SetLabelFn(func(ctx *FieldContext) string {
 				return "Name"
 			}).
 				//SetRules(rules.In[Model]([]string{"Joe"})).
 				SetDefaultValue("Hello!").
 				SetPrefixIcon("users"),
-			FormInput("email").SetLabel("Whatever").Required().SetRules(rules.In[Model]([]string{"Joe"})).SetLive(true),
+			FormInput("email").SetLabel("Whatever").Required().SetLive(true),
 			FormGrid("personal-info").SetFields(
-				fields.NewFormInput[Model]("email").SetLabelFn(func(ctx *context.FieldContext[Model]) string {
+				FormInput("email").SetLabelFn(func(ctx *FieldContext) string {
 					return "Email"
 				}),
-				fields.NewFormInput[Model]("Phone").SetDefaultValue(func(ctx *context.FieldContext[Model]) string {
+				FormInput("Phone").SetDefaultValue(func(ctx *FieldContext) string {
 					ctx.Get("../Name")
 					return ""
 				}).SetLabel("Phone"),
