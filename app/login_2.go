@@ -4,8 +4,9 @@ package app
 import (
 	"fmt"
 	"github.com/a-h/templ"
+	"github.com/asosick/iridium/app/login_2_gen/form"
 	"github.com/asosick/iridium/core/context"
-	"github.com/asosick/iridium/core/form"
+	coreForm "github.com/asosick/iridium/core/form"
 	"github.com/asosick/iridium/core/page"
 	"math/rand"
 	"net/http"
@@ -13,7 +14,7 @@ import (
 
 type LoginPage struct {
 	page.BasePage
-	form.ConcreteForm[LoginInfo]
+	coreForm.ConcreteForm[LoginInfo]
 }
 
 type LoginInfo struct {
@@ -22,8 +23,8 @@ type LoginInfo struct {
 }
 
 func NewLoginPage() *LoginPage {
-	form := Form("/login-form").SetFields(
-		Input("Hello").SetLabel(func(ctx *context.FieldContext[LoginInfo]) string {
+	form := form.Form("/login-form").SetFields(
+		form.Input("Hello").SetLabel(func(ctx *context.FieldContext[LoginInfo]) string {
 			return fmt.Sprintf("%d", rand.Int())
 		}),
 	)
