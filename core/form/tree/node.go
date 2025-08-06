@@ -2,15 +2,17 @@ package tree
 
 import (
 	"errors"
+	"github.com/asosick/iridium/core/collections"
 	"github.com/asosick/iridium/core/field"
 	"strings"
 )
 
 type FormNode[Context any] struct {
 	Key             string
+	Order           int
 	FullPath        string
 	ParentNode      *FormNode[Context]
-	SubFields       map[string]*FormNode[Context]
+	SubFields       collections.OrderedMap[string, *FormNode[Context]]
 	ResolvableField field.ResolvableFormField[Context]
 }
 
@@ -18,7 +20,7 @@ func NewFormNode[Context any]() *FormNode[Context] {
 	return &FormNode[Context]{
 		Key:             "root",
 		ParentNode:      nil,
-		SubFields:       make(map[string]*FormNode[Context]),
+		SubFields:       *collections.NewOrderedMap[string, *FormNode[Context]](),
 		ResolvableField: nil,
 	}
 }
@@ -50,7 +52,7 @@ func (fn *FormNode[Context]) navigateTree(path string) (*FormNode[Context], bool
 		case ".", "":
 			continue
 		default:
-			child, exists := node.SubFields[cmd]
+			child, exists := node.SubFields.Get(cmd)
 			if !exists {
 				return nil, false
 			}
