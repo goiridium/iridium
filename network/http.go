@@ -2,9 +2,9 @@ package network
 
 import (
 	"context"
-	"github.com/asosick/iridium/core"
 	iridiumContext "github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/page"
+	"github.com/asosick/iridium/core/panel"
 	"github.com/asosick/iridium/core/resource"
 	"github.com/asosick/iridium/network/request"
 	"github.com/asosick/iridium/view/components/table"
@@ -17,7 +17,7 @@ func GeneralRoutes(mux *http.ServeMux) {
 	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("./static"))))
 }
 
-func PanelRoutes(a *core.Panel, mux *http.ServeMux) {
+func PanelRoutes(a *panel.Panel, mux *http.ServeMux) {
 	mux.HandleFunc("/admin", func(w http.ResponseWriter, r *http.Request) {
 		root := layout.AppRoot(a, page2.Dashboard())
 		root.Render(context.Background(), w)

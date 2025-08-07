@@ -4,10 +4,11 @@ import (
 	"bytes"
 	"context"
 	"github.com/a-h/templ"
-	"io"
-	"github.com/asosick/iridium/core"
+	"github.com/asosick/iridium/core/panel"
+	"github.com/asosick/iridium/core/registry"
 	"github.com/asosick/iridium/network/helpers"
 	"github.com/asosick/iridium/view/layout"
+	"io"
 	"net/http"
 	"strings"
 )
@@ -37,7 +38,7 @@ func Spa(next http.Handler) http.Handler {
 
 		// Handle admin routes
 		panelSegment := helpers.GetFirstSegment(r)
-		panel, found := core.Registry.GetPanelBySlug(panelSegment)
+		panel, found := registry.Registry.GetPanel(panelSegment)
 		if !found {
 			next.ServeHTTP(w, r)
 			return
@@ -62,7 +63,7 @@ func Spa(next http.Handler) http.Handler {
 	})
 }
 
-func WrapContent(next http.Handler, w http.ResponseWriter, r *http.Request, panel *core.Panel) {
+func WrapContent(next http.Handler, w http.ResponseWriter, r *http.Request, panel *panel.Panel) {
 	// For non-HX requests (like refresh), capture the response and wrap it
 	captured := &responseWriter{
 		ResponseWriter: w,

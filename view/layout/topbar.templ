@@ -1,11 +1,11 @@
 package layout
 
 import "github.com/asosick/iridium/view/utils"
-import "github.com/asosick/iridium/core"
+import "github.com/asosick/iridium/core/panel"
 import resourcePackage "github.com/asosick/iridium/core/resource"
 import "github.com/asosick/iridium/core/page"
 
-templ TopBar(panel *core.Panel) {
+templ TopBar(panel *panel.Panel) {
     <aside id="topbar" class="topbar">
        <nav aria-label="Topbar navigation" x-data="{ currentPath: window.location.pathname }"
           x-init="
@@ -61,13 +61,13 @@ templ TopBar(panel *core.Panel) {
     </aside>
 }
 
-templ ResourceTopbarLink(panel *core.Panel) {
+templ ResourceTopbarLink(panel *panel.Panel) {
     <ul>
-        for slug, resource := range panel.GetResources() {
+        for _, resource := range panel.GetResources() {
             if pageProvider, ok := resource.(resourcePackage.ResourcePageProvider[interface{}]); ok && len(pageProvider.GetPages()) > 0 {
                 <li x-data="{ open: false }" @mouseleave="open = false" class="h-full">
                     <button @mouseover="open = true" class="flex h-full items-center gap-1.5"
-                        :style={"currentPath === '" + slug + "' ? 'background-color: var(--sidebar-primary); color: var(--primary-foreground);' : ''"}
+                        :style={"currentPath === '" + resource.GetSlug() + "' ? 'background-color: var(--sidebar-primary); color: var(--primary-foreground);' : ''"}
                         >
                         @utils.Icon(resource.GetIcon(), utils.IconProps{Size: "sm"})
                         <span>{resource.GetName()}</span>
@@ -79,22 +79,22 @@ templ ResourceTopbarLink(panel *core.Panel) {
                     <div x-show="open" x-transition class="absolute left-0 top-full mt-1 w-56 rounded-md bg-sidebar p-1 shadow-lg ring-1 ring-black ring-opacity-5">
                         <ul>
                             <li>
-                               <a href={ templ.URL(slug) }
+                               <a href={ templ.URL(resource.GetSlug()) }
                                   class="block px-3 py-1.5"
-                                    :style={"currentPath === '" + slug + "' ? 'background-color: var(--sidebar-primary); color: var(--primary-foreground);' : ''"}
+                                    :style={"currentPath === '" + resource.GetSlug() + "' ? 'background-color: var(--sidebar-primary); color: var(--primary-foreground);' : ''"}
                                   hx-boost="true" hx-push-url="true" hx-target="#content" hx-swap="innerHTML"
-                                    @click={"currentPath = '" + slug + "'"}
+                                    @click={"currentPath = '" + resource.GetSlug() + "'"}
                                     >
                                      Overview
                                </a>
                             </li>
                             for _, page := range pageProvider.GetPages() {
                                 <li>
-                                    <a href={ templ.URL(slug + "/" + page.GetSlug()) }
+                                    <a href={ templ.URL(resource.GetSlug() + "/" + page.GetSlug()) }
                                         class="block px-3 py-1.5"
-                                        :style={"currentPath === '" + slug + "' ? 'background-color: var(--sidebar-primary); color: var(--primary-foreground);' : ''"}
+                                        :style={"currentPath === '" + resource.GetSlug() + "' ? 'background-color: var(--sidebar-primary); color: var(--primary-foreground);' : ''"}
                                         hx-boost="true" hx-push-url="true" hx-target="#content" hx-swap="innerHTML"
-                                        @click={"currentPath = '" + slug + "'"}
+                                        @click={"currentPath = '" + resource.GetSlug() + "'"}
                                     >
                                         {page.GetName()}
                                     </a>
@@ -105,11 +105,11 @@ templ ResourceTopbarLink(panel *core.Panel) {
                 </li>
             } else {
                 <li>
-                    <a href={ templ.URL(slug) }
+                    <a href={ templ.URL(resource.GetSlug()) }
                        class="flex h-full items-center"
-                                        :style={"currentPath === '" + slug + "' ? 'background-color: var(--sidebar-primary); color: var(--primary-foreground);' : ''"}
+                                        :style={"currentPath === '" + resource.GetSlug() + "' ? 'background-color: var(--sidebar-primary); color: var(--primary-foreground);' : ''"}
                        hx-boost="true" hx-push-url="true" hx-target="#content" hx-swap="innerHTML"
-                        @click={"currentPath = '" + slug + "'"}
+                        @click={"currentPath = '" + resource.GetSlug() + "'"}
                         >
                         @utils.Icon(resource.GetIcon(), utils.IconProps{Size: "sm"})
                         <span>{resource.GetName()}</span>
@@ -120,7 +120,7 @@ templ ResourceTopbarLink(panel *core.Panel) {
     </ul>
 }
 
-templ PageTopbarLink(pages map[string]page.ResolvablePage) {
+templ PageTopbarLink(pages []page.ResolvablePage) {
     <ul>
         for _, page := range pages {
             <li>
