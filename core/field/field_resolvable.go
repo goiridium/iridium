@@ -1,12 +1,13 @@
 package field
 
 import (
+	"fmt"
 	"github.com/a-h/templ"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/util"
 )
 
-type BaseResolvableField[M any, Context context.FieldContext[M]] struct {
+type BaseResolvableField[M any, Context context.FieldContext[M], ValType string] struct {
 	Name            string
 	Value           util.Resolvable[context.FieldContext[M], string]
 	Label           util.Resolvable[context.FieldContext[M], string]
@@ -26,8 +27,8 @@ func (bf *BaseResolvableField[M, Context]) IGetDefaultValue() string {
 }
 
 func (bf *BaseResolvableField[M, Context]) Resolve(context *context.FieldContext[M], withValidation bool) BaseConcreteField {
+	currentValue := bf.GetCurrentValueFromContext(context)
 
-	passed, currentValue, validationMessage := bf.Validate(context)
 	bcf := BaseConcreteField{
 		Name:         bf.Name,
 		Value:        currentValue,
@@ -38,6 +39,7 @@ func (bf *BaseResolvableField[M, Context]) Resolve(context *context.FieldContext
 		Attributes:   bf.Attributes.Get(context),
 	}
 	if withValidation {
+		passed, _, validationMessage := bf.Validate(context)
 		bcf.FailedValidation = !passed
 		bcf.ValidationMessage = validationMessage
 	}
@@ -47,7 +49,7 @@ func (bf *BaseResolvableField[M, Context]) Resolve(context *context.FieldContext
 func (bf *BaseResolvableField[M, Context]) GetCurrentValueFromContext(context *context.FieldContext[M]) string {
 	var currentValue string
 	if val := context.Get(bf.GetKey()); val != nil {
-		currentValue, _ = val.(string)
+		currentValue = fmt.Sprintf("%v", val)
 	} else {
 		currentValue = bf.DefaultValue.Get(context)
 	}
