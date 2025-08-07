@@ -10,7 +10,7 @@ import (
 )
 
 type ResolvableGrid[M any, Context context.FieldContext[M]] struct {
-	field.BaseResolvableFieldLayout[M, context.FieldContext[M], string]
+	field.BaseResolvableFieldLayout[M, context.FieldContext[M]]
 }
 
 func (rg *ResolvableGrid[M, Context]) ISetFormRoute(route string) {
@@ -21,8 +21,8 @@ func (rg *ResolvableGrid[M, Context]) ISetFormRoute(route string) {
 
 func NewFormGrid[M any](name string) *ResolvableGrid[M, context.FieldContext[M]] {
 	return &ResolvableGrid[M, context.FieldContext[M]]{
-		BaseResolvableFieldLayout: field.BaseResolvableFieldLayout[M, context.FieldContext[M], string]{
-			BaseResolvableField: field.BaseResolvableField[M, context.FieldContext[M], string]{
+		BaseResolvableFieldLayout: field.BaseResolvableFieldLayout[M, context.FieldContext[M]]{
+			BaseResolvableField: field.BaseResolvableField[M, context.FieldContext[M]]{
 				Name: name,
 			},
 			Fields: make([]field.ResolvableField[context.FieldContext[M]], 0),

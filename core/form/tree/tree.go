@@ -43,14 +43,15 @@ func createContext[T any](model T, w http.ResponseWriter, req *http.Request, dat
 	return func(node *FormNode[context.FieldContext[T]]) *context.FieldContext[T] {
 		return &context.FieldContext[T]{
 			Context: context.NewContext(req, w),
-			Set: func(path string, value string) {
+			Set: func(path string, value []string) {
 				targetNode, err := node.GetNode(path)
 				if err != nil {
 					return
 				}
-				data[targetNode.FullPath] = []string{value}
+				data[targetNode.FullPath] = value
 			},
-			Get: func(path string) any {
+			Get: func(path string) []string {
+				node.ResolvableField.IGetDefaultValue()
 				targetNode, err := node.GetNode(path)
 				if err != nil {
 					return nil

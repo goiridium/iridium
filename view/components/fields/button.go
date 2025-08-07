@@ -74,7 +74,7 @@ func (b *Button) SetSize(size ButtonSize) *Button {
 }
 
 func (b *Button) SetValue(value string) *Button {
-	b.Value = value
+	b.Value = []string{value}
 	return b
 }
 

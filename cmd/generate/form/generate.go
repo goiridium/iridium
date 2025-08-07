@@ -137,7 +137,7 @@ func Input(name string) *fields.ResolvableInput[{{.TypeName}}, context.FieldCont
 //	return rules.Required[{{.TypeName}}]()
 //}
 
-func Email() func(ctx *context.FieldContext[{{.TypeName}}], value string) (bool, string) {
+func Email() rules.ValidationCallback[{{.TypeName}}] {
 	return rules.Email[{{.TypeName}}]()
 }
 
