@@ -72,11 +72,11 @@ func userResourceTable() *UserTable {
 func userResourceForm() *UserForm {
 	return Form().
 		SetFields(
-			FormInput("Name").SetLabelFn(func(ctx *FieldContext) string {
+			FormInput("name").SetLabelFn(func(ctx *FieldContext) string {
 				return "Name"
 			}).
 				//SetRules(rules.In[Model]([]string{"Joe"})).
-				SetDefaultValue("Hello!").
+				//SetDefaultValue("Hello!").
 				SetPrefixIcon("users"),
 			FormInput("email").SetLabel("Whatever").Required().SetLive(true),
 			FormGrid("personal-info").SetFields(
