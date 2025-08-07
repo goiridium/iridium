@@ -43,18 +43,43 @@ func createContext[T any](model T, w http.ResponseWriter, req *http.Request, dat
 	return func(node *FormNode[context.FieldContext[T]]) *context.FieldContext[T] {
 		return &context.FieldContext[T]{
 			Context: context.NewContext(req, w),
-			Set: func(path string, value []string) {
+			Set: func(path string, value string) {
+				targetNode, err := node.GetNode(path)
+				if err != nil {
+					return
+				}
+				data[targetNode.FullPath] = []string{value}
+			},
+			SetArr: func(path string, value []string) {
 				targetNode, err := node.GetNode(path)
 				if err != nil {
 					return
 				}
 				data[targetNode.FullPath] = value
 			},
-			Get: func(path string) []string {
-				node.ResolvableField.IGetDefaultValue()
+			Get: func(path string) string {
 				targetNode, err := node.GetNode(path)
 				if err != nil {
-					return nil
+					return ""
+				}
+
+				if val, exists := data[targetNode.FullPath]; exists {
+					if len(val) > 0 {
+						return val[0]
+					}
+					return ""
+				}
+
+				val := targetNode.ResolvableField.IGetDefaultValue()
+				if len(val) > 0 {
+					return val[0]
+				}
+				return ""
+			},
+			GetArr: func(path string) []string {
+				targetNode, err := node.GetNode(path)
+				if err != nil {
+					return []string{}
 				}
 
 				if val, exists := data[targetNode.FullPath]; exists {
