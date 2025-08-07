@@ -2,14 +2,14 @@ package page
 
 import "github.com/asosick/iridium/core/action"
 
-type CRUDPage[T any] struct{
+type CRUDPage struct{
     Title string
     Description string
     HasBreadCrumbs bool
     Actions []action.IConcreteAction
 }
 
-templ CRUDContent[T any](config CRUDPage[T]){
+templ CRUDContent(config CRUDPage){
     <div class="pl-6 pr-6">
         <div class={"max-w-screen-xxl mx-auto"}>
             <header class="flex flex-row items-center justify-between">

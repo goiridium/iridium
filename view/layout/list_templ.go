@@ -14,7 +14,7 @@ import "github.com/asosick/iridium/core/driver"
 import "github.com/asosick/iridium/core/table"
 import "github.com/asosick/iridium/core/action"
 
-func List[T any](pageName string, t table.Table[T], data driver.ListQueryResult, headerActions []action.IConcreteAction) templ.Component {
+func List(pageName string, t table.Table, data driver.ListQueryResult, headerActions []action.IConcreteAction) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -47,13 +47,13 @@ func List[T any](pageName string, t table.Table[T], data driver.ListQueryResult,
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = tableComponent.NewBaseTable[T](t, data).Component().Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = tableComponent.NewBaseTable(t, data).Component().Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = page.CRUDContent[T](page.CRUDPage[T]{Title: pageName, Description: "My Description", Actions: headerActions}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = page.CRUDContent(page.CRUDPage{Title: pageName, Description: "My Description", Actions: headerActions}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

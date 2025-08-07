@@ -26,7 +26,7 @@ func (fp *FormPage[T]) ResolveActions(w http.ResponseWriter, r *http.Request) []
 func (fp *FormPage[T]) RegisterRoutes(mux *http.ServeMux) {
 	fp.Form.RegisterRoutes(mux)
 	mux.HandleFunc(fp.Slug, func(writer http.ResponseWriter, request *http.Request) {
-		err := page.CrudContentPage[T](fp.Name, "", fp.ResolveActions(writer, request), fp.Form.Component(writer, request)).Render(request.Context(), writer)
+		err := page.CrudContentPage(fp.Name, "", fp.ResolveActions(writer, request), fp.Form.Component(writer, request)).Render(request.Context(), writer)
 		if err != nil {
 			http.Error(writer, "Could not view page", 500)
 			return

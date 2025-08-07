@@ -2,7 +2,7 @@ package table
 
 import "github.com/asosick/iridium/view/components/fields"
 
-templ (t *BaseTable[T]) Component(){
+templ (t *BaseTable) Component(){
     <div id="table"
         x-data="{
             // State properties
@@ -373,7 +373,7 @@ templ (t *BaseTable[T]) Component(){
             }
 
             <!-- Table -->
-            @TableContent[T](t.Table, t.Data)
+            @TableContent(t.Table, t.Data)
         </div>
     </div>
 }

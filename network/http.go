@@ -24,7 +24,7 @@ func PanelRoutes(a *panel.Panel, mux *http.ServeMux) {
 	})
 }
 
-func SetupResourceRoutes(resource resource.Resource[any], mux *http.ServeMux) {
+func SetupResourceRoutes[T any](resource resource.Resource[T], mux *http.ServeMux) {
 	// Register user resource
 	// Setup routes for each resource
 
@@ -109,7 +109,7 @@ func handleTableRows[T any](resource resource.Resource[T]) func(http.ResponseWri
 		ctx := iridiumContext.NewColumnContext(r, w, request.NewTableRequest(r))
 		data, err := resource.GetDriver().ListQuery(t, ctx)
 
-		component := table.TableRow[T](t.Resolve(ctx), *data)
+		component := table.TableRow(t.Resolve(ctx), *data)
 		err = component.Render(r.Context(), w)
 		if err != nil {
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
@@ -126,7 +126,7 @@ func handleTableData[T any](resource resource.Resource[T]) func(http.ResponseWri
 		ctx := iridiumContext.NewColumnContext(r, w, request.NewTableRequest(r))
 		data, err := resource.GetDriver().ListQuery(t, ctx)
 
-		component := table.TableContent[T](t.Resolve(ctx), *data)
+		component := table.TableContent(t.Resolve(ctx), *data)
 		err = component.Render(r.Context(), w)
 		if err != nil {
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
@@ -150,7 +150,7 @@ func handleList[T any](resource resource.Resource[T]) http.HandlerFunc {
 		}
 
 		//baseTable := table.NewBaseTable[T](resource, t.Resolve(ctx), *data)
-		component := layout.List[T](resource.GetName(), t.Resolve(ctx), *data, resource.ResolveActions(w, r))
+		component := layout.List(resource.GetName(), t.Resolve(ctx), *data, resource.ResolveActions(w, r))
 		err = component.Render(r.Context(), w)
 		if err != nil {
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)

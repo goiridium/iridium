@@ -2,8 +2,8 @@ package resource
 
 import (
 	iridiumContext "github.com/asosick/iridium/core/context"
-	"github.com/asosick/iridium/core/templates"
 	"github.com/asosick/iridium/network/request"
+	"github.com/asosick/iridium/view/components/table"
 	"net/http"
 )
 
@@ -35,7 +35,7 @@ func (r *BaseResource[T]) handleTableRows() func(http.ResponseWriter, *http.Requ
 		ctx := iridiumContext.NewColumnContext(req, w, request.NewTableRequest(req))
 		data, err := r.GetDriver().ListQuery(t, ctx)
 
-		component := templates.TableRows[T](t.Resolve(ctx), *data)
+		component := table.TableRow(t.Resolve(ctx), *data)
 		err = component.Render(req.Context(), w)
 		if err != nil {
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)

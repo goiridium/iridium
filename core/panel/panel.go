@@ -17,7 +17,7 @@ const (
 type Panel struct {
 	id             string
 	path           string
-	resources      map[string]resource.Resource[any]
+	resources      map[string]resource.ResourceInterface
 	pages          map[string]page.ResolvablePage
 	themePath      string
 	navStyle       NavigationStyle
@@ -27,7 +27,7 @@ type Panel struct {
 
 func NewPanel() *Panel {
 	return &Panel{
-		resources: make(map[string]resource.Resource[any]),
+		resources: make(map[string]resource.ResourceInterface),
 		pages:     make(map[string]page.ResolvablePage),
 		path:      "admin",
 	}
@@ -46,7 +46,7 @@ func (a *Panel) Path(path string) *Panel {
 	return a
 }
 
-func (a *Panel) Resources(resource ...resource.Resource[any]) *Panel {
+func (a *Panel) Resource(resource ...resource.ResourceInterface) *Panel {
 	for _, r := range resource {
 		a.resources[r.GetSlug()] = r
 	}
@@ -89,8 +89,8 @@ func (a *Panel) GetPath() string {
 	return a.path
 }
 
-func (a *Panel) GetResources() []resource.Resource[any] {
-	var resources []resource.Resource[any]
+func (a *Panel) GetResources() []resource.ResourceInterface {
+	var resources []resource.ResourceInterface
 	for _, r := range a.resources {
 		resources = append(resources, r)
 	}
