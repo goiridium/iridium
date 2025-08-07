@@ -2,7 +2,6 @@ package network
 
 import (
 	"context"
-	"fmt"
 	"github.com/asosick/iridium/core"
 	iridiumContext "github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/page"
@@ -40,7 +39,6 @@ func SetupRoutes[T any](resource resource.Resource[T], mux *http.ServeMux) {
 
 	for _, action := range resource.GetTable().Actions {
 		route := action.GetSlug()
-		fmt.Println(route)
 		mux.HandleFunc(route, action.HandleRegisterFunc)
 	}
 
