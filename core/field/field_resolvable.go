@@ -48,7 +48,7 @@ func (bf *BaseResolvableField[M, Context]) Resolve(context *context.FieldContext
 
 func (bf *BaseResolvableField[M, Context]) GetCurrentValueFromContext(context *context.FieldContext[M]) []string {
 	var currentValue []string
-	if val := context.Get(bf.GetKey()); val != nil {
+	if val := context.GetArr(bf.GetKey()); val != nil {
 		currentValue = val
 	} else {
 		currentValue = bf.DefaultValue.Get(context)
