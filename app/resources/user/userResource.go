@@ -80,15 +80,16 @@ func userResourceForm() *UserForm {
 				SetPrefixIcon("users"),
 			FormInput("email").SetLabel("Whatever").Required().SetLive(true),
 			FormGrid("personal-info").SetFields(
-				FormInput("email").SetLabelFn(func(ctx *FieldContext) string {
-					return "Email"
+				FormInput("phone").SetDefaultValueFn(func(ctx *FieldContext) string {
+					return "Jooooo"
 				}),
-				FormInput("Phone").SetDefaultValue(func(ctx *FieldContext) string {
-					ctx.Get("../Name")
-					return ""
-				}).SetLabel("Phone"),
+				FormInput("email").SetLabelFn(func(ctx *FieldContext) string {
+					return "aaaa"
+				}),
 			).SetFixedColumns(2),
-			FormInput("Active").SetLabel("joe4").SetDefaultValue(true),
+			FormInput("active").SetLabelFn(func(ctx *FieldContext) string {
+				return ctx.Get("name")[0]
+			}),
 		)
 }
 

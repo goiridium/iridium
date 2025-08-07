@@ -76,8 +76,15 @@ func (i *ResolvableInput[M, Context]) SetLabelFn(label func(ctx *context.FieldCo
 	return i
 }
 
-func (i *ResolvableInput[M, Context]) SetDefaultValue(value any) *ResolvableInput[M, Context] {
+func (i *ResolvableInput[M, Context]) SetDefaultValue(value string) *ResolvableInput[M, Context] {
 	util.SetFieldValue(&i.DefaultValue, value)
+	return i
+}
+
+func (i *ResolvableInput[M, Context]) SetDefaultValueFn(fn func(ctx *Context) string) *ResolvableInput[M, Context] {
+	util.SetFieldValue(&i.DefaultValue, func(ctx *Context) []string {
+		return []string{fn(ctx)}
+	})
 	return i
 }
 
