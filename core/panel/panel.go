@@ -1,4 +1,4 @@
-package core
+package panel
 
 import (
 	"github.com/asosick/iridium/core/page"
@@ -25,9 +25,9 @@ type Panel struct {
 	authMiddleware []func(next http.Handler) http.Handler
 }
 
-func NewPanel() Panel {
-	return Panel{
-		resources: make(map[string]resource.ResourceInterface),
+func NewPanel() *Panel {
+	return &Panel{
+		resources: make(map[string]resource.Resource[any]),
 		pages:     make(map[string]page.ResolvablePage),
 		path:      "admin",
 	}
@@ -46,7 +46,7 @@ func (a *Panel) Path(path string) *Panel {
 	return a
 }
 
-func (a *Panel) Resources(resource ...resource.ResourceInterface) *Panel {
+func (a *Panel) Resources(resource ...resource.Resource[any]) *Panel {
 	for _, r := range resource {
 		a.resources[r.GetSlug()] = r
 	}
@@ -83,4 +83,24 @@ func (a *Panel) SetThemePath(path string) *Panel {
 // Getters
 func (a *Panel) GetID() string {
 	return a.id
+}
+
+func (a *Panel) GetPath() string {
+	return a.path
+}
+
+func (a *Panel) GetResources() []resource.Resource[any] {
+	var resources []resource.Resource[any]
+	for _, r := range a.resources {
+		resources = append(resources, r)
+	}
+	return resources
+}
+
+func (a *Panel) GetPages() []page.ResolvablePage {
+	var pages []page.ResolvablePage
+	for _, p := range a.pages {
+		pages = append(pages, p)
+	}
+	return pages
 }

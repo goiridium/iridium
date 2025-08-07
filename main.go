@@ -6,16 +6,17 @@ import (
 	"github.com/asosick/iridium/app/models"
 	"github.com/asosick/iridium/core"
 	"github.com/asosick/iridium/core/driver/database"
+	"github.com/asosick/iridium/core/registry"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 )
 
 func main() {
 	initDB()
-	registry := core.Registry.RegisterPanels(
+	iridiumRegistry := registry.Registry.RegisterPanels(
 		*iridium.NewAdminPanel(),
 	)
-	registry.Run()
+	core.Run(iridiumRegistry)
 }
 func initDB() {
 	db, err := gorm.Open(sqlite.Open("gorm.db"), &gorm.Config{})

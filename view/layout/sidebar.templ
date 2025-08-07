@@ -1,11 +1,11 @@
 package layout
 
 import "github.com/asosick/iridium/view/utils"
-import "github.com/asosick/iridium/core"
+import "github.com/asosick/iridium/core/panel"
 import resourcePackage "github.com/asosick/iridium/core/resource"
 import "github.com/asosick/iridium/core/page"
 
-templ SideBar(panel *core.Panel) {
+templ SideBar(panel *panel.Panel) {
 	<aside id="sidebar" class="sidebar" data-side="left" data-sidebar-initialized="true" aria-hidden="false" :data-sidebar-state="showSideBar == false ? 'collapsed' : ''">
 		<nav aria-label="Sidebar navigation" x-data="{ currentPath: window.location.pathname }"
           x-init="
@@ -80,20 +80,20 @@ templ SideBar(panel *core.Panel) {
 	</aside>
 }
 
-templ ResourceSidebarLink(panel *core.Panel) {
+templ ResourceSidebarLink(panel *panel.Panel) {
 <ul>
-    for slug, resource := range panel.GetResources() {
+    for _, resource := range panel.GetResources() {
         <div x-data="{ open: false }">
             <li  class="mb-1 flex items-center justify-between space-x-2 cursor-pointer rounded">
                 <!-- Main link + toggle -->
                   <a class="flex items-center"
-                     href={ slug }
-                     :style={"currentPath === '" + slug + "' ? 'background-color: var(--sidebar-primary); color: var(--primary-foreground);' : ''"}
+                     href={ resource.GetSlug() }
+                     :style={"currentPath === '" + resource.GetSlug() + "' ? 'background-color: var(--sidebar-primary); color: var(--primary-foreground);' : ''"}
                      hx-boost="true"
                      hx-push-url="true"
                      hx-target="#content"
                      hx-swap="innerHTML"
-                     @click={"currentPath = '" + slug + "'"}
+                     @click={"currentPath = '" + resource.GetSlug() + "'"}
                   >
                       @utils.Icon(resource.GetIcon(), utils.IconProps{Size: "sm"})
                       <span>{resource.GetName()}</span>
@@ -121,14 +121,14 @@ templ ResourceSidebarLink(panel *core.Panel) {
                 >
                     if pageProvider, ok := resource.(resourcePackage.ResourcePageProvider[interface{}]); ok {
                         for _, page := range pageProvider.GetPages() {
-                            <a href={slug + "/" + page.GetSlug()}
+                            <a href={page.GetSlug() + "/" + page.GetSlug()}
                                class="block pl-1"
                                hx-boost="true"
-                               :style={"currentPath === '" + slug + "/" + page.GetSlug() + "' ? 'background-color: var(--sidebar-primary); color: var(--primary-foreground);' : ''"}
+                               :style={"currentPath === '" + page.GetSlug() + "/" + page.GetSlug() + "' ? 'background-color: var(--sidebar-primary); color: var(--primary-foreground);' : ''"}
                                hx-push-url="true"
                                hx-target="#content"
                                hx-swap="innerHTML"
-                                @click={"currentPath = '" + slug + "/" + page.GetSlug() + "'"}
+                                @click={"currentPath = '" + page.GetSlug() + "/" + page.GetSlug() + "'"}
 
                            >
                                 {page.GetName()}
@@ -142,7 +142,7 @@ templ ResourceSidebarLink(panel *core.Panel) {
 </ul>
 }
 
-templ PageSidebarLink(pages map[string]page.ResolvablePage){
+templ PageSidebarLink(pages []page.ResolvablePage){
     for _, page := range pages {
         <ul>
             <li>
