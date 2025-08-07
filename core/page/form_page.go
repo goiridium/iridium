@@ -4,6 +4,7 @@ import (
 	"github.com/asosick/iridium/core/action"
 	"github.com/asosick/iridium/core/driver"
 	"github.com/asosick/iridium/core/form"
+	"github.com/asosick/iridium/network/helpers"
 	"github.com/asosick/iridium/view/page"
 	"net/http"
 )
@@ -25,7 +26,7 @@ func (fp *FormPage[T]) ResolveActions(w http.ResponseWriter, r *http.Request) []
 
 func (fp *FormPage[T]) RegisterRoutes(mux *http.ServeMux) {
 	fp.Form.RegisterRoutes(mux)
-	mux.HandleFunc(fp.Slug, func(writer http.ResponseWriter, request *http.Request) {
+	helpers.RegisterRoute(mux, fp.Slug, func(writer http.ResponseWriter, request *http.Request) {
 		err := page.CrudContentPage(fp.Name, "", fp.ResolveActions(writer, request), fp.Form.Component(writer, request)).Render(request.Context(), writer)
 		if err != nil {
 			http.Error(writer, "Could not view page", 500)

@@ -6,6 +6,7 @@ import (
 	"github.com/asosick/iridium/core/page"
 	"github.com/asosick/iridium/core/panel"
 	"github.com/asosick/iridium/core/resource"
+	"github.com/asosick/iridium/network/helpers"
 	"github.com/asosick/iridium/network/request"
 	"github.com/asosick/iridium/view/components/table"
 	"github.com/asosick/iridium/view/layout"
@@ -24,29 +25,19 @@ func PanelRoutes(a *panel.Panel, mux *http.ServeMux) {
 	})
 }
 
-func SetupResourceRoutes[T any](resource resource.Resource[T], mux *http.ServeMux) {
-	// Register user resource
-	// Setup routes for each resource
-
-	// List page
-	mux.HandleFunc(resource.GetSlug(), handleList(resource))
-	mux.HandleFunc(resource.GetSlug()+"/table", handleTableData(resource))
-	mux.HandleFunc(resource.GetSlug()+"/table/row", handleTableRows(resource))
-	//// Create page
-	//mux.HandleFunc("/admin/"+slug+"/create", a.handleCreate(resource))
-	//// Edit page
-	//mux.HandleFunc("/admin/"+slug+"/edit/", a.handleEdit(resource))
-	//// View page
-	//mux.HandleFunc("/admin/"+resource.GetSlug()+"/{id}", handleView(resource))
+func SetupResourceRoutes[T any](resource resource.Resource[T], mux *http.ServeMux) resource.Resource[T] {
+	helpers.RegisterRoute(mux, resource.GetSlug(), handleList(resource))
+	helpers.RegisterRoute(mux, resource.GetSlug()+"/table", handleTableData(resource))
+	helpers.RegisterRoute(mux, resource.GetSlug()+"/table/row", handleTableRows(resource))
 
 	for _, action := range resource.GetTable().Actions {
 		route := action.GetSlug()
-		mux.HandleFunc(route, action.HandleRegisterFunc)
+		helpers.RegisterRoute(mux, route, action.HandleRegisterFunc)
 	}
 
 	for _, action := range resource.GetHeaderActions() {
 		route := action.GetSlug()
-		mux.HandleFunc(route, action.HandleRegisterFunc)
+		helpers.RegisterRoute(mux, route, action.HandleRegisterFunc)
 	}
 
 	for _, page := range resource.GetPages() {
@@ -70,6 +61,7 @@ func SetupResourceRoutes[T any](resource resource.Resource[T], mux *http.ServeMu
 		//	})
 		//}
 	}
+	return resource
 }
 
 func SetupPageRoute(page page.ResolvablePage, mux *http.ServeMux) {
