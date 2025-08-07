@@ -33,7 +33,7 @@ func NewUserResource() UserResource {
 				ctx.HXRedirect("/admin/users/create")
 			}).SetLabel(func(ctx *RecordActionContext) string {
 				return "Create"
-			}).SetStyle(fields.ButtonStyleOutline).SetIcon("calendar"),
+			}).SetStyle(fields.ButtonStyleOutline).SetIcon("calendar").SetRequiresConfirmation(true).SetConfirmation("Are you sure?"),
 		)
 	r.SetPages(*r.NewViewPage(), *r.NewCreatePage(), *r.NewEditPage())
 	return r
