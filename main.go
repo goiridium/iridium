@@ -1,62 +1,21 @@
 package main
 
 import (
-	"errors"
 	"fmt"
-	"github.com/asosick/iridium/app"
+	"github.com/asosick/iridium/app/iridium"
 	"github.com/asosick/iridium/app/models"
-	"github.com/asosick/iridium/app/resources/user"
 	"github.com/asosick/iridium/core"
 	"github.com/asosick/iridium/core/driver/database"
-	"github.com/asosick/iridium/core/page"
-	"github.com/asosick/iridium/network"
-	"github.com/asosick/iridium/network/middleware"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
-	"net/http"
-	"os"
 )
 
 func main() {
 	initDB()
-
-	mux := http.NewServeMux()
-
-	panel := core.NewPanel()
-	network.GeneralRoutes(panel, mux)
-
-	p := user.NewUserResource()
-	appointmentResource := app.NewAppointmentResource()
-	panel.RegisterResource(
-		user.NewUserResource(),
+	registry := core.Registry.RegisterPanels(
+		*iridium.NewAdminPanel(),
 	)
-	panel.RegisterResource(
-		appointmentResource,
-	)
-	panel.RegisterPage(
-		app.GeneralPage(),
-	)
-	core.Registry.RegisterPanel(*panel)
-
-	network.SetupRoutes(p, mux)
-	network.SetupRoutes(appointmentResource, mux)
-	network.SetupPageRoutes(panel.GetPages(), mux)
-
-	loginPage := app.NewLoginPage()
-	loginPage.RegisterRoutes(mux)
-	network.SetupExternalPages(map[string]page.ResolvablePage{
-		"login": loginPage,
-	}, mux)
-	//network.SetupRoutes(panel, mux)
-
-	fmt.Println("Listening on :3333")
-	err := http.ListenAndServe(":3333", middleware.Spa(mux))
-	if errors.Is(err, http.ErrServerClosed) {
-		fmt.Printf("server closed\n")
-	} else if err != nil {
-		fmt.Printf("error starting server: %s\n", err)
-		os.Exit(1)
-	}
+	registry.Run()
 }
 func initDB() {
 	db, err := gorm.Open(sqlite.Open("gorm.db"), &gorm.Config{})

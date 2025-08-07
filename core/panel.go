@@ -3,52 +3,84 @@ package core
 import (
 	"github.com/asosick/iridium/core/page"
 	"github.com/asosick/iridium/core/resource"
+	"net/http"
+)
+
+type NavigationStyle string
+
+const (
+	NavTop                  NavigationStyle = "top"
+	NavSide                 NavigationStyle = "side"
+	NavSideFullyCollapsable NavigationStyle = "side-full-collapsable"
 )
 
 type Panel struct {
-	resources map[string]resource.ResourceInterface
-	pages     map[string]page.ResolvablePage
-	slug      string
+	id             string
+	path           string
+	resources      map[string]resource.Resource[any]
+	pages          map[string]page.ResolvablePage
+	themePath      string
+	navStyle       NavigationStyle
+	middleWare     []func(next http.Handler) http.Handler
+	authMiddleware []func(next http.Handler) http.Handler
 }
 
-func NewPanel() *Panel {
-	return &Panel{
+func NewPanel() Panel {
+	return Panel{
 		resources: make(map[string]resource.ResourceInterface),
 		pages:     make(map[string]page.ResolvablePage),
-		slug:      "admin",
+		path:      "admin",
 	}
 }
 
-func (a *Panel) RegisterResource(resource resource.ResourceInterface) *Panel {
-	a.resources[resource.GetSlug()] = resource
+func (a *Panel) ID(id string) *Panel {
+	a.id = id
 	return a
 }
 
-func (a *Panel) RegisterResources(resource ...resource.ResourceInterface) *Panel {
+func (a *Panel) Path(path string) *Panel {
+	if path[0] != '/' {
+		path = "/" + path
+	}
+	a.path = path
+	return a
+}
+
+func (a *Panel) Resources(resource ...resource.ResourceInterface) *Panel {
 	for _, r := range resource {
 		a.resources[r.GetSlug()] = r
 	}
 	return a
 }
 
-func (a *Panel) GetPages() map[string]page.ResolvablePage {
-	return a.pages
-}
-
-func (a *Panel) RegisterPage(page page.ResolvablePage) *Panel {
-	a.pages[page.GetSlug()] = page
+func (a *Panel) Pages(page ...page.ResolvablePage) *Panel {
+	for _, p := range page {
+		a.pages[p.GetSlug()] = p
+	}
 	return a
 }
 
-func (a *Panel) GetResources() map[string]resource.ResourceInterface {
-	return a.resources
-}
-
-func (a *Panel) GetSlug() string {
-	return a.slug
-}
-
-func (a *Panel) SetSlug(slug string) *Panel {
-	a.slug = slug
+func (a *Panel) NavStyle(style NavigationStyle) *Panel {
+	a.navStyle = style
 	return a
+}
+
+func (a *Panel) Middleware(middleware ...func(next http.Handler) http.Handler) *Panel {
+	a.middleWare = middleware
+	return a
+}
+
+func (a *Panel) AuthMiddleware(middleware ...func(next http.Handler) http.Handler) *Panel {
+	a.authMiddleware = middleware
+	return a
+}
+
+func (a *Panel) SetThemePath(path string) *Panel {
+	a.themePath = path
+	return a
+}
+
+// Getters
+func (a *Panel) GetID() string {
+	return a.id
 }

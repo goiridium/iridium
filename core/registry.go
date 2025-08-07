@@ -1,7 +1,12 @@
 package core
 
 import (
-	"sync"
+	"errors"
+	"fmt"
+	"github.com/asosick/iridium/network"
+	"github.com/asosick/iridium/network/middleware"
+	"net/http"
+	"os"
 )
 
 var Registry = &BaseRegistry{
@@ -10,45 +15,44 @@ var Registry = &BaseRegistry{
 
 type BaseRegistry struct {
 	panels []Panel
-	mu     sync.RWMutex // Add mutex for thread safety
 }
 
-func GetRegistry() *BaseRegistry {
-	return Registry
+func (br *BaseRegistry) RegisterPanels(panel ...Panel) *BaseRegistry {
+	br.panels = panel
+	return br
 }
 
-// Thread-safe methods
-func (r *BaseRegistry) GetPanels() []Panel {
-	r.mu.RLock()
-	defer r.mu.RUnlock()
-
-	// Return a copy to prevent external modification
-	panels := make([]Panel, len(r.panels))
-	copy(panels, r.panels)
-	return panels
+func (br *BaseRegistry) GetPanels() []Panel {
+	return br.panels
 }
 
-func (r *BaseRegistry) RegisterPanel(panel Panel) *BaseRegistry {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-
-	r.panels = append(r.panels, panel)
-	return r
-}
-
-func (r *BaseRegistry) GetPanelSlugs() []string {
-	slugs := make([]string, 0)
-	for _, panel := range r.panels {
-		slugs = append(slugs, panel.GetSlug())
-	}
-	return slugs
-}
-
-func (r *BaseRegistry) GetPanelBySlug(find string) (*Panel, bool) {
-	for _, panel := range r.panels {
-		if find == panel.GetSlug() {
-			return &panel, true
+func (br *BaseRegistry) GetPanel(name string) *Panel {
+	for _, p := range br.panels {
+		if name == p.GetID() {
+			return &p
 		}
 	}
-	return nil, false
+	return nil
+}
+
+func (br *BaseRegistry) Run() {
+	mux := http.NewServeMux()
+	network.GeneralRoutes(mux)
+	for _, panel := range br.panels {
+		network.PanelRoutes(&panel, mux)
+		for _, r := range panel.resources {
+			network.SetupResourceRoutes(r, mux)
+		}
+		for _, p := range panel.pages {
+			network.SetupPageRoute(p, mux)
+		}
+	}
+	fmt.Println("Listening on :3333")
+	err := http.ListenAndServe(":3333", middleware.Spa(mux))
+	if errors.Is(err, http.ErrServerClosed) {
+		fmt.Printf("server closed\n")
+	} else if err != nil {
+		fmt.Printf("error starting server: %s\n", err)
+		os.Exit(1)
+	}
 }
