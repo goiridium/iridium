@@ -79,7 +79,7 @@ func (fp *ConcreteForm[T]) RunLiveCallback() http.HandlerFunc {
 			http.Error(w, "Could not get form data", 500)
 			return
 		}
-		fields := fp.Form.Resolve(ctx.Model, w, ctx.Request, data.Values)
+		fields := fp.Form.ResolveWithoutValidation(ctx.Model, w, ctx.Request, data.Values)
 		concreteForm := form.NewConcreteForm[T](fields, fp.ActionRoute)
 		concreteForm.Component().Render(ctx.Request.Context(), ctx.Writer)
 	}
