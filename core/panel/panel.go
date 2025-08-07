@@ -104,3 +104,7 @@ func (a *Panel) GetPages() []page.ResolvablePage {
 	}
 	return pages
 }
+
+func (a *Panel) GetNavStyle() NavigationStyle {
+	return a.navStyle
+}
