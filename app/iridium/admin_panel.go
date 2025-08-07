@@ -10,13 +10,13 @@ import (
 )
 
 func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
-	return panel.NewPanel().
+	return panel.NewPanel(mux).
 		ID("admin").
 		Path("admin").
-		Resource(
-			network.SetupResourceRoutes(user.NewUserResource(), mux),
-			network.SetupResourceRoutes(app.NewAppointmentResource(), mux),
-		).
+		ResourceFn(func(mux *http.ServeMux) {
+			network.SetupResourceRoutes(user.NewUserResource(), mux)
+			network.SetupResourceRoutes(user.NewUserResource(), mux)
+		}).
 		Pages(
 			app.NewLoginPage(),
 			app.GeneralPage(),
