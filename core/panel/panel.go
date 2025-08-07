@@ -108,3 +108,11 @@ func (a *Panel) GetPages() []page.ResolvablePage {
 func (a *Panel) GetNavStyle() NavigationStyle {
 	return a.navStyle
 }
+
+func (a *Panel) GetMiddleWare() []func(next http.Handler) http.Handler {
+	return a.middleWare
+}
+
+func (a *Panel) GetAuthMiddleware() []func(next http.Handler) http.Handler {
+	return a.authMiddleware
+}
