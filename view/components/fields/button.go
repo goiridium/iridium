@@ -7,9 +7,9 @@ import (
 
 type Button struct {
 	field.BaseConcreteField
-	style ButtonStyle
-	size  ButtonSize
-	icon  string
+	Style ButtonStyle
+	Size  ButtonSize
+	Icon  string
 }
 
 type ButtonStyle string
@@ -43,8 +43,8 @@ func NewButton(name string) *Button {
 			Name:  name,
 			Label: name,
 		},
-		style: ButtonStylePrimary,
-		size:  ButtonSizeSmall,
+		Style: ButtonStylePrimary,
+		Size:  ButtonSizeSmall,
 	}
 }
 
@@ -54,12 +54,12 @@ func (b *Button) SetLabel(m string) *Button {
 }
 
 func (b *Button) SetIcon(i string) *Button {
-	b.icon = i
+	b.Icon = i
 	return b
 }
 
 func (b *Button) SetStyle(s ButtonStyle) *Button {
-	b.style = s
+	b.Style = s
 	return b
 }
 
@@ -69,7 +69,7 @@ func (b *Button) IconButton() *Button {
 }
 
 func (b *Button) SetSize(size ButtonSize) *Button {
-	b.size = size
+	b.Size = size
 	return b
 }
 
@@ -81,9 +81,11 @@ func (b *Button) SetValue(value string) *Button {
 func (b *Button) GetCSSStyle() string {
 	sb := strings.Builder{}
 	sb.WriteString("btn")
-	sb.WriteString("-" + b.size.String())
-	if b.style != ButtonStylePrimary {
-		sb.WriteString("-" + b.style.String())
+	if b.Size != "" {
+		sb.WriteString("-" + b.Size.String())
+	}
+	if b.Style != ButtonStylePrimary {
+		sb.WriteString("-" + b.Style.String())
 	}
 	return sb.String()
 }

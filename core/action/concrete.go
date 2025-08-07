@@ -1,6 +1,7 @@
 package action
 
 import (
+	"fmt"
 	"github.com/a-h/templ"
 	"github.com/asosick/iridium/core/field"
 	"github.com/asosick/iridium/view/components/fields"
@@ -23,6 +24,7 @@ type ConcreteAction[Context any] struct {
 	Slug                 string
 	Url                  string
 	Color                string
+	Style                fields.ButtonStyle
 	Confirmation         string
 	Visible              bool
 	RequiresConfirmation bool
@@ -61,10 +63,15 @@ func (a *ConcreteAction[Context]) Component() templ.Component {
 			Name:  a.Name,
 			Label: a.Label,
 			Attributes: map[string]any{
-				"hx-post":    a.Url,
+				"hx-post":    a.Slug,
+				"hx-swap":    "none",
 				"hx-confirm": a.Confirmation,
 			},
 		},
+		Icon:  a.Icon,
+		Style: a.Style,
 	}
+
+	fmt.Println(a.Style)
 	return a.button.Component()
 }

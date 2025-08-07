@@ -9,6 +9,7 @@ import (
 	"github.com/asosick/iridium/core/driver/drivers"
 	"github.com/asosick/iridium/core/notification"
 	"github.com/asosick/iridium/core/table"
+	"github.com/asosick/iridium/view/components/fields"
 	"github.com/asosick/iridium/view/components/filters"
 	"gorm.io/gorm"
 )
@@ -21,7 +22,7 @@ func NewUserResource() UserResource {
 		SetTable(*userResourceTable()).
 		SetForm(*userResourceForm()).
 		SetHeaderActions(
-			RecordAction("CreateRedirect").SetHandler(func(ctx *RecordActionContext) {
+			RecordAction("create").SetHandler(func(ctx *RecordActionContext) {
 				notification.Notify(ctx.Writer, &notification.Notification{
 					Title:       "User Created",
 					Type:        "info",
@@ -30,9 +31,9 @@ func NewUserResource() UserResource {
 					Position:    "bottom-right",
 				})
 				ctx.HXRedirect("/admin/users/create")
-			}).SetLabel(func(ctx *context.ActionContext) string {
+			}).SetLabel(func(ctx *RecordActionContext) string {
 				return "Create"
-			}),
+			}).SetStyle(fields.ButtonStyleOutline).SetIcon("calendar"),
 		)
 	r.SetPages(*r.NewViewPage(), *r.NewCreatePage(), *r.NewEditPage())
 	return r
@@ -58,7 +59,7 @@ func userResourceTable() *UserTable {
 	).SetActions(
 		RecordAction("Joe").SetLabel("Joe").SetHandler(func(ctx *RecordActionContext) {
 			notification.Notify(ctx.Writer, notification.NewNotification("Success").SetType(notification.Danger).SetPosition(notification.BottomLeft))
-		}),
+		}).SetStyle(fields.ButtonStyleDestructive).SetIcon("users"),
 		Action("Joe2").SetLabel("Harry").SetHandler(func(ctx *context.ActionContext) {
 			notification.Notify(ctx.Writer, &notification.Notification{
 				Title:    "User Created",
