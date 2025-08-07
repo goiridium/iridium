@@ -14,13 +14,13 @@ type FieldLayout interface {
 type Field interface {
 	Component() templ.Component
 	GetColumnSpan() map[string]int
-	GetDefaultValue() string // And this one for getting the value
-	SetDefaultValue(defaultValue string) *BaseConcreteField
+	GetDefaultValue() []string // And this one for getting the value
+	SetDefaultValue(defaultValue []string) *BaseConcreteField
 	SetDisabled(disabled bool) *BaseConcreteField
 	IsDisabled() bool
 	GetLabel() string
 	GetName() string
-	GetValue() string
+	GetValue() []string
 	HasFailedValidation() bool
 	GetValidationMessage() string
 	GetAttributes() templ.Attributes
@@ -34,10 +34,10 @@ type FormField interface {
 
 type ResolvableField[Context any] interface {
 	GetKey() string
-	Validate(context *Context) (bool, string, string)
+	Validate(context *Context) (bool, []string, string)
 	Resolve(context *Context, withValidation bool) Field
 	Component(context *Context) templ.Component
-	IGetDefaultValue() string
+	IGetDefaultValue() []string
 }
 
 type ResolvableFormField[Context any] interface {
