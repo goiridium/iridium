@@ -18,9 +18,9 @@ func GeneralRoutes(mux *http.ServeMux) {
 	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("./static"))))
 }
 
-func PanelRoutes(a *panel.Panel, mux *http.ServeMux) {
+func PanelRoutes(p *panel.Panel, mux *http.ServeMux) {
 	mux.HandleFunc("/admin", func(w http.ResponseWriter, r *http.Request) {
-		root := layout.AppRoot(a, page2.Dashboard())
+		root := layout.AppRoot(p, page2.Dashboard())
 		root.Render(context.Background(), w)
 	})
 }
