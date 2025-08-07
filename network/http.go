@@ -13,16 +13,18 @@ import (
 	"net/http"
 )
 
-func GeneralRoutes(a *core.Panel, mux *http.ServeMux) {
+func GeneralRoutes(mux *http.ServeMux) {
 	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("./static"))))
+}
 
+func PanelRoutes(a *core.Panel, mux *http.ServeMux) {
 	mux.HandleFunc("/admin", func(w http.ResponseWriter, r *http.Request) {
 		root := layout.AppRoot(a, page2.Dashboard())
 		root.Render(context.Background(), w)
 	})
 }
 
-func SetupRoutes[T any](resource resource.Resource[T], mux *http.ServeMux) {
+func SetupResourceRoutes(resource resource.Resource[any], mux *http.ServeMux) {
 	// Register user resource
 	// Setup routes for each resource
 
@@ -70,17 +72,15 @@ func SetupRoutes[T any](resource resource.Resource[T], mux *http.ServeMux) {
 	}
 }
 
-func SetupPageRoutes(pages map[string]page.ResolvablePage, mux *http.ServeMux) {
-	for _, p := range pages {
-		mux.HandleFunc(p.GetSlug(), func(w http.ResponseWriter, r *http.Request) {
-			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			err := p.Component(w, r).Render(r.Context(), w)
-			if err != nil {
-				http.Error(w, "Failed to render page", 400)
-				return
-			}
-		})
-	}
+func SetupPageRoute(page page.ResolvablePage, mux *http.ServeMux) {
+	mux.HandleFunc(page.GetSlug(), func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		err := page.Component(w, r).Render(r.Context(), w)
+		if err != nil {
+			http.Error(w, "Failed to render page", 400)
+			return
+		}
+	})
 }
 
 func SetupExternalPages(pages map[string]page.ResolvablePage, mux *http.ServeMux) {
