@@ -19,7 +19,7 @@ type ResolvedInput struct {
 }
 
 type ResolvableInput[M any, Context context.FieldContext[M]] struct {
-	field.BaseResolvableFormField[M, context.FieldContext[M]]
+	field.BaseResolvableFormField[M, context.FieldContext[M], string]
 	text        util.Resolvable[context.FieldContext[M], string]
 	action      util.Resolvable[context.FieldContext[M], func()]
 	description util.Resolvable[context.FieldContext[M], string]
@@ -31,8 +31,8 @@ type ResolvableInput[M any, Context context.FieldContext[M]] struct {
 // Change this to return a pointer
 func NewFormInput[M any](name string) *ResolvableInput[M, context.FieldContext[M]] {
 	return &ResolvableInput[M, context.FieldContext[M]]{
-		BaseResolvableFormField: field.BaseResolvableFormField[M, context.FieldContext[M]]{
-			BaseResolvableField: field.BaseResolvableField[M, context.FieldContext[M]]{
+		BaseResolvableFormField: field.BaseResolvableFormField[M, context.FieldContext[M], string]{
+			BaseResolvableField: field.BaseResolvableField[M, context.FieldContext[M], string]{
 				Name:  name,
 				Label: util.Resolvable[context.FieldContext[M], string]{StaticValue: name, IsStatic: true},
 			},

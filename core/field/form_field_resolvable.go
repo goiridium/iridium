@@ -8,8 +8,8 @@ import (
 	"strings"
 )
 
-type BaseResolvableFormField[M any, Context context.FieldContext[M]] struct {
-	BaseResolvableField[M, Context]
+type BaseResolvableFormField[M any, Context context.FieldContext[M], ValType any] struct {
+	BaseResolvableField[M, Context, ValType]
 	formRoute string
 	Live      util.Resolvable[context.FieldContext[M], bool]
 	Debounce  util.Resolvable[context.FieldContext[M], string]
@@ -23,11 +23,11 @@ type BaseResolvableFormField[M any, Context context.FieldContext[M]] struct {
 //	}
 //}
 
-func (bf *BaseResolvableFormField[M, Context]) ISetFormRoute(route string) {
+func (bf *BaseResolvableFormField[M, Context, ValType]) ISetFormRoute(route string) {
 	bf.formRoute = route
 }
 
-func (bf *BaseResolvableFormField[M, Context]) Resolve(context *context.FieldContext[M], withValidation bool) BaseConcreteFormField {
+func (bf *BaseResolvableFormField[M, Context, ValType]) Resolve(context *context.FieldContext[M], withValidation bool) BaseConcreteFormField {
 	bcff := BaseConcreteFormField{
 		BaseConcreteField: bf.BaseResolvableField.Resolve(context, withValidation),
 		Live:              bf.Live.Get(context),
@@ -37,7 +37,7 @@ func (bf *BaseResolvableFormField[M, Context]) Resolve(context *context.FieldCon
 	return bcff
 }
 
-func (bf *BaseResolvableFormField[M, Context]) Validate(context *context.FieldContext[M]) (bool, string, string) {
+func (bf *BaseResolvableFormField[M, Context, ValType]) Validate(context *context.FieldContext[M]) (bool, ValType, string) {
 	value := bf.GetCurrentValueFromContext(context)
 
 	var passed = true
@@ -53,7 +53,7 @@ func (bf *BaseResolvableFormField[M, Context]) Validate(context *context.FieldCo
 	return passed, value, validationMessage
 }
 
-func (bf *BaseResolvableFormField[M, Context]) generateAttributes(context *context.FieldContext[M]) map[string]any {
+func (bf *BaseResolvableFormField[M, Context, ValType]) generateAttributes(context *context.FieldContext[M]) map[string]any {
 	var att = map[string]any{}
 	if bf.Live.Get(context) == true {
 		fmt.Println(context.Request.URL.Path)
