@@ -21,10 +21,10 @@ type LoginInfo struct {
 }
 
 func NewLoginPage() *LoginPage {
-	form := Form("/login-form").SetFields(
+	form := Form("/login/form").SetFields(
 		Input("Hello").SetLabelFn(func(ctx *FormContext) string {
 			return fmt.Sprintf("%d", rand.Int())
-		}),
+		}).Required().SetLive(true),
 	)
 	//	fields.NewFormInput[LoginInfo]("Email").SetRules(
 	//		rules.Required[LoginInfo](),
