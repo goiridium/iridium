@@ -7,34 +7,34 @@ import (
 	"github.com/asosick/iridium/core/util"
 )
 
-type BaseResolvableField[M any, Context context.FieldContext[M], ValType string] struct {
+type BaseResolvableField[M any, Context context.FieldContext[M], ValType any] struct {
 	Name            string
-	Value           util.Resolvable[context.FieldContext[M], string]
+	Value           util.Resolvable[context.FieldContext[M], ValType]
 	Label           util.Resolvable[context.FieldContext[M], string]
 	ColumnSpan      util.Resolvable[context.FieldContext[M], map[string]int]
-	DefaultValue    util.Resolvable[context.FieldContext[M], string]
+	DefaultValue    util.Resolvable[context.FieldContext[M], ValType]
 	Disabled        util.Resolvable[context.FieldContext[M], bool]
-	ValidationFuncs []func(ctx *context.FieldContext[M], value string) (bool, string)
+	ValidationFuncs []func(ctx *context.FieldContext[M], value ValType) (bool, string)
 	Attributes      util.Resolvable[context.FieldContext[M], templ.Attributes]
 }
 
-func (bf *BaseResolvableField[M, Context]) GetKey() string {
+func (bf *BaseResolvableField[M, Context, ValType]) GetKey() string {
 	return bf.Name
 }
 
-func (bf *BaseResolvableField[M, Context]) IGetDefaultValue() string {
+func (bf *BaseResolvableField[M, Context, ValType]) IGetDefaultValue() string {
 	return bf.DefaultValue.Get(nil)
 }
 
-func (bf *BaseResolvableField[M, Context]) Resolve(context *context.FieldContext[M], withValidation bool) BaseConcreteField {
+func (bf *BaseResolvableField[M, Context, ValType]) Resolve(context *context.FieldContext[M], withValidation bool) BaseConcreteField {
 	currentValue := bf.GetCurrentValueFromContext(context)
 
 	bcf := BaseConcreteField{
 		Name:         bf.Name,
-		Value:        currentValue,
+		Value:        ConvertValueToStringArray(currentValue),
 		Label:        bf.Label.Get(context),
 		columnSpan:   bf.ColumnSpan.Get(context),
-		DefaultValue: bf.DefaultValue.Get(context),
+		DefaultValue: ConvertValueToStringArray(bf.DefaultValue.Get(context)),
 		Disabled:     bf.Disabled.Get(context),
 		Attributes:   bf.Attributes.Get(context),
 	}
@@ -46,17 +46,28 @@ func (bf *BaseResolvableField[M, Context]) Resolve(context *context.FieldContext
 	return bcf
 }
 
-func (bf *BaseResolvableField[M, Context]) GetCurrentValueFromContext(context *context.FieldContext[M]) string {
-	var currentValue string
+func ConvertValueToStringArray(value any) []string {
+	switch v := value.(type) {
+	case []string:
+		return v
+	case string:
+		return []string{v}
+	default:
+		return []string{fmt.Sprint(v)}
+	}
+}
+
+func (bf *BaseResolvableField[M, Context, ValType]) GetCurrentValueFromContext(context *context.FieldContext[M]) ValType {
+	var currentValue ValType
 	if val := context.Get(bf.GetKey()); val != nil {
-		currentValue = fmt.Sprintf("%v", val)
+		currentValue = val.(ValType)
 	} else {
 		currentValue = bf.DefaultValue.Get(context)
 	}
 	return currentValue
 }
 
-func (bf *BaseResolvableField[M, Context]) Validate(context *context.FieldContext[M]) (bool, string, string) {
+func (bf *BaseResolvableField[M, Context, ValType]) Validate(context *context.FieldContext[M]) (bool, string, string) {
 	value := bf.GetCurrentValueFromContext(context)
 
 	var passed = true
