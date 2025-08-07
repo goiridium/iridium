@@ -3,6 +3,7 @@ package core
 import (
 	"errors"
 	"fmt"
+	"github.com/asosick/iridium/core/panel"
 	"github.com/asosick/iridium/core/registry"
 	"github.com/asosick/iridium/network"
 	"github.com/asosick/iridium/network/middleware"
@@ -22,5 +23,11 @@ func Run(mux *http.ServeMux, registry *registry.BaseRegistry) {
 	} else if err != nil {
 		fmt.Printf("error starting server: %s\n", err)
 		os.Exit(1)
+	}
+}
+
+func applyMiddleware(mux *http.ServeMux, p panel.Panel) {
+	for _, middleware := range p.GetAuthMiddleware() {
+
 	}
 }
