@@ -4,16 +4,18 @@ import (
 	"github.com/asosick/iridium/app"
 	"github.com/asosick/iridium/app/resources/user"
 	"github.com/asosick/iridium/core/panel"
+	"github.com/asosick/iridium/network"
 	"github.com/asosick/iridium/network/middleware"
+	"net/http"
 )
 
-func NewAdminPanel() *panel.Panel {
+func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 	return panel.NewPanel().
 		ID("admin").
 		Path("admin").
 		Resource(
-			user.NewUserResource(),
-			app.NewAppointmentResource(),
+			network.SetupResourceRoutes(user.NewUserResource(), mux),
+			network.SetupResourceRoutes(app.NewAppointmentResource(), mux),
 		).
 		Pages(
 			app.NewLoginPage(),

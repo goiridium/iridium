@@ -125,7 +125,7 @@ func (fp *ConcreteForm[T]) Component(writer http.ResponseWriter, req *http.Reque
 }
 
 func (fp *ConcreteForm[T]) RegisterRoutes(mux *http.ServeMux) {
-	mux.HandleFunc(fp.Route, fp.RunRoute())
-	mux.HandleFunc(fp.LiveRoute, fp.RunLiveCallback())
-	mux.HandleFunc(fp.ActionRoute, fp.RunActionCallback())
+	helpers.RegisterRoute(mux, fp.Route, fp.RunRoute())
+	helpers.RegisterRoute(mux, fp.LiveRoute, fp.RunLiveCallback())
+	helpers.RegisterRoute(mux, fp.ActionRoute, fp.RunActionCallback())
 }

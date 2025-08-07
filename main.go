@@ -9,14 +9,16 @@ import (
 	"github.com/asosick/iridium/core/registry"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
+	"net/http"
 )
 
 func main() {
 	initDB()
+	mux := http.NewServeMux()
 	iridiumRegistry := registry.Registry.RegisterPanels(
-		*iridium.NewAdminPanel(),
+		*iridium.NewAdminPanel(mux),
 	)
-	core.Run(iridiumRegistry)
+	core.Run(mux, iridiumRegistry)
 }
 func initDB() {
 	db, err := gorm.Open(sqlite.Open("gorm.db"), &gorm.Config{})
