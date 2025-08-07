@@ -18,9 +18,9 @@ func Run(registry *registry.BaseRegistry) {
 		for _, r := range p.GetResources() {
 			network.SetupResourceRoutes(r, mux)
 		}
-		for _, p := range p.GetPages() {
-			network.SetupPageRoute(p, mux)
-		}
+		//for _, p := range p.GetPages() {
+		//	network.SetupPageRoute(p, mux)
+		//}
 	}
 	fmt.Println("Listening on :3333")
 	err := http.ListenAndServe(":3333", middleware.Spa(mux))
