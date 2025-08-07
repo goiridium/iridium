@@ -56,7 +56,8 @@ func (r *BaseResource[T]) NewViewPage() *page.FormPage[T] {
 	return r.NewResourcePage("View",
 		r.GetSlug()+"/{id}/view",
 		func(ctx context.FormSubmitContext[T], data url.Values) {
-			fmt.Println(data)
+			notification.Notify(ctx.Writer, notification.NewNotification("Created "+r.GetName()).SetType(notification.Success))
+			ctx.HXRedirect("/admin/users")
 		},
 		func(ctx context.FormSubmitContext[T]) url.Values {
 			data, err := r.driver.FindByIDRaw(ctx.Request.PathValue("id"))
