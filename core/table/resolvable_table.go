@@ -1,6 +1,7 @@
 package table
 
 import (
+	"fmt"
 	"github.com/asosick/iridium/core/action"
 	"github.com/asosick/iridium/core/collections"
 	"github.com/asosick/iridium/core/context"
@@ -43,6 +44,10 @@ func (rt *ResolvableTable[M]) SetBulkActions(actions ...action.IResolvableAction
 }
 
 func (rt *ResolvableTable[M]) SetActions(actions ...action.IResolvableAction) *ResolvableTable[M] {
+	for _, a := range actions {
+		a.ISetSlug(rt.Slug + "/action/" + a.GetName())
+		fmt.Println(a.GetSlug())
+	}
 	rt.Actions = actions
 	return rt
 }

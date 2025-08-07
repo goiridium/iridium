@@ -3,12 +3,14 @@ package action
 import (
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/util"
+	"github.com/asosick/iridium/view/components/fields"
 	"net/http"
 )
 
 type IResolvableAction interface {
 	GetName() string
 	GetSlug() string
+	ISetSlug(slug string)
 	Resolve(w http.ResponseWriter, r *http.Request) IConcreteAction
 	HandleRegisterFunc(w http.ResponseWriter, r *http.Request)
 }
@@ -21,7 +23,7 @@ type ResolvableAction[Context any] struct {
 	url   util.Resolvable[Context, string]
 	//method                   util.Resolvable[Context, string]
 	confirmation             util.Resolvable[Context, string]
-	color                    util.Resolvable[Context, string]
+	style                    util.Resolvable[Context, fields.ButtonStyle]
 	visible                  util.Resolvable[Context, bool]
 	doesRequiresConfirmation util.Resolvable[Context, bool]
 	handlerFunc              func(ctx *Context)
@@ -41,7 +43,7 @@ func (a *ResolvableAction[Context]) Resolve(w http.ResponseWriter, r *http.Reque
 		Icon:                 a.icon.Get(ctx),
 		Slug:                 a.slug,
 		Url:                  a.url.Get(ctx),
-		Color:                a.color.Get(ctx),
+		Style:                a.style.Get(ctx),
 		Confirmation:         a.confirmation.Get(ctx),
 		Visible:              a.visible.Get(ctx),
 		RequiresConfirmation: a.doesRequiresConfirmation.Get(ctx),
@@ -67,6 +69,10 @@ func (a *ResolvableAction[Context]) SetHandler(
 ) *ResolvableAction[Context] {
 	a.handlerFunc = f
 	return a
+}
+
+func (a *ResolvableAction[Context]) ISetSlug(value string) {
+	a.slug = value
 }
 
 func (a *ResolvableAction[Context]) SetLabel(value any) *ResolvableAction[Context] {
@@ -99,8 +105,8 @@ func (a *ResolvableAction[Context]) SetConfirmation(value any) *ResolvableAction
 	return a
 }
 
-func (a *ResolvableAction[Context]) SetColor(value any) *ResolvableAction[Context] {
-	util.SetFieldValue(&a.color, value)
+func (a *ResolvableAction[Context]) SetStyle(value any) *ResolvableAction[Context] {
+	util.SetFieldValue(&a.style, value)
 	return a
 }
 
@@ -150,8 +156,8 @@ func (a *ResolvableAction[Context]) GetConfirmation(ctx *Context) string {
 	return a.confirmation.Get(ctx)
 }
 
-func (a *ResolvableAction[Context]) GetColor(ctx *Context) string {
-	return a.color.Get(ctx)
+func (a *ResolvableAction[Context]) GetColor(ctx *Context) fields.ButtonStyle {
+	return a.style.Get(ctx)
 }
 
 func (a *ResolvableAction[Context]) GetVisible(ctx *Context) bool {

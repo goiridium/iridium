@@ -20,8 +20,7 @@ templ CRUDContent[T any](config CRUDPage[T]){
                 <div class="flex gap-2">
                 <!--                     for _, action := range config.Actions { -->
                     for _, action := range config.Actions {
-                        <!-- <button class="btn btn-primary" hx-post={"/admin/users/1/" + action.GetSlug()}>{action.GetLabel()}</button> -->
-                        <button class="btn btn-primary" hx-post={"/admin/users/"+action.GetSlug()}>{action.GetLabel()}</button>
+                        @action.Component()
                     }
                 </div>
             </header>

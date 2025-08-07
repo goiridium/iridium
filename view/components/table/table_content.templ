@@ -103,16 +103,7 @@ templ TableRowContent[T any](t table.Table[T], row driver.ListQueryResultRow, in
         <td @click.stop class="text-right">
             <div class="flex justify-end gap-2">
                 for _, action := range t.GetActions(){
-                    <button
-                        hx-post={"/admin/users/" + action.GetSlug()}
-                        hx-push-url="false"
-                        hx-swap="none"
-                        hx-confirm="Are you sure blah?"
-                        hx-custom-confirm-title="Joe"
-                        class="btn-sm"
-                    >
-                        {action.GetLabel()}
-                    </button>
+                    @action.Component()
                 }
             </div>
         </td>

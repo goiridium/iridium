@@ -4,8 +4,8 @@ import "github.com/asosick/iridium/view/utils"
 
 templ (b *Button) Component() {
     <button class={b.GetCSSStyle()} name={b.Name} value={b.GetSingleValue()} {b.Attributes...}>
-        if b.icon != "" {
-            @utils.Icon(b.icon)
+        if b.Icon != "" {
+            @utils.Icon(b.Icon)
         }
         if b.Label != "" {
             {b.Label}

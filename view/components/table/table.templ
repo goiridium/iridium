@@ -367,7 +367,7 @@ templ (t *BaseTable[T]) Component(){
             if t.Table.GetBulkActions() != nil {
                 <div class="flex items-center gap-2 px-4 py-2 border-b" x-show="selectedRows.length > 0">
                     for _, action := range t.Table.GetBulkActions() {
-                        <button class="btn btn-sm-primary" hx-post={t.Table.GetSlug() + "/"+action.GetSlug()}>{action.GetName()}</button>
+                        @action.Component()
                     }
                 </div>
             }

@@ -55,6 +55,9 @@ func (r *BaseResource[T]) SetForm(form form.ResolvableForm[T]) *BaseResource[T] 
 }
 
 func (r *BaseResource[T]) SetHeaderActions(actions ...action.IResolvableAction) *BaseResource[T] {
+	for _, a := range actions {
+		a.ISetSlug(r.GetSlug() + "/action/" + a.GetSlug())
+	}
 	r.headerActions = actions
 	return r
 }
