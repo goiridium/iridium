@@ -6,7 +6,7 @@ import (
 	"github.com/asosick/iridium/core/enum"
 )
 
-type Table[T any] interface {
+type Table interface {
 	GetSlug() string
 	GetColumns() *collections.OrderedMap[string, Column]
 	GetColumnList() []Column

@@ -8,14 +8,14 @@ package table
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/asosick/iridium/core/table"
 import "github.com/asosick/iridium/core/driver"
 import "github.com/asosick/iridium/view/components/fields"
 import "github.com/asosick/iridium/view/utils"
+import "github.com/asosick/iridium/view/components"
 import "strconv"
 import "fmt"
 
-func TableContent[T any](t table.Table[T], data driver.ListQueryResult) templ.Component {
+func TableContent(t components.Table, data driver.ListQueryResult) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -36,7 +36,7 @@ func TableContent[T any](t table.Table[T], data driver.ListQueryResult) templ.Co
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		var templ_7745c5c3_Var2 = []any{getTableStyles[T](t)}
+		var templ_7745c5c3_Var2 = []any{getTableStyles(t)}
 		templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var2...)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
@@ -204,7 +204,7 @@ func TableContent[T any](t table.Table[T], data driver.ListQueryResult) templ.Co
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = TableRow[T](t, data).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = TableRow(t, data).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -247,7 +247,7 @@ func TableContent[T any](t table.Table[T], data driver.ListQueryResult) templ.Co
 	})
 }
 
-func getTableStyles[T any](t table.Table[T]) string {
+func getTableStyles(t components.Table) string {
 	if t.IsInfiniteScroll() {
 		return "flex flex-col h-[calc(70vh-200px)]"
 	} else {
@@ -255,7 +255,7 @@ func getTableStyles[T any](t table.Table[T]) string {
 	}
 }
 
-func TableRowContent[T any](t table.Table[T], row driver.ListQueryResultRow, index int) templ.Component {
+func TableRowContent(t components.Table, row driver.ListQueryResultRow, index int) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -323,7 +323,7 @@ func TableRowContent[T any](t table.Table[T], row driver.ListQueryResultRow, ind
 	})
 }
 
-func TableRow[T any](t table.Table[T], data driver.ListQueryResult) templ.Component {
+func TableRow(t components.Table, data driver.ListQueryResult) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -373,7 +373,7 @@ func TableRow[T any](t table.Table[T], data driver.ListQueryResult) templ.Compon
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = TableRowContent[T](t, row, index).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = TableRowContent(t, row, index).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -412,7 +412,7 @@ func TableRow[T any](t table.Table[T], data driver.ListQueryResult) templ.Compon
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = TableRowContent[T](t, row, index).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = TableRowContent(t, row, index).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

@@ -11,7 +11,7 @@ func NewAdminPanel() *panel.Panel {
 	return panel.NewPanel().
 		ID("admin").
 		Path("admin").
-		Resources(
+		Resource(
 			user.NewUserResource(),
 			app.NewAppointmentResource(),
 		).
@@ -26,3 +26,12 @@ func NewAdminPanel() *panel.Panel {
 		SetThemePath("./static/theme.css").
 		AuthMiddleware()
 }
+
+//func Resource[T any](r resource.Resource[T]) resource.Resource[T] {
+//	network.SetupResourceRoutes(r, mux)
+//	return r
+//}
+//
+//func Page[T any](p page.Page[T]) page.Page[T] {
+//
+//}

@@ -1,14 +1,14 @@
 package table
 
-import "github.com/asosick/iridium/core/table"
 import "github.com/asosick/iridium/core/driver"
 import "github.com/asosick/iridium/view/components/fields"
 import "github.com/asosick/iridium/view/utils"
+import	"github.com/asosick/iridium/view/components"
 import "strconv"
 import "fmt"
 
-templ TableContent[T any](t table.Table[T], data driver.ListQueryResult) {
-    <div id="table-content" class={getTableStyles[T](t)} x-init="clearRowIds();" x-data="{loading : false}">
+templ TableContent(t components.Table, data driver.ListQueryResult) {
+    <div id="table-content" class={getTableStyles(t)} x-init="clearRowIds();" x-data="{loading : false}">
         <div class="flex-1 overflow-auto">
             <table class="table table-fixed w-full">
                 <thead class="sticky top-0 z-10" style="background-color: var(--background);">
@@ -53,7 +53,7 @@ templ TableContent[T any](t table.Table[T], data driver.ListQueryResult) {
                     </tr>
                 </thead>
                 <tbody>
-                    @TableRow[T](t, data)
+                    @TableRow(t, data)
                     <tr x-show="loading" class="animate-pulse text-center">
                         <td class="py-4 w-full">
                             Loading more...
@@ -75,7 +75,7 @@ templ TableContent[T any](t table.Table[T], data driver.ListQueryResult) {
     </div>
 }
 
-func getTableStyles[T any](t table.Table[T]) string{
+func getTableStyles(t components.Table) string{
     if t.IsInfiniteScroll() {
         return "flex flex-col h-[calc(70vh-200px)]"
     } else {
@@ -83,7 +83,7 @@ func getTableStyles[T any](t table.Table[T]) string{
     }
 }
 
-templ TableRowContent[T any](t table.Table[T], row driver.ListQueryResultRow, index int) {
+templ TableRowContent(t components.Table, row driver.ListQueryResultRow, index int) {
     if t.HasABulkAction() {
         <td @click.stop>
             @fields.NewSwitch("id").
@@ -111,7 +111,7 @@ templ TableRowContent[T any](t table.Table[T], row driver.ListQueryResultRow, in
 
 }
 
-templ TableRow[T any](t table.Table[T], data driver.ListQueryResult){
+templ TableRow(t components.Table, data driver.ListQueryResult){
     for index, row := range data.Rows {
         if t.IsInfiniteScroll() && index == (data.Limit - 1) {
             <tr
@@ -127,7 +127,7 @@ templ TableRow[T any](t table.Table[T], data driver.ListQueryResult){
                     })
                 `, row.ID, data.Page + 1)}
             >
-                @TableRowContent[T](t, row, index)
+                @TableRowContent(t, row, index)
             </tr>
         } else {
             <tr
@@ -139,7 +139,7 @@ templ TableRow[T any](t table.Table[T], data driver.ListQueryResult){
                 class="cursor-pointer"
                 x-init={"addRowId('"+ row.ID + "')"}
             >
-                @TableRowContent[T](t, row, index)
+                @TableRowContent(t, row, index)
             </tr>
         }
     }
