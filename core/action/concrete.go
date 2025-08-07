@@ -60,13 +60,9 @@ func (a *ConcreteAction[Context]) GetSlug() string {
 func (a *ConcreteAction[Context]) Component() templ.Component {
 	a.button = &fields.Button{
 		BaseConcreteField: field.BaseConcreteField{
-			Name:  a.Name,
-			Label: a.Label,
-			Attributes: map[string]any{
-				"hx-post":    a.Slug,
-				"hx-swap":    "none",
-				"hx-confirm": a.Confirmation,
-			},
+			Name:       a.Name,
+			Label:      a.Label,
+			Attributes: a.GetAttributes(),
 		},
 		Icon:  a.Icon,
 		Style: a.Style,
@@ -74,4 +70,16 @@ func (a *ConcreteAction[Context]) Component() templ.Component {
 
 	fmt.Println(a.Style)
 	return a.button.Component()
+}
+
+func (a *ConcreteAction[Context]) GetAttributes() map[string]any {
+	var attributes map[string]any
+	attributes = map[string]any{
+		"hx-post": a.Slug,
+		"hx-swap": "none",
+	}
+	if a.RequiresConfirmation {
+		attributes["hx-confirm"] = a.Confirmation
+	}
+	return attributes
 }
