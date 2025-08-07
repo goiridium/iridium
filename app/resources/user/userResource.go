@@ -2,6 +2,7 @@
 package user
 
 import (
+	"fmt"
 	"github.com/asosick/iridium/app/models"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/driver/database"
@@ -20,14 +21,14 @@ func NewUserResource() UserResource {
 		SetTable(*userResourceTable()).
 		SetForm(*userResourceForm()).
 		SetHeaderActions(
-			RecordAction("Create").SetHandler(func(ctx *RecordActionContext) {
-				//notification.Notify(ctx.Writer, notification.Notification{
-				//	Title:       "User Created",
-				//	Type:        "info",
-				//	Description: fmt.Sprintf("Update the user with record id %d", ctx.Record.ID),
-				//	Icon:        "AlarmCheck",
-				//	Position:    "bottom-right",
-				//})
+			RecordAction("CreateRedirect").SetHandler(func(ctx *RecordActionContext) {
+				notification.Notify(ctx.Writer, &notification.Notification{
+					Title:       "User Created",
+					Type:        "info",
+					Description: fmt.Sprintf("Update the user with record id %d", ctx.Record.ID),
+					Icon:        "AlarmCheck",
+					Position:    "bottom-right",
+				})
 				ctx.HXRedirect("/admin/users/create")
 			}).SetLabel(func(ctx *context.ActionContext) string {
 				return "Create"
