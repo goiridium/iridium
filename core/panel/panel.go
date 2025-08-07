@@ -17,6 +17,7 @@ const (
 type Panel struct {
 	id             string
 	path           string
+	mux            *http.ServeMux
 	resources      map[string]resource.ResourceInterface
 	pages          map[string]page.ResolvablePage
 	themePath      string
@@ -25,11 +26,12 @@ type Panel struct {
 	authMiddleware []func(next http.Handler) http.Handler
 }
 
-func NewPanel() *Panel {
+func NewPanel(mux *http.ServeMux) *Panel {
 	return &Panel{
 		resources: make(map[string]resource.ResourceInterface),
 		pages:     make(map[string]page.ResolvablePage),
 		path:      "admin",
+		mux:       mux,
 	}
 }
 
@@ -51,6 +53,10 @@ func (a *Panel) Resource(resource ...resource.ResourceInterface) *Panel {
 		a.resources[r.GetSlug()] = r
 	}
 	return a
+}
+
+func (a *Panel) ResourceFn(func(mux *http.ServeMux)) *Panel {
+
 }
 
 func (a *Panel) Pages(page ...page.ResolvablePage) *Panel {
