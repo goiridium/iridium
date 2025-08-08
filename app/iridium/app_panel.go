@@ -2,6 +2,7 @@ package iridium
 
 import (
 	"github.com/asosick/iridium/app"
+	"github.com/asosick/iridium/app/resources/user"
 	"github.com/asosick/iridium/core/panel"
 	"github.com/asosick/iridium/network"
 	"github.com/asosick/iridium/network/middleware"
@@ -14,9 +15,11 @@ func NewAppPanel(mux *http.ServeMux) *panel.Panel {
 		ID("app").
 		Path("app").
 		Resource(
+			user.NewUserResource(),
 			app.NewAppointmentResource(),
 		).
 		RegisterResources(func(mux *wrapper.PanelMux) {
+			network.SetupResourceRoutes(user.NewUserResource(), mux)
 			network.SetupResourceRoutes(app.NewAppointmentResource(), mux)
 		}).
 		Pages(
@@ -24,8 +27,8 @@ func NewAppPanel(mux *http.ServeMux) *panel.Panel {
 		).
 		NavStyle(panel.NavSide).
 		Middleware(
+			middleware.SetPanel,
 			middleware.Spa,
-			//middleware.RemoveTrailingSlash,
 		).
 		SetThemePath("./static/theme.css").
 		AuthMiddleware()
