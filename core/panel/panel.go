@@ -2,6 +2,7 @@ package panel
 
 import (
 	"github.com/asosick/iridium/core/page"
+	"github.com/asosick/iridium/network/wrapper"
 	"net/http"
 )
 
@@ -16,19 +17,19 @@ const (
 type Panel struct {
 	id             string
 	path           string
-	resources      func(mux *http.ServeMux)
+	resources      func(mux *wrapper.PanelMux)
 	pages          map[string]page.ResolvablePage
 	themePath      string
 	navStyle       NavigationStyle
 	middleWare     []func(next http.Handler) http.Handler
 	authMiddleware []func(next http.Handler) http.Handler
 	baseMux        *http.ServeMux
-	panelMux       *PanelMux
+	PanelMux       *wrapper.PanelMux
 }
 
 func NewPanel(mux *http.ServeMux) *Panel {
 	return &Panel{
-		resources: func(mux *http.ServeMux) {},
+		resources: func(mux *wrapper.PanelMux) {},
 		pages:     make(map[string]page.ResolvablePage),
 		path:      "/admin",
 		baseMux:   mux,
@@ -55,7 +56,7 @@ func (a *Panel) Path(path string) *Panel {
 //	return a
 //}
 
-func (a *Panel) ResourceFn(fn func(mux *http.ServeMux)) *Panel {
+func (a *Panel) ResourceFn(fn func(mux *wrapper.PanelMux)) *Panel {
 	a.resources = fn
 	return a
 }
@@ -126,16 +127,16 @@ func (a *Panel) GetAuthMiddleware() []func(next http.Handler) http.Handler {
 }
 
 func (a *Panel) generatePanelMux() {
-	if a.panelMux != nil {
+	if a.PanelMux != nil {
 		return
 	}
 	var chain []func(http.Handler) http.Handler
 	chain = append(chain, a.middleWare...)
 	chain = append(chain, a.authMiddleware...)
-	a.panelMux = NewPanelMux(a.path, a.baseMux, chain...)
+	a.PanelMux = wrapper.NewPanelMux(a.path, a.baseMux, chain...)
 }
 
 func (a *Panel) RegisterRoutes() {
 	a.generatePanelMux()
-	a.resources(a.panelMux.subMux)
+	a.resources(a.PanelMux)
 }

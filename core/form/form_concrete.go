@@ -7,6 +7,7 @@ import (
 	"github.com/asosick/iridium/core/field"
 	"github.com/asosick/iridium/core/form/tree"
 	"github.com/asosick/iridium/network/helpers"
+	"github.com/asosick/iridium/network/wrapper"
 	"github.com/asosick/iridium/view/components/fields"
 	"github.com/asosick/iridium/view/layout/form"
 	"net/http"
@@ -124,8 +125,8 @@ func (fp *ConcreteForm[T]) Component(writer http.ResponseWriter, req *http.Reque
 	return concreteForm.Component()
 }
 
-func (fp *ConcreteForm[T]) RegisterRoutes(mux *http.ServeMux) {
-	helpers.RegisterRoute(mux, fp.Route, fp.RunRoute())
-	helpers.RegisterRoute(mux, fp.LiveRoute, fp.RunLiveCallback())
-	helpers.RegisterRoute(mux, fp.ActionRoute, fp.RunActionCallback())
+func (fp *ConcreteForm[T]) RegisterRoutes(mux *wrapper.PanelMux) {
+	mux.Register(fp.Route, fp.RunRoute())
+	mux.Register(fp.LiveRoute, fp.RunLiveCallback())
+	mux.Register(fp.ActionRoute, fp.RunActionCallback())
 }

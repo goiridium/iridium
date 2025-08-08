@@ -1,6 +1,9 @@
-package panel
+package wrapper
 
-import "net/http"
+import (
+	"fmt"
+	"net/http"
+)
 
 type PanelMux struct {
 	baseMux     *http.ServeMux
@@ -41,10 +44,12 @@ func (pm *PanelMux) SubMux() *http.ServeMux {
 
 // Convenience: register handler directly against the sub-mux
 func (pm *PanelMux) Register(path string, handler http.Handler) {
+	fmt.Println("Registering route: " + pm.routePrefix + path)
 	pm.subMux.Handle(path, handler)
 }
 
 func (pm *PanelMux) HandleFunc(path string, fn func(http.ResponseWriter, *http.Request)) {
+	fmt.Println("Registering route: " + pm.routePrefix + path)
 	pm.subMux.HandleFunc(path, fn)
 }
 

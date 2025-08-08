@@ -3,11 +3,12 @@ package resource
 import (
 	iridiumContext "github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/network/request"
+	"github.com/asosick/iridium/network/wrapper"
 	"github.com/asosick/iridium/view/components/table"
 	"net/http"
 )
 
-func (r *BaseResource[T]) RegisterRoutes(mux *http.ServeMux) {
+func (r *BaseResource[T]) RegisterRoutes(mux *wrapper.PanelMux) {
 	mux.HandleFunc(r.GetSlug(), r.handleList())
 	mux.HandleFunc(r.GetSlug()+"/table", r.handleTableData())
 	mux.HandleFunc(r.GetSlug()+"/table/row", r.handleTableRows())

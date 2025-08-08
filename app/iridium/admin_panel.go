@@ -6,6 +6,7 @@ import (
 	"github.com/asosick/iridium/core/panel"
 	"github.com/asosick/iridium/network"
 	"github.com/asosick/iridium/network/middleware"
+	"github.com/asosick/iridium/network/wrapper"
 	"net/http"
 )
 
@@ -13,9 +14,9 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 	return panel.NewPanel(mux).
 		ID("admin").
 		Path("admin").
-		ResourceFn(func(mux *panel.PanelMux) {
+		ResourceFn(func(mux *wrapper.PanelMux) {
 			network.SetupResourceRoutes(user.NewUserResource(), mux)
-			network.SetupResourceRoutes(user.NewUserResource(), mux)
+			network.SetupResourceRoutes(app.NewAppointmentResource(), mux)
 		}).
 		Pages(
 			app.NewLoginPage(),
