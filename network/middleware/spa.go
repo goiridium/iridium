@@ -3,7 +3,6 @@ package middleware
 import (
 	"bytes"
 	"context"
-	"fmt"
 	"github.com/a-h/templ"
 	"github.com/asosick/iridium/core/panel"
 	"github.com/asosick/iridium/core/registry"
@@ -39,9 +38,7 @@ func Spa(next http.Handler) http.Handler {
 		}
 
 		panelSegment := helpers.GetFirstSegment(r)
-		fmt.Println(panelSegment)
 		p, found := registry.Registry.GetPanel(panelSegment)
-		fmt.Println(found)
 		if !found {
 			next.ServeHTTP(w, r)
 			return
