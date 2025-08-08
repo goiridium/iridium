@@ -19,7 +19,7 @@ func main() {
 		iridium.NewAdminPanel(mux),
 		iridium.NewAppPanel(mux),
 	)
-	core.Run(mux, iridiumRegistry)
+	core.InitAndServe(mux, iridiumRegistry)
 }
 func initDB() {
 	db, err := gorm.Open(sqlite.Open("gorm.db"), &gorm.Config{})
