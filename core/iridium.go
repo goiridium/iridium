@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"github.com/asosick/iridium/core/registry"
 	"github.com/asosick/iridium/network"
-	"github.com/asosick/iridium/network/middleware"
 	"net/http"
 	"os"
 )
@@ -13,11 +12,12 @@ import (
 func Run(mux *http.ServeMux, registry *registry.BaseRegistry) {
 	network.GeneralRoutes(mux)
 	for _, p := range registry.GetPanels() {
-		network.PanelRoutes(p, mux)
 		p.RegisterRoutes()
+		network.DashboardRoute(p, p.PanelMux)
+
 	}
 	fmt.Println("Listening on :3333")
-	err := http.ListenAndServe(":3333", middleware.Spa(mux))
+	err := http.ListenAndServe(":3333", mux)
 	if errors.Is(err, http.ErrServerClosed) {
 		fmt.Printf("server closed\n")
 	} else if err != nil {

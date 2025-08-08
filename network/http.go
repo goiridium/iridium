@@ -6,8 +6,8 @@ import (
 	"github.com/asosick/iridium/core/page"
 	"github.com/asosick/iridium/core/panel"
 	"github.com/asosick/iridium/core/resource"
-	"github.com/asosick/iridium/network/helpers"
 	"github.com/asosick/iridium/network/request"
+	"github.com/asosick/iridium/network/wrapper"
 	"github.com/asosick/iridium/view/components/table"
 	"github.com/asosick/iridium/view/layout"
 	page2 "github.com/asosick/iridium/view/page"
@@ -18,48 +18,30 @@ func GeneralRoutes(mux *http.ServeMux) {
 	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("./static"))))
 }
 
-func PanelRoutes(p *panel.Panel, mux *http.ServeMux) {
-	mux.HandleFunc("/admin", func(w http.ResponseWriter, r *http.Request) {
+func DashboardRoute(p *panel.Panel, mux *wrapper.PanelMux) {
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		root := layout.AppRoot(p, page2.Dashboard())
 		root.Render(context.Background(), w)
 	})
 }
 
-func SetupResourceRoutes[T any](resource resource.Resource[T], mux *http.ServeMux) resource.Resource[T] {
-	helpers.RegisterRoute(mux, resource.GetSlug(), handleList(resource))
-	helpers.RegisterRoute(mux, resource.GetSlug()+"/table", handleTableData(resource))
-	helpers.RegisterRoute(mux, resource.GetSlug()+"/table/row", handleTableRows(resource))
+func SetupResourceRoutes[T any](resource resource.Resource[T], mux *wrapper.PanelMux) resource.Resource[T] {
+	mux.Register(resource.GetSlug(), handleList(resource))
+	mux.Register(resource.GetSlug()+"/table", handleTableData(resource))
+	mux.Register(resource.GetSlug()+"/table/row", handleTableRows(resource))
 
 	for _, action := range resource.GetTable().Actions {
 		route := action.GetSlug()
-		helpers.RegisterRoute(mux, route, action.HandleRegisterFunc)
+		mux.HandleFunc(route, action.HandleRegisterFunc)
 	}
 
 	for _, action := range resource.GetHeaderActions() {
 		route := action.GetSlug()
-		helpers.RegisterRoute(mux, route, action.HandleRegisterFunc)
+		mux.HandleFunc(route, action.HandleRegisterFunc)
 	}
 
 	for _, page := range resource.GetPages() {
 		page.RegisterRoutes(mux)
-		//switch page.GetSlug() {
-		//case "create":
-		//	mux.HandleFunc("/admin/"+resource.GetSlug()+"/create", handleCreate(resource, page))
-		//case "edit":
-		//	mux.HandleFunc("/admin/"+resource.GetSlug()+"/{id}/edit", handleEdit(resource, page))
-		//case "view":
-		//	mux.HandleFunc("/admin/"+resource.GetSlug()+"/{id}", handleView(resource, page))
-		//default:
-		//	mux.HandleFunc("/admin/"+page.GetSlug(), func(w http.ResponseWriter, r *http.Request) {
-		//		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		//		//component := page.Component()
-		//		//err := component.Render(r.Context(), w)
-		//		//if err != nil {
-		//		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-		//		return
-		//		//}
-		//	})
-		//}
 	}
 	return resource
 }
@@ -93,7 +75,7 @@ func loadRecordFromRequest[T any](r *http.Request) *T {
 	return &record
 }
 
-func handleTableRows[T any](resource resource.Resource[T]) func(http.ResponseWriter, *http.Request) {
+func handleTableRows[T any](resource resource.Resource[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
@@ -110,7 +92,7 @@ func handleTableRows[T any](resource resource.Resource[T]) func(http.ResponseWri
 	}
 }
 
-func handleTableData[T any](resource resource.Resource[T]) func(http.ResponseWriter, *http.Request) {
+func handleTableData[T any](resource resource.Resource[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
