@@ -16,7 +16,7 @@ func SetPanel(next http.Handler) http.Handler {
 			return
 		}
 		ctx := context.WithValue(r.Context(), "panel", p)
-		ctx = context.WithValue(ctx, "panel_path", panelSegment)
+		ctx = context.WithValue(ctx, "panelPath", "/"+panelSegment)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
