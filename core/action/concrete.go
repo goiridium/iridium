@@ -28,6 +28,7 @@ type ConcreteAction[Context any] struct {
 	Visible              bool
 	RequiresConfirmation bool
 	HandlerFunc          func(ctx *Context)
+	Attributes           templ.Attributes
 	button               *fields.Button
 }
 
@@ -61,23 +62,11 @@ func (a *ConcreteAction[Context]) Component() templ.Component {
 		BaseConcreteField: field.BaseConcreteField{
 			Name:       a.Name,
 			Label:      a.Label,
-			Attributes: a.GetAttributes(),
+			Attributes: a.Attributes,
 		},
 		Icon:  a.Icon,
 		Style: a.Style,
 	}
 
 	return a.button.Component()
-}
-
-func (a *ConcreteAction[Context]) GetAttributes() map[string]any {
-	var attributes map[string]any
-	attributes = map[string]any{
-		"hx-post": a.Slug,
-		"hx-swap": "none",
-	}
-	if a.RequiresConfirmation {
-		attributes["hx-confirm"] = a.Confirmation
-	}
-	return attributes
 }

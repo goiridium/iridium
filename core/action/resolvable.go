@@ -1,6 +1,7 @@
 package action
 
 import (
+	"github.com/asosick/iridium/core/attributes"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/util"
 	"github.com/asosick/iridium/view/components/fields"
@@ -29,6 +30,7 @@ type ResolvableAction[Context any] struct {
 	handlerFunc              func(ctx *Context)
 	RegisterFunc             func(w http.ResponseWriter, r *http.Request)
 	getContextFunc           func(w http.ResponseWriter, r *http.Request) *Context
+	//attributes               templ.Attributes
 }
 
 func (a *ResolvableAction[Context]) HandleRegisterFunc(w http.ResponseWriter, r *http.Request) {
@@ -37,7 +39,7 @@ func (a *ResolvableAction[Context]) HandleRegisterFunc(w http.ResponseWriter, r 
 
 func (a *ResolvableAction[Context]) Resolve(w http.ResponseWriter, r *http.Request) IConcreteAction {
 	ctx := a.getContextFunc(w, r)
-	return &ConcreteAction[Context]{
+	ca := &ConcreteAction[Context]{
 		Name:                 a.name,
 		Label:                a.label.Get(ctx),
 		Icon:                 a.icon.Get(ctx),
@@ -49,6 +51,8 @@ func (a *ResolvableAction[Context]) Resolve(w http.ResponseWriter, r *http.Reque
 		RequiresConfirmation: a.doesRequiresConfirmation.Get(ctx),
 		HandlerFunc:          a.handlerFunc,
 	}
+	ca.Attributes = attributes.ActionAttributes(ca.Slug, ca.RequiresConfirmation, ca.Confirmation, r)
+	return ca
 }
 
 // Constructor
