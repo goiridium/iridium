@@ -2,6 +2,7 @@ package panel
 
 import (
 	"github.com/asosick/iridium/core/page"
+	"github.com/asosick/iridium/core/resource"
 	"github.com/asosick/iridium/network/wrapper"
 	"net/http"
 )
@@ -15,24 +16,26 @@ const (
 )
 
 type Panel struct {
-	id             string
-	path           string
-	resources      func(mux *wrapper.PanelMux)
-	pages          map[string]page.ResolvablePage
-	themePath      string
-	navStyle       NavigationStyle
-	middleWare     []func(next http.Handler) http.Handler
-	authMiddleware []func(next http.Handler) http.Handler
-	baseMux        *http.ServeMux
-	PanelMux       *wrapper.PanelMux
+	id               string
+	path             string
+	resources        map[string]resource.ResourceInterface
+	resourceRegister func(mux *wrapper.PanelMux)
+	pages            map[string]page.ResolvablePage
+	themePath        string
+	navStyle         NavigationStyle
+	middleWare       []func(next http.Handler) http.Handler
+	authMiddleware   []func(next http.Handler) http.Handler
+	baseMux          *http.ServeMux
+	PanelMux         *wrapper.PanelMux
 }
 
 func NewPanel(mux *http.ServeMux) *Panel {
 	return &Panel{
-		resources: func(mux *wrapper.PanelMux) {},
-		pages:     make(map[string]page.ResolvablePage),
-		path:      "/admin",
-		baseMux:   mux,
+		resources:        make(map[string]resource.ResourceInterface),
+		resourceRegister: func(mux *wrapper.PanelMux) {},
+		pages:            make(map[string]page.ResolvablePage),
+		path:             "/admin",
+		baseMux:          mux,
 	}
 }
 
@@ -49,15 +52,15 @@ func (a *Panel) Path(path string) *Panel {
 	return a
 }
 
-//func (a *Panel) Resource(resource ...resource.ResourceInterface) *Panel {
-//	for _, r := range resource {
-//		a.resources[r.GetSlug()] = r
-//	}
-//	return a
-//}
+func (a *Panel) Resource(resource ...resource.ResourceInterface) *Panel {
+	for _, r := range resource {
+		a.resources[r.GetSlug()] = r
+	}
+	return a
+}
 
-func (a *Panel) ResourceFn(fn func(mux *wrapper.PanelMux)) *Panel {
-	a.resources = fn
+func (a *Panel) RegisterResources(fn func(mux *wrapper.PanelMux)) *Panel {
+	a.resourceRegister = fn
 	return a
 }
 
@@ -97,14 +100,13 @@ func (a *Panel) GetPath() string {
 	return a.path
 }
 
-//
-//func (a *Panel) GetResources() []resource.ResourceInterface {
-//	var resources []resource.ResourceInterface
-//	for _, r := range a.resources {
-//		resources = append(resources, r)
-//	}
-//	return resources
-//}
+func (a *Panel) GetResources() []resource.ResourceInterface {
+	var resourceCallBack []resource.ResourceInterface
+	for _, r := range a.resources {
+		resourceCallBack = append(resourceCallBack, r)
+	}
+	return resourceCallBack
+}
 
 func (a *Panel) GetPages() []page.ResolvablePage {
 	var pages []page.ResolvablePage
@@ -138,5 +140,5 @@ func (a *Panel) generatePanelMux() {
 
 func (a *Panel) RegisterRoutes() {
 	a.generatePanelMux()
-	a.resources(a.PanelMux)
+	a.resourceRegister(a.PanelMux)
 }

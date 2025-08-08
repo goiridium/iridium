@@ -1,7 +1,6 @@
 package action
 
 import (
-	"fmt"
 	"github.com/a-h/templ"
 	"github.com/asosick/iridium/core/field"
 	"github.com/asosick/iridium/view/components/fields"
@@ -68,7 +67,6 @@ func (a *ConcreteAction[Context]) Component() templ.Component {
 		Style: a.Style,
 	}
 
-	fmt.Println(a.Style)
 	return a.button.Component()
 }
 
