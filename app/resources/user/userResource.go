@@ -39,7 +39,7 @@ func NewUserResource() UserResource {
 }
 
 func userResourceTable() *UserTable {
-	return Table("/admin/users").SetColumns(
+	return Table("users").SetColumns(
 		TextColumn("ID").SetSearchable(true).SetSortable(true),
 		TextColumn("Name").SetState(func(ctx *TableCellContext) string {
 			return ctx.Model.Name + " " + ctx.Model.Email
