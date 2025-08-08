@@ -14,7 +14,11 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 	return panel.NewPanel(mux).
 		ID("admin").
 		Path("admin").
-		ResourceFn(func(mux *wrapper.PanelMux) {
+		Resource(
+			user.NewUserResource(),
+			app.NewAppointmentResource(),
+		).
+		RegisterResources(func(mux *wrapper.PanelMux) {
 			network.SetupResourceRoutes(user.NewUserResource(), mux)
 			network.SetupResourceRoutes(app.NewAppointmentResource(), mux)
 		}).
@@ -22,7 +26,7 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 			app.NewLoginPage(),
 			app.GeneralPage(),
 		).
-		NavStyle(panel.NavTop).
+		NavStyle(panel.NavSide).
 		Middleware(
 			middleware.Spa,
 		).
