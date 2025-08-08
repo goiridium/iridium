@@ -5,8 +5,6 @@ import (
 	"context"
 	"github.com/a-h/templ"
 	"github.com/asosick/iridium/core/panel"
-	"github.com/asosick/iridium/core/registry"
-	"github.com/asosick/iridium/network/helpers"
 	"github.com/asosick/iridium/view/layout"
 	"io"
 	"net/http"
@@ -37,13 +35,12 @@ func Spa(next http.Handler) http.Handler {
 			return
 		}
 
-		panelSegment := helpers.GetFirstSegment(r)
-		p, found := registry.Registry.GetPanel(panelSegment)
-		if !found {
+		panelValue := r.Context().Value("panel")
+		if panelValue == nil {
 			next.ServeHTTP(w, r)
 			return
 		}
-
+		p := panelValue.(*panel.Panel)
 		if r.URL.Path == "/" {
 			next.ServeHTTP(w, r)
 			return
