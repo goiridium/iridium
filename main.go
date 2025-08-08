@@ -17,6 +17,7 @@ func main() {
 	mux := http.NewServeMux()
 	iridiumRegistry := registry.Registry.RegisterPanels(
 		iridium.NewAdminPanel(mux),
+		iridium.NewAppPanel(mux),
 	)
 	core.Run(mux, iridiumRegistry)
 }
