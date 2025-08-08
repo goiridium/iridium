@@ -25,6 +25,7 @@ func NewAppPanel(mux *http.ServeMux) *panel.Panel {
 		NavStyle(panel.NavSide).
 		Middleware(
 			middleware.Spa,
+			//middleware.RemoveTrailingSlash,
 		).
 		SetThemePath("./static/theme.css").
 		AuthMiddleware()

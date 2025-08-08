@@ -23,7 +23,7 @@ func UnWrapSortName(name string) string {
 
 // GetFirstSegment Get the first segment of url to match the panel requested.
 func GetFirstSegment(r *http.Request) string {
-	segments := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
+	segments := strings.Split(strings.Trim(r.Pattern, "/"), "/")
 	if len(segments) > 0 {
 		return segments[0]
 	}
