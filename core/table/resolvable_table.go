@@ -6,6 +6,7 @@ import (
 	"github.com/asosick/iridium/core/collections"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/util"
+	"strings"
 )
 
 type ResolvableTable[M any] struct {
@@ -21,6 +22,9 @@ type ResolvableTable[M any] struct {
 }
 
 func NewTable[M any](slug string) *ResolvableTable[M] {
+	if !strings.HasPrefix(slug, "/") {
+		slug = "/" + slug
+	}
 	return &ResolvableTable[M]{
 		Slug:        slug,
 		Columns:     collections.NewOrderedMap[string, IResolvableColumn[M]](),
