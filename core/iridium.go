@@ -9,15 +9,21 @@ import (
 	"os"
 )
 
-func Run(mux *http.ServeMux, registry *registry.BaseRegistry) {
+func InitAndServe(mux *http.ServeMux, registry *registry.BaseRegistry) {
+	Init(mux, registry)
+	Serve(mux)
+}
+
+func Init(mux *http.ServeMux, registry *registry.BaseRegistry) {
 	network.GeneralRoutes(mux)
 	for _, p := range registry.GetPanels() {
 		p.RegisterRoutes()
 		// Todo - change general route when can customize the dashboard page.
 		network.DashboardRoute(p, p.PanelMux)
 	}
+}
 
-	// Print styled startup message
+func Serve(mux *http.ServeMux) {
 	printStartupBanner()
 	err := http.ListenAndServe(":3333", mux)
 	if errors.Is(err, http.ErrServerClosed) {
@@ -39,14 +45,14 @@ func printStartupBanner() {
 	)
 
 	banner := `
-` + Blue + Bold + `
+` + Gray + Bold + `
 ██╗██████╗ ██╗██████╗ ██╗██╗   ██╗███╗   ███╗
 ██║██╔══██╗██║██╔══██╗██║██║   ██║████╗ ████║
 ██║██████╔╝██║██║  ██║██║██║   ██║██╔████╔██║
 ██║██╔══██╗██║██║  ██║██║██║   ██║██║╚██╔╝██║
 ██║██║  ██║██║██████╔╝██║╚██████╔╝██║ ╚═╝ ██║
 ╚═╝╚═╝  ╚═╝╚═╝╚═════╝ ╚═╝ ╚═════╝ ╚═╝     ╚═╝
-` + Reset + Blue + `                                    v0.0.1` + Reset + `
+` + Reset + Purple + `                                    v0.0.1` + Reset + `
 ` + Blue + `📍 Starting server on http://localhost:3333` + Reset + `
 `
 
