@@ -13,8 +13,8 @@ func Run(mux *http.ServeMux, registry *registry.BaseRegistry) {
 	network.GeneralRoutes(mux)
 	for _, p := range registry.GetPanels() {
 		p.RegisterRoutes()
+		// Todo - change general route when can customize the dashboard page.
 		network.DashboardRoute(p, p.PanelMux)
-
 	}
 	fmt.Println("Listening on :3333")
 	err := http.ListenAndServe(":3333", mux)
