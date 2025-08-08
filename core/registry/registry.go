@@ -21,9 +21,9 @@ func (br *BaseRegistry) GetPanels() []*panel.Panel {
 	return br.panels
 }
 
-func (br *BaseRegistry) GetPanel(name string) (*panel.Panel, bool) {
+func (br *BaseRegistry) GetPanel(id string) (*panel.Panel, bool) {
 	for _, p := range br.panels {
-		if name == p.GetID() {
+		if id == p.GetID() {
 			return p, true
 		}
 	}
