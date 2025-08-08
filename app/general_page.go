@@ -6,7 +6,7 @@ func GeneralPage() page.ResolvablePage {
 	p := page.ComponentPage{
 		BasePage: page.BasePage{
 			Name: "General Page",
-			Slug: "/admin/general-page",
+			Slug: "/general-page",
 			Icon: "notepad-text",
 		},
 	}
