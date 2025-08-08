@@ -2,7 +2,7 @@ package form
 
 templ (cf *ConcreteForm[T]) Component(){
    <form class="form grid gap-6"
-          hx-post={cf.Route}
+          hx-post={ctx.Value("panelPath").(string) + cf.Route}
           hx-target="form"
           hx-swap="outerHTML"
     >

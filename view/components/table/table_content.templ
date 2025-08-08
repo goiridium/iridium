@@ -132,7 +132,7 @@ templ TableRow(t components.Table, data driver.ListQueryResult){
         } else {
             <tr
                 hx-trigger="click"
-                hx-get={t.GetSlug() + "/" + row.ID + "/view"}
+                hx-get={ctx.Value("panelPath").(string) + t.GetSlug() + "/" + row.ID + "/view"}
                 hx-push-url="true"
                 hx-target="#content"
                 hx-swap="innerHTML"
