@@ -128,17 +128,22 @@ func (a *Panel) GetAuthMiddleware() []func(next http.Handler) http.Handler {
 	return a.authMiddleware
 }
 
-func (a *Panel) generatePanelMux() {
+func (a *Panel) generatePanelMux() *wrapper.PanelMux {
 	if a.PanelMux != nil {
-		return
+		return a.PanelMux
 	}
 	var chain []func(http.Handler) http.Handler
 	chain = append(chain, a.middleWare...)
 	chain = append(chain, a.authMiddleware...)
 	a.PanelMux = wrapper.NewPanelMux(a.path, a.baseMux, chain...)
+	return a.PanelMux
 }
 
 func (a *Panel) RegisterRoutes() {
 	a.generatePanelMux()
 	a.resourceRegister(a.PanelMux)
+}
+
+func (a *Panel) GetPanelMux() *wrapper.PanelMux {
+	return a.generatePanelMux()
 }

@@ -46,7 +46,7 @@ func SetupResourceRoutes[T any](resource resource.Resource[T], mux *wrapper.Pane
 	return resource
 }
 
-func SetupPageRoute(page page.ResolvablePage, mux *http.ServeMux) {
+func SetupPageRoute(page page.ResolvablePage, mux *wrapper.PanelMux) {
 	mux.HandleFunc(page.GetSlug(), func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		err := page.Component(w, r).Render(r.Context(), w)

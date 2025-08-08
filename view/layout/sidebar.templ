@@ -3,7 +3,6 @@ package layout
 import "github.com/asosick/iridium/view/utils"
 import "github.com/asosick/iridium/core/panel"
 import resourcePackage "github.com/asosick/iridium/core/resource"
-import "github.com/asosick/iridium/core/page"
 
 templ SideBar(panel *panel.Panel) {
 	<aside id="sidebar" class="sidebar" data-side="left" data-sidebar-initialized="true" aria-hidden="false" :data-sidebar-state="showSideBar == false ? 'collapsed' : ''">
@@ -32,7 +31,7 @@ templ SideBar(panel *panel.Panel) {
 				<div role="group" class="text-sm" aria-labelledby="group-label-sidebar-content-1">
                     <h3 id="group-label-sidebar-content-1" >Resources</h3>
                     @ResourceSidebarLink(panel)
-                    @PageSidebarLink(panel.GetPages())
+                    @PageSidebarLink(panel)
                 </div>
 				<div role="group" aria-labelledby="group-label-sidebar-content-2">
 					<h3 id="group-label-sidebar-content-2">Components</h3>
@@ -121,7 +120,7 @@ templ ResourceSidebarLink(p *panel.Panel) {
                 >
                     if pageProvider, ok := resource.(resourcePackage.ResourcePageProvider[interface{}]); ok {
                         for _, page := range pageProvider.GetPages() {
-                            <a href={page.GetSlug() + "/" + page.GetSlug()}
+                            <a href={p.GetPath() +page.GetSlug() + "/" + page.GetSlug()}
                                class="block pl-1"
                                hx-boost="true"
                                :style={"currentPath === '" + page.GetSlug() + "/" + page.GetSlug() + "' ? 'background-color: var(--sidebar-primary); color: var(--primary-foreground);' : ''"}
@@ -142,14 +141,14 @@ templ ResourceSidebarLink(p *panel.Panel) {
 </ul>
 }
 
-templ PageSidebarLink(pages []page.ResolvablePage){
-    for _, page := range pages {
+templ PageSidebarLink(p *panel.Panel){
+    for _, page := range p.GetPages() {
         <ul>
             <li>
                 <a class="flex items-center"
-                    href={page.GetSlug()} hx-boost="true" hx-push-url="true" hx-target="#content" hx-swap="innerHTML"
-                   :style={"currentPath === '" + page.GetSlug() + "' ? 'background-color: var(--sidebar-primary); color: var(--primary-foreground);' : ''"}
-                   @click={"currentPath = '" +  page.GetSlug() + "'"}
+                    href={p.GetPath() +page.GetSlug()} hx-boost="true" hx-push-url="true" hx-target="#content" hx-swap="innerHTML"
+                   :style={"currentPath === '" + p.GetPath() + page.GetSlug() + "' ? 'background-color: var(--sidebar-primary); color: var(--primary-foreground);' : ''"}
+                   @click={"currentPath = '" +  p.GetPath() + page.GetSlug() + "'"}
                 >
                     @utils.Icon(page.GetIcon(), utils.IconProps{Size: "sm"})
                     <span>{page.GetName()}</span>

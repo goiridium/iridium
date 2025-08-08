@@ -1,6 +1,7 @@
 package wrapper
 
 import (
+	"fmt"
 	"net/http"
 )
 
@@ -38,12 +39,12 @@ func (pm *PanelMux) SubMux() *http.ServeMux {
 }
 
 func (pm *PanelMux) Register(path string, handler http.Handler) {
-	//fmt.Println("Registering route: " + pm.routePrefix + path)
+	fmt.Println("Registering route: " + pm.routePrefix + path)
 	pm.subMux.Handle(path, handler)
 }
 
 func (pm *PanelMux) HandleFunc(path string, fn func(http.ResponseWriter, *http.Request)) {
-	//fmt.Println("Registering route: " + pm.routePrefix + path)
+	fmt.Println("Registering route: " + pm.routePrefix + path)
 	pm.subMux.HandleFunc(path, fn)
 }
 
