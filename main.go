@@ -16,7 +16,7 @@ func main() {
 	initDB()
 	mux := http.NewServeMux()
 	iridiumRegistry := registry.Registry.RegisterPanels(
-		*iridium.NewAdminPanel(mux),
+		iridium.NewAdminPanel(mux),
 	)
 	core.Run(mux, iridiumRegistry)
 }

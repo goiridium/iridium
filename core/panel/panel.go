@@ -2,7 +2,6 @@ package panel
 
 import (
 	"github.com/asosick/iridium/core/page"
-	"github.com/asosick/iridium/core/resource"
 	"net/http"
 )
 
@@ -17,21 +16,22 @@ const (
 type Panel struct {
 	id             string
 	path           string
-	mux            *http.ServeMux
-	resources      map[string]resource.ResourceInterface
+	resources      func(mux *http.ServeMux)
 	pages          map[string]page.ResolvablePage
 	themePath      string
 	navStyle       NavigationStyle
 	middleWare     []func(next http.Handler) http.Handler
 	authMiddleware []func(next http.Handler) http.Handler
+	baseMux        *http.ServeMux
+	panelMux       *PanelMux
 }
 
 func NewPanel(mux *http.ServeMux) *Panel {
 	return &Panel{
-		resources: make(map[string]resource.ResourceInterface),
+		resources: func(mux *http.ServeMux) {},
 		pages:     make(map[string]page.ResolvablePage),
-		path:      "admin",
-		mux:       mux,
+		path:      "/admin",
+		baseMux:   mux,
 	}
 }
 
@@ -48,15 +48,16 @@ func (a *Panel) Path(path string) *Panel {
 	return a
 }
 
-func (a *Panel) Resource(resource ...resource.ResourceInterface) *Panel {
-	for _, r := range resource {
-		a.resources[r.GetSlug()] = r
-	}
+//func (a *Panel) Resource(resource ...resource.ResourceInterface) *Panel {
+//	for _, r := range resource {
+//		a.resources[r.GetSlug()] = r
+//	}
+//	return a
+//}
+
+func (a *Panel) ResourceFn(fn func(mux *http.ServeMux)) *Panel {
+	a.resources = fn
 	return a
-}
-
-func (a *Panel) ResourceFn(func(mux *http.ServeMux)) *Panel {
-
 }
 
 func (a *Panel) Pages(page ...page.ResolvablePage) *Panel {
@@ -95,13 +96,14 @@ func (a *Panel) GetPath() string {
 	return a.path
 }
 
-func (a *Panel) GetResources() []resource.ResourceInterface {
-	var resources []resource.ResourceInterface
-	for _, r := range a.resources {
-		resources = append(resources, r)
-	}
-	return resources
-}
+//
+//func (a *Panel) GetResources() []resource.ResourceInterface {
+//	var resources []resource.ResourceInterface
+//	for _, r := range a.resources {
+//		resources = append(resources, r)
+//	}
+//	return resources
+//}
 
 func (a *Panel) GetPages() []page.ResolvablePage {
 	var pages []page.ResolvablePage
@@ -121,4 +123,19 @@ func (a *Panel) GetMiddleWare() []func(next http.Handler) http.Handler {
 
 func (a *Panel) GetAuthMiddleware() []func(next http.Handler) http.Handler {
 	return a.authMiddleware
+}
+
+func (a *Panel) generatePanelMux() {
+	if a.panelMux != nil {
+		return
+	}
+	var chain []func(http.Handler) http.Handler
+	chain = append(chain, a.middleWare...)
+	chain = append(chain, a.authMiddleware...)
+	a.panelMux = NewPanelMux(a.path, a.baseMux, chain...)
+}
+
+func (a *Panel) RegisterRoutes() {
+	a.generatePanelMux()
+	a.resources(a.panelMux.subMux)
 }

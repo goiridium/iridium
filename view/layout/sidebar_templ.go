@@ -92,7 +92,7 @@ func ResourceSidebarLink(panel *panel.Panel) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		for _, resource := range panel.GetResources() {
+		for _, resource := range panel.GetPages() {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<div x-data=\"{ open: false }\"><li class=\"mb-1 flex items-center justify-between space-x-2 cursor-pointer rounded\"><!-- Main link + toggle --><a class=\"flex items-center\" href=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
