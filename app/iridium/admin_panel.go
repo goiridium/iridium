@@ -28,6 +28,7 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 		).
 		NavStyle(panel.NavSide).
 		Middleware(
+			//middleware.RemoveTrailingSlash,
 			middleware.Spa,
 		).
 		SetThemePath("./static/theme.css").

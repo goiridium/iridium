@@ -5,7 +5,7 @@ import "github.com/asosick/iridium/core/panel"
 import resourcePackage "github.com/asosick/iridium/core/resource"
 import "github.com/asosick/iridium/core/page"
 
-templ TopBar(panel *panel.Panel) {
+templ TopBar(p *panel.Panel) {
     <aside id="topbar" class="topbar">
        <nav aria-label="Topbar navigation" x-data="{ currentPath: window.location.pathname }"
           x-init="
@@ -15,7 +15,7 @@ templ TopBar(panel *panel.Panel) {
           ">
 
           <header class="flex items-center pr-4">
-             <a href="/admin" class="btn-ghost flex h-12 items-center gap-2 p-2" aria-current="page">
+             <a href={p.GetPath()} class="btn-ghost flex h-12 items-center gap-2 p-2" aria-current="page">
                 <div class="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" class="h-4 w-4">
                       <rect width="256" height="256" fill="none"></rect>
@@ -28,8 +28,8 @@ templ TopBar(panel *panel.Panel) {
           </header>
 
           <section>
-            @ResourceTopbarLink(panel)
-            @PageTopbarLink(panel.GetPages())
+            @ResourceTopbarLink(p)
+            @PageTopbarLink(p.GetPages())
           </section>
 
           <footer class="ml-auto">
@@ -61,13 +61,13 @@ templ TopBar(panel *panel.Panel) {
     </aside>
 }
 
-templ ResourceTopbarLink(panel *panel.Panel) {
+templ ResourceTopbarLink(p *panel.Panel) {
     <ul>
-        for _, resource := range panel.GetResources() {
+        for _, resource := range p.GetResources() {
             if pageProvider, ok := resource.(resourcePackage.ResourcePageProvider[interface{}]); ok && len(pageProvider.GetPages()) > 0 {
                 <li x-data="{ open: false }" @mouseleave="open = false" class="h-full">
                     <button @mouseover="open = true" class="flex h-full items-center gap-1.5"
-                        :style={"currentPath === '" + resource.GetSlug() + "' ? 'background-color: var(--sidebar-primary); color: var(--primary-foreground);' : ''"}
+                        :style={"currentPath === '" + p.GetPath() + resource.GetSlug() + "' ? 'background-color: var(--sidebar-primary); color: var(--primary-foreground);' : ''"}
                         >
                         @utils.Icon(resource.GetIcon(), utils.IconProps{Size: "sm"})
                         <span>{resource.GetName()}</span>
@@ -79,11 +79,11 @@ templ ResourceTopbarLink(panel *panel.Panel) {
                     <div x-show="open" x-transition class="absolute left-0 top-full mt-1 w-56 rounded-md bg-sidebar p-1 shadow-lg ring-1 ring-black ring-opacity-5">
                         <ul>
                             <li>
-                               <a href={ templ.URL(resource.GetSlug()) }
+                               <a href={ templ.URL(p.GetPath() + resource.GetSlug()) }
                                   class="block px-3 py-1.5"
-                                    :style={"currentPath === '" + resource.GetSlug() + "' ? 'background-color: var(--sidebar-primary); color: var(--primary-foreground);' : ''"}
+                                    :style={"currentPath === '" + p.GetPath() + resource.GetSlug() + "' ? 'background-color: var(--sidebar-primary); color: var(--primary-foreground);' : ''"}
                                   hx-boost="true" hx-push-url="true" hx-target="#content" hx-swap="innerHTML"
-                                    @click={"currentPath = '" + resource.GetSlug() + "'"}
+                                    @click={"currentPath = '" + p.GetPath() + resource.GetSlug() + "'"}
                                     >
                                      Overview
                                </a>
@@ -105,11 +105,11 @@ templ ResourceTopbarLink(panel *panel.Panel) {
                 </li>
             } else {
                 <li>
-                    <a href={ templ.URL(resource.GetSlug()) }
+                    <a href={ templ.URL(p.GetPath() + resource.GetSlug()) }
                        class="flex h-full items-center"
-                                        :style={"currentPath === '" + resource.GetSlug() + "' ? 'background-color: var(--sidebar-primary); color: var(--primary-foreground);' : ''"}
+                                        :style={"currentPath === '" + p.GetPath() + resource.GetSlug() + "' ? 'background-color: var(--sidebar-primary); color: var(--primary-foreground);' : ''"}
                        hx-boost="true" hx-push-url="true" hx-target="#content" hx-swap="innerHTML"
-                        @click={"currentPath = '" + resource.GetSlug() + "'"}
+                        @click={"currentPath = '" + p.GetPath() + resource.GetSlug() + "'"}
                         >
                         @utils.Icon(resource.GetIcon(), utils.IconProps{Size: "sm"})
                         <span>{resource.GetName()}</span>

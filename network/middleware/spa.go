@@ -3,6 +3,7 @@ package middleware
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"github.com/a-h/templ"
 	"github.com/asosick/iridium/core/panel"
 	"github.com/asosick/iridium/core/registry"
@@ -28,6 +29,7 @@ func (rw *responseWriter) WriteHeader(statusCode int) {
 	rw.status = statusCode
 }
 
+// Spa is a middleware function that will permits HTMX requests & wrap full page reloads in content.
 func Spa(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Serve static files normally
@@ -36,16 +38,16 @@ func Spa(next http.Handler) http.Handler {
 			return
 		}
 
-		// Handle admin routes
 		panelSegment := helpers.GetFirstSegment(r)
-		panel, found := registry.Registry.GetPanel(panelSegment)
+		fmt.Println(panelSegment)
+		p, found := registry.Registry.GetPanel(panelSegment)
+		fmt.Println(found)
 		if !found {
 			next.ServeHTTP(w, r)
 			return
 		}
 
-		// If the path is exactly /admin (with or without trailing slash), skip wrapping
-		if r.URL.Path == "/"+panelSegment || r.URL.Path == "/"+panelSegment+"/" {
+		if r.URL.Path == "/" {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -53,18 +55,14 @@ func Spa(next http.Handler) http.Handler {
 		if r.Header.Get("HX-Request") == "true" {
 			next.ServeHTTP(w, r)
 			return
-		} else {
-			WrapContent(next, w, r, panel)
-			return
 		}
 
-		// For any other path, serve normally or 404
-		next.ServeHTTP(w, r)
+		// For full page requests (browser refresh, direct URL entry), wrap the content
+		WrapContent(next, w, r, p)
 	})
 }
 
-func WrapContent(next http.Handler, w http.ResponseWriter, r *http.Request, panel *panel.Panel) {
-	// For non-HX requests (like refresh), capture the response and wrap it
+func WrapContent(next http.Handler, w http.ResponseWriter, r *http.Request, p *panel.Panel) {
 	captured := &responseWriter{
 		ResponseWriter: w,
 		body:           &bytes.Buffer{},
@@ -73,27 +71,24 @@ func WrapContent(next http.Handler, w http.ResponseWriter, r *http.Request, pane
 
 	next.ServeHTTP(captured, r)
 
-	// If the response was successful, wrap it in the Root template
 	if captured.status == http.StatusOK {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
-		// Create a custom component that renders the captured content
 		contentComponent := templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
 			_, err := w.Write(captured.body.Bytes())
 			return err
 		})
 
-		// Create a modified Root template that uses the captured content
-		rootWithContent := layout.AppRoot(panel, contentComponent)
+		rootWithContent := layout.AppRoot(p, contentComponent)
 
 		if err := rootWithContent.Render(context.Background(), w); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
 	} else {
-		// If not successful, write the original response
 		w.WriteHeader(captured.status)
-		w.Write(captured.body.Bytes())
+		if _, err := w.Write(captured.body.Bytes()); err != nil {
+			http.Error(w, "Failed to write response", http.StatusInternalServerError)
+		}
 	}
-	return
 }
