@@ -13,7 +13,7 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 	return panel.NewPanel(mux).
 		ID("admin").
 		Path("admin").
-		ResourceFn(func(mux *http.ServeMux) {
+		ResourceFn(func(mux *panel.PanelMux) {
 			network.SetupResourceRoutes(user.NewUserResource(), mux)
 			network.SetupResourceRoutes(user.NewUserResource(), mux)
 		}).

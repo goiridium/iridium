@@ -63,7 +63,7 @@ templ TopBar(panel *panel.Panel) {
 
 templ ResourceTopbarLink(panel *panel.Panel) {
     <ul>
-        for _, resource := range panel.GetResources() {
+        for _, resource := range panel.GetPages() {
             if pageProvider, ok := resource.(resourcePackage.ResourcePageProvider[interface{}]); ok && len(pageProvider.GetPages()) > 0 {
                 <li x-data="{ open: false }" @mouseleave="open = false" class="h-full">
                     <button @mouseover="open = true" class="flex h-full items-center gap-1.5"

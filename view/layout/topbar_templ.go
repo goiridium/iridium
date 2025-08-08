@@ -79,7 +79,7 @@ func ResourceTopbarLink(panel *panel.Panel) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		for _, resource := range panel.GetResources() {
+		for _, resource := range panel.GetPages() {
 			if pageProvider, ok := resource.(resourcePackage.ResourcePageProvider[interface{}]); ok && len(pageProvider.GetPages()) > 0 {
 				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<li x-data=\"{ open: false }\" @mouseleave=\"open = false\" class=\"h-full\"><button @mouseover=\"open = true\" class=\"flex h-full items-center gap-1.5\" :style=\"")
 				if templ_7745c5c3_Err != nil {

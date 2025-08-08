@@ -82,7 +82,7 @@ templ SideBar(panel *panel.Panel) {
 
 templ ResourceSidebarLink(panel *panel.Panel) {
 <ul>
-    for _, resource := range panel.GetResources() {
+    for _, resource := range panel.GetPages() {
         <div x-data="{ open: false }">
             <li  class="mb-1 flex items-center justify-between space-x-2 cursor-pointer rounded">
                 <!-- Main link + toggle -->
