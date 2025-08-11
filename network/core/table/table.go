@@ -8,7 +8,7 @@ import (
 	"net/http"
 )
 
-func handleTableRows[T any](t table.ResolvableTable[T]) http.HandlerFunc {
+func HandleTableRows[T any](t table.ResolvableTable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
@@ -23,6 +23,9 @@ func handleTableRows[T any](t table.ResolvableTable[T]) http.HandlerFunc {
 		}
 	}
 }
+
+// Getting close. Fic this bugs and push the resoltuon. Table route shhow be handled separately than view.
+// Make the view page actually handle the `list call, by place that where it loads the table and the surrounding shit in that page itself, not next to the other routes!
 
 func handleTableData[T any](t table.ResolvableTable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {

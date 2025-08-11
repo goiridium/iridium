@@ -26,8 +26,8 @@ func DashboardRoute(p *panel.Panel, mux *wrapper.PanelMux) {
 
 func SetupResourceRoutes[T any](resource resource.Resource[T], mux *wrapper.PanelMux) resource.Resource[T] {
 	mux.Register(resource.GetSlug(), handleList(resource))
-	mux.Register(resource.GetSlug()+"/table", handleTableData(resource))
-	mux.Register(resource.GetSlug()+"/table/row", handleTableRows(resource))
+	//mux.Register(resource.GetSlug()+"/table", handleTableData(resource))
+	//mux.Register(resource.GetSlug()+"/table/row", handleTableRows(resource))
 
 	for _, action := range resource.GetTable().Actions {
 		route := action.GetSlug()
