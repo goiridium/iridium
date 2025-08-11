@@ -5,6 +5,7 @@ import (
 	"github.com/asosick/iridium/core/action"
 	"github.com/asosick/iridium/core/collections"
 	"github.com/asosick/iridium/core/context"
+	"github.com/asosick/iridium/core/driver"
 	"github.com/asosick/iridium/core/util"
 	"strings"
 )
@@ -19,6 +20,7 @@ type ResolvableTable[M any] struct {
 	Pagination     PaginationOptions
 	Paginate       bool
 	InfiniteScroll util.Resolvable[context.ColumnContext, bool]
+	Driver         driver.Driver[M]
 }
 
 func NewTable[M any](slug string) *ResolvableTable[M] {
@@ -136,4 +138,8 @@ func (rt *ResolvableTable[T]) GetBulkActions() []action.IResolvableAction {
 
 func (rt *ResolvableTable[T]) GetFilterList() []Filters {
 	return rt.Filters.Values()
+}
+
+func (rt *ResolvableTable[T]) GetDriver() driver.Driver[T] {
+	return rt.Driver
 }

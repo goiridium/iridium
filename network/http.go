@@ -8,7 +8,6 @@ import (
 	"github.com/asosick/iridium/core/resource"
 	"github.com/asosick/iridium/network/request"
 	"github.com/asosick/iridium/network/wrapper"
-	"github.com/asosick/iridium/view/components/table"
 	"github.com/asosick/iridium/view/layout"
 	page2 "github.com/asosick/iridium/view/page"
 	"net/http"
@@ -73,40 +72,6 @@ func SetupExternalPages(pages map[string]page.ResolvablePage, mux *http.ServeMux
 func loadRecordFromRequest[T any](r *http.Request) *T {
 	var record T
 	return &record
-}
-
-func handleTableRows[T any](resource resource.Resource[T]) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-
-		t := resource.GetTable()
-		ctx := iridiumContext.NewColumnContext(r, w, request.NewTableRequest(r))
-		data, err := resource.GetDriver().ListQuery(t, ctx)
-
-		component := table.TableRow(t.Resolve(ctx), *data)
-		err = component.Render(r.Context(), w)
-		if err != nil {
-			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-			return
-		}
-	}
-}
-
-func handleTableData[T any](resource resource.Resource[T]) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-
-		t := resource.GetTable()
-		ctx := iridiumContext.NewColumnContext(r, w, request.NewTableRequest(r))
-		data, err := resource.GetDriver().ListQuery(t, ctx)
-
-		component := table.TableContent(t.Resolve(ctx), *data)
-		err = component.Render(r.Context(), w)
-		if err != nil {
-			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-			return
-		}
-	}
 }
 
 func handleList[T any](resource resource.Resource[T]) http.HandlerFunc {

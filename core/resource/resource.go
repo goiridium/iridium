@@ -45,6 +45,11 @@ func (r *BaseResource[T]) GetForm() form.ResolvableForm[T]              { return
 func (r *BaseResource[T]) GetHeaderActions() []action.IResolvableAction { return r.headerActions }
 
 func (r *BaseResource[T]) SetTable(table table.ResolvableTable[T]) *BaseResource[T] {
+	if r.driver == nil {
+		panic("Driver is not initialized for resource when creating table.")
+	}
+	table.Driver = r.driver
+
 	r.table = table
 	return r
 }
