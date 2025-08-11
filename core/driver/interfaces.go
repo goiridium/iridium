@@ -1,13 +1,15 @@
 package driver
 
 import (
+	"github.com/asosick/iridium/core/collections"
 	"github.com/asosick/iridium/core/context"
-	"github.com/asosick/iridium/core/table"
+	"github.com/asosick/iridium/core/table/column"
+	"github.com/asosick/iridium/core/table/filter"
 )
 
 type Driver[T any] interface {
 	// Query operations
-	ListQuery(resolvableTable table.ResolvableTable[T], ctx *context.ColumnContext) (*ListQueryResult, error)
+	ListQuery(columns collections.OrderedMap[string, column.Column], filters collections.OrderedMap[string, filter.Filters], ctx *context.ColumnContext) (*ListQueryResult, error)
 	FindByID(id string) (*T, error)
 	FindByIDRaw(id string) (map[string][]string, error)
 

@@ -1,9 +1,9 @@
-package table
+package column
 
 import (
 	"github.com/a-h/templ"
-	"gorm.io/gorm"
 	"github.com/asosick/iridium/core/context"
+	"gorm.io/gorm"
 )
 
 type Column interface {

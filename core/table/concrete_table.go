@@ -4,20 +4,22 @@ import (
 	"github.com/asosick/iridium/core/action"
 	"github.com/asosick/iridium/core/collections"
 	"github.com/asosick/iridium/core/enum"
+	"github.com/asosick/iridium/core/table/column"
+	"github.com/asosick/iridium/core/table/filter"
 )
 
 type Table interface {
 	GetSlug() string
-	GetColumns() *collections.OrderedMap[string, Column]
-	GetColumnList() []Column
+	GetColumns() *collections.OrderedMap[string, column.Column]
+	GetColumnList() []column.Column
 	GetColumnNames() []string
 	GetBulkActions() []action.IConcreteAction
 	GetActions() []action.IConcreteAction
 	IsPaginated() bool
 	IsInfiniteScroll() bool
 	GetPaginationOptions() PaginationOptions
-	GetFilters() *collections.OrderedMap[string, Filters]
-	GetFilterList() []Filters
+	GetFilters() *collections.OrderedMap[string, filter.Filters]
+	GetFilterList() []filter.Filters
 	GetSort() []Sort
 	HasABulkAction() bool
 	HasOneSearchableField() bool
@@ -25,11 +27,11 @@ type Table interface {
 
 type ConcreteTable[T any] struct {
 	Slug           string
-	Columns        *collections.OrderedMap[string, Column]
+	Columns        *collections.OrderedMap[string, column.Column]
 	BulkActions    []action.IConcreteAction
 	Actions        []action.IConcreteAction
 	Sort           []Sort
-	Filters        *collections.OrderedMap[string, Filters]
+	Filters        *collections.OrderedMap[string, filter.Filters]
 	Pagination     PaginationOptions
 	Paginate       bool
 	InfiniteScroll bool
@@ -45,27 +47,27 @@ type PaginationOptions struct {
 	Page    int
 }
 
-func NewConcreteTable[T any](schema ...Column) *ConcreteTable[T] {
+func NewConcreteTable[T any](schema ...column.Column) *ConcreteTable[T] {
 	bt := &ConcreteTable[T]{
-		Columns:     collections.NewOrderedMap[string, Column](),
+		Columns:     collections.NewOrderedMap[string, column.Column](),
 		BulkActions: make([]action.IConcreteAction, 0),
 		Actions:     make([]action.IConcreteAction, 0),
-		Filters:     collections.NewOrderedMap[string, Filters](),
+		Filters:     collections.NewOrderedMap[string, filter.Filters](),
 		Sort:        make([]Sort, 0),
 	}
 	bt.SetColumns(schema...)
 	return bt
 }
 
-func (t *ConcreteTable[T]) GetColumns() *collections.OrderedMap[string, Column] {
+func (t *ConcreteTable[T]) GetColumns() *collections.OrderedMap[string, column.Column] {
 	return t.Columns
 }
 
-func (t *ConcreteTable[T]) GetColumnList() []Column {
+func (t *ConcreteTable[T]) GetColumnList() []column.Column {
 	return t.Columns.Values()
 }
 
-func (t *ConcreteTable[T]) SetColumns(schema ...Column) *ConcreteTable[T] {
+func (t *ConcreteTable[T]) SetColumns(schema ...column.Column) *ConcreteTable[T] {
 	for _, column := range schema {
 		t.Columns.Set(column.GetKey(), column)
 	}
@@ -99,15 +101,15 @@ func (t *ConcreteTable[T]) SetPaginate(paginate bool) *ConcreteTable[T] {
 	return t
 }
 
-func (t *ConcreteTable[T]) GetFilters() *collections.OrderedMap[string, Filters] {
+func (t *ConcreteTable[T]) GetFilters() *collections.OrderedMap[string, filter.Filters] {
 	return t.Filters
 }
 
-func (t *ConcreteTable[T]) GetFilterList() []Filters {
+func (t *ConcreteTable[T]) GetFilterList() []filter.Filters {
 	return t.Filters.Values()
 }
 
-func (t *ConcreteTable[T]) SetFilters(filters ...Filters) *ConcreteTable[T] {
+func (t *ConcreteTable[T]) SetFilters(filters ...filter.Filters) *ConcreteTable[T] {
 	for _, filter := range filters {
 		t.Filters.Set(filter.GetField().GetName(), filter)
 	}

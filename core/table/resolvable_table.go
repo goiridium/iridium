@@ -6,6 +6,8 @@ import (
 	"github.com/asosick/iridium/core/collections"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/driver"
+	"github.com/asosick/iridium/core/table/column"
+	"github.com/asosick/iridium/core/table/filter"
 	"github.com/asosick/iridium/core/util"
 	"strings"
 )
@@ -16,7 +18,7 @@ type ResolvableTable[M any] struct {
 	BulkActions    []action.IResolvableAction
 	Actions        []action.IResolvableAction
 	Sort           []Sort
-	Filters        *collections.OrderedMap[string, Filters]
+	Filters        *collections.OrderedMap[string, filter.Filters]
 	Pagination     PaginationOptions
 	Paginate       bool
 	InfiniteScroll util.Resolvable[context.ColumnContext, bool]
@@ -32,7 +34,7 @@ func NewTable[M any](slug string) *ResolvableTable[M] {
 		Columns:     collections.NewOrderedMap[string, IResolvableColumn[M]](),
 		BulkActions: make([]action.IResolvableAction, 0),
 		Actions:     make([]action.IResolvableAction, 0),
-		Filters:     collections.NewOrderedMap[string, Filters](),
+		Filters:     collections.NewOrderedMap[string, filter.Filters](),
 		Sort:        make([]Sort, 0),
 	}
 }
@@ -63,7 +65,7 @@ func (rt *ResolvableTable[M]) SetInfiniteScroll(value any) *ResolvableTable[M] {
 	return rt
 }
 
-func (rt *ResolvableTable[M]) SetFilters(filters ...Filters) *ResolvableTable[M] {
+func (rt *ResolvableTable[M]) SetFilters(filters ...filter.Filters) *ResolvableTable[M] {
 	for _, filter := range filters {
 		rt.Filters.Set(filter.GetField().GetName(), filter)
 	}
@@ -85,8 +87,8 @@ func (rt *ResolvableTable[M]) Resolve(context *context.ColumnContext) *ConcreteT
 	}
 }
 
-func (rt *ResolvableTable[M]) resolveColumns(c *context.ColumnContext) *collections.OrderedMap[string, Column] {
-	var columns = collections.NewOrderedMap[string, Column]()
+func (rt *ResolvableTable[M]) resolveColumns(c *context.ColumnContext) *collections.OrderedMap[string, column.Column] {
+	var columns = collections.NewOrderedMap[string, column.Column]()
 	for _, pair := range rt.Columns.Items() {
 		if pair.Value.IsHidden(c) {
 			continue
@@ -136,10 +138,18 @@ func (rt *ResolvableTable[T]) GetBulkActions() []action.IResolvableAction {
 	return rt.BulkActions
 }
 
-func (rt *ResolvableTable[T]) GetFilterList() []Filters {
+func (rt *ResolvableTable[T]) GetFilterList() []filter.Filters {
 	return rt.Filters.Values()
 }
 
 func (rt *ResolvableTable[T]) GetDriver() driver.Driver[T] {
 	return rt.Driver
+}
+
+func (rt *ResolvableTable[T]) ResolveColumns(ctx *context.ColumnContext) *collections.OrderedMap[string, column.Column] {
+	var columns = collections.NewOrderedMap[string, column.Column]()
+	for _, pair := range rt.Columns.Items() {
+		columns.Set(pair.Key, pair.Value.Resolve(ctx))
+	}
+	return columns
 }
