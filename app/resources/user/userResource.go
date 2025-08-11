@@ -7,7 +7,7 @@ import (
 	"github.com/asosick/iridium/core/driver/database"
 	"github.com/asosick/iridium/core/driver/drivers"
 	"github.com/asosick/iridium/core/notification"
-	"github.com/asosick/iridium/core/table"
+	"github.com/asosick/iridium/core/table/filter"
 	"github.com/asosick/iridium/view/components/fields"
 	"github.com/asosick/iridium/view/components/filters"
 	"gorm.io/gorm"
@@ -49,10 +49,10 @@ func userResourceTable() *UserTable {
 	).SetBulkActions(
 		RecordAction("Joe"),
 	).SetFilters(
-		filters.NewFilter("email").SetQuery(func(query *gorm.DB, ctx table.FilterQueryContext) {
+		filters.NewFilter("email").SetQuery(func(query *gorm.DB, ctx filter.FilterQueryContext) {
 			query.Where("email LIKE ?", "%"+ctx.Value+"%")
 		}).SetPinned(true),
-		filters.NewTabFilter("hello").SetAboveTable(true).SetQuery(func(query *gorm.DB, ctx table.FilterQueryContext) {
+		filters.NewTabFilter("hello").SetAboveTable(true).SetQuery(func(query *gorm.DB, ctx filter.FilterQueryContext) {
 			query.Where("name LIKE ?", "%"+ctx.Value+"%")
 		}),
 	).SetActions(

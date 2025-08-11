@@ -1,8 +1,8 @@
-package table
+package filter
 
 import (
-	"gorm.io/gorm"
 	"github.com/asosick/iridium/core/field"
+	"gorm.io/gorm"
 )
 
 type Filters interface {

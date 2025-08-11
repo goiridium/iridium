@@ -2,10 +2,11 @@ package database
 
 import (
 	"fmt"
-	"gorm.io/gorm"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/enum"
 	"github.com/asosick/iridium/core/table"
+	"github.com/asosick/iridium/core/table/filter"
+	"gorm.io/gorm"
 	"reflect"
 	"strconv"
 	"strings"
@@ -216,15 +217,15 @@ func QueryBuilder[T any](t table.ConcreteTable[T], rawColumns []string, ctx *con
 		if filterData.Value == "" {
 			continue
 		}
-		filter, ok := t.GetFilters().Get(filterData.Name)
+		f, ok := t.GetFilters().Get(filterData.Name)
 		if !ok {
 			continue
 		}
-		filterContext := table.FilterQueryContext{
+		filterContext := filter.FilterQueryContext{
 			Name:  filterData.Name,
 			Value: filterData.Value,
 		}
-		filterQuery := filter.GetQuery()
+		filterQuery := f.GetQuery()
 		filterQuery(dataQuery, filterContext)
 		filterQuery(countQuery, filterContext)
 	}

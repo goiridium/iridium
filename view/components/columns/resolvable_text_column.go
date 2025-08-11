@@ -2,12 +2,12 @@ package columns
 
 import (
 	"github.com/asosick/iridium/core/context"
-	"github.com/asosick/iridium/core/table"
+	"github.com/asosick/iridium/core/table/column"
 	"github.com/asosick/iridium/core/util"
 )
 
 type ResolvableTextColumn[M any] struct {
-	table.ResolvableColumn[M, string]
+	column.ResolvableColumn[M, string]
 }
 
 //func (tc *ResolvableTextColumn[M]) SetState(state any) *ResolvableTextColumn[M] {
@@ -17,11 +17,11 @@ type ResolvableTextColumn[M any] struct {
 
 func NewTextColumn[M any](key string) *ResolvableTextColumn[M] {
 	return &ResolvableTextColumn[M]{
-		ResolvableColumn: *table.NewResolvableColumn[M, string](key),
+		ResolvableColumn: *column.NewResolvableColumn[M, string](key),
 	}
 }
 
-func (tc *ResolvableTextColumn[M]) Resolve(context *context.ColumnContext) table.Column {
+func (tc *ResolvableTextColumn[M]) Resolve(context *context.ColumnContext) column.Column {
 	return &TextColumn{
 		ConcreteColumn: tc.ResolvableColumn.Resolve(context),
 	}

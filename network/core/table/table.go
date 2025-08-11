@@ -13,7 +13,7 @@ func handleTableRows[T any](t table.ResolvableTable[T]) http.HandlerFunc {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
 		ctx := iridiumContext.NewColumnContext(r, w, request.NewTableRequest(r))
-		data, err := t.GetDriver().ListQuery(t, ctx)
+		data, err := t.GetDriver().ListQuery(*t.ResolveColumns(ctx), *t.Filters, ctx)
 
 		component := tableView.TableRow(t.Resolve(ctx), *data)
 		err = component.Render(r.Context(), w)
@@ -29,7 +29,7 @@ func handleTableData[T any](t table.ResolvableTable[T]) http.HandlerFunc {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
 		ctx := iridiumContext.NewColumnContext(r, w, request.NewTableRequest(r))
-		data, err := t.GetDriver().ListQuery(t, ctx)
+		data, err := t.GetDriver().ListQuery(*t.ResolveColumns(ctx), *t.Filters, ctx)
 
 		component := tableView.TableContent(t.Resolve(ctx), *data)
 		err = component.Render(r.Context(), w)

@@ -1,18 +1,18 @@
 package columns
 
 import (
-	"gorm.io/gorm"
 	"github.com/asosick/iridium/core/context"
-	"github.com/asosick/iridium/core/table"
+	"github.com/asosick/iridium/core/table/column"
+	"gorm.io/gorm"
 )
 
 type BooleanColumn struct {
-	table.ConcreteColumn
+	column.ConcreteColumn
 }
 
 func NewBooleanColumn(key string) *BooleanColumn {
 	return &BooleanColumn{
-		ConcreteColumn: *table.NewColumn(key),
+		ConcreteColumn: *column.NewColumn(key),
 	}
 }
 

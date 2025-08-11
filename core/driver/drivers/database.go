@@ -2,10 +2,12 @@ package drivers
 
 import (
 	"fmt"
+	"github.com/asosick/iridium/core/collections"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/driver"
 	"github.com/asosick/iridium/core/enum"
-	"github.com/asosick/iridium/core/table"
+	"github.com/asosick/iridium/core/table/column"
+	"github.com/asosick/iridium/core/table/filter"
 	"github.com/asosick/iridium/core/util"
 	"gorm.io/gorm"
 	"net/url"
@@ -26,14 +28,12 @@ func NewGormDriver[T any](db *gorm.DB) *GormDriver[T] {
 	}
 }
 
-func (d *GormDriver[T]) ListQuery(resolvableTable table.ResolvableTable[T], ctx *context.ColumnContext) (*driver.ListQueryResult, error) {
-	resolvedTable := resolvableTable.Resolve(ctx)
-	columns := resolvedTable.GetColumnNames()
-	rawColumns, idColumnExists := d.getRawColumns(columns)
+func (d *GormDriver[T]) ListQuery(columns collections.OrderedMap[string, column.Column], filters collections.OrderedMap[string, filter.Filters], ctx *context.ColumnContext) (*driver.ListQueryResult, error) {
+	rawColumns, _ := d.getRawColumns(columns.Values())
 
 	// Query the database
 	perPage := ctx.TableRequest.PerPage
-	queryBuilderResult, err := d.QueryBuilder(*resolvedTable, rawColumns, ctx)
+	queryBuilderResult, err := d.QueryBuilder(columns, rawColumns, filters, ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -79,32 +79,32 @@ func (d *GormDriver[T]) ListQuery(resolvableTable table.ResolvableTable[T], ctx 
 		}
 
 		// Get data for other columns in the order they were queried
-		for _, colName := range rawColumns {
-			if colName == "ID" && !idColumnExists {
-				continue
-			}
-
-			fieldValue := modelValue.FieldByName(colName)
-			var strValue string
-
-			if fieldValue.IsValid() && fieldValue.CanInterface() {
-				// Apply state callback if it exists for this column
-				if column, ok := resolvableTable.GetColumns().Get(colName); ok {
-					callback := column.GetProcessValue()
-					if callback != nil {
-						processedValue := callback(model, fieldValue.Interface(), *ctx)
-						strValue = fmt.Sprintf("%v", processedValue)
-					} else {
-						strValue = fmt.Sprintf("%v", fieldValue.Interface())
-					}
-				} else {
-					strValue = fmt.Sprintf("%v", fieldValue.Interface())
-				}
-			} else {
-				strValue = ""
-			}
-			rowData = append(rowData, strValue)
-		}
+		//for _, colName := range rawColumns {
+		//	if colName == "ID" && !idColumnExists {
+		//		continue
+		//	}
+		//
+		//	fieldValue := modelValue.FieldByName(colName)
+		//	var strValue string
+		//
+		//	if fieldValue.IsValid() && fieldValue.CanInterface() {
+		//		// Apply state callback if it exists for this column
+		//		if c, ok := columns.Get(colName); ok {
+		//			callback := c.GetProcessValue()
+		//			if callback != nil {
+		//				processedValue := callback(model, fieldValue.Interface(), *ctx)
+		//				strValue = fmt.Sprintf("%v", processedValue)
+		//			} else {
+		//				strValue = fmt.Sprintf("%v", fieldValue.Interface())
+		//			}
+		//		} else {
+		//			strValue = fmt.Sprintf("%v", fieldValue.Interface())
+		//		}
+		//	} else {
+		//		strValue = ""
+		//	}
+		//	rowData = append(rowData, strValue)
+		//}
 
 		queryResult.Rows = append(queryResult.Rows, driver.ListQueryResultRow{ID: rowID, Data: rowData})
 	}
@@ -279,15 +279,14 @@ func (d *GormDriver[T]) GetType() driver.DriverType {
 	return driver.DatabaseDriver
 }
 
-// Helper methods (moved from your database package)
-func (d *GormDriver[T]) getRawColumns(columns []string) ([]string, bool) {
+func (d *GormDriver[T]) getRawColumns(columns []column.Column) ([]string, bool) {
 	var rawColumns []string
 	idColumnExists := false
-	for _, column := range columns {
-		if column == "ID" {
+	for _, c := range columns {
+		if c.GetKey() == "ID" {
 			idColumnExists = true
 		}
-		rawColumns = append(rawColumns, column)
+		rawColumns = append(rawColumns, c.GetKey())
 	}
 
 	if !idColumnExists {
@@ -301,7 +300,7 @@ type QueryResult[T any] struct {
 	Count  int64
 }
 
-func (d *GormDriver[T]) QueryBuilder(t table.ConcreteTable[T], rawColumns []string, ctx *context.ColumnContext) (*QueryResult[T], error) {
+func (d *GormDriver[T]) QueryBuilder(columns collections.OrderedMap[string, column.Column], rawColumns []string, filterMap collections.OrderedMap[string, filter.Filters], ctx *context.ColumnContext) (*QueryResult[T], error) {
 	requestData := ctx.TableRequest
 	var zero T
 	modelType := reflect.TypeOf(zero)
@@ -317,38 +316,38 @@ func (d *GormDriver[T]) QueryBuilder(t table.ConcreteTable[T], rawColumns []stri
 		if filterData.Value == "" {
 			continue
 		}
-		filter, ok := t.GetFilters().Get(filterData.Name)
+		f, ok := filterMap.Get(filterData.Name)
 		if !ok {
 			continue
 		}
-		filterContext := table.FilterQueryContext{
+		filterContext := filter.FilterQueryContext{
 			Name:  filterData.Name,
 			Value: filterData.Value,
 		}
-		filterQuery := filter.GetQuery()
+		filterQuery := f.GetQuery()
 		filterQuery(dataQuery, filterContext)
 		filterQuery(countQuery, filterContext)
 	}
 
 	// Apply Search
 	if requestData.Search != "" {
-		if t.GetColumns().Len() > 0 {
+		if columns.Len() > 0 {
 			orQuery := d.db.Model(modelType)
 
 			first := true
-			for _, column := range t.GetColumns().Values() {
-				if column.GetSearchable() {
+			for _, c := range columns.Values() {
+				if c.GetSearchable() {
 					searchContext := context.ColumnSearchQueryContext{
-						Name:  column.GetKey(),
+						Name:  c.GetKey(),
 						Value: requestData.Search,
 					}
 
 					if first {
-						column.GetSearchQuery()(orQuery, searchContext)
+						c.GetSearchQuery()(orQuery, searchContext)
 						first = false
 					} else {
 						tempQuery := d.db.Model(modelType)
-						column.GetSearchQuery()(tempQuery, searchContext)
+						c.GetSearchQuery()(tempQuery, searchContext)
 						orQuery = orQuery.Or(tempQuery)
 					}
 				}
@@ -366,7 +365,7 @@ func (d *GormDriver[T]) QueryBuilder(t table.ConcreteTable[T], rawColumns []stri
 		if sortData.Direction == enum.SORTNONE {
 			continue
 		}
-		sort, ok := t.GetColumns().Get(sortData.Column)
+		sort, ok := columns.Get(sortData.Column)
 		if !ok {
 			continue
 		}

@@ -1,13 +1,13 @@
 package filters
 
 import (
-	"gorm.io/gorm"
-	"github.com/asosick/iridium/core/table"
+	"github.com/asosick/iridium/core/table/filter"
 	"github.com/asosick/iridium/view/components/fields"
+	"gorm.io/gorm"
 )
 
-func NewFilter(name string) *table.Filter {
-	return &table.Filter{
+func NewFilter(name string) *filter.Filter {
+	return &filter.Filter{
 		Field: fields.NewResolvedInput(name).
 			SetLabel("Filter").
 			SetInline(true).
@@ -15,14 +15,14 @@ func NewFilter(name string) *table.Filter {
 				"x-model": "filters." + name,
 				"@change": "setFilter('" + name + "', $event.target.value)",
 			}),
-		Query: func(query *gorm.DB, ctx table.FilterQueryContext) {
+		Query: func(query *gorm.DB, ctx filter.FilterQueryContext) {
 			defaultQuery(query, ctx)
 		},
 	}
 }
 
-func NewSelectFilter(name string) *table.Filter {
-	return &table.Filter{
+func NewSelectFilter(name string) *filter.Filter {
+	return &filter.Filter{
 		Field: fields.NewSelect(name).
 			Options(map[string]string{
 				"joe":   "Joe",
@@ -32,14 +32,14 @@ func NewSelectFilter(name string) *table.Filter {
 				"x-model": "filters." + name,
 				"@change": "setFilter('" + name + "', $event.target.value)",
 			}),
-		Query: func(query *gorm.DB, ctx table.FilterQueryContext) {
+		Query: func(query *gorm.DB, ctx filter.FilterQueryContext) {
 			defaultQuery(query, ctx)
 		},
 	}
 }
 
-func NewTabFilter(name string) *table.Filter {
-	return &table.Filter{
+func NewTabFilter(name string) *filter.Filter {
+	return &filter.Filter{
 		Field: fields.NewTabButton(name).
 			SetLabel("Filter").
 			SetOptions(map[string]string{
@@ -50,12 +50,12 @@ func NewTabFilter(name string) *table.Filter {
 				"x-model":  "filters." + name,
 				"x-effect": "setFilter('" + name + "', value)",
 			}),
-		Query: func(query *gorm.DB, ctx table.FilterQueryContext) {
+		Query: func(query *gorm.DB, ctx filter.FilterQueryContext) {
 			defaultQuery(query, ctx)
 		},
 	}
 }
 
-func defaultQuery(query *gorm.DB, ctx table.FilterQueryContext) {
+func defaultQuery(query *gorm.DB, ctx filter.FilterQueryContext) {
 	query.Where("\""+ctx.Name+"\""+" = ?", ctx.Value)
 }
