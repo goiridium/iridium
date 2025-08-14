@@ -6,6 +6,7 @@ import (
 	"github.com/asosick/iridium/core/page"
 	"github.com/asosick/iridium/core/panel"
 	"github.com/asosick/iridium/core/resource"
+	"github.com/asosick/iridium/network/core/table"
 	"github.com/asosick/iridium/network/request"
 	"github.com/asosick/iridium/network/wrapper"
 	"github.com/asosick/iridium/view/layout"
@@ -28,6 +29,9 @@ func SetupResourceRoutes[T any](resource resource.Resource[T], mux *wrapper.Pane
 	mux.Register(resource.GetSlug(), handleList(resource))
 	//mux.Register(resource.GetSlug()+"/table", handleTableData(resource))
 	//mux.Register(resource.GetSlug()+"/table/row", handleTableRows(resource))
+
+	mux.Register(resource.GetSlug()+"/table", table.HandleTableData[T](resource.GetTable()))
+	mux.Register(resource.GetSlug()+"/table/row", table.HandleTableRows[T](resource.GetTable()))
 
 	for _, action := range resource.GetTable().Actions {
 		route := action.GetSlug()
