@@ -69,3 +69,16 @@ func (r *BaseResource[T]) NewViewPage() *page.FormPage[T] {
 		},
 	)
 }
+
+func (r *BaseResource[T]) NewListPage() *page.FormPage[T] {
+	return r.NewResourcePage("List",
+		r.GetSlug(),
+		func(ctx context.FormSubmitContext[T], data url.Values) {
+			notification.Notify(ctx.Writer, notification.NewNotification("Created "+r.GetName()).SetType(notification.Success))
+			ctx.HXRedirect("/admin/users")
+		},
+		func(ctx context.FormSubmitContext[T]) url.Values {
+			return url.Values{}
+		},
+	)
+}
