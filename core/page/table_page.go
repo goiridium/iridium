@@ -1,0 +1,37 @@
+package page
+
+import (
+	"github.com/asosick/iridium/core/action"
+	"github.com/asosick/iridium/core/driver"
+	"github.com/asosick/iridium/core/table"
+	networkTable "github.com/asosick/iridium/network/core/table"
+	"github.com/asosick/iridium/network/wrapper"
+	"github.com/asosick/iridium/view/page"
+	"net/http"
+)
+
+type TablePage[T any] struct {
+	BasePage
+	Table   table.ResolvableTable[T]
+	Actions []action.ResolvableAction[T]
+	Driver  driver.Driver[T]
+}
+
+func (fp *TablePage[T]) ResolveActions(w http.ResponseWriter, r *http.Request) []action.IConcreteAction {
+	var actions []action.IConcreteAction
+	for _, a := range fp.Actions {
+		actions = append(actions, a.Resolve(w, r))
+	}
+	return actions
+}
+
+func (fp *TablePage[T]) RegisterRoutes(mux *wrapper.PanelMux) {
+	networkTable.RegisterRoutes[T](fp.Table, mux)
+	mux.HandleFunc(fp.Slug, func(w http.ResponseWriter, r *http.Request) {
+		err := page.CrudContentPage(fp.Name, "", fp.ResolveActions(w, r), networkTable.Component[T](fp.Table, w, r)).Render(r.Context(), w)
+		if err != nil {
+			http.Error(w, "Could not view page", 500)
+			return
+		}
+	})
+}

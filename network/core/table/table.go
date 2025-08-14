@@ -1,9 +1,11 @@
 package table
 
 import (
+	"github.com/a-h/templ"
 	iridiumContext "github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/table"
 	"github.com/asosick/iridium/network/request"
+	"github.com/asosick/iridium/network/wrapper"
 	tableView "github.com/asosick/iridium/view/components/table"
 	"net/http"
 )
@@ -41,4 +43,37 @@ func HandleTableData[T any](t table.ResolvableTable[T]) http.HandlerFunc {
 			return
 		}
 	}
+}
+
+func HandleTable[T any](t table.ResolvableTable[T]) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+
+		err := Component(t, w, r).Render(r.Context(), w)
+		if err != nil {
+			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			return
+		}
+	}
+}
+
+func Component[T any](t table.ResolvableTable[T], w http.ResponseWriter, r *http.Request) templ.Component {
+	ctx := iridiumContext.NewColumnContext(r, w, request.NewTableRequest(r))
+
+	// Use the driver instead of direct database access
+	resolvedTable := t.Resolve(ctx)
+
+	data, err := t.GetDriver().ListQuery(*resolvedTable.Columns, *resolvedTable.Filters, ctx)
+	if err != nil {
+		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+		return templ.NopComponent
+	}
+
+	return tableView.TableContent(resolvedTable, *data)
+}
+
+func RegisterRoutes[T any](t table.ResolvableTable[T], mux *wrapper.PanelMux) {
+	mux.Register(t.Slug, HandleTable(t))
+	mux.Register(t.Slug+"/table", HandleTableData(t))
+	mux.Register(t.Slug+"/table/row", HandleTableRows(t))
 }
