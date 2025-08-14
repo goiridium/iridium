@@ -11,7 +11,7 @@ import (
 )
 
 type TablePage[T any] struct {
-	BasePage
+	BasePanelPage
 	Table   table.ResolvableTable[T]
 	Actions []action.ResolvableAction[T]
 	Driver  driver.Driver[T]

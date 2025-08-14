@@ -11,7 +11,7 @@ import (
 )
 
 type FormPage[T any] struct {
-	BasePage
+	BasePanelPage
 	Form    form.ConcreteForm[T]
 	Actions []action.ResolvableAction[T]
 	Driver  driver.Driver[T]

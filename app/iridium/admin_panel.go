@@ -23,8 +23,7 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 			network.SetupResourceRoutes(app.NewAppointmentResource(), mux)
 		}).
 		Pages(
-			app.NewLoginPage(),
-			app.GeneralPage(),
+			app.NewGeneralPage(),
 		).
 		NavStyle(panel.NavSide).
 		Middleware(

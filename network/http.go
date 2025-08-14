@@ -2,10 +2,8 @@ package network
 
 import (
 	"context"
-	iridiumContext "github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/panel"
 	"github.com/asosick/iridium/core/resource"
-	"github.com/asosick/iridium/network/request"
 	"github.com/asosick/iridium/network/wrapper"
 	"github.com/asosick/iridium/view/layout"
 	page2 "github.com/asosick/iridium/view/page"
@@ -42,7 +40,7 @@ func SetupResourceRoutes[T any](resource resource.Resource[T], mux *wrapper.Pane
 	return resource
 }
 
-//func SetupPageRoute(page page.Page, mux *wrapper.PanelMux) {
+//func RegisterPanelPage(page page.Page, mux *wrapper.PanelMux) {
 //	mux.HandleFunc(page.GetSlug(), func(w http.ResponseWriter, r *http.Request) {
 //		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 //		err := page.Component().Render(r.Context(), w)
@@ -52,6 +50,7 @@ func SetupResourceRoutes[T any](resource resource.Resource[T], mux *wrapper.Pane
 //		}
 //	})
 //}
+
 //
 //func SetupExternalPages(pages map[string]page.Page, mux *http.ServeMux) {
 //	for _, p := range pages {
@@ -66,36 +65,36 @@ func SetupResourceRoutes[T any](resource resource.Resource[T], mux *wrapper.Pane
 //	}
 //}
 
-func loadRecordFromRequest[T any](r *http.Request) *T {
-	var record T
-	return &record
-}
-
-func handleList[T any](resource resource.Resource[T]) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-
-		t := resource.GetTable()
-		ctx := iridiumContext.NewColumnContext(r, w, request.NewTableRequest(r))
-
-		// Use the driver instead of direct database access
-		resolvedTable := t.Resolve(ctx)
-		data, err := resource.GetDriver().ListQuery(*resolvedTable.Columns, *resolvedTable.Filters, ctx)
-		if err != nil {
-			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-			return
-		}
-
-		//baseTable := table.NewBaseTable[T](resource, t.Resolve(ctx), *data)
-		component := layout.List(resource.GetName(), t.Resolve(ctx), *data, resource.ResolveActions(w, r))
-		err = component.Render(r.Context(), w)
-		if err != nil {
-			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-			return
-		}
-	}
-
-}
+//func loadRecordFromRequest[T any](r *http.Request) *T {
+//	var record T
+//	return &record
+//}
+//
+//func handleList[T any](resource resource.Resource[T]) http.HandlerFunc {
+//	return func(w http.ResponseWriter, r *http.Request) {
+//		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+//
+//		t := resource.GetTable()
+//		ctx := iridiumContext.NewColumnContext(r, w, request.NewTableRequest(r))
+//
+//		// Use the driver instead of direct database access
+//		resolvedTable := t.Resolve(ctx)
+//		data, err := resource.GetDriver().ListQuery(*resolvedTable.Columns, *resolvedTable.Filters, ctx)
+//		if err != nil {
+//			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+//			return
+//		}
+//
+//		//baseTable := table.NewBaseTable[T](resource, t.Resolve(ctx), *data)
+//		component := layout.List(resource.GetName(), t.Resolve(ctx), *data, resource.ResolveActions(w, r))
+//		err = component.Render(r.Context(), w)
+//		if err != nil {
+//			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+//			return
+//		}
+//	}
+//
+//}
 
 //func handleView[T any](resource resource.Resource[T], page resource.BaseResourcePage[T]) http.HandlerFunc {
 //	return func(w http.ResponseWriter, r *http.Request) {

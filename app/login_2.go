@@ -9,7 +9,7 @@ import (
 )
 
 type LoginPage struct {
-	page.BasePage
+	page.BaseExternalPage
 	form.ConcreteForm[LoginInfo]
 }
 
@@ -43,12 +43,8 @@ func NewLoginPage() *LoginPage {
 	//}
 
 	return &LoginPage{
-		BasePage: page.BasePage{
-			Name: "Login Page",
-			Slug: "/login",
-			Icon: "notepad-text",
-		},
-		ConcreteForm: *form,
+		BaseExternalPage: page.NewBaseExternalPage("login", "login"),
+		ConcreteForm:     *form,
 	}
 }
 
