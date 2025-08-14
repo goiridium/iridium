@@ -26,6 +26,11 @@ func (fp *TablePage[T]) ResolveActions(w http.ResponseWriter, r *http.Request) [
 }
 
 func (fp *TablePage[T]) RegisterRoutes(mux *wrapper.PanelMux) {
+	for _, a := range fp.Table.Actions {
+		route := a.GetSlug()
+		mux.HandleFunc(route, a.HandleRegisterFunc)
+	}
+
 	networkTable.RegisterRoutes[T](fp.Table, mux)
 	mux.HandleFunc(fp.Slug, func(w http.ResponseWriter, r *http.Request) {
 		err := page.CrudContentPage(fp.Name, "", fp.ResolveActions(w, r), networkTable.Component[T](fp.Table, w, r)).Render(r.Context(), w)

@@ -29,7 +29,7 @@ func NewGormDriver[T any](db *gorm.DB) *GormDriver[T] {
 }
 
 func (d *GormDriver[T]) ListQuery(columns collections.OrderedMap[string, column.Column], filters collections.OrderedMap[string, filter.Filters], ctx *context.ColumnContext) (*driver.ListQueryResult, error) {
-	rawColumns, _ := d.getRawColumns(columns.Values())
+	rawColumns, idColumnExists := d.getRawColumns(columns.Values())
 
 	// Query the database
 	perPage := ctx.TableRequest.PerPage
@@ -79,32 +79,33 @@ func (d *GormDriver[T]) ListQuery(columns collections.OrderedMap[string, column.
 		}
 
 		// Get data for other columns in the order they were queried
-		//for _, colName := range rawColumns {
-		//	if colName == "ID" && !idColumnExists {
-		//		continue
-		//	}
-		//
-		//	fieldValue := modelValue.FieldByName(colName)
-		//	var strValue string
-		//
-		//	if fieldValue.IsValid() && fieldValue.CanInterface() {
-		//		// Apply state callback if it exists for this column
-		//		if c, ok := columns.Get(colName); ok {
-		//			callback := c.GetProcessValue()
-		//			if callback != nil {
-		//				processedValue := callback(model, fieldValue.Interface(), *ctx)
-		//				strValue = fmt.Sprintf("%v", processedValue)
-		//			} else {
-		//				strValue = fmt.Sprintf("%v", fieldValue.Interface())
-		//			}
-		//		} else {
-		//			strValue = fmt.Sprintf("%v", fieldValue.Interface())
-		//		}
-		//	} else {
-		//		strValue = ""
-		//	}
-		//	rowData = append(rowData, strValue)
-		//}
+		for _, colName := range rawColumns {
+			if colName == "ID" && !idColumnExists {
+				continue
+			}
+
+			fieldValue := modelValue.FieldByName(colName)
+			var strValue string
+
+			//if fieldValue.IsValid() && fieldValue.CanInterface() {
+			//	// Apply state callback if it exists for this column
+			//	if c, ok := columns.Get(colName); ok {
+			//		callback := c.GetProcessValue()
+			//		if callback != nil {
+			//			processedValue := callback(model, fieldValue.Interface(), *ctx)
+			//			strValue = fmt.Sprintf("%v", processedValue)
+			//		} else {
+			//			strValue = fmt.Sprintf("%v", fieldValue.Interface())
+			//		}
+			//	} else {
+			//		strValue = fmt.Sprintf("%v", fieldValue.Interface())
+			//	}
+			//} else {
+			//	strValue = ""
+			//}
+			strValue = fmt.Sprintf("%v", fieldValue.Interface())
+			rowData = append(rowData, strValue)
+		}
 
 		queryResult.Rows = append(queryResult.Rows, driver.ListQueryResultRow{ID: rowID, Data: rowData})
 	}

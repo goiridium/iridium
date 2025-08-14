@@ -69,11 +69,11 @@ func Component[T any](t table.ResolvableTable[T], w http.ResponseWriter, r *http
 		return templ.NopComponent
 	}
 
-	return tableView.TableContent(resolvedTable, *data)
+	return tableView.NewBaseTable(resolvedTable, *data).Component()
 }
 
 func RegisterRoutes[T any](t table.ResolvableTable[T], mux *wrapper.PanelMux) {
-	mux.Register(t.Slug, HandleTable(t))
-	mux.Register(t.Slug+"/table", HandleTableData(t))
+	mux.Register(t.Slug+"/table", HandleTable(t))
+	mux.Register(t.Slug+"/table/data", HandleTableData(t))
 	mux.Register(t.Slug+"/table/row", HandleTableRows(t))
 }

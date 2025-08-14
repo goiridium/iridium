@@ -283,7 +283,7 @@ templ (t *BaseTable) Component(){
                 this.$nextTick(() => {
                     // Get the base URL from your resource slug
                     const baseUrl = window.location.pathname;
-                    const endpoint = baseUrl.endsWith('/') ? baseUrl + 'table' : baseUrl + '/table';
+                    const endpoint = baseUrl.endsWith('/') ? baseUrl + 'table/data' : baseUrl + '/table/data';
 
                     // Direct HTMX request
                     htmx.ajax('GET', endpoint, {

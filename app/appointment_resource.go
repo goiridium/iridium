@@ -38,7 +38,7 @@ func NewAppointmentResource() AppointmentResource {
 			fields.NewFormInput[Appointment]("City"),
 			fields.NewFormInput[Appointment]("Location"),
 		))
-	r.SetPages(*r.NewViewPage(), *r.NewCreatePage(), *r.NewEditPage())
+	r.SetPages(r.NewListPage(), r.NewViewPage(), r.NewCreatePage(), r.NewEditPage())
 	return r
 }
 

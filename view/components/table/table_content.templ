@@ -3,11 +3,11 @@ package table
 import "github.com/asosick/iridium/core/driver"
 import "github.com/asosick/iridium/view/components/fields"
 import "github.com/asosick/iridium/view/utils"
-import	"github.com/asosick/iridium/view/components"
+import	"github.com/asosick/iridium/core/table"
 import "strconv"
 import "fmt"
 
-templ TableContent(t components.Table, data driver.ListQueryResult) {
+templ TableContent(t table.Table, data driver.ListQueryResult) {
     <div id="table-content" class={getTableStyles(t)} x-init="clearRowIds();" x-data="{loading : false}">
         <div class="flex-1 overflow-auto">
             <table class="table table-fixed w-full">
@@ -75,7 +75,7 @@ templ TableContent(t components.Table, data driver.ListQueryResult) {
     </div>
 }
 
-func getTableStyles(t components.Table) string{
+func getTableStyles(t table.Table) string{
     if t.IsInfiniteScroll() {
         return "flex flex-col h-[calc(70vh-200px)]"
     } else {
@@ -83,7 +83,7 @@ func getTableStyles(t components.Table) string{
     }
 }
 
-templ TableRowContent(t components.Table, row driver.ListQueryResultRow, index int) {
+templ TableRowContent(t table.Table, row driver.ListQueryResultRow, index int) {
     if t.HasABulkAction() {
         <td @click.stop>
             @fields.NewSwitch("id").
@@ -97,7 +97,9 @@ templ TableRowContent(t components.Table, row driver.ListQueryResultRow, index i
         </td>
     }
     for i, column := range t.GetColumnList() {
-        @column.Component(row.Data[i])
+        if i < len(row.Data) {
+            @column.Component(row.Data[i])
+        }
     }
     if len(t.GetActions()) > 0 {
         <td @click.stop class="text-right">
@@ -111,7 +113,7 @@ templ TableRowContent(t components.Table, row driver.ListQueryResultRow, index i
 
 }
 
-templ TableRow(t components.Table, data driver.ListQueryResult){
+templ TableRow(t table.Table, data driver.ListQueryResult){
     for index, row := range data.Rows {
         if t.IsInfiniteScroll() && index == (data.Limit - 1) {
             <tr
