@@ -20,7 +20,7 @@ type Panel struct {
 	path             string
 	resources        map[string]resource.ResourceInterface
 	resourceRegister func(mux *wrapper.PanelMux)
-	pages            map[string]page.ResolvablePage
+	pages            map[string]page.Page
 	themePath        string
 	navStyle         NavigationStyle
 	middleWare       []func(next http.Handler) http.Handler
@@ -33,7 +33,7 @@ func NewPanel(mux *http.ServeMux) *Panel {
 	return &Panel{
 		resources:        make(map[string]resource.ResourceInterface),
 		resourceRegister: func(mux *wrapper.PanelMux) {},
-		pages:            make(map[string]page.ResolvablePage),
+		pages:            make(map[string]page.Page),
 		path:             "/admin",
 		baseMux:          mux,
 	}
@@ -64,7 +64,7 @@ func (a *Panel) RegisterResources(fn func(mux *wrapper.PanelMux)) *Panel {
 	return a
 }
 
-func (a *Panel) Pages(page ...page.ResolvablePage) *Panel {
+func (a *Panel) Pages(page ...page.Page) *Panel {
 	for _, p := range page {
 		a.pages[p.GetSlug()] = p
 	}
@@ -108,8 +108,8 @@ func (a *Panel) GetResources() []resource.ResourceInterface {
 	return resourceCallBack
 }
 
-func (a *Panel) GetPages() []page.ResolvablePage {
-	var pages []page.ResolvablePage
+func (a *Panel) GetPages() []page.Page {
+	var pages []page.Page
 	for _, p := range a.pages {
 		pages = append(pages, p)
 	}

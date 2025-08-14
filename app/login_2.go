@@ -3,11 +3,9 @@ package app
 
 import (
 	"fmt"
-	"github.com/a-h/templ"
 	"github.com/asosick/iridium/core/form"
 	"github.com/asosick/iridium/core/page"
 	"math/rand"
-	"net/http"
 )
 
 type LoginPage struct {
@@ -54,6 +52,8 @@ func NewLoginPage() *LoginPage {
 	}
 }
 
-func (lp *LoginPage) Component(writer http.ResponseWriter, req *http.Request) templ.Component {
-	return Login(lp.ConcreteForm.Component(writer, req))
-}
+//func (lp *LoginPage) RegisterRoutes(mux *http.ServeMux) templ.Component {
+//	mux.HandleFunc(lp.Route, func(w http.ResponseWriter, r *http.Request) {
+//		Login(lp.ConcreteForm.Resolve(LoginInfo{}, w, r, map[string][]string{}))
+//	})
+//}

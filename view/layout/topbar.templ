@@ -120,7 +120,7 @@ templ ResourceTopbarLink(p *panel.Panel) {
     </ul>
 }
 
-templ PageTopbarLink(pages []page.ResolvablePage) {
+templ PageTopbarLink(pages []page.Page) {
     <ul>
         for _, page := range pages {
             <li>

@@ -2,7 +2,6 @@ package page
 
 import (
 	"github.com/a-h/templ"
-	"net/http"
 )
 
 type ComponentPage struct {
@@ -14,6 +13,6 @@ func (cp *ComponentPage) SetComponent(component templ.Component) {
 	cp.BaseComponent = component
 }
 
-func (cp *ComponentPage) Component(writer http.ResponseWriter, req *http.Request) templ.Component {
+func (cp *ComponentPage) Component() templ.Component {
 	return cp.BaseComponent
 }

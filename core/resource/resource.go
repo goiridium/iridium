@@ -20,7 +20,7 @@ type BaseResource[T any] struct {
 	table         table.ResolvableTable[T]
 	form          form.ResolvableForm[T]
 	headerActions []action.IResolvableAction
-	pages         []page.FormPage[T]
+	pages         []page.PanelPage
 	driver        driver.Driver[T]
 }
 
@@ -29,11 +29,11 @@ func NewResource[T any](name string) *BaseResource[T] {
 	return &BaseResource[T]{
 		name:  name,
 		slug:  slug,
-		pages: make([]page.FormPage[T], 0),
+		pages: make([]page.PanelPage, 0),
 	}
 }
 
-func (r *BaseResource[T]) GetPages() []page.FormPage[T] {
+func (r *BaseResource[T]) GetPages() []page.PanelPage {
 	return r.pages
 }
 
@@ -77,7 +77,7 @@ func (r *BaseResource[T]) HasOneSearchableField() bool {
 	return true
 }
 
-func (r *BaseResource[T]) SetPages(pages ...page.FormPage[T]) *BaseResource[T] {
+func (r *BaseResource[T]) SetPages(pages ...page.PanelPage) *BaseResource[T] {
 	r.pages = pages
 	return r
 }
