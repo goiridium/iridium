@@ -3,10 +3,8 @@ package network
 import (
 	"context"
 	iridiumContext "github.com/asosick/iridium/core/context"
-	"github.com/asosick/iridium/core/page"
 	"github.com/asosick/iridium/core/panel"
 	"github.com/asosick/iridium/core/resource"
-	"github.com/asosick/iridium/network/core/table"
 	"github.com/asosick/iridium/network/request"
 	"github.com/asosick/iridium/network/wrapper"
 	"github.com/asosick/iridium/view/layout"
@@ -26,17 +24,12 @@ func DashboardRoute(p *panel.Panel, mux *wrapper.PanelMux) {
 }
 
 func SetupResourceRoutes[T any](resource resource.Resource[T], mux *wrapper.PanelMux) resource.Resource[T] {
-	mux.Register(resource.GetSlug(), handleList(resource))
+	//mux.Register(resource.GetSlug(), handleList(resource))
 	//mux.Register(resource.GetSlug()+"/table", handleTableData(resource))
 	//mux.Register(resource.GetSlug()+"/table/row", handleTableRows(resource))
 
-	mux.Register(resource.GetSlug()+"/table", table.HandleTableData[T](resource.GetTable()))
-	mux.Register(resource.GetSlug()+"/table/row", table.HandleTableRows[T](resource.GetTable()))
-
-	for _, action := range resource.GetTable().Actions {
-		route := action.GetSlug()
-		mux.HandleFunc(route, action.HandleRegisterFunc)
-	}
+	//mux.Register(resource.GetSlug()+"/table", table.HandleTableData[T](resource.GetTable()))
+	//mux.Register(resource.GetSlug()+"/table/row", table.HandleTableRows[T](resource.GetTable()))
 
 	for _, action := range resource.GetHeaderActions() {
 		route := action.GetSlug()
@@ -49,29 +42,29 @@ func SetupResourceRoutes[T any](resource resource.Resource[T], mux *wrapper.Pane
 	return resource
 }
 
-func SetupPageRoute(page page.Page, mux *wrapper.PanelMux) {
-	mux.HandleFunc(page.GetSlug(), func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		err := page.Component().Render(r.Context(), w)
-		if err != nil {
-			http.Error(w, "Failed to render page", 400)
-			return
-		}
-	})
-}
-
-func SetupExternalPages(pages map[string]page.Page, mux *http.ServeMux) {
-	for _, p := range pages {
-		mux.HandleFunc(p.GetSlug(), func(w http.ResponseWriter, r *http.Request) {
-			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			err := layout.ExternalRoot(p.Component()).Render(r.Context(), w)
-			if err != nil {
-				http.Error(w, "Failed to render page", 400)
-				return
-			}
-		})
-	}
-}
+//func SetupPageRoute(page page.Page, mux *wrapper.PanelMux) {
+//	mux.HandleFunc(page.GetSlug(), func(w http.ResponseWriter, r *http.Request) {
+//		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+//		err := page.Component().Render(r.Context(), w)
+//		if err != nil {
+//			http.Error(w, "Failed to render page", 400)
+//			return
+//		}
+//	})
+//}
+//
+//func SetupExternalPages(pages map[string]page.Page, mux *http.ServeMux) {
+//	for _, p := range pages {
+//		mux.HandleFunc(p.GetSlug(), func(w http.ResponseWriter, r *http.Request) {
+//			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+//			err := layout.ExternalRoot(p.Component()).Render(r.Context(), w)
+//			if err != nil {
+//				http.Error(w, "Failed to render page", 400)
+//				return
+//			}
+//		})
+//	}
+//}
 
 func loadRecordFromRequest[T any](r *http.Request) *T {
 	var record T

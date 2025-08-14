@@ -48,9 +48,8 @@ func (r *BaseResource[T]) SetTable(table table.ResolvableTable[T]) *BaseResource
 	if r.driver == nil {
 		panic("Driver is not initialized for resource when creating table.")
 	}
-	table.Driver = r.driver
-
 	r.table = table
+	r.table.Driver = r.driver
 	return r
 }
 

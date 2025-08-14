@@ -2,9 +2,12 @@ package drivers
 
 import (
 	"fmt"
+	"github.com/asosick/iridium/core/collections"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/driver"
 	"github.com/asosick/iridium/core/table"
+	"github.com/asosick/iridium/core/table/column"
+	"github.com/asosick/iridium/core/table/filter"
 	"github.com/asosick/iridium/core/util"
 	"reflect"
 )
@@ -21,7 +24,7 @@ func NewArrayDriver[T any](data []T) *ArrayDriver[T] {
 	}
 }
 
-func (d *ArrayDriver[T]) ListQuery(resolvableTable table.ResolvableTable[T], ctx *context.ColumnContext) (*driver.ListQueryResult, error) {
+func (d *ArrayDriver[T]) ListQuery(columns collections.OrderedMap[string, column.Column], filters collections.OrderedMap[string, filter.Filters], ctx *context.ColumnContext) (*driver.ListQueryResult, error) {
 	// Your array processing logic here
 	// Filter, sort, paginate the data slice
 	//filteredData := d.applyFilters(d.data, resolvableTable, ctx)
@@ -38,7 +41,7 @@ func (d *ArrayDriver[T]) ListQuery(resolvableTable table.ResolvableTable[T], ctx
 
 	// Convert to result format
 	for _, item := range paginatedData {
-		row := d.convertToRow(item, resolvableTable, ctx)
+		row := d.convertToRow(item)
 		result.Rows = append(result.Rows, row)
 	}
 
@@ -224,7 +227,7 @@ func (d *ArrayDriver[T]) applyPagination(data []T, ctx *context.ColumnContext) [
 	return data[offset:end]
 }
 
-func (d *ArrayDriver[T]) convertToRow(item T, table table.ResolvableTable[T], ctx *context.ColumnContext) driver.ListQueryResultRow {
+func (d *ArrayDriver[T]) convertToRow(item T) driver.ListQueryResultRow {
 	// Convert item to row format
 	// Implementation similar to your existing code
 	data, err := util.StructToSlice(item)
