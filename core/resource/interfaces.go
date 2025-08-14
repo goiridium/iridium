@@ -24,7 +24,7 @@ type Resource[T any] interface {
 	GetTable() table.ResolvableTable[T]
 	GetForm() form.ResolvableForm[T]
 	GetHeaderActions() []action.IResolvableAction
-	GetPages() []page.FormPage[T]
+	GetPages() []page.PanelPage
 	//GetTableActions() []ResolvableAction[T]
 	//GetBulkActions() []ResolvableAction[T]
 	HasOneSearchableField() bool

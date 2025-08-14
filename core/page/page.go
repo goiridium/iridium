@@ -1,7 +1,7 @@
 package page
 
 import (
-	"github.com/a-h/templ"
+	"github.com/asosick/iridium/network/wrapper"
 	"net/http"
 )
 
@@ -9,14 +9,16 @@ type Page interface {
 	GetName() string
 	GetSlug() string
 	GetIcon() string
-	Component() templ.Component
 }
 
-type ResolvablePage interface {
-	GetName() string
-	GetSlug() string
-	GetIcon() string
-	Component(writer http.ResponseWriter, req *http.Request) templ.Component
+type PanelPage interface {
+	Page
+	RegisterRoutes(mux *wrapper.PanelMux)
+}
+
+type ExternalPage interface {
+	Page
+	RegisterRoutes(mux *http.ServeMux)
 }
 
 type BasePage struct {

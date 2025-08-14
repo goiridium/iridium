@@ -49,10 +49,10 @@ func SetupResourceRoutes[T any](resource resource.Resource[T], mux *wrapper.Pane
 	return resource
 }
 
-func SetupPageRoute(page page.ResolvablePage, mux *wrapper.PanelMux) {
+func SetupPageRoute(page page.Page, mux *wrapper.PanelMux) {
 	mux.HandleFunc(page.GetSlug(), func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		err := page.Component(w, r).Render(r.Context(), w)
+		err := page.Component().Render(r.Context(), w)
 		if err != nil {
 			http.Error(w, "Failed to render page", 400)
 			return
@@ -60,11 +60,11 @@ func SetupPageRoute(page page.ResolvablePage, mux *wrapper.PanelMux) {
 	})
 }
 
-func SetupExternalPages(pages map[string]page.ResolvablePage, mux *http.ServeMux) {
+func SetupExternalPages(pages map[string]page.Page, mux *http.ServeMux) {
 	for _, p := range pages {
 		mux.HandleFunc(p.GetSlug(), func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			err := layout.ExternalRoot(p.Component(w, r)).Render(r.Context(), w)
+			err := layout.ExternalRoot(p.Component()).Render(r.Context(), w)
 			if err != nil {
 				http.Error(w, "Failed to render page", 400)
 				return
@@ -86,7 +86,8 @@ func handleList[T any](resource resource.Resource[T]) http.HandlerFunc {
 		ctx := iridiumContext.NewColumnContext(r, w, request.NewTableRequest(r))
 
 		// Use the driver instead of direct database access
-		data, err := resource.GetDriver().ListQuery(t, ctx)
+		resolvedTable := t.Resolve(ctx)
+		data, err := resource.GetDriver().ListQuery(*resolvedTable.Columns, *resolvedTable.Filters, ctx)
 		if err != nil {
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			return
