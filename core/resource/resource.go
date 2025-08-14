@@ -87,9 +87,11 @@ func (r *BaseResource[T]) NewResourceFormPage(name string, slug string, action f
 	}
 
 	return &page.FormPage[T]{
-		BasePage: page.BasePage{
-			Name: name,
-			Slug: slug,
+		BasePanelPage: page.BasePanelPage{
+			BasePage: page.BasePage{
+				Name: name,
+				Slug: slug,
+			},
 		},
 		Form: form.ConcreteForm[T]{
 			Form:           tree.NewTreeForm[T](r.form.Fields...),
@@ -104,9 +106,11 @@ func (r *BaseResource[T]) NewResourceFormPage(name string, slug string, action f
 
 func (r *BaseResource[T]) NewResourceListPage(name string, slug string) *page.TablePage[T] {
 	return &page.TablePage[T]{
-		BasePage: page.BasePage{
-			Name: name,
-			Slug: slug,
+		BasePanelPage: page.BasePanelPage{
+			BasePage: page.BasePage{
+				Name: name,
+				Slug: slug,
+			},
 		},
 		Table: r.table,
 	}
