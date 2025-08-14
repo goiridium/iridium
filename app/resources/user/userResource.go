@@ -34,7 +34,7 @@ func NewUserResource() UserResource {
 				return "Create"
 			}).SetStyle(fields.ButtonStyleOutline).SetIcon("calendar").SetRequiresConfirmation(true).SetConfirmation("Are you sure?"),
 		)
-	r.SetPages(*r.NewViewPage(), *r.NewCreatePage(), *r.NewEditPage())
+	r.SetPages(*r.NewListPage(), *r.NewViewPage(), *r.NewCreatePage(), *r.NewEditPage())
 	return r
 }
 
