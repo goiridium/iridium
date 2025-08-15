@@ -6,6 +6,7 @@ import (
 	"github.com/asosick/iridium/core/form"
 	"github.com/asosick/iridium/core/page"
 	formNetwork "github.com/asosick/iridium/network/core/form"
+	"github.com/asosick/iridium/network/wrapper"
 	"github.com/asosick/iridium/view/layout"
 	"math/rand"
 	"net/http"
@@ -51,7 +52,7 @@ func NewLoginPage() page.ExternalPage {
 	}
 }
 
-func (lp *LoginPage) RegisterRoutes(mux *http.ServeMux) {
+func (lp *LoginPage) RegisterRoutes(mux wrapper.Mux) {
 	formNetwork.RegisterRoutes[LoginInfo](&lp.ConcreteForm, mux)
 	mux.HandleFunc(lp.Slug, func(writer http.ResponseWriter, request *http.Request) {
 		layout.ExternalRoot(Login(formNetwork.Component[LoginInfo](&lp.ConcreteForm, writer, request))).Render(request.Context(), writer)

@@ -25,7 +25,7 @@ func (fp *TablePage[T]) ResolveActions(w http.ResponseWriter, r *http.Request) [
 	return actions
 }
 
-func (fp *TablePage[T]) RegisterRoutes(mux *wrapper.PanelMux) {
+func (fp *TablePage[T]) RegisterRoutes(mux wrapper.Mux) {
 	for _, a := range fp.Table.Actions {
 		route := a.GetSlug()
 		mux.HandleFunc(route, a.HandleRegisterFunc)

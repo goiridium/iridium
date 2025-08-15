@@ -244,7 +244,7 @@ func (d *ArrayDriver[T]) convertToRow(item T) driver.ListQueryResultRow {
 	}
 }
 
-// Register the driver
+// Handle the driver
 func init() {
 	driver.RegisterDriver("array", func(config map[string]interface{}) (interface{}, error) {
 		// Return factory function
