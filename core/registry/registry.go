@@ -1,6 +1,7 @@
 package registry
 
 import (
+	"github.com/asosick/iridium/core/page"
 	"github.com/asosick/iridium/core/panel"
 )
 
@@ -9,7 +10,8 @@ var Registry = &BaseRegistry{
 }
 
 type BaseRegistry struct {
-	panels []*panel.Panel
+	panels        []*panel.Panel
+	externalPages []page.ExternalPage
 }
 
 func (br *BaseRegistry) RegisterPanels(panel ...*panel.Panel) *BaseRegistry {
@@ -28,4 +30,13 @@ func (br *BaseRegistry) GetPanel(id string) (*panel.Panel, bool) {
 		}
 	}
 	return nil, false
+}
+
+func (br *BaseRegistry) RegisterExternalPages(pages ...page.ExternalPage) *BaseRegistry {
+	br.externalPages = pages
+	return br
+}
+
+func (br *BaseRegistry) GetExternalPages() []page.ExternalPage {
+	return br.externalPages
 }

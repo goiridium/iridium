@@ -5,7 +5,10 @@ import (
 	"fmt"
 	"github.com/asosick/iridium/core/form"
 	"github.com/asosick/iridium/core/page"
+	formNetwork "github.com/asosick/iridium/network/core/form"
+	"github.com/asosick/iridium/view/layout"
 	"math/rand"
+	"net/http"
 )
 
 type LoginPage struct {
@@ -18,7 +21,7 @@ type LoginInfo struct {
 	Password string
 }
 
-func NewLoginPage() *LoginPage {
+func NewLoginPage() page.ExternalPage {
 	form := Form("/login/form").SetFields(
 		Input("Hello").SetLabelFn(func(ctx *FormContext) string {
 			return fmt.Sprintf("%d", rand.Int())
@@ -43,9 +46,16 @@ func NewLoginPage() *LoginPage {
 	//}
 
 	return &LoginPage{
-		BaseExternalPage: page.NewBaseExternalPage("login", "login"),
+		BaseExternalPage: page.NewBaseExternalPage("login", "/login"),
 		ConcreteForm:     *form,
 	}
+}
+
+func (lp *LoginPage) RegisterRoutes(mux *http.ServeMux) {
+	formNetwork.RegisterRoutes[LoginInfo](&lp.ConcreteForm, mux)
+	mux.HandleFunc(lp.Slug, func(writer http.ResponseWriter, request *http.Request) {
+		layout.ExternalRoot(Login(formNetwork.Component[LoginInfo](&lp.ConcreteForm, writer, request))).Render(request.Context(), writer)
+	})
 }
 
 //func (lp *LoginPage) RegisterRoutes(mux *http.ServeMux) templ.Component {

@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"github.com/asosick/iridium/app"
 	"github.com/asosick/iridium/app/iridium"
 	"github.com/asosick/iridium/app/models"
 	"github.com/asosick/iridium/core"
@@ -18,6 +19,8 @@ func main() {
 	iridiumRegistry := registry.Registry.RegisterPanels(
 		iridium.NewAdminPanel(mux),
 		iridium.NewAppPanel(mux),
+	).RegisterExternalPages(
+		app.NewLoginPage(),
 	)
 	core.InitAndServe(mux, iridiumRegistry)
 }
