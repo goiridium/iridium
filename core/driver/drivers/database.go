@@ -429,7 +429,7 @@ func (d *GormDriver[T]) GetDBFields() map[string]bool {
 	return fields
 }
 
-// Register the GORM driver
+// Handle the GORM driver
 func init() {
 	driver.RegisterDriver("gorm", func(config map[string]interface{}) (interface{}, error) {
 		db, ok := config["db"].(*gorm.DB)

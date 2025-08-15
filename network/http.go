@@ -14,20 +14,20 @@ func GeneralRoutes(mux *http.ServeMux) {
 	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("./static"))))
 }
 
-func DashboardRoute(p *panel.Panel, mux *wrapper.PanelMux) {
+func DashboardRoute(p *panel.Panel, mux wrapper.Mux) {
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		root := layout.AppRoot(p, page2.Dashboard())
 		root.Render(context.Background(), w)
 	})
 }
 
-func SetupResourceRoutes[T any](resource resource.Resource[T], mux *wrapper.PanelMux) resource.Resource[T] {
-	//mux.Register(resource.GetSlug(), handleList(resource))
-	//mux.Register(resource.GetSlug()+"/table", handleTableData(resource))
-	//mux.Register(resource.GetSlug()+"/table/row", handleTableRows(resource))
+func SetupResourceRoutes[T any](resource resource.Resource[T], mux wrapper.Mux) resource.Resource[T] {
+	//mux.Handle(resource.GetSlug(), handleList(resource))
+	//mux.Handle(resource.GetSlug()+"/table", handleTableData(resource))
+	//mux.Handle(resource.GetSlug()+"/table/row", handleTableRows(resource))
 
-	//mux.Register(resource.GetSlug()+"/table", table.HandleTableData[T](resource.GetTable()))
-	//mux.Register(resource.GetSlug()+"/table/row", table.HandleTableRows[T](resource.GetTable()))
+	//mux.Handle(resource.GetSlug()+"/table", table.HandleTableData[T](resource.GetTable()))
+	//mux.Handle(resource.GetSlug()+"/table/row", table.HandleTableRows[T](resource.GetTable()))
 
 	for _, action := range resource.GetHeaderActions() {
 		route := action.GetSlug()
@@ -40,7 +40,7 @@ func SetupResourceRoutes[T any](resource resource.Resource[T], mux *wrapper.Pane
 	return resource
 }
 
-//func RegisterPanelPage(page page.Page, mux *wrapper.PanelMux) {
+//func RegisterPanelPage(page page.Page, mux *wrapper.Mux) {
 //	mux.HandleFunc(page.GetSlug(), func(w http.ResponseWriter, r *http.Request) {
 //		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 //		err := page.Component().Render(r.Context(), w)

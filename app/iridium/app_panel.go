@@ -18,7 +18,7 @@ func NewAppPanel(mux *http.ServeMux) *panel.Panel {
 			user.NewUserResource(),
 			app.NewAppointmentResource(),
 		).
-		RegisterResources(func(mux *wrapper.PanelMux) {
+		RegisterResources(func(mux wrapper.Mux) {
 			network.SetupResourceRoutes(user.NewUserResource(), mux)
 			network.SetupResourceRoutes(app.NewAppointmentResource(), mux)
 		}).

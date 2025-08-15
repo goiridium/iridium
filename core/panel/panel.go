@@ -19,20 +19,20 @@ type Panel struct {
 	id               string
 	path             string
 	resources        map[string]resource.ResourceInterface
-	resourceRegister func(mux *wrapper.PanelMux)
+	resourceRegister func(mux wrapper.Mux)
 	pages            map[string]page.PanelPage
 	themePath        string
 	navStyle         NavigationStyle
 	middleWare       []func(next http.Handler) http.Handler
 	authMiddleware   []func(next http.Handler) http.Handler
 	baseMux          *http.ServeMux
-	PanelMux         *wrapper.PanelMux
+	PanelMux         wrapper.Mux
 }
 
 func NewPanel(mux *http.ServeMux) *Panel {
 	return &Panel{
 		resources:        make(map[string]resource.ResourceInterface),
-		resourceRegister: func(mux *wrapper.PanelMux) {},
+		resourceRegister: func(mux wrapper.Mux) {},
 		pages:            make(map[string]page.PanelPage),
 		path:             "/admin",
 		baseMux:          mux,
@@ -59,7 +59,7 @@ func (a *Panel) Resource(resource ...resource.ResourceInterface) *Panel {
 	return a
 }
 
-func (a *Panel) RegisterResources(fn func(mux *wrapper.PanelMux)) *Panel {
+func (a *Panel) RegisterResources(fn func(mux wrapper.Mux)) *Panel {
 	a.resourceRegister = fn
 	return a
 }
@@ -134,7 +134,7 @@ func (a *Panel) GetAuthMiddleware() []func(next http.Handler) http.Handler {
 	return a.authMiddleware
 }
 
-func (a *Panel) generatePanelMux() *wrapper.PanelMux {
+func (a *Panel) generatePanelMux() wrapper.Mux {
 	if a.PanelMux != nil {
 		return a.PanelMux
 	}
@@ -151,6 +151,6 @@ func (a *Panel) RegisterRoutes() {
 	a.RegisterPages()
 }
 
-func (a *Panel) GetPanelMux() *wrapper.PanelMux {
+func (a *Panel) GetPanelMux() wrapper.Mux {
 	return a.generatePanelMux()
 }

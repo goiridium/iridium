@@ -16,7 +16,7 @@ func NewGeneralPage() *GeneralPage {
 	}
 }
 
-func (gp *GeneralPage) RegisterRoutes(mux *wrapper.PanelMux) {
+func (gp *GeneralPage) RegisterRoutes(mux wrapper.Mux) {
 	mux.HandleFunc(gp.GetSlug(), func(writer http.ResponseWriter, request *http.Request) {
 		GeneralPageComponent().Render(request.Context(), writer)
 	})

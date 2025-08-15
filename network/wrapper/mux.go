@@ -5,6 +5,11 @@ import (
 	"net/http"
 )
 
+type Mux interface {
+	HandleFunc(pattern string, handler func(w http.ResponseWriter, r *http.Request))
+	Handle(pattern string, handler http.Handler)
+}
+
 type PanelMux struct {
 	baseMux     *http.ServeMux
 	subMux      *http.ServeMux
@@ -38,7 +43,7 @@ func (pm *PanelMux) SubMux() *http.ServeMux {
 	return pm.subMux
 }
 
-func (pm *PanelMux) Register(path string, handler http.Handler) {
+func (pm *PanelMux) Handle(path string, handler http.Handler) {
 	fmt.Println("Registering route: " + pm.routePrefix + path)
 	pm.subMux.Handle(path, handler)
 }

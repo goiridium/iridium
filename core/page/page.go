@@ -2,7 +2,6 @@ package page
 
 import (
 	"github.com/asosick/iridium/network/wrapper"
-	"net/http"
 )
 
 type Page interface {
@@ -13,12 +12,12 @@ type Page interface {
 type PanelPage interface {
 	Page
 	GetIcon() string
-	RegisterRoutes(mux *wrapper.PanelMux)
+	RegisterRoutes(mux wrapper.Mux)
 }
 
 type ExternalPage interface {
 	Page
-	RegisterRoutes(mux *http.ServeMux)
+	RegisterRoutes(mux wrapper.Mux)
 }
 
 type BasePage struct {

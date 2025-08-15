@@ -72,8 +72,8 @@ func Component[T any](t table.ResolvableTable[T], w http.ResponseWriter, r *http
 	return tableView.NewBaseTable(resolvedTable, *data).Component()
 }
 
-func RegisterRoutes[T any](t table.ResolvableTable[T], mux *wrapper.PanelMux) {
-	mux.Register(t.Slug+"/table", HandleTable(t))
-	mux.Register(t.Slug+"/table/data", HandleTableData(t))
-	mux.Register(t.Slug+"/table/row", HandleTableRows(t))
+func RegisterRoutes[T any](t table.ResolvableTable[T], mux wrapper.Mux) {
+	mux.Handle(t.Slug+"/table", HandleTable(t))
+	mux.Handle(t.Slug+"/table/data", HandleTableData(t))
+	mux.Handle(t.Slug+"/table/row", HandleTableRows(t))
 }

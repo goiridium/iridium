@@ -77,8 +77,8 @@ func Component[T any](fp *form.ConcreteForm[T], writer http.ResponseWriter, req 
 	return concreteForm.Component()
 }
 
-func RegisterRoutes[T any](fp *form.ConcreteForm[T], mux *wrapper.PanelMux) {
-	mux.Register(fp.Route, RunRoute(fp))
-	mux.Register(fp.LiveRoute, RunLiveCallback(fp))
-	mux.Register(fp.ActionRoute, RunActionCallback(fp))
+func RegisterRoutes[T any](fp *form.ConcreteForm[T], mux wrapper.Mux) {
+	mux.Handle(fp.Route, RunRoute(fp))
+	mux.Handle(fp.LiveRoute, RunLiveCallback(fp))
+	mux.Handle(fp.ActionRoute, RunActionCallback(fp))
 }
