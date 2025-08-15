@@ -21,6 +21,10 @@ func Init(mux *http.ServeMux, registry *registry.BaseRegistry) {
 		// Todo - change general route when can customize the dashboard page.
 		network.DashboardRoute(p, p.PanelMux)
 	}
+
+	for _, p := range registry.GetExternalPages() {
+		p.RegisterRoutes(mux)
+	}
 }
 
 func Serve(mux *http.ServeMux) {

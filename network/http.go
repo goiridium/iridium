@@ -51,20 +51,6 @@ func SetupResourceRoutes[T any](resource resource.Resource[T], mux *wrapper.Pane
 //	})
 //}
 
-//
-//func SetupExternalPages(pages map[string]page.Page, mux *http.ServeMux) {
-//	for _, p := range pages {
-//		mux.HandleFunc(p.GetSlug(), func(w http.ResponseWriter, r *http.Request) {
-//			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-//			err := layout.ExternalRoot(p.Component()).Render(r.Context(), w)
-//			if err != nil {
-//				http.Error(w, "Failed to render page", 400)
-//				return
-//			}
-//		})
-//	}
-//}
-
 //func loadRecordFromRequest[T any](r *http.Request) *T {
 //	var record T
 //	return &record
