@@ -1,5 +1,6 @@
 package config
 
-//type IridiumConfig struct {
-//
-//}
+type IridiumConfig struct {
+	AppName string
+	Favicon string
+}
