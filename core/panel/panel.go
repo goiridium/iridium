@@ -16,26 +16,26 @@ const (
 )
 
 type Panel struct {
-	id               string
-	path             string
-	resources        map[string]resource.ResourceInterface
-	resourceRegister func(mux wrapper.Mux)
-	pages            map[string]page.PanelPage
-	themePath        string
-	navStyle         NavigationStyle
-	middleWare       []func(next http.Handler) http.Handler
-	authMiddleware   []func(next http.Handler) http.Handler
-	baseMux          *http.ServeMux
-	PanelMux         wrapper.Mux
+	id        string
+	path      string
+	resources map[string]resource.ResourceInterface
+	//resourceRegister func(mux wrapper.Mux)
+	pages          map[string]page.PanelPage
+	themePath      string
+	navStyle       NavigationStyle
+	middleWare     []func(next http.Handler) http.Handler
+	authMiddleware []func(next http.Handler) http.Handler
+	baseMux        *http.ServeMux
+	PanelMux       wrapper.Mux
 }
 
 func NewPanel(mux *http.ServeMux) *Panel {
 	return &Panel{
-		resources:        make(map[string]resource.ResourceInterface),
-		resourceRegister: func(mux wrapper.Mux) {},
-		pages:            make(map[string]page.PanelPage),
-		path:             "/admin",
-		baseMux:          mux,
+		resources: make(map[string]resource.ResourceInterface),
+		//resourceRegister: func(mux wrapper.Mux) {},
+		pages:   make(map[string]page.PanelPage),
+		path:    "/admin",
+		baseMux: mux,
 	}
 }
 
@@ -56,11 +56,6 @@ func (a *Panel) Resource(resource ...resource.ResourceInterface) *Panel {
 	for _, r := range resource {
 		a.resources[r.GetSlug()] = r
 	}
-	return a
-}
-
-func (a *Panel) RegisterResources(fn func(mux wrapper.Mux)) *Panel {
-	a.resourceRegister = fn
 	return a
 }
 
@@ -122,6 +117,12 @@ func (a *Panel) RegisterPages() {
 	}
 }
 
+func (a *Panel) RegisterResources() {
+	for _, r := range a.resources {
+		r.RegisterRoutes(a.generatePanelMux())
+	}
+}
+
 func (a *Panel) GetNavStyle() NavigationStyle {
 	return a.navStyle
 }
@@ -147,8 +148,8 @@ func (a *Panel) generatePanelMux() wrapper.Mux {
 
 func (a *Panel) RegisterRoutes() {
 	a.generatePanelMux()
-	a.resourceRegister(a.PanelMux)
 	a.RegisterPages()
+	a.RegisterResources()
 }
 
 func (a *Panel) GetPanelMux() wrapper.Mux {

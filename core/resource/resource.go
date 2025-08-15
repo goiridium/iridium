@@ -8,6 +8,7 @@ import (
 	"github.com/asosick/iridium/core/form/tree"
 	"github.com/asosick/iridium/core/page"
 	"github.com/asosick/iridium/core/table"
+	"github.com/asosick/iridium/network/wrapper"
 	"net/http"
 	"net/url"
 	"strings"
@@ -131,4 +132,15 @@ func (r *BaseResource[T]) ResolveActions(w http.ResponseWriter, req *http.Reques
 		actions = append(actions, a.Resolve(w, req))
 	}
 	return actions
+}
+
+func (r *BaseResource[T]) RegisterRoutes(mux wrapper.Mux) {
+	for _, a := range r.GetHeaderActions() {
+		route := a.GetSlug()
+		mux.HandleFunc(route, a.HandleRegisterFunc)
+	}
+
+	for _, p := range r.GetPages() {
+		p.RegisterRoutes(mux)
+	}
 }

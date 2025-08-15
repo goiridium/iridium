@@ -6,6 +6,7 @@ import (
 	"github.com/asosick/iridium/core/form"
 	"github.com/asosick/iridium/core/page"
 	"github.com/asosick/iridium/core/table"
+	"github.com/asosick/iridium/network/wrapper"
 	"net/http"
 )
 
@@ -13,6 +14,7 @@ type ResourceInterface interface {
 	GetName() string
 	GetSlug() string
 	GetIcon() string
+	RegisterRoutes(mux wrapper.Mux)
 }
 
 type ResourcePageProvider[T any] interface {

@@ -3,7 +3,6 @@ package network
 import (
 	"context"
 	"github.com/asosick/iridium/core/panel"
-	"github.com/asosick/iridium/core/resource"
 	"github.com/asosick/iridium/network/wrapper"
 	"github.com/asosick/iridium/view/layout"
 	page2 "github.com/asosick/iridium/view/page"
@@ -19,25 +18,6 @@ func DashboardRoute(p *panel.Panel, mux wrapper.Mux) {
 		root := layout.AppRoot(p, page2.Dashboard())
 		root.Render(context.Background(), w)
 	})
-}
-
-func SetupResourceRoutes[T any](resource resource.Resource[T], mux wrapper.Mux) resource.Resource[T] {
-	//mux.Handle(resource.GetSlug(), handleList(resource))
-	//mux.Handle(resource.GetSlug()+"/table", handleTableData(resource))
-	//mux.Handle(resource.GetSlug()+"/table/row", handleTableRows(resource))
-
-	//mux.Handle(resource.GetSlug()+"/table", table.HandleTableData[T](resource.GetTable()))
-	//mux.Handle(resource.GetSlug()+"/table/row", table.HandleTableRows[T](resource.GetTable()))
-
-	for _, action := range resource.GetHeaderActions() {
-		route := action.GetSlug()
-		mux.HandleFunc(route, action.HandleRegisterFunc)
-	}
-
-	for _, page := range resource.GetPages() {
-		page.RegisterRoutes(mux)
-	}
-	return resource
 }
 
 //func RegisterPanelPage(page page.Page, mux *wrapper.Mux) {
