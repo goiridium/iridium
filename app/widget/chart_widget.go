@@ -2,8 +2,9 @@ package widget
 
 import "github.com/asosick/iridium/core/widget"
 
-func NewChart() {
-	widget.NewChart("joe").
+func NewChart() *widget.ChartWidget {
+	return widget.NewChart("joe").
+		SetName("My Chart").
 		SetType("line").
 		SetData(map[string]any{
 			"labels": []string{"January", "February", "March", "April", "May", "June", "July"},
@@ -17,5 +18,4 @@ func NewChart() {
 				},
 			},
 		})
-
 }
