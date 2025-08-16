@@ -13,7 +13,7 @@ type GeneralPage struct {
 
 func NewGeneralPage() *GeneralPage {
 	return &GeneralPage{
-		BasePanelPage: page.NewBasePanelPage("General Page", "/general-page", "notepad-text").
+		BasePanelPage: *page.NewBasePanelPage("General Page", "/general-page", "notepad-text").
 			SetWidgets(
 				widget.NewChart(),
 			),

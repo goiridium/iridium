@@ -1,18 +1,16 @@
 package widgets
 
-import "github.com/asosick/iridium/core/widget"
-
-templ Chart(id string, chartWidget *widget.ChartWidget) {
+templ (cw *ChartWidget) Component() {
 	<div>
 		<div class="bg-card text-card-foreground rounded-xl border shadow-sm p-6">
 			<div class="flex items-center justify-between mb-6">
 				<div>
-					<h3 class="text-lg font-semibold tracking-tight">Chart</h3>
-					<p class="text-sm text-muted-foreground">Data visualization</p>
+					<h3 class="text-lg font-semibold tracking-tight">{cw.Title}</h3>
+					<p class="text-sm text-muted-foreground">{cw.Description}</p>
 				</div>
 			</div>
 			<div class="h-[300px]">
-				<canvas id={"chart-"+id}></canvas>
+				<canvas id={"chart-"+cw.Title}></canvas>
 			</div>
 		</div>
 	</div>
@@ -37,7 +35,7 @@ templ Chart(id string, chartWidget *widget.ChartWidget) {
 				}
 
 				// Get chart configuration from Go
-				const chartConfig = { templ.JSONString(chartWidget) };
+				const chartConfig = { templ.JSONString(cw.Data) };
 
 				// Process any CSS variable references in the configuration
 				function processCSSVariables(obj) {

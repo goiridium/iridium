@@ -13,7 +13,7 @@ type Page interface {
 type PanelPage interface {
 	Page
 	GetIcon() string
-	GetWidgets() []*widget.BaseWidget
+	GetWidgets() []widget.Widget
 	RegisterRoutes(mux wrapper.Mux)
 }
 
@@ -37,11 +37,11 @@ func NewBasePage(name string, slug string) BasePage {
 type BasePanelPage struct {
 	BasePage
 	Icon    string
-	Widgets []*widget.BaseWidget
+	Widgets []widget.Widget
 }
 
-func NewBasePanelPage(name string, slug string, icon string) BasePanelPage {
-	return BasePanelPage{
+func NewBasePanelPage(name string, slug string, icon string) *BasePanelPage {
+	return &BasePanelPage{
 		BasePage: BasePage{
 			Name: name,
 			Slug: slug,
@@ -50,11 +50,11 @@ func NewBasePanelPage(name string, slug string, icon string) BasePanelPage {
 	}
 }
 
-func (p *BasePanelPage) GetWidgets() []*widget.BaseWidget {
+func (p *BasePanelPage) GetWidgets() []widget.Widget {
 	return p.Widgets
 }
 
-func (p *BasePanelPage) SetWidgets(widgets ...*widget.BaseWidget) *BasePanelPage {
+func (p *BasePanelPage) SetWidgets(widgets ...widget.Widget) *BasePanelPage {
 	p.Widgets = widgets
 	return p
 }

@@ -4,6 +4,7 @@ import (
 	"github.com/asosick/iridium/core/page"
 	"github.com/asosick/iridium/core/resource"
 	"github.com/asosick/iridium/core/widget"
+	widgetN "github.com/asosick/iridium/network/core/widget"
 	"github.com/asosick/iridium/network/wrapper"
 	"net/http"
 )

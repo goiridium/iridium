@@ -8,9 +8,7 @@ package widgets
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/asosick/iridium/core/widget"
-
-func Chart(id string, chartWidget *widget.ChartWidget) templ.Component {
+func (cw *ChartWidget) Component() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -31,20 +29,46 @@ func Chart(id string, chartWidget *widget.ChartWidget) templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div><div class=\"bg-card text-card-foreground rounded-xl border shadow-sm p-6\"><div class=\"flex items-center justify-between mb-6\"><div><h3 class=\"text-lg font-semibold tracking-tight\">Chart</h3><p class=\"text-sm text-muted-foreground\">Data visualization</p></div></div><div class=\"h-[300px]\"><canvas id=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div><div class=\"bg-card text-card-foreground rounded-xl border shadow-sm p-6\"><div class=\"flex items-center justify-between mb-6\"><div><h3 class=\"text-lg font-semibold tracking-tight\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var2 string
-		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs("chart-" + id)
+		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(cw.Title)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/widgets/chart.templ`, Line: 15, Col: 27}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/widgets/chart.templ`, Line: 8, Col: 63}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\"></canvas></div></div></div><script>\n\t\t(function() {\n\t\t\tfunction initChart() {\n\t\t\t\tconst chartId = \"chart-\" + { id };\n\t\t\t\tconst canvas = document.getElementById(chartId);\n\t\t\t\tif (!canvas) return;\n\n\t\t\t\tconst ctx = canvas.getContext('2d');\n\n\t\t\t\t// Helper function to get computed CSS colors\n\t\t\t\tfunction getComputedCssColor(property) {\n\t\t\t\t\tconst tempElement = document.createElement('div');\n\t\t\t\t\ttempElement.style.color = `var(${property})`;\n\t\t\t\t\tdocument.body.appendChild(tempElement);\n\t\t\t\t\tconst color = getComputedStyle(tempElement).color;\n\t\t\t\t\tdocument.body.removeChild(tempElement);\n\t\t\t\t\treturn color;\n\t\t\t\t}\n\n\t\t\t\t// Get chart configuration from Go\n\t\t\t\tconst chartConfig = { templ.JSONString(chartWidget) };\n\n\t\t\t\t// Process any CSS variable references in the configuration\n\t\t\t\tfunction processCSSVariables(obj) {\n\t\t\t\t\tif (typeof obj === 'string' && obj.startsWith('var(--')) {\n\t\t\t\t\t\treturn getComputedCssColor(obj.slice(4, -1));\n\t\t\t\t\t}\n\t\t\t\t\tif (typeof obj === 'object' && obj !== null) {\n\t\t\t\t\t\tif (Array.isArray(obj)) {\n\t\t\t\t\t\t\treturn obj.map(processCSSVariables);\n\t\t\t\t\t\t} else {\n\t\t\t\t\t\t\tconst processed = {};\n\t\t\t\t\t\t\tfor (const [key, value] of Object.entries(obj)) {\n\t\t\t\t\t\t\t\tprocessed[key] = processCSSVariables(value);\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\treturn processed;\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t\treturn obj;\n\t\t\t\t}\n\n\t\t\t\t// Process the configuration to resolve CSS variables\n\t\t\t\tconst processedConfig = processCSSVariables(chartConfig);\n\n\t\t\t\t// Handle gradients if specified\n\t\t\t\tif (processedConfig.data && processedConfig.data.datasets) {\n\t\t\t\t\tprocessedConfig.data.datasets.forEach(dataset => {\n\t\t\t\t\t\tif (dataset.backgroundColor === 'gradient' && dataset.borderColor) {\n\t\t\t\t\t\t\tconst gradient = ctx.createLinearGradient(0, 0, 0, 400);\n\t\t\t\t\t\t\tconst color = dataset.borderColor;\n\t\t\t\t\t\t\tconst rgbMatch = color.match(/\\d+,\\s*\\d+,\\s*\\d+/);\n\t\t\t\t\t\t\tconst rgbValues = rgbMatch ? rgbMatch[0] : '0,0,0';\n\n\t\t\t\t\t\t\tgradient.addColorStop(0, `rgba(${rgbValues}, 0.8)`);\n\t\t\t\t\t\t\tgradient.addColorStop(0.5, `rgba(${rgbValues}, 0.4)`);\n\t\t\t\t\t\t\tgradient.addColorStop(1, `rgba(${rgbValues}, 0.05)`);\n\n\t\t\t\t\t\t\tdataset.backgroundColor = gradient;\n\t\t\t\t\t\t}\n\t\t\t\t\t});\n\t\t\t\t}\n\n\t\t\t\t// Create the chart\n\t\t\t\tnew Chart(ctx, processedConfig);\n\t\t\t}\n\n\t\t\t// Initialize when DOM is loaded\n\t\t\tif (document.readyState === 'loading') {\n\t\t\t\tdocument.addEventListener('DOMContentLoaded', initChart);\n\t\t\t} else {\n\t\t\t\tinitChart();\n\t\t\t}\n\t\t})();\n\t</script>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</h3><p class=\"text-sm text-muted-foreground\">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var3 string
+		templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(cw.Description)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/widgets/chart.templ`, Line: 9, Col: 61}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</p></div></div><div class=\"h-[300px]\"><canvas id=\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var4 string
+		templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs("chart-" + cw.Title)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/widgets/chart.templ`, Line: 13, Col: 33}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "\"></canvas></div></div></div><script>\n\t\t(function() {\n\t\t\tfunction initChart() {\n\t\t\t\tconst chartId = \"chart-\" + { id };\n\t\t\t\tconst canvas = document.getElementById(chartId);\n\t\t\t\tif (!canvas) return;\n\n\t\t\t\tconst ctx = canvas.getContext('2d');\n\n\t\t\t\t// Helper function to get computed CSS colors\n\t\t\t\tfunction getComputedCssColor(property) {\n\t\t\t\t\tconst tempElement = document.createElement('div');\n\t\t\t\t\ttempElement.style.color = `var(${property})`;\n\t\t\t\t\tdocument.body.appendChild(tempElement);\n\t\t\t\t\tconst color = getComputedStyle(tempElement).color;\n\t\t\t\t\tdocument.body.removeChild(tempElement);\n\t\t\t\t\treturn color;\n\t\t\t\t}\n\n\t\t\t\t// Get chart configuration from Go\n\t\t\t\tconst chartConfig = { templ.JSONString(cw.Data) };\n\n\t\t\t\t// Process any CSS variable references in the configuration\n\t\t\t\tfunction processCSSVariables(obj) {\n\t\t\t\t\tif (typeof obj === 'string' && obj.startsWith('var(--')) {\n\t\t\t\t\t\treturn getComputedCssColor(obj.slice(4, -1));\n\t\t\t\t\t}\n\t\t\t\t\tif (typeof obj === 'object' && obj !== null) {\n\t\t\t\t\t\tif (Array.isArray(obj)) {\n\t\t\t\t\t\t\treturn obj.map(processCSSVariables);\n\t\t\t\t\t\t} else {\n\t\t\t\t\t\t\tconst processed = {};\n\t\t\t\t\t\t\tfor (const [key, value] of Object.entries(obj)) {\n\t\t\t\t\t\t\t\tprocessed[key] = processCSSVariables(value);\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\treturn processed;\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t\treturn obj;\n\t\t\t\t}\n\n\t\t\t\t// Process the configuration to resolve CSS variables\n\t\t\t\tconst processedConfig = processCSSVariables(chartConfig);\n\n\t\t\t\t// Handle gradients if specified\n\t\t\t\tif (processedConfig.data && processedConfig.data.datasets) {\n\t\t\t\t\tprocessedConfig.data.datasets.forEach(dataset => {\n\t\t\t\t\t\tif (dataset.backgroundColor === 'gradient' && dataset.borderColor) {\n\t\t\t\t\t\t\tconst gradient = ctx.createLinearGradient(0, 0, 0, 400);\n\t\t\t\t\t\t\tconst color = dataset.borderColor;\n\t\t\t\t\t\t\tconst rgbMatch = color.match(/\\d+,\\s*\\d+,\\s*\\d+/);\n\t\t\t\t\t\t\tconst rgbValues = rgbMatch ? rgbMatch[0] : '0,0,0';\n\n\t\t\t\t\t\t\tgradient.addColorStop(0, `rgba(${rgbValues}, 0.8)`);\n\t\t\t\t\t\t\tgradient.addColorStop(0.5, `rgba(${rgbValues}, 0.4)`);\n\t\t\t\t\t\t\tgradient.addColorStop(1, `rgba(${rgbValues}, 0.05)`);\n\n\t\t\t\t\t\t\tdataset.backgroundColor = gradient;\n\t\t\t\t\t\t}\n\t\t\t\t\t});\n\t\t\t\t}\n\n\t\t\t\t// Create the chart\n\t\t\t\tnew Chart(ctx, processedConfig);\n\t\t\t}\n\n\t\t\t// Initialize when DOM is loaded\n\t\t\tif (document.readyState === 'loading') {\n\t\t\t\tdocument.addEventListener('DOMContentLoaded', initChart);\n\t\t\t} else {\n\t\t\t\tinitChart();\n\t\t\t}\n\t\t})();\n\t</script>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
