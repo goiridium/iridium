@@ -3,6 +3,7 @@ package panel
 import (
 	"github.com/asosick/iridium/core/page"
 	"github.com/asosick/iridium/core/resource"
+	"github.com/asosick/iridium/core/widget"
 	"github.com/asosick/iridium/network/wrapper"
 	"net/http"
 )
@@ -21,6 +22,7 @@ type Panel struct {
 	resources map[string]resource.ResourceInterface
 	//resourceRegister func(mux wrapper.Mux)
 	pages          map[string]page.PanelPage
+	widgets        []widget.Widget
 	themePath      string
 	navStyle       NavigationStyle
 	middleWare     []func(next http.Handler) http.Handler
@@ -86,6 +88,11 @@ func (a *Panel) SetThemePath(path string) *Panel {
 	return a
 }
 
+func (a *Panel) Widgets(widget ...widget.Widget) *Panel {
+	a.widgets = append(a.widgets, widget...)
+	return a
+}
+
 // Getters
 func (a *Panel) GetID() string {
 	return a.id
@@ -123,6 +130,12 @@ func (a *Panel) RegisterResources() {
 	}
 }
 
+func (a *Panel) RegisterWidgets() {
+	for _, w := range a.widgets {
+		w.RegisterRoutes(a.generatePanelMux())
+	}
+}
+
 func (a *Panel) GetNavStyle() NavigationStyle {
 	return a.navStyle
 }
@@ -150,6 +163,7 @@ func (a *Panel) RegisterRoutes() {
 	a.generatePanelMux()
 	a.RegisterPages()
 	a.RegisterResources()
+	a.RegisterWidgets()
 }
 
 func (a *Panel) GetPanelMux() wrapper.Mux {

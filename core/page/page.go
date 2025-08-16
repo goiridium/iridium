@@ -36,7 +36,8 @@ func NewBasePage(name string, slug string) BasePage {
 
 type BasePanelPage struct {
 	BasePage
-	Icon string
+	Icon    string
+	Widgets []*widget.BaseWidget
 }
 
 func NewBasePanelPage(name string, slug string, icon string) BasePanelPage {
@@ -47,6 +48,15 @@ func NewBasePanelPage(name string, slug string, icon string) BasePanelPage {
 		},
 		Icon: icon,
 	}
+}
+
+func (p *BasePanelPage) GetWidgets() []*widget.BaseWidget {
+	return p.Widgets
+}
+
+func (p *BasePanelPage) SetWidgets(widgets ...*widget.BaseWidget) *BasePanelPage {
+	p.Widgets = widgets
+	return p
 }
 
 type BaseExternalPage struct {

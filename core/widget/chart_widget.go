@@ -1,6 +1,11 @@
 package widget
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"github.com/asosick/iridium/network/wrapper"
+	"github.com/asosick/iridium/view/widgets"
+	"net/http"
+)
 
 type ChartWidget struct {
 	BaseWidget
@@ -9,15 +14,21 @@ type ChartWidget struct {
 	Options map[string]interface{} `json:"options,omitempty"`
 }
 
-func NewChart(name string) *ChartWidget {
+func NewChart(slug string) *ChartWidget {
 	return &ChartWidget{
 		BaseWidget: BaseWidget{
-			Name: name,
+			Name: slug,
+			Slug: slug,
 		},
 		Type:    "line",
 		Data:    make(map[string]interface{}),
 		Options: make(map[string]interface{}),
 	}
+}
+
+func (c *ChartWidget) SetName(name string) *ChartWidget {
+	c.Name = name
+	return c
 }
 
 func (c *ChartWidget) SetType(_type string) *ChartWidget {
@@ -41,4 +52,10 @@ func (c *ChartWidget) ToJSON() (string, error) {
 		return "", err
 	}
 	return string(jsonData), nil
+}
+
+func (c *ChartWidget) RegisterRoutes(mux wrapper.Mux) {
+	mux.HandleFunc(c.Slug, func(w http.ResponseWriter, r *http.Request) {
+		widgets.Chart(c.Slug, bw)
+	})
 }

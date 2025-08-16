@@ -3,6 +3,7 @@ package iridium
 import (
 	"github.com/asosick/iridium/app"
 	"github.com/asosick/iridium/app/resources/user"
+	"github.com/asosick/iridium/app/widget"
 	"github.com/asosick/iridium/core/panel"
 	"github.com/asosick/iridium/network/middleware"
 	"net/http"
@@ -18,6 +19,9 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 		).
 		Pages(
 			app.NewGeneralPage(),
+		).
+		Widgets(
+			widget.NewChart(),
 		).
 		NavStyle(panel.NavSide).
 		Middleware(
