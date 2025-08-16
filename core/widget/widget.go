@@ -2,21 +2,40 @@ package widget
 
 import (
 	"github.com/asosick/iridium/network/wrapper"
-	"github.com/asosick/iridium/view/widgets"
-	"net/http"
 )
 
 type Widget interface {
 	GetSlug() string
-	GetName() string
 	RegisterRoutes(mux wrapper.Mux)
 }
 
 type BaseWidget struct {
-	Slug string
-	Name string
+	Slug     string
+	Name     string
+	LazyLoad bool
 }
 
 func (bw *BaseWidget) GetName() string {
 	return bw.Name
+}
+
+func (bw *BaseWidget) GetSlug() string {
+	return bw.Slug
+}
+
+// Setters
+
+func (bw *BaseWidget) SetSlug(slug string) *BaseWidget {
+	bw.Slug = slug
+	return bw
+}
+
+func (bw *BaseWidget) SetName(name string) *BaseWidget {
+	bw.Name = name
+	return bw
+}
+
+func (bw *BaseWidget) SetLazyLoad(lazyLoad bool) *BaseWidget {
+	bw.LazyLoad = lazyLoad
+	return bw
 }

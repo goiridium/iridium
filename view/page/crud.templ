@@ -1,12 +1,14 @@
 package page
 
 import "github.com/asosick/iridium/core/action"
+import "github.com/asosick/iridium/view/widgets"
 
 type CRUDPage struct{
     Title string
     Description string
     HasBreadCrumbs bool
     Actions []action.IConcreteAction
+    HeaderWidgets []widgets.ChartWidget
 }
 
 templ CRUDContent(config CRUDPage){
@@ -25,6 +27,14 @@ templ CRUDContent(config CRUDPage){
                 </div>
             </header>
             <section class="grid grid-cols-1 lg:grid-cols-1 gap-4 mt-8">
+                <div class="flex flex-col gap-4">
+                    for _, widget := range config.HeaderWidgets {
+                        if widget.LazyLoad() {
+
+                        }
+                        @widget.Component()
+                    }
+                </div>
                 {children...}
             </section>
         </div>
