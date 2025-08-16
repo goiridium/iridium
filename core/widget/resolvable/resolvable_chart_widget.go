@@ -1,8 +1,9 @@
-package widget
+package resolvable
 
 import (
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/util"
+	"github.com/asosick/iridium/core/widget/concrete"
 	"github.com/asosick/iridium/network/wrapper"
 	"github.com/asosick/iridium/view/widgets"
 	"net/http"
@@ -31,15 +32,15 @@ func (rw *ResolvableChartWidget) SetData(data any) *ResolvableChartWidget {
 	return rw
 }
 
-func (rw *ResolvableChartWidget) Resolve(ctx *context.WidgetContext) *ConcreteChartWidget {
-	return &ConcreteChartWidget{
-		ConcreteWidget: ConcreteWidget{
-			slug:     rw.slug,
-			name:     rw.GetName(ctx),
-			lazyLoad: rw.IsLazyLoad(ctx),
-			hidden:   rw.IsHidden(ctx),
+func (rw *ResolvableChartWidget) Resolve(ctx *context.WidgetContext) *concrete.ConcreteChartWidget {
+	return &concrete.ConcreteChartWidget{
+		ConcreteWidget: concrete.ConcreteWidget{
+			Slug:     rw.slug,
+			Name:     rw.GetName(ctx),
+			LazyLoad: rw.IsLazyLoad(ctx),
+			Hidden:   rw.IsHidden(ctx),
 		},
-		data: rw.GetData(ctx),
+		Data: rw.GetData(ctx),
 	}
 }
 

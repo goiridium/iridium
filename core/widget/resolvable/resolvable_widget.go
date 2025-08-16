@@ -1,11 +1,9 @@
-package widget
+package resolvable
 
 import (
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/util"
-	"github.com/asosick/iridium/network/wrapper"
-	"github.com/asosick/iridium/view/widgets"
-	"net/http"
+	"github.com/asosick/iridium/core/widget/concrete"
 )
 
 type ResolvableWidget struct {
@@ -54,11 +52,11 @@ func (rw *ResolvableWidget) SetHidden(hidden any) *ResolvableWidget {
 	return rw
 }
 
-func (rw *ResolvableWidget) Resolve(ctx *context.WidgetContext) *ConcreteWidget {
-	return &ConcreteWidget{
-		slug:     rw.slug,
-		name:     rw.GetName(ctx),
-		lazyLoad: rw.IsLazyLoad(ctx),
-		hidden:   rw.IsHidden(ctx),
+func (rw *ResolvableWidget) Resolve(ctx *context.WidgetContext) *concrete.ConcreteWidget {
+	return &concrete.ConcreteWidget{
+		Slug:     rw.slug,
+		Name:     rw.GetName(ctx),
+		LazyLoad: rw.IsLazyLoad(ctx),
+		Hidden:   rw.IsHidden(ctx),
 	}
 }

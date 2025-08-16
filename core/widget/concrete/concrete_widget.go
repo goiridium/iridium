@@ -1,47 +1,47 @@
-package widget
+package concrete
 
 type ConcreteWidget struct {
-	slug     string
-	name     string
-	lazyLoad bool
-	hidden   bool
+	Slug     string
+	Name     string
+	LazyLoad bool
+	Hidden   bool
 }
 
 func NewConcreteWidget(slug string) *ConcreteWidget {
 	return &ConcreteWidget{
-		slug: slug,
+		Slug: slug,
 	}
 }
 
 // Getters
 func (cw *ConcreteWidget) GetSlug() string {
-	return cw.slug
+	return cw.Slug
 }
 
 func (cw *ConcreteWidget) GetName() string {
-	return cw.name
+	return cw.Name
 }
 
 func (cw *ConcreteWidget) IsLazyLoad() bool {
-	return cw.lazyLoad
+	return cw.LazyLoad
 }
 
 func (cw *ConcreteWidget) IsHidden() bool {
-	return cw.hidden
+	return cw.Hidden
 }
 
 // Setters
 func (cw *ConcreteWidget) SetName(name string) *ConcreteWidget {
-	cw.name = name
+	cw.Name = name
 	return cw
 }
 
 func (cw *ConcreteWidget) SetLazyLoad(lazyLoad bool) *ConcreteWidget {
-	cw.lazyLoad = lazyLoad
+	cw.LazyLoad = lazyLoad
 	return cw
 }
 
 func (cw *ConcreteWidget) SetHidden(hidden bool) *ConcreteWidget {
-	cw.hidden = hidden
+	cw.Hidden = hidden
 	return cw
 }

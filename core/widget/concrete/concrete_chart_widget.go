@@ -1,6 +1,6 @@
-package widget
+package concrete
 
 type ConcreteChartWidget struct {
 	ConcreteWidget
-	data map[string]any
+	Data map[string]any
 }
