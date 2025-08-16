@@ -1,7 +1,9 @@
 package widgets
 
-import "github.com/asosick/iridium/core/widget"
+import (
+	"github.com/asosick/iridium/core/widget/concrete"
+)
 
 type ChartWidget struct {
-	widget.ConcreteChartWidget
+	concrete.ConcreteChartWidget
 }

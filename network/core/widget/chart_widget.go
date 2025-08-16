@@ -2,13 +2,13 @@ package widget
 
 import (
 	"github.com/asosick/iridium/core/context"
-	"github.com/asosick/iridium/core/widget"
+	"github.com/asosick/iridium/core/widget/resolvable"
 	"github.com/asosick/iridium/network/wrapper"
 	"github.com/asosick/iridium/view/widgets"
 	"net/http"
 )
 
-func RegisterRoutes(mux wrapper.Mux, widget widget.ResolvableChartWidget) {
+func RegisterRoutes(mux wrapper.Mux, widget resolvable.ResolvableChartWidget) {
 	mux.HandleFunc(widget.GetSlug(), func(w http.ResponseWriter, r *http.Request) {
 		ctx := context.NewWidgetContext(r, w)
 
