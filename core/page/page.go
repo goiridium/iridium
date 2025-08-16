@@ -1,6 +1,7 @@
 package page
 
 import (
+	"github.com/asosick/iridium/core/widget"
 	"github.com/asosick/iridium/network/wrapper"
 )
 
@@ -12,6 +13,7 @@ type Page interface {
 type PanelPage interface {
 	Page
 	GetIcon() string
+	GetWidgets() []*widget.BaseWidget
 	RegisterRoutes(mux wrapper.Mux)
 }
 

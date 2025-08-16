@@ -1,22 +1,18 @@
 package widgets
 
-templ Chart(id string) {
+import "github.com/asosick/iridium/core/widget"
+
+templ Chart(id string, chartWidget *widget.ChartWidget) {
 	<div>
 		<div class="bg-card text-card-foreground rounded-xl border shadow-sm p-6">
 			<div class="flex items-center justify-between mb-6">
 				<div>
-					<h3 class="text-lg font-semibold tracking-tight">Monthly Revenue</h3>
-					<p class="text-sm text-muted-foreground">January - June 2024</p>
-				</div>
-				<div class="flex items-center gap-2">
-					<div class="flex items-center gap-1">
-						<div class="w-3 h-3 rounded-full bg-primary"></div>
-						<span class="text-sm font-medium">Revenue</span>
-					</div>
+					<h3 class="text-lg font-semibold tracking-tight">Chart</h3>
+					<p class="text-sm text-muted-foreground">Data visualization</p>
 				</div>
 			</div>
 			<div class="h-[300px]">
-				<canvas id={"revenue-chart-"+id}></canvas>
+				<canvas id={"chart-"+id}></canvas>
 			</div>
 		</div>
 	</div>
@@ -24,15 +20,14 @@ templ Chart(id string) {
 	<script>
 		(function() {
 			function initChart() {
-                const chartId = "revenue-chart-{{id}}";
+				const chartId = "chart-" + { id };
 				const canvas = document.getElementById(chartId);
 				if (!canvas) return;
 
 				const ctx = canvas.getContext('2d');
 
-				// Helper function to get computed RGB/RGBA color
+				// Helper function to get computed CSS colors
 				function getComputedCssColor(property) {
-					// Create a temporary element to apply the color and then read its computed style
 					const tempElement = document.createElement('div');
 					tempElement.style.color = `var(${property})`;
 					document.body.appendChild(tempElement);
@@ -41,121 +36,51 @@ templ Chart(id string) {
 					return color;
 				}
 
-				const primaryColorRgb = getComputedCssColor('--primary');
-				const backgroundColorRgb = getComputedCssColor('--background');
-				const borderColorRgb = getComputedCssColor('--border');
-				const popoverColorRgb = getComputedCssColor('--popover');
-				const popoverForegroundColorRgb = getComputedCssColor('--popover-foreground');
-				const mutedForegroundColorRgb = getComputedCssColor('--muted-foreground');
+				// Get chart configuration from Go
+				const chartConfig = { templ.JSONString(chartWidget) };
 
-
-				// Create gradient with resolved colors
-				const gradient = ctx.createLinearGradient(0, 0, 0, 400);
-
-				// For gradient, we need to extract RGB values and manually add alpha
-				// This regex will match rgb(R, G, B) or rgba(R, G, B, A) and extract the R, G, B parts
-				const rgbMatch = primaryColorRgb.match(/\d+,\s*\d+,\s*\d+/);
-				const primaryRgbValues = rgbMatch ? rgbMatch[0] : '0,0,0'; // Default to black if not found
-
-				gradient.addColorStop(0, `rgba(${primaryRgbValues}, 0.8)`);
-				gradient.addColorStop(0.5, `rgba(${primaryRgbValues}, 0.4)`);
-				gradient.addColorStop(1, `rgba(${primaryRgbValues}, 0.05)`);
-
-
-				new Chart(ctx, {
-					type: 'line',
-					data: {
-						labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
-						datasets: [{
-							label: 'Revenue',
-							data: [12, 19, 3, 5, 2, 3],
-							borderColor: primaryColorRgb, // Use the computed RGB color directly
-							backgroundColor: gradient,
-							borderWidth: 3,
-							fill: true,
-							tension: 0.4,
-							pointBackgroundColor: primaryColorRgb,
-							pointBorderColor: backgroundColorRgb,
-							pointBorderWidth: 2,
-							pointRadius: 6,
-							pointHoverRadius: 8,
-							pointHoverBackgroundColor: primaryColorRgb,
-							pointHoverBorderColor: backgroundColorRgb,
-							pointHoverBorderWidth: 3
-						}]
-					},
-					options: {
-						responsive: true,
-						maintainAspectRatio: false,
-						interaction: {
-							intersect: false,
-							mode: 'index'
-						},
-						plugins: {
-							legend: {
-								display: false
-							},
-							tooltip: {
-								backgroundColor: popoverColorRgb,
-								titleColor: popoverForegroundColorRgb,
-								bodyColor: popoverForegroundColorRgb,
-								borderColor: borderColorRgb,
-								borderWidth: 1,
-								cornerRadius: 8,
-								padding: 12,
-								displayColors: false,
-								titleFont: {
-									size: 14,
-									weight: 'bold'
-								},
-								bodyFont: {
-									size: 13
-								}
+				// Process any CSS variable references in the configuration
+				function processCSSVariables(obj) {
+					if (typeof obj === 'string' && obj.startsWith('var(--')) {
+						return getComputedCssColor(obj.slice(4, -1));
+					}
+					if (typeof obj === 'object' && obj !== null) {
+						if (Array.isArray(obj)) {
+							return obj.map(processCSSVariables);
+						} else {
+							const processed = {};
+							for (const [key, value] of Object.entries(obj)) {
+								processed[key] = processCSSVariables(value);
 							}
-						},
-						scales: {
-							x: {
-								display: true,
-								grid: {
-									display: false
-								},
-								border: {
-									display: false
-								},
-								ticks: {
-									color: mutedForegroundColorRgb,
-									font: {
-										size: 12,
-										weight: 500
-									},
-									padding: 8
-								}
-							},
-							y: {
-								display: true,
-								grid: {
-									color: borderColorRgb,
-									lineWidth: 1,
-									drawBorder: false
-								},
-								border: {
-									display: false
-								},
-								ticks: {
-									color: mutedForegroundColorRgb,
-									font: {
-										size: 12,
-										weight: 500
-									},
-									padding: 8,
-									callback: function(value) {
-										return value + 'k';
-									}
-								}
-							}
+							return processed;
 						}
 					}
-				});
+					return obj;
+				}
+
+				// Process the configuration to resolve CSS variables
+				const processedConfig = processCSSVariables(chartConfig);
+
+				// Handle gradients if specified
+				if (processedConfig.data && processedConfig.data.datasets) {
+					processedConfig.data.datasets.forEach(dataset => {
+						if (dataset.backgroundColor === 'gradient' && dataset.borderColor) {
+							const gradient = ctx.createLinearGradient(0, 0, 0, 400);
+							const color = dataset.borderColor;
+							const rgbMatch = color.match(/\d+,\s*\d+,\s*\d+/);
+							const rgbValues = rgbMatch ? rgbMatch[0] : '0,0,0';
+
+							gradient.addColorStop(0, `rgba(${rgbValues}, 0.8)`);
+							gradient.addColorStop(0.5, `rgba(${rgbValues}, 0.4)`);
+							gradient.addColorStop(1, `rgba(${rgbValues}, 0.05)`);
+
+							dataset.backgroundColor = gradient;
+						}
+					});
+				}
+
+				// Create the chart
+				new Chart(ctx, processedConfig);
 			}
 
 			// Initialize when DOM is loaded
