@@ -9,7 +9,6 @@ import (
 
 func RegisterRoutes(mux wrapper.Mux, widget resolvable.ResolvableChartWidget) {
 	mux.HandleFunc("/widgets/test", func(w http.ResponseWriter, r *http.Request) {
-
 		comp, err := presenter.SVC.PresentHTTP(r, w, widget)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)

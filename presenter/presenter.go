@@ -2,7 +2,7 @@ package presenter
 
 import (
 	stdctx "context"
-	"io"
+	"net/http"
 	"reflect"
 
 	"github.com/a-h/templ"
@@ -22,7 +22,7 @@ func init() {
 
 // Resolvable is any object that can produce the data to be presented.
 type Resolvable interface {
-	Resolve(ctx stdctx.Context) (any, error)
+	Resolve(w http.ResponseWriter, r *http.Request) (any, error)
 }
 
 // Optionally provide a specific view name; otherwise "default" is used.
@@ -62,11 +62,11 @@ func (s *Service) Registry() *Registry {
 
 // Find and render the appropriate view for a value.
 // If value implements Resolvable, resolve it first; then pick the view based on type and optional name.
-func (s *Service) present(ctx stdctx.Context, value any) (templ.Component, error) {
+func (s *Service) present(w http.ResponseWriter, rq *http.Request, value any) (templ.Component, error) {
 	// Resolve via interface or registry adapter (if registered).
 
 	if r, ok := value.(Resolvable); ok {
-		resolved, err := r.Resolve(ctx)
+		resolved, err := r.Resolve(w, rq)
 		if err != nil {
 			return nil, err
 		}
@@ -74,11 +74,11 @@ func (s *Service) present(ctx stdctx.Context, value any) (templ.Component, error
 	} else {
 		// Try registry-based resolver for this type.
 		if rf, ok := s.reg.resolvers[reflect.TypeOf(value)]; ok {
-			r, err := rf(ctx, value)
+			r, err := rf(w, rq, value)
 			if err != nil {
 				return nil, err
 			}
-			resolved, err := r.Resolve(ctx)
+			resolved, err := r.Resolve(w, rq)
 			if err != nil {
 				return nil, err
 			}
@@ -127,9 +127,9 @@ func (e ErrViewNotFound) Error() string {
 
 // PresentHTTP writes the rendered component to the response.
 // Go
-func (s *Service) PresentHTTP(rq any, w io.Writer, value any) (templ.Component, error) {
+func (s *Service) PresentHTTP(rq *http.Request, w http.ResponseWriter, value any) (templ.Component, error) {
 	// Build a base context; allow injection via ContextFactory if provided.
-	ctx := stdctx.Background()
+	ctx := rq.Context()
 	if s.ctxFactory != nil {
 		ctx = s.ctxFactory(ctx, rq)
 	}
@@ -164,11 +164,11 @@ func (s *Service) PresentHTTP(rq any, w io.Writer, value any) (templ.Component, 
 
 	// If we found a resolver, use it to produce the final value
 	if rf != nil {
-		resolvable, err := rf(ctx, v)
+		resolvable, err := rf(w, rq, v)
 		if err != nil {
 			return nil, err
 		}
-		out, err := resolvable.Resolve(ctx)
+		out, err := resolvable.Resolve(w, rq)
 		if err != nil {
 			return nil, err
 		}
@@ -176,7 +176,7 @@ func (s *Service) PresentHTTP(rq any, w io.Writer, value any) (templ.Component, 
 	}
 
 	// Now render the resolved value
-	comp, err := s.present(ctx, v)
+	comp, err := s.present(w, rq, v)
 	if err != nil {
 		return nil, err
 	}
@@ -184,6 +184,6 @@ func (s *Service) PresentHTTP(rq any, w io.Writer, value any) (templ.Component, 
 }
 
 // Go
-type ResolvableFunc func(ctx stdctx.Context) (any, error)
+type ResolvableFunc func(w http.ResponseWriter, r *http.Request) (any, error)
 
-func (f ResolvableFunc) Resolve(ctx stdctx.Context) (any, error) { return f(ctx) }
+func (f ResolvableFunc) Resolve(w http.ResponseWriter, r *http.Request) (any, error) { return f(w, r) }
