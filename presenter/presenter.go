@@ -9,6 +9,7 @@ import (
 )
 
 var SVC *Service
+var Reg *Registry
 
 func init() {
 	reg := NewRegistry()
@@ -16,6 +17,7 @@ func init() {
 
 	SVC = NewService(reg, nil)
 	RegisterDefaultDecorators(SVC) // apply decorators automatically
+	Reg = reg
 }
 
 // Resolvable is any object that can produce the data to be presented.
@@ -29,7 +31,7 @@ type namedView interface {
 }
 
 // ContextFactory is used to build a request-scoped context.
-type ContextFactory func(parent stdctx.Context) stdctx.Context
+type ContextFactory func(parent stdctx.Context, rq any) stdctx.Context
 
 // Decorator can wrap/augment a component before rendering.
 type Decorator func(child templ.Component) templ.Component
@@ -61,17 +63,28 @@ func (s *Service) Registry() *Registry {
 // Find and render the appropriate view for a value.
 // If value implements Resolvable, resolve it first; then pick the view based on type and optional name.
 func (s *Service) present(ctx stdctx.Context, value any) (templ.Component, error) {
-	// Resolve if needed.
-	r, ok := value.(Resolvable)
-	if ok {
+	// Resolve via interface or registry adapter (if registered).
+
+	if r, ok := value.(Resolvable); ok {
 		resolved, err := r.Resolve(ctx)
 		if err != nil {
 			return nil, err
 		}
 		value = resolved
-	}
-	if !ok {
-		panic("value is not Resolvable")
+	} else {
+		// Try registry-based resolver for this type.
+		if rf, ok := s.reg.resolvers[reflect.TypeOf(value)]; ok {
+			r, err := rf(ctx, value)
+			if err != nil {
+				return nil, err
+			}
+			resolved, err := r.Resolve(ctx)
+			if err != nil {
+				return nil, err
+			}
+			value = resolved
+		}
+		// No panic here: value may already be a concrete view model.
 	}
 
 	// Determine view key.
@@ -113,18 +126,64 @@ func (e ErrViewNotFound) Error() string {
 }
 
 // PresentHTTP writes the rendered component to the response.
+// Go
 func (s *Service) PresentHTTP(rq any, w io.Writer, value any) (templ.Component, error) {
-	// Build a context; allow injection via ContextFactory if provided.
+	// Build a base context; allow injection via ContextFactory if provided.
 	ctx := stdctx.Background()
 	if s.ctxFactory != nil {
-		ctx = s.ctxFactory(ctx)
+		ctx = s.ctxFactory(ctx, rq)
 	}
 
-	comp, err := s.present(ctx, value)
+	v := value
+
+	// Prefer using the registry on the service, not a global.
+	// If your Service struct uses a different field name, adjust accordingly.
+	reg := s.reg
+
+	// Try to find a resolver for the exact type, then pointer/value fallbacks.
+	var rf ResolverFactory
+	if reg != nil && reg.resolvers != nil {
+		t := reflect.TypeOf(v)
+
+		// Exact type
+		if rfx, ok := reg.resolvers[t]; ok {
+			rf = rfx
+		} else {
+			// Try pointer/value alternatives to reduce brittleness
+			if t.Kind() == reflect.Ptr {
+				if rfx, ok := reg.resolvers[t.Elem()]; ok {
+					rf = rfx
+				}
+			} else {
+				if rfx, ok := reg.resolvers[reflect.PointerTo(t)]; ok {
+					rf = rfx
+				}
+			}
+		}
+	}
+
+	// If we found a resolver, use it to produce the final value
+	if rf != nil {
+		resolvable, err := rf(ctx, v)
+		if err != nil {
+			return nil, err
+		}
+		out, err := resolvable.Resolve(ctx)
+		if err != nil {
+			return nil, err
+		}
+		v = out
+	}
+
+	// Now render the resolved value
+	comp, err := s.present(ctx, v)
 	if err != nil {
 		return nil, err
 	}
-	// Note: callers usually do comp.Render(ctx, http.ResponseWriter).
-	// We return comp to allow caller to handle status codes/headers and render later.
 	return comp, nil
 }
+
+// Go
+type ResolvableFunc func(ctx stdctx.Context) (any, error)
+
+func (f ResolvableFunc) Resolve(ctx stdctx.Context) (any, error) { return f(ctx) }
