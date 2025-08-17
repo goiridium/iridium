@@ -25,6 +25,8 @@ type ResolvableTable[M any] struct {
 	Driver         driver.Driver[M]
 }
 
+// Make the resolvable table contain the defaults from the request.
+
 func NewTable[M any](slug string) *ResolvableTable[M] {
 	if !strings.HasPrefix(slug, "/") {
 		slug = "/" + slug
@@ -73,7 +75,6 @@ func (rt *ResolvableTable[M]) SetFilters(filters ...filter.Filters) *ResolvableT
 }
 
 func (rt *ResolvableTable[M]) Resolve(context *context.ColumnContext) *ConcreteTable[M] {
-
 	return &ConcreteTable[M]{
 		Slug:           rt.Slug,
 		Columns:        rt.resolveColumns(context),
