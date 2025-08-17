@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"fmt"
 	"github.com/asosick/iridium/app"
 	"github.com/asosick/iridium/app/iridium"
@@ -9,6 +8,8 @@ import (
 	"github.com/asosick/iridium/core"
 	"github.com/asosick/iridium/core/driver/database"
 	"github.com/asosick/iridium/core/registry"
+	"github.com/asosick/iridium/core/widget/resolvable"
+	"github.com/asosick/iridium/network/core/netwidget"
 	"github.com/asosick/iridium/presenter"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
@@ -19,14 +20,30 @@ func main() {
 	initDB()
 	mux := http.NewServeMux()
 
-	reg := presenter.NewRegistry()
-	presenter.RegisterFrameworkDefaults(reg)
+	presenter.SVC.UseDecorators(
+	// Replace default ones by clearing first if you want:
+	// presenter.SVC.SetDecorators() could be added similarly, or rebuild SVC.
+	// For now, just append:
+	// e.g., wrap with a different container:
+	//presenter.WithContainer("my-outer"),
+	)
 
-	// Build the presenter service from the registry so you can call Present.
-	svc := presenter.NewService(reg, func(parent context.Context) context.Context {
-		// Example: attach per-request values to the context if needed.
-		return parent
-	})
+	// 2) Register an alternate/named view for the same concrete type:
+	//presenter.RegisterView[*concrete.ConcreteChartWidget](
+	//	presenter.SVC.Registry(),
+	//	"compact",
+	//	func(v *concrete.ConcreteChartWidget) (templ.Component, error) {
+	//		cw := &widgets.ChartWidget{ConcreteChartWidget: *v}
+	//		// Return a variant component; you could branch on v.Name or create a separate templ.
+	//		return cw.Component(), nil
+	//	},
+	//)
+
+	// 3) Build a resolvable widget (resolved at request-time):
+	rw := resolvable.NewResolvableChartWidget("sales-by-region")
+
+	// 4) Wire routes:
+	netwidget.RegisterRoutes(mux, *rw)
 
 	// Wire an HTTP route that resolves a widget, finds the appropriate view, and renders it.
 

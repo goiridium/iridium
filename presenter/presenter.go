@@ -2,7 +2,7 @@ package presenter
 
 import (
 	stdctx "context"
-	"net/http"
+	"io"
 	"reflect"
 
 	"github.com/a-h/templ"
@@ -13,7 +13,9 @@ var SVC *Service
 func init() {
 	reg := NewRegistry()
 	RegisterFrameworkDefaults(reg)
+
 	SVC = NewService(reg, nil)
+	RegisterDefaultDecorators(SVC) // apply decorators automatically
 }
 
 // Resolvable is any object that can produce the data to be presented.
@@ -29,59 +31,100 @@ type namedView interface {
 // ContextFactory is used to build a request-scoped context.
 type ContextFactory func(parent stdctx.Context) stdctx.Context
 
+// Decorator can wrap/augment a component before rendering.
+type Decorator func(child templ.Component) templ.Component
+
 type Service struct {
-	registry       *Registry
-	contextFactory ContextFactory
+	reg        *Registry
+	ctxFactory ContextFactory
+	decorators []Decorator
 }
 
+// NewService constructs the presenter Service.
 func NewService(reg *Registry, cf ContextFactory) *Service {
 	return &Service{
-		registry:       reg,
-		contextFactory: cf,
+		reg:        reg,
+		ctxFactory: cf,
 	}
 }
 
-// PresentHTTP resolves value through any registered resolvers (which can build and
-// inject your custom contexts using req/writer), then renders it using the matching view.
-func (s *Service) PresentHTTP(req *http.Request, w http.ResponseWriter, value any) (templ.Component, error) {
-	// Bubble through resolvers until none is found.
-	params := ResolveParams{
-		Request: req,
-		Writer:  w,
-		ParentCtx: func() any {
-			if s.contextFactory == nil {
-				return req.Context()
-			}
-			return s.contextFactory(req.Context())
-		}(),
-	}
+// Allow users to add decorators in code (append order = application order).
+func (s *Service) UseDecorators(ds ...Decorator) {
+	s.decorators = append(s.decorators, ds...)
+}
 
-	cur := value
-	for {
-		next, ok, err := s.registry.resolveOnce(cur, params)
+// Give users access to the underlying registry for advanced customization.
+func (s *Service) Registry() *Registry {
+	return s.reg
+}
+
+// Find and render the appropriate view for a value.
+// If value implements Resolvable, resolve it first; then pick the view based on type and optional name.
+func (s *Service) present(ctx stdctx.Context, value any) (templ.Component, error) {
+	// Resolve if needed.
+	r, ok := value.(Resolvable)
+	if ok {
+		resolved, err := r.Resolve(ctx)
 		if err != nil {
 			return nil, err
 		}
-		if !ok {
-			break
-		}
-		cur = next
-		// Guard against accidental infinite loops: if the type didn't change, stop.
-		if reflect.TypeOf(cur) == reflect.TypeOf(value) {
-			break
-		}
-		value = cur
+		value = resolved
+	}
+	if !ok {
+		panic("value is not Resolvable")
 	}
 
-	// Determine view name if provided.
-	viewName := "default"
-	if nv, ok := cur.(namedView); ok {
-		viewName = nv.ViewName()
+	// Determine view key.
+	t := reflect.TypeOf(value)
+	name := DefaultViewName
+	if nv, ok := value.(namedView); ok {
+		if vname := nv.ViewName(); vname != "" {
+			name = vname
+		}
 	}
 
-	vf, err := s.registry.findView(cur, viewName)
+	// Lookup the view factory.
+	vf, ok := s.reg.views[viewKey{t: t, name: name}]
+	if !ok {
+		return nil, ErrViewNotFound{Type: t, Name: name}
+	}
+
+	// Build the component.
+	comp, err := vf(value)
 	if err != nil {
 		return nil, err
 	}
-	return vf(cur)
+
+	// Apply decorators (LIFO to make first-registered be outermost).
+	for i := len(s.decorators) - 1; i >= 0; i-- {
+		comp = s.decorators[i](comp)
+	}
+	return comp, nil
+}
+
+// Example error to help users debug missing views.
+type ErrViewNotFound struct {
+	Type reflect.Type
+	Name string
+}
+
+func (e ErrViewNotFound) Error() string {
+	return "no view registered for type " + e.Type.String() + " with name " + e.Name
+}
+
+// PresentHTTP writes the rendered component to the response.
+func (s *Service) PresentHTTP(rq any, w io.Writer, value any) (templ.Component, error) {
+	// Build a context; allow injection via ContextFactory if provided.
+	ctx := stdctx.Background()
+	if s.ctxFactory != nil {
+		ctx = s.ctxFactory(ctx)
+	}
+
+	comp, err := s.present(ctx, value)
+	if err != nil {
+		return nil, err
+	}
+	// Note: callers usually do comp.Render(ctx, http.ResponseWriter).
+	// We return comp to allow caller to handle status codes/headers and render later.
+	return comp, nil
 }

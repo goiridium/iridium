@@ -131,9 +131,9 @@ func (a *Panel) RegisterResources() {
 }
 
 func (a *Panel) RegisterWidgets() {
-	for _, w := range a.widgets {
-		w.RegisterRoutes(a.generatePanelMux())
-	}
+	//for _, w := range a.widgets {
+	//	w.RegisterRoutes(a.generatePanelMux())
+	//}
 }
 
 func (a *Panel) GetNavStyle() NavigationStyle {
