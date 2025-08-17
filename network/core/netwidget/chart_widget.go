@@ -1,4 +1,4 @@
-package widget
+package netwidget
 
 import (
 	"github.com/asosick/iridium/core/widget/resolvable"
@@ -9,17 +9,16 @@ import (
 
 func RegisterRoutes(mux wrapper.Mux, widget resolvable.ResolvableChartWidget) {
 	mux.HandleFunc("/widgets/test", func(w http.ResponseWriter, r *http.Request) {
-		resolvedWidget := resolvable.NewResolvableChartWidget("a")
-		// widget.SetName("compact") // if you need a named view
 
-		comp, err := presenter.SVC.PresentHTTP(r, w, resolvedWidget)
+		comp, err := presenter.SVC.PresentHTTP(r, w, widget)
 		if err != nil {
-			http.Error(w, "present error: "+err.Error(), http.StatusInternalServerError)
+			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
+
+		// Render the component.
 		if err := comp.Render(r.Context(), w); err != nil {
-			http.Error(w, "render error: "+err.Error(), http.StatusInternalServerError)
-			return
+			http.Error(w, err.Error(), http.StatusInternalServerError)
 		}
 	})
 }
