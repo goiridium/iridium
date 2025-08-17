@@ -6,11 +6,9 @@ import (
 	"github.com/asosick/iridium/app"
 	"github.com/asosick/iridium/app/iridium"
 	"github.com/asosick/iridium/app/models"
-	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/core"
 	"github.com/asosick/iridium/core/driver/database"
 	"github.com/asosick/iridium/core/registry"
-	"github.com/asosick/iridium/core/widget/resolvable"
 	"github.com/asosick/iridium/presenter"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
@@ -22,7 +20,7 @@ func main() {
 	mux := http.NewServeMux()
 
 	reg := presenter.NewRegistry()
-	bootstrap.RegisterFrameworkDefaults(reg)
+	presenter.RegisterFrameworkDefaults(reg)
 
 	// Build the presenter service from the registry so you can call Present.
 	svc := presenter.NewService(reg, func(parent context.Context) context.Context {

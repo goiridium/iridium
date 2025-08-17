@@ -2,7 +2,6 @@ package presenter
 
 import (
 	stdctx "context"
-	"github.com/asosick/iridium/bootstrap"
 	"net/http"
 	"reflect"
 
@@ -13,7 +12,7 @@ var SVC *Service
 
 func init() {
 	reg := NewRegistry()
-	bootstrap.RegisterFrameworkDefaults(reg)
+	RegisterFrameworkDefaults(reg)
 	SVC = NewService(reg, nil)
 }
 
