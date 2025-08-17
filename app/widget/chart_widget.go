@@ -1,9 +1,10 @@
 package widget
 
 import "github.com/asosick/iridium/core/widget"
+import "github.com/asosick/iridium/core/widget/resolvable"
 
-func NewChart() *widget.ChartWidget {
-	return widget.NewChart("joe").
+func NewChart() widget.Widget {
+	return resolvable.NewResolvableChartWidget("joe").
 		SetName("My Chart").
 		SetType("line").
 		SetData(map[string]any{

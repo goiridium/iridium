@@ -1,4 +1,4 @@
-package bootstrap
+package presenter
 
 import (
 	// Replace with your actual module paths
@@ -16,13 +16,12 @@ import (
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/widget/concrete"
 	"github.com/asosick/iridium/core/widget/resolvable"
-	"github.com/asosick/iridium/presenter"
 	"github.com/asosick/iridium/view/widgets"
 )
 
-func RegisterFrameworkDefaults(r *presenter.Registry) {
-	presenter.RegisterResolver[*resolvable.ResolvableChartWidget, concrete.ConcreteChartWidget](r,
-		func(in *resolvable.ResolvableChartWidget, p presenter.ResolveParams) (concrete.ConcreteChartWidget, error) {
+func RegisterFrameworkDefaults(r *Registry) {
+	RegisterResolver[*resolvable.ResolvableChartWidget, concrete.ConcreteChartWidget](r,
+		func(in *resolvable.ResolvableChartWidget, p ResolveParams) (concrete.ConcreteChartWidget, error) {
 			// Build your custom HTTP wrapper
 			ctx := &context.WidgetContext{
 				Context: context.NewContext(p.Request, p.Writer),
@@ -33,7 +32,7 @@ func RegisterFrameworkDefaults(r *presenter.Registry) {
 	)
 
 	// 2) Register the view that renders the concrete model.
-	presenter.RegisterView[concrete.ConcreteChartWidget](r, func(d concrete.ConcreteChartWidget) templ.Component {
+	RegisterView[concrete.ConcreteChartWidget](r, func(d concrete.ConcreteChartWidget) templ.Component {
 		widget := widgets.ChartWidget{ConcreteChartWidget: d}
 		return widget.Component()
 	})

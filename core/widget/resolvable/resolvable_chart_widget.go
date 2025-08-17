@@ -4,13 +4,11 @@ import (
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/util"
 	"github.com/asosick/iridium/core/widget/concrete"
-	"github.com/asosick/iridium/network/wrapper"
-	"github.com/asosick/iridium/view/widgets"
-	"net/http"
 )
 
 type ResolvableChartWidget struct {
 	ResolvableWidget
+	Type util.Resolvable[context.WidgetContext, string]
 	Data util.Resolvable[context.WidgetContext, map[string]any]
 }
 
@@ -32,6 +30,16 @@ func (rw *ResolvableChartWidget) SetData(data any) *ResolvableChartWidget {
 	return rw
 }
 
+func (rw *ResolvableChartWidget) SetType(_type any) *ResolvableChartWidget {
+	util.SetFieldValue(&rw.Type, _type)
+	return rw
+}
+
+func (rw *ResolvableChartWidget) SetName(name any) *ResolvableChartWidget {
+	util.SetFieldValue(&rw.name, name)
+	return rw
+}
+
 func (rw *ResolvableChartWidget) Resolve(ctx *context.WidgetContext) *concrete.ConcreteChartWidget {
 	return &concrete.ConcreteChartWidget{
 		ConcreteWidget: concrete.ConcreteWidget{
@@ -42,16 +50,4 @@ func (rw *ResolvableChartWidget) Resolve(ctx *context.WidgetContext) *concrete.C
 		},
 		Data: rw.GetData(ctx),
 	}
-}
-
-func (rw *ResolvableChartWidget) RegisterRoutes(mux wrapper.Mux) {
-	mux.HandleFunc(rw.GetSlug(), func(w http.ResponseWriter, r *http.Request) {
-		ctx := context.NewWidgetContext(r, w)
-
-		chartWidget := widgets.ChartWidget{ConcreteChartWidget: *rw.Resolve(ctx)}
-		err := chartWidget.Component().Render(r.Context(), w)
-		if err != nil {
-			return
-		}
-	})
 }
