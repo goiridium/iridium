@@ -1,16 +1,17 @@
 package widgets
 
+
 templ (cw *ChartWidget) Component() {
 	<div>
 		<div class="bg-card text-card-foreground rounded-xl border shadow-sm p-6">
 			<div class="flex items-center justify-between mb-6">
 				<div>
-					<h3 class="text-lg font-semibold tracking-tight">{cw.Title}</h3>
-					<p class="text-sm text-muted-foreground">{cw.Description}</p>
+					<h3 class="text-lg font-semibold tracking-tight">{cw.Slug}</h3>
+					<p class="text-sm text-muted-foreground">{cw.Slug}</p>
 				</div>
 			</div>
 			<div class="h-[300px]">
-				<canvas id={"chart-"+cw.Title}></canvas>
+				<canvas id={"chart-"+cw.Slug}></canvas>
 			</div>
 		</div>
 	</div>

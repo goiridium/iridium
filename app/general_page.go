@@ -1,7 +1,6 @@
 package app
 
 import (
-	"github.com/asosick/iridium/app/widget"
 	"github.com/asosick/iridium/core/page"
 	"github.com/asosick/iridium/network/wrapper"
 	"net/http"
@@ -15,7 +14,7 @@ func NewGeneralPage() *GeneralPage {
 	return &GeneralPage{
 		BasePanelPage: *page.NewBasePanelPage("General Page", "/general-page", "notepad-text").
 			SetWidgets(
-				widget.NewChart(),
+			//widget.NewChart(),
 			),
 	}
 }
