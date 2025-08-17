@@ -10,6 +10,7 @@ import (
 	"github.com/asosick/iridium/core/driver/database"
 	"github.com/asosick/iridium/core/field"
 	"github.com/asosick/iridium/core/registry"
+	"github.com/asosick/iridium/core/table"
 	"github.com/asosick/iridium/core/widget/concrete"
 	"github.com/asosick/iridium/core/widget/resolvable"
 	"github.com/asosick/iridium/network/core/netwidget"
@@ -23,7 +24,6 @@ import (
 func main() {
 	initDB()
 	mux := http.NewServeMux()
-
 	presenter.SVC.UseDecorators(
 		// Replace default ones by clearing first if you want:
 		// presenter.SVC.SetDecorators() could be added similarly, or rebuild SVC.
@@ -49,6 +49,15 @@ func main() {
 			return button.Component(), nil
 		},
 	)
+	presenter.RegisterView[table.InstanceTable[models.User]](presenter.Reg, presenter.DefaultViewName, func(v table.InstanceTable[models.User]) (templ.Component, error) {
+		f := fields.Button{
+			BaseConcreteField: field.BaseConcreteField{},
+			Style:             "",
+			Size:              "",
+			Icon:              "",
+		}
+		return f.Component(), nil
+	})
 
 	// 3) Build a resolvable widget (resolved at request-time):
 	rw := resolvable.NewResolvableChartWidget("sales-by-region")

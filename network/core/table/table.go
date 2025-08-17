@@ -6,6 +6,7 @@ import (
 	"github.com/asosick/iridium/core/table"
 	"github.com/asosick/iridium/network/request"
 	"github.com/asosick/iridium/network/wrapper"
+	"github.com/asosick/iridium/presenter"
 	tableView "github.com/asosick/iridium/view/components/table"
 	"net/http"
 )
@@ -49,7 +50,8 @@ func HandleTable[T any](t table.ResolvableTable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
-		err := Component(t, w, r).Render(r.Context(), w)
+		comp, err := presenter.SVC.PresentHTTP(r, w, t)
+		comp.Render(r.Context(), w)
 		if err != nil {
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			return
