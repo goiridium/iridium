@@ -4,6 +4,7 @@ import (
 	"context"
 	iridiumContext "github.com/asosick/iridium/core/context"
 	"io"
+	"net/http"
 
 	"github.com/a-h/templ"
 	"github.com/asosick/iridium/core/widget/concrete"
@@ -15,9 +16,9 @@ import (
 // Users can override by registering the same type with a different name, or by setting a ViewName on their value.
 func RegisterFrameworkDefaults(reg *Registry) {
 	// Default ChartWidget mapping (concrete -> view)
-	RegisterResolver[resolvable.ResolvableChartWidget](reg, func(ctx context.Context, v resolvable.ResolvableChartWidget) (Resolvable, error) {
-		return ResolvableFunc(func(_ context.Context) (any, error) {
-			widgetCtx := iridiumContext.NewWidgetContext(nil, nil)
+	RegisterResolver[resolvable.ResolvableChartWidget](reg, func(w http.ResponseWriter, r *http.Request, v resolvable.ResolvableChartWidget) (Resolvable, error) {
+		return ResolvableFunc(func(w http.ResponseWriter, r *http.Request) (any, error) {
+			widgetCtx := iridiumContext.NewWidgetContext(r, w)
 			resolved := v.Resolve(widgetCtx)
 			return resolved, nil
 		}), nil

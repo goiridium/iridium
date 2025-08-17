@@ -2,15 +2,19 @@ package main
 
 import (
 	"fmt"
+	"github.com/a-h/templ"
 	"github.com/asosick/iridium/app"
 	"github.com/asosick/iridium/app/iridium"
 	"github.com/asosick/iridium/app/models"
 	"github.com/asosick/iridium/core"
 	"github.com/asosick/iridium/core/driver/database"
+	"github.com/asosick/iridium/core/field"
 	"github.com/asosick/iridium/core/registry"
+	"github.com/asosick/iridium/core/widget/concrete"
 	"github.com/asosick/iridium/core/widget/resolvable"
 	"github.com/asosick/iridium/network/core/netwidget"
 	"github.com/asosick/iridium/presenter"
+	"github.com/asosick/iridium/view/components/fields"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 	"net/http"
@@ -21,23 +25,30 @@ func main() {
 	mux := http.NewServeMux()
 
 	presenter.SVC.UseDecorators(
-	// Replace default ones by clearing first if you want:
-	// presenter.SVC.SetDecorators() could be added similarly, or rebuild SVC.
-	// For now, just append:
-	// e.g., wrap with a different container:
-	//presenter.WithContainer("my-outer"),
+		// Replace default ones by clearing first if you want:
+		// presenter.SVC.SetDecorators() could be added similarly, or rebuild SVC.
+		// For now, just append:
+		// e.g., wrap with a different container:
+		presenter.WithContainer("my-outer"),
 	)
 
 	// 2) Register an alternate/named view for the same concrete type:
-	//presenter.RegisterView[*concrete.ConcreteChartWidget](
-	//	presenter.SVC.Registry(),
-	//	"compact",
-	//	func(v *concrete.ConcreteChartWidget) (templ.Component, error) {
-	//		cw := &widgets.ChartWidget{ConcreteChartWidget: *v}
-	//		// Return a variant component; you could branch on v.Name or create a separate templ.
-	//		return cw.Component(), nil
-	//	},
-	//)
+	presenter.RegisterView[*concrete.ConcreteChartWidget](
+		presenter.SVC.Registry(),
+		"toronto",
+		func(v *concrete.ConcreteChartWidget) (templ.Component, error) {
+			//cw := &widgets.ChartWidget{ConcreteChartWidget: *v}
+			//// Return a variant component; you could branch on v.Name or create a separate templ.
+			//return cw.Component(), nil
+			button := &fields.Button{
+				BaseConcreteField: field.BaseConcreteField{},
+				Style:             "",
+				Size:              "",
+				Icon:              "",
+			}
+			return button.Component(), nil
+		},
+	)
 
 	// 3) Build a resolvable widget (resolved at request-time):
 	rw := resolvable.NewResolvableChartWidget("sales-by-region")
