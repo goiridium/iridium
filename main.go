@@ -17,37 +17,20 @@ import (
 	"net/http"
 )
 
-func requestContextFactory(parent context.Context) context.Context {
-	// Add values like request IDs, user info, timeouts, etc.
-	// return context.WithValue(parent, ctxKey, value)
-	return parent
-}
-
 func main() {
 	initDB()
 	mux := http.NewServeMux()
 
-	svc := presenter.NewService(
-		presenter.WithDefaults(bootstrap.RegisterFrameworkDefaults),
-		presenter.WithContextFactory(requestContextFactory),
-	)
+	reg := presenter.NewRegistry()
+	bootstrap.RegisterFrameworkDefaults(reg)
 
-	// 3) Wire an HTTP route that resolves a widget, finds the appropriate view, and renders it.
-	http.HandleFunc("/widgets/clock", func(w http.ResponseWriter, r *http.Request) {
-		// You can choose named variants by setting Name on the widget.
-		widget := resolvable.NewResolvableChartWidget("a")
-		// Example: widget.Name = "compact" // then register that named view for app.ClockData
-
-		comp, err := svc.Present(r.Context(), widget)
-		if err != nil {
-			http.Error(w, "present error: "+err.Error(), http.StatusInternalServerError)
-			return
-		}
-		if err := comp.Render(r.Context(), w); err != nil {
-			http.Error(w, "render error: "+err.Error(), http.StatusInternalServerError)
-			return
-		}
+	// Build the presenter service from the registry so you can call Present.
+	svc := presenter.NewService(reg, func(parent context.Context) context.Context {
+		// Example: attach per-request values to the context if needed.
+		return parent
 	})
+
+	// Wire an HTTP route that resolves a widget, finds the appropriate view, and renders it.
 
 	iridiumRegistry := registry.Registry.RegisterPanels(
 		iridium.NewAdminPanel(mux),
@@ -57,6 +40,7 @@ func main() {
 	)
 	core.InitAndServe(mux, iridiumRegistry)
 }
+
 func initDB() {
 	db, err := gorm.Open(sqlite.Open("gorm.db"), &gorm.Config{})
 	if err != nil {

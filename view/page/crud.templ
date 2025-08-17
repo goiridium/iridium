@@ -29,9 +29,6 @@ templ CRUDContent(config CRUDPage){
             <section class="grid grid-cols-1 lg:grid-cols-1 gap-4 mt-8">
                 <div class="flex flex-col gap-4">
                     for _, widget := range config.HeaderWidgets {
-                        if widget.LazyLoad() {
-
-                        }
                         @widget.Component()
                     }
                 </div>
