@@ -130,6 +130,7 @@ func processFile(filename, typeName, sourceFile string) error {
 	"github.com/asosick/iridium/core/resource"
 	"github.com/asosick/iridium/core/table"
 	"github.com/asosick/iridium/view/components/columns"
+	"github.com/asosick/iridium/presenter/defaults"
 	"github.com/asosick/iridium/view/components/fields"
 	//"github.com/asosick/iridium/view/components/filters"
 `)
@@ -149,6 +150,7 @@ func processFile(filename, typeName, sourceFile string) error {
 	"github.com/asosick/iridium/core/resource"
 	"github.com/asosick/iridium/core/table"
 	"github.com/asosick/iridium/view/components/columns"
+	"github.com/asosick/iridium/presenter/defaults"
 	"github.com/asosick/iridium/view/components/fields"
 	//"github.com/asosick/iridium/view/components/filters"
 `)
@@ -319,5 +321,13 @@ func Table(route string) *table.ResolvableTable[{{.QualifiedTypeName}}] {
 
 func Form() *form.ResolvableForm[{{.QualifiedTypeName}}] {
 	return form.NewForm[{{.QualifiedTypeName}}]()
+}
+
+func init() {
+	defaults.RegisterTableResolvers[{{.QualifiedTypeName}}]()
+	defaults.RegisterTableViews[{{.QualifiedTypeName}}]()
+
+	defaults.RegisterFormResolvers[{{.QualifiedTypeName}}]()
+	defaults.RegisterFormViews[{{.QualifiedTypeName}}]()
 }
 `
