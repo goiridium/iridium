@@ -3,6 +3,7 @@ package defaults
 import (
 	"fmt"
 	"github.com/a-h/templ"
+	"github.com/asosick/iridium/bootstrap"
 	iridiumContext "github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/driver"
 	"github.com/asosick/iridium/core/driver/database"
@@ -10,7 +11,6 @@ import (
 	"github.com/asosick/iridium/core/enum"
 	"github.com/asosick/iridium/core/form"
 	"github.com/asosick/iridium/network/helpers"
-	"github.com/asosick/iridium/presenter"
 	formView "github.com/asosick/iridium/view/layout/form"
 	"net/http"
 )
@@ -25,9 +25,9 @@ const (
 type ConcreteForm[T any] = formView.ConcreteForm[T]
 
 func RegisterFormResolvers[T any]() {
-	presenter.RegisterNamedResolver[form.ConcreteForm[T]](FormResolver,
-		func(w http.ResponseWriter, r *http.Request, v form.ConcreteForm[T]) (presenter.Resolvable, error) {
-			return presenter.ResolvableFunc(func(w http.ResponseWriter, r *http.Request) (any, error) {
+	bootstrap.RegisterNamedResolver[form.ConcreteForm[T]](FormResolver,
+		func(w http.ResponseWriter, r *http.Request, v form.ConcreteForm[T]) (bootstrap.Resolvable, error) {
+			return bootstrap.ResolvableFunc(func(w http.ResponseWriter, r *http.Request) (any, error) {
 				ctx := iridiumContext.FormSubmitContext[T]{
 					Context:   iridiumContext.NewContext(r, w),
 					Operation: v.Operation,
@@ -55,9 +55,9 @@ func RegisterFormResolvers[T any]() {
 				}, nil
 			}), nil
 		})
-	presenter.RegisterNamedResolver[form.ConcreteForm[T]](FormResolverLive,
-		func(w http.ResponseWriter, r *http.Request, v form.ConcreteForm[T]) (presenter.Resolvable, error) {
-			return presenter.ResolvableFunc(func(w http.ResponseWriter, r *http.Request) (any, error) {
+	bootstrap.RegisterNamedResolver[form.ConcreteForm[T]](FormResolverLive,
+		func(w http.ResponseWriter, r *http.Request, v form.ConcreteForm[T]) (bootstrap.Resolvable, error) {
+			return bootstrap.ResolvableFunc(func(w http.ResponseWriter, r *http.Request) (any, error) {
 				data, err := helpers.GetFormData(r)
 				if err != nil {
 					return nil, err
@@ -82,9 +82,9 @@ func RegisterFormResolvers[T any]() {
 				}, nil
 			}), nil
 		})
-	presenter.RegisterNamedResolver[form.ConcreteForm[T]](FormResolverAction,
-		func(w http.ResponseWriter, r *http.Request, v form.ConcreteForm[T]) (presenter.Resolvable, error) {
-			return presenter.ResolvableFunc(func(w http.ResponseWriter, r *http.Request) (any, error) {
+	bootstrap.RegisterNamedResolver[form.ConcreteForm[T]](FormResolverAction,
+		func(w http.ResponseWriter, r *http.Request, v form.ConcreteForm[T]) (bootstrap.Resolvable, error) {
+			return bootstrap.ResolvableFunc(func(w http.ResponseWriter, r *http.Request) (any, error) {
 				data, err := helpers.GetFormData(r)
 
 				if err != nil {
@@ -129,7 +129,7 @@ func RegisterFormResolvers[T any]() {
 }
 
 func RegisterFormViews[T any]() {
-	presenter.RegisterNamedView(FormViewBase, func(v form.FormInstance[T]) (templ.Component, error) {
+	bootstrap.RegisterNamedView(FormViewBase, func(v form.FormInstance[T]) (templ.Component, error) {
 		concreteForm := formView.NewConcreteForm[T](v.Fields, v.SubmitRoute, v.SubmitVisible)
 		return concreteForm.Component(), nil
 	})

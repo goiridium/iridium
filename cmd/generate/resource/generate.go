@@ -130,7 +130,7 @@ func processFile(filename, typeName, sourceFile string) error {
 	"github.com/asosick/iridium/core/resource"
 	"github.com/asosick/iridium/core/table"
 	"github.com/asosick/iridium/view/components/columns"
-	"github.com/asosick/iridium/presenter/defaults"
+	"github.com/asosick/iridium/bootstrap/defaults"
 	"github.com/asosick/iridium/view/components/fields"
 	//"github.com/asosick/iridium/view/components/filters"
 `)
@@ -150,7 +150,7 @@ func processFile(filename, typeName, sourceFile string) error {
 	"github.com/asosick/iridium/core/resource"
 	"github.com/asosick/iridium/core/table"
 	"github.com/asosick/iridium/view/components/columns"
-	"github.com/asosick/iridium/presenter/defaults"
+	"github.com/asosick/iridium/bootstrap/defaults"
 	"github.com/asosick/iridium/view/components/fields"
 	//"github.com/asosick/iridium/view/components/filters"
 `)

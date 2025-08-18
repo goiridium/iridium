@@ -2,10 +2,10 @@ package defaults
 
 import (
 	"github.com/a-h/templ"
+	"github.com/asosick/iridium/bootstrap"
 	iridiumContext "github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/table"
 	"github.com/asosick/iridium/network/request"
-	"github.com/asosick/iridium/presenter"
 	tableView "github.com/asosick/iridium/view/components/table"
 	"net/http"
 )
@@ -20,9 +20,9 @@ const (
 type ConcreteTable[T any] = table.InstanceTable[T]
 
 func RegisterTableResolvers[T any]() {
-	presenter.RegisterNamedResolver[table.ResolvableTable[T]](TableResolverList,
-		func(w http.ResponseWriter, r *http.Request, v table.ResolvableTable[T]) (presenter.Resolvable, error) {
-			return presenter.ResolvableFunc(func(w http.ResponseWriter, r *http.Request) (any, error) {
+	bootstrap.RegisterNamedResolver[table.ResolvableTable[T]](TableResolverList,
+		func(w http.ResponseWriter, r *http.Request, v table.ResolvableTable[T]) (bootstrap.Resolvable, error) {
+			return bootstrap.ResolvableFunc(func(w http.ResponseWriter, r *http.Request) (any, error) {
 				tableRequest := request.NewTableRequest(r)
 				ctx := iridiumContext.NewColumnContext(r, w, tableRequest)
 
@@ -43,13 +43,13 @@ func RegisterTableResolvers[T any]() {
 }
 
 func RegisterTableViews[T any]() {
-	presenter.RegisterNamedView(TableViewBase, func(v ConcreteTable[T]) (templ.Component, error) {
+	bootstrap.RegisterNamedView(TableViewBase, func(v ConcreteTable[T]) (templ.Component, error) {
 		return tableView.NewBaseTable(&v.Schema, v.Data).Component(), nil
 	})
-	presenter.RegisterNamedView(TableViewData, func(v ConcreteTable[T]) (templ.Component, error) {
+	bootstrap.RegisterNamedView(TableViewData, func(v ConcreteTable[T]) (templ.Component, error) {
 		return tableView.TableContent(&v.Schema, v.Data), nil
 	})
-	presenter.RegisterNamedView(TableViewRow, func(v ConcreteTable[T]) (templ.Component, error) {
+	bootstrap.RegisterNamedView(TableViewRow, func(v ConcreteTable[T]) (templ.Component, error) {
 		return tableView.TableRow(&v.Schema, v.Data), nil
 	})
 }
