@@ -6,7 +6,6 @@ import (
 	"github.com/asosick/iridium/core/driver"
 	"github.com/asosick/iridium/core/enum"
 	"github.com/asosick/iridium/core/form"
-	"github.com/asosick/iridium/core/form/tree"
 	"github.com/asosick/iridium/core/page"
 	"github.com/asosick/iridium/core/table"
 	"github.com/asosick/iridium/network/wrapper"
@@ -95,16 +94,12 @@ func (r *BaseResource[T]) NewResourceFormPage(name string, operation enum.FormOp
 				Slug: slug,
 			},
 		},
-		Form: form.ConcreteForm[T]{
-			Form:           tree.NewTreeForm[T](r.form.Fields...),
-			Operation:      operation,
-			DataCallback:   dataCallback,
-			Route:          slug + "/form",
-			LiveRoute:      slug + "/form/live",
-			ActionRoute:    slug + "/form/action",
-			ActionCallback: action,
-			ResolveSlug:    resolveSlug,
-		},
+		Form: *form.NewConcreteForm[T](r.slug + "/" + name).
+			SetFields(r.form.Fields...).
+			SetActionCallback(action).
+			SetDataCallback(dataCallback).
+			SetResolveSlug(resolveSlug).
+			SetOperation(operation),
 	}
 }
 

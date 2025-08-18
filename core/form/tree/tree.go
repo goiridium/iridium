@@ -28,19 +28,19 @@ func (f *FormTree[T]) GetFlatSchema() map[string]field.ResolvableFormField[conte
 	return f.Schema.FlattenedPaths()
 }
 
-func (f *FormTree[T]) ResolveWithoutValidation(model T, w http.ResponseWriter, req *http.Request, data helpers.FormValues, operation enum.FormOperation) []field.Field {
+func (f *FormTree[T]) ResolveWithoutValidation(model *T, w http.ResponseWriter, req *http.Request, data helpers.FormValues, operation enum.FormOperation) []field.Field {
 	return f.Schema.ResolveWithContextNoValidation(
 		createContext(model, w, req, data, operation),
 	)
 }
 
-func (f *FormTree[T]) Resolve(model T, w http.ResponseWriter, req *http.Request, data helpers.FormValues, operation enum.FormOperation) []field.Field {
+func (f *FormTree[T]) Resolve(model *T, w http.ResponseWriter, req *http.Request, data helpers.FormValues, operation enum.FormOperation) []field.Field {
 	return f.Schema.ResolveWithContext(
 		createContext(model, w, req, data, operation),
 	)
 }
 
-func createContext[T any](model T, w http.ResponseWriter, req *http.Request, data helpers.FormValues, operation enum.FormOperation) func(node *FormNode[context.FieldContext[T]]) *context.FieldContext[T] {
+func createContext[T any](model *T, w http.ResponseWriter, req *http.Request, data helpers.FormValues, operation enum.FormOperation) func(node *FormNode[context.FieldContext[T]]) *context.FieldContext[T] {
 	return func(node *FormNode[context.FieldContext[T]]) *context.FieldContext[T] {
 		return &context.FieldContext[T]{
 			Context: context.NewContext(req, w),
@@ -96,13 +96,13 @@ func createContext[T any](model T, w http.ResponseWriter, req *http.Request, dat
 	}
 }
 
-func (f *FormTree[T]) Validate(model T, w http.ResponseWriter, req *http.Request, data helpers.FormValues, operation enum.FormOperation) bool {
+func (f *FormTree[T]) Validate(model *T, w http.ResponseWriter, req *http.Request, data helpers.FormValues, operation enum.FormOperation) bool {
 	return f.Schema.Validate(
 		createContext(model, w, req, data, operation),
 	)
 }
 
-func (f *FormTree[T]) ResolveAndValidate(model T, w http.ResponseWriter, req *http.Request, data helpers.FormValues, operation enum.FormOperation) ([]field.Field, bool) {
+func (f *FormTree[T]) ResolveAndValidate(model *T, w http.ResponseWriter, req *http.Request, data helpers.FormValues, operation enum.FormOperation) ([]field.Field, bool) {
 	fields := f.Resolve(model, w, req, data, operation)
 	valid := f.Validate(model, w, req, data, operation)
 	return fields, valid

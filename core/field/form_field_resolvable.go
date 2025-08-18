@@ -5,7 +5,6 @@ import (
 	"github.com/asosick/iridium/core/attributes"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/util"
-	"strings"
 )
 
 type BaseResolvableFormField[M any, Context context.FieldContext[M]] struct {
@@ -55,13 +54,19 @@ func (bf *BaseResolvableFormField[M, Context]) Validate(context *context.FieldCo
 
 func (bf *BaseResolvableFormField[M, Context]) generateAttributes(context *context.FieldContext[M]) map[string]any {
 	var att = map[string]any{}
+	fmt.Println(bf.formRoute)
+	fmt.Println("EHEHEHE")
 	if bf.Live.Get(context) == true {
-		fmt.Println(context.Request.URL.Path)
-		// todo fix. - kludge
-		url := context.Request.URL.Path
-		if !strings.Contains(url, "form/live") {
-			url = url + "/form/live"
-		}
+		//fmt.Println(context.Request.URL.Path)
+		//// todo fix. - kludge
+		panel := context.Request.Context().Value("panelPath").(string)
+		fmt.Println("Panel path" + panel)
+		url := panel + bf.formRoute + "/live"
+		fmt.Println("url" + url)
+
+		//if !strings.Contains(url, "form/live") {
+		//	url = url + "/form/live"
+		//}
 		att = util.MergeMaps(att, attributes.LiveFieldAttributes(url, bf.Debounce.Get(context)))
 	}
 	return att

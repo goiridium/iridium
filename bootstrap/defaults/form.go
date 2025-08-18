@@ -35,10 +35,10 @@ func RegisterFormResolvers[T any]() {
 				data := v.DataCallback(ctx)
 				fmt.Println(data)
 				model, err := driver.GetModelFromRequest(r, drivers.NewGormDriver[T](database.DB))
-				if err != nil {
-					return nil, err
-				}
-				fields := v.Form.ResolveWithoutValidation(*model, w, ctx.Request, data, v.Operation)
+				//if err != nil {
+				//	return nil, err
+				//}
+				fields := v.Form.ResolveWithoutValidation(model, w, ctx.Request, data, v.Operation)
 				var submitRoute string
 				submitRoute, err = v.ResolveSlug(r)
 				if err != nil {
@@ -63,14 +63,11 @@ func RegisterFormResolvers[T any]() {
 					return nil, err
 				}
 				model, err := driver.GetModelFromRequest(r, drivers.NewGormDriver[T](database.DB))
-				if err != nil {
-					return nil, err
-				}
-				fields := v.Form.ResolveWithoutValidation(*model, w, r, data.Values, v.Operation)
+				fields := v.Form.ResolveWithoutValidation(model, w, r, data.Values, v.Operation)
 				var submitRoute string
 				submitRoute, err = v.ResolveSlug(r)
 				if err != nil {
-					return nil, err
+					submitRoute = v.Route
 				}
 				submitVisible := v.Operation != enum.FormOperationView
 
@@ -86,7 +83,6 @@ func RegisterFormResolvers[T any]() {
 		func(w http.ResponseWriter, r *http.Request, v form.ConcreteForm[T]) (bootstrap.Resolvable, error) {
 			return bootstrap.ResolvableFunc(func(w http.ResponseWriter, r *http.Request) (any, error) {
 				data, err := helpers.GetFormData(r)
-
 				if err != nil {
 					http.Error(w, "Could not get form data", 500)
 					return nil, err
@@ -97,10 +93,7 @@ func RegisterFormResolvers[T any]() {
 					return nil, err
 				}
 				model, err := driver.GetModelFromRequest(r, drivers.NewGormDriver[T](database.DB))
-				if err != nil {
-					return nil, err
-				}
-				fields, passed := v.Form.ResolveAndValidate(*model, w, r, data.Values, v.Operation)
+				fields, passed := v.Form.ResolveAndValidate(model, w, r, data.Values, v.Operation)
 				var submitRoute string
 				submitRoute, err = v.ResolveSlug(r)
 				if err != nil {
@@ -130,7 +123,7 @@ func RegisterFormResolvers[T any]() {
 
 func RegisterFormViews[T any]() {
 	bootstrap.RegisterNamedView(FormViewBase, func(v form.FormInstance[T]) (templ.Component, error) {
-		concreteForm := formView.NewConcreteForm[T](v.Fields, v.SubmitRoute, v.SubmitVisible)
+		concreteForm := formView.NewConcreteForm[T](v)
 		return concreteForm.Component(), nil
 	})
 }

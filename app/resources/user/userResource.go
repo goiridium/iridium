@@ -75,7 +75,7 @@ func userResourceForm() *UserForm {
 	return Form().
 		SetFields(
 			FormInput("name").SetLabelFn(func(ctx *FieldContext) string {
-				fmt.Println(ctx.Model.Name)
+				fmt.Println(ctx.Model)
 				return "Name"
 			}).
 				SetPrefixIcon("users").SetLive(true),

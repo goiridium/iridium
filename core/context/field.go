@@ -8,7 +8,7 @@ type FieldContext[M any] struct {
 	SetArr    func(target string, value []string)
 	Get       func(path string) string
 	GetArr    func(path string) []string
-	Model     M
-	Form      M
+	Model     *M
+	Form      *M
 	Operation enum.FormOperation
 }
