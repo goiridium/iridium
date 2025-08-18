@@ -18,9 +18,10 @@ templ (cf *ConcreteForm[T]) Component(){
                 @component.Component()
             }
         </div>
-
-        <div class="flex justify-end">
-            <button type="submit" class="btn-sm">Submit</button>
-        </div>
+        if cf.SubmitVisible {
+            <div class="flex justify-end">
+                    <button type="submit" class="btn-sm">Submit</button>
+            </div>
+        }
     </form>
 }

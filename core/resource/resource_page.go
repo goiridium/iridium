@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/asosick/iridium/core/context"
+	"github.com/asosick/iridium/core/enum"
 	"github.com/asosick/iridium/core/notification"
 	"github.com/asosick/iridium/core/page"
 	"net/http"
@@ -12,7 +13,8 @@ import (
 
 // TODO Handle getting the default field columns and inserting them & regenerating a struct based on the type for insertion.
 func (r *BaseResource[T]) NewCreatePage() *page.FormPage[T] {
-	return r.NewResourceFormPage("create",
+	return r.NewResourceFormPage("Create",
+		enum.FormOperationCreate,
 		r.GetSlug()+"/create",
 		func(rq *http.Request) (string, error) {
 			return r.GetSlug() + "/create", nil
@@ -43,6 +45,7 @@ func (r *BaseResource[T]) NewCreatePage() *page.FormPage[T] {
 
 func (r *BaseResource[T]) NewEditPage() *page.FormPage[T] {
 	return r.NewResourceFormPage("Edit",
+		enum.FormOperationEdit,
 		r.GetSlug()+"/{id}/edit",
 		func(rq *http.Request) (string, error) {
 			id := rq.PathValue("id")
@@ -66,6 +69,7 @@ func (r *BaseResource[T]) NewEditPage() *page.FormPage[T] {
 
 func (r *BaseResource[T]) NewViewPage() *page.FormPage[T] {
 	return r.NewResourceFormPage("View",
+		enum.FormOperationView,
 		r.GetSlug()+"/{id}/view",
 		func(rq *http.Request) (string, error) {
 			id := rq.PathValue("id")

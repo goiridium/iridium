@@ -7,6 +7,7 @@ import (
 	"github.com/asosick/iridium/core/driver"
 	"github.com/asosick/iridium/core/driver/database"
 	"github.com/asosick/iridium/core/driver/drivers"
+	"github.com/asosick/iridium/core/enum"
 	"github.com/asosick/iridium/core/form"
 	"github.com/asosick/iridium/network/helpers"
 	"github.com/asosick/iridium/presenter"
@@ -28,7 +29,8 @@ func RegisterFormResolvers[T any]() {
 		func(w http.ResponseWriter, r *http.Request, v form.ConcreteForm[T]) (presenter.Resolvable, error) {
 			return presenter.ResolvableFunc(func(w http.ResponseWriter, r *http.Request) (any, error) {
 				ctx := iridiumContext.FormSubmitContext[T]{
-					Context: iridiumContext.NewContext(r, w),
+					Context:   iridiumContext.NewContext(r, w),
+					Operation: v.Operation,
 				}
 				data := v.DataCallback(ctx)
 				fmt.Println(data)
@@ -36,16 +38,20 @@ func RegisterFormResolvers[T any]() {
 				if err != nil {
 					return nil, err
 				}
-				fields := v.Form.ResolveWithoutValidation(*model, w, ctx.Request, data)
+				fields := v.Form.ResolveWithoutValidation(*model, w, ctx.Request, data, v.Operation)
 				var submitRoute string
 				submitRoute, err = v.ResolveSlug(r)
 				if err != nil {
 					return nil, err
 				}
+
+				submitVisible := v.Operation != enum.FormOperationView
+
 				return form.FormInstance[T]{
-					ConcreteForm: &v,
-					Fields:       fields,
-					SubmitRoute:  submitRoute,
+					ConcreteForm:  &v,
+					Fields:        fields,
+					SubmitRoute:   submitRoute,
+					SubmitVisible: submitVisible,
 				}, nil
 			}), nil
 		})
@@ -53,7 +59,6 @@ func RegisterFormResolvers[T any]() {
 		func(w http.ResponseWriter, r *http.Request, v form.ConcreteForm[T]) (presenter.Resolvable, error) {
 			return presenter.ResolvableFunc(func(w http.ResponseWriter, r *http.Request) (any, error) {
 				data, err := helpers.GetFormData(r)
-				fmt.Println("Whatever")
 				if err != nil {
 					return nil, err
 				}
@@ -61,16 +66,19 @@ func RegisterFormResolvers[T any]() {
 				if err != nil {
 					return nil, err
 				}
-				fields := v.Form.ResolveWithoutValidation(*model, w, r, data.Values)
+				fields := v.Form.ResolveWithoutValidation(*model, w, r, data.Values, v.Operation)
 				var submitRoute string
 				submitRoute, err = v.ResolveSlug(r)
 				if err != nil {
 					return nil, err
 				}
+				submitVisible := v.Operation != enum.FormOperationView
+
 				return form.FormInstance[T]{
-					ConcreteForm: &v,
-					Fields:       fields,
-					SubmitRoute:  submitRoute,
+					ConcreteForm:  &v,
+					Fields:        fields,
+					SubmitRoute:   submitRoute,
+					SubmitVisible: submitVisible,
 				}, nil
 			}), nil
 		})
@@ -78,7 +86,6 @@ func RegisterFormResolvers[T any]() {
 		func(w http.ResponseWriter, r *http.Request, v form.ConcreteForm[T]) (presenter.Resolvable, error) {
 			return presenter.ResolvableFunc(func(w http.ResponseWriter, r *http.Request) (any, error) {
 				data, err := helpers.GetFormData(r)
-				fmt.Println("Whatever")
 
 				if err != nil {
 					http.Error(w, "Could not get form data", 500)
@@ -93,24 +100,27 @@ func RegisterFormResolvers[T any]() {
 				if err != nil {
 					return nil, err
 				}
-				fields, passed := v.Form.ResolveAndValidate(*model, w, r, data.Values)
+				fields, passed := v.Form.ResolveAndValidate(*model, w, r, data.Values, v.Operation)
 				var submitRoute string
 				submitRoute, err = v.ResolveSlug(r)
 				if err != nil {
 					return nil, err
 				}
 				if !passed {
+					submitVisible := v.Operation != enum.FormOperationView
 					return form.FormInstance[T]{
-						ConcreteForm: &v,
-						Fields:       fields,
-						SubmitRoute:  submitRoute,
+						ConcreteForm:  &v,
+						Fields:        fields,
+						SubmitRoute:   submitRoute,
+						SubmitVisible: submitVisible,
 					}, nil
 				}
 
 				ctx := iridiumContext.FormSubmitContext[T]{
-					Context: iridiumContext.NewContext(r, w),
-					Model:   f,
-					Form:    f,
+					Context:   iridiumContext.NewContext(r, w),
+					Operation: v.Operation,
+					Model:     f,
+					Form:      f,
 				}
 				v.ActionCallback(ctx, data.Values)
 				return templ.NopComponent, nil
@@ -120,8 +130,7 @@ func RegisterFormResolvers[T any]() {
 
 func RegisterFormViews[T any]() {
 	presenter.RegisterNamedView(FormViewBase, func(v form.FormInstance[T]) (templ.Component, error) {
-		fmt.Println("Whatever")
-		concreteForm := formView.NewConcreteForm[T](v.Fields, v.SubmitRoute)
+		concreteForm := formView.NewConcreteForm[T](v.Fields, v.SubmitRoute, v.SubmitVisible)
 		return concreteForm.Component(), nil
 	})
 }

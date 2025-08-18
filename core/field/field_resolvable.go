@@ -3,6 +3,7 @@ package field
 import (
 	"github.com/a-h/templ"
 	"github.com/asosick/iridium/core/context"
+	"github.com/asosick/iridium/core/enum"
 	"github.com/asosick/iridium/core/rules"
 	"github.com/asosick/iridium/core/util"
 )
@@ -29,13 +30,20 @@ func (bf *BaseResolvableField[M, Context]) IGetDefaultValue() []string {
 func (bf *BaseResolvableField[M, Context]) Resolve(context *context.FieldContext[M], withValidation bool) BaseConcreteField {
 	currentValue := bf.GetCurrentValueFromContext(context)
 
+	disabled := false
+	if context.Operation == enum.FormOperationView {
+		disabled = true
+	} else {
+		disabled = bf.Disabled.Get(context)
+	}
+
 	bcf := BaseConcreteField{
 		Name:         bf.Name,
 		Value:        currentValue,
 		Label:        bf.Label.Get(context),
 		columnSpan:   bf.ColumnSpan.Get(context),
 		DefaultValue: bf.DefaultValue.Get(context),
-		Disabled:     bf.Disabled.Get(context),
+		Disabled:     disabled,
 		Attributes:   bf.Attributes.Get(context),
 	}
 	if withValidation {

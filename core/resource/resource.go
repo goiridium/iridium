@@ -4,6 +4,7 @@ import (
 	"github.com/asosick/iridium/core/action"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/driver"
+	"github.com/asosick/iridium/core/enum"
 	"github.com/asosick/iridium/core/form"
 	"github.com/asosick/iridium/core/form/tree"
 	"github.com/asosick/iridium/core/page"
@@ -82,7 +83,7 @@ func (r *BaseResource[T]) SetPages(pages ...page.PanelPage) *BaseResource[T] {
 	return r
 }
 
-func (r *BaseResource[T]) NewResourceFormPage(name string, slug string, resolveSlug func(r *http.Request) (string, error), action func(ctx context.FormSubmitContext[T], data url.Values), dataCallback func(ctx context.FormSubmitContext[T]) url.Values) *page.FormPage[T] {
+func (r *BaseResource[T]) NewResourceFormPage(name string, operation enum.FormOperation, slug string, resolveSlug func(r *http.Request) (string, error), action func(ctx context.FormSubmitContext[T], data url.Values), dataCallback func(ctx context.FormSubmitContext[T]) url.Values) *page.FormPage[T] {
 	for _, f := range r.form.Fields {
 		f.ISetFormRoute(slug)
 	}
@@ -96,6 +97,7 @@ func (r *BaseResource[T]) NewResourceFormPage(name string, slug string, resolveS
 		},
 		Form: form.ConcreteForm[T]{
 			Form:           tree.NewTreeForm[T](r.form.Fields...),
+			Operation:      operation,
 			DataCallback:   dataCallback,
 			Route:          slug + "/form",
 			LiveRoute:      slug + "/form/live",
