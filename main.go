@@ -16,48 +16,6 @@ import (
 func main() {
 	initDB()
 	mux := http.NewServeMux()
-	//presenter.SVC.UseDecorators(
-	//	// Replace default ones by clearing first if you want:
-	//	// presenter.SVC.SetDecorators() could be added similarly, or rebuild SVC.
-	//	// For now, just append:
-	//	// e.g., wrap with a different container:
-	//	presenter.WithContainer("my-outer"),
-	//)
-	//
-	//// 2) Register an alternate/named view for the same concrete type:
-	//presenter.RegisterView[*concrete.ConcreteChartWidget](
-	//	presenter.SVC.Registry(),
-	//	"toronto",
-	//	func(v *concrete.ConcreteChartWidget) (templ.Component, error) {
-	//		//cw := &widgets.ChartWidget{ConcreteChartWidget: *v}
-	//		//// Return a variant component; you could branch on v.Name or create a separate templ.
-	//		//return cw.Component(), nil
-	//		button := &fields.Button{
-	//			BaseConcreteField: field.BaseConcreteField{},
-	//			Style:             "",
-	//			Size:              "",
-	//			Icon:              "",
-	//		}
-	//		return button.Component(), nil
-	//	},
-	//)
-	//presenter.RegisterView[table.InstanceTable[models.User]](presenter.Reg, presenter.DefaultViewName, func(v table.InstanceTable[models.User]) (templ.Component, error) {
-	//	f := fields.Button{
-	//		BaseConcreteField: field.BaseConcreteField{},
-	//		Style:             "",
-	//		Size:              "",
-	//		Icon:              "",
-	//	}
-	//	return f.Component(), nil
-	//})
-
-	// 3) Build a resolvable widget (resolved at request-time):
-	//rw := resolvable.NewResolvableChartWidget("sales-by-region")
-
-	// 4) Wire routes:
-	//netwidget.RegisterRoutes(mux, *rw)
-
-	// Wire an HTTP route that resolves a widget, finds the appropriate view, and renders it.
 
 	iridiumRegistry := registry.Registry.RegisterPanels(
 		iridium.NewAdminPanel(mux),
