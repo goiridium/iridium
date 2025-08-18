@@ -17,7 +17,9 @@ const (
 	TableViewRow      = "table::view:row"
 )
 
-func RegisterTableResolver[T any]() {
+type ConcreteTable[T any] = table.InstanceTable[T]
+
+func RegisterTableResolvers[T any]() {
 	presenter.RegisterNamedResolver[table.ResolvableTable[T]](TableResolverList,
 		func(w http.ResponseWriter, r *http.Request, v table.ResolvableTable[T]) (presenter.Resolvable, error) {
 			return presenter.ResolvableFunc(func(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -30,7 +32,7 @@ func RegisterTableResolver[T any]() {
 					return nil, err
 				}
 
-				component := table.InstanceTable[T]{
+				component := ConcreteTable[T]{
 					Schema:  concreteTable,
 					Options: tableRequest,
 					Data:    *data,
@@ -40,14 +42,14 @@ func RegisterTableResolver[T any]() {
 		})
 }
 
-func RegisterTableView[T any]() {
-	presenter.RegisterNamedView(TableViewBase, func(v table.InstanceTable[T]) (templ.Component, error) {
+func RegisterTableViews[T any]() {
+	presenter.RegisterNamedView(TableViewBase, func(v ConcreteTable[T]) (templ.Component, error) {
 		return tableView.NewBaseTable(&v.Schema, v.Data).Component(), nil
 	})
-	presenter.RegisterNamedView(TableViewData, func(v table.InstanceTable[T]) (templ.Component, error) {
+	presenter.RegisterNamedView(TableViewData, func(v ConcreteTable[T]) (templ.Component, error) {
 		return tableView.TableContent(&v.Schema, v.Data), nil
 	})
-	presenter.RegisterNamedView(TableViewRow, func(v table.InstanceTable[T]) (templ.Component, error) {
+	presenter.RegisterNamedView(TableViewRow, func(v ConcreteTable[T]) (templ.Component, error) {
 		return tableView.TableRow(&v.Schema, v.Data), nil
 	})
 }
