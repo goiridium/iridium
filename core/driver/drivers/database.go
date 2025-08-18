@@ -114,8 +114,12 @@ func (d *GormDriver[T]) ListQuery(columns collections.OrderedMap[string, column.
 }
 
 func (d *GormDriver[T]) FindByID(id string) (*T, error) {
+	toInt, err := strconv.Atoi(id)
+	if err == nil {
+		return nil, err
+	}
 	var result T
-	err := d.db.Where("id = ?", id).First(&result).Error
+	err = d.db.Where("id = ?", toInt).First(&result).Error
 	if err != nil {
 		return nil, err
 	}

@@ -2,6 +2,7 @@
 package user
 
 import (
+	"fmt"
 	"github.com/asosick/iridium/app/models"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/driver/database"
@@ -74,6 +75,7 @@ func userResourceForm() *UserForm {
 	return Form().
 		SetFields(
 			FormInput("name").SetLabelFn(func(ctx *FieldContext) string {
+				fmt.Println(ctx.Model.Name)
 				return "Name"
 			}).
 				SetPrefixIcon("users").SetLive(true),
