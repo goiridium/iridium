@@ -1,6 +1,7 @@
 package form
 
 import (
+	"fmt"
 	"github.com/a-h/templ"
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/bootstrap/defaults"
@@ -23,6 +24,9 @@ func RunRoute[T any](cf *form.ConcreteForm[T]) http.HandlerFunc {
 func RunLiveCallback[T any](cf *form.ConcreteForm[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		comp, err := bootstrap.PresentHTTPNamed(w, r, defaults.FormResolverLive, defaults.FormViewBase, *cf)
+		if comp == nil {
+			fmt.Println("NULL!!!")
+		}
 		err = comp.Render(r.Context(), w)
 		if err != nil {
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)

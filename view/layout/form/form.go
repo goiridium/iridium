@@ -1,19 +1,15 @@
 package form
 
 import (
-	"github.com/asosick/iridium/core/field"
+	"github.com/asosick/iridium/core/form"
 )
 
 type ConcreteForm[T any] struct {
-	Fields        []field.Field
-	SubmitVisible bool
-	Route         string
+	form.FormInstance[T]
 }
 
-func NewConcreteForm[T any](fields []field.Field, route string, submitVisible bool) ConcreteForm[T] {
+func NewConcreteForm[T any](form form.FormInstance[T]) ConcreteForm[T] {
 	return ConcreteForm[T]{
-		Fields:        fields,
-		Route:         route,
-		SubmitVisible: submitVisible,
+		FormInstance: form,
 	}
 }

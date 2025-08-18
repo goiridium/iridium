@@ -3,6 +3,7 @@ package app
 
 import (
 	"fmt"
+	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/form"
 	"github.com/asosick/iridium/core/page"
 	formNetwork "github.com/asosick/iridium/network/core/form"
@@ -10,6 +11,7 @@ import (
 	"github.com/asosick/iridium/view/layout"
 	"math/rand"
 	"net/http"
+	"net/url"
 )
 
 type LoginPage struct {
@@ -23,11 +25,14 @@ type LoginInfo struct {
 }
 
 func NewLoginPage() page.ExternalPage {
-	form := Form("/login/form").SetFields(
+	form := Form("login").SetFields(
 		Input("Hello").SetLabelFn(func(ctx *FormContext) string {
 			return fmt.Sprintf("%d", rand.Int())
 		}).Required().SetLive(true),
 	)
+	form.ActionCallback = func(ctx context.FormSubmitContext[LoginInfo], data url.Values) {
+		fmt.Println("Hey There!")
+	}
 	//	fields.NewFormInput[LoginInfo]("Email").SetRules(
 	//		rules.Required[LoginInfo](),
 	//		rules.Email[LoginInfo](),

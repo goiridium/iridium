@@ -12,13 +12,14 @@ import (
 )
 
 func (r *BaseResource[T]) NewCreatePage() *page.FormPage[T] {
-	return r.NewResourceFormPage("Create",
+	return r.NewResourceFormPage("create",
 		enum.FormOperationCreate,
 		r.GetSlug()+"/create",
 		func(rq *http.Request) (string, error) {
 			return r.GetSlug() + "/create", nil
 		},
 		func(ctx context.FormSubmitContext[T], data url.Values) {
+			fmt.Println("ACTION")
 			converted := make(map[string]interface{})
 
 			for k, v := range data {
@@ -43,7 +44,7 @@ func (r *BaseResource[T]) NewCreatePage() *page.FormPage[T] {
 }
 
 func (r *BaseResource[T]) NewEditPage() *page.FormPage[T] {
-	return r.NewResourceFormPage("Edit",
+	return r.NewResourceFormPage("edit",
 		enum.FormOperationEdit,
 		r.GetSlug()+"/{id}/edit",
 		func(rq *http.Request) (string, error) {
@@ -67,7 +68,7 @@ func (r *BaseResource[T]) NewEditPage() *page.FormPage[T] {
 }
 
 func (r *BaseResource[T]) NewViewPage() *page.FormPage[T] {
-	return r.NewResourceFormPage("View",
+	return r.NewResourceFormPage("view",
 		enum.FormOperationView,
 		r.GetSlug()+"/{id}/view",
 		func(rq *http.Request) (string, error) {
