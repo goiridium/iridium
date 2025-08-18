@@ -2,102 +2,163 @@ package presenter
 
 import (
 	"fmt"
+	"github.com/a-h/templ"
 	"net/http"
 	"reflect"
-
-	"github.com/a-h/templ"
+	"sync"
 )
 
-// ViewFactory is an internal adapter that wraps type-safe factories.
-type ViewFactory func(value any) (templ.Component, error)
-type ResolverFactory func(w http.ResponseWriter, r *http.Request, v any) (Resolvable, error)
+// Resolvable represents a value that can be executed later to produce the concrete payload.
+// Conventionally, this will be a ResolvableFunc.
+type Resolvable = any
 
-type viewKey struct {
-	t    reflect.Type
+// ResolvableFunc is the standard executable form of a Resolvable.
+// It produces the concrete payload for a view.
+type ResolvableFunc func(w http.ResponseWriter, r *http.Request) (any, error)
+
+type resolverKey struct {
+	typ  reflect.Type
 	name string
 }
 
-type Registry struct {
-	views     map[viewKey]ViewFactory
-	resolvers map[reflect.Type]ResolverFactory
+type viewKey struct {
+	typ  reflect.Type
+	name string
 }
 
-// Existing constructor remains unchanged.
-func NewRegistry() *Registry {
-	return &Registry{
-		views:     make(map[viewKey]ViewFactory),
-		resolvers: make(map[reflect.Type]ResolverFactory),
+var (
+	namedOnce sync.Once
+	namedReg  struct {
+		mu        sync.RWMutex
+		resolvers map[resolverKey]any // resolver func typed by T
+		views     map[viewKey]any     // view func typed by U
 	}
+)
+
+func ensureNamed() {
+	namedOnce.Do(func() {
+		namedReg.resolvers = make(map[resolverKey]any)
+		namedReg.views = make(map[viewKey]any)
+	})
 }
 
-// Existing untyped registration (no change).
-func (r *Registry) Register(t reflect.Type, name string, f ViewFactory) {
-	r.views[viewKey{t: t, name: name}] = f
+// RegisterNamedResolver registers a resolver for a given type T under a string name.
+// Multiple resolvers for the same T can exist, distinguished by name.
+func RegisterNamedResolver[T any](name string, fn func(w http.ResponseWriter, r *http.Request, v T) (Resolvable, error)) {
+	ensureNamed()
+	key := resolverKey{typ: reflect.TypeOf((*T)(nil)).Elem(), name: name}
+
+	namedReg.mu.Lock()
+	defer namedReg.mu.Unlock()
+	namedReg.resolvers[key] = fn
 }
 
-// Helper: default view name used when none provided.
-const DefaultViewName = "default"
+// RegisterNamedView registers a view renderer for a concrete resolved model U under a string name.
+// Multiple views for the same U can exist, distinguished by name.
+func RegisterNamedView[U any](name string, fn func(u U) (templ.Component, error)) {
+	ensureNamed()
+	key := viewKey{typ: reflect.TypeOf((*U)(nil)).Elem(), name: name}
 
-// Helper to get reflect.Type for T.
-func typeOf[T any]() reflect.Type {
-	var zero *T
-	return reflect.TypeOf(zero).Elem()
+	namedReg.mu.Lock()
+	defer namedReg.mu.Unlock()
+	namedReg.views[key] = fn
 }
 
-// FIX: Use a generic, package-level function instead of a generic method.
-func RegisterView[T any](r *Registry, name string, vf func(v T) (templ.Component, error)) {
-	t := typeOf[T]()
-	wrapped := func(value any) (templ.Component, error) {
-		c, ok := value.(T)
-		if !ok {
-			return nil, fmt.Errorf("view type mismatch: got %T, want %v", value, t)
-		}
-		return vf(c)
+// PresentHTTPNamed performs resolution using the named resolver for T, then renders
+// using the named view for the concrete resolved model type returned by the resolver.
+func PresentHTTPNamed[T any](w http.ResponseWriter, r *http.Request, resolverName string, viewName string, v T) (templ.Component, error) {
+	ensureNamed()
+
+	// 1) Lookup resolver by (T, resolverName)
+	resKey := resolverKey{typ: reflect.TypeOf((*T)(nil)).Elem(), name: resolverName}
+
+	namedReg.mu.RLock()
+	resolver, ok := namedReg.resolvers[resKey]
+	namedReg.mu.RUnlock()
+	if !ok {
+		return nil, fmt.Errorf("no named resolver registered for type %s with name %q", resKey.typ.String(), resolverName)
 	}
-	r.Register(t, name, wrapped)
+
+	typedResolver, ok := resolver.(func(http.ResponseWriter, *http.Request, T) (Resolvable, error))
+	if !ok {
+		return nil, fmt.Errorf("invalid resolver signature for %s/%q", resKey.typ.String(), resolverName)
+	}
+
+	// 2) Execute resolver to produce a Resolvable (often a ResolvableFunc)
+	resolved, err := typedResolver(w, r, v)
+	if err != nil {
+		return nil, err
+	}
+	if resolved == nil {
+		return nil, fmt.Errorf("resolver %s/%q returned nil Resolvable", resKey.typ.String(), resolverName)
+	}
+
+	// 3) Execute the Resolvable to obtain the concrete payload model
+	payloadFactory, ok := resolved.(ResolvableFunc)
+	if !ok {
+		// Support direct inline func without the type name, just in case
+		if pf, ok2 := any(resolved).(func(http.ResponseWriter, *http.Request) (any, error)); ok2 {
+			payloadFactory = pf
+		} else {
+			return nil, fmt.Errorf("resolver %s/%q returned value that is not a ResolvableFunc", resKey.typ.String(), resolverName)
+		}
+	}
+
+	payload, err := payloadFactory(w, r)
+	if err != nil {
+		return nil, err
+	}
+	if payload == nil {
+		return nil, fmt.Errorf("resolver %s/%q returned a nil payload", resKey.typ.String(), resolverName)
+	}
+
+	// 4) Lookup view by concrete payload type and viewName
+	payloadType := reflect.TypeOf(payload)
+	vKey := viewKey{typ: payloadType, name: viewName}
+
+	namedReg.mu.RLock()
+	view, ok := namedReg.views[vKey]
+	namedReg.mu.RUnlock()
+	if !ok {
+		return nil, fmt.Errorf("no named view registered for resolved type %s with name %q", payloadType.String(), viewName)
+	}
+
+	// 5) Invoke the typed view
+	comp, err := callView(view, payload)
+	if err != nil {
+		return nil, err
+	}
+	return comp, nil
 }
 
-// RegisterResolver wires a typed resolver into the untyped map safely.
-// It accepts values assignable to T and also registers pointer/value counterparts
-// to avoid common pointer-mismatch issues.
-func RegisterResolver[T any](reg *Registry, f func(w http.ResponseWriter, r *http.Request, v T) (Resolvable, error)) {
-	if reg.resolvers == nil {
-		reg.resolvers = make(map[reflect.Type]ResolverFactory)
+// Helper to invoke a typed view func(u U) (templ.Component, error) with a payload of unknown static type.
+func callView(view any, payload any) (templ.Component, error) {
+	rv := reflect.ValueOf(view)
+	if rv.Kind() != reflect.Func {
+		return nil, fmt.Errorf("view is not a function")
 	}
 
-	tt := typeOf[T]() // reflect.Type of T
-
-	adapter := func(w http.ResponseWriter, r *http.Request, v any) (Resolvable, error) {
-		rv := reflect.ValueOf(v)
-		if !rv.IsValid() {
-			return nil, fmt.Errorf("resolver: got <nil>, want %v", tt)
-		}
-
-		// Fast path: exact or assignable type
-		if rv.Type().AssignableTo(tt) {
-			return f(w, r, rv.Convert(tt).Interface().(T))
-		}
-
-		// Try pointer/value shims to be forgiving:
-		// - If v is a value and T is a pointer, take address (if addressable)
-		if tt.Kind() == reflect.Ptr && rv.CanAddr() && rv.Addr().Type().AssignableTo(tt) {
-			return f(w, r, rv.Addr().Convert(tt).Interface().(T))
-		}
-		// - If v is a pointer and T is a value, dereference (if possible)
-		if rv.Kind() == reflect.Ptr && rv.Elem().IsValid() && rv.Elem().Type().AssignableTo(tt) {
-			return f(w, r, rv.Elem().Convert(tt).Interface().(T))
-		}
-
-		return nil, fmt.Errorf("resolver: expected %v, got %v", tt, rv.Type())
+	rt := rv.Type()
+	if rt.NumIn() != 1 || rt.NumOut() != 2 {
+		return nil, fmt.Errorf("invalid view func signature; expected func(U) (templ.Component, error)")
+	}
+	if !rt.Out(1).Implements(reflect.TypeOf((*error)(nil)).Elem()) {
+		return nil, fmt.Errorf("invalid view func signature; second return must be error")
 	}
 
-	// Register exact T
-	reg.resolvers[tt] = adapter
-
-	// Also register pointer/value counterpart to reduce mismatches.
-	if tt.Kind() == reflect.Ptr {
-		reg.resolvers[tt.Elem()] = adapter
-	} else {
-		reg.resolvers[reflect.PointerTo(tt)] = adapter
+	in := reflect.ValueOf(payload)
+	if !in.IsValid() || !in.Type().AssignableTo(rt.In(0)) {
+		return nil, fmt.Errorf("payload type %s is not assignable to view param type %s", in.Type(), rt.In(0))
 	}
+
+	out := rv.Call([]reflect.Value{in})
+	if !out[1].IsNil() {
+		return nil, out[1].Interface().(error)
+	}
+
+	comp, ok := out[0].Interface().(templ.Component)
+	if !ok {
+		return nil, fmt.Errorf("view did not return templ.Component as first return value")
+	}
+	return comp, nil
 }
