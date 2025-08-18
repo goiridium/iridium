@@ -35,7 +35,7 @@ func RunActionCallback[T any](cf *form.ConcreteForm[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		comp, err := presenter.PresentHTTPNamed(w, r, defaults.FormResolverAction, defaults.FormViewBase, *cf)
 		if comp != nil {
-			comp.Render(r.Context(), w)
+			err = comp.Render(r.Context(), w)
 			if err != nil {
 				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 				return
@@ -45,7 +45,7 @@ func RunActionCallback[T any](cf *form.ConcreteForm[T]) http.HandlerFunc {
 }
 
 func Component[T any](cf *form.ConcreteForm[T], w http.ResponseWriter, r *http.Request) templ.Component {
-	comp, err := presenter.PresentHTTPNamed(w, r, defaults.FormResolverAction, defaults.FormViewBase, *cf)
+	comp, err := presenter.PresentHTTPNamed(w, r, defaults.FormResolver, defaults.FormViewBase, *cf)
 	if err != nil {
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 		return templ.NopComponent
