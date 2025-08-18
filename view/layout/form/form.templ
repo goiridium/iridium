@@ -13,6 +13,7 @@ templ (cf *ConcreteForm[T]) Component(){
           hx-target="form"
           hx-swap="outerHTML"
     >
+        {cf.Route}
         <div class="grid gap-2">
             for _, component := range cf.Fields {
                 @component.Component()

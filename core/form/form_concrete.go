@@ -5,6 +5,7 @@ import (
 	"github.com/asosick/iridium/core/field"
 	"github.com/asosick/iridium/core/form/tree"
 	"github.com/asosick/iridium/view/components/fields"
+	"net/http"
 	"net/url"
 )
 
@@ -15,6 +16,7 @@ type ConcreteForm[T any] struct {
 	ActionRoute    string
 	ActionCallback func(ctx context.FormSubmitContext[T], data url.Values)
 	DataCallback   func(ctx context.FormSubmitContext[T]) url.Values
+	ResolveSlug    func(r *http.Request) (string, error)
 }
 
 type FormBuilder[T any] struct {

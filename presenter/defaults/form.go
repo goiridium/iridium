@@ -5,6 +5,7 @@ import (
 	"github.com/a-h/templ"
 	iridiumContext "github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/driver"
+	"github.com/asosick/iridium/core/driver/database"
 	"github.com/asosick/iridium/core/driver/drivers"
 	"github.com/asosick/iridium/core/form"
 	"github.com/asosick/iridium/network/helpers"
@@ -31,14 +32,20 @@ func RegisterFormResolvers[T any]() {
 				}
 				data := v.DataCallback(ctx)
 				fmt.Println("Whatever")
-				model, err := driver.GetModelFromRequest(r, &drivers.GormDriver[T]{})
+				model, err := driver.GetModelFromRequest(r, drivers.NewGormDriver[T](database.DB))
 				if err != nil {
 					return nil, err
 				}
 				fields := v.Form.ResolveWithoutValidation(*model, w, ctx.Request, data)
+				var submitRoute string
+				submitRoute, err = v.ResolveSlug(r)
+				if err != nil {
+					return nil, err
+				}
 				return form.FormInstance[T]{
 					ConcreteForm: &v,
 					Fields:       fields,
+					SubmitRoute:  submitRoute,
 				}, nil
 			}), nil
 		})
@@ -50,14 +57,20 @@ func RegisterFormResolvers[T any]() {
 				if err != nil {
 					return nil, err
 				}
-				model, err := driver.GetModelFromRequest(r, &drivers.GormDriver[T]{})
+				model, err := driver.GetModelFromRequest(r, drivers.NewGormDriver[T](database.DB))
 				if err != nil {
 					return nil, err
 				}
 				fields := v.Form.ResolveWithoutValidation(*model, w, r, data.Values)
+				var submitRoute string
+				submitRoute, err = v.ResolveSlug(r)
+				if err != nil {
+					return nil, err
+				}
 				return form.FormInstance[T]{
 					ConcreteForm: &v,
 					Fields:       fields,
+					SubmitRoute:  submitRoute,
 				}, nil
 			}), nil
 		})
@@ -76,15 +89,21 @@ func RegisterFormResolvers[T any]() {
 					http.Error(w, "Could not bind form data to struct", 500)
 					return nil, err
 				}
-				model, err := driver.GetModelFromRequest(r, &drivers.GormDriver[T]{})
+				model, err := driver.GetModelFromRequest(r, drivers.NewGormDriver[T](database.DB))
 				if err != nil {
 					return nil, err
 				}
 				fields, passed := v.Form.ResolveAndValidate(*model, w, r, data.Values)
+				var submitRoute string
+				submitRoute, err = v.ResolveSlug(r)
+				if err != nil {
+					return nil, err
+				}
 				if !passed {
 					return form.FormInstance[T]{
 						ConcreteForm: &v,
 						Fields:       fields,
+						SubmitRoute:  submitRoute,
 					}, nil
 				}
 
@@ -101,7 +120,8 @@ func RegisterFormResolvers[T any]() {
 
 func RegisterFormViews[T any]() {
 	presenter.RegisterNamedView(FormViewBase, func(v form.FormInstance[T]) (templ.Component, error) {
-		concreteForm := formView.NewConcreteForm[T](v.Fields, v.ConcreteForm.ActionRoute)
+		fmt.Println("Whatever")
+		concreteForm := formView.NewConcreteForm[T](v.Fields, v.SubmitRoute)
 		return concreteForm.Component(), nil
 	})
 }

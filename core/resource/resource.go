@@ -82,7 +82,7 @@ func (r *BaseResource[T]) SetPages(pages ...page.PanelPage) *BaseResource[T] {
 	return r
 }
 
-func (r *BaseResource[T]) NewResourceFormPage(name string, slug string, action func(ctx context.FormSubmitContext[T], data url.Values), dataCallback func(ctx context.FormSubmitContext[T]) url.Values) *page.FormPage[T] {
+func (r *BaseResource[T]) NewResourceFormPage(name string, slug string, resolveSlug func(r *http.Request) (string, error), action func(ctx context.FormSubmitContext[T], data url.Values), dataCallback func(ctx context.FormSubmitContext[T]) url.Values) *page.FormPage[T] {
 	for _, f := range r.form.Fields {
 		f.ISetFormRoute(slug)
 	}
@@ -101,6 +101,7 @@ func (r *BaseResource[T]) NewResourceFormPage(name string, slug string, action f
 			LiveRoute:      slug + "/form/live",
 			ActionRoute:    slug + "/form/action",
 			ActionCallback: action,
+			ResolveSlug:    resolveSlug,
 		},
 	}
 }
