@@ -6,8 +6,6 @@ import (
 	"github.com/asosick/iridium/view/components/fields"
 )
 
-// TODO RENAME TO CONVENTION
-
 type IConcreteAction interface {
 	GetName() string
 	GetSlug() string

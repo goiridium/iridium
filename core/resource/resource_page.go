@@ -11,7 +11,6 @@ import (
 	"net/url"
 )
 
-// TODO Handle getting the default field columns and inserting them & regenerating a struct based on the type for insertion.
 func (r *BaseResource[T]) NewCreatePage() *page.FormPage[T] {
 	return r.NewResourceFormPage("Create",
 		enum.FormOperationCreate,

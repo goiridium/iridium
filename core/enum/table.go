@@ -1,13 +1,5 @@
 package enum
 
-type Color string
-
-const (
-	Primary     Color = "primary"
-	Secondary   Color = "secondary"
-	Destructive Color = "destructive"
-)
-
 type SortIconDirection string
 
 const (
@@ -48,16 +40,4 @@ func (s SortIconDirection) GetIcon() string {
 	default:
 		return "chevrons-up-down"
 	}
-}
-
-type BaseCrudPageType string
-
-const (
-	CreatePage BaseCrudPageType = "create"
-	EditPage   BaseCrudPageType = "edit"
-	ViewPage   BaseCrudPageType = "view"
-)
-
-func (s BaseCrudPageType) String() string {
-	return string(s)
 }

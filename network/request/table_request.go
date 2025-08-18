@@ -24,7 +24,6 @@ type TableSort struct {
 type TableFilter struct {
 	Name  string
 	Value string
-	//Filter table.Filter // your core.Filter field if needed
 }
 
 func NewTableRequest(r *http.Request) TableRequest {
@@ -37,7 +36,7 @@ func NewTableRequest(r *http.Request) TableRequest {
 		Sort:    make([]TableSort, 0),
 	}
 
-	// Filters
+	// Filters & Sorts
 	for key, values := range query {
 		if strings.HasPrefix(key, "filter[") && strings.HasSuffix(key, "]") {
 			name := helpers.UnWrapFilterName(key)
@@ -58,8 +57,6 @@ func NewTableRequest(r *http.Request) TableRequest {
 			}
 		}
 	}
-
-	// Sorts
 
 	// Parse pagination
 	if pageStr := query.Get("page"); pageStr != "" {

@@ -17,10 +17,9 @@ const (
 )
 
 type Panel struct {
-	id        string
-	path      string
-	resources map[string]resource.ResourceInterface
-	//resourceRegister func(mux wrapper.Mux)
+	id             string
+	path           string
+	resources      map[string]resource.ResourceInterface
 	pages          map[string]page.PanelPage
 	widgets        []widget.Widget
 	themePath      string
@@ -34,10 +33,9 @@ type Panel struct {
 func NewPanel(mux *http.ServeMux) *Panel {
 	return &Panel{
 		resources: make(map[string]resource.ResourceInterface),
-		//resourceRegister: func(mux wrapper.Mux) {},
-		pages:   make(map[string]page.PanelPage),
-		path:    "/admin",
-		baseMux: mux,
+		pages:     make(map[string]page.PanelPage),
+		path:      "/admin",
+		baseMux:   mux,
 	}
 }
 

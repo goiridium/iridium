@@ -92,8 +92,3 @@ func (bf *BaseConcreteField) GetSingleValue() string {
 	}
 	return ""
 }
-
-//// Based on certain properties, like `live`, we need to set attributes for users
-//func (bf *BaseConcreteField) ConfigureAttributes() {
-//	if bf.Live
-//}
