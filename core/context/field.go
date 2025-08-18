@@ -1,5 +1,7 @@
 package context
 
+import "github.com/asosick/iridium/core/enum"
+
 type FieldContext[M any] struct {
 	Context
 	Set       func(target string, value string)
@@ -8,5 +10,5 @@ type FieldContext[M any] struct {
 	GetArr    func(path string) []string
 	Model     M
 	Form      M
-	operation string
+	Operation enum.FormOperation
 }

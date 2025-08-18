@@ -5,13 +5,15 @@ import (
 )
 
 type ConcreteForm[T any] struct {
-	Fields []field.Field
-	Route  string
+	Fields        []field.Field
+	SubmitVisible bool
+	Route         string
 }
 
-func NewConcreteForm[T any](fields []field.Field, route string) ConcreteForm[T] {
+func NewConcreteForm[T any](fields []field.Field, route string, submitVisible bool) ConcreteForm[T] {
 	return ConcreteForm[T]{
-		Fields: fields,
-		Route:  route,
+		Fields:        fields,
+		Route:         route,
+		SubmitVisible: submitVisible,
 	}
 }

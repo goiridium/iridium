@@ -2,6 +2,7 @@ package form
 
 import (
 	"github.com/asosick/iridium/core/context"
+	"github.com/asosick/iridium/core/enum"
 	"github.com/asosick/iridium/core/field"
 	"github.com/asosick/iridium/core/form/tree"
 	"github.com/asosick/iridium/view/components/fields"
@@ -11,6 +12,7 @@ import (
 
 type ConcreteForm[T any] struct {
 	Form           tree.FormTree[T]
+	Operation      enum.FormOperation
 	Route          string
 	LiveRoute      string
 	ActionRoute    string
