@@ -11,8 +11,10 @@ import (
 )
 
 const (
-	TableResolverList = "table:list" // name for the resolver behavior
-	TableViewBase     = "table:base" // name for the base table view
+	TableResolverList = "table::resolver:list"
+	TableViewBase     = "table::view:base"
+	TableViewData     = "table::view:data"
+	TableViewRow      = "table::view:row"
 )
 
 func RegisterTableResolver[T any]() {
@@ -39,7 +41,13 @@ func RegisterTableResolver[T any]() {
 }
 
 func RegisterTableView[T any]() {
-	presenter.RegisterNamedView[table.InstanceTable[T]](TableViewBase, func(v table.InstanceTable[T]) (templ.Component, error) {
+	presenter.RegisterNamedView(TableViewBase, func(v table.InstanceTable[T]) (templ.Component, error) {
 		return tableView.NewBaseTable(&v.Schema, v.Data).Component(), nil
+	})
+	presenter.RegisterNamedView(TableViewData, func(v table.InstanceTable[T]) (templ.Component, error) {
+		return tableView.TableContent(&v.Schema, v.Data), nil
+	})
+	presenter.RegisterNamedView(TableViewRow, func(v table.InstanceTable[T]) (templ.Component, error) {
+		return tableView.TableRow(&v.Schema, v.Data), nil
 	})
 }
