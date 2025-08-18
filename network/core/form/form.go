@@ -1,69 +1,46 @@
 package form
 
 import (
-	"fmt"
 	"github.com/a-h/templ"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/form"
-	"github.com/asosick/iridium/network/helpers"
 	"github.com/asosick/iridium/network/wrapper"
+	"github.com/asosick/iridium/presenter"
+	"github.com/asosick/iridium/presenter/defaults"
 	formView "github.com/asosick/iridium/view/layout/form"
 	"net/http"
 )
 
 func RunRoute[T any](cf *form.ConcreteForm[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		ctx := context.FormSubmitContext[T]{
-			Context: context.NewContext(r, w),
+		comp, err := presenter.PresentHTTPNamed(w, r, defaults.FormResolver, defaults.FormViewBase, cf)
+		err = comp.Render(r.Context(), w)
+		if err != nil {
+			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			return
 		}
-		data := cf.DataCallback(ctx)
-		fields := cf.Form.ResolveWithoutValidation(ctx.Model, w, ctx.Request, data)
-		concreteForm := formView.NewConcreteForm[T](fields, cf.ActionRoute)
-		concreteForm.Component().Render(ctx.Request.Context(), ctx.Writer)
 	}
 }
 
-func RunLiveCallback[T any](fp *form.ConcreteForm[T]) http.HandlerFunc {
+func RunLiveCallback[T any](cf *form.ConcreteForm[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		ctx := context.FormSubmitContext[T]{
-			Context: context.NewContext(r, w),
-		}
-		data, err := helpers.GetFormData(r)
+		comp, err := presenter.PresentHTTPNamed(w, r, defaults.FormResolverLive, defaults.FormViewBase, cf)
+		err = comp.Render(r.Context(), w)
 		if err != nil {
-			http.Error(w, "Could not get form data", 500)
+			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			return
 		}
-		fields := fp.Form.ResolveWithoutValidation(ctx.Model, w, ctx.Request, data.Values)
-		concreteForm := formView.NewConcreteForm[T](fields, fp.ActionRoute)
-		concreteForm.Component().Render(ctx.Request.Context(), ctx.Writer)
 	}
 }
 
-func RunActionCallback[T any](fp *form.ConcreteForm[T]) http.HandlerFunc {
+func RunActionCallback[T any](cf *form.ConcreteForm[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		data, err := helpers.GetFormData(r)
+		comp, err := presenter.PresentHTTPNamed(w, r, defaults.FormResolverAction, defaults.FormViewBase, cf)
+		err = comp.Render(r.Context(), w)
 		if err != nil {
-			http.Error(w, "Could not get form data", 500)
+			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			return
 		}
-		f, err := helpers.BindFormToStruct[T](data)
-		if err != nil {
-			http.Error(w, "Could not bind form data to struct", 500)
-			return
-		}
-		fmt.Println(f)
-		ctx := context.FormSubmitContext[T]{
-			Context: context.NewContext(r, w),
-			Model:   f,
-			Form:    f,
-		}
-		fields, passed := fp.Form.ResolveAndValidate(ctx.Model, w, ctx.Request, data.Values)
-		if !passed {
-			concreteForm := formView.NewConcreteForm[T](fields, fp.ActionRoute)
-			concreteForm.Component().Render(ctx.Request.Context(), ctx.Writer)
-			return
-		}
-		fp.ActionCallback(ctx, data.Values)
 	}
 }
 
