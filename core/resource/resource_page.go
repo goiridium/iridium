@@ -75,6 +75,7 @@ func (r *BaseResource[T]) NewViewPage() *page.FormPage[T] {
 			return r.GetSlug() + "/" + id + "/view", nil
 		},
 		func(ctx context.FormSubmitContext[T], data url.Values) {
+			fmt.Println("VIEW ACTION")
 			notification.Notify(ctx.Writer, notification.NewNotification("Created "+r.GetName()).SetType(notification.Success))
 			ctx.HXRedirect("/admin/users")
 		},

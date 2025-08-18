@@ -31,7 +31,7 @@ func RegisterFormResolvers[T any]() {
 					Context: iridiumContext.NewContext(r, w),
 				}
 				data := v.DataCallback(ctx)
-				fmt.Println("Whatever")
+				fmt.Println(data)
 				model, err := driver.GetModelFromRequest(r, drivers.NewGormDriver[T](database.DB))
 				if err != nil {
 					return nil, err

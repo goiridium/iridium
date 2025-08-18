@@ -2,13 +2,10 @@ package table
 
 import (
 	"github.com/a-h/templ"
-	iridiumContext "github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/table"
-	"github.com/asosick/iridium/network/request"
 	"github.com/asosick/iridium/network/wrapper"
 	"github.com/asosick/iridium/presenter"
 	"github.com/asosick/iridium/presenter/defaults"
-	tableView "github.com/asosick/iridium/view/components/table"
 	"net/http"
 )
 
@@ -56,18 +53,15 @@ func HandleTable[T any](t table.ResolvableTable[T]) http.HandlerFunc {
 }
 
 func Component[T any](t table.ResolvableTable[T], w http.ResponseWriter, r *http.Request) templ.Component {
-	ctx := iridiumContext.NewColumnContext(r, w, request.NewTableRequest(r))
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
-	// Use the driver instead of direct database access
-	resolvedTable := t.Resolve(ctx)
+	comp, err := presenter.PresentHTTPNamed(w, r, defaults.TableResolverList, defaults.TableViewBase, t)
 
-	data, err := t.GetDriver().ListQuery(*resolvedTable.Columns, *resolvedTable.Filters, ctx)
 	if err != nil {
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 		return templ.NopComponent
 	}
-
-	return tableView.NewBaseTable(resolvedTable, *data).Component()
+	return comp
 }
 
 func RegisterRoutes[T any](t table.ResolvableTable[T], mux wrapper.Mux) {
