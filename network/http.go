@@ -5,7 +5,7 @@ import (
 	"github.com/asosick/iridium/core/panel"
 	"github.com/asosick/iridium/network/wrapper"
 	"github.com/asosick/iridium/view/layout"
-	page2 "github.com/asosick/iridium/view/page"
+	page2 "github.com/asosick/iridium/view/pages"
 	"net/http"
 )
 

@@ -6,7 +6,7 @@ import (
 	"github.com/asosick/iridium/core/table"
 	networkTable "github.com/asosick/iridium/network/core/table"
 	"github.com/asosick/iridium/network/wrapper"
-	"github.com/asosick/iridium/view/page"
+	"github.com/asosick/iridium/view/layout/page"
 	"net/http"
 )
 

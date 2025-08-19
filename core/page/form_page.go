@@ -6,7 +6,7 @@ import (
 	"github.com/asosick/iridium/core/form"
 	networkForm "github.com/asosick/iridium/network/core/form"
 	"github.com/asosick/iridium/network/wrapper"
-	"github.com/asosick/iridium/view/page"
+	"github.com/asosick/iridium/view/layout/page"
 	"net/http"
 )
 
