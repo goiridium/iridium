@@ -33,9 +33,7 @@ func NewPanelMux(routePrefix string, base *http.ServeMux, middleware ...func(htt
 	// Wrap the sub-mux with all middleware
 	wrapped := wrapWithMiddleware(pm.subMux, middleware...)
 
-	pm.baseMux.Handle(routePrefix, http.StripPrefix(routePrefix, wrapped))
-	pm.baseMux.Handle(routePrefix+"/", http.StripPrefix(routePrefix, wrapped))
-
+	pm.baseMux.Handle(routePrefix+"/{path...}", http.StripPrefix(routePrefix, wrapped))
 	return pm
 }
 

@@ -57,11 +57,13 @@ func (bf *BaseResolvableFormField[M, Context]) generateAttributes(context *conte
 	fmt.Println(bf.formRoute)
 	fmt.Println("EHEHEHE")
 	if bf.Live.Get(context) == true {
-		//fmt.Println(context.Request.URL.Path)
-		//// todo fix. - kludge
-		panel := context.Request.Context().Value("panelPath").(string)
-		fmt.Println("Panel path" + panel)
-		url := panel + bf.formRoute + "/live"
+		panel := context.Request.Context().Value("panelPath")
+		if panel == nil {
+			panel = ""
+		}
+		panelStr := panel.(string)
+		fmt.Println("Panel path" + panelStr)
+		url := panelStr + bf.formRoute + "/live"
 		fmt.Println("url" + url)
 
 		//if !strings.Contains(url, "form/live") {
