@@ -3,10 +3,21 @@ package auto
 import (
 	"github.com/a-h/templ"
 	"github.com/asosick/iridium/bootstrap"
+	"github.com/asosick/iridium/bootstrap/defaults"
+	"github.com/asosick/iridium/view/components/fields"
 	"github.com/asosick/iridium/view/pages"
 )
 
 func init() {
+	//Fields
+	bootstrap.RegisterNamedView[fields.Button](bootstrap.Button, func(u fields.Button) (templ.Component, error) {
+		return u.Component(), nil
+	})
+
+	// Actions
+	//defaults.RegisterActionResolvers()
+	defaults.RegisterActionViews()
+
 	// Error Pages
 	bootstrap.RegisterNamedView[pages.ErrorPageData](bootstrap.ErrorView, func(u pages.ErrorPageData) (templ.Component, error) {
 		return pages.ErrorPage(u), nil

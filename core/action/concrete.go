@@ -2,6 +2,7 @@ package action
 
 import (
 	"github.com/a-h/templ"
+	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/view/components/fields"
 )
 
@@ -10,6 +11,7 @@ type IConcreteAction interface {
 	GetSlug() string
 	GetIcon() string
 	GetLabel() string
+	Component() templ.Component
 }
 
 type ConcreteAction struct {
@@ -50,4 +52,13 @@ func (a *ConcreteAction) GetIcon() string {
 
 func (a *ConcreteAction) GetSlug() string {
 	return a.Slug
+}
+
+func (a *ConcreteAction) Component() templ.Component {
+	a.Button = a.Button.SetLabel(a.Label).SetIcon(a.Icon).SetStyle(a.Style).SetAttributes(a.Attributes)
+	comp, err := bootstrap.ResolveTypedView[ConcreteAction](bootstrap.ActionView, a)
+	if err != nil {
+		panic(err)
+	}
+	return comp
 }

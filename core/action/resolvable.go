@@ -17,12 +17,11 @@ type IResolvableAction interface {
 }
 
 type ResolvableAction[Context any] struct {
-	name  string
-	label util.Resolvable[Context, string]
-	icon  util.Resolvable[Context, string]
-	slug  string
-	url   util.Resolvable[Context, string]
-	//method                   util.Resolvable[Context, string]
+	name                     string
+	label                    util.Resolvable[Context, string]
+	icon                     util.Resolvable[Context, string]
+	slug                     string
+	url                      util.Resolvable[Context, string]
 	confirmation             util.Resolvable[Context, string]
 	style                    util.Resolvable[Context, fields.ButtonStyle]
 	visible                  util.Resolvable[Context, bool]
@@ -37,30 +36,32 @@ func (a *ResolvableAction[Context]) HandleRegisterFunc(w http.ResponseWriter, r 
 	a.RegisterFunc(w, r)
 }
 
-func (a *ResolvableAction[Context]) Resolve(ctx *Context) IConcreteAction {
-	ca := &ConcreteAction[Context]{
-		Name:                 a.name,
-		Label:                a.label.Get(ctx),
-		Icon:                 a.icon.Get(ctx),
-		Slug:                 a.slug,
-		Url:                  a.url.Get(ctx),
-		Style:                a.style.Get(ctx),
-		Confirmation:         a.confirmation.Get(ctx),
-		Visible:              a.visible.Get(ctx),
-		RequiresConfirmation: a.doesRequiresConfirmation.Get(ctx),
-		HandlerFunc:          a.HandlerFunc,
+func (a *ResolvableAction[Context]) Resolve(w http.ResponseWriter, r *http.Request) IConcreteAction {
+	ctx := a.getContextFunc(w, r)
+	ca := &CallableAction{
+		action: ConcreteAction{
+			Name:                 a.name,
+			Label:                a.label.Get(ctx),
+			Icon:                 a.icon.Get(ctx),
+			Slug:                 a.slug,
+			Url:                  a.url.Get(ctx),
+			Style:                a.style.Get(ctx),
+			Confirmation:         a.confirmation.Get(ctx),
+			Visible:              a.visible.Get(ctx),
+			RequiresConfirmation: a.doesRequiresConfirmation.Get(ctx),
+			Button:               fields.NewButton(a.name),
+		},
+		RegisterFunction: a.RegisterFunc,
 	}
-	ca.Attributes = attributes.ActionAttributes(ca.Slug, ca.RequiresConfirmation, ca.Confirmation, r)
-	return ca
+	ca.action.Attributes = attributes.ActionAttributes(ca.action.Slug, ca.action.RequiresConfirmation, ca.action.Confirmation, r)
+	return &ca.action
 }
 
 // Constructor
 func newResolvableAction[Context any](name string) *ResolvableAction[Context] {
 	return &ResolvableAction[Context]{
-		name:  name,
-		label: util.Resolvable[Context, string]{StaticValue: name, IsStatic: true},
-		// Set some defaults
-		//method:  util.Resolvable[M, string]{StaticValue: "POST", IsStatic: true},
+		name:    name,
+		label:   util.Resolvable[Context, string]{StaticValue: name, IsStatic: true},
 		slug:    name,
 		visible: util.Resolvable[Context, bool]{StaticValue: true, IsStatic: true},
 	}
@@ -70,7 +71,7 @@ func newResolvableAction[Context any](name string) *ResolvableAction[Context] {
 func (a *ResolvableAction[Context]) SetHandler(
 	f func(ctx *Context),
 ) *ResolvableAction[Context] {
-	a.handlerFunc = f
+	a.HandlerFunc = f
 	return a
 }
 
@@ -97,11 +98,6 @@ func (a *ResolvableAction[Context]) SetUrl(value any) *ResolvableAction[Context]
 	util.SetFieldValue(&a.url, value)
 	return a
 }
-
-//func (a *ResolvableAction[Context]) SetMethod(value any) *ResolvableAction[Context] {
-//	util.SetFieldValue(&a.method, value)
-//	return a
-//}
 
 func (a *ResolvableAction[Context]) SetConfirmation(value any) *ResolvableAction[Context] {
 	util.SetFieldValue(&a.confirmation, value)
@@ -136,13 +132,6 @@ func (a *ResolvableAction[Context]) GetIcon(ctx *Context) string {
 	return a.icon.Get(ctx)
 }
 
-//func (a *ResolvableAction[Context]) GetSlug(ctx ...*Context) string {
-//	if len(ctx) == 0 {
-//		return a.slug.GetStatic()
-//	}
-//	return a.slug.Get(ctx[0])
-//}
-
 func (a *ResolvableAction[Context]) GetSlug() string {
 	return a.slug
 }
@@ -150,10 +139,6 @@ func (a *ResolvableAction[Context]) GetSlug() string {
 func (a *ResolvableAction[Context]) GetUrl(ctx *Context) string {
 	return a.url.Get(ctx)
 }
-
-//func (a *ResolvableAction[Context]) GetMethod(ctx *M) string {
-//	return a.method.Get(ctx)
-//}
 
 func (a *ResolvableAction[Context]) GetConfirmation(ctx *Context) string {
 	return a.confirmation.Get(ctx)
@@ -184,7 +169,7 @@ func NewRecordAction[T any](name string) *ResolvableAction[context.RecordActionC
 	})
 	action.RegisterFunc = func(w http.ResponseWriter, r *http.Request) {
 		ctx := action.getContextFunc(w, r)
-		action.handlerFunc(ctx)
+		action.HandlerFunc(ctx)
 	}
 	return action
 }
@@ -196,26 +181,7 @@ func NewAction(name string) *ResolvableAction[context.ActionContext] {
 	})
 	action.RegisterFunc = func(w http.ResponseWriter, r *http.Request) {
 		ctx := context.NewActionContext(r, w)
-		action.handlerFunc(ctx)
+		action.HandlerFunc(ctx)
 	}
 	return action
 }
-
-//
-//func (a *ResolvableAction[Context]) HandleAuto(loadRecord func(*http.Request) *M) http.HandlerFunc {
-//	return func(w http.ResponseWriter, r *http.Request) {
-//		ctx := &Context{
-//			ActionContext: Context{
-//				Request: r,
-//				Writer:  w,
-//			},
-//			Record: loadRecord(r),
-//		}
-//		if a.handlerFunc != nil {
-//			a.handlerFunc(ctx)
-//			w.WriteHeader(http.StatusOK)
-//			return
-//		}
-//		w.WriteHeader(http.StatusInternalServerError)
-//	}
-//}
