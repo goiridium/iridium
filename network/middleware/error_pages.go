@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"context"
 	"github.com/a-h/templ"
+	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/view/layout"
-	"github.com/asosick/iridium/view/pages"
 	"net/http"
 )
 
@@ -27,27 +27,62 @@ func ErrorPages(next http.Handler) http.Handler {
 		// Handle different error status codes
 		switch captured.status {
 		case http.StatusNotFound:
-			handleErrorPage(w, r, captured.status, pages.NotFoundPage())
+			comp, err := bootstrap.ResolveStatic(bootstrap.ErrorNotFoundView)
+			if err != nil {
+				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+				return
+			}
+			handleErrorPage(w, r, captured.status, comp)
 			return
 		case http.StatusInternalServerError:
-			handleErrorPage(w, r, captured.status, pages.InternalServerErrorPage())
+			comp, err := bootstrap.ResolveStatic(bootstrap.ErrorInternalServerErrorView)
+			if err != nil {
+				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+				return
+			}
+			handleErrorPage(w, r, captured.status, comp)
 			return
 		case http.StatusForbidden:
-			handleErrorPage(w, r, captured.status, pages.ForbiddenPage())
+			comp, err := bootstrap.ResolveStatic(bootstrap.ErrorForbiddenPageView)
+			if err != nil {
+				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+				return
+			}
+			handleErrorPage(w, r, captured.status, comp)
 			return
 		case http.StatusUnauthorized:
-			handleErrorPage(w, r, captured.status, pages.UnauthorizedPage())
+			comp, err := bootstrap.ResolveStatic(bootstrap.ErrorUnauthorizedView)
+			if err != nil {
+				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+				return
+			}
+			handleErrorPage(w, r, captured.status, comp)
 			return
 		case http.StatusBadRequest:
-			handleErrorPage(w, r, captured.status, pages.BadRequestPage())
+			comp, err := bootstrap.ResolveStatic(bootstrap.ErrorBadRequestView)
+			if err != nil {
+				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+				return
+			}
+			handleErrorPage(w, r, captured.status, comp)
 			return
 		case http.StatusServiceUnavailable:
-			handleErrorPage(w, r, captured.status, pages.ServiceUnavailablePage())
+			comp, err := bootstrap.ResolveStatic(bootstrap.ErrorServiceUnavailableView)
+			if err != nil {
+				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+				return
+			}
+			handleErrorPage(w, r, captured.status, comp)
 			return
 		}
 		// Fallback page for other errors.
 		if captured.status > 400 {
-			handleErrorPage(w, r, captured.status, pages.InternalServerErrorPage())
+			comp, err := bootstrap.ResolveStatic(bootstrap.ErrorInternalServerErrorView)
+			if err != nil {
+				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+				return
+			}
+			handleErrorPage(w, r, captured.status, comp)
 			return
 		}
 

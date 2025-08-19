@@ -26,6 +26,8 @@ type viewKey struct {
 	name string
 }
 
+type staticViewKey = string
+
 var (
 	namedOnce sync.Once
 	namedReg  struct {
@@ -33,12 +35,17 @@ var (
 		resolvers map[resolverKey]any // resolver func typed by T
 		views     map[viewKey]any     // view func typed by U
 	}
+	staticReg struct {
+		mu    sync.RWMutex
+		views map[staticViewKey]templ.Component
+	}
 )
 
 func ensureNamed() {
 	namedOnce.Do(func() {
 		namedReg.resolvers = make(map[resolverKey]any)
 		namedReg.views = make(map[viewKey]any)
+		staticReg.views = make(map[staticViewKey]templ.Component)
 	})
 }
 
@@ -64,9 +71,16 @@ func RegisterNamedView[U any](name string, fn func(u U) (templ.Component, error)
 	namedReg.views[key] = fn
 }
 
-// PresentHTTPNamed performs resolution using the named resolver for T, then renders
+func RegisterStaticView(name string, component templ.Component) {
+	ensureNamed()
+	namedReg.mu.Lock()
+	defer namedReg.mu.Unlock()
+	staticReg.views[name] = component
+}
+
+// ResolveToComponent performs resolution using the named resolver for T, then renders
 // using the named view for the concrete resolved model type returned by the resolver.
-func PresentHTTPNamed[T any](w http.ResponseWriter, r *http.Request, resolverName string, viewName string, v T) (templ.Component, error) {
+func ResolveToComponent[T any](w http.ResponseWriter, r *http.Request, resolverName string, viewName string, v T) (templ.Component, error) {
 	ensureNamed()
 
 	// 1) Lookup resolver by (T, resolverName)
@@ -129,6 +143,35 @@ func PresentHTTPNamed[T any](w http.ResponseWriter, r *http.Request, resolverNam
 		return nil, err
 	}
 	return comp, nil
+}
+
+func ResolveTypedView[T any](viewName string, payload any) (templ.Component, error) {
+	payloadType := reflect.TypeOf(payload)
+	vKey := viewKey{typ: payloadType, name: viewName}
+
+	namedReg.mu.RLock()
+	view, ok := namedReg.views[vKey]
+	namedReg.mu.RUnlock()
+	if !ok {
+		return nil, fmt.Errorf("no named view registered for resolved type %s with name %q", payloadType.String(), viewName)
+	}
+
+	// 5) Invoke the typed view
+	comp, err := callView(view, payload)
+	if err != nil {
+		return nil, err
+	}
+	return comp, nil
+}
+
+func ResolveStatic(viewName string) (templ.Component, error) {
+	namedReg.mu.RLock()
+	view, ok := staticReg.views[viewName]
+	namedReg.mu.RUnlock()
+	if !ok {
+		return nil, fmt.Errorf("no named view registered view with name %q", viewName)
+	}
+	return view, nil
 }
 
 // Helper to invoke a typed view func(u U) (templ.Component, error) with a payload of unknown static type.

@@ -5,6 +5,7 @@ import (
 	"github.com/asosick/iridium/app"
 	"github.com/asosick/iridium/app/iridium"
 	"github.com/asosick/iridium/app/models"
+	_ "github.com/asosick/iridium/bootstrap/auto"
 	"github.com/asosick/iridium/core"
 	"github.com/asosick/iridium/core/driver/database"
 	"github.com/asosick/iridium/core/registry"
@@ -23,6 +24,7 @@ func main() {
 	).RegisterExternalPages(
 		app.NewLoginPage(),
 	)
+
 	core.InitAndServe(mux, iridiumRegistry)
 }
 
