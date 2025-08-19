@@ -64,7 +64,7 @@ func processFile(filename, typeName string) error {
 	result.WriteString(`import (
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/form"
-	"github.com/asosick/iridium/view/components/fields"
+	"github.com/asosick/iridium/core/field/components"
 	"github.com/asosick/iridium/core/rules"
 )
 
@@ -116,8 +116,8 @@ func generateFormHelpers(w *strings.Builder, typeName string) error {
 const helpersTemplate = `// {{.TypeName}} form helpers
 type FormContext = context.FieldContext[{{.TypeName}}]
 
-func Input(name string) *fields.ResolvableInput[{{.TypeName}}, context.FieldContext[{{.TypeName}}]] {
-	return fields.NewFormInput[{{.TypeName}}](name)
+func Input(name string) *components.ResolvableInput[{{.TypeName}}, context.FieldContext[{{.TypeName}}]] {
+	return components.NewFormInput[{{.TypeName}}](name)
 }
 
 //func Select(name string) *fields.ResolvableSelect[{{.TypeName}}, context.FieldContext[{{.TypeName}}]] {

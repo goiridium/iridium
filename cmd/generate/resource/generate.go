@@ -132,6 +132,7 @@ func processFile(filename, typeName, sourceFile string) error {
 	"github.com/asosick/iridium/view/components/columns"
 	"github.com/asosick/iridium/bootstrap/defaults"
 	"github.com/asosick/iridium/view/components/fields"
+	"github.com/asosick/iridium/core/field/components"
 	//"github.com/asosick/iridium/view/components/filters"
 `)
 		importSection.WriteString(")\n\n")
@@ -152,6 +153,7 @@ func processFile(filename, typeName, sourceFile string) error {
 	"github.com/asosick/iridium/view/components/columns"
 	"github.com/asosick/iridium/bootstrap/defaults"
 	"github.com/asosick/iridium/view/components/fields"
+	"github.com/asosick/iridium/core/field/components"
 	//"github.com/asosick/iridium/view/components/filters"
 `)
 		importSection.WriteString(")\n\n")
@@ -295,8 +297,8 @@ func TextColumn(name string) *columns.ResolvableTextColumn[{{.QualifiedTypeName}
 	return columns.NewTextColumn[{{.QualifiedTypeName}}](name)
 }
 
-func FormInput(name string) *fields.ResolvableInput[{{.QualifiedTypeName}}, context.FieldContext[{{.QualifiedTypeName}}]] {
-	return fields.NewFormInput[{{.QualifiedTypeName}}](name)
+func FormInput(name string) *components.ResolvableInput[{{.QualifiedTypeName}}, context.FieldContext[{{.QualifiedTypeName}}]] {
+	return components.NewFormInput[{{.QualifiedTypeName}}](name)
 }
 
 func FormGrid(name string) *fields.ResolvableGrid[{{.QualifiedTypeName}}, context.FieldContext[{{.QualifiedTypeName}}]] {

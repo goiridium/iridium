@@ -3,7 +3,7 @@ package action
 import (
 	"github.com/a-h/templ"
 	"github.com/asosick/iridium/bootstrap"
-	"github.com/asosick/iridium/view/components/fields"
+	"github.com/asosick/iridium/core/field/components"
 )
 
 type IConcreteAction interface {
@@ -21,12 +21,12 @@ type ConcreteAction struct {
 	Slug                 string
 	Url                  string
 	Color                string
-	Style                fields.ButtonStyle
+	Style                components.ButtonStyle
 	Confirmation         string
 	Visible              bool
 	RequiresConfirmation bool
 	Attributes           templ.Attributes
-	Button               *fields.Button
+	Button               *components.Button
 }
 
 func NewConcreteAction(name string) *ConcreteAction {
@@ -34,7 +34,7 @@ func NewConcreteAction(name string) *ConcreteAction {
 		Name:    name,
 		Label:   name,
 		Visible: true,
-		Button:  fields.NewButton(name),
+		Button:  components.NewButton(name),
 	}
 }
 

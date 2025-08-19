@@ -14,6 +14,9 @@ func init() {
 	bootstrap.RegisterNamedView[*components.Button](bootstrap.Button, func(u *components.Button) (templ.Component, error) {
 		return viewComponents.NewButton(*u).Component(), nil
 	})
+	bootstrap.RegisterNamedView[*components.ConcreteInput](bootstrap.Input, func(u *components.ConcreteInput) (templ.Component, error) {
+		return viewComponents.NewInput(u).Component(), nil
+	})
 
 	// Actions
 	//defaults.RegisterActionResolvers()

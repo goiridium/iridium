@@ -2,12 +2,15 @@ package main
 
 import (
 	"fmt"
+	"github.com/a-h/templ"
 	"github.com/asosick/iridium/app"
 	"github.com/asosick/iridium/app/iridium"
 	"github.com/asosick/iridium/app/models"
+	"github.com/asosick/iridium/bootstrap"
 	_ "github.com/asosick/iridium/bootstrap/auto"
 	"github.com/asosick/iridium/core"
 	"github.com/asosick/iridium/core/driver/database"
+	"github.com/asosick/iridium/core/field/components"
 	"github.com/asosick/iridium/core/registry"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
@@ -24,6 +27,11 @@ func main() {
 	).RegisterExternalPages(
 		app.NewLoginPage(),
 	)
+
+	bootstrap.RegisterNamedView[components.ConcreteInput](bootstrap.Input, func(u components.ConcreteInput) (templ.Component, error) {
+		b := components.Button{}
+		return b.Component(), nil
+	})
 
 	core.InitAndServe(mux, iridiumRegistry)
 }
