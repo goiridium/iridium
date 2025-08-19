@@ -1,6 +1,8 @@
-package fields
+package components
 
 import (
+	"github.com/a-h/templ"
+	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/core/field"
 	"strings"
 )
@@ -99,4 +101,8 @@ func (b *Button) ColumnSpan(spans interface{}) *Button {
 func (b *Button) SetAttributes(attributes map[string]any) *Button {
 	b.BaseConcreteField.Attributes = attributes
 	return b
+}
+
+func (b *Button) Component() templ.Component {
+	return unwrapComponent(bootstrap.ResolveTypedView[Button](bootstrap.Button, b))
 }

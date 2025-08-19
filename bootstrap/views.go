@@ -1,6 +1,9 @@
 package bootstrap
 
 const (
+	//Fields
+	Button = "field::button"
+
 	// Actions
 	ActionView = "action::view"
 
