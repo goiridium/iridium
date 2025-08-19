@@ -17,8 +17,11 @@ templ (r *Radio) Component() {
         <label>{r.Label}</label>
         <fieldset class="grid gap-3">
           for _, option := range r.Options.Items() {
-              <label class="font-normal"><input type="radio" name={option.Key} value={option.Key} {r.getOptionAttribute(option.Key)...}>{option.Value}</label>
-          }
+            <label class="label">
+                <input type="radio" name={r.Name} value={option.Key} {r.getOptionAttribute(option.Key)...}>
+                {option.Value}
+            </label>
+        }
         </fieldset>
     </div>
 }
