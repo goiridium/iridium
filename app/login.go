@@ -1,4 +1,4 @@
-//go:generate go run github.com/asosick/iridium/cmd/generate/form -type=LoginInfo login_2.go
+//go:generate go run github.com/asosick/iridium/cmd/generate/form -type=LoginInfo login.go
 package app
 
 import (
@@ -9,7 +9,6 @@ import (
 	formNetwork "github.com/asosick/iridium/network/core/form"
 	"github.com/asosick/iridium/network/wrapper"
 	"github.com/asosick/iridium/view/layout"
-	"math/rand"
 	"net/http"
 	"net/url"
 )
@@ -26,9 +25,9 @@ type LoginInfo struct {
 
 func NewLoginPage() page.ExternalPage {
 	form := Form("login").SetFields(
-		Input("Hello").SetLabelFn(func(ctx *FormContext) string {
-			return fmt.Sprintf("%d", rand.Int())
-		}).Required().SetLive(true),
+		Input("Email").Required().SetLive(true),
+		Input("Password").Required(),
+		Input("Remember Me"),
 	)
 	form.ActionCallback = func(ctx context.FormSubmitContext[LoginInfo], data url.Values) {
 		fmt.Println("Hey There!")

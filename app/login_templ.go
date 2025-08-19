@@ -37,7 +37,7 @@ func Login(component templ.Component) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<div class=\"mt-4 text-sm text-blue-600 hover:text-blue-800\"><a href=\"#\" class=\"inline-block align-baseline font-bold\">Forgot Password?</a></div></div></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<div class=\"mt-4 text-sm text-blue-600 hover:text-blue-800\"><a href=\"#\" class=\"inline-block align-baseline font-bold\">Forgot Password?</a></div></div><div class=\"absolute inset-0 opacity-5 dark:opacity-10\" style=\"background-image: radial-gradient(circle, currentColor 1px, transparent 1px); background-size: 20px 20px;\"></div></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
