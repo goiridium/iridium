@@ -2,8 +2,11 @@ package bootstrap
 
 const (
 	//Fields
-	Button = "field::button"
-	Input  = "field::input"
+	Button         = "field::button"
+	Input          = "field::input"
+	Radio          = "field::radio"
+	Select         = "field::select"
+	DateTimePicker = "field::datetime-picker"
 
 	// Actions
 	ActionView = "action::view"

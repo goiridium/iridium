@@ -11,11 +11,17 @@ import (
 
 func init() {
 	//Fields
-	bootstrap.RegisterNamedView[*components.Button](bootstrap.Button, func(u *components.Button) (templ.Component, error) {
-		return viewComponents.NewButton(*u).Component(), nil
+	bootstrap.RegisterNamedView[components.Button](bootstrap.Button, func(u components.Button) (templ.Component, error) {
+		return viewComponents.NewButton(u).Component(), nil
 	})
-	bootstrap.RegisterNamedView[*components.ConcreteInput](bootstrap.Input, func(u *components.ConcreteInput) (templ.Component, error) {
+	bootstrap.RegisterNamedView[components.ConcreteInput](bootstrap.Input, func(u components.ConcreteInput) (templ.Component, error) {
 		return viewComponents.NewInput(u).Component(), nil
+	})
+	bootstrap.RegisterNamedView[components.ConcreteSelect](bootstrap.Select, func(u components.ConcreteSelect) (templ.Component, error) {
+		return nil, nil
+	})
+	bootstrap.RegisterNamedView[components.ConcreteRadio](bootstrap.Radio, func(u components.ConcreteRadio) (templ.Component, error) {
+		return viewComponents.NewRadio(u).Component(), nil
 	})
 
 	// Actions

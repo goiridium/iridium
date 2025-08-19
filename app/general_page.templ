@@ -1,10 +1,21 @@
 package app
 
 import "github.com/asosick/iridium/view/components/fields"
+import "github.com/asosick/iridium/core/field/components"
+import "github.com/asosick/iridium/core/collections"
 
 templ GeneralPageComponent() {
+    {{
+        mm := collections.NewOrderedMap[string,string]()
+        mm.Set("joe", "Joe")
+        mm.Set("harry", "Harry")
+        radio := components.NewConcreteRadio("larry").SetOptions(*mm)
+
+    }}
+
     <div class="pl-6 pr-6">
         <p>Hello World!</p>
          @fields.NewSelect("Hello").Options(map[string]string{"Hello": "Hello", "World" : "World"}).Component()
+         @radio.Component()
     </div>
 }
