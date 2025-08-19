@@ -4,14 +4,15 @@ import (
 	"github.com/a-h/templ"
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/bootstrap/defaults"
-	"github.com/asosick/iridium/view/components/fields"
+	"github.com/asosick/iridium/core/field/components"
+	viewComponents "github.com/asosick/iridium/view/components/fields"
 	"github.com/asosick/iridium/view/pages"
 )
 
 func init() {
 	//Fields
-	bootstrap.RegisterNamedView[fields.Button](bootstrap.Button, func(u fields.Button) (templ.Component, error) {
-		return u.Component(), nil
+	bootstrap.RegisterNamedView[*components.Button](bootstrap.Button, func(u *components.Button) (templ.Component, error) {
+		return viewComponents.NewButton(*u).Component(), nil
 	})
 
 	// Actions

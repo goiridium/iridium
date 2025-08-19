@@ -1,8 +1,19 @@
 package fields
 
 import "github.com/asosick/iridium/view/utils"
+import "github.com/asosick/iridium/core/field/components"
 
-templ (b *Button) Component() {
+type Button struct {
+    components.Button
+}
+
+func NewButton(b components.Button) Button{
+    return Button{
+        Button: b,
+    }
+}
+
+templ (b Button) Component() {
     <button class={b.GetCSSStyle()} name={b.Name} value={b.GetSingleValue()} {b.Attributes...}>
         if b.Icon != "" {
             @utils.Icon(b.Icon)
