@@ -1,6 +1,6 @@
 package table
 
-import "github.com/asosick/iridium/view/components/fields"
+import "github.com/asosick/iridium/core/field/components"
 
 templ (t *BaseTable) Component(){
     <div id="table"
@@ -352,7 +352,7 @@ templ (t *BaseTable) Component(){
                 </div>
 
                 if t.Table.HasOneSearchableField() {
-                    @fields.NewResolvedInput("Search").
+                    @components.NewResolvedInput("Search").
                         SetPrefixIcon("search").
                         SetInline(true).
                         SetAttributes(map[string]any{

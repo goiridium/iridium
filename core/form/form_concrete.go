@@ -4,8 +4,8 @@ import (
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/enum"
 	"github.com/asosick/iridium/core/field"
+	"github.com/asosick/iridium/core/field/components"
 	"github.com/asosick/iridium/core/form/tree"
-	"github.com/asosick/iridium/view/components/fields"
 	"net/http"
 	"net/url"
 	"strings"
@@ -25,8 +25,8 @@ type ConcreteForm[T any] struct {
 type FormBuilder[T any] struct {
 }
 
-func (fb *FormBuilder[T]) Input(name string) *fields.ResolvableInput[T, context.FieldContext[T]] {
-	return fields.NewFormInput[T](name)
+func (fb *FormBuilder[T]) Input(name string) *components.ResolvableInput[T, context.FieldContext[T]] {
+	return components.NewFormInput[T](name)
 }
 
 func (cf *ConcreteForm[T]) GetFormBuilder() FormBuilder[T] {

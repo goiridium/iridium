@@ -8,7 +8,7 @@ package table
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/asosick/iridium/view/components/fields"
+import "github.com/asosick/iridium/core/field/components"
 
 func (t *BaseTable) Component() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
@@ -66,7 +66,7 @@ func (t *BaseTable) Component() templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if t.Table.HasOneSearchableField() {
-			templ_7745c5c3_Err = fields.NewResolvedInput("Search").
+			templ_7745c5c3_Err = components.NewResolvedInput("Search").
 				SetPrefixIcon("search").
 				SetInline(true).
 				SetAttributes(map[string]any{

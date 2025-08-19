@@ -1,8 +1,20 @@
 package fields
 
 import "github.com/asosick/iridium/view/utils"
+import "github.com/asosick/iridium/core/field/components"
 
-templ (i *ResolvedInput) Component() {
+type Input struct{
+    components.ConcreteInput
+}
+
+func NewInput(i *components.ConcreteInput) *Input{
+    return &Input{
+        ConcreteInput: *i,
+    }
+}
+
+
+templ (i *Input) Component() {
     <div>
         if i.Inline {
             @inputInline(i)
@@ -12,13 +24,13 @@ templ (i *ResolvedInput) Component() {
         if i.FailedValidation == true {
             @inputValidationMessage(i)
         }
-        if i.description != "" {
+        if i.Description_ != "" {
             @inputDescription(i)
         }
     </div>
 }
 
-templ inputInline(i *ResolvedInput) {
+templ inputInline(i *Input) {
     <div class="flex items-center space-x-2">
         @inputLabel(i)
         @inputField(i)
@@ -27,7 +39,7 @@ templ inputInline(i *ResolvedInput) {
 }
 
 // Stacked layout: label above input
-templ inputStacked(i *ResolvedInput) {
+templ inputStacked(i *Input) {
     <div class="space-y-1">
         @inputLabel(i)
         <div class="space-y-2">
@@ -38,7 +50,7 @@ templ inputStacked(i *ResolvedInput) {
 }
 
 // Reusable components
-templ inputLabel(i *ResolvedInput) {
+templ inputLabel(i *Input) {
     if i.Label != "" {
         <label class="block">
             {i.Label}
@@ -46,7 +58,7 @@ templ inputLabel(i *ResolvedInput) {
     }
 }
 
-templ inputField(i *ResolvedInput) {
+templ inputField(i *Input) {
     <div class="relative">
         // Prefix icon
         if i.PrefixIcon != "" {
@@ -80,21 +92,21 @@ templ inputField(i *ResolvedInput) {
     </div>
 }
 
-templ inputButton(i *ResolvedInput) {
-    if i.action != nil {
+templ inputButton(i *Input) {
+    if i.Action_ != nil {
         <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
             Submit
         </button>
     }
 }
 
-templ inputDescription(i *ResolvedInput) {
+templ inputDescription(i *Input) {
     <p class="mt-2 text-sm">
-        {i.description}
+        {i.Description_}
     </p>
 }
 
-templ inputValidationMessage(i *ResolvedInput){
+templ inputValidationMessage(i *Input){
     <p class="mt-2 text-sm text-red-600">
         {i.ValidationMessage}
     </p>

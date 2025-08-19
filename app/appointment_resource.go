@@ -3,12 +3,12 @@ package app
 import (
 	"fmt"
 	"github.com/asosick/iridium/core/driver/drivers"
+	"github.com/asosick/iridium/core/field/components"
 	"github.com/asosick/iridium/core/form"
 	"github.com/asosick/iridium/core/resource"
 	"github.com/asosick/iridium/core/rules"
 	"github.com/asosick/iridium/core/table"
 	"github.com/asosick/iridium/view/components/columns"
-	"github.com/asosick/iridium/view/components/fields"
 )
 
 type AppointmentResource resource.Resource[Appointment]
@@ -33,12 +33,12 @@ func NewAppointmentResource() AppointmentResource {
 			columns.NewTextColumn[Appointment]("Name"),
 		)).
 		SetForm(*form.NewForm[Appointment]().SetFields(
-			fields.NewFormInput[Appointment]("ID"),
-			fields.NewFormInput[Appointment]("Name").SetRules(rules.In[Appointment]([]string{"Larry"})),
-			fields.NewFormInput[Appointment]("City"),
-			fields.NewFormInput[Appointment]("Location"),
+			components.NewFormInput[Appointment]("ID"),
+			components.NewFormInput[Appointment]("Name").SetRules(rules.In[Appointment]([]string{"Larry"})),
+			components.NewFormInput[Appointment]("City"),
+			components.NewFormInput[Appointment]("Location"),
 		))
-	r.SetPages(r.NewListPage(), r.NewViewPage(), r.NewCreatePage(), r.NewEditPage())
+	//r.SetPages(r.NewListPage(), r.NewViewPage(), r.NewCreatePage(), r.NewEditPage())
 	return r
 }
 

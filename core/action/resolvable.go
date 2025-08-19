@@ -3,8 +3,8 @@ package action
 import (
 	"github.com/asosick/iridium/core/attributes"
 	"github.com/asosick/iridium/core/context"
+	"github.com/asosick/iridium/core/field/components"
 	"github.com/asosick/iridium/core/util"
-	"github.com/asosick/iridium/view/components/fields"
 	"net/http"
 )
 
@@ -23,7 +23,7 @@ type ResolvableAction[Context any] struct {
 	slug                     string
 	url                      util.Resolvable[Context, string]
 	confirmation             util.Resolvable[Context, string]
-	style                    util.Resolvable[Context, fields.ButtonStyle]
+	style                    util.Resolvable[Context, components.ButtonStyle]
 	visible                  util.Resolvable[Context, bool]
 	doesRequiresConfirmation util.Resolvable[Context, bool]
 	HandlerFunc              func(ctx *Context)
@@ -49,7 +49,7 @@ func (a *ResolvableAction[Context]) Resolve(w http.ResponseWriter, r *http.Reque
 			Confirmation:         a.confirmation.Get(ctx),
 			Visible:              a.visible.Get(ctx),
 			RequiresConfirmation: a.doesRequiresConfirmation.Get(ctx),
-			Button:               fields.NewButton(a.name),
+			Button:               components.NewButton(a.name),
 		},
 		RegisterFunction: a.RegisterFunc,
 	}
@@ -144,7 +144,7 @@ func (a *ResolvableAction[Context]) GetConfirmation(ctx *Context) string {
 	return a.confirmation.Get(ctx)
 }
 
-func (a *ResolvableAction[Context]) GetColor(ctx *Context) fields.ButtonStyle {
+func (a *ResolvableAction[Context]) GetColor(ctx *Context) components.ButtonStyle {
 	return a.style.Get(ctx)
 }
 

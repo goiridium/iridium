@@ -3,6 +3,7 @@ package bootstrap
 const (
 	//Fields
 	Button = "field::button"
+	Input  = "field::input"
 
 	// Actions
 	ActionView = "action::view"

@@ -1,6 +1,7 @@
 package filters
 
 import (
+	"github.com/asosick/iridium/core/field/components"
 	"github.com/asosick/iridium/core/table/filter"
 	"github.com/asosick/iridium/view/components/fields"
 	"gorm.io/gorm"
@@ -8,7 +9,7 @@ import (
 
 func NewFilter(name string) *filter.Filter {
 	return &filter.Filter{
-		Field: fields.NewResolvedInput(name).
+		Field: components.NewResolvedInput(name).
 			SetLabel("Filter").
 			SetInline(true).
 			SetAttributes(map[string]any{

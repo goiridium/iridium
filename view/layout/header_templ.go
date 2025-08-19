@@ -8,7 +8,7 @@ package layout
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/asosick/iridium/view/components/fields"
+import "github.com/asosick/iridium/core/field/components"
 
 func Header() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
@@ -35,7 +35,7 @@ func Header() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = fields.NewButton("Sidebar").SetIcon("panel-left").IconButton().SetStyle(fields.ButtonStyleOutline).Component().Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = components.NewButton("Sidebar").SetIcon("panel-left").IconButton().SetStyle(components.ButtonStyleOutline).Component().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -43,7 +43,7 @@ func Header() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = fields.NewButton("notifications").SetLabel("").SetIcon("bell").IconButton().SetStyle(fields.ButtonStylePrimary).Component().Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = components.NewButton("notifications").SetLabel("").SetIcon("bell").IconButton().SetStyle(components.ButtonStylePrimary).Component().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

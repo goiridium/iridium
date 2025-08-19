@@ -49,33 +49,74 @@ func ensureNamed() {
 	})
 }
 
-// RegisterNamedResolver registers a resolver for a given type T under a string name.
+// RegisterNamedResolver registers a resolver for a given type T under a string name. Resolvers convert resolvable structs -> concrete by providing a user defined context, as part of the request.
 // Multiple resolvers for the same T can exist, distinguished by name.
 func RegisterNamedResolver[T any](name string, fn func(w http.ResponseWriter, r *http.Request, v T) (Resolvable, error)) {
 	ensureNamed()
-	key := resolverKey{typ: reflect.TypeOf((*T)(nil)).Elem(), name: name}
+
+	typ := reflect.TypeOf((*T)(nil)).Elem()
+	// Always use the concrete type (dereference pointers)
+	if typ.Kind() == reflect.Ptr {
+		typ = typ.Elem()
+	}
 
 	namedReg.mu.Lock()
 	defer namedReg.mu.Unlock()
-	namedReg.resolvers[key] = fn
+
+	namedReg.resolvers[resolverKey{typ: typ, name: name}] = fn
 }
 
-// RegisterNamedView registers a view renderer for a concrete resolved model U under a string name.
-// Multiple views for the same U can exist, distinguished by name.
+// RegisterNamedView registers a view renderer for type U with the given name.
 func RegisterNamedView[U any](name string, fn func(u U) (templ.Component, error)) {
 	ensureNamed()
-	key := viewKey{typ: reflect.TypeOf((*U)(nil)).Elem(), name: name}
+
+	typ := reflect.TypeOf((*U)(nil)).Elem()
+	// Always use the concrete type (dereference pointers)
+	if typ.Kind() == reflect.Ptr {
+		typ = typ.Elem()
+	}
 
 	namedReg.mu.Lock()
 	defer namedReg.mu.Unlock()
-	namedReg.views[key] = fn
+
+	namedReg.views[viewKey{typ: typ, name: name}] = fn
 }
 
 func RegisterStaticView(name string, component templ.Component) {
 	ensureNamed()
-	namedReg.mu.Lock()
-	defer namedReg.mu.Unlock()
+	staticReg.mu.Lock()
+	defer staticReg.mu.Unlock()
 	staticReg.views[name] = component
+}
+
+// findResolver looks for a resolver by dereferencing pointers to find the concrete type
+func findResolver(typ reflect.Type, name string) (any, bool) {
+	namedReg.mu.RLock()
+	defer namedReg.mu.RUnlock()
+
+	// Always dereference to concrete type for lookup
+	concreteType := typ
+	if concreteType.Kind() == reflect.Ptr {
+		concreteType = concreteType.Elem()
+	}
+
+	resolver, ok := namedReg.resolvers[resolverKey{typ: concreteType, name: name}]
+	return resolver, ok
+}
+
+// findView looks for a view by dereferencing pointers to find the concrete type
+func findView(typ reflect.Type, name string) (any, bool) {
+	namedReg.mu.RLock()
+	defer namedReg.mu.RUnlock()
+
+	// Always dereference to concrete type for lookup
+	concreteType := typ
+	if concreteType.Kind() == reflect.Ptr {
+		concreteType = concreteType.Elem()
+	}
+
+	view, ok := namedReg.views[viewKey{typ: concreteType, name: name}]
+	return view, ok
 }
 
 // ResolveToComponent performs resolution using the named resolver for T, then renders
@@ -83,28 +124,22 @@ func RegisterStaticView(name string, component templ.Component) {
 func ResolveToComponent[T any](w http.ResponseWriter, r *http.Request, resolverName string, viewName string, v T) (templ.Component, error) {
 	ensureNamed()
 
-	// 1) Lookup resolver by (T, resolverName)
-	resKey := resolverKey{typ: reflect.TypeOf((*T)(nil)).Elem(), name: resolverName}
+	// Get the actual type of the value passed in
+	actualType := reflect.TypeOf(v)
 
-	namedReg.mu.RLock()
-	resolver, ok := namedReg.resolvers[resKey]
-	namedReg.mu.RUnlock()
+	// 1) Lookup resolver by (actualType, resolverName)
+	resolver, ok := findResolver(actualType, resolverName)
 	if !ok {
-		return nil, fmt.Errorf("no named resolver registered for type %s with name %q", resKey.typ.String(), resolverName)
+		return nil, fmt.Errorf("no named resolver registered for type %s with name %q", actualType.String(), resolverName)
 	}
 
-	typedResolver, ok := resolver.(func(http.ResponseWriter, *http.Request, T) (Resolvable, error))
-	if !ok {
-		return nil, fmt.Errorf("invalid resolver signature for %s/%q", resKey.typ.String(), resolverName)
-	}
-
-	// 2) Execute resolver to produce a Resolvable (often a ResolvableFunc)
-	resolved, err := typedResolver(w, r, v)
+	// 2) Execute resolver - we need to handle the type conversion carefully
+	resolved, err := callResolver(resolver, w, r, v)
 	if err != nil {
 		return nil, err
 	}
 	if resolved == nil {
-		return nil, fmt.Errorf("resolver %s/%q returned nil Resolvable", resKey.typ.String(), resolverName)
+		return nil, fmt.Errorf("resolver %s/%q returned nil Resolvable", actualType.String(), resolverName)
 	}
 
 	// 3) Execute the Resolvable to obtain the concrete payload model
@@ -114,7 +149,7 @@ func ResolveToComponent[T any](w http.ResponseWriter, r *http.Request, resolverN
 		if pf, ok2 := any(resolved).(func(http.ResponseWriter, *http.Request) (any, error)); ok2 {
 			payloadFactory = pf
 		} else {
-			return nil, fmt.Errorf("resolver %s/%q returned value that is not a ResolvableFunc", resKey.typ.String(), resolverName)
+			return nil, fmt.Errorf("resolver %s/%q returned value that is not a ResolvableFunc", actualType.String(), resolverName)
 		}
 	}
 
@@ -123,16 +158,12 @@ func ResolveToComponent[T any](w http.ResponseWriter, r *http.Request, resolverN
 		return nil, err
 	}
 	if payload == nil {
-		return nil, fmt.Errorf("resolver %s/%q returned a nil payload", resKey.typ.String(), resolverName)
+		return nil, fmt.Errorf("resolver %s/%q returned a nil payload", actualType.String(), resolverName)
 	}
 
 	// 4) Lookup view by concrete payload type and viewName
 	payloadType := reflect.TypeOf(payload)
-	vKey := viewKey{typ: payloadType, name: viewName}
-
-	namedReg.mu.RLock()
-	view, ok := namedReg.views[vKey]
-	namedReg.mu.RUnlock()
+	view, ok := findView(payloadType, viewName)
 	if !ok {
 		return nil, fmt.Errorf("no named view registered for resolved type %s with name %q", payloadType.String(), viewName)
 	}
@@ -147,16 +178,12 @@ func ResolveToComponent[T any](w http.ResponseWriter, r *http.Request, resolverN
 
 func ResolveTypedView[T any](viewName string, payload any) (templ.Component, error) {
 	payloadType := reflect.TypeOf(payload)
-	vKey := viewKey{typ: payloadType, name: viewName}
-
-	namedReg.mu.RLock()
-	view, ok := namedReg.views[vKey]
-	namedReg.mu.RUnlock()
+	view, ok := findView(payloadType, viewName)
 	if !ok {
 		return nil, fmt.Errorf("no named view registered for resolved type %s with name %q", payloadType.String(), viewName)
 	}
 
-	// 5) Invoke the typed view
+	// Invoke the typed view
 	comp, err := callView(view, payload)
 	if err != nil {
 		return nil, err
@@ -165,13 +192,51 @@ func ResolveTypedView[T any](viewName string, payload any) (templ.Component, err
 }
 
 func ResolveStatic(viewName string) (templ.Component, error) {
-	namedReg.mu.RLock()
+	staticReg.mu.RLock()
 	view, ok := staticReg.views[viewName]
-	namedReg.mu.RUnlock()
+	staticReg.mu.RUnlock()
 	if !ok {
 		return nil, fmt.Errorf("no named view registered view with name %q", viewName)
 	}
 	return view, nil
+}
+
+// callResolver handles calling a resolver with proper type conversion
+func callResolver(resolver any, w http.ResponseWriter, r *http.Request, v any) (Resolvable, error) {
+	rv := reflect.ValueOf(resolver)
+	if rv.Kind() != reflect.Func {
+		return nil, fmt.Errorf("resolver is not a function")
+	}
+
+	rt := rv.Type()
+	if rt.NumIn() != 3 || rt.NumOut() != 2 {
+		return nil, fmt.Errorf("invalid resolver func signature; expected func(http.ResponseWriter, *http.Request, T) (Resolvable, error)")
+	}
+
+	// Convert parameters
+	wVal := reflect.ValueOf(w)
+	rVal := reflect.ValueOf(r)
+	vVal := reflect.ValueOf(v)
+
+	// Handle type conversion if needed
+	paramType := rt.In(2)
+	if !vVal.Type().AssignableTo(paramType) {
+		// Try pointer conversion
+		if paramType.Kind() == reflect.Ptr && vVal.Type() == paramType.Elem() {
+			vVal = vVal.Addr()
+		} else if vVal.Type().Kind() == reflect.Ptr && vVal.Type().Elem() == paramType {
+			vVal = vVal.Elem()
+		} else {
+			return nil, fmt.Errorf("value type %s is not assignable to resolver param type %s", vVal.Type(), paramType)
+		}
+	}
+
+	out := rv.Call([]reflect.Value{wVal, rVal, vVal})
+	if !out[1].IsNil() {
+		return nil, out[1].Interface().(error)
+	}
+
+	return out[0].Interface(), nil
 }
 
 // Helper to invoke a typed view func(u U) (templ.Component, error) with a payload of unknown static type.
@@ -189,12 +254,22 @@ func callView(view any, payload any) (templ.Component, error) {
 		return nil, fmt.Errorf("invalid view func signature; second return must be error")
 	}
 
-	in := reflect.ValueOf(payload)
-	if !in.IsValid() || !in.Type().AssignableTo(rt.In(0)) {
-		return nil, fmt.Errorf("payload type %s is not assignable to view param type %s", in.Type(), rt.In(0))
+	payloadVal := reflect.ValueOf(payload)
+	paramType := rt.In(0)
+
+	// Handle type conversion if needed
+	if !payloadVal.Type().AssignableTo(paramType) {
+		// Try pointer conversion
+		if paramType.Kind() == reflect.Ptr && payloadVal.Type() == paramType.Elem() {
+			payloadVal = payloadVal.Addr()
+		} else if payloadVal.Type().Kind() == reflect.Ptr && payloadVal.Type().Elem() == paramType {
+			payloadVal = payloadVal.Elem()
+		} else {
+			return nil, fmt.Errorf("payload type %s is not assignable to view param type %s", payloadVal.Type(), paramType)
+		}
 	}
 
-	out := rv.Call([]reflect.Value{in})
+	out := rv.Call([]reflect.Value{payloadVal})
 	if !out[1].IsNil() {
 		return nil, out[1].Interface().(error)
 	}
