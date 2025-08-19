@@ -8,7 +8,7 @@ package layout
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/asosick/iridium/view/page"
+import "github.com/asosick/iridium/view/layout/page"
 import tableComponent "github.com/asosick/iridium/view/components/table"
 import "github.com/asosick/iridium/core/driver"
 import "github.com/asosick/iridium/core/table"
