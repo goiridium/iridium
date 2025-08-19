@@ -1,6 +1,9 @@
 package bootstrap
 
 const (
+	// Actions
+	ActionView = "action::view"
+
 	// Error Pages
 	ErrorView                    = "view::error"
 	ErrorNotFoundView            = "view::not-found"
