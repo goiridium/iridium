@@ -2,7 +2,6 @@ package action
 
 import (
 	"github.com/a-h/templ"
-	"github.com/asosick/iridium/core/field"
 	"github.com/asosick/iridium/view/components/fields"
 )
 
@@ -11,10 +10,9 @@ type IConcreteAction interface {
 	GetSlug() string
 	GetIcon() string
 	GetLabel() string
-	Component() templ.Component
 }
 
-type ConcreteAction[Context any] struct {
+type ConcreteAction struct {
 	Name                 string
 	Label                string
 	Icon                 string
@@ -25,46 +23,31 @@ type ConcreteAction[Context any] struct {
 	Confirmation         string
 	Visible              bool
 	RequiresConfirmation bool
-	HandlerFunc          func(ctx *Context)
 	Attributes           templ.Attributes
-	button               *fields.Button
+	Button               *fields.Button
 }
 
-func NewConcreteAction[Context any](name string) *ConcreteAction[Context] {
-	return &ConcreteAction[Context]{
+func NewConcreteAction(name string) *ConcreteAction {
+	return &ConcreteAction{
 		Name:    name,
 		Label:   name,
 		Visible: true,
-		button:  fields.NewButton(name),
+		Button:  fields.NewButton(name),
 	}
 }
 
-func (a *ConcreteAction[Context]) GetName() string {
+func (a *ConcreteAction) GetName() string {
 	return a.Name
 }
 
-func (a *ConcreteAction[Context]) GetLabel() string {
+func (a *ConcreteAction) GetLabel() string {
 	return a.Label
 }
 
-func (a *ConcreteAction[Context]) GetIcon() string {
+func (a *ConcreteAction) GetIcon() string {
 	return a.Icon
 }
 
-func (a *ConcreteAction[Context]) GetSlug() string {
+func (a *ConcreteAction) GetSlug() string {
 	return a.Slug
-}
-
-func (a *ConcreteAction[Context]) Component() templ.Component {
-	a.button = &fields.Button{
-		BaseConcreteField: field.BaseConcreteField{
-			Name:       a.Name,
-			Label:      a.Label,
-			Attributes: a.Attributes,
-		},
-		Icon:  a.Icon,
-		Style: a.Style,
-	}
-
-	return a.button.Component()
 }

@@ -27,7 +27,7 @@ type ResolvableAction[Context any] struct {
 	style                    util.Resolvable[Context, fields.ButtonStyle]
 	visible                  util.Resolvable[Context, bool]
 	doesRequiresConfirmation util.Resolvable[Context, bool]
-	handlerFunc              func(ctx *Context)
+	HandlerFunc              func(ctx *Context)
 	RegisterFunc             func(w http.ResponseWriter, r *http.Request)
 	getContextFunc           func(w http.ResponseWriter, r *http.Request) *Context
 	//attributes               templ.Attributes
@@ -37,8 +37,7 @@ func (a *ResolvableAction[Context]) HandleRegisterFunc(w http.ResponseWriter, r 
 	a.RegisterFunc(w, r)
 }
 
-func (a *ResolvableAction[Context]) Resolve(w http.ResponseWriter, r *http.Request) IConcreteAction {
-	ctx := a.getContextFunc(w, r)
+func (a *ResolvableAction[Context]) Resolve(ctx *Context) IConcreteAction {
 	ca := &ConcreteAction[Context]{
 		Name:                 a.name,
 		Label:                a.label.Get(ctx),
@@ -49,7 +48,7 @@ func (a *ResolvableAction[Context]) Resolve(w http.ResponseWriter, r *http.Reque
 		Confirmation:         a.confirmation.Get(ctx),
 		Visible:              a.visible.Get(ctx),
 		RequiresConfirmation: a.doesRequiresConfirmation.Get(ctx),
-		HandlerFunc:          a.handlerFunc,
+		HandlerFunc:          a.HandlerFunc,
 	}
 	ca.Attributes = attributes.ActionAttributes(ca.Slug, ca.RequiresConfirmation, ca.Confirmation, r)
 	return ca

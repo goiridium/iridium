@@ -7,7 +7,6 @@ import (
 )
 
 func init() {
-
 	// Error Pages
 	bootstrap.RegisterNamedView[pages.ErrorPageData](bootstrap.ErrorView, func(u pages.ErrorPageData) (templ.Component, error) {
 		return pages.ErrorPage(u), nil
