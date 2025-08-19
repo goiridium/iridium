@@ -3,8 +3,10 @@ package middleware
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"github.com/a-h/templ"
 	"github.com/asosick/iridium/bootstrap"
+	"github.com/asosick/iridium/core/notification"
 	"github.com/asosick/iridium/view/layout"
 	"net/http"
 )
@@ -103,8 +105,12 @@ func ErrorPages(next http.Handler) http.Handler {
 
 func handleErrorPage(w http.ResponseWriter, r *http.Request, statusCode int, errorPage templ.Component) {
 	if r.Header.Get("HX-Request") == "true" {
-		// For HTMX requests, prefer redirect header only
-		w.Header().Set("HX-Redirect", "/error/"+http.StatusText(statusCode))
+		// If HX-Request, we'll notify the user of a failure.
+		notification.Notify(w, notification.NewNotification("Encountered an error").
+			SetPosition(notification.TopRight).
+			SetDescription(fmt.Sprintf("Error code of %d", statusCode)).
+			SetType(notification.Danger),
+		)
 		w.WriteHeader(statusCode)
 		return
 	}
