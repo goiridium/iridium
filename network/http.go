@@ -15,6 +15,10 @@ func GeneralRoutes(mux *http.ServeMux) {
 
 func DashboardRoute(p *panel.Panel, mux wrapper.Mux) {
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/" {
+			http.NotFound(w, r)
+			return
+		}
 		root := layout.AppRoot(p, page2.Dashboard())
 		root.Render(context.Background(), w)
 	})
