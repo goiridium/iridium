@@ -1,20 +1,22 @@
 package pages
 
-// ErrorPageData holds the information for displaying error pages
+import "github.com/asosick/iridium/bootstrap"
+
 type ErrorPageData struct {
 	StatusCode  string
 	Title       string
 	Description string
 }
 
+
 // Generic error page template that accepts error data
-templ ErrorPage(data ErrorPageData) {
+templ ErrorPage(e ErrorPageData) {
 	<div class="min-h-screen bg-gradient-to-br flex items-center justify-center p-4">
 		<div class="max-w-2xl w-full text-center">
 			<!-- Animated Status Code Number -->
 			<div class="relative mb-8">
 				<h1 class="text-8xl font-black select-none">
-					{ data.StatusCode }
+					{ e.StatusCode }
 				</h1>
 			</div>
 
@@ -22,10 +24,10 @@ templ ErrorPage(data ErrorPageData) {
 			<div class="space-y-6">
 				<div class="space-y-3">
 					<h2 class="text-2xl md:text-4xl font-bold text-slate-900 dark:text-slate-100">
-						{ data.Title }
+						{ e.Title }
 					</h2>
 					<p class="text-lg text-slate-600 dark:text-slate-400 max-w-md mx-auto">
-						{ data.Description }
+						{ e.Description }
 					</p>
 				</div>
 			</div>
@@ -37,49 +39,73 @@ templ ErrorPage(data ErrorPageData) {
 }
 
 templ NotFoundPage() {
-	@ErrorPage(ErrorPageData{
-		StatusCode:  "404",
-		Title:       "Page Not Found",
-		Description: "The page you're looking for doesn't exist or has been moved to another location.",
-	})
+    {{ comp, err := bootstrap.ResolveTypedView[ErrorPageData](bootstrap.ErrorView, ErrorPageData{
+    		StatusCode:  "404",
+    		Title:       "Page Not Found",
+    		Description: "The page you're looking for doesn't exist or has been moved to another location.",
+    })}}
+    if err != nil {
+        <p>Internal Server Error</p>
+    }
+    @comp
 }
 
 templ InternalServerErrorPage() {
-	@ErrorPage(ErrorPageData{
+    {{ comp, err := bootstrap.ResolveTypedView[ErrorPageData](bootstrap.ErrorView, ErrorPageData{
 		StatusCode:  "500",
 		Title:       "Internal Server Error",
 		Description: "Something went wrong on our end. Please try again later or contact support if the problem persists.",
-	})
+    })}}
+    if err != nil {
+        <p>Internal Server Error</p>
+    }
+    @comp
 }
 
 templ ForbiddenPage() {
-	@ErrorPage(ErrorPageData{
+    {{ comp, err := bootstrap.ResolveTypedView[ErrorPageData](bootstrap.ErrorView, ErrorPageData{
 		StatusCode:  "403",
 		Title:       "Access Forbidden",
 		Description: "You don't have permission to access this resource. Please check your credentials or contact an administrator.",
-	})
+    })}}
+    if err != nil {
+        <p>Internal Server Error</p>
+    }
+    @comp
 }
 
 templ UnauthorizedPage() {
-	@ErrorPage(ErrorPageData{
+    {{ comp, err := bootstrap.ResolveTypedView[ErrorPageData](bootstrap.ErrorView, ErrorPageData{
 		StatusCode:  "401",
 		Title:       "Unauthorized",
 		Description: "You need to be logged in to access this page. Please sign in and try again.",
-	})
+    })}}
+    if err != nil {
+        <p>Internal Server Error</p>
+    }
+    @comp
 }
 
 templ BadRequestPage() {
-	@ErrorPage(ErrorPageData{
-		StatusCode:  "400",
+    {{ comp, err := bootstrap.ResolveTypedView[ErrorPageData](bootstrap.ErrorView, ErrorPageData{
+	    StatusCode:  "400",
 		Title:       "Bad Request",
 		Description: "The request could not be understood or was missing required parameters. Please check your input and try again.",
-	})
+    })}}
+    if err != nil {
+        <p>Internal Server Error</p>
+    }
+    @comp
 }
 
 templ ServiceUnavailablePage() {
-	@ErrorPage(ErrorPageData{
-		StatusCode:  "503",
+    {{ comp, err := bootstrap.ResolveTypedView[ErrorPageData](bootstrap.ErrorView, ErrorPageData{
+        StatusCode:  "503",
 		Title:       "Service Unavailable",
 		Description: "The service is temporarily unavailable due to maintenance or high load. Please try again in a few minutes.",
-	})
+    })}}
+    if err != nil {
+        <p>Internal Server Error</p>
+    }
+    @comp
 }
