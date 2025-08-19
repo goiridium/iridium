@@ -15,9 +15,9 @@ type Input struct {
 	components.ConcreteInput
 }
 
-func NewInput(i *components.ConcreteInput) *Input {
+func NewInput(i components.ConcreteInput) *Input {
 	return &Input{
-		ConcreteInput: *i,
+		ConcreteInput: i,
 	}
 }
 
