@@ -5,7 +5,7 @@ const esbuild = require("esbuild");
 const outdir = "./static/assets/js";
 
 esbuild.build({
-    entryPoints: ["./scripts/app-entry.js"],
+    entryPoints: ["./scripts/iridium.js"],
     bundle: true,
     minify: true,
     sourcemap: false,
