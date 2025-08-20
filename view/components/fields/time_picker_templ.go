@@ -31,20 +31,19 @@ func TimePicker() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div x-data=\"{\n        time: ''\n        \n    }\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div x-data=\"{ datetime: '' }\" x-init=\"flatpickr($refs.input, {\n             dateFormat: 'Y-m-d H:i:s',\n             mode: 'range',\n             onChange: (selectedDates, dateStr) => datetime = dateStr\n         })\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = components.NewConcreteInput("time").
-			SetAttributes(map[string]any{
-				"x-model": "time",
-			}).
-			SetLabel("Time").
-			Component().Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = components.NewConcreteInput("datetime").SetPrefixIcon("calendar").SetSuffixIcon("clock").SetLabel("Date Range").SetAttributes(map[string]any{
+			"type":    "text",
+			"x-ref":   "input",
+			"x-model": "datetime",
+		}).Component().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<p x-text=\"time\"></p></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<p x-text=\"datetime\"></p></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
