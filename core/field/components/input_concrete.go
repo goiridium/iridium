@@ -4,6 +4,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/core/field"
+	"github.com/asosick/iridium/core/util"
 )
 
 type ConcreteInput struct {
@@ -79,5 +80,5 @@ func (i *ConcreteInput) SetLabel(label string) *ConcreteInput {
 }
 
 func (i *ConcreteInput) Component() templ.Component {
-	return unwrapComponent(bootstrap.ResolveTypedView[ConcreteInput](bootstrap.Input, i))
+	return util.UnwrapComponent(bootstrap.ResolveTypedView[ConcreteInput](bootstrap.Input, i))
 }

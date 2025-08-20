@@ -19,7 +19,7 @@ templ (cw *ChartWidget) Component() {
 	<script>
 		(function() {
 			function initChart() {
-				const chartId = "chart-" + { id };
+				const chartId = "chart-" + {{ cw.Slug }};
 				const canvas = document.getElementById(chartId);
 				if (!canvas) return;
 
@@ -36,8 +36,8 @@ templ (cw *ChartWidget) Component() {
 				}
 
 				// Get chart configuration from Go
-				const chartConfig = { templ.JSONString(cw.Data) };
-
+				const chartConfig = {{ cw.GetChartJSOptions() }};
+                console.log(chartConfig)
 				// Process any CSS variable references in the configuration
 				function processCSSVariables(obj) {
 					if (typeof obj === 'string' && obj.startsWith('var(--')) {
@@ -79,6 +79,7 @@ templ (cw *ChartWidget) Component() {
 				}
 
 				// Create the chart
+				console.log(processedConfig)
 				new Chart(ctx, processedConfig);
 			}
 

@@ -9,6 +9,7 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 import "github.com/asosick/iridium/view/widgets"
+import "github.com/asosick/iridium/core/widget/concrete"
 
 func Dashboard() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
@@ -40,6 +41,24 @@ func Dashboard() templ.Component {
 			return templ_7745c5c3_Err
 		}
 		templ_7745c5c3_Err = widgets.MetricChart("growth", "Growth", "$165,231", "+27.1% from last month", true).Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = concrete.NewConcreteChartWidget("whatever").
+			SetType("line").
+			SetData(map[string]any{
+				"datasets": []map[string]any{
+					{
+						"label": "Blog posts created",
+						"data":  []int{0, 10, 5, 2, 21, 32, 45, 74, 65, 45, 77, 89},
+					},
+				},
+				"labels": []string{
+					"Jan", "Feb", "Mar", "Apr", "May", "Jun",
+					"Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+				},
+			}).
+			Component().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
