@@ -4,6 +4,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/core/field"
+	"github.com/asosick/iridium/core/util"
 	"strings"
 )
 
@@ -104,5 +105,5 @@ func (b *Button) SetAttributes(attributes map[string]any) *Button {
 }
 
 func (b *Button) Component() templ.Component {
-	return unwrapComponent(bootstrap.ResolveTypedView[Button](bootstrap.Button, b))
+	return util.UnwrapComponent(bootstrap.ResolveTypedView[Button](bootstrap.Button, b))
 }

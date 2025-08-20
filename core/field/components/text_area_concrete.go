@@ -4,6 +4,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/core/field"
+	"github.com/asosick/iridium/core/util"
 )
 
 type ConcreteTextArea struct {
@@ -22,5 +23,5 @@ func NewConcreteTextArea() *ConcreteTextArea {
 
 // Setters
 func (cr *ConcreteTextArea) Component() templ.Component {
-	return unwrapComponent(bootstrap.ResolveTypedView[ConcreteTextArea](bootstrap.TextArea, cr))
+	return util.UnwrapComponent(bootstrap.ResolveTypedView[ConcreteTextArea](bootstrap.TextArea, cr))
 }

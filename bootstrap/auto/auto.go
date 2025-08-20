@@ -5,8 +5,10 @@ import (
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/bootstrap/defaults"
 	"github.com/asosick/iridium/core/field/components"
+	"github.com/asosick/iridium/core/widget/concrete"
 	viewComponents "github.com/asosick/iridium/view/components/fields"
 	"github.com/asosick/iridium/view/pages"
+	viewWidgets "github.com/asosick/iridium/view/widgets"
 )
 
 func init() {
@@ -28,6 +30,11 @@ func init() {
 	})
 	bootstrap.RegisterNamedView[components.ConcreteTextArea](bootstrap.TextArea, func(u components.ConcreteTextArea) (templ.Component, error) {
 		return viewComponents.NewTextArea(u).Component(), nil
+	})
+
+	// Widgets
+	bootstrap.RegisterNamedView[concrete.ConcreteChartWidget](bootstrap.ChartWidget, func(u concrete.ConcreteChartWidget) (templ.Component, error) {
+		return viewWidgets.NewChartWidget(u).Component(), nil
 	})
 
 	// Actions
