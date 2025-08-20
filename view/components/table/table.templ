@@ -352,7 +352,7 @@ templ (t *BaseTable) Component(){
                 </div>
 
                 if t.Table.HasOneSearchableField() {
-                    @components.NewResolvedInput("Search").
+                    @components.NewConcreteInput("Search").
                         SetPrefixIcon("search").
                         SetInline(true).
                         SetAttributes(map[string]any{
