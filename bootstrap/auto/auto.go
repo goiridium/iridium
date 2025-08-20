@@ -26,6 +26,9 @@ func init() {
 	bootstrap.RegisterNamedView[components.ConcreteDateTime](bootstrap.DateTimePicker, func(u components.ConcreteDateTime) (templ.Component, error) {
 		return viewComponents.NewDateTimePicker(u).Component(), nil
 	})
+	bootstrap.RegisterNamedView[components.ConcreteTextArea](bootstrap.TextArea, func(u components.ConcreteTextArea) (templ.Component, error) {
+		return viewComponents.NewTextArea(u).Component(), nil
+	})
 
 	// Actions
 	//defaults.RegisterActionResolvers()

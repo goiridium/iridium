@@ -7,6 +7,7 @@ const (
 	Radio          = "field::radio"
 	Select         = "field::select"
 	DateTimePicker = "field::datetime-picker"
+	TextArea       = "field::textarea"
 
 	// Actions
 	ActionView = "action::view"
