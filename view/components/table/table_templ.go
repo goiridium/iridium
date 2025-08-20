@@ -66,7 +66,7 @@ func (t *BaseTable) Component() templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if t.Table.HasOneSearchableField() {
-			templ_7745c5c3_Err = components.NewResolvedInput("Search").
+			templ_7745c5c3_Err = components.NewConcreteInput("Search").
 				SetPrefixIcon("search").
 				SetInline(true).
 				SetAttributes(map[string]any{

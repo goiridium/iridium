@@ -16,7 +16,7 @@ type ConcreteInput struct {
 	PrefixIcon   string
 }
 
-func NewResolvedInput(name string) *ConcreteInput {
+func NewConcreteInput(name string) *ConcreteInput {
 	return &ConcreteInput{
 		BaseConcreteFormField: field.BaseConcreteFormField{
 			BaseConcreteField: field.BaseConcreteField{

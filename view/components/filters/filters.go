@@ -9,7 +9,7 @@ import (
 
 func NewFilter(name string) *filter.Filter {
 	return &filter.Filter{
-		Field: components.NewResolvedInput(name).
+		Field: components.NewConcreteInput(name).
 			SetLabel("Filter").
 			SetInline(true).
 			SetAttributes(map[string]any{

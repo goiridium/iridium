@@ -1,0 +1,20 @@
+package fields
+
+import "github.com/asosick/iridium/core/field/components"
+
+
+templ TimePicker() {
+    <div x-data="{
+        time: ''
+        
+    }">
+        @components.NewConcreteInput("time").
+           SetAttributes(map[string]any{
+                "x-model": "time",
+            }).
+            SetLabel("Time").
+            Component()
+        <p x-text="time"></p>
+    </div>
+
+}

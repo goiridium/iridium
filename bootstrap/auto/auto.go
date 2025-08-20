@@ -23,6 +23,9 @@ func init() {
 	bootstrap.RegisterNamedView[components.ConcreteRadio](bootstrap.Radio, func(u components.ConcreteRadio) (templ.Component, error) {
 		return viewComponents.NewRadio(u).Component(), nil
 	})
+	bootstrap.RegisterNamedView[components.ConcreteDateTime](bootstrap.DateTimePicker, func(u components.ConcreteDateTime) (templ.Component, error) {
+		return viewComponents.NewDateTimePicker(u).Component(), nil
+	})
 
 	// Actions
 	//defaults.RegisterActionResolvers()
