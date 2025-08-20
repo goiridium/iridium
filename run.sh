@@ -12,7 +12,7 @@ for port in 3333 7331; do
 done
 
 # Start Tailwind watcher
-npx @tailwindcss/cli --input ./static/core.css --output ./static/core-compiled.css --watch &
+npx @tailwindcss/cli --input ./static/core.css --output ./static/assets/css/core.css --watch &
 # Capture the Tailwind process ID
 TAILWIND_PID=$!
 

@@ -4,13 +4,15 @@ import (
 	"context"
 	"github.com/asosick/iridium/core/panel"
 	"github.com/asosick/iridium/network/wrapper"
+	"github.com/asosick/iridium/static"
 	"github.com/asosick/iridium/view/layout"
 	page2 "github.com/asosick/iridium/view/pages"
 	"net/http"
 )
 
 func GeneralRoutes(mux *http.ServeMux) {
-	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("./static"))))
+	fs := http.FS(static.FS)
+	mux.Handle("/static/assets/", http.StripPrefix("/static/", http.FileServer(fs)))
 }
 
 func DashboardRoute(p *panel.Panel, mux wrapper.Mux) {
