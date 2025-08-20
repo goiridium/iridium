@@ -17,5 +17,6 @@ templ GeneralPageComponent() {
         <p>Hello World!</p>
          @fields.NewSelect("Hello").Options(map[string]string{"Hello": "Hello", "World" : "World"}).Component()
          @radio.Component()
+         @components.NewConcreteDateTime().Component()
     </div>
 }
