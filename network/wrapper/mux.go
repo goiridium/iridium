@@ -1,7 +1,7 @@
 package wrapper
 
 import (
-	"fmt"
+	"github.com/asosick/iridium/core/logger"
 	"net/http"
 )
 
@@ -42,12 +42,12 @@ func (pm *PanelMux) SubMux() *http.ServeMux {
 }
 
 func (pm *PanelMux) Handle(path string, handler http.Handler) {
-	fmt.Println("Registering route: " + pm.routePrefix + path)
+	logger.Debug("Registering route: %s", pm.routePrefix+path)
 	pm.subMux.Handle(path, handler)
 }
 
 func (pm *PanelMux) HandleFunc(path string, fn func(http.ResponseWriter, *http.Request)) {
-	fmt.Println("Registering route: " + pm.routePrefix + path)
+	logger.Debug("Registering route: %s", pm.routePrefix+path)
 	pm.subMux.HandleFunc(path, fn)
 }
 

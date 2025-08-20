@@ -3,6 +3,7 @@ package core
 import (
 	"errors"
 	"fmt"
+	"github.com/asosick/iridium/core/logger"
 	"github.com/asosick/iridium/core/registry"
 	"github.com/asosick/iridium/network"
 	"net/http"
@@ -31,9 +32,9 @@ func Serve(mux *http.ServeMux) {
 	printStartupBanner()
 	err := http.ListenAndServe(":3333", mux)
 	if errors.Is(err, http.ErrServerClosed) {
-		fmt.Printf("server closed\n")
+		logger.Debug("server closed\n")
 	} else if err != nil {
-		fmt.Printf("error starting server: %s\n", err)
+		logger.Error("error starting server: %s\n", err)
 		os.Exit(1)
 	}
 }
