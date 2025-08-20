@@ -8,7 +8,6 @@ import (
 	_ "github.com/asosick/iridium/bootstrap/auto"
 	"github.com/asosick/iridium/core"
 	"github.com/asosick/iridium/core/driver/database"
-	"github.com/asosick/iridium/core/logger"
 	"github.com/asosick/iridium/core/registry"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
@@ -25,7 +24,6 @@ func main() {
 	).RegisterExternalPages(
 		app.NewLoginPage(),
 	)
-	logger.SetLevel(logger.LevelDebug)
 	core.InitAndServe(mux, iridiumRegistry)
 }
 
