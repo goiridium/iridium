@@ -18,10 +18,5 @@ templ GeneralPageComponent() {
          @fields.NewSelect("Hello").Options(map[string]string{"Hello": "Hello", "World" : "World"}).Component()
          @radio.Component()
          @components.NewConcreteDateTime().Component()
-         <div id="flatpickr"></div>
-         <script defer>
-         // Otherwise, selectors are also supported
-         flatpickr("#flatpickr", {});
-         </script>
     </div>
 }

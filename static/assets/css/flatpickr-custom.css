@@ -1,0 +1,346 @@
+/*
+=================================================================================================
+  FLATPICKR STYLES - SHADCN THEME
+=================================================================================================
+  Description: A refactored version of the flatpickr stylesheet to match the provided
+               shadcn/ui theme variables for colors, borders, and radii.
+  Version: 1.0
+=================================================================================================
+*/
+
+/*====== Main Calendar Container ======*/
+.flatpickr-calendar {
+    /* Sizing & Display */
+    width: 20rem;
+    min-width: 320px;
+    display: none;
+    opacity: 0;
+    padding: 0.75rem; /* 12px */
+
+    /* Positioning */
+    position: absolute;
+    z-index: 99999;
+
+    /* Theming */
+    background: var(--popover);
+    color: var(--popover-foreground);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+
+    /* Misc */
+    font-size: 0.875rem; /* 14px */
+    line-height: 1.5;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+/*====== Visibility States ======*/
+.flatpickr-calendar.open {
+    opacity: 1;
+    display: inline-block;
+}
+
+.flatpickr-calendar.inline {
+    display: block;
+    position: relative;
+}
+
+/* Remove default arrows */
+.flatpickr-calendar:before,
+.flatpickr-calendar:after {
+    display: none;
+}
+
+/*====== Month Navigation ======*/
+.flatpickr-months {
+    display: flex;
+    align-items: center;
+    padding: 0.5rem 0;
+    position: relative;
+}
+
+.flatpickr-month {
+    flex: 1;
+    text-align: center;
+}
+
+.flatpickr-prev-month,
+.flatpickr-next-month {
+    /* Positioning & Sizing */
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 2rem; /* 32px */
+    width: 2rem; /* 32px */
+
+    /* Theming */
+    border-radius: var(--radius-md);
+    color: var(--popover-foreground);
+    fill: currentColor;
+    cursor: pointer;
+    transition: background-color 0.15s ease-in-out;
+}
+
+.flatpickr-prev-month:hover,
+.flatpickr-next-month:hover {
+    background: var(--accent);
+    color: var(--accent-foreground);
+}
+
+.flatpickr-prev-month {
+    left: 0;
+}
+.flatpickr-next-month {
+    right: 0;
+}
+
+.flatpickr-prev-month.flatpickr-disabled,
+.flatpickr-next-month.flatpickr-disabled {
+    display: none;
+}
+
+.flatpickr-prev-month svg,
+.flatpickr-next-month svg {
+    width: 1rem; /* 16px */
+    height: 1rem; /* 16px */
+}
+
+/*====== Current Month & Year Display ======*/
+.flatpickr-current-month {
+    font-size: 1rem; /* 16px */
+    line-height: inherit;
+    font-weight: 500;
+    color: var(--popover-foreground);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem; /* 4px */
+}
+
+.flatpickr-current-month .flatpickr-monthDropdown-months,
+.flatpickr-current-month input.cur-year {
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    color: inherit;
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 0.25rem 0.5rem;
+    cursor: pointer;
+    box-sizing: border-box;
+}
+
+.flatpickr-current-month .flatpickr-monthDropdown-months:hover,
+.flatpickr-current-month input.cur-year:hover {
+    background: var(--accent);
+}
+
+.flatpickr-current-month input.cur-year {
+    width: 5ch;
+}
+
+/* Remove num input arrows */
+.numInputWrapper span {
+    display: none;
+}
+
+/*====== Weekdays ======*/
+.flatpickr-weekdays {
+    display: flex;
+    width: 100%;
+    height: 2.5rem; /* 40px */
+    align-items: center;
+    margin-top: 0.5rem;
+}
+
+.flatpickr-weekdaycontainer {
+    display: flex;
+    flex: 1;
+}
+
+span.flatpickr-weekday {
+    flex: 1;
+    display: block;
+    font-size: 0.8rem; /* 12.8px */
+    font-weight: 500;
+    color: var(--muted-foreground);
+    text-align: center;
+}
+
+/*====== Days Container ======*/
+.flatpickr-days {
+    width: 100%;
+    position: relative;
+    overflow: hidden;
+}
+
+.dayContainer {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-around;
+    box-sizing: border-box;
+}
+
+/*====== Individual Day ======*/
+.flatpickr-day {
+    /* Sizing */
+    flex-basis: 14.2857143%;
+    width: 14.2857143%;
+    max-width: 2.5rem; /* 40px */
+    height: 2.5rem; /* 40px */
+    line-height: 2.5rem; /* 40px */
+    margin: 0;
+
+    /* Theming */
+    background: none;
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    color: var(--popover-foreground);
+    font-weight: 400;
+    cursor: pointer;
+
+    /* Misc */
+    display: inline-block;
+    position: relative;
+    text-align: center;
+    box-sizing: border-box;
+    transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+
+/*== Day States ==*/
+
+/* Hover / Focus */
+.flatpickr-day:hover,
+.flatpickr-day:focus {
+    outline: 0;
+    background: var(--accent);
+    color: var(--accent-foreground);
+    border-color: var(--accent);
+}
+
+/* Today */
+.flatpickr-day.today {
+    border-color: var(--primary);
+}
+.flatpickr-day.today:hover,
+.flatpickr-day.today:focus {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    border-color: var(--primary);
+}
+
+/* Selected / Range Start / Range End */
+.flatpickr-day.selected,
+.flatpickr-day.startRange,
+.flatpickr-day.endRange {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    border-color: var(--primary);
+    box-shadow: none;
+}
+
+/* Date inside a selected range */
+.flatpickr-day.inRange {
+    background: var(--accent);
+    border-color: var(--accent);
+    box-shadow: none;
+    border-radius: 0;
+}
+
+/* Combine states for consistency */
+.flatpickr-day.selected.inRange,
+.flatpickr-day.startRange.inRange,
+.flatpickr-day.endRange.inRange,
+.flatpickr-day.today.inRange {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-foreground);
+}
+
+/* Re-apply primary styles for selected dates within a range */
+.flatpickr-day.selected,
+.flatpickr-day.startRange,
+.flatpickr-day.endRange {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    border-color: var(--primary);
+}
+
+/* Handle radius for range selections */
+.flatpickr-day.startRange { border-radius: var(--radius-md) 0 0 var(--radius-md); }
+.flatpickr-day.endRange { border-radius: 0 var(--radius-md) var(--radius-md) 0; }
+.flatpickr-day.startRange.endRange { border-radius: var(--radius-md); } /* single day range */
+
+
+/* Disabled / Not in current month */
+.flatpickr-day.prevMonthDay,
+.flatpickr-day.nextMonthDay,
+.flatpickr-day.notAllowed {
+    color: var(--muted-foreground);
+    cursor: default;
+}
+
+.flatpickr-day.flatpickr-disabled {
+    cursor: not-allowed;
+    color: var(--muted-foreground);
+    opacity: 0.5;
+    background: transparent;
+    border-color: transparent;
+}
+
+
+/*====== Time Picker ======*/
+.flatpickr-time {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 2.5rem; /* 40px */
+    max-height: 2.5rem; /* 40px */
+    border-top: 1px solid var(--border);
+    box-sizing: content-box;
+}
+
+.flatpickr-time .numInputWrapper {
+    flex: 1;
+    height: 100%;
+}
+
+.flatpickr-time input,
+.flatpickr-time .flatpickr-am-pm {
+    height: 100%;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-sm);
+    color: var(--popover-foreground);
+    font-size: 0.875rem; /* 14px */
+    text-align: center;
+    padding: 0.25rem;
+    box-sizing: border-box;
+}
+
+.flatpickr-time input:focus,
+.flatpickr-time .flatpickr-am-pm:focus,
+.flatpickr-time input:hover,
+.flatpickr-time .flatpickr-am-pm:hover {
+    outline: 0;
+    background: var(--accent);
+}
+
+.flatpickr-time .flatpickr-time-separator {
+    color: var(--popover-foreground);
+    font-weight: 500;
+    padding: 0 0.25rem;
+}
+
+.flatpickr-time .flatpickr-am-pm {
+    cursor: pointer;
+    font-weight: 400;
+    width: 3.5rem;
+}
