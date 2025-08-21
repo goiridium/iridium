@@ -20,7 +20,7 @@ func NewGeneralPage() *GeneralPage {
 }
 
 func (gp *GeneralPage) RegisterRoutes(mux wrapper.Mux) {
-	//for _, w := range gp.Widgets {
+	//for _, w := range gp.HeaderWidgets {
 	//	w.RegisterRoutes(mux)
 	//}
 

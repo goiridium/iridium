@@ -34,7 +34,7 @@ func init() {
 		return viewComponents.NewTextArea(u).Component(), nil
 	})
 
-	// Widgets
+	// HeaderWidgets
 	bootstrap.RegisterNamedView[concrete.ConcreteChartWidget](bootstrap.ChartWidget, func(u concrete.ConcreteChartWidget) (templ.Component, error) {
 		return viewWidgets.NewChartWidget(u).Component(), nil
 	})
@@ -42,6 +42,12 @@ func init() {
 	// Actions
 	//defaults.RegisterActionResolvers()
 	defaults.RegisterActionViews()
+
+	//#######//
+	// Pages //
+	//#######//
+	// Pages
+	//bootstrap.RegisterNamedView(page.FormPage[T])
 
 	// Error Pages
 	bootstrap.RegisterNamedView[pages.ErrorPageData](bootstrap.ErrorView, func(u pages.ErrorPageData) (templ.Component, error) {

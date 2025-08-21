@@ -28,7 +28,7 @@ func (fp *TablePage[T]) ResolveActions(w http.ResponseWriter, r *http.Request) [
 
 func (fp *TablePage[T]) ResolveWidgets(w http.ResponseWriter, r *http.Request) []templ.Component {
 	var widgets = make([]templ.Component, 0)
-	for _, wid := range fp.Widgets {
+	for _, wid := range fp.HeaderWidgets {
 		widgets = append(widgets, wid.Component(w, r))
 	}
 	return widgets
@@ -42,7 +42,16 @@ func (fp *TablePage[T]) RegisterRoutes(mux wrapper.Mux) {
 
 	networkTable.RegisterRoutes[T](fp.Table, mux)
 	mux.HandleFunc(fp.Slug, func(w http.ResponseWriter, r *http.Request) {
-		err := page.CrudContentPage(fp.Name, "", fp.ResolveActions(w, r), networkTable.Component[T](fp.Table, w, r), fp.ResolveWidgets(w, r)).Render(r.Context(), w)
+		config := page.CRUDPageWrapper{
+			Title:          fp.Name,
+			Description:    "My Description",
+			HasBreadCrumbs: false,
+			Actions:        nil,
+			HeaderWidgets:  nil,
+			FooterWidgets:  nil,
+		}
+		contentPage := page.NewCrudContentPage(config, networkTable.Component[T](fp.Table, w, r))
+		err := contentPage.Component().Render(r.Context(), w)
 		if err != nil {
 			http.Error(w, "Could not view page", 500)
 			return
