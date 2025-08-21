@@ -2,8 +2,9 @@ package bootstrap
 
 const (
 	// Pages
-	BasePanelPage = "page::base"
-	PagePanelForm = "page::panel:form"
+	BasePanelPage  = "page::base"
+	PagePanelForm  = "page::panel:form"
+	PagePanelTable = "page::panel:table"
 
 	// Form
 	FormViewBase = "table::view:base"

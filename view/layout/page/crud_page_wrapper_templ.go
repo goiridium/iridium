@@ -8,16 +8,10 @@ package page
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/asosick/iridium/core/action"
-import "github.com/asosick/iridium/core/widget"
+import "github.com/asosick/iridium/core/page"
 
 type CRUDPageWrapper struct {
-	Title          string
-	Description    string
-	HasBreadCrumbs bool
-	Actions        []action.IConcreteAction
-	HeaderWidgets  []widget.Widget
-	FooterWidgets  []widget.Widget
+	page.ConcretePanelPage
 }
 
 func (cpw *CRUDPageWrapper) Component() templ.Component {
@@ -68,9 +62,9 @@ func (cpw *CRUDPageWrapper) Component() templ.Component {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var4 string
-		templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(cpw.Title)
+		templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(cpw.Name)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/layout/page/crud_page_wrapper.templ`, Line: 20, Col: 98}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/layout/page/crud_page_wrapper.templ`, Line: 14, Col: 97}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
 		if templ_7745c5c3_Err != nil {
@@ -83,7 +77,7 @@ func (cpw *CRUDPageWrapper) Component() templ.Component {
 		var templ_7745c5c3_Var5 string
 		templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(cpw.Description)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/layout/page/crud_page_wrapper.templ`, Line: 21, Col: 77}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/layout/page/crud_page_wrapper.templ`, Line: 15, Col: 77}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
 		if templ_7745c5c3_Err != nil {
@@ -93,7 +87,7 @@ func (cpw *CRUDPageWrapper) Component() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		for _, action := range cpw.Actions {
+		for _, action := range cpw.HeaderActions {
 			templ_7745c5c3_Err = action.Component().Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err

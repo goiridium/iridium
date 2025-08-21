@@ -1,15 +1,9 @@
 package page
 
-import "github.com/asosick/iridium/core/action"
-import "github.com/asosick/iridium/core/widget"
+import "github.com/asosick/iridium/core/page"
 
 type CRUDPageWrapper struct{
-    Title string
-    Description string
-    HasBreadCrumbs bool
-    Actions []action.IConcreteAction
-    HeaderWidgets []widget.Widget
-    FooterWidgets []widget.Widget
+    page.ConcretePanelPage
 }
 
 templ (cpw *CRUDPageWrapper) Component(){
@@ -17,11 +11,11 @@ templ (cpw *CRUDPageWrapper) Component(){
         <div class={"max-w-screen-xxl mx-auto"}>
             <header class="flex flex-row items-center justify-between">
                 <div class="flex flex-col ">
-                    <h1 class="text-2xl font-bold tracking-tight sm:text-lg md:text-xl">{cpw.Title}</h1>
+                    <h1 class="text-2xl font-bold tracking-tight sm:text-lg md:text-xl">{cpw.Name}</h1>
                     <p class="text-sm text-muted-foreground">{cpw.Description}</p>
                 </div>
                 <div class="flex gap-2">
-                    for _, action := range cpw.Actions {
+                    for _, action := range cpw.HeaderActions {
                         @action.Component()
                     }
                 </div>

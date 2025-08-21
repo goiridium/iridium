@@ -42,3 +42,7 @@ func (p *BasePanelPage) GetHeaderWidgets() []widget.Widget {
 }
 
 func (p *BasePanelPage) GetIcon() string { return p.Icon }
+
+func (p *BasePanelPage) GetHeaderActions() []action.IResolvableAction {
+	return p.HeaderActions
+}

@@ -4,6 +4,7 @@ const (
 	// Page
 	BasePanelPageResolver = "page::resolver:base"
 	FormPageResolver      = "page::resolver:form"
+	TablePageResolver     = "page::resolver:table"
 
 	// Form
 	FormResolver       = "table::resolver:list"

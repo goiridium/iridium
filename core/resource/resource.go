@@ -9,6 +9,7 @@ import (
 	"github.com/asosick/iridium/core/form"
 	"github.com/asosick/iridium/core/page"
 	form2 "github.com/asosick/iridium/core/page/form"
+	table2 "github.com/asosick/iridium/core/page/table"
 	"github.com/asosick/iridium/core/table"
 	"github.com/asosick/iridium/core/widget"
 	"github.com/asosick/iridium/network/wrapper"
@@ -106,8 +107,8 @@ func (r *BaseResource[T]) NewResourceFormPage(name string, operation enum.FormOp
 	}
 }
 
-func (r *BaseResource[T]) NewResourceListPage(name string, slug string) *page.TablePage[T] {
-	return &page.TablePage[T]{
+func (r *BaseResource[T]) NewResourceListPage(name string, slug string) *table2.TablePage[T] {
+	return &table2.TablePage[T]{
 		BasePanelPage: page.BasePanelPage{
 			BasePage: page.BasePage{
 				Name: name,

@@ -6,8 +6,8 @@ import (
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/enum"
 	"github.com/asosick/iridium/core/notification"
-	"github.com/asosick/iridium/core/page"
 	"github.com/asosick/iridium/core/page/form"
+	"github.com/asosick/iridium/core/page/table"
 	"net/http"
 	"net/url"
 )
@@ -96,6 +96,6 @@ func (r *BaseResource[T]) NewViewPage() *form.FormPage[T] {
 	)
 }
 
-func (r *BaseResource[T]) NewListPage() *page.TablePage[T] {
+func (r *BaseResource[T]) NewListPage() *table.TablePage[T] {
 	return r.NewResourceListPage("List", r.GetSlug())
 }
