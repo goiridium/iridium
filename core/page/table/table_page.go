@@ -16,6 +16,9 @@ type TablePage[T any] struct {
 	Table table.ResolvableTable[T]
 }
 
+// How we resolve actions & widgets should change. Take a look at how to do this using the bootstrapper instead
+// of hardcoding it right into the page implementation. They should be decoupled since they are not related..
+
 func (fp *TablePage[T]) ResolveActions(w http.ResponseWriter, r *http.Request) []action.IConcreteAction {
 	var actions []action.IConcreteAction
 	for _, a := range fp.HeaderActions {
