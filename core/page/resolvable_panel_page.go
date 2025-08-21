@@ -9,7 +9,8 @@ import (
 type PanelPage interface {
 	Page
 	GetIcon() string
-	GetWidgets() []widget.Widget
+	GetHeaderActions() []action.IResolvableAction
+	GetHeaderWidgets() []widget.Widget
 	RegisterRoutes(mux wrapper.Mux)
 }
 
@@ -17,7 +18,7 @@ type BasePanelPage struct {
 	BasePage
 	Description    string
 	HasBreadCrumbs bool
-	HeaderActions  []action.IConcreteAction
+	HeaderActions  []action.IResolvableAction
 	Icon           string
 	HeaderWidgets  []widget.Widget
 }
@@ -36,8 +37,8 @@ func (p *BasePanelPage) GetWidgets() []widget.Widget {
 	return p.HeaderWidgets
 }
 
-func (p *BasePanelPage) SetWidgets(widgets ...widget.Widget) *BasePanelPage {
-	p.HeaderWidgets = widgets
-	return p
+func (p *BasePanelPage) GetHeaderWidgets() []widget.Widget {
+	return p.HeaderWidgets
 }
+
 func (p *BasePanelPage) GetIcon() string { return p.Icon }

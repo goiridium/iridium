@@ -2,8 +2,6 @@ package form
 
 import (
 	"github.com/asosick/iridium/bootstrap"
-	"github.com/asosick/iridium/core/action"
-	"github.com/asosick/iridium/core/driver"
 	"github.com/asosick/iridium/core/form"
 	page2 "github.com/asosick/iridium/core/page"
 	networkForm "github.com/asosick/iridium/network/core/form"
@@ -13,19 +11,17 @@ import (
 
 type FormPage[T any] struct {
 	page2.BasePanelPage
-	Form    form.ConcreteForm[T]
-	Actions []action.ResolvableAction[T]
-	Driver  driver.Driver[T]
+	Form form.ConcreteForm[T]
 }
 
-// TODO - These actions should be resolved a different way. Via bootstrap probably!
-func (fp *FormPage[T]) ResolveActions(w http.ResponseWriter, r *http.Request) []action.IConcreteAction {
-	var actions []action.IConcreteAction
-	for _, a := range fp.Actions {
-		actions = append(actions, a.Resolve(w, r))
-	}
-	return actions
-}
+//// TODO - These actions should be resolved a different way. Via bootstrap probably!
+//func (fp *FormPage[T]) ResolveActions(w http.ResponseWriter, r *http.Request) []action.IConcreteAction {
+//	var actions []action.IConcreteAction
+//	for _, a := range fp.Actions {
+//		actions = append(actions, a.Resolve(w, r))
+//	}
+//	return actions
+//}
 
 func (fp *FormPage[T]) RegisterRoutes(mux wrapper.Mux) {
 	networkForm.RegisterRoutes[T](&fp.Form, mux)
