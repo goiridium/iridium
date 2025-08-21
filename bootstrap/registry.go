@@ -119,6 +119,29 @@ func findView(typ reflect.Type, name string) (any, bool) {
 	return view, ok
 }
 
+func ResolveToConcrete[T any, M any](w http.ResponseWriter, r *http.Request, resolverName string, v T) (*M, error) {
+	ensureNamed()
+
+	// Get the actual type of the value passed in
+	actualType := reflect.TypeOf(v)
+
+	// 1) Lookup resolver by (actualType, resolverName)
+	resolver, ok := findResolver(actualType, resolverName)
+	if !ok {
+		return nil, fmt.Errorf("no named resolver registered for type %s with name %q", actualType.String(), resolverName)
+	}
+
+	// 2) Execute resolver - we need to handle the type conversion carefully
+	resolved, err := callResolver(resolver, w, r, v)
+	if err != nil {
+		return nil, err
+	}
+	if resolved == nil {
+		return nil, fmt.Errorf("resolver %s/%q returned nil Resolvable", actualType.String(), resolverName)
+	}
+	return resolved.(*M), nil
+}
+
 // ResolveToComponent performs resolution using the named resolver for T, then renders
 // using the named view for the concrete resolved model type returned by the resolver.
 func ResolveToComponent[T any](w http.ResponseWriter, r *http.Request, resolverName string, viewName string, v T) (templ.Component, error) {

@@ -3,6 +3,7 @@ package bootstrap
 const (
 	// Widgets
 	ChartWidget = "widget::chart"
+	TableWidget = "widget::table"
 
 	//Fields
 	Button         = "field::button"

@@ -1,7 +1,10 @@
 package widget
 
+import "github.com/asosick/iridium/network/wrapper"
+
 type Widget interface {
 	GetSlug() string
+	RegisterRoutes(wrapper.Mux)
 }
 
 type BaseWidget struct {
