@@ -1,6 +1,7 @@
 package resource
 
 import (
+	appWidget "github.com/asosick/iridium/app/widget"
 	"github.com/asosick/iridium/core/action"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/driver"
@@ -8,6 +9,7 @@ import (
 	"github.com/asosick/iridium/core/form"
 	"github.com/asosick/iridium/core/page"
 	"github.com/asosick/iridium/core/table"
+	"github.com/asosick/iridium/core/widget"
 	"github.com/asosick/iridium/network/wrapper"
 	"net/http"
 	"net/url"
@@ -109,6 +111,9 @@ func (r *BaseResource[T]) NewResourceListPage(name string, slug string) *page.Ta
 			BasePage: page.BasePage{
 				Name: name,
 				Slug: slug,
+			},
+			Widgets: []widget.Widget{
+				appWidget.NewTableWidget(),
 			},
 		},
 		Table: r.table,

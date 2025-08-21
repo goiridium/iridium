@@ -20,6 +20,10 @@ func NewGeneralPage() *GeneralPage {
 }
 
 func (gp *GeneralPage) RegisterRoutes(mux wrapper.Mux) {
+	//for _, w := range gp.Widgets {
+	//	w.RegisterRoutes(mux)
+	//}
+
 	mux.HandleFunc(gp.GetSlug(), func(writer http.ResponseWriter, request *http.Request) {
 		GeneralPageComponent().Render(request.Context(), writer)
 	})

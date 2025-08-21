@@ -5,15 +5,11 @@ import (
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/table"
-	"github.com/asosick/iridium/core/util"
 	"github.com/asosick/iridium/core/widget/concrete"
 	"github.com/asosick/iridium/network/wrapper"
+	"github.com/asosick/iridium/view/utils"
+	"net/http"
 )
-
-type TableWidgetInstance[M any] struct {
-	ConcreteWidget concrete.ConcreteWidget
-	Table          table.InstanceTable
-}
 
 type ResolvableTableWidget[M any] struct {
 	ResolvableWidget
@@ -36,8 +32,13 @@ func (rw *ResolvableTableWidget[M]) Resolve(ctx *context.WidgetContext) *concret
 	}
 }
 
-func (rw *TableWidgetInstance[M]) Component() templ.Component {
-	return util.UnwrapComponent(bootstrap.ResolveTypedView[TableWidgetInstance[M]](bootstrap.TableWidget, rw))
+func (rw *ResolvableTableWidget[M]) Component(w http.ResponseWriter, r *http.Request) templ.Component {
+	comp, err := bootstrap.ResolveToComponent(w, r, bootstrap.TableWidgetResolver, bootstrap.TableWidget, rw)
+	if err != nil {
+		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+		return utils.RenderingError()
+	}
+	return comp
 }
 
 func (rw *ResolvableTableWidget[M]) RegisterRoutes(mux wrapper.Mux) {

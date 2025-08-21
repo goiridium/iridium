@@ -120,8 +120,9 @@ func findView(typ reflect.Type, name string) (any, bool) {
 	return view, ok
 }
 
-func ResolveToConcrete[T any, M any](w http.ResponseWriter, r *http.Request, resolverName string, v T) (*M, error) {
+func ResolveToConcrete[T any, M any](w http.ResponseWriter, r *http.Request, resolverName string, v T) (M, error) {
 	ensureNamed()
+	var zero M
 
 	// Get the actual type of the value passed in
 	actualType := reflect.TypeOf(v)
@@ -131,20 +132,41 @@ func ResolveToConcrete[T any, M any](w http.ResponseWriter, r *http.Request, res
 	if !ok {
 		msg := fmt.Sprintf("no named resolver registered for type %s with name %q", actualType.String(), resolverName)
 		logger.Error(msg)
-		return nil, fmt.Errorf(msg)
+		return zero, fmt.Errorf(msg)
 	}
 
 	// 2) Execute resolver - we need to handle the type conversion carefully
 	resolved, err := callResolver(resolver, w, r, v)
 	if err != nil {
-		return nil, err
+		return zero, err
 	}
 	if resolved == nil {
 		msg := fmt.Sprintf("resolver %s/%q returned nil Resolvable", actualType.String(), resolverName)
 		logger.Error(msg)
-		return nil, fmt.Errorf(msg)
+		return zero, fmt.Errorf(msg)
 	}
-	return resolved.(*M), nil
+	payloadFactory, ok := resolved.(ResolvableFunc)
+	if !ok {
+		// Support direct inline func without the type name, just in case
+		if pf, ok2 := any(resolved).(func(http.ResponseWriter, *http.Request) (any, error)); ok2 {
+			payloadFactory = pf
+		} else {
+			msg := fmt.Sprintf("resolver %s/%q returned value that is not a ResolvableFunc", actualType.String(), resolverName)
+			logger.Error(msg)
+			return zero, fmt.Errorf(msg)
+		}
+	}
+
+	payload, err := payloadFactory(w, r)
+	if err != nil {
+		return zero, err
+	}
+	if payload == nil {
+		msg := fmt.Sprintf("resolver %s/%q returned a nil payload", actualType.String(), resolverName)
+		logger.Error(msg)
+		return zero, fmt.Errorf(msg)
+	}
+	return payload.(M), nil
 }
 
 // ResolveToComponent performs resolution using the named resolver for T, then renders

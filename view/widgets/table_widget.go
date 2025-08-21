@@ -4,12 +4,12 @@ import (
 	"github.com/asosick/iridium/core/widget/resolvable"
 )
 
-type TableWidget[T any] struct {
-	resolvable.TableWidgetInstance[T]
+type TableWidget struct {
+	resolvable.TableWidgetInstance
 }
 
-func NewTableWidget[T any](u resolvable.TableWidgetInstance[T]) *TableWidget[T] {
-	return &TableWidget[T]{
+func NewTableWidget(u resolvable.TableWidgetInstance) *TableWidget {
+	return &TableWidget{
 		TableWidgetInstance: u,
 	}
 }

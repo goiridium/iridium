@@ -19,7 +19,7 @@ func NewUserResource() UserResource {
 	r := Resource("Users").
 		SetDriver(gormDriver).
 		SetIcon("users").
-		SetTable(*userResourceTable()).
+		SetTable(*UserResourceTable()).
 		SetForm(*userResourceForm()).
 		SetHeaderActions(
 			Action("create").SetHandler(func(ctx *ActionContext) {
@@ -39,7 +39,7 @@ func NewUserResource() UserResource {
 	return r
 }
 
-func userResourceTable() *UserTable {
+func UserResourceTable() *UserTable {
 	return Table("users").SetColumns(
 		TextColumn("ID").SetSearchable(true).SetSortable(true),
 		TextColumn("Name").SetState(func(ctx *TableCellContext) string {

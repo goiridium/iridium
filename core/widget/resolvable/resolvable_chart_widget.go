@@ -1,10 +1,12 @@
 package resolvable
 
 import (
+	"github.com/a-h/templ"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/util"
 	"github.com/asosick/iridium/core/widget/concrete"
 	"github.com/asosick/iridium/network/wrapper"
+	"net/http"
 )
 
 type ResolvableChartWidget struct {
@@ -55,4 +57,8 @@ func (rw *ResolvableChartWidget) Resolve(ctx *context.WidgetContext) *concrete.C
 
 func (rw *ResolvableChartWidget) RegisterRoutes(mux wrapper.Mux) {
 
+}
+
+func (rw *ResolvableChartWidget) Component(w http.ResponseWriter, r *http.Request) templ.Component {
+	return templ.NopComponent
 }

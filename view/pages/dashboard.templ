@@ -2,7 +2,6 @@ package pages
 
 import "github.com/asosick/iridium/view/widgets"
 import "github.com/asosick/iridium/core/widget/concrete"
-import "github.com/asosick/iridium/app/widget"
 
 templ Dashboard(){
     <div class="pl-6 pr-6">
@@ -31,7 +30,6 @@ templ Dashboard(){
                         },
                     }).
                     Component()
-                 @widget.NewTableWidget().Component()
 
             </section>
         </div>

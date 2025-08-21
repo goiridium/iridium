@@ -154,3 +154,8 @@ func (rt *ResolvableTable[T]) ResolveColumns(ctx *context.ColumnContext) *collec
 	}
 	return columns
 }
+
+func (rt *ResolvableTable[T]) SetDriver(driver driver.Driver[T]) *ResolvableTable[T] {
+	rt.Driver = driver
+	return rt
+}
