@@ -4,8 +4,10 @@ import (
 	"github.com/a-h/templ"
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/bootstrap/defaults"
+	"github.com/asosick/iridium/core/action"
 	"github.com/asosick/iridium/core/field/components"
 	"github.com/asosick/iridium/core/form"
+	page2 "github.com/asosick/iridium/core/page"
 	form2 "github.com/asosick/iridium/core/page/form"
 	"github.com/asosick/iridium/core/table"
 	"github.com/asosick/iridium/core/util"
@@ -16,6 +18,7 @@ import (
 	"github.com/asosick/iridium/view/layout/page"
 	"github.com/asosick/iridium/view/pages"
 	viewWidgets "github.com/asosick/iridium/view/widgets"
+	"net/http"
 )
 
 func init() {
@@ -58,6 +61,25 @@ func init() {
 	// Pages //
 	//#######//
 	// Pages
+	bootstrap.RegisterNamedResolver[page2.BasePanelPage](bootstrap.BasePanelPageResolver, func(w http.ResponseWriter, r *http.Request, v page2.BasePanelPage) (bootstrap.Resolvable, error) {
+		return bootstrap.ResolvableFunc(func(w http.ResponseWriter, r *http.Request) (any, error) {
+			// TODO - update how actions are handled along with widgets
+			var actions = make([]action.IConcreteAction, 0)
+			for _, a := range v.HeaderActions {
+				actions = append(actions, a.Resolve(w, r))
+			}
+
+			return page2.ConcretePanelPage{
+				BasePage:       page2.BasePage{},
+				Description:    "",
+				HasBreadCrumbs: false,
+				HeaderActions:  actions,
+				Icon:           "",
+				HeaderWidgets:  v.HeaderWidgets,
+			}, nil
+		}), nil
+	})
+	
 	bootstrap.RegisterNamedView[page.CrudContentPage](bootstrap.PagePanelForm, func(u page.CrudContentPage) (templ.Component, error) {
 		return u.Component(), nil
 	})
