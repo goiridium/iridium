@@ -311,6 +311,8 @@ func callResolver(resolver any, w http.ResponseWriter, r *http.Request, v any) (
 
 // Helper to invoke a typed view func(u U) (templ.Component, error) with a payload of unknown static type.
 func callView(view any, payload any) (templ.Component, error) {
+	fmt.Printf("➡️ callView: %T with payload %T\n", view, payload)
+
 	rv := reflect.ValueOf(view)
 	if rv.Kind() != reflect.Func {
 		msg := fmt.Sprintf("view is not a function")

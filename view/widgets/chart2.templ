@@ -4,7 +4,7 @@ templ MetricChart(id string, title string, value string, change string, changePo
     <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
 
 	<div>
-		<div class="bg-card text-card-foreground rounded-xl border shadow-sm p-4 h-26">
+		<div class="bg-card text-card-foreground rounded-xl border shadow-sm p-4 ">
 			<div class="flex items-start justify-between ">
 				<div>
 					<h3 class="text-sm font-medium text-muted-foreground mb-2">{ title }</h3>
@@ -140,7 +140,7 @@ templ MetricChart(id string, title string, value string, change string, changePo
                 </button>
               </div>
 
-              <div x-ref="chart" class="w-full h-26"></div>
+              <div x-ref="chart" class="w-full "></div>
             </div>
 		</div>
 	</div>
