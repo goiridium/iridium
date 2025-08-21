@@ -1,6 +1,11 @@
 package bootstrap
 
 const (
+	// Form
+	FormResolver       = "table::resolver:list"
+	FormResolverLive   = "table::resolver:live"
+	FormResolverAction = "table::resolver:action"
+
 	// HeaderWidgets
 	TableWidgetResolver = "widget::table:resolver"
 

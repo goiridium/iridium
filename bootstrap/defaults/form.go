@@ -15,17 +15,10 @@ import (
 	"net/http"
 )
 
-const (
-	FormResolver       = "table::resolver:list"
-	FormResolverLive   = "table::resolver:live"
-	FormResolverAction = "table::resolver:action"
-	FormViewBase       = "table::view:base"
-)
-
 type ConcreteForm[T any] = formView.ConcreteForm[T]
 
 func RegisterFormResolvers[T any]() {
-	bootstrap.RegisterNamedResolver[form.ConcreteForm[T]](FormResolver,
+	bootstrap.RegisterNamedResolver[form.ConcreteForm[T]](bootstrap.FormResolver,
 		func(w http.ResponseWriter, r *http.Request, v form.ConcreteForm[T]) (bootstrap.Resolvable, error) {
 			return bootstrap.ResolvableFunc(func(w http.ResponseWriter, r *http.Request) (any, error) {
 				ctx := iridiumContext.FormSubmitContext[T]{
@@ -55,7 +48,7 @@ func RegisterFormResolvers[T any]() {
 				}, nil
 			}), nil
 		})
-	bootstrap.RegisterNamedResolver[form.ConcreteForm[T]](FormResolverLive,
+	bootstrap.RegisterNamedResolver[form.ConcreteForm[T]](bootstrap.FormResolverLive,
 		func(w http.ResponseWriter, r *http.Request, v form.ConcreteForm[T]) (bootstrap.Resolvable, error) {
 			return bootstrap.ResolvableFunc(func(w http.ResponseWriter, r *http.Request) (any, error) {
 				data, err := helpers.GetFormData(r)
@@ -79,7 +72,7 @@ func RegisterFormResolvers[T any]() {
 				}, nil
 			}), nil
 		})
-	bootstrap.RegisterNamedResolver[form.ConcreteForm[T]](FormResolverAction,
+	bootstrap.RegisterNamedResolver[form.ConcreteForm[T]](bootstrap.FormResolverAction,
 		func(w http.ResponseWriter, r *http.Request, v form.ConcreteForm[T]) (bootstrap.Resolvable, error) {
 			return bootstrap.ResolvableFunc(func(w http.ResponseWriter, r *http.Request) (any, error) {
 				data, err := helpers.GetFormData(r)
@@ -122,7 +115,7 @@ func RegisterFormResolvers[T any]() {
 }
 
 func RegisterFormViews[T any]() {
-	bootstrap.RegisterNamedView(FormViewBase, func(v form.FormInstance[T]) (templ.Component, error) {
+	bootstrap.RegisterNamedView(bootstrap.FormViewBase, func(v form.FormInstance[T]) (templ.Component, error) {
 		concreteForm := formView.NewConcreteForm[T](v)
 		return concreteForm.Component(), nil
 	})
