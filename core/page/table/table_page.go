@@ -1,26 +1,24 @@
-package page
+package table
 
 import (
 	"github.com/a-h/templ"
+	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/core/action"
-	"github.com/asosick/iridium/core/driver"
+	page2 "github.com/asosick/iridium/core/page"
 	"github.com/asosick/iridium/core/table"
 	networkTable "github.com/asosick/iridium/network/core/table"
 	"github.com/asosick/iridium/network/wrapper"
-	"github.com/asosick/iridium/view/layout/page"
 	"net/http"
 )
 
 type TablePage[T any] struct {
-	BasePanelPage
-	Table   table.ResolvableTable[T]
-	Actions []action.ResolvableAction[T]
-	Driver  driver.Driver[T]
+	page2.BasePanelPage
+	Table table.ResolvableTable[T]
 }
 
 func (fp *TablePage[T]) ResolveActions(w http.ResponseWriter, r *http.Request) []action.IConcreteAction {
 	var actions []action.IConcreteAction
-	for _, a := range fp.Actions {
+	for _, a := range fp.HeaderActions {
 		actions = append(actions, a.Resolve(w, r))
 	}
 	return actions
@@ -34,24 +32,19 @@ func (fp *TablePage[T]) ResolveWidgets(w http.ResponseWriter, r *http.Request) [
 	return widgets
 }
 
-func (fp *TablePage[T]) RegisterRoutes(mux wrapper.Mux) {
-	for _, a := range fp.Table.Actions {
-		route := a.GetSlug()
-		mux.HandleFunc(route, a.HandleRegisterFunc)
-	}
+func (fp *TablePage[T]) GetHeaderActions() []action.IResolvableAction {
+	return fp.HeaderActions
+}
 
+func (fp *TablePage[T]) RegisterRoutes(mux wrapper.Mux) {
 	networkTable.RegisterRoutes[T](fp.Table, mux)
 	mux.HandleFunc(fp.Slug, func(w http.ResponseWriter, r *http.Request) {
-		config := page.CRUDPageWrapper{
-			Title:          fp.Name,
-			Description:    "My Description",
-			HasBreadCrumbs: false,
-			Actions:        nil,
-			HeaderWidgets:  nil,
-			FooterWidgets:  nil,
+		comp, err := bootstrap.ResolveToComponent(w, r, bootstrap.TablePageResolver, bootstrap.PagePanelTable, fp)
+		if err != nil {
+			http.Error(w, "Could not view page", 500)
+			return
 		}
-		contentPage := page.NewCrudContentPage(config, networkTable.Component[T](fp.Table, w, r))
-		err := contentPage.Component().Render(r.Context(), w)
+		err = comp.Render(r.Context(), w)
 		if err != nil {
 			http.Error(w, "Could not view page", 500)
 			return

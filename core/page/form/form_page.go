@@ -2,6 +2,7 @@ package form
 
 import (
 	"github.com/asosick/iridium/bootstrap"
+	"github.com/asosick/iridium/core/action"
 	"github.com/asosick/iridium/core/form"
 	page2 "github.com/asosick/iridium/core/page"
 	networkForm "github.com/asosick/iridium/network/core/form"
@@ -22,6 +23,10 @@ type FormPage[T any] struct {
 //	}
 //	return actions
 //}
+
+func (fp *FormPage[T]) GetHeaderActions() []action.IResolvableAction {
+	return fp.HeaderActions
+}
 
 func (fp *FormPage[T]) RegisterRoutes(mux wrapper.Mux) {
 	networkForm.RegisterRoutes[T](&fp.Form, mux)

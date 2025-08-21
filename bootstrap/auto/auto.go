@@ -9,6 +9,7 @@ import (
 	"github.com/asosick/iridium/core/form"
 	page2 "github.com/asosick/iridium/core/page"
 	form2 "github.com/asosick/iridium/core/page/form"
+	table2 "github.com/asosick/iridium/core/page/table"
 	"github.com/asosick/iridium/core/table"
 	"github.com/asosick/iridium/core/util"
 	"github.com/asosick/iridium/core/widget/concrete"
@@ -79,15 +80,31 @@ func init() {
 			}, nil
 		}), nil
 	})
-	
+
 	bootstrap.RegisterNamedView[page.CrudContentPage](bootstrap.PagePanelForm, func(u page.CrudContentPage) (templ.Component, error) {
 		return u.Component(), nil
 	})
-
+	bootstrap.RegisterNamedView[table2.TablePageInstance](bootstrap.PagePanelTable, func(u table2.TablePageInstance) (templ.Component, error) {
+		contentPage := page.CrudContentPage{
+			CRUDPageWrapper: page.CRUDPageWrapper{
+				ConcretePanelPage: page2.ConcretePanelPage{
+					BasePage: page2.BasePage{
+						Name: u.Name,
+					},
+				},
+			},
+			Content: util.UnwrapComponent(bootstrap.ResolveTypedView[table.InstanceTable](bootstrap.TableViewBase, u.Table)),
+		}
+		return contentPage.Component(), nil
+	})
 	bootstrap.RegisterNamedView[form2.FormPageInstance](bootstrap.PagePanelForm, func(u form2.FormPageInstance) (templ.Component, error) {
 		contentPage := page.CrudContentPage{
 			CRUDPageWrapper: page.CRUDPageWrapper{
-				Title: u.Name,
+				ConcretePanelPage: page2.ConcretePanelPage{
+					BasePage: page2.BasePage{
+						Name: u.Name,
+					},
+				},
 			},
 			Content: util.UnwrapComponent(bootstrap.ResolveTypedView[form.FormInstance](bootstrap.FormViewBase, u.Form)),
 		}
