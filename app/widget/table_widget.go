@@ -77,5 +77,4 @@ func init() {
 	defaults.RegisterTableResolvers[models.User]()
 
 	defaults.RegisterFormResolvers[models.User]()
-	defaults.RegisterFormViews[models.User]()
 }

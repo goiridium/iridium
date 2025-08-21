@@ -5,15 +5,26 @@ import (
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/bootstrap/defaults"
 	"github.com/asosick/iridium/core/field/components"
+	"github.com/asosick/iridium/core/form"
+	form2 "github.com/asosick/iridium/core/page/form"
 	"github.com/asosick/iridium/core/table"
+	"github.com/asosick/iridium/core/util"
 	"github.com/asosick/iridium/core/widget/concrete"
 	viewComponents "github.com/asosick/iridium/view/components/fields"
 	tableView "github.com/asosick/iridium/view/components/table"
+	viewForm "github.com/asosick/iridium/view/layout/form"
+	"github.com/asosick/iridium/view/layout/page"
 	"github.com/asosick/iridium/view/pages"
 	viewWidgets "github.com/asosick/iridium/view/widgets"
 )
 
 func init() {
+	// Forms
+	bootstrap.RegisterNamedView(bootstrap.FormViewBase, func(v form.FormInstance) (templ.Component, error) {
+		concreteForm := viewForm.NewConcreteForm(v)
+		return concreteForm.Component(), nil
+	})
+
 	//Fields
 	bootstrap.RegisterNamedView[components.Button](bootstrap.Button, func(u components.Button) (templ.Component, error) {
 		return viewComponents.NewButton(u).Component(), nil
@@ -47,7 +58,19 @@ func init() {
 	// Pages //
 	//#######//
 	// Pages
-	//bootstrap.RegisterNamedView(page.FormPage[T])
+	bootstrap.RegisterNamedView[page.CrudContentPage](bootstrap.PagePanelForm, func(u page.CrudContentPage) (templ.Component, error) {
+		return u.Component(), nil
+	})
+
+	bootstrap.RegisterNamedView[form2.FormPageInstance](bootstrap.PagePanelForm, func(u form2.FormPageInstance) (templ.Component, error) {
+		contentPage := page.CrudContentPage{
+			CRUDPageWrapper: page.CRUDPageWrapper{
+				Title: u.Name,
+			},
+			Content: util.UnwrapComponent(bootstrap.ResolveTypedView[form.FormInstance](bootstrap.FormViewBase, u.Form)),
+		}
+		return contentPage.Component(), nil
+	})
 
 	// Error Pages
 	bootstrap.RegisterNamedView[pages.ErrorPageData](bootstrap.ErrorView, func(u pages.ErrorPageData) (templ.Component, error) {

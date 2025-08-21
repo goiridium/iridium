@@ -11,7 +11,6 @@ import (
 	"github.com/asosick/iridium/core/enum"
 	"github.com/asosick/iridium/core/form"
 	"github.com/asosick/iridium/network/helpers"
-	formView "github.com/asosick/iridium/view/layout/form"
 	"net/http"
 )
 
@@ -38,8 +37,7 @@ func RegisterFormResolvers[T any]() {
 
 				submitVisible := v.Operation != enum.FormOperationView
 
-				return form.FormInstance[T]{
-					ConcreteForm:  &v,
+				return form.FormInstance{
 					Fields:        fields,
 					SubmitRoute:   submitRoute,
 					SubmitVisible: submitVisible,
@@ -62,8 +60,7 @@ func RegisterFormResolvers[T any]() {
 				}
 				submitVisible := v.Operation != enum.FormOperationView
 
-				return form.FormInstance[T]{
-					ConcreteForm:  &v,
+				return form.FormInstance{
 					Fields:        fields,
 					SubmitRoute:   submitRoute,
 					SubmitVisible: submitVisible,
@@ -92,8 +89,7 @@ func RegisterFormResolvers[T any]() {
 				}
 				if !passed {
 					submitVisible := v.Operation != enum.FormOperationView
-					return form.FormInstance[T]{
-						ConcreteForm:  &v,
+					return form.FormInstance{
 						Fields:        fields,
 						SubmitRoute:   submitRoute,
 						SubmitVisible: submitVisible,
@@ -110,11 +106,4 @@ func RegisterFormResolvers[T any]() {
 				return templ.NopComponent, nil
 			}), nil
 		})
-}
-
-func RegisterFormViews[T any]() {
-	bootstrap.RegisterNamedView(bootstrap.FormViewBase, func(v form.FormInstance[T]) (templ.Component, error) {
-		concreteForm := formView.NewConcreteForm[T](v)
-		return concreteForm.Component(), nil
-	})
 }
