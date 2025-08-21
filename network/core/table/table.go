@@ -3,7 +3,6 @@ package table
 import (
 	"github.com/a-h/templ"
 	"github.com/asosick/iridium/bootstrap"
-	"github.com/asosick/iridium/bootstrap/defaults"
 	"github.com/asosick/iridium/core/table"
 	"github.com/asosick/iridium/network/wrapper"
 	"net/http"
@@ -13,7 +12,7 @@ func HandleTableRows[T any](t table.ResolvableTable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
-		comp, err := bootstrap.ResolveToComponent(w, r, defaults.TableResolverList, defaults.TableViewData, t)
+		comp, err := bootstrap.ResolveToComponent(w, r, bootstrap.TableResolverList, bootstrap.TableViewData, t)
 		err = comp.Render(r.Context(), w)
 		if err != nil {
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
@@ -28,7 +27,7 @@ func HandleTableRows[T any](t table.ResolvableTable[T]) http.HandlerFunc {
 func HandleTableData[T any](t table.ResolvableTable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		comp, err := bootstrap.ResolveToComponent(w, r, defaults.TableResolverList, defaults.TableViewData, t)
+		comp, err := bootstrap.ResolveToComponent(w, r, bootstrap.TableResolverList, bootstrap.TableViewData, t)
 
 		err = comp.Render(r.Context(), w)
 		if err != nil {
@@ -42,7 +41,7 @@ func HandleTable[T any](t table.ResolvableTable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
-		comp, err := bootstrap.ResolveToComponent(w, r, defaults.TableResolverList, defaults.TableViewBase, t)
+		comp, err := bootstrap.ResolveToComponent(w, r, bootstrap.TableResolverList, bootstrap.TableViewBase, t)
 
 		err = comp.Render(r.Context(), w)
 		if err != nil {
@@ -55,7 +54,7 @@ func HandleTable[T any](t table.ResolvableTable[T]) http.HandlerFunc {
 func Component[T any](t table.ResolvableTable[T], w http.ResponseWriter, r *http.Request) templ.Component {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
-	comp, err := bootstrap.ResolveToComponent(w, r, defaults.TableResolverList, defaults.TableViewBase, t)
+	comp, err := bootstrap.ResolveToComponent(w, r, bootstrap.TableResolverList, bootstrap.TableViewBase, t)
 
 	if err != nil {
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)

@@ -5,5 +5,11 @@ import (
 )
 
 type TableWidget[T any] struct {
-	Table resolvable.TableWidgetInstance[T]
+	resolvable.TableWidgetInstance[T]
+}
+
+func NewTableWidget[T any](u resolvable.TableWidgetInstance[T]) *TableWidget[T] {
+	return &TableWidget[T]{
+		TableWidgetInstance: u,
+	}
 }

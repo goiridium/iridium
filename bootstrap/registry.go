@@ -3,6 +3,7 @@ package bootstrap
 import (
 	"fmt"
 	"github.com/a-h/templ"
+	"github.com/asosick/iridium/core/logger"
 	"net/http"
 	"reflect"
 	"sync"
@@ -128,7 +129,9 @@ func ResolveToConcrete[T any, M any](w http.ResponseWriter, r *http.Request, res
 	// 1) Lookup resolver by (actualType, resolverName)
 	resolver, ok := findResolver(actualType, resolverName)
 	if !ok {
-		return nil, fmt.Errorf("no named resolver registered for type %s with name %q", actualType.String(), resolverName)
+		msg := fmt.Sprintf("no named resolver registered for type %s with name %q", actualType.String(), resolverName)
+		logger.Error(msg)
+		return nil, fmt.Errorf(msg)
 	}
 
 	// 2) Execute resolver - we need to handle the type conversion carefully
@@ -137,7 +140,9 @@ func ResolveToConcrete[T any, M any](w http.ResponseWriter, r *http.Request, res
 		return nil, err
 	}
 	if resolved == nil {
-		return nil, fmt.Errorf("resolver %s/%q returned nil Resolvable", actualType.String(), resolverName)
+		msg := fmt.Sprintf("resolver %s/%q returned nil Resolvable", actualType.String(), resolverName)
+		logger.Error(msg)
+		return nil, fmt.Errorf(msg)
 	}
 	return resolved.(*M), nil
 }
@@ -153,7 +158,9 @@ func ResolveToComponent[T any](w http.ResponseWriter, r *http.Request, resolverN
 	// 1) Lookup resolver by (actualType, resolverName)
 	resolver, ok := findResolver(actualType, resolverName)
 	if !ok {
-		return nil, fmt.Errorf("no named resolver registered for type %s with name %q", actualType.String(), resolverName)
+		msg := fmt.Sprintf("no named resolver registered for type %s with name %q", actualType.String(), resolverName)
+		logger.Error(msg)
+		return nil, fmt.Errorf(msg)
 	}
 
 	// 2) Execute resolver - we need to handle the type conversion carefully
@@ -162,7 +169,9 @@ func ResolveToComponent[T any](w http.ResponseWriter, r *http.Request, resolverN
 		return nil, err
 	}
 	if resolved == nil {
-		return nil, fmt.Errorf("resolver %s/%q returned nil Resolvable", actualType.String(), resolverName)
+		msg := fmt.Sprintf("resolver %s/%q returned nil Resolvable", actualType.String(), resolverName)
+		logger.Error(msg)
+		return nil, fmt.Errorf(msg)
 	}
 
 	// 3) Execute the Resolvable to obtain the concrete payload model
@@ -172,7 +181,9 @@ func ResolveToComponent[T any](w http.ResponseWriter, r *http.Request, resolverN
 		if pf, ok2 := any(resolved).(func(http.ResponseWriter, *http.Request) (any, error)); ok2 {
 			payloadFactory = pf
 		} else {
-			return nil, fmt.Errorf("resolver %s/%q returned value that is not a ResolvableFunc", actualType.String(), resolverName)
+			msg := fmt.Sprintf("resolver %s/%q returned value that is not a ResolvableFunc", actualType.String(), resolverName)
+			logger.Error(msg)
+			return nil, fmt.Errorf(msg)
 		}
 	}
 
@@ -181,14 +192,18 @@ func ResolveToComponent[T any](w http.ResponseWriter, r *http.Request, resolverN
 		return nil, err
 	}
 	if payload == nil {
-		return nil, fmt.Errorf("resolver %s/%q returned a nil payload", actualType.String(), resolverName)
+		msg := fmt.Sprintf("resolver %s/%q returned a nil payload", actualType.String(), resolverName)
+		logger.Error(msg)
+		return nil, fmt.Errorf(msg)
 	}
 
 	// 4) Lookup view by concrete payload type and viewName
 	payloadType := reflect.TypeOf(payload)
 	view, ok := findView(payloadType, viewName)
 	if !ok {
-		return nil, fmt.Errorf("no named view registered for resolved type %s with name %q", payloadType.String(), viewName)
+		msg := fmt.Sprintf("no named view registered for resolved type %s with name %q", payloadType.String(), viewName)
+		logger.Error(msg)
+		return nil, fmt.Errorf(msg)
 	}
 
 	// 5) Invoke the typed view
@@ -203,7 +218,9 @@ func ResolveTypedView[T any](viewName string, payload any) (templ.Component, err
 	payloadType := reflect.TypeOf(payload)
 	view, ok := findView(payloadType, viewName)
 	if !ok {
-		return nil, fmt.Errorf("no named view registered for resolved type %s with name %q", payloadType.String(), viewName)
+		msg := fmt.Sprintf("no named view registered for resolved type %s with name %q", payloadType.String(), viewName)
+		logger.Error(msg)
+		return nil, fmt.Errorf(msg)
 	}
 
 	// Invoke the typed view
@@ -219,7 +236,9 @@ func ResolveStatic(viewName string) (templ.Component, error) {
 	view, ok := staticReg.views[viewName]
 	staticReg.mu.RUnlock()
 	if !ok {
-		return nil, fmt.Errorf("no named view registered view with name %q", viewName)
+		msg := fmt.Sprintf("no named view registered view with name %q", viewName)
+		logger.Error(msg)
+		return nil, fmt.Errorf(msg)
 	}
 	return view, nil
 }
@@ -228,12 +247,16 @@ func ResolveStatic(viewName string) (templ.Component, error) {
 func callResolver(resolver any, w http.ResponseWriter, r *http.Request, v any) (Resolvable, error) {
 	rv := reflect.ValueOf(resolver)
 	if rv.Kind() != reflect.Func {
-		return nil, fmt.Errorf("resolver is not a function")
+		msg := fmt.Sprintf("resolver is not a function")
+		logger.Error(msg)
+		return nil, fmt.Errorf(msg)
 	}
 
 	rt := rv.Type()
 	if rt.NumIn() != 3 || rt.NumOut() != 2 {
-		return nil, fmt.Errorf("invalid resolver func signature; expected func(http.ResponseWriter, *http.Request, T) (Resolvable, error)")
+		msg := fmt.Sprintf("invalid resolver func signature; expected func(http.ResponseWriter, *http.Request, T) (Resolvable, error)")
+		logger.Error(msg)
+		return nil, fmt.Errorf(msg)
 	}
 
 	// Convert parameters
@@ -250,7 +273,9 @@ func callResolver(resolver any, w http.ResponseWriter, r *http.Request, v any) (
 		} else if vVal.Type().Kind() == reflect.Ptr && vVal.Type().Elem() == paramType {
 			vVal = vVal.Elem()
 		} else {
-			return nil, fmt.Errorf("value type %s is not assignable to resolver param type %s", vVal.Type(), paramType)
+			msg := fmt.Sprintf("value type %s is not assignable to resolver param type %s", vVal.Type(), paramType)
+			logger.Error(msg)
+			return nil, fmt.Errorf(msg)
 		}
 	}
 
@@ -266,15 +291,21 @@ func callResolver(resolver any, w http.ResponseWriter, r *http.Request, v any) (
 func callView(view any, payload any) (templ.Component, error) {
 	rv := reflect.ValueOf(view)
 	if rv.Kind() != reflect.Func {
-		return nil, fmt.Errorf("view is not a function")
+		msg := fmt.Sprintf("view is not a function")
+		logger.Error(msg)
+		return nil, fmt.Errorf(msg)
 	}
 
 	rt := rv.Type()
 	if rt.NumIn() != 1 || rt.NumOut() != 2 {
-		return nil, fmt.Errorf("invalid view func signature; expected func(U) (templ.Component, error)")
+		msg := fmt.Sprintf("invalid view func signature; expected func(U) (templ.Component, error)")
+		logger.Error(msg)
+		return nil, fmt.Errorf(msg)
 	}
 	if !rt.Out(1).Implements(reflect.TypeOf((*error)(nil)).Elem()) {
-		return nil, fmt.Errorf("invalid view func signature; second return must be error")
+		msg := fmt.Sprintf("invalid view func signature; second return must be error")
+		logger.Error(msg)
+		return nil, fmt.Errorf(msg)
 	}
 
 	payloadVal := reflect.ValueOf(payload)
@@ -288,7 +319,9 @@ func callView(view any, payload any) (templ.Component, error) {
 		} else if payloadVal.Type().Kind() == reflect.Ptr && payloadVal.Type().Elem() == paramType {
 			payloadVal = payloadVal.Elem()
 		} else {
-			return nil, fmt.Errorf("payload type %s is not assignable to view param type %s", payloadVal.Type(), paramType)
+			msg := fmt.Sprintf("payload type %s is not assignable to view param type %s", payloadVal.Type(), paramType)
+			logger.Error(msg)
+			return nil, fmt.Errorf(msg)
 		}
 	}
 
@@ -299,7 +332,9 @@ func callView(view any, payload any) (templ.Component, error) {
 
 	comp, ok := out[0].Interface().(templ.Component)
 	if !ok {
-		return nil, fmt.Errorf("view did not return templ.Component as first return value")
+		msg := fmt.Sprintf("view did not return templ.Component as first return value")
+		logger.Error(msg)
+		return nil, fmt.Errorf(msg)
 	}
 	return comp, nil
 }

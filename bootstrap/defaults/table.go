@@ -1,26 +1,17 @@
 package defaults
 
 import (
-	"github.com/a-h/templ"
 	"github.com/asosick/iridium/bootstrap"
 	iridiumContext "github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/table"
 	"github.com/asosick/iridium/network/request"
-	tableView "github.com/asosick/iridium/view/components/table"
 	"net/http"
 )
 
-const (
-	TableResolverList = "table::resolver:list"
-	TableViewBase     = "table::view:base"
-	TableViewData     = "table::view:data"
-	TableViewRow      = "table::view:row"
-)
-
-type TableInstance[T any] = table.InstanceTable[T]
+type TableInstance = table.InstanceTable
 
 func RegisterTableResolvers[T any]() {
-	bootstrap.RegisterNamedResolver[table.ResolvableTable[T]](TableResolverList,
+	bootstrap.RegisterNamedResolver[table.ResolvableTable[T]](bootstrap.TableResolverList,
 		func(w http.ResponseWriter, r *http.Request, v table.ResolvableTable[T]) (bootstrap.Resolvable, error) {
 			return bootstrap.ResolvableFunc(func(w http.ResponseWriter, r *http.Request) (any, error) {
 				tableRequest := request.NewTableRequest(r)
@@ -32,7 +23,7 @@ func RegisterTableResolvers[T any]() {
 					return nil, err
 				}
 
-				component := TableInstance[T]{
+				component := TableInstance{
 					Schema:  concreteTable,
 					Options: tableRequest,
 					Data:    *data,
@@ -42,14 +33,7 @@ func RegisterTableResolvers[T any]() {
 		})
 }
 
-func RegisterTableViews[T any]() {
-	bootstrap.RegisterNamedView(TableViewBase, func(v TableInstance[T]) (templ.Component, error) {
-		return tableView.NewBaseTable(&v.Schema, v.Data).Component(), nil
-	})
-	bootstrap.RegisterNamedView(TableViewData, func(v TableInstance[T]) (templ.Component, error) {
-		return tableView.TableContent(&v.Schema, v.Data), nil
-	})
-	bootstrap.RegisterNamedView(TableViewRow, func(v TableInstance[T]) (templ.Component, error) {
-		return tableView.TableRow(&v.Schema, v.Data), nil
-	})
-}
+//
+//func RegisterTableViews() {
+//
+//}

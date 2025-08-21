@@ -1,6 +1,11 @@
 package bootstrap
 
 const (
+	// Table
+	TableViewBase = "table::view:base"
+	TableViewData = "table::view:data"
+	TableViewRow  = "table::view:row"
+
 	// Widgets
 	ChartWidget = "widget::chart"
 	TableWidget = "widget::table"

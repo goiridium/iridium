@@ -35,7 +35,7 @@ func (t *BaseTable) Component() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		for _, filter := range t.Table.GetFilterList() {
+		for _, filter := range t.Schema.GetFilterList() {
 			if filter.IsAboveTable() {
 				templ_7745c5c3_Err = filter.GetField().Component().Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
@@ -47,13 +47,13 @@ func (t *BaseTable) Component() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		if t.Table.GetFilterList() != nil {
-			templ_7745c5c3_Err = NewFilterPopover("filters").SetFilters(t.Table.GetFilterList()).Component().Render(ctx, templ_7745c5c3_Buffer)
+		if t.Schema.GetFilterList() != nil {
+			templ_7745c5c3_Err = NewFilterPopover("filters").SetFilters(t.Schema.GetFilterList()).Component().Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		for _, filter := range t.Table.GetFilterList() {
+		for _, filter := range t.Schema.GetFilterList() {
 			if filter.IsPinned() {
 				templ_7745c5c3_Err = filter.GetField().Component().Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
@@ -65,7 +65,7 @@ func (t *BaseTable) Component() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		if t.Table.HasOneSearchableField() {
+		if t.Schema.HasOneSearchableField() {
 			templ_7745c5c3_Err = components.NewConcreteInput("Search").
 				SetPrefixIcon("search").
 				SetInline(true).
@@ -82,12 +82,12 @@ func (t *BaseTable) Component() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		if t.Table.GetBulkActions() != nil {
+		if t.Schema.GetBulkActions() != nil {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<div class=\"flex items-center gap-2 px-4 py-2 border-b\" x-show=\"selectedRows.length > 0\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			for _, action := range t.Table.GetBulkActions() {
+			for _, action := range t.Schema.GetBulkActions() {
 				templ_7745c5c3_Err = action.Component().Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
@@ -102,7 +102,7 @@ func (t *BaseTable) Component() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = TableContent(t.Table, t.Data).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = t.TableContent().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

@@ -74,8 +74,8 @@ func (rt *ResolvableTable[M]) SetFilters(filters ...filter.Filters) *ResolvableT
 	return rt
 }
 
-func (rt *ResolvableTable[M]) Resolve(context *context.ColumnContext) *ConcreteTable[M] {
-	return &ConcreteTable[M]{
+func (rt *ResolvableTable[M]) Resolve(context *context.ColumnContext) *ConcreteTable {
+	return &ConcreteTable{
 		Slug:           rt.Slug,
 		Columns:        rt.resolveColumns(context),
 		BulkActions:    rt.resolveBulkActions(context).Values(),

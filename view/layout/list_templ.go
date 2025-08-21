@@ -47,7 +47,7 @@ func List(pageName string, t table.Table, data driver.ListQueryResult, headerAct
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = tableComponent.NewBaseTable(t, data).Component().Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = tableComponent.NewBaseTable(table.InstanceTable{}).Component().Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

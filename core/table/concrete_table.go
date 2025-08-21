@@ -25,7 +25,7 @@ type Table interface {
 	HasOneSearchableField() bool
 }
 
-type ConcreteTable[T any] struct {
+type ConcreteTable struct {
 	Slug           string
 	Columns        *collections.OrderedMap[string, column.Column]
 	BulkActions    []action.IConcreteAction
@@ -47,8 +47,8 @@ type PaginationOptions struct {
 	Page    int
 }
 
-func NewConcreteTable[T any](schema ...column.Column) *ConcreteTable[T] {
-	bt := &ConcreteTable[T]{
+func NewConcreteTable(schema ...column.Column) *ConcreteTable {
+	bt := &ConcreteTable{
 		Columns:     collections.NewOrderedMap[string, column.Column](),
 		BulkActions: make([]action.IConcreteAction, 0),
 		Actions:     make([]action.IConcreteAction, 0),
@@ -59,76 +59,76 @@ func NewConcreteTable[T any](schema ...column.Column) *ConcreteTable[T] {
 	return bt
 }
 
-func (t *ConcreteTable[T]) GetColumns() *collections.OrderedMap[string, column.Column] {
+func (t *ConcreteTable) GetColumns() *collections.OrderedMap[string, column.Column] {
 	return t.Columns
 }
 
-func (t *ConcreteTable[T]) GetColumnList() []column.Column {
+func (t *ConcreteTable) GetColumnList() []column.Column {
 	return t.Columns.Values()
 }
 
-func (t *ConcreteTable[T]) SetColumns(schema ...column.Column) *ConcreteTable[T] {
+func (t *ConcreteTable) SetColumns(schema ...column.Column) *ConcreteTable {
 	for _, column := range schema {
 		t.Columns.Set(column.GetKey(), column)
 	}
 	return t
 }
 
-func (t *ConcreteTable[T]) GetBulkActions() []action.IConcreteAction {
+func (t *ConcreteTable) GetBulkActions() []action.IConcreteAction {
 	return t.BulkActions
 }
 
-func (t *ConcreteTable[T]) SetBulkActions(actions ...action.IConcreteAction) *ConcreteTable[T] {
+func (t *ConcreteTable) SetBulkActions(actions ...action.IConcreteAction) *ConcreteTable {
 	t.BulkActions = actions
 	return t
 }
 
-func (t *ConcreteTable[T]) IsPaginated() bool {
+func (t *ConcreteTable) IsPaginated() bool {
 	return t.Paginate
 }
 
-func (t *ConcreteTable[T]) SetPaginationOptions(options PaginationOptions) *ConcreteTable[T] {
+func (t *ConcreteTable) SetPaginationOptions(options PaginationOptions) *ConcreteTable {
 	t.Pagination = options
 	return t
 }
 
-func (t *ConcreteTable[T]) GetPaginationOptions() PaginationOptions {
+func (t *ConcreteTable) GetPaginationOptions() PaginationOptions {
 	return t.Pagination
 }
 
-func (t *ConcreteTable[T]) SetPaginate(paginate bool) *ConcreteTable[T] {
+func (t *ConcreteTable) SetPaginate(paginate bool) *ConcreteTable {
 	t.Paginate = paginate
 	return t
 }
 
-func (t *ConcreteTable[T]) GetFilters() *collections.OrderedMap[string, filter.Filters] {
+func (t *ConcreteTable) GetFilters() *collections.OrderedMap[string, filter.Filters] {
 	return t.Filters
 }
 
-func (t *ConcreteTable[T]) GetFilterList() []filter.Filters {
+func (t *ConcreteTable) GetFilterList() []filter.Filters {
 	return t.Filters.Values()
 }
 
-func (t *ConcreteTable[T]) SetFilters(filters ...filter.Filters) *ConcreteTable[T] {
+func (t *ConcreteTable) SetFilters(filters ...filter.Filters) *ConcreteTable {
 	for _, filter := range filters {
 		t.Filters.Set(filter.GetField().GetName(), filter)
 	}
 	return t
 }
 
-func (t *ConcreteTable[T]) GetSort() []Sort {
+func (t *ConcreteTable) GetSort() []Sort {
 	return t.Sort
 }
 
-func (t *ConcreteTable[T]) HasABulkAction() bool {
+func (t *ConcreteTable) HasABulkAction() bool {
 	return len(t.BulkActions) > 0
 }
 
-func (t *ConcreteTable[T]) GetColumnNames() []string {
+func (t *ConcreteTable) GetColumnNames() []string {
 	return t.GetColumns().Keys()
 }
 
-func (t *ConcreteTable[T]) HasOneSearchableField() bool {
+func (t *ConcreteTable) HasOneSearchableField() bool {
 	for _, field := range t.GetColumns().Values() {
 		if field.GetSearchable() {
 			return true
@@ -137,14 +137,14 @@ func (t *ConcreteTable[T]) HasOneSearchableField() bool {
 	return false
 }
 
-func (t *ConcreteTable[T]) GetActions() []action.IConcreteAction {
+func (t *ConcreteTable) GetActions() []action.IConcreteAction {
 	return t.Actions
 }
 
-func (t *ConcreteTable[T]) IsInfiniteScroll() bool {
+func (t *ConcreteTable) IsInfiniteScroll() bool {
 	return t.InfiniteScroll
 }
 
-func (t *ConcreteTable[T]) GetSlug() string {
+func (t *ConcreteTable) GetSlug() string {
 	return t.Slug
 }

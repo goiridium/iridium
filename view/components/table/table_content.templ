@@ -3,17 +3,16 @@ package table
 import "github.com/asosick/iridium/core/driver"
 import "github.com/asosick/iridium/view/components/fields"
 import "github.com/asosick/iridium/view/utils"
-import	"github.com/asosick/iridium/core/table"
 import "strconv"
 import "fmt"
 
-templ TableContent(t table.Table, data driver.ListQueryResult) {
-    <div id="table-content" class={getTableStyles(t)} x-init="clearRowIds();" x-data="{loading : false}">
+templ (t *BaseTable) TableContent() {
+    <div id="table-content" class={t.getTableStyles()} x-init="clearRowIds();" x-data="{loading : false}">
         <div class="flex-1 overflow-auto">
             <table class="table table-fixed w-full">
                 <thead class="sticky top-0 z-10" style="background-color: var(--background);">
                     <tr>
-                        if t.HasABulkAction() {
+                        if t.Schema.HasABulkAction() {
                             <th @click.stop class="w-6">
                                 @fields.NewSwitch("id").
                                     SetLabel("").
@@ -25,7 +24,7 @@ templ TableContent(t table.Table, data driver.ListQueryResult) {
                                     Component()
                             </th>
                         }
-                        for _, column := range t.GetColumnList() {
+                        for _, column := range t.Schema.GetColumnList() {
                             <th class="cursor-pointer">
                                 if column.GetSortable() {
                                     <div class="flex items-center gap-1" @click={"toggleSort('"+ column.GetLabel() + "')"}>
@@ -47,13 +46,13 @@ templ TableContent(t table.Table, data driver.ListQueryResult) {
                                 }
                             </th>
                         }
-                        if len(t.GetActions()) != 0 {
+                        if len(t.Schema.GetActions()) != 0 {
                             <th></th>
                         }
                     </tr>
                 </thead>
                 <tbody>
-                    @TableRow(t, data)
+                    @t.TableRow()
                     <tr x-show="loading" class="animate-pulse text-center">
                         <td class="py-4 w-full">
                             Loading more...
@@ -62,29 +61,29 @@ templ TableContent(t table.Table, data driver.ListQueryResult) {
                 </tbody>
             </table>
         </div>
-        if t.IsInfiniteScroll() == false {
+        if t.Schema.IsInfiniteScroll() == false {
             <div class="flex justify-between items-center px-2 py-2 border-t">
                 <div class="text-sm text-gray-600">
-                    Total: {strconv.Itoa(int(data.Count))} records
+                    Total: {strconv.Itoa(int(t.Data.Count))} records
                 </div>
                 <div>
-                    @Paginator(NewPaginationInfo(data.Page, data.Count, int64(data.Limit), "/admin/users/table", "#table-content"))
+                    @Paginator(NewPaginationInfo(t.Data.Page, t.Data.Count, int64(t.Data.Limit), "/admin/users/table", "#table-content"))
                 </div>
             </div>
         }
     </div>
 }
 
-func getTableStyles(t table.Table) string{
-    if t.IsInfiniteScroll() {
+func (t *BaseTable) getTableStyles() string{
+    if t.Schema.IsInfiniteScroll() {
         return "flex flex-col h-[calc(70vh-200px)]"
     } else {
         return "flex flex-col"
     }
 }
 
-templ TableRowContent(t table.Table, row driver.ListQueryResultRow, index int) {
-    if t.HasABulkAction() {
+templ (t *BaseTable) TableRowContent(row driver.ListQueryResultRow, index int) {
+    if t.Schema.HasABulkAction() {
         <td @click.stop>
             @fields.NewSwitch("id").
                 SetLabel("").
@@ -96,15 +95,15 @@ templ TableRowContent(t table.Table, row driver.ListQueryResultRow, index int) {
                 Component()
         </td>
     }
-    for i, column := range t.GetColumnList() {
+    for i, column := range t.Schema.GetColumnList() {
         if i < len(row.Data) {
             @column.Component(row.Data[i])
         }
     }
-    if len(t.GetActions()) > 0 {
+    if len(t.Schema.GetActions()) > 0 {
         <td @click.stop class="text-right">
             <div class="flex justify-end gap-2">
-                for _, action := range t.GetActions(){
+                for _, action := range t.Schema.GetActions(){
                     @action.Component()
                 }
             </div>
@@ -113,9 +112,9 @@ templ TableRowContent(t table.Table, row driver.ListQueryResultRow, index int) {
 
 }
 
-templ TableRow(t table.Table, data driver.ListQueryResult){
-    for index, row := range data.Rows {
-        if t.IsInfiniteScroll() && index == (data.Limit - 1) {
+templ (t *BaseTable) TableRow(){
+    for index, row := range t.Data.Rows {
+        if t.Schema.IsInfiniteScroll() && index == (t.Data.Limit - 1) {
             <tr
                 x-init={fmt.Sprintf(`
                     addRowId('%s');
@@ -127,21 +126,21 @@ templ TableRow(t table.Table, data driver.ListQueryResult){
                         $el.addEventListener('htmx:afterSwap', () => loading = false);
                         htmx.process($el);
                     })
-                `, row.ID, data.Page + 1)}
+                `, row.ID, t.Data.Page + 1)}
             >
-                @TableRowContent(t, row, index)
+                @t.TableRowContent(row, index)
             </tr>
         } else {
             <tr
                 hx-trigger="click"
-                hx-get={ctx.Value("panelPath").(string) + t.GetSlug() + "/" + row.ID + "/view"}
+                hx-get={ctx.Value("panelPath").(string) + t.Schema.GetSlug() + "/" + row.ID + "/view"}
                 hx-push-url="true"
                 hx-target="#content"
                 hx-swap="innerHTML"
                 class="cursor-pointer"
                 x-init={"addRowId('"+ row.ID + "')"}
             >
-                @TableRowContent(t, row, index)
+                @t.TableRowContent(row, index)
             </tr>
         }
     }
