@@ -19,6 +19,15 @@ func HandleTableWidget[T any](widget resolvable.ResolvableTableWidget[T]) http.H
 	}
 }
 
+//func Component[T any](widget resolvable.ResolvableTableWidget[T], w http.ResponseWriter, r *http.Request) templ.Component {
+//	comp, err := bootstrap.ResolveToComponent(w, r, bootstrap.TableWidgetResolver, bootstrap.TableWidget, widget)
+//	if err != nil {
+//		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+//		return utils.RenderingError()
+//	}
+//	return comp
+//}
+
 func RegisterRoutes[T any](mux wrapper.Mux, widget resolvable.ResolvableTableWidget[T]) {
 	mux.Handle(widget.GetSlug(), HandleTableWidget(widget))
 }

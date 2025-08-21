@@ -1,6 +1,7 @@
 package page
 
 import (
+	"github.com/a-h/templ"
 	"github.com/asosick/iridium/core/action"
 	"github.com/asosick/iridium/core/driver"
 	"github.com/asosick/iridium/core/table"
@@ -25,6 +26,14 @@ func (fp *TablePage[T]) ResolveActions(w http.ResponseWriter, r *http.Request) [
 	return actions
 }
 
+func (fp *TablePage[T]) ResolveWidgets(w http.ResponseWriter, r *http.Request) []templ.Component {
+	var widgets = make([]templ.Component, 0)
+	for _, wid := range fp.Widgets {
+		widgets = append(widgets, wid.Component(w, r))
+	}
+	return widgets
+}
+
 func (fp *TablePage[T]) RegisterRoutes(mux wrapper.Mux) {
 	for _, a := range fp.Table.Actions {
 		route := a.GetSlug()
@@ -33,7 +42,7 @@ func (fp *TablePage[T]) RegisterRoutes(mux wrapper.Mux) {
 
 	networkTable.RegisterRoutes[T](fp.Table, mux)
 	mux.HandleFunc(fp.Slug, func(w http.ResponseWriter, r *http.Request) {
-		err := page.CrudContentPage(fp.Name, "", fp.ResolveActions(w, r), networkTable.Component[T](fp.Table, w, r)).Render(r.Context(), w)
+		err := page.CrudContentPage(fp.Name, "", fp.ResolveActions(w, r), networkTable.Component[T](fp.Table, w, r), fp.ResolveWidgets(w, r)).Render(r.Context(), w)
 		if err != nil {
 			http.Error(w, "Could not view page", 500)
 			return

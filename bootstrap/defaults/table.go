@@ -3,6 +3,7 @@ package defaults
 import (
 	"github.com/asosick/iridium/bootstrap"
 	iridiumContext "github.com/asosick/iridium/core/context"
+	"github.com/asosick/iridium/core/logger"
 	"github.com/asosick/iridium/core/table"
 	"github.com/asosick/iridium/network/request"
 	"net/http"
@@ -18,6 +19,10 @@ func RegisterTableResolvers[T any]() {
 				ctx := iridiumContext.NewColumnContext(r, w, tableRequest)
 
 				concreteTable := *v.Resolve(ctx)
+				if v.Driver == nil {
+					logger.Error("Driver not set for table. Aborting render...")
+					return nil, nil
+				}
 				data, err := v.Driver.ListQuery(*concreteTable.Columns, *v.Filters, ctx)
 				if err != nil {
 					return nil, err

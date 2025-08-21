@@ -1,10 +1,16 @@
 package widget
 
-import "github.com/asosick/iridium/network/wrapper"
+import (
+	"github.com/a-h/templ"
+	"github.com/asosick/iridium/network/wrapper"
+	"net/http"
+)
 
 type Widget interface {
 	GetSlug() string
 	RegisterRoutes(wrapper.Mux)
+	//Resolve(ctx *context.WidgetContext) *concrete.ConcreteWidget
+	Component(w http.ResponseWriter, r *http.Request) templ.Component
 }
 
 type BaseWidget struct {
