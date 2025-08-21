@@ -8,6 +8,7 @@ import (
 	"github.com/asosick/iridium/core/enum"
 	"github.com/asosick/iridium/core/form"
 	"github.com/asosick/iridium/core/page"
+	form2 "github.com/asosick/iridium/core/page/form"
 	"github.com/asosick/iridium/core/table"
 	"github.com/asosick/iridium/core/widget"
 	"github.com/asosick/iridium/network/wrapper"
@@ -84,12 +85,12 @@ func (r *BaseResource[T]) SetPages(pages ...page.PanelPage) *BaseResource[T] {
 	return r
 }
 
-func (r *BaseResource[T]) NewResourceFormPage(name string, operation enum.FormOperation, slug string, resolveSlug func(r *http.Request) (string, error), action func(ctx context.FormSubmitContext[T], data url.Values), dataCallback func(ctx context.FormSubmitContext[T]) url.Values) *page.FormPage[T] {
+func (r *BaseResource[T]) NewResourceFormPage(name string, operation enum.FormOperation, slug string, resolveSlug func(r *http.Request) (string, error), action func(ctx context.FormSubmitContext[T], data url.Values), dataCallback func(ctx context.FormSubmitContext[T]) url.Values) *form2.FormPage[T] {
 	for _, f := range r.form.Fields {
 		f.ISetFormRoute(slug)
 	}
 
-	return &page.FormPage[T]{
+	return &form2.FormPage[T]{
 		BasePanelPage: page.BasePanelPage{
 			BasePage: page.BasePage{
 				Name: name,

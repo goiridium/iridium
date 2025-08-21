@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"github.com/a-h/templ"
 	"github.com/asosick/iridium/bootstrap"
-	"github.com/asosick/iridium/bootstrap/defaults"
 	"github.com/asosick/iridium/core/form"
 	"github.com/asosick/iridium/network/wrapper"
 	"net/http"
@@ -12,7 +11,7 @@ import (
 
 func RunRoute[T any](cf *form.ConcreteForm[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		comp, err := bootstrap.ResolveToComponent(w, r, defaults.FormResolver, defaults.FormViewBase, *cf)
+		comp, err := bootstrap.ResolveToComponent(w, r, bootstrap.FormResolver, bootstrap.FormViewBase, *cf)
 		err = comp.Render(r.Context(), w)
 		if err != nil {
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
@@ -23,7 +22,7 @@ func RunRoute[T any](cf *form.ConcreteForm[T]) http.HandlerFunc {
 
 func RunLiveCallback[T any](cf *form.ConcreteForm[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		comp, err := bootstrap.ResolveToComponent(w, r, defaults.FormResolverLive, defaults.FormViewBase, *cf)
+		comp, err := bootstrap.ResolveToComponent(w, r, bootstrap.FormResolverLive, bootstrap.FormViewBase, *cf)
 		if comp == nil {
 			fmt.Println("NULL!!!")
 		}
@@ -37,7 +36,7 @@ func RunLiveCallback[T any](cf *form.ConcreteForm[T]) http.HandlerFunc {
 
 func RunActionCallback[T any](cf *form.ConcreteForm[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		comp, err := bootstrap.ResolveToComponent(w, r, defaults.FormResolverAction, defaults.FormViewBase, *cf)
+		comp, err := bootstrap.ResolveToComponent(w, r, bootstrap.FormResolverAction, bootstrap.FormViewBase, *cf)
 		if comp != nil {
 			err = comp.Render(r.Context(), w)
 			if err != nil {
@@ -49,7 +48,7 @@ func RunActionCallback[T any](cf *form.ConcreteForm[T]) http.HandlerFunc {
 }
 
 func Component[T any](cf *form.ConcreteForm[T], w http.ResponseWriter, r *http.Request) templ.Component {
-	comp, err := bootstrap.ResolveToComponent(w, r, defaults.FormResolver, defaults.FormViewBase, *cf)
+	comp, err := bootstrap.ResolveToComponent(w, r, bootstrap.FormResolver, bootstrap.FormViewBase, *cf)
 	if err != nil {
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 		return templ.NopComponent

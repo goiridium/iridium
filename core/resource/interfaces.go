@@ -5,6 +5,7 @@ import (
 	"github.com/asosick/iridium/core/driver"
 	"github.com/asosick/iridium/core/form"
 	"github.com/asosick/iridium/core/page"
+	form2 "github.com/asosick/iridium/core/page/form"
 	"github.com/asosick/iridium/core/table"
 	"github.com/asosick/iridium/network/wrapper"
 	"net/http"
@@ -18,7 +19,7 @@ type ResourceInterface interface {
 }
 
 type ResourcePageProvider[T any] interface {
-	GetPages() []page.FormPage[T]
+	GetPages() []form2.FormPage[T]
 }
 
 type Resource[T any] interface {

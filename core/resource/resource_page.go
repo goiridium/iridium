@@ -7,11 +7,12 @@ import (
 	"github.com/asosick/iridium/core/enum"
 	"github.com/asosick/iridium/core/notification"
 	"github.com/asosick/iridium/core/page"
+	"github.com/asosick/iridium/core/page/form"
 	"net/http"
 	"net/url"
 )
 
-func (r *BaseResource[T]) NewCreatePage() *page.FormPage[T] {
+func (r *BaseResource[T]) NewCreatePage() *form.FormPage[T] {
 	return r.NewResourceFormPage("create",
 		enum.FormOperationCreate,
 		r.GetSlug()+"/create",
@@ -43,7 +44,7 @@ func (r *BaseResource[T]) NewCreatePage() *page.FormPage[T] {
 	)
 }
 
-func (r *BaseResource[T]) NewEditPage() *page.FormPage[T] {
+func (r *BaseResource[T]) NewEditPage() *form.FormPage[T] {
 	return r.NewResourceFormPage("edit",
 		enum.FormOperationEdit,
 		r.GetSlug()+"/{id}/edit",
@@ -67,7 +68,7 @@ func (r *BaseResource[T]) NewEditPage() *page.FormPage[T] {
 	)
 }
 
-func (r *BaseResource[T]) NewViewPage() *page.FormPage[T] {
+func (r *BaseResource[T]) NewViewPage() *form.FormPage[T] {
 	return r.NewResourceFormPage("view",
 		enum.FormOperationView,
 		r.GetSlug()+"/{id}/view",
