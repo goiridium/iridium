@@ -1,6 +1,9 @@
 package bootstrap
 
 const (
+	// Form
+	FormViewBase = "table::view:base"
+
 	// Table
 	TableViewBase = "table::view:base"
 	TableViewData = "table::view:data"
