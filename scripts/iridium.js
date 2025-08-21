@@ -3,6 +3,7 @@ import Alpine from "alpinejs";
 import Chart from "chart.js/auto";
 import { createIcons, icons } from 'lucide';
 import flatpickr from "flatpickr";
+import "./utils"
 
 // Expose globals
 window.htmx = htmx;
