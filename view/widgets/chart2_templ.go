@@ -29,14 +29,14 @@ func MetricChart(id string, title string, value string, change string, changePos
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div><div class=\"bg-card text-card-foreground rounded-xl border shadow-sm p-6\"><div class=\"flex items-start justify-between mb-6\"><div><h3 class=\"text-sm font-medium text-muted-foreground mb-2\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<script src=\"https://cdn.jsdelivr.net/npm/apexcharts\"></script><div><div class=\"bg-card text-card-foreground rounded-xl border shadow-sm p-6\"><div class=\"flex items-start justify-between mb-6\"><div><h3 class=\"text-sm font-medium text-muted-foreground mb-2\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var2 string
 		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(title)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/widgets/chart2.templ`, Line: 8, Col: 70}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/widgets/chart2.templ`, Line: 10, Col: 71}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 		if templ_7745c5c3_Err != nil {
@@ -49,7 +49,7 @@ func MetricChart(id string, title string, value string, change string, changePos
 		var templ_7745c5c3_Var3 string
 		templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(value)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/widgets/chart2.templ`, Line: 9, Col: 63}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/widgets/chart2.templ`, Line: 11, Col: 64}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
 		if templ_7745c5c3_Err != nil {
@@ -61,7 +61,8 @@ func MetricChart(id string, title string, value string, change string, changePos
 		}
 		var templ_7745c5c3_Var4 = []any{"text-sm font-medium",
 			templ.KV("text-green-600", changePositive),
-			templ.KV("text-red-600", !changePositive)}
+			templ.KV("text-red-600", !changePositive),
+		}
 		templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var4...)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
@@ -86,38 +87,13 @@ func MetricChart(id string, title string, value string, change string, changePos
 		var templ_7745c5c3_Var6 string
 		templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(change)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/widgets/chart2.templ`, Line: 16, Col: 12}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/widgets/chart2.templ`, Line: 18, Col: 13}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "</div></div><div class=\"h-[80px]\"><canvas id=\"")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		var templ_7745c5c3_Var7 string
-		templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.JoinStringErrs("metric-chart-" + id)
-		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/widgets/chart2.templ`, Line: 20, Col: 34}
-		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var7))
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "\"></canvas></div></div></div><script>\n\t\t(function() {\n\t\t\tfunction initChart() {\n\t\t\t\tconst chartId = \"metric-chart-\" + ")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Var8, templ_7745c5c3_Err := templruntime.ScriptContentOutsideStringLiteral(id)
-		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/widgets/chart2.templ`, Line: 27, Col: 42}
-		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var8)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, ";\n\t\t\t\tconst canvas = document.getElementById(chartId);\n\t\t\t\tif (!canvas) return;\n\t\t\t\tconst ctx = canvas.getContext('2d');\n\n\t\t\t\t// Helper function to get computed CSS color\n\t\t\t\tfunction getComputedCssColor(property) {\n\t\t\t\t\tconst tempElement = document.createElement('div');\n\t\t\t\t\ttempElement.style.color = `var(${property})`;\n\t\t\t\t\tdocument.body.appendChild(tempElement);\n\t\t\t\t\tconst color = getComputedStyle(tempElement).color;\n\t\t\t\t\tdocument.body.removeChild(tempElement);\n\t\t\t\t\treturn color;\n\t\t\t\t}\n\n\t\t\t\tconst primaryColorRgb = getComputedCssColor('--primary');\n\t\t\t\tconst popoverColorRgb = getComputedCssColor('--popover');\n\t\t\t\tconst popoverForegroundColorRgb = getComputedCssColor('--popover-foreground');\n\t\t\t\tconst borderColorRgb = getComputedCssColor('--border');\n\n\t\t\t\tnew Chart(ctx, {\n\t\t\t\t\ttype: 'line',\n\t\t\t\t\tdata: {\n\t\t\t\t\t\tlabels: ['', '', '', '', '', '', ''],\n\t\t\t\t\t\tdatasets: [{\n\t\t\t\t\t\t\tlabel: '',\n\t\t\t\t\t\t\tdata: [32, 45, 42, 38, 25, 35, 38],\n\t\t\t\t\t\t\tborderColor: primaryColorRgb,\n\t\t\t\t\t\t\tbackgroundColor: 'transparent',\n\t\t\t\t\t\t\tborderWidth: 2,\n\t\t\t\t\t\t\tfill: false,\n\t\t\t\t\t\t\ttension: 0.4,\n\t\t\t\t\t\t\tpointRadius: 4,\n\t\t\t\t\t\t\tpointHoverRadius: 6,\n\t\t\t\t\t\t\tpointBackgroundColor: primaryColorRgb,\n\t\t\t\t\t\t\tpointBorderColor: primaryColorRgb,\n\t\t\t\t\t\t\tpointBorderWidth: 0\n\t\t\t\t\t\t}]\n\t\t\t\t\t},\n\t\t\t\t\toptions: {\n\t\t\t\t\t\tresponsive: true,\n\t\t\t\t\t\tmaintainAspectRatio: false,\n\t\t\t\t\t\tinteraction: {\n\t\t\t\t\t\t\tintersect: false,\n\t\t\t\t\t\t\tmode: 'index'\n\t\t\t\t\t\t},\n\t\t\t\t\t\tplugins: {\n\t\t\t\t\t\t\tlegend: {\n\t\t\t\t\t\t\t\tdisplay: false\n\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\ttooltip: {\n\t\t\t\t\t\t\t\tenabled: true,\n\t\t\t\t\t\t\t\tbackgroundColor: popoverColorRgb,\n\t\t\t\t\t\t\t\ttitleColor: popoverForegroundColorRgb,\n\t\t\t\t\t\t\t\tbodyColor: popoverForegroundColorRgb,\n\t\t\t\t\t\t\t\tborderColor: borderColorRgb,\n\t\t\t\t\t\t\t\tborderWidth: 1,\n\t\t\t\t\t\t\t\tcornerRadius: 8,\n\t\t\t\t\t\t\t\tpadding: 8,\n\t\t\t\t\t\t\t\tdisplayColors: false,\n\t\t\t\t\t\t\t\ttitleFont: {\n\t\t\t\t\t\t\t\t\tsize: 12,\n\t\t\t\t\t\t\t\t\tweight: 'bold'\n\t\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\tbodyFont: {\n\t\t\t\t\t\t\t\t\tsize: 12\n\t\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\tcallbacks: {\n\t\t\t\t\t\t\t\t\ttitle: function() {\n\t\t\t\t\t\t\t\t\t\treturn '';\n\t\t\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\t\tlabel: function(context) {\n\t\t\t\t\t\t\t\t\t\treturn context.parsed.y + 'k';\n\t\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t},\n\t\t\t\t\t\tscales: {\n\t\t\t\t\t\t\tx: {\n\t\t\t\t\t\t\t\tdisplay: false,\n\t\t\t\t\t\t\t\tgrid: {\n\t\t\t\t\t\t\t\t\tdisplay: false\n\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\ty: {\n\t\t\t\t\t\t\t\tdisplay: false,\n\t\t\t\t\t\t\t\tgrid: {\n\t\t\t\t\t\t\t\t\tdisplay: false\n\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t});\n\t\t\t}\n\n\t\t\t// Initialize when DOM is loaded\n\t\t\tif (document.readyState === 'loading') {\n\t\t\t\tdocument.addEventListener('DOMContentLoaded', initChart);\n\t\t\t} else {\n\t\t\t\tinitChart();\n\t\t\t}\n\t\t})();\n\t</script>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "</div></div><div x-data x-init=\"\n                const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();\n                const toRgb = (color) => {\n                  const el = document.createElement('div');\n                  el.style.backgroundColor = color;\n                  document.body.appendChild(el);\n                  const out = getComputedStyle(el).backgroundColor;\n                  el.remove();\n                  return out || color;\n                };\n\n                const isDark   = document.documentElement.classList.contains('dark');\n                const primary  = toRgb(cssVar('--chart-1'))  || '#3b82f6';\n                const muted    = toRgb(cssVar('--muted'))    || 'rgba(0,0,0,0.08)';\n                const mutedFg  = toRgb(cssVar('--muted-foreground')) || 'rgba(0,0,0,0.6)';\n\n                   new ApexCharts($refs.chart, {\n                     chart: {\n                       type: 'area',\n                       toolbar: {\n                         show: true,\n                         offsetX: 0,\n                         offsetY: 0,\n                         tools: {\n                           download: true,\n                           selection: true,\n                           zoom: true,\n                           zoomin: true,\n                           zoomout: true,\n                           pan: true,\n                           reset: true, // 👈 add reset button (shadcn-like UX)\n                           customIcons: []\n                         },\n                         autoSelected: 'zoom'\n                       }\n                     },\n                     series: [{ name: 'Signups', data: [12,19,3,5,2] }],\n                     xaxis: {\n                       categories: ['Jan','Feb','Mar','Apr','May'],\n                       labels: { style: { colors: mutedFg } },\n                       axisBorder: { show: false },\n                       axisTicks: { show: false }\n                     },\n                     yaxis: { labels: { style: { colors: mutedFg } } },\n                     stroke: { curve: 'smooth', width: 3, colors: [primary] },\n                     fill: {\n                       type: 'gradient',\n                       gradient: {\n                         type: 'vertical',\n                         shadeIntensity: 0.45,\n                         gradientToColors: [primary],\n                         inverseColors: false,\n                         opacityFrom: 0.35,\n                         opacityTo: 0.0,\n                         stops: [0, 90, 100]\n                       }\n                     },\n                     grid: { borderColor: muted, strokeDashArray: 4 },\n                     dataLabels: { enabled: false },\n                     legend: { show: false },\n                     markers: { size: 0 },\n                     tooltip: { theme: isDark ? 'dark' : 'light' },\n                     theme: { mode: isDark ? 'dark' : 'light' }\n                   }).render()\n              \"><div x-ref=\"chart\" class=\"w-full h-32\"></div></div></div></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
