@@ -1,6 +1,9 @@
 package bootstrap
 
 const (
+	// Page
+	FormPageResolver = "page::resolver:form"
+
 	// Form
 	FormResolver       = "table::resolver:list"
 	FormResolverLive   = "table::resolver:live"
