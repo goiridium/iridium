@@ -7,13 +7,12 @@ import (
 	"github.com/asosick/iridium/core/util"
 )
 
-type FormInstance[T any] struct {
-	ConcreteForm  *ConcreteForm[T]
+type FormInstance struct {
 	Fields        []field.Field
 	SubmitRoute   string
 	SubmitVisible bool
 }
 
-func (fi *FormInstance[T]) Component() templ.Component {
-	return util.UnwrapComponent(bootstrap.ResolveTypedView[FormInstance[T]](bootstrap.FormViewBase, fi))
+func (fi *FormInstance) Component() templ.Component {
+	return util.UnwrapComponent(bootstrap.ResolveTypedView[FormInstance](bootstrap.FormViewBase, fi))
 }

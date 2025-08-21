@@ -1,6 +1,9 @@
 package bootstrap
 
 const (
+	// Pages
+	PagePanelForm = "page::panel:form"
+
 	// Form
 	FormViewBase = "table::view:base"
 
