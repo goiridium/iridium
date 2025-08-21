@@ -1,7 +1,13 @@
 package widgets
 
+import "github.com/asosick/iridium/bootstrap"
+
 templ (tw *TableWidget[T]) Component() {
     <div>
+        <div class="bg-card text-card-foreground rounded-xl border shadow-sm p-4 h-26">
+            
+            @bootstrap.ResolveToComponent(ctx.)
 
+        </div>
     </div>
 }

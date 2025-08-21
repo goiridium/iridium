@@ -1,7 +1,9 @@
 package widgets
 
-import "github.com/asosick/iridium/core/table"
+import (
+	"github.com/asosick/iridium/core/widget/resolvable"
+)
 
 type TableWidget[T any] struct {
-	Table table.ConcreteTable[T]
+	Table resolvable.TableWidgetInstance[T]
 }
