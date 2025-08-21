@@ -1,4 +1,4 @@
-package netwidget
+package widget
 
 //func RegisterRoutes(mux wrapper.Mux, widget resolvable.ResolvableChartWidget) {
 //	mux.HandleFunc("/widgets/test", func(w http.ResponseWriter, r *http.Request) {

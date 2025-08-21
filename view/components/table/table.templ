@@ -331,7 +331,7 @@ templ (t *BaseTable) Component(){
 
     >
         <div class="flex items-center gap-2 mb-1">
-         for _, filter := range t.Table.GetFilterList() {
+         for _, filter := range t.Schema.GetFilterList() {
             if filter.IsAboveTable() {
                 @filter.GetField().Component()
             }
@@ -341,17 +341,17 @@ templ (t *BaseTable) Component(){
             <!-- Filters and Search Row -->
             <div class="flex justify-between items-center px-2 py-2 border-b">
                 <div class="flex items-center gap-2">
-                    if t.Table.GetFilterList() != nil {
-                        @NewFilterPopover("filters").SetFilters(t.Table.GetFilterList()).Component()
+                    if t.Schema.GetFilterList() != nil {
+                        @NewFilterPopover("filters").SetFilters(t.Schema.GetFilterList()).Component()
                     }
-                    for _, filter := range t.Table.GetFilterList() {
+                    for _, filter := range t.Schema.GetFilterList() {
                         if filter.IsPinned() {
                             @filter.GetField().Component()
                         }
                     }
                 </div>
 
-                if t.Table.HasOneSearchableField() {
+                if t.Schema.HasOneSearchableField() {
                     @components.NewConcreteInput("Search").
                         SetPrefixIcon("search").
                         SetInline(true).
@@ -364,16 +364,16 @@ templ (t *BaseTable) Component(){
             </div>
 
             <!-- Bulk Actions Row -->
-            if t.Table.GetBulkActions() != nil {
+            if t.Schema.GetBulkActions() != nil {
                 <div class="flex items-center gap-2 px-4 py-2 border-b" x-show="selectedRows.length > 0">
-                    for _, action := range t.Table.GetBulkActions() {
+                    for _, action := range t.Schema.GetBulkActions() {
                         @action.Component()
                     }
                 </div>
             }
 
             <!-- Table -->
-            @TableContent(t.Table, t.Data)
+            @t.TableContent()
         </div>
     </div>
 }

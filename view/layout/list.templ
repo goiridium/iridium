@@ -8,6 +8,6 @@ import "github.com/asosick/iridium/core/action"
 
 templ List(pageName string, t table.Table, data driver.ListQueryResult, headerActions []action.IConcreteAction){
     @page.CRUDContent(page.CRUDPage{Title : pageName, Description: "My Description", Actions: headerActions}){
-         @tableComponent.NewBaseTable(t, data).Component()
+         @tableComponent.NewBaseTable(table.InstanceTable{}).Component()
     }
 }

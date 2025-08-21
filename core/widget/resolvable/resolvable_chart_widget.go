@@ -4,6 +4,7 @@ import (
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/util"
 	"github.com/asosick/iridium/core/widget/concrete"
+	"github.com/asosick/iridium/network/wrapper"
 )
 
 type ResolvableChartWidget struct {
@@ -50,4 +51,8 @@ func (rw *ResolvableChartWidget) Resolve(ctx *context.WidgetContext) *concrete.C
 		},
 		Data: rw.GetData(ctx),
 	}
+}
+
+func (rw *ResolvableChartWidget) RegisterRoutes(mux wrapper.Mux) {
+
 }

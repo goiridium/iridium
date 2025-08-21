@@ -1,18 +1,15 @@
 package table
 
 import (
-	"github.com/asosick/iridium/core/driver"
 	"github.com/asosick/iridium/core/table"
 )
 
 type BaseTable struct {
-	Table table.Table
-	Data  driver.ListQueryResult
+	table.InstanceTable
 }
 
-func NewBaseTable(table table.Table, data driver.ListQueryResult) *BaseTable {
+func NewBaseTable(u table.InstanceTable) *BaseTable {
 	return &BaseTable{
-		Table: table,
-		Data:  data,
+		InstanceTable: u,
 	}
 }

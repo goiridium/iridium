@@ -200,7 +200,7 @@ type QueryResult[T any] struct {
 	Count  int64
 }
 
-func QueryBuilder[T any](t table.ConcreteTable[T], rawColumns []string, ctx *context.ColumnContext) (*QueryResult[T], error) {
+func QueryBuilder[T any](t table.ConcreteTable, rawColumns []string, ctx *context.ColumnContext) (*QueryResult[T], error) {
 	requestData := ctx.TableRequest
 	var zero T
 	modelType := reflect.TypeOf(zero)

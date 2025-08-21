@@ -5,8 +5,10 @@ import (
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/bootstrap/defaults"
 	"github.com/asosick/iridium/core/field/components"
+	"github.com/asosick/iridium/core/table"
 	"github.com/asosick/iridium/core/widget/concrete"
 	viewComponents "github.com/asosick/iridium/view/components/fields"
+	tableView "github.com/asosick/iridium/view/components/table"
 	"github.com/asosick/iridium/view/pages"
 	viewWidgets "github.com/asosick/iridium/view/widgets"
 )
@@ -51,4 +53,15 @@ func init() {
 	bootstrap.RegisterStaticView(bootstrap.ErrorUnauthorizedView, pages.UnauthorizedPage())
 	bootstrap.RegisterStaticView(bootstrap.ErrorBadRequestView, pages.BadRequestPage())
 	bootstrap.RegisterStaticView(bootstrap.ErrorServiceUnavailableView, pages.ServiceUnavailablePage())
+
+	// Table
+	bootstrap.RegisterNamedView(bootstrap.TableViewBase, func(v table.InstanceTable) (templ.Component, error) {
+		return tableView.NewBaseTable(v).Component(), nil
+	})
+	bootstrap.RegisterNamedView(bootstrap.TableViewData, func(v table.InstanceTable) (templ.Component, error) {
+		return tableView.NewBaseTable(v).TableContent(), nil
+	})
+	bootstrap.RegisterNamedView(bootstrap.TableViewRow, func(v table.InstanceTable) (templ.Component, error) {
+		return tableView.NewBaseTable(v).TableRow(), nil
+	})
 }
