@@ -15,8 +15,6 @@ import (
 	"net/http"
 )
 
-type ConcreteForm[T any] = formView.ConcreteForm[T]
-
 func RegisterFormResolvers[T any]() {
 	bootstrap.RegisterNamedResolver[form.ConcreteForm[T]](bootstrap.FormResolver,
 		func(w http.ResponseWriter, r *http.Request, v form.ConcreteForm[T]) (bootstrap.Resolvable, error) {

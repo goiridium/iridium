@@ -1,9 +1,10 @@
-package page
+package form
 
 import (
 	"github.com/asosick/iridium/core/action"
 	"github.com/asosick/iridium/core/driver"
 	"github.com/asosick/iridium/core/form"
+	page2 "github.com/asosick/iridium/core/page"
 	networkForm "github.com/asosick/iridium/network/core/form"
 	"github.com/asosick/iridium/network/wrapper"
 	"github.com/asosick/iridium/view/layout/page"
@@ -11,7 +12,7 @@ import (
 )
 
 type FormPage[T any] struct {
-	BasePanelPage
+	page2.BasePanelPage
 	Form    form.ConcreteForm[T]
 	Actions []action.ResolvableAction[T]
 	Driver  driver.Driver[T]
