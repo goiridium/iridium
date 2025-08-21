@@ -37,8 +37,3 @@ func RegisterTableResolvers[T any]() {
 			}), nil
 		})
 }
-
-//
-//func RegisterTableViews() {
-//
-//}

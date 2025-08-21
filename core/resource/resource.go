@@ -112,7 +112,7 @@ func (r *BaseResource[T]) NewResourceListPage(name string, slug string) *page.Ta
 				Name: name,
 				Slug: slug,
 			},
-			Widgets: []widget.Widget{
+			HeaderWidgets: []widget.Widget{
 				appWidget.NewTableWidget(),
 			},
 		},

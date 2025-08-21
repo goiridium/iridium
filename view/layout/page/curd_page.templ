@@ -1,14 +1,21 @@
 package page
 
-import "github.com/asosick/iridium/core/action"
 
-templ CrudContentPage(title string, description string, actions []action.IConcreteAction, content templ.Component, widgets []templ.Component) {
-    for _, widget := range widgets {
-        @widget
+type CrudContentPage struct {
+    CRUDPageWrapper
+    Content templ.Component
+}
+
+func NewCrudContentPage(pageConfig CRUDPageWrapper, content templ.Component) *CrudContentPage{
+    return &CrudContentPage{
+        CRUDPageWrapper:  pageConfig,
+        Content: content,
     }
+}
 
-    @CRUDContent(CRUDPage{Title : title, Description: description, Actions: actions}){
-        @content
+templ (ccp *CrudContentPage) Component() {
+    @ccp.CRUDPageWrapper.Component(){
+        @ccp.Content
     }
 }
 

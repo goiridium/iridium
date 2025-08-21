@@ -1,7 +1,7 @@
 package bootstrap
 
 const (
-	// Widgets
+	// HeaderWidgets
 	TableWidgetResolver = "widget::table:resolver"
 
 	// Table

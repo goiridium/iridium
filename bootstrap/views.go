@@ -6,7 +6,7 @@ const (
 	TableViewData = "table::view:data"
 	TableViewRow  = "table::view:row"
 
-	// Widgets
+	// HeaderWidgets
 	ChartWidget = "widget::chart"
 	TableWidget = "widget::table"
 
