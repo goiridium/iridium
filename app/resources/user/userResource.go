@@ -4,6 +4,7 @@ package user
 import (
 	"fmt"
 	"github.com/asosick/iridium/app/models"
+	"github.com/asosick/iridium/app/widget"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/driver/database"
 	"github.com/asosick/iridium/core/driver/drivers"
@@ -35,7 +36,12 @@ func NewUserResource() UserResource {
 				return "Create"
 			}).SetStyle(components.ButtonStyleOutline).SetIcon("calendar").SetRequiresConfirmation(true).SetConfirmation("Are you sure?"),
 		)
-	r.SetPages(r.NewListPage(), r.NewViewPage(), r.NewCreatePage(), r.NewEditPage())
+	r.SetPages(r.NewListPage().SetHeaderWidgets(
+		widget.NewStatWidget(),
+		widget.NewChart(),
+	), r.NewViewPage().SetHeaderWidgets(
+		widget.NewChart(),
+	), r.NewCreatePage(), r.NewEditPage())
 	return r
 }
 

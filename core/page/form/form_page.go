@@ -5,6 +5,7 @@ import (
 	"github.com/asosick/iridium/core/action"
 	"github.com/asosick/iridium/core/form"
 	page2 "github.com/asosick/iridium/core/page"
+	"github.com/asosick/iridium/core/widget"
 	networkForm "github.com/asosick/iridium/network/core/form"
 	"github.com/asosick/iridium/network/wrapper"
 	"net/http"
@@ -13,6 +14,16 @@ import (
 type FormPage[T any] struct {
 	page2.ResolvablePanelPage
 	Form form.ConcreteForm[T]
+}
+
+func (fp *FormPage[T]) SetHeaderWidgets(widgets ...widget.IResolvableWidget) *FormPage[T] {
+	fp.HeaderWidgets = widgets
+	return fp
+}
+
+func (fp *FormPage[T]) SetHeaderActions(actions ...action.IResolvableAction) *FormPage[T] {
+	fp.HeaderActions = actions
+	return fp
 }
 
 //// TODO - These actions should be resolved a different way. Via bootstrap probably!

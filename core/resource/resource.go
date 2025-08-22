@@ -1,7 +1,6 @@
 package resource
 
 import (
-	appWidget "github.com/asosick/iridium/app/widget"
 	"github.com/asosick/iridium/core/action"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/driver"
@@ -11,7 +10,6 @@ import (
 	form2 "github.com/asosick/iridium/core/page/form"
 	table2 "github.com/asosick/iridium/core/page/table"
 	"github.com/asosick/iridium/core/table"
-	"github.com/asosick/iridium/core/widget"
 	"github.com/asosick/iridium/network/wrapper"
 	"net/http"
 	"net/url"
@@ -97,10 +95,6 @@ func (r *BaseResource[T]) NewResourceFormPage(name string, operation enum.FormOp
 				Name: name,
 				Slug: slug,
 			},
-			HeaderWidgets: []widget.IResolvableWidget{
-				appWidget.NewChart(),
-				appWidget.NewStatWidget(),
-			},
 		},
 		Form: *form.NewConcreteForm[T](r.slug + "/" + name).
 			SetFields(r.form.Fields...).
@@ -117,11 +111,6 @@ func (r *BaseResource[T]) NewResourceListPage(name string, slug string) *table2.
 			BasePage: page.BasePage{
 				Name: name,
 				Slug: slug,
-			},
-			HeaderWidgets: []widget.IResolvableWidget{
-				//appWidget.NewTableWidget(),
-				appWidget.NewChart(),
-				appWidget.NewStatWidget(),
 			},
 		},
 		Table: r.table,
