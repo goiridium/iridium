@@ -2,7 +2,6 @@
 package user
 
 import (
-	"fmt"
 	"github.com/asosick/iridium/app/models"
 	"github.com/asosick/iridium/app/widget"
 	"github.com/asosick/iridium/core/context"
@@ -39,8 +38,26 @@ func NewUserResource() UserResource {
 	r.SetPages(r.NewListPage().SetHeaderWidgets(
 		widget.NewStatWidget(),
 		widget.NewChart(),
+	).SetHeaderActions(
+		Action("Joe2").SetLabel("Harry").SetHandler(func(ctx *context.ActionContext) {
+			notification.Notify(ctx.Writer, &notification.Notification{
+				Title:    "User Created",
+				Type:     "info",
+				Icon:     "AlarmCheck",
+				Position: "bottom-right",
+			})
+		}),
 	), r.NewViewPage().SetHeaderWidgets(
 		widget.NewChart(),
+	).SetHeaderActions(
+		RecordAction("Joe2").SetLabel("Harry").SetHandler(func(ctx *context.RecordActionContext[models.User]) {
+			notification.Notify(ctx.Writer, &notification.Notification{
+				Title:    ctx.Record.Name,
+				Type:     "info",
+				Icon:     "AlarmCheck",
+				Position: "bottom-right",
+			})
+		}).SetIcon("users").SetStyle(components.ButtonStyleDestructive),
 	), r.NewCreatePage(), r.NewEditPage())
 	return r
 }
@@ -81,7 +98,6 @@ func userResourceForm() *UserForm {
 	return Form().
 		SetFields(
 			FormInput("name").SetLabelFn(func(ctx *FieldContext) string {
-				fmt.Println(ctx.Model)
 				return "Name"
 			}).
 				SetPrefixIcon("users").SetLive(true),

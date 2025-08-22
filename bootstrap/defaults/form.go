@@ -1,7 +1,6 @@
 package defaults
 
 import (
-	"fmt"
 	"github.com/a-h/templ"
 	"github.com/asosick/iridium/bootstrap"
 	iridiumContext "github.com/asosick/iridium/core/context"
@@ -23,7 +22,6 @@ func RegisterFormResolvers[T any]() {
 					Operation: v.Operation,
 				}
 				data := v.DataCallback(ctx)
-				fmt.Println(data)
 				model, err := driver.GetModelFromRequest(r, drivers.NewGormDriver[T](database.DB))
 				//if err != nil {
 				//	return nil, err
