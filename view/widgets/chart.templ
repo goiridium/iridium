@@ -1,114 +1,145 @@
 package widgets
 
 templ (cw *ChartWidget) Component() {
-	<div class="bg-card text-card-foreground rounded-xl flex flex-col border shadow-sm p-4 h-full">
-		<!-- Title -->
-		<h3 class="text-lg font-bold">Test Title</h3>
+<div class="bg-card text-card-foreground rounded-xl flex flex-col border shadow-sm p-4 h-full">
+    <h3 class="text-lg font-bold">Test Title</h3>
+    <div class="flex-1 w-full">
+        <canvas id="chart" class="w-full h-full"></canvas>
+    </div>
+</div>
 
-		<!-- Chart -->
-		<div
-			class="flex-1 w-full"
-			x-data="{
-				chart: null,
-				data: {
-                    categories: [
-                      '2025-05-15','2025-05-16','2025-05-17','2025-05-18','2025-05-19',
-                      '2025-05-20','2025-05-21','2025-05-22','2025-05-23','2025-05-24',
-                      '2025-05-25','2025-05-26','2025-05-27','2025-05-28','2025-05-29',
-                      '2025-05-30','2025-05-31','2025-06-01','2025-06-02','2025-06-03',
-                      '2025-06-04','2025-06-05','2025-06-06','2025-06-07','2025-06-08',
-                      '2025-06-09','2025-06-10','2025-06-11','2025-06-12','2025-06-13',
-                      '2025-06-14','2025-06-15','2025-06-16','2025-06-17','2025-06-18',
-                      '2025-06-19','2025-06-20','2025-06-21','2025-06-22','2025-06-23',
-                      '2025-06-24','2025-06-25','2025-06-26','2025-06-27','2025-06-28',
-                      '2025-06-29','2025-06-30','2025-07-01','2025-07-02','2025-07-03',
-                      '2025-07-04','2025-07-05','2025-07-06','2025-07-07','2025-07-08',
-                      '2025-07-09','2025-07-10','2025-07-11','2025-07-12','2025-07-13',
-                      '2025-07-14','2025-07-15','2025-07-16','2025-07-17','2025-07-18',
-                      '2025-07-19','2025-07-20','2025-07-21','2025-07-22','2025-07-23',
-                      '2025-07-24','2025-07-25','2025-07-26','2025-07-27','2025-07-28',
-                      '2025-07-29','2025-07-30','2025-07-31','2025-08-01','2025-08-02',
-                      '2025-08-03','2025-08-04','2025-08-05','2025-08-06','2025-08-07',
-                      '2025-08-08','2025-08-09','2025-08-10','2025-08-11','2025-08-12',
-                      '2025-08-13','2025-08-14','2025-08-15','2025-08-16','2025-08-17',
-                      '2025-08-18','2025-08-19','2025-08-20','2025-08-21'
-                    ],
+<script src="https://cdn.jsdelivr.net/npm/chart.js@3.3.2"></script>
+<script src="https://cdn.jsdelivr.net/npm/luxon@1.27.0"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-luxon@1.0.0"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-streaming@2.0.0"></script>
 
-                    series: [
-                      56,113,154,31,92,104,71,197,171,8,
-                      133,76,57,105,98,12,132,156,144,92,
-                      54,178,53,119,73,103,62,186,139,144,
-                      121,10,63,171,122,58,36,153,13,150,
-                      41,129,53,131,37,147,65,118,83,57,
-                      115,181,72,70,54,106,118,46,179,133,
-                      107,191,105,27,154,92,178,93,123,48,
-                      103,38,163,45,120,12,154,33,63,41,
-                      193,147,25,177,115,143,96,132,41,55,
-                      127,96,34,159,135,49,51,90,87,143
-                    ]
+<script>
+(() => {
+console.log("HEELL")
+  // Register streaming plugin if present
 
-				},
-				initChart() {
-					var self = this;
+    const data = [];
+    const data2 = [];
+    let prev = 100;
+    let prev2 = 80;
+    for (let i = 0; i < 1000; i++) {
+      prev += 5 - Math.random() * 10;
+      data.push({x: i, y: prev});
+      prev2 += 5 - Math.random() * 10;
+      data2.push({x: i, y: prev2});
+    }
 
-					var cssVar = function(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); };
-					var toRgb = function(color) {
-						var el = document.createElement('div');
-						el.style.backgroundColor = color;
-						document.body.appendChild(el);
-						var out = getComputedStyle(el).backgroundColor;
-						el.remove();
-						return out || color;
-					};
+  const totalDuration = 10000;
+  const delayBetweenPoints = totalDuration / data.length;
+  const previousY = (ctx) => ctx.index === 0 ? ctx.chart.scales.y.getPixelForValue(100) : ctx.chart.getDatasetMeta(ctx.datasetIndex).data[ctx.index - 1].getProps(['y'], true).y;
+  const animation = {
+    x: {
+      type: 'number',
+      easing: 'linear',
+      duration: delayBetweenPoints,
+      from: NaN, // the point is initially skipped
+      delay(ctx) {
+        if (ctx.type !== 'data' || ctx.xStarted) {
+          return 0;
+        }
+        ctx.xStarted = true;
+        return ctx.index * delayBetweenPoints;
+      }
+    },
+    y: {
+      type: 'number',
+      easing: 'linear',
+      duration: delayBetweenPoints,
+      from: previousY,
+      delay(ctx) {
+        if (ctx.type !== 'data' || ctx.yStarted) {
+          return 0;
+        }
+        ctx.yStarted = true;
+        return ctx.index * delayBetweenPoints;
+      }
+    }
+  };
 
-					var isDark   = document.documentElement.classList.contains('dark');
-					var primary  = toRgb(cssVar('--chart-1'))  || '#3b82f6';
-					var muted    = toRgb(cssVar('--muted'))    || 'rgba(0,0,0,0.08)';
-					var mutedFg  = toRgb(cssVar('--muted-foreground')) || 'rgba(0,0,0,0.6)';
+  const ctx = document.getElementById('chart');
+  if (!ctx) return;
 
-					var options = {
-						chart: {
-							type: 'area',
-							height: '100%',
-							width: '100%',
-							toolbar: { show: false }
-						},
-						series: [{ name: 'Data', data: self.data.series }],
-						xaxis: {
-							categories: self.data.categories,
-							labels: { style: { colors: mutedFg } },
-							axisBorder: { show: false },
-							axisTicks: { show: false }
-						},
-						yaxis: { labels: { style: { colors: mutedFg } } },
-						stroke: { curve: 'smooth', width: 3, colors: [primary] },
-						fill: {
-							type: 'gradient',
-							gradient: {
-								type: 'vertical',
-								shadeIntensity: 0.76,
-								gradientToColors: [primary],
-								inverseColors: false,
-								opacityFrom: 0.5,
-								opacityTo: 0.1,
-								stops: [0, 90, 100]
-							}
-						},
-						grid: { borderColor: muted, strokeDashArray: 4 },
-						dataLabels: { enabled: false },
-						legend: { show: false },
-						markers: { size: 0 },
-						tooltip: { theme: isDark ? 'dark' : 'light' },
-						theme: { mode: isDark ? 'dark' : 'light' }
-					};
+  const chart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      datasets: [{
+        label: 'Data',
+        data: [],
+        borderColor: '#3b82f6',
+        backgroundColor: 'rgba(59,130,246,0.2)',
+        borderWidth: 3,
+        fill: true,
+        tension: 0.4,
+        pointRadius: 0
+      }]
+    },
+    options: {
+        animation,
+        interaction: {
+          intersect: false
+        },
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+         streaming: {
+                duration: 20000
+              },
 
-					self.chart = new ApexCharts(self.$refs.chart, options);
-					self.chart.render();
-				}
-			}"
-			x-init="$nextTick(() => initChart())"
-		>
-			<div x-ref="chart" class="w-full h-full"></div>
-		</div>
-	</div>
+      },
+      scales: {
+        x: {
+          type: 'realtime',
+          realtime: {
+            duration: 20000,
+            refresh: 1000,
+            delay: 500
+          }
+        },
+        y: { beginAtZero: false }
+      },
+    }
+  });
+
+  let es;
+  function connect() {
+    es = new EventSource('/events');
+
+    es.addEventListener('open', () => {
+      // connected
+    });
+
+    es.addEventListener('message', (e) => {
+      try {
+        const payload = JSON.parse(e.data);
+        if (payload.type === 'connected') return;
+
+        chart.data.datasets[0].data.push({
+          x: new Date(payload.date),
+          y: Number(payload.value)
+        });
+        // no chart.update(); streaming scale handles it
+      } catch (err) {
+        console.error('SSE parse error', err);
+      }
+    });
+
+    es.addEventListener('error', () => {
+      // allow auto-reconnect
+    });
+  }
+
+  connect();
+
+  window.addEventListener('beforeunload', () => {
+    if (es) es.close();
+    chart.destroy();
+  });
+})();
+</script>
 }
