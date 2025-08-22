@@ -1,14 +1,15 @@
-package concrete
+package table
 
 import (
 	"github.com/a-h/templ"
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/core/table"
 	"github.com/asosick/iridium/core/util"
+	"github.com/asosick/iridium/core/widget"
 )
 
 type TableWidgetInstance struct {
-	ConcreteWidget ConcreteWidget
+	ConcreteWidget widget.ConcreteWidget
 	Table          table.InstanceTable
 }
 

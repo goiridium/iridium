@@ -1,4 +1,4 @@
-package concrete
+package widget
 
 type ConcreteWidget struct {
 	Slug     string

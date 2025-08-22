@@ -1,31 +1,30 @@
-package resolvable
+package widget
 
 import (
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/util"
-	"github.com/asosick/iridium/core/widget/concrete"
 )
 
 type ResolvableWidget struct {
-	slug     string
-	name     util.Resolvable[context.WidgetContext, string]
+	Slug     string
+	Name     util.Resolvable[context.WidgetContext, string]
 	lazyLoad util.Resolvable[context.WidgetContext, bool]
 	hidden   util.Resolvable[context.WidgetContext, bool]
 }
 
 func NewResolvableWidget(slug string) *ResolvableWidget {
 	return &ResolvableWidget{
-		slug: slug,
+		Slug: slug,
 	}
 }
 
 // Getters
 func (rw *ResolvableWidget) GetSlug() string {
-	return rw.slug
+	return rw.Slug
 }
 
 func (rw *ResolvableWidget) GetName(ctx *context.WidgetContext) string {
-	return rw.name.Get(ctx)
+	return rw.Name.Get(ctx)
 }
 
 func (rw *ResolvableWidget) IsLazyLoad(ctx *context.WidgetContext) bool {
@@ -38,7 +37,7 @@ func (rw *ResolvableWidget) IsHidden(ctx *context.WidgetContext) bool {
 
 // Setters
 func (rw *ResolvableWidget) SetName(name any) *ResolvableWidget {
-	util.SetFieldValue(&rw.name, name)
+	util.SetFieldValue(&rw.Name, name)
 	return rw
 }
 
@@ -52,9 +51,9 @@ func (rw *ResolvableWidget) SetHidden(hidden any) *ResolvableWidget {
 	return rw
 }
 
-func (rw *ResolvableWidget) Resolve(ctx *context.WidgetContext) *concrete.ConcreteWidget {
-	return &concrete.ConcreteWidget{
-		Slug:     rw.slug,
+func (rw *ResolvableWidget) Resolve(ctx *context.WidgetContext) *ConcreteWidget {
+	return &ConcreteWidget{
+		Slug:     rw.Slug,
 		Name:     rw.GetName(ctx),
 		LazyLoad: rw.IsLazyLoad(ctx),
 		Hidden:   rw.IsHidden(ctx),

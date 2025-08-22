@@ -1,4 +1,4 @@
-package resolvable
+package chart
 
 import (
 	"fmt"
@@ -7,21 +7,20 @@ import (
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/util"
 	"github.com/asosick/iridium/core/widget"
-	"github.com/asosick/iridium/core/widget/concrete"
 	"github.com/asosick/iridium/network/wrapper"
 	"math/rand"
 	"net/http"
 )
 
 type ResolvableChartWidget struct {
-	ResolvableWidget
+	widget.ResolvableWidget
 	Type util.Resolvable[context.WidgetContext, string]
 	Data util.Resolvable[context.WidgetContext, map[string]any]
 }
 
 func NewResolvableChartWidget(slug string) *ResolvableChartWidget {
 	return &ResolvableChartWidget{
-		ResolvableWidget: *NewResolvableWidget(slug),
+		ResolvableWidget: *widget.NewResolvableWidget(slug),
 		Data:             util.Resolvable[context.WidgetContext, map[string]any]{StaticValue: map[string]any{}, IsStatic: true},
 	}
 }
@@ -43,14 +42,14 @@ func (rw *ResolvableChartWidget) SetType(_type any) *ResolvableChartWidget {
 }
 
 func (rw *ResolvableChartWidget) SetName(name any) *ResolvableChartWidget {
-	util.SetFieldValue(&rw.name, name)
+	util.SetFieldValue(&rw.Name, name)
 	return rw
 }
 
 func (rw *ResolvableChartWidget) Resolve(ctx *context.WidgetContext) widget.IConcreteWidget {
-	return &concrete.ConcreteChartWidget{
-		ConcreteWidget: concrete.ConcreteWidget{
-			Slug:     rw.slug,
+	return &ConcreteChartWidget{
+		ConcreteWidget: widget.ConcreteWidget{
+			Slug:     rw.Slug,
 			Name:     rw.GetName(ctx),
 			LazyLoad: rw.IsLazyLoad(ctx),
 			Hidden:   rw.IsHidden(ctx),
@@ -61,7 +60,7 @@ func (rw *ResolvableChartWidget) Resolve(ctx *context.WidgetContext) widget.ICon
 
 func (rw *ResolvableChartWidget) RegisterRoutes(mux wrapper.Mux) {
 	str := fmt.Sprintf("%d", rand.Int())
-	mux.HandleFunc("/widget/"+rw.slug+str, func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/widget/"+rw.Slug+str, func(w http.ResponseWriter, r *http.Request) {
 		comp := util.UnwrapComponent(bootstrap.ResolveToComponent(w, r, bootstrap.ChartWidgetResolver, bootstrap.ChartWidget, rw))
 		err := comp.Render(r.Context(), w)
 		if err != nil {

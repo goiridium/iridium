@@ -1,14 +1,14 @@
 package widgets
 
 import (
-	"github.com/asosick/iridium/core/widget/concrete"
+	"github.com/asosick/iridium/core/widget/chart"
 )
 
 type ChartWidget struct {
-	concrete.ConcreteChartWidget
+	chart.ConcreteChartWidget
 }
 
-func NewChartWidget(u concrete.ConcreteChartWidget) *ChartWidget {
+func NewChartWidget(u chart.ConcreteChartWidget) *ChartWidget {
 	return &ChartWidget{
 		ConcreteChartWidget: u,
 	}

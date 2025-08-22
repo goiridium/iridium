@@ -9,7 +9,7 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 import "github.com/asosick/iridium/view/widgets"
-import "github.com/asosick/iridium/core/widget/concrete"
+import "github.com/asosick/iridium/core/widget/chart"
 
 func Dashboard() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
@@ -44,7 +44,7 @@ func Dashboard() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = concrete.NewConcreteChartWidget("whatever").
+		templ_7745c5c3_Err = chart.NewConcreteChartWidget("whatever").
 			SetType("line").
 			SetData(map[string]any{
 				"datasets": []map[string]any{

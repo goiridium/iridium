@@ -14,8 +14,7 @@ import (
 	"github.com/asosick/iridium/core/table"
 	"github.com/asosick/iridium/core/util"
 	"github.com/asosick/iridium/core/widget"
-	"github.com/asosick/iridium/core/widget/concrete"
-	"github.com/asosick/iridium/core/widget/resolvable"
+	"github.com/asosick/iridium/core/widget/chart"
 	viewComponents "github.com/asosick/iridium/view/components/fields"
 	tableView "github.com/asosick/iridium/view/components/table"
 	viewForm "github.com/asosick/iridium/view/layout/form"
@@ -53,14 +52,14 @@ func init() {
 	})
 
 	// Widgets
-	bootstrap.RegisterNamedResolver[resolvable.ResolvableChartWidget](bootstrap.ChartWidgetResolver, func(w http.ResponseWriter, r *http.Request, v resolvable.ResolvableChartWidget) (bootstrap.Resolvable, error) {
+	bootstrap.RegisterNamedResolver[chart.ResolvableChartWidget](bootstrap.ChartWidgetResolver, func(w http.ResponseWriter, r *http.Request, v chart.ResolvableChartWidget) (bootstrap.Resolvable, error) {
 		return bootstrap.ResolvableFunc(func(w http.ResponseWriter, r *http.Request) (any, error) {
 			ctx := iridiumContext.NewWidgetContext(r, w)
 			comp := v.Resolve(ctx)
 			return comp, nil
 		}), nil
 	})
-	bootstrap.RegisterNamedView[concrete.ConcreteChartWidget](bootstrap.ChartWidget, func(u concrete.ConcreteChartWidget) (templ.Component, error) {
+	bootstrap.RegisterNamedView[chart.ConcreteChartWidget](bootstrap.ChartWidget, func(u chart.ConcreteChartWidget) (templ.Component, error) {
 		return viewWidgets.NewChartWidget(u).Component(), nil
 	})
 
