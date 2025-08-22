@@ -22,6 +22,10 @@ func (fp *FormPage[T]) SetHeaderWidgets(widgets ...widget.IResolvableWidget) *Fo
 }
 
 func (fp *FormPage[T]) SetHeaderActions(actions ...action.IResolvableAction) *FormPage[T] {
+	for _, a := range actions {
+		a.ISetSlug(fp.Slug + "/action/" + a.GetSlug())
+	}
+
 	fp.HeaderActions = actions
 	return fp
 }
@@ -44,6 +48,9 @@ func (fp *FormPage[T]) GetHeaderActions() []action.IResolvableAction {
 }
 
 func (fp *FormPage[T]) RegisterRoutes(mux wrapper.Mux) {
+	for _, a := range fp.HeaderActions {
+		mux.HandleFunc(a.GetSlug(), a.HandleRegisterFunc)
+	}
 	networkForm.RegisterRoutes[T](&fp.Form, mux)
 	mux.HandleFunc(fp.Slug, func(w http.ResponseWriter, r *http.Request) {
 		comp, err := bootstrap.ResolveToComponent(w, r, bootstrap.FormPageResolver, bootstrap.PagePanelForm, fp)

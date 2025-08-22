@@ -23,6 +23,10 @@ func (fp *TablePage[T]) SetHeaderWidgets(widgets ...widget.IResolvableWidget) *T
 }
 
 func (fp *TablePage[T]) SetHeaderActions(actions ...action.IResolvableAction) *TablePage[T] {
+	for _, a := range actions {
+		a.ISetSlug(fp.Slug + "/action/" + a.GetSlug())
+	}
+
 	fp.HeaderActions = actions
 	return fp
 }
@@ -51,6 +55,10 @@ func (fp *TablePage[T]) GetHeaderActions() []action.IResolvableAction {
 }
 
 func (fp *TablePage[T]) RegisterRoutes(mux wrapper.Mux) {
+	for _, a := range fp.HeaderActions {
+		mux.HandleFunc(a.GetSlug(), a.HandleRegisterFunc)
+	}
+
 	for _, w := range fp.HeaderWidgets {
 		w.RegisterRoutes(mux)
 	}

@@ -1,7 +1,6 @@
 package field
 
 import (
-	"fmt"
 	"github.com/asosick/iridium/core/attributes"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/util"
@@ -54,17 +53,13 @@ func (bf *BaseResolvableFormField[M, Context]) Validate(context *context.FieldCo
 
 func (bf *BaseResolvableFormField[M, Context]) generateAttributes(context *context.FieldContext[M]) map[string]any {
 	var att = map[string]any{}
-	fmt.Println(bf.formRoute)
-	fmt.Println("EHEHEHE")
 	if bf.Live.Get(context) == true {
 		panel := context.Request.Context().Value("panelPath")
 		if panel == nil {
 			panel = ""
 		}
 		panelStr := panel.(string)
-		fmt.Println("Panel path" + panelStr)
 		url := panelStr + bf.formRoute + "/live"
-		fmt.Println("url" + url)
 
 		//if !strings.Contains(url, "form/live") {
 		//	url = url + "/form/live"

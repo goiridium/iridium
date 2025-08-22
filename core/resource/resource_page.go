@@ -80,14 +80,11 @@ func (r *BaseResource[T]) NewViewPage() *form.FormPage[T] {
 			return r.GetSlug() + "/" + id + "/view", nil
 		},
 		func(ctx context.FormSubmitContext[T], data url.Values) {
-			fmt.Println("VIEW ACTION")
 			notification.Notify(ctx.Writer, notification.NewNotification("Created "+r.GetName()).SetType(notification.Success))
 			ctx.HXRedirect("/admin/users")
 		},
 		func(ctx context.FormSubmitContext[T]) url.Values {
-			fmt.Println(ctx.Request.PathValue("id"))
 			data, err := r.driver.FindByIDRaw(ctx.Request.PathValue("id"))
-			fmt.Println(data)
 			if err != nil {
 				return url.Values{}
 			}
