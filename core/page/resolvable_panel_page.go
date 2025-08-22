@@ -2,29 +2,52 @@ package page
 
 import (
 	"github.com/asosick/iridium/core/action"
+	iridiumContext "github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/widget"
 	"github.com/asosick/iridium/network/wrapper"
+	"net/http"
 )
 
-type PanelPage interface {
+type IResolvablePanelPage interface {
 	Page
 	GetIcon() string
 	GetHeaderActions() []action.IResolvableAction
-	GetHeaderWidgets() []widget.Widget
+	GetHeaderWidgets() []widget.IResolvableWidget
 	RegisterRoutes(mux wrapper.Mux)
 }
 
-type BasePanelPage struct {
+type ResolvablePanelPage struct {
 	BasePage
 	Description    string
 	HasBreadCrumbs bool
 	HeaderActions  []action.IResolvableAction
 	Icon           string
-	HeaderWidgets  []widget.Widget
+	HeaderWidgets  []widget.IResolvableWidget
 }
 
-func NewBasePanelPage(name string, slug string, icon string) *BasePanelPage {
-	return &BasePanelPage{
+func (p *ResolvablePanelPage) Resolve(w http.ResponseWriter, r *http.Request) ConcretePanelPage {
+	var actions []action.IConcreteAction
+	for _, a := range p.HeaderActions {
+		actions = append(actions, a.Resolve(w, r))
+	}
+	var widgets []widget.IConcreteWidget
+	ctx := iridiumContext.NewWidgetContext(r, w)
+	for _, wid := range p.HeaderWidgets {
+		widgets = append(widgets, wid.Resolve(ctx))
+	}
+
+	return ConcretePanelPage{
+		BasePage:       p.BasePage,
+		Description:    p.Description,
+		HasBreadCrumbs: p.HasBreadCrumbs,
+		HeaderActions:  actions,
+		Icon:           "",
+		HeaderWidgets:  widgets,
+	}
+}
+
+func NewBasePanelPage(name string, slug string, icon string) *ResolvablePanelPage {
+	return &ResolvablePanelPage{
 		BasePage: BasePage{
 			Name: name,
 			Slug: slug,
@@ -33,16 +56,16 @@ func NewBasePanelPage(name string, slug string, icon string) *BasePanelPage {
 	}
 }
 
-func (p *BasePanelPage) GetWidgets() []widget.Widget {
+func (p *ResolvablePanelPage) GetWidgets() []widget.IResolvableWidget {
 	return p.HeaderWidgets
 }
 
-func (p *BasePanelPage) GetHeaderWidgets() []widget.Widget {
+func (p *ResolvablePanelPage) GetHeaderWidgets() []widget.IResolvableWidget {
 	return p.HeaderWidgets
 }
 
-func (p *BasePanelPage) GetIcon() string { return p.Icon }
+func (p *ResolvablePanelPage) GetIcon() string { return p.Icon }
 
-func (p *BasePanelPage) GetHeaderActions() []action.IResolvableAction {
+func (p *ResolvablePanelPage) GetHeaderActions() []action.IResolvableAction {
 	return p.HeaderActions
 }

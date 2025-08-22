@@ -7,12 +7,12 @@ import (
 )
 
 type GeneralPage struct {
-	page.BasePanelPage
+	page.ResolvablePanelPage
 }
 
 func NewGeneralPage() *GeneralPage {
 	return &GeneralPage{
-		BasePanelPage: *page.NewBasePanelPage("General Page", "/general-page", "notepad-text"),
+		ResolvablePanelPage: *page.NewBasePanelPage("General Page", "/general-page", "notepad-text"),
 	}
 }
 

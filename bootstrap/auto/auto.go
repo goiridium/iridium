@@ -5,6 +5,7 @@ import (
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/bootstrap/defaults"
 	"github.com/asosick/iridium/core/action"
+	iridiumContext "github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/field/components"
 	"github.com/asosick/iridium/core/form"
 	page2 "github.com/asosick/iridium/core/page"
@@ -12,7 +13,9 @@ import (
 	table2 "github.com/asosick/iridium/core/page/table"
 	"github.com/asosick/iridium/core/table"
 	"github.com/asosick/iridium/core/util"
+	"github.com/asosick/iridium/core/widget"
 	"github.com/asosick/iridium/core/widget/concrete"
+	"github.com/asosick/iridium/core/widget/resolvable"
 	viewComponents "github.com/asosick/iridium/view/components/fields"
 	tableView "github.com/asosick/iridium/view/components/table"
 	viewForm "github.com/asosick/iridium/view/layout/form"
@@ -49,7 +52,14 @@ func init() {
 		return viewComponents.NewTextArea(u).Component(), nil
 	})
 
-	// HeaderWidgets
+	// Widgets
+	bootstrap.RegisterNamedResolver[resolvable.ResolvableChartWidget](bootstrap.ChartWidgetResolver, func(w http.ResponseWriter, r *http.Request, v resolvable.ResolvableChartWidget) (bootstrap.Resolvable, error) {
+		return bootstrap.ResolvableFunc(func(w http.ResponseWriter, r *http.Request) (any, error) {
+			ctx := iridiumContext.NewWidgetContext(r, w)
+			comp := v.Resolve(ctx)
+			return comp, nil
+		}), nil
+	})
 	bootstrap.RegisterNamedView[concrete.ConcreteChartWidget](bootstrap.ChartWidget, func(u concrete.ConcreteChartWidget) (templ.Component, error) {
 		return viewWidgets.NewChartWidget(u).Component(), nil
 	})
@@ -62,12 +72,17 @@ func init() {
 	// Pages //
 	//#######//
 	// Pages
-	bootstrap.RegisterNamedResolver[page2.BasePanelPage](bootstrap.BasePanelPageResolver, func(w http.ResponseWriter, r *http.Request, v page2.BasePanelPage) (bootstrap.Resolvable, error) {
+	bootstrap.RegisterNamedResolver[page2.ResolvablePanelPage](bootstrap.BasePanelPageResolver, func(w http.ResponseWriter, r *http.Request, v page2.ResolvablePanelPage) (bootstrap.Resolvable, error) {
 		return bootstrap.ResolvableFunc(func(w http.ResponseWriter, r *http.Request) (any, error) {
 			// TODO - update how actions are handled along with widgets
 			var actions = make([]action.IConcreteAction, 0)
 			for _, a := range v.HeaderActions {
 				actions = append(actions, a.Resolve(w, r))
+			}
+			var widgets = make([]widget.IConcreteWidget, 0)
+			ctx := iridiumContext.NewWidgetContext(r, w)
+			for _, wid := range v.HeaderWidgets {
+				widgets = append(widgets, wid.Resolve(ctx))
 			}
 
 			return page2.ConcretePanelPage{
@@ -76,7 +91,7 @@ func init() {
 				HasBreadCrumbs: false,
 				HeaderActions:  actions,
 				Icon:           "",
-				HeaderWidgets:  v.HeaderWidgets,
+				HeaderWidgets:  widgets,
 			}, nil
 		}), nil
 	})
@@ -91,6 +106,8 @@ func init() {
 					BasePage: page2.BasePage{
 						Name: u.Name,
 					},
+					HeaderActions: u.HeaderActions,
+					HeaderWidgets: u.HeaderWidgets,
 				},
 			},
 			Content: util.UnwrapComponent(bootstrap.ResolveTypedView[table.InstanceTable](bootstrap.TableViewBase, u.Table)),
@@ -104,6 +121,8 @@ func init() {
 					BasePage: page2.BasePage{
 						Name: u.Name,
 					},
+					HeaderActions: u.HeaderActions,
+					HeaderWidgets: u.HeaderWidgets,
 				},
 			},
 			Content: util.UnwrapComponent(bootstrap.ResolveTypedView[form.FormInstance](bootstrap.FormViewBase, u.Form)),

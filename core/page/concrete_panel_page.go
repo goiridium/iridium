@@ -11,5 +11,5 @@ type ConcretePanelPage struct {
 	HasBreadCrumbs bool
 	HeaderActions  []action.IConcreteAction
 	Icon           string
-	HeaderWidgets  []widget.Widget
+	HeaderWidgets  []widget.IConcreteWidget
 }

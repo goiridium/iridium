@@ -13,13 +13,14 @@ func RegisterFormPageResolver[T any]() {
 		func(w http.ResponseWriter, r *http.Request, v form.FormPage[T]) (bootstrap.Resolvable, error) {
 			return bootstrap.ResolvableFunc(func(w http.ResponseWriter, r *http.Request) (any, error) {
 				//_ = v.ResolveActions(w, r)
+
 				formInstance, err := bootstrap.ResolveToConcrete[coreForm.ConcreteForm[T], coreForm.FormInstance](w, r, bootstrap.FormResolver, v.Form)
 				if err != nil {
 					panic(err)
 				}
 				return &form.FormPageInstance{
-					BasePanelPage: v.BasePanelPage,
-					Form:          formInstance,
+					ConcretePanelPage: v.ResolvablePanelPage.Resolve(w, r),
+					Form:              formInstance,
 				}, nil
 			}), nil
 		})

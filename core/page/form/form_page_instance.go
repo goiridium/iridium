@@ -6,6 +6,6 @@ import (
 )
 
 type FormPageInstance struct {
-	page.BasePanelPage
+	page.ConcretePanelPage
 	Form form.FormInstance
 }
