@@ -1,0 +1,18 @@
+package widgets
+
+import "github.com/asosick/iridium/core/widget/stats"
+
+type StatWidgets struct {
+    stats.ConcreteStatWidget
+}
+
+func NewStatWidgets(u stats.ConcreteStatWidget) *StatWidgets{
+    return &StatWidgets{
+        ConcreteStatWidget: u,
+    }
+}
+
+templ (sw *StatWidgets) Component() {
+
+
+}

@@ -15,6 +15,7 @@ import (
 	"github.com/asosick/iridium/core/util"
 	"github.com/asosick/iridium/core/widget"
 	"github.com/asosick/iridium/core/widget/chart"
+	"github.com/asosick/iridium/core/widget/stats"
 	viewComponents "github.com/asosick/iridium/view/components/fields"
 	tableView "github.com/asosick/iridium/view/components/table"
 	viewForm "github.com/asosick/iridium/view/layout/form"
@@ -61,6 +62,9 @@ func init() {
 	})
 	bootstrap.RegisterNamedView[chart.ConcreteChartWidget](bootstrap.ChartWidget, func(u chart.ConcreteChartWidget) (templ.Component, error) {
 		return viewWidgets.NewChartWidget(u).Component(), nil
+	})
+	bootstrap.RegisterNamedView[stats.ConcreteStatWidget](bootstrap.StatWidget, func(u stats.ConcreteStatWidget) (templ.Component, error) {
+		return viewWidgets.NewStatWidgets(u).Component(), nil
 	})
 
 	// Actions
@@ -150,4 +154,5 @@ func init() {
 	bootstrap.RegisterNamedView(bootstrap.TableViewRow, func(v table.InstanceTable) (templ.Component, error) {
 		return tableView.NewBaseTable(v).TableRow(), nil
 	})
+
 }

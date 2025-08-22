@@ -48,13 +48,8 @@ func (rw *ResolvableChartWidget) SetName(name any) *ResolvableChartWidget {
 
 func (rw *ResolvableChartWidget) Resolve(ctx *context.WidgetContext) widget.IConcreteWidget {
 	return &ConcreteChartWidget{
-		ConcreteWidget: widget.ConcreteWidget{
-			Slug:     rw.Slug,
-			Name:     rw.GetName(ctx),
-			LazyLoad: rw.IsLazyLoad(ctx),
-			Hidden:   rw.IsHidden(ctx),
-		},
-		Data: rw.GetData(ctx),
+		ConcreteWidget: *rw.ResolvableWidget.Resolve(ctx),
+		Data:           rw.GetData(ctx),
 	}
 }
 

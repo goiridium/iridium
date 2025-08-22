@@ -15,6 +15,7 @@ const (
 	TableViewRow  = "table::view:row"
 
 	// HeaderWidgets
+	StatWidget  = "widget::stat"
 	ChartWidget = "widget::chart"
 	TableWidget = "widget::table"
 
