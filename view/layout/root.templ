@@ -15,7 +15,6 @@ templ Root(){
             document.addEventListener('DOMContentLoaded', function() {
                 htmx.config.defaultSwapStyle = 'scroll:top';
                 htmx.config.scrollBehavior = 'smooth';
-                htmx.config.globalViewTransitions = true; // Enable view transitions globally
             });
 
             document.addEventListener('htmx:afterSwap', function() {
