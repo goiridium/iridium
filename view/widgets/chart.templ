@@ -14,6 +14,7 @@ templ (cw *ChartWidget) Component() {
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-streaming@2.0.0"></script>
 
 <script>
+
 (() => {
   const canvas = document.getElementById('chart');
   if (!canvas || !window.Chart) return;
@@ -22,7 +23,7 @@ templ (cw *ChartWidget) Component() {
   const animState = {
     queue: [],        // queued incoming points while animating
     current: null,    // { from: {x,y}, to: {x,y}, start: number }
-    duration: 250     // ms, customize as needed
+    duration: 250     // ms
   };
 
   function easeInOutCubic(t) {
@@ -32,7 +33,7 @@ templ (cw *ChartWidget) Component() {
   // Plugin to draw the animated segment on top of the dataset
   const segmentAnimator = {
     id: 'segmentAnimator',
-    afterDatasetsDraw(chart, _args, _pluginOpts) {
+    afterDatasetsDraw(chart) {
       const st = animState.current;
       if (!st) return;
 
@@ -74,6 +75,15 @@ templ (cw *ChartWidget) Component() {
       ctx.stroke();
 
       ctx.restore();
+
+      // If finished, commit the point and maybe start the next
+      if (rawT >= 1) {
+        chart.data.datasets[0].data.push(st.to);
+        animState.current = null;
+        maybeStartNext(chart);
+        // Trigger a render so the committed point appears immediately
+        chart.update('none');
+      }
     }
   };
 
@@ -83,19 +93,20 @@ templ (cw *ChartWidget) Component() {
     data: {
       datasets: [{
         label: 'Data',
-        data: [],                // we will append via SSE
+        data: [],                // appended via SSE
         borderColor: '#3b82f6',
         backgroundColor: 'rgba(59,130,246,0.15)',
         borderWidth: 3,
-        fill: false,
-        tension: 0,             // keep straight lines, matches our custom segment draw
+        fill: true,
+        tension: 0,
         pointRadius: 0,
         parsing: false
       }]
     },
     options: {
-      animation: false,         // we handle the last-segment animation ourselves
+      animation: false,         // we animate only the last segment
       responsive: true,
+      resizeDelay: 150,
       maintainAspectRatio: false,
       normalized: true,
       interaction: { intersect: false, mode: 'nearest' },
@@ -107,8 +118,10 @@ templ (cw *ChartWidget) Component() {
           type: 'realtime',
           realtime: {
             duration: 20000,    // 20s visible window
-            refresh: 50,        // update ~20fps for smooth scroll
-            delay: 500,         // display 0.5s "late" to allow out-of-order arrivals
+            delay: 500,         // display 0.5s "late"
+            // Let the plugin handle frames; avoid our own rAF
+            frameRate: 60       // smooth pan even under timer jitter
+            // refresh: leave default or set higher if you were using onRefresh
           },
           ticks: { source: 'auto' }
         },
@@ -120,35 +133,7 @@ templ (cw *ChartWidget) Component() {
     plugins: [segmentAnimator]
   });
 
-  // Drive the animation loop when needed
-  function tick() {
-    // Chart.js streaming scale already triggers periodic updates,
-    // but we force an update while animating to get higher fidelity if needed.
-    if (!animState.current) return;
-
-    // Schedule the next frame before updating to keep steady cadence
-    requestAnimationFrame(tick);
-
-    const now = performance.now();
-    const st = animState.current;
-    if (now - st.start >= animState.duration) {
-      // Commit the point and move to the next queued one
-      const toCommit = st.to;
-      animState.current = null;
-
-      chart.data.datasets[0].data.push(toCommit);
-      chart.update('none');
-
-      // Start any queued animation
-      maybeStartNext();
-      return;
-    }
-
-    // Re-render to draw the in-flight segment
-    chart.update('none');
-  }
-
-  function maybeStartNext() {
+  function maybeStartNext(chart) {
     if (animState.current || animState.queue.length === 0) return;
 
     const ds = chart.data.datasets[0];
@@ -159,8 +144,8 @@ templ (cw *ChartWidget) Component() {
       // No existing point: add immediately with no animation
       ds.data.push(next);
       chart.update('none');
-      // Try to start next queued item (if any)
-      maybeStartNext();
+      // Start any queued item (if any)
+      maybeStartNext(chart);
       return;
     }
 
@@ -170,18 +155,15 @@ templ (cw *ChartWidget) Component() {
       start: performance.now()
     };
 
-    // Kick animation loop
-    requestAnimationFrame(tick);
+    // No rAF here; segment is drawn each chart frame by our plugin.
+    // Kick an immediate render so animation starts right away.
+    chart.update('none');
   }
 
   // SSE connection
   let es;
   function connect() {
     es = new EventSource('/events'); // server should emit { "date": "...", "value": ... }
-
-    es.addEventListener('open', () => {
-      // Connected
-    });
 
     es.addEventListener('message', (e) => {
       try {
@@ -195,14 +177,10 @@ templ (cw *ChartWidget) Component() {
 
         // Enqueue for animated segment draw
         animState.queue.push({ x, y });
-        maybeStartNext();
+        maybeStartNext(chart);
       } catch (err) {
         console.error('SSE parse error', err);
       }
-    });
-
-    es.addEventListener('error', () => {
-      // Let the browser retry automatically
     });
   }
 
@@ -213,5 +191,6 @@ templ (cw *ChartWidget) Component() {
     try { chart.destroy(); } catch {}
   });
 })();
+
 </script>
 }
