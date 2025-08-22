@@ -51,7 +51,7 @@ func main() {
 		fmt.Fprint(w, "data: {\"type\": \"connected\"}\n\n")
 		flusher.Flush()
 
-		ticker := time.NewTicker(1 * time.Second)
+		ticker := time.NewTicker(250 * time.Millisecond)
 		defer ticker.Stop()
 
 		for {
