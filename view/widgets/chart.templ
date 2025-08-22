@@ -1,12 +1,12 @@
 package widgets
 
 templ (cw *ChartWidget) Component() {
-<div class="bg-card text-card-foreground rounded-xl flex flex-col border shadow-sm p-4 h-full">
-  <h3 class="text-lg font-bold">Test Title</h3>
-  <div class="flex-1 w-full">
-    <canvas id="chart" class="w-full h-full"></canvas>
+  <div class="bg-card text-card-foreground rounded-xl flex flex-col border shadow-sm p-4 h-60">
+    <h3 class="text-lg font-bold mb-2">Test Title</h3>
+    <div class="w-full h-40">
+      <canvas id="chart" class="w-full h-full"></canvas>
+    </div>
   </div>
-</div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@3.3.2"></script>
 <script src="https://cdn.jsdelivr.net/npm/luxon@1.27.0"></script>
@@ -19,146 +19,101 @@ templ (cw *ChartWidget) Component() {
   const canvas = document.getElementById('chart');
   if (!canvas || !window.Chart) return;
 
-  // Animation state for the last segment
-  const animState = {
-    queue: [],        // queued incoming points while animating
-    current: null,    // { from: {x,y}, to: {x,y}, start: number }
-    duration: 250     // ms
-  };
+    var data = {
+      datasets: [
+        {
+          label: 'Dataset 1 (Linear Interpolation)',
+          //borderDash: [8, 4],
+          data: [],
+          borderColor: '#3b82f6',
+          backgroundColor: 'rgba(59,130,246,0.15)',
+                  tension: 0.1,
 
-  function easeInOutCubic(t) {
-    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 1, 3) / 2;
-  }
-
-  // Plugin to draw the animated segment on top of the dataset
-  const segmentAnimator = {
-    id: 'segmentAnimator',
-    afterDatasetsDraw(chart) {
-      const st = animState.current;
-      if (!st) return;
-
-      const { ctx, chartArea } = chart;
-      if (!chartArea) return;
-
-      const xScale = chart.scales.x;
-      const yScale = chart.scales.y;
-
-      const now = performance.now();
-      const rawT = Math.min(1, (now - st.start) / animState.duration);
-      const t = easeInOutCubic(rawT);
-
-      // Translate data to pixels each frame (because realtime axis is moving)
-      const x1 = xScale.getPixelForValue(st.from.x);
-      const y1 = yScale.getPixelForValue(st.from.y);
-      const x2 = xScale.getPixelForValue(st.to.x);
-      const y2 = yScale.getPixelForValue(st.to.y);
-      const xi = x1 + (x2 - x1) * t;
-      const yi = y1 + (y2 - y1) * t;
-
-      const ds = chart.data.datasets[0];
-
-      ctx.save();
-      // Clip to chart area
-      ctx.beginPath();
-      ctx.rect(chartArea.left, chartArea.top, chartArea.right - chartArea.left, chartArea.bottom - chartArea.top);
-      ctx.clip();
-
-      // Stroke styled like the dataset line
-      ctx.lineWidth = ds.borderWidth || 3;
-      ctx.strokeStyle = ds.borderColor || '#3b82f6';
-      ctx.lineJoin = 'round';
-      ctx.lineCap = 'round';
-
-      ctx.beginPath();
-      ctx.moveTo(x1, y1);
-      ctx.lineTo(xi, yi);
-      ctx.stroke();
-
-      ctx.restore();
-
-      // If finished, commit the point and maybe start the next
-      if (rawT >= 1) {
-        chart.data.datasets[0].data.push(st.to);
-        animState.current = null;
-        maybeStartNext(chart);
-        // Trigger a render so the committed point appears immediately
-        chart.update('none');
-      }
-    }
-  };
-
-  // Build chart
-  const chart = new Chart(canvas, {
-    type: 'line',
-    data: {
-      datasets: [{
-        label: 'Data',
-        data: [],                // appended via SSE
-        borderColor: '#3b82f6',
-        backgroundColor: 'rgba(59,130,246,0.15)',
-        borderWidth: 3,
-        fill: true,
-        tension: 0,
-        pointRadius: 0,
-        parsing: false
-      }]
-    },
-    options: {
-      animation: false,         // we animate only the last segment
-      responsive: true,
-      resizeDelay: 150,
-      maintainAspectRatio: false,
-      normalized: true,
-      interaction: { intersect: false, mode: 'nearest' },
-      plugins: {
-        legend: { display: false }
-      },
-      scales: {
-        x: {
-          type: 'realtime',
-          realtime: {
-            duration: 20000,    // 20s visible window
-            delay: 500,         // display 0.5s "late"
-            // Let the plugin handle frames; avoid our own rAF
-            frameRate: 60       // smooth pan even under timer jitter
-            // refresh: leave default or set higher if you were using onRefresh
-          },
-          ticks: { source: 'auto' }
         },
-        y: {
-          beginAtZero: false
+        {
+          label: 'Dataset 2 (Cubic Interpolation)',
+          cubicInterpolationMode: 'monotone',
+          data: [],
+          borderColor: '#3b82f6',
+          backgroundColor: 'rgba(59,130,246,0.15)',
         }
-      }
-    },
-    plugins: [segmentAnimator]
-  });
-
-  function maybeStartNext(chart) {
-    if (animState.current || animState.queue.length === 0) return;
-
-    const ds = chart.data.datasets[0];
-    const last = ds.data[ds.data.length - 1];
-    const next = animState.queue.shift();
-
-    if (!last) {
-      // No existing point: add immediately with no animation
-      ds.data.push(next);
-      chart.update('none');
-      // Start any queued item (if any)
-      maybeStartNext(chart);
-      return;
-    }
-
-    animState.current = {
-      from: last,
-      to: next,
-      start: performance.now()
+      ]
     };
 
-    // No rAF here; segment is drawn each chart frame by our plugin.
-    // Kick an immediate render so animation starts right away.
-    chart.update('none');
-  }
+    const onReceive = function(event) {
+      this.data.datasets[event.index].data.push({
+        x: event.timestamp,
+        y: event.value
+      });
+      this.update('quiet');
+    };
+
+    const timeoutIDs = [];
+
+    const startFeed = (chart, index) => {
+      var receive = () => {
+        onReceive.call(chart, {
+          index: index,
+          timestamp: Date.now(),
+        });
+      };
+    };
+
+    const stopFeed = index => {
+      if (index === undefined) {
+        for (const id of timeoutIDs) {
+          clearTimeout(id);
+        }
+      } else {
+        clearTimeout(timeoutIDs[index]);
+      }
+    };
+
+    const start = chart => {
+
+      startFeed(chart, 0);
+    };
+
+    const stop = () => {
+      stopFeed();
+    };
+
+    const config = {
+      type: 'line',
+      data: data,
+      plugins: [
+        {
+          start: start,
+          stop: stop
+        }
+      ],
+      options: {
+            maintainAspectRatio: false,
+        scales: {
+          x: {
+            type: 'realtime',
+            realtime: {
+              duration: 20000,
+              delay: 2000
+            }
+          },
+          y: {
+            title: {
+              display: true,
+              text: 'Value'
+            }
+          }
+        },
+        interaction: {
+          intersect: false
+        }
+      }
+    };
+
+  // Build chart
+  var chart = new Chart(canvas, config);
+
+
 
   // SSE connection
   let es;
@@ -174,10 +129,16 @@ templ (cw *ChartWidget) Component() {
         const x = payload.date ? new Date(payload.date) : new Date();
         const y = Number(payload.value);
         if (!Number.isFinite(y)) return;
+        console.log(x,y)
+        data.datasets[0].data.push({
+            x: x,
+            y: y
+          });
 
+          // update chart datasets keeping the current animation
+          chart.update();
         // Enqueue for animated segment draw
-        animState.queue.push({ x, y });
-        maybeStartNext(chart);
+
       } catch (err) {
         console.error('SSE parse error', err);
       }
