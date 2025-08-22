@@ -99,6 +99,7 @@ func (r *BaseResource[T]) NewResourceFormPage(name string, operation enum.FormOp
 			},
 			HeaderWidgets: []widget.IResolvableWidget{
 				appWidget.NewChart(),
+				appWidget.NewStatWidget(),
 			},
 		},
 		Form: *form.NewConcreteForm[T](r.slug + "/" + name).
