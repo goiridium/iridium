@@ -22,7 +22,6 @@ templ (cpw *CRUDPageWrapper) Component(){
             </header>
             <section class="grid grid-cols-1 lg:grid-cols-1 gap-4 mt-8">
                 <div class="flex flex-col gap-4">
-                    {len(cpw.HeaderWidgets)}
                     for _, w := range cpw.HeaderWidgets {
                         @w.Component()
                     }
