@@ -6,6 +6,7 @@ import (
 	iridiumContext "github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/logger"
 	"github.com/asosick/iridium/core/table"
+	"github.com/asosick/iridium/core/widget/concrete"
 	"github.com/asosick/iridium/core/widget/resolvable"
 	widgetView "github.com/asosick/iridium/view/widgets"
 	"net/http"
@@ -24,7 +25,7 @@ func RegisterWidgetResolvers[T any]() {
 					panic(err)
 				}
 
-				component := resolvable.TableWidgetInstance{
+				component := concrete.TableWidgetInstance{
 					ConcreteWidget: *v.Resolve(ctx),
 					Table:          comp,
 				}
@@ -35,7 +36,7 @@ func RegisterWidgetResolvers[T any]() {
 }
 
 func RegisterWidgetViews() {
-	bootstrap.RegisterNamedView(bootstrap.TableWidget, func(v resolvable.TableWidgetInstance) (templ.Component, error) {
+	bootstrap.RegisterNamedView(bootstrap.TableWidget, func(v concrete.TableWidgetInstance) (templ.Component, error) {
 		return widgetView.NewTableWidget(v).Component(), nil
 	})
 }
