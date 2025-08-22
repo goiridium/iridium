@@ -6,6 +6,7 @@ import (
 	"github.com/asosick/iridium/core/action"
 	page2 "github.com/asosick/iridium/core/page"
 	"github.com/asosick/iridium/core/table"
+	"github.com/asosick/iridium/core/widget"
 	networkTable "github.com/asosick/iridium/network/core/table"
 	"github.com/asosick/iridium/network/wrapper"
 	"net/http"
@@ -14,6 +15,16 @@ import (
 type TablePage[T any] struct {
 	page2.ResolvablePanelPage
 	Table table.ResolvableTable[T]
+}
+
+func (fp *TablePage[T]) SetHeaderWidgets(widgets ...widget.IResolvableWidget) *TablePage[T] {
+	fp.HeaderWidgets = widgets
+	return fp
+}
+
+func (fp *TablePage[T]) SetHeaderActions(actions ...action.IResolvableAction) *TablePage[T] {
+	fp.HeaderActions = actions
+	return fp
 }
 
 // How we resolve actions & widgets should change. Take a look at how to do this using the bootstrapper instead
