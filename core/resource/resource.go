@@ -99,7 +99,6 @@ func (r *BaseResource[T]) NewResourceFormPage(name string, operation enum.FormOp
 			},
 			HeaderWidgets: []widget.IResolvableWidget{
 				appWidget.NewChart(),
-				appWidget.NewChart(),
 			},
 		},
 		Form: *form.NewConcreteForm[T](r.slug + "/" + name).
@@ -120,7 +119,6 @@ func (r *BaseResource[T]) NewResourceListPage(name string, slug string) *table2.
 			},
 			HeaderWidgets: []widget.IResolvableWidget{
 				//appWidget.NewTableWidget(),
-				appWidget.NewChart(),
 				appWidget.NewChart(),
 			},
 		},
