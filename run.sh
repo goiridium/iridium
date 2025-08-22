@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Kill any process running on ports 3333 and 7331
+# Kill processes on ports
 for port in 3333 7331; do
   pid=$(lsof -ti tcp:$port)
   if [ -n "$pid" ]; then
@@ -11,13 +11,12 @@ for port in 3333 7331; do
   fi
 done
 
-# Start Tailwind watcher
-npx @tailwindcss/cli --input ./static/core.css --output ./static/assets/css/core.css --watch &
-# Capture the Tailwind process ID
+# Start Tailwind in background with unbuffered output
+npx @tailwindcss/cli --input ./static/core.css --output ./static/assets/css/core.css --watch | stdbuf -o0 cat &
 TAILWIND_PID=$!
+
+# Trap exit to ensure Tailwind is killed
+trap "kill $TAILWIND_PID" EXIT
 
 # Run templ with watch
 templ generate --watch --proxy="http://localhost:3333" --cmd="go run ."
-
-# If the Templ process exits, kill Tailwind watcher
-kill $TAILWIND_PID

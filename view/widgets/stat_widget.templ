@@ -1,6 +1,7 @@
 package widgets
 
 import "github.com/asosick/iridium/core/widget/stats"
+import "github.com/asosick/iridium/view/utils"
 
 type StatWidgets struct {
     stats.ConcreteStatWidget
@@ -13,6 +14,22 @@ func NewStatWidgets(u stats.ConcreteStatWidget) *StatWidgets{
 }
 
 templ (sw *StatWidgets) Component() {
-
-
+    <div class="stat-widgets">
+        for _, stat := range sw.Stats {
+            <div class="stat-widget">
+                <div class="stat-widget-header">
+                    <div>
+                        <p class="stat-widget-title">{stat.Title}</p>
+                        <p class="stat-widget-description">{stat.Description}</p>
+                    </div>
+                    <div class="stat-widget-icon">
+                        @utils.Icon(stat.Icon, utils.IconProps{Size: "md"})
+                    </div>
+                </div>
+                if stat.Name != "" {
+                    <p class="stat-widget-name">{stat.Name}</p>
+                }
+            </div>
+        }
+    </div>
 }

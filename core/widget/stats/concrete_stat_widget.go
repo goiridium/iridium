@@ -22,3 +22,7 @@ type ConcreteStat struct {
 func (csw *ConcreteStatWidget) Component() templ.Component {
 	return util.UnwrapComponent(bootstrap.ResolveTypedView[ConcreteStatWidget](bootstrap.StatWidget, csw))
 }
+
+func (csw *ConcreteStatWidget) GetSlug() string {
+	return csw.Slug
+}
