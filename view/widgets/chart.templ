@@ -1,139 +1,114 @@
 package widgets
 
-
 templ (cw *ChartWidget) Component() {
-    <h1>HELLO</h1>
-    	<div>
-    		<div class="bg-card text-card-foreground rounded-xl flex border shadow-sm p-4 ">
-    			<div class="flex items-start justify-between ">
-    				<div>
-    					<h3 class="text-sm font-medium text-muted-foreground mb-2">Test Title</h3>
-    					<div class="text-3xl font-bold tracking-tight mb-4">Test Description</div>
-    				</div>
-    			<div
-                  x-data="{
-                    chart: null,
-                    mode: 'week',
-                    weekData: {
-                      categories: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
-                      series: [10, 20, 15, 25, 18, 30, 22]
-                    },
-                    monthData: {
-                      categories: ['Week 1','Week 2','Week 3','Week 4'],
-                      series: [65, 78, 55, 90]
-                    },
-                    switchMode() {
-                      console.log('Switching from', this.mode, 'mode');
-                      this.mode = this.mode === 'week' ? 'month' : 'week';
-                      console.log('New mode:', this.mode);
+	<div class="bg-card text-card-foreground rounded-xl flex flex-col border shadow-sm p-4 h-full">
+		<!-- Title -->
+		<h3 class="text-lg font-bold">Test Title</h3>
 
-                      var data = this.mode === 'week' ? this.weekData : this.monthData;
-                      console.log('Updating chart with data:', data);
+		<!-- Chart -->
+		<div
+			class="flex-1 w-full"
+			x-data="{
+				chart: null,
+				data: {
+                    categories: [
+                      '2025-05-15','2025-05-16','2025-05-17','2025-05-18','2025-05-19',
+                      '2025-05-20','2025-05-21','2025-05-22','2025-05-23','2025-05-24',
+                      '2025-05-25','2025-05-26','2025-05-27','2025-05-28','2025-05-29',
+                      '2025-05-30','2025-05-31','2025-06-01','2025-06-02','2025-06-03',
+                      '2025-06-04','2025-06-05','2025-06-06','2025-06-07','2025-06-08',
+                      '2025-06-09','2025-06-10','2025-06-11','2025-06-12','2025-06-13',
+                      '2025-06-14','2025-06-15','2025-06-16','2025-06-17','2025-06-18',
+                      '2025-06-19','2025-06-20','2025-06-21','2025-06-22','2025-06-23',
+                      '2025-06-24','2025-06-25','2025-06-26','2025-06-27','2025-06-28',
+                      '2025-06-29','2025-06-30','2025-07-01','2025-07-02','2025-07-03',
+                      '2025-07-04','2025-07-05','2025-07-06','2025-07-07','2025-07-08',
+                      '2025-07-09','2025-07-10','2025-07-11','2025-07-12','2025-07-13',
+                      '2025-07-14','2025-07-15','2025-07-16','2025-07-17','2025-07-18',
+                      '2025-07-19','2025-07-20','2025-07-21','2025-07-22','2025-07-23',
+                      '2025-07-24','2025-07-25','2025-07-26','2025-07-27','2025-07-28',
+                      '2025-07-29','2025-07-30','2025-07-31','2025-08-01','2025-08-02',
+                      '2025-08-03','2025-08-04','2025-08-05','2025-08-06','2025-08-07',
+                      '2025-08-08','2025-08-09','2025-08-10','2025-08-11','2025-08-12',
+                      '2025-08-13','2025-08-14','2025-08-15','2025-08-16','2025-08-17',
+                      '2025-08-18','2025-08-19','2025-08-20','2025-08-21'
+                    ],
 
-                      if (this.chart) {
-                        this.chart.updateOptions({
-                          series: [{ name: 'Data', data: data.series }],
-                          xaxis: {
-                            categories: data.categories,
-                            labels: { style: { colors: getComputedStyle(document.documentElement).getPropertyValue('--muted-foreground').trim() || 'rgba(0,0,0,0.6)' } },
-                            axisBorder: { show: false },
-                            axisTicks: { show: false }
-                          }
-                        }, true, true);
-                      } else {
-                        console.error('Chart not initialized');
-                      }
-                    },
-                    initChart() {
-                      var self = this;
-                      console.log('Initializing chart...');
-                      console.log('Week data:', self.weekData);
+                    series: [
+                      56,113,154,31,92,104,71,197,171,8,
+                      133,76,57,105,98,12,132,156,144,92,
+                      54,178,53,119,73,103,62,186,139,144,
+                      121,10,63,171,122,58,36,153,13,150,
+                      41,129,53,131,37,147,65,118,83,57,
+                      115,181,72,70,54,106,118,46,179,133,
+                      107,191,105,27,154,92,178,93,123,48,
+                      103,38,163,45,120,12,154,33,63,41,
+                      193,147,25,177,115,143,96,132,41,55,
+                      127,96,34,159,135,49,51,90,87,143
+                    ]
 
-                      var cssVar = function(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); };
-                      var toRgb = function(color) {
-                        var el = document.createElement('div');
-                        el.style.backgroundColor = color;
-                        document.body.appendChild(el);
-                        var out = getComputedStyle(el).backgroundColor;
-                        el.remove();
-                        return out || color;
-                      };
+				},
+				initChart() {
+					var self = this;
 
-                      var isDark   = document.documentElement.classList.contains('dark');
-                      var primary  = toRgb(cssVar('--chart-1'))  || '#3b82f6';
-                      var muted    = toRgb(cssVar('--muted'))    || 'rgba(0,0,0,0.08)';
-                      var mutedFg  = toRgb(cssVar('--muted-foreground')) || 'rgba(0,0,0,0.6)';
+					var cssVar = function(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); };
+					var toRgb = function(color) {
+						var el = document.createElement('div');
+						el.style.backgroundColor = color;
+						document.body.appendChild(el);
+						var out = getComputedStyle(el).backgroundColor;
+						el.remove();
+						return out || color;
+					};
 
-                      var options = {
-                        chart: {
-                          type: 'area',
-                          height: '100%',
-                          toolbar: { show: false },
-                          animations: {
-                            enabled: true,
-                            easing: 'easeinout',
-                            speed: 800,
-                            animateGradually: {
-                                enabled: true,
-                                delay: 150
-                            },
-                            dynamicAnimation: {
-                                enabled: true,
-                                speed: 350
-                            }
-                          }
-                        },
-                        series: [{ name: 'Data', data: self.weekData.series }],
-                        xaxis: {
-                          categories: self.weekData.categories,
-                          labels: { style: { colors: mutedFg } },
-                          axisBorder: { show: false },
-                          axisTicks: { show: false }
-                        },
-                        yaxis: { labels: { style: { colors: mutedFg } } },
-                        stroke: { curve: 'smooth', width: 3, colors: [primary] },
-                        fill: {
-                          type: 'gradient',
-                          gradient: {
-                          type: 'vertical',
-                            shadeIntensity: 0.76,
-                            gradientToColors: [primary],
-                            inverseColors: false,
-                            opacityFrom: 0.5,
-                            opacityTo: 0.1,
-                            stops: [0, 90, 100]
-                          }
-                        },
-                        grid: { borderColor: muted, strokeDashArray: 4 },
-                        dataLabels: { enabled: false },
-                        legend: { show: false },
-                        markers: { size: 0 },
-                        tooltip: { theme: isDark ? 'dark' : 'light' },
-                        theme: { mode: isDark ? 'dark' : 'light' }
-                      };
+					var isDark   = document.documentElement.classList.contains('dark');
+					var primary  = toRgb(cssVar('--chart-1'))  || '#3b82f6';
+					var muted    = toRgb(cssVar('--muted'))    || 'rgba(0,0,0,0.08)';
+					var mutedFg  = toRgb(cssVar('--muted-foreground')) || 'rgba(0,0,0,0.6)';
 
-                      self.chart = new ApexCharts(self.$refs.chart, options);
-                      self.chart.render().then(function() {
-                        console.log('Chart rendered successfully');
-                      }).catch(function(err) {
-                        console.error('Chart render error:', err);
-                      });
-                    }
-                  }"
-                  x-init="$nextTick(() => initChart())"
-                >
-                  <div class="flex justify-end mb-2">
-                    <button
-                      @click="switchMode"
-                      class="px-3 py-1 text-sm rounded-lg border bg-muted hover:bg-muted/80"
-                    >
-                      Switch to <span x-text="mode === 'week' ? 'Month' : 'Week'"></span>
-                    </button>
-                  </div>
+					var options = {
+						chart: {
+							type: 'area',
+							height: '100%',
+							width: '100%',
+							toolbar: { show: false }
+						},
+						series: [{ name: 'Data', data: self.data.series }],
+						xaxis: {
+							categories: self.data.categories,
+							labels: { style: { colors: mutedFg } },
+							axisBorder: { show: false },
+							axisTicks: { show: false }
+						},
+						yaxis: { labels: { style: { colors: mutedFg } } },
+						stroke: { curve: 'smooth', width: 3, colors: [primary] },
+						fill: {
+							type: 'gradient',
+							gradient: {
+								type: 'vertical',
+								shadeIntensity: 0.76,
+								gradientToColors: [primary],
+								inverseColors: false,
+								opacityFrom: 0.5,
+								opacityTo: 0.1,
+								stops: [0, 90, 100]
+							}
+						},
+						grid: { borderColor: muted, strokeDashArray: 4 },
+						dataLabels: { enabled: false },
+						legend: { show: false },
+						markers: { size: 0 },
+						tooltip: { theme: isDark ? 'dark' : 'light' },
+						theme: { mode: isDark ? 'dark' : 'light' }
+					};
 
-                  <div x-ref="chart" class="w-full"></div>
-                </div>
-    		</div>
-    	</div>
-    	</div>
+					self.chart = new ApexCharts(self.$refs.chart, options);
+					self.chart.render();
+				}
+			}"
+			x-init="$nextTick(() => initChart())"
+		>
+			<div x-ref="chart" class="w-full h-full"></div>
+		</div>
+	</div>
 }
