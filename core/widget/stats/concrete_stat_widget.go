@@ -1,1 +1,24 @@
 package stats
+
+import (
+	"github.com/a-h/templ"
+	"github.com/asosick/iridium/bootstrap"
+	"github.com/asosick/iridium/core/util"
+	"github.com/asosick/iridium/core/widget"
+)
+
+type ConcreteStatWidget struct {
+	widget.ConcreteWidget
+	Stats []ConcreteStat
+}
+
+type ConcreteStat struct {
+	Name        string
+	Title       string
+	Description string
+	Icon        string
+}
+
+func (csw *ConcreteStatWidget) Component() templ.Component {
+	return util.UnwrapComponent(bootstrap.ResolveTypedView[ConcreteStatWidget](bootstrap.StatWidget, csw))
+}
