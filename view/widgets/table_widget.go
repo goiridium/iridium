@@ -1,14 +1,14 @@
 package widgets
 
 import (
-	"github.com/asosick/iridium/core/widget/concrete"
+	"github.com/asosick/iridium/core/widget/table"
 )
 
 type TableWidget struct {
-	concrete.TableWidgetInstance
+	table.TableWidgetInstance
 }
 
-func NewTableWidget(u concrete.TableWidgetInstance) *TableWidget {
+func NewTableWidget(u table.TableWidgetInstance) *TableWidget {
 	return &TableWidget{
 		TableWidgetInstance: u,
 	}

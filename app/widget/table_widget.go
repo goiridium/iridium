@@ -10,13 +10,13 @@ import (
 	"github.com/asosick/iridium/core/field/components"
 	"github.com/asosick/iridium/core/form"
 	"github.com/asosick/iridium/core/table"
-	"github.com/asosick/iridium/core/widget/resolvable"
+	table2 "github.com/asosick/iridium/core/widget/table"
 	"github.com/asosick/iridium/view/components/columns"
 	"github.com/asosick/iridium/view/components/fields"
 )
 
-func NewTableWidget() *resolvable.ResolvableTableWidget[models.User] {
-	w := resolvable.NewResolvableTableWidget[models.User]("joe")
+func NewTableWidget() *table2.ResolvableTableWidget[models.User] {
+	w := table2.NewResolvableTableWidget[models.User]("joe")
 	w.Table = *UserResourceTable()
 	defaults.RegisterWidgetResolvers[models.User]()
 	defaults.RegisterWidgetViews()

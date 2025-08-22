@@ -1,7 +1,7 @@
 package pages
 
 import "github.com/asosick/iridium/view/widgets"
-import "github.com/asosick/iridium/core/widget/concrete"
+import "github.com/asosick/iridium/core/widget/chart"
 
 templ Dashboard(){
     <div class="pl-6 pr-6">
@@ -15,7 +15,7 @@ templ Dashboard(){
             <section class="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-8">
                 @widgets.MetricChart("revenue", "Revenue", "$125,231", "+20.1% from last month", true)
                 @widgets.MetricChart("growth", "Growth", "$165,231", "+27.1% from last month", true)
-                @concrete.NewConcreteChartWidget("whatever").
+                @chart.NewConcreteChartWidget("whatever").
                     SetType("line").
                     SetData(map[string]any{
                         "datasets": []map[string]any{
