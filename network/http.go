@@ -13,15 +13,18 @@ import (
 )
 
 func GeneralRoutes(mux *http.ServeMux) {
-	var fileSystem http.FileSystem
+	embeddedFS, err := fs.Sub(static.FS, "assets")
+	if err != nil {
+		panic("failed to init embedded static FS: " + err.Error())
+	}
+	fileSystem := http.FS(embeddedFS)
 
-	if os.Getenv("PROD_MODE") == "true" {
-		// Production: serve from embedded FS
-		fsys, _ := fs.Sub(static.FS, "static/assets")
-		fileSystem = http.FS(fsys)
-	} else {
-		// Development: serve from disk for live reload
-		fileSystem = http.Dir("./static/assets")
+	// Optional: allow serving from disk during local development
+	if os.Getenv("DEV_STATIC_FROM_DISK") == "1" {
+		diskPath := "./static/assets"
+		if _, err := os.Stat(diskPath); err == nil {
+			fileSystem = http.Dir(diskPath)
+		}
 	}
 
 	mux.Handle("/static/assets/", http.StripPrefix("/static/assets/", http.FileServer(fileSystem)))
