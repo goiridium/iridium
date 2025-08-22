@@ -1,15 +1,14 @@
-package resolvable
+package concrete
 
 import (
 	"github.com/a-h/templ"
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/core/table"
 	"github.com/asosick/iridium/core/util"
-	"github.com/asosick/iridium/core/widget/concrete"
 )
 
 type TableWidgetInstance struct {
-	ConcreteWidget concrete.ConcreteWidget
+	ConcreteWidget ConcreteWidget
 	Table          table.InstanceTable
 }
 
