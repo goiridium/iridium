@@ -11,7 +11,7 @@ import (
 )
 
 type FormPage[T any] struct {
-	page2.BasePanelPage
+	page2.ResolvablePanelPage
 	Form form.ConcreteForm[T]
 }
 
@@ -22,6 +22,10 @@ type FormPage[T any] struct {
 //		actions = append(actions, a.Resolve(w, r))
 //	}
 //	return actions
+//}
+
+//func (fp *FormPage[T]) Resolve(ctx iridiumContext.Context) []templ.Component {
+//
 //}
 
 func (fp *FormPage[T]) GetHeaderActions() []action.IResolvableAction {

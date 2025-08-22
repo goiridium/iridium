@@ -17,8 +17,8 @@ func RegisterTablePageResolver[T any]() {
 					panic(err)
 				}
 				return &table.TablePageInstance{
-					BasePanelPage: v.BasePanelPage,
-					Table:         tableInstance,
+					ConcretePanelPage: v.ResolvablePanelPage.Resolve(w, r),
+					Table:             tableInstance,
 				}, nil
 			}), nil
 		})

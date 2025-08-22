@@ -2,14 +2,20 @@ package widget
 
 import (
 	"github.com/a-h/templ"
+	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/network/wrapper"
 	"net/http"
 )
 
-type Widget interface {
+type IConcreteWidget interface {
+	GetSlug() string
+	Component() templ.Component
+}
+
+type IResolvableWidget interface {
 	GetSlug() string
 	RegisterRoutes(wrapper.Mux)
-	//Resolve(ctx *context.WidgetContext) *concrete.ConcreteWidget
+	Resolve(ctx *context.WidgetContext) IConcreteWidget
 	Component(w http.ResponseWriter, r *http.Request) templ.Component
 }
 

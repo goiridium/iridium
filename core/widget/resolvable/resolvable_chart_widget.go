@@ -1,11 +1,15 @@
 package resolvable
 
 import (
+	"fmt"
 	"github.com/a-h/templ"
+	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/util"
+	"github.com/asosick/iridium/core/widget"
 	"github.com/asosick/iridium/core/widget/concrete"
 	"github.com/asosick/iridium/network/wrapper"
+	"math/rand"
 	"net/http"
 )
 
@@ -43,7 +47,7 @@ func (rw *ResolvableChartWidget) SetName(name any) *ResolvableChartWidget {
 	return rw
 }
 
-func (rw *ResolvableChartWidget) Resolve(ctx *context.WidgetContext) *concrete.ConcreteChartWidget {
+func (rw *ResolvableChartWidget) Resolve(ctx *context.WidgetContext) widget.IConcreteWidget {
 	return &concrete.ConcreteChartWidget{
 		ConcreteWidget: concrete.ConcreteWidget{
 			Slug:     rw.slug,
@@ -56,9 +60,16 @@ func (rw *ResolvableChartWidget) Resolve(ctx *context.WidgetContext) *concrete.C
 }
 
 func (rw *ResolvableChartWidget) RegisterRoutes(mux wrapper.Mux) {
-
+	str := fmt.Sprintf("%d", rand.Int())
+	mux.HandleFunc("/widget/"+rw.slug+str, func(w http.ResponseWriter, r *http.Request) {
+		comp := util.UnwrapComponent(bootstrap.ResolveToComponent(w, r, bootstrap.ChartWidgetResolver, bootstrap.ChartWidget, rw))
+		err := comp.Render(r.Context(), w)
+		if err != nil {
+			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+		}
+	})
 }
 
 func (rw *ResolvableChartWidget) Component(w http.ResponseWriter, r *http.Request) templ.Component {
-	return templ.NopComponent
+	return util.UnwrapComponent(bootstrap.ResolveToComponent(w, r, bootstrap.ChartWidgetResolver, bootstrap.ChartWidget, rw))
 }

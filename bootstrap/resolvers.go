@@ -11,8 +11,9 @@ const (
 	FormResolverLive   = "table::resolver:live"
 	FormResolverAction = "table::resolver:action"
 
-	// HeaderWidgets
+	// Widgets
 	TableWidgetResolver = "widget::table:resolver"
+	ChartWidgetResolver = "widget::chart:resolver"
 
 	// Table
 	TableResolverList = "table::resolver:list"

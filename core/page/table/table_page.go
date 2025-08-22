@@ -12,7 +12,7 @@ import (
 )
 
 type TablePage[T any] struct {
-	page2.BasePanelPage
+	page2.ResolvablePanelPage
 	Table table.ResolvableTable[T]
 }
 
@@ -40,6 +40,9 @@ func (fp *TablePage[T]) GetHeaderActions() []action.IResolvableAction {
 }
 
 func (fp *TablePage[T]) RegisterRoutes(mux wrapper.Mux) {
+	for _, w := range fp.HeaderWidgets {
+		w.RegisterRoutes(mux)
+	}
 	networkTable.RegisterRoutes[T](fp.Table, mux)
 	mux.HandleFunc(fp.Slug, func(w http.ResponseWriter, r *http.Request) {
 		comp, err := bootstrap.ResolveToComponent(w, r, bootstrap.TablePageResolver, bootstrap.PagePanelTable, fp)

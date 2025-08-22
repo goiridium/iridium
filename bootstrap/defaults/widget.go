@@ -31,6 +31,7 @@ func RegisterWidgetResolvers[T any]() {
 				return component, nil
 			}), nil
 		})
+
 }
 
 func RegisterWidgetViews() {

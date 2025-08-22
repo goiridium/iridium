@@ -25,7 +25,7 @@ type BaseResource[T any] struct {
 	table         table.ResolvableTable[T]
 	form          form.ResolvableForm[T]
 	headerActions []action.IResolvableAction
-	pages         []page.PanelPage
+	pages         []page.IResolvablePanelPage
 	driver        driver.Driver[T]
 }
 
@@ -34,11 +34,11 @@ func NewResource[T any](name string) *BaseResource[T] {
 	return &BaseResource[T]{
 		name:  name,
 		slug:  slug,
-		pages: make([]page.PanelPage, 0),
+		pages: make([]page.IResolvablePanelPage, 0),
 	}
 }
 
-func (r *BaseResource[T]) GetPages() []page.PanelPage {
+func (r *BaseResource[T]) GetPages() []page.IResolvablePanelPage {
 	return r.pages
 }
 
@@ -81,7 +81,7 @@ func (r *BaseResource[T]) HasOneSearchableField() bool {
 	return true
 }
 
-func (r *BaseResource[T]) SetPages(pages ...page.PanelPage) *BaseResource[T] {
+func (r *BaseResource[T]) SetPages(pages ...page.IResolvablePanelPage) *BaseResource[T] {
 	r.pages = pages
 	return r
 }
@@ -92,10 +92,13 @@ func (r *BaseResource[T]) NewResourceFormPage(name string, operation enum.FormOp
 	}
 
 	return &form2.FormPage[T]{
-		BasePanelPage: page.BasePanelPage{
+		ResolvablePanelPage: page.ResolvablePanelPage{
 			BasePage: page.BasePage{
 				Name: name,
 				Slug: slug,
+			},
+			HeaderWidgets: []widget.IResolvableWidget{
+				appWidget.NewChart(),
 			},
 		},
 		Form: *form.NewConcreteForm[T](r.slug + "/" + name).
@@ -109,13 +112,14 @@ func (r *BaseResource[T]) NewResourceFormPage(name string, operation enum.FormOp
 
 func (r *BaseResource[T]) NewResourceListPage(name string, slug string) *table2.TablePage[T] {
 	return &table2.TablePage[T]{
-		BasePanelPage: page.BasePanelPage{
+		ResolvablePanelPage: page.ResolvablePanelPage{
 			BasePage: page.BasePage{
 				Name: name,
 				Slug: slug,
 			},
-			HeaderWidgets: []widget.Widget{
-				appWidget.NewTableWidget(),
+			HeaderWidgets: []widget.IResolvableWidget{
+				//appWidget.NewTableWidget(),
+				appWidget.NewChart(),
 			},
 		},
 		Table: r.table,
