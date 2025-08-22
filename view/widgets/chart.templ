@@ -15,9 +15,18 @@ templ (cw *ChartWidget) Component() {
 
 <script>
 
+
 (() => {
   const canvas = document.getElementById('chart');
   if (!canvas || !window.Chart) return;
+
+const ctx = document.getElementById('chart').getContext('2d');
+
+const gradient = ctx.createLinearGradient(0, 0, 0, ctx.canvas.height);
+// top color
+gradient.addColorStop(0, 'rgba(75,192,192,0.4)');
+// bottom color (fade out)
+gradient.addColorStop(1, 'rgba(75,192,192,0)');
 
     var data = {
       datasets: [
@@ -27,7 +36,10 @@ templ (cw *ChartWidget) Component() {
           data: [],
           borderColor: '#3b82f6',
           backgroundColor: 'rgba(59,130,246,0.15)',
-                  tension: 0.1,
+                  tension: 0.4,
+                          backgroundColor: gradient,
+        fill: true,            // 👈 fills under the line
+
 
         },
         {
@@ -72,6 +84,7 @@ templ (cw *ChartWidget) Component() {
     const start = chart => {
 
       startFeed(chart, 0);
+      startFeed(chart, 1);
     };
 
     const stop = () => {
@@ -89,6 +102,11 @@ templ (cw *ChartWidget) Component() {
       ],
       options: {
             maintainAspectRatio: false,
+        plugins: {
+              streaming: {
+                frameRate: 60   // chart is drawn 5 times every second
+              }
+            },
         scales: {
           x: {
             type: 'realtime',

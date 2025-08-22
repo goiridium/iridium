@@ -121,6 +121,7 @@ func (r *BaseResource[T]) NewResourceListPage(name string, slug string) *table2.
 			HeaderWidgets: []widget.IResolvableWidget{
 				//appWidget.NewTableWidget(),
 				appWidget.NewChart(),
+				appWidget.NewStatWidget(),
 			},
 		},
 		Table: r.table,
