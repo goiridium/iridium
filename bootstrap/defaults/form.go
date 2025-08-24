@@ -10,8 +10,11 @@ import (
 	"github.com/asosick/iridium/core/enum"
 	"github.com/asosick/iridium/core/form"
 	"github.com/asosick/iridium/network/helpers"
+	"github.com/gorilla/schema"
 	"net/http"
 )
+
+var decoder = schema.NewDecoder()
 
 func RegisterFormResolvers[T any]() {
 	bootstrap.RegisterNamedResolver[form.ConcreteForm[T]](bootstrap.FormResolver,
@@ -45,7 +48,9 @@ func RegisterFormResolvers[T any]() {
 	bootstrap.RegisterNamedResolver[form.ConcreteForm[T]](bootstrap.FormResolverLive,
 		func(w http.ResponseWriter, r *http.Request, v form.ConcreteForm[T]) (bootstrap.Resolvable, error) {
 			return bootstrap.ResolvableFunc(func(w http.ResponseWriter, r *http.Request) (any, error) {
-				data, err := helpers.GetFormData(r)
+				err := r.ParseForm()
+				var formInstance T
+				err = decoder.Decode(&formInstance, r.PostForm)
 				if err != nil {
 					return nil, err
 				}
