@@ -4,10 +4,10 @@ import "github.com/asosick/iridium/core/enum"
 
 type FieldContext[M any] struct {
 	Context
-	Set       func(target string, value string)
-	SetArr    func(target string, value []string)
-	Get       func(path string) string
-	GetArr    func(path string) []string
+	Set       func(target string, value string) error
+	SetArr    func(target string, value []string) error
+	Get       func(path string) (string, error)
+	GetArr    func(path string) ([]string, error)
 	Model     *M
 	Form      *M
 	Operation enum.FormOperation

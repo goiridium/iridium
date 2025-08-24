@@ -104,6 +104,7 @@ func userResourceForm() *UserForm {
 			FormInput("email").SetLabel("Whatever").Required().SetLive(true),
 			FormGrid("personal-info").SetFields(
 				FormInput("phone").SetDefaultValueFn(func(ctx *FieldContext) string {
+					ctx.Get("name")
 					return "Jooooo"
 				}),
 				FormInput("email").SetLabelFn(func(ctx *FieldContext) string {
@@ -111,7 +112,7 @@ func userResourceForm() *UserForm {
 				}),
 			).SetFixedColumns(2),
 			FormInput("active").SetLabelFn(func(ctx *FieldContext) string {
-				label := ctx.Get("name")
+				label, _ := ctx.Get("name")
 				if label == "" {
 					return "Joe"
 				}

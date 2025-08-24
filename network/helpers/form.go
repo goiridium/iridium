@@ -11,8 +11,6 @@ import (
 	"time"
 )
 
-type FormValues = url.Values
-
 type FormData struct {
 	Values url.Values
 	Files  map[string][]*multipart.FileHeader
