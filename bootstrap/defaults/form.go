@@ -54,8 +54,13 @@ func RegisterFormResolvers[T any]() {
 				if err != nil {
 					return nil, err
 				}
+				ctx := iridiumContext.FormSubmitContext[T]{
+					Context:   iridiumContext.NewContext(r, w),
+					Operation: v.Operation,
+				}
+				data := v.DataCallback(ctx)
 				model, err := driver.GetModelFromRequest(r, drivers.NewGormDriver[T](database.DB))
-				fields := v.Form.ResolveWithoutValidation(model, w, r, data.Values, v.Operation)
+				fields := v.Form.ResolveWithoutValidation(model, w, r, data, v.Operation)
 				var submitRoute string
 				submitRoute, err = v.ResolveSlug(r)
 				if err != nil {

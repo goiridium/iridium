@@ -1,4 +1,4 @@
-package fields
+package layout
 
 import (
 	"github.com/asosick/iridium/core/field"

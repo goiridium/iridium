@@ -69,6 +69,9 @@ func (ft *FormRoot[Context]) resolveNode(node *FormNode[Context], contextFactory
 	var resolvedFields []field.Field
 
 	for _, childNode := range node.SubFields.Values() {
+		if childNode.SubFields.Len() > 0 {
+			resolvedFields = append(resolvedFields, ft.resolveNode(childNode, contextFactory, withValidation)...)
+		}
 		ctx := contextFactory(childNode)
 		resolved := childNode.ResolvableField.Resolve(ctx, withValidation)
 		resolvedFields = append(resolvedFields, resolved)
@@ -76,7 +79,6 @@ func (ft *FormRoot[Context]) resolveNode(node *FormNode[Context], contextFactory
 
 	return resolvedFields
 }
-
 func (ft *FormRoot[Context]) Validate(contextFactory func(*FormNode[Context]) *Context) bool {
 	for _, childNode := range ft.Root.SubFields.Values() {
 		ctx := contextFactory(childNode)

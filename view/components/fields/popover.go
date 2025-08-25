@@ -3,13 +3,14 @@ package fields
 import (
 	"github.com/asosick/iridium/core/field"
 	"github.com/asosick/iridium/core/field/components"
+	"github.com/asosick/iridium/core/field/layout"
 )
 
 type Popover struct {
 	field.BaseConcreteField
 	Button      *components.Button
 	Description string
-	Grid        *Grid
+	Grid        *layout.ConcreteGrid
 }
 
 func NewPopover(name string) *Popover {
@@ -18,7 +19,7 @@ func NewPopover(name string) *Popover {
 			Name: name,
 		},
 		Button: components.NewButton("Open").SetStyle(components.ButtonStylePrimary),
-		Grid:   NewResolvedGrid().FixedColumns(2),
+		Grid:   layout.NewResolvedGrid().FixedColumns(2),
 	}
 }
 
@@ -32,7 +33,7 @@ func (p *Popover) SetDescription(description string) *Popover {
 	return p
 }
 
-func (p *Popover) SetGrid(grid *Grid) *Popover {
+func (p *Popover) SetGrid(grid *layout.ConcreteGrid) *Popover {
 	p.Grid = grid
 	return p
 }
