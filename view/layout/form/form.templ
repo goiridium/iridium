@@ -13,9 +13,11 @@ templ (cf *ConcreteForm) Component(){
           hx-target="form"
           hx-swap="outerHTML"
     >
-        <div class="grid gap-2">
+        <div class="grid grid-cols-2 gap-2">
             for _, component := range cf.Fields {
-                @component.Component()
+                <div class="col-span-1">
+                    @component.Component()
+                </div>
             }
         </div>
         if cf.SubmitVisible {

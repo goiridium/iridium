@@ -115,6 +115,13 @@ func userResourceForm() *UserForm {
 						return "Joe"
 					}
 					return val
+				}).SetAfterStateHydratedFn(func(ctx *context.FieldContext[models.User]) []string {
+					val, err := ctx.Get("name")
+					ctx.Set("name", "whatever lmao")
+					if err != nil {
+						return []string{"Joe"}
+					}
+					return []string{val}
 				}),
 				FormInput("larry").SetDefaultValueFn(func(ctx *context.FieldContext[models.User]) string {
 					return "WHHADHAHDS"
