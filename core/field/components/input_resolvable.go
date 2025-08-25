@@ -30,7 +30,7 @@ func NewFormInput[M any](name string) *ResolvableInput[M, context.FieldContext[M
 	}
 }
 
-func (i *ResolvableInput[M, Context]) Resolve(context *context.FieldContext[M], withValidation bool) field.Field {
+func (i *ResolvableInput[M, Context]) Resolve(context *context.FieldContext[M], withValidation bool) field.FormField {
 	return &ConcreteInput{
 		BaseConcreteFormField: i.BaseResolvableFormField.Resolve(context, withValidation),
 		Text_:                 i.Text_.Get(context),

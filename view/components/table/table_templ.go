@@ -48,10 +48,6 @@ func (t *BaseTable) Component() templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if t.Schema.GetFilterList() != nil {
-			templ_7745c5c3_Err = NewFilterPopover("filters").SetFilters(t.Schema.GetFilterList()).Component().Render(ctx, templ_7745c5c3_Buffer)
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
 		}
 		for _, filter := range t.Schema.GetFilterList() {
 			if filter.IsPinned() {

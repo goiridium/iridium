@@ -38,12 +38,12 @@ func (p *Popover) SetGrid(grid *layout.ConcreteGrid) *Popover {
 	return p
 }
 
-func (p *Popover) SetFields(fields []field.Field) *Popover {
+func (p *Popover) SetFields(fields []field.FormField) *Popover {
 	p.Grid.SetFields(fields)
 	return p
 }
 
-func (p *Popover) GetFields() []field.Field {
+func (p *Popover) GetFields() []field.FormField {
 	return p.Grid.GetFields()
 }
 

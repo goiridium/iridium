@@ -9,7 +9,7 @@ import (
 )
 
 type ResolvableGrid[M any, Context context.FieldContext[M]] struct {
-	field.BaseResolvableFieldLayout[M, context.FieldContext[M]]
+	field.BaseResolvableFormFieldLayout[M, context.FieldContext[M]]
 }
 
 func (rg *ResolvableGrid[M, Context]) ISetFormRoute(route string) {
@@ -20,28 +20,30 @@ func (rg *ResolvableGrid[M, Context]) ISetFormRoute(route string) {
 
 func NewFormGrid[M any](name string) *ResolvableGrid[M, context.FieldContext[M]] {
 	return &ResolvableGrid[M, context.FieldContext[M]]{
-		BaseResolvableFieldLayout: field.BaseResolvableFieldLayout[M, context.FieldContext[M]]{
-			BaseResolvableField: field.BaseResolvableField[M, context.FieldContext[M]]{
-				Name: name,
+		BaseResolvableFormFieldLayout: field.BaseResolvableFormFieldLayout[M, context.FieldContext[M]]{
+			BaseResolvableFormField: field.BaseResolvableFormField[M, context.FieldContext[M]]{
+				BaseResolvableField: field.BaseResolvableField[M, context.FieldContext[M]]{
+					Name: name,
+				},
 			},
-			Fields: make([]field.ResolvableField[context.FieldContext[M]], 0),
+			Fields: make([]field.ResolvableFormField[context.FieldContext[M]], 0),
 		},
 	}
 }
 
-func (rg *ResolvableGrid[M, Context]) SetFields(fields ...field.ResolvableField[context.FieldContext[M]]) *ResolvableGrid[M, Context] {
+func (rg *ResolvableGrid[M, Context]) SetFields(fields ...field.ResolvableFormField[context.FieldContext[M]]) *ResolvableGrid[M, Context] {
 	rg.Fields = fields
 	return rg
 }
 
 func (rg *ResolvableGrid[M, Context]) SetFixedColumns(columns int) *ResolvableGrid[M, Context] {
-	rg.BaseResolvableFieldLayout.Columns = util.Resolvable[context.FieldContext[M], map[string]int]{StaticValue: map[string]int{"xs": columns}, IsStatic: true}
+	rg.BaseResolvableFormFieldLayout.Columns = util.Resolvable[context.FieldContext[M], map[string]int]{StaticValue: map[string]int{"xs": columns}, IsStatic: true}
 	return rg
 }
 
-func (rg *ResolvableGrid[M, Context]) Resolve(context *context.FieldContext[M], withValdation bool) field.Field {
+func (rg *ResolvableGrid[M, Context]) Resolve(context *context.FieldContext[M], withValdation bool) field.FormField {
 	return &ConcreteGrid{
-		BaseConcreteFieldLayout: rg.BaseResolvableFieldLayout.Resolve(context, withValdation),
+		BaseConcreteFormFieldLayout: rg.BaseResolvableFormFieldLayout.Resolve(context, withValdation),
 	}
 }
 

@@ -7,33 +7,33 @@ import (
 )
 
 type ConcreteGrid struct {
-	field.BaseConcreteFieldLayout
+	field.BaseConcreteFormFieldLayout
 }
 
 func NewResolvedGrid() *ConcreteGrid {
 	return &ConcreteGrid{
-		BaseConcreteFieldLayout: field.BaseConcreteFieldLayout{
-			Fields:  []field.Field{},
+		BaseConcreteFormFieldLayout: field.BaseConcreteFormFieldLayout{
+			Fields:  []field.FormField{},
 			Columns: map[string]int{"xs": 1},
 		},
 	}
 }
 
-func (g *ConcreteGrid) Schema(fields ...field.Field) *ConcreteGrid {
+func (g *ConcreteGrid) Schema(fields ...field.FormField) *ConcreteGrid {
 	g.Fields = fields
 	return g
 }
 
-func (g *ConcreteGrid) SetFields(schema []field.Field) *ConcreteGrid {
+func (g *ConcreteGrid) SetFields(schema []field.FormField) *ConcreteGrid {
 	g.Fields = schema
 	return g
 }
 
-func (g *ConcreteGrid) GetFields() []field.Field {
+func (g *ConcreteGrid) GetFields() []field.FormField {
 	return g.Fields
 }
 
-func (g *ConcreteGrid) GetSchema() []field.Field {
+func (g *ConcreteGrid) GetSchema() []field.FormField {
 	return g.Fields
 }
 
@@ -104,4 +104,8 @@ func (g *ConcreteGrid) GetSpanClasses(field field.Field) string {
 	}
 
 	return strings.Join(classes, " ")
+}
+
+func (g *ConcreteGrid) GetDebounceRate() string {
+	return g.BaseConcreteFormFieldLayout.Debounce
 }

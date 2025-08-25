@@ -103,12 +103,13 @@ func userResourceForm() *UserForm {
 				SetPrefixIcon("users").SetLive(true),
 			FormInput("email").SetLabel("Whatever").Required().SetLive(true),
 			FormGrid("personal-info").SetFields(
-				FormInput("phone").SetDefaultValueFn(func(ctx *FieldContext) string {
-					ctx.Get("name")
-					return "Jooooo"
-				}),
+				FormInput("name"),
 				FormInput("email").SetLabelFn(func(ctx *FieldContext) string {
-					return "aaaa"
+					val, err := ctx.Get("../name")
+					if err != nil {
+						return "Joe"
+					}
+					return val
 				}),
 			).SetFixedColumns(2),
 			FormInput("active").SetLabelFn(func(ctx *FieldContext) string {
