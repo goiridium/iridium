@@ -68,9 +68,10 @@ func (ft *FormRoot[Context]) ResolveWithContextNoValidation(contextFactory func(
 func (ft *FormRoot[Context]) resolveNode(node *FormNode[Context], contextFactory func(*FormNode[Context]) *Context, withValidation bool) []field.Field {
 	var resolvedFields []field.Field
 
+	// There is a bug here with layouts. I feel it.
 	for _, childNode := range node.SubFields.Values() {
 		if childNode.SubFields.Len() > 0 {
-			resolvedFields = append(resolvedFields, ft.resolveNode(childNode, contextFactory, withValidation)...)
+			ft.resolveNode(childNode, contextFactory, withValidation)
 		}
 		ctx := contextFactory(childNode)
 		resolved := childNode.ResolvableField.Resolve(ctx, withValidation)

@@ -27,6 +27,9 @@ const (
 	DateTimePicker = "field::datetime-picker"
 	TextArea       = "field::textarea"
 
+	// Layout
+	Grid = "layout::grid"
+
 	// Actions
 	ActionView = "action::view"
 

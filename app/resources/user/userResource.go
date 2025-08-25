@@ -99,26 +99,27 @@ func userResourceForm() *UserForm {
 		SetFields(
 			FormInput("name").SetLabelFn(func(ctx *FieldContext) string {
 				return "Name"
-			}).
-				SetPrefixIcon("users").SetLive(true),
+			}).SetPrefixIcon("users").SetLive(true),
 			FormInput("email").SetLabel("Whatever").Required().SetLive(true),
 			FormGrid("personal-info").SetFields(
-				FormInput("name"),
+				FormInput("name").SetDefaultValue("Hello!"),
 				FormInput("email").SetLabelFn(func(ctx *FieldContext) string {
-					val, err := ctx.Get("../name")
+					val, err := ctx.Get("name")
+					if err != nil {
+						return "Joe"
+					}
+					return val
+				}).SetDefaultValueFn(func(ctx *FieldContext) string {
+					val, err := ctx.Get("../whatever")
 					if err != nil {
 						return "Joe"
 					}
 					return val
 				}),
+				FormInput("larry").SetDefaultValueFn(func(ctx *context.FieldContext[models.User]) string {
+					return "WHHADHAHDS"
+				}),
 			).SetFixedColumns(2),
-			FormInput("active").SetLabelFn(func(ctx *FieldContext) string {
-				label, _ := ctx.Get("name")
-				if label == "" {
-					return "Joe"
-				}
-				return label
-			}),
 		)
 }
 
