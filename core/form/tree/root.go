@@ -5,6 +5,17 @@ import (
 	"github.com/asosick/iridium/core/field"
 )
 
+/*
+	Lifecycle:
+
+
+
+
+
+
+
+*/
+
 type FormRoot[Context any] struct {
 	Root *FormNode[Context]
 }
@@ -56,6 +67,21 @@ func (ft *FormRoot[Context]) FlattenedPaths() map[string]field.ResolvableFormFie
 	return flat
 }
 
+func (ft *FormRoot[Context]) FlattenNodes() map[string]*FormNode[Context] {
+	flat := make(map[string]*FormNode[Context])
+	var walk func(*FormNode[Context])
+	walk = func(n *FormNode[Context]) {
+		if n.FullPath != "root" && n.ResolvableField != nil {
+			flat[n.FullPath] = n
+		}
+		for _, child := range n.SubFields.Values() {
+			walk(child)
+		}
+	}
+	walk(ft.Root)
+	return flat
+}
+
 // ResolveWithContext resolves the entire tree with proper context injection
 func (ft *FormRoot[Context]) ResolveWithContext(contextFactory func(*FormNode[Context]) *Context) []field.Field {
 	return ft.resolveNode(ft.Root, contextFactory, true)
@@ -80,6 +106,22 @@ func (ft *FormRoot[Context]) resolveNode(node *FormNode[Context], contextFactory
 
 	return resolvedFields
 }
+
+func (ft *FormRoot[Context]) developForm(node *FormNode[Context], contextFactory func(*FormNode[Context]) *Context, withValidation bool) []field.Field {
+	var resolvedFields []field.Field
+
+	// There is a bug here with layouts. I feel it.
+	for _, childNode := range node.SubFields.Values() {
+		if childNode.SubFields.Len() > 0 {
+			ft.resolveNode(childNode, contextFactory, withValidation)
+		}
+		ctx := contextFactory(childNode)
+		childNode.ResolvableField.GetAfterStateHydrated()(ctx)
+	}
+
+	return resolvedFields
+}
+
 func (ft *FormRoot[Context]) Validate(contextFactory func(*FormNode[Context]) *Context) bool {
 	for _, childNode := range ft.Root.SubFields.Values() {
 		ctx := contextFactory(childNode)

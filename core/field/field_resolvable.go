@@ -30,10 +30,7 @@ func (bf *BaseResolvableField[M, Context]) IGetDefaultValue() []string {
 
 func (bf *BaseResolvableField[M, Context]) Resolve(context *context.FieldContext[M], withValidation bool) BaseConcreteField {
 	currentValue := bf.GetCurrentValueFromContext(context)
-	if bf.AfterStateHydrated != nil {
-		currentValue = bf.AfterStateHydrated(context)
-	}
-
+	
 	disabled := false
 	if context.Operation == enum.FormOperationView {
 		disabled = true
