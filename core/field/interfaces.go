@@ -35,12 +35,13 @@ type FormField interface {
 type ResolvableField[Context any] interface {
 	GetKey() string
 	Validate(context *Context) (bool, []string, string)
-	Resolve(context *Context, withValidation bool) Field
+	//Resolve(context *Context, withValidation bool) Field
 	Component(context *Context) templ.Component
 	IGetDefaultValue() []string
 }
 
 type ResolvableFormField[Context any] interface {
 	ResolvableField[Context]
+	Resolve(context *Context, withValidation bool) FormField
 	ISetFormRoute(route string)
 }
