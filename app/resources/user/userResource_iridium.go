@@ -7,11 +7,12 @@ import (
 	"github.com/asosick/iridium/core/action"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/field/components"
+	"github.com/asosick/iridium/core/field/layout"
 	"github.com/asosick/iridium/core/form"
 	"github.com/asosick/iridium/core/resource"
 	"github.com/asosick/iridium/core/table"
 	"github.com/asosick/iridium/view/components/columns"
-	"github.com/asosick/iridium/view/components/fields"
+
 	//"github.com/asosick/iridium/view/components/filters"
 )
 
@@ -35,8 +36,8 @@ func FormInput(name string) *components.ResolvableInput[models.User, context.Fie
 	return components.NewFormInput[models.User](name)
 }
 
-func FormGrid(name string) *fields.ResolvableGrid[models.User, context.FieldContext[models.User]] {
-	return fields.NewFormGrid[models.User](name)
+func FormGrid(name string) *layout.ResolvableGrid[models.User, context.FieldContext[models.User]] {
+	return layout.NewFormGrid[models.User](name)
 }
 
 func RecordAction(name string) *action.ResolvableAction[context.RecordActionContext[models.User]] {

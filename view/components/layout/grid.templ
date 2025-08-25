@@ -1,9 +1,9 @@
-package fields
+package layout
 
 templ (g *Grid) Component() {
-    <div class={ g.getGridClasses() }>
+    <div class={ g.GetGridClasses() }>
         for _, field := range g.GetSchema() {
-            <div class={ g.getSpanClasses(field) }>
+            <div class={ g.GetSpanClasses(field) }>
                 @field.Component()
             </div>
         }
