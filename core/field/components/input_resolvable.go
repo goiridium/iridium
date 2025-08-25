@@ -69,7 +69,8 @@ func (i *ResolvableInput[M, Context]) SetDefaultValueFn(fn func(ctx *Context) st
 	return i
 }
 
-func (i *ResolvableInput[M, Context]) AfterStateHydratedFn(fn func(ctx *Context) string) *ResolvableInput[M, Context] {
+func (i *ResolvableInput[M, Context]) SetAfterStateHydratedFn(fn func(ctx *context.FieldContext[M]) []string) *ResolvableInput[M, Context] {
+	i.AfterStateHydrated = fn
 	return i
 }
 

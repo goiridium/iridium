@@ -105,6 +105,9 @@ func (g *ConcreteGrid) GetSpanClasses(field field.Field) string {
 
 		classes = append(classes, fmt.Sprintf("%scol-span-%d", prefix, span))
 	}
+	if len(classes) == 0 {
+		classes = append(classes, "col-span-1")
+	}
 
 	return strings.Join(classes, " ")
 }
