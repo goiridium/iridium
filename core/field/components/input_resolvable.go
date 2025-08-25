@@ -69,6 +69,10 @@ func (i *ResolvableInput[M, Context]) SetDefaultValueFn(fn func(ctx *Context) st
 	return i
 }
 
+func (i *ResolvableInput[M, Context]) AfterStateHydratedFn(fn func(ctx *Context) string) *ResolvableInput[M, Context] {
+	return i
+}
+
 func (i *ResolvableInput[M, Context]) SetDisabled(value any) *ResolvableInput[M, Context] {
 	util.SetFieldValue(&i.Disabled, value)
 	return i

@@ -2,7 +2,10 @@ package layout
 
 import (
 	"fmt"
+	"github.com/a-h/templ"
+	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/core/field"
+	"github.com/asosick/iridium/core/util"
 	"strings"
 )
 
@@ -108,4 +111,8 @@ func (g *ConcreteGrid) GetSpanClasses(field field.Field) string {
 
 func (g *ConcreteGrid) GetDebounceRate() string {
 	return g.BaseConcreteFormFieldLayout.Debounce
+}
+
+func (g *ConcreteGrid) Component() templ.Component {
+	return util.UnwrapComponent(bootstrap.ResolveTypedView[ConcreteGrid](bootstrap.Grid, g))
 }

@@ -7,6 +7,7 @@ import (
 	"github.com/asosick/iridium/core/action"
 	iridiumContext "github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/field/components"
+	"github.com/asosick/iridium/core/field/layout"
 	"github.com/asosick/iridium/core/form"
 	page2 "github.com/asosick/iridium/core/page"
 	form2 "github.com/asosick/iridium/core/page/form"
@@ -17,6 +18,7 @@ import (
 	"github.com/asosick/iridium/core/widget/chart"
 	"github.com/asosick/iridium/core/widget/stats"
 	viewComponents "github.com/asosick/iridium/view/components/fields"
+	viewLayout "github.com/asosick/iridium/view/components/layout"
 	tableView "github.com/asosick/iridium/view/components/table"
 	viewForm "github.com/asosick/iridium/view/layout/form"
 	"github.com/asosick/iridium/view/layout/page"
@@ -50,6 +52,11 @@ func init() {
 	})
 	bootstrap.RegisterNamedView[components.ConcreteTextArea](bootstrap.TextArea, func(u components.ConcreteTextArea) (templ.Component, error) {
 		return viewComponents.NewTextArea(u).Component(), nil
+	})
+
+	// Layout
+	bootstrap.RegisterNamedView[layout.ConcreteGrid](bootstrap.Grid, func(u layout.ConcreteGrid) (templ.Component, error) {
+		return viewLayout.NewGrid(u).Component(), nil
 	})
 
 	// Widgets
