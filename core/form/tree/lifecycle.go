@@ -1,0 +1,215 @@
+package tree
+
+import (
+	"github.com/asosick/iridium/core/context"
+	"net/url"
+)
+
+// FormLifecycleHooks defines all form-level lifecycle hooks
+type FormLifecycleHooks[T any] struct {
+	// Data preparation
+	MutateFormDataBeforeFill func(data url.Values, ctx *context.FieldContext[T]) error
+
+	// Post-fill hooks
+	AfterFill func(ctx *context.FieldContext[T]) error
+
+	// Pre-validation hooks
+	MutateFormDataBeforeValidation func(data url.Values, ctx *context.FieldContext[T]) error
+	PrepareForValidation           func(ctx *context.FieldContext[T]) error
+
+	// Post-validation hooks
+	AfterValidation func(isValid bool, ctx *context.FieldContext[T]) error
+
+	// Pre-save hooks
+	MutateFormDataBeforeSave func(data url.Values, ctx *context.FieldContext[T]) error
+	BeforeSave               func(data url.Values, ctx *context.FieldContext[T]) error
+
+	// Post-save hooks
+	AfterSave func(data url.Values, ctx *context.FieldContext[T]) error
+}
+
+// FieldLifecycleHooks defines per-field lifecycle hooks
+type FieldLifecycleHooks[T any] interface {
+	// Hydration hooks
+	AfterStateHydrated(state []string, ctx *context.FieldContext[T]) ([]string, error)
+
+	// Live update hooks
+	AfterStateUpdated(state []string, ctx *context.FieldContext[T]) ([]string, error)
+
+	// Validation preparation hooks
+	//MutateStateForValidation(state []string, ctx *context.FieldContext[T]) ([]string, error)
+	//BeforeStateDehydrated(state []string, ctx *context.FieldContext[T]) ([]string, error)
+
+	// Dehydration hooks
+	//DehydrateStateForValidation(state []string, ctx *context.FieldContext[T]) ([]string, error)
+	AfterStateDehydrated(state []string, ctx *context.FieldContext[T]) ([]string, error)
+}
+
+// FormLifecycleManager orchestrates the entire form lifecycle
+type FormLifecycleManager[T any] struct {
+	FormHooks  FormLifecycleHooks[T]
+	FieldHooks map[string]FieldLifecycleHooks[T]
+	Data       url.Values
+	Context    *context.FieldContext[T]
+}
+
+func NewFormLifecycleManager[T any](
+	formHooks FormLifecycleHooks[T],
+	fieldHooks map[string]FieldLifecycleHooks[T],
+	data url.Values,
+	ctx *context.FieldContext[T],
+) *FormLifecycleManager[T] {
+	return &FormLifecycleManager[T]{
+		FormHooks:  formHooks,
+		FieldHooks: fieldHooks,
+		Data:       data,
+		Context:    ctx,
+	}
+}
+
+// RunFillLifecycle executes the complete fill lifecycle
+func (flm *FormLifecycleManager[T]) RunFillLifecycle() error {
+	// 1. Mutate form data before fill
+	if flm.FormHooks.MutateFormDataBeforeFill != nil {
+		if err := flm.FormHooks.MutateFormDataBeforeFill(flm.Data, flm.Context); err != nil {
+			return err
+		}
+	}
+
+	// 2. Fill form with data (this would interact with your existing FormTree.Resolve)
+	// This is where you'd call your existing fill logic
+
+	// 3. Run afterStateHydrated for each field
+	for path, hooks := range flm.FieldHooks {
+		if hooks != nil {
+			currentState := flm.Data[path]
+			newState, err := hooks.AfterStateHydrated(currentState, flm.Context)
+			if err != nil {
+				return err
+			}
+			flm.Data[path] = newState
+		}
+	}
+
+	// 4. After fill hook
+	if flm.FormHooks.AfterFill != nil {
+		if err := flm.FormHooks.AfterFill(flm.Context); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+// RunValidationLifecycle executes the complete validation lifecycle
+func (flm *FormLifecycleManager[T]) RunValidationLifecycle() (bool, error) {
+	// 1. Mutate form data before validation
+	if flm.FormHooks.MutateFormDataBeforeValidation != nil {
+		if err := flm.FormHooks.MutateFormDataBeforeValidation(flm.Data, flm.Context); err != nil {
+			return false, err
+		}
+	}
+
+	// 2. Prepare for validation
+	if flm.FormHooks.PrepareForValidation != nil {
+		if err := flm.FormHooks.PrepareForValidation(flm.Context); err != nil {
+			return false, err
+		}
+	}
+
+	// 3. Run per-field validation preparation hooks
+	for path, hooks := range flm.FieldHooks {
+		if hooks != nil {
+			currentState := flm.Data[path]
+
+			// Mutate state for validation
+			//newState, err := hooks.MutateStateForValidation(currentState, flm.Context)
+			//if err != nil {
+			//	return false, err
+			//}
+			//flm.Data[path] = newState
+
+			// Before state dehydrated
+			//newState, err = hooks.BeforeStateDehydrated(newState, flm.Context)
+			//if err != nil {
+			//	return false, err
+			//}
+			flm.Data[path] = currentState
+		}
+	}
+
+	// 4. Run actual validation (integrate with your existing validation logic)
+	isValid := true // Replace with your actual validation
+
+	// 5. Run per-field dehydration hooks
+	for path, hooks := range flm.FieldHooks {
+		if hooks != nil {
+			currentState := flm.Data[path]
+
+			//// Dehydrate state for validation
+			//newState, err := hooks.DehydrateStateForValidation(currentState, flm.Context)
+			//if err != nil {
+			//	return false, err
+			//}
+			//flm.Data[path] = newState
+
+			// After state dehydrated
+			newState, err := hooks.AfterStateDehydrated(currentState, flm.Context)
+			if err != nil {
+				return false, err
+			}
+			flm.Data[path] = newState
+		}
+	}
+
+	// 6. After validation hook
+	if flm.FormHooks.AfterValidation != nil {
+		if err := flm.FormHooks.AfterValidation(isValid, flm.Context); err != nil {
+			return false, err
+		}
+	}
+
+	return isValid, nil
+}
+
+// RunSaveLifecycle executes the complete save lifecycle
+func (flm *FormLifecycleManager[T]) RunSaveLifecycle() error {
+	// 1. Mutate form data before save
+	if flm.FormHooks.MutateFormDataBeforeSave != nil {
+		if err := flm.FormHooks.MutateFormDataBeforeSave(flm.Data, flm.Context); err != nil {
+			return err
+		}
+	}
+
+	// 2. Before save hook
+	if flm.FormHooks.BeforeSave != nil {
+		if err := flm.FormHooks.BeforeSave(flm.Data, flm.Context); err != nil {
+			return err
+		}
+	}
+
+	// 3. Perform actual save operation (integrate with your existing save logic)
+
+	// 4. After save hook
+	if flm.FormHooks.AfterSave != nil {
+		if err := flm.FormHooks.AfterSave(flm.Data, flm.Context); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+// HandleStateUpdate handles live field updates (for reactive/live fields)
+func (flm *FormLifecycleManager[T]) HandleStateUpdate(fieldPath string, newValue []string) error {
+	if hooks, exists := flm.FieldHooks[fieldPath]; exists && hooks != nil {
+		updatedState, err := hooks.AfterStateUpdated(newValue, flm.Context)
+		if err != nil {
+			return err
+		}
+		flm.Data[fieldPath] = updatedState
+	} else {
+		flm.Data[fieldPath] = newValue
+	}
+	return nil
+}

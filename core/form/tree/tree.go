@@ -10,12 +10,14 @@ import (
 )
 
 type FormTree[T any] struct {
-	Schema *FormRoot[context.FieldContext[T]]
+	Schema           *FormRoot[context.FieldContext[T]]
+	LifecycleManager FormLifecycleManager[T]
 }
 
 func NewTreeForm[T any](fields ...field.ResolvableFormField[context.FieldContext[T]]) FormTree[T] {
 	formTree := NewFormTree(fields)
 	formTree.Populate(fields)
+
 	return FormTree[T]{
 		Schema: formTree,
 	}
@@ -31,17 +33,18 @@ func (f *FormTree[T]) GetFlatSchema() map[string]field.ResolvableFormField[conte
 
 func (f *FormTree[T]) ResolveWithoutValidation(model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation) []field.Field {
 	return f.Schema.ResolveWithContextNoValidation(
-		createContext(model, w, req, data, operation),
+		CreateContext(model, w, req, data, operation),
 	)
 }
 
 func (f *FormTree[T]) Resolve(model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation) []field.Field {
+
 	return f.Schema.ResolveWithContext(
-		createContext(model, w, req, data, operation),
+		CreateContext(model, w, req, data, operation),
 	)
 }
 
-func createContext[T any](model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation) func(node *FormNode[context.FieldContext[T]]) *context.FieldContext[T] {
+func CreateContext[T any](model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation) func(node *FormNode[context.FieldContext[T]]) *context.FieldContext[T] {
 	return func(node *FormNode[context.FieldContext[T]]) *context.FieldContext[T] {
 		return &context.FieldContext[T]{
 			Context: context.NewContext(req, w),
@@ -101,7 +104,7 @@ func createContext[T any](model *T, w http.ResponseWriter, req *http.Request, da
 
 func (f *FormTree[T]) Validate(model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation) bool {
 	return f.Schema.Validate(
-		createContext(model, w, req, data, operation),
+		CreateContext(model, w, req, data, operation),
 	)
 }
 

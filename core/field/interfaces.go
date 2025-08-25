@@ -1,6 +1,8 @@
 package field
 
-import "github.com/a-h/templ"
+import (
+	"github.com/a-h/templ"
+)
 
 type ResolvableFieldLayout[Context any] interface {
 	GetFields() []ResolvableFormField[Context]
@@ -43,5 +45,6 @@ type ResolvableField[Context any] interface {
 type ResolvableFormField[Context any] interface {
 	ResolvableField[Context]
 	Resolve(context *Context, withValidation bool) FormField
+	GetAfterStateHydrated() func(ctx *Context) []string
 	ISetFormRoute(route string)
 }
