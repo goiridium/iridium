@@ -9,15 +9,15 @@ import (
 )
 
 type BaseResolvableField[M any, Context context.FieldContext[M]] struct {
-	Name               string
-	Value              util.Resolvable[context.FieldContext[M], []string]
-	Label              util.Resolvable[context.FieldContext[M], string]
-	ColumnSpan         util.Resolvable[context.FieldContext[M], map[string]int]
-	DefaultValue       util.Resolvable[context.FieldContext[M], []string]
-	Disabled           util.Resolvable[context.FieldContext[M], bool]
-	ValidationFuncs    []rules.ValidationCallback[M]
-	Attributes         util.Resolvable[context.FieldContext[M], templ.Attributes]
-	AfterStateHydrated func(context *context.FieldContext[M]) []string
+	Name                string
+	Value               util.Resolvable[context.FieldContext[M], []string]
+	Label               util.Resolvable[context.FieldContext[M], string]
+	ColumnSpan          util.Resolvable[context.FieldContext[M], map[string]int]
+	DefaultValue        util.Resolvable[context.FieldContext[M], []string]
+	Disabled            util.Resolvable[context.FieldContext[M], bool]
+	ValidationFuncs     []rules.ValidationCallback[M]
+	Attributes          util.Resolvable[context.FieldContext[M], templ.Attributes]
+	AfterStateHydrated_ func(state []string, ctx *context.FieldContext[M]) ([]string, error)
 }
 
 func (bf *BaseResolvableField[M, Context]) GetKey() string {
@@ -30,7 +30,7 @@ func (bf *BaseResolvableField[M, Context]) IGetDefaultValue() []string {
 
 func (bf *BaseResolvableField[M, Context]) Resolve(context *context.FieldContext[M], withValidation bool) BaseConcreteField {
 	currentValue := bf.GetCurrentValueFromContext(context)
-	
+
 	disabled := false
 	if context.Operation == enum.FormOperationView {
 		disabled = true

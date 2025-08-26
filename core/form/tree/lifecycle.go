@@ -83,7 +83,15 @@ func (flm *FormLifecycleManager[T]) RunFillLifecycle() error {
 	for path, hook := range flm.FieldHooks {
 		if hook != nil {
 			currentState := flm.Data[path]
-			newState, err := hook.ResolvableField.AfterStateHydrated(currentState, flm.FieldCtxBuilder(hook))
+			fn := hook.ResolvableField.GetAfterStateHydrated()
+			if fn == nil {
+				panic("Nil function")
+			}
+			fieldContext := flm.FieldCtxBuilder(hook)
+			if fieldContext == nil {
+				panic("Nil field context")
+			}
+			newState, err := fn(currentState, fieldContext)
 			if err != nil {
 				return err
 			}
@@ -142,25 +150,25 @@ func (flm *FormLifecycleManager[T]) RunValidationLifecycle() (bool, error) {
 	isValid := true // Replace with your actual validation
 
 	// 5. Run per-field dehydration hooks
-	for path, hooks := range flm.FieldHooks {
-		if hooks != nil {
-			currentState := flm.Data[path]
-
-			//// Dehydrate state for validation
-			//newState, err := hooks.DehydrateStateForValidation(currentState, flm.Context)
-			//if err != nil {
-			//	return false, err
-			//}
-			//flm.Data[path] = newState
-
-			// After state dehydrated
-			newState, err := hooks.ResolvableField.AfterStateDehydrated(currentState, flm.FieldCtxBuilder(hooks))
-			if err != nil {
-				return false, err
-			}
-			flm.Data[path] = newState
-		}
-	}
+	//for path, hooks := range flm.FieldHooks {
+	//	if hooks != nil {
+	//		currentState := flm.Data[path]
+	//
+	//		//// Dehydrate state for validation
+	//		//newState, err := hooks.DehydrateStateForValidation(currentState, flm.Context)
+	//		//if err != nil {
+	//		//	return false, err
+	//		//}
+	//		//flm.Data[path] = newState
+	//
+	//		// After state dehydrated
+	//		newState, err := hooks.ResolvableField.AfterStateDehydrated(currentState, flm.FieldCtxBuilder(hooks))
+	//		if err != nil {
+	//			return false, err
+	//		}
+	//		flm.Data[path] = newState
+	//	}
+	//}
 
 	//// 6. After validation hook
 	//if flm.FormHooks.AfterValidation != nil {
@@ -202,14 +210,14 @@ func (flm *FormLifecycleManager[T]) RunSaveLifecycle() error {
 
 // HandleStateUpdate handles live field updates (for reactive/live fields)
 func (flm *FormLifecycleManager[T]) HandleStateUpdate(fieldPath string, newValue []string) error {
-	if hooks, exists := flm.FieldHooks[fieldPath]; exists && hooks != nil {
-		updatedState, err := hooks.ResolvableField.AfterStateUpdated(newValue, flm.FieldCtxBuilder(hooks))
-		if err != nil {
-			return err
-		}
-		flm.Data[fieldPath] = updatedState
-	} else {
-		flm.Data[fieldPath] = newValue
-	}
+	//if hooks, exists := flm.FieldHooks[fieldPath]; exists && hooks != nil {
+	//	updatedState, err := hooks.ResolvableField.AfterStateUpdated(newValue, flm.FieldCtxBuilder(hooks))
+	//	if err != nil {
+	//		return err
+	//	}
+	//	flm.Data[fieldPath] = updatedState
+	//} else {
+	//	flm.Data[fieldPath] = newValue
+	//}
 	return nil
 }

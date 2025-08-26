@@ -107,20 +107,20 @@ func (ft *FormRoot[Context]) resolveNode(node *FormNode[Context], contextFactory
 	return resolvedFields
 }
 
-func (ft *FormRoot[Context]) developForm(node *FormNode[Context], contextFactory func(*FormNode[Context]) *Context, withValidation bool) []field.Field {
-	var resolvedFields []field.Field
-
-	// There is a bug here with layouts. I feel it.
-	for _, childNode := range node.SubFields.Values() {
-		if childNode.SubFields.Len() > 0 {
-			ft.resolveNode(childNode, contextFactory, withValidation)
-		}
-		ctx := contextFactory(childNode)
-		childNode.ResolvableField.GetAfterStateHydrated()(ctx)
-	}
-
-	return resolvedFields
-}
+//func (ft *FormRoot[Context]) developForm(node *FormNode[Context], contextFactory func(*FormNode[Context]) *Context, withValidation bool) []field.Field {
+//	var resolvedFields []field.Field
+//
+//	// There is a bug here with layouts. I feel it.
+//	for _, childNode := range node.SubFields.Values() {
+//		if childNode.SubFields.Len() > 0 {
+//			ft.resolveNode(childNode, contextFactory, withValidation)
+//		}
+//		ctx := contextFactory(childNode)
+//		childNode.ResolvableField.GetAfterStateHydrated()(ctx)
+//	}
+//
+//	return resolvedFields
+//}
 
 func (ft *FormRoot[Context]) Validate(contextFactory func(*FormNode[Context]) *Context) bool {
 	for _, childNode := range ft.Root.SubFields.Values() {

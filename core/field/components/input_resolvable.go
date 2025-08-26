@@ -18,6 +18,26 @@ type ResolvableInput[M any, Context context.FieldContext[M]] struct {
 	PrefixIcon   util.Resolvable[context.FieldContext[M], string]
 }
 
+func (i *ResolvableInput[M, Context]) Validate(context *Context) (bool, []string, string) {
+	//TODO implement me
+	panic("implement me")
+}
+
+func (i *ResolvableInput[M, Context]) AfterStateHydrated(fn func(state []string, ctx *context.FieldContext[M]) ([]string, error)) {
+	//TODO implement me
+	panic("implement me")
+}
+
+//func (i *ResolvableInput[M, Context]) AfterStateUpdated(state []string, ctx *Context) ([]string, error) {
+//	//TODO implement me
+//	panic("implement me")
+//}
+//
+//func (i *ResolvableInput[M, Context]) AfterStateDehydrated(state []string, ctx *Context) ([]string, error) {
+//	//TODO implement me
+//	panic("implement me")
+//}
+
 // Change this to return a pointer
 func NewFormInput[M any](name string) *ResolvableInput[M, context.FieldContext[M]] {
 	return &ResolvableInput[M, context.FieldContext[M]]{
@@ -25,6 +45,9 @@ func NewFormInput[M any](name string) *ResolvableInput[M, context.FieldContext[M
 			BaseResolvableField: field.BaseResolvableField[M, context.FieldContext[M]]{
 				Name:  name,
 				Label: util.Resolvable[context.FieldContext[M], string]{StaticValue: name, IsStatic: true},
+				AfterStateHydrated_: func(state []string, ctx *context.FieldContext[M]) ([]string, error) {
+					return state, nil
+				},
 			},
 		},
 	}
@@ -69,13 +92,13 @@ func (i *ResolvableInput[M, Context]) SetDefaultValueFn(fn func(ctx *Context) st
 	return i
 }
 
-func (i *ResolvableInput[M, Context]) SetAfterStateHydratedFn(fn func(ctx *context.FieldContext[M]) []string) *ResolvableInput[M, Context] {
-	i.AfterStateHydrated = fn
+func (i *ResolvableInput[M, Context]) SetAfterStateHydratedFn(fn func(state []string, ctx *context.FieldContext[M]) ([]string, error)) *ResolvableInput[M, Context] {
+	i.AfterStateHydrated_ = fn
 	return i
 }
 
-func (i *ResolvableInput[M, Context]) GetAfterStateHydrated() func(ctx *context.FieldContext[M]) []string {
-	return i.AfterStateHydrated
+func (i *ResolvableInput[M, Context]) GetAfterStateHydrated() func(state []string, ctx *context.FieldContext[M]) ([]string, error) {
+	return i.AfterStateHydrated_
 }
 
 func (i *ResolvableInput[M, Context]) SetDisabled(value any) *ResolvableInput[M, Context] {

@@ -99,35 +99,43 @@ func userResourceForm() *UserForm {
 		SetFields(
 			FormInput("name").SetLabelFn(func(ctx *FieldContext) string {
 				return "Name"
-			}).SetPrefixIcon("users").SetLive(true),
-			FormInput("email").SetLabel("Whatever").Required().SetLive(true),
-			FormGrid("personal-info").SetFields(
-				FormInput("name").SetDefaultValue("Hello!"),
-				FormInput("email").SetLabelFn(func(ctx *FieldContext) string {
+			}).SetPrefixIcon("users").SetLive(true).SetAfterStateHydratedFn(func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
+				return []string{"1"}, nil
+			}),
+			FormInput("email").SetLabel("Whatever").Required().SetLive(true).
+				SetAfterStateHydratedFn(func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
 					val, err := ctx.Get("name")
-					ctx.
 					if err != nil {
-						return "Joe"
+						panic("FAILURE")
 					}
-					return val
-				}).SetDefaultValueFn(func(ctx *FieldContext) string {
-					val, err := ctx.Get("../whatever")
-					if err != nil {
-						return "Joe"
-					}
-					return val
-				}).SetAfterStateHydratedFn(func(ctx *context.FieldContext[models.User]) []string {
-					val, err := ctx.Get("name")
-					ctx.Set("name", "whatever lmao")
-					if err != nil {
-						return []string{"Joe"}
-					}
-					return []string{val}
+					return []string{val}, nil
 				}),
-				FormInput("larry").SetDefaultValueFn(func(ctx *context.FieldContext[models.User]) string {
-					return "WHHADHAHDS"
-				}),
-			).SetFixedColumns(2),
+			//FormGrid("personal-info").SetFields(
+			//	FormInput("name").SetDefaultValue("Hello!"),
+			//	FormInput("email").SetLabelFn(func(ctx *FieldContext) string {
+			//		val, err := ctx.Get("name")
+			//		if err != nil {
+			//			return "Joe"
+			//		}
+			//		return val
+			//	}).SetDefaultValueFn(func(ctx *FieldContext) string {
+			//		val, err := ctx.Get("../whatever")
+			//		if err != nil {
+			//			return "Joe"
+			//		}
+			//		return val
+			//	}).SetAfterStateHydratedFn(func(ctx *context.FieldContext[models.User]) []string {
+			//		val, err := ctx.Get("name")
+			//		ctx.Set("name", "whatever lmao")
+			//		if err != nil {
+			//			return []string{"Joe"}
+			//		}
+			//		return []string{val}
+			//	}),
+			//	FormInput("larry").SetDefaultValueFn(func(ctx *context.FieldContext[models.User]) string {
+			//		return "WHHADHAHDS"
+			//	}),
+			//).SetFixedColumns(2),
 		)
 }
 
