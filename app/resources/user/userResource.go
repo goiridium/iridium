@@ -129,7 +129,7 @@ func userResourceForm() *UserForm {
 				}).SetAfterStateUpdatedFn(func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
 				logger.Warn("state: %v", state)
 				logger.Warn("UPDATED STATE!")
-				ctx.Set("name", "HI THERE lmao")
+				ctx.Set("name", state[0])
 				return state, nil
 			}),
 			//FormGrid("personal-info").SetFields(
