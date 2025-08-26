@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/enum"
+	"github.com/asosick/iridium/core/logger"
 	"github.com/asosick/iridium/core/notification"
 	"github.com/asosick/iridium/core/page/form"
 	"github.com/asosick/iridium/core/page/table"
@@ -20,7 +21,6 @@ func (r *BaseResource[T]) NewCreatePage() *form.FormPage[T] {
 			return r.GetSlug() + "/create", nil
 		},
 		func(ctx context.FormSubmitContext[T], data url.Values) {
-			fmt.Println("ACTION")
 			converted := make(map[string]interface{})
 
 			for k, v := range data {
@@ -39,6 +39,7 @@ func (r *BaseResource[T]) NewCreatePage() *form.FormPage[T] {
 			ctx.HXRedirect("/admin/users")
 		},
 		func(ctx context.FormSubmitContext[T]) url.Values {
+			logger.Debug("CREATE PAGE")
 			return url.Values{}
 		},
 	)
