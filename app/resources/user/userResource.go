@@ -158,8 +158,10 @@ func userResourceForm() *UserForm {
 			//		return "WHHADHAHDS"
 			//	}),
 			//).SetFixedColumns(2),
-		).SetBeforeSave(func(data url.Values, ctx *context.FormSubmitContext[models.User]) error {
+		).SetAfterSave(func(data url.Values, ctx *context.FormSubmitContext[models.User]) error {
+		logger.Warn("In before save area!")
 		logger.Warn("%v", data)
+		data["email"] = []string{"<EMAIL>"}
 		return nil
 	})
 }

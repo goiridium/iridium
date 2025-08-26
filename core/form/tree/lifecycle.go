@@ -182,7 +182,7 @@ func (flm *FormLifecycleManager[T]) RunValidationLifecycle() (bool, error) {
 }
 
 // RunSaveLifecycle executes the complete save lifecycle
-func (flm *FormLifecycleManager[T]) RunSaveLifecycle() error {
+func (flm *FormLifecycleManager[T]) RunBeforeActionLifecycle() error {
 	// 1. Mutate form data before save
 	if flm.FormHooks.MutateFormDataBeforeSave != nil {
 		if err := flm.FormHooks.MutateFormDataBeforeSave(flm.Data, flm.FormCtx); err != nil {
@@ -196,10 +196,10 @@ func (flm *FormLifecycleManager[T]) RunSaveLifecycle() error {
 			return err
 		}
 	}
+	return nil
+}
 
-	// 3. Perform actual save operation (integrate with your existing save logic)
-
-	// 4. After save hook
+func (flm *FormLifecycleManager[T]) RunAfterActionLifecycle() error {
 	if flm.FormHooks.AfterSave != nil {
 		if err := flm.FormHooks.AfterSave(flm.Data, flm.FormCtx); err != nil {
 			return err
