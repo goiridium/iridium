@@ -5,7 +5,6 @@ import (
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/driver"
 	"github.com/asosick/iridium/core/enum"
-	"github.com/asosick/iridium/core/field"
 	"github.com/asosick/iridium/core/form"
 	"github.com/asosick/iridium/core/page"
 	form2 "github.com/asosick/iridium/core/page/form"
@@ -88,11 +87,9 @@ func (r *BaseResource[T]) SetPages(pages ...page.IResolvablePanelPage) *BaseReso
 
 func (r *BaseResource[T]) NewResourceFormPage(name string, operation enum.FormOperation, slug string, resolveSlug func(r *http.Request) (string, error), action func(ctx context.FormSubmitContext[T], data url.Values), dataCallback func(ctx context.FormSubmitContext[T]) url.Values) *form2.FormPage[T] {
 	// Todo - this is an array of pointers, so this is causing all the posts to be /edit. We either need to copy this or do something else.
-
-	fields := make([]field.ResolvableFormField[context.FieldContext[T]], len(r.form.Fields))
-	for i, f := range r.form.Fields {
-		fields[i] = f.Copy()
-		fields[i].ISetFormRoute(resolveSlug)
+	formCopy := r.form.Copy()
+	for _, f := range formCopy.Fields {
+		f.ISetFormRoute(resolveSlug)
 	}
 	return &form2.FormPage[T]{
 		ResolvablePanelPage: page.ResolvablePanelPage{
@@ -103,7 +100,7 @@ func (r *BaseResource[T]) NewResourceFormPage(name string, operation enum.FormOp
 		},
 		Form: *form.NewConcreteForm[T](r.slug + "/" + name).
 			SetLifeCycleManager(r.form.FormLifeCycleManager).
-			SetFields(fields...).
+			SetFields(formCopy.Fields...).
 			SetActionCallback(action).
 			SetDataCallback(dataCallback).
 			SetResolveSlug(resolveSlug).
