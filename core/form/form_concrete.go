@@ -38,12 +38,29 @@ func (cf *ConcreteForm[T]) HandleLiveRequest(changedFieldName string, model *T, 
 	cf.FormLifeCycleManager.FieldCtxBuilder = tree.CreateContext(model, w, req, data, operation)
 	cf.FormLifeCycleManager.FormCtx = context.NewFormSubmitContext[T](req, w)
 
-	// ChangedFiled Name cannot be the path since its just the HX-trigger name which doesnt respect pathing.
+	// TODO - ChangedFiled Name cannot be the path since its just the HX-trigger name which doesnt respect pathing.
 	err := cf.FormLifeCycleManager.HandleStateUpdate(changedFieldName, data[changedFieldName])
 	if err != nil {
 		return []field.Field{}
 	}
 	return cf.Form.ResolveWithoutValidation(model, w, req, data, operation)
+}
+
+func (cf *ConcreteForm[T]) HandleActionRequest(model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation) ([]field.Field, bool) {
+	cf.FormLifeCycleManager.Data = data
+	cf.FormLifeCycleManager.FieldCtxBuilder = tree.CreateContext(model, w, req, data, operation)
+	cf.FormLifeCycleManager.FormCtx = context.NewFormSubmitContext[T](req, w)
+
+	err := cf.FormLifeCycleManager.RunBeforeActionLifecycle()
+	fields, passed := cf.Form.ResolveAndValidate(model, w, req, cf.FormLifeCycleManager.Data, operation)
+	if !passed {
+		return fields, false
+	}
+	err = cf.FormLifeCycleManager.RunAfterActionLifecycle()
+	if err != nil {
+		return fields, false
+	}
+	return fields, true
 }
 
 func (cf *ConcreteForm[T]) SetFields(fields ...field.ResolvableFormField[context.FieldContext[T]]) *ConcreteForm[T] {

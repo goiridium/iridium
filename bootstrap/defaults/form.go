@@ -93,7 +93,7 @@ func RegisterFormResolvers[T any]() {
 					return nil, err
 				}
 				model, err := driver.GetModelFromRequest(r, drivers.NewGormDriver[T](database.DB))
-				fields, passed := v.Form.ResolveAndValidate(model, w, r, data.Values, v.Operation)
+				fields, passed := v.HandleActionRequest(model, w, r, data.Values, v.Operation)
 				var submitRoute string
 				submitRoute, err = v.ResolveSlug(r)
 				if err != nil {
