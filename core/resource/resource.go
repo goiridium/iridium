@@ -80,6 +80,7 @@ func (r *BaseResource[T]) HasOneSearchableField() bool {
 }
 
 func (r *BaseResource[T]) SetPages(pages ...page.IResolvablePanelPage) *BaseResource[T] {
+
 	r.pages = pages
 	return r
 }
@@ -97,6 +98,7 @@ func (r *BaseResource[T]) NewResourceFormPage(name string, operation enum.FormOp
 			},
 		},
 		Form: *form.NewConcreteForm[T](r.slug + "/" + name).
+			SetLifeCycleManager(r.form.FormLifeCycleManager).
 			SetFields(r.form.Fields...).
 			SetActionCallback(action).
 			SetDataCallback(dataCallback).

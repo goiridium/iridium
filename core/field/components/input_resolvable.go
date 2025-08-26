@@ -18,11 +18,6 @@ type ResolvableInput[M any, Context context.FieldContext[M]] struct {
 	PrefixIcon   util.Resolvable[context.FieldContext[M], string]
 }
 
-func (i *ResolvableInput[M, Context]) Validate(context *Context) (bool, []string, string) {
-	//TODO implement me
-	panic("implement me")
-}
-
 func (i *ResolvableInput[M, Context]) AfterStateHydrated(fn func(state []string, ctx *context.FieldContext[M]) ([]string, error)) {
 	//TODO implement me
 	panic("implement me")

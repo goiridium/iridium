@@ -4,17 +4,21 @@ import (
 	"github.com/asosick/iridium/core/action"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/field"
+	"github.com/asosick/iridium/core/form/tree"
+	"net/url"
 )
 
 type ResolvableForm[T any] struct {
-	Fields        []field.ResolvableFormField[context.FieldContext[T]]
-	HeaderActions []action.ResolvableAction[T]
+	Fields               []field.ResolvableFormField[context.FieldContext[T]]
+	HeaderActions        []action.ResolvableAction[T]
+	FormLifeCycleManager tree.FormLifecycleManager[T]
 }
 
 func NewForm[T any]() *ResolvableForm[T] {
 	return &ResolvableForm[T]{
-		Fields:        make([]field.ResolvableFormField[context.FieldContext[T]], 0),
-		HeaderActions: make([]action.ResolvableAction[T], 0),
+		Fields:               make([]field.ResolvableFormField[context.FieldContext[T]], 0),
+		HeaderActions:        make([]action.ResolvableAction[T], 0),
+		FormLifeCycleManager: tree.FormLifecycleManager[T]{},
 	}
 }
 
@@ -45,3 +49,44 @@ func (brf *ResolvableForm[T]) SetHeaderActions(actions ...action.ResolvableActio
 //		Actions: brf.HeaderActions,
 //	}
 //}
+
+// Lifecycle Manger Hooks
+func (cf *ResolvableForm[T]) SetMutateFormDataBeforeFill(fn func(data url.Values, ctx *context.FormSubmitContext[T]) error) *ResolvableForm[T] {
+	cf.FormLifeCycleManager.FormHooks.MutateFormDataBeforeFill = fn
+	return cf
+}
+
+func (cf *ResolvableForm[T]) SetAfterFill(fn func(ctx *context.FormSubmitContext[T]) error) *ResolvableForm[T] {
+	cf.FormLifeCycleManager.FormHooks.AfterFill = fn
+	return cf
+}
+
+func (cf *ResolvableForm[T]) SetMutateFormDataBeforeValidation(fn func(data url.Values, ctx *context.FormSubmitContext[T]) error) *ResolvableForm[T] {
+	cf.FormLifeCycleManager.FormHooks.MutateFormDataBeforeValidation = fn
+	return cf
+}
+
+func (cf *ResolvableForm[T]) SetPrepareForValidation(fn func(ctx *context.FormSubmitContext[T]) error) *ResolvableForm[T] {
+	cf.FormLifeCycleManager.FormHooks.PrepareForValidation = fn
+	return cf
+}
+
+func (cf *ResolvableForm[T]) SetAfterValidation(fn func(isValid bool, ctx *context.FormSubmitContext[T]) error) *ResolvableForm[T] {
+	cf.FormLifeCycleManager.FormHooks.AfterValidation = fn
+	return cf
+}
+
+func (cf *ResolvableForm[T]) MutateFormDataBeforeSave(fn func(data url.Values, ctx *context.FormSubmitContext[T]) error) *ResolvableForm[T] {
+	cf.FormLifeCycleManager.FormHooks.MutateFormDataBeforeSave = fn
+	return cf
+}
+
+func (cf *ResolvableForm[T]) SetBeforeSave(fn func(data url.Values, ctx *context.FormSubmitContext[T]) error) *ResolvableForm[T] {
+	cf.FormLifeCycleManager.FormHooks.BeforeSave = fn
+	return cf
+}
+
+func (cf *ResolvableForm[T]) SetAfterSave(fn func(data url.Values, ctx *context.FormSubmitContext[T]) error) *ResolvableForm[T] {
+	cf.FormLifeCycleManager.FormHooks.AfterSave = fn
+	return cf
+}

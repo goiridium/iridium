@@ -85,6 +85,12 @@ func (cf *ConcreteForm[T]) SetOperation(operation enum.FormOperation) *ConcreteF
 	return cf
 }
 
+// Lifecycle Manager
+func (cf *ConcreteForm[T]) SetLifeCycleManager(manager tree.FormLifecycleManager[T]) *ConcreteForm[T] {
+	cf.FormLifeCycleManager = manager
+	return cf
+}
+
 //
 // Form Hooks
 //

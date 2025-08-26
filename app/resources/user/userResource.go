@@ -12,6 +12,7 @@ import (
 	"github.com/asosick/iridium/core/table/filter"
 	"github.com/asosick/iridium/view/components/filters"
 	"gorm.io/gorm"
+	"strings"
 )
 
 func NewUserResource() UserResource {
@@ -59,6 +60,7 @@ func NewUserResource() UserResource {
 			})
 		}).SetIcon("users").SetStyle(components.ButtonStyleDestructive),
 	), r.NewCreatePage(), r.NewEditPage())
+
 	return r
 }
 
@@ -100,13 +102,20 @@ func userResourceForm() *UserForm {
 			FormInput("name").SetLabelFn(func(ctx *FieldContext) string {
 				return "Name"
 			}).SetPrefixIcon("users").SetLive(true).SetAfterStateHydratedFn(func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
-				return []string{"1"}, nil
-			}),
+				if len(state) > 0 {
+					name := state[0]
+					name = strings.ToLower(name)
+					return []string{name}, nil
+				}
+				return state, nil
+
+			}).SetDefaultValue("Joe"),
 			FormInput("email").SetLabel("Whatever").Required().SetLive(true).
 				SetAfterStateHydratedFn(func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
 					val, err := ctx.Get("name")
 					if err != nil {
-						panic("FAILURE")
+						return state, nil
+						//panic("FAILURE")
 					}
 					return []string{val}, nil
 				}),

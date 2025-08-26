@@ -3,6 +3,7 @@ package field
 import (
 	"github.com/asosick/iridium/core/attributes"
 	"github.com/asosick/iridium/core/context"
+	"github.com/asosick/iridium/core/logger"
 	"github.com/asosick/iridium/core/util"
 )
 
@@ -61,6 +62,9 @@ func (bf *BaseResolvableFormField[M, Context]) generateAttributes(context *conte
 		panelStr := panel.(string)
 		url := panelStr + bf.formRoute + "/live"
 
+		logger.Debug("WHATWS UP %s", url)
+
+		//logger.Warn(url)
 		//if !strings.Contains(url, "form/live") {
 		//	url = url + "/form/live"
 		//}
