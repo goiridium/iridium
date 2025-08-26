@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"github.com/a-h/templ"
 	"github.com/asosick/iridium/bootstrap"
+	"github.com/asosick/iridium/core/enum"
 	"github.com/asosick/iridium/core/form"
 	"github.com/asosick/iridium/network/wrapper"
 	"net/http"
@@ -57,7 +58,9 @@ func Component[T any](cf *form.ConcreteForm[T], w http.ResponseWriter, r *http.R
 }
 
 func RegisterRoutes[T any](fp *form.ConcreteForm[T], mux wrapper.Mux) {
-	mux.Handle(fp.Route, RunRoute(fp))
-	mux.Handle(fp.LiveRoute, RunLiveCallback(fp))
-	mux.Handle(fp.ActionRoute, RunActionCallback(fp))
+	if fp.Operation != enum.FormOperationView {
+		mux.Handle(fp.Route, RunRoute(fp))
+		mux.Handle(fp.LiveRoute, RunLiveCallback(fp))
+		mux.Handle(fp.ActionRoute, RunActionCallback(fp))
+	}
 }
