@@ -90,3 +90,18 @@ func (cf *ResolvableForm[T]) SetAfterSave(fn func(data url.Values, ctx *context.
 	cf.FormLifeCycleManager.FormHooks.AfterSave = fn
 	return cf
 }
+
+// Copy
+func (brf *ResolvableForm[T]) Copy() *ResolvableForm[T] {
+	var fields = make([]field.ResolvableFormField[context.FieldContext[T]], len(brf.Fields))
+	for index, f := range brf.Fields {
+		fields[index] = f.Copy()
+	}
+
+	// Todo - implement copy for header actions
+	return &ResolvableForm[T]{
+		Fields:               fields,
+		HeaderActions:        brf.HeaderActions,
+		FormLifeCycleManager: brf.FormLifeCycleManager,
+	}
+}
