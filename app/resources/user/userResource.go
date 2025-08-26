@@ -105,6 +105,7 @@ func userResourceForm() *UserForm {
 				FormInput("name").SetDefaultValue("Hello!"),
 				FormInput("email").SetLabelFn(func(ctx *FieldContext) string {
 					val, err := ctx.Get("name")
+					ctx.
 					if err != nil {
 						return "Joe"
 					}
