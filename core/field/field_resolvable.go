@@ -80,3 +80,17 @@ func (bf *BaseResolvableField[M, Context]) Validate(context *context.FieldContex
 	}
 	return passed, value, validationMessage
 }
+
+func (bf *BaseResolvableField[M, Context]) Copy() BaseResolvableField[M, Context] {
+	return BaseResolvableField[M, Context]{
+		Name:                bf.Name,
+		Value:               bf.Value,
+		Label:               bf.Label,
+		ColumnSpan:          bf.ColumnSpan,
+		DefaultValue:        bf.DefaultValue,
+		Disabled:            bf.Disabled,
+		ValidationFuncs:     bf.ValidationFuncs,
+		Attributes:          bf.Attributes,
+		AfterStateHydrated_: bf.AfterStateHydrated_,
+	}
+}

@@ -46,11 +46,14 @@ func (r *BaseResource[T]) NewCreatePage() *form.FormPage[T] {
 }
 
 func (r *BaseResource[T]) NewEditPage() *form.FormPage[T] {
-	return r.NewResourceFormPage("edit",
+	// TODO - Need the live routes etc to respect the {id} to make sure that is in the field request!
+
+	return r.NewResourceFormPage("{id}/edit",
 		enum.FormOperationEdit,
 		r.GetSlug()+"/{id}/edit",
 		func(rq *http.Request) (string, error) {
 			id := rq.PathValue("id")
+			logger.Debug("ID: %s", id)
 			if id == "" {
 				return "", errors.New("id not found in query params")
 			}
@@ -70,7 +73,7 @@ func (r *BaseResource[T]) NewEditPage() *form.FormPage[T] {
 }
 
 func (r *BaseResource[T]) NewViewPage() *form.FormPage[T] {
-	return r.NewResourceFormPage("view",
+	return r.NewResourceFormPage("{id}/view",
 		enum.FormOperationView,
 		r.GetSlug()+"/{id}/view",
 		func(rq *http.Request) (string, error) {
