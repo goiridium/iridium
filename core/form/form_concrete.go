@@ -22,6 +22,16 @@ type ConcreteForm[T any] struct {
 	ResolveSlug          func(r *http.Request) (string, error)
 }
 
+func (cf *ConcreteForm[T]) ResolveRR(model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation) {
+	cf.FormLifeCycleManager.Data = data
+	cf.FormLifeCycleManager.FieldCtxBuilder = tree.CreateContext(model, w, req, data, operation)
+	cf.FormLifeCycleManager.FormCtx = context.NewFormSubmitContext[T](req, w)
+	err := cf.FormLifeCycleManager.RunFillLifecycle()
+	if err != nil {
+		return
+	}
+}
+
 func (cf *ConcreteForm[T]) SetFields(fields ...field.ResolvableFormField[context.FieldContext[T]]) *ConcreteForm[T] {
 	for _, f := range fields {
 		f.ISetFormRoute(cf.Route)
@@ -78,42 +88,42 @@ func (cf *ConcreteForm[T]) SetOperation(operation enum.FormOperation) *ConcreteF
 // Form Hooks
 //
 
-func (cf *ConcreteForm[T]) SetMutateFormDataBeforeFill(fn func(data url.Values, ctx *context.FieldContext[T]) error) *ConcreteForm[T] {
+func (cf *ConcreteForm[T]) SetMutateFormDataBeforeFill(fn func(data url.Values, ctx *context.FormSubmitContext[T]) error) *ConcreteForm[T] {
 	cf.FormLifeCycleManager.FormHooks.MutateFormDataBeforeFill = fn
 	return cf
 }
 
-func (cf *ConcreteForm[T]) SetAfterFill(fn func(ctx *context.FieldContext[T]) error) *ConcreteForm[T] {
+func (cf *ConcreteForm[T]) SetAfterFill(fn func(ctx *context.FormSubmitContext[T]) error) *ConcreteForm[T] {
 	cf.FormLifeCycleManager.FormHooks.AfterFill = fn
 	return cf
 }
 
-func (cf *ConcreteForm[T]) SetMutateFormDataBeforeValidation(fn func(data url.Values, ctx *context.FieldContext[T]) error) *ConcreteForm[T] {
+func (cf *ConcreteForm[T]) SetMutateFormDataBeforeValidation(fn func(data url.Values, ctx *context.FormSubmitContext[T]) error) *ConcreteForm[T] {
 	cf.FormLifeCycleManager.FormHooks.MutateFormDataBeforeValidation = fn
 	return cf
 }
 
-func (cf *ConcreteForm[T]) SetPrepareForValidation(fn func(ctx *context.FieldContext[T]) error) *ConcreteForm[T] {
+func (cf *ConcreteForm[T]) SetPrepareForValidation(fn func(ctx *context.FormSubmitContext[T]) error) *ConcreteForm[T] {
 	cf.FormLifeCycleManager.FormHooks.PrepareForValidation = fn
 	return cf
 }
 
-func (cf *ConcreteForm[T]) SetAfterValidation(fn func(isValid bool, ctx *context.FieldContext[T]) error) *ConcreteForm[T] {
+func (cf *ConcreteForm[T]) SetAfterValidation(fn func(isValid bool, ctx *context.FormSubmitContext[T]) error) *ConcreteForm[T] {
 	cf.FormLifeCycleManager.FormHooks.AfterValidation = fn
 	return cf
 }
 
-func (cf *ConcreteForm[T]) MutateFormDataBeforeSave(fn func(data url.Values, ctx *context.FieldContext[T]) error) *ConcreteForm[T] {
+func (cf *ConcreteForm[T]) MutateFormDataBeforeSave(fn func(data url.Values, ctx *context.FormSubmitContext[T]) error) *ConcreteForm[T] {
 	cf.FormLifeCycleManager.FormHooks.MutateFormDataBeforeSave = fn
 	return cf
 }
 
-func (cf *ConcreteForm[T]) SetBeforeSave(fn func(data url.Values, ctx *context.FieldContext[T]) error) *ConcreteForm[T] {
+func (cf *ConcreteForm[T]) SetBeforeSave(fn func(data url.Values, ctx *context.FormSubmitContext[T]) error) *ConcreteForm[T] {
 	cf.FormLifeCycleManager.FormHooks.BeforeSave = fn
 	return cf
 }
 
-func (cf *ConcreteForm[T]) SetAfterSave(fn func(data url.Values, ctx *context.FieldContext[T]) error) *ConcreteForm[T] {
+func (cf *ConcreteForm[T]) SetAfterSave(fn func(data url.Values, ctx *context.FormSubmitContext[T]) error) *ConcreteForm[T] {
 	cf.FormLifeCycleManager.FormHooks.AfterSave = fn
 	return cf
 }

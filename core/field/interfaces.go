@@ -47,4 +47,16 @@ type ResolvableFormField[Context any] interface {
 	Resolve(context *Context, withValidation bool) FormField
 	GetAfterStateHydrated() func(ctx *Context) []string
 	ISetFormRoute(route string)
+	AfterStateHydrated(state []string, ctx *Context) ([]string, error)
+
+	// Live update hooks
+	AfterStateUpdated(state []string, ctx *Context) ([]string, error)
+
+	// Validation preparation hooks
+	//MutateStateForValidation(state []string, ctx *context.FieldContext[T]) ([]string, error)
+	//BeforeStateDehydrated(state []string, ctx *context.FieldContext[T]) ([]string, error)
+
+	// Dehydration hooks
+	//DehydrateStateForValidation(state []string, ctx *context.FieldContext[T]) ([]string, error)
+	AfterStateDehydrated(state []string, ctx *Context) ([]string, error)
 }

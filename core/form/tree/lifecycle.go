@@ -8,62 +8,61 @@ import (
 // FormLifecycleHooks defines all form-level lifecycle hooks
 type FormLifecycleHooks[T any] struct {
 	// Data preparation
-	MutateFormDataBeforeFill func(data url.Values, ctx *context.FieldContext[T]) error
+	MutateFormDataBeforeFill func(data url.Values, ctx *context.FormSubmitContext[T]) error
 
 	// Post-fill hooks
-	AfterFill func(ctx *context.FieldContext[T]) error
+	AfterFill func(ctx *context.FormSubmitContext[T]) error
 
 	// Pre-validation hooks
-	MutateFormDataBeforeValidation func(data url.Values, ctx *context.FieldContext[T]) error
-	PrepareForValidation           func(ctx *context.FieldContext[T]) error
+	MutateFormDataBeforeValidation func(data url.Values, ctx *context.FormSubmitContext[T]) error
+	PrepareForValidation           func(ctx *context.FormSubmitContext[T]) error
 
 	// Post-validation hooks
-	AfterValidation func(isValid bool, ctx *context.FieldContext[T]) error
+	AfterValidation func(isValid bool, ctx *context.FormSubmitContext[T]) error
 
 	// Pre-save hooks
-	MutateFormDataBeforeSave func(data url.Values, ctx *context.FieldContext[T]) error
-	BeforeSave               func(data url.Values, ctx *context.FieldContext[T]) error
+	MutateFormDataBeforeSave func(data url.Values, ctx *context.FormSubmitContext[T]) error
+	BeforeSave               func(data url.Values, ctx *context.FormSubmitContext[T]) error
 
 	// Post-save hooks
-	AfterSave func(data url.Values, ctx *context.FieldContext[T]) error
+	AfterSave func(data url.Values, ctx *context.FormSubmitContext[T]) error
 }
 
 // FieldLifecycleHooks defines per-field lifecycle hooks
-type FieldLifecycleHooks[T any] interface {
-	// Hydration hooks
-	AfterStateHydrated(state []string, ctx *context.FieldContext[T]) ([]string, error)
-
-	// Live update hooks
-	AfterStateUpdated(state []string, ctx *context.FieldContext[T]) ([]string, error)
-
-	// Validation preparation hooks
-	//MutateStateForValidation(state []string, ctx *context.FieldContext[T]) ([]string, error)
-	//BeforeStateDehydrated(state []string, ctx *context.FieldContext[T]) ([]string, error)
-
-	// Dehydration hooks
-	//DehydrateStateForValidation(state []string, ctx *context.FieldContext[T]) ([]string, error)
-	AfterStateDehydrated(state []string, ctx *context.FieldContext[T]) ([]string, error)
-}
+//type FieldLifecycleHooks[T any] interface {
+//	// Hydration hooks
+//	AfterStateHydrated(state []string, ctx *context.FieldContext[T]) ([]string, error)
+//
+//	// Live update hooks
+//	AfterStateUpdated(state []string, ctx *context.FieldContext[T]) ([]string, error)
+//
+//	// Validation preparation hooks
+//	//MutateStateForValidation(state []string, ctx *context.FieldContext[T]) ([]string, error)
+//	//BeforeStateDehydrated(state []string, ctx *context.FieldContext[T]) ([]string, error)
+//
+//	// Dehydration hooks
+//	//DehydrateStateForValidation(state []string, ctx *context.FieldContext[T]) ([]string, error)
+//	AfterStateDehydrated(state []string, ctx *context.FieldContext[T]) ([]string, error)
+//}
 
 // FormLifecycleManager orchestrates the entire form lifecycle
 type FormLifecycleManager[T any] struct {
-	FormHooks  FormLifecycleHooks[T]
-	FieldHooks map[string]FieldLifecycleHooks[T]
-	Data       url.Values
-	Context    *context.FieldContext[T]
+	FormHooks       FormLifecycleHooks[T]
+	FieldHooks      map[string]*FormNode[context.FieldContext[T]]
+	Data            url.Values
+	FormCtx         *context.FormSubmitContext[T]
+	FieldCtxBuilder func(node *FormNode[context.FieldContext[T]]) *context.FieldContext[T]
 }
 
 func NewFormLifecycleManager[T any](
 	formHooks FormLifecycleHooks[T],
-	fieldHooks map[string]FieldLifecycleHooks[T],
+	fieldHooks map[string]*FormNode[context.FieldContext[T]],
 	data url.Values,
-	ctx *context.FieldContext[T],
 ) *FormLifecycleManager[T] {
 	return &FormLifecycleManager[T]{
 		FormHooks:  formHooks,
 		FieldHooks: fieldHooks,
 		Data:       data,
-		Context:    ctx,
 	}
 }
 
@@ -71,7 +70,8 @@ func NewFormLifecycleManager[T any](
 func (flm *FormLifecycleManager[T]) RunFillLifecycle() error {
 	// 1. Mutate form data before fill
 	if flm.FormHooks.MutateFormDataBeforeFill != nil {
-		if err := flm.FormHooks.MutateFormDataBeforeFill(flm.Data, flm.Context); err != nil {
+
+		if err := flm.FormHooks.MutateFormDataBeforeFill(flm.Data, flm.FormCtx); err != nil {
 			return err
 		}
 	}
@@ -80,10 +80,10 @@ func (flm *FormLifecycleManager[T]) RunFillLifecycle() error {
 	// This is where you'd call your existing fill logic
 
 	// 3. Run afterStateHydrated for each field
-	for path, hooks := range flm.FieldHooks {
-		if hooks != nil {
+	for path, hook := range flm.FieldHooks {
+		if hook != nil {
 			currentState := flm.Data[path]
-			newState, err := hooks.AfterStateHydrated(currentState, flm.Context)
+			newState, err := hook.ResolvableField.AfterStateHydrated(currentState, flm.FieldCtxBuilder(hook))
 			if err != nil {
 				return err
 			}
@@ -93,7 +93,7 @@ func (flm *FormLifecycleManager[T]) RunFillLifecycle() error {
 
 	// 4. After fill hook
 	if flm.FormHooks.AfterFill != nil {
-		if err := flm.FormHooks.AfterFill(flm.Context); err != nil {
+		if err := flm.FormHooks.AfterFill(flm.FormCtx); err != nil {
 			return err
 		}
 	}
@@ -105,14 +105,14 @@ func (flm *FormLifecycleManager[T]) RunFillLifecycle() error {
 func (flm *FormLifecycleManager[T]) RunValidationLifecycle() (bool, error) {
 	// 1. Mutate form data before validation
 	if flm.FormHooks.MutateFormDataBeforeValidation != nil {
-		if err := flm.FormHooks.MutateFormDataBeforeValidation(flm.Data, flm.Context); err != nil {
+		if err := flm.FormHooks.MutateFormDataBeforeValidation(flm.Data, flm.FormCtx); err != nil {
 			return false, err
 		}
 	}
 
 	// 2. Prepare for validation
 	if flm.FormHooks.PrepareForValidation != nil {
-		if err := flm.FormHooks.PrepareForValidation(flm.Context); err != nil {
+		if err := flm.FormHooks.PrepareForValidation(flm.FormCtx); err != nil {
 			return false, err
 		}
 	}
@@ -154,7 +154,7 @@ func (flm *FormLifecycleManager[T]) RunValidationLifecycle() (bool, error) {
 			//flm.Data[path] = newState
 
 			// After state dehydrated
-			newState, err := hooks.AfterStateDehydrated(currentState, flm.Context)
+			newState, err := hooks.ResolvableField.AfterStateDehydrated(currentState, flm.FieldCtxBuilder(hooks))
 			if err != nil {
 				return false, err
 			}
@@ -162,12 +162,12 @@ func (flm *FormLifecycleManager[T]) RunValidationLifecycle() (bool, error) {
 		}
 	}
 
-	// 6. After validation hook
-	if flm.FormHooks.AfterValidation != nil {
-		if err := flm.FormHooks.AfterValidation(isValid, flm.Context); err != nil {
-			return false, err
-		}
-	}
+	//// 6. After validation hook
+	//if flm.FormHooks.AfterValidation != nil {
+	//	if err := flm.FormHooks.AfterValidation(isValid, flm.FormCtx); err != nil {
+	//		return false, err
+	//	}
+	//}
 
 	return isValid, nil
 }
@@ -176,14 +176,14 @@ func (flm *FormLifecycleManager[T]) RunValidationLifecycle() (bool, error) {
 func (flm *FormLifecycleManager[T]) RunSaveLifecycle() error {
 	// 1. Mutate form data before save
 	if flm.FormHooks.MutateFormDataBeforeSave != nil {
-		if err := flm.FormHooks.MutateFormDataBeforeSave(flm.Data, flm.Context); err != nil {
+		if err := flm.FormHooks.MutateFormDataBeforeSave(flm.Data, flm.FormCtx); err != nil {
 			return err
 		}
 	}
 
 	// 2. Before save hook
 	if flm.FormHooks.BeforeSave != nil {
-		if err := flm.FormHooks.BeforeSave(flm.Data, flm.Context); err != nil {
+		if err := flm.FormHooks.BeforeSave(flm.Data, flm.FormCtx); err != nil {
 			return err
 		}
 	}
@@ -192,7 +192,7 @@ func (flm *FormLifecycleManager[T]) RunSaveLifecycle() error {
 
 	// 4. After save hook
 	if flm.FormHooks.AfterSave != nil {
-		if err := flm.FormHooks.AfterSave(flm.Data, flm.Context); err != nil {
+		if err := flm.FormHooks.AfterSave(flm.Data, flm.FormCtx); err != nil {
 			return err
 		}
 	}
@@ -203,7 +203,7 @@ func (flm *FormLifecycleManager[T]) RunSaveLifecycle() error {
 // HandleStateUpdate handles live field updates (for reactive/live fields)
 func (flm *FormLifecycleManager[T]) HandleStateUpdate(fieldPath string, newValue []string) error {
 	if hooks, exists := flm.FieldHooks[fieldPath]; exists && hooks != nil {
-		updatedState, err := hooks.AfterStateUpdated(newValue, flm.Context)
+		updatedState, err := hooks.ResolvableField.AfterStateUpdated(newValue, flm.FieldCtxBuilder(hooks))
 		if err != nil {
 			return err
 		}
