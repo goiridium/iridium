@@ -29,7 +29,7 @@ func RegisterFormResolvers[T any]() {
 				//if err != nil {
 				//	return nil, err
 				//}
-				fields := v.Form.ResolveWithoutValidation(model, w, ctx.Request, data, v.Operation)
+				fields := v.ResolveRR(model, w, r, data, v.Operation)
 				var submitRoute string
 				submitRoute, err = v.ResolveSlug(r)
 				if err != nil {

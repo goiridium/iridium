@@ -22,14 +22,15 @@ type ConcreteForm[T any] struct {
 	ResolveSlug          func(r *http.Request) (string, error)
 }
 
-func (cf *ConcreteForm[T]) ResolveRR(model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation) {
+func (cf *ConcreteForm[T]) ResolveRR(model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation) []field.Field {
 	cf.FormLifeCycleManager.Data = data
 	cf.FormLifeCycleManager.FieldCtxBuilder = tree.CreateContext(model, w, req, data, operation)
 	cf.FormLifeCycleManager.FormCtx = context.NewFormSubmitContext[T](req, w)
 	err := cf.FormLifeCycleManager.RunFillLifecycle()
 	if err != nil {
-		return
+		return []field.Field{}
 	}
+	return cf.Form.ResolveWithoutValidation(model, w, req, cf.FormLifeCycleManager.Data, operation)
 }
 
 func (cf *ConcreteForm[T]) SetFields(fields ...field.ResolvableFormField[context.FieldContext[T]]) *ConcreteForm[T] {
