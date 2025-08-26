@@ -4,6 +4,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/field"
+	"github.com/asosick/iridium/core/logger"
 	"github.com/asosick/iridium/core/rules"
 	"github.com/asosick/iridium/core/util"
 )
@@ -23,6 +24,19 @@ func (i *ResolvableInput[M, Context]) AfterStateHydrated(fn func(state []string,
 	panic("implement me")
 }
 
+func (i *ResolvableInput[M, Context]) AfterStateUpdated(fn func(state []string, ctx *context.FieldContext[M]) ([]string, error)) {
+	i.AfterStateUpdated_ = fn
+}
+
+func (i *ResolvableInput[M, Context]) SetAfterStateUpdatedFn(fn func(state []string, ctx *context.FieldContext[M]) ([]string, error)) *ResolvableInput[M, Context] {
+	i.AfterStateUpdated_ = fn
+	return i
+}
+
+func (i *ResolvableInput[M, Context]) GetAfterStateUpdated() func(state []string, ctx *context.FieldContext[M]) ([]string, error) {
+	return i.AfterStateUpdated_
+}
+
 //func (i *ResolvableInput[M, Context]) AfterStateUpdated(state []string, ctx *Context) ([]string, error) {
 //	//TODO implement me
 //	panic("implement me")
@@ -33,7 +47,6 @@ func (i *ResolvableInput[M, Context]) AfterStateHydrated(fn func(state []string,
 //	panic("implement me")
 //}
 
-// Change this to return a pointer
 func NewFormInput[M any](name string) *ResolvableInput[M, context.FieldContext[M]] {
 	return &ResolvableInput[M, context.FieldContext[M]]{
 		BaseResolvableFormField: field.BaseResolvableFormField[M, context.FieldContext[M]]{
@@ -41,6 +54,10 @@ func NewFormInput[M any](name string) *ResolvableInput[M, context.FieldContext[M
 				Name:  name,
 				Label: util.Resolvable[context.FieldContext[M], string]{StaticValue: name, IsStatic: true},
 				AfterStateHydrated_: func(state []string, ctx *context.FieldContext[M]) ([]string, error) {
+					return state, nil
+				},
+				AfterStateUpdated_: func(state []string, ctx *context.FieldContext[M]) ([]string, error) {
+					logger.Warn("AfterStateUpdated not implemented for FormInput")
 					return state, nil
 				},
 			},

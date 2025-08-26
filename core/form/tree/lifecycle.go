@@ -2,6 +2,7 @@ package tree
 
 import (
 	"github.com/asosick/iridium/core/context"
+	"github.com/asosick/iridium/core/logger"
 	"net/url"
 )
 
@@ -210,14 +211,20 @@ func (flm *FormLifecycleManager[T]) RunSaveLifecycle() error {
 
 // HandleStateUpdate handles live field updates (for reactive/live fields)
 func (flm *FormLifecycleManager[T]) HandleStateUpdate(fieldPath string, newValue []string) error {
-	//if hooks, exists := flm.FieldHooks[fieldPath]; exists && hooks != nil {
-	//	updatedState, err := hooks.ResolvableField.AfterStateUpdated(newValue, flm.FieldCtxBuilder(hooks))
-	//	if err != nil {
-	//		return err
-	//	}
-	//	flm.Data[fieldPath] = updatedState
-	//} else {
-	//	flm.Data[fieldPath] = newValue
-	//}
+	if hooks, exists := flm.FieldHooks[fieldPath]; exists && hooks != nil {
+		logger.Warn("Handling state update for field: %s", fieldPath)
+		logger.Warn("Current value: %s", hooks.ResolvableField.GetKey())
+		hookfn := hooks.ResolvableField.GetAfterStateUpdated()
+		if hookfn == nil {
+			panic("Nil function")
+		}
+		updatedState, err := hookfn(newValue, flm.FieldCtxBuilder(hooks))
+		if err != nil {
+			return err
+		}
+		flm.Data[fieldPath] = updatedState
+	} else {
+		flm.Data[fieldPath] = newValue
+	}
 	return nil
 }
