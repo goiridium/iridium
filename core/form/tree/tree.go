@@ -45,7 +45,10 @@ func (f *FormTree[T]) Resolve(model *T, w http.ResponseWriter, req *http.Request
 }
 
 func CreateContext[T any](model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation) func(node *FormNode[context.FieldContext[T]]) *context.FieldContext[T] {
-	return func(node *FormNode[context.FieldContext[T]]) *context.FieldContext[T] {
+	// Create a context factory that can be used recursively
+	var ctxFactory func(node *FormNode[context.FieldContext[T]]) *context.FieldContext[T]
+
+	ctxFactory = func(node *FormNode[context.FieldContext[T]]) *context.FieldContext[T] {
 		return &context.FieldContext[T]{
 			Context: context.NewContext(req, w),
 			Set: func(path string, value string) error {
@@ -53,7 +56,22 @@ func CreateContext[T any](model *T, w http.ResponseWriter, req *http.Request, da
 				if err != nil {
 					return errors.New("Could not find field from specified path: " + path + "")
 				}
-				data[targetNode.FullPath] = []string{value}
+				newState := []string{value}
+				data[targetNode.FullPath] = newState
+
+				// create recursive context
+				if targetNode.ResolvableField != nil {
+					afterStateUpdatedFn := targetNode.ResolvableField.GetAfterStateUpdated()
+					if afterStateUpdatedFn != nil {
+						targetCtx := ctxFactory(targetNode)
+						updatedState, err := afterStateUpdatedFn(newState, targetCtx)
+						if err != nil {
+							return err
+						}
+						data[targetNode.FullPath] = updatedState
+					}
+				}
+
 				return nil
 			},
 			SetArr: func(path string, value []string) error {
@@ -62,6 +80,20 @@ func CreateContext[T any](model *T, w http.ResponseWriter, req *http.Request, da
 					return errors.New("Could not find field from specified path: " + path + "")
 				}
 				data[targetNode.FullPath] = value
+
+				// create recursive context
+				if targetNode.ResolvableField != nil {
+					afterStateUpdatedFn := targetNode.ResolvableField.GetAfterStateUpdated()
+					if afterStateUpdatedFn != nil {
+						targetCtx := ctxFactory(targetNode)
+						updatedState, err := afterStateUpdatedFn(value, targetCtx)
+						if err != nil {
+							return err
+						}
+						data[targetNode.FullPath] = updatedState
+					}
+				}
+
 				return nil
 			},
 			Get: func(path string) (string, error) {
@@ -90,7 +122,7 @@ func CreateContext[T any](model *T, w http.ResponseWriter, req *http.Request, da
 				}
 
 				if val, exists := data[targetNode.FullPath]; exists {
-					return val, errors.New("Could not find value for field: " + targetNode.FullPath)
+					return val, nil
 				}
 
 				return targetNode.ResolvableField.IGetDefaultValue(), nil
@@ -100,6 +132,8 @@ func CreateContext[T any](model *T, w http.ResponseWriter, req *http.Request, da
 			Operation: operation,
 		}
 	}
+
+	return ctxFactory
 }
 
 func (f *FormTree[T]) Validate(model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation) bool {

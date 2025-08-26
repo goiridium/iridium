@@ -8,10 +8,12 @@ import (
 	"github.com/asosick/iridium/core/driver/database"
 	"github.com/asosick/iridium/core/driver/drivers"
 	"github.com/asosick/iridium/core/field/components"
+	"github.com/asosick/iridium/core/logger"
 	"github.com/asosick/iridium/core/notification"
 	"github.com/asosick/iridium/core/table/filter"
 	"github.com/asosick/iridium/view/components/filters"
 	"gorm.io/gorm"
+	"net/url"
 	"strings"
 )
 
@@ -109,7 +111,13 @@ func userResourceForm() *UserForm {
 				}
 				return state, nil
 
-			}).SetDefaultValue("Joe"),
+			}).SetDefaultValue("Joe").SetAfterStateUpdatedFn(func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
+				if len(state) == 0 {
+					return state, nil
+				}
+				val := strings.ToLower(state[0])
+				return []string{val}, nil
+			}),
 			FormInput("email").SetLabel("Whatever").Required().SetLive(true).
 				SetAfterStateHydratedFn(func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
 					val, err := ctx.Get("name")
@@ -118,7 +126,12 @@ func userResourceForm() *UserForm {
 						//panic("FAILURE")
 					}
 					return []string{val}, nil
-				}),
+				}).SetAfterStateUpdatedFn(func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
+				logger.Warn("state: %v", state)
+				logger.Warn("UPDATED STATE!")
+				ctx.Set("name", "HI THERE lmao")
+				return state, nil
+			}),
 			//FormGrid("personal-info").SetFields(
 			//	FormInput("name").SetDefaultValue("Hello!"),
 			//	FormInput("email").SetLabelFn(func(ctx *FieldContext) string {
@@ -145,7 +158,10 @@ func userResourceForm() *UserForm {
 			//		return "WHHADHAHDS"
 			//	}),
 			//).SetFixedColumns(2),
-		)
+		).SetBeforeSave(func(data url.Values, ctx *context.FormSubmitContext[models.User]) error {
+		logger.Warn("%v", data)
+		return nil
+	})
 }
 
 //columns.NewConcreteTextColumn("ID").SetSortable(false).SetSearchable(false),

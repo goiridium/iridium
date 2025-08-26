@@ -54,13 +54,17 @@ func RegisterFormResolvers[T any]() {
 				if err != nil {
 					return nil, err
 				}
-				ctx := iridiumContext.FormSubmitContext[T]{
-					Context:   iridiumContext.NewContext(r, w),
-					Operation: v.Operation,
-				}
-				data := v.DataCallback(ctx)
+				//ctx := iridiumContext.FormSubmitContext[T]{
+				//	Context:   iridiumContext.NewContext(r, w),
+				//	Operation: v.Operation,
+				//}
+				var data *helpers.FormData
+				data, err = helpers.GetFormData(r)
 				model, err := driver.GetModelFromRequest(r, drivers.NewGormDriver[T](database.DB))
-				fields := v.Form.ResolveWithoutValidation(model, w, r, data, v.Operation)
+
+				changedFieldName := r.Header.Get("HX-Trigger-Name")
+
+				fields := v.HandleLiveRequest(changedFieldName, model, w, r, data.Values, v.Operation)
 				var submitRoute string
 				submitRoute, err = v.ResolveSlug(r)
 				if err != nil {

@@ -18,6 +18,7 @@ type BaseResolvableField[M any, Context context.FieldContext[M]] struct {
 	ValidationFuncs     []rules.ValidationCallback[M]
 	Attributes          util.Resolvable[context.FieldContext[M], templ.Attributes]
 	AfterStateHydrated_ func(state []string, ctx *context.FieldContext[M]) ([]string, error)
+	AfterStateUpdated_  func(state []string, ctx *context.FieldContext[M]) ([]string, error)
 }
 
 func (bf *BaseResolvableField[M, Context]) GetKey() string {
@@ -92,5 +93,6 @@ func (bf *BaseResolvableField[M, Context]) Copy() BaseResolvableField[M, Context
 		ValidationFuncs:     bf.ValidationFuncs,
 		Attributes:          bf.Attributes,
 		AfterStateHydrated_: bf.AfterStateHydrated_,
+		AfterStateUpdated_:  bf.AfterStateUpdated_,
 	}
 }

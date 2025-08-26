@@ -54,6 +54,8 @@ type ResolvableFormField[Context any] interface {
 	GetAfterStateHydrated() func(state []string, ctx *Context) ([]string, error)
 	ISetFormRoute(fn func(r *http.Request) (string, error))
 	AfterStateHydrated(fn func(state []string, ctx *Context) ([]string, error))
+	AfterStateUpdated(fn func(state []string, ctx *Context) ([]string, error))
+	GetAfterStateUpdated() func(state []string, ctx *Context) ([]string, error)
 
 	// Live update hooks
 	//AfterStateUpdated(state []string, ctx *Context) ([]string, error)
