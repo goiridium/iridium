@@ -2,6 +2,7 @@ package field
 
 import (
 	"github.com/a-h/templ"
+	"net/http"
 )
 
 type ResolvableFieldLayout[Context any] interface {
@@ -11,6 +12,10 @@ type ResolvableFieldLayout[Context any] interface {
 type FieldLayout interface {
 	GetFields() []Field
 	GetColumns() map[string]int
+}
+
+type CopiableField[Context any] interface {
+	Copy() ResolvableFormField[Context]
 }
 
 type Field interface {
@@ -43,10 +48,11 @@ type ResolvableField[Context any] interface {
 }
 
 type ResolvableFormField[Context any] interface {
+	CopiableField[Context]
 	ResolvableField[Context]
 	Resolve(context *Context, withValidation bool) FormField
 	GetAfterStateHydrated() func(state []string, ctx *Context) ([]string, error)
-	ISetFormRoute(route string)
+	ISetFormRoute(fn func(r *http.Request) (string, error))
 	AfterStateHydrated(fn func(state []string, ctx *Context) ([]string, error))
 
 	// Live update hooks

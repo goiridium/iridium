@@ -6,6 +6,7 @@ import (
 	"github.com/asosick/iridium/core/field"
 	"github.com/asosick/iridium/core/logger"
 	"github.com/asosick/iridium/core/util"
+	"net/http"
 )
 
 type ResolvableGrid[M any, Context context.FieldContext[M]] struct {
@@ -37,7 +38,7 @@ func (rg *ResolvableGrid[M, Context]) AfterStateDehydrated(state []string, ctx *
 	panic("implement me")
 }
 
-func (rg *ResolvableGrid[M, Context]) ISetFormRoute(route string) {
+func (rg *ResolvableGrid[M, Context]) ISetFormRoute(fn func(r *http.Request) (string, error)) {
 	//TODO implement me - THe resolvable grid needs to follow the form of the input where it has a base class, then form version, then its implemented by a particualr templ
 	// component. This is a crutch to keep moving forward.
 	logger.Warn("ISetFormRoute not implemented for ResolvableGrid")

@@ -148,3 +148,15 @@ func (i *ResolvableInput[M, Context]) SetDebounce(debounce any) *ResolvableInput
 	util.SetFieldValue(&i.BaseResolvableFormField.Debounce, debounce)
 	return i
 }
+
+func (i *ResolvableInput[M, Context]) Copy() field.ResolvableFormField[context.FieldContext[M]] {
+	return &ResolvableInput[M, context.FieldContext[M]]{
+		BaseResolvableFormField: i.BaseResolvableFormField.Copy(),
+		Text_:                   i.Text_,
+		Action_:                 i.Action_,
+		Description_:            i.Description_,
+		Inline:                  i.Inline,
+		SuffixIcon:              i.SuffixIcon,
+		PrefixIcon:              i.PrefixIcon,
+	}
+}

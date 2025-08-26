@@ -34,9 +34,11 @@ func (cf *ConcreteForm[T]) ResolveRR(model *T, w http.ResponseWriter, req *http.
 }
 
 func (cf *ConcreteForm[T]) SetFields(fields ...field.ResolvableFormField[context.FieldContext[T]]) *ConcreteForm[T] {
-	for _, f := range fields {
-		f.ISetFormRoute(cf.Route)
-	}
+	//for _, f := range fields {
+	//	f.ISetFormRoute(func(r *http.Request) (string, error) {
+	//		return cf.Route, nil
+	//	})
+	//}
 	cf.Form = tree.NewTreeForm[T](fields...)
 	cf.FormLifeCycleManager.FieldHooks = cf.Form.Schema.FlattenNodes()
 	return cf

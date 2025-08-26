@@ -5,11 +5,12 @@ import (
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/logger"
 	"github.com/asosick/iridium/core/util"
+	"net/http"
 )
 
 type BaseResolvableFormField[M any, Context context.FieldContext[M]] struct {
 	BaseResolvableField[M, Context]
-	formRoute string
+	formRoute func(r *http.Request) (string, error)
 	Live      util.Resolvable[context.FieldContext[M], bool]
 	Debounce  util.Resolvable[context.FieldContext[M], string]
 }
@@ -22,8 +23,8 @@ type BaseResolvableFormField[M any, Context context.FieldContext[M]] struct {
 //	}
 //}
 
-func (bf *BaseResolvableFormField[M, Context]) ISetFormRoute(route string) {
-	bf.formRoute = route
+func (bf *BaseResolvableFormField[M, Context]) ISetFormRoute(fn func(r *http.Request) (string, error)) {
+	bf.formRoute = fn
 }
 
 func (bf *BaseResolvableFormField[M, Context]) Resolve(context *context.FieldContext[M], withValidation bool) BaseConcreteFormField {
@@ -60,7 +61,20 @@ func (bf *BaseResolvableFormField[M, Context]) generateAttributes(context *conte
 			panel = ""
 		}
 		panelStr := panel.(string)
-		url := panelStr + bf.formRoute + "/live"
+		logger.Debug("AAAA")
+		if context.Request == nil {
+			panic("Request is nil")
+		}
+		if bf.formRoute == nil {
+			panic("formRoute is nil")
+		}
+		path, err := bf.formRoute(context.Request)
+		logger.Debug("BBBB")
+		if err != nil {
+			logger.Error("Error generating form route: %s", err.Error())
+		}
+		logger.Debug("Panel path: %s", path)
+		url := panelStr + path + "/form/live"
 
 		logger.Debug("WHATWS UP %s", url)
 
@@ -71,6 +85,15 @@ func (bf *BaseResolvableFormField[M, Context]) generateAttributes(context *conte
 		att = util.MergeMaps(att, attributes.LiveFieldAttributes(url, bf.Debounce.Get(context)))
 	}
 	return att
+}
+
+func (bf *BaseResolvableFormField[M, Context]) Copy() BaseResolvableFormField[M, Context] {
+	return BaseResolvableFormField[M, Context]{
+		BaseResolvableField: bf.BaseResolvableField.Copy(),
+		formRoute:           bf.formRoute,
+		Live:                bf.Live,
+		Debounce:            bf.Debounce,
+	}
 }
 
 //func (bf *BaseResolvableField[M, Context]) GetAttributes(context *context.FieldContext[M]) map[string]any {
