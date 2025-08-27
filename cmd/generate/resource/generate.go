@@ -131,8 +131,8 @@ func processFile(filename, typeName, sourceFile string) error {
 	"github.com/asosick/iridium/core/table"
 	"github.com/asosick/iridium/view/components/columns"
 	"github.com/asosick/iridium/bootstrap/defaults"
-	"github.com/asosick/iridium/view/components/fields"
 	"github.com/asosick/iridium/core/field/components"
+	"github.com/asosick/iridium/core/field/layout"
 	//"github.com/asosick/iridium/view/components/filters"
 `)
 		importSection.WriteString(")\n\n")
@@ -152,8 +152,8 @@ func processFile(filename, typeName, sourceFile string) error {
 	"github.com/asosick/iridium/core/table"
 	"github.com/asosick/iridium/view/components/columns"
 	"github.com/asosick/iridium/bootstrap/defaults"
-	"github.com/asosick/iridium/view/components/fields"
 	"github.com/asosick/iridium/core/field/components"
+	"github.com/asosick/iridium/core/field/layout"
 	//"github.com/asosick/iridium/view/components/filters"
 `)
 		importSection.WriteString(")\n\n")
@@ -301,8 +301,8 @@ func FormInput(name string) *components.ResolvableInput[{{.QualifiedTypeName}}, 
 	return components.NewFormInput[{{.QualifiedTypeName}}](name)
 }
 
-func FormGrid(name string) *fields.ResolvableGrid[{{.QualifiedTypeName}}, context.FieldContext[{{.QualifiedTypeName}}]] {
-	return fields.NewFormGrid[{{.QualifiedTypeName}}](name)
+func FormGrid(name string) *layout.ResolvableGrid[{{.QualifiedTypeName}}, context.FieldContext[{{.QualifiedTypeName}}]] {
+	return layout.NewFormGrid[{{.QualifiedTypeName}}](name)
 }
 
 func RecordAction(name string) *action.ResolvableAction[context.RecordActionContext[{{.QualifiedTypeName}}]] {
@@ -327,9 +327,8 @@ func Form() *form.ResolvableForm[{{.QualifiedTypeName}}] {
 
 func init() {
 	defaults.RegisterTableResolvers[{{.QualifiedTypeName}}]()
-	defaults.RegisterTableViews[{{.QualifiedTypeName}}]()
-
 	defaults.RegisterFormResolvers[{{.QualifiedTypeName}}]()
-	defaults.RegisterFormViews[{{.QualifiedTypeName}}]()
+	defaults.RegisterFormPageResolver[{{.QualifiedTypeName}}]()
+	defaults.RegisterTablePageResolver[{{.QualifiedTypeName}}]()
 }
 `
