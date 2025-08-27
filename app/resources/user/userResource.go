@@ -31,9 +31,8 @@ func NewUserResource() UserResource {
 					func(ctx *ActionContext) {
 						notification.Notify(
 							ctx.Writer, &notification.Notification{
-								TitleStr: "User Created",
-								TypeStr:  "info",
-								// DescriptionStr: fmt.Sprintf("Update the user with record id %d", ctx.Record.ID),
+								TitleStr:    "User Created",
+								TypeStr:     "info",
 								IconStr:     "AlarmCheck",
 								PositionStr: "bottom-right",
 							},
@@ -261,28 +260,3 @@ func userResourceForm() *UserForm {
 			},
 		)
 }
-
-// columns.NewConcreteTextColumn("ID").SortableBool(false).SearchableBool(false),
-// columns.NewConcreteTextColumn("NameStr").SearchableBool(true).SetSearchQuery(func(query *gorm.DB, ctx context.ColumnSearchQueryContext) {
-//	query.Where("name LIKE ?", ctx.ValueStr)
-// }),
-// columns.NewConcreteTextColumn("Email").SearchableBool(false),
-// columns.NewBooleanColumn("Active").SearchableBool(false),
-
-// Table(table.NewConcreteTable[models.User](
-// columns.NewConcreteTextColumn("ID").SortableBool(false).SearchableBool(false),
-// columns.NewConcreteTextColumn("NameStr").SearchableBool(true).SetSearchQuery(func(query *gorm.DB, ctx context.ColumnSearchQueryContext) {
-//	query.Where("name LIKE ?", ctx.ValueStr)
-// }),
-// columns.NewConcreteTextColumn("Email").SearchableBool(false),
-// columns.NewBooleanColumn("Active").SearchableBool(false),
-// ).SetPaginationOptions(table.PaginationOptions{
-// PerPage: 15,
-// }).FiltersMap(
-// filters.NewFilter("email").Query(func(query *gorm.DB, ctx table.FilterQueryContext) {
-//	query.Where("email LIKE ?", "%"+ctx.ValueStr+"%")
-// }).Pinned(true),
-// //filters.NewSelectFilter("HiThere!"),
-// ).BulkActionsArr(
-// action.NewResolvableAction[models.User]("Joe"),
-// ),
