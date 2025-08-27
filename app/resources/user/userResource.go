@@ -25,7 +25,7 @@ func NewUserResource() UserResource {
 		Table(*UserResourceTable()).
 		Form(*userResourceForm()).
 		HeaderActions(
-			Action("create").SetHandler(func(ctx *ActionContext) {
+			Action("create").Handler(func(ctx *ActionContext) {
 				notification.Notify(ctx.Writer, &notification.Notification{
 					Title: "User Created",
 					Type:  "info",
@@ -34,15 +34,18 @@ func NewUserResource() UserResource {
 					Position: "bottom-right",
 				})
 				ctx.HXRedirect("/admin/users/create")
-			}).SetLabel(func(ctx *ActionContext) string {
+			}).LabelFn(func(ctx *ActionContext) string {
 				return "Create"
-			}).SetStyle(components.ButtonStyleOutline).SetIcon("calendar").SetRequiresConfirmation(true).SetConfirmation("Are you sure?"),
+			}).
+				Style(components.ButtonStyleOutline).Icon("calendar").
+				RequiresConfirmation().
+				Confirmation("Are you sure?"),
 		)
 	r.Pages(r.NewListPage().HeaderWidgets(
 		widget.NewStatWidget(),
 		widget.NewChart(),
 	).HeaderActions(
-		Action("Joe2").SetLabel("Harry").SetHandler(func(ctx *context.ActionContext) {
+		Action("Joe2").Label("Harry").Handler(func(ctx *context.ActionContext) {
 			notification.Notify(ctx.Writer, &notification.Notification{
 				Title:    "User Created",
 				Type:     "info",
@@ -53,14 +56,14 @@ func NewUserResource() UserResource {
 	), r.NewViewPage().HeaderWidgets(
 		widget.NewChart(),
 	).HeaderActions(
-		RecordAction("Joe2").SetLabel("Harry").SetHandler(func(ctx *context.RecordActionContext[models.User]) {
+		RecordAction("Joe2").Label("Harry").Handler(func(ctx *context.RecordActionContext[models.User]) {
 			notification.Notify(ctx.Writer, &notification.Notification{
 				Title:    ctx.Record.Name,
 				Type:     "info",
 				Icon:     "AlarmCheck",
 				Position: "bottom-right",
 			})
-		}).SetIcon("users").SetStyle(components.ButtonStyleDestructive),
+		}).Icon("users").Style(components.ButtonStyleDestructive),
 	), r.NewCreatePage(), r.NewEditPage())
 
 	return r
@@ -83,10 +86,10 @@ func UserResourceTable() *UserTable {
 			query.Where("name LIKE ?", "%"+ctx.Value+"%")
 		}),
 	).Actions(
-		RecordAction("Joe").SetLabel("Joe").SetHandler(func(ctx *RecordActionContext) {
+		RecordAction("Joe").Label("Joe").Handler(func(ctx *RecordActionContext) {
 			notification.Notify(ctx.Writer, notification.NewNotification("Success").SetType(notification.Danger).SetPosition(notification.BottomLeft))
-		}).SetStyle(components.ButtonStyleDestructive).SetIcon("users"),
-		Action("Joe2").SetLabel("Harry").SetHandler(func(ctx *context.ActionContext) {
+		}).Style(components.ButtonStyleDestructive).Icon("users"),
+		Action("Joe2").Label("Harry").Handler(func(ctx *context.ActionContext) {
 			notification.Notify(ctx.Writer, &notification.Notification{
 				Title:    "User Created",
 				Type:     "info",
