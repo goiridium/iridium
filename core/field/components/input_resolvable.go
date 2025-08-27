@@ -175,6 +175,10 @@ func (i *ResolvableInput[M, Context]) ISetDisabled(value bool) {
 	i.DisabledBool = util.Resolvable[context.FieldContext[M], bool]{StaticValue: value, IsStatic: true}
 }
 
+func (i *ResolvableInput[M, Context]) ISetPrefixKey(value string) {
+	i.Name = value + "." + i.Name
+}
+
 // Getters
 
 // Copy

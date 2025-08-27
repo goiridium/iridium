@@ -7,7 +7,6 @@ import (
 
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/field"
-	"github.com/asosick/iridium/core/logger"
 	"github.com/asosick/iridium/core/util"
 )
 
@@ -43,12 +42,6 @@ func (rg *ResolvableGrid[M, Context]) GetAfterStateUpdated() func(state []string
 
 // Setters
 
-func (rg *ResolvableGrid[M, Context]) ISetFormRoute(fn func(r *http.Request) (string, error)) {
-	// TODO implement me - THe resolvable grid needs to follow the form of the input where it has a base class, then form version, then its implemented by a particualr templ
-	// component. This is a crutch to keep moving forward.
-	logger.Warn("ISetFormRoute not implemented for ResolvableGrid")
-}
-
 func NewFormGrid[M any](name string) *ResolvableGrid[M, context.FieldContext[M]] {
 	return &ResolvableGrid[M, context.FieldContext[M]]{
 		BaseResolvableFormFieldLayout: *field.NewBaseResolvableFormFieldLayout[M, context.FieldContext[M]](name),
@@ -63,6 +56,17 @@ func (rg *ResolvableGrid[M, Context]) SetFields(fields ...field.ResolvableFormFi
 func (rg *ResolvableGrid[M, Context]) SetFixedColumns(columns int) *ResolvableGrid[M, Context] {
 	rg.BaseResolvableFormFieldLayout.Columns = util.Resolvable[context.FieldContext[M], map[string]int]{StaticValue: map[string]int{"xs": columns}, IsStatic: true}
 	return rg
+}
+
+// Interface Setters
+func (rg *ResolvableGrid[M, Context]) ISetFormRoute(fn func(r *http.Request) (string, error)) {
+	for _, field := range rg.Fields {
+		field.ISetFormRoute(fn)
+	}
+}
+
+func (rg *ResolvableGrid[M, Context]) ISetPrefixKey(value string) {
+	rg.Name = value + "." + rg.Name
 }
 
 // Other

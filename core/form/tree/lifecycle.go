@@ -1,9 +1,10 @@
 package tree
 
 import (
+	"net/url"
+
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/logger"
-	"net/url"
 )
 
 // FormLifecycleHooks defines all form-level lifecycle hooks
@@ -30,7 +31,7 @@ type FormLifecycleHooks[T any] struct {
 }
 
 // FieldLifecycleHooks defines per-field lifecycle hooks
-//type FieldLifecycleHooks[T any] interface {
+// type FieldLifecycleHooks[T any] interface {
 //	// Hydration hooks
 //	AfterStateHydrated(state []string, ctx *context.FieldContext[T]) ([]string, error)
 //
@@ -44,7 +45,7 @@ type FormLifecycleHooks[T any] struct {
 //	// Dehydration hooks
 //	//DehydrateStateForValidation(state []string, ctx *context.FieldContext[T]) ([]string, error)
 //	AfterStateDehydrated(state []string, ctx *context.FieldContext[T]) ([]string, error)
-//}
+// }
 
 // FormLifecycleManager orchestrates the entire form lifecycle
 type FormLifecycleManager[T any] struct {
@@ -132,17 +133,17 @@ func (flm *FormLifecycleManager[T]) RunValidationLifecycle() (bool, error) {
 			currentState := flm.Data[path]
 
 			// Mutate state for validation
-			//newState, err := hooks.MutateStateForValidation(currentState, flm.Context)
-			//if err != nil {
+			// newState, err := hooks.MutateStateForValidation(currentState, flm.Context)
+			// if err != nil {
 			//	return false, err
-			//}
-			//flm.Data[path] = newState
+			// }
+			// flm.Data[path] = newState
 
 			// Before state dehydrated
-			//newState, err = hooks.BeforeStateDehydrated(newState, flm.Context)
-			//if err != nil {
+			// newState, err = hooks.BeforeStateDehydrated(newState, flm.Context)
+			// if err != nil {
 			//	return false, err
-			//}
+			// }
 			flm.Data[path] = currentState
 		}
 	}
@@ -151,7 +152,7 @@ func (flm *FormLifecycleManager[T]) RunValidationLifecycle() (bool, error) {
 	isValid := true // Replace with your actual validation
 
 	// 5. Run per-field dehydration hooks
-	//for path, hooks := range flm.FieldHooks {
+	// for path, hooks := range flm.FieldHooks {
 	//	if hooks != nil {
 	//		currentState := flm.Data[path]
 	//
@@ -169,14 +170,14 @@ func (flm *FormLifecycleManager[T]) RunValidationLifecycle() (bool, error) {
 	//		}
 	//		flm.Data[path] = newState
 	//	}
-	//}
+	// }
 
-	//// 6. After validation hook
-	//if flm.FormHooks.AfterValidation != nil {
+	// // 6. After validation hook
+	// if flm.FormHooks.AfterValidation != nil {
 	//	if err := flm.FormHooks.AfterValidation(isValid, flm.FormCtx); err != nil {
 	//		return false, err
 	//	}
-	//}
+	// }
 
 	return isValid, nil
 }
@@ -211,6 +212,7 @@ func (flm *FormLifecycleManager[T]) RunAfterActionLifecycle() error {
 
 // HandleStateUpdate handles live field updates (for reactive/live fields)
 func (flm *FormLifecycleManager[T]) HandleStateUpdate(fieldPath string, newValue []string) error {
+	logger.Warn("Handling state update for field: %s", fieldPath)
 	if hooks, exists := flm.FieldHooks[fieldPath]; exists && hooks != nil {
 		logger.Warn("Handling state update for field: %s", fieldPath)
 		logger.Warn("Current value: %s", hooks.ResolvableField.GetKey())
