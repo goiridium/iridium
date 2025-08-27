@@ -25,7 +25,7 @@ type ConcreteForm[T any] struct {
 func (cf *ConcreteForm[T]) ResolveRR(model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation) []field.Field {
 	cf.FormLifeCycleManager.Data = data
 	cf.FormLifeCycleManager.FieldCtxBuilder = tree.CreateContext(model, w, req, data, operation)
-	cf.FormLifeCycleManager.FormCtx = context.NewFormSubmitContext[T](req, w)
+	cf.FormLifeCycleManager.FormCtx = context.NewFormSubmitContext[T](req, w, model, operation)
 	err := cf.FormLifeCycleManager.RunFillLifecycle()
 	if err != nil {
 		return []field.Field{}
@@ -36,7 +36,7 @@ func (cf *ConcreteForm[T]) ResolveRR(model *T, w http.ResponseWriter, req *http.
 func (cf *ConcreteForm[T]) HandleLiveRequest(changedFieldName string, model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation) []field.Field {
 	cf.FormLifeCycleManager.Data = data
 	cf.FormLifeCycleManager.FieldCtxBuilder = tree.CreateContext(model, w, req, data, operation)
-	cf.FormLifeCycleManager.FormCtx = context.NewFormSubmitContext[T](req, w)
+	cf.FormLifeCycleManager.FormCtx = context.NewFormSubmitContext[T](req, w, model, operation)
 
 	// TODO - ChangedFiled Name cannot be the path since its just the HX-trigger name which doesnt respect pathing.
 	err := cf.FormLifeCycleManager.HandleStateUpdate(changedFieldName, data[changedFieldName])
@@ -49,7 +49,7 @@ func (cf *ConcreteForm[T]) HandleLiveRequest(changedFieldName string, model *T, 
 func (cf *ConcreteForm[T]) HandleActionRequest(model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation) ([]field.Field, bool) {
 	cf.FormLifeCycleManager.Data = data
 	cf.FormLifeCycleManager.FieldCtxBuilder = tree.CreateContext(model, w, req, data, operation)
-	cf.FormLifeCycleManager.FormCtx = context.NewFormSubmitContext[T](req, w)
+	cf.FormLifeCycleManager.FormCtx = context.NewFormSubmitContext[T](req, w, model, operation)
 
 	err := cf.FormLifeCycleManager.RunBeforeActionLifecycle()
 	fields, passed := cf.Form.ResolveAndValidate(model, w, req, cf.FormLifeCycleManager.Data, operation)
