@@ -363,7 +363,7 @@ templ (t *BaseTable) Component(){
                 }
             </div>
 
-            <!-- Bulk Actions Row -->
+            <!-- Bulk ActionsArr Row -->
             if t.Schema.GetBulkActions() != nil {
                 <div class="flex items-center gap-2 px-4 py-2 border-b" x-show="selectedRows.length > 0">
                     for _, action := range t.Schema.GetBulkActions() {

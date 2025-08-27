@@ -25,8 +25,8 @@ func NewAppointmentResource() AppointmentResource {
 	r := resource.NewResource[Appointment]("Appointments").
 		SetDriver(arrayDriver).
 		SetIcon("calendar").
-		SetTable(*table.NewTable[Appointment]("appointments").SetColumns(
-			columns.NewTextColumn[Appointment]("ID").SetSearchable(true).SetSortable(true),
+		SetTable(*table.NewTable[Appointment]("appointments").Columns(
+			columns.NewTextColumn[Appointment]("ID").Searchable().Sortable(),
 			columns.NewTextColumn[Appointment]("NameStr"),
 		))
 	//SetForm(*form.NewForm[Appointment]().Schema(
