@@ -77,7 +77,7 @@ func (sw *StatWidgets) Component() templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = utils.Icon(stat.Icon, utils.IconProps{Size: "md"}).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = utils.IconStr(stat.Icon, utils.IconProps{Size: "md"}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

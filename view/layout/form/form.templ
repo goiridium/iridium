@@ -9,18 +9,18 @@ templ (cf *ConcreteForm) Component(){
     }}
 
    <form class="form grid gap-6"
-          hx-post={panelPath + cf.SubmitRoute + "/form/action"}
+          hx-post={panelPath + cf.SubmitRouteStr + "/form/action"}
           hx-target="form"
           hx-swap="outerHTML"
     >
         <div class="grid grid-cols-2 gap-2">
-            for _, component := range cf.Fields {
+            for _, component := range cf.FieldsArr {
                 <div class="col-span-1">
                     @component.Component()
                 </div>
             }
         </div>
-        if cf.SubmitVisible {
+        if cf.SubmitVisibleBool {
             <div class="flex justify-end">
                     <button type="submit" class="btn-sm">Submit</button>
             </div>

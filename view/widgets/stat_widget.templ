@@ -23,7 +23,7 @@ templ (sw *StatWidgets) Component() {
                         <p data-stat-description>{stat.Description}</p>
                     </div>
                     <div data-stat-icon>
-                        @utils.Icon(stat.Icon, utils.IconProps{Size: "md"})
+                        @utils.IconStr(stat.Icon, utils.IconProps{Size: "md"})
                     </div>
                 </div>
                 if stat.Name != "" {

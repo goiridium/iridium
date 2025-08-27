@@ -21,12 +21,12 @@ func (brfl *BaseResolvableFieldLayout[M, Context]) GetColumns(context *context.F
 
 //func (brfl *BaseResolvableFieldLayout[M, Context]) Resolve(context *context.FieldContext[M], withValidation bool) BaseConcreteFieldLayout {
 //	var fields = make([]Field, 0)
-//	for _, field := range brfl.Fields {
+//	for _, field := range brfl.FieldsArr {
 //		fields = append(fields, field.Resolve(context, withValidation))
 //	}
 //	return BaseConcreteFieldLayout{
 //		BaseConcreteField: brfl.BaseResolvableField.Resolve(context, withValidation),
-//		Fields:            fields,
+//		FieldsArr:            fields,
 //		Columns:           brfl.Columns.Get(context),
 //	}
 //}

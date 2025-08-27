@@ -18,31 +18,31 @@ type IResolvablePanelPage interface {
 
 type ResolvablePanelPage struct {
 	BasePage
-	Description    string
-	HasBreadCrumbs bool
-	HeaderActions  []action.IResolvableAction
-	Icon           string
-	HeaderWidgets  []widget.IResolvableWidget
+	DescriptionStr     string
+	HasBreadCrumbsBool bool
+	HeaderActionsArr   []action.IResolvableAction
+	IconStr            string
+	HeaderWidgetsArr   []widget.IResolvableWidget
 }
 
 func (p *ResolvablePanelPage) Resolve(w http.ResponseWriter, r *http.Request) ConcretePanelPage {
 	var actions []action.IConcreteAction
-	for _, a := range p.HeaderActions {
+	for _, a := range p.HeaderActionsArr {
 		actions = append(actions, a.Resolve(w, r))
 	}
 	var widgets []widget.IConcreteWidget
 	ctx := iridiumContext.NewWidgetContext(r, w)
-	for _, wid := range p.HeaderWidgets {
+	for _, wid := range p.HeaderWidgetsArr {
 		widgets = append(widgets, wid.Resolve(ctx))
 	}
 
 	return ConcretePanelPage{
-		BasePage:       p.BasePage,
-		Description:    p.Description,
-		HasBreadCrumbs: p.HasBreadCrumbs,
-		HeaderActions:  actions,
-		Icon:           "",
-		HeaderWidgets:  widgets,
+		BasePage:           p.BasePage,
+		DescriptionStr:     p.DescriptionStr,
+		HasBreadCrumbsBool: p.HasBreadCrumbsBool,
+		HeaderActionsArr:   actions,
+		IconStr:            "",
+		HeaderWidgetsArr:   widgets,
 	}
 }
 
@@ -52,20 +52,20 @@ func NewBasePanelPage(name string, slug string, icon string) *ResolvablePanelPag
 			Name: name,
 			Slug: slug,
 		},
-		Icon: icon,
+		IconStr: icon,
 	}
 }
 
 func (p *ResolvablePanelPage) GetWidgets() []widget.IResolvableWidget {
-	return p.HeaderWidgets
+	return p.HeaderWidgetsArr
 }
 
 func (p *ResolvablePanelPage) GetHeaderWidgets() []widget.IResolvableWidget {
-	return p.HeaderWidgets
+	return p.HeaderWidgetsArr
 }
 
-func (p *ResolvablePanelPage) GetIcon() string { return p.Icon }
+func (p *ResolvablePanelPage) GetIcon() string { return p.IconStr }
 
 func (p *ResolvablePanelPage) GetHeaderActions() []action.IResolvableAction {
-	return p.HeaderActions
+	return p.HeaderActionsArr
 }

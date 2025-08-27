@@ -17,7 +17,7 @@ type FormPage[T any] struct {
 }
 
 func (fp *FormPage[T]) SetHeaderWidgets(widgets ...widget.IResolvableWidget) *FormPage[T] {
-	fp.HeaderWidgets = widgets
+	fp.HeaderWidgetsArr = widgets
 	return fp
 }
 
@@ -26,7 +26,7 @@ func (fp *FormPage[T]) SetHeaderActions(actions ...action.IResolvableAction) *Fo
 		a.ISetSlug(fp.Slug + "/action/" + a.GetSlug())
 	}
 
-	fp.HeaderActions = actions
+	fp.HeaderActionsArr = actions
 	return fp
 }
 
@@ -44,11 +44,11 @@ func (fp *FormPage[T]) SetHeaderActions(actions ...action.IResolvableAction) *Fo
 //}
 
 func (fp *FormPage[T]) GetHeaderActions() []action.IResolvableAction {
-	return fp.HeaderActions
+	return fp.HeaderActionsArr
 }
 
 func (fp *FormPage[T]) RegisterRoutes(mux wrapper.Mux) {
-	for _, a := range fp.HeaderActions {
+	for _, a := range fp.HeaderActionsArr {
 		mux.HandleFunc(a.GetSlug(), a.HandleRegisterFunc)
 	}
 	networkForm.RegisterRoutes[T](&fp.Form, mux)

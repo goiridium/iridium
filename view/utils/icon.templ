@@ -5,7 +5,7 @@ type IconProps struct {
     Class string
 }
 
-templ Icon(name string, props ...IconProps) {
+templ IconStr(name string, props ...IconProps) {
     if name != "" {
         <i
             data-lucide={ name }

@@ -20,7 +20,7 @@ type FilterPopover struct {
 //		field := filter.GetField()
 //		filterFields = append(filterFields, field)
 //	}
-//	p.Popover.SetFields(filterFields)
+//	p.Popover.Schema(filterFields)
 //	return p
 //}
 //

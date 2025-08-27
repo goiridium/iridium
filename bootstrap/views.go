@@ -14,12 +14,12 @@ const (
 	TableViewData = "table::view:data"
 	TableViewRow  = "table::view:row"
 
-	// HeaderWidgets
+	// HeaderWidgetsArr
 	StatWidget  = "widget::stat"
 	ChartWidget = "widget::chart"
 	TableWidget = "widget::table"
 
-	//Fields
+	//FieldsArr
 	Button         = "field::button"
 	Input          = "field::input"
 	Radio          = "field::radio"

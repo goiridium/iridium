@@ -18,7 +18,7 @@ type TablePage[T any] struct {
 }
 
 func (fp *TablePage[T]) SetHeaderWidgets(widgets ...widget.IResolvableWidget) *TablePage[T] {
-	fp.HeaderWidgets = widgets
+	fp.HeaderWidgetsArr = widgets
 	return fp
 }
 
@@ -27,7 +27,7 @@ func (fp *TablePage[T]) SetHeaderActions(actions ...action.IResolvableAction) *T
 		a.ISetSlug(fp.Slug + "/action/" + a.GetSlug())
 	}
 
-	fp.HeaderActions = actions
+	fp.HeaderActionsArr = actions
 	return fp
 }
 
@@ -36,7 +36,7 @@ func (fp *TablePage[T]) SetHeaderActions(actions ...action.IResolvableAction) *T
 
 func (fp *TablePage[T]) ResolveActions(w http.ResponseWriter, r *http.Request) []action.IConcreteAction {
 	var actions []action.IConcreteAction
-	for _, a := range fp.HeaderActions {
+	for _, a := range fp.HeaderActionsArr {
 		actions = append(actions, a.Resolve(w, r))
 	}
 	return actions
@@ -44,22 +44,22 @@ func (fp *TablePage[T]) ResolveActions(w http.ResponseWriter, r *http.Request) [
 
 func (fp *TablePage[T]) ResolveWidgets(w http.ResponseWriter, r *http.Request) []templ.Component {
 	var widgets = make([]templ.Component, 0)
-	for _, wid := range fp.HeaderWidgets {
+	for _, wid := range fp.HeaderWidgetsArr {
 		widgets = append(widgets, wid.Component(w, r))
 	}
 	return widgets
 }
 
 func (fp *TablePage[T]) GetHeaderActions() []action.IResolvableAction {
-	return fp.HeaderActions
+	return fp.HeaderActionsArr
 }
 
 func (fp *TablePage[T]) RegisterRoutes(mux wrapper.Mux) {
-	for _, a := range fp.HeaderActions {
+	for _, a := range fp.HeaderActionsArr {
 		mux.HandleFunc(a.GetSlug(), a.HandleRegisterFunc)
 	}
 
-	for _, w := range fp.HeaderWidgets {
+	for _, w := range fp.HeaderWidgetsArr {
 		w.RegisterRoutes(mux)
 	}
 	networkTable.RegisterRoutes[T](fp.Table, mux)

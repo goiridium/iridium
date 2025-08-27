@@ -94,7 +94,7 @@ templ ResourceSidebarLink(p *panel.Panel) {
                      hx-swap="innerHTML"
                      @click={"currentPath = '" + resource.GetSlug() + "'"}
                   >
-                      @utils.Icon(resource.GetIcon(), utils.IconProps{Size: "sm"})
+                      @utils.IconStr(resource.GetIcon(), utils.IconProps{Size: "sm"})
                       <span>{resource.GetName()}</span>
                   </a>
                 if pageProvider, ok := resource.(resourcePackage.ResourcePageProvider[interface{}]); ok {
@@ -150,7 +150,7 @@ templ PageSidebarLink(p *panel.Panel){
                    :style={"currentPath === '" + p.GetPath() + page.GetSlug() + "' ? 'background-color: var(--sidebar-primary); color: var(--primary-foreground);' : ''"}
                    @click={"currentPath = '" +  p.GetPath() + page.GetSlug() + "'"}
                 >
-                    @utils.Icon(page.GetIcon(), utils.IconProps{Size: "sm"})
+                    @utils.IconStr(page.GetIcon(), utils.IconProps{Size: "sm"})
                     <span>{page.GetName()}</span>
                 </a>
             </li>

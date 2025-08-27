@@ -34,7 +34,7 @@ func init() {
 		return concreteForm.Component(), nil
 	})
 
-	//Fields
+	//FieldsArr
 	bootstrap.RegisterNamedView[components.Button](bootstrap.Button, func(u components.Button) (templ.Component, error) {
 		return viewComponents.NewButton(u).Component(), nil
 	})
@@ -86,22 +86,22 @@ func init() {
 		return bootstrap.ResolvableFunc(func(w http.ResponseWriter, r *http.Request) (any, error) {
 			// TODO - update how actions are handled along with widgets
 			var actions = make([]action.IConcreteAction, 0)
-			for _, a := range v.HeaderActions {
+			for _, a := range v.HeaderActionsArr {
 				actions = append(actions, a.Resolve(w, r))
 			}
 			var widgets = make([]widget.IConcreteWidget, 0)
 			ctx := iridiumContext.NewWidgetContext(r, w)
-			for _, wid := range v.HeaderWidgets {
+			for _, wid := range v.HeaderWidgetsArr {
 				widgets = append(widgets, wid.Resolve(ctx))
 			}
 
 			return page2.ConcretePanelPage{
-				BasePage:       page2.BasePage{},
-				Description:    "",
-				HasBreadCrumbs: false,
-				HeaderActions:  actions,
-				Icon:           "",
-				HeaderWidgets:  widgets,
+				BasePage:           page2.BasePage{},
+				DescriptionStr:     "",
+				HasBreadCrumbsBool: false,
+				HeaderActionsArr:   actions,
+				IconStr:            "",
+				HeaderWidgetsArr:   widgets,
 			}, nil
 		}), nil
 	})
@@ -116,8 +116,8 @@ func init() {
 					BasePage: page2.BasePage{
 						Name: u.Name,
 					},
-					HeaderActions: u.HeaderActions,
-					HeaderWidgets: u.HeaderWidgets,
+					HeaderActionsArr: u.HeaderActionsArr,
+					HeaderWidgetsArr: u.HeaderWidgetsArr,
 				},
 			},
 			Content: util.UnwrapComponent(bootstrap.ResolveTypedView[table.InstanceTable](bootstrap.TableViewBase, u.Table)),
@@ -131,8 +131,8 @@ func init() {
 					BasePage: page2.BasePage{
 						Name: u.Name,
 					},
-					HeaderActions: u.HeaderActions,
-					HeaderWidgets: u.HeaderWidgets,
+					HeaderActionsArr: u.HeaderActionsArr,
+					HeaderWidgetsArr: u.HeaderWidgetsArr,
 				},
 			},
 			Content: util.UnwrapComponent(bootstrap.ResolveTypedView[form.FormInstance](bootstrap.FormViewBase, u.Form)),

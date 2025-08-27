@@ -29,7 +29,7 @@ func NewUserResource() UserResource {
 				notification.Notify(ctx.Writer, &notification.Notification{
 					Title: "User Created",
 					Type:  "info",
-					//Description: fmt.Sprintf("Update the user with record id %d", ctx.Record.ID),
+					//DescriptionStr: fmt.Sprintf("Update the user with record id %d", ctx.Record.ID),
 					Icon:     "AlarmCheck",
 					Position: "bottom-right",
 				})
@@ -100,7 +100,7 @@ func UserResourceTable() *UserTable {
 
 func userResourceForm() *UserForm {
 	return Form().
-		SetFields(
+		Schema(
 			FormInput("name").LabelFn(func(ctx *FieldContext) string {
 				return "name"
 			}).PrefixIcon("users").Live().AfterStateHydrated(func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
@@ -132,7 +132,7 @@ func userResourceForm() *UserForm {
 				ctx.Set("name", state[0])
 				return state, nil
 			}),
-			//FormGrid("personal-info").SetFields(
+			//FormGrid("personal-info").Schema(
 			//	FormInput("name").DefaultValueArr("Hello!"),
 			//	FormInput("email").LabelFn(func(ctx *FieldContext) string {
 			//		val, err := ctx.Get("name")
@@ -158,7 +158,7 @@ func userResourceForm() *UserForm {
 			//		return "WHHADHAHDS"
 			//	}),
 			//).SetFixedColumns(2),
-		).SetAfterSave(func(data url.Values, ctx *context.FormSubmitContext[models.User]) error {
+		).AfterSave(func(data url.Values, ctx *context.FormSubmitContext[models.User]) error {
 		logger.Warn("In before save area!")
 		logger.Warn("%v", data)
 		data["email"] = []string{"<EMAIL>"}

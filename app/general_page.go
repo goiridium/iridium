@@ -17,7 +17,7 @@ func NewGeneralPage() *GeneralPage {
 }
 
 func (gp *GeneralPage) RegisterRoutes(mux wrapper.Mux) {
-	//for _, w := range gp.HeaderWidgets {
+	//for _, w := range gp.HeaderWidgetsArr {
 	//	w.RegisterRoutes(mux)
 	//}
 
@@ -31,7 +31,7 @@ func (gp *GeneralPage) RegisterRoutes(mux wrapper.Mux) {
 //		BasePage: page.BasePage{
 //			NameStr: "General Page",
 //			Slug: "/general-page",
-//			Icon: "notepad-text",
+//			IconStr: "notepad-text",
 //		},
 //	}
 //	p.SetComponent(GeneralPageComponent())

@@ -88,7 +88,7 @@ func (r *BaseResource[T]) SetPages(pages ...page.IResolvablePanelPage) *BaseReso
 func (r *BaseResource[T]) NewResourceFormPage(name string, operation enum.FormOperation, slug string, resolveSlug func(r *http.Request) (string, error), action func(ctx context.FormSubmitContext[T], data url.Values), dataCallback func(ctx context.FormSubmitContext[T]) url.Values) *form2.FormPage[T] {
 	// Todo - this is an array of pointers, so this is causing all the posts to be /edit. We either need to copy this or do something else.
 	formCopy := r.form.Copy()
-	for _, f := range formCopy.Fields {
+	for _, f := range formCopy.FieldsArr {
 		f.ISetFormRoute(resolveSlug)
 	}
 	return &form2.FormPage[T]{
@@ -100,7 +100,7 @@ func (r *BaseResource[T]) NewResourceFormPage(name string, operation enum.FormOp
 		},
 		Form: *form.NewConcreteForm[T](r.slug + "/" + name).
 			SetLifeCycleManager(r.form.FormLifeCycleManager).
-			SetFields(formCopy.Fields...).
+			SetFields(formCopy.FieldsArr...).
 			SetActionCallback(action).
 			SetDataCallback(dataCallback).
 			SetResolveSlug(resolveSlug).
