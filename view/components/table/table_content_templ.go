@@ -354,14 +354,14 @@ func (t *BaseTable) TableRow() templ.Component {
 				var templ_7745c5c3_Var13 string
 				templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.JoinStringErrs(fmt.Sprintf(`
                     addRowId('%s');
-                    $nextTick(() => {
-                        $el.setAttribute('hx-get', '/admin/users/table/row' + getInfiniteScrollParams(%d));
-                        $el.setAttribute('hx-trigger', 'intersect once');
-                        $el.setAttribute('hx-swap', 'afterend');
-                        $el.addEventListener('htmx:beforeRequest', () => loading = true);
-                        $el.addEventListener('htmx:afterSwap', () => loading = false);
-                        htmx.process($el);
-                    })
+                  
+                    $el.setAttribute('hx-get', '/admin/users/table/row' + getInfiniteScrollParams(%d));
+                    $el.setAttribute('hx-trigger', 'intersect once');
+                    $el.setAttribute('hx-swap', 'afterend');
+                    $el.addEventListener('htmx:beforeRequest', () => loading = true);
+                    $el.addEventListener('htmx:afterSwap', () => loading = false);
+                    htmx.process($el);
+
                 `, row.ID, t.Data.Page+1))
 				if templ_7745c5c3_Err != nil {
 					return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/table/table_content.templ`, Line: 129, Col: 43}
