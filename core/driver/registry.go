@@ -38,7 +38,7 @@ func CreateDriver[T any](name string, config map[string]interface{}) (Driver[T],
 
 	typedDriver, ok := driver.(Driver[T])
 	if !ok {
-		return nil, fmt.Errorf("driver %s does not implement Driver[%T]", name, *new(T))
+		return nil, fmt.Errorf("driver %s does not implement ModelDriver[%T]", name, *new(T))
 	}
 
 	return typedDriver, nil

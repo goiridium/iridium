@@ -19,11 +19,11 @@ func RegisterTableResolvers[T any]() {
 				ctx := iridiumContext.NewColumnContext(r, w, tableRequest)
 
 				concreteTable := *v.Resolve(ctx)
-				if v.Driver == nil {
-					logger.Error("Driver not set for table. Aborting render...")
+				if v.ModelDriver == nil {
+					logger.Error("ModelDriver not set for table. Aborting render...")
 					return nil, nil
 				}
-				data, err := v.Driver.ListQuery(*concreteTable.ColumnsMap, *v.FiltersMap, ctx)
+				data, err := v.ModelDriver.ListQuery(*concreteTable.ColumnsMap, *v.FiltersMap, ctx)
 				if err != nil {
 					return nil, err
 				}
