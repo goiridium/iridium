@@ -18,10 +18,10 @@ type FilterQueryContext struct {
 }
 
 type Filter struct {
-	Field      field.Field
-	Query      func(query *gorm.DB, ctx FilterQueryContext)
-	Pinned     bool
-	AboveTable bool
+	Field          field.Field
+	QueryFn        func(query *gorm.DB, ctx FilterQueryContext)
+	PinnedBool     bool
+	AboveTableBool bool
 }
 
 func (f *Filter) GetLabel() string {
@@ -33,28 +33,28 @@ func (f *Filter) GetField() field.Field {
 }
 
 func (f *Filter) GetQuery() func(query *gorm.DB, ctx FilterQueryContext) {
-	return f.Query
+	return f.QueryFn
 }
 
-func (f *Filter) SetQuery(customQuery func(query *gorm.DB, ctx FilterQueryContext)) *Filter {
-	f.Query = customQuery
+func (f *Filter) Query(customQuery func(query *gorm.DB, ctx FilterQueryContext)) *Filter {
+	f.QueryFn = customQuery
 	return f
 }
 
 func (f *Filter) IsPinned() bool {
-	return f.Pinned
+	return f.PinnedBool
 }
 
-func (f *Filter) SetPinned(pinned bool) *Filter {
-	f.Pinned = pinned
+func (f *Filter) Pinned() *Filter {
+	f.PinnedBool = true
 	return f
 }
 
-func (f *Filter) SetAboveTable(aboveTable bool) *Filter {
-	f.AboveTable = aboveTable
+func (f *Filter) AboveTable() *Filter {
+	f.AboveTableBool = true
 	return f
 }
 
 func (f *Filter) IsAboveTable() bool {
-	return f.AboveTable
+	return f.AboveTableBool
 }

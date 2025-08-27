@@ -70,7 +70,7 @@ func ListQuery[T any](resolvableTable table.ResolvableTable[T], ctx *context.Col
 	columns := resolvedTable.GetColumnNames()
 	rawColumns, idColumnExists := getRawColumns(columns)
 
-	// Query the database
+	// QueryFn the database
 	perPage := ctx.TableRequest.PerPage
 	queryBuilderResult, err := QueryBuilder[T](*resolvedTable, rawColumns, ctx)
 	if err != nil {
@@ -172,7 +172,7 @@ func executeFieldQuery[T any](rows []string, id string) (map[string]string, erro
 	modelType := reflect.TypeOf(zero)
 	result := reflect.New(modelType).Interface()
 
-	// Query the database for a single record by ID
+	// QueryFn the database for a single record by ID
 	dbResult := DB.Select(rows).Where("id = ?", id).First(result)
 
 	if dbResult.Error != nil {

@@ -14,7 +14,7 @@ import (
 )
 
 func main() {
-	var typeName = flag.String("type", "", "Type name to generate form helpers for")
+	var typeName = flag.String("type", "", "TypeStr name to generate form helpers for")
 	flag.Parse()
 
 	if *typeName == "" {

@@ -6,12 +6,12 @@ import (
 )
 
 type Notification struct {
-	Title       string               `json:"title"`
-	Description string               `json:"description,omitempty"`
-	Type        string               `json:"type"`
-	Icon        string               `json:"icon,omitempty"`
-	Position    string               `json:"position,omitempty"`
-	Actions     []notificationAction `json:"actions,omitempty"`
+	TitleStr       string               `json:"title"`
+	DescriptionStr string               `json:"description,omitempty"`
+	TypeStr        string               `json:"type"`
+	IconStr        string               `json:"icon,omitempty"`
+	PositionStr    string               `json:"position,omitempty"`
+	ActionsArr     []notificationAction `json:"actions,omitempty"`
 }
 
 type notificationAction struct {
@@ -26,27 +26,27 @@ func Notify(w http.ResponseWriter, notification *Notification) {
 
 func NewNotification(title string) *Notification {
 	return &Notification{
-		Title: title,
-		Type:  "info",
+		TitleStr: title,
+		TypeStr:  "info",
 	}
 }
 
-func (n *Notification) SetDescription(description string) *Notification {
-	n.Description = description
+func (n *Notification) Description(description string) *Notification {
+	n.DescriptionStr = description
 	return n
 }
 
-func (n *Notification) SetType(type_ NotificationType) *Notification {
-	n.Type = type_.String()
+func (n *Notification) Type(type_ NotificationType) *Notification {
+	n.TypeStr = type_.String()
 	return n
 }
 
-func (n *Notification) SetIcon(icon string) *Notification {
-	n.Icon = icon
+func (n *Notification) Icon(icon string) *Notification {
+	n.IconStr = icon
 	return n
 }
 
-func (n *Notification) SetPosition(position NotificationPosition) *Notification {
-	n.Position = position.String()
+func (n *Notification) Position(position NotificationPosition) *Notification {
+	n.PositionStr = position.String()
 	return n
 }

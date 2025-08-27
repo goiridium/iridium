@@ -31,10 +31,10 @@ func (r *BaseResource[T]) NewCreatePage() *form.FormPage[T] {
 				fmt.Println(err.Error())
 			}
 			notification.Notify(ctx.Writer, &notification.Notification{
-				Title:    "User Created",
-				Type:     "success",
-				Icon:     "AlarmCheck",
-				Position: "bottom-right",
+				TitleStr:    "User Created",
+				TypeStr:     "success",
+				IconStr:     "AlarmCheck",
+				PositionStr: "bottom-right",
 			})
 			ctx.HXRedirect("/admin/users")
 		},
@@ -84,7 +84,7 @@ func (r *BaseResource[T]) NewViewPage() *form.FormPage[T] {
 			return r.GetSlug() + "/" + id + "/view", nil
 		},
 		func(ctx context.FormSubmitContext[T], data url.Values) {
-			notification.Notify(ctx.Writer, notification.NewNotification("Created "+r.GetName()).SetType(notification.Success))
+			notification.Notify(ctx.Writer, notification.NewNotification("Created "+r.GetName()).Type(notification.Success))
 			ctx.HXRedirect("/admin/users")
 		},
 		func(ctx context.FormSubmitContext[T]) url.Values {

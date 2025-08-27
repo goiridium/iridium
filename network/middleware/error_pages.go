@@ -107,9 +107,9 @@ func handleErrorPage(w http.ResponseWriter, r *http.Request, statusCode int, err
 	if r.Header.Get("HX-Request") == "true" {
 		// If HX-Request, we'll notify the user of a failure.
 		notification.Notify(w, notification.NewNotification("Encountered an error").
-			SetPosition(notification.TopRight).
-			SetDescription(fmt.Sprintf("Error code of %d", statusCode)).
-			SetType(notification.Danger),
+			Position(notification.TopRight).
+			Description(fmt.Sprintf("Error code of %d", statusCode)).
+			Type(notification.Danger),
 		)
 		w.WriteHeader(statusCode)
 		return

@@ -11,8 +11,9 @@ import (
 	"github.com/asosick/iridium/core/form"
 	"github.com/asosick/iridium/core/resource"
 	"github.com/asosick/iridium/core/table"
+	"github.com/asosick/iridium/core/table/filter"
 	"github.com/asosick/iridium/view/components/columns"
-	//"github.com/asosick/iridium/view/components/filters"
+	"github.com/asosick/iridium/view/components/filters"
 )
 
 // User resource type aliases
@@ -21,6 +22,7 @@ type UserResource = resource.Resource[models.User]
 type UserTable = table.ResolvableTable[models.User]
 type UserForm = form.ResolvableForm[models.User]
 
+// Context
 type FieldContext = context.FieldContext[models.User]
 type RecordActionContext = context.RecordActionContext[models.User]
 type ActionContext = context.ActionContext
@@ -57,6 +59,14 @@ func Table(route string) *table.ResolvableTable[models.User] {
 
 func Form() *form.ResolvableForm[models.User] {
 	return form.NewForm[models.User]()
+}
+
+func Filter(name string) *filter.Filter {
+	return filters.NewFilter(name)
+}
+
+func TabFilter(name string) *filter.Filter {
+	return filters.NewTabFilter(name)
 }
 
 func init() {

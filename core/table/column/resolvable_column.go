@@ -18,7 +18,7 @@ type ResolvableColumn[M any, T any] struct {
 	SearchQueryFn  func(query *gorm.DB, ctx context.ColumnSearchQueryContext)
 	AttributesMap  util.Resolvable[context.ColumnContext, templ.Attributes]
 
-	// Type-erased functions that are set by the constructor
+	// TypeStr-erased functions that are set by the constructor
 	ProcessValueFn   func(model M, rawValue any, columnCtx context.ColumnContext) any
 	CellAttributesFn func(model M, rawValue any, columnCtx context.ColumnContext) templ.Attributes
 

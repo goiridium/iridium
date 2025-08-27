@@ -1,6 +1,7 @@
 package fields
 
 
+
 templ (p *Popover) Component(){
     <div id="demo-popover" class="popover" x-data="{hidden: true}">
       @p.GetButton().SetAttributes(map[string]any{"@click": "hidden != hidden"}).Component()

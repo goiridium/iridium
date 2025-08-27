@@ -16,7 +16,7 @@ func NewFilter(name string) *filter.Filter {
 				"x-model": "filters." + name,
 				"@change": "setFilter('" + name + "', $event.target.value)",
 			}),
-		Query: func(query *gorm.DB, ctx filter.FilterQueryContext) {
+		QueryFn: func(query *gorm.DB, ctx filter.FilterQueryContext) {
 			defaultQuery(query, ctx)
 		},
 	}
@@ -33,7 +33,7 @@ func NewSelectFilter(name string) *filter.Filter {
 				"x-model": "filters." + name,
 				"@change": "setFilter('" + name + "', $event.target.value)",
 			}),
-		Query: func(query *gorm.DB, ctx filter.FilterQueryContext) {
+		QueryFn: func(query *gorm.DB, ctx filter.FilterQueryContext) {
 			defaultQuery(query, ctx)
 		},
 	}
@@ -51,7 +51,7 @@ func NewTabFilter(name string) *filter.Filter {
 				"x-model":  "filters." + name,
 				"x-effect": "setFilter('" + name + "', value)",
 			}),
-		Query: func(query *gorm.DB, ctx filter.FilterQueryContext) {
+		QueryFn: func(query *gorm.DB, ctx filter.FilterQueryContext) {
 			defaultQuery(query, ctx)
 		},
 	}

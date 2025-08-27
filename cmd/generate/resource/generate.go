@@ -15,7 +15,7 @@ import (
 )
 
 func main() {
-	var typeName = flag.String("type", "", "Type name to generate resource aliases for")
+	var typeName = flag.String("type", "", "TypeStr name to generate resource aliases for")
 	var sourceFile = flag.String("source", "", "Source file containing the type (relative to project root)")
 	flag.Parse()
 
@@ -133,7 +133,8 @@ func processFile(filename, typeName, sourceFile string) error {
 	"github.com/asosick/iridium/bootstrap/defaults"
 	"github.com/asosick/iridium/core/field/components"
 	"github.com/asosick/iridium/core/field/layout"
-	//"github.com/asosick/iridium/view/components/filters"
+	"github.com/asosick/iridium/core/table/filter"
+	"github.com/asosick/iridium/view/components/filters"
 `)
 		importSection.WriteString(")\n\n")
 		result.WriteString(importSection.String())
@@ -154,7 +155,8 @@ func processFile(filename, typeName, sourceFile string) error {
 	"github.com/asosick/iridium/bootstrap/defaults"
 	"github.com/asosick/iridium/core/field/components"
 	"github.com/asosick/iridium/core/field/layout"
-	//"github.com/asosick/iridium/view/components/filters"
+	"github.com/asosick/iridium/core/table/filter"
+	"github.com/asosick/iridium/view/components/filters"
 `)
 		importSection.WriteString(")\n\n")
 		result.WriteString(importSection.String())
@@ -287,6 +289,7 @@ type {{.TypeName}}Resource = resource.Resource[{{.QualifiedTypeName}}]
 type {{.TypeName}}Table = table.ResolvableTable[{{.QualifiedTypeName}}]
 type {{.TypeName}}Form = form.ResolvableForm[{{.QualifiedTypeName}}]
 
+// Context
 type FieldContext = context.FieldContext[{{.QualifiedTypeName}}]
 type RecordActionContext = context.RecordActionContext[{{.QualifiedTypeName}}]
 type ActionContext = context.ActionContext
@@ -323,6 +326,14 @@ func Table(route string) *table.ResolvableTable[{{.QualifiedTypeName}}] {
 
 func Form() *form.ResolvableForm[{{.QualifiedTypeName}}] {
 	return form.NewForm[{{.QualifiedTypeName}}]()
+}
+
+func Filter(name string) *filter.Filter {
+	return filters.NewFilter(name)
+}
+
+func TabFilter(name string) *filter.Filter {
+	return filters.NewTabFilter(name)
 }
 
 func init() {
