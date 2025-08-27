@@ -16,15 +16,15 @@ func NewInput(i components.ConcreteInput) *Input{
 
 templ (i *Input) Component() {
     <div>
-        if i.Inline {
+        if i.InlineBool {
             @inputInline(i)
         } else {
             @inputStacked(i)
         }
-        if i.FailedValidation == true {
+        if i.FailedValidationBool == true {
             @inputValidationMessage(i)
         }
-        if i.Description_ != "" {
+        if i.DescriptionStr != "" {
             @inputDescription(i)
         }
     </div>
@@ -51,9 +51,9 @@ templ inputStacked(i *Input) {
 
 // Reusable components
 templ inputLabel(i *Input) {
-    if i.Label != "" {
+    if i.LabelStr != "" {
         <label class="block">
-            {i.Label}
+            {i.LabelStr}
         </label>
     }
 }
@@ -61,39 +61,39 @@ templ inputLabel(i *Input) {
 templ inputField(i *Input) {
     <div class="relative">
         // Prefix icon
-        if i.PrefixIcon != "" {
+        if i.PrefixIconStr != "" {
             <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                @utils.Icon(i.PrefixIcon)
+                @utils.Icon(i.PrefixIconStr)
             </div>
         }
 
         // ResolvedInput field with dynamic padding based on icons
         <input
             type="text"
-            name={ i.Name }
-            id={ i.Name }
+            name={ i.NameStr }
+            id={ i.NameStr }
             value={i.GetSingleValue()}
             class={
-                templ.KV("pl-10", i.PrefixIcon != ""),
-                templ.KV("pr-10", i.SuffixIcon != ""),
-                templ.KV("px-3", i.PrefixIcon == "" && i.SuffixIcon == ""),
+                templ.KV("pl-10", i.PrefixIconStr != ""),
+                templ.KV("pr-10", i.SuffixIconStr != ""),
+                templ.KV("px-3", i.PrefixIconStr == "" && i.SuffixIconStr == ""),
                 "input"
             }
-            disabled?={i.Disabled}
-            {i.Attributes...}
+            disabled?={i.DisabledBool}
+            {i.AttributesMap...}
         />
 
         // Suffix icon
-        if i.SuffixIcon != "" {
+        if i.SuffixIconStr != "" {
             <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
-                @utils.Icon(i.SuffixIcon)
+                @utils.Icon(i.SuffixIconStr)
             </div>
         }
     </div>
 }
 
 templ inputButton(i *Input) {
-    if i.Action_ != nil {
+    if i.ActionFn != nil {
         <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
             Submit
         </button>
@@ -102,12 +102,12 @@ templ inputButton(i *Input) {
 
 templ inputDescription(i *Input) {
     <p class="mt-2 text-sm">
-        {i.Description_}
+        {i.DescriptionStr}
     </p>
 }
 
 templ inputValidationMessage(i *Input){
     <p class="mt-2 text-sm text-red-600">
-        {i.ValidationMessage}
+        {i.ValidationMessageStr}
     </p>
 }

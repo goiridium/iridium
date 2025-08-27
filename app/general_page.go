@@ -29,7 +29,7 @@ func (gp *GeneralPage) RegisterRoutes(mux wrapper.Mux) {
 //func GeneralPage() page.Page {
 //	p := page.ComponentPage{
 //		BasePage: page.BasePage{
-//			Name: "General Page",
+//			NameStr: "General Page",
 //			Slug: "/general-page",
 //			Icon: "notepad-text",
 //		},

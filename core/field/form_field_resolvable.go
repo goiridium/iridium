@@ -1,6 +1,7 @@
 package field
 
 import (
+	"errors"
 	"github.com/asosick/iridium/core/attributes"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/logger"
@@ -10,30 +11,31 @@ import (
 
 type BaseResolvableFormField[M any, Context context.FieldContext[M]] struct {
 	BaseResolvableField[M, Context]
-	formRoute func(r *http.Request) (string, error)
-	Live      util.Resolvable[context.FieldContext[M], bool]
-	Debounce  util.Resolvable[context.FieldContext[M], string]
+	FormRouteFn func(r *http.Request) (string, error)
+	LiveBool    util.Resolvable[context.FieldContext[M], bool]
+	DebounchStr util.Resolvable[context.FieldContext[M], string]
 }
 
-//func NewBaseResolvableFormField[M any, Context context.FieldContext[M]](name string) *BaseResolvableFormField[M, Context] {
-//	return &BaseResolvableFormField[M, Context]{
-//		BaseResolvableField: BaseResolvableField[M, Context]{
-//			Name: name,
-//		},
-//	}
-//}
+func NewBaseResolvableFormField[M any, Context context.FieldContext[M]](name string) *BaseResolvableFormField[M, Context] {
+	return &BaseResolvableFormField[M, Context]{
+		BaseResolvableField: *NewBaseResolvableField[M, Context](name),
+		FormRouteFn: func(r *http.Request) (string, error) {
+			return "", errors.New("form route callback not implemented")
+		},
+	}
+}
 
 func (bf *BaseResolvableFormField[M, Context]) ISetFormRoute(fn func(r *http.Request) (string, error)) {
-	bf.formRoute = fn
+	bf.FormRouteFn = fn
 }
 
 func (bf *BaseResolvableFormField[M, Context]) Resolve(context *context.FieldContext[M], withValidation bool) BaseConcreteFormField {
 	bcff := BaseConcreteFormField{
 		BaseConcreteField: bf.BaseResolvableField.Resolve(context, withValidation),
-		Live:              bf.Live.Get(context),
-		Debounce:          bf.Debounce.Get(context),
+		CLive:             bf.LiveBool.Get(context),
+		CDebounce:         bf.DebounchStr.Get(context),
 	}
-	bcff.Attributes = bf.generateAttributes(context)
+	bcff.AttributesMap = bf.generateAttributes(context)
 	return bcff
 }
 
@@ -42,7 +44,7 @@ func (bf *BaseResolvableFormField[M, Context]) Validate(context *context.FieldCo
 
 	var passed = true
 	var validationMessage string
-	for _, validationFunc := range bf.ValidationFuncs {
+	for _, validationFunc := range bf.ValidationRulesFn {
 		ok, errorMessage := validationFunc(context, value)
 		if ok != true {
 			passed = false
@@ -55,34 +57,25 @@ func (bf *BaseResolvableFormField[M, Context]) Validate(context *context.FieldCo
 
 func (bf *BaseResolvableFormField[M, Context]) generateAttributes(context *context.FieldContext[M]) map[string]any {
 	var att = map[string]any{}
-	if bf.Live.Get(context) == true {
+	if bf.LiveBool.Get(context) == true {
 		panel := context.Request.Context().Value("panelPath")
 		if panel == nil {
 			panel = ""
 		}
 		panelStr := panel.(string)
-		logger.Debug("AAAA")
 		if context.Request == nil {
-			panic("Request is nil")
+			logger.Assert("Request is nil")
 		}
-		if bf.formRoute == nil {
-			panic("formRoute is nil")
+		if bf.FormRouteFn == nil {
+			logger.Assert("FormRouteFn is nil")
 		}
-		path, err := bf.formRoute(context.Request)
-		logger.Debug("BBBB")
+		path, err := bf.FormRouteFn(context.Request)
 		if err != nil {
 			logger.Error("Error generating form route: %s", err.Error())
 		}
-		logger.Debug("Panel path: %s", path)
 		url := panelStr + path + "/form/live"
 
-		logger.Debug("WHATWS UP %s", url)
-
-		//logger.Warn(url)
-		//if !strings.Contains(url, "form/live") {
-		//	url = url + "/form/live"
-		//}
-		att = util.MergeMaps(att, attributes.LiveFieldAttributes(url, bf.Debounce.Get(context)))
+		att = util.MergeMaps(att, attributes.LiveFieldAttributes(url, bf.DebounchStr.Get(context)))
 	}
 	return att
 }
@@ -90,18 +83,18 @@ func (bf *BaseResolvableFormField[M, Context]) generateAttributes(context *conte
 func (bf *BaseResolvableFormField[M, Context]) Copy() BaseResolvableFormField[M, Context] {
 	return BaseResolvableFormField[M, Context]{
 		BaseResolvableField: bf.BaseResolvableField.Copy(),
-		formRoute:           bf.formRoute,
-		Live:                bf.Live,
-		Debounce:            bf.Debounce,
+		FormRouteFn:         bf.FormRouteFn,
+		LiveBool:            bf.LiveBool,
+		DebounchStr:         bf.DebounchStr,
 	}
 }
 
 //func (bf *BaseResolvableField[M, Context]) GetAttributes(context *context.FieldContext[M]) map[string]any {
-//	resolvedAttributes := bf.Attributes.Get(context)
+//	resolvedAttributes := bf.AttributesMap.Get(context)
 //	return util.MergeMaps(resolvedAttributes, bf.fixedAttributes)
 //}
 //
-//func (bf *BaseResolvableField[M, Context]) SetFixedAttributes(attributes templ.Attributes) *BaseResolvableField[M, Context] {
+//func (bf *BaseResolvableField[M, Context]) SetFixedAttributes(attributes templ.AttributesMap) *BaseResolvableField[M, Context] {
 //	bf.fixedAttributes = util.MergeMaps(bf.fixedAttributes, attributes)
 //	return bf
 //}

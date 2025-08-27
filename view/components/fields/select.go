@@ -13,7 +13,7 @@ type Select struct {
 func NewSelect(name string) *Select {
 	return &Select{
 		BaseConcreteField: field.BaseConcreteField{
-			Name: name,
+			NameStr: name,
 		},
 		title:   "Select",
 		options: map[string]string{},
@@ -32,6 +32,6 @@ func (s *Select) ColumnSpan(spans interface{}) *Select {
 }
 
 func (s *Select) SetAttributes(attributes map[string]any) *Select {
-	s.BaseConcreteField.Attributes = attributes
+	s.BaseConcreteField.AttributesMap = attributes
 	return s
 }

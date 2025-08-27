@@ -15,7 +15,7 @@ func NewConcreteDateTime() *ConcreteDateTime {
 	return &ConcreteDateTime{
 		BaseConcreteFormField: field.BaseConcreteFormField{
 			BaseConcreteField: field.BaseConcreteField{
-				Name: "date-time",
+				NameStr: "date-time",
 			},
 		},
 	}

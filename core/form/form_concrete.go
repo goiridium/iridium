@@ -38,7 +38,7 @@ func (cf *ConcreteForm[T]) HandleLiveRequest(changedFieldName string, model *T, 
 	cf.FormLifeCycleManager.FieldCtxBuilder = tree.CreateContext(model, w, req, data, operation)
 	cf.FormLifeCycleManager.FormCtx = context.NewFormSubmitContext[T](req, w, model, operation)
 
-	// TODO - ChangedFiled Name cannot be the path since its just the HX-trigger name which doesnt respect pathing.
+	// TODO - ChangedFiled NameStr cannot be the path since its just the HX-trigger name which doesnt respect pathing.
 	err := cf.FormLifeCycleManager.HandleStateUpdate(changedFieldName, data[changedFieldName])
 	if err != nil {
 		return []field.Field{}

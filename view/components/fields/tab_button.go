@@ -10,7 +10,7 @@ type TabButton struct {
 func NewTabButton(name string) *TabButton {
 	return &TabButton{
 		BaseConcreteField: field.BaseConcreteField{
-			Name: name,
+			NameStr: name,
 		},
 	}
 }
@@ -21,16 +21,16 @@ func (tb *TabButton) SetOptions(options map[string]string) *TabButton {
 }
 
 func (tb *TabButton) SetLabel(label string) *TabButton {
-	tb.Label = label
+	tb.LabelStr = label
 	return tb
 }
 
 func (tb *TabButton) SetName(name string) *TabButton {
-	tb.Name = name
+	tb.NameStr = name
 	return tb
 }
 
 func (tb *TabButton) SetAttributes(attributes map[string]any) *TabButton {
-	tb.BaseConcreteField.Attributes = attributes
+	tb.BaseConcreteField.AttributesMap = attributes
 	return tb
 }

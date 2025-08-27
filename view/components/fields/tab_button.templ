@@ -2,7 +2,7 @@ package fields
 
 
 templ (tb *TabButton) Component() {
-<div class="tabs" x-data="{value : ''}" {tb.Attributes...}>
+<div class="tabs" x-data="{value : ''}" {tb.AttributesMap...}>
   <nav role="tablist" aria-orientation="horizontal" class="w-full">
     for _, option := range tb.Options {
       <button type="button" role="tab" @click={"value = '" + option + "'"}>

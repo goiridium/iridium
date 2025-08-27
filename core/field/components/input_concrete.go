@@ -4,41 +4,41 @@ import (
 	"github.com/a-h/templ"
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/core/field"
+	"github.com/asosick/iridium/core/logger"
 	"github.com/asosick/iridium/core/util"
 )
 
 type ConcreteInput struct {
 	field.BaseConcreteFormField
-	Text_        string
-	Action_      func()
-	Description_ string
-	Inline       bool
-	SuffixIcon   string
-	PrefixIcon   string
+	TextStr        string
+	ActionFn       func()
+	DescriptionStr string
+	InlineBool     bool
+	SuffixIconStr  string
+	PrefixIconStr  string
 }
 
 func NewConcreteInput(name string) *ConcreteInput {
 	return &ConcreteInput{
-		BaseConcreteFormField: field.BaseConcreteFormField{
-			BaseConcreteField: field.BaseConcreteField{
-				Name: name,
-			},
+		BaseConcreteFormField: *field.NewBaseConcreteFormField(name),
+		ActionFn: func() {
+			logger.Assert("ActionFN not implemented for ConcreteInput. This is a bug. Please report it.")
 		},
 	}
 }
 
 func (i *ConcreteInput) Text(t string) *ConcreteInput {
-	i.Text_ = t
+	i.TextStr = t
 	return i
 }
 
 func (i *ConcreteInput) Action(action func()) *ConcreteInput {
-	i.Action_ = action
+	i.ActionFn = action
 	return i
 }
 
 func (i *ConcreteInput) Description(description string) *ConcreteInput {
-	i.Description_ = description
+	i.DescriptionStr = description
 	return i
 }
 
@@ -49,38 +49,38 @@ func (i *ConcreteInput) ColumnSpan(spans interface{}) *ConcreteInput {
 }
 
 func (i *ConcreteInput) SetInline(inline bool) *ConcreteInput {
-	i.Inline = inline
+	i.InlineBool = inline
 	return i
 }
 
 func (i *ConcreteInput) IsInline() bool {
-	return i.Inline
+	return i.InlineBool
 }
 
 // Setters
 
 func (i *ConcreteInput) SetSuffixIcon(icon string) *ConcreteInput {
-	i.SuffixIcon = icon
+	i.SuffixIconStr = icon
 	return i
 }
 
 func (i *ConcreteInput) SetPrefixIcon(icon string) *ConcreteInput {
-	i.PrefixIcon = icon
+	i.PrefixIconStr = icon
 	return i
 }
 
 func (i *ConcreteInput) SetAttributes(attributes map[string]any) *ConcreteInput {
-	i.BaseConcreteField.Attributes = attributes
+	i.BaseConcreteField.AttributesMap = attributes
 	return i
 }
 
 func (i *ConcreteInput) SetLabel(label string) *ConcreteInput {
-	i.Label = label
+	i.LabelStr = label
 	return i
 }
 
 func (i *ConcreteInput) GetDebounceRate() string {
-	return i.BaseConcreteFormField.Debounce
+	return i.BaseConcreteFormField.CDebounce
 }
 
 func (i *ConcreteInput) Component() templ.Component {

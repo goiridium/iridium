@@ -5,15 +5,25 @@ import (
 )
 
 type BaseConcreteField struct {
-	Name              string
-	Value             []string
-	Label             string
-	FailedValidation  bool
-	ValidationMessage string
-	columnSpan        map[string]int
-	DefaultValue      []string // Add this field
-	Disabled          bool
-	Attributes        templ.Attributes
+	NameStr              string
+	ValueArr             []string
+	LabelStr             string
+	FailedValidationBool bool
+	ValidationMessageStr string
+	ColumnSpanMap        map[string]int
+	DefaultValueArr      []string // Add this field
+	DisabledBool         bool
+	AttributesMap        templ.Attributes
+}
+
+func NewBaseConcreteField(name string) *BaseConcreteField {
+	return &BaseConcreteField{
+		NameStr:         name,
+		ValueArr:        []string{},
+		DefaultValueArr: []string{},
+		ColumnSpanMap:   map[string]int{},
+		AttributesMap:   templ.Attributes{},
+	}
 }
 
 func (bf *BaseConcreteField) Component() templ.Component {
@@ -21,74 +31,74 @@ func (bf *BaseConcreteField) Component() templ.Component {
 }
 
 func (bf *BaseConcreteField) GetColumnSpan() map[string]int {
-	if bf.columnSpan == nil {
+	if bf.ColumnSpanMap == nil {
 		return map[string]int{}
 	}
-	return bf.columnSpan
+	return bf.ColumnSpanMap
 }
 
 func (bf *BaseConcreteField) ColumnSpan(spans interface{}) *BaseConcreteField {
 	switch v := spans.(type) {
 	case int:
 		// If an integer is passed, set it for all breakpoints
-		bf.columnSpan = map[string]int{"xs": v}
+		bf.ColumnSpanMap = map[string]int{"xs": v}
 	case map[string]int:
 		// If a map is passed, use it as-is
-		bf.columnSpan = v
+		bf.ColumnSpanMap = v
 	}
 	return bf
 }
 
 func (bf *BaseConcreteField) GetDefaultValue() []string {
-	return bf.DefaultValue
+	return bf.DefaultValueArr
 }
 
 func (bf *BaseConcreteField) IsDisabled() bool {
-	return bf.Disabled
+	return bf.DisabledBool
 }
 
 func (bf *BaseConcreteField) GetLabel() string {
-	return bf.Label
+	return bf.LabelStr
 }
 
 func (bf *BaseConcreteField) GetName() string {
-	return bf.Name
+	return bf.NameStr
 }
 
 func (bf *BaseConcreteField) GetValue() []string {
-	return bf.Value
+	return bf.ValueArr
 }
 
 func (bf *BaseConcreteField) GetAttributes() templ.Attributes {
-	return bf.Attributes
+	return bf.AttributesMap
 }
 
 func (bf *BaseConcreteField) SetName(name string) *BaseConcreteField {
-	bf.Name = name
+	bf.NameStr = name
 	return bf
 }
 
 func (bf *BaseConcreteField) SetDefaultValue(defaultValue []string) *BaseConcreteField {
-	bf.DefaultValue = defaultValue
+	bf.DefaultValueArr = defaultValue
 	return bf
 }
 
 func (bf *BaseConcreteField) SetDisabled(disabled bool) *BaseConcreteField {
-	bf.Disabled = disabled
+	bf.DisabledBool = disabled
 	return bf
 }
 
 func (bf *BaseConcreteField) HasFailedValidation() bool {
-	return bf.FailedValidation
+	return bf.FailedValidationBool
 }
 
 func (bf *BaseConcreteField) GetValidationMessage() string {
-	return bf.ValidationMessage
+	return bf.ValidationMessageStr
 }
 
 func (bf *BaseConcreteField) GetSingleValue() string {
-	if len(bf.Value) > 0 {
-		return bf.Value[0]
+	if len(bf.ValueArr) > 0 {
+		return bf.ValueArr[0]
 	}
 	return ""
 }

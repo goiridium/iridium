@@ -113,7 +113,7 @@ func (g *ConcreteGrid) GetSpanClasses(field field.Field) string {
 }
 
 func (g *ConcreteGrid) GetDebounceRate() string {
-	return g.BaseConcreteFormFieldLayout.Debounce
+	return g.BaseConcreteFormFieldLayout.CDebounce
 }
 
 func (g *ConcreteGrid) Component() templ.Component {
