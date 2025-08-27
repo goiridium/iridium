@@ -2,18 +2,19 @@ package field
 
 import (
 	"errors"
+	"net/http"
+
 	"github.com/asosick/iridium/core/attributes"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/logger"
 	"github.com/asosick/iridium/core/util"
-	"net/http"
 )
 
 type BaseResolvableFormField[M any, Context context.FieldContext[M]] struct {
 	BaseResolvableField[M, Context]
 	FormRouteFn func(r *http.Request) (string, error)
 	LiveBool    util.Resolvable[context.FieldContext[M], bool]
-	DebounchStr util.Resolvable[context.FieldContext[M], string]
+	DebounceStr util.Resolvable[context.FieldContext[M], string]
 }
 
 func NewBaseResolvableFormField[M any, Context context.FieldContext[M]](name string) *BaseResolvableFormField[M, Context] {
@@ -33,7 +34,7 @@ func (bf *BaseResolvableFormField[M, Context]) Resolve(context *context.FieldCon
 	bcff := BaseConcreteFormField{
 		BaseConcreteField: bf.BaseResolvableField.Resolve(context, withValidation),
 		CLive:             bf.LiveBool.Get(context),
-		CDebounce:         bf.DebounchStr.Get(context),
+		CDebounce:         bf.DebounceStr.Get(context),
 	}
 	bcff.AttributesMap = bf.generateAttributes(context)
 	return bcff
@@ -75,7 +76,7 @@ func (bf *BaseResolvableFormField[M, Context]) generateAttributes(context *conte
 		}
 		url := panelStr + path + "/form/live"
 
-		att = util.MergeMaps(att, attributes.LiveFieldAttributes(url, bf.DebounchStr.Get(context)))
+		att = util.MergeMaps(att, attributes.LiveFieldAttributes(url, bf.DebounceStr.Get(context)))
 	}
 	return att
 }
@@ -85,16 +86,16 @@ func (bf *BaseResolvableFormField[M, Context]) Copy() BaseResolvableFormField[M,
 		BaseResolvableField: bf.BaseResolvableField.Copy(),
 		FormRouteFn:         bf.FormRouteFn,
 		LiveBool:            bf.LiveBool,
-		DebounchStr:         bf.DebounchStr,
+		DebounceStr:         bf.DebounceStr,
 	}
 }
 
-//func (bf *BaseResolvableField[M, Context]) GetAttributes(context *context.FieldContext[M]) map[string]any {
+// func (bf *BaseResolvableField[M, Context]) GetAttributes(context *context.FieldContext[M]) map[string]any {
 //	resolvedAttributes := bf.AttributesMap.Get(context)
 //	return util.MergeMaps(resolvedAttributes, bf.fixedAttributes)
-//}
+// }
 //
-//func (bf *BaseResolvableField[M, Context]) SetFixedAttributes(attributes templ.AttributesMap) *BaseResolvableField[M, Context] {
+// func (bf *BaseResolvableField[M, Context]) SetFixedAttributes(attributes templ.AttributesMap) *BaseResolvableField[M, Context] {
 //	bf.fixedAttributes = util.MergeMaps(bf.fixedAttributes, attributes)
 //	return bf
-//}
+// }

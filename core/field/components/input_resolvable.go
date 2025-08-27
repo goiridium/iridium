@@ -39,10 +39,10 @@ func (i *ResolvableInput[M, Context]) Resolve(context *context.FieldContext[M], 
 	}
 }
 
-//func (i *ResolvableInput[M, Context]) Component(context *context.FieldContext[M]) templ.Component {
+// func (i *ResolvableInput[M, Context]) Component(context *context.FieldContext[M]) templ.Component {
 //	resolved := i.Resolve(context, false)
 //	return resolved.Component()
-//}
+// }
 
 // Form hooks
 func (i *ResolvableInput[M, Context]) AfterStateHydrated(fn func(state []string, ctx *context.FieldContext[M]) ([]string, error)) *ResolvableInput[M, Context] {
@@ -151,12 +151,12 @@ func (i *ResolvableInput[M, Context]) LiveFn(value func(ctx *context.FieldContex
 }
 
 func (i *ResolvableInput[M, Context]) Debounce(debounce any) *ResolvableInput[M, Context] {
-	util.SetFieldValue(&i.BaseResolvableFormField.DebounchStr, debounce)
+	util.SetFieldValue(&i.BaseResolvableFormField.DebounceStr, debounce)
 	return i
 }
 
 func (i *ResolvableInput[M, Context]) DebounceFn(debounce func(ctx *context.FieldContext[M]) string) *ResolvableInput[M, Context] {
-	util.SetFieldValue(&i.BaseResolvableFormField.DebounchStr, debounce)
+	util.SetFieldValue(&i.BaseResolvableFormField.DebounceStr, debounce)
 	return i
 }
 
