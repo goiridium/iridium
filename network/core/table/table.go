@@ -1,18 +1,20 @@
 package table
 
 import (
+	"net/http"
+
 	"github.com/a-h/templ"
+
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/core/table"
 	"github.com/asosick/iridium/network/wrapper"
-	"net/http"
 )
 
 func HandleTableRows[T any](t table.ResolvableTable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
-		comp, err := bootstrap.ResolveToComponent(w, r, bootstrap.TableResolverList, bootstrap.TableViewData, t)
+		comp, err := bootstrap.ResolveToComponent(w, r, bootstrap.TableResolverList, bootstrap.TableViewRow, t)
 		err = comp.Render(r.Context(), w)
 		if err != nil {
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)

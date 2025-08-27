@@ -56,22 +56,16 @@ func NewUserResource() UserResource {
 			HeaderWidgets(
 				widget.NewStatWidget(),
 				widget.NewChart(),
-			).HeaderActions(
-			Action("Joe2").
-				Label("Harry").
-				Handler(
-					func(ctx *context.ActionContext) {
-						notification.Notify(
-							ctx.Writer, &notification.Notification{
-								TitleStr:    "User Created",
-								TypeStr:     "info",
-								IconStr:     "AlarmCheck",
-								PositionStr: "bottom-right",
-							},
-						)
-					},
-				),
-		),
+			).
+			HeaderActions(
+				Action("createa").
+					Label("Create").
+					Handler(
+						func(ctx *context.ActionContext) {
+							ctx.HXRedirect("/admin/users/create")
+						},
+					),
+			),
 		r.NewViewPage().
 			HeaderWidgets(
 				widget.NewChart(),
@@ -167,7 +161,7 @@ func UserResourceTable() *UserTable {
 						)
 					},
 				),
-		)
+		).InfiniteScroll()
 }
 
 func userResourceForm() *UserForm {
