@@ -30,7 +30,9 @@ func (brfl *BaseResolvableFormFieldLayout[M, Context]) GetColumns(context *conte
 func (brfl *BaseResolvableFormFieldLayout[M, Context]) Resolve(context *context.FieldContext[M], withValidation bool) BaseConcreteFormFieldLayout {
 	var fields = make([]FormField, 0)
 	for _, field := range brfl.Fields {
-		fields = append(fields, field.Resolve(context, withValidation))
+		cpy := field.Copy()
+		cpy.ISetPrefixKey(brfl.Name)
+		fields = append(fields, cpy.Resolve(context, withValidation))
 	}
 	return BaseConcreteFormFieldLayout{
 		BaseConcreteFormField: brfl.BaseResolvableFormField.Resolve(context, withValidation),

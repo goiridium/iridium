@@ -2,8 +2,10 @@ package field
 
 import (
 	"github.com/a-h/templ"
+
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/enum"
+	"github.com/asosick/iridium/core/logger"
 	"github.com/asosick/iridium/core/rules"
 	"github.com/asosick/iridium/core/util"
 )
@@ -45,6 +47,7 @@ func (bf *BaseResolvableField[M, Context]) IGetDefaultValue() []string {
 
 func (bf *BaseResolvableField[M, Context]) Resolve(context *context.FieldContext[M], withValidation bool) BaseConcreteField {
 	currentValue := bf.GetCurrentValueFromContext(context)
+	logger.Warn("Resolution")
 
 	disabled := false
 	if context.Operation == enum.FormOperationView {
@@ -72,6 +75,7 @@ func (bf *BaseResolvableField[M, Context]) Resolve(context *context.FieldContext
 
 func (bf *BaseResolvableField[M, Context]) GetCurrentValueFromContext(context *context.FieldContext[M]) []string {
 	var currentValue []string
+	logger.Warn("base field name %s", bf.GetKey())
 	if val, _ := context.GetArr(bf.GetKey()); val != nil {
 		currentValue = val
 	} else {
@@ -82,7 +86,7 @@ func (bf *BaseResolvableField[M, Context]) GetCurrentValueFromContext(context *c
 
 func (bf *BaseResolvableField[M, Context]) Validate(context *context.FieldContext[M]) (bool, []string, string) {
 	value := bf.GetCurrentValueFromContext(context)
-
+	logger.Warn("Validation")
 	var passed = true
 	var validationMessage string
 	for _, validationFunc := range bf.ValidationRulesFn {

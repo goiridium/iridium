@@ -34,7 +34,7 @@ func (ft *FormRoot[Context]) populateNode(node *FormNode[Context], fields []fiel
 	for _, f := range fields {
 		fullPath := ""
 		if path != "" {
-			fullPath += path + "/"
+			fullPath += path + "."
 		}
 		childNode := &FormNode[Context]{
 			Key:             f.GetKey(),
@@ -47,7 +47,7 @@ func (ft *FormRoot[Context]) populateNode(node *FormNode[Context], fields []fiel
 
 		// Handle nested fields (like Grid with sub-fields)
 		if layout, ok := f.(field.ResolvableFieldLayout[Context]); ok {
-			ft.populateNode(childNode, layout.GetFields(), path+"/"+f.GetKey())
+			ft.populateNode(childNode, layout.GetFields(), path+f.GetKey())
 		}
 	}
 }
@@ -96,9 +96,9 @@ func (ft *FormRoot[Context]) resolveNode(node *FormNode[Context], contextFactory
 
 	// There is a bug here with layouts. I feel it.
 	for _, childNode := range node.SubFields.Values() {
-		if childNode.SubFields.Len() > 0 {
-			ft.resolveNode(childNode, contextFactory, withValidation)
-		}
+		// if childNode.SubFields.Len() > 0 {
+		// 	ft.resolveNode(childNode, contextFactory, withValidation)
+		// }
 		ctx := contextFactory(childNode)
 		resolved := childNode.ResolvableField.Resolve(ctx, withValidation)
 		resolvedFields = append(resolvedFields, resolved)
@@ -107,7 +107,7 @@ func (ft *FormRoot[Context]) resolveNode(node *FormNode[Context], contextFactory
 	return resolvedFields
 }
 
-//func (ft *FormRoot[Context]) developForm(node *FormNode[Context], contextFactory func(*FormNode[Context]) *Context, withValidation bool) []field.Field {
+// func (ft *FormRoot[Context]) developForm(node *FormNode[Context], contextFactory func(*FormNode[Context]) *Context, withValidation bool) []field.Field {
 //	var resolvedFields []field.Field
 //
 //	// There is a bug here with layouts. I feel it.
@@ -120,7 +120,7 @@ func (ft *FormRoot[Context]) resolveNode(node *FormNode[Context], contextFactory
 //	}
 //
 //	return resolvedFields
-//}
+// }
 
 func (ft *FormRoot[Context]) Validate(contextFactory func(*FormNode[Context]) *Context) bool {
 	for _, childNode := range ft.Root.SubFields.Values() {

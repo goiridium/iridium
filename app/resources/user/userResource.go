@@ -228,30 +228,29 @@ func userResourceForm() *UserForm {
 						}
 						return val
 					},
-				).DefaultValueFn(
-					func(ctx *FieldContext) string {
-						val, err := ctx.Get("../whatever")
-						if err != nil {
-							return "Joe"
-						}
-						return val
-					},
-				).AfterStateHydrated(
+				).AfterStateUpdated(
 					func(state []string, ctx *FieldContext) ([]string, error) {
+						logger.Error("IN HERE!")
 						val, err := ctx.Get("name")
-						ctx.Set("name", "whatever lmao")
 						if err != nil {
-							return []string{"Joe"}, nil
+							logger.Assert(err.Error())
+							return state, nil
 						}
+						err = ctx.Set("larry", "whatever lmao")
+						if err != nil {
+							logger.Assert(err.Error())
+							return nil, err
+						}
+
 						return []string{val}, nil
 					},
-				),
+				).Live(),
 				FormInput("larry").DefaultValueFn(
 					func(ctx *context.FieldContext[models.User]) string {
 						return "WHHADHAHDS"
 					},
 				),
-			).SetFixedColumns(2),
+			).SetFixedColumns(1),
 		).
 		AfterSave(
 			func(data url.Values, ctx *context.FormSubmitContext[models.User]) error {

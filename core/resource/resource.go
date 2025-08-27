@@ -1,6 +1,10 @@
 package resource
 
 import (
+	"net/http"
+	"net/url"
+	"strings"
+
 	"github.com/asosick/iridium/core/action"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/driver"
@@ -12,9 +16,6 @@ import (
 	table2 "github.com/asosick/iridium/core/page/table"
 	"github.com/asosick/iridium/core/table"
 	"github.com/asosick/iridium/network/wrapper"
-	"net/http"
-	"net/url"
-	"strings"
 )
 
 type BaseResource[T any] struct {

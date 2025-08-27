@@ -60,6 +60,7 @@ type ResolvableFormField[Context any] interface {
 	ResolvableField[Context]
 	Resolve(context *Context, withValidation bool) FormField
 	ISetFormRoute(fn func(r *http.Request) (string, error))
+	ISetPrefixKey(prefix string)
 
 	// LiveBool update hooks
 	// AfterStateUpdated(state []string, ctx *Context) ([]string, error)

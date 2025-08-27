@@ -1,13 +1,15 @@
 package form
 
 import (
+	"net/http"
+	"net/url"
+	"strings"
+
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/enum"
 	"github.com/asosick/iridium/core/field"
 	"github.com/asosick/iridium/core/form/tree"
-	"net/http"
-	"net/url"
-	"strings"
+	"github.com/asosick/iridium/core/logger"
 )
 
 type ConcreteForm[T any] struct {
@@ -41,9 +43,10 @@ func (cf *ConcreteForm[T]) HandleLiveRequest(changedFieldName string, model *T, 
 	// TODO - ChangedFiled NameStr cannot be the path since its just the HX-trigger name which doesnt respect pathing.
 	err := cf.FormLifeCycleManager.HandleStateUpdate(changedFieldName, data[changedFieldName])
 	if err != nil {
+		logger.Assert("Failed to resolve fields after live request: %s", err.Error())
 		return []field.Field{}
 	}
-	return cf.Form.ResolveWithoutValidation(model, w, req, data, operation)
+	return cf.Form.ResolveWithoutValidation(model, w, req, cf.FormLifeCycleManager.Data, operation)
 }
 
 func (cf *ConcreteForm[T]) HandleActionRequest(model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation) ([]field.Field, bool) {
@@ -64,11 +67,11 @@ func (cf *ConcreteForm[T]) HandleActionRequest(model *T, w http.ResponseWriter, 
 }
 
 func (cf *ConcreteForm[T]) SetFields(fields ...field.ResolvableFormField[context.FieldContext[T]]) *ConcreteForm[T] {
-	//for _, f := range fields {
+	// for _, f := range fields {
 	//	f.ISetFormRoute(func(r *http.Request) (string, error) {
 	//		return cf.Route, nil
 	//	})
-	//}
+	// }
 	cf.Form = tree.NewTreeForm[T](fields...)
 	cf.FormLifeCycleManager.FieldHooks = cf.Form.Schema.FlattenNodes()
 	return cf
