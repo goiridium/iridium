@@ -17,12 +17,12 @@ type TablePage[T any] struct {
 	Table table.ResolvableTable[T]
 }
 
-func (fp *TablePage[T]) SetHeaderWidgets(widgets ...widget.IResolvableWidget) *TablePage[T] {
+func (fp *TablePage[T]) HeaderWidgets(widgets ...widget.IResolvableWidget) *TablePage[T] {
 	fp.HeaderWidgetsArr = widgets
 	return fp
 }
 
-func (fp *TablePage[T]) SetHeaderActions(actions ...action.IResolvableAction) *TablePage[T] {
+func (fp *TablePage[T]) HeaderActions(actions ...action.IResolvableAction) *TablePage[T] {
 	for _, a := range actions {
 		a.ISetSlug(fp.Slug + "/action/" + a.GetSlug())
 	}

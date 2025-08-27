@@ -6,6 +6,7 @@ import (
 	"github.com/asosick/iridium/core/driver"
 	"github.com/asosick/iridium/core/enum"
 	"github.com/asosick/iridium/core/form"
+	"github.com/asosick/iridium/core/logger"
 	"github.com/asosick/iridium/core/page"
 	form2 "github.com/asosick/iridium/core/page/form"
 	table2 "github.com/asosick/iridium/core/page/table"
@@ -47,21 +48,21 @@ func (r *BaseResource[T]) GetTable() table.ResolvableTable[T]           { return
 func (r *BaseResource[T]) GetForm() form.ResolvableForm[T]              { return r.form }
 func (r *BaseResource[T]) GetHeaderActions() []action.IResolvableAction { return r.headerActions }
 
-func (r *BaseResource[T]) SetTable(table table.ResolvableTable[T]) *BaseResource[T] {
+func (r *BaseResource[T]) Table(table table.ResolvableTable[T]) *BaseResource[T] {
 	if r.driver == nil {
-		panic("ModelDriver is not initialized for resource when creating table.")
+		logger.Assert("ModelDriver is not initialized for resource when creating table.")
 	}
 	r.table = table
 	r.table.ModelDriver = r.driver
 	return r
 }
 
-func (r *BaseResource[T]) SetForm(form form.ResolvableForm[T]) *BaseResource[T] {
+func (r *BaseResource[T]) Form(form form.ResolvableForm[T]) *BaseResource[T] {
 	r.form = form
 	return r
 }
 
-func (r *BaseResource[T]) SetHeaderActions(actions ...action.IResolvableAction) *BaseResource[T] {
+func (r *BaseResource[T]) HeaderActions(actions ...action.IResolvableAction) *BaseResource[T] {
 	for _, a := range actions {
 		a.ISetSlug(r.GetSlug() + "/action/" + a.GetSlug())
 	}
@@ -69,7 +70,7 @@ func (r *BaseResource[T]) SetHeaderActions(actions ...action.IResolvableAction) 
 	return r
 }
 
-func (r *BaseResource[T]) SetIcon(icon string) *BaseResource[T] {
+func (r *BaseResource[T]) Icon(icon string) *BaseResource[T] {
 	r.icon = icon
 	return r
 }
@@ -79,7 +80,7 @@ func (r *BaseResource[T]) HasOneSearchableField() bool {
 	return true
 }
 
-func (r *BaseResource[T]) SetPages(pages ...page.IResolvablePanelPage) *BaseResource[T] {
+func (r *BaseResource[T]) Pages(pages ...page.IResolvablePanelPage) *BaseResource[T] {
 
 	r.pages = pages
 	return r
@@ -120,7 +121,7 @@ func (r *BaseResource[T]) NewResourceListPage(name string, slug string) *table2.
 	}
 }
 
-func (r *BaseResource[T]) SetDriver(driver driver.Driver[T]) *BaseResource[T] {
+func (r *BaseResource[T]) Driver(driver driver.Driver[T]) *BaseResource[T] {
 	r.driver = driver
 	return r
 }

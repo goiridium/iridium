@@ -16,12 +16,12 @@ type FormPage[T any] struct {
 	Form form.ConcreteForm[T]
 }
 
-func (fp *FormPage[T]) SetHeaderWidgets(widgets ...widget.IResolvableWidget) *FormPage[T] {
+func (fp *FormPage[T]) HeaderWidgets(widgets ...widget.IResolvableWidget) *FormPage[T] {
 	fp.HeaderWidgetsArr = widgets
 	return fp
 }
 
-func (fp *FormPage[T]) SetHeaderActions(actions ...action.IResolvableAction) *FormPage[T] {
+func (fp *FormPage[T]) HeaderActions(actions ...action.IResolvableAction) *FormPage[T] {
 	for _, a := range actions {
 		a.ISetSlug(fp.Slug + "/action/" + a.GetSlug())
 	}

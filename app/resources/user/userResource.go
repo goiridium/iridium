@@ -20,11 +20,11 @@ import (
 func NewUserResource() UserResource {
 	gormDriver := drivers.NewGormDriver[models.User](database.DB)
 	r := Resource("Users").
-		SetDriver(gormDriver).
-		SetIcon("users").
-		SetTable(*UserResourceTable()).
-		SetForm(*userResourceForm()).
-		SetHeaderActions(
+		Driver(gormDriver).
+		Icon("users").
+		Table(*UserResourceTable()).
+		Form(*userResourceForm()).
+		HeaderActions(
 			Action("create").SetHandler(func(ctx *ActionContext) {
 				notification.Notify(ctx.Writer, &notification.Notification{
 					Title: "User Created",
@@ -38,10 +38,10 @@ func NewUserResource() UserResource {
 				return "Create"
 			}).SetStyle(components.ButtonStyleOutline).SetIcon("calendar").SetRequiresConfirmation(true).SetConfirmation("Are you sure?"),
 		)
-	r.SetPages(r.NewListPage().SetHeaderWidgets(
+	r.Pages(r.NewListPage().HeaderWidgets(
 		widget.NewStatWidget(),
 		widget.NewChart(),
-	).SetHeaderActions(
+	).HeaderActions(
 		Action("Joe2").SetLabel("Harry").SetHandler(func(ctx *context.ActionContext) {
 			notification.Notify(ctx.Writer, &notification.Notification{
 				Title:    "User Created",
@@ -50,9 +50,9 @@ func NewUserResource() UserResource {
 				Position: "bottom-right",
 			})
 		}),
-	), r.NewViewPage().SetHeaderWidgets(
+	), r.NewViewPage().HeaderWidgets(
 		widget.NewChart(),
-	).SetHeaderActions(
+	).HeaderActions(
 		RecordAction("Joe2").SetLabel("Harry").SetHandler(func(ctx *context.RecordActionContext[models.User]) {
 			notification.Notify(ctx.Writer, &notification.Notification{
 				Title:    ctx.Record.Name,
@@ -73,7 +73,6 @@ func UserResourceTable() *UserTable {
 			return ctx.Model.Name + " " + ctx.Model.Email
 		}).Sortable().Searchable(),
 		TextColumn("Email").Sortable().Searchable(),
-		//columns.NewBooleanColumn("Active")
 	).BulkActions(
 		RecordAction("Joe"),
 	).Filters(
@@ -158,12 +157,13 @@ func userResourceForm() *UserForm {
 			//		return "WHHADHAHDS"
 			//	}),
 			//).SetFixedColumns(2),
-		).AfterSave(func(data url.Values, ctx *context.FormSubmitContext[models.User]) error {
-		logger.Warn("In before save area!")
-		logger.Warn("%v", data)
-		data["email"] = []string{"<EMAIL>"}
-		return nil
-	})
+		).
+		AfterSave(func(data url.Values, ctx *context.FormSubmitContext[models.User]) error {
+			logger.Warn("In before save area!")
+			logger.Warn("%v", data)
+			data["email"] = []string{"<EMAIL>"}
+			return nil
+		})
 }
 
 //columns.NewConcreteTextColumn("ID").SortableBool(false).SearchableBool(false),
@@ -173,7 +173,7 @@ func userResourceForm() *UserForm {
 //columns.NewConcreteTextColumn("Email").SearchableBool(false),
 //columns.NewBooleanColumn("Active").SearchableBool(false),
 
-//SetTable(table.NewConcreteTable[models.User](
+//Table(table.NewConcreteTable[models.User](
 //columns.NewConcreteTextColumn("ID").SortableBool(false).SearchableBool(false),
 //columns.NewConcreteTextColumn("NameStr").SearchableBool(true).SetSearchQuery(func(query *gorm.DB, ctx context.ColumnSearchQueryContext) {
 //	query.Where("name LIKE ?", ctx.ValueStr)
