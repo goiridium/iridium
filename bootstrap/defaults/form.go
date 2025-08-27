@@ -10,33 +10,32 @@ import (
 	"github.com/asosick/iridium/core/enum"
 	"github.com/asosick/iridium/core/form"
 	"github.com/asosick/iridium/network/helpers"
-	"github.com/gorilla/schema"
 	"net/http"
 )
-
-var decoder = schema.NewDecoder()
 
 func RegisterFormResolvers[T any]() {
 	bootstrap.RegisterNamedResolver[form.ConcreteForm[T]](bootstrap.FormResolver,
 		func(w http.ResponseWriter, r *http.Request, v form.ConcreteForm[T]) (bootstrap.Resolvable, error) {
 			return bootstrap.ResolvableFunc(func(w http.ResponseWriter, r *http.Request) (any, error) {
+				model, err := driver.GetModelFromRequest(r, drivers.NewGormDriver[T](database.DB))
+
 				ctx := iridiumContext.FormSubmitContext[T]{
 					Context:   iridiumContext.NewContext(r, w),
 					Operation: v.Operation,
+					Model:     model,
 				}
 				data := v.DataCallback(ctx)
-				model, err := driver.GetModelFromRequest(r, drivers.NewGormDriver[T](database.DB))
-				//if err != nil {
-				//	return nil, err
-				//}
 				fields := v.ResolveRR(model, w, r, data, v.Operation)
 				var submitRoute string
 				submitRoute, err = v.ResolveSlug(r)
-				if err != nil {
-					return nil, err
-				}
-
 				submitVisible := v.Operation != enum.FormOperationView
+
+				if err != nil {
+					if submitVisible {
+						return nil, err
+					}
+					submitRoute = v.Route
+				}
 
 				return form.FormInstance{
 					Fields:        fields,
@@ -48,18 +47,7 @@ func RegisterFormResolvers[T any]() {
 	bootstrap.RegisterNamedResolver[form.ConcreteForm[T]](bootstrap.FormResolverLive,
 		func(w http.ResponseWriter, r *http.Request, v form.ConcreteForm[T]) (bootstrap.Resolvable, error) {
 			return bootstrap.ResolvableFunc(func(w http.ResponseWriter, r *http.Request) (any, error) {
-				err := r.ParseForm()
-				var formInstance T
-				err = decoder.Decode(&formInstance, r.PostForm)
-				if err != nil {
-					return nil, err
-				}
-				//ctx := iridiumContext.FormSubmitContext[T]{
-				//	Context:   iridiumContext.NewContext(r, w),
-				//	Operation: v.Operation,
-				//}
-				var data *helpers.FormData
-				data, err = helpers.GetFormData(r)
+				data, err := helpers.GetFormData(r)
 				model, err := driver.GetModelFromRequest(r, drivers.NewGormDriver[T](database.DB))
 
 				changedFieldName := r.Header.Get("HX-Trigger-Name")
@@ -67,10 +55,14 @@ func RegisterFormResolvers[T any]() {
 				fields := v.HandleLiveRequest(changedFieldName, model, w, r, data.Values, v.Operation)
 				var submitRoute string
 				submitRoute, err = v.ResolveSlug(r)
+				submitVisible := v.Operation != enum.FormOperationView
+
 				if err != nil {
+					if submitVisible {
+						return nil, err
+					}
 					submitRoute = v.Route
 				}
-				submitVisible := v.Operation != enum.FormOperationView
 
 				return form.FormInstance{
 					Fields:        fields,
@@ -85,11 +77,6 @@ func RegisterFormResolvers[T any]() {
 				data, err := helpers.GetFormData(r)
 				if err != nil {
 					http.Error(w, "Could not get form data", 500)
-					return nil, err
-				}
-				f, err := helpers.BindFormToStruct[T](data)
-				if err != nil {
-					http.Error(w, "Could not bind form data to struct", 500)
 					return nil, err
 				}
 				model, err := driver.GetModelFromRequest(r, drivers.NewGormDriver[T](database.DB))
@@ -111,8 +98,7 @@ func RegisterFormResolvers[T any]() {
 				ctx := iridiumContext.FormSubmitContext[T]{
 					Context:   iridiumContext.NewContext(r, w),
 					Operation: v.Operation,
-					Model:     f,
-					Form:      f,
+					Model:     model,
 				}
 				v.ActionCallback(ctx, data.Values)
 				return templ.NopComponent, nil
