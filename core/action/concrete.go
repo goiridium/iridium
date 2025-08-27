@@ -2,6 +2,8 @@ package action
 
 import (
 	"github.com/a-h/templ"
+	"github.com/asosick/iridium-icons/icon"
+
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/core/field/components"
 )
@@ -9,7 +11,7 @@ import (
 type IConcreteAction interface {
 	GetName() string
 	GetSlug() string
-	GetIcon() string
+	GetIcon() *icon.Icon
 	GetLabel() string
 	Component() templ.Component
 }
@@ -17,7 +19,7 @@ type IConcreteAction interface {
 type ConcreteAction struct {
 	Name                 string
 	Label                string
-	Icon                 string
+	Icon                 *icon.Icon
 	Slug                 string
 	Url                  string
 	Color                string
@@ -46,7 +48,7 @@ func (a *ConcreteAction) GetLabel() string {
 	return a.Label
 }
 
-func (a *ConcreteAction) GetIcon() string {
+func (a *ConcreteAction) GetIcon() *icon.Icon {
 	return a.Icon
 }
 

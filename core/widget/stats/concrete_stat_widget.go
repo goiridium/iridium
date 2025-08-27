@@ -2,6 +2,8 @@ package stats
 
 import (
 	"github.com/a-h/templ"
+	"github.com/asosick/iridium-icons/icon"
+
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/core/util"
 	"github.com/asosick/iridium/core/widget"
@@ -16,7 +18,7 @@ type ConcreteStat struct {
 	Name        string
 	Title       string
 	Description string
-	Icon        string
+	Icon        icon.Icon
 }
 
 func (csw *ConcreteStatWidget) Component() templ.Component {

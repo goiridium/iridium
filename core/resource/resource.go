@@ -5,6 +5,8 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/asosick/iridium-icons/icon"
+
 	"github.com/asosick/iridium/core/action"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/driver"
@@ -21,7 +23,7 @@ import (
 type BaseResource[T any] struct {
 	name          string
 	slug          string
-	icon          string
+	icon          *icon.Icon
 	table         table.ResolvableTable[T]
 	form          form.ResolvableForm[T]
 	headerActions []action.IResolvableAction
@@ -44,7 +46,7 @@ func (r *BaseResource[T]) GetPages() []page.IResolvablePanelPage {
 
 func (r *BaseResource[T]) GetName() string                              { return r.name }
 func (r *BaseResource[T]) GetSlug() string                              { return r.slug }
-func (r *BaseResource[T]) GetIcon() string                              { return r.icon }
+func (r *BaseResource[T]) GetIcon() *icon.Icon                          { return r.icon }
 func (r *BaseResource[T]) GetTable() table.ResolvableTable[T]           { return r.table }
 func (r *BaseResource[T]) GetForm() form.ResolvableForm[T]              { return r.form }
 func (r *BaseResource[T]) GetHeaderActions() []action.IResolvableAction { return r.headerActions }
@@ -71,7 +73,7 @@ func (r *BaseResource[T]) HeaderActions(actions ...action.IResolvableAction) *Ba
 	return r
 }
 
-func (r *BaseResource[T]) Icon(icon string) *BaseResource[T] {
+func (r *BaseResource[T]) Icon(icon *icon.Icon) *BaseResource[T] {
 	r.icon = icon
 	return r
 }

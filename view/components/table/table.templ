@@ -1,6 +1,7 @@
 package table
 
 import "github.com/asosick/iridium/core/field/components"
+import "github.com/asosick/iridium-icons/icon/icons"
 
 templ (t *BaseTable) Component(){
     <div id="table"
@@ -353,7 +354,7 @@ templ (t *BaseTable) Component(){
 
                 if t.Schema.HasOneSearchableField() {
                     @components.NewConcreteInput("Search").
-                        SetPrefixIcon("search").
+                        SetPrefixIcon(icons.Search).
                         SetInline(true).
                         SetAttributes(map[string]any{
                             "x-model": "search",

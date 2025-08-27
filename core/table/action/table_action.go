@@ -15,7 +15,7 @@ package action
 //		notification.Notify(ctx.Writer, notification.Notification{
 //			TitleStr:    "User Created",
 //			TypeStr:     "info",
-//			IconStr:     "AlarmCheck",
+//			IconObj:     "AlarmCheck",
 //			PositionStr: "bottom-right",
 //		})
 //	})

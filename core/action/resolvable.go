@@ -1,10 +1,13 @@
 package action
 
 import (
+	"github.com/asosick/iridium-icons/icon"
+
 	"github.com/asosick/iridium/core/attributes"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/field/components"
 	"github.com/asosick/iridium/core/util"
+
 	"net/http"
 )
 
@@ -19,7 +22,7 @@ type IResolvableAction interface {
 type ResolvableAction[Context any] struct {
 	name                     string
 	label                    util.Resolvable[Context, string]
-	icon                     util.Resolvable[Context, string]
+	icon                     util.Resolvable[Context, *icon.Icon]
 	slug                     string
 	url                      util.Resolvable[Context, string]
 	confirmation             util.Resolvable[Context, string]
@@ -29,7 +32,7 @@ type ResolvableAction[Context any] struct {
 	HandlerFunc              func(ctx *Context)
 	RegisterFunc             func(w http.ResponseWriter, r *http.Request)
 	getContextFunc           func(w http.ResponseWriter, r *http.Request) *Context
-	//attributes               templ.AttributesMap
+	// attributes               templ.AttributesMap
 }
 
 func (a *ResolvableAction[Context]) HandleRegisterFunc(w http.ResponseWriter, r *http.Request) {
@@ -53,7 +56,9 @@ func (a *ResolvableAction[Context]) Resolve(w http.ResponseWriter, r *http.Reque
 		},
 		RegisterFunction: a.RegisterFunc,
 	}
-	ca.action.Attributes = attributes.ActionAttributes(ca.action.Slug, ca.action.RequiresConfirmation, ca.action.Confirmation, r)
+	ca.action.Attributes = attributes.ActionAttributes(
+		ca.action.Slug, ca.action.RequiresConfirmation, ca.action.Confirmation, r,
+	)
 	return &ca.action
 }
 
@@ -89,12 +94,12 @@ func (a *ResolvableAction[Context]) LabelFn(value func(context *Context) string)
 	return a
 }
 
-func (a *ResolvableAction[Context]) Icon(value string) *ResolvableAction[Context] {
+func (a *ResolvableAction[Context]) Icon(value *icon.Icon) *ResolvableAction[Context] {
 	util.SetFieldValue(&a.icon, value)
 	return a
 }
 
-func (a *ResolvableAction[Context]) IconFn(value func(context *Context) string) *ResolvableAction[Context] {
+func (a *ResolvableAction[Context]) IconFn(value func(context *Context) *icon.Icon) *ResolvableAction[Context] {
 	util.SetFieldValue(&a.icon, value)
 	return a
 }
@@ -163,7 +168,7 @@ func (a *ResolvableAction[Context]) GetLabel(ctx *Context) string {
 	return a.label.Get(ctx)
 }
 
-func (a *ResolvableAction[Context]) GetIcon(ctx *Context) string {
+func (a *ResolvableAction[Context]) GetIcon(ctx *Context) *icon.Icon {
 	return a.icon.Get(ctx)
 }
 
@@ -199,9 +204,11 @@ func (a *ResolvableAction[Context]) SetGetContextFunc(f func(w http.ResponseWrit
 // Action Types
 func NewRecordAction[T any](name string) *ResolvableAction[context.RecordActionContext[T]] {
 	action := newResolvableAction[context.RecordActionContext[T]](name)
-	action.SetGetContextFunc(func(w http.ResponseWriter, r *http.Request) *context.RecordActionContext[T] {
-		return context.NewRecordActionContext[T](r, w)
-	})
+	action.SetGetContextFunc(
+		func(w http.ResponseWriter, r *http.Request) *context.RecordActionContext[T] {
+			return context.NewRecordActionContext[T](r, w)
+		},
+	)
 	action.RegisterFunc = func(w http.ResponseWriter, r *http.Request) {
 		ctx := action.getContextFunc(w, r)
 		action.HandlerFunc(ctx)
@@ -211,9 +218,11 @@ func NewRecordAction[T any](name string) *ResolvableAction[context.RecordActionC
 
 func NewAction(name string) *ResolvableAction[context.ActionContext] {
 	action := newResolvableAction[context.ActionContext](name)
-	action.SetGetContextFunc(func(w http.ResponseWriter, r *http.Request) *context.ActionContext {
-		return context.NewActionContext(r, w)
-	})
+	action.SetGetContextFunc(
+		func(w http.ResponseWriter, r *http.Request) *context.ActionContext {
+			return context.NewActionContext(r, w)
+		},
+	)
 	action.RegisterFunc = func(w http.ResponseWriter, r *http.Request) {
 		ctx := context.NewActionContext(r, w)
 		action.HandlerFunc(ctx)

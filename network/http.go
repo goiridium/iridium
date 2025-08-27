@@ -2,14 +2,19 @@ package network
 
 import (
 	"context"
+	"io/fs"
+	"mime"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
 	"github.com/asosick/iridium/core/panel"
 	"github.com/asosick/iridium/network/wrapper"
 	"github.com/asosick/iridium/static"
 	"github.com/asosick/iridium/view/layout"
 	page2 "github.com/asosick/iridium/view/pages"
-	"io/fs"
-	"net/http"
-	"os"
 )
 
 func GeneralRoutes(mux *http.ServeMux) {
@@ -19,7 +24,7 @@ func GeneralRoutes(mux *http.ServeMux) {
 	}
 	fileSystem := http.FS(embeddedFS)
 
-	// Optional: allow serving from disk during local development
+	// Optional: serve from disk during development
 	if os.Getenv("DEV_STATIC_FROM_DISK") == "1" {
 		diskPath := "./static/assets"
 		if _, err := os.Stat(diskPath); err == nil {
@@ -27,16 +32,54 @@ func GeneralRoutes(mux *http.ServeMux) {
 		}
 	}
 
-	mux.Handle("/static/assets/", http.StripPrefix("/static/assets/", http.FileServer(fileSystem)))
+	mux.Handle(
+		"/static/assets/", http.StripPrefix(
+			"/static/assets/",
+			http.HandlerFunc(
+				func(w http.ResponseWriter, r *http.Request) {
+					path := r.URL.Path
+
+					// Prefer Brotli if supported
+					if strings.Contains(r.Header.Get("Accept-Encoding"), "br") {
+						brPath := path + ".br"
+						if f, err := fileSystem.Open(brPath); err == nil {
+							defer f.Close()
+							w.Header().Set("Content-Encoding", "br")
+							w.Header().Set("Content-Type", mime.TypeByExtension(filepath.Ext(path)))
+							http.ServeContent(w, r, path, time.Now(), f)
+							return
+						}
+					}
+
+					// Fall back to gzip
+					if strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+						gzPath := path + ".gz"
+						if f, err := fileSystem.Open(gzPath); err == nil {
+							defer f.Close()
+							w.Header().Set("Content-Encoding", "gzip")
+							w.Header().Set("Content-Type", mime.TypeByExtension(filepath.Ext(path)))
+							http.ServeContent(w, r, path, time.Now(), f)
+							return
+						}
+					}
+
+					// Default: serve uncompressed
+					http.FileServer(fileSystem).ServeHTTP(w, r)
+				},
+			),
+		),
+	)
 }
 
 func DashboardRoute(p *panel.Panel, mux wrapper.Mux) {
-	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/" {
-			http.NotFound(w, r)
-			return
-		}
-		root := layout.AppRoot(p, page2.Dashboard())
-		root.Render(context.Background(), w)
-	})
+	mux.HandleFunc(
+		"/", func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path != "/" {
+				http.NotFound(w, r)
+				return
+			}
+			root := layout.AppRoot(p, page2.Dashboard())
+			root.Render(context.Background(), w)
+		},
+	)
 }

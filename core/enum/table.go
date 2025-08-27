@@ -1,5 +1,10 @@
 package enum
 
+import (
+	"github.com/asosick/iridium-icons/icon"
+	"github.com/asosick/iridium-icons/icon/icons"
+)
+
 type SortIconDirection string
 
 const (
@@ -31,13 +36,13 @@ func SortDirectionFromKey(key string) SortIconDirection {
 	}
 }
 
-func (s SortIconDirection) GetIcon() string {
+func (s SortIconDirection) GetIcon() *icon.Icon {
 	switch s {
 	case SORTASCENDING:
-		return "chevron-up"
+		return icons.ChevronUp
 	case SORTDESCENDING:
-		return "chevron-down"
+		return icons.ChevronDown
 	default:
-		return "chevrons-up-down"
+		return icons.ChevronsUpDown
 	}
 }

@@ -1,6 +1,6 @@
 module github.com/asosick/iridium
 
-go 1.25
+go 1.25.0
 
 require (
 	github.com/a-h/templ v0.3.943
@@ -9,6 +9,7 @@ require (
 )
 
 require (
+	github.com/asosick/iridium-icons v1.0.0 // indirect
 	github.com/gorilla/schema v1.4.1 // indirect
 	github.com/jinzhu/inflection v1.0.0 // indirect
 	github.com/jinzhu/now v1.1.5 // indirect

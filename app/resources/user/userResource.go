@@ -7,6 +7,8 @@ import (
 
 	"gorm.io/gorm"
 
+	"github.com/asosick/iridium-icons/icon/icons"
+
 	"github.com/asosick/iridium/app/models"
 	"github.com/asosick/iridium/app/widget"
 	"github.com/asosick/iridium/core/context"
@@ -22,7 +24,7 @@ func NewUserResource() UserResource {
 	gormDriver := drivers.NewGormDriver[models.User](database.DB)
 	r := Resource("Users").
 		Driver(gormDriver).
-		Icon("users").
+		Icon(icons.AArrowDown.SetSize("xs")).
 		Table(*UserResourceTable()).
 		Form(*userResourceForm()).
 		HeaderActions(
@@ -46,7 +48,7 @@ func NewUserResource() UserResource {
 					},
 				).
 				Style(components.ButtonStyleOutline).
-				Icon("calendar").
+				Icon(icons.Calendar).
 				RequiresConfirmation().
 				Confirmation("Are you sure?"),
 		)
@@ -84,7 +86,7 @@ func NewUserResource() UserResource {
 							)
 						},
 					).
-					Icon("users").
+					Icon(icons.User).
 					Style(components.ButtonStyleDestructive),
 			),
 		r.NewCreatePage(),
@@ -145,7 +147,7 @@ func UserResourceTable() *UserTable {
 					},
 				).
 				Style(components.ButtonStyleDestructive).
-				Icon("users"),
+				Icon(icons.User),
 			Action("Joe2").
 				Label("Harry").
 				Handler(
@@ -172,7 +174,7 @@ func userResourceForm() *UserForm {
 						return "name"
 					},
 				).
-				PrefixIcon("users").
+				PrefixIcon(icons.Users).
 				Live().
 				AfterStateHydrated(
 					func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {

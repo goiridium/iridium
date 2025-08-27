@@ -1,7 +1,6 @@
 package widgets
 
 import "github.com/asosick/iridium/core/widget/stats"
-import "github.com/asosick/iridium/view/utils"
 
 type StatWidgets struct {
     stats.ConcreteStatWidget
@@ -23,7 +22,7 @@ templ (sw *StatWidgets) Component() {
                         <p data-stat-description>{stat.Description}</p>
                     </div>
                     <div data-stat-icon>
-                        @utils.IconStr(stat.Icon, utils.IconProps{Size: "md"})
+                        @stat.Icon.Component()
                     </div>
                 </div>
                 if stat.Name != "" {

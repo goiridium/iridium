@@ -11,8 +11,9 @@ esbuild.build({
     sourcemap: false,
     outdir,
     splitting: true,
-    format: "esm", // required for splitting
-    chunkNames: "chunks/[name]-[hash]", // optional, organizes lazy-loaded chunks
+    format: "esm",
+    chunkNames: "chunks/[name]-[hash]",
+    external: ["esbuild, fs, zlib"],
 }).then(() => {
     console.log(`✔ JS bundle created in ${outdir}`);
 
