@@ -47,7 +47,6 @@ func (bf *BaseResolvableField[M, Context]) IGetDefaultValue() []string {
 
 func (bf *BaseResolvableField[M, Context]) Resolve(context *context.FieldContext[M], withValidation bool) BaseConcreteField {
 	currentValue := bf.GetCurrentValueFromContext(context)
-	logger.Warn("Resolution")
 
 	disabled := false
 	if context.Operation == enum.FormOperationView {
@@ -75,9 +74,9 @@ func (bf *BaseResolvableField[M, Context]) Resolve(context *context.FieldContext
 
 func (bf *BaseResolvableField[M, Context]) GetCurrentValueFromContext(context *context.FieldContext[M]) []string {
 	var currentValue []string
-	logger.Warn("base field name %s", bf.GetKey())
 	if val, _ := context.GetArr(bf.GetKey()); val != nil {
 		currentValue = val
+		logger.Warn("base field name %s value %s", bf.GetKey(), currentValue)
 	} else {
 		currentValue = bf.DefaultValueArr.Get(context)
 	}

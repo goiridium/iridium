@@ -1,6 +1,10 @@
 package context
 
-import "github.com/asosick/iridium/core/enum"
+import (
+	"net/url"
+
+	"github.com/asosick/iridium/core/enum"
+)
 
 type FieldContext[M any] struct {
 	Context
@@ -11,4 +15,5 @@ type FieldContext[M any] struct {
 	Model     *M
 	Form      *M
 	Operation enum.FormOperation
+	Data      url.Values
 }

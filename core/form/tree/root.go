@@ -96,10 +96,11 @@ func (ft *FormRoot[Context]) resolveNode(node *FormNode[Context], contextFactory
 
 	// There is a bug here with layouts. I feel it.
 	for _, childNode := range node.SubFields.Values() {
-		// if childNode.SubFields.Len() > 0 {
-		// 	ft.resolveNode(childNode, contextFactory, withValidation)
-		// }
 		ctx := contextFactory(childNode)
+		if childNode.SubFields.Len() > 0 {
+			resolvedFields = append(resolvedFields, ft.resolveNode(childNode, contextFactory, withValidation)...)
+			return resolvedFields
+		}
 		resolved := childNode.ResolvableField.Resolve(ctx, withValidation)
 		resolvedFields = append(resolvedFields, resolved)
 	}

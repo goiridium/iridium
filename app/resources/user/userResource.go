@@ -230,19 +230,19 @@ func userResourceForm() *UserForm {
 					},
 				).AfterStateUpdated(
 					func(state []string, ctx *FieldContext) ([]string, error) {
-						logger.Error("IN HERE!")
-						val, err := ctx.Get("name")
+						logger.Error("IN HERE! %v", state)
+						_, err := ctx.Get("name")
 						if err != nil {
 							logger.Assert(err.Error())
 							return state, nil
 						}
-						err = ctx.Set("larry", "whatever lmao")
+						err = ctx.Set("../name", state[0])
 						if err != nil {
 							logger.Assert(err.Error())
 							return nil, err
 						}
 
-						return []string{val}, nil
+						return state, nil
 					},
 				).Live(),
 				FormInput("larry").DefaultValueFn(
