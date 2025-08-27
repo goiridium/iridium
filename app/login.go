@@ -25,23 +25,23 @@ type LoginInfo struct {
 
 func NewLoginPage() page.ExternalPage {
 	form := Form("login").SetFields(
-		Input("Email").Required().SetLive(true),
+		Input("Email").Required().Live(),
 		Input("Password").Required(),
 		Input("Remember Me"),
 	)
 	form.ActionCallback = func(ctx context.FormSubmitContext[LoginInfo], data url.Values) {
 		fmt.Println("Hey There!")
 	}
-	//	fields.NewFormInput[LoginInfo]("Email").SetRules(
+	//	fields.NewFormInput[LoginInfo]("Email").Rules(
 	//		rules.Required[LoginInfo](),
 	//		rules.Email[LoginInfo](),
 	//		rules.In[LoginInfo]([]string{"joe@gmail.com"}),
-	//	).SetLive(func(context *context.FieldContext[LoginInfo]) bool {
+	//	).CLive(func(context *context.FieldContext[LoginInfo]) bool {
 	//		return true
-	//	}).SetDebounce("500"),
-	//	fields.NewFormInput[LoginInfo]("Password").SetRules(
+	//	}).CDebounce("500"),
+	//	fields.NewFormInput[LoginInfo]("Password").Rules(
 	//		rules.Required[LoginInfo](),
-	//	).SetDefaultValue(func(ctx *context.FieldContext[LoginInfo]) string {
+	//	).DefaultValueArr(func(ctx *context.FieldContext[LoginInfo]) string {
 	//		return fmt.Sprintf("%v", ctx.Get("Email"))
 	//	}),
 	//	fields.NewFormInput[LoginInfo]("Remember Me"),

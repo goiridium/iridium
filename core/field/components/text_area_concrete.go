@@ -15,7 +15,7 @@ func NewConcreteTextArea() *ConcreteTextArea {
 	return &ConcreteTextArea{
 		BaseConcreteFormField: field.BaseConcreteFormField{
 			BaseConcreteField: field.BaseConcreteField{
-				Name: "date-time",
+				NameStr: "date-time",
 			},
 		},
 	}

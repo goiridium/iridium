@@ -111,7 +111,3 @@ func (rc *ResolvableColumn[M, T]) IsHidden(context *context.ColumnContext) bool 
 func (rb *ResolvableColumn[M, T]) GetProcessValue() func(model M, rawValue any, columnCtx context.ColumnContext) any {
 	return rb.ProcessValue
 }
-
-//func (rc *ResolvableColumn[M,T]) GetColumnList() {
-//
-//}

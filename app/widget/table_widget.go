@@ -28,7 +28,7 @@ func UserResourceTable() *UserTable {
 	driver := drivers.NewGormDriver[models.User](database.DB)
 	return Table("users").SetDriver(driver).SetColumns(
 		TextColumn("ID").SetSearchable(true).SetSortable(true),
-		TextColumn("Name").SetState(func(ctx *TableCellContext) string {
+		TextColumn("NameStr").SetState(func(ctx *TableCellContext) string {
 			return ctx.Model.Name + " " + ctx.Model.Email
 		}).SetSortable(true).SetSearchable(true),
 		TextColumn("Email").SetSortable(true).SetSearchable(true),

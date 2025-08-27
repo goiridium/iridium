@@ -34,7 +34,7 @@ type FormLifecycleHooks[T any] struct {
 //	// Hydration hooks
 //	AfterStateHydrated(state []string, ctx *context.FieldContext[T]) ([]string, error)
 //
-//	// Live update hooks
+//	// LiveBool update hooks
 //	AfterStateUpdated(state []string, ctx *context.FieldContext[T]) ([]string, error)
 //
 //	// Validation preparation hooks

@@ -18,7 +18,7 @@ func NewConcreteRadio(name string) *ConcreteRadio {
 	return &ConcreteRadio{
 		BaseConcreteFormField: field.BaseConcreteFormField{
 			BaseConcreteField: field.BaseConcreteField{
-				Name: name,
+				NameStr: name,
 			},
 		},
 	}

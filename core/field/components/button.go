@@ -43,8 +43,8 @@ func (size ButtonSize) String() string {
 func NewButton(name string) *Button {
 	return &Button{
 		BaseConcreteField: field.BaseConcreteField{
-			Name:  name,
-			Label: name,
+			NameStr:  name,
+			LabelStr: name,
 		},
 		Style: ButtonStylePrimary,
 		Size:  ButtonSizeSmall,
@@ -52,7 +52,7 @@ func NewButton(name string) *Button {
 }
 
 func (b *Button) SetLabel(m string) *Button {
-	b.Label = m
+	b.LabelStr = m
 	return b
 }
 
@@ -67,7 +67,7 @@ func (b *Button) SetStyle(s ButtonStyle) *Button {
 }
 
 func (b *Button) IconButton() *Button {
-	b.Label = ""
+	b.LabelStr = ""
 	return b
 }
 
@@ -77,7 +77,7 @@ func (b *Button) SetSize(size ButtonSize) *Button {
 }
 
 func (b *Button) SetValue(value string) *Button {
-	b.Value = []string{value}
+	b.ValueArr = []string{value}
 	return b
 }
 
@@ -100,7 +100,7 @@ func (b *Button) ColumnSpan(spans interface{}) *Button {
 }
 
 func (b *Button) SetAttributes(attributes map[string]any) *Button {
-	b.BaseConcreteField.Attributes = attributes
+	b.BaseConcreteField.AttributesMap = attributes
 	return b
 }
 

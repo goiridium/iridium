@@ -11,7 +11,7 @@ package action
 //}
 
 //func NewViewAction[T any]() *action.ResolvableAction[T] {
-//	return action.NewResolvableAction[T]("Joe").SetLabel("Joe").SetHandler(func(ctx *context.RecordActionContext[T]) {
+//	return action.NewResolvableAction[T]("Joe").Label_("Joe").SetHandler(func(ctx *context.RecordActionContext[T]) {
 //		notification.Notify(ctx.Writer, notification.Notification{
 //			Title:    "User Created",
 //			Type:     "info",

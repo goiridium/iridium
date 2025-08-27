@@ -14,19 +14,19 @@ type Switch struct {
 func NewSwitch(name string) *Switch {
 	return &Switch{
 		BaseConcreteField: field.BaseConcreteField{
-			Name: name,
+			NameStr: name,
 		},
 		active: false,
 	}
 }
 
 func (s *Switch) SetLabel(label string) *Switch {
-	s.Label = label
+	s.LabelStr = label
 	return s
 }
 
 func (s *Switch) SetName(n string) *Switch {
-	s.Name = n
+	s.NameStr = n
 	return s
 }
 
@@ -52,6 +52,6 @@ func (s *Switch) ColumnSpan(spans interface{}) *Switch {
 }
 
 func (s *Switch) SetAttributes(attributes map[string]any) *Switch {
-	s.BaseConcreteField.Attributes = attributes
+	s.BaseConcreteField.AttributesMap = attributes
 	return s
 }

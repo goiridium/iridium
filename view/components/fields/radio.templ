@@ -14,11 +14,11 @@ func NewRadio(u components.ConcreteRadio) *Radio{
 
 templ (r *Radio) Component() {
     <div class="flex flex-col gap-3">
-        <label>{r.Label}</label>
+        <label>{r.LabelStr}</label>
         <fieldset class="grid gap-3">
           for _, option := range r.Options.Items() {
             <label class="label">
-                <input type="radio" name={r.Name} value={option.Key} {r.getOptionAttribute(option.Key)...}>
+                <input type="radio" name={r.NameStr} value={option.Key} {r.getOptionAttribute(option.Key)...}>
                 {option.Value}
             </label>
         }

@@ -16,7 +16,7 @@ type Popover struct {
 func NewPopover(name string) *Popover {
 	return &Popover{
 		BaseConcreteField: field.BaseConcreteField{
-			Name: name,
+			NameStr: name,
 		},
 		Button: components.NewButton("Open").SetStyle(components.ButtonStylePrimary),
 		Grid:   layout.NewResolvedGrid().FixedColumns(2),
@@ -24,7 +24,7 @@ func NewPopover(name string) *Popover {
 }
 
 func (p *Popover) SetTitle(title string) *Popover {
-	p.Label = title
+	p.LabelStr = title
 	return p
 }
 
@@ -57,6 +57,6 @@ func (p *Popover) GetButton() *components.Button {
 }
 
 func (p *Popover) SetAttributes(attributes map[string]any) *Popover {
-	p.BaseConcreteField.Attributes = attributes
+	p.BaseConcreteField.AttributesMap = attributes
 	return p
 }

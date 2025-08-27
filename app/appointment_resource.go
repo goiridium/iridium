@@ -27,11 +27,11 @@ func NewAppointmentResource() AppointmentResource {
 		SetIcon("calendar").
 		SetTable(*table.NewTable[Appointment]("appointments").SetColumns(
 			columns.NewTextColumn[Appointment]("ID").SetSearchable(true).SetSortable(true),
-			columns.NewTextColumn[Appointment]("Name"),
+			columns.NewTextColumn[Appointment]("NameStr"),
 		))
 	//SetForm(*form.NewForm[Appointment]().SetFields(
 	//	components.NewFormInput[Appointment]("ID"),
-	//	components.NewFormInput[Appointment]("Name").SetRules(rules.In[Appointment]([]string{"Larry"})),
+	//	components.NewFormInput[Appointment]("NameStr").Rules(rules.In[Appointment]([]string{"Larry"})),
 	//	components.NewFormInput[Appointment]("City"),
 	//	components.NewFormInput[Appointment]("Location"),
 	//))

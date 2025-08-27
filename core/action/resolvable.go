@@ -29,7 +29,7 @@ type ResolvableAction[Context any] struct {
 	HandlerFunc              func(ctx *Context)
 	RegisterFunc             func(w http.ResponseWriter, r *http.Request)
 	getContextFunc           func(w http.ResponseWriter, r *http.Request) *Context
-	//attributes               templ.Attributes
+	//attributes               templ.AttributesMap
 }
 
 func (a *ResolvableAction[Context]) HandleRegisterFunc(w http.ResponseWriter, r *http.Request) {

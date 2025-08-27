@@ -18,8 +18,8 @@ func NewResolvableRadio[M any](name string) *ResolvableRadio[M, context.FieldCon
 	return &ResolvableRadio[M, context.FieldContext[M]]{
 		BaseResolvableFormField: field.BaseResolvableFormField[M, context.FieldContext[M]]{
 			BaseResolvableField: field.BaseResolvableField[M, context.FieldContext[M]]{
-				Name:  name,
-				Label: util.Resolvable[context.FieldContext[M], string]{StaticValue: name, IsStatic: true},
+				Name:     name,
+				LabelStr: util.Resolvable[context.FieldContext[M], string]{StaticValue: name, IsStatic: true},
 			},
 		},
 	}

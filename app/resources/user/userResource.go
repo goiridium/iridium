@@ -69,7 +69,7 @@ func NewUserResource() UserResource {
 func UserResourceTable() *UserTable {
 	return Table("users").SetColumns(
 		TextColumn("ID").SetSearchable(true).SetSortable(true),
-		TextColumn("Name").SetState(func(ctx *TableCellContext) string {
+		TextColumn("NameStr").SetState(func(ctx *TableCellContext) string {
 			return ctx.Model.Name + " " + ctx.Model.Email
 		}).SetSortable(true).SetSearchable(true),
 		TextColumn("Email").SetSortable(true).SetSearchable(true),
@@ -101,9 +101,9 @@ func UserResourceTable() *UserTable {
 func userResourceForm() *UserForm {
 	return Form().
 		SetFields(
-			FormInput("name").SetLabelFn(func(ctx *FieldContext) string {
-				return "Name"
-			}).SetPrefixIcon("users").SetLive(true).SetAfterStateHydratedFn(func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
+			FormInput("name").LabelFn(func(ctx *FieldContext) string {
+				return "name"
+			}).PrefixIcon("users").Live().AfterStateHydrated(func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
 				if len(state) > 0 {
 					name := state[0]
 					name = strings.ToLower(name)
@@ -111,30 +111,30 @@ func userResourceForm() *UserForm {
 				}
 				return state, nil
 
-			}).SetDefaultValue("Joe").SetAfterStateUpdatedFn(func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
+			}).DefaultValue("Joe").AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
 				if len(state) == 0 {
 					return state, nil
 				}
 				val := strings.ToLower(state[0])
 				return []string{val}, nil
 			}),
-			FormInput("email").SetLabel("Whatever").Required().SetLive(true).
-				SetAfterStateHydratedFn(func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
+			FormInput("email").Label("Whatever").Required().Live().
+				AfterStateHydrated(func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
 					val, err := ctx.Get("name")
 					if err != nil {
 						return state, nil
 						//panic("FAILURE")
 					}
 					return []string{val}, nil
-				}).SetAfterStateUpdatedFn(func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
+				}).AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
 				logger.Warn("state: %v", state)
 				logger.Warn("UPDATED STATE!")
 				ctx.Set("name", state[0])
 				return state, nil
 			}),
 			//FormGrid("personal-info").SetFields(
-			//	FormInput("name").SetDefaultValue("Hello!"),
-			//	FormInput("email").SetLabelFn(func(ctx *FieldContext) string {
+			//	FormInput("name").DefaultValueArr("Hello!"),
+			//	FormInput("email").LabelFn(func(ctx *FieldContext) string {
 			//		val, err := ctx.Get("name")
 			//		if err != nil {
 			//			return "Joe"
@@ -167,16 +167,16 @@ func userResourceForm() *UserForm {
 }
 
 //columns.NewConcreteTextColumn("ID").SetSortable(false).SetSearchable(false),
-//columns.NewConcreteTextColumn("Name").SetSearchable(true).SetSearchQuery(func(query *gorm.DB, ctx context.ColumnSearchQueryContext) {
-//	query.Where("name LIKE ?", ctx.Value)
+//columns.NewConcreteTextColumn("NameStr").SetSearchable(true).SetSearchQuery(func(query *gorm.DB, ctx context.ColumnSearchQueryContext) {
+//	query.Where("name LIKE ?", ctx.ValueStr)
 //}),
 //columns.NewConcreteTextColumn("Email").SetSearchable(false),
 //columns.NewBooleanColumn("Active").SetSearchable(false),
 
 //SetTable(table.NewConcreteTable[models.User](
 //columns.NewConcreteTextColumn("ID").SetSortable(false).SetSearchable(false),
-//columns.NewConcreteTextColumn("Name").SetSearchable(true).SetSearchQuery(func(query *gorm.DB, ctx context.ColumnSearchQueryContext) {
-//	query.Where("name LIKE ?", ctx.Value)
+//columns.NewConcreteTextColumn("NameStr").SetSearchable(true).SetSearchQuery(func(query *gorm.DB, ctx context.ColumnSearchQueryContext) {
+//	query.Where("name LIKE ?", ctx.ValueStr)
 //}),
 //columns.NewConcreteTextColumn("Email").SetSearchable(false),
 //columns.NewBooleanColumn("Active").SetSearchable(false),
@@ -184,7 +184,7 @@ func userResourceForm() *UserForm {
 //PerPage: 15,
 //}).SetFilters(
 //filters.NewFilter("email").SetQuery(func(query *gorm.DB, ctx table.FilterQueryContext) {
-//	query.Where("email LIKE ?", "%"+ctx.Value+"%")
+//	query.Where("email LIKE ?", "%"+ctx.ValueStr+"%")
 //}).SetPinned(true),
 ////filters.NewSelectFilter("HiThere!"),
 //).SetBulkActions(
