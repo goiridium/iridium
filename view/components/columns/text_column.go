@@ -22,31 +22,31 @@ func (tc *TextColumn) SetKey(key string) *TextColumn {
 }
 
 func (tc *TextColumn) SetLabel(label string) *TextColumn {
-	tc.Label = label
+	tc.LabelStr = label
 	return tc
 }
 
 func (tc *TextColumn) SetSortable(sortable bool) *TextColumn {
-	tc.Sortable = sortable
+	tc.SortableBool = sortable
 	return tc
 }
 
 func (tc *TextColumn) SetSearchable(searchable bool) *TextColumn {
-	tc.Searchable = searchable
+	tc.SearchableBool = searchable
 	return tc
 }
 
 func (tc *TextColumn) SetWidth(width string) *TextColumn {
-	tc.Width = width
+	tc.WidthStr = width
 	return tc
 }
 
 func (tc *TextColumn) SetSearchQuery(callback func(query *gorm.DB, ctx context.ColumnSearchQueryContext)) *TextColumn {
-	tc.SearchQuery = callback
+	tc.SearchQueryFn = callback
 	return tc
 }
 
 func (tc *TextColumn) SetSortQuery(callback func(query *gorm.DB, ctx context.ColumnSortQueryContext)) *TextColumn {
-	tc.SortQuery = callback
+	tc.SortQueryFn = callback
 	return tc
 }

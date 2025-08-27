@@ -10,7 +10,7 @@ type ResolvableTextColumn[M any] struct {
 	column.ResolvableColumn[M, string]
 }
 
-//func (tc *ResolvableTextColumn[M]) SetState(state any) *ResolvableTextColumn[M] {
+//func (tc *ResolvableTextColumn[M]) State(state any) *ResolvableTextColumn[M] {
 //	util.SetFieldValue(&tc.ResolvableColumn.Cell.State, state)
 //	return tc
 //}
@@ -27,18 +27,28 @@ func (tc *ResolvableTextColumn[M]) Resolve(context *context.ColumnContext) colum
 	}
 }
 
-func (c *ResolvableTextColumn[M]) SetState(stateFunc func(ctx *context.TableCellContext[M, string]) string) *ResolvableTextColumn[M] {
-	c.StateFunc = stateFunc
+func (c *ResolvableTextColumn[M]) State(stateFunc func(ctx *context.TableCellContext[M, string]) string) *ResolvableTextColumn[M] {
+	c.StateFn = stateFunc
 	c.WrapStateFunction()
 	return c
 }
 
-func (c *ResolvableTextColumn[M]) SetSortable(sortable any) *ResolvableTextColumn[M] {
-	util.SetFieldValue(&c.Sortable, sortable)
+func (c *ResolvableTextColumn[M]) Sortable() *ResolvableTextColumn[M] {
+	util.SetFieldValue(&c.SortableBool, true)
 	return c
 }
 
-func (c *ResolvableTextColumn[M]) SetSearchable(searchable any) *ResolvableTextColumn[M] {
-	util.SetFieldValue(&c.Searchable, searchable)
+func (c *ResolvableTextColumn[M]) SortableFn(fn func(ctx *context.TableCellContext[M, string]) string) *ResolvableTextColumn[M] {
+	util.SetFieldValue(&c.SortableBool, fn)
+	return c
+}
+
+func (c *ResolvableTextColumn[M]) Searchable() *ResolvableTextColumn[M] {
+	util.SetFieldValue(&c.SearchableBool, true)
+	return c
+}
+
+func (c *ResolvableTextColumn[M]) SearchableFn(fn func(ctx *context.TableCellContext[M, bool]) bool) *ResolvableTextColumn[M] {
+	util.SetFieldValue(&c.SearchableBool, fn)
 	return c
 }

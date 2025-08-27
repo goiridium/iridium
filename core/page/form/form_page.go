@@ -33,7 +33,7 @@ func (fp *FormPage[T]) SetHeaderActions(actions ...action.IResolvableAction) *Fo
 //// TODO - These actions should be resolved a different way. Via bootstrap probably!
 //func (fp *FormPage[T]) ResolveActions(w http.ResponseWriter, r *http.Request) []action.IConcreteAction {
 //	var actions []action.IConcreteAction
-//	for _, a := range fp.Actions {
+//	for _, a := range fp.ActionsArr {
 //		actions = append(actions, a.Resolve(w, r))
 //	}
 //	return actions

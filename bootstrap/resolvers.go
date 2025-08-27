@@ -18,7 +18,7 @@ const (
 	// Table
 	TableResolverList = "table::resolver:list"
 
-	// Actions
+	// ActionsArr
 	ActionResolver             = "action::resolver"
 	ActionResolverRecord       = "action::resolver:record"
 	ActionResolverAction       = "action::resolver:action"

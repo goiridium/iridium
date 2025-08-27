@@ -74,7 +74,7 @@ func init() {
 		return viewWidgets.NewStatWidgets(u).Component(), nil
 	})
 
-	// Actions
+	// ActionsArr
 	//defaults.RegisterActionResolvers()
 	defaults.RegisterActionViews()
 

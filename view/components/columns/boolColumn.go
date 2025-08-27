@@ -22,31 +22,31 @@ func (bc *BooleanColumn) SetKey(key string) *BooleanColumn {
 }
 
 func (bc *BooleanColumn) SetLabel(label string) *BooleanColumn {
-	bc.Label = label
+	bc.LabelStr = label
 	return bc
 }
 
 func (bc *BooleanColumn) SetSortable(sortable bool) *BooleanColumn {
-	bc.Sortable = sortable
+	bc.SortableBool = sortable
 	return bc
 }
 
 func (bc *BooleanColumn) SetSearchable(searchable bool) *BooleanColumn {
-	bc.Searchable = searchable
+	bc.SearchableBool = searchable
 	return bc
 }
 
 func (bc *BooleanColumn) SetWidth(width string) *BooleanColumn {
-	bc.Width = width
+	bc.WidthStr = width
 	return bc
 }
 
 func (bc *BooleanColumn) SetSearchQuery(callback func(query *gorm.DB, ctx context.ColumnSearchQueryContext)) *BooleanColumn {
-	bc.SearchQuery = callback
+	bc.SearchQueryFn = callback
 	return bc
 }
 
 func (bc *BooleanColumn) SetSortQuery(callback func(query *gorm.DB, ctx context.ColumnSortQueryContext)) *BooleanColumn {
-	bc.SortQuery = callback
+	bc.SortQueryFn = callback
 	return bc
 }

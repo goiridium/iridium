@@ -67,12 +67,12 @@ func NewUserResource() UserResource {
 }
 
 func UserResourceTable() *UserTable {
-	return Table("users").SetColumns(
-		TextColumn("ID").SetSearchable(true).SetSortable(true),
-		TextColumn("Name").SetState(func(ctx *TableCellContext) string {
+	return Table("users").Columns(
+		TextColumn("ID").Searchable().Sortable(),
+		TextColumn("Name").State(func(ctx *TableCellContext) string {
 			return ctx.Model.Name + " " + ctx.Model.Email
-		}).SetSortable(true).SetSearchable(true),
-		TextColumn("Email").SetSortable(true).SetSearchable(true),
+		}).Sortable().Searchable(),
+		TextColumn("Email").Sortable().Searchable(),
 		//columns.NewBooleanColumn("Active")
 	).SetBulkActions(
 		RecordAction("Joe"),
@@ -166,20 +166,20 @@ func userResourceForm() *UserForm {
 	})
 }
 
-//columns.NewConcreteTextColumn("ID").SetSortable(false).SetSearchable(false),
-//columns.NewConcreteTextColumn("NameStr").SetSearchable(true).SetSearchQuery(func(query *gorm.DB, ctx context.ColumnSearchQueryContext) {
+//columns.NewConcreteTextColumn("ID").SortableBool(false).SearchableBool(false),
+//columns.NewConcreteTextColumn("NameStr").SearchableBool(true).SetSearchQuery(func(query *gorm.DB, ctx context.ColumnSearchQueryContext) {
 //	query.Where("name LIKE ?", ctx.ValueStr)
 //}),
-//columns.NewConcreteTextColumn("Email").SetSearchable(false),
-//columns.NewBooleanColumn("Active").SetSearchable(false),
+//columns.NewConcreteTextColumn("Email").SearchableBool(false),
+//columns.NewBooleanColumn("Active").SearchableBool(false),
 
 //SetTable(table.NewConcreteTable[models.User](
-//columns.NewConcreteTextColumn("ID").SetSortable(false).SetSearchable(false),
-//columns.NewConcreteTextColumn("NameStr").SetSearchable(true).SetSearchQuery(func(query *gorm.DB, ctx context.ColumnSearchQueryContext) {
+//columns.NewConcreteTextColumn("ID").SortableBool(false).SearchableBool(false),
+//columns.NewConcreteTextColumn("NameStr").SearchableBool(true).SetSearchQuery(func(query *gorm.DB, ctx context.ColumnSearchQueryContext) {
 //	query.Where("name LIKE ?", ctx.ValueStr)
 //}),
-//columns.NewConcreteTextColumn("Email").SetSearchable(false),
-//columns.NewBooleanColumn("Active").SetSearchable(false),
+//columns.NewConcreteTextColumn("Email").SearchableBool(false),
+//columns.NewBooleanColumn("Active").SearchableBool(false),
 //).SetPaginationOptions(table.PaginationOptions{
 //PerPage: 15,
 //}).SetFilters(

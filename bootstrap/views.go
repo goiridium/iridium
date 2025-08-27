@@ -30,7 +30,7 @@ const (
 	// Layout
 	Grid = "layout::grid"
 
-	// Actions
+	// ActionsArr
 	ActionView = "action::view"
 
 	// Error Pages

@@ -14,9 +14,9 @@ import (
 
 type ResolvableTable[M any] struct {
 	Slug           string
-	Columns        *collections.OrderedMap[string, IResolvableColumn[M]]
-	BulkActions    []action.IResolvableAction
-	Actions        []action.IResolvableAction
+	ColumnsArr     *collections.OrderedMap[string, IResolvableColumn[M]]
+	BulkActionsArr []action.IResolvableAction
+	ActionsArr     []action.IResolvableAction
 	Sort           []Sort
 	Filters        *collections.OrderedMap[string, filter.Filters]
 	Pagination     PaginationOptions
@@ -32,24 +32,24 @@ func NewTable[M any](slug string) *ResolvableTable[M] {
 		slug = "/" + slug
 	}
 	return &ResolvableTable[M]{
-		Slug:        slug,
-		Columns:     collections.NewOrderedMap[string, IResolvableColumn[M]](),
-		BulkActions: make([]action.IResolvableAction, 0),
-		Actions:     make([]action.IResolvableAction, 0),
-		Filters:     collections.NewOrderedMap[string, filter.Filters](),
-		Sort:        make([]Sort, 0),
+		Slug:           slug,
+		ColumnsArr:     collections.NewOrderedMap[string, IResolvableColumn[M]](),
+		BulkActionsArr: make([]action.IResolvableAction, 0),
+		ActionsArr:     make([]action.IResolvableAction, 0),
+		Filters:        collections.NewOrderedMap[string, filter.Filters](),
+		Sort:           make([]Sort, 0),
 	}
 }
 
-func (rt *ResolvableTable[M]) SetColumns(columns ...IResolvableColumn[M]) *ResolvableTable[M] {
-	for _, column := range columns {
-		rt.Columns.Set(column.GetKey(), column)
+func (rt *ResolvableTable[M]) Columns(columns ...IResolvableColumn[M]) *ResolvableTable[M] {
+	for _, c := range columns {
+		rt.ColumnsArr.Set(c.GetKey(), c)
 	}
 	return rt
 }
 
 func (rt *ResolvableTable[M]) SetBulkActions(actions ...action.IResolvableAction) *ResolvableTable[M] {
-	rt.BulkActions = actions
+	rt.BulkActionsArr = actions
 	return rt
 }
 
@@ -58,7 +58,7 @@ func (rt *ResolvableTable[M]) SetActions(actions ...action.IResolvableAction) *R
 		a.ISetSlug(rt.Slug + "/action/" + a.GetName())
 		fmt.Println(a.GetSlug())
 	}
-	rt.Actions = actions
+	rt.ActionsArr = actions
 	return rt
 }
 
@@ -90,7 +90,7 @@ func (rt *ResolvableTable[M]) Resolve(context *context.ColumnContext) *ConcreteT
 
 func (rt *ResolvableTable[M]) resolveColumns(c *context.ColumnContext) *collections.OrderedMap[string, column.Column] {
 	var columns = collections.NewOrderedMap[string, column.Column]()
-	for _, pair := range rt.Columns.Items() {
+	for _, pair := range rt.ColumnsArr.Items() {
 		if pair.Value.IsHidden(c) {
 			continue
 		}
@@ -101,7 +101,7 @@ func (rt *ResolvableTable[M]) resolveColumns(c *context.ColumnContext) *collecti
 
 func (rt *ResolvableTable[M]) resolveBulkActions(c *context.ColumnContext) *collections.OrderedMap[string, action.IConcreteAction] {
 	var actions = collections.NewOrderedMap[string, action.IConcreteAction]()
-	for _, a := range rt.BulkActions {
+	for _, a := range rt.BulkActionsArr {
 		actions.Set(a.GetName(), a.Resolve(c.Writer, c.Request))
 	}
 	return actions
@@ -109,7 +109,7 @@ func (rt *ResolvableTable[M]) resolveBulkActions(c *context.ColumnContext) *coll
 
 func (rt *ResolvableTable[M]) resolveActions(c *context.ColumnContext) *collections.OrderedMap[string, action.IConcreteAction] {
 	var actions = collections.NewOrderedMap[string, action.IConcreteAction]()
-	for _, a := range rt.Actions {
+	for _, a := range rt.ActionsArr {
 		actions.Set(a.GetName(), a.Resolve(c.Writer, c.Request))
 	}
 	return actions
@@ -117,7 +117,7 @@ func (rt *ResolvableTable[M]) resolveActions(c *context.ColumnContext) *collecti
 
 //func (rt *ResolvableTable[M]) GetStateCallbacks() map[string]func(ctx *context.TableCellContext[M]) any {
 //	var m = map[string]func(ctx *context.TableCellContext[M]) any{}
-//	for _, column := range rt.Columns.Values() {
+//	for _, column := range rt.ColumnsArr.Values() {
 //		m[column.GetKey()] = column.GetStateCallback()
 //	}
 //	return m
@@ -125,18 +125,18 @@ func (rt *ResolvableTable[M]) resolveActions(c *context.ColumnContext) *collecti
 
 func (rt *ResolvableTable[M]) GetColumnList(ctx context.ColumnContext) []string {
 	var columnList = make([]string, 0)
-	for _, key := range rt.Columns.Keys() {
+	for _, key := range rt.ColumnsArr.Keys() {
 		columnList = append(columnList, key)
 	}
 	return columnList
 }
 
 func (rt *ResolvableTable[M]) GetColumns() *collections.OrderedMap[string, IResolvableColumn[M]] {
-	return rt.Columns
+	return rt.ColumnsArr
 }
 
 func (rt *ResolvableTable[T]) GetBulkActions() []action.IResolvableAction {
-	return rt.BulkActions
+	return rt.BulkActionsArr
 }
 
 func (rt *ResolvableTable[T]) GetFilterList() []filter.Filters {
@@ -149,7 +149,7 @@ func (rt *ResolvableTable[T]) GetDriver() driver.Driver[T] {
 
 func (rt *ResolvableTable[T]) ResolveColumns(ctx *context.ColumnContext) *collections.OrderedMap[string, column.Column] {
 	var columns = collections.NewOrderedMap[string, column.Column]()
-	for _, pair := range rt.Columns.Items() {
+	for _, pair := range rt.ColumnsArr.Items() {
 		columns.Set(pair.Key, pair.Value.Resolve(ctx))
 	}
 	return columns

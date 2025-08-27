@@ -46,7 +46,7 @@ func (brf *ResolvableForm[T]) HeaderActions(actions ...action.ResolvableAction[T
 //
 //	return ConcreteForm[T]{
 //		FieldsArr:  fields,
-//		Actions: brf.HeaderActionsArr,
+//		ActionsArr: brf.HeaderActionsArr,
 //	}
 //}
 

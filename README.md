@@ -5,7 +5,7 @@ Iridium is an Admin Panel builder stylized like [ShadCN](https://ui.shadcn.com/)
 * Form Builder
 * Table Builder
 * Page Builder
-* Actions
+* ActionsArr
 * React Integration
 * Desktop application support
 * Single EXE
