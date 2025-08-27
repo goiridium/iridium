@@ -11,7 +11,6 @@ import (
 	"github.com/asosick/iridium/core/logger"
 	"github.com/asosick/iridium/core/notification"
 	"github.com/asosick/iridium/core/table/filter"
-	"github.com/asosick/iridium/view/components/filters"
 	"gorm.io/gorm"
 	"net/url"
 	"strings"
@@ -27,11 +26,11 @@ func NewUserResource() UserResource {
 		HeaderActions(
 			Action("create").Handler(func(ctx *ActionContext) {
 				notification.Notify(ctx.Writer, &notification.Notification{
-					Title: "User Created",
-					Type:  "info",
+					TitleStr: "User Created",
+					TypeStr:  "info",
 					//DescriptionStr: fmt.Sprintf("Update the user with record id %d", ctx.Record.ID),
-					Icon:     "AlarmCheck",
-					Position: "bottom-right",
+					IconStr:     "AlarmCheck",
+					PositionStr: "bottom-right",
 				})
 				ctx.HXRedirect("/admin/users/create")
 			}).LabelFn(func(ctx *ActionContext) string {
@@ -47,10 +46,10 @@ func NewUserResource() UserResource {
 	).HeaderActions(
 		Action("Joe2").Label("Harry").Handler(func(ctx *context.ActionContext) {
 			notification.Notify(ctx.Writer, &notification.Notification{
-				Title:    "User Created",
-				Type:     "info",
-				Icon:     "AlarmCheck",
-				Position: "bottom-right",
+				TitleStr:    "User Created",
+				TypeStr:     "info",
+				IconStr:     "AlarmCheck",
+				PositionStr: "bottom-right",
 			})
 		}),
 	), r.NewViewPage().HeaderWidgets(
@@ -58,10 +57,10 @@ func NewUserResource() UserResource {
 	).HeaderActions(
 		RecordAction("Joe2").Label("Harry").Handler(func(ctx *context.RecordActionContext[models.User]) {
 			notification.Notify(ctx.Writer, &notification.Notification{
-				Title:    ctx.Record.Name,
-				Type:     "info",
-				Icon:     "AlarmCheck",
-				Position: "bottom-right",
+				TitleStr:    ctx.Record.Name,
+				TypeStr:     "info",
+				IconStr:     "AlarmCheck",
+				PositionStr: "bottom-right",
 			})
 		}).Icon("users").Style(components.ButtonStyleDestructive),
 	), r.NewCreatePage(), r.NewEditPage())
@@ -79,22 +78,22 @@ func UserResourceTable() *UserTable {
 	).BulkActions(
 		RecordAction("Joe"),
 	).Filters(
-		filters.NewFilter("email").SetQuery(func(query *gorm.DB, ctx filter.FilterQueryContext) {
+		Filter("email").Query(func(query *gorm.DB, ctx filter.FilterQueryContext) {
 			query.Where("email LIKE ?", "%"+ctx.Value+"%")
-		}).SetPinned(true),
-		filters.NewTabFilter("hello").SetAboveTable(true).SetQuery(func(query *gorm.DB, ctx filter.FilterQueryContext) {
+		}).Pinned(),
+		TabFilter("hello").AboveTable().Query(func(query *gorm.DB, ctx filter.FilterQueryContext) {
 			query.Where("name LIKE ?", "%"+ctx.Value+"%")
 		}),
 	).Actions(
 		RecordAction("Joe").Label("Joe").Handler(func(ctx *RecordActionContext) {
-			notification.Notify(ctx.Writer, notification.NewNotification("Success").SetType(notification.Danger).SetPosition(notification.BottomLeft))
+			notification.Notify(ctx.Writer, notification.NewNotification("Success").Type(notification.Danger).Position(notification.BottomLeft))
 		}).Style(components.ButtonStyleDestructive).Icon("users"),
 		Action("Joe2").Label("Harry").Handler(func(ctx *context.ActionContext) {
 			notification.Notify(ctx.Writer, &notification.Notification{
-				Title:    "User Created",
-				Type:     "info",
-				Icon:     "AlarmCheck",
-				Position: "bottom-right",
+				TitleStr:    "User Created",
+				TypeStr:     "info",
+				IconStr:     "AlarmCheck",
+				PositionStr: "bottom-right",
 			})
 		}),
 	)
@@ -186,9 +185,9 @@ func userResourceForm() *UserForm {
 //).SetPaginationOptions(table.PaginationOptions{
 //PerPage: 15,
 //}).FiltersMap(
-//filters.NewFilter("email").SetQuery(func(query *gorm.DB, ctx table.FilterQueryContext) {
+//filters.NewFilter("email").Query(func(query *gorm.DB, ctx table.FilterQueryContext) {
 //	query.Where("email LIKE ?", "%"+ctx.ValueStr+"%")
-//}).SetPinned(true),
+//}).Pinned(true),
 ////filters.NewSelectFilter("HiThere!"),
 //).BulkActionsArr(
 //action.NewResolvableAction[models.User]("Joe"),

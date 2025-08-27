@@ -13,10 +13,10 @@ package action
 //func NewViewAction[T any]() *action.ResolvableAction[T] {
 //	return action.NewResolvableAction[T]("Joe").Label_("Joe").Handler(func(ctx *context.RecordActionContext[T]) {
 //		notification.Notify(ctx.Writer, notification.Notification{
-//			Title:    "User Created",
-//			Type:     "info",
+//			TitleStr:    "User Created",
+//			TypeStr:     "info",
 //			IconStr:     "AlarmCheck",
-//			Position: "bottom-right",
+//			PositionStr: "bottom-right",
 //		})
 //	})
 //}

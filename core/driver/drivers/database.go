@@ -31,7 +31,7 @@ func NewGormDriver[T any](db *gorm.DB) *GormDriver[T] {
 func (d *GormDriver[T]) ListQuery(columns collections.OrderedMap[string, column.Column], filters collections.OrderedMap[string, filter.Filters], ctx *context.ColumnContext) (*driver.ListQueryResult, error) {
 	rawColumns, idColumnExists := d.getRawColumns(columns.Values())
 
-	// Query the database
+	// QueryFn the database
 	perPage := ctx.TableRequest.PerPage
 	queryBuilderResult, err := d.QueryBuilder(columns, rawColumns, filters, ctx)
 	if err != nil {
@@ -206,7 +206,7 @@ func (d *GormDriver[T]) FieldQuery(selectRows []string, id string) (map[string]s
 	modelType := reflect.TypeOf(zero)
 	result := reflect.New(modelType).Interface()
 
-	// Query the database for a single record by ID
+	// QueryFn the database for a single record by ID
 	dbResult := d.db.Select(selected).Where("id = ?", id).First(result)
 
 	if dbResult.Error != nil {

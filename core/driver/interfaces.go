@@ -8,7 +8,7 @@ import (
 )
 
 type Driver[T any] interface {
-	// Query operations
+	// QueryFn operations
 	ListQuery(columns collections.OrderedMap[string, column.Column], filters collections.OrderedMap[string, filter.Filters], ctx *context.ColumnContext) (*ListQueryResult, error)
 	FindByID(id string) (*T, error)
 	FindByIDRaw(id string) (map[string][]string, error)
