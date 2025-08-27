@@ -2,9 +2,9 @@ package table
 
 import "github.com/asosick/iridium/core/driver"
 import "github.com/asosick/iridium/view/components/fields"
-import "github.com/asosick/iridium/view/utils"
 import "strconv"
 import "fmt"
+import "github.com/asosick/iridium-icons/icon/icons"
 
 templ (t *BaseTable) TableContent() {
     <div id="table-content" class={t.getTableStyles()} x-init="clearRowIds();" x-data="{loading : false}">
@@ -30,13 +30,13 @@ templ (t *BaseTable) TableContent() {
                                     <div class="flex items-center gap-1" @click={"toggleSort('"+ column.GetLabel() + "')"}>
                                         <span>
                                             <span x-show={"getSortDirection('" + column.GetLabel() +"') === 'asc'"}>
-                                                @utils.IconStr("chevron-up")
+                                                @icons.ChevronUp.Component()
                                             </span>
                                             <span x-show={"getSortDirection('" + column.GetLabel() +"') === 'desc'"}>
-                                                @utils.IconStr("chevron-down")
+                                                @icons.ChevronDown.Component()
                                             </span>
                                             <span x-show={"getSortDirection('" + column.GetLabel() +"') === null"}>
-                                                @utils.IconStr("chevrons-up-down")
+                                                @icons.ChevronsUpDown.Component()
                                             </span>
                                         </span>
                                         {column.GetLabel()}

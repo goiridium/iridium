@@ -1,6 +1,5 @@
 package fields
 
-import "github.com/asosick/iridium/view/utils"
 import "github.com/asosick/iridium/core/field/components"
 
 type Button struct {
@@ -15,8 +14,8 @@ func NewButton(b components.Button) Button{
 
 templ (b Button) Component() {
     <button class={b.GetCSSStyle()} name={b.NameStr} value={b.GetSingleValue()} {b.AttributesMap...}>
-        if b.Icon != "" {
-            @utils.IconStr(b.Icon)
+        if b.Icon != nil {
+            @b.Icon.Component()
         }
         if b.LabelStr != "" {
             {b.LabelStr}

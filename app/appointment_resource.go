@@ -2,6 +2,8 @@ package app
 
 import (
 	"fmt"
+
+	"github.com/asosick/iridium-icons/icon/icons"
 	"github.com/asosick/iridium/core/driver/drivers"
 	"github.com/asosick/iridium/core/resource"
 	"github.com/asosick/iridium/core/table"
@@ -24,17 +26,19 @@ func NewAppointmentResource() AppointmentResource {
 	arrayDriver := drivers.NewArrayDriver[Appointment](appointments)
 	r := resource.NewResource[Appointment]("Appointments").
 		Driver(arrayDriver).
-		Icon("calendar").
-		Table(*table.NewTable[Appointment]("appointments").Columns(
-			columns.NewTextColumn[Appointment]("ID").Searchable().Sortable(),
-			columns.NewTextColumn[Appointment]("NameStr"),
-		))
-	//Form(*form.NewForm[Appointment]().Schema(
+		Icon(icons.Calendar).
+		Table(
+			*table.NewTable[Appointment]("appointments").Columns(
+				columns.NewTextColumn[Appointment]("ID").Searchable().Sortable(),
+				columns.NewTextColumn[Appointment]("NameStr"),
+			),
+		)
+	// Form(*form.NewForm[Appointment]().Schema(
 	//	components.NewFormInput[Appointment]("ID"),
 	//	components.NewFormInput[Appointment]("NameStr").Rules(rules.In[Appointment]([]string{"Larry"})),
 	//	components.NewFormInput[Appointment]("City"),
 	//	components.NewFormInput[Appointment]("Location"),
-	//))
+	// ))
 	r.Pages(r.NewListPage(), r.NewViewPage(), r.NewCreatePage(), r.NewEditPage())
 	return r
 }

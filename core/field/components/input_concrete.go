@@ -2,6 +2,8 @@ package components
 
 import (
 	"github.com/a-h/templ"
+
+	"github.com/asosick/iridium-icons/icon"
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/core/field"
 	"github.com/asosick/iridium/core/logger"
@@ -14,8 +16,8 @@ type ConcreteInput struct {
 	ActionFn       func()
 	DescriptionStr string
 	InlineBool     bool
-	SuffixIconStr  string
-	PrefixIconStr  string
+	SuffixIconObj  *icon.Icon
+	PrefixIconObj  *icon.Icon
 }
 
 func NewConcreteInput(name string) *ConcreteInput {
@@ -59,13 +61,13 @@ func (i *ConcreteInput) IsInline() bool {
 
 // Setters
 
-func (i *ConcreteInput) SetSuffixIcon(icon string) *ConcreteInput {
-	i.SuffixIconStr = icon
+func (i *ConcreteInput) SetSuffixIcon(icon *icon.Icon) *ConcreteInput {
+	i.SuffixIconObj = icon
 	return i
 }
 
-func (i *ConcreteInput) SetPrefixIcon(icon string) *ConcreteInput {
-	i.PrefixIconStr = icon
+func (i *ConcreteInput) SetPrefixIcon(icon *icon.Icon) *ConcreteInput {
+	i.PrefixIconObj = icon
 	return i
 }
 

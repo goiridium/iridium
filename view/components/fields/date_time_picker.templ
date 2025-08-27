@@ -1,6 +1,7 @@
 package fields
 
 import "github.com/asosick/iridium/core/field/components"
+import "github.com/asosick/iridium-icons/icon/icons"
 
 type DateTimePicker struct {
 	components.ConcreteDateTime
@@ -20,7 +21,7 @@ templ (dt *DateTimePicker) Component() {
              onChange: (selectedDates, dateStr) => datetime = dateStr
          })">
 
-        @components.NewConcreteInput("datetime").SetPrefixIcon("calendar").SetLabel("Date Range").SetAttributes(map[string]any{
+        @components.NewConcreteInput("datetime").SetPrefixIcon(icons.Calendar).SetLabel("Date Range").SetAttributes(map[string]any{
             "type":"text",
             "x-ref":"input",
             "x-model":"datetime",

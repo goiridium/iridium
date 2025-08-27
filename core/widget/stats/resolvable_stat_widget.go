@@ -2,10 +2,13 @@ package stats
 
 import (
 	"github.com/a-h/templ"
+	"github.com/asosick/iridium-icons/icon"
+
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/util"
 	"github.com/asosick/iridium/core/widget"
 	"github.com/asosick/iridium/network/wrapper"
+
 	"net/http"
 )
 
@@ -44,7 +47,7 @@ func (rsw *ResolvableStatsWidget) RegisterRoutes(mux wrapper.Mux) {
 }
 
 func (rsw *ResolvableStatsWidget) Component(w http.ResponseWriter, r *http.Request) templ.Component {
-	//return util.UnwrapComponent(bootstrap.ResolveToComponent(w, r, bootstrap.StatsWidgetResolver, bootstrap.StatsWidget, rsw))
+	// return util.UnwrapComponent(bootstrap.ResolveToComponent(w, r, bootstrap.StatsWidgetResolver, bootstrap.StatsWidget, rsw))
 	return templ.NopComponent
 }
 
@@ -54,7 +57,7 @@ type ResolvableStat struct {
 	Name        string
 	Title       util.Resolvable[context.WidgetContext, string]
 	Description util.Resolvable[context.WidgetContext, string]
-	Icon        util.Resolvable[context.WidgetContext, string]
+	Icon        util.Resolvable[context.WidgetContext, icon.Icon]
 }
 
 func NewResolvableStat(name string) *ResolvableStat {

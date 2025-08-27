@@ -1,6 +1,7 @@
 package components
 
 import (
+	"github.com/asosick/iridium-icons/icon"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/field"
 	"github.com/asosick/iridium/core/logger"
@@ -14,8 +15,8 @@ type ResolvableInput[M any, Context context.FieldContext[M]] struct {
 	ActionFn       util.Resolvable[context.FieldContext[M], func()]
 	DescriptionStr util.Resolvable[context.FieldContext[M], string]
 	InlineBool     util.Resolvable[context.FieldContext[M], bool]
-	SuffixIconStr  util.Resolvable[context.FieldContext[M], string]
-	PrefixIconStr  util.Resolvable[context.FieldContext[M], string]
+	SuffixIconObj  util.Resolvable[context.FieldContext[M], *icon.Icon]
+	PrefixIconObj  util.Resolvable[context.FieldContext[M], *icon.Icon]
 }
 
 func NewFormInput[M any](name string) *ResolvableInput[M, context.FieldContext[M]] {
@@ -34,8 +35,8 @@ func (i *ResolvableInput[M, Context]) Resolve(context *context.FieldContext[M], 
 		ActionFn:              i.ActionFn.Get(context),
 		DescriptionStr:        i.DescriptionStr.Get(context),
 		InlineBool:            i.InlineBool.Get(context),
-		SuffixIconStr:         i.SuffixIconStr.Get(context),
-		PrefixIconStr:         i.PrefixIconStr.Get(context),
+		SuffixIconObj:         i.SuffixIconObj.Get(context),
+		PrefixIconObj:         i.PrefixIconObj.Get(context),
 	}
 }
 
@@ -96,22 +97,22 @@ func (i *ResolvableInput[M, Context]) DisabledFn(value func(ctx *context.FieldCo
 }
 
 func (i *ResolvableInput[M, Context]) SuffixIcon(icon any) *ResolvableInput[M, Context] {
-	util.SetFieldValue(&i.SuffixIconStr, icon)
+	util.SetFieldValue(&i.SuffixIconObj, icon)
 	return i
 }
 
 func (i *ResolvableInput[M, Context]) SuffixIconFn(icon func(ctx *context.FieldContext[M]) string) *ResolvableInput[M, Context] {
-	util.SetFieldValue(&i.SuffixIconStr, icon)
+	util.SetFieldValue(&i.SuffixIconObj, icon)
 	return i
 }
 
 func (i *ResolvableInput[M, Context]) PrefixIcon(icon any) *ResolvableInput[M, Context] {
-	util.SetFieldValue(&i.PrefixIconStr, icon)
+	util.SetFieldValue(&i.PrefixIconObj, icon)
 	return i
 }
 
 func (i *ResolvableInput[M, Context]) PrefixIconFn(icon func(ctx *context.FieldContext[M]) string) *ResolvableInput[M, Context] {
-	util.SetFieldValue(&i.PrefixIconStr, icon)
+	util.SetFieldValue(&i.PrefixIconObj, icon)
 	return i
 }
 
@@ -190,7 +191,7 @@ func (i *ResolvableInput[M, Context]) Copy() field.ResolvableFormField[context.F
 		ActionFn:                i.ActionFn,
 		DescriptionStr:          i.DescriptionStr,
 		InlineBool:              i.InlineBool,
-		SuffixIconStr:           i.SuffixIconStr,
-		PrefixIconStr:           i.PrefixIconStr,
+		SuffixIconObj:           i.SuffixIconObj,
+		PrefixIconObj:           i.PrefixIconObj,
 	}
 }

@@ -1,6 +1,5 @@
 package fields
 
-import "github.com/asosick/iridium/view/utils"
 import "github.com/asosick/iridium/core/field/components"
 
 type Input struct{
@@ -61,9 +60,9 @@ templ inputLabel(i *Input) {
 templ inputField(i *Input) {
     <div class="relative">
         // Prefix icon
-        if i.PrefixIconStr != "" {
+        if i.PrefixIconObj != nil {
             <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                @utils.IconStr(i.PrefixIconStr)
+                @i.PrefixIconObj.Component()
             </div>
         }
 
@@ -74,9 +73,9 @@ templ inputField(i *Input) {
             id={ i.NameStr }
             value={i.GetSingleValue()}
             class={
-                templ.KV("pl-10", i.PrefixIconStr != ""),
-                templ.KV("pr-10", i.SuffixIconStr != ""),
-                templ.KV("px-3", i.PrefixIconStr == "" && i.SuffixIconStr == ""),
+                templ.KV("pl-10", i.PrefixIconObj != nil),
+                templ.KV("pr-10", i.SuffixIconObj != nil),
+                templ.KV("px-3", i.PrefixIconObj == nil && i.SuffixIconObj == nil),
                 "input"
             }
             disabled?={i.DisabledBool}
@@ -84,9 +83,9 @@ templ inputField(i *Input) {
         />
 
         // Suffix icon
-        if i.SuffixIconStr != "" {
+        if i.SuffixIconObj != nil {
             <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
-                @utils.IconStr(i.SuffixIconStr)
+                @i.SuffixIconObj.Component()
             </div>
         }
     </div>

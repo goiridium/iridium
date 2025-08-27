@@ -38,6 +38,51 @@ func sanitizeName(name string) string {
 	return b.String()
 }
 
+// processSVGContent converts SVG content to templ-compatible format
+func processSVGContent(svgContent string) string {
+	// Remove the opening <svg> tag and closing </svg> tag to extract inner content
+	content := strings.TrimSpace(svgContent)
+
+	// Find the end of the opening <svg> tag
+	svgStart := strings.Index(content, "<svg")
+	if svgStart == -1 {
+		return content // Return as-is if no <svg> tag found
+	}
+
+	svgTagEnd := strings.Index(content[svgStart:], ">")
+	if svgTagEnd == -1 {
+		return content
+	}
+	svgTagEnd += svgStart + 1
+
+	// Find the closing </svg> tag
+	svgCloseStart := strings.LastIndex(content, "</svg>")
+	if svgCloseStart == -1 {
+		return content
+	}
+
+	// Extract the inner content between <svg...> and </svg>
+	innerContent := strings.TrimSpace(content[svgTagEnd:svgCloseStart])
+
+	// Clean up the inner content for templ
+	// Convert self-closing tags to proper format if needed
+	innerContent = strings.ReplaceAll(innerContent, "/>", "></path>")
+	innerContent = strings.ReplaceAll(innerContent, "<path", "<path")
+	innerContent = strings.ReplaceAll(innerContent, "<polyline", "<polyline")
+	innerContent = strings.ReplaceAll(innerContent, "<circle", "<circle")
+	innerContent = strings.ReplaceAll(innerContent, "<rect", "<rect")
+	innerContent = strings.ReplaceAll(innerContent, "<line", "<line")
+
+	// Fix self-closing tags properly
+	innerContent = strings.ReplaceAll(innerContent, "></path>", "/>")
+	innerContent = strings.ReplaceAll(innerContent, "></polyline>", "/>")
+	innerContent = strings.ReplaceAll(innerContent, "></circle>", "/>")
+	innerContent = strings.ReplaceAll(innerContent, "></rect>", "/>")
+	innerContent = strings.ReplaceAll(innerContent, "></line>", "/>")
+
+	return innerContent
+}
+
 func downloadFile(url, filepath string) error {
 	resp, err := http.Get(url)
 	if err != nil {
@@ -56,7 +101,7 @@ func downloadFile(url, filepath string) error {
 }
 
 func main() {
-	outDir := "./static/icons"
+	outDir := "./view/icons" // Changed from ./static/icons to ./icons
 	tempDir := "./temp"
 	zipFile := filepath.Join(tempDir, "lucide.zip")
 
@@ -74,9 +119,9 @@ func main() {
 		log.Fatalf("Failed to download zip: %v", err)
 	}
 
-	// Download LICENSE.md separately (it's easier than extracting from zip)
+	// Download LICENSE.md separately
 	log.Println("Downloading LICENSE.md...")
-	if err := downloadFile(licenseURL, filepath.Join(outDir, "LICENSE.md")); err != nil {
+	if err := downloadFile(licenseURL, filepath.Join(outDir, "_LICENSE.md")); err != nil {
 		log.Printf("Warning: Failed to download LICENSE.md: %v", err)
 	}
 
@@ -91,7 +136,6 @@ func main() {
 	iconCount := 0
 	for _, f := range r.File {
 		// Look for files in the icons directory
-		// Path will be like "lucide-main/icons/arrow-right.svg"
 		if !strings.Contains(f.Name, "/icons/") || !strings.HasSuffix(f.Name, ".svg") {
 			continue
 		}
@@ -115,27 +159,44 @@ func main() {
 			continue
 		}
 
-		// Save SVG locally
-		svgFile := filepath.Join(outDir, fileName)
-		if err := os.WriteFile(svgFile, svgData, 0644); err != nil {
-			log.Printf("Failed to save %s: %v", svgFile, err)
-			continue
-		}
+		// Process SVG content for templ
+		svgContent := string(svgData)
+		innerContent := processSVGContent(svgContent)
 
-		// Generate Go file with embed
-		name := sanitizeName(fileName)
-		goFile := filepath.Join(outDir, name+".go")
-		goContent := fmt.Sprintf(
+		// Generate templ component
+		componentName := sanitizeName(fileName)
+		templFile := filepath.Join(outDir, strings.ToLower(componentName)+".templ")
+
+		templContent := fmt.Sprintf(
 			`package icons
 
-import _ "embed"
+import (
+    "github.com/asosick/iridium-icons/icon/icons"
+)
 
-//go:embed %s
-var %s string
-`, fileName, name,
+var %s = icon.NewIcon(%sComponent)
+
+templ %sComponent(i *icon.Icon) {
+	<svg
+		xmlns="http://www.w3.org/2000/svg"
+        width={i.Width}
+        height={i.Height}
+        viewBox={i.ViewBox}
+        fill={i.Fill}
+        stroke={i.Stroke}
+        stroke-width={i.StrokeWidth}
+        stroke-linecap={i.StrokeLineCap}
+        stroke-linejoin={i.StrokeLineJoin}
+        {i.Attributes...}
+	>
+		%s
+	</svg>
+}
+`, componentName, componentName, componentName, innerContent,
 		)
-		if err := os.WriteFile(goFile, []byte(goContent), 0644); err != nil {
-			log.Printf("Failed to write Go file %s: %v", goFile, err)
+
+		if err := os.WriteFile(templFile, []byte(templContent), 0644); err != nil {
+			log.Printf("Failed to write templ file %s: %v", templFile, err)
 			continue
 		}
 
@@ -145,5 +206,6 @@ var %s string
 		}
 	}
 
-	fmt.Printf("Successfully generated %d icons in %s\n", iconCount, outDir)
+	fmt.Printf("Successfully generated %d templ icon components in %s\n", iconCount, outDir)
+	fmt.Println("Run 'templ generate' to compile the templates")
 }
