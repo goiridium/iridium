@@ -23,7 +23,7 @@ func RegisterTableResolvers[T any]() {
 					logger.Error("Driver not set for table. Aborting render...")
 					return nil, nil
 				}
-				data, err := v.Driver.ListQuery(*concreteTable.Columns, *v.Filters, ctx)
+				data, err := v.Driver.ListQuery(*concreteTable.ColumnsMap, *v.FiltersMap, ctx)
 				if err != nil {
 					return nil, err
 				}

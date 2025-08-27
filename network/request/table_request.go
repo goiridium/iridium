@@ -36,7 +36,7 @@ func NewTableRequest(r *http.Request) TableRequest {
 		Sort:    make([]TableSort, 0),
 	}
 
-	// Filters & Sorts
+	// FiltersMap & Sorts
 	for key, values := range query {
 		if strings.HasPrefix(key, "filter[") && strings.HasSuffix(key, "]") {
 			name := helpers.UnWrapFilterName(key)

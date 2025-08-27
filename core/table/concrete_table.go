@@ -26,15 +26,15 @@ type Table interface {
 }
 
 type ConcreteTable struct {
-	Slug           string
-	Columns        *collections.OrderedMap[string, column.Column]
-	BulkActions    []action.IConcreteAction
-	Actions        []action.IConcreteAction
-	Sort           []Sort
-	Filters        *collections.OrderedMap[string, filter.Filters]
-	Pagination     PaginationOptions
-	Paginate       bool
-	InfiniteScroll bool
+	Slug               string
+	ColumnsMap         *collections.OrderedMap[string, column.Column]
+	BulkActionsArr     []action.IConcreteAction
+	ActionsArr         []action.IConcreteAction
+	SortArr            []Sort
+	FiltersMap         *collections.OrderedMap[string, filter.Filters]
+	PaginationOptions  PaginationOptions
+	PaginateBool       bool
+	InfiniteScrollBool bool
 }
 
 type Sort struct {
@@ -49,79 +49,79 @@ type PaginationOptions struct {
 
 func NewConcreteTable(schema ...column.Column) *ConcreteTable {
 	bt := &ConcreteTable{
-		Columns:     collections.NewOrderedMap[string, column.Column](),
-		BulkActions: make([]action.IConcreteAction, 0),
-		Actions:     make([]action.IConcreteAction, 0),
-		Filters:     collections.NewOrderedMap[string, filter.Filters](),
-		Sort:        make([]Sort, 0),
+		ColumnsMap:     collections.NewOrderedMap[string, column.Column](),
+		BulkActionsArr: make([]action.IConcreteAction, 0),
+		ActionsArr:     make([]action.IConcreteAction, 0),
+		FiltersMap:     collections.NewOrderedMap[string, filter.Filters](),
+		SortArr:        make([]Sort, 0),
 	}
 	bt.SetColumns(schema...)
 	return bt
 }
 
 func (t *ConcreteTable) GetColumns() *collections.OrderedMap[string, column.Column] {
-	return t.Columns
+	return t.ColumnsMap
 }
 
 func (t *ConcreteTable) GetColumnList() []column.Column {
-	return t.Columns.Values()
+	return t.ColumnsMap.Values()
 }
 
 func (t *ConcreteTable) SetColumns(schema ...column.Column) *ConcreteTable {
 	for _, column := range schema {
-		t.Columns.Set(column.GetKey(), column)
+		t.ColumnsMap.Set(column.GetKey(), column)
 	}
 	return t
 }
 
 func (t *ConcreteTable) GetBulkActions() []action.IConcreteAction {
-	return t.BulkActions
+	return t.BulkActionsArr
 }
 
 func (t *ConcreteTable) SetBulkActions(actions ...action.IConcreteAction) *ConcreteTable {
-	t.BulkActions = actions
+	t.BulkActionsArr = actions
 	return t
 }
 
 func (t *ConcreteTable) IsPaginated() bool {
-	return t.Paginate
+	return t.PaginateBool
 }
 
 func (t *ConcreteTable) SetPaginationOptions(options PaginationOptions) *ConcreteTable {
-	t.Pagination = options
+	t.PaginationOptions = options
 	return t
 }
 
 func (t *ConcreteTable) GetPaginationOptions() PaginationOptions {
-	return t.Pagination
+	return t.PaginationOptions
 }
 
 func (t *ConcreteTable) SetPaginate(paginate bool) *ConcreteTable {
-	t.Paginate = paginate
+	t.PaginateBool = paginate
 	return t
 }
 
 func (t *ConcreteTable) GetFilters() *collections.OrderedMap[string, filter.Filters] {
-	return t.Filters
+	return t.FiltersMap
 }
 
 func (t *ConcreteTable) GetFilterList() []filter.Filters {
-	return t.Filters.Values()
+	return t.FiltersMap.Values()
 }
 
 func (t *ConcreteTable) SetFilters(filters ...filter.Filters) *ConcreteTable {
 	for _, filter := range filters {
-		t.Filters.Set(filter.GetField().GetName(), filter)
+		t.FiltersMap.Set(filter.GetField().GetName(), filter)
 	}
 	return t
 }
 
 func (t *ConcreteTable) GetSort() []Sort {
-	return t.Sort
+	return t.SortArr
 }
 
 func (t *ConcreteTable) HasABulkAction() bool {
-	return len(t.BulkActions) > 0
+	return len(t.BulkActionsArr) > 0
 }
 
 func (t *ConcreteTable) GetColumnNames() []string {
@@ -138,11 +138,11 @@ func (t *ConcreteTable) HasOneSearchableField() bool {
 }
 
 func (t *ConcreteTable) GetActions() []action.IConcreteAction {
-	return t.Actions
+	return t.ActionsArr
 }
 
 func (t *ConcreteTable) IsInfiniteScroll() bool {
-	return t.InfiniteScroll
+	return t.InfiniteScrollBool
 }
 
 func (t *ConcreteTable) GetSlug() string {

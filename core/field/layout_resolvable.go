@@ -27,6 +27,6 @@ func (brfl *BaseResolvableFieldLayout[M, Context]) GetColumns(context *context.F
 //	return BaseConcreteFieldLayout{
 //		BaseConcreteField: brfl.BaseResolvableField.Resolve(context, withValidation),
 //		FieldsArr:            fields,
-//		ColumnsArr:           brfl.ColumnsArr.Get(context),
+//		ColumnsMap:           brfl.ColumnsMap.Get(context),
 //	}
 //}
