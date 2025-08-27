@@ -2,6 +2,7 @@ package field
 
 import (
 	"github.com/asosick/iridium/core/context"
+	"github.com/asosick/iridium/core/logger"
 	"github.com/asosick/iridium/core/util"
 )
 
@@ -32,7 +33,11 @@ func (brfl *BaseResolvableFormFieldLayout[M, Context]) Resolve(context *context.
 	for _, field := range brfl.Fields {
 		cpy := field.Copy()
 		cpy.ISetPrefixKey(brfl.Name)
-		fields = append(fields, cpy.Resolve(context, withValidation))
+
+		logger.Warn("LMAOOOOOOOOOOO %v", context.Data)
+		ff := cpy.Resolve(context, withValidation)
+		fields = append(fields, ff)
+		logger.Warn("%v", ff.GetValue())
 	}
 	return BaseConcreteFormFieldLayout{
 		BaseConcreteFormField: brfl.BaseResolvableFormField.Resolve(context, withValidation),

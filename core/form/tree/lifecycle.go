@@ -211,22 +211,24 @@ func (flm *FormLifecycleManager[T]) RunAfterActionLifecycle() error {
 }
 
 // HandleStateUpdate handles live field updates (for reactive/live fields)
-func (flm *FormLifecycleManager[T]) HandleStateUpdate(fieldPath string, newValue []string) error {
-	logger.Warn("Handling state update for field: %s", fieldPath)
+func (flm *FormLifecycleManager[T]) HandleStateUpdate(fieldPath string) error {
+	currentState := flm.Data[fieldPath]
 	if hooks, exists := flm.FieldHooks[fieldPath]; exists && hooks != nil {
 		logger.Warn("Handling state update for field: %s", fieldPath)
 		logger.Warn("Current value: %s", hooks.ResolvableField.GetKey())
+
 		hookfn := hooks.ResolvableField.GetAfterStateUpdated()
 		if hookfn == nil {
 			panic("Nil function")
 		}
-		updatedState, err := hookfn(newValue, flm.FieldCtxBuilder(hooks))
+		updatedState, err := hookfn(currentState, flm.FieldCtxBuilder(hooks))
 		if err != nil {
+			logger.Assert("Error handling state update for field: %s", fieldPath)
 			return err
 		}
 		flm.Data[fieldPath] = updatedState
 	} else {
-		flm.Data[fieldPath] = newValue
+		flm.Data[fieldPath] = currentState
 	}
 	return nil
 }

@@ -2,11 +2,12 @@ package tree
 
 import (
 	"errors"
+	"net/http"
+	"net/url"
+
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/enum"
 	"github.com/asosick/iridium/core/field"
-	"net/http"
-	"net/url"
 )
 
 type FormTree[T any] struct {
@@ -130,6 +131,7 @@ func CreateContext[T any](model *T, w http.ResponseWriter, req *http.Request, da
 			Model:     model,
 			Form:      model,
 			Operation: operation,
+			Data:      data,
 		}
 	}
 
