@@ -67,8 +67,8 @@ func newResolvableAction[Context any](name string) *ResolvableAction[Context] {
 	}
 }
 
-// Setter methods - just one line each using the generic helper
-func (a *ResolvableAction[Context]) SetHandler(
+// Setter methods
+func (a *ResolvableAction[Context]) Handler(
 	f func(ctx *Context),
 ) *ResolvableAction[Context] {
 	a.HandlerFunc = f
@@ -79,42 +79,77 @@ func (a *ResolvableAction[Context]) ISetSlug(value string) {
 	a.slug = value
 }
 
-func (a *ResolvableAction[Context]) SetLabel(value any) *ResolvableAction[Context] {
+func (a *ResolvableAction[Context]) Label(value string) *ResolvableAction[Context] {
 	util.SetFieldValue(&a.label, value)
 	return a
 }
 
-func (a *ResolvableAction[Context]) SetIcon(value any) *ResolvableAction[Context] {
+func (a *ResolvableAction[Context]) LabelFn(value func(context *Context) string) *ResolvableAction[Context] {
+	util.SetFieldValue(&a.label, value)
+	return a
+}
+
+func (a *ResolvableAction[Context]) Icon(value string) *ResolvableAction[Context] {
 	util.SetFieldValue(&a.icon, value)
 	return a
 }
 
-func (a *ResolvableAction[Context]) SetSlug(value string) *ResolvableAction[Context] {
+func (a *ResolvableAction[Context]) IconFn(value func(context *Context) string) *ResolvableAction[Context] {
+	util.SetFieldValue(&a.icon, value)
+	return a
+}
+
+func (a *ResolvableAction[Context]) Slug(value string) *ResolvableAction[Context] {
 	a.slug = value
 	return a
 }
 
-func (a *ResolvableAction[Context]) SetUrl(value any) *ResolvableAction[Context] {
+func (a *ResolvableAction[Context]) Url(value string) *ResolvableAction[Context] {
 	util.SetFieldValue(&a.url, value)
 	return a
 }
 
-func (a *ResolvableAction[Context]) SetConfirmation(value any) *ResolvableAction[Context] {
+func (a *ResolvableAction[Context]) UrlFn(value func(context *Context) string) *ResolvableAction[Context] {
+	util.SetFieldValue(&a.url, value)
+	return a
+}
+
+func (a *ResolvableAction[Context]) Confirmation(value string) *ResolvableAction[Context] {
 	util.SetFieldValue(&a.confirmation, value)
 	return a
 }
 
-func (a *ResolvableAction[Context]) SetStyle(value any) *ResolvableAction[Context] {
+func (a *ResolvableAction[Context]) ConfirmationFn(value func(context *Context) string) *ResolvableAction[Context] {
+	util.SetFieldValue(&a.confirmation, value)
+	return a
+}
+
+func (a *ResolvableAction[Context]) Style(value components.ButtonStyle) *ResolvableAction[Context] {
 	util.SetFieldValue(&a.style, value)
 	return a
 }
 
-func (a *ResolvableAction[Context]) SetVisible(value any) *ResolvableAction[Context] {
+func (a *ResolvableAction[Context]) StyleFn(value func(context *Context) components.ButtonStyle) *ResolvableAction[Context] {
+	util.SetFieldValue(&a.style, value)
+	return a
+}
+
+func (a *ResolvableAction[Context]) Visible(value bool) *ResolvableAction[Context] {
 	util.SetFieldValue(&a.visible, value)
 	return a
 }
 
-func (a *ResolvableAction[Context]) SetRequiresConfirmation(value any) *ResolvableAction[Context] {
+func (a *ResolvableAction[Context]) VisibleFn(value func(context *Context) bool) *ResolvableAction[Context] {
+	util.SetFieldValue(&a.visible, value)
+	return a
+}
+
+func (a *ResolvableAction[Context]) RequiresConfirmation() *ResolvableAction[Context] {
+	util.SetFieldValue(&a.doesRequiresConfirmation, true)
+	return a
+}
+
+func (a *ResolvableAction[Context]) RequiresConfirmationFn(value func(context *Context) bool) *ResolvableAction[Context] {
 	util.SetFieldValue(&a.doesRequiresConfirmation, value)
 	return a
 }
