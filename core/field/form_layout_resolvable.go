@@ -11,6 +11,14 @@ type BaseResolvableFormFieldLayout[M any, Context context.FieldContext[M]] struc
 	Columns util.Resolvable[context.FieldContext[M], map[string]int]
 }
 
+func NewBaseResolvableFormFieldLayout[M any, Context context.FieldContext[M]](name string) *BaseResolvableFormFieldLayout[M, Context] {
+	return &BaseResolvableFormFieldLayout[M, Context]{
+		BaseResolvableFormField: *NewBaseResolvableFormField[M, context.FieldContext[M]](name),
+		Fields:                  make([]ResolvableFormField[context.FieldContext[M]], 0),
+		Columns:                 util.Resolvable[context.FieldContext[M], map[string]int]{StaticValue: map[string]int{}, IsStatic: true},
+	}
+}
+
 func (brfl *BaseResolvableFormFieldLayout[M, Context]) GetFields() []ResolvableFormField[context.FieldContext[M]] {
 	return brfl.Fields
 }
@@ -28,5 +36,19 @@ func (brfl *BaseResolvableFormFieldLayout[M, Context]) Resolve(context *context.
 		BaseConcreteFormField: brfl.BaseResolvableFormField.Resolve(context, withValidation),
 		Fields:                fields,
 		Columns:               brfl.Columns.Get(context),
+	}
+}
+
+func (brfl *BaseResolvableFormFieldLayout[M, field]) Copy() *BaseResolvableFormFieldLayout[M, context.FieldContext[M]] {
+	var fields = make([]ResolvableFormField[context.FieldContext[M]], 0)
+	for _, field := range brfl.Fields {
+		fields = append(fields, field.Copy())
+	}
+
+	// Todo - columns may not copy correctly.
+	return &BaseResolvableFormFieldLayout[M, context.FieldContext[M]]{
+		BaseResolvableFormField: brfl.BaseResolvableFormField.Copy(),
+		Fields:                  fields,
+		Columns:                 brfl.Columns,
 	}
 }

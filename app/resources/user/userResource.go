@@ -201,7 +201,7 @@ func userResourceForm() *UserForm {
 				Required().
 				Live().
 				AfterStateHydrated(
-					func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
+					func(state []string, ctx *FieldContext) ([]string, error) {
 						val, err := ctx.Get("name")
 						if err != nil {
 							return state, nil
@@ -211,39 +211,47 @@ func userResourceForm() *UserForm {
 					},
 				).
 				AfterStateUpdated(
-					func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
+					func(state []string, ctx *FieldContext) ([]string, error) {
 						logger.Warn("state: %v", state)
 						logger.Warn("UPDATED STATE!")
 						ctx.Set("name", state[0])
 						return state, nil
 					},
 				),
-			// FormGrid("personal-info").Schema(
-			//	FormInput("name").DefaultValueArr("Hello!"),
-			//	FormInput("email").LabelFn(func(ctx *FieldContext) string {
-			//		val, err := ctx.Get("name")
-			//		if err != nil {
-			//			return "Joe"
-			//		}
-			//		return val
-			//	}).SetDefaultValueFn(func(ctx *FieldContext) string {
-			//		val, err := ctx.Get("../whatever")
-			//		if err != nil {
-			//			return "Joe"
-			//		}
-			//		return val
-			//	}).SetAfterStateHydratedFn(func(ctx *context.FieldContext[models.User]) []string {
-			//		val, err := ctx.Get("name")
-			//		ctx.Set("name", "whatever lmao")
-			//		if err != nil {
-			//			return []string{"Joe"}
-			//		}
-			//		return []string{val}
-			//	}),
-			//	FormInput("larry").SetDefaultValueFn(func(ctx *context.FieldContext[models.User]) string {
-			//		return "WHHADHAHDS"
-			//	}),
-			// ).SetFixedColumns(2),
+			FormGrid("personal-info").SetFields(
+				FormInput("name").DefaultValue("Hello!"),
+				FormInput("email").LabelFn(
+					func(ctx *FieldContext) string {
+						val, err := ctx.Get("name")
+						if err != nil {
+							return "Joe"
+						}
+						return val
+					},
+				).DefaultValueFn(
+					func(ctx *FieldContext) string {
+						val, err := ctx.Get("../whatever")
+						if err != nil {
+							return "Joe"
+						}
+						return val
+					},
+				).AfterStateHydrated(
+					func(state []string, ctx *FieldContext) ([]string, error) {
+						val, err := ctx.Get("name")
+						ctx.Set("name", "whatever lmao")
+						if err != nil {
+							return []string{"Joe"}, nil
+						}
+						return []string{val}, nil
+					},
+				),
+				FormInput("larry").DefaultValueFn(
+					func(ctx *context.FieldContext[models.User]) string {
+						return "WHHADHAHDS"
+					},
+				),
+			).SetFixedColumns(2),
 		).
 		AfterSave(
 			func(data url.Values, ctx *context.FormSubmitContext[models.User]) error {

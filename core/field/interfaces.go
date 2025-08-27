@@ -1,8 +1,9 @@
 package field
 
 import (
-	"github.com/a-h/templ"
 	"net/http"
+
+	"github.com/a-h/templ"
 )
 
 type ResolvableFieldLayout[Context any] interface {
@@ -42,15 +43,15 @@ type FormField interface {
 type ResolvableField[Context any] interface {
 	GetKey() string
 	Validate(context *Context) (bool, []string, string)
-	//Resolve(context *Context, withValidation bool) Field
-	//Component(context *Context) templ.Component
+	// Resolve(context *Context, withValidation bool) Field
+	// Component(context *Context) templ.Component
 	IGetDefaultValue() []string
 }
 
 type ResolvableFormFieldHooks[Context any] interface {
 	GetAfterStateHydrated() func(state []string, ctx *Context) ([]string, error)
 	GetAfterStateUpdated() func(state []string, ctx *Context) ([]string, error)
-	//GetAfterStateDehydrated() func(state []string, ctx *Context) ([]string, error)
+	// GetAfterStateDehydrated() func(state []string, ctx *Context) ([]string, error)
 }
 
 type ResolvableFormField[Context any] interface {
@@ -58,17 +59,16 @@ type ResolvableFormField[Context any] interface {
 	CopiableField[Context]
 	ResolvableField[Context]
 	Resolve(context *Context, withValidation bool) FormField
-	GetAfterStateHydrated() func(state []string, ctx *Context) ([]string, error)
 	ISetFormRoute(fn func(r *http.Request) (string, error))
 
 	// LiveBool update hooks
-	//AfterStateUpdated(state []string, ctx *Context) ([]string, error)
+	// AfterStateUpdated(state []string, ctx *Context) ([]string, error)
 	//
-	//// Validation preparation hooks
-	////MutateStateForValidation(state []string, ctx *context.FieldContext[T]) ([]string, error)
-	////BeforeStateDehydrated(state []string, ctx *context.FieldContext[T]) ([]string, error)
+	// // Validation preparation hooks
+	// //MutateStateForValidation(state []string, ctx *context.FieldContext[T]) ([]string, error)
+	// //BeforeStateDehydrated(state []string, ctx *context.FieldContext[T]) ([]string, error)
 	//
-	//// Dehydration hooks
-	////DehydrateStateForValidation(state []string, ctx *context.FieldContext[T]) ([]string, error)
-	//AfterStateDehydrated(state []string, ctx *Context) ([]string, error)
+	// // Dehydration hooks
+	// //DehydrateStateForValidation(state []string, ctx *context.FieldContext[T]) ([]string, error)
+	// AfterStateDehydrated(state []string, ctx *Context) ([]string, error)
 }
