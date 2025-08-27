@@ -30,13 +30,13 @@ templ (t *BaseTable) TableContent() {
                                     <div class="flex items-center gap-1" @click={"toggleSort('"+ column.GetLabel() + "')"}>
                                         <span>
                                             <span x-show={"getSortDirection('" + column.GetLabel() +"') === 'asc'"}>
-                                                @utils.Icon("chevron-up")
+                                                @utils.IconStr("chevron-up")
                                             </span>
                                             <span x-show={"getSortDirection('" + column.GetLabel() +"') === 'desc'"}>
-                                                @utils.Icon("chevron-down")
+                                                @utils.IconStr("chevron-down")
                                             </span>
                                             <span x-show={"getSortDirection('" + column.GetLabel() +"') === null"}>
-                                                @utils.Icon("chevrons-up-down")
+                                                @utils.IconStr("chevrons-up-down")
                                             </span>
                                         </span>
                                         {column.GetLabel()}

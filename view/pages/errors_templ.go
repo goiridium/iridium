@@ -11,9 +11,9 @@ import templruntime "github.com/a-h/templ/runtime"
 import "github.com/asosick/iridium/bootstrap"
 
 type ErrorPageData struct {
-	StatusCode  string
-	Title       string
-	Description string
+	StatusCode     string
+	Title          string
+	DescriptionStr string
 }
 
 // Generic error page template that accepts error data
@@ -69,9 +69,9 @@ func ErrorPage(e ErrorPageData) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var4 string
-		templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(e.Description)
+		templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(e.DescriptionStr)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/pages/errors.templ`, Line: 30, Col: 21}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/pages/errors.templ`, Line: 30, Col: 24}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
 		if templ_7745c5c3_Err != nil {
@@ -107,9 +107,9 @@ func NotFoundPage() templ.Component {
 		}
 		ctx = templ.ClearChildren(ctx)
 		comp, err := bootstrap.ResolveTypedView[ErrorPageData](bootstrap.ErrorView, ErrorPageData{
-			StatusCode:  "404",
-			Title:       "Page Not Found",
-			Description: "The page you're looking for doesn't exist or has been moved to another location.",
+			StatusCode:     "404",
+			Title:          "Page Not Found",
+			DescriptionStr: "The page you're looking for doesn't exist or has been moved to another location.",
 		})
 		if err != nil {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<p>Internal Server Error</p>")
@@ -147,9 +147,9 @@ func InternalServerErrorPage() templ.Component {
 		}
 		ctx = templ.ClearChildren(ctx)
 		comp, err := bootstrap.ResolveTypedView[ErrorPageData](bootstrap.ErrorView, ErrorPageData{
-			StatusCode:  "500",
-			Title:       "Internal Server Error",
-			Description: "Something went wrong on our end. Please try again later or contact support if the problem persists.",
+			StatusCode:     "500",
+			Title:          "Internal Server Error",
+			DescriptionStr: "Something went wrong on our end. Please try again later or contact support if the problem persists.",
 		})
 		if err != nil {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<p>Internal Server Error</p>")
@@ -187,9 +187,9 @@ func ForbiddenPage() templ.Component {
 		}
 		ctx = templ.ClearChildren(ctx)
 		comp, err := bootstrap.ResolveTypedView[ErrorPageData](bootstrap.ErrorView, ErrorPageData{
-			StatusCode:  "403",
-			Title:       "Access Forbidden",
-			Description: "You don't have permission to access this resource. Please check your credentials or contact an administrator.",
+			StatusCode:     "403",
+			Title:          "Access Forbidden",
+			DescriptionStr: "You don't have permission to access this resource. Please check your credentials or contact an administrator.",
 		})
 		if err != nil {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<p>Internal Server Error</p>")
@@ -227,9 +227,9 @@ func UnauthorizedPage() templ.Component {
 		}
 		ctx = templ.ClearChildren(ctx)
 		comp, err := bootstrap.ResolveTypedView[ErrorPageData](bootstrap.ErrorView, ErrorPageData{
-			StatusCode:  "401",
-			Title:       "Unauthorized",
-			Description: "You need to be logged in to access this page. Please sign in and try again.",
+			StatusCode:     "401",
+			Title:          "Unauthorized",
+			DescriptionStr: "You need to be logged in to access this page. Please sign in and try again.",
 		})
 		if err != nil {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<p>Internal Server Error</p>")
@@ -267,9 +267,9 @@ func BadRequestPage() templ.Component {
 		}
 		ctx = templ.ClearChildren(ctx)
 		comp, err := bootstrap.ResolveTypedView[ErrorPageData](bootstrap.ErrorView, ErrorPageData{
-			StatusCode:  "400",
-			Title:       "Bad Request",
-			Description: "The request could not be understood or was missing required parameters. Please check your input and try again.",
+			StatusCode:     "400",
+			Title:          "Bad Request",
+			DescriptionStr: "The request could not be understood or was missing required parameters. Please check your input and try again.",
 		})
 		if err != nil {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "<p>Internal Server Error</p>")
@@ -307,9 +307,9 @@ func ServiceUnavailablePage() templ.Component {
 		}
 		ctx = templ.ClearChildren(ctx)
 		comp, err := bootstrap.ResolveTypedView[ErrorPageData](bootstrap.ErrorView, ErrorPageData{
-			StatusCode:  "503",
-			Title:       "Service Unavailable",
-			Description: "The service is temporarily unavailable due to maintenance or high load. Please try again in a few minutes.",
+			StatusCode:     "503",
+			Title:          "Service Unavailable",
+			DescriptionStr: "The service is temporarily unavailable due to maintenance or high load. Please try again in a few minutes.",
 		})
 		if err != nil {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<p>Internal Server Error</p>")

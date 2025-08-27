@@ -38,9 +38,9 @@ func RegisterFormResolvers[T any]() {
 				}
 
 				return form.FormInstance{
-					Fields:        fields,
-					SubmitRoute:   submitRoute,
-					SubmitVisible: submitVisible,
+					FieldsArr:         fields,
+					SubmitRouteStr:    submitRoute,
+					SubmitVisibleBool: submitVisible,
 				}, nil
 			}), nil
 		})
@@ -65,9 +65,9 @@ func RegisterFormResolvers[T any]() {
 				}
 
 				return form.FormInstance{
-					Fields:        fields,
-					SubmitRoute:   submitRoute,
-					SubmitVisible: submitVisible,
+					FieldsArr:         fields,
+					SubmitRouteStr:    submitRoute,
+					SubmitVisibleBool: submitVisible,
 				}, nil
 			}), nil
 		})
@@ -89,9 +89,9 @@ func RegisterFormResolvers[T any]() {
 				if !passed {
 					submitVisible := v.Operation != enum.FormOperationView
 					return form.FormInstance{
-						Fields:        fields,
-						SubmitRoute:   submitRoute,
-						SubmitVisible: submitVisible,
+						FieldsArr:         fields,
+						SubmitRouteStr:    submitRoute,
+						SubmitVisibleBool: submitVisible,
 					}, nil
 				}
 

@@ -91,7 +91,7 @@ templ ResourceTopbarLink(p *panel.Panel) {
                     <button @mouseover="open = true" class="flex h-full items-center gap-1.5"
                         :style={"currentPath === '" + p.GetPath() + resource.GetSlug() + "' ? 'background-color: var(--sidebar-primary); color: var(--primary-foreground);' : ''"}
                         >
-                        @utils.Icon(resource.GetIcon(), utils.IconProps{Size: "sm"})
+                        @utils.IconStr(resource.GetIcon(), utils.IconProps{Size: "sm"})
                         <span>{resource.GetName()}</span>
                         <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
@@ -133,7 +133,7 @@ templ ResourceTopbarLink(p *panel.Panel) {
                        hx-boost="true" hx-push-url="true" hx-target="#content" hx-swap="innerHTML"
                         @click={"currentPath = '" + p.GetPath() + resource.GetSlug() + "'"}
                         >
-                        @utils.Icon(resource.GetIcon(), utils.IconProps{Size: "sm"})
+                        @utils.IconStr(resource.GetIcon(), utils.IconProps{Size: "sm"})
                         <span>{resource.GetName()}</span>
                     </a>
                 </li>
@@ -152,7 +152,7 @@ templ PageTopbarLink(pages []page.IResolvablePanelPage) {
                    hx-boost="true" hx-push-url="true" hx-target="#content" hx-swap="innerHTML"
                      @click={"currentPath = '" + page.GetSlug() + "'"}
                      >
-                    @utils.Icon(page.GetIcon(), utils.IconProps{Size: "sm"})
+                    @utils.IconStr(page.GetIcon(), utils.IconProps{Size: "sm"})
                     <span>{page.GetName()}</span>
                 </a>
             </li>

@@ -29,7 +29,7 @@ func NewAppointmentResource() AppointmentResource {
 			columns.NewTextColumn[Appointment]("ID").SetSearchable(true).SetSortable(true),
 			columns.NewTextColumn[Appointment]("NameStr"),
 		))
-	//SetForm(*form.NewForm[Appointment]().SetFields(
+	//SetForm(*form.NewForm[Appointment]().Schema(
 	//	components.NewFormInput[Appointment]("ID"),
 	//	components.NewFormInput[Appointment]("NameStr").Rules(rules.In[Appointment]([]string{"Larry"})),
 	//	components.NewFormInput[Appointment]("City"),

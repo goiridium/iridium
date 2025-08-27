@@ -12,17 +12,17 @@ templ (cpw *CRUDPageWrapper) Component(){
             <header class="flex flex-row items-center justify-between">
                 <div class="flex flex-col ">
                     <h1 class="text-2xl font-bold tracking-tight sm:text-lg md:text-xl">{cpw.Name}</h1>
-                    <p class="text-sm text-muted-foreground">{cpw.Description}</p>
+                    <p class="text-sm text-muted-foreground">{cpw.DescriptionStr}</p>
                 </div>
                 <div class="flex gap-2">
-                    for _, action := range cpw.HeaderActions {
+                    for _, action := range cpw.HeaderActionsArr {
                         @action.Component()
                     }
                 </div>
             </header>
             <section class="grid grid-cols-1 lg:grid-cols-1 gap-4 mt-8">
                 <div class="flex flex-col gap-4">
-                    for _, w := range cpw.HeaderWidgets {
+                    for _, w := range cpw.HeaderWidgetsArr {
                         @w.Component()
                     }
                 </div>

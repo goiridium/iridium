@@ -7,9 +7,9 @@ import (
 
 type ConcretePanelPage struct {
 	BasePage
-	Description    string
-	HasBreadCrumbs bool
-	HeaderActions  []action.IConcreteAction
-	Icon           string
-	HeaderWidgets  []widget.IConcreteWidget
+	DescriptionStr     string
+	HasBreadCrumbsBool bool
+	HeaderActionsArr   []action.IConcreteAction
+	IconStr            string
+	HeaderWidgetsArr   []widget.IConcreteWidget
 }

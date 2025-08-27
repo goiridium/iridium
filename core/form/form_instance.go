@@ -8,9 +8,9 @@ import (
 )
 
 type FormInstance struct {
-	Fields        []field.Field
-	SubmitRoute   string
-	SubmitVisible bool
+	FieldsArr         []field.Field
+	SubmitRouteStr    string
+	SubmitVisibleBool bool
 }
 
 func (fi *FormInstance) Component() templ.Component {
