@@ -26,7 +26,7 @@ func NewTableWidget() *table2.ResolvableTableWidget[models.User] {
 
 func UserResourceTable() *UserTable {
 	driver := drivers.NewGormDriver[models.User](database.DB)
-	return Table("users").SetDriver(driver).Columns(
+	return Table("users").Driver(driver).Columns(
 		TextColumn("ID").Searchable().Sortable(),
 		TextColumn("NameStr").State(func(ctx *TableCellContext) string {
 			return ctx.Model.Name + " " + ctx.Model.Email
