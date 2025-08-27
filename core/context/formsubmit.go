@@ -7,10 +7,8 @@ import (
 
 type FormSubmitContext[M any] struct {
 	Context
-	Model      M
-	Form       M
-	FieldNames []string
-	Operation  enum.FormOperation
+	Model     *M
+	Operation enum.FormOperation
 }
 
 func NewFormSubmitContext[M any](request *http.Request, writer http.ResponseWriter) *FormSubmitContext[M] {

@@ -1,6 +1,7 @@
 package logger
 
 import (
+	"fmt"
 	"log"
 	"sync/atomic"
 )
@@ -65,3 +66,9 @@ func Debug(msg string, args ...any) { Log.Debug(msg, args...) }
 func Info(msg string, args ...any)  { Log.Info(msg, args...) }
 func Warn(msg string, args ...any)  { Log.Warn(msg, args...) }
 func Error(msg string, args ...any) { Log.Error(msg, args...) }
+func Assert(msg string, args ...any) {
+	// TODO - Allow toggleable via env
+	if true {
+		panic(fmt.Sprintf("[ASSERT FAILED]"+msg, args...))
+	}
+}
