@@ -69,7 +69,7 @@ func NewUserResource() UserResource {
 func UserResourceTable() *UserTable {
 	return Table("users").SetColumns(
 		TextColumn("ID").SetSearchable(true).SetSortable(true),
-		TextColumn("NameStr").SetState(func(ctx *TableCellContext) string {
+		TextColumn("Name").SetState(func(ctx *TableCellContext) string {
 			return ctx.Model.Name + " " + ctx.Model.Email
 		}).SetSortable(true).SetSearchable(true),
 		TextColumn("Email").SetSortable(true).SetSearchable(true),
