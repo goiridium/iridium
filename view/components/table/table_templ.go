@@ -43,7 +43,7 @@ func (t *BaseTable) Component() templ.Component {
 				}
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</div><div class=\"border\"><!-- Filters and Search Row --><div class=\"flex justify-between items-center px-2 py-2 border-b\"><div class=\"flex items-center gap-2\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</div><div class=\"border\"><!-- FiltersMap and Search Row --><div class=\"flex justify-between items-center px-2 py-2 border-b\"><div class=\"flex items-center gap-2\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

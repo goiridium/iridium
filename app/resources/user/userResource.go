@@ -74,16 +74,16 @@ func UserResourceTable() *UserTable {
 		}).Sortable().Searchable(),
 		TextColumn("Email").Sortable().Searchable(),
 		//columns.NewBooleanColumn("Active")
-	).SetBulkActions(
+	).BulkActions(
 		RecordAction("Joe"),
-	).SetFilters(
+	).Filters(
 		filters.NewFilter("email").SetQuery(func(query *gorm.DB, ctx filter.FilterQueryContext) {
 			query.Where("email LIKE ?", "%"+ctx.Value+"%")
 		}).SetPinned(true),
 		filters.NewTabFilter("hello").SetAboveTable(true).SetQuery(func(query *gorm.DB, ctx filter.FilterQueryContext) {
 			query.Where("name LIKE ?", "%"+ctx.Value+"%")
 		}),
-	).SetActions(
+	).Actions(
 		RecordAction("Joe").SetLabel("Joe").SetHandler(func(ctx *RecordActionContext) {
 			notification.Notify(ctx.Writer, notification.NewNotification("Success").SetType(notification.Danger).SetPosition(notification.BottomLeft))
 		}).SetStyle(components.ButtonStyleDestructive).SetIcon("users"),
@@ -182,11 +182,11 @@ func userResourceForm() *UserForm {
 //columns.NewBooleanColumn("Active").SearchableBool(false),
 //).SetPaginationOptions(table.PaginationOptions{
 //PerPage: 15,
-//}).SetFilters(
+//}).FiltersMap(
 //filters.NewFilter("email").SetQuery(func(query *gorm.DB, ctx table.FilterQueryContext) {
 //	query.Where("email LIKE ?", "%"+ctx.ValueStr+"%")
 //}).SetPinned(true),
 ////filters.NewSelectFilter("HiThere!"),
-//).SetBulkActions(
+//).BulkActionsArr(
 //action.NewResolvableAction[models.User]("Joe"),
 //),

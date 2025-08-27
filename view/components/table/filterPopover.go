@@ -14,7 +14,7 @@ type FilterPopover struct {
 //	}
 //}
 //
-//func (p *FilterPopover) SetFilters(filters []filter.Filters) *FilterPopover {
+//func (p *FilterPopover) FiltersMap(filters []filter.FiltersMap) *FilterPopover {
 //	var filterFields []field.FormField
 //	for _, filter := range filters {
 //		field := filter.GetField()
