@@ -23,19 +23,19 @@ func NewAppointmentResource() AppointmentResource {
 	appointments := GenerateMockAppointments()
 	arrayDriver := drivers.NewArrayDriver[Appointment](appointments)
 	r := resource.NewResource[Appointment]("Appointments").
-		SetDriver(arrayDriver).
-		SetIcon("calendar").
-		SetTable(*table.NewTable[Appointment]("appointments").Columns(
+		Driver(arrayDriver).
+		Icon("calendar").
+		Table(*table.NewTable[Appointment]("appointments").Columns(
 			columns.NewTextColumn[Appointment]("ID").Searchable().Sortable(),
 			columns.NewTextColumn[Appointment]("NameStr"),
 		))
-	//SetForm(*form.NewForm[Appointment]().Schema(
+	//Form(*form.NewForm[Appointment]().Schema(
 	//	components.NewFormInput[Appointment]("ID"),
 	//	components.NewFormInput[Appointment]("NameStr").Rules(rules.In[Appointment]([]string{"Larry"})),
 	//	components.NewFormInput[Appointment]("City"),
 	//	components.NewFormInput[Appointment]("Location"),
 	//))
-	r.SetPages(r.NewListPage(), r.NewViewPage(), r.NewCreatePage(), r.NewEditPage())
+	r.Pages(r.NewListPage(), r.NewViewPage(), r.NewCreatePage(), r.NewEditPage())
 	return r
 }
 
