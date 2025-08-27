@@ -12,7 +12,6 @@ import (
 	"github.com/asosick/iridium/core/resource"
 	"github.com/asosick/iridium/core/table"
 	"github.com/asosick/iridium/view/components/columns"
-
 	//"github.com/asosick/iridium/view/components/filters"
 )
 
@@ -62,9 +61,7 @@ func Form() *form.ResolvableForm[models.User] {
 
 func init() {
 	defaults.RegisterTableResolvers[models.User]()
-
 	defaults.RegisterFormResolvers[models.User]()
-
 	defaults.RegisterFormPageResolver[models.User]()
 	defaults.RegisterTablePageResolver[models.User]()
 }
