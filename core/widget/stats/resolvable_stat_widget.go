@@ -57,7 +57,7 @@ type ResolvableStat struct {
 	Name        string
 	Title       util.Resolvable[context.WidgetContext, string]
 	Description util.Resolvable[context.WidgetContext, string]
-	Icon        util.Resolvable[context.WidgetContext, icon.Icon]
+	Icon        util.Resolvable[context.WidgetContext, *icon.Icon]
 }
 
 func NewResolvableStat(name string) *ResolvableStat {

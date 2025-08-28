@@ -18,7 +18,7 @@ type ConcreteStat struct {
 	Name        string
 	Title       string
 	Description string
-	Icon        icon.Icon
+	Icon        *icon.Icon
 }
 
 func (csw *ConcreteStatWidget) Component() templ.Component {
