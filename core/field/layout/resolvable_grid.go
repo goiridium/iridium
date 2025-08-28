@@ -66,11 +66,7 @@ func (rg *ResolvableGrid[M, Context]) ISetFormRoute(fn func(r *http.Request) (st
 }
 
 func (rg *ResolvableGrid[M, Context]) ISetPrefixKey(value string) {
-
 	rg.Name = value + "+" + rg.Name
-	for _, field := range rg.Fields {
-		field.ISetPrefixKey(rg.Name)
-	}
 }
 
 // Other
