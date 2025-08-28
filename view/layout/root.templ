@@ -1,17 +1,17 @@
 package layout
 
-templ Root(){
-    <!DOCTYPE html>
-    <html lang="en" class="dark">
-    <head>
-        <title>Iridium</title>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <script type="module" src="/static/assets/js/iridium.js"></script>
-        <link rel="stylesheet" href="/static/assets/css/core.css">
-        <link rel="stylesheet" href="/static/assets/css/style.css">
-        <link rel="stylesheet" href="/static/assets/css/flatpickr-custom.css">
-        <script>
+templ Root() {
+	<!DOCTYPE html>
+	<html lang="en" class="dark">
+		<head>
+			<title>Iridium</title>
+			<meta charset="UTF-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+			<script type="module" src="/static/assets/js/iridium.js"></script>
+			<link rel="stylesheet" href="/static/assets/css/core.css"/>
+			<link rel="stylesheet" href="/static/assets/css/style.css"/>
+			<link rel="stylesheet" href="/static/assets/css/flatpickr-custom.css"/>
+			<script>
             document.addEventListener('DOMContentLoaded', function() {
                 htmx.config.defaultSwapStyle = 'scroll:top';
                 htmx.config.scrollBehavior = 'smooth';
@@ -21,7 +21,7 @@ templ Root(){
                 window.lucide.createIcons({ icons: window.lucide.icons });
             });
         </script>
-        <script type="speculationrules">
+			<script type="speculationrules">
         {
           "prefetch": [
             { "where": { "selector_matches": "a[hx-boost='true']" } },
@@ -30,7 +30,7 @@ templ Root(){
           ]
         }
         </script>
-        <script>
+			<script>
             document.addEventListener('DOMContentLoaded', function() {
                 // Initialize theme from localStorage or default to dark
                 const storedTheme = localStorage.getItem('theme') || 'light';
@@ -45,10 +45,9 @@ templ Root(){
                 };
             });
         </script>
-    </head>
-    <body>
-        {children...}
-    </body>
-
-    </html>
+		</head>
+		<body>
+			{ children... }
+		</body>
+	</html>
 }

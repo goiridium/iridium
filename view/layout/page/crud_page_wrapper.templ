@@ -2,35 +2,33 @@ package page
 
 import "github.com/asosick/iridium/core/page"
 
-type CRUDPageWrapper struct{
-    page.ConcretePanelPage
+type CRUDPageWrapper struct {
+	page.ConcretePanelPage
 }
 
-templ (cpw *CRUDPageWrapper) Component(){
-    <div class="pl-6 pr-6">
-        <div class={"max-w-screen-xxl mx-auto"}>
-            <header class="flex flex-row items-center justify-between">
-                <div class="flex flex-col ">
-                    <h1 class="text-2xl font-bold tracking-tight sm:text-lg md:text-xl">{cpw.Name}</h1>
-                    <p class="text-sm text-muted-foreground">{cpw.DescriptionStr}</p>
-                </div>
-                <div class="flex gap-2">
-                    for _, action := range cpw.HeaderActionsArr {
-                        @action.Component()
-                    }
-                </div>
-            </header>
-            <section class="grid grid-cols-1 lg:grid-cols-1 gap-4 mt-8">
-                <div class="flex flex-col gap-4">
-                    for _, w := range cpw.HeaderWidgetsArr {
-                        @w.Component()
-                    }
-                </div>
-                {children...}
-                <div class="flex flex-col gap-4">
-
-                </div>
-            </section>
-        </div>
-    </div>
+templ (cpw *CRUDPageWrapper) Component() {
+	<div class="pl-6 pr-6">
+		<div class={ "max-w-screen-xxl mx-auto" }>
+			<header class="flex flex-row items-center justify-between">
+				<div class="flex flex-col ">
+					<h1 class="text-2xl font-bold tracking-tight sm:text-lg md:text-xl">{ cpw.Name }</h1>
+					<p class="text-sm text-muted-foreground">{ cpw.DescriptionStr }</p>
+				</div>
+				<div class="flex gap-2">
+					for _, action := range cpw.HeaderActionsArr {
+						@action.Component()
+					}
+				</div>
+			</header>
+			<section class="grid grid-cols-1 lg:grid-cols-1 gap-4 mt-8">
+				<div class="flex flex-col gap-4">
+					for _, w := range cpw.HeaderWidgetsArr {
+						@w.Component()
+					}
+				</div>
+				{ children... }
+				<div class="flex flex-col gap-4"></div>
+			</section>
+		</div>
+	</div>
 }

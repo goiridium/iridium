@@ -3,9 +3,10 @@ package table
 import "github.com/asosick/iridium/core/field/components"
 import "github.com/asosick/iridium-icons/icon/icons"
 
-templ (t *BaseTable) Component(){
-    <div id="table"
-        x-data="{
+templ (t *BaseTable) Component() {
+	<div
+		id="table"
+		x-data="{
             // State properties
             selectedRows: [],
             rowIds: [],
@@ -329,52 +330,48 @@ templ (t *BaseTable) Component(){
                 return formData;
             }
         }"
-
-    >
-        <div class="flex items-center gap-2 mb-1">
-         for _, filter := range t.Schema.GetFilterList() {
-            if filter.IsAboveTable() {
-                @filter.GetField().Component()
-            }
-        }
-        </div>
-        <div  class="border">
-            <!-- FiltersMap and Search Row -->
-            <div class="flex justify-between items-center px-2 py-2 border-b">
-                <div class="flex items-center gap-2">
-                    if t.Schema.GetFilterList() != nil {
-                       //@NewFilterPopover("filters").SetFilters(t.Schema.GetFilterList()).Component()
-                    }
-                    for _, filter := range t.Schema.GetFilterList() {
-                        if filter.IsPinned() {
-                            @filter.GetField().Component()
-                        }
-                    }
-                </div>
-
-                if t.Schema.HasOneSearchableField() {
-                    @components.NewConcreteInput("Search").
-                        SetPrefixIcon(icons.Search).
-                        SetInline(true).
-                        SetAttributes(map[string]any{
-                            "x-model": "search",
-                            "@input" : "setSearch($event.target.value)",
-                        }).
-                        Component()
-                }
-            </div>
-
-            <!-- Bulk ActionsArr Row -->
-            if t.Schema.GetBulkActions() != nil {
-                <div class="flex items-center gap-2 px-4 py-2 border-b" x-show="selectedRows.length > 0">
-                    for _, action := range t.Schema.GetBulkActions() {
-                        @action.Component()
-                    }
-                </div>
-            }
-
-            <!-- Table -->
-            @t.TableContent()
-        </div>
-    </div>
+	>
+		<div class="flex items-center gap-2 mb-1">
+			for _, filter := range t.Schema.GetFilterList() {
+				if filter.IsAboveTable() {
+					@filter.GetField().Component()
+				}
+			}
+		</div>
+		<div class="border">
+			<!-- FiltersMap and Search Row -->
+			<div class="flex justify-between items-center px-2 py-2 border-b">
+				<div class="flex items-center gap-2">
+					if t.Schema.GetFilterList() != nil {
+						//@NewFilterPopover("filters").SetFilters(t.Schema.GetFilterList()).Component()
+					}
+					for _, filter := range t.Schema.GetFilterList() {
+						if filter.IsPinned() {
+							@filter.GetField().Component()
+						}
+					}
+				</div>
+				if t.Schema.HasOneSearchableField() {
+					@components.NewConcreteInput("Search").
+						SetPrefixIcon(icons.Search).
+						SetInline(true).
+						SetAttributes(map[string]any{
+							"x-model": "search",
+							"@input":  "setSearch($event.target.value)",
+						}).
+						Component()
+				}
+			</div>
+			<!-- Bulk ActionsArr Row -->
+			if t.Schema.GetBulkActions() != nil {
+				<div class="flex items-center gap-2 px-4 py-2 border-b" x-show="selectedRows.length > 0">
+					for _, action := range t.Schema.GetBulkActions() {
+						@action.Component()
+					}
+				</div>
+			}
+			<!-- Table -->
+			@t.TableContent()
+		</div>
+	</div>
 }

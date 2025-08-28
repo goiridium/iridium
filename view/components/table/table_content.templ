@@ -7,116 +7,115 @@ import "fmt"
 import "github.com/asosick/iridium-icons/icon/icons"
 
 templ (t *BaseTable) TableContent() {
-    <div id="table-content" class={t.getTableStyles()} x-init="clearRowIds();" x-data="{loading : false}">
-        <div class="flex-1 overflow-auto">
-            <table class="table table-fixed w-full">
-                <thead class="sticky top-0 z-10" style="background-color: var(--background);">
-                    <tr>
-                        if t.Schema.HasABulkAction() {
-                            <th @click.stop class="w-6">
-                                @fields.NewSwitch("id").
-                                    SetLabel("").
-                                    SetCheckBox(true).
-                                    SetAttributes(map[string]any{
-                                        "@change" : "toggleSelectAllVisibleRows()",
-                                        ":checked" : "isAllVisibleRowsSelected()",
-                                    }).
-                                    Component()
-                            </th>
-                        }
-                        for _, column := range t.Schema.GetColumnList() {
-                            <th class="cursor-pointer">
-                                if column.GetSortable() {
-                                    <div class="flex items-center gap-1" @click={"toggleSort('"+ column.GetLabel() + "')"}>
-                                        <span>
-                                            <span x-show={"getSortDirection('" + column.GetLabel() +"') === 'asc'"}>
-                                                @icons.ChevronUp.Component()
-                                            </span>
-                                            <span x-show={"getSortDirection('" + column.GetLabel() +"') === 'desc'"}>
-                                                @icons.ChevronDown.Component()
-                                            </span>
-                                            <span x-show={"getSortDirection('" + column.GetLabel() +"') === null"}>
-                                                @icons.ChevronsUpDown.Component()
-                                            </span>
-                                        </span>
-                                        {column.GetLabel()}
-                                    </div>
-                                } else {
-                                    {column.GetLabel()}
-                                }
-                            </th>
-                        }
-                        if len(t.Schema.GetActions()) != 0 {
-                            <th></th>
-                        }
-                    </tr>
-                </thead>
-                <tbody>
-                    @t.TableRow()
-                    <tr x-show="loading" class="animate-pulse text-center">
-                        <td class="py-4 w-full">
-                            Loading more...
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-        if t.Schema.IsInfiniteScroll() == false {
-            <div class="flex justify-between items-center px-2 py-2 border-t">
-                <div class="text-sm text-gray-600">
-                    Total: {strconv.Itoa(int(t.Data.Count))} records
-                </div>
-                <div>
-                    @Paginator(NewPaginationInfo(t.Data.Page, t.Data.Count, int64(t.Data.Limit), "/admin/users/table", "#table-content"))
-                </div>
-            </div>
-        }
-    </div>
+	<div id="table-content" class={ t.getTableStyles() } x-init="clearRowIds();" x-data="{loading : false}">
+		<div class="flex-1 overflow-auto">
+			<table class="table table-fixed w-full">
+				<thead class="sticky top-0 z-10" style="background-color: var(--background);">
+					<tr>
+						if t.Schema.HasABulkAction() {
+							<th @click.stop class="w-6">
+								@fields.NewSwitch("id").
+									SetLabel("").
+									SetCheckBox(true).
+									SetAttributes(map[string]any{
+										"@change":  "toggleSelectAllVisibleRows()",
+										":checked": "isAllVisibleRowsSelected()",
+									}).
+									Component()
+							</th>
+						}
+						for _, column := range t.Schema.GetColumnList() {
+							<th class="cursor-pointer">
+								if column.GetSortable() {
+									<div class="flex items-center gap-1" @click={ "toggleSort('" + column.GetLabel() + "')" }>
+										<span>
+											<span x-show={ "getSortDirection('" + column.GetLabel() + "') === 'asc'" }>
+												@icons.ChevronUp.Component()
+											</span>
+											<span x-show={ "getSortDirection('" + column.GetLabel() + "') === 'desc'" }>
+												@icons.ChevronDown.Component()
+											</span>
+											<span x-show={ "getSortDirection('" + column.GetLabel() + "') === null" }>
+												@icons.ChevronsUpDown.Component()
+											</span>
+										</span>
+										{ column.GetLabel() }
+									</div>
+								} else {
+									{ column.GetLabel() }
+								}
+							</th>
+						}
+						if len(t.Schema.GetActions()) != 0 {
+							<th></th>
+						}
+					</tr>
+				</thead>
+				<tbody>
+					@t.TableRow()
+					<tr x-show="loading" class="animate-pulse text-center">
+						<td class="py-4 w-full">
+							Loading more...
+						</td>
+					</tr>
+				</tbody>
+			</table>
+		</div>
+		if t.Schema.IsInfiniteScroll() == false {
+			<div class="flex justify-between items-center px-2 py-2 border-t">
+				<div class="text-sm text-gray-600">
+					Total: { strconv.Itoa(int(t.Data.Count)) } records
+				</div>
+				<div>
+					@Paginator(NewPaginationInfo(t.Data.Page, t.Data.Count, int64(t.Data.Limit), "/admin/users/table", "#table-content"))
+				</div>
+			</div>
+		}
+	</div>
 }
 
-func (t *BaseTable) getTableStyles() string{
-    if t.Schema.IsInfiniteScroll() {
-        return "flex flex-col h-[calc(70vh-200px)]"
-    } else {
-        return "flex flex-col"
-    }
+func (t *BaseTable) getTableStyles() string {
+	if t.Schema.IsInfiniteScroll() {
+		return "flex flex-col h-[calc(70vh-200px)]"
+	} else {
+		return "flex flex-col"
+	}
 }
 
 templ (t *BaseTable) TableRowContent(row driver.ListQueryResultRow, index int) {
-    if t.Schema.HasABulkAction() {
-        <td @click.stop>
-            @fields.NewSwitch("id").
-                SetLabel("").
-                SetCheckBox(true).
-                SetAttributes(map[string]any{
-                    ":checked" : "isRowSelected('"+ row.ID + "')",
-                    "@change" : "toggleRowSelection('"+ row.ID + "')",
-                }).
-                Component()
-        </td>
-    }
-    for i, column := range t.Schema.GetColumnList() {
-        if i < len(row.Data) {
-            @column.Component(row.Data[i])
-        }
-    }
-    if len(t.Schema.GetActions()) > 0 {
-        <td @click.stop class="text-right">
-            <div class="flex justify-end gap-2">
-                for _, action := range t.Schema.GetActions(){
-                    @action.Component()
-                }
-            </div>
-        </td>
-    }
-
+	if t.Schema.HasABulkAction() {
+		<td @click.stop>
+			@fields.NewSwitch("id").
+				SetLabel("").
+				SetCheckBox(true).
+				SetAttributes(map[string]any{
+					":checked": "isRowSelected('" + row.ID + "')",
+					"@change":  "toggleRowSelection('" + row.ID + "')",
+				}).
+				Component()
+		</td>
+	}
+	for i, column := range t.Schema.GetColumnList() {
+		if i < len(row.Data) {
+			@column.Component(row.Data[i])
+		}
+	}
+	if len(t.Schema.GetActions()) > 0 {
+		<td @click.stop class="text-right">
+			<div class="flex justify-end gap-2">
+				for _, action := range t.Schema.GetActions() {
+					@action.Component()
+				}
+			</div>
+		</td>
+	}
 }
 
-templ (t *BaseTable) TableRow(){
-    for index, row := range t.Data.Rows {
-        if t.Schema.IsInfiniteScroll() && index == (t.Data.Limit - 1) {
-            <tr
-                x-init={fmt.Sprintf(`
+templ (t *BaseTable) TableRow() {
+	for index, row := range t.Data.Rows {
+		if t.Schema.IsInfiniteScroll() && index == (t.Data.Limit - 1) {
+			<tr
+				x-init={ fmt.Sprintf(`
                     addRowId('%s');
                   
                     $el.setAttribute('hx-get', '/admin/users/table/row' + getInfiniteScrollParams(%d));
@@ -126,22 +125,22 @@ templ (t *BaseTable) TableRow(){
                     $el.addEventListener('htmx:afterSwap', () => loading = false);
                     htmx.process($el);
 
-                `, row.ID, t.Data.Page + 1)}
-            >
-                @t.TableRowContent(row, index)
-            </tr>
-        } else {
-            <tr
-                hx-trigger="click"
-                hx-get={ctx.Value("panelPath").(string) + t.Schema.GetSlug() + "/" + row.ID + "/view"}
-                hx-push-url="true"
-                hx-target="#content"
-                hx-swap="innerHTML"
-                class="cursor-pointer"
-                x-init={"addRowId('"+ row.ID + "')"}
-            >
-                @t.TableRowContent(row, index)
-            </tr>
-        }
-    }
+                `, row.ID, t.Data.Page + 1) }
+			>
+				@t.TableRowContent(row, index)
+			</tr>
+		} else {
+			<tr
+				hx-trigger="click"
+				hx-get={ ctx.Value("panelPath").(string) + t.Schema.GetSlug() + "/" + row.ID + "/view" }
+				hx-push-url="true"
+				hx-target="#content"
+				hx-swap="innerHTML"
+				class="cursor-pointer"
+				x-init={ "addRowId('" + row.ID + "')" }
+			>
+				@t.TableRowContent(row, index)
+			</tr>
+		}
+	}
 }

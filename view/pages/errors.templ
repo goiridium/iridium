@@ -3,11 +3,10 @@ package pages
 import "github.com/asosick/iridium/bootstrap"
 
 type ErrorPageData struct {
-	StatusCode  string
+	StatusCode     string
 	TitleStr       string
 	DescriptionStr string
 }
-
 
 // Generic error page template that accepts error data
 templ ErrorPage(e ErrorPageData) {
@@ -19,7 +18,6 @@ templ ErrorPage(e ErrorPageData) {
 					{ e.StatusCode }
 				</h1>
 			</div>
-
 			<!-- Main Content -->
 			<div class="space-y-6">
 				<div class="space-y-3">
@@ -31,7 +29,6 @@ templ ErrorPage(e ErrorPageData) {
 					</p>
 				</div>
 			</div>
-
 			<!-- Subtle Grid Background -->
 			<div class="absolute inset-0 opacity-5 dark:opacity-10" style="background-image: radial-gradient(circle, currentColor 1px, transparent 1px); background-size: 20px 20px;"></div>
 		</div>
@@ -39,73 +36,79 @@ templ ErrorPage(e ErrorPageData) {
 }
 
 templ NotFoundPage() {
-    {{ comp, err := bootstrap.ResolveTypedView[ErrorPageData](bootstrap.ErrorView, ErrorPageData{
-    		StatusCode:  "404",
-    		TitleStr:       "Page Not Found",
-    		DescriptionStr: "The page you're looking for doesn't exist or has been moved to another location.",
-    })}}
-    if err != nil {
-        <p>Internal Server Error</p>
-    }
-    @comp
+	{{comp, err := bootstrap.ResolveTypedView[ErrorPageData](bootstrap.ErrorView, ErrorPageData{
+	StatusCode:     "404",
+	TitleStr:       "Page Not Found",
+	DescriptionStr: "The page you're looking for doesn't exist or has been moved to another location.",
+})
+	}}
+	if err != nil {
+		<p>Internal Server Error</p>
+	}
+	@comp
 }
 
 templ InternalServerErrorPage() {
-    {{ comp, err := bootstrap.ResolveTypedView[ErrorPageData](bootstrap.ErrorView, ErrorPageData{
-		StatusCode:  "500",
-		TitleStr:       "Internal Server Error",
-		DescriptionStr: "Something went wrong on our end. Please try again later or contact support if the problem persists.",
-    })}}
-    if err != nil {
-        <p>Internal Server Error</p>
-    }
-    @comp
+	{{comp, err := bootstrap.ResolveTypedView[ErrorPageData](bootstrap.ErrorView, ErrorPageData{
+	StatusCode:     "500",
+	TitleStr:       "Internal Server Error",
+	DescriptionStr: "Something went wrong on our end. Please try again later or contact support if the problem persists.",
+})
+	}}
+	if err != nil {
+		<p>Internal Server Error</p>
+	}
+	@comp
 }
 
 templ ForbiddenPage() {
-    {{ comp, err := bootstrap.ResolveTypedView[ErrorPageData](bootstrap.ErrorView, ErrorPageData{
-		StatusCode:  "403",
-		TitleStr:       "Access Forbidden",
-		DescriptionStr: "You don't have permission to access this resource. Please check your credentials or contact an administrator.",
-    })}}
-    if err != nil {
-        <p>Internal Server Error</p>
-    }
-    @comp
+	{{comp, err := bootstrap.ResolveTypedView[ErrorPageData](bootstrap.ErrorView, ErrorPageData{
+	StatusCode:     "403",
+	TitleStr:       "Access Forbidden",
+	DescriptionStr: "You don't have permission to access this resource. Please check your credentials or contact an administrator.",
+})
+	}}
+	if err != nil {
+		<p>Internal Server Error</p>
+	}
+	@comp
 }
 
 templ UnauthorizedPage() {
-    {{ comp, err := bootstrap.ResolveTypedView[ErrorPageData](bootstrap.ErrorView, ErrorPageData{
-		StatusCode:  "401",
-		TitleStr:       "Unauthorized",
-		DescriptionStr: "You need to be logged in to access this page. Please sign in and try again.",
-    })}}
-    if err != nil {
-        <p>Internal Server Error</p>
-    }
-    @comp
+	{{comp, err := bootstrap.ResolveTypedView[ErrorPageData](bootstrap.ErrorView, ErrorPageData{
+	StatusCode:     "401",
+	TitleStr:       "Unauthorized",
+	DescriptionStr: "You need to be logged in to access this page. Please sign in and try again.",
+})
+	}}
+	if err != nil {
+		<p>Internal Server Error</p>
+	}
+	@comp
 }
 
 templ BadRequestPage() {
-    {{ comp, err := bootstrap.ResolveTypedView[ErrorPageData](bootstrap.ErrorView, ErrorPageData{
-	    StatusCode:  "400",
-		TitleStr:       "Bad Request",
-		DescriptionStr: "The request could not be understood or was missing required parameters. Please check your input and try again.",
-    })}}
-    if err != nil {
-        <p>Internal Server Error</p>
-    }
-    @comp
+	{{comp, err := bootstrap.ResolveTypedView[ErrorPageData](bootstrap.ErrorView, ErrorPageData{
+	StatusCode:     "400",
+	TitleStr:       "Bad Request",
+	DescriptionStr: "The request could not be understood or was missing required parameters. Please check your input and try again.",
+})
+	}}
+	if err != nil {
+		<p>Internal Server Error</p>
+	}
+	@comp
 }
 
 templ ServiceUnavailablePage() {
-    {{ comp, err := bootstrap.ResolveTypedView[ErrorPageData](bootstrap.ErrorView, ErrorPageData{
-        StatusCode:  "503",
-		TitleStr:       "Service Unavailable",
-		DescriptionStr: "The service is temporarily unavailable due to maintenance or high load. Please try again in a few minutes.",
-    })}}
-    if err != nil {
-        <p>Internal Server Error</p>
-    }
-    @comp
+	{{comp, err := bootstrap.ResolveTypedView[ErrorPageData](bootstrap.ErrorView, ErrorPageData{
+	StatusCode:     "503",
+	TitleStr:       "Service Unavailable",
+	DescriptionStr: "The service is temporarily unavailable due to maintenance or high load. Please try again in a few minutes.",
+})
+	}}
+	if err != nil {
+		<p>Internal Server Error</p>
+	}
+	@comp
 }

@@ -1,7 +1,8 @@
 package modal
 
 templ ConfirmDialog() {
-    <div x-data="{
+	<div
+		x-data="{
         title: 'Please confirm',
         message: 'Are you sure you want to continue?',
         issueRequest: null,
@@ -42,19 +43,20 @@ templ ConfirmDialog() {
                 this.customCallback(false)
             }
         }
-    }" x-init="init()">
-        <dialog x-ref="dialog" class="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message">
-            <article>
-                <header>
-                    <h2 id="confirm-title" x-text="title" class="text-lg font-semibold"></h2>
-                    <p id="confirm-message" x-text="message" class="text-sm text-gray-600 mt-2"></p>
-                </header>
-
-                <footer class="flex justify-end space-x-2">
-                    <button type="button" class="btn-outline" @click="cancel()">Cancel</button>
-                    <button type="button" class="btn-primary" @click="proceed()">Continue</button>
-                </footer>
-            </article>
-        </dialog>
-   </div>
+    }"
+		x-init="init()"
+	>
+		<dialog x-ref="dialog" class="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+			<article>
+				<header>
+					<h2 id="confirm-title" x-text="title" class="text-lg font-semibold"></h2>
+					<p id="confirm-message" x-text="message" class="text-sm text-gray-600 mt-2"></p>
+				</header>
+				<footer class="flex justify-end space-x-2">
+					<button type="button" class="btn-outline" @click="cancel()">Cancel</button>
+					<button type="button" class="btn-primary" @click="proceed()">Continue</button>
+				</footer>
+			</article>
+		</dialog>
+	</div>
 }

@@ -3,38 +3,38 @@ package layout
 import "github.com/asosick/iridium/core/field/components"
 import "github.com/asosick/iridium-icons/icon/icons"
 
-templ Header(){
-    <header class="bg-background/95 backdrop-blur-md sticky inset-x-0 top-0 isolate flex shrink-0 items-center gap-2 ml-2 z-50">
-        <div class="flex h-14 w-full items-center gap-2 px-4">
-
-      <div @click="showSideBar = !showSideBar" class="mr-auto size-7 -ml-1.5">
-            @components.NewButton("Sidebar").SetIcon(icons.PanelLeft).IconButton().SetStyle(components.ButtonStyleOutline).Component()
-      </div>
-        <div x-data="{ theme: localStorage.getItem('theme') || 'dark' }">
-            <button @click="theme = theme === 'dark' ? 'light' : 'dark';
+templ Header() {
+	<header class="bg-background/95 backdrop-blur-md sticky inset-x-0 top-0 isolate flex shrink-0 items-center gap-2 ml-2 z-50">
+		<div class="flex h-14 w-full items-center gap-2 px-4">
+			<div @click="showSideBar = !showSideBar" class="mr-auto size-7 -ml-1.5">
+				@components.NewButton("Sidebar").SetIcon(icons.PanelLeft).IconButton().SetStyle(components.ButtonStyleOutline).Component()
+			</div>
+			<div x-data="{ theme: localStorage.getItem('theme') || 'dark' }">
+				<button
+					@click="theme = theme === 'dark' ? 'light' : 'dark';
                             document.documentElement.className = theme;
                             localStorage.setItem('theme', theme)"
-                    class="btn-ghost p-2">
-                <!-- Sun icon - shows when theme is dark -->
-                <svg x-show="theme === 'dark'" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="4"></circle>
-                    <path d="M12 2v2"></path>
-                    <path d="M12 20v2"></path>
-                    <path d="m4.93 4.93 1.41 1.41"></path>
-                    <path d="m17.66 17.66 1.41 1.41"></path>
-                    <path d="M2 12h2"></path>
-                    <path d="M20 12h2"></path>
-                    <path d="m6.34 17.66-1.41 1.41"></path>
-                    <path d="m19.07 4.93-1.41 1.41"></path>
-                </svg>
-                <!-- Moon icon - shows when theme is light -->
-                <svg x-show="theme === 'light'" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
-                </svg>
-            </button>
-        </div>
-
-      @components.NewButton("notifications").SetLabel("").SetIcon(icons.Bell).IconButton().SetStyle(components.ButtonStylePrimary).Component()
-    </div>
-      </header>
+					class="btn-ghost p-2"
+				>
+					<!-- Sun icon - shows when theme is dark -->
+					<svg x-show="theme === 'dark'" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+						<circle cx="12" cy="12" r="4"></circle>
+						<path d="M12 2v2"></path>
+						<path d="M12 20v2"></path>
+						<path d="m4.93 4.93 1.41 1.41"></path>
+						<path d="m17.66 17.66 1.41 1.41"></path>
+						<path d="M2 12h2"></path>
+						<path d="M20 12h2"></path>
+						<path d="m6.34 17.66-1.41 1.41"></path>
+						<path d="m19.07 4.93-1.41 1.41"></path>
+					</svg>
+					<!-- Moon icon - shows when theme is light -->
+					<svg x-show="theme === 'light'" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+						<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+					</svg>
+				</button>
+			</div>
+			@components.NewButton("notifications").SetLabel("").SetIcon(icons.Bell).IconButton().SetStyle(components.ButtonStylePrimary).Component()
+		</div>
+	</header>
 }

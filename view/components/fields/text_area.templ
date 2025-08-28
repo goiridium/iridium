@@ -2,19 +2,16 @@ package fields
 
 import "github.com/asosick/iridium/core/field/components"
 
-type TextArea struct{
-    components.ConcreteTextArea
+type TextArea struct {
+	components.ConcreteTextArea
 }
 
-func NewTextArea(c components.ConcreteTextArea) *TextArea{
-    return &TextArea{
-        ConcreteTextArea: c,
-    }
+func NewTextArea(c components.ConcreteTextArea) *TextArea {
+	return &TextArea{
+		ConcreteTextArea: c,
+	}
 }
 
 templ (ta *TextArea) Component() {
-    <textarea class="textarea" placeholder="TypeStr your message here"></textarea>
+	<textarea class="textarea" placeholder="TypeStr your message here"></textarea>
 }
-
-
-

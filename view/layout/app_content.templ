@@ -4,28 +4,27 @@ import "github.com/asosick/iridium/core/panel"
 import "github.com/asosick/iridium/view/components/notification"
 import "github.com/asosick/iridium/view/components/modal"
 
-
-templ AppRoot(p *panel.Panel, content templ.Component){
-    @Root(){
-           <div x-data="{showSideBar: true}">
-                if p.GetNavStyle() == panel.NavTop {
-                    @TopBar(p)
-                    <main>
-                        <div id="content">
-                           @content
-                       </div>
-                    </main>
-                }else {
-                    @SideBar(p)
-                    <main>
-                       @Header()
-                       <div id="content">
-                           @content
-                       </div>
-                   </main>
-                }
-           </div>
-           @modal.ConfirmDialog()
-           @notification.NotificationCentre()
-     }
+templ AppRoot(p *panel.Panel, content templ.Component) {
+	@Root() {
+		<div x-data="{showSideBar: true}">
+			if p.GetNavStyle() == panel.NavTop {
+				@TopBar(p)
+				<main>
+					<div id="content">
+						@content
+					</div>
+				</main>
+			} else {
+				@SideBar(p)
+				<main>
+					@Header()
+					<div id="content">
+						@content
+					</div>
+				</main>
+			}
+		</div>
+		@modal.ConfirmDialog()
+		@notification.NotificationCentre()
+	}
 }
