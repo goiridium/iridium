@@ -6,7 +6,6 @@ import (
 
 	"github.com/asosick/iridium/core/collections"
 	"github.com/asosick/iridium/core/field"
-	"github.com/asosick/iridium/core/logger"
 )
 
 type FormNode[Context any] struct {
@@ -48,9 +47,6 @@ func (fn *FormNode[Context]) navigateTree(path string) (*FormNode[Context], bool
 
 	cmds := strings.Split(path, "/")
 	node := fn.ParentNode
-	logger.Error("Walking with path: %s\n", path)
-	logger.Error("Parent name is %s\n", node.Key)
-	logger.Error("Walking with cmds: %v\n", cmds)
 	for _, cmd := range cmds {
 		switch cmd {
 		case "..":
