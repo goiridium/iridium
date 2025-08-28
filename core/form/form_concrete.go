@@ -8,6 +8,7 @@ import (
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/enum"
 	"github.com/asosick/iridium/core/field"
+	"github.com/asosick/iridium/core/form/options"
 	"github.com/asosick/iridium/core/form/tree"
 	"github.com/asosick/iridium/core/logger"
 )
@@ -26,19 +27,27 @@ type ConcreteForm[T any] struct {
 
 func (cf *ConcreteForm[T]) ResolveRR(model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation) []field.Field {
 	cf.FormLifeCycleManager.Data = data
-	cf.FormLifeCycleManager.FieldCtxBuilder = tree.CreateContext(model, w, req, data, operation)
+	cf.FormLifeCycleManager.FieldCtxBuilder = tree.CreateContext(
+		model, w, req, data, operation, options.NewIgnoreAllFieldValidation(),
+	)
 	cf.FormLifeCycleManager.FormCtx = context.NewFormSubmitContext[T](req, w, model, operation)
 	err := cf.FormLifeCycleManager.RunFillLifecycle()
 	if err != nil {
 		return []field.Field{}
 	}
-	return cf.Form.ResolveWithoutValidation(model, w, req, cf.FormLifeCycleManager.Data, operation)
+	return cf.Form.Resolve(
+		model, w, req, cf.FormLifeCycleManager.Data, operation, options.NewIgnoreAllFieldValidation(),
+	)
 }
 
 func (cf *ConcreteForm[T]) HandleLiveRequest(changedFieldName string, model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation) []field.Field {
 	cf.FormLifeCycleManager.Data = data
-	cf.FormLifeCycleManager.FieldCtxBuilder = tree.CreateContext(model, w, req, cf.FormLifeCycleManager.Data, operation)
-	cf.FormLifeCycleManager.FormCtx = context.NewFormSubmitContext[T](req, w, model, operation)
+	cf.FormLifeCycleManager.FieldCtxBuilder = tree.CreateContext(
+		model, w, req, cf.FormLifeCycleManager.Data, operation, options.NewCustomFieldValidation(changedFieldName),
+	)
+	cf.FormLifeCycleManager.FormCtx = context.NewFormSubmitContext[T](
+		req, w, model, operation,
+	)
 
 	// TODO - ChangedFiled NameStr cannot be the path since its just the HX-trigger name which doesnt respect pathing.
 	err := cf.FormLifeCycleManager.HandleStateUpdate(changedFieldName)
@@ -51,7 +60,9 @@ func (cf *ConcreteForm[T]) HandleLiveRequest(changedFieldName string, model *T, 
 
 func (cf *ConcreteForm[T]) HandleActionRequest(model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation) ([]field.Field, bool) {
 	cf.FormLifeCycleManager.Data = data
-	cf.FormLifeCycleManager.FieldCtxBuilder = tree.CreateContext(model, w, req, data, operation)
+	cf.FormLifeCycleManager.FieldCtxBuilder = tree.CreateContext(
+		model, w, req, data, operation, options.NewIncludeAllFieldValidation(),
+	)
 	cf.FormLifeCycleManager.FormCtx = context.NewFormSubmitContext[T](req, w, model, operation)
 
 	err := cf.FormLifeCycleManager.RunBeforeActionLifecycle()

@@ -67,7 +67,7 @@ func (bf *BaseResolvableField[M, Context]) Resolve(context *context.FieldContext
 		DisabledBool:    disabled,
 		AttributesMap:   bf.AttributesMap.Get(context),
 	}
-	if withValidation {
+	if context.WillValidate {
 		passed, _, validationMessage := bf.Validate(context)
 		bcf.FailedValidationBool = !passed
 		bcf.ValidationMessageStr = validationMessage

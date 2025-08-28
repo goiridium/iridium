@@ -30,23 +30,6 @@ type FormLifecycleHooks[T any] struct {
 	AfterSave func(data url.Values, ctx *context.FormSubmitContext[T]) error
 }
 
-// FieldLifecycleHooks defines per-field lifecycle hooks
-// type FieldLifecycleHooks[T any] interface {
-//	// Hydration hooks
-//	AfterStateHydrated(state []string, ctx *context.FieldContext[T]) ([]string, error)
-//
-//	// LiveBool update hooks
-//	AfterStateUpdated(state []string, ctx *context.FieldContext[T]) ([]string, error)
-//
-//	// Validation preparation hooks
-//	//MutateStateForValidation(state []string, ctx *context.FieldContext[T]) ([]string, error)
-//	//BeforeStateDehydrated(state []string, ctx *context.FieldContext[T]) ([]string, error)
-//
-//	// Dehydration hooks
-//	//DehydrateStateForValidation(state []string, ctx *context.FieldContext[T]) ([]string, error)
-//	AfterStateDehydrated(state []string, ctx *context.FieldContext[T]) ([]string, error)
-// }
-
 // FormLifecycleManager orchestrates the entire form lifecycle
 type FormLifecycleManager[T any] struct {
 	FormHooks       FormLifecycleHooks[T]
