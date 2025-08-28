@@ -5,7 +5,6 @@ import (
 
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/enum"
-	"github.com/asosick/iridium/core/logger"
 	"github.com/asosick/iridium/core/rules"
 	"github.com/asosick/iridium/core/util"
 )
@@ -77,25 +76,11 @@ func (bf *BaseResolvableField[M, Context]) Resolve(context *context.FieldContext
 	return bcf
 }
 
-func (bf *BaseResolvableField[M, Context]) GetCurrentValueFromContext(context *context.FieldContext[M]) []string {
-	var currentValue []string
-	if val, _ := context.GetArr(bf.GetKey()); val != nil {
-		currentValue = val
-		logger.Warn("base field name %s value %s", bf.GetKey(), currentValue)
-	} else if v, _ := context.Get(bf.GetKey()); v != "" {
-		currentValue = []string{v}
-	} else {
-		currentValue = bf.DefaultValueArr.Get(context)
-	}
-	return currentValue
-}
-
 func (bf *BaseResolvableField[M, Context]) Validate(context *context.FieldContext[M]) (bool, []string, string) {
 	value, ok := context.Data[bf.GetKey()]
 	if !ok || value == nil {
 		return false, nil, "Value not found"
 	}
-	logger.Warn("Validation")
 	var passed = true
 	var validationMessage string
 	for _, validationFunc := range bf.ValidationRulesFn {

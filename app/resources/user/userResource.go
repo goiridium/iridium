@@ -216,8 +216,6 @@ func userResourceForm() *UserForm {
 				).
 				AfterStateUpdated(
 					func(state []string, ctx *FieldContext) ([]string, error) {
-						logger.Warn("state: %v", state)
-						logger.Warn("UPDATED STATE!")
 						ctx.Set("name", state[0])
 						return state, nil
 					},
@@ -234,7 +232,6 @@ func userResourceForm() *UserForm {
 					},
 				).AfterStateUpdated(
 					func(state []string, ctx *FieldContext) ([]string, error) {
-						logger.Error("IN HERE! %v", state)
 						_, err := ctx.Get("name")
 						if err != nil {
 							logger.Assert(err.Error())
@@ -266,8 +263,6 @@ func userResourceForm() *UserForm {
 		).
 		AfterSave(
 			func(data url.Values, ctx *context.FormSubmitContext[models.User]) error {
-				logger.Warn("In before save area!")
-				logger.Warn("%v", data)
 				data["email"] = []string{"<EMAIL>"}
 				return nil
 			},

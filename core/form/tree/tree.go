@@ -9,7 +9,6 @@ import (
 	"github.com/asosick/iridium/core/enum"
 	"github.com/asosick/iridium/core/field"
 	"github.com/asosick/iridium/core/form/options"
-	"github.com/asosick/iridium/core/logger"
 )
 
 type FormTree[T any] struct {
@@ -46,7 +45,6 @@ func CreateContext[T any](model *T, w http.ResponseWriter, req *http.Request, da
 
 	ctxFactory = func(node *FormNode[context.FieldContext[T]]) *context.FieldContext[T] {
 		requiresValidation := fieldValidation.RequiresValidation(node.FullPath)
-		logger.Warn("Requires Validation: %s, for field name %s", requiresValidation, node.FullPath)
 		return &context.FieldContext[T]{
 			Context: context.NewContext(req, w),
 			Set: func(path string, value string) error {

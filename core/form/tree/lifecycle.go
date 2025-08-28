@@ -197,9 +197,6 @@ func (flm *FormLifecycleManager[T]) RunAfterActionLifecycle() error {
 func (flm *FormLifecycleManager[T]) HandleStateUpdate(fieldPath string) error {
 	currentState := flm.Data[fieldPath]
 	if hooks, exists := flm.FieldHooks[fieldPath]; exists && hooks != nil {
-		logger.Warn("Handling state update for field: %s", fieldPath)
-		logger.Warn("Current value: %s", hooks.ResolvableField.GetKey())
-
 		hookfn := hooks.ResolvableField.GetAfterStateUpdated()
 		if hookfn == nil {
 			panic("Nil function")

@@ -40,22 +40,6 @@ func (bf *BaseResolvableFormField[M, Context]) Resolve(context *context.FieldCon
 	return bcff
 }
 
-func (bf *BaseResolvableFormField[M, Context]) Validate(context *context.FieldContext[M]) (bool, []string, string) {
-	value := bf.GetCurrentValueFromContext(context)
-
-	var passed = true
-	var validationMessage string
-	for _, validationFunc := range bf.ValidationRulesFn {
-		ok, errorMessage := validationFunc(context, value)
-		if ok != true {
-			passed = false
-			validationMessage = errorMessage
-			break
-		}
-	}
-	return passed, value, validationMessage
-}
-
 func (bf *BaseResolvableFormField[M, Context]) generateAttributes(context *context.FieldContext[M]) map[string]any {
 	var att = map[string]any{}
 	if bf.LiveBool.Get(context) == true {

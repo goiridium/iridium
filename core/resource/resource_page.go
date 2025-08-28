@@ -14,7 +14,8 @@ import (
 )
 
 func (r *BaseResource[T]) NewCreatePage() *form.FormPage[T] {
-	return r.NewResourceFormPage("create",
+	return r.NewResourceFormPage(
+		"create",
 		enum.FormOperationCreate,
 		r.GetSlug()+"/create",
 		func(rq *http.Request) (string, error) {
@@ -30,16 +31,17 @@ func (r *BaseResource[T]) NewCreatePage() *form.FormPage[T] {
 			if err != nil {
 				fmt.Println(err.Error())
 			}
-			notification.Notify(ctx.Writer, &notification.Notification{
-				TitleStr:    "User Created",
-				TypeStr:     "success",
-				IconStr:     "AlarmCheck",
-				PositionStr: "bottom-right",
-			})
+			notification.Notify(
+				ctx.Writer, &notification.Notification{
+					TitleStr:    "User Created",
+					TypeStr:     "success",
+					IconStr:     "AlarmCheck",
+					PositionStr: "bottom-right",
+				},
+			)
 			ctx.HXRedirect("/admin/users")
 		},
 		func(ctx context.FormSubmitContext[T]) url.Values {
-			logger.Debug("CREATE PAGE")
 			return url.Values{}
 		},
 	)
@@ -48,7 +50,8 @@ func (r *BaseResource[T]) NewCreatePage() *form.FormPage[T] {
 func (r *BaseResource[T]) NewEditPage() *form.FormPage[T] {
 	// TODO - Need the live routes etc to respect the {id} to make sure that is in the field request!
 
-	return r.NewResourceFormPage("{id}/edit",
+	return r.NewResourceFormPage(
+		"{id}/edit",
 		enum.FormOperationEdit,
 		r.GetSlug()+"/{id}/edit",
 		func(rq *http.Request) (string, error) {
@@ -73,7 +76,8 @@ func (r *BaseResource[T]) NewEditPage() *form.FormPage[T] {
 }
 
 func (r *BaseResource[T]) NewViewPage() *form.FormPage[T] {
-	return r.NewResourceFormPage("{id}/view",
+	return r.NewResourceFormPage(
+		"{id}/view",
 		enum.FormOperationView,
 		r.GetSlug()+"/{id}/view",
 		func(rq *http.Request) (string, error) {
@@ -84,7 +88,9 @@ func (r *BaseResource[T]) NewViewPage() *form.FormPage[T] {
 			return r.GetSlug() + "/" + id + "/view", nil
 		},
 		func(ctx context.FormSubmitContext[T], data url.Values) {
-			notification.Notify(ctx.Writer, notification.NewNotification("Created "+r.GetName()).Type(notification.Success))
+			notification.Notify(
+				ctx.Writer, notification.NewNotification("Created "+r.GetName()).Type(notification.Success),
+			)
 			ctx.HXRedirect("/admin/users")
 		},
 		func(ctx context.FormSubmitContext[T]) url.Values {
