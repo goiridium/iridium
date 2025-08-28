@@ -163,6 +163,7 @@ func (i *ResolvableInput[M, Context]) DebounceFn(debounce func(ctx *context.Fiel
 }
 
 func (i *ResolvableInput[M, Context]) Required() *ResolvableInput[M, Context] {
+	i.RequiredBool = util.Resolvable[context.FieldContext[M], bool]{StaticValue: true, IsStatic: true}
 	i.ValidationRulesFn = append(i.ValidationRulesFn, rules.Required[M]())
 	return i
 }

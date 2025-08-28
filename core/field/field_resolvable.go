@@ -13,6 +13,7 @@ import (
 type BaseResolvableField[M any, Context context.FieldContext[M]] struct {
 	Name                 string
 	ValueStr             util.Resolvable[context.FieldContext[M], []string]
+	RequiredBool         util.Resolvable[context.FieldContext[M], bool]
 	LabelStr             util.Resolvable[context.FieldContext[M], string]
 	ColumnSpanMap        util.Resolvable[context.FieldContext[M], map[string]int]
 	DefaultValueArr      util.Resolvable[context.FieldContext[M], []string]
@@ -60,6 +61,7 @@ func (bf *BaseResolvableField[M, Context]) Resolve(context *context.FieldContext
 
 	bcf := BaseConcreteField{
 		NameStr:         bf.Name,
+		RequiredBool:    bf.RequiredBool.Get(context),
 		ValueArr:        currentValue,
 		LabelStr:        bf.LabelStr.Get(context),
 		ColumnSpanMap:   bf.ColumnSpanMap.Get(context),
@@ -110,6 +112,7 @@ func (bf *BaseResolvableField[M, Context]) Validate(context *context.FieldContex
 func (bf *BaseResolvableField[M, Context]) Copy() BaseResolvableField[M, Context] {
 	return BaseResolvableField[M, Context]{
 		Name:                 bf.Name,
+		RequiredBool:         bf.RequiredBool,
 		ValueStr:             bf.ValueStr,
 		LabelStr:             bf.LabelStr,
 		ColumnSpanMap:        bf.ColumnSpanMap,

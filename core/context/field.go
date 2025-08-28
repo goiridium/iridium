@@ -8,6 +8,7 @@ import (
 
 type FieldContext[M any] struct {
 	Context
+	RenderConfig
 	Set          func(target string, value string) error
 	SetArr       func(target string, value []string) error
 	Get          func(path string) (string, error)
@@ -15,5 +16,9 @@ type FieldContext[M any] struct {
 	Model        *M
 	Operation    enum.FormOperation
 	Data         url.Values
+	WillValidate bool
+}
+
+type RenderConfig struct {
 	WillValidate bool
 }
