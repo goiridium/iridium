@@ -17,7 +17,6 @@ type FormTree[T any] struct {
 
 func NewTreeForm[T any](fields ...field.ResolvableFormField[context.FieldContext[T]]) FormTree[T] {
 	formTree := NewFormTree(fields)
-	formTree.Populate(fields)
 
 	return FormTree[T]{
 		Schema: formTree,
