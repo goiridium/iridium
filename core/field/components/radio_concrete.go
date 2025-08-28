@@ -2,6 +2,7 @@ package components
 
 import (
 	"github.com/a-h/templ"
+
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/core/collections"
 	"github.com/asosick/iridium/core/field"

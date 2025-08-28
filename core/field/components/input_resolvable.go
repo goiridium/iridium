@@ -41,11 +41,6 @@ func (i *ResolvableInput[M, Context]) Resolve(context *context.FieldContext[M]) 
 	}
 }
 
-// func (i *ResolvableInput[M, Context]) Component(context *context.FieldContext[M]) templ.Component {
-//	resolved := i.Resolve(context, false)
-//	return resolved.Component()
-// }
-
 // Form hooks
 func (i *ResolvableInput[M, Context]) AfterStateHydrated(fn func(state []string, ctx *context.FieldContext[M]) ([]string, error)) *ResolvableInput[M, Context] {
 	i.AfterStateHydratedFn = fn

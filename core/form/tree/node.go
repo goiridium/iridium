@@ -6,6 +6,7 @@ import (
 
 	"github.com/asosick/iridium/core/collections"
 	"github.com/asosick/iridium/core/field"
+	"github.com/asosick/iridium/core/logger"
 )
 
 type FormNode[Context any] struct {
@@ -42,7 +43,8 @@ func (fn *FormNode[Context]) GetNode(path string) (*FormNode[Context], error) {
 
 func (fn *FormNode[Context]) navigateTree(path string) (*FormNode[Context], bool) {
 	if path == "" {
-		return fn, true
+		logger.Error("You can not navigate to an empty path.")
+		return fn, false
 	}
 
 	cmds := strings.Split(path, "/")

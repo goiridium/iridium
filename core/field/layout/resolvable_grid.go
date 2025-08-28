@@ -3,8 +3,6 @@ package layout
 import (
 	"net/http"
 
-	"github.com/a-h/templ"
-
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/field"
 	"github.com/asosick/iridium/core/util"
@@ -80,9 +78,4 @@ func (rg *ResolvableGrid[M, Context]) Resolve(context *context.FieldContext[M]) 
 	return &ConcreteGrid{
 		BaseConcreteFormFieldLayout: rg.BaseResolvableFormFieldLayout.Resolve(context),
 	}
-}
-
-func (rg *ResolvableGrid[M, Context]) Component(context *context.FieldContext[M]) templ.Component {
-	resolvedGrid := rg.Resolve(context)
-	return resolvedGrid.Component()
 }

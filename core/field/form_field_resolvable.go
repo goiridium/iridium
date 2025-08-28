@@ -73,13 +73,3 @@ func (bf *BaseResolvableFormField[M, Context]) Copy() BaseResolvableFormField[M,
 		DebounceStr:         bf.DebounceStr,
 	}
 }
-
-// func (bf *BaseResolvableField[M, Context]) GetAttributes(context *context.FieldContext[M]) map[string]any {
-//	resolvedAttributes := bf.AttributesMap.Get(context)
-//	return util.MergeMaps(resolvedAttributes, bf.fixedAttributes)
-// }
-//
-// func (bf *BaseResolvableField[M, Context]) SetFixedAttributes(attributes templ.AttributesMap) *BaseResolvableField[M, Context] {
-//	bf.fixedAttributes = util.MergeMaps(bf.fixedAttributes, attributes)
-//	return bf
-// }

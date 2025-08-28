@@ -12,7 +12,7 @@ type BaseConcreteField struct {
 	FailedValidationBool bool
 	ValidationMessageStr string
 	ColumnSpanMap        map[string]int
-	DefaultValueArr      []string // Add this field
+	DefaultValueArr      []string
 	DisabledBool         bool
 	AttributesMap        templ.Attributes
 }
