@@ -18,15 +18,19 @@ kill-ports:
 live/templ:
 	templ generate --watch --proxy="http://localhost:8080" --open-browser=false -v
 
+tmp/bin:
+	mkdir -p tmp/bin
+
 # run air to detect any go file changes to re-build and re-run the server.
-live/server:
+live/server: tmp/bin
 	air \
-	--build.cmd "go build -o tmp/bin/main" --build.bin "tmp/bin/main" --build.delay "100" \
+	--build.cmd "mkdir -p tmp/bin && go build -o tmp/bin/main ." --build.bin "./tmp/bin/main" --build.delay "100" \
 	--build.exclude_dir "node_modules" \
 	--build.exclude_dir "view/icons" \
 	--build.include_ext "go" \
 	--build.stop_on_error "true" \
 	--misc.clean_on_exit true
+
 
 # run tailwindcss to generate the styles.css bundle in watch mode.
 live/tailwind:
