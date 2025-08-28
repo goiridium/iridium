@@ -2,6 +2,7 @@ package components
 
 import (
 	"github.com/asosick/iridium-icons/icon"
+
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/field"
 	"github.com/asosick/iridium/core/logger"
@@ -77,7 +78,7 @@ func (i *ResolvableInput[M, Context]) LabelFn(label func(ctx *context.FieldConte
 }
 
 func (i *ResolvableInput[M, Context]) DefaultValue(value string) *ResolvableInput[M, Context] {
-	util.SetFieldValue(&i.DefaultValueArr, value)
+	util.SetFieldValue(&i.DefaultValueArr, []string{value})
 	return i
 }
 
@@ -177,7 +178,7 @@ func (i *ResolvableInput[M, Context]) ISetDisabled(value bool) {
 }
 
 func (i *ResolvableInput[M, Context]) ISetPrefixKey(value string) {
-	i.Name = value + "." + i.Name
+	i.Name = value + "+" + i.Name
 }
 
 // Getters

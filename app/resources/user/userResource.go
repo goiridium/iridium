@@ -194,6 +194,7 @@ func userResourceForm() *UserForm {
 							return state, nil
 						}
 						val := strings.ToLower(state[0])
+						ctx.Set("./personal-info/name", val)
 						return []string{val}, nil
 					},
 				),
