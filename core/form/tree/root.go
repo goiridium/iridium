@@ -75,25 +75,19 @@ func (ft *FormRoot[Context]) FlattenNodes() map[string]*FormNode[Context] {
 
 // ResolveWithContext resolves the entire tree with proper context injection
 func (ft *FormRoot[Context]) ResolveWithContext(contextFactory func(*FormNode[Context]) *Context) []field.Field {
-	return ft.resolveNode(ft.Root, contextFactory, true)
+	return ft.resolveNode(ft.Root, contextFactory)
 }
 
 func (ft *FormRoot[Context]) ResolveWithContextNoValidation(contextFactory func(*FormNode[Context]) *Context) []field.Field {
-	return ft.resolveNode(ft.Root, contextFactory, false)
+	return ft.resolveNode(ft.Root, contextFactory)
 }
 
-func (ft *FormRoot[Context]) resolveNode(node *FormNode[Context], contextFactory func(*FormNode[Context]) *Context, withValidation bool) []field.Field {
+func (ft *FormRoot[Context]) resolveNode(node *FormNode[Context], contextFactory func(*FormNode[Context]) *Context) []field.Field {
 	var resolvedFields []field.Field
 
-	// There is a bug here with layouts. I feel it.
 	for _, childNode := range node.SubFields.Values() {
 		ctx := contextFactory(childNode)
-		// if layout, ok := childNode.ResolvableField.(field.ResolvableFormFieldLayout[Context]); ok {
-		//
-		// 	resolvedFields = append(resolvedFields, ft.resolveNode(childNode, contextFactory, withValidation)...)
-		// 	return resolvedFields
-		// }
-		resolved := childNode.ResolvableField.Resolve(ctx, withValidation)
+		resolved := childNode.Resolve(ctx)
 		resolvedFields = append(resolvedFields, resolved)
 	}
 

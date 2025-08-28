@@ -16,6 +16,7 @@ type FormNode[Context any] struct {
 	ParentNode      *FormNode[Context]
 	SubFields       collections.OrderedMap[string, *FormNode[Context]]
 	ResolvableField field.ResolvableFormField[Context]
+	NeedsValidation bool
 }
 
 func NewRootNode[Context any]() *FormNode[Context] {
@@ -25,6 +26,10 @@ func NewRootNode[Context any]() *FormNode[Context] {
 		SubFields:       *collections.NewOrderedMap[string, *FormNode[Context]](),
 		ResolvableField: nil,
 	}
+}
+
+func (fn *FormNode[Context]) Resolve(context *Context) field.FormField {
+	return fn.ResolvableField.Resolve(context, fn.NeedsValidation)
 }
 
 // GetNode returns the actual node for more complex operations

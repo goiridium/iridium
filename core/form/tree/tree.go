@@ -8,6 +8,7 @@ import (
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/enum"
 	"github.com/asosick/iridium/core/field"
+	"github.com/asosick/iridium/core/form/options"
 )
 
 type FormTree[T any] struct {
@@ -31,24 +32,19 @@ func (f *FormTree[T]) GetFlatSchema() map[string]field.ResolvableFormField[conte
 	return f.Schema.FlattenedPaths()
 }
 
-func (f *FormTree[T]) ResolveWithoutValidation(model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation) []field.Field {
-	return f.Schema.ResolveWithContextNoValidation(
-		CreateContext(model, w, req, data, operation),
-	)
-}
-
-func (f *FormTree[T]) Resolve(model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation) []field.Field {
+func (f *FormTree[T]) Resolve(model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation, fieldValidation *options.FieldValidation) []field.Field {
 
 	return f.Schema.ResolveWithContext(
-		CreateContext(model, w, req, data, operation),
+		CreateContext(model, w, req, data, operation, fieldValidation),
 	)
 }
 
-func CreateContext[T any](model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation) func(node *FormNode[context.FieldContext[T]]) *context.FieldContext[T] {
+func CreateContext[T any](model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation, fieldValidation *options.FieldValidation) func(node *FormNode[context.FieldContext[T]]) *context.FieldContext[T] {
 	// Create a context factory that can be used recursively
 	var ctxFactory func(node *FormNode[context.FieldContext[T]]) *context.FieldContext[T]
 
 	ctxFactory = func(node *FormNode[context.FieldContext[T]]) *context.FieldContext[T] {
+		requiresValidation := fieldValidation.RequiresValidation(node.FullPath)
 		return &context.FieldContext[T]{
 			Context: context.NewContext(req, w),
 			Set: func(path string, value string) error {
@@ -127,10 +123,10 @@ func CreateContext[T any](model *T, w http.ResponseWriter, req *http.Request, da
 
 				return targetNode.ResolvableField.IGetDefaultValue(), nil
 			},
-			Model:     model,
-			Form:      model,
-			Operation: operation,
-			Data:      data,
+			Model:        model,
+			Operation:    operation,
+			Data:         data,
+			WillValidate: requiresValidation,
 		}
 	}
 
@@ -139,12 +135,12 @@ func CreateContext[T any](model *T, w http.ResponseWriter, req *http.Request, da
 
 func (f *FormTree[T]) Validate(model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation) bool {
 	return f.Schema.Validate(
-		CreateContext(model, w, req, data, operation),
+		CreateContext(model, w, req, data, operation, options.NewIncludeAllFieldValidation()),
 	)
 }
 
 func (f *FormTree[T]) ResolveAndValidate(model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation) ([]field.Field, bool) {
-	fields := f.Resolve(model, w, req, data, operation)
+	fields := f.Resolve(model, w, req, data, operation, options.NewIncludeAllFieldValidation())
 	valid := f.Validate(model, w, req, data, operation)
 	return fields, valid
 }
