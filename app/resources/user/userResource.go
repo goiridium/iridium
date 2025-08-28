@@ -11,6 +11,7 @@ import (
 
 	"github.com/asosick/iridium/app/models"
 	"github.com/asosick/iridium/app/widget"
+	"github.com/asosick/iridium/core/collections"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/driver/database"
 	"github.com/asosick/iridium/core/driver/drivers"
@@ -167,8 +168,24 @@ func UserResourceTable() *UserTable {
 }
 
 func userResourceForm() *UserForm {
+	options := collections.NewOrderedMap[string, string]()
+	options.Set(
+		"hello", "hello",
+	)
+	options.Set("bye", "bye")
+	options.Set(
+		"hi", "hi",
+	)
 	return Form().
 		Schema(
+			components.NewResolvableRadio[models.User]("joe").SetOptions(*options).AfterStateUpdated(
+				func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
+					if len(state) > 0 {
+						// ctx.Set("name", state[0])
+					}
+					return state, nil
+				},
+			).Live().Debounce("0"),
 			FormInput("name").
 				LabelFn(
 					func(ctx *FieldContext) string {
@@ -197,6 +214,7 @@ func userResourceForm() *UserForm {
 						}
 						val := strings.ToLower(state[0])
 						ctx.Set("./personal-info/name", val)
+						ctx.Set("joe", "bye")
 						return []string{val}, nil
 					},
 				),

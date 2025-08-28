@@ -15,6 +15,11 @@ type ConcreteRadio struct {
 	OptionAttributes map[string]templ.Attributes
 }
 
+func (cr *ConcreteRadio) GetDebounceRate() string {
+	// TODO implement me
+	panic("implement me")
+}
+
 func NewConcreteRadio(name string) *ConcreteRadio {
 	return &ConcreteRadio{
 		BaseConcreteFormField: field.BaseConcreteFormField{
