@@ -14,20 +14,19 @@ func NewDateTimePicker(d components.ConcreteDateTime) *DateTimePicker {
 }
 
 templ (dt *DateTimePicker) Component() {
-    <div x-data="{ datetime: '' }"
-         x-init="flatpickr($refs.input, {
+	<div
+		x-data="{ datetime: '' }"
+		x-init="flatpickr($refs.input, {
              dateFormat: 'Y-m-d H:i:s',
              mode: 'range',
              onChange: (selectedDates, dateStr) => datetime = dateStr
-         })">
-
-        @components.NewConcreteInput("datetime").SetPrefixIcon(icons.Calendar).SetLabel("Date Range").SetAttributes(map[string]any{
-            "type":"text",
-            "x-ref":"input",
-            "x-model":"datetime",
-        }).Component()
-        <p x-text="datetime"></p>
-    </div>
+         })"
+	>
+		@components.NewConcreteInput("datetime").SetPrefixIcon(icons.Calendar).SetLabel("Date Range").SetAttributes(map[string]any{
+			"type":    "text",
+			"x-ref":   "input",
+			"x-model": "datetime",
+		}).Component()
+		<p x-text="datetime"></p>
+	</div>
 }
-
-

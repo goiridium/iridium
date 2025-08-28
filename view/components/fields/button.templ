@@ -3,22 +3,22 @@ package fields
 import "github.com/asosick/iridium/core/field/components"
 
 type Button struct {
-    components.Button
+	components.Button
 }
 
-func NewButton(b components.Button) Button{
-    return Button{
-        Button: b,
-    }
+func NewButton(b components.Button) Button {
+	return Button{
+		Button: b,
+	}
 }
 
 templ (b Button) Component() {
-    <button class={b.GetCSSStyle()} name={b.NameStr} value={b.GetSingleValue()} {b.AttributesMap...}>
-        if b.Icon != nil {
-            @b.Icon.Component()
-        }
-        if b.LabelStr != "" {
-            {b.LabelStr}
-        }
-    </button>
+	<button class={ b.GetCSSStyle() } name={ b.NameStr } value={ b.GetSingleValue() } { b.AttributesMap... }>
+		if b.Icon != nil {
+			@b.Icon.Component()
+		}
+		if b.LabelStr != "" {
+			{ b.LabelStr }
+		}
+	</button>
 }

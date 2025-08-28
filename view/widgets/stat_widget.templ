@@ -3,32 +3,32 @@ package widgets
 import "github.com/asosick/iridium/core/widget/stats"
 
 type StatWidgets struct {
-    stats.ConcreteStatWidget
+	stats.ConcreteStatWidget
 }
 
-func NewStatWidgets(u stats.ConcreteStatWidget) *StatWidgets{
-    return &StatWidgets{
-        ConcreteStatWidget: u,
-    }
+func NewStatWidgets(u stats.ConcreteStatWidget) *StatWidgets {
+	return &StatWidgets{
+		ConcreteStatWidget: u,
+	}
 }
 
 templ (sw *StatWidgets) Component() {
-    <div data-stat-widgets>
-        for _, stat := range sw.Stats {
-            <div data-stat-widget >
-                <div data-stat-header>
-                    <div>
-                        <p data-stat-title>{stat.Title}</p>
-                        <p data-stat-description>{stat.Description}</p>
-                    </div>
-                    <div data-stat-icon>
-                        @stat.Icon.Component()
-                    </div>
-                </div>
-                if stat.Name != "" {
-                    <p data-stat-name>{stat.Name}</p>
-                }
-            </div>
-        }
-    </div>
+	<div data-stat-widgets>
+		for _, stat := range sw.Stats {
+			<div data-stat-widget>
+				<div data-stat-header>
+					<div>
+						<p data-stat-title>{ stat.Title }</p>
+						<p data-stat-description>{ stat.Description }</p>
+					</div>
+					<div data-stat-icon>
+						@stat.Icon.Component()
+					</div>
+				</div>
+				if stat.Name != "" {
+					<p data-stat-name>{ stat.Name }</p>
+				}
+			</div>
+		}
+	</div>
 }

@@ -1,21 +1,19 @@
 package page
 
-
 type CrudContentPage struct {
-    CRUDPageWrapper
-    Content templ.Component
+	CRUDPageWrapper
+	Content templ.Component
 }
 
-func NewCrudContentPage(pageConfig CRUDPageWrapper, content templ.Component) *CrudContentPage{
-    return &CrudContentPage{
-        CRUDPageWrapper:  pageConfig,
-        Content: content,
-    }
+func NewCrudContentPage(pageConfig CRUDPageWrapper, content templ.Component) *CrudContentPage {
+	return &CrudContentPage{
+		CRUDPageWrapper: pageConfig,
+		Content:         content,
+	}
 }
 
 templ (ccp *CrudContentPage) Component() {
-    @ccp.CRUDPageWrapper.Component(){
-        @ccp.Content
-    }
+	@ccp.CRUDPageWrapper.Component() {
+		@ccp.Content
+	}
 }
-

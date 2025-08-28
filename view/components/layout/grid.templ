@@ -1,11 +1,11 @@
 package layout
 
 templ (g *Grid) Component() {
-    <div class={ g.GetGridClasses() }>
-        for _, field := range g.GetSchema() {
-            <div class={ g.GetSpanClasses(field) }>
-                @field.Component()
-            </div>
-        }
-    </div>
+	<div class={ g.GetGridClasses() }>
+		for _, field := range g.GetSchema() {
+			<div class={ g.GetSpanClasses(field) }>
+				@field.Component()
+			</div>
+		}
+	</div>
 }

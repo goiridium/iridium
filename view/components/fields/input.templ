@@ -2,111 +2,106 @@ package fields
 
 import "github.com/asosick/iridium/core/field/components"
 
-type Input struct{
-    components.ConcreteInput
+type Input struct {
+	components.ConcreteInput
 }
 
-func NewInput(i components.ConcreteInput) *Input{
-    return &Input{
-        ConcreteInput: i,
-    }
+func NewInput(i components.ConcreteInput) *Input {
+	return &Input{
+		ConcreteInput: i,
+	}
 }
-
 
 templ (i *Input) Component() {
-    <div>
-        if i.InlineBool {
-            @inputInline(i)
-        } else {
-            @inputStacked(i)
-        }
-        if i.FailedValidationBool == true {
-            @inputValidationMessage(i)
-        }
-        if i.DescriptionStr != "" {
-            @inputDescription(i)
-        }
-    </div>
+	<div>
+		if i.InlineBool {
+			@inputInline(i)
+		} else {
+			@inputStacked(i)
+		}
+		if i.FailedValidationBool == true {
+			@inputValidationMessage(i)
+		}
+		if i.DescriptionStr != "" {
+			@inputDescription(i)
+		}
+	</div>
 }
 
 templ inputInline(i *Input) {
-    <div class="flex items-center space-x-2">
-        @inputLabel(i)
-        @inputField(i)
-        //@inputButton(i)
-    </div>
+	<div class="flex items-center space-x-2">
+		@inputLabel(i)
+		@inputField(i)
+		//@inputButton(i)
+	</div>
 }
 
 // Stacked layout: label above input
 templ inputStacked(i *Input) {
-    <div class="space-y-1">
-        @inputLabel(i)
-        <div class="space-y-2">
-            @inputField(i)
-            //@inputButton(i)
-        </div>
-    </div>
+	<div class="space-y-1">
+		@inputLabel(i)
+		<div class="space-y-2">
+			@inputField(i)
+			//@inputButton(i)
+		</div>
+	</div>
 }
 
 // Reusable components
 templ inputLabel(i *Input) {
-    if i.LabelStr != "" {
-        <label class="block">
-            {i.LabelStr}
-        </label>
-    }
+	if i.LabelStr != "" {
+		<label class="block">
+			{ i.LabelStr }
+		</label>
+	}
 }
 
 templ inputField(i *Input) {
-    <div class="relative">
-        // Prefix icon
-        if i.PrefixIconObj != nil {
-            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                @i.PrefixIconObj.Component()
-            </div>
-        }
-
-        // ResolvedInput field with dynamic padding based on icons
-        <input
-            type="text"
-            name={ i.NameStr }
-            id={ i.NameStr }
-            value={i.GetSingleValue()}
-            class={
-                templ.KV("pl-10", i.PrefixIconObj != nil),
+	<div class="relative">
+		// Prefix icon
+		if i.PrefixIconObj != nil {
+			<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+				@i.PrefixIconObj.Component()
+			</div>
+		}
+		// ResolvedInput field with dynamic padding based on icons
+		<input
+			type="text"
+			name={ i.NameStr }
+			id={ i.NameStr }
+			value={ i.GetSingleValue() }
+			class={ templ.KV("pl-10", i.PrefixIconObj != nil),
                 templ.KV("pr-10", i.SuffixIconObj != nil),
                 templ.KV("px-3", i.PrefixIconObj == nil && i.SuffixIconObj == nil),
-                "input"
-            }
-            disabled?={i.DisabledBool}
-            {i.AttributesMap...}
-        />
-
-        // Suffix icon
-        if i.SuffixIconObj != nil {
-            <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
-                @i.SuffixIconObj.Component()
-            </div>
-        }
-    </div>
+                "input" }
+			disabled?={ i.DisabledBool }
+			{ i.AttributesMap... }
+		/>
+		// Suffix icon
+		if i.SuffixIconObj != nil {
+			<div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+				@i.SuffixIconObj.Component()
+			</div>
+		}
+	</div>
 }
 
 templ inputButton(i *Input) {
-    if i.ActionFn != nil {
-        <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
-            Submit
-        </button>
-    }
+	if i.ActionFn != nil {
+		<button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+			Submit
+		</button>
+	}
 }
 
 templ inputDescription(i *Input) {
-    <p class="mt-2 text-sm">
-        {i.DescriptionStr}
-    </p>
+	<p class="mt-2 text-sm">
+		{ i.DescriptionStr }
+	</p>
 }
 
-templ inputValidationMessage(i *Input){
-    <p class="mt-2 text-sm text-red-600">
-        {i.ValidationMessageStr}
-    </p>
+templ inputValidationMessage(i *Input) {
+	<p class="mt-2 text-sm text-red-600">
+		{ i.ValidationMessageStr }
+	</p>
 }

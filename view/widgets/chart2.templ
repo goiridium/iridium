@@ -1,7 +1,6 @@
 package widgets
 
 templ MetricChart(id string, title string, value string, change string, changePositive bool) {
-
 	<div>
 		<div class="bg-card text-card-foreground rounded-xl border shadow-sm p-4 ">
 			<div class="flex items-start justify-between ">
@@ -9,17 +8,18 @@ templ MetricChart(id string, title string, value string, change string, changePo
 					<h3 class="text-sm font-medium text-muted-foreground mb-2">{ title }</h3>
 					<div class="text-3xl font-bold tracking-tight mb-4">{ value }</div>
 				</div>
-				<div class={
-					"text-sm font-medium",
-					templ.KV("text-green-600", changePositive),
-					templ.KV("text-red-600", !changePositive),
-				}>
+				<div
+					class={
+						"text-sm font-medium",
+						templ.KV("text-green-600", changePositive),
+						templ.KV("text-red-600", !changePositive),
+					}
+				>
 					{ change }
 				</div>
 			</div>
-
 			<div
-              x-data="{
+				x-data="{
                 chart: null,
                 mode: 'week',
                 weekData: {
@@ -128,19 +128,18 @@ templ MetricChart(id string, title string, value string, change string, changePo
                   });
                 }
               }"
-              x-init="$nextTick(() => initChart())"
-            >
-              <div class="flex justify-end mb-2">
-                <button
-                  @click="switchMode"
-                  class="px-3 py-1 text-sm rounded-lg border bg-muted hover:bg-muted/80"
-                >
-                  Switch to <span x-text="mode === 'week' ? 'Month' : 'Week'"></span>
-                </button>
-              </div>
-
-              <div x-ref="chart" class="w-full "></div>
-            </div>
+				x-init="$nextTick(() => initChart())"
+			>
+				<div class="flex justify-end mb-2">
+					<button
+						@click="switchMode"
+						class="px-3 py-1 text-sm rounded-lg border bg-muted hover:bg-muted/80"
+					>
+						Switch to <span x-text="mode === 'week' ? 'Month' : 'Week'"></span>
+					</button>
+				</div>
+				<div x-ref="chart" class="w-full "></div>
+			</div>
 		</div>
 	</div>
 }

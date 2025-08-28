@@ -1,16 +1,15 @@
 package fields
 
-templ (s *Switch) Component(){
-    if s.CheckBox == true {
-        <label class="label gap-3">
-          <input type="checkbox" class="input" checked?={s.active} disabled?={s.IsDisabled()} {s.AttributesMap...}>
-            {s.LabelStr}
-        </label>
-    }
-    else {
-        <label class="label">
-          <input type="checkbox" name="switch" role="switch" class="input" checked?={s.active} disabled?={s.IsDisabled()} {s.AttributesMap...}>
-          {s.LabelStr}
-        </label>
-    }
+templ (s *Switch) Component() {
+	if s.CheckBox == true {
+		<label class="label gap-3">
+			<input type="checkbox" class="input" checked?={ s.active } disabled?={ s.IsDisabled() } { s.AttributesMap... }/>
+			{ s.LabelStr }
+		</label>
+	} else {
+		<label class="label">
+			<input type="checkbox" name="switch" role="switch" class="input" checked?={ s.active } disabled?={ s.IsDisabled() } { s.AttributesMap... }/>
+			{ s.LabelStr }
+		</label>
+	}
 }
