@@ -251,6 +251,14 @@ func userResourceForm() *UserForm {
 					func(ctx *context.FieldContext[models.User]) string {
 						return "WHHADHAHDS"
 					},
+				).AfterStateUpdated(
+					func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
+						ctx.Set("./hi/hey", state[0])
+						return state, nil
+					},
+				).Live(),
+				FormGrid("hi").SetFields(
+					FormInput("hey"),
 				),
 			).SetFixedColumns(1),
 		).

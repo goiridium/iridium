@@ -5,25 +5,16 @@ import (
 	"github.com/asosick/iridium/core/field"
 )
 
-/*
-	Lifecycle:
-
-
-
-
-
-
-
-*/
-
 type FormRoot[Context any] struct {
 	Root *FormNode[Context]
 }
 
 func NewFormTree[Context any](fields []field.ResolvableFormField[Context]) *FormRoot[Context] {
-	return &FormRoot[Context]{
-		Root: NewFormNode[Context](),
+	fr := &FormRoot[Context]{
+		Root: NewRootNode[Context](),
 	}
+	fr.Populate(fields)
+	return fr
 }
 
 func (ft *FormRoot[Context]) Populate(fields []field.ResolvableFormField[Context]) {

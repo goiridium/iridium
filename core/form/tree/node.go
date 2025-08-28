@@ -18,7 +18,7 @@ type FormNode[Context any] struct {
 	ResolvableField field.ResolvableFormField[Context]
 }
 
-func NewFormNode[Context any]() *FormNode[Context] {
+func NewRootNode[Context any]() *FormNode[Context] {
 	return &FormNode[Context]{
 		Key:             "root",
 		ParentNode:      nil,
