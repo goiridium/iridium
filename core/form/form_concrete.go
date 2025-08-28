@@ -33,11 +33,11 @@ func (cf *ConcreteForm[T]) ResolveRR(model *T, w http.ResponseWriter, req *http.
 	cf.FormLifeCycleManager.FormCtx = context.NewFormSubmitContext[T](req, w, model, operation)
 	err := cf.FormLifeCycleManager.RunFillLifecycle()
 	if err != nil {
+		logger.Assert("Failed to resolve fields: %s", err.Error())
 		return []field.Field{}
 	}
-	return cf.Form.Resolve(
-		model, w, req, cf.FormLifeCycleManager.Data, operation, options.NewIgnoreAllFieldValidation(),
-	)
+	return cf.Form.Schema.ResolveTree(cf.FormLifeCycleManager.FieldCtxBuilder)
+
 }
 
 func (cf *ConcreteForm[T]) HandleLiveRequest(changedFieldName string, model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation) []field.Field {
@@ -55,7 +55,7 @@ func (cf *ConcreteForm[T]) HandleLiveRequest(changedFieldName string, model *T, 
 		logger.Assert("Failed to resolve fields after live request: %s", err.Error())
 		return []field.Field{}
 	}
-	return cf.Form.Schema.ResolveWithContextNoValidation(cf.FormLifeCycleManager.FieldCtxBuilder)
+	return cf.Form.Schema.ResolveTree(cf.FormLifeCycleManager.FieldCtxBuilder)
 }
 
 func (cf *ConcreteForm[T]) HandleActionRequest(model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation) ([]field.Field, bool) {
@@ -72,6 +72,7 @@ func (cf *ConcreteForm[T]) HandleActionRequest(model *T, w http.ResponseWriter, 
 	}
 	err = cf.FormLifeCycleManager.RunAfterActionLifecycle()
 	if err != nil {
+		logger.Assert("Failed to resolve fields after action request: %s", err.Error())
 		return fields, false
 	}
 	return fields, true
