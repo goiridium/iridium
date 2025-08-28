@@ -46,7 +46,10 @@ func (bf *BaseResolvableField[M, Context]) IGetDefaultValue() []string {
 }
 
 func (bf *BaseResolvableField[M, Context]) Resolve(context *context.FieldContext[M], withValidation bool) BaseConcreteField {
-	currentValue := bf.GetCurrentValueFromContext(context)
+	currentValue, ok := context.Data[bf.GetKey()]
+	if !ok || currentValue == nil {
+		currentValue = bf.DefaultValueArr.Get(context)
+	}
 
 	disabled := false
 	if context.Operation == enum.FormOperationView {
@@ -77,6 +80,8 @@ func (bf *BaseResolvableField[M, Context]) GetCurrentValueFromContext(context *c
 	if val, _ := context.GetArr(bf.GetKey()); val != nil {
 		currentValue = val
 		logger.Warn("base field name %s value %s", bf.GetKey(), currentValue)
+	} else if v, _ := context.Get(bf.GetKey()); v != "" {
+		currentValue = []string{v}
 	} else {
 		currentValue = bf.DefaultValueArr.Get(context)
 	}
@@ -84,7 +89,10 @@ func (bf *BaseResolvableField[M, Context]) GetCurrentValueFromContext(context *c
 }
 
 func (bf *BaseResolvableField[M, Context]) Validate(context *context.FieldContext[M]) (bool, []string, string) {
-	value := bf.GetCurrentValueFromContext(context)
+	value, ok := context.Data[bf.GetKey()]
+	if !ok || value == nil {
+		return false, nil, "Value not found"
+	}
 	logger.Warn("Validation")
 	var passed = true
 	var validationMessage string

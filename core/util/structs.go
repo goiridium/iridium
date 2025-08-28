@@ -51,7 +51,7 @@ func structToURLValuesRecursive(v reflect.Value, t reflect.Type, prefix string, 
 		// Build full path
 		fullPath := fieldName
 		if prefix != "" {
-			fullPath = prefix + "." + fieldName
+			fullPath = prefix + "+" + fieldName
 		}
 
 		// Handle different types
