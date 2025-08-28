@@ -6,18 +6,34 @@ import (
 	"github.com/a-h/templ"
 )
 
-type ResolvableFieldLayout[Context any] interface {
+// Resolvable
+type ResolvableField[Context any] interface {
+	GetKey() string
+	Validate(context *Context) (bool, []string, string)
+	IGetDefaultValue() []string
+}
+
+type ResolvableFormField[Context any] interface {
+	ResolvableFormFieldHooks[Context]
+	CopiableField[Context]
+	ResolvableField[Context]
+	Resolve(context *Context, withValidation bool) FormField
+	ISetFormRoute(fn func(r *http.Request) (string, error))
+	ISetPrefixKey(prefix string)
+}
+
+type ResolvableFormFieldHooks[Context any] interface {
+	GetAfterStateHydrated() func(state []string, ctx *Context) ([]string, error)
+	GetAfterStateUpdated() func(state []string, ctx *Context) ([]string, error)
+	// GetAfterStateDehydrated() func(state []string, ctx *Context) ([]string, error)
+}
+
+type ResolvableFormFieldLayout[Context any] interface {
+	ResolvableFormField[Context]
 	GetFields() []ResolvableFormField[Context]
 }
 
-type FieldLayout interface {
-	GetFields() []Field
-	GetColumns() map[string]int
-}
-
-type CopiableField[Context any] interface {
-	Copy() ResolvableFormField[Context]
-}
+// Concrete
 
 type Field interface {
 	Component() templ.Component
@@ -40,36 +56,7 @@ type FormField interface {
 	IsLive() bool
 }
 
-type ResolvableField[Context any] interface {
-	GetKey() string
-	Validate(context *Context) (bool, []string, string)
-	// Resolve(context *Context, withValidation bool) Field
-	// Component(context *Context) templ.Component
-	IGetDefaultValue() []string
-}
-
-type ResolvableFormFieldHooks[Context any] interface {
-	GetAfterStateHydrated() func(state []string, ctx *Context) ([]string, error)
-	GetAfterStateUpdated() func(state []string, ctx *Context) ([]string, error)
-	// GetAfterStateDehydrated() func(state []string, ctx *Context) ([]string, error)
-}
-
-type ResolvableFormField[Context any] interface {
-	ResolvableFormFieldHooks[Context]
-	CopiableField[Context]
-	ResolvableField[Context]
-	Resolve(context *Context, withValidation bool) FormField
-	ISetFormRoute(fn func(r *http.Request) (string, error))
-	ISetPrefixKey(prefix string)
-
-	// LiveBool update hooks
-	// AfterStateUpdated(state []string, ctx *Context) ([]string, error)
-	//
-	// // Validation preparation hooks
-	// //MutateStateForValidation(state []string, ctx *context.FieldContext[T]) ([]string, error)
-	// //BeforeStateDehydrated(state []string, ctx *context.FieldContext[T]) ([]string, error)
-	//
-	// // Dehydration hooks
-	// //DehydrateStateForValidation(state []string, ctx *context.FieldContext[T]) ([]string, error)
-	// AfterStateDehydrated(state []string, ctx *Context) ([]string, error)
+// Other
+type CopiableField[Context any] interface {
+	Copy() ResolvableFormField[Context]
 }

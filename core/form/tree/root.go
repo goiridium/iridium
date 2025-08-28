@@ -46,7 +46,7 @@ func (ft *FormRoot[Context]) populateNode(node *FormNode[Context], fields []fiel
 		node.SubFields.Set(f.GetKey(), childNode)
 
 		// Handle nested fields (like Grid with sub-fields)
-		if layout, ok := f.(field.ResolvableFieldLayout[Context]); ok {
+		if layout, ok := f.(field.ResolvableFormFieldLayout[Context]); ok {
 			ft.populateNode(childNode, layout.GetFields(), path+f.GetKey())
 		}
 	}
