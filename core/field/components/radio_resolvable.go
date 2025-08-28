@@ -2,6 +2,7 @@ package components
 
 import (
 	"github.com/a-h/templ"
+
 	"github.com/asosick/iridium/core/collections"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/field"
@@ -25,9 +26,9 @@ func NewResolvableRadio[M any](name string) *ResolvableRadio[M, context.FieldCon
 	}
 }
 
-func (r *ResolvableRadio[M, Context]) Resolve(ctx *context.FieldContext[M], withValidation bool) field.Field {
+func (r *ResolvableRadio[M, Context]) Resolve(ctx *context.FieldContext[M]) field.Field {
 	return &ConcreteRadio{
-		BaseConcreteFormField: r.BaseResolvableFormField.Resolve(ctx, withValidation),
+		BaseConcreteFormField: r.BaseResolvableFormField.Resolve(ctx),
 		Options:               r.Options.Get(ctx),
 		OptionAttributes:      r.OptionAttributes.Get(ctx),
 	}

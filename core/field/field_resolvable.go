@@ -45,7 +45,7 @@ func (bf *BaseResolvableField[M, Context]) IGetDefaultValue() []string {
 	return bf.DefaultValueArr.Get(nil)
 }
 
-func (bf *BaseResolvableField[M, Context]) Resolve(context *context.FieldContext[M], withValidation bool) BaseConcreteField {
+func (bf *BaseResolvableField[M, Context]) Resolve(context *context.FieldContext[M]) BaseConcreteField {
 	currentValue, ok := context.Data[bf.GetKey()]
 	if !ok || currentValue == nil {
 		currentValue = bf.DefaultValueArr.Get(context)

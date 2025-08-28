@@ -29,9 +29,9 @@ func NewFormInput[M any](name string) *ResolvableInput[M, context.FieldContext[M
 	}
 }
 
-func (i *ResolvableInput[M, Context]) Resolve(context *context.FieldContext[M], withValidation bool) field.FormField {
+func (i *ResolvableInput[M, Context]) Resolve(context *context.FieldContext[M]) field.FormField {
 	return &ConcreteInput{
-		BaseConcreteFormField: i.BaseResolvableFormField.Resolve(context, withValidation),
+		BaseConcreteFormField: i.BaseResolvableFormField.Resolve(context),
 		TextStr:               i.TextStr.Get(context),
 		ActionFn:              i.ActionFn.Get(context),
 		DescriptionStr:        i.DescriptionStr.Get(context),

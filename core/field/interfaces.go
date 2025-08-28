@@ -17,7 +17,7 @@ type ResolvableFormField[Context any] interface {
 	ResolvableFormFieldHooks[Context]
 	CopiableField[Context]
 	ResolvableField[Context]
-	Resolve(context *Context, withValidation bool) FormField
+	Resolve(context *Context) FormField
 	ISetFormRoute(fn func(r *http.Request) (string, error))
 	ISetPrefixKey(prefix string)
 }

@@ -76,13 +76,13 @@ func (rg *ResolvableGrid[M, Context]) Copy() field.ResolvableFormField[context.F
 	}
 }
 
-func (rg *ResolvableGrid[M, Context]) Resolve(context *context.FieldContext[M], withValdation bool) field.FormField {
+func (rg *ResolvableGrid[M, Context]) Resolve(context *context.FieldContext[M]) field.FormField {
 	return &ConcreteGrid{
-		BaseConcreteFormFieldLayout: rg.BaseResolvableFormFieldLayout.Resolve(context, withValdation),
+		BaseConcreteFormFieldLayout: rg.BaseResolvableFormFieldLayout.Resolve(context),
 	}
 }
 
 func (rg *ResolvableGrid[M, Context]) Component(context *context.FieldContext[M]) templ.Component {
-	resolvedGrid := rg.Resolve(context, false)
+	resolvedGrid := rg.Resolve(context)
 	return resolvedGrid.Component()
 }

@@ -28,7 +28,7 @@ func NewRootNode[Context any]() *FormNode[Context] {
 }
 
 func (fn *FormNode[Context]) Resolve(context *Context) field.FormField {
-	return fn.ResolvableField.Resolve(context, fn.NeedsValidation)
+	return fn.ResolvableField.Resolve(context)
 }
 
 // GetNode returns the actual node for more complex operations

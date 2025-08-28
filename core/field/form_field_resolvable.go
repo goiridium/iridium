@@ -30,9 +30,9 @@ func (bf *BaseResolvableFormField[M, Context]) ISetFormRoute(fn func(r *http.Req
 	bf.FormRouteFn = fn
 }
 
-func (bf *BaseResolvableFormField[M, Context]) Resolve(context *context.FieldContext[M], withValidation bool) BaseConcreteFormField {
+func (bf *BaseResolvableFormField[M, Context]) Resolve(context *context.FieldContext[M]) BaseConcreteFormField {
 	bcff := BaseConcreteFormField{
-		BaseConcreteField: bf.BaseResolvableField.Resolve(context, withValidation),
+		BaseConcreteField: bf.BaseResolvableField.Resolve(context),
 		CLive:             bf.LiveBool.Get(context),
 		CDebounce:         bf.DebounceStr.Get(context),
 	}
