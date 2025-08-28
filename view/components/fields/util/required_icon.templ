@@ -1,0 +1,10 @@
+package util
+
+import "github.com/asosick/iridium-icons/icon/icons"
+
+
+templ RequiredIcon() {
+	<span class="inline-flex items-center text-red-500" aria-label="Required">
+		@icons.Asterisk.Copy().SetSize("xs").Component()
+	</span>
+}

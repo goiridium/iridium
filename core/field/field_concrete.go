@@ -6,6 +6,7 @@ import (
 
 type BaseConcreteField struct {
 	NameStr              string
+	RequiredBool         bool
 	ValueArr             []string
 	LabelStr             string
 	FailedValidationBool bool

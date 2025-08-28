@@ -17,6 +17,7 @@ import (
 	"github.com/asosick/iridium/core/field/components"
 	"github.com/asosick/iridium/core/logger"
 	"github.com/asosick/iridium/core/notification"
+	"github.com/asosick/iridium/core/rules"
 	"github.com/asosick/iridium/core/table/filter"
 )
 
@@ -176,6 +177,7 @@ func userResourceForm() *UserForm {
 				).
 				PrefixIcon(icons.Users).
 				Live().
+				Rules(rules.MinLength[models.User](3)).
 				AfterStateHydrated(
 					func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
 						if len(state) > 0 {

@@ -1,6 +1,7 @@
 package fields
 
 import "github.com/asosick/iridium/core/field/components"
+import "github.com/asosick/iridium/view/components/fields/util"
 
 type Input struct {
 	components.ConcreteInput
@@ -47,11 +48,15 @@ templ inputStacked(i *Input) {
 	</div>
 }
 
-// Reusable components
 templ inputLabel(i *Input) {
 	if i.LabelStr != "" {
 		<label class="block">
-			{ i.LabelStr }
+			<span class="inline-flex items-center gap-1">
+				{ i.LabelStr }
+				if i.RequiredBool {
+                    @util.RequiredIcon()
+				}
+			</span>
 		</label>
 	}
 }
@@ -85,6 +90,8 @@ templ inputField(i *Input) {
 		}
 	</div>
 }
+
+
 
 templ inputButton(i *Input) {
 	if i.ActionFn != nil {
