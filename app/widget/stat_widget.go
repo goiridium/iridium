@@ -3,6 +3,8 @@ package widget
 import (
 	"fmt"
 
+	"github.com/asosick/iridium-icons/icon/icons"
+
 	"github.com/asosick/iridium/app/models"
 	"github.com/asosick/iridium/core/driver/database"
 	"github.com/asosick/iridium/core/widget/stats"
@@ -19,9 +21,9 @@ func NewStatWidget() *stats.ResolvableStatsWidget {
 				fmt.Sprintf(
 					"%d", count,
 				),
-			).SetIcon("users"),
-			*stats.NewResolvableStat("Joe").SetTitle("Barry").SetDescription("Whatever").SetIcon("calendar"),
-			*stats.NewResolvableStat("Smith").SetTitle("Larry").SetDescription("Whatever").SetIcon("calendar"),
+			).SetIcon(icons.Angry),
+			*stats.NewResolvableStat("Joe").SetTitle("Barry").SetDescription("Whatever").SetIcon(icons.Funnel.Copy().SetSize("xl")),
+			*stats.NewResolvableStat("Smith").SetTitle("Larry").SetDescription("Whatever").SetIcon(icons.Funnel),
 		)
 	return widget
 }

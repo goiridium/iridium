@@ -12,6 +12,8 @@ github.com/asosick/iridium-icons v0.0.0-20250828160636-268598d16b41 h1:YhGcJKyUe
 github.com/asosick/iridium-icons v0.0.0-20250828160636-268598d16b41/go.mod h1:DQ65sa3w/GQ9Bw7hOz76py02xozMKahmLZGyCy/ST6o=
 github.com/asosick/iridium-icons v1.0.0 h1:+Lmhoah8HYZdQKQastmbcC1We+fnqRSZ2/4vtf/frOw=
 github.com/asosick/iridium-icons v1.0.0/go.mod h1:DQ65sa3w/GQ9Bw7hOz76py02xozMKahmLZGyCy/ST6o=
+github.com/asosick/iridium-icons v1.0.1 h1:DjVZT4glTVMcgd0ADG10QPKJTJbywYJCH3g6vh0lYpo=
+github.com/asosick/iridium-icons v1.0.1/go.mod h1:DQ65sa3w/GQ9Bw7hOz76py02xozMKahmLZGyCy/ST6o=
 github.com/google/go-cmp v0.6.0 h1:ofyhxvXcZhMsU5ulbFiLKl/XBFqE1GSq7atu8tAmTRI=
 github.com/google/go-cmp v0.6.0/go.mod h1:17dUlkBOakJ0+DkrSSNjCkIjxS6bF9zb3elmeNGIjoY=
 github.com/gorilla/schema v1.4.1 h1:jUg5hUjCSDZpNGLuXQOgIWGdlgrIdYvgQ0wZtdK1M3E=

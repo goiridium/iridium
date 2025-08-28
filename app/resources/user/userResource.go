@@ -24,7 +24,7 @@ func NewUserResource() UserResource {
 	gormDriver := drivers.NewGormDriver[models.User](database.DB)
 	r := Resource("Users").
 		Driver(gormDriver).
-		Icon(icons.AArrowDown.SetSize("xs")).
+		Icon(icons.Users).
 		Table(*UserResourceTable()).
 		Form(*userResourceForm()).
 		HeaderActions(

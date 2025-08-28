@@ -9,7 +9,7 @@ require (
 )
 
 require (
-	github.com/asosick/iridium-icons v1.0.0 // indirect
+	github.com/asosick/iridium-icons v1.0.1 // indirect
 	github.com/gorilla/schema v1.4.1 // indirect
 	github.com/jinzhu/inflection v1.0.0 // indirect
 	github.com/jinzhu/now v1.1.5 // indirect
