@@ -73,19 +73,12 @@ func (ft *FormRoot[Context]) FlattenNodes() map[string]*FormNode[Context] {
 	return flat
 }
 
-// ResolveWithContext resolves the entire tree with proper context injection
-func (ft *FormRoot[Context]) ResolveWithContext(contextFactory func(*FormNode[Context]) *Context) []field.Field {
-	return ft.resolveNode(ft.Root, contextFactory)
-}
+// Will resolve all the fields apart of the tree into a list of renderable fields.
 
-func (ft *FormRoot[Context]) ResolveWithContextNoValidation(contextFactory func(*FormNode[Context]) *Context) []field.Field {
-	return ft.resolveNode(ft.Root, contextFactory)
-}
-
-func (ft *FormRoot[Context]) resolveNode(node *FormNode[Context], contextFactory func(*FormNode[Context]) *Context) []field.Field {
+func (ft *FormRoot[Context]) ResolveTree(contextFactory func(*FormNode[Context]) *Context) []field.Field {
 	var resolvedFields []field.Field
 
-	for _, childNode := range node.SubFields.Values() {
+	for _, childNode := range ft.Root.SubFields.Values() {
 		ctx := contextFactory(childNode)
 		resolved := childNode.Resolve(ctx)
 		resolvedFields = append(resolvedFields, resolved)

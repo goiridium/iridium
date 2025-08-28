@@ -12,8 +12,7 @@ import (
 )
 
 type FormTree[T any] struct {
-	Schema           *FormRoot[context.FieldContext[T]]
-	LifecycleManager FormLifecycleManager[T]
+	Schema *FormRoot[context.FieldContext[T]]
 }
 
 func NewTreeForm[T any](fields ...field.ResolvableFormField[context.FieldContext[T]]) FormTree[T] {
@@ -34,13 +33,13 @@ func (f *FormTree[T]) GetFlatSchema() map[string]field.ResolvableFormField[conte
 
 func (f *FormTree[T]) Resolve(model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation, fieldValidation *options.FieldValidation) []field.Field {
 
-	return f.Schema.ResolveWithContext(
+	return f.Schema.ResolveTree(
 		CreateContext(model, w, req, data, operation, fieldValidation),
 	)
 }
 
 func CreateContext[T any](model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation, fieldValidation *options.FieldValidation) func(node *FormNode[context.FieldContext[T]]) *context.FieldContext[T] {
-	// Create a context factory that can be used recursively
+	// Create a context factory that can be used recursively for chained AfterStateUpdated calls.
 	var ctxFactory func(node *FormNode[context.FieldContext[T]]) *context.FieldContext[T]
 
 	ctxFactory = func(node *FormNode[context.FieldContext[T]]) *context.FieldContext[T] {
