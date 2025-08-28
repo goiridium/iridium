@@ -1,6 +1,7 @@
 package defaults
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/a-h/templ"
@@ -12,6 +13,7 @@ import (
 	"github.com/asosick/iridium/core/driver/drivers"
 	"github.com/asosick/iridium/core/enum"
 	"github.com/asosick/iridium/core/form"
+	"github.com/asosick/iridium/core/logger"
 	"github.com/asosick/iridium/network/helpers"
 )
 
@@ -58,6 +60,10 @@ func RegisterFormResolvers[T any]() {
 					data, err := helpers.GetFormData(r)
 					model, err := driver.GetModelFromRequest(r, drivers.NewGormDriver[T](database.DB))
 					changedFieldName := r.Header.Get("HX-Trigger-Name")
+					if changedFieldName == "" {
+						logger.Error("Could not get changed field name from HX-Trigger-Name header. Aborting...")
+						return nil, errors.New("Could not get changed field name from HX-Trigger-Name header. Aborting...")
+					}
 
 					fields := v.HandleLiveRequest(changedFieldName, model, w, r, data.Values, v.Operation)
 					var submitRoute string

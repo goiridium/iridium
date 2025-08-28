@@ -13,12 +13,25 @@ func NewRadio(u components.ConcreteRadio) *Radio {
 }
 
 templ (r *Radio) Component() {
-	<div class="flex flex-col gap-3">
+    {{
+        currentValue := ""
+        if len(r.ValueArr) > 0 {
+            currentValue = r.ValueArr[0]
+        }
+    }}
+
+	<div class="flex flex-col gap-3" >
 		<label>{ r.LabelStr }</label>
-		<fieldset class="grid gap-3">
+		<fieldset class="grid gap-3" id={r.NameStr} name={r.NameStr} {r.AttributesMap...}>
 			for _, option := range r.Options.Items() {
 				<label class="label">
-					<input type="radio" name={ r.NameStr } value={ option.Key } { r.getOptionAttribute(option.Key)... }/>
+					<input
+						type="radio"
+						name={ r.NameStr }
+						value={ option.Key }
+						checked?={ option.Key == currentValue }
+						{ r.getOptionAttribute(option.Key)... }
+					/>
 					{ option.Value }
 				</label>
 			}
