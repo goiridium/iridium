@@ -1,18 +1,52 @@
 package layout
 
+import "github.com/asosick/iridium/core/field/layout"
+
+type Section struct {
+	layout.ConcreteSection
+    Description string
+
+    // When true, header/description render on the left, content on the right with a vertical divider.
+    Aside bool
+
+    // Optional action component (e.g., a button). Provide a templ.Component here.
+    // Example: s.WithAction(Button("Edit"))
+    Action templ.Component
+
+}
+
+func NewSection(u layout.ConcreteSection) *Section {
+	return &Section{
+		ConcreteSection: u,
+	}
+}
+
+
 templ (s *Section) Component() {
-	<div class="card">
-		<header>
-			<h2>{ s.title }</h2>
-			<p>{ s.description }</p>
+	// data-aside is "true" or "false" so CSS can target [data-aside="true"]
+	<div data-section data-aside={ s.Aside }>
+		<header data-section-header>
+			<div data-section-header-bar>
+				<h2>
+					{ s.NameStr /* If you have a dedicated title, use it here instead of NameStr */ }
+				</h2>
+				if s.Action != nil {
+					@s.Action
+				}
+			</div>
+			if s.Description != "" {
+				<p data-section-description>
+					{ s.Description /* Bind your description source here if different */ }
+				</p>
+			}
 		</header>
-		<section>
+
+		<div data-section-border></div>
+
+		<section data-section-content>
 			for _, field := range s.GetSchema() {
 				@field.Component()
 			}
 		</section>
-		<footer>
-			<p>{ s.footer }</p>
-		</footer>
 	</div>
 }

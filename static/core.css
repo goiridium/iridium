@@ -1231,3 +1231,58 @@
         }
     }
 }
+
+/* Section */
+@layer components {
+    [data-section] {
+        @apply flex flex-col gap-4;
+    }
+
+    /* Header composed of a "bar" with title+action, then an optional description */
+    [data-section] [data-section-header] {
+        @apply flex flex-col gap-2;
+    }
+    [data-section] [data-section-header] [data-section-header-bar] {
+        @apply flex items-center justify-between;
+    }
+    [data-section] [data-section-description] {
+        /* Replace text-muted with your muted color utility if different */
+        @apply text-sm text-muted;
+    }
+
+    /* Divider between header and content (default: horizontal line) */
+    [data-section-border]{
+        @apply border-b border-muted; /* horizontal divider across the card */
+        /* Optional: ensure it spans width of container if needed */
+        /* @apply w-full; */
+    }
+
+    /* Content area (default: stacks under the divider) */
+    [data-section] [data-section-content] {
+        @apply flex flex-col gap-4;
+    }
+
+    /* Aside variant: header/description on left, content on right, vertical divider in the middle */
+    [data-section][data-aside="true"] {
+        @apply flex-row items-start; /* root gap-4 still applies */
+    }
+    [data-section][data-aside="true"] [data-section-header] {
+        @apply shrink-0;
+        /* Width of the left rail. You can override with a CSS var. */
+        /*width: var(--section-aside-width, 16rem); !* adjust as needed *!*/
+        width: 16rem;
+    }
+    [data-section][data-aside="true"] [data-section-border]{
+        /* Switch divider to vertical in aside mode */
+        @apply self-stretch w-px border-0;
+        /* Use your muted background token here */
+        @apply bg-muted;
+    }
+    [data-section][data-aside="true"] [data-section-content]{
+        @apply flex-1;
+        /* If you want the content to align toward the right within its area:
+           Uncomment the next line, otherwise it will be normal left-aligned.
+        */
+        /* @apply items-end; */
+    }
+}

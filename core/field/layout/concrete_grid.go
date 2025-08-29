@@ -2,11 +2,13 @@ package layout
 
 import (
 	"fmt"
+	"strings"
+
 	"github.com/a-h/templ"
+
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/core/field"
 	"github.com/asosick/iridium/core/util"
-	"strings"
 )
 
 type ConcreteGrid struct {
@@ -52,7 +54,6 @@ func (g *ConcreteGrid) SetColumns(columns map[string]int) *ConcreteGrid {
 
 func (g *ConcreteGrid) GetGridClasses() string {
 	var classes []string
-	classes = append(classes, "grid gap-4")
 
 	// Add responsive grid column classes
 	for breakpoint, cols := range g.Columns {
