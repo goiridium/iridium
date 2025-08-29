@@ -8,6 +8,18 @@ package layout
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
+import "github.com/asosick/iridium/core/field/layout"
+
+type Grid struct {
+	layout.ConcreteGrid
+}
+
+func NewGrid(u layout.ConcreteGrid) *Grid {
+	return &Grid{
+		ConcreteGrid: u,
+	}
+}
+
 func (g *Grid) Component() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

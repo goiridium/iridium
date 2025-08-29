@@ -28,7 +28,7 @@ live/server: tmp/bin
 	--build.exclude_dir "node_modules" \
 	--build.exclude_dir "view/icons" \
 	--build.include_ext "go" \
-	--build.stop_on_error "true" \
+	--build.stop_on_error "false" \
 	--misc.clean_on_exit true
 
 
@@ -44,7 +44,7 @@ live/esbuild:
 live/sync_assets:
 	air \
 	--build.cmd "templ generate --notify-proxy" \
-	--build.bin "true" \
+	--build.bin "/usr/bin/true" \
 	--build.delay "100" \
 	--build.exclude_dir "" \
 	--build.include_dir "static/" \

@@ -19,7 +19,7 @@ const (
 	ChartWidget = "widget::chart"
 	TableWidget = "widget::table"
 
-	//FieldsArr
+	// FieldsArr
 	Button         = "field::button"
 	Input          = "field::input"
 	Radio          = "field::radio"
@@ -28,7 +28,8 @@ const (
 	TextArea       = "field::textarea"
 
 	// Layout
-	Grid = "layout::grid"
+	Grid    = "layout::grid"
+	Section = "layout::section"
 
 	// ActionsArr
 	ActionView = "action::view"
