@@ -141,6 +141,8 @@ func (f *FormTree[T]) Validate(model *T, w http.ResponseWriter, req *http.Reques
 	)
 }
 
+// Todo - this requires reparsing the form twice. This can be fixed to be a single pass through instead of two.
+
 func (f *FormTree[T]) ResolveAndValidate(model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation) ([]field.Field, bool) {
 	fields := f.Resolve(model, w, req, data, operation, options.NewIncludeAllFieldValidation())
 	valid := f.Validate(model, w, req, data, operation)

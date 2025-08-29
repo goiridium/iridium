@@ -75,6 +75,7 @@ func (cf *ConcreteForm[T]) HandleActionRequest(model *T, w http.ResponseWriter, 
 		logger.Assert("Failed to resolve fields after action request: %s", err.Error())
 		return fields, false
 	}
+	
 	return fields, true
 }
 

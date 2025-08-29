@@ -41,15 +41,6 @@ func (r *ResolvableRadio[M, Context]) Copy() field.ResolvableFormField[context.F
 	}
 }
 
-func (r *ResolvableRadio[M, Context]) Validate(context *Context) (bool, []string, string) {
-	// TODO implement me
-	panic("implement me")
-}
-
-func (r *ResolvableRadio[M, Context]) ISetPrefixKey(prefix string) {
-	r.Name = prefix + "+" + r.Name
-}
-
 func NewResolvableRadio[M any](name string) *ResolvableRadio[M, context.FieldContext[M]] {
 	return &ResolvableRadio[M, context.FieldContext[M]]{
 		BaseResolvableFormField: *field.NewBaseResolvableFormField[M, context.FieldContext[M]](name),
