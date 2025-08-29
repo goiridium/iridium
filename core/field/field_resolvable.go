@@ -109,3 +109,7 @@ func (bf *BaseResolvableField[M, Context]) Copy() BaseResolvableField[M, Context
 		AfterStateUpdatedFn:  bf.AfterStateUpdatedFn,
 	}
 }
+
+func (r *BaseResolvableField[M, Context]) ISetPrefixKey(prefix string) {
+	r.Name = prefix + "+" + r.Name
+}
