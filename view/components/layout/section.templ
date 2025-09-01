@@ -29,7 +29,7 @@ templ (s *Section) Component() {
 		<header data-section-header>
 			<div data-section-header-bar>
 				<h2>
-					{ s.NameStr /* If you have a dedicated title, use it here instead of NameStr */ }
+					{ s.NameStr }
 				</h2>
 				if s.Action != nil {
 					@s.Action
@@ -37,7 +37,7 @@ templ (s *Section) Component() {
 			</div>
 			if s.Description != "" {
 				<p data-section-description>
-					{ s.Description /* Bind your description source here if different */ }
+					{ s.Description }
 				</p>
 			}
 		</header>

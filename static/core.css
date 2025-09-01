@@ -1238,7 +1238,6 @@
         @apply bg-card text-card-foreground flex flex-col gap-1 rounded-xl border  shadow-sm;
     }
 
-    /* Header composed of a "bar" with title+action, then an optional description */
     [data-section] [data-section-header] {
         @apply flex flex-col gap-2 px-4 pt-4;
     }
@@ -1249,18 +1248,15 @@
         @apply text-sm text-muted-foreground;
     }
 
-    /* Divider between header and content (default: horizontal line) */
     [data-section-border]{
         @apply border-b border-border;
     }
 
-    /* Content area: Changed from 'flex flex-col' to a responsive grid */
     [data-section] [data-section-content] {
         @apply grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 p-6;
     }
 
     /* --- ASIDE VARIANT STYLES --- */
-    /* Root container for the side-by-side layout */
     [data-section][data-aside="true"] {
         @apply flex-row items-start p-0; /* Remove padding from root to handle it internally */
     }
