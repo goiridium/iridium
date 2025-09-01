@@ -57,6 +57,8 @@ func NewUserResource() UserResource {
 		)
 	r.Pages(
 		r.NewListPage().
+			Title("Users").
+			Description("Listing page description").
 			HeaderWidgets(
 				widget.NewStatWidget(),
 				widget.NewChart(),
@@ -71,6 +73,7 @@ func NewUserResource() UserResource {
 					),
 			),
 		r.NewViewPage().
+			Title("User").
 			HeaderWidgets(
 				widget.NewChart(),
 			).
