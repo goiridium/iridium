@@ -5,6 +5,7 @@ import (
 
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/core/action"
+	iridiumContext "github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/form"
 	page2 "github.com/asosick/iridium/core/page"
 	"github.com/asosick/iridium/core/util"
@@ -73,6 +74,11 @@ func (fp *FormPage[T]) RegisterRoutes(mux wrapper.Mux) {
 // Setters
 func (fp *FormPage[T]) Title(title string) *FormPage[T] {
 	util.SetFieldValue(&fp.TitleStr, title)
+	return fp
+}
+
+func (fp *FormPage[T]) TitleFn(fn func(ctx *iridiumContext.PanelPageContext) string) *FormPage[T] {
+	util.SetFieldValue(&fp.TitleStr, fn)
 	return fp
 }
 

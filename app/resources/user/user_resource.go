@@ -73,7 +73,11 @@ func NewUserResource() UserResource {
 					),
 			),
 		r.NewViewPage().
-			Title("User").
+			TitleFn(
+				func(ctx *context.PanelPageContext) string {
+					return ctx.Request.URL.Path
+				},
+			).
 			HeaderWidgets(
 				widget.NewChart(),
 			).
