@@ -18,12 +18,13 @@ type Section struct {
 func NewSection(u layout.ConcreteSection) *Section {
 	return &Section{
 		ConcreteSection: u,
+		Aside: false,
+		Description: "My description",
 	}
 }
 
 
 templ (s *Section) Component() {
-	// data-aside is "true" or "false" so CSS can target [data-aside="true"]
 	<div data-section data-aside={ s.Aside }>
 		<header data-section-header>
 			<div data-section-header-bar>
