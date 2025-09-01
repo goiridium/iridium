@@ -1235,7 +1235,7 @@
 /* Section */
 @layer components {
     [data-section] {
-        @apply flex flex-col gap-4;
+        @apply border border-muted; /* optional: p-4 for inner padding */
     }
 
     /* Header composed of a "bar" with title+action, then an optional description */

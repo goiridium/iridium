@@ -2,7 +2,6 @@ package network
 
 import (
 	"context"
-	"io/fs"
 	"mime"
 	"net/http"
 	"os"
@@ -12,25 +11,25 @@ import (
 
 	"github.com/asosick/iridium/core/panel"
 	"github.com/asosick/iridium/network/wrapper"
-	"github.com/asosick/iridium/static"
 	"github.com/asosick/iridium/view/layout"
 	page2 "github.com/asosick/iridium/view/pages"
 )
 
 func GeneralRoutes(mux *http.ServeMux) {
-	embeddedFS, err := fs.Sub(static.FS, "assets")
-	if err != nil {
-		panic("failed to init embedded static FS: " + err.Error())
-	}
-	fileSystem := http.FS(embeddedFS)
+	// embeddedFS, err := fs.Sub(static.FS, "assets")
+	// if err != nil {
+	// 	panic("failed to init embedded static FS: " + err.Error())
+	// }
+	var fileSystem http.FileSystem
+	// fileSystem = http.FS(embeddedFS)
 
 	// Optional: serve from disk during development
-	if os.Getenv("DEV_STATIC_FROM_DISK") == "1" {
-		diskPath := "./static/assets"
-		if _, err := os.Stat(diskPath); err == nil {
-			fileSystem = http.Dir(diskPath)
-		}
+	// if os.Getenv("DEV_STATIC_FROM_DISK") == "1" {
+	diskPath := "./static/assets"
+	if _, err := os.Stat(diskPath); err == nil {
+		fileSystem = http.Dir(diskPath)
 	}
+	// }
 
 	mux.Handle(
 		"/static/assets/", http.StripPrefix(
