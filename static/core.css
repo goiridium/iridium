@@ -1235,54 +1235,49 @@
 /* Section */
 @layer components {
     [data-section] {
-        @apply border border-muted; /* optional: p-4 for inner padding */
+        @apply bg-card text-card-foreground flex flex-col gap-1 rounded-xl border  shadow-sm;
     }
 
     /* Header composed of a "bar" with title+action, then an optional description */
     [data-section] [data-section-header] {
-        @apply flex flex-col gap-2;
+        @apply flex flex-col gap-2 px-4 pt-4;
     }
     [data-section] [data-section-header] [data-section-header-bar] {
         @apply flex items-center justify-between;
     }
     [data-section] [data-section-description] {
-        /* Replace text-muted with your muted color utility if different */
-        @apply text-sm text-muted;
+        @apply text-sm text-muted-foreground;
     }
 
     /* Divider between header and content (default: horizontal line) */
     [data-section-border]{
-        @apply border-b border-muted; /* horizontal divider across the card */
-        /* Optional: ensure it spans width of container if needed */
-        /* @apply w-full; */
+        @apply border-b border-border;
     }
 
-    /* Content area (default: stacks under the divider) */
+    /* Content area: Changed from 'flex flex-col' to a responsive grid */
     [data-section] [data-section-content] {
-        @apply flex flex-col gap-4;
+        @apply grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 p-6;
     }
 
-    /* Aside variant: header/description on left, content on right, vertical divider in the middle */
+    /* --- ASIDE VARIANT STYLES --- */
+    /* Root container for the side-by-side layout */
     [data-section][data-aside="true"] {
-        @apply flex-row items-start; /* root gap-4 still applies */
+        @apply flex-row items-start p-0; /* Remove padding from root to handle it internally */
     }
+
+    /* Header block in aside mode */
     [data-section][data-aside="true"] [data-section-header] {
-        @apply shrink-0;
-        /* Width of the left rail. You can override with a CSS var. */
-        /*width: var(--section-aside-width, 16rem); !* adjust as needed *!*/
-        width: 16rem;
+        @apply shrink-0 p-6;
+        width: 18rem; /* 288px, adjust as needed */
     }
+
+    /* Vertical divider for aside mode */
     [data-section][data-aside="true"] [data-section-border]{
-        /* Switch divider to vertical in aside mode */
-        @apply self-stretch w-px border-0;
-        /* Use your muted background token here */
-        @apply bg-muted;
+        @apply h-auto self-stretch border-b-0 border-l border-border;
     }
+
+    /* Content block in aside mode (kept as a single column grid for clarity) */
     [data-section][data-aside="true"] [data-section-content]{
-        @apply flex-1;
-        /* If you want the content to align toward the right within its area:
-           Uncomment the next line, otherwise it will be normal left-aligned.
-        */
-        /* @apply items-end; */
+        @apply flex-1 grid grid-cols-1 gap-4 p-6;
     }
 }
