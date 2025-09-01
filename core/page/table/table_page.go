@@ -1,15 +1,18 @@
 package table
 
 import (
+	"net/http"
+
 	"github.com/a-h/templ"
+
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/core/action"
 	page2 "github.com/asosick/iridium/core/page"
 	"github.com/asosick/iridium/core/table"
+	"github.com/asosick/iridium/core/util"
 	"github.com/asosick/iridium/core/widget"
 	networkTable "github.com/asosick/iridium/network/core/table"
 	"github.com/asosick/iridium/network/wrapper"
-	"net/http"
 )
 
 type TablePage[T any] struct {
@@ -63,16 +66,29 @@ func (fp *TablePage[T]) RegisterRoutes(mux wrapper.Mux) {
 		w.RegisterRoutes(mux)
 	}
 	networkTable.RegisterRoutes[T](fp.Table, mux)
-	mux.HandleFunc(fp.Slug, func(w http.ResponseWriter, r *http.Request) {
-		comp, err := bootstrap.ResolveToComponent(w, r, bootstrap.TablePageResolver, bootstrap.PagePanelTable, fp)
-		if err != nil {
-			http.Error(w, "Could not view page", 500)
-			return
-		}
-		err = comp.Render(r.Context(), w)
-		if err != nil {
-			http.Error(w, "Could not view page", 500)
-			return
-		}
-	})
+	mux.HandleFunc(
+		fp.Slug, func(w http.ResponseWriter, r *http.Request) {
+			comp, err := bootstrap.ResolveToComponent(w, r, bootstrap.TablePageResolver, bootstrap.PagePanelTable, fp)
+			if err != nil {
+				http.Error(w, "Could not view page", 500)
+				return
+			}
+			err = comp.Render(r.Context(), w)
+			if err != nil {
+				http.Error(w, "Could not view page", 500)
+				return
+			}
+		},
+	)
+}
+
+// Setters
+func (fp *TablePage[T]) Description(description string) *TablePage[T] {
+	util.SetFieldValue(&fp.DescriptionStr, description)
+	return fp
+}
+
+func (fp *TablePage[T]) Title(title string) *TablePage[T] {
+	util.SetFieldValue(&fp.TitleStr, title)
+	return fp
 }

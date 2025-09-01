@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
+	"github.com/asosick/iridium-icons/icon/icons"
 
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/bootstrap/defaults"
@@ -135,7 +136,7 @@ func init() {
 						DescriptionStr:     "",
 						HasBreadCrumbsBool: false,
 						HeaderActionsArr:   actions,
-						IconStr:            "",
+						IconObj:            icons.Sheet,
 						HeaderWidgetsArr:   widgets,
 					}, nil
 				},
@@ -156,8 +157,12 @@ func init() {
 						BasePage: page2.BasePage{
 							Name: u.Name,
 						},
-						HeaderActionsArr: u.HeaderActionsArr,
-						HeaderWidgetsArr: u.HeaderWidgetsArr,
+						TitleStr:           u.TitleStr,
+						HasBreadCrumbsBool: u.HasBreadCrumbsBool,
+						IconObj:            u.IconObj,
+						DescriptionStr:     u.DescriptionStr,
+						HeaderActionsArr:   u.HeaderActionsArr,
+						HeaderWidgetsArr:   u.HeaderWidgetsArr,
 					},
 				},
 				Content: util.UnwrapComponent(
@@ -177,8 +182,12 @@ func init() {
 						BasePage: page2.BasePage{
 							Name: u.Name,
 						},
-						HeaderActionsArr: u.HeaderActionsArr,
-						HeaderWidgetsArr: u.HeaderWidgetsArr,
+						TitleStr:           u.TitleStr,
+						HasBreadCrumbsBool: u.HasBreadCrumbsBool,
+						IconObj:            u.IconObj,
+						DescriptionStr:     u.DescriptionStr,
+						HeaderActionsArr:   u.HeaderActionsArr,
+						HeaderWidgetsArr:   u.HeaderWidgetsArr,
 					},
 				},
 				Content: util.UnwrapComponent(
