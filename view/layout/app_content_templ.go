@@ -50,10 +50,6 @@ func AppRoot(p *panel.Panel, content templ.Component) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if p.GetNavStyle() == panel.NavTop {
-				templ_7745c5c3_Err = TopBar(p).Render(ctx, templ_7745c5c3_Buffer)
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
 				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, " <main><div id=\"content\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
@@ -67,7 +63,7 @@ func AppRoot(p *panel.Panel, content templ.Component) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			} else {
-				templ_7745c5c3_Err = SideBar(p).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = p.CreateNavBar().Component().Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

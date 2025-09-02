@@ -1,12 +1,12 @@
 package navigation
 
+import coreNav "github.com/asosick/iridium/core/layout/navigation"
 
-templ NavigationElement(menu MenuLink) {
+templ NavLinkGroup(menu coreNav.NavLinkGroup) {
     <div x-data="{ open: false }">
         <li class="mb-1 flex items-center justify-between space-x-2 cursor-pointer rounded">
             <!-- Main link + toggle -->
-            @NavigationLink(menu.Link)
-
+            @menu.Link.Component()
             if menu.HasSubLinks() {
                 <svg
                     class="w-4 h-4 transform transition-transform duration-200"
@@ -29,7 +29,7 @@ templ NavigationElement(menu MenuLink) {
                     class="ml-4 border-l pl-1 text-sm"
                 >
                    for _, link := range menu.SubLinks {
-                        @NavigationLink(link)
+                        @link.Component()
                    }
                 </li>
             </div>
@@ -38,7 +38,7 @@ templ NavigationElement(menu MenuLink) {
 }
 
 
-templ NavigationLink(config LinkConfig) {
+templ NavLink(config coreNav.NavLink) {
     <ul>
         <li>
             <a
@@ -51,7 +51,9 @@ templ NavigationLink(config LinkConfig) {
                 :style={ "currentPath === '" + config.URL + "' ? 'background-color: var(--sidebar-primary); color: var(--primary-foreground);' : ''" }
                 @click={ "currentPath = '" + config.URL + "'" }
             >
-                @config.Icon.Component()
+                if config.Icon != nil {
+                   @config.Icon.Component()
+                }
                 <span>{ config.Label }</span>
             </a>
         </li>

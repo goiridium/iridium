@@ -8,14 +8,14 @@ templ AppRoot(p *panel.Panel, content templ.Component) {
 	@Root() {
 		<div x-data="{showSideBar: true}">
 			if p.GetNavStyle() == panel.NavTop {
-				@TopBar(p)
+				//@TopBar(p)
 				<main>
 					<div id="content">
 						@content
 					</div>
 				</main>
 			} else {
-				@SideBar(p)
+				@p.CreateNavBar().Component()
 				<main>
 					@Header()
 					<div id="content">

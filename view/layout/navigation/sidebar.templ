@@ -1,9 +1,10 @@
 package navigation
 
-import "github.com/asosick/iridium/core/panel"
-import resourcePackage "github.com/asosick/iridium/core/resource"
+import "github.com/asosick/iridium/bootstrap"
 
-templ SideBar(nav *NavigationConfig) {
+import coreNav "github.com/asosick/iridium/core/layout/navigation"
+
+templ SideBar(nav *coreNav.NavBar) {
 	<aside id="sidebar" class="sidebar" data-side="left" data-sidebar-initialized="true" aria-hidden="false" :data-sidebar-state="showSideBar == false ? 'collapsed' : ''">
 		<nav
 			aria-label="Sidebar navigation"
@@ -14,26 +15,18 @@ templ SideBar(nav *NavigationConfig) {
             });
           "
 		>
-            @NavigationHeader()
+            @bootstrap.ResolveStaticSafe(bootstrap.NavHeader)
 			<section class="scrollbar">
-				<div role="group" class="text-sm" aria-labelledby="group-label-sidebar-content-1">
-					<h3 id="group-label-sidebar-content-1">Resources</h3>
-					for _, menuLink := range nav.Links {
-					    @NavigationElement(menuLink)
-					}
-				</div>
-				<div role="group" aria-labelledby="group-label-sidebar-content-2">
-					<h3 id="group-label-sidebar-content-2">Components</h3>
-					<ul>
-						<li>
-							<a href="/components/accordion" hx-boost="true" hx-select="#content" hx-target="#content" hx-swap="innerHTML">
-								<span>Accordion</span>
-							</a>
-						</li>
-					</ul>
-				</div>
+			    for group, navLinkGroups := range nav.GroupedLinks().Values() {
+			        <div role="group" class="text-sm" aria-labelledby="group-label-sidebar-content-1">
+                        <h3 id="group-label-sidebar-content-1">{group}</h3>
+                        for _, menuLink := range navLinkGroups {
+                            @menuLink.Component()
+                        }
+                    </div>
+			    }
 			</section>
-            @NavigationFooter()
+            @bootstrap.ResolveStaticSafe(bootstrap.NavFooter)
 		</nav>
 	</aside>
 }

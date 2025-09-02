@@ -18,6 +18,7 @@ type ResourceInterface interface {
 	GetName() string
 	GetSlug() string
 	GetIcon() *icon.Icon
+	GetPages() []page.IResolvablePanelPage
 	RegisterRoutes(mux wrapper.Mux)
 }
 

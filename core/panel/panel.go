@@ -1,11 +1,12 @@
 package panel
 
 import (
+	"net/http"
+
 	"github.com/asosick/iridium/core/page"
 	"github.com/asosick/iridium/core/resource"
 	"github.com/asosick/iridium/core/widget"
 	"github.com/asosick/iridium/network/wrapper"
-	"net/http"
 )
 
 type NavigationStyle string
@@ -129,9 +130,9 @@ func (a *Panel) RegisterResources() {
 }
 
 func (a *Panel) RegisterWidgets() {
-	//for _, w := range a.widgets {
+	// for _, w := range a.widgets {
 	//	w.RegisterRoutes(a.generatePanelMux())
-	//}
+	// }
 }
 
 func (a *Panel) GetNavStyle() NavigationStyle {
