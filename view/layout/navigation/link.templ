@@ -1,0 +1,59 @@
+package navigation
+
+
+templ NavigationElement(menu MenuLink) {
+    <div x-data="{ open: false }">
+        <li class="mb-1 flex items-center justify-between space-x-2 cursor-pointer rounded">
+            <!-- Main link + toggle -->
+            @NavigationLink(menu.Link)
+
+            if menu.HasSubLinks() {
+                <svg
+                    class="w-4 h-4 transform transition-transform duration-200"
+                    :class="{ 'rotate-90': open }"
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    @click="open = !open"
+                >
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                </svg>
+            }
+        </li>
+        <!-- Sub-links with left border -->
+        if menu.HasSubLinks() {
+            <div x-show="open">
+                <li
+                    x-transition
+                    class="ml-4 border-l pl-1 text-sm"
+                >
+                   for _, link := range menu.SubLinks {
+                        @NavigationLink(link)
+                   }
+                </li>
+            </div>
+        }
+    </div>
+}
+
+
+templ NavigationLink(config LinkConfig) {
+    <ul>
+        <li>
+            <a
+                class="flex items-center"
+                href={ config.URL }
+                hx-boost="true"
+                hx-push-url="true"
+                hx-target="#content"
+                hx-swap="innerHTML"
+                :style={ "currentPath === '" + config.URL + "' ? 'background-color: var(--sidebar-primary); color: var(--primary-foreground);' : ''" }
+                @click={ "currentPath = '" + config.URL + "'" }
+            >
+                @config.Icon.Component()
+                <span>{ config.Label }</span>
+            </a>
+        </li>
+    </ul>
+}
