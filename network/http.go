@@ -37,7 +37,6 @@ func GeneralRoutes(mux *http.ServeMux) {
 			http.HandlerFunc(
 				func(w http.ResponseWriter, r *http.Request) {
 					path := r.URL.Path
-
 					// Prefer Brotli if supported
 					if strings.Contains(r.Header.Get("Accept-Encoding"), "br") {
 						brPath := path + ".br"

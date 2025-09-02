@@ -13,6 +13,7 @@ import (
 	"github.com/asosick/iridium/core/field/components"
 	"github.com/asosick/iridium/core/field/layout"
 	"github.com/asosick/iridium/core/form"
+	"github.com/asosick/iridium/core/layout/navigation"
 	page2 "github.com/asosick/iridium/core/page"
 	form2 "github.com/asosick/iridium/core/page/form"
 	table2 "github.com/asosick/iridium/core/page/table"
@@ -25,6 +26,7 @@ import (
 	viewLayout "github.com/asosick/iridium/view/components/layout"
 	tableView "github.com/asosick/iridium/view/components/table"
 	viewForm "github.com/asosick/iridium/view/layout/form"
+	viewNav "github.com/asosick/iridium/view/layout/navigation"
 	"github.com/asosick/iridium/view/layout/page"
 	"github.com/asosick/iridium/view/pages"
 	viewWidgets "github.com/asosick/iridium/view/widgets"
@@ -70,6 +72,25 @@ func init() {
 			return viewComponents.NewTextArea(u).Component(), nil
 		},
 	)
+
+	// Navigation
+	bootstrap.RegisterNamedView[navigation.NavBar](
+		bootstrap.NavSideBar, func(u navigation.NavBar) (templ.Component, error) {
+			return viewNav.SideBar(&u), nil
+		},
+	)
+	bootstrap.RegisterNamedView[navigation.NavLinkGroup](
+		bootstrap.NavLinkGroup, func(u navigation.NavLinkGroup) (templ.Component, error) {
+			return viewNav.NavLinkGroup(u), nil
+		},
+	)
+	bootstrap.RegisterNamedView[navigation.NavLink](
+		bootstrap.NavLink, func(u navigation.NavLink) (templ.Component, error) {
+			return viewNav.NavLink(u), nil
+		},
+	)
+	bootstrap.RegisterStaticView(bootstrap.NavHeader, viewNav.NavigationHeader())
+	bootstrap.RegisterStaticView(bootstrap.NavFooter, viewNav.NavigationFooter())
 
 	// Layout
 	bootstrap.RegisterNamedView[layout.ConcreteGrid](

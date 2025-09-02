@@ -2,11 +2,13 @@ package bootstrap
 
 import (
 	"fmt"
-	"github.com/a-h/templ"
-	"github.com/asosick/iridium/core/logger"
 	"net/http"
 	"reflect"
 	"sync"
+
+	"github.com/a-h/templ"
+
+	"github.com/asosick/iridium/core/logger"
 )
 
 // Resolvable represents a value that can be executed later to produce the concrete payload.
@@ -43,11 +45,13 @@ var (
 )
 
 func ensureNamed() {
-	namedOnce.Do(func() {
-		namedReg.resolvers = make(map[resolverKey]any)
-		namedReg.views = make(map[viewKey]any)
-		staticReg.views = make(map[staticViewKey]templ.Component)
-	})
+	namedOnce.Do(
+		func() {
+			namedReg.resolvers = make(map[resolverKey]any)
+			namedReg.views = make(map[viewKey]any)
+			staticReg.views = make(map[staticViewKey]templ.Component)
+		},
+	)
 }
 
 // RegisterNamedResolver registers a resolver for a given type T under a string name. Resolvers convert resolvable structs -> concrete by providing a user defined context, as part of the request.
@@ -151,7 +155,9 @@ func ResolveToConcrete[T any, M any](w http.ResponseWriter, r *http.Request, res
 		if pf, ok2 := any(resolved).(func(http.ResponseWriter, *http.Request) (any, error)); ok2 {
 			payloadFactory = pf
 		} else {
-			msg := fmt.Sprintf("resolver %s/%q returned value that is not a ResolvableFunc", actualType.String(), resolverName)
+			msg := fmt.Sprintf(
+				"resolver %s/%q returned value that is not a ResolvableFunc", actualType.String(), resolverName,
+			)
 			logger.Error(msg)
 			return zero, fmt.Errorf(msg)
 		}
@@ -203,7 +209,9 @@ func ResolveToComponent[T any](w http.ResponseWriter, r *http.Request, resolverN
 		if pf, ok2 := any(resolved).(func(http.ResponseWriter, *http.Request) (any, error)); ok2 {
 			payloadFactory = pf
 		} else {
-			msg := fmt.Sprintf("resolver %s/%q returned value that is not a ResolvableFunc", actualType.String(), resolverName)
+			msg := fmt.Sprintf(
+				"resolver %s/%q returned value that is not a ResolvableFunc", actualType.String(), resolverName,
+			)
 			logger.Error(msg)
 			return nil, fmt.Errorf(msg)
 		}
@@ -263,6 +271,15 @@ func ResolveStatic(viewName string) (templ.Component, error) {
 		return nil, fmt.Errorf(msg)
 	}
 	return view, nil
+}
+
+func ResolveStaticSafe(viewName string) templ.Component {
+	view, err := ResolveStatic(viewName)
+	if err != nil {
+		// Todo - return the default view instead.
+		return templ.NopComponent
+	}
+	return view
 }
 
 // callResolver handles calling a resolver with proper type conversion

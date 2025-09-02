@@ -8,10 +8,11 @@ package navigation
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/asosick/iridium/core/panel"
-import resourcePackage "github.com/asosick/iridium/core/resource"
+import "github.com/asosick/iridium/bootstrap"
 
-func SideBar(nav *NavigationConfig) templ.Component {
+import coreNav "github.com/asosick/iridium/core/layout/navigation"
+
+func SideBar(nav *coreNav.NavBar) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -36,29 +37,52 @@ func SideBar(nav *NavigationConfig) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = NavigationHeader().Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = bootstrap.ResolveStaticSafe(bootstrap.NavHeader).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<section class=\"scrollbar\"><div role=\"group\" class=\"text-sm\" aria-labelledby=\"group-label-sidebar-content-1\"><h3 id=\"group-label-sidebar-content-1\">Resources</h3>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<section class=\"scrollbar\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		for _, menuLink := range nav.Links {
-			templ_7745c5c3_Err = NavigationElement(menuLink).Render(ctx, templ_7745c5c3_Buffer)
+		for group, navLinkGroups := range nav.GroupedLinks().Values() {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<div role=\"group\" class=\"text-sm\" aria-labelledby=\"group-label-sidebar-content-1\"><h3 id=\"group-label-sidebar-content-1\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var2 string
+			templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(group)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/layout/navigation/sidebar.templ`, Line: 22, Col: 69}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</h3>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			for _, menuLink := range navLinkGroups {
+				templ_7745c5c3_Err = menuLink.Component().Render(ctx, templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</div><div role=\"group\" aria-labelledby=\"group-label-sidebar-content-2\"><h3 id=\"group-label-sidebar-content-2\">Components</h3><ul><li><a href=\"/components/accordion\" hx-boost=\"true\" hx-select=\"#content\" hx-target=\"#content\" hx-swap=\"innerHTML\"><span>Accordion</span></a></li></ul></div></section>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "</section>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = NavigationFooter().Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = bootstrap.ResolveStaticSafe(bootstrap.NavFooter).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</nav></aside>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</nav></aside>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

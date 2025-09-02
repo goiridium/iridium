@@ -9,6 +9,13 @@ const (
 	// Form
 	FormViewBase = "table::view:base"
 
+	// Nav
+	NavSideBar   = "nav::sidebar"
+	NavLinkGroup = "nav::link-group"
+	NavLink      = "nav::link"
+	NavHeader    = "nav::header"
+	NavFooter    = "nav::footer"
+
 	// Table
 	TableViewBase = "table::view:base"
 	TableViewData = "table::view:data"
