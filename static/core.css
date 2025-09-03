@@ -849,7 +849,7 @@
         @apply transition-[margin] ease-in-out duration-300;
     }
     [data-sidebar] {
-        @apply max-md:hidden;
+        @apply block;
     }
     [data-sidebar]:not([aria-hidden]),
     [data-sidebar][aria-hidden="false"] {
