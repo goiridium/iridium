@@ -1,7 +1,6 @@
 package network
 
 import (
-	"context"
 	"mime"
 	"net/http"
 	"os"
@@ -77,7 +76,7 @@ func DashboardRoute(p *panel.Panel, mux wrapper.Mux) {
 				return
 			}
 			root := layout.AppRoot(p, page2.Dashboard())
-			root.Render(context.Background(), w)
+			root.Render(r.Context(), w)
 		},
 	)
 }

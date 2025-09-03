@@ -1,10 +1,11 @@
 package navigation
 
+import "github.com/asosick/iridium/core/context/helper"
+
 
 templ NavigationHeader() {
     {{
-        //panelPath := helper.GetPanelPath(ctx)
-        panelPath := "/admin"
+        panelPath := helper.GetPanelPath(ctx)
     }}
 
     <header>
