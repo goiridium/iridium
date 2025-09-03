@@ -58,9 +58,10 @@ templ NavLink(config coreNav.NavLink) {
       hx-target="#content"
       hx-swap="innerHTML"
       :aria-current={ "currentPath === '" + config.URL + "' ? 'page' : null" }
-      :class={ "currentPath === '" + config.URL + "' ? 'bg-[hsl(var(--sidebar-accent))] text-[hsl(var(--sidebar-accent-foreground))] font-medium' : ''" }
+      :class={ "currentPath == '" + config.URL + "' ? 'bg-[hsl(var(--sidebar-accent))] text-[hsl(var(--sidebar-accent-foreground))] font-medium' : ''" }
       @click={ "currentPath = '" + config.URL + "'" }
     >
+    <p x-text="currentPath"></p>
       if config.Icon != nil {
         @config.Icon.Component()
       }

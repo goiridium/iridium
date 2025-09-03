@@ -6,7 +6,15 @@ import "github.com/asosick/iridium-icons/icon/icons"
 templ Header() {
 	<header class="bg-background/95 backdrop-blur-md sticky inset-x-0 top-0 isolate flex shrink-0 items-center gap-2 ml-2 z-50">
 		<div class="flex h-14 w-full items-center gap-2 px-4">
-			<div @click="showSideBar = !showSideBar" class="mr-auto size-7 -ml-1.5">
+			<div @click="
+               if (window.matchMedia('(max-width: 767px)').matches) {
+                 sidebarState = (sidebarState === 'hidden' ? 'full' : 'hidden')
+               } else {
+                 sidebarState = (sidebarState === 'mini' ? 'full' : 'mini')
+               }
+             "
+             class="mr-auto size-7 -ml-1.5"
+            >
 				@components.NewButton("Sidebar").SetIcon(icons.PanelLeft).IconButton().SetStyle(components.ButtonStyleOutline).Component()
 			</div>
 			<div x-data="{ theme: localStorage.getItem('theme') || 'dark' }">
