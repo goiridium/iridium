@@ -8,6 +8,7 @@ import (
 
 // Satisifies navigaiton.NavigationElement interface
 type navElement struct {
+	Visible  bool
 	Order    int
 	Group    string
 	Name     string
@@ -38,4 +39,8 @@ func (n *navElement) GetNavIcon() *icon.Icon {
 
 func (n *navElement) GetNavGroup() string {
 	return n.Group
+}
+
+func (n *navElement) IsVisible() bool {
+	return n.Visible
 }
