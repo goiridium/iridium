@@ -3,58 +3,46 @@ package navigation
 import coreNav "github.com/asosick/iridium/core/layout/navigation"
 
 templ NavLinkGroup(menu coreNav.NavLinkGroup) {
-    <div x-data="{ open: false }">
-        <li class="mb-1 flex items-center justify-between space-x-2 cursor-pointer rounded">
-            <!-- Main link + toggle -->
-            @menu.Link.Component()
-            if menu.HasSubLinks() {
-                <svg
-                    class="w-4 h-4 transform transition-transform duration-200"
-                    :class="{ 'rotate-90': open }"
-                    xmlns="http://www.w3.org/2000/svg"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    @click="open = !open"
-                >
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
-                </svg>
-            }
-        </li>
-        <!-- Sub-links with left border -->
-        if menu.HasSubLinks() {
-            <div x-show="open">
-                <li
-                    class="ml-4 border-l pl-1 "
-                >
-                   for _, link := range menu.SubLinks {
+    if menu.HasSubLinks() {
+        <li data-sidebar-item>
+            <details data-sidebar-collapsible>
+                <summary data-sidebar-link data-has-chevron class="flex items-center">
+                    if menu.Link.Icon != nil {
+                        @menu.Link.Icon.Component()
+                    }
+                    <span data-sidebar-label>{ menu.Link.Name }</span>
+                </summary>
+                <ul data-sidebar-sublist>
+                    for _, link := range menu.SubLinks {
                         @link.Component()
-                   }
-                </li>
-            </div>
-        }
-    </div>
+                    }
+                </ul>
+            </details>
+        </li>
+    } else {
+        @menu.Link.Component()
+    }
 }
 
 
 templ NavLink(config coreNav.NavLink) {
-    <ul>
-        <li>
-            <a
-                class="flex items-center"
-                href={ config.URL }
-                hx-boost="true"
-                hx-push-url="true"
-                hx-target="#content"
-                hx-swap="innerHTML"
-                :style={ "currentPath === '" + config.URL + "' ? 'background-color: var(--sidebar-primary); color: var(--primary-foreground);' : ''" }
-                @click={ "currentPath = '" + config.URL + "'" }
-            >
-                if config.Icon != nil {
-                   @config.Icon.Component()
-                }
-                <span>{ config.Name }</span>
-            </a>
-        </li>
-    </ul>
+    <li data-sidebar-item>
+        <a
+            data-sidebar-link
+            class="flex items-center"
+            href={ config.URL }
+            hx-boost="true"
+            hx-push-url="true"
+            hx-target="#content"
+            hx-swap="innerHTML"
+            :aria-current={ "currentPath === '" + config.URL + "' ? 'page' : null" }
+            :class={ "currentPath === '" + config.URL + "' ? 'bg-[hsl(var(--sidebar-accent))] text-[hsl(var(--sidebar-accent-foreground))] font-medium' : ''" }
+            @click={ "currentPath = '" + config.URL + "'" }
+        >
+            if config.Icon != nil {
+               @config.Icon.Component()
+            }
+            <span data-sidebar-label>{ config.Name }</span>
+        </a>
+    </li>
 }

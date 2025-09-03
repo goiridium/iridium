@@ -29,7 +29,7 @@ func NavigationFooter() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<footer><div id=\"sidebar-profile\" class=\"popover\" x-data=\"{show: false}\"><button @click=\"show = !show\" type=\"button\" aria-expanded=\"false\" class=\"btn-ghost p-2 h-12 w-full flex items-center justify-start\"><img src=\"/static/assets/img/profile.png\" class=\"rounded-lg shrink-0 size-8\"><div class=\"grid flex-1 text-left text-sm leading-tight\"><span class=\"truncate font-medium\">August Sosick</span> <span class=\"truncate text-xs\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<footer data-sidebar-footer><div id=\"sidebar-profile\" class=\"popover\" x-data=\"{show: false}\"><button @click=\"show = !show\" type=\"button\" aria-expanded=\"false\" class=\"btn-ghost p-2 h-12 w-full flex items-center justify-start\"><img src=\"/static/assets/img/profile.png\" class=\"rounded-lg shrink-0 size-8\"><div class=\"grid flex-1 text-left text-sm leading-tight\"><span class=\"truncate font-medium\">August Sosick</span> <span class=\"truncate text-xs\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

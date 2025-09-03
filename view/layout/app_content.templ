@@ -16,7 +16,7 @@ templ AppRoot(p *panel.Panel, content templ.Component) {
 				</main>
 			} else {
 				@p.CreateNavBar().Component()
-				<main>
+				<main data-main>
 					@Header()
 					<div id="content">
 						@content
