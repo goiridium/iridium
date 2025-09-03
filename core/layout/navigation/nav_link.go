@@ -10,17 +10,17 @@ import (
 
 type NavLink struct {
 	Order int
-	Label string
+	Name  string
 	URL   string
 	Icon  *icon.Icon
 }
 
-func NewNavLink(navEle NavigationElement) *NavLink {
+func NewNavLink(prefix string, navEle NavigationElement) *NavLink {
 	return &NavLink{
-		Order: navEle.GetOrder(),
-		Label: navEle.GetName(),
-		URL:   navEle.GetSlug(),
-		Icon:  navEle.GetIcon(),
+		Order: navEle.GetNavOrder(),
+		Name:  navEle.GetNavName(),
+		URL:   prefix + navEle.GetNavSlug(),
+		Icon:  navEle.GetNavIcon(),
 	}
 }
 

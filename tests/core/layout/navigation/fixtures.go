@@ -16,26 +16,26 @@ type navElement struct {
 	SubLinks []navigation.NavigationElement
 }
 
-func (n *navElement) GetName() string {
+func (n *navElement) GetNavName() string {
 	return n.Name
 }
 
-func (n *navElement) GetSlug() string {
+func (n *navElement) GetNavSlug() string {
 	return n.Slug
 }
 
-func (n *navElement) GetGroup() string {
-	return n.Group
-}
-
-func (n *navElement) GetSubPages() []navigation.NavigationElement {
-	return n.SubLinks
-}
-
-func (n *navElement) GetOrder() int {
+func (n *navElement) GetNavOrder() int {
 	return n.Order
 }
 
-func (n *navElement) GetIcon() *icon.Icon {
+func (n *navElement) GetNavSubPages() []navigation.NavigationElement {
+	return n.SubLinks
+}
+
+func (n *navElement) GetNavIcon() *icon.Icon {
 	return n.Icon
+}
+
+func (n *navElement) GetNavGroup() string {
+	return n.Group
 }

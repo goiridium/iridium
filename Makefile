@@ -28,7 +28,7 @@ live/server: tmp/bin
 	--build.exclude_dir "node_modules" \
 	--build.exclude_dir "view/icons" \
 	--build.include_ext "go" \
-	--build.stop_on_error "false" \
+	--build.stop_on_error "true" \
 	--misc.clean_on_exit true
 
 

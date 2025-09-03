@@ -21,7 +21,10 @@ type IResolvablePanelPage interface {
 
 type ResolvablePanelPage struct {
 	BasePage
+	Navigable
 	TitleStr           util.Resolvable[iridiumContext.PanelPageContext, string]
+	NavigationIcon     *icon.Icon
+	SubPagesArr        []ResolvablePanelPage
 	DescriptionStr     util.Resolvable[iridiumContext.PanelPageContext, string]
 	HasBreadCrumbsBool util.Resolvable[iridiumContext.PanelPageContext, bool]
 	HeaderActionsArr   []action.IResolvableAction
@@ -40,8 +43,14 @@ func (p *ResolvablePanelPage) Resolve(ctx *iridiumContext.PanelPageContext) Conc
 		widgets = append(widgets, wid.Resolve(widgetCtx))
 	}
 
+	var subPages []ConcretePanelPage
+	for _, p := range p.SubPagesArr {
+		subPages = append(subPages, p.Resolve(ctx))
+	}
+
 	return ConcretePanelPage{
 		BasePage:           p.BasePage,
+		Navigable:          p.Navigable,
 		TitleStr:           p.TitleStr.Get(ctx),
 		DescriptionStr:     p.DescriptionStr.Get(ctx),
 		HasBreadCrumbsBool: p.HasBreadCrumbsBool.Get(ctx),
@@ -76,8 +85,4 @@ func (p *ResolvablePanelPage) GetIcon() *icon.Icon {
 
 func (p *ResolvablePanelPage) GetHeaderActions() []action.IResolvableAction {
 	return p.HeaderActionsArr
-}
-
-func (p *ResolvablePanelPage) GetSubPages() []IResolvablePanelPage {
-	return nil
 }

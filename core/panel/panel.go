@@ -55,14 +55,14 @@ func (a *Panel) Path(path string) *Panel {
 
 func (a *Panel) Resource(resource ...resource.ResourceInterface) *Panel {
 	for _, r := range resource {
-		a.resources[r.GetSlug()] = r
+		a.resources[r.GetNavSlug()] = r
 	}
 	return a
 }
 
 func (a *Panel) Pages(page ...page.IResolvablePanelPage) *Panel {
 	for _, p := range page {
-		a.pages[p.GetSlug()] = p
+		a.pages[p.GetNavSlug()] = p
 	}
 	return a
 }

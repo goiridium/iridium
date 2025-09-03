@@ -10,9 +10,7 @@ func (a *Panel) CreateNavBar() *navigation.NavBar {
 		navigationElements = append(navigationElements, pg)
 	}
 	for _, resource := range a.GetResources() {
-		for _, pg := range resource.GetPages() {
-			navigationElements = append(navigationElements, pg)
-		}
+		navigationElements = append(navigationElements, resource)
 	}
 
 	return navigation.NewNavBar(panelPrefix, navigationElements)

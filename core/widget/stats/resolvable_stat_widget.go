@@ -12,7 +12,7 @@ import (
 	"net/http"
 )
 
-// Stat Card Group
+// Stat Card GroupStr
 
 type ResolvableStatsWidget struct {
 	widget.ResolvableWidget

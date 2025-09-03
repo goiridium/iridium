@@ -11,7 +11,7 @@ import (
 	Navigation requirements.
 	1. Show pages and resources raw
 	2. Allow sub-navigation to other pages beneath each page and resource
-	3. Group resource and pages if required.
+	3. GroupStr resource and pages if required.
 */
 
 type NavLinkGroup struct {
@@ -21,16 +21,16 @@ type NavLinkGroup struct {
 	SubLinks []*NavLink
 }
 
-func NewNavLinkGroup(navEle NavigationGroup) *NavLinkGroup {
+func NewNavLinkGroup(prefix string, navEle NavigationGroup) *NavLinkGroup {
 	subLinks := make([]*NavLink, 0)
-	for _, navEle := range navEle.GetSubPages() {
-		subLinks = append(subLinks, NewNavLink(navEle))
+	for _, navEle := range navEle.GetNavSubPages() {
+		subLinks = append(subLinks, NewNavLink(prefix, navEle))
 	}
 
 	return &NavLinkGroup{
-		Group:    navEle.GetGroup(),
-		Order:    navEle.GetOrder(),
-		Link:     NewNavLink(navEle),
+		Group:    navEle.GetNavGroup(),
+		Order:    navEle.GetNavOrder(),
+		Link:     NewNavLink(prefix, navEle),
 		SubLinks: subLinks,
 	}
 }

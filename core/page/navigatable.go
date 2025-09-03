@@ -1,0 +1,40 @@
+package page
+
+import (
+	"github.com/asosick/iridium-icons/icon"
+
+	"github.com/asosick/iridium/core/layout/navigation"
+)
+
+type Navigable struct {
+	NavGroupStr string
+	NavOrderInt int
+	NavSlug     string
+	NavName     string
+	NavIcon     *icon.Icon
+	NavSubPages []navigation.NavigationElement
+}
+
+func (n Navigable) GetNavName() string {
+	return n.NavName
+}
+
+func (n Navigable) GetNavSlug() string {
+	return n.NavSlug
+}
+
+func (n Navigable) GetNavOrder() int {
+	return n.NavOrderInt
+}
+
+func (n Navigable) GetNavIcon() *icon.Icon {
+	return n.NavIcon
+}
+
+func (n Navigable) GetNavGroup() string {
+	return n.NavGroupStr
+}
+
+func (n Navigable) GetNavSubPages() []navigation.NavigationElement {
+	return n.NavSubPages
+}
