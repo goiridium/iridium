@@ -13,6 +13,7 @@ templ AppRoot(p *panel.Panel, content templ.Component) {
                sidebarState = mq.matches ? 'full' : 'hidden';
                const handler = (e) => { sidebarState = e.matches ? 'full' : 'hidden'; };
                mq.addEventListener ? mq.addEventListener('change', handler) : mq.addListener(handler);
+               requestAnimationFrame(() => { document.body.classList.add('sidebar-ready') });
              ">
 			if p.GetNavStyle() == panel.NavTop {
 				//@TopBar(p)
