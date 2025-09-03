@@ -6,7 +6,15 @@ import coreNav "github.com/asosick/iridium/core/layout/navigation"
 
 
 templ SideBar(nav *coreNav.NavBar) {
-  <aside id="sidebar" class="sidebar" data-sidebar data-side="left" data-sidebar-initialized="true" aria-hidden="false" :data-sidebar-state="showSideBar == false ? 'collapsed' : ''">
+    <aside id="sidebar"
+        class="sidebar"
+        data-sidebar
+        data-side="left"
+        data-sidebar-initialized="true"
+      :data-sidebar-state="showSideBar == false ? 'collapsed' : ''"
+      @keydown.window.escape="showSideBar = false"
+      @click.self="showSideBar = false"
+    >
     <nav
       aria-label="Sidebar navigation"
       x-data="{ currentPath: window.location.pathname, openFlyout: null, closeTimer: null }"
