@@ -15,6 +15,15 @@ type NavLink struct {
 	Icon  *icon.Icon
 }
 
+func NewNavLink(navEle NavigationElement) *NavLink {
+	return &NavLink{
+		Order: navEle.GetOrder(),
+		Label: navEle.GetName(),
+		URL:   navEle.GetSlug(),
+		Icon:  navEle.GetIcon(),
+	}
+}
+
 func (nl *NavLink) Component() templ.Component {
 	return util.UnwrapComponent(bootstrap.ResolveTypedView[NavLink](bootstrap.NavLink, nl))
 }

@@ -12,19 +12,31 @@ import (
 
 type NavBar struct {
 	URLPrefix string
-	Links     []NavLinkGroup
+	Links     []*NavLinkGroup
 }
 
-func (nb *NavBar) GroupedLinks() *collections.OrderedMap[string, []NavLinkGroup] {
-	nb.Sort()
+func NewNavBar(prefix string, navElements []NavigationElement) *NavBar {
+	links := make([]*NavLinkGroup, 0)
+	for _, navEle := range navElements {
+		links = append(links, NewNavLinkGroup(navEle))
+	}
 
-	om := collections.NewOrderedMap[string, []NavLinkGroup]()
+	navBar := &NavBar{
+		URLPrefix: prefix,
+		Links:     links,
+	}
+	navBar.Sort()
+	return navBar
+}
+
+func (nb *NavBar) GroupedLinks() *collections.OrderedMap[string, []*NavLinkGroup] {
+	om := collections.NewOrderedMap[string, []*NavLinkGroup]()
 	for _, g := range nb.Links {
 		if existing, ok := om.Get(g.Group); ok {
 			existing = append(existing, g)
 			om.Set(g.Group, existing)
 		} else {
-			om.Set(g.Group, []NavLinkGroup{g})
+			om.Set(g.Group, []*NavLinkGroup{g})
 		}
 	}
 	return om
