@@ -11,6 +11,9 @@ templ SideBar(nav *coreNav.NavBar) {
         data-sidebar
         data-side="left"
         data-sidebar-initialized="true"
+        data-sidebar-state="full"
+        :data-sidebar-state="sidebarState"
+        aria-hidden="false"
         :data-sidebar-state="sidebarState"
         :aria-hidden="sidebarState === 'hidden' ? 'true' : 'false'"
         @keydown.window.escape="sidebarState = (window.matchMedia('(max-width: 767px)').matches ? 'hidden' : 'mini')"

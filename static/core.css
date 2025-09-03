@@ -133,6 +133,10 @@
     body {
         @apply bg-background text-foreground overscroll-none antialiased;
     }
+    /* Clip horizontal overflow to prevent scrollbar flicker during width/margin transitions */
+    html, body {
+        overflow-x: clip; /* modern replacement for hidden; prevents scrollbars without affecting vertical scroll */
+    }
     .scrollbar {
         scrollbar-width: thin;
         scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
@@ -843,6 +847,9 @@
 
 @layer components {
     [data-main] {
+
+    }
+    .sidebar-ready [data-main] {
         @apply transition-[margin] ease-in-out duration-300;
     }
 

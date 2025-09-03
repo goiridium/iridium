@@ -45,7 +45,7 @@ func AppRoot(p *panel.Panel, content templ.Component) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div x-data=\"{ sidebarState: 'full' }\" x-init=\"\n               const mq = window.matchMedia('(min-width: 768px)');\n               // Initialize based on viewport: desktop=full, mobile=hidden\n               sidebarState = mq.matches ? 'full' : 'hidden';\n               const handler = (e) => { sidebarState = e.matches ? 'full' : 'hidden'; };\n               mq.addEventListener ? mq.addEventListener('change', handler) : mq.addListener(handler);\n             \">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div x-data=\"{ sidebarState: 'full' }\" x-init=\"\n               const mq = window.matchMedia('(min-width: 768px)');\n               // Initialize based on viewport: desktop=full, mobile=hidden\n               sidebarState = mq.matches ? 'full' : 'hidden';\n               const handler = (e) => { sidebarState = e.matches ? 'full' : 'hidden'; };\n               mq.addEventListener ? mq.addEventListener('change', handler) : mq.addListener(handler);\n               requestAnimationFrame(() => { document.body.classList.add('sidebar-ready') });\n             \">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
