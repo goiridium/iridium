@@ -7,6 +7,20 @@ templ NavLinkGroup(menu coreNav.NavLinkGroup) {
     <li
       data-sidebar-item
       data-has-submenu
+      x-data={
+        "{ normalize(s){ return (s || '').replace(/\\/+$/, '') }, parentUrl: '" + menu.Link.URL + "', subUrls: [" +
+        (func() string {
+          out := ""
+          for i, l := range menu.SubLinks {
+            if i > 0 {
+              out += ","
+            }
+            out += "'" + l.URL + "'"
+          }
+          return out
+        })() +
+        "], isActive(url){ return this.normalize(this.$store.nav?.path || window.location.pathname) === this.normalize(url) }, hasActiveChild(){ const cur = this.normalize(this.$store.nav?.path || window.location.pathname); return this.subUrls.map(this.normalize).includes(cur) } }"
+      }
       @mouseenter={"clearTimeout(closeTimer); openFlyout = '"+ menu.Link.Name +"'"}
       @mouseleave="closeTimer = setTimeout(() => { openFlyout = null }, 200)"
     >
@@ -15,7 +29,7 @@ templ NavLinkGroup(menu coreNav.NavLinkGroup) {
           data-sidebar-link
           data-has-chevron
           class="flex items-center"
-          :class={"{ 'bg-sidebar-accent text-sidebar-accent-foreground': openFlyout === '"+ menu.Link.Name +"' }"}
+          :data-has-active-child="hasActiveChild() ? 'true' : null"
         >
           if menu.Link.Icon != nil {
             @menu.Link.Icon.Component()
@@ -57,11 +71,13 @@ templ NavLink(config coreNav.NavLink) {
       hx-push-url="true"
       hx-target="#content"
       hx-swap="innerHTML"
-      :aria-current={ "currentPath === '" + config.URL + "' ? 'page' : null" }
-      :class={ "currentPath == '" + config.URL + "' ? 'bg-[hsl(var(--sidebar-accent))] text-[hsl(var(--sidebar-accent-foreground))] font-medium' : ''" }
-      @click={ "currentPath = '" + config.URL + "'" }
-    >
-    <p x-text="currentPath"></p>
+      :aria-current={ "($store.nav?.path || window.location.pathname).replace(/\\/+$/,'') === '" + config.URL + "'.replace(/\\/+$/,'') ? 'page' : null" }
+        @click="
+            Alpine.store('nav').path = '{{ config.URL }}';
+            if (window.matchMedia('(max-width: 767px)').matches) {
+                sidebarState = 'hidden'
+            }
+        "    >
       if config.Icon != nil {
         @config.Icon.Component()
       }
