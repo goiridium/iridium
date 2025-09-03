@@ -3,12 +3,15 @@ package middleware
 import (
 	"bytes"
 	"context"
-	"github.com/a-h/templ"
-	"github.com/asosick/iridium/core/panel"
-	"github.com/asosick/iridium/view/layout"
 	"io"
 	"net/http"
 	"strings"
+
+	"github.com/a-h/templ"
+
+	"github.com/asosick/iridium/core/context/ctxkeys"
+	"github.com/asosick/iridium/core/panel"
+	"github.com/asosick/iridium/view/layout"
 )
 
 // ResponseWriter wrapper to capture response
@@ -28,32 +31,34 @@ func (rw *responseWriter) WriteHeader(statusCode int) {
 
 // Spa is a middleware function that will permits HTMX requests & wrap full page reloads in content.
 func Spa(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Serve static files normally
-		if strings.Contains(r.URL.Path, ".") {
-			next.ServeHTTP(w, r)
-			return
-		}
+	return http.HandlerFunc(
+		func(w http.ResponseWriter, r *http.Request) {
+			// Serve static files normally
+			if strings.Contains(r.URL.Path, ".") {
+				next.ServeHTTP(w, r)
+				return
+			}
 
-		panelValue := r.Context().Value("panel")
-		if panelValue == nil {
-			next.ServeHTTP(w, r)
-			return
-		}
-		p := panelValue.(*panel.Panel)
-		if r.URL.Path == "/" {
-			next.ServeHTTP(w, r)
-			return
-		}
+			panelValue := r.Context().Value(ctxkeys.Panel)
+			if panelValue == nil {
+				next.ServeHTTP(w, r)
+				return
+			}
+			p := panelValue.(*panel.Panel)
+			if r.URL.Path == "/" {
+				next.ServeHTTP(w, r)
+				return
+			}
 
-		if r.Header.Get("HX-Request") == "true" {
-			next.ServeHTTP(w, r)
-			return
-		}
+			if r.Header.Get("HX-Request") == "true" {
+				next.ServeHTTP(w, r)
+				return
+			}
 
-		// For full page requests (browser refresh, direct URL entry), wrap the content
-		WrapContent(next, w, r, p)
-	})
+			// For full page requests (browser refresh, direct URL entry), wrap the content
+			WrapContent(next, w, r, p)
+		},
+	)
 }
 
 func WrapContent(next http.Handler, w http.ResponseWriter, r *http.Request, p *panel.Panel) {
@@ -67,14 +72,16 @@ func WrapContent(next http.Handler, w http.ResponseWriter, r *http.Request, p *p
 	if captured.status == http.StatusOK {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
-		contentComponent := templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
-			_, err := w.Write(captured.body.Bytes())
-			return err
-		})
+		contentComponent := templ.ComponentFunc(
+			func(ctx context.Context, w io.Writer) error {
+				_, err := w.Write(captured.body.Bytes())
+				return err
+			},
+		)
 
 		rootWithContent := layout.AppRoot(p, contentComponent)
 
-		if err := rootWithContent.Render(context.Background(), w); err != nil {
+		if err := rootWithContent.Render(r.Context(), w); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
