@@ -16,10 +16,6 @@ templ Root() {
                 htmx.config.defaultSwapStyle = 'scroll:top';
                 htmx.config.scrollBehavior = 'smooth';
             });
-
-            document.addEventListener('htmx:afterSwap', function() {
-                window.lucide.createIcons({ icons: window.lucide.icons });
-            });
         </script>
 			<script type="speculationrules">
         {

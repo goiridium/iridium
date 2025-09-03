@@ -135,7 +135,7 @@
     }
     /* Clip horizontal overflow to prevent scrollbar flicker during width/margin transitions */
     html, body {
-        overflow-x: clip; /* modern replacement for hidden; prevents scrollbars without affecting vertical scroll */
+        overflow-x: clip;
     }
     .scrollbar {
         scrollbar-width: thin;
