@@ -49,7 +49,9 @@ func NewResource[T any](name string) *BaseResource[T] {
 func (r *BaseResource[T]) GetNavSubPages() []navigation.NavigationElement {
 	navigationElements := make([]navigation.NavigationElement, 0)
 	for _, p := range r.pages {
-		navigationElements = append(navigationElements, p.GetNavSubPages()...)
+		if p.IsVisible() {
+			navigationElements = append(navigationElements, p)
+		}
 	}
 	return navigationElements
 }
@@ -137,6 +139,11 @@ func (r *BaseResource[T]) NewResourceListPage(name string, slug string) *table2.
 			BasePage: page.BasePage{
 				Name: name,
 				Slug: slug,
+			},
+			Navigable: page.Navigable{
+				NavName:         name,
+				NavSlug:         slug,
+				NavGroupVisible: false,
 			},
 		},
 		Table: r.table,

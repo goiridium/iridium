@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
+	"github.com/asosick/iridium-icons/icon"
 
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/core/action"
@@ -91,4 +92,14 @@ func (fp *TablePage[T]) Description(description string) *TablePage[T] {
 func (fp *TablePage[T]) Title(title string) *TablePage[T] {
 	util.SetFieldValue(&fp.TitleStr, title)
 	return fp
+}
+
+func (p *TablePage[T]) SubNavigable() *TablePage[T] {
+	p.Navigable.NavGroupVisible = true
+	return p
+}
+
+func (p *TablePage[T]) Icon(icon *icon.Icon) *TablePage[T] {
+	p.Navigable.NavIcon = icon
+	return p
 }

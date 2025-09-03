@@ -58,6 +58,8 @@ func NewUserResource() UserResource {
 		)
 	r.Pages(
 		r.NewListPage().
+			SubNavigable().
+			Icon(icons.Hand).
 			Title("Users").
 			Description("Listing page description").
 			HeaderWidgets(
@@ -100,7 +102,7 @@ func NewUserResource() UserResource {
 					Icon(icons.User).
 					Style(components.ButtonStyleDestructive),
 			),
-		r.NewCreatePage(),
+		r.NewCreatePage().Icon(icons.Atom).SubNavigable(),
 		r.NewEditPage(),
 	)
 

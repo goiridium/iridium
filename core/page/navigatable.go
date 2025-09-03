@@ -7,12 +7,13 @@ import (
 )
 
 type Navigable struct {
-	NavGroupStr string
-	NavOrderInt int
-	NavSlug     string
-	NavName     string
-	NavIcon     *icon.Icon
-	NavSubPages []navigation.NavigationElement
+	NavGroupVisible bool
+	NavGroupStr     string
+	NavOrderInt     int
+	NavSlug         string
+	NavName         string
+	NavIcon         *icon.Icon
+	NavSubPages     []navigation.NavigationElement
 }
 
 func (n Navigable) GetNavName() string {
@@ -37,4 +38,8 @@ func (n Navigable) GetNavGroup() string {
 
 func (n Navigable) GetNavSubPages() []navigation.NavigationElement {
 	return n.NavSubPages
+}
+
+func (n Navigable) IsVisible() bool {
+	return true
 }

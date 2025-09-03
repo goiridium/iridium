@@ -3,6 +3,8 @@ package form
 import (
 	"net/http"
 
+	"github.com/asosick/iridium-icons/icon"
+
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/core/action"
 	iridiumContext "github.com/asosick/iridium/core/context"
@@ -85,4 +87,14 @@ func (fp *FormPage[T]) TitleFn(fn func(ctx *iridiumContext.PanelPageContext) str
 func (fp *FormPage[T]) Description(description string) *FormPage[T] {
 	util.SetFieldValue(&fp.DescriptionStr, description)
 	return fp
+}
+
+func (p *FormPage[T]) SubNavigable() *FormPage[T] {
+	p.Navigable.NavGroupVisible = true
+	return p
+}
+
+func (p *FormPage[T]) Icon(icon *icon.Icon) *FormPage[T] {
+	p.Navigable.NavIcon = icon
+	return p
 }
