@@ -5,6 +5,7 @@ import "github.com/asosick/iridium/view/components/fields"
 import "strconv"
 import "fmt"
 import "github.com/asosick/iridium-icons/icon/icons"
+import "github.com/asosick/iridium/core/context/helper"
 
 templ (t *BaseTable) TableContent() {
 	<div id="table-content" class={ t.getTableStyles() } x-init="clearRowIds();" x-data="{loading : false}">
@@ -130,9 +131,13 @@ templ (t *BaseTable) TableRow() {
 				@t.TableRowContent(row, index)
 			</tr>
 		} else {
+		    {{
+		        panelPath := helper.GetPanelPath(ctx)
+		    }}
+
 			<tr
 				hx-trigger="click"
-				hx-get={ ctx.Value("panelPath").(string) + t.Schema.GetSlug() + "/" + row.ID + "/view" }
+				hx-get={ panelPath + t.Schema.GetSlug() + "/" + row.ID + "/view" }
 				hx-push-url="true"
 				hx-target="#content"
 				hx-swap="innerHTML"

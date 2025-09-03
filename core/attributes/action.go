@@ -2,10 +2,12 @@ package attributes
 
 import (
 	"net/http"
+
+	"github.com/asosick/iridium/core/context/ctxkeys"
 )
 
 func ActionAttributes(slug string, requiresConfirmation bool, confirmationMsg string, r *http.Request) map[string]any {
-	panelPrefix := r.Context().Value("panelPath").(string)
+	panelPrefix := r.Context().Value(ctxkeys.PanelPath).(string)
 	var attributes map[string]any
 	attributes = map[string]any{
 		"hx-post":     panelPrefix + slug,
