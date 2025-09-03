@@ -17,12 +17,23 @@ templ SideBar(nav *coreNav.NavBar) {
 		>
             @bootstrap.ResolveStaticSafe(bootstrap.NavHeader)
 			<section class="scrollbar">
-			    for group, navLinkGroups := range nav.GroupedLinks().Values() {
-			        <div role="group" class="text-sm" aria-labelledby="group-label-sidebar-content-1">
-                        <h3 id="group-label-sidebar-content-1">{group}</h3>
-                        for _, menuLink := range navLinkGroups {
-                            @menuLink.Component()
+			    for _, pair := range nav.GroupedLinks().Items() {
+			        <div role="group"
+			            x-data="{ sectionOpen: false }"
+			            class="text-sm" aria-labelledby="group-label-sidebar-content-1">
+                        if pair.Key != "" {
+                            <div class="flex items-center justify-between">
+                                <h3 id="group-label-sidebar-content-1">{pair.Key}</h3>
+                                //@openChevron("sectionOpen")
+                            </div>
+
                         }
+                        <div :hidden="sectionOpen">
+                            for _, menuLink := range pair.Value {
+                                @menuLink.Component()
+                            }
+                        </div>
+
                     </div>
 			    }
 			</section>

@@ -3,48 +3,17 @@ package panel
 import "github.com/asosick/iridium/core/layout/navigation"
 
 func (a *Panel) CreateNavBar() *navigation.NavBar {
-	navBar := navigation.NavBar{
-		URLPrefix: a.path,
-		Links:     nil,
+	panelPrefix := a.GetPath()
+
+	var navigationElements []navigation.NavigationElement
+	for _, pg := range a.GetPages() {
+		navigationElements = append(navigationElements, pg)
+	}
+	for _, resource := range a.GetResources() {
+		for _, pg := range resource.GetPages() {
+			navigationElements = append(navigationElements, pg)
+		}
 	}
 
-	navGroups := make([]navigation.NavLinkGroup, 0)
-
-	// Pages
-	for _, page := range a.GetPages() {
-		subLinks := make([]navigation.NavLink, 0)
-
-		navGroups = append(
-			navGroups, navigation.NavLinkGroup{
-				Group: "group1",
-				Order: 1,
-				Link: navigation.NavLink{
-					Order: 1,
-					Label: page.GetName(),
-					URL:   page.GetSlug(),
-					Icon:  page.GetIcon(),
-				},
-				SubLinks: subLinks,
-			},
-		)
-	}
-
-	// Resources
-	for _, page := range a.GetResources() {
-		subLinks := make([]navigation.NavLink, 0)
-
-		navGroups = append(
-			navGroups, navigation.NavLinkGroup{
-				Group: "group1",
-				Order: 1,
-				Link: navigation.NavLink{
-					Order: 1,
-					Label: page.GetName(),
-				},
-				SubLinks: subLinks,
-			},
-		)
-	}
-	navBar.Links = navGroups
-	return &navBar
+	return navigation.NewNavBar(panelPrefix, navigationElements)
 }
