@@ -899,6 +899,29 @@
     [data-sidebar][data-sidebar-state="collapsed"] [data-has-chevron]::after { @apply hidden; }
     [data-sidebar][data-sidebar-state="collapsed"] [data-sidebar-sublist] { @apply hidden; }
     [data-sidebar][data-sidebar-state="collapsed"] [data-sidebar-footer] button svg { @apply hidden; }
+    [data-sidebar][data-sidebar-state="collapsed"] [data-flyout] [data-sidebar-label] {
+        display: inline;
+    }
+    [data-sidebar][data-sidebar-state="collapsed"] [data-flyout] [data-sidebar-link] {
+        justify-content: flex-start;
+        text-align: left;
+    }
+    [data-sidebar][data-sidebar-state="collapsed"] [data-flyout] [data-sidebar-label] {
+        white-space: nowrap;
+    }
+
+    [data-sidebar][data-sidebar-state="collapsed"] [data-flyout].opacity-100 {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+    }
+    [data-sidebar]:not([data-sidebar-state="collapsed"]) [data-flyout] {
+        opacity: 0 !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
+    }
+
+
 
     /*==============================================
     =            Sidebar Structure & Content       =
@@ -956,6 +979,7 @@
         @apply list-none m-0 p-1 flex flex-col gap-1 max-h-[min(70vh,28rem)] ;
     }
 }
+
 /* Switch */
 @layer components {
     .form input[type='checkbox'][role='switch'],
