@@ -13,4 +13,5 @@ type NavigationElement interface {
 	GetNavSlug() string
 	GetNavOrder() int
 	GetNavIcon() *icon.Icon
+	IsVisible() bool
 }
