@@ -49,13 +49,13 @@ func TestSortingOfSidebar(t *testing.T) {
 	navBar := navigation.NewNavBar("prefix", []navigation.NavigationGroup{page2, page1})
 	for _, linkGroup := range navBar.GroupedLinks().Items() {
 		for _, link := range linkGroup.Value {
-			if link.Link.Label != order[index] {
-				t.Errorf("Expected %s, got %s", order[index], link.Link.Label)
+			if link.Link.Name != order[index] {
+				t.Errorf("Expected %s, got %s", order[index], link.Link.Name)
 			}
 			index += 1
 			for _, subLink := range link.SubLinks {
-				if subLink.Label != order[index] {
-					t.Errorf("Expected %s, got %s", order[index], subLink.Label)
+				if subLink.Name != order[index] {
+					t.Errorf("Expected %s, got %s", order[index], subLink.Name)
 				}
 				index += 1
 			}

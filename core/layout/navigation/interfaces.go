@@ -4,13 +4,13 @@ import "github.com/asosick/iridium-icons/icon"
 
 type NavigationGroup interface {
 	NavigationElement
-	GetGroup() string
-	GetSubPages() []NavigationElement
+	GetNavGroup() string
+	GetNavSubPages() []NavigationElement
 }
 
 type NavigationElement interface {
-	GetName() string
-	GetSlug() string
-	GetOrder() int
-	GetIcon() *icon.Icon
+	GetNavName() string
+	GetNavSlug() string
+	GetNavOrder() int
+	GetNavIcon() *icon.Icon
 }

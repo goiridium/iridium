@@ -12,6 +12,7 @@ import (
 	"github.com/asosick/iridium/core/driver"
 	"github.com/asosick/iridium/core/enum"
 	"github.com/asosick/iridium/core/form"
+	"github.com/asosick/iridium/core/layout/navigation"
 	"github.com/asosick/iridium/core/logger"
 	"github.com/asosick/iridium/core/page"
 	form2 "github.com/asosick/iridium/core/page/form"
@@ -21,6 +22,7 @@ import (
 )
 
 type BaseResource[T any] struct {
+	page.Navigable
 	name          string
 	slug          string
 	icon          *icon.Icon
@@ -34,13 +36,24 @@ type BaseResource[T any] struct {
 func NewResource[T any](name string) *BaseResource[T] {
 	slug := "/" + strings.ToLower(strings.ReplaceAll(name, " ", "-"))
 	return &BaseResource[T]{
-		name:  name,
-		slug:  slug,
+		name: name,
+		slug: slug,
+		Navigable: page.Navigable{
+			NavName: name,
+			NavSlug: slug,
+		},
 		pages: make([]page.IResolvablePanelPage, 0),
 	}
 }
 
-func (r *BaseResource[T]) GetPages() []page.IResolvablePanelPage {
+func (r *BaseResource[T]) GetNavSubPages() []navigation.NavigationElement {
+	navigationElements := make([]navigation.NavigationElement, 0)
+	for _, p := range r.pages {
+		navigationElements = append(navigationElements, p.GetNavSubPages()...)
+	}
+	return navigationElements
+}
+func (r *BaseResource[T]) GetSubPages() []page.IResolvablePanelPage {
 	return r.pages
 }
 
@@ -75,6 +88,12 @@ func (r *BaseResource[T]) HeaderActions(actions ...action.IResolvableAction) *Ba
 
 func (r *BaseResource[T]) Icon(icon *icon.Icon) *BaseResource[T] {
 	r.icon = icon
+	r.Navigable.NavIcon = icon
+	return r
+}
+
+func (r *BaseResource[T]) NavGroup(group string) *BaseResource[T] {
+	r.Navigable.NavGroupStr = group
 	return r
 }
 
@@ -147,7 +166,7 @@ func (r *BaseResource[T]) RegisterRoutes(mux wrapper.Mux) {
 		mux.HandleFunc(route, a.HandleRegisterFunc)
 	}
 
-	for _, p := range r.GetPages() {
+	for _, p := range r.GetSubPages() {
 		p.RegisterRoutes(mux)
 	}
 }

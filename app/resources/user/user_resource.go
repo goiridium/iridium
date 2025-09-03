@@ -30,6 +30,7 @@ func NewUserResource() UserResource {
 		Icon(icons.Users).
 		Table(*UserResourceTable()).
 		Form(*userResourceForm()).
+		NavGroup("Resources").
 		HeaderActions(
 			Action("create").
 				Handler(
@@ -172,7 +173,7 @@ func UserResourceTable() *UserTable {
 						)
 					},
 				),
-		).InfiniteScroll()
+		)
 }
 
 func userResourceForm() *UserForm {
