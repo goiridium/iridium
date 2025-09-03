@@ -46,7 +46,7 @@ func TestSortingOfSidebar(t *testing.T) {
 	}
 
 	index := 0
-	navBar := navigation.NewNavBar("prefix", []navigation.NavigationElement{page2, page1})
+	navBar := navigation.NewNavBar("prefix", []navigation.NavigationGroup{page2, page1})
 	for _, linkGroup := range navBar.GroupedLinks().Items() {
 		for _, link := range linkGroup.Value {
 			if link.Link.Label != order[index] {
