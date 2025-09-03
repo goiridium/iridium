@@ -13,7 +13,7 @@ import (
 )
 
 type IResolvablePanelPage interface {
-	navigation.NavigationElement
+	navigation.NavigationGroup
 	GetHeaderActions() []action.IResolvableAction
 	GetHeaderWidgets() []widget.IResolvableWidget
 	RegisterRoutes(mux wrapper.Mux)
