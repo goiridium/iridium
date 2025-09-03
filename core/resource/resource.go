@@ -122,6 +122,11 @@ func (r *BaseResource[T]) NewResourceFormPage(name string, operation enum.FormOp
 				Name: name,
 				Slug: slug,
 			},
+			Navigable: page.Navigable{
+				NavName:         name,
+				NavSlug:         slug,
+				NavGroupVisible: false,
+			},
 		},
 		Form: *form.NewConcreteForm[T](r.slug + "/" + name).
 			SetLifeCycleManager(r.form.FormLifeCycleManager).

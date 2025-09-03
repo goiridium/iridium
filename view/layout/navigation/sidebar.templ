@@ -7,7 +7,7 @@ import coreNav "github.com/asosick/iridium/core/layout/navigation"
 
 templ SideBar(nav *coreNav.NavBar) {
       <aside id="sidebar"
-        class="z-51"
+        class="z-55"
         data-sidebar
         data-side="left"
         data-sidebar-initialized="true"
@@ -21,9 +21,11 @@ templ SideBar(nav *coreNav.NavBar) {
       aria-label="Sidebar navigation"
       x-data="{ currentPath: window.location.pathname, openFlyout: null, closeTimer: null }"
       x-init="
-        document.body.addEventListener('htmx:afterRequest', () => {
-          setTimeout(() => { currentPath = window.location.pathname; }, 10);
-        });
+        if (!Alpine.store('nav')) { Alpine.store('nav', { path: window.location.pathname }) }
+        else { Alpine.store('nav').path = window.location.pathname }
+        const updatePath = () => { Alpine.store('nav').path = window.location.pathname }
+        window.addEventListener('popstate', updatePath)
+        document.body.addEventListener('htmx:afterRequest', updatePath)
       "
     >
       @bootstrap.ResolveStaticSafe(bootstrap.NavHeader)
