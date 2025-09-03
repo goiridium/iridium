@@ -33,7 +33,7 @@ func SideBar(nav *coreNav.NavBar) templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<aside id=\"sidebar\" class=\"sidebar\" data-sidebar data-side=\"left\" data-sidebar-initialized=\"true\" aria-hidden=\"false\" :data-sidebar-state=\"showSideBar == false ? 'collapsed' : ''\"><nav aria-label=\"Sidebar navigation\" x-data=\"{ currentPath: window.location.pathname }\" x-init=\"\n            document.body.addEventListener('htmx:afterRequest', () => {\n              setTimeout(() => { currentPath = window.location.pathname; }, 10);\n            });\n          \">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<aside id=\"sidebar\" class=\"sidebar\" data-sidebar data-side=\"left\" data-sidebar-initialized=\"true\" aria-hidden=\"false\" :data-sidebar-state=\"showSideBar == false ? 'collapsed' : ''\"><nav aria-label=\"Sidebar navigation\" x-data=\"{ currentPath: window.location.pathname, openFlyout: null, closeTimer: null }\" x-init=\"\n        document.body.addEventListener('htmx:afterRequest', () => {\n          setTimeout(() => { currentPath = window.location.pathname; }, 10);\n        });\n      \">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -58,7 +58,7 @@ func SideBar(nav *coreNav.NavBar) templ.Component {
 				var templ_7745c5c3_Var2 string
 				templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(pair.Key)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/layout/navigation/sidebar.templ`, Line: 25, Col: 95}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/layout/navigation/sidebar.templ`, Line: 24, Col: 81}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 				if templ_7745c5c3_Err != nil {
