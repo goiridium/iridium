@@ -4,35 +4,34 @@ import "github.com/asosick/iridium/bootstrap"
 
 import coreNav "github.com/asosick/iridium/core/layout/navigation"
 
+
 templ SideBar(nav *coreNav.NavBar) {
-	<aside id="sidebar" class="sidebar" data-sidebar data-side="left" data-sidebar-initialized="true" aria-hidden="false" :data-sidebar-state="showSideBar == false ? 'collapsed' : ''">
-		<nav
-			aria-label="Sidebar navigation"
-			x-data="{ currentPath: window.location.pathname }"
-			x-init="
-            document.body.addEventListener('htmx:afterRequest', () => {
-              setTimeout(() => { currentPath = window.location.pathname; }, 10);
-            });
-          "
-		>
-            @bootstrap.ResolveStaticSafe(bootstrap.NavHeader)
-			<section data-sidebar-section class="scrollbar">
-			    for _, pair := range nav.GroupedLinks().Items() {
-			        <div role="group"
-			            class="text-sm"
-			            aria-labelledby="group-label-sidebar-content-1">
-                        if pair.Key != "" {
-                            <h3 id="group-label-sidebar-content-1" data-sidebar-label>{pair.Key}</h3>
-                        }
-                        <ul data-sidebar-list>
-                            for _, menuLink := range pair.Value {
-                                @menuLink.Component()
-                            }
-                        </ul>
-                    </div>
-			    }
-			</section>
-            @bootstrap.ResolveStaticSafe(bootstrap.NavFooter)
-		</nav>
-	</aside>
+  <aside id="sidebar" class="sidebar" data-sidebar data-side="left" data-sidebar-initialized="true" aria-hidden="false" :data-sidebar-state="showSideBar == false ? 'collapsed' : ''">
+    <nav
+      aria-label="Sidebar navigation"
+      x-data="{ currentPath: window.location.pathname, openFlyout: null, closeTimer: null }"
+      x-init="
+        document.body.addEventListener('htmx:afterRequest', () => {
+          setTimeout(() => { currentPath = window.location.pathname; }, 10);
+        });
+      "
+    >
+      @bootstrap.ResolveStaticSafe(bootstrap.NavHeader)
+      <section data-sidebar-section class="scrollbar">
+        for _, pair := range nav.GroupedLinks().Items() {
+          <div role="group" class="text-sm" aria-labelledby="group-label-sidebar-content-1">
+            if pair.Key != "" {
+              <h3 id="group-label-sidebar-content-1" data-sidebar-label>{pair.Key}</h3>
+            }
+            <ul data-sidebar-list>
+              for _, menuLink := range pair.Value {
+                @menuLink.Component()
+              }
+            </ul>
+          </div>
+        }
+      </section>
+      @bootstrap.ResolveStaticSafe(bootstrap.NavFooter)
+    </nav>
+  </aside>
 }
