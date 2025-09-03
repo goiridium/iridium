@@ -41,5 +41,5 @@ func (n Navigable) GetNavSubPages() []navigation.NavigationElement {
 }
 
 func (n Navigable) IsVisible() bool {
-	return true
+	return n.NavGroupVisible
 }
