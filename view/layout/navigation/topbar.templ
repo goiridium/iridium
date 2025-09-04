@@ -7,11 +7,14 @@ templ TopBar(nav *coreNav.NavBar) {
   <aside
     id="topbar"
     data-sidebar
-    data-side="top"
+    x-data="{ width: 0, height: 0 }"
+    :data-side="width < 768 ? 'left' : 'top'"
+    x-resize.document="width = $width; height = $height"
     data-sidebar-initialized="true"
     data-sidebar-state="full"
     aria-hidden="false"
   >
+    <p x-text="width"></p>
     <nav
       aria-label="Top navigation"
       x-data="{
@@ -30,19 +33,11 @@ templ TopBar(nav *coreNav.NavBar) {
       @bootstrap.ResolveStaticSafe(bootstrap.NavHeader)
       <section data-sidebar-section>
         <div class="overflow-y-auto">
-          {{
-            // Render links flat, insert a divider when Group changes.
-            prevGroup := ""
-          }}
+
           <ul data-topbar-list>
-            for i, lg := range nav.Links {
-              if i > 0 && lg.Group != prevGroup {
+            for _, lg := range nav.Links {
                 <li data-topbar-sep aria-hidden="true"></li>
-              }
               @lg.Component()
-              {{
-                prevGroup = lg.Group
-              }}
             }
           </ul>
         </div>

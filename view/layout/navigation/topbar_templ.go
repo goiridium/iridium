@@ -32,7 +32,7 @@ func TopBar(nav *coreNav.NavBar) templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<aside id=\"topbar\" data-sidebar data-side=\"top\" data-sidebar-initialized=\"true\" data-sidebar-state=\"full\" aria-hidden=\"false\"><nav aria-label=\"Top navigation\" x-data=\"{\n        currentPath: window.location.pathname,\n        openFlyout: null,\n        closeTimer: null,\n      }\" x-init=\"\n        if (!Alpine.store('nav')) { Alpine.store('nav', { path: window.location.pathname }) }\n        else { Alpine.store('nav').path = window.location.pathname }\n        const updatePath = () => { Alpine.store('nav').path = window.location.pathname }\n        window.addEventListener('popstate', updatePath)\n        document.body.addEventListener('htmx:afterRequest', updatePath)\n      \">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<aside id=\"topbar\" data-sidebar x-data=\"{ width: 0, height: 0 }\" :data-side=\"width < 768 ? 'left' : 'top'\" x-resize.document=\"width = $width; height = $height\" data-sidebar-initialized=\"true\" data-sidebar-state=\"full\" aria-hidden=\"false\"><p x-text=\"width\"></p><nav aria-label=\"Top navigation\" x-data=\"{\n        currentPath: window.location.pathname,\n        openFlyout: null,\n        closeTimer: null,\n      }\" x-init=\"\n        if (!Alpine.store('nav')) { Alpine.store('nav', { path: window.location.pathname }) }\n        else { Alpine.store('nav').path = window.location.pathname }\n        const updatePath = () => { Alpine.store('nav').path = window.location.pathname }\n        window.addEventListener('popstate', updatePath)\n        document.body.addEventListener('htmx:afterRequest', updatePath)\n      \">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -40,25 +40,12 @@ func TopBar(nav *coreNav.NavBar) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<section data-sidebar-section><div class=\"overflow-y-auto\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<section data-sidebar-section><div class=\"overflow-y-auto\"><ul data-topbar-list>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-
-		// Render links flat, insert a divider when Group changes.
-		prevGroup := ""
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<ul data-topbar-list>")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		for i, lg := range nav.Links {
-			if i > 0 && lg.Group != prevGroup {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<li data-topbar-sep aria-hidden=\"true\"></li>")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, " ")
+		for _, lg := range nav.Links {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<li data-topbar-sep aria-hidden=\"true\"></li>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -66,14 +53,8 @@ func TopBar(nav *coreNav.NavBar) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, " ")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-
-			prevGroup = lg.Group
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</ul></div></section></nav></aside>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</ul></div></section></nav></aside>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
