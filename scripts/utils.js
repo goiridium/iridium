@@ -13,3 +13,7 @@ window.toRGB = function (color) {
     document.body.removeChild(el);
     return rgb;
 };
+
+window.isMobileView = function() {
+    return window.matchMedia('(max-width: 767px)').matches;
+};

@@ -17,12 +17,16 @@ templ SideBar(nav *coreNav.NavBar) {
         :data-sidebar-state="sidebarState"
         :aria-hidden="sidebarState === 'hidden' ? 'true' : 'false'"
         @keydown.window.escape="sidebarState = (window.matchMedia('(max-width: 767px)').matches ? 'hidden' : 'mini')"
-        @click.self="if (window.matchMedia('(max-width: 767px)').matches) { sidebarState = 'hidden' }"
+        @click.self="if (window.isMobileView()) { sidebarState = 'hidden' }"
       >
 
     <nav
       aria-label="Sidebar navigation"
-      x-data="{ currentPath: window.location.pathname, openFlyout: null, closeTimer: null }"
+      x-data="{
+        currentPath: window.location.pathname,
+        openFlyout: null,
+        closeTimer: null,
+      }"
       x-init="
         if (!Alpine.store('nav')) { Alpine.store('nav', { path: window.location.pathname }) }
         else { Alpine.store('nav').path = window.location.pathname }

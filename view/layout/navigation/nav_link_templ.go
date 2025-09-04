@@ -186,7 +186,7 @@ func NavLink(config coreNav.NavLink) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "\" @click=\"\n            Alpine.store('nav').path = '{{ config.URL }}';\n            if (window.matchMedia('(max-width: 767px)').matches) {\n                sidebarState = 'hidden'\n            }\n        \">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "\" @click=\"\n            Alpine.store('nav').path = '{{ config.URL }}';\n            if (window.isMobileView()) {\n                sidebarState = 'hidden'\n            }\n            if (sidebarState === 'mini') {\n                openFlyout = null;\n            }\n        \">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -203,7 +203,7 @@ func NavLink(config coreNav.NavLink) templ.Component {
 		var templ_7745c5c3_Var9 string
 		templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(config.Name)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/layout/navigation/nav_link.templ`, Line: 84, Col: 44}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/layout/navigation/nav_link.templ`, Line: 87, Col: 44}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var9))
 		if templ_7745c5c3_Err != nil {

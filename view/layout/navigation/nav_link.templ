@@ -74,8 +74,11 @@ templ NavLink(config coreNav.NavLink) {
       :aria-current={ "($store.nav?.path || window.location.pathname).replace(/\\/+$/,'') === '" + config.URL + "'.replace(/\\/+$/,'') ? 'page' : null" }
         @click="
             Alpine.store('nav').path = '{{ config.URL }}';
-            if (window.matchMedia('(max-width: 767px)').matches) {
+            if (window.isMobileView()) {
                 sidebarState = 'hidden'
+            }
+            if (sidebarState === 'mini') {
+                openFlyout = null;
             }
         "    >
       if config.Icon != nil {
