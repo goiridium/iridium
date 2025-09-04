@@ -1054,7 +1054,9 @@
     }
 
     /* Active state: page or group with active child */
-    [data-sidebar][data-side="top"] [data-sidebar-link][aria-current="page"],
+    [data-sidebar][data-side="top"] [data-sidebar-link][aria-current="page"] {
+        @apply bg-sidebar-primary text-sidebar-foreground;
+    }
     [data-sidebar][data-side="top"] [data-sidebar-link][data-has-active-child="true"] {
         @apply border-b-2 border-sidebar-primary bg-transparent;
     }

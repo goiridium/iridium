@@ -24,7 +24,7 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 		Widgets(
 			widget.NewChart(),
 		).
-		NavStyle(panel.NavTop).
+		NavStyle(panel.NavSide).
 		Middleware(
 			middleware.SetPanel,
 			middleware.Spa,

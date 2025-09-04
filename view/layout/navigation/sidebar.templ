@@ -9,9 +9,11 @@ templ SideBar(nav *coreNav.NavBar) {
       <aside id="sidebar"
         class="z-55"
         data-sidebar
-        data-side="left"
-        data-sidebar-initialized="true"
-        data-sidebar-state="full"
+        x-data="{
+            width: 0,
+        }"
+        :data-side="width < 768 ? 'left' : 'top'"
+        x-resize.document="width = $width"
         :data-sidebar-state="sidebarState"
         aria-hidden="false"
         :data-sidebar-state="sidebarState"
@@ -26,7 +28,9 @@ templ SideBar(nav *coreNav.NavBar) {
         currentPath: window.location.pathname,
         openFlyout: null,
         closeTimer: null,
+        width: 0,
       }"
+      x-resize.document="width = $width"
       x-init="
         if (!Alpine.store('nav')) { Alpine.store('nav', { path: window.location.pathname }) }
         else { Alpine.store('nav').path = window.location.pathname }
@@ -35,20 +39,31 @@ templ SideBar(nav *coreNav.NavBar) {
         document.body.addEventListener('htmx:afterRequest', updatePath)
       "
     >
+
       @bootstrap.ResolveStaticSafe(bootstrap.NavHeader)
-      <section data-sidebar-section class="scrollbar">
-        for _, pair := range nav.GroupedLinks().Items() {
-          <div role="group" class="text-sm" aria-labelledby="group-label-sidebar-content-1">
-            if pair.Key != "" {
-              <h3 id="group-label-sidebar-content-1" data-sidebar-label>{pair.Key}</h3>
+      <section data-sidebar-section>
+        <template x-if="sidebarSide === 'left' || sidebarSide === 'right' || (sidebarSide === 'top' && width < 768)">
+            for _, pair := range nav.GroupedLinks().Items() {
+                <div role="group" class="text-sm" aria-labelledby="group-label-sidebar-content-1">
+                    if pair.Key != "" {
+                      <h3 id="group-label-sidebar-content-1" data-sidebar-label>{pair.Key}</h3>
+                    }
+                    <ul data-sidebar-list>
+                      for _, menuLink := range pair.Value {
+                        @menuLink.Component()
+                      }
+                    </ul>
+                </div>
             }
-            <ul data-sidebar-list>
-              for _, menuLink := range pair.Value {
-                @menuLink.Component()
-              }
-            </ul>
-          </div>
-        }
+        </template>
+        <template x-if="sidebarSide === 'top'">
+            <ul data-topbar-list>
+                for _, lg := range nav.Links {
+                    <li data-topbar-sep aria-hidden="true"></li>
+                  @lg.Component()
+                }
+              </ul>
+        </template>
       </section>
       @bootstrap.ResolveStaticSafe(bootstrap.NavFooter)
     </nav>

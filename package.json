@@ -26,6 +26,7 @@
     "tailwindcss": "^4.1.12"
   },
   "dependencies": {
+    "@alpinejs/resize": "^3.15.0",
     "alpinejs": "^3.14.9",
     "apexcharts": "^5.3.4",
     "chart.js": "^4.5.0",

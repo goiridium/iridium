@@ -3,11 +3,15 @@ package layout
 import "github.com/asosick/iridium/core/panel"
 import "github.com/asosick/iridium/view/components/notification"
 import "github.com/asosick/iridium/view/components/modal"
-import "github.com/asosick/iridium/view/layout/navigation"
 
 templ AppRoot(p *panel.Panel, content templ.Component) {
 	@Root() {
-		<div x-data="{ sidebarState: 'full' }"
+		<div x-data="{
+		        sidebarState: 'full',
+		        sidebarSide: 'top',
+                width: 0,
+            }"
+            x-resize.document="width = $width"
              x-init="
                const mq = window.matchMedia('(min-width: 768px)');
                // Initialize based on viewport: desktop=full, mobile=hidden
@@ -16,22 +20,15 @@ templ AppRoot(p *panel.Panel, content templ.Component) {
                mq.addEventListener ? mq.addEventListener('change', handler) : mq.addListener(handler);
                requestAnimationFrame(() => { document.body.classList.add('sidebar-ready') });
              ">
-			if p.GetNavStyle() == panel.NavTop {
-				@navigation.TopBar(p.CreateNavBar())
-				<main data-main>
-					<div id="content" class="scroll-mt-14">
-						@content
-					</div>
-				</main>
-			} else {
-				@p.CreateNavBar().Component()
-				<main data-main>
-					@Header()
-					<div id="content" class="scroll-mt-14">
-						@content
-					</div>
-				</main>
-			}
+            @p.CreateNavBar().Component()
+            <main data-main>
+                <template x-if="sidebarSide === 'left' || sidebarSide === 'right' || (sidebarSide === 'top' && width < 768)">
+                    @Header()
+                </template>
+                <div id="content" class="scroll-mt-14">
+                    @content
+                </div>
+            </main>
 		</div>
 		@modal.ConfirmDialog()
 		@notification.NotificationCentre()
