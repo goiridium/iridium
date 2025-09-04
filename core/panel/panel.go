@@ -13,7 +13,8 @@ type NavigationStyle string
 
 const (
 	NavTop                  NavigationStyle = "top"
-	NavSide                 NavigationStyle = "side"
+	NavLeft                 NavigationStyle = "left"
+	NavRight                NavigationStyle = "right"
 	NavSideFullyCollapsable NavigationStyle = "side-full-collapsable"
 )
 
