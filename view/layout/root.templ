@@ -11,36 +11,15 @@ templ Root() {
 			<link rel="stylesheet" href="/static/assets/css/core.css"/>
 			<link rel="stylesheet" href="/static/assets/css/style.css"/>
 			<link rel="stylesheet" href="/static/assets/css/flatpickr-custom.css"/>
-			<script>
-            document.addEventListener('DOMContentLoaded', function() {
-                
-
-            });
-        </script>
-			<script type="speculationrules">
-        {
-          "prefetch": [
-            { "where": { "selector_matches": "a[hx-boost='true']" } },
-            { "where": { "selector_matches": "a[hx-get]" } },
-            { "where": { "selector_matches": "button[hx-get]" } }
-          ]
-        }
-        </script>
-			<script>
-            document.addEventListener('DOMContentLoaded', function() {
-                // Initialize theme from localStorage or default to dark
-                const storedTheme = localStorage.getItem('theme') || 'light';
-                document.documentElement.className = storedTheme;
-
-                // Theme toggle function
-                window.toggleTheme = function() {
-                    const currentTheme = document.documentElement.className;
-                    const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-                    document.documentElement.className = newTheme;
-                    localStorage.setItem('theme', newTheme);
-                };
-            });
-        </script>
+            <script type="speculationrules">
+            {
+              "prefetch": [
+                { "where": { "selector_matches": "a[hx-boost='true']" } },
+                { "where": { "selector_matches": "a[hx-get]" } },
+                { "where": { "selector_matches": "button[hx-get]" } }
+              ]
+            }
+            </script>
 		</head>
 		<body>
 			{ children... }

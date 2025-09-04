@@ -7,22 +7,56 @@ import "github.com/asosick/iridium/view/components/modal"
 templ AppRoot(p *panel.Panel, content templ.Component) {
 	@Root() {
 		<div x-data="{
-		        sidebarState: 'full',
-		        sidebarSide: 'top',
-                width: 0,
+		        // Configure initial intent: 'left' or 'top'
+		        sideBarInitSide: 'top',     // set to 'top' for topbar-first panels
+		        // State machine
+		        sidebarSide: 'left',         // derived from init + breakpoint
+		        sidebarState: 'full',        // 'full' | 'mini' | 'hidden'
+		        lastDesktopState: 'full',    // remember desktop state for left mode
+
+		        recomputeLayout() {
+		          const mobile = $store.pageDim.isMobile();
+		          // Decide the side
+		          this.sidebarSide = (this.sideBarInitSide === 'top' && !mobile) ? 'top' : 'left';
+
+		          // Decide the state
+		          if (this.sidebarSide === 'top') {
+		            // Top bar on desktop is always full-width, no mini/hidden
+		            this.sidebarState = 'full';
+		          } else {
+		            // Left mode (desktop or mobile)
+		            if (mobile) {
+		              // On mobile, left drawer starts hidden
+		              this.sidebarState = 'hidden';
+		            } else {
+		              // On desktop, restore last desktop state (full/mini)
+		              this.sidebarState = this.lastDesktopState || 'full';
+		            }
+		          }
+		        },
+
+		        setMini() { if (this.sidebarSide === 'left' && !$store.pageDim.isMobile()) { this.sidebarState = 'mini'; this.lastDesktopState = 'mini'; } },
+		        setFull() { if (this.sidebarSide === 'left' && !$store.pageDim.isMobile()) { this.sidebarState = 'full'; this.lastDesktopState = 'full'; } },
+		        toggleDesktopLeftSize() {
+		          if (this.sidebarSide !== 'left' || $store.pageDim.isMobile()) return;
+		          this.sidebarState = (this.sidebarState === 'mini') ? 'full' : 'mini';
+		          this.lastDesktopState = this.sidebarState;
+		        },
             }"
-            x-resize.document="width = $width"
              x-init="
-               const mq = window.matchMedia('(min-width: 768px)');
-               // Initialize based on viewport: desktop=full, mobile=hidden
-               sidebarState = mq.matches ? 'full' : 'hidden';
-               const handler = (e) => { sidebarState = e.matches ? 'full' : 'hidden'; };
-               mq.addEventListener ? mq.addEventListener('change', handler) : mq.addListener(handler);
-               requestAnimationFrame(() => { document.body.classList.add('sidebar-ready') });
-             ">
+               // Initial derive
+               recomputeLayout();
+               // Recompute on breakpoint changes
+               const onResize = () => recomputeLayout();
+               window.addEventListener('resize', onResize, { passive: true });
+               // If using Alpine store for viewport:
+               // x-effect reacts to store updates
+             "
+             x-effect="recomputeLayout()"
+        >
             @p.CreateNavBar().Component()
             <main data-main>
-                <template x-if="sidebarSide === 'left' || sidebarSide === 'right' || (sidebarSide === 'top' && width < 768)">
+                <template x-if="sidebarSide === 'left' || sidebarSide === 'right' || (sidebarSide === 'top' && $store.pageDim.isMobile())">
                     @Header()
                 </template>
                 <div id="content" class="scroll-mt-14">

@@ -9,17 +9,12 @@ templ SideBar(nav *coreNav.NavBar) {
       <aside id="sidebar"
         class="z-55"
         data-sidebar
-        x-data="{
-            width: 0,
-        }"
-        :data-side="width < 768 ? 'left' : 'top'"
-        x-resize.document="width = $width"
+        :data-side="sidebarSide"
         :data-sidebar-state="sidebarState"
         aria-hidden="false"
-        :data-sidebar-state="sidebarState"
         :aria-hidden="sidebarState === 'hidden' ? 'true' : 'false'"
-        @keydown.window.escape="sidebarState = (window.matchMedia('(max-width: 767px)').matches ? 'hidden' : 'mini')"
-        @click.self="if (window.isMobileView()) { sidebarState = 'hidden' }"
+        @keydown.window.escape="sidebarState = ($store.pageDim.isMobile() ? 'hidden' : 'mini')"
+        @click.self="if ($store.pageDim.isMobile()) { sidebarState = 'hidden' }"
       >
 
     <nav
@@ -28,9 +23,7 @@ templ SideBar(nav *coreNav.NavBar) {
         currentPath: window.location.pathname,
         openFlyout: null,
         closeTimer: null,
-        width: 0,
       }"
-      x-resize.document="width = $width"
       x-init="
         if (!Alpine.store('nav')) { Alpine.store('nav', { path: window.location.pathname }) }
         else { Alpine.store('nav').path = window.location.pathname }
@@ -42,7 +35,7 @@ templ SideBar(nav *coreNav.NavBar) {
 
       @bootstrap.ResolveStaticSafe(bootstrap.NavHeader)
       <section data-sidebar-section>
-        <template x-if="sidebarSide === 'left' || sidebarSide === 'right' || (sidebarSide === 'top' && width < 768)">
+        <template x-if="sideBarInitSide === 'left' || (sideBarInitSide === 'top' && $store.pageDim.isMobile())">
             for _, pair := range nav.GroupedLinks().Items() {
                 <div role="group" class="text-sm" aria-labelledby="group-label-sidebar-content-1">
                     if pair.Key != "" {
@@ -56,14 +49,16 @@ templ SideBar(nav *coreNav.NavBar) {
                 </div>
             }
         </template>
-        <template x-if="sidebarSide === 'top'">
+        <!-- Show flat top bar only when default is top AND we're not mobile -->
+        <template x-if="sideBarInitSide === 'top' && !$store.pageDim.isMobile()">
             <ul data-topbar-list>
                 for _, lg := range nav.Links {
                     <li data-topbar-sep aria-hidden="true"></li>
-                  @lg.Component()
+                    @lg.Component()
                 }
-              </ul>
+            </ul>
         </template>
+
       </section>
       @bootstrap.ResolveStaticSafe(bootstrap.NavFooter)
     </nav>

@@ -142,8 +142,19 @@
 
     connect();
 
-    window.addEventListener('beforeunload', () => {
+
+    function cleanup() {
         try { if (es) es.close(); } catch {}
-        try { chart.destroy(); } catch {}
+        try { chart?.destroy(); } catch {}
+        try { stop(); } catch {}
+        es = null;
+    }
+    document.body.addEventListener('htmx:beforeSwap', (evt) => {
+        const target = evt.detail?.target;
+        if (target && (target.id === 'content' || target.closest?.('#content'))) {
+            cleanup();
+        }
     });
+
+    window.addEventListener('beforeunload', cleanup);
 })()
