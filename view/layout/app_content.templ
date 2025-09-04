@@ -126,12 +126,23 @@ func Apline(p *panel.Panel) string {
 		            this.savePersisted();
 		          }
 		        },
+		        // Set hidden state (primarily for mobile open/close)
+		        setHidden(hidden) {
+		          if ($store.pageDim.isMobile()) {
+		            this.sidebarState = hidden ? 'hidden' : 'full';
+		          }
+		        },
 		        toggleDesktopLeftSize() {
-		          if (this.sidebarSide !== 'left' || $store.pageDim.isMobile()) return;
+		          // On mobile: toggle opening of the nav panel regardless of intended side (top/left)
+		          if ($store.pageDim.isMobile()) {
+		            this.setHidden(this.sidebarState !== 'hidden');
+		            return;
+		          }
+		          // Desktop behavior: only toggles size when on the left
+		          if (this.sidebarSide !== 'left') return;
 		          this.sidebarState = (this.sidebarState === 'mini') ? 'full' : 'mini';
 		          this.lastDesktopState = this.sidebarState;
 		          this.savePersisted();
 		        },
             }`, p.GetNavStyle())
 }
-
