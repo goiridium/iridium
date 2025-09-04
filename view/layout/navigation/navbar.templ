@@ -60,7 +60,7 @@ templ NavBar(nav *coreNav.NavBar) {
         <section data-sidebar-section>
           <ul data-topbar-list>
             for _, lg := range nav.GroupedLinks().Items() {
-              <li data-topbar-sep aria-hidden="true"></li>
+              <li data-topbar-sep></li>
               for _, l := range lg.Value {
                  @l.Component()
               }
