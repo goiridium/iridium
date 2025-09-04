@@ -941,7 +941,9 @@
 }
 
 @layer components {
-
+    [data-sidebar][data-side="top"] + [data-main] {
+        @apply gap-5;
+    }
     /* Top bar: dock footer to the right and inline its children horizontally */
     [data-sidebar][data-side="top"] nav { @apply flex flex-row items-center; height: var(--topbar-height); }
     [data-sidebar][data-side="top"] nav > [data-sidebar-section] {
