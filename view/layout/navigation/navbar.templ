@@ -1,0 +1,75 @@
+package navigation
+
+import "github.com/asosick/iridium/bootstrap"
+
+import coreNav "github.com/asosick/iridium/core/layout/navigation"
+
+
+templ NavBar(nav *coreNav.NavBar) {
+      <aside id="sidebar"
+        class="z-55"
+        data-sidebar
+        :data-side="sidebarSide"
+        :data-sidebar-state="sidebarState"
+        aria-hidden="false"
+        :aria-hidden="sidebarState === 'hidden' ? 'true' : 'false'"
+        @keydown.window.escape="sidebarState = ($store.pageDim.isMobile() ? 'hidden' : 'mini')"
+        @click.self="if ($store.pageDim.isMobile()) { sidebarState = 'hidden' }"
+      >
+
+    <nav
+      aria-label="Sidebar navigation"
+      x-data="{
+        currentPath: window.location.pathname,
+        openFlyout: null,
+        closeTimer: null,
+      }"
+      x-init="
+        if (!Alpine.store('nav')) { Alpine.store('nav', { path: window.location.pathname }) }
+        else { Alpine.store('nav').path = window.location.pathname }
+        const updatePath = () => { Alpine.store('nav').path = window.location.pathname }
+        window.addEventListener('popstate', updatePath)
+        document.body.addEventListener('htmx:afterRequest', updatePath)
+      "
+    >
+
+      @bootstrap.ResolveStaticSafe(bootstrap.NavHeader)
+      <!-- Sidebar groups (default is sidebar OR top-on-mobile) -->
+      <template x-if="sideBarInitSide === 'left' || (sideBarInitSide === 'top' && $store.pageDim.isMobile())">
+        <section data-sidebar-section>
+          for _, pair := range nav.GroupedLinks().Items() {
+            <div role="group" class="text-sm" aria-labelledby="group-label-sidebar-content-1">
+              if pair.Key != "" {
+                <h3 id="group-label-sidebar-content-1" data-sidebar-label>{pair.Key}</h3>
+              }
+              <ul data-sidebar-list>
+                for _, menuLink := range pair.Value {
+                  @menuLink.Component()
+                }
+              </ul>
+            </div>
+          }
+        </section>
+      </template>
+      <div data-sidebar-footer x-show="sideBarInitSide === 'left' || (sideBarInitSide === 'top' && $store.pageDim.isMobile())" x-cloak>
+        @bootstrap.ResolveStaticSafe(bootstrap.NavSideBarFooter)
+      </div>
+
+      <!-- Topbar (default is top AND not mobile) -->
+      <template x-if="sideBarInitSide === 'top' && !$store.pageDim.isMobile()">
+        <section data-sidebar-section>
+          <ul data-topbar-list>
+            for _, lg := range nav.Links {
+              <li data-topbar-sep aria-hidden="true"></li>
+              @lg.Component()
+            }
+          </ul>
+        </section>
+      </template>
+      <div data-sidebar-footer x-show="sideBarInitSide === 'top' && !$store.pageDim.isMobile()" x-cloak>
+        @bootstrap.ResolveStaticSafe(bootstrap.NavTopBarFooter)
+      </div>
+
+    </nav>
+  </aside>
+}

@@ -75,10 +75,11 @@ func init() {
 
 	// Navigation
 	bootstrap.RegisterNamedView[navigation.NavBar](
-		bootstrap.NavSideBar, func(u navigation.NavBar) (templ.Component, error) {
-			return viewNav.SideBar(&u), nil
+		bootstrap.NavBar, func(u navigation.NavBar) (templ.Component, error) {
+			return viewNav.NavBar(&u), nil
 		},
 	)
+
 	bootstrap.RegisterNamedView[navigation.NavLinkGroup](
 		bootstrap.NavLinkGroup, func(u navigation.NavLinkGroup) (templ.Component, error) {
 			return viewNav.NavLinkGroup(u), nil
@@ -90,7 +91,8 @@ func init() {
 		},
 	)
 	bootstrap.RegisterStaticView(bootstrap.NavHeader, viewNav.NavigationHeader())
-	bootstrap.RegisterStaticView(bootstrap.NavFooter, viewNav.NavigationFooter())
+	bootstrap.RegisterStaticView(bootstrap.NavSideBarFooter, viewNav.NavSideBarFooter())
+	bootstrap.RegisterStaticView(bootstrap.NavTopBarFooter, viewNav.NavTopBarFooter())
 
 	// Layout
 	bootstrap.RegisterNamedView[layout.ConcreteGrid](

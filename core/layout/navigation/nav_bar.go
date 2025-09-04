@@ -61,5 +61,5 @@ func (nb *NavBar) Sort() {
 }
 
 func (nc *NavBar) Component() templ.Component {
-	return util.UnwrapComponent(bootstrap.ResolveTypedView[NavBar](bootstrap.NavSideBar, nc))
+	return util.UnwrapComponent(bootstrap.ResolveTypedView[NavBar](bootstrap.NavBar, nc))
 }
