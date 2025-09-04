@@ -106,6 +106,14 @@ func HeaderActions() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
+		templ_7745c5c3_Err = components.NewButton("sidebar_switcher").SetLabel("").SetIcon(icons.TrafficCone).IconButton().SetStyle(components.ButtonStylePrimary).
+			SetAttributes(map[string]any{
+				"@click": "toggleNavOrientation()",
+			}).
+			Component().Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
 		return nil
 	})
 }
@@ -131,7 +139,7 @@ func SideBarToggle() templ.Component {
 			templ_7745c5c3_Var4 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<div @click=\"\n       if ($store.pageDim.isMobile()) {\n         sidebarState = (sidebarState === 'hidden' ? 'full' : 'hidden')\n       } else {\n         sidebarState = (sidebarState === 'mini' ? 'full' : 'mini')\n       }\n     \" class=\"mr-auto size-7 -ml-1.5\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<div @click=\"toggleDesktopLeftSize()\" class=\"mr-auto size-7 -ml-1.5\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
