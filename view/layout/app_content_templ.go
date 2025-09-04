@@ -11,6 +11,7 @@ import templruntime "github.com/a-h/templ/runtime"
 import "github.com/asosick/iridium/core/panel"
 import "github.com/asosick/iridium/view/components/notification"
 import "github.com/asosick/iridium/view/components/modal"
+import "github.com/asosick/iridium/view/layout/navigation"
 
 func AppRoot(p *panel.Panel, content templ.Component) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
@@ -50,7 +51,11 @@ func AppRoot(p *panel.Panel, content templ.Component) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if p.GetNavStyle() == panel.NavTop {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, " <main><div id=\"content\">")
+				templ_7745c5c3_Err = navigation.TopBar(p.CreateNavBar()).Render(ctx, templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, " <main data-main><div id=\"content\" class=\"scroll-mt-14\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

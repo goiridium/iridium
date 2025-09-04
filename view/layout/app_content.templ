@@ -3,6 +3,7 @@ package layout
 import "github.com/asosick/iridium/core/panel"
 import "github.com/asosick/iridium/view/components/notification"
 import "github.com/asosick/iridium/view/components/modal"
+import "github.com/asosick/iridium/view/layout/navigation"
 
 templ AppRoot(p *panel.Panel, content templ.Component) {
 	@Root() {
@@ -16,9 +17,9 @@ templ AppRoot(p *panel.Panel, content templ.Component) {
                requestAnimationFrame(() => { document.body.classList.add('sidebar-ready') });
              ">
 			if p.GetNavStyle() == panel.NavTop {
-				//@TopBar(p)
-				<main>
-					<div id="content">
+				@navigation.TopBar(p.CreateNavBar())
+				<main data-main>
+					<div id="content" class="scroll-mt-14">
 						@content
 					</div>
 				</main>

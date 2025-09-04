@@ -1,8 +1,52 @@
 package navigation
 
-import "github.com/asosick/iridium/core/panel"
+import "github.com/asosick/iridium/bootstrap"
+import coreNav "github.com/asosick/iridium/core/layout/navigation"
 
-templ TopBar(p *panel.Panel) {
-	<aside id="topbar" class="topbar">
-	</aside>
+templ TopBar(nav *coreNav.NavBar) {
+  <aside
+    id="topbar"
+    data-sidebar
+    data-side="top"
+    data-sidebar-initialized="true"
+    data-sidebar-state="full"
+    aria-hidden="false"
+  >
+    <nav
+      aria-label="Top navigation"
+      x-data="{
+        currentPath: window.location.pathname,
+        openFlyout: null,
+        closeTimer: null,
+      }"
+      x-init="
+        if (!Alpine.store('nav')) { Alpine.store('nav', { path: window.location.pathname }) }
+        else { Alpine.store('nav').path = window.location.pathname }
+        const updatePath = () => { Alpine.store('nav').path = window.location.pathname }
+        window.addEventListener('popstate', updatePath)
+        document.body.addEventListener('htmx:afterRequest', updatePath)
+      "
+    >
+      @bootstrap.ResolveStaticSafe(bootstrap.NavHeader)
+      <section data-sidebar-section>
+        <div class="overflow-y-auto">
+          {{
+            // Render links flat, insert a divider when Group changes.
+            prevGroup := ""
+          }}
+          <ul data-topbar-list>
+            for i, lg := range nav.Links {
+              if i > 0 && lg.Group != prevGroup {
+                <li data-topbar-sep aria-hidden="true"></li>
+              }
+              @lg.Component()
+              {{
+                prevGroup = lg.Group
+              }}
+            }
+          </ul>
+        </div>
+      </section>
+    </nav>
+  </aside>
 }
