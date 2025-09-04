@@ -10,6 +10,32 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import "github.com/asosick/iridium/view/widgets"
 import "github.com/asosick/iridium/core/widget/chart"
+import "github.com/asosick/iridium/core/page"
+import "github.com/asosick/iridium-icons/icon/icons"
+import "github.com/asosick/iridium/network/wrapper"
+import "net/http"
+
+type DashboardPage struct {
+	page.ResolvablePanelPage
+}
+
+func NewDashboardPage() *DashboardPage {
+	return &DashboardPage{
+		ResolvablePanelPage: *page.NewBasePanelPage("Dashboard", "/", icons.House),
+	}
+}
+
+func (gp *DashboardPage) RegisterRoutes(mux wrapper.Mux) {
+	// for _, w := range gp.HeaderWidgetsArr {
+	//	w.RegisterRoutes(mux)
+	// }
+
+	mux.HandleFunc(
+		gp.GetSlug(), func(writer http.ResponseWriter, request *http.Request) {
+			Dashboard().Render(request.Context(), writer)
+		},
+	)
+}
 
 func Dashboard() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {

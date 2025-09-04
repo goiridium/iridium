@@ -7,6 +7,7 @@ import (
 	"github.com/asosick/iridium/app/resources/user"
 	"github.com/asosick/iridium/core/panel"
 	"github.com/asosick/iridium/network/middleware"
+	"github.com/asosick/iridium/view/pages"
 )
 
 func NewAppPanel(mux *http.ServeMux) *panel.Panel {
@@ -18,6 +19,7 @@ func NewAppPanel(mux *http.ServeMux) *panel.Panel {
 			app.NewAppointmentResource(),
 		).
 		Pages(
+			pages.NewDashboardPage(),
 			app.NewGeneralPage(),
 		).
 		NavStyle(panel.NavLeft).

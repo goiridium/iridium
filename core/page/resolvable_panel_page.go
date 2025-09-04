@@ -70,6 +70,7 @@ func NewBasePanelPage(name string, slug string, i *icon.Icon) *ResolvablePanelPa
 			NavName:         name,
 			NavSlug:         slug,
 			NavGroupVisible: true,
+			NavIcon:         i,
 		},
 		IconObj: util.Resolvable[iridiumContext.PanelPageContext, *icon.Icon]{IsStatic: true, StaticValue: i},
 	}

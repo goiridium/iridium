@@ -45,10 +45,6 @@ func Spa(next http.Handler) http.Handler {
 				return
 			}
 			p := panelValue.(*panel.Panel)
-			if r.URL.Path == "/" {
-				next.ServeHTTP(w, r)
-				return
-			}
 
 			if r.Header.Get("HX-Request") == "true" {
 				next.ServeHTTP(w, r)
