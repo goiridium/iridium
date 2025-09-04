@@ -941,25 +941,22 @@
 }
 
 @layer components {
-    /* Top bar: single flat list, left-aligned, auto-width items, small separators */
-    [data-sidebar] nav > [data-sidebar-footer] { @apply flex flex-col gap-2 p-2; }
 
     /* Top bar: dock footer to the right and inline its children horizontally */
-    [data-sidebar][data-side="top"] nav { @apply flex flex-row items-center gap-2 w-full; height: var(--topbar-height); }
+    [data-sidebar][data-side="top"] nav { @apply flex flex-row items-center; height: var(--topbar-height); }
     [data-sidebar][data-side="top"] nav > [data-sidebar-section] {
-        @apply h-full p-0 flex-1;
-        display: flex; align-items: center; justify-content: flex-start; gap: .25rem; overflow: visible !important;
+        @apply h-full p-1 flex-1;
+        display: flex; align-items: start; justify-content: flex-start; gap: .25rem; overflow: visible !important;
+        align-content: center;
     }
     [data-sidebar][data-side="top"] nav > [data-sidebar-footer] {
         margin-left: auto;              /* push all footer actions to the right */
         display: inline-flex;           /* keep them on one line */
         align-items: center;            /* vertical centering */
-        gap: .5rem;
-        padding: .5rem;
         white-space: nowrap;
     }
     [data-sidebar][data-side="top"] [data-sidebar-footer] > * {
-        @apply flex items-center justify-between;
+        @apply flex items-center justify-between gap-x-1;
     }
 
 
@@ -987,8 +984,7 @@
         display: inline-flex;
         align-items: center;
         justify-content: flex-start;
-        height: var(--topbar-height);
-        line-height: var(--topbar-height);
+
         @apply rounded-none px-3;
         white-space: nowrap;
         flex: 0 0 auto;

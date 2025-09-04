@@ -59,7 +59,7 @@ func AppRoot(p *panel.Panel, content templ.Component) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" x-init=\"\n               recomputeLayout();\n               const onResize = () => recomputeLayout();\n               window.addEventListener('resize', onResize, { passive: true });\n             \" x-effect=\"recomputeLayout()\" x-cloak>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" x-init=\"\n               loadPersisted();\n                  recomputeLayout();\n                  const onResize = () => recomputeLayout();\n                  window.addEventListener('resize', onResize, { passive: true });\n\n                  // Keep state sticky across htmx swaps\n                  document.body.addEventListener('htmx:beforeSwap', (e) => {\n                    // only content swaps; layout persists\n                    // ensure our state is saved before DOM mutations\n                    savePersisted();\n                  });\n                  document.body.addEventListener('htmx:afterSwap', (e) => {\n                    // re-apply derived classes if needed after new content is in\n                    recomputeLayout();\n                  });\n\n             \" x-effect=\"recomputeLayout()\" x-cloak>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -111,39 +111,93 @@ func AppRoot(p *panel.Panel, content templ.Component) templ.Component {
 
 func Apline(p *panel.Panel) string {
 	return fmt.Sprintf(`{
+		        // Default from server
 		        sideBarInitSide: '%s',
-		        sidebarSide: 'left',         // derived from init + breakpoint
+		        // Runtime state
+		        sidebarSide: 'left',
 		        sidebarState: 'full',        // 'full' | 'mini' | 'hidden'
-		        lastDesktopState: 'full',    // remember desktop state for left mode
+		        lastDesktopState: 'full',    // remembered for LEFT on desktop
 
+		        // Persistence (global store + localStorage)
+		        savePersisted() {
+		          try {
+		            const payload = {
+		              sideBarInitSide: this.sideBarInitSide,
+		              lastDesktopState: this.lastDesktopState,
+		            };
+		            localStorage.setItem('navLayout', JSON.stringify(payload));
+		            if (!Alpine.store('navLayout')) Alpine.store('navLayout', payload);
+		            else Object.assign(Alpine.store('navLayout'), payload);
+		          } catch {}
+		        },
+		        loadPersisted() {
+		          try {
+		            const s = Alpine.store('navLayout');
+		            let payload = s ? { ...s } : null;
+		            if (!payload) {
+		              const raw = localStorage.getItem('navLayout');
+		              if (raw) payload = JSON.parse(raw);
+		            }
+		            if (payload) {
+		              if (payload.sideBarInitSide) this.sideBarInitSide = payload.sideBarInitSide;
+		              if (payload.lastDesktopState) this.lastDesktopState = payload.lastDesktopState;
+		            }
+		          } catch {}
+		        },
+
+		        // Derive current layout from intent and breakpoint
 		        recomputeLayout() {
 		          const mobile = $store.pageDim.isMobile();
 		          this.sidebarSide = (this.sideBarInitSide === 'top' && !mobile) ? 'top' : 'left';
 
 		          if (this.sidebarSide === 'top') {
-		            // Top bar on desktop is always full-width, no mini/hidden
 		            this.sidebarState = 'full';
 		          } else {
-		            // Left mode (desktop or mobile)
 		            if (mobile) {
-		              // On mobile, left drawer starts hidden
 		              this.sidebarState = 'hidden';
 		            } else {
-		              // On desktop, restore last desktop state (full/mini)
 		              this.sidebarState = this.lastDesktopState || 'full';
 		            }
 		          }
 		        },
 
-		        setMini() { if (this.sidebarSide === 'left' && !$store.pageDim.isMobile()) { this.sidebarState = 'mini'; this.lastDesktopState = 'mini'; } },
-		        setFull() { if (this.sidebarSide === 'left' && !$store.pageDim.isMobile()) { this.sidebarState = 'full'; this.lastDesktopState = 'full'; } },
+		        // Explicit orientation switch
+		        switchTo(side) {
+		          const target = (side === 'top' ? 'top' : 'left');
+		          if (this.sidebarSide === 'left' && ! $store.pageDim.isMobile()) {
+		            this.lastDesktopState = (this.sidebarState === 'mini') ? 'mini' : 'full';
+		          }
+		          this.sideBarInitSide = target;
+		          try { document.querySelectorAll('[data-flyout]').forEach(el => el.classList.remove('opacity-100')); } catch {}
+		          this.savePersisted();
+		          this.recomputeLayout();
+		        },
+		        toggleNavOrientation() {
+		          this.switchTo(this.sideBarInitSide === 'top' ? 'left' : 'top');
+		        },
+
+		        // Desktop-left size controls (persist)
+		        setMini() {
+		          if (this.sidebarSide === 'left' && ! $store.pageDim.isMobile()) {
+		            this.sidebarState = 'mini';
+		            this.lastDesktopState = 'mini';
+		            this.savePersisted();
+		          }
+		        },
+		        setFull() {
+		          if (this.sidebarSide === 'left' && ! $store.pageDim.isMobile()) {
+		            this.sidebarState = 'full';
+		            this.lastDesktopState = 'full';
+		            this.savePersisted();
+		          }
+		        },
 		        toggleDesktopLeftSize() {
 		          if (this.sidebarSide !== 'left' || $store.pageDim.isMobile()) return;
 		          this.sidebarState = (this.sidebarState === 'mini') ? 'full' : 'mini';
 		          this.lastDesktopState = this.sidebarState;
+		          this.savePersisted();
 		        },
             }`, p.GetNavStyle())
-
 }
 
 var _ = templruntime.GeneratedTemplate
