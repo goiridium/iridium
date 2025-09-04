@@ -8,9 +8,10 @@ package navigation
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/asosick/iridium/core/panel"
+import "github.com/asosick/iridium/bootstrap"
+import coreNav "github.com/asosick/iridium/core/layout/navigation"
 
-func TopBar(p *panel.Panel) templ.Component {
+func TopBar(nav *coreNav.NavBar) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -31,7 +32,48 @@ func TopBar(p *panel.Panel) templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<aside id=\"topbar\" class=\"topbar\"></aside>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<aside id=\"topbar\" data-sidebar data-side=\"top\" data-sidebar-initialized=\"true\" data-sidebar-state=\"full\" aria-hidden=\"false\"><nav aria-label=\"Top navigation\" x-data=\"{\n        currentPath: window.location.pathname,\n        openFlyout: null,\n        closeTimer: null,\n      }\" x-init=\"\n        if (!Alpine.store('nav')) { Alpine.store('nav', { path: window.location.pathname }) }\n        else { Alpine.store('nav').path = window.location.pathname }\n        const updatePath = () => { Alpine.store('nav').path = window.location.pathname }\n        window.addEventListener('popstate', updatePath)\n        document.body.addEventListener('htmx:afterRequest', updatePath)\n      \">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = bootstrap.ResolveStaticSafe(bootstrap.NavHeader).Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<section data-sidebar-section><div class=\"overflow-y-auto\">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+
+		// Render links flat, insert a divider when Group changes.
+		prevGroup := ""
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<ul data-topbar-list>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		for i, lg := range nav.Links {
+			if i > 0 && lg.Group != prevGroup {
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<li data-topbar-sep aria-hidden=\"true\"></li>")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, " ")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = lg.Component().Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, " ")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+
+			prevGroup = lg.Group
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</ul></div></section></nav></aside>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

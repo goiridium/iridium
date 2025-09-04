@@ -1,12 +1,13 @@
 package iridium
 
 import (
+	"net/http"
+
 	"github.com/asosick/iridium/app"
 	"github.com/asosick/iridium/app/resources/user"
 	"github.com/asosick/iridium/app/widget"
 	"github.com/asosick/iridium/core/panel"
 	"github.com/asosick/iridium/network/middleware"
-	"net/http"
 )
 
 func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
@@ -23,7 +24,7 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 		Widgets(
 			widget.NewChart(),
 		).
-		NavStyle(panel.NavSide).
+		NavStyle(panel.NavTop).
 		Middleware(
 			middleware.SetPanel,
 			middleware.Spa,
@@ -33,11 +34,11 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 		AuthMiddleware()
 }
 
-//func Resource[T any](r resource.Resource[T]) resource.Resource[T] {
+// func Resource[T any](r resource.Resource[T]) resource.Resource[T] {
 //	network.SetupResourceRoutes(r, mux)
 //	return r
-//}
+// }
 //
-//func Page[T any](p page.Page[T]) page.Page[T] {
+// func Page[T any](p page.Page[T]) page.Page[T] {
 //
-//}
+// }
