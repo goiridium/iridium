@@ -41,7 +41,7 @@ func SideBar(nav *coreNav.NavBar) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<section data-sidebar-section><template x-if=\"sideBarInitSide === 'left' || (sideBarInitSide === 'top' && $store.pageDim.isMobile())\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<!-- Show groups if default is sidebar OR default is top but we're in mobile --><template x-if=\"sideBarInitSide === 'left' || (sideBarInitSide === 'top' && $store.pageDim.isMobile())\"><section data-sidebar-section>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -58,7 +58,7 @@ func SideBar(nav *coreNav.NavBar) templ.Component {
 				var templ_7745c5c3_Var2 string
 				templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(pair.Key)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/layout/navigation/sidebar.templ`, Line: 42, Col: 89}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/layout/navigation/sidebar.templ`, Line: 43, Col: 91}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 				if templ_7745c5c3_Err != nil {
@@ -84,7 +84,7 @@ func SideBar(nav *coreNav.NavBar) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</template><!-- Show flat top bar only when default is top AND we're not mobile --><template x-if=\"sideBarInitSide === 'top' && !$store.pageDim.isMobile()\"><ul data-topbar-list>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</section></template><!-- Show flat top bar only when default is top AND we're not mobile --><template x-if=\"sideBarInitSide === 'top' && !$store.pageDim.isMobile()\"><section data-sidebar-section><ul data-topbar-list>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -98,7 +98,7 @@ func SideBar(nav *coreNav.NavBar) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "</ul></template></section>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "</ul></section></template>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

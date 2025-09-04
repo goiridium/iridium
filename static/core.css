@@ -849,10 +849,11 @@
     [data-main] {
 
     }
-    .sidebar-ready [data-main] {
+    /* Only animate main margin when a LEFT/RIGHT sidebar is present and ready */
+    .sidebar-ready [data-sidebar][data-side="left"] + [data-main],
+    .sidebar-ready [data-sidebar][data-side="right"] + [data-main] {
         @apply transition-[margin] ease-in-out duration-300;
     }
-
 
     /* Panel */
     [data-sidebar] nav {
@@ -860,6 +861,12 @@
         transition-[width,transform] ease-in-out duration-300 rounded-xl border
         w-[var(--sidebar-mobile-width)] md:w-[var(--sidebar-width)] m-1.5 z-50;
         overflow: visible;
+    }
+    /* Disable sidebar nav transitions in TOP mode to avoid initial load animation */
+    [data-sidebar][data-side="top"] nav {
+        transition: none !important;
+        @apply inset-x-0 top-0 left-0 right-0 m-0 rounded-none border-b w-full;
+        height: var(--topbar-height);
     }
 
     /* Left/Right positioning */
@@ -894,10 +901,13 @@
     [data-sidebar][data-sidebar-state="hidden"] + [data-main] { @apply md:ml-0; }
     [data-sidebar][data-side="right"][data-sidebar-state="hidden"] + [data-main] { @apply md:mr-0; }
 
-
-    /* Mobile overlay only when expanded to full */
+    /* Mobile overlay only when expanded to full — but NOT in top mode */
     [data-sidebar][data-sidebar-state="full"] {
         @apply max-md:fixed max-md:inset-0 max-md:z-40 max-md:bg-black/50;
+    }
+    [data-sidebar][data-side="top"][data-sidebar-state="full"] {
+        background: transparent !important;
+        @apply max-md:static max-md:bg-transparent;
     }
 
     /* Structure */
@@ -924,9 +934,7 @@
     }
     [data-sidebar-link][data-has-active-child="true"] {
         @apply bg-sidebar-accent text-sidebar-accent-foreground;
-
     }
-
 
     /* Mini mode content adjustments */
     [data-sidebar][data-sidebar-state="mini"] nav > [data-sidebar-header],
@@ -963,14 +971,11 @@
         left: auto;
         right: calc(100% + 0.25rem);
     }
-
-    /* Only allow showing when in mini state; rely on Alpine to add .opacity-100 */
     [data-sidebar][data-sidebar-state="mini"] [data-flyout].opacity-100 {
         opacity: 1;
         visibility: visible;
         pointer-events: auto;
     }
-    /* Force-hide in full/hidden even if Alpine toggles */
     [data-sidebar][data-sidebar-state="full"] [data-flyout],
     [data-sidebar][data-sidebar-state="hidden"] [data-flyout] {
         opacity: 0 !important;
@@ -978,17 +983,13 @@
         pointer-events: none !important;
     }
 
-    /* Fix label visibility/alignment inside flyout when mini */
     [data-sidebar][data-sidebar-state="mini"] [data-flyout] [data-sidebar-label] { display: inline; white-space: nowrap; }
     [data-sidebar][data-sidebar-state="mini"] [data-flyout] [data-sidebar-link] { justify-content: flex-start; text-align: left; }
 
-    /* Flyout list */
     [data-flyout-list] { @apply list-none m-0 p-1 flex flex-col gap-1 max-h-[min(70vh,28rem)]; }
 }
 
 @layer components {
-    /* ... existing code ... */
-
     /* Top bar: single flat list, left-aligned, auto-width items, small separators */
     [data-sidebar][data-side="top"] nav {
         @apply flex flex-row items-center justify-start gap-2 w-full;
@@ -996,7 +997,7 @@
         overflow: visible;
     }
     [data-sidebar][data-side="top"] [data-sidebar-header] {
-        @apply h-full  items-center px-2 flex-none;
+        @apply h-full items-center px-2 flex-none;
         justify-content: center;
     }
     [data-sidebar][data-side="top"] [data-sidebar-header] a { @apply w-auto; }
@@ -1019,7 +1020,6 @@
         white-space: nowrap;
     }
 
-    /* Flat list container */
     [data-sidebar][data-side="top"] ul[data-topbar-list] {
         @apply m-0 p-0 flex flex-row items-center gap-1;
         list-style: none;
@@ -1027,20 +1027,17 @@
         white-space: nowrap;
     }
 
-    /* Divider between logical groups */
     [data-sidebar][data-side="top"] li[data-topbar-sep] {
         @apply mx-2 border-l;
-        height: 1.5rem; /* visible but subtle */
+        height: 1.5rem;
         opacity: .5;
     }
 
-    /* Items are auto-width and inline */
     [data-sidebar][data-side="top"] [data-sidebar-item] {
         position: relative;
         height: 100%;
     }
 
-    /* Link/summary alignment and sizing */
     [data-sidebar][data-side="top"] [data-sidebar-link],
     [data-sidebar][data-side="top"] details > summary[data-sidebar-link] {
         display: inline-flex;
@@ -1053,7 +1050,6 @@
         flex: 0 0 auto;
     }
 
-    /* Active state: page or group with active child */
     [data-sidebar][data-side="top"] [data-sidebar-link][aria-current="page"] {
         @apply bg-sidebar-primary text-sidebar-foreground;
     }
@@ -1061,11 +1057,9 @@
         @apply border-b-2 border-sidebar-primary bg-transparent;
     }
 
-    /* Hide vertical sublist & chevron in top mode (use flyovers) */
     [data-sidebar][data-side="top"] [data-sidebar-sublist] { display: none !important; }
     [data-sidebar][data-side="top"] [data-has-chevron]::after { display: none !important; }
 
-    /* Flyover: tight to bar */
     [data-sidebar][data-side="top"] [data-flyout] {
         @apply absolute z-[999] min-w-[12rem] max-w-[22rem] rounded-lg border border-sidebar-border
         bg-sidebar text-sidebar-foreground shadow-2xl;
@@ -1082,20 +1076,15 @@
         visibility: visible !important;
         pointer-events: auto !important;
     }
-    [data-sidebar][data-sidebar-state="top"] [data-flyout] [data-sidebar-label] {
-        padding-top: 0 !important;
-    }
 
-    /* Ensure content clears the fixed top bar */
     [data-sidebar][data-side="top"] + [data-main] {
         @apply relative;
         padding-top: calc(var(--topbar-height) + 1rem);
         margin-left: 0px;
+        /* No main animation in top mode */
+        transition: none !important;
     }
-
-    /* ... existing code ... */
 }
-
 /* Switch */
 @layer components {
     .form input[type='checkbox'][role='switch'],

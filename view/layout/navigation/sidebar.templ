@@ -34,32 +34,37 @@ templ SideBar(nav *coreNav.NavBar) {
     >
 
       @bootstrap.ResolveStaticSafe(bootstrap.NavHeader)
-      <section data-sidebar-section>
-        <template x-if="sideBarInitSide === 'left' || (sideBarInitSide === 'top' && $store.pageDim.isMobile())">
-            for _, pair := range nav.GroupedLinks().Items() {
-                <div role="group" class="text-sm" aria-labelledby="group-label-sidebar-content-1">
-                    if pair.Key != "" {
-                      <h3 id="group-label-sidebar-content-1" data-sidebar-label>{pair.Key}</h3>
-                    }
-                    <ul data-sidebar-list>
-                      for _, menuLink := range pair.Value {
-                        @menuLink.Component()
+          <!-- Show groups if default is sidebar OR default is top but we're in mobile -->
+          <template x-if="sideBarInitSide === 'left' || (sideBarInitSide === 'top' && $store.pageDim.isMobile())">
+                  <section data-sidebar-section>
+              for _, pair := range nav.GroupedLinks().Items() {
+                  <div role="group" class="text-sm" aria-labelledby="group-label-sidebar-content-1">
+                      if pair.Key != "" {
+                        <h3 id="group-label-sidebar-content-1" data-sidebar-label>{pair.Key}</h3>
                       }
-                    </ul>
-                </div>
-            }
-        </template>
-        <!-- Show flat top bar only when default is top AND we're not mobile -->
-        <template x-if="sideBarInitSide === 'top' && !$store.pageDim.isMobile()">
-            <ul data-topbar-list>
-                for _, lg := range nav.Links {
-                    <li data-topbar-sep aria-hidden="true"></li>
-                    @lg.Component()
-                }
-            </ul>
-        </template>
+                      <ul data-sidebar-list>
+                        for _, menuLink := range pair.Value {
+                          @menuLink.Component()
+                        }
+                      </ul>
+                  </div>
+              }
+              </section>
+          </template>
 
-      </section>
+          <!-- Show flat top bar only when default is top AND we're not mobile -->
+          <template x-if="sideBarInitSide === 'top' && !$store.pageDim.isMobile()">
+                          <section data-sidebar-section>
+
+
+              <ul data-topbar-list>
+                  for _, lg := range nav.Links {
+                      <li data-topbar-sep aria-hidden="true"></li>
+                      @lg.Component()
+                  }
+              </ul>
+              </section>
+          </template>
       @bootstrap.ResolveStaticSafe(bootstrap.NavFooter)
     </nav>
   </aside>
