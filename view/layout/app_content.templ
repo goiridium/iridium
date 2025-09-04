@@ -3,23 +3,45 @@ package layout
 import "github.com/asosick/iridium/core/panel"
 import "github.com/asosick/iridium/view/components/notification"
 import "github.com/asosick/iridium/view/components/modal"
+import "fmt"
 
 templ AppRoot(p *panel.Panel, content templ.Component) {
 	@Root() {
-		<div x-data="{
-		        // Configure initial intent: 'left' or 'top'
-		        sideBarInitSide: 'left',     // set to 'top' for topbar-first panels
-		        // State machine
+		<div x-data={Apline(p)}
+             x-init="
+               recomputeLayout();
+               const onResize = () => recomputeLayout();
+               window.addEventListener('resize', onResize, { passive: true });
+             "
+             x-effect="recomputeLayout()"
+             x-cloak
+        >
+            @p.CreateNavBar().Component()
+            <main data-main>
+                <template x-if="sidebarSide === 'left' || sidebarSide === 'right' || (sidebarSide === 'top' && $store.pageDim.isMobile())">
+                    @SideBarHeader()
+                </template>
+                <div id="content" class="scroll-mt-14">
+                    @content
+                </div>
+            </main>
+		</div>
+		@modal.ConfirmDialog()
+		@notification.NotificationCentre()
+	}
+}
+
+func Apline(p *panel.Panel) string {
+    return fmt.Sprintf(`{
+		        sideBarInitSide: '%s',
 		        sidebarSide: 'left',         // derived from init + breakpoint
 		        sidebarState: 'full',        // 'full' | 'mini' | 'hidden'
 		        lastDesktopState: 'full',    // remember desktop state for left mode
 
 		        recomputeLayout() {
 		          const mobile = $store.pageDim.isMobile();
-		          // Decide the side
 		          this.sidebarSide = (this.sideBarInitSide === 'top' && !mobile) ? 'top' : 'left';
 
-		          // Decide the state
 		          if (this.sidebarSide === 'top') {
 		            // Top bar on desktop is always full-width, no mini/hidden
 		            this.sidebarState = 'full';
@@ -42,30 +64,6 @@ templ AppRoot(p *panel.Panel, content templ.Component) {
 		          this.sidebarState = (this.sidebarState === 'mini') ? 'full' : 'mini';
 		          this.lastDesktopState = this.sidebarState;
 		        },
-            }"
-             x-init="
-               // Initial derive
-               recomputeLayout();
-               // Recompute on breakpoint changes
-               const onResize = () => recomputeLayout();
-               window.addEventListener('resize', onResize, { passive: true });
-               // If using Alpine store for viewport:
-               // x-effect reacts to store updates
-             "
-             x-effect="recomputeLayout()"
-             x-cloak
-        >
-            @p.CreateNavBar().Component()
-            <main data-main>
-                <template x-if="sidebarSide === 'left' || sidebarSide === 'right' || (sidebarSide === 'top' && $store.pageDim.isMobile())">
-                    @SideBarHeader()
-                </template>
-                <div id="content" class="scroll-mt-14">
-                    @content
-                </div>
-            </main>
-		</div>
-		@modal.ConfirmDialog()
-		@notification.NotificationCentre()
-	}
+            }`, p.GetNavStyle())
+
 }

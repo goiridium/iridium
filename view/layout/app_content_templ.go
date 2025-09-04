@@ -11,6 +11,7 @@ import templruntime "github.com/a-h/templ/runtime"
 import "github.com/asosick/iridium/core/panel"
 import "github.com/asosick/iridium/view/components/notification"
 import "github.com/asosick/iridium/view/components/modal"
+import "fmt"
 
 func AppRoot(p *panel.Panel, content templ.Component) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
@@ -45,7 +46,20 @@ func AppRoot(p *panel.Panel, content templ.Component) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div x-data=\"{\n\t\t        // Configure initial intent: 'left' or 'top'\n\t\t        sideBarInitSide: 'left',     // set to 'top' for topbar-first panels\n\t\t        // State machine\n\t\t        sidebarSide: 'left',         // derived from init + breakpoint\n\t\t        sidebarState: 'full',        // 'full' | 'mini' | 'hidden'\n\t\t        lastDesktopState: 'full',    // remember desktop state for left mode\n\n\t\t        recomputeLayout() {\n\t\t          const mobile = $store.pageDim.isMobile();\n\t\t          // Decide the side\n\t\t          this.sidebarSide = (this.sideBarInitSide === 'top' && !mobile) ? 'top' : 'left';\n\n\t\t          // Decide the state\n\t\t          if (this.sidebarSide === 'top') {\n\t\t            // Top bar on desktop is always full-width, no mini/hidden\n\t\t            this.sidebarState = 'full';\n\t\t          } else {\n\t\t            // Left mode (desktop or mobile)\n\t\t            if (mobile) {\n\t\t              // On mobile, left drawer starts hidden\n\t\t              this.sidebarState = 'hidden';\n\t\t            } else {\n\t\t              // On desktop, restore last desktop state (full/mini)\n\t\t              this.sidebarState = this.lastDesktopState || 'full';\n\t\t            }\n\t\t          }\n\t\t        },\n\n\t\t        setMini() { if (this.sidebarSide === 'left' && !$store.pageDim.isMobile()) { this.sidebarState = 'mini'; this.lastDesktopState = 'mini'; } },\n\t\t        setFull() { if (this.sidebarSide === 'left' && !$store.pageDim.isMobile()) { this.sidebarState = 'full'; this.lastDesktopState = 'full'; } },\n\t\t        toggleDesktopLeftSize() {\n\t\t          if (this.sidebarSide !== 'left' || $store.pageDim.isMobile()) return;\n\t\t          this.sidebarState = (this.sidebarState === 'mini') ? 'full' : 'mini';\n\t\t          this.lastDesktopState = this.sidebarState;\n\t\t        },\n            }\" x-init=\"\n               // Initial derive\n               recomputeLayout();\n               // Recompute on breakpoint changes\n               const onResize = () => recomputeLayout();\n               window.addEventListener('resize', onResize, { passive: true });\n               // If using Alpine store for viewport:\n               // x-effect reacts to store updates\n             \" x-effect=\"recomputeLayout()\" x-cloak>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div x-data=\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var3 string
+			templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(Apline(p))
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/layout/app_content.templ`, Line: 10, Col: 24}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" x-init=\"\n               recomputeLayout();\n               const onResize = () => recomputeLayout();\n               window.addEventListener('resize', onResize, { passive: true });\n             \" x-effect=\"recomputeLayout()\" x-cloak>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -53,7 +67,7 @@ func AppRoot(p *panel.Panel, content templ.Component) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<main data-main><template x-if=\"sidebarSide === 'left' || sidebarSide === 'right' || (sidebarSide === 'top' && $store.pageDim.isMobile())\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<main data-main><template x-if=\"sidebarSide === 'left' || sidebarSide === 'right' || (sidebarSide === 'top' && $store.pageDim.isMobile())\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -61,7 +75,7 @@ func AppRoot(p *panel.Panel, content templ.Component) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</template><div id=\"content\" class=\"scroll-mt-14\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</template><div id=\"content\" class=\"scroll-mt-14\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -69,7 +83,7 @@ func AppRoot(p *panel.Panel, content templ.Component) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</div></main></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</div></main></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -77,7 +91,7 @@ func AppRoot(p *panel.Panel, content templ.Component) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, " ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, " ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -93,6 +107,43 @@ func AppRoot(p *panel.Panel, content templ.Component) templ.Component {
 		}
 		return nil
 	})
+}
+
+func Apline(p *panel.Panel) string {
+	return fmt.Sprintf(`{
+		        sideBarInitSide: '%s',
+		        sidebarSide: 'left',         // derived from init + breakpoint
+		        sidebarState: 'full',        // 'full' | 'mini' | 'hidden'
+		        lastDesktopState: 'full',    // remember desktop state for left mode
+
+		        recomputeLayout() {
+		          const mobile = $store.pageDim.isMobile();
+		          this.sidebarSide = (this.sideBarInitSide === 'top' && !mobile) ? 'top' : 'left';
+
+		          if (this.sidebarSide === 'top') {
+		            // Top bar on desktop is always full-width, no mini/hidden
+		            this.sidebarState = 'full';
+		          } else {
+		            // Left mode (desktop or mobile)
+		            if (mobile) {
+		              // On mobile, left drawer starts hidden
+		              this.sidebarState = 'hidden';
+		            } else {
+		              // On desktop, restore last desktop state (full/mini)
+		              this.sidebarState = this.lastDesktopState || 'full';
+		            }
+		          }
+		        },
+
+		        setMini() { if (this.sidebarSide === 'left' && !$store.pageDim.isMobile()) { this.sidebarState = 'mini'; this.lastDesktopState = 'mini'; } },
+		        setFull() { if (this.sidebarSide === 'left' && !$store.pageDim.isMobile()) { this.sidebarState = 'full'; this.lastDesktopState = 'full'; } },
+		        toggleDesktopLeftSize() {
+		          if (this.sidebarSide !== 'left' || $store.pageDim.isMobile()) return;
+		          this.sidebarState = (this.sidebarState === 'mini') ? 'full' : 'mini';
+		          this.lastDesktopState = this.sidebarState;
+		        },
+            }`, p.GetNavStyle())
+
 }
 
 var _ = templruntime.GeneratedTemplate

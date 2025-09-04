@@ -1,11 +1,12 @@
 package iridium
 
 import (
+	"net/http"
+
 	"github.com/asosick/iridium/app"
 	"github.com/asosick/iridium/app/resources/user"
 	"github.com/asosick/iridium/core/panel"
 	"github.com/asosick/iridium/network/middleware"
-	"net/http"
 )
 
 func NewAppPanel(mux *http.ServeMux) *panel.Panel {
@@ -19,7 +20,7 @@ func NewAppPanel(mux *http.ServeMux) *panel.Panel {
 		Pages(
 			app.NewGeneralPage(),
 		).
-		NavStyle(panel.NavSide).
+		NavStyle(panel.NavLeft).
 		Middleware(
 			middleware.SetPanel,
 			middleware.Spa,
