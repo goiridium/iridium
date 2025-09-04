@@ -33,7 +33,7 @@ func SideBar(nav *coreNav.NavBar) templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<aside id=\"sidebar\" class=\"z-55\" data-sidebar data-side=\"left\" data-sidebar-initialized=\"true\" data-sidebar-state=\"full\" :data-sidebar-state=\"sidebarState\" aria-hidden=\"false\" :data-sidebar-state=\"sidebarState\" :aria-hidden=\"sidebarState === 'hidden' ? 'true' : 'false'\" @keydown.window.escape=\"sidebarState = (window.matchMedia('(max-width: 767px)').matches ? 'hidden' : 'mini')\" @click.self=\"if (window.matchMedia('(max-width: 767px)').matches) { sidebarState = 'hidden' }\"><nav aria-label=\"Sidebar navigation\" x-data=\"{ currentPath: window.location.pathname, openFlyout: null, closeTimer: null }\" x-init=\"\n        if (!Alpine.store('nav')) { Alpine.store('nav', { path: window.location.pathname }) }\n        else { Alpine.store('nav').path = window.location.pathname }\n        const updatePath = () => { Alpine.store('nav').path = window.location.pathname }\n        window.addEventListener('popstate', updatePath)\n        document.body.addEventListener('htmx:afterRequest', updatePath)\n      \">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<aside id=\"sidebar\" class=\"z-55\" data-sidebar data-side=\"left\" data-sidebar-initialized=\"true\" data-sidebar-state=\"full\" :data-sidebar-state=\"sidebarState\" aria-hidden=\"false\" :data-sidebar-state=\"sidebarState\" :aria-hidden=\"sidebarState === 'hidden' ? 'true' : 'false'\" @keydown.window.escape=\"sidebarState = (window.matchMedia('(max-width: 767px)').matches ? 'hidden' : 'mini')\" @click.self=\"if (window.isMobileView()) { sidebarState = 'hidden' }\"><nav aria-label=\"Sidebar navigation\" x-data=\"{\n        currentPath: window.location.pathname,\n        openFlyout: null,\n        closeTimer: null,\n      }\" x-init=\"\n        if (!Alpine.store('nav')) { Alpine.store('nav', { path: window.location.pathname }) }\n        else { Alpine.store('nav').path = window.location.pathname }\n        const updatePath = () => { Alpine.store('nav').path = window.location.pathname }\n        window.addEventListener('popstate', updatePath)\n        document.body.addEventListener('htmx:afterRequest', updatePath)\n      \">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -58,7 +58,7 @@ func SideBar(nav *coreNav.NavBar) templ.Component {
 				var templ_7745c5c3_Var2 string
 				templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(pair.Key)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/layout/navigation/sidebar.templ`, Line: 39, Col: 81}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/layout/navigation/sidebar.templ`, Line: 43, Col: 81}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 				if templ_7745c5c3_Err != nil {

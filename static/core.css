@@ -858,7 +858,7 @@
     [data-sidebar] nav {
         @apply bg-sidebar text-sidebar-foreground flex flex-col fixed inset-y-0
         transition-[width,transform] ease-in-out duration-300 rounded-xl border
-        w-[var(--sidebar-mobile-width)] md:w-[var(--sidebar-width)] m-1.5;
+        w-[var(--sidebar-mobile-width)] md:w-[var(--sidebar-width)] m-1.5 z-50;
         overflow: visible;
     }
 
@@ -948,7 +948,7 @@
         mask-position: center;
     }
     [data-sidebar-sublist] {
-        @apply list-none m-0 p-0 border-sidebar-border flex min-w-0 flex-col gap-1 border-l pl-4 ml-4;
+        @apply list-none m-0 p-0 border-sidebar-border flex min-w-0 flex-col gap-1 border-l pl-1 ml-2;
     }
 
     /* Flyout (only in mini) */
