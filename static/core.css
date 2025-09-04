@@ -798,7 +798,7 @@
 
 @layer components {
     [data-main] {
-
+        @apply transition-[margin] ease-in-out duration-300;
     }
     /* Only animate main margin when a LEFT/RIGHT sidebar is present and ready */
     .sidebar-ready [data-sidebar][data-side="left"] + [data-main],
@@ -1023,6 +1023,7 @@
         transition: none !important;
     }
 }
+
 /* Switch */
 @layer components {
     .form input[type='checkbox'][role='switch'],
