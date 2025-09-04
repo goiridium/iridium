@@ -59,9 +59,11 @@ templ NavBar(nav *coreNav.NavBar) {
       <template x-if="sideBarInitSide === 'top' && !$store.pageDim.isMobile()">
         <section data-sidebar-section>
           <ul data-topbar-list>
-            for _, lg := range nav.Links {
+            for _, lg := range nav.GroupedLinks().Items() {
               <li data-topbar-sep aria-hidden="true"></li>
-              @lg.Component()
+              for _, l := range lg.Value {
+                 @l.Component()
+              }
             }
           </ul>
         </section>
