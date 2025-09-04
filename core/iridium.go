@@ -3,11 +3,12 @@ package core
 import (
 	"errors"
 	"fmt"
+	"net/http"
+	"os"
+
 	"github.com/asosick/iridium/core/logger"
 	"github.com/asosick/iridium/core/registry"
 	"github.com/asosick/iridium/network"
-	"net/http"
-	"os"
 )
 
 func InitAndServe(mux *http.ServeMux, registry *registry.BaseRegistry) {
@@ -19,8 +20,6 @@ func Init(mux *http.ServeMux, registry *registry.BaseRegistry) {
 	network.GeneralRoutes(mux)
 	for _, p := range registry.GetPanels() {
 		p.RegisterRoutes()
-		// Todo - change general route when can customize the dashboard page.
-		network.DashboardRoute(p, p.PanelMux)
 	}
 
 	for _, p := range registry.GetExternalPages() {

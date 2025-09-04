@@ -8,6 +8,7 @@ import (
 	"github.com/asosick/iridium/app/widget"
 	"github.com/asosick/iridium/core/panel"
 	"github.com/asosick/iridium/network/middleware"
+	"github.com/asosick/iridium/view/pages"
 )
 
 func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
@@ -19,6 +20,7 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 			app.NewAppointmentResource(),
 		).
 		Pages(
+			pages.NewDashboardPage(),
 			app.NewGeneralPage(),
 		).
 		Widgets(
