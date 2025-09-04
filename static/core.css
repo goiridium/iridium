@@ -796,55 +796,6 @@
     }
 }
 
-/* TopBar */
-.topbar {
-    & + * {
-        @apply pt-[--topbar-height];
-    }
-
-    nav {
-        @apply bg-sidebar text-sidebar-foreground fixed inset-x-0 top-0 z-50 flex rounded-xl border m-1.5 sticky h-[--topbar-height] items-center transition;
-    }
-
-    nav > section {
-        @apply flex h-full items-center;
-
-        h3 {
-            @apply hidden;
-        }
-
-        ul {
-            @apply flex h-full items-center;
-
-            li {
-                @apply relative flex h-full items-center;
-
-                > a,
-                > details > summary {
-                    @apply flex h-auto items-center gap-2 rounded-md px-3 py-2 text-sm;
-                }
-
-                > div[x-show] {
-                    @apply absolute left-0 top-full mt-2 w-56 origin-top-right rounded-md bg-sidebar p-2 shadow-lg ring-1 ring-black;
-
-                    ul {
-                        @apply flex w-full flex-col gap-1;
-                    }
-                }
-            }
-        }
-    }
-
-    nav > footer {
-        @apply ml-auto;
-    }
-
-    nav > header button,
-    nav > section ul li > details > summary::after {
-        @apply hidden;
-    }
-}
-
 @layer components {
     [data-main] {
 
@@ -930,7 +881,7 @@
         hover:bg-sidebar-accent hover:text-sidebar-accent-foreground;
     }
     [data-sidebar-link][aria-current="page"] {
-        @apply bg-sidebar-primary text-sidebar-foreground;
+        @apply bg-sidebar-primary text-sidebar-primary-foreground;
     }
     [data-sidebar-link][data-has-active-child="true"] {
         @apply bg-sidebar-accent text-sidebar-accent-foreground;
@@ -991,34 +942,27 @@
 
 @layer components {
     /* Top bar: single flat list, left-aligned, auto-width items, small separators */
-    [data-sidebar][data-side="top"] nav {
-        @apply flex flex-row items-center justify-start gap-2 w-full;
-        height: var(--topbar-height);
-        overflow: visible;
-    }
-    [data-sidebar][data-side="top"] [data-sidebar-header] {
-        @apply h-full items-center px-2 flex-none;
-        justify-content: center;
-    }
-    [data-sidebar][data-side="top"] [data-sidebar-header] a { @apply w-auto; }
+    [data-sidebar] nav > [data-sidebar-footer] { @apply flex flex-col gap-2 p-2; }
 
+    /* Top bar: dock footer to the right and inline its children horizontally */
+    [data-sidebar][data-side="top"] nav { @apply flex flex-row items-center gap-2 w-full; height: var(--topbar-height); }
     [data-sidebar][data-side="top"] nav > [data-sidebar-section] {
         @apply h-full p-0 flex-1;
-        display: flex;
-        align-items: start;
-        justify-content: flex-start;
-        gap: .25rem;
-        overflow: visible !important;
+        display: flex; align-items: center; justify-content: flex-start; gap: .25rem; overflow: visible !important;
     }
-    [data-sidebar][data-side="top"] nav > [data-sidebar-section] > .overflow-y-auto {
-        height: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: flex-start;
-        gap: .25rem;
-        overflow: visible !important;
+    [data-sidebar][data-side="top"] nav > [data-sidebar-footer] {
+        margin-left: auto;              /* push all footer actions to the right */
+        display: inline-flex;           /* keep them on one line */
+        align-items: center;            /* vertical centering */
+        gap: .5rem;
+        padding: .5rem;
         white-space: nowrap;
     }
+    [data-sidebar][data-side="top"] [data-sidebar-footer] > * {
+        @apply flex items-center justify-between;
+    }
+
+
 
     [data-sidebar][data-side="top"] ul[data-topbar-list] {
         @apply m-0 p-0 flex flex-row items-center gap-1;
@@ -1050,9 +994,7 @@
         flex: 0 0 auto;
     }
 
-    [data-sidebar][data-side="top"] [data-sidebar-link][aria-current="page"] {
-        @apply bg-sidebar-primary text-sidebar-foreground;
-    }
+   
     [data-sidebar][data-side="top"] [data-sidebar-link][data-has-active-child="true"] {
         @apply border-b-2 border-sidebar-primary bg-transparent;
     }

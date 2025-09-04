@@ -8,7 +8,7 @@ templ AppRoot(p *panel.Panel, content templ.Component) {
 	@Root() {
 		<div x-data="{
 		        // Configure initial intent: 'left' or 'top'
-		        sideBarInitSide: 'top',     // set to 'top' for topbar-first panels
+		        sideBarInitSide: 'left',     // set to 'top' for topbar-first panels
 		        // State machine
 		        sidebarSide: 'left',         // derived from init + breakpoint
 		        sidebarState: 'full',        // 'full' | 'mini' | 'hidden'
@@ -53,11 +53,12 @@ templ AppRoot(p *panel.Panel, content templ.Component) {
                // x-effect reacts to store updates
              "
              x-effect="recomputeLayout()"
+             x-cloak
         >
             @p.CreateNavBar().Component()
             <main data-main>
                 <template x-if="sidebarSide === 'left' || sidebarSide === 'right' || (sidebarSide === 'top' && $store.pageDim.isMobile())">
-                    @Header()
+                    @SideBarHeader()
                 </template>
                 <div id="content" class="scroll-mt-14">
                     @content

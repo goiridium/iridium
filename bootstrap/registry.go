@@ -276,7 +276,7 @@ func ResolveStatic(viewName string) (templ.Component, error) {
 func ResolveStaticSafe(viewName string) templ.Component {
 	view, err := ResolveStatic(viewName)
 	if err != nil {
-		// Todo - return the default view instead.
+		logger.Assert("Failed to resolve static view: "+err.Error(), err != nil, "")
 		return templ.NopComponent
 	}
 	return view
