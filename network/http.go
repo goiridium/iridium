@@ -7,11 +7,6 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
-
-	"github.com/asosick/iridium/core/panel"
-	"github.com/asosick/iridium/network/wrapper"
-	"github.com/asosick/iridium/view/layout"
-	page2 "github.com/asosick/iridium/view/pages"
 )
 
 func GeneralRoutes(mux *http.ServeMux) {
@@ -65,18 +60,5 @@ func GeneralRoutes(mux *http.ServeMux) {
 				},
 			),
 		),
-	)
-}
-
-func DashboardRoute(p *panel.Panel, mux wrapper.Mux) {
-	mux.HandleFunc(
-		"/", func(w http.ResponseWriter, r *http.Request) {
-			if r.URL.Path != "/" {
-				http.NotFound(w, r)
-				return
-			}
-			root := layout.AppRoot(p, page2.Dashboard())
-			root.Render(r.Context(), w)
-		},
 	)
 }
