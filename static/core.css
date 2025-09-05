@@ -1141,6 +1141,94 @@
     }
 }
 
+/* Menu Bar */
+@layer components {
+    /* ================
+       Menu component
+       ================ */
+    .menu {
+        @apply relative;
+    }
+
+    .menu-button {
+        @apply inline-flex justify-center items-center py-2 pr-12 pl-3 h-12 text-sm font-medium bg-white rounded-md border transition-colors text-neutral-700 hover:bg-neutral-100 active:bg-white focus:bg-white focus:outline-none disabled:opacity-50 disabled:pointer-events-none;
+    }
+
+    .menu-button-avatar {
+        @apply object-cover w-8 h-8 rounded-full border border-neutral-200;
+    }
+
+    .menu-button-text {
+        @apply flex flex-col flex-shrink-0 items-start ml-2 h-full leading-none;
+    }
+
+    .menu-button-username {
+    }
+
+    .menu-button-handle {
+        @apply text-xs font-light text-neutral-400;
+    }
+
+    .menu-button-caret {
+        @apply absolute right-0 mr-3 w-5 h-5;
+    }
+
+    .menu-popover {
+        @apply transition-none;
+    }
+
+    .menu-panel {
+        @apply p-1 mt-1 bg-white rounded-md border shadow-md border-neutral-200/70 text-neutral-700;
+    }
+
+    .menu-group-title {
+        @apply px-2 py-1.5 text-sm font-semibold;
+    }
+
+    .menu-separator {
+        @apply -mx-1 my-1 h-px bg-neutral-200;
+    }
+
+    .menu-item {
+        @apply relative flex cursor-default select-none items-center rounded px-2 py-1.5 text-sm outline-none transition-colors hover:bg-neutral-100 data-[disabled]:pointer-events-none data-[disabled]:opacity-50;
+    }
+
+    .menu-item-icon {
+        @apply mr-2 w-4 h-4;
+    }
+
+    .menu-item-kbd {
+        @apply ml-auto text-xs tracking-widest opacity-60;
+    }
+
+    .menu-link {
+        @apply relative flex cursor-default select-none items-center rounded px-2 py-1.5 text-sm outline-none transition-colors hover:bg-neutral-100 focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50;
+    }
+
+    /* Submenu */
+    .menu-submenu {
+        @apply relative;
+    }
+
+    .menu-submenu-trigger {
+        @apply relative flex cursor-default select-none items-center rounded px-2 py-1.5 text-sm outline-none transition-colors hover:bg-neutral-100 data-[disabled]:pointer-events-none data-[disabled]:opacity-50;
+    }
+
+    .menu-submenu-popover {
+        @apply absolute top-0 right-0 invisible mr-1 opacity-0 duration-200 ease-out translate-x-full;
+    }
+
+    .menu-submenu:hover .menu-submenu-popover {
+        @apply mr-0 visible opacity-100 translate-x-0;
+    }
+
+    .menu-submenu-panel {
+        @apply z-50 min-w-[8rem] overflow-hidden rounded-md border bg-white p-1 shadow-md w-40;
+    }
+}
+
+
+
 /* Switch */
 @layer components {
     .form input[type='checkbox'][role='switch'],

@@ -175,6 +175,18 @@ func ResolveToConcrete[T any, M any](w http.ResponseWriter, r *http.Request, res
 	return payload.(M), nil
 }
 
+// ResolveToComponentSafe performs resolution using the named resolver for T, then renders
+// using the named view for the concrete resolved model type returned by the resolver.
+// If an error occurs, a NopComponent is returned.
+func ResolveToComponentSafe[T any](w http.ResponseWriter, r *http.Request, resolverName string, viewName string, v T) templ.Component {
+	resolved, err := ResolveToComponent[T](w, r, resolverName, viewName, v)
+	if err != nil {
+		logger.Assert("Failed to resolve component: "+err.Error(), err != nil, "")
+		return templ.NopComponent
+	}
+	return resolved
+}
+
 // ResolveToComponent performs resolution using the named resolver for T, then renders
 // using the named view for the concrete resolved model type returned by the resolver.
 func ResolveToComponent[T any](w http.ResponseWriter, r *http.Request, resolverName string, viewName string, v T) (templ.Component, error) {

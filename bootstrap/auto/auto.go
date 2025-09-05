@@ -13,6 +13,7 @@ import (
 	"github.com/asosick/iridium/core/field/components"
 	"github.com/asosick/iridium/core/field/layout"
 	"github.com/asosick/iridium/core/form"
+	"github.com/asosick/iridium/core/layout/menu"
 	"github.com/asosick/iridium/core/layout/navigation"
 	page2 "github.com/asosick/iridium/core/page"
 	form2 "github.com/asosick/iridium/core/page/form"
@@ -252,5 +253,20 @@ func init() {
 			return tableView.NewBaseTable(v).TableRow(), nil
 		},
 	)
+
+	// Menu
+	bootstrap.RegisterNamedResolver[menu.ResolvableMenu](
+		bootstrap.MenuResolver,
+		func(w http.ResponseWriter, r *http.Request, v menu.ResolvableMenu) (bootstrap.Resolvable, error) {
+			ctx := iridiumContext.NewActionContext(r, w)
+			return v.Resolve(ctx), nil
+		},
+	)
+	bootstrap.RegisterNamedView[menu.ConcreteMenu](
+		bootstrap.LayoutMenu, func(u menu.ConcreteMenu) (templ.Component, error) {
+			return viewLayout.Menu(), nil
+		},
+	)
+	@bootstrap.ResolveToComponentSafe[menu.ResolvableMenu](ctx.w, ctx.r, bootstrap.MenuResolver, bootstrap.LayoutMenu, v)
 
 }

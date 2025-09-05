@@ -1,8 +1,9 @@
 package navigation
 
 import "github.com/asosick/iridium/view/layout"
+import "github.com/asosick/iridium/bootstrap"
 import componentLayout "github.com/asosick/iridium/view/components/layout"
-
+import "github.com/asosick/iridium/core/layout/menu"
 
 templ NavSideBarFooter() {
     <footer>
@@ -13,6 +14,5 @@ templ NavSideBarFooter() {
 templ NavTopBarFooter() {
     <footer>
         @layout.HeaderActions()
-        @componentLayout.Menu()
     </footer>
 }
