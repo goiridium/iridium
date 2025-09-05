@@ -13,14 +13,15 @@ import (
 	"github.com/asosick/iridium/app/models"
 	"github.com/asosick/iridium/core"
 	"github.com/asosick/iridium/core/driver/database"
-	"github.com/asosick/iridium/core/registry"
+
+	"github.com/asosick/iridium/core/panel_registry"
 )
 
 func main() {
 	initDB()
 	mux := http.NewServeMux()
 
-	iridiumRegistry := registry.Registry.RegisterPanels(
+	iridiumRegistry := panel_registry.Registry.RegisterPanels(
 		iridium.NewAdminPanel(mux),
 		iridium.NewAppPanel(mux),
 	).RegisterExternalPages(

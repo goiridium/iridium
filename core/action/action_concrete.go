@@ -9,7 +9,7 @@ import (
 	"github.com/asosick/iridium/core/field/components"
 )
 
-type IConcreteAction interface {
+type IActionConcrete interface {
 	GetName() string
 	GetSlug() string
 	GetIcon() *icon.Icon
@@ -17,7 +17,7 @@ type IConcreteAction interface {
 	Component() templ.Component
 }
 
-type ConcreteAction struct {
+type ActionConcrete struct {
 	Name                 string
 	Label                string
 	Icon                 *icon.Icon
@@ -29,11 +29,11 @@ type ConcreteAction struct {
 	Visible              bool
 	RequiresConfirmation bool
 	Attributes           templ.Attributes
-	Button               *components.Button
+	Button               *components.ButtonConcrete
 }
 
-func NewConcreteAction(name string) *ConcreteAction {
-	return &ConcreteAction{
+func NewActionConcrete(name string) *ActionConcrete {
+	return &ActionConcrete{
 		Name:    name,
 		Label:   name,
 		Visible: true,
@@ -41,25 +41,25 @@ func NewConcreteAction(name string) *ConcreteAction {
 	}
 }
 
-func (a *ConcreteAction) GetName() string {
+func (a *ActionConcrete) GetName() string {
 	return a.Name
 }
 
-func (a *ConcreteAction) GetLabel() string {
+func (a *ActionConcrete) GetLabel() string {
 	return a.Label
 }
 
-func (a *ConcreteAction) GetIcon() *icon.Icon {
+func (a *ActionConcrete) GetIcon() *icon.Icon {
 	return a.Icon
 }
 
-func (a *ConcreteAction) GetSlug() string {
+func (a *ActionConcrete) GetSlug() string {
 	return a.Slug
 }
 
-func (a *ConcreteAction) Component() templ.Component {
+func (a *ActionConcrete) Component() templ.Component {
 	a.Button = a.Button.SetLabel(a.Label).SetIcon(a.Icon).SetStyle(a.Style).SetAttributes(a.Attributes)
-	comp, err := bootstrap.ResolveTypedView[ConcreteAction](views.ActionView, a)
+	comp, err := bootstrap.ResolveTypedView[ActionConcrete](views.ActionView, a)
 	if err != nil {
 		panic(err)
 	}

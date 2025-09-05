@@ -9,7 +9,7 @@ type FormRoot[Context any] struct {
 	Root *FormNode[Context]
 }
 
-func NewFormTree[Context any](fields []field.ResolvableFormField[Context]) *FormRoot[Context] {
+func NewFormTree[Context any](fields []field.IFormFieldResolvable[Context]) *FormRoot[Context] {
 	fr := &FormRoot[Context]{
 		Root: NewRootNode[Context](),
 	}
@@ -17,11 +17,11 @@ func NewFormTree[Context any](fields []field.ResolvableFormField[Context]) *Form
 	return fr
 }
 
-func (ft *FormRoot[Context]) Populate(fields []field.ResolvableFormField[Context]) {
+func (ft *FormRoot[Context]) Populate(fields []field.IFormFieldResolvable[Context]) {
 	ft.populateNode(ft.Root, fields, "")
 }
 
-func (ft *FormRoot[Context]) populateNode(node *FormNode[Context], fields []field.ResolvableFormField[Context], path string) {
+func (ft *FormRoot[Context]) populateNode(node *FormNode[Context], fields []field.IFormFieldResolvable[Context], path string) {
 	for _, f := range fields {
 		fullPath := ""
 		if path != "" {
@@ -37,14 +37,14 @@ func (ft *FormRoot[Context]) populateNode(node *FormNode[Context], fields []fiel
 		node.SubFields.Set(f.GetKey(), childNode)
 
 		// Handle nested fields (like Grid with sub-fields)
-		if layout, ok := f.(field.ResolvableFormFieldLayout[Context]); ok {
+		if layout, ok := f.(field.IFormFieldLayoutResolvable[Context]); ok {
 			ft.populateNode(childNode, layout.GetFields(), fullPath+f.GetKey())
 		}
 	}
 }
 
-func (ft *FormRoot[Context]) FlattenedPaths() map[string]field.ResolvableFormField[Context] {
-	flat := make(map[string]field.ResolvableFormField[Context])
+func (ft *FormRoot[Context]) FlattenedPaths() map[string]field.IFormFieldResolvable[Context] {
+	flat := make(map[string]field.IFormFieldResolvable[Context])
 	var walk func(*FormNode[Context])
 	walk = func(n *FormNode[Context]) {
 		if n.FullPath != "root" && n.ResolvableField != nil {
@@ -75,8 +75,8 @@ func (ft *FormRoot[Context]) FlattenNodes() map[string]*FormNode[Context] {
 
 // Will resolve all the fields apart of the tree into a list of renderable fields.
 
-func (ft *FormRoot[Context]) ResolveTree(contextFactory func(*FormNode[Context]) *Context) []field.Field {
-	var resolvedFields []field.Field
+func (ft *FormRoot[Context]) ResolveTree(contextFactory func(*FormNode[Context]) *Context) []field.IField {
+	var resolvedFields []field.IField
 
 	for _, childNode := range ft.Root.SubFields.Values() {
 		ctx := contextFactory(childNode)

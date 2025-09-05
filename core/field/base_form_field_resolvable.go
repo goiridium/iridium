@@ -10,29 +10,29 @@ import (
 	"github.com/asosick/iridium/core/util"
 )
 
-type BaseResolvableFormField[M any, Context context.FieldContext[M]] struct {
-	BaseResolvableField[M, Context]
+type BaseFormFieldResolvable[M any, Context context.FieldContext[M]] struct {
+	BaseFieldResolvable[M, Context]
 	FormRouteFn func(r *http.Request) (string, error)
 	LiveBool    util.Resolvable[context.FieldContext[M], bool]
 	DebounceStr util.Resolvable[context.FieldContext[M], string]
 }
 
-func NewBaseResolvableFormField[M any, Context context.FieldContext[M]](name string) *BaseResolvableFormField[M, Context] {
-	return &BaseResolvableFormField[M, Context]{
-		BaseResolvableField: *NewBaseResolvableField[M, Context](name),
+func NewBaseFormFieldResolvable[M any, Context context.FieldContext[M]](name string) *BaseFormFieldResolvable[M, Context] {
+	return &BaseFormFieldResolvable[M, Context]{
+		BaseFieldResolvable: *NewBaseFieldResolvable[M, Context](name),
 		FormRouteFn: func(r *http.Request) (string, error) {
 			return "", errors.New("form route callback not implemented")
 		},
 	}
 }
 
-func (bf *BaseResolvableFormField[M, Context]) ISetFormRoute(fn func(r *http.Request) (string, error)) {
+func (bf *BaseFormFieldResolvable[M, Context]) ISetFormRoute(fn func(r *http.Request) (string, error)) {
 	bf.FormRouteFn = fn
 }
 
-func (bf *BaseResolvableFormField[M, Context]) Resolve(context *context.FieldContext[M]) BaseConcreteFormField {
-	bcff := BaseConcreteFormField{
-		BaseConcreteField: bf.BaseResolvableField.Resolve(context),
+func (bf *BaseFormFieldResolvable[M, Context]) Resolve(context *context.FieldContext[M]) BaseFormFieldConcrete {
+	bcff := BaseFormFieldConcrete{
+		BaseFieldConcrete: bf.BaseFieldResolvable.Resolve(context),
 		CLive:             bf.LiveBool.Get(context),
 		CDebounce:         bf.DebounceStr.Get(context),
 	}
@@ -40,7 +40,7 @@ func (bf *BaseResolvableFormField[M, Context]) Resolve(context *context.FieldCon
 	return bcff
 }
 
-func (bf *BaseResolvableFormField[M, Context]) generateAttributes(context *context.FieldContext[M]) map[string]any {
+func (bf *BaseFormFieldResolvable[M, Context]) generateAttributes(context *context.FieldContext[M]) map[string]any {
 	var att = map[string]any{}
 	if bf.LiveBool.Get(context) == true {
 		panel := context.Request.Context().Value("panelPath")
@@ -65,9 +65,9 @@ func (bf *BaseResolvableFormField[M, Context]) generateAttributes(context *conte
 	return att
 }
 
-func (bf *BaseResolvableFormField[M, Context]) Copy() BaseResolvableFormField[M, Context] {
-	return BaseResolvableFormField[M, Context]{
-		BaseResolvableField: bf.BaseResolvableField.Copy(),
+func (bf *BaseFormFieldResolvable[M, Context]) Copy() BaseFormFieldResolvable[M, Context] {
+	return BaseFormFieldResolvable[M, Context]{
+		BaseFieldResolvable: bf.BaseFieldResolvable.Copy(),
 		FormRouteFn:         bf.FormRouteFn,
 		LiveBool:            bf.LiveBool,
 		DebounceStr:         bf.DebounceStr,

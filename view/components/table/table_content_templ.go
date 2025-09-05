@@ -15,7 +15,7 @@ import "fmt"
 import "github.com/asosick/iridium-icons/icon/icons"
 import "github.com/asosick/iridium/core/context/helper"
 
-func (t *BaseTable) TableContent() templ.Component {
+func (t *Table) TableContent() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -247,7 +247,7 @@ func (t *BaseTable) TableContent() templ.Component {
 	})
 }
 
-func (t *BaseTable) getTableStyles() string {
+func (t *Table) getTableStyles() string {
 	if t.Schema.IsInfiniteScroll() {
 		return "flex flex-col h-[calc(70vh-200px)]"
 	} else {
@@ -255,7 +255,7 @@ func (t *BaseTable) getTableStyles() string {
 	}
 }
 
-func (t *BaseTable) TableRowContent(row driver.ListQueryResultRow, index int) templ.Component {
+func (t *Table) TableRowContent(row driver.ListQueryResultRow, index int) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -325,7 +325,7 @@ func (t *BaseTable) TableRowContent(row driver.ListQueryResultRow, index int) te
 	})
 }
 
-func (t *BaseTable) TableRow() templ.Component {
+func (t *Table) TableRow() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {

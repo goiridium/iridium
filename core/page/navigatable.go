@@ -13,7 +13,7 @@ type Navigable struct {
 	NavSlug         string
 	NavName         string
 	NavIcon         *icon.Icon
-	NavSubPages     []navigation.NavigationElement
+	NavSubPages     []navigation.INavigationElement
 }
 
 func (n Navigable) GetNavName() string {
@@ -36,7 +36,7 @@ func (n Navigable) GetNavGroup() string {
 	return n.NavGroupStr
 }
 
-func (n Navigable) GetNavSubPages() []navigation.NavigationElement {
+func (n Navigable) GetNavSubPages() []navigation.INavigationElement {
 	return n.NavSubPages
 }
 

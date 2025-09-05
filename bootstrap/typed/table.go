@@ -11,12 +11,12 @@ import (
 	"github.com/asosick/iridium/network/request"
 )
 
-type TableInstance = table.InstanceTable
+type TableInstance = table.TableInstance
 
 func RegisterTableResolvers[T any]() {
-	bootstrap.RegisterNamedResolver[table.ResolvableTable[T]](
+	bootstrap.RegisterNamedResolver[table.TableResolvable[T]](
 		resolvers.TableResolverList,
-		func(w http.ResponseWriter, r *http.Request, v table.ResolvableTable[T]) (bootstrap.Resolvable, error) {
+		func(w http.ResponseWriter, r *http.Request, v table.TableResolvable[T]) (bootstrap.Resolvable, error) {
 			return bootstrap.ResolvableFunc(
 				func(w http.ResponseWriter, r *http.Request) (any, error) {
 					tableRequest := request.NewTableRequest(r)

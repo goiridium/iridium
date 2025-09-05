@@ -38,7 +38,7 @@ func GeneralPageComponent() templ.Component {
 		mm := collections.NewOrderedMap[string, string]()
 		mm.Set("joe", "Joe")
 		mm.Set("harry", "Harry")
-		radio := components.NewConcreteRadio("larry").SetOptions(*mm)
+		radio := components.NewRadioConcrete("larry").SetOptions(*mm)
 		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"pl-6 pr-6\"><p>Hello World!</p>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
@@ -51,11 +51,11 @@ func GeneralPageComponent() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = components.NewConcreteDateTime().Component().Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = components.NewDateTimeConcrete().Component().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = components.NewConcreteTextArea().Component().Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = components.NewTextAreaConcrete().Component().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

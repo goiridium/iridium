@@ -16,7 +16,7 @@ type NavBar struct {
 	Links     []*NavLinkGroup
 }
 
-func NewNavBar(prefix string, navElements []NavigationGroup) *NavBar {
+func NewNavBar(prefix string, navElements []INavigationGroup) *NavBar {
 	links := make([]*NavLinkGroup, 0)
 	for _, navEle := range navElements {
 		links = append(links, NewNavLinkGroup(prefix, navEle))

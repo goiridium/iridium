@@ -11,12 +11,12 @@ import templruntime "github.com/a-h/templ/runtime"
 import "github.com/asosick/iridium/core/field/layout"
 
 type Grid struct {
-	layout.ConcreteGrid
+	layout.GridConcrete
 }
 
-func NewGrid(u layout.ConcreteGrid) *Grid {
+func NewGrid(u layout.GridConcrete) *Grid {
 	return &Grid{
-		ConcreteGrid: u,
+		GridConcrete: u,
 	}
 }
 

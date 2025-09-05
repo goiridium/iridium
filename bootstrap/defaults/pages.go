@@ -23,23 +23,23 @@ import (
 )
 
 func pages() {
-	bootstrap.RegisterNamedResolver[page2.ResolvablePanelPage](
+	bootstrap.RegisterNamedResolver[page2.PanelPageResolvable](
 		resolvers.BasePanelPageResolver,
-		func(w http.ResponseWriter, r *http.Request, v page2.ResolvablePanelPage) (bootstrap.Resolvable, error) {
+		func(w http.ResponseWriter, r *http.Request, v page2.PanelPageResolvable) (bootstrap.Resolvable, error) {
 			return bootstrap.ResolvableFunc(
 				func(w http.ResponseWriter, r *http.Request) (any, error) {
 					// TODO - update how actions are handled along with widgets
-					var actions = make([]action.IConcreteAction, 0)
+					var actions = make([]action.IActionConcrete, 0)
 					for _, a := range v.HeaderActionsArr {
 						actions = append(actions, a.Resolve(w, r))
 					}
-					var widgets = make([]widget.IConcreteWidget, 0)
+					var widgets = make([]widget.IWidgetConcrete, 0)
 					ctx := iridiumContext.NewWidgetContext(r, w)
 					for _, wid := range v.HeaderWidgetsArr {
 						widgets = append(widgets, wid.Resolve(ctx))
 					}
 
-					return page2.ConcretePanelPage{
+					return page2.PanelPageConcrete{
 						BasePage:           page2.BasePage{},
 						DescriptionStr:     "",
 						HasBreadCrumbsBool: false,
@@ -61,7 +61,7 @@ func pages() {
 		views.PagePanelTable, func(u table2.TablePageInstance) (templ.Component, error) {
 			contentPage := page.CrudContentPage{
 				CRUDPageWrapper: page.CRUDPageWrapper{
-					ConcretePanelPage: page2.ConcretePanelPage{
+					PanelPageConcrete: page2.PanelPageConcrete{
 						BasePage: page2.BasePage{
 							Name: u.Name,
 						},
@@ -74,7 +74,7 @@ func pages() {
 					},
 				},
 				Content: util.UnwrapComponent(
-					bootstrap.ResolveTypedView[table.InstanceTable](
+					bootstrap.ResolveTypedView[table.TableInstance](
 						views.TableViewBase, u.Table,
 					),
 				),
@@ -86,7 +86,7 @@ func pages() {
 		views.PagePanelForm, func(u form2.FormPageInstance) (templ.Component, error) {
 			contentPage := page.CrudContentPage{
 				CRUDPageWrapper: page.CRUDPageWrapper{
-					ConcretePanelPage: page2.ConcretePanelPage{
+					PanelPageConcrete: page2.PanelPageConcrete{
 						BasePage: page2.BasePage{
 							Name: u.Name,
 						},

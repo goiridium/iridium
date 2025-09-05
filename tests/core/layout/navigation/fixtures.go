@@ -6,7 +6,7 @@ import (
 	"github.com/asosick/iridium/core/layout/navigation"
 )
 
-// Satisifies navigaiton.NavigationElement interface
+// Satisifies navigaiton.INavigationElement interface
 type navElement struct {
 	Visible  bool
 	Order    int
@@ -14,7 +14,7 @@ type navElement struct {
 	Name     string
 	Slug     string
 	Icon     *icon.Icon
-	SubLinks []navigation.NavigationElement
+	SubLinks []navigation.INavigationElement
 }
 
 func (n *navElement) GetNavName() string {
@@ -29,7 +29,7 @@ func (n *navElement) GetNavOrder() int {
 	return n.Order
 }
 
-func (n *navElement) GetNavSubPages() []navigation.NavigationElement {
+func (n *navElement) GetNavSubPages() []navigation.INavigationElement {
 	return n.SubLinks
 }
 

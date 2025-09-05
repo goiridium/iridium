@@ -9,14 +9,14 @@ import (
 	"github.com/asosick/iridium/core/util"
 )
 
-type ConcreteDateTime struct {
-	field.BaseConcreteFormField
+type DateTimeConcrete struct {
+	field.BaseFormFieldConcrete
 }
 
-func NewConcreteDateTime() *ConcreteDateTime {
-	return &ConcreteDateTime{
-		BaseConcreteFormField: field.BaseConcreteFormField{
-			BaseConcreteField: field.BaseConcreteField{
+func NewDateTimeConcrete() *DateTimeConcrete {
+	return &DateTimeConcrete{
+		BaseFormFieldConcrete: field.BaseFormFieldConcrete{
+			BaseFieldConcrete: field.BaseFieldConcrete{
 				NameStr: "date-time",
 			},
 		},
@@ -24,6 +24,6 @@ func NewConcreteDateTime() *ConcreteDateTime {
 }
 
 // Setters
-func (cr *ConcreteDateTime) Component() templ.Component {
-	return util.UnwrapComponent(bootstrap.ResolveTypedView[ConcreteDateTime](views.DateTimePicker, cr))
+func (cr *DateTimeConcrete) Component() templ.Component {
+	return util.UnwrapComponent(bootstrap.ResolveTypedView[DateTimeConcrete](views.DateTimePicker, cr))
 }

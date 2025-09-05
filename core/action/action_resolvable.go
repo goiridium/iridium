@@ -15,11 +15,11 @@ type IResolvableAction interface {
 	GetName() string
 	GetSlug() string
 	ISetSlug(slug string)
-	Resolve(w http.ResponseWriter, r *http.Request) IConcreteAction
+	Resolve(w http.ResponseWriter, r *http.Request) IActionConcrete
 	HandleRegisterFunc(w http.ResponseWriter, r *http.Request)
 }
 
-type ResolvableAction[Context any] struct {
+type ActionResolvable[Context any] struct {
 	name                     string
 	label                    util.Resolvable[Context, string]
 	icon                     util.Resolvable[Context, *icon.Icon]
@@ -35,14 +35,14 @@ type ResolvableAction[Context any] struct {
 	// attributes               templ.AttributesMap
 }
 
-func (a *ResolvableAction[Context]) HandleRegisterFunc(w http.ResponseWriter, r *http.Request) {
+func (a *ActionResolvable[Context]) HandleRegisterFunc(w http.ResponseWriter, r *http.Request) {
 	a.RegisterFunc(w, r)
 }
 
-func (a *ResolvableAction[Context]) Resolve(w http.ResponseWriter, r *http.Request) IConcreteAction {
+func (a *ActionResolvable[Context]) Resolve(w http.ResponseWriter, r *http.Request) IActionConcrete {
 	ctx := a.getContextFunc(w, r)
-	ca := &CallableAction{
-		action: ConcreteAction{
+	ca := &ActionCallable{
+		action: ActionConcrete{
 			Name:                 a.name,
 			Label:                a.label.Get(ctx),
 			Icon:                 a.icon.Get(ctx),
@@ -63,8 +63,8 @@ func (a *ResolvableAction[Context]) Resolve(w http.ResponseWriter, r *http.Reque
 }
 
 // Constructor
-func newResolvableAction[Context any](name string) *ResolvableAction[Context] {
-	return &ResolvableAction[Context]{
+func NewActionResolvable[Context any](name string) *ActionResolvable[Context] {
+	return &ActionResolvable[Context]{
 		name:    name,
 		label:   util.Resolvable[Context, string]{StaticValue: name, IsStatic: true},
 		slug:    name,
@@ -73,137 +73,137 @@ func newResolvableAction[Context any](name string) *ResolvableAction[Context] {
 }
 
 // Setter methods
-func (a *ResolvableAction[Context]) Handler(
+func (a *ActionResolvable[Context]) Handler(
 	f func(ctx *Context),
-) *ResolvableAction[Context] {
+) *ActionResolvable[Context] {
 	a.HandlerFunc = f
 	return a
 }
 
-func (a *ResolvableAction[Context]) ISetSlug(value string) {
+func (a *ActionResolvable[Context]) ISetSlug(value string) {
 	a.slug = value
 }
 
-func (a *ResolvableAction[Context]) Label(value string) *ResolvableAction[Context] {
+func (a *ActionResolvable[Context]) Label(value string) *ActionResolvable[Context] {
 	util.SetFieldValue(&a.label, value)
 	return a
 }
 
-func (a *ResolvableAction[Context]) LabelFn(value func(context *Context) string) *ResolvableAction[Context] {
+func (a *ActionResolvable[Context]) LabelFn(value func(context *Context) string) *ActionResolvable[Context] {
 	util.SetFieldValue(&a.label, value)
 	return a
 }
 
-func (a *ResolvableAction[Context]) Icon(value *icon.Icon) *ResolvableAction[Context] {
+func (a *ActionResolvable[Context]) Icon(value *icon.Icon) *ActionResolvable[Context] {
 	util.SetFieldValue(&a.icon, value)
 	return a
 }
 
-func (a *ResolvableAction[Context]) IconFn(value func(context *Context) *icon.Icon) *ResolvableAction[Context] {
+func (a *ActionResolvable[Context]) IconFn(value func(context *Context) *icon.Icon) *ActionResolvable[Context] {
 	util.SetFieldValue(&a.icon, value)
 	return a
 }
 
-func (a *ResolvableAction[Context]) Slug(value string) *ResolvableAction[Context] {
+func (a *ActionResolvable[Context]) Slug(value string) *ActionResolvable[Context] {
 	a.slug = value
 	return a
 }
 
-func (a *ResolvableAction[Context]) Url(value string) *ResolvableAction[Context] {
+func (a *ActionResolvable[Context]) Url(value string) *ActionResolvable[Context] {
 	util.SetFieldValue(&a.url, value)
 	return a
 }
 
-func (a *ResolvableAction[Context]) UrlFn(value func(context *Context) string) *ResolvableAction[Context] {
+func (a *ActionResolvable[Context]) UrlFn(value func(context *Context) string) *ActionResolvable[Context] {
 	util.SetFieldValue(&a.url, value)
 	return a
 }
 
-func (a *ResolvableAction[Context]) Confirmation(value string) *ResolvableAction[Context] {
+func (a *ActionResolvable[Context]) Confirmation(value string) *ActionResolvable[Context] {
 	util.SetFieldValue(&a.confirmation, value)
 	return a
 }
 
-func (a *ResolvableAction[Context]) ConfirmationFn(value func(context *Context) string) *ResolvableAction[Context] {
+func (a *ActionResolvable[Context]) ConfirmationFn(value func(context *Context) string) *ActionResolvable[Context] {
 	util.SetFieldValue(&a.confirmation, value)
 	return a
 }
 
-func (a *ResolvableAction[Context]) Style(value components.ButtonStyle) *ResolvableAction[Context] {
+func (a *ActionResolvable[Context]) Style(value components.ButtonStyle) *ActionResolvable[Context] {
 	util.SetFieldValue(&a.style, value)
 	return a
 }
 
-func (a *ResolvableAction[Context]) StyleFn(value func(context *Context) components.ButtonStyle) *ResolvableAction[Context] {
+func (a *ActionResolvable[Context]) StyleFn(value func(context *Context) components.ButtonStyle) *ActionResolvable[Context] {
 	util.SetFieldValue(&a.style, value)
 	return a
 }
 
-func (a *ResolvableAction[Context]) Visible(value bool) *ResolvableAction[Context] {
+func (a *ActionResolvable[Context]) Visible(value bool) *ActionResolvable[Context] {
 	util.SetFieldValue(&a.visible, value)
 	return a
 }
 
-func (a *ResolvableAction[Context]) VisibleFn(value func(context *Context) bool) *ResolvableAction[Context] {
+func (a *ActionResolvable[Context]) VisibleFn(value func(context *Context) bool) *ActionResolvable[Context] {
 	util.SetFieldValue(&a.visible, value)
 	return a
 }
 
-func (a *ResolvableAction[Context]) RequiresConfirmation() *ResolvableAction[Context] {
+func (a *ActionResolvable[Context]) RequiresConfirmation() *ActionResolvable[Context] {
 	util.SetFieldValue(&a.doesRequiresConfirmation, true)
 	return a
 }
 
-func (a *ResolvableAction[Context]) RequiresConfirmationFn(value func(context *Context) bool) *ResolvableAction[Context] {
+func (a *ActionResolvable[Context]) RequiresConfirmationFn(value func(context *Context) bool) *ActionResolvable[Context] {
 	util.SetFieldValue(&a.doesRequiresConfirmation, value)
 	return a
 }
 
 // Getter methods
-func (a *ResolvableAction[Context]) GetName() string {
+func (a *ActionResolvable[Context]) GetName() string {
 	return a.name
 }
 
-func (a *ResolvableAction[Context]) GetLabel(ctx *Context) string {
+func (a *ActionResolvable[Context]) GetLabel(ctx *Context) string {
 	return a.label.Get(ctx)
 }
 
-func (a *ResolvableAction[Context]) GetIcon(ctx *Context) *icon.Icon {
+func (a *ActionResolvable[Context]) GetIcon(ctx *Context) *icon.Icon {
 	return a.icon.Get(ctx)
 }
 
-func (a *ResolvableAction[Context]) GetSlug() string {
+func (a *ActionResolvable[Context]) GetSlug() string {
 	return a.slug
 }
 
-func (a *ResolvableAction[Context]) GetUrl(ctx *Context) string {
+func (a *ActionResolvable[Context]) GetUrl(ctx *Context) string {
 	return a.url.Get(ctx)
 }
 
-func (a *ResolvableAction[Context]) GetConfirmation(ctx *Context) string {
+func (a *ActionResolvable[Context]) GetConfirmation(ctx *Context) string {
 	return a.confirmation.Get(ctx)
 }
 
-func (a *ResolvableAction[Context]) GetColor(ctx *Context) components.ButtonStyle {
+func (a *ActionResolvable[Context]) GetColor(ctx *Context) components.ButtonStyle {
 	return a.style.Get(ctx)
 }
 
-func (a *ResolvableAction[Context]) GetVisible(ctx *Context) bool {
+func (a *ActionResolvable[Context]) GetVisible(ctx *Context) bool {
 	return a.visible.Get(ctx)
 }
 
-func (a *ResolvableAction[Context]) GetRequiresConfirmation(ctx *Context) bool {
+func (a *ActionResolvable[Context]) GetRequiresConfirmation(ctx *Context) bool {
 	return a.doesRequiresConfirmation.Get(ctx)
 }
 
-func (a *ResolvableAction[Context]) SetGetContextFunc(f func(w http.ResponseWriter, r *http.Request) *Context) *ResolvableAction[Context] {
+func (a *ActionResolvable[Context]) SetGetContextFunc(f func(w http.ResponseWriter, r *http.Request) *Context) *ActionResolvable[Context] {
 	a.getContextFunc = f
 	return a
 }
 
 // Action Types
-func NewRecordAction[T any](name string) *ResolvableAction[context.RecordActionContext[T]] {
-	action := newResolvableAction[context.RecordActionContext[T]](name)
+func NewRecordAction[T any](name string) *ActionResolvable[context.RecordActionContext[T]] {
+	action := NewActionResolvable[context.RecordActionContext[T]](name)
 	action.SetGetContextFunc(
 		func(w http.ResponseWriter, r *http.Request) *context.RecordActionContext[T] {
 			return context.NewRecordActionContext[T](r, w)
@@ -216,8 +216,8 @@ func NewRecordAction[T any](name string) *ResolvableAction[context.RecordActionC
 	return action
 }
 
-func NewAction(name string) *ResolvableAction[context.ActionContext] {
-	action := newResolvableAction[context.ActionContext](name)
+func NewAction(name string) *ActionResolvable[context.ActionContext] {
+	action := NewActionResolvable[context.ActionContext](name)
 	action.SetGetContextFunc(
 		func(w http.ResponseWriter, r *http.Request) *context.ActionContext {
 			return context.NewActionContext(r, w)

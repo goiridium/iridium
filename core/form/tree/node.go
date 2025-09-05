@@ -15,7 +15,7 @@ type FormNode[Context any] struct {
 	FullPath        string
 	ParentNode      *FormNode[Context]
 	SubFields       collections.OrderedMap[string, *FormNode[Context]]
-	ResolvableField field.ResolvableFormField[Context]
+	ResolvableField field.IFormFieldResolvable[Context]
 	NeedsValidation bool
 }
 
@@ -28,7 +28,7 @@ func NewRootNode[Context any]() *FormNode[Context] {
 	}
 }
 
-func (fn *FormNode[Context]) Resolve(context *Context) field.FormField {
+func (fn *FormNode[Context]) Resolve(context *Context) field.IFormField {
 	return fn.ResolvableField.Resolve(context)
 }
 

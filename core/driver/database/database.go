@@ -65,7 +65,7 @@ func getRawColumns(columns []string) ([]string, bool) {
 	return rawColumns, idColumnExists
 }
 
-func ListQuery[T any](resolvableTable table.ResolvableTable[T], ctx *context.ColumnContext) ListQueryResult {
+func ListQuery[T any](resolvableTable table.TableResolvable[T], ctx *context.ColumnContext) ListQueryResult {
 	resolvedTable := resolvableTable.Resolve(ctx)
 	columns := resolvedTable.GetColumnNames()
 	rawColumns, idColumnExists := getRawColumns(columns)
@@ -82,7 +82,7 @@ func ListQuery[T any](resolvableTable table.ResolvableTable[T], ctx *context.Col
 	queryResult.Count = queryBuilderResult.Count
 	queryResult.Page = int64(ctx.TableRequest.Page)
 	queryResult.Limit = perPage
-	//queryResult.Page = t.GetPaginationOptions().Page
+	// queryResult.Page = t.GetPaginationOptions().Page
 	queryResult.Columns = rawColumns // The columns that were actually queried, including ID
 
 	// Use reflection to iterate through the results
@@ -200,7 +200,7 @@ type QueryResult[T any] struct {
 	Count  int64
 }
 
-func QueryBuilder[T any](t table.ConcreteTable, rawColumns []string, ctx *context.ColumnContext) (*QueryResult[T], error) {
+func QueryBuilder[T any](t table.TableConcrete, rawColumns []string, ctx *context.ColumnContext) (*QueryResult[T], error) {
 	requestData := ctx.TableRequest
 	var zero T
 	modelType := reflect.TypeOf(zero)

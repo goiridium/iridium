@@ -10,7 +10,7 @@ import (
 	"github.com/asosick/iridium/view/components/columns"
 )
 
-type AppointmentResource resource.Resource[Appointment]
+type AppointmentResource resource.IResource[Appointment]
 
 type Appointment struct {
 	ID         int

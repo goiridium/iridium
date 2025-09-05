@@ -11,12 +11,12 @@ import templruntime "github.com/a-h/templ/runtime"
 import "github.com/asosick/iridium/core/field/components"
 
 type Radio struct {
-	components.ConcreteRadio
+	components.RadioConcrete
 }
 
-func NewRadio(u components.ConcreteRadio) *Radio {
+func NewRadio(u components.RadioConcrete) *Radio {
 	return &Radio{
-		ConcreteRadio: u,
+		RadioConcrete: u,
 	}
 }
 

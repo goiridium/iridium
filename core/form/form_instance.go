@@ -10,7 +10,7 @@ import (
 )
 
 type FormInstance struct {
-	FieldsArr         []field.Field
+	FieldsArr         []field.IField
 	SubmitRouteStr    string
 	SubmitVisibleBool bool
 }

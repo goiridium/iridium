@@ -7,12 +7,12 @@ import (
 )
 
 type BooleanColumn struct {
-	column.ConcreteColumn
+	column.ColumConcrete
 }
 
 func NewBooleanColumn(key string) *BooleanColumn {
 	return &BooleanColumn{
-		ConcreteColumn: *column.NewColumn(key),
+		ColumConcrete: *column.NewColumn(key),
 	}
 }
 

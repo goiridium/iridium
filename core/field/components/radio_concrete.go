@@ -10,21 +10,21 @@ import (
 	"github.com/asosick/iridium/core/util"
 )
 
-type ConcreteRadio struct {
-	field.BaseConcreteFormField
+type RadioConcrete struct {
+	field.BaseFormFieldConcrete
 	Options          collections.OrderedMap[string, string]
 	OptionAttributes map[string]templ.Attributes
 }
 
-func (cr *ConcreteRadio) GetDebounceRate() string {
+func (cr *RadioConcrete) GetDebounceRate() string {
 	// TODO implement me
 	panic("implement me")
 }
 
-func NewConcreteRadio(name string) *ConcreteRadio {
-	return &ConcreteRadio{
-		BaseConcreteFormField: field.BaseConcreteFormField{
-			BaseConcreteField: field.BaseConcreteField{
+func NewRadioConcrete(name string) *RadioConcrete {
+	return &RadioConcrete{
+		BaseFormFieldConcrete: field.BaseFormFieldConcrete{
+			BaseFieldConcrete: field.BaseFieldConcrete{
 				NameStr: name,
 			},
 		},
@@ -32,16 +32,16 @@ func NewConcreteRadio(name string) *ConcreteRadio {
 }
 
 // Setters
-func (cr *ConcreteRadio) SetOptions(options collections.OrderedMap[string, string]) *ConcreteRadio {
+func (cr *RadioConcrete) SetOptions(options collections.OrderedMap[string, string]) *RadioConcrete {
 	cr.Options = options
 	return cr
 }
 
-func (cr *ConcreteRadio) SetOptionAttributes(attributes map[string]templ.Attributes) *ConcreteRadio {
+func (cr *RadioConcrete) SetOptionAttributes(attributes map[string]templ.Attributes) *RadioConcrete {
 	cr.OptionAttributes = attributes
 	return cr
 }
 
-func (cr *ConcreteRadio) Component() templ.Component {
-	return util.UnwrapComponent(bootstrap.ResolveTypedView[ConcreteRadio](views.Radio, cr))
+func (cr *RadioConcrete) Component() templ.Component {
+	return util.UnwrapComponent(bootstrap.ResolveTypedView[RadioConcrete](views.Radio, cr))
 }

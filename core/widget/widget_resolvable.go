@@ -5,54 +5,54 @@ import (
 	"github.com/asosick/iridium/core/util"
 )
 
-type ResolvableWidget struct {
+type WidgetResolvable struct {
 	Slug     string
 	Name     util.Resolvable[context.WidgetContext, string]
 	lazyLoad util.Resolvable[context.WidgetContext, bool]
 	hidden   util.Resolvable[context.WidgetContext, bool]
 }
 
-func NewResolvableWidget(slug string) *ResolvableWidget {
-	return &ResolvableWidget{
+func NewResolvableWidget(slug string) *WidgetResolvable {
+	return &WidgetResolvable{
 		Slug: slug,
 	}
 }
 
 // Getters
-func (rw *ResolvableWidget) GetSlug() string {
+func (rw *WidgetResolvable) GetSlug() string {
 	return rw.Slug
 }
 
-func (rw *ResolvableWidget) GetName(ctx *context.WidgetContext) string {
+func (rw *WidgetResolvable) GetName(ctx *context.WidgetContext) string {
 	return rw.Name.Get(ctx)
 }
 
-func (rw *ResolvableWidget) IsLazyLoad(ctx *context.WidgetContext) bool {
+func (rw *WidgetResolvable) IsLazyLoad(ctx *context.WidgetContext) bool {
 	return rw.lazyLoad.Get(ctx)
 }
 
-func (rw *ResolvableWidget) IsHidden(ctx *context.WidgetContext) bool {
+func (rw *WidgetResolvable) IsHidden(ctx *context.WidgetContext) bool {
 	return rw.hidden.Get(ctx)
 }
 
 // Setters
-func (rw *ResolvableWidget) SetName(name any) *ResolvableWidget {
+func (rw *WidgetResolvable) SetName(name any) *WidgetResolvable {
 	util.SetFieldValue(&rw.Name, name)
 	return rw
 }
 
-func (rw *ResolvableWidget) SetLazyLoad(lazyLoad any) *ResolvableWidget {
+func (rw *WidgetResolvable) SetLazyLoad(lazyLoad any) *WidgetResolvable {
 	util.SetFieldValue(&rw.lazyLoad, lazyLoad)
 	return rw
 }
 
-func (rw *ResolvableWidget) SetHidden(hidden any) *ResolvableWidget {
+func (rw *WidgetResolvable) SetHidden(hidden any) *WidgetResolvable {
 	util.SetFieldValue(&rw.hidden, hidden)
 	return rw
 }
 
-func (rw *ResolvableWidget) Resolve(ctx *context.WidgetContext) *ConcreteWidget {
-	return &ConcreteWidget{
+func (rw *WidgetResolvable) Resolve(ctx *context.WidgetContext) *WidgetConcrete {
+	return &WidgetConcrete{
 		Slug:     rw.Slug,
 		Name:     rw.GetName(ctx),
 		LazyLoad: rw.IsLazyLoad(ctx),

@@ -15,9 +15,9 @@ import (
 )
 
 func widgets() {
-	bootstrap.RegisterNamedResolver[chart.ResolvableChartWidget](
+	bootstrap.RegisterNamedResolver[chart.ChartWidgetResolvable](
 		resolvers.ChartWidgetResolver,
-		func(w http.ResponseWriter, r *http.Request, v chart.ResolvableChartWidget) (bootstrap.Resolvable, error) {
+		func(w http.ResponseWriter, r *http.Request, v chart.ChartWidgetResolvable) (bootstrap.Resolvable, error) {
 			return bootstrap.ResolvableFunc(
 				func(w http.ResponseWriter, r *http.Request) (any, error) {
 					ctx := iridiumContext.NewWidgetContext(r, w)
@@ -27,13 +27,13 @@ func widgets() {
 			), nil
 		},
 	)
-	bootstrap.RegisterNamedView[chart.ConcreteChartWidget](
-		views.ChartWidget, func(u chart.ConcreteChartWidget) (templ.Component, error) {
+	bootstrap.RegisterNamedView[chart.ChartWidgetConcrete](
+		views.ChartWidget, func(u chart.ChartWidgetConcrete) (templ.Component, error) {
 			return viewWidgets.NewChartWidget(u).Component(), nil
 		},
 	)
-	bootstrap.RegisterNamedView[stats.ConcreteStatWidget](
-		views.StatWidget, func(u stats.ConcreteStatWidget) (templ.Component, error) {
+	bootstrap.RegisterNamedView[stats.StatWidgetConcrete](
+		views.StatWidget, func(u stats.StatWidgetConcrete) (templ.Component, error) {
 			return viewWidgets.NewStatWidgets(u).Component(), nil
 		},
 	)

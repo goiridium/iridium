@@ -1,6 +1,6 @@
 package menu
 
-type ConcreteMenu struct {
+type MenuConcrete struct {
 	Title       string
-	MenuActions []*ConcreteMenuAction
+	MenuActions []*MenuActionConcrete
 }

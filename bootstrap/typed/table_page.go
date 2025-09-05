@@ -18,14 +18,14 @@ func RegisterTablePageResolver[T any]() {
 				func(w http.ResponseWriter, r *http.Request) (any, error) {
 					panelPageCtx := context.NewPanelPageContext(r, w)
 
-					tableInstance, err := bootstrap.ResolveToConcrete[coreTable.ResolvableTable[T], coreTable.InstanceTable](
+					tableInstance, err := bootstrap.ResolveToConcrete[coreTable.TableResolvable[T], coreTable.TableInstance](
 						w, r, resolvers.FormResolver, v.Table,
 					)
 					if err != nil {
 						panic(err)
 					}
 					return &table.TablePageInstance{
-						ConcretePanelPage: v.ResolvablePanelPage.Resolve(panelPageCtx),
+						PanelPageConcrete: v.PanelPageResolvable.Resolve(panelPageCtx),
 						Table:             tableInstance,
 					}, nil
 				},

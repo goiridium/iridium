@@ -189,7 +189,7 @@ func userResourceForm() *UserForm {
 	)
 	return Form().
 		Schema(
-			components.NewResolvableRadio[models.User]("joe").SetOptions(*options).AfterStateUpdated(
+			components.NewRadioResolvable[models.User]("joe").SetOptions(*options).AfterStateUpdated(
 				func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
 					if len(state) > 0 {
 						// ctx.Set("name", state[0])
@@ -197,7 +197,7 @@ func userResourceForm() *UserForm {
 					return state, nil
 				},
 			).Live().Debounce("0"),
-			layout.NewResolvableSection[models.User]("ccc").SetFields(
+			layout.NewSectionResolvable[models.User]("ccc").SetFields(
 				FormInput("hello"),
 			),
 			FormInput("name").

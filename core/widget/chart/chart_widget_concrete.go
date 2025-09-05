@@ -9,35 +9,35 @@ import (
 	"github.com/asosick/iridium/core/widget"
 )
 
-type ConcreteChartWidget struct {
-	widget.ConcreteWidget
+type ChartWidgetConcrete struct {
+	widget.WidgetConcrete
 	Type    string
 	Options map[string]any
 	Data    map[string]any
 }
 
-func NewConcreteChartWidget(slug string) *ConcreteChartWidget {
-	return &ConcreteChartWidget{
-		ConcreteWidget: *widget.NewConcreteWidget(slug),
+func NewConcreteChartWidget(slug string) *ChartWidgetConcrete {
+	return &ChartWidgetConcrete{
+		WidgetConcrete: *widget.NewConcreteWidget(slug),
 	}
 }
 
-func (cw *ConcreteChartWidget) SetType(t string) *ConcreteChartWidget {
+func (cw *ChartWidgetConcrete) SetType(t string) *ChartWidgetConcrete {
 	cw.Type = t
 	return cw
 }
 
-func (cw *ConcreteChartWidget) SetData(data map[string]any) *ConcreteChartWidget {
+func (cw *ChartWidgetConcrete) SetData(data map[string]any) *ChartWidgetConcrete {
 	cw.Data = data
 	return cw
 }
 
-func (cw *ConcreteChartWidget) SetOptions(options map[string]any) *ConcreteChartWidget {
+func (cw *ChartWidgetConcrete) SetOptions(options map[string]any) *ChartWidgetConcrete {
 	cw.Options = options
 	return cw
 }
 
-func (cw *ConcreteChartWidget) GetChartJSOptions() map[string]any {
+func (cw *ChartWidgetConcrete) GetChartJSOptions() map[string]any {
 	return map[string]any{
 		"type":    cw.Type,
 		"data":    cw.Data,
@@ -45,6 +45,6 @@ func (cw *ConcreteChartWidget) GetChartJSOptions() map[string]any {
 	}
 }
 
-func (cw *ConcreteChartWidget) Component() templ.Component {
-	return util.UnwrapComponent(bootstrap.ResolveTypedView[widget.ConcreteWidget](views.ChartWidget, cw))
+func (cw *ChartWidgetConcrete) Component() templ.Component {
+	return util.UnwrapComponent(bootstrap.ResolveTypedView[widget.WidgetConcrete](views.ChartWidget, cw))
 }

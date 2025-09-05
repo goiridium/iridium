@@ -7,15 +7,15 @@ import (
 	"github.com/asosick/iridium/core/widget"
 )
 
-type ConcretePanelPage struct {
+type PanelPageConcrete struct {
 	BasePage
 	Navigable
 	TitleStr           string
 	DescriptionStr     string
 	GroupStr           string
-	SubPagesArr        []ConcretePanelPage
+	SubPagesArr        []PanelPageConcrete
 	HasBreadCrumbsBool bool
-	HeaderActionsArr   []action.IConcreteAction
+	HeaderActionsArr   []action.IActionConcrete
 	IconObj            *icon.Icon
-	HeaderWidgetsArr   []widget.IConcreteWidget
+	HeaderWidgetsArr   []widget.IWidgetConcrete
 }

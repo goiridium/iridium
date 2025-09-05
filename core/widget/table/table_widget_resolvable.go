@@ -15,20 +15,20 @@ import (
 	"github.com/asosick/iridium/view/utils"
 )
 
-type ResolvableTableWidget[M any] struct {
-	widget.ResolvableWidget
-	Table table.ResolvableTable[M]
+type TableWidgetResolvable[M any] struct {
+	widget.WidgetResolvable
+	Table table.TableResolvable[M]
 }
 
-func NewResolvableTableWidget[M any](slug string) *ResolvableTableWidget[M] {
-	return &ResolvableTableWidget[M]{
-		ResolvableWidget: *widget.NewResolvableWidget(slug),
+func NewResolvableTableWidget[M any](slug string) *TableWidgetResolvable[M] {
+	return &TableWidgetResolvable[M]{
+		WidgetResolvable: *widget.NewResolvableWidget(slug),
 		Table:            *table.NewTable[M](slug),
 	}
 }
 
-func (rw *ResolvableTableWidget[M]) Resolve(ctx *context.WidgetContext) *widget.ConcreteWidget {
-	return &widget.ConcreteWidget{
+func (rw *TableWidgetResolvable[M]) Resolve(ctx *context.WidgetContext) *widget.WidgetConcrete {
+	return &widget.WidgetConcrete{
 		Slug:     rw.Slug,
 		Name:     rw.GetName(ctx),
 		LazyLoad: rw.IsLazyLoad(ctx),
@@ -36,7 +36,7 @@ func (rw *ResolvableTableWidget[M]) Resolve(ctx *context.WidgetContext) *widget.
 	}
 }
 
-func (rw *ResolvableTableWidget[M]) Component(w http.ResponseWriter, r *http.Request) templ.Component {
+func (rw *TableWidgetResolvable[M]) Component(w http.ResponseWriter, r *http.Request) templ.Component {
 	comp, err := bootstrap.ResolveToComponent(w, r, resolvers.TableWidgetResolver, views.TableWidget, rw)
 	if err != nil {
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
@@ -45,6 +45,6 @@ func (rw *ResolvableTableWidget[M]) Component(w http.ResponseWriter, r *http.Req
 	return comp
 }
 
-func (rw *ResolvableTableWidget[M]) RegisterRoutes(mux wrapper.Mux) {
+func (rw *TableWidgetResolvable[M]) RegisterRoutes(mux wrapper.IMux) {
 
 }

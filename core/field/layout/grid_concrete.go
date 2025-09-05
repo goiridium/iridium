@@ -12,48 +12,48 @@ import (
 	"github.com/asosick/iridium/core/util"
 )
 
-type ConcreteGrid struct {
-	field.BaseConcreteFormFieldLayout
+type GridConcrete struct {
+	field.BaseFormFieldLayoutConcrete
 }
 
-func NewResolvedGrid() *ConcreteGrid {
-	return &ConcreteGrid{
-		BaseConcreteFormFieldLayout: field.BaseConcreteFormFieldLayout{
-			Fields:  []field.FormField{},
+func NewGridConcrete() *GridConcrete {
+	return &GridConcrete{
+		BaseFormFieldLayoutConcrete: field.BaseFormFieldLayoutConcrete{
+			Fields:  []field.IFormField{},
 			Columns: map[string]int{"xs": 1},
 		},
 	}
 }
 
-func (g *ConcreteGrid) Schema(fields ...field.FormField) *ConcreteGrid {
+func (g *GridConcrete) Schema(fields ...field.IFormField) *GridConcrete {
 	g.Fields = fields
 	return g
 }
 
-func (g *ConcreteGrid) SetFields(schema []field.FormField) *ConcreteGrid {
+func (g *GridConcrete) SetFields(schema []field.IFormField) *GridConcrete {
 	g.Fields = schema
 	return g
 }
 
-func (g *ConcreteGrid) GetFields() []field.FormField {
+func (g *GridConcrete) GetFields() []field.IFormField {
 	return g.Fields
 }
 
-func (g *ConcreteGrid) GetSchema() []field.FormField {
+func (g *GridConcrete) GetSchema() []field.IFormField {
 	return g.Fields
 }
 
-func (g *ConcreteGrid) FixedColumns(columns int) *ConcreteGrid {
+func (g *GridConcrete) FixedColumns(columns int) *GridConcrete {
 	g.Columns = map[string]int{"xs": columns}
 	return g
 }
 
-func (g *ConcreteGrid) SetColumns(columns map[string]int) *ConcreteGrid {
+func (g *GridConcrete) SetColumns(columns map[string]int) *GridConcrete {
 	g.Columns = columns
 	return g
 }
 
-func (g *ConcreteGrid) GetGridClasses() string {
+func (g *GridConcrete) GetGridClasses() string {
 	var classes []string
 
 	// Add responsive grid column classes
@@ -83,7 +83,7 @@ func (g *ConcreteGrid) GetGridClasses() string {
 }
 
 // Generate Tailwind CSS classes for individual grid items based on their column span
-func (g *ConcreteGrid) GetSpanClasses(field field.Field) string {
+func (g *GridConcrete) GetSpanClasses(field field.IField) string {
 	var classes []string
 
 	for breakpoint, span := range field.GetColumnSpan() {
@@ -114,10 +114,10 @@ func (g *ConcreteGrid) GetSpanClasses(field field.Field) string {
 	return strings.Join(classes, " ")
 }
 
-func (g *ConcreteGrid) GetDebounceRate() string {
-	return g.BaseConcreteFormFieldLayout.CDebounce
+func (g *GridConcrete) GetDebounceRate() string {
+	return g.BaseFormFieldLayoutConcrete.CDebounce
 }
 
-func (g *ConcreteGrid) Component() templ.Component {
-	return util.UnwrapComponent(bootstrap.ResolveTypedView[ConcreteGrid](views.Grid, g))
+func (g *GridConcrete) Component() templ.Component {
+	return util.UnwrapComponent(bootstrap.ResolveTypedView[GridConcrete](views.Grid, g))
 }

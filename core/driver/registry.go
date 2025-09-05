@@ -22,7 +22,7 @@ func RegisterDriver(name string, factory DriverFactory) {
 	globalRegistry.drivers[name] = factory
 }
 
-func CreateDriver[T any](name string, config map[string]interface{}) (Driver[T], error) {
+func CreateDriver[T any](name string, config map[string]interface{}) (IDriver[T], error) {
 	globalRegistry.mu.RLock()
 	factory, exists := globalRegistry.drivers[name]
 	globalRegistry.mu.RUnlock()
@@ -36,7 +36,7 @@ func CreateDriver[T any](name string, config map[string]interface{}) (Driver[T],
 		return nil, err
 	}
 
-	typedDriver, ok := driver.(Driver[T])
+	typedDriver, ok := driver.(IDriver[T])
 	if !ok {
 		return nil, fmt.Errorf("driver %s does not implement ModelDriver[%T]", name, *new(T))
 	}

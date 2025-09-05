@@ -5,38 +5,38 @@ import (
 	"github.com/asosick/iridium/core/util"
 )
 
-type ResolvableMenu struct {
+type MenuResolvable struct {
 	TitleStr    util.Resolvable[context.ActionContext, string]
-	MenuActions []*ResolvableMenuAction
+	MenuActions []*MenuActionResolvable
 }
 
-func NewResolvableMenu() *ResolvableMenu {
-	return &ResolvableMenu{}
+func NewResolvableMenu() *MenuResolvable {
+	return &MenuResolvable{}
 }
 
-func (rm *ResolvableMenu) Resolve(ctx *context.ActionContext) *ConcreteMenu {
-	concreteMenuActions := make([]*ConcreteMenuAction, 0)
+func (rm *MenuResolvable) Resolve(ctx *context.ActionContext) *MenuConcrete {
+	concreteMenuActions := make([]*MenuActionConcrete, 0)
 	for _, action := range rm.MenuActions {
 		concreteMenuActions = append(concreteMenuActions, action.Resolve(ctx))
 	}
 
-	return &ConcreteMenu{
+	return &MenuConcrete{
 		Title:       rm.TitleStr.Get(ctx),
 		MenuActions: concreteMenuActions,
 	}
 }
 
-func (rm *ResolvableMenu) Title(title string) *ResolvableMenu {
+func (rm *MenuResolvable) Title(title string) *MenuResolvable {
 	util.SetFieldValue(&rm.TitleStr, title)
 	return rm
 }
 
-func (rm *ResolvableMenu) TitleFn(fn func(ctx *context.ActionContext) string) *ResolvableMenu {
+func (rm *MenuResolvable) TitleFn(fn func(ctx *context.ActionContext) string) *MenuResolvable {
 	util.SetFieldValue(&rm.TitleStr, fn)
 	return rm
 }
 
-func (rm *ResolvableMenu) Actions(actions ...*ResolvableMenuAction) *ResolvableMenu {
+func (rm *MenuResolvable) Actions(actions ...*MenuActionResolvable) *MenuResolvable {
 	rm.MenuActions = actions
 	return rm
 }

@@ -11,19 +11,19 @@ import (
 	"github.com/asosick/iridium/network/wrapper"
 )
 
-type ResourceInterface interface {
-	navigation.NavigationGroup
-	RegisterRoutes(mux wrapper.Mux)
+type INavigableResource interface {
+	navigation.INavigationGroup
+	RegisterRoutes(mux wrapper.IMux)
 }
 
-type Resource[T any] interface {
-	ResourceInterface
-	GetTable() table.ResolvableTable[T]
-	GetForm() form.ResolvableForm[T]
+type IResource[T any] interface {
+	INavigableResource
+	GetTable() table.TableResolvable[T]
+	GetForm() form.FormResolvable[T]
 	GetHeaderActions() []action.IResolvableAction
-	// GetTableActions() []ResolvableAction[T]
-	// GetBulkActions() []ResolvableAction[T]
+	// GetTableActions() []ActionResolvable[T]
+	// GetBulkActions() []ActionResolvable[T]
 	HasOneSearchableField() bool
-	GetDriver() driver.Driver[T]
-	ResolveActions(w http.ResponseWriter, req *http.Request) []action.IConcreteAction
+	GetDriver() driver.IDriver[T]
+	ResolveActions(w http.ResponseWriter, req *http.Request) []action.IActionConcrete
 }

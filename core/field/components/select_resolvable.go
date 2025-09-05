@@ -1,4 +1,4 @@
 package components
 
-type ResolvableSelect struct {
+type SelectResolvable struct {
 }

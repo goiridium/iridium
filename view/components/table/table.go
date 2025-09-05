@@ -4,12 +4,12 @@ import (
 	"github.com/asosick/iridium/core/table"
 )
 
-type BaseTable struct {
-	table.InstanceTable
+type Table struct {
+	table.TableInstance
 }
 
-func NewBaseTable(u table.InstanceTable) *BaseTable {
-	return &BaseTable{
-		InstanceTable: u,
+func NewTable(u table.TableInstance) *Table {
+	return &Table{
+		TableInstance: u,
 	}
 }

@@ -12,7 +12,7 @@ import (
 
 var s = ""
 
-func NewStatWidget() *stats.ResolvableStatsWidget {
+func NewStatWidget() *stats.StatWidgetResolvable {
 	var count int64
 	database.DB.Model(&models.User{}).Count(&count)
 	widget := stats.NewResolvableStatsWidget("/stats").

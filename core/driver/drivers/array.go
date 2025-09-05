@@ -24,11 +24,11 @@ func NewArrayDriver[T any](data []T) *ArrayDriver[T] {
 	}
 }
 
-func (d *ArrayDriver[T]) ListQuery(columns collections.OrderedMap[string, column.Column], filters collections.OrderedMap[string, filter.Filters], ctx *context.ColumnContext) (*driver.ListQueryResult, error) {
+func (d *ArrayDriver[T]) ListQuery(columns collections.OrderedMap[string, column.IColumn], filters collections.OrderedMap[string, filter.IFilters], ctx *context.ColumnContext) (*driver.ListQueryResult, error) {
 	// Your array processing logic here
 	// Filter, sort, paginate the data slice
-	//filteredData := d.applyFilters(d.data, resolvableTable, ctx)
-	//sortedData := d.applySorting(filteredData, resolvableTable, ctx)
+	// filteredData := d.applyFilters(d.data, resolvableTable, ctx)
+	// sortedData := d.applySorting(filteredData, resolvableTable, ctx)
 	sortedData := d.data
 	totalCount := len(sortedData)
 	paginatedData := d.applyPagination(sortedData, ctx)
@@ -199,12 +199,12 @@ func (d *ArrayDriver[T]) GetType() driver.DriverType {
 }
 
 // Helper methods
-func (d *ArrayDriver[T]) applyFilters(data []T, table table.ResolvableTable[T], ctx *context.ColumnContext) []T {
+func (d *ArrayDriver[T]) applyFilters(data []T, table table.TableResolvable[T], ctx *context.ColumnContext) []T {
 	// Implement filtering logic
 	return data
 }
 
-func (d *ArrayDriver[T]) applySorting(data []T, table table.ResolvableTable[T], ctx *context.ColumnContext) []T {
+func (d *ArrayDriver[T]) applySorting(data []T, table table.TableResolvable[T], ctx *context.ColumnContext) []T {
 	for i, j := 0, len(data)-1; i < j; i, j = i+1, j-1 {
 		data[i], data[j] = data[j], data[i]
 	}
@@ -246,11 +246,13 @@ func (d *ArrayDriver[T]) convertToRow(item T) driver.ListQueryResultRow {
 
 // Handle the driver
 func init() {
-	driver.RegisterDriver("array", func(config map[string]interface{}) (interface{}, error) {
-		// Return factory function
-		return func(data interface{}) interface{} {
-			// This would need proper type assertion in real usage
-			return NewArrayDriver(data.([]interface{}))
-		}, nil
-	})
+	driver.RegisterDriver(
+		"array", func(config map[string]interface{}) (interface{}, error) {
+			// Return factory function
+			return func(data interface{}) interface{} {
+				// This would need proper type assertion in real usage
+				return NewArrayDriver(data.([]interface{}))
+			}, nil
+		},
+	)
 }

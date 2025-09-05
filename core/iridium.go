@@ -8,16 +8,16 @@ import (
 
 	_ "github.com/asosick/iridium/bootstrap/defaults"
 	"github.com/asosick/iridium/core/logger"
-	"github.com/asosick/iridium/core/registry"
+	"github.com/asosick/iridium/core/panel_registry"
 	"github.com/asosick/iridium/network"
 )
 
-func InitAndServe(mux *http.ServeMux, registry *registry.BaseRegistry) {
+func InitAndServe(mux *http.ServeMux, registry *panel_registry.BaseRegistry) {
 	Init(mux, registry)
 	Serve(mux)
 }
 
-func Init(mux *http.ServeMux, registry *registry.BaseRegistry) {
+func Init(mux *http.ServeMux, registry *panel_registry.BaseRegistry) {
 	network.GeneralRoutes(mux)
 	for _, p := range registry.GetPanels() {
 		p.RegisterRoutes()

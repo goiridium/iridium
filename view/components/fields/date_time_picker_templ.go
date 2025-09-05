@@ -12,12 +12,12 @@ import "github.com/asosick/iridium/core/field/components"
 import "github.com/asosick/iridium-icons/icon/icons"
 
 type DateTimePicker struct {
-	components.ConcreteDateTime
+	components.DateTimeConcrete
 }
 
-func NewDateTimePicker(d components.ConcreteDateTime) *DateTimePicker {
+func NewDateTimePicker(d components.DateTimeConcrete) *DateTimePicker {
 	return &DateTimePicker{
-		ConcreteDateTime: d,
+		DateTimeConcrete: d,
 	}
 }
 
@@ -46,7 +46,7 @@ func (dt *DateTimePicker) Component() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = components.NewConcreteInput("datetime").SetPrefixIcon(icons.Calendar).SetLabel("Date Range").SetAttributes(map[string]any{
+		templ_7745c5c3_Err = components.NewInputConcrete("datetime").SetPrefixIcon(icons.Calendar).SetLabel("Date Range").SetAttributes(map[string]any{
 			"type":    "text",
 			"x-ref":   "input",
 			"x-model": "datetime",

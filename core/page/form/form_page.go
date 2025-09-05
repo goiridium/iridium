@@ -19,11 +19,11 @@ import (
 )
 
 type FormPage[T any] struct {
-	page2.ResolvablePanelPage
-	Form form.ConcreteForm[T]
+	page2.PanelPageResolvable
+	Form form.FormConcrete[T]
 }
 
-func (fp *FormPage[T]) HeaderWidgets(widgets ...widget.IResolvableWidget) *FormPage[T] {
+func (fp *FormPage[T]) HeaderWidgets(widgets ...widget.IWidgetResolvable) *FormPage[T] {
 	fp.HeaderWidgetsArr = widgets
 	return fp
 }
@@ -38,8 +38,8 @@ func (fp *FormPage[T]) HeaderActions(actions ...action.IResolvableAction) *FormP
 }
 
 // // TODO - These actions should be resolved a different way. Via bootstrap probably!
-// func (fp *FormPage[T]) ResolveActions(w http.ResponseWriter, r *http.Request) []action.IConcreteAction {
-//	var actions []action.IConcreteAction
+// func (fp *FormPage[T]) ResolveActions(w http.ResponseWriter, r *http.Request) []action.IActionConcrete {
+//	var actions []action.IActionConcrete
 //	for _, a := range fp.ActionsArr {
 //		actions = append(actions, a.Resolve(w, r))
 //	}
@@ -54,7 +54,7 @@ func (fp *FormPage[T]) GetHeaderActions() []action.IResolvableAction {
 	return fp.HeaderActionsArr
 }
 
-func (fp *FormPage[T]) RegisterRoutes(mux wrapper.Mux) {
+func (fp *FormPage[T]) RegisterRoutes(mux wrapper.IMux) {
 	for _, a := range fp.HeaderActionsArr {
 		mux.HandleFunc(a.GetSlug(), a.HandleRegisterFunc)
 	}

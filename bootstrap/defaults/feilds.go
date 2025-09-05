@@ -16,46 +16,46 @@ import (
 )
 
 func fields() {
-	bootstrap.RegisterNamedView[components.Button](
-		views.Button, func(u components.Button) (templ.Component, error) {
+	bootstrap.RegisterNamedView[components.ButtonConcrete](
+		views.Button, func(u components.ButtonConcrete) (templ.Component, error) {
 			return viewComponents.NewButton(u).Component(), nil
 		},
 	)
-	bootstrap.RegisterNamedView[components.ConcreteInput](
-		views.Input, func(u components.ConcreteInput) (templ.Component, error) {
+	bootstrap.RegisterNamedView[components.InputConcrete](
+		views.Input, func(u components.InputConcrete) (templ.Component, error) {
 			return viewComponents.NewInput(u).Component(), nil
 		},
 	)
-	bootstrap.RegisterNamedView[components.ConcreteSelect](
-		views.Select, func(u components.ConcreteSelect) (templ.Component, error) {
+	bootstrap.RegisterNamedView[components.SelectConcrete](
+		views.Select, func(u components.SelectConcrete) (templ.Component, error) {
 			return nil, nil
 		},
 	)
-	bootstrap.RegisterNamedView[components.ConcreteRadio](
-		views.Radio, func(u components.ConcreteRadio) (templ.Component, error) {
+	bootstrap.RegisterNamedView[components.RadioConcrete](
+		views.Radio, func(u components.RadioConcrete) (templ.Component, error) {
 			return viewComponents.NewRadio(u).Component(), nil
 		},
 	)
-	bootstrap.RegisterNamedView[components.ConcreteDateTime](
-		views.DateTimePicker, func(u components.ConcreteDateTime) (templ.Component, error) {
+	bootstrap.RegisterNamedView[components.DateTimeConcrete](
+		views.DateTimePicker, func(u components.DateTimeConcrete) (templ.Component, error) {
 			return viewComponents.NewDateTimePicker(u).Component(), nil
 		},
 	)
-	bootstrap.RegisterNamedView[components.ConcreteTextArea](
-		views.TextArea, func(u components.ConcreteTextArea) (templ.Component, error) {
+	bootstrap.RegisterNamedView[components.TextAreaConcrete](
+		views.TextArea, func(u components.TextAreaConcrete) (templ.Component, error) {
 			return viewComponents.NewTextArea(u).Component(), nil
 		},
 	)
 
-	bootstrap.RegisterNamedResolver[menu.ResolvableMenu](
+	bootstrap.RegisterNamedResolver[menu.MenuResolvable](
 		resolvers.MenuResolver,
-		func(w http.ResponseWriter, r *http.Request, v menu.ResolvableMenu) (bootstrap.Resolvable, error) {
+		func(w http.ResponseWriter, r *http.Request, v menu.MenuResolvable) (bootstrap.Resolvable, error) {
 			ctx := iridiumContext.NewActionContext(r, w)
 			return v.Resolve(ctx), nil
 		},
 	)
-	bootstrap.RegisterNamedView[menu.ConcreteMenu](
-		views.LayoutMenu, func(u menu.ConcreteMenu) (templ.Component, error) {
+	bootstrap.RegisterNamedView[menu.MenuConcrete](
+		views.LayoutMenu, func(u menu.MenuConcrete) (templ.Component, error) {
 			return viewLayout.Menu(), nil
 		},
 	)

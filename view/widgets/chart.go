@@ -5,11 +5,11 @@ import (
 )
 
 type ChartWidget struct {
-	chart.ConcreteChartWidget
+	chart.ChartWidgetConcrete
 }
 
-func NewChartWidget(u chart.ConcreteChartWidget) *ChartWidget {
+func NewChartWidget(u chart.ChartWidgetConcrete) *ChartWidget {
 	return &ChartWidget{
-		ConcreteChartWidget: u,
+		ChartWidgetConcrete: u,
 	}
 }

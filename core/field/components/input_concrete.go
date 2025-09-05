@@ -12,8 +12,8 @@ import (
 	"github.com/asosick/iridium/core/util"
 )
 
-type ConcreteInput struct {
-	field.BaseConcreteFormField
+type InputConcrete struct {
+	field.BaseFormFieldConcrete
 	TextStr        string
 	ActionFn       func()
 	DescriptionStr string
@@ -22,71 +22,71 @@ type ConcreteInput struct {
 	PrefixIconObj  *icon.Icon
 }
 
-func NewConcreteInput(name string) *ConcreteInput {
-	return &ConcreteInput{
-		BaseConcreteFormField: *field.NewBaseConcreteFormField(name),
+func NewInputConcrete(name string) *InputConcrete {
+	return &InputConcrete{
+		BaseFormFieldConcrete: *field.NewBaseFormFieldConcrete(name),
 		ActionFn: func() {
-			logger.Assert("ActionFN not implemented for ConcreteInput. This is a bug. Please report it.")
+			logger.Assert("ActionFN not implemented for InputConcrete. This is a bug. Please report it.")
 		},
 	}
 }
 
-func (i *ConcreteInput) Text(t string) *ConcreteInput {
+func (i *InputConcrete) Text(t string) *InputConcrete {
 	i.TextStr = t
 	return i
 }
 
-func (i *ConcreteInput) Action(action func()) *ConcreteInput {
+func (i *InputConcrete) Action(action func()) *InputConcrete {
 	i.ActionFn = action
 	return i
 }
 
-func (i *ConcreteInput) Description(description string) *ConcreteInput {
+func (i *InputConcrete) Description(description string) *InputConcrete {
 	i.DescriptionStr = description
 	return i
 }
 
 // Override
-func (i *ConcreteInput) ColumnSpan(spans interface{}) *ConcreteInput {
-	i.BaseConcreteField.ColumnSpan(spans)
+func (i *InputConcrete) ColumnSpan(spans interface{}) *InputConcrete {
+	i.BaseFieldConcrete.ColumnSpan(spans)
 	return i
 }
 
-func (i *ConcreteInput) SetInline(inline bool) *ConcreteInput {
+func (i *InputConcrete) SetInline(inline bool) *InputConcrete {
 	i.InlineBool = inline
 	return i
 }
 
-func (i *ConcreteInput) IsInline() bool {
+func (i *InputConcrete) IsInline() bool {
 	return i.InlineBool
 }
 
 // Setters
 
-func (i *ConcreteInput) SetSuffixIcon(icon *icon.Icon) *ConcreteInput {
+func (i *InputConcrete) SetSuffixIcon(icon *icon.Icon) *InputConcrete {
 	i.SuffixIconObj = icon
 	return i
 }
 
-func (i *ConcreteInput) SetPrefixIcon(icon *icon.Icon) *ConcreteInput {
+func (i *InputConcrete) SetPrefixIcon(icon *icon.Icon) *InputConcrete {
 	i.PrefixIconObj = icon
 	return i
 }
 
-func (i *ConcreteInput) SetAttributes(attributes map[string]any) *ConcreteInput {
-	i.BaseConcreteField.AttributesMap = attributes
+func (i *InputConcrete) SetAttributes(attributes map[string]any) *InputConcrete {
+	i.BaseFieldConcrete.AttributesMap = attributes
 	return i
 }
 
-func (i *ConcreteInput) SetLabel(label string) *ConcreteInput {
+func (i *InputConcrete) SetLabel(label string) *InputConcrete {
 	i.LabelStr = label
 	return i
 }
 
-func (i *ConcreteInput) GetDebounceRate() string {
-	return i.BaseConcreteFormField.CDebounce
+func (i *InputConcrete) GetDebounceRate() string {
+	return i.BaseFormFieldConcrete.CDebounce
 }
 
-func (i *ConcreteInput) Component() templ.Component {
-	return util.UnwrapComponent(bootstrap.ResolveTypedView[ConcreteInput](views.Input, i))
+func (i *InputConcrete) Component() templ.Component {
+	return util.UnwrapComponent(bootstrap.ResolveTypedView[InputConcrete](views.Input, i))
 }

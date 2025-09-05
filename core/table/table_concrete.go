@@ -8,30 +8,30 @@ import (
 	"github.com/asosick/iridium/core/table/filter"
 )
 
-type Table interface {
+type ITable interface {
 	GetSlug() string
-	GetColumns() *collections.OrderedMap[string, column.Column]
-	GetColumnList() []column.Column
+	GetColumns() *collections.OrderedMap[string, column.IColumn]
+	GetColumnList() []column.IColumn
 	GetColumnNames() []string
-	GetBulkActions() []action.IConcreteAction
-	GetActions() []action.IConcreteAction
+	GetBulkActions() []action.IActionConcrete
+	GetActions() []action.IActionConcrete
 	IsPaginated() bool
 	IsInfiniteScroll() bool
 	GetPaginationOptions() PaginationOptions
-	GetFilters() *collections.OrderedMap[string, filter.Filters]
-	GetFilterList() []filter.Filters
+	GetFilters() *collections.OrderedMap[string, filter.IFilters]
+	GetFilterList() []filter.IFilters
 	GetSort() []Sort
 	HasABulkAction() bool
 	HasOneSearchableField() bool
 }
 
-type ConcreteTable struct {
+type TableConcrete struct {
 	Slug               string
-	ColumnsMap         *collections.OrderedMap[string, column.Column]
-	BulkActionsArr     []action.IConcreteAction
-	ActionsArr         []action.IConcreteAction
+	ColumnsMap         *collections.OrderedMap[string, column.IColumn]
+	BulkActionsArr     []action.IActionConcrete
+	ActionsArr         []action.IActionConcrete
 	SortArr            []Sort
-	FiltersMap         *collections.OrderedMap[string, filter.Filters]
+	FiltersMap         *collections.OrderedMap[string, filter.IFilters]
 	PaginationOptions  PaginationOptions
 	PaginateBool       bool
 	InfiniteScrollBool bool
@@ -47,88 +47,88 @@ type PaginationOptions struct {
 	Page    int
 }
 
-func NewConcreteTable(schema ...column.Column) *ConcreteTable {
-	bt := &ConcreteTable{
-		ColumnsMap:     collections.NewOrderedMap[string, column.Column](),
-		BulkActionsArr: make([]action.IConcreteAction, 0),
-		ActionsArr:     make([]action.IConcreteAction, 0),
-		FiltersMap:     collections.NewOrderedMap[string, filter.Filters](),
+func NewConcreteTable(schema ...column.IColumn) *TableConcrete {
+	bt := &TableConcrete{
+		ColumnsMap:     collections.NewOrderedMap[string, column.IColumn](),
+		BulkActionsArr: make([]action.IActionConcrete, 0),
+		ActionsArr:     make([]action.IActionConcrete, 0),
+		FiltersMap:     collections.NewOrderedMap[string, filter.IFilters](),
 		SortArr:        make([]Sort, 0),
 	}
 	bt.SetColumns(schema...)
 	return bt
 }
 
-func (t *ConcreteTable) GetColumns() *collections.OrderedMap[string, column.Column] {
+func (t *TableConcrete) GetColumns() *collections.OrderedMap[string, column.IColumn] {
 	return t.ColumnsMap
 }
 
-func (t *ConcreteTable) GetColumnList() []column.Column {
+func (t *TableConcrete) GetColumnList() []column.IColumn {
 	return t.ColumnsMap.Values()
 }
 
-func (t *ConcreteTable) SetColumns(schema ...column.Column) *ConcreteTable {
+func (t *TableConcrete) SetColumns(schema ...column.IColumn) *TableConcrete {
 	for _, column := range schema {
 		t.ColumnsMap.Set(column.GetKey(), column)
 	}
 	return t
 }
 
-func (t *ConcreteTable) GetBulkActions() []action.IConcreteAction {
+func (t *TableConcrete) GetBulkActions() []action.IActionConcrete {
 	return t.BulkActionsArr
 }
 
-func (t *ConcreteTable) SetBulkActions(actions ...action.IConcreteAction) *ConcreteTable {
+func (t *TableConcrete) SetBulkActions(actions ...action.IActionConcrete) *TableConcrete {
 	t.BulkActionsArr = actions
 	return t
 }
 
-func (t *ConcreteTable) IsPaginated() bool {
+func (t *TableConcrete) IsPaginated() bool {
 	return t.PaginateBool
 }
 
-func (t *ConcreteTable) SetPaginationOptions(options PaginationOptions) *ConcreteTable {
+func (t *TableConcrete) SetPaginationOptions(options PaginationOptions) *TableConcrete {
 	t.PaginationOptions = options
 	return t
 }
 
-func (t *ConcreteTable) GetPaginationOptions() PaginationOptions {
+func (t *TableConcrete) GetPaginationOptions() PaginationOptions {
 	return t.PaginationOptions
 }
 
-func (t *ConcreteTable) SetPaginate(paginate bool) *ConcreteTable {
+func (t *TableConcrete) SetPaginate(paginate bool) *TableConcrete {
 	t.PaginateBool = paginate
 	return t
 }
 
-func (t *ConcreteTable) GetFilters() *collections.OrderedMap[string, filter.Filters] {
+func (t *TableConcrete) GetFilters() *collections.OrderedMap[string, filter.IFilters] {
 	return t.FiltersMap
 }
 
-func (t *ConcreteTable) GetFilterList() []filter.Filters {
+func (t *TableConcrete) GetFilterList() []filter.IFilters {
 	return t.FiltersMap.Values()
 }
 
-func (t *ConcreteTable) SetFilters(filters ...filter.Filters) *ConcreteTable {
+func (t *TableConcrete) SetFilters(filters ...filter.IFilters) *TableConcrete {
 	for _, filter := range filters {
 		t.FiltersMap.Set(filter.GetField().GetName(), filter)
 	}
 	return t
 }
 
-func (t *ConcreteTable) GetSort() []Sort {
+func (t *TableConcrete) GetSort() []Sort {
 	return t.SortArr
 }
 
-func (t *ConcreteTable) HasABulkAction() bool {
+func (t *TableConcrete) HasABulkAction() bool {
 	return len(t.BulkActionsArr) > 0
 }
 
-func (t *ConcreteTable) GetColumnNames() []string {
+func (t *TableConcrete) GetColumnNames() []string {
 	return t.GetColumns().Keys()
 }
 
-func (t *ConcreteTable) HasOneSearchableField() bool {
+func (t *TableConcrete) HasOneSearchableField() bool {
 	for _, field := range t.GetColumns().Values() {
 		if field.GetSearchable() {
 			return true
@@ -137,14 +137,14 @@ func (t *ConcreteTable) HasOneSearchableField() bool {
 	return false
 }
 
-func (t *ConcreteTable) GetActions() []action.IConcreteAction {
+func (t *TableConcrete) GetActions() []action.IActionConcrete {
 	return t.ActionsArr
 }
 
-func (t *ConcreteTable) IsInfiniteScroll() bool {
+func (t *TableConcrete) IsInfiniteScroll() bool {
 	return t.InfiniteScrollBool
 }
 
-func (t *ConcreteTable) GetSlug() string {
+func (t *TableConcrete) GetSlug() string {
 	return t.Slug
 }

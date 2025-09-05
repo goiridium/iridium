@@ -1,4 +1,4 @@
 package components
 
-type ResolvableDateTime struct {
+type DateTimeResolvable struct {
 }

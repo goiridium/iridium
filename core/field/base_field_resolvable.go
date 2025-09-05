@@ -9,7 +9,7 @@ import (
 	"github.com/asosick/iridium/core/util"
 )
 
-type BaseResolvableField[M any, Context context.FieldContext[M]] struct {
+type BaseFieldResolvable[M any, Context context.FieldContext[M]] struct {
 	Name                 string
 	ValueStr             util.Resolvable[context.FieldContext[M], []string]
 	RequiredBool         util.Resolvable[context.FieldContext[M], bool]
@@ -23,8 +23,8 @@ type BaseResolvableField[M any, Context context.FieldContext[M]] struct {
 	AfterStateUpdatedFn  func(state []string, ctx *context.FieldContext[M]) ([]string, error)
 }
 
-func NewBaseResolvableField[M any, Context context.FieldContext[M]](name string) *BaseResolvableField[M, Context] {
-	return &BaseResolvableField[M, Context]{
+func NewBaseFieldResolvable[M any, Context context.FieldContext[M]](name string) *BaseFieldResolvable[M, Context] {
+	return &BaseFieldResolvable[M, Context]{
 		Name:                 name,
 		ValueStr:             util.Resolvable[context.FieldContext[M], []string]{StaticValue: []string{}, IsStatic: true},
 		LabelStr:             util.Resolvable[context.FieldContext[M], string]{StaticValue: name, IsStatic: true},
@@ -37,15 +37,15 @@ func NewBaseResolvableField[M any, Context context.FieldContext[M]](name string)
 	}
 }
 
-func (bf *BaseResolvableField[M, Context]) GetKey() string {
+func (bf *BaseFieldResolvable[M, Context]) GetKey() string {
 	return bf.Name
 }
 
-func (bf *BaseResolvableField[M, Context]) IGetDefaultValue() []string {
+func (bf *BaseFieldResolvable[M, Context]) IGetDefaultValue() []string {
 	return bf.DefaultValueArr.Get(nil)
 }
 
-func (bf *BaseResolvableField[M, Context]) Resolve(context *context.FieldContext[M]) BaseConcreteField {
+func (bf *BaseFieldResolvable[M, Context]) Resolve(context *context.FieldContext[M]) BaseFieldConcrete {
 	currentValue, ok := context.Data[bf.GetKey()]
 	if !ok || currentValue == nil {
 		currentValue = bf.DefaultValueArr.Get(context)
@@ -58,7 +58,7 @@ func (bf *BaseResolvableField[M, Context]) Resolve(context *context.FieldContext
 		disabled = bf.DisabledBool.Get(context)
 	}
 
-	bcf := BaseConcreteField{
+	bcf := BaseFieldConcrete{
 		NameStr:         bf.Name,
 		RequiredBool:    bf.RequiredBool.Get(context),
 		ValueArr:        currentValue,
@@ -76,7 +76,7 @@ func (bf *BaseResolvableField[M, Context]) Resolve(context *context.FieldContext
 	return bcf
 }
 
-func (bf *BaseResolvableField[M, Context]) Validate(context *context.FieldContext[M]) (bool, []string, string) {
+func (bf *BaseFieldResolvable[M, Context]) Validate(context *context.FieldContext[M]) (bool, []string, string) {
 	value, ok := context.Data[bf.GetKey()]
 	if !ok || value == nil {
 		return false, nil, "Value not found"
@@ -94,8 +94,8 @@ func (bf *BaseResolvableField[M, Context]) Validate(context *context.FieldContex
 	return passed, value, validationMessage
 }
 
-func (bf *BaseResolvableField[M, Context]) Copy() BaseResolvableField[M, Context] {
-	return BaseResolvableField[M, Context]{
+func (bf *BaseFieldResolvable[M, Context]) Copy() BaseFieldResolvable[M, Context] {
+	return BaseFieldResolvable[M, Context]{
 		Name:                 bf.Name,
 		RequiredBool:         bf.RequiredBool,
 		ValueStr:             bf.ValueStr,
@@ -110,6 +110,6 @@ func (bf *BaseResolvableField[M, Context]) Copy() BaseResolvableField[M, Context
 	}
 }
 
-func (r *BaseResolvableField[M, Context]) ISetPrefixKey(prefix string) {
+func (r *BaseFieldResolvable[M, Context]) ISetPrefixKey(prefix string) {
 	r.Name = prefix + "+" + r.Name
 }

@@ -19,14 +19,14 @@ func RegisterFormPageResolver[T any]() {
 					// _ = v.ResolveActions(w, r)
 					panelPageCtx := context.NewPanelPageContext(r, w)
 
-					formInstance, err := bootstrap.ResolveToConcrete[coreForm.ConcreteForm[T], coreForm.FormInstance](
+					formInstance, err := bootstrap.ResolveToConcrete[coreForm.FormConcrete[T], coreForm.FormInstance](
 						w, r, resolvers.FormResolver, v.Form,
 					)
 					if err != nil {
 						panic(err)
 					}
 					return &form.FormPageInstance{
-						ConcretePanelPage: v.ResolvablePanelPage.Resolve(panelPageCtx),
+						PanelPageConcrete: v.PanelPageResolvable.Resolve(panelPageCtx),
 						Form:              formInstance,
 					}, nil
 				},

@@ -3,7 +3,7 @@ package table
 import "github.com/asosick/iridium/core/field/components"
 import "github.com/asosick/iridium-icons/icon/icons"
 
-templ (t *BaseTable) Component() {
+templ (t *Table) Component() {
 	<div
 		id="table"
 		x-data="{
@@ -352,7 +352,7 @@ templ (t *BaseTable) Component() {
 					}
 				</div>
 				if t.Schema.HasOneSearchableField() {
-					@components.NewConcreteInput("Search").
+					@components.NewInputConcrete("Search").
 						SetPrefixIcon(icons.Search).
 						SetInline(true).
 						SetAttributes(map[string]any{

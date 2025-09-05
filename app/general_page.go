@@ -9,16 +9,16 @@ import (
 )
 
 type GeneralPage struct {
-	page.ResolvablePanelPage
+	page.PanelPageResolvable
 }
 
 func NewGeneralPage() *GeneralPage {
 	return &GeneralPage{
-		ResolvablePanelPage: *page.NewBasePanelPage("General Page", "/general-page", icons.Notebook),
+		PanelPageResolvable: *page.NewBasePanelPage("General IPage", "/general-page", icons.Notebook),
 	}
 }
 
-func (gp *GeneralPage) RegisterRoutes(mux wrapper.Mux) {
+func (gp *GeneralPage) RegisterRoutes(mux wrapper.IMux) {
 	// for _, w := range gp.HeaderWidgetsArr {
 	//	w.RegisterRoutes(mux)
 	// }
@@ -30,10 +30,10 @@ func (gp *GeneralPage) RegisterRoutes(mux wrapper.Mux) {
 	)
 }
 
-// func GeneralPage() page.Page {
+// func GeneralPage() page.IPage {
 //	p := page.ComponentPage{
 //		BasePage: page.BasePage{
-//			NameStr: "General Page",
+//			NameStr: "General IPage",
 //			Slug: "/general-page",
 //			IconObj: "notepad-text",
 //		},

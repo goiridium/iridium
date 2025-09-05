@@ -11,12 +11,12 @@ import templruntime "github.com/a-h/templ/runtime"
 import "github.com/asosick/iridium/core/field/components"
 
 type Button struct {
-	components.Button
+	components.ButtonConcrete
 }
 
-func NewButton(b components.Button) Button {
+func NewButton(b components.ButtonConcrete) Button {
 	return Button{
-		Button: b,
+		ButtonConcrete: b,
 	}
 }
 

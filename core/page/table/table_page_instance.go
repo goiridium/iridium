@@ -6,6 +6,6 @@ import (
 )
 
 type TablePageInstance struct {
-	page2.ConcretePanelPage
-	Table table.InstanceTable
+	page2.PanelPageConcrete
+	Table table.TableInstance
 }

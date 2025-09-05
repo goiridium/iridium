@@ -7,7 +7,7 @@ import "fmt"
 import "github.com/asosick/iridium-icons/icon/icons"
 import "github.com/asosick/iridium/core/context/helper"
 
-templ (t *BaseTable) TableContent() {
+templ (t *Table) TableContent() {
 	<div id="table-content" class={ t.getTableStyles() } x-init="clearRowIds();" x-data="{loading : false}">
 		<div class="flex-1 overflow-auto">
 			<table class="table table-fixed w-full">
@@ -75,7 +75,7 @@ templ (t *BaseTable) TableContent() {
 	</div>
 }
 
-func (t *BaseTable) getTableStyles() string {
+func (t *Table) getTableStyles() string {
 	if t.Schema.IsInfiniteScroll() {
 		return "flex flex-col h-[calc(70vh-200px)]"
 	} else {
@@ -83,7 +83,7 @@ func (t *BaseTable) getTableStyles() string {
 	}
 }
 
-templ (t *BaseTable) TableRowContent(row driver.ListQueryResultRow, index int) {
+templ (t *Table) TableRowContent(row driver.ListQueryResultRow, index int) {
 	if t.Schema.HasABulkAction() {
 		<td @click.stop>
 			@fields.NewSwitch("id").
@@ -112,7 +112,7 @@ templ (t *BaseTable) TableRowContent(row driver.ListQueryResultRow, index int) {
 	}
 }
 
-templ (t *BaseTable) TableRow() {
+templ (t *Table) TableRow() {
 	for index, row := range t.Data.Rows {
 		if t.Schema.IsInfiniteScroll() && index == (t.Data.Limit - 1) {
 			<tr

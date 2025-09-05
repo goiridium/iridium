@@ -15,7 +15,7 @@ import (
 	"github.com/asosick/iridium/view/components/columns"
 )
 
-func NewTableWidget() *table2.ResolvableTableWidget[models.User] {
+func NewTableWidget() *table2.TableWidgetResolvable[models.User] {
 	w := table2.NewResolvableTableWidget[models.User]("joe")
 	w.Table = *UserResourceTable()
 	typed.RegisterWidgetResolvers[models.User]()
@@ -38,8 +38,8 @@ func UserResourceTable() *UserTable {
 	)
 }
 
-type UserTable = table.ResolvableTable[models.User]
-type UserForm = form.ResolvableForm[models.User]
+type UserTable = table.TableResolvable[models.User]
+type UserForm = form.FormResolvable[models.User]
 
 type FieldContext = context.FieldContext[models.User]
 type RecordActionContext = context.RecordActionContext[models.User]
@@ -51,27 +51,27 @@ func TextColumn(name string) *columns.ResolvableTextColumn[models.User] {
 	return columns.NewTextColumn[models.User](name)
 }
 
-func FormInput(name string) *components.ResolvableInput[models.User, context.FieldContext[models.User]] {
-	return components.NewFormInput[models.User](name)
+func FormInput(name string) *components.InputResolvable[models.User, context.FieldContext[models.User]] {
+	return components.NewInputResolvable[models.User](name)
 }
 
-func FormGrid(name string) *layout.ResolvableGrid[models.User, context.FieldContext[models.User]] {
-	return layout.NewFormGrid[models.User](name)
+func FormGrid(name string) *layout.GridResolvable[models.User, context.FieldContext[models.User]] {
+	return layout.NewGridResolvable[models.User](name)
 }
 
-func RecordAction(name string) *action.ResolvableAction[context.RecordActionContext[models.User]] {
+func RecordAction(name string) *action.ActionResolvable[context.RecordActionContext[models.User]] {
 	return action.NewRecordAction[models.User](name)
 }
 
-func Action(name string) *action.ResolvableAction[context.ActionContext] {
+func Action(name string) *action.ActionResolvable[context.ActionContext] {
 	return action.NewAction(name)
 }
 
-func Table(route string) *table.ResolvableTable[models.User] {
+func Table(route string) *table.TableResolvable[models.User] {
 	return table.NewTable[models.User](route)
 }
 
-func Form() *form.ResolvableForm[models.User] {
+func Form() *form.FormResolvable[models.User] {
 	return form.NewForm[models.User]()
 }
 

@@ -4,12 +4,12 @@ import (
 	"github.com/asosick/iridium/core/form"
 )
 
-type ConcreteForm struct {
+type Form struct {
 	form.FormInstance
 }
 
-func NewConcreteForm(form form.FormInstance) ConcreteForm {
-	return ConcreteForm{
+func NewForm(form form.FormInstance) Form {
+	return Form{
 		FormInstance: form,
 	}
 }

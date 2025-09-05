@@ -19,9 +19,9 @@ import (
 )
 
 func RegisterFormResolvers[T any]() {
-	bootstrap.RegisterNamedResolver[form.ConcreteForm[T]](
+	bootstrap.RegisterNamedResolver[form.FormConcrete[T]](
 		resolvers.FormResolver,
-		func(w http.ResponseWriter, r *http.Request, v form.ConcreteForm[T]) (bootstrap.Resolvable, error) {
+		func(w http.ResponseWriter, r *http.Request, v form.FormConcrete[T]) (bootstrap.Resolvable, error) {
 			return bootstrap.ResolvableFunc(
 				func(w http.ResponseWriter, r *http.Request) (any, error) {
 					model, err := driver.GetModelFromRequest(r, drivers.NewGormDriver[T](database.DB))
@@ -53,9 +53,9 @@ func RegisterFormResolvers[T any]() {
 			), nil
 		},
 	)
-	bootstrap.RegisterNamedResolver[form.ConcreteForm[T]](
+	bootstrap.RegisterNamedResolver[form.FormConcrete[T]](
 		resolvers.FormResolverLive,
-		func(w http.ResponseWriter, r *http.Request, v form.ConcreteForm[T]) (bootstrap.Resolvable, error) {
+		func(w http.ResponseWriter, r *http.Request, v form.FormConcrete[T]) (bootstrap.Resolvable, error) {
 			return bootstrap.ResolvableFunc(
 				func(w http.ResponseWriter, r *http.Request) (any, error) {
 					data, err := helpers.GetFormData(r)
@@ -87,9 +87,9 @@ func RegisterFormResolvers[T any]() {
 			), nil
 		},
 	)
-	bootstrap.RegisterNamedResolver[form.ConcreteForm[T]](
+	bootstrap.RegisterNamedResolver[form.FormConcrete[T]](
 		resolvers.FormResolverAction,
-		func(w http.ResponseWriter, r *http.Request, v form.ConcreteForm[T]) (bootstrap.Resolvable, error) {
+		func(w http.ResponseWriter, r *http.Request, v form.FormConcrete[T]) (bootstrap.Resolvable, error) {
 			return bootstrap.ResolvableFunc(
 				func(w http.ResponseWriter, r *http.Request) (any, error) {
 					data, err := helpers.GetFormData(r)

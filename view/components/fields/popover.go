@@ -7,19 +7,19 @@ import (
 )
 
 type Popover struct {
-	field.BaseConcreteField
-	Button      *components.Button
+	field.BaseFieldConcrete
+	Button      *components.ButtonConcrete
 	Description string
-	Grid        *layout.ConcreteGrid
+	Grid        *layout.GridConcrete
 }
 
 func NewPopover(name string) *Popover {
 	return &Popover{
-		BaseConcreteField: field.BaseConcreteField{
+		BaseFieldConcrete: field.BaseFieldConcrete{
 			NameStr: name,
 		},
 		Button: components.NewButton("Open").SetStyle(components.ButtonStylePrimary),
-		Grid:   layout.NewResolvedGrid().FixedColumns(2),
+		Grid:   layout.NewGridConcrete().FixedColumns(2),
 	}
 }
 
@@ -33,30 +33,30 @@ func (p *Popover) SetDescription(description string) *Popover {
 	return p
 }
 
-func (p *Popover) SetGrid(grid *layout.ConcreteGrid) *Popover {
+func (p *Popover) SetGrid(grid *layout.GridConcrete) *Popover {
 	p.Grid = grid
 	return p
 }
 
-func (p *Popover) SetFields(fields []field.FormField) *Popover {
+func (p *Popover) SetFields(fields []field.IFormField) *Popover {
 	p.Grid.SetFields(fields)
 	return p
 }
 
-func (p *Popover) GetFields() []field.FormField {
+func (p *Popover) GetFields() []field.IFormField {
 	return p.Grid.GetFields()
 }
 
-func (p *Popover) SetButton(b *components.Button) *Popover {
+func (p *Popover) SetButton(b *components.ButtonConcrete) *Popover {
 	p.Button = b
 	return p
 }
 
-func (p *Popover) GetButton() *components.Button {
+func (p *Popover) GetButton() *components.ButtonConcrete {
 	return p.Button
 }
 
 func (p *Popover) SetAttributes(attributes map[string]any) *Popover {
-	p.BaseConcreteField.AttributesMap = attributes
+	p.BaseFieldConcrete.AttributesMap = attributes
 	return p
 }
