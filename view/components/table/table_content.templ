@@ -131,10 +131,9 @@ templ (t *Table) TableRow() {
 				@t.TableRowContent(row, index)
 			</tr>
 		} else {
-		    {{
-		        panelPath := helper.GetPanelPath(ctx)
-		    }}
-
+			{{
+		panelPath := helper.GetPanelPath(ctx)
+			}}
 			<tr
 				hx-trigger="click"
 				hx-get={ panelPath + t.Schema.GetSlug() + "/" + row.ID + "/view" }

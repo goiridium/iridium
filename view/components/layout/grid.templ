@@ -2,7 +2,6 @@ package layout
 
 import "github.com/asosick/iridium/core/field/layout"
 
-
 type Grid struct {
 	layout.GridConcrete
 }
@@ -12,7 +11,6 @@ func NewGrid(u layout.GridConcrete) *Grid {
 		GridConcrete: u,
 	}
 }
-
 
 templ (g *Grid) Component() {
 	<div class={ g.GetGridClasses() }>

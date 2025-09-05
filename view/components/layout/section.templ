@@ -4,25 +4,23 @@ import "github.com/asosick/iridium/core/field/layout"
 
 type Section struct {
 	layout.SectionConcrete
-    Description string
+	Description string
 
-    // When true, header/description render on the left, content on the right with a vertical divider.
-    Aside bool
+	// When true, header/description render on the left, content on the right with a vertical divider.
+	Aside bool
 
-    // Optional action component (e.g., a button). Provide a templ.Component here.
-    // Example: s.WithAction(Button("Edit"))
-    Action templ.Component
-
+	// Optional action component (e.g., a button). Provide a templ.Component here.
+	// Example: s.WithAction(Button("Edit"))
+	Action templ.Component
 }
 
 func NewSection(u layout.SectionConcrete) *Section {
 	return &Section{
 		SectionConcrete: u,
-		Aside: false,
-		Description: "My description",
+		Aside:           false,
+		Description:     "My description",
 	}
 }
-
 
 templ (s *Section) Component() {
 	<div data-section data-aside={ s.Aside }>
@@ -41,9 +39,7 @@ templ (s *Section) Component() {
 				</p>
 			}
 		</header>
-
 		<div data-section-border></div>
-
 		<section data-section-content>
 			for _, field := range s.GetSchema() {
 				@field.Component()

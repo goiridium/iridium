@@ -7,8 +7,9 @@ import "fmt"
 
 templ AppRoot(p *panel.Panel, content templ.Component) {
 	@Root() {
-		<div x-data={Apline(p)}
-             x-init="
+		<div
+			x-data={ Apline(p) }
+			x-init="
                loadPersisted();
                   recomputeLayout();
                   const onResize = () => recomputeLayout();
@@ -26,18 +27,18 @@ templ AppRoot(p *panel.Panel, content templ.Component) {
                   });
 
              "
-             x-effect="recomputeLayout()"
-             x-cloak
-        >
-            @p.CreateNavBar().Component()
-            <main data-main>
-                <template x-if="sidebarSide === 'left' || sidebarSide === 'right' || (sidebarSide === 'top' && $store.pageDim.isMobile())">
-                    @SideBarHeader()
-                </template>
-                <div id="content" class="scroll-mt-14">
-                    @content
-                </div>
-            </main>
+			x-effect="recomputeLayout()"
+			x-cloak
+		>
+			@p.CreateNavBar().Component()
+			<main data-main>
+				<template x-if="sidebarSide === 'left' || sidebarSide === 'right' || (sidebarSide === 'top' && $store.pageDim.isMobile())">
+					@SideBarHeader()
+				</template>
+				<div id="content" class="scroll-mt-14">
+					@content
+				</div>
+			</main>
 		</div>
 		@modal.ConfirmDialog()
 		@notification.NotificationCentre()
@@ -45,7 +46,7 @@ templ AppRoot(p *panel.Panel, content templ.Component) {
 }
 
 func Apline(p *panel.Panel) string {
-    return fmt.Sprintf(`{
+	return fmt.Sprintf(`{
 		        // Default from server
 		        sideBarInitSide: '%s',
 		        // Runtime state
