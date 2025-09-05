@@ -7,6 +7,7 @@ import (
 	"github.com/a-h/templ"
 
 	"github.com/asosick/iridium/bootstrap"
+	"github.com/asosick/iridium/bootstrap/views"
 	"github.com/asosick/iridium/core/field"
 	"github.com/asosick/iridium/core/util"
 )
@@ -118,5 +119,5 @@ func (g *ConcreteGrid) GetDebounceRate() string {
 }
 
 func (g *ConcreteGrid) Component() templ.Component {
-	return util.UnwrapComponent(bootstrap.ResolveTypedView[ConcreteGrid](bootstrap.Grid, g))
+	return util.UnwrapComponent(bootstrap.ResolveTypedView[ConcreteGrid](views.Grid, g))
 }

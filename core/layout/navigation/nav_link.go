@@ -5,6 +5,7 @@ import (
 	"github.com/asosick/iridium-icons/icon"
 
 	"github.com/asosick/iridium/bootstrap"
+	"github.com/asosick/iridium/bootstrap/views"
 	"github.com/asosick/iridium/core/util"
 )
 
@@ -25,5 +26,5 @@ func NewNavLink(prefix string, navEle NavigationElement) *NavLink {
 }
 
 func (nl *NavLink) Component() templ.Component {
-	return util.UnwrapComponent(bootstrap.ResolveTypedView[NavLink](bootstrap.NavLink, nl))
+	return util.UnwrapComponent(bootstrap.ResolveTypedView[NavLink](views.NavLink, nl))
 }

@@ -2,14 +2,18 @@ package chart
 
 import (
 	"fmt"
+	"math/rand"
+	"net/http"
+
 	"github.com/a-h/templ"
+
 	"github.com/asosick/iridium/bootstrap"
+	"github.com/asosick/iridium/bootstrap/resolvers"
+	"github.com/asosick/iridium/bootstrap/views"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/util"
 	"github.com/asosick/iridium/core/widget"
 	"github.com/asosick/iridium/network/wrapper"
-	"math/rand"
-	"net/http"
 )
 
 type ResolvableChartWidget struct {
@@ -55,15 +59,26 @@ func (rw *ResolvableChartWidget) Resolve(ctx *context.WidgetContext) widget.ICon
 
 func (rw *ResolvableChartWidget) RegisterRoutes(mux wrapper.Mux) {
 	str := fmt.Sprintf("%d", rand.Int())
-	mux.HandleFunc("/widget/"+rw.Slug+str, func(w http.ResponseWriter, r *http.Request) {
-		comp := util.UnwrapComponent(bootstrap.ResolveToComponent(w, r, bootstrap.ChartWidgetResolver, bootstrap.ChartWidget, rw))
-		err := comp.Render(r.Context(), w)
-		if err != nil {
-			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-		}
-	})
+	mux.HandleFunc(
+		"/widget/"+rw.Slug+str, func(w http.ResponseWriter, r *http.Request) {
+			comp := util.UnwrapComponent(
+				bootstrap.ResolveToComponent(
+					w, r, resolvers.ChartWidgetResolver,
+					views.ChartWidget, rw,
+				),
+			)
+			err := comp.Render(r.Context(), w)
+			if err != nil {
+				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			}
+		},
+	)
 }
 
 func (rw *ResolvableChartWidget) Component(w http.ResponseWriter, r *http.Request) templ.Component {
-	return util.UnwrapComponent(bootstrap.ResolveToComponent(w, r, bootstrap.ChartWidgetResolver, bootstrap.ChartWidget, rw))
+	return util.UnwrapComponent(
+		bootstrap.ResolveToComponent(
+			w, r, resolvers.ChartWidgetResolver, views.ChartWidget, rw,
+		),
+	)
 }

@@ -1,14 +1,18 @@
 package table
 
 import (
+	"net/http"
+
 	"github.com/a-h/templ"
+
 	"github.com/asosick/iridium/bootstrap"
+	"github.com/asosick/iridium/bootstrap/resolvers"
+	"github.com/asosick/iridium/bootstrap/views"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/table"
 	"github.com/asosick/iridium/core/widget"
 	"github.com/asosick/iridium/network/wrapper"
 	"github.com/asosick/iridium/view/utils"
-	"net/http"
 )
 
 type ResolvableTableWidget[M any] struct {
@@ -33,7 +37,7 @@ func (rw *ResolvableTableWidget[M]) Resolve(ctx *context.WidgetContext) *widget.
 }
 
 func (rw *ResolvableTableWidget[M]) Component(w http.ResponseWriter, r *http.Request) templ.Component {
-	comp, err := bootstrap.ResolveToComponent(w, r, bootstrap.TableWidgetResolver, bootstrap.TableWidget, rw)
+	comp, err := bootstrap.ResolveToComponent(w, r, resolvers.TableWidgetResolver, views.TableWidget, rw)
 	if err != nil {
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 		return utils.RenderingError()

@@ -4,7 +4,9 @@ import (
 	"github.com/a-h/templ"
 
 	"github.com/asosick/iridium-icons/icon"
+
 	"github.com/asosick/iridium/bootstrap"
+	"github.com/asosick/iridium/bootstrap/views"
 	"github.com/asosick/iridium/core/field"
 	"github.com/asosick/iridium/core/logger"
 	"github.com/asosick/iridium/core/util"
@@ -86,5 +88,5 @@ func (i *ConcreteInput) GetDebounceRate() string {
 }
 
 func (i *ConcreteInput) Component() templ.Component {
-	return util.UnwrapComponent(bootstrap.ResolveTypedView[ConcreteInput](bootstrap.Input, i))
+	return util.UnwrapComponent(bootstrap.ResolveTypedView[ConcreteInput](views.Input, i))
 }

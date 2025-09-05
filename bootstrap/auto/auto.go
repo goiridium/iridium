@@ -8,6 +8,8 @@ import (
 
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/bootstrap/defaults"
+	"github.com/asosick/iridium/bootstrap/resolvers"
+	"github.com/asosick/iridium/bootstrap/views"
 	"github.com/asosick/iridium/core/action"
 	iridiumContext "github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/field/components"
@@ -36,7 +38,7 @@ import (
 func init() {
 	// Forms
 	bootstrap.RegisterNamedView(
-		bootstrap.FormViewBase, func(v form.FormInstance) (templ.Component, error) {
+		views.FormViewBase, func(v form.FormInstance) (templ.Component, error) {
 			concreteForm := viewForm.NewConcreteForm(v)
 			return concreteForm.Component(), nil
 		},
@@ -44,72 +46,72 @@ func init() {
 
 	// FieldsArr
 	bootstrap.RegisterNamedView[components.Button](
-		bootstrap.Button, func(u components.Button) (templ.Component, error) {
+		views.Button, func(u components.Button) (templ.Component, error) {
 			return viewComponents.NewButton(u).Component(), nil
 		},
 	)
 	bootstrap.RegisterNamedView[components.ConcreteInput](
-		bootstrap.Input, func(u components.ConcreteInput) (templ.Component, error) {
+		views.Input, func(u components.ConcreteInput) (templ.Component, error) {
 			return viewComponents.NewInput(u).Component(), nil
 		},
 	)
 	bootstrap.RegisterNamedView[components.ConcreteSelect](
-		bootstrap.Select, func(u components.ConcreteSelect) (templ.Component, error) {
+		views.Select, func(u components.ConcreteSelect) (templ.Component, error) {
 			return nil, nil
 		},
 	)
 	bootstrap.RegisterNamedView[components.ConcreteRadio](
-		bootstrap.Radio, func(u components.ConcreteRadio) (templ.Component, error) {
+		views.Radio, func(u components.ConcreteRadio) (templ.Component, error) {
 			return viewComponents.NewRadio(u).Component(), nil
 		},
 	)
 	bootstrap.RegisterNamedView[components.ConcreteDateTime](
-		bootstrap.DateTimePicker, func(u components.ConcreteDateTime) (templ.Component, error) {
+		views.DateTimePicker, func(u components.ConcreteDateTime) (templ.Component, error) {
 			return viewComponents.NewDateTimePicker(u).Component(), nil
 		},
 	)
 	bootstrap.RegisterNamedView[components.ConcreteTextArea](
-		bootstrap.TextArea, func(u components.ConcreteTextArea) (templ.Component, error) {
+		views.TextArea, func(u components.ConcreteTextArea) (templ.Component, error) {
 			return viewComponents.NewTextArea(u).Component(), nil
 		},
 	)
 
 	// Navigation
 	bootstrap.RegisterNamedView[navigation.NavBar](
-		bootstrap.NavBar, func(u navigation.NavBar) (templ.Component, error) {
+		views.NavBar, func(u navigation.NavBar) (templ.Component, error) {
 			return viewNav.NavBar(&u), nil
 		},
 	)
 
 	bootstrap.RegisterNamedView[navigation.NavLinkGroup](
-		bootstrap.NavLinkGroup, func(u navigation.NavLinkGroup) (templ.Component, error) {
+		views.NavLinkGroup, func(u navigation.NavLinkGroup) (templ.Component, error) {
 			return viewNav.NavLinkGroup(u), nil
 		},
 	)
 	bootstrap.RegisterNamedView[navigation.NavLink](
-		bootstrap.NavLink, func(u navigation.NavLink) (templ.Component, error) {
+		views.NavLink, func(u navigation.NavLink) (templ.Component, error) {
 			return viewNav.NavLink(u), nil
 		},
 	)
-	bootstrap.RegisterStaticView(bootstrap.NavHeader, viewNav.NavigationHeader())
-	bootstrap.RegisterStaticView(bootstrap.NavSideBarFooter, viewNav.NavSideBarFooter())
-	bootstrap.RegisterStaticView(bootstrap.NavTopBarFooter, viewNav.NavTopBarFooter())
+	bootstrap.RegisterStaticView(views.NavHeader, viewNav.NavigationHeader())
+	bootstrap.RegisterStaticView(views.NavSideBarFooter, viewNav.NavSideBarFooter())
+	bootstrap.RegisterStaticView(views.NavTopBarFooter, viewNav.NavTopBarFooter())
 
 	// Layout
 	bootstrap.RegisterNamedView[layout.ConcreteGrid](
-		bootstrap.Grid, func(u layout.ConcreteGrid) (templ.Component, error) {
+		views.Grid, func(u layout.ConcreteGrid) (templ.Component, error) {
 			return viewLayout.NewGrid(u).Component(), nil
 		},
 	)
 	bootstrap.RegisterNamedView[layout.ConcreteSection](
-		bootstrap.Section, func(u layout.ConcreteSection) (templ.Component, error) {
+		views.Section, func(u layout.ConcreteSection) (templ.Component, error) {
 			return viewLayout.NewSection(u).Component(), nil
 		},
 	)
 
 	// Widgets
 	bootstrap.RegisterNamedResolver[chart.ResolvableChartWidget](
-		bootstrap.ChartWidgetResolver,
+		resolvers.ChartWidgetResolver,
 		func(w http.ResponseWriter, r *http.Request, v chart.ResolvableChartWidget) (bootstrap.Resolvable, error) {
 			return bootstrap.ResolvableFunc(
 				func(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -121,12 +123,12 @@ func init() {
 		},
 	)
 	bootstrap.RegisterNamedView[chart.ConcreteChartWidget](
-		bootstrap.ChartWidget, func(u chart.ConcreteChartWidget) (templ.Component, error) {
+		views.ChartWidget, func(u chart.ConcreteChartWidget) (templ.Component, error) {
 			return viewWidgets.NewChartWidget(u).Component(), nil
 		},
 	)
 	bootstrap.RegisterNamedView[stats.ConcreteStatWidget](
-		bootstrap.StatWidget, func(u stats.ConcreteStatWidget) (templ.Component, error) {
+		views.StatWidget, func(u stats.ConcreteStatWidget) (templ.Component, error) {
 			return viewWidgets.NewStatWidgets(u).Component(), nil
 		},
 	)
@@ -140,7 +142,7 @@ func init() {
 	// #######//
 	// Pages
 	bootstrap.RegisterNamedResolver[page2.ResolvablePanelPage](
-		bootstrap.BasePanelPageResolver,
+		resolvers.BasePanelPageResolver,
 		func(w http.ResponseWriter, r *http.Request, v page2.ResolvablePanelPage) (bootstrap.Resolvable, error) {
 			return bootstrap.ResolvableFunc(
 				func(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -169,12 +171,12 @@ func init() {
 	)
 
 	bootstrap.RegisterNamedView[page.CrudContentPage](
-		bootstrap.PagePanelForm, func(u page.CrudContentPage) (templ.Component, error) {
+		views.PagePanelForm, func(u page.CrudContentPage) (templ.Component, error) {
 			return u.Component(), nil
 		},
 	)
 	bootstrap.RegisterNamedView[table2.TablePageInstance](
-		bootstrap.PagePanelTable, func(u table2.TablePageInstance) (templ.Component, error) {
+		views.PagePanelTable, func(u table2.TablePageInstance) (templ.Component, error) {
 			contentPage := page.CrudContentPage{
 				CRUDPageWrapper: page.CRUDPageWrapper{
 					ConcretePanelPage: page2.ConcretePanelPage{
@@ -191,7 +193,7 @@ func init() {
 				},
 				Content: util.UnwrapComponent(
 					bootstrap.ResolveTypedView[table.InstanceTable](
-						bootstrap.TableViewBase, u.Table,
+						views.TableViewBase, u.Table,
 					),
 				),
 			}
@@ -199,7 +201,7 @@ func init() {
 		},
 	)
 	bootstrap.RegisterNamedView[form2.FormPageInstance](
-		bootstrap.PagePanelForm, func(u form2.FormPageInstance) (templ.Component, error) {
+		views.PagePanelForm, func(u form2.FormPageInstance) (templ.Component, error) {
 			contentPage := page.CrudContentPage{
 				CRUDPageWrapper: page.CRUDPageWrapper{
 					ConcretePanelPage: page2.ConcretePanelPage{
@@ -216,7 +218,7 @@ func init() {
 				},
 				Content: util.UnwrapComponent(
 					bootstrap.ResolveTypedView[form.FormInstance](
-						bootstrap.FormViewBase, u.Form,
+						views.FormViewBase, u.Form,
 					),
 				),
 			}
@@ -226,44 +228,44 @@ func init() {
 
 	// Error Pages
 	bootstrap.RegisterNamedView[pages.ErrorPageData](
-		bootstrap.ErrorView, func(u pages.ErrorPageData) (templ.Component, error) {
+		views.ErrorView, func(u pages.ErrorPageData) (templ.Component, error) {
 			return pages.ErrorPage(u), nil
 		},
 	)
-	bootstrap.RegisterStaticView(bootstrap.ErrorNotFoundView, pages.NotFoundPage())
-	bootstrap.RegisterStaticView(bootstrap.ErrorInternalServerErrorView, pages.InternalServerErrorPage())
-	bootstrap.RegisterStaticView(bootstrap.ErrorForbiddenPageView, pages.ForbiddenPage())
-	bootstrap.RegisterStaticView(bootstrap.ErrorUnauthorizedView, pages.UnauthorizedPage())
-	bootstrap.RegisterStaticView(bootstrap.ErrorBadRequestView, pages.BadRequestPage())
-	bootstrap.RegisterStaticView(bootstrap.ErrorServiceUnavailableView, pages.ServiceUnavailablePage())
+	bootstrap.RegisterStaticView(views.ErrorNotFoundView, pages.NotFoundPage())
+	bootstrap.RegisterStaticView(views.ErrorInternalServerErrorView, pages.InternalServerErrorPage())
+	bootstrap.RegisterStaticView(views.ErrorForbiddenPageView, pages.ForbiddenPage())
+	bootstrap.RegisterStaticView(views.ErrorUnauthorizedView, pages.UnauthorizedPage())
+	bootstrap.RegisterStaticView(views.ErrorBadRequestView, pages.BadRequestPage())
+	bootstrap.RegisterStaticView(views.ErrorServiceUnavailableView, pages.ServiceUnavailablePage())
 
 	// Table
 	bootstrap.RegisterNamedView(
-		bootstrap.TableViewBase, func(v table.InstanceTable) (templ.Component, error) {
+		views.TableViewBase, func(v table.InstanceTable) (templ.Component, error) {
 			return tableView.NewBaseTable(v).Component(), nil
 		},
 	)
 	bootstrap.RegisterNamedView(
-		bootstrap.TableViewData, func(v table.InstanceTable) (templ.Component, error) {
+		views.TableViewData, func(v table.InstanceTable) (templ.Component, error) {
 			return tableView.NewBaseTable(v).TableContent(), nil
 		},
 	)
 	bootstrap.RegisterNamedView(
-		bootstrap.TableViewRow, func(v table.InstanceTable) (templ.Component, error) {
+		views.TableViewRow, func(v table.InstanceTable) (templ.Component, error) {
 			return tableView.NewBaseTable(v).TableRow(), nil
 		},
 	)
 
 	// Menu
 	bootstrap.RegisterNamedResolver[menu.ResolvableMenu](
-		bootstrap.MenuResolver,
+		resolvers.MenuResolver,
 		func(w http.ResponseWriter, r *http.Request, v menu.ResolvableMenu) (bootstrap.Resolvable, error) {
 			ctx := iridiumContext.NewActionContext(r, w)
 			return v.Resolve(ctx), nil
 		},
 	)
 	bootstrap.RegisterNamedView[menu.ConcreteMenu](
-		bootstrap.LayoutMenu, func(u menu.ConcreteMenu) (templ.Component, error) {
+		views.LayoutMenu, func(u menu.ConcreteMenu) (templ.Component, error) {
 			return viewLayout.Menu(), nil
 		},
 	)

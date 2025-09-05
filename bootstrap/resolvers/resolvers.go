@@ -1,4 +1,4 @@
-package bootstrap
+package resolvers
 
 const (
 	// Page

@@ -2,6 +2,7 @@ package defaults
 
 import (
 	"github.com/asosick/iridium/bootstrap"
+	"github.com/asosick/iridium/bootstrap/resolvers"
 	"github.com/asosick/iridium/core/context"
 	coreForm "github.com/asosick/iridium/core/form"
 	"github.com/asosick/iridium/core/page/form"
@@ -11,7 +12,7 @@ import (
 
 func RegisterFormPageResolver[T any]() {
 	bootstrap.RegisterNamedResolver[form.FormPage[T]](
-		bootstrap.FormPageResolver,
+		resolvers.FormPageResolver,
 		func(w http.ResponseWriter, r *http.Request, v form.FormPage[T]) (bootstrap.Resolvable, error) {
 			return bootstrap.ResolvableFunc(
 				func(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -19,7 +20,7 @@ func RegisterFormPageResolver[T any]() {
 					panelPageCtx := context.NewPanelPageContext(r, w)
 
 					formInstance, err := bootstrap.ResolveToConcrete[coreForm.ConcreteForm[T], coreForm.FormInstance](
-						w, r, bootstrap.FormResolver, v.Form,
+						w, r, resolvers.FormResolver, v.Form,
 					)
 					if err != nil {
 						panic(err)

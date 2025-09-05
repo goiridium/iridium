@@ -6,6 +6,8 @@ import (
 	"github.com/asosick/iridium-icons/icon"
 
 	"github.com/asosick/iridium/bootstrap"
+	"github.com/asosick/iridium/bootstrap/resolvers"
+	"github.com/asosick/iridium/bootstrap/views"
 	"github.com/asosick/iridium/core/action"
 	iridiumContext "github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/form"
@@ -59,7 +61,7 @@ func (fp *FormPage[T]) RegisterRoutes(mux wrapper.Mux) {
 	networkForm.RegisterRoutes[T](&fp.Form, mux)
 	mux.HandleFunc(
 		fp.Slug, func(w http.ResponseWriter, r *http.Request) {
-			comp, err := bootstrap.ResolveToComponent(w, r, bootstrap.FormPageResolver, bootstrap.PagePanelForm, fp)
+			comp, err := bootstrap.ResolveToComponent(w, r, resolvers.FormPageResolver, views.PagePanelForm, fp)
 			if err != nil {
 				http.Error(w, "Could not view page", 500)
 				return

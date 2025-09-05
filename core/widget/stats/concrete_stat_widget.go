@@ -5,6 +5,7 @@ import (
 	"github.com/asosick/iridium-icons/icon"
 
 	"github.com/asosick/iridium/bootstrap"
+	"github.com/asosick/iridium/bootstrap/views"
 	"github.com/asosick/iridium/core/util"
 	"github.com/asosick/iridium/core/widget"
 )
@@ -22,7 +23,7 @@ type ConcreteStat struct {
 }
 
 func (csw *ConcreteStatWidget) Component() templ.Component {
-	return util.UnwrapComponent(bootstrap.ResolveTypedView[ConcreteStatWidget](bootstrap.StatWidget, csw))
+	return util.UnwrapComponent(bootstrap.ResolveTypedView[ConcreteStatWidget](views.StatWidget, csw))
 }
 
 func (csw *ConcreteStatWidget) GetSlug() string {

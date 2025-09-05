@@ -2,7 +2,9 @@ package chart
 
 import (
 	"github.com/a-h/templ"
+
 	"github.com/asosick/iridium/bootstrap"
+	"github.com/asosick/iridium/bootstrap/views"
 	"github.com/asosick/iridium/core/util"
 	"github.com/asosick/iridium/core/widget"
 )
@@ -44,5 +46,5 @@ func (cw *ConcreteChartWidget) GetChartJSOptions() map[string]any {
 }
 
 func (cw *ConcreteChartWidget) Component() templ.Component {
-	return util.UnwrapComponent(bootstrap.ResolveTypedView[widget.ConcreteWidget](bootstrap.ChartWidget, cw))
+	return util.UnwrapComponent(bootstrap.ResolveTypedView[widget.ConcreteWidget](views.ChartWidget, cw))
 }
