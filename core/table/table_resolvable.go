@@ -1,6 +1,8 @@
 package table
 
 import (
+	"strings"
+
 	"github.com/asosick/iridium/core/action"
 	"github.com/asosick/iridium/core/collections"
 	"github.com/asosick/iridium/core/context"
@@ -8,7 +10,6 @@ import (
 	"github.com/asosick/iridium/core/table/column"
 	"github.com/asosick/iridium/core/table/filter"
 	"github.com/asosick/iridium/core/util"
-	"strings"
 )
 
 type ResolvableTable[M any] struct {
