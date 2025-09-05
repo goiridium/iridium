@@ -75,7 +75,7 @@ func WrapContent(next http.Handler, w http.ResponseWriter, r *http.Request, p *p
 			},
 		)
 
-		rootWithContent := layout.AppRoot(p, contentComponent)
+		rootWithContent := layout.AppRoot(p.Resolve(w, r), contentComponent)
 
 		if err := rootWithContent.Render(r.Context(), w); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)

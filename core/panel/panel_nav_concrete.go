@@ -2,14 +2,14 @@ package panel
 
 import "github.com/asosick/iridium/core/layout/navigation"
 
-func (a *Panel) CreateNavBar() *navigation.NavBar {
-	panelPrefix := a.GetPath()
+func (a *PanelConcrete) CreateNavBar() *navigation.NavBar {
+	panelPrefix := a.path
 
 	var navigationElements []navigation.INavigationGroup
-	for _, pg := range a.GetPages() {
+	for _, pg := range a.pages {
 		navigationElements = append(navigationElements, pg)
 	}
-	for _, resource := range a.GetResources() {
+	for _, resource := range a.resources {
 		navigationElements = append(navigationElements, resource)
 	}
 
