@@ -267,6 +267,4 @@ func init() {
 			return viewLayout.Menu(), nil
 		},
 	)
-	@bootstrap.ResolveToComponentSafe[menu.ResolvableMenu](ctx.w, ctx.r, bootstrap.MenuResolver, bootstrap.LayoutMenu, v)
-
 }

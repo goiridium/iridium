@@ -2,18 +2,19 @@ package main
 
 import (
 	"fmt"
-	"github.com/asosick/iridium/app"
+	"math/rand"
+	"net/http"
+	"time"
+
+	"gorm.io/driver/sqlite"
+	"gorm.io/gorm"
+
 	"github.com/asosick/iridium/app/iridium"
 	"github.com/asosick/iridium/app/models"
 	_ "github.com/asosick/iridium/bootstrap/auto"
 	"github.com/asosick/iridium/core"
 	"github.com/asosick/iridium/core/driver/database"
 	"github.com/asosick/iridium/core/registry"
-	"gorm.io/driver/sqlite"
-	"gorm.io/gorm"
-	"math/rand"
-	"net/http"
-	"time"
 )
 
 func main() {
@@ -24,51 +25,53 @@ func main() {
 		iridium.NewAdminPanel(mux),
 		iridium.NewAppPanel(mux),
 	).RegisterExternalPages(
-		app.NewLoginPage(),
+	// app.NewLoginPage(),
 	)
 
-	mux.HandleFunc("/events", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/event-stream; charset=utf-8")
-		w.Header().Set("Cache-Control", "no-cache, no-transform")
-		w.Header().Set("Connection", "keep-alive")
-		// Optional but helpful behind certain proxies/reverse proxies:
-		w.Header().Set("X-Accel-Buffering", "no")
-		// Set CORS only if you actually need cross-origin:
-		// w.Header().Set("Access-Control-Allow-Origin", "*")
+	mux.HandleFunc(
+		"/events", func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "text/event-stream; charset=utf-8")
+			w.Header().Set("Cache-Control", "no-cache, no-transform")
+			w.Header().Set("Connection", "keep-alive")
+			// Optional but helpful behind certain proxies/reverse proxies:
+			w.Header().Set("X-Accel-Buffering", "no")
+			// Set CORS only if you actually need cross-origin:
+			// w.Header().Set("Access-Control-Allow-Origin", "*")
 
-		flusher, ok := w.(http.Flusher)
-		if !ok {
-			http.Error(w, "Streaming unsupported", http.StatusInternalServerError)
-			return
-		}
-
-		// Let the browser know how long to wait before reconnect attempts.
-		// This line defines the retry interval for future automatic reconnects.
-		fmt.Fprint(w, "retry: 5000\n\n")
-		flusher.Flush()
-
-		// Initial connection event
-		fmt.Fprint(w, "data: {\"type\": \"connected\"}\n\n")
-		flusher.Flush()
-
-		ticker := time.NewTicker(1000 * time.Millisecond)
-		defer ticker.Stop()
-
-		for {
-			select {
-			case <-ticker.C:
-				value := rand.Intn(200)
-				date := time.Now().UTC().Format(time.RFC3339Nano)
-
-				// Each SSE event ends with an extra newline
-				fmt.Fprintf(w, "data: {\"date\": \"%s\", \"value\": %d}\n\n", date, value)
-				flusher.Flush()
-
-			case <-r.Context().Done():
+			flusher, ok := w.(http.Flusher)
+			if !ok {
+				http.Error(w, "Streaming unsupported", http.StatusInternalServerError)
 				return
 			}
-		}
-	})
+
+			// Let the browser know how long to wait before reconnect attempts.
+			// This line defines the retry interval for future automatic reconnects.
+			fmt.Fprint(w, "retry: 5000\n\n")
+			flusher.Flush()
+
+			// Initial connection event
+			fmt.Fprint(w, "data: {\"type\": \"connected\"}\n\n")
+			flusher.Flush()
+
+			ticker := time.NewTicker(1000 * time.Millisecond)
+			defer ticker.Stop()
+
+			for {
+				select {
+				case <-ticker.C:
+					value := rand.Intn(200)
+					date := time.Now().UTC().Format(time.RFC3339Nano)
+
+					// Each SSE event ends with an extra newline
+					fmt.Fprintf(w, "data: {\"date\": \"%s\", \"value\": %d}\n\n", date, value)
+					flusher.Flush()
+
+				case <-r.Context().Done():
+					return
+				}
+			}
+		},
+	)
 
 	core.InitAndServe(mux, iridiumRegistry)
 }

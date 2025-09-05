@@ -2,12 +2,12 @@ package form
 
 import (
 	"fmt"
-	"github.com/a-h/templ"
+	"net/http"
+
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/core/enum"
 	"github.com/asosick/iridium/core/form"
 	"github.com/asosick/iridium/network/wrapper"
-	"net/http"
 )
 
 func RunRoute[T any](cf *form.ConcreteForm[T]) http.HandlerFunc {
@@ -46,15 +46,6 @@ func RunActionCallback[T any](cf *form.ConcreteForm[T]) http.HandlerFunc {
 			}
 		}
 	}
-}
-
-func Component[T any](cf *form.ConcreteForm[T], w http.ResponseWriter, r *http.Request) templ.Component {
-	comp, err := bootstrap.ResolveToComponent(w, r, bootstrap.FormResolver, bootstrap.FormViewBase, *cf)
-	if err != nil {
-		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-		return templ.NopComponent
-	}
-	return comp
 }
 
 func RegisterRoutes[T any](fp *form.ConcreteForm[T], mux wrapper.Mux) {
