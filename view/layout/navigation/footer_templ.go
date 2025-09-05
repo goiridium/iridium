@@ -9,6 +9,7 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 import "github.com/asosick/iridium/view/layout"
+import componentLayout "github.com/asosick/iridium/view/components/layout"
 
 func NavSideBarFooter() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
@@ -31,20 +32,15 @@ func NavSideBarFooter() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<footer><div id=\"sidebar-profile\" class=\"popover\" x-data=\"{show: false}\"><button @click=\"show = !show\" type=\"button\" aria-expanded=\"false\" class=\"btn-ghost p-2 h-12 w-full flex items-center justify-start\"><img src=\"/static/assets/img/profile.png\" class=\"rounded-lg shrink-0 size-8\"><div class=\"grid flex-1 text-left text-sm leading-tight\"><span class=\"truncate font-medium\">August Sosick</span> <span class=\"truncate text-xs\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<footer>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var2 string
-		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs("@asosick")
-		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/layout/navigation/footer.templ`, Line: 17, Col: 63}
-		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
+		templ_7745c5c3_Err = componentLayout.Menu().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</span></div><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m7 15 5 5 5-5\"></path> <path d=\"m7 9 5-5 5 5\"></path></svg></button><div id=\"sidebar-profile-popover\" data-popover=\"\" :aria-hidden=\"!show\" data-side=\"top\" class=\"w-[271px] md:w-[239px]\"><div class=\"grid gap-4\"><header class=\"grid gap-1.5\"><h2 class=\"font-semibold\">Welcome to Iridium</h2><p class=\"text-muted-foreground text-sm\">Hello There!</p></header><footer class=\"grid gap-2\"><a href=\"https://github.com/sponsors/hunvreus\" class=\"btn-sm\" target=\"_blank\">Sponsor me on GitHub</a> <a href=\"https://x.com/hunvreus\" class=\"btn-sm-outline\" target=\"_blank\">Follow me on X</a></footer></div></div></div></footer>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</footer>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -68,9 +64,9 @@ func NavTopBarFooter() templ.Component {
 			}()
 		}
 		ctx = templ.InitializeContext(ctx)
-		templ_7745c5c3_Var3 := templ.GetChildren(ctx)
-		if templ_7745c5c3_Var3 == nil {
-			templ_7745c5c3_Var3 = templ.NopComponent
+		templ_7745c5c3_Var2 := templ.GetChildren(ctx)
+		if templ_7745c5c3_Var2 == nil {
+			templ_7745c5c3_Var2 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
 		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<footer>")

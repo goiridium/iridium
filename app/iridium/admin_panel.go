@@ -35,12 +35,3 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 		SetThemePath("./static/theme.css").
 		AuthMiddleware()
 }
-
-// func Resource[T any](r resource.Resource[T]) resource.Resource[T] {
-//	network.SetupResourceRoutes(r, mux)
-//	return r
-// }
-//
-// func Page[T any](p page.Page[T]) page.Page[T] {
-//
-// }
