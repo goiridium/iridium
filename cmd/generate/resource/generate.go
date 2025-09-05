@@ -339,11 +339,4 @@ func Filter(name string) *filter.Filter {
 func TabFilter(name string) *filter.Filter {
 	return filters.NewTabFilter(name)
 }
-
-func init() {
-	typed.RegisterTableResolvers[{{.QualifiedTypeName}}]()
-	typed.RegisterFormResolvers[{{.QualifiedTypeName}}]()
-	typed.RegisterFormPageResolver[{{.QualifiedTypeName}}]()
-	typed.RegisterTablePageResolver[{{.QualifiedTypeName}}]()
-}
 `

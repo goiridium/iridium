@@ -7,6 +7,7 @@ import (
 
 	"github.com/asosick/iridium-icons/icon"
 
+	"github.com/asosick/iridium/bootstrap/batch"
 	"github.com/asosick/iridium/core/action"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/driver"
@@ -34,7 +35,9 @@ type BaseResource[T any] struct {
 }
 
 func NewResource[T any](name string) *BaseResource[T] {
+	batch.RegisterFormResolvers[T]()
 	slug := "/" + strings.ToLower(strings.ReplaceAll(name, " ", "-"))
+
 	return &BaseResource[T]{
 		name: name,
 		slug: slug,
@@ -105,13 +108,11 @@ func (r *BaseResource[T]) HasOneSearchableField() bool {
 }
 
 func (r *BaseResource[T]) Pages(pages ...page.IPanelPageResolvable) *BaseResource[T] {
-
 	r.pages = pages
 	return r
 }
 
 func (r *BaseResource[T]) NewResourceFormPage(name string, operation enum.FormOperation, slug string, resolveSlug func(r *http.Request) (string, error), action func(ctx context.FormSubmitContext[T], data url.Values), dataCallback func(ctx context.FormSubmitContext[T]) url.Values) *form2.FormPage[T] {
-	// Todo - this is an array of pointers, so this is causing all the posts to be /edit. We either need to copy this or do something else.
 	formCopy := r.form.Copy()
 	for _, f := range formCopy.FieldsArr {
 		f.ISetFormRoute(resolveSlug)
