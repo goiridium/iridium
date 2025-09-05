@@ -1,6 +1,13 @@
 package menu
 
 import (
+	"net/http"
+
+	"github.com/a-h/templ"
+
+	"github.com/asosick/iridium/bootstrap"
+	"github.com/asosick/iridium/bootstrap/resolvers"
+	"github.com/asosick/iridium/bootstrap/views"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/util"
 )
@@ -10,7 +17,7 @@ type MenuResolvable struct {
 	MenuActions []*MenuActionResolvable
 }
 
-func NewResolvableMenu() *MenuResolvable {
+func NewMenuResolvable() *MenuResolvable {
 	return &MenuResolvable{}
 }
 
@@ -39,4 +46,8 @@ func (rm *MenuResolvable) TitleFn(fn func(ctx *context.ActionContext) string) *M
 func (rm *MenuResolvable) Actions(actions ...*MenuActionResolvable) *MenuResolvable {
 	rm.MenuActions = actions
 	return rm
+}
+
+func (rm *MenuResolvable) ResolveToComponent(w http.ResponseWriter, r *http.Request) templ.Component {
+	return bootstrap.ResolveToComponentSafe[*MenuResolvable](w, r, resolvers.MenuResolver, views.LayoutMenu, rm)
 }

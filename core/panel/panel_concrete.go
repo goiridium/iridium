@@ -1,0 +1,31 @@
+package panel
+
+import (
+	"net/http"
+
+	"github.com/a-h/templ"
+
+	"github.com/asosick/iridium/core/page"
+	"github.com/asosick/iridium/core/resource"
+	"github.com/asosick/iridium/core/widget"
+	"github.com/asosick/iridium/network/wrapper"
+)
+
+type PanelConcrete struct {
+	id                  string
+	path                string
+	resources           map[string]resource.INavigableResource
+	pages               map[string]page.IPanelPageResolvable
+	widgets             []widget.IWidgetResolvable
+	themePath           string
+	navStyle            NavigationStyle
+	middleWare          []func(next http.Handler) http.Handler
+	authMiddleware      []func(next http.Handler) http.Handler
+	baseMux             *http.ServeMux
+	PanelMux            wrapper.IMux
+	HeaderComponentsArr []templ.Component
+}
+
+func (p *PanelConcrete) GetNavStyle() string {
+	return string(p.navStyle)
+}

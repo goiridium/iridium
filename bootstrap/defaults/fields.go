@@ -50,8 +50,13 @@ func fields() {
 	bootstrap.RegisterNamedResolver[menu.MenuResolvable](
 		resolvers.MenuResolver,
 		func(w http.ResponseWriter, r *http.Request, v menu.MenuResolvable) (bootstrap.Resolvable, error) {
-			ctx := iridiumContext.NewActionContext(r, w)
-			return v.Resolve(ctx), nil
+			return bootstrap.ResolvableFunc(
+				func(w http.ResponseWriter, r *http.Request) (any, error) {
+
+					ctx := iridiumContext.NewActionContext(r, w)
+					return v.Resolve(ctx), nil
+				},
+			), nil
 		},
 	)
 	bootstrap.RegisterNamedView[menu.MenuConcrete](

@@ -3,11 +3,17 @@ package panel
 import (
 	"net/http"
 
+	"github.com/a-h/templ"
+
 	"github.com/asosick/iridium/core/page"
 	"github.com/asosick/iridium/core/resource"
 	"github.com/asosick/iridium/core/widget"
 	"github.com/asosick/iridium/network/wrapper"
 )
+
+type Componentable interface {
+	ResolveToComponent(w http.ResponseWriter, r *http.Request) templ.Component
+}
 
 type NavigationStyle string
 
@@ -19,17 +25,18 @@ const (
 )
 
 type Panel struct {
-	id             string
-	path           string
-	resources      map[string]resource.INavigableResource
-	pages          map[string]page.IPanelPageResolvable
-	widgets        []widget.IWidgetResolvable
-	themePath      string
-	navStyle       NavigationStyle
-	middleWare     []func(next http.Handler) http.Handler
-	authMiddleware []func(next http.Handler) http.Handler
-	baseMux        *http.ServeMux
-	PanelMux       wrapper.IMux
+	id                  string
+	path                string
+	resources           map[string]resource.INavigableResource
+	pages               map[string]page.IPanelPageResolvable
+	widgets             []widget.IWidgetResolvable
+	themePath           string
+	navStyle            NavigationStyle
+	middleWare          []func(next http.Handler) http.Handler
+	authMiddleware      []func(next http.Handler) http.Handler
+	baseMux             *http.ServeMux
+	PanelMux            wrapper.IMux
+	HeaderComponentsArr []Componentable
 }
 
 func NewPanel(mux *http.ServeMux) *Panel {
@@ -38,6 +45,27 @@ func NewPanel(mux *http.ServeMux) *Panel {
 		pages:     make(map[string]page.IPanelPageResolvable),
 		path:      "/admin",
 		baseMux:   mux,
+	}
+}
+
+func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
+	headerTemplComponents := make([]templ.Component, 0)
+	for _, componentable := range a.HeaderComponentsArr {
+		headerTemplComponents = append(headerTemplComponents, componentable.ResolveToComponent(w, r))
+	}
+	return &PanelConcrete{
+		id:                  a.id,
+		path:                a.path,
+		resources:           a.resources,
+		pages:               a.pages,
+		widgets:             a.widgets,
+		themePath:           a.themePath,
+		navStyle:            a.navStyle,
+		middleWare:          a.middleWare,
+		authMiddleware:      a.authMiddleware,
+		baseMux:             a.baseMux,
+		PanelMux:            a.PanelMux,
+		HeaderComponentsArr: headerTemplComponents,
 	}
 }
 
@@ -90,6 +118,11 @@ func (a *Panel) SetThemePath(path string) *Panel {
 
 func (a *Panel) Widgets(widget ...widget.IWidgetResolvable) *Panel {
 	a.widgets = append(a.widgets, widget...)
+	return a
+}
+
+func (a *Panel) HeaderComponents(components ...Componentable) *Panel {
+	a.HeaderComponentsArr = components
 	return a
 }
 

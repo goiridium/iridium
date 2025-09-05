@@ -5,7 +5,7 @@ import "github.com/asosick/iridium/view/components/notification"
 import "github.com/asosick/iridium/view/components/modal"
 import "fmt"
 
-templ AppRoot(p *panel.Panel, content templ.Component) {
+templ AppRoot(p *panel.PanelConcrete, content templ.Component) {
 	@Root() {
 		<div
 			x-data={ Apline(p) }
@@ -33,7 +33,11 @@ templ AppRoot(p *panel.Panel, content templ.Component) {
 			@p.CreateNavBar().Component()
 			<main data-main>
 				<template x-if="sidebarSide === 'left' || sidebarSide === 'right' || (sidebarSide === 'top' && $store.pageDim.isMobile())">
-					@SideBarHeader()
+					@SideBarHeader(){
+					    for _, c := range p.HeaderComponentsArr {
+					        @c
+					    }
+					}
 				</template>
 				<div id="content" class="scroll-mt-14">
 					@content
@@ -45,7 +49,7 @@ templ AppRoot(p *panel.Panel, content templ.Component) {
 	}
 }
 
-func Apline(p *panel.Panel) string {
+func Apline(p *panel.PanelConcrete) string {
 	return fmt.Sprintf(`{
 		        // Default from server
 		        sideBarInitSide: '%s',
