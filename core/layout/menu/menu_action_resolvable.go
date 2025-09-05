@@ -5,31 +5,31 @@ import (
 	"github.com/asosick/iridium/core/context"
 )
 
-type ResolvableMenuAction struct {
-	Action     action.ResolvableAction[context.ActionContext]
-	SubActions []action.ResolvableAction[context.ActionContext]
+type MenuActionResolvable struct {
+	Action     action.ActionResolvable[context.ActionContext]
+	SubActions []action.ActionResolvable[context.ActionContext]
 }
 
-func (rma *ResolvableMenuAction) Resolve(context *context.ActionContext) *ConcreteMenuAction {
-	subActions := make([]action.IConcreteAction, 0)
+func (rma *MenuActionResolvable) Resolve(context *context.ActionContext) *MenuActionConcrete {
+	subActions := make([]action.IActionConcrete, 0)
 	for _, subAction := range rma.SubActions {
 		subActions = append(subActions, subAction.Resolve(context.Writer, context.Request))
 	}
-	return &ConcreteMenuAction{
+	return &MenuActionConcrete{
 		Action:     rma.Action.Resolve(context.Writer, context.Request),
 		SubActions: subActions,
 	}
 }
 
-func NewResolvableMenuAction(a action.ResolvableAction[context.ActionContext]) *ResolvableMenuAction {
-	return &ResolvableMenuAction{
+func NewResolvableMenuAction(a action.ActionResolvable[context.ActionContext]) *MenuActionResolvable {
+	return &MenuActionResolvable{
 		Action:     a,
-		SubActions: make([]action.ResolvableAction[context.ActionContext], 0),
+		SubActions: make([]action.ActionResolvable[context.ActionContext], 0),
 	}
 }
 
-func NewNestedResolvableMenuAction(action action.ResolvableAction[context.ActionContext], subActions ...action.ResolvableAction[context.ActionContext]) *ResolvableMenuAction {
-	return &ResolvableMenuAction{
+func NewNestedResolvableMenuAction(action action.ActionResolvable[context.ActionContext], subActions ...action.ActionResolvable[context.ActionContext]) *MenuActionResolvable {
+	return &MenuActionResolvable{
 		Action:     action,
 		SubActions: subActions,
 	}

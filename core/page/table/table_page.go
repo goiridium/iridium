@@ -19,11 +19,11 @@ import (
 )
 
 type TablePage[T any] struct {
-	page2.ResolvablePanelPage
-	Table table.ResolvableTable[T]
+	page2.PanelPageResolvable
+	Table table.TableResolvable[T]
 }
 
-func (fp *TablePage[T]) HeaderWidgets(widgets ...widget.IResolvableWidget) *TablePage[T] {
+func (fp *TablePage[T]) HeaderWidgets(widgets ...widget.IWidgetResolvable) *TablePage[T] {
 	fp.HeaderWidgetsArr = widgets
 	return fp
 }
@@ -40,8 +40,8 @@ func (fp *TablePage[T]) HeaderActions(actions ...action.IResolvableAction) *Tabl
 // How we resolve actions & widgets should change. Take a look at how to do this using the bootstrapper instead
 // of hardcoding it right into the page implementation. They should be decoupled since they are not related..
 
-func (fp *TablePage[T]) ResolveActions(w http.ResponseWriter, r *http.Request) []action.IConcreteAction {
-	var actions []action.IConcreteAction
+func (fp *TablePage[T]) ResolveActions(w http.ResponseWriter, r *http.Request) []action.IActionConcrete {
+	var actions []action.IActionConcrete
 	for _, a := range fp.HeaderActionsArr {
 		actions = append(actions, a.Resolve(w, r))
 	}
@@ -60,7 +60,7 @@ func (fp *TablePage[T]) GetHeaderActions() []action.IResolvableAction {
 	return fp.HeaderActionsArr
 }
 
-func (fp *TablePage[T]) RegisterRoutes(mux wrapper.Mux) {
+func (fp *TablePage[T]) RegisterRoutes(mux wrapper.IMux) {
 	for _, a := range fp.HeaderActionsArr {
 		mux.HandleFunc(a.GetSlug(), a.HandleRegisterFunc)
 	}

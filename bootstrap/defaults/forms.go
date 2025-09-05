@@ -12,7 +12,7 @@ import (
 func forms() {
 	bootstrap.RegisterNamedView(
 		views.FormViewBase, func(v form.FormInstance) (templ.Component, error) {
-			concreteForm := viewForm.NewConcreteForm(v)
+			concreteForm := viewForm.NewForm(v)
 			return concreteForm.Component(), nil
 		},
 	)

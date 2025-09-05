@@ -1,6 +1,6 @@
 package page
 
-type Page interface {
+type IPage interface {
 	GetName() string
 	GetSlug() string
 }

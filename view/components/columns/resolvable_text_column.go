@@ -7,23 +7,23 @@ import (
 )
 
 type ResolvableTextColumn[M any] struct {
-	column.ResolvableColumn[M, string]
+	column.ColumnResolvable[M, string]
 }
 
-//func (tc *ResolvableTextColumn[M]) State(state any) *ResolvableTextColumn[M] {
-//	util.SetFieldValue(&tc.ResolvableColumn.Cell.State, state)
+// func (tc *ResolvableTextColumn[M]) State(state any) *ResolvableTextColumn[M] {
+//	util.SetFieldValue(&tc.ColumnResolvable.Cell.State, state)
 //	return tc
-//}
+// }
 
 func NewTextColumn[M any](key string) *ResolvableTextColumn[M] {
 	return &ResolvableTextColumn[M]{
-		ResolvableColumn: *column.NewResolvableColumn[M, string](key),
+		ColumnResolvable: *column.NewResolvableColumn[M, string](key),
 	}
 }
 
-func (tc *ResolvableTextColumn[M]) Resolve(context *context.ColumnContext) column.Column {
+func (tc *ResolvableTextColumn[M]) Resolve(context *context.ColumnContext) column.IColumn {
 	return &TextColumn{
-		ConcreteColumn: tc.ResolvableColumn.Resolve(context),
+		ColumConcrete: tc.ColumnResolvable.Resolve(context),
 	}
 }
 

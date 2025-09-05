@@ -26,11 +26,11 @@ type BaseResource[T any] struct {
 	name          string
 	slug          string
 	icon          *icon.Icon
-	table         table.ResolvableTable[T]
-	form          form.ResolvableForm[T]
+	table         table.TableResolvable[T]
+	form          form.FormResolvable[T]
 	headerActions []action.IResolvableAction
-	pages         []page.IResolvablePanelPage
-	driver        driver.Driver[T]
+	pages         []page.IPanelPageResolvable
+	driver        driver.IDriver[T]
 }
 
 func NewResource[T any](name string) *BaseResource[T] {
@@ -42,12 +42,12 @@ func NewResource[T any](name string) *BaseResource[T] {
 			NavName: name,
 			NavSlug: slug,
 		},
-		pages: make([]page.IResolvablePanelPage, 0),
+		pages: make([]page.IPanelPageResolvable, 0),
 	}
 }
 
-func (r *BaseResource[T]) GetNavSubPages() []navigation.NavigationElement {
-	navigationElements := make([]navigation.NavigationElement, 0)
+func (r *BaseResource[T]) GetNavSubPages() []navigation.INavigationElement {
+	navigationElements := make([]navigation.INavigationElement, 0)
 	for _, p := range r.pages {
 		if p.IsVisible() {
 			navigationElements = append(navigationElements, p)
@@ -55,18 +55,18 @@ func (r *BaseResource[T]) GetNavSubPages() []navigation.NavigationElement {
 	}
 	return navigationElements
 }
-func (r *BaseResource[T]) GetSubPages() []page.IResolvablePanelPage {
+func (r *BaseResource[T]) GetSubPages() []page.IPanelPageResolvable {
 	return r.pages
 }
 
 func (r *BaseResource[T]) GetName() string                              { return r.name }
 func (r *BaseResource[T]) GetSlug() string                              { return r.slug }
 func (r *BaseResource[T]) GetIcon() *icon.Icon                          { return r.icon }
-func (r *BaseResource[T]) GetTable() table.ResolvableTable[T]           { return r.table }
-func (r *BaseResource[T]) GetForm() form.ResolvableForm[T]              { return r.form }
+func (r *BaseResource[T]) GetTable() table.TableResolvable[T]           { return r.table }
+func (r *BaseResource[T]) GetForm() form.FormResolvable[T]              { return r.form }
 func (r *BaseResource[T]) GetHeaderActions() []action.IResolvableAction { return r.headerActions }
 
-func (r *BaseResource[T]) Table(table table.ResolvableTable[T]) *BaseResource[T] {
+func (r *BaseResource[T]) Table(table table.TableResolvable[T]) *BaseResource[T] {
 	if r.driver == nil {
 		logger.Assert("ModelDriver is not initialized for resource when creating table.")
 	}
@@ -75,7 +75,7 @@ func (r *BaseResource[T]) Table(table table.ResolvableTable[T]) *BaseResource[T]
 	return r
 }
 
-func (r *BaseResource[T]) Form(form form.ResolvableForm[T]) *BaseResource[T] {
+func (r *BaseResource[T]) Form(form form.FormResolvable[T]) *BaseResource[T] {
 	r.form = form
 	return r
 }
@@ -104,7 +104,7 @@ func (r *BaseResource[T]) HasOneSearchableField() bool {
 	return true
 }
 
-func (r *BaseResource[T]) Pages(pages ...page.IResolvablePanelPage) *BaseResource[T] {
+func (r *BaseResource[T]) Pages(pages ...page.IPanelPageResolvable) *BaseResource[T] {
 
 	r.pages = pages
 	return r
@@ -117,7 +117,7 @@ func (r *BaseResource[T]) NewResourceFormPage(name string, operation enum.FormOp
 		f.ISetFormRoute(resolveSlug)
 	}
 	return &form2.FormPage[T]{
-		ResolvablePanelPage: page.ResolvablePanelPage{
+		PanelPageResolvable: page.PanelPageResolvable{
 			BasePage: page.BasePage{
 				Name: name,
 				Slug: slug,
@@ -140,7 +140,7 @@ func (r *BaseResource[T]) NewResourceFormPage(name string, operation enum.FormOp
 
 func (r *BaseResource[T]) NewResourceListPage(name string, slug string) *table2.TablePage[T] {
 	return &table2.TablePage[T]{
-		ResolvablePanelPage: page.ResolvablePanelPage{
+		PanelPageResolvable: page.PanelPageResolvable{
 			BasePage: page.BasePage{
 				Name: name,
 				Slug: slug,
@@ -155,24 +155,24 @@ func (r *BaseResource[T]) NewResourceListPage(name string, slug string) *table2.
 	}
 }
 
-func (r *BaseResource[T]) Driver(driver driver.Driver[T]) *BaseResource[T] {
+func (r *BaseResource[T]) Driver(driver driver.IDriver[T]) *BaseResource[T] {
 	r.driver = driver
 	return r
 }
 
-func (r *BaseResource[T]) GetDriver() driver.Driver[T] {
+func (r *BaseResource[T]) GetDriver() driver.IDriver[T] {
 	return r.driver
 }
 
-func (r *BaseResource[T]) ResolveActions(w http.ResponseWriter, req *http.Request) []action.IConcreteAction {
-	var actions []action.IConcreteAction
+func (r *BaseResource[T]) ResolveActions(w http.ResponseWriter, req *http.Request) []action.IActionConcrete {
+	var actions []action.IActionConcrete
 	for _, a := range r.headerActions {
 		actions = append(actions, a.Resolve(w, req))
 	}
 	return actions
 }
 
-func (r *BaseResource[T]) RegisterRoutes(mux wrapper.Mux) {
+func (r *BaseResource[T]) RegisterRoutes(mux wrapper.IMux) {
 	for _, a := range r.GetHeaderActions() {
 		route := a.GetSlug()
 		mux.HandleFunc(route, a.HandleRegisterFunc)

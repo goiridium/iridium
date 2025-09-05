@@ -12,12 +12,12 @@ import "github.com/asosick/iridium/core/field/components"
 import "github.com/asosick/iridium/view/components/fields/util"
 
 type Input struct {
-	components.ConcreteInput
+	components.InputConcrete
 }
 
-func NewInput(i components.ConcreteInput) *Input {
+func NewInput(i components.InputConcrete) *Input {
 	return &Input{
-		ConcreteInput: i,
+		InputConcrete: i,
 	}
 }
 

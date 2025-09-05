@@ -12,43 +12,43 @@ import (
 	"github.com/asosick/iridium/network/wrapper"
 )
 
-type IResolvablePanelPage interface {
-	navigation.NavigationGroup
+type IPanelPageResolvable interface {
+	navigation.INavigationGroup
 	GetHeaderActions() []action.IResolvableAction
-	GetHeaderWidgets() []widget.IResolvableWidget
-	RegisterRoutes(mux wrapper.Mux)
+	GetHeaderWidgets() []widget.IWidgetResolvable
+	RegisterRoutes(mux wrapper.IMux)
 }
 
-type ResolvablePanelPage struct {
+type PanelPageResolvable struct {
 	BasePage
 	Navigable
 	TitleStr           util.Resolvable[iridiumContext.PanelPageContext, string]
 	NavigationIcon     *icon.Icon
-	SubPagesArr        []ResolvablePanelPage
+	SubPagesArr        []PanelPageResolvable
 	DescriptionStr     util.Resolvable[iridiumContext.PanelPageContext, string]
 	HasBreadCrumbsBool util.Resolvable[iridiumContext.PanelPageContext, bool]
 	HeaderActionsArr   []action.IResolvableAction
 	IconObj            util.Resolvable[iridiumContext.PanelPageContext, *icon.Icon]
-	HeaderWidgetsArr   []widget.IResolvableWidget
+	HeaderWidgetsArr   []widget.IWidgetResolvable
 }
 
-func (p *ResolvablePanelPage) Resolve(ctx *iridiumContext.PanelPageContext) ConcretePanelPage {
-	var actions []action.IConcreteAction
+func (p *PanelPageResolvable) Resolve(ctx *iridiumContext.PanelPageContext) PanelPageConcrete {
+	var actions []action.IActionConcrete
 	for _, a := range p.HeaderActionsArr {
 		actions = append(actions, a.Resolve(ctx.Writer, ctx.Request))
 	}
-	var widgets []widget.IConcreteWidget
+	var widgets []widget.IWidgetConcrete
 	widgetCtx := iridiumContext.NewWidgetContext(ctx.Request, ctx.Writer)
 	for _, wid := range p.HeaderWidgetsArr {
 		widgets = append(widgets, wid.Resolve(widgetCtx))
 	}
 
-	var subPages []ConcretePanelPage
+	var subPages []PanelPageConcrete
 	for _, p := range p.SubPagesArr {
 		subPages = append(subPages, p.Resolve(ctx))
 	}
 
-	return ConcretePanelPage{
+	return PanelPageConcrete{
 		BasePage:           p.BasePage,
 		Navigable:          p.Navigable,
 		TitleStr:           p.TitleStr.Get(ctx),
@@ -60,8 +60,8 @@ func (p *ResolvablePanelPage) Resolve(ctx *iridiumContext.PanelPageContext) Conc
 	}
 }
 
-func NewBasePanelPage(name string, slug string, i *icon.Icon) *ResolvablePanelPage {
-	return &ResolvablePanelPage{
+func NewBasePanelPage(name string, slug string, i *icon.Icon) *PanelPageResolvable {
+	return &PanelPageResolvable{
 		BasePage: BasePage{
 			Name: name,
 			Slug: slug,
@@ -76,19 +76,19 @@ func NewBasePanelPage(name string, slug string, i *icon.Icon) *ResolvablePanelPa
 	}
 }
 
-func (p *ResolvablePanelPage) GetWidgets() []widget.IResolvableWidget {
+func (p *PanelPageResolvable) GetWidgets() []widget.IWidgetResolvable {
 	return p.HeaderWidgetsArr
 }
 
-func (p *ResolvablePanelPage) GetHeaderWidgets() []widget.IResolvableWidget {
+func (p *PanelPageResolvable) GetHeaderWidgets() []widget.IWidgetResolvable {
 	return p.HeaderWidgetsArr
 }
 
 // Todo - remove when sidebar is updated
-func (p *ResolvablePanelPage) GetIcon() *icon.Icon {
+func (p *PanelPageResolvable) GetIcon() *icon.Icon {
 	return icons.Angry
 }
 
-func (p *ResolvablePanelPage) GetHeaderActions() []action.IResolvableAction {
+func (p *PanelPageResolvable) GetHeaderActions() []action.IResolvableAction {
 	return p.HeaderActionsArr
 }

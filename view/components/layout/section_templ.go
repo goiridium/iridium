@@ -11,7 +11,7 @@ import templruntime "github.com/a-h/templ/runtime"
 import "github.com/asosick/iridium/core/field/layout"
 
 type Section struct {
-	layout.ConcreteSection
+	layout.SectionConcrete
 	Description string
 
 	// When true, header/description render on the left, content on the right with a vertical divider.
@@ -22,9 +22,9 @@ type Section struct {
 	Action templ.Component
 }
 
-func NewSection(u layout.ConcreteSection) *Section {
+func NewSection(u layout.SectionConcrete) *Section {
 	return &Section{
-		ConcreteSection: u,
+		SectionConcrete: u,
 		Aside:           false,
 		Description:     "My description",
 	}

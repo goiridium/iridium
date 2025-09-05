@@ -10,7 +10,7 @@ import (
 	"github.com/asosick/iridium/network/wrapper"
 )
 
-func RunAction[T any](a *action.ResolvableAction[T]) http.HandlerFunc {
+func RunAction[T any](a *action.ActionResolvable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		component, err := bootstrap.ResolveToComponent(w, r, resolvers.ActionResolver, views.ActionView, a)
 		if err != nil {
@@ -23,6 +23,6 @@ func RunAction[T any](a *action.ResolvableAction[T]) http.HandlerFunc {
 	}
 }
 
-func RegisterRoutes[T any](a *action.ResolvableAction[T], mux wrapper.Mux) {
+func RegisterRoutes[T any](a *action.ActionResolvable[T], mux wrapper.IMux) {
 	mux.Handle(a.GetSlug(), RunAction(a))
 }

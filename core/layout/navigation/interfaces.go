@@ -2,13 +2,13 @@ package navigation
 
 import "github.com/asosick/iridium-icons/icon"
 
-type NavigationGroup interface {
-	NavigationElement
+type INavigationGroup interface {
+	INavigationElement
 	GetNavGroup() string
-	GetNavSubPages() []NavigationElement
+	GetNavSubPages() []INavigationElement
 }
 
-type NavigationElement interface {
+type INavigationElement interface {
 	GetNavName() string
 	GetNavSlug() string
 	GetNavOrder() int

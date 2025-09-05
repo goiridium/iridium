@@ -5,7 +5,7 @@ import "github.com/asosick/iridium/core/layout/navigation"
 func (a *Panel) CreateNavBar() *navigation.NavBar {
 	panelPrefix := a.GetPath()
 
-	var navigationElements []navigation.NavigationGroup
+	var navigationElements []navigation.INavigationGroup
 	for _, pg := range a.GetPages() {
 		navigationElements = append(navigationElements, pg)
 	}

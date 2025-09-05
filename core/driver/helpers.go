@@ -5,7 +5,7 @@ import (
 	"net/http"
 )
 
-func GetModelFromRequest[T any](r *http.Request, driver Driver[T]) (*T, error) {
+func GetModelFromRequest[T any](r *http.Request, driver IDriver[T]) (*T, error) {
 	id := r.PathValue("id")
 	if id == "" {
 		return nil, errors.New("id not found in query params")

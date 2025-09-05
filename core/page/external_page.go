@@ -2,9 +2,9 @@ package page
 
 import "github.com/asosick/iridium/network/wrapper"
 
-type ExternalPage interface {
-	Page
-	RegisterRoutes(mux wrapper.Mux)
+type IExternalPage interface {
+	IPage
+	RegisterRoutes(mux wrapper.IMux)
 }
 
 type BaseExternalPage struct {

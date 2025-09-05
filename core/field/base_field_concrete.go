@@ -4,7 +4,7 @@ import (
 	"github.com/a-h/templ"
 )
 
-type BaseConcreteField struct {
+type BaseFieldConcrete struct {
 	NameStr              string
 	RequiredBool         bool
 	ValueArr             []string
@@ -17,8 +17,8 @@ type BaseConcreteField struct {
 	AttributesMap        templ.Attributes
 }
 
-func NewBaseConcreteField(name string) *BaseConcreteField {
-	return &BaseConcreteField{
+func NewBaseFieldConcrete(name string) *BaseFieldConcrete {
+	return &BaseFieldConcrete{
 		NameStr:         name,
 		ValueArr:        []string{},
 		DefaultValueArr: []string{},
@@ -27,18 +27,18 @@ func NewBaseConcreteField(name string) *BaseConcreteField {
 	}
 }
 
-func (bf *BaseConcreteField) Component() templ.Component {
+func (bf *BaseFieldConcrete) Component() templ.Component {
 	return templ.NopComponent
 }
 
-func (bf *BaseConcreteField) GetColumnSpan() map[string]int {
+func (bf *BaseFieldConcrete) GetColumnSpan() map[string]int {
 	if bf.ColumnSpanMap == nil {
 		return map[string]int{}
 	}
 	return bf.ColumnSpanMap
 }
 
-func (bf *BaseConcreteField) ColumnSpan(spans interface{}) *BaseConcreteField {
+func (bf *BaseFieldConcrete) ColumnSpan(spans interface{}) *BaseFieldConcrete {
 	switch v := spans.(type) {
 	case int:
 		// If an integer is passed, set it for all breakpoints
@@ -50,54 +50,54 @@ func (bf *BaseConcreteField) ColumnSpan(spans interface{}) *BaseConcreteField {
 	return bf
 }
 
-func (bf *BaseConcreteField) GetDefaultValue() []string {
+func (bf *BaseFieldConcrete) GetDefaultValue() []string {
 	return bf.DefaultValueArr
 }
 
-func (bf *BaseConcreteField) IsDisabled() bool {
+func (bf *BaseFieldConcrete) IsDisabled() bool {
 	return bf.DisabledBool
 }
 
-func (bf *BaseConcreteField) GetLabel() string {
+func (bf *BaseFieldConcrete) GetLabel() string {
 	return bf.LabelStr
 }
 
-func (bf *BaseConcreteField) GetName() string {
+func (bf *BaseFieldConcrete) GetName() string {
 	return bf.NameStr
 }
 
-func (bf *BaseConcreteField) GetValue() []string {
+func (bf *BaseFieldConcrete) GetValue() []string {
 	return bf.ValueArr
 }
 
-func (bf *BaseConcreteField) GetAttributes() templ.Attributes {
+func (bf *BaseFieldConcrete) GetAttributes() templ.Attributes {
 	return bf.AttributesMap
 }
 
-func (bf *BaseConcreteField) SetName(name string) *BaseConcreteField {
+func (bf *BaseFieldConcrete) SetName(name string) *BaseFieldConcrete {
 	bf.NameStr = name
 	return bf
 }
 
-func (bf *BaseConcreteField) SetDefaultValue(defaultValue []string) *BaseConcreteField {
+func (bf *BaseFieldConcrete) SetDefaultValue(defaultValue []string) *BaseFieldConcrete {
 	bf.DefaultValueArr = defaultValue
 	return bf
 }
 
-func (bf *BaseConcreteField) SetDisabled(disabled bool) *BaseConcreteField {
+func (bf *BaseFieldConcrete) SetDisabled(disabled bool) *BaseFieldConcrete {
 	bf.DisabledBool = disabled
 	return bf
 }
 
-func (bf *BaseConcreteField) HasFailedValidation() bool {
+func (bf *BaseFieldConcrete) HasFailedValidation() bool {
 	return bf.FailedValidationBool
 }
 
-func (bf *BaseConcreteField) GetValidationMessage() string {
+func (bf *BaseFieldConcrete) GetValidationMessage() string {
 	return bf.ValidationMessageStr
 }
 
-func (bf *BaseConcreteField) GetSingleValue() string {
+func (bf *BaseFieldConcrete) GetSingleValue() string {
 	if len(bf.ValueArr) > 0 {
 		return bf.ValueArr[0]
 	}

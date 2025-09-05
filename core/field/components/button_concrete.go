@@ -12,8 +12,8 @@ import (
 	"strings"
 )
 
-type Button struct {
-	field.BaseConcreteField
+type ButtonConcrete struct {
+	field.BaseFieldConcrete
 	Style ButtonStyle
 	Size  ButtonSize
 	Icon  *icon.Icon
@@ -44,9 +44,9 @@ func (size ButtonSize) String() string {
 	return string(size)
 }
 
-func NewButton(name string) *Button {
-	return &Button{
-		BaseConcreteField: field.BaseConcreteField{
+func NewButton(name string) *ButtonConcrete {
+	return &ButtonConcrete{
+		BaseFieldConcrete: field.BaseFieldConcrete{
 			NameStr:  name,
 			LabelStr: name,
 		},
@@ -55,37 +55,37 @@ func NewButton(name string) *Button {
 	}
 }
 
-func (b *Button) SetLabel(m string) *Button {
+func (b *ButtonConcrete) SetLabel(m string) *ButtonConcrete {
 	b.LabelStr = m
 	return b
 }
 
-func (b *Button) SetIcon(i *icon.Icon) *Button {
+func (b *ButtonConcrete) SetIcon(i *icon.Icon) *ButtonConcrete {
 	b.Icon = i
 	return b
 }
 
-func (b *Button) SetStyle(s ButtonStyle) *Button {
+func (b *ButtonConcrete) SetStyle(s ButtonStyle) *ButtonConcrete {
 	b.Style = s
 	return b
 }
 
-func (b *Button) IconButton() *Button {
+func (b *ButtonConcrete) IconButton() *ButtonConcrete {
 	b.LabelStr = ""
 	return b
 }
 
-func (b *Button) SetSize(size ButtonSize) *Button {
+func (b *ButtonConcrete) SetSize(size ButtonSize) *ButtonConcrete {
 	b.Size = size
 	return b
 }
 
-func (b *Button) SetValue(value string) *Button {
+func (b *ButtonConcrete) SetValue(value string) *ButtonConcrete {
 	b.ValueArr = []string{value}
 	return b
 }
 
-func (b *Button) GetCSSStyle() string {
+func (b *ButtonConcrete) GetCSSStyle() string {
 	sb := strings.Builder{}
 	sb.WriteString("btn")
 	if b.Size != "" {
@@ -98,16 +98,16 @@ func (b *Button) GetCSSStyle() string {
 }
 
 // Override
-func (b *Button) ColumnSpan(spans interface{}) *Button {
-	b.BaseConcreteField.ColumnSpan(spans)
+func (b *ButtonConcrete) ColumnSpan(spans interface{}) *ButtonConcrete {
+	b.BaseFieldConcrete.ColumnSpan(spans)
 	return b
 }
 
-func (b *Button) SetAttributes(attributes map[string]any) *Button {
-	b.BaseConcreteField.AttributesMap = attributes
+func (b *ButtonConcrete) SetAttributes(attributes map[string]any) *ButtonConcrete {
+	b.BaseFieldConcrete.AttributesMap = attributes
 	return b
 }
 
-func (b *Button) Component() templ.Component {
-	return util.UnwrapComponent(bootstrap.ResolveTypedView[Button](views.Button, b))
+func (b *ButtonConcrete) Component() templ.Component {
+	return util.UnwrapComponent(bootstrap.ResolveTypedView[ButtonConcrete](views.Button, b))
 }

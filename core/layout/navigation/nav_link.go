@@ -16,7 +16,7 @@ type NavLink struct {
 	Icon  *icon.Icon
 }
 
-func NewNavLink(prefix string, navEle NavigationElement) *NavLink {
+func NewNavLink(prefix string, navEle INavigationElement) *NavLink {
 	return &NavLink{
 		Order: navEle.GetNavOrder(),
 		Name:  navEle.GetNavName(),

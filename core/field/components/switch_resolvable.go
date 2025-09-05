@@ -1,4 +1,4 @@
 package components
 
-type ResolvableSwitch struct {
+type SwitchResolvable struct {
 }

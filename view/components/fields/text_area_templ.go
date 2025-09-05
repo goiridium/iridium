@@ -11,12 +11,12 @@ import templruntime "github.com/a-h/templ/runtime"
 import "github.com/asosick/iridium/core/field/components"
 
 type TextArea struct {
-	components.ConcreteTextArea
+	components.TextAreaConcrete
 }
 
-func NewTextArea(c components.ConcreteTextArea) *TextArea {
+func NewTextArea(c components.TextAreaConcrete) *TextArea {
 	return &TextArea{
-		ConcreteTextArea: c,
+		TextAreaConcrete: c,
 	}
 }
 

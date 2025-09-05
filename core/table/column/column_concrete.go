@@ -2,11 +2,12 @@ package column
 
 import (
 	"github.com/a-h/templ"
-	"github.com/asosick/iridium/core/context"
 	"gorm.io/gorm"
+
+	"github.com/asosick/iridium/core/context"
 )
 
-type Column interface {
+type IColumn interface {
 	GetKey() string
 	GetLabel() string
 	GetSortable() bool
@@ -18,7 +19,7 @@ type Column interface {
 	Component(value string) templ.Component
 }
 
-type ConcreteColumn struct {
+type ColumConcrete struct {
 	Key            string
 	LabelStr       string
 	SortableBool   bool
@@ -29,8 +30,8 @@ type ConcreteColumn struct {
 	AttributesMap  templ.Attributes
 }
 
-func NewColumn(key string) *ConcreteColumn {
-	return &ConcreteColumn{
+func NewColumn(key string) *ColumConcrete {
+	return &ColumConcrete{
 		Key:            key,
 		LabelStr:       key,
 		SortableBool:   true,
@@ -45,34 +46,34 @@ func NewColumn(key string) *ConcreteColumn {
 	}
 }
 
-func (bc *ConcreteColumn) GetKey() string {
+func (bc *ColumConcrete) GetKey() string {
 	return bc.Key
 }
 
-func (bc *ConcreteColumn) GetLabel() string {
+func (bc *ColumConcrete) GetLabel() string {
 	return bc.LabelStr
 }
 
-func (bc *ConcreteColumn) GetSortable() bool {
+func (bc *ColumConcrete) GetSortable() bool {
 	return bc.SortableBool
 }
 
-func (bc *ConcreteColumn) GetSearchable() bool {
+func (bc *ColumConcrete) GetSearchable() bool {
 	return bc.SearchableBool
 }
 
-func (bc *ConcreteColumn) GetWidth() string {
+func (bc *ColumConcrete) GetWidth() string {
 	return bc.WidthStr
 }
 
-func (bc *ConcreteColumn) GetAttributes() templ.Attributes {
+func (bc *ColumConcrete) GetAttributes() templ.Attributes {
 	return bc.AttributesMap
 }
 
-func (bc *ConcreteColumn) GetSearchQuery() func(query *gorm.DB, ctx context.ColumnSearchQueryContext) {
+func (bc *ColumConcrete) GetSearchQuery() func(query *gorm.DB, ctx context.ColumnSearchQueryContext) {
 	return bc.SearchQueryFn
 }
 
-func (bc *ConcreteColumn) GetSortQuery() func(query *gorm.DB, ctx context.ColumnSortQueryContext) {
+func (bc *ColumConcrete) GetSortQuery() func(query *gorm.DB, ctx context.ColumnSortQueryContext) {
 	return bc.SortQueryFn
 }

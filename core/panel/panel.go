@@ -21,21 +21,21 @@ const (
 type Panel struct {
 	id             string
 	path           string
-	resources      map[string]resource.ResourceInterface
-	pages          map[string]page.IResolvablePanelPage
-	widgets        []widget.IResolvableWidget
+	resources      map[string]resource.INavigableResource
+	pages          map[string]page.IPanelPageResolvable
+	widgets        []widget.IWidgetResolvable
 	themePath      string
 	navStyle       NavigationStyle
 	middleWare     []func(next http.Handler) http.Handler
 	authMiddleware []func(next http.Handler) http.Handler
 	baseMux        *http.ServeMux
-	PanelMux       wrapper.Mux
+	PanelMux       wrapper.IMux
 }
 
 func NewPanel(mux *http.ServeMux) *Panel {
 	return &Panel{
-		resources: make(map[string]resource.ResourceInterface),
-		pages:     make(map[string]page.IResolvablePanelPage),
+		resources: make(map[string]resource.INavigableResource),
+		pages:     make(map[string]page.IPanelPageResolvable),
 		path:      "/admin",
 		baseMux:   mux,
 	}
@@ -54,14 +54,14 @@ func (a *Panel) Path(path string) *Panel {
 	return a
 }
 
-func (a *Panel) Resource(resource ...resource.ResourceInterface) *Panel {
+func (a *Panel) Resource(resource ...resource.INavigableResource) *Panel {
 	for _, r := range resource {
 		a.resources[r.GetNavSlug()] = r
 	}
 	return a
 }
 
-func (a *Panel) Pages(page ...page.IResolvablePanelPage) *Panel {
+func (a *Panel) Pages(page ...page.IPanelPageResolvable) *Panel {
 	for _, p := range page {
 		a.pages[p.GetNavSlug()] = p
 	}
@@ -88,7 +88,7 @@ func (a *Panel) SetThemePath(path string) *Panel {
 	return a
 }
 
-func (a *Panel) Widgets(widget ...widget.IResolvableWidget) *Panel {
+func (a *Panel) Widgets(widget ...widget.IWidgetResolvable) *Panel {
 	a.widgets = append(a.widgets, widget...)
 	return a
 }
@@ -102,16 +102,16 @@ func (a *Panel) GetPath() string {
 	return a.path
 }
 
-func (a *Panel) GetResources() []resource.ResourceInterface {
-	var resourceCallBack []resource.ResourceInterface
+func (a *Panel) GetResources() []resource.INavigableResource {
+	var resourceCallBack []resource.INavigableResource
 	for _, r := range a.resources {
 		resourceCallBack = append(resourceCallBack, r)
 	}
 	return resourceCallBack
 }
 
-func (a *Panel) GetPages() []page.IResolvablePanelPage {
-	var pages []page.IResolvablePanelPage
+func (a *Panel) GetPages() []page.IPanelPageResolvable {
+	var pages []page.IPanelPageResolvable
 	for _, p := range a.pages {
 		pages = append(pages, p)
 	}
@@ -148,7 +148,7 @@ func (a *Panel) GetAuthMiddleware() []func(next http.Handler) http.Handler {
 	return a.authMiddleware
 }
 
-func (a *Panel) generatePanelMux() wrapper.Mux {
+func (a *Panel) generatePanelMux() wrapper.IMux {
 	if a.PanelMux != nil {
 		return a.PanelMux
 	}
@@ -166,6 +166,6 @@ func (a *Panel) RegisterRoutes() {
 	a.RegisterWidgets()
 }
 
-func (a *Panel) GetPanelMux() wrapper.Mux {
+func (a *Panel) GetPanelMux() wrapper.IMux {
 	return a.generatePanelMux()
 }

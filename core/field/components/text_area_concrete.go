@@ -9,14 +9,14 @@ import (
 	"github.com/asosick/iridium/core/util"
 )
 
-type ConcreteTextArea struct {
-	field.BaseConcreteFormField
+type TextAreaConcrete struct {
+	field.BaseFormFieldConcrete
 }
 
-func NewConcreteTextArea() *ConcreteTextArea {
-	return &ConcreteTextArea{
-		BaseConcreteFormField: field.BaseConcreteFormField{
-			BaseConcreteField: field.BaseConcreteField{
+func NewTextAreaConcrete() *TextAreaConcrete {
+	return &TextAreaConcrete{
+		BaseFormFieldConcrete: field.BaseFormFieldConcrete{
+			BaseFieldConcrete: field.BaseFieldConcrete{
 				NameStr: "date-time",
 			},
 		},
@@ -24,6 +24,6 @@ func NewConcreteTextArea() *ConcreteTextArea {
 }
 
 // Setters
-func (cr *ConcreteTextArea) Component() templ.Component {
-	return util.UnwrapComponent(bootstrap.ResolveTypedView[ConcreteTextArea](views.TextArea, cr))
+func (cr *TextAreaConcrete) Component() templ.Component {
+	return util.UnwrapComponent(bootstrap.ResolveTypedView[TextAreaConcrete](views.TextArea, cr))
 }

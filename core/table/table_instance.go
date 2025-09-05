@@ -10,12 +10,12 @@ import (
 	"github.com/asosick/iridium/network/request"
 )
 
-type InstanceTable struct {
-	Schema  ConcreteTable
+type TableInstance struct {
+	Schema  TableConcrete
 	Options request.TableRequest
 	Data    driver.ListQueryResult
 }
 
-func (it *InstanceTable) Component() templ.Component {
-	return util.UnwrapComponent(bootstrap.ResolveTypedView[InstanceTable](views.TableViewBase, it))
+func (it *TableInstance) Component() templ.Component {
+	return util.UnwrapComponent(bootstrap.ResolveTypedView[TableInstance](views.TableViewBase, it))
 }

@@ -10,8 +10,8 @@ import (
 )
 
 func actions() {
-	bootstrap.RegisterNamedView[*action.ConcreteAction](
-		views.ActionView, func(v *action.ConcreteAction) (templ.Component, error) {
+	bootstrap.RegisterNamedView[*action.ActionConcrete](
+		views.ActionView, func(v *action.ActionConcrete) (templ.Component, error) {
 			return actionView.NewAction(*v).Component(), nil
 		},
 	)

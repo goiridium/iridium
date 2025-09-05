@@ -5,7 +5,7 @@ import (
 	"github.com/asosick/iridium/network/wrapper"
 )
 
-func SetupResourceRoutes[T any](resource resource.Resource[T], mux wrapper.Mux) resource.Resource[T] {
+func SetupResourceRoutes[T any](resource resource.IResource[T], mux wrapper.IMux) resource.IResource[T] {
 	for _, action := range resource.GetHeaderActions() {
 		route := action.GetSlug()
 		mux.HandleFunc(route, action.HandleRegisterFunc)

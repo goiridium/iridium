@@ -7,40 +7,40 @@ import (
 )
 
 // Resolvable
-type ResolvableField[Context any] interface {
+type IFieldResolvable[Context any] interface {
 	GetKey() string
 	Validate(context *Context) (bool, []string, string)
 	IGetDefaultValue() []string
 }
 
-type ResolvableFormField[Context any] interface {
-	ResolvableFormFieldHooks[Context]
-	CopiableField[Context]
-	ResolvableField[Context]
-	Resolve(context *Context) FormField
+type IFormFieldResolvable[Context any] interface {
+	IFormFieldHooksResolvable[Context]
+	ICopiableField[Context]
+	IFieldResolvable[Context]
+	Resolve(context *Context) IFormField
 	ISetFormRoute(fn func(r *http.Request) (string, error))
 	ISetPrefixKey(prefix string)
 }
 
-type ResolvableFormFieldHooks[Context any] interface {
+type IFormFieldHooksResolvable[Context any] interface {
 	GetAfterStateHydrated() func(state []string, ctx *Context) ([]string, error)
 	GetAfterStateUpdated() func(state []string, ctx *Context) ([]string, error)
 	// GetAfterStateDehydrated() func(state []string, ctx *Context) ([]string, error)
 }
 
-type ResolvableFormFieldLayout[Context any] interface {
-	ResolvableFormField[Context]
-	GetFields() []ResolvableFormField[Context]
+type IFormFieldLayoutResolvable[Context any] interface {
+	IFormFieldResolvable[Context]
+	GetFields() []IFormFieldResolvable[Context]
 }
 
 // Concrete
 
-type Field interface {
+type IField interface {
 	Component() templ.Component
 	GetColumnSpan() map[string]int
 	GetDefaultValue() []string // And this one for getting the value
-	SetDefaultValue(defaultValue []string) *BaseConcreteField
-	SetDisabled(disabled bool) *BaseConcreteField
+	SetDefaultValue(defaultValue []string) *BaseFieldConcrete
+	SetDisabled(disabled bool) *BaseFieldConcrete
 	IsDisabled() bool
 	GetLabel() string
 	GetName() string
@@ -50,13 +50,13 @@ type Field interface {
 	GetAttributes() templ.Attributes
 }
 
-type FormField interface {
-	Field
+type IFormField interface {
+	IField
 	GetDebounceRate() string
 	IsLive() bool
 }
 
 // Other
-type CopiableField[Context any] interface {
-	Copy() ResolvableFormField[Context]
+type ICopiableField[Context any] interface {
+	Copy() IFormFieldResolvable[Context]
 }

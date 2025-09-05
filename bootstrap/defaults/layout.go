@@ -10,13 +10,13 @@ import (
 )
 
 func layout() {
-	bootstrap.RegisterNamedView[layout2.ConcreteGrid](
-		views.Grid, func(u layout2.ConcreteGrid) (templ.Component, error) {
+	bootstrap.RegisterNamedView[layout2.GridConcrete](
+		views.Grid, func(u layout2.GridConcrete) (templ.Component, error) {
 			return viewLayout.NewGrid(u).Component(), nil
 		},
 	)
-	bootstrap.RegisterNamedView[layout2.ConcreteSection](
-		views.Section, func(u layout2.ConcreteSection) (templ.Component, error) {
+	bootstrap.RegisterNamedView[layout2.SectionConcrete](
+		views.Section, func(u layout2.SectionConcrete) (templ.Component, error) {
 			return viewLayout.NewSection(u).Component(), nil
 		},
 	)

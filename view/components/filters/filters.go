@@ -9,13 +9,15 @@ import (
 
 func NewFilter(name string) *filter.Filter {
 	return &filter.Filter{
-		Field: components.NewConcreteInput(name).
+		Field: components.NewInputConcrete(name).
 			SetLabel("Filter").
 			SetInline(true).
-			SetAttributes(map[string]any{
-				"x-model": "filters." + name,
-				"@change": "setFilter('" + name + "', $event.target.value)",
-			}),
+			SetAttributes(
+				map[string]any{
+					"x-model": "filters." + name,
+					"@change": "setFilter('" + name + "', $event.target.value)",
+				},
+			),
 		QueryFn: func(query *gorm.DB, ctx filter.FilterQueryContext) {
 			defaultQuery(query, ctx)
 		},
@@ -25,14 +27,18 @@ func NewFilter(name string) *filter.Filter {
 func NewSelectFilter(name string) *filter.Filter {
 	return &filter.Filter{
 		Field: fields.NewSelect(name).
-			Options(map[string]string{
-				"joe":   "Joe",
-				"larry": "Larry",
-			}).
-			SetAttributes(map[string]any{
-				"x-model": "filters." + name,
-				"@change": "setFilter('" + name + "', $event.target.value)",
-			}),
+			Options(
+				map[string]string{
+					"joe":   "Joe",
+					"larry": "Larry",
+				},
+			).
+			SetAttributes(
+				map[string]any{
+					"x-model": "filters." + name,
+					"@change": "setFilter('" + name + "', $event.target.value)",
+				},
+			),
 		QueryFn: func(query *gorm.DB, ctx filter.FilterQueryContext) {
 			defaultQuery(query, ctx)
 		},
@@ -43,14 +49,18 @@ func NewTabFilter(name string) *filter.Filter {
 	return &filter.Filter{
 		Field: fields.NewTabButton(name).
 			SetLabel("Filter").
-			SetOptions(map[string]string{
-				"joe":   "Jane",
-				"larry": "Michael",
-			}).
-			SetAttributes(map[string]any{
-				"x-model":  "filters." + name,
-				"x-effect": "setFilter('" + name + "', value)",
-			}),
+			SetOptions(
+				map[string]string{
+					"joe":   "Jane",
+					"larry": "Michael",
+				},
+			).
+			SetAttributes(
+				map[string]any{
+					"x-model":  "filters." + name,
+					"x-effect": "setFilter('" + name + "', value)",
+				},
+			),
 		QueryFn: func(query *gorm.DB, ctx filter.FilterQueryContext) {
 			defaultQuery(query, ctx)
 		},

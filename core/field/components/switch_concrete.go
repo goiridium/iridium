@@ -1,4 +1,4 @@
 package components
 
-type ConcreteSwitch struct {
+type SwitchConcrete struct {
 }

@@ -7,9 +7,9 @@ import (
 	"github.com/asosick/iridium/core/table/filter"
 )
 
-type Driver[T any] interface {
+type IDriver[T any] interface {
 	// QueryFn operations
-	ListQuery(columns collections.OrderedMap[string, column.Column], filters collections.OrderedMap[string, filter.Filters], ctx *context.ColumnContext) (*ListQueryResult, error)
+	ListQuery(columns collections.OrderedMap[string, column.IColumn], filters collections.OrderedMap[string, filter.IFilters], ctx *context.ColumnContext) (*ListQueryResult, error)
 	FindByID(id string) (*T, error)
 	FindByIDRaw(id string) (map[string][]string, error)
 
@@ -23,7 +23,7 @@ type Driver[T any] interface {
 	GetSchema() map[string]FieldDefinition
 	ValidateData(data map[string]interface{}) error
 
-	// Driver metadata
+	// IDriver metadata
 	GetName() string
 	GetType() DriverType
 }

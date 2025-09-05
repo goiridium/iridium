@@ -7,12 +7,12 @@ import (
 )
 
 type TextColumn struct {
-	column.ConcreteColumn
+	column.ColumConcrete
 }
 
 func NewConcreteTextColumn(key string) *TextColumn {
 	return &TextColumn{
-		ConcreteColumn: *column.NewColumn(key),
+		ColumConcrete: *column.NewColumn(key),
 	}
 }
 

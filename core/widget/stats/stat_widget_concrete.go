@@ -10,8 +10,8 @@ import (
 	"github.com/asosick/iridium/core/widget"
 )
 
-type ConcreteStatWidget struct {
-	widget.ConcreteWidget
+type StatWidgetConcrete struct {
+	widget.WidgetConcrete
 	Stats []ConcreteStat
 }
 
@@ -22,10 +22,10 @@ type ConcreteStat struct {
 	Icon        *icon.Icon
 }
 
-func (csw *ConcreteStatWidget) Component() templ.Component {
-	return util.UnwrapComponent(bootstrap.ResolveTypedView[ConcreteStatWidget](views.StatWidget, csw))
+func (csw *StatWidgetConcrete) Component() templ.Component {
+	return util.UnwrapComponent(bootstrap.ResolveTypedView[StatWidgetConcrete](views.StatWidget, csw))
 }
 
-func (csw *ConcreteStatWidget) GetSlug() string {
+func (csw *StatWidgetConcrete) GetSlug() string {
 	return csw.Slug
 }

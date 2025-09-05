@@ -12,7 +12,7 @@ import (
 	"github.com/asosick/iridium/network/wrapper"
 )
 
-func HandleTableRows[T any](t table.ResolvableTable[T]) http.HandlerFunc {
+func HandleTableRows[T any](t table.TableResolvable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
@@ -25,10 +25,10 @@ func HandleTableRows[T any](t table.ResolvableTable[T]) http.HandlerFunc {
 	}
 }
 
-// Getting close. Fic this bugs and push the resoltuon. Table route shhow be handled separately than view.
+// Getting close. Fic this bugs and push the resoltuon. ITable route shhow be handled separately than view.
 // Make the view page actually handle the `list call, by place that where it loads the table and the surrounding shit in that page itself, not next to the other routes!
 
-func HandleTableData[T any](t table.ResolvableTable[T]) http.HandlerFunc {
+func HandleTableData[T any](t table.TableResolvable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		comp, err := bootstrap.ResolveToComponent(w, r, resolvers.TableResolverList, views.TableViewData, t)
@@ -41,7 +41,7 @@ func HandleTableData[T any](t table.ResolvableTable[T]) http.HandlerFunc {
 	}
 }
 
-func HandleTable[T any](t table.ResolvableTable[T]) http.HandlerFunc {
+func HandleTable[T any](t table.TableResolvable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
@@ -55,7 +55,7 @@ func HandleTable[T any](t table.ResolvableTable[T]) http.HandlerFunc {
 	}
 }
 
-func Component[T any](t table.ResolvableTable[T], w http.ResponseWriter, r *http.Request) templ.Component {
+func Component[T any](t table.TableResolvable[T], w http.ResponseWriter, r *http.Request) templ.Component {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
 	comp, err := bootstrap.ResolveToComponent(w, r, resolvers.TableResolverList, views.TableViewBase, t)
@@ -67,7 +67,7 @@ func Component[T any](t table.ResolvableTable[T], w http.ResponseWriter, r *http
 	return comp
 }
 
-func RegisterRoutes[T any](t table.ResolvableTable[T], mux wrapper.Mux) {
+func RegisterRoutes[T any](t table.TableResolvable[T], mux wrapper.IMux) {
 	mux.Handle(t.Slug+"/table", HandleTable(t))
 	mux.Handle(t.Slug+"/table/data", HandleTableData(t))
 	mux.Handle(t.Slug+"/table/row", HandleTableRows(t))

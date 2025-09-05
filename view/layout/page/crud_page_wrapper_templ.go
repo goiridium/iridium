@@ -11,7 +11,7 @@ import templruntime "github.com/a-h/templ/runtime"
 import "github.com/asosick/iridium/core/page"
 
 type CRUDPageWrapper struct {
-	page.ConcretePanelPage
+	page.PanelPageConcrete
 }
 
 func (cpw *CRUDPageWrapper) Component() templ.Component {

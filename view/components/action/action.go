@@ -3,11 +3,11 @@ package action
 import "github.com/asosick/iridium/core/action"
 
 type Action struct {
-	action.ConcreteAction
+	action.ActionConcrete
 }
 
-func NewAction(concreteAction action.ConcreteAction) *Action {
+func NewAction(concreteAction action.ActionConcrete) *Action {
 	return &Action{
-		ConcreteAction: concreteAction,
+		ActionConcrete: concreteAction,
 	}
 }

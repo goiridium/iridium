@@ -16,15 +16,15 @@ import (
 )
 
 func RegisterWidgetResolvers[T any]() {
-	bootstrap.RegisterNamedResolver[table2.ResolvableTableWidget[T]](
+	bootstrap.RegisterNamedResolver[table2.TableWidgetResolvable[T]](
 		resolvers.TableWidgetResolver,
-		func(w http.ResponseWriter, r *http.Request, v table2.ResolvableTableWidget[T]) (bootstrap.Resolvable, error) {
+		func(w http.ResponseWriter, r *http.Request, v table2.TableWidgetResolvable[T]) (bootstrap.Resolvable, error) {
 			return bootstrap.ResolvableFunc(
 				func(w http.ResponseWriter, r *http.Request) (any, error) {
 					RegisterTableResolvers[T]()
 					ctx := iridiumContext.NewWidgetContext(r, w)
 
-					comp, err := bootstrap.ResolveToConcrete[table.ResolvableTable[T], table.InstanceTable](
+					comp, err := bootstrap.ResolveToConcrete[table.TableResolvable[T], table.TableInstance](
 						w, r,
 						resolvers.TableResolverList, v.Table,
 					)

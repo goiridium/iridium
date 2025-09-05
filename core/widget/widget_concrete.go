@@ -1,47 +1,47 @@
 package widget
 
-type ConcreteWidget struct {
+type WidgetConcrete struct {
 	Slug     string
 	Name     string
 	LazyLoad bool
 	Hidden   bool
 }
 
-func NewConcreteWidget(slug string) *ConcreteWidget {
-	return &ConcreteWidget{
+func NewConcreteWidget(slug string) *WidgetConcrete {
+	return &WidgetConcrete{
 		Slug: slug,
 	}
 }
 
 // Getters
-func (cw *ConcreteWidget) GetSlug() string {
+func (cw *WidgetConcrete) GetSlug() string {
 	return cw.Slug
 }
 
-func (cw *ConcreteWidget) GetName() string {
+func (cw *WidgetConcrete) GetName() string {
 	return cw.Name
 }
 
-func (cw *ConcreteWidget) IsLazyLoad() bool {
+func (cw *WidgetConcrete) IsLazyLoad() bool {
 	return cw.LazyLoad
 }
 
-func (cw *ConcreteWidget) IsHidden() bool {
+func (cw *WidgetConcrete) IsHidden() bool {
 	return cw.Hidden
 }
 
 // Setters
-func (cw *ConcreteWidget) SetName(name string) *ConcreteWidget {
+func (cw *WidgetConcrete) SetName(name string) *WidgetConcrete {
 	cw.Name = name
 	return cw
 }
 
-func (cw *ConcreteWidget) SetLazyLoad(lazyLoad bool) *ConcreteWidget {
+func (cw *WidgetConcrete) SetLazyLoad(lazyLoad bool) *WidgetConcrete {
 	cw.LazyLoad = lazyLoad
 	return cw
 }
 
-func (cw *ConcreteWidget) SetHidden(hidden bool) *ConcreteWidget {
+func (cw *WidgetConcrete) SetHidden(hidden bool) *WidgetConcrete {
 	cw.Hidden = hidden
 	return cw
 }

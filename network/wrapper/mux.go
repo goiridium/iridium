@@ -5,7 +5,7 @@ import (
 	"net/http"
 )
 
-type Mux interface {
+type IMux interface {
 	HandleFunc(pattern string, handler func(w http.ResponseWriter, r *http.Request))
 	Handle(pattern string, handler http.Handler)
 }

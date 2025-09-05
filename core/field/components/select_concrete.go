@@ -1,4 +1,4 @@
 package components
 
-type ConcreteSelect struct {
+type SelectConcrete struct {
 }

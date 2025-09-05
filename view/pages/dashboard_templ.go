@@ -16,16 +16,16 @@ import "github.com/asosick/iridium/network/wrapper"
 import "net/http"
 
 type DashboardPage struct {
-	page.ResolvablePanelPage
+	page.PanelPageResolvable
 }
 
 func NewDashboardPage() *DashboardPage {
 	return &DashboardPage{
-		ResolvablePanelPage: *page.NewBasePanelPage("Dashboard", "/", icons.House),
+		PanelPageResolvable: *page.NewBasePanelPage("Dashboard", "/", icons.House),
 	}
 }
 
-func (gp *DashboardPage) RegisterRoutes(mux wrapper.Mux) {
+func (gp *DashboardPage) RegisterRoutes(mux wrapper.IMux) {
 	// for _, w := range gp.HeaderWidgetsArr {
 	//	w.RegisterRoutes(mux)
 	// }

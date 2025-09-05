@@ -12,53 +12,53 @@ import (
 	"github.com/asosick/iridium/core/util"
 )
 
-type ResolvableTable[M any] struct {
+type TableResolvable[M any] struct {
 	Slug               string
-	ColumnsMap         *collections.OrderedMap[string, IResolvableColumn[M]]
+	ColumnsMap         *collections.OrderedMap[string, IColumnResolvable[M]]
 	BulkActionsArr     []action.IResolvableAction
 	ActionsArr         []action.IResolvableAction
 	Sort               []Sort
-	FiltersMap         *collections.OrderedMap[string, filter.Filters]
+	FiltersMap         *collections.OrderedMap[string, filter.IFilters]
 	PaginationOptions  PaginationOptions
 	PaginateBool       bool
 	InfiniteScrollBool util.Resolvable[context.ColumnContext, bool]
-	ModelDriver        driver.Driver[M]
+	ModelDriver        driver.IDriver[M]
 }
 
-func NewTable[M any](slug string) *ResolvableTable[M] {
+func NewTable[M any](slug string) *TableResolvable[M] {
 	if !strings.HasPrefix(slug, "/") {
 		slug = "/" + slug
 	}
-	return &ResolvableTable[M]{
+	return &TableResolvable[M]{
 		Slug:           slug,
-		ColumnsMap:     collections.NewOrderedMap[string, IResolvableColumn[M]](),
+		ColumnsMap:     collections.NewOrderedMap[string, IColumnResolvable[M]](),
 		BulkActionsArr: make([]action.IResolvableAction, 0),
 		ActionsArr:     make([]action.IResolvableAction, 0),
-		FiltersMap:     collections.NewOrderedMap[string, filter.Filters](),
+		FiltersMap:     collections.NewOrderedMap[string, filter.IFilters](),
 		Sort:           make([]Sort, 0),
 	}
 }
 
 // Setters
 
-func (rt *ResolvableTable[T]) Driver(driver driver.Driver[T]) *ResolvableTable[T] {
+func (rt *TableResolvable[T]) Driver(driver driver.IDriver[T]) *TableResolvable[T] {
 	rt.ModelDriver = driver
 	return rt
 }
 
-func (rt *ResolvableTable[M]) Columns(columns ...IResolvableColumn[M]) *ResolvableTable[M] {
+func (rt *TableResolvable[M]) Columns(columns ...IColumnResolvable[M]) *TableResolvable[M] {
 	for _, c := range columns {
 		rt.ColumnsMap.Set(c.GetKey(), c)
 	}
 	return rt
 }
 
-func (rt *ResolvableTable[M]) BulkActions(actions ...action.IResolvableAction) *ResolvableTable[M] {
+func (rt *TableResolvable[M]) BulkActions(actions ...action.IResolvableAction) *TableResolvable[M] {
 	rt.BulkActionsArr = actions
 	return rt
 }
 
-func (rt *ResolvableTable[M]) Actions(actions ...action.IResolvableAction) *ResolvableTable[M] {
+func (rt *TableResolvable[M]) Actions(actions ...action.IResolvableAction) *TableResolvable[M] {
 	for _, a := range actions {
 		a.ISetSlug(rt.Slug + "/action/" + a.GetName())
 	}
@@ -66,12 +66,12 @@ func (rt *ResolvableTable[M]) Actions(actions ...action.IResolvableAction) *Reso
 	return rt
 }
 
-func (rt *ResolvableTable[M]) InfiniteScroll() *ResolvableTable[M] {
+func (rt *TableResolvable[M]) InfiniteScroll() *TableResolvable[M] {
 	util.SetFieldValue(&rt.InfiniteScrollBool, true)
 	return rt
 }
 
-func (rt *ResolvableTable[M]) Filters(filters ...filter.Filters) *ResolvableTable[M] {
+func (rt *TableResolvable[M]) Filters(filters ...filter.IFilters) *TableResolvable[M] {
 	for _, f := range filters {
 		rt.FiltersMap.Set(f.GetField().GetName(), f)
 	}
@@ -80,7 +80,7 @@ func (rt *ResolvableTable[M]) Filters(filters ...filter.Filters) *ResolvableTabl
 
 // Getters
 
-func (rt *ResolvableTable[M]) GetColumnList(ctx context.ColumnContext) []string {
+func (rt *TableResolvable[M]) GetColumnList(ctx context.ColumnContext) []string {
 	var columnList = make([]string, 0)
 	for _, key := range rt.ColumnsMap.Keys() {
 		columnList = append(columnList, key)
@@ -88,26 +88,26 @@ func (rt *ResolvableTable[M]) GetColumnList(ctx context.ColumnContext) []string 
 	return columnList
 }
 
-func (rt *ResolvableTable[M]) GetColumns() *collections.OrderedMap[string, IResolvableColumn[M]] {
+func (rt *TableResolvable[M]) GetColumns() *collections.OrderedMap[string, IColumnResolvable[M]] {
 	return rt.ColumnsMap
 }
 
-func (rt *ResolvableTable[T]) GetBulkActions() []action.IResolvableAction {
+func (rt *TableResolvable[T]) GetBulkActions() []action.IResolvableAction {
 	return rt.BulkActionsArr
 }
 
-func (rt *ResolvableTable[T]) GetFilterList() []filter.Filters {
+func (rt *TableResolvable[T]) GetFilterList() []filter.IFilters {
 	return rt.FiltersMap.Values()
 }
 
-func (rt *ResolvableTable[T]) GetDriver() driver.Driver[T] {
+func (rt *TableResolvable[T]) GetDriver() driver.IDriver[T] {
 	return rt.ModelDriver
 }
 
 // Resolvers
 
-func (rt *ResolvableTable[M]) Resolve(context *context.ColumnContext) *ConcreteTable {
-	return &ConcreteTable{
+func (rt *TableResolvable[M]) Resolve(context *context.ColumnContext) *TableConcrete {
+	return &TableConcrete{
 		Slug:               rt.Slug,
 		ColumnsMap:         rt.resolveColumns(context),
 		BulkActionsArr:     rt.resolveBulkActions(context).Values(),
@@ -120,8 +120,8 @@ func (rt *ResolvableTable[M]) Resolve(context *context.ColumnContext) *ConcreteT
 	}
 }
 
-func (rt *ResolvableTable[M]) resolveColumns(c *context.ColumnContext) *collections.OrderedMap[string, column.Column] {
-	var columns = collections.NewOrderedMap[string, column.Column]()
+func (rt *TableResolvable[M]) resolveColumns(c *context.ColumnContext) *collections.OrderedMap[string, column.IColumn] {
+	var columns = collections.NewOrderedMap[string, column.IColumn]()
 	for _, pair := range rt.ColumnsMap.Items() {
 		if pair.Value.IsHidden(c) {
 			continue
@@ -131,24 +131,24 @@ func (rt *ResolvableTable[M]) resolveColumns(c *context.ColumnContext) *collecti
 	return columns
 }
 
-func (rt *ResolvableTable[M]) resolveBulkActions(c *context.ColumnContext) *collections.OrderedMap[string, action.IConcreteAction] {
-	var actions = collections.NewOrderedMap[string, action.IConcreteAction]()
+func (rt *TableResolvable[M]) resolveBulkActions(c *context.ColumnContext) *collections.OrderedMap[string, action.IActionConcrete] {
+	var actions = collections.NewOrderedMap[string, action.IActionConcrete]()
 	for _, a := range rt.BulkActionsArr {
 		actions.Set(a.GetName(), a.Resolve(c.Writer, c.Request))
 	}
 	return actions
 }
 
-func (rt *ResolvableTable[M]) resolveActions(c *context.ColumnContext) *collections.OrderedMap[string, action.IConcreteAction] {
-	var actions = collections.NewOrderedMap[string, action.IConcreteAction]()
+func (rt *TableResolvable[M]) resolveActions(c *context.ColumnContext) *collections.OrderedMap[string, action.IActionConcrete] {
+	var actions = collections.NewOrderedMap[string, action.IActionConcrete]()
 	for _, a := range rt.ActionsArr {
 		actions.Set(a.GetName(), a.Resolve(c.Writer, c.Request))
 	}
 	return actions
 }
 
-func (rt *ResolvableTable[T]) ResolveColumns(ctx *context.ColumnContext) *collections.OrderedMap[string, column.Column] {
-	var columns = collections.NewOrderedMap[string, column.Column]()
+func (rt *TableResolvable[T]) ResolveColumns(ctx *context.ColumnContext) *collections.OrderedMap[string, column.IColumn] {
+	var columns = collections.NewOrderedMap[string, column.IColumn]()
 	for _, pair := range rt.ColumnsMap.Items() {
 		columns.Set(pair.Key, pair.Value.Resolve(ctx))
 	}

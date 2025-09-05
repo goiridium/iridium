@@ -16,48 +16,48 @@ import (
 	"github.com/asosick/iridium/network/wrapper"
 )
 
-type ResolvableChartWidget struct {
-	widget.ResolvableWidget
+type ChartWidgetResolvable struct {
+	widget.WidgetResolvable
 	Type util.Resolvable[context.WidgetContext, string]
 	Data util.Resolvable[context.WidgetContext, map[string]any]
 }
 
-func NewResolvableChartWidget(slug string) *ResolvableChartWidget {
-	return &ResolvableChartWidget{
-		ResolvableWidget: *widget.NewResolvableWidget(slug),
+func NewResolvableChartWidget(slug string) *ChartWidgetResolvable {
+	return &ChartWidgetResolvable{
+		WidgetResolvable: *widget.NewResolvableWidget(slug),
 		Data:             util.Resolvable[context.WidgetContext, map[string]any]{StaticValue: map[string]any{}, IsStatic: true},
 	}
 }
 
 // Getters
-func (rw *ResolvableChartWidget) GetData(ctx *context.WidgetContext) map[string]any {
+func (rw *ChartWidgetResolvable) GetData(ctx *context.WidgetContext) map[string]any {
 	return rw.Data.Get(ctx)
 }
 
 // Setters
-func (rw *ResolvableChartWidget) SetData(data any) *ResolvableChartWidget {
+func (rw *ChartWidgetResolvable) SetData(data any) *ChartWidgetResolvable {
 	util.SetFieldValue(&rw.Data, data)
 	return rw
 }
 
-func (rw *ResolvableChartWidget) SetType(_type any) *ResolvableChartWidget {
+func (rw *ChartWidgetResolvable) SetType(_type any) *ChartWidgetResolvable {
 	util.SetFieldValue(&rw.Type, _type)
 	return rw
 }
 
-func (rw *ResolvableChartWidget) SetName(name any) *ResolvableChartWidget {
+func (rw *ChartWidgetResolvable) SetName(name any) *ChartWidgetResolvable {
 	util.SetFieldValue(&rw.Name, name)
 	return rw
 }
 
-func (rw *ResolvableChartWidget) Resolve(ctx *context.WidgetContext) widget.IConcreteWidget {
-	return &ConcreteChartWidget{
-		ConcreteWidget: *rw.ResolvableWidget.Resolve(ctx),
+func (rw *ChartWidgetResolvable) Resolve(ctx *context.WidgetContext) widget.IWidgetConcrete {
+	return &ChartWidgetConcrete{
+		WidgetConcrete: *rw.WidgetResolvable.Resolve(ctx),
 		Data:           rw.GetData(ctx),
 	}
 }
 
-func (rw *ResolvableChartWidget) RegisterRoutes(mux wrapper.Mux) {
+func (rw *ChartWidgetResolvable) RegisterRoutes(mux wrapper.IMux) {
 	str := fmt.Sprintf("%d", rand.Int())
 	mux.HandleFunc(
 		"/widget/"+rw.Slug+str, func(w http.ResponseWriter, r *http.Request) {
@@ -75,7 +75,7 @@ func (rw *ResolvableChartWidget) RegisterRoutes(mux wrapper.Mux) {
 	)
 }
 
-func (rw *ResolvableChartWidget) Component(w http.ResponseWriter, r *http.Request) templ.Component {
+func (rw *ChartWidgetResolvable) Component(w http.ResponseWriter, r *http.Request) templ.Component {
 	return util.UnwrapComponent(
 		bootstrap.ResolveToComponent(
 			w, r, resolvers.ChartWidgetResolver, views.ChartWidget, rw,

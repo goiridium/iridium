@@ -14,39 +14,39 @@ import (
 
 // Stat Card GroupStr
 
-type ResolvableStatsWidget struct {
-	widget.ResolvableWidget
+type StatWidgetResolvable struct {
+	widget.WidgetResolvable
 	Stats []ResolvableStat
 }
 
-func NewResolvableStatsWidget(slug string) *ResolvableStatsWidget {
-	return &ResolvableStatsWidget{
-		ResolvableWidget: *widget.NewResolvableWidget(slug),
+func NewResolvableStatsWidget(slug string) *StatWidgetResolvable {
+	return &StatWidgetResolvable{
+		WidgetResolvable: *widget.NewResolvableWidget(slug),
 	}
 }
 
-func (rsw *ResolvableStatsWidget) SetStats(stats ...ResolvableStat) *ResolvableStatsWidget {
+func (rsw *StatWidgetResolvable) SetStats(stats ...ResolvableStat) *StatWidgetResolvable {
 	rsw.Stats = stats
 	return rsw
 }
 
-func (rsw *ResolvableStatsWidget) Resolve(ctx *context.WidgetContext) widget.IConcreteWidget {
+func (rsw *StatWidgetResolvable) Resolve(ctx *context.WidgetContext) widget.IWidgetConcrete {
 	var stats = make([]ConcreteStat, 0)
 	for _, stat := range rsw.Stats {
 		stats = append(stats, *stat.Resolve(ctx))
 	}
 
-	return &ConcreteStatWidget{
-		ConcreteWidget: *rsw.ResolvableWidget.Resolve(ctx),
+	return &StatWidgetConcrete{
+		WidgetConcrete: *rsw.WidgetResolvable.Resolve(ctx),
 		Stats:          stats,
 	}
 }
 
-func (rsw *ResolvableStatsWidget) RegisterRoutes(mux wrapper.Mux) {
+func (rsw *StatWidgetResolvable) RegisterRoutes(mux wrapper.IMux) {
 
 }
 
-func (rsw *ResolvableStatsWidget) Component(w http.ResponseWriter, r *http.Request) templ.Component {
+func (rsw *StatWidgetResolvable) Component(w http.ResponseWriter, r *http.Request) templ.Component {
 	// return util.UnwrapComponent(bootstrap.ResolveToComponent(w, r, bootstrap.StatsWidgetResolver, bootstrap.StatsWidget, rsw))
 	return templ.NopComponent
 }

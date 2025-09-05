@@ -3,13 +3,13 @@ package fields
 import "github.com/asosick/iridium/core/field"
 
 type TabButton struct {
-	field.BaseConcreteField
+	field.BaseFieldConcrete
 	Options map[string]string
 }
 
 func NewTabButton(name string) *TabButton {
 	return &TabButton{
-		BaseConcreteField: field.BaseConcreteField{
+		BaseFieldConcrete: field.BaseFieldConcrete{
 			NameStr: name,
 		},
 	}
@@ -31,6 +31,6 @@ func (tb *TabButton) SetName(name string) *TabButton {
 }
 
 func (tb *TabButton) SetAttributes(attributes map[string]any) *TabButton {
-	tb.BaseConcreteField.AttributesMap = attributes
+	tb.BaseFieldConcrete.AttributesMap = attributes
 	return tb
 }

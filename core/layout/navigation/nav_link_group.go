@@ -22,7 +22,7 @@ type NavLinkGroup struct {
 	SubLinks []*NavLink
 }
 
-func NewNavLinkGroup(prefix string, navEle NavigationGroup) *NavLinkGroup {
+func NewNavLinkGroup(prefix string, navEle INavigationGroup) *NavLinkGroup {
 	subLinks := make([]*NavLink, 0)
 	for _, navEle := range navEle.GetNavSubPages() {
 		subLinks = append(subLinks, NewNavLink(prefix, navEle))

@@ -15,7 +15,7 @@ type FormTree[T any] struct {
 	Schema *FormRoot[context.FieldContext[T]]
 }
 
-func NewTreeForm[T any](fields ...field.ResolvableFormField[context.FieldContext[T]]) FormTree[T] {
+func NewTreeForm[T any](fields ...field.IFormFieldResolvable[context.FieldContext[T]]) FormTree[T] {
 	formTree := NewFormTree(fields)
 
 	return FormTree[T]{
@@ -27,11 +27,11 @@ func (f *FormTree[T]) GetSchema() *FormRoot[context.FieldContext[T]] {
 	return f.Schema
 }
 
-func (f *FormTree[T]) GetFlatSchema() map[string]field.ResolvableFormField[context.FieldContext[T]] {
+func (f *FormTree[T]) GetFlatSchema() map[string]field.IFormFieldResolvable[context.FieldContext[T]] {
 	return f.Schema.FlattenedPaths()
 }
 
-func (f *FormTree[T]) Resolve(model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation, fieldValidation *options.FieldValidation) []field.Field {
+func (f *FormTree[T]) Resolve(model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation, fieldValidation *options.FieldValidation) []field.IField {
 
 	return f.Schema.ResolveTree(
 		CreateContext(model, w, req, data, operation, fieldValidation),
@@ -143,7 +143,7 @@ func (f *FormTree[T]) Validate(model *T, w http.ResponseWriter, req *http.Reques
 
 // Todo - this requires reparsing the form twice. This can be fixed to be a single pass through instead of two.
 
-func (f *FormTree[T]) ResolveAndValidate(model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation) ([]field.Field, bool) {
+func (f *FormTree[T]) ResolveAndValidate(model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation) ([]field.IField, bool) {
 	fields := f.Resolve(model, w, req, data, operation, options.NewIncludeAllFieldValidation())
 	valid := f.Validate(model, w, req, data, operation)
 	return fields, valid

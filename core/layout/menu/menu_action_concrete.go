@@ -4,7 +4,7 @@ import (
 	"github.com/asosick/iridium/core/action"
 )
 
-type ConcreteMenuAction struct {
-	Action     action.IConcreteAction
-	SubActions []action.IConcreteAction
+type MenuActionConcrete struct {
+	Action     action.IActionConcrete
+	SubActions []action.IActionConcrete
 }
