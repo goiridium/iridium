@@ -5,6 +5,8 @@ import (
 )
 
 type MenuActionConcrete struct {
-	Action     action.IActionConcrete
-	SubActions []action.IActionConcrete
+	Action          action.IActionConcrete
+	SubActions      []action.IActionConcrete
+	TopSeparator    bool
+	BottomSeparator bool
 }
