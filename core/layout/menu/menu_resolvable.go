@@ -21,7 +21,7 @@ func NewMenuResolvable() *MenuResolvable {
 	return &MenuResolvable{}
 }
 
-func (rm *MenuResolvable) Resolve(ctx *context.ActionContext) *MenuConcrete {
+func (rm *MenuResolvable) ResolveToConcrete(ctx *context.ActionContext) *MenuConcrete {
 	concreteMenuActions := make([]*MenuActionConcrete, 0)
 	for _, action := range rm.MenuActions {
 		concreteMenuActions = append(concreteMenuActions, action.Resolve(ctx))

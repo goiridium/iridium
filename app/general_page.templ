@@ -3,7 +3,6 @@ package app
 import "github.com/asosick/iridium/view/components/fields"
 import "github.com/asosick/iridium/core/field/components"
 import "github.com/asosick/iridium/core/collections"
-import "github.com/asosick/iridium/view/components/layout"
 
 templ GeneralPageComponent() {
 	{{
@@ -18,6 +17,5 @@ templ GeneralPageComponent() {
 		@radio.Component()
 		@components.NewDateTimeConcrete().Component()
 		@components.NewTextAreaConcrete().Component()
-		@layout.Menu()
 	</div>
 }

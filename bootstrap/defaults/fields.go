@@ -54,14 +54,14 @@ func fields() {
 				func(w http.ResponseWriter, r *http.Request) (any, error) {
 
 					ctx := iridiumContext.NewActionContext(r, w)
-					return v.Resolve(ctx), nil
+					return v.ResolveToConcrete(ctx), nil
 				},
 			), nil
 		},
 	)
 	bootstrap.RegisterNamedView[menu.MenuConcrete](
 		views.LayoutMenu, func(u menu.MenuConcrete) (templ.Component, error) {
-			return viewLayout.Menu(), nil
+			return viewLayout.NewMenu(u).Component(), nil
 		},
 	)
 }
