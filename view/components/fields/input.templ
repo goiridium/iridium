@@ -54,7 +54,7 @@ templ inputLabel(i *Input) {
 			<span class="inline-flex items-center gap-1">
 				{ i.LabelStr }
 				if i.RequiredBool {
-                    @util.RequiredIcon()
+					@util.RequiredIcon()
 				}
 			</span>
 		</label>
@@ -90,8 +90,6 @@ templ inputField(i *Input) {
 		}
 	</div>
 }
-
-
 
 templ inputButton(i *Input) {
 	if i.ActionFn != nil {

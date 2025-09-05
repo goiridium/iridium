@@ -3,12 +3,11 @@ package navigation
 import coreNav "github.com/asosick/iridium/core/layout/navigation"
 
 templ NavLinkGroup(menu coreNav.NavLinkGroup) {
-  if menu.HasSubLinks() {
-    <li
-      data-sidebar-item
-      data-has-submenu
-      x-data={
-        "{ normalize(s){ return (s || '').replace(/\\/+$/, '') }, parentUrl: '" + menu.Link.URL + "', subUrls: [" +
+	if menu.HasSubLinks() {
+		<li
+			data-sidebar-item
+			data-has-submenu
+			x-data={ "{ normalize(s){ return (s || '').replace(/\\/+$/, '') }, parentUrl: '" + menu.Link.URL + "', subUrls: [" +
         (func() string {
           out := ""
           for i, l := range menu.SubLinks {
@@ -19,60 +18,58 @@ templ NavLinkGroup(menu coreNav.NavLinkGroup) {
           }
           return out
         })() +
-        "], isActive(url){ return this.normalize(this.$store.nav?.path || window.location.pathname) === this.normalize(url) }, hasActiveChild(){ const cur = this.normalize(this.$store.nav?.path || window.location.pathname); return this.subUrls.map(this.normalize).includes(cur) } }"
-      }
-      @mouseenter={"clearTimeout(closeTimer); openFlyout = '"+ menu.Link.Name +"'"}
-      @mouseleave="closeTimer = setTimeout(() => { openFlyout = null }, 200)"
-    >
-      <details data-sidebar-collapsible>
-        <summary
-          data-sidebar-link
-          data-has-chevron
-          class="flex items-center"
-          :data-has-active-child="hasActiveChild() ? 'true' : null"
-        >
-          if menu.Link.Icon != nil {
-            @menu.Link.Icon.Component()
-          }
-          <span data-sidebar-label>{ menu.Link.Name }</span>
-        </summary>
-        <ul data-sidebar-sublist>
-          for _, link := range menu.SubLinks {
-            @link.Component()
-          }
-        </ul>
-      </details>
-
-      <div
-        data-flyout
-        :class={"{ 'opacity-100 visible pointer-events-auto': openFlyout === '"+ menu.Link.Name +"' }"}
-        @mouseenter="clearTimeout(closeTimer)"
-        @mouseleave="openFlyout = null"
-      >
-        <ul data-flyout-list>
-          for _, link := range menu.SubLinks {
-            @link.Component()
-          }
-        </ul>
-      </div>
-    </li>
-  } else {
-    @menu.Link.Component()
-  }
+        "], isActive(url){ return this.normalize(this.$store.nav?.path || window.location.pathname) === this.normalize(url) }, hasActiveChild(){ const cur = this.normalize(this.$store.nav?.path || window.location.pathname); return this.subUrls.map(this.normalize).includes(cur) } }" }
+			@mouseenter={ "clearTimeout(closeTimer); openFlyout = '" + menu.Link.Name + "'" }
+			@mouseleave="closeTimer = setTimeout(() => { openFlyout = null }, 200)"
+		>
+			<details data-sidebar-collapsible>
+				<summary
+					data-sidebar-link
+					data-has-chevron
+					class="flex items-center"
+					:data-has-active-child="hasActiveChild() ? 'true' : null"
+				>
+					if menu.Link.Icon != nil {
+						@menu.Link.Icon.Component()
+					}
+					<span data-sidebar-label>{ menu.Link.Name }</span>
+				</summary>
+				<ul data-sidebar-sublist>
+					for _, link := range menu.SubLinks {
+						@link.Component()
+					}
+				</ul>
+			</details>
+			<div
+				data-flyout
+				:class={ "{ 'opacity-100 visible pointer-events-auto': openFlyout === '" + menu.Link.Name + "' }" }
+				@mouseenter="clearTimeout(closeTimer)"
+				@mouseleave="openFlyout = null"
+			>
+				<ul data-flyout-list>
+					for _, link := range menu.SubLinks {
+						@link.Component()
+					}
+				</ul>
+			</div>
+		</li>
+	} else {
+		@menu.Link.Component()
+	}
 }
 
 templ NavLink(config coreNav.NavLink) {
-  <li data-sidebar-item>
-    <a
-      data-sidebar-link
-      class="flex items-center"
-      href={ config.URL }
-      hx-boost="true"
-      hx-push-url="true"
-      hx-target="#content"
-      hx-swap="innerHTML"
-      :aria-current={ "($store.nav?.path || window.location.pathname).replace(/\\/+$/,'') === '" + config.URL + "'.replace(/\\/+$/,'') ? 'page' : null" }
-        @click="
+	<li data-sidebar-item>
+		<a
+			data-sidebar-link
+			class="flex items-center"
+			href={ config.URL }
+			hx-boost="true"
+			hx-push-url="true"
+			hx-target="#content"
+			hx-swap="innerHTML"
+			:aria-current={ "($store.nav?.path || window.location.pathname).replace(/\\/+$/,'') === '" + config.URL + "'.replace(/\\/+$/,'') ? 'page' : null" }
+			@click="
             Alpine.store('nav').path = '{{ config.URL }}';
             if (window.isMobileView()) {
                 sidebarState = 'hidden'
@@ -80,11 +77,12 @@ templ NavLink(config coreNav.NavLink) {
             if (sidebarState === 'mini') {
                 openFlyout = null;
             }
-        "    >
-      if config.Icon != nil {
-        @config.Icon.Component()
-      }
-      <span data-sidebar-label>{ config.Name }</span>
-    </a>
-  </li>
+        "
+		>
+			if config.Icon != nil {
+				@config.Icon.Component()
+			}
+			<span data-sidebar-label>{ config.Name }</span>
+		</a>
+	</li>
 }
