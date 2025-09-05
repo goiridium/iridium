@@ -77,7 +77,11 @@ func NavTopBarFooter() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<div id=\"sidebar-profile\" class=\"popover\" x-data=\"{show: false}\"><button @click=\"show = !show\" type=\"button\" aria-expanded=\"false\" class=\"btn-ghost p-2 h-12 w-full flex items-center justify-start\"><img src=\"/static/assets/img/profile.png\" class=\"rounded-lg shrink-0 size-8\"></button><div id=\"sidebar-profile-popover\" data-popover=\"\" :aria-hidden=\"!show\" data-side=\"top\" class=\"w-[271px] md:w-[239px]\"><div class=\"grid gap-4\"><header class=\"grid gap-1.5\"><h2 class=\"font-semibold\">Welcome to Iridium</h2><p class=\"text-muted-foreground text-sm\">Hello There!</p></header><footer class=\"grid gap-2\"><a href=\"https://github.com/sponsors/hunvreus\" class=\"btn-sm\" target=\"_blank\">Sponsor me on GitHub</a> <a href=\"https://x.com/hunvreus\" class=\"btn-sm-outline\" target=\"_blank\">Follow me on X</a></footer></div></div></div></footer>")
+		templ_7745c5c3_Err = componentLayout.Menu().Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</footer>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
