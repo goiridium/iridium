@@ -50,4 +50,7 @@ const (
 	ErrorUnauthorizedView        = "view::unauthorized"
 	ErrorBadRequestView          = "view::bad-request"
 	ErrorServiceUnavailableView  = "view::service-unavailable"
+
+	// Menu
+	LayoutMenu = "layout::menu"
 )

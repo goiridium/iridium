@@ -23,4 +23,7 @@ const (
 	ActionResolverRecord       = "action::resolver:record"
 	ActionResolverAction       = "action::resolver:action"
 	ActionResolverRecordAction = "action::resolver:record:action"
+
+	// Menu
+	MenuResolver = "menu::resolver"
 )
