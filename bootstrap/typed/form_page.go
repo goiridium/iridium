@@ -1,4 +1,4 @@
-package defaults
+package typed
 
 import (
 	"github.com/asosick/iridium/bootstrap"

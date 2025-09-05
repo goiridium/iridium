@@ -9,7 +9,7 @@ import (
 	actionView "github.com/asosick/iridium/view/components/action"
 )
 
-func RegisterActionViews() {
+func actions() {
 	bootstrap.RegisterNamedView[*action.ConcreteAction](
 		views.ActionView, func(v *action.ConcreteAction) (templ.Component, error) {
 			return actionView.NewAction(*v).Component(), nil
