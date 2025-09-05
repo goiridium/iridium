@@ -32,3 +32,15 @@ func RegisterTablePageResolver[T any]() {
 		},
 	)
 }
+
+/*
+	Every resolvable type should have a default resolver. This resolver can produce different concrete types based on the name.
+	Every concrete type should have a default view. This can be changed by the user. Either globally, or for each type.
+
+	Some resolvable types are route entry points. Like a form. Where it needs to resolve to a concrete form. The concrete form
+	can then be used to render a view. Concrete forms of route registerable components have sub resolvable types, that need to be
+	resolved to product the concrete form of the parent resolvable type. This way, everything can be resolved under the current request
+	and produce an output view.
+
+
+*/

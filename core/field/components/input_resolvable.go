@@ -3,6 +3,7 @@ package components
 import (
 	"github.com/asosick/iridium-icons/icon"
 
+	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/field"
 	"github.com/asosick/iridium/core/logger"
@@ -18,6 +19,7 @@ type ResolvableInput[M any, Context context.FieldContext[M]] struct {
 	InlineBool     util.Resolvable[context.FieldContext[M], bool]
 	SuffixIconObj  util.Resolvable[context.FieldContext[M], *icon.Icon]
 	PrefixIconObj  util.Resolvable[context.FieldContext[M], *icon.Icon]
+	resolver       bootstrap.ResolvableFunc
 }
 
 func NewFormInput[M any](name string) *ResolvableInput[M, context.FieldContext[M]] {
