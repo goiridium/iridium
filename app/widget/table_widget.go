@@ -2,7 +2,7 @@ package widget
 
 import (
 	"github.com/asosick/iridium/app/models"
-	"github.com/asosick/iridium/bootstrap/defaults"
+	"github.com/asosick/iridium/bootstrap/typed"
 	"github.com/asosick/iridium/core/action"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/driver/database"
@@ -18,8 +18,8 @@ import (
 func NewTableWidget() *table2.ResolvableTableWidget[models.User] {
 	w := table2.NewResolvableTableWidget[models.User]("joe")
 	w.Table = *UserResourceTable()
-	defaults.RegisterWidgetResolvers[models.User]()
-	defaults.RegisterWidgetViews()
+	typed.RegisterWidgetResolvers[models.User]()
+	typed.RegisterWidgetViews()
 	return w
 
 }
@@ -28,11 +28,13 @@ func UserResourceTable() *UserTable {
 	driver := drivers.NewGormDriver[models.User](database.DB)
 	return Table("users").Driver(driver).Columns(
 		TextColumn("ID").Searchable().Sortable(),
-		TextColumn("NameStr").State(func(ctx *TableCellContext) string {
-			return ctx.Model.Name + " " + ctx.Model.Email
-		}).Sortable().Searchable(),
+		TextColumn("NameStr").State(
+			func(ctx *TableCellContext) string {
+				return ctx.Model.Name + " " + ctx.Model.Email
+			},
+		).Sortable().Searchable(),
 		TextColumn("Email").Sortable().Searchable(),
-		//columns.NewBooleanColumn("Active")
+		// columns.NewBooleanColumn("Active")
 	)
 }
 
@@ -74,7 +76,7 @@ func Form() *form.ResolvableForm[models.User] {
 }
 
 func init() {
-	defaults.RegisterTableResolvers[models.User]()
+	typed.RegisterTableResolvers[models.User]()
 
-	defaults.RegisterFormResolvers[models.User]()
+	typed.RegisterFormResolvers[models.User]()
 }

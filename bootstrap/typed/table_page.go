@@ -1,4 +1,4 @@
-package defaults
+package typed
 
 import (
 	"net/http"

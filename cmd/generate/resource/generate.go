@@ -124,18 +124,20 @@ func processFile(filename, typeName, sourceFile string) error {
 		importSection.WriteString(fmt.Sprintf("\t\"%s\"\n", sourcePackageImport))
 
 		// Add standard imports
-		importSection.WriteString(`	"github.com/asosick/iridium/core/action"
+		importSection.WriteString(
+			`	"github.com/asosick/iridium/core/action"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/form"
 	"github.com/asosick/iridium/core/resource"
 	"github.com/asosick/iridium/core/table"
 	"github.com/asosick/iridium/view/components/columns"
-	"github.com/asosick/iridium/bootstrap/defaults"
+	"github.com/asosick/iridium/bootstrap/typed"
 	"github.com/asosick/iridium/core/field/components"
 	"github.com/asosick/iridium/core/field/layout"
 	"github.com/asosick/iridium/core/table/filter"
 	"github.com/asosick/iridium/view/components/filters"
-`)
+`,
+		)
 		importSection.WriteString(")\n\n")
 		result.WriteString(importSection.String())
 
@@ -146,18 +148,20 @@ func processFile(filename, typeName, sourceFile string) error {
 		}
 	} else {
 		// Same package - no additional import needed
-		importSection.WriteString(`	"github.com/asosick/iridium/core/action"
+		importSection.WriteString(
+			`	"github.com/asosick/iridium/core/action"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/form"
 	"github.com/asosick/iridium/core/resource"
 	"github.com/asosick/iridium/core/table"
 	"github.com/asosick/iridium/view/components/columns"
-	"github.com/asosick/iridium/bootstrap/defaults"
+	"github.com/asosick/iridium/bootstrap/typed"
 	"github.com/asosick/iridium/core/field/components"
 	"github.com/asosick/iridium/core/field/layout"
 	"github.com/asosick/iridium/core/table/filter"
 	"github.com/asosick/iridium/view/components/filters"
-`)
+`,
+		)
 		importSection.WriteString(")\n\n")
 		result.WriteString(importSection.String())
 
@@ -337,9 +341,9 @@ func TabFilter(name string) *filter.Filter {
 }
 
 func init() {
-	defaults.RegisterTableResolvers[{{.QualifiedTypeName}}]()
-	defaults.RegisterFormResolvers[{{.QualifiedTypeName}}]()
-	defaults.RegisterFormPageResolver[{{.QualifiedTypeName}}]()
-	defaults.RegisterTablePageResolver[{{.QualifiedTypeName}}]()
+	typed.RegisterTableResolvers[{{.QualifiedTypeName}}]()
+	typed.RegisterFormResolvers[{{.QualifiedTypeName}}]()
+	typed.RegisterFormPageResolver[{{.QualifiedTypeName}}]()
+	typed.RegisterTablePageResolver[{{.QualifiedTypeName}}]()
 }
 `

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 
+	_ "github.com/asosick/iridium/bootstrap/defaults"
 	"github.com/asosick/iridium/core/logger"
 	"github.com/asosick/iridium/core/registry"
 	"github.com/asosick/iridium/network"
