@@ -5,6 +5,7 @@ import (
 	"github.com/asosick/iridium-icons/icon"
 
 	"github.com/asosick/iridium/bootstrap"
+	"github.com/asosick/iridium/bootstrap/views"
 	"github.com/asosick/iridium/core/field"
 	"github.com/asosick/iridium/core/util"
 
@@ -108,5 +109,5 @@ func (b *Button) SetAttributes(attributes map[string]any) *Button {
 }
 
 func (b *Button) Component() templ.Component {
-	return util.UnwrapComponent(bootstrap.ResolveTypedView[Button](bootstrap.Button, b))
+	return util.UnwrapComponent(bootstrap.ResolveTypedView[Button](views.Button, b))
 }

@@ -2,7 +2,9 @@ package table
 
 import (
 	"github.com/a-h/templ"
+
 	"github.com/asosick/iridium/bootstrap"
+	"github.com/asosick/iridium/bootstrap/views"
 	"github.com/asosick/iridium/core/driver"
 	"github.com/asosick/iridium/core/util"
 	"github.com/asosick/iridium/network/request"
@@ -15,5 +17,5 @@ type InstanceTable struct {
 }
 
 func (it *InstanceTable) Component() templ.Component {
-	return util.UnwrapComponent(bootstrap.ResolveTypedView[InstanceTable](bootstrap.TableViewBase, it))
+	return util.UnwrapComponent(bootstrap.ResolveTypedView[InstanceTable](views.TableViewBase, it))
 }

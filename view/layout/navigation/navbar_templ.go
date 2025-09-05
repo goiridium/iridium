@@ -9,6 +9,7 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 import "github.com/asosick/iridium/bootstrap"
+import "github.com/asosick/iridium/bootstrap/views"
 
 import coreNav "github.com/asosick/iridium/core/layout/navigation"
 
@@ -37,7 +38,7 @@ func NavBar(nav *coreNav.NavBar) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = bootstrap.ResolveStaticSafe(bootstrap.NavHeader).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = bootstrap.ResolveStaticSafe(views.NavHeader).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -58,7 +59,7 @@ func NavBar(nav *coreNav.NavBar) templ.Component {
 				var templ_7745c5c3_Var2 string
 				templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(pair.Key)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/layout/navigation/navbar.templ`, Line: 43, Col: 83}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/layout/navigation/navbar.templ`, Line: 44, Col: 83}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 				if templ_7745c5c3_Err != nil {
@@ -88,7 +89,7 @@ func NavBar(nav *coreNav.NavBar) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = bootstrap.ResolveStaticSafe(bootstrap.NavSideBarFooter).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = bootstrap.ResolveStaticSafe(views.NavSideBarFooter).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -112,7 +113,7 @@ func NavBar(nav *coreNav.NavBar) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = bootstrap.ResolveStaticSafe(bootstrap.NavTopBarFooter).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = bootstrap.ResolveStaticSafe(views.NavTopBarFooter).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

@@ -7,6 +7,8 @@ import (
 	"github.com/asosick/iridium-icons/icon"
 
 	"github.com/asosick/iridium/bootstrap"
+	"github.com/asosick/iridium/bootstrap/resolvers"
+	"github.com/asosick/iridium/bootstrap/views"
 	"github.com/asosick/iridium/core/action"
 	page2 "github.com/asosick/iridium/core/page"
 	"github.com/asosick/iridium/core/table"
@@ -69,7 +71,7 @@ func (fp *TablePage[T]) RegisterRoutes(mux wrapper.Mux) {
 	networkTable.RegisterRoutes[T](fp.Table, mux)
 	mux.HandleFunc(
 		fp.Slug, func(w http.ResponseWriter, r *http.Request) {
-			comp, err := bootstrap.ResolveToComponent(w, r, bootstrap.TablePageResolver, bootstrap.PagePanelTable, fp)
+			comp, err := bootstrap.ResolveToComponent(w, r, resolvers.TablePageResolver, views.PagePanelTable, fp)
 			if err != nil {
 				http.Error(w, "Could not view page", 500)
 				return

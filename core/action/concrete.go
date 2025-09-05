@@ -5,6 +5,7 @@ import (
 	"github.com/asosick/iridium-icons/icon"
 
 	"github.com/asosick/iridium/bootstrap"
+	"github.com/asosick/iridium/bootstrap/views"
 	"github.com/asosick/iridium/core/field/components"
 )
 
@@ -58,7 +59,7 @@ func (a *ConcreteAction) GetSlug() string {
 
 func (a *ConcreteAction) Component() templ.Component {
 	a.Button = a.Button.SetLabel(a.Label).SetIcon(a.Icon).SetStyle(a.Style).SetAttributes(a.Attributes)
-	comp, err := bootstrap.ResolveTypedView[ConcreteAction](bootstrap.ActionView, a)
+	comp, err := bootstrap.ResolveTypedView[ConcreteAction](views.ActionView, a)
 	if err != nil {
 		panic(err)
 	}

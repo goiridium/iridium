@@ -1,15 +1,18 @@
 package action
 
 import (
+	"net/http"
+
 	"github.com/asosick/iridium/bootstrap"
+	"github.com/asosick/iridium/bootstrap/resolvers"
+	"github.com/asosick/iridium/bootstrap/views"
 	"github.com/asosick/iridium/core/action"
 	"github.com/asosick/iridium/network/wrapper"
-	"net/http"
 )
 
 func RunAction[T any](a *action.ResolvableAction[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		component, err := bootstrap.ResolveToComponent(w, r, bootstrap.ActionResolver, bootstrap.ActionView, a)
+		component, err := bootstrap.ResolveToComponent(w, r, resolvers.ActionResolver, views.ActionView, a)
 		if err != nil {
 			return
 		}

@@ -4,112 +4,118 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"net/http"
+
 	"github.com/a-h/templ"
+
 	"github.com/asosick/iridium/bootstrap"
+	"github.com/asosick/iridium/bootstrap/views"
 	"github.com/asosick/iridium/core/notification"
 	"github.com/asosick/iridium/view/layout"
-	"net/http"
 )
 
 // ErrorPages middleware intercepts error responses and replaces them with custom pages
 func ErrorPages(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Capture the response
-		captured := &responseCapture{
-			ResponseWriter: w,
-			body:           &bytes.Buffer{},
-			status:         http.StatusOK, // Default to 200
-			headerWritten:  false,
-			header:         make(http.Header), // separate header map
-		}
+	return http.HandlerFunc(
+		func(w http.ResponseWriter, r *http.Request) {
+			// Capture the response
+			captured := &responseCapture{
+				ResponseWriter: w,
+				body:           &bytes.Buffer{},
+				status:         http.StatusOK, // Default to 200
+				headerWritten:  false,
+				header:         make(http.Header), // separate header map
+			}
 
-		// Call the next handler
-		next.ServeHTTP(captured, r)
+			// Call the next handler
+			next.ServeHTTP(captured, r)
 
-		// Handle different error status codes
-		switch captured.status {
-		case http.StatusNotFound:
-			comp, err := bootstrap.ResolveStatic(bootstrap.ErrorNotFoundView)
-			if err != nil {
-				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			// Handle different error status codes
+			switch captured.status {
+			case http.StatusNotFound:
+				comp, err := bootstrap.ResolveStatic(views.ErrorNotFoundView)
+				if err != nil {
+					http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+					return
+				}
+				handleErrorPage(w, r, captured.status, comp)
+				return
+			case http.StatusInternalServerError:
+				comp, err := bootstrap.ResolveStatic(views.ErrorInternalServerErrorView)
+				if err != nil {
+					http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+					return
+				}
+				handleErrorPage(w, r, captured.status, comp)
+				return
+			case http.StatusForbidden:
+				comp, err := bootstrap.ResolveStatic(views.ErrorForbiddenPageView)
+				if err != nil {
+					http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+					return
+				}
+				handleErrorPage(w, r, captured.status, comp)
+				return
+			case http.StatusUnauthorized:
+				comp, err := bootstrap.ResolveStatic(views.ErrorUnauthorizedView)
+				if err != nil {
+					http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+					return
+				}
+				handleErrorPage(w, r, captured.status, comp)
+				return
+			case http.StatusBadRequest:
+				comp, err := bootstrap.ResolveStatic(views.ErrorBadRequestView)
+				if err != nil {
+					http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+					return
+				}
+				handleErrorPage(w, r, captured.status, comp)
+				return
+			case http.StatusServiceUnavailable:
+				comp, err := bootstrap.ResolveStatic(views.ErrorServiceUnavailableView)
+				if err != nil {
+					http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+					return
+				}
+				handleErrorPage(w, r, captured.status, comp)
 				return
 			}
-			handleErrorPage(w, r, captured.status, comp)
-			return
-		case http.StatusInternalServerError:
-			comp, err := bootstrap.ResolveStatic(bootstrap.ErrorInternalServerErrorView)
-			if err != nil {
-				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			// Fallback page for other errors.
+			if captured.status > 400 {
+				comp, err := bootstrap.ResolveStatic(views.ErrorInternalServerErrorView)
+				if err != nil {
+					http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+					return
+				}
+				handleErrorPage(w, r, captured.status, comp)
 				return
 			}
-			handleErrorPage(w, r, captured.status, comp)
-			return
-		case http.StatusForbidden:
-			comp, err := bootstrap.ResolveStatic(bootstrap.ErrorForbiddenPageView)
-			if err != nil {
-				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-				return
-			}
-			handleErrorPage(w, r, captured.status, comp)
-			return
-		case http.StatusUnauthorized:
-			comp, err := bootstrap.ResolveStatic(bootstrap.ErrorUnauthorizedView)
-			if err != nil {
-				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-				return
-			}
-			handleErrorPage(w, r, captured.status, comp)
-			return
-		case http.StatusBadRequest:
-			comp, err := bootstrap.ResolveStatic(bootstrap.ErrorBadRequestView)
-			if err != nil {
-				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-				return
-			}
-			handleErrorPage(w, r, captured.status, comp)
-			return
-		case http.StatusServiceUnavailable:
-			comp, err := bootstrap.ResolveStatic(bootstrap.ErrorServiceUnavailableView)
-			if err != nil {
-				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-				return
-			}
-			handleErrorPage(w, r, captured.status, comp)
-			return
-		}
-		// Fallback page for other errors.
-		if captured.status > 400 {
-			comp, err := bootstrap.ResolveStatic(bootstrap.ErrorInternalServerErrorView)
-			if err != nil {
-				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-				return
-			}
-			handleErrorPage(w, r, captured.status, comp)
-			return
-		}
 
-		// Copy captured headers to the real writer, replacing existing keys (preserves multi-value headers correctly)
-		applyCapturedHeaders(w.Header(), captured.header)
+			// Copy captured headers to the real writer, replacing existing keys (preserves multi-value headers correctly)
+			applyCapturedHeaders(w.Header(), captured.header)
 
-		// Write status if explicitly set to non-200
-		if captured.headerWritten && captured.status != http.StatusOK {
-			w.WriteHeader(captured.status)
-		}
+			// Write status if explicitly set to non-200
+			if captured.headerWritten && captured.status != http.StatusOK {
+				w.WriteHeader(captured.status)
+			}
 
-		// Write body
-		if captured.body.Len() > 0 {
-			_, _ = w.Write(captured.body.Bytes())
-		}
-	})
+			// Write body
+			if captured.body.Len() > 0 {
+				_, _ = w.Write(captured.body.Bytes())
+			}
+		},
+	)
 }
 
 func handleErrorPage(w http.ResponseWriter, r *http.Request, statusCode int, errorPage templ.Component) {
 	if r.Header.Get("HX-Request") == "true" {
 		// If HX-Request, we'll notify the user of a failure.
-		notification.Notify(w, notification.NewNotification("Encountered an error").
-			Position(notification.TopRight).
-			Description(fmt.Sprintf("Error code of %d", statusCode)).
-			Type(notification.Danger),
+		notification.Notify(
+			w, notification.NewNotification("Encountered an error").
+				Position(notification.TopRight).
+				Description(fmt.Sprintf("Error code of %d", statusCode)).
+				Type(notification.Danger),
 		)
 		w.WriteHeader(statusCode)
 		return

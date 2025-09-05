@@ -1,6 +1,7 @@
 package navigation
 
 import "github.com/asosick/iridium/bootstrap"
+import "github.com/asosick/iridium/bootstrap/views"
 
 import coreNav "github.com/asosick/iridium/core/layout/navigation"
 
@@ -33,7 +34,7 @@ templ NavBar(nav *coreNav.NavBar) {
       "
     >
 
-      @bootstrap.ResolveStaticSafe(bootstrap.NavHeader)
+      @bootstrap.ResolveStaticSafe(views.NavHeader)
       <!-- Sidebar groups (default is sidebar OR top-on-mobile) -->
       <template x-if="sideBarInitSide === 'left' || (sideBarInitSide === 'top' && $store.pageDim.isMobile())">
         <section data-sidebar-section>
@@ -52,7 +53,7 @@ templ NavBar(nav *coreNav.NavBar) {
         </section>
       </template>
       <div data-sidebar-footer x-show="sideBarInitSide === 'left' || (sideBarInitSide === 'top' && $store.pageDim.isMobile())" x-cloak>
-        @bootstrap.ResolveStaticSafe(bootstrap.NavSideBarFooter)
+        @bootstrap.ResolveStaticSafe(views.NavSideBarFooter)
       </div>
 
       <!-- Topbar (default is top AND not mobile) -->
@@ -69,7 +70,7 @@ templ NavBar(nav *coreNav.NavBar) {
         </section>
       </template>
       <div data-sidebar-footer x-show="sideBarInitSide === 'top' && !$store.pageDim.isMobile()" x-cloak>
-        @bootstrap.ResolveStaticSafe(bootstrap.NavTopBarFooter)
+        @bootstrap.ResolveStaticSafe(views.NavTopBarFooter)
       </div>
 
     </nav>

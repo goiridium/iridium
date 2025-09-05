@@ -7,6 +7,7 @@ import (
 	"github.com/a-h/templ"
 
 	"github.com/asosick/iridium/bootstrap"
+	"github.com/asosick/iridium/bootstrap/resolvers"
 	iridiumContext "github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/driver"
 	"github.com/asosick/iridium/core/driver/database"
@@ -19,7 +20,7 @@ import (
 
 func RegisterFormResolvers[T any]() {
 	bootstrap.RegisterNamedResolver[form.ConcreteForm[T]](
-		bootstrap.FormResolver,
+		resolvers.FormResolver,
 		func(w http.ResponseWriter, r *http.Request, v form.ConcreteForm[T]) (bootstrap.Resolvable, error) {
 			return bootstrap.ResolvableFunc(
 				func(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -53,7 +54,7 @@ func RegisterFormResolvers[T any]() {
 		},
 	)
 	bootstrap.RegisterNamedResolver[form.ConcreteForm[T]](
-		bootstrap.FormResolverLive,
+		resolvers.FormResolverLive,
 		func(w http.ResponseWriter, r *http.Request, v form.ConcreteForm[T]) (bootstrap.Resolvable, error) {
 			return bootstrap.ResolvableFunc(
 				func(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -87,7 +88,7 @@ func RegisterFormResolvers[T any]() {
 		},
 	)
 	bootstrap.RegisterNamedResolver[form.ConcreteForm[T]](
-		bootstrap.FormResolverAction,
+		resolvers.FormResolverAction,
 		func(w http.ResponseWriter, r *http.Request, v form.ConcreteForm[T]) (bootstrap.Resolvable, error) {
 			return bootstrap.ResolvableFunc(
 				func(w http.ResponseWriter, r *http.Request) (any, error) {
