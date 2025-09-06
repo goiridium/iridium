@@ -11,171 +11,159 @@ import (
 	"github.com/asosick/iridium/core/util"
 )
 
-type InputResolvable[M any, Context context.FieldContext[M]] struct {
-	field.BaseFormFieldResolvable[M, context.FieldContext[M]]
-	TextStr        util.Resolvable[context.FieldContext[M], string]
-	ActionFn       util.Resolvable[context.FieldContext[M], func()]
-	DescriptionStr util.Resolvable[context.FieldContext[M], string]
-	InlineBool     util.Resolvable[context.FieldContext[M], bool]
-	SuffixIconObj  util.Resolvable[context.FieldContext[M], *icon.Icon]
-	PrefixIconObj  util.Resolvable[context.FieldContext[M], *icon.Icon]
+type InputResolvable[Context context.CustomContext] struct {
+	field.BaseFormFieldResolvable[Context]
+	TextStr        util.Resolvable[Context, string]
+	ActionFn       util.Resolvable[Context, func()]
+	DescriptionStr util.Resolvable[Context, string]
+	InlineBool     util.Resolvable[Context, bool]
+	SuffixIconObj  util.Resolvable[Context, *icon.Icon]
+	PrefixIconObj  util.Resolvable[Context, *icon.Icon]
 	resolver       bootstrap.ResolvableFunc
 }
 
-func NewInputResolvable[M any](name string) *InputResolvable[M, context.FieldContext[M]] {
-	return &InputResolvable[M, context.FieldContext[M]]{
-		BaseFormFieldResolvable: *field.NewBaseFormFieldResolvable[M, context.FieldContext[M]](name),
-		ActionFn: util.Resolvable[context.FieldContext[M], func()]{StaticValue: func() {
+func NewInputResolvable[Context context.CustomContext](name string) *InputResolvable[Context] {
+	return &InputResolvable[Context]{
+		BaseFormFieldResolvable: *field.NewBaseFormFieldResolvable[Context](name),
+		ActionFn: util.Resolvable[Context, func()]{StaticValue: func() {
 			logger.Assert("ActionFN not implemented for InputConcrete. This is a bug. Please report it.")
 		}, IsStatic: true},
 	}
 }
 
-func (i *InputResolvable[M, Context]) Resolve(context *context.FieldContext[M]) field.IFormField {
-	return &InputConcrete{
-		BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(context),
-		TextStr:               i.TextStr.Get(context),
-		ActionFn:              i.ActionFn.Get(context),
-		DescriptionStr:        i.DescriptionStr.Get(context),
-		InlineBool:            i.InlineBool.Get(context),
-		SuffixIconObj:         i.SuffixIconObj.Get(context),
-		PrefixIconObj:         i.PrefixIconObj.Get(context),
-	}
-}
-
 // Form hooks
-func (i *InputResolvable[M, Context]) AfterStateHydrated(fn func(state []string, ctx *context.FieldContext[M]) ([]string, error)) *InputResolvable[M, Context] {
+func (i *InputResolvable[Context]) AfterStateHydrated(fn func(state []string, ctx *Context) ([]string, error)) *InputResolvable[Context] {
 	i.AfterStateHydratedFn = fn
 	return i
 
 }
 
-func (i *InputResolvable[M, Context]) GetAfterStateHydrated() func(state []string, ctx *context.FieldContext[M]) ([]string, error) {
+func (i *InputResolvable[Context]) GetAfterStateHydrated() func(state []string, ctx *Context) ([]string, error) {
 	return i.AfterStateHydratedFn
 }
 
-func (i *InputResolvable[M, Context]) AfterStateUpdated(fn func(state []string, ctx *context.FieldContext[M]) ([]string, error)) *InputResolvable[M, Context] {
+func (i *InputResolvable[Context]) AfterStateUpdated(fn func(state []string, ctx *Context) ([]string, error)) *InputResolvable[Context] {
 	i.AfterStateUpdatedFn = fn
 	return i
 }
 
-func (i *InputResolvable[M, Context]) GetAfterStateUpdated() func(state []string, ctx *context.FieldContext[M]) ([]string, error) {
+func (i *InputResolvable[Context]) GetAfterStateUpdated() func(state []string, ctx *Context) ([]string, error) {
 	return i.AfterStateUpdatedFn
 }
 
 // Setters
-func (i *InputResolvable[M, Context]) Label(label string) *InputResolvable[M, Context] {
+func (i *InputResolvable[Context]) Label(label string) *InputResolvable[Context] {
 	util.SetFieldValue(&i.LabelStr, label)
 	return i
 }
 
-func (i *InputResolvable[M, Context]) LabelFn(label func(ctx *context.FieldContext[M]) string) *InputResolvable[M, Context] {
+func (i *InputResolvable[Context]) LabelFn(label func(ctx *Context) string) *InputResolvable[Context] {
 	util.SetFieldValue(&i.LabelStr, label)
 	return i
 }
 
-func (i *InputResolvable[M, Context]) DefaultValue(value string) *InputResolvable[M, Context] {
+func (i *InputResolvable[Context]) DefaultValue(value string) *InputResolvable[Context] {
 	util.SetFieldValue(&i.DefaultValueArr, []string{value})
 	return i
 }
 
-func (i *InputResolvable[M, Context]) DefaultValueFn(value func(ctx *context.FieldContext[M]) string) *InputResolvable[M, Context] {
+func (i *InputResolvable[Context]) DefaultValueFn(value func(ctx *Context) string) *InputResolvable[Context] {
 	util.SetFieldValue(&i.DefaultValueArr, value)
 	return i
 }
 
-func (i *InputResolvable[M, Context]) Disabled() *InputResolvable[M, Context] {
+func (i *InputResolvable[Context]) Disabled() *InputResolvable[Context] {
 	util.SetFieldValue(&i.DisabledBool, true)
 	return i
 }
 
-func (i *InputResolvable[M, Context]) DisabledFn(value func(ctx *context.FieldContext[M]) bool) *InputResolvable[M, Context] {
+func (i *InputResolvable[Context]) DisabledFn(value func(ctx *Context) bool) *InputResolvable[Context] {
 	util.SetFieldValue(&i.DisabledBool, value)
 	return i
 }
 
-func (i *InputResolvable[M, Context]) SuffixIcon(icon any) *InputResolvable[M, Context] {
+func (i *InputResolvable[Context]) SuffixIcon(icon any) *InputResolvable[Context] {
 	util.SetFieldValue(&i.SuffixIconObj, icon)
 	return i
 }
 
-func (i *InputResolvable[M, Context]) SuffixIconFn(icon func(ctx *context.FieldContext[M]) string) *InputResolvable[M, Context] {
+func (i *InputResolvable[Context]) SuffixIconFn(icon func(ctx *Context) string) *InputResolvable[Context] {
 	util.SetFieldValue(&i.SuffixIconObj, icon)
 	return i
 }
 
-func (i *InputResolvable[M, Context]) PrefixIcon(icon any) *InputResolvable[M, Context] {
+func (i *InputResolvable[Context]) PrefixIcon(icon any) *InputResolvable[Context] {
 	util.SetFieldValue(&i.PrefixIconObj, icon)
 	return i
 }
 
-func (i *InputResolvable[M, Context]) PrefixIconFn(icon func(ctx *context.FieldContext[M]) string) *InputResolvable[M, Context] {
+func (i *InputResolvable[Context]) PrefixIconFn(icon func(ctx *Context) string) *InputResolvable[Context] {
 	util.SetFieldValue(&i.PrefixIconObj, icon)
 	return i
 }
 
-func (i *InputResolvable[M, Context]) Attributes(attributes any) *InputResolvable[M, Context] {
+func (i *InputResolvable[Context]) Attributes(attributes any) *InputResolvable[Context] {
 	util.SetFieldValue(&i.AttributesMap, attributes)
 	return i
 }
 
-func (i *InputResolvable[M, Context]) AttributesFn(attributes func(ctx *context.FieldContext[M]) map[string]any) *InputResolvable[M, Context] {
+func (i *InputResolvable[Context]) AttributesFn(attributes func(ctx *Context) map[string]any) *InputResolvable[Context] {
 	util.SetFieldValue(&i.AttributesMap, attributes)
 	return i
 }
 
-func (i *InputResolvable[M, Context]) Inline() *InputResolvable[M, Context] {
+func (i *InputResolvable[Context]) Inline() *InputResolvable[Context] {
 	util.SetFieldValue(&i.InlineBool, true)
 	return i
 }
 
-func (i *InputResolvable[M, Context]) InlineFn(value func(ctx *context.FieldContext[M]) bool) *InputResolvable[M, Context] {
+func (i *InputResolvable[Context]) InlineFn(value func(ctx *Context) bool) *InputResolvable[Context] {
 	util.SetFieldValue(&i.InlineBool, value)
 	return i
 }
 
-func (i *InputResolvable[M, Context]) Rules(fns ...rules.ValidationCallback[M]) *InputResolvable[M, Context] {
+func (i *InputResolvable[Context]) Rules(fns ...rules.ValidationCallback[Context]) *InputResolvable[Context] {
 	i.ValidationRulesFn = fns
 	return i
 }
 
-func (i *InputResolvable[M, Context]) Live() *InputResolvable[M, Context] {
+func (i *InputResolvable[Context]) Live() *InputResolvable[Context] {
 	util.SetFieldValue(&i.BaseFormFieldResolvable.LiveBool, true)
 	return i
 }
 
-func (i *InputResolvable[M, Context]) LiveFn(value func(ctx *context.FieldContext[M]) bool) *InputResolvable[M, Context] {
+func (i *InputResolvable[Context]) LiveFn(value func(ctx *Context) bool) *InputResolvable[Context] {
 	util.SetFieldValue(&i.BaseFormFieldResolvable.LiveBool, value)
 	return i
 }
 
-func (i *InputResolvable[M, Context]) Debounce(debounce any) *InputResolvable[M, Context] {
+func (i *InputResolvable[Context]) Debounce(debounce any) *InputResolvable[Context] {
 	util.SetFieldValue(&i.BaseFormFieldResolvable.DebounceStr, debounce)
 	return i
 }
 
-func (i *InputResolvable[M, Context]) DebounceFn(debounce func(ctx *context.FieldContext[M]) string) *InputResolvable[M, Context] {
+func (i *InputResolvable[Context]) DebounceFn(debounce func(ctx *Context) string) *InputResolvable[Context] {
 	util.SetFieldValue(&i.BaseFormFieldResolvable.DebounceStr, debounce)
 	return i
 }
 
-func (i *InputResolvable[M, Context]) Required() *InputResolvable[M, Context] {
-	i.RequiredBool = util.Resolvable[context.FieldContext[M], bool]{StaticValue: true, IsStatic: true}
-	i.ValidationRulesFn = append(i.ValidationRulesFn, rules.Required[M]())
+func (i *InputResolvable[Context]) Required() *InputResolvable[Context] {
+	i.RequiredBool = util.Resolvable[Context, bool]{StaticValue: true, IsStatic: true}
+	i.ValidationRulesFn = append(i.ValidationRulesFn, rules.Required[Context]())
 	return i
 }
 
 // Interface Setters
 
-func (i *InputResolvable[M, Context]) ISetDefaultValue(value []string) {
-	i.DefaultValueArr = util.Resolvable[context.FieldContext[M], []string]{StaticValue: value, IsStatic: true}
+func (i *InputResolvable[Context]) ISetDefaultValue(value []string) {
+	i.DefaultValueArr = util.Resolvable[Context, []string]{StaticValue: value, IsStatic: true}
 }
 
-func (i *InputResolvable[M, Context]) ISetDisabled(value bool) {
-	i.DisabledBool = util.Resolvable[context.FieldContext[M], bool]{StaticValue: value, IsStatic: true}
+func (i *InputResolvable[Context]) ISetDisabled(value bool) {
+	i.DisabledBool = util.Resolvable[Context, bool]{StaticValue: value, IsStatic: true}
 }
 
-func (i *InputResolvable[M, Context]) ISetPrefixKey(value string) {
+func (i *InputResolvable[Context]) ISetPrefixKey(value string) {
 	i.Name = value + "+" + i.Name
 }
 
@@ -183,8 +171,8 @@ func (i *InputResolvable[M, Context]) ISetPrefixKey(value string) {
 
 // Copy
 
-func (i *InputResolvable[M, Context]) Copy() field.IFormFieldResolvable[context.FieldContext[M]] {
-	return &InputResolvable[M, context.FieldContext[M]]{
+func (i *InputResolvable[Context]) Copy() field.IFormFieldResolvable[Context] {
+	return &InputResolvable[Context]{
 		BaseFormFieldResolvable: i.BaseFormFieldResolvable.Copy(),
 		TextStr:                 i.TextStr,
 		ActionFn:                i.ActionFn,

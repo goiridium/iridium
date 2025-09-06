@@ -9,7 +9,6 @@ import (
 // Resolvable
 type IFieldResolvable[Context any] interface {
 	GetKey() string
-	Validate(context *Context) (bool, []string, string)
 	IGetDefaultValue() []string
 }
 
@@ -17,7 +16,6 @@ type IFormFieldResolvable[Context any] interface {
 	IFormFieldHooksResolvable[Context]
 	ICopiableField[Context]
 	IFieldResolvable[Context]
-	Resolve(context *Context) IFormField
 	ISetFormRoute(fn func(r *http.Request) (string, error))
 	ISetPrefixKey(prefix string)
 }
