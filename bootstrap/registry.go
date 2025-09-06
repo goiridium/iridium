@@ -124,6 +124,15 @@ func findView(typ reflect.Type, name string) (any, bool) {
 	return view, ok
 }
 
+func ResolveToConcreteSafe[T any, M any](w http.ResponseWriter, r *http.Request, resolverName string, v T) M {
+	resolved, err := ResolveToConcrete[T, M](w, r, resolverName, v)
+	if err != nil {
+		logger.Assert("Failed to resolve component: "+err.Error(), err != nil, "")
+		panic("a")
+	}
+	return resolved
+}
+
 func ResolveToConcrete[T any, M any](w http.ResponseWriter, r *http.Request, resolverName string, v T) (M, error) {
 	ensureNamed()
 	var zero M

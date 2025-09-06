@@ -2,7 +2,9 @@ package resolvers
 
 const (
 	// Field
-	ButtonResolver = "button::resolver"
+	BaseFieldResolver     = "field::resolver:base"
+	BaseFormFieldResolver = "field::resolver:form:base"
+	ButtonResolver        = "button::resolver"
 
 	// Page
 	BasePanelPageResolver = "page::resolver:base"
@@ -10,7 +12,7 @@ const (
 	TablePageResolver     = "page::resolver:table"
 
 	// Form
-	FormResolver       = "table::resolver:list"
+	FormValidator      = "table::resolver:validator"
 	FormResolverLive   = "table::resolver:live"
 	FormResolverAction = "table::resolver:action"
 
