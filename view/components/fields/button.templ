@@ -13,7 +13,7 @@ func NewButton(b components.ButtonConcrete) Button {
 }
 
 templ (b Button) Component() {
-	<button class={ b.GetCSSStyle() } name={ b.NameStr } value={ b.GetSingleValue() } { b.AttributesMap... }>
+	<button class={ b.GetCSSStyle() } name={ b.LabelStr } { b.AttributeMap... }>
 		if b.Icon != nil {
 			@b.Icon.Component()
 		}
