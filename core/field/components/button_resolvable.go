@@ -13,6 +13,12 @@ import (
 	"github.com/asosick/iridium/core/util"
 )
 
+// All resolvable fields need to allow the context to be passe in
+// You then will register a specific resolver for that context and for the type if applicable
+// Contexts should have methods to auto generate themselves based off the request. (may not be possible)
+// Regardless, this hard setting of the context is silly.
+// Either set it hard, or make it dynamic.
+
 type ButtonResolvable struct {
 	LabelStr util.Resolvable[context.ActionContext, string]
 	IconObj  util.Resolvable[context.ActionContext, *icon.Icon]
