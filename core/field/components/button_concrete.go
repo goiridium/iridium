@@ -6,17 +6,17 @@ import (
 
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/bootstrap/views"
-	"github.com/asosick/iridium/core/field"
 	"github.com/asosick/iridium/core/util"
 
 	"strings"
 )
 
 type ButtonConcrete struct {
-	field.BaseFieldConcrete
-	Style ButtonStyle
-	Size  ButtonSize
-	Icon  *icon.Icon
+	LabelStr     string
+	Style        ButtonStyle
+	Size         ButtonSize
+	Icon         *icon.Icon
+	AttributeMap templ.Attributes
 }
 
 type ButtonStyle string
@@ -46,12 +46,9 @@ func (size ButtonSize) String() string {
 
 func NewButton(name string) *ButtonConcrete {
 	return &ButtonConcrete{
-		BaseFieldConcrete: field.BaseFieldConcrete{
-			NameStr:  name,
-			LabelStr: name,
-		},
-		Style: ButtonStylePrimary,
-		Size:  ButtonSizeSmall,
+		LabelStr: name,
+		Style:    ButtonStylePrimary,
+		Size:     ButtonSizeSmall,
 	}
 }
 
@@ -80,11 +77,6 @@ func (b *ButtonConcrete) SetSize(size ButtonSize) *ButtonConcrete {
 	return b
 }
 
-func (b *ButtonConcrete) SetValue(value string) *ButtonConcrete {
-	b.ValueArr = []string{value}
-	return b
-}
-
 func (b *ButtonConcrete) GetCSSStyle() string {
 	sb := strings.Builder{}
 	sb.WriteString("btn")
@@ -97,14 +89,8 @@ func (b *ButtonConcrete) GetCSSStyle() string {
 	return sb.String()
 }
 
-// Override
-func (b *ButtonConcrete) ColumnSpan(spans interface{}) *ButtonConcrete {
-	b.BaseFieldConcrete.ColumnSpan(spans)
-	return b
-}
-
 func (b *ButtonConcrete) SetAttributes(attributes map[string]any) *ButtonConcrete {
-	b.BaseFieldConcrete.AttributesMap = attributes
+	b.AttributeMap = attributes
 	return b
 }
 

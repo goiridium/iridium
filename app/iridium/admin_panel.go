@@ -8,6 +8,7 @@ import (
 	"github.com/asosick/iridium/app/widget"
 	"github.com/asosick/iridium/core/action"
 	"github.com/asosick/iridium/core/context"
+	"github.com/asosick/iridium/core/field/components"
 	"github.com/asosick/iridium/core/layout/menu"
 	"github.com/asosick/iridium/core/panel"
 	"github.com/asosick/iridium/network/middleware"
@@ -39,6 +40,7 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 					),
 				),
 			),
+			components.NewButtonResolvable("joe").Label("harry"),
 		).
 		NavStyle(panel.NavLeft).
 		Middleware(

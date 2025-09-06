@@ -14,20 +14,43 @@ import (
 )
 
 type ButtonResolvable struct {
+	LabelStr util.Resolvable[context.ActionContext, string]
+	IconObj  util.Resolvable[context.ActionContext, *icon.Icon]
 	StyleStr util.Resolvable[context.ActionContext, ButtonStyle]
 	SizeStr  util.Resolvable[context.ActionContext, ButtonSize]
-	IconObj  util.Resolvable[context.ActionContext, *icon.Icon]
 }
 
 func NewButtonResolvable(name string) *ButtonResolvable {
 	return &ButtonResolvable{}
 }
 
+// Setters
+func (br *ButtonResolvable) Label(label string) *ButtonResolvable {
+	util.SetFieldValue(&br.LabelStr, label)
+	return br
+}
+
+func (br *ButtonResolvable) LabelFn(label func(ctx *context.ActionContext) string) *ButtonResolvable {
+	util.SetFieldValue(&br.LabelStr, label)
+	return br
+}
+
+func (br *ButtonResolvable) Icon(icon *icon.Icon) *ButtonResolvable {
+	util.SetFieldValue(&br.IconObj, icon)
+	return br
+}
+
+func (br *ButtonResolvable) IconFn(icon func(ctx *context.ActionContext) *icon.Icon) *ButtonResolvable {
+	util.SetFieldValue(&br.IconObj, icon)
+	return br
+}
+
 func (br *ButtonResolvable) ResolveToConcrete(ctx *context.ActionContext) *ButtonConcrete {
 	return &ButtonConcrete{
-		Style: br.StyleStr.Get(ctx),
-		Size:  br.SizeStr.Get(ctx),
-		Icon:  br.IconObj.Get(ctx),
+		LabelStr: br.LabelStr.Get(ctx),
+		Style:    br.StyleStr.Get(ctx),
+		Size:     br.SizeStr.Get(ctx),
+		Icon:     br.IconObj.Get(ctx),
 	}
 }
 
