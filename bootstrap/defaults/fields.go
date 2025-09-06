@@ -16,6 +16,18 @@ import (
 )
 
 func fields() {
+	bootstrap.RegisterNamedResolver[components.ButtonResolvable](
+		resolvers.ButtonResolver,
+		func(w http.ResponseWriter, r *http.Request, v components.ButtonResolvable) (bootstrap.Resolvable, error) {
+			return bootstrap.ResolvableFunc(
+				func(w http.ResponseWriter, r *http.Request) (any, error) {
+					ctx := iridiumContext.NewActionContext(r, w)
+					return v.ResolveToConcrete(ctx), nil
+
+				},
+			), nil
+		},
+	)
 	bootstrap.RegisterNamedView[components.ButtonConcrete](
 		views.Button, func(u components.ButtonConcrete) (templ.Component, error) {
 			return viewComponents.NewButton(u).Component(), nil

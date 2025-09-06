@@ -1,6 +1,9 @@
 package resolvers
 
 const (
+	// Field
+	ButtonResolver = "button::resolver"
+
 	// Page
 	BasePanelPageResolver = "page::resolver:base"
 	FormPageResolver      = "page::resolver:form"

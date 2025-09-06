@@ -29,7 +29,7 @@ type ActionConcrete struct {
 	Visible              bool
 	RequiresConfirmation bool
 	Attributes           templ.Attributes
-	Button               *components.ButtonConcrete
+	ViewComponent        templ.Component
 }
 
 func NewActionConcrete(name string) *ActionConcrete {
@@ -37,7 +37,6 @@ func NewActionConcrete(name string) *ActionConcrete {
 		Name:    name,
 		Label:   name,
 		Visible: true,
-		Button:  components.NewButton(name),
 	}
 }
 
@@ -58,7 +57,6 @@ func (a *ActionConcrete) GetSlug() string {
 }
 
 func (a *ActionConcrete) Component() templ.Component {
-	a.Button = a.Button.SetLabel(a.Label).SetIcon(a.Icon).SetStyle(a.Style).SetAttributes(a.Attributes)
 	comp, err := bootstrap.ResolveTypedView[ActionConcrete](views.ActionView, a)
 	if err != nil {
 		panic(err)

@@ -45,16 +45,9 @@ func NewUserResource() UserResource {
 						)
 						ctx.HXRedirect("/admin/users/create")
 					},
-				).
-				LabelFn(
-					func(ctx *ActionContext) string {
-						return "Create"
-					},
-				).
-				Style(components.ButtonStyleOutline).
-				Icon(icons.Calendar).
-				RequiresConfirmation().
-				Confirmation("Are you sure?"),
+				).Button(
+				components.NewButtonResolvable("hello"),
+			),
 		)
 	r.Pages(
 		r.NewListPage().
@@ -68,7 +61,6 @@ func NewUserResource() UserResource {
 			).
 			HeaderActions(
 				Action("createa").
-					Label("Create").
 					Handler(
 						func(ctx *context.ActionContext) {
 							ctx.HXRedirect("/admin/users/create")
@@ -86,7 +78,6 @@ func NewUserResource() UserResource {
 			).
 			HeaderActions(
 				RecordAction("Joe2").
-					Label("Harry").
 					Handler(
 						func(ctx *RecordActionContext) {
 							notification.Notify(
@@ -98,9 +89,7 @@ func NewUserResource() UserResource {
 								},
 							)
 						},
-					).
-					Icon(icons.User).
-					Style(components.ButtonStyleDestructive),
+					),
 			),
 		r.NewCreatePage().Icon(icons.Atom).SubNavigable(),
 		r.NewEditPage(),
@@ -148,7 +137,6 @@ func UserResourceTable() *UserTable {
 		).
 		Actions(
 			RecordAction("Joe").
-				Label("Joe").
 				Handler(
 					func(ctx *RecordActionContext) {
 						notification.Notify(
@@ -158,11 +146,8 @@ func UserResourceTable() *UserTable {
 								Position(notification.BottomLeft),
 						)
 					},
-				).
-				Style(components.ButtonStyleDestructive).
-				Icon(icons.User),
+				),
 			Action("Joe2").
-				Label("Harry").
 				Handler(
 					func(ctx *context.ActionContext) {
 						notification.Notify(
