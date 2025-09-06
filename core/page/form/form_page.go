@@ -20,7 +20,7 @@ import (
 
 type FormPage[T any] struct {
 	page2.PanelPageResolvable
-	Form form.FormConcrete[T]
+	Form form.FormResolvable[T]
 }
 
 func (fp *FormPage[T]) HeaderWidgets(widgets ...widget.IWidgetResolvable) *FormPage[T] {

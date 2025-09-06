@@ -5,11 +5,11 @@ import (
 )
 
 type Form struct {
-	form.FormInstance
+	form.FormConcrete
 }
 
-func NewForm(form form.FormInstance) Form {
+func NewForm(form form.FormConcrete) Form {
 	return Form{
-		FormInstance: form,
+		FormConcrete: form,
 	}
 }

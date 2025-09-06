@@ -7,5 +7,5 @@ import (
 
 type FormPageInstance struct {
 	page.PanelPageConcrete
-	Form form.FormInstance
+	Form form.FormConcrete
 }

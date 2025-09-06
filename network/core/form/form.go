@@ -12,7 +12,7 @@ import (
 	"github.com/asosick/iridium/network/wrapper"
 )
 
-func RunRoute[T any](cf *form.FormConcrete[T]) http.HandlerFunc {
+func RunRoute[T any](cf *form.FormResolvable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		comp, err := bootstrap.ResolveToComponent(w, r, resolvers.FormResolver, views.FormViewBase, *cf)
 		err = comp.Render(r.Context(), w)
@@ -23,7 +23,7 @@ func RunRoute[T any](cf *form.FormConcrete[T]) http.HandlerFunc {
 	}
 }
 
-func RunLiveCallback[T any](cf *form.FormConcrete[T]) http.HandlerFunc {
+func RunLiveCallback[T any](cf *form.FormResolvable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		comp, err := bootstrap.ResolveToComponent(w, r, resolvers.FormResolverLive, views.FormViewBase, *cf)
 		if comp == nil {
@@ -37,7 +37,7 @@ func RunLiveCallback[T any](cf *form.FormConcrete[T]) http.HandlerFunc {
 	}
 }
 
-func RunActionCallback[T any](cf *form.FormConcrete[T]) http.HandlerFunc {
+func RunActionCallback[T any](cf *form.FormResolvable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		comp, err := bootstrap.ResolveToComponent(w, r, resolvers.FormResolverAction, views.FormViewBase, *cf)
 		if comp != nil {
@@ -50,7 +50,7 @@ func RunActionCallback[T any](cf *form.FormConcrete[T]) http.HandlerFunc {
 	}
 }
 
-func RegisterRoutes[T any](fp *form.FormConcrete[T], mux wrapper.IMux) {
+func RegisterRoutes[T any](fp *form.FormResolvable[T], mux wrapper.IMux) {
 	if fp.Operation != enum.FormOperationView {
 		mux.Handle(fp.Route, RunRoute(fp))
 		mux.Handle(fp.LiveRoute, RunLiveCallback(fp))
