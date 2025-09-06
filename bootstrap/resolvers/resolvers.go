@@ -29,4 +29,7 @@ const (
 
 	// Menu
 	MenuResolver = "menu::resolver"
+
+	// FieldSets
+	TextResolver = "fieldset::resolver:text"
 )

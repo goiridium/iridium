@@ -6,7 +6,7 @@ type Menu struct {
     menu.MenuConcrete
 }
 
-func NewMenu(u *menu.MenuConcrete) *Menu {
+func NewMenu(u menu.MenuConcrete) *Menu {
     return &Menu{
         MenuConcrete: u,
     }

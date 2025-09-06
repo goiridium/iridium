@@ -9,4 +9,5 @@ func init() {
 	widgets()
 	actions()
 	pages()
+	fieldset()
 }
