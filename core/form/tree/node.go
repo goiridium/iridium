@@ -5,11 +5,12 @@ import (
 	"strings"
 
 	"github.com/asosick/iridium/core/collections"
+	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/field"
 	"github.com/asosick/iridium/core/logger"
 )
 
-type FormNode[Context any] struct {
+type FormNode[Context context.CustomContext] struct {
 	Key             string
 	Order           int
 	FullPath        string
@@ -19,7 +20,7 @@ type FormNode[Context any] struct {
 	NeedsValidation bool
 }
 
-func NewRootNode[Context any]() *FormNode[Context] {
+func NewRootNode[Context context.CustomContext]() *FormNode[Context] {
 	return &FormNode[Context]{
 		Key:             "root",
 		ParentNode:      nil,
@@ -28,7 +29,7 @@ func NewRootNode[Context any]() *FormNode[Context] {
 	}
 }
 
-func (fn *FormNode[Context]) Resolve(context *Context) field.IFormField {
+func (fn *FormNode[Context]) Resolve(context Context) field.IFormField {
 	return fn.ResolvableField.Resolve(context)
 }
 

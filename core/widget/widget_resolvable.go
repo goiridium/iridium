@@ -7,9 +7,9 @@ import (
 
 type WidgetResolvable struct {
 	Slug     string
-	Name     util.Resolvable[context.WidgetContext, string]
-	lazyLoad util.Resolvable[context.WidgetContext, bool]
-	hidden   util.Resolvable[context.WidgetContext, bool]
+	Name     util.Resolvable[*context.WidgetContext, string]
+	lazyLoad util.Resolvable[*context.WidgetContext, bool]
+	hidden   util.Resolvable[*context.WidgetContext, bool]
 }
 
 func NewResolvableWidget(slug string) *WidgetResolvable {

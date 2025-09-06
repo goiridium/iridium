@@ -8,74 +8,74 @@ import (
 	"github.com/asosick/iridium/core/util"
 )
 
-type GridResolvable[M any, Context context.FieldContext[M]] struct {
-	field.BaseFormFieldLayoutResolvable[M, context.FieldContext[M]]
+type GridResolvable[Context context.CustomContext] struct {
+	field.BaseFormFieldLayoutResolvable[Context]
 }
 
 // Form Hooks
 
-func (rg *GridResolvable[M, Context]) AfterStateHydrated(fn func(state []string, ctx *context.FieldContext[M]) ([]string, error)) *GridResolvable[M, Context] {
+func (rg *GridResolvable[Context]) AfterStateHydrated(fn func(state []string, ctx Context) ([]string, error)) *GridResolvable[Context] {
 	rg.AfterStateHydratedFn = fn
 	return rg
 }
 
-func (rg *GridResolvable[M, Context]) AfterStateUpdated(fn func(state []string, ctx *context.FieldContext[M]) ([]string, error)) *GridResolvable[M, Context] {
+func (rg *GridResolvable[Context]) AfterStateUpdated(fn func(state []string, ctx Context) ([]string, error)) *GridResolvable[Context] {
 	rg.AfterStateUpdatedFn = fn
 	return rg
 }
 
-func (rg *GridResolvable[M, Context]) AfterStateDehydrated(fn func(state []string, ctx *context.FieldContext[M]) ([]string, error)) *GridResolvable[M, Context] {
+func (rg *GridResolvable[Context]) AfterStateDehydrated(fn func(state []string, ctx Context) ([]string, error)) *GridResolvable[Context] {
 	// TODO implement me
 	panic("implement me")
 }
 
-func (rg *GridResolvable[M, Context]) GetAfterStateHydrated() func(state []string, ctx *context.FieldContext[M]) ([]string, error) {
+func (rg *GridResolvable[Context]) GetAfterStateHydrated() func(state []string, ctx Context) ([]string, error) {
 	// TODO implement me
 	return rg.AfterStateHydratedFn
 }
 
-func (rg *GridResolvable[M, Context]) GetAfterStateUpdated() func(state []string, ctx *context.FieldContext[M]) ([]string, error) {
+func (rg *GridResolvable[Context]) GetAfterStateUpdated() func(state []string, ctx Context) ([]string, error) {
 	return rg.AfterStateUpdatedFn
 }
 
 // Setters
 
-func NewGridResolvable[M any](name string) *GridResolvable[M, context.FieldContext[M]] {
-	return &GridResolvable[M, context.FieldContext[M]]{
-		BaseFormFieldLayoutResolvable: *field.NewBaseFormFieldLayoutResolvable[M, context.FieldContext[M]](name),
+func NewGridResolvable[Context context.CustomContext](name string) *GridResolvable[Context] {
+	return &GridResolvable[Context]{
+		BaseFormFieldLayoutResolvable: *field.NewBaseFormFieldLayoutResolvable[Context](name),
 	}
 }
 
-func (rg *GridResolvable[M, Context]) SetFields(fields ...field.IFormFieldResolvable[context.FieldContext[M]]) *GridResolvable[M, Context] {
+func (rg *GridResolvable[Context]) SetFields(fields ...field.IFormFieldResolvable[Context]) *GridResolvable[Context] {
 	rg.Fields = fields
 	return rg
 }
 
-func (rg *GridResolvable[M, Context]) SetFixedColumns(columns int) *GridResolvable[M, Context] {
-	rg.BaseFormFieldLayoutResolvable.Columns = util.Resolvable[context.FieldContext[M], map[string]int]{StaticValue: map[string]int{"xs": columns}, IsStatic: true}
+func (rg *GridResolvable[Context]) SetFixedColumns(columns int) *GridResolvable[Context] {
+	rg.BaseFormFieldLayoutResolvable.Columns = util.Resolvable[Context, map[string]int]{StaticValue: map[string]int{"xs": columns}, IsStatic: true}
 	return rg
 }
 
 // Interface Setters
-func (rg *GridResolvable[M, Context]) ISetFormRoute(fn func(r *http.Request) (string, error)) {
+func (rg *GridResolvable[Context]) ISetFormRoute(fn func(r *http.Request) (string, error)) {
 	for _, field := range rg.Fields {
 		field.ISetFormRoute(fn)
 	}
 }
 
-func (rg *GridResolvable[M, Context]) ISetPrefixKey(value string) {
+func (rg *GridResolvable[Context]) ISetPrefixKey(value string) {
 	rg.Name = value + "+" + rg.Name
 }
 
 // Other
-func (rg *GridResolvable[M, Context]) Copy() field.IFormFieldResolvable[context.FieldContext[M]] {
-	return &GridResolvable[M, Context]{
+func (rg *GridResolvable[Context]) Copy() field.IFormFieldResolvable[Context] {
+	return &GridResolvable[Context]{
 		BaseFormFieldLayoutResolvable: *rg.BaseFormFieldLayoutResolvable.Copy(),
 	}
 }
 
-func (rg *GridResolvable[M, Context]) Resolve(context *context.FieldContext[M]) field.IFormField {
+func (rg *GridResolvable[Context]) Resolve(context Context) field.IFormField {
 	return &GridConcrete{
-		BaseFormFieldLayoutConcrete: rg.BaseFormFieldLayoutResolvable.Resolve(context),
+		BaseFormFieldLayoutConcrete: *rg.BaseFormFieldLayoutResolvable.Resolve(context),
 	}
 }

@@ -12,16 +12,16 @@ import (
 	"github.com/asosick/iridium/core/util"
 )
 
-type MenuResolvable struct {
-	TitleStr    util.Resolvable[context.ActionContext, string]
-	MenuActions []*MenuActionResolvable
+type MenuResolvable[Context context.CustomContext] struct {
+	TitleStr    util.Resolvable[Context, string]
+	MenuActions []*MenuActionResolvable[Context]
 }
 
-func NewMenuResolvable() *MenuResolvable {
-	return &MenuResolvable{}
+func NewMenuResolvable[Context context.CustomContext]() *MenuResolvable[Context] {
+	return &MenuResolvable[Context]{}
 }
 
-func (rm *MenuResolvable) ResolveToConcrete(ctx *context.ActionContext) *MenuConcrete {
+func (rm *MenuResolvable[Context]) ResolveToConcrete(ctx Context) *MenuConcrete {
 	concreteMenuActions := make([]*MenuActionConcrete, 0)
 	for _, action := range rm.MenuActions {
 		concreteMenuActions = append(concreteMenuActions, action.Resolve(ctx))
@@ -33,21 +33,23 @@ func (rm *MenuResolvable) ResolveToConcrete(ctx *context.ActionContext) *MenuCon
 	}
 }
 
-func (rm *MenuResolvable) Title(title string) *MenuResolvable {
+func (rm *MenuResolvable[Context]) Title(title string) *MenuResolvable[Context] {
 	util.SetFieldValue(&rm.TitleStr, title)
 	return rm
 }
 
-func (rm *MenuResolvable) TitleFn(fn func(ctx *context.ActionContext) string) *MenuResolvable {
+func (rm *MenuResolvable[Context]) TitleFn(fn func(ctx *context.ActionContext) string) *MenuResolvable[Context] {
 	util.SetFieldValue(&rm.TitleStr, fn)
 	return rm
 }
 
-func (rm *MenuResolvable) Actions(actions ...*MenuActionResolvable) *MenuResolvable {
+func (rm *MenuResolvable[Context]) Actions(actions ...*MenuActionResolvable[Context]) *MenuResolvable[Context] {
 	rm.MenuActions = actions
 	return rm
 }
 
-func (rm *MenuResolvable) ResolveToComponent(w http.ResponseWriter, r *http.Request) templ.Component {
-	return bootstrap.ResolveToComponentSafe[*MenuResolvable](w, r, resolvers.MenuResolver, views.LayoutMenu, rm)
+func (rm *MenuResolvable[Context]) ResolveToComponent(w http.ResponseWriter, r *http.Request) templ.Component {
+	return bootstrap.ResolveToComponentSafe[*MenuResolvable[Context]](
+		w, r, resolvers.MenuResolver, views.LayoutMenu, rm,
+	)
 }

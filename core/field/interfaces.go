@@ -4,29 +4,32 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
+
+	"github.com/asosick/iridium/core/context"
 )
 
 // Resolvable
-type IFieldResolvable[Context any] interface {
+type IFieldResolvable[Context context.CustomContext] interface {
 	GetKey() string
 	IGetDefaultValue() []string
 }
 
-type IFormFieldResolvable[Context any] interface {
+type IFormFieldResolvable[Context context.CustomContext] interface {
 	IFormFieldHooksResolvable[Context]
 	ICopiableField[Context]
 	IFieldResolvable[Context]
+	Resolve(context Context) IFormField
 	ISetFormRoute(fn func(r *http.Request) (string, error))
 	ISetPrefixKey(prefix string)
 }
 
-type IFormFieldHooksResolvable[Context any] interface {
-	GetAfterStateHydrated() func(state []string, ctx *Context) ([]string, error)
-	GetAfterStateUpdated() func(state []string, ctx *Context) ([]string, error)
+type IFormFieldHooksResolvable[Context context.CustomContext] interface {
+	GetAfterStateHydrated() func(state []string, ctx Context) ([]string, error)
+	GetAfterStateUpdated() func(state []string, ctx Context) ([]string, error)
 	// GetAfterStateDehydrated() func(state []string, ctx *Context) ([]string, error)
 }
 
-type IFormFieldLayoutResolvable[Context any] interface {
+type IFormFieldLayoutResolvable[Context context.CustomContext] interface {
 	IFormFieldResolvable[Context]
 	GetFields() []IFormFieldResolvable[Context]
 }
@@ -55,6 +58,6 @@ type IFormField interface {
 }
 
 // Other
-type ICopiableField[Context any] interface {
+type ICopiableField[Context context.CustomContext] interface {
 	Copy() IFormFieldResolvable[Context]
 }

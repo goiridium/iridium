@@ -3,79 +3,80 @@ package layout
 import (
 	"net/http"
 
+	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/field"
 	"github.com/asosick/iridium/core/util"
 )
 
-type SectionResolvable[M any, Context context.FieldContext[M]] struct {
-	field.BaseFormFieldLayoutResolvable[M, context.FieldContext[M]]
+type SectionResolvable[Context context.CustomContext] struct {
+	field.BaseFormFieldLayoutResolvable[Context]
 }
 
 // Form Hooks
 
-func (rg *SectionResolvable[M, Context]) AfterStateHydrated(fn func(state []string, ctx *context.FieldContext[M]) ([]string, error)) *SectionResolvable[M, Context] {
+func (rg *SectionResolvable[Context]) AfterStateHydrated(fn func(state []string, ctx Context) ([]string, error)) *SectionResolvable[Context] {
 	rg.AfterStateHydratedFn = fn
 	return rg
 }
 
-func (rg *SectionResolvable[M, Context]) AfterStateUpdated(fn func(state []string, ctx *context.FieldContext[M]) ([]string, error)) *SectionResolvable[M, Context] {
+func (rg *SectionResolvable[Context]) AfterStateUpdated(fn func(state []string, ctx Context) ([]string, error)) *SectionResolvable[Context] {
 	rg.AfterStateUpdatedFn = fn
 	return rg
 }
 
-func (rg *SectionResolvable[M, Context]) AfterStateDehydrated(fn func(state []string, ctx *context.FieldContext[M]) ([]string, error)) *SectionResolvable[M, Context] {
+func (rg *SectionResolvable[Context]) AfterStateDehydrated(fn func(state []string, ctx Context) ([]string, error)) *SectionResolvable[Context] {
 	// TODO implement me
 	panic("implement me")
 }
 
-func (rg *SectionResolvable[M, Context]) GetAfterStateHydrated() func(state []string, ctx *context.FieldContext[M]) ([]string, error) {
+func (rg *SectionResolvable[Context]) GetAfterStateHydrated() func(state []string, ctx Context) ([]string, error) {
 	// TODO implement me
 	return rg.AfterStateHydratedFn
 }
 
-func (rg *SectionResolvable[M, Context]) GetAfterStateUpdated() func(state []string, ctx *context.FieldContext[M]) ([]string, error) {
+func (rg *SectionResolvable[Context]) GetAfterStateUpdated() func(state []string, ctx Context) ([]string, error) {
 	return rg.AfterStateUpdatedFn
 }
 
 // Setters
 
-func NewSectionResolvable[M any](name string) *SectionResolvable[M, context.FieldContext[M]] {
-	return &SectionResolvable[M, context.FieldContext[M]]{
-		BaseFormFieldLayoutResolvable: *field.NewBaseFormFieldLayoutResolvable[M, context.FieldContext[M]](name),
+func NewSectionResolvable[Context context.CustomContext](name string) *SectionResolvable[Context] {
+	return &SectionResolvable[Context]{
+		BaseFormFieldLayoutResolvable: *field.NewBaseFormFieldLayoutResolvable[Context](name),
 	}
 }
 
-func (rg *SectionResolvable[M, Context]) SetFields(fields ...field.IFormFieldResolvable[context.FieldContext[M]]) *SectionResolvable[M, Context] {
+func (rg *SectionResolvable[Context]) SetFields(fields ...field.IFormFieldResolvable[Context]) *SectionResolvable[Context] {
 	rg.Fields = fields
 	return rg
 }
 
-func (rg *SectionResolvable[M, Context]) SetFixedColumns(columns int) *SectionResolvable[M, Context] {
-	rg.BaseFormFieldLayoutResolvable.Columns = util.Resolvable[context.FieldContext[M], map[string]int]{StaticValue: map[string]int{"xs": columns}, IsStatic: true}
+func (rg *SectionResolvable[Context]) SetFixedColumns(columns int) *SectionResolvable[Context] {
+	rg.BaseFormFieldLayoutResolvable.Columns = util.Resolvable[Context, map[string]int]{StaticValue: map[string]int{"xs": columns}, IsStatic: true}
 	return rg
 }
 
 // Interface Setters
-func (rg *SectionResolvable[M, Context]) ISetFormRoute(fn func(r *http.Request) (string, error)) {
+func (rg *SectionResolvable[Context]) ISetFormRoute(fn func(r *http.Request) (string, error)) {
 	for _, field := range rg.Fields {
 		field.ISetFormRoute(fn)
 	}
 }
 
-func (rg *SectionResolvable[M, Context]) ISetPrefixKey(value string) {
+func (rg *SectionResolvable[Context]) ISetPrefixKey(value string) {
 	rg.Name = value + "+" + rg.Name
 }
 
 // Other
-func (rg *SectionResolvable[M, Context]) Copy() field.IFormFieldResolvable[context.FieldContext[M]] {
-	return &SectionResolvable[M, Context]{
+func (rg *SectionResolvable[Context]) Copy() field.IFormFieldResolvable[Context] {
+	return &SectionResolvable[Context]{
 		BaseFormFieldLayoutResolvable: *rg.BaseFormFieldLayoutResolvable.Copy(),
 	}
 }
 
-func (rg *SectionResolvable[M, Context]) Resolve(context *context.FieldContext[M]) field.IFormField {
-	return &SectionConcrete{
-		BaseFormFieldLayoutConcrete: rg.BaseFormFieldLayoutResolvable.Resolve(context),
-	}
+func (rg *SectionResolvable[Context]) Resolve(context Context) field.IFormField {
+	return bootstrap.ResolveToConcreteSafe[*SectionResolvable[Context], *SectionConcrete](
+		context.GetWriter(), context.GetRequest(), "section_resolver", rg,
+	)
 }

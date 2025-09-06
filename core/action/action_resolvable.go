@@ -4,7 +4,6 @@ import (
 	"github.com/asosick/iridium/core/attributes"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/field/components"
-	"github.com/asosick/iridium/core/fieldset"
 	"github.com/asosick/iridium/core/interfaces"
 	"github.com/asosick/iridium/core/util"
 
@@ -19,15 +18,15 @@ type IResolvableAction interface {
 	HandleRegisterFunc(w http.ResponseWriter, r *http.Request)
 }
 
-type ActionResolvable[Context any] struct {
+type ActionResolvable[Context context.CustomContext] struct {
 	name                     string
 	slug                     string
 	confirmation             util.Resolvable[Context, string]
 	visible                  util.Resolvable[Context, bool]
 	doesRequiresConfirmation util.Resolvable[Context, bool]
-	HandlerFunc              func(ctx *Context)
+	HandlerFunc              func(ctx Context)
 	RegisterFunc             func(w http.ResponseWriter, r *http.Request)
-	getContextFunc           func(w http.ResponseWriter, r *http.Request) *Context
+	getContextFunc           func(w http.ResponseWriter, r *http.Request) Context
 	componententable         interfaces.Resolvable[components.ButtonConcrete, Context]
 }
 
@@ -38,7 +37,7 @@ func (a *ActionResolvable[Context]) HandleRegisterFunc(w http.ResponseWriter, r 
 func (a *ActionResolvable[Context]) Resolve(w http.ResponseWriter, r *http.Request) IActionConcrete {
 	ctx := a.getContextFunc(w, r)
 	if a.componententable == nil {
-		a.componententable = components.NewButtonResolvable("Button")
+		a.componententable = components.NewButtonResolvable[Context]("Button")
 	}
 	ca := &ActionCallable{
 		action: ActionConcrete{
@@ -58,7 +57,7 @@ func (a *ActionResolvable[Context]) Resolve(w http.ResponseWriter, r *http.Reque
 }
 
 // Constructor
-func NewActionResolvable[Context any](name string) *ActionResolvable[Context] {
+func NewActionResolvable[Context context.CustomContext](name string) *ActionResolvable[Context] {
 	return &ActionResolvable[Context]{
 		name:    name,
 		slug:    name,
@@ -68,7 +67,7 @@ func NewActionResolvable[Context any](name string) *ActionResolvable[Context] {
 
 // Setter methods
 func (a *ActionResolvable[Context]) Handler(
-	f func(ctx *Context),
+	f func(ctx Context),
 ) *ActionResolvable[Context] {
 	a.HandlerFunc = f
 	return a
@@ -112,15 +111,15 @@ func (a *ActionResolvable[Context]) RequiresConfirmationFn(value func(context *C
 	return a
 }
 
-func (a *ActionResolvable[Context]) Button(btn *components.ButtonResolvable) *ActionResolvable[Context] {
+func (a *ActionResolvable[Context]) Button(btn *components.ButtonResolvable[Context]) *ActionResolvable[Context] {
 	a.componententable = btn
 	return a
 }
 
-func (a *ActionResolvable[Context]) Text(text string) *ActionResolvable[Context] {
-	a.componententable = fieldset.NewTextResolvable[Context](text)
-	return a
-}
+// func (a *ActionResolvable[Context]) Text(text string) *ActionResolvable[Context] {
+// 	a.componententable = fieldset.NewTextResolvable[Context](text)
+// 	return a
+// }
 
 // Getter methods
 func (a *ActionResolvable[Context]) GetName() string {
@@ -131,22 +130,22 @@ func (a *ActionResolvable[Context]) GetSlug() string {
 	return a.slug
 }
 
-func (a *ActionResolvable[Context]) GetConfirmation(ctx *Context) string {
+func (a *ActionResolvable[Context]) GetConfirmation(ctx Context) string {
 	return a.confirmation.Get(ctx)
 }
 
-func (a *ActionResolvable[Context]) GetVisible(ctx *Context) bool {
+func (a *ActionResolvable[Context]) GetVisible(ctx Context) bool {
 	return a.visible.Get(ctx)
 }
 
-func (a *ActionResolvable[Context]) SetGetContextFunc(f func(w http.ResponseWriter, r *http.Request) *Context) *ActionResolvable[Context] {
+func (a *ActionResolvable[Context]) SetGetContextFunc(f func(w http.ResponseWriter, r *http.Request) Context) *ActionResolvable[Context] {
 	a.getContextFunc = f
 	return a
 }
 
 // Action Types
-func NewRecordAction[T any](name string) *ActionResolvable[context.RecordActionContext[T]] {
-	action := NewActionResolvable[context.RecordActionContext[T]](name)
+func NewRecordAction[T any](name string) *ActionResolvable[*context.RecordActionContext[T]] {
+	action := NewActionResolvable[*context.RecordActionContext[T]](name)
 	action.SetGetContextFunc(
 		func(w http.ResponseWriter, r *http.Request) *context.RecordActionContext[T] {
 			return context.NewRecordActionContext[T](r, w)
@@ -159,8 +158,8 @@ func NewRecordAction[T any](name string) *ActionResolvable[context.RecordActionC
 	return action
 }
 
-func NewAction(name string) *ActionResolvable[context.ActionContext] {
-	action := NewActionResolvable[context.ActionContext](name)
+func NewAction(name string) *ActionResolvable[*context.ActionContext] {
+	action := NewActionResolvable[*context.ActionContext](name)
 	action.SetGetContextFunc(
 		func(w http.ResponseWriter, r *http.Request) *context.ActionContext {
 			return context.NewActionContext(r, w)

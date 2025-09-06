@@ -11,7 +11,7 @@ import (
 
 func registerInput[T any]() {
 
-	type ty = InputResolvable[iridiumContext.FieldContext[T]]
+	type ty = InputResolvable[*iridiumContext.FieldContext[T]]
 
 	bootstrap.RegisterNamedResolver[ty](
 		resolvers.BaseFormFieldResolver,
@@ -20,7 +20,7 @@ func registerInput[T any]() {
 				func(w http.ResponseWriter, r *http.Request) (any, error) {
 					ctx := &iridiumContext.FieldContext[T]{}
 					return &InputConcrete{
-						BaseFormFieldConcrete: bootstrap.ResolveToConcreteSafe[field.BaseFormFieldResolvable[iridiumContext.FieldContext[T]], field.BaseFormFieldConcrete](
+						BaseFormFieldConcrete: bootstrap.ResolveToConcreteSafe[field.BaseFormFieldResolvable[*iridiumContext.FieldContext[T]], field.BaseFormFieldConcrete](
 							w, r, resolvers.BaseFormFieldResolver, i.BaseFormFieldResolvable,
 						),
 						TextStr:        i.TextStr.Get(ctx),

@@ -32,22 +32,22 @@ func NewInputResolvable[Context context.CustomContext](name string) *InputResolv
 }
 
 // Form hooks
-func (i *InputResolvable[Context]) AfterStateHydrated(fn func(state []string, ctx *Context) ([]string, error)) *InputResolvable[Context] {
+func (i *InputResolvable[Context]) AfterStateHydrated(fn func(state []string, ctx Context) ([]string, error)) *InputResolvable[Context] {
 	i.AfterStateHydratedFn = fn
 	return i
 
 }
 
-func (i *InputResolvable[Context]) GetAfterStateHydrated() func(state []string, ctx *Context) ([]string, error) {
+func (i *InputResolvable[Context]) GetAfterStateHydrated() func(state []string, ctx Context) ([]string, error) {
 	return i.AfterStateHydratedFn
 }
 
-func (i *InputResolvable[Context]) AfterStateUpdated(fn func(state []string, ctx *Context) ([]string, error)) *InputResolvable[Context] {
+func (i *InputResolvable[Context]) AfterStateUpdated(fn func(state []string, ctx Context) ([]string, error)) *InputResolvable[Context] {
 	i.AfterStateUpdatedFn = fn
 	return i
 }
 
-func (i *InputResolvable[Context]) GetAfterStateUpdated() func(state []string, ctx *Context) ([]string, error) {
+func (i *InputResolvable[Context]) GetAfterStateUpdated() func(state []string, ctx Context) ([]string, error) {
 	return i.AfterStateUpdatedFn
 }
 
@@ -170,6 +170,12 @@ func (i *InputResolvable[Context]) ISetPrefixKey(value string) {
 // Getters
 
 // Copy
+
+func (i *InputResolvable[Context]) Resolve(ctx Context) field.IFormField {
+	return bootstrap.ResolveToConcreteSafe[*InputResolvable[Context], *InputConcrete](
+		ctx.GetWriter(), ctx.GetRequest(), "input_resolver", i,
+	)
+}
 
 func (i *InputResolvable[Context]) Copy() field.IFormFieldResolvable[Context] {
 	return &InputResolvable[Context]{
