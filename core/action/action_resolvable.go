@@ -4,6 +4,7 @@ import (
 	"github.com/asosick/iridium/core/attributes"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/field/components"
+	"github.com/asosick/iridium/core/fieldset"
 	"github.com/asosick/iridium/core/interfaces"
 	"github.com/asosick/iridium/core/util"
 
@@ -27,7 +28,7 @@ type ActionResolvable[Context any] struct {
 	HandlerFunc              func(ctx *Context)
 	RegisterFunc             func(w http.ResponseWriter, r *http.Request)
 	getContextFunc           func(w http.ResponseWriter, r *http.Request) *Context
-	componententable         interfaces.Resolvable[components.ButtonConcrete, context.ActionContext]
+	componententable         interfaces.Resolvable[components.ButtonConcrete, Context]
 }
 
 func (a *ActionResolvable[Context]) HandleRegisterFunc(w http.ResponseWriter, r *http.Request) {
@@ -113,6 +114,11 @@ func (a *ActionResolvable[Context]) RequiresConfirmationFn(value func(context *C
 
 func (a *ActionResolvable[Context]) Button(btn *components.ButtonResolvable) *ActionResolvable[Context] {
 	a.componententable = btn
+	return a
+}
+
+func (a *ActionResolvable[Context]) Text(text string) *ActionResolvable[Context] {
+	a.componententable = fieldset.NewTextResolvable[Context](text)
 	return a
 }
 

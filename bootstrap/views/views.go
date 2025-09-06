@@ -53,4 +53,7 @@ const (
 
 	// Menu
 	LayoutMenu = "layout::menu"
+
+	// FieldSets
+	TextFieldSet = "fieldset::text"
 )
