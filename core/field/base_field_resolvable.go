@@ -18,8 +18,8 @@ type BaseFieldResolvable[Context context.CustomContext] struct {
 	DisabledBool         util.Resolvable[Context, bool]
 	ValidationRulesFn    []rules.ValidationCallback[Context]
 	AttributesMap        util.Resolvable[Context, templ.Attributes]
-	AfterStateHydratedFn func(state []string, ctx *Context) ([]string, error)
-	AfterStateUpdatedFn  func(state []string, ctx *Context) ([]string, error)
+	AfterStateHydratedFn func(state []string, ctx Context) ([]string, error)
+	AfterStateUpdatedFn  func(state []string, ctx Context) ([]string, error)
 }
 
 func NewBaseFieldResolvable[Context context.CustomContext](name string) *BaseFieldResolvable[Context] {
@@ -31,8 +31,8 @@ func NewBaseFieldResolvable[Context context.CustomContext](name string) *BaseFie
 		DefaultValueArr:      util.Resolvable[Context, []string]{StaticValue: []string{}, IsStatic: true},
 		ValidationRulesFn:    []rules.ValidationCallback[Context]{},
 		AttributesMap:        util.Resolvable[Context, templ.Attributes]{StaticValue: templ.Attributes{}, IsStatic: true},
-		AfterStateHydratedFn: func(state []string, ctx *Context) ([]string, error) { return state, nil },
-		AfterStateUpdatedFn:  func(state []string, ctx *Context) ([]string, error) { return state, nil },
+		AfterStateHydratedFn: func(state []string, ctx Context) ([]string, error) { return state, nil },
+		AfterStateUpdatedFn:  func(state []string, ctx Context) ([]string, error) { return state, nil },
 	}
 }
 
@@ -41,7 +41,7 @@ func (bf *BaseFieldResolvable[Context]) GetKey() string {
 }
 
 func (bf *BaseFieldResolvable[Context]) IGetDefaultValue() []string {
-	return bf.DefaultValueArr.Get(nil)
+	return []string{}
 }
 
 func (bf *BaseFieldResolvable[Context]) Copy() BaseFieldResolvable[Context] {

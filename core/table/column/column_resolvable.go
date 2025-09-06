@@ -11,27 +11,27 @@ import (
 // M => Model, T => IColumn data type
 type ColumnResolvable[M any, T any] struct {
 	Key            string
-	LabelStr       util.Resolvable[context.ColumnContext, string]
-	HiddenBool     util.Resolvable[context.ColumnContext, bool]
-	SortableBool   util.Resolvable[context.ColumnContext, bool]
+	LabelStr       util.Resolvable[*context.ColumnContext, string]
+	HiddenBool     util.Resolvable[*context.ColumnContext, bool]
+	SortableBool   util.Resolvable[*context.ColumnContext, bool]
 	SortQueryFn    func(query *gorm.DB, ctx context.ColumnSortQueryContext)
-	SearchableBool util.Resolvable[context.ColumnContext, bool]
+	SearchableBool util.Resolvable[*context.ColumnContext, bool]
 	SearchQueryFn  func(query *gorm.DB, ctx context.ColumnSearchQueryContext)
-	AttributesMap  util.Resolvable[context.ColumnContext, templ.Attributes]
+	AttributesMap  util.Resolvable[*context.ColumnContext, templ.Attributes]
 
 	// TypeStr-erased functions that are set by the constructor
-	ProcessValueFn   func(model M, rawValue any, columnCtx context.ColumnContext) any
-	CellAttributesFn func(model M, rawValue any, columnCtx context.ColumnContext) templ.Attributes
+	ProcessValueFn   func(model M, rawValue any, columnCtx *context.ColumnContext) any
+	CellAttributesFn func(model M, rawValue any, columnCtx *context.ColumnContext) templ.Attributes
 
 	// Internal storage for the typed functions (private)
 	StateFn      func(ctx *context.TableCellContext[M, T]) T
-	AttributesFn util.Resolvable[context.TableCellContext[M, T], templ.Attributes]
+	AttributesFn util.Resolvable[*context.TableCellContext[M, T], templ.Attributes]
 }
 
 func NewResolvableColumn[M any, T any](key string) *ColumnResolvable[M, T] {
 	col := &ColumnResolvable[M, T]{
 		Key:      key,
-		LabelStr: util.Resolvable[context.ColumnContext, string]{StaticValue: key, IsStatic: true},
+		LabelStr: util.Resolvable[*context.ColumnContext, string]{StaticValue: key, IsStatic: true},
 		SortQueryFn: func(query *gorm.DB, ctx context.ColumnSortQueryContext) {
 			query.Order(ctx.Name + " " + ctx.Value.String())
 		},
@@ -46,10 +46,10 @@ func NewResolvableColumn[M any, T any](key string) *ColumnResolvable[M, T] {
 }
 
 func (c *ColumnResolvable[M, T]) WrapStateFunction() {
-	c.ProcessValueFn = func(model M, rawValue any, columnCtx context.ColumnContext) any {
+	c.ProcessValueFn = func(model M, rawValue any, columnCtx *context.ColumnContext) any {
 		if typedValue, ok := rawValue.(T); ok {
 			typedContext := &context.TableCellContext[M, T]{
-				ColumnContext: columnCtx,
+				ColumnContext: *columnCtx,
 				Model:         model,
 				Value:         typedValue,
 			}
@@ -63,10 +63,10 @@ func (c *ColumnResolvable[M, T]) WrapStateFunction() {
 }
 
 func (c *ColumnResolvable[M, T]) GetCellAttributes() {
-	c.CellAttributesFn = func(model M, rawValue any, columnCtx context.ColumnContext) templ.Attributes {
+	c.CellAttributesFn = func(model M, rawValue any, columnCtx *context.ColumnContext) templ.Attributes {
 		if typedValue, ok := rawValue.(T); ok {
 			typedContext := &context.TableCellContext[M, T]{
-				ColumnContext: columnCtx,
+				ColumnContext: *columnCtx,
 				Model:         model,
 				Value:         typedValue,
 			}
@@ -84,7 +84,7 @@ func (c *ColumnResolvable[M, T]) SetState(stateFunc func(ctx *context.TableCellC
 	return c
 }
 
-func (c *ColumnResolvable[M, T]) SetCellAttributes(attributesFunc util.Resolvable[context.TableCellContext[M, T], templ.Attributes]) *ColumnResolvable[M, T] {
+func (c *ColumnResolvable[M, T]) SetCellAttributes(attributesFunc util.Resolvable[*context.TableCellContext[M, T], templ.Attributes]) *ColumnResolvable[M, T] {
 	c.AttributesFn = attributesFunc
 	return c
 }
@@ -109,6 +109,6 @@ func (rc *ColumnResolvable[M, T]) IsHidden(context *context.ColumnContext) bool 
 	return rc.HiddenBool.Get(context)
 }
 
-func (rb *ColumnResolvable[M, T]) GetProcessValue() func(model M, rawValue any, columnCtx context.ColumnContext) any {
+func (rb *ColumnResolvable[M, T]) GetProcessValue() func(model M, rawValue any, columnCtx *context.ColumnContext) any {
 	return rb.ProcessValueFn
 }

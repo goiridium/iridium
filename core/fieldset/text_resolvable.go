@@ -9,22 +9,23 @@ import (
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/bootstrap/resolvers"
 	"github.com/asosick/iridium/bootstrap/views"
+	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/util"
 )
 
-type TextResolvable[Context any] struct {
+type TextResolvable[Context context.CustomContext] struct {
 	PrefixIconObj  util.Resolvable[Context, *icon.Icon]
 	TextStr        util.Resolvable[Context, string]
 	PostfixIconObj util.Resolvable[Context, *icon.Icon]
 }
 
-func NewTextResolvable[Context any](text string) *TextResolvable[Context] {
+func NewTextResolvable[Context context.CustomContext](text string) *TextResolvable[Context] {
 	return &TextResolvable[Context]{
 		TextStr: util.Resolvable[Context, string]{StaticValue: text},
 	}
 }
 
-func (t *TextResolvable[Context]) ResolveToConcrete(context *Context) *TextConcrete {
+func (t *TextResolvable[Context]) ResolveToConcrete(context Context) *TextConcrete {
 	return &TextConcrete{
 		PrefixIconObj:  t.PrefixIconObj.Get(context),
 		TextStr:        t.TextStr.Get(context),

@@ -5,31 +5,31 @@ import (
 	"github.com/asosick/iridium/core/context"
 )
 
-type MenuActionResolvable struct {
-	Action     action.ActionResolvable[context.ActionContext]
-	SubActions []action.ActionResolvable[context.ActionContext]
+type MenuActionResolvable[Context context.CustomContext] struct {
+	Action     action.ActionResolvable[Context]
+	SubActions []action.ActionResolvable[Context]
 }
 
-func (rma *MenuActionResolvable) Resolve(context *context.ActionContext) *MenuActionConcrete {
+func (rma *MenuActionResolvable[Context]) Resolve(ctx Context) *MenuActionConcrete {
 	subActions := make([]action.IActionConcrete, 0)
 	for _, subAction := range rma.SubActions {
-		subActions = append(subActions, subAction.Resolve(context.Writer, context.Request))
+		subActions = append(subActions, subAction.Resolve(ctx.GetWriter(), ctx.GetRequest()))
 	}
 	return &MenuActionConcrete{
-		Action:     rma.Action.Resolve(context.Writer, context.Request),
+		Action:     rma.Action.Resolve(ctx.GetWriter(), ctx.GetRequest()),
 		SubActions: subActions,
 	}
 }
 
-func NewResolvableMenuAction(a action.ActionResolvable[context.ActionContext]) *MenuActionResolvable {
-	return &MenuActionResolvable{
+func NewResolvableMenuAction[Context context.CustomContext](a action.ActionResolvable[Context]) *MenuActionResolvable[Context] {
+	return &MenuActionResolvable[Context]{
 		Action:     a,
-		SubActions: make([]action.ActionResolvable[context.ActionContext], 0),
+		SubActions: make([]action.ActionResolvable[Context], 0),
 	}
 }
 
-func NewNestedResolvableMenuAction(action action.ActionResolvable[context.ActionContext], subActions ...action.ActionResolvable[context.ActionContext]) *MenuActionResolvable {
-	return &MenuActionResolvable{
+func NewNestedResolvableMenuAction[Context context.CustomContext](action action.ActionResolvable[Context], subActions ...action.ActionResolvable[Context]) *MenuActionResolvable[Context] {
+	return &MenuActionResolvable[Context]{
 		Action:     action,
 		SubActions: subActions,
 	}

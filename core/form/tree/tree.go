@@ -12,39 +12,39 @@ import (
 )
 
 type FormTree[T any] struct {
-	Schema *FormRoot[context.FieldContext[T]]
+	Schema *FormRoot[T]
 }
 
-func NewTreeForm[T any](fields ...field.IFormFieldResolvable[context.FieldContext[T]]) FormTree[T] {
+func NewTreeForm[Context context.CustomContext](fields ...field.IFormFieldResolvable[Context]) FormTree[Context] {
 	formTree := NewFormTree(fields)
 
-	return FormTree[T]{
+	return FormTree[Context]{
 		Schema: formTree,
 	}
 }
 
-func (f *FormTree[T]) GetSchema() *FormRoot[context.FieldContext[T]] {
+func (f *FormTree[Context]) GetSchema() *FormRoot[Context] {
 	return f.Schema
 }
 
-func (f *FormTree[T]) GetFlatSchema() map[string]field.IFormFieldResolvable[context.FieldContext[T]] {
+func (f *FormTree[Context]) GetFlatSchema() map[string]field.IFormFieldResolvable[Context] {
 	return f.Schema.FlattenedPaths()
 }
 
-func (f *FormTree[T]) Resolve(model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation, fieldValidation *options.FieldValidation) []field.IField {
+func (f *FormTree[Context]) Resolve(model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation, fieldValidation *options.FieldValidation) []field.IField {
 
 	return f.Schema.ResolveTree(
 		CreateContext(model, w, req, data, operation, fieldValidation),
 	)
 }
 
-func CreateContext[T any](model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation, fieldValidation *options.FieldValidation) func(node *FormNode[context.FieldContext[T]]) *context.FieldContext[T] {
+func CreateContext[Context context.CustomContext](model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation, fieldValidation *options.FieldValidation) func(node *FormNode[*context.FieldContext[Context]]) *context.FieldContext[Context] {
 	// Create a context factory that can be used recursively for chained AfterStateUpdated calls.
-	var ctxFactory func(node *FormNode[context.FieldContext[T]]) *context.FieldContext[T]
+	var ctxFactory func(node *FormNode[*context.FieldContext[Context]]) *context.FieldContext[Context]
 
-	ctxFactory = func(node *FormNode[context.FieldContext[T]]) *context.FieldContext[T] {
+	ctxFactory = func(node *FormNode[*context.FieldContext[Context]]) *context.FieldContext[Context] {
 		requiresValidation := fieldValidation.RequiresValidation(node.FullPath)
-		return &context.FieldContext[T]{
+		return &context.FieldContext[Context]{
 			Context: context.NewContext(req, w),
 			Set: func(path string, value string) error {
 				targetNode, err := node.GetNode(path)
@@ -135,7 +135,7 @@ func CreateContext[T any](model *T, w http.ResponseWriter, req *http.Request, da
 	return ctxFactory
 }
 
-func (f *FormTree[T]) Validate(model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation) bool {
+func (f *FormTree[Context]) Validate(model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation) bool {
 	return f.Schema.Validate(
 		CreateContext(model, w, req, data, operation, options.NewIncludeAllFieldValidation()),
 	)
@@ -143,7 +143,7 @@ func (f *FormTree[T]) Validate(model *T, w http.ResponseWriter, req *http.Reques
 
 // Todo - this requires reparsing the form twice. This can be fixed to be a single pass through instead of two.
 
-func (f *FormTree[T]) ResolveAndValidate(model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation) ([]field.IField, bool) {
+func (f *FormTree[Context]) ResolveAndValidate(model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation) ([]field.IField, bool) {
 	fields := f.Resolve(model, w, req, data, operation, options.NewIncludeAllFieldValidation())
 	valid := f.Validate(model, w, req, data, operation)
 	return fields, valid

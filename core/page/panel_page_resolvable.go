@@ -14,7 +14,7 @@ import (
 
 type IPanelPageResolvable interface {
 	navigation.INavigationGroup
-	GetHeaderActions() []action.IResolvableAction
+	// GetHeaderActions() []action.IResolvableAction
 	GetHeaderWidgets() []widget.IWidgetResolvable
 	RegisterRoutes(mux wrapper.IMux)
 }
@@ -22,21 +22,21 @@ type IPanelPageResolvable interface {
 type PanelPageResolvable struct {
 	BasePage
 	Navigable
-	TitleStr           util.Resolvable[iridiumContext.PanelPageContext, string]
+	TitleStr           util.Resolvable[*iridiumContext.PanelPageContext, string]
 	NavigationIcon     *icon.Icon
 	SubPagesArr        []PanelPageResolvable
-	DescriptionStr     util.Resolvable[iridiumContext.PanelPageContext, string]
-	HasBreadCrumbsBool util.Resolvable[iridiumContext.PanelPageContext, bool]
+	DescriptionStr     util.Resolvable[*iridiumContext.PanelPageContext, string]
+	HasBreadCrumbsBool util.Resolvable[*iridiumContext.PanelPageContext, bool]
 	HeaderActionsArr   []action.IResolvableAction
-	IconObj            util.Resolvable[iridiumContext.PanelPageContext, *icon.Icon]
+	IconObj            util.Resolvable[*iridiumContext.PanelPageContext, *icon.Icon]
 	HeaderWidgetsArr   []widget.IWidgetResolvable
 }
 
 func (p *PanelPageResolvable) Resolve(ctx *iridiumContext.PanelPageContext) PanelPageConcrete {
 	var actions []action.IActionConcrete
-	for _, a := range p.HeaderActionsArr {
-		actions = append(actions, a.Resolve(ctx.Writer, ctx.Request))
-	}
+	// for _, a := range p.HeaderActionsArr {
+	// 	actions = append(actions, a.Resolve(ctx.Writer, ctx.Request))
+	// }
 	var widgets []widget.IWidgetConcrete
 	widgetCtx := iridiumContext.NewWidgetContext(ctx.Request, ctx.Writer)
 	for _, wid := range p.HeaderWidgetsArr {
@@ -72,7 +72,7 @@ func NewBasePanelPage(name string, slug string, i *icon.Icon) *PanelPageResolvab
 			NavGroupVisible: true,
 			NavIcon:         i,
 		},
-		IconObj: util.Resolvable[iridiumContext.PanelPageContext, *icon.Icon]{IsStatic: true, StaticValue: i},
+		IconObj: util.Resolvable[*iridiumContext.PanelPageContext, *icon.Icon]{IsStatic: true, StaticValue: i},
 	}
 }
 
@@ -89,6 +89,6 @@ func (p *PanelPageResolvable) GetIcon() *icon.Icon {
 	return icons.Angry
 }
 
-func (p *PanelPageResolvable) GetHeaderActions() []action.IResolvableAction {
-	return p.HeaderActionsArr
-}
+// func (p *PanelPageResolvable) GetHeaderActions() []action.IResolvableAction {
+// 	return p.HeaderActionsArr
+// }

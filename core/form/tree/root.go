@@ -2,14 +2,15 @@ package tree
 
 import (
 	"github.com/asosick/iridium/core/collections"
+	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/field"
 )
 
-type FormRoot[Context any] struct {
+type FormRoot[Context context.CustomContext] struct {
 	Root *FormNode[Context]
 }
 
-func NewFormTree[Context any](fields []field.IFormFieldResolvable[Context]) *FormRoot[Context] {
+func NewFormTree[Context context.CustomContext](fields []field.IFormFieldResolvable[Context]) *FormRoot[Context] {
 	fr := &FormRoot[Context]{
 		Root: NewRootNode[Context](),
 	}
@@ -75,7 +76,7 @@ func (ft *FormRoot[Context]) FlattenNodes() map[string]*FormNode[Context] {
 
 // Will resolve all the fields apart of the tree into a list of renderable fields.
 
-func (ft *FormRoot[Context]) ResolveTree(contextFactory func(*FormNode[Context]) *Context) []field.IField {
+func (ft *FormRoot[Context]) ResolveTree(contextFactory func(*FormNode[Context]) Context) []field.IField {
 	var resolvedFields []field.IField
 
 	for _, childNode := range ft.Root.SubFields.Values() {
@@ -87,13 +88,13 @@ func (ft *FormRoot[Context]) ResolveTree(contextFactory func(*FormNode[Context])
 	return resolvedFields
 }
 
-func (ft *FormRoot[Context]) Validate(contextFactory func(*FormNode[Context]) *Context) bool {
-	for _, childNode := range ft.Root.SubFields.Values() {
-		ctx := contextFactory(childNode)
-		ok, _, _ := childNode.ResolvableField.Validate(ctx)
-		if !ok {
-			return false
-		}
-	}
+func (ft *FormRoot[Context]) Validate(contextFactory func(*FormNode[Context]) Context) bool {
+	// for _, childNode := range ft.Root.SubFields.Values() {
+	// 	ctx := contextFactory(childNode)
+	// 	ok, _, _ := childNode.ResolvableField.Validate(ctx)
+	// 	if !ok {
+	// 		return false
+	// 	}
+	// }
 	return true
 }

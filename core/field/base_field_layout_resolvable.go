@@ -5,16 +5,16 @@ import (
 	"github.com/asosick/iridium/core/util"
 )
 
-type BaseFieldLayoutResolvable[M any, Context context.FieldContext[M]] struct {
-	BaseFieldResolvable[M, context.FieldContext[M]]
-	Fields  []IFieldResolvable[context.FieldContext[M]]
-	Columns util.Resolvable[context.FieldContext[M], map[string]int]
+type BaseFieldLayoutResolvable[Context context.CustomContext] struct {
+	BaseFieldResolvable[Context]
+	Fields  []IFieldResolvable[Context]
+	Columns util.Resolvable[Context, map[string]int]
 }
 
-func (brfl *BaseFieldLayoutResolvable[M, Context]) GetFields() []IFieldResolvable[context.FieldContext[M]] {
+func (brfl *BaseFieldLayoutResolvable[Context]) GetFields() []IFieldResolvable[Context] {
 	return brfl.Fields
 }
 
-func (brfl *BaseFieldLayoutResolvable[M, Context]) GetColumns(context *context.FieldContext[M]) map[string]int {
+func (brfl *BaseFieldLayoutResolvable[Context]) GetColumns(context Context) map[string]int {
 	return brfl.Columns.Get(context)
 }

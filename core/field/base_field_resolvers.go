@@ -18,7 +18,7 @@ type ValidationResult struct {
 }
 
 func register[T any]() {
-	type ty = BaseFieldResolvable[iridiumContext.FieldContext[T]]
+	type ty = BaseFieldResolvable[*iridiumContext.FieldContext[T]]
 
 	bootstrap.RegisterNamedResolver[ty](
 		resolvers.BaseFieldResolver,
@@ -50,9 +50,9 @@ func register[T any]() {
 						AttributesMap:   bf.AttributesMap.Get(context),
 					}
 					if context.WillValidate {
-						passed, _, validationMessage := bf.Validate(context)
-						bcf.FailedValidationBool = !passed
-						bcf.ValidationMessageStr = validationMessage
+						// passed, _, validationMessage := bf.Validate(context)
+						// bcf.FailedValidationBool = !passed
+						// bcf.ValidationMessageStr = validationMessage
 					}
 					return bcf, nil
 				},

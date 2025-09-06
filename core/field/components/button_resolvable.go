@@ -19,39 +19,39 @@ import (
 // Regardless, this hard setting of the context is silly.
 // Either set it hard, or make it dynamic.
 
-type ButtonResolvable struct {
-	LabelStr util.Resolvable[context.ActionContext, string]
-	IconObj  util.Resolvable[context.ActionContext, *icon.Icon]
-	StyleStr util.Resolvable[context.ActionContext, ButtonStyle]
-	SizeStr  util.Resolvable[context.ActionContext, ButtonSize]
+type ButtonResolvable[Context context.CustomContext] struct {
+	LabelStr util.Resolvable[Context, string]
+	IconObj  util.Resolvable[Context, *icon.Icon]
+	StyleStr util.Resolvable[Context, ButtonStyle]
+	SizeStr  util.Resolvable[Context, ButtonSize]
 }
 
-func NewButtonResolvable(name string) *ButtonResolvable {
-	return &ButtonResolvable{}
+func NewButtonResolvable[Context context.CustomContext](name string) *ButtonResolvable[Context] {
+	return &ButtonResolvable[Context]{}
 }
 
 // Setters
-func (br *ButtonResolvable) Label(label string) *ButtonResolvable {
+func (br *ButtonResolvable[Context]) Label(label string) *ButtonResolvable[Context] {
 	util.SetFieldValue(&br.LabelStr, label)
 	return br
 }
 
-func (br *ButtonResolvable) LabelFn(label func(ctx *context.ActionContext) string) *ButtonResolvable {
+func (br *ButtonResolvable[Context]) LabelFn(label func(ctx Context) string) *ButtonResolvable[Context] {
 	util.SetFieldValue(&br.LabelStr, label)
 	return br
 }
 
-func (br *ButtonResolvable) Icon(icon *icon.Icon) *ButtonResolvable {
+func (br *ButtonResolvable[Context]) Icon(icon *icon.Icon) *ButtonResolvable[Context] {
 	util.SetFieldValue(&br.IconObj, icon)
 	return br
 }
 
-func (br *ButtonResolvable) IconFn(icon func(ctx *context.ActionContext) *icon.Icon) *ButtonResolvable {
+func (br *ButtonResolvable[Context]) IconFn(icon func(ctx Context) *icon.Icon) *ButtonResolvable[Context] {
 	util.SetFieldValue(&br.IconObj, icon)
 	return br
 }
 
-func (br *ButtonResolvable) ResolveToConcrete(ctx *context.ActionContext) *ButtonConcrete {
+func (br *ButtonResolvable[Context]) ResolveToConcrete(ctx Context) *ButtonConcrete {
 	return &ButtonConcrete{
 		LabelStr: br.LabelStr.Get(ctx),
 		Style:    br.StyleStr.Get(ctx),
@@ -60,8 +60,8 @@ func (br *ButtonResolvable) ResolveToConcrete(ctx *context.ActionContext) *Butto
 	}
 }
 
-func (br *ButtonResolvable) ResolveToComponent(writer http.ResponseWriter, request *http.Request) templ.Component {
-	return bootstrap.ResolveToComponentSafe[ButtonResolvable](
+func (br *ButtonResolvable[Context]) ResolveToComponent(writer http.ResponseWriter, request *http.Request) templ.Component {
+	return bootstrap.ResolveToComponentSafe[ButtonResolvable[Context]](
 		writer, request, resolvers.ButtonResolver, views.Button, *br,
 	)
 }

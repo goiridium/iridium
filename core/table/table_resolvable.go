@@ -21,7 +21,7 @@ type TableResolvable[M any] struct {
 	FiltersMap         *collections.OrderedMap[string, filter.IFilters]
 	PaginationOptions  PaginationOptions
 	PaginateBool       bool
-	InfiniteScrollBool util.Resolvable[context.ColumnContext, bool]
+	InfiniteScrollBool util.Resolvable[*context.ColumnContext, bool]
 	ModelDriver        driver.IDriver[M]
 }
 

@@ -9,11 +9,11 @@ import (
 )
 
 // ValidationCallback represents the function signature for field validation
-type ValidationCallback[T any] func(ctx *context.FieldContext[T], value []string) (bool, string)
+type ValidationCallback[Context context.CustomContext] func(ctx Context, value []string) (bool, string)
 
 // Required checks if a field has at least one non-empty value
-func Required[T any]() ValidationCallback[T] {
-	return func(ctx *context.FieldContext[T], value []string) (bool, string) {
+func Required[Context context.CustomContext]() ValidationCallback[Context] {
+	return func(ctx Context, value []string) (bool, string) {
 		if len(value) == 0 {
 			return false, "This field is required"
 		}
@@ -27,9 +27,9 @@ func Required[T any]() ValidationCallback[T] {
 }
 
 // Email validates if all values are valid email addresses
-func Email[T any]() ValidationCallback[T] {
+func Email[Context context.CustomContext]() ValidationCallback[Context] {
 	emailRegex := regexp.MustCompile(`^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$`)
-	return func(ctx *context.FieldContext[T], value []string) (bool, string) {
+	return func(ctx Context, value []string) (bool, string) {
 		if len(value) == 0 {
 			return true, ""
 		}
@@ -46,8 +46,8 @@ func Email[T any]() ValidationCallback[T] {
 }
 
 // MinLength validates minimum string length for all values
-func MinLength[T any](min int) ValidationCallback[T] {
-	return func(ctx *context.FieldContext[T], value []string) (bool, string) {
+func MinLength[Context context.CustomContext](min int) ValidationCallback[Context] {
+	return func(ctx Context, value []string) (bool, string) {
 		if len(value) == 0 {
 			return true, ""
 		}
@@ -64,8 +64,8 @@ func MinLength[T any](min int) ValidationCallback[T] {
 }
 
 // MaxLength validates maximum string length for all values
-func MaxLength[T any](max int) ValidationCallback[T] {
-	return func(ctx *context.FieldContext[T], value []string) (bool, string) {
+func MaxLength[Context context.CustomContext](max int) ValidationCallback[Context] {
+	return func(ctx Context, value []string) (bool, string) {
 		for _, v := range value {
 			if utf8.RuneCountInString(v) > max {
 				return false, "All values must be no more than " + strconv.Itoa(max) + " characters long"
@@ -76,8 +76,8 @@ func MaxLength[T any](max int) ValidationCallback[T] {
 }
 
 // Length validates exact string length for all values
-func Length[T any](exact int) ValidationCallback[T] {
-	return func(ctx *context.FieldContext[T], value []string) (bool, string) {
+func Length[Context context.CustomContext](exact int) ValidationCallback[Context] {
+	return func(ctx Context, value []string) (bool, string) {
 		if len(value) == 0 {
 			return true, ""
 		}
@@ -95,8 +95,8 @@ func Length[T any](exact int) ValidationCallback[T] {
 }
 
 // LengthBetween validates string length within a range for all values
-func LengthBetween[T any](min, max int) ValidationCallback[T] {
-	return func(ctx *context.FieldContext[T], value []string) (bool, string) {
+func LengthBetween[Context context.CustomContext](min, max int) ValidationCallback[Context] {
+	return func(ctx Context, value []string) (bool, string) {
 		if len(value) == 0 {
 			return true, ""
 		}
@@ -114,9 +114,9 @@ func LengthBetween[T any](min, max int) ValidationCallback[T] {
 }
 
 // Numeric validates if all values contain only numbers
-func Numeric[T any]() ValidationCallback[T] {
+func Numeric[Context context.CustomContext]() ValidationCallback[Context] {
 	numericRegex := regexp.MustCompile(`^[0-9]+$`)
-	return func(ctx *context.FieldContext[T], value []string) (bool, string) {
+	return func(ctx Context, value []string) (bool, string) {
 		if len(value) == 0 {
 			return true, ""
 		}
@@ -133,9 +133,9 @@ func Numeric[T any]() ValidationCallback[T] {
 }
 
 // Alpha validates if all values contain only letters
-func Alpha[T any]() ValidationCallback[T] {
+func Alpha[Context context.CustomContext]() ValidationCallback[Context] {
 	alphaRegex := regexp.MustCompile(`^[a-zA-Z]+$`)
-	return func(ctx *context.FieldContext[T], value []string) (bool, string) {
+	return func(ctx Context, value []string) (bool, string) {
 		if len(value) == 0 {
 			return true, ""
 		}
@@ -152,9 +152,9 @@ func Alpha[T any]() ValidationCallback[T] {
 }
 
 // AlphaNumeric validates if all values contain only letters and numbers
-func AlphaNumeric[T any]() ValidationCallback[T] {
+func AlphaNumeric[Context context.CustomContext]() ValidationCallback[Context] {
 	alphaNumRegex := regexp.MustCompile(`^[a-zA-Z0-9]+$`)
-	return func(ctx *context.FieldContext[T], value []string) (bool, string) {
+	return func(ctx Context, value []string) (bool, string) {
 		if len(value) == 0 {
 			return true, ""
 		}
@@ -171,9 +171,9 @@ func AlphaNumeric[T any]() ValidationCallback[T] {
 }
 
 // Matches validates all values against a custom regex pattern
-func Matches[T any](pattern string, errorMessage string) ValidationCallback[T] {
+func Matches[Context context.CustomContext](pattern string, errorMessage string) ValidationCallback[Context] {
 	regex := regexp.MustCompile(pattern)
-	return func(ctx *context.FieldContext[T], value []string) (bool, string) {
+	return func(ctx Context, value []string) (bool, string) {
 		if len(value) == 0 {
 			return true, ""
 		}
@@ -193,13 +193,13 @@ func Matches[T any](pattern string, errorMessage string) ValidationCallback[T] {
 }
 
 // In validates if all values are in a list of allowed values
-func In[T any](allowed []string) ValidationCallback[T] {
+func In[Context context.CustomContext](allowed []string) ValidationCallback[Context] {
 	allowedMap := make(map[string]bool)
 	for _, v := range allowed {
 		allowedMap[v] = true
 	}
 
-	return func(ctx *context.FieldContext[T], value []string) (bool, string) {
+	return func(ctx Context, value []string) (bool, string) {
 		for _, v := range value {
 			if !allowedMap[v] {
 				return false, "All values must be one of: " + strings.Join(allowed, ", ")
@@ -210,13 +210,13 @@ func In[T any](allowed []string) ValidationCallback[T] {
 }
 
 // NotIn validates if all values are not in a list of forbidden values
-func NotIn[T any](forbidden []string) ValidationCallback[T] {
+func NotIn[Context context.CustomContext](forbidden []string) ValidationCallback[Context] {
 	forbiddenMap := make(map[string]bool)
 	for _, v := range forbidden {
 		forbiddenMap[v] = true
 	}
 
-	return func(ctx *context.FieldContext[T], value []string) (bool, string) {
+	return func(ctx Context, value []string) (bool, string) {
 		for _, v := range value {
 			if forbiddenMap[v] {
 				return false, "This value is not allowed"
@@ -227,9 +227,9 @@ func NotIn[T any](forbidden []string) ValidationCallback[T] {
 }
 
 // URL validates if all values are valid URLs
-func URL[T any]() ValidationCallback[T] {
+func URL[Context context.CustomContext]() ValidationCallback[Context] {
 	urlRegex := regexp.MustCompile(`^https?:\/\/(www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_\+.~#?&//=]*)$`)
-	return func(ctx *context.FieldContext[T], value []string) (bool, string) {
+	return func(ctx Context, value []string) (bool, string) {
 		if len(value) == 0 {
 			return true, ""
 		}
@@ -246,9 +246,9 @@ func URL[T any]() ValidationCallback[T] {
 }
 
 // Phone validates if all values are valid phone numbers (basic validation)
-func Phone[T any]() ValidationCallback[T] {
+func Phone[Context context.CustomContext]() ValidationCallback[Context] {
 	phoneRegex := regexp.MustCompile(`^\+?[\d\s\-\(\)]+$`)
-	return func(ctx *context.FieldContext[T], value []string) (bool, string) {
+	return func(ctx Context, value []string) (bool, string) {
 		if len(value) == 0 {
 			return true, ""
 		}
@@ -257,7 +257,13 @@ func Phone[T any]() ValidationCallback[T] {
 				continue
 			}
 			// Remove common separators to check length
-			cleaned := strings.ReplaceAll(strings.ReplaceAll(strings.ReplaceAll(strings.ReplaceAll(v, " ", ""), "-", ""), "(", ""), ")", "")
+			cleaned := strings.ReplaceAll(
+				strings.ReplaceAll(
+					strings.ReplaceAll(
+						strings.ReplaceAll(v, " ", ""), "-", "",
+					), "(", "",
+				), ")", "",
+			)
 			cleaned = strings.TrimPrefix(cleaned, "+")
 
 			if !phoneRegex.MatchString(v) {
@@ -273,15 +279,15 @@ func Phone[T any]() ValidationCallback[T] {
 }
 
 // Simplifies creating custom validation callback without injecting the context
-func Custom[T any](validationFunc func(value []string) (bool, string)) ValidationCallback[T] {
-	return func(ctx *context.FieldContext[T], value []string) (bool, string) {
+func Custom[Context context.CustomContext](validationFunc func(value []string) (bool, string)) ValidationCallback[Context] {
+	return func(ctx Context, value []string) (bool, string) {
 		return validationFunc(value)
 	}
 }
 
 // MinCount validates minimum number of values (useful for multiselects)
-func MinCount[T any](min int) ValidationCallback[T] {
-	return func(ctx *context.FieldContext[T], value []string) (bool, string) {
+func MinCount[Context context.CustomContext](min int) ValidationCallback[Context] {
+	return func(ctx Context, value []string) (bool, string) {
 		count := 0
 		for _, v := range value {
 			if strings.TrimSpace(v) != "" {
@@ -296,8 +302,8 @@ func MinCount[T any](min int) ValidationCallback[T] {
 }
 
 // MaxCount validates maximum number of values (useful for multiselects)
-func MaxCount[T any](max int) ValidationCallback[T] {
-	return func(ctx *context.FieldContext[T], value []string) (bool, string) {
+func MaxCount[Context context.CustomContext](max int) ValidationCallback[Context] {
+	return func(ctx Context, value []string) (bool, string) {
 		count := 0
 		for _, v := range value {
 			if strings.TrimSpace(v) != "" {
@@ -312,8 +318,8 @@ func MaxCount[T any](max int) ValidationCallback[T] {
 }
 
 // CountBetween validates number of values within a range (useful for multiselects)
-func CountBetween[T any](min, max int) ValidationCallback[T] {
-	return func(ctx *context.FieldContext[T], value []string) (bool, string) {
+func CountBetween[Context context.CustomContext](min, max int) ValidationCallback[Context] {
+	return func(ctx Context, value []string) (bool, string) {
 		count := 0
 		for _, v := range value {
 			if strings.TrimSpace(v) != "" {
