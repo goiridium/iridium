@@ -39,7 +39,7 @@ func UserResourceTable() *UserTable {
 }
 
 type UserTable = table.TableResolvable[models.User]
-type UserForm = form.FormResolvable[models.User]
+type UserForm = form.FormDefinition[models.User]
 
 type FieldContext = context.FieldContext[models.User]
 type RecordActionContext = context.RecordActionContext[models.User]
@@ -71,7 +71,7 @@ func Table(route string) *table.TableResolvable[models.User] {
 	return table.NewTable[models.User](route)
 }
 
-func Form() *form.FormResolvable[models.User] {
+func Form() *form.FormDefinition[models.User] {
 	return form.NewForm[models.User]()
 }
 

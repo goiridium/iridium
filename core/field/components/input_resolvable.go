@@ -22,6 +22,10 @@ type InputResolvable[Context context.CustomContext] struct {
 	resolver       bootstrap.ResolvableFunc
 }
 
+func (i *InputResolvable[Context]) ResolveConcrete(context bootstrap.IContext) bootstrap.IConcrete {
+	return &InputConcrete{}
+}
+
 func NewInputResolvable[Context context.CustomContext](name string) *InputResolvable[Context] {
 	return &InputResolvable[Context]{
 		BaseFormFieldResolvable: *field.NewBaseFormFieldResolvable[Context](name),

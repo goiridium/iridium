@@ -28,7 +28,7 @@ type BaseResource[T any] struct {
 	slug          string
 	icon          *icon.Icon
 	table         table.TableResolvable[T]
-	form          form.FormResolvable[T]
+	form          form.FormDefinition[T]
 	headerActions []action.IResolvableAction
 	pages         []page.IPanelPageResolvable
 	driver        driver.IDriver[T]
@@ -66,7 +66,7 @@ func (r *BaseResource[T]) GetName() string                              { return
 func (r *BaseResource[T]) GetSlug() string                              { return r.slug }
 func (r *BaseResource[T]) GetIcon() *icon.Icon                          { return r.icon }
 func (r *BaseResource[T]) GetTable() table.TableResolvable[T]           { return r.table }
-func (r *BaseResource[T]) GetForm() form.FormResolvable[T]              { return r.form }
+func (r *BaseResource[T]) GetForm() form.FormDefinition[T]              { return r.form }
 func (r *BaseResource[T]) GetHeaderActions() []action.IResolvableAction { return r.headerActions }
 
 func (r *BaseResource[T]) Table(table table.TableResolvable[T]) *BaseResource[T] {
@@ -78,7 +78,7 @@ func (r *BaseResource[T]) Table(table table.TableResolvable[T]) *BaseResource[T]
 	return r
 }
 
-func (r *BaseResource[T]) Form(form form.FormResolvable[T]) *BaseResource[T] {
+func (r *BaseResource[T]) Form(form form.FormDefinition[T]) *BaseResource[T] {
 	r.form = form
 	return r
 }

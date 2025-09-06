@@ -19,7 +19,7 @@ type INavigableResource interface {
 type IResource[T any] interface {
 	INavigableResource
 	GetTable() table.TableResolvable[T]
-	GetForm() form.FormResolvable[T]
+	GetForm() form.FormDefinition[T]
 	GetHeaderActions() []action.IResolvableAction
 	// GetTableActions() []ActionResolvable[T]
 	// GetBulkActions() []ActionResolvable[T]

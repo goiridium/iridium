@@ -99,7 +99,7 @@ func pages() {
 					},
 				},
 				Content: util.UnwrapComponent(
-					bootstrap.ResolveTypedView[form.FormInstance](
+					bootstrap.ResolveTypedView[form.FormConcrete](
 						views.FormViewBase, u.Form,
 					),
 				),

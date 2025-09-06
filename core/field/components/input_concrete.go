@@ -22,6 +22,10 @@ type InputConcrete struct {
 	PrefixIconObj  *icon.Icon
 }
 
+func (i *InputConcrete) ResolveView() templ.Component {
+	return util.UnwrapComponent(bootstrap.ResolveTypedView[InputConcrete](views.Input, i))
+}
+
 func NewInputConcrete(name string) *InputConcrete {
 	return &InputConcrete{
 		BaseFormFieldConcrete: *field.NewBaseFormFieldConcrete(name),
