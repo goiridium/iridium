@@ -7,8 +7,6 @@ import (
 )
 
 func RegisterBaseFormFieldLayoutResolvers[T any]() {
-	type ctxT = *iridiumContext.FieldContext[T]
-
 	bootstrap.RegisterNamedResolverWithContext[*BaseFormFieldLayoutResolvable[*iridiumContext.FieldContext[T]], *iridiumContext.FieldContext[T]](
 		resolvers.BaseFormFieldLayoutResolver,
 		func(ctx *iridiumContext.FieldContext[T], brfl *BaseFormFieldLayoutResolvable[*iridiumContext.FieldContext[T]]) (bootstrap.Resolvable, error) {
