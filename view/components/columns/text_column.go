@@ -1,9 +1,10 @@
 package columns
 
 import (
+	"gorm.io/gorm"
+
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/table/column"
-	"gorm.io/gorm"
 )
 
 type TextColumn struct {
@@ -41,12 +42,12 @@ func (tc *TextColumn) SetWidth(width string) *TextColumn {
 	return tc
 }
 
-func (tc *TextColumn) SetSearchQuery(callback func(query *gorm.DB, ctx context.ColumnSearchQueryContext)) *TextColumn {
+func (tc *TextColumn) SetSearchQuery(callback func(query *gorm.DB, ctx *context.ColumnSearchQueryContext)) *TextColumn {
 	tc.SearchQueryFn = callback
 	return tc
 }
 
-func (tc *TextColumn) SetSortQuery(callback func(query *gorm.DB, ctx context.ColumnSortQueryContext)) *TextColumn {
+func (tc *TextColumn) SetSortQuery(callback func(query *gorm.DB, ctx *context.ColumnSortQueryContext)) *TextColumn {
 	tc.SortQueryFn = callback
 	return tc
 }

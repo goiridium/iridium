@@ -14,9 +14,9 @@ type ColumnResolvable[M any, T any] struct {
 	LabelStr       util.Resolvable[*context.ColumnContext, string]
 	HiddenBool     util.Resolvable[*context.ColumnContext, bool]
 	SortableBool   util.Resolvable[*context.ColumnContext, bool]
-	SortQueryFn    func(query *gorm.DB, ctx context.ColumnSortQueryContext)
+	SortQueryFn    func(query *gorm.DB, ctx *context.ColumnSortQueryContext)
 	SearchableBool util.Resolvable[*context.ColumnContext, bool]
-	SearchQueryFn  func(query *gorm.DB, ctx context.ColumnSearchQueryContext)
+	SearchQueryFn  func(query *gorm.DB, ctx *context.ColumnSearchQueryContext)
 	AttributesMap  util.Resolvable[*context.ColumnContext, templ.Attributes]
 
 	// TypeStr-erased functions that are set by the constructor
@@ -32,10 +32,10 @@ func NewResolvableColumn[M any, T any](key string) *ColumnResolvable[M, T] {
 	col := &ColumnResolvable[M, T]{
 		Key:      key,
 		LabelStr: util.Resolvable[*context.ColumnContext, string]{StaticValue: key, IsStatic: true},
-		SortQueryFn: func(query *gorm.DB, ctx context.ColumnSortQueryContext) {
+		SortQueryFn: func(query *gorm.DB, ctx *context.ColumnSortQueryContext) {
 			query.Order(ctx.Name + " " + ctx.Value.String())
 		},
-		SearchQueryFn: func(query *gorm.DB, ctx context.ColumnSearchQueryContext) {
+		SearchQueryFn: func(query *gorm.DB, ctx *context.ColumnSearchQueryContext) {
 			query.Where("\""+ctx.Name+"\""+" LIKE ?", "%"+ctx.Value+"%")
 		},
 	}

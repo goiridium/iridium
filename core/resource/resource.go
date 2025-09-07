@@ -112,7 +112,7 @@ func (r *BaseResource[T]) Pages(pages ...page.IPanelPageResolvable) *BaseResourc
 	return r
 }
 
-func (r *BaseResource[T]) NewResourceFormPage(name string, operation enum.FormOperation, slug string, resolveSlug func(r *http.Request) (string, error), action func(ctx context.FormSubmitContext[T], data url.Values), dataCallback func(ctx context.FormSubmitContext[T]) url.Values) *form2.FormPage[T] {
+func (r *BaseResource[T]) NewResourceFormPage(name string, operation enum.FormOperation, slug string, resolveSlug func(r *http.Request) (string, error), action func(ctx *context.FormSubmitContext[T], data url.Values), dataCallback func(ctx *context.FormSubmitContext[T]) url.Values) *form2.FormPage[T] {
 	formCopy := r.form.Copy()
 	for _, f := range formCopy.FieldsArr {
 		f.ISetFormRoute(resolveSlug)
