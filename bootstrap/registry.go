@@ -1,6 +1,7 @@
 package bootstrap
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"reflect"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/logger"
+	"github.com/asosick/iridium/view/utils"
 )
 
 type resolverKey struct {
@@ -67,6 +69,26 @@ func normalizeType(t reflect.Type) reflect.Type {
 		return t.Elem()
 	}
 	return t
+}
+
+// ---------- Registration: static view (independent of network) ----------
+func RegisterStaticView(name string, component templ.Component) {
+	ensureNamed()
+	staticReg.mu.Lock()
+	defer staticReg.mu.Unlock()
+	staticReg.views[name] = component
+}
+
+func ResolveStaticView(name string) (templ.Component, error) {
+	staticReg.mu.RLock()
+	defer staticReg.mu.RUnlock()
+	view, ok := staticReg.views[name]
+	if !ok {
+		msg := fmt.Sprintf("no static view registered with name %q", name)
+		logger.Error(msg)
+		return nil, errors.New(msg)
+	}
+	return view, nil
 }
 
 // ---------- Registration: resolvable -> concrete (Context-aware) ----------
@@ -367,7 +389,7 @@ func MustResolveViewFromConcrete[M any](viewName string, payload M) templ.Compon
 	comp, err := ResolveViewFromConcrete[M](viewName, payload)
 	if err != nil {
 		logger.Assert("MustResolveViewFromConcrete failed: %v", err)
-		return templ.NopComponent
+		return utils.RenderingError()
 	}
 	return comp
 }
@@ -376,7 +398,7 @@ func MustResolveTypedView(viewName string, payload any) templ.Component {
 	comp, err := ResolveTypedView(viewName, payload)
 	if err != nil {
 		logger.Assert("MustResolveTypedView failed: %v", err)
-		return templ.NopComponent
+		return utils.RenderingError()
 	}
 	return comp
 }
@@ -390,7 +412,7 @@ func MustResolveComponentFromResolvableWithContext[T any, M any, C context.Custo
 	comp, err := ResolveComponentFromResolvableWithContext[T, M, C](ctx, resolverName, viewName, v)
 	if err != nil {
 		logger.Assert("MustResolveComponentFromResolvableWithContext failed: %v", err)
-		return templ.NopComponent
+		return utils.RenderingError()
 	}
 	return comp
 }
@@ -405,7 +427,16 @@ func MustResolveComponentFromResolvableWithRequest[T any, M any, C context.Custo
 	comp, err := ResolveComponentFromResolvableWithRequest[T, M, C](w, r, resolverName, viewName, v)
 	if err != nil {
 		logger.Assert("MustResolveComponentFromResolvableWithRequest failed: %v", err)
-		return templ.NopComponent
+		return utils.RenderingError()
 	}
 	return comp
+}
+
+func MustResolveStaticView(name string) templ.Component {
+	component, err := ResolveStaticView(name)
+	if err != nil {
+		logger.Assert("MustResolveStaticView failed: %v", err)
+		return utils.RenderingError()
+	}
+	return component
 }

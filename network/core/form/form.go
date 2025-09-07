@@ -7,6 +7,7 @@ import (
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/bootstrap/resolvers"
 	"github.com/asosick/iridium/bootstrap/views"
+	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/enum"
 	"github.com/asosick/iridium/core/form"
 	"github.com/asosick/iridium/network/wrapper"
@@ -14,7 +15,9 @@ import (
 
 func RunRoute[T any](cf *form.FormResolvable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		comp, err := bootstrap.ResolveToComponent(w, r, resolvers.FormResolver, views.FormViewBase, *cf)
+		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*form.FormResolvable[T], *form.FormConcrete, *context.FormSubmitContext[T]](
+			w, r, resolvers.FormResolver, views.FormViewBase, cf,
+		)
 		err = comp.Render(r.Context(), w)
 		if err != nil {
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
@@ -25,7 +28,9 @@ func RunRoute[T any](cf *form.FormResolvable[T]) http.HandlerFunc {
 
 func RunLiveCallback[T any](cf *form.FormResolvable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		comp, err := bootstrap.ResolveToComponent(w, r, resolvers.FormResolverLive, views.FormViewBase, *cf)
+		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*form.FormResolvable[T], *form.FormConcrete, *context.FormSubmitContext[T]](
+			w, r, resolvers.FormResolverLive, views.FormViewBase, cf,
+		)
 		if comp == nil {
 			fmt.Println("NULL!!!")
 		}
@@ -39,7 +44,9 @@ func RunLiveCallback[T any](cf *form.FormResolvable[T]) http.HandlerFunc {
 
 func RunActionCallback[T any](cf *form.FormResolvable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		comp, err := bootstrap.ResolveToComponent(w, r, resolvers.FormResolverAction, views.FormViewBase, *cf)
+		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*form.FormResolvable[T], *form.FormConcrete, *context.FormSubmitContext[T]](
+			w, r, resolvers.FormResolverAction, views.FormViewBase, cf,
+		)
 		if comp != nil {
 			err = comp.Render(r.Context(), w)
 			if err != nil {

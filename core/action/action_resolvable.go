@@ -1,7 +1,8 @@
 package action
 
 import (
-	"github.com/asosick/iridium/core/attributes"
+	"github.com/asosick/iridium/bootstrap"
+	"github.com/asosick/iridium/bootstrap/resolvers"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/field/components"
 	"github.com/asosick/iridium/core/interfaces"
@@ -35,25 +36,28 @@ func (a *ActionResolvable[Context]) HandleRegisterFunc(w http.ResponseWriter, r 
 }
 
 func (a *ActionResolvable[Context]) Resolve(w http.ResponseWriter, r *http.Request) IActionConcrete {
-	ctx := a.getContextFunc(w, r)
-	if a.componententable == nil {
-		a.componententable = components.NewButtonResolvable[Context]("Button")
-	}
-	ca := &ActionCallable{
-		action: ActionConcrete{
-			Name:                 a.name,
-			Slug:                 a.slug,
-			Confirmation:         a.confirmation.Get(ctx),
-			Visible:              a.visible.Get(ctx),
-			RequiresConfirmation: a.doesRequiresConfirmation.Get(ctx),
-			ViewComponent:        a.componententable.ResolveToComponent(ctx),
-		},
-		RegisterFunction: a.RegisterFunc,
-	}
-	ca.action.Attributes = attributes.ActionAttributes(
-		ca.action.Slug, ca.action.RequiresConfirmation, ca.action.Confirmation, r,
+	return bootstrap.MustResolveConcreteWithRequest[*ActionResolvable[Context], *ActionConcrete, Context](
+		w, r, resolvers.ActionResolverAction, a,
 	)
-	return &ca.action
+	// ctx := a.getContextFunc(w, r)
+	// if a.componententable == nil {
+	// 	a.componententable = components.NewButtonResolvable[Context]("Button")
+	// }
+	// ca := &ActionCallable{
+	// 	action: ActionConcrete{
+	// 		Name:                 a.name,
+	// 		Slug:                 a.slug,
+	// 		Confirmation:         a.confirmation.Get(ctx),
+	// 		Visible:              a.visible.Get(ctx),
+	// 		RequiresConfirmation: a.doesRequiresConfirmation.Get(ctx),
+	// 		ViewComponent:        a.componententable.ResolveToComponent(ctx),
+	// 	},
+	// 	RegisterFunction: a.RegisterFunc,
+	// }
+	// ca.action.Attributes = attributes.ActionAttributes(
+	// 	ca.action.Slug, ca.action.RequiresConfirmation, ca.action.Confirmation, r,
+	// )
+	// return &ca.action
 }
 
 // Constructor

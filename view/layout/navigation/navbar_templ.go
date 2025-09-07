@@ -38,7 +38,7 @@ func NavBar(nav *coreNav.NavBar) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = bootstrap.ResolveStaticSafe(views.NavHeader).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = bootstrap.MustResolveStaticView(views.NavHeader).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -89,7 +89,7 @@ func NavBar(nav *coreNav.NavBar) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = bootstrap.ResolveStaticSafe(views.NavSideBarFooter).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = bootstrap.MustResolveStaticView(views.NavSideBarFooter).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -113,7 +113,7 @@ func NavBar(nav *coreNav.NavBar) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = bootstrap.ResolveStaticSafe(views.NavTopBarFooter).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = bootstrap.MustResolveStaticView(views.NavTopBarFooter).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

@@ -7,17 +7,15 @@ import (
 )
 
 func RegisterRootResolver[T any]() {
-	bootstrap.RegisterNamedResolverWithContext[*FormRoot[T], *TreeRootContext[T]](
+	bootstrap.RegisterContextResolver[*FormRoot[T], []field.IField, *TreeRootContext[T]](
 		resolvers.FormTreeRootResolver,
-		func(ctx *TreeRootContext[T], v *FormRoot[T]) (any, error) {
+		func(ctx *TreeRootContext[T], v *FormRoot[T]) ([]field.IField, error) {
 			var resolvedFields []field.IField
-
 			for _, childNode := range v.Root.SubFields.Values() {
-				context := ctx.ContextFactory(childNode)
-				resolved := childNode.Resolve(context)
+				fctx := ctx.ContextFactory(childNode)
+				resolved := childNode.Resolve(fctx)
 				resolvedFields = append(resolvedFields, resolved)
 			}
-
 			return resolvedFields, nil
 		},
 	)

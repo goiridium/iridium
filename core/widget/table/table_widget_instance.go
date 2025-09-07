@@ -6,7 +6,6 @@ import (
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/bootstrap/views"
 	"github.com/asosick/iridium/core/table"
-	"github.com/asosick/iridium/core/util"
 	"github.com/asosick/iridium/core/widget"
 )
 
@@ -16,5 +15,5 @@ type TableWidgetInstance struct {
 }
 
 func (rw *TableWidgetInstance) Component() templ.Component {
-	return util.UnwrapComponent(bootstrap.ResolveTypedView[TableWidgetInstance](views.TableWidget, rw))
+	return bootstrap.MustResolveTypedView(views.TableWidget, rw)
 }

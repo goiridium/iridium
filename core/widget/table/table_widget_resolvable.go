@@ -12,7 +12,6 @@ import (
 	"github.com/asosick/iridium/core/table"
 	"github.com/asosick/iridium/core/widget"
 	"github.com/asosick/iridium/network/wrapper"
-	"github.com/asosick/iridium/view/utils"
 )
 
 type TableWidgetResolvable[M any] struct {
@@ -37,12 +36,9 @@ func (rw *TableWidgetResolvable[M]) Resolve(ctx *context.WidgetContext) *widget.
 }
 
 func (rw *TableWidgetResolvable[M]) Component(w http.ResponseWriter, r *http.Request) templ.Component {
-	comp, err := bootstrap.ResolveToComponent(w, r, resolvers.TableWidgetResolver, views.TableWidget, rw)
-	if err != nil {
-		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-		return utils.RenderingError()
-	}
-	return comp
+	return bootstrap.MustResolveComponentFromResolvableWithRequest[*TableWidgetResolvable[M], *TableWidgetInstance, *context.WidgetContext](
+		w, r, resolvers.TableWidgetResolver, views.TableWidget, rw,
+	)
 }
 
 func (rw *TableWidgetResolvable[M]) RegisterRoutes(mux wrapper.IMux) {

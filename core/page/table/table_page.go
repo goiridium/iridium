@@ -10,6 +10,7 @@ import (
 	"github.com/asosick/iridium/bootstrap/resolvers"
 	"github.com/asosick/iridium/bootstrap/views"
 	"github.com/asosick/iridium/core/action"
+	"github.com/asosick/iridium/core/context"
 	page2 "github.com/asosick/iridium/core/page"
 	"github.com/asosick/iridium/core/table"
 	"github.com/asosick/iridium/core/util"
@@ -71,7 +72,9 @@ func (fp *TablePage[T]) RegisterRoutes(mux wrapper.IMux) {
 	networkTable.RegisterRoutes[T](fp.Table, mux)
 	mux.HandleFunc(
 		fp.Slug, func(w http.ResponseWriter, r *http.Request) {
-			comp, err := bootstrap.ResolveToComponent(w, r, resolvers.TablePageResolver, views.PagePanelTable, fp)
+			comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*TablePage[T], TablePageInstance, *context.PanelPageContext](
+				w, r, resolvers.TablePageResolver, views.PagePanelTable, fp,
+			)
 			if err != nil {
 				http.Error(w, "Could not view page", 500)
 				return
