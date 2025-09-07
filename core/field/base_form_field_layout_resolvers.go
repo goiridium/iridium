@@ -8,16 +8,16 @@ import (
 	iridiumContext "github.com/asosick/iridium/core/context"
 )
 
-func registerBaseFormFieldLayoutResolvers[T any]() {
+func RegisterBaseFormFieldLayoutResolvers[T any]() {
 	type ty = BaseFormFieldLayoutResolvable[*iridiumContext.FieldContext[T]]
 	type ctxT = *iridiumContext.FieldContext[T]
 
 	bootstrap.RegisterNamedResolver[ty](
-		resolvers.BaseFormFieldResolver,
+		resolvers.BaseFormFieldLayoutResolver,
 		func(w http.ResponseWriter, r *http.Request, brfl ty) (bootstrap.Resolvable, error) {
 			return bootstrap.ResolvableFunc(
 				func(w http.ResponseWriter, r *http.Request) (any, error) {
-					ctx := &iridiumContext.FieldContext[T]{}
+					ctx := &iridiumContext.FieldContext[T]{Context: iridiumContext.NewContext(r, w)}
 					var fields = make([]IFormField, 0)
 					for _, field := range brfl.Fields {
 						cpy := field.Copy()

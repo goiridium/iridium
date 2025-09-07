@@ -10,6 +10,7 @@ import (
 	"github.com/asosick/iridium-icons/icon/icons"
 
 	"github.com/asosick/iridium/app/models"
+	"github.com/asosick/iridium/bootstrap/batch"
 	"github.com/asosick/iridium/core/collections"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/driver/database"
@@ -285,5 +286,5 @@ func userResourceForm() *UserForm {
 }
 
 func init() {
-	components.RegisterInput[models.User]()
+	batch.RegisterFormResolvers[models.User]()
 }

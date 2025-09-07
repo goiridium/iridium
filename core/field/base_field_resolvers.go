@@ -17,7 +17,7 @@ type ValidationResult struct {
 	FieldName string
 }
 
-func register[T any]() {
+func RegisterBaseFieldResolver[T any]() {
 	type ty = BaseFieldResolvable[*iridiumContext.FieldContext[T]]
 
 	bootstrap.RegisterNamedResolver[ty](
@@ -25,31 +25,31 @@ func register[T any]() {
 		func(w http.ResponseWriter, r *http.Request, bf ty) (bootstrap.Resolvable, error) {
 			return bootstrap.ResolvableFunc(
 				func(w http.ResponseWriter, r *http.Request) (any, error) {
-					context := &iridiumContext.FieldContext[T]{}
+					ctx := &iridiumContext.FieldContext[T]{Context: iridiumContext.NewContext(r, w)}
 
-					currentValue, ok := context.Data[bf.GetKey()]
+					currentValue, ok := ctx.Data[bf.GetKey()]
 					if !ok || currentValue == nil {
-						currentValue = bf.DefaultValueArr.Get(context)
+						currentValue = bf.DefaultValueArr.Get(ctx)
 					}
 
 					disabled := false
-					if context.Operation == enum.FormOperationView {
+					if ctx.Operation == enum.FormOperationView {
 						disabled = true
 					} else {
-						disabled = bf.DisabledBool.Get(context)
+						disabled = bf.DisabledBool.Get(ctx)
 					}
 
 					bcf := BaseFieldConcrete{
 						NameStr:         bf.Name,
-						RequiredBool:    bf.RequiredBool.Get(context),
+						RequiredBool:    bf.RequiredBool.Get(ctx),
 						ValueArr:        currentValue,
-						LabelStr:        bf.LabelStr.Get(context),
-						ColumnSpanMap:   bf.ColumnSpanMap.Get(context),
-						DefaultValueArr: bf.DefaultValueArr.Get(context),
+						LabelStr:        bf.LabelStr.Get(ctx),
+						ColumnSpanMap:   bf.ColumnSpanMap.Get(ctx),
+						DefaultValueArr: bf.DefaultValueArr.Get(ctx),
 						DisabledBool:    disabled,
-						AttributesMap:   bf.AttributesMap.Get(context),
+						AttributesMap:   bf.AttributesMap.Get(ctx),
 					}
-					if context.WillValidate {
+					if ctx.WillValidate {
 						// passed, _, validationMessage := bf.Validate(context)
 						// bcf.FailedValidationBool = !passed
 						// bcf.ValidationMessageStr = validationMessage
