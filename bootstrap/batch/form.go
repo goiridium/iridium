@@ -4,6 +4,8 @@ import (
 	"github.com/asosick/iridium/bootstrap/typed"
 	"github.com/asosick/iridium/core/field"
 	"github.com/asosick/iridium/core/field/components"
+	"github.com/asosick/iridium/core/form"
+	"github.com/asosick/iridium/core/form/tree"
 )
 
 func RegisterFormResolvers[T any]() {
@@ -13,7 +15,8 @@ func RegisterFormResolvers[T any]() {
 	field.RegisterBaseFormField[T]()
 	field.RegisterBaseFieldResolver[T]()
 	typed.RegisterTableResolvers[T]()
-	typed.RegisterFormResolvers[T]()
+	form.RegisterFormResolver[T]()
 	typed.RegisterFormPageResolver[T]()
 	typed.RegisterTablePageResolver[T]()
+	tree.RegisterRootResolver[T]()
 }
