@@ -20,43 +20,37 @@ type ValidationResult struct {
 func RegisterBaseFieldResolver[T any]() {
 	type ty = BaseFieldResolvable[*iridiumContext.FieldContext[T]]
 
-	bootstrap.RegisterNamedResolver[ty](
+	bootstrap.RegisterNamedResolverWithContext[ty, *iridiumContext.FieldContext[T]](
 		resolvers.BaseFieldResolver,
-		func(w http.ResponseWriter, r *http.Request, bf ty) (bootstrap.Resolvable, error) {
-			return bootstrap.ResolvableFunc(
-				func(w http.ResponseWriter, r *http.Request) (any, error) {
-					ctx := &iridiumContext.FieldContext[T]{Context: iridiumContext.NewContext(r, w)}
+		func(ctx *iridiumContext.FieldContext[T], bf ty) (any, error) {
+			currentValue, ok := ctx.Data[bf.GetKey()]
+			if !ok || currentValue == nil {
+				currentValue = bf.DefaultValueArr.Get(ctx)
+			}
 
-					currentValue, ok := ctx.Data[bf.GetKey()]
-					if !ok || currentValue == nil {
-						currentValue = bf.DefaultValueArr.Get(ctx)
-					}
+			disabled := false
+			if ctx.Operation == enum.FormOperationView {
+				disabled = true
+			} else {
+				disabled = bf.DisabledBool.Get(ctx)
+			}
 
-					disabled := false
-					if ctx.Operation == enum.FormOperationView {
-						disabled = true
-					} else {
-						disabled = bf.DisabledBool.Get(ctx)
-					}
-
-					bcf := BaseFieldConcrete{
-						NameStr:         bf.Name,
-						RequiredBool:    bf.RequiredBool.Get(ctx),
-						ValueArr:        currentValue,
-						LabelStr:        bf.LabelStr.Get(ctx),
-						ColumnSpanMap:   bf.ColumnSpanMap.Get(ctx),
-						DefaultValueArr: bf.DefaultValueArr.Get(ctx),
-						DisabledBool:    disabled,
-						AttributesMap:   bf.AttributesMap.Get(ctx),
-					}
-					if ctx.WillValidate {
-						// passed, _, validationMessage := bf.Validate(context)
-						// bcf.FailedValidationBool = !passed
-						// bcf.ValidationMessageStr = validationMessage
-					}
-					return bcf, nil
-				},
-			), nil
+			bcf := BaseFieldConcrete{
+				NameStr:         bf.Name,
+				RequiredBool:    bf.RequiredBool.Get(ctx),
+				ValueArr:        currentValue,
+				LabelStr:        bf.LabelStr.Get(ctx),
+				ColumnSpanMap:   bf.ColumnSpanMap.Get(ctx),
+				DefaultValueArr: bf.DefaultValueArr.Get(ctx),
+				DisabledBool:    disabled,
+				AttributesMap:   bf.AttributesMap.Get(ctx),
+			}
+			if ctx.WillValidate {
+				// passed, _, validationMessage := bf.Validate(context)
+				// bcf.FailedValidationBool = !passed
+				// bcf.ValidationMessageStr = validationMessage
+			}
+			return bcf, nil
 		},
 	)
 

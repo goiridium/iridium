@@ -29,9 +29,9 @@ func (brfl *BaseFormFieldLayoutResolvable[Context]) GetColumns(context Context) 
 	return brfl.Columns.Get(context)
 }
 
-func (brfl *BaseFormFieldLayoutResolvable[Context]) Resolve(context Context) *BaseFormFieldLayoutConcrete {
-	return bootstrap.ResolveToConcreteSafe[*BaseFormFieldLayoutResolvable[Context], *BaseFormFieldLayoutConcrete](
-		context.GetWriter(), context.GetRequest(), resolvers.BaseFormFieldLayoutResolver, brfl,
+func (brfl *BaseFormFieldLayoutResolvable[Context]) Resolve(ctx Context) *BaseFormFieldLayoutConcrete {
+	return bootstrap.ResolveNamedResolverWithContext[*BaseFormFieldLayoutResolvable[Context], *BaseFormFieldLayoutConcrete, Context](
+		ctx, resolvers.BaseFormFieldLayoutResolver, brfl,
 	)
 }
 

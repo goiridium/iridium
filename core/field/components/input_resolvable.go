@@ -173,8 +173,9 @@ func (i *InputResolvable[Context]) ISetPrefixKey(value string) {
 // Copy
 
 func (i *InputResolvable[Context]) Resolve(ctx Context) field.IFormField {
-	return bootstrap.ResolveToConcreteSafe[*InputResolvable[Context], *InputConcrete](
-		ctx.GetWriter(), ctx.GetRequest(), resolvers.InputResolver, i,
+	
+	return bootstrap.ResolveNamedResolverWithContext[*InputResolvable[Context], *InputConcrete, Context](
+		ctx, resolvers.InputResolver, i,
 	)
 }
 

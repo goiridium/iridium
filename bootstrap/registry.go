@@ -8,6 +8,7 @@ import (
 
 	"github.com/a-h/templ"
 
+	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/logger"
 )
 
@@ -52,6 +53,43 @@ func ensureNamed() {
 			staticReg.views = make(map[staticViewKey]templ.Component)
 		},
 	)
+}
+
+func RegisterNamedResolverWithContext[T any, Context context.CustomContext](name string, fn func(ctx Context, v T) (any, error)) {
+	ensureNamed()
+	var zero T
+	typ := reflect.TypeOf(zero)
+
+	namedReg.mu.Lock()
+	defer namedReg.mu.Unlock()
+
+	namedReg.resolvers[resolverKey{typ: typ, name: name}] = fn
+	logger.Debug("registered named resolver %s", name)
+}
+
+func ResolveNamedResolverWithContext[T any, M any, Context context.CustomContext](ctx Context, resolverName string, v T) M {
+	ensureNamed()
+
+	var zero M
+
+	// Get the actual type of the value passed in
+	actualType := reflect.TypeOf(v)
+
+	namedReg.mu.RLock()
+	defer namedReg.mu.RUnlock()
+	namedResolver, ok := namedReg.resolvers[resolverKey{typ: actualType, name: resolverName}]
+	if !ok {
+		msg := fmt.Sprintf("no named resolver registered for type %s with name %q", actualType.String(), resolverName)
+		logger.Assert(msg)
+		return zero
+	}
+	resolver := namedResolver.(func(ctx Context, v T) (Resolvable, error))
+	resolved, err := resolver(ctx, v)
+	if err != nil {
+		logger.Assert("FAILURE")
+		return zero
+	}
+	return resolved.(M)
 }
 
 // RegisterNamedResolver registers a resolver for a given type T under a string name. Resolvers convert resolvable structs -> concrete by providing a user defined context, as part of the request.
