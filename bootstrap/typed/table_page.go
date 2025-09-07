@@ -19,7 +19,7 @@ func RegisterTablePageResolver[T any]() {
 					panelPageCtx := context.NewPanelPageContext(r, w)
 
 					tableInstance, err := bootstrap.ResolveToConcrete[coreTable.TableResolvable[T], coreTable.TableInstance](
-						w, r, resolvers.FormResolver, v.Table,
+						w, r, resolvers.TableResolverList, v.Table,
 					)
 					if err != nil {
 						panic(err)

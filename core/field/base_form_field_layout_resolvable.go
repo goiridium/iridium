@@ -2,6 +2,7 @@ package field
 
 import (
 	"github.com/asosick/iridium/bootstrap"
+	"github.com/asosick/iridium/bootstrap/resolvers"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/util"
 )
@@ -30,7 +31,7 @@ func (brfl *BaseFormFieldLayoutResolvable[Context]) GetColumns(context Context) 
 
 func (brfl *BaseFormFieldLayoutResolvable[Context]) Resolve(context Context) *BaseFormFieldLayoutConcrete {
 	return bootstrap.ResolveToConcreteSafe[*BaseFormFieldLayoutResolvable[Context], *BaseFormFieldLayoutConcrete](
-		context.GetWriter(), context.GetRequest(), "field_layout_resolver", brfl,
+		context.GetWriter(), context.GetRequest(), resolvers.BaseFormFieldLayoutResolver, brfl,
 	)
 }
 

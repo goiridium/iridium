@@ -66,7 +66,9 @@ func WrapContent(next http.Handler, w http.ResponseWriter, r *http.Request, p *p
 
 	next.ServeHTTP(captured, r)
 	if captured.status == http.StatusOK {
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		if w.Header().Get("Content-Type") != "text/html; charset=utf-8" {
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		}
 
 		contentComponent := templ.ComponentFunc(
 			func(ctx context.Context, w io.Writer) error {

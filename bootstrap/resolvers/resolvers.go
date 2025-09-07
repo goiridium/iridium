@@ -2,10 +2,11 @@ package resolvers
 
 const (
 	// Field
-	BaseFieldResolver     = "field::resolver:base"
-	BaseFormFieldResolver = "field::resolver:form:base"
-	ButtonResolver        = "button::resolver"
-	InputResolver         = "input::resolver"
+	BaseFieldResolver           = "field::resolver:base"
+	BaseFormFieldResolver       = "field::resolver:form:base"
+	BaseFormFieldLayoutResolver = "field::resolver:form:layout"
+	ButtonResolver              = "button::resolver"
+	InputResolver               = "input::resolver"
 
 	// Page
 	BasePanelPageResolver = "page::resolver:base"
