@@ -10,33 +10,33 @@ import (
 )
 
 type FormDefinition[T any] struct {
-	FieldsArr            []field.IFormFieldResolvable[*context.FieldContext[T]]
-	HeaderActionsArr     []action.ActionResolvable[*context.FieldContext[T]]
+	FieldsArr            []field.IFormFieldResolvable[T]
+	HeaderActionsArr     []action.ActionResolvable[*context.RecordActionContext[T]]
 	FormLifeCycleManager tree.FormLifecycleManager[T]
 }
 
 func NewForm[T any]() *FormDefinition[T] {
 	return &FormDefinition[T]{
-		FieldsArr:            make([]field.IFormFieldResolvable[*context.FieldContext[T]], 0),
-		HeaderActionsArr:     make([]action.ActionResolvable[*context.FieldContext[T]], 0),
+		FieldsArr:            make([]field.IFormFieldResolvable[T], 0),
+		HeaderActionsArr:     make([]action.ActionResolvable[*context.RecordActionContext[T]], 0),
 		FormLifeCycleManager: tree.FormLifecycleManager[T]{},
 	}
 }
 
-func (brf *FormDefinition[T]) GetFields() []field.IFormFieldResolvable[*context.FieldContext[T]] {
+func (brf *FormDefinition[T]) GetFields() []field.IFormFieldResolvable[T] {
 	return brf.FieldsArr
 }
 
-func (brf *FormDefinition[T]) GetHeaderActions() []action.ActionResolvable[*context.FieldContext[T]] {
+func (brf *FormDefinition[T]) GetHeaderActions() []action.ActionResolvable[*context.RecordActionContext[T]] {
 	return brf.HeaderActionsArr
 }
 
-func (brf *FormDefinition[T]) Schema(fields ...field.IFormFieldResolvable[*context.FieldContext[T]]) *FormDefinition[T] {
+func (brf *FormDefinition[T]) Schema(fields ...field.IFormFieldResolvable[T]) *FormDefinition[T] {
 	brf.FieldsArr = fields
 	return brf
 }
 
-func (brf *FormDefinition[T]) HeaderActions(actions ...action.ActionResolvable[*context.FieldContext[T]]) *FormDefinition[T] {
+func (brf *FormDefinition[T]) HeaderActions(actions ...action.ActionResolvable[*context.RecordActionContext[T]]) *FormDefinition[T] {
 	brf.HeaderActionsArr = actions
 	return brf
 }
@@ -94,7 +94,7 @@ func (cf *FormDefinition[T]) AfterSave(fn func(data url.Values, ctx *context.For
 
 // Copy
 func (brf *FormDefinition[T]) Copy() *FormDefinition[T] {
-	var fields = make([]field.IFormFieldResolvable[*context.FieldContext[T]], len(brf.FieldsArr))
+	var fields = make([]field.IFormFieldResolvable[T], len(brf.FieldsArr))
 	for index, f := range brf.FieldsArr {
 		fields[index] = f.Copy()
 	}

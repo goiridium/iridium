@@ -8,44 +8,44 @@ import (
 	"github.com/asosick/iridium/core/util"
 )
 
-type BaseFieldResolvable[Context context.CustomContext] struct {
+type BaseFieldResolvable[T any] struct {
 	Name                 string
-	ValueStr             util.Resolvable[Context, []string]
-	RequiredBool         util.Resolvable[Context, bool]
-	LabelStr             util.Resolvable[Context, string]
-	ColumnSpanMap        util.Resolvable[Context, map[string]int]
-	DefaultValueArr      util.Resolvable[Context, []string]
-	DisabledBool         util.Resolvable[Context, bool]
-	ValidationRulesFn    []rules.ValidationCallback[Context]
-	AttributesMap        util.Resolvable[Context, templ.Attributes]
-	AfterStateHydratedFn func(state []string, ctx Context) ([]string, error)
-	AfterStateUpdatedFn  func(state []string, ctx Context) ([]string, error)
+	ValueStr             util.Resolvable[*context.FieldContext[T], []string]
+	RequiredBool         util.Resolvable[*context.FieldContext[T], bool]
+	LabelStr             util.Resolvable[*context.FieldContext[T], string]
+	ColumnSpanMap        util.Resolvable[*context.FieldContext[T], map[string]int]
+	DefaultValueArr      util.Resolvable[*context.FieldContext[T], []string]
+	DisabledBool         util.Resolvable[*context.FieldContext[T], bool]
+	ValidationRulesFn    []rules.ValidationCallback[*context.FieldContext[T]]
+	AttributesMap        util.Resolvable[*context.FieldContext[T], templ.Attributes]
+	AfterStateHydratedFn func(state []string, ctx *context.FieldContext[T]) ([]string, error)
+	AfterStateUpdatedFn  func(state []string, ctx *context.FieldContext[T]) ([]string, error)
 }
 
-func NewBaseFieldResolvable[Context context.CustomContext](name string) *BaseFieldResolvable[Context] {
-	return &BaseFieldResolvable[Context]{
+func NewBaseFieldResolvable[T any](name string) *BaseFieldResolvable[T] {
+	return &BaseFieldResolvable[T]{
 		Name:                 name,
-		ValueStr:             util.Resolvable[Context, []string]{StaticValue: []string{}, IsStatic: true},
-		LabelStr:             util.Resolvable[Context, string]{StaticValue: name, IsStatic: true},
-		ColumnSpanMap:        util.Resolvable[Context, map[string]int]{StaticValue: map[string]int{}, IsStatic: true},
-		DefaultValueArr:      util.Resolvable[Context, []string]{StaticValue: []string{}, IsStatic: true},
-		ValidationRulesFn:    []rules.ValidationCallback[Context]{},
-		AttributesMap:        util.Resolvable[Context, templ.Attributes]{StaticValue: templ.Attributes{}, IsStatic: true},
-		AfterStateHydratedFn: func(state []string, ctx Context) ([]string, error) { return state, nil },
-		AfterStateUpdatedFn:  func(state []string, ctx Context) ([]string, error) { return state, nil },
+		ValueStr:             util.Resolvable[*context.FieldContext[T], []string]{StaticValue: []string{}, IsStatic: true},
+		LabelStr:             util.Resolvable[*context.FieldContext[T], string]{StaticValue: name, IsStatic: true},
+		ColumnSpanMap:        util.Resolvable[*context.FieldContext[T], map[string]int]{StaticValue: map[string]int{}, IsStatic: true},
+		DefaultValueArr:      util.Resolvable[*context.FieldContext[T], []string]{StaticValue: []string{}, IsStatic: true},
+		ValidationRulesFn:    []rules.ValidationCallback[*context.FieldContext[T]]{},
+		AttributesMap:        util.Resolvable[*context.FieldContext[T], templ.Attributes]{StaticValue: templ.Attributes{}, IsStatic: true},
+		AfterStateHydratedFn: func(state []string, ctx *context.FieldContext[T]) ([]string, error) { return state, nil },
+		AfterStateUpdatedFn:  func(state []string, ctx *context.FieldContext[T]) ([]string, error) { return state, nil },
 	}
 }
 
-func (bf *BaseFieldResolvable[Context]) GetKey() string {
+func (bf *BaseFieldResolvable[T]) GetKey() string {
 	return bf.Name
 }
 
-func (bf *BaseFieldResolvable[Context]) IGetDefaultValue() []string {
+func (bf *BaseFieldResolvable[T]) IGetDefaultValue() []string {
 	return []string{}
 }
 
-func (bf *BaseFieldResolvable[Context]) Copy() BaseFieldResolvable[Context] {
-	return BaseFieldResolvable[Context]{
+func (bf *BaseFieldResolvable[T]) Copy() BaseFieldResolvable[T] {
+	return BaseFieldResolvable[T]{
 		Name:                 bf.Name,
 		RequiredBool:         bf.RequiredBool,
 		ValueStr:             bf.ValueStr,
@@ -60,6 +60,6 @@ func (bf *BaseFieldResolvable[Context]) Copy() BaseFieldResolvable[Context] {
 	}
 }
 
-func (r *BaseFieldResolvable[Context]) ISetPrefixKey(prefix string) {
+func (r *BaseFieldResolvable[T]) ISetPrefixKey(prefix string) {
 	r.Name = prefix + "+" + r.Name
 }

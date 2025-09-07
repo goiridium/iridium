@@ -36,7 +36,11 @@ func (cf *FormResolvable[T]) ResolveRR(model *T, w http.ResponseWriter, req *htt
 		logger.Assert("Failed to resolve fields: %s", err.Error())
 		return []field.IField{}
 	}
-	return cf.Form.Schema.ResolveTree(cf.FormLifeCycleManager.FieldCtxBuilder)
+	treeCtx := &tree.TreeRootContext[T]{
+		Context:        context.NewContext(req, w),
+		ContextFactory: cf.FormLifeCycleManager.FieldCtxBuilder,
+	}
+	return cf.Form.Schema.ResolveTree(treeCtx)
 
 }
 
@@ -55,7 +59,11 @@ func (cf *FormResolvable[T]) HandleLiveRequest(changedFieldName string, model *T
 		logger.Assert("Failed to resolve fields after live request: %s", err.Error())
 		return []field.IField{}
 	}
-	return cf.Form.Schema.ResolveTree(cf.FormLifeCycleManager.FieldCtxBuilder)
+	treeCtx := &tree.TreeRootContext[T]{
+		Context:        context.NewContext(req, w),
+		ContextFactory: cf.FormLifeCycleManager.FieldCtxBuilder,
+	}
+	return cf.Form.Schema.ResolveTree(treeCtx)
 }
 
 func (cf *FormResolvable[T]) HandleActionRequest(model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation) ([]field.IField, bool) {
@@ -79,7 +87,7 @@ func (cf *FormResolvable[T]) HandleActionRequest(model *T, w http.ResponseWriter
 	return fields, true
 }
 
-func (cf *FormResolvable[T]) SetFields(fields ...field.IFormFieldResolvable[*context.FieldContext[T]]) *FormResolvable[T] {
+func (cf *FormResolvable[T]) SetFields(fields ...field.IFormFieldResolvable[T]) *FormResolvable[T] {
 	// for _, f := range fields {
 	//	f.ISetFormRoute(func(r *http.Request) (string, error) {
 	//		return cf.Route, nil
@@ -136,49 +144,5 @@ func (cf *FormResolvable[T]) SetOperation(operation enum.FormOperation) *FormRes
 // Lifecycle Manager
 func (cf *FormResolvable[T]) SetLifeCycleManager(manager tree.FormLifecycleManager[T]) *FormResolvable[T] {
 	cf.FormLifeCycleManager = manager
-	return cf
-}
-
-//
-// Form Hooks
-//
-
-func (cf *FormResolvable[T]) SetMutateFormDataBeforeFill(fn func(data url.Values, ctx *context.FormSubmitContext[T]) error) *FormResolvable[T] {
-	cf.FormLifeCycleManager.FormHooks.MutateFormDataBeforeFill = fn
-	return cf
-}
-
-func (cf *FormResolvable[T]) SetAfterFill(fn func(ctx *context.FormSubmitContext[T]) error) *FormResolvable[T] {
-	cf.FormLifeCycleManager.FormHooks.AfterFill = fn
-	return cf
-}
-
-func (cf *FormResolvable[T]) SetMutateFormDataBeforeValidation(fn func(data url.Values, ctx *context.FormSubmitContext[T]) error) *FormResolvable[T] {
-	cf.FormLifeCycleManager.FormHooks.MutateFormDataBeforeValidation = fn
-	return cf
-}
-
-func (cf *FormResolvable[T]) SetPrepareForValidation(fn func(ctx *context.FormSubmitContext[T]) error) *FormResolvable[T] {
-	cf.FormLifeCycleManager.FormHooks.PrepareForValidation = fn
-	return cf
-}
-
-func (cf *FormResolvable[T]) SetAfterValidation(fn func(isValid bool, ctx *context.FormSubmitContext[T]) error) *FormResolvable[T] {
-	cf.FormLifeCycleManager.FormHooks.AfterValidation = fn
-	return cf
-}
-
-func (cf *FormResolvable[T]) MutateFormDataBeforeSave(fn func(data url.Values, ctx *context.FormSubmitContext[T]) error) *FormResolvable[T] {
-	cf.FormLifeCycleManager.FormHooks.MutateFormDataBeforeSave = fn
-	return cf
-}
-
-func (cf *FormResolvable[T]) SetBeforeSave(fn func(data url.Values, ctx *context.FormSubmitContext[T]) error) *FormResolvable[T] {
-	cf.FormLifeCycleManager.FormHooks.BeforeSave = fn
-	return cf
-}
-
-func (cf *FormResolvable[T]) SetAfterSave(fn func(data url.Values, ctx *context.FormSubmitContext[T]) error) *FormResolvable[T] {
-	cf.FormLifeCycleManager.FormHooks.AfterSave = fn
 	return cf
 }

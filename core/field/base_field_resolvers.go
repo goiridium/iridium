@@ -18,7 +18,7 @@ type ValidationResult struct {
 }
 
 func RegisterBaseFieldResolver[T any]() {
-	type ty = BaseFieldResolvable[*iridiumContext.FieldContext[T]]
+	type ty = BaseFieldResolvable[T]
 
 	bootstrap.RegisterNamedResolverWithContext[ty, *iridiumContext.FieldContext[T]](
 		resolvers.BaseFieldResolver,

@@ -10,10 +10,10 @@ package components
 // 	"github.com/asosick/iridium/core/util"
 // )
 //
-// type RadioResolvable[M any, Context context.FieldContext[M]] struct {
+// type RadioResolvable[M any, context *context.FieldContext[T].FieldContext[M]] struct {
 // 	field.BaseFormFieldResolvable[M, context.FieldContext[M]]
-// 	Options          util.Resolvable[context.FieldContext[M], collections.OrderedMap[string, string]]
-// 	OptionAttributes util.Resolvable[context.FieldContext[M], map[string]templ.Attributes]
+// 	Options          util.Resolvable[T.FieldContext[M], collections.OrderedMap[string, string]]
+// 	OptionAttributes util.Resolvable[T.FieldContext[M], map[string]templ.Attributes]
 // }
 //
 // func (r *RadioResolvable[M, Context]) AfterStateUpdated(fn func(state []string, ctx *context.FieldContext[M]) ([]string, error)) *RadioResolvable[M, Context] {
@@ -22,7 +22,7 @@ package components
 // }
 //
 // func (r *RadioResolvable[M, Context]) Live() *RadioResolvable[M, Context] {
-// 	r.LiveBool = util.Resolvable[context.FieldContext[M], bool]{StaticValue: true}
+// 	r.LiveBool = util.Resolvable[T.FieldContext[M], bool]{StaticValue: true}
 // 	return r
 // }
 //
@@ -34,7 +34,7 @@ package components
 // 	return r.AfterStateUpdatedFn
 // }
 //
-// func (r *RadioResolvable[M, Context]) Copy() field.IFormFieldResolvable[context.FieldContext[M]] {
+// func (r *RadioResolvable[M, Context]) Copy() field.IFormFieldResolvable[T.FieldContext[M]] {
 // 	return &RadioResolvable[M, context.FieldContext[M]]{
 // 		BaseFormFieldResolvable: r.BaseFormFieldResolvable.Copy(),
 // 		Options:                 r.Options,
@@ -45,8 +45,8 @@ package components
 // func NewRadioResolvable[M any](name string) *RadioResolvable[M, context.FieldContext[M]] {
 // 	return &RadioResolvable[M, context.FieldContext[M]]{
 // 		BaseFormFieldResolvable: *field.NewBaseFormFieldResolvable[M, context.FieldContext[M]](name),
-// 		Options:                 util.Resolvable[context.FieldContext[M], collections.OrderedMap[string, string]]{StaticValue: collections.OrderedMap[string, string]{}},
-// 		OptionAttributes:        util.Resolvable[context.FieldContext[M], map[string]templ.Attributes]{},
+// 		Options:                 util.Resolvable[T.FieldContext[M], collections.OrderedMap[string, string]]{StaticValue: collections.OrderedMap[string, string]{}},
+// 		OptionAttributes:        util.Resolvable[T.FieldContext[M], map[string]templ.Attributes]{},
 // 	}
 // }
 //
@@ -59,11 +59,11 @@ package components
 // }
 //
 // func (r *RadioResolvable[M, Context]) SetOptions(options collections.OrderedMap[string, string]) *RadioResolvable[M, Context] {
-// 	r.Options = util.Resolvable[context.FieldContext[M], collections.OrderedMap[string, string]]{StaticValue: options}
+// 	r.Options = util.Resolvable[T.FieldContext[M], collections.OrderedMap[string, string]]{StaticValue: options}
 // 	return r
 // }
 //
 // func (r *RadioResolvable[M, Context]) Debounce(debounce string) *RadioResolvable[M, Context] {
-// 	r.DebounceStr = util.Resolvable[context.FieldContext[M], string]{StaticValue: debounce}
+// 	r.DebounceStr = util.Resolvable[T.FieldContext[M], string]{StaticValue: debounce}
 // 	return r
 // }

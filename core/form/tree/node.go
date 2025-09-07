@@ -10,31 +10,31 @@ import (
 	"github.com/asosick/iridium/core/logger"
 )
 
-type FormNode[Context context.CustomContext] struct {
+type FormNode[T any] struct {
 	Key             string
 	Order           int
 	FullPath        string
-	ParentNode      *FormNode[Context]
-	SubFields       collections.OrderedMap[string, *FormNode[Context]]
-	ResolvableField field.IFormFieldResolvable[Context]
+	ParentNode      *FormNode[T]
+	SubFields       collections.OrderedMap[string, *FormNode[T]]
+	ResolvableField field.IFormFieldResolvable[T]
 	NeedsValidation bool
 }
 
-func NewRootNode[Context context.CustomContext]() *FormNode[Context] {
-	return &FormNode[Context]{
+func NewRootNode[T any]() *FormNode[T] {
+	return &FormNode[T]{
 		Key:             "root",
 		ParentNode:      nil,
-		SubFields:       *collections.NewOrderedMap[string, *FormNode[Context]](),
+		SubFields:       *collections.NewOrderedMap[string, *FormNode[T]](),
 		ResolvableField: nil,
 	}
 }
 
-func (fn *FormNode[Context]) Resolve(context Context) field.IFormField {
+func (fn *FormNode[T]) Resolve(context *context.FieldContext[T]) field.IFormField {
 	return fn.ResolvableField.Resolve(context)
 }
 
 // GetNode returns the actual node for more complex operations
-func (fn *FormNode[Context]) GetNode(path string) (*FormNode[Context], error) {
+func (fn *FormNode[T]) GetNode(path string) (*FormNode[T], error) {
 	node, ok := fn.navigateTree(path)
 	if !ok {
 		return nil, errors.New("could not find field from specified path")
@@ -42,7 +42,7 @@ func (fn *FormNode[Context]) GetNode(path string) (*FormNode[Context], error) {
 	return node, nil
 }
 
-func (fn *FormNode[Context]) navigateTree(path string) (*FormNode[Context], bool) {
+func (fn *FormNode[T]) navigateTree(path string) (*FormNode[T], bool) {
 	if path == "" {
 		logger.Error("You can not navigate to an empty path.")
 		return fn, false

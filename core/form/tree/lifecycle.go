@@ -33,15 +33,15 @@ type FormLifecycleHooks[T any] struct {
 // FormLifecycleManager orchestrates the entire form lifecycle
 type FormLifecycleManager[T any] struct {
 	FormHooks       FormLifecycleHooks[T]
-	FieldHooks      map[string]*FormNode[*context.FieldContext[T]]
+	FieldHooks      map[string]*FormNode[T]
 	Data            url.Values
 	FormCtx         *context.FormSubmitContext[T]
-	FieldCtxBuilder func(node *FormNode[*context.FieldContext[T]]) *context.FieldContext[T]
+	FieldCtxBuilder func(node *FormNode[T]) *context.FieldContext[T]
 }
 
 func NewFormLifecycleManager[T any](
 	formHooks FormLifecycleHooks[T],
-	fieldHooks map[string]*FormNode[*context.FieldContext[T]],
+	fieldHooks map[string]*FormNode[T],
 	data url.Values,
 ) *FormLifecycleManager[T] {
 	return &FormLifecycleManager[T]{
