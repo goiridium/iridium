@@ -1,8 +1,6 @@
 package field
 
 import (
-	"net/http"
-
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/bootstrap/resolvers"
 	"github.com/asosick/iridium/core/attributes"
@@ -15,23 +13,18 @@ import (
 func RegisterBaseFormField[T any]() {
 	type ty = BaseFormFieldResolvable[*iridiumContext.FieldContext[T]]
 
-	bootstrap.RegisterNamedResolver[ty](
+	bootstrap.RegisterNamedResolverWithContext[ty, *iridiumContext.FieldContext[T]](
 		resolvers.BaseFormFieldResolver,
-		func(w http.ResponseWriter, r *http.Request, bf ty) (bootstrap.Resolvable, error) {
-			return bootstrap.ResolvableFunc(
-				func(w http.ResponseWriter, r *http.Request) (any, error) {
-					ctx := &iridiumContext.FieldContext[T]{Context: iridiumContext.NewContext(r, w)}
-					bcff := BaseFormFieldConcrete{
-						BaseFieldConcrete: bootstrap.ResolveToConcreteSafe[BaseFieldResolvable[*iridiumContext.FieldContext[T]], BaseFieldConcrete](
-							w, r, resolvers.BaseFieldResolver, bf.BaseFieldResolvable,
-						),
-						CLive:     bf.LiveBool.Get(ctx),
-						CDebounce: bf.DebounceStr.Get(ctx),
-					}
-					bcff.AttributesMap = generateAttributes(bf, ctx)
-					return bcff, nil
-				},
-			), nil
+		func(ctx *iridiumContext.FieldContext[T], bf ty) (bootstrap.Resolvable, error) {
+			bcff := BaseFormFieldConcrete{
+				BaseFieldConcrete: bootstrap.ResolveNamedResolverWithContext[BaseFieldResolvable[*iridiumContext.FieldContext[T]], BaseFieldConcrete, *iridiumContext.FieldContext[T]](
+					ctx, resolvers.BaseFieldResolver, bf.BaseFieldResolvable,
+				),
+				CLive:     bf.LiveBool.Get(ctx),
+				CDebounce: bf.DebounceStr.Get(ctx),
+			}
+			bcff.AttributesMap = generateAttributes(bf, ctx)
+			return bcff, nil
 		},
 	)
 
