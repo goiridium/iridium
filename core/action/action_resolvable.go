@@ -46,7 +46,7 @@ func (a *ActionResolvable[Context]) Resolve(w http.ResponseWriter, r *http.Reque
 			Confirmation:         a.confirmation.Get(ctx),
 			Visible:              a.visible.Get(ctx),
 			RequiresConfirmation: a.doesRequiresConfirmation.Get(ctx),
-			ViewComponent:        a.componententable.ResolveToComponent(w, r),
+			ViewComponent:        a.componententable.ResolveToComponent(ctx),
 		},
 		RegisterFunction: a.RegisterFunc,
 	}

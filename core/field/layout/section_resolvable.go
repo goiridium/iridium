@@ -75,8 +75,8 @@ func (rg *SectionResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 	}
 }
 
-func (rg *SectionResolvable[T]) Resolve(context *context.FieldContext[T]) field.IFormField {
-	return bootstrap.ResolveToConcreteSafe[*SectionResolvable[T], *SectionConcrete](
-		context.GetWriter(), context.GetRequest(), "section_resolver", rg,
+func (rg *SectionResolvable[T]) Resolve(ctx *context.FieldContext[T]) field.IFormField {
+	return bootstrap.MustResolveConcreteWithContext[*SectionResolvable[T], *SectionConcrete, *context.FieldContext[T]](
+		ctx, "section_resolver", rg,
 	)
 }

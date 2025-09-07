@@ -23,7 +23,7 @@ type InputConcrete struct {
 }
 
 func (i *InputConcrete) ResolveView() templ.Component {
-	return util.UnwrapComponent(bootstrap.ResolveTypedView[InputConcrete](views.Input, i))
+	return util.UnwrapComponent(bootstrap.ResolveTypedView(views.Input, i))
 }
 
 func NewInputConcrete(name string) *InputConcrete {
@@ -92,5 +92,5 @@ func (i *InputConcrete) GetDebounceRate() string {
 }
 
 func (i *InputConcrete) Component() templ.Component {
-	return util.UnwrapComponent(bootstrap.ResolveTypedView[InputConcrete](views.Input, i))
+	return util.UnwrapComponent(bootstrap.ResolveTypedView(views.Input, i))
 }

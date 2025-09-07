@@ -1,23 +1,25 @@
 package components
 
 import (
-	"net/http"
-
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/bootstrap/resolvers"
-	"github.com/asosick/iridium/core/context"
+	irctx "github.com/asosick/iridium/core/context"
 )
 
 func RegisterButtonResolvers[T any]() {
-	bootstrap.RegisterNamedResolver[ButtonResolvable[*context.RecordActionContext[T]]](
+	// Record-scoped action context: ButtonResolvable[*RecordActionContext[T]] -> *ButtonConcrete
+	bootstrap.RegisterContextResolver[*ButtonResolvable[*irctx.RecordActionContext[T]], *ButtonConcrete, *irctx.RecordActionContext[T]](
 		resolvers.ButtonResolver,
-		func(w http.ResponseWriter, r *http.Request, v ButtonResolvable[*context.RecordActionContext[T]]) (bootstrap.Resolvable, error) {
-			return bootstrap.ResolvableFunc(
-				func(w http.ResponseWriter, r *http.Request) (any, error) {
-					ctx := context.NewRecordActionContext[T](r, w)
-					return v.ResolveToConcrete(ctx), nil
-				},
-			), nil
+		func(ctx *irctx.RecordActionContext[T], v *ButtonResolvable[*irctx.RecordActionContext[T]]) (*ButtonConcrete, error) {
+			return v.ResolveToConcrete(ctx), nil
+		},
+	)
+
+	// Generic action context: ButtonResolvable[*ActionContext] -> *ButtonConcrete
+	bootstrap.RegisterContextResolver[*ButtonResolvable[*irctx.ActionContext], *ButtonConcrete, *irctx.ActionContext](
+		resolvers.ButtonResolver,
+		func(ctx *irctx.ActionContext, v *ButtonResolvable[*irctx.ActionContext]) (*ButtonConcrete, error) {
+			return v.ResolveToConcrete(ctx), nil
 		},
 	)
 }

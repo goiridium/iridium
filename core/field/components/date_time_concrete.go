@@ -25,5 +25,5 @@ func NewDateTimeConcrete() *DateTimeConcrete {
 
 // Setters
 func (cr *DateTimeConcrete) Component() templ.Component {
-	return util.UnwrapComponent(bootstrap.ResolveTypedView[DateTimeConcrete](views.DateTimePicker, cr))
+	return util.UnwrapComponent(bootstrap.ResolveTypedView(views.DateTimePicker, cr))
 }

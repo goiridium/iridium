@@ -5,7 +5,6 @@ import (
 
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/bootstrap/views"
-	"github.com/asosick/iridium/core/util"
 )
 
 /*
@@ -37,7 +36,7 @@ func NewNavLinkGroup(prefix string, navEle INavigationGroup) *NavLinkGroup {
 }
 
 func (nlc *NavLinkGroup) Component() templ.Component {
-	return util.UnwrapComponent(bootstrap.ResolveTypedView[NavLink](views.NavLinkGroup, nlc))
+	return bootstrap.MustResolveTypedView(views.NavLinkGroup, nlc)
 }
 
 func (ml *NavLinkGroup) HasSubLinks() bool {

@@ -1,8 +1,6 @@
 package components
 
 import (
-	"net/http"
-
 	"github.com/a-h/templ"
 	"github.com/asosick/iridium-icons/icon"
 
@@ -60,8 +58,8 @@ func (br *ButtonResolvable[Context]) ResolveToConcrete(ctx Context) *ButtonConcr
 	}
 }
 
-func (br *ButtonResolvable[Context]) ResolveToComponent(writer http.ResponseWriter, request *http.Request) templ.Component {
-	return bootstrap.ResolveToComponentSafe[ButtonResolvable[Context]](
-		writer, request, resolvers.ButtonResolver, views.Button, *br,
+func (br *ButtonResolvable[Context]) ResolveToComponent(ctx Context) templ.Component {
+	return bootstrap.MustResolveComponentFromResolvableWithContext[*ButtonResolvable[Context], ButtonConcrete, Context](
+		ctx, resolvers.ButtonResolver, views.Button, br,
 	)
 }

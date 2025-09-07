@@ -9,7 +9,7 @@ import (
 func RegisterRootResolver[T any]() {
 	bootstrap.RegisterNamedResolverWithContext[*FormRoot[T], *TreeRootContext[T]](
 		resolvers.FormTreeRootResolver,
-		func(ctx *TreeRootContext[T], v *FormRoot[T]) (bootstrap.Resolvable, error) {
+		func(ctx *TreeRootContext[T], v *FormRoot[T]) (any, error) {
 			var resolvedFields []field.IField
 
 			for _, childNode := range v.Root.SubFields.Values() {

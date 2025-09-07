@@ -8,7 +8,6 @@ import (
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/bootstrap/views"
 	"github.com/asosick/iridium/core/collections"
-	"github.com/asosick/iridium/core/util"
 )
 
 type NavBar struct {
@@ -62,5 +61,5 @@ func (nb *NavBar) Sort() {
 }
 
 func (nc *NavBar) Component() templ.Component {
-	return util.UnwrapComponent(bootstrap.ResolveTypedView[NavBar](views.NavBar, nc))
+	return bootstrap.MustResolveTypedView(views.NavBar, nc)
 }

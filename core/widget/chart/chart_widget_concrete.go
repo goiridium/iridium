@@ -5,7 +5,6 @@ import (
 
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/bootstrap/views"
-	"github.com/asosick/iridium/core/util"
 	"github.com/asosick/iridium/core/widget"
 )
 
@@ -46,5 +45,5 @@ func (cw *ChartWidgetConcrete) GetChartJSOptions() map[string]any {
 }
 
 func (cw *ChartWidgetConcrete) Component() templ.Component {
-	return util.UnwrapComponent(bootstrap.ResolveTypedView[widget.WidgetConcrete](views.ChartWidget, cw))
+	return bootstrap.MustResolveTypedView(views.ChartWidget, cw)
 }

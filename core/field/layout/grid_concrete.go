@@ -119,5 +119,5 @@ func (g *GridConcrete) GetDebounceRate() string {
 }
 
 func (g *GridConcrete) Component() templ.Component {
-	return util.UnwrapComponent(bootstrap.ResolveTypedView[GridConcrete](views.Grid, g))
+	return util.UnwrapComponent(bootstrap.ResolveTypedView(views.Grid, g))
 }
