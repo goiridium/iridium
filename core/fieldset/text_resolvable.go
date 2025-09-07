@@ -1,8 +1,6 @@
 package fieldset
 
 import (
-	"net/http"
-
 	"github.com/a-h/templ"
 	"github.com/asosick/iridium-icons/icon"
 
@@ -33,8 +31,8 @@ func (t *TextResolvable[Context]) ResolveToConcrete(context Context) *TextConcre
 	}
 }
 
-func (t *TextResolvable[Context]) ResolveToComponent(writer http.ResponseWriter, request *http.Request) templ.Component {
-	return bootstrap.ResolveToComponentSafe[TextResolvable[Context]](
-		writer, request, resolvers.TextResolver, views.TextFieldSet, *t,
+func (t *TextResolvable[Context]) ResolveToComponent(ctx Context) templ.Component {
+	return bootstrap.MustResolveComponentFromResolvableWithContext[*TextResolvable[Context], *TextConcrete, Context](
+		ctx, resolvers.TextResolver, views.TextFieldSet, t,
 	)
 }

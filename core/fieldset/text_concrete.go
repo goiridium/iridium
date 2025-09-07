@@ -6,7 +6,6 @@ import (
 
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/bootstrap/views"
-	"github.com/asosick/iridium/core/util"
 )
 
 type TextConcrete struct {
@@ -16,5 +15,5 @@ type TextConcrete struct {
 }
 
 func (tc *TextConcrete) Component() templ.Component {
-	return util.UnwrapComponent(bootstrap.ResolveTypedView[TextConcrete](views.TextFieldSet, tc))
+	return bootstrap.MustResolveTypedView(views.TextFieldSet, tc)
 }

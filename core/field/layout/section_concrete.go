@@ -120,5 +120,5 @@ func (g *SectionConcrete) GetDebounceRate() string {
 }
 
 func (g *SectionConcrete) Component() templ.Component {
-	return util.UnwrapComponent(bootstrap.ResolveTypedView[SectionConcrete](views.Section, g))
+	return util.UnwrapComponent(bootstrap.ResolveTypedView(views.Section, g))
 }

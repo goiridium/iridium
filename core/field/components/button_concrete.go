@@ -95,5 +95,5 @@ func (b *ButtonConcrete) SetAttributes(attributes map[string]any) *ButtonConcret
 }
 
 func (b *ButtonConcrete) Component() templ.Component {
-	return util.UnwrapComponent(bootstrap.ResolveTypedView[ButtonConcrete](views.Button, b))
+	return util.UnwrapComponent(bootstrap.ResolveTypedView(views.Button, b))
 }

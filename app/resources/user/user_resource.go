@@ -285,5 +285,5 @@ func userResourceForm() *UserForm {
 }
 
 func init() {
-	batch.RegisterFormResolvers[models.User]()
+	batch.RegisterUserType[models.User]()
 }

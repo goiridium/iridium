@@ -10,9 +10,9 @@ import (
 func RegisterInput[T any]() {
 	bootstrap.RegisterNamedResolverWithContext[*InputResolvable[T], *iridiumContext.FieldContext[T]](
 		resolvers.InputResolver,
-		func(ctx *iridiumContext.FieldContext[T], i *InputResolvable[T]) (bootstrap.Resolvable, error) {
+		func(ctx *iridiumContext.FieldContext[T], i *InputResolvable[T]) (any, error) {
 			return &InputConcrete{
-				BaseFormFieldConcrete: bootstrap.ResolveNamedResolverWithContext[field.BaseFormFieldResolvable[T], field.BaseFormFieldConcrete, *iridiumContext.FieldContext[T]](
+				BaseFormFieldConcrete: bootstrap.MustResolveConcreteWithContext[field.BaseFormFieldResolvable[T], field.BaseFormFieldConcrete, *iridiumContext.FieldContext[T]](
 					ctx, resolvers.BaseFormFieldResolver, i.BaseFormFieldResolvable,
 				),
 				TextStr:        i.TextStr.Get(ctx),

@@ -35,7 +35,7 @@ type BaseResource[T any] struct {
 }
 
 func NewResource[T any](name string) *BaseResource[T] {
-	batch.RegisterFormResolvers[T]()
+	batch.RegisterUserType[T]()
 	slug := "/" + strings.ToLower(strings.ReplaceAll(name, " ", "-"))
 
 	return &BaseResource[T]{

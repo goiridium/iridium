@@ -30,7 +30,7 @@ func (brfl *BaseFormFieldLayoutResolvable[T]) GetColumns(context *context.FieldC
 }
 
 func (brfl *BaseFormFieldLayoutResolvable[T]) Resolve(ctx *context.FieldContext[T]) *BaseFormFieldLayoutConcrete {
-	return bootstrap.ResolveNamedResolverWithContext[*BaseFormFieldLayoutResolvable[T], *BaseFormFieldLayoutConcrete, *context.FieldContext[T]](
+	return bootstrap.MustResolveConcreteWithContext[*BaseFormFieldLayoutResolvable[T], *BaseFormFieldLayoutConcrete, *context.FieldContext[T]](
 		ctx, resolvers.BaseFormFieldLayoutResolver, brfl,
 	)
 }

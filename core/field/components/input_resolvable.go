@@ -20,7 +20,6 @@ type InputResolvable[T any] struct {
 	InlineBool     util.Resolvable[*context.FieldContext[T], bool]
 	SuffixIconObj  util.Resolvable[*context.FieldContext[T], *icon.Icon]
 	PrefixIconObj  util.Resolvable[*context.FieldContext[T], *icon.Icon]
-	resolver       bootstrap.ResolvableFunc
 }
 
 func NewInputResolvable[T any](name string) *InputResolvable[T] {
@@ -174,7 +173,7 @@ func (i *InputResolvable[T]) ISetPrefixKey(value string) {
 
 func (i *InputResolvable[T]) Resolve(ctx *context.FieldContext[T]) field.IFormField {
 
-	return bootstrap.ResolveNamedResolverWithContext[*InputResolvable[T], *InputConcrete, *context.FieldContext[T]](
+	return bootstrap.MustResolveConcreteWithContext[*InputResolvable[T], *InputConcrete, *context.FieldContext[T]](
 		ctx, resolvers.InputResolver, i,
 	)
 }

@@ -1,8 +1,6 @@
 package interfaces
 
 import (
-	"net/http"
-
 	"github.com/a-h/templ"
 
 	"github.com/asosick/iridium/core/context"
@@ -10,5 +8,5 @@ import (
 
 type Resolvable[T any, Context context.CustomContext] interface {
 	ResolveToConcrete(ctx Context) *T
-	ResolveToComponent(writer http.ResponseWriter, request *http.Request) templ.Component
+	ResolveToComponent(ctx Context) templ.Component
 }

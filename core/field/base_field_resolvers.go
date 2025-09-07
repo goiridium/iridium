@@ -1,15 +1,14 @@
 package field
 
 import (
-	"errors"
-	"net/http"
-
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/bootstrap/resolvers"
 	iridiumContext "github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/enum"
+	"github.com/asosick/iridium/core/logger"
 )
 
+// ValidationResult models the outcome of per-field validation.
 type ValidationResult struct {
 	Passed    bool
 	Value     any
@@ -17,21 +16,21 @@ type ValidationResult struct {
 	FieldName string
 }
 
+// RegisterBaseFieldResolver wires default resolvers for base fields and validation.
 func RegisterBaseFieldResolver[T any]() {
-	type ty = BaseFieldResolvable[T]
-
-	bootstrap.RegisterNamedResolverWithContext[ty, *iridiumContext.FieldContext[T]](
+	// Base field -> concrete (context-aware, typed)
+	bootstrap.RegisterContextResolver[*BaseFieldResolvable[T], BaseFieldConcrete, *iridiumContext.FieldContext[T]](
 		resolvers.BaseFieldResolver,
-		func(ctx *iridiumContext.FieldContext[T], bf ty) (any, error) {
+		func(ctx *iridiumContext.FieldContext[T], bf *BaseFieldResolvable[T]) (BaseFieldConcrete, error) {
+			// Pull current state or default
 			currentValue, ok := ctx.Data[bf.GetKey()]
 			if !ok || currentValue == nil {
 				currentValue = bf.DefaultValueArr.Get(ctx)
 			}
 
-			disabled := false
-			if ctx.Operation == enum.FormOperationView {
-				disabled = true
-			} else {
+			// Derive disabled based on operation
+			disabled := ctx.Operation == enum.FormOperationView
+			if !disabled {
 				disabled = bf.DisabledBool.Get(ctx)
 			}
 
@@ -45,46 +44,51 @@ func RegisterBaseFieldResolver[T any]() {
 				DisabledBool:    disabled,
 				AttributesMap:   bf.AttributesMap.Get(ctx),
 			}
+
+			// Optionally fill validation flags if this pass is a validation pass
 			if ctx.WillValidate {
-				// passed, _, validationMessage := bf.Validate(context)
-				// bcf.FailedValidationBool = !passed
-				// bcf.ValidationMessageStr = validationMessage
+				// If you have a central validation routine, you can run it here and
+				// set FailedValidationBool/ValidationMessageStr on bcf.
+				// Left as a no-op by default to avoid double work.
 			}
+
 			return bcf, nil
 		},
 	)
 
-	// Probably need two new functions. Named resolver with context, and named validator
-	bootstrap.RegisterNamedResolver[ty](
+	// Base field validator (context-aware, typed) -> ValidationResult
+	bootstrap.RegisterContextResolver[*BaseFieldResolvable[T], ValidationResult, *iridiumContext.FieldContext[T]](
 		resolvers.FormValidator,
-		func(w http.ResponseWriter, r *http.Request, bf ty) (bootstrap.Resolvable, error) {
-			return bootstrap.ResolvableFunc(
-				func(w http.ResponseWriter, r *http.Request) (any, error) {
-					context := &iridiumContext.FieldContext[T]{}
-					value, ok := context.Data[bf.GetKey()]
-					if !ok || value == nil {
-						return ValidationResult{
-							Passed: false,
-						}, errors.New("Could not get value from context")
-					}
-					var passed = true
-					var validationMessage string
-					for _, validationFunc := range bf.ValidationRulesFn {
-						ok, errorMessage := validationFunc(context, value)
-						if ok != true {
-							passed = false
-							validationMessage = errorMessage
-							break
-						}
-					}
-					return ValidationResult{
-						Passed:  passed,
-						Value:   value,
-						Message: validationMessage,
-					}, nil
-				},
-			), nil
+		func(ctx *iridiumContext.FieldContext[T], bf *BaseFieldResolvable[T]) (ValidationResult, error) {
+			// Pull state or default
+			value, ok := ctx.Data[bf.GetKey()]
+			if !ok || value == nil {
+				value = bf.DefaultValueArr.Get(ctx)
+			}
+
+			passed := true
+			validationMessage := ""
+
+			// Run registered rules (if any)
+			for _, rule := range bf.ValidationRulesFn {
+				ok, msg := rule(ctx, value)
+				if !ok {
+					passed = false
+					validationMessage = msg
+					break
+				}
+			}
+
+			if !passed {
+				logger.Debug("validation failed for field %q: %s", bf.GetKey(), validationMessage)
+			}
+
+			return ValidationResult{
+				Passed:    passed,
+				Value:     value,
+				Message:   validationMessage,
+				FieldName: bf.GetKey(),
+			}, nil
 		},
 	)
-
 }

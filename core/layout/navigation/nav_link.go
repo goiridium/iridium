@@ -6,7 +6,6 @@ import (
 
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/bootstrap/views"
-	"github.com/asosick/iridium/core/util"
 )
 
 type NavLink struct {
@@ -26,5 +25,5 @@ func NewNavLink(prefix string, navEle INavigationElement) *NavLink {
 }
 
 func (nl *NavLink) Component() templ.Component {
-	return util.UnwrapComponent(bootstrap.ResolveTypedView[NavLink](views.NavLink, nl))
+	return bootstrap.MustResolveTypedView(views.NavLink, nl)
 }

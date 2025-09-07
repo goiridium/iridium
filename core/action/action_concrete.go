@@ -57,9 +57,5 @@ func (a *ActionConcrete) GetSlug() string {
 }
 
 func (a *ActionConcrete) Component() templ.Component {
-	comp, err := bootstrap.ResolveTypedView[ActionConcrete](views.ActionView, a)
-	if err != nil {
-		panic(err)
-	}
-	return comp
+	return bootstrap.MustResolveTypedView(views.ActionView, a)
 }

@@ -1,8 +1,6 @@
 package menu
 
 import (
-	"net/http"
-
 	"github.com/a-h/templ"
 
 	"github.com/asosick/iridium/bootstrap"
@@ -48,8 +46,8 @@ func (rm *MenuResolvable[Context]) Actions(actions ...*MenuActionResolvable[Cont
 	return rm
 }
 
-func (rm *MenuResolvable[Context]) ResolveToComponent(w http.ResponseWriter, r *http.Request) templ.Component {
-	return bootstrap.ResolveToComponentSafe[*MenuResolvable[Context]](
-		w, r, resolvers.MenuResolver, views.LayoutMenu, rm,
+func (rm *MenuResolvable[Context]) ResolveToComponent(ctx Context) templ.Component {
+	return bootstrap.MustResolveComponentFromResolvableWithContext[*MenuResolvable[Context], *MenuConcrete, Context](
+		ctx, resolvers.MenuResolver, views.LayoutMenu, rm,
 	)
 }

@@ -9,7 +9,7 @@ import (
 func RegisterBaseFormFieldLayoutResolvers[T any]() {
 	bootstrap.RegisterNamedResolverWithContext[*BaseFormFieldLayoutResolvable[T], *iridiumContext.FieldContext[T]](
 		resolvers.BaseFormFieldLayoutResolver,
-		func(ctx *iridiumContext.FieldContext[T], brfl *BaseFormFieldLayoutResolvable[T]) (bootstrap.Resolvable, error) {
+		func(ctx *iridiumContext.FieldContext[T], brfl *BaseFormFieldLayoutResolvable[T]) (any, error) {
 			var fields = make([]IFormField, 0)
 			for _, field := range brfl.Fields {
 				cpy := field.Copy()
@@ -19,7 +19,7 @@ func RegisterBaseFormFieldLayoutResolvers[T any]() {
 				fields = append(fields, ff)
 			}
 			return &BaseFormFieldLayoutConcrete{
-				BaseFormFieldConcrete: bootstrap.ResolveNamedResolverWithContext[BaseFormFieldResolvable[T], BaseFormFieldConcrete, *iridiumContext.FieldContext[T]](
+				BaseFormFieldConcrete: bootstrap.MustResolveConcreteWithContext[BaseFormFieldResolvable[T], BaseFormFieldConcrete, *iridiumContext.FieldContext[T]](
 					ctx, resolvers.BaseFormFieldResolver, brfl.BaseFormFieldResolvable,
 				),
 				Fields:  fields,

@@ -25,5 +25,5 @@ func NewTextAreaConcrete() *TextAreaConcrete {
 
 // Setters
 func (cr *TextAreaConcrete) Component() templ.Component {
-	return util.UnwrapComponent(bootstrap.ResolveTypedView[TextAreaConcrete](views.TextArea, cr))
+	return util.UnwrapComponent(bootstrap.ResolveTypedView(views.TextArea, cr))
 }

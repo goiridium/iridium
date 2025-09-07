@@ -79,7 +79,7 @@ func (ft *FormRoot[T]) FlattenNodes() map[string]*FormNode[T] {
 // Will resolve all the fields apart of the tree into a list of renderable fields.
 
 func (ft *FormRoot[T]) ResolveTree(ctx *TreeRootContext[T]) []field.IField {
-	return bootstrap.ResolveNamedResolverWithContext[*FormRoot[T], []field.IField, *TreeRootContext[T]](
+	return bootstrap.MustResolveConcreteWithContext[*FormRoot[T], []field.IField, *TreeRootContext[T]](
 		ctx, resolvers.FormTreeRootResolver, ft,
 	)
 }
