@@ -17,7 +17,7 @@ import (
 	"github.com/asosick/iridium/network/helpers"
 )
 
-func FormResolver[T any]() {
+func RegisterFormResolver[T any]() {
 	bootstrap.RegisterNamedResolver[FormResolvable[T]](
 		resolvers.FormResolver,
 		func(w http.ResponseWriter, r *http.Request, v FormResolvable[T]) (bootstrap.Resolvable, error) {
