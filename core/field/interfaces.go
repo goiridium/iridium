@@ -9,29 +9,29 @@ import (
 )
 
 // Resolvable
-type IFieldResolvable[Context context.CustomContext] interface {
+type IFieldResolvable[T any] interface {
 	GetKey() string
 	IGetDefaultValue() []string
 }
 
-type IFormFieldResolvable[Context context.CustomContext] interface {
-	IFormFieldHooksResolvable[Context]
-	ICopiableField[Context]
-	IFieldResolvable[Context]
-	Resolve(context Context) IFormField
+type IFormFieldResolvable[T any] interface {
+	IFormFieldHooksResolvable[T]
+	ICopiableField[T]
+	IFieldResolvable[T]
+	Resolve(context *context.FieldContext[T]) IFormField
 	ISetFormRoute(fn func(r *http.Request) (string, error))
 	ISetPrefixKey(prefix string)
 }
 
-type IFormFieldHooksResolvable[Context context.CustomContext] interface {
-	GetAfterStateHydrated() func(state []string, ctx Context) ([]string, error)
-	GetAfterStateUpdated() func(state []string, ctx Context) ([]string, error)
+type IFormFieldHooksResolvable[T any] interface {
+	GetAfterStateHydrated() func(state []string, ctx *context.FieldContext[T]) ([]string, error)
+	GetAfterStateUpdated() func(state []string, ctx *context.FieldContext[T]) ([]string, error)
 	// GetAfterStateDehydrated() func(state []string, ctx *Context) ([]string, error)
 }
 
-type IFormFieldLayoutResolvable[Context context.CustomContext] interface {
-	IFormFieldResolvable[Context]
-	GetFields() []IFormFieldResolvable[Context]
+type IFormFieldLayoutResolvable[T any] interface {
+	IFormFieldResolvable[T]
+	GetFields() []IFormFieldResolvable[T]
 }
 
 // Concrete
@@ -58,6 +58,6 @@ type IFormField interface {
 }
 
 // Other
-type ICopiableField[Context context.CustomContext] interface {
-	Copy() IFormFieldResolvable[Context]
+type ICopiableField[T any] interface {
+	Copy() IFormFieldResolvable[T]
 }

@@ -7,42 +7,42 @@ import (
 	"github.com/asosick/iridium/core/util"
 )
 
-type BaseFormFieldLayoutResolvable[Context context.CustomContext] struct {
-	BaseFormFieldResolvable[Context]
-	Fields  []IFormFieldResolvable[Context]
-	Columns util.Resolvable[Context, map[string]int]
+type BaseFormFieldLayoutResolvable[T any] struct {
+	BaseFormFieldResolvable[T]
+	Fields  []IFormFieldResolvable[T]
+	Columns util.Resolvable[*context.FieldContext[T], map[string]int]
 }
 
-func NewBaseFormFieldLayoutResolvable[Context context.CustomContext](name string) *BaseFormFieldLayoutResolvable[Context] {
-	return &BaseFormFieldLayoutResolvable[Context]{
-		BaseFormFieldResolvable: *NewBaseFormFieldResolvable[Context](name),
-		Fields:                  make([]IFormFieldResolvable[Context], 0),
-		Columns:                 util.Resolvable[Context, map[string]int]{StaticValue: map[string]int{}, IsStatic: true},
+func NewBaseFormFieldLayoutResolvable[T any](name string) *BaseFormFieldLayoutResolvable[T] {
+	return &BaseFormFieldLayoutResolvable[T]{
+		BaseFormFieldResolvable: *NewBaseFormFieldResolvable[T](name),
+		Fields:                  make([]IFormFieldResolvable[T], 0),
+		Columns:                 util.Resolvable[*context.FieldContext[T], map[string]int]{StaticValue: map[string]int{}, IsStatic: true},
 	}
 }
 
-func (brfl *BaseFormFieldLayoutResolvable[Context]) GetFields() []IFormFieldResolvable[Context] {
+func (brfl *BaseFormFieldLayoutResolvable[T]) GetFields() []IFormFieldResolvable[T] {
 	return brfl.Fields
 }
 
-func (brfl *BaseFormFieldLayoutResolvable[Context]) GetColumns(context Context) map[string]int {
+func (brfl *BaseFormFieldLayoutResolvable[T]) GetColumns(context *context.FieldContext[T]) map[string]int {
 	return brfl.Columns.Get(context)
 }
 
-func (brfl *BaseFormFieldLayoutResolvable[Context]) Resolve(ctx Context) *BaseFormFieldLayoutConcrete {
-	return bootstrap.ResolveNamedResolverWithContext[*BaseFormFieldLayoutResolvable[Context], *BaseFormFieldLayoutConcrete, Context](
+func (brfl *BaseFormFieldLayoutResolvable[T]) Resolve(ctx *context.FieldContext[T]) *BaseFormFieldLayoutConcrete {
+	return bootstrap.ResolveNamedResolverWithContext[*BaseFormFieldLayoutResolvable[T], *BaseFormFieldLayoutConcrete, *context.FieldContext[T]](
 		ctx, resolvers.BaseFormFieldLayoutResolver, brfl,
 	)
 }
 
-func (brfl *BaseFormFieldLayoutResolvable[Context]) Copy() *BaseFormFieldLayoutResolvable[Context] {
-	var fields = make([]IFormFieldResolvable[Context], 0)
+func (brfl *BaseFormFieldLayoutResolvable[T]) Copy() *BaseFormFieldLayoutResolvable[T] {
+	var fields = make([]IFormFieldResolvable[T], 0)
 	for _, field := range brfl.Fields {
 		fields = append(fields, field.Copy())
 	}
 
 	// Todo - columns may not copy correctly.
-	return &BaseFormFieldLayoutResolvable[Context]{
+	return &BaseFormFieldLayoutResolvable[T]{
 		BaseFormFieldResolvable: brfl.BaseFormFieldResolvable.Copy(),
 		Fields:                  fields,
 		Columns:                 brfl.Columns,

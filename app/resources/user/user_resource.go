@@ -18,7 +18,6 @@ import (
 	"github.com/asosick/iridium/core/field/components"
 	"github.com/asosick/iridium/core/logger"
 	"github.com/asosick/iridium/core/notification"
-	"github.com/asosick/iridium/core/rules"
 	"github.com/asosick/iridium/core/table/filter"
 )
 
@@ -33,7 +32,7 @@ func NewUserResource() UserResource {
 		HeaderActions(
 			Action("create").
 				Handler(
-					func(ctx *ActionContext) {
+					func(ctx ActionContext) {
 						notification.Notify(
 							ctx.Writer, &notification.Notification{
 								TitleStr:    "User Created",
@@ -78,7 +77,7 @@ func NewUserResource() UserResource {
 			HeaderActions(
 				RecordAction("Joe2").
 					Handler(
-						func(ctx *RecordActionContext) {
+						func(ctx RecordActionContext) {
 							notification.Notify(
 								ctx.Writer, &notification.Notification{
 									TitleStr:    ctx.Record.Name,
@@ -105,7 +104,7 @@ func UserResourceTable() *UserTable {
 				Sortable(),
 			TextColumn("Name").
 				State(
-					func(ctx *TableCellContext) string {
+					func(ctx TableCellContext) string {
 						return ctx.Model.Name + " " + ctx.Model.Email
 					},
 				).
@@ -137,7 +136,7 @@ func UserResourceTable() *UserTable {
 		Actions(
 			RecordAction("Joe").
 				Handler(
-					func(ctx *RecordActionContext) {
+					func(ctx RecordActionContext) {
 						notification.Notify(
 							ctx.Writer,
 							notification.NewNotification("Success").
@@ -186,13 +185,13 @@ func userResourceForm() *UserForm {
 			// ),
 			FormInput("name").
 				LabelFn(
-					func(ctx *FieldContext) string {
+					func(ctx FieldContext) string {
 						return "name"
 					},
 				).
 				PrefixIcon(icons.Users).
 				Live().
-				Rules(rules.MinLength[*context.FieldContext[models.User]](3)).
+				// Rules(rules.MinLength[*context.FieldContext[models.User]](3)).
 				AfterStateHydrated(
 					func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
 						if len(state) > 0 {
@@ -221,7 +220,7 @@ func userResourceForm() *UserForm {
 				Required().
 				Live().
 				AfterStateHydrated(
-					func(state []string, ctx *FieldContext) ([]string, error) {
+					func(state []string, ctx FieldContext) ([]string, error) {
 						val, err := ctx.Get("name")
 						if err != nil {
 							return state, nil
@@ -231,7 +230,7 @@ func userResourceForm() *UserForm {
 					},
 				).
 				AfterStateUpdated(
-					func(state []string, ctx *FieldContext) ([]string, error) {
+					func(state []string, ctx FieldContext) ([]string, error) {
 						ctx.Set("name", state[0])
 						return state, nil
 					},
@@ -239,7 +238,7 @@ func userResourceForm() *UserForm {
 			FormGrid("personal-info").SetFields(
 				FormInput("name").DefaultValue("Hello!"),
 				FormInput("email").LabelFn(
-					func(ctx *FieldContext) string {
+					func(ctx FieldContext) string {
 						val, err := ctx.Get("name")
 						if err != nil {
 							return "Joe"
@@ -247,7 +246,7 @@ func userResourceForm() *UserForm {
 						return val
 					},
 				).AfterStateUpdated(
-					func(state []string, ctx *FieldContext) ([]string, error) {
+					func(state []string, ctx FieldContext) ([]string, error) {
 						_, err := ctx.Get("name")
 						if err != nil {
 							logger.Assert(err.Error())

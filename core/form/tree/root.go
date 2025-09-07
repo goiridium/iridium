@@ -1,53 +1,55 @@
 package tree
 
 import (
+	"github.com/asosick/iridium/bootstrap"
+	"github.com/asosick/iridium/bootstrap/resolvers"
 	"github.com/asosick/iridium/core/collections"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/field"
 )
 
-type FormRoot[Context context.CustomContext] struct {
-	Root *FormNode[Context]
+type FormRoot[T any] struct {
+	Root *FormNode[T]
 }
 
-func NewFormTree[Context context.CustomContext](fields []field.IFormFieldResolvable[Context]) *FormRoot[Context] {
-	fr := &FormRoot[Context]{
-		Root: NewRootNode[Context](),
+func NewFormTree[T any](fields []field.IFormFieldResolvable[T]) *FormRoot[T] {
+	fr := &FormRoot[T]{
+		Root: NewRootNode[T](),
 	}
 	fr.Populate(fields)
 	return fr
 }
 
-func (ft *FormRoot[Context]) Populate(fields []field.IFormFieldResolvable[Context]) {
+func (ft *FormRoot[T]) Populate(fields []field.IFormFieldResolvable[T]) {
 	ft.populateNode(ft.Root, fields, "")
 }
 
-func (ft *FormRoot[Context]) populateNode(node *FormNode[Context], fields []field.IFormFieldResolvable[Context], path string) {
+func (ft *FormRoot[T]) populateNode(node *FormNode[T], fields []field.IFormFieldResolvable[T], path string) {
 	for _, f := range fields {
 		fullPath := ""
 		if path != "" {
 			fullPath += path + "+"
 		}
-		childNode := &FormNode[Context]{
+		childNode := &FormNode[T]{
 			Key:             f.GetKey(),
 			FullPath:        fullPath + f.GetKey(),
 			ParentNode:      node,
-			SubFields:       *collections.NewOrderedMap[string, *FormNode[Context]](),
+			SubFields:       *collections.NewOrderedMap[string, *FormNode[T]](),
 			ResolvableField: f,
 		}
 		node.SubFields.Set(f.GetKey(), childNode)
 
 		// Handle nested fields (like Grid with sub-fields)
-		if layout, ok := f.(field.IFormFieldLayoutResolvable[Context]); ok {
+		if layout, ok := f.(field.IFormFieldLayoutResolvable[T]); ok {
 			ft.populateNode(childNode, layout.GetFields(), fullPath+f.GetKey())
 		}
 	}
 }
 
-func (ft *FormRoot[Context]) FlattenedPaths() map[string]field.IFormFieldResolvable[Context] {
-	flat := make(map[string]field.IFormFieldResolvable[Context])
-	var walk func(*FormNode[Context])
-	walk = func(n *FormNode[Context]) {
+func (ft *FormRoot[T]) FlattenedPaths() map[string]field.IFormFieldResolvable[T] {
+	flat := make(map[string]field.IFormFieldResolvable[T])
+	var walk func(*FormNode[T])
+	walk = func(n *FormNode[T]) {
 		if n.FullPath != "root" && n.ResolvableField != nil {
 			flat[n.FullPath] = n.ResolvableField
 		}
@@ -59,10 +61,10 @@ func (ft *FormRoot[Context]) FlattenedPaths() map[string]field.IFormFieldResolva
 	return flat
 }
 
-func (ft *FormRoot[Context]) FlattenNodes() map[string]*FormNode[Context] {
-	flat := make(map[string]*FormNode[Context])
-	var walk func(*FormNode[Context])
-	walk = func(n *FormNode[Context]) {
+func (ft *FormRoot[T]) FlattenNodes() map[string]*FormNode[T] {
+	flat := make(map[string]*FormNode[T])
+	var walk func(*FormNode[T])
+	walk = func(n *FormNode[T]) {
 		if n.FullPath != "root" && n.ResolvableField != nil {
 			flat[n.FullPath] = n
 		}
@@ -76,19 +78,13 @@ func (ft *FormRoot[Context]) FlattenNodes() map[string]*FormNode[Context] {
 
 // Will resolve all the fields apart of the tree into a list of renderable fields.
 
-func (ft *FormRoot[Context]) ResolveTree(contextFactory func(*FormNode[Context]) Context) []field.IField {
-	var resolvedFields []field.IField
-
-	for _, childNode := range ft.Root.SubFields.Values() {
-		ctx := contextFactory(childNode)
-		resolved := childNode.Resolve(ctx)
-		resolvedFields = append(resolvedFields, resolved)
-	}
-
-	return resolvedFields
+func (ft *FormRoot[T]) ResolveTree(ctx *TreeRootContext[T]) []field.IField {
+	return bootstrap.ResolveNamedResolverWithContext[*FormRoot[T], []field.IField, *TreeRootContext[T]](
+		ctx, resolvers.FormTreeRootResolver, ft,
+	)
 }
 
-func (ft *FormRoot[Context]) Validate(contextFactory func(*FormNode[Context]) Context) bool {
+func (ft *FormRoot[T]) Validate(contextFactory func(*FormNode[T]) *context.FieldContext[T]) bool {
 	// for _, childNode := range ft.Root.SubFields.Values() {
 	// 	ctx := contextFactory(childNode)
 	// 	ok, _, _ := childNode.ResolvableField.Validate(ctx)

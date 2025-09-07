@@ -12,10 +12,10 @@ import (
 )
 
 type FormTree[T any] struct {
-	Schema *FormRoot[*context.FieldContext[T]]
+	Schema *FormRoot[T]
 }
 
-func NewTreeForm[T any](fields ...field.IFormFieldResolvable[*context.FieldContext[T]]) FormTree[T] {
+func NewTreeForm[T any](fields ...field.IFormFieldResolvable[T]) FormTree[T] {
 	formTree := NewFormTree(fields)
 
 	return FormTree[T]{
@@ -23,26 +23,29 @@ func NewTreeForm[T any](fields ...field.IFormFieldResolvable[*context.FieldConte
 	}
 }
 
-func (f *FormTree[T]) GetSchema() *FormRoot[*context.FieldContext[T]] {
+func (f *FormTree[T]) GetSchema() *FormRoot[T] {
 	return f.Schema
 }
 
-func (f *FormTree[T]) GetFlatSchema() map[string]field.IFormFieldResolvable[*context.FieldContext[T]] {
+func (f *FormTree[T]) GetFlatSchema() map[string]field.IFormFieldResolvable[T] {
 	return f.Schema.FlattenedPaths()
 }
 
 func (f *FormTree[T]) Resolve(model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation, fieldValidation *options.FieldValidation) []field.IField {
-
+	ctx := &TreeRootContext[T]{
+		Context:        context.NewContext(req, w),
+		ContextFactory: CreateContext(model, w, req, data, operation, fieldValidation),
+	}
 	return f.Schema.ResolveTree(
-		CreateContext(model, w, req, data, operation, fieldValidation),
+		ctx,
 	)
 }
 
-func CreateContext[T any](model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation, fieldValidation *options.FieldValidation) func(node *FormNode[*context.FieldContext[T]]) *context.FieldContext[T] {
+func CreateContext[T any](model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation, fieldValidation *options.FieldValidation) func(node *FormNode[T]) *context.FieldContext[T] {
 	// Create a context factory that can be used recursively for chained AfterStateUpdated calls.
-	var ctxFactory func(node *FormNode[*context.FieldContext[T]]) *context.FieldContext[T]
+	var ctxFactory func(node *FormNode[T]) *context.FieldContext[T]
 
-	ctxFactory = func(node *FormNode[*context.FieldContext[T]]) *context.FieldContext[T] {
+	ctxFactory = func(node *FormNode[T]) *context.FieldContext[T] {
 		requiresValidation := fieldValidation.RequiresValidation(node.FullPath)
 		return &context.FieldContext[T]{
 			Context: context.NewContext(req, w),

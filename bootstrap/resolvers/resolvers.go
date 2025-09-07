@@ -14,10 +14,11 @@ const (
 	TablePageResolver     = "page::resolver:table"
 
 	// Form
-	FormResolver       = "table::resolver:form"
-	FormValidator      = "table::resolver:validator"
-	FormResolverLive   = "table::resolver:live"
-	FormResolverAction = "table::resolver:action"
+	FormTreeRootResolver = "table::resolver:tree:root"
+	FormResolver         = "table::resolver:form"
+	FormValidator        = "table::resolver:validator"
+	FormResolverLive     = "table::resolver:live"
+	FormResolverAction   = "table::resolver:action"
 
 	// Widgets
 	TableWidgetResolver = "widget::table:resolver"
