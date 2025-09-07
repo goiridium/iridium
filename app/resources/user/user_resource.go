@@ -10,7 +10,6 @@ import (
 	"github.com/asosick/iridium-icons/icon/icons"
 
 	"github.com/asosick/iridium/app/models"
-	"github.com/asosick/iridium/app/widget"
 	"github.com/asosick/iridium/core/collections"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/driver/database"
@@ -46,7 +45,7 @@ func NewUserResource() UserResource {
 						ctx.HXRedirect("/admin/users/create")
 					},
 				).Button(
-				components.NewButtonResolvable("hello"),
+				components.NewButtonResolvable[*context.ActionContext]("hello"),
 			),
 		)
 	r.Pages(
@@ -56,8 +55,8 @@ func NewUserResource() UserResource {
 			Title("Users").
 			Description("Listing page description").
 			HeaderWidgets(
-				widget.NewStatWidget(),
-				widget.NewChart(),
+			// widget.NewStatWidget(),
+			// widget.NewChart(),
 			).
 			HeaderActions(
 				Action("createa").
@@ -74,7 +73,7 @@ func NewUserResource() UserResource {
 				},
 			).
 			HeaderWidgets(
-				widget.NewChart(),
+			// widget.NewChart(),
 			).
 			HeaderActions(
 				RecordAction("Joe2").
@@ -174,15 +173,15 @@ func userResourceForm() *UserForm {
 	)
 	return Form().
 		Schema(
-			components.NewRadioResolvable[models.User]("joe").SetOptions(*options).AfterStateUpdated(
-				func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
-					if len(state) > 0 {
-						// ctx.Set("name", state[0])
-					}
-					return state, nil
-				},
-			).Live().Debounce("0"),
-			layout.NewSectionResolvable[models.User]("ccc").SetFields(
+			// components.NewRadioResolvable[models.User]("joe").SetOptions(*options).AfterStateUpdated(
+			// 	func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
+			// 		if len(state) > 0 {
+			// 			// ctx.Set("name", state[0])
+			// 		}
+			// 		return state, nil
+			// 	},
+			// ).Live().Debounce("0"),
+			layout.NewSectionResolvable[*context.FieldContext[models.User]]("ccc").SetFields(
 				FormInput("hello"),
 			),
 			FormInput("name").
@@ -193,7 +192,7 @@ func userResourceForm() *UserForm {
 				).
 				PrefixIcon(icons.Users).
 				Live().
-				Rules(rules.MinLength[models.User](3)).
+				Rules(rules.MinLength[*context.FieldContext[models.User]](3)).
 				AfterStateHydrated(
 					func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
 						if len(state) > 0 {

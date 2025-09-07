@@ -12,8 +12,8 @@ type IColumn interface {
 	GetLabel() string
 	GetSortable() bool
 	GetSearchable() bool
-	GetSearchQuery() func(query *gorm.DB, ctx context.ColumnSearchQueryContext)
-	GetSortQuery() func(query *gorm.DB, ctx context.ColumnSortQueryContext)
+	GetSearchQuery() func(query *gorm.DB, ctx *context.ColumnSearchQueryContext)
+	GetSortQuery() func(query *gorm.DB, ctx *context.ColumnSortQueryContext)
 	GetWidth() string
 	GetAttributes() templ.Attributes
 	Component(value string) templ.Component
@@ -23,9 +23,9 @@ type ColumConcrete struct {
 	Key            string
 	LabelStr       string
 	SortableBool   bool
-	SortQueryFn    func(query *gorm.DB, ctx context.ColumnSortQueryContext)
+	SortQueryFn    func(query *gorm.DB, ctx *context.ColumnSortQueryContext)
 	SearchableBool bool
-	SearchQueryFn  func(query *gorm.DB, ctx context.ColumnSearchQueryContext)
+	SearchQueryFn  func(query *gorm.DB, ctx *context.ColumnSearchQueryContext)
 	WidthStr       string
 	AttributesMap  templ.Attributes
 }
@@ -37,10 +37,10 @@ func NewColumn(key string) *ColumConcrete {
 		SortableBool:   true,
 		SearchableBool: false,
 		WidthStr:       "w-4",
-		SortQueryFn: func(query *gorm.DB, ctx context.ColumnSortQueryContext) {
+		SortQueryFn: func(query *gorm.DB, ctx *context.ColumnSortQueryContext) {
 			query.Order(ctx.Name + " " + ctx.Value.String())
 		},
-		SearchQueryFn: func(query *gorm.DB, ctx context.ColumnSearchQueryContext) {
+		SearchQueryFn: func(query *gorm.DB, ctx *context.ColumnSearchQueryContext) {
 			query.Where("\""+ctx.Name+"\""+" LIKE ?", "%"+ctx.Value+"%")
 		},
 	}
@@ -70,10 +70,10 @@ func (bc *ColumConcrete) GetAttributes() templ.Attributes {
 	return bc.AttributesMap
 }
 
-func (bc *ColumConcrete) GetSearchQuery() func(query *gorm.DB, ctx context.ColumnSearchQueryContext) {
+func (bc *ColumConcrete) GetSearchQuery() func(query *gorm.DB, ctx *context.ColumnSearchQueryContext) {
 	return bc.SearchQueryFn
 }
 
-func (bc *ColumConcrete) GetSortQuery() func(query *gorm.DB, ctx context.ColumnSortQueryContext) {
+func (bc *ColumConcrete) GetSortQuery() func(query *gorm.DB, ctx *context.ColumnSortQueryContext) {
 	return bc.SortQueryFn
 }

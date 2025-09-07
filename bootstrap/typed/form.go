@@ -26,7 +26,7 @@ func RegisterFormResolvers[T any]() {
 				func(w http.ResponseWriter, r *http.Request) (any, error) {
 					model, err := driver.GetModelFromRequest(r, drivers.NewGormDriver[T](database.DB))
 
-					ctx := iridiumContext.FormSubmitContext[T]{
+					ctx := &iridiumContext.FormSubmitContext[T]{
 						Context:   iridiumContext.NewContext(r, w),
 						Operation: v.Operation,
 						Model:     model,
@@ -113,7 +113,7 @@ func RegisterFormResolvers[T any]() {
 						}, nil
 					}
 
-					ctx := iridiumContext.FormSubmitContext[T]{
+					ctx := &iridiumContext.FormSubmitContext[T]{
 						Context:   iridiumContext.NewContext(r, w),
 						Operation: v.Operation,
 						Model:     model,

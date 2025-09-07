@@ -16,9 +16,9 @@ import (
 )
 
 func fields() {
-	bootstrap.RegisterNamedResolver[components.ButtonResolvable](
+	bootstrap.RegisterNamedResolver[components.ButtonResolvable[*iridiumContext.ActionContext]](
 		resolvers.ButtonResolver,
-		func(w http.ResponseWriter, r *http.Request, v components.ButtonResolvable) (bootstrap.Resolvable, error) {
+		func(w http.ResponseWriter, r *http.Request, v components.ButtonResolvable[*iridiumContext.ActionContext]) (bootstrap.Resolvable, error) {
 			return bootstrap.ResolvableFunc(
 				func(w http.ResponseWriter, r *http.Request) (any, error) {
 					ctx := iridiumContext.NewActionContext(r, w)
@@ -59,9 +59,9 @@ func fields() {
 		},
 	)
 
-	bootstrap.RegisterNamedResolver[menu.MenuResolvable](
+	bootstrap.RegisterNamedResolver[menu.MenuResolvable[*iridiumContext.ActionContext]](
 		resolvers.MenuResolver,
-		func(w http.ResponseWriter, r *http.Request, v menu.MenuResolvable) (bootstrap.Resolvable, error) {
+		func(w http.ResponseWriter, r *http.Request, v menu.MenuResolvable[*iridiumContext.ActionContext]) (bootstrap.Resolvable, error) {
 			return bootstrap.ResolvableFunc(
 				func(w http.ResponseWriter, r *http.Request) (any, error) {
 

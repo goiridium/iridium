@@ -2,14 +2,16 @@ package database
 
 import (
 	"fmt"
+	"reflect"
+	"strconv"
+	"strings"
+
+	"gorm.io/gorm"
+
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/enum"
 	"github.com/asosick/iridium/core/table"
 	"github.com/asosick/iridium/core/table/filter"
-	"gorm.io/gorm"
-	"reflect"
-	"strconv"
-	"strings"
 )
 
 var DB *gorm.DB
@@ -131,7 +133,7 @@ func ListQuery[T any](resolvableTable table.TableResolvable[T], ctx *context.Col
 				if column, ok := resolvableTable.GetColumns().Get(colName); ok != false {
 					callback := column.GetProcessValue()
 					if callback != nil {
-						processedValue := callback(model, fieldValue.Interface(), *ctx)
+						processedValue := callback(model, fieldValue.Interface(), ctx)
 						strValue = fmt.Sprintf("%v", processedValue)
 					} else {
 						strValue = fmt.Sprintf("%v", fieldValue.Interface())
@@ -239,7 +241,7 @@ func QueryBuilder[T any](t table.TableConcrete, rawColumns []string, ctx *contex
 			first := true
 			for _, column := range t.GetColumns().Values() {
 				if column.GetSearchable() {
-					searchContext := context.ColumnSearchQueryContext{
+					searchContext := &context.ColumnSearchQueryContext{
 						Name:  column.GetKey(),
 						Value: requestData.Search,
 					}
@@ -272,7 +274,7 @@ func QueryBuilder[T any](t table.TableConcrete, rawColumns []string, ctx *contex
 		if !ok {
 			continue
 		}
-		sortContext := context.ColumnSortQueryContext{
+		sortContext := &context.ColumnSortQueryContext{
 			Name:  sortData.Column,
 			Value: sortData.Direction,
 		}

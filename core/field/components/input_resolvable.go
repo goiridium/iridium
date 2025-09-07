@@ -61,7 +61,7 @@ func (i *InputResolvable[Context]) Label(label string) *InputResolvable[Context]
 	return i
 }
 
-func (i *InputResolvable[Context]) LabelFn(label func(ctx *Context) string) *InputResolvable[Context] {
+func (i *InputResolvable[Context]) LabelFn(label func(ctx Context) string) *InputResolvable[Context] {
 	util.SetFieldValue(&i.LabelStr, label)
 	return i
 }
@@ -71,7 +71,7 @@ func (i *InputResolvable[Context]) DefaultValue(value string) *InputResolvable[C
 	return i
 }
 
-func (i *InputResolvable[Context]) DefaultValueFn(value func(ctx *Context) string) *InputResolvable[Context] {
+func (i *InputResolvable[Context]) DefaultValueFn(value func(ctx Context) string) *InputResolvable[Context] {
 	util.SetFieldValue(&i.DefaultValueArr, value)
 	return i
 }
@@ -81,7 +81,7 @@ func (i *InputResolvable[Context]) Disabled() *InputResolvable[Context] {
 	return i
 }
 
-func (i *InputResolvable[Context]) DisabledFn(value func(ctx *Context) bool) *InputResolvable[Context] {
+func (i *InputResolvable[Context]) DisabledFn(value func(ctx Context) bool) *InputResolvable[Context] {
 	util.SetFieldValue(&i.DisabledBool, value)
 	return i
 }
@@ -91,7 +91,7 @@ func (i *InputResolvable[Context]) SuffixIcon(icon any) *InputResolvable[Context
 	return i
 }
 
-func (i *InputResolvable[Context]) SuffixIconFn(icon func(ctx *Context) string) *InputResolvable[Context] {
+func (i *InputResolvable[Context]) SuffixIconFn(icon func(ctx Context) string) *InputResolvable[Context] {
 	util.SetFieldValue(&i.SuffixIconObj, icon)
 	return i
 }
@@ -101,7 +101,7 @@ func (i *InputResolvable[Context]) PrefixIcon(icon any) *InputResolvable[Context
 	return i
 }
 
-func (i *InputResolvable[Context]) PrefixIconFn(icon func(ctx *Context) string) *InputResolvable[Context] {
+func (i *InputResolvable[Context]) PrefixIconFn(icon func(ctx Context) string) *InputResolvable[Context] {
 	util.SetFieldValue(&i.PrefixIconObj, icon)
 	return i
 }
@@ -111,7 +111,7 @@ func (i *InputResolvable[Context]) Attributes(attributes any) *InputResolvable[C
 	return i
 }
 
-func (i *InputResolvable[Context]) AttributesFn(attributes func(ctx *Context) map[string]any) *InputResolvable[Context] {
+func (i *InputResolvable[Context]) AttributesFn(attributes func(ctx Context) map[string]any) *InputResolvable[Context] {
 	util.SetFieldValue(&i.AttributesMap, attributes)
 	return i
 }
@@ -121,7 +121,7 @@ func (i *InputResolvable[Context]) Inline() *InputResolvable[Context] {
 	return i
 }
 
-func (i *InputResolvable[Context]) InlineFn(value func(ctx *Context) bool) *InputResolvable[Context] {
+func (i *InputResolvable[Context]) InlineFn(value func(ctx Context) bool) *InputResolvable[Context] {
 	util.SetFieldValue(&i.InlineBool, value)
 	return i
 }
@@ -136,7 +136,7 @@ func (i *InputResolvable[Context]) Live() *InputResolvable[Context] {
 	return i
 }
 
-func (i *InputResolvable[Context]) LiveFn(value func(ctx *Context) bool) *InputResolvable[Context] {
+func (i *InputResolvable[Context]) LiveFn(value func(ctx Context) bool) *InputResolvable[Context] {
 	util.SetFieldValue(&i.BaseFormFieldResolvable.LiveBool, value)
 	return i
 }
@@ -146,7 +146,7 @@ func (i *InputResolvable[Context]) Debounce(debounce any) *InputResolvable[Conte
 	return i
 }
 
-func (i *InputResolvable[Context]) DebounceFn(debounce func(ctx *Context) string) *InputResolvable[Context] {
+func (i *InputResolvable[Context]) DebounceFn(debounce func(ctx Context) string) *InputResolvable[Context] {
 	util.SetFieldValue(&i.BaseFormFieldResolvable.DebounceStr, debounce)
 	return i
 }

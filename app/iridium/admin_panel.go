@@ -5,7 +5,6 @@ import (
 
 	"github.com/asosick/iridium/app"
 	"github.com/asosick/iridium/app/resources/user"
-	"github.com/asosick/iridium/app/widget"
 	"github.com/asosick/iridium/core/action"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/field/components"
@@ -29,20 +28,20 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 			app.NewGeneralPage(),
 		).
 		Widgets(
-			widget.NewChart(),
+		// widget.NewChart(),
 		).
 		HeaderComponents(
-			menu.NewMenuResolvable().Actions(
-				menu.NewResolvableMenuAction(
-					*action.NewActionResolvable[context.ActionContext]("whatever").SetGetContextFunc(
+			menu.NewMenuResolvable[*context.ActionContext]().Actions(
+				menu.NewResolvableMenuAction[*context.ActionContext](
+					*action.NewActionResolvable[*context.ActionContext]("whatever").SetGetContextFunc(
 						func(w http.ResponseWriter, r *http.Request) *context.ActionContext {
 							return context.NewActionContext(r, w)
 						},
 					),
 				),
 			),
-			components.NewButtonResolvable("joe").Label("harry"),
-			fieldset.NewTextResolvable("joe smith"),
+			components.NewButtonResolvable[*context.ActionContext]("joe").Label("harry"),
+			fieldset.NewTextResolvable[*context.ActionContext]("joe smith"),
 		).
 		NavStyle(panel.NavLeft).
 		Middleware(

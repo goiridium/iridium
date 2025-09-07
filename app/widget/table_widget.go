@@ -51,19 +51,19 @@ func TextColumn(name string) *columns.ResolvableTextColumn[models.User] {
 	return columns.NewTextColumn[models.User](name)
 }
 
-func FormInput(name string) *components.InputResolvable[models.User, context.FieldContext[models.User]] {
-	return components.NewInputResolvable[models.User](name)
+func FormInput(name string) *components.InputResolvable[*context.FieldContext[models.User]] {
+	return components.NewInputResolvable[*context.FieldContext[models.User]](name)
 }
 
-func FormGrid(name string) *layout.GridResolvable[models.User, context.FieldContext[models.User]] {
-	return layout.NewGridResolvable[models.User](name)
+func FormGrid(name string) *layout.GridResolvable[*context.FieldContext[models.User]] {
+	return layout.NewGridResolvable[*context.FieldContext[models.User]](name)
 }
 
-func RecordAction(name string) *action.ActionResolvable[context.RecordActionContext[models.User]] {
+func RecordAction(name string) *action.ActionResolvable[*context.RecordActionContext[models.User]] {
 	return action.NewRecordAction[models.User](name)
 }
 
-func Action(name string) *action.ActionResolvable[context.ActionContext] {
+func Action(name string) *action.ActionResolvable[*context.ActionContext] {
 	return action.NewAction(name)
 }
 

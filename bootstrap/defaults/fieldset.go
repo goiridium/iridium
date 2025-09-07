@@ -22,9 +22,9 @@ func fieldset() {
 		},
 	)
 
-	bootstrap.RegisterNamedResolver[fieldsetCore.TextResolvable[context.ActionContext]](
+	bootstrap.RegisterNamedResolver[fieldsetCore.TextResolvable[*context.ActionContext]](
 		resolvers.TextResolver,
-		func(w http.ResponseWriter, r *http.Request, v fieldsetCore.TextResolvable[context.ActionContext]) (bootstrap.Resolvable, error) {
+		func(w http.ResponseWriter, r *http.Request, v fieldsetCore.TextResolvable[*context.ActionContext]) (bootstrap.Resolvable, error) {
 			return bootstrap.ResolvableFunc(
 				func(w http.ResponseWriter, r *http.Request) (any, error) {
 					ctx := context.NewActionContext(r, w)

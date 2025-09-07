@@ -2,6 +2,13 @@ package drivers
 
 import (
 	"fmt"
+	"net/url"
+	"reflect"
+	"strconv"
+	"strings"
+
+	"gorm.io/gorm"
+
 	"github.com/asosick/iridium/core/collections"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/driver"
@@ -9,11 +16,6 @@ import (
 	"github.com/asosick/iridium/core/table/column"
 	"github.com/asosick/iridium/core/table/filter"
 	"github.com/asosick/iridium/core/util"
-	"gorm.io/gorm"
-	"net/url"
-	"reflect"
-	"strconv"
-	"strings"
 )
 
 type GormDriver[T any] struct {
@@ -342,7 +344,7 @@ func (d *GormDriver[T]) QueryBuilder(columns collections.OrderedMap[string, colu
 			first := true
 			for _, c := range columns.Values() {
 				if c.GetSearchable() {
-					searchContext := context.ColumnSearchQueryContext{
+					searchContext := &context.ColumnSearchQueryContext{
 						Name:  c.GetKey(),
 						Value: requestData.Search,
 					}
@@ -374,7 +376,7 @@ func (d *GormDriver[T]) QueryBuilder(columns collections.OrderedMap[string, colu
 		if !ok {
 			continue
 		}
-		sortContext := context.ColumnSortQueryContext{
+		sortContext := &context.ColumnSortQueryContext{
 			Name:  sortData.Column,
 			Value: sortData.Direction,
 		}
