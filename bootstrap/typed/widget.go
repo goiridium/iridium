@@ -3,52 +3,38 @@ package typed
 import (
 	"net/http"
 
-	"github.com/a-h/templ"
-
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/bootstrap/resolvers"
-	"github.com/asosick/iridium/bootstrap/views"
 	iridiumContext "github.com/asosick/iridium/core/context"
-	"github.com/asosick/iridium/core/logger"
-	"github.com/asosick/iridium/core/table"
+	coreTable "github.com/asosick/iridium/core/table"
 	table2 "github.com/asosick/iridium/core/widget/table"
-	widgetView "github.com/asosick/iridium/view/widgets"
 )
 
+// ... existing code ...
+
 func RegisterWidgetResolvers[T any]() {
-	bootstrap.RegisterNamedResolver[table2.TableWidgetResolvable[T]](
+	// Build a WidgetContext from (w, r, v)
+	bootstrap.RegisterContextFactory[table2.TableWidgetResolvable[T], *iridiumContext.WidgetContext](
 		resolvers.TableWidgetResolver,
-		func(w http.ResponseWriter, r *http.Request, v table2.TableWidgetResolvable[T]) (bootstrap.Resolvable, error) {
-			return bootstrap.ResolvableFunc(
-				func(w http.ResponseWriter, r *http.Request) (any, error) {
-					RegisterTableResolvers[T]()
-					ctx := iridiumContext.NewWidgetContext(r, w)
-
-					comp, err := bootstrap.ResolveToConcrete[table.TableResolvable[T], table.TableInstance](
-						w, r,
-						resolvers.TableResolverList, v.Table,
-					)
-					if err != nil {
-						logger.Error(err.Error())
-						panic(err)
-					}
-
-					component := table2.TableWidgetInstance{
-						ConcreteWidget: *v.Resolve(ctx),
-						Table:          comp,
-					}
-					return component, nil
-				},
-			), nil
+		func(w http.ResponseWriter, r *http.Request, _ table2.TableWidgetResolvable[T]) (*iridiumContext.WidgetContext, error) {
+			return iridiumContext.NewWidgetContext(r, w), nil
 		},
 	)
 
-}
+	// Resolve TableWidget -> TableWidgetInstance using the widget context
+	bootstrap.RegisterContextResolver[table2.TableWidgetResolvable[T], table2.TableWidgetInstance, *iridiumContext.WidgetContext](
+		resolvers.TableWidgetResolver,
+		func(ctx *iridiumContext.WidgetContext, v table2.TableWidgetResolvable[T]) (table2.TableWidgetInstance, error) {
+			// Resolve table instance via registry (uses ColumnContext from table resolver factory)
+			comp := bootstrap.MustResolveConcreteWithRequest[coreTable.TableResolvable[T], coreTable.TableInstance, *iridiumContext.ColumnContext](
+				ctx.Writer, ctx.Request,
+				resolvers.TableResolverList, v.Table,
+			)
 
-func RegisterWidgetViews() {
-	bootstrap.RegisterNamedView(
-		views.TableWidget, func(v table2.TableWidgetInstance) (templ.Component, error) {
-			return widgetView.NewTableWidget(v).Component(), nil
+			return table2.TableWidgetInstance{
+				ConcreteWidget: *v.Resolve(ctx),
+				Table:          comp,
+			}, nil
 		},
 	)
 }

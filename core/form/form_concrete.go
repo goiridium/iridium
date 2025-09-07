@@ -6,7 +6,6 @@ import (
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/bootstrap/views"
 	"github.com/asosick/iridium/core/field"
-	"github.com/asosick/iridium/core/util"
 )
 
 type FormConcrete struct {
@@ -16,5 +15,5 @@ type FormConcrete struct {
 }
 
 func (fi *FormConcrete) Component() templ.Component {
-	return util.UnwrapComponent(bootstrap.ResolveTypedView[FormConcrete](views.FormViewBase, fi))
+	return bootstrap.MustResolveTypedView(views.FormViewBase, fi)
 }

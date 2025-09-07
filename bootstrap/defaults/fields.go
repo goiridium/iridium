@@ -16,18 +16,19 @@ import (
 )
 
 func fields() {
-	bootstrap.RegisterNamedResolver[components.ButtonResolvable[*iridiumContext.ActionContext]](
+	bootstrap.RegisterContextResolver[*components.ButtonResolvable[*iridiumContext.ActionContext], *components.ButtonConcrete, *iridiumContext.ActionContext](
 		resolvers.ButtonResolver,
-		func(w http.ResponseWriter, r *http.Request, v components.ButtonResolvable[*iridiumContext.ActionContext]) (bootstrap.Resolvable, error) {
-			return bootstrap.ResolvableFunc(
-				func(w http.ResponseWriter, r *http.Request) (any, error) {
-					ctx := iridiumContext.NewActionContext(r, w)
-					return v.ResolveToConcrete(ctx), nil
-
-				},
-			), nil
+		func(ctx *iridiumContext.ActionContext, v *components.ButtonResolvable[*iridiumContext.ActionContext]) (*components.ButtonConcrete, error) {
+			return v.ResolveToConcrete(ctx), nil
 		},
 	)
+	bootstrap.RegisterContextFactory[*components.ButtonResolvable[*iridiumContext.ActionContext], *iridiumContext.ActionContext](
+		resolvers.ButtonResolver,
+		func(w http.ResponseWriter, r *http.Request, _ *components.ButtonResolvable[*iridiumContext.ActionContext]) (*iridiumContext.ActionContext, error) {
+			return iridiumContext.NewActionContext(r, w), nil
+		},
+	)
+
 	bootstrap.RegisterNamedView[components.ButtonConcrete](
 		views.Button, func(u components.ButtonConcrete) (templ.Component, error) {
 			return viewComponents.NewButton(u).Component(), nil
@@ -59,18 +60,19 @@ func fields() {
 		},
 	)
 
-	bootstrap.RegisterNamedResolver[menu.MenuResolvable[*iridiumContext.ActionContext]](
+	bootstrap.RegisterContextResolver[*menu.MenuResolvable[*iridiumContext.ActionContext], *menu.MenuConcrete, *iridiumContext.ActionContext](
 		resolvers.MenuResolver,
-		func(w http.ResponseWriter, r *http.Request, v menu.MenuResolvable[*iridiumContext.ActionContext]) (bootstrap.Resolvable, error) {
-			return bootstrap.ResolvableFunc(
-				func(w http.ResponseWriter, r *http.Request) (any, error) {
-
-					ctx := iridiumContext.NewActionContext(r, w)
-					return v.ResolveToConcrete(ctx), nil
-				},
-			), nil
+		func(ctx *iridiumContext.ActionContext, v *menu.MenuResolvable[*iridiumContext.ActionContext]) (*menu.MenuConcrete, error) {
+			return v.ResolveToConcrete(ctx), nil
 		},
 	)
+	bootstrap.RegisterContextFactory[*menu.MenuResolvable[*iridiumContext.ActionContext], *iridiumContext.ActionContext](
+		resolvers.MenuResolver,
+		func(w http.ResponseWriter, r *http.Request, _ *menu.MenuResolvable[*iridiumContext.ActionContext]) (*iridiumContext.ActionContext, error) {
+			return iridiumContext.NewActionContext(r, w), nil
+		},
+	)
+
 	bootstrap.RegisterNamedView[menu.MenuConcrete](
 		views.LayoutMenu, func(u menu.MenuConcrete) (templ.Component, error) {
 			return viewLayout.NewMenu(u).Component(), nil

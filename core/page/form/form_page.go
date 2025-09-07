@@ -61,7 +61,9 @@ func (fp *FormPage[T]) RegisterRoutes(mux wrapper.IMux) {
 	networkForm.RegisterRoutes[T](&fp.Form, mux)
 	mux.HandleFunc(
 		fp.Slug, func(w http.ResponseWriter, r *http.Request) {
-			comp, err := bootstrap.ResolveToComponent(w, r, resolvers.FormPageResolver, views.PagePanelForm, fp)
+			comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*FormPage[T], FormPageInstance, *iridiumContext.PanelPageContext](
+				w, r, resolvers.FormPageResolver, views.PagePanelForm, fp,
+			)
 			if err != nil {
 				http.Error(w, "Could not view page", 500)
 				return

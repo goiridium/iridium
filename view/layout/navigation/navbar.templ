@@ -32,7 +32,7 @@ templ NavBar(nav *coreNav.NavBar) {
         document.body.addEventListener('htmx:afterRequest', updatePath)
       "
 		>
-			@bootstrap.ResolveStaticSafe(views.NavHeader)
+			@bootstrap.MustResolveStaticView(views.NavHeader)
 			<!-- Sidebar groups (default is sidebar OR top-on-mobile) -->
 			<template x-if="sideBarInitSide === 'left' || (sideBarInitSide === 'top' && $store.pageDim.isMobile())">
 				<section data-sidebar-section>
@@ -51,7 +51,7 @@ templ NavBar(nav *coreNav.NavBar) {
 				</section>
 			</template>
 			<div data-sidebar-footer x-show="sideBarInitSide === 'left' || (sideBarInitSide === 'top' && $store.pageDim.isMobile())" x-cloak>
-				@bootstrap.ResolveStaticSafe(views.NavSideBarFooter)
+				@bootstrap.MustResolveStaticView(views.NavSideBarFooter)
 			</div>
 			<!-- Topbar (default is top AND not mobile) -->
 			<template x-if="sideBarInitSide === 'top' && !$store.pageDim.isMobile()">
@@ -67,7 +67,7 @@ templ NavBar(nav *coreNav.NavBar) {
 				</section>
 			</template>
 			<div data-sidebar-footer x-show="sideBarInitSide === 'top' && !$store.pageDim.isMobile()" x-cloak>
-				@bootstrap.ResolveStaticSafe(views.NavTopBarFooter)
+				@bootstrap.MustResolveStaticView(views.NavTopBarFooter)
 			</div>
 		</nav>
 	</aside>
