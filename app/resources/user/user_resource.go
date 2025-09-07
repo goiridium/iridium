@@ -15,7 +15,6 @@ import (
 	"github.com/asosick/iridium/core/driver/database"
 	"github.com/asosick/iridium/core/driver/drivers"
 	"github.com/asosick/iridium/core/field/components"
-	"github.com/asosick/iridium/core/field/layout"
 	"github.com/asosick/iridium/core/logger"
 	"github.com/asosick/iridium/core/notification"
 	"github.com/asosick/iridium/core/rules"
@@ -181,9 +180,9 @@ func userResourceForm() *UserForm {
 			// 		return state, nil
 			// 	},
 			// ).Live().Debounce("0"),
-			layout.NewSectionResolvable[*context.FieldContext[models.User]]("ccc").SetFields(
-				FormInput("hello"),
-			),
+			// layout.NewSectionResolvable[*context.FieldContext[models.User]]("ccc").SetFields(
+			// 	FormInput("hello"),
+			// ),
 			FormInput("name").
 				LabelFn(
 					func(ctx *FieldContext) string {
@@ -283,4 +282,8 @@ func userResourceForm() *UserForm {
 				return nil
 			},
 		)
+}
+
+func init() {
+	components.RegisterInput[models.User]()
 }

@@ -5,6 +5,7 @@ const (
 	BaseFieldResolver     = "field::resolver:base"
 	BaseFormFieldResolver = "field::resolver:form:base"
 	ButtonResolver        = "button::resolver"
+	InputResolver         = "input::resolver"
 
 	// Page
 	BasePanelPageResolver = "page::resolver:base"

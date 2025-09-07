@@ -9,13 +9,11 @@ import (
 	"github.com/asosick/iridium/core/field"
 )
 
-func registerInput[T any]() {
+func RegisterInput[T any]() {
 
-	type ty = InputResolvable[*iridiumContext.FieldContext[T]]
-
-	bootstrap.RegisterNamedResolver[ty](
-		resolvers.BaseFormFieldResolver,
-		func(w http.ResponseWriter, r *http.Request, i ty) (bootstrap.Resolvable, error) {
+	bootstrap.RegisterNamedResolver[*InputResolvable[*iridiumContext.FieldContext[T]]](
+		resolvers.InputResolver,
+		func(w http.ResponseWriter, r *http.Request, i *InputResolvable[*iridiumContext.FieldContext[T]]) (bootstrap.Resolvable, error) {
 			return bootstrap.ResolvableFunc(
 				func(w http.ResponseWriter, r *http.Request) (any, error) {
 					ctx := &iridiumContext.FieldContext[T]{}

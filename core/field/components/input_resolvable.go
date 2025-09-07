@@ -4,6 +4,7 @@ import (
 	"github.com/asosick/iridium-icons/icon"
 
 	"github.com/asosick/iridium/bootstrap"
+	"github.com/asosick/iridium/bootstrap/resolvers"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/field"
 	"github.com/asosick/iridium/core/logger"
@@ -20,10 +21,6 @@ type InputResolvable[Context context.CustomContext] struct {
 	SuffixIconObj  util.Resolvable[Context, *icon.Icon]
 	PrefixIconObj  util.Resolvable[Context, *icon.Icon]
 	resolver       bootstrap.ResolvableFunc
-}
-
-func (i *InputResolvable[Context]) ResolveConcrete(context bootstrap.IContext) bootstrap.IConcrete {
-	return &InputConcrete{}
 }
 
 func NewInputResolvable[Context context.CustomContext](name string) *InputResolvable[Context] {
@@ -177,7 +174,7 @@ func (i *InputResolvable[Context]) ISetPrefixKey(value string) {
 
 func (i *InputResolvable[Context]) Resolve(ctx Context) field.IFormField {
 	return bootstrap.ResolveToConcreteSafe[*InputResolvable[Context], *InputConcrete](
-		ctx.GetWriter(), ctx.GetRequest(), "input_resolver", i,
+		ctx.GetWriter(), ctx.GetRequest(), resolvers.InputResolver, i,
 	)
 }
 
