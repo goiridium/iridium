@@ -22,6 +22,8 @@ import (
 )
 
 func NewUserResource() UserResource {
+	batch.RegisterUserType[models.User]()
+
 	gormDriver := drivers.NewGormDriver[models.User](database.DB)
 	r := Resource("Users").
 		Driver(gormDriver).
@@ -135,6 +137,7 @@ func UserResourceTable() *UserTable {
 		).
 		Actions(
 			RecordAction("Joe").
+				Button(components.NewButtonResolvable[*context.RecordActionContext[models.User]]("Joe").Label("My Button")).
 				Handler(
 					func(ctx RecordActionContext) {
 						notification.Notify(
@@ -282,8 +285,4 @@ func userResourceForm() *UserForm {
 				return nil
 			},
 		)
-}
-
-func init() {
-	batch.RegisterUserType[models.User]()
 }

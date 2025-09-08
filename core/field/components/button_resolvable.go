@@ -59,7 +59,7 @@ func (br *ButtonResolvable[Context]) ResolveToConcrete(ctx Context) *ButtonConcr
 }
 
 func (br *ButtonResolvable[Context]) ResolveToComponent(ctx Context) templ.Component {
-	return bootstrap.MustResolveComponentFromResolvableWithContext[*ButtonResolvable[Context], ButtonConcrete, Context](
+	return bootstrap.MustResolveComponentFromResolvableWithContext[*ButtonResolvable[Context], *ButtonConcrete, Context](
 		ctx, resolvers.ButtonResolver, views.Button, br,
 	)
 }
