@@ -1,10 +1,14 @@
 package context
 
 import (
-	"github.com/asosick/iridium/core/enum"
 	"net/http"
+
+	"github.com/asosick/iridium/core/enum"
 )
 
+// FormSubmitContext is the context for a form submission.
+// On certain pages, namely edit, or view it can retrieve the current record and inject it into *M based on the forms model driver.
+// This does not occur on the create page (for example), as the model is not yet created, and hence a null check is required by the end user.
 type FormSubmitContext[M any] struct {
 	Context
 	Model     *M
