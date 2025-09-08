@@ -15,9 +15,9 @@ import (
 // and resolve the embedded button via its own resolver/view pipeline.
 func RegisterActionResolvers[T any]() {
 	// Generic action context
-	bootstrap.RegisterContextResolver[*ActionResolvable[*irctx.ActionContext], IActionConcrete, *irctx.ActionContext](
+	bootstrap.RegisterContextResolver[*ActionResolvable[*irctx.ActionContext], *ActionConcrete, *irctx.ActionContext](
 		resolvers.ActionResolverAction,
-		func(ctx *irctx.ActionContext, v *ActionResolvable[*irctx.ActionContext]) (IActionConcrete, error) {
+		func(ctx *irctx.ActionContext, v *ActionResolvable[*irctx.ActionContext]) (*ActionConcrete, error) {
 			// Default button if none provided
 			if v.componententable == nil {
 				v.componententable = components.NewButtonResolvable[*irctx.ActionContext]("Action").Label("Action")
@@ -47,9 +47,9 @@ func RegisterActionResolvers[T any]() {
 	)
 
 	// Record-scoped action context
-	bootstrap.RegisterContextResolver[*ActionResolvable[*irctx.RecordActionContext[T]], IActionConcrete, *irctx.RecordActionContext[T]](
-		resolvers.ActionResolverRecordAction,
-		func(ctx *irctx.RecordActionContext[T], v *ActionResolvable[*irctx.RecordActionContext[T]]) (IActionConcrete, error) {
+	bootstrap.RegisterContextResolver[*ActionResolvable[*irctx.RecordActionContext[T]], *ActionConcrete, *irctx.RecordActionContext[T]](
+		resolvers.ActionResolverAction,
+		func(ctx *irctx.RecordActionContext[T], v *ActionResolvable[*irctx.RecordActionContext[T]]) (*ActionConcrete, error) {
 			if v.componententable == nil {
 				v.componententable = components.NewButtonResolvable[*irctx.RecordActionContext[T]]("Button")
 			}
@@ -70,7 +70,7 @@ func RegisterActionResolvers[T any]() {
 	)
 
 	bootstrap.RegisterContextFactory[*ActionResolvable[*irctx.RecordActionContext[T]], *irctx.RecordActionContext[T]](
-		resolvers.ActionResolverRecordAction,
+		resolvers.ActionResolverAction,
 		func(w http.ResponseWriter, r *http.Request, _ *ActionResolvable[*irctx.RecordActionContext[T]]) (*irctx.RecordActionContext[T], error) {
 			return irctx.NewRecordActionContext[T](r, w), nil
 		},
