@@ -9,6 +9,7 @@ import (
 	"github.com/asosick/iridium/bootstrap/resolvers"
 	"github.com/asosick/iridium/bootstrap/views"
 	"github.com/asosick/iridium/core/context"
+	"github.com/asosick/iridium/core/logger"
 	"github.com/asosick/iridium/core/table"
 	"github.com/asosick/iridium/network/wrapper"
 )
@@ -34,9 +35,14 @@ func HandleTableRows[T any](t table.TableResolvable[T]) http.HandlerFunc {
 func HandleTableData[T any](t table.TableResolvable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[table.TableResolvable[T], table.TableConcrete, *context.FormSubmitContext[T]](
+		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[table.TableResolvable[T], table.TableInstance, *context.ColumnContext](
 			w, r, resolvers.TableResolverList, views.TableViewData, t,
 		)
+		if err != nil {
+			logger.Assert(err.Error())
+			http.Error(w, err.Error(), 500)
+			return
+		}
 		err = comp.Render(r.Context(), w)
 		if err != nil {
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
