@@ -1,7 +1,6 @@
 package form
 
 import (
-	"fmt"
 	"net/http"
 
 	"github.com/asosick/iridium/bootstrap"
@@ -10,6 +9,7 @@ import (
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/enum"
 	"github.com/asosick/iridium/core/form"
+	"github.com/asosick/iridium/core/logger"
 	"github.com/asosick/iridium/network/wrapper"
 )
 
@@ -18,6 +18,11 @@ func RunRoute[T any](cf *form.FormResolvable[T]) http.HandlerFunc {
 		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*form.FormResolvable[T], *form.FormConcrete, *context.FormSubmitContext[T]](
 			w, r, resolvers.FormResolver, views.FormViewBase, cf,
 		)
+		if comp == nil {
+			logger.Assert(err.Error())
+			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			return
+		}
 		err = comp.Render(r.Context(), w)
 		if err != nil {
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
@@ -32,7 +37,9 @@ func RunLiveCallback[T any](cf *form.FormResolvable[T]) http.HandlerFunc {
 			w, r, resolvers.FormResolverLive, views.FormViewBase, cf,
 		)
 		if comp == nil {
-			fmt.Println("NULL!!!")
+			logger.Assert(err.Error())
+			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			return
 		}
 		err = comp.Render(r.Context(), w)
 		if err != nil {
@@ -47,12 +54,16 @@ func RunActionCallback[T any](cf *form.FormResolvable[T]) http.HandlerFunc {
 		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*form.FormResolvable[T], *form.FormConcrete, *context.FormSubmitContext[T]](
 			w, r, resolvers.FormResolverAction, views.FormViewBase, cf,
 		)
-		if comp != nil {
-			err = comp.Render(r.Context(), w)
-			if err != nil {
-				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-				return
-			}
+		if err != nil {
+			logger.Assert(err.Error())
+			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			return
+		}
+		err = comp.Render(r.Context(), w)
+		if err != nil {
+			logger.Assert(err.Error())
+			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			return
 		}
 	}
 }

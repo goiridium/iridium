@@ -13,17 +13,17 @@ import (
 
 func RegisterFormPageResolver[T any]() {
 	// Build PanelPageContext from (w, r, v)
-	bootstrap.RegisterContextFactory[form.FormPage[T], *context.PanelPageContext](
+	bootstrap.RegisterContextFactory[*form.FormPage[T], *context.PanelPageContext](
 		resolvers.FormPageResolver,
-		func(w http.ResponseWriter, r *http.Request, _ form.FormPage[T]) (*context.PanelPageContext, error) {
+		func(w http.ResponseWriter, r *http.Request, _ *form.FormPage[T]) (*context.PanelPageContext, error) {
 			return context.NewPanelPageContext(r, w), nil
 		},
 	)
 
 	// Resolve FormPage[T] -> *FormPageInstance using the panel page context
-	bootstrap.RegisterContextResolver[form.FormPage[T], *form.FormPageInstance, *context.PanelPageContext](
+	bootstrap.RegisterContextResolver[*form.FormPage[T], *form.FormPageInstance, *context.PanelPageContext](
 		resolvers.FormPageResolver,
-		func(panelCtx *context.PanelPageContext, v form.FormPage[T]) (*form.FormPageInstance, error) {
+		func(panelCtx *context.PanelPageContext, v *form.FormPage[T]) (*form.FormPageInstance, error) {
 			// Resolve the form concrete via the registry (uses its own FormSubmitContext)
 			formInstance := bootstrap.MustResolveConcreteWithRequest[coreForm.FormResolvable[T], coreForm.FormConcrete, *context.FormSubmitContext[T]](
 				panelCtx.Writer, panelCtx.Request,

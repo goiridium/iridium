@@ -7,9 +7,9 @@ import (
 )
 
 func RegisterBaseFormFieldLayoutResolvers[T any]() {
-	bootstrap.RegisterNamedResolverWithContext[*BaseFormFieldLayoutResolvable[T], *iridiumContext.FieldContext[T]](
+	bootstrap.RegisterContextResolver[*BaseFormFieldLayoutResolvable[T], *BaseFormFieldLayoutConcrete, *iridiumContext.FieldContext[T]](
 		resolvers.BaseFormFieldLayoutResolver,
-		func(ctx *iridiumContext.FieldContext[T], brfl *BaseFormFieldLayoutResolvable[T]) (any, error) {
+		func(ctx *iridiumContext.FieldContext[T], brfl *BaseFormFieldLayoutResolvable[T]) (*BaseFormFieldLayoutConcrete, error) {
 			var fields = make([]IFormField, 0)
 			for _, field := range brfl.Fields {
 				cpy := field.Copy()
@@ -19,8 +19,8 @@ func RegisterBaseFormFieldLayoutResolvers[T any]() {
 				fields = append(fields, ff)
 			}
 			return &BaseFormFieldLayoutConcrete{
-				BaseFormFieldConcrete: bootstrap.MustResolveConcreteWithContext[BaseFormFieldResolvable[T], BaseFormFieldConcrete, *iridiumContext.FieldContext[T]](
-					ctx, resolvers.BaseFormFieldResolver, brfl.BaseFormFieldResolvable,
+				BaseFormFieldConcrete: *bootstrap.MustResolveConcreteWithContext[*BaseFormFieldResolvable[T], *BaseFormFieldConcrete, *iridiumContext.FieldContext[T]](
+					ctx, resolvers.BaseFormFieldResolver, &brfl.BaseFormFieldResolvable,
 				),
 				Fields:  fields,
 				Columns: brfl.Columns.Get(ctx),

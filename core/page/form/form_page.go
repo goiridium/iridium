@@ -11,6 +11,7 @@ import (
 	"github.com/asosick/iridium/core/action"
 	iridiumContext "github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/form"
+	"github.com/asosick/iridium/core/logger"
 	page2 "github.com/asosick/iridium/core/page"
 	"github.com/asosick/iridium/core/util"
 	"github.com/asosick/iridium/core/widget"
@@ -61,15 +62,17 @@ func (fp *FormPage[T]) RegisterRoutes(mux wrapper.IMux) {
 	networkForm.RegisterRoutes[T](&fp.Form, mux)
 	mux.HandleFunc(
 		fp.Slug, func(w http.ResponseWriter, r *http.Request) {
-			comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*FormPage[T], FormPageInstance, *iridiumContext.PanelPageContext](
+			comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*FormPage[T], *FormPageInstance, *iridiumContext.PanelPageContext](
 				w, r, resolvers.FormPageResolver, views.PagePanelForm, fp,
 			)
 			if err != nil {
+				logger.Assert(err.Error())
 				http.Error(w, "Could not view page", 500)
 				return
 			}
 			err = comp.Render(r.Context(), w)
 			if err != nil {
+				logger.Assert(err.Error())
 				http.Error(w, "Could not view page", 500)
 				return
 			}
