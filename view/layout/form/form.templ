@@ -1,10 +1,12 @@
 package form
 
+import "github.com/asosick/iridium/core/context/ctxkeys"
+
 templ (cf *Form) Component() {
 	{{
 	var panelPath string
-	if ctx.Value("panelPath") != nil {
-		panelPath = ctx.Value("panelPath").(string)
+	if ctx.Value(ctxkeys.PanelPath) != nil {
+		panelPath = ctx.Value(ctxkeys.PanelPath).(string)
 	}
 	}}
 	<form

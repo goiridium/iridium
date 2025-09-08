@@ -210,28 +210,39 @@ func ResolveConcreteWithRequest[T any, M any, C context.CustomContext](w http.Re
 	namedReg.mu.RUnlock()
 
 	if !okR {
-		return zero, fmt.Errorf("no resolver for type=%s, ctx=%s, name=%q", actualT, cTyp, resolverName)
+		msg := fmt.Sprintf("no resolver registered for type=%s, ctx=%s, name=%q", actualT, cTyp, resolverName)
+		logger.Assert(msg)
+		return zero, errors.New(msg)
 	}
 	if !okF {
-		return zero, fmt.Errorf(
-			"no context factory registered for type=%s, ctx=%s, name=%q", actualT, cTyp, resolverName,
-		)
+		msg := fmt.Sprintf("no context factory registered for type=%s, ctx=%s, name=%q", actualT, cTyp, resolverName)
+		logger.Assert(msg)
+		return zero, errors.New(msg)
 	}
 
 	build, ok := factory.(func(http.ResponseWriter, *http.Request, T) (C, error))
 	if !ok {
-		return zero, fmt.Errorf(
+		msg := fmt.Sprintf(
 			"context factory signature mismatch for type=%s, ctx=%s, name=%q", actualT, cTyp, resolverName,
 		)
+		logger.Assert(msg)
+		return zero, errors.New(msg)
 	}
 	ctx, err := build(w, r, v)
 	if err != nil {
-		return zero, err
+		msg := fmt.Sprintf(
+			"context factory failed for type=%s, ctx=%s, name=%q with error %s", actualT, cTyp, resolverName,
+			err.Error(),
+		)
+		logger.Assert(msg)
+		return zero, errors.New(msg)
 	}
 
 	typed, ok := resolverFn.(func(ctx C, v T) (M, error))
 	if !ok {
-		return zero, fmt.Errorf("resolver signature mismatch for type=%s, ctx=%s, name=%q", actualT, cTyp, resolverName)
+		msg := fmt.Sprintf("resolver signature mismatch for type=%s, ctx=%s, name=%q", actualT, cTyp, resolverName)
+		logger.Assert(msg)
+		return zero, errors.New(msg)
 	}
 	return typed(ctx, v)
 }
