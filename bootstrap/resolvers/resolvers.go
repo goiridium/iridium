@@ -8,6 +8,10 @@ const (
 	ButtonResolver              = "button::resolver"
 	InputResolver               = "input::resolver"
 
+	// Layout
+	GridResolver    = "layout::resolver:grid"
+	SectionResolver = "layout::resolver:section"
+
 	// Page
 	BasePanelPageResolver = "page::resolver:base"
 	FormPageResolver      = "page::resolver:form"

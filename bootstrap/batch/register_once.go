@@ -8,6 +8,7 @@ import (
 	"github.com/asosick/iridium/core/action"
 	"github.com/asosick/iridium/core/field"
 	"github.com/asosick/iridium/core/field/components"
+	"github.com/asosick/iridium/core/field/layout"
 	"github.com/asosick/iridium/core/form"
 	"github.com/asosick/iridium/core/form/tree"
 )
@@ -38,6 +39,7 @@ func RegisterUserType[T any]() {
 			components.RegisterInput[T]()
 			components.RegisterButtonResolvers[T]()
 			components.RegisterButtonResolvers[T]()
+			layout.RegisterGridResolvers[T]()
 			field.RegisterBaseFormFieldLayoutResolvers[T]()
 			field.RegisterBaseFormField[T]()
 			field.RegisterBaseFieldResolver[T]()

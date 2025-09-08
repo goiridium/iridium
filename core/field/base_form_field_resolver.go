@@ -11,12 +11,11 @@ import (
 )
 
 func RegisterBaseFormField[T any]() {
-	type ty = BaseFormFieldResolvable[T]
 
-	bootstrap.RegisterNamedResolverWithContext[ty, *iridiumContext.FieldContext[T]](
+	bootstrap.RegisterContextResolver[*BaseFormFieldResolvable[T], *BaseFormFieldConcrete, *iridiumContext.FieldContext[T]](
 		resolvers.BaseFormFieldResolver,
-		func(ctx *iridiumContext.FieldContext[T], bf ty) (any, error) {
-			bcff := BaseFormFieldConcrete{
+		func(ctx *iridiumContext.FieldContext[T], bf *BaseFormFieldResolvable[T]) (*BaseFormFieldConcrete, error) {
+			bcff := &BaseFormFieldConcrete{
 				BaseFieldConcrete: bootstrap.MustResolveConcreteWithContext[BaseFieldResolvable[T], BaseFieldConcrete, *iridiumContext.FieldContext[T]](
 					ctx, resolvers.BaseFieldResolver, bf.BaseFieldResolvable,
 				),
@@ -30,7 +29,7 @@ func RegisterBaseFormField[T any]() {
 
 }
 
-func generateAttributes[T any](bf BaseFormFieldResolvable[T], context *iridiumContext.FieldContext[T]) map[string]any {
+func generateAttributes[T any](bf *BaseFormFieldResolvable[T], context *iridiumContext.FieldContext[T]) map[string]any {
 	var att = map[string]any{}
 	if bf.LiveBool.Get(context) == true {
 		panel := context.Request.Context().Value(ctxkeys.PanelPath)

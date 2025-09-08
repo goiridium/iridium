@@ -3,6 +3,8 @@ package layout
 import (
 	"net/http"
 
+	"github.com/asosick/iridium/bootstrap"
+	"github.com/asosick/iridium/bootstrap/resolvers"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/field"
 	"github.com/asosick/iridium/core/util"
@@ -74,8 +76,8 @@ func (rg *GridResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 	}
 }
 
-func (rg *GridResolvable[T]) Resolve(context *context.FieldContext[T]) field.IFormField {
-	return &GridConcrete{
-		BaseFormFieldLayoutConcrete: *rg.BaseFormFieldLayoutResolvable.Resolve(context),
-	}
+func (rg *GridResolvable[T]) Resolve(ctx *context.FieldContext[T]) field.IFormField {
+	return bootstrap.MustResolveConcreteWithContext[*GridResolvable[T], *GridConcrete, *context.FieldContext[T]](
+		ctx, resolvers.GridResolver, rg,
+	)
 }
