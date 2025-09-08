@@ -10,19 +10,7 @@ import (
 	viewWidgets "github.com/asosick/iridium/view/widgets"
 )
 
-func widgets() {
-	// bootstrap.RegisterNamedResolver[chart.ChartWidgetResolvable](
-	// 	resolvers.ChartWidgetResolver,
-	// 	func(w http.ResponseWriter, r *http.Request, v chart.ChartWidgetResolvable) (bootstrap.Resolvable, error) {
-	// 		return bootstrap.ResolvableFunc(
-	// 			func(w http.ResponseWriter, r *http.Request) (any, error) {
-	// 				ctx := iridiumContext.NewWidgetContext(r, w)
-	// 				comp := v.Resolve(ctx)
-	// 				return comp, nil
-	// 			},
-	// 		), nil
-	// 	},
-	// )
+func widgetViews() {
 	bootstrap.RegisterNamedView[chart.ChartWidgetConcrete](
 		views.ChartWidget, func(u chart.ChartWidgetConcrete) (templ.Component, error) {
 			return viewWidgets.NewChartWidget(u).Component(), nil

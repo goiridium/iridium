@@ -9,7 +9,7 @@ import (
 	tableView "github.com/asosick/iridium/view/components/table"
 )
 
-func tables() {
+func tableViews() {
 	bootstrap.RegisterNamedView(
 		views.TableViewBase, func(v table.TableInstance) (templ.Component, error) {
 			return tableView.NewTable(v).Component(), nil

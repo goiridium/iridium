@@ -9,7 +9,7 @@ import (
 	viewLayout "github.com/asosick/iridium/view/components/layout"
 )
 
-func layout() {
+func layoutViews() {
 	bootstrap.RegisterNamedView[layout2.GridConcrete](
 		views.Grid, func(u layout2.GridConcrete) (templ.Component, error) {
 			return viewLayout.NewGrid(u).Component(), nil
