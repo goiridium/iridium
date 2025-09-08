@@ -3,6 +3,8 @@ package form
 import (
 	"net/http"
 
+	"github.com/a-h/templ"
+
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/bootstrap/resolvers"
 	"github.com/asosick/iridium/bootstrap/views"
@@ -51,8 +53,8 @@ func RunLiveCallback[T any](cf *form.FormResolvable[T]) http.HandlerFunc {
 
 func RunActionCallback[T any](cf *form.FormResolvable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*form.FormResolvable[T], *form.FormConcrete, *context.FormSubmitContext[T]](
-			w, r, resolvers.FormResolverAction, views.FormViewBase, cf,
+		comp, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[T], templ.Component, *context.FormSubmitContext[T]](
+			w, r, resolvers.FormResolverAction, cf,
 		)
 		if err != nil {
 			logger.Assert(err.Error())

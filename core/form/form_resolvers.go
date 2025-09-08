@@ -20,9 +20,9 @@ import (
 
 func RegisterFormResolver[T any]() {
 	// Context factory: build *FormSubmitContext[T] from (w, r, v)
-	bootstrap.RegisterContextFactory[FormResolvable[T], *iridiumContext.FormSubmitContext[T]](
+	bootstrap.RegisterContextFactory[*FormResolvable[T], *iridiumContext.FormSubmitContext[T]](
 		resolvers.FormResolver,
-		func(w http.ResponseWriter, r *http.Request, v FormResolvable[T]) (*iridiumContext.FormSubmitContext[T], error) {
+		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*iridiumContext.FormSubmitContext[T], error) {
 			model, err := driver.GetModelFromRequest(r, drivers.NewGormDriver[T](database.DB))
 			if err != nil {
 				return nil, err
@@ -30,9 +30,9 @@ func RegisterFormResolver[T any]() {
 			return iridiumContext.NewFormSubmitContext[T](r, w, model, v.Operation), nil
 		},
 	)
-	bootstrap.RegisterContextFactory[FormResolvable[T], *iridiumContext.FormSubmitContext[T]](
+	bootstrap.RegisterContextFactory[*FormResolvable[T], *iridiumContext.FormSubmitContext[T]](
 		resolvers.FormResolverLive,
-		func(w http.ResponseWriter, r *http.Request, v FormResolvable[T]) (*iridiumContext.FormSubmitContext[T], error) {
+		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*iridiumContext.FormSubmitContext[T], error) {
 			model, err := driver.GetModelFromRequest(r, drivers.NewGormDriver[T](database.DB))
 			if err != nil {
 				return nil, err
@@ -40,9 +40,9 @@ func RegisterFormResolver[T any]() {
 			return iridiumContext.NewFormSubmitContext[T](r, w, model, v.Operation), nil
 		},
 	)
-	bootstrap.RegisterContextFactory[FormResolvable[T], *iridiumContext.FormSubmitContext[T]](
+	bootstrap.RegisterContextFactory[*FormResolvable[T], *iridiumContext.FormSubmitContext[T]](
 		resolvers.FormResolverAction,
-		func(w http.ResponseWriter, r *http.Request, v FormResolvable[T]) (*iridiumContext.FormSubmitContext[T], error) {
+		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*iridiumContext.FormSubmitContext[T], error) {
 			model, err := driver.GetModelFromRequest(r, drivers.NewGormDriver[T](database.DB))
 			if err != nil {
 				return nil, err
@@ -52,22 +52,22 @@ func RegisterFormResolver[T any]() {
 	)
 
 	// Main form render
-	bootstrap.RegisterContextResolver[FormResolvable[T], FormConcrete, *iridiumContext.FormSubmitContext[T]](
+	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *iridiumContext.FormSubmitContext[T]](
 		resolvers.FormResolver,
-		func(ctx *iridiumContext.FormSubmitContext[T], v FormResolvable[T]) (FormConcrete, error) {
+		func(ctx *iridiumContext.FormSubmitContext[T], v *FormResolvable[T]) (*FormConcrete, error) {
 			data := v.DataCallback(ctx)
 			fields := v.ResolveRR(ctx.Model, ctx.Writer, ctx.Request, data, v.Operation)
 
 			submitRoute, err := v.ResolveSlug(ctx.Request)
 			submitVisible := v.Operation != enum.FormOperationView
 			if err != nil && submitVisible {
-				return FormConcrete{}, err
+				return &FormConcrete{}, err
 			}
 			if err != nil {
 				submitRoute = v.Route
 			}
 
-			return FormConcrete{
+			return &FormConcrete{
 				FieldsArr:         fields,
 				SubmitRouteStr:    submitRoute,
 				SubmitVisibleBool: submitVisible,
@@ -76,16 +76,16 @@ func RegisterFormResolver[T any]() {
 	)
 
 	// Live handler
-	bootstrap.RegisterContextResolver[FormResolvable[T], FormConcrete, *iridiumContext.FormSubmitContext[T]](
+	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *iridiumContext.FormSubmitContext[T]](
 		resolvers.FormResolverLive,
-		func(ctx *iridiumContext.FormSubmitContext[T], v FormResolvable[T]) (FormConcrete, error) {
+		func(ctx *iridiumContext.FormSubmitContext[T], v *FormResolvable[T]) (*FormConcrete, error) {
 			data, err := helpers.GetFormData(ctx.Request)
 			if err != nil {
-				return FormConcrete{}, err
+				return &FormConcrete{}, err
 			}
 			changedFieldName := ctx.Request.Header.Get("HX-Trigger-Name")
 			if changedFieldName == "" {
-				return FormConcrete{}, fmt.Errorf("missing HX-Trigger-Name header")
+				return &FormConcrete{}, fmt.Errorf("missing HX-Trigger-Name header")
 			}
 
 			fields := v.HandleLiveRequest(
@@ -94,13 +94,13 @@ func RegisterFormResolver[T any]() {
 			submitRoute, err := v.ResolveSlug(ctx.Request)
 			submitVisible := v.Operation != enum.FormOperationView
 			if err != nil && submitVisible {
-				return FormConcrete{}, err
+				return &FormConcrete{}, err
 			}
 			if err != nil {
 				submitRoute = v.Route
 			}
 
-			return FormConcrete{
+			return &FormConcrete{
 				FieldsArr:         fields,
 				SubmitRouteStr:    submitRoute,
 				SubmitVisibleBool: submitVisible,
@@ -109,9 +109,9 @@ func RegisterFormResolver[T any]() {
 	)
 
 	// Action submit
-	bootstrap.RegisterContextResolver[FormResolvable[T], templ.Component, *iridiumContext.FormSubmitContext[T]](
+	bootstrap.RegisterContextResolver[*FormResolvable[T], templ.Component, *iridiumContext.FormSubmitContext[T]](
 		resolvers.FormResolverAction,
-		func(ctx *iridiumContext.FormSubmitContext[T], v FormResolvable[T]) (templ.Component, error) {
+		func(ctx *iridiumContext.FormSubmitContext[T], v *FormResolvable[T]) (templ.Component, error) {
 			data, err := helpers.GetFormData(ctx.Request)
 			if err != nil {
 				http.Error(ctx.Writer, "Could not get form data", 500)

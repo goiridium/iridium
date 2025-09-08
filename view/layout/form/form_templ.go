@@ -8,6 +8,8 @@ package form
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
+import "github.com/asosick/iridium/core/context/ctxkeys"
+
 func (cf *Form) Component() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -31,8 +33,8 @@ func (cf *Form) Component() templ.Component {
 		ctx = templ.ClearChildren(ctx)
 
 		var panelPath string
-		if ctx.Value("panelPath") != nil {
-			panelPath = ctx.Value("panelPath").(string)
+		if ctx.Value(ctxkeys.PanelPath) != nil {
+			panelPath = ctx.Value(ctxkeys.PanelPath).(string)
 		}
 		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<form class=\"form grid gap-6\" hx-post=\"")
 		if templ_7745c5c3_Err != nil {
@@ -41,7 +43,7 @@ func (cf *Form) Component() templ.Component {
 		var templ_7745c5c3_Var2 string
 		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(panelPath + cf.SubmitRouteStr + "/form/action")
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/layout/form/form.templ`, Line: 12, Col: 58}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/layout/form/form.templ`, Line: 14, Col: 58}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 		if templ_7745c5c3_Err != nil {
