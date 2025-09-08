@@ -7,6 +7,7 @@ import (
 	"os"
 
 	_ "github.com/asosick/iridium/bootstrap/defaults"
+	_ "github.com/asosick/iridium/bootstrap/views/defaults"
 	"github.com/asosick/iridium/core/logger"
 	"github.com/asosick/iridium/core/panel_registry"
 	"github.com/asosick/iridium/network"

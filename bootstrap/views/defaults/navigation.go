@@ -9,7 +9,7 @@ import (
 	viewNav "github.com/asosick/iridium/view/layout/navigation"
 )
 
-func navigation() {
+func navigationViews() {
 	bootstrap.RegisterNamedView[navigation2.NavBar](
 		views.NavBar, func(u navigation2.NavBar) (templ.Component, error) {
 			return viewNav.NavBar(&u), nil

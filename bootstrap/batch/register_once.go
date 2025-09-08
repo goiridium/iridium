@@ -34,6 +34,7 @@ func doOnceForType[T any](fn func()) {
 // We need to register all the components for a given type once
 // Based on what the user provides as the underlying struct for a resource.
 func RegisterUserType[T any]() {
+
 	doOnceForType[T](
 		func() {
 			components.RegisterInput[T]()

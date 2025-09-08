@@ -34,8 +34,8 @@ type viewKey struct {
 type staticViewKey = string
 
 var (
-	namedOnce sync.Once
-	namedReg  struct {
+	initOnce sync.Once
+	namedReg struct {
 		mu           sync.RWMutex
 		resolvers    map[resolverKey]any
 		ctxResolvers map[resolverWithCtxKey]any // context-aware resolvers: func(ctx C, v T) (M or any, error)
@@ -48,8 +48,8 @@ var (
 	}
 )
 
-func ensureNamed() {
-	namedOnce.Do(
+func ensureInitialized() {
+	initOnce.Do(
 		func() {
 			namedReg.resolvers = make(map[resolverKey]any)
 			namedReg.ctxResolvers = make(map[resolverWithCtxKey]any)
@@ -73,7 +73,7 @@ func normalizeType(t reflect.Type) reflect.Type {
 
 // ---------- Registration: static view (independent of network) ----------
 func RegisterStaticView(name string, component templ.Component) {
-	ensureNamed()
+	ensureInitialized()
 	staticReg.mu.Lock()
 	defer staticReg.mu.Unlock()
 	staticReg.views[name] = component
@@ -95,7 +95,7 @@ func ResolveStaticView(name string) (templ.Component, error) {
 
 // Keep your original (untyped M) variant for compatibility
 func RegisterNamedResolverWithContext[T any, Context context.CustomContext](name string, fn func(ctx Context, v T) (any, error)) {
-	ensureNamed()
+	ensureInitialized()
 
 	tTyp := normalizeType(reflect.TypeOf((*T)(nil)).Elem())
 	cTyp := normalizeType(reflect.TypeOf((*Context)(nil)).Elem())
@@ -113,7 +113,7 @@ func RegisterNamedResolverWithContext[T any, Context context.CustomContext](name
 
 // New: strictly typed variant with M as the concrete output
 func RegisterContextResolver[T any, M any, C context.CustomContext](name string, fn func(ctx C, v T) (M, error)) {
-	ensureNamed()
+	ensureInitialized()
 
 	tTyp := normalizeType(reflect.TypeOf((*T)(nil)).Elem())
 	cTyp := normalizeType(reflect.TypeOf((*C)(nil)).Elem())
@@ -132,7 +132,7 @@ func RegisterContextResolver[T any, M any, C context.CustomContext](name string,
 
 // Optional: register a factory to build context C from (w, r, v) for a given (T,C,name)
 func RegisterContextFactory[T any, C context.CustomContext](name string, factory func(w http.ResponseWriter, r *http.Request, v T) (C, error)) {
-	ensureNamed()
+	ensureInitialized()
 
 	tTyp := normalizeType(reflect.TypeOf((*T)(nil)).Elem())
 	cTyp := normalizeType(reflect.TypeOf((*C)(nil)).Elem())
@@ -151,7 +151,7 @@ func RegisterContextFactory[T any, C context.CustomContext](name string, factory
 // ---------- Registration: concrete -> view ----------
 
 func RegisterNamedView[U any](name string, fn func(u U) (templ.Component, error)) {
-	ensureNamed()
+	ensureInitialized()
 
 	typ := reflect.TypeOf((*U)(nil)).Elem()
 	if typ.Kind() == reflect.Ptr {
@@ -175,7 +175,7 @@ func RegisterNamedView[U any](name string, fn func(u U) (templ.Component, error)
 
 // New: strictly typed variant
 func ResolveConcreteWithContext[T any, M any, C context.CustomContext](ctx C, resolverName string, v T) (M, error) {
-	ensureNamed()
+	ensureInitialized()
 	var zero M
 
 	actualT := normalizeType(reflect.TypeOf(v))
@@ -197,7 +197,7 @@ func ResolveConcreteWithContext[T any, M any, C context.CustomContext](ctx C, re
 
 // Uses a registered Context factory to build ctx from (w, r, v), then resolves
 func ResolveConcreteWithRequest[T any, M any, C context.CustomContext](w http.ResponseWriter, r *http.Request, resolverName string, v T) (M, error) {
-	ensureNamed()
+	ensureInitialized()
 	var zero M
 
 	actualT := normalizeType(reflect.TypeOf(v))

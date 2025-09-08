@@ -9,7 +9,7 @@ import (
 	viewForm "github.com/asosick/iridium/view/layout/form"
 )
 
-func forms() {
+func formViews() {
 	bootstrap.RegisterNamedView(
 		views.FormViewBase, func(v form.FormConcrete) (templ.Component, error) {
 			concreteForm := viewForm.NewForm(v)
