@@ -14,6 +14,7 @@ type IWidgetConcrete interface {
 	Component() templ.Component
 }
 
+// Todo - during widget refactory, this needs to be adjust to any context not just widget context.
 type IWidgetResolvable interface {
 	GetSlug() string
 	RegisterRoutes(wrapper.IMux)

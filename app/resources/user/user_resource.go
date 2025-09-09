@@ -75,7 +75,7 @@ func NewUserResource() UserResource {
 				},
 			).
 			HeaderWidgets(
-			// widget.NewChart(),
+				widget.NewChart(),
 			).
 			HeaderActions(
 				RecordAction("Joe2").
