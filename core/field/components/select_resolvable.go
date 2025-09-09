@@ -24,6 +24,16 @@ func (s *SelectResolvable[T]) Options(options map[string]string) *SelectResolvab
 	return s
 }
 
+func (s *SelectResolvable[T]) OptionsFn(fn func(ctx *context.FieldContext[T]) map[string]string) *SelectResolvable[T] {
+	util.SetFieldValue(&s.OptionsArr, fn)
+	return s
+}
+
+func (i *SelectResolvable[T]) Live() *SelectResolvable[T] {
+	util.SetFieldValue(&i.BaseFormFieldResolvable.LiveBool, true)
+	return i
+}
+
 // Form Hooks
 func (i *SelectResolvable[T]) AfterStateHydrated(fn func(state []string, ctx *context.FieldContext[T]) ([]string, error)) *SelectResolvable[T] {
 	i.AfterStateHydratedFn = fn

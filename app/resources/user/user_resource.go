@@ -219,12 +219,30 @@ func userResourceForm() *UserForm {
 						return []string{val}, nil
 					},
 				),
-			components.NewSelectResolvable[models.User]("joe").Options(
-				map[string]string{
-					"Joe":   "Smith",
-					"Larry": "Johnson",
+			components.NewSelectResolvable[models.User]("joe").OptionsFn(
+				func(ctx *context.FieldContext[models.User]) map[string]string {
+					var users []models.User
+					// Get first 100 users
+					database.DB.
+						Model(&models.User{}).
+						Limit(20).
+						Find(&users)
+
+					// Build options map
+					options := make(map[string]string, len(users))
+					for _, u := range users {
+						options[u.Email] = u.Email
+					}
+
+					return options
 				},
-			),
+			).AfterStateUpdated(
+				func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
+					logger.Warn("In here!")
+					ctx.Set("name", state[0])
+					return state, nil
+				},
+			).Live(),
 			FormInput("email").
 				Label("Whatever").
 				Required().
