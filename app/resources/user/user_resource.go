@@ -10,6 +10,7 @@ import (
 	"github.com/asosick/iridium-icons/icon/icons"
 
 	"github.com/asosick/iridium/app/models"
+	"github.com/asosick/iridium/app/widget"
 	"github.com/asosick/iridium/bootstrap/batch"
 	"github.com/asosick/iridium/core/collections"
 	"github.com/asosick/iridium/core/context"
@@ -56,8 +57,8 @@ func NewUserResource() UserResource {
 			Title("Users").
 			Description("Listing page description").
 			HeaderWidgets(
-			// widget.NewStatWidget(),
-			// widget.NewChart(),
+				widget.NewStatWidget(),
+				widget.NewChart(),
 			).
 			HeaderActions(
 				Action("createa").

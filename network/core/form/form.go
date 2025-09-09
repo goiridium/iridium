@@ -53,6 +53,7 @@ func RunLiveCallback[T any](cf *form.FormResolvable[T]) http.HandlerFunc {
 
 func RunActionCallback[T any](cf *form.FormResolvable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		// We resolve the resolvable here directly to a templ.Component to handle our action context.
 		comp, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[T], templ.Component, *context.FormSubmitContext[T]](
 			w, r, resolvers.FormResolverAction, cf,
 		)

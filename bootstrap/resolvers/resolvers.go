@@ -25,6 +25,7 @@ const (
 	FormResolverAction   = "table::resolver:action"
 
 	// Widgets
+	WidgetResolver      = "widget::resolver"
 	TableWidgetResolver = "widget::table:resolver"
 	ChartWidgetResolver = "widget::chart:resolver"
 
