@@ -219,6 +219,12 @@ func userResourceForm() *UserForm {
 						return []string{val}, nil
 					},
 				),
+			components.NewSelectResolvable[models.User]("joe").Options(
+				map[string]string{
+					"Joe":   "Smith",
+					"Larry": "Johnson",
+				},
+			),
 			FormInput("email").
 				Label("Whatever").
 				Required().

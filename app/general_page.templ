@@ -1,6 +1,5 @@
 package app
 
-import "github.com/asosick/iridium/view/components/fields"
 import "github.com/asosick/iridium/core/field/components"
 import "github.com/asosick/iridium/core/collections"
 
@@ -13,7 +12,6 @@ templ GeneralPageComponent() {
 	}}
 	<div class="pl-6 pr-6">
 		<p>Hello World!</p>
-		@fields.NewSelect("Hello").Options(map[string]string{"Hello": "Hello", "World": "World"}).Component()
 		@radio.Component()
 		@components.NewDateTimeConcrete().Component()
 		@components.NewTextAreaConcrete().Component()

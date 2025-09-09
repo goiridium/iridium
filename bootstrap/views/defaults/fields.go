@@ -22,9 +22,9 @@ func fieldViews() {
 			return viewComponents.NewInput(u).Component(), nil
 		},
 	)
-	bootstrap.RegisterNamedView[components.SelectConcrete](
-		views.Select, func(u components.SelectConcrete) (templ.Component, error) {
-			return nil, nil
+	bootstrap.RegisterNamedView[*components.SelectConcrete](
+		views.Select, func(u *components.SelectConcrete) (templ.Component, error) {
+			return viewComponents.NewSelect(*u).Component(), nil
 		},
 	)
 	bootstrap.RegisterNamedView[components.RadioConcrete](

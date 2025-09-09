@@ -8,7 +8,6 @@ package app
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/asosick/iridium/view/components/fields"
 import "github.com/asosick/iridium/core/field/components"
 import "github.com/asosick/iridium/core/collections"
 
@@ -39,10 +38,6 @@ func GeneralPageComponent() templ.Component {
 		mm.Set("harry", "Harry")
 		radio := components.NewRadioConcrete("larry").SetOptions(*mm)
 		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"pl-6 pr-6\"><p>Hello World!</p>")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = fields.NewSelect("Hello").Options(map[string]string{"Hello": "Hello", "World": "World"}).Component().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

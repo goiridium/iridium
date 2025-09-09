@@ -27,10 +27,6 @@ func NewBaseFieldConcrete(name string) *BaseFieldConcrete {
 	}
 }
 
-func (bf *BaseFieldConcrete) Component() templ.Component {
-	return templ.NopComponent
-}
-
 func (bf *BaseFieldConcrete) GetColumnSpan() map[string]int {
 	if bf.ColumnSpanMap == nil {
 		return map[string]int{}

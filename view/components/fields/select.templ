@@ -1,17 +1,67 @@
 package fields
 
+import "github.com/asosick/iridium/core/field/components"
+
+
+type Select struct {
+    components.SelectConcrete
+}
+
+func NewSelect(u components.SelectConcrete) *Select {
+    return &Select{
+        SelectConcrete: u,
+    }
+}
+
+
 templ (s *Select) Component() {
 	<div>
-		@nativeSelect(s)
+		@dynamicSelect(s)
 	</div>
 }
 
 templ nativeSelect(s *Select) {
 	<select class="select" name={ s.NameStr }>
-		<optgroup label={ s.title }>
-			for key, value := range s.options {
+		<optgroup label={ s.NameStr }>
+			for key, value := range s.OptionsArr {
 				<option value={ key }>{ value }</option>
 			}
 		</optgroup>
 	</select>
+}
+
+templ dynamicSelect(s *Select) {
+<div id="select-904250" class="select">
+  <button type="button" class="btn-outline justify-between font-normal w-[200px]" id="select-904250-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="select-904250-listbox">
+    <span class="truncate"></span>
+
+    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevrons-up-down-icon lucide-chevrons-up-down text-muted-foreground opacity-50 shrink-0">
+      <path d="m7 15 5 5 5-5" />
+      <path d="m7 9 5-5 5 5" />
+    </svg>
+  </button>
+  <div id="select-904250-popover" data-popover aria-hidden="true">
+    <header>
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search-icon lucide-search">
+        <circle cx="11" cy="11" r="8" />
+        <path d="m21 21-4.3-4.3" />
+      </svg>
+      <input type="text" value="" placeholder="Search framework..." autocomplete="off" autocorrect="off" spellcheck="false" aria-autocomplete="list" role="combobox" aria-expanded="false" aria-controls="select-904250-listbox" aria-labelledby="select-904250-trigger" />
+    </header>
+
+    <div role="listbox" id="select-904250-listbox" aria-orientation="vertical" aria-labelledby="select-904250-trigger" data-empty="No framework found.">
+      <div role="option" data-value="Next.js">Next.js</div>
+
+      <div role="option" data-value="SvelteKit">SvelteKit</div>
+
+      <div role="option" data-value="Nuxt.js">Nuxt.js</div>
+
+      <div role="option" data-value="Remix">Remix</div>
+
+      <div role="option" data-value="Astro">Astro</div>
+    </div>
+  </div>
+  <input type="hidden" name="select-904250-value" value="" />
+</div>
+
 }
