@@ -17,6 +17,7 @@ import (
 	"github.com/asosick/iridium/core/logger"
 	"github.com/asosick/iridium/core/page"
 	form2 "github.com/asosick/iridium/core/page/form"
+	"github.com/asosick/iridium/core/page/panel"
 	table2 "github.com/asosick/iridium/core/page/table"
 	"github.com/asosick/iridium/core/table"
 	"github.com/asosick/iridium/network/wrapper"
@@ -30,7 +31,7 @@ type BaseResource[T any] struct {
 	table         table.TableResolvable[T]
 	form          form.FormDefinition[T]
 	headerActions []action.IResolvableAction
-	pages         []page.IPanelPageResolvable
+	pages         []panel.IPanelPageResolvable
 	driver        driver.IDriver[T]
 }
 
@@ -45,7 +46,7 @@ func NewResource[T any](name string) *BaseResource[T] {
 			NavName: name,
 			NavSlug: slug,
 		},
-		pages: make([]page.IPanelPageResolvable, 0),
+		pages: make([]panel.IPanelPageResolvable, 0),
 	}
 }
 
@@ -58,7 +59,7 @@ func (r *BaseResource[T]) GetNavSubPages() []navigation.INavigationElement {
 	}
 	return navigationElements
 }
-func (r *BaseResource[T]) GetSubPages() []page.IPanelPageResolvable {
+func (r *BaseResource[T]) GetSubPages() []panel.IPanelPageResolvable {
 	return r.pages
 }
 
@@ -107,7 +108,7 @@ func (r *BaseResource[T]) HasOneSearchableField() bool {
 	return true
 }
 
-func (r *BaseResource[T]) Pages(pages ...page.IPanelPageResolvable) *BaseResource[T] {
+func (r *BaseResource[T]) Pages(pages ...panel.IPanelPageResolvable) *BaseResource[T] {
 	r.pages = pages
 	return r
 }
@@ -118,7 +119,7 @@ func (r *BaseResource[T]) NewResourceFormPage(name string, operation enum.FormOp
 		f.ISetFormRoute(resolveSlug)
 	}
 	return &form2.FormPage[T]{
-		PanelPageResolvable: page.PanelPageResolvable{
+		PanelPageResolvable: panel.PanelPageResolvable{
 			BasePage: page.BasePage{
 				Name: name,
 				Slug: slug,
@@ -139,9 +140,9 @@ func (r *BaseResource[T]) NewResourceFormPage(name string, operation enum.FormOp
 	}
 }
 
-func (r *BaseResource[T]) NewResourceListPage(name string, slug string) *table2.TablePage[T] {
-	return &table2.TablePage[T]{
-		PanelPageResolvable: page.PanelPageResolvable{
+func (r *BaseResource[T]) NewResourceListPage(name string, slug string) *table2.TablePageResolvable[T] {
+	return &table2.TablePageResolvable[T]{
+		PanelPageResolvable: panel.PanelPageResolvable{
 			BasePage: page.BasePage{
 				Name: name,
 				Slug: slug,

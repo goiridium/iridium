@@ -1,4 +1,4 @@
-package typed
+package table
 
 import (
 	"net/http"
@@ -6,26 +6,23 @@ import (
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/bootstrap/resolvers"
 	"github.com/asosick/iridium/core/context"
-	page2 "github.com/asosick/iridium/core/page"
-	"github.com/asosick/iridium/core/page/table"
+	page2 "github.com/asosick/iridium/core/page/panel"
 	coreTable "github.com/asosick/iridium/core/table"
 )
 
-// ... existing code ...
-
 func RegisterTablePageResolver[T any]() {
 	// Build PanelPageContext from (w, r, v)
-	bootstrap.RegisterContextFactory[*table.TablePage[T], *context.PanelPageContext](
+	bootstrap.RegisterContextFactory[*TablePageResolvable[T], *context.PanelPageContext](
 		resolvers.TablePageResolver,
-		func(w http.ResponseWriter, r *http.Request, _ *table.TablePage[T]) (*context.PanelPageContext, error) {
+		func(w http.ResponseWriter, r *http.Request, _ *TablePageResolvable[T]) (*context.PanelPageContext, error) {
 			return context.NewPanelPageContext(r, w), nil
 		},
 	)
 
-	// Resolve TablePage[T] -> *TablePageInstance using the panel page context
-	bootstrap.RegisterContextResolver[*table.TablePage[T], *table.TablePageInstance, *context.PanelPageContext](
+	// Resolve TablePageResolvable[T] -> *TablePageInstance using the panel page context
+	bootstrap.RegisterContextResolver[*TablePageResolvable[T], *TablePageInstance, *context.PanelPageContext](
 		resolvers.TablePageResolver,
-		func(panelCtx *context.PanelPageContext, v *table.TablePage[T]) (*table.TablePageInstance, error) {
+		func(panelCtx *context.PanelPageContext, v *TablePageResolvable[T]) (*TablePageInstance, error) {
 			// Resolve table instance via registry (uses ColumnContext from its factory)
 			tableInstance := bootstrap.MustResolveConcreteWithRequest[coreTable.TableResolvable[T], coreTable.TableInstance, *context.ColumnContext](
 				panelCtx.Writer, panelCtx.Request,
@@ -35,7 +32,7 @@ func RegisterTablePageResolver[T any]() {
 			// Resolve the panel container
 			panel := page2.PanelPageConcrete(v.PanelPageResolvable.Resolve(panelCtx))
 
-			return &table.TablePageInstance{
+			return &TablePageInstance{
 				PanelPageConcrete: panel,
 				Table:             tableInstance,
 			}, nil

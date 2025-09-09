@@ -7,6 +7,7 @@ import (
 	"github.com/asosick/iridium/bootstrap/views"
 	page2 "github.com/asosick/iridium/core/page"
 	form2 "github.com/asosick/iridium/core/page/form"
+	"github.com/asosick/iridium/core/page/panel"
 	table2 "github.com/asosick/iridium/core/page/table"
 	"github.com/asosick/iridium/core/util"
 	"github.com/asosick/iridium/view/layout/page"
@@ -24,7 +25,7 @@ func pageViews() {
 		views.PagePanelTable, func(u table2.TablePageInstance) (templ.Component, error) {
 			contentPage := page.CrudContentPage{
 				CRUDPageWrapper: page.CRUDPageWrapper{
-					PanelPageConcrete: page2.PanelPageConcrete{
+					PanelPageConcrete: panel.PanelPageConcrete{
 						BasePage: page2.BasePage{
 							Name: u.Name,
 						},
@@ -48,7 +49,7 @@ func pageViews() {
 		views.PagePanelForm, func(u form2.FormPageInstance) (templ.Component, error) {
 			contentPage := page.CrudContentPage{
 				CRUDPageWrapper: page.CRUDPageWrapper{
-					PanelPageConcrete: page2.PanelPageConcrete{
+					PanelPageConcrete: panel.PanelPageConcrete{
 						BasePage: page2.BasePage{
 							Name: u.Name,
 						},

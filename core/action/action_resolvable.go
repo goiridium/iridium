@@ -39,25 +39,6 @@ func (a *ActionResolvable[Context]) Resolve(w http.ResponseWriter, r *http.Reque
 	return bootstrap.MustResolveConcreteWithRequest[*ActionResolvable[Context], *ActionConcrete, Context](
 		w, r, resolvers.ActionResolverAction, a,
 	)
-	// ctx := a.getContextFunc(w, r)
-	// if a.componententable == nil {
-	// 	a.componententable = components.NewButtonResolvable[Context]("Button")
-	// }
-	// ca := &ActionCallable{
-	// 	action: ActionConcrete{
-	// 		Name:                 a.name,
-	// 		Slug:                 a.slug,
-	// 		Confirmation:         a.confirmation.Get(ctx),
-	// 		Visible:              a.visible.Get(ctx),
-	// 		RequiresConfirmation: a.doesRequiresConfirmation.Get(ctx),
-	// 		ViewComponent:        a.componententable.ResolveToComponent(ctx),
-	// 	},
-	// 	RegisterFunction: a.RegisterFunc,
-	// }
-	// ca.action.Attributes = attributes.ActionAttributes(
-	// 	ca.action.Slug, ca.action.RequiresConfirmation, ca.action.Confirmation, r,
-	// )
-	// return &ca.action
 }
 
 // Constructor

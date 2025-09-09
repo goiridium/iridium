@@ -12,18 +12,18 @@ import (
 
 var s = ""
 
-func NewStatWidget() *stats.StatWidgetResolvable {
+func NewStatWidget() *stats.StatsWidgetResolvable {
 	var count int64
 	database.DB.Model(&models.User{}).Count(&count)
-	widget := stats.NewResolvableStatsWidget("/stats").
+	widget := stats.NewStatsWidgetResolvable("/stats").
 		SetStats(
-			*stats.NewResolvableStat("user_count").SetTitle("User Count").SetDescription(
+			*stats.NewStatResolvable("user_count").SetTitle("User Count").SetDescription(
 				fmt.Sprintf(
 					"%d", count,
 				),
 			).SetIcon(icons.Angry),
-			*stats.NewResolvableStat("Joe").SetTitle("Barry").SetDescription("Whatever").SetIcon(icons.Funnel.Copy().SetSize("xl")),
-			*stats.NewResolvableStat("Smith").SetTitle("Larry").SetDescription("Whatever").SetIcon(icons.Funnel),
+			*stats.NewStatResolvable("Joe").SetTitle("Barry").SetDescription("Whatever").SetIcon(icons.Funnel.Copy().SetSize("xl")),
+			*stats.NewStatResolvable("Smith").SetTitle("Larry").SetDescription("Whatever").SetIcon(icons.Funnel),
 		)
 	return widget
 }
