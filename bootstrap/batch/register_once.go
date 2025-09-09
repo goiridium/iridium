@@ -43,9 +43,13 @@ func RegisterUserType[T any]() {
 
 	doOnceForType[T](
 		func() {
+			// Fields
+			components.RegisterSelectResolvers[T]()
 			components.RegisterInput[T]()
 			components.RegisterButtonResolvers[T]()
 			components.RegisterButtonResolvers[T]()
+
+			// Other
 			layout.RegisterGridResolvers[T]()
 			field.RegisterBaseFormFieldLayoutResolvers[T]()
 			field.RegisterBaseFormField[T]()
