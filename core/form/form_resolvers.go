@@ -16,10 +16,7 @@ import (
 	"github.com/asosick/iridium/network/helpers"
 )
 
-// ... existing code ...
-
 func RegisterFormResolver[T any]() {
-	// Context factory: build *FormSubmitContext[T] from (w, r, v)
 	bootstrap.RegisterContextFactory[*FormResolvable[T], *iridiumContext.FormSubmitContext[T]](
 		resolvers.FormResolver,
 		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*iridiumContext.FormSubmitContext[T], error) {

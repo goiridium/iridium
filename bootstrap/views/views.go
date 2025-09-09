@@ -1,59 +1,59 @@
 package views
 
 const (
-	// Pages
-	BasePanelPage  = "page::base"
-	PagePanelForm  = "page::panel:form"
-	PagePanelTable = "page::panel:table"
+	// Pages (panel container + specialized panel pages)
+	PagePanelBase  = "page::view:panel:base"
+	PagePanelForm  = "page::view:panel:form"
+	PagePanelTable = "page::view:panel:table"
 
 	// Form
-	FormViewBase = "table::view:base"
+	FormViewBase = "form::view:base"
 
-	// Nav
-	NavBar           = "nav::bar"
-	NavLinkGroup     = "nav::link-group"
-	NavLink          = "nav::link"
-	NavHeader        = "nav::header"
-	NavSideBarFooter = "nav::side:footer"
-	NavTopBarFooter  = "nav::top:footer"
+	// Navigation
+	NavBar           = "nav::view:bar"
+	NavLinkGroup     = "nav::view:link-group"
+	NavLink          = "nav::view:link"
+	NavHeader        = "nav::view:header"
+	NavSideBarFooter = "nav::view:side:footer"
+	NavTopBarFooter  = "nav::view:top:footer"
 
 	// Table
 	TableViewBase = "table::view:base"
 	TableViewData = "table::view:data"
 	TableViewRow  = "table::view:row"
 
-	// HeaderWidgetsArr
-	StatWidget  = "widget::stat"
-	ChartWidget = "widget::chart"
-	TableWidget = "widget::table"
+	// Widgets
+	StatWidget  = "widget::view:stat"
+	ChartWidget = "widget::view:chart"
+	TableWidget = "widget::view:table"
 
-	// FieldsArr
-	Button         = "field::button"
-	Input          = "field::input"
-	Radio          = "field::radio"
-	Select         = "field::select"
-	DateTimePicker = "field::datetime-picker"
-	TextArea       = "field::textarea"
+	// Fields
+	Button         = "field::view:button"
+	Input          = "field::view:input"
+	Radio          = "field::view:radio"
+	Select         = "field::view:select"
+	DateTimePicker = "field::view:datetime-picker"
+	TextArea       = "field::view:textarea"
 
 	// Layout
-	Grid    = "layout::grid"
-	Section = "layout::section"
+	Grid    = "layout::view:grid"
+	Section = "layout::view:section"
 
-	// ActionsArr
-	ActionView = "action::view"
+	// Actions
+	ActionView = "action::view:base"
 
-	// Error Pages
-	ErrorView                    = "view::error"
-	ErrorNotFoundView            = "view::not-found"
-	ErrorInternalServerErrorView = "view::internal-server-error"
-	ErrorForbiddenPageView       = "view::forbidden-page"
-	ErrorUnauthorizedView        = "view::unauthorized"
-	ErrorBadRequestView          = "view::bad-request"
-	ErrorServiceUnavailableView  = "view::service-unavailable"
+	// Error pages
+	ErrorView                    = "error::view:base"
+	ErrorNotFoundView            = "error::view:not-found"
+	ErrorInternalServerErrorView = "error::view:internal-server-error"
+	ErrorForbiddenPageView       = "error::view:forbidden"
+	ErrorUnauthorizedView        = "error::view:unauthorized"
+	ErrorBadRequestView          = "error::view:bad-request"
+	ErrorServiceUnavailableView  = "error::view:service-unavailable"
 
 	// Menu
-	LayoutMenu = "layout::menu"
+	LayoutMenu = "menu::view:layout"
 
-	// FieldSets
-	TextFieldSet = "fieldset::text"
+	// Fieldsets
+	TextFieldSet = "fieldset::view:text"
 )
