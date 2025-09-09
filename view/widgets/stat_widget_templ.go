@@ -11,12 +11,12 @@ import templruntime "github.com/a-h/templ/runtime"
 import "github.com/asosick/iridium/core/widget/stats"
 
 type StatWidgets struct {
-	stats.StatWidgetConcrete
+	stats.StatsWidgetConcrete
 }
 
-func NewStatWidgets(u stats.StatWidgetConcrete) *StatWidgets {
+func NewStatWidgets(u stats.StatsWidgetConcrete) *StatWidgets {
 	return &StatWidgets{
-		StatWidgetConcrete: u,
+		StatsWidgetConcrete: u,
 	}
 }
 

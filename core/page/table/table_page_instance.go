@@ -1,7 +1,7 @@
 package table
 
 import (
-	page2 "github.com/asosick/iridium/core/page"
+	page2 "github.com/asosick/iridium/core/page/panel"
 	"github.com/asosick/iridium/core/table"
 )
 

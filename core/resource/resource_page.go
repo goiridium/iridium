@@ -104,6 +104,6 @@ func (r *BaseResource[T]) NewViewPage() *form.FormPage[T] {
 	)
 }
 
-func (r *BaseResource[T]) NewListPage() *table.TablePage[T] {
+func (r *BaseResource[T]) NewListPage() *table.TablePageResolvable[T] {
 	return r.NewResourceListPage("List", r.GetSlug())
 }

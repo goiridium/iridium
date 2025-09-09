@@ -18,7 +18,6 @@ import (
 func NewTableWidget() *table2.TableWidgetResolvable[models.User] {
 	w := table2.NewResolvableTableWidget[models.User]("joe")
 	w.Table = *UserResourceTable()
-	typed.RegisterWidgetResolvers[models.User]()
 	// typed.RegisterWidgetViews()
 	return w
 }

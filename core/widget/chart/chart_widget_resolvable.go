@@ -52,6 +52,12 @@ func (rw *ChartWidgetResolvable[Context]) SetName(name any) *ChartWidgetResolvab
 	return rw
 }
 
+func (rw *ChartWidgetResolvable[Context]) ResolveViaRequest(r *http.Request, w http.ResponseWriter) widget.IWidgetConcrete {
+	return bootstrap.MustResolveConcreteWithRequest[*ChartWidgetResolvable[Context], *ChartWidgetConcrete, Context](
+		w, r, resolvers.ChartWidgetResolver, rw,
+	)
+}
+
 func (rw *ChartWidgetResolvable[Context]) Resolve(ctx Context) widget.IWidgetConcrete {
 	return bootstrap.MustResolveConcreteWithContext[*ChartWidgetResolvable[Context], *ChartWidgetConcrete, Context](
 		ctx, resolvers.ChartWidgetResolver, rw,

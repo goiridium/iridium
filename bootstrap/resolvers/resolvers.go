@@ -28,6 +28,8 @@ const (
 	WidgetResolver      = "widget::resolver"
 	TableWidgetResolver = "widget::table:resolver"
 	ChartWidgetResolver = "widget::chart:resolver"
+	StatsWidgetResolver = "widget::stats:resolver"
+	StatResolver        = "widget::stat:resolver"
 
 	// Table
 	TableResolverList = "table::resolver:list"

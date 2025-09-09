@@ -12,7 +12,7 @@ import (
 	"github.com/asosick/iridium/core/action"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/logger"
-	page2 "github.com/asosick/iridium/core/page"
+	page2 "github.com/asosick/iridium/core/page/panel"
 	"github.com/asosick/iridium/core/table"
 	"github.com/asosick/iridium/core/util"
 	"github.com/asosick/iridium/core/widget"
@@ -20,17 +20,17 @@ import (
 	"github.com/asosick/iridium/network/wrapper"
 )
 
-type TablePage[T any] struct {
+type TablePageResolvable[T any] struct {
 	page2.PanelPageResolvable
 	Table table.TableResolvable[T]
 }
 
-func (fp *TablePage[T]) HeaderWidgets(widgets ...widget.IWidgetResolvable) *TablePage[T] {
+func (fp *TablePageResolvable[T]) HeaderWidgets(widgets ...widget.IWidgetResolvable) *TablePageResolvable[T] {
 	fp.HeaderWidgetsArr = widgets
 	return fp
 }
 
-func (fp *TablePage[T]) HeaderActions(actions ...action.IResolvableAction) *TablePage[T] {
+func (fp *TablePageResolvable[T]) HeaderActions(actions ...action.IResolvableAction) *TablePageResolvable[T] {
 	for _, a := range actions {
 		a.ISetSlug(fp.Slug + "/action/" + a.GetSlug())
 	}
@@ -42,7 +42,7 @@ func (fp *TablePage[T]) HeaderActions(actions ...action.IResolvableAction) *Tabl
 // How we resolve actions & widgets should change. Take a look at how to do this using the bootstrapper instead
 // of hardcoding it right into the page implementation. They should be decoupled since they are not related..
 
-func (fp *TablePage[T]) ResolveActions(w http.ResponseWriter, r *http.Request) []action.IActionConcrete {
+func (fp *TablePageResolvable[T]) ResolveActions(w http.ResponseWriter, r *http.Request) []action.IActionConcrete {
 	var actions []action.IActionConcrete
 	for _, a := range fp.HeaderActionsArr {
 		actions = append(actions, a.Resolve(w, r))
@@ -50,7 +50,7 @@ func (fp *TablePage[T]) ResolveActions(w http.ResponseWriter, r *http.Request) [
 	return actions
 }
 
-func (fp *TablePage[T]) ResolveWidgets(w http.ResponseWriter, r *http.Request) []templ.Component {
+func (fp *TablePageResolvable[T]) ResolveWidgets(w http.ResponseWriter, r *http.Request) []templ.Component {
 	var widgets = make([]templ.Component, 0)
 	for _, wid := range fp.HeaderWidgetsArr {
 		widgets = append(widgets, wid.Component(w, r))
@@ -58,11 +58,11 @@ func (fp *TablePage[T]) ResolveWidgets(w http.ResponseWriter, r *http.Request) [
 	return widgets
 }
 
-func (fp *TablePage[T]) GetHeaderActions() []action.IResolvableAction {
+func (fp *TablePageResolvable[T]) GetHeaderActions() []action.IResolvableAction {
 	return fp.HeaderActionsArr
 }
 
-func (fp *TablePage[T]) RegisterRoutes(mux wrapper.IMux) {
+func (fp *TablePageResolvable[T]) RegisterRoutes(mux wrapper.IMux) {
 	for _, a := range fp.HeaderActionsArr {
 		mux.HandleFunc(a.GetSlug(), a.HandleRegisterFunc)
 	}
@@ -73,7 +73,7 @@ func (fp *TablePage[T]) RegisterRoutes(mux wrapper.IMux) {
 	networkTable.RegisterRoutes[T](fp.Table, mux)
 	mux.HandleFunc(
 		fp.Slug, func(w http.ResponseWriter, r *http.Request) {
-			comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*TablePage[T], *TablePageInstance, *context.PanelPageContext](
+			comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*TablePageResolvable[T], *TablePageInstance, *context.PanelPageContext](
 				w, r, resolvers.TablePageResolver, views.PagePanelTable, fp,
 			)
 			if err != nil {
@@ -92,22 +92,22 @@ func (fp *TablePage[T]) RegisterRoutes(mux wrapper.IMux) {
 }
 
 // Setters
-func (fp *TablePage[T]) Description(description string) *TablePage[T] {
+func (fp *TablePageResolvable[T]) Description(description string) *TablePageResolvable[T] {
 	util.SetFieldValue(&fp.DescriptionStr, description)
 	return fp
 }
 
-func (fp *TablePage[T]) Title(title string) *TablePage[T] {
+func (fp *TablePageResolvable[T]) Title(title string) *TablePageResolvable[T] {
 	util.SetFieldValue(&fp.TitleStr, title)
 	return fp
 }
 
-func (p *TablePage[T]) SubNavigable() *TablePage[T] {
+func (p *TablePageResolvable[T]) SubNavigable() *TablePageResolvable[T] {
 	p.Navigable.NavGroupVisible = true
 	return p
 }
 
-func (p *TablePage[T]) Icon(icon *icon.Icon) *TablePage[T] {
+func (p *TablePageResolvable[T]) Icon(icon *icon.Icon) *TablePageResolvable[T] {
 	p.Navigable.NavIcon = icon
 	return p
 }

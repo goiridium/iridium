@@ -12,7 +12,7 @@ import (
 	iridiumContext "github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/form"
 	"github.com/asosick/iridium/core/logger"
-	page2 "github.com/asosick/iridium/core/page"
+	page2 "github.com/asosick/iridium/core/page/panel"
 	"github.com/asosick/iridium/core/util"
 	"github.com/asosick/iridium/core/widget"
 	networkForm "github.com/asosick/iridium/network/core/form"

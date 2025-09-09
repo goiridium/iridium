@@ -16,8 +16,8 @@ func widgetViews() {
 			return viewWidgets.NewChartWidget(u).Component(), nil
 		},
 	)
-	bootstrap.RegisterNamedView[stats.StatWidgetConcrete](
-		views.StatWidget, func(u stats.StatWidgetConcrete) (templ.Component, error) {
+	bootstrap.RegisterNamedView[stats.StatsWidgetConcrete](
+		views.StatWidget, func(u stats.StatsWidgetConcrete) (templ.Component, error) {
 			return viewWidgets.NewStatWidgets(u).Component(), nil
 		},
 	)

@@ -1,4 +1,4 @@
-package page
+package panel
 
 import (
 	"github.com/asosick/iridium-icons/icon"
@@ -7,6 +7,7 @@ import (
 	"github.com/asosick/iridium/core/action"
 	iridiumContext "github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/layout/navigation"
+	"github.com/asosick/iridium/core/page"
 	"github.com/asosick/iridium/core/util"
 	"github.com/asosick/iridium/core/widget"
 	"github.com/asosick/iridium/network/wrapper"
@@ -20,8 +21,8 @@ type IPanelPageResolvable interface {
 }
 
 type PanelPageResolvable struct {
-	BasePage
-	Navigable
+	page.BasePage
+	page.Navigable
 	TitleStr           util.Resolvable[*iridiumContext.PanelPageContext, string]
 	NavigationIcon     *icon.Icon
 	SubPagesArr        []PanelPageResolvable
@@ -62,11 +63,11 @@ func (p *PanelPageResolvable) Resolve(ctx *iridiumContext.PanelPageContext) Pane
 
 func NewBasePanelPage(name string, slug string, i *icon.Icon) *PanelPageResolvable {
 	return &PanelPageResolvable{
-		BasePage: BasePage{
+		BasePage: page.BasePage{
 			Name: name,
 			Slug: slug,
 		},
-		Navigable: Navigable{
+		Navigable: page.Navigable{
 			NavName:         name,
 			NavSlug:         slug,
 			NavGroupVisible: true,
