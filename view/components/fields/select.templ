@@ -31,37 +31,101 @@ templ nativeSelect(s *Select) {
 }
 
 templ dynamicSelect(s *Select) {
-<div id="select-904250" class="select">
-  <button type="button" class="btn-outline justify-between font-normal w-[200px]" id="select-904250-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="select-904250-listbox">
-    <span class="truncate"></span>
+	{{
+		currentValue := ""
+		if len(s.ValueArr) > 0 {
+			currentValue = s.ValueArr[0]
+		}
+		id := s.NameStr
+	}}
+	<div
+		id={ id }
+		class="select relative"
+		x-data={`{ open:false, value:'` + currentValue + `', label:'` + currentValue + `' }`}
+		@keydown.escape.window="open=false"
+		@click.outside="open=false"
+	>
+		<button
+			type="button"
+			class="btn-outline justify-between font-normal w-[200px]"
+			id={ id + "-trigger" }
+			aria-haspopup="listbox"
+			:aria-expanded="open"
+			aria-controls={ id + "-listbox" }
+			@click.stop="open = !open"
+			x-ref="trigger"
+		>
+			<span class="truncate" x-text="label || 'Select…'"></span>
 
-    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevrons-up-down-icon lucide-chevrons-up-down text-muted-foreground opacity-50 shrink-0">
-      <path d="m7 15 5 5 5-5" />
-      <path d="m7 9 5-5 5 5" />
-    </svg>
-  </button>
-  <div id="select-904250-popover" data-popover aria-hidden="true">
-    <header>
-      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search-icon lucide-search">
-        <circle cx="11" cy="11" r="8" />
-        <path d="m21 21-4.3-4.3" />
-      </svg>
-      <input type="text" value="" placeholder="Search framework..." autocomplete="off" autocorrect="off" spellcheck="false" aria-autocomplete="list" role="combobox" aria-expanded="false" aria-controls="select-904250-listbox" aria-labelledby="select-904250-trigger" />
-    </header>
+			<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
+			     viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+			     stroke-linecap="round" stroke-linejoin="round"
+			     class="lucide lucide-chevrons-up-down text-muted-foreground opacity-50 shrink-0">
+				<path d="m7 15 5 5 5-5" />
+				<path d="m7 9 5-5 5 5" />
+			</svg>
+		</button>
 
-    <div role="listbox" id="select-904250-listbox" aria-orientation="vertical" aria-labelledby="select-904250-trigger" data-empty="No framework found.">
-      <div role="option" data-value="Next.js">Next.js</div>
+		<div
+			id={ id + "-popover" }
+			data-popover
+			x-cloak
+			x-show="open"
+			x-transition.opacity
+			x-anchor.bottom-start="$refs.trigger"
+			role="dialog"
+			:aria-hidden="!open"
+		>
+			<header>
+				<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+				     viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+				     stroke-linecap="round" stroke-linejoin="round"
+				     class="lucide lucide-search text-muted-foreground">
+					<circle cx="11" cy="11" r="8" />
+					<path d="m21 21-4.3-4.3" />
+				</svg>
+				<input
+					type="text"
+					placeholder="Search..."
+					autocomplete="off"
+					autocorrect="off"
+					spellcheck="false"
+					role="combobox"
+					:aria-expanded="open"
+					:aria-controls="`${id}-listbox`"
+					:aria-labelledby="`${id}-trigger`"
+					x-model="label"
+					@keydown.enter.prevent="open=false"
+				/>
+			</header>
 
-      <div role="option" data-value="SvelteKit">SvelteKit</div>
+			<div
+				role="listbox"
+				id={ id + "-listbox" }
+				aria-orientation="vertical"
+				:aria-labelledby="`${id}-trigger`"
+				class="max-h-60 overflow-auto py-1"
+			>
+				// Options rendered from server-side map; order is not guaranteed for maps.
+				for key, value := range s.OptionsArr {
+					<div
+						role="option"
+						class="px-3 py-2 cursor-pointer"
+						data-value={ key }
+						@click="
+							value = $el.dataset.value;
+							label = $el.textContent.trim();
+							open = false;
+						"
+                        { s.AttributesMap... }
+					>
+						{ value }
+					</div>
+				}
+				// If you want a 'no results' state with client filtering, move to an Alpine-driven list.
+			</div>
+		</div>
 
-      <div role="option" data-value="Nuxt.js">Nuxt.js</div>
-
-      <div role="option" data-value="Remix">Remix</div>
-
-      <div role="option" data-value="Astro">Astro</div>
-    </div>
-  </div>
-  <input type="hidden" name="select-904250-value" value="" />
-</div>
-
+		<input type="hidden" name={ s.NameStr } :value="value" value={ currentValue } />
+	</div>
 }
