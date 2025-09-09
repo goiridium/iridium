@@ -5,36 +5,36 @@ const (
 	BaseFieldResolver           = "field::resolver:base"
 	BaseFormFieldResolver       = "field::resolver:form:base"
 	BaseFormFieldLayoutResolver = "field::resolver:form:layout"
-	ButtonResolver              = "button::resolver"
-	InputResolver               = "input::resolver"
+	ButtonResolver              = "field::resolver:button"
+	InputResolver               = "field::resolver:input"
 
 	// Layout
 	GridResolver    = "layout::resolver:grid"
 	SectionResolver = "layout::resolver:section"
 
-	// Page
-	BasePanelPageResolver = "page::resolver:base"
-	FormPageResolver      = "page::resolver:form"
-	TablePageResolver     = "page::resolver:table"
+	// Page (panel pages and specialized pages)
+	BasePanelPageResolver = "page::resolver:panel:base"
+	FormPageResolver      = "page::resolver:panel:form"
+	TablePageResolver     = "page::resolver:panel:table"
 
 	// Form
-	FormTreeRootResolver = "table::resolver:tree:root"
-	FormResolver         = "table::resolver:form"
-	FormValidator        = "table::resolver:validator"
-	FormResolverLive     = "table::resolver:live"
-	FormResolverAction   = "table::resolver:action"
+	FormTreeRootResolver = "form::resolver:tree:root"
+	FormResolver         = "form::resolver:form"
+	FormValidator        = "form::resolver:validator"
+	FormResolverLive     = "form::resolver:live"
+	FormResolverAction   = "form::resolver:action"
 
 	// Widgets
 	WidgetResolver      = "widget::resolver"
-	TableWidgetResolver = "widget::table:resolver"
-	ChartWidgetResolver = "widget::chart:resolver"
-	StatsWidgetResolver = "widget::stats:resolver"
-	StatResolver        = "widget::stat:resolver"
+	TableWidgetResolver = "widget::resolver:table"
+	ChartWidgetResolver = "widget::resolver:chart"
+	StatsWidgetResolver = "widget::resolver:stats"
+	StatResolver        = "widget::resolver:stat"
 
 	// Table
 	TableResolverList = "table::resolver:list"
 
-	// ActionsArr
+	// Actions
 	ActionResolver             = "action::resolver"
 	ActionResolverRecord       = "action::resolver:record"
 	ActionResolverAction       = "action::resolver:action"
@@ -43,6 +43,6 @@ const (
 	// Menu
 	MenuResolver = "menu::resolver"
 
-	// FieldSets
+	// Fieldsets
 	TextResolver = "fieldset::resolver:text"
 )

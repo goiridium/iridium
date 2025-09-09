@@ -5,20 +5,15 @@ package pages
 
 //lint:file-ignore SA4006 This context is only used if a nested component is present.
 
-import (
-	"net/http"
+import "github.com/a-h/templ"
+import templruntime "github.com/a-h/templ/runtime"
 
-	"github.com/a-h/templ"
-
-	"github.com/asosick/iridium/core/page/panel"
-
-	templruntime "github.com/a-h/templ/runtime"
-	"github.com/asosick/iridium-icons/icon/icons"
-
-	"github.com/asosick/iridium/core/widget/chart"
-	"github.com/asosick/iridium/network/wrapper"
-	"github.com/asosick/iridium/view/widgets"
-)
+import "github.com/asosick/iridium/view/widgets"
+import "github.com/asosick/iridium/core/widget/chart"
+import "github.com/asosick/iridium-icons/icon/icons"
+import "github.com/asosick/iridium/network/wrapper"
+import "net/http"
+import "github.com/asosick/iridium/core/page/panel"
 
 type DashboardPage struct {
 	panel.PanelPageResolvable
