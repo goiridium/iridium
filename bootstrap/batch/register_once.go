@@ -11,6 +11,9 @@ import (
 	"github.com/asosick/iridium/core/field/layout"
 	"github.com/asosick/iridium/core/form"
 	"github.com/asosick/iridium/core/form/tree"
+	"github.com/asosick/iridium/core/widget"
+	"github.com/asosick/iridium/core/widget/chart"
+	"github.com/asosick/iridium/core/widget/table"
 )
 
 var (
@@ -50,6 +53,11 @@ func RegisterUserType[T any]() {
 			typed.RegisterTablePageResolver[T]()
 			tree.RegisterRootResolver[T]()
 			action.RegisterActionResolvers[T]()
+
+			// Widgets
+			chart.RegisterChartResolvers[T]()
+			widget.RegisterWidgetResolvers[T]()
+			table.RegisterTableWidgetResolvers[T]()
 		},
 	)
 }

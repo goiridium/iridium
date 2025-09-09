@@ -15,13 +15,14 @@ import (
 )
 
 type TableWidgetResolvable[M any] struct {
-	widget.WidgetResolvable
+	// Todo - we may need additional resolution options for the table widget. May or may not... Leaving hardcoded to WidgetContext for now.
+	widget.WidgetResolvable[*context.WidgetContext]
 	Table table.TableResolvable[M]
 }
 
 func NewResolvableTableWidget[M any](slug string) *TableWidgetResolvable[M] {
 	return &TableWidgetResolvable[M]{
-		WidgetResolvable: *widget.NewResolvableWidget(slug),
+		WidgetResolvable: *widget.NewResolvableWidget[*context.WidgetContext](slug),
 		Table:            *table.NewTable[M](slug),
 	}
 }

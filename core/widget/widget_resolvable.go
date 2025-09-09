@@ -1,61 +1,60 @@
 package widget
 
 import (
+	"github.com/asosick/iridium/bootstrap"
+	"github.com/asosick/iridium/bootstrap/resolvers"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/util"
 )
 
-type WidgetResolvable struct {
+type WidgetResolvable[Context context.CustomContext] struct {
 	Slug     string
-	Name     util.Resolvable[*context.WidgetContext, string]
-	lazyLoad util.Resolvable[*context.WidgetContext, bool]
-	hidden   util.Resolvable[*context.WidgetContext, bool]
+	Name     util.Resolvable[Context, string]
+	lazyLoad util.Resolvable[Context, bool]
+	hidden   util.Resolvable[Context, bool]
 }
 
-func NewResolvableWidget(slug string) *WidgetResolvable {
-	return &WidgetResolvable{
+func NewResolvableWidget[Context context.CustomContext](slug string) *WidgetResolvable[Context] {
+	return &WidgetResolvable[Context]{
 		Slug: slug,
 	}
 }
 
 // Getters
-func (rw *WidgetResolvable) GetSlug() string {
+func (rw *WidgetResolvable[Context]) GetSlug() string {
 	return rw.Slug
 }
 
-func (rw *WidgetResolvable) GetName(ctx *context.WidgetContext) string {
+func (rw *WidgetResolvable[Context]) GetName(ctx Context) string {
 	return rw.Name.Get(ctx)
 }
 
-func (rw *WidgetResolvable) IsLazyLoad(ctx *context.WidgetContext) bool {
+func (rw *WidgetResolvable[Context]) IsLazyLoad(ctx Context) bool {
 	return rw.lazyLoad.Get(ctx)
 }
 
-func (rw *WidgetResolvable) IsHidden(ctx *context.WidgetContext) bool {
+func (rw *WidgetResolvable[Context]) IsHidden(ctx Context) bool {
 	return rw.hidden.Get(ctx)
 }
 
 // Setters
-func (rw *WidgetResolvable) SetName(name any) *WidgetResolvable {
+func (rw *WidgetResolvable[Context]) SetName(name any) *WidgetResolvable[Context] {
 	util.SetFieldValue(&rw.Name, name)
 	return rw
 }
 
-func (rw *WidgetResolvable) SetLazyLoad(lazyLoad any) *WidgetResolvable {
+func (rw *WidgetResolvable[Context]) SetLazyLoad(lazyLoad any) *WidgetResolvable[Context] {
 	util.SetFieldValue(&rw.lazyLoad, lazyLoad)
 	return rw
 }
 
-func (rw *WidgetResolvable) SetHidden(hidden any) *WidgetResolvable {
+func (rw *WidgetResolvable[Context]) SetHidden(hidden any) *WidgetResolvable[Context] {
 	util.SetFieldValue(&rw.hidden, hidden)
 	return rw
 }
 
-func (rw *WidgetResolvable) Resolve(ctx *context.WidgetContext) *WidgetConcrete {
-	return &WidgetConcrete{
-		Slug:     rw.Slug,
-		Name:     rw.GetName(ctx),
-		LazyLoad: rw.IsLazyLoad(ctx),
-		Hidden:   rw.IsHidden(ctx),
-	}
+func (rw *WidgetResolvable[Context]) Resolve(ctx Context) *WidgetConcrete {
+	return bootstrap.MustResolveConcreteWithContext[*WidgetResolvable[Context], *WidgetConcrete, Context](
+		ctx, resolvers.WidgetResolver, rw,
+	)
 }
