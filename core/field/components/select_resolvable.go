@@ -10,7 +10,8 @@ import (
 
 type SelectResolvable[T any] struct {
 	field.BaseFormFieldResolvable[T]
-	OptionsArr util.Resolvable[*context.FieldContext[T], map[string]string]
+	OptionsArr            util.Resolvable[*context.FieldContext[T], map[string]string]
+	SearchResultsCallback func(ctx *context.FieldContext[T], search string) (map[string]string, error)
 }
 
 func NewSelectResolvable[T any](name string) *SelectResolvable[T] {
@@ -26,6 +27,11 @@ func (s *SelectResolvable[T]) Options(options map[string]string) *SelectResolvab
 
 func (s *SelectResolvable[T]) OptionsFn(fn func(ctx *context.FieldContext[T]) map[string]string) *SelectResolvable[T] {
 	util.SetFieldValue(&s.OptionsArr, fn)
+	return s
+}
+
+func (s *SelectResolvable[T]) SearchResultsUsing(fn func(ctx *context.FieldContext[T], search string) (map[string]string, error)) *SelectResolvable[T] {
+	s.SearchResultsCallback = fn
 	return s
 }
 
