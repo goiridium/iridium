@@ -2,8 +2,9 @@
 **Iridium** is a Go-based admin panel builder, inspired by [FilamentPHP](https://filamentphp.com/) and styled like [ShadCN](https://ui.shadcn.com/). Built with [HTMX](https://htmx.org/) and [Alpine.js](https://alpinejs.dev/), it lets you create full-stack applications without leaving Go.  
 
 ## Key Features
-* Form, Table, & Page Builder
+* Form, Table, Page, & Panel Builder
 * Actions
+* Permission Support
 * Widgets (static & live via sse)
 * Single EXE deployments
 * Custom Driver support (power iridium resources/tables from an API, GORM, or array, etc.)
