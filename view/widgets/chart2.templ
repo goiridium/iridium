@@ -120,7 +120,7 @@ templ MetricChart(id string, title string, value string, change string, changePo
                     theme: { mode: isDark ? 'dark' : 'light' }
                   };
 
-                  self.chart = new ApexCharts(self.$refs.chart, OptionsArr);
+                  self.chart = new ApexCharts(self.$refs.chart, options);
                   self.chart.render().then(function() {
                     console.log('Chart rendered successfully');
                   }).catch(function(err) {

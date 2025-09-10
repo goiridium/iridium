@@ -236,13 +236,32 @@ func userResourceForm() *UserForm {
 
 					return options
 				},
-			).AfterStateUpdated(
-				func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
-					logger.Warn("In here!")
-					ctx.Set("name", state[0])
-					return state, nil
+			).SearchResultsUsing(
+				func(ctx *context.FieldContext[models.User], search string) (map[string]string, error) {
+					var users []models.User
+					// Get first 100 users
+					database.DB.
+						Model(&models.User{}).
+						Where("email LIKE ?", "%"+search+"%").
+						Limit(20).
+						Find(&users)
+
+					// Build options map
+					options := make(map[string]string, len(users))
+					for _, u := range users {
+						options[u.Email] = u.Email
+					}
+
+					return options, nil
 				},
-			).Live(),
+			).
+				AfterStateUpdated(
+					func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
+						logger.Warn("In here!")
+						ctx.Set("name", state[0])
+						return state, nil
+					},
+				).Live(),
 			FormInput("email").
 				Label("Whatever").
 				Required().

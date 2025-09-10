@@ -96,6 +96,8 @@ templ dynamicSelect(s *Select) {
 					:aria-labelledby="`${id}-trigger`"
 					x-model="label"
 					@keydown.enter.prevent="open=false"
+					hx-post="/search"
+                      hx-trigger="keyup changed delay:300ms"
 				/>
 			</header>
 
