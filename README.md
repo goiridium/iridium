@@ -3,8 +3,9 @@
 
 ## Key Features
 * Form, Table, Page, & Panel Builder
+* ShadCN theme support
 * Actions
-* Permission Support
+* User auth & permissioning
 * Widgets (static & live via sse)
 * Single EXE deployments
 * Custom Driver support (power iridium resources/tables from an API, GORM, or array, etc.)
@@ -26,7 +27,7 @@ This project would not be possible without the work of other talented developers
 * [Templ](https://templ.guide/) - Component based templating
 * [LucidIcons](https://lucide.dev/) - Icons support
 * [ChartJS](https://www.chartjs.org/) - Chart Support
-*  [Go](https://go.dev/), [Gorm](https://gorm.io/), & [Tailwind](https://tailwindcss.com/)?
+* [Go](https://go.dev/), [Gorm](https://gorm.io/), & [Tailwind](https://tailwindcss.com/)
 #### Inspiration
 * [FilamentPHP](https://filamentphp.com/) - Development workflow  
 * [ShadCN](https://ui.shadcn.com/) - Visual style and design  
