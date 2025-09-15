@@ -23,7 +23,6 @@ func RegisterActionResolvers[T any]() {
 				v.componententable = components.NewButtonResolvable[*irctx.ActionContext]("Action").Label("Action")
 			}
 
-			viewComponent := v.componententable.ResolveToConcrete(ctx)
 			ac := &ActionConcrete{
 				Name:                 v.name,
 				Slug:                 v.slug,
@@ -31,12 +30,14 @@ func RegisterActionResolvers[T any]() {
 				Visible:              v.visible.Get(ctx),
 				RequiresConfirmation: v.doesRequiresConfirmation.Get(ctx),
 			}
-			viewComponent.SetAttributes(
+
+			// Override the attributes for the object being rendered for the action with the action's attributes.
+			v.componententable.ISetAttributes(
 				attributes.ActionAttributes(
 					ac.Slug, ac.RequiresConfirmation, ac.Confirmation, ctx.GetRequest(),
 				),
 			)
-			ac.ViewComponent = viewComponent.Component()
+			ac.ViewComponent = v.componententable.ResolveToComponent(ctx)
 			return ac, nil
 		},
 	)
@@ -56,7 +57,6 @@ func RegisterActionResolvers[T any]() {
 				v.componententable = components.NewButtonResolvable[*irctx.RecordActionContext[T]]("Button")
 			}
 
-			viewComponent := v.componententable.ResolveToConcrete(ctx)
 			ac := &ActionConcrete{
 				Name:                 v.name,
 				Slug:                 v.slug,
@@ -64,12 +64,14 @@ func RegisterActionResolvers[T any]() {
 				Visible:              v.visible.Get(ctx),
 				RequiresConfirmation: v.doesRequiresConfirmation.Get(ctx),
 			}
-			viewComponent.SetAttributes(
+
+			// Override the attributes for the object being rendered for the action with the action's attributes.
+			v.componententable.ISetAttributes(
 				attributes.ActionAttributes(
 					ac.Slug, ac.RequiresConfirmation, ac.Confirmation, ctx.GetRequest(),
 				),
 			)
-			ac.ViewComponent = viewComponent.Component()
+			ac.ViewComponent = v.componententable.ResolveToComponent(ctx)
 			return ac, nil
 		},
 	)

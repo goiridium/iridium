@@ -32,25 +32,7 @@ func NewUserResource() UserResource {
 		Icon(icons.Users).
 		Table(*UserResourceTable()).
 		Form(*userResourceForm()).
-		NavGroup("Resources").
-		HeaderActions(
-			Action("create").
-				Handler(
-					func(ctx ActionContext) {
-						notification.Notify(
-							ctx.Writer, &notification.Notification{
-								TitleStr:    "User Created",
-								TypeStr:     "info",
-								IconStr:     "AlarmCheck",
-								PositionStr: "bottom-right",
-							},
-						)
-						ctx.HXRedirect("/admin/users/create")
-					},
-				).Button(
-				components.NewButtonResolvable[*context.ActionContext]("hello"),
-			),
-		)
+		NavGroup("Resources")
 	r.Pages(
 		r.NewListPage().
 			SubNavigable().
@@ -67,7 +49,9 @@ func NewUserResource() UserResource {
 						func(ctx *context.ActionContext) {
 							ctx.HXRedirect("/admin/users/create")
 						},
-					),
+					).Button(
+					components.NewButtonResolvable[*context.ActionContext]("Whatever").Label("Hi there!"),
+				),
 			),
 		r.NewViewPage().
 			TitleFn(
@@ -91,7 +75,9 @@ func NewUserResource() UserResource {
 								},
 							)
 						},
-					),
+					).Button(
+					components.NewButtonResolvable[*context.RecordActionContext[models.User]]("Whatever").Label("Hi there!"),
+				),
 			),
 		r.NewCreatePage().Icon(icons.Atom).SubNavigable(),
 		r.NewEditPage(),
