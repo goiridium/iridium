@@ -3,8 +3,12 @@ package components
 import (
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/bootstrap/resolvers"
+	"github.com/asosick/iridium/core/attributes"
 	iridiumContext "github.com/asosick/iridium/core/context"
+	"github.com/asosick/iridium/core/context/ctxkeys"
 	"github.com/asosick/iridium/core/field"
+	"github.com/asosick/iridium/core/logger"
+	"github.com/asosick/iridium/core/util"
 )
 
 func RegisterSelectResolvers[T any]() {
@@ -24,12 +28,39 @@ func RegisterSelectResolvers[T any]() {
 				options = i.OptionsArr.Get(ctx)
 			}
 
-			return &SelectConcrete{
+			sc := &SelectConcrete{
 				BaseFormFieldConcrete: *bootstrap.MustResolveConcreteWithContext[*field.BaseFormFieldResolvable[T], *field.BaseFormFieldConcrete, *iridiumContext.FieldContext[T]](
 					ctx, resolvers.BaseFormFieldResolver, &i.BaseFormFieldResolvable,
 				),
 				OptionsArr: options,
-			}, nil
+			}
+			sc.AttributesMap = generateSectionAttributes(i, ctx)
+			return sc, nil
 		},
 	)
+}
+
+func generateSectionAttributes[T any](bf *SelectResolvable[T], context *iridiumContext.FieldContext[T]) map[string]any {
+	var att = map[string]any{}
+	if bf.LiveBool.Get(context) == true {
+		panel := context.Request.Context().Value(ctxkeys.PanelPath)
+		if panel == nil {
+			panel = ""
+		}
+		panelStr := panel.(string)
+		if context.Request == nil {
+			logger.Assert("Request is nil")
+		}
+		if bf.FormRouteFn == nil {
+			logger.Assert("FormRouteFn is nil")
+		}
+		path, err := bf.FormRouteFn(context.Request)
+		if err != nil {
+			logger.Error("Error generating form route: %s", err.Error())
+		}
+		url := panelStr + path + "/form/live"
+
+		att = util.MergeMaps(att, attributes.LiveSectionFieldAttributes(url, bf.DebounceStr.Get(context)))
+	}
+	return att
 }
