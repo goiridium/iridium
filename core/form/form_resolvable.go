@@ -33,7 +33,7 @@ func NewConcreteForm[T any](name string) *FormResolvable[T] {
 		LiveRoute:      name + "/live",
 		ActionRoute:    name + "/action",
 		ActionCallback: func(ctx *context.FormSubmitContext[T], data url.Values) error {
-
+			return nil
 		},
 		DataCallback: func(ctx *context.FormSubmitContext[T]) (url.Values, error) {
 			return make(url.Values), nil
@@ -65,7 +65,7 @@ func (cf *FormResolvable[T]) SetOperation(operation enum.FormOperation) *FormRes
 }
 
 // Lifecycle Manager
-func (cf *FormResolvable[T]) SetFormDefinition(defintion FormDefinition[T]) *FormResolvable[T] {
-	cf.FormDefinition = defintion
+func (cf *FormResolvable[T]) SetFormDefinition(def FormDefinition[T]) *FormResolvable[T] {
+	cf.FormDefinition = def
 	return cf
 }

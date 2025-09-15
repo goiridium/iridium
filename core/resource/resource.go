@@ -131,7 +131,7 @@ func (r *BaseResource[T]) NewResourceFormPage(name string, operation enum.FormOp
 			},
 		},
 		Form: *form.NewConcreteForm[T](r.slug + "/" + name).
-			SetFormDefinition(r.form).
+			SetFormDefinition(*formCopy).
 			SetActionCallback(action).
 			SetDataCallback(dataCallback).
 			SetResolveSlug(resolveSlug).

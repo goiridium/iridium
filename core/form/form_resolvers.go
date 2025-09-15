@@ -13,7 +13,7 @@ import (
 	"github.com/asosick/iridium/core/driver/database"
 	"github.com/asosick/iridium/core/driver/drivers"
 	"github.com/asosick/iridium/core/enum"
-	"github.com/asosick/iridium/core/form/tree"
+	"github.com/asosick/iridium/core/form/options"
 	"github.com/asosick/iridium/network/helpers"
 )
 
@@ -54,7 +54,9 @@ func RegisterFormResolver[T any]() {
 		resolvers.FormResolver,
 		func(ctx *iridiumContext.FormSubmitContext[T], v *FormResolvable[T]) (*FormConcrete, error) {
 			data, err := v.DataCallback(ctx)
-			lifecycleManager := tree.NewFormLifecycleManager(v.FormDefinition, data, ctx)
+			lifecycleManager := NewFormLifecycleManager(
+				v.FormDefinition, data, ctx, options.NewIgnoreAllFieldValidation(),
+			)
 
 			result, err := lifecycleManager.RunFillLifecycle()
 
@@ -88,7 +90,9 @@ func RegisterFormResolver[T any]() {
 				return &FormConcrete{}, fmt.Errorf("missing HX-Trigger-Name header")
 			}
 
-			lifecycleManager := tree.NewFormLifecycleManager(v.FormDefinition, data.Values, ctx)
+			lifecycleManager := NewFormLifecycleManager(
+				v.FormDefinition, data.Values, ctx, options.NewCustomFieldValidation(changedFieldName),
+			)
 
 			results, err := lifecycleManager.HandleStateUpdate(changedFieldName)
 
@@ -119,7 +123,9 @@ func RegisterFormResolver[T any]() {
 				return nil, err
 			}
 
-			lifecycleManager := tree.NewFormLifecycleManager(v.FormDefinition, data.Values, ctx)
+			lifecycleManager := NewFormLifecycleManager(
+				v.FormDefinition, data.Values, ctx, options.NewIncludeAllFieldValidation(),
+			)
 
 			results, err := lifecycleManager.RunActionLifecycle()
 

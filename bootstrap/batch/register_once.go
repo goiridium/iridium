@@ -10,7 +10,6 @@ import (
 	"github.com/asosick/iridium/core/field/components"
 	"github.com/asosick/iridium/core/field/layout"
 	"github.com/asosick/iridium/core/form"
-	"github.com/asosick/iridium/core/form/tree"
 	form2 "github.com/asosick/iridium/core/page/form"
 	table2 "github.com/asosick/iridium/core/page/table"
 	"github.com/asosick/iridium/core/widget"
@@ -56,7 +55,7 @@ func RegisterUserType[T any]() {
 			field.RegisterBaseFieldResolver[T]()
 			typed.RegisterTableResolvers[T]()
 			form.RegisterFormResolver[T]()
-			tree.RegisterRootResolver[T]()
+			form.RegisterRootResolver[T]()
 			action.RegisterActionResolvers[T]()
 
 			// Forms

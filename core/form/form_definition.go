@@ -5,12 +5,11 @@ import (
 
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/field"
-	"github.com/asosick/iridium/core/form/tree"
 )
 
 type FormDefinition[T any] struct {
 	FieldsArr      []field.IFormFieldResolvable[T]
-	FormHooks      tree.FormLifecycleHooks[T]
+	FormHooks      FormLifecycleHooks[T]
 	ActionCallback func(ctx *context.FormSubmitContext[T], data url.Values) error
 	DataCallback   func(ctx *context.FormSubmitContext[T]) (url.Values, error)
 }

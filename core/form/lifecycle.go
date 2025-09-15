@@ -1,4 +1,4 @@
-package tree
+package form
 
 import (
 	"errors"
@@ -6,7 +6,6 @@ import (
 
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/field"
-	"github.com/asosick/iridium/core/form"
 	"github.com/asosick/iridium/core/form/options"
 	"github.com/asosick/iridium/core/logger"
 )
@@ -57,20 +56,22 @@ type FormLifecycleManager[T any] struct {
 }
 
 func NewFormLifecycleManager[T any](
-	definition form.FormDefinition[T],
+	definition FormDefinition[T],
 	data url.Values,
 	formSubmitContext *context.FormSubmitContext[T],
+	validationOptions *options.FieldValidation,
 ) *FormLifecycleManager[T] {
 	// collect field hooks
 	f := NewFormTree[T](definition.FieldsArr)
 
 	return &FormLifecycleManager[T]{
-		Form:           f,
-		FlatForm:       f.FlattenNodes(),
-		FormHooks:      definition.FormHooks,
-		Data:           data,
-		FormCtx:        formSubmitContext,
-		ActionCallback: definition.ActionCallback,
+		Form:              f,
+		FlatForm:          f.FlattenNodes(),
+		FormHooks:         definition.FormHooks,
+		Data:              data,
+		FormCtx:           formSubmitContext,
+		ActionCallback:    definition.ActionCallback,
+		ValidationOptions: validationOptions,
 	}
 }
 
@@ -280,6 +281,7 @@ func (flm *FormLifecycleManager[T]) CreateFieldLevelContext(node *FormNode[T]) *
 
 	requiresValidation := flm.ValidationOptions.RequiresValidation(node.FullPath)
 	return &context.FieldContext[T]{
+		FormSubmitContext: *flm.FormCtx,
 		Set: func(path string, value string) error {
 			targetNode, err := node.GetNode(path)
 			if err != nil {
@@ -357,8 +359,6 @@ func (flm *FormLifecycleManager[T]) CreateFieldLevelContext(node *FormNode[T]) *
 
 			return targetNode.ResolvableField.IGetDefaultValue(), nil
 		},
-		Model:        flm.FormCtx.Model,
-		Operation:    flm.FormCtx.Operation,
 		Data:         flm.Data,
 		WillValidate: requiresValidation,
 	}
