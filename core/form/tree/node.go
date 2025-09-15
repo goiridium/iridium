@@ -29,8 +29,10 @@ func NewRootNode[T any]() *FormNode[T] {
 	}
 }
 
-func (fn *FormNode[T]) Resolve(context *context.FieldContext[T]) field.IFormField {
-	return fn.ResolvableField.Resolve(context)
+func (fn *FormNode[T]) Resolve(context *context.FieldContext[T]) (field.IFormField, bool) {
+	field := fn.ResolvableField.Resolve(context)
+	failedValidation := field.HasFailedValidation()
+	return field, failedValidation
 }
 
 // GetNode returns the actual node for more complex operations

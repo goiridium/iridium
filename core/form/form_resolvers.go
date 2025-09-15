@@ -53,7 +53,7 @@ func RegisterFormResolver[T any]() {
 		resolvers.FormResolver,
 		func(ctx *iridiumContext.FormSubmitContext[T], v *FormResolvable[T]) (*FormConcrete, error) {
 			data := v.DataCallback(ctx)
-			fields := v.ResolveRR(ctx.Model, ctx.Writer, ctx.Request, data, v.Operation)
+			result, err := v.ResolveRR(ctx.Model, ctx.Writer, ctx.Request, data, v.Operation)
 
 			submitRoute, err := v.ResolveSlug(ctx.Request)
 			submitVisible := v.Operation != enum.FormOperationView
@@ -65,7 +65,7 @@ func RegisterFormResolver[T any]() {
 			}
 
 			return &FormConcrete{
-				FieldsArr:         fields,
+				FieldsArr:         result.Fields,
 				SubmitRouteStr:    submitRoute,
 				SubmitVisibleBool: submitVisible,
 			}, nil
@@ -85,7 +85,7 @@ func RegisterFormResolver[T any]() {
 				return &FormConcrete{}, fmt.Errorf("missing HX-Trigger-Name header")
 			}
 
-			fields := v.HandleLiveRequest(
+			result, err := v.HandleLiveRequest(
 				changedFieldName, ctx.Model, ctx.Writer, ctx.Request, data.Values, v.Operation,
 			)
 			submitRoute, err := v.ResolveSlug(ctx.Request)
@@ -98,7 +98,7 @@ func RegisterFormResolver[T any]() {
 			}
 
 			return &FormConcrete{
-				FieldsArr:         fields,
+				FieldsArr:         result.Fields,
 				SubmitRouteStr:    submitRoute,
 				SubmitVisibleBool: submitVisible,
 			}, nil
@@ -115,15 +115,15 @@ func RegisterFormResolver[T any]() {
 				return nil, err
 			}
 
-			fields, passed := v.HandleActionRequest(ctx.Model, ctx.Writer, ctx.Request, data.Values, v.Operation)
-			if !passed {
+			result, err := v.HandleActionRequest(ctx.Model, ctx.Writer, ctx.Request, data.Values, v.Operation)
+			if !result.AllValidationPassed {
 				submitRoute, err := v.ResolveSlug(ctx.Request)
 				if err != nil {
 					return nil, err
 				}
 				submitVisible := v.Operation != enum.FormOperationView
 				concrete := FormConcrete{
-					FieldsArr:         fields,
+					FieldsArr:         result.Fields,
 					SubmitRouteStr:    submitRoute,
 					SubmitVisibleBool: submitVisible,
 				}
