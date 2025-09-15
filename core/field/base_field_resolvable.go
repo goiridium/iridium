@@ -10,7 +10,6 @@ import (
 
 type BaseFieldResolvable[T any] struct {
 	Name                 string
-	ValueStr             util.Resolvable[*context.FieldContext[T], []string]
 	RequiredBool         util.Resolvable[*context.FieldContext[T], bool]
 	LabelStr             util.Resolvable[*context.FieldContext[T], string]
 	ColumnSpanMap        util.Resolvable[*context.FieldContext[T], map[string]int]
@@ -25,7 +24,6 @@ type BaseFieldResolvable[T any] struct {
 func NewBaseFieldResolvable[T any](name string) *BaseFieldResolvable[T] {
 	return &BaseFieldResolvable[T]{
 		Name:                 name,
-		ValueStr:             util.Resolvable[*context.FieldContext[T], []string]{StaticValue: []string{}, IsStatic: true},
 		LabelStr:             util.Resolvable[*context.FieldContext[T], string]{StaticValue: name, IsStatic: true},
 		ColumnSpanMap:        util.Resolvable[*context.FieldContext[T], map[string]int]{StaticValue: map[string]int{}, IsStatic: true},
 		DefaultValueArr:      util.Resolvable[*context.FieldContext[T], []string]{StaticValue: []string{}, IsStatic: true},
@@ -48,7 +46,6 @@ func (bf *BaseFieldResolvable[T]) Copy() BaseFieldResolvable[T] {
 	return BaseFieldResolvable[T]{
 		Name:                 bf.Name,
 		RequiredBool:         bf.RequiredBool,
-		ValueStr:             bf.ValueStr,
 		LabelStr:             bf.LabelStr,
 		ColumnSpanMap:        bf.ColumnSpanMap,
 		DefaultValueArr:      bf.DefaultValueArr,

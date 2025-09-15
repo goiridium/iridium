@@ -3,106 +3,84 @@ package form
 import (
 	"net/url"
 
-	"github.com/asosick/iridium/core/action"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/field"
 	"github.com/asosick/iridium/core/form/tree"
 )
 
 type FormDefinition[T any] struct {
-	FieldsArr            []field.IFormFieldResolvable[T]
-	HeaderActionsArr     []action.ActionResolvable[*context.RecordActionContext[T]]
-	FormLifeCycleManager tree.FormLifecycleManager[T]
+	FieldsArr      []field.IFormFieldResolvable[T]
+	FormHooks      tree.FormLifecycleHooks[T]
+	ActionCallback func(ctx *context.FormSubmitContext[T], data url.Values) error
+	DataCallback   func(ctx *context.FormSubmitContext[T]) (url.Values, error)
 }
 
 func NewForm[T any]() *FormDefinition[T] {
 	return &FormDefinition[T]{
-		FieldsArr:            make([]field.IFormFieldResolvable[T], 0),
-		HeaderActionsArr:     make([]action.ActionResolvable[*context.RecordActionContext[T]], 0),
-		FormLifeCycleManager: tree.FormLifecycleManager[T]{},
+		FieldsArr: make([]field.IFormFieldResolvable[T], 0),
 	}
 }
 
-func (brf *FormDefinition[T]) GetFields() []field.IFormFieldResolvable[T] {
-	return brf.FieldsArr
+func (fd *FormDefinition[T]) GetFields() []field.IFormFieldResolvable[T] {
+	return fd.FieldsArr
 }
 
-func (brf *FormDefinition[T]) GetHeaderActions() []action.ActionResolvable[*context.RecordActionContext[T]] {
-	return brf.HeaderActionsArr
+func (fd *FormDefinition[T]) Schema(fields ...field.IFormFieldResolvable[T]) *FormDefinition[T] {
+	fd.FieldsArr = fields
+	return fd
 }
-
-func (brf *FormDefinition[T]) Schema(fields ...field.IFormFieldResolvable[T]) *FormDefinition[T] {
-	brf.FieldsArr = fields
-	return brf
-}
-
-func (brf *FormDefinition[T]) HeaderActions(actions ...action.ActionResolvable[*context.RecordActionContext[T]]) *FormDefinition[T] {
-	brf.HeaderActionsArr = actions
-	return brf
-}
-
-// func (brf *FormDefinition[T]) Resolve(model T, req *http.Request, data map[string]string) FormResolvable[T] {
-//	treeForm := tree.NewTreeForm[T](brf.FieldsArr...)
-//	fields := treeForm.Resolve(model, req, data)
-//
-//	return FormResolvable[T]{
-//		FieldsArr:  fields,
-//		ActionsArr: brf.HeaderActionsArr,
-//	}
-// }
 
 // Lifecycle Manger Hooks
-func (cf *FormDefinition[T]) MutateFormDataBeforeFill(fn func(data url.Values, ctx *context.FormSubmitContext[T]) error) *FormDefinition[T] {
-	cf.FormLifeCycleManager.FormHooks.MutateFormDataBeforeFill = fn
-	return cf
+func (fd *FormDefinition[T]) MutateFormDataBeforeFill(fn func(data url.Values, ctx *context.FormSubmitContext[T]) error) *FormDefinition[T] {
+	fd.FormHooks.MutateFormDataBeforeFill = fn
+	return fd
 }
 
-func (cf *FormDefinition[T]) AfterFill(fn func(ctx *context.FormSubmitContext[T]) error) *FormDefinition[T] {
-	cf.FormLifeCycleManager.FormHooks.AfterFill = fn
-	return cf
+func (fd *FormDefinition[T]) AfterFill(fn func(ctx *context.FormSubmitContext[T]) error) *FormDefinition[T] {
+	fd.FormHooks.AfterFill = fn
+	return fd
 }
 
-func (cf *FormDefinition[T]) MutateFormDataBeforeValidation(fn func(data url.Values, ctx *context.FormSubmitContext[T]) error) *FormDefinition[T] {
-	cf.FormLifeCycleManager.FormHooks.MutateFormDataBeforeValidation = fn
-	return cf
+func (fd *FormDefinition[T]) MutateFormDataBeforeValidation(fn func(data url.Values, ctx *context.FormSubmitContext[T]) error) *FormDefinition[T] {
+	fd.FormHooks.MutateFormDataBeforeValidation = fn
+	return fd
 }
 
-func (cf *FormDefinition[T]) PrepareForValidation(fn func(ctx *context.FormSubmitContext[T]) error) *FormDefinition[T] {
-	cf.FormLifeCycleManager.FormHooks.PrepareForValidation = fn
-	return cf
+func (fd *FormDefinition[T]) PrepareForValidation(fn func(ctx *context.FormSubmitContext[T]) error) *FormDefinition[T] {
+	fd.FormHooks.PrepareForValidation = fn
+	return fd
 }
 
-func (cf *FormDefinition[T]) AfterValidation(fn func(isValid bool, ctx *context.FormSubmitContext[T]) error) *FormDefinition[T] {
-	cf.FormLifeCycleManager.FormHooks.AfterValidation = fn
-	return cf
+func (fd *FormDefinition[T]) AfterValidation(fn func(isValid bool, ctx *context.FormSubmitContext[T]) error) *FormDefinition[T] {
+	fd.FormHooks.AfterValidation = fn
+	return fd
 }
 
-func (cf *FormDefinition[T]) MutateFormDataBeforeSave(fn func(data url.Values, ctx *context.FormSubmitContext[T]) error) *FormDefinition[T] {
-	cf.FormLifeCycleManager.FormHooks.MutateFormDataBeforeSave = fn
-	return cf
+func (fd *FormDefinition[T]) MutateFormDataBeforeSave(fn func(data url.Values, ctx *context.FormSubmitContext[T]) error) *FormDefinition[T] {
+	fd.FormHooks.MutateFormDataBeforeSave = fn
+	return fd
 }
 
-func (cf *FormDefinition[T]) BeforeSave(fn func(data url.Values, ctx *context.FormSubmitContext[T]) error) *FormDefinition[T] {
-	cf.FormLifeCycleManager.FormHooks.BeforeSave = fn
-	return cf
+func (fd *FormDefinition[T]) BeforeSave(fn func(data url.Values, ctx *context.FormSubmitContext[T]) error) *FormDefinition[T] {
+	fd.FormHooks.BeforeSave = fn
+	return fd
 }
 
-func (cf *FormDefinition[T]) AfterSave(fn func(data url.Values, ctx *context.FormSubmitContext[T]) error) *FormDefinition[T] {
-	cf.FormLifeCycleManager.FormHooks.AfterSave = fn
-	return cf
+func (fd *FormDefinition[T]) AfterSave(fn func(data url.Values, ctx *context.FormSubmitContext[T]) error) *FormDefinition[T] {
+	fd.FormHooks.AfterSave = fn
+	return fd
 }
 
 // Copy
-func (brf *FormDefinition[T]) Copy() *FormDefinition[T] {
-	var fields = make([]field.IFormFieldResolvable[T], len(brf.FieldsArr))
-	for index, f := range brf.FieldsArr {
+func (fd *FormDefinition[T]) Copy() *FormDefinition[T] {
+	var fields = make([]field.IFormFieldResolvable[T], len(fd.FieldsArr))
+	for index, f := range fd.FieldsArr {
 		fields[index] = f.Copy()
 	}
 
-	// Todo - implement copy for header actions
+	// Todo - implement copy
 	return &FormDefinition[T]{
-		FieldsArr:            fields,
-		HeaderActionsArr:     brf.HeaderActionsArr,
-		FormLifeCycleManager: brf.FormLifeCycleManager,
+		FieldsArr: fields,
+		FormHooks: fd.FormHooks,
 	}
 }
