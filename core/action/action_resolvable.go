@@ -28,7 +28,7 @@ type ActionResolvable[Context context.CustomContext] struct {
 	HandlerFunc              func(ctx Context)
 	RegisterFunc             func(w http.ResponseWriter, r *http.Request)
 	getContextFunc           func(w http.ResponseWriter, r *http.Request) Context
-	componententable         interfaces.Resolvable[components.ButtonConcrete, Context]
+	componententable         interfaces.IActionComponent[Context]
 }
 
 func (a *ActionResolvable[Context]) HandleRegisterFunc(w http.ResponseWriter, r *http.Request) {

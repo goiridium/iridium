@@ -18,10 +18,11 @@ import (
 // Either set it hard, or make it dynamic.
 
 type ButtonResolvable[Context context.CustomContext] struct {
-	LabelStr util.Resolvable[Context, string]
-	IconObj  util.Resolvable[Context, *icon.Icon]
-	StyleStr util.Resolvable[Context, ButtonStyle]
-	SizeStr  util.Resolvable[Context, ButtonSize]
+	LabelStr   util.Resolvable[Context, string]
+	IconObj    util.Resolvable[Context, *icon.Icon]
+	StyleStr   util.Resolvable[Context, ButtonStyle]
+	SizeStr    util.Resolvable[Context, ButtonSize]
+	Attributes util.Resolvable[Context, map[string]any]
 }
 
 func NewButtonResolvable[Context context.CustomContext](name string) *ButtonResolvable[Context] {
@@ -51,10 +52,11 @@ func (br *ButtonResolvable[Context]) IconFn(icon func(ctx Context) *icon.Icon) *
 
 func (br *ButtonResolvable[Context]) ResolveToConcrete(ctx Context) *ButtonConcrete {
 	return &ButtonConcrete{
-		LabelStr: br.LabelStr.Get(ctx),
-		Style:    br.StyleStr.Get(ctx),
-		Size:     br.SizeStr.Get(ctx),
-		Icon:     br.IconObj.Get(ctx),
+		LabelStr:     br.LabelStr.Get(ctx),
+		Style:        br.StyleStr.Get(ctx),
+		Size:         br.SizeStr.Get(ctx),
+		Icon:         br.IconObj.Get(ctx),
+		AttributeMap: br.Attributes.Get(ctx),
 	}
 }
 
@@ -62,4 +64,8 @@ func (br *ButtonResolvable[Context]) ResolveToComponent(ctx Context) templ.Compo
 	return bootstrap.MustResolveComponentFromResolvableWithContext[*ButtonResolvable[Context], *ButtonConcrete, Context](
 		ctx, resolvers.ButtonResolver, views.Button, br,
 	)
+}
+
+func (br *ButtonResolvable[Context]) ISetAttributes(attributes map[string]any) {
+	util.SetFieldValue(&br.Attributes, attributes)
 }
