@@ -5,9 +5,12 @@ import (
 
 	"github.com/a-h/templ"
 
+	"github.com/asosick/iridium/core/action"
+	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/page/panel"
 	"github.com/asosick/iridium/core/resource"
 	"github.com/asosick/iridium/core/widget"
+	action2 "github.com/asosick/iridium/network/core/action"
 	"github.com/asosick/iridium/network/wrapper"
 )
 
@@ -25,18 +28,19 @@ const (
 )
 
 type Panel struct {
-	id                  string
-	path                string
-	resources           map[string]resource.INavigableResource
-	pages               map[string]panel.IPanelPageResolvable
-	widgets             []widget.IWidgetResolvable
-	themePath           string
-	navStyle            NavigationStyle
-	middleWare          []func(next http.Handler) http.Handler
-	authMiddleware      []func(next http.Handler) http.Handler
-	baseMux             *http.ServeMux
-	PanelMux            wrapper.IMux
-	HeaderComponentsArr []Componentable
+	id               string
+	path             string
+	resources        map[string]resource.INavigableResource
+	pages            map[string]panel.IPanelPageResolvable
+	widgets          []widget.IWidgetResolvable
+	themePath        string
+	navStyle         NavigationStyle
+	middleWare       []func(next http.Handler) http.Handler
+	authMiddleware   []func(next http.Handler) http.Handler
+	baseMux          *http.ServeMux
+	PanelMux         wrapper.IMux
+	HeaderActionsArr []action.IResolvableAction
+	UserMenuActions  []action.ActionResolvable[*context.ActionContext]
 }
 
 func NewPanel(mux *http.ServeMux) *Panel {
@@ -50,8 +54,10 @@ func NewPanel(mux *http.ServeMux) *Panel {
 
 func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 	headerTemplComponents := make([]templ.Component, 0)
-	for _, componentable := range a.HeaderComponentsArr {
-		headerTemplComponents = append(headerTemplComponents, componentable.ResolveToComponent(w, r))
+	for _, a := range a.HeaderActionsArr {
+		headerTemplComponents = append(
+			headerTemplComponents, a.Resolve(w, r).Component(),
+		)
 	}
 	return &PanelConcrete{
 		id:                  a.id,
@@ -121,8 +127,12 @@ func (a *Panel) Widgets(widget ...widget.IWidgetResolvable) *Panel {
 	return a
 }
 
-func (a *Panel) HeaderComponents(components ...Componentable) *Panel {
-	a.HeaderComponentsArr = components
+func (a *Panel) HeaderActions(actions ...action.IResolvableAction) *Panel {
+	for _, a := range actions {
+		a.ISetSlug("/header-action/" + a.GetSlug())
+	}
+
+	a.HeaderActionsArr = actions
 	return a
 }
 
@@ -161,6 +171,10 @@ func (a *Panel) RegisterResources() {
 	for _, r := range a.resources {
 		r.RegisterRoutes(a.generatePanelMux())
 	}
+}
+
+func (a *Panel) RegisterNavRoutes() {
+	action2.RegisterActionRoutes(a.generatePanelMux(), a.HeaderActionsArr)
 }
 
 func (a *Panel) RegisterWidgets() {

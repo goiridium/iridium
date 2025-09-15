@@ -15,6 +15,7 @@ import (
 	page2 "github.com/asosick/iridium/core/page/panel"
 	"github.com/asosick/iridium/core/util"
 	"github.com/asosick/iridium/core/widget"
+	action2 "github.com/asosick/iridium/network/core/action"
 	networkForm "github.com/asosick/iridium/network/core/form"
 	"github.com/asosick/iridium/network/wrapper"
 )
@@ -56,9 +57,7 @@ func (fp *FormPage[T]) GetHeaderActions() []action.IResolvableAction {
 }
 
 func (fp *FormPage[T]) RegisterRoutes(mux wrapper.IMux) {
-	for _, a := range fp.HeaderActionsArr {
-		mux.HandleFunc(a.GetSlug(), a.HandleRegisterFunc)
-	}
+	action2.RegisterActionRoutes(mux, fp.HeaderActionsArr)
 	networkForm.RegisterRoutes[T](&fp.Form, mux)
 	mux.HandleFunc(
 		fp.Slug, func(w http.ResponseWriter, r *http.Request) {
