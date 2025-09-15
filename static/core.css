@@ -858,7 +858,7 @@
        ==================== */
 
     [data-sidebar][data-sidebar-state="mini"] nav {
-        @apply w-[4rem] border-r-0;
+        @apply w-[4rem];
     }
 
     [data-sidebar][data-sidebar-state="mini"] + [data-main] {
