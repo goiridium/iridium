@@ -23,18 +23,20 @@ func RegisterActionResolvers[T any]() {
 				v.componententable = components.NewButtonResolvable[*irctx.ActionContext]("Action").Label("Action")
 			}
 
+			viewComponent := v.componententable.ResolveToConcrete(ctx)
 			ac := &ActionConcrete{
 				Name:                 v.name,
 				Slug:                 v.slug,
 				Confirmation:         v.confirmation.Get(ctx),
 				Visible:              v.visible.Get(ctx),
 				RequiresConfirmation: v.doesRequiresConfirmation.Get(ctx),
-				// Resolve embedded button to a component using (w,r) at render time; here we just keep a placeholder.
-				ViewComponent: v.componententable.ResolveToComponent(ctx),
 			}
-			ac.Attributes = attributes.ActionAttributes(
-				ac.Slug, ac.RequiresConfirmation, ac.Confirmation, ctx.GetRequest(),
+			viewComponent.SetAttributes(
+				attributes.ActionAttributes(
+					ac.Slug, ac.RequiresConfirmation, ac.Confirmation, ctx.GetRequest(),
+				),
 			)
+			ac.ViewComponent = viewComponent.Component()
 			return ac, nil
 		},
 	)
@@ -54,17 +56,20 @@ func RegisterActionResolvers[T any]() {
 				v.componententable = components.NewButtonResolvable[*irctx.RecordActionContext[T]]("Button")
 			}
 
+			viewComponent := v.componententable.ResolveToConcrete(ctx)
 			ac := &ActionConcrete{
 				Name:                 v.name,
 				Slug:                 v.slug,
 				Confirmation:         v.confirmation.Get(ctx),
 				Visible:              v.visible.Get(ctx),
 				RequiresConfirmation: v.doesRequiresConfirmation.Get(ctx),
-				ViewComponent:        v.componententable.ResolveToComponent(ctx),
 			}
-			ac.Attributes = attributes.ActionAttributes(
-				ac.Slug, ac.RequiresConfirmation, ac.Confirmation, ctx.GetRequest(),
+			viewComponent.SetAttributes(
+				attributes.ActionAttributes(
+					ac.Slug, ac.RequiresConfirmation, ac.Confirmation, ctx.GetRequest(),
+				),
 			)
+			ac.ViewComponent = viewComponent.Component()
 			return ac, nil
 		},
 	)
