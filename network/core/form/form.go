@@ -18,7 +18,7 @@ import (
 func RunRoute[T any](cf *form.FormResolvable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*form.FormResolvable[T], *form.FormConcrete, *context.FormSubmitContext[T]](
-			w, r, resolvers.FormResolver, views.FormViewBase, cf,
+			w, r, resolvers.FormResolverFill, views.FormViewBase, cf,
 		)
 		if comp == nil {
 			logger.Assert(err.Error())

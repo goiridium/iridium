@@ -35,9 +35,9 @@ type PanelPageResolvable struct {
 
 func (p *PanelPageResolvable) Resolve(ctx *iridiumContext.PanelPageContext) PanelPageConcrete {
 	var actions []action.IActionConcrete
-	// for _, a := range p.HeaderActionsArr {
-	// 	actions = append(actions, a.Resolve(ctx.Writer, ctx.Request))
-	// }
+	for _, a := range p.HeaderActionsArr {
+		actions = append(actions, a.Resolve(ctx.Writer, ctx.Request))
+	}
 	var widgets []widget.IWidgetConcrete
 	widgetCtx := iridiumContext.NewWidgetContext(ctx.Request, ctx.Writer)
 	for _, wid := range p.HeaderWidgetsArr {

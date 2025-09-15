@@ -55,7 +55,6 @@ func RegisterUserType[T any]() {
 			field.RegisterBaseFieldResolver[T]()
 			typed.RegisterTableResolvers[T]()
 			form.RegisterFormResolver[T]()
-			form.RegisterRootResolver[T]()
 			action.RegisterActionResolvers[T]()
 
 			// Forms

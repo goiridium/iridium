@@ -19,7 +19,7 @@ import (
 
 func RegisterFormResolver[T any]() {
 	bootstrap.RegisterContextFactory[*FormResolvable[T], *iridiumContext.FormSubmitContext[T]](
-		resolvers.FormResolver,
+		resolvers.FormResolverFill,
 		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*iridiumContext.FormSubmitContext[T], error) {
 			model, err := driver.GetModelFromRequest(r, drivers.NewGormDriver[T](database.DB))
 			if err != nil {
@@ -51,7 +51,7 @@ func RegisterFormResolver[T any]() {
 
 	// Main form render
 	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *iridiumContext.FormSubmitContext[T]](
-		resolvers.FormResolver,
+		resolvers.FormResolverFill,
 		func(ctx *iridiumContext.FormSubmitContext[T], v *FormResolvable[T]) (*FormConcrete, error) {
 			data, err := v.DataCallback(ctx)
 			lifecycleManager := NewFormLifecycleManager(
