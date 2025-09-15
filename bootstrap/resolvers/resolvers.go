@@ -25,6 +25,11 @@ const (
 	FormResolverLive     = "form::resolver:live"
 	FormResolverAction   = "form::resolver:action"
 
+	// FormLifeCycleManager
+	FormLifecycleResolverNormal = "form::resolver:normal"
+	FormLifecycleResolverLive   = "form::resolver:live"
+	FormLifecycleResolverAction = "form::resolver:action"
+
 	// Widgets
 	WidgetResolver      = "widget::resolver"
 	TableWidgetResolver = "widget::resolver:table"

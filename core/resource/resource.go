@@ -113,7 +113,7 @@ func (r *BaseResource[T]) Pages(pages ...panel.IPanelPageResolvable) *BaseResour
 	return r
 }
 
-func (r *BaseResource[T]) NewResourceFormPage(name string, operation enum.FormOperation, slug string, resolveSlug func(r *http.Request) (string, error), action func(ctx *context.FormSubmitContext[T], data url.Values), dataCallback func(ctx *context.FormSubmitContext[T]) url.Values) *form2.FormPage[T] {
+func (r *BaseResource[T]) NewResourceFormPage(name string, operation enum.FormOperation, slug string, resolveSlug func(r *http.Request) (string, error), action func(ctx *context.FormSubmitContext[T], data url.Values) error, dataCallback func(ctx *context.FormSubmitContext[T]) (url.Values, error)) *form2.FormPage[T] {
 	formCopy := r.form.Copy()
 	for _, f := range formCopy.FieldsArr {
 		f.ISetFormRoute(resolveSlug)
@@ -131,8 +131,7 @@ func (r *BaseResource[T]) NewResourceFormPage(name string, operation enum.FormOp
 			},
 		},
 		Form: *form.NewConcreteForm[T](r.slug + "/" + name).
-			SetLifeCycleManager(r.form.FormLifeCycleManager).
-			SetFields(formCopy.FieldsArr...).
+			SetFormDefinition(r.form).
 			SetActionCallback(action).
 			SetDataCallback(dataCallback).
 			SetResolveSlug(resolveSlug).
