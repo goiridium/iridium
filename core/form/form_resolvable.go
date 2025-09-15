@@ -1,6 +1,7 @@
 package form
 
 import (
+	"errors"
 	"net/http"
 	"net/url"
 	"strings"
@@ -25,7 +26,7 @@ type FormResolvable[T any] struct {
 	ResolveSlug          func(r *http.Request) (string, error)
 }
 
-func (cf *FormResolvable[T]) ResolveRR(model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation) []field.IField {
+func (cf *FormResolvable[T]) ResolveRR(model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation) (field.FormResolutionResult, error) {
 	cf.FormLifeCycleManager.Data = data
 	cf.FormLifeCycleManager.FieldCtxBuilder = tree.CreateContext(
 		model, w, req, data, operation, options.NewIgnoreAllFieldValidation(),
@@ -34,17 +35,17 @@ func (cf *FormResolvable[T]) ResolveRR(model *T, w http.ResponseWriter, req *htt
 	err := cf.FormLifeCycleManager.RunFillLifecycle()
 	if err != nil {
 		logger.Assert("Failed to resolve fields: %s", err.Error())
-		return []field.IField{}
+		return field.FormResolutionResult{}, errors.New("Failed to resolve fields")
 	}
 	treeCtx := &tree.TreeRootContext[T]{
 		Context:        context.NewContext(req, w),
 		ContextFactory: cf.FormLifeCycleManager.FieldCtxBuilder,
 	}
-	return cf.Form.Schema.ResolveTree(treeCtx)
+	return cf.Form.Schema.ResolveTree(treeCtx), nil
 
 }
 
-func (cf *FormResolvable[T]) HandleLiveRequest(changedFieldName string, model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation) []field.IField {
+func (cf *FormResolvable[T]) HandleLiveRequest(changedFieldName string, model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation) (field.FormResolutionResult, error) {
 	cf.FormLifeCycleManager.Data = data
 	cf.FormLifeCycleManager.FieldCtxBuilder = tree.CreateContext(
 		model, w, req, cf.FormLifeCycleManager.Data, operation, options.NewCustomFieldValidation(changedFieldName),
@@ -57,16 +58,16 @@ func (cf *FormResolvable[T]) HandleLiveRequest(changedFieldName string, model *T
 	err := cf.FormLifeCycleManager.HandleStateUpdate(changedFieldName)
 	if err != nil {
 		logger.Assert("Failed to resolve fields after live request: %s", err.Error())
-		return []field.IField{}
+		return field.FormResolutionResult{}, errors.New("Failed to resolve fields")
 	}
 	treeCtx := &tree.TreeRootContext[T]{
 		Context:        context.NewContext(req, w),
 		ContextFactory: cf.FormLifeCycleManager.FieldCtxBuilder,
 	}
-	return cf.Form.Schema.ResolveTree(treeCtx)
+	return cf.Form.Schema.ResolveTree(treeCtx), nil
 }
 
-func (cf *FormResolvable[T]) HandleActionRequest(model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation) ([]field.IField, bool) {
+func (cf *FormResolvable[T]) HandleActionRequest(model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation) (field.FormResolutionResult, error) {
 	cf.FormLifeCycleManager.Data = data
 	cf.FormLifeCycleManager.FieldCtxBuilder = tree.CreateContext(
 		model, w, req, data, operation, options.NewIncludeAllFieldValidation(),
@@ -74,17 +75,19 @@ func (cf *FormResolvable[T]) HandleActionRequest(model *T, w http.ResponseWriter
 	cf.FormLifeCycleManager.FormCtx = context.NewFormSubmitContext[T](req, w, model, operation)
 
 	err := cf.FormLifeCycleManager.RunBeforeActionLifecycle()
-	fields, passed := cf.Form.ResolveAndValidate(model, w, req, cf.FormLifeCycleManager.Data, operation)
-	if !passed {
-		return fields, false
+	result := cf.Form.Resolve(
+		model, w, req, cf.FormLifeCycleManager.Data, operation, options.NewIncludeAllFieldValidation(),
+	)
+	if !result.AllValidationPassed {
+		return result, nil
 	}
 	err = cf.FormLifeCycleManager.RunAfterActionLifecycle()
 	if err != nil {
 		logger.Assert("Failed to resolve fields after action request: %s", err.Error())
-		return fields, false
+		return result, errors.New("Failed to resolve fields")
 	}
 
-	return fields, true
+	return result, nil
 }
 
 func (cf *FormResolvable[T]) SetFields(fields ...field.IFormFieldResolvable[T]) *FormResolvable[T] {

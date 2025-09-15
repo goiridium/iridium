@@ -35,7 +35,6 @@ type IFormFieldLayoutResolvable[T any] interface {
 }
 
 // Concrete
-
 type IField interface {
 	Component() templ.Component
 	GetColumnSpan() map[string]int
@@ -60,4 +59,9 @@ type IFormField interface {
 // Other
 type ICopiableField[T any] interface {
 	Copy() IFormFieldResolvable[T]
+}
+
+type FormResolutionResult struct {
+	Fields              []IField
+	AllValidationPassed bool
 }

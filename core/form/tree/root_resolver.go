@@ -7,16 +7,22 @@ import (
 )
 
 func RegisterRootResolver[T any]() {
-	bootstrap.RegisterContextResolver[*FormRoot[T], []field.IField, *TreeRootContext[T]](
+	bootstrap.RegisterContextResolver[*FormRoot[T], field.FormResolutionResult, *TreeRootContext[T]](
 		resolvers.FormTreeRootResolver,
-		func(ctx *TreeRootContext[T], v *FormRoot[T]) ([]field.IField, error) {
+		func(ctx *TreeRootContext[T], v *FormRoot[T]) (field.FormResolutionResult, error) {
 			var resolvedFields []field.IField
+			allPassedValidation := true
 			for _, childNode := range v.Root.SubFields.Values() {
 				fctx := ctx.ContextFactory(childNode)
-				resolved := childNode.Resolve(fctx)
+				resolved, passedValidation := childNode.Resolve(fctx)
 				resolvedFields = append(resolvedFields, resolved)
+				allPassedValidation = allPassedValidation && passedValidation
 			}
-			return resolvedFields, nil
+			result := field.FormResolutionResult{
+				Fields:              resolvedFields,
+				AllValidationPassed: allPassedValidation,
+			}
+			return result, nil
 		},
 	)
 }

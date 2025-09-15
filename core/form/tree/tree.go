@@ -31,7 +31,7 @@ func (f *FormTree[T]) GetFlatSchema() map[string]field.IFormFieldResolvable[T] {
 	return f.Schema.FlattenedPaths()
 }
 
-func (f *FormTree[T]) Resolve(model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation, fieldValidation *options.FieldValidation) []field.IField {
+func (f *FormTree[T]) Resolve(model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation, fieldValidation *options.FieldValidation) field.FormResolutionResult {
 	ctx := &TreeRootContext[T]{
 		Context:        context.NewContext(req, w),
 		ContextFactory: CreateContext(model, w, req, data, operation, fieldValidation),
@@ -136,18 +136,4 @@ func CreateContext[T any](model *T, w http.ResponseWriter, req *http.Request, da
 	}
 
 	return ctxFactory
-}
-
-func (f *FormTree[T]) Validate(model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation) bool {
-	return f.Schema.Validate(
-		CreateContext(model, w, req, data, operation, options.NewIncludeAllFieldValidation()),
-	)
-}
-
-// Todo - this requires reparsing the form twice. This can be fixed to be a single pass through instead of two.
-
-func (f *FormTree[T]) ResolveAndValidate(model *T, w http.ResponseWriter, req *http.Request, data url.Values, operation enum.FormOperation) ([]field.IField, bool) {
-	fields := f.Resolve(model, w, req, data, operation, options.NewIncludeAllFieldValidation())
-	valid := f.Validate(model, w, req, data, operation)
-	return fields, valid
 }
