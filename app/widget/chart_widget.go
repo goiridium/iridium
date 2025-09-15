@@ -7,6 +7,6 @@ import (
 
 func NewChart() *chart.ChartWidgetResolvable[*context.WidgetContext] {
 	return chart.NewResolvableChartWidget[*context.WidgetContext]("joe").
-		SetName("My Chart").
+		SetName("Chart").
 		SetType("line")
 }
