@@ -6,7 +6,11 @@ import (
 	"github.com/asosick/iridium/core/context"
 )
 
-type IActionComponent[Context context.CustomContext] interface {
+type Renderable[Context context.CustomContext] interface {
 	ResolveToComponent(ctx Context) templ.Component
+}
+
+type IActionComponent[Context context.CustomContext] interface {
+	Renderable[Context]
 	ISetAttributes(map[string]any)
 }

@@ -15,6 +15,7 @@ type TextResolvable[Context context.CustomContext] struct {
 	PrefixIconObj  util.Resolvable[Context, *icon.Icon]
 	TextStr        util.Resolvable[Context, string]
 	PostfixIconObj util.Resolvable[Context, *icon.Icon]
+	AttributesMap  util.Resolvable[Context, map[string]any]
 }
 
 func NewTextResolvable[Context context.CustomContext](text string) *TextResolvable[Context] {
@@ -35,4 +36,8 @@ func (t *TextResolvable[Context]) ResolveToComponent(ctx Context) templ.Componen
 	return bootstrap.MustResolveComponentFromResolvableWithContext[*TextResolvable[Context], *TextConcrete, Context](
 		ctx, resolvers.TextResolver, views.TextFieldSet, t,
 	)
+}
+
+func (t *TextResolvable[Context]) ISetAttributes(attributes map[string]any) {
+	util.SetFieldValue(&t.AttributesMap, attributes)
 }
