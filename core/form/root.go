@@ -1,8 +1,6 @@
 package form
 
 import (
-	"github.com/asosick/iridium/bootstrap"
-	"github.com/asosick/iridium/bootstrap/resolvers"
 	"github.com/asosick/iridium/core/collections"
 	"github.com/asosick/iridium/core/field"
 )
@@ -73,12 +71,4 @@ func (ft *FormRoot[T]) FlattenNodes() map[string]*FormNode[T] {
 	}
 	walk(ft.Root)
 	return flat
-}
-
-// Will resolve all the fields apart of the tree into a list of renderable fields.
-
-func (ft *FormRoot[T]) ResolveTree(ctx *TreeRootContext[T]) field.FormResolutionResult {
-	return bootstrap.MustResolveConcreteWithContext[*FormRoot[T], field.FormResolutionResult, *TreeRootContext[T]](
-		ctx, resolvers.FormTreeRootResolver, ft,
-	)
 }

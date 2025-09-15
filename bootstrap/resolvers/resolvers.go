@@ -20,7 +20,7 @@ const (
 
 	// Form
 	FormTreeRootResolver = "form::resolver:tree:root"
-	FormResolver         = "form::resolver:form"
+	FormResolverFill     = "form::resolver:form"
 	FormValidator        = "form::resolver:validator"
 	FormResolverLive     = "form::resolver:live"
 	FormResolverAction   = "form::resolver:action"

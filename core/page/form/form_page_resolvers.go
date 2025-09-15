@@ -26,7 +26,7 @@ func RegisterFormPageResolver[T any]() {
 			// Resolve the form concrete via the registry (uses its own FormSubmitContext)
 			formInstance := *bootstrap.MustResolveConcreteWithRequest[*coreForm.FormResolvable[T], *coreForm.FormConcrete, *context.FormSubmitContext[T]](
 				panelCtx.Writer, panelCtx.Request,
-				resolvers.FormResolver, &v.Form,
+				resolvers.FormResolverFill, &v.Form,
 			)
 
 			// Resolve the panel container via the page resolver (uses the panel context)

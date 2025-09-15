@@ -10,8 +10,6 @@ import (
 )
 
 type FormResolvable[T any] struct {
-	// FormLifeCycleManager tree.FormLifecycleManager[T]
-	// Fields      []field.IFormFieldResolvable[T]
 	FormDefinition FormDefinition[T]
 	Operation      enum.FormOperation
 	Route          string
