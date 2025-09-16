@@ -12,7 +12,7 @@ package app
 // }
 //
 // func NewLoginPage() page.ExternalPage {
-// 	form := Form("login").SetFields(
+// 	form := Form("login").SchemaArr(
 // 		Input("Email").Required().Live(),
 // 		Input("Password").Required(),
 // 		Input("Remember Me"),

@@ -10,6 +10,7 @@ import (
 
 type FormConcrete struct {
 	FieldsArr         []field.IField
+	ColumnsInt        int
 	SubmitRouteStr    string
 	SubmitVisibleBool bool
 }

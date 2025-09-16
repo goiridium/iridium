@@ -29,7 +29,9 @@ func NewBaseFieldConcrete(name string) *BaseFieldConcrete {
 
 func (bf *BaseFieldConcrete) GetColumnSpan() map[string]int {
 	if bf.ColumnSpanMap == nil {
-		return map[string]int{}
+		return map[string]int{
+			"xs": 1,
+		}
 	}
 	return bf.ColumnSpanMap
 }

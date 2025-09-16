@@ -1,31 +1,37 @@
 package form
 
 import "github.com/asosick/iridium/core/context/ctxkeys"
+import "github.com/asosick/iridium/core/field/util"
+import "fmt"
 
 templ (cf *Form) Component() {
-	{{
-	var panelPath string
-	if ctx.Value(ctxkeys.PanelPath) != nil {
-		panelPath = ctx.Value(ctxkeys.PanelPath).(string)
-	}
-	}}
-	<form
-		class="form grid gap-6"
-		hx-post={ panelPath + cf.SubmitRouteStr + "/form/action" }
-		hx-target="form"
-		hx-swap="outerHTML"
-	>
-		<div class="grid grid-cols-2 gap-2">
-			for _, component := range cf.FieldsArr {
-				<div class="col-span-1">
-					@component.Component()
-				</div>
-			}
-		</div>
-		if cf.SubmitVisibleBool {
-			<div class="flex justify-end">
-				<button type="submit" class="btn-sm">Submit</button>
-			</div>
-		}
-	</form>
+    {{
+    var panelPath string
+    if ctx.Value(ctxkeys.PanelPath) != nil {
+       panelPath = ctx.Value(ctxkeys.PanelPath).(string)
+    }
+
+    // Get form columns, default to 12 if not set
+    formColumns := cf.ColumnsInt
+    if formColumns <= 0 || formColumns > 12 {
+        formColumns = 12
+    }
+    }}
+    <form
+      data-form
+      class={ fmt.Sprintf("grid %s", util.BuildFormGridClass(formColumns)) }
+      hx-post={ panelPath + cf.SubmitRouteStr + "/form/action" }
+      hx-target="form"
+      hx-swap="outerHTML"
+    >
+      for _, component := range cf.FieldsArr {
+        <div
+          data-form-field
+          { util.BuildColumnSpanAttrs(component.GetColumnSpan(), formColumns)... }
+        >
+          @component.Component()
+        </div>
+      }
+    </form>
 }
+

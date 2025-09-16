@@ -9,6 +9,7 @@ import (
 
 type FormDefinition[T any] struct {
 	FieldsArr      []field.IFormFieldResolvable[T]
+	ColumnsInt     int
 	FormHooks      FormLifecycleHooks[T]
 	ActionCallback func(ctx *context.FormSubmitContext[T], data url.Values) error
 	DataCallback   func(ctx *context.FormSubmitContext[T]) (url.Values, error)
@@ -26,6 +27,11 @@ func (fd *FormDefinition[T]) GetFields() []field.IFormFieldResolvable[T] {
 
 func (fd *FormDefinition[T]) Schema(fields ...field.IFormFieldResolvable[T]) *FormDefinition[T] {
 	fd.FieldsArr = fields
+	return fd
+}
+
+func (fd *FormDefinition[T]) Columns(columns int) *FormDefinition[T] {
+	fd.ColumnsInt = columns
 	return fd
 }
 
@@ -79,7 +85,10 @@ func (fd *FormDefinition[T]) Copy() *FormDefinition[T] {
 
 	// Todo - implement copy
 	return &FormDefinition[T]{
-		FieldsArr: fields,
-		FormHooks: fd.FormHooks,
+		FieldsArr:      fields,
+		FormHooks:      fd.FormHooks,
+		ColumnsInt:     fd.ColumnsInt,
+		ActionCallback: fd.ActionCallback,
+		DataCallback:   fd.DataCallback,
 	}
 }

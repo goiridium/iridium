@@ -36,26 +36,29 @@ func doOnceForType[T any](fn func()) {
 }
 
 // RegisterUserType
-// We need to register all the components for a given type once
-// Based on what the user provides as the underlying struct for a resource.
+// We need to register all resolvers for our components
+// based on what the user provides as the underlying struct for a resource.
 func RegisterUserType[T any]() {
 
 	doOnceForType[T](
 		func() {
-			// Fields
+			// SchemaArr
 			components.RegisterSelectResolvers[T]()
 			components.RegisterInput[T]()
 			components.RegisterButtonResolvers[T]()
 			components.RegisterButtonResolvers[T]()
 
 			// Other
-			layout.RegisterGridResolvers[T]()
 			field.RegisterBaseFormFieldLayoutResolvers[T]()
 			field.RegisterBaseFormField[T]()
 			field.RegisterBaseFieldResolver[T]()
 			typed.RegisterTableResolvers[T]()
 			form.RegisterFormResolver[T]()
 			action.RegisterActionResolvers[T]()
+
+			// Layouts
+			layout.RegisterSectionResolvers[T]()
+			layout.RegisterGridResolvers[T]()
 
 			// Forms
 			form2.RegisterFormPageResolver[T]()

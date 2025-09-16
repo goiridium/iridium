@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/asosick/iridium/bootstrap"
+	"github.com/asosick/iridium/bootstrap/resolvers"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/field"
 	"github.com/asosick/iridium/core/util"
@@ -47,19 +48,24 @@ func NewSectionResolvable[T any](name string) *SectionResolvable[T] {
 	}
 }
 
-func (rg *SectionResolvable[T]) SetFields(fields ...field.IFormFieldResolvable[T]) *SectionResolvable[T] {
-	rg.Fields = fields
+func (rg *SectionResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T]) *SectionResolvable[T] {
+	rg.SchemaArr = fields
 	return rg
 }
 
-func (rg *SectionResolvable[T]) SetFixedColumns(columns int) *SectionResolvable[T] {
-	rg.BaseFormFieldLayoutResolvable.Columns = util.Resolvable[*context.FieldContext[T], map[string]int]{StaticValue: map[string]int{"xs": columns}, IsStatic: true}
+func (rg *SectionResolvable[T]) SchemaColumns(columns int) *SectionResolvable[T] {
+	util.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, map[string]int{"xs": columns})
+	return rg
+}
+
+func (rg *SectionResolvable[T]) ColumnsFixed(columns int) *SectionResolvable[T] {
+	util.SetFieldValue(&rg.ColumnSpanMap, map[string]int{"xs": columns})
 	return rg
 }
 
 // Interface Setters
 func (rg *SectionResolvable[T]) ISetFormRoute(fn func(r *http.Request) (string, error)) {
-	for _, field := range rg.Fields {
+	for _, field := range rg.SchemaArr {
 		field.ISetFormRoute(fn)
 	}
 }
@@ -77,6 +83,6 @@ func (rg *SectionResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 
 func (rg *SectionResolvable[T]) Resolve(ctx *context.FieldContext[T]) field.IFormField {
 	return bootstrap.MustResolveConcreteWithContext[*SectionResolvable[T], *SectionConcrete, *context.FieldContext[T]](
-		ctx, "section_resolver", rg,
+		ctx, resolvers.SectionResolver, rg,
 	)
 }

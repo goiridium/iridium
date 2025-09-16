@@ -11,7 +11,7 @@ func RegisterBaseFormFieldLayoutResolvers[T any]() {
 		resolvers.BaseFormFieldLayoutResolver,
 		func(ctx *iridiumContext.FieldContext[T], brfl *BaseFormFieldLayoutResolvable[T]) (*BaseFormFieldLayoutConcrete, error) {
 			var fields = make([]IFormField, 0)
-			for _, field := range brfl.Fields {
+			for _, field := range brfl.SchemaArr {
 				cpy := field.Copy()
 				cpy.ISetPrefixKey(brfl.Name)
 
@@ -23,7 +23,7 @@ func RegisterBaseFormFieldLayoutResolvers[T any]() {
 					ctx, resolvers.BaseFormFieldResolver, &brfl.BaseFormFieldResolvable,
 				),
 				Fields:  fields,
-				Columns: brfl.Columns.Get(ctx),
+				Columns: brfl.SchemaColumnsArr.Get(ctx),
 			}, nil
 		},
 	)

@@ -17,6 +17,7 @@ import (
 	"github.com/asosick/iridium/core/driver/database"
 	"github.com/asosick/iridium/core/driver/drivers"
 	"github.com/asosick/iridium/core/field/components"
+	"github.com/asosick/iridium/core/field/layout"
 	"github.com/asosick/iridium/core/logger"
 	"github.com/asosick/iridium/core/notification"
 	"github.com/asosick/iridium/core/rules"
@@ -162,6 +163,7 @@ func userResourceForm() *UserForm {
 		"hi", "hi",
 	)
 	return Form().
+		Columns(4).
 		Schema(
 			// components.NewRadioResolvable[models.User]("joe").SetOptions(*options).AfterStateUpdated(
 			// 	func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
@@ -171,7 +173,7 @@ func userResourceForm() *UserForm {
 			// 		return state, nil
 			// 	},
 			// ).Live().Debounce("0"),
-			// layout.NewSectionResolvable[*context.FieldContext[models.User]]("ccc").SetFields(
+			// layout.NewSectionResolvable[*context.FieldContext[models.User]]("ccc").SchemaArr(
 			// 	FormInput("hello"),
 			// ),
 			FormInput("name").
@@ -269,7 +271,11 @@ func userResourceForm() *UserForm {
 						return state, nil
 					},
 				),
-			FormGrid("personal-info").SetFields(
+			FormInput("aaaaa").DefaultValue("Hello!"),
+			layout.NewSectionResolvable[models.User]("section").Schema(
+				FormInput("name").DefaultValue("Hello!"),
+			).SchemaColumns(2).ColumnsFixed(2),
+			FormGrid("personal-info").Schema(
 				FormInput("name").DefaultValue("Hello!"),
 				FormInput("email").LabelFn(
 					func(ctx FieldContext) string {
@@ -305,7 +311,7 @@ func userResourceForm() *UserForm {
 						return state, nil
 					},
 				).Live(),
-				FormGrid("hi").SetFields(
+				FormGrid("hi").Schema(
 					FormInput("hey"),
 				),
 			).SetFixedColumns(1),

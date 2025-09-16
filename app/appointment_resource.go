@@ -33,7 +33,7 @@ func NewAppointmentResource() AppointmentResource {
 				columns.NewTextColumn[Appointment]("NameStr"),
 			),
 		)
-	// Form(*form.NewForm[Appointment]().Schema(
+	// Form(*form.NewForm[Appointment]().SchemaArr(
 	//	components.NewFormInput[Appointment]("ID"),
 	//	components.NewFormInput[Appointment]("NameStr").Rules(rules.In[Appointment]([]string{"Larry"})),
 	//	components.NewFormInput[Appointment]("City"),
