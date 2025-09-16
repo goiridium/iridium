@@ -5,11 +5,13 @@ import (
 
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/bootstrap/views"
+	"github.com/asosick/iridium/core/action"
 	"github.com/asosick/iridium/core/field"
 )
 
 type FormConcrete struct {
 	FieldsArr         []field.IField
+	FooterActions     []action.IResolvableAction
 	ColumnsInt        int
 	SubmitRouteStr    string
 	SubmitVisibleBool bool
