@@ -17,21 +17,47 @@ templ (cf *Form) Component() {
         formColumns = 12
     }
     }}
-    <form
-      data-form
-      class={ fmt.Sprintf("grid %s", util.BuildFormGridClass(formColumns)) }
-      hx-post={ panelPath + cf.SubmitRouteStr + "/form/action" }
-      hx-target="form"
-      hx-swap="outerHTML"
-    >
-      for _, component := range cf.FieldsArr {
-        <div
-          data-form-field
-          { util.BuildColumnSpanAttrs(component.GetColumnSpan(), formColumns)... }
+    <div class="flex flex-col min-h-full">
+        <form
+          data-form
+          class={ fmt.Sprintf("grid %s gap-x-6 gap-y-4 flex-1", util.BuildFormGridClass(formColumns)) }
+          hx-post={ panelPath + cf.SubmitRouteStr + "/form/action" }
+          hx-target="form"
+          hx-swap="outerHTML"
         >
-          @component.Component()
-        </div>
-      }
-    </form>
-}
+          for _, component := range cf.FieldsArr {
+            <div
+              data-form-field
+              { util.BuildColumnSpanAttrs(component.GetColumnSpan(), formColumns)... }
+            >
+              @component.Component()
+            </div>
+          }
 
+          if cf.SubmitVisibleBool || len(cf.FooterActions) > 0 {
+              <div
+                data-form-field
+                { util.BuildColumnSpanAttrs(map[string]int{"xs": formColumns}, formColumns)... }
+                class="mt-6 pt-4 border-t border-border/50"
+              >
+                  <div class="flex items-center justify-between">
+                      <!-- Left-aligned actions (secondary actions, links, etc.) -->
+                      <div class="flex items-center gap-3">
+
+                      </div>
+
+                      <!-- Right-aligned actions (primary submit, save, etc.) -->
+                      <div class="flex items-center gap-3">
+                          
+                          if cf.SubmitVisibleBool {
+                              <button type="submit" class="btn-primary">
+                                  Submit
+                              </button>
+                          }
+                      </div>
+                  </div>
+              </div>
+          }
+        </form>
+    </div>
+}
