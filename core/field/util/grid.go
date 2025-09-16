@@ -1,32 +1,30 @@
 package util
 
-func BuildFormGridClass(columns int) string {
-	switch columns {
-	case 1:
+import (
+	"fmt"
+	"strconv"
+	"strings"
+)
+
+func BuildGridColsClass(cols map[string]int) string {
+	classParts := make([]string, 0, 5)
+
+	if len(cols) == 0 {
 		return "grid-cols-1"
-	case 2:
-		return "grid-cols-2"
-	case 3:
-		return "grid-cols-3"
-	case 4:
-		return "grid-cols-4"
-	case 5:
-		return "grid-cols-5"
-	case 6:
-		return "grid-cols-6"
-	case 7:
-		return "grid-cols-7"
-	case 8:
-		return "grid-cols-8"
-	case 9:
-		return "grid-cols-9"
-	case 10:
-		return "grid-cols-10"
-	case 11:
-		return "grid-cols-11"
-	case 12:
-		return "grid-cols-12"
-	default:
-		return "grid-cols-12" // Default to 12 if invalid
 	}
+
+	// Base (xs) columns
+	if xs, exists := cols["xs"]; exists && xs > 0 {
+		classParts = append(classParts, "grid-cols-"+strconv.Itoa(xs))
+	}
+
+	// Responsive variants
+	breakpoints := []string{"sm", "md", "lg", "xl"}
+	for _, bp := range breakpoints {
+		if val, exists := cols[bp]; exists && val > 0 {
+			classParts = append(classParts, fmt.Sprintf("%s:grid-cols-%d", bp, val))
+		}
+	}
+
+	return strings.Join(classParts, " ")
 }

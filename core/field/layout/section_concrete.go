@@ -19,8 +19,8 @@ type SectionConcrete struct {
 func NewSectionConcrete() *SectionConcrete {
 	return &SectionConcrete{
 		BaseFormFieldLayoutConcrete: field.BaseFormFieldLayoutConcrete{
-			Fields:  []field.IFormField{},
-			Columns: map[string]int{"xs": 1},
+			Fields:        []field.IFormField{},
+			GridColumnMap: map[string]int{"xs": 1},
 		},
 	}
 }
@@ -44,12 +44,12 @@ func (g *SectionConcrete) GetSchema() []field.IFormField {
 }
 
 func (g *SectionConcrete) FixedColumns(columns int) *SectionConcrete {
-	g.Columns = map[string]int{"xs": columns}
+	g.GridColumnMap = map[string]int{"xs": columns}
 	return g
 }
 
 func (g *SectionConcrete) SetColumns(columns map[string]int) *SectionConcrete {
-	g.Columns = columns
+	g.GridColumnMap = columns
 	return g
 }
 
@@ -58,7 +58,7 @@ func (g *SectionConcrete) GetGridClasses() string {
 	classes = append(classes, "grid gap-4")
 
 	// Add responsive grid column classes
-	for breakpoint, cols := range g.Columns {
+	for breakpoint, cols := range g.GridColumnMap {
 		var prefix string
 		switch breakpoint {
 		case "xs":
