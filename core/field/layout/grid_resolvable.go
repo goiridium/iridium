@@ -48,19 +48,19 @@ func NewGridResolvable[T any](name string) *GridResolvable[T] {
 	}
 }
 
-func (rg *GridResolvable[T]) SetFields(fields ...field.IFormFieldResolvable[T]) *GridResolvable[T] {
-	rg.Fields = fields
+func (rg *GridResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T]) *GridResolvable[T] {
+	rg.SchemaArr = fields
 	return rg
 }
 
 func (rg *GridResolvable[T]) SetFixedColumns(columns int) *GridResolvable[T] {
-	rg.BaseFormFieldLayoutResolvable.Columns = util.Resolvable[*context.FieldContext[T], map[string]int]{StaticValue: map[string]int{"xs": columns}, IsStatic: true}
+	rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr = util.Resolvable[*context.FieldContext[T], map[string]int]{StaticValue: map[string]int{"xs": columns}, IsStatic: true}
 	return rg
 }
 
 // Interface Setters
 func (rg *GridResolvable[T]) ISetFormRoute(fn func(r *http.Request) (string, error)) {
-	for _, field := range rg.Fields {
+	for _, field := range rg.SchemaArr {
 		field.ISetFormRoute(fn)
 	}
 }

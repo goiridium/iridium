@@ -343,7 +343,7 @@ templ (t *Table) Component() {
 			<div class="flex justify-between items-center px-2 py-2 border-b">
 				<div class="flex items-center gap-2">
 					if t.Schema.GetFilterList() != nil {
-						//@NewFilterPopover("filters").SetFilters(t.Schema.GetFilterList()).Component()
+						//@NewFilterPopover("filters").SetFilters(t.SchemaArr.GetFilterList()).Component()
 					}
 					for _, filter := range t.Schema.GetFilterList() {
 						if filter.IsPinned() {

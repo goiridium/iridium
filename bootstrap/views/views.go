@@ -27,7 +27,7 @@ const (
 	ChartWidget = "widget::view:chart"
 	TableWidget = "widget::view:table"
 
-	// Fields
+	// SchemaArr
 	Button         = "field::view:button"
 	Input          = "field::view:input"
 	Radio          = "field::view:radio"

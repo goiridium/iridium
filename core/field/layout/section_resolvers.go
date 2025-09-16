@@ -1,0 +1,21 @@
+package layout
+
+import (
+	"github.com/asosick/iridium/bootstrap"
+	"github.com/asosick/iridium/bootstrap/resolvers"
+	iridiumContext "github.com/asosick/iridium/core/context"
+	"github.com/asosick/iridium/core/field"
+)
+
+func RegisterSectionResolvers[T any]() {
+	bootstrap.RegisterContextResolver[*SectionResolvable[T], *SectionConcrete, *iridiumContext.FieldContext[T]](
+		resolvers.SectionResolver,
+		func(ctx *iridiumContext.FieldContext[T], v *SectionResolvable[T]) (*SectionConcrete, error) {
+			return &SectionConcrete{
+				BaseFormFieldLayoutConcrete: *bootstrap.MustResolveConcreteWithContext[*field.BaseFormFieldLayoutResolvable[T], *field.BaseFormFieldLayoutConcrete, *iridiumContext.FieldContext[T]](
+					ctx, resolvers.BaseFormFieldLayoutResolver, &v.BaseFormFieldLayoutResolvable,
+				),
+			}, nil
+		},
+	)
+}
