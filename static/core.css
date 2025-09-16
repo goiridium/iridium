@@ -123,6 +123,11 @@
     --color-sidebar-ring: var(--sidebar-ring);
 }
 
+/* Always Include */
+@source inline('{sm:,md:,lg:,xl:,}grid-cols-{1,2,3,4,5,6,7,8,9,10,11,12}');
+@source inline('{sm:,md:,lg:,xl:,}col-span-{1,2,3,4,5,6,7,8,9,10,11,12}');
+
+
 @layer base {
     * {
         @apply border-border outline-ring/50;
@@ -1455,88 +1460,9 @@
 /* Generic Grid */
 @layer components {
     [data-grid] {
-        @apply grid grid-cols-4 gap-x-6 gap-y-4; /* 12-column grid for flexibility */
+        @apply grid gap-x-6 gap-y-4;
     }
-
-    /* Default full width */
-    [data-grid] > [data-grid-item] {
-        @apply col-span-12;
-    }
-
-    /* Column spans 1–12 */
-    [data-grid] > [data-grid-item][data-col-span="0"] { @apply col-span-1; }
-    [data-grid] > [data-grid-item][data-col-span="1"] { @apply col-span-1; }
-    [data-grid] > [data-grid-item][data-col-span="2"] { @apply col-span-2; }
-    [data-grid] > [data-grid-item][data-col-span="3"] { @apply col-span-3; }
-    [data-grid] > [data-grid-item][data-col-span="4"] { @apply col-span-4; }
-    [data-grid] > [data-grid-item][data-col-span="5"] { @apply col-span-5; }
-    [data-grid] > [data-grid-item][data-col-span="6"] { @apply col-span-6; }
-    [data-grid] > [data-grid-item][data-col-span="7"] { @apply col-span-7; }
-    [data-grid] > [data-grid-item][data-col-span="8"] { @apply col-span-8; }
-    [data-grid] > [data-grid-item][data-col-span="9"] { @apply col-span-9; }
-    [data-grid] > [data-grid-item][data-col-span="10"] { @apply col-span-10; }
-    [data-grid] > [data-grid-item][data-col-span="11"] { @apply col-span-11; }
-    [data-grid] > [data-grid-item][data-col-span="12"] { @apply col-span-12; }
-
-    /* Responsive variants for small screens */
-    [data-grid] > [data-grid-item][data-col-span-sm="0"] { @apply sm:col-span-1; }
-    [data-grid] > [data-grid-item][data-col-span-sm="1"] { @apply sm:col-span-1; }
-    [data-grid] > [data-grid-item][data-col-span-sm="2"] { @apply sm:col-span-2; }
-    [data-grid] > [data-grid-item][data-col-span-sm="3"] { @apply sm:col-span-3; }
-    [data-grid] > [data-grid-item][data-col-span-sm="4"] { @apply sm:col-span-4; }
-    [data-grid] > [data-grid-item][data-col-span-sm="5"] { @apply sm:col-span-5; }
-    [data-grid] > [data-grid-item][data-col-span-sm="6"] { @apply sm:col-span-6; }
-    [data-grid] > [data-grid-item][data-col-span-sm="7"] { @apply sm:col-span-7; }
-    [data-grid] > [data-grid-item][data-col-span-sm="8"] { @apply sm:col-span-8; }
-    [data-grid] > [data-grid-item][data-col-span-sm="9"] { @apply sm:col-span-9; }
-    [data-grid] > [data-grid-item][data-col-span-sm="10"] { @apply sm:col-span-10; }
-    [data-grid] > [data-grid-item][data-col-span-sm="11"] { @apply sm:col-span-11; }
-    [data-grid] > [data-grid-item][data-col-span-sm="12"] { @apply sm:col-span-12; }
-
-    /* md */
-    [data-grid] > [data-grid-item][data-col-span-md="0"] { @apply md:col-span-1; }
-    [data-grid] > [data-grid-item][data-col-span-md="1"] { @apply md:col-span-1; }
-    [data-grid] > [data-grid-item][data-col-span-md="2"] { @apply md:col-span-2; }
-    [data-grid] > [data-grid-item][data-col-span-md="3"] { @apply md:col-span-3; }
-    [data-grid] > [data-grid-item][data-col-span-md="4"] { @apply md:col-span-4; }
-    [data-grid] > [data-grid-item][data-col-span-md="5"] { @apply md:col-span-5; }
-    [data-grid] > [data-grid-item][data-col-span-md="6"] { @apply md:col-span-6; }
-    [data-grid] > [data-grid-item][data-col-span-md="7"] { @apply md:col-span-7; }
-    [data-grid] > [data-grid-item][data-col-span-md="8"] { @apply md:col-span-8; }
-    [data-grid] > [data-grid-item][data-col-span-md="9"] { @apply md:col-span-9; }
-    [data-grid] > [data-grid-item][data-col-span-md="10"] { @apply md:col-span-10; }
-    [data-grid] > [data-grid-item][data-col-span-md="11"] { @apply md:col-span-11; }
-    [data-grid] > [data-grid-item][data-col-span-md="12"] { @apply md:col-span-12; }
-
-    /* lg */
-    [data-grid] > [data-grid-item][data-col-span-lg="0"] { @apply lg:col-span-1; }
-    [data-grid] > [data-grid-item][data-col-span-lg="1"] { @apply lg:col-span-1; }
-    [data-grid] > [data-grid-item][data-col-span-lg="2"] { @apply lg:col-span-2; }
-    [data-grid] > [data-grid-item][data-col-span-lg="3"] { @apply lg:col-span-3; }
-    [data-grid] > [data-grid-item][data-col-span-lg="4"] { @apply lg:col-span-4; }
-    [data-grid] > [data-grid-item][data-col-span-lg="5"] { @apply lg:col-span-5; }
-    [data-grid] > [data-grid-item][data-col-span-lg="6"] { @apply lg:col-span-6; }
-    [data-grid] > [data-grid-item][data-col-span-lg="7"] { @apply lg:col-span-7; }
-    [data-grid] > [data-grid-item][data-col-span-lg="8"] { @apply lg:col-span-8; }
-    [data-grid] > [data-grid-item][data-col-span-lg="9"] { @apply lg:col-span-9; }
-    [data-grid] > [data-grid-item][data-col-span-lg="10"] { @apply lg:col-span-10; }
-    [data-grid] > [data-grid-item][data-col-span-lg="11"] { @apply lg:col-span-11; }
-    [data-grid] > [data-grid-item][data-col-span-lg="12"] { @apply lg:col-span-12; }
-
-    /* xl */
-    [data-grid] > [data-grid-item][data-col-span-xl="0"] { @apply xl:col-span-1; }
-    [data-grid] > [data-grid-item][data-col-span-xl="1"] { @apply xl:col-span-1; }
-    [data-grid] > [data-grid-item][data-col-span-xl="2"] { @apply xl:col-span-2; }
-    [data-grid] > [data-grid-item][data-col-span-xl="3"] { @apply xl:col-span-3; }
-    [data-grid] > [data-grid-item][data-col-span-xl="4"] { @apply xl:col-span-4; }
-    [data-grid] > [data-grid-item][data-col-span-xl="5"] { @apply xl:col-span-5; }
-    [data-grid] > [data-grid-item][data-col-span-xl="6"] { @apply xl:col-span-6; }
-    [data-grid] > [data-grid-item][data-col-span-xl="7"] { @apply xl:col-span-7; }
-    [data-grid] > [data-grid-item][data-col-span-xl="8"] { @apply xl:col-span-8; }
-    [data-grid] > [data-grid-item][data-col-span-xl="9"] { @apply xl:col-span-9; }
-    [data-grid] > [data-grid-item][data-col-span-xl="10"] { @apply xl:col-span-10; }
-    [data-grid] > [data-grid-item][data-col-span-xl="11"] { @apply xl:col-span-11; }
-    [data-grid] > [data-grid-item][data-col-span-xl="12"] { @apply xl:col-span-12; }}
+}
 
 
 /* Section */

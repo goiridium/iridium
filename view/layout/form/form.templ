@@ -6,58 +6,99 @@ import "fmt"
 
 templ (cf *Form) Component() {
     {{
-    var panelPath string
-    if ctx.Value(ctxkeys.PanelPath) != nil {
-       panelPath = ctx.Value(ctxkeys.PanelPath).(string)
-    }
+        var panelPath string
+        if ctx.Value(ctxkeys.PanelPath) != nil {
+           panelPath = ctx.Value(ctxkeys.PanelPath).(string)
+        }
 
-    // Get form columns, default to 12 if not set
-    formColumns := cf.ColumnsInt
-    if formColumns <= 0 || formColumns > 12 {
-        formColumns = 12
-    }
     }}
-    <div class="flex flex-col min-h-full">
-        <form
-          data-grid
-          class={ fmt.Sprintf("grid %s gap-x-6 gap-y-4 flex-1", util.BuildFormGridClass(formColumns)) }
-          hx-post={ panelPath + cf.SubmitRouteStr + "/form/action" }
-          hx-target="form"
-          hx-swap="outerHTML"
+    <form
+      class={ fmt.Sprintf("grid %s ", util.BuildGridColsClass(cf.GridColumnsMap)) }
+      hx-post={ panelPath + cf.SubmitRouteStr + "/form/action" }
+      hx-target="form"
+      hx-swap="outerHTML"
+    >
+      for _, component := range cf.FieldsArr {
+        <div
+          { util.BuildColumnSpanAttrs(component.GetColumnSpan())... }
         >
-          for _, component := range cf.FieldsArr {
-            <div
-               data-grid-item
-              { util.BuildColumnSpanAttrs(component.GetColumnSpan(), formColumns)... }
-            >
-              @component.Component()
-            </div>
-          }
+          @component.Component()
+        </div>
+      }
 
-          if cf.SubmitVisibleBool || len(cf.FooterActions) > 0 {
-              <div
-                data-grid-item
-                { util.BuildColumnSpanAttrs(map[string]int{"xs": formColumns}, formColumns)... }
-                class="mt-6 pt-4 border-t border-border/50"
-              >
-                  <div class="flex items-center justify-between">
-                      <!-- Left-aligned actions (secondary actions, links, etc.) -->
-                      <div class="flex items-center gap-3">
+      if cf.SubmitVisibleBool || len(cf.FooterActions) > 0 {
+          <div
+            { util.BuildColumnSpanAttrs(map[string]int{"xs": 12})... }
+            class="mt-6 pt-4 border-t border-border/50"
+          >
+              <div class="flex items-center justify-between">
+                  <!-- Left-aligned actions (secondary actions, links, etc.) -->
+                  <div class="flex items-center gap-3">
 
-                      </div>
-
-                      <!-- Right-aligned actions (primary submit, save, etc.) -->
-                      <div class="flex items-center gap-3">
-
-                          if cf.SubmitVisibleBool {
-                              <button type="submit" class="btn-primary">
-                                  Submit
-                              </button>
-                          }
-                      </div>
                   </div>
+
+                  <!-- Right-aligned actions (primary submit, save, etc.) -->
+                  <div class="flex items-center gap-3">
+
+                      if cf.SubmitVisibleBool {
+                          <button type="submit" class="btn-primary">
+                              Submit
+                          </button>
+                      }
+                  </div>package form
+
+                        import "github.com/asosick/iridium/core/context/ctxkeys"
+                        import "github.com/asosick/iridium/core/field/util"
+                        import "fmt"
+
+                        templ (cf *Form) Component() {
+                            {{
+                                var panelPath string
+                                if ctx.Value(ctxkeys.PanelPath) != nil {
+                                   panelPath = ctx.Value(ctxkeys.PanelPath).(string)
+                                }
+
+                            }}
+                            <form
+                              class={ fmt.Sprintf("grid %s grid-flow-row", util.BuildGridColsClass(cf.GridColumnsMap)) }
+                              hx-post={ panelPath + cf.SubmitRouteStr + "/form/action" }
+                              hx-target="form"
+                              hx-swap="outerHTML"
+                            >
+                              for _, component := range cf.FieldsArr {
+                                <div
+                                  { util.BuildColumnSpanAttrs(component.GetColumnSpan())... }
+                                >
+                                  @component.Component()
+                                </div>
+                              }
+
+                              if cf.SubmitVisibleBool || len(cf.FooterActions) > 0 {
+                                  <div
+                                    class="mt-6 pt-4 border-t border-border/50 grid-cols-12"
+                                  >
+                                      <div class="flex items-center justify-between">
+                                          <!-- Left-aligned actions (secondary actions, links, etc.) -->
+                                          <div class="flex items-center gap-3">
+
+                                          </div>
+
+                                          <!-- Right-aligned actions (primary submit, save, etc.) -->
+                                          <div class="flex items-center gap-3">
+
+                                              if cf.SubmitVisibleBool {
+                                                  <button type="submit" class="btn-primary">
+                                                      Submit
+                                                  </button>
+                                              }
+                                          </div>
+                                      </div>
+                                  </div>
+                              }
+                            </form>
+                        }
               </div>
-          }
-        </form>
-    </div>
+          </div>
+      }
+    </form>
 }

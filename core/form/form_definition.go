@@ -9,7 +9,7 @@ import (
 
 type FormDefinition[T any] struct {
 	FieldsArr      []field.IFormFieldResolvable[T]
-	ColumnsInt     int
+	GridColumnsMap map[string]int
 	FormHooks      FormLifecycleHooks[T]
 	ActionCallback func(ctx *context.FormSubmitContext[T], data url.Values) error
 	DataCallback   func(ctx *context.FormSubmitContext[T]) (url.Values, error)
@@ -30,8 +30,13 @@ func (fd *FormDefinition[T]) Schema(fields ...field.IFormFieldResolvable[T]) *Fo
 	return fd
 }
 
-func (fd *FormDefinition[T]) Columns(columns int) *FormDefinition[T] {
-	fd.ColumnsInt = columns
+func (fd *FormDefinition[T]) Columns(columns map[string]int) *FormDefinition[T] {
+	fd.GridColumnsMap = columns
+	return fd
+}
+
+func (fd *FormDefinition[T]) FixedColumn(column int) *FormDefinition[T] {
+	fd.GridColumnsMap = map[string]int{"xs": column}
 	return fd
 }
 
@@ -87,7 +92,7 @@ func (fd *FormDefinition[T]) Copy() *FormDefinition[T] {
 	return &FormDefinition[T]{
 		FieldsArr:      fields,
 		FormHooks:      fd.FormHooks,
-		ColumnsInt:     fd.ColumnsInt,
+		GridColumnsMap: fd.GridColumnsMap,
 		ActionCallback: fd.ActionCallback,
 		DataCallback:   fd.DataCallback,
 	}

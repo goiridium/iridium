@@ -163,7 +163,7 @@ func userResourceForm() *UserForm {
 		"hi", "hi",
 	)
 	return Form().
-		Columns(4).
+		FixedColumn(4).
 		Schema(
 			// components.NewRadioResolvable[models.User]("joe").SetOptions(*options).AfterStateUpdated(
 			// 	func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {

@@ -73,7 +73,7 @@ func RegisterFormResolver[T any]() {
 				FieldsArr:         result.Fields,
 				SubmitRouteStr:    submitRoute,
 				SubmitVisibleBool: submitVisible,
-				ColumnsInt:        v.FormDefinition.ColumnsInt,
+				GridColumnsMap:    v.FormDefinition.GridColumnsMap,
 			}, nil
 		},
 	)
@@ -110,7 +110,7 @@ func RegisterFormResolver[T any]() {
 				FieldsArr:         results.Fields,
 				SubmitRouteStr:    submitRoute,
 				SubmitVisibleBool: submitVisible,
-				ColumnsInt:        v.FormDefinition.ColumnsInt,
+				GridColumnsMap:    v.FormDefinition.GridColumnsMap,
 			}, nil
 		},
 	)
@@ -144,7 +144,7 @@ func RegisterFormResolver[T any]() {
 					FieldsArr:         results.Fields,
 					SubmitRouteStr:    submitRoute,
 					SubmitVisibleBool: submitVisible,
-					ColumnsInt:        v.FormDefinition.ColumnsInt,
+					GridColumnsMap:    v.FormDefinition.GridColumnsMap,
 				}
 				return concrete.Component(), nil
 			}
