@@ -19,7 +19,7 @@ templ (cf *Form) Component() {
     }}
     <div class="flex flex-col min-h-full">
         <form
-          data-form
+          data-grid
           class={ fmt.Sprintf("grid %s gap-x-6 gap-y-4 flex-1", util.BuildFormGridClass(formColumns)) }
           hx-post={ panelPath + cf.SubmitRouteStr + "/form/action" }
           hx-target="form"
@@ -27,7 +27,7 @@ templ (cf *Form) Component() {
         >
           for _, component := range cf.FieldsArr {
             <div
-              data-form-field
+               data-grid-item
               { util.BuildColumnSpanAttrs(component.GetColumnSpan(), formColumns)... }
             >
               @component.Component()
@@ -36,7 +36,7 @@ templ (cf *Form) Component() {
 
           if cf.SubmitVisibleBool || len(cf.FooterActions) > 0 {
               <div
-                data-form-field
+                data-grid-item
                 { util.BuildColumnSpanAttrs(map[string]int{"xs": formColumns}, formColumns)... }
                 class="mt-6 pt-4 border-t border-border/50"
               >
@@ -48,7 +48,7 @@ templ (cf *Form) Component() {
 
                       <!-- Right-aligned actions (primary submit, save, etc.) -->
                       <div class="flex items-center gap-3">
-                          
+
                           if cf.SubmitVisibleBool {
                               <button type="submit" class="btn-primary">
                                   Submit
