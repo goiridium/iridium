@@ -31,26 +31,6 @@ func NewInputResolvable[T any](name string) *InputResolvable[T] {
 	}
 }
 
-// Form hooks
-func (i *InputResolvable[T]) AfterStateHydrated(fn func(state []string, ctx *context.FieldContext[T]) ([]string, error)) *InputResolvable[T] {
-	i.AfterStateHydratedFn = fn
-	return i
-
-}
-
-func (i *InputResolvable[T]) GetAfterStateHydrated() func(state []string, ctx *context.FieldContext[T]) ([]string, error) {
-	return i.AfterStateHydratedFn
-}
-
-func (i *InputResolvable[T]) AfterStateUpdated(fn func(state []string, ctx *context.FieldContext[T]) ([]string, error)) *InputResolvable[T] {
-	i.AfterStateUpdatedFn = fn
-	return i
-}
-
-func (i *InputResolvable[T]) GetAfterStateUpdated() func(state []string, ctx *context.FieldContext[T]) ([]string, error) {
-	return i.AfterStateUpdatedFn
-}
-
 // Setters
 func (i *InputResolvable[T]) Label(label string) *InputResolvable[T] {
 	util.SetFieldValue(&i.LabelStr, label)
@@ -153,6 +133,26 @@ func (i *InputResolvable[T]) Required() *InputResolvable[T] {
 	return i
 }
 
+// Form hooks
+func (i *InputResolvable[T]) AfterStateHydrated(fn func(state []string, ctx *context.FieldContext[T]) ([]string, error)) *InputResolvable[T] {
+	i.AfterStateHydratedFn = fn
+	return i
+
+}
+
+func (i *InputResolvable[T]) GetAfterStateHydrated() func(state []string, ctx *context.FieldContext[T]) ([]string, error) {
+	return i.AfterStateHydratedFn
+}
+
+func (i *InputResolvable[T]) AfterStateUpdated(fn func(state []string, ctx *context.FieldContext[T]) ([]string, error)) *InputResolvable[T] {
+	i.AfterStateUpdatedFn = fn
+	return i
+}
+
+func (i *InputResolvable[T]) GetAfterStateUpdated() func(state []string, ctx *context.FieldContext[T]) ([]string, error) {
+	return i.AfterStateUpdatedFn
+}
+
 // Interface Setters
 
 func (i *InputResolvable[T]) ISetDefaultValue(value []string) {
@@ -166,8 +166,6 @@ func (i *InputResolvable[T]) ISetDisabled(value bool) {
 func (i *InputResolvable[T]) ISetPrefixKey(value string) {
 	i.Name = value + "+" + i.Name
 }
-
-// Getters
 
 // Copy
 func (i *InputResolvable[T]) Resolve(ctx *context.FieldContext[T]) field.IFormField {

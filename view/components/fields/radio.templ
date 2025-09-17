@@ -22,7 +22,7 @@ templ (r *Radio) Component() {
 	<div class="flex flex-col gap-3">
 		<label>{ r.LabelStr }</label>
 		<fieldset class="grid gap-3" id={ r.NameStr } name={ r.NameStr } { r.AttributesMap... }>
-			for _, option := range r.Options.Items() {
+			for _, option := range r.OptionsArr.Items() {
 				<label class="label">
 					<input
 						type="radio"

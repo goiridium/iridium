@@ -165,7 +165,7 @@ func userResourceForm() *UserForm {
 	return Form().
 		FixedColumn(4).
 		Schema(
-			// components.NewRadioResolvable[models.User]("joe").SetOptions(*options).AfterStateUpdated(
+			// components.NewRadioResolvable[models.User]("joe").Options(*options).AfterStateUpdated(
 			// 	func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
 			// 		if len(state) > 0 {
 			// 			// ctx.Set("name", state[0])
@@ -274,7 +274,7 @@ func userResourceForm() *UserForm {
 			FormInput("aaaaa").DefaultValue("Hello!"),
 			layout.NewSectionResolvable[models.User]("section").Schema(
 				FormInput("name").DefaultValue("Hello!"),
-			).SchemaColumns(2).ColumnsFixed(2),
+			).SchemaColumns(2).ColumnsFixed(4),
 			FormGrid("personal-info").Schema(
 				FormInput("name").DefaultValue("Hello!"),
 				FormInput("email").LabelFn(

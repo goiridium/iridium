@@ -1,5 +1,7 @@
 package collections
 
+import "encoding/json"
+
 type OrderedMap[K comparable, V any] struct {
 	keys   []K
 	values map[K]V
@@ -67,4 +69,45 @@ func (om *OrderedMap[K, V]) Delete(key K) {
 // Len returns the number of items in the map.
 func (om *OrderedMap[K, V]) Len() int {
 	return len(om.keys)
+}
+
+// DeepCopy creates a deep copy of the OrderedMap.
+// For primitive types, this performs a shallow copy which is sufficient.
+// For complex types (structs, slices, maps), this uses JSON marshaling
+// to ensure a true deep copy. If JSON marshaling fails, it falls back
+// to a shallow copy.
+func (om *OrderedMap[K, V]) DeepCopy() *OrderedMap[K, V] {
+	newOM := NewOrderedMap[K, V]()
+
+	// Copy keys slice
+	newOM.keys = make([]K, len(om.keys))
+	copy(newOM.keys, om.keys)
+
+	// Deep copy values
+	for k, v := range om.values {
+		newOM.values[k] = deepCopyValue(v)
+	}
+
+	return newOM
+}
+
+// deepCopyValue attempts to create a deep copy of a value using JSON marshaling.
+// If marshaling fails (e.g., for types with unexported fields or channels),
+// it returns the original value (shallow copy).
+func deepCopyValue[V any](v V) V {
+	// Try JSON marshaling for deep copy
+	data, err := json.Marshal(v)
+	if err != nil {
+		// If marshaling fails, return original (shallow copy)
+		return v
+	}
+
+	var copied V
+	err = json.Unmarshal(data, &copied)
+	if err != nil {
+		// If unmarshaling fails, return original (shallow copy)
+		return v
+	}
+
+	return copied
 }

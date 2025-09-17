@@ -28,7 +28,7 @@ func NewFilter(name string) *filter.Filter {
 func NewSelectFilter(name string) *filter.Filter {
 	// return &filter.Filter{
 	// 	Field: fields.NewSelect(name).
-	// 		Options(
+	// 		OptionsArr(
 	// 			map[string]string{
 	// 				"joe":   "Joe",
 	// 				"larry": "Larry",

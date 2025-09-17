@@ -1,69 +1,94 @@
 package components
 
-//
-// import (
-// 	"github.com/a-h/templ"
-//
-// 	"github.com/asosick/iridium/core/collections"
-// 	"github.com/asosick/iridium/core/context"
-// 	"github.com/asosick/iridium/core/field"
-// 	"github.com/asosick/iridium/core/util"
-// )
-//
-// type RadioResolvable[M any, context *context.FieldContext[T].FieldContext[M]] struct {
-// 	field.BaseFormFieldResolvable[M, context.FieldContext[M]]
-// 	Options          util.Resolvable[T.FieldContext[M], collections.OrderedMap[string, string]]
-// 	OptionAttributes util.Resolvable[T.FieldContext[M], map[string]templ.Attributes]
-// }
-//
-// func (r *RadioResolvable[M, Context]) AfterStateUpdated(fn func(state []string, ctx *context.FieldContext[M]) ([]string, error)) *RadioResolvable[M, Context] {
-// 	r.AfterStateUpdatedFn = fn
-// 	return r
-// }
-//
-// func (r *RadioResolvable[M, Context]) Live() *RadioResolvable[M, Context] {
-// 	r.LiveBool = util.Resolvable[T.FieldContext[M], bool]{StaticValue: true}
-// 	return r
-// }
-//
-// func (r *RadioResolvable[M, Context]) GetAfterStateHydrated() func(state []string, ctx *context.FieldContext[M]) ([]string, error) {
-// 	return r.AfterStateHydratedFn
-// }
-//
-// func (r *RadioResolvable[M, Context]) GetAfterStateUpdated() func(state []string, ctx *context.FieldContext[M]) ([]string, error) {
-// 	return r.AfterStateUpdatedFn
-// }
-//
-// func (r *RadioResolvable[M, Context]) Copy() field.IFormFieldResolvable[T.FieldContext[M]] {
-// 	return &RadioResolvable[M, context.FieldContext[M]]{
-// 		BaseFormFieldResolvable: r.BaseFormFieldResolvable.Copy(),
-// 		Options:                 r.Options,
-// 		OptionAttributes:        r.OptionAttributes,
-// 	}
-// }
-//
-// func NewRadioResolvable[M any](name string) *RadioResolvable[M, context.FieldContext[M]] {
-// 	return &RadioResolvable[M, context.FieldContext[M]]{
-// 		BaseFormFieldResolvable: *field.NewBaseFormFieldResolvable[M, context.FieldContext[M]](name),
-// 		Options:                 util.Resolvable[T.FieldContext[M], collections.OrderedMap[string, string]]{StaticValue: collections.OrderedMap[string, string]{}},
-// 		OptionAttributes:        util.Resolvable[T.FieldContext[M], map[string]templ.Attributes]{},
-// 	}
-// }
-//
-// func (r *RadioResolvable[M, Context]) Resolve(ctx *context.FieldContext[M]) field.IFormField {
-// 	return &RadioConcrete{
-// 		BaseFormFieldConcrete: r.BaseFormFieldResolvable.Resolve(ctx),
-// 		Options:               r.Options.Get(ctx),
-// 		OptionAttributes:      r.OptionAttributes.Get(ctx),
-// 	}
-// }
-//
-// func (r *RadioResolvable[M, Context]) SetOptions(options collections.OrderedMap[string, string]) *RadioResolvable[M, Context] {
-// 	r.Options = util.Resolvable[T.FieldContext[M], collections.OrderedMap[string, string]]{StaticValue: options}
-// 	return r
-// }
-//
-// func (r *RadioResolvable[M, Context]) Debounce(debounce string) *RadioResolvable[M, Context] {
-// 	r.DebounceStr = util.Resolvable[T.FieldContext[M], string]{StaticValue: debounce}
-// 	return r
-// }
+import (
+	"github.com/a-h/templ"
+
+	"github.com/asosick/iridium/bootstrap"
+	"github.com/asosick/iridium/bootstrap/resolvers"
+	"github.com/asosick/iridium/core/collections"
+	"github.com/asosick/iridium/core/context"
+	"github.com/asosick/iridium/core/field"
+	"github.com/asosick/iridium/core/util"
+)
+
+type RadioResolvable[T any] struct {
+	field.BaseFormFieldResolvable[T]
+	OptionsArr       util.Resolvable[*context.FieldContext[T], collections.OrderedMap[string, string]]
+	OptionAttributes util.Resolvable[*context.FieldContext[T], map[string]templ.Attributes]
+}
+
+func NewRadioResolvable[T any](name string) *RadioResolvable[T] {
+	return &RadioResolvable[T]{
+		BaseFormFieldResolvable: *field.NewBaseFormFieldResolvable[T](name),
+		OptionsArr:              util.Resolvable[*context.FieldContext[T], collections.OrderedMap[string, string]]{StaticValue: collections.OrderedMap[string, string]{}},
+		OptionAttributes:        util.Resolvable[*context.FieldContext[T], map[string]templ.Attributes]{},
+	}
+}
+
+// Setters
+
+func (r *RadioResolvable[T]) Options(options collections.OrderedMap[string, string]) *RadioResolvable[T] {
+	util.SetFieldValue(&r.OptionsArr, options)
+	return r
+}
+
+func (r *RadioResolvable[T]) OptionsFn(fn func(ctx *context.FieldContext[T]) collections.OrderedMap[string, string]) *RadioResolvable[T] {
+	util.SetFieldValue(&r.OptionsArr, fn)
+	return r
+}
+
+func (r *RadioResolvable[T]) Live() *RadioResolvable[T] {
+	r.LiveBool = util.Resolvable[*context.FieldContext[T], bool]{StaticValue: true}
+	return r
+}
+
+func (r *RadioResolvable[T]) LiveFn(fn func(ctx *context.FieldContext[T]) bool) *RadioResolvable[T] {
+	util.SetFieldValue(&r.LiveBool, fn)
+	return r
+}
+
+func (r *RadioResolvable[T]) Debounce(debounce string) *RadioResolvable[T] {
+	util.SetFieldValue(&r.DebounceStr, debounce)
+	return r
+}
+
+func (r *RadioResolvable[T]) DebounceFn(fn func(ctx *context.FieldContext[T]) string) *RadioResolvable[T] {
+	util.SetFieldValue(&r.DebounceStr, fn)
+	return r
+}
+
+// State hooks
+
+func (r *RadioResolvable[T]) AfterStateUpdated(fn func(state []string, ctx *context.FieldContext[T]) ([]string, error)) *RadioResolvable[T] {
+	r.AfterStateUpdatedFn = fn
+	return r
+}
+
+func (r *RadioResolvable[T]) GetAfterStateHydrated() func(state []string, ctx *context.FieldContext[T]) ([]string, error) {
+	return r.AfterStateHydratedFn
+}
+
+func (r *RadioResolvable[T]) GetAfterStateUpdated() func(state []string, ctx *context.FieldContext[T]) ([]string, error) {
+	return r.AfterStateUpdatedFn
+}
+
+func (r *RadioResolvable[T]) Copy() field.IFormFieldResolvable[T] {
+	var options util.Resolvable[*context.FieldContext[T], collections.OrderedMap[string, string]]
+	if r.OptionsArr.IsStatic {
+		options = util.Resolvable[*context.FieldContext[T], collections.OrderedMap[string, string]]{StaticValue: *r.OptionsArr.StaticValue.DeepCopy(), IsStatic: true}
+	} else {
+		options = r.OptionsArr
+	}
+
+	return &RadioResolvable[T]{
+		BaseFormFieldResolvable: r.BaseFormFieldResolvable.Copy(),
+		OptionsArr:              options,
+		OptionAttributes:        r.OptionAttributes,
+	}
+}
+
+func (r *RadioResolvable[T]) Resolve(ctx *context.FieldContext[T]) field.IFormField {
+	return bootstrap.MustResolveConcreteWithContext[*RadioResolvable[T], *RadioConcrete, *context.FieldContext[T]](
+		ctx, resolvers.RadioResolver, r,
+	)
+}
