@@ -20,14 +20,13 @@ templ (cpw *CRUDPageWrapper) Component() {
 					}
 				</div>
 			</header>
-			<section class="grid grid-cols-1 lg:grid-cols-1 gap-4 mt-8">
+			<section>
 				<div class="flex flex-col gap-4">
 					for _, w := range cpw.HeaderWidgetsArr {
 						@w.Component()
 					}
 				</div>
 				{ children... }
-				<div class="flex flex-col gap-4"></div>
 			</section>
 		</div>
 	</div>
