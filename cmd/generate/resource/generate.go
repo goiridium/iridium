@@ -311,6 +311,10 @@ func FormSelect(name string) *components.SelectResolvable[{{.QualifiedTypeName}}
 	return components.NewSelectResolvable[{{.QualifiedTypeName}}](name)
 }
 
+func FormTextArea(name string) *components.TextAreaResolvable[{{.QualifiedTypeName}}] {
+	return components.NewTextAreaResolvable[{{.QualifiedTypeName}}](name)
+}
+
 // Form Layouts
 
 func FormGrid(name string) *layout.GridResolvable[{{.QualifiedTypeName}}] {
