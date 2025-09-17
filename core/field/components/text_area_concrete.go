@@ -6,24 +6,27 @@ import (
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/bootstrap/views"
 	"github.com/asosick/iridium/core/field"
-	"github.com/asosick/iridium/core/util"
 )
 
 type TextAreaConcrete struct {
 	field.BaseFormFieldConcrete
+	Resizeable bool
 }
 
-func NewTextAreaConcrete() *TextAreaConcrete {
+func (cr *TextAreaConcrete) GetDebounceRate() string {
+	return cr.CDebounce
+}
+
+func NewTextAreaConcrete(name string) *TextAreaConcrete {
 	return &TextAreaConcrete{
 		BaseFormFieldConcrete: field.BaseFormFieldConcrete{
 			BaseFieldConcrete: field.BaseFieldConcrete{
-				NameStr: "date-time",
+				NameStr: name,
 			},
 		},
 	}
 }
 
-// Setters
 func (cr *TextAreaConcrete) Component() templ.Component {
-	return util.UnwrapComponent(bootstrap.ResolveTypedView(views.TextArea, cr))
+	return bootstrap.MustResolveTypedView(views.TextArea, cr)
 }
