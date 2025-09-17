@@ -131,7 +131,6 @@ func processFile(filename, typeName, sourceFile string) error {
 	"github.com/asosick/iridium/core/resource"
 	"github.com/asosick/iridium/core/table"
 	"github.com/asosick/iridium/view/components/columns"
-	"github.com/asosick/iridium/bootstrap/typed"
 	"github.com/asosick/iridium/core/field/components"
 	"github.com/asosick/iridium/core/field/layout"
 	"github.com/asosick/iridium/core/table/filter"
@@ -155,7 +154,6 @@ func processFile(filename, typeName, sourceFile string) error {
 	"github.com/asosick/iridium/core/resource"
 	"github.com/asosick/iridium/core/table"
 	"github.com/asosick/iridium/view/components/columns"
-	"github.com/asosick/iridium/bootstrap/typed"
 	"github.com/asosick/iridium/core/field/components"
 	"github.com/asosick/iridium/core/field/layout"
 	"github.com/asosick/iridium/core/table/filter"
@@ -289,48 +287,71 @@ func generateResourceAliases(w *strings.Builder, localTypeName, qualifiedTypeNam
 
 const aliasesTemplate = `// {{.TypeName}} resource type aliases
 // Types
-type {{.TypeName}}Resource = resource.Resource[{{.QualifiedTypeName}}]
-type {{.TypeName}}Table = table.ResolvableTable[{{.QualifiedTypeName}}]
-type {{.TypeName}}Form = form.ResolvableForm[{{.QualifiedTypeName}}]
+type {{.TypeName}}Resource = resource.IResource[{{.QualifiedTypeName}}]
+type {{.TypeName}}Table = table.TableResolvable[{{.QualifiedTypeName}}]
+type {{.TypeName}}Form = form.FormDefinition[{{.QualifiedTypeName}}]
 
 // Context
-type FieldContext = context.FieldContext[{{.QualifiedTypeName}}]
-type RecordActionContext = context.RecordActionContext[{{.QualifiedTypeName}}]
-type ActionContext = context.ActionContext
-type TableCellContext = context.TableCellContext[{{.QualifiedTypeName}}, string]
+type FieldContext = *context.FieldContext[{{.QualifiedTypeName}}]
+type RecordActionContext = *context.RecordActionContext[{{.QualifiedTypeName}}]
+type ActionContext = *context.ActionContext
+type TableCellContext = *context.TableCellContext[{{.QualifiedTypeName}}, string]
 
-// Helper constructors
-func TextColumn(name string) *columns.ResolvableTextColumn[{{.QualifiedTypeName}}] {
-	return columns.NewTextColumn[{{.QualifiedTypeName}}](name)
+// Form Fields
+
+func FormInput(name string) *components.InputResolvable[{{.QualifiedTypeName}}] {
+	return components.NewInputResolvable[{{.QualifiedTypeName}}](name)
 }
 
-func FormInput(name string) *components.ResolvableInput[{{.QualifiedTypeName}}, context.FieldContext[{{.QualifiedTypeName}}]] {
-	return components.NewFormInput[{{.QualifiedTypeName}}](name)
+func FormRadio(name string) *components.RadioResolvable[{{.QualifiedTypeName}}] {
+	return components.NewRadioResolvable[{{.QualifiedTypeName}}](name)
 }
 
-func FormGrid(name string) *layout.ResolvableGrid[{{.QualifiedTypeName}}, context.FieldContext[{{.QualifiedTypeName}}]] {
-	return layout.NewFormGrid[{{.QualifiedTypeName}}](name)
+func FormSelect(name string) *components.SelectResolvable[{{.QualifiedTypeName}}] {
+	return components.NewSelectResolvable[{{.QualifiedTypeName}}](name)
 }
 
-func RecordAction(name string) *action.ResolvableAction[context.RecordActionContext[{{.QualifiedTypeName}}]] {
+// Form Layouts
+
+func FormGrid(name string) *layout.GridResolvable[{{.QualifiedTypeName}}] {
+	return layout.NewGridResolvable[{{.QualifiedTypeName}}](name)
+}
+
+func FormSection(name string) *layout.SectionResolvable[{{.QualifiedTypeName}}] {
+	return layout.NewSectionResolvable[{{.QualifiedTypeName}}](name)
+}
+
+// Actions
+
+func RecordAction(name string) *action.ActionResolvable[*context.RecordActionContext[{{.QualifiedTypeName}}]] {
 	return action.NewRecordAction[{{.QualifiedTypeName}}](name)
 }
 
-func Action(name string) *action.ResolvableAction[context.ActionContext] {
+func Action(name string) *action.ActionResolvable[*context.ActionContext] {
 	return action.NewAction(name)
 }
+
+// Constructs
 
 func Resource(name string) *resource.BaseResource[{{.QualifiedTypeName}}] {
 	return resource.NewResource[{{.QualifiedTypeName}}](name)
 }
 
-func Table(route string) *table.ResolvableTable[{{.QualifiedTypeName}}] {
+func Table(route string) *table.TableResolvable[{{.QualifiedTypeName}}] {
 	return table.NewTable[{{.QualifiedTypeName}}](route)
 }
 
-func Form() *form.ResolvableForm[{{.QualifiedTypeName}}] {
+func Form() *form.FormDefinition[{{.QualifiedTypeName}}] {
 	return form.NewForm[{{.QualifiedTypeName}}]()
 }
+
+// Table Columns
+
+func TextColumn(name string) *columns.ResolvableTextColumn[{{.QualifiedTypeName}}] {
+	return columns.NewTextColumn[{{.QualifiedTypeName}}](name)
+}
+
+// Filters
 
 func Filter(name string) *filter.Filter {
 	return filters.NewFilter(name)

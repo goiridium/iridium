@@ -17,7 +17,6 @@ import (
 	"github.com/asosick/iridium/core/driver/database"
 	"github.com/asosick/iridium/core/driver/drivers"
 	"github.com/asosick/iridium/core/field/components"
-	"github.com/asosick/iridium/core/field/layout"
 	"github.com/asosick/iridium/core/logger"
 	"github.com/asosick/iridium/core/notification"
 	"github.com/asosick/iridium/core/rules"
@@ -208,7 +207,7 @@ func userResourceForm() *UserForm {
 						return []string{val}, nil
 					},
 				),
-			components.NewSelectResolvable[models.User]("joe").OptionsFn(
+			FormSelect("joe").OptionsFn(
 				func(ctx *context.FieldContext[models.User]) map[string]string {
 					var users []models.User
 					// Get first 100 users
@@ -272,7 +271,7 @@ func userResourceForm() *UserForm {
 					},
 				),
 			FormInput("aaaaa").DefaultValue("Hello!"),
-			layout.NewSectionResolvable[models.User]("section").Schema(
+			FormSection("section").Schema(
 				FormInput("name").DefaultValue("Hello!"),
 			).SchemaColumns(2).ColumnsFixed(4),
 			FormGrid("personal-info").Schema(
