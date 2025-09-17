@@ -167,6 +167,25 @@
     }
 }
 
+/* Form */
+@layer components {
+    .form {
+        @apply grid gap-4 pt-5;
+    }
+
+    [data-form-footer] {
+        @apply mt-6 pt-4 border-t border-border/50;
+    }
+
+    [data-form-footer-actions] {
+        @apply flex items-center justify-between;
+    }
+
+    [data-form-footer-action-group] {
+        @apply flex items-center gap-3;
+    }
+}
+
 /* Alert */
 @layer components {
     .alert,
