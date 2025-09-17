@@ -259,7 +259,6 @@ func userResourceForm() *UserForm {
 						val, err := ctx.Get("name")
 						if err != nil {
 							return state, nil
-							// panic("FAILURE")
 						}
 						return []string{val}, nil
 					},
