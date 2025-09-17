@@ -79,7 +79,6 @@ func (r *RadioResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 	} else {
 		options = r.OptionsArr
 	}
-
 	return &RadioResolvable[T]{
 		BaseFormFieldResolvable: r.BaseFormFieldResolvable.Copy(),
 		OptionsArr:              options,

@@ -13,6 +13,8 @@ func RegisterRadio[T any]() {
 		func(ctx *iridiumContext.FieldContext[T], i *RadioResolvable[T]) (*RadioConcrete, error) {
 			radioConcrete := &RadioConcrete{
 				BaseFormFieldConcrete: *i.BaseFormFieldResolvable.Resolve(ctx),
+				OptionsArr:            i.OptionsArr.Get(ctx),
+				OptionAttributes:      i.OptionAttributes.Get(ctx),
 			}
 			radioConcrete.AttributesMap = attributes.GenerateLiveFieldAttributes(&i.BaseFormFieldResolvable, ctx)
 			return radioConcrete, nil

@@ -4,7 +4,6 @@ import (
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/bootstrap/resolvers"
 	"github.com/asosick/iridium/core/context"
-	"github.com/asosick/iridium/core/logger"
 	"github.com/asosick/iridium/core/util"
 )
 
@@ -38,9 +37,6 @@ func (brfl *BaseFormFieldLayoutResolvable[T]) Copy() *BaseFormFieldLayoutResolva
 		fields = append(fields, field.Copy())
 	}
 
-	logger.Warn("%v", brfl.ColumnSpanMap)
-	logger.Warn("%v", brfl.SchemaColumnsArr)
-
 	var newColumns util.Resolvable[*context.FieldContext[T], map[string]int]
 	if brfl.SchemaColumnsArr.IsStatic {
 		// Deep copy the map if it exists
@@ -63,7 +59,6 @@ func (brfl *BaseFormFieldLayoutResolvable[T]) Copy() *BaseFormFieldLayoutResolva
 			IsStatic: false,
 		}
 	}
-	logger.Debug("copied values %v", newColumns)
 
 	return &BaseFormFieldLayoutResolvable[T]{
 		BaseFormFieldResolvable: brfl.BaseFormFieldResolvable.Copy(),
