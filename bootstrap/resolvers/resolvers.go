@@ -9,6 +9,7 @@ const (
 	InputResolver               = "field::resolver:input"
 	RadioResolver               = "field::resolver:radio"
 	TextAreaResolver            = "field::resolver:text-area"
+	SwitchResolver              = "field::resolver:switch"
 	DateSelectorResolver        = "field::resolver:data-selector"
 	SelectResolver              = "field::resolver:select"
 

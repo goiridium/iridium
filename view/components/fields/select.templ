@@ -55,7 +55,7 @@ templ (s *Select) Component() {
 }
 
 templ nativeSelect(s *Select) {
-    <select class="select" name={ s.NameStr } {s.AttributesMap...}>
+    <select class="select" name={ s.NameStr } disabled?={ s.IsDisabled() } {s.AttributesMap...}>
         <optgroup label={ s.NameStr }>
             for key, value := range s.OptionsArr {
                 <option value={ key }>{ value }</option>
@@ -123,6 +123,7 @@ templ staticSelect(s *Select) {
             aria-haspopup="listbox"
             :aria-expanded="open"
             aria-controls={ id + "-listbox" }
+            disabled?={ s.IsDisabled() }
             @click.stop="open = !open"
             x-ref="trigger"
         >

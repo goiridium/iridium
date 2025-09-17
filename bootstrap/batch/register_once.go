@@ -47,6 +47,7 @@ func RegisterUserType[T any]() {
 			components.RegisterRadio[T]()
 			components.RegisterButtonResolvers[T]()
 			components.RegisterTextArea[T]()
+			components.RegisterSwitch[T]()
 
 			// Other
 			field.RegisterBaseFormFieldLayoutResolvers[T]()

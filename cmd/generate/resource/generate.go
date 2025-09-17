@@ -315,6 +315,10 @@ func FormTextArea(name string) *components.TextAreaResolvable[{{.QualifiedTypeNa
 	return components.NewTextAreaResolvable[{{.QualifiedTypeName}}](name)
 }
 
+func FormSwitch(name string) *components.SwitchResolvable[{{.QualifiedTypeName}}] {
+	return components.NewSwitchResolvable[{{.QualifiedTypeName}}](name)
+}
+
 // Form Layouts
 
 func FormGrid(name string) *layout.GridResolvable[{{.QualifiedTypeName}}] {
