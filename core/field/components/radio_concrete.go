@@ -7,7 +7,6 @@ import (
 	"github.com/asosick/iridium/bootstrap/views"
 	"github.com/asosick/iridium/core/collections"
 	"github.com/asosick/iridium/core/field"
-	"github.com/asosick/iridium/core/util"
 )
 
 type RadioConcrete struct {
@@ -43,5 +42,5 @@ func (cr *RadioConcrete) SetOptionAttributes(attributes map[string]templ.Attribu
 }
 
 func (cr *RadioConcrete) Component() templ.Component {
-	return util.UnwrapComponent(bootstrap.ResolveTypedView(views.Radio, cr))
+	return bootstrap.MustResolveTypedView(views.Radio, cr)
 }

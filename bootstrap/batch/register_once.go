@@ -42,10 +42,10 @@ func RegisterUserType[T any]() {
 
 	doOnceForType[T](
 		func() {
-			// SchemaArr
+			// Fields
 			components.RegisterSelectResolvers[T]()
 			components.RegisterInput[T]()
-			components.RegisterButtonResolvers[T]()
+			components.RegisterRadio[T]()
 			components.RegisterButtonResolvers[T]()
 
 			// Other
