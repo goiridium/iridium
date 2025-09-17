@@ -211,22 +211,26 @@ func (flm *FormLifecycleManager[T]) RunValidationLifecycle() (field.FormResoluti
 func (flm *FormLifecycleManager[T]) RunActionLifecycle() (field.FormResolutionResult, error) {
 	results, err := flm.RunValidationLifecycle()
 	if err != nil {
-		panic("Failed validation lifecycle!")
+		logger.Assert("Failed validation lifecycle!")
+		return results, err
 	}
 	if !results.AllValidationPassed {
-		panic("Validation did not pass for action lifecycle")
+		return results, err
 	}
 	err = flm.RunBeforeActionLifecycle()
 	if err != nil {
-		panic("Before Action Lifecycle failed!")
+		logger.Assert("Before Action Lifecycle failed!")
+		return results, err
 	}
 	err = flm.ActionCallback(flm.FormCtx, flm.Data)
 	if err != nil {
-		panic("Failed action callback for form!")
+		logger.Assert("Failed action callback for form!")
+		return results, err
 	}
 	err = flm.RunAfterActionLifecycle()
 	if err != nil {
-		panic("Failed After Action Lifecycle")
+		logger.Assert("Failed After Action Lifecycle")
+		return results, err
 	}
 	return results, err
 }
