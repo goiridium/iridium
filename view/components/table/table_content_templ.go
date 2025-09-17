@@ -9,11 +9,11 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 import "github.com/asosick/iridium/core/driver"
-import "github.com/asosick/iridium/view/components/fields"
 import "strconv"
 import "fmt"
 import "github.com/asosick/iridium-icons/icon/icons"
 import "github.com/asosick/iridium/core/context/helper"
+import "github.com/asosick/iridium/core/field/components"
 
 func (t *Table) TableContent() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
@@ -63,10 +63,10 @@ func (t *Table) TableContent() templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = fields.NewSwitch("id").
-				SetLabel("").
-				SetCheckBox(true).
-				SetAttributes(map[string]any{
+			templ_7745c5c3_Err = components.NewSwitchConcrete("id").
+				Label("").
+				CheckBox().
+				Attributes(map[string]any{
 					"@change":  "toggleSelectAllVisibleRows()",
 					":checked": "isAllVisibleRowsSelected()",
 				}).
@@ -281,10 +281,10 @@ func (t *Table) TableRowContent(row driver.ListQueryResultRow, index int) templ.
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = fields.NewSwitch("id").
-				SetLabel("").
-				SetCheckBox(true).
-				SetAttributes(map[string]any{
+			templ_7745c5c3_Err = components.NewSwitchConcrete("switch").
+				Label("").
+				CheckBox().
+				Attributes(map[string]any{
 					":checked": "isRowSelected('" + row.ID + "')",
 					"@change":  "toggleRowSelection('" + row.ID + "')",
 				}).

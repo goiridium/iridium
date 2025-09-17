@@ -175,6 +175,12 @@ func userResourceForm() *UserForm {
 			// layout.NewSectionResolvable[*context.FieldContext[models.User]]("ccc").SchemaArr(
 			// 	FormInput("hello"),
 			// ),
+			FormSwitch("switch").Live().AfterStateUpdated(
+				func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
+					ctx.Set("name", state[0])
+					return state, nil
+				},
+			),
 			FormTextArea("text-area").Live().AfterStateUpdated(
 				func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
 					ctx.Set("name", state[0])

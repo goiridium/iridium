@@ -1,11 +1,11 @@
 package table
 
 import "github.com/asosick/iridium/core/driver"
-import "github.com/asosick/iridium/view/components/fields"
 import "strconv"
 import "fmt"
 import "github.com/asosick/iridium-icons/icon/icons"
 import "github.com/asosick/iridium/core/context/helper"
+import "github.com/asosick/iridium/core/field/components"
 
 templ (t *Table) TableContent() {
 	<div id="table-content" class={ t.getTableStyles() } x-init="clearRowIds();" x-data="{loading : false}">
@@ -15,10 +15,10 @@ templ (t *Table) TableContent() {
 					<tr>
 						if t.Schema.HasABulkAction() {
 							<th @click.stop class="w-6">
-								@fields.NewSwitch("id").
-									SetLabel("").
-									SetCheckBox(true).
-									SetAttributes(map[string]any{
+								@components.NewSwitchConcrete("id").
+									Label("").
+									CheckBox().
+									Attributes(map[string]any{
 										"@change":  "toggleSelectAllVisibleRows()",
 										":checked": "isAllVisibleRowsSelected()",
 									}).
@@ -86,10 +86,10 @@ func (t *Table) getTableStyles() string {
 templ (t *Table) TableRowContent(row driver.ListQueryResultRow, index int) {
 	if t.Schema.HasABulkAction() {
 		<td @click.stop>
-			@fields.NewSwitch("id").
-				SetLabel("").
-				SetCheckBox(true).
-				SetAttributes(map[string]any{
+			@components.NewSwitchConcrete("switch").
+				Label("").
+				CheckBox().
+				Attributes(map[string]any{
 					":checked": "isRowSelected('" + row.ID + "')",
 					"@change":  "toggleRowSelection('" + row.ID + "')",
 				}).

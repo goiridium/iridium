@@ -32,6 +32,7 @@ const (
 	Input          = "field::view:input"
 	Radio          = "field::view:radio"
 	Select         = "field::view:select"
+	Switch         = "field::view:switch"
 	DateTimePicker = "field::view:datetime-picker"
 	TextArea       = "field::view:textarea"
 

@@ -27,9 +27,14 @@ func fieldViews() {
 			return viewComponents.NewSelect(*u).Component(), nil
 		},
 	)
-	bootstrap.RegisterNamedView[components.RadioConcrete](
-		views.Radio, func(u components.RadioConcrete) (templ.Component, error) {
-			return viewComponents.NewRadio(u).Component(), nil
+	bootstrap.RegisterNamedView[*components.SwitchConcrete](
+		views.Switch, func(u *components.SwitchConcrete) (templ.Component, error) {
+			return viewComponents.NewSwitch(*u).Component(), nil
+		},
+	)
+	bootstrap.RegisterNamedView[*components.RadioConcrete](
+		views.Radio, func(u *components.RadioConcrete) (templ.Component, error) {
+			return viewComponents.NewRadio(*u).Component(), nil
 		},
 	)
 	bootstrap.RegisterNamedView[components.DateTimeConcrete](
