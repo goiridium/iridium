@@ -13,7 +13,7 @@ func NewTextArea(c components.TextAreaConcrete) *TextArea {
 }
 
 templ (ta *TextArea) Component() {
-	<textarea id={ta.NameStr} name={ta.NameStr} class="textarea" placeholder="TypeStr your message here" {ta.AttributesMap...}>
+	<textarea id={ta.NameStr} name={ta.NameStr} class="textarea" placeholder={ta.PlaceholderStr} {ta.AttributesMap...}>
         if len(ta.ValueArr) > 0 {
             {ta.ValueArr[0]}
         }

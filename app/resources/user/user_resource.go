@@ -180,7 +180,7 @@ func userResourceForm() *UserForm {
 					ctx.Set("name", state[0])
 					return state, nil
 				},
-			),
+			).Placeholder("Hey there, write a message"),
 			FormInput("name").
 				LabelFn(
 					func(ctx FieldContext) string {
