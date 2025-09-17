@@ -1,6 +1,6 @@
 package attributes
 
-func LiveSectionFieldAttributes(route string, debounceMs string) map[string]any {
+func LiveSelectFieldAttributes(route string, debounceMs string) map[string]any {
 	if debounceMs == "" {
 		debounceMs = "500"
 	}

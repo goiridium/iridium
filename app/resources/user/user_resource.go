@@ -2,6 +2,7 @@
 package user
 
 import (
+	"fmt"
 	"net/url"
 	"strings"
 
@@ -177,7 +178,12 @@ func userResourceForm() *UserForm {
 			// ),
 			FormSwitch("switch").Live().AfterStateUpdated(
 				func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
-					ctx.Set("name", state[0])
+					var checked bool
+					if len(state) > 0 {
+						checked = true
+					}
+					ctx.Set("name", fmt.Sprintf("%v", checked))
+
 					return state, nil
 				},
 			),

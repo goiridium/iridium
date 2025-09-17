@@ -60,7 +60,7 @@ func generateSectionAttributes[T any](bf *SelectResolvable[T], context *iridiumC
 		}
 		url := panelStr + path + "/form/live"
 
-		att = util.MergeMaps(att, attributes.LiveSectionFieldAttributes(url, bf.DebounceStr.Get(context)))
+		att = util.MergeMaps(att, attributes.LiveSelectFieldAttributes(url, bf.DebounceStr.Get(context)))
 	}
 	return att
 }
