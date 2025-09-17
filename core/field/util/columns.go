@@ -4,16 +4,12 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
-
-	"github.com/a-h/templ"
 )
 
 // DefaultSpan Default to full width of the form if no xs is specified
 const DefaultSpan = 1
 
-func BuildColumnSpanAttrs(spans map[string]int) templ.Attributes {
-	attrs := templ.Attributes{}
-
+func BuildColumnSpanAttrs(spans map[string]int) string {
 	classParts := make([]string, 0, 5)
 
 	// Base (xs) span
@@ -31,6 +27,5 @@ func BuildColumnSpanAttrs(spans map[string]int) templ.Attributes {
 		}
 	}
 
-	attrs["class"] = strings.Join(classParts, " ")
-	return attrs
+	return strings.Join(classParts, " ")
 }

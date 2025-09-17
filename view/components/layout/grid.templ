@@ -2,7 +2,6 @@ package layout
 
 import "github.com/asosick/iridium/core/field/layout"
 import "github.com/asosick/iridium/core/field/util"
-import "fmt"
 
 type Grid struct {
 	layout.GridConcrete
@@ -16,13 +15,12 @@ func NewGrid(u layout.GridConcrete) *Grid {
 
 templ (g *Grid) Component() {
 	<div
-      data-grid
-          class={ fmt.Sprintf("grid %s gap-x-6 gap-y-4 flex-1", util.BuildGridColsClass(g.GridColumnMap)) }
+	  data-grid
+      class={ util.BuildGridColsClass(g.GridColumnMap)}
 	>
 		for _, field := range g.GetSchema() {
 			<div
-               data-grid-item
-              { util.BuildColumnSpanAttrs(field.GetColumnSpan())... }
+              class={ util.BuildColumnSpanAttrs(field.GetColumnSpan()) }
 			>
 				@field.Component()
 			</div>
