@@ -15,7 +15,7 @@ func RegisterSwitch[T any]() {
 				BaseFormFieldConcrete: *i.BaseFormFieldResolvable.Resolve(ctx),
 				CheckBoxBool:          i.CheckBoxBool.Get(ctx),
 			}
-			switchConcrete.AttributesMap = attributes.GenerateLiveFieldAttributes(&i.BaseFormFieldResolvable, ctx)
+			switchConcrete.AttributesMap = attributes.GenerateLiveToggleFieldAttributes(&i.BaseFormFieldResolvable, ctx)
 			return switchConcrete, nil
 		},
 	)

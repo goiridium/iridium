@@ -2,8 +2,6 @@ package fields
 
 import "github.com/asosick/iridium/core/field/components"
 
-
-
 type Switch struct{
     components.SwitchConcrete
 }
@@ -12,19 +10,26 @@ func NewSwitch(u components.SwitchConcrete) *Switch {
     return &Switch{
         SwitchConcrete: u,
     }
-
 }
 
 //checked?={ s.active }
 templ (s *Switch) Component() {
+    {{
+        var checked bool
+        if len(s.ValueArr) > 0 && s.ValueArr[0] == "on" {
+            checked = true
+        }
+    }}
+
+
 	if s.CheckBoxBool == true {
 		<label class="label gap-3">
-			<input type="checkbox" class="input" id={s.NameStr} name={s.NameStr}  disabled?={ s.IsDisabled() } { s.AttributesMap... }/>
+			<input type="checkbox" class="input" id={s.NameStr} checked?={checked} name={s.NameStr}  disabled?={ s.IsDisabled() } { s.AttributesMap... }/>
 			{ s.LabelStr }
 		</label>
 	} else {
 		<label class="label">
-			<input type="checkbox" id={s.NameStr} name={s.NameStr}   role="switch" class="input"  disabled?={ s.IsDisabled() } { s.AttributesMap... }/>
+			<input type="checkbox" id={s.NameStr} name={s.NameStr} checked?={checked} role="switch" class="input"  disabled?={ s.IsDisabled() } { s.AttributesMap... }/>
 			{ s.LabelStr }
 		</label>
 	}
