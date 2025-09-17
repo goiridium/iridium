@@ -13,7 +13,8 @@ func RegisterTextArea[T any]() {
 		func(ctx *iridiumContext.FieldContext[T], i *TextAreaResolvable[T]) (*TextAreaConcrete, error) {
 			textAreaConcrete := &TextAreaConcrete{
 				BaseFormFieldConcrete: *i.BaseFormFieldResolvable.Resolve(ctx),
-				Resizeable:            i.Resizeable.Get(ctx),
+				PlaceholderStr:        i.PlaceholderStr.Get(ctx),
+				ResizeableBool:        i.ResizeableBool.Get(ctx),
 			}
 			textAreaConcrete.AttributesMap = attributes.GenerateLiveFieldAttributes(&i.BaseFormFieldResolvable, ctx)
 			return textAreaConcrete, nil

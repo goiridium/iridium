@@ -11,7 +11,8 @@ import (
 
 type TextAreaResolvable[T any] struct {
 	field.BaseFormFieldResolvable[T]
-	Resizeable util.Resolvable[*context.FieldContext[T], bool]
+	PlaceholderStr util.Resolvable[*context.FieldContext[T], string]
+	ResizeableBool util.Resolvable[*context.FieldContext[T], bool]
 }
 
 func NewTextAreaResolvable[T any](name string) *TextAreaResolvable[T] {
@@ -20,7 +21,28 @@ func NewTextAreaResolvable[T any](name string) *TextAreaResolvable[T] {
 	}
 }
 
-// Setters
+// Local Setters
+func (i *TextAreaResolvable[T]) Placeholder(placeholder string) *TextAreaResolvable[T] {
+	util.SetFieldValue(&i.PlaceholderStr, placeholder)
+	return i
+}
+
+func (i *TextAreaResolvable[T]) PlaceholderFn(fn func(fieldContext *context.FieldContext[T]) string) *TextAreaResolvable[T] {
+	util.SetFieldValue(&i.PlaceholderStr, fn)
+	return i
+}
+
+func (i *TextAreaResolvable[T]) Resizeable() *TextAreaResolvable[T] {
+	util.SetFieldValue(&i.PlaceholderStr, true)
+	return i
+}
+
+func (i *TextAreaResolvable[T]) ResizeableFn(fn func(fieldContext *context.FieldContext[T]) bool) *TextAreaResolvable[T] {
+	util.SetFieldValue(&i.PlaceholderStr, fn)
+	return i
+}
+
+// Inherited Setters
 func (i *TextAreaResolvable[T]) Rules(fns ...rules.ValidationCallback[*context.FieldContext[T]]) *TextAreaResolvable[T] {
 	i.ValidationRulesFn = fns
 	return i
@@ -81,6 +103,7 @@ func (i *TextAreaResolvable[T]) Resolve(ctx *context.FieldContext[T]) field.IFor
 func (i *TextAreaResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 	return &TextAreaResolvable[T]{
 		BaseFormFieldResolvable: i.BaseFormFieldResolvable.Copy(),
-		Resizeable:              i.Resizeable,
+		PlaceholderStr:          i.PlaceholderStr,
+		ResizeableBool:          i.ResizeableBool,
 	}
 }
