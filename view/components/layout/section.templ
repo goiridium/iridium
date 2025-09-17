@@ -1,6 +1,9 @@
 package layout
 
 import "github.com/asosick/iridium/core/field/layout"
+import "github.com/asosick/iridium/core/field/util"
+import "fmt"
+
 
 type Section struct {
 	layout.SectionConcrete
@@ -40,9 +43,16 @@ templ (s *Section) Component() {
 			}
 		</header>
 		<div data-section-border></div>
-		<section data-section-content>
+		<section
+		    data-section-content
+            class={ fmt.Sprintf("%s", util.BuildGridColsClass(s.GridColumnMap)) }
+	    >
 			for _, field := range s.GetSchema() {
-				@field.Component()
+			    <div
+                  class={ util.BuildColumnSpanAttrs(field.GetColumnSpan()) }
+                >
+				    @field.Component()
+                </div>
 			}
 		</section>
 	</div>
