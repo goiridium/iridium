@@ -13,7 +13,7 @@ templ GeneralPageComponent() {
 	<div class="pl-6 pr-6">
 		<p>Hello World!</p>
 		@radio.Component()
-		@components.NewDateTimeConcrete().Component()
+		@components.NewDateTimeConcrete("date-time").Component()
 		@components.NewTextAreaConcrete("text-area").Component()
 	</div>
 }
