@@ -19,6 +19,8 @@ type BaseFieldResolvable[T any] struct {
 	AttributesMap        util.Resolvable[*context.FieldContext[T], templ.Attributes]
 	AfterStateHydratedFn func(state []string, ctx *context.FieldContext[T]) ([]string, error)
 	AfterStateUpdatedFn  func(state []string, ctx *context.FieldContext[T]) ([]string, error)
+	// Will postfix name with [] if field is a multipart element when reading from form
+	multivalue bool
 }
 
 func NewBaseFieldResolvable[T any](name string) *BaseFieldResolvable[T] {
@@ -54,9 +56,14 @@ func (bf *BaseFieldResolvable[T]) Copy() BaseFieldResolvable[T] {
 		AttributesMap:        bf.AttributesMap,
 		AfterStateHydratedFn: bf.AfterStateHydratedFn,
 		AfterStateUpdatedFn:  bf.AfterStateUpdatedFn,
+		multivalue:           bf.multivalue,
 	}
 }
 
 func (r *BaseFieldResolvable[T]) ISetPrefixKey(prefix string) {
 	r.Name = prefix + "+" + r.Name
+}
+
+func (r *BaseFieldResolvable[T]) IsMultiPartElement() {
+	r.multivalue = true
 }

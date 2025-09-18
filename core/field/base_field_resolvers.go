@@ -22,9 +22,16 @@ func RegisterBaseFieldResolver[T any]() {
 		resolvers.BaseFieldResolver,
 		func(ctx *iridiumContext.FieldContext[T], bf BaseFieldResolvable[T]) (BaseFieldConcrete, error) {
 			// Pull current state or default
-			currentValue, ok := ctx.Data[bf.GetKey()]
+			var currentValue []string
+			var ok bool
+			if bf.multivalue {
+				currentValue, ok = ctx.Data[bf.GetKey()+"[]"]
+			} else {
+				currentValue, ok = ctx.Data[bf.GetKey()]
+			}
 			if !ok || currentValue == nil {
 				currentValue = bf.DefaultValueArr.Get(ctx)
+				ok = true
 			}
 
 			// Derive disabled based on operation
