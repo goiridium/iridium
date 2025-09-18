@@ -9,7 +9,7 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 import "github.com/asosick/iridium/core/field/components"
-import "github.com/asosick/iridium-icons/icon/icons"
+import "fmt"
 
 type DateTimePicker struct {
 	components.DateTimeConcrete
@@ -42,19 +42,35 @@ func (dt *DateTimePicker) Component() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div x-data=\"{ datetime: '' }\" x-init=\"flatpickr($refs.input, {\n             dateFormat: 'Y-m-d H:i:s',\n             mode: 'range',\n             onChange: (selectedDates, dateStr) => datetime = dateStr\n         })\">")
+
+		defaultDateJSON := fmt.Sprintf("%v", dt.ValueArr)
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div x-data=\"{\n           datetime: '',\n           datetimeArray: [],\n           updateHiddenInputs() {\n               // Clear existing hidden inputs\n               this.$refs.container.querySelectorAll('input[type=hidden]').forEach(el => el.remove());\n\n               // Create new hidden inputs for each date in the array\n               this.datetimeArray.forEach((date, index) => {\n                   const input = document.createElement('input');\n                   input.type = 'hidden';\n                   input.name = this.$refs.input.name + '[]'; // Append [] for array notation\n                   input.value = date;\n                   this.$refs.container.appendChild(input);\n               });\n           }\n       }\" x-ref=\"container\" x-init=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = components.NewInputConcrete("datetime").SetPrefixIcon(icons.Calendar).SetLabel("Date Range").SetAttributes(map[string]any{
-			"type":    "text",
-			"x-ref":   "input",
-			"x-model": "datetime",
-		}).Component().Render(ctx, templ_7745c5c3_Buffer)
+		var templ_7745c5c3_Var2 string
+		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(fmt.Sprintf(`flatpickr($refs.input, {
+                dateFormat: 'Y-m-d H:i:s',
+                mode: 'range',
+                defaultDate: %s,
+                onChange: (selectedDates, dateStr) => {
+                    datetime = dateStr;
+                    // Convert selectedDates to array of formatted strings
+                    datetimeArray = selectedDates.map(date =>
+                        flatpickr.formatDate(date, 'Y-m-d H:i:s')
+                    );
+                    updateHiddenInputs();
+                }
+            })`, defaultDateJSON),
+		)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/fields/date_time_picker.templ`, Line: 53, Col: 8}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<p x-text=\"datetime\"></p></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\"><input type=\"text\" x-ref=\"input\" x-model=\"datetime\" name=\"\"> <input type=\"hidden\" name=\"datetime\" :value=\"datetime\"></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

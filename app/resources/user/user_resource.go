@@ -176,6 +176,7 @@ func userResourceForm() *UserForm {
 			// layout.NewSectionResolvable[*context.FieldContext[models.User]]("ccc").SchemaArr(
 			// 	FormInput("hello"),
 			// ),
+			FormDateTime("hi"),
 			FormSwitch("switch").Live().AfterStateUpdated(
 				func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
 					var checked bool
