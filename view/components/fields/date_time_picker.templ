@@ -3,6 +3,8 @@ package fields
 import (
     "encoding/json"
     "github.com/asosick/iridium/core/field/components"
+    "log"
+    "fmt"
 )
 
 type DateTimePicker struct {
@@ -16,44 +18,99 @@ func NewDateTimePicker(d components.DateTimeConcrete) *DateTimePicker {
 }
 
 templ (dt *DateTimePicker) Component() {
-    {{
-        // Serialize the default values to JSON for flatpickr
-        defaultDateJSON, _ := json.Marshal(dt.ValueArr)
-    }}
-    <div
-        x-data="{
-            datetimeArray: [],
-            updateHiddenInputs() {
-                // Clear existing hidden inputs
-                this.$refs.container.querySelectorAll('input[type=hidden]').forEach(el => el.remove());
+	{{
+		// This part remains the same.
+		configMap := dt.GetConfig()
+		configJSONBytes, err := json.Marshal(configMap)
+		if err != nil {
+			log.Printf("Error marshalling flatpickr config: %v", err)
+			configJSONBytes = []byte("{}")
+		}
+		configJSON := string(configJSONBytes)
 
-                // Create new hidden inputs for each date
-                this.datetimeArray.forEach(date => {
-                    const input = document.createElement('input');
-                    input.type = 'hidden';
-                    input.name = this.$refs.input.name + '[]'; // idiomatic array
-                    input.value = date;
-                    this.$refs.container.appendChild(input);
-                });
-            }
-        }"
-        x-ref="container"
-        x-init={
-            `flatpickr($refs.input, {
-                enableTime: true,
-                dateFormat: 'Y-m-d H:i:s',
-                mode: 'multiple',
-                defaultDate: ` + string(defaultDateJSON) + `,
-                onChange: (selectedDates, _dateStr, instance) => {
-                    this.datetimeArray = selectedDates.map(date =>
-                        instance.formatDate(date, 'Y-m-d H:i:s')
-                    );
-                    this.updateHiddenInputs();
-                }
-            })`
+		var defaultDateJSON string
+		if val, ok := configMap["mode"]; ok && (val == "multiple" || val == "range") {
+			jsonBytes, _ := json.Marshal(dt.ValueArr)
+			defaultDateJSON = string(jsonBytes)
+		} else {
+			var singleValue string
+			if len(dt.ValueArr) > 0 {
+				singleValue = dt.ValueArr[0]
+			}
+			jsonBytes, _ := json.Marshal(singleValue)
+			defaultDateJSON = string(jsonBytes)
+		}
+
+		// Create the function call for x-data
+		xDataCall := fmt.Sprintf("dateTimePicker(%s, %s)", configJSON, defaultDateJSON)
+	}}
+
+	{ defaultDateJSON }
+
+    <script>
+    // This function encapsulates all the logic for your date picker component.
+    function dateTimePicker(config, defaultDate) {
+      return {
+        fp: null, // flatpickr instance
+        isMultiple: false,
+
+        // The init method is automatically called by Alpine via x-init="init()"
+        init() {
+          const mode = config.mode || 'single';
+          this.isMultiple = mode === 'multiple' || mode === 'range';
+
+          // Initialize flatpickr
+          this.fp = flatpickr(this.$refs.input, {
+            ...config,
+            defaultDate: defaultDate,
+            onChange: (selectedDates, _dateStr, instance) => {
+              this.updateHiddenInputs(selectedDates, instance);
+            },
+            onReady: (selectedDates, _dateStr, instance) => {
+              this.updateHiddenInputs(selectedDates, instance);
+            },
+          });
+        },
+
+        // This method remains the same
+        updateHiddenInputs(selectedDates, instance) {
+          const container = this.$refs.container;
+          container.querySelectorAll('input[type=hidden]').forEach(el => el.remove());
+
+          if (!selectedDates || selectedDates.length === 0) {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = this.isMultiple ? this.$refs.input.dataset.name + '[]' : this.$refs.input.dataset.name;
+            input.value = '';
+            container.appendChild(input);
+            return;
+          }
+
+          if (this.isMultiple) {
+            selectedDates.forEach(date => {
+              const input = document.createElement('input');
+              input.type = 'hidden';
+              input.name = this.$refs.input.dataset.name + '[]';
+              input.value = instance.formatDate(date, instance.config.dateFormat);
+              container.appendChild(input);
+            });
+          } else {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = this.$refs.input.dataset.name;
+            input.value = instance.formatDate(selectedDates[0], instance.config.dateFormat);
+            container.appendChild(input);
+          }
         }
-    >
-        <!-- visible picker input -->
-        <input type="text" x-ref="input" name={dt.NameStr} />
-    </div>
+      }
+    }
+    </script>
+
+	<div
+		x-data={ xDataCall }
+		x-init="init()"
+		x-ref="container"
+	>
+		<input type="text" x-ref="input" data-name={ dt.NameStr } placeholder="Select Date..." class="form-control" />
+	</div>
 }
