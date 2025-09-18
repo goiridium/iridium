@@ -6,34 +6,57 @@ import "fmt"
 
 type Range struct {
     components.RangeConcrete
+    LabelPosition string // "above", "left", "right"
 }
 
 func NewRange(u components.RangeConcrete) *Range {
     return &Range{
         RangeConcrete: u,
+        LabelPosition: "right",
     }
 }
 
 templ (r *Range) Component() {
-    {{
-        var value string
-        if len(r.ValueArr) > 0 {
-            value = r.ValueArr[0]
-        } else {
-            value = fmt.Sprintf("%f", r.MinFloat)
-        }
+	{{
+		var value string
+		if len(r.ValueArr) > 0 {
+			value = r.ValueArr[0]
+		} else {
+			value = fmt.Sprintf("%f", r.MinFloat)
+		}
 
+		// decide label layout classes
+		var wrapperClass string
+		var labelClass string
+		switch r.LabelPosition {
+		case "left":
+			wrapperClass = "flex items-center gap-2"
+			labelClass = ""
+		case "right":
+			wrapperClass = "flex items-center gap-2 flex-row-reverse"
+			labelClass = ""
+		default: // "above"
+			wrapperClass = "flex flex-col gap-1"
+			labelClass = ""
+		}
+	}}
 
-    }}
-
-    <input
-      type="range"
-      class="input w-full"
-      id={r.NameStr}
-      name={r.NameStr}
-      min={r.MinFloat}
-      max={r.MaxFloat}
-      step={r.StepFloat}
-      value={value}
-    >
+	<div x-data={"{ val: " + value + " }"} class={wrapperClass}>
+		<label for={r.NameStr} class={labelClass}>
+			{r.LabelStr}
+		</label>
+		<input
+			type="range"
+			id={r.NameStr}
+			name={r.NameStr}
+			min={r.MinFloat}
+			max={r.MaxFloat}
+			step={r.StepFloat}
+			x-model="val"
+			value={value}
+		>
+		<div class="text-center text-sm text-muted-foreground mt-1">
+			<span x-text="val"></span>
+		</div>
+	</div>
 }
