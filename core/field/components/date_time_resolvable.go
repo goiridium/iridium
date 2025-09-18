@@ -14,9 +14,11 @@ type DateTimeResolvable[T any] struct {
 }
 
 func NewDateTimeResolvable[T any](name string) *DateTimeResolvable[T] {
-	return &DateTimeResolvable[T]{
+	dtr := &DateTimeResolvable[T]{
 		BaseFormFieldResolvable: *field.NewBaseFormFieldResolvable[T](name),
 	}
+	dtr.IsMultiPartElement()
+	return dtr
 }
 
 // Local Setters
