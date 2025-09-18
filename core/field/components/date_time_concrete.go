@@ -6,34 +6,16 @@ import (
 	"github.com/asosick/iridium/bootstrap"
 	"github.com/asosick/iridium/bootstrap/views"
 	"github.com/asosick/iridium/core/field"
+	"github.com/asosick/iridium/core/field/components/config"
 )
-
-// FlatpickrMode defines the type for different picker modes.
-type FlatpickrMode string
-
-const (
-	// ModeSingle selects a single date.
-	ModeSingle FlatpickrMode = "single"
-	// ModeDateTime selects a single date with time.
-	ModeDateTime FlatpickrMode = "datetime"
-	// ModeMultiple selects multiple dates.
-	ModeMultiple FlatpickrMode = "multiple"
-	// ModeRange selects a date range.
-	ModeRange FlatpickrMode = "range"
-)
-
-type FlatpickrConfig struct {
-	// Mode is a shorthand for common configurations (e.g., ModeSingle, ModeDateTime).
-	Mode FlatpickrMode
-	// CustomConfig allows you to pass a raw map of flatpickr options for full control.
-	// Options here will override the defaults set by the Mode shorthand.
-	// See https://flatpickr.js.org/options/ for all available options.
-	CustomConfig map[string]interface{}
-}
 
 type DateTimeConcrete struct {
 	field.BaseFormFieldConcrete
-	Config FlatpickrConfig
+	ModeConst config.FlatpickrMode
+	// CustomConfig allows you to pass a raw map of flatpickr options for full control.
+	// Options here will override the defaults set by the Mode shorthand.
+	// See https://flatpickr.js.org/options/ for all available options.
+	CustomConfigMap map[string]any
 }
 
 func (cr *DateTimeConcrete) GetDebounceRate() string {
@@ -47,39 +29,35 @@ func NewDateTimeConcrete(name string) *DateTimeConcrete {
 				NameStr: name,
 			},
 		},
-		Config: FlatpickrConfig{
-			Mode: ModeRange,
-		},
+		ModeConst:       config.ModeSingle,
+		CustomConfigMap: make(map[string]any),
 	}
 }
 
 func (dt *DateTimeConcrete) GetConfig() map[string]interface{} {
-	// Start with a base map.
 	configMap := make(map[string]interface{})
 
-	dt.Config.Mode = ModeMultiple
-	// 1. Apply defaults based on the shorthand Mode.
-	switch dt.Config.Mode {
-	case ModeDateTime:
+	switch dt.ModeConst {
+	case config.ModeDateTime:
 		configMap["enableTime"] = true
 		configMap["dateFormat"] = "Y-m-d H:i"
 		configMap["mode"] = "single"
-	case ModeMultiple:
+	case config.ModeMultiple:
 		configMap["mode"] = "multiple"
 		configMap["dateFormat"] = "Y-m-d"
-	case ModeRange:
+	case config.ModeRange:
 		configMap["mode"] = "range"
 		configMap["dateFormat"] = "Y-m-d"
-	case ModeSingle:
-		fallthrough // Fallthrough to default for a standard single date picker.
+	case config.ModeSingle:
+		fallthrough
 	default:
 		configMap["mode"] = "single"
 		configMap["dateFormat"] = "Y-m-d"
 	}
 
-	// 2. Merge the user's custom config. This allows overriding the defaults.
-	if dt.Config.CustomConfig != nil {
-		for key, value := range dt.Config.CustomConfig {
+	// Merge the user's custom config. This allows overriding the defaults.
+	if dt.CustomConfigMap != nil {
+		for key, value := range dt.CustomConfigMap {
 			configMap[key] = value
 		}
 	}

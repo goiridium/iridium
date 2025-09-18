@@ -77,7 +77,7 @@ templ (dt *DateTimePicker) Component() {
           if (!selectedDates || selectedDates.length === 0) {
             const input = document.createElement('input');
             input.type = 'hidden';
-            input.name = this.isMultiple ? this.$refs.input.dataset.name + '[]' : this.$refs.input.dataset.name;
+            input.name = this.$refs.input.dataset.name;
             input.value = '';
             container.appendChild(input);
             return;
@@ -87,7 +87,7 @@ templ (dt *DateTimePicker) Component() {
             selectedDates.forEach(date => {
               const input = document.createElement('input');
               input.type = 'hidden';
-              input.name = this.$refs.input.dataset.name + '[]';
+              input.name = this.$refs.input.dataset.name;
               input.value = instance.formatDate(date, instance.config.dateFormat);
               container.appendChild(input);
             });

@@ -165,18 +165,7 @@ func userResourceForm() *UserForm {
 	return Form().
 		FixedColumn(4).
 		Schema(
-			// components.NewRadioResolvable[models.User]("joe").OptionsArr(*options).AfterStateUpdated(
-			// 	func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
-			// 		if len(state) > 0 {
-			// 			// ctx.Set("name", state[0])
-			// 		}
-			// 		return state, nil
-			// 	},
-			// ).Live().Debounce("0"),
-			// layout.NewSectionResolvable[*context.FieldContext[models.User]]("ccc").SchemaArr(
-			// 	FormInput("hello"),
-			// ),
-			FormDateTime("hi"),
+			FormDateTime("hi").Multiple(),
 			FormSwitch("switch").Live().AfterStateUpdated(
 				func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
 					var checked bool

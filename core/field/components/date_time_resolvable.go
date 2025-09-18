@@ -5,23 +5,66 @@ import (
 	"github.com/asosick/iridium/bootstrap/resolvers"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/field"
+	"github.com/asosick/iridium/core/field/components/config"
 	"github.com/asosick/iridium/core/rules"
 	"github.com/asosick/iridium/core/util"
 )
 
 type DateTimeResolvable[T any] struct {
 	field.BaseFormFieldResolvable[T]
+	ModeConst       util.Resolvable[*context.FieldContext[T], config.FlatpickrMode]
+	CustomConfigMap util.Resolvable[*context.FieldContext[T], map[string]any]
 }
 
 func NewDateTimeResolvable[T any](name string) *DateTimeResolvable[T] {
 	dtr := &DateTimeResolvable[T]{
 		BaseFormFieldResolvable: *field.NewBaseFormFieldResolvable[T](name),
+		ModeConst:               util.Resolvable[*context.FieldContext[T], config.FlatpickrMode]{IsStatic: true, StaticValue: config.ModeSingle},
+		CustomConfigMap:         util.Resolvable[*context.FieldContext[T], map[string]any]{IsStatic: true, StaticValue: make(map[string]any)},
 	}
-	dtr.IsMultiPartElement()
 	return dtr
 }
 
 // Local Setters
+func (i *DateTimeResolvable[T]) Single() *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.ModeConst, config.ModeSingle)
+	return i
+}
+
+func (i *DateTimeResolvable[T]) Multiple() *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.ModeConst, config.ModeMultiple)
+	return i
+}
+
+func (i *DateTimeResolvable[T]) Range() *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.ModeConst, config.ModeRange)
+	return i
+}
+
+func (i *DateTimeResolvable[T]) DateTime() *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.ModeConst, config.ModeDateTime)
+	return i
+}
+
+func (i *DateTimeResolvable[T]) Mode(mode config.FlatpickrMode) *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.ModeConst, mode)
+	return i
+}
+
+func (i *DateTimeResolvable[T]) ModeFn(fn func(fieldContext *context.FieldContext[T]) config.FlatpickrMode) *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.ModeConst, fn)
+	return i
+}
+
+func (i *DateTimeResolvable[T]) CustomConfig(config map[string]any) *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.ModeConst, config)
+	return i
+}
+
+func (i *DateTimeResolvable[T]) CustomConfigFn(fn func(fieldContext *context.FieldContext[T]) map[string]any) *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.ModeConst, fn)
+	return i
+}
 
 // Inherited Setters
 func (i *DateTimeResolvable[T]) Rules(fns ...rules.ValidationCallback[*context.FieldContext[T]]) *DateTimeResolvable[T] {
@@ -85,5 +128,7 @@ func (i *DateTimeResolvable[T]) Resolve(ctx *context.FieldContext[T]) field.IFor
 func (i *DateTimeResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 	return &DateTimeResolvable[T]{
 		BaseFormFieldResolvable: i.BaseFormFieldResolvable.Copy(),
+		ModeConst:               i.ModeConst,
+		CustomConfigMap:         i.CustomConfigMap,
 	}
 }

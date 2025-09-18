@@ -21,14 +21,7 @@ func RegisterBaseFieldResolver[T any]() {
 	bootstrap.RegisterContextResolver[BaseFieldResolvable[T], BaseFieldConcrete, *iridiumContext.FieldContext[T]](
 		resolvers.BaseFieldResolver,
 		func(ctx *iridiumContext.FieldContext[T], bf BaseFieldResolvable[T]) (BaseFieldConcrete, error) {
-			// Pull current state or default
-			var currentValue []string
-			var ok bool
-			if bf.multivalue {
-				currentValue, ok = ctx.Data[bf.GetKey()+"[]"]
-			} else {
-				currentValue, ok = ctx.Data[bf.GetKey()]
-			}
+			currentValue, ok := ctx.Data[bf.GetKey()]
 			if !ok || currentValue == nil {
 				currentValue = bf.DefaultValueArr.Get(ctx)
 				ok = true
