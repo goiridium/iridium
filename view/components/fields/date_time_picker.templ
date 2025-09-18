@@ -1,7 +1,9 @@
 package fields
 
-import "github.com/asosick/iridium/core/field/components"
-import "fmt"
+import (
+    "encoding/json"
+    "github.com/asosick/iridium/core/field/components"
+)
 
 type DateTimePicker struct {
     components.DateTimeConcrete
@@ -9,51 +11,49 @@ type DateTimePicker struct {
 
 func NewDateTimePicker(d components.DateTimeConcrete) *DateTimePicker {
     return &DateTimePicker{
-       DateTimeConcrete: d,
+        DateTimeConcrete: d,
     }
 }
 
 templ (dt *DateTimePicker) Component() {
     {{
-        defaultDateJSON := fmt.Sprintf("%v", dt.ValueArr)
+        // Serialize the default values to JSON for flatpickr
+        defaultDateJSON, _ := json.Marshal(dt.ValueArr)
     }}
     <div
-       x-data="{
-           datetime: '',
-           datetimeArray: [],
-           updateHiddenInputs() {
-               // Clear existing hidden inputs
-               this.$refs.container.querySelectorAll('input[type=hidden]').forEach(el => el.remove());
+        x-data="{
+            datetimeArray: [],
+            updateHiddenInputs() {
+                // Clear existing hidden inputs
+                this.$refs.container.querySelectorAll('input[type=hidden]').forEach(el => el.remove());
 
-               // Create new hidden inputs for each date in the array
-               this.datetimeArray.forEach((date, index) => {
-                   const input = document.createElement('input');
-                   input.type = 'hidden';
-                   input.name = this.$refs.input.name + '[]'; // Append [] for array notation
-                   input.value = date;
-                   this.$refs.container.appendChild(input);
-               });
-           }
-       }"
-       x-ref="container"
-       x-init={
-            fmt.Sprintf(`flatpickr($refs.input, {
+                // Create new hidden inputs for each date
+                this.datetimeArray.forEach(date => {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = this.$refs.input.name + '[]'; // idiomatic array
+                    input.value = date;
+                    this.$refs.container.appendChild(input);
+                });
+            }
+        }"
+        x-ref="container"
+        x-init={
+            `flatpickr($refs.input, {
+                enableTime: true,
                 dateFormat: 'Y-m-d H:i:s',
-                mode: 'range',
-                defaultDate: %s,
-                onChange: (selectedDates, dateStr) => {
-                    datetime = dateStr;
-                    // Convert selectedDates to array of formatted strings
-                    datetimeArray = selectedDates.map(date =>
-                        flatpickr.formatDate(date, 'Y-m-d H:i:s')
+                mode: 'multiple',
+                defaultDate: ` + string(defaultDateJSON) + `,
+                onChange: (selectedDates, _dateStr, instance) => {
+                    this.datetimeArray = selectedDates.map(date =>
+                        instance.formatDate(date, 'Y-m-d H:i:s')
                     );
-                    updateHiddenInputs();
+                    this.updateHiddenInputs();
                 }
-            })`, defaultDateJSON),
+            })`
         }
     >
-       <input type="text" x-ref="input" x-model="datetime" name="" />
-       <input type="hidden" name="datetime" :value="datetime" />
-
+        <!-- visible picker input -->
+        <input type="text" x-ref="input" name={dt.NameStr} />
     </div>
 }
