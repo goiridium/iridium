@@ -323,6 +323,11 @@ func FormDateTime(name string) *components.DateTimeResolvable[{{.QualifiedTypeNa
 	return components.NewDateTimeResolvable[{{.QualifiedTypeName}}](name)
 }
 
+func FormRange(name string) *components.RangeResolvable[{{.QualifiedTypeName}}] {
+	return components.NewRangeResolvable[{{.QualifiedTypeName}}](name)
+}
+
+
 // Form Layouts
 
 func FormGrid(name string) *layout.GridResolvable[{{.QualifiedTypeName}}] {

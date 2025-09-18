@@ -165,6 +165,7 @@ func userResourceForm() *UserForm {
 	return Form().
 		FixedColumn(4).
 		Schema(
+			FormRange("range").Max(100).Min(0).Step(5),
 			FormDateTime("hi").Multiple(),
 			FormSwitch("switch").Live().AfterStateUpdated(
 				func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
