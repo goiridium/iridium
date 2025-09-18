@@ -10,47 +10,83 @@ import (
 
 type RangeResolvable[T any] struct {
 	field.BaseFormFieldResolvable[T]
-	MaxInt  util.Resolvable[*context.FieldContext[T], float32]
-	MinInt  util.Resolvable[*context.FieldContext[T], float32]
-	StepInt util.Resolvable[*context.FieldContext[T], float32]
+	MaxFloat  util.Resolvable[*context.FieldContext[T], float32]
+	MinFloat  util.Resolvable[*context.FieldContext[T], float32]
+	StepFloat util.Resolvable[*context.FieldContext[T], float32]
 }
 
 func NewRangeResolvable[T any](name string) *RangeResolvable[T] {
 	return &RangeResolvable[T]{
 		BaseFormFieldResolvable: *field.NewBaseFormFieldResolvable[T](name),
+		MaxFloat:                util.Resolvable[*context.FieldContext[T], float32]{IsStatic: true, StaticValue: 100},
+		MinFloat:                util.Resolvable[*context.FieldContext[T], float32]{IsStatic: true, StaticValue: 0},
+		StepFloat:               util.Resolvable[*context.FieldContext[T], float32]{IsStatic: true, StaticValue: 1},
 	}
 }
 
+// Local Setters
+func (rf *RangeResolvable[T]) Max(max float32) *RangeResolvable[T] {
+	util.SetFieldValue(&rf.MaxFloat, max)
+	return rf
+}
+
+func (rf *RangeResolvable[T]) MaxFn(fn func(fieldContext *context.FieldContext[T]) float32) *RangeResolvable[T] {
+	util.SetFieldValue(&rf.MaxFloat, fn)
+	return rf
+}
+
+func (rf *RangeResolvable[T]) Min(min float32) *RangeResolvable[T] {
+	util.SetFieldValue(&rf.MinFloat, min)
+	return rf
+}
+
+func (rf *RangeResolvable[T]) MinFn(fn func(fieldContext *context.FieldContext[T]) float32) *RangeResolvable[T] {
+	util.SetFieldValue(&rf.MinFloat, fn)
+	return rf
+}
+
+func (rf *RangeResolvable[T]) Step(step float32) *RangeResolvable[T] {
+	util.SetFieldValue(&rf.StepFloat, step)
+	return rf
+}
+
+func (rf *RangeResolvable[T]) StepFn(fn func(fieldContext *context.FieldContext[T]) float32) *RangeResolvable[T] {
+	util.SetFieldValue(&rf.StepFloat, fn)
+	return rf
+}
+
 // Form Hooks
-func (i *SelectResolvable[T]) AfterStateHydrated(fn func(state []string, ctx *context.FieldContext[T]) ([]string, error)) *SelectResolvable[T] {
-	i.AfterStateHydratedFn = fn
-	return i
+func (rf *RangeResolvable[T]) AfterStateHydrated(fn func(state []string, ctx *context.FieldContext[T]) ([]string, error)) *RangeResolvable[T] {
+	rf.AfterStateHydratedFn = fn
+	return rf
 
 }
 
-func (i *SelectResolvable[T]) GetAfterStateHydrated() func(state []string, ctx *context.FieldContext[T]) ([]string, error) {
-	return i.AfterStateHydratedFn
+func (rf *RangeResolvable[T]) GetAfterStateHydrated() func(state []string, ctx *context.FieldContext[T]) ([]string, error) {
+	return rf.AfterStateHydratedFn
 }
 
-func (i *SelectResolvable[T]) AfterStateUpdated(fn func(state []string, ctx *context.FieldContext[T]) ([]string, error)) *SelectResolvable[T] {
-	i.AfterStateUpdatedFn = fn
-	return i
+func (rf *RangeResolvable[T]) AfterStateUpdated(fn func(state []string, ctx *context.FieldContext[T]) ([]string, error)) *RangeResolvable[T] {
+	rf.AfterStateUpdatedFn = fn
+	return rf
 }
 
-func (i *SelectResolvable[T]) GetAfterStateUpdated() func(state []string, ctx *context.FieldContext[T]) ([]string, error) {
-	return i.AfterStateUpdatedFn
+func (rf *RangeResolvable[T]) GetAfterStateUpdated() func(state []string, ctx *context.FieldContext[T]) ([]string, error) {
+	return rf.AfterStateUpdatedFn
 }
 
-func (s *SelectResolvable[T]) Resolve(ctx *context.FieldContext[T]) field.IFormField {
-	return bootstrap.MustResolveConcreteWithContext[*SelectResolvable[T], *SelectConcrete, *context.FieldContext[T]](
-		ctx, resolvers.SelectResolver, s,
+func (rf *RangeResolvable[T]) Resolve(ctx *context.FieldContext[T]) field.IFormField {
+	return bootstrap.MustResolveConcreteWithContext[*RangeResolvable[T], *RangeConcrete, *context.FieldContext[T]](
+		ctx, resolvers.RangeResolver, rf,
 	)
 }
 
 // Copy
-func (i *SelectResolvable[T]) Copy() field.IFormFieldResolvable[T] {
-	return &SelectResolvable[T]{
-		BaseFormFieldResolvable: i.BaseFormFieldResolvable.Copy(),
-		OptionsArr:              i.OptionsArr,
+func (rf *RangeResolvable[T]) Copy() field.IFormFieldResolvable[T] {
+	return &RangeResolvable[T]{
+		BaseFormFieldResolvable: rf.BaseFormFieldResolvable.Copy(),
+		MaxFloat:                rf.MaxFloat,
+		MinFloat:                rf.MinFloat,
+		StepFloat:               rf.StepFloat,
 	}
 }

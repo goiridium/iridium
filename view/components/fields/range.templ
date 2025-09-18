@@ -1,0 +1,39 @@
+package fields
+
+import "github.com/asosick/iridium/core/field/components"
+import "fmt"
+
+
+type Range struct {
+    components.RangeConcrete
+}
+
+func NewRange(u components.RangeConcrete) *Range {
+    return &Range{
+        RangeConcrete: u,
+    }
+}
+
+templ (r *Range) Component() {
+    {{
+        var value string
+        if len(r.ValueArr) > 0 {
+            value = r.ValueArr[0]
+        } else {
+            value = fmt.Sprintf("%f", r.MinFloat)
+        }
+
+
+    }}
+
+    <input
+      type="range"
+      class="input w-full"
+      id={r.NameStr}
+      name={r.NameStr}
+      min={r.MinFloat}
+      max={r.MaxFloat}
+      step={r.StepFloat}
+      value={value}
+    >
+}

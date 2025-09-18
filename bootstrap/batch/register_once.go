@@ -49,6 +49,7 @@ func RegisterUserType[T any]() {
 			components.RegisterTextArea[T]()
 			components.RegisterSwitch[T]()
 			components.RegisterDateTime[T]()
+			components.RegisterRangeResolvers[T]()
 
 			// Other
 			field.RegisterBaseFormFieldLayoutResolvers[T]()

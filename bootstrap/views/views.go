@@ -31,6 +31,7 @@ const (
 	Button         = "field::view:button"
 	Input          = "field::view:input"
 	Radio          = "field::view:radio"
+	Range          = "field::view:range"
 	Select         = "field::view:select"
 	Switch         = "field::view:switch"
 	DateTimePicker = "field::view:datetime-picker"

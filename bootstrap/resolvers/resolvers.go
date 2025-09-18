@@ -7,6 +7,7 @@ const (
 	BaseFormFieldLayoutResolver = "field::resolver:form:layout"
 	ButtonResolver              = "field::resolver:button"
 	InputResolver               = "field::resolver:input"
+	RangeResolver               = "field::resolver:range"
 	RadioResolver               = "field::resolver:radio"
 	TextAreaResolver            = "field::resolver:text-area"
 	SwitchResolver              = "field::resolver:switch"

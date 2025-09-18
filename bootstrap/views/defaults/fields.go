@@ -37,6 +37,11 @@ func fieldViews() {
 			return viewComponents.NewRadio(*u).Component(), nil
 		},
 	)
+	bootstrap.RegisterNamedView[*components.RangeConcrete](
+		views.Range, func(u *components.RangeConcrete) (templ.Component, error) {
+			return viewComponents.NewRange(*u).Component(), nil
+		},
+	)
 	bootstrap.RegisterNamedView[components.DateTimeConcrete](
 		views.DateTimePicker, func(u components.DateTimeConcrete) (templ.Component, error) {
 			return viewComponents.NewDateTimePicker(u).Component(), nil
