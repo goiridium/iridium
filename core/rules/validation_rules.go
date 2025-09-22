@@ -1,11 +1,12 @@
 package rules
 
 import (
-	"github.com/asosick/iridium/core/context"
 	"regexp"
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/asosick/iridium/core/context"
 )
 
 // ValidationCallback represents the function signature for field validation
