@@ -12,7 +12,7 @@ type Range struct {
 func NewRange(u components.RangeConcrete) *Range {
     return &Range{
         RangeConcrete: u,
-        LabelPosition: "right",
+        LabelPosition: "top",
     }
 }
 
@@ -24,39 +24,29 @@ templ (r *Range) Component() {
 		} else {
 			value = fmt.Sprintf("%f", r.MinFloat)
 		}
-
-		// decide label layout classes
-		var wrapperClass string
-		var labelClass string
-		switch r.LabelPosition {
-		case "left":
-			wrapperClass = "flex items-center gap-2"
-			labelClass = ""
-		case "right":
-			wrapperClass = "flex items-center gap-2 flex-row-reverse"
-			labelClass = ""
-		default: // "above"
-			wrapperClass = "flex flex-col gap-1"
-			labelClass = ""
-		}
-	}}
-
-	<div x-data={"{ val: " + value + " }"} class={wrapperClass}>
-		<label for={r.NameStr} class={labelClass}>
-			{r.LabelStr}
-		</label>
-		<input
-			type="range"
-			id={r.NameStr}
-			name={r.NameStr}
-			min={r.MinFloat}
-			max={r.MaxFloat}
-			step={r.StepFloat}
-			x-model="val"
-			value={value}
-		>
-		<div class="text-center text-sm text-muted-foreground mt-1">
-			<span x-text="val"></span>
-		</div>
-	</div>
+    }}
+    <div
+        x-data={"{ val: " + value + " }"}
+        class="ir-range"
+        data-label-pos={r.LabelPosition}
+    >
+        <label for={r.NameStr}>
+            {r.LabelStr}
+        </label>
+        <input
+            type="range"
+            id={r.NameStr}
+            name={r.NameStr}
+            disabled?={r.IsDisabled()}
+            min={r.MinFloat}
+            max={r.MaxFloat}
+            step={r.StepFloat}
+            x-model="val"
+            value={value}
+            {r.AttributesMap...}
+        >
+        <div class="text-center text-sm text-muted-foreground mt-1">
+            <span x-text="val"></span>
+        </div>
+    </div>
 }

@@ -709,6 +709,22 @@
 
 /* Range */
 @layer components {
+    .ir-range {
+        @apply flex gap-2;
+    }
+
+    .ir-range[data-label-pos="above"] {
+        @apply flex-col gap-1;
+    }
+
+    .ir-range[data-label-pos="left"] {
+        @apply flex-row items-center;
+    }
+
+    .ir-range[data-label-pos="right"] {
+        @apply flex-row-reverse items-center;
+    }
+
 
     .form input[type='range'],
     .input[type='range'] {
@@ -745,7 +761,7 @@
     }
     .form input[type='range']::-webkit-slider-thumb,
     .input[type='range']::-webkit-slider-thumb {
-        box-shadow: -999px 0 0 990px var(--secondary); /* or hsl(var(--secondary)) depending on how it's defined */
+        box-shadow: -999px 0 0 990px var(--secondary);
     }
 }
 

@@ -178,6 +178,14 @@ func userResourceForm() *UserForm {
 					return state, nil
 				},
 			),
+			components.NewTextAreaResolvable[models.User]("text-area").
+				Live().
+				AfterStateUpdated(
+					func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
+						ctx.Set("name", state[0])
+						return state, nil
+					},
+				),
 			FormTextArea("text-area").Live().AfterStateUpdated(
 				func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
 					ctx.Set("name", state[0])
