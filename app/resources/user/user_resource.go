@@ -191,7 +191,8 @@ func userResourceForm() *UserForm {
 					ctx.Set("name", state[0])
 					return state, nil
 				},
-			).Placeholder("Hey there, write a message"),
+			).Placeholder("Hey there, write a message").
+				Rules(rules.Decimal[*context.FieldContext[models.User]](2)),
 			FormInput("name").
 				LabelFn(
 					func(ctx FieldContext) string {
@@ -200,7 +201,16 @@ func userResourceForm() *UserForm {
 				).
 				PrefixIcon(icons.Users).
 				// Live().
-				Rules(rules.MinLength[*context.FieldContext[models.User]](3)).
+				Rules(
+					rules.Custom[*context.FieldContext[models.User]](
+						func(val []string, ctx *context.FieldContext[models.User]) (bool, string) {
+							if model, err := ctx.GetModel(); err != nil && model.Name != "Joe Smith" {
+								return false, "Need to be Joe Smith"
+							}
+							return true, ""
+						},
+					),
+				).
 				AfterStateHydrated(
 					func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
 						if len(state) > 0 {
