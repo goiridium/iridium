@@ -1,6 +1,7 @@
 package context
 
 import (
+	"errors"
 	"net/url"
 )
 
@@ -28,4 +29,15 @@ type FieldContext[M any] struct {
 
 	// WillValidate indicates whether the field will be validated during form submission.
 	WillValidate bool
+}
+
+func (ctx *FieldContext[M]) HasModel() bool {
+	return ctx.Model != nil
+}
+
+func (ctx *FieldContext[M]) GetModel() (*M, error) {
+	if ctx.Model != nil {
+		return ctx.Model, nil
+	}
+	return nil, errors.New("model is nil")
 }
