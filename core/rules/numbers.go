@@ -9,6 +9,35 @@ import (
 	"github.com/asosick/iridium/core/context"
 )
 
+// Numeric validates that each non-empty value contains only digits (0-9).
+func Numeric[M any]() ValidationCallback[M] {
+	rx := regexp.MustCompile(`^[0-9]+$`)
+	return func(ctx *context.FieldContext[M], value []string) (bool, string) {
+		for _, v := range value {
+			if v == "" {
+				continue
+			}
+			if !rx.MatchString(v) {
+				return false, "All values must contain only numbers"
+			}
+		}
+		return true, ""
+	}
+}
+
+// Decimal validates that each non-empty value matches a decimal format with
+// up to maxDecimalPlaces digits after the decimal point.
+func Decimal[M any](maxDecimalPlaces int) ValidationCallback[M] {
+	rx := regexp.MustCompile(fmt.Sprintf(`^[+-]?\d+(?:\.(\d{1,%d}))?$`, maxDecimalPlaces))
+	return regexAll[M](rx, "Invalid decimal format")
+}
+
+// IntegerRule validates that each non-empty value is an integer string (optional +/-, digits only).
+func IntegerRule[M any]() ValidationCallback[M] {
+	rx := regexp.MustCompile(`^[+-]?\d+$`)
+	return regexAll[M](rx, "Must be an integer")
+}
+
 // BetweenNumber validates that each non-empty string parses as float64
 // and lies within [min, max] inclusive.
 func BetweenNumber[M any](min, max float64) ValidationCallback[M] {
@@ -24,13 +53,6 @@ func BetweenNumber[M any](min, max float64) ValidationCallback[M] {
 		}
 		return true, ""
 	}
-}
-
-// Decimal validates that each non-empty value matches a decimal format with
-// up to maxDecimalPlaces digits after the decimal point.
-func Decimal[M any](maxDecimalPlaces int) ValidationCallback[M] {
-	rx := regexp.MustCompile(fmt.Sprintf(`^[+-]?\d+(?:\.(\d{1,%d}))?$`, maxDecimalPlaces))
-	return regexAll[M](rx, "Invalid decimal format")
 }
 
 // DifferentNumberField validates that each non-empty value is different from another field's first value.
@@ -80,12 +102,6 @@ func GreaterThanOrEqual[M any](threshold float64) ValidationCallback[M] {
 	)
 }
 
-// IntegerRule validates that each non-empty value is an integer string (optional +/-, digits only).
-func IntegerRule[M any]() ValidationCallback[M] {
-	rx := regexp.MustCompile(`^[+-]?\d+$`)
-	return regexAll[M](rx, "Must be an integer")
-}
-
 // LessThan validates that each non-empty numeric value is strictly less than threshold.
 func LessThan[M any](threshold float64) ValidationCallback[M] {
 	return cmpFloatAll[M](
@@ -132,22 +148,6 @@ func MultipleOf[M any](k float64) ValidationCallback[M] {
 			n, err := strconv.ParseFloat(s, 64)
 			if err != nil || math.Mod(n, k) != 0 {
 				return false, fmt.Sprintf("Must be a multiple of %s", fmtFloat(k))
-			}
-		}
-		return true, ""
-	}
-}
-
-// Numeric validates that each non-empty value contains only digits (0-9).
-func Numeric[M any]() ValidationCallback[M] {
-	rx := regexp.MustCompile(`^[0-9]+$`)
-	return func(ctx *context.FieldContext[M], value []string) (bool, string) {
-		for _, v := range value {
-			if v == "" {
-				continue
-			}
-			if !rx.MatchString(v) {
-				return false, "All values must contain only numbers"
 			}
 		}
 		return true, ""

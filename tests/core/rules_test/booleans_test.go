@@ -50,7 +50,7 @@ func TestAcceptedIf(t *testing.T) {
 }
 
 func TestBooleanRule(t *testing.T) {
-	cb := rules.BooleanRule[*testCtx]()
+	cb := rules.Boolean[*testCtx]()
 	if ok, _ := cb(&testCtx{}, []string{"true", "0", "OFF"}); !ok {
 		t.Fatal("expected pass")
 	}

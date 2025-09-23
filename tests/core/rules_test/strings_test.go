@@ -82,7 +82,7 @@ func TestEmailEndsStartsRegex(t *testing.T) {
 	if ok, _ := rules.EmailRule[*testCtx]()(&testCtx{}, []string{"a@b.com"}); !ok {
 		t.Fatal("email pass")
 	}
-	if ok, _ := rules.EndsWithRule[*testCtx](".com", ".org")(&testCtx{}, []string{"site.com"}); !ok {
+	if ok, _ := rules.EndsWith[*testCtx](".com", ".org")(&testCtx{}, []string{"site.com"}); !ok {
 		t.Fatal("endswith pass")
 	}
 	if ok, _ := rules.StartsWithRule[*testCtx]("pre", "start")(&testCtx{}, []string{"prefix"}); !ok {
@@ -112,7 +112,7 @@ func TestHexColorIPJSONCaseURLIDs(t *testing.T) {
 	if ok, _ := rules.URLRule[*testCtx]()(&testCtx{}, []string{"https://ex.com"}); !ok {
 		t.Fatal("url pass")
 	}
-	if ok, _ := rules.ULIDRule[*testCtx]()(&testCtx{}, []string{"01H455VB4EXAMPLEEXAMPLEEX"}); !ok {
+	if ok, _ := rules.ULID[*testCtx]()(&testCtx{}, []string{"01H455VB4EXAMPLEEXAMPLEEX"}); !ok {
 		t.Fatal("ulid pass")
 	}
 	if ok, _ := rules.UUIDRule[*testCtx]()(&testCtx{}, []string{"550e8400-e29b-41d4-a716-446655440000"}); !ok {
