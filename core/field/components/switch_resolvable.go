@@ -32,7 +32,7 @@ func (i *SwitchResolvable[T]) CheckBoxFn(fn func(fieldContext *context.FieldCont
 }
 
 // Inherited Setters
-func (i *SwitchResolvable[T]) Rules(fns ...rules.ValidationCallback[*context.FieldContext[T]]) *SwitchResolvable[T] {
+func (i *SwitchResolvable[T]) Rules(fns ...rules.ValidationCallback[T]) *SwitchResolvable[T] {
 	i.ValidationRulesFn = fns
 	return i
 }
@@ -59,7 +59,7 @@ func (i *SwitchResolvable[T]) DebounceFn(debounce func(ctx *context.FieldContext
 
 func (i *SwitchResolvable[T]) Required() *SwitchResolvable[T] {
 	i.RequiredBool = util.Resolvable[*context.FieldContext[T], bool]{StaticValue: true, IsStatic: true}
-	i.ValidationRulesFn = append(i.ValidationRulesFn, rules.Required[*context.FieldContext[T]]())
+	i.ValidationRulesFn = append(i.ValidationRulesFn, rules.Required[T]())
 	return i
 }
 

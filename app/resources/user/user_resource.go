@@ -20,7 +20,6 @@ import (
 	"github.com/asosick/iridium/core/field/components"
 	"github.com/asosick/iridium/core/logger"
 	"github.com/asosick/iridium/core/notification"
-	"github.com/asosick/iridium/core/rules"
 	"github.com/asosick/iridium/core/table/filter"
 )
 
@@ -192,7 +191,7 @@ func userResourceForm() *UserForm {
 					return state, nil
 				},
 			).Placeholder("Hey there, write a message").
-				Rules(rules.Decimal[*context.FieldContext[models.User]](2)),
+				Rules(RuleDecimal(2)),
 			FormInput("name").
 				LabelFn(
 					func(ctx FieldContext) string {
@@ -202,8 +201,8 @@ func userResourceForm() *UserForm {
 				PrefixIcon(icons.Users).
 				// Live().
 				Rules(
-					RuleRequired(),
 					RuleAscii(),
+					RuleEndsWith("hi"),
 				).
 				AfterStateHydrated(
 					func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {

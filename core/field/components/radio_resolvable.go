@@ -8,6 +8,7 @@ import (
 	"github.com/asosick/iridium/core/collections"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/field"
+	"github.com/asosick/iridium/core/rules"
 	"github.com/asosick/iridium/core/util"
 )
 
@@ -55,6 +56,11 @@ func (r *RadioResolvable[T]) Debounce(debounce string) *RadioResolvable[T] {
 func (r *RadioResolvable[T]) DebounceFn(fn func(ctx *context.FieldContext[T]) string) *RadioResolvable[T] {
 	util.SetFieldValue(&r.DebounceStr, fn)
 	return r
+}
+
+func (i *RadioResolvable[T]) Rules(fns ...rules.ValidationCallback[T]) *RadioResolvable[T] {
+	i.ValidationRulesFn = fns
+	return i
 }
 
 // State hooks
