@@ -72,6 +72,7 @@ templ inputField(i *Input) {
 		// ResolvedInput field with dynamic padding based on icons
 		<input
 			type={ i.TypeStr }
+			inputmode={ i.ModeStr }
 			name={ i.NameStr }
 			id={ i.NameStr }
 			value={ i.GetSingleValue() }
