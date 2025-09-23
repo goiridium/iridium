@@ -198,7 +198,7 @@ func userResourceForm() *UserForm {
 						return "name"
 					},
 				).
-				SuffixIcon(icons.Users).
+				PostfixIcon(icons.Star).
 				// Live().
 				Rules(
 					RuleAscii(),
