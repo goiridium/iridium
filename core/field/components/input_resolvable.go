@@ -7,6 +7,7 @@ import (
 	"github.com/asosick/iridium/bootstrap/resolvers"
 	"github.com/asosick/iridium/core/context"
 	"github.com/asosick/iridium/core/field"
+	"github.com/asosick/iridium/core/field/components/config"
 	"github.com/asosick/iridium/core/logger"
 	"github.com/asosick/iridium/core/rules"
 	"github.com/asosick/iridium/core/util"
@@ -14,6 +15,7 @@ import (
 
 type InputResolvable[T any] struct {
 	field.BaseFormFieldResolvable[T]
+	TypeStr        util.Resolvable[*context.FieldContext[T], string]
 	TextStr        util.Resolvable[*context.FieldContext[T], string]
 	ActionFn       util.Resolvable[*context.FieldContext[T], func()]
 	DescriptionStr util.Resolvable[*context.FieldContext[T], string]
@@ -28,6 +30,7 @@ func NewInputResolvable[T any](name string) *InputResolvable[T] {
 		ActionFn: util.Resolvable[*context.FieldContext[T], func()]{StaticValue: func() {
 			logger.Assert("ActionFN not implemented for InputConcrete. This is a bug. Please report it.")
 		}, IsStatic: true},
+		InputTypeConst: util.Resolvable[*context.FieldContext[T], string]{StaticValue: config.TextInputType.String(), IsStatic: true},
 	}
 }
 
@@ -133,6 +136,41 @@ func (i *InputResolvable[T]) Required() *InputResolvable[T] {
 	return i
 }
 
+func (i *InputResolvable[T]) Email() *InputResolvable[T] {
+	util.SetFieldValue(&i.TypeStr, config.EmailInputType.String())
+	return i
+}
+
+func (i *InputResolvable[T]) Password() *InputResolvable[T] {
+	util.SetFieldValue(&i.TypeStr, config.PasswordInputType.String())
+	return i
+}
+
+func (i *InputResolvable[T]) Text() *InputResolvable[T] {
+	util.SetFieldValue(&i.TypeStr, config.TextInputType.String())
+	return i
+}
+
+func (i *InputResolvable[T]) Number() *InputResolvable[T] {
+	util.SetFieldValue(&i.TypeStr, config.NumberInputType.String())
+	return i
+}
+
+func (i *InputResolvable[T]) Telephone() *InputResolvable[T] {
+	util.SetFieldValue(&i.TypeStr, config.TelephoneInputType.String())
+	return i
+}
+
+func (i *InputResolvable[T]) URL() *InputResolvable[T] {
+	util.SetFieldValue(&i.TypeStr, config.URLInputType.String())
+	return i
+}
+
+func (i *InputResolvable[T]) TypeFn(fn func(ctx *context.FieldContext[T]) string) *InputResolvable[T] {
+	util.SetFieldValue(&i.TypeStr, fn)
+	return i
+}
+
 // Form hooks
 func (i *InputResolvable[T]) AfterStateHydrated(fn func(state []string, ctx *context.FieldContext[T]) ([]string, error)) *InputResolvable[T] {
 	i.AfterStateHydratedFn = fn
@@ -183,5 +221,6 @@ func (i *InputResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 		InlineBool:              i.InlineBool,
 		SuffixIconObj:           i.SuffixIconObj,
 		PrefixIconObj:           i.PrefixIconObj,
+		InputTypeConst:          i.TypeStr,
 	}
 }
