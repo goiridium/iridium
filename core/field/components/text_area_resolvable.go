@@ -43,7 +43,7 @@ func (i *TextAreaResolvable[T]) ResizeableFn(fn func(fieldContext *context.Field
 }
 
 // Inherited Setters
-func (i *TextAreaResolvable[T]) Rules(fns ...rules.ValidationCallback[*context.FieldContext[T]]) *TextAreaResolvable[T] {
+func (i *TextAreaResolvable[T]) Rules(fns ...rules.ValidationCallback[T]) *TextAreaResolvable[T] {
 	i.ValidationRulesFn = fns
 	return i
 }
@@ -70,7 +70,7 @@ func (i *TextAreaResolvable[T]) DebounceFn(debounce func(ctx *context.FieldConte
 
 func (i *TextAreaResolvable[T]) Required() *TextAreaResolvable[T] {
 	i.RequiredBool = util.Resolvable[*context.FieldContext[T], bool]{StaticValue: true, IsStatic: true}
-	i.ValidationRulesFn = append(i.ValidationRulesFn, rules.Required[*context.FieldContext[T]]())
+	i.ValidationRulesFn = append(i.ValidationRulesFn, rules.Required[T]())
 	return i
 }
 

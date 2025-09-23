@@ -67,7 +67,7 @@ func (i *DateTimeResolvable[T]) CustomConfigFn(fn func(fieldContext *context.Fie
 }
 
 // Inherited Setters
-func (i *DateTimeResolvable[T]) Rules(fns ...rules.ValidationCallback[*context.FieldContext[T]]) *DateTimeResolvable[T] {
+func (i *DateTimeResolvable[T]) Rules(fns ...rules.ValidationCallback[T]) *DateTimeResolvable[T] {
 	i.ValidationRulesFn = fns
 	return i
 }
@@ -94,7 +94,7 @@ func (i *DateTimeResolvable[T]) DebounceFn(debounce func(ctx *context.FieldConte
 
 func (i *DateTimeResolvable[T]) Required() *DateTimeResolvable[T] {
 	i.RequiredBool = util.Resolvable[*context.FieldContext[T], bool]{StaticValue: true, IsStatic: true}
-	i.ValidationRulesFn = append(i.ValidationRulesFn, rules.Required[*context.FieldContext[T]]())
+	i.ValidationRulesFn = append(i.ValidationRulesFn, rules.Required[T]())
 	return i
 }
 
