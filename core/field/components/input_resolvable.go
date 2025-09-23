@@ -21,7 +21,7 @@ type InputResolvable[T any] struct {
 	ActionFn       util.Resolvable[*context.FieldContext[T], func()]
 	DescriptionStr util.Resolvable[*context.FieldContext[T], string]
 	InlineBool     util.Resolvable[*context.FieldContext[T], bool]
-	SuffixIconObj  util.Resolvable[*context.FieldContext[T], *icon.Icon]
+	PostfixIconObj util.Resolvable[*context.FieldContext[T], *icon.Icon]
 	PrefixIconObj  util.Resolvable[*context.FieldContext[T], *icon.Icon]
 }
 
@@ -67,13 +67,13 @@ func (i *InputResolvable[T]) DisabledFn(value func(ctx *context.FieldContext[T])
 	return i
 }
 
-func (i *InputResolvable[T]) SuffixIcon(icon any) *InputResolvable[T] {
-	util.SetFieldValue(&i.SuffixIconObj, icon)
+func (i *InputResolvable[T]) PostfixIcon(icon any) *InputResolvable[T] {
+	util.SetFieldValue(&i.PostfixIconObj, icon)
 	return i
 }
 
 func (i *InputResolvable[T]) SuffixIconFn(icon func(ctx *context.FieldContext[T]) string) *InputResolvable[T] {
-	util.SetFieldValue(&i.SuffixIconObj, icon)
+	util.SetFieldValue(&i.PostfixIconObj, icon)
 	return i
 }
 
@@ -266,7 +266,7 @@ func (i *InputResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 		ActionFn:                i.ActionFn,
 		DescriptionStr:          i.DescriptionStr,
 		InlineBool:              i.InlineBool,
-		SuffixIconObj:           i.SuffixIconObj,
+		PostfixIconObj:          i.PostfixIconObj,
 		PrefixIconObj:           i.PrefixIconObj,
 		TypeStr:                 i.TypeStr,
 		ModeStr:                 i.ModeStr,

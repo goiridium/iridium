@@ -17,7 +17,7 @@ func RegisterInput[T any]() {
 				ActionFn:              i.ActionFn.Get(ctx),
 				DescriptionStr:        i.DescriptionStr.Get(ctx),
 				InlineBool:            i.InlineBool.Get(ctx),
-				SuffixIconObj:         i.SuffixIconObj.Get(ctx),
+				PostfixIconObj:        i.PostfixIconObj.Get(ctx),
 				PrefixIconObj:         i.PrefixIconObj.Get(ctx),
 				TypeStr:               i.TypeStr.Get(ctx),
 				ModeStr:               i.ModeStr.Get(ctx),

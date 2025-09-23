@@ -258,8 +258,8 @@ func inputField(i *Input) templ.Component {
 			}
 		}
 		var templ_7745c5c3_Var7 = []any{templ.KV("pl-10", i.PrefixIconObj != nil),
-			templ.KV("pr-10", i.SuffixIconObj != nil),
-			templ.KV("px-3", i.PrefixIconObj == nil && i.SuffixIconObj == nil),
+			templ.KV("pr-10", i.PostfixIconObj != nil),
+			templ.KV("px-3", i.PrefixIconObj == nil && i.PostfixIconObj == nil),
 			"input"}
 		templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var7...)
 		if templ_7745c5c3_Err != nil {
@@ -361,12 +361,12 @@ func inputField(i *Input) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		if i.SuffixIconObj != nil {
+		if i.PostfixIconObj != nil {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "<div class=\"absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = i.SuffixIconObj.Component().Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = i.PostfixIconObj.Component().Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

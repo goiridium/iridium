@@ -20,7 +20,7 @@ type InputConcrete struct {
 	ActionFn       func()
 	DescriptionStr string
 	InlineBool     bool
-	SuffixIconObj  *icon.Icon
+	PostfixIconObj *icon.Icon
 	PrefixIconObj  *icon.Icon
 }
 
@@ -70,7 +70,7 @@ func (i *InputConcrete) IsInline() bool {
 // Setters
 
 func (i *InputConcrete) SetSuffixIcon(icon *icon.Icon) *InputConcrete {
-	i.SuffixIconObj = icon
+	i.PostfixIconObj = icon
 	return i
 }
 
