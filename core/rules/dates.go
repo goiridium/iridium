@@ -6,10 +6,10 @@ import (
 	"github.com/asosick/iridium/core/context"
 )
 
-// DateRule validates that each non-empty value parses using the provided time layout.
+// DateFormat validates that each non-empty value parses using the provided time layout.
 // Example layout for YEAR-MONTH-DATE: "2006-01-02".
-func DateRule[Context context.CustomContext](layout string) ValidationCallback[Context] {
-	return func(ctx Context, v []string) (bool, string) {
+func DateFormat[M any](layout string) ValidationCallback[M] {
+	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
 		for _, s := range v {
 			if s == "" {
 				continue
@@ -23,9 +23,9 @@ func DateRule[Context context.CustomContext](layout string) ValidationCallback[C
 }
 
 // After validates that each non-empty value parses and is strictly after the given min date (parsed with layout).
-func After[Context context.CustomContext](layout, min string) ValidationCallback[Context] {
+func After[M any](layout, min string) ValidationCallback[M] {
 	tm, _ := time.Parse(layout, min)
-	return func(ctx Context, v []string) (bool, string) {
+	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
 		for _, s := range v {
 			if s == "" {
 				continue
@@ -40,9 +40,9 @@ func After[Context context.CustomContext](layout, min string) ValidationCallback
 }
 
 // AfterOrEqual validates that each non-empty value parses and is >= the given min date (parsed with layout).
-func AfterOrEqual[Context context.CustomContext](layout, min string) ValidationCallback[Context] {
+func AfterOrEqual[M any](layout, min string) ValidationCallback[M] {
 	tm, _ := time.Parse(layout, min)
-	return func(ctx Context, v []string) (bool, string) {
+	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
 		for _, s := range v {
 			if s == "" {
 				continue
@@ -57,9 +57,9 @@ func AfterOrEqual[Context context.CustomContext](layout, min string) ValidationC
 }
 
 // Before validates that each non-empty value parses and is strictly before the given max date (parsed with layout).
-func Before[Context context.CustomContext](layout, max string) ValidationCallback[Context] {
+func Before[M any](layout, max string) ValidationCallback[M] {
 	tm, _ := time.Parse(layout, max)
-	return func(ctx Context, v []string) (bool, string) {
+	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
 		for _, s := range v {
 			if s == "" {
 				continue
@@ -74,9 +74,9 @@ func Before[Context context.CustomContext](layout, max string) ValidationCallbac
 }
 
 // BeforeOrEqual validates that each non-empty value parses and is <= the given max date (parsed with layout).
-func BeforeOrEqual[Context context.CustomContext](layout, max string) ValidationCallback[Context] {
+func BeforeOrEqual[M any](layout, max string) ValidationCallback[M] {
 	tm, _ := time.Parse(layout, max)
-	return func(ctx Context, v []string) (bool, string) {
+	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
 		for _, s := range v {
 			if s == "" {
 				continue
@@ -91,9 +91,9 @@ func BeforeOrEqual[Context context.CustomContext](layout, max string) Validation
 }
 
 // DateEquals validates that each non-empty value parses and equals the given exact date (parsed with layout).
-func DateEquals[Context context.CustomContext](layout, exact string) ValidationCallback[Context] {
+func DateEquals[M any](layout, exact string) ValidationCallback[M] {
 	tm, _ := time.Parse(layout, exact)
-	return func(ctx Context, v []string) (bool, string) {
+	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
 		for _, s := range v {
 			if s == "" {
 				continue
@@ -107,16 +107,11 @@ func DateEquals[Context context.CustomContext](layout, exact string) ValidationC
 	}
 }
 
-// DateFormat is an alias for DateRule to mirror common rule naming.
-func DateFormat[Context context.CustomContext](layout string) ValidationCallback[Context] {
-	return DateRule[Context](layout)
-}
-
 // DifferentDateField validates that each non-empty value parses and is not equal to the date in another field.
 // The other field's first value is parsed using the same layout.
-func DifferentDateField[Context context.CustomContext](other string, get GetField[Context], layout string) ValidationCallback[Context] {
-	return func(ctx Context, v []string) (bool, string) {
-		ov, _ := get(ctx, other)
+func DifferentDateField[M any](other string, layout string) ValidationCallback[M] {
+	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
+		ov, _ := ctx.GetArr(other)
 		ref := time.Time{}
 		if len(ov) > 0 {
 			ref, _ = time.Parse(layout, ov[0])
@@ -135,8 +130,8 @@ func DifferentDateField[Context context.CustomContext](other string, get GetFiel
 }
 
 // Timezone validates that each non-empty value is a valid IANA time zone name (loadable via time.LoadLocation).
-func Timezone[Context context.CustomContext]() ValidationCallback[Context] {
-	return func(ctx Context, v []string) (bool, string) {
+func Timezone[M any]() ValidationCallback[M] {
+	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
 		for _, s := range v {
 			if s == "" {
 				continue
