@@ -35,9 +35,9 @@ func AcceptedIf[M any](field string, equals string) ValidationCallback[M] {
 	}
 }
 
-// BooleanRule passes when every non-empty value is a valid boolean representation.
+// Boolean passes when every non-empty value is a valid boolean representation.
 // Allowed (case-insensitive): "true","false","1","0","on","off","yes","no".
-func BooleanRule[M any]() ValidationCallback[M] {
+func Boolean[M any]() ValidationCallback[M] {
 	valid := map[string]bool{
 		"true": true, "false": true,
 		"1": true, "0": true,

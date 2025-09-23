@@ -156,24 +156,24 @@ func Confirmed[M any](other string) ValidationCallback[M] {
 	}
 }
 
-// PasswordChecker is an injectable function that verifies the current user's password.
-type PasswordChecker func(ctx any, plain string) bool
-
-// CurrentPassword validates that each non-empty value passes the provided PasswordChecker.
-func CurrentPassword[M any](check PasswordChecker) ValidationCallback[M] {
-	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
-		panic("NOT IMPLEMENTED: CurrentPassword")
-		for _, s := range v {
-			if s == "" {
-				continue
-			}
-			if !check(ctx, s) {
-				return false, "Current password is invalid"
-			}
-		}
-		return true, ""
-	}
-}
+// // PasswordChecker is an injectable function that verifies the current user's password.
+// type PasswordChecker func(ctx any, plain string) bool
+//
+// // CurrentPassword validates that each non-empty value passes the provided PasswordChecker.
+// func CurrentPassword[M any](check PasswordChecker) ValidationCallback[M] {
+// 	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
+// 		panic("NOT IMPLEMENTED: CurrentPassword")
+// 		for _, s := range v {
+// 			if s == "" {
+// 				continue
+// 			}
+// 			if !check(ctx, s) {
+// 				return false, "Current password is invalid"
+// 			}
+// 		}
+// 		return true, ""
+// 	}
+// }
 
 // DifferentField validates that each non-empty value differs from the first value of another field (string compare).
 func DifferentField[M any](other string) ValidationCallback[M] {
@@ -229,11 +229,8 @@ func DoesntEndWith[M any](suffixes ...string) ValidationCallback[M] {
 	}
 }
 
-// EmailRule is a convenience alias for Email (kept for API parity).
-func EmailRule[M any]() ValidationCallback[M] { return Email[M]() }
-
-// EndsWithRule validates that each non-empty value ends with at least one of the provided suffixes.
-func EndsWithRule[M any](suffixes ...string) ValidationCallback[M] {
+// EndsWith validates that each non-empty value ends with at least one of the provided suffixes.
+func EndsWith[M any](suffixes ...string) ValidationCallback[M] {
 	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
 		for _, s := range v {
 			if s == "" {
@@ -387,9 +384,9 @@ func Uppercase[M any]() ValidationCallback[M] {
 	}
 }
 
-// ULIDRule validates that each non-empty value is a valid ULID (26 Crockford Base32 chars),
+// ULID validates that each non-empty value is a valid ULID (26 Crockford Base32 chars),
 // disallowing a leading 0 to avoid an all-zero timestamp segment.
-func ULIDRule[M any]() ValidationCallback[M] {
+func ULID[M any]() ValidationCallback[M] {
 	rx := regexp.MustCompile(`^[1-9A-HJKMNP-TV-Z][0-9A-HJKMNP-TV-Z]{25}$`)
 	return regexAll[M](rx, "Invalid ULID")
 }
