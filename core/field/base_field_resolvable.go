@@ -15,7 +15,7 @@ type BaseFieldResolvable[T any] struct {
 	ColumnSpanMap        util.Resolvable[*context.FieldContext[T], map[string]int]
 	DefaultValueArr      util.Resolvable[*context.FieldContext[T], []string]
 	DisabledBool         util.Resolvable[*context.FieldContext[T], bool]
-	ValidationRulesFn    []rules.ValidationCallback[*context.FieldContext[T]]
+	ValidationRulesFn    []rules.ValidationCallback[T]
 	AttributesMap        util.Resolvable[*context.FieldContext[T], templ.Attributes]
 	AfterStateHydratedFn func(state []string, ctx *context.FieldContext[T]) ([]string, error)
 	AfterStateUpdatedFn  func(state []string, ctx *context.FieldContext[T]) ([]string, error)
@@ -27,7 +27,7 @@ func NewBaseFieldResolvable[T any](name string) *BaseFieldResolvable[T] {
 		LabelStr:             util.Resolvable[*context.FieldContext[T], string]{StaticValue: name, IsStatic: true},
 		ColumnSpanMap:        util.Resolvable[*context.FieldContext[T], map[string]int]{StaticValue: map[string]int{}, IsStatic: true},
 		DefaultValueArr:      util.Resolvable[*context.FieldContext[T], []string]{StaticValue: []string{}, IsStatic: true},
-		ValidationRulesFn:    []rules.ValidationCallback[*context.FieldContext[T]]{},
+		ValidationRulesFn:    []rules.ValidationCallback[T]{},
 		AttributesMap:        util.Resolvable[*context.FieldContext[T], templ.Attributes]{StaticValue: templ.Attributes{}, IsStatic: true},
 		AfterStateHydratedFn: func(state []string, ctx *context.FieldContext[T]) ([]string, error) { return state, nil },
 		AfterStateUpdatedFn:  func(state []string, ctx *context.FieldContext[T]) ([]string, error) { return state, nil },
