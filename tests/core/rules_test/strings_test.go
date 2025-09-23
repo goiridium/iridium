@@ -100,7 +100,7 @@ func TestHexColorIPJSONCaseURLIDs(t *testing.T) {
 	if ok, _ := rules.IPAddress[*testCtx]()(&testCtx{}, []string{"192.168.0.1", "2001:db8::1"}); !ok {
 		t.Fatal("ip pass")
 	}
-	if ok, _ := rules.JSONRule[*testCtx]()(&testCtx{}, []string{`{"a":1}`}); !ok {
+	if ok, _ := rules.Json[*testCtx]()(&testCtx{}, []string{`{"a":1}`}); !ok {
 		t.Fatal("json pass")
 	}
 	if ok, _ := rules.Lowercase[*testCtx]()(&testCtx{}, []string{"lower"}); !ok {

@@ -8,13 +8,13 @@ import (
 )
 
 // ArrayBetween ensures the number of non-empty items in the []string is within [min, max].
-func ArrayBetween[Context context.CustomContext](min, max int) ValidationCallback[Context] {
-	return CountBetween[Context](min, max)
+func ArrayBetween[M any](min, max int) ValidationCallback[M] {
+	return CountBetween[M](min, max)
 }
 
 // ArrayContains passes if the []string contains the exact needle at least once.
-func ArrayContains[Context context.CustomContext](needle string) ValidationCallback[Context] {
-	return func(ctx Context, v []string) (bool, string) {
+func ArrayContains[M any](needle string) ValidationCallback[M] {
+	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
 		for _, s := range v {
 			if s == needle {
 				return true, ""
@@ -25,8 +25,8 @@ func ArrayContains[Context context.CustomContext](needle string) ValidationCallb
 }
 
 // ArrayDoesntContain fails if the []string contains the exact needle anywhere.
-func ArrayDoesntContain[Context context.CustomContext](needle string) ValidationCallback[Context] {
-	return func(ctx Context, v []string) (bool, string) {
+func ArrayDoesntContain[M any](needle string) ValidationCallback[M] {
+	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
 		for _, s := range v {
 			if s == needle {
 				return false, "Array must not contain " + needle
@@ -37,8 +37,8 @@ func ArrayDoesntContain[Context context.CustomContext](needle string) Validation
 }
 
 // Distinct ensures all non-empty items in the []string are unique (case- and space-sensitive except leading/trailing trim).
-func Distinct[Context context.CustomContext]() ValidationCallback[Context] {
-	return func(ctx Context, value []string) (bool, string) {
+func Distinct[M any]() ValidationCallback[M] {
+	return func(ctx *context.FieldContext[M], value []string) (bool, string) {
 		seen := make(map[string]struct{}, len(value))
 		for _, v := range value {
 			k := strings.TrimSpace(v)
@@ -56,9 +56,9 @@ func Distinct[Context context.CustomContext]() ValidationCallback[Context] {
 
 // InArray checks that every non-empty value appears in another field's values.
 // Useful when selected values must come from a provided list in "other".
-func InArray[Context context.CustomContext](other string, get GetField[Context]) ValidationCallback[Context] {
-	return func(ctx Context, v []string) (bool, string) {
-		ov, _ := get(ctx, other)
+func InArray[M any](other string) ValidationCallback[M] {
+	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
+		ov, _ := ctx.GetArr(other)
 		set := map[string]struct{}{}
 		for _, s := range ov {
 			set[s] = struct{}{}
@@ -75,30 +75,9 @@ func InArray[Context context.CustomContext](other string, get GetField[Context])
 	}
 }
 
-// InArrayKeys checks values against the "keys" of another array-like field.
-// Treats the other field's values as the allowed key set.
-func InArrayKeys[Context context.CustomContext](other string, get GetField[Context]) ValidationCallback[Context] {
-	return func(ctx Context, v []string) (bool, string) {
-		keys, _ := get(ctx, other)
-		set := map[string]struct{}{}
-		for _, k := range keys {
-			set[k] = struct{}{}
-		}
-		for _, s := range v {
-			if s == "" {
-				continue
-			}
-			if _, ok := set[s]; !ok {
-				return false, "Key not allowed"
-			}
-		}
-		return true, ""
-	}
-}
-
 // MinCount requires at least min non-empty items in the []string.
-func MinCount[Context context.CustomContext](min int) ValidationCallback[Context] {
-	return func(ctx Context, value []string) (bool, string) {
+func MinCount[M any](min int) ValidationCallback[M] {
+	return func(ctx *context.FieldContext[M], value []string) (bool, string) {
 		count := 0
 		for _, v := range value {
 			if strings.TrimSpace(v) != "" {
@@ -113,8 +92,8 @@ func MinCount[Context context.CustomContext](min int) ValidationCallback[Context
 }
 
 // MaxCount requires no more than max non-empty items in the []string.
-func MaxCount[Context context.CustomContext](max int) ValidationCallback[Context] {
-	return func(ctx Context, value []string) (bool, string) {
+func MaxCount[M any](max int) ValidationCallback[M] {
+	return func(ctx *context.FieldContext[M], value []string) (bool, string) {
 		count := 0
 		for _, v := range value {
 			if strings.TrimSpace(v) != "" {
@@ -129,8 +108,8 @@ func MaxCount[Context context.CustomContext](max int) ValidationCallback[Context
 }
 
 // CountBetween requires the number of non-empty items to be within [min, max].
-func CountBetween[Context context.CustomContext](min int, max int) ValidationCallback[Context] {
-	return func(ctx Context, value []string) (bool, string) {
+func CountBetween[M any](min int, max int) ValidationCallback[M] {
+	return func(ctx *context.FieldContext[M], value []string) (bool, string) {
 		count := 0
 		for _, v := range value {
 			if strings.TrimSpace(v) != "" {
@@ -145,21 +124,21 @@ func CountBetween[Context context.CustomContext](min int, max int) ValidationCal
 }
 
 // ArrayMax convenience alias for MaxCount.
-func ArrayMax[Context context.CustomContext](max int) ValidationCallback[Context] {
-	return MaxCount[Context](max)
+func ArrayMax[M any](max int) ValidationCallback[M] {
+	return MaxCount[M](max)
 }
 
 // ArrayMin convenience alias for MinCount.
-func ArrayMin[Context context.CustomContext](min int) ValidationCallback[Context] {
-	return MinCount[Context](min)
+func ArrayMin[M any](min int) ValidationCallback[M] {
+	return MinCount[M](min)
 }
 
 // ArraySize requires exactly 'exact' non-empty items (CountBetween with same bounds).
-func ArraySize[Context context.CustomContext](exact int) ValidationCallback[Context] {
-	return CountBetween[Context](exact, exact)
+func ArraySize[M any](exact int) ValidationCallback[M] {
+	return CountBetween[M](exact, exact)
 }
 
 // ArrayDistinct convenience alias for Distinct.
-func ArrayDistinct[Context context.CustomContext]() ValidationCallback[Context] {
-	return Distinct[Context]()
+func ArrayDistinct[M any]() ValidationCallback[M] {
+	return Distinct[M]()
 }
