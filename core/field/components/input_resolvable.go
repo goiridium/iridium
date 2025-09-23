@@ -102,7 +102,7 @@ func (i *InputResolvable[T]) InlineFn(value func(ctx *context.FieldContext[T]) b
 	return i
 }
 
-func (i *InputResolvable[T]) Rules(fns ...rules.ValidationCallback[*context.FieldContext[T]]) *InputResolvable[T] {
+func (i *InputResolvable[T]) Rules(fns ...rules.ValidationCallback[T]) *InputResolvable[T] {
 	i.ValidationRulesFn = fns
 	return i
 }
@@ -129,7 +129,7 @@ func (i *InputResolvable[T]) DebounceFn(debounce func(ctx *context.FieldContext[
 
 func (i *InputResolvable[T]) Required() *InputResolvable[T] {
 	i.RequiredBool = util.Resolvable[*context.FieldContext[T], bool]{StaticValue: true, IsStatic: true}
-	i.ValidationRulesFn = append(i.ValidationRulesFn, rules.Required[*context.FieldContext[T]]())
+	i.ValidationRulesFn = append(i.ValidationRulesFn, rules.Required[T]())
 	return i
 }
 

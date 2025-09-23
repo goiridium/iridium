@@ -202,14 +202,8 @@ func userResourceForm() *UserForm {
 				PrefixIcon(icons.Users).
 				// Live().
 				Rules(
-					rules.Custom[*context.FieldContext[models.User]](
-						func(val []string, ctx *context.FieldContext[models.User]) (bool, string) {
-							if model, err := ctx.GetModel(); err != nil && model.Name != "Joe Smith" {
-								return false, "Need to be Joe Smith"
-							}
-							return true, ""
-						},
-					),
+					RuleRequired(),
+					RuleAscii(),
 				).
 				AfterStateHydrated(
 					func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
