@@ -15,6 +15,7 @@ import (
 type InputConcrete struct {
 	field.BaseFormFieldConcrete
 	TypeStr        string
+	ModeStr        string
 	TextStr        string
 	ActionFn       func()
 	DescriptionStr string
