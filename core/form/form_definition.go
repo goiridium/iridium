@@ -4,6 +4,7 @@ import (
 	"net/url"
 
 	"github.com/asosick/iridium/core/context"
+	"github.com/asosick/iridium/core/driver"
 	"github.com/asosick/iridium/core/field"
 )
 
@@ -13,6 +14,7 @@ type FormDefinition[T any] struct {
 	FormHooks      FormLifecycleHooks[T]
 	ActionCallback func(ctx *context.FormSubmitContext[T], data url.Values) error
 	DataCallback   func(ctx *context.FormSubmitContext[T]) (url.Values, error)
+	ModelDriver    driver.IDriver[T]
 }
 
 func NewForm[T any]() *FormDefinition[T] {
@@ -37,6 +39,11 @@ func (fd *FormDefinition[T]) Columns(columns map[string]int) *FormDefinition[T] 
 
 func (fd *FormDefinition[T]) FixedColumn(column int) *FormDefinition[T] {
 	fd.GridColumnsMap = map[string]int{"xs": column}
+	return fd
+}
+
+func (fd *FormDefinition[T]) Driver(driver driver.IDriver[T]) *FormDefinition[T] {
+	fd.ModelDriver = driver
 	return fd
 }
 
@@ -95,5 +102,6 @@ func (fd *FormDefinition[T]) Copy() *FormDefinition[T] {
 		GridColumnsMap: fd.GridColumnsMap,
 		ActionCallback: fd.ActionCallback,
 		DataCallback:   fd.DataCallback,
+		ModelDriver:    fd.ModelDriver,
 	}
 }
