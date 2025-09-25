@@ -50,3 +50,7 @@ func (n *Notification) Position(position NotificationPosition) *Notification {
 	n.PositionStr = position.String()
 	return n
 }
+
+func (n *Notification) Send(w http.ResponseWriter) {
+	Notify(w, n)
+}

@@ -289,7 +289,7 @@ func generateResourceAliases(w *strings.Builder, localTypeName, qualifiedTypeNam
 
 const aliasesTemplate = `// {{.TypeName}} resource type aliases
 // Types
-type {{.TypeName}}Resource = resource.IResource[{{.QualifiedTypeName}}]
+type {{.TypeName}}Resources = resource.IResource[{{.QualifiedTypeName}}]
 type {{.TypeName}}Table = table.TableResolvable[{{.QualifiedTypeName}}]
 type {{.TypeName}}Form = form.FormDefinition[{{.QualifiedTypeName}}]
 
@@ -352,7 +352,7 @@ func Action(name string) *action.ActionResolvable[*context.ActionContext] {
 
 // Constructs
 
-func Resource(name string) *resource.BaseResource[{{.QualifiedTypeName}}] {
+func Resources(name string) *resource.BaseResource[{{.QualifiedTypeName}}] {
 	return resource.NewResource[{{.QualifiedTypeName}}](name)
 }
 
