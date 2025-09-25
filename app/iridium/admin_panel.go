@@ -18,7 +18,7 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 	return panel.NewPanel(mux).
 		ID("admin").
 		Path("admin").
-		Resource(
+		Resources(
 			user.NewUserResource(),
 			app.NewAppointmentResource(),
 		).

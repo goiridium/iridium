@@ -48,6 +48,7 @@ func NewPanel(mux *http.ServeMux) *Panel {
 		resources: make(map[string]resource.INavigableResource),
 		pages:     make(map[string]panel.IPanelPageResolvable),
 		path:      "/admin",
+		id:        "admin",
 		baseMux:   mux,
 	}
 }
@@ -88,7 +89,7 @@ func (a *Panel) Path(path string) *Panel {
 	return a
 }
 
-func (a *Panel) Resource(resource ...resource.INavigableResource) *Panel {
+func (a *Panel) Resources(resource ...resource.INavigableResource) *Panel {
 	for _, r := range resource {
 		a.resources[r.GetNavSlug()] = r
 	}

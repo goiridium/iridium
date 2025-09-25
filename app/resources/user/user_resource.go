@@ -66,14 +66,11 @@ func NewUserResource() UserResource {
 				RecordAction("Joe2").
 					Handler(
 						func(ctx RecordActionContext) {
-							notification.Notify(
-								ctx.Writer, &notification.Notification{
-									TitleStr:    ctx.Record.Name,
-									TypeStr:     "info",
-									IconStr:     "AlarmCheck",
-									PositionStr: "bottom-right",
-								},
-							)
+							notification.NewNotification("Notifying you!").
+								Type(notification.Success).
+								Description("here's a description of your notification").
+								Position(notification.BottomLeft).
+								Send(ctx.Writer)
 						},
 					).Button(
 					components.NewButtonResolvable[*context.RecordActionContext[models.User]]("Whatever").Label("Hi there!"),
