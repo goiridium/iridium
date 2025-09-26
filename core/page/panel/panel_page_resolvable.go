@@ -1,16 +1,16 @@
 package panel
 
 import (
-	"github.com/asosick/iridium-icons/icon"
-	"github.com/asosick/iridium-icons/icon/icons"
+	"github.com/iridiumgo/iridium-icons/icon"
+	"github.com/iridiumgo/iridium-icons/icon/icons"
 
-	"github.com/asosick/iridium/core/action"
-	iridiumContext "github.com/asosick/iridium/core/context"
-	"github.com/asosick/iridium/core/layout/navigation"
-	"github.com/asosick/iridium/core/page"
-	"github.com/asosick/iridium/core/util"
-	"github.com/asosick/iridium/core/widget"
-	"github.com/asosick/iridium/network/wrapper"
+	"github.com/iridiumgo/iridium/core/action"
+	iridiumContext "github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/layout/navigation"
+	"github.com/iridiumgo/iridium/core/page"
+	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/core/widget"
+	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 type IPanelPageResolvable interface {

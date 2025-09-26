@@ -3,9 +3,9 @@ package field
 import (
 	"github.com/a-h/templ"
 
-	"github.com/asosick/iridium/core/context"
-	"github.com/asosick/iridium/core/rules"
-	"github.com/asosick/iridium/core/util"
+	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/rules"
+	"github.com/iridiumgo/iridium/core/util"
 )
 
 type BaseFieldResolvable[T any] struct {

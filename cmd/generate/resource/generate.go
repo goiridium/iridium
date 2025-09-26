@@ -125,17 +125,17 @@ func processFile(filename, typeName, sourceFile string) error {
 
 		// Add standard imports
 		importSection.WriteString(
-			`	"github.com/asosick/iridium/core/action"
-	"github.com/asosick/iridium/core/context"
-	"github.com/asosick/iridium/core/form"
-	"github.com/asosick/iridium/core/resource"
-	"github.com/asosick/iridium/core/table"
-	"github.com/asosick/iridium/view/components/columns"
-	"github.com/asosick/iridium/core/field/components"
-	"github.com/asosick/iridium/core/field/layout"
-	"github.com/asosick/iridium/core/table/filter"
-	"github.com/asosick/iridium/view/components/filters"
-	"github.com/asosick/iridium/core/rules"
+			`	"github.com/iridiumgo/iridium/core/action"
+	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/form"
+	"github.com/iridiumgo/iridium/core/resource"
+	"github.com/iridiumgo/iridium/core/table"
+	"github.com/iridiumgo/iridium/view/components/columns"
+	"github.com/iridiumgo/iridium/core/field/components"
+	"github.com/iridiumgo/iridium/core/field/layout"
+	"github.com/iridiumgo/iridium/core/table/filter"
+	"github.com/iridiumgo/iridium/view/components/filters"
+	"github.com/iridiumgo/iridium/core/rules"
 `,
 		)
 		importSection.WriteString(")\n\n")
@@ -149,17 +149,17 @@ func processFile(filename, typeName, sourceFile string) error {
 	} else {
 		// Same package - no additional import needed
 		importSection.WriteString(
-			`	"github.com/asosick/iridium/core/action"
-	"github.com/asosick/iridium/core/context"
-	"github.com/asosick/iridium/core/form"
-	"github.com/asosick/iridium/core/resource"
-	"github.com/asosick/iridium/core/table"
-	"github.com/asosick/iridium/view/components/columns"
-	"github.com/asosick/iridium/core/field/components"
-	"github.com/asosick/iridium/core/field/layout"
-	"github.com/asosick/iridium/core/table/filter"
-	"github.com/asosick/iridium/view/components/filters"
-	"github.com/asosick/iridium/core/rules"
+			`	"github.com/iridiumgo/iridium/core/action"
+	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/form"
+	"github.com/iridiumgo/iridium/core/resource"
+	"github.com/iridiumgo/iridium/core/table"
+	"github.com/iridiumgo/iridium/view/components/columns"
+	"github.com/iridiumgo/iridium/core/field/components"
+	"github.com/iridiumgo/iridium/core/field/layout"
+	"github.com/iridiumgo/iridium/core/table/filter"
+	"github.com/iridiumgo/iridium/view/components/filters"
+	"github.com/iridiumgo/iridium/core/rules"
 `,
 		)
 		importSection.WriteString(")\n\n")

@@ -3,10 +3,10 @@ package defaults
 import (
 	"github.com/a-h/templ"
 
-	"github.com/asosick/iridium/bootstrap"
-	"github.com/asosick/iridium/bootstrap/views"
-	layout2 "github.com/asosick/iridium/core/field/layout"
-	viewLayout "github.com/asosick/iridium/view/components/layout"
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/views"
+	layout2 "github.com/iridiumgo/iridium/core/field/layout"
+	viewLayout "github.com/iridiumgo/iridium/view/components/layout"
 )
 
 func layoutViews() {

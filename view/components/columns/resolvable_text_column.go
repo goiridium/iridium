@@ -1,9 +1,9 @@
 package columns
 
 import (
-	"github.com/asosick/iridium/core/context"
-	"github.com/asosick/iridium/core/table/column"
-	"github.com/asosick/iridium/core/util"
+	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/table/column"
+	"github.com/iridiumgo/iridium/core/util"
 )
 
 type ResolvableTextColumn[M any] struct {

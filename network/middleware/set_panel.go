@@ -4,9 +4,9 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/asosick/iridium/core/context/ctxkeys"
-	"github.com/asosick/iridium/core/panel_registry"
-	"github.com/asosick/iridium/network/helpers"
+	"github.com/iridiumgo/iridium/core/context/ctxkeys"
+	"github.com/iridiumgo/iridium/core/panel_registry"
+	"github.com/iridiumgo/iridium/network/helpers"
 )
 
 func SetPanel(next http.Handler) http.Handler {

@@ -8,8 +8,8 @@ package layout
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/asosick/iridium/core/field/layout"
-import "github.com/asosick/iridium/core/field/util"
+import "github.com/iridiumgo/iridium/core/field/layout"
+import "github.com/iridiumgo/iridium/core/field/util"
 import "fmt"
 
 type Section struct {

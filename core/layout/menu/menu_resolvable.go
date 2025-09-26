@@ -3,11 +3,11 @@ package menu
 import (
 	"github.com/a-h/templ"
 
-	"github.com/asosick/iridium/bootstrap"
-	"github.com/asosick/iridium/bootstrap/resolvers"
-	"github.com/asosick/iridium/bootstrap/views"
-	"github.com/asosick/iridium/core/context"
-	"github.com/asosick/iridium/core/util"
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/util"
 )
 
 type MenuResolvable[Context context.CustomContext] struct {

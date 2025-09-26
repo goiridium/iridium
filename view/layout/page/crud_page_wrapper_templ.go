@@ -8,7 +8,7 @@ package page
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/asosick/iridium/core/page/panel"
+import "github.com/iridiumgo/iridium/core/page/panel"
 
 type CRUDPageWrapper struct {
 	panel.PanelPageConcrete

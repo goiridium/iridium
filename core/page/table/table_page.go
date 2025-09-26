@@ -4,20 +4,20 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
-	"github.com/asosick/iridium-icons/icon"
+	"github.com/iridiumgo/iridium-icons/icon"
 
-	"github.com/asosick/iridium/bootstrap"
-	"github.com/asosick/iridium/bootstrap/resolvers"
-	"github.com/asosick/iridium/bootstrap/views"
-	"github.com/asosick/iridium/core/action"
-	"github.com/asosick/iridium/core/context"
-	"github.com/asosick/iridium/core/logger"
-	page2 "github.com/asosick/iridium/core/page/panel"
-	"github.com/asosick/iridium/core/table"
-	"github.com/asosick/iridium/core/util"
-	"github.com/asosick/iridium/core/widget"
-	networkTable "github.com/asosick/iridium/network/core/table"
-	"github.com/asosick/iridium/network/wrapper"
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core/action"
+	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/logger"
+	page2 "github.com/iridiumgo/iridium/core/page/panel"
+	"github.com/iridiumgo/iridium/core/table"
+	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/core/widget"
+	networkTable "github.com/iridiumgo/iridium/network/core/table"
+	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 type TablePageResolvable[T any] struct {

@@ -1,6 +1,6 @@
 package rules
 
-import "github.com/asosick/iridium/core/context"
+import "github.com/iridiumgo/iridium/core/context"
 
 // TODO - update for driver support.
 

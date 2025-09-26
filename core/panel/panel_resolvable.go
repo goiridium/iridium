@@ -5,13 +5,13 @@ import (
 
 	"github.com/a-h/templ"
 
-	"github.com/asosick/iridium/core/action"
-	"github.com/asosick/iridium/core/context"
-	"github.com/asosick/iridium/core/page/panel"
-	"github.com/asosick/iridium/core/resource"
-	"github.com/asosick/iridium/core/widget"
-	action2 "github.com/asosick/iridium/network/core/action"
-	"github.com/asosick/iridium/network/wrapper"
+	"github.com/iridiumgo/iridium/core/action"
+	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/page/panel"
+	"github.com/iridiumgo/iridium/core/resource"
+	"github.com/iridiumgo/iridium/core/widget"
+	action2 "github.com/iridiumgo/iridium/network/core/action"
+	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 type Componentable interface {

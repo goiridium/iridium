@@ -3,15 +3,15 @@ package iridium
 import (
 	"net/http"
 
-	"github.com/asosick/iridium/app"
-	"github.com/asosick/iridium/app/resources/user"
-	"github.com/asosick/iridium/core/action"
-	"github.com/asosick/iridium/core/context"
-	"github.com/asosick/iridium/core/field/components"
-	"github.com/asosick/iridium/core/logger"
-	"github.com/asosick/iridium/core/panel"
-	"github.com/asosick/iridium/network/middleware"
-	"github.com/asosick/iridium/view/pages"
+	"github.com/iridiumgo/iridium/app"
+	"github.com/iridiumgo/iridium/app/resources/user"
+	"github.com/iridiumgo/iridium/core/action"
+	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/field/components"
+	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/core/panel"
+	"github.com/iridiumgo/iridium/network/middleware"
+	"github.com/iridiumgo/iridium/view/pages"
 )
 
 func NewAdminPanel(mux *http.ServeMux) *panel.Panel {

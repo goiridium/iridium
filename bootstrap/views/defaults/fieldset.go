@@ -3,10 +3,10 @@ package defaults
 import (
 	"github.com/a-h/templ"
 
-	"github.com/asosick/iridium/bootstrap"
-	"github.com/asosick/iridium/bootstrap/views"
-	fieldsetCore "github.com/asosick/iridium/core/fieldset"
-	fieldsetView "github.com/asosick/iridium/view/fieldset"
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/views"
+	fieldsetCore "github.com/iridiumgo/iridium/core/fieldset"
+	fieldsetView "github.com/iridiumgo/iridium/view/fieldset"
 )
 
 func fieldsetViews() {

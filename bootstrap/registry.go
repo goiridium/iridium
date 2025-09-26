@@ -9,9 +9,9 @@ import (
 
 	"github.com/a-h/templ"
 
-	"github.com/asosick/iridium/core/context"
-	"github.com/asosick/iridium/core/logger"
-	"github.com/asosick/iridium/view/utils"
+	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/view/utils"
 )
 
 type resolverKey struct {

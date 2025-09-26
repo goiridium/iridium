@@ -3,9 +3,9 @@ package form
 import (
 	"net/url"
 
-	"github.com/asosick/iridium/core/context"
-	"github.com/asosick/iridium/core/driver"
-	"github.com/asosick/iridium/core/field"
+	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/field"
 )
 
 type FormDefinition[T any] struct {

@@ -1,7 +1,7 @@
 package context
 
 import (
-	"github.com/asosick/iridium/network/request"
+	"github.com/iridiumgo/iridium/network/request"
 	"net/http"
 )
 

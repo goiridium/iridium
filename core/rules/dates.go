@@ -3,7 +3,7 @@ package rules
 import (
 	"time"
 
-	"github.com/asosick/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context"
 )
 
 // DateFormat validates that each non-empty value parses using the provided time layout.

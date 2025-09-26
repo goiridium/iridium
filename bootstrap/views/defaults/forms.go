@@ -3,10 +3,10 @@ package defaults
 import (
 	"github.com/a-h/templ"
 
-	"github.com/asosick/iridium/bootstrap"
-	"github.com/asosick/iridium/bootstrap/views"
-	"github.com/asosick/iridium/core/form"
-	viewForm "github.com/asosick/iridium/view/layout/form"
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core/form"
+	viewForm "github.com/iridiumgo/iridium/view/layout/form"
 )
 
 func formViews() {

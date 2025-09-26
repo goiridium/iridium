@@ -1,7 +1,7 @@
 package menu
 
 import (
-	"github.com/asosick/iridium/core/action"
+	"github.com/iridiumgo/iridium/core/action"
 )
 
 type MenuActionConcrete struct {

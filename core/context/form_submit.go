@@ -3,7 +3,7 @@ package context
 import (
 	"net/http"
 
-	"github.com/asosick/iridium/core/enum"
+	"github.com/iridiumgo/iridium/core/enum"
 )
 
 // FormSubmitContext is the context for a form submission.

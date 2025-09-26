@@ -3,10 +3,10 @@ package table
 import (
 	"net/http"
 
-	"github.com/asosick/iridium/bootstrap"
-	"github.com/asosick/iridium/bootstrap/resolvers"
-	iridiumContext "github.com/asosick/iridium/core/context"
-	coreTable "github.com/asosick/iridium/core/table"
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	iridiumContext "github.com/iridiumgo/iridium/core/context"
+	coreTable "github.com/iridiumgo/iridium/core/table"
 )
 
 func RegisterTableWidgetResolvers[T any]() {

@@ -1,8 +1,8 @@
 package resource
 
 import (
-	"github.com/asosick/iridium/core/resource"
-	"github.com/asosick/iridium/network/wrapper"
+	"github.com/iridiumgo/iridium/core/resource"
+	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 func SetupResourceRoutes[T any](resource resource.IResource[T], mux wrapper.IMux) resource.IResource[T] {

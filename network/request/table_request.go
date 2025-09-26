@@ -1,8 +1,8 @@
 package request
 
 import (
-	"github.com/asosick/iridium/core/enum"
-	"github.com/asosick/iridium/network/helpers"
+	"github.com/iridiumgo/iridium/core/enum"
+	"github.com/iridiumgo/iridium/network/helpers"
 	"net/http"
 	"strconv"
 	"strings"
@@ -41,19 +41,23 @@ func NewTableRequest(r *http.Request) TableRequest {
 		if strings.HasPrefix(key, "filter[") && strings.HasSuffix(key, "]") {
 			name := helpers.UnWrapFilterName(key)
 			if len(values) > 0 {
-				tr.Filters = append(tr.Filters, TableFilter{
-					Name:  name,
-					Value: values[0],
-				})
+				tr.Filters = append(
+					tr.Filters, TableFilter{
+						Name:  name,
+						Value: values[0],
+					},
+				)
 			}
 		}
 		if strings.HasPrefix(key, "sort[") && strings.HasSuffix(key, "]") {
 			if len(values) > 0 {
 				name := helpers.UnWrapSortName(key)
-				tr.Sort = append(tr.Sort, TableSort{
-					Column:    name,
-					Direction: enum.SortDirectionFromKey(values[0]),
-				})
+				tr.Sort = append(
+					tr.Sort, TableSort{
+						Column:    name,
+						Direction: enum.SortDirectionFromKey(values[0]),
+					},
+				)
 			}
 		}
 	}

@@ -6,11 +6,11 @@ import (
 	"net/http"
 	"os"
 
-	_ "github.com/asosick/iridium/bootstrap/defaults"
-	_ "github.com/asosick/iridium/bootstrap/views/defaults"
-	"github.com/asosick/iridium/core/logger"
-	"github.com/asosick/iridium/core/panel_registry"
-	"github.com/asosick/iridium/network"
+	_ "github.com/iridiumgo/iridium/bootstrap/defaults"
+	_ "github.com/iridiumgo/iridium/bootstrap/views/defaults"
+	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/core/panel_registry"
+	"github.com/iridiumgo/iridium/network"
 )
 
 func InitAndServe(mux *http.ServeMux, registry *panel_registry.BaseRegistry) {

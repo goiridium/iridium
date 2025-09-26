@@ -8,7 +8,7 @@ package widgets
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/asosick/iridium/core/widget/stats"
+import "github.com/iridiumgo/iridium/core/widget/stats"
 
 type StatWidgets struct {
 	stats.StatsWidgetConcrete

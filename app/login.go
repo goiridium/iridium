@@ -1,4 +1,4 @@
-//go:generate go run github.com/asosick/iridium/cmd/generate/form -type=LoginInfo login.go
+//go:generate go run github.com/iridiumgo/iridium/cmd/generate/form -type=LoginInfo login.go
 package app
 
 // type LoginPage struct {

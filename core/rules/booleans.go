@@ -3,7 +3,7 @@ package rules
 import (
 	"strings"
 
-	"github.com/asosick/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context"
 )
 
 // Accepted passes when every non-empty value represents an explicit user “yes/accept”.

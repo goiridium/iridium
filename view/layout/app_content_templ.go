@@ -8,9 +8,9 @@ package layout
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/asosick/iridium/core/panel"
-import "github.com/asosick/iridium/view/components/notification"
-import "github.com/asosick/iridium/view/components/modal"
+import "github.com/iridiumgo/iridium/core/panel"
+import "github.com/iridiumgo/iridium/view/components/notification"
+import "github.com/iridiumgo/iridium/view/components/modal"
 import "fmt"
 
 func AppRoot(p *panel.PanelConcrete, content templ.Component) templ.Component {

@@ -6,7 +6,7 @@ import (
 
 	"github.com/a-h/templ"
 
-	"github.com/asosick/iridium/core/field/util"
+	"github.com/iridiumgo/iridium/core/field/util"
 )
 
 func TestBuildColumnSpanAttrs(t *testing.T) {

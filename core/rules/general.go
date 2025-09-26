@@ -3,7 +3,7 @@ package rules
 import (
 	"strings"
 
-	"github.com/asosick/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context"
 )
 
 // Custom allows you to use your own validation function. The value and context are passed as arguments.

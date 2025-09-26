@@ -1,6 +1,6 @@
 package util
 
-import "github.com/asosick/iridium/core/context"
+import "github.com/iridiumgo/iridium/core/context"
 
 type Resolvable[Context context.CustomContext, V any] struct {
 	StaticValue V

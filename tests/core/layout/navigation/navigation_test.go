@@ -3,7 +3,7 @@ package navigation
 import (
 	"testing"
 
-	"github.com/asosick/iridium/core/layout/navigation"
+	"github.com/iridiumgo/iridium/core/layout/navigation"
 )
 
 func TestSortingOfSidebar(t *testing.T) {

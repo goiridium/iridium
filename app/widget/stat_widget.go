@@ -3,11 +3,11 @@ package widget
 import (
 	"fmt"
 
-	"github.com/asosick/iridium-icons/icon/icons"
+	"github.com/iridiumgo/iridium-icons/icon/icons"
 
-	"github.com/asosick/iridium/app/models"
-	"github.com/asosick/iridium/core/driver/database"
-	"github.com/asosick/iridium/core/widget/stats"
+	"github.com/iridiumgo/iridium/app/models"
+	"github.com/iridiumgo/iridium/core/driver/database"
+	"github.com/iridiumgo/iridium/core/widget/stats"
 )
 
 var s = ""

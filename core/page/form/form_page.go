@@ -3,21 +3,21 @@ package form
 import (
 	"net/http"
 
-	"github.com/asosick/iridium-icons/icon"
+	"github.com/iridiumgo/iridium-icons/icon"
 
-	"github.com/asosick/iridium/bootstrap"
-	"github.com/asosick/iridium/bootstrap/resolvers"
-	"github.com/asosick/iridium/bootstrap/views"
-	"github.com/asosick/iridium/core/action"
-	iridiumContext "github.com/asosick/iridium/core/context"
-	"github.com/asosick/iridium/core/form"
-	"github.com/asosick/iridium/core/logger"
-	page2 "github.com/asosick/iridium/core/page/panel"
-	"github.com/asosick/iridium/core/util"
-	"github.com/asosick/iridium/core/widget"
-	action2 "github.com/asosick/iridium/network/core/action"
-	networkForm "github.com/asosick/iridium/network/core/form"
-	"github.com/asosick/iridium/network/wrapper"
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core/action"
+	iridiumContext "github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/form"
+	"github.com/iridiumgo/iridium/core/logger"
+	page2 "github.com/iridiumgo/iridium/core/page/panel"
+	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/core/widget"
+	action2 "github.com/iridiumgo/iridium/network/core/action"
+	networkForm "github.com/iridiumgo/iridium/network/core/form"
+	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 type FormPage[T any] struct {

@@ -8,12 +8,12 @@ package pages
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/asosick/iridium/view/widgets"
-import "github.com/asosick/iridium/core/widget/chart"
-import "github.com/asosick/iridium-icons/icon/icons"
-import "github.com/asosick/iridium/network/wrapper"
+import "github.com/iridiumgo/iridium/view/widgets"
+import "github.com/iridiumgo/iridium/core/widget/chart"
+import "github.com/iridiumgo/iridium-icons/icon/icons"
+import "github.com/iridiumgo/iridium/network/wrapper"
 import "net/http"
-import "github.com/asosick/iridium/core/page/panel"
+import "github.com/iridiumgo/iridium/core/page/panel"
 
 type DashboardPage struct {
 	panel.PanelPageResolvable

@@ -1,6 +1,6 @@
 package action
 
-import "github.com/asosick/iridium/core/action"
+import "github.com/iridiumgo/iridium/core/action"
 
 type Action struct {
 	action.ActionConcrete

@@ -1,8 +1,8 @@
 package action
 
 import (
-	"github.com/asosick/iridium/core/action"
-	"github.com/asosick/iridium/network/wrapper"
+	"github.com/iridiumgo/iridium/core/action"
+	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 func RegisterActionRoutes(mux wrapper.IMux, headerActionsArr []action.IResolvableAction) {

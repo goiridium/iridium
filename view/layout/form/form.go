@@ -1,7 +1,7 @@
 package form
 
 import (
-	"github.com/asosick/iridium/core/form"
+	"github.com/iridiumgo/iridium/core/form"
 )
 
 type Form struct {

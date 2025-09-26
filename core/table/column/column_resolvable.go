@@ -4,8 +4,8 @@ import (
 	"github.com/a-h/templ"
 	"gorm.io/gorm"
 
-	"github.com/asosick/iridium/core/context"
-	"github.com/asosick/iridium/core/util"
+	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/util"
 )
 
 // M => Model, T => IColumn data type

@@ -8,8 +8,8 @@ package form
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/asosick/iridium/core/context/ctxkeys"
-import "github.com/asosick/iridium/core/field/util"
+import "github.com/iridiumgo/iridium/core/context/ctxkeys"
+import "github.com/iridiumgo/iridium/core/field/util"
 import "fmt"
 
 func (cf *Form) Component() templ.Component {

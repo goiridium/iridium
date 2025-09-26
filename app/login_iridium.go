@@ -2,10 +2,10 @@
 package app
 //
 // import (
-// 	"github.com/asosick/iridium/core/context"
-// 	"github.com/asosick/iridium/core/field/components"
-// 	"github.com/asosick/iridium/core/form"
-// 	"github.com/asosick/iridium/core/rules"
+// 	"github.com/iridiumgo/iridium/core/context"
+// 	"github.com/iridiumgo/iridium/core/field/components"
+// 	"github.com/iridiumgo/iridium/core/form"
+// 	"github.com/iridiumgo/iridium/core/rules"
 // )
 
 // LoginInfo form helpers

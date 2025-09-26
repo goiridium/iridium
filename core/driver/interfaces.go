@@ -1,10 +1,10 @@
 package driver
 
 import (
-	"github.com/asosick/iridium/core/collections"
-	"github.com/asosick/iridium/core/context"
-	"github.com/asosick/iridium/core/table/column"
-	"github.com/asosick/iridium/core/table/filter"
+	"github.com/iridiumgo/iridium/core/collections"
+	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/table/column"
+	"github.com/iridiumgo/iridium/core/table/filter"
 )
 
 type IDriver[T any] interface {

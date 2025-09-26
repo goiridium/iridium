@@ -5,13 +5,13 @@ import (
 
 	"github.com/a-h/templ"
 
-	"github.com/asosick/iridium/bootstrap"
-	"github.com/asosick/iridium/bootstrap/resolvers"
-	"github.com/asosick/iridium/bootstrap/views"
-	"github.com/asosick/iridium/core/context"
-	"github.com/asosick/iridium/core/table"
-	"github.com/asosick/iridium/core/widget"
-	"github.com/asosick/iridium/network/wrapper"
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/table"
+	"github.com/iridiumgo/iridium/core/widget"
+	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 type TableWidgetResolvable[M any] struct {

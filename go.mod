@@ -1,10 +1,10 @@
-module github.com/asosick/iridium
+module github.com/iridiumgo/iridium
 
 go 1.25.0
 
 require (
 	github.com/a-h/templ v0.3.943
-	github.com/asosick/iridium-icons v1.0.1
+	github.com/iridiumgo/iridium-icons v1.0.1
 	gorm.io/driver/sqlite v1.6.0
 	gorm.io/gorm v1.30.3
 )

@@ -5,10 +5,10 @@ import (
 
 	"github.com/a-h/templ"
 
-	"github.com/asosick/iridium/core/page/panel"
-	"github.com/asosick/iridium/core/resource"
-	"github.com/asosick/iridium/core/widget"
-	"github.com/asosick/iridium/network/wrapper"
+	"github.com/iridiumgo/iridium/core/page/panel"
+	"github.com/iridiumgo/iridium/core/resource"
+	"github.com/iridiumgo/iridium/core/widget"
+	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 type PanelConcrete struct {

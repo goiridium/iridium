@@ -3,12 +3,12 @@ package typed
 import (
 	"net/http"
 
-	"github.com/asosick/iridium/bootstrap"
-	"github.com/asosick/iridium/bootstrap/resolvers"
-	iridiumContext "github.com/asosick/iridium/core/context"
-	"github.com/asosick/iridium/core/logger"
-	coreTable "github.com/asosick/iridium/core/table"
-	"github.com/asosick/iridium/network/request"
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	iridiumContext "github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/logger"
+	coreTable "github.com/iridiumgo/iridium/core/table"
+	"github.com/iridiumgo/iridium/network/request"
 )
 
 // ... existing code ...

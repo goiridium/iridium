@@ -1,8 +1,8 @@
 package context
 
 import (
-	"github.com/asosick/iridium/core/enum"
-	"github.com/asosick/iridium/network/request"
+	"github.com/iridiumgo/iridium/core/enum"
+	"github.com/iridiumgo/iridium/network/request"
 
 	"net/http"
 )

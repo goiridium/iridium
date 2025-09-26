@@ -11,7 +11,7 @@ import templruntime "github.com/a-h/templ/runtime"
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/asosick/iridium/core/field/components"
+	"github.com/iridiumgo/iridium/core/field/components"
 	"log"
 )
 

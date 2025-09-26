@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/asosick/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context"
 )
 
 // ArrayBetween ensures the number of non-empty items in the []string is within [min, max].

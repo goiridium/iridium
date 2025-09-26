@@ -3,7 +3,7 @@ package driver
 import (
 	"net/http"
 
-	"github.com/asosick/iridium/core/logger"
+	"github.com/iridiumgo/iridium/core/logger"
 )
 
 func GetModelFromRequest[T any](r *http.Request, driver IDriver[T]) (*T, error) {

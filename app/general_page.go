@@ -1,10 +1,10 @@
 package app
 
 import (
-	"github.com/asosick/iridium-icons/icon/icons"
+	"github.com/iridiumgo/iridium-icons/icon/icons"
 
-	"github.com/asosick/iridium/core/page/panel"
-	"github.com/asosick/iridium/network/wrapper"
+	"github.com/iridiumgo/iridium/core/page/panel"
+	"github.com/iridiumgo/iridium/network/wrapper"
 
 	"net/http"
 )

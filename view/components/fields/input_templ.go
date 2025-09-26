@@ -8,8 +8,8 @@ package fields
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/asosick/iridium/core/field/components"
-import "github.com/asosick/iridium/view/components/fields/util"
+import "github.com/iridiumgo/iridium/core/field/components"
+import "github.com/iridiumgo/iridium/view/components/fields/util"
 
 type Input struct {
 	components.InputConcrete

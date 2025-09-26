@@ -3,8 +3,8 @@ package rules_test
 import (
 	"testing"
 
-	"github.com/asosick/iridium/core/context"
-	"github.com/asosick/iridium/core/rules"
+	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/rules"
 )
 
 type testCtx struct {

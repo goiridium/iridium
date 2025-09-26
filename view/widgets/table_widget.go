@@ -1,7 +1,7 @@
 package widgets
 
 import (
-	"github.com/asosick/iridium/core/widget/table"
+	"github.com/iridiumgo/iridium/core/widget/table"
 )
 
 type TableWidget struct {

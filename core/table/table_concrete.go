@@ -1,11 +1,11 @@
 package table
 
 import (
-	"github.com/asosick/iridium/core/action"
-	"github.com/asosick/iridium/core/collections"
-	"github.com/asosick/iridium/core/enum"
-	"github.com/asosick/iridium/core/table/column"
-	"github.com/asosick/iridium/core/table/filter"
+	"github.com/iridiumgo/iridium/core/action"
+	"github.com/iridiumgo/iridium/core/collections"
+	"github.com/iridiumgo/iridium/core/enum"
+	"github.com/iridiumgo/iridium/core/table/column"
+	"github.com/iridiumgo/iridium/core/table/filter"
 )
 
 type ITable interface {

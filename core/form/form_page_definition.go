@@ -1,8 +1,8 @@
 package form
 
 import (
-	"github.com/asosick/iridium/core/action"
-	"github.com/asosick/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/action"
+	"github.com/iridiumgo/iridium/core/context"
 )
 
 type FormPageDefinition[T any] struct {

@@ -3,7 +3,7 @@ package rules_test
 import (
 	"testing"
 
-	"github.com/asosick/iridium/core/rules"
+	"github.com/iridiumgo/iridium/core/rules"
 )
 
 const layout = "2006-01-02"

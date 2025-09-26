@@ -8,7 +8,7 @@ package layout
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/asosick/iridium/core/layout/menu"
+import "github.com/iridiumgo/iridium/core/layout/menu"
 
 type Menu struct {
 	menu.MenuConcrete

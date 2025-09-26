@@ -5,8 +5,8 @@ import (
 
 	"github.com/a-h/templ"
 
-	"github.com/asosick/iridium/core/context"
-	"github.com/asosick/iridium/network/wrapper"
+	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 type IWidgetConcrete interface {

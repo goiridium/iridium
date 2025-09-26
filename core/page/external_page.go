@@ -1,6 +1,6 @@
 package page
 
-import "github.com/asosick/iridium/network/wrapper"
+import "github.com/iridiumgo/iridium/network/wrapper"
 
 type IExternalPage interface {
 	IPage

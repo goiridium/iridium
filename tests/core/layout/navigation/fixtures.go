@@ -1,9 +1,9 @@
 package navigation
 
 import (
-	"github.com/asosick/iridium-icons/icon"
+	"github.com/iridiumgo/iridium-icons/icon"
 
-	"github.com/asosick/iridium/core/layout/navigation"
+	"github.com/iridiumgo/iridium/core/layout/navigation"
 )
 
 // Satisifies navigaiton.INavigationElement interface
