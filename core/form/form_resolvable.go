@@ -5,8 +5,8 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/asosick/iridium/core/context"
-	"github.com/asosick/iridium/core/enum"
+	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/enum"
 )
 
 type FormResolvable[T any] struct {

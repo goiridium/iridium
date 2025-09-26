@@ -1,7 +1,7 @@
 package widgets
 
 import (
-	"github.com/asosick/iridium/core/widget/chart"
+	"github.com/iridiumgo/iridium/core/widget/chart"
 )
 
 type ChartWidget struct {

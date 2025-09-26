@@ -6,12 +6,12 @@ import (
 	"net/http"
 	"net/url"
 
-	"github.com/asosick/iridium/core/context"
-	"github.com/asosick/iridium/core/enum"
-	"github.com/asosick/iridium/core/logger"
-	"github.com/asosick/iridium/core/notification"
-	"github.com/asosick/iridium/core/page/form"
-	"github.com/asosick/iridium/core/page/table"
+	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/enum"
+	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/core/notification"
+	"github.com/iridiumgo/iridium/core/page/form"
+	"github.com/iridiumgo/iridium/core/page/table"
 )
 
 func (r *BaseResource[T]) NewCreatePage() *form.FormPage[T] {

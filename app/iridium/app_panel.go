@@ -3,11 +3,11 @@ package iridium
 import (
 	"net/http"
 
-	"github.com/asosick/iridium/app"
-	"github.com/asosick/iridium/app/resources/user"
-	"github.com/asosick/iridium/core/panel"
-	"github.com/asosick/iridium/network/middleware"
-	"github.com/asosick/iridium/view/pages"
+	"github.com/iridiumgo/iridium/app"
+	"github.com/iridiumgo/iridium/app/resources/user"
+	"github.com/iridiumgo/iridium/core/panel"
+	"github.com/iridiumgo/iridium/network/middleware"
+	"github.com/iridiumgo/iridium/view/pages"
 )
 
 func NewAppPanel(mux *http.ServeMux) *panel.Panel {

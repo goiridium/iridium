@@ -1,8 +1,8 @@
 package table
 
 import (
-	"github.com/asosick/iridium/core/context"
-	"github.com/asosick/iridium/core/table/column"
+	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/table/column"
 )
 
 type IColumnResolvable[M any] interface {

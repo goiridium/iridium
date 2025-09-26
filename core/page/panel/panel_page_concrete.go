@@ -1,11 +1,11 @@
 package panel
 
 import (
-	"github.com/asosick/iridium-icons/icon"
+	"github.com/iridiumgo/iridium-icons/icon"
 
-	"github.com/asosick/iridium/core/action"
-	"github.com/asosick/iridium/core/page"
-	"github.com/asosick/iridium/core/widget"
+	"github.com/iridiumgo/iridium/core/action"
+	"github.com/iridiumgo/iridium/core/page"
+	"github.com/iridiumgo/iridium/core/widget"
 )
 
 type PanelPageConcrete struct {

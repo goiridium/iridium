@@ -3,7 +3,7 @@ package rules_test
 import (
 	"testing"
 
-	"github.com/asosick/iridium/core/rules"
+	"github.com/iridiumgo/iridium/core/rules"
 )
 
 func TestAnyOfAndBail(t *testing.T) {

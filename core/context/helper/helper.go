@@ -3,9 +3,9 @@ package helper
 import (
 	"context"
 
-	"github.com/asosick/iridium/core/context/ctxkeys"
-	"github.com/asosick/iridium/core/logger"
-	"github.com/asosick/iridium/core/panel"
+	"github.com/iridiumgo/iridium/core/context/ctxkeys"
+	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/core/panel"
 )
 
 func GetPanel(ctx context.Context) *panel.Panel {

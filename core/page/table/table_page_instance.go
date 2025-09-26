@@ -1,8 +1,8 @@
 package table
 
 import (
-	page2 "github.com/asosick/iridium/core/page/panel"
-	"github.com/asosick/iridium/core/table"
+	page2 "github.com/iridiumgo/iridium/core/page/panel"
+	"github.com/iridiumgo/iridium/core/table"
 )
 
 type TablePageInstance struct {

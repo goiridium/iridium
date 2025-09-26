@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/asosick/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context"
 )
 
 // Alpha validates that each non-empty value consists only of A–Z or a–z letters.

@@ -1,6 +1,6 @@
 package navigation
 
-import "github.com/asosick/iridium-icons/icon"
+import "github.com/iridiumgo/iridium-icons/icon"
 
 type INavigationGroup interface {
 	INavigationElement

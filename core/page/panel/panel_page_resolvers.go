@@ -3,14 +3,14 @@ package panel
 import (
 	"net/http"
 
-	"github.com/asosick/iridium-icons/icon/icons"
+	"github.com/iridiumgo/iridium-icons/icon/icons"
 
-	"github.com/asosick/iridium/bootstrap"
-	"github.com/asosick/iridium/bootstrap/resolvers"
-	"github.com/asosick/iridium/core/action"
-	iridiumContext "github.com/asosick/iridium/core/context"
-	page2 "github.com/asosick/iridium/core/page"
-	"github.com/asosick/iridium/core/widget"
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core/action"
+	iridiumContext "github.com/iridiumgo/iridium/core/context"
+	page2 "github.com/iridiumgo/iridium/core/page"
+	"github.com/iridiumgo/iridium/core/widget"
 )
 
 func RegisterPanelPageResolvers[T any]() {

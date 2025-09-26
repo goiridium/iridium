@@ -4,7 +4,7 @@ import (
 	"github.com/a-h/templ"
 	"gorm.io/gorm"
 
-	"github.com/asosick/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context"
 )
 
 type IColumn interface {

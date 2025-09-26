@@ -3,12 +3,12 @@ package resource
 import (
 	"net/http"
 
-	"github.com/asosick/iridium/core/action"
-	"github.com/asosick/iridium/core/driver"
-	"github.com/asosick/iridium/core/form"
-	"github.com/asosick/iridium/core/layout/navigation"
-	"github.com/asosick/iridium/core/table"
-	"github.com/asosick/iridium/network/wrapper"
+	"github.com/iridiumgo/iridium/core/action"
+	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/form"
+	"github.com/iridiumgo/iridium/core/layout/navigation"
+	"github.com/iridiumgo/iridium/core/table"
+	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 type INavigableResource interface {

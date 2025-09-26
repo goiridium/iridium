@@ -1,8 +1,8 @@
 package panel_registry
 
 import (
-	"github.com/asosick/iridium/core/page"
-	"github.com/asosick/iridium/core/panel"
+	"github.com/iridiumgo/iridium/core/page"
+	"github.com/iridiumgo/iridium/core/panel"
 )
 
 var Registry = &BaseRegistry{

@@ -3,11 +3,11 @@ package app
 import (
 	"fmt"
 
-	"github.com/asosick/iridium-icons/icon/icons"
-	"github.com/asosick/iridium/core/driver/drivers"
-	"github.com/asosick/iridium/core/resource"
-	"github.com/asosick/iridium/core/table"
-	"github.com/asosick/iridium/view/components/columns"
+	"github.com/iridiumgo/iridium-icons/icon/icons"
+	"github.com/iridiumgo/iridium/core/driver/drivers"
+	"github.com/iridiumgo/iridium/core/resource"
+	"github.com/iridiumgo/iridium/core/table"
+	"github.com/iridiumgo/iridium/view/components/columns"
 )
 
 type AppointmentResource resource.IResource[Appointment]

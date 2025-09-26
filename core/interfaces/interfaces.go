@@ -3,7 +3,7 @@ package interfaces
 import (
 	"github.com/a-h/templ"
 
-	"github.com/asosick/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context"
 )
 
 type Renderable[Context context.CustomContext] interface {

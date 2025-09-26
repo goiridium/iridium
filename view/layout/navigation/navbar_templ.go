@@ -8,10 +8,10 @@ package navigation
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/asosick/iridium/bootstrap"
-import "github.com/asosick/iridium/bootstrap/views"
+import "github.com/iridiumgo/iridium/bootstrap"
+import "github.com/iridiumgo/iridium/bootstrap/views"
 
-import coreNav "github.com/asosick/iridium/core/layout/navigation"
+import coreNav "github.com/iridiumgo/iridium/core/layout/navigation"
 
 func NavBar(nav *coreNav.NavBar) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {

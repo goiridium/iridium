@@ -1,8 +1,8 @@
 package form
 
 import (
-	"github.com/asosick/iridium/core/form"
-	"github.com/asosick/iridium/core/page/panel"
+	"github.com/iridiumgo/iridium/core/form"
+	"github.com/iridiumgo/iridium/core/page/panel"
 )
 
 type FormPageInstance struct {

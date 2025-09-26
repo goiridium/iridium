@@ -1,12 +1,12 @@
 package stats
 
 import (
-	"github.com/asosick/iridium-icons/icon"
+	"github.com/iridiumgo/iridium-icons/icon"
 
-	"github.com/asosick/iridium/bootstrap"
-	"github.com/asosick/iridium/bootstrap/resolvers"
-	"github.com/asosick/iridium/core/context"
-	"github.com/asosick/iridium/core/util"
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/util"
 )
 
 type StatResolvable struct {

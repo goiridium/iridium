@@ -1,14 +1,14 @@
 package components
 
 import (
-	"github.com/asosick/iridium/bootstrap"
-	"github.com/asosick/iridium/bootstrap/resolvers"
-	"github.com/asosick/iridium/core/attributes"
-	iridiumContext "github.com/asosick/iridium/core/context"
-	"github.com/asosick/iridium/core/context/ctxkeys"
-	"github.com/asosick/iridium/core/field"
-	"github.com/asosick/iridium/core/logger"
-	"github.com/asosick/iridium/core/util"
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core/attributes"
+	iridiumContext "github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxkeys"
+	"github.com/iridiumgo/iridium/core/field"
+	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/core/util"
 )
 
 func RegisterSelectResolvers[T any]() {

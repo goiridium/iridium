@@ -8,10 +8,10 @@ import (
 
 	"github.com/a-h/templ"
 
-	"github.com/asosick/iridium/bootstrap"
-	"github.com/asosick/iridium/bootstrap/views"
-	"github.com/asosick/iridium/core/notification"
-	"github.com/asosick/iridium/view/layout"
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core/notification"
+	"github.com/iridiumgo/iridium/view/layout"
 )
 
 // ErrorPages middleware intercepts error responses and replaces them with custom pages

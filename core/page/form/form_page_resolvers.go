@@ -3,11 +3,11 @@ package form
 import (
 	"net/http"
 
-	"github.com/asosick/iridium/bootstrap"
-	"github.com/asosick/iridium/bootstrap/resolvers"
-	"github.com/asosick/iridium/core/context"
-	coreForm "github.com/asosick/iridium/core/form"
-	page2 "github.com/asosick/iridium/core/page/panel"
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core/context"
+	coreForm "github.com/iridiumgo/iridium/core/form"
+	page2 "github.com/iridiumgo/iridium/core/page/panel"
 )
 
 func RegisterFormPageResolver[T any]() {

@@ -8,10 +8,10 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/asosick/iridium/core/context"
-	"github.com/asosick/iridium/core/enum"
-	"github.com/asosick/iridium/core/table"
-	"github.com/asosick/iridium/core/table/filter"
+	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/enum"
+	"github.com/iridiumgo/iridium/core/table"
+	"github.com/iridiumgo/iridium/core/table/filter"
 )
 
 var DB *gorm.DB

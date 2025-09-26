@@ -8,19 +8,19 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/asosick/iridium-icons/icon/icons"
+	"github.com/iridiumgo/iridium-icons/icon/icons"
 
-	"github.com/asosick/iridium/app/models"
-	"github.com/asosick/iridium/app/widget"
-	"github.com/asosick/iridium/bootstrap/batch"
-	"github.com/asosick/iridium/core/collections"
-	"github.com/asosick/iridium/core/context"
-	"github.com/asosick/iridium/core/driver/database"
-	"github.com/asosick/iridium/core/driver/drivers"
-	"github.com/asosick/iridium/core/field/components"
-	"github.com/asosick/iridium/core/logger"
-	"github.com/asosick/iridium/core/notification"
-	"github.com/asosick/iridium/core/table/filter"
+	"github.com/iridiumgo/iridium/app/models"
+	"github.com/iridiumgo/iridium/app/widget"
+	"github.com/iridiumgo/iridium/bootstrap/batch"
+	"github.com/iridiumgo/iridium/core/collections"
+	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/driver/database"
+	"github.com/iridiumgo/iridium/core/driver/drivers"
+	"github.com/iridiumgo/iridium/core/field/components"
+	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/core/notification"
+	"github.com/iridiumgo/iridium/core/table/filter"
 )
 
 func NewUserResource() UserResource {

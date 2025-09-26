@@ -1,6 +1,6 @@
 package stats
 
-import "github.com/asosick/iridium-icons/icon"
+import "github.com/iridiumgo/iridium-icons/icon"
 
 type StatConcrete struct {
 	Name        string

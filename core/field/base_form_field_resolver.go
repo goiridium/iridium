@@ -1,9 +1,9 @@
 package field
 
 import (
-	"github.com/asosick/iridium/bootstrap"
-	"github.com/asosick/iridium/bootstrap/resolvers"
-	iridiumContext "github.com/asosick/iridium/core/context"
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	iridiumContext "github.com/iridiumgo/iridium/core/context"
 )
 
 func RegisterBaseFormField[T any]() {

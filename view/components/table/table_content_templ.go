@@ -8,12 +8,12 @@ package table
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/asosick/iridium/core/driver"
+import "github.com/iridiumgo/iridium/core/driver"
 import "strconv"
 import "fmt"
-import "github.com/asosick/iridium-icons/icon/icons"
-import "github.com/asosick/iridium/core/context/helper"
-import "github.com/asosick/iridium/core/field/components"
+import "github.com/iridiumgo/iridium-icons/icon/icons"
+import "github.com/iridiumgo/iridium/core/context/helper"
+import "github.com/iridiumgo/iridium/core/field/components"
 
 func (t *Table) TableContent() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {

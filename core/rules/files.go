@@ -4,8 +4,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/asosick/iridium/core/collections"
-	"github.com/asosick/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/collections"
+	"github.com/iridiumgo/iridium/core/context"
 )
 
 // TODO - update when file support in application

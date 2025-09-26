@@ -3,10 +3,10 @@ package defaults
 import (
 	"net/http"
 
-	"github.com/asosick/iridium/bootstrap"
-	"github.com/asosick/iridium/bootstrap/resolvers"
-	iridiumContext "github.com/asosick/iridium/core/context"
-	fieldsetCore "github.com/asosick/iridium/core/fieldset"
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	iridiumContext "github.com/iridiumgo/iridium/core/context"
+	fieldsetCore "github.com/iridiumgo/iridium/core/fieldset"
 )
 
 func fieldset() {

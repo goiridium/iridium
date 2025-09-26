@@ -9,12 +9,12 @@ import (
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 
-	"github.com/asosick/iridium/app/iridium"
-	"github.com/asosick/iridium/app/models"
-	"github.com/asosick/iridium/core"
-	"github.com/asosick/iridium/core/driver/database"
+	"github.com/iridiumgo/iridium/app/iridium"
+	"github.com/iridiumgo/iridium/app/models"
+	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/driver/database"
 
-	"github.com/asosick/iridium/core/panel_registry"
+	"github.com/iridiumgo/iridium/core/panel_registry"
 )
 
 func main() {

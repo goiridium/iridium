@@ -3,7 +3,7 @@ package filter
 import (
 	"gorm.io/gorm"
 
-	"github.com/asosick/iridium/core/field"
+	"github.com/iridiumgo/iridium/core/field"
 )
 
 type IFilters interface {

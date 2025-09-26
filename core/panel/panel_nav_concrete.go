@@ -1,6 +1,6 @@
 package panel
 
-import "github.com/asosick/iridium/core/layout/navigation"
+import "github.com/iridiumgo/iridium/core/layout/navigation"
 
 func (a *PanelConcrete) CreateNavBar() *navigation.NavBar {
 	panelPrefix := a.path

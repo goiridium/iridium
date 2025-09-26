@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/asosick/iridium/core/collections"
+	"github.com/iridiumgo/iridium/core/collections"
 )
 
 // Test helper struct for deep copy testing

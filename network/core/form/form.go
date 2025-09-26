@@ -5,14 +5,14 @@ import (
 
 	"github.com/a-h/templ"
 
-	"github.com/asosick/iridium/bootstrap"
-	"github.com/asosick/iridium/bootstrap/resolvers"
-	"github.com/asosick/iridium/bootstrap/views"
-	"github.com/asosick/iridium/core/context"
-	"github.com/asosick/iridium/core/enum"
-	"github.com/asosick/iridium/core/form"
-	"github.com/asosick/iridium/core/logger"
-	"github.com/asosick/iridium/network/wrapper"
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/enum"
+	"github.com/iridiumgo/iridium/core/form"
+	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 func RunRoute[T any](cf *form.FormResolvable[T]) http.HandlerFunc {

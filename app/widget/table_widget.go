@@ -1,18 +1,18 @@
 package widget
 
 import (
-	"github.com/asosick/iridium/app/models"
-	"github.com/asosick/iridium/bootstrap/typed"
-	"github.com/asosick/iridium/core/action"
-	"github.com/asosick/iridium/core/context"
-	"github.com/asosick/iridium/core/driver/database"
-	"github.com/asosick/iridium/core/driver/drivers"
-	"github.com/asosick/iridium/core/field/components"
-	"github.com/asosick/iridium/core/field/layout"
-	"github.com/asosick/iridium/core/form"
-	"github.com/asosick/iridium/core/table"
-	table2 "github.com/asosick/iridium/core/widget/table"
-	"github.com/asosick/iridium/view/components/columns"
+	"github.com/iridiumgo/iridium/app/models"
+	"github.com/iridiumgo/iridium/bootstrap/typed"
+	"github.com/iridiumgo/iridium/core/action"
+	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/driver/database"
+	"github.com/iridiumgo/iridium/core/driver/drivers"
+	"github.com/iridiumgo/iridium/core/field/components"
+	"github.com/iridiumgo/iridium/core/field/layout"
+	"github.com/iridiumgo/iridium/core/form"
+	"github.com/iridiumgo/iridium/core/table"
+	table2 "github.com/iridiumgo/iridium/core/widget/table"
+	"github.com/iridiumgo/iridium/view/components/columns"
 )
 
 func NewTableWidget() *table2.TableWidgetResolvable[models.User] {

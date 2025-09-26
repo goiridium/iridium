@@ -4,10 +4,10 @@ import (
 	"errors"
 	"net/url"
 
-	"github.com/asosick/iridium/core/context"
-	"github.com/asosick/iridium/core/field"
-	"github.com/asosick/iridium/core/form/options"
-	"github.com/asosick/iridium/core/logger"
+	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/field"
+	"github.com/iridiumgo/iridium/core/form/options"
+	"github.com/iridiumgo/iridium/core/logger"
 )
 
 // FormLifecycleHooks defines all form-level lifecycle hooks

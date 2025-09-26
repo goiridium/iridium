@@ -3,7 +3,7 @@ package attributes
 import (
 	"net/http"
 
-	"github.com/asosick/iridium/core/context/ctxkeys"
+	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 )
 
 func ActionAttributes(slug string, requiresConfirmation bool, confirmationMsg string, r *http.Request) map[string]any {

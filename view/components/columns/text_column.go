@@ -3,8 +3,8 @@ package columns
 import (
 	"gorm.io/gorm"
 
-	"github.com/asosick/iridium/core/context"
-	"github.com/asosick/iridium/core/table/column"
+	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/table/column"
 )
 
 type TextColumn struct {

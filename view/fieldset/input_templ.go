@@ -8,7 +8,7 @@ package fieldset
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/asosick/iridium/core/fieldset"
+import "github.com/iridiumgo/iridium/core/fieldset"
 
 type Input struct {
 	fieldset.TextConcrete

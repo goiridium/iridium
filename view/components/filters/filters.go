@@ -3,9 +3,9 @@ package filters
 import (
 	"gorm.io/gorm"
 
-	"github.com/asosick/iridium/core/field/components"
-	"github.com/asosick/iridium/core/table/filter"
-	"github.com/asosick/iridium/view/components/fields"
+	"github.com/iridiumgo/iridium/core/field/components"
+	"github.com/iridiumgo/iridium/core/table/filter"
+	"github.com/iridiumgo/iridium/view/components/fields"
 )
 
 func NewFilter(name string) *filter.Filter {

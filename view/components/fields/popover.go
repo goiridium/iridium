@@ -1,9 +1,9 @@
 package fields
 
 import (
-	"github.com/asosick/iridium/core/field"
-	"github.com/asosick/iridium/core/field/components"
-	"github.com/asosick/iridium/core/field/layout"
+	"github.com/iridiumgo/iridium/core/field"
+	"github.com/iridiumgo/iridium/core/field/components"
+	"github.com/iridiumgo/iridium/core/field/layout"
 )
 
 type Popover struct {

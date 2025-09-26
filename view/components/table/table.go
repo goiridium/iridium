@@ -1,7 +1,7 @@
 package table
 
 import (
-	"github.com/asosick/iridium/core/table"
+	"github.com/iridiumgo/iridium/core/table"
 )
 
 type Table struct {

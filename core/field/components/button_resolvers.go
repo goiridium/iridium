@@ -1,9 +1,9 @@
 package components
 
 import (
-	"github.com/asosick/iridium/bootstrap"
-	"github.com/asosick/iridium/bootstrap/resolvers"
-	irctx "github.com/asosick/iridium/core/context"
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	irctx "github.com/iridiumgo/iridium/core/context"
 )
 
 func RegisterButtonResolvers[T any]() {

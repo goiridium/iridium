@@ -9,9 +9,9 @@ import (
 
 	"github.com/a-h/templ"
 
-	"github.com/asosick/iridium/core/context/ctxkeys"
-	"github.com/asosick/iridium/core/panel"
-	"github.com/asosick/iridium/view/layout"
+	"github.com/iridiumgo/iridium/core/context/ctxkeys"
+	"github.com/iridiumgo/iridium/core/panel"
+	"github.com/iridiumgo/iridium/view/layout"
 )
 
 // ResponseWriter wrapper to capture response

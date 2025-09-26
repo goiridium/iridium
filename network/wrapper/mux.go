@@ -1,7 +1,7 @@
 package wrapper
 
 import (
-	"github.com/asosick/iridium/core/logger"
+	"github.com/iridiumgo/iridium/core/logger"
 	"net/http"
 )
 

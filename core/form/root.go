@@ -1,8 +1,8 @@
 package form
 
 import (
-	"github.com/asosick/iridium/core/collections"
-	"github.com/asosick/iridium/core/field"
+	"github.com/iridiumgo/iridium/core/collections"
+	"github.com/iridiumgo/iridium/core/field"
 )
 
 type FormRoot[T any] struct {

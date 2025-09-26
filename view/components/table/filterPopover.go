@@ -1,7 +1,7 @@
 package table
 
 import (
-	"github.com/asosick/iridium/view/components/fields"
+	"github.com/iridiumgo/iridium/view/components/fields"
 )
 
 type FilterPopover struct {

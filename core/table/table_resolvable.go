@@ -3,13 +3,13 @@ package table
 import (
 	"strings"
 
-	"github.com/asosick/iridium/core/action"
-	"github.com/asosick/iridium/core/collections"
-	"github.com/asosick/iridium/core/context"
-	"github.com/asosick/iridium/core/driver"
-	"github.com/asosick/iridium/core/table/column"
-	"github.com/asosick/iridium/core/table/filter"
-	"github.com/asosick/iridium/core/util"
+	"github.com/iridiumgo/iridium/core/action"
+	"github.com/iridiumgo/iridium/core/collections"
+	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/table/column"
+	"github.com/iridiumgo/iridium/core/table/filter"
+	"github.com/iridiumgo/iridium/core/util"
 )
 
 /* Fix current issue with resolvables. Work on route intents for all resolvables. See comment bellow:

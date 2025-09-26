@@ -6,15 +6,15 @@ import (
 
 	"github.com/a-h/templ"
 
-	"github.com/asosick/iridium/bootstrap"
-	"github.com/asosick/iridium/bootstrap/resolvers"
-	iridiumContext "github.com/asosick/iridium/core/context"
-	"github.com/asosick/iridium/core/driver"
-	"github.com/asosick/iridium/core/driver/database"
-	"github.com/asosick/iridium/core/driver/drivers"
-	"github.com/asosick/iridium/core/enum"
-	"github.com/asosick/iridium/core/form/options"
-	"github.com/asosick/iridium/network/helpers"
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	iridiumContext "github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/driver/database"
+	"github.com/iridiumgo/iridium/core/driver/drivers"
+	"github.com/iridiumgo/iridium/core/enum"
+	"github.com/iridiumgo/iridium/core/form/options"
+	"github.com/iridiumgo/iridium/network/helpers"
 )
 
 func RegisterFormResolver[T any]() {
