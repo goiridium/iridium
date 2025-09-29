@@ -15,14 +15,16 @@ import (
 
 type InputResolvable[T any] struct {
 	field.BaseFormFieldResolvable[T]
-	TypeStr        util.Resolvable[*context.FieldContext[T], string]
-	ModeStr        util.Resolvable[*context.FieldContext[T], string]
-	TextStr        util.Resolvable[*context.FieldContext[T], string]
-	ActionFn       util.Resolvable[*context.FieldContext[T], func()]
-	DescriptionStr util.Resolvable[*context.FieldContext[T], string]
-	InlineBool     util.Resolvable[*context.FieldContext[T], bool]
-	PostfixIconObj util.Resolvable[*context.FieldContext[T], *icon.Icon]
-	PrefixIconObj  util.Resolvable[*context.FieldContext[T], *icon.Icon]
+	TypeStr          util.Resolvable[*context.FieldContext[T], string]
+	ModeStr          util.Resolvable[*context.FieldContext[T], string]
+	NumericStepInt   util.Resolvable[*context.FieldContext[T], int]
+	AutoCompleteBool util.Resolvable[*context.FieldContext[T], bool]
+	TextStr          util.Resolvable[*context.FieldContext[T], string]
+	ActionFn         util.Resolvable[*context.FieldContext[T], func()]
+	DescriptionStr   util.Resolvable[*context.FieldContext[T], string]
+	InlineBool       util.Resolvable[*context.FieldContext[T], bool]
+	PostfixIconObj   util.Resolvable[*context.FieldContext[T], *icon.Icon]
+	PrefixIconObj    util.Resolvable[*context.FieldContext[T], *icon.Icon]
 }
 
 func NewInputResolvable[T any](name string) *InputResolvable[T] {
@@ -158,6 +160,26 @@ func (i *InputResolvable[T]) Number() *InputResolvable[T] {
 	return i
 }
 
+func (i *InputResolvable[T]) NumericStep(step int) *InputResolvable[T] {
+	util.SetFieldValue(&i.NumericStepInt, step)
+	return i
+}
+
+func (i *InputResolvable[T]) NumericStepFn(step func(ctx *context.FieldContext[T]) int) *InputResolvable[T] {
+	util.SetFieldValue(&i.NumericStepInt, step)
+	return i
+}
+
+func (i *InputResolvable[T]) AutoComplete() *InputResolvable[T] {
+	util.SetFieldValue(&i.AutoCompleteBool, true)
+	return i
+}
+
+func (i *InputResolvable[T]) AutoCompleteFn(value func(ctx *context.FieldContext[T]) bool) *InputResolvable[T] {
+	util.SetFieldValue(&i.AutoCompleteBool, value)
+	return i
+}
+
 func (i *InputResolvable[T]) Telephone() *InputResolvable[T] {
 	util.SetFieldValue(&i.TypeStr, config.TelephoneInputType.String())
 	return i
@@ -270,5 +292,7 @@ func (i *InputResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 		PrefixIconObj:           i.PrefixIconObj,
 		TypeStr:                 i.TypeStr,
 		ModeStr:                 i.ModeStr,
+		NumericStepInt:          i.NumericStepInt,
+		AutoCompleteBool:        i.AutoCompleteBool,
 	}
 }

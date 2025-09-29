@@ -21,6 +21,8 @@ func RegisterInput[T any]() {
 				PrefixIconObj:         i.PrefixIconObj.Get(ctx),
 				TypeStr:               i.TypeStr.Get(ctx),
 				ModeStr:               i.ModeStr.Get(ctx),
+				AutoCompleteBool:      i.AutoCompleteBool.Get(ctx),
+				NumericStepInt:        i.NumericStepInt.Get(ctx),
 			}
 			inputConcrete.AttributesMap = attributes.GenerateLiveFieldAttributes(&i.BaseFormFieldResolvable, ctx)
 			return inputConcrete, nil
