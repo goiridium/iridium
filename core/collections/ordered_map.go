@@ -7,11 +7,32 @@ type OrderedMap[K comparable, V any] struct {
 	values map[K]V
 }
 
+// NewOrderedMap creates an empty OrderedMap.
 func NewOrderedMap[K comparable, V any]() *OrderedMap[K, V] {
 	return &OrderedMap[K, V]{
 		keys:   make([]K, 0),
 		values: make(map[K]V),
 	}
+}
+
+// NewOrderedMapFromPairs creates an OrderedMap pre-populated in the given order.
+func NewOrderedMapFromPairs[K comparable, V any](pairs []Pair[K, V]) *OrderedMap[K, V] {
+	om := NewOrderedMap[K, V]()
+	om.SetPairs(pairs)
+	return om
+}
+
+func NewOrderedMapFromVPairs[K comparable, V any](pairs ...Pair[K, V]) *OrderedMap[K, V] {
+	return NewOrderedMapFromPairs[K, V](pairs)
+}
+
+// NewRandomOrderedMap creates an OrderedMap based on a provided map with randomized order.
+func NewRandomOrderedMap[K comparable, V any](m map[K]V) *OrderedMap[K, V] {
+	orderedMap := NewOrderedMap[K, V]()
+	for k, v := range m {
+		orderedMap.Set(k, v)
+	}
+	return orderedMap
 }
 
 // Set adds or updates the key with the given value.
@@ -20,6 +41,13 @@ func (om *OrderedMap[K, V]) Set(key K, value V) {
 		om.keys = append(om.keys, key)
 	}
 	om.values[key] = value
+}
+
+// SetPairs appends/updates entries in the given order.
+func (om *OrderedMap[K, V]) SetPairs(pairs []Pair[K, V]) {
+	for _, p := range pairs {
+		om.Set(p.Key, p.Value)
+	}
 }
 
 func (om *OrderedMap[K, V]) Items() []Pair[K, V] {
@@ -76,7 +104,7 @@ func (om *OrderedMap[K, V]) Len() int {
 // For complex types (structs, slices, maps), this uses JSON marshaling
 // to ensure a true deep copy. If JSON marshaling fails, it falls back
 // to a shallow copy.
-func (om *OrderedMap[K, V]) DeepCopy() *OrderedMap[K, V] {
+func (om *OrderedMap[K, V]) DeepCopy() IOrderedMap[K, V] {
 	newOM := NewOrderedMap[K, V]()
 
 	// Copy keys slice

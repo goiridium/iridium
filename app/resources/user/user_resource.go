@@ -154,6 +154,7 @@ func userResourceForm() *UserForm {
 	options.Set(
 		"hi", "hi",
 	)
+
 	return Form().
 		FixedColumn(4).
 		Schema(
@@ -220,7 +221,7 @@ func userResourceForm() *UserForm {
 						return []string{val}, nil
 					},
 				),
-			FormSelect("joe").OptionsFn(
+			FormSelect("joe").OptionsRandomFn(
 				func(ctx *context.FieldContext[models.User]) map[string]string {
 					var users []models.User
 					// Get first 100 users
@@ -236,24 +237,6 @@ func userResourceForm() *UserForm {
 					}
 
 					return options
-				},
-			).SearchResultsUsing(
-				func(ctx *context.FieldContext[models.User], search string) (map[string]string, error) {
-					var users []models.User
-					// Get first 100 users
-					database.DB.
-						Model(&models.User{}).
-						Where("email LIKE ?", "%"+search+"%").
-						Limit(20).
-						Find(&users)
-
-					// Build options map
-					options := make(map[string]string, len(users))
-					for _, u := range users {
-						options[u.Email] = u.Email
-					}
-
-					return options, nil
 				},
 			).
 				AfterStateUpdated(
