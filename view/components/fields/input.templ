@@ -76,6 +76,12 @@ templ inputField(i *Input) {
 			name={ i.NameStr }
 			id={ i.NameStr }
 			value={ i.GetSingleValue() }
+			if i.ModeStr == "numeric" {
+			    if i.NumericStepInt != 0 {
+			        step = {i.NumericStepInt}
+			    }
+            }
+            autocomplete?={ i.AutoCompleteBool }
 			class={ templ.KV("pl-10", i.PrefixIconObj != nil),
                 templ.KV("pr-10", i.PostfixIconObj != nil),
                 templ.KV("px-3", i.PrefixIconObj == nil && i.PostfixIconObj == nil),

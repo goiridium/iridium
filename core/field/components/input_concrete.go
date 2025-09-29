@@ -14,14 +14,16 @@ import (
 
 type InputConcrete struct {
 	field.BaseFormFieldConcrete
-	TypeStr        string
-	ModeStr        string
-	TextStr        string
-	ActionFn       func()
-	DescriptionStr string
-	InlineBool     bool
-	PostfixIconObj *icon.Icon
-	PrefixIconObj  *icon.Icon
+	TypeStr          string
+	ModeStr          string
+	NumericStepInt   int
+	AutoCompleteBool bool
+	TextStr          string
+	ActionFn         func()
+	DescriptionStr   string
+	InlineBool       bool
+	PostfixIconObj   *icon.Icon
+	PrefixIconObj    *icon.Icon
 }
 
 func (i *InputConcrete) ResolveView() templ.Component {
