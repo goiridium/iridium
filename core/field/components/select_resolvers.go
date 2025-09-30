@@ -1,6 +1,9 @@
 package components
 
 import (
+	"fmt"
+	"net/http"
+
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/attributes"
@@ -17,17 +20,7 @@ func RegisterSelectResolvers[T any]() {
 		resolvers.SelectResolver,
 		func(ctx *iridiumContext.FieldContext[T], i *SelectResolvable[T]) (*SelectConcrete, error) {
 			var options collections.IOrderedMap[string, string]
-			var err error
-			if i.SearchResultsCallback != nil {
-				search := ctx.Request.URL.Query().Get("search")
-				options, err = i.SearchResultsCallback(ctx, search)
-				if err != nil {
-					panic("You had an issue with your search results callback. Reverify")
-					return nil, err
-				}
-			} else {
-				options = i.OptionsArr.Get(ctx)
-			}
+			options = i.OptionsArr.Get(ctx)
 
 			sc := &SelectConcrete{
 				BaseFormFieldConcrete: *bootstrap.MustResolveConcreteWithContext[*field.BaseFormFieldResolvable[T], *field.BaseFormFieldConcrete, *iridiumContext.FieldContext[T]](
@@ -37,6 +30,39 @@ func RegisterSelectResolvers[T any]() {
 			}
 			sc.AttributesMap = generateSectionAttributes(i, ctx)
 			return sc, nil
+		},
+	)
+
+	// Search Resolver
+	bootstrap.RegisterContextFactory[*SelectResolvable[T], *iridiumContext.FieldContext[T]](
+		resolvers.SelectSearchResolver,
+		func(w http.ResponseWriter, r *http.Request, v *SelectResolvable[T]) (*iridiumContext.FieldContext[T], error) {
+			// TODO - update to take the forms context
+			return &iridiumContext.FieldContext[T]{
+				FormSubmitContext: iridiumContext.FormSubmitContext[T]{
+					Context: iridiumContext.NewContext(r, w),
+				},
+			}, nil
+		},
+	)
+
+	bootstrap.RegisterContextResolver[*SelectResolvable[T], string, *iridiumContext.FieldContext[T]](
+		resolvers.SelectSearchResolver,
+		func(ctx *iridiumContext.FieldContext[T], i *SelectResolvable[T]) (string, error) {
+			var options collections.IOrderedMap[string, string]
+			var err error
+			if i.SearchResultsCallback != nil {
+				search := ctx.Request.URL.Query().Get("q")
+				options, err = i.SearchResultsCallback(ctx, search)
+				if err != nil {
+					logger.Assert("You had an issue with your search results callback. Reverify")
+					return "", err
+				}
+				logger.Warn(options.Json())
+				return options.Json(), nil
+			} else {
+				return "", fmt.Errorf("no search results callback provided")
+			}
 		},
 	)
 }

@@ -7,6 +7,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field"
+	"github.com/iridiumgo/iridium/core/traits"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
@@ -61,6 +62,10 @@ func (rg *SectionResolvable[T]) SchemaColumns(columns int) *SectionResolvable[T]
 func (rg *SectionResolvable[T]) ColumnsFixed(columns int) *SectionResolvable[T] {
 	util.SetFieldValue(&rg.ColumnSpanMap, map[string]int{"xs": columns})
 	return rg
+}
+
+func (rg *SectionResolvable[T]) GetActions() []traits.Action[T] {
+	return make([]traits.Action[T], 0)
 }
 
 // Interface Setters

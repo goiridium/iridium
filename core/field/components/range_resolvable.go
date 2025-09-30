@@ -5,6 +5,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field"
+	"github.com/iridiumgo/iridium/core/traits"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
@@ -53,6 +54,10 @@ func (rf *RangeResolvable[T]) Step(step float32) *RangeResolvable[T] {
 func (rf *RangeResolvable[T]) StepFn(fn func(fieldContext *context.FieldContext[T]) float32) *RangeResolvable[T] {
 	util.SetFieldValue(&rf.StepFloat, fn)
 	return rf
+}
+
+func (rg *RangeResolvable[T]) GetActions() []traits.Action[T] {
+	return make([]traits.Action[T], 0)
 }
 
 // Form Hooks

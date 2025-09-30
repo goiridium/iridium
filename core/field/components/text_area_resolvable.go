@@ -6,6 +6,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/rules"
+	"github.com/iridiumgo/iridium/core/traits"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
@@ -72,6 +73,10 @@ func (i *TextAreaResolvable[T]) Required() *TextAreaResolvable[T] {
 	i.RequiredBool = util.Resolvable[*context.FieldContext[T], bool]{StaticValue: true, IsStatic: true}
 	i.ValidationRulesFn = append(i.ValidationRulesFn, rules.Required[T]())
 	return i
+}
+
+func (rg *TextAreaResolvable[T]) GetActions() []traits.Action[T] {
+	return make([]traits.Action[T], 0)
 }
 
 // Form hooks

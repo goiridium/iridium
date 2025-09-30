@@ -1,17 +1,13 @@
 package fields
 
 import "github.com/iridiumgo/iridium/core/field/components"
-type SelectType string
+import "github.com/iridiumgo/iridium/core/field/components/config"
 
-const (
-    SelectTypeNative SelectType = "native"
-    SelectTypeStatic SelectType = "static"
-    SelectTypeSearch SelectType = "search"
-)
+
 
 type Select struct {
     components.SelectConcrete
-    Type SelectType
+    Type config.SelectType
     SearchURL string // URL for search requests when Type is SelectTypeSearch
     SearchDelay int  // Delay in ms for search requests (default 300)
 }
@@ -19,38 +15,21 @@ type Select struct {
 func NewSelect(u components.SelectConcrete) *Select {
     return &Select{
         SelectConcrete: u,
-        Type: SelectTypeStatic,
+        Type: config.SelectTypeSearch,
         SearchDelay: 300,
     }
 }
 
-func (s *Select) WithType(selectType SelectType) *Select {
-    s.Type = selectType
-    return s
-}
-
-func (s *Select) WithSearchURL(url string) *Select {
-    s.SearchURL = url
-    s.Type = SelectTypeSearch
-    return s
-}
-
-func (s *Select) WithSearchDelay(delay int) *Select {
-    s.SearchDelay = delay
-    return s
-}
 
 templ (s *Select) Component() {
-    <div>
-        switch s.Type {
-            case SelectTypeNative:
-                @nativeSelect(s)
-            case SelectTypeStatic:
-                @staticSelect(s)
-            case SelectTypeSearch:
-                @searchSelect(s)
-        }
-    </div>
+    switch s.Type {
+        case config.SelectTypeNative:
+            @nativeSelect(s)
+        case config.SelectTypeSearch:
+            @searchSelect(s)
+        default:
+            @staticSelect(s)
+    }
 }
 
 templ nativeSelect(s *Select) {
@@ -218,7 +197,7 @@ templ searchSelect(s *Select) {
         id := s.NameStr
         searchURL := s.SearchURL
         if searchURL == "" {
-            searchURL = "/search"
+            searchURL = "/admin/users/create/form/joe/action/search"
         }
     }}
     <div
@@ -240,7 +219,11 @@ templ searchSelect(s *Select) {
 
                 this.loading = true;
                 try {
-                    const response = await fetch('` + searchURL + `?q=' + encodeURIComponent(this.search) + '&field=' + encodeURIComponent('` + s.NameStr + `'));
+                    const response = await fetch('` + searchURL + `?q=' + encodeURIComponent(this.search) + '&field=' + encodeURIComponent('` + s.NameStr + `'), {
+                        headers: {
+                            'Accept': 'application/json'
+                        }
+                    });
                     const data = await response.json();
                     this.options = data.options || [];
                 } catch (error) {
@@ -362,14 +345,6 @@ templ searchSelect(s *Select) {
                     >
                     </div>
                 </template>
-
-                <div x-show="!loading && options.length === 0 && search.trim()" class="px-3 py-2 text-gray-500 text-sm">
-                    No results found
-                </div>
-
-                <div x-show="!loading && !search.trim()" class="px-3 py-2 text-gray-500 text-sm">
-                    Start typing to search...
-                </div>
             </div>
         </div>
 

@@ -10,6 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/core/field/components/config"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/rules"
+	"github.com/iridiumgo/iridium/core/traits"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
@@ -258,6 +259,10 @@ func (i *InputResolvable[T]) AfterStateUpdated(fn func(state []string, ctx *cont
 
 func (i *InputResolvable[T]) GetAfterStateUpdated() func(state []string, ctx *context.FieldContext[T]) ([]string, error) {
 	return i.AfterStateUpdatedFn
+}
+
+func (rg *InputResolvable[T]) GetActions() []traits.Action[T] {
+	return make([]traits.Action[T], 0)
 }
 
 // Interface Setters

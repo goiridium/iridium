@@ -9,6 +9,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/rules"
+	"github.com/iridiumgo/iridium/core/traits"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
@@ -75,6 +76,10 @@ func (r *RadioResolvable[T]) DebounceFn(fn func(ctx *context.FieldContext[T]) st
 func (i *RadioResolvable[T]) Rules(fns ...rules.ValidationCallback[T]) *RadioResolvable[T] {
 	i.ValidationRulesFn = fns
 	return i
+}
+
+func (rg *RadioResolvable[T]) GetActions() []traits.Action[T] {
+	return make([]traits.Action[T], 0)
 }
 
 // State hooks
