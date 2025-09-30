@@ -30,4 +30,6 @@ type IOrderedMap[K comparable, V any] interface {
 	// Implementations may choose deep or shallow semantics depending on V,
 	// but should ensure future mutations do not affect the original.
 	DeepCopy() IOrderedMap[K, V]
+
+	Json() string
 }

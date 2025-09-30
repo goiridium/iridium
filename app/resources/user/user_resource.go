@@ -269,7 +269,7 @@ func userResourceForm() *UserForm {
 			FormSection("section").Schema(
 				FormInput("name").DefaultValue("Hello!"),
 			).SchemaColumns(2).ColumnsFixed(4),
-			FormRadio("efsfy").Options(*options),
+			FormRadio("efsfy").Options(options),
 			FormGrid("personal-info").Schema(
 				FormInput("name").DefaultValue("Hello!"),
 				FormInput("email").LabelFn(

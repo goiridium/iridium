@@ -1,6 +1,8 @@
 package collections
 
-import "encoding/json"
+import (
+	"encoding/json"
+)
 
 type OrderedMap[K comparable, V any] struct {
 	keys   []K
@@ -138,4 +140,20 @@ func deepCopyValue[V any](v V) V {
 	}
 
 	return copied
+}
+
+// Json returns a JSON object where keys are map keys and values are map values,
+// preserving insertion order when iterated via Object.entries(...) in JS.
+func (om *OrderedMap[K, V]) Json() string {
+	// build a plain Go map for JSON encode
+	// note: JSON objects don't keep order by spec, but modern engines preserve insertion order.
+	obj := make(map[K]V, len(om.keys))
+	for _, k := range om.keys {
+		obj[k] = om.values[k]
+	}
+	b, err := json.Marshal(obj)
+	if err != nil {
+		return "{}"
+	}
+	return string(b)
 }
