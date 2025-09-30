@@ -36,7 +36,7 @@ func GeneralPageComponent() templ.Component {
 		mm := collections.NewOrderedMap[string, string]()
 		mm.Set("joe", "Joe")
 		mm.Set("harry", "Harry")
-		radio := components.NewRadioConcrete("larry").SetOptions(*mm)
+		radio := components.NewRadioConcrete("larry").Options(*mm)
 		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"pl-6 pr-6\"><p>Hello World!</p>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err

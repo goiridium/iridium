@@ -11,9 +11,9 @@ import (
 
 type SelectResolvable[T any] struct {
 	field.BaseFormFieldResolvable[T]
-	OptionsArr util.Resolvable[*context.FieldContext[T], collections.IOrderedMap[string, string]]
-	NativeBool util.Resolvable[*context.FieldContext[T], bool]
-	// SearchResultsCallback func(ctx *context.FieldContext[T], search string) (map[string]string, error)
+	OptionsArr            util.Resolvable[*context.FieldContext[T], collections.IOrderedMap[string, string]]
+	NativeBool            util.Resolvable[*context.FieldContext[T], bool]
+	SearchResultsCallback func(ctx *context.FieldContext[T], search string) (collections.IOrderedMap[string, string], error)
 }
 
 func NewSelectResolvable[T any](name string) *SelectResolvable[T] {
@@ -58,13 +58,21 @@ func (s *SelectResolvable[T]) NativeFn(fn func(ctx *context.FieldContext[T]) boo
 	return s
 }
 
-// Inherited Setters
+func (s *SelectResolvable[T]) SearchResultsUsing(fn func(ctx *context.FieldContext[T], search string) (collections.IOrderedMap[string, string], error)) *SelectResolvable[T] {
+	s.SearchResultsCallback = fn
+	return s
+}
 
-// TODO - wire up search results
-// func (s *SelectResolvable[T]) SearchResultsUsing(fn func(ctx *context.FieldContext[T], search string) (map[string]string, error)) *SelectResolvable[T] {
-// 	s.SearchResultsCallback = fn
-// 	return s
-// }
+// Inherited Setters
+func (s *SelectResolvable[T]) SearchDebounce(debounce string) *SelectResolvable[T] {
+	util.SetFieldValue(&s.DebounceStr, debounce)
+	return s
+}
+
+func (s *SelectResolvable[T]) SearchDebounceFn(fn func(ctx *context.FieldContext[T]) string) *SelectResolvable[T] {
+	util.SetFieldValue(&s.DebounceStr, fn)
+	return s
+}
 
 func (i *SelectResolvable[T]) Live() *SelectResolvable[T] {
 	util.SetFieldValue(&i.BaseFormFieldResolvable.LiveBool, true)
