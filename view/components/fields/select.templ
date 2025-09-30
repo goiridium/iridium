@@ -57,7 +57,7 @@ templ (s *Select) Component() {
 templ nativeSelect(s *Select) {
     <select class="select" name={ s.NameStr } disabled?={ s.IsDisabled() } {s.AttributesMap...}>
         <optgroup label={ s.NameStr }>
-            for key, value := range s.OptionsArr {
+            for key, value := range s.OptionsArr.Items() {
                 <option value={ key }>{ value }</option>
             }
         </optgroup>
@@ -70,13 +70,13 @@ templ staticSelect(s *Select) {
         currentLabel := "Select…"
         if len(s.ValueArr) > 0 {
             currentValue = s.ValueArr[0]
-            if label, exists := s.OptionsArr[currentValue]; exists {
+            if label, exists := s.OptionsArr.Get(currentValue); exists {
                 currentLabel = label
             }
         }
         id := s.NameStr
 
-        jsonStrings, err := templ.JSONString(s.OptionsArr)
+        jsonStrings, err := templ.JSONString(s.OptionsArr.Items())
         if err != nil {
             panic("a")
         }
@@ -215,7 +215,7 @@ templ searchSelect(s *Select) {
         currentLabel := "Select…"
         if len(s.ValueArr) > 0 {
             currentValue = s.ValueArr[0]
-            if label, exists := s.OptionsArr[currentValue]; exists {
+            if label, exists := s.OptionsArr.Get(currentValue); exists {
                 currentLabel = label
             }
         }

@@ -4,6 +4,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/attributes"
+	"github.com/iridiumgo/iridium/core/collections"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/core/field"
@@ -15,7 +16,7 @@ func RegisterSelectResolvers[T any]() {
 	bootstrap.RegisterContextResolver[*SelectResolvable[T], *SelectConcrete, *iridiumContext.FieldContext[T]](
 		resolvers.SelectResolver,
 		func(ctx *iridiumContext.FieldContext[T], i *SelectResolvable[T]) (*SelectConcrete, error) {
-			options := map[string]string{}
+			var options collections.IOrderedMap[string, string]
 			var err error
 			if i.SearchResultsCallback != nil {
 				search := ctx.Request.URL.Query().Get("search")

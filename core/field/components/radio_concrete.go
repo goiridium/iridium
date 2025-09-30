@@ -11,7 +11,7 @@ import (
 
 type RadioConcrete struct {
 	field.BaseFormFieldConcrete
-	OptionsArr       collections.OrderedMap[string, string]
+	OptionsArr       collections.IOrderedMap[string, string]
 	OptionAttributes map[string]templ.Attributes
 }
 
@@ -31,8 +31,13 @@ func NewRadioConcrete(name string) *RadioConcrete {
 }
 
 // Setters
-func (cr *RadioConcrete) SetOptions(options collections.OrderedMap[string, string]) *RadioConcrete {
+func (cr *RadioConcrete) Options(options collections.IOrderedMap[string, string]) *RadioConcrete {
 	cr.OptionsArr = options
+	return cr
+}
+
+func (cr *RadioConcrete) OptionsRandom(options map[string]string) *RadioConcrete {
+	cr.OptionsArr = collections.NewRandomOrderedMap(options)
 	return cr
 }
 

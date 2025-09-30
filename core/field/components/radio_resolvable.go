@@ -14,27 +14,41 @@ import (
 
 type RadioResolvable[T any] struct {
 	field.BaseFormFieldResolvable[T]
-	OptionsArr       util.Resolvable[*context.FieldContext[T], collections.OrderedMap[string, string]]
+	OptionsArr       util.Resolvable[*context.FieldContext[T], collections.IOrderedMap[string, string]]
 	OptionAttributes util.Resolvable[*context.FieldContext[T], map[string]templ.Attributes]
 }
 
 func NewRadioResolvable[T any](name string) *RadioResolvable[T] {
 	return &RadioResolvable[T]{
 		BaseFormFieldResolvable: *field.NewBaseFormFieldResolvable[T](name),
-		OptionsArr:              util.Resolvable[*context.FieldContext[T], collections.OrderedMap[string, string]]{StaticValue: collections.OrderedMap[string, string]{}},
+		OptionsArr:              util.Resolvable[*context.FieldContext[T], collections.IOrderedMap[string, string]]{StaticValue: collections.NewOrderedMap[string, string]()},
 		OptionAttributes:        util.Resolvable[*context.FieldContext[T], map[string]templ.Attributes]{},
 	}
 }
 
 // Setters
 
-func (r *RadioResolvable[T]) Options(options collections.OrderedMap[string, string]) *RadioResolvable[T] {
+func (r *RadioResolvable[T]) Options(options collections.IOrderedMap[string, string]) *RadioResolvable[T] {
 	util.SetFieldValue(&r.OptionsArr, options)
 	return r
 }
 
-func (r *RadioResolvable[T]) OptionsFn(fn func(ctx *context.FieldContext[T]) collections.OrderedMap[string, string]) *RadioResolvable[T] {
+func (r *RadioResolvable[T]) OptionsFn(fn func(ctx *context.FieldContext[T]) collections.IOrderedMap[string, string]) *RadioResolvable[T] {
 	util.SetFieldValue(&r.OptionsArr, fn)
+	return r
+}
+
+func (r *RadioResolvable[T]) OptionsRandom(options map[string]string) *RadioResolvable[T] {
+	util.SetFieldValue(&r.OptionsArr, collections.NewRandomOrderedMap(options))
+	return r
+}
+
+func (r *RadioResolvable[T]) OptionsRandomFn(fn func(ctx *context.FieldContext[T]) map[string]string) *RadioResolvable[T] {
+	util.SetFieldValue(
+		&r.OptionsArr, func(ctx *context.FieldContext[T]) collections.IOrderedMap[string, string] {
+			return collections.NewRandomOrderedMap(fn(ctx))
+		},
+	)
 	return r
 }
 
@@ -79,9 +93,9 @@ func (r *RadioResolvable[T]) GetAfterStateUpdated() func(state []string, ctx *co
 }
 
 func (r *RadioResolvable[T]) Copy() field.IFormFieldResolvable[T] {
-	var options util.Resolvable[*context.FieldContext[T], collections.OrderedMap[string, string]]
+	var options util.Resolvable[*context.FieldContext[T], collections.IOrderedMap[string, string]]
 	if r.OptionsArr.IsStatic {
-		options = util.Resolvable[*context.FieldContext[T], collections.OrderedMap[string, string]]{StaticValue: *r.OptionsArr.StaticValue.DeepCopy(), IsStatic: true}
+		options = util.Resolvable[*context.FieldContext[T], collections.IOrderedMap[string, string]]{StaticValue: r.OptionsArr.StaticValue.DeepCopy(), IsStatic: true}
 	} else {
 		options = r.OptionsArr
 	}

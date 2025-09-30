@@ -164,7 +164,7 @@ func nativeSelect(s *Select) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		for key, value := range s.OptionsArr {
+		for key, value := range s.OptionsArr.Items() {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<option value=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -230,7 +230,7 @@ func staticSelect(s *Select) templ.Component {
 		currentLabel := "Select…"
 		if len(s.ValueArr) > 0 {
 			currentValue = s.ValueArr[0]
-			if label, exists := s.OptionsArr[currentValue]; exists {
+			if label, exists := s.OptionsArr.Get(currentValue); exists {
 				currentLabel = label
 			}
 		}
@@ -424,7 +424,7 @@ func searchSelect(s *Select) templ.Component {
 		currentLabel := "Select…"
 		if len(s.ValueArr) > 0 {
 			currentValue = s.ValueArr[0]
-			if label, exists := s.OptionsArr[currentValue]; exists {
+			if label, exists := s.OptionsArr.Get(currentValue); exists {
 				currentLabel = label
 			}
 		}
