@@ -439,7 +439,7 @@ func searchSelect(s *Select) templ.Component {
                         }
                     });
                     const data = await response.json();
-                    this.options = data.options || [];
+                    this.options = data || [];
                 } catch (error) {
                     console.error('Search failed:', error);
                     this.options = [];

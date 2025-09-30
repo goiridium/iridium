@@ -33,7 +33,7 @@ func RegisterSelectResolvers[T any]() {
 		},
 	)
 
-	// Search Resolver
+	// Search Resolver Context Factory
 	bootstrap.RegisterContextFactory[*SelectResolvable[T], *iridiumContext.FieldContext[T]](
 		resolvers.SelectSearchResolver,
 		func(w http.ResponseWriter, r *http.Request, v *SelectResolvable[T]) (*iridiumContext.FieldContext[T], error) {
@@ -46,6 +46,7 @@ func RegisterSelectResolvers[T any]() {
 		},
 	)
 
+	// Search Resolver. Output should be a JSON string
 	bootstrap.RegisterContextResolver[*SelectResolvable[T], string, *iridiumContext.FieldContext[T]](
 		resolvers.SelectSearchResolver,
 		func(ctx *iridiumContext.FieldContext[T], i *SelectResolvable[T]) (string, error) {
