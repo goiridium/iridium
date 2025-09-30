@@ -60,7 +60,7 @@ func RegisterSelectResolvers[T any]() {
 					return "", err
 				}
 				logger.Warn(options.Json())
-				return options.Json(), nil
+				return collections.JsonStrArray(options), nil
 			} else {
 				return "", fmt.Errorf("no search results callback provided")
 			}

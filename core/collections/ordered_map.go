@@ -128,7 +128,7 @@ func deepCopyValue[V any](v V) V {
 	// Try JSON marshaling for deep copy
 	data, err := json.Marshal(v)
 	if err != nil {
-		// If marshaling fails, return original (shallow copy)
+		// If marshaling fails, return ori ginal (shallow copy)
 		return v
 	}
 
@@ -142,8 +142,6 @@ func deepCopyValue[V any](v V) V {
 	return copied
 }
 
-// Json returns a JSON object where keys are map keys and values are map values,
-// preserving insertion order when iterated via Object.entries(...) in JS.
 func (om *OrderedMap[K, V]) Json() string {
 	// build a plain Go map for JSON encode
 	// note: JSON objects don't keep order by spec, but modern engines preserve insertion order.
@@ -154,6 +152,30 @@ func (om *OrderedMap[K, V]) Json() string {
 	b, err := json.Marshal(obj)
 	if err != nil {
 		return "{}"
+	}
+	return string(b)
+}
+
+// JsonArray returns a JSON array of {value,label} objects for string->string maps.
+func JsonStrArray(om IOrderedMap[string, string]) string {
+	type item struct {
+		Value string `json:"value"`
+		Label string `json:"label"`
+	}
+	out := make([]item, 0, om.Len())
+	for _, k := range om.Keys() {
+		if k == "" {
+			continue
+		}
+		label, found := om.Get(k)
+		if !found {
+			continue
+		}
+		out = append(out, item{Value: k, Label: label})
+	}
+	b, err := json.Marshal(out)
+	if err != nil {
+		return "[]"
 	}
 	return string(b)
 }
