@@ -7,6 +7,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field"
+	"github.com/iridiumgo/iridium/core/traits"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
@@ -56,6 +57,10 @@ func (rg *GridResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T]) *Gr
 func (rg *GridResolvable[T]) SetFixedColumns(columns int) *GridResolvable[T] {
 	rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr = util.Resolvable[*context.FieldContext[T], map[string]int]{StaticValue: map[string]int{"xs": columns}, IsStatic: true}
 	return rg
+}
+
+func (rg *GridResolvable[T]) GetActions() []traits.Action[T] {
+	return make([]traits.Action[T], 0)
 }
 
 // Interface Setters

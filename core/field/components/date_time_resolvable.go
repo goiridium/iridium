@@ -7,6 +7,7 @@ import (
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components/config"
 	"github.com/iridiumgo/iridium/core/rules"
+	"github.com/iridiumgo/iridium/core/traits"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
@@ -116,6 +117,10 @@ func (i *DateTimeResolvable[T]) AfterStateUpdated(fn func(state []string, ctx *c
 
 func (i *DateTimeResolvable[T]) GetAfterStateUpdated() func(state []string, ctx *context.FieldContext[T]) ([]string, error) {
 	return i.AfterStateUpdatedFn
+}
+
+func (rg *DateTimeResolvable[T]) GetActions() []traits.Action[T] {
+	return make([]traits.Action[T], 0)
 }
 
 // Other

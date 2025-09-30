@@ -13,6 +13,7 @@ const (
 	SwitchResolver              = "field::resolver:switch"
 	DateSelectorResolver        = "field::resolver:data-selector"
 	SelectResolver              = "field::resolver:select"
+	SelectSearchResolver        = "field::resolver:select:search"
 
 	// Layout
 	GridResolver    = "layout::resolver:grid"

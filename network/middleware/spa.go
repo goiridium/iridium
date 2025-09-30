@@ -50,6 +50,12 @@ func Spa(next http.Handler) http.Handler {
 				next.ServeHTTP(w, r)
 				return
 			}
+			if r.Header.Get("Accept") == "application/json" || strings.Contains(
+				r.Header.Get("Accept"), "application/json",
+			) {
+				next.ServeHTTP(w, r)
+				return
+			}
 
 			// For full page requests (browser refresh, direct URL entry), wrap the content
 			WrapContent(next, w, r, p)
