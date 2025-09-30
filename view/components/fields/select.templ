@@ -1,7 +1,6 @@
 package fields
 
 import "github.com/iridiumgo/iridium/core/field/components"
-
 type SelectType string
 
 const (
@@ -57,8 +56,8 @@ templ (s *Select) Component() {
 templ nativeSelect(s *Select) {
     <select class="select" name={ s.NameStr } disabled?={ s.IsDisabled() } {s.AttributesMap...}>
         <optgroup label={ s.NameStr }>
-            for key, value := range s.OptionsArr.Items() {
-                <option value={ key }>{ value }</option>
+            for _, pair := range s.OptionsArr.Items() {
+                <option value={ pair.Key }>{ pair.Value }</option>
             }
         </optgroup>
     </select>
@@ -76,10 +75,7 @@ templ staticSelect(s *Select) {
         }
         id := s.NameStr
 
-        jsonStrings, err := templ.JSONString(s.OptionsArr.Items())
-        if err != nil {
-            panic("a")
-        }
+        jsonStrings := s.OptionsArr.Json()
     }}
     <div
       id={ id }
