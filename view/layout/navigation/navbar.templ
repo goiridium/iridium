@@ -14,7 +14,7 @@ templ NavBar(nav *coreNav.NavBar) {
 		:data-sidebar-state="sidebarState"
 		aria-hidden="false"
 		:aria-hidden="sidebarState === 'hidden' ? 'true' : 'false'"
-		@keydown.window.escape="sidebarState = ($store.pageDim.isMobile() ? 'hidden' : 'mini')"
+		@keydown.window.escape="if (sidebarState == 'hidden' || sidebarState == 'mini'){ sidebarState = 'full'} else { sidebarState = ($store.pageDim.isMobile() ? 'hidden' : 'mini')}"
 		@click.self="if ($store.pageDim.isMobile()) { sidebarState = 'hidden' }"
 	>
 		<nav
