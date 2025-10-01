@@ -52,6 +52,11 @@ func fieldViews() {
 			return viewComponents.NewTextArea(u).Component(), nil
 		},
 	)
+	bootstrap.RegisterNamedView[components.FileUploadConcrete](
+		views.FileUpload, func(u components.FileUploadConcrete) (templ.Component, error) {
+			return viewComponents.NewFileUpload(u).Component(), nil
+		},
+	)
 
 	bootstrap.RegisterNamedView[menu.MenuConcrete](
 		views.LayoutMenu, func(u menu.MenuConcrete) (templ.Component, error) {

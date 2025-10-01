@@ -36,6 +36,7 @@ const (
 	Switch         = "field::view:switch"
 	DateTimePicker = "field::view:datetime-picker"
 	TextArea       = "field::view:textarea"
+	FileUpload     = "field::view:file-upload"
 
 	// Layout
 	Grid    = "layout::view:grid"

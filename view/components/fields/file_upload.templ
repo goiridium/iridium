@@ -1,0 +1,18 @@
+package fields
+
+import "github.com/iridiumgo/iridium/core/field/components"
+
+type FileUpload struct {
+    components.FileUploadConcrete
+}
+
+func NewFileUpload(u components.FileUploadConcrete) *FileUpload{
+    return &FileUpload{
+        FileUploadConcrete: u,
+    }
+}
+
+templ (fp *FileUpload) Component() {
+    <p>Hello</p>
+
+}

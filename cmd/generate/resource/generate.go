@@ -329,6 +329,10 @@ func FormRange(name string) *components.RangeResolvable[{{.QualifiedTypeName}}] 
 	return components.NewRangeResolvable[{{.QualifiedTypeName}}](name)
 }
 
+func FormFileUpload() *components.FileUploadResolvable[{{.QualifiedTypeName}}] {
+	return components.NewFileUploadResolvable[{{.QualifiedTypeName}}]()
+}
+
 
 // Form Layouts
 

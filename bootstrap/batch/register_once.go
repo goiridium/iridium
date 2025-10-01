@@ -50,6 +50,7 @@ func RegisterUserType[T any]() {
 			components.RegisterSwitch[T]()
 			components.RegisterDateTime[T]()
 			components.RegisterRangeResolvers[T]()
+			components.RegisterFileUploadResolvers[T]()
 
 			// Other
 			field.RegisterBaseFormFieldLayoutResolvers[T]()
