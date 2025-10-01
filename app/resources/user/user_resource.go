@@ -1,4 +1,4 @@
-//go:generate go run github.com/asosick/iridium/cmd/generate/resource -type=User -source=app/models/user.go
+//go:generate go run github.com/iridiumgo/iridium/cmd/generate/resource -type=User -source=app/models/user.go
 package user
 
 import (
@@ -171,6 +171,7 @@ func userResourceForm() *UserForm {
 					return state, nil
 				},
 			),
+			FormFileUpload("hello"),
 			components.NewTextAreaResolvable[models.User]("text-area").
 				Live().
 				AfterStateUpdated(

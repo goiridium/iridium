@@ -289,7 +289,7 @@ func generateResourceAliases(w *strings.Builder, localTypeName, qualifiedTypeNam
 
 const aliasesTemplate = `// {{.TypeName}} resource type aliases
 // Types
-type {{.TypeName}}Resources = resource.IResource[{{.QualifiedTypeName}}]
+type {{.TypeName}}Resource = resource.IResource[{{.QualifiedTypeName}}]
 type {{.TypeName}}Table = table.TableResolvable[{{.QualifiedTypeName}}]
 type {{.TypeName}}Form = form.FormDefinition[{{.QualifiedTypeName}}]
 
@@ -329,8 +329,8 @@ func FormRange(name string) *components.RangeResolvable[{{.QualifiedTypeName}}] 
 	return components.NewRangeResolvable[{{.QualifiedTypeName}}](name)
 }
 
-func FormFileUpload() *components.FileUploadResolvable[{{.QualifiedTypeName}}] {
-	return components.NewFileUploadResolvable[{{.QualifiedTypeName}}]()
+func FormFileUpload(name string) *components.FileUploadResolvable[{{.QualifiedTypeName}}] {
+	return components.NewFileUploadResolvable[{{.QualifiedTypeName}}](name)
 }
 
 
@@ -356,7 +356,7 @@ func Action(name string) *action.ActionResolvable[*context.ActionContext] {
 
 // Constructs
 
-func Resources(name string) *resource.BaseResource[{{.QualifiedTypeName}}] {
+func Resource(name string) *resource.BaseResource[{{.QualifiedTypeName}}] {
 	return resource.NewResource[{{.QualifiedTypeName}}](name)
 }
 
