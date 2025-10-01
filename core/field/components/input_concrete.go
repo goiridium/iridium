@@ -9,7 +9,6 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/logger"
-	"github.com/iridiumgo/iridium/core/util"
 )
 
 type InputConcrete struct {
@@ -24,10 +23,6 @@ type InputConcrete struct {
 	InlineBool       bool
 	PostfixIconObj   *icon.Icon
 	PrefixIconObj    *icon.Icon
-}
-
-func (i *InputConcrete) ResolveView() templ.Component {
-	return util.UnwrapComponent(bootstrap.ResolveTypedView(views.Input, i))
 }
 
 func NewInputConcrete(name string) *InputConcrete {
@@ -96,5 +91,5 @@ func (i *InputConcrete) GetDebounceRate() string {
 }
 
 func (i *InputConcrete) Component() templ.Component {
-	return util.UnwrapComponent(bootstrap.ResolveTypedView(views.Input, i))
+	return bootstrap.MustResolveTypedView(views.Input, i)
 }

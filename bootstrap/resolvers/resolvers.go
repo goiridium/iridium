@@ -14,6 +14,7 @@ const (
 	DateSelectorResolver        = "field::resolver:data-selector"
 	SelectResolver              = "field::resolver:select"
 	SelectSearchResolver        = "field::resolver:select:search"
+	FileUploadResolver          = "field::resolver:file-upload"
 
 	// Layout
 	GridResolver    = "layout::resolver:grid"
