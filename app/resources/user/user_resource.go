@@ -292,6 +292,7 @@ func userResourceForm() *UserForm {
 					},
 				).AfterStateUpdated(
 					func(state []string, ctx FieldContext) ([]string, error) {
+
 						_, err := ctx.Get("name")
 						if err != nil {
 							logger.Assert(err.Error())

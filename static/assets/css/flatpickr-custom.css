@@ -11,11 +11,11 @@
 /*====== Main Calendar Container ======*/
 .flatpickr-calendar {
     /* Sizing & Display */
-    width: 20rem;
-    min-width: 320px;
+    width: 18rem;
+    min-width: 200px;
     display: none;
     opacity: 0;
-    padding: 0.75rem; /* 12px */
+    padding: 0.5rem; /* 12px */
 
     /* Positioning */
     position: absolute;
@@ -30,7 +30,7 @@
 
     /* Misc */
     font-size: 0.875rem; /* 14px */
-    line-height: 1.5;
+    line-height: 1;
     text-align: center;
     box-sizing: border-box;
 }
@@ -194,8 +194,8 @@ span.flatpickr-weekday {
     flex-basis: 14.2857143%;
     width: 14.2857143%;
     max-width: 2.5rem; /* 40px */
-    height: 2.5rem; /* 40px */
-    line-height: 2.5rem; /* 40px */
+    height: 2.2rem; /* 40px */
+    line-height: 2.2rem; /* 40px */
     margin: 0;
 
     /* Theming */
