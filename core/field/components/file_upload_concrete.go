@@ -10,6 +10,13 @@ import (
 
 type FileUploadConcrete struct {
 	field.BaseFormFieldConcrete
+	MultipleBool  bool
+	AcceptStr     string
+	CaptureBool   bool
+	MaxSizeKBInt  int
+	MaxFilesInt   int
+	AsyncBool     bool
+	DraggableBool bool
 }
 
 func (fuc *FileUploadConcrete) GetDebounceRate() string {
