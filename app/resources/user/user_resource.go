@@ -108,13 +108,13 @@ func UserResourceTable() *UserTable {
 					},
 				).
 				Pinned(),
-			TabFilter("hello").
-				AboveTable().
-				Query(
-					func(query *gorm.DB, ctx filter.FilterQueryContext) {
-						query.Where("name LIKE ?", "%"+ctx.Value+"%")
-					},
-				),
+			// TabFilter("hello").
+			// 	AboveTable().
+			// 	Query(
+			// 		func(query *gorm.DB, ctx filter.FilterQueryContext) {
+			// 			query.Where("name LIKE ?", "%"+ctx.Value+"%")
+			// 		},
+			// 	),
 		).
 		Actions(
 			RecordAction("Joe").

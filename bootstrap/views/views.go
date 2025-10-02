@@ -38,6 +38,9 @@ const (
 	TextArea       = "field::view:textarea"
 	FileUpload     = "field::view:file-upload"
 
+	// Builders
+	TabButtons = "builder::view:tab-buttons"
+
 	// Layout
 	Grid    = "layout::view:grid"
 	Section = "layout::view:section"
