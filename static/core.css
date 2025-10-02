@@ -697,14 +697,29 @@
 
 /* Radio */
 @layer components {
-    .form input[type='radio'],
-    .input[type='radio'] {
-        @apply appearance-none border-input text-primary focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 aspect-square size-4 shrink-0 rounded-full border shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 relative;
+    /* Container/layout hooks */
+    .radio-field { @apply flex flex-col gap-3; }
+    .radio-field-label { @apply font-medium; }
+    .radio-fieldset { @apply grid gap-3; }
 
-        &:checked:before {
-            @apply absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 content-[''] rounded-full size-2 bg-primary;
-        }
+    /* Radio input base */
+    .radio-row input[type='radio'] {
+        @apply appearance-none border-input text-primary focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 aspect-square size-4 shrink-0 rounded-full border shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 relative;
     }
+    .radio-row input[type='radio']:checked:before {
+        @apply absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 content-[''] rounded-full size-2 bg-primary;
+    }
+
+    /* Row and text stacking */
+    .radio-row { @apply flex items-start gap-3 cursor-pointer; }
+    .radio-text { @apply flex flex-col; }
+    .radio-label-text { @apply leading-5; }
+    .radio-description { @apply mt-1 text-muted-foreground text-sm leading-4; }
+
+    /* Grouped item styling */
+    .radio-group-item { @apply border border-input rounded-md p-2 bg-background transition-colors; }
+    .radio-group-item:hover { @apply bg-muted/40; }
+    .radio-group-item:focus-within { @apply ring-2 ring-ring/50; }
 }
 
 /* Range */

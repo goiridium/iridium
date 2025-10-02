@@ -12,7 +12,6 @@ func NewRadio(u components.RadioConcrete) *Radio {
 		RadioConcrete: u,
 	}
 }
-
 templ (r *Radio) Component() {
 	{{
 	currentValue := ""
@@ -21,20 +20,47 @@ templ (r *Radio) Component() {
 	}
 	fmt.Sprintf("%v", r.OptionsArr)
 	}}
-	<div class="flex flex-col gap-3">
-		<label>{ r.LabelStr }</label>
-		<fieldset class="grid gap-3"  disabled?={ r.IsDisabled() } id={ r.NameStr } name={ r.NameStr } { r.AttributesMap... }>
+	<div class="radio-field">
+		<label class="radio-field-label">{ r.LabelStr }</label>
+		<fieldset class="radio-fieldset" disabled?={ r.IsDisabled() } id={ r.NameStr } name={ r.NameStr } { r.AttributesMap... }>
 			for _, option := range r.OptionsArr.Items() {
-				<label class="label">
-					<input
-						type="radio"
-						name={ r.NameStr }
-						value={ option.Key }
-						checked?={ option.Key == currentValue }
-						{ r.getOptionAttribute(option.Key)... }
-					/>
-					{ option.Value }
-				</label>
+				if r.GroupedBool {
+					<div class="radio-group-item">
+						<label class="radio-row">
+							<input
+								type="radio"
+								name={ r.NameStr }
+								value={ option.Key }
+								checked?={ option.Key == currentValue }
+								{ r.getOptionAttribute(option.Key)... }
+							/>
+							<div class="radio-text">
+								<span class="radio-label-text">{ option.Value }</span>
+								{{ val, found := r.DescriptionsArr[option.Key] }}
+								if found {
+									<span class="radio-description">{ val }</span>
+								}
+							</div>
+						</label>
+					</div>
+				} else {
+					<label class="radio-row">
+						<input
+							type="radio"
+							name={ r.NameStr }
+							value={ option.Key }
+							checked?={ option.Key == currentValue }
+							{ r.getOptionAttribute(option.Key)... }
+						/>
+						<div class="radio-text">
+							<span class="radio-label-text">{ option.Value }</span>
+							{{ val, found := r.DescriptionsArr[option.Key] }}
+							if found {
+								<span class="radio-description">{ val }</span>
+							}
+						</div>
+					</label>
+				}
 			}
 		</fieldset>
 	</div>
