@@ -108,6 +108,7 @@ templ (dt *DateTimePicker) Component() {
 		x-init="init()"
 		x-ref="container"
 	>
-		<input type="text" x-ref="input" disabled?={dt.IsDisabled()} data-name={ dt.NameStr } placeholder="Select Date..." class="form-control" />
+	    <label for={dt.NameStr}>{dt.NameStr}</label>
+		<input id={dt.NameStr} type="text" x-ref="input" disabled?={dt.IsDisabled()} data-name={ dt.NameStr } placeholder="Select Date..." class="form-control" />
 	</div>
 }

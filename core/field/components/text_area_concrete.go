@@ -12,6 +12,9 @@ type TextAreaConcrete struct {
 	field.BaseFormFieldConcrete
 	PlaceholderStr string
 	ResizeableBool bool
+	MaxLengthInt   int
+	MinLengthInt   int
+	SpellCheckBool bool
 }
 
 func (cr *TextAreaConcrete) GetDebounceRate() string {

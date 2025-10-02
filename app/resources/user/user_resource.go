@@ -186,7 +186,7 @@ func userResourceForm() *UserForm {
 					return state, nil
 				},
 			).Placeholder("Hey there, write a message").
-				Rules(RuleDecimal(2)),
+				Rules(RuleDecimal(2)).Resizeable(),
 			FormInput("name").
 				LabelFn(
 					func(ctx FieldContext) string {
@@ -287,7 +287,7 @@ func userResourceForm() *UserForm {
 					map[string]string{
 						"hello": "Hello there!",
 						"bye":   "Bye there!",
-						"hi":    "Hi there! mmmmmmmmmmmmmmmmmmmmmmmmm mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+						"hi":    "Hi there! We recommend this option!",
 					},
 				),
 			FormGrid("personal-info").Schema(

@@ -14,6 +14,9 @@ type TextAreaResolvable[T any] struct {
 	field.BaseFormFieldResolvable[T]
 	PlaceholderStr util.Resolvable[*context.FieldContext[T], string]
 	ResizeableBool util.Resolvable[*context.FieldContext[T], bool]
+	MaxLengthInt   util.Resolvable[*context.FieldContext[T], int]
+	MinLengthInt   util.Resolvable[*context.FieldContext[T], int]
+	SpellCheckBook util.Resolvable[*context.FieldContext[T], bool]
 }
 
 func NewTextAreaResolvable[T any](name string) *TextAreaResolvable[T] {
@@ -34,12 +37,12 @@ func (i *TextAreaResolvable[T]) PlaceholderFn(fn func(fieldContext *context.Fiel
 }
 
 func (i *TextAreaResolvable[T]) Resizeable() *TextAreaResolvable[T] {
-	util.SetFieldValue(&i.PlaceholderStr, true)
+	util.SetFieldValue(&i.ResizeableBool, true)
 	return i
 }
 
 func (i *TextAreaResolvable[T]) ResizeableFn(fn func(fieldContext *context.FieldContext[T]) bool) *TextAreaResolvable[T] {
-	util.SetFieldValue(&i.PlaceholderStr, fn)
+	util.SetFieldValue(&i.ResizeableBool, fn)
 	return i
 }
 
@@ -110,5 +113,8 @@ func (i *TextAreaResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 		BaseFormFieldResolvable: i.BaseFormFieldResolvable.Copy(),
 		PlaceholderStr:          i.PlaceholderStr,
 		ResizeableBool:          i.ResizeableBool,
+		MaxLengthInt:            i.MaxLengthInt,
+		MinLengthInt:            i.MinLengthInt,
+		SpellCheckBook:          i.SpellCheckBook,
 	}
 }
