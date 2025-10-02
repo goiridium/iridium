@@ -13,7 +13,8 @@ func NewTextArea(c components.TextAreaConcrete) *TextArea {
 }
 
 templ (ta *TextArea) Component() {
-	<textarea id={ta.NameStr} name={ta.NameStr}  disabled?={ ta.IsDisabled() } class="textarea" placeholder={ta.PlaceholderStr} {ta.AttributesMap...}>
+    <label for={ta.NameStr}>{ta.NameStr}</label>
+	<textarea id={ta.NameStr} name={ta.NameStr} data-resizable={ta.ResizeableBool} disabled?={ ta.IsDisabled() } class="textarea" placeholder={ta.PlaceholderStr} {ta.AttributesMap...}>
         if len(ta.ValueArr) > 0 {
             {ta.ValueArr[0]}
         }
