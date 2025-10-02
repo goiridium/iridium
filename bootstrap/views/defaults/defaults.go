@@ -11,4 +11,5 @@ func init() {
 	widgetViews()
 	fieldViews()
 	fieldsetViews()
+	blockViews()
 }

@@ -1,0 +1,19 @@
+package defaults
+
+import (
+	"github.com/a-h/templ"
+
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core/blocks"
+	blocksView "github.com/iridiumgo/iridium/view/blocks"
+)
+
+func blockViews() {
+	bootstrap.RegisterNamedView[blocks.TabButtonsConcrete](
+		views.TabButtons,
+		func(u blocks.TabButtonsConcrete) (templ.Component, error) {
+			return blocksView.NewTabButtons(u).Component(), nil
+		},
+	)
+}

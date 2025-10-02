@@ -1,0 +1,25 @@
+package blocks
+
+import "github.com/iridiumgo/iridium/core/blocks"
+
+type TabButtons struct {
+    blocks.TabButtonsConcrete
+}
+
+func NewTabButtons(u blocks.TabButtonsConcrete) *TabButtons {
+    return &TabButtons{
+        TabButtonsConcrete: u,
+    }
+}
+
+templ (tb *TabButtons) Component() {
+	<div class="tabs" x-data="{value : ''}" { tb.AttributesMap... }>
+		<nav role="tablist" aria-orientation="horizontal" class="w-full">
+			for _, option := range tb.OptionsMap.Items() {
+				<button type="button" role="tab">
+					{ option.Value }
+				</button>
+			}
+		</nav>
+	</div>
+}

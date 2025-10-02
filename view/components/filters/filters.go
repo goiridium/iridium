@@ -5,7 +5,6 @@ import (
 
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/table/filter"
-	"github.com/iridiumgo/iridium/view/components/fields"
 )
 
 func NewFilter(name string) *filter.Filter {
@@ -48,24 +47,27 @@ func NewSelectFilter(name string) *filter.Filter {
 }
 
 func NewTabFilter(name string) *filter.Filter {
+	// return &filter.Filter{
+	// 	Field: blocks.NewTabButton(name).
+	// 		SetLabel("Filter").
+	// 		SetOptions(
+	// 			map[string]string{
+	// 				"joe":   "Jane",
+	// 				"larry": "Michael",
+	// 			},
+	// 		).
+	// 		SetAttributes(
+	// 			map[string]any{
+	// 				"x-model":  "filters." + name,
+	// 				"x-effect": "setFilter('" + name + "', value)",
+	// 			},
+	// 		),
+	// 	QueryFn: func(query *gorm.DB, ctx filter.FilterQueryContext) {
+	// 		defaultQuery(query, ctx)
+	// 	},
+	// }
 	return &filter.Filter{
-		Field: fields.NewTabButton(name).
-			SetLabel("Filter").
-			SetOptions(
-				map[string]string{
-					"joe":   "Jane",
-					"larry": "Michael",
-				},
-			).
-			SetAttributes(
-				map[string]any{
-					"x-model":  "filters." + name,
-					"x-effect": "setFilter('" + name + "', value)",
-				},
-			),
-		QueryFn: func(query *gorm.DB, ctx filter.FilterQueryContext) {
-			defaultQuery(query, ctx)
-		},
+		Field: nil,
 	}
 }
 
