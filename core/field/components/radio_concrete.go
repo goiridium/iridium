@@ -13,6 +13,8 @@ type RadioConcrete struct {
 	field.BaseFormFieldConcrete
 	OptionsArr       collections.IOrderedMap[string, string]
 	OptionAttributes map[string]templ.Attributes
+	DescriptionsArr  map[string]string
+	GroupedBool      bool
 }
 
 func (cr *RadioConcrete) GetDebounceRate() string {

@@ -17,6 +17,8 @@ type RadioResolvable[T any] struct {
 	field.BaseFormFieldResolvable[T]
 	OptionsArr       util.Resolvable[*context.FieldContext[T], collections.IOrderedMap[string, string]]
 	OptionAttributes util.Resolvable[*context.FieldContext[T], map[string]templ.Attributes]
+	DescriptionsArr  util.Resolvable[*context.FieldContext[T], map[string]string]
+	GroupedBool      util.Resolvable[*context.FieldContext[T], bool]
 }
 
 func NewRadioResolvable[T any](name string) *RadioResolvable[T] {
@@ -28,6 +30,25 @@ func NewRadioResolvable[T any](name string) *RadioResolvable[T] {
 }
 
 // Setters
+func (r *RadioResolvable[T]) Grouped() *RadioResolvable[T] {
+	r.GroupedBool = util.Resolvable[*context.FieldContext[T], bool]{StaticValue: true}
+	return r
+}
+
+func (r *RadioResolvable[T]) GroupedFn(fn func(ctx *context.FieldContext[T]) bool) *RadioResolvable[T] {
+	util.SetFieldValue(&r.GroupedBool, fn)
+	return r
+}
+
+func (r *RadioResolvable[T]) Descriptions(descriptions map[string]string) *RadioResolvable[T] {
+	util.SetFieldValue(&r.DescriptionsArr, descriptions)
+	return r
+}
+
+func (r *RadioResolvable[T]) DescriptionsFn(fn func(ctx *context.FieldContext[T]) map[string]string) *RadioResolvable[T] {
+	util.SetFieldValue(&r.OptionAttributes, fn)
+	return r
+}
 
 func (r *RadioResolvable[T]) Options(options collections.IOrderedMap[string, string]) *RadioResolvable[T] {
 	util.SetFieldValue(&r.OptionsArr, options)
@@ -99,15 +120,24 @@ func (r *RadioResolvable[T]) GetAfterStateUpdated() func(state []string, ctx *co
 
 func (r *RadioResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 	var options util.Resolvable[*context.FieldContext[T], collections.IOrderedMap[string, string]]
+	var descriptions util.Resolvable[*context.FieldContext[T], map[string]string]
 	if r.OptionsArr.IsStatic {
 		options = util.Resolvable[*context.FieldContext[T], collections.IOrderedMap[string, string]]{StaticValue: r.OptionsArr.StaticValue.DeepCopy(), IsStatic: true}
 	} else {
 		options = r.OptionsArr
 	}
+	if r.DescriptionsArr.IsStatic {
+		// TODO - write map copy method
+		descriptions = util.Resolvable[*context.FieldContext[T], map[string]string]{StaticValue: r.DescriptionsArr.StaticValue, IsStatic: true}
+	} else {
+		descriptions = r.DescriptionsArr
+	}
 	return &RadioResolvable[T]{
 		BaseFormFieldResolvable: r.BaseFormFieldResolvable.Copy(),
 		OptionsArr:              options,
 		OptionAttributes:        r.OptionAttributes,
+		DescriptionsArr:         descriptions,
+		GroupedBool:             r.GroupedBool,
 	}
 }
 
