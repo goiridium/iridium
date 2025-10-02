@@ -15,6 +15,8 @@ func RegisterRadio[T any]() {
 				BaseFormFieldConcrete: *i.BaseFormFieldResolvable.Resolve(ctx),
 				OptionsArr:            i.OptionsArr.Get(ctx),
 				OptionAttributes:      i.OptionAttributes.Get(ctx),
+				DescriptionsArr:       i.DescriptionsArr.Get(ctx),
+				GroupedBool:           i.GroupedBool.Get(ctx),
 			}
 			radioConcrete.AttributesMap = attributes.GenerateLiveFieldAttributes(&i.BaseFormFieldResolvable, ctx)
 			return radioConcrete, nil
