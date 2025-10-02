@@ -17,8 +17,10 @@ const (
 	FileUploadResolver          = "field::resolver:file-upload"
 
 	// Layout
-	GridResolver    = "layout::resolver:grid"
-	SectionResolver = "layout::resolver:section"
+	GridResolver         = "layout::resolver:grid"
+	SectionResolver      = "layout::resolver:section"
+	TabContainerResolver = "layout::resolver:tab-container"
+	TabResolver          = "layout::resolver:tab"
 
 	// Page (panel pages and specialized pages)
 	BasePanelPageResolver = "page::resolver:panel:base"
