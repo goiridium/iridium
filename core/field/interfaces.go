@@ -54,8 +54,8 @@ type IField interface {
 
 type IFormField interface {
 	IField
-	GetDebounceRate() string
-	IsLive() bool
+	// GetDebounceRate() string
+	// IsLive() bool
 }
 
 // Other

@@ -1,0 +1,5 @@
+package tabs
+
+func RegisterTabsResolvers() {
+
+}

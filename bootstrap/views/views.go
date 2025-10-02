@@ -42,10 +42,10 @@ const (
 	TabButtons = "builder::view:tab-buttons"
 
 	// Layout
-	Grid    = "layout::view:grid"
-	Section = "layout::view:section"
-	Tabs    = "layout::view:tabs"
-	Tab     = "layout::view:tab"
+	Grid         = "layout::view:grid"
+	Section      = "layout::view:section"
+	TabContainer = "layout::view:tab-container"
+	Tab          = "layout::view:tab"
 
 	// Actions
 	ActionView = "action::view:base"
