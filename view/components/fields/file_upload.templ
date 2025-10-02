@@ -13,6 +13,66 @@ func NewFileUpload(u components.FileUploadConcrete) *FileUpload{
 }
 
 templ (fp *FileUpload) Component() {
-    <input type="file"/>
+<div
+  x-data="fileUpload($el)"
+  class="file-drop"
+  @dragover.prevent="drag = true"
+  @dragleave.prevent="drag = false"
+  @drop.prevent="handleDrop($event)"
+  :class="{ 'dragover': drag }"
+>
+  <input
+    type="file"
+    class="hidden"
+    x-ref="input"
+    :multiple="$el.dataset.multiple !== undefined"
+    :accept="$el.dataset.accept"
+    @change="handleFiles($event.target.files)"
+  >
+  <button type="button" @click="$refs.input.click()">Select Files</button>
+  <template x-if="errors.length">
+    <ul class="text-red-500 mt-2 text-sm">
+      <template x-for="err in errors" :key="err">
+        <li x-text="err"></li>
+      </template>
+    </ul>
+  </template>
+</div>
 
+<script>
+function fileUpload(el) {
+  return {
+    drag: false,
+    errors: [],
+    maxSize: parseInt(el.querySelector("input").dataset.maxSize || "0"),
+    maxFiles: parseInt(el.querySelector("input").dataset.maxFiles || "0"),
+    handleDrop(evt) {
+      this.drag = false
+      this.handleFiles(evt.dataTransfer.files)
+    },
+    handleFiles(files) {
+      this.errors = []
+
+      // Max files
+      if (this.maxFiles > 0 && files.length > this.maxFiles) {
+        this.errors.push(`You can only upload up to ${this.maxFiles} files.`)
+        return
+      }
+
+      // Max size
+      if (this.maxSize > 0) {
+        for (let file of files) {
+          if (file.size > this.maxSize * 1024) {
+            this.errors.push(`${file.name} exceeds max size of ${this.maxSize} KB.`)
+          }
+        }
+        if (this.errors.length) return
+      }
+
+      // ✅ Valid files — do something (emit to htmx, etc.)
+      console.log("Valid files:", files)
+    }
+  }
+}
+</script>
 }

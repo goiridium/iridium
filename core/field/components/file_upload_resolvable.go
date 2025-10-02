@@ -11,12 +11,13 @@ import (
 
 type FileUploadResolvable[T any] struct {
 	field.BaseFormFieldResolvable[T]
-	MultipleBool util.Resolvable[*context.FieldContext[T], bool]
-	AcceptStr    util.Resolvable[*context.FieldContext[T], []string]
-	CaptureBool  util.Resolvable[*context.FieldContext[T], bool]
-	MaxSizeKBInt util.Resolvable[*context.FieldContext[T], int]
-	MaxFilesInt  util.Resolvable[*context.FieldContext[T], int]
-	AsyncBool    util.Resolvable[*context.FieldContext[T], bool]
+	MultipleBool  util.Resolvable[*context.FieldContext[T], bool]
+	AcceptStr     util.Resolvable[*context.FieldContext[T], []string]
+	CaptureBool   util.Resolvable[*context.FieldContext[T], bool]
+	MaxSizeKBInt  util.Resolvable[*context.FieldContext[T], int]
+	MaxFilesInt   util.Resolvable[*context.FieldContext[T], int]
+	AsyncBool     util.Resolvable[*context.FieldContext[T], bool]
+	DraggableBool util.Resolvable[*context.FieldContext[T], bool]
 }
 
 func NewFileUploadResolvable[T any](name string) *FileUploadResolvable[T] {
@@ -26,6 +27,16 @@ func NewFileUploadResolvable[T any](name string) *FileUploadResolvable[T] {
 }
 
 // Local Setters
+
+func (i *FileUploadResolvable[T]) Draggable() *FileUploadResolvable[T] {
+	util.SetFieldValue(&i.DraggableBool, true)
+	return i
+}
+
+func (i *FileUploadResolvable[T]) DraggableFn(fn func(ctx *context.FieldContext[T]) bool) *FileUploadResolvable[T] {
+	util.SetFieldValue(&i.DraggableBool, fn)
+	return i
+}
 
 // Multiple determines if the file upload should allow multiple files to be uploaded.
 func (i *FileUploadResolvable[T]) Multiple() *FileUploadResolvable[T] {
@@ -134,5 +145,12 @@ func (fup *FileUploadResolvable[T]) Resolve(ctx *context.FieldContext[T]) field.
 func (i *FileUploadResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 	return &FileUploadResolvable[T]{
 		BaseFormFieldResolvable: i.BaseFormFieldResolvable.Copy(),
+		MultipleBool:            i.MultipleBool,
+		AcceptStr:               i.AcceptStr,
+		CaptureBool:             i.CaptureBool,
+		MaxSizeKBInt:            i.MaxSizeKBInt,
+		MaxFilesInt:             i.MaxFilesInt,
+		AsyncBool:               i.AsyncBool,
+		DraggableBool:           i.DraggableBool,
 	}
 }

@@ -1333,6 +1333,20 @@
     }
 }
 
+/* File Upload */
+.file-drop {
+    border: 2px dashed #ccc;
+    border-radius: 0.5rem;
+    padding: 1rem;
+    text-align: center;
+    transition: border-color 0.2s ease;
+}
+
+.file-drop.dragover {
+    border-color: #007bff; /* highlight on drag */
+    background-color: #f8f9fa;
+}
+
 /* Toasts */
 @layer components {
     .toaster {
