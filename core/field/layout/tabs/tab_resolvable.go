@@ -19,6 +19,7 @@ type TabResolvable[T any] struct {
 	PostfixIconObj util.Resolvable[*context.FieldContext[T], *icon.Icon]
 	PrefixTextStr  util.Resolvable[*context.FieldContext[T], string]
 	PostfixTextStr util.Resolvable[*context.FieldContext[T], string]
+	DisabledBool   util.Resolvable[*context.FieldContext[T], bool]
 }
 
 func NewTabResolvable[T any](name string) *TabResolvable[T] {
@@ -104,6 +105,16 @@ func (tr *TabResolvable[T]) PostfixText(text string) *TabResolvable[T] {
 
 func (tr *TabResolvable[T]) PostfixTextFn(text func(ctx *context.FieldContext[T]) string) *TabResolvable[T] {
 	util.SetFieldValue(&tr.PostfixTextStr, text)
+	return tr
+}
+
+func (tr *TabResolvable[T]) Disabled() *TabResolvable[T] {
+	util.SetFieldValue(&tr.DisabledBool, true)
+	return tr
+}
+
+func (tr *TabResolvable[T]) DisabledFn(disabled func(ctx *context.FieldContext[T]) bool) *TabResolvable[T] {
+	util.SetFieldValue(&tr.DisabledBool, disabled)
 	return tr
 }
 

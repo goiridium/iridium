@@ -18,6 +18,7 @@ type TabConcrete struct {
 	PostfixIconObj *icon.Icon
 	PrefixTextStr  string
 	PostfixTextStr string
+	DisabledBool   bool
 }
 
 func NewTabConcrete() *TabConcrete {

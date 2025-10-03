@@ -6,6 +6,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/field"
+	"github.com/iridiumgo/iridium/core/logger"
 )
 
 type TabContainerConcrete struct {
@@ -28,11 +29,41 @@ func (tcc *TabContainerConcrete) Component() templ.Component {
 }
 
 func (tcc *TabContainerConcrete) GetDefaultTabKey() string {
+	findByKey := func(key string) (*TabConcrete, bool) {
+		for _, tab := range tcc.TabsArr {
+			if tab.KeyStr == key {
+				return tab, true
+			}
+		}
+		return nil, false
+	}
+
+	findNotDisabled := func(key string) (*TabConcrete, bool) {
+		for _, tab := range tcc.TabsArr {
+			if tab.DisabledBool == false {
+				return tab, true
+			}
+		}
+		return nil, false
+	}
+
 	if tcc.DefaultTabStr != "" {
-		return tcc.DefaultTabStr
+		tab, found := findByKey(tcc.DefaultTabStr)
+		if !found {
+			logger.Assert("Your default tab key of %s does not belong to a tab.", tcc.DefaultTabStr)
+		}
+		tab, found = findNotDisabled(tcc.DefaultTabStr)
+		if !found {
+			return ""
+		}
+		return tab.KeyStr
 	}
 	if len(tcc.TabsArr) > 0 {
-		return tcc.TabsArr[0].KeyStr
+		tab, found := findNotDisabled(tcc.DefaultTabStr)
+		if !found {
+			return ""
+		}
+		return tab.KeyStr
 	}
 	return ""
 }

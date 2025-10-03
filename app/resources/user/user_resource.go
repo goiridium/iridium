@@ -191,6 +191,7 @@ func userResourceForm() *UserForm {
 				Tabs(
 					FormTab("joe").
 						PrefixText("24").
+						Disabled().
 						Schema(
 							FormInput("hello"),
 						),
