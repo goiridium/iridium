@@ -15,7 +15,7 @@ func NewTabContainer(u tabs.TabContainerConcrete) *TabContainer {
 templ (tc *TabContainer) Component() {
 
     <div>
-        <p>Hello</p>
+        @tc.GenerateTabButtons().Component()
     </div>
 
 }

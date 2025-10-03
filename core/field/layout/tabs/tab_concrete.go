@@ -9,6 +9,7 @@ import (
 )
 
 type TabConcrete struct {
+	KeyStr     string
 	TitleStr   string
 	ContentArr []field.IFormField
 }

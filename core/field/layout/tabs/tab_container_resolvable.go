@@ -12,26 +12,26 @@ import (
 
 type TabContainerResolvable[T any] struct {
 	field.BaseFormFieldLayoutResolvable[T]
-	TabsArr util.Resolvable[*context.FieldContext[T], []TabResolvable[T]]
+	TabsArr util.Resolvable[*context.FieldContext[T], []*TabResolvable[T]]
 }
 
 func NewTabContainerResolvable[T any](name string) *TabContainerResolvable[T] {
 	return &TabContainerResolvable[T]{
 		BaseFormFieldLayoutResolvable: *field.NewBaseFormFieldLayoutResolvable[T](name),
-		TabsArr: util.Resolvable[*context.FieldContext[T], []TabResolvable[T]]{IsStatic: true, StaticValue: make(
-			[]TabResolvable[T], 0,
+		TabsArr: util.Resolvable[*context.FieldContext[T], []*TabResolvable[T]]{IsStatic: true, StaticValue: make(
+			[]*TabResolvable[T], 0,
 		)},
 	}
 }
 
 // Local Setters
 
-func (tcr *TabContainerResolvable[T]) Tabs(tabs []TabResolvable[T]) *TabContainerResolvable[T] {
+func (tcr *TabContainerResolvable[T]) Tabs(tabs ...*TabResolvable[T]) *TabContainerResolvable[T] {
 	util.SetFieldValue(&tcr.TabsArr, tabs)
 	return tcr
 }
 
-func (tcr *TabContainerResolvable[T]) TabsFn(fn func(ctx *context.FieldContext[T]) []TabResolvable[T]) *TabContainerResolvable[T] {
+func (tcr *TabContainerResolvable[T]) TabsFn(fn func(ctx *context.FieldContext[T]) []*TabResolvable[T]) *TabContainerResolvable[T] {
 	util.SetFieldValue(&tcr.TabsArr, fn)
 	return tcr
 }

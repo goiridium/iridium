@@ -11,17 +11,17 @@ func RegisterTabsResolvers[T any]() {
 	bootstrap.RegisterContextResolver[*TabContainerResolvable[T], *TabContainerConcrete, *context.FieldContext[T]](
 		resolvers.TabContainerResolver,
 		func(ctx *context.FieldContext[T], v *TabContainerResolvable[T]) (*TabContainerConcrete, error) {
-			var concreteTabs []TabConcrete
+			var concreteTabs []*TabConcrete
 
 			for _, tab := range v.TabsArr.Get(ctx) {
 				resolvedTab, err := bootstrap.ResolveConcreteWithContext[*TabResolvable[T], *TabConcrete, *context.FieldContext[T]](
-					ctx, resolvers.TabResolver, &tab,
+					ctx, resolvers.TabResolver, tab,
 				)
 				if err != nil {
 					logger.Warn("Could not resolve a tab correctly: %v", err)
 					return nil, err
 				}
-				concreteTabs = append(concreteTabs, *resolvedTab)
+				concreteTabs = append(concreteTabs, resolvedTab)
 			}
 
 			return &TabContainerConcrete{
