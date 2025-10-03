@@ -25,6 +25,7 @@ func RegisterTabResolvers[T any]() {
 				PostfixIconObj: v.PostfixIconObj.Get(ctx),
 				PrefixTextStr:  v.PrefixTextStr.Get(ctx),
 				PostfixTextStr: v.PostfixTextStr.Get(ctx),
+				DisabledBool:   v.DisabledBool.Get(ctx),
 			}, nil
 		},
 	)

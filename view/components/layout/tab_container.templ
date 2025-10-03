@@ -22,7 +22,9 @@ templ (tc *TabContainer) Component() {
                         role="tab"
                         {tab.AttributesMap...}
                         @click={"currentTab = '" + tab.KeyStr +"'"}
-                        :aria-selected={"currentTab == '" + tab.KeyStr +"'"}>
+                        :aria-selected={"currentTab == '" + tab.KeyStr +"'"}
+                        disabled?={tab.DisabledBool}
+                        >
 
                         if tab.PrefixIconObj != nil {
                             @tab.PrefixIconObj.Component()
@@ -45,9 +47,11 @@ templ (tc *TabContainer) Component() {
 
             <div class="card">
                 for _, tab := range tc.TabsArr {
-                    <div x-show={"currentTab == '" + tab.KeyStr + "'" } role="tabpanel" class="tabs-content">
-                        @tab.Component()
-                    </div>
+                    if tab.DisabledBool == false {
+                       <div x-show={"currentTab == '" + tab.KeyStr + "'" } role="tabpanel" class="tabs-content">
+                           @tab.Component()
+                       </div>
+                    }
                 }
             </div>
         </div>
