@@ -14,7 +14,12 @@ type TabResolvable[T any] struct {
 }
 
 func NewTabResolvable[T any](name string) *TabResolvable[T] {
-	return &TabResolvable[T]{}
+	return &TabResolvable[T]{
+		TitleStr: util.Resolvable[*context.FieldContext[T], string]{StaticValue: name, IsStatic: true},
+		ContentArr: util.Resolvable[*context.FieldContext[T], []field.IFormField]{StaticValue: make(
+			[]field.IFormField, 0,
+		), IsStatic: true},
+	}
 }
 
 // Local Setters

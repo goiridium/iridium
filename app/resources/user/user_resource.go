@@ -18,6 +18,7 @@ import (
 	"github.com/iridiumgo/iridium/core/driver/database"
 	"github.com/iridiumgo/iridium/core/driver/drivers"
 	"github.com/iridiumgo/iridium/core/field/components"
+	"github.com/iridiumgo/iridium/core/field/layout/tabs"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/notification"
 	"github.com/iridiumgo/iridium/core/table/filter"
@@ -187,6 +188,10 @@ func userResourceForm() *UserForm {
 				},
 			).Placeholder("Hey there, write a message").
 				Rules(RuleDecimal(2)).Resizeable(),
+			FormTabs("my-tabs").
+				Tabs(
+					[]tabs.TabResolvable[models.User]{},
+				),
 			FormInput("name").
 				LabelFn(
 					func(ctx FieldContext) string {

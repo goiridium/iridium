@@ -1,0 +1,21 @@
+package layout
+
+import "github.com/iridiumgo/iridium/core/field/layout/tabs"
+
+type TabContainer struct {
+    tabs.TabContainerConcrete
+}
+
+func NewTabContainer(u tabs.TabContainerConcrete) *TabContainer {
+    return &TabContainer{
+        TabContainerConcrete: u,
+    }
+}
+
+templ (tc *TabContainer) Component() {
+
+    <div>
+        <p>Hello</p>
+    </div>
+
+}

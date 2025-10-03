@@ -1,0 +1,20 @@
+package layout
+
+import "github.com/iridiumgo/iridium/core/field/layout/tabs"
+
+
+type Tab struct {
+    tabs.TabConcrete
+}
+
+func NewTab(u tabs.TabConcrete) *Tab {
+    return &Tab{
+        TabConcrete: u,
+    }
+}
+
+
+templ (t *Tab) Component() {
+
+
+}
