@@ -194,6 +194,11 @@ func userResourceForm() *UserForm {
 						Schema(
 							FormInput("hello"),
 						),
+					FormTab("harry").
+						Icon(icons.Atom).
+						Schema(
+							FormInput("bye"),
+						),
 				),
 			FormInput("name").
 				LabelFn(
