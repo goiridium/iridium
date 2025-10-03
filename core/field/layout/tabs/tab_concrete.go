@@ -2,6 +2,7 @@ package tabs
 
 import (
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium-icons/icon"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
@@ -9,10 +10,14 @@ import (
 )
 
 type TabConcrete struct {
-	KeyStr        string
-	TitleStr      string
-	SchemaArr     []field.IFormField
-	AttributesMap templ.Attributes
+	KeyStr         string
+	TitleStr       string
+	SchemaArr      []field.IFormField
+	AttributesMap  templ.Attributes
+	PrefixIconObj  *icon.Icon
+	PostfixIconObj *icon.Icon
+	PrefixTextStr  string
+	PostfixTextStr string
 }
 
 func NewTabConcrete() *TabConcrete {

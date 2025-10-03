@@ -190,12 +190,12 @@ func userResourceForm() *UserForm {
 			FormTabs("my-tabs").
 				Tabs(
 					FormTab("joe").
-						Icon(icons.Atom).
+						PrefixText("24").
 						Schema(
 							FormInput("hello"),
 						),
 					FormTab("harry").
-						Icon(icons.Atom).
+						PostfixIcon(icons.Atom).
 						Schema(
 							FormRadio("efsfy").
 								Options(options).
