@@ -1,6 +1,8 @@
 package tabs
 
 import (
+	"github.com/iridiumgo/iridium-icons/icon"
+
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/context"
@@ -9,12 +11,15 @@ import (
 )
 
 type TabResolvable[T any] struct {
+	KeyStr     string
 	TitleStr   util.Resolvable[*context.FieldContext[T], string]
+	IconConst  util.Resolvable[*context.FieldContext[T], *icon.Icon]
 	ContentArr util.Resolvable[*context.FieldContext[T], []field.IFormField]
 }
 
 func NewTabResolvable[T any](name string) *TabResolvable[T] {
 	return &TabResolvable[T]{
+		KeyStr:   name,
 		TitleStr: util.Resolvable[*context.FieldContext[T], string]{StaticValue: name, IsStatic: true},
 		ContentArr: util.Resolvable[*context.FieldContext[T], []field.IFormField]{StaticValue: make(
 			[]field.IFormField, 0,
@@ -45,6 +50,16 @@ func (tr *TabResolvable[T]) Content(content ...field.IFormField) *TabResolvable[
 // ContentFn is a callback alias for the Content method
 func (tr *TabResolvable[T]) ContentFn(content func(ctx *context.FieldContext[T]) []field.IFormField) *TabResolvable[T] {
 	util.SetFieldValue(&tr.ContentArr, content)
+	return tr
+}
+
+func (tr *TabResolvable[T]) Icon(icon *icon.Icon) *TabResolvable[T] {
+	util.SetFieldValue(&tr.IconConst, icon)
+	return tr
+}
+
+func (tr *TabResolvable[T]) IconFn(fn func(ctx *context.FieldContext[T]) *icon.Icon) *TabResolvable[T] {
+	util.SetFieldValue(&tr.IconConst, fn)
 	return tr
 }
 

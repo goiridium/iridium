@@ -5,12 +5,14 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core/blocks"
+	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/field"
 )
 
 type TabContainerConcrete struct {
 	field.BaseFormFieldLayoutConcrete
-	TabsArr []TabConcrete
+	TabsArr []*TabConcrete
 }
 
 func NewTabContainerConcrete() *TabContainerConcrete {
@@ -24,4 +26,13 @@ func NewTabContainerConcrete() *TabContainerConcrete {
 // Component converts the concrete tab container to it's templ.Component representation
 func (tcc *TabContainerConcrete) Component() templ.Component {
 	return bootstrap.MustResolveTypedView(views.TabContainer, tcc)
+}
+
+func (tcc *TabContainerConcrete) GenerateTabButtons() *blocks.TabButtonsConcrete {
+	var tabCollection = collections.NewOrderedMap[string, string]()
+	for _, tab := range tcc.TabsArr {
+		tabCollection.Set(tab.KeyStr, tab.TitleStr)
+	}
+
+	return blocks.NewTabsConcrete().Options(tabCollection)
 }
