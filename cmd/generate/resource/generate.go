@@ -136,6 +136,7 @@ func processFile(filename, typeName, sourceFile string) error {
 	"github.com/iridiumgo/iridium/core/table/filter"
 	"github.com/iridiumgo/iridium/view/components/filters"
 	"github.com/iridiumgo/iridium/core/rules"
+	"github.com/iridiumgo/iridium/core/field/layout/tabs"
 `,
 		)
 		importSection.WriteString(")\n\n")
@@ -149,7 +150,8 @@ func processFile(filename, typeName, sourceFile string) error {
 	} else {
 		// Same package - no additional import needed
 		importSection.WriteString(
-			`	"github.com/iridiumgo/iridium/core/action"
+			`	
+	"github.com/iridiumgo/iridium/core/action"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/resource"
@@ -160,6 +162,7 @@ func processFile(filename, typeName, sourceFile string) error {
 	"github.com/iridiumgo/iridium/core/table/filter"
 	"github.com/iridiumgo/iridium/view/components/filters"
 	"github.com/iridiumgo/iridium/core/rules"
+	"github.com/iridiumgo/iridium/core/field/layout/tabs"
 `,
 		)
 		importSection.WriteString(")\n\n")
