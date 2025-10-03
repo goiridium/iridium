@@ -24,19 +24,18 @@ templ (tc *TabContainer) Component() {
                         @click={"currentTab = '" + tab.KeyStr +"'"}
                         :aria-selected={"currentTab == '" + tab.KeyStr +"'"}>
 
-                        {{
-                            // icon-before: pass e.g. {"iconBefore": "<svg ...></svg>"}
-                            ib, hasIB := tab.AttributesMap["iconBefore"]
-                            // icon-after: pass e.g. {"iconAfter": "<svg ...></svg>"}
-                            ia, hasIA := tab.AttributesMap["iconAfter"]
-                        }}
-
-                        if hasIB {
-                            <span x-html={ ib.(string) }></span>
+                        if tab.PrefixIconObj != nil {
+                            @tab.PrefixIconObj.Component()
+                        }
+                        if tab.PrefixTextStr != "" {
+                            <span class="badge">{tab.PrefixTextStr}</span>
                         }
                         <span>{ tab.TitleStr }</span>
-                        if hasIA {
-                            <span x-html={ ia.(string) }></span>
+                        if tab.PostfixTextStr != "" {
+                            <span class="badge">{tab.PostfixTextStr}</span>
+                        }
+                        if tab.PostfixIconObj != nil {
+                            @tab.PostfixIconObj.Component()
                         }
                     </button>
                 }

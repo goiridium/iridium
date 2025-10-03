@@ -11,11 +11,14 @@ import (
 )
 
 type TabResolvable[T any] struct {
-	KeyStr        string
-	TitleStr      util.Resolvable[*context.FieldContext[T], string]
-	IconConst     util.Resolvable[*context.FieldContext[T], *icon.Icon]
-	SchemaArr     util.Resolvable[*context.FieldContext[T], []field.IFormFieldResolvable[T]]
-	AttributesMap util.Resolvable[*context.FieldContext[T], map[string]any]
+	KeyStr         string
+	TitleStr       util.Resolvable[*context.FieldContext[T], string]
+	SchemaArr      util.Resolvable[*context.FieldContext[T], []field.IFormFieldResolvable[T]]
+	AttributesMap  util.Resolvable[*context.FieldContext[T], map[string]any]
+	PrefixIconObj  util.Resolvable[*context.FieldContext[T], *icon.Icon]
+	PostfixIconObj util.Resolvable[*context.FieldContext[T], *icon.Icon]
+	PrefixTextStr  util.Resolvable[*context.FieldContext[T], string]
+	PostfixTextStr util.Resolvable[*context.FieldContext[T], string]
 }
 
 func NewTabResolvable[T any](name string) *TabResolvable[T] {
@@ -54,16 +57,6 @@ func (tr *TabResolvable[T]) SchemaFn(content func(ctx *context.FieldContext[T]) 
 	return tr
 }
 
-func (tr *TabResolvable[T]) Icon(icon *icon.Icon) *TabResolvable[T] {
-	util.SetFieldValue(&tr.IconConst, icon)
-	return tr
-}
-
-func (tr *TabResolvable[T]) IconFn(fn func(ctx *context.FieldContext[T]) *icon.Icon) *TabResolvable[T] {
-	util.SetFieldValue(&tr.IconConst, fn)
-	return tr
-}
-
 func (tr *TabResolvable[T]) Attributes(attributes map[string]any) *TabResolvable[T] {
 	util.SetFieldValue(&tr.AttributesMap, attributes)
 	return tr
@@ -71,6 +64,46 @@ func (tr *TabResolvable[T]) Attributes(attributes map[string]any) *TabResolvable
 
 func (tr *TabResolvable[T]) AttributesFn(fn func(ctx *context.FieldContext[T]) map[string]any) *TabResolvable[T] {
 	util.SetFieldValue(&tr.AttributesMap, fn)
+	return tr
+}
+
+func (tr *TabResolvable[T]) PrefixIcon(icon *icon.Icon) *TabResolvable[T] {
+	util.SetFieldValue(&tr.PrefixIconObj, icon)
+	return tr
+}
+
+func (tr *TabResolvable[T]) PrefixIconFn(icon func(ctx *context.FieldContext[T]) *icon.Icon) *TabResolvable[T] {
+	util.SetFieldValue(&tr.PrefixIconObj, icon)
+	return tr
+}
+
+func (tr *TabResolvable[T]) PostfixIcon(icon *icon.Icon) *TabResolvable[T] {
+	util.SetFieldValue(&tr.PostfixIconObj, icon)
+	return tr
+}
+
+func (tr *TabResolvable[T]) PostfixIconFn(icon func(ctx *context.FieldContext[T]) *icon.Icon) *TabResolvable[T] {
+	util.SetFieldValue(&tr.PostfixIconObj, icon)
+	return tr
+}
+
+func (tr *TabResolvable[T]) PrefixText(text string) *TabResolvable[T] {
+	util.SetFieldValue(&tr.PrefixTextStr, text)
+	return tr
+}
+
+func (tr *TabResolvable[T]) PrefixTextFn(text func(ctx *context.FieldContext[T]) string) *TabResolvable[T] {
+	util.SetFieldValue(&tr.PrefixTextStr, text)
+	return tr
+}
+
+func (tr *TabResolvable[T]) PostfixText(text string) *TabResolvable[T] {
+	util.SetFieldValue(&tr.PostfixTextStr, text)
+	return tr
+}
+
+func (tr *TabResolvable[T]) PostfixTextFn(text func(ctx *context.FieldContext[T]) string) *TabResolvable[T] {
+	util.SetFieldValue(&tr.PostfixTextStr, text)
 	return tr
 }
 

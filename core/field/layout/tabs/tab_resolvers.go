@@ -17,10 +17,14 @@ func RegisterTabResolvers[T any]() {
 			}
 
 			return &TabConcrete{
-				KeyStr:        v.KeyStr,
-				TitleStr:      v.TitleStr.Get(ctx),
-				SchemaArr:     fields,
-				AttributesMap: v.AttributesMap.Get(ctx),
+				KeyStr:         v.KeyStr,
+				TitleStr:       v.TitleStr.Get(ctx),
+				SchemaArr:      fields,
+				AttributesMap:  v.AttributesMap.Get(ctx),
+				PrefixIconObj:  v.PrefixIconObj.Get(ctx),
+				PostfixIconObj: v.PostfixIconObj.Get(ctx),
+				PrefixTextStr:  v.PrefixTextStr.Get(ctx),
+				PostfixTextStr: v.PostfixTextStr.Get(ctx),
 			}, nil
 		},
 	)
