@@ -5,9 +5,12 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core/field"
 )
 
 type TabConcrete struct {
+	TitleStr   string
+	ContentArr []field.IFormField
 }
 
 func NewTabConcrete() *TabConcrete {

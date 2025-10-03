@@ -9,15 +9,12 @@ import (
 )
 
 type TabResolvable[T any] struct {
-	field.BaseFormFieldLayoutResolvable[string]
 	TitleStr   util.Resolvable[*context.FieldContext[T], string]
 	ContentArr util.Resolvable[*context.FieldContext[T], []field.IFormField]
 }
 
 func NewTabResolvable[T any](name string) *TabResolvable[T] {
-	return &TabResolvable[T]{
-		BaseFormFieldLayoutResolvable: *field.NewBaseFormFieldLayoutResolvable[string](name),
-	}
+	return &TabResolvable[T]{}
 }
 
 // Local Setters
@@ -49,7 +46,7 @@ func (tr *TabResolvable[T]) ContentFn(content func(ctx *context.FieldContext[T])
 // Other
 
 // Resolve resolves the current tab to it's concrete representation based on the current request context
-func (tr *TabResolvable[T]) Resolve(ctx *context.FieldContext[T]) field.IFormField {
+func (tr *TabResolvable[T]) Resolve(ctx *context.FieldContext[T]) *TabConcrete {
 	return bootstrap.MustResolveConcreteWithContext[*TabResolvable[T], *TabConcrete, *context.FieldContext[T]](
 		ctx, resolvers.TabResolver, tr,
 	)
