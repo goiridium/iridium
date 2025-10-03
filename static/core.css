@@ -1331,7 +1331,7 @@
 
     /* Tabs layout and styles */
     .tabs {
-        @apply flex flex-col gap-2;
+        @apply flex flex-col gap-1;
 
         &[data-orientation='vertical'] {
             @apply md:flex-row md:items-start gap-4;
