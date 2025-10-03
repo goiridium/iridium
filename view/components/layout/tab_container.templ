@@ -14,8 +14,14 @@ func NewTabContainer(u tabs.TabContainerConcrete) *TabContainer {
 
 templ (tc *TabContainer) Component() {
 
-    <div>
+    <div class="card" x-data="{ currentTab: 0 }">
         @tc.GenerateTabButtons().Component()
+
+        for _, tab := range tc.TabsArr {
+            <div x-if={"currentTab == " + tab.KeyStr }>
+                @tab.Component()
+            </div>
+        }
     </div>
 
 }

@@ -189,7 +189,11 @@ func userResourceForm() *UserForm {
 				Rules(RuleDecimal(2)).Resizeable(),
 			FormTabs("my-tabs").
 				Tabs(
-					FormTab("joe"),
+					FormTab("joe").
+						Icon(icons.Atom).
+						Schema(
+							FormInput("hello"),
+						),
 				),
 			FormInput("name").
 				LabelFn(

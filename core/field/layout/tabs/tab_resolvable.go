@@ -11,18 +11,18 @@ import (
 )
 
 type TabResolvable[T any] struct {
-	KeyStr     string
-	TitleStr   util.Resolvable[*context.FieldContext[T], string]
-	IconConst  util.Resolvable[*context.FieldContext[T], *icon.Icon]
-	ContentArr util.Resolvable[*context.FieldContext[T], []field.IFormField]
+	KeyStr    string
+	TitleStr  util.Resolvable[*context.FieldContext[T], string]
+	IconConst util.Resolvable[*context.FieldContext[T], *icon.Icon]
+	SchemaArr util.Resolvable[*context.FieldContext[T], []field.IFormFieldResolvable[T]]
 }
 
 func NewTabResolvable[T any](name string) *TabResolvable[T] {
 	return &TabResolvable[T]{
 		KeyStr:   name,
 		TitleStr: util.Resolvable[*context.FieldContext[T], string]{StaticValue: name, IsStatic: true},
-		ContentArr: util.Resolvable[*context.FieldContext[T], []field.IFormField]{StaticValue: make(
-			[]field.IFormField, 0,
+		SchemaArr: util.Resolvable[*context.FieldContext[T], []field.IFormFieldResolvable[T]]{StaticValue: make(
+			[]field.IFormFieldResolvable[T], 0,
 		), IsStatic: true},
 	}
 }
@@ -41,15 +41,15 @@ func (tr *TabResolvable[T]) TitleFn(title func(ctx *context.FieldContext[T]) str
 	return tr
 }
 
-// Content sets the fields to be rendered in the tab
-func (tr *TabResolvable[T]) Content(content ...field.IFormField) *TabResolvable[T] {
-	util.SetFieldValue(&tr.ContentArr, content)
+// Schema sets the fields to be rendered in the tab
+func (tr *TabResolvable[T]) Schema(content ...field.IFormFieldResolvable[T]) *TabResolvable[T] {
+	util.SetFieldValue(&tr.SchemaArr, content)
 	return tr
 }
 
-// ContentFn is a callback alias for the Content method
-func (tr *TabResolvable[T]) ContentFn(content func(ctx *context.FieldContext[T]) []field.IFormField) *TabResolvable[T] {
-	util.SetFieldValue(&tr.ContentArr, content)
+// SchemaFn is a callback alias for the Schema method
+func (tr *TabResolvable[T]) SchemaFn(content func(ctx *context.FieldContext[T]) []field.IFormFieldResolvable[T]) *TabResolvable[T] {
+	util.SetFieldValue(&tr.SchemaArr, content)
 	return tr
 }
 
