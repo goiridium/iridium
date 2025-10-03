@@ -67,7 +67,7 @@ func HandleTable[T any](t table.TableResolvable[T]) http.HandlerFunc {
 }
 
 // func Component[T any](t table.TableResolvable[T], w http.ResponseWriter, r *http.Request) templ.Component {
-// 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+// 	w.Header().Set("Schema-Type", "text/html; charset=utf-8")
 //
 // 	comp, err := bootstrap.ResolveToComponent(w, r, resolvers.TableResolverList, views.TableViewBase, t)
 //

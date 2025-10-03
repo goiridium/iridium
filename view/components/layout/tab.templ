@@ -15,6 +15,7 @@ func NewTab(u tabs.TabConcrete) *Tab {
 
 
 templ (t *Tab) Component() {
-
-
+    for _, f := range t.SchemaArr {
+        @f.Component()
+    }
 }

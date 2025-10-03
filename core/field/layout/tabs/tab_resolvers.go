@@ -4,15 +4,22 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/field"
 )
 
 func RegisterTabResolvers[T any]() {
 	bootstrap.RegisterContextResolver[*TabResolvable[T], *TabConcrete, *context.FieldContext[T]](
 		resolvers.TabResolver, func(ctx *context.FieldContext[T], v *TabResolvable[T]) (*TabConcrete, error) {
+			var fields []field.IFormField
+
+			for _, f := range v.SchemaArr.Get(ctx) {
+				fields = append(fields, f.Resolve(ctx))
+			}
+
 			return &TabConcrete{
-				KeyStr:     v.KeyStr,
-				TitleStr:   v.TitleStr.Get(ctx),
-				ContentArr: v.ContentArr.Get(ctx),
+				KeyStr:    v.KeyStr,
+				TitleStr:  v.TitleStr.Get(ctx),
+				SchemaArr: fields,
 			}, nil
 		},
 	)
