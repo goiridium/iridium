@@ -11,10 +11,11 @@ import (
 )
 
 type TabResolvable[T any] struct {
-	KeyStr    string
-	TitleStr  util.Resolvable[*context.FieldContext[T], string]
-	IconConst util.Resolvable[*context.FieldContext[T], *icon.Icon]
-	SchemaArr util.Resolvable[*context.FieldContext[T], []field.IFormFieldResolvable[T]]
+	KeyStr        string
+	TitleStr      util.Resolvable[*context.FieldContext[T], string]
+	IconConst     util.Resolvable[*context.FieldContext[T], *icon.Icon]
+	SchemaArr     util.Resolvable[*context.FieldContext[T], []field.IFormFieldResolvable[T]]
+	AttributesMap util.Resolvable[*context.FieldContext[T], map[string]any]
 }
 
 func NewTabResolvable[T any](name string) *TabResolvable[T] {
@@ -60,6 +61,16 @@ func (tr *TabResolvable[T]) Icon(icon *icon.Icon) *TabResolvable[T] {
 
 func (tr *TabResolvable[T]) IconFn(fn func(ctx *context.FieldContext[T]) *icon.Icon) *TabResolvable[T] {
 	util.SetFieldValue(&tr.IconConst, fn)
+	return tr
+}
+
+func (tr *TabResolvable[T]) Attributes(attributes map[string]any) *TabResolvable[T] {
+	util.SetFieldValue(&tr.AttributesMap, attributes)
+	return tr
+}
+
+func (tr *TabResolvable[T]) AttributesFn(fn func(ctx *context.FieldContext[T]) map[string]any) *TabResolvable[T] {
+	util.SetFieldValue(&tr.AttributesMap, fn)
 	return tr
 }
 

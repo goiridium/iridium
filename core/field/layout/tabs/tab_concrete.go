@@ -9,9 +9,10 @@ import (
 )
 
 type TabConcrete struct {
-	KeyStr    string
-	TitleStr  string
-	SchemaArr []field.IFormField
+	KeyStr        string
+	TitleStr      string
+	SchemaArr     []field.IFormField
+	AttributesMap templ.Attributes
 }
 
 func NewTabConcrete() *TabConcrete {
