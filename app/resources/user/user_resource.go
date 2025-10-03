@@ -197,7 +197,15 @@ func userResourceForm() *UserForm {
 					FormTab("harry").
 						Icon(icons.Atom).
 						Schema(
-							FormInput("bye"),
+							FormRadio("efsfy").
+								Options(options).
+								Descriptions(
+									map[string]string{
+										"hello": "Hello there!",
+										"bye":   "Bye there!",
+										"hi":    "Hi there! We recommend this option!",
+									},
+								),
 						),
 				),
 			FormInput("name").

@@ -16,15 +16,13 @@ templ (tc *TabContainer) Component() {
 
     <div class="card" x-data="{ currentTab: 0 }">
         @tc.GenerateTabButtons().Component()
-
+        <div class="border-b border"></div>
         for _, tab := range tc.TabsArr {
-            <div x-show={"currentTab == '" + tab.KeyStr + "'" }>
+            <div x-show={"currentTab == '" + tab.KeyStr + "'" } class="m-2">
                 @tab.Component()
-                <p>In here!</p>
             </div>
 
         }
-        <p x-text="currentTab"></p>
     </div>
 
 }

@@ -23,7 +23,7 @@ templ (tb *TabButtons) Component() {
 			        }
 			    }}
 
-				<button type="button" role="tab" {attributes...}>
+				<button type="button" role="tab" {attributes...} @click={"currentTab = '" + option.Key +"'"} :aria-selected={"currentTab == '" + option.Key +"'"}>
 					{ option.Value }
 				</button>
 			}
