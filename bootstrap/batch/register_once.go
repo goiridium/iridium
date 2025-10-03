@@ -9,6 +9,7 @@ import (
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/field/layout"
+	"github.com/iridiumgo/iridium/core/field/layout/tabs"
 	"github.com/iridiumgo/iridium/core/form"
 	form2 "github.com/iridiumgo/iridium/core/page/form"
 	table2 "github.com/iridiumgo/iridium/core/page/table"
@@ -51,6 +52,8 @@ func RegisterUserType[T any]() {
 			components.RegisterDateTime[T]()
 			components.RegisterRangeResolvers[T]()
 			components.RegisterFileUploadResolvers[T]()
+			tabs.RegisterTabsResolvers[T]()
+			tabs.RegisterTabResolvers[T]()
 
 			// Other
 			field.RegisterBaseFormFieldLayoutResolvers[T]()

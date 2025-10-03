@@ -344,6 +344,14 @@ func FormSection(name string) *layout.SectionResolvable[{{.QualifiedTypeName}}] 
 	return layout.NewSectionResolvable[{{.QualifiedTypeName}}](name)
 }
 
+func FormTabs(name string) *tabs.TabContainerResolvable[{{.QualifiedTypeName}}] {
+	return tabs.NewTabContainerResolvable[{{.QualifiedTypeName}}](name)
+}
+
+func FormTab(name string) *tabs.TabResolvable[{{.QualifiedTypeName}}] {
+	return tabs.NewTabResolvable[{{.QualifiedTypeName}}](name)
+}
+
 // Actions
 
 func RecordAction(name string) *action.ActionResolvable[*context.RecordActionContext[{{.QualifiedTypeName}}]] {
