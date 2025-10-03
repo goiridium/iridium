@@ -1,6 +1,7 @@
 package fields
 
 import "github.com/iridiumgo/iridium/core/field/components"
+import	"github.com/iridiumgo/iridium-icons/icon/icons"
 
 type FileUpload struct {
     components.FileUploadConcrete
@@ -15,64 +16,233 @@ func NewFileUpload(u components.FileUploadConcrete) *FileUpload{
 templ (fp *FileUpload) Component() {
 <div
   x-data="fileUpload($el)"
-  class="file-drop"
-  @dragover.prevent="drag = true"
-  @dragleave.prevent="drag = false"
-  @drop.prevent="handleDrop($event)"
-  :class="{ 'dragover': drag }"
+  class="grid gap-2"
+  {fp.AttributesMap...}
 >
-  <input
-    type="file"
-    class="hidden"
-    x-ref="input"
-    :multiple="$el.dataset.multiple !== undefined"
-    :accept="$el.dataset.accept"
-    @change="handleFiles($event.target.files)"
+  <div
+    class="relative flex flex-col items-center justify-center gap-2 rounded-md border border-dashed border-input bg-background p-6 text-center transition-colors hover:bg-accent/50"
+    :class="drag ? 'ring-2 ring-ring/50 border-ring bg-accent/60' : ''"
+    @dragover.prevent="drag = true"
+    @dragleave.prevent="drag = false"
+    @drop.prevent="handleDrop($event)"
   >
-  <button type="button" @click="$refs.input.click()">Select Files</button>
+    <!-- Hidden input -->
+    <input
+      type="file"
+      class="hidden"
+      x-ref="input"
+      :multiple="multiple"
+      :accept="accept"
+      @change="addFiles($event.target.files)"
+      :capture="capture ? true : null"
+    >
+
+    <!-- Icon -->
+    <div class="flex items-center justify-center rounded-full bg-secondary text-secondary-foreground size-10">
+      @icons.FileUp.Component()
+    </div>
+
+    <!-- Texts -->
+    <div class="flex flex-col items-center gap-1">
+      <p class="text-sm">
+        <button type="button" class="btn btn-outline h-8 px-3" @click="$refs.input.click()">Select files</button>
+        <span class="px-1 text-muted-foreground">or drag and drop</span>
+      </p>
+      <p class="text-xs text-muted-foreground">
+        <span x-text="hintText()"></span>
+      </p>
+    </div>
+  </div>
+
+  <!-- Errors -->
   <template x-if="errors.length">
-    <ul class="text-red-500 mt-2 text-sm">
-      <template x-for="err in errors" :key="err">
+    <ul class="text-destructive text-sm rounded-md border border-destructive/20 bg-destructive/10 p-2">
+      <template x-for="(err, i) in errors" :key="i">
         <li x-text="err"></li>
       </template>
     </ul>
   </template>
+
+  <!-- Selected files list -->
+  <template x-if="files.length">
+    <div class="rounded-md border bg-card">
+      <ul class="divide-y">
+        <template x-for="(f, idx) in files" :key="f.name + '_' + f.lastModified">
+          <li class="flex items-center gap-3 px-3 py-2">
+            <div class="flex items-center justify-center rounded-md bg-muted text-foreground/80 size-8 shrink-0">
+                <div class="flex items-center justify-center rounded-md bg-muted text-foreground/80 size-8 shrink-0">
+                  <span class="block size-4 text-current"
+                        x-html="document.getElementById('file-upload-icon-bank')
+                                .querySelector(`[data-icon='${iconFor(f.name)}']`).innerHTML">
+                  </span>
+                </div>
+            </div>
+            <div class="min-w-0 flex-1">
+              <p class="text-sm font-medium truncate" x-text="f.name"></p>
+              <p class="text-xs text-muted-foreground" x-text="formatSize(f.size)"></p>
+            </div>
+            <button type="button" class="btn btn-ghost h-8 px-2" @click="remove(idx)" aria-label="Remove">
+              <svg xmlns="http://www.w3.org/2000/svg" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M18 6 6 18M6 6l12 12"/>
+              </svg>
+            </button>
+          </li>
+        </template>
+      </ul>
+      <div class="flex items-center justify-between px-3 py-2 text-xs text-muted-foreground">
+        <span x-text="files.length + ' file' + (files.length === 1 ? '' : 's')"></span>
+        <button type="button" class="btn btn-outline h-7 px-2 text-xs" @click="clear()">Clear</button>
+      </div>
+    </div>
+  </template>
+  <div>
+    @FileUploadImage()
+  </div>
 </div>
 
 <script>
-function fileUpload(el) {
+document.currentScript.remove(); // prevent duplicate execution if templ inlines
+function fileUpload(root) {
+  // Read options from root dataset or fallback to props-like defaults if added later
+  const ds = root.dataset || {};
   return {
     drag: false,
     errors: [],
-    maxSize: parseInt(el.querySelector("input").dataset.maxSize || "0"),
-    maxFiles: parseInt(el.querySelector("input").dataset.maxFiles || "0"),
-    handleDrop(evt) {
-      this.drag = false
-      this.handleFiles(evt.dataTransfer.files)
+    files: [],
+    // options
+    multiple: (ds.multiple ?? (root.getAttribute('data-multiple') !== null)) ? true : false,
+    accept: ds.accept ?? root.getAttribute('data-accept') ?? '',
+    capture: (ds.capture ?? (root.getAttribute('data-capture') !== null)) ? true : false,
+    maxSizeKB: parseInt(ds.maxSizeKb ?? ds.maxsizekb ?? '0', 10) || 0,
+    maxFiles: parseInt(ds.maxFiles ?? ds.maxfiles ?? '0', 10) || 0,
+
+    hintText() {
+      const parts = [];
+      if (this.accept) parts.push(this.accept);
+      if (this.maxSizeKB > 0) parts.push('Max ' + this.maxSizeKB + ' KB');
+      if (this.multiple && this.maxFiles > 0) parts.push('Up to ' + this.maxFiles + ' files');
+      return parts.length ? parts.join(' • ') : 'Any file type';
     },
-    handleFiles(files) {
-      this.errors = []
 
-      // Max files
-      if (this.maxFiles > 0 && files.length > this.maxFiles) {
-        this.errors.push(`You can only upload up to ${this.maxFiles} files.`)
-        return
-      }
+    iconFor(filename) {
+      const name = (filename || '').toLowerCase().trim();
+      const dot = name.lastIndexOf('.');
+      const ext = dot >= 0 ? name.slice(dot + 1) : '';
 
-      // Max size
-      if (this.maxSize > 0) {
-        for (let file of files) {
-          if (file.size > this.maxSize * 1024) {
-            this.errors.push(`${file.name} exceeds max size of ${this.maxSize} KB.`)
-          }
+      if (!ext) return 'file';
+
+      // Audio
+      if (['mp3','wav','flac','aac','ogg','m4a'].includes(ext)) return 'music';
+      // Video
+      if (['mp4','mov','mkv','avi','webm'].includes(ext)) return 'video';
+      // Images
+      if (['jpg','jpeg','png','gif','bmp','webp','svg','tiff'].includes(ext)) return 'image';
+      // Archives
+      if (['zip','rar','7z','tar','gz','bz2'].includes(ext)) return 'archive';
+      // Code
+      if (['go','ts','tsx','js','jsx','py','rb','php','rs','java','cs','cpp','c','sh','yml','yaml','json','toml','xml','html','css','scss','md'].includes(ext)) return 'code';
+      // Docs
+      if (ext === 'pdf') return 'pdf';
+      if (['doc','docx'].includes(ext)) return 'doc';
+      if (['xls','xlsx','csv'].includes(ext)) return 'sheet';
+      if (['ppt','pptx'].includes(ext)) return 'slides';
+      if (['txt','log'].includes(ext)) return 'text';
+      // Fonts
+      if (['ttf','otf','woff','woff2'].includes(ext)) return 'font';
+      return 'file';
+    },
+
+    handleDrop(e) {
+      this.drag = false;
+      this.addFiles(e.dataTransfer.files);
+    },
+
+    addFiles(list) {
+      this.errors = [];
+      const incoming = Array.from(list || []);
+      if (!incoming.length) return;
+
+      // Validate accept
+      const acceptList = this.accept
+        ? this.accept.split(',').map(s => s.trim().toLowerCase()).filter(Boolean)
+        : [];
+
+      const validateType = (file) => {
+        if (!acceptList.length) return true;
+        const name = file.name.toLowerCase();
+        const type = (file.type || '').toLowerCase();
+        return acceptList.some(rule => {
+          if (rule.startsWith('.')) return name.endsWith(rule);
+          if (rule.endsWith('/*')) return type.startsWith(rule.slice(0, -1));
+          return type === rule;
+        });
+      };
+
+      // Build new set honoring maxFiles
+      let next = this.multiple ? [...this.files] : [];
+      for (const f of incoming) {
+        if (!validateType(f)) {
+          this.errors.push(`${f.name} is not an accepted type.`);
+          continue;
         }
-        if (this.errors.length) return
+        if (this.maxSizeKB > 0 && f.size > this.maxSizeKB * 1024) {
+          this.errors.push(`${f.name} exceeds ${this.maxSizeKB} KB.`);
+          continue;
+        }
+        if (this.maxFiles > 0 && next.length >= this.maxFiles) {
+          this.errors.push(`You can only upload up to ${this.maxFiles} file(s).`);
+          break;
+        }
+        // Avoid exact duplicates by name+size+lastModified
+        const dup = next.some(x => x.name === f.name && x.size === f.size && x.lastModified === f.lastModified);
+        if (!dup) next.push(f);
       }
 
-      // ✅ Valid files — do something (emit to htmx, etc.)
-      console.log("Valid files:", files)
+      if (!this.errors.length) {
+        this.files = next;
+      }
+      // Reset input value so same file can re-trigger change
+      this.$refs.input.value = '';
+    },
+
+    remove(idx) {
+      this.files.splice(idx, 1);
+    },
+
+    clear() {
+      this.files = [];
+      this.errors = [];
+      this.$refs.input.value = '';
+    },
+
+    formatSize(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      if (bytes < 1024 * 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+      return (bytes / (1024 * 1024 * 1024)).toFixed(1) + ' GB';
     }
   }
 }
 </script>
+}
+
+// FileUploadImage returns a lucide icon component based on filename extension.
+templ FileUploadImage() {
+	<div x-data
+         x-teleport="body"
+         class="hidden"
+         id="file-upload-icon-bank">
+      <span data-icon="music">@icons.Music.Component()</span>
+      <span data-icon="video">@icons.Video.Component()</span>
+      <span data-icon="image">@icons.Image.Component()</span>
+      <span data-icon="archive">@icons.Archive.Component()</span>
+      <span data-icon="code">@icons.Code.Component()</span>
+      <span data-icon="pdf">@icons.FileText.Component()</span>
+      <span data-icon="doc">@icons.FileType2.Component()</span>
+      <span data-icon="sheet">@icons.Table2.Component()</span>
+      <span data-icon="slides">@icons.Presentation.Component()</span>
+      <span data-icon="text">@icons.FileText.Component()</span>
+      <span data-icon="font">@icons.Type.Component()</span>
+      <span data-icon="file">@icons.File.Component()</span>
+    </div>
 }
