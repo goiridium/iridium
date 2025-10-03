@@ -30,9 +30,15 @@ func (tcc *TabContainerConcrete) Component() templ.Component {
 
 func (tcc *TabContainerConcrete) GenerateTabButtons() *blocks.TabButtonsConcrete {
 	var tabCollection = collections.NewOrderedMap[string, string]()
+	var attributes = make(map[string]templ.Attributes)
 	for _, tab := range tcc.TabsArr {
 		tabCollection.Set(tab.KeyStr, tab.TitleStr)
+		attributes[tab.KeyStr] = map[string]any{
+			"@click": "currentTab = " + "'" + tab.KeyStr + "'",
+		}
 	}
 
-	return blocks.NewTabsConcrete().Options(tabCollection)
+	return blocks.NewTabsConcrete().
+		Options(tabCollection).
+		OptionAttributes(attributes)
 }
