@@ -13,9 +13,8 @@ func NewTabContainer(u tabs.TabContainerConcrete) *TabContainer {
 }
 
 templ (tc *TabContainer) Component() {
-
-    <div class="card" x-data="{ currentTab: 0 }">
-        @tc.GenerateTabButtons().Component()
+    <div class="card" x-data="{ currentTab: 0 }" {tc.AttributesMap...}>
+        @tc.TabButtons()
         <div class="border-b border"></div>
         for _, tab := range tc.TabsArr {
             <div x-show={"currentTab == '" + tab.KeyStr + "'" } class="m-2">
@@ -24,5 +23,16 @@ templ (tc *TabContainer) Component() {
 
         }
     </div>
+}
 
+templ (tc *TabContainer) TabButtons() {
+    <div class="tabs">
+        <nav role="tablist" aria-orientation="horizontal" class="w-full">
+            for _, tab := range tc.TabsArr {
+                <button type="button" role="tab" {tab.AttributesMap...} @click={"currentTab = '" + tab.KeyStr +"'"} :aria-selected={"currentTab == '" + tab.KeyStr +"'"}>
+                    { tab.TitleStr }
+                </button>
+            }
+        </nav>
+    </div>
 }
