@@ -13,16 +13,14 @@ func NewFileUpload(u components.FileUploadConcrete) *FileUpload{
     }
 }
 
-
-
 templ (fp *FileUpload) Component() {
 <div
   x-data="fileUpload($el)"
-  class="grid gap-2"
+  class="file-upload-field"
   {fp.AttributesMap...}
 >
   <!-- Upload area OR File list (they swap positions) -->
-  <div class="relative min-h-[200px]">
+  <div class="file-upload-container">
     <!-- Upload area -->
     <div
       x-show="!showingList"
@@ -32,8 +30,8 @@ templ (fp *FileUpload) Component() {
       x-transition:leave="transition ease-in duration-200"
       x-transition:leave-start="opacity-100"
       x-transition:leave-end="opacity-0"
-      class="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-md border border-dashed border-input bg-background p-6 text-center transition-colors hover:bg-accent/50"
-      :class="drag ? 'ring-2 ring-ring/50 border-ring bg-accent/60' : ''"
+      class="file-upload-dropzone"
+      :class="drag ? 'file-upload-dropzone-drag' : ''"
       @dragover.prevent="drag = true"
       @dragleave.prevent="drag = false"
       @drop.prevent="handleDrop($event)"
@@ -50,24 +48,24 @@ templ (fp *FileUpload) Component() {
       >
 
       <!-- Icon -->
-      <div class="flex items-center justify-center rounded-full bg-secondary text-secondary-foreground size-10">
+      <div class="file-upload-icon">
         @icons.FileUp.Component()
       </div>
 
       <!-- Texts -->
-      <div class="flex flex-col items-center gap-1">
-        <p class="text-sm">
+      <div class="file-upload-text-container">
+        <p class="file-upload-prompt">
           <button type="button" class="btn btn-outline h-8 px-3" @click="$refs.input.click()">Select files</button>
-          <span class="px-1 text-muted-foreground">or drag and drop</span>
+          <span class="file-upload-prompt-text">or drag and drop</span>
         </p>
-        <p class="text-xs text-muted-foreground">
+        <p class="file-upload-hint">
           <span x-text="hintText()"></span>
         </p>
       </div>
 
       <!-- View files button (shown when files exist) -->
       <template x-if="files.length">
-        <button type="button" class="btn btn-primary h-9 px-4 mt-2" @click="showingList = true">
+        <button type="button" class="btn btn-secondary h-9 px-4 mt-2" @click="showingList = true">
           <span x-text="'View selected files (' + files.length + ')'"></span>
         </button>
       </template>
@@ -82,21 +80,21 @@ templ (fp *FileUpload) Component() {
       x-transition:leave="transition ease-in duration-200"
       x-transition:leave-start="opacity-100"
       x-transition:leave-end="opacity-0"
-      class="absolute inset-0 rounded-md border bg-card flex flex-col"
+      class="file-upload-list-view"
     >
-      <div class="overflow-y-auto flex-1 max-h-[400px]">
-        <ul class="divide-y">
+      <div class="file-upload-list-scroll">
+        <ul class="file-upload-list">
           <template x-for="(f, idx) in files" :key="f.name + '_' + f.lastModified">
-            <li class="flex items-center gap-3 px-3 py-2">
-              <div class="flex items-center justify-center rounded-md bg-muted text-foreground/80 size-8 shrink-0">
+            <li class="file-upload-list-item">
+              <div class="file-upload-file-icon">
                 <span class="block size-4 text-current"
                       x-html="document.getElementById('file-upload-icon-bank')
                               .querySelector(`[data-icon='${iconFor(f.name)}']`).innerHTML">
                 </span>
               </div>
-              <div class="min-w-0 flex-1">
-                <p class="text-sm font-medium truncate" x-text="f.name"></p>
-                <p class="text-xs text-muted-foreground" x-text="formatSize(f.size)"></p>
+              <div class="file-upload-file-info">
+                <p class="file-upload-file-name" x-text="f.name"></p>
+                <p class="file-upload-file-size" x-text="formatSize(f.size)"></p>
               </div>
               <button type="button" class="btn btn-ghost h-8 px-2" @click="remove(idx)" aria-label="Remove">
                 <svg xmlns="http://www.w3.org/2000/svg" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -107,9 +105,9 @@ templ (fp *FileUpload) Component() {
           </template>
         </ul>
       </div>
-      <div class="flex items-center justify-between px-3 py-2 border-t bg-muted/30 shrink-0">
-        <span class="text-xs text-muted-foreground" x-text="files.length + ' file' + (files.length === 1 ? '' : 's')"></span>
-        <div class="flex gap-2">
+      <div class="file-upload-list-footer">
+        <span class="file-upload-list-count" x-text="files.length + ' file' + (files.length === 1 ? '' : 's')"></span>
+        <div class="file-upload-list-actions">
           <button type="button" class="btn btn-outline h-7 px-3 text-xs" @click="showingList = false">
             <span x-text="multiple ? 'Add more files' : 'Change file'"></span>
           </button>
@@ -121,7 +119,7 @@ templ (fp *FileUpload) Component() {
 
   <!-- Errors -->
   <template x-if="errors.length">
-    <ul class="text-destructive text-sm rounded-md border border-destructive/20 bg-destructive/10 p-2">
+    <ul class="file-upload-errors">
       <template x-for="(err, i) in errors" :key="i">
         <li x-text="err"></li>
       </template>

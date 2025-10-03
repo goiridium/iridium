@@ -844,6 +844,108 @@
     }
 }
 
+/** File Upload **/
+/* File Upload */
+@layer components {
+    /* Main container */
+    .file-upload-field {
+        @apply grid gap-2;
+    }
+
+    /* Container for both upload and list views */
+    .file-upload-container {
+        @apply relative min-h-[200px];
+    }
+
+    /* Upload dropzone area */
+    .file-upload-dropzone {
+        @apply absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-md border border-dashed border-input bg-background p-6 text-center transition-colors hover:bg-accent/50;
+    }
+
+    .file-upload-dropzone-drag {
+        @apply ring-2 ring-ring/50 border-ring bg-accent/60;
+    }
+
+    /* Icon in upload area */
+    .file-upload-icon {
+        @apply flex items-center justify-center rounded-full bg-secondary text-secondary-foreground size-10;
+    }
+
+    /* Text content in upload area */
+    .file-upload-text-container {
+        @apply flex flex-col items-center gap-1;
+    }
+
+    .file-upload-prompt {
+        @apply text-sm;
+    }
+
+    .file-upload-prompt-text {
+        @apply px-1 text-muted-foreground;
+    }
+
+    .file-upload-hint {
+        @apply text-xs text-muted-foreground;
+    }
+
+    /* File list view container */
+    .file-upload-list-view {
+        @apply absolute inset-0 rounded-md border bg-card flex flex-col;
+    }
+
+    /* Scrollable area for files */
+    .file-upload-list-scroll {
+        @apply overflow-y-auto flex-1 max-h-[400px];
+    }
+
+    /* File list */
+    .file-upload-list {
+        @apply divide-y;
+    }
+
+    /* Individual file item */
+    .file-upload-list-item {
+        @apply flex items-center gap-3 px-3 py-2;
+    }
+
+    /* File icon wrapper */
+    .file-upload-file-icon {
+        @apply flex items-center justify-center rounded-md bg-muted text-foreground/80 size-8 shrink-0;
+    }
+
+    /* File info (name and size) */
+    .file-upload-file-info {
+        @apply min-w-0 flex-1;
+    }
+
+    .file-upload-file-name {
+        @apply text-sm font-medium truncate;
+    }
+
+    .file-upload-file-size {
+        @apply text-xs text-muted-foreground;
+    }
+
+    /* File list footer */
+    .file-upload-list-footer {
+        @apply flex items-center justify-between px-3 py-2 border-t bg-muted/30 shrink-0;
+    }
+
+    .file-upload-list-count {
+        @apply text-xs text-muted-foreground;
+    }
+
+    .file-upload-list-actions {
+        @apply flex gap-2;
+    }
+
+    /* Error messages */
+    .file-upload-errors {
+        @apply text-destructive text-sm rounded-md border border-destructive/20 bg-destructive/10 p-2;
+    }
+}
+
+
 @layer components {
     /* ====================
        BASE LAYOUT & TRANSITIONS
