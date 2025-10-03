@@ -1319,22 +1319,96 @@
 
 /* Tabs */
 @layer components {
+    /* Card spacing inside tabs */
+    .tabs > .card {
+        @apply py-0;
+    }
+    .tabs > .card > header,
+    .tabs > .card > section,
+    .tabs > .card > footer {
+        @apply px-0;
+    }
+
+    /* Tabs layout and styles */
     .tabs {
         @apply flex flex-col gap-2;
 
+        &[data-orientation='vertical'] {
+            @apply md:flex-row md:items-start gap-4;
+        }
+
         [role='tablist'] {
-            @apply bg-muted text-muted-foreground inline-flex h-9 w-fit items-center justify-center rounded-lg p-[3px];
+            @apply bg-muted text-muted-foreground inline-flex h-8 w-fit items-center justify-center rounded-lg border border-border/60;
+            padding: 2px; /* ensures inner room for selected tab highlight */
+
+            .tabs[data-full='true'] & {
+                @apply w-full;
+            }
+
+            .tabs[data-variant='underline'] & {
+                @apply bg-transparent p-0 border-0 rounded-none h-auto gap-1;
+            }
 
             [role='tab'] {
-                @apply focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:outline-ring text-foreground dark:text-muted-foreground inline-flex h-[calc(100%_-_1px)] flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-2 py-1 text-sm font-medium whitespace-nowrap transition-[color,box-shadow] focus-visible:ring-[3px] focus-visible:outline-1 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4;
+                @apply text-foreground dark:text-muted-foreground inline-flex items-center justify-center gap-1.5
+                border border-transparent rounded-md px-3 py-1.5 text-sm font-medium
+                whitespace-nowrap transition-[color,box-shadow,background,border-color]
+                focus-visible:outline-1 focus-visible:outline-ring focus-visible:ring-[3px] focus-visible:ring-ring/50
+                disabled:pointer-events-none disabled:opacity-50
+                [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4;
+
+                .tabs[data-size='sm'] & {
+                    @apply h-7 px-2 py-1 text-xs;
+                }
+                .tabs[data-size='lg'] & {
+                    @apply h-7 px-4 py-2 text-base;
+                }
 
                 &[aria-selected='true'] {
-                    @apply bg-background dark:text-foreground dark:border-input dark:bg-input/30 shadow-sm;
+                    /* remove outer border, use inset highlight so it stays inside the tablist */
+                    @apply bg-background text-foreground shadow-xs;
+                    border-color: transparent;
+                    box-shadow: inset 0 0 0 1px var(--color-input), var(--tw-shadow); /* keep existing shadow-xs */
+                }
+
+                &:not([aria-selected='true']):hover {
+                    @apply bg-accent text-accent-foreground dark:bg-accent/50;
+                }
+
+                /* Underline variant */
+                .tabs[data-variant='underline'] & {
+                    @apply rounded-none border-0 bg-transparent px-2 py-2;
+                    box-shadow: inset 0 -2px transparent;
+                }
+                .tabs[data-variant='underline'] &[aria-selected='true'] {
+                    box-shadow: inset 0 -2px var(--color-ring);
+                    @apply text-foreground;
+                }
+                .tabs[data-variant='underline'] &:not([aria-selected='true']):hover {
+                    box-shadow: inset 0 -2px color-mix(in oklab, var(--color-ring) 40%, transparent);
+                }
+
+                /* Soft variant */
+                .tabs[data-variant='soft'] & {
+                    @apply bg-transparent;
+                }
+                .tabs[data-variant='soft'] &[aria-selected='true'] {
+                    @apply bg-muted text-foreground shadow-none;
+                    box-shadow: inset 0 0 0 1px var(--color-input);
                 }
             }
         }
+
+        .tabs-divider {
+            @apply border-border/70;
+        }
+
         [role='tabpanel'] {
             @apply flex-1 outline-none;
+        }
+
+        .tabs-content {
+            @apply p-4;
         }
     }
 }
