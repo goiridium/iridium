@@ -12,7 +12,8 @@ import (
 
 type TabContainerResolvable[T any] struct {
 	field.BaseFormFieldLayoutResolvable[T]
-	TabsArr util.Resolvable[*context.FieldContext[T], []*TabResolvable[T]]
+	TabsArr       util.Resolvable[*context.FieldContext[T], []*TabResolvable[T]]
+	DefaultTabStr util.Resolvable[*context.FieldContext[T], string]
 }
 
 func NewTabContainerResolvable[T any](name string) *TabContainerResolvable[T] {
@@ -33,6 +34,16 @@ func (tcr *TabContainerResolvable[T]) Tabs(tabs ...*TabResolvable[T]) *TabContai
 
 func (tcr *TabContainerResolvable[T]) TabsFn(fn func(ctx *context.FieldContext[T]) []*TabResolvable[T]) *TabContainerResolvable[T] {
 	util.SetFieldValue(&tcr.TabsArr, fn)
+	return tcr
+}
+
+func (tcr *TabContainerResolvable[T]) DefaultTab(tab string) *TabContainerResolvable[T] {
+	util.SetFieldValue(&tcr.DefaultTabStr, tab)
+	return tcr
+}
+
+func (tcr *TabContainerResolvable[T]) DefaultTabFn(fn func(ctx *context.FieldContext[T]) string) *TabContainerResolvable[T] {
+	util.SetFieldValue(&tcr.DefaultTabStr, fn)
 	return tcr
 }
 

@@ -14,7 +14,7 @@ func NewTabContainer(u tabs.TabContainerConcrete) *TabContainer {
 
 // ... existing code ...
 templ (tc *TabContainer) Component() {
-        <div class="tabs"  x-data="{ currentTab: 0 }" {tc.AttributesMap...}>
+        <div class="tabs"  x-data={"{ currentTab: '" + tc.GetDefaultTabKey() +"' }"} {tc.AttributesMap...}>
             <nav role="tablist" aria-orientation="horizontal">
                 for _, tab := range tc.TabsArr {
                     <button
