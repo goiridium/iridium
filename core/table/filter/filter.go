@@ -8,9 +8,27 @@ import (
 
 type IFilters interface {
 	GetField() field.IField
-	GetQuery() func(query *gorm.DB, ctx FilterQueryContext)
 	IsPinned() bool
 	IsAboveTable() bool
+	GetDriverType() string // "gorm", "array", "api", "all"
+}
+
+// Gorm-specific filter
+type IGormFilters interface {
+	IFilters
+	GetGormQuery() func(query *gorm.DB, ctx FilterQueryContext)
+}
+
+// Array-specific filter
+type IArrayFilters[T any] interface {
+	IFilters
+	GetArrayQuery() func(data []T, ctx FilterQueryContext) []T
+}
+
+// API-specific filter
+type IApiFilters interface {
+	IFilters
+	GetApiQuery() func(params map[string]string, ctx FilterQueryContext)
 }
 
 type FilterQueryContext struct {
@@ -18,44 +36,75 @@ type FilterQueryContext struct {
 	Value string
 }
 
-type Filter struct {
+type UniversalFilter[T any] struct {
 	Field          field.IField
-	QueryFn        func(query *gorm.DB, ctx FilterQueryContext)
+	GormQueryFn    func(query *gorm.DB, ctx FilterQueryContext)
+	ArrayQueryFn   func(data []T, ctx FilterQueryContext) []T
+	ApiQueryFn     func(params map[string]string, ctx FilterQueryContext)
 	PinnedBool     bool
 	AboveTableBool bool
+	DriverType     string // "gorm", "array", "api", "all"
 }
 
-func (f *Filter) GetLabel() string {
-	return f.Field.GetLabel()
+func NewUniversalFilter[T any](name string) *UniversalFilter[T] {
+	return &UniversalFilter[T]{
+		Field:      field.NewTextInput(name),
+		DriverType: "all",
+	}
 }
 
-func (f *Filter) GetField() field.IField {
+func (f *UniversalFilter[T]) GetField() field.IField {
 	return f.Field
 }
 
-func (f *Filter) GetQuery() func(query *gorm.DB, ctx FilterQueryContext) {
-	return f.QueryFn
+func (f *UniversalFilter[T]) GetDriverType() string {
+	return f.DriverType
 }
 
-func (f *Filter) Query(customQuery func(query *gorm.DB, ctx FilterQueryContext)) *Filter {
-	f.QueryFn = customQuery
+// Gorm query method
+func (f *UniversalFilter[T]) GormQuery(fn func(query *gorm.DB, ctx FilterQueryContext)) *UniversalFilter[T] {
+	f.GormQueryFn = fn
 	return f
 }
 
-func (f *Filter) IsPinned() bool {
-	return f.PinnedBool
+func (f *UniversalFilter[T]) GetGormQuery() func(query *gorm.DB, ctx FilterQueryContext) {
+	return f.GormQueryFn
 }
 
-func (f *Filter) Pinned() *Filter {
+// Array query method
+func (f *UniversalFilter[T]) ArrayQuery(fn func(data []T, ctx FilterQueryContext) []T) *UniversalFilter[T] {
+	f.ArrayQueryFn = fn
+	return f
+}
+
+func (f *UniversalFilter[T]) GetArrayQuery() func(data []T, ctx FilterQueryContext) []T {
+	return f.ArrayQueryFn
+}
+
+// API query method
+func (f *UniversalFilter[T]) ApiQuery(fn func(params map[string]string, ctx FilterQueryContext)) *UniversalFilter[T] {
+	f.ApiQueryFn = fn
+	return f
+}
+
+func (f *UniversalFilter[T]) GetApiQuery() func(params map[string]string, ctx FilterQueryContext) {
+	return f.ApiQueryFn
+}
+
+func (f *UniversalFilter[T]) Pinned() *UniversalFilter[T] {
 	f.PinnedBool = true
 	return f
 }
 
-func (f *Filter) AboveTable() *Filter {
+func (f *UniversalFilter[T]) IsPinned() bool {
+	return f.PinnedBool
+}
+
+func (f *UniversalFilter[T]) AboveTable() *UniversalFilter[T] {
 	f.AboveTableBool = true
 	return f
 }
 
-func (f *Filter) IsAboveTable() bool {
+func (f *UniversalFilter[T]) IsAboveTable() bool {
 	return f.AboveTableBool
 }
