@@ -2,46 +2,84 @@ package drivers
 
 import (
 	"fmt"
+	"reflect"
+	"sort"
+	"strconv"
+	"strings"
+
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/table"
+	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/table/column"
 	"github.com/iridiumgo/iridium/core/table/filter"
 	"github.com/iridiumgo/iridium/core/util"
-	"reflect"
 )
 
 type ArrayDriver[T any] struct {
-	data []T
-	name string
+	data    []T
+	name    string
+	nextID  int64
+	idField string
 }
 
 func NewArrayDriver[T any](data []T) *ArrayDriver[T] {
+	maxID := int64(0)
+	// Find the highest ID in existing data
+	for _, item := range data {
+		itemValue := reflect.ValueOf(item)
+		if itemValue.Kind() == reflect.Ptr {
+			itemValue = itemValue.Elem()
+		}
+		idField := itemValue.FieldByName("ID")
+		if idField.IsValid() {
+			if id, ok := idField.Interface().(uint); ok {
+				if int64(id) > maxID {
+					maxID = int64(id)
+				}
+			}
+		}
+	}
+
 	return &ArrayDriver[T]{
-		data: data,
-		name: "array",
+		data:    data,
+		name:    "array",
+		nextID:  maxID + 1,
+		idField: "ID",
 	}
 }
 
 func (d *ArrayDriver[T]) ListQuery(columns collections.OrderedMap[string, column.IColumn], filters collections.OrderedMap[string, filter.IFilters], ctx *context.ColumnContext) (*driver.ListQueryResult, error) {
-	// Your array processing logic here
-	// Filter, sort, paginate the data slice
-	// filteredData := d.applyFilters(d.data, resolvableTable, ctx)
-	// sortedData := d.applySorting(filteredData, resolvableTable, ctx)
-	sortedData := d.data
-	totalCount := len(sortedData)
-	paginatedData := d.applyPagination(sortedData, ctx)
+	rawColumns, idColumnExists := d.getRawColumns(columns.Values())
+
+	// Start with all data
+	filteredData := d.data
+
+	// Apply filters
+	filteredData = d.applyFilters(filteredData, filters, ctx)
+
+	// Apply search
+	filteredData = d.applySearch(filteredData, columns, ctx)
+
+	// Apply sorting
+	filteredData = d.applySorting(filteredData, columns, ctx)
+
+	totalCount := len(filteredData)
+
+	// Apply pagination
+	paginatedData := d.applyPagination(filteredData, ctx)
 
 	result := &driver.ListQueryResult{
-		Count: int64(totalCount),
-		Page:  int64(ctx.TableRequest.Page),
-		Limit: ctx.TableRequest.PerPage,
+		Columns: rawColumns,
+		Rows:    make([]driver.ListQueryResultRow, 0),
+		Count:   int64(totalCount),
+		Page:    int64(ctx.TableRequest.Page),
+		Limit:   ctx.TableRequest.PerPage,
 	}
 
 	// Convert to result format
 	for _, item := range paginatedData {
-		row := d.convertToRow(item)
+		row := d.convertToRow(item, rawColumns, idColumnExists)
 		result.Rows = append(result.Rows, row)
 	}
 
@@ -49,7 +87,8 @@ func (d *ArrayDriver[T]) ListQuery(columns collections.OrderedMap[string, column
 }
 
 func (d *ArrayDriver[T]) FindByID(id string) (*T, error) {
-	for _, item := range d.data {
+	for i := range d.data {
+		item := d.data[i]
 		itemValue := reflect.ValueOf(item)
 		if itemValue.Kind() == reflect.Ptr {
 			itemValue = itemValue.Elem()
@@ -59,7 +98,7 @@ func (d *ArrayDriver[T]) FindByID(id string) (*T, error) {
 		if idField.IsValid() {
 			itemID := fmt.Sprintf("%v", idField.Interface())
 			if itemID == id {
-				return &item, nil
+				return &d.data[i], nil
 			}
 		}
 	}
@@ -71,8 +110,7 @@ func (d *ArrayDriver[T]) FindByIDRaw(id string) (map[string][]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	var value map[string][]string
-	value, err = util.StructToURLValues(model)
+	value, err := util.StructToURLValues(*model)
 	if err != nil {
 		return nil, err
 	}
@@ -87,7 +125,13 @@ func (d *ArrayDriver[T]) Create(data map[string]interface{}) (*T, error) {
 	for key, value := range data {
 		field := resultValue.FieldByName(key)
 		if field.IsValid() && field.CanSet() {
-			field.Set(reflect.ValueOf(value))
+			// Handle type conversion
+			valueReflect := reflect.ValueOf(value)
+			if valueReflect.Type().ConvertibleTo(field.Type()) {
+				field.Set(valueReflect.Convert(field.Type()))
+			} else {
+				field.Set(valueReflect)
+			}
 		}
 	}
 
@@ -95,19 +139,20 @@ func (d *ArrayDriver[T]) Create(data map[string]interface{}) (*T, error) {
 	if _, hasID := data["ID"]; !hasID {
 		idField := resultValue.FieldByName("ID")
 		if idField.IsValid() && idField.CanSet() {
-			newID := len(d.data) + 1
-			idField.Set(reflect.ValueOf(uint(newID)))
+			idField.Set(reflect.ValueOf(uint(d.nextID)))
+			d.nextID++
 		}
 	}
 
-	// Add to array
+	// Add to slice
 	d.data = append(d.data, result)
 
 	return &result, nil
 }
 
 func (d *ArrayDriver[T]) Update(id string, data map[string]interface{}) (*T, error) {
-	for i, item := range d.data {
+	for i := range d.data {
+		item := d.data[i]
 		itemValue := reflect.ValueOf(item)
 		if itemValue.Kind() == reflect.Ptr {
 			itemValue = itemValue.Elem()
@@ -118,17 +163,21 @@ func (d *ArrayDriver[T]) Update(id string, data map[string]interface{}) (*T, err
 			itemID := fmt.Sprintf("%v", idField.Interface())
 			if itemID == id {
 				// Update the item
-				itemPtr := &d.data[i]
-				itemValue := reflect.ValueOf(itemPtr).Elem()
+				itemValue := reflect.ValueOf(&d.data[i]).Elem()
 
 				for key, value := range data {
 					field := itemValue.FieldByName(key)
 					if field.IsValid() && field.CanSet() {
-						field.Set(reflect.ValueOf(value))
+						valueReflect := reflect.ValueOf(value)
+						if valueReflect.Type().ConvertibleTo(field.Type()) {
+							field.Set(valueReflect.Convert(field.Type()))
+						} else {
+							field.Set(valueReflect)
+						}
 					}
 				}
 
-				return itemPtr, nil
+				return &d.data[i], nil
 			}
 		}
 	}
@@ -136,7 +185,8 @@ func (d *ArrayDriver[T]) Update(id string, data map[string]interface{}) (*T, err
 }
 
 func (d *ArrayDriver[T]) Delete(id string) error {
-	for i, item := range d.data {
+	for i := range d.data {
+		item := d.data[i]
 		itemValue := reflect.ValueOf(item)
 		if itemValue.Kind() == reflect.Ptr {
 			itemValue = itemValue.Elem()
@@ -156,6 +206,7 @@ func (d *ArrayDriver[T]) Delete(id string) error {
 }
 
 func (d *ArrayDriver[T]) BulkDelete(ids []string) error {
+	// Delete in reverse order to avoid index issues
 	for _, id := range ids {
 		if err := d.Delete(id); err != nil {
 			return err
@@ -165,7 +216,6 @@ func (d *ArrayDriver[T]) BulkDelete(ids []string) error {
 }
 
 func (d *ArrayDriver[T]) GetSchema() map[string]driver.FieldDefinition {
-	// Similar to GormDriver
 	var zero T
 	t := reflect.TypeOf(zero)
 	if t.Kind() == reflect.Ptr {
@@ -175,11 +225,18 @@ func (d *ArrayDriver[T]) GetSchema() map[string]driver.FieldDefinition {
 	schema := make(map[string]driver.FieldDefinition)
 	for i := 0; i < t.NumField(); i++ {
 		field := t.Field(i)
+
+		// Skip unexported fields
+		if field.PkgPath != "" {
+			continue
+		}
+
 		schema[field.Name] = driver.FieldDefinition{
 			Name:       field.Name,
 			Type:       field.Type.String(),
 			Searchable: true,
 			Sortable:   true,
+			Filterable: true,
 		}
 	}
 
@@ -198,17 +255,190 @@ func (d *ArrayDriver[T]) GetType() driver.DriverType {
 	return driver.ArrayDriver
 }
 
-// Helper methods
-func (d *ArrayDriver[T]) applyFilters(data []T, table table.TableResolvable[T], ctx *context.ColumnContext) []T {
-	// Implement filtering logic
-	return data
+func (d *ArrayDriver[T]) SupportsFiltering() bool {
+	return true
 }
 
-func (d *ArrayDriver[T]) applySorting(data []T, table table.TableResolvable[T], ctx *context.ColumnContext) []T {
-	for i, j := 0, len(data)-1; i < j; i, j = i+1, j-1 {
-		data[i], data[j] = data[j], data[i]
+func (d *ArrayDriver[T]) SupportsSearching() bool {
+	return true
+}
+
+func (d *ArrayDriver[T]) SupportsSorting() bool {
+	return true
+}
+
+// Helper methods
+func (d *ArrayDriver[T]) getRawColumns(columns []column.IColumn) ([]string, bool) {
+	var rawColumns []string
+	idColumnExists := false
+	for _, c := range columns {
+		if c.GetKey() == "ID" {
+			idColumnExists = true
+		}
+		rawColumns = append(rawColumns, c.GetKey())
 	}
-	return data
+
+	if !idColumnExists {
+		rawColumns = append([]string{"ID"}, rawColumns...)
+	}
+	return rawColumns, idColumnExists
+}
+
+func (d *ArrayDriver[T]) applyFilters(data []T, filters collections.OrderedMap[string, filter.IFilters], ctx *context.ColumnContext) []T {
+	if len(ctx.TableRequest.Filters) == 0 {
+		return data
+	}
+
+	var filtered []T
+
+	for _, item := range data {
+		itemValue := reflect.ValueOf(item)
+		if itemValue.Kind() == reflect.Ptr {
+			itemValue = itemValue.Elem()
+		}
+
+		matchesAllFilters := true
+
+		for _, filterData := range ctx.TableRequest.Filters {
+			if filterData.Value == "" {
+				continue
+			}
+
+			f, ok := filters.Get(filterData.Name)
+			if !ok {
+				continue
+			}
+
+			// Try to use array-specific filter
+			if arrayFilter, ok := f.(filter.IArrayFilters[T]); ok {
+				arrayFilterFn := arrayFilter.GetArrayQuery()
+				if arrayFilterFn != nil {
+					testData := arrayFilterFn(
+						[]T{item}, filter.FilterQueryContext{
+							Name:  filterData.Name,
+							Value: filterData.Value,
+						},
+					)
+					if len(testData) == 0 {
+						matchesAllFilters = false
+						break
+					}
+				}
+			} else {
+				// Fallback to simple field matching
+				field := itemValue.FieldByName(filterData.Name)
+				if field.IsValid() {
+					fieldStr := fmt.Sprintf("%v", field.Interface())
+					if !strings.Contains(strings.ToLower(fieldStr), strings.ToLower(filterData.Value)) {
+						matchesAllFilters = false
+						break
+					}
+				}
+			}
+		}
+
+		if matchesAllFilters {
+			filtered = append(filtered, item)
+		}
+	}
+
+	return filtered
+}
+
+func (d *ArrayDriver[T]) applySearch(data []T, columns collections.OrderedMap[string, column.IColumn], ctx *context.ColumnContext) []T {
+	if ctx.TableRequest.Search == "" {
+		return data
+	}
+
+	var filtered []T
+	searchTerm := strings.ToLower(ctx.TableRequest.Search)
+
+	for _, item := range data {
+		itemValue := reflect.ValueOf(item)
+		if itemValue.Kind() == reflect.Ptr {
+			itemValue = itemValue.Elem()
+		}
+
+		matchesSearch := false
+
+		// Search through all searchable columns
+		for _, col := range columns.Values() {
+			if !col.GetSearchable() {
+				continue
+			}
+
+			field := itemValue.FieldByName(col.GetKey())
+			if field.IsValid() {
+				fieldStr := strings.ToLower(fmt.Sprintf("%v", field.Interface()))
+				if strings.Contains(fieldStr, searchTerm) {
+					matchesSearch = true
+					break
+				}
+			}
+		}
+
+		if matchesSearch {
+			filtered = append(filtered, item)
+		}
+	}
+
+	return filtered
+}
+
+func (d *ArrayDriver[T]) applySorting(data []T, columns collections.OrderedMap[string, column.IColumn], ctx *context.ColumnContext) []T {
+	if len(ctx.TableRequest.Sort) == 0 {
+		return data
+	}
+
+	// Create a copy to avoid modifying the original
+	sorted := make([]T, len(data))
+	copy(sorted, data)
+
+	// Apply sorting (only use first sort for simplicity)
+	for _, sortData := range ctx.TableRequest.Sort {
+		if sortData.Direction == enum.SORTNONE {
+			continue
+		}
+
+		col, ok := columns.Get(sortData.Column)
+		if !ok || !col.GetSortable() {
+			continue
+		}
+
+		sort.Slice(
+			sorted, func(i, j int) bool {
+				itemI := reflect.ValueOf(sorted[i])
+				itemJ := reflect.ValueOf(sorted[j])
+
+				if itemI.Kind() == reflect.Ptr {
+					itemI = itemI.Elem()
+				}
+				if itemJ.Kind() == reflect.Ptr {
+					itemJ = itemJ.Elem()
+				}
+
+				fieldI := itemI.FieldByName(sortData.Column)
+				fieldJ := itemJ.FieldByName(sortData.Column)
+
+				if !fieldI.IsValid() || !fieldJ.IsValid() {
+					return false
+				}
+
+				strI := fmt.Sprintf("%v", fieldI.Interface())
+				strJ := fmt.Sprintf("%v", fieldJ.Interface())
+
+				if sortData.Direction == enum.SORTASCENDING {
+					return strI < strJ
+				}
+				return strI > strJ
+			},
+		)
+
+		// Only apply first sort
+		break
+	}
+
+	return sorted
 }
 
 func (d *ArrayDriver[T]) applyPagination(data []T, ctx *context.ColumnContext) []T {
@@ -227,31 +457,65 @@ func (d *ArrayDriver[T]) applyPagination(data []T, ctx *context.ColumnContext) [
 	return data[offset:end]
 }
 
-func (d *ArrayDriver[T]) convertToRow(item T) driver.ListQueryResultRow {
-	// Convert item to row format
-	// Implementation similar to your existing code
-	data, err := util.StructToSlice(item)
-	if err != nil {
-		return driver.ListQueryResultRow{}
+func (d *ArrayDriver[T]) convertToRow(item T, rawColumns []string, idColumnExists bool) driver.ListQueryResultRow {
+	itemValue := reflect.ValueOf(item)
+	if itemValue.Kind() == reflect.Ptr {
+		itemValue = itemValue.Elem()
 	}
-	var values []string
-	for _, val := range data {
-		values = append(values, val)
+
+	var rowID string
+	var rowData []string
+
+	// Get ID
+	idField := itemValue.FieldByName("ID")
+	if idField.IsValid() && idField.CanInterface() {
+		if id, ok := idField.Interface().(uint); ok {
+			rowID = strconv.FormatUint(uint64(id), 10)
+		} else if id64, ok := idField.Interface().(int64); ok {
+			rowID = strconv.FormatInt(id64, 10)
+		} else if idInt, ok := idField.Interface().(int); ok {
+			rowID = strconv.Itoa(idInt)
+		} else {
+			rowID = fmt.Sprintf("%v", idField.Interface())
+		}
 	}
+
+	// Get data for columns
+	for _, colName := range rawColumns {
+		if colName == "ID" && !idColumnExists {
+			continue
+		}
+
+		fieldValue := itemValue.FieldByName(colName)
+		var strValue string
+		if fieldValue.IsValid() {
+			strValue = fmt.Sprintf("%v", fieldValue.Interface())
+		}
+		rowData = append(rowData, strValue)
+	}
+
 	return driver.ListQueryResultRow{
-		ID:   "1",
-		Data: values,
+		ID:   rowID,
+		Data: rowData,
 	}
 }
 
-// Handle the driver
+// Register the driver
 func init() {
 	driver.RegisterDriver(
 		"array", func(config map[string]interface{}) (interface{}, error) {
+			data, ok := config["data"]
+			if !ok {
+				return nil, fmt.Errorf("array driver requires 'data' config parameter")
+			}
+
 			// Return factory function
-			return func(data interface{}) interface{} {
+			return func() interface{} {
 				// This would need proper type assertion in real usage
-				return NewArrayDriver(data.([]interface{}))
+				return &ArrayDriver[interface{}]{
+					data: data.([]interface{}),
+					name: "array",
+				}
 			}, nil
 		},
 	)

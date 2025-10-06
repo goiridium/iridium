@@ -8,7 +8,7 @@ import (
 )
 
 type IDriver[T any] interface {
-	// QueryFn operations
+	// Query operations
 	ListQuery(columns collections.OrderedMap[string, column.IColumn], filters collections.OrderedMap[string, filter.IFilters], ctx *context.ColumnContext) (*ListQueryResult, error)
 	FindByID(id string) (*T, error)
 	FindByIDRaw(id string) (map[string][]string, error)
@@ -23,9 +23,22 @@ type IDriver[T any] interface {
 	GetSchema() map[string]FieldDefinition
 	ValidateData(data map[string]interface{}) error
 
-	// IDriver metadata
+	// Driver metadata
 	GetName() string
 	GetType() DriverType
+
+	// Query capabilities
+	SupportsFiltering() bool
+	SupportsSearching() bool
+	SupportsSorting() bool
+}
+
+// Query builder interface for drivers that support custom queries
+type IQueryableDriver[T any] interface {
+	IDriver[T]
+	ApplyFilter(filterName string, value string, ctx *context.ColumnContext) error
+	ApplySearch(searchTerm string, ctx *context.ColumnContext) error
+	ApplySort(column string, direction string, ctx *context.ColumnContext) error
 }
 
 type DriverType string

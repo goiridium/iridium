@@ -92,10 +92,6 @@ func UserResourceTable() *UserTable {
 						return ctx.Model.Name + " " + ctx.Model.Email
 					},
 				).
-				CellAttributesFn(
-				func(ctx *context.TypedColumnContext[models.User]) templ.Attributes {
-					ctx.Model.Name = "Joe"
-				})
 				Sortable().
 				Searchable(),
 			TextColumn("Email").
@@ -106,10 +102,26 @@ func UserResourceTable() *UserTable {
 			RecordAction("Joe"),
 		).
 		Filters(
-			Filter("email").
-				Query(
+			filter.NewUniversalFilter[models.User]("email").
+				GormQuery(
 					func(query *gorm.DB, ctx filter.FilterQueryContext) {
 						query.Where("email LIKE ?", "%"+ctx.Value+"%")
+					},
+				).
+				ArrayQuery(
+					func(data []models.User, ctx filter.FilterQueryContext) []models.User {
+						var filtered []models.User
+						for _, user := range data {
+							if strings.Contains(strings.ToLower(user.Email), strings.ToLower(ctx.Value)) {
+								filtered = append(filtered, user)
+							}
+						}
+						return filtered
+					},
+				).
+				ApiQuery(
+					func(params map[string]string, ctx filter.FilterQueryContext) {
+						params["email_filter"] = ctx.Value
 					},
 				).
 				Pinned(),
