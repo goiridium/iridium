@@ -327,13 +327,19 @@ func (d *GormDriver[T]) QueryBuilder(columns collections.OrderedMap[string, colu
 		if !ok {
 			continue
 		}
+
 		filterContext := filter.FilterQueryContext{
 			Name:  filterData.Name,
 			Value: filterData.Value,
 		}
-		filterQuery := f.GetQuery()
-		filterQuery(dataQuery, filterContext)
-		filterQuery(countQuery, filterContext)
+
+		// Try to use GORM-specific filter
+		if gormFilter, ok := f.(filter.IGormFilters); ok {
+			if filterQuery := gormFilter.GetGormQuery(); filterQuery != nil {
+				filterQuery(dataQuery, filterContext)
+				filterQuery(countQuery, filterContext)
+			}
+		}
 	}
 
 	// Apply Search
@@ -349,13 +355,16 @@ func (d *GormDriver[T]) QueryBuilder(columns collections.OrderedMap[string, colu
 						Value: requestData.Search,
 					}
 
-					if first {
-						c.GetSearchQuery()(orQuery, searchContext)
-						first = false
-					} else {
-						tempQuery := d.db.Model(modelType)
-						c.GetSearchQuery()(tempQuery, searchContext)
-						orQuery = orQuery.Or(tempQuery)
+					// Use GORM-specific query
+					if gormQuery := c.GetGormSearchQuery(); gormQuery != nil {
+						if first {
+							gormQuery(orQuery, searchContext)
+							first = false
+						} else {
+							tempQuery := d.db.Model(modelType)
+							gormQuery(tempQuery, searchContext)
+							orQuery = orQuery.Or(tempQuery)
+						}
 					}
 				}
 			}
@@ -380,8 +389,10 @@ func (d *GormDriver[T]) QueryBuilder(columns collections.OrderedMap[string, colu
 			Name:  sortData.Column,
 			Value: sortData.Direction,
 		}
-		sortQuery := sort.GetSortQuery()
-		sortQuery(dataQuery, sortContext)
+		// Use GORM-specific query
+		if sortQuery := sort.GetGormSortQuery(); sortQuery != nil {
+			sortQuery(dataQuery, sortContext)
+		}
 	}
 
 	var totalCount int64
