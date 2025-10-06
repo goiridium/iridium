@@ -22,7 +22,7 @@ templ (r *Radio) Component() {
 	}}
 	<div class="radio-field">
 		<label class="radio-field-label">{ r.LabelStr }</label>
-		<fieldset class="radio-fieldset" disabled?={ r.IsDisabled() } id={ r.NameStr } name={ r.NameStr } { r.CellAttributesMap... }>
+		<fieldset class="radio-fieldset" disabled?={ r.IsDisabled() } id={ r.NameStr } name={ r.NameStr } { r.AttributesMap... }>
 			for _, option := range r.OptionsArr.Items() {
 				if r.GroupedBool {
 					<div class="radio-group-item">

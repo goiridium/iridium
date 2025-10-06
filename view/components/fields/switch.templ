@@ -24,12 +24,12 @@ templ (s *Switch) Component() {
 
 	if s.CheckBoxBool == true {
 		<label class="label gap-3">
-			<input type="checkbox" class="input" id={s.NameStr} checked?={checked} name={s.NameStr}  disabled?={ s.IsDisabled() } { s.CellAttributesMap... }/>
+			<input type="checkbox" class="input" id={s.NameStr} checked?={checked} name={s.NameStr}  disabled?={ s.IsDisabled() } { s.AttributesMap... }/>
 			{ s.LabelStr }
 		</label>
 	} else {
 		<label class="label">
-			<input type="checkbox" id={s.NameStr} name={s.NameStr} checked?={checked} role="switch" class="input"  disabled?={ s.IsDisabled() } { s.CellAttributesMap... }/>
+			<input type="checkbox" id={s.NameStr} name={s.NameStr} checked?={checked} role="switch" class="input"  disabled?={ s.IsDisabled() } { s.AttributesMap... }/>
 			{ s.LabelStr }
 		</label>
 	}
