@@ -22,6 +22,9 @@ const (
 	TableViewData = "table::view:data"
 	TableViewRow  = "table::view:row"
 
+	// Columns
+	TextColumn = "table::view:column:text"
+
 	// Widgets
 	StatWidget  = "widget::view:stat"
 	ChartWidget = "widget::view:chart"

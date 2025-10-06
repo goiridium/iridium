@@ -1,7 +1,71 @@
 package components
 
-import "github.com/iridiumgo/iridium/core/table/column"
+import (
+	"gorm.io/gorm"
+
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/table/column"
+	"github.com/iridiumgo/iridium/core/util"
+)
 
 type TextColumnResolvable[T any] struct {
 	column.ColumnResolvable[T]
+}
+
+func NewTextColumnResolvable[T any](name string) *TextColumnResolvable[T] {
+	return &TextColumnResolvable[T]{
+		ColumnResolvable: *column.NewResolvableColumn[T](name),
+	}
+}
+
+func (tcr *TextColumnResolvable[T]) Sortable() *TextColumnResolvable[T] {
+	util.SetFieldValue(&tcr.SortableBool, true)
+	return tcr
+}
+
+func (tcr *TextColumnResolvable[T]) Searchable() *TextColumnResolvable[T] {
+	util.SetFieldValue(&tcr.SearchableBool, true)
+	return tcr
+}
+
+func (tcr *TextColumnResolvable[T]) GormSortQuery(fn func(query *gorm.DB, ctx *context.ColumnSortQueryContext)) *TextColumnResolvable[T] {
+	tcr.GormSortQueryFn = fn
+	return tcr
+}
+
+func (tcr *TextColumnResolvable[T]) GormSearchQuery(fn func(query *gorm.DB, ctx *context.ColumnSearchQueryContext)) *TextColumnResolvable[T] {
+	tcr.GormSearchQueryFn = fn
+	return tcr
+}
+
+func (tcr *TextColumnResolvable[T]) ArraySortQuery(fn func(items []T, ctx *context.ColumnSortQueryContext) []T) *TextColumnResolvable[T] {
+	tcr.ArraySortQueryFn = fn
+	return tcr
+}
+
+func (tcr *TextColumnResolvable[T]) ArraySearchQuery(fn func(items []T, ctx *context.ColumnSearchQueryContext) []T) *TextColumnResolvable[T] {
+	tcr.ArraySearchQueryFn = fn
+	return tcr
+}
+
+func (tcr *TextColumnResolvable[T]) ApiSortQuery(fn func(params map[string]string, ctx *context.ColumnSortQueryContext)) *TextColumnResolvable[T] {
+	tcr.ApiSortQueryFn = fn
+	return tcr
+}
+
+func (tcr *TextColumnResolvable[T]) ApiSearchQuery(fn func(params map[string]string, ctx *context.ColumnSearchQueryContext)) *TextColumnResolvable[T] {
+	tcr.ApiSearchQueryFn = fn
+	return tcr
+}
+
+func (tcr *TextColumnResolvable[T]) GetKey() string {
+	return tcr.Key
+}
+
+func (tcr *TextColumnResolvable[T]) Resolve(ctx *context.ColumnContext) column.IColumn {
+	return bootstrap.MustResolveConcreteWithContext[*TextColumnResolvable[T], *TextColumnConcrete, *context.ColumnContext](
+		ctx, resolvers.TextColumnResolver, tcr,
+	)
 }

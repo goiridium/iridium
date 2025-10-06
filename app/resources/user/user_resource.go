@@ -21,6 +21,7 @@ import (
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/notification"
+	components2 "github.com/iridiumgo/iridium/core/table/column/components"
 	"github.com/iridiumgo/iridium/core/table/filter"
 )
 
@@ -83,20 +84,12 @@ func NewUserResource() UserResource {
 func UserResourceTable() *UserTable {
 	return Table("users").
 		Columns(
-			TextColumn("ID").
-				Searchable().
-				Sortable(),
-			TextColumn("Name").
-				State(
-					func(ctx TableCellContext) string {
-						return ctx.Model.Name + " " + ctx.Model.Email
-					},
-				).
-				Sortable().
-				Searchable(),
-			TextColumn("Email").
-				Sortable().
-				Searchable(),
+			components2.NewTextColumnResolvable[models.User]("name").
+				Searchable().GormSearchQuery(
+				func(query *gorm.DB, ctx *context.ColumnSearchQueryContext) {
+
+				},
+			),
 		).
 		BulkActions(
 			RecordAction("Joe"),
