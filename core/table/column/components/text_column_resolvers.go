@@ -11,7 +11,7 @@ func RegisterTextColumnResolvers[T any]() {
 		resolvers.TextColumnResolver,
 		func(ctx *context.ColumnContext, v *TextColumnResolvable[T]) (*TextColumnConcrete, error) {
 			return &TextColumnConcrete{
-				ColumConcrete: v.ColumnResolvable.Resolve(ctx),
+				ColumConcrete: *v.ColumnResolvable.Resolve(ctx),
 			}, nil
 		},
 	)
