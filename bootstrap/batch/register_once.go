@@ -13,6 +13,8 @@ import (
 	"github.com/iridiumgo/iridium/core/form"
 	form2 "github.com/iridiumgo/iridium/core/page/form"
 	table2 "github.com/iridiumgo/iridium/core/page/table"
+	"github.com/iridiumgo/iridium/core/table/column"
+	components2 "github.com/iridiumgo/iridium/core/table/column/components"
 	"github.com/iridiumgo/iridium/core/widget"
 	"github.com/iridiumgo/iridium/core/widget/chart"
 	"github.com/iridiumgo/iridium/core/widget/stats"
@@ -54,6 +56,10 @@ func RegisterUserType[T any]() {
 			components.RegisterFileUploadResolvers[T]()
 			tabs.RegisterTabsResolvers[T]()
 			tabs.RegisterTabResolvers[T]()
+
+			// Columns
+			column.RegisterColumnResolvers[T]()
+			components2.RegisterTextColumnResolvers[T]()
 
 			// Other
 			field.RegisterBaseFormFieldLayoutResolvers[T]()

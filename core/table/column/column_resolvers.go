@@ -14,9 +14,7 @@ func RegisterColumnResolvers[T any]() {
 				Key:            rc.Key,
 				LabelStr:       rc.LabelStr.Get(ctx),
 				SortableBool:   rc.SortableBool.Get(ctx),
-				SortQueryFn:    rc.SortQueryFn,
 				SearchableBool: rc.SearchableBool.Get(ctx),
-				SearchQueryFn:  rc.SearchQueryFn,
 				WidthStr:       "w-4",
 			}, nil
 		},
