@@ -3,6 +3,8 @@ package table
 import (
 	"strings"
 
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/action"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
@@ -106,18 +108,10 @@ func (rt *TableResolvable[T]) GetDriver() driver.IDriver[T] {
 
 // Resolvers
 
-func (rt *TableResolvable[M]) Resolve(context *context.ColumnContext) *TableConcrete {
-	return &TableConcrete{
-		Slug:               rt.Slug,
-		ColumnsMap:         rt.resolveColumns(context),
-		BulkActionsArr:     rt.resolveBulkActions(context).Values(),
-		ActionsArr:         rt.resolveActions(context).Values(),
-		SortArr:            rt.Sort,
-		FiltersMap:         rt.FiltersMap,
-		PaginationOptions:  rt.PaginationOptions,
-		PaginateBool:       rt.PaginateBool,
-		InfiniteScrollBool: rt.InfiniteScrollBool.Get(context),
-	}
+func (rt *TableResolvable[M]) Resolve(ctx *context.ColumnContext) *TableConcrete {
+	return bootstrap.MustResolveConcreteWithContext[*TableResolvable[M], *TableConcrete, *context.ColumnContext](
+		ctx, resolvers.TableResolver, rt,
+	)
 }
 
 func (rt *TableResolvable[M]) resolveColumns(c *context.ColumnContext) *collections.OrderedMap[string, column.IColumn] {
