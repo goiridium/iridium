@@ -195,7 +195,7 @@ func (r *Range) Component() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templ.RenderAttributes(ctx, templ_7745c5c3_Buffer, r.AttributesMap)
+		templ_7745c5c3_Err = templ.RenderAttributes(ctx, templ_7745c5c3_Buffer, r.CellAttributesMap)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

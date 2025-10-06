@@ -43,7 +43,7 @@ templ (r *Range) Component() {
             step={r.StepFloat}
             x-model="val"
             value={value}
-            {r.AttributesMap...}
+            {r.CellAttributesMap...}
         >
         <div class="text-center text-sm text-muted-foreground mt-1">
             <span x-text="val"></span>

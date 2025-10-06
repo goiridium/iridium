@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/a-h/templ"
 	"gorm.io/gorm"
 
 	"github.com/iridiumgo/iridium-icons/icon/icons"
@@ -91,11 +92,10 @@ func UserResourceTable() *UserTable {
 						return ctx.Model.Name + " " + ctx.Model.Email
 					},
 				).
-				SetState(
-					func(ctx *context.TableCellContext[models.User, string]) string {
-
-					},
-				).
+				CellAttributesFn(
+				func(ctx *context.TypedColumnContext[models.User]) templ.Attributes {
+					ctx.Model.Name = "Joe"
+				})
 				Sortable().
 				Searchable(),
 			TextColumn("Email").
