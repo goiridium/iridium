@@ -16,6 +16,12 @@ const (
 	SelectSearchResolver        = "field::resolver:select:search"
 	FileUploadResolver          = "field::resolver:file-upload"
 
+	// Table
+	TableResolver = "table::resolver"
+
+	// Columns
+	TextColumnResolver = "table::resolver:text"
+
 	// Layout
 	GridResolver         = "layout::resolver:grid"
 	SectionResolver      = "layout::resolver:section"

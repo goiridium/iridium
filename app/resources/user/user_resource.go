@@ -91,6 +91,11 @@ func UserResourceTable() *UserTable {
 						return ctx.Model.Name + " " + ctx.Model.Email
 					},
 				).
+				SetState(
+					func(ctx *context.TableCellContext[models.User, string]) string {
+
+					},
+				).
 				Sortable().
 				Searchable(),
 			TextColumn("Email").
