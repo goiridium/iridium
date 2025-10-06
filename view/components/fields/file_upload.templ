@@ -17,7 +17,7 @@ templ (fp *FileUpload) Component() {
 <div
   x-data="fileUpload($el)"
   class="file-upload-field"
-  {fp.AttributesMap...}
+  {fp.CellAttributesMap...}
 >
   <!-- Upload area OR File list (they swap positions) -->
   <div class="file-upload-container">

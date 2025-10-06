@@ -15,7 +15,7 @@ func NewTextArea(c components.TextAreaConcrete) *TextArea {
 templ (ta *TextArea) Component() {
     <label for={ta.NameStr}>{ta.NameStr}</label>
 	<textarea id={ta.NameStr} name={ta.NameStr} data-resizable={ta.ResizeableBool}
-	    disabled?={ ta.IsDisabled() } class="textarea" placeholder={ta.PlaceholderStr} {ta.AttributesMap...}
+	    disabled?={ ta.IsDisabled() } class="textarea" placeholder={ta.PlaceholderStr} {ta.CellAttributesMap...}
 	      spellcheck?={ta.SpellCheckBool} maxlength={ta.MaxLengthInt} minlength={ta.MinLengthInt}
 	>
         if len(ta.ValueArr) > 0 {

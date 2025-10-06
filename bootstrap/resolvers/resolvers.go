@@ -21,6 +21,7 @@ const (
 
 	// Columns
 	TextColumnResolver = "table::resolver:text"
+	BaseColumnResolver = "table::resolver:base"
 
 	// Layout
 	GridResolver         = "layout::resolver:grid"

@@ -1,7 +1,7 @@
 package columns
 
 templ (tc *TextColumn) Component(value string) {
-	<td class="px-4 py-2 text-sm" { tc.AttributesMap... }>
+	<td class="px-4 py-2 text-sm" { tc.CellAttributesMap... }>
 		{ value }
 	</td>
 }
