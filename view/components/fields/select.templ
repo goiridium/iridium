@@ -33,7 +33,7 @@ templ (s *Select) Component() {
 }
 
 templ nativeSelect(s *Select) {
-    <select class="select" name={ s.NameStr } disabled?={ s.IsDisabled() } {s.CellAttributesMap...}>
+    <select class="select" name={ s.NameStr } disabled?={ s.IsDisabled() } {s.AttributesMap...}>
         <optgroup label={ s.NameStr }>
             for _, pair := range s.OptionsArr.Items() {
                 <option value={ pair.Key }>{ pair.Value }</option>
@@ -178,7 +178,7 @@ templ staticSelect(s *Select) {
             name={ s.NameStr }
             :value="value"
             value={ currentValue }
-            {s.CellAttributesMap...}
+            {s.AttributesMap...}
             x-ref="hiddenInput"
         />
     </div>
@@ -352,7 +352,7 @@ templ searchSelect(s *Select) {
             name={ s.NameStr }
             :value="value"
             value={ currentValue }
-            {s.CellAttributesMap...}
+            {s.AttributesMap...}
             @alpine-change.window="htmx.process($el)"
             x-effect="$dispatch('alpine-change')"
             x-ref="hiddenInput"

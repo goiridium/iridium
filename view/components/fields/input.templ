@@ -87,7 +87,7 @@ templ inputField(i *Input) {
                 templ.KV("px-3", i.PrefixIconObj == nil && i.PostfixIconObj == nil),
                 "input" }
 			disabled?={ i.DisabledBool }
-			{ i.CellAttributesMap... }
+			{ i.AttributesMap... }
 		/>
 		// Suffix icon
 		if i.PostfixIconObj != nil {
