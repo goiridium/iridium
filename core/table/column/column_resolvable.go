@@ -10,31 +10,37 @@ import (
 	"github.com/iridiumgo/iridium/core/util"
 )
 
-// M => Model, T => IColumn data type
 type ColumnResolvable[T any] struct {
 	Key               string
 	LabelStr          util.Resolvable[*context.ColumnContext, string]
 	HiddenBool        util.Resolvable[*context.ColumnContext, bool]
 	SortableBool      util.Resolvable[*context.ColumnContext, bool]
-	SortQueryFn       func(query *gorm.DB, ctx *context.ColumnSortQueryContext)
 	SearchableBool    util.Resolvable[*context.ColumnContext, bool]
-	SearchQueryFn     func(query *gorm.DB, ctx *context.ColumnSearchQueryContext)
 	CellAttributesMap util.Resolvable[*context.TypedColumnContext[T], templ.Attributes]
+	StateFn           func(val string, ctx *context.ColumnContext) string
+
+	// Driver-specific query functions
+	GormSortQueryFn    func(query *gorm.DB, ctx *context.ColumnSortQueryContext)
+	GormSearchQueryFn  func(query *gorm.DB, ctx *context.ColumnSearchQueryContext)
+	ArraySortQueryFn   func(items []T, ctx *context.ColumnSortQueryContext) []T
+	ArraySearchQueryFn func(items []T, ctx *context.ColumnSearchQueryContext) []T
+	ApiSortQueryFn     func(params map[string]string, ctx *context.ColumnSortQueryContext)
+	ApiSearchQueryFn   func(params map[string]string, ctx *context.ColumnSearchQueryContext)
 }
 
 func NewResolvableColumn[T any](key string) *ColumnResolvable[T] {
 	col := &ColumnResolvable[T]{
 		Key:      key,
 		LabelStr: util.Resolvable[*context.ColumnContext, string]{StaticValue: key, IsStatic: true},
-		SortQueryFn: func(query *gorm.DB, ctx *context.ColumnSortQueryContext) {
-			query.Order(ctx.Name + " " + ctx.Value.String())
-		},
-		SearchQueryFn: func(query *gorm.DB, ctx *context.ColumnSearchQueryContext) {
-			query.Where("\""+ctx.Name+"\""+" LIKE ?", "%"+ctx.Value+"%")
-		},
 	}
 
-	// col.WrapStateFunction()
+	// Set default GORM queries
+	col.GormSortQueryFn = func(query *gorm.DB, ctx *context.ColumnSortQueryContext) {
+		query.Order(ctx.Name + " " + ctx.Value.String())
+	}
+	col.GormSearchQueryFn = func(query *gorm.DB, ctx *context.ColumnSearchQueryContext) {
+		query.Where("\""+ctx.Name+"\""+" LIKE ?", "%"+ctx.Value+"%")
+	}
 
 	return col
 }
@@ -49,22 +55,36 @@ func (c *ColumnResolvable[T]) CellAttributesFn(fn func(ctx *context.TypedColumnC
 	return c
 }
 
-// func (c *ColumnResolvable[M, T]) WrapStateFunction() {
-// 	c.ProcessValueFn = func(model M, rawValue any, columnCtx *context.ColumnContext) any {
-// 		if typedValue, ok := rawValue.(T); ok {
-// 			typedContext := &context.TableCellContext[M, T]{
-// 				ColumnContext: *columnCtx,
-// 				Model:         model,
-// 				Value:         typedValue,
-// 			}
-//
-// 			if c.StateFn != nil {
-// 				return c.StateFn(typedContext)
-// 			}
-// 		}
-// 		return rawValue
-// 	}
-// }
+// Driver-specific query setters
+func (c *ColumnResolvable[T]) GormSortQuery(fn func(query *gorm.DB, ctx *context.ColumnSortQueryContext)) *ColumnResolvable[T] {
+	c.GormSortQueryFn = fn
+	return c
+}
+
+func (c *ColumnResolvable[T]) GormSearchQuery(fn func(query *gorm.DB, ctx *context.ColumnSearchQueryContext)) *ColumnResolvable[T] {
+	c.GormSearchQueryFn = fn
+	return c
+}
+
+func (c *ColumnResolvable[T]) ArraySortQuery(fn func(items []T, ctx *context.ColumnSortQueryContext) []T) *ColumnResolvable[T] {
+	c.ArraySortQueryFn = fn
+	return c
+}
+
+func (c *ColumnResolvable[T]) ArraySearchQuery(fn func(items []T, ctx *context.ColumnSearchQueryContext) []T) *ColumnResolvable[T] {
+	c.ArraySearchQueryFn = fn
+	return c
+}
+
+func (c *ColumnResolvable[T]) ApiSortQuery(fn func(params map[string]string, ctx *context.ColumnSortQueryContext)) *ColumnResolvable[T] {
+	c.ApiSortQueryFn = fn
+	return c
+}
+
+func (c *ColumnResolvable[T]) ApiSearchQuery(fn func(params map[string]string, ctx *context.ColumnSearchQueryContext)) *ColumnResolvable[T] {
+	c.ApiSearchQueryFn = fn
+	return c
+}
 
 func (rc *ColumnResolvable[M]) Resolve(ctx *context.ColumnContext) *ColumConcrete {
 	return bootstrap.MustResolveConcreteWithContext[*ColumnResolvable[M], *ColumConcrete, *context.ColumnContext](
