@@ -14,7 +14,7 @@ type IColumn interface {
 	GetSearchable() bool
 	GetWidth() string
 	GetAttributes() templ.Attributes
-	Component() templ.Component
+	Component(value string) templ.Component
 
 	// Query methods - returns nil if not supported
 	GetGormSearchQuery() func(query *gorm.DB, ctx *context.ColumnSearchQueryContext)
