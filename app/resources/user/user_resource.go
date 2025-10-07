@@ -21,6 +21,7 @@ import (
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/notification"
 	components2 "github.com/iridiumgo/iridium/core/table/column/components"
+	"github.com/iridiumgo/iridium/core/table/column/components/config"
 	"github.com/iridiumgo/iridium/core/table/filter"
 )
 
@@ -94,7 +95,8 @@ func UserResourceTable() *UserTable {
 			components2.NewIconColumnResolvable[models.User]("Icon").
 				Icon(icons.Atom),
 			components2.NewBadgeColumnResolvable[models.User]("Email").
-				PrefixIcon(icons.Atom),
+				PrefixIcon(icons.Atom).
+				Variant(config.BadgeDestructive),
 		).
 		BulkActions(
 			RecordAction("Joe"),
