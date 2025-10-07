@@ -39,7 +39,7 @@ func NewAppointmentResource() AppointmentResource {
 					Searchable().ArraySortQuery(
 					func(items []models.User, ctx *context.ColumnSortQueryContext) []models.User {
 						logger.Debug("In here!")
-						return make([]models.User, 0)
+						return items[:10]
 					},
 				),
 				components2.NewTextColumnResolvable[models.User]("Name").

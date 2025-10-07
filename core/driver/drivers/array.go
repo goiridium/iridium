@@ -351,14 +351,8 @@ func (d *ArrayDriver[T]) applySearch(data []T, columns collections.OrderedMap[st
 	}
 
 	var filtered []T
-	searchTerm := strings.ToLower(ctx.TableRequest.Search)
 
 	for _, item := range data {
-		itemValue := reflect.ValueOf(item)
-		if itemValue.Kind() == reflect.Ptr {
-			itemValue = itemValue.Elem()
-		}
-
 		matchesSearch := false
 
 		// Search through all searchable columns
@@ -367,12 +361,34 @@ func (d *ArrayDriver[T]) applySearch(data []T, columns collections.OrderedMap[st
 				continue
 			}
 
-			field := itemValue.FieldByName(col.GetKey())
-			if field.IsValid() {
-				fieldStr := strings.ToLower(fmt.Sprintf("%v", field.Interface()))
-				if strings.Contains(fieldStr, searchTerm) {
+			searchContext := &context.ColumnSearchQueryContext{
+				Name:  col.GetKey(),
+				Value: ctx.TableRequest.Search,
+			}
+
+			// Try to use column's custom array search query
+			if arraySearchFn := col.GetArraySearchQuery(); arraySearchFn != nil {
+				// Convert single item to slice, call custom function
+				result := arraySearchFn([]interface{}{item}, searchContext)
+				if len(result) > 0 {
 					matchesSearch = true
 					break
+				}
+			} else {
+				// Fallback to default reflection-based search
+				itemValue := reflect.ValueOf(item)
+				if itemValue.Kind() == reflect.Ptr {
+					itemValue = itemValue.Elem()
+				}
+
+				field := itemValue.FieldByName(col.GetKey())
+				if field.IsValid() {
+					fieldStr := strings.ToLower(fmt.Sprintf("%v", field.Interface()))
+					searchTerm := strings.ToLower(ctx.TableRequest.Search)
+					if strings.Contains(fieldStr, searchTerm) {
+						matchesSearch = true
+						break
+					}
 				}
 			}
 		}
@@ -405,34 +421,60 @@ func (d *ArrayDriver[T]) applySorting(data []T, columns collections.OrderedMap[s
 			continue
 		}
 
-		sort.Slice(
-			sorted, func(i, j int) bool {
-				itemI := reflect.ValueOf(sorted[i])
-				itemJ := reflect.ValueOf(sorted[j])
+		sortContext := &context.ColumnSortQueryContext{
+			Name:  sortData.Column,
+			Value: sortData.Direction,
+		}
 
-				if itemI.Kind() == reflect.Ptr {
-					itemI = itemI.Elem()
+		// Try to use column's custom array sort query
+		if arraySortFn := col.GetArraySortQuery(); arraySortFn != nil {
+			// Convert to []interface{}
+			interfaceData := make([]interface{}, len(sorted))
+			for i, item := range sorted {
+				interfaceData[i] = item
+			}
+
+			// Call custom sort function
+			resultInterface := arraySortFn(interfaceData, sortContext)
+
+			// Convert back to []T
+			sorted = make([]T, len(resultInterface))
+			for i, item := range resultInterface {
+				if typed, ok := item.(T); ok {
+					sorted[i] = typed
 				}
-				if itemJ.Kind() == reflect.Ptr {
-					itemJ = itemJ.Elem()
-				}
+			}
+		} else {
+			// Fallback to default reflection-based sorting
+			sort.Slice(
+				sorted, func(i, j int) bool {
+					itemI := reflect.ValueOf(sorted[i])
+					itemJ := reflect.ValueOf(sorted[j])
 
-				fieldI := itemI.FieldByName(sortData.Column)
-				fieldJ := itemJ.FieldByName(sortData.Column)
+					if itemI.Kind() == reflect.Ptr {
+						itemI = itemI.Elem()
+					}
+					if itemJ.Kind() == reflect.Ptr {
+						itemJ = itemJ.Elem()
+					}
 
-				if !fieldI.IsValid() || !fieldJ.IsValid() {
-					return false
-				}
+					fieldI := itemI.FieldByName(sortData.Column)
+					fieldJ := itemJ.FieldByName(sortData.Column)
 
-				strI := fmt.Sprintf("%v", fieldI.Interface())
-				strJ := fmt.Sprintf("%v", fieldJ.Interface())
+					if !fieldI.IsValid() || !fieldJ.IsValid() {
+						return false
+					}
 
-				if sortData.Direction == enum.SORTASCENDING {
-					return strI < strJ
-				}
-				return strI > strJ
-			},
-		)
+					strI := fmt.Sprintf("%v", fieldI.Interface())
+					strJ := fmt.Sprintf("%v", fieldJ.Interface())
+
+					if sortData.Direction == enum.SORTASCENDING {
+						return strI < strJ
+					}
+					return strI > strJ
+				},
+			)
+		}
 
 		// Only apply first sort
 		break
