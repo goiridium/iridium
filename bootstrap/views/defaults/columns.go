@@ -27,4 +27,10 @@ func columnViews() {
 			return columns.NewBadgeColumn(*u).Component(), nil
 		},
 	)
+
+	bootstrap.RegisterNamedView[*components.ImageColumnInstance](
+		views.ImageColumn, func(u *components.ImageColumnInstance) (templ.Component, error) {
+			return columns.NewImageColumn(*u).Component(), nil
+		},
+	)
 }

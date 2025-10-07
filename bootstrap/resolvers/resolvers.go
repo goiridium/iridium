@@ -24,6 +24,7 @@ const (
 	BaseColumnResolver  = "table::resolver:base"
 	IconColumnResolver  = "table::resolver:icon"
 	BadgeColumnResolver = "table::resolver:base"
+	ImageColumnResolver = "table::resolver:image"
 
 	// Layout
 	GridResolver         = "layout::resolver:grid"
