@@ -26,6 +26,7 @@ templ (t *Table) TableContent() {
 							</th>
 						}
 						for _, column := range t.Schema.GetColumnList() {
+						    {column.GetSortable()}
 							<th class="cursor-pointer">
 								if column.GetSortable() {
 									<div class="flex items-center gap-1" @click={ "toggleSort('" + column.GetLabel() + "')" }>
