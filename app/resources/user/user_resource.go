@@ -153,7 +153,7 @@ func UserResourceTable() *UserTable {
 						)
 					},
 				),
-		)
+		).InfiniteScroll()
 }
 
 func userResourceForm() *UserForm {

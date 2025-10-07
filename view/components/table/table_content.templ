@@ -113,27 +113,29 @@ templ (t *Table) TableRowContent(row driver.ListQueryResultRow, index int) {
 }
 
 templ (t *Table) TableRow() {
+    {{
+        panelPath := helper.GetPanelPath(ctx)
+        rowUrl := panelPath + t.Schema.Slug
+    }}
 	for index, row := range t.Data.Rows {
 		if t.Schema.IsInfiniteScroll() && index == (t.Data.Limit - 1) {
 			<tr
 				x-init={ fmt.Sprintf(`
                     addRowId('%s');
                   
-                    $el.setAttribute('hx-get', '/admin/users/table/row' + getInfiniteScrollParams(%d));
+                    $el.setAttribute('hx-get', '%s/table/row' + getInfiniteScrollParams(%d));
                     $el.setAttribute('hx-trigger', 'intersect once');
                     $el.setAttribute('hx-swap', 'afterend');
                     $el.addEventListener('htmx:beforeRequest', () => loading = true);
                     $el.addEventListener('htmx:afterSwap', () => loading = false);
                     htmx.process($el);
 
-                `, row.ID, t.Data.Page + 1) }
+                `, row.ID, rowUrl,  t.Data.Page + 1) }
 			>
 				@t.TableRowContent(row, index)
 			</tr>
 		} else {
-			{{
-		panelPath := helper.GetPanelPath(ctx)
-			}}
+
 			<tr
 				hx-trigger="click"
 				hx-get={ panelPath + t.Schema.GetSlug() + "/" + row.ID + "/view" }
