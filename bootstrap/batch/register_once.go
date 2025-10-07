@@ -4,7 +4,6 @@ import (
 	"reflect"
 	"sync"
 
-	"github.com/iridiumgo/iridium/bootstrap/typed"
 	"github.com/iridiumgo/iridium/core/action"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components"
@@ -69,7 +68,6 @@ func RegisterUserType[T any]() {
 			field.RegisterBaseFormFieldLayoutResolvers[T]()
 			field.RegisterBaseFormField[T]()
 			field.RegisterBaseFieldResolver[T]()
-			typed.RegisterTableResolvers[T]()
 			form.RegisterFormResolver[T]()
 			action.RegisterActionResolvers[T]()
 
