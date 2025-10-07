@@ -55,12 +55,14 @@ func NewAppointmentResource() AppointmentResource {
 			),
 		).
 		Form(
-			*form.NewForm[Appointment]().Schema(
-				components.NewInputResolvable[Appointment]("ID"),
-				components.NewInputResolvable[Appointment]("NameStr").Rules(rules.In[Appointment]([]string{"Larry"})),
-				components.NewInputResolvable[Appointment]("City"),
-				components.NewInputResolvable[Appointment]("Location"),
-			),
+			*form.NewForm[Appointment]().
+				Driver(arrayDriver).
+				Schema(
+					components.NewInputResolvable[Appointment]("ID"),
+					components.NewInputResolvable[Appointment]("NameStr").Rules(rules.In[Appointment]([]string{"Larry"})),
+					components.NewInputResolvable[Appointment]("City"),
+					components.NewInputResolvable[Appointment]("Location"),
+				),
 		)
 	r.Pages(r.NewListPage(), r.NewViewPage(), r.NewCreatePage(), r.NewEditPage())
 	return r

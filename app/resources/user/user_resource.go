@@ -167,6 +167,7 @@ func userResourceForm() *UserForm {
 	)
 
 	return Form().
+		Driver(drivers.NewGormDriver[models.User](database.DB)).
 		FixedColumn(4).
 		Schema(
 			FormRange("range").Max(100).Min(0).Step(5),

@@ -10,8 +10,6 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/driver/database"
-	"github.com/iridiumgo/iridium/core/driver/drivers"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/form/options"
 	"github.com/iridiumgo/iridium/network/helpers"
@@ -21,7 +19,7 @@ func RegisterFormResolver[T any]() {
 	bootstrap.RegisterContextFactory[*FormResolvable[T], *iridiumContext.FormSubmitContext[T]](
 		resolvers.FormResolverFill,
 		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*iridiumContext.FormSubmitContext[T], error) {
-			model, err := driver.GetModelFromRequest(r, drivers.NewGormDriver[T](database.DB))
+			model, err := driver.GetModelFromRequest(r, v.FormDefinition.ModelDriver)
 			if err != nil {
 				return nil, err
 			}
@@ -31,7 +29,7 @@ func RegisterFormResolver[T any]() {
 	bootstrap.RegisterContextFactory[*FormResolvable[T], *iridiumContext.FormSubmitContext[T]](
 		resolvers.FormResolverLive,
 		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*iridiumContext.FormSubmitContext[T], error) {
-			model, err := driver.GetModelFromRequest(r, drivers.NewGormDriver[T](database.DB))
+			model, err := driver.GetModelFromRequest(r, v.FormDefinition.ModelDriver)
 			if err != nil {
 				return nil, err
 			}
@@ -41,7 +39,7 @@ func RegisterFormResolver[T any]() {
 	bootstrap.RegisterContextFactory[*FormResolvable[T], *iridiumContext.FormSubmitContext[T]](
 		resolvers.FormResolverAction,
 		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*iridiumContext.FormSubmitContext[T], error) {
-			model, err := driver.GetModelFromRequest(r, drivers.NewGormDriver[T](database.DB))
+			model, err := driver.GetModelFromRequest(r, v.FormDefinition.ModelDriver)
 			if err != nil {
 				return nil, err
 			}
