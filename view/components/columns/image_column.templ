@@ -15,6 +15,6 @@ func NewImageColumn(u components.ImageColumnInstance) *ImageColumn {
 
 templ (ic *ImageColumn) Component() {
     <td class="px-4 py-2 text-sm" { ic.AttributesMap... }>
-        hello
+        <img class="ir-image-column" data-image-circle src={ic.GetImagePath()} alt={ic.AltPathStr} />
     </td>
 }

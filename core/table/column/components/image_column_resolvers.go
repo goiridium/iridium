@@ -12,6 +12,8 @@ func RegisterImageColumnResolvers[T any]() {
 		func(ctx *context.ColumnContext, v *ImageColumnResolvable[T]) (*ImageColumnConcrete, error) {
 			return &ImageColumnConcrete{
 				ColumConcrete: *v.ColumnResolvable.Resolve(ctx),
+				PathStr:       v.PathStr.Get(ctx),
+				AltPathStr:    v.AltPathStr.Get(ctx),
 			}, nil
 		},
 	)
