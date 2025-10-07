@@ -93,6 +93,8 @@ func UserResourceTable() *UserTable {
 			),
 			components2.NewIconColumnResolvable[models.User]("Icon").
 				Icon(icons.Atom),
+			components2.NewBadgeColumnResolvable[models.User]("Email").
+				PrefixIcon(icons.Atom),
 		).
 		BulkActions(
 			RecordAction("Joe"),

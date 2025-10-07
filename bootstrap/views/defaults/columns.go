@@ -22,4 +22,9 @@ func columnViews() {
 		},
 	)
 
+	bootstrap.RegisterNamedView[*components.BadgeColumnInstance](
+		views.BadgeColumn, func(u *components.BadgeColumnInstance) (templ.Component, error) {
+			return columns.NewBadgeColumn(*u).Component(), nil
+		},
+	)
 }
