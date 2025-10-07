@@ -10,8 +10,9 @@ import (
 
 type ImageColumnConcrete struct {
 	column.ColumConcrete
-	PathStr    string
-	AltPathStr string
+	PathStr     string
+	AltPathStr  string
+	RoundedBool bool
 }
 
 func (i *ImageColumnConcrete) Component(value string) templ.Component {

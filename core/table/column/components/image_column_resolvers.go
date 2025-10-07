@@ -14,6 +14,7 @@ func RegisterImageColumnResolvers[T any]() {
 				ColumConcrete: *v.ColumnResolvable.Resolve(ctx),
 				PathStr:       v.PathStr.Get(ctx),
 				AltPathStr:    v.AltPathStr.Get(ctx),
+				RoundedBool:   v.RoundedBool.Get(ctx),
 			}, nil
 		},
 	)
