@@ -98,6 +98,7 @@ func UserResourceTable() *UserTable {
 				PrefixIcon(icons.Atom.Copy().SetStroke("#F0F0F0")).
 				Variant(config.BadgeDestructive),
 			components2.NewImageColumnResolvable[models.User]("Image").
+				Rounded().
 				Path("https://picsum.photos/200/300"),
 		).
 		BulkActions(
