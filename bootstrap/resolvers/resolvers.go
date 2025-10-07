@@ -22,6 +22,7 @@ const (
 	// Columns
 	TextColumnResolver = "table::resolver:text"
 	BaseColumnResolver = "table::resolver:base"
+	IconColumnResolver = "table::resolver:icon"
 
 	// Layout
 	GridResolver         = "layout::resolver:grid"

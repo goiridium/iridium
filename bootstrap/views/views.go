@@ -24,6 +24,7 @@ const (
 
 	// Columns
 	TextColumn = "table::view:column:text"
+	IconColumn = "table::view:column:icon"
 
 	// Widgets
 	StatWidget  = "widget::view:stat"

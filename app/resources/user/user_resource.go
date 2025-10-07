@@ -91,6 +91,8 @@ func UserResourceTable() *UserTable {
 					query.Order("name " + ctx.Value.String())
 				},
 			),
+			components2.NewIconColumnResolvable[models.User]("Icon").
+				Icon(icons.Atom),
 		).
 		BulkActions(
 			RecordAction("Joe"),

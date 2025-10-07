@@ -16,4 +16,10 @@ func columnViews() {
 		},
 	)
 
+	bootstrap.RegisterNamedView[*components.IconColumnInstance](
+		views.IconColumn, func(u *components.IconColumnInstance) (templ.Component, error) {
+			return columns.NewIconColumn(*u).Component(), nil
+		},
+	)
+
 }
