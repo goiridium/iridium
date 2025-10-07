@@ -73,9 +73,9 @@ func (r *BaseResource[T]) GetHeaderActions() []action.IResolvableAction { return
 func (r *BaseResource[T]) Table(table table.TableResolvable[T]) *BaseResource[T] {
 	if r.driver == nil {
 		logger.Assert("ModelDriver is not initialized for resource when creating table.")
-		if table.ModelDriver == nil {
-			table.ModelDriver = r.driver
-		}
+	}
+	if table.ModelDriver == nil {
+		table.ModelDriver = r.driver
 	}
 	r.table = table
 	r.table.ModelDriver = r.driver
@@ -85,9 +85,10 @@ func (r *BaseResource[T]) Table(table table.TableResolvable[T]) *BaseResource[T]
 func (r *BaseResource[T]) Form(form form.FormDefinition[T]) *BaseResource[T] {
 	if r.driver == nil {
 		logger.Assert("Model Driver is not initialized for resource when creating form.")
-		if form.ModelDriver == nil {
-			form.ModelDriver = r.driver
-		}
+
+	}
+	if form.ModelDriver == nil {
+		form.ModelDriver = r.driver
 	}
 	r.form = form
 	return r

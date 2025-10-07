@@ -56,7 +56,6 @@ func NewAppointmentResource() AppointmentResource {
 		).
 		Form(
 			*form.NewForm[Appointment]().
-				Driver(arrayDriver).
 				Schema(
 					components.NewInputResolvable[Appointment]("ID"),
 					components.NewInputResolvable[Appointment]("NameStr").Rules(rules.In[Appointment]([]string{"Larry"})),
