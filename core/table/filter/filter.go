@@ -4,6 +4,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/iridiumgo/iridium/core/field"
+	"github.com/iridiumgo/iridium/core/field/components"
 )
 
 type IFilters interface {
@@ -48,7 +49,7 @@ type UniversalFilter[T any] struct {
 
 func NewUniversalFilter[T any](name string) *UniversalFilter[T] {
 	return &UniversalFilter[T]{
-		Field:      field.NewTextInput(name),
+		Field:      components.NewInputConcrete(name),
 		DriverType: "all",
 	}
 }

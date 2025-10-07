@@ -6,7 +6,6 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/a-h/templ"
 	"gorm.io/gorm"
 
 	"github.com/iridiumgo/iridium-icons/icon/icons"

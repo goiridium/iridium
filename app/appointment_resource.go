@@ -4,10 +4,9 @@ import (
 	"fmt"
 
 	"github.com/iridiumgo/iridium-icons/icon/icons"
+
 	"github.com/iridiumgo/iridium/core/driver/drivers"
 	"github.com/iridiumgo/iridium/core/resource"
-	"github.com/iridiumgo/iridium/core/table"
-	"github.com/iridiumgo/iridium/view/components/columns"
 )
 
 type AppointmentResource resource.IResource[Appointment]
@@ -26,13 +25,13 @@ func NewAppointmentResource() AppointmentResource {
 	arrayDriver := drivers.NewArrayDriver[Appointment](appointments)
 	r := resource.NewResource[Appointment]("Appointments").
 		Driver(arrayDriver).
-		Icon(icons.Calendar).
-		Table(
-			*table.NewTable[Appointment]("appointments").Columns(
-				columns.NewTextColumn[Appointment]("ID").Searchable().Sortable(),
-				columns.NewTextColumn[Appointment]("NameStr"),
-			),
-		)
+		Icon(icons.Calendar)
+	// Table(
+	// 	*table.NewTable[Appointment]("appointments").Columns(
+	// 		columns.NewTextColumn[Appointment]("ID").Searchable().Sortable(),
+	// 		columns.NewTextColumn[Appointment]("NameStr"),
+	// 	),
+	// )
 	// Form(*form.NewForm[Appointment]().SchemaArr(
 	//	components.NewFormInput[Appointment]("ID"),
 	//	components.NewFormInput[Appointment]("NameStr").Rules(rules.In[Appointment]([]string{"Larry"})),

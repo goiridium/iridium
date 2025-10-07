@@ -98,7 +98,8 @@ templ (t *Table) TableRowContent(row driver.ListQueryResultRow, index int) {
 	}
 	for i, column := range t.Schema.GetColumnList() {
 		if i < len(row.Data) {
-			@column.Component(row.Data[i])
+			//@column.Component(row.Data[i])
+			@column.Component()
 		}
 	}
 	if len(t.Schema.GetActions()) > 0 {
