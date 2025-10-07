@@ -52,7 +52,7 @@ func NewAppointmentResource() AppointmentResource {
 
 					},
 				),
-			),
+			).InfiniteScroll(),
 		).
 		Form(
 			*form.NewForm[Appointment]().
