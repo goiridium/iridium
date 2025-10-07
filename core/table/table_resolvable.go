@@ -117,7 +117,7 @@ func (rt *TableResolvable[M]) Resolve(ctx *context.ColumnContext) *TableConcrete
 func (rt *TableResolvable[M]) resolveColumns(c *context.ColumnContext) *collections.OrderedMap[string, column.IColumn] {
 	var columns = collections.NewOrderedMap[string, column.IColumn]()
 	for _, pair := range rt.ColumnsMap.Items() {
-		if pair.Value.IsHidden(c) {
+		if pair.Value.IsHidden() {
 			continue
 		}
 		columns.Set(pair.Key, pair.Value.Resolve(c))

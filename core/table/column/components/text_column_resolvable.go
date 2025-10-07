@@ -64,6 +64,10 @@ func (tcr *TextColumnResolvable[T]) GetKey() string {
 	return tcr.Key
 }
 
+func (tcr *TextColumnResolvable[T]) IsHidden() bool {
+	return false
+}
+
 func (tcr *TextColumnResolvable[T]) Resolve(ctx *context.ColumnContext) column.IColumn {
 	return bootstrap.MustResolveConcreteWithContext[*TextColumnResolvable[T], *TextColumnConcrete, *context.ColumnContext](
 		ctx, resolvers.TextColumnResolver, tcr,

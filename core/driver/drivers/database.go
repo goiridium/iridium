@@ -89,23 +89,22 @@ func (d *GormDriver[T]) ListQuery(columns collections.OrderedMap[string, column.
 			fieldValue := modelValue.FieldByName(colName)
 			var strValue string
 
-			// if fieldValue.IsValid() && fieldValue.CanInterface() {
-			//	// Apply state callback if it exists for this column
-			//	if c, ok := columns.Get(colName); ok {
-			//		callback := c.GetProcessValue()
-			//		if callback != nil {
-			//			processedValue := callback(model, fieldValue.Interface(), *ctx)
-			//			strValue = fmt.Sprintf("%v", processedValue)
-			//		} else {
-			//			strValue = fmt.Sprintf("%v", fieldValue.Interface())
-			//		}
-			//	} else {
-			//		strValue = fmt.Sprintf("%v", fieldValue.Interface())
-			//	}
-			// } else {
-			//	strValue = ""
-			// }
-			strValue = fmt.Sprintf("%v", fieldValue.Interface())
+			if fieldValue.IsValid() && fieldValue.CanInterface() {
+				// Apply state callback if it exists for this column
+				if _, ok := columns.Get(colName); ok {
+					// callback := c.GetProcessValue()
+					// if callback != nil {
+					// 	processedValue := callback(model, fieldValue.Interface(), *ctx)
+					// 	strValue = fmt.Sprintf("%v", processedValue)
+					// } else {
+					strValue = fmt.Sprintf("%v", fieldValue.Interface())
+					// }
+				} else {
+					strValue = fmt.Sprintf("%v", fieldValue.Interface())
+				}
+			} else {
+				strValue = ""
+			}
 			rowData = append(rowData, strValue)
 		}
 
@@ -444,6 +443,18 @@ func (d *GormDriver[T]) GetDBFields() map[string]bool {
 		fields[name] = true
 	}
 	return fields
+}
+
+func (d *GormDriver[T]) SupportsFiltering() bool {
+	return true
+}
+
+func (d *GormDriver[T]) SupportsSorting() bool {
+	return true
+}
+
+func (d *GormDriver[T]) SupportsSearching() bool {
+	return true
 }
 
 // Handle the GORM driver
