@@ -32,6 +32,8 @@ func (tcr *IconColumnResolvable[T]) IconFn(fn func(ctx *context.ColumnContext) *
 	return tcr
 }
 
+// Inherited
+
 func (tcr *IconColumnResolvable[T]) Sortable() *IconColumnResolvable[T] {
 	util.SetFieldValue(&tcr.SortableBool, true)
 	return tcr

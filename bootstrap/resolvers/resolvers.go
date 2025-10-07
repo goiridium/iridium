@@ -20,9 +20,10 @@ const (
 	TableResolver = "table::resolver"
 
 	// Columns
-	TextColumnResolver = "table::resolver:text"
-	BaseColumnResolver = "table::resolver:base"
-	IconColumnResolver = "table::resolver:icon"
+	TextColumnResolver  = "table::resolver:text"
+	BaseColumnResolver  = "table::resolver:base"
+	IconColumnResolver  = "table::resolver:icon"
+	BadgeColumnResolver = "table::resolver:base"
 
 	// Layout
 	GridResolver         = "layout::resolver:grid"

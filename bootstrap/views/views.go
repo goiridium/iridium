@@ -23,8 +23,9 @@ const (
 	TableViewRow  = "table::view:row"
 
 	// Columns
-	TextColumn = "table::view:column:text"
-	IconColumn = "table::view:column:icon"
+	TextColumn  = "table::view:column:text"
+	IconColumn  = "table::view:column:icon"
+	BadgeColumn = "table::view:column:badge"
 
 	// Widgets
 	StatWidget  = "widget::view:stat"
