@@ -10,7 +10,8 @@ import (
 
 type ImageColumnConcrete struct {
 	column.ColumConcrete
-	PathStr string
+	PathStr    string
+	AltPathStr string
 }
 
 func (i *ImageColumnConcrete) Component(value string) templ.Component {

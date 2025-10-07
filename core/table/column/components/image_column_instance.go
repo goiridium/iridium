@@ -11,3 +11,10 @@ func NewImageColumnInstance(value string, columnDef *ImageColumnConcrete) *Image
 		ValueStr:            value,
 	}
 }
+
+func (i *ImageColumnInstance) GetImagePath() string {
+	if i.PathStr == "" {
+		return i.ValueStr
+	}
+	return i.PathStr
+}

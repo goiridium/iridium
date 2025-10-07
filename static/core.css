@@ -1291,6 +1291,16 @@
     }
 }
 
+/* Columns */
+/* Image Column */
+.ir-image-column {
+    @apply w-8 h-8;
+    &[data-image-circle] {
+        @apply rounded-full;
+    }
+}
+
+
 /* Menu Bar */
 @layer components {
     /* ================
