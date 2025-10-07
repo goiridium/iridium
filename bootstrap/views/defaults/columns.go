@@ -10,9 +10,9 @@ import (
 )
 
 func columnViews() {
-	bootstrap.RegisterNamedView[*components.TextColumnConcrete](
-		views.TextColumn, func(u *components.TextColumnConcrete) (templ.Component, error) {
-			return columns.NewConcreteTextColumn(*u).Component("check view def"), nil
+	bootstrap.RegisterNamedView[*components.TextColumnInstance](
+		views.TextColumn, func(u *components.TextColumnInstance) (templ.Component, error) {
+			return columns.NewConcreteTextColumn(*u).Component(), nil
 		},
 	)
 

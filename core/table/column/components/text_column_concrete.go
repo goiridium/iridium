@@ -12,6 +12,11 @@ type TextColumnConcrete struct {
 	column.ColumConcrete
 }
 
-func (t *TextColumnConcrete) Component() templ.Component {
-	return bootstrap.MustResolveTypedView(views.TextColumn, t)
+func (t *TextColumnConcrete) Component(value string) templ.Component {
+	return bootstrap.MustResolveTypedView(
+		views.TextColumn, &TextColumnInstance{
+			TextColumnConcrete: *t,
+			ValueStr:           value,
+		},
+	)
 }
