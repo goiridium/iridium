@@ -8,6 +8,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/table/column"
+	"github.com/iridiumgo/iridium/core/table/column/components/config"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
@@ -15,6 +16,8 @@ type BadgeColumnResolvable[T any] struct {
 	column.ColumnResolvable[T]
 	PrefixIconObj  util.Resolvable[*context.ColumnContext, *icon.Icon]
 	PostfixIconObj util.Resolvable[*context.ColumnContext, *icon.Icon]
+	VariantStr     util.Resolvable[*context.ColumnContext, config.BadgeVariant]
+	CustomColorStr util.Resolvable[*context.ColumnContext, string]
 }
 
 func NewBadgeColumnResolvable[T any](name string) *BadgeColumnResolvable[T] {
@@ -42,6 +45,28 @@ func (bcr *BadgeColumnResolvable[T]) PostfixIcon(i *icon.Icon) *BadgeColumnResol
 
 func (bcr *BadgeColumnResolvable[T]) PostfixIconFn(fn func(ctx *context.ColumnContext) *icon.Icon) *BadgeColumnResolvable[T] {
 	util.SetFieldValue(&bcr.PostfixIconObj, fn)
+	return bcr
+}
+
+func (bcr *BadgeColumnResolvable[T]) Variant(variant config.BadgeVariant) *BadgeColumnResolvable[T] {
+	util.SetFieldValue(&bcr.VariantStr, variant)
+	return bcr
+}
+
+func (bcr *BadgeColumnResolvable[T]) VariantFn(fn func(ctx *context.ColumnContext) config.BadgeVariant) *BadgeColumnResolvable[T] {
+	util.SetFieldValue(&bcr.VariantStr, fn)
+	return bcr
+}
+
+// CustomColor allows full CSS customization
+// Example: "background-color: #ff0000; color: white; border-color: #cc0000;"
+func (bcr *BadgeColumnResolvable[T]) CustomColor(style string) *BadgeColumnResolvable[T] {
+	util.SetFieldValue(&bcr.CustomColorStr, style)
+	return bcr
+}
+
+func (bcr *BadgeColumnResolvable[T]) CustomColorFn(fn func(ctx *context.ColumnContext) string) *BadgeColumnResolvable[T] {
+	util.SetFieldValue(&bcr.CustomColorStr, fn)
 	return bcr
 }
 

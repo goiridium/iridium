@@ -14,6 +14,8 @@ func RegisterBadgeColumnResolvers[T any]() {
 				ColumConcrete:  *v.ColumnResolvable.Resolve(ctx),
 				PrefixIconObj:  v.PrefixIconObj.Get(ctx),
 				PostfixIconObj: v.PostfixIconObj.Get(ctx),
+				VariantStr:     v.VariantStr.Get(ctx),
+				CustomColorStr: v.CustomColorStr.Get(ctx),
 			}, nil
 		},
 	)
