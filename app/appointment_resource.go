@@ -9,8 +9,11 @@ import (
 	"github.com/iridiumgo/iridium/app/models"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver/drivers"
+	"github.com/iridiumgo/iridium/core/field/components"
+	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/resource"
+	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/table"
 	components2 "github.com/iridiumgo/iridium/core/table/column/components"
 )
@@ -36,12 +39,13 @@ func NewAppointmentResource() AppointmentResource {
 			*table.NewTable[Appointment]("appointments").Columns(
 				components2.NewTextColumnResolvable[models.User]("ID").
 					Sortable().
-					Searchable().ArraySortQuery(
-					func(items []models.User, ctx *context.ColumnSortQueryContext) []models.User {
-						logger.Debug("In here!")
-						return items[:10]
-					},
-				),
+					Searchable().
+					ArraySortQuery(
+						func(items []models.User, ctx *context.ColumnSortQueryContext) []models.User {
+							logger.Debug("In here!")
+							return items[:10]
+						},
+					),
 				components2.NewTextColumnResolvable[models.User]("Name").
 					Searchable().GormSearchQuery(
 					func(query *gorm.DB, ctx *context.ColumnSearchQueryContext) {
@@ -49,13 +53,15 @@ func NewAppointmentResource() AppointmentResource {
 					},
 				),
 			),
+		).
+		Form(
+			*form.NewForm[Appointment]().Schema(
+				components.NewInputResolvable[Appointment]("ID"),
+				components.NewInputResolvable[Appointment]("NameStr").Rules(rules.In[Appointment]([]string{"Larry"})),
+				components.NewInputResolvable[Appointment]("City"),
+				components.NewInputResolvable[Appointment]("Location"),
+			),
 		)
-	// Form(*form.NewForm[Appointment]().SchemaArr(
-	//	components.NewFormInput[Appointment]("ID"),
-	//	components.NewFormInput[Appointment]("NameStr").Rules(rules.In[Appointment]([]string{"Larry"})),
-	//	components.NewFormInput[Appointment]("City"),
-	//	components.NewFormInput[Appointment]("Location"),
-	// ))
 	r.Pages(r.NewListPage(), r.NewViewPage(), r.NewCreatePage(), r.NewEditPage())
 	return r
 }
