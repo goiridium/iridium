@@ -31,7 +31,7 @@ func RegisterTableResolvers[T any]() {
 		func(ctx *iridiumContext.ColumnContext, v coreTable.TableResolvable[T]) (coreTable.TableInstance, error) {
 			concreteTable := *v.Resolve(ctx)
 			if v.ModelDriver == nil {
-				logger.Error("ModelDriver not set for table. Aborting render...")
+				logger.Assert("ModelDriver not set for table. Aborting render...")
 				return coreTable.TableInstance{}, nil
 			}
 			data, err := v.ModelDriver.ListQuery(*concreteTable.ColumnsMap, *v.FiltersMap, ctx)

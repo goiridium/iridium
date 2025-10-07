@@ -9,6 +9,7 @@ import (
 	"github.com/iridiumgo/iridium/app/models"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver/drivers"
+	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/resource"
 	"github.com/iridiumgo/iridium/core/table"
 	components2 "github.com/iridiumgo/iridium/core/table/column/components"
@@ -34,9 +35,11 @@ func NewAppointmentResource() AppointmentResource {
 		Table(
 			*table.NewTable[Appointment]("appointments").Columns(
 				components2.NewTextColumnResolvable[models.User]("ID").
-					Searchable().GormSearchQuery(
-					func(query *gorm.DB, ctx *context.ColumnSearchQueryContext) {
-
+					Sortable().
+					Searchable().ArraySortQuery(
+					func(items []models.User, ctx *context.ColumnSortQueryContext) []models.User {
+						logger.Debug("In here!")
+						return make([]models.User, 0)
 					},
 				),
 				components2.NewTextColumnResolvable[models.User]("Name").

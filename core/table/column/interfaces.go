@@ -24,12 +24,3 @@ type IColumn interface {
 	GetApiSearchQuery() func(params map[string]string, ctx *context.ColumnSearchQueryContext)
 	GetApiSortQuery() func(params map[string]string, ctx *context.ColumnSortQueryContext)
 }
-
-// Legacy methods for backwards compatibility
-func (bc *ColumConcrete) GetSearchQuery() func(query *gorm.DB, ctx *context.ColumnSearchQueryContext) {
-	return bc.GetGormSearchQuery()
-}
-
-func (bc *ColumConcrete) GetSortQuery() func(query *gorm.DB, ctx *context.ColumnSortQueryContext) {
-	return bc.GetGormSortQuery()
-}

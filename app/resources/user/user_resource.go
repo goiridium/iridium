@@ -84,9 +84,11 @@ func UserResourceTable() *UserTable {
 	return Table("users").
 		Columns(
 			components2.NewTextColumnResolvable[models.User]("Name").
-				Searchable().GormSearchQuery(
-				func(query *gorm.DB, ctx *context.ColumnSearchQueryContext) {
-
+				Sortable().
+				Searchable().GormSortQuery(
+				func(query *gorm.DB, ctx *context.ColumnSortQueryContext) {
+					logger.Warn("In here!")
+					query.Order("name " + ctx.Value.String())
 				},
 			),
 		).
