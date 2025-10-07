@@ -83,7 +83,7 @@ func NewUserResource() UserResource {
 func UserResourceTable() *UserTable {
 	return Table("users").
 		Columns(
-			components2.NewTextColumnResolvable[models.User]("name").
+			components2.NewTextColumnResolvable[models.User]("Name").
 				Searchable().GormSearchQuery(
 				func(query *gorm.DB, ctx *context.ColumnSearchQueryContext) {
 

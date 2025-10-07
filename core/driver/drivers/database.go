@@ -13,6 +13,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/enum"
+	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/table/column"
 	"github.com/iridiumgo/iridium/core/table/filter"
 	"github.com/iridiumgo/iridium/core/util"
@@ -111,6 +112,7 @@ func (d *GormDriver[T]) ListQuery(columns collections.OrderedMap[string, column.
 		queryResult.Rows = append(queryResult.Rows, driver.ListQueryResultRow{ID: rowID, Data: rowData})
 	}
 
+	logger.Debug("%v", queryResult)
 	return queryResult, nil
 }
 
