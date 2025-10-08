@@ -4,12 +4,12 @@ import (
 	"github.com/iridiumgo/iridium/core/widget/table"
 )
 
-type TableWidget struct {
-	table.TableWidgetInstance
+type TableWidget[T any] struct {
+	table.TableWidgetInstance[T]
 }
 
-func NewTableWidget(u table.TableWidgetInstance) *TableWidget {
-	return &TableWidget{
+func NewTableWidget[T any](u table.TableWidgetInstance[T]) *TableWidget[T] {
+	return &TableWidget[T]{
 		TableWidgetInstance: u,
 	}
 }

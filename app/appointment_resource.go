@@ -4,18 +4,12 @@ import (
 	"fmt"
 
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"gorm.io/gorm"
 
-	"github.com/iridiumgo/iridium/app/models"
-	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver/drivers"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/form"
-	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/resource"
 	"github.com/iridiumgo/iridium/core/rules"
-	"github.com/iridiumgo/iridium/core/table"
-	components2 "github.com/iridiumgo/iridium/core/table/column/components"
 )
 
 type AppointmentResource resource.IResource[Appointment]
@@ -35,25 +29,25 @@ func NewAppointmentResource() AppointmentResource {
 	r := resource.NewResource[Appointment]("Appointments").
 		Driver(arrayDriver).
 		Icon(icons.Calendar).
-		Table(
-			*table.NewTable[Appointment]("appointments").Columns(
-				components2.NewTextColumnResolvable[models.User]("ID").
-					Sortable().
-					Searchable().
-					ArraySortQuery(
-						func(items []models.User, ctx *context.ColumnSortQueryContext) []models.User {
-							logger.Debug("In here!")
-							return items[:10]
-						},
-					),
-				components2.NewTextColumnResolvable[models.User]("Name").
-					Searchable().GormSearchQuery(
-					func(query *gorm.DB, ctx *context.ColumnSearchQueryContext) {
-
-					},
-				),
-			).InfiniteScroll(),
-		).
+		// Table(
+		// 	*table.NewTable[Appointment]("appointments").Columns(
+		// 		components2.NewTextColumnResolvable[models.User]("ID").
+		// 			Sortable().
+		// 			Searchable().
+		// 			ArraySortQuery(
+		// 				func(items []models.User, ctx *context.ColumnSortQueryContext) []models.User {
+		// 					logger.Debug("In here!")
+		// 					return items[:10]
+		// 				},
+		// 			),
+		// 		components2.NewTextColumnResolvable[models.User]("Name").
+		// 			Searchable().GormSearchQuery(
+		// 			func(query *gorm.DB, ctx *context.ColumnSearchQueryContext) {
+		//
+		// 			},
+		// 		),
+		// 	).InfiniteScroll(),
+		// ).
 		Form(
 			*form.NewForm[Appointment]().
 				Schema(

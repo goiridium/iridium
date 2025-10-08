@@ -8,6 +8,8 @@ import (
 	"github.com/a-h/templ"
 	"gorm.io/gorm"
 
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/context"
 )
 
@@ -136,4 +138,12 @@ func (bc *ColumConcrete[T]) GetApiSearchQuery() func(params map[string]string, c
 
 func (bc *ColumConcrete[T]) GetApiSortQuery() func(params map[string]string, ctx *context.ColumnSortQueryContext) {
 	return bc.ApiSortQueryFn
+}
+
+// Resolver
+
+func (bc *ColumConcrete[T]) Resolve(ctx *context.TableCellContext[T]) *ColumnInstance[T] {
+	return bootstrap.MustResolveConcreteWithContext[*ColumConcrete[T], *ColumnInstance[T], *context.TableCellContext[T]](
+		ctx, resolvers.BaseColumnResolver, bc,
+	)
 }

@@ -73,7 +73,7 @@ func (fp *TablePageResolvable[T]) RegisterRoutes(mux wrapper.IMux) {
 	networkTable.RegisterRoutes[T](fp.Table, mux)
 	mux.HandleFunc(
 		fp.Slug, func(w http.ResponseWriter, r *http.Request) {
-			comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*TablePageResolvable[T], *TablePageInstance, *context.PanelPageContext](
+			comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*TablePageResolvable[T], *TablePageInstance[T], *context.PanelPageContext](
 				w, r, resolvers.TablePageResolver, views.PagePanelTable, fp,
 			)
 			if err != nil {

@@ -15,7 +15,7 @@ import "github.com/iridiumgo/iridium-icons/icon/icons"
 import "github.com/iridiumgo/iridium/core/context/helper"
 import "github.com/iridiumgo/iridium/core/field/components"
 
-func (t *Table) TableContent() templ.Component {
+func (t *Table[T]) TableContent() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -247,7 +247,7 @@ func (t *Table) TableContent() templ.Component {
 	})
 }
 
-func (t *Table) getTableStyles() string {
+func (t *Table[T]) getTableStyles() string {
 	if t.Schema.IsInfiniteScroll() {
 		return "flex flex-col h-[calc(70vh-200px)]"
 	} else {
@@ -255,7 +255,7 @@ func (t *Table) getTableStyles() string {
 	}
 }
 
-func (t *Table) TableRowContent(row driver.ListQueryResultRow, index int) templ.Component {
+func (t *Table[T]) TableRowContent(row driver.ListQueryResultRow[T], index int) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -297,9 +297,9 @@ func (t *Table) TableRowContent(row driver.ListQueryResultRow, index int) templ.
 				return templ_7745c5c3_Err
 			}
 		}
-		for i, column := range t.Schema.GetColumnList() {
+		for i, column := range row.ColumnInstances {
 			if i < len(row.Data) {
-				templ_7745c5c3_Err = column.Component(row.Data[i]).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = column.Component().Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -325,7 +325,7 @@ func (t *Table) TableRowContent(row driver.ListQueryResultRow, index int) templ.
 	})
 }
 
-func (t *Table) TableRow() templ.Component {
+func (t *Table[T]) TableRow() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {

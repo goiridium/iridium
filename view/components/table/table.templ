@@ -3,7 +3,7 @@ package table
 import "github.com/iridiumgo/iridium/core/field/components"
 import "github.com/iridiumgo/iridium-icons/icon/icons"
 
-templ (t *Table) Component() {
+templ (t *Table[T]) Component() {
     <div class="card">
         <div
             id="table"
