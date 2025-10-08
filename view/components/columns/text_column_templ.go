@@ -10,17 +10,17 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import "github.com/iridiumgo/iridium/core/table/column/components"
 
-type TextColumn struct {
-	components.TextColumnInstance
+type TextColumn[T any] struct {
+	components.TextColumnInstance[T]
 }
 
-func NewConcreteTextColumn(u components.TextColumnInstance) *TextColumn {
-	return &TextColumn{
+func NewConcreteTextColumn[T any](u components.TextColumnInstance[T]) *TextColumn[T] {
+	return &TextColumn[T]{
 		TextColumnInstance: u,
 	}
 }
 
-func (tc *TextColumn) Component() templ.Component {
+func (tc *TextColumn[T]) Component() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {

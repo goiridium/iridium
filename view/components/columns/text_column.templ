@@ -2,18 +2,18 @@ package columns
 
 import "github.com/iridiumgo/iridium/core/table/column/components"
 
-type TextColumn struct {
-	components.TextColumnInstance
+type TextColumn[T any] struct {
+	components.TextColumnInstance[T]
 }
 
-func NewConcreteTextColumn(u components.TextColumnInstance) *TextColumn {
-	return &TextColumn{
+func NewConcreteTextColumn[T any](u components.TextColumnInstance[T]) *TextColumn[T] {
+	return &TextColumn[T]{
 		TextColumnInstance: u,
 	}
 }
 
 
-templ (tc *TextColumn) Component() {
+templ (tc *TextColumn[T]) Component() {
 	<td class="px-4 py-2 text-sm" { tc.AttributesMap... }>
 		{ tc.ValueStr }
 	</td>
