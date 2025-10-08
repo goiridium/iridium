@@ -49,7 +49,7 @@ func NewArrayDriver[T any](data []T) *ArrayDriver[T] {
 	}
 }
 
-func (d *ArrayDriver[T]) ListQuery(columns collections.OrderedMap[string, column.IColumn], filters collections.OrderedMap[string, filter.IFilters], ctx *context.ColumnContext) (*driver.ListQueryResult, error) {
+func (d *ArrayDriver[T]) ListQuery(columns collections.OrderedMap[string, column.IColumnConcrete[T]], filters collections.OrderedMap[string, filter.IFilters], ctx *context.ColumnContext) (*driver.ListQueryResult[T], error) {
 	rawColumns, idColumnExists := d.getRawColumns(columns.Values())
 
 	// Start with all data
@@ -69,9 +69,9 @@ func (d *ArrayDriver[T]) ListQuery(columns collections.OrderedMap[string, column
 	// Apply pagination
 	paginatedData := d.applyPagination(filteredData, ctx)
 
-	result := &driver.ListQueryResult{
+	result := &driver.ListQueryResult[T]{
 		Columns: rawColumns,
-		Rows:    make([]driver.ListQueryResultRow, 0),
+		Rows:    make([]driver.ListQueryResultRow[T], 0),
 		Count:   int64(totalCount),
 		Page:    int64(ctx.TableRequest.Page),
 		Limit:   ctx.TableRequest.PerPage,
@@ -268,7 +268,7 @@ func (d *ArrayDriver[T]) SupportsSorting() bool {
 }
 
 // Helper methods
-func (d *ArrayDriver[T]) getRawColumns(columns []column.IColumn) ([]string, bool) {
+func (d *ArrayDriver[T]) getRawColumns(columns []column.IColumnConcrete[T]) ([]string, bool) {
 	var rawColumns []string
 	idColumnExists := false
 	for _, c := range columns {
@@ -345,7 +345,7 @@ func (d *ArrayDriver[T]) applyFilters(data []T, filters collections.OrderedMap[s
 	return filtered
 }
 
-func (d *ArrayDriver[T]) applySearch(data []T, columns collections.OrderedMap[string, column.IColumn], ctx *context.ColumnContext) []T {
+func (d *ArrayDriver[T]) applySearch(data []T, columns collections.OrderedMap[string, column.IColumnConcrete[T]], ctx *context.ColumnContext) []T {
 	if ctx.TableRequest.Search == "" {
 		return data
 	}
@@ -369,7 +369,7 @@ func (d *ArrayDriver[T]) applySearch(data []T, columns collections.OrderedMap[st
 			// Try to use column's custom array search query
 			if arraySearchFn := col.GetArraySearchQuery(); arraySearchFn != nil {
 				// Convert single item to slice, call custom function
-				result := arraySearchFn([]interface{}{item}, searchContext)
+				result := arraySearchFn([]T{item}, searchContext)
 				if len(result) > 0 {
 					matchesSearch = true
 					break
@@ -401,7 +401,7 @@ func (d *ArrayDriver[T]) applySearch(data []T, columns collections.OrderedMap[st
 	return filtered
 }
 
-func (d *ArrayDriver[T]) applySorting(data []T, columns collections.OrderedMap[string, column.IColumn], ctx *context.ColumnContext) []T {
+func (d *ArrayDriver[T]) applySorting(data []T, columns collections.OrderedMap[string, column.IColumnConcrete[T]], ctx *context.ColumnContext) []T {
 	if len(ctx.TableRequest.Sort) == 0 {
 		return data
 	}
@@ -428,22 +428,9 @@ func (d *ArrayDriver[T]) applySorting(data []T, columns collections.OrderedMap[s
 
 		// Try to use column's custom array sort query
 		if arraySortFn := col.GetArraySortQuery(); arraySortFn != nil {
-			// Convert to []interface{}
-			interfaceData := make([]interface{}, len(sorted))
-			for i, item := range sorted {
-				interfaceData[i] = item
-			}
-
 			// Call custom sort function
-			resultInterface := arraySortFn(interfaceData, sortContext)
+			sorted = arraySortFn(sorted, sortContext)
 
-			// Convert back to []T
-			sorted = make([]T, len(resultInterface))
-			for i, item := range resultInterface {
-				if typed, ok := item.(T); ok {
-					sorted[i] = typed
-				}
-			}
 		} else {
 			// Fallback to default reflection-based sorting
 			sort.Slice(
@@ -499,7 +486,7 @@ func (d *ArrayDriver[T]) applyPagination(data []T, ctx *context.ColumnContext) [
 	return data[offset:end]
 }
 
-func (d *ArrayDriver[T]) convertToRow(item T, rawColumns []string, idColumnExists bool) driver.ListQueryResultRow {
+func (d *ArrayDriver[T]) convertToRow(item T, rawColumns []string, idColumnExists bool) driver.ListQueryResultRow[T] {
 	itemValue := reflect.ValueOf(item)
 	if itemValue.Kind() == reflect.Ptr {
 		itemValue = itemValue.Elem()
@@ -536,7 +523,7 @@ func (d *ArrayDriver[T]) convertToRow(item T, rawColumns []string, idColumnExist
 		rowData = append(rowData, strValue)
 	}
 
-	return driver.ListQueryResultRow{
+	return driver.ListQueryResultRow[T]{
 		ID:   rowID,
 		Data: rowData,
 	}

@@ -12,7 +12,7 @@ type TextColumnConcrete[T any] struct {
 }
 
 func (tcc *TextColumnConcrete[T]) Resolve(ctx *context.TableCellContext[T]) column.IColumnInstance[T] {
-	return bootstrap.MustResolveConcreteWithContext[*TextColumnConcrete[T], *TextColumnInstance, *context.TableCellContext[T]](
+	return bootstrap.MustResolveConcreteWithContext[*TextColumnConcrete[T], *TextColumnInstance[T], *context.TableCellContext[T]](
 		ctx, resolvers.TextColumnResolver, tcc,
 	)
 }

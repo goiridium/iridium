@@ -28,7 +28,7 @@ func NewApiDriver[T any](baseURL string) *ApiDriver[T] {
 	}
 }
 
-func (d *ApiDriver[T]) ListQuery(columns collections.OrderedMap[string, column.IColumn], filters collections.OrderedMap[string, filter.IFilters], ctx *context.ColumnContext) (*driver.ListQueryResult, error) {
+func (d *ApiDriver[T]) ListQuery(columns collections.OrderedMap[string, column.IColumnConcrete[T]], filters collections.OrderedMap[string, filter.IFilters], ctx *context.ColumnContext) (*driver.ListQueryResult[T], error) {
 	// Build query parameters
 	params := url.Values{}
 	params.Set("page", strconv.Itoa(ctx.TableRequest.Page))
@@ -79,7 +79,7 @@ func (d *ApiDriver[T]) ListQuery(columns collections.OrderedMap[string, column.I
 	defer resp.Body.Close()
 
 	// Parse response
-	var result driver.ListQueryResult
+	var result driver.ListQueryResult[T]
 	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
 		return nil, err
 	}
