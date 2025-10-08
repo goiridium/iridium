@@ -68,7 +68,7 @@ func (tcr *TextColumnResolvable[T]) IsHidden() bool {
 	return false
 }
 
-func (tcr *TextColumnResolvable[T]) Resolve(ctx *context.ColumnContext) column.IColumn {
+func (tcr *TextColumnResolvable[T]) Resolve(ctx *context.ColumnContext) column.IColumn[T] {
 	return bootstrap.MustResolveConcreteWithContext[*TextColumnResolvable[T], *TextColumnConcrete, *context.ColumnContext](
 		ctx, resolvers.TextColumnResolver, tcr,
 	)

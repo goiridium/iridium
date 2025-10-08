@@ -7,20 +7,25 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 )
 
-type IColumn interface {
+type IColumnInstance[T any] interface {
+	IColumn[T]
+	Component() templ.Component
+}
+
+type IColumn[T any] interface {
 	GetKey() string
 	GetLabel() string
 	GetSortable() bool
 	GetSearchable() bool
 	GetWidth() string
 	GetAttributes() templ.Attributes
-	Component(value string) templ.Component
+	Resolve(ctx *context.TableCellContext[T]) IColumnInstance[T]
 
 	// Query methods - returns nil if not supported
 	GetGormSearchQuery() func(query *gorm.DB, ctx *context.ColumnSearchQueryContext)
 	GetGormSortQuery() func(query *gorm.DB, ctx *context.ColumnSortQueryContext)
-	GetArraySearchQuery() func(items []interface{}, ctx *context.ColumnSearchQueryContext) []interface{}
-	GetArraySortQuery() func(items []interface{}, ctx *context.ColumnSortQueryContext) []interface{}
+	GetArraySearchQuery() func(items []T, ctx *context.ColumnSearchQueryContext) []T
+	GetArraySortQuery() func(items []T, ctx *context.ColumnSortQueryContext) []T
 	GetApiSearchQuery() func(params map[string]string, ctx *context.ColumnSearchQueryContext)
 	GetApiSortQuery() func(params map[string]string, ctx *context.ColumnSortQueryContext)
 }

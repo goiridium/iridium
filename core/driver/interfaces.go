@@ -60,15 +60,16 @@ type FieldDefinition struct {
 	DefaultValue interface{}
 }
 
-type ListQueryResult struct {
+type ListQueryResult[T any] struct {
 	Columns []string
-	Rows    []ListQueryResultRow
+	Rows    []ListQueryResultRow[T]
 	Count   int64
 	Page    int64
 	Limit   int
 }
 
-type ListQueryResultRow struct {
-	ID   string
-	Data []string
+type ListQueryResultRow[T any] struct {
+	ID              string
+	Data            []string
+	ColumnInstances []column.IColumnInstance[T]
 }
