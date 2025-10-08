@@ -12,9 +12,9 @@ import (
 
 type ImageColumnResolvable[T any] struct {
 	column.ColumnResolvable[T]
-	PathStr     util.Resolvable[*context.ColumnContext, string]
-	AltPathStr  util.Resolvable[*context.ColumnContext, string]
-	RoundedBool util.Resolvable[*context.ColumnContext, bool]
+	PathStr     util.Resolvable[*context.TableCellContext[T], string]
+	AltPathStr  util.Resolvable[*context.TableCellContext[T], string]
+	RoundedBool util.Resolvable[*context.TableCellContext[T], bool]
 }
 
 func NewImageColumnResolvable[T any](name string) *ImageColumnResolvable[T] {
@@ -30,7 +30,7 @@ func (icr *ImageColumnResolvable[T]) Path(path string) *ImageColumnResolvable[T]
 	return icr
 }
 
-func (icr *ImageColumnResolvable[T]) PathFn(fn func(ctx *context.ColumnContext) string) *ImageColumnResolvable[T] {
+func (icr *ImageColumnResolvable[T]) PathFn(fn func(ctx *context.TableCellContext[T]) string) *ImageColumnResolvable[T] {
 	util.SetFieldValue(&icr.PathStr, fn)
 	return icr
 }
@@ -40,7 +40,7 @@ func (icr *ImageColumnResolvable[T]) AltPath(path string) *ImageColumnResolvable
 	return icr
 }
 
-func (icr *ImageColumnResolvable[T]) AltPathFn(fn func(ctx *context.ColumnContext) string) *ImageColumnResolvable[T] {
+func (icr *ImageColumnResolvable[T]) AltPathFn(fn func(ctx *context.TableCellContext[T]) string) *ImageColumnResolvable[T] {
 	util.SetFieldValue(&icr.AltPathStr, fn)
 	return icr
 }
@@ -50,7 +50,7 @@ func (icr *ImageColumnResolvable[T]) Rounded() *ImageColumnResolvable[T] {
 	return icr
 }
 
-func (icr *ImageColumnResolvable[T]) RoundedFn(fn func(ctx *context.ColumnContext) bool) *ImageColumnResolvable[T] {
+func (icr *ImageColumnResolvable[T]) RoundedFn(fn func(ctx *context.TableCellContext[T]) bool) *ImageColumnResolvable[T] {
 	util.SetFieldValue(&icr.RoundedBool, fn)
 	return icr
 }

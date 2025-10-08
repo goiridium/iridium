@@ -99,7 +99,11 @@ func UserResourceTable() *UserTable {
 				Variant(config.BadgeDestructive),
 			components2.NewImageColumnResolvable[models.User]("Image").
 				Rounded().
-				Path("https://picsum.photos/200/300"),
+				PathFn(
+					func(ctx *context.TableCellContext[models.User]) string {
+						return "https://picsum.photos/200/300"
+					},
+				),
 		).
 		BulkActions(
 			RecordAction("Joe"),
