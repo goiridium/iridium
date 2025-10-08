@@ -92,18 +92,18 @@ func UserResourceTable() *UserTable {
 					query.Order("name " + ctx.Value.String())
 				},
 			),
-			components2.NewIconColumnResolvable[models.User]("Icon").
-				Icon(icons.Atom),
-			components2.NewBadgeColumnResolvable[models.User]("Email").
-				PrefixIcon(icons.Atom.Copy().SetStroke("#F0F0F0")).
-				Variant(config.BadgeDestructive),
-			components2.NewImageColumnResolvable[models.User]("Image").
-				Rounded().
-				PathFn(
-					func(ctx *context.TableCellContext[models.User]) string {
-						return "https://picsum.photos/200/300"
-					},
-				),
+			// components2.NewIconColumnResolvable[models.User]("Icon").
+			// 	Icon(icons.Atom),
+			// components2.NewBadgeColumnResolvable[models.User]("Email").
+			// 	PrefixIcon(icons.Atom.Copy().SetStroke("#F0F0F0")).
+			// 	Variant(config.BadgeDestructive),
+			// components2.NewImageColumnResolvable[models.User]("Image").
+			// 	Rounded().
+			// 	PathFn(
+			// 		func(ctx *context.TableCellContext[models.User]) string {
+			// 			return "https://picsum.photos/200/300"
+			// 		},
+			// 	),
 		).
 		BulkActions(
 			RecordAction("Joe"),

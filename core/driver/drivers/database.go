@@ -9,6 +9,8 @@ import (
 
 	"gorm.io/gorm"
 
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
@@ -42,9 +44,9 @@ func (d *GormDriver[T]) ListQuery(columns collections.OrderedMap[string, column.
 	}
 
 	// Prepare the final result structure
-	queryResult := &driver.ListQueryResult{
+	queryResult := &driver.ListQueryResult[T]{
 		Columns: rawColumns,
-		Rows:    make([]driver.ListQueryResultRow, 0),
+		Rows:    make([]driver.ListQueryResultRow[T], 0),
 		Count:   queryBuilderResult.Count,
 		Page:    int64(ctx.TableRequest.Page),
 		Limit:   perPage,
@@ -82,6 +84,7 @@ func (d *GormDriver[T]) ListQuery(columns collections.OrderedMap[string, column.
 		}
 
 		// Get data for other columns in the order they were queried
+		var columnInstances = make([]column.IColumnInstance, 0)
 		for _, colName := range rawColumns {
 			if colName == "ID" && !idColumnExists {
 				continue
@@ -107,9 +110,27 @@ func (d *GormDriver[T]) ListQuery(columns collections.OrderedMap[string, column.
 				strValue = ""
 			}
 			rowData = append(rowData, strValue)
+
+			// Resolve the column instance
+			currentConcreteColumn, _ := columns.Get(colName)
+			tableCellContext := &context.TableCellContext[T]{
+				ColumnContext: *ctx,
+				Value:         strValue,
+				Model:         model,
+			}
+			columnInstances = append(
+				columnInstances,
+				currentConcreteColumn.Resolve(tableCellContext),
+			)
 		}
 
-		queryResult.Rows = append(queryResult.Rows, driver.ListQueryResultRow{ID: rowID, Data: rowData})
+		queryResult.Rows = append(
+			queryResult.Rows, driver.ListQueryResultRow[T]{
+				ID:              rowID,
+				Data:            rowData,
+				ColumnInstances: columnInstances,
+			},
+		)
 	}
 
 	logger.Debug("%v", queryResult)
