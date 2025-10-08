@@ -3,6 +3,7 @@ package defaults
 import (
 	"github.com/a-h/templ"
 
+	"github.com/iridiumgo/iridium/app/models"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/table"
@@ -10,18 +11,19 @@ import (
 )
 
 func tableViews() {
+	type T models.User
 	bootstrap.RegisterNamedView(
-		views.TableViewBase, func(v table.TableInstance) (templ.Component, error) {
+		views.TableViewBase, func(v table.TableInstance[T]) (templ.Component, error) {
 			return tableView.NewTable(v).Component(), nil
 		},
 	)
 	bootstrap.RegisterNamedView(
-		views.TableViewData, func(v table.TableInstance) (templ.Component, error) {
+		views.TableViewData, func(v table.TableInstance[T]) (templ.Component, error) {
 			return tableView.NewTable(v).TableContent(), nil
 		},
 	)
 	bootstrap.RegisterNamedView(
-		views.TableViewRow, func(v table.TableInstance) (templ.Component, error) {
+		views.TableViewRow, func(v table.TableInstance[T]) (templ.Component, error) {
 			return tableView.NewTable(v).TableRow(), nil
 		},
 	)

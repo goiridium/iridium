@@ -7,7 +7,7 @@ import "github.com/iridiumgo/iridium-icons/icon/icons"
 import "github.com/iridiumgo/iridium/core/context/helper"
 import "github.com/iridiumgo/iridium/core/field/components"
 
-templ (t *Table) TableContent() {
+templ (t *Table[T]) TableContent() {
 	<div id="table-content" class={ t.getTableStyles() } x-init="clearRowIds();" x-data="{loading : false}">
 		<div class="flex-1 overflow-auto">
 			<table class="table table-fixed w-full">
@@ -75,7 +75,7 @@ templ (t *Table) TableContent() {
 	</div>
 }
 
-func (t *Table) getTableStyles() string {
+func (t *Table[T]) getTableStyles() string {
 	if t.Schema.IsInfiniteScroll() {
 		return "flex flex-col h-[calc(70vh-200px)]"
 	} else {
@@ -83,7 +83,7 @@ func (t *Table) getTableStyles() string {
 	}
 }
 
-templ (t *Table) TableRowContent(row driver.ListQueryResultRow, index int) {
+templ (t *Table[T]) TableRowContent(row driver.ListQueryResultRow[T], index int) {
 	if t.Schema.HasABulkAction() {
 		<td @click.stop>
 			@components.NewSwitchConcrete("switch").
@@ -96,9 +96,9 @@ templ (t *Table) TableRowContent(row driver.ListQueryResultRow, index int) {
 				Component()
 		</td>
 	}
-	for i, column := range t.Schema.GetColumnList() {
+	for i, column := range row.ColumnInstances {
 		if i < len(row.Data) {
-			@column.Component(row.Data[i])
+			@column.Component()
 		}
 	}
 	if len(t.Schema.GetActions()) > 0 {
@@ -112,7 +112,7 @@ templ (t *Table) TableRowContent(row driver.ListQueryResultRow, index int) {
 	}
 }
 
-templ (t *Table) TableRow() {
+templ (t *Table[T]) TableRow() {
     {{
         panelPath := helper.GetPanelPath(ctx)
         rowUrl := panelPath + t.Schema.Slug

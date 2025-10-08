@@ -5,7 +5,7 @@ import (
 	"github.com/iridiumgo/iridium/core/table"
 )
 
-type TablePageInstance struct {
+type TablePageInstance[T any] struct {
 	page2.PanelPageConcrete
-	Table table.TableInstance
+	Table table.TableInstance[T]
 }

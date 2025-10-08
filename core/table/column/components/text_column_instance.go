@@ -5,18 +5,12 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core/table/column"
 )
 
 type TextColumnInstance[T any] struct {
-	TextColumnConcrete[T]
+	column.ColumnInstance[T]
 	ValueStr string
-}
-
-func NewTextColumnInstance[T any](value string, columnDef *TextColumnConcrete[T]) *TextColumnInstance[T] {
-	return &TextColumnInstance[T]{
-		TextColumnConcrete: *columnDef,
-		ValueStr:           value,
-	}
 }
 
 func (t *TextColumnInstance[T]) Component() templ.Component {

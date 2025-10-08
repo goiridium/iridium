@@ -7,11 +7,22 @@ import (
 )
 
 func RegisterTextColumnResolvers[T any]() {
+	// Resolvable -> Concrete
 	bootstrap.RegisterContextResolver[*TextColumnResolvable[T], *TextColumnConcrete[T], *context.ColumnContext](
 		resolvers.TextColumnResolver,
 		func(ctx *context.ColumnContext, v *TextColumnResolvable[T]) (*TextColumnConcrete[T], error) {
 			return &TextColumnConcrete[T]{
 				ColumConcrete: *v.ColumnResolvable.Resolve(ctx),
+			}, nil
+		},
+	)
+
+	// Concrete -> Instance - Used when resolving individual cells. See embedded cell struct
+	bootstrap.RegisterContextResolver[*TextColumnConcrete[T], *TextColumnInstance[T], *context.TableCellContext[T]](
+		resolvers.TextColumnResolver,
+		func(ctx *context.TableCellContext[T], v *TextColumnConcrete[T]) (*TextColumnInstance[T], error) {
+			return &TextColumnInstance[T]{
+				ColumnInstance: *v.ColumConcrete.Resolve(ctx),
 			}, nil
 		},
 	)

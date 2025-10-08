@@ -20,11 +20,11 @@ func RegisterTablePageResolver[T any]() {
 	)
 
 	// Resolve TablePageResolvable[T] -> *TablePageInstance using the panel page context
-	bootstrap.RegisterContextResolver[*TablePageResolvable[T], *TablePageInstance, *context.PanelPageContext](
+	bootstrap.RegisterContextResolver[*TablePageResolvable[T], *TablePageInstance[T], *context.PanelPageContext](
 		resolvers.TablePageResolver,
-		func(panelCtx *context.PanelPageContext, v *TablePageResolvable[T]) (*TablePageInstance, error) {
+		func(panelCtx *context.PanelPageContext, v *TablePageResolvable[T]) (*TablePageInstance[T], error) {
 			// Resolve table instance via registry (uses ColumnContext from its factory)
-			tableInstance := bootstrap.MustResolveConcreteWithRequest[coreTable.TableResolvable[T], coreTable.TableInstance, *context.ColumnContext](
+			tableInstance := bootstrap.MustResolveConcreteWithRequest[coreTable.TableResolvable[T], coreTable.TableInstance[T], *context.ColumnContext](
 				panelCtx.Writer, panelCtx.Request,
 				resolvers.TableResolverList, v.Table,
 			)
@@ -32,7 +32,7 @@ func RegisterTablePageResolver[T any]() {
 			// Resolve the panel container
 			panel := page2.PanelPageConcrete(v.PanelPageResolvable.Resolve(panelCtx))
 
-			return &TablePageInstance{
+			return &TablePageInstance[T]{
 				PanelPageConcrete: panel,
 				Table:             tableInstance,
 			}, nil
