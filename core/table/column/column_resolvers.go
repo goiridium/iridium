@@ -4,7 +4,6 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/logger"
 )
 
 func RegisterColumnResolvers[T any]() {
@@ -34,9 +33,7 @@ func RegisterColumnResolvers[T any]() {
 		resolvers.BaseColumnResolver,
 		func(ctx *context.TableCellContext[T], v *ColumConcrete[T]) (*ColumnInstance[T], error) {
 			cellValue := ctx.Value
-			logger.Debug("IN here!!!")
 			if v.StateCallbackFn != nil {
-				logger.Debug("IN asdasdas!!!")
 				cellValue = v.StateCallbackFn(cellValue, ctx)
 			}
 			return &ColumnInstance[T]{
