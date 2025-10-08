@@ -86,24 +86,26 @@ func UserResourceTable() *UserTable {
 		Columns(
 			components2.NewTextColumnResolvable[models.User]("Name").
 				Sortable().
-				Searchable().GormSortQuery(
-				func(query *gorm.DB, ctx *context.ColumnSortQueryContext) {
-					logger.Warn("In here!")
-					query.Order("name " + ctx.Value.String())
-				},
-			).CellAttributesFn(
-				func(ctx *context.TableCellContext[models.User]) templ.Attributes {
-					logger.Warn("In here!")
-					return templ.Attributes{
-						"class": "text-danger",
-					}
-				},
-			).StateFn(
-				func(value string, ctx *context.TableCellContext[models.User]) string {
-					logger.Debug("In here!")
-					return ""
-				},
-			),
+				Searchable().
+				GormSortQuery(
+					func(query *gorm.DB, ctx *context.ColumnSortQueryContext) {
+						logger.Warn("In here!")
+						query.Order("name " + ctx.Value.String())
+					},
+				).
+				CellAttributesFn(
+					func(ctx *context.TableCellContext[models.User]) templ.Attributes {
+						logger.Warn("In here!")
+						return templ.Attributes{
+							"class": "text-danger",
+						}
+					},
+				).
+				StateFn(
+					func(value string, ctx *context.TableCellContext[models.User]) string {
+						return strings.ToUpper(value)
+					},
+				),
 			// components2.NewIconColumnResolvable[models.User]("Icon").
 			// 	Icon(icons.Atom),
 			// components2.NewBadgeColumnResolvable[models.User]("Email").
