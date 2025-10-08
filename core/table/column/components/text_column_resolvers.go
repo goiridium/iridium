@@ -23,6 +23,7 @@ func RegisterTextColumnResolvers[T any]() {
 		func(ctx *context.TableCellContext[T], v *TextColumnConcrete[T]) (*TextColumnInstance[T], error) {
 			return &TextColumnInstance[T]{
 				ColumnInstance: *v.ColumConcrete.Resolve(ctx),
+				ValueStr:       ctx.Value,
 			}, nil
 		},
 	)
