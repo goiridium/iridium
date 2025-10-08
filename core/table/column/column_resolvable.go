@@ -11,13 +11,12 @@ import (
 )
 
 type ColumnResolvable[T any] struct {
-	Key               string
-	LabelStr          util.Resolvable[*context.ColumnContext, string]
-	HiddenBool        util.Resolvable[*context.ColumnContext, bool]
-	SortableBool      util.Resolvable[*context.ColumnContext, bool]
-	SearchableBool    util.Resolvable[*context.ColumnContext, bool]
-	CellAttributesMap util.Resolvable[*context.TypedColumnContext[T], templ.Attributes]
-	StateFn           func(val string, ctx *context.ColumnContext) string
+	ColumnCellResolvable[T]
+	Key            string
+	LabelStr       util.Resolvable[*context.ColumnContext, string]
+	HiddenBool     util.Resolvable[*context.ColumnContext, bool]
+	SortableBool   util.Resolvable[*context.ColumnContext, bool]
+	SearchableBool util.Resolvable[*context.ColumnContext, bool]
 
 	// Driver-specific query functions
 	GormSortQueryFn    func(query *gorm.DB, ctx *context.ColumnSortQueryContext)

@@ -17,7 +17,8 @@ const (
 	FileUploadResolver          = "field::resolver:file-upload"
 
 	// Table
-	TableResolver = "table::resolver"
+	TableResolver     = "table::resolver"
+	TableCellResolver = "table::resolver:cell"
 
 	// Columns
 	TextColumnResolver  = "table::resolver:text"
