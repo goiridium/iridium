@@ -85,8 +85,8 @@ func (c *ColumnResolvable[T]) ApiSearchQuery(fn func(params map[string]string, c
 	return c
 }
 
-func (rc *ColumnResolvable[M]) Resolve(ctx *context.ColumnContext) *ColumConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*ColumnResolvable[M], *ColumConcrete, *context.ColumnContext](
+func (rc *ColumnResolvable[T]) Resolve(ctx *context.ColumnContext) *ColumConcrete[T] {
+	return bootstrap.MustResolveConcreteWithContext[*ColumnResolvable[T], *ColumConcrete[T], *context.ColumnContext](
 		ctx, resolvers.BaseColumnResolver, rc,
 	)
 }
