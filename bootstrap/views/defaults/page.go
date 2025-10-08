@@ -16,7 +16,6 @@ import (
 )
 
 func pageViews() {
-	type T models.User
 
 	bootstrap.RegisterNamedView[page.CrudContentPage](
 		views.PagePanelForm, func(u page.CrudContentPage) (templ.Component, error) {
@@ -24,8 +23,8 @@ func pageViews() {
 		},
 	)
 
-	bootstrap.RegisterNamedView[table2.TablePageInstance[T]](
-		views.PagePanelTable, func(u table2.TablePageInstance[T]) (templ.Component, error) {
+	bootstrap.RegisterNamedView[table2.TablePageInstance[models.User]](
+		views.PagePanelTable, func(u table2.TablePageInstance[models.User]) (templ.Component, error) {
 			contentPage := page.CrudContentPage{
 				CRUDPageWrapper: page.CRUDPageWrapper{
 					PanelPageConcrete: panel.PanelPageConcrete{
