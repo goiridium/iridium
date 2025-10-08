@@ -100,6 +100,7 @@ func UserResourceTable() *UserTable {
 				},
 			).StateFn(
 				func(value string, ctx *context.TableCellContext[models.User]) string {
+					logger.Debug("In here!")
 					return ""
 				},
 			),
