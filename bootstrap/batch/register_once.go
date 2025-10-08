@@ -59,6 +59,7 @@ func RegisterUserType[T any]() {
 
 			// Table
 			table3.RegisterTableResolvers[T]()
+			column.RegisterColumnCellResolvers[T]()
 
 			// Columns
 			column.RegisterColumnResolvers[T]()
