@@ -10,7 +10,6 @@ import (
 
 type TextColumnInstance[T any] struct {
 	column.ColumnInstance[T]
-	ValueStr string
 }
 
 func (t *TextColumnInstance[T]) Component() templ.Component {
