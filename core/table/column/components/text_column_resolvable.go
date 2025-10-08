@@ -7,6 +7,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/table/column"
 	"github.com/iridiumgo/iridium/core/util"
 )
@@ -26,6 +27,7 @@ func NewTextColumnResolvable[T any](name string) *TextColumnResolvable[T] {
 // Cell Methods
 func (tcr *TextColumnResolvable[T]) StateFn(fn func(value string, ctx *context.TableCellContext[T]) string) *TextColumnResolvable[T] {
 	tcr.StateCallbackFn = fn
+	logger.Debug("SETTING %v", tcr.StateCallbackFn == nil)
 	return tcr
 }
 
