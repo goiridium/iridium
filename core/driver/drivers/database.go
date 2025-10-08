@@ -114,7 +114,7 @@ func (d *GormDriver[T]) ListQuery(columns collections.OrderedMap[string, column.
 			tableCellContext := &context.TableCellContext[T]{
 				ColumnContext: *ctx,
 				Value:         strValue,
-				Model:         model,
+				Model:         &model,
 			}
 			columnInstances = append(
 				columnInstances,
