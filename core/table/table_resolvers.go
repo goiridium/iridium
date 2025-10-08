@@ -12,9 +12,9 @@ import (
 
 func RegisterTableResolvers[T any]() {
 
-	bootstrap.RegisterContextResolver[*TableResolvable[T], *TableConcrete, *context.ColumnContext](
-		resolvers.TableResolver, func(ctx *context.ColumnContext, rt *TableResolvable[T]) (*TableConcrete, error) {
-			return &TableConcrete{
+	bootstrap.RegisterContextResolver[*TableResolvable[T], *TableConcrete[T], *context.ColumnContext](
+		resolvers.TableResolver, func(ctx *context.ColumnContext, rt *TableResolvable[T]) (*TableConcrete[T], error) {
+			return &TableConcrete[T]{
 				Slug:               rt.Slug,
 				ColumnsMap:         rt.resolveColumns(ctx),
 				BulkActionsArr:     rt.resolveBulkActions(ctx).Values(),
@@ -37,20 +37,20 @@ func RegisterTableResolvers[T any]() {
 	)
 
 	// Resolve TableResolvable[T] -> TableInstance using the column context
-	bootstrap.RegisterContextResolver[TableResolvable[T], TableInstance, *context.ColumnContext](
+	bootstrap.RegisterContextResolver[TableResolvable[T], TableInstance[T], *context.ColumnContext](
 		resolvers.TableResolverList,
-		func(ctx *context.ColumnContext, v TableResolvable[T]) (TableInstance, error) {
+		func(ctx *context.ColumnContext, v TableResolvable[T]) (TableInstance[T], error) {
 			concreteTable := *v.Resolve(ctx)
 			if v.ModelDriver == nil {
 				logger.Assert("ModelDriver not set for table. Aborting render...")
-				return TableInstance{}, nil
+				return TableInstance[T]{}, nil
 			}
 			data, err := v.ModelDriver.ListQuery(*concreteTable.ColumnsMap, *v.FiltersMap, ctx)
 			if err != nil {
-				return TableInstance{}, err
+				return TableInstance[T]{}, err
 			}
 
-			return TableInstance{
+			return TableInstance[T]{
 				Schema:  concreteTable,
 				Options: ctx.TableRequest,
 				Data:    *data,

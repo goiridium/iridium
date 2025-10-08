@@ -108,14 +108,14 @@ func (rt *TableResolvable[T]) GetDriver() driver.IDriver[T] {
 
 // Resolvers
 
-func (rt *TableResolvable[M]) Resolve(ctx *context.ColumnContext) *TableConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*TableResolvable[M], *TableConcrete, *context.ColumnContext](
+func (rt *TableResolvable[M]) Resolve(ctx *context.ColumnContext) *TableConcrete[M] {
+	return bootstrap.MustResolveConcreteWithContext[*TableResolvable[M], *TableConcrete[M], *context.ColumnContext](
 		ctx, resolvers.TableResolver, rt,
 	)
 }
 
-func (rt *TableResolvable[M]) resolveColumns(c *context.ColumnContext) *collections.OrderedMap[string, column.IColumn] {
-	var columns = collections.NewOrderedMap[string, column.IColumn]()
+func (rt *TableResolvable[M]) resolveColumns(c *context.ColumnContext) *collections.OrderedMap[string, column.IColumnConcrete[M]] {
+	var columns = collections.NewOrderedMap[string, column.IColumnConcrete[M]]()
 	for _, pair := range rt.ColumnsMap.Items() {
 		if pair.Value.IsHidden() {
 			continue
@@ -141,8 +141,8 @@ func (rt *TableResolvable[M]) resolveActions(c *context.ColumnContext) *collecti
 	return actions
 }
 
-func (rt *TableResolvable[T]) ResolveColumns(ctx *context.ColumnContext) *collections.OrderedMap[string, column.IColumn] {
-	var columns = collections.NewOrderedMap[string, column.IColumn]()
+func (rt *TableResolvable[T]) ResolveColumns(ctx *context.ColumnContext) *collections.OrderedMap[string, column.IColumnConcrete[T]] {
+	var columns = collections.NewOrderedMap[string, column.IColumnConcrete[T]]()
 	for _, pair := range rt.ColumnsMap.Items() {
 		columns.Set(pair.Key, pair.Value.Resolve(ctx))
 	}
