@@ -1,18 +1,19 @@
 package context
 
 import (
-	"github.com/iridiumgo/iridium/network/request"
 	"net/http"
+
+	"github.com/iridiumgo/iridium/network/request"
 )
 
-type TableCellContext[M any, T any] struct {
+type TableCellContext[M any] struct {
 	ColumnContext
 	Model M
-	Value T
+	Value string
 }
 
-func NewTableCellContext[M any, T any](r *http.Request, w http.ResponseWriter, tableRequest request.TableRequest, model M, value T) *TableCellContext[M, T] {
-	return &TableCellContext[M, T]{
+func NewTableCellContext[M any](r *http.Request, w http.ResponseWriter, tableRequest request.TableRequest, model M, value string) *TableCellContext[M] {
+	return &TableCellContext[M]{
 		ColumnContext: *NewColumnContext(r, w, tableRequest),
 		Model:         model,
 		Value:         value,
