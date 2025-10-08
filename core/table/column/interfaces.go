@@ -12,6 +12,11 @@ type IColumnInstance[T any] interface {
 	Component() templ.Component
 }
 
+type IColumnConcrete[T any] interface {
+	IColumn[T]
+	Resolve(ctx *context.TableCellContext[T]) IColumnInstance[T]
+}
+
 type IColumn[T any] interface {
 	GetKey() string
 	GetLabel() string
@@ -19,7 +24,6 @@ type IColumn[T any] interface {
 	GetSearchable() bool
 	GetWidth() string
 	GetAttributes() templ.Attributes
-	Resolve(ctx *context.TableCellContext[T]) IColumnInstance[T]
 
 	// Query methods - returns nil if not supported
 	GetGormSearchQuery() func(query *gorm.DB, ctx *context.ColumnSearchQueryContext)

@@ -7,10 +7,10 @@ import (
 )
 
 func RegisterTextColumnResolvers[T any]() {
-	bootstrap.RegisterContextResolver[*TextColumnResolvable[T], *TextColumnConcrete, *context.ColumnContext](
+	bootstrap.RegisterContextResolver[*TextColumnResolvable[T], *TextColumnConcrete[T], *context.ColumnContext](
 		resolvers.TextColumnResolver,
-		func(ctx *context.ColumnContext, v *TextColumnResolvable[T]) (*TextColumnConcrete, error) {
-			return &TextColumnConcrete{
+		func(ctx *context.ColumnContext, v *TextColumnResolvable[T]) (*TextColumnConcrete[T], error) {
+			return &TextColumnConcrete[T]{
 				ColumConcrete: *v.ColumnResolvable.Resolve(ctx),
 			}, nil
 		},

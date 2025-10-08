@@ -9,8 +9,6 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
@@ -33,7 +31,7 @@ func NewGormDriver[T any](db *gorm.DB) *GormDriver[T] {
 	}
 }
 
-func (d *GormDriver[T]) ListQuery(columns collections.OrderedMap[string, column.IColumn], filters collections.OrderedMap[string, filter.IFilters], ctx *context.ColumnContext) (*driver.ListQueryResult, error) {
+func (d *GormDriver[T]) ListQuery(columns collections.OrderedMap[string, column.IColumnConcrete[T]], filters collections.OrderedMap[string, filter.IFilters], ctx *context.ColumnContext) (*driver.ListQueryResult[T], error) {
 	rawColumns, idColumnExists := d.getRawColumns(columns.Values())
 
 	// QueryFn the database
@@ -84,7 +82,7 @@ func (d *GormDriver[T]) ListQuery(columns collections.OrderedMap[string, column.
 		}
 
 		// Get data for other columns in the order they were queried
-		var columnInstances = make([]column.IColumnInstance, 0)
+		var columnInstances = make([]column.IColumnInstance[T], 0)
 		for _, colName := range rawColumns {
 			if colName == "ID" && !idColumnExists {
 				continue
@@ -308,7 +306,7 @@ func (d *GormDriver[T]) GetType() driver.DriverType {
 	return driver.DatabaseDriver
 }
 
-func (d *GormDriver[T]) getRawColumns(columns []column.IColumn) ([]string, bool) {
+func (d *GormDriver[T]) getRawColumns(columns []column.IColumnConcrete[T]) ([]string, bool) {
 	var rawColumns []string
 	idColumnExists := false
 	for _, c := range columns {
@@ -329,7 +327,7 @@ type QueryResult[T any] struct {
 	Count  int64
 }
 
-func (d *GormDriver[T]) QueryBuilder(columns collections.OrderedMap[string, column.IColumn], rawColumns []string, filterMap collections.OrderedMap[string, filter.IFilters], ctx *context.ColumnContext) (*QueryResult[T], error) {
+func (d *GormDriver[T]) QueryBuilder(columns collections.OrderedMap[string, column.IColumnConcrete[T]], rawColumns []string, filterMap collections.OrderedMap[string, filter.IFilters], ctx *context.ColumnContext) (*QueryResult[T], error) {
 	requestData := ctx.TableRequest
 	var zero T
 	modelType := reflect.TypeOf(zero)
