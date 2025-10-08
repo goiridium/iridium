@@ -9,11 +9,11 @@ import (
 	"github.com/iridiumgo/iridium/core/widget"
 )
 
-type TableWidgetInstance struct {
+type TableWidgetInstance[T any] struct {
 	ConcreteWidget widget.WidgetConcrete
-	Table          table.TableInstance
+	Table          table.TableInstance[T]
 }
 
-func (rw *TableWidgetInstance) Component() templ.Component {
+func (rw *TableWidgetInstance[T]) Component() templ.Component {
 	return bootstrap.MustResolveTypedView(views.TableWidget, rw)
 }

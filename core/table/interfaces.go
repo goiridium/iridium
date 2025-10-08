@@ -8,5 +8,5 @@ import (
 type IColumnResolvable[M any] interface {
 	GetKey() string
 	IsHidden() bool
-	Resolve(context *context.ColumnContext) column.IColumn
+	Resolve(context *context.ColumnContext) column.IColumnConcrete[M]
 }

@@ -37,7 +37,7 @@ func (rw *TableWidgetResolvable[M]) Resolve(ctx *context.WidgetContext) *widget.
 }
 
 func (rw *TableWidgetResolvable[M]) Component(w http.ResponseWriter, r *http.Request) templ.Component {
-	return bootstrap.MustResolveComponentFromResolvableWithRequest[*TableWidgetResolvable[M], *TableWidgetInstance, *context.WidgetContext](
+	return bootstrap.MustResolveComponentFromResolvableWithRequest[*TableWidgetResolvable[M], *TableWidgetInstance[M], *context.WidgetContext](
 		w, r, resolvers.TableWidgetResolver, views.TableWidget, rw,
 	)
 }

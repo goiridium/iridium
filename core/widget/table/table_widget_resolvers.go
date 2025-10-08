@@ -21,16 +21,16 @@ func RegisterTableWidgetResolvers[T any]() {
 	)
 
 	// Resolve TableWidget -> TableWidgetInstance using the widget context
-	bootstrap.RegisterContextResolver[TableWidgetResolvable[T], TableWidgetInstance, *iridiumContext.WidgetContext](
+	bootstrap.RegisterContextResolver[TableWidgetResolvable[T], TableWidgetInstance[T], *iridiumContext.WidgetContext](
 		resolvers.TableWidgetResolver,
-		func(ctx *iridiumContext.WidgetContext, v TableWidgetResolvable[T]) (TableWidgetInstance, error) {
+		func(ctx *iridiumContext.WidgetContext, v TableWidgetResolvable[T]) (TableWidgetInstance[T], error) {
 			// Resolve table instance via registry (uses ColumnContext from table resolver factory)
-			comp := bootstrap.MustResolveConcreteWithRequest[coreTable.TableResolvable[T], coreTable.TableInstance, *iridiumContext.ColumnContext](
+			comp := bootstrap.MustResolveConcreteWithRequest[coreTable.TableResolvable[T], coreTable.TableInstance[T], *iridiumContext.ColumnContext](
 				ctx.Writer, ctx.Request,
 				resolvers.TableResolverList, v.Table,
 			)
 
-			return TableWidgetInstance{
+			return TableWidgetInstance[T]{
 				ConcreteWidget: *v.Resolve(ctx),
 				Table:          comp,
 			}, nil
