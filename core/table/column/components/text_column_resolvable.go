@@ -24,8 +24,21 @@ func NewTextColumnResolvable[T any](name string) *TextColumnResolvable[T] {
 // Inherited Methods
 
 // Cell Methods
+
+func (tcr *TextColumnResolvable[T]) State(value string) *TextColumnResolvable[T] {
+	tcr.StateCallbackFn = func(val string, ctx *context.TableCellContext[T]) string {
+		return value
+	}
+	return tcr
+}
+
 func (tcr *TextColumnResolvable[T]) StateFn(fn func(value string, ctx *context.TableCellContext[T]) string) *TextColumnResolvable[T] {
 	tcr.StateCallbackFn = fn
+	return tcr
+}
+
+func (tcr *TextColumnResolvable[T]) CellAttributes(attrs templ.Attributes) *TextColumnResolvable[T] {
+	util.SetFieldValue(&tcr.CellAttributesMap, attrs)
 	return tcr
 }
 

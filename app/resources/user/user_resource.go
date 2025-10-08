@@ -97,11 +97,11 @@ func UserResourceTable() *UserTable {
 					func(ctx *context.TableCellContext[models.User]) templ.Attributes {
 						if strings.Contains(ctx.Model.Name, "Jane") {
 							return templ.Attributes{
-								"b": "b",
+								"style": "color:red",
 							}
 						}
 						return templ.Attributes{
-							"a": "a",
+							"style": "color:green",
 						}
 					},
 				).
