@@ -1,6 +1,7 @@
 package components
 
 import (
+	"github.com/a-h/templ"
 	"gorm.io/gorm"
 
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -19,6 +20,21 @@ func NewTextColumnResolvable[T any](name string) *TextColumnResolvable[T] {
 		ColumnResolvable: *column.NewResolvableColumn[T](name),
 	}
 }
+
+// Inherited Methods
+
+// Cell Methods
+func (tcr *TextColumnResolvable[T]) StateFn(fn func(value string, ctx *context.TableCellContext[T]) string) *TextColumnResolvable[T] {
+	tcr.StateCallbackFn = fn
+	return tcr
+}
+
+func (tcr *TextColumnResolvable[T]) CellAttributesFn(fn func(ctx *context.TableCellContext[T]) templ.Attributes) *TextColumnResolvable[T] {
+	util.SetFieldValue(&tcr.CellAttributesMap, fn)
+	return tcr
+}
+
+// Column Methods
 
 func (tcr *TextColumnResolvable[T]) Sortable() *TextColumnResolvable[T] {
 	util.SetFieldValue(&tcr.SortableBool, true)

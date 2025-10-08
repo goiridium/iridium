@@ -14,7 +14,7 @@ func NewConcreteTextColumn[T any](u components.TextColumnInstance[T]) *TextColum
 
 
 templ (tc *TextColumn[T]) Component() {
-	<td class="px-4 py-2 text-sm" { tc.AttributesMap... }>
+	<td class="px-4 py-2 text-sm" { tc.CellAttributesMap... }>
 		{ tc.ValueStr }
 	</td>
 }

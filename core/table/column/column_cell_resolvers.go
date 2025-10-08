@@ -11,7 +11,7 @@ func RegisterColumnCellResolvers[T any]() {
 		resolvers.TableCellResolver,
 		func(ctx *context.TableCellContext[T], v *ColumnCellResolvable[T]) (*ColumnCellConcrete[T], error) {
 			return &ColumnCellConcrete[T]{
-				StateFn:           v.StateFn,
+				StateFn:           v.StateCallbackFn,
 				CellAttributesMap: v.CellAttributesMap.Get(ctx),
 			}, nil
 		},

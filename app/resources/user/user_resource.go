@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/a-h/templ"
 	"gorm.io/gorm"
 
 	"github.com/iridiumgo/iridium-icons/icon/icons"
@@ -89,6 +90,17 @@ func UserResourceTable() *UserTable {
 				func(query *gorm.DB, ctx *context.ColumnSortQueryContext) {
 					logger.Warn("In here!")
 					query.Order("name " + ctx.Value.String())
+				},
+			).CellAttributesFn(
+				func(ctx *context.TableCellContext[models.User]) templ.Attributes {
+					logger.Warn("In here!")
+					return templ.Attributes{
+						"class": "text-danger",
+					}
+				},
+			).StateFn(
+				func(value string, ctx *context.TableCellContext[models.User]) string {
+					return ""
 				},
 			),
 			// components2.NewIconColumnResolvable[models.User]("Icon").

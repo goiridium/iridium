@@ -10,7 +10,7 @@ import (
 )
 
 type ColumnCellResolvable[T any] struct {
-	StateFn           func(val string, ctx *context.TableCellContext[T]) string
+	StateCallbackFn   func(val string, ctx *context.TableCellContext[T]) string
 	CellAttributesMap util.Resolvable[*context.TableCellContext[T], templ.Attributes]
 }
 
