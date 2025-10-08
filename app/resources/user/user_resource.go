@@ -95,9 +95,13 @@ func UserResourceTable() *UserTable {
 				).
 				CellAttributesFn(
 					func(ctx *context.TableCellContext[models.User]) templ.Attributes {
-						logger.Warn("In here!")
+						if strings.Contains(ctx.Model.Name, "Jane") {
+							return templ.Attributes{
+								"b": "b",
+							}
+						}
 						return templ.Attributes{
-							"class": "text-danger",
+							"a": "a",
 						}
 					},
 				).
