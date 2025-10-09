@@ -21,7 +21,6 @@ import (
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/notification"
-	components2 "github.com/iridiumgo/iridium/core/table/column/components"
 	"github.com/iridiumgo/iridium/core/table/column/components/config"
 	"github.com/iridiumgo/iridium/core/table/filter"
 )
@@ -85,7 +84,7 @@ func NewUserResource() UserResource {
 func UserResourceTable() *UserTable {
 	return Table("users").
 		Columns(
-			components2.NewTextColumnResolvable[models.User]("Name").
+			TextColumn("Name").
 				Sortable().
 				Searchable().
 				GormSortQuery(
@@ -111,12 +110,12 @@ func UserResourceTable() *UserTable {
 						return strings.ToUpper(value)
 					},
 				),
-			components2.NewIconColumnResolvable[models.User]("Icon").
+			IconColumn("Icon").
 				Icon(icons.Atom),
-			components2.NewBadgeColumnResolvable[models.User]("Email").
+			BadgeColumn("Email").
 				PrefixIcon(icons.Atom.Copy().SetStroke("#F0F0F0")).
 				Variant(config.BadgeDestructive),
-			components2.NewImageColumnResolvable[models.User]("Image").
+			ImageColumn("Image").
 				Rounded().
 				PathFn(
 					func(ctx *context.TableCellContext[models.User]) string {
