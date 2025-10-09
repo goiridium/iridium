@@ -120,8 +120,8 @@ func (tcr *BadgeColumnResolvable[T]) IsHidden() bool {
 	return false
 }
 
-func (tcr *BadgeColumnResolvable[T]) Resolve(ctx *context.ColumnContext) column.IColumn {
-	return bootstrap.MustResolveConcreteWithContext[*BadgeColumnResolvable[T], *BadgeColumnConcrete, *context.ColumnContext](
+func (tcr *BadgeColumnResolvable[T]) Resolve(ctx *context.ColumnContext) column.IColumnConcrete[T] {
+	return bootstrap.MustResolveConcreteWithContext[*BadgeColumnResolvable[T], *BadgeColumnConcrete[T], *context.ColumnContext](
 		ctx, resolvers.BadgeColumnResolver, tcr,
 	)
 }
