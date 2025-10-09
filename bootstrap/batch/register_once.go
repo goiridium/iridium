@@ -67,6 +67,7 @@ func RegisterUserType[T any]() {
 			components2.RegisterIconColumnResolvers[T]()
 			components2.RegisterBadgeColumnResolvers[T]()
 			components2.RegisterImageColumnResolvers[T]()
+			components2.RegisterCustomColumnResolvers[T]()
 
 			// Other
 			field.RegisterBaseFormFieldLayoutResolvers[T]()
