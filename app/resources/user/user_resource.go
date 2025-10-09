@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium-icons/icon"
 	"gorm.io/gorm"
 
 	"github.com/iridiumgo/iridium-icons/icon/icons"
@@ -113,7 +114,14 @@ func UserResourceTable() *UserTable {
 					},
 				),
 			IconColumn("Icon").
-				Icon(icons.Atom),
+				IconFn(
+					func(ctx *context.TableCellContext[models.User]) *icon.Icon {
+						if strings.Contains(ctx.Model.Name, "Jane") {
+							return icons.Album
+						}
+						return icons.User
+					},
+				),
 			BadgeColumn("Email").
 				PrefixIcon(icons.Atom.Copy().SetStroke("#F0F0F0")).
 				Variant(config.BadgeDestructive),
