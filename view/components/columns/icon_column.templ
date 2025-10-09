@@ -3,17 +3,17 @@ package columns
 import "github.com/iridiumgo/iridium/core/table/column/components"
 
 
-type IconColumn struct {
-    components.IconColumnInstance
+type IconColumn[T any] struct {
+    components.IconColumnInstance[T]
 }
 
-func NewIconColumn(u components.IconColumnInstance) *IconColumn {
-    return &IconColumn{
+func NewIconColumn[T any](u components.IconColumnInstance[T]) *IconColumn[T] {
+    return &IconColumn[T]{
         IconColumnInstance: u,
     }
 }
 
-templ (ic *IconColumn) Component() {
+templ (ic *IconColumn[T]) Component() {
 	<td class="px-4 py-2 text-sm" { ic.AttributesMap... }>
         @ic.IconObj.Component()
 	</td>
