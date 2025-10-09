@@ -125,6 +125,7 @@ func UserResourceTable() *UserTable {
 						return "https://picsum.photos/200/300"
 					},
 				),
+			CustomColumn("Custom"),
 		).
 		BulkActions(
 			RecordAction("Joe"),

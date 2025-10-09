@@ -16,6 +16,12 @@ type CustomColumnResolvable[T any] struct {
 	CustomColumnCellResolvable[T]
 }
 
+func NewCustomColumnResolvable[T any](name string) *CustomColumnResolvable[T] {
+	return &CustomColumnResolvable[T]{
+		ColumnResolvable: *column.NewResolvableColumn[T](name),
+	}
+}
+
 // Local
 
 func (cc *CustomColumnResolvable[T]) Component(component templ.Component) *CustomColumnResolvable[T] {
@@ -79,7 +85,7 @@ func (tcr *CustomColumnResolvable[T]) IsHidden() bool {
 }
 
 func (tcr *CustomColumnResolvable[T]) Resolve(ctx *context.ColumnContext) column.IColumnConcrete[T] {
-	return bootstrap.MustResolveConcreteWithContext[*CustomColumnResolvable[T], *BadgeColumnConcrete[T], *context.ColumnContext](
-		ctx, resolvers.BadgeColumnResolver, tcr,
+	return bootstrap.MustResolveConcreteWithContext[*CustomColumnResolvable[T], *CustomColumnConcrete[T], *context.ColumnContext](
+		ctx, resolvers.CustomColumnResolver, tcr,
 	)
 }

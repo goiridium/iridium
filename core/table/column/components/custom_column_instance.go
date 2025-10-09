@@ -12,5 +12,8 @@ type CustomColumnInstance[T any] struct {
 }
 
 func (ccc *CustomColumnInstance[T]) Component() templ.Component {
+	if ccc.TemplComponent == nil {
+		return templ.NopComponent
+	}
 	return ccc.TemplComponent
 }
