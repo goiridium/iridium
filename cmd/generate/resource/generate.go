@@ -130,13 +130,11 @@ func processFile(filename, typeName, sourceFile string) error {
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/resource"
 	"github.com/iridiumgo/iridium/core/table"
-	"github.com/iridiumgo/iridium/view/components/columns"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/field/layout"
-	"github.com/iridiumgo/iridium/core/table/filter"
-	"github.com/iridiumgo/iridium/view/components/filters"
 	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/field/layout/tabs"
+	tableComponents "github.com/iridiumgo/iridium/core/table/column/components"
 `,
 		)
 		importSection.WriteString(")\n\n")
@@ -156,13 +154,12 @@ func processFile(filename, typeName, sourceFile string) error {
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/resource"
 	"github.com/iridiumgo/iridium/core/table"
-	"github.com/iridiumgo/iridium/view/components/columns"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/field/layout"
-	"github.com/iridiumgo/iridium/core/table/filter"
-	"github.com/iridiumgo/iridium/view/components/filters"
 	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/field/layout/tabs"
+	tableComponents "github.com/iridiumgo/iridium/core/table/column/components"
+
 `,
 		)
 		importSection.WriteString(")\n\n")
@@ -300,7 +297,7 @@ type {{.TypeName}}Form = form.FormDefinition[{{.QualifiedTypeName}}]
 type FieldContext = *context.FieldContext[{{.QualifiedTypeName}}]
 type RecordActionContext = *context.RecordActionContext[{{.QualifiedTypeName}}]
 type ActionContext = *context.ActionContext
-type TableCellContext = *context.TableCellContext[{{.QualifiedTypeName}}, string]
+type TableCellContext = *context.TableCellContext[{{.QualifiedTypeName}}]
 
 // Form Fields
 
@@ -381,19 +378,31 @@ func Form() *form.FormDefinition[{{.QualifiedTypeName}}] {
 
 // Table Columns
 
-func TextColumn(name string) *columns.ResolvableTextColumn[{{.QualifiedTypeName}}] {
-	return columns.NewTextColumn[{{.QualifiedTypeName}}](name)
+func TextColumn(name string) *tableComponents.TextColumnResolvable[{{.QualifiedTypeName}}]{
+	return tableComponents.NewTextColumnResolvable[{{.QualifiedTypeName}}](name)
+}
+
+func BadgeColumn(name string) *tableComponents.BadgeColumnResolvable[{{.QualifiedTypeName}}]{
+	return tableComponents.NewBadgeColumnResolvable[{{.QualifiedTypeName}}](name)
+}
+
+func ImageColumn(name string) *tableComponents.ImageColumnResolvable[{{.QualifiedTypeName}}]{
+	return tableComponents.NewImageColumnResolvable[{{.QualifiedTypeName}}](name)
+}
+
+func IconColumn(name string) *tableComponents.IconColumnResolvable[{{.QualifiedTypeName}}]{
+	return tableComponents.NewIconColumnResolvable[{{.QualifiedTypeName}}](name)
 }
 
 // Filters
 
-func Filter(name string) *filter.Filter {
-	return filters.NewFilter(name)
-}
-
-func TabFilter(name string) *filter.Filter {
-	return filters.NewTabFilter(name)
-}
+// func Filter(name string) *filter.Filter {
+// 	return filters.NewFilter(name)
+// }
+// 
+// func TabFilter(name string) *filter.Filter {
+// 	return filters.NewTabFilter(name)
+// }
 
 /////////////
 /// Rules ///
