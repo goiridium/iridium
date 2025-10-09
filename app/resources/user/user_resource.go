@@ -2,7 +2,9 @@
 package user
 
 import (
+	netContext "context"
 	"fmt"
+	"io"
 	"net/url"
 	"strings"
 
@@ -125,7 +127,14 @@ func UserResourceTable() *UserTable {
 						return "https://picsum.photos/200/300"
 					},
 				),
-			CustomColumn("Custom"),
+			CustomColumn("Custom").Component(
+				templ.ComponentFunc(
+					func(ctx netContext.Context, w io.Writer) error {
+						_, err := io.WriteString(w, "<button>"+"hello!"+"</button>")
+						return err
+					},
+				),
+			),
 		).
 		BulkActions(
 			RecordAction("Joe"),
