@@ -5,20 +5,13 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core/table/column"
 )
 
-type BadgeColumnInstance struct {
-	BadgeColumnConcrete
-	ValueStr string
+type BadgeColumnInstance[T any] struct {
+	column.ColumnInstance[T]
 }
 
-func NewBadgeColumnInstance(value string, columnDef *BadgeColumnConcrete) *BadgeColumnInstance {
-	return &BadgeColumnInstance{
-		BadgeColumnConcrete: *columnDef,
-		ValueStr:            value,
-	}
-}
-
-func (b *BadgeColumnInstance) Component() templ.Component {
+func (b *BadgeColumnInstance[T]) Component() templ.Component {
 	return bootstrap.MustResolveTypedView(views.BadgeColumn, b)
 }
