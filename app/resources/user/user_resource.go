@@ -230,6 +230,16 @@ func userResourceForm() *UserForm {
 		Driver(drivers.NewGormDriver[models.User](database.DB)).
 		FixedColumn(4).
 		Schema(
+			FormCustom("see yah!").Component(
+				templ.ComponentFunc(
+					func(netCtx netContext.Context, w io.Writer) error {
+						_, err := io.WriteString(
+							w, "<button class='btn'>Hey! This is a custom cell!</button>",
+						)
+						return err
+					},
+				),
+			),
 			FormRange("range").Max(100).Min(0).Step(5),
 			FormDateTime("hi").Multiple(),
 			FormSwitch("switch").Live().AfterStateUpdated(
@@ -244,6 +254,7 @@ func userResourceForm() *UserForm {
 				},
 			),
 			FormFileUpload("hello").Multiple(),
+
 			components.NewTextAreaResolvable[models.User]("text-area").
 				Live().
 				AfterStateUpdated(
