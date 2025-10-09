@@ -82,8 +82,8 @@ func (tcr *IconColumnResolvable[T]) IsHidden() bool {
 	return false
 }
 
-func (tcr *IconColumnResolvable[T]) Resolve(ctx *context.ColumnContext) column.IColumn {
-	return bootstrap.MustResolveConcreteWithContext[*IconColumnResolvable[T], *IconColumnConcrete, *context.ColumnContext](
+func (tcr *IconColumnResolvable[T]) Resolve(ctx *context.ColumnContext) column.IColumnConcrete[T] {
+	return bootstrap.MustResolveConcreteWithContext[*IconColumnResolvable[T], *IconColumnConcrete[T], *context.ColumnContext](
 		ctx, resolvers.IconColumnResolver, tcr,
 	)
 }
