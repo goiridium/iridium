@@ -1,13 +1,17 @@
 package components
 
-type IconColumnInstance struct {
-	IconColumnConcrete
-	ValueStr string
+import (
+	"github.com/a-h/templ"
+
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core/table/column"
+)
+
+type IconColumnInstance[T any] struct {
+	column.ColumnInstance[T]
 }
 
-func NewIconColumnInstance(value string, columnDef *IconColumnConcrete) *IconColumnInstance {
-	return &IconColumnInstance{
-		IconColumnConcrete: *columnDef,
-		ValueStr:           value,
-	}
+func (ici *IconColumnInstance[T]) Component() templ.Component {
+	return bootstrap.MustResolveTypedView(views.IconColumn, ici)
 }

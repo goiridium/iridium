@@ -7,14 +7,24 @@ import (
 )
 
 func RegisterIconColumnResolvers[T any]() {
-	bootstrap.RegisterContextResolver[*IconColumnResolvable[T], *IconColumnConcrete, *context.ColumnContext](
+	// Resolvable -> Concrete
+	bootstrap.RegisterContextResolver[*IconColumnResolvable[T], *IconColumnConcrete[T], *context.ColumnContext](
 		resolvers.IconColumnResolver,
-		func(ctx *context.ColumnContext, v *IconColumnResolvable[T]) (*IconColumnConcrete, error) {
-			return &IconColumnConcrete{
+		func(ctx *context.ColumnContext, v *IconColumnResolvable[T]) (*IconColumnConcrete[T], error) {
+			return &IconColumnConcrete[T]{
 				ColumConcrete: *v.ColumnResolvable.Resolve(ctx),
 				IconObj:       v.IconObj.Get(ctx),
 			}, nil
 		},
 	)
 
+	// Concrete -> Instance - for cell level resolution
+	bootstrap.RegisterContextResolver[*IconColumnConcrete[T], *IconColumnInstance[T], *context.TableCellContext[T]](
+		resolvers.IconColumnResolver,
+		func(ctx *context.TableCellContext[T], v *IconColumnConcrete[T]) (*IconColumnInstance[T], error) {
+			return &IconColumnInstance[T]{
+				ColumnInstance: *v.ColumConcrete.Resolve(ctx),
+			}, nil
+		},
+	)
 }
