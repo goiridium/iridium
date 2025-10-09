@@ -12,7 +12,8 @@ func RegisterTextColumnResolvers[T any]() {
 		resolvers.TextColumnResolver,
 		func(ctx *context.ColumnContext, v *TextColumnResolvable[T]) (*TextColumnConcrete[T], error) {
 			return &TextColumnConcrete[T]{
-				ColumConcrete: *v.ColumnResolvable.Resolve(ctx),
+				ColumConcrete:            *v.ColumnResolvable.Resolve(ctx),
+				TextColumnCellResolvable: v.TextColumnCellResolvable,
 			}, nil
 		},
 	)
@@ -22,8 +23,17 @@ func RegisterTextColumnResolvers[T any]() {
 		resolvers.TextColumnResolver,
 		func(ctx *context.TableCellContext[T], v *TextColumnConcrete[T]) (*TextColumnInstance[T], error) {
 			return &TextColumnInstance[T]{
-				ColumnInstance: *v.ColumConcrete.Resolve(ctx),
+				ColumnInstance:         *v.ColumConcrete.Resolve(ctx),
+				TextColumnCellConcrete: *v.TextColumnCellResolvable.Resolve(ctx),
 			}, nil
+		},
+	)
+
+	// Cell Resolvers
+	bootstrap.RegisterContextResolver[*TextColumnCellResolvable[T], *TextColumnCellConcrete, *context.TableCellContext[T]](
+		resolvers.TextColumnResolver,
+		func(ctx *context.TableCellContext[T], v *TextColumnCellResolvable[T]) (*TextColumnCellConcrete, error) {
+			return &TextColumnCellConcrete{}, nil
 		},
 	)
 }
