@@ -1,25 +1,21 @@
 package components
 
 import (
-	"github.com/a-h/templ"
-
 	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/table/column"
 )
 
-type ImageColumnConcrete struct {
-	column.ColumConcrete
+type ImageColumnConcrete[T any] struct {
+	column.ColumConcrete[T]
 	PathStr     string
 	AltPathStr  string
 	RoundedBool bool
 }
 
-func (i *ImageColumnConcrete) Component(value string) templ.Component {
-	return bootstrap.MustResolveTypedView(
-		views.ImageColumn, &ImageColumnInstance{
-			ImageColumnConcrete: *i,
-			ValueStr:            value,
-		},
+func (icc *ImageColumnConcrete[T]) Resolve(ctx *context.TableCellContext[T]) column.IColumnInstance[T] {
+	return bootstrap.MustResolveConcreteWithContext[*ImageColumnConcrete[T], *ImageColumnInstance[T], *context.TableCellContext[T]](
+		ctx, resolvers.ImageColumnResolver, icc,
 	)
 }

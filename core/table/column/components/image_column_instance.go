@@ -1,20 +1,25 @@
 package components
 
-type ImageColumnInstance struct {
-	ImageColumnConcrete
-	ValueStr string
+import (
+	"github.com/a-h/templ"
+
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core/table/column"
+)
+
+type ImageColumnInstance[T any] struct {
+	column.ColumnInstance[T]
+	PathStr string
 }
 
-func NewImageColumnInstance(value string, columnDef *ImageColumnConcrete) *ImageColumnInstance {
-	return &ImageColumnInstance{
-		ImageColumnConcrete: *columnDef,
-		ValueStr:            value,
-	}
-}
-
-func (i *ImageColumnInstance) GetImagePath() string {
+func (i *ImageColumnInstance[T]) GetImagePath() string {
 	if i.PathStr == "" {
 		return i.ValueStr
 	}
 	return i.PathStr
+}
+
+func (i *ImageColumnInstance[T]) Component() templ.Component {
+	return bootstrap.MustResolveTypedView(views.ImageColumn, i)
 }
