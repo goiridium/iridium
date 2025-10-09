@@ -12,9 +12,7 @@ import (
 
 type ImageColumnResolvable[T any] struct {
 	column.ColumnResolvable[T]
-	PathStr     util.Resolvable[*context.TableCellContext[T], string]
-	AltPathStr  util.Resolvable[*context.TableCellContext[T], string]
-	RoundedBool util.Resolvable[*context.TableCellContext[T], bool]
+	ImageColumnCellResolvable[T]
 }
 
 func NewImageColumnResolvable[T any](name string) *ImageColumnResolvable[T] {
