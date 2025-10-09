@@ -12,11 +12,8 @@ func RegisterBadgeColumnResolvers[T any]() {
 		resolvers.BadgeColumnResolver,
 		func(ctx *context.ColumnContext, v *BadgeColumnResolvable[T]) (*BadgeColumnConcrete[T], error) {
 			return &BadgeColumnConcrete[T]{
-				ColumConcrete:  *v.ColumnResolvable.Resolve(ctx),
-				PrefixIconObj:  v.PrefixIconObj.Get(ctx),
-				PostfixIconObj: v.PostfixIconObj.Get(ctx),
-				VariantStr:     v.VariantStr.Get(ctx),
-				CustomColorStr: v.CustomColorStr.Get(ctx),
+				ColumConcrete:             *v.ColumnResolvable.Resolve(ctx),
+				BadgeColumnCellResolvable: v.BadgeColumnCellResolvable,
 			}, nil
 		},
 	)
@@ -27,6 +24,19 @@ func RegisterBadgeColumnResolvers[T any]() {
 		func(ctx *context.TableCellContext[T], v *BadgeColumnConcrete[T]) (*BadgeColumnInstance[T], error) {
 			return &BadgeColumnInstance[T]{
 				ColumnInstance: *v.ColumConcrete.Resolve(ctx),
+			}, nil
+		},
+	)
+
+	// Cell Resolvers
+	bootstrap.RegisterContextResolver[*BadgeColumnCellResolvable[T], *BadgeColumnCellConcrete, *context.TableCellContext[T]](
+		resolvers.BadgeColumnResolver,
+		func(ctx *context.TableCellContext[T], v *BadgeColumnCellResolvable[T]) (*BadgeColumnCellConcrete, error) {
+			return &BadgeColumnCellConcrete{
+				PrefixIconObj:  v.PrefixIconObj.Get(ctx),
+				PostfixIconObj: v.PostfixIconObj.Get(ctx),
+				VariantStr:     v.VariantStr.Get(ctx),
+				CustomColorStr: v.CustomColorStr.Get(ctx),
 			}, nil
 		},
 	)
