@@ -10,7 +10,7 @@ import (
 
 type ImageColumnInstance[T any] struct {
 	column.ColumnInstance[T]
-	PathStr string
+	ImageColumnCellConcrete
 }
 
 func (i *ImageColumnInstance[T]) GetImagePath() string {

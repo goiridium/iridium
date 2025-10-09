@@ -9,9 +9,7 @@ import (
 
 type ImageColumnConcrete[T any] struct {
 	column.ColumConcrete[T]
-	PathStr     string
-	AltPathStr  string
-	RoundedBool bool
+	ImageColumnCellResolvable[T]
 }
 
 func (icc *ImageColumnConcrete[T]) Resolve(ctx *context.TableCellContext[T]) column.IColumnInstance[T] {
