@@ -21,11 +21,12 @@ const (
 	TableCellResolver = "table::resolver:cell"
 
 	// Columns
-	TextColumnResolver  = "table::resolver:text"
-	BaseColumnResolver  = "table::resolver:base"
-	IconColumnResolver  = "table::resolver:icon"
-	BadgeColumnResolver = "table::resolver:base"
-	ImageColumnResolver = "table::resolver:image"
+	TextColumnResolver   = "table::resolver:text"
+	BaseColumnResolver   = "table::resolver:base"
+	IconColumnResolver   = "table::resolver:icon"
+	BadgeColumnResolver  = "table::resolver:base"
+	ImageColumnResolver  = "table::resolver:image"
+	CustomColumnResolver = "table::resolver:custom"
 
 	// Layout
 	GridResolver         = "layout::resolver:grid"
