@@ -127,24 +127,25 @@ func UserResourceTable() *UserTable {
 						return "https://picsum.photos/200/300"
 					},
 				),
-			CustomColumn("Custom").ComponentFn(
-				func(ctx *context.TableCellContext[models.User]) templ.Component {
-					return templ.ComponentFunc(
-						func(netContext netContext.Context, w io.Writer) error {
-							_, err := io.WriteString(
-								w, fmt.Sprintf(
-									`
+			CustomColumn("Custom").
+				ComponentFn(
+					func(ctx *context.TableCellContext[models.User]) templ.Component {
+						return templ.ComponentFunc(
+							func(netContext netContext.Context, w io.Writer) error {
+								_, err := io.WriteString(
+									w, fmt.Sprintf(
+										`
 									<td class="px-4 py-2 text-sm" @click.stop >
 										<button @click="alert('hello')" class="btn btn-destructive">%s</button>
 									</td>
 								`, ctx.Model.Name,
-								),
-							)
-							return err
-						},
-					)
-				},
-			),
+									),
+								)
+								return err
+							},
+						)
+					},
+				),
 		).
 		BulkActions(
 			RecordAction("Joe"),
