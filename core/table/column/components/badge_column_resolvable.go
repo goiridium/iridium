@@ -14,10 +14,7 @@ import (
 
 type BadgeColumnResolvable[T any] struct {
 	column.ColumnResolvable[T]
-	PrefixIconObj  util.Resolvable[*context.ColumnContext, *icon.Icon]
-	PostfixIconObj util.Resolvable[*context.ColumnContext, *icon.Icon]
-	VariantStr     util.Resolvable[*context.ColumnContext, config.BadgeVariant]
-	CustomColorStr util.Resolvable[*context.ColumnContext, string]
+	BadgeColumnCellResolvable[T]
 }
 
 func NewBadgeColumnResolvable[T any](name string) *BadgeColumnResolvable[T] {
