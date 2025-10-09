@@ -3,18 +3,18 @@ package columns
 import "github.com/iridiumgo/iridium/core/table/column/components"
 
 
-type BadgeColumn struct {
-    components.BadgeColumnInstance
+type BadgeColumn[T any] struct {
+    components.BadgeColumnInstance[T]
 }
 
 
-func NewBadgeColumn(u components.BadgeColumnInstance) *BadgeColumn {
-    return &BadgeColumn{
+func NewBadgeColumn[T any](u components.BadgeColumnInstance[T]) *BadgeColumn[T] {
+    return &BadgeColumn[T]{
         BadgeColumnInstance: u,
     }
 }
 
-templ (bc *BadgeColumn) Component() {
+templ (bc *BadgeColumn[T]) Component() {
     <td class="px-4 py-2 text-sm" { bc.AttributesMap... }>
         <span
             class={ bc.GetBadgeClasses() }
