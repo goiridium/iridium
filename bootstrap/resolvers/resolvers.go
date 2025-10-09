@@ -15,6 +15,7 @@ const (
 	SelectResolver              = "field::resolver:select"
 	SelectSearchResolver        = "field::resolver:select:search"
 	FileUploadResolver          = "field::resolver:file-upload"
+	CustomResolver              = "field::resolver:custom"
 
 	// Table
 	TableResolver     = "table::resolver"

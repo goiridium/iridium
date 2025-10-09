@@ -333,6 +333,10 @@ func FormFileUpload(name string) *components.FileUploadResolvable[{{.QualifiedTy
 	return components.NewFileUploadResolvable[{{.QualifiedTypeName}}](name)
 }
 
+func FormCustom(name string) *components.CustomResolvable[{{.QualifiedTypeName}}] {
+	return components.NewCustomResolvable[{{.QualifiedTypeName}}](name)
+}
+
 
 // Form Layouts
 
