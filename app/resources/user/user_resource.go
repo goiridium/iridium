@@ -22,6 +22,7 @@ import (
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/notification"
 	components2 "github.com/iridiumgo/iridium/core/table/column/components"
+	"github.com/iridiumgo/iridium/core/table/column/components/config"
 	"github.com/iridiumgo/iridium/core/table/filter"
 )
 
@@ -110,18 +111,21 @@ func UserResourceTable() *UserTable {
 						return strings.ToUpper(value)
 					},
 				),
-			// components2.NewIconColumnResolvable[models.User]("Icon").
-			// 	Icon(icons.Atom),
-			// components2.NewBadgeColumnResolvable[models.User]("Email").
-			// 	PrefixIcon(icons.Atom.Copy().SetStroke("#F0F0F0")).
-			// 	Variant(config.BadgeDestructive),
-			// components2.NewImageColumnResolvable[models.User]("Image").
-			// 	Rounded().
-			// 	PathFn(
-			// 		func(ctx *context.TableCellContext[models.User]) string {
-			// 			return "https://picsum.photos/200/300"
-			// 		},
-			// 	),
+			components2.NewIconColumnResolvable[models.User]("Icon").
+				Icon(icons.Atom),
+			components2.NewBadgeColumnResolvable[models.User]("Email").
+				PrefixIcon(icons.Atom.Copy().SetStroke("#F0F0F0")).
+				Variant(config.BadgeDestructive),
+			components2.NewImageColumnResolvable[models.User]("Image").
+				Rounded().
+				PathFn(
+					func(ctx *context.TableCellContext[models.User]) string {
+						if strings.Contains(ctx.Model.Name, "Jane") {
+							return "https://avatars.githubusercontent.com/u/57464533?v=4&size=40"
+						}
+						return "https://picsum.photos/200/300"
+					},
+				),
 		).
 		BulkActions(
 			RecordAction("Joe"),
