@@ -9,6 +9,7 @@ import (
 
 type TextColumnConcrete[T any] struct {
 	column.ColumConcrete[T]
+	TextColumnCellResolvable[T]
 }
 
 func (tcc *TextColumnConcrete[T]) Resolve(ctx *context.TableCellContext[T]) column.IColumnInstance[T] {

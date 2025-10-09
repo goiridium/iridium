@@ -13,6 +13,7 @@ import (
 
 type TextColumnResolvable[T any] struct {
 	column.ColumnResolvable[T]
+	TextColumnCellResolvable[T]
 }
 
 func NewTextColumnResolvable[T any](name string) *TextColumnResolvable[T] {

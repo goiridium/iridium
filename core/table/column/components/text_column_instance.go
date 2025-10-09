@@ -10,6 +10,7 @@ import (
 
 type TextColumnInstance[T any] struct {
 	column.ColumnInstance[T]
+	TextColumnCellConcrete
 }
 
 func (t *TextColumnInstance[T]) Component() templ.Component {
