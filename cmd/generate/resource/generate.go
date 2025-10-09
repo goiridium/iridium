@@ -394,6 +394,10 @@ func IconColumn(name string) *tableComponents.IconColumnResolvable[{{.QualifiedT
 	return tableComponents.NewIconColumnResolvable[{{.QualifiedTypeName}}](name)
 }
 
+func CustomColumn(name string) *tableComponents.CustomColumnResolvable[{{.QualifiedTypeName}}]{
+	return tableComponents.NewCustomColumnResolvable[{{.QualifiedTypeName}}](name)
+}
+
 // Filters
 
 // func Filter(name string) *filter.Filter {
