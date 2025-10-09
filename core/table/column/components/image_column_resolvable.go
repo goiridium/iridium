@@ -105,8 +105,8 @@ func (tcr *ImageColumnResolvable[T]) IsHidden() bool {
 	return false
 }
 
-func (tcr *ImageColumnResolvable[T]) Resolve(ctx *context.ColumnContext) column.IColumn {
-	return bootstrap.MustResolveConcreteWithContext[*ImageColumnResolvable[T], *ImageColumnConcrete, *context.ColumnContext](
+func (tcr *ImageColumnResolvable[T]) Resolve(ctx *context.ColumnContext) column.IColumnConcrete[T] {
+	return bootstrap.MustResolveConcreteWithContext[*ImageColumnResolvable[T], *ImageColumnConcrete[T], *context.ColumnContext](
 		ctx, resolvers.ImageColumnResolver, tcr,
 	)
 }

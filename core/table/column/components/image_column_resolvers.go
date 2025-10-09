@@ -7,14 +7,14 @@ import (
 )
 
 func RegisterImageColumnResolvers[T any]() {
-	bootstrap.RegisterContextResolver[*ImageColumnResolvable[T], *ImageColumnConcrete, *context.ColumnContext](
+	bootstrap.RegisterContextResolver[*ImageColumnResolvable[T], *ImageColumnConcrete[T], *context.ColumnContext](
 		resolvers.ImageColumnResolver,
-		func(ctx *context.ColumnContext, v *ImageColumnResolvable[T]) (*ImageColumnConcrete, error) {
-			return &ImageColumnConcrete{
+		func(ctx *context.ColumnContext, v *ImageColumnResolvable[T]) (*ImageColumnConcrete[T], error) {
+			return &ImageColumnConcrete[T]{
 				ColumConcrete: *v.ColumnResolvable.Resolve(ctx),
-				PathStr:       v.PathStr.Get(ctx),
-				AltPathStr:    v.AltPathStr.Get(ctx),
-				RoundedBool:   v.RoundedBool.Get(ctx),
+				// PathStr:       v.PathStr.Get(ctx),
+				// AltPathStr:    v.AltPathStr.Get(ctx),
+				// RoundedBool:   v.RoundedBool.Get(ctx),
 			}, nil
 		},
 	)
