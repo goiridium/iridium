@@ -1,0 +1,26 @@
+package components
+
+import (
+	"github.com/a-h/templ"
+
+	"github.com/iridiumgo/iridium/core/field"
+)
+
+type CustomConcrete struct {
+	field.BaseFormFieldConcrete
+	TemplComponent templ.Component
+}
+
+func NewCustomConcrete(name string) *CustomConcrete {
+	return &CustomConcrete{
+		BaseFormFieldConcrete: field.BaseFormFieldConcrete{
+			BaseFieldConcrete: field.BaseFieldConcrete{
+				NameStr: name,
+			},
+		},
+	}
+}
+
+func (cc *CustomConcrete) Component() templ.Component {
+	return cc.TemplComponent
+}

@@ -56,6 +56,7 @@ func RegisterUserType[T any]() {
 			components.RegisterFileUploadResolvers[T]()
 			tabs.RegisterTabsResolvers[T]()
 			tabs.RegisterTabResolvers[T]()
+			components.RegisterCustomResolvers[T]()
 
 			// Table
 			table3.RegisterTableResolvers[T]()
