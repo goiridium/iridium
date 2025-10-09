@@ -13,7 +13,7 @@ import (
 
 type IconColumnResolvable[T any] struct {
 	column.ColumnResolvable[T]
-	IconObj util.Resolvable[*context.ColumnContext, *icon.Icon]
+	IconColumnCellResolvable[T]
 }
 
 func NewIconColumnResolvable[T any](name string) *IconColumnResolvable[T] {

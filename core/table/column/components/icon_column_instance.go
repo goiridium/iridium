@@ -10,6 +10,7 @@ import (
 
 type IconColumnInstance[T any] struct {
 	column.ColumnInstance[T]
+	IconColumnCellConcrete
 }
 
 func (ici *IconColumnInstance[T]) Component() templ.Component {
