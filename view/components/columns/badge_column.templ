@@ -16,19 +16,21 @@ func NewBadgeColumn[T any](u components.BadgeColumnInstance[T]) *BadgeColumn[T] 
 
 templ (bc *BadgeColumn[T]) Component() {
     <td class="px-4 py-2 text-sm" { bc.AttributesMap... }>
-        <span
-            class={ bc.GetBadgeClasses() }
-            if bc.CustomColorStr != "" {
-                style={ bc.CustomColorStr }
-            }
-        >
-            if bc.PrefixIconObj != nil {
-                @bc.PrefixIconObj.Component()
-            }
-            { bc.ValueStr }
-            if bc.PostfixIconObj != nil {
-                @bc.PostfixIconObj.Component()
-            }
-        </span>
+        if bc.ValueStr != "" {
+            <span
+                class={ bc.GetBadgeClasses() }
+                if bc.CustomColorStr != "" {
+                    style={ bc.CustomColorStr }
+                }
+            >
+                if bc.PrefixIconObj != nil {
+                    @bc.PrefixIconObj.Component()
+                }
+                { bc.ValueStr }
+                if bc.PostfixIconObj != nil {
+                    @bc.PostfixIconObj.Component()
+                }
+            </span>
+        }
     </td>
 }
