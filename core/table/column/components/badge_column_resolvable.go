@@ -30,7 +30,7 @@ func (bcr *BadgeColumnResolvable[T]) PrefixIcon(i *icon.Icon) *BadgeColumnResolv
 	return bcr
 }
 
-func (bcr *BadgeColumnResolvable[T]) PrefixIconFn(fn func(ctx *context.ColumnContext) *icon.Icon) *BadgeColumnResolvable[T] {
+func (bcr *BadgeColumnResolvable[T]) PrefixIconFn(fn func(ctx *context.TableCellContext[T]) *icon.Icon) *BadgeColumnResolvable[T] {
 	util.SetFieldValue(&bcr.PrefixIconObj, fn)
 	return bcr
 }
@@ -40,7 +40,7 @@ func (bcr *BadgeColumnResolvable[T]) PostfixIcon(i *icon.Icon) *BadgeColumnResol
 	return bcr
 }
 
-func (bcr *BadgeColumnResolvable[T]) PostfixIconFn(fn func(ctx *context.ColumnContext) *icon.Icon) *BadgeColumnResolvable[T] {
+func (bcr *BadgeColumnResolvable[T]) PostfixIconFn(fn func(ctx *context.TableCellContext[T]) *icon.Icon) *BadgeColumnResolvable[T] {
 	util.SetFieldValue(&bcr.PostfixIconObj, fn)
 	return bcr
 }
@@ -50,7 +50,7 @@ func (bcr *BadgeColumnResolvable[T]) Variant(variant config.BadgeVariant) *Badge
 	return bcr
 }
 
-func (bcr *BadgeColumnResolvable[T]) VariantFn(fn func(ctx *context.ColumnContext) config.BadgeVariant) *BadgeColumnResolvable[T] {
+func (bcr *BadgeColumnResolvable[T]) VariantFn(fn func(ctx *context.TableCellContext[T]) config.BadgeVariant) *BadgeColumnResolvable[T] {
 	util.SetFieldValue(&bcr.VariantStr, fn)
 	return bcr
 }
@@ -62,7 +62,7 @@ func (bcr *BadgeColumnResolvable[T]) CustomColor(style string) *BadgeColumnResol
 	return bcr
 }
 
-func (bcr *BadgeColumnResolvable[T]) CustomColorFn(fn func(ctx *context.ColumnContext) string) *BadgeColumnResolvable[T] {
+func (bcr *BadgeColumnResolvable[T]) CustomColorFn(fn func(ctx *context.TableCellContext[T]) string) *BadgeColumnResolvable[T] {
 	util.SetFieldValue(&bcr.CustomColorStr, fn)
 	return bcr
 }

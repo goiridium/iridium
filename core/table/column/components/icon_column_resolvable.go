@@ -27,7 +27,7 @@ func (tcr *IconColumnResolvable[T]) Icon(icon *icon.Icon) *IconColumnResolvable[
 	return tcr
 }
 
-func (tcr *IconColumnResolvable[T]) IconFn(fn func(ctx *context.ColumnContext) *icon.Icon) *IconColumnResolvable[T] {
+func (tcr *IconColumnResolvable[T]) IconFn(fn func(ctx *context.TableCellContext[T]) *icon.Icon) *IconColumnResolvable[T] {
 	util.SetFieldValue(&tcr.IconObj, fn)
 	return tcr
 }
