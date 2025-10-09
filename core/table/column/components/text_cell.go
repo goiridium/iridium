@@ -11,7 +11,7 @@ type TextColumnCellResolvable[T any] struct {
 
 func (tccr *TextColumnCellResolvable[T]) Resolve(ctx *context.TableCellContext[T]) *TextColumnCellConcrete {
 	return bootstrap.MustResolveConcreteWithContext[*TextColumnCellResolvable[T], *TextColumnCellConcrete, *context.TableCellContext[T]](
-		ctx, resolvers.TextResolver, tccr,
+		ctx, resolvers.TextColumnResolver, tccr,
 	)
 }
 
