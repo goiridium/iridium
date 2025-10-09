@@ -10,17 +10,17 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import "github.com/iridiumgo/iridium/core/table/column/components"
 
-type ImageColumn struct {
-	components.ImageColumnInstance
+type ImageColumn[T any] struct {
+	components.ImageColumnInstance[T]
 }
 
-func NewImageColumn(u components.ImageColumnInstance) *ImageColumn {
-	return &ImageColumn{
+func NewImageColumn[T any](u components.ImageColumnInstance[T]) *ImageColumn[T] {
+	return &ImageColumn[T]{
 		ImageColumnInstance: u,
 	}
 }
 
-func (ic *ImageColumn) Component() templ.Component {
+func (ic *ImageColumn[T]) Component() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {

@@ -10,17 +10,17 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import "github.com/iridiumgo/iridium/core/table/column/components"
 
-type BadgeColumn struct {
-	components.BadgeColumnInstance
+type BadgeColumn[T any] struct {
+	components.BadgeColumnInstance[T]
 }
 
-func NewBadgeColumn(u components.BadgeColumnInstance) *BadgeColumn {
-	return &BadgeColumn{
+func NewBadgeColumn[T any](u components.BadgeColumnInstance[T]) *BadgeColumn[T] {
+	return &BadgeColumn[T]{
 		BadgeColumnInstance: u,
 	}
 }
 
-func (bc *BadgeColumn) Component() templ.Component {
+func (bc *BadgeColumn[T]) Component() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {

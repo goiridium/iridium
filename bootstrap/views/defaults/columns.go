@@ -17,21 +17,21 @@ func columnViews() {
 		},
 	)
 
-	// bootstrap.RegisterNamedView[*components.IconColumnInstance](
-	// 	views.IconColumn, func(u *components.IconColumnInstance) (templ.Component, error) {
-	// 		return columns.NewIconColumn(*u).Component(), nil
-	// 	},
-	// )
-	//
-	// bootstrap.RegisterNamedView[*components.BadgeColumnInstance](
-	// 	views.BadgeColumn, func(u *components.BadgeColumnInstance) (templ.Component, error) {
-	// 		return columns.NewBadgeColumn(*u).Component(), nil
-	// 	},
-	// )
-	//
-	// bootstrap.RegisterNamedView[*components.ImageColumnInstance](
-	// 	views.ImageColumn, func(u *components.ImageColumnInstance) (templ.Component, error) {
-	// 		return columns.NewImageColumn(*u).Component(), nil
-	// 	},
-	// )
+	bootstrap.RegisterNamedView[*components.IconColumnInstance[models.User]](
+		views.IconColumn, func(u *components.IconColumnInstance[models.User]) (templ.Component, error) {
+			return columns.NewIconColumn(*u).Component(), nil
+		},
+	)
+
+	bootstrap.RegisterNamedView[*components.BadgeColumnInstance[models.User]](
+		views.BadgeColumn, func(u *components.BadgeColumnInstance[models.User]) (templ.Component, error) {
+			return columns.NewBadgeColumn(*u).Component(), nil
+		},
+	)
+
+	bootstrap.RegisterNamedView[*components.ImageColumnInstance[models.User]](
+		views.ImageColumn, func(u *components.ImageColumnInstance[models.User]) (templ.Component, error) {
+			return columns.NewImageColumn(*u).Component(), nil
+		},
+	)
 }
