@@ -22,5 +22,8 @@ func NewCustomConcrete(name string) *CustomConcrete {
 }
 
 func (cc *CustomConcrete) Component() templ.Component {
+	if cc.TemplComponent == nil {
+		return templ.NopComponent
+	}
 	return cc.TemplComponent
 }

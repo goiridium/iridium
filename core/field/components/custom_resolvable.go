@@ -64,6 +64,7 @@ func (ir *CustomResolvable[T]) GetActions() []traits.Action[T] {
 func (ir *CustomResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 	return &CustomResolvable[T]{
 		BaseFormFieldResolvable: ir.BaseFormFieldResolvable.Copy(),
+		TemplComponent:          ir.TemplComponent,
 	}
 }
 
