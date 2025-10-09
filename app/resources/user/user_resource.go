@@ -134,8 +134,8 @@ func UserResourceTable() *UserTable {
 							_, err := io.WriteString(
 								w, fmt.Sprintf(
 									`
-									<td class="px-4 py-2 text-sm">
-										<button class="btn btn-destructive">%s</button>
+									<td class="px-4 py-2 text-sm" @click.stop >
+										<button @click="alert('hello')" class="btn btn-destructive">%s</button>
 									</td>
 								`, ctx.Model.Name,
 								),
