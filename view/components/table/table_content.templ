@@ -104,7 +104,11 @@ templ (t *Table[T]) TableRowContent(row driver.ListQueryResultRow[T], index int)
 	if len(t.Schema.GetActions()) > 0 {
 		<td @click.stop class="text-right">
 			<div class="flex justify-end gap-2">
+			    {row.ID}
 				for _, action := range t.Schema.GetActions() {
+				    {{
+                        action.ISetTrailingId(row.ID)
+				    }}
 					@action.Component()
 				}
 			</div>
