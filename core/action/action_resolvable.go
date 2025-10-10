@@ -27,8 +27,6 @@ type ActionResolvable[Context context.CustomContext] struct {
 	doesRequiresConfirmation util.Resolvable[Context, bool]
 	HandlerFunc              func(ctx Context)
 	RegisterFunc             func(w http.ResponseWriter, r *http.Request)
-	getContextFunc           func(w http.ResponseWriter, r *http.Request) Context
-	componententable         interfaces.IActionComponent[Context]
 }
 
 func (a *ActionResolvable[Context]) HandleRegisterFunc(w http.ResponseWriter, r *http.Request) {
@@ -96,16 +94,6 @@ func (a *ActionResolvable[Context]) RequiresConfirmationFn(value func(context *C
 	return a
 }
 
-func (a *ActionResolvable[Context]) Button(btn *components.ButtonResolvable[Context]) *ActionResolvable[Context] {
-	a.componententable = btn
-	return a
-}
-
-// func (a *ActionResolvable[Context]) Text(text string) *ActionResolvable[Context] {
-// 	a.componententable = fieldset.NewTextResolvable[Context](text)
-// 	return a
-// }
-
 // Getter methods
 func (a *ActionResolvable[Context]) GetName() string {
 	return a.name
@@ -121,11 +109,6 @@ func (a *ActionResolvable[Context]) GetConfirmation(ctx Context) string {
 
 func (a *ActionResolvable[Context]) GetVisible(ctx Context) bool {
 	return a.visible.Get(ctx)
-}
-
-func (a *ActionResolvable[Context]) SetGetContextFunc(f func(w http.ResponseWriter, r *http.Request) Context) *ActionResolvable[Context] {
-	a.getContextFunc = f
-	return a
 }
 
 // Action Types
