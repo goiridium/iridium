@@ -82,4 +82,11 @@ func RegisterRoutes[T any](t table.TableResolvable[T], mux wrapper.IMux) {
 	mux.Handle(t.Slug+"/table", HandleTable(t))
 	mux.Handle(t.Slug+"/table/data", HandleTableData(t))
 	mux.Handle(t.Slug+"/table/row", HandleTableRows(t))
+	// Register Table Actions
+	for _, action := range t.ActionsArr {
+		mux.HandleFunc(action.GetSlug(), action.HandleRegisterFunc)
+	}
+	for _, action := range t.BulkActionsArr {
+		mux.HandleFunc(action.GetSlug(), action.HandleRegisterFunc)
+	}
 }

@@ -191,10 +191,11 @@ func UserResourceTable() *UserTable {
 			// 	),
 		).
 		Actions(
-			RecordAction("Joe").
+			RecordAction("HarrrrrySmith").
 				Button(components.NewButtonResolvable[*context.RecordActionContext[models.User]]("Joe").Label("My Button")).
 				Handler(
 					func(ctx RecordActionContext) {
+						logger.Warn("In here!")
 						notification.NewNotification("Success").
 							Type(notification.Danger).
 							Position(notification.BottomLeft).Send(ctx.Writer)

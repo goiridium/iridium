@@ -56,13 +56,16 @@ func (rt *TableResolvable[M]) Columns(columns ...IColumnResolvable[M]) *TableRes
 }
 
 func (rt *TableResolvable[M]) BulkActions(actions ...action.IResolvableAction) *TableResolvable[M] {
+	for _, a := range actions {
+		a.ISetSlug(rt.Slug + "/table/bulk-action/" + a.GetName())
+	}
 	rt.BulkActionsArr = actions
 	return rt
 }
 
 func (rt *TableResolvable[M]) Actions(actions ...action.IResolvableAction) *TableResolvable[M] {
 	for _, a := range actions {
-		a.ISetSlug(rt.Slug + "/action/" + a.GetName())
+		a.ISetSlug(rt.Slug + "/table/action/" + a.GetName())
 	}
 	rt.ActionsArr = actions
 	return rt
