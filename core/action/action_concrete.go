@@ -14,6 +14,7 @@ type IActionConcrete interface {
 	GetSlug() string
 	GetIcon() *icon.Icon
 	GetLabel() string
+	ISetTrailingId(id string)
 	Component() templ.Component
 }
 
@@ -54,6 +55,17 @@ func (a *ActionConcrete) GetIcon() *icon.Icon {
 
 func (a *ActionConcrete) GetSlug() string {
 	return a.Slug
+}
+
+func (a *ActionConcrete) ISetTrailingId(id string) {
+	if a.Attributes == nil {
+		return
+	}
+	_, found := a.Attributes["hx-post"]
+	if !found {
+		return
+	}
+	a.Attributes["hx-post"] = a.Attributes["hx-post"].(string) + "/" + id
 }
 
 func (a *ActionConcrete) Component() templ.Component {
