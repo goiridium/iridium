@@ -97,20 +97,20 @@ func (bc *ColumConcrete[T]) GetLabel() string {
 	return bc.LabelStr
 }
 
-func (bc *ColumConcrete[T]) GetSortable() bool {
-	return bc.SortableBool
-}
-
-func (bc *ColumConcrete[T]) GetSearchable() bool {
-	return bc.SearchableBool
-}
-
 func (bc *ColumConcrete[T]) GetWidth() string {
 	return bc.WidthStr
 }
 
 func (bc *ColumConcrete[T]) GetAttributes() templ.Attributes {
 	return bc.AttributesMap
+}
+
+func (bc *ColumConcrete[T]) IsSearchable() bool {
+	return bc.SearchableBool
+}
+
+func (bc *ColumConcrete[T]) IsSortable() bool {
+	return bc.SortableBool
 }
 
 // GORM query getters
