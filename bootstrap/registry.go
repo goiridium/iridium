@@ -26,6 +26,12 @@ type resolverWithCtxKey struct {
 	name   string
 }
 
+type actionResolvers struct {
+	typ    reflect.Type
+	ctxTyp reflect.Type
+	path   string
+}
+
 type viewKey struct {
 	typ  reflect.Type
 	name string
@@ -36,12 +42,13 @@ type staticViewKey = string
 var (
 	initOnce sync.Once
 	namedReg struct {
-		mu           sync.RWMutex
-		resolvers    map[resolverKey]any
-		ctxResolvers map[resolverWithCtxKey]any // context-aware resolvers: func(ctx C, v T) (M or any, error)
-		views        map[viewKey]any
-		ctxFactories map[resolverWithCtxKey]any // func(w, r, v T) (C, error)
-		actionMap    map[string]http.HandlerFunc
+		mu                 sync.RWMutex
+		resolvers          map[resolverKey]any
+		ctxResolvers       map[resolverWithCtxKey]any // context-aware resolvers: func(ctx C, v T) (M or any, error)
+		views              map[viewKey]any
+		ctxFactories       map[resolverWithCtxKey]any // func(w, r, v T) (C, error)
+		actionCtxFactories map[actionResolvers]any
+		actionMap          map[string]http.HandlerFunc
 	}
 	staticReg struct {
 		mu    sync.RWMutex
@@ -56,6 +63,8 @@ func ensureInitialized() {
 			namedReg.ctxResolvers = make(map[resolverWithCtxKey]any)
 			namedReg.views = make(map[viewKey]any)
 			namedReg.ctxFactories = make(map[resolverWithCtxKey]any)
+			namedReg.actionCtxFactories = make(map[actionResolvers]any)
+			namedReg.actionMap = make(map[string]http.HandlerFunc)
 			staticReg.views = make(map[staticViewKey]templ.Component)
 		},
 	)
@@ -100,8 +109,8 @@ func RegisterAction[T any, Context context.CustomContext](path string, fn func(c
 	var zero T
 	var zeroCtx Context
 	namedReg.actionMap[path] = func(writer http.ResponseWriter, request *http.Request) {
-		resolverK := resolverWithCtxKey{typ: reflect.TypeOf(zero), ctxTyp: reflect.TypeOf(zeroCtx), name: path}
-		factory, ok := namedReg.ctxFactories[resolverK]
+		resolverK := actionResolvers{typ: reflect.TypeOf(zero), ctxTyp: reflect.TypeOf(zeroCtx), path: path}
+		factory, ok := namedReg.actionCtxFactories[resolverK]
 		if !ok {
 			msg := fmt.Sprintf(
 				"no context factory registered for type=%s, ctx=%s, name=%q", reflect.TypeOf(zero),
@@ -120,6 +129,18 @@ func RegisterAction[T any, Context context.CustomContext](path string, fn func(c
 		}
 		fn(ctx)
 	}
+}
+
+func RegisterActionContextFactory[T any, Context context.CustomContext](
+	path string,
+	factory func(w http.ResponseWriter, r *http.Request, v T) (Context, error),
+) {
+	ensureInitialized()
+	namedReg.mu.Lock()
+	defer namedReg.mu.Unlock()
+	var zero T
+	var zeroCtx Context
+	namedReg.actionCtxFactories[actionResolvers{typ: reflect.TypeOf(zero), ctxTyp: reflect.TypeOf(zeroCtx), path: path}] = factory
 }
 
 // ---------- Registration: resolvable -> concrete (Context-aware) ----------
