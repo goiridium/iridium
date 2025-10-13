@@ -7,6 +7,8 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/core/table/action"
+	"github.com/iridiumgo/iridium/core/table/column"
 	"github.com/iridiumgo/iridium/network/request"
 )
 
@@ -45,15 +47,42 @@ func RegisterTableResolvers[T any]() {
 				logger.Assert("ModelDriver not set for table. Aborting render...")
 				return TableInstance[T]{}, nil
 			}
-			data, err := v.ModelDriver.ListQuery(*concreteTable.ColumnsMap, *v.FiltersMap, ctx)
+			data, err := v.ModelDriver.ListQuery(concreteTable.DriverColumns(), v.FiltersMap.Values(), ctx)
 			if err != nil {
 				return TableInstance[T]{}, err
 			}
 
+			// Take the result data and instantiate columns for rendering
+			var rowInstances = make([]TableRow[T], 0)
+			for index, rowResult := range data.Rows {
+				var columnInstances []column.IColumnInstance[T]
+				var actionInstances []action.RowActionInstance[T]
+
+				// Resolve Columns
+				tableCellContext := &context.TableCellContext[T]{
+					ColumnContext: *ctx,
+					Value:         rowResult.Data[index],
+					Model:         &rowResult.Model,
+				}
+				columnInstances = append(
+					columnInstances,
+					concreteTable.GetColumnList()[index].Resolve(tableCellContext),
+				)
+
+				// Resolve Actions - TODO
+
+				// Create row instance
+				tr := TableRow[T]{
+					Columns: columnInstances,
+					Actions: actionInstances,
+				}
+				rowInstances = append(rowInstances, tr)
+			}
+
 			return TableInstance[T]{
-				Schema:  concreteTable,
-				Options: ctx.TableRequest,
-				Data:    *data,
+				Schema:       concreteTable,
+				Options:      ctx.TableRequest,
+				RowInstances: rowInstances,
 			}, nil
 		},
 	)
