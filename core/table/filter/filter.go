@@ -3,45 +3,16 @@ package filter
 import (
 	"gorm.io/gorm"
 
+	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components"
 )
 
-type IFilters interface {
-	GetField() field.IField
-	IsPinned() bool
-	IsAboveTable() bool
-	GetDriverType() string // "gorm", "array", "api", "all"
-}
-
-// Gorm-specific filter
-type IGormFilters interface {
-	IFilters
-	GetGormQuery() func(query *gorm.DB, ctx FilterQueryContext)
-}
-
-// Array-specific filter
-type IArrayFilters[T any] interface {
-	IFilters
-	GetArrayQuery() func(data []T, ctx FilterQueryContext) []T
-}
-
-// API-specific filter
-type IApiFilters interface {
-	IFilters
-	GetApiQuery() func(params map[string]string, ctx FilterQueryContext)
-}
-
-type FilterQueryContext struct {
-	Name  string
-	Value string
-}
-
 type UniversalFilter[T any] struct {
 	Field          field.IField
-	GormQueryFn    func(query *gorm.DB, ctx FilterQueryContext)
-	ArrayQueryFn   func(data []T, ctx FilterQueryContext) []T
-	ApiQueryFn     func(params map[string]string, ctx FilterQueryContext)
+	GormQueryFn    func(query *gorm.DB, ctx context.FilterQueryContext)
+	ArrayQueryFn   func(data []T, ctx context.FilterQueryContext) []T
+	ApiQueryFn     func(params map[string]string, ctx context.FilterQueryContext)
 	PinnedBool     bool
 	AboveTableBool bool
 	DriverType     string // "gorm", "array", "api", "all"
@@ -63,32 +34,32 @@ func (f *UniversalFilter[T]) GetDriverType() string {
 }
 
 // Gorm query method
-func (f *UniversalFilter[T]) GormQuery(fn func(query *gorm.DB, ctx FilterQueryContext)) *UniversalFilter[T] {
+func (f *UniversalFilter[T]) GormQuery(fn func(query *gorm.DB, ctx context.FilterQueryContext)) *UniversalFilter[T] {
 	f.GormQueryFn = fn
 	return f
 }
 
-func (f *UniversalFilter[T]) GetGormQuery() func(query *gorm.DB, ctx FilterQueryContext) {
+func (f *UniversalFilter[T]) GetGormQuery() func(query *gorm.DB, ctx context.FilterQueryContext) {
 	return f.GormQueryFn
 }
 
 // Array query method
-func (f *UniversalFilter[T]) ArrayQuery(fn func(data []T, ctx FilterQueryContext) []T) *UniversalFilter[T] {
+func (f *UniversalFilter[T]) ArrayQuery(fn func(data []T, ctx context.FilterQueryContext) []T) *UniversalFilter[T] {
 	f.ArrayQueryFn = fn
 	return f
 }
 
-func (f *UniversalFilter[T]) GetArrayQuery() func(data []T, ctx FilterQueryContext) []T {
+func (f *UniversalFilter[T]) GetArrayQuery() func(data []T, ctx context.FilterQueryContext) []T {
 	return f.ArrayQueryFn
 }
 
 // API query method
-func (f *UniversalFilter[T]) ApiQuery(fn func(params map[string]string, ctx FilterQueryContext)) *UniversalFilter[T] {
+func (f *UniversalFilter[T]) ApiQuery(fn func(params map[string]string, ctx context.FilterQueryContext)) *UniversalFilter[T] {
 	f.ApiQueryFn = fn
 	return f
 }
 
-func (f *UniversalFilter[T]) GetApiQuery() func(params map[string]string, ctx FilterQueryContext) {
+func (f *UniversalFilter[T]) GetApiQuery() func(params map[string]string, ctx context.FilterQueryContext) {
 	return f.ApiQueryFn
 }
 

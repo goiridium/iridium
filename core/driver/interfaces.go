@@ -3,13 +3,11 @@ package driver
 import (
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/table/column"
-	"github.com/iridiumgo/iridium/core/table/filter"
 )
 
 type IDriver[T any] interface {
 	// Query operations
-	ListQuery(columns collections.OrderedMap[string, column.IColumnConcrete[T]], filters collections.OrderedMap[string, filter.IFilters], ctx *context.ColumnContext) (*ListQueryResult[T], error)
+	ListQuery(columns collections.OrderedMap[string, IDriverColumn[T]], filters collections.OrderedMap[string, IDriverFilter[T]], ctx *context.ColumnContext) (*ListQueryResult[T], error)
 	FindByID(id string) (*T, error)
 	FindByIDRaw(id string) (map[string][]string, error)
 
@@ -69,7 +67,7 @@ type ListQueryResult[T any] struct {
 }
 
 type ListQueryResultRow[T any] struct {
-	ID              string
-	Data            []string
-	ColumnInstances []column.IColumnInstance[T]
+	ID    string
+	Data  []string
+	Model T
 }
