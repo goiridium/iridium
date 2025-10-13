@@ -14,8 +14,6 @@ import (
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/logger"
-	"github.com/iridiumgo/iridium/core/table/column"
-	"github.com/iridiumgo/iridium/core/table/filter"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
@@ -31,12 +29,12 @@ func NewGormDriver[T any](db *gorm.DB) *GormDriver[T] {
 	}
 }
 
-func (d *GormDriver[T]) ListQuery(columns collections.OrderedMap[string, column.IColumnConcrete[T]], filters collections.OrderedMap[string, filter.IFilters], ctx *context.ColumnContext) (*driver.ListQueryResult[T], error) {
+func (d *GormDriver[T]) ListQuery(columns collections.OrderedMap[string, driver.IDriverColumn[T]], filters collections.OrderedMap[string, driver.IDriverFilter[T]], ctx *context.ColumnContext) (*driver.ListQueryResult[T], error) {
 	rawColumns, idColumnExists := d.getRawColumns(columns.Values())
 
 	// QueryFn the database
 	perPage := ctx.TableRequest.PerPage
-	queryBuilderResult, err := d.QueryBuilder(columns, rawColumns, filters, ctx)
+	queryBuilderResult, err := d.QueryBuilder(columns, filters, ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -82,7 +80,7 @@ func (d *GormDriver[T]) ListQuery(columns collections.OrderedMap[string, column.
 		}
 
 		// Get data for other columns in the order they were queried
-		var columnInstances = make([]column.IColumnInstance[T], 0)
+		// var columnInstances = make([]column.IColumnInstance[T], 0)
 		for _, colName := range rawColumns {
 			if colName == "ID" && !idColumnExists {
 				continue
@@ -109,24 +107,24 @@ func (d *GormDriver[T]) ListQuery(columns collections.OrderedMap[string, column.
 			}
 			rowData = append(rowData, strValue)
 
-			// Resolve the column instance
-			currentConcreteColumn, _ := columns.Get(colName)
-			tableCellContext := &context.TableCellContext[T]{
-				ColumnContext: *ctx,
-				Value:         strValue,
-				Model:         &model,
-			}
-			columnInstances = append(
-				columnInstances,
-				currentConcreteColumn.Resolve(tableCellContext),
-			)
+			// // Resolve the column instance
+			// currentConcreteColumn, _ := columns.Get(colName)
+			// tableCellContext := &context.TableCellContext[T]{
+			// 	ColumnContext: *ctx,
+			// 	Value:         strValue,
+			// 	Model:         &model,
+			// }
+			// columnInstances = append(
+			// 	columnInstances,
+			// 	currentConcreteColumn.Resolve(tableCellContext),
+			// )
 		}
 
 		queryResult.Rows = append(
 			queryResult.Rows, driver.ListQueryResultRow[T]{
-				ID:              rowID,
-				Data:            rowData,
-				ColumnInstances: columnInstances,
+				ID:    rowID,
+				Data:  rowData,
+				Model: model,
 			},
 		)
 	}
@@ -306,7 +304,7 @@ func (d *GormDriver[T]) GetType() driver.DriverType {
 	return driver.DatabaseDriver
 }
 
-func (d *GormDriver[T]) getRawColumns(columns []column.IColumnConcrete[T]) ([]string, bool) {
+func (d *GormDriver[T]) getRawColumns(columns []driver.IDriverColumn[T]) ([]string, bool) {
 	var rawColumns []string
 	idColumnExists := false
 	for _, c := range columns {
@@ -327,7 +325,7 @@ type QueryResult[T any] struct {
 	Count  int64
 }
 
-func (d *GormDriver[T]) QueryBuilder(columns collections.OrderedMap[string, column.IColumnConcrete[T]], rawColumns []string, filterMap collections.OrderedMap[string, filter.IFilters], ctx *context.ColumnContext) (*QueryResult[T], error) {
+func (d *GormDriver[T]) QueryBuilder(columns collections.OrderedMap[string, driver.IDriverColumn[T]], filterMap collections.OrderedMap[string, driver.IDriverFilter[T]], ctx *context.ColumnContext) (*QueryResult[T], error) {
 	requestData := ctx.TableRequest
 	var zero T
 	modelType := reflect.TypeOf(zero)
@@ -348,13 +346,13 @@ func (d *GormDriver[T]) QueryBuilder(columns collections.OrderedMap[string, colu
 			continue
 		}
 
-		filterContext := filter.FilterQueryContext{
+		filterContext := context.FilterQueryContext{
 			Name:  filterData.Name,
 			Value: filterData.Value,
 		}
 
 		// Try to use GORM-specific filter
-		if gormFilter, ok := f.(filter.IGormFilters); ok {
+		if gormFilter, ok := f.(driver.IGormFilters[T]); ok {
 			if filterQuery := gormFilter.GetGormQuery(); filterQuery != nil {
 				filterQuery(dataQuery, filterContext)
 				filterQuery(countQuery, filterContext)
@@ -369,7 +367,7 @@ func (d *GormDriver[T]) QueryBuilder(columns collections.OrderedMap[string, colu
 
 			first := true
 			for _, c := range columns.Values() {
-				if c.GetSearchable() {
+				if c.IsSearchable() {
 					searchContext := &context.ColumnSearchQueryContext{
 						Name:  c.GetKey(),
 						Value: requestData.Search,
