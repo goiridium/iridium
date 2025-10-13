@@ -24,6 +24,7 @@ import (
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/notification"
+	"github.com/iridiumgo/iridium/core/table/action"
 	"github.com/iridiumgo/iridium/core/table/column/components/config"
 	"github.com/iridiumgo/iridium/core/table/filter"
 )
@@ -191,29 +192,11 @@ func UserResourceTable() *UserTable {
 			// 	),
 		).
 		Actions(
-			RecordAction("HarrrrrySmith").
-				Button(components.NewButtonResolvable[*context.RecordActionContext[models.User]]("Joe").Label("My Button")).
-				Handler(
-					func(ctx RecordActionContext) {
-						logger.Warn("In here!")
-						notification.NewNotification("Success").
-							Type(notification.Danger).
-							Position(notification.BottomLeft).Send(ctx.Writer)
-					},
-				),
-			Action("Joe2").
-				Handler(
-					func(ctx *context.ActionContext) {
-						notification.Notify(
-							ctx.Writer, &notification.Notification{
-								TitleStr:    "User Created",
-								TypeStr:     "info",
-								IconStr:     "AlarmCheck",
-								PositionStr: "bottom-right",
-							},
-						)
-					},
-				),
+			action.NewRowActionResolvable[models.User]("action").Callback(
+				func(ctx *context.TableRowActionContext[models.User]) {
+
+				},
+			),
 		)
 }
 

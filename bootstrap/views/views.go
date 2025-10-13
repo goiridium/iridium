@@ -18,9 +18,10 @@ const (
 	NavTopBarFooter  = "nav::view:top:footer"
 
 	// Table
-	TableViewBase = "table::view:base"
-	TableViewData = "table::view:data"
-	TableViewRow  = "table::view:row"
+	TableViewBase  = "table::view:base"
+	TableViewData  = "table::view:data"
+	TableViewRow   = "table::view:row"
+	TableRowAction = "table::view:row:action"
 
 	// Columns
 	TextColumn  = "table::view:column:text"

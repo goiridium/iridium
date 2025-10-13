@@ -31,10 +31,22 @@ func RegisterRowActions[T any]() {
 		},
 	)
 
+	// Resolvable -> Concrete
 	bootstrap.RegisterContextResolver[*RowActionResolvable[T], *RowActionConcrete, *context.TableRowActionContext[T]](
 		resolvers.TableRowAction,
 		func(ctx *context.TableRowActionContext[T], v *RowActionResolvable[T]) (*RowActionConcrete, error) {
-			return &RowActionConcrete{}, nil
+			return &RowActionConcrete{
+				ActionConcrete: *v.ActionResolvable.Resolve(ctx),
+			}, nil
 		},
 	)
+
+	// Concrete -> Instance
+	bootstrap.RegisterContextResolver[*RowActionConcrete, *RowActionInstance, *context.TableRowActionContext[T]](
+		resolvers.TableRowAction,
+		func(ctx *context.TableRowActionContext[T], v *RowActionConcrete) (*RowActionInstance, error) {
+			return &RowActionInstance{}, nil
+		},
+	)
+	//
 }
