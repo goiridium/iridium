@@ -41,6 +41,7 @@ var (
 		ctxResolvers map[resolverWithCtxKey]any // context-aware resolvers: func(ctx C, v T) (M or any, error)
 		views        map[viewKey]any
 		ctxFactories map[resolverWithCtxKey]any // func(w, r, v T) (C, error)
+		actionMap    map[string]http.HandlerFunc
 	}
 	staticReg struct {
 		mu    sync.RWMutex
@@ -89,6 +90,36 @@ func ResolveStaticView(name string) (templ.Component, error) {
 		return nil, errors.New(msg)
 	}
 	return view, nil
+}
+
+// Registration: actions //
+func RegisterAction[T any, Context context.CustomContext](path string, fn func(ctx context.CustomContext)) {
+	ensureInitialized()
+	namedReg.mu.Lock()
+	defer namedReg.mu.Unlock()
+	var zero T
+	var zeroCtx Context
+	namedReg.actionMap[path] = func(writer http.ResponseWriter, request *http.Request) {
+		resolverK := resolverWithCtxKey{typ: reflect.TypeOf(zero), ctxTyp: reflect.TypeOf(zeroCtx), name: path}
+		factory, ok := namedReg.ctxFactories[resolverK]
+		if !ok {
+			msg := fmt.Sprintf(
+				"no context factory registered for type=%s, ctx=%s, name=%q", reflect.TypeOf(zero),
+				reflect.TypeOf(zeroCtx), path,
+			)
+			logger.Error(msg)
+			return
+		}
+		ctx, err := factory.(func(http.ResponseWriter, *http.Request, T) (Context, error))(writer, request, zero)
+		if err != nil {
+			msg := fmt.Sprintf(
+				"context factory failed for type=%s, ctx=%s, name=%q with error %s", reflect.TypeOf(zero),
+				reflect.TypeOf(zeroCtx), path, err.Error(),
+			)
+			logger.Error(msg)
+		}
+		fn(ctx)
+	}
 }
 
 // ---------- Registration: resolvable -> concrete (Context-aware) ----------

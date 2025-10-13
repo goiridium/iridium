@@ -49,4 +49,11 @@ func RegisterRowActions[T any]() {
 		},
 	)
 	//
+
+	bootstrap.RegisterAction[*RowActionResolvable[T], *context.TableRowActionContext[T]](
+		"action/whatever",
+		func(ctx context.CustomContext) {
+
+		},
+	)
 }
