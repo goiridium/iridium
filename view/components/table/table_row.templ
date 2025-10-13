@@ -1,0 +1,76 @@
+package table
+
+import "fmt"
+import "github.com/iridiumgo/iridium/core/field/components"
+import "github.com/iridiumgo/iridium/core/table"
+
+type TableRow[T any] struct {
+    table.TableRowInstance[T]
+}
+
+func NewTableRow[T any](u table.TableRowInstance[T]) *TableRow[T] {
+    return &TableRow[T]{
+        TableRowInstance: u,
+    }
+}
+
+templ (row *TableRow[T]) Component() {
+    if row.IsInfiniteTrigger {
+        <tr
+            x-init={ fmt.Sprintf(`
+                addRowId('%s');
+
+                $el.setAttribute('hx-get', '%s' + getInfiniteScrollParams(%d));
+                $el.setAttribute('hx-trigger', 'intersect once');
+                $el.setAttribute('hx-swap', 'afterend');
+                $el.addEventListener('htmx:beforeRequest', () => loading = true);
+                $el.addEventListener('htmx:afterSwap', () => loading = false);
+                htmx.process($el);
+
+            `, row.ID, row.InfiniteTriggerUrl, row.InfiniteTriggerNextPage) }
+        >
+            @row.TableRowContent()
+        </tr>
+    } else {
+        <tr
+            hx-trigger="click"
+            hx-get={ row.ClickUrl }
+            hx-push-url="true"
+            hx-target="#content"
+            hx-swap="innerHTML"
+            class="cursor-pointer"
+            x-init={ "addRowId('" + row.ID + "')" }
+        >
+            @row.TableRowContent()
+        </tr>
+    }
+}
+
+
+templ (row *TableRow[T]) TableRowContent() {
+	if row.IsSelectable {
+		<td @click.stop>
+			@components.NewSwitchConcrete("switch").
+				Label("").
+				CheckBox().
+				Attributes(map[string]any{
+					":checked": "isRowSelected('" + row.ID + "')",
+					"@change":  "toggleRowSelection('" + row.ID + "')",
+				}).
+				Component()
+		</td>
+	}
+	for _, column := range row.Columns {
+	    @column.Component()
+	}
+
+	if len(row.Actions) > 0 {
+		<td @click.stop class="text-right">
+			<div class="flex justify-end gap-2">
+				for _, action := range row.Actions {
+                    @action.Component()
+                }
+			</div>
+		</td>
+	}
+}

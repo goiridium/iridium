@@ -2,6 +2,18 @@ package table
 
 import "github.com/iridiumgo/iridium/core/field/components"
 import "github.com/iridiumgo/iridium-icons/icon/icons"
+import	"github.com/iridiumgo/iridium/core/table"
+
+type Table[T any] struct {
+	table.TableInstance[T]
+}
+
+func NewTable[T any](u table.TableInstance[T]) *Table[T] {
+	return &Table[T]{
+		TableInstance: u,
+	}
+}
+
 
 templ (t *Table[T]) Component() {
     <div class="card">
@@ -335,7 +347,7 @@ templ (t *Table[T]) Component() {
             <div class="flex items-center gap-2 mb-1">
                 for _, filter := range t.Schema.GetFilterList() {
                     if filter.IsAboveTable() {
-                        @filter.GetField().Component()
+                       // @filter.GetField().Component()
                     }
                 }
             </div>
@@ -348,7 +360,7 @@ templ (t *Table[T]) Component() {
                         }
                         for _, filter := range t.Schema.GetFilterList() {
                             if filter.IsPinned() {
-                                @filter.GetField().Component()
+                                //@filter.GetField().Component()
                             }
                         }
                     </div>

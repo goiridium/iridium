@@ -10,6 +10,17 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import "github.com/iridiumgo/iridium/core/field/components"
 import "github.com/iridiumgo/iridium-icons/icon/icons"
+import "github.com/iridiumgo/iridium/core/table"
+
+type Table[T any] struct {
+	table.TableInstance[T]
+}
+
+func NewTable[T any](u table.TableInstance[T]) *Table[T] {
+	return &Table[T]{
+		TableInstance: u,
+	}
+}
 
 func (t *Table[T]) Component() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
@@ -38,10 +49,6 @@ func (t *Table[T]) Component() templ.Component {
 		}
 		for _, filter := range t.Schema.GetFilterList() {
 			if filter.IsAboveTable() {
-				templ_7745c5c3_Err = filter.GetField().Component().Render(ctx, templ_7745c5c3_Buffer)
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
 			}
 		}
 		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</div><div class=\"border\"><!-- FiltersMap and Search Row --><div class=\"flex justify-between items-center px-2 py-2 border-b\"><div class=\"flex items-center gap-2\">")
@@ -52,10 +59,6 @@ func (t *Table[T]) Component() templ.Component {
 		}
 		for _, filter := range t.Schema.GetFilterList() {
 			if filter.IsPinned() {
-				templ_7745c5c3_Err = filter.GetField().Component().Render(ctx, templ_7745c5c3_Buffer)
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
 			}
 		}
 		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</div>")

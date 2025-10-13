@@ -53,7 +53,7 @@ func RegisterTableResolvers[T any]() {
 			}
 
 			// Take the result data and instantiate columns for rendering
-			var rowInstances = make([]TableRow[T], 0)
+			var rowInstances = make([]TableRowInstance[T], 0)
 			for index, rowResult := range data.Rows {
 				var columnInstances []column.IColumnInstance[T]
 				var actionInstances []action.RowActionInstance[T]
@@ -72,7 +72,7 @@ func RegisterTableResolvers[T any]() {
 				// Resolve Actions - TODO
 
 				// Create row instance
-				tr := TableRow[T]{
+				tr := TableRowInstance[T]{
 					Columns: columnInstances,
 					Actions: actionInstances,
 				}
