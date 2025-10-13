@@ -1,9 +1,6 @@
 package table
 
-import "strconv"
-import "fmt"
 import "github.com/iridiumgo/iridium-icons/icon/icons"
-import "github.com/iridiumgo/iridium/core/context/helper"
 import "github.com/iridiumgo/iridium/core/field/components"
 import "github.com/iridiumgo/iridium/core/table"
 
@@ -17,63 +14,67 @@ func NewTableContainer[T any](u table.TableContainerInstance[T]) *TableContainer
     }
 }
 
-
-
 templ (c *TableContainer[T]) Component() {
+    <div class="border">
+        @c.PinnedFilters()
+        @c.TopBar()
+        @c.TableContent()
+    </div>
+}
+
+templ (c *TableContainer[T]) PinnedFilters() {
+    <div class="flex items-center gap-2 mb-1">
+        for _, filter := range t.Schema.GetFilterList() {
+            if filter.IsAboveTable() {
+               // @filter.GetField().Component()
+            }
+        }
+    </div>
+}
+
+templ (c *TableContainer[T]) TopBar() {
+    <div>
+        <!-- FiltersMap and Search Row -->
+        <div class="flex justify-between items-center px-2 py-2 border-b">
+            <div class="flex items-center gap-2">
+                if t.Schema.GetFilterList() != nil {
+                    //@NewFilterPopover("filters").SetFilters(t.SchemaArr.GetFilterList()).Component()
+                }
+                for _, filter := range t.Schema.GetFilterList() {
+                    if filter.IsPinned() {
+                        //@filter.GetField().Component()
+                    }
+                }
+            </div>
+            if t.Schema.HasOneSearchableField() {
+                @components.NewInputConcrete("Search").
+                    SetPrefixIcon(icons.Search).
+                    SetInline(true).
+                    SetAttributes(map[string]any{
+                        "x-model": "search",
+                        "@input":  "setSearch($event.target.value)",
+                    }).
+                    Component()
+            }
+        </div>
+        <!-- Bulk ActionsArr Row -->
+        if t.Schema.GetBulkActions() != nil {
+            <div class="flex items-center gap-2 px-4 py-2 border-b" x-show="selectedRows.length > 0">
+                for _, action := range t.Schema.GetBulkActions() {
+                    @action.Component()
+                }
+            </div>
+        }
+    </div>
+}
+
+
+templ (c *TableContainer[T]) TableContent() {
 	<div id="table-content" class={ c.getTableStyles() } x-init="clearRowIds();" x-data="{loading : false}">
 		<div class="flex-1 overflow-auto">
 			<table class="table table-fixed w-full">
-				<thead class="sticky top-0 z-10" style="background-color: var(--background);">
-					<tr>
-						if c.HasBulkActions() {
-							<th @click.stop class="w-6">
-								@components.NewSwitchConcrete("id").
-									Label("").
-									CheckBox().
-									Attributes(map[string]any{
-										"@change":  "toggleSelectAllVisibleRows()",
-										":checked": "isAllVisibleRowsSelected()",
-									}).
-									Component()
-							</th>
-						}
-						for _, column := range c.Columns {
-							<th class="cursor-pointer">
-								if column.IsSortable() {
-									<div class="flex items-center gap-1" @click={ "toggleSort('" + column.GetLabel() + "')" }>
-										<span>
-											<span x-show={ "getSortDirection('" + column.GetLabel() + "') === 'asc'" }>
-												@icons.ChevronUp.Component()
-											</span>
-											<span x-show={ "getSortDirection('" + column.GetLabel() + "') === 'desc'" }>
-												@icons.ChevronDown.Component()
-											</span>
-											<span x-show={ "getSortDirection('" + column.GetLabel() + "') === null" }>
-												@icons.ChevronsUpDown.Component()
-											</span>
-										</span>
-										{ column.GetLabel() }
-									</div>
-								} else {
-									{ column.GetLabel() }
-								}
-							</th>
-						}
-						//if len(t.Schema.GetActions()) != 0 {
-							<th></th>
-						//}
-					</tr>
-				</thead>
-				<tbody>
-					for _, tableRow := range c.TableRowInstances {
-					    @tableRow.Component()
-					}
-					<tr x-show="loading" class="animate-pulse text-center">
-						<td class="py-4 w-full">
-							Loading more...
-						</td>
-					</tr>
-				</tbody>
+				@c.TableHeader()
+				@c.TableBody()
 			</table>
 		</div>
 		if c.IsInfinitelyScrolling == false {
@@ -81,6 +82,65 @@ templ (c *TableContainer[T]) Component() {
 		}
 	</div>
 }
+
+templ (c *TableContainer[T]) TableHeader() {
+    <thead class="sticky top-0 z-10" style="background-color: var(--background);">
+        <tr>
+            if c.HasBulkActions() {
+                <th @click.stop class="w-6">
+                    @components.NewSwitchConcrete("id").
+                        Label("").
+                        CheckBox().
+                        Attributes(map[string]any{
+                            "@change":  "toggleSelectAllVisibleRows()",
+                            ":checked": "isAllVisibleRowsSelected()",
+                        }).
+                        Component()
+                </th>
+            }
+            for _, column := range c.Columns {
+                <th class="cursor-pointer">
+                    if column.IsSortable() {
+                        <div class="flex items-center gap-1" @click={ "toggleSort('" + column.GetLabel() + "')" }>
+                            <span>
+                                <span x-show={ "getSortDirection('" + column.GetLabel() + "') === 'asc'" }>
+                                    @icons.ChevronUp.Component()
+                                </span>
+                                <span x-show={ "getSortDirection('" + column.GetLabel() + "') === 'desc'" }>
+                                    @icons.ChevronDown.Component()
+                                </span>
+                                <span x-show={ "getSortDirection('" + column.GetLabel() + "') === null" }>
+                                    @icons.ChevronsUpDown.Component()
+                                </span>
+                            </span>
+                            { column.GetLabel() }
+                        </div>
+                    } else {
+                        { column.GetLabel() }
+                    }
+                </th>
+            }
+            //if len(t.Schema.GetActions()) != 0 {
+                <th></th>
+            //}
+        </tr>
+    </thead>
+}
+
+templ (c *TableContainer[T]) TableBody() {
+    <tbody>
+        for _, tableRow := range c.TableRowInstances {
+            @tableRow.Component()
+        }
+        <tr x-show="loading" class="animate-pulse text-center">
+            <td class="py-4 w-full">
+                Loading more...
+            </td>
+        </tr>
+    </tbody>
+
+}
+
 
 func (c *TableContainer[T]) getTableStyles() string {
 	if c.IsInfinitelyScrolling {
