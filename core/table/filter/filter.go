@@ -9,6 +9,7 @@ import (
 )
 
 type UniversalFilter[T any] struct {
+	Key            string
 	Field          field.IField
 	GormQueryFn    func(query *gorm.DB, ctx context.FilterQueryContext)
 	ArrayQueryFn   func(data []T, ctx context.FilterQueryContext) []T
@@ -20,6 +21,7 @@ type UniversalFilter[T any] struct {
 
 func NewUniversalFilter[T any](name string) *UniversalFilter[T] {
 	return &UniversalFilter[T]{
+		Key:        name,
 		Field:      components.NewInputConcrete(name),
 		DriverType: "all",
 	}
@@ -27,6 +29,10 @@ func NewUniversalFilter[T any](name string) *UniversalFilter[T] {
 
 func (f *UniversalFilter[T]) GetField() field.IField {
 	return f.Field
+}
+
+func (f *UniversalFilter[T]) GetKey() string {
+	return f.Key
 }
 
 func (f *UniversalFilter[T]) GetDriverType() string {

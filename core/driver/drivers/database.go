@@ -9,7 +9,6 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/enum"
@@ -29,8 +28,8 @@ func NewGormDriver[T any](db *gorm.DB) *GormDriver[T] {
 	}
 }
 
-func (d *GormDriver[T]) ListQuery(columns collections.OrderedMap[string, driver.IDriverColumn[T]], filters collections.OrderedMap[string, driver.IDriverFilter[T]], ctx *context.ColumnContext) (*driver.ListQueryResult[T], error) {
-	rawColumns, idColumnExists := d.getRawColumns(columns.Values())
+func (d *GormDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []driver.IDriverFilter[T], ctx *context.ColumnContext) (*driver.ListQueryResult[T], error) {
+	rawColumns, idColumnExists := d.getRawColumns(columns)
 
 	// QueryFn the database
 	perPage := ctx.TableRequest.PerPage
@@ -91,17 +90,17 @@ func (d *GormDriver[T]) ListQuery(columns collections.OrderedMap[string, driver.
 
 			if fieldValue.IsValid() && fieldValue.CanInterface() {
 				// Apply state callback if it exists for this column
-				if _, ok := columns.Get(colName); ok {
-					// callback := c.GetProcessValue()
-					// if callback != nil {
-					// 	processedValue := callback(model, fieldValue.Interface(), *ctx)
-					// 	strValue = fmt.Sprintf("%v", processedValue)
-					// } else {
-					strValue = fmt.Sprintf("%v", fieldValue.Interface())
-					// }
-				} else {
-					strValue = fmt.Sprintf("%v", fieldValue.Interface())
-				}
+				// if _, ok := columns.Get(colName); ok {
+				// callback := c.GetProcessValue()
+				// if callback != nil {
+				// 	processedValue := callback(model, fieldValue.Interface(), *ctx)
+				// 	strValue = fmt.Sprintf("%v", processedValue)
+				// } else {
+				strValue = fmt.Sprintf("%v", fieldValue.Interface())
+				// }
+				// } else {
+				// 	strValue = fmt.Sprintf("%v", fieldValue.Interface())
+				// }
 			} else {
 				strValue = ""
 			}
@@ -325,7 +324,7 @@ type QueryResult[T any] struct {
 	Count  int64
 }
 
-func (d *GormDriver[T]) QueryBuilder(columns collections.OrderedMap[string, driver.IDriverColumn[T]], filterMap collections.OrderedMap[string, driver.IDriverFilter[T]], ctx *context.ColumnContext) (*QueryResult[T], error) {
+func (d *GormDriver[T]) QueryBuilder(columns []driver.IDriverColumn[T], filterMap []driver.IDriverFilter[T], ctx *context.ColumnContext) (*QueryResult[T], error) {
 	requestData := ctx.TableRequest
 	var zero T
 	modelType := reflect.TypeOf(zero)
@@ -341,7 +340,16 @@ func (d *GormDriver[T]) QueryBuilder(columns collections.OrderedMap[string, driv
 		if filterData.Value == "" {
 			continue
 		}
-		f, ok := filterMap.Get(filterData.Name)
+		// TODO - don't loop
+		var f driver.IDriverFilter[T]
+		var ok bool
+		for _, filter := range filterMap {
+			if filter.GetKey() == filterData.Name {
+				f = filter
+				ok = true
+				break
+			}
+		}
 		if !ok {
 			continue
 		}
@@ -362,11 +370,11 @@ func (d *GormDriver[T]) QueryBuilder(columns collections.OrderedMap[string, driv
 
 	// Apply Search
 	if requestData.Search != "" {
-		if columns.Len() > 0 {
+		if len(columns) > 0 {
 			orQuery := d.db.Model(modelType)
 
 			first := true
-			for _, c := range columns.Values() {
+			for _, c := range columns {
 				if c.IsSearchable() {
 					searchContext := &context.ColumnSearchQueryContext{
 						Name:  c.GetKey(),
@@ -399,7 +407,17 @@ func (d *GormDriver[T]) QueryBuilder(columns collections.OrderedMap[string, driv
 		if sortData.Direction == enum.SORTNONE {
 			continue
 		}
-		sort, ok := columns.Get(sortData.Column)
+		var sort driver.IDriverColumn[T]
+		var ok bool
+		// Todo - could create a map
+		for _, c := range columns {
+			if c.GetKey() == sortData.Column {
+				sort = c
+				ok = true
+				break
+			}
+		}
+
 		if !ok {
 			continue
 		}

@@ -3,10 +3,12 @@ package table
 import (
 	"github.com/iridiumgo/iridium/core/action"
 	"github.com/iridiumgo/iridium/core/collections"
+	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/table/column"
-	"github.com/iridiumgo/iridium/core/table/filter"
 )
+
+// TODO - change driver.IDriverFilter[T] to a concrete implementation similar to columns
 
 type ITable[T any] interface {
 	GetSlug() string
@@ -18,8 +20,8 @@ type ITable[T any] interface {
 	IsPaginated() bool
 	IsInfiniteScroll() bool
 	GetPaginationOptions() PaginationOptions
-	GetFilters() *collections.OrderedMap[string, filter.IFilters]
-	GetFilterList() []filter.IFilters
+	GetFilters() *collections.OrderedMap[string, driver.IDriverFilter[T]]
+	GetFilterList() []driver.IDriverFilter[T]
 	GetSort() []Sort
 	HasABulkAction() bool
 	HasOneSearchableField() bool
@@ -31,7 +33,7 @@ type TableConcrete[T any] struct {
 	BulkActionsArr     []action.IActionConcrete
 	ActionsArr         []action.IActionConcrete
 	SortArr            []Sort
-	FiltersMap         *collections.OrderedMap[string, filter.IFilters]
+	FiltersMap         *collections.OrderedMap[string, driver.IDriverFilter[T]]
 	PaginationOptions  PaginationOptions
 	PaginateBool       bool
 	InfiniteScrollBool bool
@@ -52,7 +54,7 @@ func NewConcreteTable[T any](schema ...column.IColumnConcrete[T]) *TableConcrete
 		ColumnsMap:     collections.NewOrderedMap[string, column.IColumnConcrete[T]](),
 		BulkActionsArr: make([]action.IActionConcrete, 0),
 		ActionsArr:     make([]action.IActionConcrete, 0),
-		FiltersMap:     collections.NewOrderedMap[string, filter.IFilters](),
+		FiltersMap:     collections.NewOrderedMap[string, driver.IDriverFilter[T]](),
 		SortArr:        make([]Sort, 0),
 	}
 	bt.SetColumns(schema...)
@@ -101,17 +103,17 @@ func (t *TableConcrete[T]) SetPaginate(paginate bool) *TableConcrete[T] {
 	return t
 }
 
-func (t *TableConcrete[T]) GetFilters() *collections.OrderedMap[string, filter.IFilters] {
+func (t *TableConcrete[T]) GetFilters() *collections.OrderedMap[string, driver.IDriverFilter[T]] {
 	return t.FiltersMap
 }
 
-func (t *TableConcrete[T]) GetFilterList() []filter.IFilters {
+func (t *TableConcrete[T]) GetFilterList() []driver.IDriverFilter[T] {
 	return t.FiltersMap.Values()
 }
 
-func (t *TableConcrete[T]) SetFilters(filters ...filter.IFilters) *TableConcrete[T] {
+func (t *TableConcrete[T]) SetFilters(filters ...driver.IDriverFilter[T]) *TableConcrete[T] {
 	for _, filter := range filters {
-		t.FiltersMap.Set(filter.GetField().GetName(), filter)
+		t.FiltersMap.Set(filter.GetKey(), filter)
 	}
 	return t
 }
@@ -147,4 +149,15 @@ func (t *TableConcrete[T]) IsInfiniteScroll() bool {
 
 func (t *TableConcrete[T]) GetSlug() string {
 	return t.Slug
+}
+
+// Converters
+
+func (t *TableConcrete[T]) DriverColumns() []driver.IDriverColumn[T] {
+	cols := t.ColumnsMap.Values() // []IColumnConcrete[T]
+	out := make([]driver.IDriverColumn[T], len(cols))
+	for i, c := range cols {
+		out[i] = c
+	}
+	return out
 }

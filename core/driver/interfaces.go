@@ -1,13 +1,12 @@
 package driver
 
 import (
-	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
 )
 
 type IDriver[T any] interface {
 	// Query operations
-	ListQuery(columns collections.OrderedMap[string, IDriverColumn[T]], filters collections.OrderedMap[string, IDriverFilter[T]], ctx *context.ColumnContext) (*ListQueryResult[T], error)
+	ListQuery(columns []IDriverColumn[T], filters []IDriverFilter[T], ctx *context.ColumnContext) (*ListQueryResult[T], error)
 	FindByID(id string) (*T, error)
 	FindByIDRaw(id string) (map[string][]string, error)
 
