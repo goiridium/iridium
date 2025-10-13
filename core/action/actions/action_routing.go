@@ -1,9 +1,10 @@
 package actions
 
 import (
-	"net/http"
 	"strings"
 
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
@@ -17,17 +18,16 @@ type IAction interface {
 // This is carried through the resolvable and concrete forms of an action, meaning you
 // can register your action after its been resolved or before. Generally, you register
 // your action prior to resolving it since it's info is static.
-type ActionRouting struct {
+type ActionRouting[Context context.CustomContext] struct {
 	SlugStr    string
-	CallbackFn func(ctx Context)
-	HandlerFn  http.HandlerFunc
+	CallbackFn func(ctx context.CustomContext)
 }
 
-func (a *ActionRouting) GetSlug() string {
+func (a *ActionRouting[Context]) GetSlug() string {
 	return a.SlugStr
 }
 
-func (a *ActionRouting) GetPostPath(vars ...string) string {
+func (a *ActionRouting[Context]) GetPostPath(vars ...string) string {
 	path := a.SlugStr
 	varIndex := 0
 
@@ -49,6 +49,6 @@ func (a *ActionRouting) GetPostPath(vars ...string) string {
 	return path
 }
 
-func (a *ActionRouting) Register(mux wrapper.IMux) {
-	mux.HandleFunc(a.SlugStr, a.HandlerFn)
+func (a *ActionRouting[Context]) Register(mux wrapper.IMux) {
+	bootstrap.RegisterAction[*ActionRouting[Context], Context](a.GetSlug(), a.CallbackFn)
 }

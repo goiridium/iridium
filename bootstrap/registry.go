@@ -70,6 +70,11 @@ func ensureInitialized() {
 	)
 }
 
+func GetActionMap() map[string]http.HandlerFunc {
+	ensureInitialized()
+	return namedReg.actionMap
+}
+
 // normalizeType helps us consistently key on non-pointer types
 func normalizeType(t reflect.Type) reflect.Type {
 	if t == nil {
