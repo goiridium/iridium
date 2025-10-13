@@ -1,0 +1,25 @@
+package table
+
+import "github.com/iridiumgo/iridium/core/table"
+import "strconv"
+
+type Footer struct {
+    table.TableFooterConcrete
+}
+
+func NewTableFooter(u table.TableFooterConcrete) *Footer {
+    return &Footer{
+        TableFooterConcrete: u,
+    }
+}
+
+templ (f *Footer) Component() {
+    <div class="flex justify-between items-center px-2 py-2 border-t">
+        <div class="text-sm text-gray-600">
+            Total: { f.LeftText } records
+        </div>
+        <div>
+            @f.Paginator.Component()
+        </div>
+    </div>
+}
