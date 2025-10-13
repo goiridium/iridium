@@ -6,6 +6,7 @@ import "fmt"
 import "github.com/iridiumgo/iridium-icons/icon/icons"
 import "github.com/iridiumgo/iridium/core/context/helper"
 import "github.com/iridiumgo/iridium/core/field/components"
+import "github.com/iridiumgo/iridium/core/context"
 
 templ (t *Table[T]) TableContent() {
 	<div id="table-content" class={ t.getTableStyles() } x-init="clearRowIds();" x-data="{loading : false}">
@@ -107,9 +108,11 @@ templ (t *Table[T]) TableRowContent(row driver.ListQueryResultRow[T], index int)
 			    {row.ID}
 				for _, action := range t.Schema.GetActions() {
 				    {{
-                        action.ISetTrailingId(row.ID)
+				        ctx := context.IDContext{
+				            Context: context.NewContext(ctx.)
+				        }
+				        instanceAction := action.Resolve()
 				    }}
-					@action.Component()
 				}
 			</div>
 		</td>

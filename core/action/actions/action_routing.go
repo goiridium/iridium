@@ -3,15 +3,13 @@ package actions
 import (
 	"strings"
 
-	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 type IAction interface {
 	GetSlug() string
 	GetPostPath(vars ...string) string
-	Register(wrapper.IMux)
+	GetCallbackFn() func(ctx context.CustomContext)
 }
 
 // ActionRouting defines the route and handler method to be registered for the current action.
@@ -20,7 +18,7 @@ type IAction interface {
 // your action prior to resolving it since it's info is static.
 type ActionRouting[Context context.CustomContext] struct {
 	SlugStr    string
-	CallbackFn func(ctx context.CustomContext)
+	CallbackFn func(ctx Context)
 }
 
 func (a *ActionRouting[Context]) GetSlug() string {
@@ -49,6 +47,6 @@ func (a *ActionRouting[Context]) GetPostPath(vars ...string) string {
 	return path
 }
 
-func (a *ActionRouting[Context]) Register(mux wrapper.IMux) {
-	bootstrap.RegisterAction[*ActionRouting[Context], Context](a.GetSlug(), a.CallbackFn)
+func (a *ActionRouting[Context]) GetCallbackFn() func(ctx Context) {
+	return a.CallbackFn
 }

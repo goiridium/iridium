@@ -1,16 +1,9 @@
 package attributes
 
-import (
-	"net/http"
-
-	"github.com/iridiumgo/iridium/core/context/ctxkeys"
-)
-
-func ActionAttributes(slug string, requiresConfirmation bool, confirmationMsg string, r *http.Request) map[string]any {
-	panelPrefix := r.Context().Value(ctxkeys.PanelPath).(string)
+func ActionAttributes(slug string, requiresConfirmation bool, confirmationMsg string, panelPath string) map[string]any {
 	var attributes map[string]any
 	attributes = map[string]any{
-		"hx-post":     panelPrefix + slug,
+		"hx-post":     panelPath + slug,
 		"hx-swap":     "none",
 		"hx-push-url": "false",
 	}
