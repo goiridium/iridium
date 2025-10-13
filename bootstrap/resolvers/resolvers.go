@@ -17,6 +17,10 @@ const (
 	FileUploadResolver          = "field::resolver:file-upload"
 	CustomResolver              = "field::resolver:custom"
 
+	// Actions
+	BaseActionResolver = "action::resolver:base"
+	TableRowAction     = "table::resolver:action"
+
 	// Table
 	TableResolver     = "table::resolver"
 	TableCellResolver = "table::resolver:cell"
