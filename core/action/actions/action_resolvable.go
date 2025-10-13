@@ -8,7 +8,7 @@ import (
 )
 
 type ActionResolvable[Context context.CustomContext] struct {
-	ActionRouting
+	ActionRouting[Context]
 	TextStr       util.Resolvable[Context, string]
 	AttributesMap util.Resolvable[Context, map[string]any]
 }

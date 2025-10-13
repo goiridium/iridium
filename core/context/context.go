@@ -3,6 +3,8 @@ package context
 import (
 	"encoding/json"
 	"net/http"
+
+	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 )
 
 type Context struct {
@@ -23,6 +25,14 @@ func (a *Context) GetRequest() *http.Request {
 
 func (a *Context) GetWriter() http.ResponseWriter {
 	return a.Writer
+}
+
+func (a *Context) GetPanelPath() string {
+	panelPrefix := a.Request.Context().Value(ctxkeys.PanelPath)
+	if panelPrefix == nil {
+		return ""
+	}
+	return panelPrefix.(string)
 }
 
 func (a *Context) HXRedirect(url string) {

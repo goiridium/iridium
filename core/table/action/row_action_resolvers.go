@@ -7,6 +7,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/contexts"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/action/actions"
+	"github.com/iridiumgo/iridium/core/attributes"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/logger"
@@ -32,20 +33,28 @@ func RegisterRowActions[T any]() {
 	)
 
 	// Resolvable -> Concrete
-	bootstrap.RegisterContextResolver[*RowActionResolvable[T], *RowActionConcrete, *context.TableRowActionContext[T]](
+	bootstrap.RegisterContextResolver[*RowActionResolvable[T], *RowActionConcrete[T], *context.TableRowActionContext[T]](
 		resolvers.TableRowAction,
-		func(ctx *context.TableRowActionContext[T], v *RowActionResolvable[T]) (*RowActionConcrete, error) {
-			return &RowActionConcrete{
+		func(ctx *context.TableRowActionContext[T], v *RowActionResolvable[T]) (*RowActionConcrete[T], error) {
+			return &RowActionConcrete[T]{
 				ActionConcrete: *v.ActionResolvable.Resolve(ctx),
 			}, nil
 		},
 	)
 
 	// Concrete -> Instance
-	bootstrap.RegisterContextResolver[*RowActionConcrete, *RowActionInstance, *context.TableRowActionContext[T]](
+	bootstrap.RegisterContextResolver[*RowActionConcrete[T], *RowActionInstance[T], *context.IDContext[T]](
 		resolvers.TableRowAction,
-		func(ctx *context.TableRowActionContext[T], v *RowActionConcrete) (*RowActionInstance, error) {
-			return &RowActionInstance{}, nil
+		func(ctx *context.IDContext[T], v *RowActionConcrete[T]) (*RowActionInstance[T], error) {
+			panelPath := ctx.GetPanelPath()
+			att := attributes.ActionAttributes(
+				v.GetPostPath(ctx.IDs...), v.RequiresConfirmation, v.RequiresConfirmationMessage, panelPath,
+			)
+
+			return &RowActionInstance[T]{
+				RowActionConcrete: *v,
+				AttributesMap:     att,
+			}, nil
 		},
 	)
 	//

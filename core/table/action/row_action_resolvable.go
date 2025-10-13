@@ -31,14 +31,14 @@ func (rar *RowActionResolvable[T]) TextFn(fn func(ctx *context.TableRowActionCon
 }
 
 func (rar *RowActionResolvable[T]) Callback(fn func(ctx *context.TableRowActionContext[T])) *RowActionResolvable[T] {
-	rar.HandlerFn = fn
+	rar.CallbackFn = fn
 	return rar
 }
 
 // Resolvers
 
-func (rar *RowActionResolvable[T]) Resolve(ctx *context.TableRowActionContext[T]) *RowActionConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*RowActionResolvable[T], *RowActionConcrete, *context.TableRowActionContext[T]](
-		ctx, resolvers.RowActionResolver, rar,
+func (rar *RowActionResolvable[T]) Resolve(ctx *context.TableRowActionContext[T]) *RowActionConcrete[T] {
+	return bootstrap.MustResolveConcreteWithContext[*RowActionResolvable[T], *RowActionConcrete[T], *context.TableRowActionContext[T]](
+		ctx, resolvers.TableRowAction, rar,
 	)
 }
