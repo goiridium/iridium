@@ -1,8 +1,20 @@
 package table
 
 import "strconv"
+import "github.com/iridiumgo/iridium/core/table"
 
-templ Paginator(p *PaginationInfo) {
+
+type Paginator struct {
+    table.PaginationConcrete
+}
+
+func NewPaginator(u table.PaginationConcrete) *Paginator {
+    return &Paginator{
+        PaginationConcrete: u,
+    }
+}
+
+templ (p *Paginator) Component() {
 	if p.TotalPages > 1 {
 		<nav role="navigation" aria-label="pagination" class="mx-auto flex w-full justify-center">
 			<ul class="flex flex-row items-center gap-1">
