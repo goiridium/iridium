@@ -2,5 +2,6 @@ package actions
 
 type ActionConcrete struct {
 	ActionRouting
-	TextStr string
+	TextStr      string
+	AttributeMap map[string]any
 }

@@ -1,0 +1,24 @@
+package table
+
+import "github.com/iridiumgo/iridium/core/table/action"
+
+
+type RowAction struct {
+    action.RowActionConcrete
+}
+
+func NewRowAction(u action.RowActionConcrete) *RowAction {
+    return &RowAction{
+        RowActionConcrete: u,
+    }
+}
+
+func (ra *RowAction) GetHTMXParams(){
+
+}
+
+templ (ra *RowAction) Component() {
+    <button class="btn btn-outline">
+        {ra.TextStr}
+    </button>
+}

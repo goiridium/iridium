@@ -1,6 +1,8 @@
 package action
 
-import "github.com/a-h/templ"
+import (
+	"github.com/a-h/templ"
+)
 
 type RowActionInstance struct {
 	RowActionConcrete

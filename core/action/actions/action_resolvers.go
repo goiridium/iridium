@@ -12,6 +12,7 @@ func RegisterActionResolver[Context context.CustomContext]() {
 			return &ActionConcrete{
 				ActionRouting: ar.ActionRouting,
 				TextStr:       ar.TextStr.Get(ctx),
+				AttributeMap:  ar.AttributesMap.Get(ctx),
 			}, nil
 		},
 	)
