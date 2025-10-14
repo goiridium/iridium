@@ -45,7 +45,7 @@ func (rar *RowActionResolvable[T]) Resolve(ctx *context.TableRowActionContext[T]
 	)
 }
 
-func (rar *RowActionResolvable[T]) ResolveRaw(httpWriter http.ResponseWriter, httpRequest *http.Request) *RowActionConcrete[T] {
+func (rar *RowActionResolvable[T]) ResolveRaw(httpWriter http.ResponseWriter, httpRequest *http.Request) actions.IActionConcrete {
 	return bootstrap.MustResolveConcreteWithRequest[*RowActionResolvable[T], *RowActionConcrete[T], *context.TableRowActionContext[T]](
 		httpWriter, httpRequest, resolvers.TableRowAction, rar,
 	)
