@@ -1,6 +1,7 @@
 package table
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -17,7 +18,7 @@ type TableResolvable[M any] struct {
 	Slug               string
 	ColumnsMap         *collections.OrderedMap[string, IColumnResolvable[M]]
 	BulkActionsArr     []actions.IActionResolvable[*context.RecordActionContext[M]]
-	ActionsArr         []action.RowActionResolvable[M]
+	ActionsArr         []*action.RowActionResolvable[M]
 	Sort               []Sort
 	FiltersMap         *collections.OrderedMap[string, driver.IDriverFilter[M]]
 	PaginationOptions  PaginationOptions
@@ -34,7 +35,7 @@ func NewTable[M any](slug string) *TableResolvable[M] {
 		Slug:           slug,
 		ColumnsMap:     collections.NewOrderedMap[string, IColumnResolvable[M]](),
 		BulkActionsArr: make([]actions.IActionResolvable[*context.RecordActionContext[M]], 0),
-		ActionsArr:     make([]action.RowActionResolvable[M], 0),
+		ActionsArr:     make([]*action.RowActionResolvable[M], 0),
 		FiltersMap:     collections.NewOrderedMap[string, driver.IDriverFilter[M]](),
 		Sort:           make([]Sort, 0),
 	}
@@ -56,13 +57,14 @@ func (rt *TableResolvable[M]) Columns(columns ...IColumnResolvable[M]) *TableRes
 
 func (rt *TableResolvable[M]) BulkActions(actions ...actions.IActionResolvable[*context.RecordActionContext[M]]) *TableResolvable[M] {
 	for _, a := range actions {
+
 		a.ISetSlug(rt.Slug + "/table/bulk-action/" + a.GetSlug())
 	}
 	rt.BulkActionsArr = actions
 	return rt
 }
 
-func (rt *TableResolvable[M]) Actions(actions ...action.RowActionResolvable[M]) *TableResolvable[M] {
+func (rt *TableResolvable[M]) Actions(actions ...*action.RowActionResolvable[M]) *TableResolvable[M] {
 	for _, a := range actions {
 		a.ISetSlug(rt.Slug + "/table/actions/{id}/" + a.GetName())
 		a.SetDriver(rt.ModelDriver)
@@ -71,6 +73,9 @@ func (rt *TableResolvable[M]) Actions(actions ...action.RowActionResolvable[M]) 
 			a.GetSlug(),
 			a.CallbackFn,
 		)
+	}
+	for _, a := range actions {
+		fmt.Printf("LMAO %v", a.GetSlug())
 	}
 	rt.ActionsArr = actions
 	return rt
