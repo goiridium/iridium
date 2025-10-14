@@ -32,6 +32,15 @@ func (tc *TableInstance[T]) HasColumns() bool {
 	return len(tc.Columns) > 0
 }
 
+func (tc *TableInstance[T]) HasRowActions() bool {
+	for _, row := range tc.TableRowInstances {
+		if len(row.Actions) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
 func (it *TableInstance[T]) Component() templ.Component {
 	return bootstrap.MustResolveTypedView(views.TableViewBase, it)
 }

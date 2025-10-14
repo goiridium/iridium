@@ -88,7 +88,7 @@ func RegisterTableResolvers[T any]() {
 					ID:           rowResult.ID,
 					Columns:      columnInstances,
 					Actions:      actionInstances,
-					IsSelectable: true,
+					IsSelectable: concreteTable.HasABulkAction(),
 					ClickUrl:     "/admin/hello",
 				}
 				rowInstances = append(rowInstances, tr)
