@@ -1,6 +1,8 @@
 package actions
 
 import (
+	"net/http"
+
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/context"
@@ -13,8 +15,18 @@ type ActionResolvable[Context context.CustomContext] struct {
 	AttributesMap util.Resolvable[Context, map[string]any]
 }
 
+func (ar *ActionResolvable[Context]) GetText(value string) {
+	util.SetFieldValue(&ar.TextStr, value)
+}
+
 func (ar *ActionResolvable[Context]) Resolve(ctx Context) *ActionConcrete {
 	return bootstrap.MustResolveConcreteWithContext[*ActionResolvable[Context], *ActionConcrete, Context](
 		ctx, resolvers.BaseActionResolver, ar,
+	)
+}
+
+func (ar *ActionResolvable[Context]) ResolveRaw(httpWriter http.ResponseWriter, httpRequest *http.Request) *ActionConcrete {
+	return bootstrap.MustResolveConcreteWithRequest[*ActionResolvable[Context], *ActionConcrete, Context](
+		httpWriter, httpRequest, resolvers.BaseActionResolver, ar,
 	)
 }

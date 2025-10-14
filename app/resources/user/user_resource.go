@@ -55,9 +55,7 @@ func NewUserResource() UserResource {
 						func(ctx *context.ActionContext) {
 							ctx.HXRedirect("/admin/users/create")
 						},
-					).Button(
-					components.NewButtonResolvable[*context.ActionContext]("Whatever").Label("Hi there!"),
-				),
+					),
 			),
 		r.NewViewPage().
 			Title("User").
@@ -74,9 +72,7 @@ func NewUserResource() UserResource {
 								Position(notification.BottomLeft).
 								Send(ctx.Writer)
 						},
-					).Button(
-					components.NewButtonResolvable[*context.RecordActionContext[models.User]]("Whatever").Label("Hi there!"),
-				),
+					),
 			),
 		r.NewCreatePage().Icon(icons.Atom).SubNavigable(),
 		r.NewEditPage(),
@@ -157,17 +153,17 @@ func UserResourceTable() *UserTable {
 				),
 		).
 		BulkActions(
-			RecordAction("Joe"),
+		// RecordAction("Joe"),
 		).
 		Filters(
 			filter.NewUniversalFilter[models.User]("email").
 				GormQuery(
-					func(query *gorm.DB, ctx filter.FilterQueryContext) {
+					func(query *gorm.DB, ctx context.FilterQueryContext) {
 						query.Where("email LIKE ?", "%"+ctx.Value+"%")
 					},
 				).
 				ArrayQuery(
-					func(data []models.User, ctx filter.FilterQueryContext) []models.User {
+					func(data []models.User, ctx context.FilterQueryContext) []models.User {
 						var filtered []models.User
 						for _, user := range data {
 							if strings.Contains(strings.ToLower(user.Email), strings.ToLower(ctx.Value)) {
@@ -178,7 +174,7 @@ func UserResourceTable() *UserTable {
 					},
 				).
 				ApiQuery(
-					func(params map[string]string, ctx filter.FilterQueryContext) {
+					func(params map[string]string, ctx context.FilterQueryContext) {
 						params["email_filter"] = ctx.Value
 					},
 				).

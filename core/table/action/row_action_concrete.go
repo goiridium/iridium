@@ -13,8 +13,8 @@ type RowActionConcrete[T any] struct {
 	RequiresConfirmationMessage string
 }
 
-func (rac *RowActionConcrete[T]) Resolve(ctx *context.IDContext[T]) *RowActionInstance {
-	return bootstrap.MustResolveConcreteWithContext[*RowActionConcrete[T], *RowActionInstance, *context.IDContext[T]](
+func (rac *RowActionConcrete[T]) Resolve(ctx *context.IDContext[T]) *RowActionInstance[T] {
+	return bootstrap.MustResolveConcreteWithContext[*RowActionConcrete[T], *RowActionInstance[T], *context.IDContext[T]](
 		ctx, resolvers.TableRowAction, rac,
 	)
 }

@@ -2,6 +2,7 @@ package table
 
 import (
 	"github.com/iridiumgo/iridium/core/action"
+	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/enum"
@@ -30,8 +31,8 @@ type ITable[T any] interface {
 type TableConcrete[T any] struct {
 	Slug               string
 	ColumnsMap         *collections.OrderedMap[string, column.IColumnConcrete[T]]
-	BulkActionsArr     []action.IActionConcrete
-	ActionsArr         []action.IActionConcrete
+	BulkActionsArr     []actions.IActionConcrete
+	ActionsArr         []actions.IActionConcrete
 	SortArr            []Sort
 	FiltersMap         *collections.OrderedMap[string, driver.IDriverFilter[T]]
 	PaginationOptions  PaginationOptions
@@ -52,8 +53,8 @@ type PaginationOptions struct {
 func NewConcreteTable[T any](schema ...column.IColumnConcrete[T]) *TableConcrete[T] {
 	bt := &TableConcrete[T]{
 		ColumnsMap:     collections.NewOrderedMap[string, column.IColumnConcrete[T]](),
-		BulkActionsArr: make([]action.IActionConcrete, 0),
-		ActionsArr:     make([]action.IActionConcrete, 0),
+		BulkActionsArr: make([]actions.IActionConcrete, 0),
+		ActionsArr:     make([]actions.IActionConcrete, 0),
 		FiltersMap:     collections.NewOrderedMap[string, driver.IDriverFilter[T]](),
 		SortArr:        make([]Sort, 0),
 	}
@@ -76,11 +77,11 @@ func (t *TableConcrete[T]) SetColumns(schema ...column.IColumnConcrete[T]) *Tabl
 	return t
 }
 
-func (t *TableConcrete[T]) GetBulkActions() []action.IActionConcrete {
+func (t *TableConcrete[T]) GetBulkActions() []actions.IActionConcrete {
 	return t.BulkActionsArr
 }
 
-func (t *TableConcrete[T]) SetBulkActions(actions ...action.IActionConcrete) *TableConcrete[T] {
+func (t *TableConcrete[T]) SetBulkActions(actions ...actions.IActionConcrete) *TableConcrete[T] {
 	t.BulkActionsArr = actions
 	return t
 }
@@ -139,7 +140,7 @@ func (t *TableConcrete[T]) HasOneSearchableField() bool {
 	return false
 }
 
-func (t *TableConcrete[T]) GetActions() []action.IActionConcrete {
+func (t *TableConcrete[T]) GetActions() []actions.IActionConcrete {
 	return t.ActionsArr
 }
 

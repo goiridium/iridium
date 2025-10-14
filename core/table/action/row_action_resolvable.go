@@ -1,6 +1,8 @@
 package action
 
 import (
+	"net/http"
+
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/action/actions"
@@ -40,5 +42,11 @@ func (rar *RowActionResolvable[T]) Callback(fn func(ctx *context.TableRowActionC
 func (rar *RowActionResolvable[T]) Resolve(ctx *context.TableRowActionContext[T]) *RowActionConcrete[T] {
 	return bootstrap.MustResolveConcreteWithContext[*RowActionResolvable[T], *RowActionConcrete[T], *context.TableRowActionContext[T]](
 		ctx, resolvers.TableRowAction, rar,
+	)
+}
+
+func (rar *RowActionResolvable[T]) ResolveRaw(httpWriter http.ResponseWriter, httpRequest *http.Request) *RowActionConcrete[T] {
+	return bootstrap.MustResolveConcreteWithRequest[*RowActionResolvable[T], *RowActionConcrete[T], *context.TableRowActionContext[T]](
+		httpWriter, httpRequest, resolvers.TableRowAction, rar,
 	)
 }
