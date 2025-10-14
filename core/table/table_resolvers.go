@@ -85,8 +85,11 @@ func RegisterTableResolvers[T any]() {
 
 				// Create row instance
 				tr := TableRowInstance[T]{
-					Columns: columnInstances,
-					Actions: actionInstances,
+					ID:           rowResult.ID,
+					Columns:      columnInstances,
+					Actions:      actionInstances,
+					IsSelectable: true,
+					ClickUrl:     "/admin/hello",
 				}
 				rowInstances = append(rowInstances, tr)
 			}
