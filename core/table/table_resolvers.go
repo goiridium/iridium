@@ -1,7 +1,6 @@
 package table
 
 import (
-	"fmt"
 	"net/http"
 
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -58,8 +57,6 @@ func RegisterTableResolvers[T any]() {
 			// Take the result data and instantiate columns for rendering
 			var rowInstances = make([]TableRowInstance[T], 0)
 			for _, rowResult := range data.Rows {
-				fmt.Println("Looping")
-
 				var columnInstances []column.IColumnInstance[T]
 				var actionInstances []action.RowActionInstance[T]
 
