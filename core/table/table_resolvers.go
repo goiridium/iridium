@@ -57,10 +57,15 @@ func RegisterTableResolvers[T any]() {
 			// Take the result data and instantiate columns for rendering
 			var rowInstances = make([]TableRowInstance[T], 0)
 			for index, rowResult := range data.Rows {
+				if index >= len(rowResult.Data) {
+					break
+				}
+
 				var columnInstances []column.IColumnInstance[T]
 				var actionInstances []action.RowActionInstance[T]
 
 				// Resolve Columns
+
 				tableCellContext := &context.TableCellContext[T]{
 					ColumnContext: *ctx,
 					Value:         rowResult.Data[index],
