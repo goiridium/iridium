@@ -33,6 +33,9 @@ func (c *Actionable) ReplaceCurrentPrefix(prefix string) {
 
 func (c *Actionable) Execute() {
 	for _, prefix := range c.prefixes {
+		if prefix == "" {
+			continue
+		}
 		if prefix[0] != '/' {
 			prefix = "/" + prefix
 		}

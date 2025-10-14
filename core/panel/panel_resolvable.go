@@ -7,7 +7,7 @@ import (
 	"github.com/a-h/templ"
 
 	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/page/panel"
 	"github.com/iridiumgo/iridium/core/resource"
 	"github.com/iridiumgo/iridium/core/widget"
@@ -28,6 +28,7 @@ const (
 )
 
 type Panel struct {
+	traits.Actionable
 	id             string
 	path           string
 	resources      map[string]resource.INavigableResource
@@ -92,6 +93,7 @@ func (a *Panel) Path(path string) *Panel {
 func (a *Panel) Resources(resource ...resource.INavigableResource) *Panel {
 	for _, r := range resource {
 		a.resources[r.GetNavSlug()] = r
+
 	}
 	return a
 }
@@ -217,8 +219,7 @@ func (a *Panel) RegisterRoutes() {
 	a.RegisterResources()
 	a.RegisterWidgets()
 	for path, callback := range bootstrap.GetActionMap() {
-		logger.Debug("Registering action: %s\n", path)
-		a.PanelMux.HandleFunc(a.GetPath()+path, callback)
+		a.PanelMux.HandleFunc(path, callback)
 	}
 }
 
