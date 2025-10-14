@@ -16,7 +16,7 @@ func NewAppPanel(mux *http.ServeMux) *panel.Panel {
 		Path("app").
 		Resources(
 			user.NewUserResource(),
-			app.NewAppointmentResource(),
+			// app.NewAppointmentResource(),
 		).
 		Pages(
 			pages.NewDashboardPage(),

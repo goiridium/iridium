@@ -16,7 +16,7 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 		Path("admin").
 		Resources(
 			user.NewUserResource(),
-			app.NewAppointmentResource(),
+			// app.NewAppointmentResource(),
 		).
 		Pages(
 			pages.NewDashboardPage(),
@@ -25,15 +25,15 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 		Widgets(
 		// widget.NewChart(),
 		).
-		HeaderActions(
-		// action.NewActionResolvable[*context.ActionContext]("test").Button(
-		// 	components.NewButtonResolvable[*context.ActionContext]("hello").Label("Header Action"),
-		// ).Handler(
-		// 	func(ctx *context.ActionContext) {
-		// 		logger.Warn("HELLO")
-		// 	},
-		// ),
-		).
+		// HeaderActions(
+		// // action.NewActionResolvable[*context.ActionContext]("test").Button(
+		// // 	components.NewButtonResolvable[*context.ActionContext]("hello").Label("Header Action"),
+		// // ).Handler(
+		// // 	func(ctx *context.ActionContext) {
+		// // 		logger.Warn("HELLO")
+		// // 	},
+		// // ),
+		// ).
 		NavStyle(panel.NavLeft).
 		Middleware(
 			middleware.SetPanel,

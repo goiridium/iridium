@@ -10,21 +10,17 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import "github.com/iridiumgo/iridium/core/table/action"
 
-type RowAction struct {
-	action.RowActionConcrete
+type RowAction[T any] struct {
+	action.RowActionConcrete[T]
 }
 
-func NewRowAction(u action.RowActionConcrete) *RowAction {
-	return &RowAction{
+func NewRowAction[T any](u action.RowActionConcrete[T]) *RowAction[T] {
+	return &RowAction[T]{
 		RowActionConcrete: u,
 	}
 }
 
-func (ra *RowAction) GetHTMXParams() {
-
-}
-
-func (ra *RowAction) Component() templ.Component {
+func (ra *RowAction[T]) Component() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -52,7 +48,7 @@ func (ra *RowAction) Component() templ.Component {
 		var templ_7745c5c3_Var2 string
 		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(ra.TextStr)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/table/row_action.templ`, Line: 22, Col: 19}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/table/row_action.templ`, Line: 20, Col: 19}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 		if templ_7745c5c3_Err != nil {
