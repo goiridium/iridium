@@ -9,7 +9,6 @@ import (
 	"github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
@@ -48,7 +47,8 @@ func (rar *RowActionResolvable[T]) Callback(fn func(ctx *context.TableRowActionC
 	rar.CallbackFn = fn
 	rar.Actionable.Register(
 		func(prefix string) {
-			logger.Debug("Registering action: " + prefix + rar.GetName())
+			route := prefix + rar.GetName()
+			rar.SlugStr = route
 			bootstrap.RegisterAction[*RowActionResolvable[T], *context.TableRowActionContext[T]](
 				prefix+rar.GetName(),
 				rar.CallbackFn,
