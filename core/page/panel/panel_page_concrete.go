@@ -3,7 +3,7 @@ package panel
 import (
 	"github.com/iridiumgo/iridium-icons/icon"
 
-	"github.com/iridiumgo/iridium/core/action"
+	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/widget"
 )
@@ -16,7 +16,7 @@ type PanelPageConcrete struct {
 	GroupStr           string
 	SubPagesArr        []PanelPageConcrete
 	HasBreadCrumbsBool bool
-	HeaderActionsArr   []action.IActionConcrete
+	HeaderActionsArr   []actions.IActionConcrete
 	IconObj            *icon.Icon
 	HeaderWidgetsArr   []widget.IWidgetConcrete
 }

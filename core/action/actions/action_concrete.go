@@ -1,7 +1,7 @@
 package actions
 
 type ActionConcrete struct {
-	NameStr      string
+	ActionRoute
 	TextStr      string
 	AttributeMap map[string]any
 }

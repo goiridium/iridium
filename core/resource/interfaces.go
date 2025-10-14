@@ -1,9 +1,6 @@
 package resource
 
 import (
-	"net/http"
-
-	"github.com/iridiumgo/iridium/core/action"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/layout/navigation"
@@ -20,10 +17,10 @@ type IResource[T any] interface {
 	INavigableResource
 	GetTable() table.TableResolvable[T]
 	GetForm() form.FormDefinition[T]
-	GetHeaderActions() []action.IResolvableAction
+	// GetHeaderActions() []actions.
 	// GetTableActions() []ActionResolvable[T]
 	// GetBulkActions() []ActionResolvable[T]
 	HasOneSearchableField() bool
 	GetDriver() driver.IDriver[T]
-	ResolveActions(w http.ResponseWriter, req *http.Request) []action.IActionConcrete
+	// ResolveActions(w http.ResponseWriter, req *http.Request) []action.IActionConcrete
 }

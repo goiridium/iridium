@@ -9,7 +9,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/bootstrap/views"
-	"github.com/iridiumgo/iridium/core/action"
+	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/logger"
 	page2 "github.com/iridiumgo/iridium/core/page/panel"
@@ -30,7 +30,7 @@ func (fp *TablePageResolvable[T]) HeaderWidgets(widgets ...widget.IWidgetResolva
 	return fp
 }
 
-func (fp *TablePageResolvable[T]) HeaderActions(actions ...action.IResolvableAction) *TablePageResolvable[T] {
+func (fp *TablePageResolvable[T]) HeaderActions(actions ...actions.IActionResolvable[*context.PanelPageContext]) *TablePageResolvable[T] {
 	for _, a := range actions {
 		a.ISetSlug(fp.Slug + "/action/" + a.GetSlug())
 	}
@@ -42,10 +42,10 @@ func (fp *TablePageResolvable[T]) HeaderActions(actions ...action.IResolvableAct
 // How we resolve actions & widgets should change. Take a look at how to do this using the bootstrapper instead
 // of hardcoding it right into the page implementation. They should be decoupled since they are not related..
 
-func (fp *TablePageResolvable[T]) ResolveActions(w http.ResponseWriter, r *http.Request) []action.IActionConcrete {
-	var actions []action.IActionConcrete
+func (fp *TablePageResolvable[T]) ResolveActions(w http.ResponseWriter, r *http.Request) []actions.IActionConcrete {
+	var actions []actions.IActionConcrete
 	for _, a := range fp.HeaderActionsArr {
-		actions = append(actions, a.Resolve(w, r))
+		actions = append(actions, a.ResolveRaw(w, r))
 	}
 	return actions
 }
@@ -58,14 +58,14 @@ func (fp *TablePageResolvable[T]) ResolveWidgets(w http.ResponseWriter, r *http.
 	return widgets
 }
 
-func (fp *TablePageResolvable[T]) GetHeaderActions() []action.IResolvableAction {
+func (fp *TablePageResolvable[T]) GetHeaderActions() []actions.IActionResolvable[*context.PanelPageContext] {
 	return fp.HeaderActionsArr
 }
 
 func (fp *TablePageResolvable[T]) RegisterRoutes(mux wrapper.IMux) {
-	for _, a := range fp.HeaderActionsArr {
-		mux.HandleFunc(a.GetSlug(), a.HandleRegisterFunc)
-	}
+	// for _, a := range fp.HeaderActionsArr {
+	// 	mux.HandleFunc(a.GetSlug(), a.HandleRegisterFunc)
+	// }
 
 	for _, w := range fp.HeaderWidgetsArr {
 		w.RegisterRoutes(mux)

@@ -8,7 +8,6 @@ import (
 	"github.com/iridiumgo/iridium-icons/icon"
 
 	"github.com/iridiumgo/iridium/bootstrap/batch"
-	"github.com/iridiumgo/iridium/core/action"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/enum"
@@ -25,14 +24,14 @@ import (
 
 type BaseResource[T any] struct {
 	page.Navigable
-	name          string
-	slug          string
-	icon          *icon.Icon
-	table         table.TableResolvable[T]
-	form          form.FormDefinition[T]
-	headerActions []action.IResolvableAction
-	pages         []panel.IPanelPageResolvable
-	driver        driver.IDriver[T]
+	name  string
+	slug  string
+	icon  *icon.Icon
+	table table.TableResolvable[T]
+	form  form.FormDefinition[T]
+	// headerActions []action.IResolvableAction
+	pages  []panel.IPanelPageResolvable
+	driver driver.IDriver[T]
 }
 
 func NewResource[T any](name string) *BaseResource[T] {
@@ -63,12 +62,13 @@ func (r *BaseResource[T]) GetSubPages() []panel.IPanelPageResolvable {
 	return r.pages
 }
 
-func (r *BaseResource[T]) GetName() string                              { return r.name }
-func (r *BaseResource[T]) GetSlug() string                              { return r.slug }
-func (r *BaseResource[T]) GetIcon() *icon.Icon                          { return r.icon }
-func (r *BaseResource[T]) GetTable() table.TableResolvable[T]           { return r.table }
-func (r *BaseResource[T]) GetForm() form.FormDefinition[T]              { return r.form }
-func (r *BaseResource[T]) GetHeaderActions() []action.IResolvableAction { return r.headerActions }
+func (r *BaseResource[T]) GetName() string                    { return r.name }
+func (r *BaseResource[T]) GetSlug() string                    { return r.slug }
+func (r *BaseResource[T]) GetIcon() *icon.Icon                { return r.icon }
+func (r *BaseResource[T]) GetTable() table.TableResolvable[T] { return r.table }
+func (r *BaseResource[T]) GetForm() form.FormDefinition[T]    { return r.form }
+
+// func (r *BaseResource[T]) GetHeaderActions() []action.IResolvableAction { return r.headerActions }
 
 func (r *BaseResource[T]) Table(table table.TableResolvable[T]) *BaseResource[T] {
 	if r.driver == nil {
@@ -94,13 +94,13 @@ func (r *BaseResource[T]) Form(form form.FormDefinition[T]) *BaseResource[T] {
 	return r
 }
 
-func (r *BaseResource[T]) HeaderActions(actions ...action.IResolvableAction) *BaseResource[T] {
-	for _, a := range actions {
-		a.ISetSlug(r.GetSlug() + "/action/" + a.GetSlug())
-	}
-	r.headerActions = actions
-	return r
-}
+// func (r *BaseResource[T]) HeaderActions(actions ...action.IResolvableAction) *BaseResource[T] {
+// 	for _, a := range actions {
+// 		a.ISetSlug(r.GetSlug() + "/action/" + a.GetSlug())
+// 	}
+// 	r.headerActions = actions
+// 	return r
+// }
 
 func (r *BaseResource[T]) Icon(icon *icon.Icon) *BaseResource[T] {
 	r.icon = icon
@@ -175,19 +175,19 @@ func (r *BaseResource[T]) GetDriver() driver.IDriver[T] {
 	return r.driver
 }
 
-func (r *BaseResource[T]) ResolveActions(w http.ResponseWriter, req *http.Request) []action.IActionConcrete {
-	var actions []action.IActionConcrete
-	for _, a := range r.headerActions {
-		actions = append(actions, a.Resolve(w, req))
-	}
-	return actions
-}
+// func (r *BaseResource[T]) ResolveActions(w http.ResponseWriter, req *http.Request) []action.IActionConcrete {
+// 	var actions []action.IActionConcrete
+// 	for _, a := range r.headerActions {
+// 		actions = append(actions, a.Resolve(w, req))
+// 	}
+// 	return actions
+// }
 
 func (r *BaseResource[T]) RegisterRoutes(mux wrapper.IMux) {
-	for _, a := range r.GetHeaderActions() {
-		route := a.GetSlug()
-		mux.HandleFunc(route, a.HandleRegisterFunc)
-	}
+	// for _, a := range r.GetHeaderActions() {
+	// 	route := a.GetSlug()
+	// 	mux.HandleFunc(route, a.HandleRegisterFunc)
+	// }
 
 	for _, p := range r.GetSubPages() {
 		p.RegisterRoutes(mux)

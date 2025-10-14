@@ -11,7 +11,6 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/table/column"
-	"github.com/iridiumgo/iridium/core/table/filter"
 )
 
 type ApiDriver[T any] struct {
@@ -28,7 +27,7 @@ func NewApiDriver[T any](baseURL string) *ApiDriver[T] {
 	}
 }
 
-func (d *ApiDriver[T]) ListQuery(columns collections.OrderedMap[string, column.IColumnConcrete[T]], filters collections.OrderedMap[string, filter.IFilters], ctx *context.ColumnContext) (*driver.ListQueryResult[T], error) {
+func (d *ApiDriver[T]) ListQuery(columns collections.OrderedMap[string, column.IColumnConcrete[T]], filters collections.OrderedMap[string, driver.IDriverFilter[T]], ctx *context.ColumnContext) (*driver.ListQueryResult[T], error) {
 	// Build query parameters
 	params := url.Values{}
 	params.Set("page", strconv.Itoa(ctx.TableRequest.Page))
@@ -46,8 +45,8 @@ func (d *ApiDriver[T]) ListQuery(columns collections.OrderedMap[string, column.I
 		}
 
 		// Type assert to API filter
-		if apiFilter, ok := f.(filter.IApiFilters); ok {
-			filterContext := filter.FilterQueryContext{
+		if apiFilter, ok := f.(driver.IApiFilters[T]); ok {
+			filterContext := context.FilterQueryContext{
 				Name:  filterData.Name,
 				Value: filterData.Value,
 			}

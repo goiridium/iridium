@@ -7,7 +7,7 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
-	"github.com/iridiumgo/iridium/core/action"
+	"github.com/iridiumgo/iridium/core/action/actions"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
 	page2 "github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/widget"
@@ -26,9 +26,9 @@ func RegisterPanelPageResolvers[T any]() {
 	bootstrap.RegisterContextResolver[*PanelPageResolvable, *PanelPageConcrete, *iridiumContext.PanelPageContext](
 		resolvers.BasePanelPageResolver,
 		func(ctx *iridiumContext.PanelPageContext, v *PanelPageResolvable) (*PanelPageConcrete, error) {
-			var actions = make([]action.IActionConcrete, 0, len(v.HeaderActionsArr))
+			var actions = make([]actions.IActionConcrete, 0, len(v.HeaderActionsArr))
 			for _, a := range v.HeaderActionsArr {
-				actions = append(actions, a.Resolve(ctx.Writer, ctx.Request))
+				actions = append(actions, a.ResolveRaw(ctx.Writer, ctx.Request))
 			}
 
 			var widgets = make([]widget.IWidgetConcrete, 0, len(v.HeaderWidgetsArr))

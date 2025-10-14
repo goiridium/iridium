@@ -8,7 +8,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/bootstrap/views"
-	"github.com/iridiumgo/iridium/core/action"
+	"github.com/iridiumgo/iridium/core/action/actions"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/logger"
@@ -30,7 +30,7 @@ func (fp *FormPage[T]) HeaderWidgets(widgets ...widget.IWidgetResolvable) *FormP
 	return fp
 }
 
-func (fp *FormPage[T]) HeaderActions(actions ...action.IResolvableAction) *FormPage[T] {
+func (fp *FormPage[T]) HeaderActions(actions ...actions.IActionResolvable[*iridiumContext.PanelPageContext]) *FormPage[T] {
 	for _, a := range actions {
 		a.ISetSlug(fp.Slug + "/action/" + a.GetSlug())
 	}
@@ -52,7 +52,7 @@ func (fp *FormPage[T]) HeaderActions(actions ...action.IResolvableAction) *FormP
 //
 // }
 
-func (fp *FormPage[T]) GetHeaderActions() []action.IResolvableAction {
+func (fp *FormPage[T]) GetHeaderActions() []actions.IActionResolvable[*iridiumContext.PanelPageContext] {
 	return fp.HeaderActionsArr
 }
 

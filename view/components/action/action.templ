@@ -1,5 +1,14 @@
 package action
 
+
+type Action struct {
+
+}
+
+func NewAction(name string) *Action {
+    return &Action{}
+}
+
 templ (a *Action) Component() {
-	@a.ViewComponent
+	<button>Hello</button>
 }

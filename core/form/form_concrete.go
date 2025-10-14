@@ -5,13 +5,14 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
-	"github.com/iridiumgo/iridium/core/action"
+	"github.com/iridiumgo/iridium/core/action/actions"
+	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field"
 )
 
 type FormConcrete struct {
 	FieldsArr         []field.IField
-	FooterActions     []action.IResolvableAction
+	FooterActions     []actions.IActionResolvable[*context.Context] // TODO - change this context
 	GridColumnsMap    map[string]int
 	SubmitRouteStr    string
 	SubmitVisibleBool bool
