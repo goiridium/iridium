@@ -89,7 +89,7 @@ func RegisterTableResolvers[T any]() {
 				IsInfinitelyScrolling: concreteTable.InfiniteScrollBool,
 				TableRowInstances:     rowInstances,
 				TableFooter:           TableFooterConcrete{},
-				Searchable:            false,
+				Searchable:            true,
 			}, nil
 		},
 	)
