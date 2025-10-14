@@ -189,7 +189,7 @@ func UserResourceTable() *UserTable {
 		Actions(
 			action.NewRowActionResolvable[models.User]("action").Callback(
 				func(ctx *context.TableRowActionContext[models.User]) {
-
+					logger.Warn("In here!")
 				},
 			),
 		)
