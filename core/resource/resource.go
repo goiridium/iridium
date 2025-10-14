@@ -150,20 +150,7 @@ func (r *BaseResource[T]) NewResourceFormPage(name string, operation enum.FormOp
 }
 
 func (r *BaseResource[T]) NewResourceListPage(name string, slug string) *table2.TablePageResolvable[T] {
-	return &table2.TablePageResolvable[T]{
-		PanelPageResolvable: panel.PanelPageResolvable{
-			BasePage: page.BasePage{
-				Name: name,
-				Slug: slug,
-			},
-			Navigable: page.Navigable{
-				NavName:         name,
-				NavSlug:         slug,
-				NavGroupVisible: false,
-			},
-		},
-		Table: r.table,
-	}
+	return table2.NewTablePageResolvable(name, slug, r.table)
 }
 
 func (r *BaseResource[T]) Driver(driver driver.IDriver[T]) *BaseResource[T] {
@@ -190,6 +177,9 @@ func (r *BaseResource[T]) RegisterRoutes(mux wrapper.IMux) {
 	// }
 
 	for _, p := range r.GetSubPages() {
+		if p.GetCarrier() != nil {
+			p.GetCarrier().Execute()
+		}
 		p.RegisterRoutes(mux)
 	}
 }

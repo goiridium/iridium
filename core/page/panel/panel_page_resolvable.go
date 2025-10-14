@@ -5,6 +5,7 @@ import (
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 
 	"github.com/iridiumgo/iridium/core/action/actions"
+	"github.com/iridiumgo/iridium/core/action/traits"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/layout/navigation"
 	"github.com/iridiumgo/iridium/core/page"
@@ -18,9 +19,11 @@ type IPanelPageResolvable interface {
 	// GetHeaderActions() []action.IResolvableAction
 	GetHeaderWidgets() []widget.IWidgetResolvable
 	RegisterRoutes(mux wrapper.IMux)
+	GetCarrier() *traits.Actionable
 }
 
 type PanelPageResolvable struct {
+	Carrier *traits.Actionable
 	page.BasePage
 	page.Navigable
 	TitleStr           util.Resolvable[*iridiumContext.PanelPageContext, string]
@@ -31,6 +34,25 @@ type PanelPageResolvable struct {
 	HeaderActionsArr   []actions.IActionResolvable[*iridiumContext.PanelPageContext]
 	IconObj            util.Resolvable[*iridiumContext.PanelPageContext, *icon.Icon]
 	HeaderWidgetsArr   []widget.IWidgetResolvable
+}
+
+func NewPanelPageResolvable(name string, slug string) *PanelPageResolvable {
+	return &PanelPageResolvable{
+		Carrier: traits.NewCarrier(slug),
+		BasePage: page.BasePage{
+			Name: name,
+			Slug: slug,
+		},
+		Navigable: page.Navigable{
+			NavName:         name,
+			NavSlug:         slug,
+			NavGroupVisible: true,
+		},
+	}
+}
+
+func (p *PanelPageResolvable) GetCarrier() *traits.Actionable {
+	return p.Carrier
 }
 
 func (p *PanelPageResolvable) Resolve(ctx *iridiumContext.PanelPageContext) PanelPageConcrete {

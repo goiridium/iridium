@@ -1,10 +1,13 @@
 package panel
 
 import (
+	"fmt"
 	"net/http"
 
 	"github.com/a-h/templ"
 
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/page/panel"
 	"github.com/iridiumgo/iridium/core/resource"
 	"github.com/iridiumgo/iridium/core/widget"
@@ -161,6 +164,10 @@ func (a *Panel) GetPages() []panel.IPanelPageResolvable {
 
 func (a *Panel) RegisterPages() {
 	for _, p := range a.pages {
+		fmt.Println(p.GetCarrier())
+		if p.GetCarrier() != nil {
+			p.GetCarrier().Execute()
+		}
 		p.RegisterRoutes(a.generatePanelMux())
 	}
 }
@@ -209,6 +216,10 @@ func (a *Panel) RegisterRoutes() {
 	a.RegisterPages()
 	a.RegisterResources()
 	a.RegisterWidgets()
+	for path, callback := range bootstrap.GetActionMap() {
+		logger.Debug("Registering action: %s\n", path)
+		a.PanelMux.HandleFunc(a.GetPath()+path, callback)
+	}
 }
 
 func (a *Panel) GetPanelMux() wrapper.IMux {

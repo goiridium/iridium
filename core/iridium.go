@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"os"
 
-	"github.com/iridiumgo/iridium/bootstrap"
 	_ "github.com/iridiumgo/iridium/bootstrap/defaults"
 	_ "github.com/iridiumgo/iridium/bootstrap/views/defaults"
 	"github.com/iridiumgo/iridium/core/logger"
@@ -27,10 +26,7 @@ func Init(mux *http.ServeMux, registry *panel_registry.BaseRegistry) {
 	for _, p := range registry.GetExternalPages() {
 		p.RegisterRoutes(mux)
 	}
-	for path, callback := range bootstrap.GetActionMap() {
-		logger.Debug("Registering action: %s\n", path)
-		mux.HandleFunc(path, callback)
-	}
+
 }
 
 func Serve(mux *http.ServeMux) {

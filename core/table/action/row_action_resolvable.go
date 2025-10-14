@@ -6,20 +6,24 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/action/actions"
+	"github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
 type RowActionResolvable[T any] struct {
+	*traits.Actionable
 	actions.ActionResolvable[*context.TableRowActionContext[T]]
 	Driver driver.IDriver[T]
 }
 
 func NewRowActionResolvable[T any](name string) *RowActionResolvable[T] {
-	return &RowActionResolvable[T]{
+	rar := &RowActionResolvable[T]{
+		Actionable:       traits.NewCarrier("/table/actions/{id}/"),
 		ActionResolvable: *actions.NewActionResolvable[*context.TableRowActionContext[T]](name),
 	}
+	return rar
 }
 
 func (rar *RowActionResolvable[T]) SetDriver(driver driver.IDriver[T]) *RowActionResolvable[T] {
@@ -41,6 +45,14 @@ func (rar *RowActionResolvable[T]) TextFn(fn func(ctx *context.TableRowActionCon
 
 func (rar *RowActionResolvable[T]) Callback(fn func(ctx *context.TableRowActionContext[T])) *RowActionResolvable[T] {
 	rar.CallbackFn = fn
+	rar.Actionable.Register(
+		func(prefix string) {
+			bootstrap.RegisterAction[*RowActionResolvable[T], *context.TableRowActionContext[T]](
+				prefix+rar.GetSlug(),
+				rar.CallbackFn,
+			)
+		},
+	)
 	return rar
 }
 
