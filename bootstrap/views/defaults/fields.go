@@ -6,9 +6,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/field/components"
-	"github.com/iridiumgo/iridium/core/layout/menu"
 	viewComponents "github.com/iridiumgo/iridium/view/components/fields"
-	viewLayout "github.com/iridiumgo/iridium/view/components/layout"
 )
 
 func fieldViews() {
@@ -58,9 +56,9 @@ func fieldViews() {
 		},
 	)
 
-	bootstrap.RegisterNamedView[menu.MenuConcrete](
-		views.LayoutMenu, func(u menu.MenuConcrete) (templ.Component, error) {
-			return viewLayout.NewMenu(u).Component(), nil
-		},
-	)
+	// bootstrap.RegisterNamedView[menu.MenuConcrete](
+	// 	views.LayoutMenu, func(u menu.MenuConcrete) (templ.Component, error) {
+	// 		return viewLayout.NewMenu(u).Component(), nil
+	// 	},
+	// )
 }

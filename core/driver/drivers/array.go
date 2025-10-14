@@ -12,7 +12,6 @@ import (
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/table/column"
-	"github.com/iridiumgo/iridium/core/table/filter"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
@@ -49,7 +48,7 @@ func NewArrayDriver[T any](data []T) *ArrayDriver[T] {
 	}
 }
 
-func (d *ArrayDriver[T]) ListQuery(columns collections.OrderedMap[string, column.IColumnConcrete[T]], filters collections.OrderedMap[string, filter.IFilters], ctx *context.ColumnContext) (*driver.ListQueryResult[T], error) {
+func (d *ArrayDriver[T]) ListQuery(columns collections.OrderedMap[string, column.IColumnConcrete[T]], filters collections.OrderedMap[string, driver.IDriverFilter[T]], ctx *context.ColumnContext) (*driver.ListQueryResult[T], error) {
 	rawColumns, idColumnExists := d.getRawColumns(columns.Values())
 
 	// Start with all data
@@ -284,7 +283,7 @@ func (d *ArrayDriver[T]) getRawColumns(columns []column.IColumnConcrete[T]) ([]s
 	return rawColumns, idColumnExists
 }
 
-func (d *ArrayDriver[T]) applyFilters(data []T, filters collections.OrderedMap[string, filter.IFilters], ctx *context.ColumnContext) []T {
+func (d *ArrayDriver[T]) applyFilters(data []T, filters collections.OrderedMap[string, driver.IDriverFilter[T]], ctx *context.ColumnContext) []T {
 	if len(ctx.TableRequest.Filters) == 0 {
 		return data
 	}
@@ -310,11 +309,11 @@ func (d *ArrayDriver[T]) applyFilters(data []T, filters collections.OrderedMap[s
 			}
 
 			// Try to use array-specific filter
-			if arrayFilter, ok := f.(filter.IArrayFilters[T]); ok {
+			if arrayFilter, ok := f.(driver.IArrayFilters[T]); ok {
 				arrayFilterFn := arrayFilter.GetArrayQuery()
 				if arrayFilterFn != nil {
 					testData := arrayFilterFn(
-						[]T{item}, filter.FilterQueryContext{
+						[]T{item}, context.FilterQueryContext{
 							Name:  filterData.Name,
 							Value: filterData.Value,
 						},
@@ -357,7 +356,7 @@ func (d *ArrayDriver[T]) applySearch(data []T, columns collections.OrderedMap[st
 
 		// Search through all searchable columns
 		for _, col := range columns.Values() {
-			if !col.GetSearchable() {
+			if !col.IsSearchable() {
 				continue
 			}
 
@@ -417,7 +416,7 @@ func (d *ArrayDriver[T]) applySorting(data []T, columns collections.OrderedMap[s
 		}
 
 		col, ok := columns.Get(sortData.Column)
-		if !ok || !col.GetSortable() {
+		if !ok || !col.IsSortable() {
 			continue
 		}
 

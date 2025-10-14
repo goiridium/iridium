@@ -5,14 +5,14 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
-	"github.com/iridiumgo/iridium/core/action"
+	"github.com/iridiumgo/iridium/core/action/actions"
 	actionView "github.com/iridiumgo/iridium/view/components/action"
 )
 
 func actionViews() {
-	bootstrap.RegisterNamedView[*action.ActionConcrete](
-		views.ActionView, func(v *action.ActionConcrete) (templ.Component, error) {
-			return actionView.NewAction(*v).Component(), nil
+	bootstrap.RegisterNamedView[*actions.ActionConcrete](
+		views.ActionView, func(v *actions.ActionConcrete) (templ.Component, error) {
+			return actionView.NewAction("a").Component(), nil
 		},
 	)
 }

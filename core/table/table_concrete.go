@@ -1,7 +1,6 @@
 package table
 
 import (
-	"github.com/iridiumgo/iridium/core/action"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/driver"
@@ -16,8 +15,8 @@ type ITable[T any] interface {
 	GetColumns() *collections.OrderedMap[string, column.IColumnConcrete[T]]
 	GetColumnList() []column.IColumnConcrete[T]
 	GetColumnNames() []string
-	GetBulkActions() []action.IActionConcrete
-	GetActions() []action.IActionConcrete
+	GetBulkActions() []actions.IActionConcrete
+	GetActions() []actions.IActionConcrete
 	IsPaginated() bool
 	IsInfiniteScroll() bool
 	GetPaginationOptions() PaginationOptions
@@ -133,7 +132,7 @@ func (t *TableConcrete[T]) GetColumnNames() []string {
 
 func (t *TableConcrete[T]) HasOneSearchableField() bool {
 	for _, field := range t.GetColumns().Values() {
-		if field.GetSearchable() {
+		if field.IsSearchable() {
 			return true
 		}
 	}

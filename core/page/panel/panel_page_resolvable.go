@@ -4,7 +4,7 @@ import (
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 
-	"github.com/iridiumgo/iridium/core/action"
+	"github.com/iridiumgo/iridium/core/action/actions"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/layout/navigation"
 	"github.com/iridiumgo/iridium/core/page"
@@ -28,15 +28,15 @@ type PanelPageResolvable struct {
 	SubPagesArr        []PanelPageResolvable
 	DescriptionStr     util.Resolvable[*iridiumContext.PanelPageContext, string]
 	HasBreadCrumbsBool util.Resolvable[*iridiumContext.PanelPageContext, bool]
-	HeaderActionsArr   []action.IResolvableAction
+	HeaderActionsArr   []actions.IActionResolvable[*iridiumContext.PanelPageContext]
 	IconObj            util.Resolvable[*iridiumContext.PanelPageContext, *icon.Icon]
 	HeaderWidgetsArr   []widget.IWidgetResolvable
 }
 
 func (p *PanelPageResolvable) Resolve(ctx *iridiumContext.PanelPageContext) PanelPageConcrete {
-	var actions []action.IActionConcrete
+	var actions []actions.IActionConcrete
 	for _, a := range p.HeaderActionsArr {
-		actions = append(actions, a.Resolve(ctx.Writer, ctx.Request))
+		actions = append(actions, a.ResolveRaw(ctx.Writer, ctx.Request))
 	}
 	var widgets []widget.IWidgetConcrete
 	widgetCtx := iridiumContext.NewWidgetContext(ctx.Request, ctx.Writer)

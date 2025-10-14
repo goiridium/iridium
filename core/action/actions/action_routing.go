@@ -6,12 +6,21 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 )
 
-type IAction[Context context.CustomContext] interface {
+type IActionRoute interface {
 	GetName() string
 	ISetSlug(slug string)
 	GetSlug() string
 	GetPostPath(vars ...string) string
+}
+
+type IAction[Context context.CustomContext] interface {
+	IActionRoute
 	GetCallbackFn() func(ctx Context)
+}
+
+type ActionRoute struct {
+	NameStr string
+	SlugStr string
 }
 
 // ActionRouting defines the route and handler method to be registered for the current action.
@@ -19,24 +28,23 @@ type IAction[Context context.CustomContext] interface {
 // can register your action after its been resolved or before. Generally, you register
 // your action prior to resolving it since it's info is static.
 type ActionRouting[Context context.CustomContext] struct {
-	NameStr    string
-	SlugStr    string
+	ActionRoute
 	CallbackFn func(ctx Context)
 }
 
-func (a *ActionRouting[Context]) ISetSlug(value string) {
+func (a *ActionRoute) ISetSlug(value string) {
 	a.SlugStr = value
 }
 
-func (a *ActionRouting[Context]) GetName() string {
+func (a *ActionRoute) GetName() string {
 	return a.NameStr
 }
 
-func (a *ActionRouting[Context]) GetSlug() string {
+func (a *ActionRoute) GetSlug() string {
 	return a.SlugStr
 }
 
-func (a *ActionRouting[Context]) GetPostPath(vars ...string) string {
+func (a *ActionRoute) GetPostPath(vars ...string) string {
 	path := a.SlugStr
 	varIndex := 0
 

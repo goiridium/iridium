@@ -22,8 +22,8 @@ type IColumn[T any] interface {
 
 	GetKey() string
 	GetLabel() string
-	GetSortable() bool
-	GetSearchable() bool
+	IsSortable() bool
+	IsSearchable() bool
 	GetWidth() string
 	GetAttributes() templ.Attributes
 }
