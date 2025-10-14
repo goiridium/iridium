@@ -7,6 +7,8 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/table"
+	"github.com/iridiumgo/iridium/core/table/action"
+	actionView "github.com/iridiumgo/iridium/view/components/action"
 	tableView "github.com/iridiumgo/iridium/view/components/table"
 )
 
@@ -34,6 +36,11 @@ func tableViews() {
 	bootstrap.RegisterNamedView(
 		views.TablePagination, func(u table.PaginationConcrete) (templ.Component, error) {
 			return tableView.NewPaginator(u).Component(), nil
+		},
+	)
+	bootstrap.RegisterNamedView(
+		views.TableRowAction, func(u action.RowActionInstance[models.User]) (templ.Component, error) {
+			return actionView.NewAction(&u).Component(), nil
 		},
 	)
 }

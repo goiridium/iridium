@@ -12,7 +12,7 @@ import (
 func actionViews() {
 	bootstrap.RegisterNamedView[*actions.ActionConcrete](
 		views.ActionView, func(v *actions.ActionConcrete) (templ.Component, error) {
-			return actionView.NewAction("a").Component(), nil
+			return actionView.NewAction(v).Component(), nil
 		},
 	)
 }

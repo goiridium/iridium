@@ -140,7 +140,7 @@ func UserResourceTable() *UserTable {
 									w, fmt.Sprintf(
 										`
 									<td class="px-4 py-2 text-sm" @click.stop >
-										<button @click="alert('hello')" class="btn btn-destructive">%s</button>
+										<span @click="alert('hello')" class="btn btn-destructive">%s</span>
 									</td>
 								`, ctx.Model.Name,
 									),
@@ -206,7 +206,6 @@ func userResourceForm() *UserForm {
 	)
 
 	return Form().
-		Driver(drivers.NewGormDriver[models.User](database.DB)).
 		FixedColumn(4).
 		Schema(
 			FormCustom("see yah!").Component(
