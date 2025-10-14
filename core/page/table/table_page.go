@@ -25,6 +25,16 @@ type TablePageResolvable[T any] struct {
 	Table table.TableResolvable[T]
 }
 
+func NewTablePageResolvable[T any](name string, slug string, table table.TableResolvable[T]) *TablePageResolvable[T] {
+	tpr := &TablePageResolvable[T]{
+		PanelPageResolvable: *page2.NewPanelPageResolvable(name, slug),
+		Table:               table,
+	}
+
+	tpr.Carrier.SubCarrier(table.Actionable)
+	return tpr
+}
+
 func (fp *TablePageResolvable[T]) HeaderWidgets(widgets ...widget.IWidgetResolvable) *TablePageResolvable[T] {
 	fp.HeaderWidgetsArr = widgets
 	return fp

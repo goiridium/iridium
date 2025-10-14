@@ -1,12 +1,12 @@
 package table
 
 import (
-	"fmt"
 	"strings"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/action/actions"
+	action2 "github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
@@ -15,6 +15,7 @@ import (
 )
 
 type TableResolvable[M any] struct {
+	*action2.Actionable
 	Slug               string
 	ColumnsMap         *collections.OrderedMap[string, IColumnResolvable[M]]
 	BulkActionsArr     []actions.IActionResolvable[*context.RecordActionContext[M]]
@@ -32,6 +33,7 @@ func NewTable[M any](slug string) *TableResolvable[M] {
 		slug = "/" + slug
 	}
 	return &TableResolvable[M]{
+		Actionable:     action2.NewCarrier(slug),
 		Slug:           slug,
 		ColumnsMap:     collections.NewOrderedMap[string, IColumnResolvable[M]](),
 		BulkActionsArr: make([]actions.IActionResolvable[*context.RecordActionContext[M]], 0),
@@ -57,7 +59,6 @@ func (rt *TableResolvable[M]) Columns(columns ...IColumnResolvable[M]) *TableRes
 
 func (rt *TableResolvable[M]) BulkActions(actions ...actions.IActionResolvable[*context.RecordActionContext[M]]) *TableResolvable[M] {
 	for _, a := range actions {
-
 		a.ISetSlug(rt.Slug + "/table/bulk-action/" + a.GetSlug())
 	}
 	rt.BulkActionsArr = actions
@@ -66,16 +67,8 @@ func (rt *TableResolvable[M]) BulkActions(actions ...actions.IActionResolvable[*
 
 func (rt *TableResolvable[M]) Actions(actions ...*action.RowActionResolvable[M]) *TableResolvable[M] {
 	for _, a := range actions {
-		a.ISetSlug(rt.Slug + "/table/actions/{id}/" + a.GetName())
 		a.SetDriver(rt.ModelDriver)
-		// Register the custom action routes
-		bootstrap.RegisterAction[*action.RowActionResolvable[M], *context.TableRowActionContext[M]](
-			a.GetSlug(),
-			a.CallbackFn,
-		)
-	}
-	for _, a := range actions {
-		fmt.Printf("LMAO %v", a.GetSlug())
+		rt.Actionable.SubCarrier(a.Actionable)
 	}
 	rt.ActionsArr = actions
 	return rt
