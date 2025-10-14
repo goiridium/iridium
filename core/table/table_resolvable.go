@@ -9,6 +9,7 @@ import (
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/table/action"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
@@ -16,7 +17,7 @@ type TableResolvable[M any] struct {
 	Slug               string
 	ColumnsMap         *collections.OrderedMap[string, IColumnResolvable[M]]
 	BulkActionsArr     []actions.IActionResolvable[*context.RecordActionContext[M]]
-	ActionsArr         []actions.IActionResolvable[*context.TableRowActionContext[M]]
+	ActionsArr         []action.RowActionResolvable[M]
 	Sort               []Sort
 	FiltersMap         *collections.OrderedMap[string, driver.IDriverFilter[M]]
 	PaginationOptions  PaginationOptions
@@ -33,7 +34,7 @@ func NewTable[M any](slug string) *TableResolvable[M] {
 		Slug:           slug,
 		ColumnsMap:     collections.NewOrderedMap[string, IColumnResolvable[M]](),
 		BulkActionsArr: make([]actions.IActionResolvable[*context.RecordActionContext[M]], 0),
-		ActionsArr:     make([]actions.IActionResolvable[*context.TableRowActionContext[M]], 0),
+		ActionsArr:     make([]action.RowActionResolvable[M], 0),
 		FiltersMap:     collections.NewOrderedMap[string, driver.IDriverFilter[M]](),
 		Sort:           make([]Sort, 0),
 	}
@@ -61,9 +62,11 @@ func (rt *TableResolvable[M]) BulkActions(actions ...actions.IActionResolvable[*
 	return rt
 }
 
-func (rt *TableResolvable[M]) Actions(actions ...actions.IActionResolvable[*context.TableRowActionContext[M]]) *TableResolvable[M] {
+func (rt *TableResolvable[M]) Actions(actions ...action.RowActionResolvable[M]) *TableResolvable[M] {
 	for _, a := range actions {
-		a.ISetSlug(rt.Slug + "/table/action/" + a.GetSlug())
+		a.ISetSlug(rt.Slug + "/table/action/" + a.GetName())
+		a.SetDriver(rt.ModelDriver)
+
 	}
 	rt.ActionsArr = actions
 	return rt

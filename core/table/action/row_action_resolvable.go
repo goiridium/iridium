@@ -17,7 +17,14 @@ type RowActionResolvable[T any] struct {
 }
 
 func NewRowActionResolvable[T any](name string) *RowActionResolvable[T] {
-	return &RowActionResolvable[T]{}
+	return &RowActionResolvable[T]{
+		ActionResolvable: *actions.NewActionResolvable[*context.TableRowActionContext[T]](name),
+	}
+}
+
+func (rar *RowActionResolvable[T]) SetDriver(driver driver.IDriver[T]) *RowActionResolvable[T] {
+	rar.Driver = driver
+	return rar
 }
 
 // Inherited

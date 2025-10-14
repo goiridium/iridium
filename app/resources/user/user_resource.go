@@ -187,7 +187,7 @@ func UserResourceTable() *UserTable {
 			// 	),
 		).
 		Actions(
-			action.NewRowActionResolvable[models.User]("action").Callback(
+			*action.NewRowActionResolvable[models.User]("action").Callback(
 				func(ctx *context.TableRowActionContext[models.User]) {
 
 				},
