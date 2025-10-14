@@ -24,7 +24,7 @@ templ (c *TableContainer[T]) Component() {
 
 templ (c *TableContainer[T]) PinnedFilters() {
     <div class="flex items-center gap-2 mb-1">
-        for _, filter := range t.Schema.GetFilterList() {
+        for _, filter := range c.Filters {
             if filter.IsAboveTable() {
                // @filter.GetField().Component()
             }
@@ -37,16 +37,14 @@ templ (c *TableContainer[T]) TopBar() {
         <!-- FiltersMap and Search Row -->
         <div class="flex justify-between items-center px-2 py-2 border-b">
             <div class="flex items-center gap-2">
-                if t.Schema.GetFilterList() != nil {
-                    //@NewFilterPopover("filters").SetFilters(t.SchemaArr.GetFilterList()).Component()
-                }
-                for _, filter := range t.Schema.GetFilterList() {
+
+                for _, filter := range c.Filters {
                     if filter.IsPinned() {
                         //@filter.GetField().Component()
                     }
                 }
             </div>
-            if t.Schema.HasOneSearchableField() {
+            if c.Searchable {
                 @components.NewInputConcrete("Search").
                     SetPrefixIcon(icons.Search).
                     SetInline(true).
@@ -58,9 +56,9 @@ templ (c *TableContainer[T]) TopBar() {
             }
         </div>
         <!-- Bulk ActionsArr Row -->
-        if t.Schema.GetBulkActions() != nil {
+        if c.HasBulkActions() {
             <div class="flex items-center gap-2 px-4 py-2 border-b" x-show="selectedRows.length > 0">
-                for _, action := range t.Schema.GetBulkActions() {
+                for _, action := range c.BulkActions {
                     @action.Component()
                 }
             </div>
