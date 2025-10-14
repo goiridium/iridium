@@ -82,6 +82,7 @@ func NewUserResource() UserResource {
 
 func UserResourceTable() *UserTable {
 	return Table("users").
+		Driver(drivers.NewGormDriver[models.User](database.DB)).
 		Columns(
 			TextColumn("Name").
 				Sortable().
@@ -190,6 +191,7 @@ func UserResourceTable() *UserTable {
 			action.NewRowActionResolvable[models.User]("action").Callback(
 				func(ctx *context.TableRowActionContext[models.User]) {
 					logger.Warn("In here!")
+					logger.Debug("%v", ctx.Model.Name)
 				},
 			),
 		)

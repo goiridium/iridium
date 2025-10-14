@@ -10,6 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/table/action"
 	"github.com/iridiumgo/iridium/core/util"
 )
@@ -67,6 +68,9 @@ func (rt *TableResolvable[M]) BulkActions(actions ...actions.IActionResolvable[*
 
 func (rt *TableResolvable[M]) Actions(actions ...*action.RowActionResolvable[M]) *TableResolvable[M] {
 	for _, a := range actions {
+		if rt.ModelDriver == nil {
+			logger.Assert("CAN NOT SET ACTIONS WITHOUT DRIVER")
+		}
 		a.SetDriver(rt.ModelDriver)
 		rt.Actionable.SubCarrier(a.Actionable)
 	}

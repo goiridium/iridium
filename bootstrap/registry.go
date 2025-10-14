@@ -107,7 +107,7 @@ func ResolveStaticView(name string) (templ.Component, error) {
 }
 
 // Registration: actions //
-func RegisterAction[T any, Context context.CustomContext](path string, fn func(ctx Context)) {
+func RegisterAction[T any, Context context.CustomContext](path string, fn func(ctx Context), v T) {
 	ensureInitialized()
 	namedReg.mu.Lock()
 	defer namedReg.mu.Unlock()
@@ -124,7 +124,7 @@ func RegisterAction[T any, Context context.CustomContext](path string, fn func(c
 			logger.Error(msg)
 			return
 		}
-		ctx, err := factory.(func(http.ResponseWriter, *http.Request, T) (Context, error))(writer, request, zero)
+		ctx, err := factory.(func(http.ResponseWriter, *http.Request, T) (Context, error))(writer, request, v)
 		if err != nil {
 			msg := fmt.Sprintf(
 				"context factory failed for type=%s, ctx=%s, name=%q with error %s", reflect.TypeOf(zero),

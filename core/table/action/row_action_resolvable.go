@@ -9,6 +9,7 @@ import (
 	"github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
@@ -50,8 +51,27 @@ func (rar *RowActionResolvable[T]) Callback(fn func(ctx *context.TableRowActionC
 			route := prefix + rar.GetName()
 			rar.SlugStr = route
 			bootstrap.RegisterAction[*RowActionResolvable[T], *context.TableRowActionContext[T]](
-				prefix+rar.GetName(),
+				route,
 				rar.CallbackFn,
+				rar,
+			)
+			bootstrap.RegisterActionContextFactory[*RowActionResolvable[T], *context.TableRowActionContext[T]](
+				route,
+				func(w http.ResponseWriter, r *http.Request, v *RowActionResolvable[T]) (*context.TableRowActionContext[T], error) {
+					if v.Driver == nil {
+						logger.Assert("Driver not set for Row Action")
+						return nil, nil
+					}
+					model, err := driver.GetModelFromRequest[T](r, v.Driver)
+					if err != nil {
+						logger.Assert("Could not bind model from request for Row Action")
+						return nil, err
+					}
+					return &context.TableRowActionContext[T]{
+						Context: context.NewContext(r, w),
+						Model:   model,
+					}, nil
+				},
 			)
 		},
 	)
