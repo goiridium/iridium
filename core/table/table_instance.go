@@ -5,10 +5,31 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core/action/actions"
+	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/table/column"
 )
 
 type TableInstance[T any] struct {
-	TableContainerInstance[T]
+	Columns               []column.IColumnConcrete[T]
+	BulkActions           []actions.IActionConcrete
+	Filters               []driver.IDriverFilter[T] // todo -update this to be a concrete variant
+	IsInfinitelyScrolling bool
+	TableRowInstances     []TableRowInstance[T]
+	TableFooter           TableFooterConcrete
+	Searchable            bool
+}
+
+func (tc *TableInstance[T]) HasBulkActions() bool {
+	return len(tc.BulkActions) > 0
+}
+
+func (tc *TableInstance[T]) HasFilters() bool {
+	return len(tc.Filters) > 0
+}
+
+func (tc *TableInstance[T]) HasColumns() bool {
+	return len(tc.Columns) > 0
 }
 
 func (it *TableInstance[T]) Component() templ.Component {
