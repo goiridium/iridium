@@ -4,7 +4,6 @@ import (
 	"net/http"
 
 	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/contexts"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/attributes"
@@ -18,7 +17,7 @@ func RegisterRowActions[T any]() {
 	actions.RegisterActionResolver[*context.TableRowActionContext[T]]()
 
 	bootstrap.RegisterContextFactory[*RowActionResolvable[T], *context.TableRowActionContext[T]](
-		contexts.TableActionRow,
+		resolvers.TableRowAction,
 		func(w http.ResponseWriter, r *http.Request, v *RowActionResolvable[T]) (*context.TableRowActionContext[T], error) {
 			model, err := driver.GetModelFromRequest[T](r, v.Driver)
 			if err != nil {
@@ -27,7 +26,7 @@ func RegisterRowActions[T any]() {
 			}
 			return &context.TableRowActionContext[T]{
 				Context: context.NewContext(r, w),
-				Model:   *model,
+				Model:   model,
 			}, nil
 		},
 	)
