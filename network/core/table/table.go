@@ -19,7 +19,7 @@ func HandleTableRows[T any](t table.TableResolvable[T]) http.HandlerFunc {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
 		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[table.TableResolvable[T], table.TableInstance[T], *context.ColumnContext](
-			w, r, resolvers.TableResolverList, views.TableViewRow, t,
+			w, r, resolvers.TableResolverList, views.TableRow, t,
 		)
 		err = comp.Render(r.Context(), w)
 		if err != nil {
@@ -36,7 +36,7 @@ func HandleTableData[T any](t table.TableResolvable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[table.TableResolvable[T], table.TableInstance[T], *context.ColumnContext](
-			w, r, resolvers.TableResolverList, views.TableViewData, t,
+			w, r, resolvers.TableResolverList, views.TableViewBase, t,
 		)
 		if err != nil {
 			logger.Assert(err.Error())
