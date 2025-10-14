@@ -107,7 +107,7 @@ func ResolveStaticView(name string) (templ.Component, error) {
 }
 
 // Registration: actions //
-func RegisterAction[T any, Context context.CustomContext](path string, fn func(ctx context.CustomContext)) {
+func RegisterAction[T any, Context context.CustomContext](path string, fn func(ctx Context)) {
 	ensureInitialized()
 	namedReg.mu.Lock()
 	defer namedReg.mu.Unlock()
