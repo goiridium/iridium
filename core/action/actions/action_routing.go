@@ -32,6 +32,15 @@ type ActionRouting[Context context.CustomContext] struct {
 	CallbackFn func(ctx Context)
 }
 
+func NewActionRouting[Context context.CustomContext](name string) *ActionRouting[Context] {
+	return &ActionRouting[Context]{
+		ActionRoute: ActionRoute{
+			NameStr: name,
+		},
+		CallbackFn: func(ctx Context) {},
+	}
+}
+
 func (a *ActionRoute) ISetSlug(value string) {
 	a.SlugStr = value
 }

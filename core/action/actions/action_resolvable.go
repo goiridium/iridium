@@ -15,6 +15,13 @@ type ActionResolvable[Context context.CustomContext] struct {
 	AttributesMap util.Resolvable[Context, map[string]any]
 }
 
+func NewActionResolvable[Context context.CustomContext](name string) *ActionResolvable[Context] {
+	return &ActionResolvable[Context]{
+		ActionRouting: *NewActionRouting[Context](name),
+		TextStr:       util.Resolvable[Context, string]{StaticValue: name},
+	}
+}
+
 func (ar *ActionResolvable[Context]) GetText(value string) {
 	util.SetFieldValue(&ar.TextStr, value)
 }
