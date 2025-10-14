@@ -64,9 +64,13 @@ func (rt *TableResolvable[M]) BulkActions(actions ...actions.IActionResolvable[*
 
 func (rt *TableResolvable[M]) Actions(actions ...action.RowActionResolvable[M]) *TableResolvable[M] {
 	for _, a := range actions {
-		a.ISetSlug(rt.Slug + "/table/action/" + a.GetName())
+		a.ISetSlug(rt.Slug + "/table/actions/{id}/" + a.GetName())
 		a.SetDriver(rt.ModelDriver)
-
+		// Register the custom action routes
+		bootstrap.RegisterAction[*action.RowActionResolvable[M], *context.TableRowActionContext[M]](
+			a.GetSlug(),
+			a.CallbackFn,
+		)
 	}
 	rt.ActionsArr = actions
 	return rt

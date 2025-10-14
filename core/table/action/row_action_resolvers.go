@@ -49,6 +49,7 @@ func RegisterRowActions[T any]() {
 			att := attributes.ActionAttributes(
 				v.GetPostPath(ctx.IDs...), v.RequiresConfirmation, v.RequiresConfirmationMessage, panelPath,
 			)
+			logger.Warn("%v", v.GetSlug())
 
 			return &RowActionInstance[T]{
 				RowActionConcrete: *v,
@@ -58,10 +59,4 @@ func RegisterRowActions[T any]() {
 	)
 	//
 
-	bootstrap.RegisterAction[*RowActionResolvable[T], *context.TableRowActionContext[T]](
-		"action/whatever",
-		func(ctx context.CustomContext) {
-
-		},
-	)
 }

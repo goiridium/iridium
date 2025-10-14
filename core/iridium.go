@@ -28,6 +28,7 @@ func Init(mux *http.ServeMux, registry *panel_registry.BaseRegistry) {
 		p.RegisterRoutes(mux)
 	}
 	for path, callback := range bootstrap.GetActionMap() {
+		logger.Debug("Registering action: %s\n", path)
 		mux.HandleFunc(path, callback)
 	}
 }
