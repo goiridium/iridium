@@ -57,7 +57,7 @@ func RegisterTableResolvers[T any]() {
 			var rowInstances = make([]TableRowInstance[T], 0)
 			for _, rowResult := range data.Rows {
 				var columnInstances []column.IColumnInstance[T]
-				var actionInstances []action.RowActionInstance[T]
+				var actionInstances []*action.RowActionInstance[T]
 
 				// Resolve Columns
 				for i, cellData := range rowResult.Data {
@@ -79,7 +79,7 @@ func RegisterTableResolvers[T any]() {
 						Context: ctx.Context,
 						IDs:     []string{rowResult.ID},
 					}
-					actionInstances = append(actionInstances, *action.Resolve(idContext))
+					actionInstances = append(actionInstances, action.Resolve(idContext))
 
 				}
 
@@ -113,10 +113,10 @@ func RegisterTableResolvers[T any]() {
 // 	return actions
 // }
 
-func (rt *TableResolvable[M]) resolveActions(c *context.ColumnContext) *collections.OrderedMap[string, action.RowActionConcrete[M]] {
-	var actions = collections.NewOrderedMap[string, action.RowActionConcrete[M]]()
+func (rt *TableResolvable[M]) resolveActions(c *context.ColumnContext) *collections.OrderedMap[string, *action.RowActionConcrete[M]] {
+	var actions = collections.NewOrderedMap[string, *action.RowActionConcrete[M]]()
 	for _, a := range rt.ActionsArr {
-		actions.Set(a.GetName(), *a.ResolveRaw(c.Writer, c.Request))
+		actions.Set(a.GetName(), a.ResolveRaw(c.Writer, c.Request))
 	}
 	return actions
 }

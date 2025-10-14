@@ -13,7 +13,7 @@ type TableRowInstance[T any] struct {
 	ID                      string
 	Model                   T
 	Columns                 []column.IColumnInstance[T]
-	Actions                 []action.RowActionInstance[T]
+	Actions                 []*action.RowActionInstance[T]
 	IsSelectable            bool
 	ClickUrl                string // panelPath + t.Schema.GetSlug() + "/" + row.ID + "/view"
 	IsInfiniteTrigger       bool
