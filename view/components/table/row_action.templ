@@ -3,21 +3,19 @@ package table
 import "github.com/iridiumgo/iridium/core/table/action"
 
 
-type RowAction struct {
-    action.RowActionConcrete
+type RowAction[T any] struct {
+    action.RowActionConcrete[T]
 }
 
-func NewRowAction(u action.RowActionConcrete) *RowAction {
-    return &RowAction{
+func NewRowAction[T any](u action.RowActionConcrete[T]) *RowAction[T] {
+    return &RowAction[T]{
         RowActionConcrete: u,
     }
 }
 
-func (ra *RowAction) GetHTMXParams(){
 
-}
 
-templ (ra *RowAction) Component() {
+templ (ra *RowAction[T]) Component() {
     <button class="btn btn-outline">
         {ra.TextStr}
     </button>

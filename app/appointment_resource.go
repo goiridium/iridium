@@ -5,7 +5,6 @@ import (
 
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 
-	"github.com/iridiumgo/iridium/core/driver/drivers"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/resource"
@@ -24,10 +23,10 @@ type Appointment struct {
 }
 
 func NewAppointmentResource() AppointmentResource {
-	appointments := GenerateMockAppointments()
-	arrayDriver := drivers.NewArrayDriver[Appointment](appointments)
+	// appointments := GenerateMockAppointments()
+	// arrayDriver := drivers.NewArrayDriver[Appointment](appointments)
 	r := resource.NewResource[Appointment]("Appointments").
-		Driver(arrayDriver).
+		// Driver(arrayDriver).
 		Icon(icons.Calendar).
 		// Table(
 		// 	*table.NewTable[Appointment]("appointments").Columns(
