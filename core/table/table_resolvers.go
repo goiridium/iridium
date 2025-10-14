@@ -5,7 +5,6 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
-	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/logger"
@@ -72,7 +71,17 @@ func RegisterTableResolvers[T any]() {
 						concreteTable.GetColumnList()[i].Resolve(tableCellContext),
 					)
 				}
-				// Resolve Actions - TODO
+
+				// Resolve Actions - Need to provide the row ID to resolve each action's instance.
+				concreteActions := concreteTable.ActionsArr
+				for _, action := range concreteActions {
+					idContext := &context.IDContext[T]{
+						Context: ctx.Context,
+						IDs:     []string{rowResult.ID},
+					}
+					actionInstances = append(actionInstances, *action.Resolve(idContext))
+
+				}
 
 				// Create row instance
 				tr := TableRowInstance[T]{
@@ -104,10 +113,10 @@ func RegisterTableResolvers[T any]() {
 // 	return actions
 // }
 
-func (rt *TableResolvable[M]) resolveActions(c *context.ColumnContext) *collections.OrderedMap[string, actions.IActionConcrete] {
-	var actions = collections.NewOrderedMap[string, actions.IActionConcrete]()
+func (rt *TableResolvable[M]) resolveActions(c *context.ColumnContext) *collections.OrderedMap[string, action.RowActionConcrete[M]] {
+	var actions = collections.NewOrderedMap[string, action.RowActionConcrete[M]]()
 	for _, a := range rt.ActionsArr {
-		actions.Set(a.GetName(), a.ResolveRaw(c.Writer, c.Request))
+		actions.Set(a.GetName(), *a.ResolveRaw(c.Writer, c.Request))
 	}
 	return actions
 }

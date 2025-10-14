@@ -1,14 +1,20 @@
 package action
 
 
-type Action struct {
-
+type IAction interface {
+    GetAttributes() templ.Attributes
 }
 
-func NewAction(name string) *Action {
-    return &Action{}
+type Action struct {
+    IAction
+}
+
+func NewAction(u IAction) *Action {
+    return &Action{
+        IAction: u,
+    }
 }
 
 templ (a *Action) Component() {
-	<button>Hello</button>
+	<button {a.GetAttributes()...}>Hello</button>
 }

@@ -8,11 +8,18 @@ package action
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-type Action struct {
+type IAction interface {
+	GetAttributes() templ.Attributes
 }
 
-func NewAction(name string) *Action {
-	return &Action{}
+type Action struct {
+	IAction
+}
+
+func NewAction(u IAction) *Action {
+	return &Action{
+		IAction: u,
+	}
 }
 
 func (a *Action) Component() templ.Component {
@@ -36,7 +43,15 @@ func (a *Action) Component() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<button>Hello</button>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<button")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templ.RenderAttributes(ctx, templ_7745c5c3_Buffer, a.GetAttributes())
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, ">Hello</button>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
