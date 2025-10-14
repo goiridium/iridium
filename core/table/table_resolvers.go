@@ -1,6 +1,7 @@
 package table
 
 import (
+	"fmt"
 	"net/http"
 
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -56,26 +57,24 @@ func RegisterTableResolvers[T any]() {
 
 			// Take the result data and instantiate columns for rendering
 			var rowInstances = make([]TableRowInstance[T], 0)
-			for index, rowResult := range data.Rows {
-				if index >= len(rowResult.Data) {
-					break
-				}
+			for _, rowResult := range data.Rows {
+				fmt.Println("Looping")
 
 				var columnInstances []column.IColumnInstance[T]
 				var actionInstances []action.RowActionInstance[T]
 
 				// Resolve Columns
-
-				tableCellContext := &context.TableCellContext[T]{
-					ColumnContext: *ctx,
-					Value:         rowResult.Data[index],
-					Model:         &rowResult.Model,
+				for i, cellData := range rowResult.Data {
+					tableCellContext := &context.TableCellContext[T]{
+						ColumnContext: *ctx,
+						Value:         cellData,
+						Model:         &rowResult.Model,
+					}
+					columnInstances = append(
+						columnInstances,
+						concreteTable.GetColumnList()[i].Resolve(tableCellContext),
+					)
 				}
-				columnInstances = append(
-					columnInstances,
-					concreteTable.GetColumnList()[index].Resolve(tableCellContext),
-				)
-
 				// Resolve Actions - TODO
 
 				// Create row instance
