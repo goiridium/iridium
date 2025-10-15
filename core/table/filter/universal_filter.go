@@ -4,13 +4,10 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/field"
-	"github.com/iridiumgo/iridium/core/field/components"
 )
 
 type UniversalFilter[T any] struct {
 	Key            string
-	Field          field.IField
 	GormQueryFn    func(query *gorm.DB, ctx context.FilterQueryContext)
 	ArrayQueryFn   func(data []T, ctx context.FilterQueryContext) []T
 	ApiQueryFn     func(params map[string]string, ctx context.FilterQueryContext)
@@ -22,13 +19,8 @@ type UniversalFilter[T any] struct {
 func NewUniversalFilter[T any](name string) *UniversalFilter[T] {
 	return &UniversalFilter[T]{
 		Key:        name,
-		Field:      components.NewInputConcrete(name),
 		DriverType: "all",
 	}
-}
-
-func (f *UniversalFilter[T]) GetField() field.IField {
-	return f.Field
 }
 
 func (f *UniversalFilter[T]) GetKey() string {

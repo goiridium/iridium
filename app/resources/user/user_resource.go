@@ -164,6 +164,7 @@ func UserResourceTable() *UserTable {
 		Filters(
 			filter.NewSwitchFilterConcrete[models.User]("hello").
 				Pinned().
+				Labe
 				GormQuery(
 					func(query *gorm.DB, ctx context.FilterQueryContext) {
 						if ctx.Value == "true" {
