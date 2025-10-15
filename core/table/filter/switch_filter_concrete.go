@@ -2,9 +2,11 @@ package filter
 
 import (
 	"github.com/a-h/templ"
+	"gorm.io/gorm"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
 )
 
@@ -14,6 +16,12 @@ type SwitchFilterConcrete[T any] struct {
 	IsCheckbox    bool
 	Disabled      bool
 	AttributesMap templ.Attributes
+}
+
+func NewSwitchFilterConcrete[T any](name string) *SwitchFilterConcrete[T] {
+	return &SwitchFilterConcrete[T]{
+		UniversalFilter: *NewUniversalFilter[T](name),
+	}
 }
 
 // Local
@@ -52,12 +60,21 @@ func (swc *SwitchFilterConcrete[T]) Pinned() *SwitchFilterConcrete[T] {
 	return swc
 }
 
-func NewSwitchFilterConcrete[T any](name string) *SwitchFilterConcrete[T] {
-	return &SwitchFilterConcrete[T]{
-		UniversalFilter: *NewUniversalFilter[T](name),
-	}
+func (swc *SwitchFilterConcrete[T]) AboveTable() *SwitchFilterConcrete[T] {
+	swc.AboveTableBool = true
+	return swc
+}
+
+func (swc *SwitchFilterConcrete[T]) GormQuery(fn func(query *gorm.DB, ctx context.FilterQueryContext)) *SwitchFilterConcrete[T] {
+	swc.GormQueryFn = fn
+	return swc
 }
 
 func (swc *SwitchFilterConcrete[T]) Component() templ.Component {
+	swc.AttributesMap = map[string]any{
+		"x-model": "filters." + swc.Key,
+		"@change": "setFilter('" + swc.Key + "', $event.target.checked)",
+	}
+
 	return bootstrap.MustResolveTypedView(views.TableSwitchFilter, swc)
 }
