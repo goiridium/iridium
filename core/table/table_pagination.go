@@ -1,41 +1,33 @@
 package table
 
 import (
-	"fmt"
-
 	"github.com/a-h/templ"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 )
 
-const PAGINATION_ENDPOINT = "/table/pagination"
-
 type PaginationConcrete struct {
-	CurrentPage  int64  // Current page number (1-based)
-	TotalPages   int64  // Total number of pages
-	TotalRecords int64  // Total number of records
-	PerPage      int64  // Records per page
-	HasPrevious  bool   // Whether there's a previous page
-	HasNext      bool   // Whether there's a next page
-	StartRecord  int64  // Starting record number for current page
-	EndRecord    int64  // Ending record number for current page
-	BasePath     string // Base URL path for links (e.g., "/users")
-	HXTarget     string
-
+	CurrentPage  int64 // Current page number (1-based)
+	TotalPages   int64 // Total number of pages
+	TotalRecords int64 // Total number of records
+	PerPage      int64 // Records per page
+	HasPrevious  bool  // Whether there's a previous page
+	HasNext      bool  // Whether there's a next page
+	StartRecord  int64 // Starting record number for current page
+	EndRecord    int64 // Ending record number for current page
 	// For generating page links efficiently
 	PageNumbers []PageLink // Slice of page numbers to display
 }
 
 // PageLink represents a single page link
 type PageLink struct {
-	Page      int64  // Page number
-	IsCurrent bool   // Whether this is the current page
-	URL       string // Full URL for the page
+	Page      int64 // Page number
+	IsCurrent bool  // Whether this is the current page
 }
 
 // NewPaginationInfo creates a new pagination info struct
-func NewPaginationInfo(currentPage, totalRecords int64, perPage int64, tableSlug string) *PaginationConcrete {
+func NewPaginationInfo(currentPage, totalRecords int64, perPage int64) *PaginationConcrete {
 	if currentPage < 1 {
 		currentPage = 1
 	}
@@ -68,8 +60,6 @@ func NewPaginationInfo(currentPage, totalRecords int64, perPage int64, tableSlug
 		HasNext:      currentPage < totalPages,
 		StartRecord:  startRecord,
 		EndRecord:    endRecord,
-		BasePath:     tableSlug,
-		HXTarget:     tableSlug + PAGINATION_ENDPOINT,
 	}
 
 	p.PageNumbers = p.generatePageNumbers()
@@ -113,7 +103,6 @@ func (p *PaginationConcrete) generatePageNumbers() []PageLink {
 			pageNumbers, PageLink{
 				Page:      1,
 				IsCurrent: false,
-				URL:       p.pageURL(1),
 			},
 		)
 
@@ -123,7 +112,6 @@ func (p *PaginationConcrete) generatePageNumbers() []PageLink {
 				pageNumbers, PageLink{
 					Page:      -1, // Special marker for ellipsis
 					IsCurrent: false,
-					URL:       "",
 				},
 			)
 		}
@@ -135,7 +123,6 @@ func (p *PaginationConcrete) generatePageNumbers() []PageLink {
 			pageNumbers, PageLink{
 				Page:      i,
 				IsCurrent: i == p.CurrentPage,
-				URL:       p.pageURL(i),
 			},
 		)
 	}
@@ -148,7 +135,6 @@ func (p *PaginationConcrete) generatePageNumbers() []PageLink {
 				pageNumbers, PageLink{
 					Page:      -1, // Special marker for ellipsis
 					IsCurrent: false,
-					URL:       "",
 				},
 			)
 		}
@@ -157,36 +143,11 @@ func (p *PaginationConcrete) generatePageNumbers() []PageLink {
 			pageNumbers, PageLink{
 				Page:      p.TotalPages,
 				IsCurrent: false,
-				URL:       p.pageURL(p.TotalPages),
 			},
 		)
 	}
 
 	return pageNumbers
-}
-
-// pageURL generates the URL for a specific page
-func (p *PaginationConcrete) pageURL(page int64) string {
-	if page == 1 {
-		return p.BasePath // First page often doesn't need ?page=1
-	}
-	return fmt.Sprintf("%s?page=%d", p.BasePath, page)
-}
-
-// PreviousURL returns the URL for the previous page
-func (p *PaginationConcrete) PreviousURL() string {
-	if !p.HasPrevious {
-		return ""
-	}
-	return p.pageURL(p.CurrentPage - 1)
-}
-
-// NextURL returns the URL for the next page
-func (p *PaginationConcrete) NextURL() string {
-	if !p.HasNext {
-		return ""
-	}
-	return p.pageURL(p.CurrentPage + 1)
 }
 
 // Helper functions
