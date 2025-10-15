@@ -6,14 +6,14 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/action/actions"
-	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/table/column"
+	"github.com/iridiumgo/iridium/core/table/filter"
 )
 
 type TableInstance[T any] struct {
 	Columns               []column.IColumnConcrete[T]
 	BulkActions           []actions.IActionConcrete
-	Filters               []driver.IDriverFilter[T] // todo -update this to be a concrete variant
+	Filters               []filter.ITableFilter[T] // todo -update this to be a concrete variant
 	IsInfinitelyScrolling bool
 	TableRowInstances     []TableRowInstance[T]
 	TableFooter           TableFooterConcrete

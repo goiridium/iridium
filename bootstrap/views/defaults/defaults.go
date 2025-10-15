@@ -13,4 +13,5 @@ func init() {
 	fieldsetViews()
 	blockViews()
 	columnViews()
+	filterViews()
 }

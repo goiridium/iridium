@@ -12,6 +12,7 @@ import (
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/table/action"
+	"github.com/iridiumgo/iridium/core/table/filter"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
@@ -22,7 +23,7 @@ type TableResolvable[M any] struct {
 	BulkActionsArr     []actions.IActionResolvable[*context.RecordActionContext[M]]
 	ActionsArr         []*action.RowActionResolvable[M]
 	Sort               []Sort
-	FiltersMap         *collections.OrderedMap[string, driver.IDriverFilter[M]]
+	FiltersMap         *collections.OrderedMap[string, filter.ITableFilter[M]]
 	PaginationOptions  PaginationOptions
 	PaginateBool       bool
 	InfiniteScrollBool util.Resolvable[*context.ColumnContext, bool]
@@ -40,7 +41,7 @@ func NewTable[M any](slug string) *TableResolvable[M] {
 		ColumnsMap:     collections.NewOrderedMap[string, IColumnResolvable[M]](),
 		BulkActionsArr: make([]actions.IActionResolvable[*context.RecordActionContext[M]], 0),
 		ActionsArr:     make([]*action.RowActionResolvable[M], 0),
-		FiltersMap:     collections.NewOrderedMap[string, driver.IDriverFilter[M]](),
+		FiltersMap:     collections.NewOrderedMap[string, filter.ITableFilter[M]](),
 		Sort:           make([]Sort, 0),
 	}
 }
@@ -84,7 +85,7 @@ func (rt *TableResolvable[M]) InfiniteScroll() *TableResolvable[M] {
 	return rt
 }
 
-func (rt *TableResolvable[M]) Filters(filters ...driver.IDriverFilter[M]) *TableResolvable[M] {
+func (rt *TableResolvable[M]) Filters(filters ...filter.ITableFilter[M]) *TableResolvable[M] {
 	for _, f := range filters {
 		rt.FiltersMap.Set(f.GetKey(), f)
 	}
@@ -119,7 +120,7 @@ func (rt *TableResolvable[T]) GetBulkActions() []actions.IActionResolvable[*cont
 	return rt.BulkActionsArr
 }
 
-func (rt *TableResolvable[T]) GetFilterList() []driver.IDriverFilter[T] {
+func (rt *TableResolvable[T]) GetFilterList() []filter.ITableFilter[T] {
 	return rt.FiltersMap.Values()
 }
 

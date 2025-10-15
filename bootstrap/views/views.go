@@ -26,6 +26,12 @@ const (
 	TablePagination = "table::view:pagination"
 	TableFooter     = "table::view:footer"
 
+	// Table Filters
+	TableSwitchFilter = "table::view:filter:switch"
+	TableInputFilter  = "table::view:filter:input"
+	TableSelectFilter = "table::view:filter:select"
+	TableDateFilter   = "table::view:filter:date"
+
 	// Columns
 	TextColumn  = "table::view:column:text"
 	IconColumn  = "table::view:column:icon"
