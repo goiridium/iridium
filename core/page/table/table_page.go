@@ -31,7 +31,7 @@ func NewTablePageResolvable[T any](name string, slug string, table table.TableRe
 		Table:               table,
 	}
 
-	tpr.Carrier.SubCarrier("", table.Actionable)
+	tpr.Carrier.SubActionable("", table.Actionable)
 	return tpr
 }
 

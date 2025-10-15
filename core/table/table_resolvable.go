@@ -72,7 +72,7 @@ func (rt *TableResolvable[M]) Actions(actions ...*action.RowActionResolvable[M])
 			logger.Assert("CAN NOT SET ACTIONS WITHOUT DRIVER")
 		}
 		a.SetDriver(rt.ModelDriver)
-		rt.Actionable.SubCarrier(rt.Slug, a.Actionable)
+		rt.Actionable.SubActionable(rt.Slug, a.Actionable)
 	}
 	rt.ActionsArr = actions
 	return rt
