@@ -1300,6 +1300,79 @@
     }
 }
 
+/* Paginator Styles */
+@layer components {
+    .paginator-nav {
+        @apply mx-auto flex w-full justify-center;
+    }
+
+    .paginator-list {
+        @apply flex flex-row items-center gap-1;
+    }
+
+    .paginator-btn {
+        @apply inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 shrink-0 outline-none rounded-md gap-2 h-9 px-4 py-2;
+        &:hover:not(:disabled),
+        &[aria-pressed='true'] {
+            @apply bg-accent text-accent-foreground dark:bg-accent/50;
+        }
+    }
+
+    .paginator-btn-disabled {
+        @apply opacity-50 cursor-not-allowed;
+    }
+
+    .paginator-icon {
+        @apply shrink-0;
+    }
+
+    .paginator-page-item {
+        @apply hidden sm:block;
+    }
+
+    .paginator-ellipsis {
+        @apply size-9 flex items-center justify-center;
+    }
+
+    .paginator-ellipsis-icon {
+        @apply size-4 shrink-0;
+    }
+
+    .paginator-page-current {
+        @apply inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-all shrink-0 outline-none rounded-md size-9 min-w-9 px-2 break-all text-center border bg-background shadow-xs dark:bg-input/30 dark:border-input;
+    }
+
+    .paginator-page-btn {
+        @apply inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 shrink-0 outline-none cursor-pointer rounded-md size-9 min-w-9 px-2 break-all;
+        &:hover,
+        &[aria-pressed='true'] {
+            @apply bg-accent text-accent-foreground dark:bg-accent/50;
+        }
+    }
+
+    /* Mobile responsive - hide text on small screens */
+    @media (max-width: 640px) {
+        .paginator-btn-text {
+            @apply hidden;
+        }
+
+        .paginator-page-item {
+            @apply hidden;
+        }
+
+        .paginator-btn {
+            @apply size-9 px-0;
+        }
+    }
+
+    /* Desktop - show text */
+    @media (min-width: 700px) {
+        .paginator-btn-text {
+            @apply inline;
+        }
+    }
+}
+
 
 /* Menu Bar */
 @layer components {
