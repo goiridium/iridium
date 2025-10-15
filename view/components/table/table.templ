@@ -31,7 +31,7 @@ templ (c *Table[T]) PinnedFilters() {
     <div class="flex items-center gap-2 mb-1">
         for _, filter := range c.Filters {
             if filter.IsAboveTable() {
-               // @filter.GetField().Component()
+               @filter.Component()
             }
         }
     </div>

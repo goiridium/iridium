@@ -8,6 +8,7 @@ import (
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/table/action"
 	"github.com/iridiumgo/iridium/core/table/column"
+	"github.com/iridiumgo/iridium/core/table/filter"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
@@ -36,7 +37,7 @@ type TableConcrete[T any] struct {
 	BulkActionsArr     []actions.IActionConcrete
 	ActionsArr         []*action.RowActionConcrete[T]
 	SortArr            []Sort
-	FiltersMap         *collections.OrderedMap[string, driver.IDriverFilter[T]]
+	FiltersMap         *collections.OrderedMap[string, filter.ITableFilter[T]]
 	PaginationOptions  PaginationOptions
 	PaginateBool       bool
 	InfiniteScrollBool bool
@@ -58,7 +59,7 @@ func NewConcreteTable[T any](schema ...column.IColumnConcrete[T]) *TableConcrete
 		ColumnsMap:     collections.NewOrderedMap[string, column.IColumnConcrete[T]](),
 		BulkActionsArr: make([]actions.IActionConcrete, 0),
 		ActionsArr:     make([]*action.RowActionConcrete[T], 0),
-		FiltersMap:     collections.NewOrderedMap[string, driver.IDriverFilter[T]](),
+		FiltersMap:     collections.NewOrderedMap[string, filter.ITableFilter[T]](),
 		SortArr:        make([]Sort, 0),
 	}
 	bt.SetColumns(schema...)
@@ -107,15 +108,15 @@ func (t *TableConcrete[T]) SetPaginate(paginate bool) *TableConcrete[T] {
 	return t
 }
 
-func (t *TableConcrete[T]) GetFilters() *collections.OrderedMap[string, driver.IDriverFilter[T]] {
+func (t *TableConcrete[T]) GetFilters() *collections.OrderedMap[string, filter.ITableFilter[T]] {
 	return t.FiltersMap
 }
 
-func (t *TableConcrete[T]) GetFilterList() []driver.IDriverFilter[T] {
+func (t *TableConcrete[T]) GetFilterList() []filter.ITableFilter[T] {
 	return t.FiltersMap.Values()
 }
 
-func (t *TableConcrete[T]) SetFilters(filters ...driver.IDriverFilter[T]) *TableConcrete[T] {
+func (t *TableConcrete[T]) SetFilters(filters ...filter.ITableFilter[T]) *TableConcrete[T] {
 	for _, filter := range filters {
 		t.FiltersMap.Set(filter.GetKey(), filter)
 	}

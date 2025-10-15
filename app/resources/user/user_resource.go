@@ -50,12 +50,12 @@ func NewUserResource() UserResource {
 				widget.NewChart(),
 			).
 			HeaderActions(
-				// Action("createa").
-				// 	Handler(
-				// 		func(ctx *context.ActionContext) {
-				// 			ctx.HXRedirect("/admin/users/create")
-				// 		},
-				// 	),
+			// Action("createa").
+			// 	Handler(
+			// 		func(ctx *context.ActionContext) {
+			// 			ctx.HXRedirect("/admin/users/create")
+			// 		},
+			// 	),
 			),
 		r.NewViewPage().
 			Title("User").
@@ -63,16 +63,16 @@ func NewUserResource() UserResource {
 				widget.NewChart(),
 			).
 			HeaderActions(
-				// RecordAction("Joe2").
-				// 	Handler(
-				// 		func(ctx RecordActionContext) {
-				// 			notification.NewNotification("Notifying you!").
-				// 				Type(notification.Success).
-				// 				Description("here's a description of your notification").
-				// 				Position(notification.BottomLeft).
-				// 				Send(ctx.Writer)
-				// 		},
-				// 	),
+			// RecordAction("Joe2").
+			// 	Handler(
+			// 		func(ctx RecordActionContext) {
+			// 			notification.NewNotification("Notifying you!").
+			// 				Type(notification.Success).
+			// 				Description("here's a description of your notification").
+			// 				Position(notification.BottomLeft).
+			// 				Send(ctx.Writer)
+			// 		},
+			// 	),
 			),
 		r.NewCreatePage().Icon(icons.Atom).SubNavigable(),
 		r.NewEditPage(),
@@ -159,9 +159,10 @@ func UserResourceTable() *UserTable {
 			},
 		).
 		BulkActions(
-			// RecordAction("Joe"),
+		// RecordAction("Joe"),
 		).
 		Filters(
+			filter.NewSwitchFilterConcrete[models.User]("hello"),
 			filter.NewUniversalFilter[models.User]("email").
 				GormQuery(
 					func(query *gorm.DB, ctx context.FilterQueryContext) {
