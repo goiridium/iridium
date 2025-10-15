@@ -24,7 +24,7 @@ type RowActionResolvable[T any] struct {
 
 func NewRowActionResolvable[T any](name string) *RowActionResolvable[T] {
 	rar := &RowActionResolvable[T]{
-		Actionable:       traits.NewCarrier("/table/actions/{id}/"),
+		Actionable:       traits.NewCarrier(),
 		ActionResolvable: *actions.NewActionResolvable[*context.TableRowActionContext[T]](name),
 	}
 	return rar
@@ -82,8 +82,8 @@ func (br *RowActionResolvable[Context]) SizeFn(size func(ctx Context) config.But
 func (rar *RowActionResolvable[T]) Callback(fn func(ctx *context.TableRowActionContext[T])) *RowActionResolvable[T] {
 	rar.CallbackFn = fn
 	rar.Actionable.Register(
-		func(prefix string) {
-			route := prefix + rar.GetName()
+		"/table/actions/{id}/"+rar.GetName(),
+		func(route string) {
 			rar.SlugStr = route
 			bootstrap.RegisterAction[*RowActionResolvable[T], *context.TableRowActionContext[T]](
 				route,
