@@ -18,11 +18,11 @@ func tableViews() {
 			return tableView.NewTable(v).Component(), nil
 		},
 	)
-	// bootstrap.RegisterNamedView(
-	// 	views.TableViewData, func(v table.TableInstance[models.User]) (templ.Component, error) {
-	// 		return tableView.NewTable(v).TableContent(), nil
-	// 	},
-	// )
+	bootstrap.RegisterNamedView(
+		views.TableViewData, func(v table.TableInstance[models.User]) (templ.Component, error) {
+			return tableView.NewTable(v).TableContent(), nil
+		},
+	)
 	bootstrap.RegisterNamedView(
 		views.TableRow, func(v table.TableRowInstance[models.User]) (templ.Component, error) {
 			return tableView.NewTableRow(v).Component(), nil

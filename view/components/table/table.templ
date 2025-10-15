@@ -2,6 +2,7 @@ package table
 
 import "github.com/iridiumgo/iridium-icons/icon/icons"
 import "github.com/iridiumgo/iridium/core/field/components"
+import "github.com/iridiumgo/iridium/view/blocks/layouts"
 import	"github.com/iridiumgo/iridium/core/table"
 
 type Table[T any] struct {
@@ -42,10 +43,15 @@ templ (c *Table[T]) TopBar() {
         <!-- FiltersMap and Search Row -->
         <div class="flex justify-between items-center px-2 py-2 border-b">
             <div class="flex items-center gap-2">
+                @layouts.PopOver(){
+                    for _, filter := range c.Filters {
+                        if filter.IsPinned() {
+                            @filter.Component()
+                        }
+                    }
+                }
                 for _, filter := range c.Filters {
-                    //if filter.IsPinned() {
-                        @filter.Component()
-                    //}
+                    @filter.Component()
                 }
             </div>
             if c.Searchable {
