@@ -1,28 +1,48 @@
 package blocks
 
-import "github.com/iridiumgo/iridium/core/blocks"
+import "github.com/iridiumgo/iridium-icons/icon"
+import "strings"
+import "github.com/iridiumgo/iridium/core/blocks/config"
 
-type IButton interface{
+type IViewButton interface{
+    GetName() string
     GetLabel() string
+    GetSize() config.ButtonSize
+    GetStyle() config.ButtonStyle
+    GetAttributes() templ.Attributes
+    GetIcon() *icon.Icon
 }
 
 type Button struct {
-	blocks.ButtonConcrete
+	IViewButton
 }
 
-func NewButton(b blocks.ButtonConcrete) Button {
-	return Button{
-		ButtonConcrete: b,
+func NewButton(b IViewButton) *Button {
+	return &Button{
+		IViewButton: b,
 	}
 }
 
-templ (b Button) Component() {
-	<button class={ b.GetCSSStyle() } name={ b.LabelStr } { b.AttributeMap... }>
-		if b.IconObj != nil {
-			@b.IconObj.Component()
+templ (b *Button) Component() {
+	<button class={ b.GetCSSStyle() } name={ b.GetName() } { b.GetAttributes()... }>
+		if b.GetIcon() != nil {
+			@b.GetIcon().Component()
 		}
-		if b.LabelStr != "" {
-			{ b.LabelStr }
+		if b.GetLabel() != "" {
+			{ b.GetLabel() }
 		}
 	</button>
+}
+
+
+func (b *Button) GetCSSStyle() string {
+	sb := strings.Builder{}
+	sb.WriteString("btn")
+	if b.GetSize() != "" {
+		sb.WriteString("-" + b.GetSize().String())
+	}
+	if b.GetStyle() != config.ButtonStylePrimary {
+		sb.WriteString("-" + b.GetStyle().String())
+	}
+	return sb.String()
 }

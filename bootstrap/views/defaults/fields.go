@@ -12,8 +12,8 @@ import (
 )
 
 func fieldViews() {
-	bootstrap.RegisterNamedView[blocks.ButtonConcrete](
-		views.Button, func(u blocks.ButtonConcrete) (templ.Component, error) {
+	bootstrap.RegisterNamedView[*blocks.ButtonConcrete](
+		views.Button, func(u *blocks.ButtonConcrete) (templ.Component, error) {
 			return blockComponents.NewButton(u).Component(), nil
 		},
 	)
