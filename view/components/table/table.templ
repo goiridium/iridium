@@ -43,13 +43,7 @@ templ (c *Table[T]) TopBar() {
         <!-- FiltersMap and Search Row -->
         <div class="flex justify-between items-center px-2 py-2 border-b">
             <div class="flex items-center gap-2">
-                @layouts.PopOver(){
-                    for _, filter := range c.Filters {
-                        if filter.IsPinned() {
-                            @filter.Component()
-                        }
-                    }
-                }
+                @c.FilterPopover()
                 for _, filter := range c.Filters {
                     @filter.Component()
                 }
@@ -133,6 +127,34 @@ templ (c *Table[T]) TableHeader() {
             }
         </tr>
     </thead>
+}
+
+templ (c *Table[T]) FilterPopover() {
+	<div x-data="{ popoverOpen: false }" class="relative">
+		<button
+			x-ref="popoverButton"
+			@click="popoverOpen = !popoverOpen"
+			class="flex items-center justify-center hover:bg-neutral-100 focus-visible:ring-gray-400 focus-visible:ring-2 focus-visible:outline-none active:bg-white border-neutral-200/70"
+		>
+		    @icons.Funnel.Component()
+		</button>
+		<div
+			x-ref="popover"
+			x-show="popoverOpen"
+			x-trap.inert="popoverOpen"
+			@click.away="popoverOpen = false"
+			@keydown.escape.window="popoverOpen = false"
+			x-anchor.bottom.flip.shift.offset.8="$refs.popoverButton"
+			class="absolute z-50 w-[300px] max-w-lg"
+			x-cloak
+		>
+			<div class="w-full p-4  border rounded-md shadow-sm border-neutral-200/70">
+				for _, filter := range c.Filters {
+				    @filter.Component()
+				}
+			</div>
+		</div>
+	</div>
 }
 
 templ (c *Table[T]) TableBody() {
