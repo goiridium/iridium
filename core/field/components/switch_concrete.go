@@ -30,6 +30,10 @@ func (cr *SwitchConcrete) CheckBox() *SwitchConcrete {
 	return cr
 }
 
+func (cr *SwitchConcrete) IsCheckBox() bool {
+	return cr.CheckBoxBool
+}
+
 // Inherited Setters
 
 func (cr *SwitchConcrete) Label(label string) *SwitchConcrete {
