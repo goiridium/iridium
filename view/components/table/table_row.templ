@@ -3,7 +3,6 @@ package table
 import "fmt"
 import "github.com/iridiumgo/iridium/core/field/components"
 import "github.com/iridiumgo/iridium/core/table"
-import string
 
 type TableRow[T any] struct {
     table.TableRowInstance[T]
@@ -33,17 +32,26 @@ templ (row *TableRow[T]) Component() {
             @row.TableRowContent()
         </tr>
     } else {
-        <tr
-            hx-trigger="click"
-            hx-get={ row.ClickUrl }
-            hx-push-url="true"
-            hx-target="#content"
-            hx-swap="innerHTML"
-            class="cursor-pointer"
-            x-init={ "addRowId('" + row.ID + "')" }
-        >
-            @row.TableRowContent()
-        </tr>
+        if row.ClickUrl == "" {
+            <tr
+                class="cursor-pointer"
+                x-init={ "addRowId('" + row.ID + "')" }
+            >
+                @row.TableRowContent()
+            </tr>
+        } else {
+            <tr
+                hx-trigger="click"
+                hx-get={ row.ClickUrl }
+                hx-push-url="true"
+                hx-target="#content"
+                hx-swap="innerHTML"
+                class="cursor-pointer"
+                x-init={ "addRowId('" + row.ID + "')" }
+            >
+                @row.TableRowContent()
+            </tr>
+        }
     }
 }
 
