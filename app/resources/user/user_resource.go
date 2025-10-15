@@ -17,6 +17,7 @@ import (
 	"github.com/iridiumgo/iridium/app/models"
 	"github.com/iridiumgo/iridium/app/widget"
 	"github.com/iridiumgo/iridium/bootstrap/batch"
+	config2 "github.com/iridiumgo/iridium/core/blocks/config"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver/database"
@@ -201,7 +202,7 @@ func UserResourceTable() *UserTable {
 						logger.Warn("In lammmmoo!")
 						logger.Debug("%v", ctx.Model.Name)
 					},
-				).Label("Action Whatever").Icon(icons.Album),
+				).Label("Larry").Style(config2.ButtonStyleOutline).Icon(icons.Album),
 		)
 }
 
