@@ -4,6 +4,7 @@ import (
 	"reflect"
 	"sync"
 
+	"github.com/iridiumgo/iridium/core/blocks"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/field/layout"
@@ -48,7 +49,6 @@ func RegisterUserType[T any]() {
 			components.RegisterSelectResolvers[T]()
 			components.RegisterInput[T]()
 			components.RegisterRadio[T]()
-			components.RegisterButtonResolvers[T]()
 			components.RegisterTextArea[T]()
 			components.RegisterSwitch[T]()
 			components.RegisterDateTime[T]()
@@ -58,6 +58,9 @@ func RegisterUserType[T any]() {
 			tabs.RegisterTabResolvers[T]()
 			components.RegisterCustomResolvers[T]()
 
+			// Blocks
+			blocks.RegisterButtonResolvers[T]()
+			
 			// Table
 			table3.RegisterTableResolvers[T]()
 			column.RegisterColumnCellResolvers[T]()

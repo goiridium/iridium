@@ -12,9 +12,10 @@ func RegisterActionResolver[Context context.CustomContext]() {
 		resolvers.BaseActionResolver, func(ctx Context, ar *ActionResolvable[Context]) (*ActionConcrete, error) {
 			logger.Warn("PATH %s", ar.SlugStr)
 			return &ActionConcrete{
-				ActionRoute:  ar.ActionRoute,
-				TextStr:      ar.TextStr.Get(ctx),
-				AttributeMap: ar.AttributesMap.Get(ctx),
+				ButtonConcrete: *ar.ButtonResolvable.ResolveToConcrete(ctx),
+				ActionRoute:    ar.ActionRoute,
+				TextStr:        ar.TextStr.Get(ctx),
+				AttributeMap:   ar.AttributesMap.Get(ctx),
 			}, nil
 		},
 	)

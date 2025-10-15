@@ -1,9 +1,14 @@
 package actions
 
-import "github.com/a-h/templ"
+import (
+	"github.com/a-h/templ"
+
+	"github.com/iridiumgo/iridium/core/blocks"
+)
 
 type ActionConcrete struct {
 	ActionRoute
+	blocks.ButtonConcrete
 	TextStr      string
 	AttributeMap map[string]any
 }

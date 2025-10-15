@@ -5,14 +5,16 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core/blocks"
 	"github.com/iridiumgo/iridium/core/field/components"
+	blockComponents "github.com/iridiumgo/iridium/view/blocks"
 	viewComponents "github.com/iridiumgo/iridium/view/components/fields"
 )
 
 func fieldViews() {
-	bootstrap.RegisterNamedView[components.ButtonConcrete](
-		views.Button, func(u components.ButtonConcrete) (templ.Component, error) {
-			return viewComponents.NewButton(u).Component(), nil
+	bootstrap.RegisterNamedView[blocks.ButtonConcrete](
+		views.Button, func(u blocks.ButtonConcrete) (templ.Component, error) {
+			return blockComponents.NewButton(u).Component(), nil
 		},
 	)
 	bootstrap.RegisterNamedView[components.InputConcrete](

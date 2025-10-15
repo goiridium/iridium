@@ -1,4 +1,4 @@
-package components
+package blocks
 
 import (
 	"github.com/iridiumgo/iridium/bootstrap"

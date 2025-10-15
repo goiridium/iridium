@@ -1,4 +1,4 @@
-package components
+package blocks
 
 import (
 	"github.com/a-h/templ"
@@ -6,6 +6,7 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core/blocks/config"
 	"github.com/iridiumgo/iridium/core/util"
 
 	"strings"
@@ -13,42 +14,17 @@ import (
 
 type ButtonConcrete struct {
 	LabelStr     string
-	Style        ButtonStyle
-	Size         ButtonSize
-	Icon         *icon.Icon
+	StyleStr     config.ButtonStyle
+	SizeStr      config.ButtonSize
+	IconObj      *icon.Icon
 	AttributeMap templ.Attributes
-}
-
-type ButtonStyle string
-
-const (
-	ButtonStylePrimary     ButtonStyle = ""
-	ButtonStyleSecondary   ButtonStyle = "secondary"
-	ButtonStyleDestructive ButtonStyle = "destructive"
-	ButtonStyleOutline     ButtonStyle = "outline"
-	ButtonStyleGhost       ButtonStyle = "ghost"
-)
-
-func (style ButtonStyle) String() string {
-	return string(style)
-}
-
-type ButtonSize string
-
-const (
-	ButtonSizeSmall ButtonSize = "sm"
-	ButtonSizeLarge ButtonSize = "lg"
-)
-
-func (size ButtonSize) String() string {
-	return string(size)
 }
 
 func NewButton(name string) *ButtonConcrete {
 	return &ButtonConcrete{
 		LabelStr: name,
-		Style:    ButtonStylePrimary,
-		Size:     ButtonSizeSmall,
+		StyleStr: config.ButtonStylePrimary,
+		SizeStr:  config.ButtonSizeSmall,
 	}
 }
 
@@ -58,12 +34,12 @@ func (b *ButtonConcrete) SetLabel(m string) *ButtonConcrete {
 }
 
 func (b *ButtonConcrete) SetIcon(i *icon.Icon) *ButtonConcrete {
-	b.Icon = i
+	b.IconObj = i
 	return b
 }
 
-func (b *ButtonConcrete) SetStyle(s ButtonStyle) *ButtonConcrete {
-	b.Style = s
+func (b *ButtonConcrete) SetStyle(s config.ButtonStyle) *ButtonConcrete {
+	b.StyleStr = s
 	return b
 }
 
@@ -72,19 +48,19 @@ func (b *ButtonConcrete) IconButton() *ButtonConcrete {
 	return b
 }
 
-func (b *ButtonConcrete) SetSize(size ButtonSize) *ButtonConcrete {
-	b.Size = size
+func (b *ButtonConcrete) SetSize(size config.ButtonSize) *ButtonConcrete {
+	b.SizeStr = size
 	return b
 }
 
 func (b *ButtonConcrete) GetCSSStyle() string {
 	sb := strings.Builder{}
 	sb.WriteString("btn")
-	if b.Size != "" {
-		sb.WriteString("-" + b.Size.String())
+	if b.SizeStr != "" {
+		sb.WriteString("-" + b.SizeStr.String())
 	}
-	if b.Style != ButtonStylePrimary {
-		sb.WriteString("-" + b.Style.String())
+	if b.StyleStr != config.ButtonStylePrimary {
+		sb.WriteString("-" + b.StyleStr.String())
 	}
 	return sb.String()
 }

@@ -5,12 +5,14 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core/blocks"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
 type ActionResolvable[Context context.CustomContext] struct {
 	ActionRouting[Context]
+	blocks.ButtonResolvable[Context]
 	TextStr       util.Resolvable[Context, string]
 	AttributesMap util.Resolvable[Context, map[string]any]
 }

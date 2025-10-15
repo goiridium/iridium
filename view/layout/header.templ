@@ -1,6 +1,7 @@
 package layout
 
-import "github.com/iridiumgo/iridium/core/field/components"
+import "github.com/iridiumgo/iridium/core/blocks"
+import "github.com/iridiumgo/iridium/core/blocks/config"
 import "github.com/iridiumgo/iridium-icons/icon/icons"
 
 templ SideBarHeader() {
@@ -15,8 +16,8 @@ templ SideBarHeader() {
 
 templ HeaderActions() {
 	@ThemeSwitcher()
-	@components.NewButton("notifications").SetLabel("").SetIcon(icons.Bell).IconButton().SetStyle(components.ButtonStylePrimary).Component()
-	@components.NewButton("sidebar_switcher").SetLabel("").SetIcon(icons.TrafficCone).IconButton().SetStyle(components.ButtonStylePrimary).
+	@blocks.NewButton("notifications").SetLabel("").SetIcon(icons.Bell).IconButton().SetStyle(config.ButtonStylePrimary).Component()
+	@blocks.NewButton("sidebar_switcher").SetLabel("").SetIcon(icons.TrafficCone).IconButton().SetStyle(config.ButtonStylePrimary).
 		SetAttributes(map[string]any{
 			"@click": "toggleNavOrientation()",
 		}).
@@ -28,7 +29,7 @@ templ SideBarToggle() {
 		@click="toggleDesktopLeftSize()"
 		class="mr-auto size-7 -ml-1.5"
 	>
-		@components.NewButton("Sidebar").SetIcon(icons.PanelLeft).IconButton().SetStyle(components.ButtonStyleOutline).Component()
+		@blocks.NewButton("Sidebar").SetIcon(icons.PanelLeft).IconButton().SetStyle(config.ButtonStyleOutline).Component()
 	</div>
 }
 
