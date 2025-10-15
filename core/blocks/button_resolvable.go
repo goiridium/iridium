@@ -1,4 +1,4 @@
-package components
+package blocks
 
 import (
 	"github.com/a-h/templ"
@@ -7,6 +7,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core/blocks/config"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/util"
 )
@@ -20,8 +21,8 @@ import (
 type ButtonResolvable[Context context.CustomContext] struct {
 	LabelStr   util.Resolvable[Context, string]
 	IconObj    util.Resolvable[Context, *icon.Icon]
-	StyleStr   util.Resolvable[Context, ButtonStyle]
-	SizeStr    util.Resolvable[Context, ButtonSize]
+	StyleStr   util.Resolvable[Context, config.ButtonStyle]
+	SizeStr    util.Resolvable[Context, config.ButtonSize]
 	Attributes util.Resolvable[Context, map[string]any]
 }
 
@@ -53,9 +54,9 @@ func (br *ButtonResolvable[Context]) IconFn(icon func(ctx Context) *icon.Icon) *
 func (br *ButtonResolvable[Context]) ResolveToConcrete(ctx Context) *ButtonConcrete {
 	return &ButtonConcrete{
 		LabelStr:     br.LabelStr.Get(ctx),
-		Style:        br.StyleStr.Get(ctx),
-		Size:         br.SizeStr.Get(ctx),
-		Icon:         br.IconObj.Get(ctx),
+		StyleStr:     br.StyleStr.Get(ctx),
+		SizeStr:      br.SizeStr.Get(ctx),
+		IconObj:      br.IconObj.Get(ctx),
 		AttributeMap: br.Attributes.Get(ctx),
 	}
 }

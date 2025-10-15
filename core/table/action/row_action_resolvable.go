@@ -3,10 +3,13 @@ package action
 import (
 	"net/http"
 
+	"github.com/iridiumgo/iridium-icons/icon"
+
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/action/traits"
+	"github.com/iridiumgo/iridium/core/blocks/config"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/logger"
@@ -30,6 +33,48 @@ func NewRowActionResolvable[T any](name string) *RowActionResolvable[T] {
 func (rar *RowActionResolvable[T]) SetDriver(driver driver.IDriver[T]) *RowActionResolvable[T] {
 	rar.Driver = driver
 	return rar
+}
+
+// Button
+
+func (br *RowActionResolvable[Context]) Label(label string) *RowActionResolvable[Context] {
+	util.SetFieldValue(&br.LabelStr, label)
+	return br
+}
+
+func (br *RowActionResolvable[Context]) LabelFn(label func(ctx Context) string) *RowActionResolvable[Context] {
+	util.SetFieldValue(&br.LabelStr, label)
+	return br
+}
+
+func (br *RowActionResolvable[Context]) Icon(icon *icon.Icon) *RowActionResolvable[Context] {
+	util.SetFieldValue(&br.IconObj, icon)
+	return br
+}
+
+func (br *RowActionResolvable[Context]) IconFn(icon func(ctx Context) *icon.Icon) *RowActionResolvable[Context] {
+	util.SetFieldValue(&br.IconObj, icon)
+	return br
+}
+
+func (br *RowActionResolvable[Context]) Style(style config.ButtonStyle) *RowActionResolvable[Context] {
+	util.SetFieldValue(&br.StyleStr, style)
+	return br
+}
+
+func (br *RowActionResolvable[Context]) StyleFn(style func(ctx Context) config.ButtonStyle) *RowActionResolvable[Context] {
+	util.SetFieldValue(&br.StyleStr, style)
+	return br
+}
+
+func (br *RowActionResolvable[Context]) Size(size config.ButtonSize) *RowActionResolvable[Context] {
+	util.SetFieldValue(&br.SizeStr, size)
+	return br
+}
+
+func (br *RowActionResolvable[Context]) SizeFn(size func(ctx Context) config.ButtonSize) *RowActionResolvable[Context] {
+	util.SetFieldValue(&br.SizeStr, size)
+	return br
 }
 
 // Inherited

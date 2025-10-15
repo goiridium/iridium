@@ -8,7 +8,8 @@ package layout
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/iridiumgo/iridium/core/field/components"
+import "github.com/iridiumgo/iridium/core/blocks"
+import "github.com/iridiumgo/iridium/core/blocks/config"
 import "github.com/iridiumgo/iridium-icons/icon/icons"
 
 func SideBarHeader() templ.Component {
@@ -81,11 +82,11 @@ func HeaderActions() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = components.NewButton("notifications").SetLabel("").SetIcon(icons.Bell).IconButton().SetStyle(components.ButtonStylePrimary).Component().Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = blocks.NewButton("notifications").SetLabel("").SetIcon(icons.Bell).IconButton().SetStyle(config.ButtonStylePrimary).Component().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = components.NewButton("sidebar_switcher").SetLabel("").SetIcon(icons.TrafficCone).IconButton().SetStyle(components.ButtonStylePrimary).
+		templ_7745c5c3_Err = blocks.NewButton("sidebar_switcher").SetLabel("").SetIcon(icons.TrafficCone).IconButton().SetStyle(config.ButtonStylePrimary).
 			SetAttributes(map[string]any{
 				"@click": "toggleNavOrientation()",
 			}).
@@ -122,7 +123,7 @@ func SideBarToggle() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = components.NewButton("Sidebar").SetIcon(icons.PanelLeft).IconButton().SetStyle(components.ButtonStyleOutline).Component().Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = blocks.NewButton("Sidebar").SetIcon(icons.PanelLeft).IconButton().SetStyle(config.ButtonStyleOutline).Component().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

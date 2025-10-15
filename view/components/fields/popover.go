@@ -1,14 +1,15 @@
 package fields
 
 import (
+	"github.com/iridiumgo/iridium/core/blocks"
+	"github.com/iridiumgo/iridium/core/blocks/config"
 	"github.com/iridiumgo/iridium/core/field"
-	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/field/layout"
 )
 
 type Popover struct {
 	field.BaseFieldConcrete
-	Button      *components.ButtonConcrete
+	Button      *blocks.ButtonConcrete
 	Description string
 	Grid        *layout.GridConcrete
 }
@@ -18,7 +19,7 @@ func NewPopover(name string) *Popover {
 		BaseFieldConcrete: field.BaseFieldConcrete{
 			NameStr: name,
 		},
-		Button: components.NewButton("Open").SetStyle(components.ButtonStylePrimary),
+		Button: blocks.NewButton("Open").SetStyle(config.ButtonStylePrimary),
 		Grid:   layout.NewGridConcrete().FixedColumns(2),
 	}
 }
@@ -47,12 +48,12 @@ func (p *Popover) GetFields() []field.IFormField {
 	return p.Grid.GetFields()
 }
 
-func (p *Popover) SetButton(b *components.ButtonConcrete) *Popover {
+func (p *Popover) SetButton(b *blocks.ButtonConcrete) *Popover {
 	p.Button = b
 	return p
 }
 
-func (p *Popover) GetButton() *components.ButtonConcrete {
+func (p *Popover) GetButton() *blocks.ButtonConcrete {
 	return p.Button
 }
 

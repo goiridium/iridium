@@ -1,12 +1,12 @@
-package fields
+package blocks
 
-import "github.com/iridiumgo/iridium/core/field/components"
+import "github.com/iridiumgo/iridium/core/blocks"
 
 type Button struct {
-	components.ButtonConcrete
+	blocks.ButtonConcrete
 }
 
-func NewButton(b components.ButtonConcrete) Button {
+func NewButton(b blocks.ButtonConcrete) Button {
 	return Button{
 		ButtonConcrete: b,
 	}
@@ -14,8 +14,8 @@ func NewButton(b components.ButtonConcrete) Button {
 
 templ (b Button) Component() {
 	<button class={ b.GetCSSStyle() } name={ b.LabelStr } { b.AttributeMap... }>
-		if b.Icon != nil {
-			@b.Icon.Component()
+		if b.IconObj != nil {
+			@b.IconObj.Component()
 		}
 		if b.LabelStr != "" {
 			{ b.LabelStr }
