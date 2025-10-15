@@ -27,6 +27,7 @@ func RegisterTableResolvers[T any]() {
 				PaginationOptions:  rt.PaginationOptions,
 				PaginateBool:       rt.PaginateBool,
 				InfiniteScrollBool: rt.InfiniteScrollBool.Get(ctx),
+				ClickUrlStr:        rt.ClickUrlStr,
 			}, nil
 		},
 	)
@@ -83,13 +84,19 @@ func RegisterTableResolvers[T any]() {
 
 				}
 
+				// Get Row Specific Values
+				rowContext := &context.TableRowContext[T]{
+					ColumnContext: *ctx,
+					Model:         &rowResult.Model,
+				}
+
 				// Create row instance
 				tr := TableRowInstance[T]{
 					ID:           rowResult.ID,
 					Columns:      columnInstances,
 					Actions:      actionInstances,
 					IsSelectable: concreteTable.HasABulkAction(),
-					ClickUrl:     "/admin/hello",
+					ClickUrl:     concreteTable.ClickUrlStr.Get(rowContext),
 				}
 				rowInstances = append(rowInstances, tr)
 			}

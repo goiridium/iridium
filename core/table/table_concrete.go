@@ -3,10 +3,12 @@ package table
 import (
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/collections"
+	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/table/action"
 	"github.com/iridiumgo/iridium/core/table/column"
+	"github.com/iridiumgo/iridium/core/util"
 )
 
 // TODO - change driver.IDriverFilter[T] to a concrete implementation similar to columns
@@ -38,6 +40,7 @@ type TableConcrete[T any] struct {
 	PaginationOptions  PaginationOptions
 	PaginateBool       bool
 	InfiniteScrollBool bool
+	ClickUrlStr        util.Resolvable[*context.TableRowContext[T], string]
 }
 
 type Sort struct {
