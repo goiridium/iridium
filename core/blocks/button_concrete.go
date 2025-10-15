@@ -11,6 +11,7 @@ import (
 )
 
 type ButtonConcrete struct {
+	NameStr      string
 	LabelStr     string
 	StyleStr     config.ButtonStyle
 	SizeStr      config.ButtonSize
@@ -27,27 +28,22 @@ func NewButton(name string) *ButtonConcrete {
 }
 
 func (b *ButtonConcrete) GetName() string {
-	// TODO implement me
-	return b.LabelStr
+	return b.NameStr
 }
 
 func (b *ButtonConcrete) GetLabel() string {
-	// TODO implement me
 	return b.LabelStr
 }
 
 func (b *ButtonConcrete) GetSize() config.ButtonSize {
-	// TODO implement me
 	return b.SizeStr
 }
 
 func (b *ButtonConcrete) GetStyle() config.ButtonStyle {
-	// TODO implement me
 	return b.StyleStr
 }
 
 func (b *ButtonConcrete) GetIcon() *icon.Icon {
-	// TODO implement me
 	return b.IconObj
 }
 

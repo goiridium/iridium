@@ -38,56 +38,46 @@ func (rar *RowActionResolvable[T]) SetDriver(driver driver.IDriver[T]) *RowActio
 // Button
 
 func (br *RowActionResolvable[Context]) Label(label string) *RowActionResolvable[Context] {
-	util.SetFieldValue(&br.LabelStr, label)
+	util.SetFieldValue(&br.ButtonObj.LabelStr, label)
 	return br
 }
 
 func (br *RowActionResolvable[Context]) LabelFn(label func(ctx Context) string) *RowActionResolvable[Context] {
-	util.SetFieldValue(&br.LabelStr, label)
+	util.SetFieldValue(&br.ButtonObj.LabelStr, label)
 	return br
 }
 
 func (br *RowActionResolvable[Context]) Icon(icon *icon.Icon) *RowActionResolvable[Context] {
-	util.SetFieldValue(&br.IconObj, icon)
+	util.SetFieldValue(&br.ButtonObj.IconObj, icon)
 	return br
 }
 
 func (br *RowActionResolvable[Context]) IconFn(icon func(ctx Context) *icon.Icon) *RowActionResolvable[Context] {
-	util.SetFieldValue(&br.IconObj, icon)
+	util.SetFieldValue(&br.ButtonObj.IconObj, icon)
 	return br
 }
 
 func (br *RowActionResolvable[Context]) Style(style config.ButtonStyle) *RowActionResolvable[Context] {
-	util.SetFieldValue(&br.StyleStr, style)
+	util.SetFieldValue(&br.ButtonObj.StyleStr, style)
 	return br
 }
 
 func (br *RowActionResolvable[Context]) StyleFn(style func(ctx Context) config.ButtonStyle) *RowActionResolvable[Context] {
-	util.SetFieldValue(&br.StyleStr, style)
+	util.SetFieldValue(&br.ButtonObj.StyleStr, style)
 	return br
 }
 
 func (br *RowActionResolvable[Context]) Size(size config.ButtonSize) *RowActionResolvable[Context] {
-	util.SetFieldValue(&br.SizeStr, size)
+	util.SetFieldValue(&br.ButtonObj.SizeStr, size)
 	return br
 }
 
 func (br *RowActionResolvable[Context]) SizeFn(size func(ctx Context) config.ButtonSize) *RowActionResolvable[Context] {
-	util.SetFieldValue(&br.SizeStr, size)
+	util.SetFieldValue(&br.ButtonObj.SizeStr, size)
 	return br
 }
 
 // Inherited
-
-func (rar *RowActionResolvable[T]) Text(text string) *RowActionResolvable[T] {
-	util.SetFieldValue(&rar.TextStr, text)
-	return rar
-}
-
-func (rar *RowActionResolvable[T]) TextFn(fn func(ctx *context.TableRowActionContext[T]) string) *RowActionResolvable[T] {
-	util.SetFieldValue(&rar.TextStr, fn)
-	return rar
-}
 
 func (rar *RowActionResolvable[T]) Callback(fn func(ctx *context.TableRowActionContext[T])) *RowActionResolvable[T] {
 	rar.CallbackFn = fn

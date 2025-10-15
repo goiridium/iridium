@@ -188,12 +188,13 @@ func UserResourceTable() *UserTable {
 			// 	),
 		).
 		Actions(
-			action.NewRowActionResolvable[models.User]("action").Callback(
-				func(ctx *context.TableRowActionContext[models.User]) {
-					logger.Warn("In here!")
-					logger.Debug("%v", ctx.Model.Name)
-				},
-			),
+			action.NewRowActionResolvable[models.User]("action").
+				Callback(
+					func(ctx *context.TableRowActionContext[models.User]) {
+						logger.Warn("In here!")
+						logger.Debug("%v", ctx.Model.Name)
+					},
+				).Label("Action Whatever").Icon(icons.Album),
 		)
 }
 
