@@ -8,8 +8,6 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/blocks/config"
 	"github.com/iridiumgo/iridium/core/util"
-
-	"strings"
 )
 
 type ButtonConcrete struct {
@@ -26,6 +24,31 @@ func NewButton(name string) *ButtonConcrete {
 		StyleStr: config.ButtonStylePrimary,
 		SizeStr:  config.ButtonSizeSmall,
 	}
+}
+
+func (b *ButtonConcrete) GetName() string {
+	// TODO implement me
+	return b.LabelStr
+}
+
+func (b *ButtonConcrete) GetLabel() string {
+	// TODO implement me
+	return b.LabelStr
+}
+
+func (b *ButtonConcrete) GetSize() config.ButtonSize {
+	// TODO implement me
+	return b.SizeStr
+}
+
+func (b *ButtonConcrete) GetStyle() config.ButtonStyle {
+	// TODO implement me
+	return b.StyleStr
+}
+
+func (b *ButtonConcrete) GetIcon() *icon.Icon {
+	// TODO implement me
+	return b.IconObj
 }
 
 func (b *ButtonConcrete) SetLabel(m string) *ButtonConcrete {
@@ -53,21 +76,13 @@ func (b *ButtonConcrete) SetSize(size config.ButtonSize) *ButtonConcrete {
 	return b
 }
 
-func (b *ButtonConcrete) GetCSSStyle() string {
-	sb := strings.Builder{}
-	sb.WriteString("btn")
-	if b.SizeStr != "" {
-		sb.WriteString("-" + b.SizeStr.String())
-	}
-	if b.StyleStr != config.ButtonStylePrimary {
-		sb.WriteString("-" + b.StyleStr.String())
-	}
-	return sb.String()
-}
-
 func (b *ButtonConcrete) SetAttributes(attributes map[string]any) *ButtonConcrete {
 	b.AttributeMap = attributes
 	return b
+}
+
+func (b *ButtonConcrete) GetAttributes() templ.Attributes {
+	return b.AttributeMap
 }
 
 func (b *ButtonConcrete) Component() templ.Component {
