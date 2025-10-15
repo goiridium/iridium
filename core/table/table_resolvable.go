@@ -26,6 +26,7 @@ type TableResolvable[M any] struct {
 	PaginationOptions  PaginationOptions
 	PaginateBool       bool
 	InfiniteScrollBool util.Resolvable[*context.ColumnContext, bool]
+	ClickUrlStr        util.Resolvable[*context.TableRowContext[M], string]
 	ModelDriver        driver.IDriver[M]
 }
 
@@ -87,6 +88,16 @@ func (rt *TableResolvable[M]) Filters(filters ...driver.IDriverFilter[M]) *Table
 	for _, f := range filters {
 		rt.FiltersMap.Set(f.GetKey(), f)
 	}
+	return rt
+}
+
+func (rt *TableResolvable[M]) ClickUrl(url string) *TableResolvable[M] {
+	util.SetFieldValue(&rt.ClickUrlStr, url)
+	return rt
+}
+
+func (rt *TableResolvable[M]) ClickUrlFn(fn func(ctx *context.TableRowContext[M]) string) *TableResolvable[M] {
+	util.SetFieldValue(&rt.ClickUrlStr, fn)
 	return rt
 }
 

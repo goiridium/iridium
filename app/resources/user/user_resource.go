@@ -153,6 +153,11 @@ func UserResourceTable() *UserTable {
 					},
 				),
 		).
+		ClickUrlFn(
+			func(ctx *context.TableRowContext[models.User]) string {
+				return fmt.Sprintf("/admin/users/%d/view", ctx.Model.ID)
+			},
+		).
 		BulkActions(
 			// RecordAction("Joe"),
 		).
