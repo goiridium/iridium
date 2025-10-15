@@ -2,6 +2,7 @@ package table
 
 import "strconv"
 import "github.com/iridiumgo/iridium/core/table"
+import	"github.com/iridiumgo/iridium-icons/icon/icons"
 
 
 type Paginator struct {
@@ -14,54 +15,55 @@ func NewPaginator(u table.PaginationConcrete) *Paginator {
     }
 }
 
+
 templ (p *Paginator) Component() {
 	if p.TotalPages > 1 {
-		<nav role="navigation" aria-label="pagination" class="mx-auto flex w-full justify-center">
-			<ul class="flex flex-row items-center gap-1">
+		<nav role="navigation" aria-label="pagination" class="paginator-nav">
+			<ul class="paginator-list">
 				// Previous button
 				<li>
 					if p.HasPrevious {
-						<button @click={ "setPage(page - 1)" } class="btn-ghost">
-							<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg>
-							Previous
+						<button @click={ "setPage(page - 1)" } class="paginator-btn paginator-btn-prev">
+						    @icons.ChevronLeft.Component()
+							<span class="paginator-btn-text">Previous</span>
 						</button>
 					} else {
-						<button class="btn-ghost opacity-50 cursor-not-allowed" disabled>
-							<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg>
-							Previous
+						<button class="paginator-btn paginator-btn-prev paginator-btn-disabled" disabled>
+						    @icons.ChevronLeft.Component()
+							<span class="paginator-btn-text">Previous</span>
 						</button>
 					}
 				</li>
 				// Page numbers
 				for _, pageLink := range p.PageNumbers {
-					<li>
+					<li class="paginator-page-item">
 						if pageLink.Page == -1 {
 							// Ellipsis
-							<div class="size-9 flex items-center justify-center">
-								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0">
+							<div class="paginator-ellipsis">
+								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="paginator-ellipsis-icon">
 									<circle cx="12" cy="12" r="1"></circle>
 									<circle cx="19" cy="12" r="1"></circle>
 									<circle cx="5" cy="12" r="1"></circle>
 								</svg>
 							</div>
 						} else if pageLink.IsCurrent {
-							<span class="btn-icon-outline">{ strconv.Itoa(int(pageLink.Page)) }</span>
+							<span class="paginator-page-current">{ strconv.Itoa(int(pageLink.Page)) }</span>
 						} else {
-							<button @click={ "setPage(" + strconv.Itoa(int(pageLink.Page)) + ")" } class="btn-icon-ghost">{ strconv.Itoa(int(pageLink.Page)) }</button>
+							<button @click={ "setPage(" + strconv.Itoa(int(pageLink.Page)) + ")" } class="paginator-page-btn">{ strconv.Itoa(int(pageLink.Page)) }</button>
 						}
 					</li>
 				}
 				// Next button
 				<li>
 					if p.HasNext {
-						<button @click={ "setPage(page + 1)" } class="btn-ghost">
-							Next
-							<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
+						<button @click={ "setPage(page + 1)" } class="paginator-btn paginator-btn-next">
+							<span class="paginator-btn-text">Next</span>
+						    @icons.ChevronRight.Component()
 						</button>
 					} else {
-						<button class="btn-ghost opacity-50 cursor-not-allowed" disabled>
-							Next
-							<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
+						<button class="paginator-btn paginator-btn-next paginator-btn-disabled" disabled>
+							<span class="paginator-btn-text">Next</span>
+						    @icons.ChevronRight.Component()
 						</button>
 					}
 				</li>

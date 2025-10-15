@@ -202,7 +202,7 @@ func UserResourceTable() *UserTable {
 						logger.Warn("In lammmmoo!")
 						logger.Debug("%v", ctx.Model.Name)
 					},
-				).Label("Larry").Style(config2.ButtonStyleOutline).Icon(icons.Album),
+				).Label("").Style(config2.ButtonStyleGhost).Icon(icons.Album),
 		)
 }
 
