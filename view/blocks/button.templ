@@ -2,6 +2,10 @@ package blocks
 
 import "github.com/iridiumgo/iridium/core/blocks"
 
+type IButton interface{
+    GetLabel() string
+}
+
 type Button struct {
 	blocks.ButtonConcrete
 }
