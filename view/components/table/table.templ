@@ -42,11 +42,10 @@ templ (c *Table[T]) TopBar() {
         <!-- FiltersMap and Search Row -->
         <div class="flex justify-between items-center px-2 py-2 border-b">
             <div class="flex items-center gap-2">
-
                 for _, filter := range c.Filters {
-                    if filter.IsPinned() {
-                        //@filter.GetField().Component()
-                    }
+                    //if filter.IsPinned() {
+                        @filter.Component()
+                    //}
                 }
             </div>
             if c.Searchable {

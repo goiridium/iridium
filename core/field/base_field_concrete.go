@@ -72,6 +72,10 @@ func (bf *BaseFieldConcrete) GetAttributes() templ.Attributes {
 	return bf.AttributesMap
 }
 
+func (bf *BaseFieldConcrete) GetValueArr() []string {
+	return bf.ValueArr
+}
+
 func (bf *BaseFieldConcrete) SetName(name string) *BaseFieldConcrete {
 	bf.NameStr = name
 	return bf

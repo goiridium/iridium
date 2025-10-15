@@ -13,7 +13,7 @@ import (
 type TableInstance[T any] struct {
 	Columns               []column.IColumnConcrete[T]
 	BulkActions           []actions.IActionConcrete
-	Filters               []filter.ITableFilter[T] // todo -update this to be a concrete variant
+	Filters               []filter.ITableFilter[T]
 	IsInfinitelyScrolling bool
 	TableRowInstances     []TableRowInstance[T]
 	TableFooter           TableFooterConcrete

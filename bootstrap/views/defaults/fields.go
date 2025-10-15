@@ -29,7 +29,7 @@ func fieldViews() {
 	)
 	bootstrap.RegisterNamedView[*components.SwitchConcrete](
 		views.Switch, func(u *components.SwitchConcrete) (templ.Component, error) {
-			return viewComponents.NewSwitch(*u).Component(), nil
+			return viewComponents.NewSwitch(u).Component(), nil
 		},
 	)
 	bootstrap.RegisterNamedView[*components.RadioConcrete](

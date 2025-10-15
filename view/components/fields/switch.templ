@@ -1,14 +1,22 @@
 package fields
 
-import "github.com/iridiumgo/iridium/core/field/components"
+type ISwitchView interface {
+    GetName() string
+    GetLabel() string
+    GetValueArr() []string
+    IsCheckBox() bool
+    IsDisabled() bool
+    GetAttributes() templ.Attributes
 
-type Switch struct{
-    components.SwitchConcrete
 }
 
-func NewSwitch(u components.SwitchConcrete) *Switch {
+type Switch struct{
+    ISwitchView
+}
+
+func NewSwitch(u ISwitchView) *Switch {
     return &Switch{
-        SwitchConcrete: u,
+        ISwitchView: u,
     }
 }
 
@@ -16,21 +24,21 @@ func NewSwitch(u components.SwitchConcrete) *Switch {
 templ (s *Switch) Component() {
     {{
         var checked bool
-        if len(s.ValueArr) > 0 && s.ValueArr[0] == "on" {
+        if len(s.GetValueArr()) > 0 && s.GetValueArr()[0] == "on" {
             checked = true
         }
     }}
 
 
-	if s.CheckBoxBool == true {
+	if s.IsCheckBox() == true {
 		<label class="label gap-3">
-			<input type="checkbox" class="input" id={s.NameStr} checked?={checked} name={s.NameStr}  disabled?={ s.IsDisabled() } { s.AttributesMap... }/>
-			{ s.LabelStr }
+			<input type="checkbox" class="input" id={s.GetName()} checked?={checked} name={s.GetName()}  disabled?={ s.IsDisabled() } { s.GetAttributes()... }/>
+			{ s.GetLabel() }
 		</label>
 	} else {
 		<label class="label">
-			<input type="checkbox" id={s.NameStr} name={s.NameStr} checked?={checked} role="switch" class="input"  disabled?={ s.IsDisabled() } { s.AttributesMap... }/>
-			{ s.LabelStr }
+			<input type="checkbox" id={s.GetName()} name={s.GetName()} checked?={checked} role="switch" class="input"  disabled?={ s.IsDisabled() } { s.GetAttributes()... }/>
+			{ s.GetLabel() }
 		</label>
 	}
 }

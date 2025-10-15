@@ -7,6 +7,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/table/action"
 	"github.com/iridiumgo/iridium/core/table/column"
@@ -49,7 +50,13 @@ func RegisterTableResolvers[T any]() {
 				logger.Assert("ModelDriver not set for table. Aborting render...")
 				return TableInstance[T]{}, nil
 			}
-			data, err := v.ModelDriver.ListQuery(concreteTable.DriverColumns(), v.FiltersMap.Values(), ctx)
+
+			var driverFilters = make([]driver.IDriverFilter[T], 0)
+			for _, filter := range concreteTable.FiltersMap.Values() {
+				driverFilters = append(driverFilters, filter.GetDriverFilter())
+			}
+
+			data, err := v.ModelDriver.ListQuery(concreteTable.DriverColumns(), driverFilters, ctx)
 			if err != nil {
 				return TableInstance[T]{}, err
 			}
@@ -101,6 +108,7 @@ func RegisterTableResolvers[T any]() {
 				rowInstances = append(rowInstances, tr)
 			}
 
+			logger.Debug("Filter length %d", len(concreteTable.FiltersMap.Values()))
 			return TableInstance[T]{
 				Columns:               concreteTable.ColumnsMap.Values(),
 				BulkActions:           concreteTable.BulkActionsArr,
