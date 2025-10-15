@@ -1,15 +1,26 @@
 package table
 
 import (
+	"strconv"
+
 	"github.com/a-h/templ"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/network/request"
 )
 
 type TableFooterConcrete struct {
 	LeftText  string // Generally just the count of records
 	Paginator PaginationConcrete
+}
+
+func NewTableFooterConcrete[T any](tablePath string, request *request.TableRequest, data *driver.ListQueryResult[T]) *TableFooterConcrete {
+	return &TableFooterConcrete{
+		LeftText:  strconv.FormatInt(data.Count, 10),
+		Paginator: *NewPaginationInfo(int64(request.Page), data.Count, int64(request.PerPage), tablePath),
+	}
 }
 
 func (tf *TableFooterConcrete) Component() templ.Component {
