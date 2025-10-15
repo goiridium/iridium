@@ -1339,11 +1339,11 @@
     }
 
     .paginator-page-current {
-        @apply inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-all shrink-0 outline-none rounded-md size-9 min-w-9 px-2 break-all text-center border bg-background shadow-xs dark:bg-input/30 dark:border-input;
+        @apply inline-flex cursor-not-allowed items-center justify-center whitespace-nowrap text-sm font-medium transition-all shrink-0 outline-none rounded-md h-9 min-w-9 px-2 text-center border bg-background shadow-xs dark:bg-input/30 dark:border-input;
     }
 
     .paginator-page-btn {
-        @apply inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 shrink-0 outline-none cursor-pointer rounded-md size-9 min-w-9 px-2 break-all;
+        @apply inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 shrink-0 outline-none cursor-pointer rounded-md h-9 min-w-9 px-2;
         &:hover,
         &[aria-pressed='true'] {
             @apply bg-accent text-accent-foreground dark:bg-accent/50;
