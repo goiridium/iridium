@@ -162,7 +162,15 @@ func UserResourceTable() *UserTable {
 		// RecordAction("Joe"),
 		).
 		Filters(
-			filter.NewSwitchFilterConcrete[models.User]("hello").Pinned(),
+			filter.NewSwitchFilterConcrete[models.User]("hello").
+				Pinned().
+				GormQuery(
+					func(query *gorm.DB, ctx context.FilterQueryContext) {
+						if ctx.Value == "true" {
+							query.Where("name LIKE ?", "%Jane%")
+						}
+					},
+				),
 			// filter.NewUniversalFilter[models.User]("email").
 			// 	GormQuery(
 			// 		func(query *gorm.DB, ctx context.FilterQueryContext) {
