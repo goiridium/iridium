@@ -9,6 +9,8 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/views"
 )
 
+const PAGINATION_ENDPOINT = "/table/pagination"
+
 type PaginationConcrete struct {
 	CurrentPage  int64  // Current page number (1-based)
 	TotalPages   int64  // Total number of pages
@@ -33,7 +35,7 @@ type PageLink struct {
 }
 
 // NewPaginationInfo creates a new pagination info struct
-func NewPaginationInfo(currentPage, totalRecords int64, perPage int64, basePath string, hxTarget string) *PaginationConcrete {
+func NewPaginationInfo(currentPage, totalRecords int64, perPage int64, tableSlug string) *PaginationConcrete {
 	if currentPage < 1 {
 		currentPage = 1
 	}
@@ -66,8 +68,8 @@ func NewPaginationInfo(currentPage, totalRecords int64, perPage int64, basePath 
 		HasNext:      currentPage < totalPages,
 		StartRecord:  startRecord,
 		EndRecord:    endRecord,
-		BasePath:     basePath,
-		HXTarget:     hxTarget,
+		BasePath:     tableSlug,
+		HXTarget:     tableSlug + PAGINATION_ENDPOINT,
 	}
 
 	p.PageNumbers = p.generatePageNumbers()

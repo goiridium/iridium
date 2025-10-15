@@ -100,7 +100,7 @@ func RegisterTableResolvers[T any]() {
 				Filters:               concreteTable.FiltersMap.Values(),
 				IsInfinitelyScrolling: concreteTable.InfiniteScrollBool,
 				TableRowInstances:     rowInstances,
-				TableFooter:           TableFooterConcrete{},
+				TableFooter:           *NewTableFooterConcrete[T](v.Slug, &ctx.TableRequest, data),
 				Searchable:            true,
 			}, nil
 		},
