@@ -8,7 +8,7 @@ import (
 
 type ActionConcrete struct {
 	ActionRoute
-	blocks.ButtonConcrete
+	ButtonObj    blocks.ButtonConcrete
 	TextStr      string
 	AttributeMap map[string]any
 }

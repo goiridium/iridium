@@ -19,6 +19,7 @@ import (
 // Either set it hard, or make it dynamic.
 
 type ButtonResolvable[Context context.CustomContext] struct {
+	NameStr    string
 	LabelStr   util.Resolvable[Context, string]
 	IconObj    util.Resolvable[Context, *icon.Icon]
 	StyleStr   util.Resolvable[Context, config.ButtonStyle]
@@ -27,7 +28,10 @@ type ButtonResolvable[Context context.CustomContext] struct {
 }
 
 func NewButtonResolvable[Context context.CustomContext](name string) *ButtonResolvable[Context] {
-	return &ButtonResolvable[Context]{}
+	return &ButtonResolvable[Context]{
+		NameStr:  name,
+		LabelStr: util.Resolvable[Context, string]{StaticValue: name},
+	}
 }
 
 // Setters
@@ -53,6 +57,7 @@ func (br *ButtonResolvable[Context]) IconFn(icon func(ctx Context) *icon.Icon) *
 
 func (br *ButtonResolvable[Context]) ResolveToConcrete(ctx Context) *ButtonConcrete {
 	return &ButtonConcrete{
+		NameStr:      br.NameStr,
 		LabelStr:     br.LabelStr.Get(ctx),
 		StyleStr:     br.StyleStr.Get(ctx),
 		SizeStr:      br.SizeStr.Get(ctx),

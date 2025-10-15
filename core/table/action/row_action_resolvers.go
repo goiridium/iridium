@@ -49,7 +49,7 @@ func RegisterRowActions[T any]() {
 			att := attributes.ActionAttributes(
 				v.GetPostPath(ctx.IDs...), v.RequiresConfirmation, v.RequiresConfirmationMessage, panelPath,
 			)
-			logger.Warn("%v", v.GetSlug())
+			v.ButtonObj.AttributeMap = att
 
 			return &RowActionInstance[T]{
 				RowActionConcrete: *v,

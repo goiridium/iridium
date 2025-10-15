@@ -8,7 +8,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/table"
 	"github.com/iridiumgo/iridium/core/table/action"
-	actionView "github.com/iridiumgo/iridium/view/components/action"
+	"github.com/iridiumgo/iridium/view/blocks"
 	tableView "github.com/iridiumgo/iridium/view/components/table"
 )
 
@@ -39,8 +39,8 @@ func tableViews() {
 		},
 	)
 	bootstrap.RegisterNamedView(
-		views.TableRowAction, func(u action.RowActionInstance[models.User]) (templ.Component, error) {
-			return actionView.NewAction(&u).Component(), nil
+		views.TableRowAction, func(u *action.RowActionInstance[models.User]) (templ.Component, error) {
+			return blocks.NewButton(&u.ButtonObj).Component(), nil
 		},
 	)
 }

@@ -7,25 +7,18 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/blocks"
 	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/util"
 )
 
 type ActionResolvable[Context context.CustomContext] struct {
 	ActionRouting[Context]
-	blocks.ButtonResolvable[Context]
-	TextStr       util.Resolvable[Context, string]
-	AttributesMap util.Resolvable[Context, map[string]any]
+	ButtonObj blocks.ButtonResolvable[Context]
 }
 
 func NewActionResolvable[Context context.CustomContext](name string) *ActionResolvable[Context] {
 	return &ActionResolvable[Context]{
 		ActionRouting: *NewActionRouting[Context](name),
-		TextStr:       util.Resolvable[Context, string]{StaticValue: name},
+		ButtonObj:     *blocks.NewButtonResolvable[Context](name),
 	}
-}
-
-func (ar *ActionResolvable[Context]) GetText(value string) {
-	util.SetFieldValue(&ar.TextStr, value)
 }
 
 func (ar *ActionResolvable[Context]) Resolve(ctx Context) *ActionConcrete {
