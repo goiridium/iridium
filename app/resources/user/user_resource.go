@@ -49,12 +49,12 @@ func NewUserResource() UserResource {
 				widget.NewChart(),
 			).
 			HeaderActions(
-			// Action("createa").
-			// 	Handler(
-			// 		func(ctx *context.ActionContext) {
-			// 			ctx.HXRedirect("/admin/users/create")
-			// 		},
-			// 	),
+				// Action("createa").
+				// 	Handler(
+				// 		func(ctx *context.ActionContext) {
+				// 			ctx.HXRedirect("/admin/users/create")
+				// 		},
+				// 	),
 			),
 		r.NewViewPage().
 			Title("User").
@@ -62,16 +62,16 @@ func NewUserResource() UserResource {
 				widget.NewChart(),
 			).
 			HeaderActions(
-			// RecordAction("Joe2").
-			// 	Handler(
-			// 		func(ctx RecordActionContext) {
-			// 			notification.NewNotification("Notifying you!").
-			// 				Type(notification.Success).
-			// 				Description("here's a description of your notification").
-			// 				Position(notification.BottomLeft).
-			// 				Send(ctx.Writer)
-			// 		},
-			// 	),
+				// RecordAction("Joe2").
+				// 	Handler(
+				// 		func(ctx RecordActionContext) {
+				// 			notification.NewNotification("Notifying you!").
+				// 				Type(notification.Success).
+				// 				Description("here's a description of your notification").
+				// 				Position(notification.BottomLeft).
+				// 				Send(ctx.Writer)
+				// 		},
+				// 	),
 			),
 		r.NewCreatePage().Icon(icons.Atom).SubNavigable(),
 		r.NewEditPage(),
@@ -153,7 +153,7 @@ func UserResourceTable() *UserTable {
 				),
 		).
 		BulkActions(
-		// RecordAction("Joe"),
+			// RecordAction("Joe"),
 		).
 		Filters(
 			filter.NewUniversalFilter[models.User]("email").
@@ -188,10 +188,17 @@ func UserResourceTable() *UserTable {
 			// 	),
 		).
 		Actions(
-			action.NewRowActionResolvable[models.User]("action").
+			action.NewRowActionResolvable[models.User]("aaa").
 				Callback(
 					func(ctx *context.TableRowActionContext[models.User]) {
 						logger.Warn("In here!")
+						logger.Debug("%v", ctx.Model.Name)
+					},
+				).Label("Action Whatever").Icon(icons.Album),
+			action.NewRowActionResolvable[models.User]("larry").
+				Callback(
+					func(ctx *context.TableRowActionContext[models.User]) {
+						logger.Warn("In lammmmoo!")
 						logger.Debug("%v", ctx.Model.Name)
 					},
 				).Label("Action Whatever").Icon(icons.Album),
