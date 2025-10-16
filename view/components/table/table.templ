@@ -226,6 +226,13 @@ templ (c *Table[T]) FilterPopover() {
 }
 
 templ (c *Table[T]) TableBody() {
+    <tbody>
+        @c.TableRows()
+    </tbody>
+}
+
+// Seperated because it needs to be a fragment with <tbody> parent for HTMX to swap correctly
+templ (c *Table[T]) TableRows() {
     {{
         columnCount := len(c.Columns)
         if c.HasBulkActions() {
@@ -235,17 +242,14 @@ templ (c *Table[T]) TableBody() {
             columnCount += 1
         }
     }}
-
-    <tbody>
-        for _, tableRow := range c.TableRowInstances {
-            @tableRow.Component()
-        }
-        <tr x-show="loading" class="animate-pulse text-center">
-            <td colspan={fmt.Sprintf("%d", columnCount)} class="py-4">
-                Loading more...
-            </td>
-        </tr>
-    </tbody>
+    for _, tableRow := range c.TableRowInstances {
+                @tableRow.Component()
+    }
+    <tr x-show="loading" class="animate-pulse text-center">
+        <td colspan={fmt.Sprintf("%d", columnCount)} class="py-4">
+            Loading more...
+        </td>
+    </tr>
 }
 
 templ (c *Table[T]) BelowContent() {

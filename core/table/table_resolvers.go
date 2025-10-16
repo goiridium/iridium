@@ -99,6 +99,7 @@ func RegisterTableResolvers[T any]() {
 					Model:         &rowResult.Model,
 				}
 
+				panelPath := ctx.GetPanelPath()
 				// Create row instance
 				tr := TableRowInstance[T]{
 					ID:                      rowResult.ID,
@@ -107,7 +108,7 @@ func RegisterTableResolvers[T any]() {
 					IsSelectable:            concreteTable.HasABulkAction(),
 					ClickUrl:                concreteTable.ClickUrlStr.Get(rowContext),
 					IsInfiniteTrigger:       concreteTable.InfiniteScrollBool == true && rowResult.ID == data.Rows[len(data.Rows)-1].ID,
-					InfiniteTriggerUrl:      concreteTable.Slug + "/table/data",
+					InfiniteTriggerUrl:      panelPath + concreteTable.Slug + "/table/row",
 					InfiniteTriggerNextPage: int(data.Page + 1),
 				}
 				rowInstances = append(rowInstances, tr)
