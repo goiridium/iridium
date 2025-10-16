@@ -23,4 +23,10 @@ func filterViews() {
 			return filterView.NewInputFilter(u).Component(), nil
 		},
 	)
+
+	bootstrap.RegisterNamedView[*filter.TabFilterConcrete[models.User]](
+		views.TableTabsFilter, func(u *filter.TabFilterConcrete[models.User]) (templ.Component, error) {
+			return filterView.NewTabFilter(u).Component(), nil
+		},
+	)
 }

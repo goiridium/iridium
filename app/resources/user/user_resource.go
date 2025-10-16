@@ -150,8 +150,22 @@ func UserResourceTable() *UserTable {
 					},
 				),
 			filter.NewTextFilterConcrete[models.User]("hi_there").
+				Label("Joe Smith").
 				GormQuery(func(query *gorm.DB, ctx context.FilterQueryContext) {
 					query.Where("name LIKE ?", "%"+ctx.Value+"%")
+				}),
+			filter.NewTabFilterConcrete[models.User]("tabs").
+				AboveTable().
+				Tabs(collections.NewOrderedMapFromPairs[string, string](
+					[]collections.Pair[string, string]{
+						{Key: "jane", Value: "Jane"},
+						{Key: "joe", Value: "Joe"},
+						{Key: "larry", Value: "Larry"},
+					},
+				)).
+				GormQuery(func(query *gorm.DB, ctx context.FilterQueryContext) {
+					query.Where("name LIKE ?", "%"+ctx.Value+"%")
+
 				}),
 			// filter.NewUniversalFilter[models.User]("email").
 			// 	GormQuery(

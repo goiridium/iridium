@@ -1,0 +1,38 @@
+package filters
+
+import "github.com/iridiumgo/iridium/core/collections"
+import "fmt"
+
+type IViewTabFilter interface {
+    GetName() string
+    GetTabsArr() collections.IOrderedMap[string,string]
+    GetDefaultTabKey() string
+}
+
+type TabFilter struct {
+    IViewTabFilter
+}
+
+func NewTabFilter(i IViewTabFilter) *TabFilter {
+    return &TabFilter{
+        IViewTabFilter: i,
+    }
+}
+
+templ (f *TabFilter) Component() {
+    <div class="tabs">
+       <nav role="tablist" x-data={"{ currentTab: '" + f.GetDefaultTabKey() +"' }"} aria-orientation="horizontal">
+            for _, tab := range f.GetTabsArr().Items() {
+                <button
+                    type="button"
+                    role="tab"
+                    x-init={"setFilter('"+ f.GetName() +"', '"+ f.GetDefaultTabKey() +"')"}
+                    @click={fmt.Sprintf("setFilter('%s', '%s')", f.GetName(), tab.Key)}
+                    :aria-selected={"currentTab == '" + tab.Key +"'"}
+                    >
+                    <span>{ tab.Key }</span>
+                </button>
+            }
+       </nav>
+    </div>
+}
