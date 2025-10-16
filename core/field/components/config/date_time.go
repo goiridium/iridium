@@ -12,3 +12,7 @@ const (
 	// ModeRange selects a date range.
 	ModeRange FlatpickrMode = "range"
 )
+
+func (fm FlatpickrMode) String() string {
+	return string(fm)
+}

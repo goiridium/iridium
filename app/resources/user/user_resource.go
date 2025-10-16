@@ -168,6 +168,12 @@ func UserResourceTable() *UserTable {
 					query.Where("name LIKE ?", "%"+ctx.Value+"%")
 
 				}),
+			filter.NewDateFilterConcrete[models.User]("created_before").
+				Label("Created Before").
+				Placeholder("Select a date").
+				GormQuery(func(query *gorm.DB, ctx context.FilterQueryContext) {
+					query.Where("created_at >= ?", ctx.Value)
+				}),
 			// filter.NewUniversalFilter[models.User]("email").
 			// 	GormQuery(
 			// 		func(query *gorm.DB, ctx context.FilterQueryContext) {
