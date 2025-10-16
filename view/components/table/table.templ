@@ -2,7 +2,6 @@ package table
 
 import "github.com/iridiumgo/iridium-icons/icon/icons"
 import "github.com/iridiumgo/iridium/core/field/components"
-import "github.com/iridiumgo/iridium/view/blocks/layouts"
 import	"github.com/iridiumgo/iridium/core/table"
 
 type Table[T any] struct {
@@ -130,13 +129,19 @@ templ (c *Table[T]) TableHeader() {
 }
 
 templ (c *Table[T]) FilterPopover() {
-	<div x-data="{ popoverOpen: false }" class="relative">
+	<div x-data="{ popoverOpen: false, activeFilters: 0 }" class="filter-popover">
 		<button
 			x-ref="popoverButton"
 			@click="popoverOpen = !popoverOpen"
-			class="flex items-center justify-center hover:bg-neutral-100 focus-visible:ring-gray-400 focus-visible:ring-2 focus-visible:outline-none active:bg-white border-neutral-200/70"
+			class="filter-popover-trigger"
 		>
 		    @icons.Funnel.Component()
+			<span
+				x-show="Object.keys(filters).length > 0"
+				x-text="Object.keys(filters).length"
+				class="filter-popover-badge"
+				x-cloak
+			></span>
 		</button>
 		<div
 			x-ref="popover"
@@ -145,18 +150,28 @@ templ (c *Table[T]) FilterPopover() {
 			@click.away="popoverOpen = false"
 			@keydown.escape.window="popoverOpen = false"
 			x-anchor.bottom.flip.shift.offset.8="$refs.popoverButton"
-			class="absolute z-50 w-[300px] max-w-lg"
+			class="filter-popover-content"
 			x-cloak
 		>
-			<div class="w-full p-4  border rounded-md shadow-sm border-neutral-200/70">
-				for _, filter := range c.Filters {
-				    @filter.Component()
-				}
+			<div class="filter-popover-inner">
+				<div class="filter-popover-header">
+					<h3 class="filter-popover-title">Filters</h3>
+					<button
+						class="btn-link"
+						@click="clearAllFilters()"
+					>
+						Reset
+					</button>
+				</div>
+				<div class="filter-popover-list">
+					for _, filter := range c.Filters {
+						@filter.Component()
+					}
+				</div>
 			</div>
 		</div>
 	</div>
 }
-
 templ (c *Table[T]) TableBody() {
     <tbody>
         for _, tableRow := range c.TableRowInstances {

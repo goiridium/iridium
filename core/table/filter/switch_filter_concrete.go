@@ -72,8 +72,8 @@ func (swc *SwitchFilterConcrete[T]) GormQuery(fn func(query *gorm.DB, ctx contex
 
 func (swc *SwitchFilterConcrete[T]) Component() templ.Component {
 	swc.AttributesMap = map[string]any{
-		"x-model": "filters." + swc.Key,
-		"@change": "setFilter('" + swc.Key + "', $event.target.checked)",
+		":checked": "filters." + swc.Key + " || false",
+		"@change":  "setFilter('" + swc.Key + "', $event.target.checked == true ? 'true' : '')",
 	}
 
 	return bootstrap.MustResolveTypedView(views.TableSwitchFilter, swc)
