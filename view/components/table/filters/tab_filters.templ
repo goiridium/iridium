@@ -30,7 +30,7 @@ templ (f *TabFilter) Component() {
                     @click={fmt.Sprintf("setFilter('%s', '%s')", f.GetName(), tab.Key)}
                     :aria-selected={fmt.Sprintf("(filters['%s'] || '%s') === '%s'", f.GetName(), f.GetDefaultTabKey(), tab.Key)}
                     >
-                    <span>{ tab.Key }</span>
+                    <span>{ tab.Value }</span>
                 </button>
             }
        </nav>

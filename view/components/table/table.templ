@@ -17,12 +17,10 @@ func NewTable[T any](u table.TableInstance[T]) *Table[T] {
 
 templ (c *Table[T]) Component() {
     @TableAlpineWrapper() {
-        <div class="border">
-            @c.PinnedFilters()
-            <div class="card">
-                @c.TopBar()
-                @c.TableContent()
-            </div>
+        @c.PinnedFilters()
+        <div class="table-container">
+            @c.TopBar()
+            @c.TableContent()
         </div>
     }
 }

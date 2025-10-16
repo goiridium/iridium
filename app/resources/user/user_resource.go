@@ -47,14 +47,11 @@ func NewUserResource() UserResource {
 			Description("Listing page description").
 			HeaderWidgets(
 				widget.NewStatWidget(),
-				widget.NewChart(),
 			).
 			HeaderActions(),
 		r.NewViewPage().
 			Title("User").
-			HeaderWidgets(
-				widget.NewChart(),
-			).
+			HeaderWidgets().
 			HeaderActions(),
 		r.NewCreatePage().Icon(icons.Atom).SubNavigable(),
 		r.NewEditPage(),

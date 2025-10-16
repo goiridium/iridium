@@ -1476,8 +1476,12 @@
 
 /* Tables */
 @layer components {
+    .table-container {
+        @apply bg-card text-card-foreground flex flex-col  rounded-xl border  shadow-sm
+    }
+
     .table {
-        @apply w-full caption-bottom text-sm;
+        @apply w-full caption-bottom text-sm ;
         thead {
             @apply [&_tr]:border-b;
         }

@@ -22,7 +22,7 @@ func NewStatWidget() *stats.StatsWidgetResolvable {
 					"%d", count,
 				),
 			).SetIcon(icons.Angry),
-			*stats.NewStatResolvable("Joe").SetTitle("Barry").SetDescription("Whatever").SetIcon(icons.Funnel.Copy().SetSize("xl")),
+			*stats.NewStatResolvable("Joe").SetTitle("Barry").SetDescription("Whatever").SetIcon(icons.Funnel.Copy()),
 			*stats.NewStatResolvable("Smith").SetTitle("Larry").SetDescription("Whatever").SetIcon(icons.Funnel),
 		)
 	return widget
