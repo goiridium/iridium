@@ -163,6 +163,7 @@ func UserResourceTable() *UserTable {
 						{Key: "larry", Value: "Larry"},
 					},
 				)).
+				DefaultTab("joe").
 				GormQuery(func(query *gorm.DB, ctx context.FilterQueryContext) {
 					query.Where("name LIKE ?", "%"+ctx.Value+"%")
 
