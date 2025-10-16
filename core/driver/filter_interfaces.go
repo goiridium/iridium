@@ -10,6 +10,7 @@ type IDriverFilter[T any] interface {
 	GetKey() string
 	IsPinned() bool
 	IsAboveTable() bool
+	IsInFilterModal() bool
 	GetDriverType() string // "gorm", "array", "api", "all"
 }
 

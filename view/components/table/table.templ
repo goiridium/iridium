@@ -44,7 +44,9 @@ templ (c *Table[T]) TopBar() {
             <div class="flex items-center gap-2">
                 @c.FilterPopover()
                 for _, filter := range c.Filters {
-                    @filter.Component()
+                    if filter.IsPinned() {
+                        @filter.Component()
+                    }
                 }
             </div>
             if c.Searchable {
@@ -200,7 +202,9 @@ templ (c *Table[T]) FilterPopover() {
 				</div>
 				<div class="filter-popover-list">
 					for _, filter := range c.Filters {
-						@filter.Component()
+					    if filter.IsInFilterModal() {
+                            @filter.Component()
+					    }
 					}
 				</div>
 			</div>
