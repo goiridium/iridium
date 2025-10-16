@@ -17,17 +17,46 @@ func NewTableRow[T any](u table.TableRowInstance[T]) *TableRow[T] {
 templ (row *TableRow[T]) Component() {
     if row.IsInfiniteTrigger {
         <tr
+            if row.ClickUrl != "" {
+                hx-trigger="click"
+                hx-get={ row.ClickUrl }
+                hx-push-url="true"
+                hx-target="#content"
+                hx-swap="innerHTML"
+                class="cursor-pointer"
+            } else {
+                class="cursor-pointer"
+            }
             x-init={ fmt.Sprintf(`
                 addRowId('%s');
 
-                $el.setAttribute('hx-get', '%s' + getInfiniteScrollParams(%d));
-                $el.setAttribute('hx-trigger', 'intersect once');
-                $el.setAttribute('hx-swap', 'afterend');
-                $el.addEventListener('htmx:beforeRequest', () => loading = true);
-                $el.addEventListener('htmx:afterSwap', () => loading = false);
-                htmx.process($el);
+                // Store the next page number
+                const nextPage = %d;
 
-            `, row.ID, row.InfiniteTriggerUrl, row.InfiniteTriggerNextPage) }
+                // Set up intersection observer manually to ensure fresh params
+                const observer = new IntersectionObserver((entries) => {
+                    entries.forEach(entry => {
+                        if (entry.isIntersecting) {
+                            observer.disconnect();
+                            loading = true;
+
+                            // Get fresh params at intersection time
+                            const url = '%s' + getInfiniteScrollParams(nextPage);
+
+                            htmx.ajax('GET', url, {
+                                target: $el,
+                                swap: 'afterend'
+                            }).then(() => {
+                                loading = false;
+                            }).catch(() => {
+                                loading = false;
+                            });
+                        }
+                    });
+                }, { threshold: 0.1 });
+
+                observer.observe($el);
+            `, row.ID, row.InfiniteTriggerNextPage, row.InfiniteTriggerUrl) }
         >
             @row.TableRowContent()
         </tr>
@@ -54,8 +83,6 @@ templ (row *TableRow[T]) Component() {
         }
     }
 }
-
-
 templ (row *TableRow[T]) TableRowContent() {
 	if row.IsSelectable {
 		<td @click.stop>
