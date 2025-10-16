@@ -2,6 +2,7 @@ import htmx from 'htmx.org';
 import Alpine from "alpinejs";
 import resize from '@alpinejs/resize'
 import anchor from '@alpinejs/anchor'
+import collapse from '@alpinejs/collapse'
 import ApexCharts from 'apexcharts';
 import flatpickr from "flatpickr";
 import "./utils"
@@ -15,4 +16,5 @@ window.flatpickr = flatpickr;
 // Start Alpine
 Alpine.plugin(anchor)
 Alpine.plugin(resize)
+Alpine.plugin(collapse)
 Alpine.start();

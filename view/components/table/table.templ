@@ -86,10 +86,9 @@ templ (c *Table[T]) ActiveFilters() {
     <div
         x-show="Object.keys(filters).length > 0 || search"
         class="active-filters-container"
-        x-cloak
     >
         <div class="active-filters-list">
-            <h3>Active Filters:</h3>
+            <span class="text-sm">Active Filters:</span>
             <template x-for="[key, value] in Object.entries(filters)" :key="key">
                 <button
                     @click="clearFilter(key)"
@@ -111,7 +110,7 @@ templ (c *Table[T]) ActiveFilters() {
         </div>
         <button
             @click="clearAllFilters(); setSearch('')"
-            class="btn-sm-ghost"
+            class="btn-sm-link"
         >
             Clear all
         </button>
@@ -226,7 +225,7 @@ templ (c *Table[T]) FilterPopover() {
 }
 
 templ (c *Table[T]) TableBody() {
-    <tbody>
+    <tbody x-cloak>
         @c.TableRows()
     </tbody>
 }
@@ -243,7 +242,7 @@ templ (c *Table[T]) TableRows() {
         }
     }}
     for _, tableRow := range c.TableRowInstances {
-                @tableRow.Component()
+        @tableRow.Component()
     }
     <tr x-show="loading" class="animate-pulse text-center">
         <td colspan={fmt.Sprintf("%d", columnCount)} class="py-4">

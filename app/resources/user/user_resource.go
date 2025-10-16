@@ -63,7 +63,6 @@ func NewUserResource() UserResource {
 func UserResourceTable() *UserTable {
 	return Table("users").
 		Driver(drivers.NewGormDriver[models.User](database.DB)).
-		InfiniteScroll().
 		Columns(
 			TextColumn("Name").
 				Sortable().

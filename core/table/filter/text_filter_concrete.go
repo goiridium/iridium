@@ -28,6 +28,7 @@ type TextFilterConcrete[T any] struct {
 func NewTextFilterConcrete[T any](name string) *TextFilterConcrete[T] {
 	return &TextFilterConcrete[T]{
 		UniversalFilter: *NewUniversalFilter[T](name),
+		TypeStr:         "text",
 	}
 }
 

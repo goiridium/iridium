@@ -61,8 +61,8 @@ templ inputStacked(i *InputFilter) {
 
 templ inputLabel(i *InputFilter) {
 	if i.GetLabel() != "" {
-		<label class="block">
-			<span class="inline-flex items-center gap-1">
+		<label class="block" for={ i.GetName() }>
+			<span class="inline-flex items-center gap-1 text-sm">
 				{ i.GetLabel() }
 			</span>
 		</label>
@@ -79,7 +79,7 @@ templ inputField(i *InputFilter) {
 		}
 		// ResolvedInput field with dynamic padding based on icons
 		<input
-			type={ i.GetType() }
+		    type={i.GetType()}
 			inputmode={ i.GetMode() }
 			name={ i.GetName() }
 			id={ i.GetName() }
