@@ -29,4 +29,10 @@ func filterViews() {
 			return filterView.NewTabFilter(u).Component(), nil
 		},
 	)
+
+	bootstrap.RegisterNamedView[*filter.DateFilterConcrete[models.User]](
+		views.TableDateFilter, func(u *filter.DateFilterConcrete[models.User]) (templ.Component, error) {
+			return filterView.NewDateFilter(u).Component(), nil
+		},
+	)
 }
