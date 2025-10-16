@@ -31,6 +31,7 @@ func NewInputConcrete(name string) *InputConcrete {
 		ActionFn: func() {
 			logger.Assert("ActionFN not implemented for InputConcrete. This is a bug. Please report it.")
 		},
+		TypeStr: "text",
 	}
 }
 
