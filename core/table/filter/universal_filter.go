@@ -14,13 +14,15 @@ type UniversalFilter[T any] struct {
 	ApiQueryFn     func(params map[string]string, ctx context.FilterQueryContext)
 	PinnedBool     bool
 	AboveTableBool bool
+	InFilterModal  bool
 	DriverType     string // "gorm", "array", "api", "all"
 }
 
 func NewUniversalFilter[T any](name string) *UniversalFilter[T] {
 	return &UniversalFilter[T]{
-		Key:        name,
-		DriverType: "all",
+		Key:           name,
+		DriverType:    "all",
+		InFilterModal: true,
 	}
 }
 
@@ -78,6 +80,10 @@ func (f *UniversalFilter[T]) AboveTable() *UniversalFilter[T] {
 
 func (f *UniversalFilter[T]) IsAboveTable() bool {
 	return f.AboveTableBool
+}
+
+func (f *UniversalFilter[T]) IsInFilterModal() bool {
+	return f.InFilterModal
 }
 
 func (swc *UniversalFilter[T]) GetDriverFilter() driver.IDriverFilter[T] {

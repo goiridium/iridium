@@ -11,9 +11,10 @@ import (
 
 type TabFilterConcrete[T any] struct {
 	UniversalFilter[T]
-	TabsMap       collections.IOrderedMap[string, string]
-	AttributesMap templ.Attributes
-	DefaultTabKey string
+	TabsMap         collections.IOrderedMap[string, string]
+	AttributesMap   templ.Attributes
+	DefaultTabKey   string
+	PreSelectTabKey string
 }
 
 func NewTabFilterConcrete[T any](name string) *TabFilterConcrete[T] {
@@ -44,6 +45,11 @@ func (tfc *TabFilterConcrete[T]) Attributes(attributes templ.Attributes) *TabFil
 
 func (tfc *TabFilterConcrete[T]) DefaultTab(key string) *TabFilterConcrete[T] {
 	tfc.DefaultTabKey = key
+	return tfc
+}
+
+func (tfc *TabFilterConcrete[T]) PreSelectTab(key string) *TabFilterConcrete[T] {
+	tfc.PreSelectTabKey = key
 	return tfc
 }
 
