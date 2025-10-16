@@ -1,6 +1,7 @@
 package filter
 
 import (
+	"github.com/iridiumgo/iridium/core/driver"
 	"gorm.io/gorm"
 
 	"github.com/iridiumgo/iridium/core/context"
@@ -77,4 +78,8 @@ func (f *UniversalFilter[T]) AboveTable() *UniversalFilter[T] {
 
 func (f *UniversalFilter[T]) IsAboveTable() bool {
 	return f.AboveTableBool
+}
+
+func (swc *UniversalFilter[T]) GetDriverFilter() driver.IDriverFilter[T] {
+	return swc
 }

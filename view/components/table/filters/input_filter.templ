@@ -1,0 +1,115 @@
+package filters
+
+import "github.com/iridiumgo/iridium-icons/icon"
+
+type IViewFilterInput interface {
+    GetPrefixIcon() *icon.Icon
+    GetPostfixIcon() *icon.Icon
+    GetType() string
+    GetMode() string
+    GetName() string
+    GetLabel() string
+    GetSingleValue() string
+    GetDescription() string
+    GetInline() bool
+    GetNumericStep() int
+    IsAutoCompleted() bool
+    IsDisabled() bool
+    GetAttributes() templ.Attributes
+}
+
+type InputFilter struct {
+	IViewFilterInput
+}
+
+func NewInputFilter(i IViewFilterInput) *InputFilter {
+	return &InputFilter{
+		IViewFilterInput: i,
+	}
+}
+
+templ (i *InputFilter) Component() {
+	<div>
+		if i.GetInline() {
+			@inputInline(i)
+		} else {
+			@inputStacked(i)
+		}
+		if i.GetDescription() != "" {
+			@inputDescription(i)
+		}
+	</div>
+}
+
+templ inputInline(i *InputFilter) {
+	<div class="flex items-center space-x-2">
+		@inputLabel(i)
+		@inputField(i)
+	</div>
+}
+
+// Stacked layout: label above input
+templ inputStacked(i *InputFilter) {
+	<div class="space-y-1">
+		@inputLabel(i)
+		<div class="space-y-2">
+			@inputField(i)
+			//@inputButton(i)
+		</div>
+	</div>
+}
+
+templ inputLabel(i *InputFilter) {
+	if i.GetLabel() != "" {
+		<label class="block">
+			<span class="inline-flex items-center gap-1">
+				{ i.GetLabel() }
+			</span>
+		</label>
+	}
+}
+
+templ inputField(i *InputFilter) {
+	<div class="relative">
+		// Prefix icon
+		if i.GetPrefixIcon() != nil {
+			<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+				@i.GetPrefixIcon().Component()
+			</div>
+		}
+		// ResolvedInput field with dynamic padding based on icons
+		<input
+			type={ i.GetType() }
+			inputmode={ i.GetMode() }
+			name={ i.GetName() }
+			id={ i.GetName() }
+			value={ i.GetSingleValue() }
+			if i.GetMode() == "numeric" {
+			    if i.GetNumericStep() != 0 {
+			        step = {i.GetNumericStep()}
+			    }
+            }
+            autocomplete?={ i.IsAutoCompleted() }
+			class={ templ.KV("pl-10", i.GetPrefixIcon() != nil),
+                templ.KV("pr-10", i.GetPostfixIcon() != nil),
+                templ.KV("px-3", i.GetPrefixIcon() == nil && i.GetPostfixIcon() == nil),
+                "input" }
+			disabled?={ i.IsDisabled() }
+			{ i.GetAttributes()... }
+		/>
+		// Suffix icon
+		if i.GetPostfixIcon() != nil {
+			<div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+				@i.GetPostfixIcon().Component()
+			</div>
+		}
+	</div>
+}
+
+templ inputDescription(i *InputFilter) {
+	<p class="mt-2 text-sm">
+		{ i.GetDescription() }
+	</p>
+}
+
+

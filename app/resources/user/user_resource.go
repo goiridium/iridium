@@ -149,6 +149,10 @@ func UserResourceTable() *UserTable {
 						query.Where("name LIKE ?", "%Jane%")
 					},
 				),
+			filter.NewTextFilterConcrete[models.User]("hi_there").
+				GormQuery(func(query *gorm.DB, ctx context.FilterQueryContext) {
+					query.Where("name LIKE ?", "%"+ctx.Value+"%")
+				}),
 			// filter.NewUniversalFilter[models.User]("email").
 			// 	GormQuery(
 			// 		func(query *gorm.DB, ctx context.FilterQueryContext) {
