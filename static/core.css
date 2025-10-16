@@ -1502,6 +1502,69 @@
     }
 }
 
+/* Filter Popover */
+/* Filter Popover */
+@layer components {
+    .filter-popover {
+        @apply relative inline-flex;
+    }
+
+    .filter-popover-trigger {
+        @apply relative flex items-center justify-center rounded-md border border-input bg-background
+        hover:bg-accent hover:text-accent-foreground
+        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2
+        active:bg-accent/80
+        transition-colors
+        size-9
+        shadow-xs
+        dark:bg-input/30 dark:border-input;
+    }
+
+    .filter-popover-trigger[aria-expanded="true"] {
+        @apply bg-accent text-accent-foreground;
+    }
+
+    .filter-popover-badge {
+        @apply absolute -top-1 -right-1
+        flex items-center justify-center
+        size-5
+        rounded-full
+        bg-primary text-primary-foreground
+        text-xs font-semibold
+        shadow-sm
+        border-2 border-background;
+    }
+
+    .filter-popover-content {
+        @apply absolute z-50 w-[300px] max-w-lg
+        opacity-100 scale-100 visible;
+    }
+
+    .filter-popover-content[aria-hidden="true"] {
+        @apply opacity-0 scale-95 invisible;
+    }
+
+    .filter-popover-inner {
+        @apply w-full rounded-md border border-border bg-popover
+        text-popover-foreground
+        shadow-md
+        flex flex-col;
+    }
+
+    .filter-popover-header {
+        @apply flex items-center justify-between
+        px-4 py-3
+        border-b border-border;
+    }
+
+    .filter-popover-title {
+        @apply text-sm font-semibold;
+    }
+
+    .filter-popover-list {
+        @apply flex flex-col gap-4 p-4;
+    }
+}
 /* Tabs */
 @layer components {
     /* Card spacing inside tabs */
