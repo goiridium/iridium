@@ -1502,6 +1502,25 @@
     }
 }
 
+/* Table Active Filters */
+@layer components {
+    .active-filters-container {
+        @apply flex items-center justify-between gap-3 px-2 py-2 border-b bg-muted/30;
+    }
+
+    .active-filters-list {
+        @apply flex items-center gap-2 flex-wrap;
+    }
+
+    .active-filter-badge {
+        @apply cursor-pointer hover:bg-secondary/80 transition-colors;
+    }
+
+    .active-filter-badge svg {
+        @apply size-3 ml-1;
+    }
+}
+
 /* Filter Popover */
 /* Filter Popover */
 @layer components {
