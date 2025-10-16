@@ -8,6 +8,7 @@ import (
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/table/action"
 	"github.com/iridiumgo/iridium/core/table/column"
+	"github.com/iridiumgo/iridium/core/table/config"
 	"github.com/iridiumgo/iridium/core/table/filter"
 	"github.com/iridiumgo/iridium/core/util"
 )
@@ -32,16 +33,18 @@ type ITable[T any] interface {
 }
 
 type TableConcrete[T any] struct {
-	Slug               string
-	ColumnsMap         *collections.OrderedMap[string, column.IColumnConcrete[T]]
-	BulkActionsArr     []actions.IActionConcrete
-	ActionsArr         []*action.RowActionConcrete[T]
-	SortArr            []Sort
-	FiltersMap         *collections.OrderedMap[string, filter.ITableFilter[T]]
-	PaginationOptions  PaginationOptions
-	PaginateBool       bool
-	InfiniteScrollBool bool
-	ClickUrlStr        util.Resolvable[*context.TableRowContext[T], string]
+	Slug                    string
+	ColumnsMap              *collections.OrderedMap[string, column.IColumnConcrete[T]]
+	BulkActionsArr          []actions.IActionConcrete
+	ActionsArr              []*action.RowActionConcrete[T]
+	SortArr                 []Sort
+	FiltersMap              *collections.OrderedMap[string, filter.ITableFilter[T]]
+	PaginationOptions       PaginationOptions
+	PaginateBool            bool
+	InfiniteScrollBool      bool
+	ClickUrlStr             util.Resolvable[*context.TableRowContext[T], string]
+	BulkActionPositionStr   config.BulkActionsPosition
+	ActiveFilterPositionStr config.ActiveFilterPosition
 }
 
 type Sort struct {
@@ -56,11 +59,13 @@ type PaginationOptions struct {
 
 func NewConcreteTable[T any](schema ...column.IColumnConcrete[T]) *TableConcrete[T] {
 	bt := &TableConcrete[T]{
-		ColumnsMap:     collections.NewOrderedMap[string, column.IColumnConcrete[T]](),
-		BulkActionsArr: make([]actions.IActionConcrete, 0),
-		ActionsArr:     make([]*action.RowActionConcrete[T], 0),
-		FiltersMap:     collections.NewOrderedMap[string, filter.ITableFilter[T]](),
-		SortArr:        make([]Sort, 0),
+		ColumnsMap:              collections.NewOrderedMap[string, column.IColumnConcrete[T]](),
+		BulkActionsArr:          make([]actions.IActionConcrete, 0),
+		ActionsArr:              make([]*action.RowActionConcrete[T], 0),
+		FiltersMap:              collections.NewOrderedMap[string, filter.ITableFilter[T]](),
+		SortArr:                 make([]Sort, 0),
+		BulkActionPositionStr:   config.BulkActionsHeader,
+		ActiveFilterPositionStr: config.ActiveFilterHeader,
 	}
 	bt.SetColumns(schema...)
 	return bt
