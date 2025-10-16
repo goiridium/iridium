@@ -1558,12 +1558,21 @@
     }
 
     .filter-popover-title {
-        @apply text-sm font-semibold;
+        @apply text-base font-semibold;
     }
 
     .filter-popover-list {
         @apply flex flex-col gap-4 p-4;
     }
+
+    .filter-popover-header button {
+        @apply text-accent-foreground text-sm font-medium transition-opacity underline;
+    }
+
+    .filter-popover-header button[data-disabled="true"] {
+        @apply opacity-50 cursor-not-allowed pointer-events-none underline;
+    }
+
 }
 /* Tabs */
 @layer components {

@@ -157,7 +157,7 @@ templ (c *Table[T]) FilterPopover() {
 				<div class="filter-popover-header">
 					<h3 class="filter-popover-title">Filters</h3>
 					<button
-						class="btn-link"
+		                :data-disabled="Object.keys(filters).length === 0"
 						@click="clearAllFilters()"
 					>
 						Reset
