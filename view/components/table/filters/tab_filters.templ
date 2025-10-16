@@ -21,14 +21,13 @@ func NewTabFilter(i IViewTabFilter) *TabFilter {
 
 templ (f *TabFilter) Component() {
     <div class="tabs">
-       <nav role="tablist" x-data={"{ currentTab: '" + f.GetDefaultTabKey() +"' }"} aria-orientation="horizontal">
+       <nav role="tablist" aria-orientation="horizontal">
             for _, tab := range f.GetTabsArr().Items() {
                 <button
                     type="button"
                     role="tab"
-                    x-init={"setFilter('"+ f.GetName() +"', '"+ f.GetDefaultTabKey() +"')"}
-                    @click={fmt.Sprintf("setFilter('%s', '%s')", f.GetName(), tab.Key)}
-                    :aria-selected={"currentTab == '" + tab.Key +"'"}
+                    @click={fmt.Sprintf("filters['%s'] = '%s'", f.GetName(), tab.Key)}
+                    :aria-selected={fmt.Sprintf("(filters['%s'] || '%s') === '%s'", f.GetName(), f.GetDefaultTabKey(), tab.Key)}
                     >
                     <span>{ tab.Key }</span>
                 </button>
