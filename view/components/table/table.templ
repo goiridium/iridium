@@ -3,6 +3,7 @@ package table
 import "github.com/iridiumgo/iridium-icons/icon/icons"
 import "github.com/iridiumgo/iridium/core/field/components"
 import	"github.com/iridiumgo/iridium/core/table"
+import "fmt"
 
 type Table[T any] struct {
 	table.TableInstance[T]
@@ -21,7 +22,6 @@ templ (c *Table[T]) Component() {
         <div class="table-container">
             @c.TopBar()
             @c.TableContent()
-            @c.BelowContent()
         </div>
     }
 }
@@ -126,6 +126,8 @@ templ (c *Table[T]) TableContent() {
 				@c.TableHeader()
 				@c.TableBody()
 			</table>
+			// TODO - placing here causes issues with clicking next rapidly... Not critical. x-cloak?
+            @c.BelowContent()
 		</div>
 	</div>
 }
@@ -205,7 +207,7 @@ templ (c *Table[T]) FilterPopover() {
                         <h3 class="filter-popover-title">Filters</h3>
                         <button
                             :data-disabled="Object.keys(filters).length === 0"
-                            @click="clearAllFilters()"
+                            @click="clearAllFilters(); popoverOpen = false"
                         >
                             Reset
                         </button>
@@ -222,18 +224,28 @@ templ (c *Table[T]) FilterPopover() {
         </div>
 	}
 }
+
 templ (c *Table[T]) TableBody() {
+    {{
+        columnCount := len(c.Columns)
+        if c.HasBulkActions() {
+            columnCount += 1
+        }
+        if c.HasRowActions() {
+            columnCount += 1
+        }
+    }}
+
     <tbody>
         for _, tableRow := range c.TableRowInstances {
             @tableRow.Component()
         }
         <tr x-show="loading" class="animate-pulse text-center">
-            <td class="py-4 w-full">
+            <td colspan={fmt.Sprintf("%d", columnCount)} class="py-4">
                 Loading more...
             </td>
         </tr>
     </tbody>
-
 }
 
 templ (c *Table[T]) BelowContent() {

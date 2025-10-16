@@ -101,11 +101,14 @@ func RegisterTableResolvers[T any]() {
 
 				// Create row instance
 				tr := TableRowInstance[T]{
-					ID:           rowResult.ID,
-					Columns:      columnInstances,
-					Actions:      actionInstances,
-					IsSelectable: concreteTable.HasABulkAction(),
-					ClickUrl:     concreteTable.ClickUrlStr.Get(rowContext),
+					ID:                      rowResult.ID,
+					Columns:                 columnInstances,
+					Actions:                 actionInstances,
+					IsSelectable:            concreteTable.HasABulkAction(),
+					ClickUrl:                concreteTable.ClickUrlStr.Get(rowContext),
+					IsInfiniteTrigger:       concreteTable.InfiniteScrollBool == true && rowResult.ID == data.Rows[len(data.Rows)-1].ID,
+					InfiniteTriggerUrl:      concreteTable.Slug + "/table/data",
+					InfiniteTriggerNextPage: int(data.Page + 1),
 				}
 				rowInstances = append(rowInstances, tr)
 			}
