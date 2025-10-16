@@ -1,7 +1,6 @@
 package page
 
 import "github.com/iridiumgo/iridium/core/page/panel"
-import "github.com/iridiumgo/iridium/core/blocks"
 
 type CRUDPageWrapper struct {
 	panel.PanelPageConcrete
@@ -15,7 +14,6 @@ templ (cpw *CRUDPageWrapper) Component() {
 					<h1 class="text-2xl font-bold tracking-tight sm:text-lg md:text-xl">{ cpw.TitleStr }</h1>
 					<p class="text-sm text-muted-foreground">{ cpw.DescriptionStr }</p>
 				</div>
-				@blocks.NewTabsConcrete().OptionsRandom(map[string]string{"hello":"hello"}).Component()
 				<div class="flex gap-2">
 					//for _, action := range cpw.HeaderActionsArr {
 					//	@action.Component()
@@ -28,7 +26,9 @@ templ (cpw *CRUDPageWrapper) Component() {
 						@w.Component()
 					}
 				</div>
-				{ children... }
+				<div class="mt-4">
+                    { children... }
+				</div>
 			</section>
 		</div>
 	</div>
