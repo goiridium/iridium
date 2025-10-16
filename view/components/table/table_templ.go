@@ -477,7 +477,7 @@ func (c *Table[T]) FilterPopover() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "<span x-show=\"Object.keys(filters).length > 0\" x-text=\"Object.keys(filters).length\" class=\"filter-popover-badge\" x-cloak></span></button><div x-ref=\"popover\" x-show=\"popoverOpen\" x-trap.inert=\"popoverOpen\" @click.away=\"popoverOpen = false\" @keydown.escape.window=\"popoverOpen = false\" x-anchor.bottom.flip.shift.offset.8=\"$refs.popoverButton\" class=\"filter-popover-content\" x-cloak><div class=\"filter-popover-inner\"><div class=\"filter-popover-header\"><h3 class=\"filter-popover-title\">Filters</h3><button class=\"btn-link\" @click=\"clearAllFilters()\">Reset</button></div><div class=\"filter-popover-list\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "<span x-show=\"Object.keys(filters).length > 0\" x-text=\"Object.keys(filters).length\" class=\"filter-popover-badge\" x-cloak></span></button><div x-ref=\"popover\" x-show=\"popoverOpen\" x-trap.inert=\"popoverOpen\" @click.away=\"popoverOpen = false\" @keydown.escape.window=\"popoverOpen = false\" x-anchor.bottom.flip.shift.offset.8=\"$refs.popoverButton\" class=\"filter-popover-content\" x-cloak><div class=\"filter-popover-inner\"><div class=\"filter-popover-header\"><h3 class=\"filter-popover-title\">Filters</h3><button :data-disabled=\"Object.keys(filters).length === 0\" @click=\"clearAllFilters()\">Reset</button></div><div class=\"filter-popover-list\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
