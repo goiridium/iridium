@@ -21,6 +21,7 @@ templ (c *Table[T]) Component() {
         <div class="table-container">
             @c.TopBar()
             @c.TableContent()
+            @c.BelowContent()
         </div>
     }
 }
@@ -59,48 +60,61 @@ templ (c *Table[T]) TopBar() {
             }
         </div>
         <!-- Active Filters Row -->
-        <div
-            x-show="Object.keys(filters).length > 0 || search"
-            class="active-filters-container"
-            x-cloak
-        >
-            <div class="active-filters-list">
-                <h3>Active Filters:</h3>
-                <template x-for="[key, value] in Object.entries(filters)" :key="key">
-                    <button
-                        @click="clearFilter(key)"
-                        class="badge badge-secondary active-filter-badge"
-                    >
-                        <span x-text="key + ': ' + value"></span>
-                        @icons.X.Component()
-                    </button>
-                </template>
-                <template x-if="search">
-                    <button
-                        @click="setSearch('')"
-                        class="badge badge-secondary active-filter-badge"
-                    >
-                        <span x-text="'Search: ' + search"></span>
-                        @icons.X.Component()
-                    </button>
-                </template>
-            </div>
-            <button
-                @click="clearAllFilters(); setSearch('')"
-                class="btn-sm-ghost"
-            >
-                Clear all
-            </button>
-        </div>
+        if c.ActiveFilterPositionStr.String() == "header" {
+            @c.ActiveFilters()
+        }
+
 
         <!-- Bulk ActionsArr Row -->
-        if c.HasBulkActions() {
-            <div class="flex items-center gap-2 px-4 py-2 border-b" x-show="selectedRows.length > 0">
-                //for _, action := range c.BulkActions {
-                    //@action.Component()
-                //}
-            </div>
+        if c.BulkActionPositionStr.String() == "header" {
+            @c.BulkActions()
         }
+    </div>
+}
+
+templ (c *Table[T]) BulkActions() {
+     if c.HasBulkActions() {
+        <div class="flex items-center gap-2 px-4 py-2 border-b" x-show="selectedRows.length > 0">
+            //for _, action := range c.BulkActions {
+                //@action.Component()
+            //}
+        </div>
+    }
+}
+
+templ (c *Table[T]) ActiveFilters() {
+    <div
+        x-show="Object.keys(filters).length > 0 || search"
+        class="active-filters-container"
+        x-cloak
+    >
+        <div class="active-filters-list">
+            <h3>Active Filters:</h3>
+            <template x-for="[key, value] in Object.entries(filters)" :key="key">
+                <button
+                    @click="clearFilter(key)"
+                    class="badge badge-secondary active-filter-badge"
+                >
+                    <span x-text="key + ': ' + value"></span>
+                    @icons.X.Component()
+                </button>
+            </template>
+            <template x-if="search">
+                <button
+                    @click="setSearch('')"
+                    class="badge badge-secondary active-filter-badge"
+                >
+                    <span x-text="'Search: ' + search"></span>
+                    @icons.X.Component()
+                </button>
+            </template>
+        </div>
+        <button
+            @click="clearAllFilters(); setSearch('')"
+            class="btn-sm-ghost"
+        >
+            Clear all
+        </button>
     </div>
 }
 
@@ -113,9 +127,6 @@ templ (c *Table[T]) TableContent() {
 				@c.TableBody()
 			</table>
 		</div>
-		if c.IsInfinitelyScrolling == false {
-			@c.TableFooter.Component()
-		}
 	</div>
 }
 
@@ -164,50 +175,52 @@ templ (c *Table[T]) TableHeader() {
 }
 
 templ (c *Table[T]) FilterPopover() {
-	<div x-data="{ popoverOpen: false, activeFilters: 0 }" class="filter-popover">
-		<button
-			x-ref="popoverButton"
-			@click="popoverOpen = !popoverOpen"
-			class="filter-popover-trigger"
-		>
-		    @icons.Funnel.Component()
-			<span
-				x-show="Object.keys(filters).length > 0"
-				x-text="Object.keys(filters).length"
-				class="filter-popover-badge"
-				x-cloak
-			></span>
-		</button>
-		<div
-			x-ref="popover"
-			x-show="popoverOpen"
-			x-trap.inert="popoverOpen"
-			@click.away="popoverOpen = false"
-			@keydown.escape.window="popoverOpen = false"
-			x-anchor.bottom.flip.shift.offset.8="$refs.popoverButton"
-			class="filter-popover-content"
-			x-cloak
-		>
-			<div class="filter-popover-inner">
-				<div class="filter-popover-header">
-					<h3 class="filter-popover-title">Filters</h3>
-					<button
-		                :data-disabled="Object.keys(filters).length === 0"
-						@click="clearAllFilters()"
-					>
-						Reset
-					</button>
-				</div>
-				<div class="filter-popover-list">
-					for _, filter := range c.Filters {
-					    if filter.IsInFilterModal() {
-                            @filter.Component()
-					    }
-					}
-				</div>
-			</div>
-		</div>
-	</div>
+    if c.HasOneModalFilter() {
+        <div x-data="{ popoverOpen: false, activeFilters: 0 }" class="filter-popover">
+            <button
+                x-ref="popoverButton"
+                @click="popoverOpen = !popoverOpen"
+                class="filter-popover-trigger"
+            >
+                @icons.Funnel.Component()
+                <span
+                    x-show="Object.keys(filters).length > 0"
+                    x-text="Object.keys(filters).length"
+                    class="filter-popover-badge"
+                    x-cloak
+                ></span>
+            </button>
+            <div
+                x-ref="popover"
+                x-show="popoverOpen"
+                x-trap.inert="popoverOpen"
+                @click.away="popoverOpen = false"
+                @keydown.escape.window="popoverOpen = false"
+                x-anchor.bottom.flip.shift.offset.8="$refs.popoverButton"
+                class="filter-popover-content"
+                x-cloak
+            >
+                <div class="filter-popover-inner">
+                    <div class="filter-popover-header">
+                        <h3 class="filter-popover-title">Filters</h3>
+                        <button
+                            :data-disabled="Object.keys(filters).length === 0"
+                            @click="clearAllFilters()"
+                        >
+                            Reset
+                        </button>
+                    </div>
+                    <div class="filter-popover-list">
+                        for _, filter := range c.Filters {
+                            if filter.IsInFilterModal() {
+                                @filter.Component()
+                            }
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+	}
 }
 templ (c *Table[T]) TableBody() {
     <tbody>
@@ -221,6 +234,18 @@ templ (c *Table[T]) TableBody() {
         </tr>
     </tbody>
 
+}
+
+templ (c *Table[T]) BelowContent() {
+    if c.ActiveFilterPositionStr.String() == "footer" {
+        @c.ActiveFilters()
+    }
+    if c.BulkActionPositionStr.String() == "footer" {
+        @c.BulkActions()
+    }
+    if c.IsInfinitelyScrolling == false {
+        @c.TableFooter.Component()
+    }
 }
 
 

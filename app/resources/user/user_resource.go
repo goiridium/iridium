@@ -10,6 +10,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
+	config3 "github.com/iridiumgo/iridium/core/table/config"
 	"gorm.io/gorm"
 
 	"github.com/iridiumgo/iridium-icons/icon/icons"
@@ -63,6 +64,7 @@ func NewUserResource() UserResource {
 func UserResourceTable() *UserTable {
 	return Table("users").
 		Driver(drivers.NewGormDriver[models.User](database.DB)).
+		ActiveFilterPosition(config3.ActiveFilterFooter).
 		Columns(
 			TextColumn("Name").
 				Sortable().

@@ -12,23 +12,26 @@ import (
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/table/action"
+	"github.com/iridiumgo/iridium/core/table/config"
 	"github.com/iridiumgo/iridium/core/table/filter"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
 type TableResolvable[M any] struct {
 	*action2.Actionable
-	Slug               string
-	ColumnsMap         *collections.OrderedMap[string, IColumnResolvable[M]]
-	BulkActionsArr     []actions.IActionResolvable[*context.RecordActionContext[M]]
-	ActionsArr         []*action.RowActionResolvable[M]
-	Sort               []Sort
-	FiltersMap         *collections.OrderedMap[string, filter.ITableFilter[M]]
-	PaginationOptions  PaginationOptions
-	PaginateBool       bool
-	InfiniteScrollBool util.Resolvable[*context.ColumnContext, bool]
-	ClickUrlStr        util.Resolvable[*context.TableRowContext[M], string]
-	ModelDriver        driver.IDriver[M]
+	Slug                    string
+	ColumnsMap              *collections.OrderedMap[string, IColumnResolvable[M]]
+	BulkActionsArr          []actions.IActionResolvable[*context.RecordActionContext[M]]
+	ActionsArr              []*action.RowActionResolvable[M]
+	Sort                    []Sort
+	FiltersMap              *collections.OrderedMap[string, filter.ITableFilter[M]]
+	PaginationOptions       PaginationOptions
+	PaginateBool            bool
+	InfiniteScrollBool      util.Resolvable[*context.ColumnContext, bool]
+	ClickUrlStr             util.Resolvable[*context.TableRowContext[M], string]
+	ModelDriver             driver.IDriver[M]
+	BulkActionPositionStr   util.Resolvable[*context.ColumnContext, config.BulkActionsPosition]
+	ActiveFilterPositionStr util.Resolvable[*context.ColumnContext, config.ActiveFilterPosition]
 }
 
 func NewTable[M any](slug string) *TableResolvable[M] {
@@ -36,13 +39,15 @@ func NewTable[M any](slug string) *TableResolvable[M] {
 		slug = "/" + slug
 	}
 	return &TableResolvable[M]{
-		Actionable:     action2.NewCarrier(),
-		Slug:           slug,
-		ColumnsMap:     collections.NewOrderedMap[string, IColumnResolvable[M]](),
-		BulkActionsArr: make([]actions.IActionResolvable[*context.RecordActionContext[M]], 0),
-		ActionsArr:     make([]*action.RowActionResolvable[M], 0),
-		FiltersMap:     collections.NewOrderedMap[string, filter.ITableFilter[M]](),
-		Sort:           make([]Sort, 0),
+		Actionable:              action2.NewCarrier(),
+		Slug:                    slug,
+		ColumnsMap:              collections.NewOrderedMap[string, IColumnResolvable[M]](),
+		BulkActionsArr:          make([]actions.IActionResolvable[*context.RecordActionContext[M]], 0),
+		ActionsArr:              make([]*action.RowActionResolvable[M], 0),
+		FiltersMap:              collections.NewOrderedMap[string, filter.ITableFilter[M]](),
+		Sort:                    make([]Sort, 0),
+		BulkActionPositionStr:   util.Resolvable[*context.ColumnContext, config.BulkActionsPosition]{IsStatic: true, StaticValue: config.BulkActionsHeader},
+		ActiveFilterPositionStr: util.Resolvable[*context.ColumnContext, config.ActiveFilterPosition]{IsStatic: true, StaticValue: config.ActiveFilterHeader},
 	}
 }
 
@@ -100,6 +105,26 @@ func (rt *TableResolvable[M]) ClickUrl(url string) *TableResolvable[M] {
 func (rt *TableResolvable[M]) ClickUrlFn(fn func(ctx *context.TableRowContext[M]) string) *TableResolvable[M] {
 	util.SetFieldValue(&rt.ClickUrlStr, fn)
 	return rt
+}
+
+func (tr *TableResolvable[M]) BulkActionPosition(position config.BulkActionsPosition) *TableResolvable[M] {
+	util.SetFieldValue(&tr.BulkActionPositionStr, position)
+	return tr
+}
+
+func (tr *TableResolvable[M]) BulkActionPositionFn(fn func(ctx *context.ColumnContext) config.BulkActionsPosition) *TableResolvable[M] {
+	util.SetFieldValue(&tr.BulkActionPositionStr, fn)
+	return tr
+}
+
+func (tr *TableResolvable[M]) ActiveFilterPosition(position config.ActiveFilterPosition) *TableResolvable[M] {
+	util.SetFieldValue(&tr.ActiveFilterPositionStr, position)
+	return tr
+}
+
+func (tr *TableResolvable[M]) ActiveFilterPositionFn(fn func(ctx *context.ColumnContext) config.ActiveFilterPosition) *TableResolvable[M] {
+	util.SetFieldValue(&tr.ActiveFilterPositionStr, fn)
+	return tr
 }
 
 // Getters

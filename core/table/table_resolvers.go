@@ -22,13 +22,15 @@ func RegisterTableResolvers[T any]() {
 				Slug:       rt.Slug,
 				ColumnsMap: rt.ResolveColumns(ctx),
 				// BulkActionsArr:     rt.resolveBulkActions(ctx).Values(),
-				ActionsArr:         rt.resolveActions(ctx).Values(),
-				SortArr:            rt.Sort,
-				FiltersMap:         rt.FiltersMap,
-				PaginationOptions:  rt.PaginationOptions,
-				PaginateBool:       rt.PaginateBool,
-				InfiniteScrollBool: rt.InfiniteScrollBool.Get(ctx),
-				ClickUrlStr:        rt.ClickUrlStr,
+				ActionsArr:              rt.resolveActions(ctx).Values(),
+				SortArr:                 rt.Sort,
+				FiltersMap:              rt.FiltersMap,
+				PaginationOptions:       rt.PaginationOptions,
+				PaginateBool:            rt.PaginateBool,
+				InfiniteScrollBool:      rt.InfiniteScrollBool.Get(ctx),
+				ClickUrlStr:             rt.ClickUrlStr,
+				BulkActionPositionStr:   rt.BulkActionPositionStr.Get(ctx),
+				ActiveFilterPositionStr: rt.ActiveFilterPositionStr.Get(ctx),
 			}, nil
 		},
 	)
@@ -108,15 +110,16 @@ func RegisterTableResolvers[T any]() {
 				rowInstances = append(rowInstances, tr)
 			}
 
-			logger.Debug("Filter length %d", len(concreteTable.FiltersMap.Values()))
 			return TableInstance[T]{
-				Columns:               concreteTable.ColumnsMap.Values(),
-				BulkActions:           concreteTable.BulkActionsArr,
-				Filters:               concreteTable.FiltersMap.Values(),
-				IsInfinitelyScrolling: concreteTable.InfiniteScrollBool,
-				TableRowInstances:     rowInstances,
-				TableFooter:           *NewTableFooterConcrete[T](&ctx.TableRequest, data),
-				Searchable:            concreteTable.HasOneSearchableField(),
+				Columns:                 concreteTable.ColumnsMap.Values(),
+				BulkActions:             concreteTable.BulkActionsArr,
+				Filters:                 concreteTable.FiltersMap.Values(),
+				IsInfinitelyScrolling:   concreteTable.InfiniteScrollBool,
+				TableRowInstances:       rowInstances,
+				TableFooter:             *NewTableFooterConcrete[T](&ctx.TableRequest, data),
+				Searchable:              concreteTable.HasOneSearchableField(),
+				BulkActionPositionStr:   concreteTable.BulkActionPositionStr,
+				ActiveFilterPositionStr: concreteTable.ActiveFilterPositionStr,
 			}, nil
 		},
 	)

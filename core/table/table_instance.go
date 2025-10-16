@@ -2,6 +2,7 @@ package table
 
 import (
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/table/config"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
@@ -11,13 +12,15 @@ import (
 )
 
 type TableInstance[T any] struct {
-	Columns               []column.IColumnConcrete[T]
-	BulkActions           []actions.IActionConcrete
-	Filters               []filter.ITableFilter[T]
-	IsInfinitelyScrolling bool
-	TableRowInstances     []TableRowInstance[T]
-	TableFooter           TableFooterConcrete
-	Searchable            bool
+	Columns                 []column.IColumnConcrete[T]
+	BulkActions             []actions.IActionConcrete
+	Filters                 []filter.ITableFilter[T]
+	IsInfinitelyScrolling   bool
+	TableRowInstances       []TableRowInstance[T]
+	TableFooter             TableFooterConcrete
+	Searchable              bool
+	BulkActionPositionStr   config.BulkActionsPosition
+	ActiveFilterPositionStr config.ActiveFilterPosition
 }
 
 func (tc *TableInstance[T]) HasBulkActions() bool {
@@ -30,6 +33,15 @@ func (tc *TableInstance[T]) HasFilters() bool {
 
 func (tc *TableInstance[T]) HasColumns() bool {
 	return len(tc.Columns) > 0
+}
+
+func (tc *TableInstance[T]) HasOneModalFilter() bool {
+	for _, f := range tc.Filters {
+		if f.IsInFilterModal() {
+			return true
+		}
+	}
+	return false
 }
 
 func (tc *TableInstance[T]) HasRowActions() bool {
