@@ -16,15 +16,15 @@ func NewTable[T any](u table.TableInstance[T]) *Table[T] {
 
 
 templ (c *Table[T]) Component() {
-  <div class="card">
     @TableAlpineWrapper() {
         <div class="border">
             @c.PinnedFilters()
-            @c.TopBar()
-            @c.TableContent()
+            <div class="card">
+                @c.TopBar()
+                @c.TableContent()
+            </div>
         </div>
     }
-</div>
 }
 
 templ (c *Table[T]) PinnedFilters() {
