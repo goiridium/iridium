@@ -31,6 +31,7 @@ const (
 	TableInputFilter  = "table::view:filter:input"
 	TableSelectFilter = "table::view:filter:select"
 	TableDateFilter   = "table::view:filter:date"
+	TableTabsFilter   = "table::view:filter:tabs"
 
 	// Columns
 	TextColumn  = "table::view:column:text"
