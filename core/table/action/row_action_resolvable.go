@@ -22,6 +22,7 @@ type RowActionResolvable[T any] struct {
 	HiddenBool                     util.Resolvable[*context.TableRowActionContext[T], bool]
 	RequiresConfirmationBool       util.Resolvable[*context.TableRowActionContext[T], bool]
 	RequiresConfirmationMessageStr util.Resolvable[*context.TableRowActionContext[T], string]
+	DisabledBool                   util.Resolvable[*context.TableRowActionContext[T], bool]
 	Driver                         driver.IDriver[T]
 }
 

@@ -9,7 +9,10 @@ import (
 
 type RowActionInstance[T any] struct {
 	RowActionConcrete[T]
-	AttributesMap templ.Attributes
+	HiddenBool                     bool
+	RequiresConfirmationBool       bool
+	RequiresConfirmationMessageStr string
+	AttributesMap                  templ.Attributes
 }
 
 func (rac *RowActionInstance[T]) GetAttributes() templ.Attributes {
