@@ -15,6 +15,7 @@ type ButtonConcrete struct {
 	LabelStr     string
 	StyleStr     config.ButtonStyle
 	SizeStr      config.ButtonSize
+	DisabledBool bool
 	IconObj      *icon.Icon
 	AttributeMap templ.Attributes
 }
@@ -45,6 +46,10 @@ func (b *ButtonConcrete) GetStyle() config.ButtonStyle {
 
 func (b *ButtonConcrete) GetIcon() *icon.Icon {
 	return b.IconObj
+}
+
+func (b *ButtonConcrete) IsDisabled() bool {
+	return b.DisabledBool
 }
 
 func (b *ButtonConcrete) SetLabel(m string) *ButtonConcrete {

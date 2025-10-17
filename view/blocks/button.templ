@@ -11,6 +11,7 @@ type IViewButton interface{
     GetStyle() config.ButtonStyle
     GetAttributes() templ.Attributes
     GetIcon() *icon.Icon
+    IsDisabled() bool
 }
 
 type Button struct {
@@ -24,7 +25,7 @@ func NewButton(b IViewButton) *Button {
 }
 
 templ (b *Button) Component() {
-	<button class={ b.GetCSSStyle() } name={ b.GetName() } { b.GetAttributes()... }>
+	<button class={ b.GetCSSStyle() } name={ b.GetName() } disabled?={b.IsDisabled()} { b.GetAttributes()... }>
 		if b.GetIcon() != nil {
 			@b.GetIcon().Component()
 		}
