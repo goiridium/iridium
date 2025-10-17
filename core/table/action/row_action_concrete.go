@@ -5,13 +5,16 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/util"
 )
 
 type RowActionConcrete[T any] struct {
 	actions.ActionConcrete
-	HiddenBool                     bool
-	RequiresConfirmationStr        bool
-	RequiresConfirmationMessageStr string
+	HiddenBool                     util.Resolvable[*context.TableRowActionContext[T], bool]
+	RequiresConfirmationBool       util.Resolvable[*context.TableRowActionContext[T], bool]
+	RequiresConfirmationMessageStr util.Resolvable[*context.TableRowActionContext[T], string]
+	Driver                         driver.IDriver[T]
 }
 
 func (rac *RowActionConcrete[T]) Resolve(ctx *context.IDContext[T]) *RowActionInstance[T] {

@@ -221,7 +221,8 @@ func UserResourceTable() *UserTable {
 				Style(config2.ButtonStyleGhost).
 				Icon(icons.Album).
 				HiddenFn(func(ctx *context.TableRowActionContext[models.User]) bool {
-					if "l" == "Jane" {
+					logger.Warn("In here! %v", ctx.Model)
+					if strings.Contains(ctx.Model.Name, "Jane") {
 						return true
 					}
 					return false

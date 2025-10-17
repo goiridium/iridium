@@ -37,9 +37,10 @@ func RegisterRowActions[T any]() {
 		func(ctx *context.TableRowActionContext[T], v *RowActionResolvable[T]) (*RowActionConcrete[T], error) {
 			return &RowActionConcrete[T]{
 				ActionConcrete:                 *v.ActionResolvable.Resolve(ctx),
-				HiddenBool:                     v.HiddenBool.Get(ctx),
-				RequiresConfirmationStr:        v.RequiresConfirmationBool.Get(ctx),
-				RequiresConfirmationMessageStr: v.RequiresConfirmationMessageStr.Get(ctx),
+				HiddenBool:                     v.HiddenBool,
+				RequiresConfirmationBool:       v.RequiresConfirmationBool,
+				RequiresConfirmationMessageStr: v.RequiresConfirmationMessageStr,
+				Driver:                         v.Driver,
 			}, nil
 		},
 	)
@@ -49,14 +50,26 @@ func RegisterRowActions[T any]() {
 		resolvers.TableRowAction,
 		func(ctx *context.IDContext[T], v *RowActionConcrete[T]) (*RowActionInstance[T], error) {
 			panelPath := ctx.GetPanelPath()
+			model, err := driver.GetModelFromRequest[T](ctx.Request, v.Driver)
+			if err != nil {
+				logger.Assert("Could not bind model from request for Row Action")
+				return nil, err
+			}
+			tableRowActionContext := &context.TableRowActionContext[T]{
+				Context: context.NewContext(ctx.Request, ctx.Writer),
+				Model:   model,
+			}
 			att := attributes.ActionAttributes(
-				v.GetPostPath(ctx.IDs...), v.RequiresConfirmationStr, v.RequiresConfirmationMessageStr, panelPath,
+				v.GetPostPath(ctx.IDs...), v.RequiresConfirmationBool.Get(tableRowActionContext), v.RequiresConfirmationMessageStr.Get(tableRowActionContext), panelPath,
 			)
 			v.ButtonObj.AttributeMap = att
 
 			return &RowActionInstance[T]{
-				RowActionConcrete: *v,
-				AttributesMap:     att,
+				RowActionConcrete:              *v,
+				HiddenBool:                     v.HiddenBool.Get(tableRowActionContext),
+				RequiresConfirmationBool:       v.RequiresConfirmationBool.Get(tableRowActionContext),
+				RequiresConfirmationMessageStr: v.RequiresConfirmationMessageStr.Get(tableRowActionContext),
+				AttributesMap:                  att,
 			}, nil
 		},
 	)
