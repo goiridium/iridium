@@ -31,6 +31,7 @@ func RegisterTableResolvers[T any]() {
 				ClickUrlStr:             rt.ClickUrlStr,
 				BulkActionPositionStr:   rt.BulkActionPositionStr.Get(ctx),
 				ActiveFilterPositionStr: rt.ActiveFilterPositionStr.Get(ctx),
+				PollMsInt:               rt.PollMsInt.Get(ctx),
 			}, nil
 		},
 	)
@@ -47,6 +48,7 @@ func RegisterTableResolvers[T any]() {
 	bootstrap.RegisterContextResolver[TableResolvable[T], TableInstance[T], *context.ColumnContext](
 		resolvers.TableResolverList,
 		func(ctx *context.ColumnContext, v TableResolvable[T]) (TableInstance[T], error) {
+			panelPath := ctx.GetPanelPath()
 			concreteTable := *v.Resolve(ctx)
 			if v.ModelDriver == nil {
 				logger.Assert("ModelDriver not set for table. Aborting render...")
@@ -99,7 +101,6 @@ func RegisterTableResolvers[T any]() {
 					Model:         &rowResult.Model,
 				}
 
-				panelPath := ctx.GetPanelPath()
 				// Create row instance
 				tr := TableRowInstance[T]{
 					ID:                      rowResult.ID,
@@ -124,6 +125,8 @@ func RegisterTableResolvers[T any]() {
 				Searchable:              concreteTable.HasOneSearchableField(),
 				BulkActionPositionStr:   concreteTable.BulkActionPositionStr,
 				ActiveFilterPositionStr: concreteTable.ActiveFilterPositionStr,
+				PollMs:                  concreteTable.PollMsInt,
+				TableContentUrl:         panelPath + concreteTable.Slug + "/table/data",
 			}, nil
 		},
 	)

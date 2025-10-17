@@ -21,6 +21,8 @@ type TableInstance[T any] struct {
 	Searchable              bool
 	BulkActionPositionStr   config.BulkActionsPosition
 	ActiveFilterPositionStr config.ActiveFilterPosition
+	PollMs                  int
+	TableContentUrl         string
 }
 
 func (tc *TableInstance[T]) HasBulkActions() bool {

@@ -17,6 +17,8 @@ import (
 	"github.com/iridiumgo/iridium/core/util"
 )
 
+const DefaultPollRateMs = 4000
+
 type TableResolvable[M any] struct {
 	*action2.Actionable
 	Slug                    string
@@ -32,6 +34,7 @@ type TableResolvable[M any] struct {
 	ModelDriver             driver.IDriver[M]
 	BulkActionPositionStr   util.Resolvable[*context.ColumnContext, config.BulkActionsPosition]
 	ActiveFilterPositionStr util.Resolvable[*context.ColumnContext, config.ActiveFilterPosition]
+	PollMsInt               util.Resolvable[*context.ColumnContext, int]
 }
 
 func NewTable[M any](slug string) *TableResolvable[M] {
@@ -124,6 +127,32 @@ func (tr *TableResolvable[M]) ActiveFilterPosition(position config.ActiveFilterP
 
 func (tr *TableResolvable[M]) ActiveFilterPositionFn(fn func(ctx *context.ColumnContext) config.ActiveFilterPosition) *TableResolvable[M] {
 	util.SetFieldValue(&tr.ActiveFilterPositionStr, fn)
+	return tr
+}
+
+func (tr *TableResolvable[T]) Poll() *TableResolvable[T] {
+	util.SetFieldValue(&tr.PollMsInt, DefaultPollRateMs)
+	return tr
+}
+
+func (tr *TableResolvable[T]) PollFn(fn func(ctx *context.ColumnContext) bool) *TableResolvable[T] {
+	util.SetFieldValue(&tr.PollMsInt, func(ctx *context.ColumnContext) int {
+		val := fn(ctx)
+		if val {
+			return DefaultPollRateMs
+		}
+		return 0
+	})
+	return tr
+}
+
+func (tr *TableResolvable[M]) PollMs(ms int) *TableResolvable[M] {
+	util.SetFieldValue(&tr.PollMsInt, ms)
+	return tr
+}
+
+func (tr *TableResolvable[M]) PollMsFn(fn func(ctx *context.ColumnContext) int) *TableResolvable[M] {
+	util.SetFieldValue(&tr.PollMsInt, fn)
 	return tr
 }
 

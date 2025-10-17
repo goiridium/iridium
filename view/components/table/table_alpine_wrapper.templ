@@ -277,16 +277,23 @@ templ TableAlpineWrapper() {
                 return this.sorts.hasOwnProperty(column);
             },
 
+
             triggerTableUpdate() {
-                // Use a small delay to ensure state is updated before triggering
                 this.$nextTick(() => {
-                    // Get the base URL from your resource slug
+                    const tableInner = document.getElementById('table-inner');
+                    if (tableInner) {
+                        htmx.trigger(tableInner, 'tableRefresh');
+                    }
+                });
+            },
+
+            triggerTableUpdateAlpine() {
+                this.$nextTick(() => {
                     const baseUrl = window.location.pathname;
                     const endpoint = baseUrl.endsWith('/') ? baseUrl + 'table/data' : baseUrl + '/table/data';
 
-                    // Direct HTMX request
                     htmx.ajax('GET', endpoint, {
-                        target: '#table-content',
+                        target: '#table-inner',  // Changed from #table-content
                         swap: 'innerHTML',
                         values: this.getURLParams()
                     });

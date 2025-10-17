@@ -62,6 +62,7 @@ func NewUserResource() UserResource {
 
 func UserResourceTable() *UserTable {
 	return Table("users").
+		Poll().
 		Driver(drivers.NewGormDriver[models.User](database.DB)).
 		Columns(
 			TextColumn("Name").

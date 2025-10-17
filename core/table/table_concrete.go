@@ -45,6 +45,7 @@ type TableConcrete[T any] struct {
 	ClickUrlStr             util.Resolvable[*context.TableRowContext[T], string]
 	BulkActionPositionStr   config.BulkActionsPosition
 	ActiveFilterPositionStr config.ActiveFilterPosition
+	PollMsInt               int
 }
 
 type Sort struct {
