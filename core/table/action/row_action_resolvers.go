@@ -50,7 +50,7 @@ func RegisterRowActions[T any]() {
 		resolvers.TableRowAction,
 		func(ctx *context.IDContext[T], v *RowActionConcrete[T]) (*RowActionInstance[T], error) {
 			panelPath := ctx.GetPanelPath()
-			model, err := driver.GetModelFromRequest[T](ctx.Request, v.Driver)
+			model, err := v.Driver.FindByID(ctx.IDs[0])
 			if err != nil {
 				logger.Assert("Could not bind model from request for Row Action")
 				return nil, err

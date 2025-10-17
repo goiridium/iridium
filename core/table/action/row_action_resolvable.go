@@ -72,6 +72,16 @@ func (br *RowActionResolvable[T]) RequiresConfirmationMessageFn(message func(ctx
 	return br
 }
 
+func (br *RowActionResolvable[T]) Disabled(disabled bool) *RowActionResolvable[T] {
+	util.SetFieldValue(&br.DisabledBool, disabled)
+	return br
+}
+
+func (br *RowActionResolvable[T]) DisabledFn(disabled func(ctx *context.TableRowActionContext[T]) bool) *RowActionResolvable[T] {
+	util.SetFieldValue(&br.DisabledBool, disabled)
+	return br
+}
+
 // Button
 
 func (br *RowActionResolvable[Context]) Label(label string) *RowActionResolvable[Context] {
