@@ -9,9 +9,9 @@ import (
 
 type RowActionConcrete[T any] struct {
 	actions.ActionConcrete
-	HiddenBool                  bool
-	RequiresConfirmation        bool
-	RequiresConfirmationMessage string
+	HiddenBool                     bool
+	RequiresConfirmationStr        bool
+	RequiresConfirmationMessageStr string
 }
 
 func (rac *RowActionConcrete[T]) Resolve(ctx *context.IDContext[T]) *RowActionInstance[T] {

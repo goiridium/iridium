@@ -161,7 +161,6 @@ func UserResourceTable() *UserTable {
 						{Key: "larry", Value: "Larry"},
 					},
 				)).
-				DefaultTab("joe").
 				GormQuery(func(query *gorm.DB, ctx context.FilterQueryContext) {
 					query.Where("name LIKE ?", "%"+ctx.Value+"%")
 
@@ -222,7 +221,7 @@ func UserResourceTable() *UserTable {
 				Style(config2.ButtonStyleGhost).
 				Icon(icons.Album).
 				HiddenFn(func(ctx *context.TableRowActionContext[models.User]) bool {
-					if ctx.Model.Name == "Jane" {
+					if "l" == "Jane" {
 						return true
 					}
 					return false
