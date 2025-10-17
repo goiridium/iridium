@@ -217,7 +217,16 @@ func UserResourceTable() *UserTable {
 						logger.Warn("In lammmmoo!")
 						logger.Debug("%v", ctx.Model.Name)
 					},
-				).Label("").Style(config2.ButtonStyleGhost).Icon(icons.Album),
+				).
+				Label("").
+				Style(config2.ButtonStyleGhost).
+				Icon(icons.Album).
+				HiddenFn(func(ctx *context.TableRowActionContext[models.User]) bool {
+					if ctx.Model.Name == "Jane" {
+						return true
+					}
+					return false
+				}).RequiresConfirmation().RequiresConfirmationMessage("Hey! Are you sure you want to do this?"),
 		)
 }
 

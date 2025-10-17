@@ -9,6 +9,7 @@ import (
 
 type RowActionConcrete[T any] struct {
 	actions.ActionConcrete
+	HiddenBool                  bool
 	RequiresConfirmation        bool
 	RequiresConfirmationMessage string
 }

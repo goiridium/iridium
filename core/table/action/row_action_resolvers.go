@@ -36,7 +36,10 @@ func RegisterRowActions[T any]() {
 		resolvers.TableRowAction,
 		func(ctx *context.TableRowActionContext[T], v *RowActionResolvable[T]) (*RowActionConcrete[T], error) {
 			return &RowActionConcrete[T]{
-				ActionConcrete: *v.ActionResolvable.Resolve(ctx),
+				ActionConcrete:              *v.ActionResolvable.Resolve(ctx),
+				HiddenBool:                  v.HiddenBool.Get(ctx),
+				RequiresConfirmation:        v.RequiresConfirmationBool.Get(ctx),
+				RequiresConfirmationMessage: v.RequiresConfirmationMessageStr.Get(ctx),
 			}, nil
 		},
 	)
