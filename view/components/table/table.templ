@@ -119,17 +119,24 @@ templ (c *Table[T]) ActiveFilters() {
 
 
 templ (c *Table[T]) TableContent() {
-	<div id="table-content" class={ c.getTableStyles() } x-init="clearRowIds();" x-data="{loading : false}">
-		<div class="flex-1 overflow-auto">
-			<table class="table table-fixed w-full">
-				@c.TableHeader()
-				@c.TableBody()
-			</table>
-			// TODO - placing here causes issues with clicking next rapidly... Not critical. x-cloak?
-            @c.BelowContent()
-		</div>
-	</div>
+    <div id="table-content"
+        class={ c.getTableStyles() }
+        x-data={fmt.Sprintf("pollTable(%d)", c.PollMs)}
+        @mouseenter="pausePolling"
+        @mouseleave="resumePolling"
+    >
+       <div id="table-inner"
+            class="flex-1 overflow-auto"
+            x-init="clearRowIds();">
+          <table class="table table-fixed w-full">
+             @c.TableHeader()
+             @c.TableBody()
+          </table>
+          @c.BelowContent()
+       </div>
+    </div>
 }
+
 
 templ (c *Table[T]) TableHeader() {
     <thead class="sticky top-0 z-10" style="background-color: var(--background);">
