@@ -8,6 +8,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/action/traits"
+	"github.com/iridiumgo/iridium/core/blocks"
 	"github.com/iridiumgo/iridium/core/blocks/config"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
@@ -19,7 +20,8 @@ type BulkActionResolvable[T any] struct {
 	*traits.Actionable
 	// TODO need to seperate button obj from action resolvable. It should be its own embeddeable since its resolved
 	// witha  different context than the action...
-	actions.ActionResolvable[*context.TableBulkActionContext[T]]
+	actions.ActionRouting[*context.TableBulkActionContext[T]]
+	ButtonObj                blocks.ButtonResolvable[*context.TableContext[T]]
 	HiddenBool               util.Resolvable[*context.TableContext[T], bool]
 	RequiresConfirmationBool util.Resolvable[*context.TableContext[T], bool]
 	ConfirmationMsgStr       util.Resolvable[*context.TableContext[T], string]
@@ -30,8 +32,9 @@ type BulkActionResolvable[T any] struct {
 
 func NewBulkActionResolvable[T any](name string) *BulkActionResolvable[T] {
 	bar := &BulkActionResolvable[T]{
-		Actionable:       traits.NewCarrier(),
-		ActionResolvable: *actions.NewActionResolvable[*context.TableBulkActionContext[T]](name),
+		Actionable:    traits.NewCarrier(),
+		ActionRouting: *actions.NewActionRouting[*context.TableBulkActionContext[T]](name),
+		ButtonObj:     *blocks.NewButtonResolvable[*context.TableContext[T]](name),
 	}
 	return bar
 }

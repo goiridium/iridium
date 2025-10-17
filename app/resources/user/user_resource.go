@@ -138,7 +138,9 @@ func UserResourceTable() *UserTable {
 				return fmt.Sprintf("/admin/users/%d/view", ctx.Model.ID)
 			},
 		).
-		BulkActions().
+		BulkActions(
+			action.NewBulkActionResolvable[models.User]("Hello"),
+		).
 		Filters(
 			filter.NewSwitchFilterConcrete[models.User]("hello").
 				Pinned().
