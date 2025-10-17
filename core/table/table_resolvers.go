@@ -21,7 +21,7 @@ func RegisterTableResolvers[T any]() {
 			return &TableConcrete[T]{
 				Slug:                    rt.Slug,
 				ColumnsMap:              rt.ResolveColumns(ctx),
-				BulkActionsArr:          rt.resolveBulkActions(ctx),
+				BulkActionsArr:          rt.ResolveBulkActions(ctx),
 				ActionsArr:              rt.ActionsArr,
 				SortArr:                 rt.Sort,
 				FiltersMap:              rt.FiltersMap,
@@ -159,14 +159,14 @@ func (rt *TableResolvable[T]) ResolveColumns(ctx *context.ColumnContext) *collec
 	return columns
 }
 
-func (rt *TableResolvable[T]) ResolveBulkActions(ctx *context.ColumnContext) *collections.OrderedMap[string, *action.BulkActionConcrete[T]] {
-	var actions = collections.NewOrderedMap[string, *action.BulkActionConcrete[T]]()
+func (rt *TableResolvable[T]) ResolveBulkActions(ctx *context.ColumnContext) []*action.BulkActionConcrete[T] {
+	var actions = make([]*action.BulkActionConcrete[T], len(rt.BulkActionsArr))
 	bulkActionCtx := &context.TableContext[T]{
 		Context:      ctx.Context,
 		TableRequest: ctx.TableRequest,
 	}
 	for _, a := range rt.BulkActionsArr {
-		actions.Set(a.GetName(), a.Resolve(bulkActionCtx))
+		actions = append(actions, a.Resolve(bulkActionCtx))
 	}
 	return actions
 }

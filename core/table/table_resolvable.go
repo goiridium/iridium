@@ -5,7 +5,6 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
-	"github.com/iridiumgo/iridium/core/action/actions"
 	action2 "github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
@@ -23,7 +22,7 @@ type TableResolvable[M any] struct {
 	*action2.Actionable
 	Slug                    string
 	ColumnsMap              *collections.OrderedMap[string, IColumnResolvable[M]]
-	BulkActionsArr          []*action.BulkActionResolvable[*context.TableContext[M]]
+	BulkActionsArr          []*action.BulkActionResolvable[M]
 	ActionsArr              []*action.RowActionResolvable[M]
 	Sort                    []Sort
 	FiltersMap              *collections.OrderedMap[string, filter.ITableFilter[M]]
@@ -45,7 +44,7 @@ func NewTable[M any](slug string) *TableResolvable[M] {
 		Actionable:              action2.NewCarrier(),
 		Slug:                    slug,
 		ColumnsMap:              collections.NewOrderedMap[string, IColumnResolvable[M]](),
-		BulkActionsArr:          make([]*action.BulkActionResolvable[*context.TableContext[M]], 0),
+		BulkActionsArr:          make([]*action.BulkActionResolvable[M], 0),
 		ActionsArr:              make([]*action.RowActionResolvable[M], 0),
 		FiltersMap:              collections.NewOrderedMap[string, filter.ITableFilter[M]](),
 		Sort:                    make([]Sort, 0),
@@ -68,7 +67,7 @@ func (rt *TableResolvable[M]) Columns(columns ...IColumnResolvable[M]) *TableRes
 	return rt
 }
 
-func (rt *TableResolvable[M]) BulkActions(actions ...*action.BulkActionResolvable[*context.TableContext[M]]) *TableResolvable[M] {
+func (rt *TableResolvable[M]) BulkActions(actions ...*action.BulkActionResolvable[M]) *TableResolvable[M] {
 	for _, a := range actions {
 		if rt.ModelDriver == nil {
 			logger.Assert("CAN NOT SET ACTIONS WITHOUT DRIVER")
@@ -174,7 +173,7 @@ func (rt *TableResolvable[M]) GetColumns() *collections.OrderedMap[string, IColu
 	return rt.ColumnsMap
 }
 
-func (rt *TableResolvable[T]) GetBulkActions() []*action.BulkActionResolvable[*context.TableContext[T]] {
+func (rt *TableResolvable[T]) GetBulkActions() []*action.BulkActionResolvable[T] {
 	return rt.BulkActionsArr
 }
 
