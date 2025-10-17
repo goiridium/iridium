@@ -132,6 +132,48 @@ func (d *GormDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []d
 	return queryResult, nil
 }
 
+func (d *GormDriver[T]) GetModelId(model *T) (string, error) {
+	// Get reflection value of the model
+	modelValue := reflect.ValueOf(model)
+
+	// Handle pointer types
+	if modelValue.Kind() == reflect.Ptr {
+		if modelValue.IsNil() {
+			return "", fmt.Errorf("model is nil")
+		}
+		modelValue = modelValue.Elem()
+	}
+
+	// Get the ID field
+	// TODO - gorm can specify IDs directly... Not just by name
+	idField := modelValue.FieldByNameFunc(func(s string) bool {
+		return strings.EqualFold(s, "ID")
+	})
+	if !idField.IsValid() {
+		return "", fmt.Errorf("ID field not found")
+	}
+
+	if !idField.CanInterface() {
+		return "", fmt.Errorf("cannot access ID field")
+	}
+
+	// Convert ID to string based on its type
+	switch id := idField.Interface().(type) {
+	case uint:
+		return strconv.FormatUint(uint64(id), 10), nil
+	case uint64:
+		return strconv.FormatUint(id, 10), nil
+	case int64:
+		return strconv.FormatInt(id, 10), nil
+	case int:
+		return strconv.Itoa(id), nil
+	case string:
+		return id, nil
+	default:
+		// Fallback to fmt.Sprintf for other types
+		return fmt.Sprintf("%v", id), nil
+	}
+}
 func (d *GormDriver[T]) FindByID(id string) (*T, error) {
 	// _, err := strconv.Atoi(id)
 	// if err == nil {

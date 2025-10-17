@@ -22,7 +22,7 @@ func RegisterTableResolvers[T any]() {
 				Slug:       rt.Slug,
 				ColumnsMap: rt.ResolveColumns(ctx),
 				// BulkActionsArr:     rt.resolveBulkActions(ctx).Values(),
-				ActionsArr:              rt.resolveActions(ctx).Values(),
+				ActionsArr:              rt.ActionsArr,
 				SortArr:                 rt.Sort,
 				FiltersMap:              rt.FiltersMap,
 				PaginationOptions:       rt.PaginationOptions,
@@ -69,7 +69,7 @@ func RegisterTableResolvers[T any]() {
 			var rowInstances = make([]TableRowInstance[T], 0)
 			for _, rowResult := range data.Rows {
 				var columnInstances []column.IColumnInstance[T]
-				var actionInstances []*action.RowActionInstance[T]
+				var concreteActions []*action.RowActionConcrete[T]
 
 				// Resolve Columns
 				for i, cellData := range rowResult.Data {
@@ -85,13 +85,12 @@ func RegisterTableResolvers[T any]() {
 				}
 
 				// Resolve Actions - Need to provide the row ID to resolve each action's instance.
-				concreteActions := concreteTable.ActionsArr
-				for _, action := range concreteActions {
-					idContext := &context.IDContext[T]{
-						Context: ctx.Context,
-						IDs:     []string{rowResult.ID},
+				for _, action := range concreteTable.ActionsArr {
+					tableRowActionContext := &context.TableRowActionContext[T]{
+						Context: context.NewContext(ctx.Request, ctx.Writer),
+						Model:   &rowResult.Model,
 					}
-					actionInstances = append(actionInstances, action.Resolve(idContext))
+					concreteActions = append(concreteActions, action.Resolve(tableRowActionContext))
 
 				}
 
@@ -105,7 +104,7 @@ func RegisterTableResolvers[T any]() {
 				tr := TableRowInstance[T]{
 					ID:                      rowResult.ID,
 					Columns:                 columnInstances,
-					Actions:                 actionInstances,
+					Actions:                 concreteActions,
 					IsSelectable:            concreteTable.HasABulkAction(),
 					ClickUrl:                concreteTable.ClickUrlStr.Get(rowContext),
 					IsInfiniteTrigger:       concreteTable.InfiniteScrollBool == true && rowResult.ID == data.Rows[len(data.Rows)-1].ID,
