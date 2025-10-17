@@ -19,11 +19,12 @@ import (
 type RowActionResolvable[T any] struct {
 	*traits.Actionable
 	actions.ActionResolvable[*context.TableRowActionContext[T]]
-	HiddenBool                     util.Resolvable[*context.TableRowActionContext[T], bool]
-	RequiresConfirmationBool       util.Resolvable[*context.TableRowActionContext[T], bool]
-	RequiresConfirmationMessageStr util.Resolvable[*context.TableRowActionContext[T], string]
-	DisabledBool                   util.Resolvable[*context.TableRowActionContext[T], bool]
-	Driver                         driver.IDriver[T]
+	HiddenBool               util.Resolvable[*context.TableRowActionContext[T], bool]
+	RequiresConfirmationBool util.Resolvable[*context.TableRowActionContext[T], bool]
+	ConfirmationMsgStr       util.Resolvable[*context.TableRowActionContext[T], string]
+	ConfirmationTitleStr     util.Resolvable[*context.TableRowActionContext[T], string]
+	DisabledBool             util.Resolvable[*context.TableRowActionContext[T], bool]
+	Driver                   driver.IDriver[T]
 }
 
 func NewRowActionResolvable[T any](name string) *RowActionResolvable[T] {
@@ -62,13 +63,23 @@ func (br *RowActionResolvable[T]) RequiresConfirmationFn(requiresConfirmation fu
 	return br
 }
 
-func (br *RowActionResolvable[T]) RequiresConfirmationMessage(message string) *RowActionResolvable[T] {
-	util.SetFieldValue(&br.RequiresConfirmationMessageStr, message)
+func (br *RowActionResolvable[T]) ConfirmationMessage(message string) *RowActionResolvable[T] {
+	util.SetFieldValue(&br.ConfirmationMsgStr, message)
 	return br
 }
 
-func (br *RowActionResolvable[T]) RequiresConfirmationMessageFn(message func(ctx *context.TableRowActionContext[T]) string) *RowActionResolvable[T] {
-	util.SetFieldValue(&br.RequiresConfirmationMessageStr, message)
+func (br *RowActionResolvable[T]) ConfirmationMessageFn(message func(ctx *context.TableRowActionContext[T]) string) *RowActionResolvable[T] {
+	util.SetFieldValue(&br.ConfirmationMsgStr, message)
+	return br
+}
+
+func (br *RowActionResolvable[T]) ConfirmationTitle(title string) *RowActionResolvable[T] {
+	util.SetFieldValue(&br.ConfirmationTitleStr, title)
+	return br
+}
+
+func (br *RowActionResolvable[T]) ConfirmationTitleFn(title func(ctx *context.TableRowActionContext[T]) string) *RowActionResolvable[T] {
+	util.SetFieldValue(&br.ConfirmationTitleStr, title)
 	return br
 }
 
