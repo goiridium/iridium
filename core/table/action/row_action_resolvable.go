@@ -83,16 +83,6 @@ func (br *RowActionResolvable[T]) ConfirmationTitleFn(title func(ctx *context.Ta
 	return br
 }
 
-func (br *RowActionResolvable[T]) Disabled() *RowActionResolvable[T] {
-	util.SetFieldValue(&br.ButtonObj.DisabledBool, true)
-	return br
-}
-
-func (br *RowActionResolvable[T]) DisabledFn(disabled func(ctx *context.TableRowActionContext[T]) bool) *RowActionResolvable[T] {
-	util.SetFieldValue(&br.ButtonObj.DisabledBool, disabled)
-	return br
-}
-
 // Button
 
 func (br *RowActionResolvable[Context]) Label(label string) *RowActionResolvable[Context] {
@@ -132,6 +122,16 @@ func (br *RowActionResolvable[Context]) Size(size config.ButtonSize) *RowActionR
 
 func (br *RowActionResolvable[Context]) SizeFn(size func(ctx Context) config.ButtonSize) *RowActionResolvable[Context] {
 	util.SetFieldValue(&br.ButtonObj.SizeStr, size)
+	return br
+}
+
+func (br *RowActionResolvable[T]) Disabled() *RowActionResolvable[T] {
+	util.SetFieldValue(&br.ButtonObj.DisabledBool, true)
+	return br
+}
+
+func (br *RowActionResolvable[T]) DisabledFn(disabled func(ctx *context.TableRowActionContext[T]) bool) *RowActionResolvable[T] {
+	util.SetFieldValue(&br.ButtonObj.DisabledBool, disabled)
 	return br
 }
 

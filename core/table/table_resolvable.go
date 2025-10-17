@@ -23,7 +23,7 @@ type TableResolvable[M any] struct {
 	*action2.Actionable
 	Slug                    string
 	ColumnsMap              *collections.OrderedMap[string, IColumnResolvable[M]]
-	BulkActionsArr          []actions.IActionResolvable[*context.RecordActionContext[M]]
+	BulkActionsArr          []*action.BulkActionResolvable[*context.TableContext[M]]
 	ActionsArr              []*action.RowActionResolvable[M]
 	Sort                    []Sort
 	FiltersMap              *collections.OrderedMap[string, filter.ITableFilter[M]]
@@ -45,7 +45,7 @@ func NewTable[M any](slug string) *TableResolvable[M] {
 		Actionable:              action2.NewCarrier(),
 		Slug:                    slug,
 		ColumnsMap:              collections.NewOrderedMap[string, IColumnResolvable[M]](),
-		BulkActionsArr:          make([]actions.IActionResolvable[*context.RecordActionContext[M]], 0),
+		BulkActionsArr:          make([]*action.BulkActionResolvable[*context.TableContext[M]], 0),
 		ActionsArr:              make([]*action.RowActionResolvable[M], 0),
 		FiltersMap:              collections.NewOrderedMap[string, filter.ITableFilter[M]](),
 		Sort:                    make([]Sort, 0),
@@ -68,9 +68,13 @@ func (rt *TableResolvable[M]) Columns(columns ...IColumnResolvable[M]) *TableRes
 	return rt
 }
 
-func (rt *TableResolvable[M]) BulkActions(actions ...actions.IActionResolvable[*context.RecordActionContext[M]]) *TableResolvable[M] {
+func (rt *TableResolvable[M]) BulkActions(actions ...*action.BulkActionResolvable[*context.TableContext[M]]) *TableResolvable[M] {
 	for _, a := range actions {
-		a.ISetSlug(rt.Slug + "/table/bulk-action/" + a.GetSlug())
+		if rt.ModelDriver == nil {
+			logger.Assert("CAN NOT SET ACTIONS WITHOUT DRIVER")
+		}
+		a.SetDriver(rt.ModelDriver)
+		rt.Actionable.SubActionable(rt.Slug, a.Actionable)
 	}
 	rt.BulkActionsArr = actions
 	return rt
@@ -170,7 +174,7 @@ func (rt *TableResolvable[M]) GetColumns() *collections.OrderedMap[string, IColu
 	return rt.ColumnsMap
 }
 
-func (rt *TableResolvable[T]) GetBulkActions() []actions.IActionResolvable[*context.RecordActionContext[T]] {
+func (rt *TableResolvable[T]) GetBulkActions() []*action.BulkActionResolvable[*context.TableContext[T]] {
 	return rt.BulkActionsArr
 }
 
