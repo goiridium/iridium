@@ -2,7 +2,7 @@ package attributes
 
 func BulkActionAttributes(postPath string) map[string]any {
 	return map[string]any{
-		"hx-post":     "/admin/whatever",
+		"hx-post":     postPath,
 		"hx-target":   "#table-content",
 		"hx-trigger":  "click",
 		"hx-swap":     "innerHTML",
