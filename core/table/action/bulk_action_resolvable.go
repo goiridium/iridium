@@ -46,42 +46,42 @@ func (rar *BulkActionResolvable[T]) SetDriver(driver driver.IDriver[T]) *BulkAct
 
 // Button
 
-func (br *BulkActionResolvable[Context]) Label(label string) *BulkActionResolvable[Context] {
+func (br *BulkActionResolvable[T]) Label(label string) *BulkActionResolvable[T] {
 	util.SetFieldValue(&br.ButtonObj.LabelStr, label)
 	return br
 }
 
-func (br *BulkActionResolvable[Context]) LabelFn(label func(ctx Context) string) *BulkActionResolvable[Context] {
+func (br *BulkActionResolvable[T]) LabelFn(label func(ctx *context.TableContext[T]) string) *BulkActionResolvable[T] {
 	util.SetFieldValue(&br.ButtonObj.LabelStr, label)
 	return br
 }
 
-func (br *BulkActionResolvable[Context]) Icon(icon *icon.Icon) *BulkActionResolvable[Context] {
+func (br *BulkActionResolvable[T]) Icon(icon *icon.Icon) *BulkActionResolvable[T] {
 	util.SetFieldValue(&br.ButtonObj.IconObj, icon)
 	return br
 }
 
-func (br *BulkActionResolvable[Context]) IconFn(icon func(ctx Context) *icon.Icon) *BulkActionResolvable[Context] {
+func (br *BulkActionResolvable[T]) IconFn(icon func(ctx *context.TableContext[T]) *icon.Icon) *BulkActionResolvable[T] {
 	util.SetFieldValue(&br.ButtonObj.IconObj, icon)
 	return br
 }
 
-func (br *BulkActionResolvable[Context]) Style(style config.ButtonStyle) *BulkActionResolvable[Context] {
+func (br *BulkActionResolvable[T]) Style(style config.ButtonStyle) *BulkActionResolvable[T] {
 	util.SetFieldValue(&br.ButtonObj.StyleStr, style)
 	return br
 }
 
-func (br *BulkActionResolvable[Context]) StyleFn(style func(ctx Context) config.ButtonStyle) *BulkActionResolvable[Context] {
+func (br *BulkActionResolvable[T]) StyleFn(style func(ctx *context.TableContext[T]) config.ButtonStyle) *BulkActionResolvable[T] {
 	util.SetFieldValue(&br.ButtonObj.StyleStr, style)
 	return br
 }
 
-func (br *BulkActionResolvable[Context]) Size(size config.ButtonSize) *BulkActionResolvable[Context] {
+func (br *BulkActionResolvable[T]) Size(size config.ButtonSize) *BulkActionResolvable[T] {
 	util.SetFieldValue(&br.ButtonObj.SizeStr, size)
 	return br
 }
 
-func (br *BulkActionResolvable[Context]) SizeFn(size func(ctx Context) config.ButtonSize) *BulkActionResolvable[Context] {
+func (br *BulkActionResolvable[T]) SizeFn(size func(ctx *context.TableContext[T]) config.ButtonSize) *BulkActionResolvable[T] {
 	util.SetFieldValue(&br.ButtonObj.SizeStr, size)
 	return br
 }
@@ -93,6 +93,16 @@ func (br *BulkActionResolvable[T]) Disabled() *BulkActionResolvable[T] {
 
 func (br *BulkActionResolvable[T]) DisabledFn(disabled func(ctx *context.TableContext[T]) bool) *BulkActionResolvable[T] {
 	util.SetFieldValue(&br.ButtonObj.DisabledBool, disabled)
+	return br
+}
+
+func (br *BulkActionResolvable[T]) Hidden() *BulkActionResolvable[T] {
+	util.SetFieldValue(&br.HiddenBool, true)
+	return br
+}
+
+func (br *BulkActionResolvable[T]) HiddenFn(hidden func(ctx *context.TableContext[T]) bool) *BulkActionResolvable[T] {
+	util.SetFieldValue(&br.HiddenBool, hidden)
 	return br
 }
 
@@ -116,10 +126,15 @@ func (rar *BulkActionResolvable[T]) Callback(fn func(ctx *context.TableBulkActio
 						logger.Assert("Driver not set for Row Action")
 						return nil, nil
 					}
+					err := r.ParseForm()
+					if err != nil {
+						return nil, err
+					}
 					ids := r.Form["ids"]
 					//model, err := driver.GetModelFromRequest[T](r, v.Driver)
-					var models []T = make([]T, 0)
+					var models = make([]T, 0)
 					for _, id := range ids {
+						logger.Debug("ID: " + id)
 						model, err := v.Driver.FindByID(id)
 						if err != nil {
 							logger.Assert("Could not bind model from request for Row Action")
