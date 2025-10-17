@@ -60,7 +60,7 @@ func RegisterUserType[T any]() {
 
 			// Blocks
 			blocks.RegisterButtonResolvers[T]()
-			
+
 			// Table
 			table3.RegisterTableResolvers[T]()
 			column.RegisterColumnCellResolvers[T]()
@@ -75,6 +75,7 @@ func RegisterUserType[T any]() {
 
 			// Actions
 			action2.RegisterRowActions[T]()
+			action2.RegisterBulkActionResolvers[T]()
 
 			// Other
 			field.RegisterBaseFormFieldLayoutResolvers[T]()

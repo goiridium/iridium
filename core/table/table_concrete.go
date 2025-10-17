@@ -35,7 +35,7 @@ type ITable[T any] interface {
 type TableConcrete[T any] struct {
 	Slug                    string
 	ColumnsMap              *collections.OrderedMap[string, column.IColumnConcrete[T]]
-	BulkActionsArr          []actions.IActionConcrete
+	BulkActionsArr          []*action.BulkActionConcrete[T]
 	ActionsArr              []*action.RowActionResolvable[T]
 	SortArr                 []Sort
 	FiltersMap              *collections.OrderedMap[string, filter.ITableFilter[T]]
@@ -61,7 +61,7 @@ type PaginationOptions struct {
 func NewConcreteTable[T any](schema ...column.IColumnConcrete[T]) *TableConcrete[T] {
 	bt := &TableConcrete[T]{
 		ColumnsMap:              collections.NewOrderedMap[string, column.IColumnConcrete[T]](),
-		BulkActionsArr:          make([]actions.IActionConcrete, 0),
+		BulkActionsArr:          make([]*action.BulkActionConcrete[T], 0),
 		ActionsArr:              make([]*action.RowActionResolvable[T], 0),
 		FiltersMap:              collections.NewOrderedMap[string, filter.ITableFilter[T]](),
 		SortArr:                 make([]Sort, 0),
@@ -87,11 +87,11 @@ func (t *TableConcrete[T]) SetColumns(schema ...column.IColumnConcrete[T]) *Tabl
 	return t
 }
 
-func (t *TableConcrete[T]) GetBulkActions() []actions.IActionConcrete {
+func (t *TableConcrete[T]) GetBulkActions() []*action.BulkActionConcrete[T] {
 	return t.BulkActionsArr
 }
 
-func (t *TableConcrete[T]) SetBulkActions(actions ...actions.IActionConcrete) *TableConcrete[T] {
+func (t *TableConcrete[T]) SetBulkActions(actions ...*action.BulkActionConcrete[T]) *TableConcrete[T] {
 	t.BulkActionsArr = actions
 	return t
 }

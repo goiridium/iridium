@@ -49,4 +49,9 @@ func tableViews() {
 			return blocks.NewButton(&u.ButtonObj).Component(), nil
 		},
 	)
+	bootstrap.RegisterNamedView(
+		views.TableBulkAction, func(u *action.BulkActionConcrete[models.User]) (templ.Component, error) {
+			return blocks.NewButton(&u.ButtonObj).Component(), nil
+		},
+	)
 }

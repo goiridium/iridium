@@ -19,9 +19,9 @@ func RegisterTableResolvers[T any]() {
 	bootstrap.RegisterContextResolver[*TableResolvable[T], *TableConcrete[T], *context.ColumnContext](
 		resolvers.TableResolver, func(ctx *context.ColumnContext, rt *TableResolvable[T]) (*TableConcrete[T], error) {
 			return &TableConcrete[T]{
-				Slug:       rt.Slug,
-				ColumnsMap: rt.ResolveColumns(ctx),
-				// BulkActionsArr:     rt.resolveBulkActions(ctx).Values(),
+				Slug:                    rt.Slug,
+				ColumnsMap:              rt.ResolveColumns(ctx),
+				BulkActionsArr:          rt.resolveBulkActions(ctx),
 				ActionsArr:              rt.ActionsArr,
 				SortArr:                 rt.Sort,
 				FiltersMap:              rt.FiltersMap,
@@ -157,4 +157,16 @@ func (rt *TableResolvable[T]) ResolveColumns(ctx *context.ColumnContext) *collec
 		columns.Set(pair.Key, pair.Value.Resolve(ctx))
 	}
 	return columns
+}
+
+func (rt *TableResolvable[T]) ResolveBulkActions(ctx *context.ColumnContext) *collections.OrderedMap[string, *action.BulkActionConcrete[T]] {
+	var actions = collections.NewOrderedMap[string, *action.BulkActionConcrete[T]]()
+	bulkActionCtx := &context.TableContext[T]{
+		Context:      ctx.Context,
+		TableRequest: ctx.TableRequest,
+	}
+	for _, a := range rt.BulkActionsArr {
+		actions.Set(a.GetName(), a.Resolve(bulkActionCtx))
+	}
+	return actions
 }

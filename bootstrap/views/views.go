@@ -21,10 +21,13 @@ const (
 	TableViewBase   = "table::view:base"
 	TableViewData   = "table::view:data"
 	TableViewRow    = "table::view:row"
-	TableRowAction  = "table::view:row:action"
 	TableRow        = "table::view:row"
 	TablePagination = "table::view:pagination"
 	TableFooter     = "table::view:footer"
+
+	// Table Acitons
+	TableRowAction  = "table::view:row:action"
+	TableBulkAction = "table::view:bulk:action"
 
 	// Table Filters
 	TableSwitchFilter = "table::view:filter:switch"

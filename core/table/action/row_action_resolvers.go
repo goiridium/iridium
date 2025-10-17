@@ -55,35 +55,4 @@ func RegisterRowActions[T any]() {
 			return rac, nil
 		},
 	)
-
-	//// Concrete -> Instance
-	//bootstrap.RegisterContextResolver[*RowActionConcrete[T], *RowActionInstance[T], *context.IDContext[T]](
-	//	resolvers.TableRowAction,
-	//	func(ctx *context.IDContext[T], v *RowActionConcrete[T]) (*RowActionInstance[T], error) {
-	//		panelPath := ctx.GetPanelPath()
-	//		model, err := v.Driver.FindByID(ctx.IDs[0])
-	//		if err != nil {
-	//			logger.Assert("Could not bind model from request for Row Action")
-	//			return nil, err
-	//		}
-	//		tableRowActionContext := &context.TableRowActionContext[T]{
-	//			Context: context.NewContext(ctx.Request, ctx.Writer),
-	//			Model:   model,
-	//		}
-	//		att := attributes.ActionAttributes(
-	//			v.GetPostPath(ctx.IDs...), v.RequiresConfirmationBool.Get(tableRowActionContext), v.ConfirmationMsgStr.Get(tableRowActionContext), panelPath,
-	//		)
-	//		v.ButtonObj.AttributeMap = att
-	//
-	//		return &RowActionInstance[T]{
-	//			RowActionConcrete:              *v,
-	//			HiddenBool:                     v.HiddenBool.Get(tableRowActionContext),
-	//			RequiresConfirmationBool:       v.RequiresConfirmationBool.Get(tableRowActionContext),
-	//			ConfirmationMsgStr: v.ConfirmationMsgStr.Get(tableRowActionContext),
-	//			AttributesMap:                  att,
-	//		}, nil
-	//	},
-	//)
-	////
-
 }

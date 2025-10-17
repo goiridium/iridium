@@ -72,17 +72,17 @@ templ (c *Table[T]) TopBar() {
 
         <!-- Bulk ActionsArr Row -->
         if c.BulkActionPositionStr.String() == "header" {
-            @c.BulkActions()
+            @c.BulkActionSection()
         }
     </div>
 }
 
-templ (c *Table[T]) BulkActions() {
+templ (c *Table[T]) BulkActionSection() {
      if c.HasBulkActions() {
         <div class="flex items-center gap-2 px-4 py-2 border-b" x-show="selectedRows.length > 0">
-            //for _, action := range c.BulkActions {
-                //@action.Component()
-            //}
+            for _, action := range c.BulkActions {
+                @action.Component()
+            }
         </div>
     }
 }
@@ -266,7 +266,7 @@ templ (c *Table[T]) BelowContent() {
         @c.ActiveFilters()
     }
     if c.BulkActionPositionStr.String() == "footer" {
-        @c.BulkActions()
+        @c.BulkActionSection()
     }
     if c.IsInfinitelyScrolling == false {
         @c.TableFooter.Component()
