@@ -45,7 +45,7 @@ func tableViews() {
 		},
 	)
 	bootstrap.RegisterNamedView(
-		views.TableRowAction, func(u *action.RowActionInstance[models.User]) (templ.Component, error) {
+		views.TableRowAction, func(u *action.RowActionConcrete[models.User]) (templ.Component, error) {
 			return blocks.NewButton(&u.ButtonObj).Component(), nil
 		},
 	)

@@ -36,7 +36,7 @@ type TableConcrete[T any] struct {
 	Slug                    string
 	ColumnsMap              *collections.OrderedMap[string, column.IColumnConcrete[T]]
 	BulkActionsArr          []actions.IActionConcrete
-	ActionsArr              []*action.RowActionConcrete[T]
+	ActionsArr              []*action.RowActionResolvable[T]
 	SortArr                 []Sort
 	FiltersMap              *collections.OrderedMap[string, filter.ITableFilter[T]]
 	PaginationOptions       PaginationOptions
@@ -62,7 +62,7 @@ func NewConcreteTable[T any](schema ...column.IColumnConcrete[T]) *TableConcrete
 	bt := &TableConcrete[T]{
 		ColumnsMap:              collections.NewOrderedMap[string, column.IColumnConcrete[T]](),
 		BulkActionsArr:          make([]actions.IActionConcrete, 0),
-		ActionsArr:              make([]*action.RowActionConcrete[T], 0),
+		ActionsArr:              make([]*action.RowActionResolvable[T], 0),
 		FiltersMap:              collections.NewOrderedMap[string, filter.ITableFilter[T]](),
 		SortArr:                 make([]Sort, 0),
 		BulkActionPositionStr:   config.BulkActionsHeader,
@@ -150,7 +150,7 @@ func (t *TableConcrete[T]) HasOneSearchableField() bool {
 	return false
 }
 
-func (t *TableConcrete[T]) GetActions() []*action.RowActionConcrete[T] {
+func (t *TableConcrete[T]) GetActions() []*action.RowActionResolvable[T] {
 	return t.ActionsArr
 }
 
