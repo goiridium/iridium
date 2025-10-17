@@ -11,14 +11,16 @@ import (
 func RegisterBulkActionResolvers[T any]() {
 	// Register base action resolver for bulk action context.
 	actions.RegisterActionResolver[*context.TableContext[T]]()
+	actions.RegisterActionResolver[*context.TableBulkActionContext[T]]()
 
 	// Resolvable -> Concrete
 	bootstrap.RegisterContextResolver[*BulkActionResolvable[T], *BulkActionConcrete[T], *context.TableContext[T]](
 		resolvers.BulkActionResolver,
 		func(ctx *context.TableContext[T], v *BulkActionResolvable[T]) (*BulkActionConcrete[T], error) {
 			bac := &BulkActionConcrete[T]{
-				ActionConcrete: *v.ActionResolvable.Resolve(ctx),
-				HiddenBool:     v.HiddenBool.Get(ctx),
+				ActionRoute: v.ActionRoute,
+				ButtonObj:   *v.ButtonObj.ResolveToConcrete(ctx),
+				HiddenBool:  v.HiddenBool.Get(ctx),
 			}
 			bac.ButtonObj.AttributeMap = attributes.BulkActionAttributes(v.GetPostPath(""))
 			return bac, nil

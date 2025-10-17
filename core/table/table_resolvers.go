@@ -114,6 +114,7 @@ func RegisterTableResolvers[T any]() {
 				rowInstances = append(rowInstances, tr)
 			}
 
+			logger.Debug("Resolved TableInstance %s", len(concreteTable.BulkActionsArr))
 			return TableInstance[T]{
 				Columns:                 concreteTable.ColumnsMap.Values(),
 				BulkActions:             concreteTable.BulkActionsArr,
@@ -160,7 +161,7 @@ func (rt *TableResolvable[T]) ResolveColumns(ctx *context.ColumnContext) *collec
 }
 
 func (rt *TableResolvable[T]) ResolveBulkActions(ctx *context.ColumnContext) []*action.BulkActionConcrete[T] {
-	var actions = make([]*action.BulkActionConcrete[T], len(rt.BulkActionsArr))
+	var actions = make([]*action.BulkActionConcrete[T], 0)
 	bulkActionCtx := &context.TableContext[T]{
 		Context:      ctx.Context,
 		TableRequest: ctx.TableRequest,
