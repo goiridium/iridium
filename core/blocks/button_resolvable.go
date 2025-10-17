@@ -19,12 +19,13 @@ import (
 // Either set it hard, or make it dynamic.
 
 type ButtonResolvable[Context context.CustomContext] struct {
-	NameStr    string
-	LabelStr   util.Resolvable[Context, string]
-	IconObj    util.Resolvable[Context, *icon.Icon]
-	StyleStr   util.Resolvable[Context, config.ButtonStyle]
-	SizeStr    util.Resolvable[Context, config.ButtonSize]
-	Attributes util.Resolvable[Context, map[string]any]
+	NameStr      string
+	LabelStr     util.Resolvable[Context, string]
+	IconObj      util.Resolvable[Context, *icon.Icon]
+	StyleStr     util.Resolvable[Context, config.ButtonStyle]
+	SizeStr      util.Resolvable[Context, config.ButtonSize]
+	DisabledBool util.Resolvable[Context, bool]
+	Attributes   util.Resolvable[Context, map[string]any]
 }
 
 func NewButtonResolvable[Context context.CustomContext](name string) *ButtonResolvable[Context] {
@@ -55,6 +56,36 @@ func (br *ButtonResolvable[Context]) IconFn(icon func(ctx Context) *icon.Icon) *
 	return br
 }
 
+func (br *ButtonResolvable[Context]) Style(style config.ButtonStyle) *ButtonResolvable[Context] {
+	util.SetFieldValue(&br.StyleStr, style)
+	return br
+}
+
+func (br *ButtonResolvable[Context]) StyleFn(style func(ctx Context) config.ButtonStyle) *ButtonResolvable[Context] {
+	util.SetFieldValue(&br.StyleStr, style)
+	return br
+}
+
+func (br *ButtonResolvable[Context]) Size(size config.ButtonSize) *ButtonResolvable[Context] {
+	util.SetFieldValue(&br.SizeStr, size)
+	return br
+}
+
+func (br *ButtonResolvable[Context]) SizeFn(size func(ctx Context) config.ButtonSize) *ButtonResolvable[Context] {
+	util.SetFieldValue(&br.SizeStr, size)
+	return br
+}
+
+func (br *ButtonResolvable[Context]) Disabled(disabled bool) *ButtonResolvable[Context] {
+	util.SetFieldValue(&br.DisabledBool, disabled)
+	return br
+}
+
+func (br *ButtonResolvable[Context]) DisabledFn(disabled func(ctx Context) bool) *ButtonResolvable[Context] {
+	util.SetFieldValue(&br.DisabledBool, disabled)
+	return br
+}
+
 func (br *ButtonResolvable[Context]) ResolveToConcrete(ctx Context) *ButtonConcrete {
 	return &ButtonConcrete{
 		NameStr:      br.NameStr,
@@ -62,6 +93,7 @@ func (br *ButtonResolvable[Context]) ResolveToConcrete(ctx Context) *ButtonConcr
 		StyleStr:     br.StyleStr.Get(ctx),
 		SizeStr:      br.SizeStr.Get(ctx),
 		IconObj:      br.IconObj.Get(ctx),
+		DisabledBool: br.DisabledBool.Get(ctx),
 		AttributeMap: br.Attributes.Get(ctx),
 	}
 }

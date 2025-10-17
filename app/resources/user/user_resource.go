@@ -217,6 +217,7 @@ func UserResourceTable() *UserTable {
 						logger.Debug("%v", ctx.Model.Name)
 					},
 				).
+				Disabled().
 				Label("").
 				Style(config2.ButtonStyleGhost).
 				Icon(icons.Album).
