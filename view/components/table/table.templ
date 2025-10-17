@@ -17,7 +17,7 @@ func NewTable[T any](u table.TableInstance[T]) *Table[T] {
 
 
 templ (c *Table[T]) Component() {
-    @TableAlpineWrapper() {
+    @TableAlpineWrapper(c.PollMs) {
         @c.PinnedFilters()
         <div class="table-container">
             @c.TopBar()
@@ -121,9 +121,9 @@ templ (c *Table[T]) ActiveFilters() {
 templ (c *Table[T]) TableContent() {
     <div id="table-content"
         class={ c.getTableStyles() }
-        x-data={fmt.Sprintf("pollTable(%d)", c.PollMs)}
-        @mouseenter="pausePolling"
-        @mouseleave="resumePolling"
+        x-on:mouseenter="stopPolling()"
+        x-on:mouseleave="startPolling()"
+        x-data="{loading:false}"
     >
        <div id="table-inner"
             class="flex-1 overflow-auto"
