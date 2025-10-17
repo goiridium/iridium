@@ -171,36 +171,6 @@ func UserResourceTable() *UserTable {
 				GormQuery(func(query *gorm.DB, ctx context.FilterQueryContext) {
 					query.Where("created_at >= ?", ctx.Value)
 				}),
-			// filter.NewUniversalFilter[models.User]("email").
-			// 	GormQuery(
-			// 		func(query *gorm.DB, ctx context.FilterQueryContext) {
-			// 			query.Where("email LIKE ?", "%"+ctx.Value+"%")
-			// 		},
-			// 	).
-			// 	ArrayQuery(
-			// 		func(data []models.User, ctx context.FilterQueryContext) []models.User {
-			// 			var filtered []models.User
-			// 			for _, user := range data {
-			// 				if strings.Contains(strings.ToLower(user.Email), strings.ToLower(ctx.Value)) {
-			// 					filtered = append(filtered, user)
-			// 				}
-			// 			}
-			// 			return filtered
-			// 		},
-			// 	).
-			// 	ApiQuery(
-			// 		func(params map[string]string, ctx context.FilterQueryContext) {
-			// 			params["email_filter"] = ctx.Value
-			// 		},
-			// 	).
-			// 	Pinned(),
-			// TabFilter("hello").
-			// 	AboveTable().
-			// 	Query(
-			// 		func(query *gorm.DB, ctx filter.FilterQueryContext) {
-			// 			query.Where("name LIKE ?", "%"+ctx.Value+"%")
-			// 		},
-			// 	),
 		).
 		Actions(
 			action.NewRowActionResolvable[models.User]("aaa").

@@ -1,5 +1,8 @@
 package context
 
-type TableFieldContext[M any] struct {
-	// TODO
+import "github.com/iridiumgo/iridium/network/request"
+
+type TableContext[M any] struct {
+	Context
+	TableRequest request.TableRequest
 }
