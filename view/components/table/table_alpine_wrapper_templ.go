@@ -8,7 +8,9 @@ package table
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-func TableAlpineWrapper() templ.Component {
+import "fmt"
+
+func TableAlpineWrapper(polling int) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -29,7 +31,20 @@ func TableAlpineWrapper() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div id=\"table\" x-data=\"{\n            // State properties\n            selectedRows: [],\n            rowIds: [],\n            filters: {},\n            sorts: {},\n            bulkActions: [],\n            search: '',\n            page: 1,\n            perPage: 10,\n\n            // Initialize from URL parameters\n            init() {\n                const urlParams = new URLSearchParams(window.location.search);\n\n                // Load state from URL params\n                this.search = urlParams.get('search') || '';\n                this.page = parseInt(urlParams.get('page')) || 1;\n                this.perPage = parseInt(urlParams.get('per_page')) || 10;\n\n                // Parse filters from URL (format: filter[column]=value)\n                for (const [key, value] of urlParams.entries()) {\n                    const filterMatch = key.match(/^filter\\[(.+)\\]$/);\n                    if (filterMatch) {\n                        this.filters[filterMatch[1]] = value;\n                    }\n                }\n\n                // Parse sorts from URL (format: sort[column]=direction)\n                for (const [key, value] of urlParams.entries()) {\n                    const sortMatch = key.match(/^sort\\[(.+)\\]$/);\n                    if (sortMatch) {\n                        this.sorts[sortMatch[1]] = value;\n                    }\n                }\n\n                // Parse selected rows from URL (format: selected=id1,id2,id3)\n                const selectedParam = urlParams.get('selected');\n                if (selectedParam) {\n                    this.selectedRows = selectedParam.split(',').map(id => parseInt(id) || id);\n                }\n\n                // Watch for state changes and update URL + trigger HTMX\n                this.$watch('search', () => this.updateAndRefresh());\n                this.$watch('page', () => this.updateAndRefresh());\n                this.$watch('perPage', () => this.updateAndRefresh());\n                this.$watch('filters', () => this.updateAndRefresh());\n                this.$watch('sorts', () => this.updateAndRefresh());\n            },\n\n            // Update URL parameters and trigger HTMX refresh\n            updateAndRefresh() {\n                this.updateURL();\n                this.triggerTableUpdate();\n            },\n\n            // Update URL parameters when state changes\n            updateURL() {\n                const params = new URLSearchParams();\n\n                // Add search\n                if (this.search) {\n                    params.set('search', this.search);\n                }\n\n                // Add pagination\n                if (this.page > 1) {\n                    params.set('page', this.page);\n                }\n                if (this.perPage !== 10) {\n                    params.set('per_page', this.perPage);\n                }\n\n                // Add filters (format: filter[column]=value)\n                Object.entries(this.filters).forEach(([key, value]) => {\n                    if (value !== '' && value !== null && value !== undefined) {\n                        params.set(`filter[${key}]`, value);\n                    }\n                });\n\n                // Add sorts (format: sort[column]=direction)\n                Object.entries(this.sorts).forEach(([key, value]) => {\n                    if (value !== '' && value !== null && value !== undefined) {\n                        params.set(`sort[${key}]`, value);\n                    }\n                });\n\n                // Add selected rows\n                if (this.selectedRows.length > 0) {\n                    params.set('selected', this.selectedRows.join(','));\n                }\n\n                // Update URL without page reload\n                const newURL = `${window.location.pathname}${params.toString() ? '?' + params.toString() : ''}`;\n                window.history.replaceState({}, '', newURL);\n            },\n\n            // Get URL parameters as an object for HTMX requests\n            getURLParams() {\n                const params = {};\n\n                if (this.search) params.search = this.search;\n                if (this.page > 1) params.page = this.page;\n                if (this.perPage !== 10) params.per_page = this.perPage;\n\n                // Add filters with bracket notation\n                Object.entries(this.filters).forEach(([key, value]) => {\n                    if (value !== '' && value !== null && value !== undefined) {\n                        params[`filter[${key}]`] = value;\n                    }\n                });\n\n                // Add sorts with bracket notation\n                Object.entries(this.sorts).forEach(([key, value]) => {\n                    if (value !== '' && value !== null && value !== undefined) {\n                        params[`sort[${key}]`] = value;\n                    }\n                });\n\n                if (this.selectedRows.length > 0) {\n                    params.selected = this.selectedRows.join(',');\n                }\n\n                return params;\n            },\n\n            // Get query string for HTMX requests\n            getQueryString() {\n                const params = this.getURLParams();\n                return new URLSearchParams(params).toString();\n            },\n\n            getInfiniteScrollParams(pageNumber) {\n                const baseParams = this.getQueryString();\n                const separator = baseParams ? '&' : '';\n                return `?${baseParams}${separator}page=${pageNumber}`;\n            },\n\n            // State management methods\n            setSearch(value) {\n                this.search = value;\n                this.page = 1; // Reset to first page when searching\n            },\n\n            setPage(page) {\n                this.page = Math.max(1, page);\n            },\n\n            setPerPage(perPage) {\n                this.perPage = perPage;\n                this.page = 1; // Reset to first page when changing per page\n            },\n\n            setFilter(column, value) {\n                if (value === '' || value === null || value === undefined) {\n                    delete this.filters[column];\n                } else {\n                    this.filters[column] = value;\n                }\n                this.page = 1; // Reset to first page when filtering\n            },\n\n            clearFilter(column) {\n                delete this.filters[column];\n                this.page = 1;\n            },\n\n            clearAllFilters() {\n                this.filters = {};\n                this.page = 1;\n            },\n\n            setSort(column, direction = 'asc') {\n                if (direction === '' || direction === null || direction === undefined) {\n                    delete this.sorts[column];\n                } else {\n                    this.sorts[column] = direction;\n                }\n            },\n\n            removeSort(column) {\n                delete this.sorts[column];\n            },\n\n            clearSorts() {\n                this.sorts = {};\n            },\n\n            toggleSort(column) {\n                const currentDirection = this.sorts[column];\n                if (currentDirection === 'asc') {\n                    this.sorts[column] = 'desc';\n                } else if (currentDirection === 'desc') {\n                    delete this.sorts[column];\n                } else {\n                    this.sorts[column] = 'asc';\n                }\n            },\n\n            clearRowIds() {\n                this.rowIds = [];\n            },\n\n            addRowId(rowId) {\n                if (!this.rowIds.includes(rowId)) {\n                    this.rowIds.push(rowId);\n                }\n            },\n\n            toggleSelectAllVisibleRows() {\n                if (this.isAllVisibleRowsSelected()) {\n                    this.clearAllVisibleRowSelections();\n                } else {\n                    this.selectedRows = [...this.selectedRows, ...this.rowIds]; // Copy the array\n                }\n            },\n\n            isAllVisibleRowsSelected() {\n                visibleRowsThatAreSelected = this.rowIds.filter(id => this.selectedRows.includes(id));\n                return this.rowIds.length > 0 && visibleRowsThatAreSelected.length === this.rowIds.length;\n            },\n\n            isRowSelected(rowId) {\n                return this.selectedRows.includes(rowId);\n            },\n\n            selectRow(rowId) {\n                if (!this.selectedRows.includes(rowId)) {\n                    this.selectedRows.push(rowId);\n                }\n            },\n\n            deselectRow(rowId) {\n                this.selectedRows = this.selectedRows.filter(id => id !== rowId);\n            },\n\n            toggleRowSelection(rowId) {\n                if (this.selectedRows.includes(rowId)) {\n                    this.deselectRow(rowId);\n                } else {\n                    this.selectRow(rowId);\n                }\n            },\n\n            clearAllVisibleRowSelections() {\n                visibleRowsThatAreSelected = this.rowIds.filter(id => this.selectedRows.includes(id));\n                this.selectedRows = this.selectedRows.filter(id => !visibleRowsThatAreSelected.includes(id));\n            },\n\n            clearAllSelections() {\n                this.selectedRows = [];\n            },\n\n            // Computed getters for convenience\n            get hasSelectedRows() {\n                return this.selectedRows.length > 0;\n            },\n\n            get selectedRowCount() {\n                return this.selectedRows.length;\n            },\n\n            isRowSelected(rowId) {\n                return this.selectedRows.includes(rowId);\n            },\n\n            getSortDirection(column) {\n                return this.sorts[column] || null;\n            },\n\n            isSorted(column) {\n                return this.sorts.hasOwnProperty(column);\n            },\n\n\n            triggerTableUpdate() {\n                this.$nextTick(() => {\n                    const tableInner = document.getElementById('table-inner');\n                    if (tableInner) {\n                        htmx.trigger(tableInner, 'tableRefresh');\n                    }\n                });\n            },\n\n            triggerTableUpdateAlpine() {\n                this.$nextTick(() => {\n                    const baseUrl = window.location.pathname;\n                    const endpoint = baseUrl.endsWith('/') ? baseUrl + 'table/data' : baseUrl + '/table/data';\n\n                    htmx.ajax('GET', endpoint, {\n                        target: '#table-inner',  // Changed from #table-content\n                        swap: 'innerHTML',\n                        values: this.getURLParams()\n                    });\n                });\n            },\n\n            // Method to get hx-vals attribute value\n            getHxVals() {\n                return JSON.stringify(this.getURLParams());\n            },\n\n            // Method to get form data for HTMX includes\n            getFormData() {\n                const formData = new FormData();\n\n                if (this.search) formData.append('search', this.search);\n                if (this.page > 1) formData.append('page', this.page);\n                if (this.perPage !== 10) formData.append('per_page', this.perPage);\n\n                // Add filters\n                Object.entries(this.filters).forEach(([key, value]) => {\n                    if (value !== '' && value !== null && value !== undefined) {\n                        formData.append(`filter[${key}]`, value);\n                    }\n                });\n\n                // Add sorts\n                Object.entries(this.sorts).forEach(([key, value]) => {\n                    if (value !== '' && value !== null && value !== undefined) {\n                        formData.append(`sort[${key}]`, value);\n                    }\n                });\n\n                if (this.selectedRows.length > 0) {\n                    formData.append('selected', this.selectedRows.join(','));\n                }\n\n                return formData;\n            }\n        }\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div id=\"table\" x-data=\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var2 string
+		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(getAlpine(polling))
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/table/table_alpine_wrapper.templ`, Line: 7, Col: 34}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -37,12 +52,267 @@ func TableAlpineWrapper() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		return nil
 	})
+}
+
+func getAlpine(polling int) string {
+	return fmt.Sprintf(`{
+        // State properties
+        selectedRows: [],
+        rowIds: [],
+        filters: {},
+        sorts: {},
+        bulkActions: [],
+        search: '',
+        page: 1,
+        perPage: 10,
+        pollInterval: %d,
+        pollTimer: null,
+        isPolling: false,
+
+        // Initialize from URL parameters
+        init() {
+            const urlParams = new URLSearchParams(window.location.search);
+
+            this.search = urlParams.get('search') || '';
+            this.page = parseInt(urlParams.get('page')) || 1;
+            this.perPage = parseInt(urlParams.get('per_page')) || 10;
+
+            // Filters
+            for (const [key, value] of urlParams.entries()) {
+                const filterMatch = key.match(/^filter\\[(.+)\\]$/);
+                if (filterMatch) {
+                    this.filters[filterMatch[1]] = value;
+                }
+            }
+
+            // Sorts
+            for (const [key, value] of urlParams.entries()) {
+                const sortMatch = key.match(/^sort\\[(.+)\\]$/);
+                if (sortMatch) {
+                    this.sorts[sortMatch[1]] = value;
+                }
+            }
+
+            // Selected rows
+            const selectedParam = urlParams.get('selected');
+            if (selectedParam) {
+                this.selectedRows = selectedParam.split(',').map(id => parseInt(id) || id);
+            }
+
+            // Watchers
+            this.$watch('search', () => this.updateAndRefresh());
+            this.$watch('page', () => this.updateAndRefresh());
+            this.$watch('perPage', () => this.updateAndRefresh());
+            this.$watch('filters', () => this.updateAndRefresh());
+            this.$watch('sorts', () => this.updateAndRefresh());
+
+            if (this.pollInterval > 0) {
+                this.startPolling();
+            }
+        },
+
+        startPolling() {
+            if (this.isPolling) return;
+            this.isPolling = true;
+            this.pollTimer = setInterval(() => {
+                this.triggerTableUpdate();
+            }, this.pollInterval);
+        },
+
+        stopPolling() {
+            this.isPolling = false;
+            if (this.pollTimer) {
+                clearInterval(this.pollTimer);
+                this.pollTimer = null;
+            }
+        },
+
+        togglePolling(shouldPoll) {
+            if (shouldPoll) {
+                this.startPolling();
+            } else {
+                this.stopPolling();
+            }
+        },
+
+        updateAndRefresh() {
+            this.updateURL();
+            this.triggerTableUpdate();
+        },
+
+        updateURL() {
+            const params = new URLSearchParams();
+            if (this.search) params.set('search', this.search);
+            if (this.page > 1) params.set('page', this.page);
+            if (this.perPage !== 10) params.set('per_page', this.perPage);
+
+            Object.entries(this.filters).forEach(([key, value]) => {
+                if (value !== '' && value !== null && value !== undefined) {
+                    params.set("filter[" + key + "]", value);
+                }
+            });
+
+            Object.entries(this.sorts).forEach(([key, value]) => {
+                if (value !== '' && value !== null && value !== undefined) {
+                    params.set("sort[" + key + "]", value);
+                }
+            });
+
+            if (this.selectedRows.length > 0) {
+                params.set('selected', this.selectedRows.join(','));
+            }
+
+            const newURL = window.location.pathname + (params.toString() ? '?' + params.toString() : '');
+            window.history.replaceState({}, '', newURL);
+        },
+
+        getURLParams() {
+            const params = {};
+            if (this.search) params.search = this.search;
+            if (this.page > 1) params.page = this.page;
+            if (this.perPage !== 10) params.per_page = this.perPage;
+
+            Object.entries(this.filters).forEach(([key, value]) => {
+                if (value !== '' && value !== null && value !== undefined) {
+                    params["filter[" + key + "]"] = value;
+                }
+            });
+
+            Object.entries(this.sorts).forEach(([key, value]) => {
+                if (value !== '' && value !== null && value !== undefined) {
+                    params["sort[" + key + "]"] = value;
+                }
+            });
+
+            if (this.selectedRows.length > 0) {
+                params.selected = this.selectedRows.join(',');
+            }
+
+            return params;
+        },
+
+        getQueryString() {
+            return new URLSearchParams(this.getURLParams()).toString();
+        },
+
+        getInfiniteScrollParams(pageNumber) {
+            const baseParams = this.getQueryString();
+            const separator = baseParams ? '&' : '';
+            return "?" + baseParams + separator + "page=" + pageNumber;
+        },
+
+        setSearch(value) {
+            this.search = value;
+            this.page = 1;
+        },
+
+        setPage(page) {
+            this.page = Math.max(1, page);
+        },
+
+        setPerPage(perPage) {
+            this.perPage = perPage;
+            this.page = 1;
+        },
+
+        setFilter(column, value) {
+            if (!value) {
+                delete this.filters[column];
+            } else {
+                this.filters[column] = value;
+            }
+            this.page = 1;
+        },
+
+        clearFilter(column) {
+            delete this.filters[column];
+            this.page = 1;
+        },
+
+        clearAllFilters() {
+            this.filters = {};
+            this.page = 1;
+        },
+
+        setSort(column, direction) {
+            if (!direction) {
+                delete this.sorts[column];
+            } else {
+                this.sorts[column] = direction;
+            }
+        },
+
+        removeSort(column) { delete this.sorts[column]; },
+        clearSorts() { this.sorts = {}; },
+
+        toggleSort(column) {
+            const dir = this.sorts[column];
+            if (dir === 'asc') this.sorts[column] = 'desc';
+            else if (dir === 'desc') delete this.sorts[column];
+            else this.sorts[column] = 'asc';
+        },
+
+        clearRowIds() { this.rowIds = []; },
+        addRowId(rowId) { if (!this.rowIds.includes(rowId)) this.rowIds.push(rowId); },
+
+        toggleSelectAllVisibleRows() {
+            if (this.isAllVisibleRowsSelected()) this.clearAllVisibleRowSelections();
+            else this.selectedRows = [...this.selectedRows, ...this.rowIds];
+        },
+
+        isAllVisibleRowsSelected() {
+            const visibleRows = this.rowIds.filter(id => this.selectedRows.includes(id));
+            return this.rowIds.length > 0 && visibleRows.length === this.rowIds.length;
+        },
+
+        isRowSelected(rowId) { return this.selectedRows.includes(rowId); },
+        selectRow(rowId) { if (!this.selectedRows.includes(rowId)) this.selectedRows.push(rowId); },
+        deselectRow(rowId) { this.selectedRows = this.selectedRows.filter(id => id !== rowId); },
+        toggleRowSelection(rowId) { if (this.isRowSelected(rowId)) this.deselectRow(rowId); else this.selectRow(rowId); },
+
+        clearAllVisibleRowSelections() {
+            const visibleRows = this.rowIds.filter(id => this.selectedRows.includes(id));
+            this.selectedRows = this.selectedRows.filter(id => !visibleRows.includes(id));
+        },
+
+        clearAllSelections() { this.selectedRows = []; },
+
+        get hasSelectedRows() { return this.selectedRows.length > 0; },
+        get selectedRowCount() { return this.selectedRows.length; },
+        getSortDirection(column) { return this.sorts[column] || null; },
+        isSorted(column) { return this.sorts.hasOwnProperty(column); },
+
+        triggerTableUpdate() {
+            this.$nextTick(() => {
+                const baseUrl = window.location.pathname;
+                const endpoint = baseUrl.endsWith('/') ? baseUrl + 'table/data' : baseUrl + '/table/data';
+                htmx.ajax('GET', endpoint, {
+                    target: '#table-content',
+                    swap: 'innerHTML',
+                    values: this.getURLParams()
+                });
+            });
+        },
+
+        getHxVals() { return JSON.stringify(this.getURLParams()); },
+
+        getFormData() {
+            const formData = new FormData();
+            if (this.search) formData.append('search', this.search);
+            if (this.page > 1) formData.append('page', this.page);
+            if (this.perPage !== 10) formData.append('per_page', this.perPage);
+            Object.entries(this.filters).forEach(([key, value]) => { if (value) formData.append("filter[" + key + "]", value); });
+            Object.entries(this.sorts).forEach(([key, value]) => { if (value) formData.append("sort[" + key + "]", value); });
+            if (this.selectedRows.length > 0) formData.append('selected', this.selectedRows.join(','));
+            return formData;
+        }
+    }`, polling)
 }
 
 var _ = templruntime.GeneratedTemplate
