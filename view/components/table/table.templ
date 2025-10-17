@@ -68,12 +68,6 @@ templ (c *Table[T]) TopBar() {
         if c.ActiveFilterPositionStr.String() == "header" {
             @c.ActiveFilters()
         }
-
-
-        <!-- Bulk ActionsArr Row -->
-        if c.BulkActionPositionStr.String() == "header" {
-            @c.BulkActionSection()
-        }
     </div>
 }
 
@@ -81,7 +75,9 @@ templ (c *Table[T]) BulkActionSection() {
      if c.HasBulkActions() {
         <div class="flex items-center gap-2 px-4 py-2 border-b" x-show="selectedRows.length > 0">
             for _, action := range c.BulkActions {
-                @action.Component()
+                if !action.HiddenBool {
+                    @action.Component()
+                }
             }
         </div>
     }
@@ -128,6 +124,9 @@ templ (c *Table[T]) TableContent() {
         class={ c.getTableStyles() }
         x-data="{loading:false}"
     >
+        if c.BulkActionPositionStr.String() == "header" {
+            @c.BulkActionSection()
+        }
        <div
             class="flex-1 overflow-auto"
             x-init="clearRowIds();">

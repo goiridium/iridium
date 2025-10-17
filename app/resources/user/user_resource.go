@@ -139,6 +139,20 @@ func UserResourceTable() *UserTable {
 		).
 		BulkActions(
 			action.NewBulkActionResolvable[models.User]("Hello").
+				LabelFn(func(ctx *context.TableContext[models.User]) string {
+					return "Hello"
+				}).
+				HiddenFn(func(ctx *context.TableContext[models.User]) bool {
+					for _, f := range ctx.TableRequest.Filters {
+						if f.Name == "hello" {
+							return true
+						}
+						if f.Name == "hi_there" {
+							return true
+						}
+					}
+					return false
+				}).
 				Callback(func(ctx *context.TableBulkActionContext[models.User]) {
 					for _, model := range ctx.Models {
 						logger.Warn("In here!")
