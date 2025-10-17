@@ -10,10 +10,7 @@ import (
 
 type RowActionConcrete[T any] struct {
 	actions.ActionConcrete
-	HiddenBool                     bool
-	RequiresConfirmationBool       bool
-	RequiresConfirmationMessageStr string
-	Driver                         driver.IDriver[T]
+	HiddenBool bool
 }
 
 func (rac *RowActionConcrete[T]) Component() templ.Component {

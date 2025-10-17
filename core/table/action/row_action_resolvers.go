@@ -43,14 +43,11 @@ func RegisterRowActions[T any]() {
 			}
 
 			rac := &RowActionConcrete[T]{
-				ActionConcrete:                 *v.ActionResolvable.Resolve(ctx),
-				HiddenBool:                     v.HiddenBool.Get(ctx),
-				RequiresConfirmationBool:       v.RequiresConfirmationBool.Get(ctx),
-				RequiresConfirmationMessageStr: v.RequiresConfirmationMessageStr.Get(ctx),
-				Driver:                         v.Driver,
+				ActionConcrete: *v.ActionResolvable.Resolve(ctx),
+				HiddenBool:     v.HiddenBool.Get(ctx),
 			}
 			att := attributes.ActionAttributes(
-				v.GetPostPath(modelId), rac.RequiresConfirmationBool, rac.RequiresConfirmationMessageStr, panelPath,
+				v.GetPostPath(modelId), v.RequiresConfirmationBool.Get(ctx), v.RequiresConfirmationMessageStr.Get(ctx), panelPath,
 			)
 			rac.ButtonObj.AttributeMap = att
 			return rac, nil
