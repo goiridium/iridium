@@ -62,7 +62,6 @@ func NewUserResource() UserResource {
 
 func UserResourceTable() *UserTable {
 	return Table("users").
-		Poll().
 		Driver(drivers.NewGormDriver[models.User](database.DB)).
 		Columns(
 			TextColumn("Name").
@@ -139,7 +138,13 @@ func UserResourceTable() *UserTable {
 			},
 		).
 		BulkActions(
-			action.NewBulkActionResolvable[models.User]("Hello"),
+			action.NewBulkActionResolvable[models.User]("Hello").
+				Callback(func(ctx *context.TableBulkActionContext[models.User]) {
+					for _, model := range ctx.Models {
+						logger.Warn("In here!")
+						logger.Debug("%v", model.Name)
+					}
+				}),
 		).
 		Filters(
 			filter.NewSwitchFilterConcrete[models.User]("hello").

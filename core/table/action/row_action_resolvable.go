@@ -145,7 +145,7 @@ func (rar *RowActionResolvable[T]) Callback(fn func(ctx *context.TableRowActionC
 	rar.Actionable.Register(
 		"/table/actions/{id}/"+rar.GetName(),
 		func(route string) {
-			rar.SlugStr = route
+			rar.ActionRouting.SlugStr = route
 			bootstrap.RegisterAction[*RowActionResolvable[T], *context.TableRowActionContext[T]](
 				route,
 				rar.CallbackFn,

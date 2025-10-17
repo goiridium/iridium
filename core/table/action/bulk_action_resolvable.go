@@ -116,7 +116,17 @@ func (rar *BulkActionResolvable[T]) Callback(fn func(ctx *context.TableBulkActio
 						logger.Assert("Driver not set for Row Action")
 						return nil, nil
 					}
+					ids := r.Form["ids"]
 					//model, err := driver.GetModelFromRequest[T](r, v.Driver)
+					var models []T = make([]T, 0)
+					for _, id := range ids {
+						model, err := v.Driver.FindByID(id)
+						if err != nil {
+							logger.Assert("Could not bind model from request for Row Action")
+							return nil, err
+						}
+						models = append(models, *model)
+					}
 
 					//if err != nil {
 					//	logger.Assert("Could not bind model from request for Row Action")
@@ -124,6 +134,7 @@ func (rar *BulkActionResolvable[T]) Callback(fn func(ctx *context.TableBulkActio
 					//}
 					return &context.TableBulkActionContext[T]{
 						Context: context.NewContext(r, w),
+						Models:  models,
 					}, nil
 				},
 			)
