@@ -20,6 +20,7 @@ const (
 	// Actions
 	BaseActionResolver = "action::resolver:base"
 	TableRowAction     = "table::resolver:action"
+	BulkActionResolver = "table::resolver:bulk-action"
 
 	// Table
 	TableResolver     = "table::resolver"

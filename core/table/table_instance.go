@@ -2,18 +2,18 @@ package table
 
 import (
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/table/action"
 	"github.com/iridiumgo/iridium/core/table/config"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
-	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/table/column"
 	"github.com/iridiumgo/iridium/core/table/filter"
 )
 
 type TableInstance[T any] struct {
 	Columns                 []column.IColumnConcrete[T]
-	BulkActions             []actions.IActionConcrete
+	BulkActions             []*action.BulkActionConcrete[T]
 	Filters                 []filter.ITableFilter[T]
 	IsInfinitelyScrolling   bool
 	TableRowInstances       []TableRowInstance[T]
