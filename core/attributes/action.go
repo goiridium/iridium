@@ -1,6 +1,6 @@
 package attributes
 
-func ActionAttributes(slug string, requiresConfirmation bool, confirmationMsg string, panelPath string) map[string]any {
+func ActionAttributes(slug string, requiresConfirmation bool, confirmationMsg string, confimMsgTitle string, panelPath string) map[string]any {
 	var attributes map[string]any
 	attributes = map[string]any{
 		"hx-post":     panelPath + slug,
@@ -9,6 +9,7 @@ func ActionAttributes(slug string, requiresConfirmation bool, confirmationMsg st
 	}
 	if requiresConfirmation {
 		attributes["hx-confirm"] = confirmationMsg
+		attributes["hx-confirm-title"] = confimMsgTitle
 	}
 	return attributes
 }
