@@ -43,8 +43,9 @@ func RegisterRowActions[T any]() {
 			}
 
 			rac := &RowActionConcrete[T]{
-				ActionConcrete: *v.ActionResolvable.Resolve(ctx),
-				HiddenBool:     v.HiddenBool.Get(ctx),
+				ActionRoute: v.ActionRoute,
+				ButtonObj:   *v.ButtonObj.ResolveToConcrete(ctx),
+				HiddenBool:  v.HiddenBool.Get(ctx),
 			}
 			att := attributes.ActionAttributes(
 				v.GetPostPath(modelId), v.RequiresConfirmationBool.Get(ctx),

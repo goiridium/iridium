@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/iridiumgo/iridium-icons/icon"
+	"github.com/iridiumgo/iridium/core/blocks"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
@@ -18,7 +19,8 @@ import (
 
 type RowActionResolvable[T any] struct {
 	*traits.Actionable
-	actions.ActionResolvable[*context.TableRowActionContext[T]]
+	actions.ActionRouting[*context.TableRowActionContext[T]]
+	ButtonObj                blocks.ButtonResolvable[*context.TableRowActionContext[T]]
 	HiddenBool               util.Resolvable[*context.TableRowActionContext[T], bool]
 	RequiresConfirmationBool util.Resolvable[*context.TableRowActionContext[T], bool]
 	ConfirmationMsgStr       util.Resolvable[*context.TableRowActionContext[T], string]
@@ -29,8 +31,9 @@ type RowActionResolvable[T any] struct {
 
 func NewRowActionResolvable[T any](name string) *RowActionResolvable[T] {
 	rar := &RowActionResolvable[T]{
-		Actionable:       traits.NewCarrier(),
-		ActionResolvable: *actions.NewActionResolvable[*context.TableRowActionContext[T]](name),
+		Actionable:    traits.NewCarrier(),
+		ActionRouting: *actions.NewActionRouting[*context.TableRowActionContext[T]](name),
+		ButtonObj:     *blocks.NewButtonResolvable[*context.TableRowActionContext[T]](name),
 	}
 	return rar
 }
