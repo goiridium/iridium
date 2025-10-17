@@ -226,7 +226,10 @@ func UserResourceTable() *UserTable {
 						return true
 					}
 					return false
-				}).RequiresConfirmation().RequiresConfirmationMessage("Hey! Are you sure you want to do this?"),
+				}).RequiresConfirmation().ConfirmationMessage("Hey! Are you sure you want to do this?").
+				ConfirmationTitleFn(func(ctx *context.TableRowActionContext[models.User]) string {
+					return fmt.Sprintf("Are you sure you want to %s?", ctx.Model.Name)
+				}),
 		)
 }
 

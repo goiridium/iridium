@@ -47,7 +47,9 @@ func RegisterRowActions[T any]() {
 				HiddenBool:     v.HiddenBool.Get(ctx),
 			}
 			att := attributes.ActionAttributes(
-				v.GetPostPath(modelId), v.RequiresConfirmationBool.Get(ctx), v.RequiresConfirmationMessageStr.Get(ctx), panelPath,
+				v.GetPostPath(modelId), v.RequiresConfirmationBool.Get(ctx),
+				v.ConfirmationMsgStr.Get(ctx), v.ConfirmationTitleStr.Get(ctx),
+				panelPath,
 			)
 			rac.ButtonObj.AttributeMap = att
 			return rac, nil
@@ -69,7 +71,7 @@ func RegisterRowActions[T any]() {
 	//			Model:   model,
 	//		}
 	//		att := attributes.ActionAttributes(
-	//			v.GetPostPath(ctx.IDs...), v.RequiresConfirmationBool.Get(tableRowActionContext), v.RequiresConfirmationMessageStr.Get(tableRowActionContext), panelPath,
+	//			v.GetPostPath(ctx.IDs...), v.RequiresConfirmationBool.Get(tableRowActionContext), v.ConfirmationMsgStr.Get(tableRowActionContext), panelPath,
 	//		)
 	//		v.ButtonObj.AttributeMap = att
 	//
@@ -77,7 +79,7 @@ func RegisterRowActions[T any]() {
 	//			RowActionConcrete:              *v,
 	//			HiddenBool:                     v.HiddenBool.Get(tableRowActionContext),
 	//			RequiresConfirmationBool:       v.RequiresConfirmationBool.Get(tableRowActionContext),
-	//			RequiresConfirmationMessageStr: v.RequiresConfirmationMessageStr.Get(tableRowActionContext),
+	//			ConfirmationMsgStr: v.ConfirmationMsgStr.Get(tableRowActionContext),
 	//			AttributesMap:                  att,
 	//		}, nil
 	//	},
