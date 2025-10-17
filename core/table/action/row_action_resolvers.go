@@ -36,10 +36,10 @@ func RegisterRowActions[T any]() {
 		resolvers.TableRowAction,
 		func(ctx *context.TableRowActionContext[T], v *RowActionResolvable[T]) (*RowActionConcrete[T], error) {
 			return &RowActionConcrete[T]{
-				ActionConcrete:              *v.ActionResolvable.Resolve(ctx),
-				HiddenBool:                  v.HiddenBool.Get(ctx),
-				RequiresConfirmation:        v.RequiresConfirmationBool.Get(ctx),
-				RequiresConfirmationMessage: v.RequiresConfirmationMessageStr.Get(ctx),
+				ActionConcrete:                 *v.ActionResolvable.Resolve(ctx),
+				HiddenBool:                     v.HiddenBool.Get(ctx),
+				RequiresConfirmationStr:        v.RequiresConfirmationBool.Get(ctx),
+				RequiresConfirmationMessageStr: v.RequiresConfirmationMessageStr.Get(ctx),
 			}, nil
 		},
 	)
@@ -50,7 +50,7 @@ func RegisterRowActions[T any]() {
 		func(ctx *context.IDContext[T], v *RowActionConcrete[T]) (*RowActionInstance[T], error) {
 			panelPath := ctx.GetPanelPath()
 			att := attributes.ActionAttributes(
-				v.GetPostPath(ctx.IDs...), v.RequiresConfirmation, v.RequiresConfirmationMessage, panelPath,
+				v.GetPostPath(ctx.IDs...), v.RequiresConfirmationStr, v.RequiresConfirmationMessageStr, panelPath,
 			)
 			v.ButtonObj.AttributeMap = att
 

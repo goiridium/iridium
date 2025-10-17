@@ -104,10 +104,9 @@ templ (row *TableRow[T]) TableRowContent() {
 		<td @click.stop class="text-right">
 			<div class="flex justify-end gap-2">
 				for _, action := range row.Actions {
-				    if action.HiddenBool {
-                        continue
+				    if !action.HiddenBool {
+                        @action.Component()
                     }
-                    @action.Component()
                 }
 			</div>
 		</td>
