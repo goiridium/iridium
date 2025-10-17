@@ -1,11 +1,14 @@
 package attributes
 
-func BulkActionAttributes(postPath string) map[string]any {
+func BulkActionAttributes(postPath string, panelPath string) map[string]any {
+	if postPath == "" {
+		return map[string]any{}
+	}
 	return map[string]any{
-		"hx-post":     postPath,
-		"hx-target":   "#table-content",
+		"hx-post":     panelPath + postPath,
 		"hx-trigger":  "click",
-		"hx-swap":     "innerHTML",
+		"hx-push-url": "false",
+		"hx-swap":     "none",
 		":hx-vals":    "getSelectedRowsJSON()",
 		":disabled":   "!hasSelectedRows",
 		"@click.stop": "",

@@ -112,12 +112,17 @@ func getAlpine(polling int) string {
             this.$watch('filters', () => this.updateAndRefresh());
             this.$watch('sorts', () => this.updateAndRefresh());
 
-            if (this.pollInterval > 0) {
+            if (!this.pollingDisabled()) {
                 this.startPolling();
             }
         },
 
+        pollingDisabled() {
+            return this.pollInterval == 0;
+        },
+
         startPolling() {
+            if (this.pollingDisabled()) return;
             if (this.isPolling) return;
             this.isPolling = true;
             this.pollTimer = setInterval(() => {
@@ -126,6 +131,7 @@ func getAlpine(polling int) string {
         },
 
         stopPolling() {
+            if (this.pollingDisabled()) return;
             this.isPolling = false;
             if (this.pollTimer) {
                 clearInterval(this.pollTimer);
@@ -134,6 +140,7 @@ func getAlpine(polling int) string {
         },
 
         togglePolling(shouldPoll) {
+            if (this.pollingDisabled()) return;
             if (shouldPoll) {
                 this.startPolling();
             } else {

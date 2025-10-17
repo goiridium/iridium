@@ -17,12 +17,13 @@ func RegisterBulkActionResolvers[T any]() {
 	bootstrap.RegisterContextResolver[*BulkActionResolvable[T], *BulkActionConcrete[T], *context.TableContext[T]](
 		resolvers.BulkActionResolver,
 		func(ctx *context.TableContext[T], v *BulkActionResolvable[T]) (*BulkActionConcrete[T], error) {
+			panelPath := ctx.GetPanelPath()
 			bac := &BulkActionConcrete[T]{
 				ActionRoute: v.ActionRoute,
 				ButtonObj:   *v.ButtonObj.ResolveToConcrete(ctx),
 				HiddenBool:  v.HiddenBool.Get(ctx),
 			}
-			bac.ButtonObj.AttributeMap = attributes.BulkActionAttributes(v.GetPostPath(""))
+			bac.ButtonObj.AttributeMap = attributes.BulkActionAttributes(v.GetPostPath(""), panelPath)
 			return bac, nil
 		},
 	)
