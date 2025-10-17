@@ -19,7 +19,10 @@ import (
 type RowActionResolvable[T any] struct {
 	*traits.Actionable
 	actions.ActionResolvable[*context.TableRowActionContext[T]]
-	Driver driver.IDriver[T]
+	HiddenBool                     util.Resolvable[*context.TableRowActionContext[T], bool]
+	RequiresConfirmationBool       util.Resolvable[*context.TableRowActionContext[T], bool]
+	RequiresConfirmationMessageStr util.Resolvable[*context.TableRowActionContext[T], string]
+	Driver                         driver.IDriver[T]
 }
 
 func NewRowActionResolvable[T any](name string) *RowActionResolvable[T] {
@@ -30,9 +33,42 @@ func NewRowActionResolvable[T any](name string) *RowActionResolvable[T] {
 	return rar
 }
 
+// Local
+
 func (rar *RowActionResolvable[T]) SetDriver(driver driver.IDriver[T]) *RowActionResolvable[T] {
 	rar.Driver = driver
 	return rar
+}
+
+// Hidden
+func (br *RowActionResolvable[T]) Hidden(hidden bool) *RowActionResolvable[T] {
+	util.SetFieldValue(&br.HiddenBool, hidden)
+	return br
+}
+
+func (br *RowActionResolvable[T]) HiddenFn(hidden func(ctx *context.TableRowActionContext[T]) bool) *RowActionResolvable[T] {
+	util.SetFieldValue(&br.HiddenBool, hidden)
+	return br
+}
+
+func (br *RowActionResolvable[T]) RequiresConfirmation() *RowActionResolvable[T] {
+	util.SetFieldValue(&br.RequiresConfirmationBool, true)
+	return br
+}
+
+func (br *RowActionResolvable[T]) RequiresConfirmationFn(requiresConfirmation func(ctx *context.TableRowActionContext[T]) bool) *RowActionResolvable[T] {
+	util.SetFieldValue(&br.RequiresConfirmationBool, requiresConfirmation)
+	return br
+}
+
+func (br *RowActionResolvable[T]) RequiresConfirmationMessage(message string) *RowActionResolvable[T] {
+	util.SetFieldValue(&br.RequiresConfirmationMessageStr, message)
+	return br
+}
+
+func (br *RowActionResolvable[T]) RequiresConfirmationMessageFn(message func(ctx *context.TableRowActionContext[T]) string) *RowActionResolvable[T] {
+	util.SetFieldValue(&br.RequiresConfirmationMessageStr, message)
+	return br
 }
 
 // Button
