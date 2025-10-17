@@ -281,6 +281,10 @@ func getAlpine(polling int) string {
             this.selectedRows = this.selectedRows.filter(id => !visibleRows.includes(id));
         },
 
+        getSelectedRowsJSON() {
+            return JSON.stringify({ ids: this.selectedRows });
+        },
+
         clearAllSelections() { this.selectedRows = []; },
 
         get hasSelectedRows() { return this.selectedRows.length > 0; },
