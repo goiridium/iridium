@@ -18,10 +18,15 @@ func NewTable[T any](u table.TableInstance[T]) *Table[T] {
 
 templ (c *Table[T]) Component() {
     @TableAlpineWrapper(c.PollMs) {
-        @c.PinnedFilters()
-        <div class="table-container">
-            @c.TopBar()
-            @c.TableContent()
+        <div
+            x-on:mouseenter="stopPolling()"
+            x-on:mouseleave="startPolling()"
+        >
+            @c.PinnedFilters()
+            <div class="table-container">
+                @c.TopBar()
+                @c.TableContent()
+            </div>
         </div>
     }
 }
@@ -121,11 +126,9 @@ templ (c *Table[T]) ActiveFilters() {
 templ (c *Table[T]) TableContent() {
     <div id="table-content"
         class={ c.getTableStyles() }
-        x-on:mouseenter="stopPolling()"
-        x-on:mouseleave="startPolling()"
         x-data="{loading:false}"
     >
-       <div id="table-inner"
+       <div
             class="flex-1 overflow-auto"
             x-init="clearRowIds();">
           <table class="table table-fixed w-full">
