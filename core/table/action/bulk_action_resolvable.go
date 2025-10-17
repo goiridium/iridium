@@ -18,8 +18,6 @@ import (
 
 type BulkActionResolvable[T any] struct {
 	*traits.Actionable
-	// TODO need to seperate button obj from action resolvable. It should be its own embeddeable since its resolved
-	// witha  different context than the action...
 	actions.ActionRouting[*context.TableBulkActionContext[T]]
 	ButtonObj                blocks.ButtonResolvable[*context.TableContext[T]]
 	HiddenBool               util.Resolvable[*context.TableContext[T], bool]
