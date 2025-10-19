@@ -1,4 +1,4 @@
-package app
+package _app
 
 import (
 	"github.com/iridiumgo/iridium-icons/icon/icons"
