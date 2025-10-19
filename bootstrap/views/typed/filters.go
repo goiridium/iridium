@@ -1,0 +1,36 @@
+package typed
+
+import (
+	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core/table/filter"
+	"github.com/iridiumgo/iridium/view/components/fields"
+	filterView "github.com/iridiumgo/iridium/view/components/table/filters"
+)
+
+func FilterViews[T any]() {
+	bootstrap.RegisterNamedView[*filter.SwitchFilterConcrete[T]](
+		views.TableSwitchFilter, func(u *filter.SwitchFilterConcrete[T]) (templ.Component, error) {
+			return fields.NewSwitch(u).Component(), nil
+		},
+	)
+
+	bootstrap.RegisterNamedView[*filter.TextFilterConcrete[T]](
+		views.TableInputFilter, func(u *filter.TextFilterConcrete[T]) (templ.Component, error) {
+			return filterView.NewInputFilter(u).Component(), nil
+		},
+	)
+
+	bootstrap.RegisterNamedView[*filter.TabFilterConcrete[T]](
+		views.TableTabsFilter, func(u *filter.TabFilterConcrete[T]) (templ.Component, error) {
+			return filterView.NewTabFilter(u).Component(), nil
+		},
+	)
+
+	bootstrap.RegisterNamedView[*filter.DateFilterConcrete[T]](
+		views.TableDateFilter, func(u *filter.DateFilterConcrete[T]) (templ.Component, error) {
+			return filterView.NewDateFilter(u).Component(), nil
+		},
+	)
+}
