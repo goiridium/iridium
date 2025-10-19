@@ -1,29 +1,37 @@
 package network
 
 import (
+	"io"
+	"io/fs"
 	"mime"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/iridiumgo/iridium/static"
 )
 
 func GeneralRoutes(mux *http.ServeMux) {
-	// embeddedFS, err := fs.Sub(static.FS, "assets")
-	// if err != nil {
-	// 	panic("failed to init embedded static FS: " + err.Error())
-	// }
 	var fileSystem http.FileSystem
-	// fileSystem = http.FS(embeddedFS)
 
-	// Optional: serve from disk during development
-	// if os.Getenv("DEV_STATIC_FROM_DISK") == "1" {
-	diskPath := "./static/assets"
-	if _, err := os.Stat(diskPath); err == nil {
-		fileSystem = http.Dir(diskPath)
+	// Try embedded FS first (for production/library usage)
+	embeddedFS, err := fs.Sub(static.FS, "assets")
+	if err == nil {
+		fileSystem = http.FS(embeddedFS)
+	} else {
+		// This should rarely happen, but handle gracefully
+		panic("failed to init embedded static FS: " + err.Error())
 	}
-	// }
+
+	// Override with disk files if DEV_STATIC_FROM_DISK=1 (for development)
+	if os.Getenv("DEV_STATIC_FROM_DISK") == "1" {
+		diskPath := "./static/assets"
+		if _, err := os.Stat(diskPath); err == nil {
+			fileSystem = http.Dir(diskPath)
+		}
+	}
 
 	mux.Handle(
 		"/static/assets/", http.StripPrefix(
@@ -38,7 +46,7 @@ func GeneralRoutes(mux *http.ServeMux) {
 							defer f.Close()
 							w.Header().Set("Content-Encoding", "br")
 							w.Header().Set("Content-Type", mime.TypeByExtension(filepath.Ext(path)))
-							http.ServeContent(w, r, path, time.Now(), f)
+							http.ServeContent(w, r, path, time.Now(), f.(io.ReadSeeker))
 							return
 						}
 					}
@@ -50,7 +58,7 @@ func GeneralRoutes(mux *http.ServeMux) {
 							defer f.Close()
 							w.Header().Set("Content-Encoding", "gzip")
 							w.Header().Set("Content-Type", mime.TypeByExtension(filepath.Ext(path)))
-							http.ServeContent(w, r, path, time.Now(), f)
+							http.ServeContent(w, r, path, time.Now(), f.(io.ReadSeeker))
 							return
 						}
 					}
