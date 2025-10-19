@@ -1,5 +1,5 @@
 //go:generate go run github.com/iridiumgo/iridium/cmd/generate/form -type=LoginInfo login.go
-package app
+package _app
 
 // type LoginPage struct {
 // 	page.BaseExternalPage
