@@ -3,8 +3,6 @@ package defaults
 // Change from init to a centralized location to load all the defaults
 func init() {
 	actionViews()
-	tableViews()
-	pageViews()
 	formViews()
 	layoutViews()
 	navigationViews()
@@ -12,6 +10,4 @@ func init() {
 	fieldViews()
 	fieldsetViews()
 	blockViews()
-	columnViews()
-	filterViews()
 }

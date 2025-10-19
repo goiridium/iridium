@@ -9,8 +9,8 @@ import (
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 
-	"github.com/iridiumgo/iridium/app/iridium"
-	"github.com/iridiumgo/iridium/app/models"
+	"github.com/iridiumgo/iridium/_app/iridium"
+	"github.com/iridiumgo/iridium/_app/models"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/driver/database"
 
@@ -25,7 +25,7 @@ func main() {
 		iridium.NewAdminPanel(mux),
 		iridium.NewAppPanel(mux),
 	).RegisterExternalPages(
-	// app.NewLoginPage(),
+		// app.NewLoginPage(),
 	)
 
 	mux.HandleFunc(

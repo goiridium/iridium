@@ -1,9 +1,8 @@
-package defaults
+package typed
 
 import (
 	"github.com/a-h/templ"
 
-	"github.com/iridiumgo/iridium/app/models"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	page2 "github.com/iridiumgo/iridium/core/page"
@@ -15,7 +14,7 @@ import (
 	pages2 "github.com/iridiumgo/iridium/view/pages"
 )
 
-func pageViews() {
+func PageViews[T any]() {
 
 	bootstrap.RegisterNamedView[page.CrudContentPage](
 		views.PagePanelForm, func(u page.CrudContentPage) (templ.Component, error) {
@@ -23,8 +22,8 @@ func pageViews() {
 		},
 	)
 
-	bootstrap.RegisterNamedView[table2.TablePageInstance[models.User]](
-		views.PagePanelTable, func(u table2.TablePageInstance[models.User]) (templ.Component, error) {
+	bootstrap.RegisterNamedView[table2.TablePageInstance[T]](
+		views.PagePanelTable, func(u table2.TablePageInstance[T]) (templ.Component, error) {
 			contentPage := page.CrudContentPage{
 				CRUDPageWrapper: page.CRUDPageWrapper{
 					PanelPageConcrete: panel.PanelPageConcrete{

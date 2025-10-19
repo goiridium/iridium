@@ -4,6 +4,7 @@ import (
 	"reflect"
 	"sync"
 
+	"github.com/iridiumgo/iridium/bootstrap/views/typed"
 	"github.com/iridiumgo/iridium/core/blocks"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components"
@@ -98,6 +99,12 @@ func RegisterUserType[T any]() {
 			table.RegisterTableWidgetResolvers[T]()
 			stats.RegisterStatResolvers()
 			stats.RegisterStatsWidgetResolvable()
+
+			// Views
+			typed.ColumnViews[T]()
+			typed.PageViews[T]()
+			typed.FilterViews[T]()
+			typed.TableViews[T]()
 		},
 	)
 }

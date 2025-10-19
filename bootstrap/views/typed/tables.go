@@ -1,8 +1,7 @@
-package defaults
+package typed
 
 import (
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/app/models"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/table"
@@ -11,24 +10,24 @@ import (
 	tableView "github.com/iridiumgo/iridium/view/components/table"
 )
 
-func tableViews() {
+func TableViews[T any]() {
 	bootstrap.RegisterNamedView(
-		views.TableViewBase, func(v table.TableInstance[models.User]) (templ.Component, error) {
+		views.TableViewBase, func(v table.TableInstance[T]) (templ.Component, error) {
 			return tableView.NewTable(v).Component(), nil
 		},
 	)
 	bootstrap.RegisterNamedView(
-		views.TableViewData, func(v table.TableInstance[models.User]) (templ.Component, error) {
+		views.TableViewData, func(v table.TableInstance[T]) (templ.Component, error) {
 			return tableView.NewTable(v).TableContent(), nil
 		},
 	)
 	bootstrap.RegisterNamedView(
-		views.TableViewRow, func(v table.TableInstance[models.User]) (templ.Component, error) {
+		views.TableViewRow, func(v table.TableInstance[T]) (templ.Component, error) {
 			return tableView.NewTable(v).TableRows(), nil
 		},
 	)
 	bootstrap.RegisterNamedView(
-		views.TableRow, func(v table.TableRowInstance[models.User]) (templ.Component, error) {
+		views.TableRow, func(v table.TableRowInstance[T]) (templ.Component, error) {
 			return tableView.NewTableRow(v).Component(), nil
 		},
 	)
@@ -43,12 +42,12 @@ func tableViews() {
 		},
 	)
 	bootstrap.RegisterNamedView(
-		views.TableRowAction, func(u *action.RowActionConcrete[models.User]) (templ.Component, error) {
+		views.TableRowAction, func(u *action.RowActionConcrete[T]) (templ.Component, error) {
 			return blocks.NewButton(&u.ButtonObj).Component(), nil
 		},
 	)
 	bootstrap.RegisterNamedView(
-		views.TableBulkAction, func(u *action.BulkActionConcrete[models.User]) (templ.Component, error) {
+		views.TableBulkAction, func(u *action.BulkActionConcrete[T]) (templ.Component, error) {
 			return blocks.NewButton(&u.ButtonObj).Component(), nil
 		},
 	)
