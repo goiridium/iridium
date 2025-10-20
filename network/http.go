@@ -32,6 +32,10 @@ func GeneralRoutes(mux *http.ServeMux) {
 			fileSystem = http.Dir(diskPath)
 		}
 	}
+	diskPath := "./static/assets"
+	if _, err := os.Stat(diskPath); err == nil {
+		fileSystem = http.Dir(diskPath)
+	}
 
 	mux.Handle(
 		"/static/assets/", http.StripPrefix(
