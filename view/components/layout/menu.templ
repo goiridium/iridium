@@ -41,8 +41,10 @@ templ (m *Menu) Component() {
 			x-cloak
 		>
 			<div class="menu-panel">
-				<div class="menu-group-title">Hello</div>
-                <div class="menu-separator"></div>
+			    if m.Title != "" {
+                    <div class="menu-group-title">{m.Title}</div>
+                    <div class="menu-separator"></div>
+                }
 
 				for _, item := range m.MenuActions {
 

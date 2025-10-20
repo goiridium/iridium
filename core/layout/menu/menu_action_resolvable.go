@@ -5,6 +5,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/action/traits"
+	"github.com/iridiumgo/iridium/core/attributes"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/util"
 )
@@ -35,7 +36,7 @@ func NewResolvableMenuAction[Context context.CustomContext](name string) *MenuAc
 func (mar *MenuActionResolvable[Context]) Callback(fn func(ctx Context)) *MenuActionResolvable[Context] {
 	mar.CallbackFn = fn
 	mar.Actionable.Register(
-		"/table/bulk-actions/"+mar.GetName(),
+		"/header-actions/"+mar.GetName(),
 		func(route string) {
 			mar.SlugStr = route
 			bootstrap.RegisterAction[*MenuActionResolvable[Context], Context](
@@ -121,13 +122,16 @@ func (mar *MenuActionResolvable[Context]) BottomSeparatorFn(bottomSeparator func
 // Other
 
 func (rma *MenuActionResolvable[Context]) Resolve(ctx Context) *MenuActionConcrete {
+
+	att := attributes.ActionAttributes(rma.SlugStr, false, "", "", ctx.GetPanelPath())
+
 	return &MenuActionConcrete{
 		NameStr:         rma.NameStr.Get(ctx),
 		LabelStr:        rma.LabelStr.Get(ctx),
 		IconObj:         rma.IconObj.Get(ctx),
 		ShortCutStr:     rma.ShortCutStr.Get(ctx),
 		DisabledBool:    rma.DisabledBool.Get(ctx),
-		AttributesMap:   rma.AttributesMap.Get(ctx),
+		AttributesMap:   att,
 		TopSeparator:    rma.TopSeparatorBool.Get(ctx),
 		BottomSeparator: rma.BottomSeparatorBool.Get(ctx),
 	}
