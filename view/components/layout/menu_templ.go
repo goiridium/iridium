@@ -56,7 +56,7 @@ func (m *Menu) Component() templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = item.Action.ButtonObj.Component().Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = item.Component().Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

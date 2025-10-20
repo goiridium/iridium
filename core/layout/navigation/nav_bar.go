@@ -4,6 +4,7 @@ import (
 	"sort"
 
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/layout/menu"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
@@ -11,19 +12,21 @@ import (
 )
 
 type NavBar struct {
-	URLPrefix string
-	Links     []*NavLinkGroup
+	URLPrefix   string
+	Links       []*NavLinkGroup
+	UserMenuObj *menu.MenuConcrete
 }
 
-func NewNavBar(prefix string, navElements []INavigationGroup) *NavBar {
+func NewNavBar(prefix string, navElements []INavigationGroup, userMenu *menu.MenuConcrete) *NavBar {
 	links := make([]*NavLinkGroup, 0)
 	for _, navEle := range navElements {
 		links = append(links, NewNavLinkGroup(prefix, navEle))
 	}
 
 	navBar := &NavBar{
-		URLPrefix: prefix,
-		Links:     links,
+		URLPrefix:   prefix,
+		Links:       links,
+		UserMenuObj: userMenu,
 	}
 	navBar.Sort()
 	return navBar

@@ -1,0 +1,54 @@
+package layout
+
+import "github.com/iridiumgo/iridium-icons/icon"
+import "fmt"
+
+type IViewMenuButton interface{
+    GetName() string
+    GetLabel() string
+    GetAttributes() templ.Attributes
+    GetIcon() *icon.Icon
+    IsDisabled() bool
+    GetShortcut() string
+}
+
+
+
+type MenuAction struct {
+    IViewMenuButton
+}
+
+func NewMenuAction(u IViewMenuButton) *MenuAction {
+    return &MenuAction{
+        IViewMenuButton: u,
+    }
+}
+
+templ (ma *MenuAction) Component() {
+	<button class="ir-menu-action"
+	    name={ ma.GetName() }
+	    disabled?={ma.IsDisabled()}
+	    { ma.GetAttributes()... }>
+		if ma.GetIcon() != nil {
+			@ma.GetIcon().Component()
+		}
+		if ma.GetLabel() != "" {
+			{ ma.GetLabel() }
+		}
+		if ma.GetShortcut() != "" {
+            x-ref={ma.GetName() }
+		}
+	</button>
+	if ma.GetShortcut() != "" {
+		<div
+            x-init={fmt.Sprintf(`
+                window.addEventListener('keydown', (e) => {
+                    if (e.ctrlKey && e.key === '%s') {
+                        e.preventDefault(); // optional: prevent default Ctrl+K behavior
+                        $refs.myButton.click();
+                    }
+                });
+            `, ma.GetShortcut()) }
+        ></div>
+	}
+}
