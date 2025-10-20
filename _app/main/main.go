@@ -25,7 +25,7 @@ func main() {
 		iridium.NewAdminPanel(mux),
 		iridium.NewAppPanel(mux),
 	).RegisterExternalPages(
-		// app.NewLoginPage(),
+	// app.NewLoginPage(),
 	)
 
 	mux.HandleFunc(

@@ -19,10 +19,7 @@ func RegisterFormResolver[T any]() {
 	bootstrap.RegisterContextFactory[*FormResolvable[T], *iridiumContext.FormSubmitContext[T]](
 		resolvers.FormResolverFill,
 		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*iridiumContext.FormSubmitContext[T], error) {
-			model, err := driver.GetModelFromRequest(r, v.FormDefinition.ModelDriver)
-			if err != nil {
-				return nil, err
-			}
+			model, _ := driver.GetModelFromRequest(r, v.FormDefinition.ModelDriver)
 			return iridiumContext.NewFormSubmitContext[T](r, w, model, v.Operation), nil
 		},
 	)
