@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/layout/menu"
 
 	"github.com/iridiumgo/iridium/core/page/panel"
 	"github.com/iridiumgo/iridium/core/resource"
@@ -24,6 +25,7 @@ type PanelConcrete struct {
 	baseMux             *http.ServeMux
 	PanelMux            wrapper.IMux
 	HeaderComponentsArr []templ.Component
+	UserMenuObj         *menu.MenuConcrete
 }
 
 func (p *PanelConcrete) GetNavStyle() string {

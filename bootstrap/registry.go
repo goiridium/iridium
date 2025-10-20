@@ -117,12 +117,17 @@ func RegisterAction[T any, Context context.CustomContext](path string, fn func(c
 		resolverK := actionResolvers{typ: reflect.TypeOf(zero), ctxTyp: reflect.TypeOf(zeroCtx), path: path}
 		factory, ok := namedReg.actionCtxFactories[resolverK]
 		if !ok {
-			msg := fmt.Sprintf(
-				"no context factory registered for type=%s, ctx=%s, name=%q", reflect.TypeOf(zero),
-				reflect.TypeOf(zeroCtx), path,
-			)
-			logger.Error(msg)
-			return
+			// fallback to see if general route if exists
+			resolverK = actionResolvers{typ: reflect.TypeOf(zero), ctxTyp: reflect.TypeOf(zeroCtx), path: "*"}
+			factory, ok = namedReg.actionCtxFactories[resolverK]
+			if !ok {
+				msg := fmt.Sprintf(
+					"no context factory registered for type=%s, ctx=%s, name=%q", reflect.TypeOf(zero),
+					reflect.TypeOf(zeroCtx), path,
+				)
+				logger.Error(msg)
+				return
+			}
 		}
 		ctx, err := factory.(func(http.ResponseWriter, *http.Request, T) (Context, error))(writer, request, v)
 		if err != nil {
@@ -146,6 +151,17 @@ func RegisterActionContextFactory[T any, Context context.CustomContext](
 	var zero T
 	var zeroCtx Context
 	namedReg.actionCtxFactories[actionResolvers{typ: reflect.TypeOf(zero), ctxTyp: reflect.TypeOf(zeroCtx), path: path}] = factory
+}
+
+func RegisterActionContextFactoryAllRoutes[T any, Context context.CustomContext](
+	factory func(w http.ResponseWriter, r *http.Request, v T) (Context, error),
+) {
+	ensureInitialized()
+	namedReg.mu.Lock()
+	defer namedReg.mu.Unlock()
+	var zero T
+	var zeroCtx Context
+	namedReg.actionCtxFactories[actionResolvers{typ: reflect.TypeOf(zero), ctxTyp: reflect.TypeOf(zeroCtx), path: "*"}] = factory
 }
 
 // ---------- Registration: resolvable -> concrete (Context-aware) ----------
