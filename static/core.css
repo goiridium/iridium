@@ -1391,15 +1391,15 @@
        Menu component
        ================ */
     .menu {
-        @apply relative;
+        @apply relative w-full;
     }
 
     .menu-button {
-        @apply inline-flex justify-center items-center py-2 pr-12 pl-3 h-12 text-sm font-medium bg-white rounded-md border transition-colors text-neutral-700 hover:bg-neutral-100 active:bg-white focus:bg-white focus:outline-none disabled:opacity-50 disabled:pointer-events-none;
+        @apply relative inline-flex w-full justify-between items-center py-2 px-3 h-12 text-sm font-medium bg-card rounded-md border border-border transition-colors text-foreground hover:bg-accent hover:text-accent-foreground active:bg-card focus:bg-card focus:outline-none disabled:opacity-50 disabled:pointer-events-none shadow-xs dark:bg-input/30;
     }
 
     .menu-button-avatar {
-        @apply object-cover w-8 h-8 rounded-full border border-neutral-200;
+        @apply object-cover w-8 h-8 rounded-full border border-border;
     }
 
     .menu-button-text {
@@ -1407,14 +1407,15 @@
     }
 
     .menu-button-username {
+        @apply text-foreground;
     }
 
     .menu-button-handle {
-        @apply text-xs font-light text-neutral-400;
+        @apply text-xs font-light text-muted-foreground;
     }
 
     .menu-button-caret {
-        @apply absolute right-0 mr-3 w-5 h-5;
+        @apply ml-auto w-5 h-5 pointer-events-none;
     }
 
     .menu-popover {
@@ -1422,40 +1423,44 @@
     }
 
     .menu-panel {
-        @apply p-1 mt-1 bg-white rounded-md border shadow-md border-neutral-200/70 text-neutral-700;
+        @apply p-1 mt-1 bg-popover rounded-md border border-border shadow-md text-popover-foreground min-w-[280px] w-full;
     }
 
     .menu-group-title {
-        @apply px-2 py-1.5 text-sm font-semibold;
+        @apply px-2 py-1.5 text-sm font-semibold text-foreground;
     }
 
     .menu-separator {
-        @apply -mx-1 my-1 h-px bg-neutral-200;
+        @apply -mx-1 my-1 h-px bg-border;
     }
 
     .ir-menu-item {
-        @apply relative flex cursor-default select-none items-center rounded px-2 py-1.5 text-sm outline-none transition-colors hover:bg-neutral-100 data-[disabled]:pointer-events-none data-[disabled]:opacity-50;
+        @apply relative flex w-full cursor-pointer select-none items-center justify-between rounded px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50;
+    }
+
+    .ir-menu-item > *:first-child {
+        @apply flex items-center gap-2 flex-1 min-w-0;
     }
 
     .menu-item-icon {
-        @apply mr-2 w-4 h-4;
+        @apply w-4 h-4 shrink-0;
     }
 
     .menu-item-kbd {
-        @apply ml-auto text-xs tracking-widest opacity-60;
+        @apply text-xs tracking-widest text-muted-foreground opacity-60 shrink-0 ml-4;
     }
 
     .menu-link {
-        @apply relative flex cursor-default select-none items-center rounded px-2 py-1.5 text-sm outline-none transition-colors hover:bg-neutral-100 focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50;
+        @apply relative flex cursor-default select-none items-center rounded px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50;
     }
 
     /* Submenu */
     .menu-submenu {
-        @apply relative;
+        @apply relative w-full;
     }
 
     .menu-submenu-trigger {
-        @apply relative flex cursor-default select-none items-center rounded px-2 py-1.5 text-sm outline-none transition-colors hover:bg-neutral-100 data-[disabled]:pointer-events-none data-[disabled]:opacity-50;
+        @apply relative flex cursor-default select-none items-center rounded px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50;
     }
 
     .menu-submenu-popover {
@@ -1467,10 +1472,9 @@
     }
 
     .menu-submenu-panel {
-        @apply z-50 min-w-[8rem] overflow-hidden rounded-md border bg-white p-1 shadow-md w-40;
+        @apply z-50 min-w-[4rem] overflow-hidden rounded-md border border-border bg-popover p-1 shadow-md w-30 text-popover-foreground;
     }
 }
-
 
 
 /* Switch */

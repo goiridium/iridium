@@ -19,7 +19,7 @@ templ (m *Menu) Component() {
         }"
 		class="menu"
 	>
-		<button x-ref="button" x-on:click="dropdownOpen=true" class="menu-button">
+		<button @click="dropdownOpen=true" x-ref="button" class="menu-button">
 			<img src="../../../static/assets/img/profile.png" class="menu-button-avatar"/>
 			<span class="menu-button-text">
 				<span class="menu-button-username">User</span>
@@ -29,8 +29,14 @@ templ (m *Menu) Component() {
 		</button>
 		<div
 			x-show="dropdownOpen"
-			x-on:click.away="dropdownOpen=false"
+			@click.away="dropdownOpen=false"
 			x-anchor="$refs.button"
+			x-transition:enter="transition ease-out duration-200"
+			x-transition:enter-start="opacity-0 scale-95 -translate-y-2"
+			x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+			x-transition:leave="transition ease-in duration-150"
+			x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+			x-transition:leave-end="opacity-0 scale-95 -translate-y-2"
 			class="menu-popover"
 			x-cloak
 		>
@@ -43,27 +49,10 @@ templ (m *Menu) Component() {
 				    if item.TopSeparator {
 				        <div class="menu-separator"></div>
 				    }
-				    //if len(item.SubActions) == 0 {
-				    //        <div class="menu-item">
-                    //            @item.Action.Component()
-                    //        </div>
-				    //}
-				    //else {
-				        <div class="menu-submenu">
-                            //<div class="menu-submenu-trigger">
-                                @item.Component()
-                            //</div>
-                            //<div data-submenu class="menu-submenu-popover">
-                            //    <div class="menu-submenu-panel">
-                            //        for _, subAction := range item.SubActions {
-                            //            <div x-on:click="dropdownOpen=false" class="menu-link">
-                            //                @subAction.Component()
-                            //            </div>
-                            //        }
-                            //    </div>
-                            //</div>
-                        </div>
-				    //}
+
+				    <div class="menu-submenu" @click="dropdownOpen=false">
+                        @item.Component()
+                    </div>
 
 				    if item.BottomSeparator {
                         <div class="menu-separator"></div>

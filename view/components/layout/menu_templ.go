@@ -41,7 +41,7 @@ func (m *Menu) Component() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div x-data=\"{\n            dropdownOpen: false\n        }\" class=\"menu\"><button x-ref=\"button\" x-on:click=\"dropdownOpen=true\" class=\"menu-button\"><img src=\"../../../static/assets/img/profile.png\" class=\"menu-button-avatar\"> <span class=\"menu-button-text\"><span class=\"menu-button-username\">User</span> <span class=\"menu-button-handle\">user 2</span></span> <svg class=\"menu-button-caret\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"1.5\" stroke=\"currentColor\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M8.25 15L12 18.75 15.75 15m-7.5-6L12 5.25 15.75 9\"></path></svg></button><div x-show=\"dropdownOpen\" x-on:click.away=\"dropdownOpen=false\" x-anchor=\"$refs.button\" class=\"menu-popover\" x-cloak><div class=\"menu-panel\"><div class=\"menu-group-title\">Hello</div><div class=\"menu-separator\"></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div x-data=\"{\n            dropdownOpen: false\n        }\" class=\"menu\"><button @click=\"dropdownOpen=true\" x-ref=\"button\" class=\"menu-button\"><img src=\"../../../static/assets/img/profile.png\" class=\"menu-button-avatar\"> <span class=\"menu-button-text\"><span class=\"menu-button-username\">User</span> <span class=\"menu-button-handle\">user 2</span></span> <svg class=\"menu-button-caret\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"1.5\" stroke=\"currentColor\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M8.25 15L12 18.75 15.75 15m-7.5-6L12 5.25 15.75 9\"></path></svg></button><div x-show=\"dropdownOpen\" @click.away=\"dropdownOpen=false\" x-anchor=\"$refs.button\" x-transition:enter=\"transition ease-out duration-200\" x-transition:enter-start=\"opacity-0 scale-95 -translate-y-2\" x-transition:enter-end=\"opacity-100 scale-100 translate-y-0\" x-transition:leave=\"transition ease-in duration-150\" x-transition:leave-start=\"opacity-100 scale-100 translate-y-0\" x-transition:leave-end=\"opacity-0 scale-95 -translate-y-2\" class=\"menu-popover\" x-cloak><div class=\"menu-panel\"><div class=\"menu-group-title\">Hello</div><div class=\"menu-separator\"></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -52,7 +52,7 @@ func (m *Menu) Component() templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "       <div class=\"menu-submenu\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, " <div class=\"menu-submenu\" @click=\"dropdownOpen=false\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -60,7 +60,7 @@ func (m *Menu) Component() templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</div> ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
