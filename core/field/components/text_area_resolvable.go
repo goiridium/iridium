@@ -47,6 +47,16 @@ func (i *TextAreaResolvable[T]) ResizeableFn(fn func(fieldContext *context.Field
 }
 
 // Inherited Setters
+func (i *TextAreaResolvable[T]) Label(label string) *TextAreaResolvable[T] {
+	util.SetFieldValue(&i.LabelStr, label)
+	return i
+}
+
+func (i *TextAreaResolvable[T]) LabelFn(label func(ctx *context.FieldContext[T]) string) *TextAreaResolvable[T] {
+	util.SetFieldValue(&i.LabelStr, label)
+	return i
+}
+
 func (i *TextAreaResolvable[T]) Rules(fns ...rules.ValidationCallback[T]) *TextAreaResolvable[T] {
 	i.ValidationRulesFn = fns
 	return i
