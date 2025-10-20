@@ -2,6 +2,8 @@ package defaults
 
 import (
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/layout/menu"
+	"github.com/iridiumgo/iridium/view/components/layout"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
@@ -14,6 +16,12 @@ func blockViews() {
 		views.TabButtons,
 		func(u blocks.TabButtonsConcrete) (templ.Component, error) {
 			return blocksView.NewTabButtons(u).Component(), nil
+		},
+	)
+
+	bootstrap.RegisterNamedView[*menu.MenuConcrete](
+		views.Menu, func(u *menu.MenuConcrete) (templ.Component, error) {
+			return layout.NewMenu(*u).Component(), nil
 		},
 	)
 }

@@ -5,6 +5,8 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/layout/menu"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/core/action/traits"
@@ -40,6 +42,7 @@ type Panel struct {
 	authMiddleware []func(next http.Handler) http.Handler
 	baseMux        *http.ServeMux
 	PanelMux       wrapper.IMux
+	UserMenuObj    *menu.MenuResolvable[*context.PanelMenuContext]
 	// HeaderActionsArr []action.IResolvableAction
 	// UserMenuActions  []action.ActionResolvable[*context.ActionContext]
 }
@@ -74,6 +77,9 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 		baseMux:             a.baseMux,
 		PanelMux:            a.PanelMux,
 		HeaderComponentsArr: headerTemplComponents,
+		UserMenuObj: a.UserMenuObj.ResolveToConcrete(&context.PanelMenuContext{
+			Context: context.NewContext(r, w),
+		}),
 	}
 }
 
@@ -127,6 +133,11 @@ func (a *Panel) SetThemePath(path string) *Panel {
 
 func (a *Panel) Widgets(widget ...widget.IWidgetResolvable) *Panel {
 	a.widgets = append(a.widgets, widget...)
+	return a
+}
+
+func (a *Panel) UserMenu(menu *menu.MenuResolvable[*context.PanelMenuContext]) *Panel {
+	a.UserMenuObj = menu
 	return a
 }
 
@@ -220,6 +231,10 @@ func (a *Panel) RegisterRoutes() {
 	a.RegisterWidgets()
 	for path, callback := range bootstrap.GetActionMap() {
 		a.PanelMux.HandleFunc(path, callback)
+	}
+	// register menu routes
+	if a.UserMenuObj != nil {
+		a.UserMenuObj.Actionable.Execute()
 	}
 }
 

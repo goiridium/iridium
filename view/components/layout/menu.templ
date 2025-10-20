@@ -1,18 +1,14 @@
 package layout
-templ A() {
-    <div></div>
-}
 
-/*
 import "github.com/iridiumgo/iridium/core/layout/menu"
 
 type Menu struct {
-    //menu.MenuConcrete
+    menu.MenuConcrete
 }
 
 func NewMenu(u menu.MenuConcrete) *Menu {
     return &Menu{
-      //  MenuConcrete: u,
+        MenuConcrete: u,
     }
 }
 
@@ -39,32 +35,35 @@ templ (m *Menu) Component() {
 			x-cloak
 		>
 			<div class="menu-panel">
-				<div class="menu-group-title">{m.Title}</div>
+				<div class="menu-group-title">Hello</div>
+                <div class="menu-separator"></div>
+
 				for _, item := range m.MenuActions {
 
 				    if item.TopSeparator {
 				        <div class="menu-separator"></div>
 				    }
-				    if len(item.SubActions) == 0 {
-				            <div class="menu-item">
-                                @item.Action.Component()
-                            </div>
-				    } else {
+				    //if len(item.SubActions) == 0 {
+				    //        <div class="menu-item">
+                    //            @item.Action.Component()
+                    //        </div>
+				    //}
+				    //else {
 				        <div class="menu-submenu">
                             <div class="menu-submenu-trigger">
-                                @item.Action.Component()
+                                @item.Action.ButtonObj.Component()
                             </div>
-                            <div data-submenu class="menu-submenu-popover">
-                                <div class="menu-submenu-panel">
-                                    for _, subAction := range item.SubActions {
-                                        <div x-on:click="dropdownOpen=false" class="menu-link">
-                                            @subAction.Component()
-                                        </div>
-                                    }
-                                </div>
-                            </div>
+                            //<div data-submenu class="menu-submenu-popover">
+                            //    <div class="menu-submenu-panel">
+                            //        for _, subAction := range item.SubActions {
+                            //            <div x-on:click="dropdownOpen=false" class="menu-link">
+                            //                @subAction.Component()
+                            //            </div>
+                            //        }
+                            //    </div>
+                            //</div>
                         </div>
-				    }
+				    //}
 
 				    if item.BottomSeparator {
                         <div class="menu-separator"></div>
@@ -74,4 +73,3 @@ templ (m *Menu) Component() {
 		</div>
 	</div>
 }
-*/

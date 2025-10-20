@@ -11,6 +11,7 @@ import (
 	"github.com/iridiumgo/iridium/core/field/layout"
 	"github.com/iridiumgo/iridium/core/field/layout/tabs"
 	"github.com/iridiumgo/iridium/core/form"
+	"github.com/iridiumgo/iridium/core/layout/menu"
 	form2 "github.com/iridiumgo/iridium/core/page/form"
 	table2 "github.com/iridiumgo/iridium/core/page/table"
 	table3 "github.com/iridiumgo/iridium/core/table"
@@ -105,6 +106,9 @@ func RegisterUserType[T any]() {
 			typed.PageViews[T]()
 			typed.FilterViews[T]()
 			typed.TableViews[T]()
+
+			// Other
+			menu.RegisterMenuResolvers()
 		},
 	)
 }
