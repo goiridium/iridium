@@ -1423,7 +1423,7 @@
     }
 
     .menu-panel {
-        @apply p-1 mt-1 bg-popover rounded-md border border-border shadow-md text-popover-foreground min-w-[280px] w-full;
+        @apply p-1 mt-1 bg-popover rounded-md border border-border shadow-md text-popover-foreground w-56;
     }
 
     .menu-group-title {
@@ -1472,7 +1472,7 @@
     }
 
     .menu-submenu-panel {
-        @apply z-50 min-w-[4rem] overflow-hidden rounded-md border border-border bg-popover p-1 shadow-md w-30 text-popover-foreground;
+        @apply z-50 min-w-[8rem] overflow-hidden rounded-md border border-border bg-popover p-1 shadow-md w-40 text-popover-foreground;
     }
 }
 
