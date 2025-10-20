@@ -1,3 +1,4 @@
+
 package layout
 
 import "github.com/iridiumgo/iridium-icons/icon"
@@ -11,8 +12,6 @@ type IViewMenuButton interface{
     IsDisabled() bool
     GetShortcut() string
 }
-
-
 
 type MenuAction struct {
     IViewMenuButton
@@ -32,20 +31,21 @@ templ (ma *MenuAction) Component() {
 	    if ma.GetShortcut() != "" {
             x-ref={ma.GetShortcut() }
         }
-
 	    >
-		if ma.GetIcon() != nil {
-		    <div class="menu-item-icon">
-                @ma.GetIcon().Component()
-            </div>
-		}
-		if ma.GetLabel() != "" {
-			{ ma.GetLabel() }
-		}
+		<span>
+			if ma.GetIcon() != nil {
+				<span class="menu-item-icon">
+					@ma.GetIcon().Component()
+				</span>
+			}
+			if ma.GetLabel() != "" {
+				{ ma.GetLabel() }
+			}
+		</span>
 		if ma.GetShortcut() != "" {
-		    <div class="menu-item-kbd">
+		    <span class="menu-item-kbd">
                 {ma.GetShortcut()}
-		    </div>
+		    </span>
 		}
 	</button>
 	if ma.GetShortcut() != "" {
@@ -53,11 +53,11 @@ templ (ma *MenuAction) Component() {
             x-init={fmt.Sprintf(`
                 window.addEventListener('keydown', (e) => {
                     if (e.ctrlKey && e.key === '%s') {
-                        e.preventDefault(); // optional: prevent default Ctrl+K behavior
-                        $refs.myButton.click();
+                        e.preventDefault();
+                        $refs['%s'].click();
                     }
                 });
-            `, ma.GetShortcut()) }
+            `, ma.GetShortcut(), ma.GetShortcut()) }
         ></div>
 	}
 }
