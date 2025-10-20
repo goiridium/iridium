@@ -13,7 +13,7 @@ kill-ports:
 	done
 	@sleep 1
 
-# Wait for server to be ready on port 8080
+# Wait for server to be ready on port 3333
 wait-for-server:
 	@echo "Waiting for server on port 3333..."
 	@for i in $$(seq 1 30); do \
@@ -38,7 +38,9 @@ tmp/bin:
 # run air to detect any go file changes to re-build and re-run the server.
 live/server: tmp/bin
 	air \
-	--build.cmd "mkdir -p tmp/bin && go build -o tmp/bin/main ." --build.bin "./tmp/bin/main" --build.delay "100" \
+	--build.cmd "go build -o tmp/bin/main ./_app/main && chmod +x tmp/bin/main" \
+	--build.bin "./tmp/bin/main" \
+	--build.delay "100" \
 	--build.exclude_dir "node_modules" \
 	--build.exclude_dir "view/icons" \
 	--build.include_ext "go" \
