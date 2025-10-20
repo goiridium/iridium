@@ -261,7 +261,7 @@ func userResourceForm() *UserForm {
 				},
 			),
 			FormFileUpload("hello").Multiple(),
-
+			FormTextArea("text-area"),
 			components.NewTextAreaResolvable[models.User]("text-area").
 				Live().
 				AfterStateUpdated(
