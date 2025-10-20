@@ -25,18 +25,27 @@ func NewMenuAction(u IViewMenuButton) *MenuAction {
 }
 
 templ (ma *MenuAction) Component() {
-	<button class="ir-menu-action"
+	<button class="ir-menu-item"
 	    name={ ma.GetName() }
 	    disabled?={ma.IsDisabled()}
-	    { ma.GetAttributes()... }>
+	    { ma.GetAttributes()... }
+	    if ma.GetShortcut() != "" {
+            x-ref={ma.GetShortcut() }
+        }
+
+	    >
 		if ma.GetIcon() != nil {
-			@ma.GetIcon().Component()
+		    <div class="menu-item-icon">
+                @ma.GetIcon().Component()
+            </div>
 		}
 		if ma.GetLabel() != "" {
 			{ ma.GetLabel() }
 		}
 		if ma.GetShortcut() != "" {
-            x-ref={ma.GetName() }
+		    <div class="menu-item-kbd">
+                {ma.GetShortcut()}
+		    </div>
 		}
 	</button>
 	if ma.GetShortcut() != "" {

@@ -48,11 +48,11 @@ templ NavBar(nav *coreNav.NavBar) {
 							</ul>
 						</div>
 					}
-                @nav.UserMenuObj.Component()
 				</section>
 			</template>
 			<div data-sidebar-footer x-show="sideBarInitSide === 'left' || (sideBarInitSide === 'top' && $store.pageDim.isMobile())" x-cloak>
 				@bootstrap.MustResolveStaticView(views.NavSideBarFooter)
+                @nav.UserMenuObj.Component()
 			</div>
 			<!-- Topbar (default is top AND not mobile) -->
 			<template x-if="sideBarInitSide === 'top' && !$store.pageDim.isMobile()">
@@ -68,6 +68,7 @@ templ NavBar(nav *coreNav.NavBar) {
 				</section>
 			</template>
 			<div data-sidebar-footer x-show="sideBarInitSide === 'top' && !$store.pageDim.isMobile()" x-cloak>
+                @nav.UserMenuObj.Component()
 				@bootstrap.MustResolveStaticView(views.NavTopBarFooter)
 			</div>
 		</nav>

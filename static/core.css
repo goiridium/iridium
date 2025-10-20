@@ -1433,7 +1433,7 @@
         @apply -mx-1 my-1 h-px bg-neutral-200;
     }
 
-    .menu-item {
+    .ir-menu-item {
         @apply relative flex cursor-default select-none items-center rounded px-2 py-1.5 text-sm outline-none transition-colors hover:bg-neutral-100 data-[disabled]:pointer-events-none data-[disabled]:opacity-50;
     }
 
