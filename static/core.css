@@ -947,7 +947,7 @@
     }
 }
 
-
+/* Navigation/Sidebar */
 @layer components {
     /* ====================
        BASE LAYOUT & TRANSITIONS
@@ -971,6 +971,10 @@
         transition-[width,transform] ease-in-out duration-300 rounded-xl border
         w-[var(--sidebar-mobile-width)] md:w-[var(--sidebar-width)] m-1.5 z-50;
         overflow: visible;
+    }
+
+    [data-sidebar-group-label] {
+        @apply text-xs text-muted-foreground px-1;
     }
 
     /* ====================

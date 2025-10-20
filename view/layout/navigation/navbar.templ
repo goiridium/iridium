@@ -39,7 +39,7 @@ templ NavBar(nav *coreNav.NavBar) {
 					for _, pair := range nav.GroupedLinks().Items() {
 						<div role="group" class="text-sm" aria-labelledby="group-label-sidebar-content-1">
 							if pair.Key != "" {
-								<h3 id="group-label-sidebar-content-1" data-sidebar-label>{ pair.Key }</h3>
+								<h3 id="group-label-sidebar-content-1" data-sidebar-group-label>{ pair.Key }</h3>
 							}
 							<ul data-sidebar-list>
 								for _, menuLink := range pair.Value {
