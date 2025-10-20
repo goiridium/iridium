@@ -2,6 +2,7 @@ package components
 
 import (
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/field/components/config"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
@@ -12,7 +13,7 @@ import (
 type SelectConcrete struct {
 	field.BaseFormFieldConcrete
 	OptionsArr collections.IOrderedMap[string, string]
-	NativeBool bool
+	Type       config.SelectType
 }
 
 func NewSelectConcrete(name string) *SelectConcrete {

@@ -27,6 +27,7 @@ func RegisterSelectResolvers[T any]() {
 					ctx, resolvers.BaseFormFieldResolver, &i.BaseFormFieldResolvable,
 				),
 				OptionsArr: options,
+				Type:       i.typeConst,
 			}
 			sc.AttributesMap = generateSectionAttributes(i, ctx)
 			return sc, nil

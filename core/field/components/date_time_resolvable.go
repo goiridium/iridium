@@ -68,6 +68,16 @@ func (i *DateTimeResolvable[T]) CustomConfigFn(fn func(fieldContext *context.Fie
 }
 
 // Inherited Setters
+func (i *DateTimeResolvable[T]) Label(label string) *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.LabelStr, label)
+	return i
+}
+
+func (i *DateTimeResolvable[T]) LabelFn(label func(ctx *context.FieldContext[T]) string) *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.LabelStr, label)
+	return i
+}
+
 func (i *DateTimeResolvable[T]) Rules(fns ...rules.ValidationCallback[T]) *DateTimeResolvable[T] {
 	i.ValidationRulesFn = fns
 	return i

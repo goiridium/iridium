@@ -7,7 +7,6 @@ import "github.com/iridiumgo/iridium/core/field/components/config"
 
 type Select struct {
     components.SelectConcrete
-    Type config.SelectType
     SearchURL string // URL for search requests when Type is SelectTypeSearch
     SearchDelay int  // Delay in ms for search requests (default 300)
 }
@@ -15,14 +14,13 @@ type Select struct {
 func NewSelect(u components.SelectConcrete) *Select {
     return &Select{
         SelectConcrete: u,
-        Type: config.SelectTypeSearch,
         SearchDelay: 300,
     }
 }
 
 
 templ (s *Select) Component() {
-    switch s.Type {
+    switch s.SelectConcrete.Type {
         case config.SelectTypeNative:
             @nativeSelect(s)
         case config.SelectTypeSearch:

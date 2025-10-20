@@ -33,6 +33,16 @@ func (i *SwitchResolvable[T]) CheckBoxFn(fn func(fieldContext *context.FieldCont
 }
 
 // Inherited Setters
+func (i *SwitchResolvable[T]) Label(label string) *SwitchResolvable[T] {
+	util.SetFieldValue(&i.LabelStr, label)
+	return i
+}
+
+func (i *SwitchResolvable[T]) LabelFn(label func(ctx *context.FieldContext[T]) string) *SwitchResolvable[T] {
+	util.SetFieldValue(&i.LabelStr, label)
+	return i
+}
+
 func (i *SwitchResolvable[T]) Rules(fns ...rules.ValidationCallback[T]) *SwitchResolvable[T] {
 	i.ValidationRulesFn = fns
 	return i
