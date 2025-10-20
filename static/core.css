@@ -1031,9 +1031,14 @@
         @apply items-center;
     }
 
-    [data-sidebar][data-sidebar-state="mini"] [data-sidebar-label] {
+    [data-sidebar][data-sidebar-state="mini"] [data-sidebar-label]{
         @apply hidden;
     }
+
+    [data-sidebar][data-sidebar-state="mini"] [data-sidebar-group-label] {
+        @apply hidden;
+    }
+
 
     [data-sidebar][data-sidebar-state="mini"] [data-sidebar-link] {
         @apply justify-center;
