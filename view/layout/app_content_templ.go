@@ -83,8 +83,8 @@ func AppRoot(p *panel.PanelConcrete, content templ.Component) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				for _, c := range p.HeaderComponentsArr {
-					templ_7745c5c3_Err = c.Render(ctx, templ_7745c5c3_Buffer)
+				for _, c := range p.HeaderActionsArr {
+					templ_7745c5c3_Err = c.Component().Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
