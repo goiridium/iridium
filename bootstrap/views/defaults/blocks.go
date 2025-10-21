@@ -26,7 +26,7 @@ func blockViews() {
 	)
 	bootstrap.RegisterNamedView[*menu.MenuActionConcrete](
 		views.MenuAction, func(u *menu.MenuActionConcrete) (templ.Component, error) {
-			return layout.NewMenuAction(u).Component(), nil
+			return layout.NewMenuAction(&u.ButtonObj).Component(), nil
 		},
 	)
 }

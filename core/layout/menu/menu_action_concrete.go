@@ -4,11 +4,11 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
-	"github.com/iridiumgo/iridium/core/blocks"
+	"github.com/iridiumgo/iridium/core/action/actions"
 )
 
 type MenuActionConcrete struct {
-	blocks.ButtonConcrete
+	actions.ActionConcrete
 	TopSeparatorBool    bool
 	BottomSeparatorBool bool
 }
