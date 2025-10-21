@@ -82,6 +82,12 @@ func (rt *TableResolvable[M]) BulkActions(actions ...*action.BulkActionResolvabl
 
 func (rt *TableResolvable[M]) GroupedActions(a *action.RowGroupedActionsResolvable[M]) *TableResolvable[M] {
 	rt.GroupedAction = a
+	for _, subActions := range a.Menu.MenuActions {
+		if rt.ModelDriver == nil {
+			logger.Assert("CAN NOT SET ACTIONS WITHOUT DRIVER")
+		}
+		rt.Actionable.PrefixedSubActionable(rt.Slug, subActions.Actionable)
+	}
 	return rt
 }
 

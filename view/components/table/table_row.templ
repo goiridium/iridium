@@ -111,4 +111,7 @@ templ (row *TableRow[T]) TableRowContent() {
 			</div>
 		</td>
 	}
+	if row.GroupedActions != nil {
+	    @row.GroupedActions.Component()
+	}
 }

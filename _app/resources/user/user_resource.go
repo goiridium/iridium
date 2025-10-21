@@ -10,6 +10,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
+	"github.com/iridiumgo/iridium/core/layout/menu"
 	"gorm.io/gorm"
 
 	"github.com/iridiumgo/iridium-icons/icon/icons"
@@ -222,7 +223,16 @@ func UserResourceTable() *UserTable {
 					return fmt.Sprintf("Are you sure you want to %s?", ctx.Model.Name)
 				}),
 		).GroupedActions(
-		action.NewRowGroupedActionsResolvable[models.User](),
+		action.NewRowGroupedActionsResolvable[models.User]().
+			MenuTitle("Hello").
+			TriggerLabel("Hello").
+			TriggerIcon(icons.Atom).
+			MenuActions(
+				menu.NewResolvableMenuAction[*context.TableRowActionContext[models.User]]("hello").
+					Callback(func(ctx *context.TableRowActionContext[models.User]) {
+						logger.Warn("In here!")
+					}),
+			),
 	)
 }
 

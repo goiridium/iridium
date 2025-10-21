@@ -1,0 +1,18 @@
+package actions
+
+import "github.com/iridiumgo/iridium/core/table/action"
+
+type RowGroupedActions struct {
+    action.RowGroupedActionsConcrete
+}
+
+func NewRowGroupedActions(u action.RowGroupedActionsConcrete) *RowGroupedActions {
+    return &RowGroupedActions{
+        RowGroupedActionsConcrete: u,
+    }
+}
+
+templ (rga *RowGroupedActions) Component() {
+
+
+}
