@@ -86,7 +86,7 @@ func HeaderActions() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = blocks.NewButton("sidebar_switcher").SetLabel("").SetIcon(icons.TrafficCone).IconButton().SetStyle(config.ButtonStylePrimary).
+		templ_7745c5c3_Err = blocks.NewButton("sidebar_switcher").SetLabel("").SetIcon(icons.PanelsLeftBottom).IconButton().SetStyle(config.ButtonStylePrimary).
 			SetAttributes(map[string]any{
 				"@click": "toggleNavOrientation()",
 			}).

@@ -2,6 +2,7 @@ package navigation
 
 import "github.com/iridiumgo/iridium/bootstrap"
 import "github.com/iridiumgo/iridium/bootstrap/views"
+import "github.com/iridiumgo/iridium/view/layout"
 
 import coreNav "github.com/iridiumgo/iridium/core/layout/navigation"
 
@@ -51,8 +52,9 @@ templ NavBar(nav *coreNav.NavBar) {
 				</section>
 			</template>
 			<div data-sidebar-footer x-show="sideBarInitSide === 'left' || (sideBarInitSide === 'top' && $store.pageDim.isMobile())" x-cloak>
-				@bootstrap.MustResolveStaticView(views.NavSideBarFooter)
-                @nav.UserMenuObj.Component()
+				<footer>
+                    @nav.UserMenuObj.Component()
+                </footer>
 			</div>
 			<!-- Topbar (default is top AND not mobile) -->
 			<template x-if="sideBarInitSide === 'top' && !$store.pageDim.isMobile()">
@@ -68,8 +70,10 @@ templ NavBar(nav *coreNav.NavBar) {
 				</section>
 			</template>
 			<div data-sidebar-footer x-show="sideBarInitSide === 'top' && !$store.pageDim.isMobile()" x-cloak>
-                @nav.UserMenuObj.Component()
-				@bootstrap.MustResolveStaticView(views.NavTopBarFooter)
+				<footer>
+            		@layout.HeaderActions()
+                    @nav.UserMenuObj.Component()
+            	</footer>
 			</div>
 		</nav>
 	</aside>
