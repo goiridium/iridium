@@ -9,6 +9,7 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 import "github.com/iridiumgo/iridium/core/table/action"
+import "github.com/iridiumgo/iridium/view/components/layout"
 
 type RowGroupedActions struct {
 	action.RowGroupedActionsConcrete
@@ -41,6 +42,10 @@ func (rga *RowGroupedActions) Component() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
+		templ_7745c5c3_Err = layout.NewMenu(&rga.Menu).ButtomMenuComponent(&rga.Trigger).Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
 		return nil
 	})
 }

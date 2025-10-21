@@ -3,6 +3,7 @@ import Alpine from "alpinejs";
 import resize from '@alpinejs/resize'
 import anchor from '@alpinejs/anchor'
 import collapse from '@alpinejs/collapse'
+import focus from '@alpinejs/focus'
 import ApexCharts from 'apexcharts';
 import flatpickr from "flatpickr";
 import "./utils"
@@ -17,4 +18,5 @@ window.flatpickr = flatpickr;
 Alpine.plugin(anchor)
 Alpine.plugin(resize)
 Alpine.plugin(collapse)
+Alpine.plugin(focus)
 Alpine.start();

@@ -2,6 +2,7 @@ package action
 
 import (
 	"github.com/iridiumgo/iridium-icons/icon"
+	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/attributes/shortcuts"
@@ -20,9 +21,14 @@ type RowGroupedActionsResolvable[T any] struct {
 }
 
 func NewRowGroupedActionsResolvable[T any]() *RowGroupedActionsResolvable[T] {
+	trigger := *blocks.NewButtonResolvable[*context.TableRowActionContext[T]]("Actions")
+	trigger.Icon(icons.EllipsisVertical).
+		Label("").
+		Style(config.ButtonStyleGhost)
+
 	rgar := &RowGroupedActionsResolvable[T]{
 		Menu:    *menu.NewMenuResolvable[*context.TableRowActionContext[T]](),
-		Trigger: *blocks.NewButtonResolvable[*context.TableRowActionContext[T]]("Actions"),
+		Trigger: trigger,
 	}
 	return rgar
 }
