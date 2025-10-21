@@ -79,6 +79,7 @@ func RegisterUserType[T any]() {
 			action2.RegisterRowActions[T]()
 			action2.RegisterBulkActionResolvers[T]()
 			action2.RegisterGroupedRowActions[T]()
+			action2.RegisterRowContextMenuResolvers[T]()
 
 			// Other
 			field.RegisterBaseFormFieldLayoutResolvers[T]()
