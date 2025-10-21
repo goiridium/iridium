@@ -4,8 +4,6 @@ import (
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/core/action/actions"
-	"github.com/iridiumgo/iridium/core/action/traits"
-	"github.com/iridiumgo/iridium/core/attributes"
 	"github.com/iridiumgo/iridium/core/attributes/shortcuts"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/util"
@@ -13,27 +11,14 @@ import (
 )
 
 type MenuActionResolvable[Context context.CustomContext] struct {
-	*traits.Actionable
-	actions.ActionRouting[Context]
-
-	NameStr                  string
-	LabelStr                 util.Resolvable[Context, string]
-	IconObj                  util.Resolvable[Context, *icon.Icon]
-	ShortCutObj              util.Resolvable[Context, *shortcuts.Shortcut]
-	DisabledBool             util.Resolvable[Context, bool]
-	AttributesMap            util.Resolvable[Context, map[string]any]
-	TopSeparatorBool         util.Resolvable[Context, bool]
-	BottomSeparatorBool      util.Resolvable[Context, bool]
-	RequiresConfirmationBool util.Resolvable[Context, bool]
-	ConfirmationMessageStr   util.Resolvable[Context, string]
-	ConfirmationTitleStr     util.Resolvable[Context, string]
+	actions.ActionResolvable[Context]
+	TopSeparatorBool    util.Resolvable[Context, bool]
+	BottomSeparatorBool util.Resolvable[Context, bool]
 }
 
 func NewResolvableMenuAction[Context context.CustomContext](name string) *MenuActionResolvable[Context] {
 	return &MenuActionResolvable[Context]{
-		NameStr:       name,
-		ActionRouting: *actions.NewActionRouting[Context](name),
-		Actionable:    traits.NewActionable(),
+		ActionResolvable: *actions.NewActionResolvable[Context](name),
 	}
 }
 
@@ -57,53 +42,53 @@ func (mar *MenuActionResolvable[Context]) Callback(fn func(ctx Context)) *MenuAc
 }
 
 func (mar *MenuActionResolvable[Context]) Label(label string) *MenuActionResolvable[Context] {
-	util.SetFieldValue(&mar.LabelStr, label)
+	util.SetFieldValue(&mar.ButtonObj.LabelStr, label)
 	return mar
 }
 
 func (mar *MenuActionResolvable[Context]) LabelFn(label func(ctx Context) string) *MenuActionResolvable[Context] {
-	util.SetFieldValue(&mar.LabelStr, label)
+	util.SetFieldValue(&mar.ButtonObj.LabelStr, label)
 	return mar
 }
 
 func (mar *MenuActionResolvable[Context]) Icon(icon *icon.Icon) *MenuActionResolvable[Context] {
-	util.SetFieldValue(&mar.IconObj, icon)
+	util.SetFieldValue(&mar.ButtonObj.IconObj, icon)
 	return mar
 }
 
 func (mar *MenuActionResolvable[Context]) IconFn(icon func(ctx Context) *icon.Icon) *MenuActionResolvable[Context] {
-	util.SetFieldValue(&mar.IconObj, icon)
+	util.SetFieldValue(&mar.ButtonObj.IconObj, icon)
 	return mar
 }
 
 func (mar *MenuActionResolvable[Context]) ShortCut(shortcut string) *MenuActionResolvable[Context] {
 	s := shortcuts.NewShortcut(shortcut)
-	util.SetFieldValue(&mar.ShortCutObj, s)
+	util.SetFieldValue(&mar.ButtonObj.ShortcutObj, s)
 	return mar
 }
 
 func (mar *MenuActionResolvable[Context]) ShortCutFn(shortcut func(ctx Context) *shortcuts.Shortcut) *MenuActionResolvable[Context] {
-	util.SetFieldValue(&mar.ShortCutObj, shortcut)
+	util.SetFieldValue(&mar.ButtonObj.ShortcutObj, shortcut)
 	return mar
 }
 
 func (mar *MenuActionResolvable[Context]) Disabled(disabled bool) *MenuActionResolvable[Context] {
-	util.SetFieldValue(&mar.DisabledBool, disabled)
+	util.SetFieldValue(&mar.ButtonObj.DisabledBool, disabled)
 	return mar
 }
 
 func (mar *MenuActionResolvable[Context]) DisabledFn(disabled func(ctx Context) bool) *MenuActionResolvable[Context] {
-	util.SetFieldValue(&mar.DisabledBool, disabled)
+	util.SetFieldValue(&mar.ButtonObj.DisabledBool, disabled)
 	return mar
 }
 
 func (mar *MenuActionResolvable[Context]) Attributes(attributes map[string]any) *MenuActionResolvable[Context] {
-	util.SetFieldValue(&mar.AttributesMap, attributes)
+	util.SetFieldValue(&mar.ButtonObj.AttributesMap, attributes)
 	return mar
 }
 
 func (mar *MenuActionResolvable[Context]) AttributesFn(attributes func(ctx Context) map[string]any) *MenuActionResolvable[Context] {
-	util.SetFieldValue(&mar.AttributesMap, attributes)
+	util.SetFieldValue(&mar.ButtonObj.AttributesMap, attributes)
 	return mar
 }
 
@@ -128,45 +113,31 @@ func (mar *MenuActionResolvable[Context]) BottomSeparatorFn(bottomSeparator func
 }
 
 func (mar *MenuActionResolvable[Context]) RequiresConfirmation() *MenuActionResolvable[Context] {
-	util.SetFieldValue(&mar.RequiresConfirmationBool, true)
+	util.SetFieldValue(&mar.ButtonObj.RequiresConfirmationBool, true)
 	return mar
 }
 
 func (mar *MenuActionResolvable[Context]) RequiresConfirmationFn(requiresConfirmation func(ctx Context) bool) *MenuActionResolvable[Context] {
-	util.SetFieldValue(&mar.RequiresConfirmationBool, requiresConfirmation)
+	util.SetFieldValue(&mar.ButtonObj.RequiresConfirmationBool, requiresConfirmation)
 	return mar
 }
 
 func (mar *MenuActionResolvable[Context]) ConfirmationMessage(message string) *MenuActionResolvable[Context] {
-	util.SetFieldValue(&mar.ConfirmationMessageStr, message)
+	util.SetFieldValue(&mar.ButtonObj.ConfirmationMessageStr, message)
 	return mar
 }
 
 func (mar *MenuActionResolvable[Context]) ConfirmationMessageFn(message func(ctx Context) string) *MenuActionResolvable[Context] {
-	util.SetFieldValue(&mar.ConfirmationMessageStr, message)
+	util.SetFieldValue(&mar.ButtonObj.ConfirmationMessageStr, message)
 	return mar
 }
 
 // Other
 
 func (rma *MenuActionResolvable[Context]) Resolve(ctx Context) *MenuActionConcrete {
-
-	requiresConfirmation := rma.RequiresConfirmationBool.Get(ctx)
-	confirmationMessage := rma.ConfirmationMessageStr.Get(ctx)
-	confirmationTitle := rma.ConfirmationTitleStr.Get(ctx)
-
-	att := attributes.ActionAttributes(rma.SlugStr, requiresConfirmation,
-		confirmationMessage, confirmationTitle, ctx.GetPanelPath(),
-	)
-
 	return &MenuActionConcrete{
-		NameStr:         rma.NameStr,
-		LabelStr:        rma.LabelStr.Get(ctx),
-		IconObj:         rma.IconObj.Get(ctx),
-		ShortCutObj:     rma.ShortCutObj.Get(ctx),
-		DisabledBool:    rma.DisabledBool.Get(ctx),
-		AttributesMap:   att,
-		TopSeparator:    rma.TopSeparatorBool.Get(ctx),
-		BottomSeparator: rma.BottomSeparatorBool.Get(ctx),
+		ButtonConcrete:      *rma.ButtonObj.ResolveToConcrete(ctx),
+		TopSeparatorBool:    rma.TopSeparatorBool.Get(ctx),
+		BottomSeparatorBool: rma.BottomSeparatorBool.Get(ctx),
 	}
 }

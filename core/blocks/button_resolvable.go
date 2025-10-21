@@ -20,15 +20,18 @@ import (
 // Either set it hard, or make it dynamic.
 
 type ButtonResolvable[Context context.CustomContext] struct {
-	NameStr          string
-	LabelStr         util.Resolvable[Context, string]
-	IconObj          util.Resolvable[Context, *icon.Icon]
-	StyleStr         util.Resolvable[Context, config.ButtonStyle]
-	SizeStr          util.Resolvable[Context, config.ButtonSize]
-	DisabledBool     util.Resolvable[Context, bool]
-	ShortcutObj      util.Resolvable[Context, *shortcuts.Shortcut]
-	HideShortCutBool util.Resolvable[Context, bool]
-	Attributes       util.Resolvable[Context, map[string]any]
+	NameStr                  string
+	LabelStr                 util.Resolvable[Context, string]
+	IconObj                  util.Resolvable[Context, *icon.Icon]
+	StyleStr                 util.Resolvable[Context, config.ButtonStyle]
+	SizeStr                  util.Resolvable[Context, config.ButtonSize]
+	DisabledBool             util.Resolvable[Context, bool]
+	ShortcutObj              util.Resolvable[Context, *shortcuts.Shortcut]
+	HideShortCutBool         util.Resolvable[Context, bool]
+	RequiresConfirmationBool util.Resolvable[Context, bool]
+	ConfirmationMessageStr   util.Resolvable[Context, string]
+	ConfirmationTitleStr     util.Resolvable[Context, string]
+	AttributesMap            util.Resolvable[Context, map[string]any]
 }
 
 func NewButtonResolvable[Context context.CustomContext](name string) *ButtonResolvable[Context] {
@@ -110,17 +113,50 @@ func (br *ButtonResolvable[Context]) HideShortcutFn(hideShortcut func(ctx Contex
 	return br
 }
 
+func (mar *ButtonResolvable[Context]) RequiresConfirmation() *ButtonResolvable[Context] {
+	util.SetFieldValue(&mar.RequiresConfirmationBool, true)
+	return mar
+}
+
+func (mar *ButtonResolvable[Context]) RequiresConfirmationFn(requiresConfirmation func(ctx Context) bool) *ButtonResolvable[Context] {
+	util.SetFieldValue(&mar.RequiresConfirmationBool, requiresConfirmation)
+	return mar
+}
+
+func (mar *ButtonResolvable[Context]) ConfirmationMessage(message string) *ButtonResolvable[Context] {
+	util.SetFieldValue(&mar.ConfirmationMessageStr, message)
+	return mar
+}
+
+func (mar *ButtonResolvable[Context]) ConfirmationMessageFn(message func(ctx Context) string) *ButtonResolvable[Context] {
+	util.SetFieldValue(&mar.ConfirmationMessageStr, message)
+	return mar
+}
+
+func (mar *ButtonResolvable[Context]) ConfirmationTitle(title string) *ButtonResolvable[Context] {
+	util.SetFieldValue(&mar.ConfirmationTitleStr, title)
+	return mar
+}
+
+func (mar *ButtonResolvable[Context]) ConfirmationTitleFn(title func(ctx Context) string) *ButtonResolvable[Context] {
+	util.SetFieldValue(&mar.ConfirmationTitleStr, title)
+	return mar
+}
+
 func (br *ButtonResolvable[Context]) ResolveToConcrete(ctx Context) *ButtonConcrete {
 	return &ButtonConcrete{
-		NameStr:          br.NameStr,
-		LabelStr:         br.LabelStr.Get(ctx),
-		StyleStr:         br.StyleStr.Get(ctx),
-		SizeStr:          br.SizeStr.Get(ctx),
-		IconObj:          br.IconObj.Get(ctx),
-		DisabledBool:     br.DisabledBool.Get(ctx),
-		ShortcutObj:      br.ShortcutObj.Get(ctx),
-		HideShortCutBool: br.HideShortCutBool.Get(ctx),
-		AttributeMap:     br.Attributes.Get(ctx),
+		NameStr:                  br.NameStr,
+		LabelStr:                 br.LabelStr.Get(ctx),
+		StyleStr:                 br.StyleStr.Get(ctx),
+		SizeStr:                  br.SizeStr.Get(ctx),
+		IconObj:                  br.IconObj.Get(ctx),
+		DisabledBool:             br.DisabledBool.Get(ctx),
+		ShortcutObj:              br.ShortcutObj.Get(ctx),
+		HideShortCutBool:         br.HideShortCutBool.Get(ctx),
+		RequiresConfirmationBool: br.RequiresConfirmationBool.Get(ctx),
+		ConfirmationMessageStr:   br.ConfirmationMessageStr.Get(ctx),
+		ConfirmationTitleStr:     br.ConfirmationTitleStr.Get(ctx),
+		AttributesMap:            br.AttributesMap.Get(ctx),
 	}
 }
 
@@ -131,5 +167,5 @@ func (br *ButtonResolvable[Context]) ResolveToComponent(ctx Context) templ.Compo
 }
 
 func (br *ButtonResolvable[Context]) ISetAttributes(attributes map[string]any) {
-	util.SetFieldValue(&br.Attributes, attributes)
+	util.SetFieldValue(&br.AttributesMap, attributes)
 }
