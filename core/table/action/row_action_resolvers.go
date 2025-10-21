@@ -8,6 +8,7 @@ import (
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/field/attributes"
 	"github.com/iridiumgo/iridium/core/logger"
 )
 
@@ -34,10 +35,16 @@ func RegisterRowActions[T any]() {
 	bootstrap.RegisterContextResolver[*RowActionResolvable[T], *RowActionConcrete[T], *context.TableRowActionContext[T]](
 		resolvers.TableRowAction,
 		func(ctx *context.TableRowActionContext[T], v *RowActionResolvable[T]) (*RowActionConcrete[T], error) {
-			return &RowActionConcrete[T]{
+			rac := &RowActionConcrete[T]{
 				ActionConcrete: *v.ActionResolvable.Resolve(ctx),
 				HiddenBool:     v.HiddenBool.Get(ctx),
-			}, nil
+			}
+			att := attributes.ActionAttributes(
+				v.GetPostPath(modelId), v.RequiresConfirmationBool.Get(ctx),
+				v.ConfirmationMsgStr.Get(ctx), v.ConfirmationTitleStr.Get(ctx),
+				panelPath,
+			)
+			rac.ButtonObj.AttributeMap = att
 		},
 	)
 }
