@@ -136,7 +136,7 @@ func (mar *MenuActionResolvable[Context]) ConfirmationMessageFn(message func(ctx
 
 func (rma *MenuActionResolvable[Context]) Resolve(ctx Context) *MenuActionConcrete {
 	return &MenuActionConcrete{
-		ButtonConcrete:      *rma.ButtonObj.ResolveToConcrete(ctx),
+		ActionConcrete:      *rma.ActionResolvable.Resolve(ctx),
 		TopSeparatorBool:    rma.TopSeparatorBool.Get(ctx),
 		BottomSeparatorBool: rma.BottomSeparatorBool.Get(ctx),
 	}

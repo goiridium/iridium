@@ -18,4 +18,5 @@ func RegisterMenuResolvers() {
 			}, nil
 		},
 	)
+
 }
