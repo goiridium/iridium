@@ -8,15 +8,24 @@ package layout
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/iridiumgo/iridium/core/layout/menu"
-
-type Menu struct {
-	menu.MenuConcrete
+type IViewMenu interface {
+	GetTitle() string
+	GetMenuActions() []IViewMenuAction
 }
 
-func NewMenu(u menu.MenuConcrete) *Menu {
+type IViewMenuAction interface {
+	HasTopSeperator() bool
+	HasBottomSeperator() bool
+	Component() templ.Component
+}
+
+type Menu struct {
+	IViewMenu
+}
+
+func NewMenu(u IViewMenu) *Menu {
 	return &Menu{
-		MenuConcrete: u,
+		IViewMenu: u,
 	}
 }
 
@@ -45,15 +54,15 @@ func (m *Menu) Component() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		if m.Title != "" {
+		if m.GetTitle() != "" {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<div class=\"menu-group-title\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var2 string
-			templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(m.Title)
+			templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(m.GetTitle())
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/layout/menu.templ`, Line: 45, Col: 58}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/layout/menu.templ`, Line: 55, Col: 63}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 			if templ_7745c5c3_Err != nil {
@@ -64,8 +73,8 @@ func (m *Menu) Component() templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		for _, item := range m.MenuActions {
-			if item.TopSeparator {
+		for _, item := range m.GetMenuActions() {
+			if item.HasTopSeperator() {
 				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<div class=\"menu-separator\"></div>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
@@ -83,7 +92,7 @@ func (m *Menu) Component() templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			if item.BottomSeparator {
+			if item.HasBottomSeperator() {
 				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<div class=\"menu-separator\"></div>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err

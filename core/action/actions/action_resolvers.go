@@ -1,6 +1,7 @@
 package actions
 
 import (
+	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/attributes"
@@ -8,8 +9,12 @@ import (
 )
 
 func RegisterActionResolver[Context context.CustomContext]() {
-	bootstrap.RegisterContextResolver[*ActionResolvable[Context], *ActionConcrete, Context](
-		resolvers.BaseActionResolver, func(ctx Context, ar *ActionResolvable[Context]) (*ActionConcrete, error) {
+	RegisterActionResolverDisparate[Context, Context]()
+}
+
+func RegisterActionResolverDisparate[RoutingContext context.CustomContext, ButtonContext context.CustomContext]() {
+	bootstrap.RegisterContextResolver[*ActionResolvable[RoutingContext, ButtonContext], *ActionConcrete, ButtonContext](
+		resolvers.BaseActionResolver, func(ctx ButtonContext, ar *ActionResolvable[RoutingContext, ButtonContext]) (*ActionConcrete, error) {
 			ac := &ActionConcrete{
 				ButtonObj:   *ar.ButtonObj.ResolveToConcrete(ctx),
 				ActionRoute: ar.ActionRoute,
@@ -22,8 +27,11 @@ func RegisterActionResolver[Context context.CustomContext]() {
 				confirmationMessage, confirmationTitle, ctx.GetPanelPath(),
 			)
 			// Merge with user's attributes
+			if ac.ButtonObj.AttributesMap == nil {
+				ac.ButtonObj.AttributesMap = make(templ.Attributes)
+			}
 			for key, value := range att {
-				ac.AttributeMap[key] = value
+				ac.ButtonObj.AttributesMap[key] = value
 			}
 			return ac, nil
 		},

@@ -6,7 +6,6 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/action/actions"
-	"github.com/iridiumgo/iridium/core/attributes"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/logger"
@@ -35,25 +34,10 @@ func RegisterRowActions[T any]() {
 	bootstrap.RegisterContextResolver[*RowActionResolvable[T], *RowActionConcrete[T], *context.TableRowActionContext[T]](
 		resolvers.TableRowAction,
 		func(ctx *context.TableRowActionContext[T], v *RowActionResolvable[T]) (*RowActionConcrete[T], error) {
-			panelPath := ctx.GetPanelPath()
-			modelId, err := v.Driver.GetModelId(ctx.Model)
-			if err != nil {
-				logger.Assert("Could not get model id for Row Action")
-				return nil, err
-			}
-
-			rac := &RowActionConcrete[T]{
-				ActionRoute: v.ActionRoute,
-				ButtonObj:   *v.ButtonObj.ResolveToConcrete(ctx),
-				HiddenBool:  v.HiddenBool.Get(ctx),
-			}
-			att := attributes.ActionAttributes(
-				v.GetPostPath(modelId), v.RequiresConfirmationBool.Get(ctx),
-				v.ConfirmationMsgStr.Get(ctx), v.ConfirmationTitleStr.Get(ctx),
-				panelPath,
-			)
-			rac.ButtonObj.AttributeMap = att
-			return rac, nil
+			return &RowActionConcrete[T]{
+				ActionConcrete: *v.ActionResolvable.Resolve(ctx),
+				HiddenBool:     v.HiddenBool.Get(ctx),
+			}, nil
 		},
 	)
 }

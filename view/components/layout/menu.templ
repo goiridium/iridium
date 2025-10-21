@@ -1,14 +1,24 @@
 package layout
 
-import "github.com/iridiumgo/iridium/core/layout/menu"
 
-type Menu struct {
-    menu.MenuConcrete
+type IViewMenu interface {
+    GetTitle() string
+    GetMenuActions() []IViewMenuAction
 }
 
-func NewMenu(u menu.MenuConcrete) *Menu {
+type IViewMenuAction interface {
+    HasTopSeperator() bool
+    HasBottomSeperator() bool
+    Component() templ.Component
+}
+
+type Menu struct {
+    IViewMenu
+}
+
+func NewMenu(u IViewMenu) *Menu {
     return &Menu{
-        MenuConcrete: u,
+        IViewMenu: u,
     }
 }
 
@@ -41,14 +51,14 @@ templ (m *Menu) Component() {
 			x-cloak
 		>
 			<div class="menu-panel">
-			    if m.Title != "" {
-                    <div class="menu-group-title">{m.Title}</div>
+			    if m.GetTitle() != "" {
+                    <div class="menu-group-title">{m.GetTitle()}</div>
                     <div class="menu-separator"></div>
                 }
 
-				for _, item := range m.MenuActions {
+				for _, item := range m.GetMenuActions() {
 
-				    if item.TopSeparator {
+				    if item.HasTopSeperator() {
 				        <div class="menu-separator"></div>
 				    }
 
@@ -56,7 +66,7 @@ templ (m *Menu) Component() {
                         @item.Component()
                     </div>
 
-				    if item.BottomSeparator {
+				    if item.HasBottomSeperator() {
                         <div class="menu-separator"></div>
 				    }
 				}

@@ -36,8 +36,9 @@ type ButtonResolvable[Context context.CustomContext] struct {
 
 func NewButtonResolvable[Context context.CustomContext](name string) *ButtonResolvable[Context] {
 	return &ButtonResolvable[Context]{
-		NameStr:  name,
-		LabelStr: util.Resolvable[Context, string]{StaticValue: name},
+		NameStr:       name,
+		LabelStr:      util.Resolvable[Context, string]{StaticValue: name},
+		AttributesMap: util.Resolvable[Context, map[string]any]{StaticValue: map[string]any{}, IsStatic: true},
 	}
 }
 
