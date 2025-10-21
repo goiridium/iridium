@@ -38,7 +38,7 @@ func (mar *MenuActionResolvable[Context]) Callback(fn func(ctx Context)) *MenuAc
 	mar.Actionable.Register(
 		"/header-actions/"+mar.GetName(),
 		func(route string) {
-			mar.SlugStr = route
+			mar.ActionRouting.SlugStr = route
 			bootstrap.RegisterAction[*MenuActionResolvable[Context], Context](
 				route,
 				mar.CallbackFn,
