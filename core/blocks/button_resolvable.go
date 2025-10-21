@@ -3,6 +3,7 @@ package blocks
 import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
+	"github.com/iridiumgo/iridium/core/attributes/shortcuts"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
@@ -19,13 +20,15 @@ import (
 // Either set it hard, or make it dynamic.
 
 type ButtonResolvable[Context context.CustomContext] struct {
-	NameStr      string
-	LabelStr     util.Resolvable[Context, string]
-	IconObj      util.Resolvable[Context, *icon.Icon]
-	StyleStr     util.Resolvable[Context, config.ButtonStyle]
-	SizeStr      util.Resolvable[Context, config.ButtonSize]
-	DisabledBool util.Resolvable[Context, bool]
-	Attributes   util.Resolvable[Context, map[string]any]
+	NameStr          string
+	LabelStr         util.Resolvable[Context, string]
+	IconObj          util.Resolvable[Context, *icon.Icon]
+	StyleStr         util.Resolvable[Context, config.ButtonStyle]
+	SizeStr          util.Resolvable[Context, config.ButtonSize]
+	DisabledBool     util.Resolvable[Context, bool]
+	ShortcutObj      util.Resolvable[Context, *shortcuts.Shortcut]
+	HideShortCutBool util.Resolvable[Context, bool]
+	Attributes       util.Resolvable[Context, map[string]any]
 }
 
 func NewButtonResolvable[Context context.CustomContext](name string) *ButtonResolvable[Context] {
@@ -86,15 +89,38 @@ func (br *ButtonResolvable[Context]) DisabledFn(disabled func(ctx Context) bool)
 	return br
 }
 
+func (br *ButtonResolvable[Context]) Shortcut(shortcut string) *ButtonResolvable[Context] {
+	s := shortcuts.NewShortcut(shortcut)
+	util.SetFieldValue(&br.ShortcutObj, s)
+	return br
+}
+
+func (br *ButtonResolvable[Context]) ShortcutFn(shortcut func(ctx Context) *shortcuts.Shortcut) *ButtonResolvable[Context] {
+	util.SetFieldValue(&br.ShortcutObj, shortcut)
+	return br
+}
+
+func (br *ButtonResolvable[Context]) HideShortcut() *ButtonResolvable[Context] {
+	util.SetFieldValue(&br.HideShortCutBool, true)
+	return br
+}
+
+func (br *ButtonResolvable[Context]) HideShortcutFn(hideShortcut func(ctx Context) bool) *ButtonResolvable[Context] {
+	util.SetFieldValue(&br.HideShortCutBool, hideShortcut)
+	return br
+}
+
 func (br *ButtonResolvable[Context]) ResolveToConcrete(ctx Context) *ButtonConcrete {
 	return &ButtonConcrete{
-		NameStr:      br.NameStr,
-		LabelStr:     br.LabelStr.Get(ctx),
-		StyleStr:     br.StyleStr.Get(ctx),
-		SizeStr:      br.SizeStr.Get(ctx),
-		IconObj:      br.IconObj.Get(ctx),
-		DisabledBool: br.DisabledBool.Get(ctx),
-		AttributeMap: br.Attributes.Get(ctx),
+		NameStr:          br.NameStr,
+		LabelStr:         br.LabelStr.Get(ctx),
+		StyleStr:         br.StyleStr.Get(ctx),
+		SizeStr:          br.SizeStr.Get(ctx),
+		IconObj:          br.IconObj.Get(ctx),
+		DisabledBool:     br.DisabledBool.Get(ctx),
+		ShortcutObj:      br.ShortcutObj.Get(ctx),
+		HideShortCutBool: br.HideShortCutBool.Get(ctx),
+		AttributeMap:     br.Attributes.Get(ctx),
 	}
 }
 

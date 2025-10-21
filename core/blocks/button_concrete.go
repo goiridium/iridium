@@ -3,21 +3,23 @@ package blocks
 import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
+	"github.com/iridiumgo/iridium/core/attributes/shortcuts"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/blocks/config"
-	"github.com/iridiumgo/iridium/core/util"
 )
 
 type ButtonConcrete struct {
-	NameStr      string
-	LabelStr     string
-	StyleStr     config.ButtonStyle
-	SizeStr      config.ButtonSize
-	DisabledBool bool
-	IconObj      *icon.Icon
-	AttributeMap templ.Attributes
+	NameStr          string
+	LabelStr         string
+	StyleStr         config.ButtonStyle
+	SizeStr          config.ButtonSize
+	DisabledBool     bool
+	IconObj          *icon.Icon
+	ShortcutObj      *shortcuts.Shortcut
+	HideShortCutBool bool
+	AttributeMap     templ.Attributes
 }
 
 func NewButton(name string) *ButtonConcrete {
@@ -50,6 +52,14 @@ func (b *ButtonConcrete) GetIcon() *icon.Icon {
 
 func (b *ButtonConcrete) IsDisabled() bool {
 	return b.DisabledBool
+}
+
+func (b *ButtonConcrete) IsShortcutHidden() bool {
+	return b.HideShortCutBool
+}
+
+func (b *ButtonConcrete) GetShortcut() *shortcuts.Shortcut {
+	return b.ShortcutObj
 }
 
 func (b *ButtonConcrete) SetLabel(m string) *ButtonConcrete {
@@ -87,5 +97,5 @@ func (b *ButtonConcrete) GetAttributes() templ.Attributes {
 }
 
 func (b *ButtonConcrete) Component() templ.Component {
-	return util.UnwrapComponent(bootstrap.ResolveTypedView(views.Button, b))
+	return bootstrap.MustResolveTypedView(views.Button, b)
 }
