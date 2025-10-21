@@ -264,6 +264,12 @@ func (row *TableRow[T]) TableRowContent() templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
+		if row.GroupedActions != nil {
+			templ_7745c5c3_Err = row.GroupedActions.Component().Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
 		return nil
 	})
 }

@@ -26,8 +26,9 @@ const (
 	TableFooter     = "table::view:footer"
 
 	// Table Acitons
-	TableRowAction  = "table::view:row:action"
-	TableBulkAction = "table::view:bulk:action"
+	TableRowAction      = "table::view:row:action"
+	TableBulkAction     = "table::view:bulk:action"
+	TableGroupedActions = "table::view:grouped:actions"
 
 	// Table Filters
 	TableSwitchFilter = "table::view:filter:switch"
