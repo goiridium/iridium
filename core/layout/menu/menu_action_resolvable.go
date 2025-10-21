@@ -28,7 +28,7 @@ type MenuActionResolvable[Context context.CustomContext] struct {
 func NewResolvableMenuAction[Context context.CustomContext](name string) *MenuActionResolvable[Context] {
 	return &MenuActionResolvable[Context]{
 		ActionRouting: *actions.NewActionRouting[Context](name),
-		Actionable:    traits.NewCarrier(),
+		Actionable:    traits.NewActionable(),
 	}
 }
 

@@ -31,7 +31,7 @@ type BulkActionResolvable[T any] struct {
 
 func NewBulkActionResolvable[T any](name string) *BulkActionResolvable[T] {
 	bar := &BulkActionResolvable[T]{
-		Actionable:    traits.NewCarrier(),
+		Actionable:    traits.NewActionable(),
 		ActionRouting: *actions.NewActionRouting[*context.TableBulkActionContext[T]](name),
 		ButtonObj:     *blocks.NewButtonResolvable[*context.TableContext[T]](name),
 	}

@@ -32,7 +32,7 @@ type RowActionResolvable[T any] struct {
 
 func NewRowActionResolvable[T any](name string) *RowActionResolvable[T] {
 	rar := &RowActionResolvable[T]{
-		Actionable:    traits.NewCarrier(),
+		Actionable:    traits.NewActionable(),
 		ActionRouting: *actions.NewActionRouting[*context.TableRowActionContext[T]](name),
 		ButtonObj:     *blocks.NewButtonResolvable[*context.TableRowActionContext[T]](name),
 	}
