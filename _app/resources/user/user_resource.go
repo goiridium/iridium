@@ -193,7 +193,7 @@ func UserResourceTable() *UserTable {
 					query.Where("created_at >= ?", ctx.Value)
 				}),
 		).
-		Actions(
+		RowActions(
 			action.NewRowActionResolvable[models.User]("aaa").
 				Callback(
 					func(ctx *context.TableRowActionContext[models.User]) {
@@ -221,7 +221,9 @@ func UserResourceTable() *UserTable {
 				ConfirmationTitleFn(func(ctx *context.TableRowActionContext[models.User]) string {
 					return fmt.Sprintf("Are you sure you want to %s?", ctx.Model.Name)
 				}),
-		)
+		).GroupedActions(
+		action.NewRowGroupedActionsResolvable[models.User](),
+	)
 }
 
 func userResourceForm() *UserForm {
