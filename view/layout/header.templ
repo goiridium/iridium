@@ -17,7 +17,7 @@ templ SideBarHeader() {
 templ HeaderActions() {
 	@ThemeSwitcher()
 	@blocks.NewButton("notifications").SetLabel("").SetIcon(icons.Bell).IconButton().SetStyle(config.ButtonStylePrimary).Component()
-	@blocks.NewButton("sidebar_switcher").SetLabel("").SetIcon(icons.TrafficCone).IconButton().SetStyle(config.ButtonStylePrimary).
+	@blocks.NewButton("sidebar_switcher").SetLabel("").SetIcon(icons.PanelsLeftBottom).IconButton().SetStyle(config.ButtonStylePrimary).
 		SetAttributes(map[string]any{
 			"@click": "toggleNavOrientation()",
 		}).
