@@ -11,15 +11,18 @@ import (
 )
 
 type ButtonConcrete struct {
-	NameStr          string
-	LabelStr         string
-	StyleStr         config.ButtonStyle
-	SizeStr          config.ButtonSize
-	DisabledBool     bool
-	IconObj          *icon.Icon
-	ShortcutObj      *shortcuts.Shortcut
-	HideShortCutBool bool
-	AttributeMap     templ.Attributes
+	NameStr                  string
+	LabelStr                 string
+	StyleStr                 config.ButtonStyle
+	SizeStr                  config.ButtonSize
+	DisabledBool             bool
+	IconObj                  *icon.Icon
+	ShortcutObj              *shortcuts.Shortcut
+	HideShortCutBool         bool
+	RequiresConfirmationBool bool
+	ConfirmationMessageStr   string
+	ConfirmationTitleStr     string
+	AttributesMap            templ.Attributes
 }
 
 func NewButton(name string) *ButtonConcrete {
@@ -88,12 +91,12 @@ func (b *ButtonConcrete) SetSize(size config.ButtonSize) *ButtonConcrete {
 }
 
 func (b *ButtonConcrete) SetAttributes(attributes map[string]any) *ButtonConcrete {
-	b.AttributeMap = attributes
+	b.AttributesMap = attributes
 	return b
 }
 
 func (b *ButtonConcrete) GetAttributes() templ.Attributes {
-	return b.AttributeMap
+	return b.AttributesMap
 }
 
 func (b *ButtonConcrete) Component() templ.Component {

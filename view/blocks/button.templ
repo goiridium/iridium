@@ -3,6 +3,7 @@ package blocks
 import "github.com/iridiumgo/iridium-icons/icon"
 import "strings"
 import "github.com/iridiumgo/iridium/core/blocks/config"
+import "github.com/iridiumgo/iridium/core/attributes/shortcuts"
 
 type IViewButton interface{
     GetName() string
@@ -12,6 +13,8 @@ type IViewButton interface{
     GetAttributes() templ.Attributes
     GetIcon() *icon.Icon
     IsDisabled() bool
+    GetShortcut() *shortcuts.Shortcut
+    IsShortcutHidden() bool
 }
 
 type Button struct {
