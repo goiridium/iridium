@@ -1,0 +1,10 @@
+package static
+
+import "github.com/iridiumgo/iridium/core/blocks"
+import "github.com/iridiumgo/iridium/core/blocks/config"
+import "github.com/iridiumgo/iridium-icons/icon/icons"
+
+
+templ DatabaseNotificationTrigger() {
+    @blocks.NewButton("notifications").SetLabel("").SetIcon(icons.Bell).IconButton().SetStyle(config.ButtonStylePrimary).Component()
+}

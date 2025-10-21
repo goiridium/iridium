@@ -1,0 +1,14 @@
+package static
+
+import "github.com/iridiumgo/iridium/core/blocks"
+import "github.com/iridiumgo/iridium/core/blocks/config"
+import "github.com/iridiumgo/iridium-icons/icon/icons"
+
+templ SidebarCollapser() {
+   <div
+   		@click="toggleDesktopLeftSize()"
+   		class="mr-auto size-7 -ml-1.5"
+   	>
+   		@blocks.NewButton("Sidebar").SetIcon(icons.PanelLeft).IconButton().SetStyle(config.ButtonStyleOutline).Component()
+   	</div>
+}
