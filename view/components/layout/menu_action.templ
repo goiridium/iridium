@@ -1,8 +1,7 @@
-
 package layout
 
 import "github.com/iridiumgo/iridium-icons/icon"
-import "fmt"
+import "github.com/iridiumgo/iridium/core/attributes/shortcuts"
 
 type IViewMenuButton interface{
     GetName() string
@@ -10,7 +9,7 @@ type IViewMenuButton interface{
     GetAttributes() templ.Attributes
     GetIcon() *icon.Icon
     IsDisabled() bool
-    GetShortcut() string
+    GetShortcut() *shortcuts.Shortcut
 }
 
 type MenuAction struct {
@@ -28,8 +27,8 @@ templ (ma *MenuAction) Component() {
 	    name={ ma.GetName() }
 	    disabled?={ma.IsDisabled()}
 	    { ma.GetAttributes()... }
-	    if ma.GetShortcut() != "" {
-            x-ref={ma.GetShortcut() }
+	    if ma.GetShortcut() != nil {
+            x-ref={ma.GetName() }
         }
 	    >
 		<span>
@@ -42,22 +41,13 @@ templ (ma *MenuAction) Component() {
 				{ ma.GetLabel() }
 			}
 		</span>
-		if ma.GetShortcut() != "" {
+		if ma.GetShortcut() != nil {
 		    <span class="menu-item-kbd">
-                {ma.GetShortcut()}
+                {ma.GetShortcut().ToDisplayString()}
 		    </span>
 		}
 	</button>
-	if ma.GetShortcut() != "" {
-		<div
-            x-init={fmt.Sprintf(`
-                window.addEventListener('keydown', (e) => {
-                    if (e.ctrlKey && e.key === '%s') {
-                        e.preventDefault();
-                        $refs['%s'].click();
-                    }
-                });
-            `, ma.GetShortcut(), ma.GetShortcut()) }
-        ></div>
+	if ma.GetShortcut() != nil {
+		<div x-init={ ma.GetShortcut().ToJavaScript(ma.GetName()) }></div>
 	}
 }

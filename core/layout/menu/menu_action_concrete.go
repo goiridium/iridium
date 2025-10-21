@@ -5,13 +5,14 @@ import (
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core/attributes/shortcuts"
 )
 
 type MenuActionConcrete struct {
 	NameStr         string
 	LabelStr        string
 	IconObj         *icon.Icon
-	ShortCutStr     string
+	ShortCutObj     *shortcuts.Shortcut
 	DisabledBool    bool
 	AttributesMap   templ.Attributes
 	TopSeparator    bool
@@ -40,8 +41,8 @@ func (mac *MenuActionConcrete) IsDisabled() bool {
 	return mac.DisabledBool
 }
 
-func (mac *MenuActionConcrete) GetShortcut() string {
-	return mac.ShortCutStr
+func (mac *MenuActionConcrete) GetShortcut() *shortcuts.Shortcut {
+	return mac.ShortCutObj
 }
 
 func (mac *MenuActionConcrete) Component() templ.Component {
