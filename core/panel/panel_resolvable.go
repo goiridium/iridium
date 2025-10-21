@@ -5,7 +5,6 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/context"
@@ -61,13 +60,7 @@ func NewPanel(mux *http.ServeMux) *Panel {
 
 func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 	actions.RegisterActionResolver[*context.ActionContext]()
-	bootstrap.RegisterActionContextFactoryAllRoutes[*actions.ActionResolvable[*context.ActionContext, *context.ActionContext], *context.ActionContext](
-		func(w http.ResponseWriter, r *http.Request, v *actions.ActionResolvable[*context.ActionContext, *context.ActionContext]) (*context.ActionContext, error) {
-			return &context.ActionContext{
-				Context: context.NewContext(r, w),
-			}, nil
-		},
-	)
+
 	// for _, a := range a.HeaderActionsArr {
 	// 	headerTemplComponents = append(
 	// 		headerTemplComponents, a.Resolve(w, r).Component(),
