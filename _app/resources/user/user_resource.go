@@ -227,6 +227,11 @@ func UserResourceTable() *UserTable {
 			MenuTitle("Hello").
 			MenuActions(
 				menu.NewResolvableMenuAction[*context.TableRowActionContext[models.User]]("hello").
+					Label("Hello").
+					Icon(icons.Album).
+					ShortCutFn(func(ctx *context.TableRowActionContext[models.User]) string {
+						return fmt.Sprintf("CMD+K+%d", ctx.RowIndex)
+					}).
 					Callback(func(ctx *context.TableRowActionContext[models.User]) {
 						logger.Warn("In here!")
 					}),
