@@ -38,7 +38,7 @@ type PanelPageResolvable struct {
 
 func NewPanelPageResolvable(name string, slug string) *PanelPageResolvable {
 	return &PanelPageResolvable{
-		Carrier: traits.NewCarrier(),
+		Carrier: traits.NewActionable(),
 		BasePage: page.BasePage{
 			Name: name,
 			Slug: slug,

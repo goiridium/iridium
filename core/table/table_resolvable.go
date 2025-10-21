@@ -41,7 +41,7 @@ func NewTable[M any](slug string) *TableResolvable[M] {
 		slug = "/" + slug
 	}
 	return &TableResolvable[M]{
-		Actionable:              action2.NewCarrier(),
+		Actionable:              action2.NewActionable(),
 		Slug:                    slug,
 		ColumnsMap:              collections.NewOrderedMap[string, IColumnResolvable[M]](),
 		BulkActionsArr:          make([]*action.BulkActionResolvable[M], 0),
@@ -73,7 +73,7 @@ func (rt *TableResolvable[M]) BulkActions(actions ...*action.BulkActionResolvabl
 			logger.Assert("CAN NOT SET ACTIONS WITHOUT DRIVER")
 		}
 		a.SetDriver(rt.ModelDriver)
-		rt.Actionable.SubActionable(rt.Slug, a.Actionable)
+		rt.Actionable.PrefixedSubActionable(rt.Slug, a.Actionable)
 	}
 	rt.BulkActionsArr = actions
 	return rt
@@ -85,7 +85,7 @@ func (rt *TableResolvable[M]) Actions(actions ...*action.RowActionResolvable[M])
 			logger.Assert("CAN NOT SET ACTIONS WITHOUT DRIVER")
 		}
 		a.SetDriver(rt.ModelDriver)
-		rt.Actionable.SubActionable(rt.Slug, a.Actionable)
+		rt.Actionable.PrefixedSubActionable(rt.Slug, a.Actionable)
 	}
 	rt.ActionsArr = actions
 	return rt

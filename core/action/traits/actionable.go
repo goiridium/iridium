@@ -20,13 +20,13 @@ type Actionable struct {
 	actions []action
 }
 
-func NewCarrier() *Actionable {
+func NewActionable() *Actionable {
 	return &Actionable{}
 }
 
-// SubActionable accepts a sub Actionable struct and appends the prefix to the
+// PrefixedSubActionable accepts a sub Actionable struct and appends the prefix to the
 // route segments of the sub Actionable.
-func (c *Actionable) SubActionable(prefix string, carrier *Actionable) *Actionable {
+func (c *Actionable) PrefixedSubActionable(prefix string, carrier *Actionable) *Actionable {
 	for i := range carrier.actions {
 		// Prepend the prefix to the beginning of route segments
 		carrier.actions[i].routeSegments = append([]string{prefix}, carrier.actions[i].routeSegments...)
@@ -35,8 +35,8 @@ func (c *Actionable) SubActionable(prefix string, carrier *Actionable) *Actionab
 	return c
 }
 
-func (c *Actionable) SubActionablePrefixless(carrier *Actionable) *Actionable {
-	return c.SubActionable("", carrier)
+func (c *Actionable) SubActionable(carrier *Actionable) *Actionable {
+	return c.PrefixedSubActionable("", carrier)
 }
 
 // Register accepts a name for the action and function.

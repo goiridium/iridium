@@ -52,7 +52,7 @@ func NewPanel(mux *http.ServeMux) *Panel {
 		path:       "/admin",
 		id:         "admin",
 		baseMux:    mux,
-		Actionable: traits.NewCarrier(),
+		Actionable: traits.NewActionable(),
 	}
 }
 
@@ -137,7 +137,7 @@ func (a *Panel) Widgets(widget ...widget.IWidgetResolvable) *Panel {
 
 func (a *Panel) UserMenu(menu *menu.MenuResolvable[*context.PanelMenuContext]) *Panel {
 	a.UserMenuObj = menu
-	a.Actionable.SubActionablePrefixless(menu.Actionable)
+	a.Actionable.SubActionable(menu.Actionable)
 	return a
 }
 
