@@ -178,7 +178,7 @@ func (r *BaseResource[T]) RegisterRoutes(mux wrapper.IMux) {
 
 	for _, p := range r.GetSubPages() {
 		if p.GetCarrier() != nil {
-			p.GetCarrier().Execute()
+			p.GetCarrier().Execute(mux)
 		}
 		p.RegisterRoutes(mux)
 	}

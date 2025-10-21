@@ -8,6 +8,7 @@ import (
 	"github.com/iridiumgo/iridium/core/attributes"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 type MenuActionResolvable[Context context.CustomContext] struct {
@@ -37,12 +38,13 @@ func (mar *MenuActionResolvable[Context]) Callback(fn func(ctx Context)) *MenuAc
 	mar.CallbackFn = fn
 	mar.Actionable.Register(
 		"/header-actions/"+mar.GetName(),
-		func(route string) {
+		func(route string, mux wrapper.IMux) {
 			mar.ActionRouting.SlugStr = route
 			bootstrap.RegisterAction[*MenuActionResolvable[Context], Context](
 				route,
 				mar.CallbackFn,
 				mar,
+				mux,
 			)
 		},
 	)

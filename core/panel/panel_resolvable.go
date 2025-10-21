@@ -5,7 +5,6 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/layout/menu"
@@ -29,7 +28,7 @@ const (
 )
 
 type Panel struct {
-	traits.Actionable
+	*traits.Actionable
 	id             string
 	path           string
 	resources      map[string]resource.INavigableResource
@@ -48,11 +47,12 @@ type Panel struct {
 
 func NewPanel(mux *http.ServeMux) *Panel {
 	return &Panel{
-		resources: make(map[string]resource.INavigableResource),
-		pages:     make(map[string]panel.IPanelPageResolvable),
-		path:      "/admin",
-		id:        "admin",
-		baseMux:   mux,
+		resources:  make(map[string]resource.INavigableResource),
+		pages:      make(map[string]panel.IPanelPageResolvable),
+		path:       "/admin",
+		id:         "admin",
+		baseMux:    mux,
+		Actionable: traits.NewCarrier(),
 	}
 }
 
@@ -137,6 +137,7 @@ func (a *Panel) Widgets(widget ...widget.IWidgetResolvable) *Panel {
 
 func (a *Panel) UserMenu(menu *menu.MenuResolvable[*context.PanelMenuContext]) *Panel {
 	a.UserMenuObj = menu
+	a.Actionable.SubActionablePrefixless(menu.Actionable)
 	return a
 }
 
@@ -178,7 +179,7 @@ func (a *Panel) RegisterPages() {
 	for _, p := range a.pages {
 		fmt.Println(p.GetCarrier())
 		if p.GetCarrier() != nil {
-			p.GetCarrier().Execute()
+			p.GetCarrier().Execute(a.generatePanelMux())
 		}
 		p.RegisterRoutes(a.generatePanelMux())
 	}
@@ -228,13 +229,8 @@ func (a *Panel) RegisterRoutes() {
 	a.RegisterPages()
 	a.RegisterResources()
 	a.RegisterWidgets()
-	for path, callback := range bootstrap.GetActionMap() {
-		a.PanelMux.HandleFunc(path, callback)
-	}
-	// register menu routes
-	if a.UserMenuObj != nil {
-		a.UserMenuObj.Actionable.Execute()
-	}
+
+	a.Execute(a.generatePanelMux())
 }
 
 func (a *Panel) GetPanelMux() wrapper.IMux {

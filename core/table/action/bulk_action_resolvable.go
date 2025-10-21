@@ -14,6 +14,7 @@ import (
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 type BulkActionResolvable[T any] struct {
@@ -112,12 +113,13 @@ func (rar *BulkActionResolvable[T]) Callback(fn func(ctx *context.TableBulkActio
 	rar.CallbackFn = fn
 	rar.Actionable.Register(
 		"/table/bulk-actions/"+rar.GetName(),
-		func(route string) {
+		func(route string, mux wrapper.IMux) {
 			rar.SlugStr = route
 			bootstrap.RegisterAction[*BulkActionResolvable[T], *context.TableBulkActionContext[T]](
 				route,
 				rar.CallbackFn,
 				rar,
+				mux,
 			)
 			bootstrap.RegisterActionContextFactory[*BulkActionResolvable[T], *context.TableBulkActionContext[T]](
 				route,
