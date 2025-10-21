@@ -89,6 +89,12 @@ func AppRoot(p *panel.PanelConcrete, content templ.Component) templ.Component {
 						return templ_7745c5c3_Err
 					}
 				}
+				for _, c := range p.HeaderTemplComponents {
+					templ_7745c5c3_Err = c.Render(ctx, templ_7745c5c3_Buffer)
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+				}
 				return nil
 			})
 			templ_7745c5c3_Err = SideBarHeader().Render(templ.WithChildren(ctx, templ_7745c5c3_Var4), templ_7745c5c3_Buffer)

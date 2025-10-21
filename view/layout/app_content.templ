@@ -36,6 +36,9 @@ templ AppRoot(p *panel.PanelConcrete, content templ.Component) {
 					    for _, c := range p.HeaderActionsArr {
 					        @c.Component()
 					    }
+					    for _, c := range p.HeaderTemplComponents {
+					        @c
+					    }
 					}
 				</template>
 				<div id="content" class="scroll-mt-14">

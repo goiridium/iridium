@@ -30,19 +30,20 @@ const (
 
 type Panel struct {
 	*traits.Actionable
-	id               string
-	path             string
-	resources        map[string]resource.INavigableResource
-	pages            map[string]panel.IPanelPageResolvable
-	widgets          []widget.IWidgetResolvable
-	themePath        string
-	navStyle         NavigationStyle
-	middleWare       []func(next http.Handler) http.Handler
-	authMiddleware   []func(next http.Handler) http.Handler
-	baseMux          *http.ServeMux
-	PanelMux         wrapper.IMux
-	UserMenuObj      *menu.MenuResolvable[*context.PanelMenuContext]
-	HeaderActionsArr []*actions.ActionResolvable[*context.ActionContext, *context.ActionContext]
+	id                    string
+	path                  string
+	resources             map[string]resource.INavigableResource
+	pages                 map[string]panel.IPanelPageResolvable
+	widgets               []widget.IWidgetResolvable
+	themePath             string
+	navStyle              NavigationStyle
+	middleWare            []func(next http.Handler) http.Handler
+	authMiddleware        []func(next http.Handler) http.Handler
+	baseMux               *http.ServeMux
+	PanelMux              wrapper.IMux
+	UserMenuObj           *menu.MenuResolvable[*context.PanelMenuContext]
+	HeaderActionsArr      []*actions.ActionResolvable[*context.ActionContext, *context.ActionContext]
+	HeaderTemplComponents []templ.Component
 	// HeaderActionsArr []action.IResolvableAction
 	// UserMenuActions  []action.ActionResolvable[*context.ActionContext]
 }
