@@ -5,6 +5,8 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/layout/menu"
@@ -29,18 +31,19 @@ const (
 
 type Panel struct {
 	*traits.Actionable
-	id             string
-	path           string
-	resources      map[string]resource.INavigableResource
-	pages          map[string]panel.IPanelPageResolvable
-	widgets        []widget.IWidgetResolvable
-	themePath      string
-	navStyle       NavigationStyle
-	middleWare     []func(next http.Handler) http.Handler
-	authMiddleware []func(next http.Handler) http.Handler
-	baseMux        *http.ServeMux
-	PanelMux       wrapper.IMux
-	UserMenuObj    *menu.MenuResolvable[*context.PanelMenuContext]
+	id               string
+	path             string
+	resources        map[string]resource.INavigableResource
+	pages            map[string]panel.IPanelPageResolvable
+	widgets          []widget.IWidgetResolvable
+	themePath        string
+	navStyle         NavigationStyle
+	middleWare       []func(next http.Handler) http.Handler
+	authMiddleware   []func(next http.Handler) http.Handler
+	baseMux          *http.ServeMux
+	PanelMux         wrapper.IMux
+	UserMenuObj      *menu.MenuResolvable[*context.PanelMenuContext]
+	HeaderActionsArr []*actions.ActionResolvable[*context.ActionContext, *context.ActionContext]
 	// HeaderActionsArr []action.IResolvableAction
 	// UserMenuActions  []action.ActionResolvable[*context.ActionContext]
 }
@@ -57,25 +60,39 @@ func NewPanel(mux *http.ServeMux) *Panel {
 }
 
 func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
-	headerTemplComponents := make([]templ.Component, 0)
+	actions.RegisterActionResolver[*context.ActionContext]()
+	bootstrap.RegisterActionContextFactoryAllRoutes[*actions.ActionResolvable[*context.ActionContext, *context.ActionContext], *context.ActionContext](
+		func(w http.ResponseWriter, r *http.Request, v *actions.ActionResolvable[*context.ActionContext, *context.ActionContext]) (*context.ActionContext, error) {
+			return &context.ActionContext{
+				Context: context.NewContext(r, w),
+			}, nil
+		},
+	)
 	// for _, a := range a.HeaderActionsArr {
 	// 	headerTemplComponents = append(
 	// 		headerTemplComponents, a.Resolve(w, r).Component(),
 	// 	)
 	// }
+	var concreteActions []*actions.ActionConcrete
+	for _, act := range a.HeaderActionsArr {
+		concreteActions = append(concreteActions, act.Resolve(&context.ActionContext{
+			Context: context.NewContext(r, w),
+		}))
+	}
+
 	return &PanelConcrete{
-		id:                  a.id,
-		path:                a.path,
-		resources:           a.resources,
-		pages:               a.pages,
-		widgets:             a.widgets,
-		themePath:           a.themePath,
-		navStyle:            a.navStyle,
-		middleWare:          a.middleWare,
-		authMiddleware:      a.authMiddleware,
-		baseMux:             a.baseMux,
-		PanelMux:            a.PanelMux,
-		HeaderComponentsArr: headerTemplComponents,
+		id:               a.id,
+		path:             a.path,
+		resources:        a.resources,
+		pages:            a.pages,
+		widgets:          a.widgets,
+		themePath:        a.themePath,
+		navStyle:         a.navStyle,
+		middleWare:       a.middleWare,
+		authMiddleware:   a.authMiddleware,
+		baseMux:          a.baseMux,
+		PanelMux:         a.PanelMux,
+		HeaderActionsArr: concreteActions,
 		UserMenuObj: a.UserMenuObj.ResolveToConcrete(&context.PanelMenuContext{
 			Context: context.NewContext(r, w),
 		}),
@@ -141,14 +158,13 @@ func (a *Panel) UserMenu(menu *menu.MenuResolvable[*context.PanelMenuContext]) *
 	return a
 }
 
-// func (a *Panel) HeaderActions(actions ...action.IResolvableAction) *Panel {
-// 	for _, a := range actions {
-// 		a.ISetSlug("/header-action/" + a.GetSlug())
-// 	}
-//
-// 	a.HeaderActionsArr = actions
-// 	return a
-// }
+func (a *Panel) HeaderActions(actions ...*actions.ActionResolvable[*context.ActionContext, *context.ActionContext]) *Panel {
+	for _, act := range actions {
+		a.Actionable.SubActionable(act.Actionable)
+	}
+	a.HeaderActionsArr = actions
+	return a
+}
 
 // Getters
 func (a *Panel) GetID() string {
