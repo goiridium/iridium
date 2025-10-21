@@ -1,6 +1,6 @@
 package defaults
 
-func init() {
+func RegisterDefaultOthers() {
 	fields()
 	pages()
 	fieldset()

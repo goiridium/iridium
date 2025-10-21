@@ -6,19 +6,27 @@ import (
 	"net/http"
 	"os"
 
-	_ "github.com/iridiumgo/iridium/bootstrap/defaults"
-	_ "github.com/iridiumgo/iridium/bootstrap/views/defaults"
+	"github.com/iridiumgo/iridium/bootstrap/contexts/factories"
+	defaults2 "github.com/iridiumgo/iridium/bootstrap/defaults"
+	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/panel_registry"
 	"github.com/iridiumgo/iridium/network"
 )
 
 func InitAndServe(mux *http.ServeMux, registry *panel_registry.BaseRegistry) {
-	Init(mux, registry)
+	InitDefaultBootstraps()
+	InitRoutes(mux, registry)
 	Serve(mux)
 }
 
-func Init(mux *http.ServeMux, registry *panel_registry.BaseRegistry) {
+func InitDefaultBootstraps() {
+	factories.RegisterDefaultContexts()
+	defaults.RegisterDefaultViews()
+	defaults2.RegisterDefaultOthers()
+}
+
+func InitRoutes(mux *http.ServeMux, registry *panel_registry.BaseRegistry) {
 	network.GeneralRoutes(mux)
 	for _, p := range registry.GetPanels() {
 		p.RegisterRoutes()

@@ -1,7 +1,7 @@
 package defaults
 
 // Change from init to a centralized location to load all the defaults
-func init() {
+func RegisterDefaultViews() {
 	actionViews()
 	formViews()
 	layoutViews()
