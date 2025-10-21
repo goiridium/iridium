@@ -23,7 +23,7 @@ func main() {
 
 	iridiumRegistry := panel_registry.Registry.RegisterPanels(
 		iridium.NewAdminPanel(mux),
-		iridium.NewAppPanel(mux),
+		//iridium.NewAppPanel(mux),
 	).RegisterExternalPages(
 	// app.NewLoginPage(),
 	)

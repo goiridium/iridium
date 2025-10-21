@@ -8,8 +8,6 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core/logger"
-
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/core/panel"
 	"github.com/iridiumgo/iridium/view/layout"
@@ -48,7 +46,6 @@ func Spa(next http.Handler) http.Handler {
 			p := panelValue.(*panel.Panel)
 
 			if r.Header.Get("HX-Request") == "true" {
-				logger.Debug("HTMX request")
 				next.ServeHTTP(w, r)
 				return
 			}
