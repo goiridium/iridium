@@ -1,4 +1,4 @@
-package shortcuts
+package shortcuts_test
 
 import (
 	"strings"
@@ -6,12 +6,6 @@ import (
 
 	"github.com/iridiumgo/iridium/core/attributes/shortcuts"
 )
-
-type Shortcut shortcuts.Shortcut
-
-func NewShortcut(input string) *shortcuts.Shortcut {
-	return shortcuts.NewShortcut(input)
-}
 
 func TestNewShortcut(t *testing.T) {
 	tests := []struct {
@@ -63,6 +57,12 @@ func TestNewShortcut(t *testing.T) {
 			wantKey: "T",
 		},
 		{
+			name:    "Alt synonym (Opt)",
+			input:   "Opt+Y",
+			wantAlt: true,
+			wantKey: "Y",
+		},
+		{
 			name:     "Meta synonym (Command)",
 			input:    "Command+S",
 			wantMeta: true,
@@ -75,6 +75,24 @@ func TestNewShortcut(t *testing.T) {
 			wantKey:  "L",
 		},
 		{
+			name:     "Windows synonym",
+			input:    "Windows+R",
+			wantMeta: true,
+			wantKey:  "R",
+		},
+		{
+			name:     "Meta keyword",
+			input:    "Meta+M",
+			wantMeta: true,
+			wantKey:  "M",
+		},
+		{
+			name:     "Control synonym",
+			input:    "Control+C",
+			wantCtrl: true,
+			wantKey:  "C",
+		},
+		{
 			name:      "All modifiers",
 			input:     "Ctrl+Alt+Shift+Meta+X",
 			wantCtrl:  true,
@@ -83,11 +101,47 @@ func TestNewShortcut(t *testing.T) {
 			wantMeta:  true,
 			wantKey:   "X",
 		},
+		{
+			name:    "Single key without modifiers",
+			input:   "K",
+			wantKey: "K",
+		},
+		{
+			name:     "Extra spaces",
+			input:    "Ctrl + K",
+			wantCtrl: true,
+			wantKey:  "K",
+		},
+		{
+			name:      "Mixed case modifiers",
+			input:     "CTRL+shift+k",
+			wantCtrl:  true,
+			wantShift: true,
+			wantKey:   "K",
+		},
+		{
+			name:     "Special key names",
+			input:    "Ctrl+Enter",
+			wantCtrl: true,
+			wantKey:  "ENTER",
+		},
+		{
+			name:      "Function key",
+			input:     "Shift+F5",
+			wantShift: true,
+			wantKey:   "F5",
+		},
+		{
+			name:     "Arrow key",
+			input:    "Ctrl+ArrowDown",
+			wantCtrl: true,
+			wantKey:  "ARROWDOWN",
+		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			s := NewShortcut(tt.input)
+			s := shortcuts.NewShortcut(tt.input)
 
 			if s.Ctrl != tt.wantCtrl {
 				t.Errorf("Ctrl = %v, want %v", s.Ctrl, tt.wantCtrl)
@@ -111,12 +165,12 @@ func TestNewShortcut(t *testing.T) {
 func TestShortcut_ToDisplayString(t *testing.T) {
 	tests := []struct {
 		name     string
-		shortcut *Shortcut
+		shortcut *shortcuts.Shortcut
 		want     string
 	}{
 		{
 			name: "Cmd+K shows command symbol",
-			shortcut: &Shortcut{
+			shortcut: &shortcuts.Shortcut{
 				Meta: true,
 				Key:  "K",
 			},
@@ -124,7 +178,7 @@ func TestShortcut_ToDisplayString(t *testing.T) {
 		},
 		{
 			name: "Ctrl+S",
-			shortcut: &Shortcut{
+			shortcut: &shortcuts.Shortcut{
 				Ctrl: true,
 				Key:  "S",
 			},
@@ -132,7 +186,7 @@ func TestShortcut_ToDisplayString(t *testing.T) {
 		},
 		{
 			name: "Cmd+Shift+P",
-			shortcut: &Shortcut{
+			shortcut: &shortcuts.Shortcut{
 				Meta:  true,
 				Shift: true,
 				Key:   "P",
@@ -141,7 +195,7 @@ func TestShortcut_ToDisplayString(t *testing.T) {
 		},
 		{
 			name: "Ctrl+Alt+Delete",
-			shortcut: &Shortcut{
+			shortcut: &shortcuts.Shortcut{
 				Ctrl: true,
 				Alt:  true,
 				Key:  "DELETE",
@@ -150,7 +204,7 @@ func TestShortcut_ToDisplayString(t *testing.T) {
 		},
 		{
 			name: "All modifiers",
-			shortcut: &Shortcut{
+			shortcut: &shortcuts.Shortcut{
 				Meta:  true,
 				Ctrl:  true,
 				Alt:   true,
@@ -158,6 +212,30 @@ func TestShortcut_ToDisplayString(t *testing.T) {
 				Key:   "X",
 			},
 			want: "⌘+Ctrl+Alt+Shift+X",
+		},
+		{
+			name: "Alt+Tab",
+			shortcut: &shortcuts.Shortcut{
+				Alt: true,
+				Key: "TAB",
+			},
+			want: "Alt+TAB",
+		},
+		{
+			name: "Just a key",
+			shortcut: &shortcuts.Shortcut{
+				Key: "ESCAPE",
+			},
+			want: "ESCAPE",
+		},
+		{
+			name: "Ctrl+Shift combination",
+			shortcut: &shortcuts.Shortcut{
+				Ctrl:  true,
+				Shift: true,
+				Key:   "N",
+			},
+			want: "Ctrl+Shift+N",
 		},
 	}
 
@@ -174,13 +252,13 @@ func TestShortcut_ToDisplayString(t *testing.T) {
 func TestShortcut_ToJavaScript(t *testing.T) {
 	tests := []struct {
 		name         string
-		shortcut     *Shortcut
+		shortcut     *shortcuts.Shortcut
 		refName      string
 		wantContains []string
 	}{
 		{
 			name: "Cmd+K generates metaKey check",
-			shortcut: &Shortcut{
+			shortcut: &shortcuts.Shortcut{
 				Meta: true,
 				Key:  "K",
 			},
@@ -188,13 +266,15 @@ func TestShortcut_ToJavaScript(t *testing.T) {
 			wantContains: []string{
 				"e.metaKey",
 				"e.key.toLowerCase() === 'k'",
+				"!e.repeat",
 				"e.preventDefault()",
 				"$refs['myButton']?.click()",
+				"window._iridiumShortcuts",
 			},
 		},
 		{
 			name: "Ctrl+S generates ctrlKey check",
-			shortcut: &Shortcut{
+			shortcut: &shortcuts.Shortcut{
 				Ctrl: true,
 				Key:  "S",
 			},
@@ -207,7 +287,7 @@ func TestShortcut_ToJavaScript(t *testing.T) {
 		},
 		{
 			name: "Ctrl+Shift+F generates multiple checks",
-			shortcut: &Shortcut{
+			shortcut: &shortcuts.Shortcut{
 				Ctrl:  true,
 				Shift: true,
 				Key:   "F",
@@ -217,12 +297,12 @@ func TestShortcut_ToJavaScript(t *testing.T) {
 				"e.ctrlKey",
 				"e.shiftKey",
 				"e.key.toLowerCase() === 'f'",
-				"&&", // Check that conditions are AND-ed together
+				"&&",
 			},
 		},
 		{
 			name: "Alt+T generates altKey check",
-			shortcut: &Shortcut{
+			shortcut: &shortcuts.Shortcut{
 				Alt: true,
 				Key: "T",
 			},
@@ -244,7 +324,6 @@ func TestShortcut_ToJavaScript(t *testing.T) {
 				}
 			}
 
-			// Verify it's valid JavaScript structure
 			if !strings.Contains(got, "window.addEventListener('keydown'") {
 				t.Error("ToJavaScript() should contain event listener setup")
 			}
@@ -256,8 +335,7 @@ func TestShortcut_ToJavaScript(t *testing.T) {
 }
 
 func TestShortcut_ToJavaScript_ConditionOrder(t *testing.T) {
-	// Test that conditions are properly AND-ed together
-	shortcut := &Shortcut{
+	shortcut := &shortcuts.Shortcut{
 		Ctrl:  true,
 		Shift: true,
 		Alt:   true,
@@ -267,10 +345,10 @@ func TestShortcut_ToJavaScript_ConditionOrder(t *testing.T) {
 
 	js := shortcut.ToJavaScript("testRef")
 
-	// Count the number of && operators (should be 4 for 5 conditions)
-	andCount := strings.Count(js, "&&")
-	if andCount != 4 {
-		t.Errorf("Expected 4 '&&' operators for 5 conditions, got %d", andCount)
+	// Count the number of && operators (should be 5 for 6 conditions including !e.repeat)
+	andCount := strings.Count(js, " && ")
+	if andCount != 5 {
+		t.Errorf("Expected 5 '&&' operators for 6 conditions, got %d", andCount)
 	}
 
 	// Verify all conditions are present
@@ -280,6 +358,7 @@ func TestShortcut_ToJavaScript_ConditionOrder(t *testing.T) {
 		"e.altKey",
 		"e.shiftKey",
 		"e.key.toLowerCase() === 'x'",
+		"!e.repeat",
 	}
 
 	for _, cond := range conditions {
@@ -289,39 +368,130 @@ func TestShortcut_ToJavaScript_ConditionOrder(t *testing.T) {
 	}
 }
 
-func TestNewShortcut_EdgeCases(t *testing.T) {
+func TestShortcut_ToJavaScript_PreventsDuplicateListeners(t *testing.T) {
+	shortcut := &shortcuts.Shortcut{
+		Ctrl: true,
+		Key:  "K",
+	}
+	refName := "uniqueButton"
+
+	js := shortcut.ToJavaScript(refName)
+
+	// Check that it uses the global registry to prevent duplicates
+	if !strings.Contains(js, "if (!window._iridiumShortcuts)") {
+		t.Error("ToJavaScript() should initialize global shortcuts registry")
+	}
+	if !strings.Contains(js, "if (!window._iridiumShortcuts['"+refName+"'])") {
+		t.Error("ToJavaScript() should check if shortcut already registered")
+	}
+	if !strings.Contains(js, "window._iridiumShortcuts['"+refName+"'] = true") {
+		t.Error("ToJavaScript() should mark shortcut as registered")
+	}
+}
+
+func TestShortcut_ToAlpineDirective(t *testing.T) {
 	tests := []struct {
-		name    string
-		input   string
-		wantKey string
+		name         string
+		shortcut     *shortcuts.Shortcut
+		wantContains []string
 	}{
 		{
-			name:    "Single key without modifiers",
-			input:   "K",
-			wantKey: "K",
+			name: "Cmd+K",
+			shortcut: &shortcuts.Shortcut{
+				Meta: true,
+				Key:  "K",
+			},
+			wantContains: []string{
+				"meta: true",
+				"ctrl: false",
+				"alt: false",
+				"shift: false",
+				"key: 'k'",
+			},
 		},
 		{
-			name:    "Extra spaces",
-			input:   "Ctrl + K",
-			wantKey: "K",
+			name: "Ctrl+Shift+P",
+			shortcut: &shortcuts.Shortcut{
+				Ctrl:  true,
+				Shift: true,
+				Key:   "P",
+			},
+			wantContains: []string{
+				"meta: false",
+				"ctrl: true",
+				"shift: true",
+				"key: 'p'",
+			},
 		},
 		{
-			name:    "Mixed case",
-			input:   "CTRL+shift+k",
-			wantKey: "K",
+			name: "All modifiers",
+			shortcut: &shortcuts.Shortcut{
+				Meta:  true,
+				Ctrl:  true,
+				Alt:   true,
+				Shift: true,
+				Key:   "X",
+			},
+			wantContains: []string{
+				"meta: true",
+				"ctrl: true",
+				"alt: true",
+				"shift: true",
+				"key: 'x'",
+			},
 		},
 		{
-			name:    "Special key names",
-			input:   "Ctrl+Enter",
-			wantKey: "ENTER",
+			name: "No modifiers",
+			shortcut: &shortcuts.Shortcut{
+				Key: "ESCAPE",
+			},
+			wantContains: []string{
+				"meta: false",
+				"ctrl: false",
+				"alt: false",
+				"shift: false",
+				"key: 'escape'",
+			},
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			s := NewShortcut(tt.input)
-			if s.Key != tt.wantKey {
-				t.Errorf("Key = %q, want %q", s.Key, tt.wantKey)
+			got := tt.shortcut.ToAlpineDirective()
+
+			// Check that it's valid JS object syntax
+			if !strings.HasPrefix(got, "{") || !strings.HasSuffix(got, "}") {
+				t.Errorf("ToAlpineDirective() should return a JS object, got: %s", got)
+			}
+
+			for _, want := range tt.wantContains {
+				if !strings.Contains(got, want) {
+					t.Errorf("ToAlpineDirective() missing expected string %q\nGot: %s", want, got)
+				}
+			}
+		})
+	}
+}
+
+func TestShortcut_ToAlpineDirective_KeyLowercase(t *testing.T) {
+	tests := []struct {
+		input   string
+		wantKey string
+	}{
+		{"Ctrl+K", "k"},
+		{"Shift+DELETE", "delete"},
+		{"Alt+F5", "f5"},
+		{"Cmd+ArrowUp", "arrowup"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.input, func(t *testing.T) {
+			s := shortcuts.NewShortcut(tt.input)
+			directive := s.ToAlpineDirective()
+
+			expectedKeyPart := "key: '" + tt.wantKey + "'"
+			if !strings.Contains(directive, expectedKeyPart) {
+				t.Errorf("ToAlpineDirective() key should be lowercase, want %q in: %s", expectedKeyPart, directive)
 			}
 		})
 	}
@@ -330,12 +500,24 @@ func TestNewShortcut_EdgeCases(t *testing.T) {
 // Benchmark tests
 func BenchmarkNewShortcut(b *testing.B) {
 	for i := 0; i < b.N; i++ {
-		NewShortcut("Ctrl+Shift+K")
+		shortcuts.NewShortcut("Ctrl+Shift+K")
+	}
+}
+
+func BenchmarkNewShortcut_Simple(b *testing.B) {
+	for i := 0; i < b.N; i++ {
+		shortcuts.NewShortcut("K")
+	}
+}
+
+func BenchmarkNewShortcut_Complex(b *testing.B) {
+	for i := 0; i < b.N; i++ {
+		shortcuts.NewShortcut("Ctrl+Alt+Shift+Meta+Delete")
 	}
 }
 
 func BenchmarkToDisplayString(b *testing.B) {
-	s := NewShortcut("Cmd+Shift+P")
+	s := shortcuts.NewShortcut("Cmd+Shift+P")
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
 		s.ToDisplayString()
@@ -343,9 +525,17 @@ func BenchmarkToDisplayString(b *testing.B) {
 }
 
 func BenchmarkToJavaScript(b *testing.B) {
-	s := NewShortcut("Ctrl+Alt+Delete")
+	s := shortcuts.NewShortcut("Ctrl+Alt+Delete")
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
 		s.ToJavaScript("testRef")
+	}
+}
+
+func BenchmarkToAlpineDirective(b *testing.B) {
+	s := shortcuts.NewShortcut("Ctrl+Shift+K")
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		s.ToAlpineDirective()
 	}
 }
