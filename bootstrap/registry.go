@@ -129,7 +129,11 @@ func RegisterAction[T any, Context context.CustomContext](path string, fn func(c
 				return
 			}
 		}
-		ctx, err := factory.(func(http.ResponseWriter, *http.Request, T) (Context, error))(writer, request, v)
+
+		// Wrap the writer to track if headers were written
+		tracked := &trackedResponseWriter{ResponseWriter: writer}
+
+		ctx, err := factory.(func(http.ResponseWriter, *http.Request, T) (Context, error))(tracked, request, v)
 		if err != nil {
 			msg := fmt.Sprintf(
 				"context factory failed for type=%s, ctx=%s, name=%q with error %s", reflect.TypeOf(zero),
@@ -137,7 +141,16 @@ func RegisterAction[T any, Context context.CustomContext](path string, fn func(c
 			)
 			logger.Error(msg)
 		}
+
+		// Call the user's function
 		fn(ctx)
+
+		// If user didn't write any headers/response, send default empty 200 OK
+		if !tracked.headersWritten {
+			writer.Header().Set("Content-Type", "text/plain; charset=utf-8")
+			writer.WriteHeader(http.StatusOK)
+			writer.Write([]byte(""))
+		}
 	}
 }
 
