@@ -13,6 +13,14 @@ type MenuActionConcrete struct {
 	BottomSeparatorBool bool
 }
 
+func (mac *MenuActionConcrete) HasTopSeperator() bool {
+	return mac.TopSeparatorBool
+}
+
+func (mac *MenuActionConcrete) HasBottomSeperator() bool {
+	return mac.BottomSeparatorBool
+}
+
 func (mac *MenuActionConcrete) Component() templ.Component {
 	return bootstrap.MustResolveTypedView(views.MenuAction, mac)
 }

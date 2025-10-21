@@ -14,28 +14,32 @@ import (
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
-type ActionResolvable[Context context.CustomContext] struct {
+type ActionResolvable[RoutingContext context.CustomContext, ButtonContext context.CustomContext] struct {
 	*traits.Actionable
-	ActionRouting[Context]
-	ButtonObj blocks.ButtonResolvable[Context]
+	ActionRouting[RoutingContext]
+	ButtonObj blocks.ButtonResolvable[ButtonContext]
 }
 
-func NewActionResolvable[Context context.CustomContext](name string) *ActionResolvable[Context] {
-	return &ActionResolvable[Context]{
-		ActionRouting: *NewActionRouting[Context](name),
-		ButtonObj:     *blocks.NewButtonResolvable[Context](name),
+func NewActionResolvable[Context context.CustomContext](name string) *ActionResolvable[Context, Context] {
+	return NewActionResolvableDisparate[Context, Context](name)
+}
+
+func NewActionResolvableDisparate[RoutingContext context.CustomContext, ButtonContext context.CustomContext](name string) *ActionResolvable[RoutingContext, ButtonContext] {
+	return &ActionResolvable[RoutingContext, ButtonContext]{
+		ActionRouting: *NewActionRouting[RoutingContext](name),
+		ButtonObj:     *blocks.NewButtonResolvable[ButtonContext](name),
 		Actionable:    traits.NewActionable(),
 	}
 }
 
 // Setters
-func (mar *ActionResolvable[Context]) Callback(fn func(ctx Context)) *ActionResolvable[Context] {
+func (mar *ActionResolvable[RoutingContext, ButtonContext]) Callback(fn func(ctx RoutingContext)) *ActionResolvable[RoutingContext, ButtonContext] {
 	mar.CallbackFn = fn
 	mar.Actionable.Register(
 		mar.GetName(),
 		func(route string, mux wrapper.IMux) {
 			mar.ActionRouting.SlugStr = route
-			bootstrap.RegisterAction[*ActionResolvable[Context], Context](
+			bootstrap.RegisterAction[*ActionResolvable[RoutingContext, ButtonContext], RoutingContext](
 				route,
 				mar.CallbackFn,
 				mar,
@@ -46,85 +50,85 @@ func (mar *ActionResolvable[Context]) Callback(fn func(ctx Context)) *ActionReso
 	return mar
 }
 
-func (mar *ActionResolvable[Context]) Label(label string) *ActionResolvable[Context] {
+func (mar *ActionResolvable[RoutingContext, ButtonContext]) Label(label string) *ActionResolvable[RoutingContext, ButtonContext] {
 	util.SetFieldValue(&mar.ButtonObj.LabelStr, label)
 	return mar
 }
 
-func (mar *ActionResolvable[Context]) LabelFn(label func(ctx Context) string) *ActionResolvable[Context] {
+func (mar *ActionResolvable[RoutingContext, ButtonContext]) LabelFn(label func(ctx ButtonContext) string) *ActionResolvable[RoutingContext, ButtonContext] {
 	util.SetFieldValue(&mar.ButtonObj.LabelStr, label)
 	return mar
 }
 
-func (mar *ActionResolvable[Context]) Icon(icon *icon.Icon) *ActionResolvable[Context] {
+func (mar *ActionResolvable[RoutingContext, ButtonContext]) Icon(icon *icon.Icon) *ActionResolvable[RoutingContext, ButtonContext] {
 	util.SetFieldValue(&mar.ButtonObj.IconObj, icon)
 	return mar
 }
 
-func (mar *ActionResolvable[Context]) IconFn(icon func(ctx Context) *icon.Icon) *ActionResolvable[Context] {
+func (mar *ActionResolvable[RoutingContext, ButtonContext]) IconFn(icon func(ctx ButtonContext) *icon.Icon) *ActionResolvable[RoutingContext, ButtonContext] {
 	util.SetFieldValue(&mar.ButtonObj.IconObj, icon)
 	return mar
 }
 
-func (mar *ActionResolvable[Context]) ShortCut(shortcut string) *ActionResolvable[Context] {
+func (mar *ActionResolvable[RoutingContext, ButtonContext]) ShortCut(shortcut string) *ActionResolvable[RoutingContext, ButtonContext] {
 	s := shortcuts.NewShortcut(shortcut)
 	util.SetFieldValue(&mar.ButtonObj.ShortcutObj, s)
 	return mar
 }
 
-func (mar *ActionResolvable[Context]) ShortCutFn(shortcut func(ctx Context) *shortcuts.Shortcut) *ActionResolvable[Context] {
+func (mar *ActionResolvable[RoutingContext, ButtonContext]) ShortCutFn(shortcut func(ctx ButtonContext) *shortcuts.Shortcut) *ActionResolvable[RoutingContext, ButtonContext] {
 	util.SetFieldValue(&mar.ButtonObj.ShortcutObj, shortcut)
 	return mar
 }
 
-func (mar *ActionResolvable[Context]) Disabled(disabled bool) *ActionResolvable[Context] {
+func (mar *ActionResolvable[RoutingContext, ButtonContext]) Disabled(disabled bool) *ActionResolvable[RoutingContext, ButtonContext] {
 	util.SetFieldValue(&mar.ButtonObj.DisabledBool, disabled)
 	return mar
 }
 
-func (mar *ActionResolvable[Context]) DisabledFn(disabled func(ctx Context) bool) *ActionResolvable[Context] {
+func (mar *ActionResolvable[RoutingContext, ButtonContext]) DisabledFn(disabled func(ctx ButtonContext) bool) *ActionResolvable[RoutingContext, ButtonContext] {
 	util.SetFieldValue(&mar.ButtonObj.DisabledBool, disabled)
 	return mar
 }
 
-func (mar *ActionResolvable[Context]) Attributes(attributes map[string]any) *ActionResolvable[Context] {
+func (mar *ActionResolvable[RoutingContext, ButtonContext]) Attributes(attributes map[string]any) *ActionResolvable[RoutingContext, ButtonContext] {
 	util.SetFieldValue(&mar.ButtonObj.AttributesMap, attributes)
 	return mar
 }
 
-func (mar *ActionResolvable[Context]) AttributesFn(attributes func(ctx Context) map[string]any) *ActionResolvable[Context] {
+func (mar *ActionResolvable[RoutingContext, ButtonContext]) AttributesFn(attributes func(ctx ButtonContext) map[string]any) *ActionResolvable[RoutingContext, ButtonContext] {
 	util.SetFieldValue(&mar.ButtonObj.AttributesMap, attributes)
 	return mar
 }
 
-func (mar *ActionResolvable[Context]) RequiresConfirmation() *ActionResolvable[Context] {
+func (mar *ActionResolvable[RoutingContext, ButtonContext]) RequiresConfirmation() *ActionResolvable[RoutingContext, ButtonContext] {
 	util.SetFieldValue(&mar.ButtonObj.RequiresConfirmationBool, true)
 	return mar
 }
 
-func (mar *ActionResolvable[Context]) RequiresConfirmationFn(requiresConfirmation func(ctx Context) bool) *ActionResolvable[Context] {
+func (mar *ActionResolvable[RoutingContext, ButtonContext]) RequiresConfirmationFn(requiresConfirmation func(ctx ButtonContext) bool) *ActionResolvable[RoutingContext, ButtonContext] {
 	util.SetFieldValue(&mar.ButtonObj.RequiresConfirmationBool, requiresConfirmation)
 	return mar
 }
 
-func (mar *ActionResolvable[Context]) ConfirmationMessage(message string) *ActionResolvable[Context] {
+func (mar *ActionResolvable[RoutingContext, ButtonContext]) ConfirmationMessage(message string) *ActionResolvable[RoutingContext, ButtonContext] {
 	util.SetFieldValue(&mar.ButtonObj.ConfirmationMessageStr, message)
 	return mar
 }
 
-func (mar *ActionResolvable[Context]) ConfirmationMessageFn(message func(ctx Context) string) *ActionResolvable[Context] {
+func (mar *ActionResolvable[RoutingContext, ButtonContext]) ConfirmationMessageFn(message func(ctx ButtonContext) string) *ActionResolvable[RoutingContext, ButtonContext] {
 	util.SetFieldValue(&mar.ButtonObj.ConfirmationMessageStr, message)
 	return mar
 }
 
-func (ar *ActionResolvable[Context]) Resolve(ctx Context) *ActionConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*ActionResolvable[Context], *ActionConcrete, Context](
+func (ar *ActionResolvable[RoutingContext, ButtonContext]) Resolve(ctx ButtonContext) *ActionConcrete {
+	return bootstrap.MustResolveConcreteWithContext[*ActionResolvable[RoutingContext, ButtonContext], *ActionConcrete, ButtonContext](
 		ctx, resolvers.BaseActionResolver, ar,
 	)
 }
 
-func (ar *ActionResolvable[Context]) ResolveRaw(httpWriter http.ResponseWriter, httpRequest *http.Request) *ActionConcrete {
-	return bootstrap.MustResolveConcreteWithRequest[*ActionResolvable[Context], *ActionConcrete, Context](
+func (ar *ActionResolvable[RoutingContext, ButtonContext]) ResolveRaw(httpWriter http.ResponseWriter, httpRequest *http.Request) *ActionConcrete {
+	return bootstrap.MustResolveConcreteWithRequest[*ActionResolvable[RoutingContext, ButtonContext], *ActionConcrete, ButtonContext](
 		httpWriter, httpRequest, resolvers.BaseActionResolver, ar,
 	)
 }

@@ -11,7 +11,7 @@ import (
 )
 
 type MenuActionResolvable[Context context.CustomContext] struct {
-	actions.ActionResolvable[Context]
+	actions.ActionResolvable[Context, Context]
 	TopSeparatorBool    util.Resolvable[Context, bool]
 	BottomSeparatorBool util.Resolvable[Context, bool]
 }

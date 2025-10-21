@@ -7,8 +7,6 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/action/actions"
-	"github.com/iridiumgo/iridium/core/action/traits"
-	"github.com/iridiumgo/iridium/core/blocks"
 	"github.com/iridiumgo/iridium/core/blocks/config"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
@@ -18,22 +16,14 @@ import (
 )
 
 type BulkActionResolvable[T any] struct {
-	*traits.Actionable
-	actions.ActionRouting[*context.TableBulkActionContext[T]]
-	ButtonObj                blocks.ButtonResolvable[*context.TableContext[T]]
-	HiddenBool               util.Resolvable[*context.TableContext[T], bool]
-	RequiresConfirmationBool util.Resolvable[*context.TableContext[T], bool]
-	ConfirmationMsgStr       util.Resolvable[*context.TableContext[T], string]
-	ConfirmationTitleStr     util.Resolvable[*context.TableContext[T], string]
-	DisabledBool             util.Resolvable[*context.TableContext[T], bool]
-	Driver                   driver.IDriver[T]
+	actions.ActionResolvable[*context.TableBulkActionContext[T], *context.TableContext[T]]
+	HiddenBool util.Resolvable[*context.TableContext[T], bool]
+	Driver     driver.IDriver[T]
 }
 
 func NewBulkActionResolvable[T any](name string) *BulkActionResolvable[T] {
 	bar := &BulkActionResolvable[T]{
-		Actionable:    traits.NewActionable(),
-		ActionRouting: *actions.NewActionRouting[*context.TableBulkActionContext[T]](name),
-		ButtonObj:     *blocks.NewButtonResolvable[*context.TableContext[T]](name),
+		ActionResolvable: *actions.NewActionResolvableDisparate[*context.TableBulkActionContext[T], *context.TableContext[T]](name),
 	}
 	return bar
 }
@@ -46,6 +36,36 @@ func (rar *BulkActionResolvable[T]) SetDriver(driver driver.IDriver[T]) *BulkAct
 }
 
 // Button
+
+func (br *BulkActionResolvable[T]) RequiresConfirmation() *BulkActionResolvable[T] {
+	util.SetFieldValue(&br.ButtonObj.RequiresConfirmationBool, true)
+	return br
+}
+
+func (br *BulkActionResolvable[T]) RequiresConfirmationFn(requiresConfirmation func(ctx *context.TableContext[T]) bool) *BulkActionResolvable[T] {
+	util.SetFieldValue(&br.ButtonObj.RequiresConfirmationBool, requiresConfirmation)
+	return br
+}
+
+func (br *BulkActionResolvable[T]) ConfirmationMessage(message string) *BulkActionResolvable[T] {
+	util.SetFieldValue(&br.ButtonObj.ConfirmationMessageStr, message)
+	return br
+}
+
+func (br *BulkActionResolvable[T]) ConfirmationMessageFn(message func(ctx *context.TableContext[T]) string) *BulkActionResolvable[T] {
+	util.SetFieldValue(&br.ButtonObj.ConfirmationTitleStr, message)
+	return br
+}
+
+func (br *BulkActionResolvable[T]) ConfirmationTitle(title string) *BulkActionResolvable[T] {
+	util.SetFieldValue(&br.ButtonObj.ConfirmationTitleStr, title)
+	return br
+}
+
+func (br *BulkActionResolvable[T]) ConfirmationTitleFn(title func(ctx *context.TableContext[T]) string) *BulkActionResolvable[T] {
+	util.SetFieldValue(&br.ButtonObj.ConfirmationTitleStr, title)
+	return br
+}
 
 func (br *BulkActionResolvable[T]) Label(label string) *BulkActionResolvable[T] {
 	util.SetFieldValue(&br.ButtonObj.LabelStr, label)
