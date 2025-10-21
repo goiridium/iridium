@@ -17,7 +17,8 @@ import (
 type ActionResolvable[RoutingContext context.CustomContext, ButtonContext context.CustomContext] struct {
 	*traits.Actionable
 	ActionRouting[RoutingContext]
-	ButtonObj blocks.ButtonResolvable[ButtonContext]
+	ButtonObj   blocks.ButtonResolvable[ButtonContext]
+	routeprefix string
 }
 
 func NewActionResolvable[Context context.CustomContext](name string) *ActionResolvable[Context, Context] {
@@ -36,7 +37,7 @@ func NewActionResolvableDisparate[RoutingContext context.CustomContext, ButtonCo
 func (mar *ActionResolvable[RoutingContext, ButtonContext]) Callback(fn func(ctx RoutingContext)) *ActionResolvable[RoutingContext, ButtonContext] {
 	mar.CallbackFn = fn
 	mar.Actionable.Register(
-		mar.GetName(),
+		mar.routeprefix+mar.GetName(),
 		func(route string, mux wrapper.IMux) {
 			mar.ActionRouting.SlugStr = route
 			bootstrap.RegisterAction[*ActionResolvable[RoutingContext, ButtonContext], RoutingContext](
@@ -47,6 +48,11 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext]) Callback(fn func(ctx
 			)
 		},
 	)
+	return mar
+}
+
+func (mar *ActionResolvable[RoutingContext, ButtonContext]) SetRoutePrefix(prefix string) *ActionResolvable[RoutingContext, ButtonContext] {
+	mar.routeprefix = prefix
 	return mar
 }
 

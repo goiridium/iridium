@@ -1,6 +1,7 @@
 package panel
 
 import (
+	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/layout/menu"
@@ -15,5 +16,6 @@ func NewMenuAction(name string) *menu.MenuActionResolvable[*context.PanelMenuCon
 }
 
 func NewHeaderAction(name string) *actions.ActionResolvable[*context.ActionContext, *context.ActionContext] {
-	return actions.NewActionResolvableDisparate[*context.ActionContext, *context.ActionContext](name)
+	a := actions.NewActionResolvableDisparate[*context.ActionContext, *context.ActionContext](name)
+	return a.SetRoutePrefix(config.DefaultHeaderActionsPrefix)
 }

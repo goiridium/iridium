@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/iridiumgo/iridium-icons/icon"
+	config2 "github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/network/wrapper"
 
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -133,7 +134,7 @@ func (br *RowActionResolvable[T]) DisabledFn(disabled func(ctx *context.TableRow
 func (rar *RowActionResolvable[T]) Callback(fn func(ctx *context.TableRowActionContext[T])) *RowActionResolvable[T] {
 	rar.CallbackFn = fn
 	rar.Actionable.Register(
-		"/table/actions/{id}/"+rar.GetName(),
+		config2.DefaultTableRowActionsPrefix+rar.GetName(),
 		func(route string, mux wrapper.IMux) {
 			rar.ActionRouting.SlugStr = route
 			bootstrap.RegisterAction[*RowActionResolvable[T], *context.TableRowActionContext[T]](

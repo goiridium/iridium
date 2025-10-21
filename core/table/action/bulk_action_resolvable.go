@@ -6,6 +6,7 @@ import (
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	config2 "github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/blocks/config"
 	"github.com/iridiumgo/iridium/core/context"
@@ -132,7 +133,7 @@ func (br *BulkActionResolvable[T]) HiddenFn(hidden func(ctx *context.TableContex
 func (rar *BulkActionResolvable[T]) Callback(fn func(ctx *context.TableBulkActionContext[T])) *BulkActionResolvable[T] {
 	rar.CallbackFn = fn
 	rar.Actionable.Register(
-		"/table/bulk-actions/"+rar.GetName(),
+		config2.DefaultTableBulkActionPrefix+rar.GetName(),
 		func(route string, mux wrapper.IMux) {
 			rar.SlugStr = route
 			bootstrap.RegisterAction[*BulkActionResolvable[T], *context.TableBulkActionContext[T]](
