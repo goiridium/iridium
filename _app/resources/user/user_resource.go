@@ -225,8 +225,6 @@ func UserResourceTable() *UserTable {
 		).GroupedActions(
 		action.NewRowGroupedActionsResolvable[models.User]().
 			MenuTitle("Hello").
-			TriggerLabel("Hello").
-			TriggerIcon(icons.Atom).
 			MenuActions(
 				menu.NewResolvableMenuAction[*context.TableRowActionContext[models.User]]("hello").
 					Callback(func(ctx *context.TableRowActionContext[models.User]) {

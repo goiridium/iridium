@@ -15,6 +15,7 @@ type IViewButton interface{
     IsDisabled() bool
     GetShortcut() *shortcuts.Shortcut
     IsShortcutHidden() bool
+    Component() templ.Component
 }
 
 type Button struct {

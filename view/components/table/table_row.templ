@@ -108,10 +108,11 @@ templ (row *TableRow[T]) TableRowContent() {
                         @action.Component()
                     }
                 }
+                if row.GroupedActions != nil {
+                    @row.GroupedActions.Component()
+                }
 			</div>
 		</td>
 	}
-	if row.GroupedActions != nil {
-	    @row.GroupedActions.Component()
-	}
+
 }
