@@ -24,6 +24,7 @@ type TableResolvable[M any] struct {
 	ColumnsMap              *collections.OrderedMap[string, IColumnResolvable[M]]
 	BulkActionsArr          []*action.BulkActionResolvable[M]
 	ActionsArr              []*action.RowActionResolvable[M]
+	GroupedAction           *action.RowGroupedActionsResolvable[M]
 	Sort                    []Sort
 	FiltersMap              *collections.OrderedMap[string, filter.ITableFilter[M]]
 	PaginationOptions       PaginationOptions
@@ -79,7 +80,12 @@ func (rt *TableResolvable[M]) BulkActions(actions ...*action.BulkActionResolvabl
 	return rt
 }
 
-func (rt *TableResolvable[M]) Actions(actions ...*action.RowActionResolvable[M]) *TableResolvable[M] {
+func (rt *TableResolvable[M]) GroupedActions(a *action.RowGroupedActionsResolvable[M]) *TableResolvable[M] {
+	rt.GroupedAction = a
+	return rt
+}
+
+func (rt *TableResolvable[M]) RowActions(actions ...*action.RowActionResolvable[M]) *TableResolvable[M] {
 	for _, a := range actions {
 		if rt.ModelDriver == nil {
 			logger.Assert("CAN NOT SET ACTIONS WITHOUT DRIVER")

@@ -19,12 +19,15 @@ const (
 
 	// Actions
 	BaseActionResolver = "action::resolver:base"
-	TableRowAction     = "table::resolver:action"
-	BulkActionResolver = "table::resolver:bulk-action"
 
 	// Table
 	TableResolver     = "table::resolver"
 	TableCellResolver = "table::resolver:cell"
+
+	//Table Actions
+	TableRowAction        = "table::resolver:action"
+	BulkActionResolver    = "table::resolver:bulk-action"
+	GroupedActionResolver = "table::resolver:grouped-action"
 
 	// Columns
 	TextColumnResolver   = "table::resolver:text"

@@ -23,6 +23,7 @@ func RegisterTableResolvers[T any]() {
 				ColumnsMap:              rt.ResolveColumns(ctx),
 				BulkActionsArr:          rt.ResolveBulkActions(ctx),
 				ActionsArr:              rt.ActionsArr,
+				GroupedActions:          rt.GroupedAction,
 				SortArr:                 rt.Sort,
 				FiltersMap:              rt.FiltersMap,
 				PaginationOptions:       rt.PaginationOptions,
@@ -84,14 +85,13 @@ func RegisterTableResolvers[T any]() {
 					)
 				}
 
+				tableRowActionContext := &context.TableRowActionContext[T]{
+					Context: context.NewContext(ctx.Request, ctx.Writer),
+					Model:   &rowResult.Model,
+				}
 				// Resolve Actions - Need to provide the row ID to resolve each action's instance.
 				for _, action := range concreteTable.ActionsArr {
-					tableRowActionContext := &context.TableRowActionContext[T]{
-						Context: context.NewContext(ctx.Request, ctx.Writer),
-						Model:   &rowResult.Model,
-					}
 					concreteActions = append(concreteActions, action.Resolve(tableRowActionContext))
-
 				}
 
 				// Get Row Specific Values
@@ -105,6 +105,7 @@ func RegisterTableResolvers[T any]() {
 					ID:                      rowResult.ID,
 					Columns:                 columnInstances,
 					Actions:                 concreteActions,
+					GroupedActions:          concreteTable.GroupedActions.Resolve(tableRowActionContext),
 					IsSelectable:            concreteTable.HasABulkAction(),
 					ClickUrl:                concreteTable.ClickUrlStr.Get(rowContext),
 					IsInfiniteTrigger:       concreteTable.InfiniteScrollBool == true && rowResult.ID == data.Rows[len(data.Rows)-1].ID,

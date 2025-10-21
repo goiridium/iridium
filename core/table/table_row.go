@@ -14,6 +14,7 @@ type TableRowInstance[T any] struct {
 	Model                   T
 	Columns                 []column.IColumnInstance[T]
 	Actions                 []*action.RowActionConcrete[T]
+	GroupedActions          *action.RowGroupedActionsConcrete
 	IsSelectable            bool
 	ClickUrl                string // panelPath + t.Schema.GetSlug() + "/" + row.ID + "/view"
 	IsInfiniteTrigger       bool

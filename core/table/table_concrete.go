@@ -37,6 +37,7 @@ type TableConcrete[T any] struct {
 	ColumnsMap              *collections.OrderedMap[string, column.IColumnConcrete[T]]
 	BulkActionsArr          []*action.BulkActionConcrete[T]
 	ActionsArr              []*action.RowActionResolvable[T]
+	GroupedActions          *action.RowGroupedActionsResolvable[T]
 	SortArr                 []Sort
 	FiltersMap              *collections.OrderedMap[string, filter.ITableFilter[T]]
 	PaginationOptions       PaginationOptions

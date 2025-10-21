@@ -75,9 +75,10 @@ func RegisterUserType[T any]() {
 			components2.RegisterImageColumnResolvers[T]()
 			components2.RegisterCustomColumnResolvers[T]()
 
-			// Actions
+			// Table Actions
 			action2.RegisterRowActions[T]()
 			action2.RegisterBulkActionResolvers[T]()
+			action2.RegisterGroupedRowActions[T]()
 
 			// Other
 			field.RegisterBaseFormFieldLayoutResolvers[T]()
