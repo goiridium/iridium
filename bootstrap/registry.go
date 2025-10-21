@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/network/wrapper"
 
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/logger"
@@ -107,13 +108,13 @@ func ResolveStaticView(name string) (templ.Component, error) {
 }
 
 // Registration: actions //
-func RegisterAction[T any, Context context.CustomContext](path string, fn func(ctx Context), v T) {
+func RegisterAction[T any, Context context.CustomContext](path string, fn func(ctx Context), v T, mux wrapper.IMux) {
 	ensureInitialized()
 	namedReg.mu.Lock()
 	defer namedReg.mu.Unlock()
 	var zero T
 	var zeroCtx Context
-	namedReg.actionMap[path] = func(writer http.ResponseWriter, request *http.Request) {
+	mux.HandleFunc(path, func(writer http.ResponseWriter, request *http.Request) {
 		resolverK := actionResolvers{typ: reflect.TypeOf(zero), ctxTyp: reflect.TypeOf(zeroCtx), path: path}
 		factory, ok := namedReg.actionCtxFactories[resolverK]
 		if !ok {
@@ -151,7 +152,7 @@ func RegisterAction[T any, Context context.CustomContext](path string, fn func(c
 			writer.WriteHeader(http.StatusOK)
 			writer.Write([]byte(""))
 		}
-	}
+	})
 }
 
 func RegisterActionContextFactory[T any, Context context.CustomContext](

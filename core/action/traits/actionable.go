@@ -2,11 +2,13 @@ package traits
 
 import (
 	"strings"
+
+	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 type action struct {
 	routeSegments         []string
-	actionRegisterMethods func(prefix string)
+	actionRegisterMethods func(prefix string, mux wrapper.IMux)
 }
 
 // Actionable is a trait that allows for registering actions.
@@ -33,10 +35,14 @@ func (c *Actionable) SubActionable(prefix string, carrier *Actionable) *Actionab
 	return c
 }
 
+func (c *Actionable) SubActionablePrefixless(carrier *Actionable) *Actionable {
+	return c.SubActionable("", carrier)
+}
+
 // Register accepts a name for the action and function.
 // The function contains the call to the bootstrapper to register the action
 // with the router once a final and full route is constructed and provided.
-func (c *Actionable) Register(name string, fn func(route string)) {
+func (c *Actionable) Register(name string, fn func(route string, mux wrapper.IMux)) {
 	c.actions = append(
 		c.actions, action{
 			routeSegments:         []string{name},
@@ -46,7 +52,7 @@ func (c *Actionable) Register(name string, fn func(route string)) {
 }
 
 // Execute executes all actions. This happens once all route prefixes are set.
-func (c *Actionable) Execute() {
+func (c *Actionable) Execute(mux wrapper.IMux) {
 	for _, a := range c.actions {
 		for i, prefix := range a.routeSegments {
 			if prefix == "" {
@@ -62,6 +68,6 @@ func (c *Actionable) Execute() {
 		}
 		route := strings.Join(a.routeSegments, "")
 
-		a.actionRegisterMethods(route)
+		a.actionRegisterMethods(route, mux)
 	}
 }

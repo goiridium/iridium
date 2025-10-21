@@ -5,6 +5,7 @@ import (
 
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/core/blocks"
+	"github.com/iridiumgo/iridium/network/wrapper"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
@@ -144,12 +145,13 @@ func (rar *RowActionResolvable[T]) Callback(fn func(ctx *context.TableRowActionC
 	rar.CallbackFn = fn
 	rar.Actionable.Register(
 		"/table/actions/{id}/"+rar.GetName(),
-		func(route string) {
+		func(route string, mux wrapper.IMux) {
 			rar.ActionRouting.SlugStr = route
 			bootstrap.RegisterAction[*RowActionResolvable[T], *context.TableRowActionContext[T]](
 				route,
 				rar.CallbackFn,
 				rar,
+				mux,
 			)
 			bootstrap.RegisterActionContextFactory[*RowActionResolvable[T], *context.TableRowActionContext[T]](
 				route,
