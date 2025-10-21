@@ -68,7 +68,7 @@ func RegisterTableResolvers[T any]() {
 
 			// Take the result data and instantiate columns for rendering
 			var rowInstances = make([]TableRowInstance[T], 0)
-			for _, rowResult := range data.Rows {
+			for index, rowResult := range data.Rows {
 				var columnInstances []column.IColumnInstance[T]
 				var concreteActions []*action.RowActionConcrete[T]
 
@@ -86,8 +86,9 @@ func RegisterTableResolvers[T any]() {
 				}
 
 				tableRowActionContext := &context.TableRowActionContext[T]{
-					Context: context.NewContext(ctx.Request, ctx.Writer),
-					Model:   &rowResult.Model,
+					Context:  context.NewContext(ctx.Request, ctx.Writer),
+					Model:    &rowResult.Model,
+					RowIndex: index,
 				}
 				// Resolve Actions - Need to provide the row ID to resolve each action's instance.
 				for _, action := range concreteTable.ActionsArr {

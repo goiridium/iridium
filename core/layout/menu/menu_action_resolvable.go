@@ -67,8 +67,12 @@ func (mar *MenuActionResolvable[Context]) ShortCut(shortcut string) *MenuActionR
 	return mar
 }
 
-func (mar *MenuActionResolvable[Context]) ShortCutFn(shortcut func(ctx Context) *shortcuts.Shortcut) *MenuActionResolvable[Context] {
-	util.SetFieldValue(&mar.ButtonObj.ShortcutObj, shortcut)
+func (mar *MenuActionResolvable[Context]) ShortCutFn(shortcut func(ctx Context) string) *MenuActionResolvable[Context] {
+	util.SetFieldValue(&mar.ButtonObj.ShortcutObj, func(ctx Context) *shortcuts.Shortcut {
+		str := shortcut(ctx)
+		s := shortcuts.NewShortcut(str)
+		return s
+	})
 	return mar
 }
 
