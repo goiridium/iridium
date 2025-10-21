@@ -25,8 +25,9 @@ func NewCarrier() *Actionable {
 // SubActionable accepts a sub Actionable struct and appends the prefix to the
 // route segments of the sub Actionable.
 func (c *Actionable) SubActionable(prefix string, carrier *Actionable) *Actionable {
-	for _, a := range carrier.actions {
-		a.routeSegments = append(a.routeSegments, prefix)
+	for i := range carrier.actions {
+		// Prepend the prefix to the beginning of route segments
+		carrier.actions[i].routeSegments = append([]string{prefix}, carrier.actions[i].routeSegments...)
 	}
 	c.actions = append(c.actions, carrier.actions...)
 	return c
@@ -47,7 +48,7 @@ func (c *Actionable) Register(name string, fn func(route string)) {
 // Execute executes all actions. This happens once all route prefixes are set.
 func (c *Actionable) Execute() {
 	for _, a := range c.actions {
-		for _, prefix := range a.routeSegments {
+		for i, prefix := range a.routeSegments {
 			if prefix == "" {
 				continue
 			}
@@ -57,6 +58,7 @@ func (c *Actionable) Execute() {
 			if prefix[len(prefix)-1] == '/' {
 				prefix = prefix[:len(prefix)-1]
 			}
+			a.routeSegments[i] = prefix
 		}
 		route := strings.Join(a.routeSegments, "")
 

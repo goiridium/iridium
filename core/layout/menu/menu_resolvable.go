@@ -35,7 +35,7 @@ func (rm *MenuResolvable[Context]) TitleFn(fn func(ctx *context.ActionContext) s
 func (rm *MenuResolvable[Context]) Actions(actions ...*MenuActionResolvable[Context]) *MenuResolvable[Context] {
 	rm.MenuActions = actions
 	for _, action := range actions {
-		rm.Actionable.SubActionable("/menu", action.Actionable)
+		rm.Actionable.SubActionable("menu", action.Actionable)
 	}
 	return rm
 }
