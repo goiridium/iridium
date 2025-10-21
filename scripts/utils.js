@@ -1,4 +1,5 @@
 // utils.js
+import Alpine from 'alpinejs';
 
 window.resolveCssColor = function (varName) {
     const raw = getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
@@ -91,3 +92,26 @@ document.addEventListener('DOMContentLoaded', function() {
     };
 });
 
+Alpine.directive('shortcut', (el, { expression }, { evaluateLater, cleanup }) => {
+    const getConfig = evaluateLater(expression);
+
+    const handler = (e) => {
+        getConfig(config => {
+            const matches =
+                (!config.meta || e.metaKey) &&
+                (!config.ctrl || e.ctrlKey) &&
+                (!config.alt || e.altKey) &&
+                (!config.shift || e.shiftKey) &&
+                e.key.toLowerCase() === config.key.toLowerCase() &&
+                !e.repeat;
+
+            if (matches) {
+                e.preventDefault();
+                el.click();
+            }
+        });
+    };
+
+    window.addEventListener('keydown', handler);
+    cleanup(() => window.removeEventListener('keydown', handler));
+});

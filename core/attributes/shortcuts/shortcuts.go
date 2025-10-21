@@ -100,3 +100,8 @@ func (s *Shortcut) ToJavaScript(refName string) string {
 		}
 	`, refName, refName, strings.Join(conditions, " && "), refName)
 }
+
+func (s *Shortcut) ToAlpineDirective() string {
+	return fmt.Sprintf(`{ meta: %t, ctrl: %t, alt: %t, shift: %t, key: '%s' }`,
+		s.Meta, s.Ctrl, s.Alt, s.Shift, strings.ToLower(s.Key))
+}

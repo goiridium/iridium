@@ -28,7 +28,7 @@ templ (ma *MenuAction) Component() {
 	    disabled?={ma.IsDisabled()}
 	    { ma.GetAttributes()... }
 	    if ma.GetShortcut() != nil {
-            x-ref={ma.GetName() }
+            x-shortcut={ ma.GetShortcut().ToAlpineDirective() }
         }
 	    >
 		<span>
@@ -47,7 +47,4 @@ templ (ma *MenuAction) Component() {
 		    </span>
 		}
 	</button>
-	if ma.GetShortcut() != nil {
-		<div x-init={ ma.GetShortcut().ToJavaScript(ma.GetName()) }></div>
-	}
 }
