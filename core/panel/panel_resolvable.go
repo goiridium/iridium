@@ -50,12 +50,13 @@ type Panel struct {
 
 func NewPanel(mux *http.ServeMux) *Panel {
 	return &Panel{
-		resources:  make(map[string]resource.INavigableResource),
-		pages:      make(map[string]panel.IPanelPageResolvable),
-		path:       "/admin",
-		id:         "admin",
-		baseMux:    mux,
-		Actionable: traits.NewActionable(),
+		resources:             make(map[string]resource.INavigableResource),
+		pages:                 make(map[string]panel.IPanelPageResolvable),
+		path:                  "/admin",
+		id:                    "admin",
+		baseMux:               mux,
+		Actionable:            traits.NewActionable(),
+		HeaderTemplComponents: GetDefaultHeaderTemplComponents(),
 	}
 }
 
@@ -75,18 +76,19 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 	}
 
 	return &PanelConcrete{
-		id:               a.id,
-		path:             a.path,
-		resources:        a.resources,
-		pages:            a.pages,
-		widgets:          a.widgets,
-		themePath:        a.themePath,
-		navStyle:         a.navStyle,
-		middleWare:       a.middleWare,
-		authMiddleware:   a.authMiddleware,
-		baseMux:          a.baseMux,
-		PanelMux:         a.PanelMux,
-		HeaderActionsArr: concreteActions,
+		id:                    a.id,
+		path:                  a.path,
+		resources:             a.resources,
+		pages:                 a.pages,
+		widgets:               a.widgets,
+		themePath:             a.themePath,
+		navStyle:              a.navStyle,
+		middleWare:            a.middleWare,
+		authMiddleware:        a.authMiddleware,
+		baseMux:               a.baseMux,
+		PanelMux:              a.PanelMux,
+		HeaderActionsArr:      concreteActions,
+		HeaderTemplComponents: a.HeaderTemplComponents,
 		UserMenuObj: a.UserMenuObj.ResolveToConcrete(&context.PanelMenuContext{
 			Context: context.NewContext(r, w),
 		}),

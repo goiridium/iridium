@@ -13,5 +13,5 @@ func (a *PanelConcrete) CreateNavBar() *navigation.NavBar {
 		navigationElements = append(navigationElements, resource)
 	}
 
-	return navigation.NewNavBar(panelPrefix, navigationElements, a.UserMenuObj)
+	return navigation.NewNavBar(panelPrefix, navigationElements, a.UserMenuObj, a.HeaderActionsArr, a.HeaderTemplComponents)
 }

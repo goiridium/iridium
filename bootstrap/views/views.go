@@ -88,4 +88,10 @@ const (
 
 	// Fieldsets
 	TextFieldSet = "fieldset::view:text"
+
+	// Static
+	ThemeSwitcher               = "static::view:theme-switcher"
+	SidebarSwitcher             = "static::view:sidebar-switcher"
+	SidebarCollapser            = "static::view:sidebar-collapser"
+	DatabaseNotificationTrigger = "static::view:database-notification-trigger"
 )

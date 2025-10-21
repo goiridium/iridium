@@ -10,4 +10,5 @@ func RegisterDefaultViews() {
 	fieldViews()
 	fieldsetViews()
 	blockViews()
+	staticViews()
 }

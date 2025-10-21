@@ -2,7 +2,7 @@ package navigation
 
 import "github.com/iridiumgo/iridium/bootstrap"
 import "github.com/iridiumgo/iridium/bootstrap/views"
-import "github.com/iridiumgo/iridium/view/layout"
+//import "github.com/iridiumgo/iridium/view/layout"
 
 import coreNav "github.com/iridiumgo/iridium/core/layout/navigation"
 
@@ -71,7 +71,12 @@ templ NavBar(nav *coreNav.NavBar) {
 			</template>
 			<div data-sidebar-footer x-show="sideBarInitSide === 'top' && !$store.pageDim.isMobile()" x-cloak>
 				<footer>
-            		@layout.HeaderActions()
+            		for _, a := range nav.HeaderActionsArr {
+            		    @a.Component()
+            		}
+            		for _, a := range nav.HeaderTemplComponents {
+            		    @a
+            		}
                     @nav.UserMenuObj.Component()
             	</footer>
 			</div>
