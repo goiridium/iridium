@@ -13,7 +13,7 @@ type HasColumnSpan interface {
 	SetColumnSpan(columnSpan map[string]int)
 }
 
-const DefaultSpan = 2
+const DefaultSpan = 1
 
 var breakpoints = []string{"xs", "sm", "md", "lg", "xl", "2xl"}
 
