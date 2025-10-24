@@ -91,6 +91,10 @@ func (bf *BaseFieldConcrete) SetDisabled(disabled bool) *BaseFieldConcrete {
 	return bf
 }
 
+func (bf *BaseFieldConcrete) SetColumnSpan(m map[string]int) {
+	bf.ColumnSpanMap = m
+}
+
 func (bf *BaseFieldConcrete) HasFailedValidation() bool {
 	return bf.FailedValidationBool
 }

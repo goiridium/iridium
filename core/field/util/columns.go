@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+
+	"github.com/iridiumgo/iridium/core/field"
 )
 
 // DefaultSpan Default to full width of the form if no xs is specified
@@ -28,4 +30,21 @@ func BuildColumnSpanAttrs(spans map[string]int) string {
 	}
 
 	return strings.Join(classParts, " ")
+}
+
+func ConstrainColumnSpansArr(limited map[string]int, fields []field.IField) {
+	for _, f := range fields {
+		ContainColumnSpans(limited, f)
+	}
+}
+
+func ContainColumnSpans(limited map[string]int, fields field.IField) {
+	for key, val := range fields.GetColumnSpan() {
+		minSpan, maxSpan := limited[key], limited[key]
+		if val > maxSpan {
+			fields.SetColumnSpan(map[string]int{key: maxSpan})
+		} else if val < minSpan {
+			fields.SetColumnSpan(map[string]int{key: minSpan})
+		}
+	}
 }

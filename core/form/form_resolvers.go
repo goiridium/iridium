@@ -5,13 +5,13 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
-
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/form/options"
+	"github.com/iridiumgo/iridium/core/layout"
 	"github.com/iridiumgo/iridium/network/helpers"
 )
 
@@ -62,6 +62,11 @@ func RegisterFormResolver[T any]() {
 			}
 			if err != nil {
 				submitRoute = v.Route
+			}
+
+			// Bound the field's columns to the grid's max columns
+			for _, field := range result.Fields {
+				layout.ConstrainColumnSpans(v.FormDefinition.GridColumnsMap, field)
 			}
 
 			return &FormConcrete{

@@ -40,6 +40,7 @@ type IFormFieldLayoutResolvable[T any] interface {
 type IField interface {
 	Component() templ.Component
 	GetColumnSpan() map[string]int
+	SetColumnSpan(columnSpan map[string]int)
 	GetDefaultValue() []string // And this one for getting the value
 	SetDefaultValue(defaultValue []string) *BaseFieldConcrete
 	SetDisabled(disabled bool) *BaseFieldConcrete
