@@ -3,8 +3,6 @@ package collections
 import (
 	"reflect"
 	"testing"
-
-	"github.com/iridiumgo/iridium/core/collections"
 )
 
 // Test helper struct for deep copy testing
@@ -15,7 +13,7 @@ type TestStruct struct {
 }
 
 func TestNewOrderedMap(t *testing.T) {
-	om := collections.NewOrderedMap[string, int]()
+	om := NewOrderedMap[string, int]()
 	if om == nil {
 		t.Fatal("collections.NewOrderedMap returned nil")
 	}
@@ -25,7 +23,7 @@ func TestNewOrderedMap(t *testing.T) {
 }
 
 func TestSet(t *testing.T) {
-	om := collections.NewOrderedMap[string, int]()
+	om := NewOrderedMap[string, int]()
 
 	// Test setting new key
 	om.Set("first", 1)
@@ -49,7 +47,7 @@ func TestSet(t *testing.T) {
 }
 
 func TestGet(t *testing.T) {
-	om := collections.NewOrderedMap[string, int]()
+	om := NewOrderedMap[string, int]()
 
 	// Test getting non-existent key
 	_, exists := om.Get("nonexistent")
@@ -69,7 +67,7 @@ func TestGet(t *testing.T) {
 }
 
 func TestKeys(t *testing.T) {
-	om := collections.NewOrderedMap[string, int]()
+	om := NewOrderedMap[string, int]()
 
 	// Test empty map
 	keys := om.Keys()
@@ -90,7 +88,7 @@ func TestKeys(t *testing.T) {
 }
 
 func TestValues(t *testing.T) {
-	om := collections.NewOrderedMap[string, int]()
+	om := NewOrderedMap[string, int]()
 
 	// Test empty map
 	values := om.Values()
@@ -111,7 +109,7 @@ func TestValues(t *testing.T) {
 }
 
 func TestItems(t *testing.T) {
-	om := collections.NewOrderedMap[string, int]()
+	om := NewOrderedMap[string, int]()
 
 	// Test empty map
 	items := om.Items()
@@ -124,7 +122,7 @@ func TestItems(t *testing.T) {
 	om.Set("second", 20)
 
 	items = om.Items()
-	expected := []collections.Pair[string, int]{
+	expected := []Pair[string, int]{
 		{Key: "first", Value: 10},
 		{Key: "second", Value: 20},
 	}
@@ -135,7 +133,7 @@ func TestItems(t *testing.T) {
 }
 
 func TestDelete(t *testing.T) {
-	om := collections.NewOrderedMap[string, int]()
+	om := NewOrderedMap[string, int]()
 
 	// Test deleting from empty map
 	om.Delete("nonexistent")
@@ -168,7 +166,7 @@ func TestDelete(t *testing.T) {
 }
 
 func TestLen(t *testing.T) {
-	om := collections.NewOrderedMap[string, int]()
+	om := NewOrderedMap[string, int]()
 
 	if om.Len() != 0 {
 		t.Errorf("Expected length 0, got %d", om.Len())
@@ -191,7 +189,7 @@ func TestLen(t *testing.T) {
 }
 
 func TestDeepCopy_Primitives(t *testing.T) {
-	om := collections.NewOrderedMap[string, int]()
+	om := NewOrderedMap[string, int]()
 	om.Set("first", 10)
 	om.Set("second", 20)
 	om.Set("third", 30)
@@ -226,7 +224,7 @@ func TestDeepCopy_Primitives(t *testing.T) {
 }
 
 func TestDeepCopy_Structs(t *testing.T) {
-	om := collections.NewOrderedMap[string, TestStruct]()
+	om := NewOrderedMap[string, TestStruct]()
 
 	original := TestStruct{
 		Name:  "test",
@@ -261,7 +259,7 @@ func TestDeepCopy_Structs(t *testing.T) {
 }
 
 func TestDeepCopy_EmptyMap(t *testing.T) {
-	om := collections.NewOrderedMap[string, int]()
+	om := NewOrderedMap[string, int]()
 	copied := om.DeepCopy()
 
 	if copied.Len() != 0 {
@@ -280,7 +278,7 @@ func TestDeepCopy_EmptyMap(t *testing.T) {
 }
 
 func TestDeepCopy_ComplexTypes(t *testing.T) {
-	om := collections.NewOrderedMap[int, []string]()
+	om := NewOrderedMap[int, []string]()
 
 	slice1 := []string{"a", "b", "c"}
 	slice2 := []string{"d", "e", "f"}
@@ -315,7 +313,7 @@ func TestDeepCopy_ComplexTypes(t *testing.T) {
 
 // Benchmark tests
 func BenchmarkSet(b *testing.B) {
-	om := collections.NewOrderedMap[int, string]()
+	om := NewOrderedMap[int, string]()
 
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
@@ -324,7 +322,7 @@ func BenchmarkSet(b *testing.B) {
 }
 
 func BenchmarkGet(b *testing.B) {
-	om := collections.NewOrderedMap[int, string]()
+	om := NewOrderedMap[int, string]()
 
 	// Setup
 	for i := 0; i < 1000; i++ {
@@ -338,7 +336,7 @@ func BenchmarkGet(b *testing.B) {
 }
 
 func BenchmarkDeepCopy(b *testing.B) {
-	om := collections.NewOrderedMap[int, TestStruct]()
+	om := NewOrderedMap[int, TestStruct]()
 
 	// Setup
 	for i := 0; i < 100; i++ {
