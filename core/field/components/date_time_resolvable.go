@@ -12,14 +12,14 @@ import (
 )
 
 type DateTimeResolvable[T any] struct {
-	field.BaseFormFieldResolvable[T]
+	*field.BaseFormFieldResolvable[T]
 	ModeConst       util.Resolvable[*context.FieldContext[T], config.FlatpickrMode]
 	CustomConfigMap util.Resolvable[*context.FieldContext[T], map[string]any]
 }
 
 func NewDateTimeResolvable[T any](name string) *DateTimeResolvable[T] {
 	dtr := &DateTimeResolvable[T]{
-		BaseFormFieldResolvable: *field.NewBaseFormFieldResolvable[T](name),
+		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
 		ModeConst:               util.Resolvable[*context.FieldContext[T], config.FlatpickrMode]{IsStatic: true, StaticValue: config.ModeSingle},
 		CustomConfigMap:         util.Resolvable[*context.FieldContext[T], map[string]any]{IsStatic: true, StaticValue: make(map[string]any)},
 	}

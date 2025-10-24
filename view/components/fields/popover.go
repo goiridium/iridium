@@ -20,7 +20,7 @@ func NewPopover(name string) *Popover {
 			NameStr: name,
 		},
 		Button: blocks.NewButton("Open").SetStyle(config.ButtonStylePrimary),
-		Grid:   layout.NewGridConcrete().FixedColumns(2),
+		Grid:   layout.NewGridConcrete(name).FixedColumns(2),
 	}
 }
 

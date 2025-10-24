@@ -11,7 +11,7 @@ import (
 )
 
 type RangeResolvable[T any] struct {
-	field.BaseFormFieldResolvable[T]
+	*field.BaseFormFieldResolvable[T]
 	MaxFloat  util.Resolvable[*context.FieldContext[T], float32]
 	MinFloat  util.Resolvable[*context.FieldContext[T], float32]
 	StepFloat util.Resolvable[*context.FieldContext[T], float32]
@@ -19,7 +19,7 @@ type RangeResolvable[T any] struct {
 
 func NewRangeResolvable[T any](name string) *RangeResolvable[T] {
 	return &RangeResolvable[T]{
-		BaseFormFieldResolvable: *field.NewBaseFormFieldResolvable[T](name),
+		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
 		MaxFloat:                util.Resolvable[*context.FieldContext[T], float32]{IsStatic: true, StaticValue: 100},
 		MinFloat:                util.Resolvable[*context.FieldContext[T], float32]{IsStatic: true, StaticValue: 0},
 		StepFloat:               util.Resolvable[*context.FieldContext[T], float32]{IsStatic: true, StaticValue: 1},

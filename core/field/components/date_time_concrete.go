@@ -10,7 +10,7 @@ import (
 )
 
 type DateTimeConcrete struct {
-	field.BaseFormFieldConcrete
+	*field.BaseFormFieldConcrete
 	ModeConst config.FlatpickrMode
 	// CustomConfig allows you to pass a raw map of flatpickr options for full control.
 	// OptionsRandom here will override the defaults set by the Mode shorthand.
@@ -24,13 +24,9 @@ func (cr *DateTimeConcrete) GetDebounceRate() string {
 
 func NewDateTimeConcrete(name string) *DateTimeConcrete {
 	return &DateTimeConcrete{
-		BaseFormFieldConcrete: field.BaseFormFieldConcrete{
-			BaseFieldConcrete: field.BaseFieldConcrete{
-				NameStr: name,
-			},
-		},
-		ModeConst:       config.ModeSingle,
-		CustomConfigMap: make(map[string]any),
+		BaseFormFieldConcrete: field.NewBaseFormFieldConcrete(name),
+		ModeConst:             config.ModeSingle,
+		CustomConfigMap:       make(map[string]any),
 	}
 }
 

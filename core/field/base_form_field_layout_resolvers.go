@@ -28,7 +28,7 @@ func RegisterBaseFormFieldLayoutResolvers[T any]() {
 
 			return &BaseFormFieldLayoutConcrete{
 				BaseFormFieldConcrete: *bootstrap.MustResolveConcreteWithContext[*BaseFormFieldResolvable[T], *BaseFormFieldConcrete, *iridiumContext.FieldContext[T]](
-					ctx, resolvers.BaseFormFieldResolver, &brfl.BaseFormFieldResolvable,
+					ctx, resolvers.BaseFormFieldResolver, brfl.BaseFormFieldResolvable,
 				),
 				Fields:        fields,
 				GridColumnMap: brfl.SchemaColumnsArr.Get(ctx),

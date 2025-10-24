@@ -12,14 +12,14 @@ func RegisterTextArea[T any]() {
 		resolvers.TextAreaResolver,
 		func(ctx *iridiumContext.FieldContext[T], i *TextAreaResolvable[T]) (*TextAreaConcrete, error) {
 			textAreaConcrete := &TextAreaConcrete{
-				BaseFormFieldConcrete: *i.BaseFormFieldResolvable.Resolve(ctx),
+				BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(ctx),
 				PlaceholderStr:        i.PlaceholderStr.Get(ctx),
 				ResizeableBool:        i.ResizeableBool.Get(ctx),
 				MaxLengthInt:          i.MaxLengthInt.Get(ctx),
 				MinLengthInt:          i.MinLengthInt.Get(ctx),
 				SpellCheckBool:        i.SpellCheckBool.Get(ctx),
 			}
-			textAreaConcrete.AttributesMap = attributes.GenerateLiveFieldAttributes(&i.BaseFormFieldResolvable, ctx)
+			textAreaConcrete.AttributesMap = attributes.GenerateLiveFieldAttributes(i.BaseFormFieldResolvable, ctx)
 			return textAreaConcrete, nil
 		},
 	)

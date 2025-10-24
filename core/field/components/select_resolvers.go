@@ -32,8 +32,8 @@ func RegisterSelectResolvers[T any]() {
 			}
 
 			sc := &SelectConcrete{
-				BaseFormFieldConcrete: *bootstrap.MustResolveConcreteWithContext[*field.BaseFormFieldResolvable[T], *field.BaseFormFieldConcrete, *iridiumContext.FieldContext[T]](
-					ctx, resolvers.BaseFormFieldResolver, &i.BaseFormFieldResolvable,
+				BaseFormFieldConcrete: bootstrap.MustResolveConcreteWithContext[*field.BaseFormFieldResolvable[T], *field.BaseFormFieldConcrete, *iridiumContext.FieldContext[T]](
+					ctx, resolvers.BaseFormFieldResolver, i.BaseFormFieldResolvable,
 				),
 				OptionsArr: options,
 				Type:       i.typeConst,

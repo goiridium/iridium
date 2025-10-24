@@ -8,14 +8,14 @@ import (
 )
 
 type BaseFormFieldLayoutResolvable[T any] struct {
-	BaseFormFieldResolvable[T]
+	*BaseFormFieldResolvable[T]
 	SchemaArr        []IFormFieldResolvable[T]
 	SchemaColumnsArr util.Resolvable[*context.FieldContext[T], map[string]int]
 }
 
 func NewBaseFormFieldLayoutResolvable[T any](name string) *BaseFormFieldLayoutResolvable[T] {
 	return &BaseFormFieldLayoutResolvable[T]{
-		BaseFormFieldResolvable: *NewBaseFormFieldResolvable[T](name),
+		BaseFormFieldResolvable: NewBaseFormFieldResolvable[T](name),
 		SchemaArr:               make([]IFormFieldResolvable[T], 0),
 		SchemaColumnsArr:        util.Resolvable[*context.FieldContext[T], map[string]int]{StaticValue: map[string]int{}, IsStatic: true},
 	}

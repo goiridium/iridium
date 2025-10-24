@@ -11,7 +11,7 @@ func RegisterCustomResolvers[T any]() {
 	bootstrap.RegisterContextResolver[*CustomResolvable[T], *CustomConcrete, *context.FieldContext[T]](
 		resolvers.CustomResolver, func(ctx *context.FieldContext[T], v *CustomResolvable[T]) (*CustomConcrete, error) {
 			return &CustomConcrete{
-				BaseFormFieldConcrete: *v.BaseFormFieldResolvable.Resolve(ctx),
+				BaseFormFieldConcrete: v.BaseFormFieldResolvable.Resolve(ctx),
 				TemplComponent:        v.TemplComponent.Get(ctx),
 			}, nil
 		},

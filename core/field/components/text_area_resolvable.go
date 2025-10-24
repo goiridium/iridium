@@ -11,7 +11,7 @@ import (
 )
 
 type TextAreaResolvable[T any] struct {
-	field.BaseFormFieldResolvable[T]
+	*field.BaseFormFieldResolvable[T]
 	PlaceholderStr util.Resolvable[*context.FieldContext[T], string]
 	ResizeableBool util.Resolvable[*context.FieldContext[T], bool]
 	MaxLengthInt   util.Resolvable[*context.FieldContext[T], int]
@@ -21,7 +21,7 @@ type TextAreaResolvable[T any] struct {
 
 func NewTextAreaResolvable[T any](name string) *TextAreaResolvable[T] {
 	return &TextAreaResolvable[T]{
-		BaseFormFieldResolvable: *field.NewBaseFormFieldResolvable[T](name),
+		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
 	}
 }
 

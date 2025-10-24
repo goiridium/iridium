@@ -12,12 +12,12 @@ func RegisterRangeResolvers[T any]() {
 		resolvers.RangeResolver,
 		func(ctx *iridiumContext.FieldContext[T], i *RangeResolvable[T]) (*RangeConcrete, error) {
 			concreteRange := &RangeConcrete{
-				BaseFormFieldConcrete: *i.BaseFormFieldResolvable.Resolve(ctx),
+				BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(ctx),
 				MaxFloat:              i.MaxFloat.Get(ctx),
 				MinFloat:              i.MinFloat.Get(ctx),
 				StepFloat:             i.StepFloat.Get(ctx),
 			}
-			concreteRange.AttributesMap = attributes.GenerateLiveFieldAttributes(&i.BaseFormFieldResolvable, ctx)
+			concreteRange.AttributesMap = attributes.GenerateLiveFieldAttributes(i.BaseFormFieldResolvable, ctx)
 			return concreteRange, nil
 		},
 	)

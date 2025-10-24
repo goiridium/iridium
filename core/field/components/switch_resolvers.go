@@ -12,10 +12,10 @@ func RegisterSwitch[T any]() {
 		resolvers.SwitchResolver,
 		func(ctx *iridiumContext.FieldContext[T], i *SwitchResolvable[T]) (*SwitchConcrete, error) {
 			switchConcrete := &SwitchConcrete{
-				BaseFormFieldConcrete: *i.BaseFormFieldResolvable.Resolve(ctx),
+				BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(ctx),
 				CheckBoxBool:          i.CheckBoxBool.Get(ctx),
 			}
-			switchConcrete.AttributesMap = attributes.GenerateLiveToggleFieldAttributes(&i.BaseFormFieldResolvable, ctx)
+			switchConcrete.AttributesMap = attributes.GenerateLiveToggleFieldAttributes(i.BaseFormFieldResolvable, ctx)
 			return switchConcrete, nil
 		},
 	)

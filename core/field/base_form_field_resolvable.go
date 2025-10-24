@@ -11,7 +11,7 @@ import (
 )
 
 type BaseFormFieldResolvable[T any] struct {
-	BaseFieldResolvable[T]
+	*BaseFieldResolvable[T]
 	FormRouteFn func(r *http.Request) (string, error)
 	LiveBool    util.Resolvable[*context.FieldContext[T], bool]
 	DebounceStr util.Resolvable[*context.FieldContext[T], string]
@@ -19,7 +19,7 @@ type BaseFormFieldResolvable[T any] struct {
 
 func NewBaseFormFieldResolvable[T any](name string) *BaseFormFieldResolvable[T] {
 	return &BaseFormFieldResolvable[T]{
-		BaseFieldResolvable: *NewBaseFieldResolvable[T](name),
+		BaseFieldResolvable: NewBaseFieldResolvable[T](name),
 		FormRouteFn: func(r *http.Request) (string, error) {
 			return "", errors.New("form route callback not implemented")
 		},
@@ -36,8 +36,8 @@ func (bf *BaseFormFieldResolvable[T]) ISetFormRoute(fn func(r *http.Request) (st
 	bf.FormRouteFn = fn
 }
 
-func (bf *BaseFormFieldResolvable[T]) Copy() BaseFormFieldResolvable[T] {
-	return BaseFormFieldResolvable[T]{
+func (bf *BaseFormFieldResolvable[T]) Copy() *BaseFormFieldResolvable[T] {
+	return &BaseFormFieldResolvable[T]{
 		BaseFieldResolvable: bf.BaseFieldResolvable.Copy(),
 		FormRouteFn:         bf.FormRouteFn,
 		LiveBool:            bf.LiveBool,

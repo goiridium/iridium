@@ -9,17 +9,13 @@ import (
 )
 
 type SwitchConcrete struct {
-	field.BaseFormFieldConcrete
+	*field.BaseFormFieldConcrete
 	CheckBoxBool bool
 }
 
 func NewSwitchConcrete(name string) *SwitchConcrete {
 	return &SwitchConcrete{
-		BaseFormFieldConcrete: field.BaseFormFieldConcrete{
-			BaseFieldConcrete: field.BaseFieldConcrete{
-				NameStr: name,
-			},
-		},
+		BaseFormFieldConcrete: field.NewBaseFormFieldConcrete(name),
 	}
 }
 

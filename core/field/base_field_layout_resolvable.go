@@ -6,7 +6,7 @@ import (
 )
 
 type BaseFieldLayoutResolvable[T any] struct {
-	BaseFieldResolvable[T]
+	*BaseFieldResolvable[T]
 	Fields  []IFieldResolvable[T]
 	Columns util.Resolvable[*context.FieldContext[T], map[string]int]
 }

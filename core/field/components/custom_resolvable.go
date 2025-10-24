@@ -12,13 +12,13 @@ import (
 )
 
 type CustomResolvable[T any] struct {
-	field.BaseFormFieldResolvable[T]
+	*field.BaseFormFieldResolvable[T]
 	TemplComponent util.Resolvable[*context.FieldContext[T], templ.Component]
 }
 
 func NewCustomResolvable[T any](name string) *CustomResolvable[T] {
 	return &CustomResolvable[T]{
-		BaseFormFieldResolvable: *field.NewBaseFormFieldResolvable[T](name),
+		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
 	}
 }
 

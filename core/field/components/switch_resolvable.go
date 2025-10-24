@@ -11,13 +11,13 @@ import (
 )
 
 type SwitchResolvable[T any] struct {
-	field.BaseFormFieldResolvable[T]
+	*field.BaseFormFieldResolvable[T]
 	CheckBoxBool util.Resolvable[*context.FieldContext[T], bool]
 }
 
 func NewSwitchResolvable[T any](name string) *SwitchResolvable[T] {
 	return &SwitchResolvable[T]{
-		BaseFormFieldResolvable: *field.NewBaseFormFieldResolvable[T](name),
+		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
 	}
 }
 

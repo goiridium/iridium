@@ -13,15 +13,12 @@ import (
 )
 
 type SectionConcrete struct {
-	field.BaseFormFieldLayoutConcrete
+	*field.BaseFormFieldLayoutConcrete
 }
 
-func NewSectionConcrete() *SectionConcrete {
+func NewSectionConcrete(name string) *SectionConcrete {
 	return &SectionConcrete{
-		BaseFormFieldLayoutConcrete: field.BaseFormFieldLayoutConcrete{
-			Fields:        []field.IFormField{},
-			GridColumnMap: map[string]int{"xs": 1},
-		},
+		BaseFormFieldLayoutConcrete: field.NewBaseFormFieldLayoutConcrete(name),
 	}
 }
 

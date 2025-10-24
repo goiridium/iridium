@@ -9,7 +9,7 @@ import (
 )
 
 type RangeConcrete struct {
-	field.BaseFormFieldConcrete
+	*field.BaseFormFieldConcrete
 	MaxFloat  float32
 	MinFloat  float32
 	StepFloat float32
@@ -21,7 +21,7 @@ func (r *RangeConcrete) GetDebounceRate() string {
 
 func NewRangeConcrete(name string) *RangeConcrete {
 	return &RangeConcrete{
-		BaseFormFieldConcrete: *field.NewBaseFormFieldConcrete(name),
+		BaseFormFieldConcrete: field.NewBaseFormFieldConcrete(name),
 	}
 }
 

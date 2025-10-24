@@ -12,7 +12,7 @@ import (
 )
 
 type InputConcrete struct {
-	field.BaseFormFieldConcrete
+	*field.BaseFormFieldConcrete
 	TypeStr          string
 	ModeStr          string
 	NumericStepInt   int
@@ -27,7 +27,7 @@ type InputConcrete struct {
 
 func NewInputConcrete(name string) *InputConcrete {
 	return &InputConcrete{
-		BaseFormFieldConcrete: *field.NewBaseFormFieldConcrete(name),
+		BaseFormFieldConcrete: field.NewBaseFormFieldConcrete(name),
 		ActionFn: func() {
 			logger.Assert("ActionFN not implemented for InputConcrete. This is a bug. Please report it.")
 		},

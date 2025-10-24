@@ -7,17 +7,13 @@ import (
 )
 
 type CustomConcrete struct {
-	field.BaseFormFieldConcrete
+	*field.BaseFormFieldConcrete
 	TemplComponent templ.Component
 }
 
 func NewCustomConcrete(name string) *CustomConcrete {
 	return &CustomConcrete{
-		BaseFormFieldConcrete: field.BaseFormFieldConcrete{
-			BaseFieldConcrete: field.BaseFieldConcrete{
-				NameStr: name,
-			},
-		},
+		BaseFormFieldConcrete: field.NewBaseFormFieldConcrete(name),
 	}
 }
 

@@ -12,7 +12,7 @@ func RegisterBaseFormField[T any]() {
 		resolvers.BaseFormFieldResolver,
 		func(ctx *iridiumContext.FieldContext[T], bf *BaseFormFieldResolvable[T]) (*BaseFormFieldConcrete, error) {
 			bcff := &BaseFormFieldConcrete{
-				BaseFieldConcrete: bootstrap.MustResolveConcreteWithContext[BaseFieldResolvable[T], BaseFieldConcrete, *iridiumContext.FieldContext[T]](
+				BaseFieldConcrete: bootstrap.MustResolveConcreteWithContext[*BaseFieldResolvable[T], *BaseFieldConcrete, *iridiumContext.FieldContext[T]](
 					ctx, resolvers.BaseFieldResolver, bf.BaseFieldResolvable,
 				),
 				CLive:     bf.LiveBool.Get(ctx),
