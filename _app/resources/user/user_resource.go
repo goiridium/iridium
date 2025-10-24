@@ -349,34 +349,38 @@ func userResourceForm() *UserForm {
 						return []string{val}, nil
 					},
 				),
-			FormSelect("joe").SearchResultsUsing(
-				func(ctx *context.FieldContext[models.User], search string) (collections.IOrderedMap[string, string], error) {
-					var users []models.User
+			FormSelect("joe").
+				OptionLabelFromValue(func(ctx *context.FieldContext[models.User], value string) string {
+					return strings.ToUpper(value)
+				}).
+				SearchResultsUsing(
+					func(ctx *context.FieldContext[models.User], search string) (collections.IOrderedMap[string, string], error) {
+						var users []models.User
 
-					// Query the first 20 users whose email contains the search term
-					if err := database.DB.
-						Model(&models.User{}).
-						Where("name LIKE ?", "%"+search+"%").
-						Limit(20).
-						Find(&users).Error; err != nil {
-						// Optionally log/handle the error and return empty options
-						return collections.NewOrderedMap[string, string](), nil
-					}
-					// Create an ordered map to guarantee option order
-					userPairs := make([]collections.Pair[string, string], len(users))
-					for _, user := range users {
-						userPairs = append(
-							userPairs, collections.Pair[string, string]{
-								// We'll use their name as the key. The Value can changed to anything for display purposes.
-								// We're captializaing their names as an example.
-								Key: user.Name, Value: strings.ToUpper(user.Name),
-							},
-						)
-					}
+						// Query the first 20 users whose email contains the search term
+						if err := database.DB.
+							Model(&models.User{}).
+							Where("name LIKE ?", "%"+search+"%").
+							Limit(20).
+							Find(&users).Error; err != nil {
+							// Optionally log/handle the error and return empty options
+							return collections.NewOrderedMap[string, string](), nil
+						}
+						// Create an ordered map to guarantee option order
+						userPairs := make([]collections.Pair[string, string], len(users))
+						for _, user := range users {
+							userPairs = append(
+								userPairs, collections.Pair[string, string]{
+									// We'll use their name as the key. The Value can changed to anything for display purposes.
+									// We're captializaing their names as an example.
+									Key: user.Name, Value: strings.ToUpper(user.Name),
+								},
+							)
+						}
 
-					return collections.NewOrderedMapFromPairs(userPairs), nil
-				},
-			).
+						return collections.NewOrderedMapFromPairs(userPairs), nil
+					},
+				).
 				AfterStateUpdated(
 					func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
 						logger.Warn("In here!")

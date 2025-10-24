@@ -12,8 +12,9 @@ import (
 
 type SelectConcrete struct {
 	field.BaseFormFieldConcrete
-	OptionsArr collections.IOrderedMap[string, string]
-	Type       config.SelectType
+	OptionsArr      collections.IOrderedMap[string, string]
+	DefaultLabelStr string
+	Type            config.SelectType
 }
 
 func NewSelectConcrete(name string) *SelectConcrete {
