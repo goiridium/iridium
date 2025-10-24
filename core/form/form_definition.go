@@ -6,6 +6,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/field"
+	"github.com/iridiumgo/iridium/core/layout"
 )
 
 type FormDefinition[T any] struct {
@@ -38,7 +39,7 @@ func (fd *FormDefinition[T]) Columns(columns map[string]int) *FormDefinition[T] 
 }
 
 func (fd *FormDefinition[T]) FixedColumn(column int) *FormDefinition[T] {
-	fd.GridColumnsMap = map[string]int{"xs": column}
+	fd.GridColumnsMap = layout.ColumnSpanFixed(column)
 	return fd
 }
 

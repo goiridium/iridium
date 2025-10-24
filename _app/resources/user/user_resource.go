@@ -252,7 +252,7 @@ func userResourceForm() *UserForm {
 	return Form().
 		FixedColumn(4).
 		Schema(
-			FormFileUpload("hello").Multiple().ColumnSpanFull(),
+			FormFileUpload("hello").Multiple().ColumnSpanFixed(2),
 			FormCustom("see yah!").Component(
 				templ.ComponentFunc(
 					func(netCtx netContext.Context, w io.Writer) error {
