@@ -13,6 +13,7 @@ type BaseFieldResolvable[T any] struct {
 	Name                 string
 	RequiredBool         util.Resolvable[*context.FieldContext[T], bool]
 	LabelStr             util.Resolvable[*context.FieldContext[T], string]
+	InlineBool           util.Resolvable[*context.FieldContext[T], bool]
 	ColumnSpanMap        util.Resolvable[*context.FieldContext[T], map[string]int]
 	DefaultValueArr      util.Resolvable[*context.FieldContext[T], []string]
 	DisabledBool         util.Resolvable[*context.FieldContext[T], bool]
@@ -55,6 +56,7 @@ func (bf *BaseFieldResolvable[T]) Copy() BaseFieldResolvable[T] {
 		AttributesMap:        bf.AttributesMap,
 		AfterStateHydratedFn: bf.AfterStateHydratedFn,
 		AfterStateUpdatedFn:  bf.AfterStateUpdatedFn,
+		InlineBool:           bf.InlineBool,
 	}
 }
 

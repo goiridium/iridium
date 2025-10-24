@@ -5,8 +5,6 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
-
-	"github.com/iridiumgo/iridium/core/field/util"
 )
 
 func TestBuildColumnSpanAttrs(t *testing.T) {
@@ -83,7 +81,7 @@ func TestBuildColumnSpanAttrs(t *testing.T) {
 		t.Run(
 			tc.name, func(t *testing.T) {
 				// Execute the function under test
-				gotAttrs := util.BuildColumnSpanAttrs(tc.spans, tc.formColumns)
+				gotAttrs := BuildColumnSpanAttrs(tc.spans, tc.formColumns)
 
 				// Compare the actual result with the expected result
 				if !reflect.DeepEqual(gotAttrs, tc.expectedAttrs) {
