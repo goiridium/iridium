@@ -32,6 +32,13 @@ func (i *FileUploadResolvable[T]) ColumnSpanFull() *FileUploadResolvable[T] {
 	return i
 }
 
+func (i *FileUploadResolvable[T]) ColumnSpanFixedFn(spans func(ctx *context.FieldContext[T]) int) *FileUploadResolvable[T] {
+	util.SetFieldValue(&i.ColumnSpanMap, func(ctx *context.FieldContext[T]) map[string]int {
+		return map[string]int{"xs": spans(ctx)}
+	})
+	return i
+}
+
 func (i *FileUploadResolvable[T]) ColumnSpanFixed(span int) *FileUploadResolvable[T] {
 	util.SetFieldValue(&i.ColumnSpanMap, map[string]int{"xs": span})
 	return i

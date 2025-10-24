@@ -10,7 +10,6 @@ import (
 	"github.com/iridiumgo/iridium/core/field/components/config"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/rules"
-	"github.com/iridiumgo/iridium/core/traits"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
@@ -41,47 +40,6 @@ func NewInputResolvable[T any](name string) *InputResolvable[T] {
 
 // Setters
 
-func (ir *InputResolvable[T]) ColumnSpanFull() *InputResolvable[T] {
-	util.SetFieldValue(&ir.ColumnSpanMap, map[string]int{
-		"xs": 4,
-		"sm": 4,
-		"md": 4,
-		"lg": 4,
-		"xl": 4,
-	})
-	return ir
-}
-
-func (ir *InputResolvable[T]) Label(label string) *InputResolvable[T] {
-	util.SetFieldValue(&ir.LabelStr, label)
-	return ir
-}
-
-func (ir *InputResolvable[T]) LabelFn(label func(ctx *context.FieldContext[T]) string) *InputResolvable[T] {
-	util.SetFieldValue(&ir.LabelStr, label)
-	return ir
-}
-
-func (ir *InputResolvable[T]) DefaultValue(value string) *InputResolvable[T] {
-	util.SetFieldValue(&ir.DefaultValueArr, []string{value})
-	return ir
-}
-
-func (ir *InputResolvable[T]) DefaultValueFn(value func(ctx *context.FieldContext[T]) string) *InputResolvable[T] {
-	util.SetFieldValue(&ir.DefaultValueArr, value)
-	return ir
-}
-
-func (ir *InputResolvable[T]) Disabled() *InputResolvable[T] {
-	util.SetFieldValue(&ir.DisabledBool, true)
-	return ir
-}
-
-func (ir *InputResolvable[T]) DisabledFn(value func(ctx *context.FieldContext[T]) bool) *InputResolvable[T] {
-	util.SetFieldValue(&ir.DisabledBool, value)
-	return ir
-}
-
 func (ir *InputResolvable[T]) PostfixIcon(icon any) *InputResolvable[T] {
 	util.SetFieldValue(&ir.PostfixIconObj, icon)
 	return ir
@@ -102,16 +60,6 @@ func (ir *InputResolvable[T]) PrefixIconFn(icon func(ctx *context.FieldContext[T
 	return ir
 }
 
-func (ir *InputResolvable[T]) Attributes(attributes any) *InputResolvable[T] {
-	util.SetFieldValue(&ir.AttributesMap, attributes)
-	return ir
-}
-
-func (ir *InputResolvable[T]) AttributesFn(attributes func(ctx *context.FieldContext[T]) map[string]any) *InputResolvable[T] {
-	util.SetFieldValue(&ir.AttributesMap, attributes)
-	return ir
-}
-
 func (ir *InputResolvable[T]) Inline() *InputResolvable[T] {
 	util.SetFieldValue(&ir.InlineBool, true)
 	return ir
@@ -119,37 +67,6 @@ func (ir *InputResolvable[T]) Inline() *InputResolvable[T] {
 
 func (ir *InputResolvable[T]) InlineFn(value func(ctx *context.FieldContext[T]) bool) *InputResolvable[T] {
 	util.SetFieldValue(&ir.InlineBool, value)
-	return ir
-}
-
-func (ir *InputResolvable[T]) Rules(fns ...rules.ValidationCallback[T]) *InputResolvable[T] {
-	ir.ValidationRulesFn = fns
-	return ir
-}
-
-func (ir *InputResolvable[T]) Live() *InputResolvable[T] {
-	util.SetFieldValue(&ir.BaseFormFieldResolvable.LiveBool, true)
-	return ir
-}
-
-func (ir *InputResolvable[T]) LiveFn(value func(ctx *context.FieldContext[T]) bool) *InputResolvable[T] {
-	util.SetFieldValue(&ir.BaseFormFieldResolvable.LiveBool, value)
-	return ir
-}
-
-func (ir *InputResolvable[T]) Debounce(debounce any) *InputResolvable[T] {
-	util.SetFieldValue(&ir.BaseFormFieldResolvable.DebounceStr, debounce)
-	return ir
-}
-
-func (ir *InputResolvable[T]) DebounceFn(debounce func(ctx *context.FieldContext[T]) string) *InputResolvable[T] {
-	util.SetFieldValue(&ir.BaseFormFieldResolvable.DebounceStr, debounce)
-	return ir
-}
-
-func (ir *InputResolvable[T]) Required() *InputResolvable[T] {
-	ir.RequiredBool = util.Resolvable[*context.FieldContext[T], bool]{StaticValue: true, IsStatic: true}
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Required[T]())
 	return ir
 }
 
@@ -253,44 +170,6 @@ func (ir *InputResolvable[T]) ModeFn(fn func(ctx *context.FieldContext[T]) strin
 	return ir
 }
 
-// Form hooks
-func (ir *InputResolvable[T]) AfterStateHydrated(fn func(state []string, ctx *context.FieldContext[T]) ([]string, error)) *InputResolvable[T] {
-	ir.AfterStateHydratedFn = fn
-	return ir
-
-}
-
-func (ir *InputResolvable[T]) GetAfterStateHydrated() func(state []string, ctx *context.FieldContext[T]) ([]string, error) {
-	return ir.AfterStateHydratedFn
-}
-
-func (ir *InputResolvable[T]) AfterStateUpdated(fn func(state []string, ctx *context.FieldContext[T]) ([]string, error)) *InputResolvable[T] {
-	ir.AfterStateUpdatedFn = fn
-	return ir
-}
-
-func (ir *InputResolvable[T]) GetAfterStateUpdated() func(state []string, ctx *context.FieldContext[T]) ([]string, error) {
-	return ir.AfterStateUpdatedFn
-}
-
-func (ir *InputResolvable[T]) GetActions() []traits.Action[T] {
-	return make([]traits.Action[T], 0)
-}
-
-// Interface Setters
-
-func (ir *InputResolvable[T]) ISetDefaultValue(value []string) {
-	ir.DefaultValueArr = util.Resolvable[*context.FieldContext[T], []string]{StaticValue: value, IsStatic: true}
-}
-
-func (ir *InputResolvable[T]) ISetDisabled(value bool) {
-	ir.DisabledBool = util.Resolvable[*context.FieldContext[T], bool]{StaticValue: value, IsStatic: true}
-}
-
-func (ir *InputResolvable[T]) ISetPrefixKey(value string) {
-	ir.Name = value + "+" + ir.Name
-}
-
 // Copy
 func (ir *InputResolvable[T]) Resolve(ctx *context.FieldContext[T]) field.IFormField {
 	return bootstrap.MustResolveConcreteWithContext[*InputResolvable[T], *InputConcrete, *context.FieldContext[T]](
@@ -313,3 +192,115 @@ func (ir *InputResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 		AutoCompleteBool:        ir.AutoCompleteBool,
 	}
 }
+
+// GENERATED METHODS - DO NOT EDIT MANUALLY
+// Generated by: go run tools/generate_builders/main.go
+// To regenerate: go generate ./...
+
+func (r *InputResolvable[T]) Live() *InputResolvable[T] {
+	util.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, true)
+	return r
+}
+
+func (r *InputResolvable[T]) LiveFn(value func(ctx *context.FieldContext[T]) bool) *InputResolvable[T] {
+	util.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, value)
+	return r
+}
+
+func (r *InputResolvable[T]) Debounce(debounce any) *InputResolvable[T] {
+	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceStr, debounce)
+	return r
+}
+
+func (r *InputResolvable[T]) DebounceFn(debounce func(ctx *context.FieldContext[T]) string) *InputResolvable[T] {
+	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceStr, debounce)
+	return r
+}
+
+func (r *InputResolvable[T]) Required() *InputResolvable[T] {
+	r.RequiredBool = util.Resolvable[*context.FieldContext[T], bool]{StaticValue: true, IsStatic: true}
+	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Required[T]())
+	return r
+}
+
+func (r *InputResolvable[T]) Rules(fns ...rules.ValidationCallback[T]) *InputResolvable[T] {
+	r.ValidationRulesFn = fns
+	return r
+}
+
+func (r *InputResolvable[T]) Label(label string) *InputResolvable[T] {
+	util.SetFieldValue(&r.LabelStr, label)
+	return r
+}
+
+func (r *InputResolvable[T]) LabelFn(label func(ctx *context.FieldContext[T]) string) *InputResolvable[T] {
+	util.SetFieldValue(&r.LabelStr, label)
+	return r
+}
+
+func (r *InputResolvable[T]) DefaultValue(value string) *InputResolvable[T] {
+	util.SetFieldValue(&r.DefaultValueArr, []string{value})
+	return r
+}
+
+func (r *InputResolvable[T]) DefaultValueFn(value func(ctx *context.FieldContext[T]) string) *InputResolvable[T] {
+	util.SetFieldValue(&r.DefaultValueArr, value)
+	return r
+}
+
+func (r *InputResolvable[T]) Disabled() *InputResolvable[T] {
+	util.SetFieldValue(&r.DisabledBool, true)
+	return r
+}
+
+func (r *InputResolvable[T]) DisabledFn(value func(ctx *context.FieldContext[T]) bool) *InputResolvable[T] {
+	util.SetFieldValue(&r.DisabledBool, value)
+	return r
+}
+
+func (r *InputResolvable[T]) ColumnSpan(spans map[string]int) *InputResolvable[T] {
+	util.SetFieldValue(&r.ColumnSpanMap, spans)
+	return r
+}
+
+func (r *InputResolvable[T]) ColumnSpanFull() *InputResolvable[T] {
+	util.SetFieldValue(&r.ColumnSpanMap, map[string]int{
+		"xs":  4,
+		"sm":  4,
+		"md":  4,
+		"lg":  4,
+		"xl":  4,
+		"2xl": 4,
+	})
+	return r
+}
+
+func (r *InputResolvable[T]) Attributes(attributes any) *InputResolvable[T] {
+	util.SetFieldValue(&r.AttributesMap, attributes)
+	return r
+}
+
+func (r *InputResolvable[T]) AttributesFn(attributes func(ctx *context.FieldContext[T]) map[string]any) *InputResolvable[T] {
+	util.SetFieldValue(&r.AttributesMap, attributes)
+	return r
+}
+
+func (r *InputResolvable[T]) AfterStateHydrated(fn func(state []string, ctx *context.FieldContext[T]) ([]string, error)) *InputResolvable[T] {
+	r.AfterStateHydratedFn = fn
+	return r
+}
+
+func (r *InputResolvable[T]) GetAfterStateHydrated() func(state []string, ctx *context.FieldContext[T]) ([]string, error) {
+	return r.AfterStateHydratedFn
+}
+
+func (r *InputResolvable[T]) AfterStateUpdated(fn func(state []string, ctx *context.FieldContext[T]) ([]string, error)) *InputResolvable[T] {
+	r.AfterStateUpdatedFn = fn
+	return r
+}
+
+func (r *InputResolvable[T]) GetAfterStateUpdated() func(state []string, ctx *context.FieldContext[T]) ([]string, error) {
+	return r.AfterStateUpdatedFn
+}
+
+// END GENERATED METHODS
