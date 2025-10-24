@@ -14,7 +14,7 @@ import (
 )
 
 type RadioResolvable[T any] struct {
-	field.BaseFormFieldResolvable[T]
+	*field.BaseFormFieldResolvable[T]
 	OptionsArr       util.Resolvable[*context.FieldContext[T], collections.IOrderedMap[string, string]]
 	OptionAttributes util.Resolvable[*context.FieldContext[T], map[string]templ.Attributes]
 	DescriptionsArr  util.Resolvable[*context.FieldContext[T], map[string]string]
@@ -23,7 +23,7 @@ type RadioResolvable[T any] struct {
 
 func NewRadioResolvable[T any](name string) *RadioResolvable[T] {
 	return &RadioResolvable[T]{
-		BaseFormFieldResolvable: *field.NewBaseFormFieldResolvable[T](name),
+		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
 		OptionsArr:              util.Resolvable[*context.FieldContext[T], collections.IOrderedMap[string, string]]{StaticValue: collections.NewOrderedMap[string, string]()},
 		OptionAttributes:        util.Resolvable[*context.FieldContext[T], map[string]templ.Attributes]{},
 	}

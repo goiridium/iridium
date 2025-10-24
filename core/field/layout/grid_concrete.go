@@ -10,15 +10,12 @@ import (
 )
 
 type GridConcrete struct {
-	field.BaseFormFieldLayoutConcrete
+	*field.BaseFormFieldLayoutConcrete
 }
 
-func NewGridConcrete() *GridConcrete {
+func NewGridConcrete(name string) *GridConcrete {
 	return &GridConcrete{
-		BaseFormFieldLayoutConcrete: field.BaseFormFieldLayoutConcrete{
-			Fields:        []field.IFormField{},
-			GridColumnMap: map[string]int{"xs": 1},
-		},
+		BaseFormFieldLayoutConcrete: field.NewBaseFormFieldLayoutConcrete(name),
 	}
 }
 

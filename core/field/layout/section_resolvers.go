@@ -12,8 +12,8 @@ func RegisterSectionResolvers[T any]() {
 		resolvers.SectionResolver,
 		func(ctx *iridiumContext.FieldContext[T], v *SectionResolvable[T]) (*SectionConcrete, error) {
 			return &SectionConcrete{
-				BaseFormFieldLayoutConcrete: *bootstrap.MustResolveConcreteWithContext[*field.BaseFormFieldLayoutResolvable[T], *field.BaseFormFieldLayoutConcrete, *iridiumContext.FieldContext[T]](
-					ctx, resolvers.BaseFormFieldLayoutResolver, &v.BaseFormFieldLayoutResolvable,
+				BaseFormFieldLayoutConcrete: bootstrap.MustResolveConcreteWithContext[*field.BaseFormFieldLayoutResolvable[T], *field.BaseFormFieldLayoutConcrete, *iridiumContext.FieldContext[T]](
+					ctx, resolvers.BaseFormFieldLayoutResolver, v.BaseFormFieldLayoutResolvable,
 				),
 			}, nil
 		},

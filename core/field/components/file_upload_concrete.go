@@ -9,7 +9,7 @@ import (
 )
 
 type FileUploadConcrete struct {
-	field.BaseFormFieldConcrete
+	*field.BaseFormFieldConcrete
 	MultipleBool  bool
 	AcceptStr     string
 	CaptureBool   bool

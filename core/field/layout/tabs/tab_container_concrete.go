@@ -10,14 +10,14 @@ import (
 )
 
 type TabContainerConcrete struct {
-	field.BaseFormFieldLayoutConcrete
+	*field.BaseFormFieldLayoutConcrete
 	TabsArr       []*TabConcrete
 	DefaultTabStr string
 }
 
 func NewTabContainerConcrete() *TabContainerConcrete {
 	return &TabContainerConcrete{
-		BaseFormFieldLayoutConcrete: field.BaseFormFieldLayoutConcrete{
+		BaseFormFieldLayoutConcrete: &field.BaseFormFieldLayoutConcrete{
 			Fields: []field.IFormField{},
 		},
 	}

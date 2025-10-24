@@ -44,8 +44,8 @@ func (bf *BaseFieldResolvable[T]) IGetDefaultValue() []string {
 	return []string{}
 }
 
-func (bf *BaseFieldResolvable[T]) Copy() BaseFieldResolvable[T] {
-	return BaseFieldResolvable[T]{
+func (bf *BaseFieldResolvable[T]) Copy() *BaseFieldResolvable[T] {
+	return &BaseFieldResolvable[T]{
 		Name:                 bf.Name,
 		RequiredBool:         bf.RequiredBool,
 		LabelStr:             bf.LabelStr,

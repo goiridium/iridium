@@ -11,14 +11,14 @@ import (
 )
 
 type TabContainerResolvable[T any] struct {
-	field.BaseFormFieldLayoutResolvable[T]
+	*field.BaseFormFieldLayoutResolvable[T]
 	TabsArr       util.Resolvable[*context.FieldContext[T], []*TabResolvable[T]]
 	DefaultTabStr util.Resolvable[*context.FieldContext[T], string]
 }
 
 func NewTabContainerResolvable[T any](name string) *TabContainerResolvable[T] {
 	return &TabContainerResolvable[T]{
-		BaseFormFieldLayoutResolvable: *field.NewBaseFormFieldLayoutResolvable[T](name),
+		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),
 		TabsArr: util.Resolvable[*context.FieldContext[T], []*TabResolvable[T]]{IsStatic: true, StaticValue: make(
 			[]*TabResolvable[T], 0,
 		)},
@@ -81,7 +81,7 @@ func (tcr *TabContainerResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 	// TODO - implement better copy method for the tabs themselves
 
 	return &TabContainerResolvable[T]{
-		BaseFormFieldLayoutResolvable: *tcr.BaseFormFieldLayoutResolvable.Copy(),
+		BaseFormFieldLayoutResolvable: tcr.BaseFormFieldLayoutResolvable.Copy(),
 		TabsArr:                       tcr.TabsArr,
 	}
 }

@@ -10,7 +10,7 @@ import (
 )
 
 type RadioConcrete struct {
-	field.BaseFormFieldConcrete
+	*field.BaseFormFieldConcrete
 	OptionsArr       collections.IOrderedMap[string, string]
 	OptionAttributes map[string]templ.Attributes
 	DescriptionsArr  map[string]string
@@ -24,11 +24,7 @@ func (cr *RadioConcrete) GetDebounceRate() string {
 
 func NewRadioConcrete(name string) *RadioConcrete {
 	return &RadioConcrete{
-		BaseFormFieldConcrete: field.BaseFormFieldConcrete{
-			BaseFieldConcrete: field.BaseFieldConcrete{
-				NameStr: name,
-			},
-		},
+		BaseFormFieldConcrete: field.NewBaseFormFieldConcrete(name),
 	}
 }
 

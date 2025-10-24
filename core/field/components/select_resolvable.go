@@ -16,7 +16,7 @@ import (
 
 type SelectResolvable[T any] struct {
 	traits.Actionable[T]
-	field.BaseFormFieldResolvable[T]
+	*field.BaseFormFieldResolvable[T]
 	OptionsArr                   util.Resolvable[*context.FieldContext[T], collections.IOrderedMap[string, string]]
 	NativeBool                   util.Resolvable[*context.FieldContext[T], bool]
 	SearchResultsCallback        func(ctx *context.FieldContext[T], search string) (collections.IOrderedMap[string, string], error)
@@ -26,7 +26,7 @@ type SelectResolvable[T any] struct {
 
 func NewSelectResolvable[T any](name string) *SelectResolvable[T] {
 	return &SelectResolvable[T]{
-		BaseFormFieldResolvable: *field.NewBaseFormFieldResolvable[T](name),
+		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
 		typeConst:               config.SelectTypeStatic,
 		Actionable:              traits.NewActionable[T](),
 	}

@@ -25,7 +25,7 @@ func RegisterTabsResolvers[T any]() {
 			}
 
 			return &TabContainerConcrete{
-				BaseFormFieldLayoutConcrete: *v.BaseFormFieldLayoutResolvable.Resolve(ctx),
+				BaseFormFieldLayoutConcrete: v.BaseFormFieldLayoutResolvable.Resolve(ctx),
 				TabsArr:                     concreteTabs,
 				DefaultTabStr:               v.DefaultTabStr.Get(ctx),
 			}, nil

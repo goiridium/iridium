@@ -18,9 +18,9 @@ type ValidationResult struct {
 // RegisterBaseFieldResolver wires default resolvers for base fields and validation.
 func RegisterBaseFieldResolver[T any]() {
 	// Base field -> concrete (context-aware, typed)
-	bootstrap.RegisterContextResolver[BaseFieldResolvable[T], BaseFieldConcrete, *iridiumContext.FieldContext[T]](
+	bootstrap.RegisterContextResolver[*BaseFieldResolvable[T], *BaseFieldConcrete, *iridiumContext.FieldContext[T]](
 		resolvers.BaseFieldResolver,
-		func(ctx *iridiumContext.FieldContext[T], bf BaseFieldResolvable[T]) (BaseFieldConcrete, error) {
+		func(ctx *iridiumContext.FieldContext[T], bf *BaseFieldResolvable[T]) (*BaseFieldConcrete, error) {
 			currentValue, ok := ctx.Data[bf.GetKey()]
 			if !ok || currentValue == nil {
 				currentValue = bf.DefaultValueArr.Get(ctx)
@@ -33,7 +33,7 @@ func RegisterBaseFieldResolver[T any]() {
 				disabled = bf.DisabledBool.Get(ctx)
 			}
 
-			bcf := BaseFieldConcrete{
+			bcf := &BaseFieldConcrete{
 				NameStr:         bf.Name,
 				RequiredBool:    bf.RequiredBool.Get(ctx),
 				ValueArr:        currentValue,

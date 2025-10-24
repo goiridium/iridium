@@ -11,7 +11,7 @@ func RegisterFileUploadResolvers[T any]() {
 		resolvers.FileUploadResolver,
 		func(ctx *context.FieldContext[T], v *FileUploadResolvable[T]) (*FileUploadConcrete, error) {
 			return &FileUploadConcrete{
-				BaseFormFieldConcrete: *v.BaseFormFieldResolvable.Resolve(ctx),
+				BaseFormFieldConcrete: v.BaseFormFieldResolvable.Resolve(ctx),
 			}, nil
 		},
 	)

@@ -12,7 +12,7 @@ import (
 )
 
 type SectionResolvable[T any] struct {
-	field.BaseFormFieldLayoutResolvable[T]
+	*field.BaseFormFieldLayoutResolvable[T]
 }
 
 // Form Hooks
@@ -45,7 +45,7 @@ func (rg *SectionResolvable[T]) GetAfterStateUpdated() func(state []string, ctx 
 
 func NewSectionResolvable[T any](name string) *SectionResolvable[T] {
 	return &SectionResolvable[T]{
-		BaseFormFieldLayoutResolvable: *field.NewBaseFormFieldLayoutResolvable[T](name),
+		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),
 	}
 }
 
@@ -82,7 +82,7 @@ func (rg *SectionResolvable[T]) ISetPrefixKey(value string) {
 // Other
 func (rg *SectionResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 	return &SectionResolvable[T]{
-		BaseFormFieldLayoutResolvable: *rg.BaseFormFieldLayoutResolvable.Copy(),
+		BaseFormFieldLayoutResolvable: rg.BaseFormFieldLayoutResolvable.Copy(),
 	}
 }
 

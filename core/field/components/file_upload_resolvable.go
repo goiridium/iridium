@@ -11,7 +11,7 @@ import (
 )
 
 type FileUploadResolvable[T any] struct {
-	field.BaseFormFieldResolvable[T]
+	*field.BaseFormFieldResolvable[T]
 	MultipleBool  util.Resolvable[*context.FieldContext[T], bool]
 	AcceptStr     util.Resolvable[*context.FieldContext[T], []string]
 	CaptureBool   util.Resolvable[*context.FieldContext[T], bool]
@@ -23,7 +23,7 @@ type FileUploadResolvable[T any] struct {
 
 func NewFileUploadResolvable[T any](name string) *FileUploadResolvable[T] {
 	return &FileUploadResolvable[T]{
-		BaseFormFieldResolvable: *field.NewBaseFormFieldResolvable[T](name),
+		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
 	}
 }
 

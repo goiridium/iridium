@@ -12,7 +12,7 @@ import (
 )
 
 type GridResolvable[T any] struct {
-	field.BaseFormFieldLayoutResolvable[T]
+	*field.BaseFormFieldLayoutResolvable[T]
 }
 
 // Form Hooks
@@ -45,7 +45,7 @@ func (rg *GridResolvable[T]) GetAfterStateUpdated() func(state []string, ctx *co
 
 func NewGridResolvable[T any](name string) *GridResolvable[T] {
 	return &GridResolvable[T]{
-		BaseFormFieldLayoutResolvable: *field.NewBaseFormFieldLayoutResolvable[T](name),
+		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),
 	}
 }
 
@@ -77,7 +77,7 @@ func (rg *GridResolvable[T]) ISetPrefixKey(value string) {
 // Other
 func (rg *GridResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 	return &GridResolvable[T]{
-		BaseFormFieldLayoutResolvable: *rg.BaseFormFieldLayoutResolvable.Copy(),
+		BaseFormFieldLayoutResolvable: rg.BaseFormFieldLayoutResolvable.Copy(),
 	}
 }
 

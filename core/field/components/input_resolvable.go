@@ -15,7 +15,7 @@ import (
 )
 
 type InputResolvable[T any] struct {
-	field.BaseFormFieldResolvable[T]
+	*field.BaseFormFieldResolvable[T]
 	TypeStr          util.Resolvable[*context.FieldContext[T], string]
 	ModeStr          util.Resolvable[*context.FieldContext[T], string]
 	NumericStepInt   util.Resolvable[*context.FieldContext[T], int]
@@ -29,7 +29,7 @@ type InputResolvable[T any] struct {
 
 func NewInputResolvable[T any](name string) *InputResolvable[T] {
 	return &InputResolvable[T]{
-		BaseFormFieldResolvable: *field.NewBaseFormFieldResolvable[T](name),
+		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
 		ActionFn: util.Resolvable[*context.FieldContext[T], func()]{StaticValue: func() {
 			logger.Assert("ActionFN not implemented for InputConcrete. This is a bug. Please report it.")
 		}, IsStatic: true},

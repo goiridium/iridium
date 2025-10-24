@@ -5,3 +5,9 @@ type BaseFormFieldLayoutConcrete struct {
 	GridColumnMap map[string]int
 	Fields        []IFormField
 }
+
+func NewBaseFormFieldLayoutConcrete(name string) *BaseFormFieldLayoutConcrete {
+	return &BaseFormFieldLayoutConcrete{
+		BaseFormFieldConcrete: *NewBaseFormFieldConcrete(name),
+	}
+}

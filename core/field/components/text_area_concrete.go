@@ -9,7 +9,7 @@ import (
 )
 
 type TextAreaConcrete struct {
-	field.BaseFormFieldConcrete
+	*field.BaseFormFieldConcrete
 	PlaceholderStr string
 	ResizeableBool bool
 	MaxLengthInt   int
@@ -23,11 +23,7 @@ func (cr *TextAreaConcrete) GetDebounceRate() string {
 
 func NewTextAreaConcrete(name string) *TextAreaConcrete {
 	return &TextAreaConcrete{
-		BaseFormFieldConcrete: field.BaseFormFieldConcrete{
-			BaseFieldConcrete: field.BaseFieldConcrete{
-				NameStr: name,
-			},
-		},
+		BaseFormFieldConcrete: field.NewBaseFormFieldConcrete(name),
 	}
 }
 

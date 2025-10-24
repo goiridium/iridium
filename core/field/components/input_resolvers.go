@@ -12,7 +12,7 @@ func RegisterInput[T any]() {
 		resolvers.InputResolver,
 		func(ctx *iridiumContext.FieldContext[T], i *InputResolvable[T]) (*InputConcrete, error) {
 			inputConcrete := &InputConcrete{
-				BaseFormFieldConcrete: *i.BaseFormFieldResolvable.Resolve(ctx),
+				BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(ctx),
 				TextStr:               i.TextStr.Get(ctx),
 				ActionFn:              i.ActionFn.Get(ctx),
 				DescriptionStr:        i.DescriptionStr.Get(ctx),
@@ -24,7 +24,7 @@ func RegisterInput[T any]() {
 				AutoCompleteBool:      i.AutoCompleteBool.Get(ctx),
 				NumericStepInt:        i.NumericStepInt.Get(ctx),
 			}
-			inputConcrete.AttributesMap = attributes.GenerateLiveFieldAttributes(&i.BaseFormFieldResolvable, ctx)
+			inputConcrete.AttributesMap = attributes.GenerateLiveFieldAttributes(i.BaseFormFieldResolvable, ctx)
 			return inputConcrete, nil
 		},
 	)

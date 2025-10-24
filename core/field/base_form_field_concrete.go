@@ -1,14 +1,14 @@
 package field
 
 type BaseFormFieldConcrete struct {
-	BaseFieldConcrete
+	*BaseFieldConcrete
 	CLive     bool
 	CDebounce string
 }
 
 func NewBaseFormFieldConcrete(name string) *BaseFormFieldConcrete {
 	return &BaseFormFieldConcrete{
-		BaseFieldConcrete: *NewBaseFieldConcrete(name),
+		BaseFieldConcrete: NewBaseFieldConcrete(name),
 		CDebounce:         "500",
 	}
 }

@@ -12,12 +12,12 @@ func RegisterDateTime[T any]() {
 		resolvers.DateSelectorResolver,
 		func(ctx *iridiumContext.FieldContext[T], i *DateTimeResolvable[T]) (*DateTimeConcrete, error) {
 			dateTimeConcrete := &DateTimeConcrete{
-				BaseFormFieldConcrete: *i.BaseFormFieldResolvable.Resolve(ctx),
+				BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(ctx),
 				ModeConst:             i.ModeConst.Get(ctx),
 				CustomConfigMap:       i.CustomConfigMap.Get(ctx),
 			}
 			dateTimeConcrete.AttributesMap = attributes.GenerateLiveToggleFieldAttributes(
-				&i.BaseFormFieldResolvable, ctx,
+				i.BaseFormFieldResolvable, ctx,
 			)
 			return dateTimeConcrete, nil
 		},

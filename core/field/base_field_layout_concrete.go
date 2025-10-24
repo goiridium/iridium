@@ -1,7 +1,7 @@
 package field
 
 type BaseFieldLayoutConcrete struct {
-	BaseFieldConcrete
+	*BaseFieldConcrete
 	Fields  []IField
 	Columns map[string]int
 }
