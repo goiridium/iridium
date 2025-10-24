@@ -32,7 +32,7 @@ func (r *{{.Name}}Resolvable[T]) LiveFn(value func(ctx *context.FieldContext[T])
 	return r
 }
 
-func (r *{{.Name}}Resolvable[T]) Debounce(debounce any) *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T]) Debounce(debounce string) *{{.Name}}Resolvable[T] {
 	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceStr, debounce)
 	return r
 }
@@ -110,7 +110,7 @@ func (r *{{.Name}}Resolvable[T]) ColumnSpanFull() *{{.Name}}Resolvable[T] {
 	return r
 }
 
-func (r *{{.Name}}Resolvable[T]) Attributes(attributes any) *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T]) Attributes(attributes map[string]any) *{{.Name}}Resolvable[T] {
 	util.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
@@ -232,6 +232,13 @@ func main() {
 	configs := []FieldConfig{
 		// Resolvable types
 		{Name: "Input", FilePath: "core/field/components/input_resolvable.go", IsResolvable: true},
+		{Name: "DateTime", FilePath: "core/field/components/date_time_resolvable.go", IsResolvable: true},
+		{Name: "FileUpload", FilePath: "core/field/components/file_upload_resolvable.go", IsResolvable: true},
+		{Name: "Radio", FilePath: "core/field/components/radio_resolvable.go", IsResolvable: true},
+		{Name: "Range", FilePath: "core/field/components/range_resolvable.go", IsResolvable: true},
+		{Name: "Select", FilePath: "core/field/components/select_resolvable.go", IsResolvable: true},
+		{Name: "Switch", FilePath: "core/field/components/switch_resolvable.go", IsResolvable: true},
+		{Name: "TextArea", FilePath: "core/field/components/text_area_resolvable.go", IsResolvable: true},
 		//{Name: "Select", FilePath: "core/field/components/select.go", IsResolvable: true},
 		//{Name: "Textarea", FilePath: "core/field/components/textarea.go", IsResolvable: true},
 		// Add more resolvable types as needed
