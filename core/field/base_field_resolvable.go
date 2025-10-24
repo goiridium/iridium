@@ -2,6 +2,7 @@ package field
 
 import (
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/traits"
 
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/rules"
@@ -59,4 +60,8 @@ func (bf *BaseFieldResolvable[T]) Copy() BaseFieldResolvable[T] {
 
 func (r *BaseFieldResolvable[T]) ISetPrefixKey(prefix string) {
 	r.Name = prefix + "+" + r.Name
+}
+
+func (ir *BaseFieldResolvable[T]) GetActions() []traits.Action[T] {
+	return make([]traits.Action[T], 0)
 }
