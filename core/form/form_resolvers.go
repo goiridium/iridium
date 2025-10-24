@@ -106,6 +106,11 @@ func RegisterFormResolver[T any]() {
 				submitRoute = v.Route
 			}
 
+			// Bound the field's columns to the grid's max columns
+			for _, field := range results.Fields {
+				util.ConstrainColumnSpans(v.FormDefinition.GridColumnsMap, field)
+			}
+
 			return &FormConcrete{
 				FieldsArr:         results.Fields,
 				SubmitRouteStr:    submitRoute,
@@ -130,6 +135,11 @@ func RegisterFormResolver[T any]() {
 			)
 
 			results, err := lifecycleManager.RunActionLifecycle()
+
+			// Bound the field's columns to the grid's max columns
+			for _, field := range results.Fields {
+				util.ConstrainColumnSpans(v.FormDefinition.GridColumnsMap, field)
+			}
 
 			if err != nil {
 				panic("Action failed!")
