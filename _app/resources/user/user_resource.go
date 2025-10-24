@@ -252,6 +252,7 @@ func userResourceForm() *UserForm {
 	return Form().
 		FixedColumn(4).
 		Schema(
+			FormFileUpload("hello").Multiple().ColumnSpanFull(),
 			FormCustom("see yah!").Component(
 				templ.ComponentFunc(
 					func(netCtx netContext.Context, w io.Writer) error {
@@ -275,7 +276,6 @@ func userResourceForm() *UserForm {
 					return state, nil
 				},
 			),
-			FormFileUpload("hello").Multiple(),
 			FormTextArea("text-area"),
 			components.NewTextAreaResolvable[models.User]("text-area").
 				Live().
@@ -315,6 +315,7 @@ func userResourceForm() *UserForm {
 						),
 				),
 			FormInput("name").
+				ColumnSpanFull().
 				LabelFn(
 					func(ctx FieldContext) string {
 						return "name"

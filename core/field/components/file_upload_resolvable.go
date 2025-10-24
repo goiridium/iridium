@@ -27,6 +27,16 @@ func NewFileUploadResolvable[T any](name string) *FileUploadResolvable[T] {
 }
 
 // Local Setters
+func (i *FileUploadResolvable[T]) ColumnSpanFull() *FileUploadResolvable[T] {
+	util.SetFieldValue(&i.ColumnSpanMap, map[string]int{
+		"xs": 4,
+		"sm": 4,
+		"md": 4,
+		"lg": 4,
+		"xl": 4,
+	})
+	return i
+}
 
 func (i *FileUploadResolvable[T]) Draggable() *FileUploadResolvable[T] {
 	util.SetFieldValue(&i.DraggableBool, true)
