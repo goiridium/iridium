@@ -3,8 +3,6 @@ package fields
 import "github.com/iridiumgo/iridium/core/field/components"
 import "github.com/iridiumgo/iridium/core/field/components/config"
 
-
-
 type Select struct {
     components.SelectConcrete
     SearchURL string // URL for search requests when Type is SelectTypeSearch
@@ -31,7 +29,8 @@ templ (s *Select) Component() {
 }
 
 templ nativeSelect(s *Select) {
-    <select class="select" name={ s.NameStr } disabled?={ s.IsDisabled() } {s.AttributesMap...}>
+    <label for={s.NameStr}>{s.LabelStr}</label>
+    <select class="select" id={s.NameStr} name={ s.NameStr } disabled?={ s.IsDisabled() } {s.AttributesMap...}>
         <optgroup label={ s.NameStr }>
             for _, pair := range s.OptionsArr.Items() {
                 <option value={ pair.Key }>{ pair.Value }</option>
@@ -46,14 +45,13 @@ templ staticSelect(s *Select) {
         currentLabel := "Select…"
         if len(s.ValueArr) > 0 {
             currentValue = s.ValueArr[0]
-            if label, exists := s.OptionsArr.Get(currentValue); exists {
-                currentLabel = label
-            }
+            currentLabel = s.DefaultLabelStr
         }
         id := s.NameStr
 
         jsonStrings := s.OptionsArr.Json()
     }}
+    <label for={s.NameStr}>{s.LabelStr}</label>
     <div
       id={ id }
       class="select relative"
@@ -120,7 +118,7 @@ templ staticSelect(s *Select) {
             role="dialog"
             :aria-hidden="!open"
         >
-            <header class="p-2 border-b">
+            <header class="p-2">
                 <div class="relative">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
                          viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -135,10 +133,11 @@ templ staticSelect(s *Select) {
                         autocomplete="off"
                         autocorrect="off"
                         spellcheck="false"
+                        disabled?={ s.IsDisabled() }
                         role="combobox"
                         :aria-expanded="open"
                         x-model="search"
-                        class="pl-8 pr-3 py-1 w-full border rounded"
+                        class="pl-8 pr-3 py-1 w-full rounded border-none"
                         @keydown.enter.prevent="open=false"
                         @keydown.down.prevent="$focus.wrap().next()"
                         @keydown.up.prevent="$focus.wrap().previous()"
@@ -173,6 +172,7 @@ templ staticSelect(s *Select) {
 
         <input
             hidden
+            id={s.NameStr}
             name={ s.NameStr }
             :value="value"
             value={ currentValue }
@@ -188,9 +188,7 @@ templ searchSelect(s *Select) {
         currentLabel := "Select…"
         if len(s.ValueArr) > 0 {
             currentValue = s.ValueArr[0]
-            if label, exists := s.OptionsArr.Get(currentValue); exists {
-                currentLabel = label
-            }
+            currentLabel = s.DefaultLabelStr
         }
         id := s.NameStr
         searchURL := s.SearchURL
@@ -198,6 +196,7 @@ templ searchSelect(s *Select) {
             searchURL = "/admin/users/create/form/joe/action/search"
         }
     }}
+    <label for={s.NameStr}>{s.LabelStr}</label>
     <div
         id={ id }
         class="select relative"
@@ -237,6 +236,10 @@ templ searchSelect(s *Select) {
                 this.label = option.label;
                 this.open = false;
                 this.selectedIndex = index;
+                // Trigger HTMX on the hidden input
+                this.$nextTick(() => {
+                    htmx.trigger(this.$refs.hiddenInput, 'change');
+                });
             },
             navigateOptions(direction) {
                 if (this.options.length === 0) return;
@@ -265,6 +268,7 @@ templ searchSelect(s *Select) {
             class="btn-outline justify-between font-normal w-[200px]"
             id={ id + "-trigger" }
             aria-haspopup="listbox"
+            disabled?={ s.IsDisabled() }
             :aria-expanded="open"
             aria-controls={ id + "-listbox" }
             @click.stop="open = !open"
@@ -290,7 +294,7 @@ templ searchSelect(s *Select) {
             role="dialog"
             :aria-hidden="!open"
         >
-            <header class="p-2 border-b">
+            <header class="p-2">
                 <div class="relative">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
                          viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -304,11 +308,12 @@ templ searchSelect(s *Select) {
                         placeholder="Search..."
                         autocomplete="off"
                         autocorrect="off"
+                        disabled?={ s.IsDisabled() }
                         spellcheck="false"
                         role="combobox"
                         :aria-expanded="open"
                         x-model="search"
-                        class="pl-8 pr-3 py-1 w-full border rounded"
+                        class="pl-8 pr-3 py-1 w-full rounded"
                         @keydown.enter.prevent="selectCurrent()"
                         @keydown.down.prevent="navigateOptions('down')"
                         @keydown.up.prevent="navigateOptions('up')"
@@ -346,13 +351,12 @@ templ searchSelect(s *Select) {
         </div>
 
         <input
+            id={s.NameStr}
             type="hidden"
             name={ s.NameStr }
             :value="value"
             value={ currentValue }
             {s.AttributesMap...}
-            @alpine-change.window="htmx.process($el)"
-            x-effect="$dispatch('alpine-change')"
             x-ref="hiddenInput"
         />
     </div>

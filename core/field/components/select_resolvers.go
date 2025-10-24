@@ -20,7 +20,16 @@ func RegisterSelectResolvers[T any]() {
 		resolvers.SelectResolver,
 		func(ctx *iridiumContext.FieldContext[T], i *SelectResolvable[T]) (*SelectConcrete, error) {
 			var options collections.IOrderedMap[string, string]
-			options = i.OptionsArr.Get(ctx)
+			var err error
+			if i.SearchResultsCallback != nil {
+				options, err = i.SearchResultsCallback(ctx, "")
+				if err != nil {
+					logger.Assert("You had an issue with your search results callback. Reverify")
+					return nil, err
+				}
+			} else {
+				options = i.OptionsArr.Get(ctx)
+			}
 
 			sc := &SelectConcrete{
 				BaseFormFieldConcrete: *bootstrap.MustResolveConcreteWithContext[*field.BaseFormFieldResolvable[T], *field.BaseFormFieldConcrete, *iridiumContext.FieldContext[T]](
@@ -29,6 +38,17 @@ func RegisterSelectResolvers[T any]() {
 				OptionsArr: options,
 				Type:       i.typeConst,
 			}
+			// If default value, then insert the default label
+			if len(sc.ValueArr) > 0 {
+				sc.DefaultLabelStr = sc.ValueArr[0]
+				if i.OptionLabelFromValueCallback != nil {
+					defaultLabel := i.OptionLabelFromValueCallback(ctx, sc.ValueArr[0])
+					if defaultLabel != "" {
+						sc.DefaultLabelStr = defaultLabel
+					}
+				}
+			}
+
 			sc.AttributesMap = generateSectionAttributes(i, ctx)
 			return sc, nil
 		},

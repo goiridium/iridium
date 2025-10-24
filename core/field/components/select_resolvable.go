@@ -16,10 +16,11 @@ import (
 type SelectResolvable[T any] struct {
 	traits.Actionable[T]
 	field.BaseFormFieldResolvable[T]
-	OptionsArr            util.Resolvable[*context.FieldContext[T], collections.IOrderedMap[string, string]]
-	NativeBool            util.Resolvable[*context.FieldContext[T], bool]
-	SearchResultsCallback func(ctx *context.FieldContext[T], search string) (collections.IOrderedMap[string, string], error)
-	typeConst             config.SelectType
+	OptionsArr                   util.Resolvable[*context.FieldContext[T], collections.IOrderedMap[string, string]]
+	NativeBool                   util.Resolvable[*context.FieldContext[T], bool]
+	SearchResultsCallback        func(ctx *context.FieldContext[T], search string) (collections.IOrderedMap[string, string], error)
+	OptionLabelFromValueCallback func(ctx *context.FieldContext[T], value string) string
+	typeConst                    config.SelectType
 }
 
 func NewSelectResolvable[T any](name string) *SelectResolvable[T] {
@@ -87,6 +88,11 @@ func (s *SelectResolvable[T]) SearchResultsUsing(fn func(ctx *context.FieldConte
 	return s
 }
 
+func (s *SelectResolvable[T]) OptionLabelFromValue(fn func(ctx *context.FieldContext[T], value string) string) *SelectResolvable[T] {
+	s.OptionLabelFromValueCallback = fn
+	return s
+}
+
 // Inherited Setters
 func (s *SelectResolvable[T]) SearchDebounce(debounce string) *SelectResolvable[T] {
 	util.SetFieldValue(&s.DebounceStr, debounce)
@@ -134,11 +140,12 @@ func (s *SelectResolvable[T]) Resolve(ctx *context.FieldContext[T]) field.IFormF
 
 func (i *SelectResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 	return &SelectResolvable[T]{
-		BaseFormFieldResolvable: i.BaseFormFieldResolvable.Copy(),
-		OptionsArr:              i.OptionsArr,
-		NativeBool:              i.NativeBool,
-		Actionable:              i.Actionable,
-		typeConst:               i.typeConst,
-		SearchResultsCallback:   i.SearchResultsCallback,
+		BaseFormFieldResolvable:      i.BaseFormFieldResolvable.Copy(),
+		OptionsArr:                   i.OptionsArr,
+		NativeBool:                   i.NativeBool,
+		Actionable:                   i.Actionable,
+		typeConst:                    i.typeConst,
+		SearchResultsCallback:        i.SearchResultsCallback,
+		OptionLabelFromValueCallback: i.OptionLabelFromValueCallback,
 	}
 }
