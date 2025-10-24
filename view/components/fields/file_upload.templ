@@ -55,7 +55,7 @@ templ (fp *FileUpload) Component() {
       <!-- Texts -->
       <div class="file-upload-text-container">
         <p class="file-upload-prompt">
-          <button type="button" class="btn btn-outline h-8 px-3" @click="$refs.input.click()">Select files</button>
+          <button type="button" class="btn btn-outline text-muted-foreground" @click="$refs.input.click()">Select files</button>
           <span class="file-upload-prompt-text">or drag and drop</span>
         </p>
         <p class="file-upload-hint">
@@ -65,7 +65,7 @@ templ (fp *FileUpload) Component() {
 
       <!-- View files button (shown when files exist) -->
       <template x-if="files.length">
-        <button type="button" class="btn btn-secondary h-9 px-4 mt-2" @click="showingList = true">
+        <button type="button" class="btn btn-secondary-sm" @click="showingList = true">
           <span x-text="'View selected files (' + files.length + ')'"></span>
         </button>
       </template>
@@ -87,10 +87,12 @@ templ (fp *FileUpload) Component() {
           <template x-for="(f, idx) in files" :key="f.name + '_' + f.lastModified">
             <li class="file-upload-list-item">
               <div class="file-upload-file-icon">
-                <span class="block size-4 text-current"
-                      x-html="document.getElementById('file-upload-icon-bank')
-                              .querySelector(`[data-icon='${iconFor(f.name)}']`).innerHTML">
-                </span>
+                <template x-if="document.getElementById('file-upload-icon-bank')">
+                  <span class="block size-4 text-current"
+                        x-html="document.getElementById('file-upload-icon-bank')
+                                .querySelector(`[data-icon='${iconFor(f.name)}']`)?.innerHTML || ''">
+                  </span>
+                </template>
               </div>
               <div class="file-upload-file-info">
                 <p class="file-upload-file-name" x-text="f.name"></p>
@@ -108,10 +110,10 @@ templ (fp *FileUpload) Component() {
       <div class="file-upload-list-footer">
         <span class="file-upload-list-count" x-text="files.length + ' file' + (files.length === 1 ? '' : 's')"></span>
         <div class="file-upload-list-actions">
-          <button type="button" class="btn btn-outline h-7 px-3 text-xs" @click="showingList = false">
+          <button type="button" class="btn btn-outline text-xs text-muted-foreground" @click="showingList = false">
             <span x-text="multiple ? 'Add more files' : 'Change file'"></span>
           </button>
-          <button type="button" class="btn btn-outline h-7 px-3 text-xs" @click="clear()">Clear all</button>
+          <button type="button" class="btn btn-outline text-muted-foreground text-xs" @click="clear()">Clear all</button>
         </div>
       </div>
     </div>
@@ -126,9 +128,8 @@ templ (fp *FileUpload) Component() {
     </ul>
   </template>
 
-  <div>
-    @FileUploadImage()
-  </div>
+  <!-- Icon bank teleported to body -->
+  @FileUploadImage()
 </div>
 
 <script>
@@ -264,21 +265,22 @@ function fileUpload(root) {
 
 // FileUploadImage returns a lucide icon component based on filename extension.
 templ FileUploadImage() {
-	<div x-data
-         x-teleport="body"
-         class="hidden"
-         id="file-upload-icon-bank">
-      <span data-icon="music">@icons.Music.Component()</span>
-      <span data-icon="video">@icons.Video.Component()</span>
-      <span data-icon="image">@icons.Image.Component()</span>
-      <span data-icon="archive">@icons.Archive.Component()</span>
-      <span data-icon="code">@icons.Code.Component()</span>
-      <span data-icon="pdf">@icons.FileText.Component()</span>
-      <span data-icon="doc">@icons.FileType2.Component()</span>
-      <span data-icon="sheet">@icons.Table2.Component()</span>
-      <span data-icon="slides">@icons.Presentation.Component()</span>
-      <span data-icon="text">@icons.FileText.Component()</span>
-      <span data-icon="font">@icons.Type.Component()</span>
-      <span data-icon="file">@icons.File.Component()</span>
-    </div>
+<template x-teleport="body">
+  <div x-data
+       class="hidden"
+       id="file-upload-icon-bank">
+    <span data-icon="music">@icons.Music.Component()</span>
+    <span data-icon="video">@icons.Video.Component()</span>
+    <span data-icon="image">@icons.Image.Component()</span>
+    <span data-icon="archive">@icons.Archive.Component()</span>
+    <span data-icon="code">@icons.Code.Component()</span>
+    <span data-icon="pdf">@icons.FileText.Component()</span>
+    <span data-icon="doc">@icons.FileType2.Component()</span>
+    <span data-icon="sheet">@icons.Table2.Component()</span>
+    <span data-icon="slides">@icons.Presentation.Component()</span>
+    <span data-icon="text">@icons.FileText.Component()</span>
+    <span data-icon="font">@icons.Type.Component()</span>
+    <span data-icon="file">@icons.File.Component()</span>
+  </div>
+</template>
 }
