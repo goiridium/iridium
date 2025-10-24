@@ -1,10 +1,8 @@
-package shortcuts_test
+package shortcuts
 
 import (
 	"strings"
 	"testing"
-
-	"github.com/iridiumgo/iridium/core/attributes/shortcuts"
 )
 
 func TestNewShortcut(t *testing.T) {
@@ -141,7 +139,7 @@ func TestNewShortcut(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			s := shortcuts.NewShortcut(tt.input)
+			s := NewShortcut(tt.input)
 
 			if s.Ctrl != tt.wantCtrl {
 				t.Errorf("Ctrl = %v, want %v", s.Ctrl, tt.wantCtrl)
@@ -165,12 +163,12 @@ func TestNewShortcut(t *testing.T) {
 func TestShortcut_ToDisplayString(t *testing.T) {
 	tests := []struct {
 		name     string
-		shortcut *shortcuts.Shortcut
+		shortcut *Shortcut
 		want     string
 	}{
 		{
 			name: "Cmd+K shows command symbol",
-			shortcut: &shortcuts.Shortcut{
+			shortcut: &Shortcut{
 				Meta: true,
 				Key:  "K",
 			},
@@ -178,7 +176,7 @@ func TestShortcut_ToDisplayString(t *testing.T) {
 		},
 		{
 			name: "Ctrl+S",
-			shortcut: &shortcuts.Shortcut{
+			shortcut: &Shortcut{
 				Ctrl: true,
 				Key:  "S",
 			},
@@ -186,7 +184,7 @@ func TestShortcut_ToDisplayString(t *testing.T) {
 		},
 		{
 			name: "Cmd+Shift+P",
-			shortcut: &shortcuts.Shortcut{
+			shortcut: &Shortcut{
 				Meta:  true,
 				Shift: true,
 				Key:   "P",
@@ -195,7 +193,7 @@ func TestShortcut_ToDisplayString(t *testing.T) {
 		},
 		{
 			name: "Ctrl+Alt+Delete",
-			shortcut: &shortcuts.Shortcut{
+			shortcut: &Shortcut{
 				Ctrl: true,
 				Alt:  true,
 				Key:  "DELETE",
@@ -204,7 +202,7 @@ func TestShortcut_ToDisplayString(t *testing.T) {
 		},
 		{
 			name: "All modifiers",
-			shortcut: &shortcuts.Shortcut{
+			shortcut: &Shortcut{
 				Meta:  true,
 				Ctrl:  true,
 				Alt:   true,
@@ -215,7 +213,7 @@ func TestShortcut_ToDisplayString(t *testing.T) {
 		},
 		{
 			name: "Alt+Tab",
-			shortcut: &shortcuts.Shortcut{
+			shortcut: &Shortcut{
 				Alt: true,
 				Key: "TAB",
 			},
@@ -223,14 +221,14 @@ func TestShortcut_ToDisplayString(t *testing.T) {
 		},
 		{
 			name: "Just a key",
-			shortcut: &shortcuts.Shortcut{
+			shortcut: &Shortcut{
 				Key: "ESCAPE",
 			},
 			want: "ESCAPE",
 		},
 		{
 			name: "Ctrl+Shift combination",
-			shortcut: &shortcuts.Shortcut{
+			shortcut: &Shortcut{
 				Ctrl:  true,
 				Shift: true,
 				Key:   "N",
@@ -252,13 +250,13 @@ func TestShortcut_ToDisplayString(t *testing.T) {
 func TestShortcut_ToJavaScript(t *testing.T) {
 	tests := []struct {
 		name         string
-		shortcut     *shortcuts.Shortcut
+		shortcut     *Shortcut
 		refName      string
 		wantContains []string
 	}{
 		{
 			name: "Cmd+K generates metaKey check",
-			shortcut: &shortcuts.Shortcut{
+			shortcut: &Shortcut{
 				Meta: true,
 				Key:  "K",
 			},
@@ -274,7 +272,7 @@ func TestShortcut_ToJavaScript(t *testing.T) {
 		},
 		{
 			name: "Ctrl+S generates ctrlKey check",
-			shortcut: &shortcuts.Shortcut{
+			shortcut: &Shortcut{
 				Ctrl: true,
 				Key:  "S",
 			},
@@ -287,7 +285,7 @@ func TestShortcut_ToJavaScript(t *testing.T) {
 		},
 		{
 			name: "Ctrl+Shift+F generates multiple checks",
-			shortcut: &shortcuts.Shortcut{
+			shortcut: &Shortcut{
 				Ctrl:  true,
 				Shift: true,
 				Key:   "F",
@@ -302,7 +300,7 @@ func TestShortcut_ToJavaScript(t *testing.T) {
 		},
 		{
 			name: "Alt+T generates altKey check",
-			shortcut: &shortcuts.Shortcut{
+			shortcut: &Shortcut{
 				Alt: true,
 				Key: "T",
 			},
@@ -335,7 +333,7 @@ func TestShortcut_ToJavaScript(t *testing.T) {
 }
 
 func TestShortcut_ToJavaScript_ConditionOrder(t *testing.T) {
-	shortcut := &shortcuts.Shortcut{
+	shortcut := &Shortcut{
 		Ctrl:  true,
 		Shift: true,
 		Alt:   true,
@@ -369,7 +367,7 @@ func TestShortcut_ToJavaScript_ConditionOrder(t *testing.T) {
 }
 
 func TestShortcut_ToJavaScript_PreventsDuplicateListeners(t *testing.T) {
-	shortcut := &shortcuts.Shortcut{
+	shortcut := &Shortcut{
 		Ctrl: true,
 		Key:  "K",
 	}
@@ -392,12 +390,12 @@ func TestShortcut_ToJavaScript_PreventsDuplicateListeners(t *testing.T) {
 func TestShortcut_ToAlpineDirective(t *testing.T) {
 	tests := []struct {
 		name         string
-		shortcut     *shortcuts.Shortcut
+		shortcut     *Shortcut
 		wantContains []string
 	}{
 		{
 			name: "Cmd+K",
-			shortcut: &shortcuts.Shortcut{
+			shortcut: &Shortcut{
 				Meta: true,
 				Key:  "K",
 			},
@@ -411,7 +409,7 @@ func TestShortcut_ToAlpineDirective(t *testing.T) {
 		},
 		{
 			name: "Ctrl+Shift+P",
-			shortcut: &shortcuts.Shortcut{
+			shortcut: &Shortcut{
 				Ctrl:  true,
 				Shift: true,
 				Key:   "P",
@@ -425,7 +423,7 @@ func TestShortcut_ToAlpineDirective(t *testing.T) {
 		},
 		{
 			name: "All modifiers",
-			shortcut: &shortcuts.Shortcut{
+			shortcut: &Shortcut{
 				Meta:  true,
 				Ctrl:  true,
 				Alt:   true,
@@ -442,7 +440,7 @@ func TestShortcut_ToAlpineDirective(t *testing.T) {
 		},
 		{
 			name: "No modifiers",
-			shortcut: &shortcuts.Shortcut{
+			shortcut: &Shortcut{
 				Key: "ESCAPE",
 			},
 			wantContains: []string{
@@ -486,7 +484,7 @@ func TestShortcut_ToAlpineDirective_KeyLowercase(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.input, func(t *testing.T) {
-			s := shortcuts.NewShortcut(tt.input)
+			s := NewShortcut(tt.input)
 			directive := s.ToAlpineDirective()
 
 			expectedKeyPart := "key: '" + tt.wantKey + "'"
@@ -500,24 +498,24 @@ func TestShortcut_ToAlpineDirective_KeyLowercase(t *testing.T) {
 // Benchmark tests
 func BenchmarkNewShortcut(b *testing.B) {
 	for i := 0; i < b.N; i++ {
-		shortcuts.NewShortcut("Ctrl+Shift+K")
+		NewShortcut("Ctrl+Shift+K")
 	}
 }
 
 func BenchmarkNewShortcut_Simple(b *testing.B) {
 	for i := 0; i < b.N; i++ {
-		shortcuts.NewShortcut("K")
+		NewShortcut("K")
 	}
 }
 
 func BenchmarkNewShortcut_Complex(b *testing.B) {
 	for i := 0; i < b.N; i++ {
-		shortcuts.NewShortcut("Ctrl+Alt+Shift+Meta+Delete")
+		NewShortcut("Ctrl+Alt+Shift+Meta+Delete")
 	}
 }
 
 func BenchmarkToDisplayString(b *testing.B) {
-	s := shortcuts.NewShortcut("Cmd+Shift+P")
+	s := NewShortcut("Cmd+Shift+P")
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
 		s.ToDisplayString()
@@ -525,7 +523,7 @@ func BenchmarkToDisplayString(b *testing.B) {
 }
 
 func BenchmarkToJavaScript(b *testing.B) {
-	s := shortcuts.NewShortcut("Ctrl+Alt+Delete")
+	s := NewShortcut("Ctrl+Alt+Delete")
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
 		s.ToJavaScript("testRef")
@@ -533,7 +531,7 @@ func BenchmarkToJavaScript(b *testing.B) {
 }
 
 func BenchmarkToAlpineDirective(b *testing.B) {
-	s := shortcuts.NewShortcut("Ctrl+Shift+K")
+	s := NewShortcut("Ctrl+Shift+K")
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
 		s.ToAlpineDirective()
