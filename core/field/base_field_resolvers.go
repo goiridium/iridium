@@ -42,6 +42,7 @@ func RegisterBaseFieldResolver[T any]() {
 				DefaultValueArr: bf.DefaultValueArr.Get(ctx),
 				DisabledBool:    disabled,
 				AttributesMap:   bf.AttributesMap.Get(ctx),
+				InlineBool:      bf.InlineBool.Get(ctx),
 			}
 
 			// Optionally fill validation flags if this pass is a validation pass

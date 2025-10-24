@@ -17,7 +17,7 @@ func RegisterTextArea[T any]() {
 				ResizeableBool:        i.ResizeableBool.Get(ctx),
 				MaxLengthInt:          i.MaxLengthInt.Get(ctx),
 				MinLengthInt:          i.MinLengthInt.Get(ctx),
-				SpellCheckBool:        i.SpellCheckBook.Get(ctx),
+				SpellCheckBool:        i.SpellCheckBool.Get(ctx),
 			}
 			textAreaConcrete.AttributesMap = attributes.GenerateLiveFieldAttributes(&i.BaseFormFieldResolvable, ctx)
 			return textAreaConcrete, nil
