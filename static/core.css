@@ -1492,7 +1492,7 @@
 /* Tables */
 @layer components {
     .table-container {
-        @apply bg-card text-card-foreground flex flex-col  rounded-xl border  shadow-sm
+        @apply text-card-foreground flex flex-col  rounded-xl border  shadow-sm
     }
 
     .table {
