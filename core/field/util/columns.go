@@ -4,26 +4,125 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+
+	"github.com/iridiumgo/iridium/core/logger"
 )
 
-// DefaultSpan Default to full width of the form if no xs is specified
-const DefaultSpan = 1
+type HasColumnSpan interface {
+	GetColumnSpan() map[string]int
+	SetColumnSpan(columnSpan map[string]int)
+}
 
-func BuildColumnSpanAttrs(spans map[string]int) string {
-	classParts := make([]string, 0, 5)
+const DefaultSpan = 2
 
-	// Base (xs) span
-	if xs, exists := spans["xs"]; exists && xs > 0 {
-		classParts = append(classParts, "col-span-"+strconv.Itoa(xs))
-	} else {
-		classParts = append(classParts, "col-span-"+strconv.Itoa(DefaultSpan))
+var breakpoints = []string{"xs", "sm", "md", "lg", "xl", "2xl"}
+
+func ColumnSpanFixed(columns int) map[string]int {
+	return map[string]int{
+		"xs":  columns,
+		"sm":  columns,
+		"md":  columns,
+		"lg":  columns,
+		"xl":  columns,
+		"2xl": columns,
+	}
+}
+
+// AssertColumnSpanFull ensures all breakpoints are defined, cascading values from smaller to larger breakpoints
+func AssertColumnSpanFull(columns map[string]int) map[string]int {
+	result := make(map[string]int)
+	lastVal := DefaultSpan
+
+	for _, bp := range breakpoints {
+		if val, exists := columns[bp]; exists {
+			lastVal = val
+		}
+		result[bp] = lastVal
 	}
 
-	// Responsive variants
-	breakpoints := []string{"sm", "md", "lg", "xl"}
+	return result
+}
+
+func ConstrainColumnSpansArr(limited map[string]int, fields []HasColumnSpan) {
+	for _, f := range fields {
+		logger.Debug("Constraining column spans %v", f.GetColumnSpan())
+		ConstrainColumnSpans(limited, f)
+	}
+}
+
+func ConstrainColumnSpans(limited map[string]int, field HasColumnSpan) {
+	// Ensure the limited map has all breakpoints
+	fullLimited := AssertColumnSpanFull(limited)
+
+	// If the provided columns are empty, just use max spans (the limit)
+	if field.GetColumnSpan() == nil || len(field.GetColumnSpan()) == 0 {
+		field.SetColumnSpan(fullLimited)
+		return
+	}
+
+	// Ensure the field's column span has all breakpoints
+	fullSpan := AssertColumnSpanFull(field.GetColumnSpan())
+
+	// Then constrain each breakpoint using the FULL limited map
+	constrained := make(map[string]int)
 	for _, bp := range breakpoints {
-		if val, exists := spans[bp]; exists && val > 0 {
+		val := fullSpan[bp]
+		maxVal := fullLimited[bp]
+
+		if val > maxVal {
+			constrained[bp] = maxVal
+		} else if val < 1 {
+			constrained[bp] = 1
+		} else {
+			constrained[bp] = val
+		}
+	}
+
+	// Set the complete constrained map all at once
+	field.SetColumnSpan(constrained)
+}
+
+func BuildColumnSpanAttrs(spans map[string]int) string {
+	classParts := make([]string, 0, 6)
+
+	// Ensure we have all breakpoints filled in
+	fullSpans := AssertColumnSpanFull(spans)
+
+	// Always add the base (xs) span
+	lastVal := fullSpans["xs"]
+	classParts = append(classParts, "col-span-"+strconv.Itoa(lastVal))
+
+	for _, bp := range breakpoints {
+		val := fullSpans[bp]
+		if val != lastVal {
 			classParts = append(classParts, fmt.Sprintf("%s:col-span-%d", bp, val))
+			lastVal = val
+		}
+	}
+
+	return strings.Join(classParts, " ")
+}
+
+func BuildGridColsClass(cols map[string]int) string {
+	classParts := make([]string, 0, 6)
+
+	if len(cols) == 0 {
+		return fmt.Sprintf("grid-cols-%d", DefaultSpan)
+	}
+
+	// Ensure we have all breakpoints filled in
+	fullCols := AssertColumnSpanFull(cols)
+
+	// Always add the base (xs) columns
+	lastVal := fullCols["xs"]
+	classParts = append(classParts, "grid-cols-"+strconv.Itoa(lastVal))
+
+	// Only add responsive variants when the value changes
+	for _, bp := range breakpoints {
+		val := fullCols[bp]
+		if val != lastVal {
+			classParts = append(classParts, fmt.Sprintf("%s:grid-cols-%d", bp, val))
+			lastVal = val
 		}
 	}
 
