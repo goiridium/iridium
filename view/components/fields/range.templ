@@ -27,7 +27,7 @@ templ (r *Range) Component() {
     }}
     <div
         x-data={"{ val: " + value + " }"}
-        class="ir-range"
+        class="ir-range "
         data-label-pos={r.LabelPosition}
     >
         <label for={r.NameStr}>
@@ -37,6 +37,7 @@ templ (r *Range) Component() {
             type="range"
             id={r.NameStr}
             name={r.NameStr}
+            class=""
             disabled?={r.IsDisabled()}
             min={r.MinFloat}
             max={r.MaxFloat}

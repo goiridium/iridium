@@ -40,6 +40,18 @@ func NewInputResolvable[T any](name string) *InputResolvable[T] {
 }
 
 // Setters
+
+func (ir *InputResolvable[T]) ColumnSpanFull() *InputResolvable[T] {
+	util.SetFieldValue(&ir.ColumnSpanMap, map[string]int{
+		"xs": 4,
+		"sm": 4,
+		"md": 4,
+		"lg": 4,
+		"xl": 4,
+	})
+	return ir
+}
+
 func (ir *InputResolvable[T]) Label(label string) *InputResolvable[T] {
 	util.SetFieldValue(&ir.LabelStr, label)
 	return ir
