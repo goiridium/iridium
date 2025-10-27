@@ -22,7 +22,7 @@ func NewTextColumnResolvable[T any](name string) *TextColumnResolvable[T] {
 	}
 }
 
-// Inherited Methods
+// Local Methods
 
 // Cell Methods
 
@@ -48,15 +48,33 @@ func (tcr *TextColumnResolvable[T]) CellAttributesFn(fn func(ctx *context.TableC
 	return tcr
 }
 
-// Column Methods
+func (tcr *TextColumnResolvable[T]) Label(label string) *TextColumnResolvable[T] {
+	util.SetFieldValue(&tcr.LabelStr, label)
+	return tcr
+}
+
+func (tcr *TextColumnResolvable[T]) LabelFn(fn func(ctx *context.ColumnContext) string) *TextColumnResolvable[T] {
+	util.SetFieldValue(&tcr.LabelStr, fn)
+	return tcr
+}
 
 func (tcr *TextColumnResolvable[T]) Sortable() *TextColumnResolvable[T] {
 	util.SetFieldValue(&tcr.SortableBool, true)
 	return tcr
 }
 
+func (tcr *TextColumnResolvable[T]) SortableFn(fn func(ctx *context.ColumnContext) bool) *TextColumnResolvable[T] {
+	util.SetFieldValue(&tcr.SortableBool, fn)
+	return tcr
+}
+
 func (tcr *TextColumnResolvable[T]) Searchable() *TextColumnResolvable[T] {
 	util.SetFieldValue(&tcr.SearchableBool, true)
+	return tcr
+}
+
+func (tcr *TextColumnResolvable[T]) SearchableFn(fn func(ctx *context.ColumnContext) bool) *TextColumnResolvable[T] {
+	util.SetFieldValue(&tcr.SearchableBool, fn)
 	return tcr
 }
 
