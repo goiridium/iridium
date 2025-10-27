@@ -39,6 +39,11 @@ const (
 	endMarker   = "// END GENERATED METHODS"
 )
 
+// This command is used to generate shared methods for certain types like Inputs, Grids, Columns etc.
+// Since Iridium uses a builder pattern for configuring these components, we need to re-create the following methods
+// multiple times across different base classes (there's no PHP traits with self to make this easy for example).
+// These methods are unique to the targeted class, they're shared and originate from the embedded structs they all share.
+// (Generic Mixins were a possibility option here, but too much complexity - we're trying to favour explicitness if possible)
 func main() {
 	var dryRun bool
 	flag.BoolVar(&dryRun, "dry-run", false, "Print changes without writing files")
@@ -59,6 +64,7 @@ func main() {
 
 		// Resolvable Layouts
 		{Name: "Grid", FilePath: "core/field/layout/grid_resolvable.go", TemplateType: TemplateGrid},
+		{Name: "Section", FilePath: "core/field/layout/section_resolvable.go", TemplateType: TemplateGrid},
 	}
 
 	for _, cfg := range configs {

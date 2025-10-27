@@ -67,3 +67,11 @@ func (r *BaseFieldResolvable[T]) ISetPrefixKey(prefix string) {
 func (ir *BaseFieldResolvable[T]) GetActions() []traits.Action[T] {
 	return make([]traits.Action[T], 0)
 }
+
+func (rg *BaseFieldResolvable[T]) GetAfterStateHydrated() func(state []string, ctx *context.FieldContext[T]) ([]string, error) {
+	return rg.AfterStateHydratedFn
+}
+
+func (rg *BaseFieldResolvable[T]) GetAfterStateUpdated() func(state []string, ctx *context.FieldContext[T]) ([]string, error) {
+	return rg.AfterStateUpdatedFn
+}

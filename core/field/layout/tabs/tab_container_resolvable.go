@@ -5,8 +5,6 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field"
-	"github.com/iridiumgo/iridium/core/logger"
-	"github.com/iridiumgo/iridium/core/traits"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
@@ -45,27 +43,6 @@ func (tcr *TabContainerResolvable[T]) DefaultTab(tab string) *TabContainerResolv
 func (tcr *TabContainerResolvable[T]) DefaultTabFn(fn func(ctx *context.FieldContext[T]) string) *TabContainerResolvable[T] {
 	util.SetFieldValue(&tcr.DefaultTabStr, fn)
 	return tcr
-}
-
-// Form Hooks
-
-func (tcr *TabContainerResolvable[T]) GetAfterStateHydrated() func(state []string, ctx *context.FieldContext[T]) ([]string, error) {
-	logger.Warn("implement me")
-	return func(state []string, ctx *context.FieldContext[T]) ([]string, error) {
-		return state, nil
-	}
-}
-
-func (tcr *TabContainerResolvable[T]) GetAfterStateUpdated() func(state []string, ctx *context.FieldContext[T]) ([]string, error) {
-	logger.Warn("implement me")
-	return func(state []string, ctx *context.FieldContext[T]) ([]string, error) {
-		return state, nil
-	}
-}
-
-func (tcr *TabContainerResolvable[T]) GetActions() []traits.Action[T] {
-	logger.Warn("implement me")
-	return []traits.Action[T]{}
 }
 
 // Other
