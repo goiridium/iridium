@@ -84,37 +84,76 @@ func initDB() {
 	}
 
 	database.SetDB(db)
-	database.DB.AutoMigrate(&models.User{})
+	database.DB.AutoMigrate(&models.User{}, &models.Appointment{})
 
 	// Check if we already have records to avoid duplicates
 	var count int64
 	database.DB.Model(&models.User{}).Count(&count)
-	if count >= 450_000 {
-		return // Already initialized
+	if count < 450_000 {
+		// Clear existing records if any
+		database.DB.Where("1 = 1").Delete(&models.User{})
+
+		// Generate 100,000 unique users
+		batchSize := 1000
+		totalRecords := 500_000
+
+		for batch := 0; batch < totalRecords/batchSize; batch++ {
+			users := make([]*models.User, batchSize)
+
+			for i := 0; i < batchSize; i++ {
+				recordIndex := batch*batchSize + i + 1
+
+				users[i] = &models.User{
+					Name:   generateName(recordIndex),
+					Email:  generateEmail(recordIndex),
+					Active: recordIndex%2 == 0, // Alternate between true and false
+				}
+			}
+
+			// Batch insert for better performance
+			database.DB.CreateInBatches(users, batchSize)
+		}
 	}
 
-	// Clear existing records if any
-	database.DB.Where("1 = 1").Delete(&models.User{})
-
-	// Generate 100,000 unique users
-	batchSize := 1000
-	totalRecords := 500_000
-
-	for batch := 0; batch < totalRecords/batchSize; batch++ {
-		users := make([]*models.User, batchSize)
-
-		for i := 0; i < batchSize; i++ {
-			recordIndex := batch*batchSize + i + 1
-
-			users[i] = &models.User{
-				Name:   generateName(recordIndex),
-				Email:  generateEmail(recordIndex),
-				Active: recordIndex%2 == 0, // Alternate between true and false
-			}
+	database.DB.Model(&models.Appointment{}).Count(&count)
+	if count < 1 {
+		now := time.Now()
+		appointments := []models.Appointment{
+			{UserID: 1, Title: "Product Demo", Description: "Demonstration of new product features", StartTime: now.Add(24 * time.Hour), EndTime: now.Add(25 * time.Hour), Status: "scheduled"},
+			{UserID: 1, Title: "Sales Meeting", Description: "Quarterly sales review meeting", StartTime: now.Add(48 * time.Hour), EndTime: now.Add(50 * time.Hour), Status: "scheduled"},
+			{UserID: 1, Title: "Training Session", Description: "New employee training", StartTime: now.Add(-24 * time.Hour), EndTime: now.Add(-22 * time.Hour), Status: "completed"},
+			{UserID: 1, Title: "Client Consultation", Description: "Initial consultation with new client", StartTime: now.Add(72 * time.Hour), EndTime: now.Add(73 * time.Hour), Status: "scheduled"},
+			{UserID: 1, Title: "Team Standup", Description: "Daily team synchronization", StartTime: now.Add(12 * time.Hour), EndTime: now.Add(12*time.Hour + 30*time.Minute), Status: "scheduled"},
+			{UserID: 1, Title: "Project Review", Description: "Monthly project progress review", StartTime: now.Add(96 * time.Hour), EndTime: now.Add(98 * time.Hour), Status: "scheduled"},
+			{UserID: 1, Title: "Workshop", Description: "Technical workshop on new tools", StartTime: now.Add(120 * time.Hour), EndTime: now.Add(124 * time.Hour), Status: "scheduled"},
+			{UserID: 1, Title: "Interview", Description: "Job interview for senior developer", StartTime: now.Add(36 * time.Hour), EndTime: now.Add(37 * time.Hour), Status: "scheduled"},
+			{UserID: 1, Title: "Planning Meeting", Description: "Sprint planning for next iteration", StartTime: now.Add(-48 * time.Hour), EndTime: now.Add(-46 * time.Hour), Status: "completed"},
+			{UserID: 1, Title: "Code Review", Description: "Peer code review session", StartTime: now.Add(60 * time.Hour), EndTime: now.Add(61 * time.Hour), Status: "scheduled"},
+			{UserID: 1, Title: "Client Presentation", Description: "Presenting quarterly results", StartTime: now.Add(84 * time.Hour), EndTime: now.Add(86 * time.Hour), Status: "scheduled"},
+			{UserID: 1, Title: "Onboarding", Description: "New team member onboarding", StartTime: now.Add(108 * time.Hour), EndTime: now.Add(112 * time.Hour), Status: "scheduled"},
+			{UserID: 1, Title: "System Maintenance", Description: "Scheduled system maintenance window", StartTime: now.Add(144 * time.Hour), EndTime: now.Add(146 * time.Hour), Status: "scheduled"},
+			{UserID: 1, Title: "Budget Review", Description: "Department budget review", StartTime: now.Add(-72 * time.Hour), EndTime: now.Add(-70 * time.Hour), Status: "completed"},
+			{UserID: 1, Title: "Customer Support Call", Description: "Addressing customer concerns", StartTime: now.Add(18 * time.Hour), EndTime: now.Add(19 * time.Hour), Status: "scheduled"},
+			{UserID: 1, Title: "Architecture Discussion", Description: "Discussing system architecture changes", StartTime: now.Add(54 * time.Hour), EndTime: now.Add(56 * time.Hour), Status: "scheduled"},
+			{UserID: 1, Title: "Team Lunch", Description: "Team building lunch", StartTime: now.Add(66 * time.Hour), EndTime: now.Add(68 * time.Hour), Status: "scheduled"},
+			{UserID: 1, Title: "Performance Review", Description: "Annual performance review", StartTime: now.Add(132 * time.Hour), EndTime: now.Add(134 * time.Hour), Status: "scheduled"},
+			{UserID: 1, Title: "Security Audit", Description: "Quarterly security audit", StartTime: now.Add(-96 * time.Hour), EndTime: now.Add(-92 * time.Hour), Status: "completed"},
+			{UserID: 1, Title: "Vendor Meeting", Description: "Meeting with software vendors", StartTime: now.Add(42 * time.Hour), EndTime: now.Add(43 * time.Hour), Status: "scheduled"},
+			{UserID: 1, Title: "Marketing Sync", Description: "Sync with marketing team", StartTime: now.Add(78 * time.Hour), EndTime: now.Add(79 * time.Hour), Status: "scheduled"},
+			{UserID: 1, Title: "Infrastructure Review", Description: "Cloud infrastructure review", StartTime: now.Add(102 * time.Hour), EndTime: now.Add(104 * time.Hour), Status: "scheduled"},
+			{UserID: 1, Title: "UX Research Session", Description: "User experience research", StartTime: now.Add(126 * time.Hour), EndTime: now.Add(128 * time.Hour), Status: "scheduled"},
+			{UserID: 1, Title: "Release Planning", Description: "Planning next release cycle", StartTime: now.Add(-120 * time.Hour), EndTime: now.Add(-118 * time.Hour), Status: "completed"},
+			{UserID: 1, Title: "Database Optimization", Description: "Optimizing database queries", StartTime: now.Add(30 * time.Hour), EndTime: now.Add(32 * time.Hour), Status: "scheduled"},
+			{UserID: 1, Title: "Partnership Discussion", Description: "Discussing potential partnerships", StartTime: now.Add(90 * time.Hour), EndTime: now.Add(92 * time.Hour), Status: "scheduled"},
+			{UserID: 1, Title: "Documentation Sprint", Description: "Writing technical documentation", StartTime: now.Add(114 * time.Hour), EndTime: now.Add(118 * time.Hour), Status: "scheduled"},
+			{UserID: 1, Title: "API Design Review", Description: "Reviewing API design decisions", StartTime: now.Add(138 * time.Hour), EndTime: now.Add(140 * time.Hour), Status: "scheduled"},
+			{UserID: 1, Title: "Incident Postmortem", Description: "Reviewing recent incident", StartTime: now.Add(-12 * time.Hour), EndTime: now.Add(-10 * time.Hour), Status: "completed"},
+			{UserID: 1, Title: "Strategy Session", Description: "Quarterly strategy planning", StartTime: now.Add(156 * time.Hour), EndTime: now.Add(160 * time.Hour), Status: "scheduled"},
 		}
 
-		// Batch insert for better performance
-		database.DB.CreateInBatches(users, batchSize)
+		if err := db.Create(&appointments).Error; err != nil {
+			panic("Error seeding appointments")
+		}
 	}
 }
 

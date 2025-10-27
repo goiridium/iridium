@@ -50,7 +50,20 @@ func (fp *FileUpload) Component() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "><!-- Upload area OR File list (they swap positions) --><div class=\"file-upload-container\"><!-- Upload area --><div x-show=\"!showingList\" x-transition:enter=\"transition ease-out duration-200\" x-transition:enter-start=\"opacity-0\" x-transition:enter-end=\"opacity-100\" x-transition:leave=\"transition ease-in duration-200\" x-transition:leave-start=\"opacity-100\" x-transition:leave-end=\"opacity-0\" class=\"file-upload-dropzone\" :class=\"drag ? 'file-upload-dropzone-drag' : ''\" @dragover.prevent=\"drag = true\" @dragleave.prevent=\"drag = false\" @drop.prevent=\"handleDrop($event)\"><!-- Hidden input --><input type=\"file\" class=\"hidden\" x-ref=\"input\" :multiple=\"multiple\" :accept=\"accept\" @change=\"addFiles($event.target.files)\" :capture=\"capture ? true : null\"><!-- Icon --><div class=\"file-upload-icon\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "><!-- Upload area OR File list (they swap positions) --><div class=\"file-upload-container\"><!-- Upload area --><div x-show=\"!showingList\" x-transition:enter=\"transition ease-out duration-200\" x-transition:enter-start=\"opacity-0\" x-transition:enter-end=\"opacity-100\" x-transition:leave=\"transition ease-in duration-200\" x-transition:leave-start=\"opacity-100\" x-transition:leave-end=\"opacity-0\" class=\"file-upload-dropzone\" :class=\"drag ? 'file-upload-dropzone-drag' : ''\" @dragover.prevent=\"drag = true\" @dragleave.prevent=\"drag = false\" @drop.prevent=\"handleDrop($event)\"><!-- Hidden input --><input id=\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var2 string
+		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(fp.NameStr)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/fields/file_upload.templ`, Line: 41, Col: 22}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "\" type=\"file\" class=\"hidden\" x-ref=\"input\" :multiple=\"multiple\" :accept=\"accept\" @change=\"addFiles($event.target.files)\" :capture=\"capture ? true : null\"><!-- Icon --><div class=\"file-upload-icon\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -58,7 +71,7 @@ func (fp *FileUpload) Component() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</div><!-- Texts --><div class=\"file-upload-text-container\"><p class=\"file-upload-prompt\"><button type=\"button\" class=\"btn btn-outline text-muted-foreground\" @click=\"$refs.input.click()\">Select files</button> <span class=\"file-upload-prompt-text\">or drag and drop</span></p><p class=\"file-upload-hint\"><span x-text=\"hintText()\"></span></p></div><!-- View files button (shown when files exist) --><template x-if=\"files.length\"><button type=\"button\" class=\"btn btn-secondary-sm\" @click=\"showingList = true\"><span x-text=\"'View selected files (' + files.length + ')'\"></span></button></template></div><!-- File list view --><div x-show=\"showingList\" x-transition:enter=\"transition ease-out duration-200\" x-transition:enter-start=\"opacity-0\" x-transition:enter-end=\"opacity-100\" x-transition:leave=\"transition ease-in duration-200\" x-transition:leave-start=\"opacity-100\" x-transition:leave-end=\"opacity-0\" class=\"file-upload-list-view\"><div class=\"file-upload-list-scroll\"><ul class=\"file-upload-list\"><template x-for=\"(f, idx) in files\" :key=\"f.name + '_' + f.lastModified\"><li class=\"file-upload-list-item\"><div class=\"file-upload-file-icon\"><template x-if=\"document.getElementById('file-upload-icon-bank')\"><span class=\"block size-4 text-current\" x-html=\"document.getElementById('file-upload-icon-bank')\n                                .querySelector(`[data-icon='${iconFor(f.name)}']`)?.innerHTML || ''\"></span></template></div><div class=\"file-upload-file-info\"><p class=\"file-upload-file-name\" x-text=\"f.name\"></p><p class=\"file-upload-file-size\" x-text=\"formatSize(f.size)\"></p></div><button type=\"button\" class=\"btn btn-ghost h-8 px-2\" @click=\"remove(idx)\" aria-label=\"Remove\"><svg xmlns=\"http://www.w3.org/2000/svg\" class=\"size-4\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M18 6 6 18M6 6l12 12\"></path></svg></button></li></template></ul></div><div class=\"file-upload-list-footer\"><span class=\"file-upload-list-count\" x-text=\"files.length + ' file' + (files.length === 1 ? '' : 's')\"></span><div class=\"file-upload-list-actions\"><button type=\"button\" class=\"btn btn-outline text-xs text-muted-foreground\" @click=\"showingList = false\"><span x-text=\"multiple ? 'Add more files' : 'Change file'\"></span></button> <button type=\"button\" class=\"btn btn-outline text-muted-foreground text-xs\" @click=\"clear()\">Clear all</button></div></div></div></div><!-- Errors --><template x-if=\"errors.length\"><ul class=\"file-upload-errors\"><template x-for=\"(err, i) in errors\" :key=\"i\"><li x-text=\"err\"></li></template></ul></template><!-- Icon bank teleported to body -->")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</div><!-- Texts --><div class=\"file-upload-text-container\"><p class=\"file-upload-prompt\"><button type=\"button\" class=\"btn btn-outline text-muted-foreground\" @click=\"$refs.input.click()\">Select files</button> <span class=\"file-upload-prompt-text\">or drag and drop</span></p><p class=\"file-upload-hint\"><span x-text=\"hintText()\"></span></p></div><!-- View files button (shown when files exist) --><template x-if=\"files.length\"><button type=\"button\" class=\"btn btn-secondary-sm\" @click=\"showingList = true\"><span x-text=\"'View selected files (' + files.length + ')'\"></span></button></template></div><!-- File list view --><div x-show=\"showingList\" x-transition:enter=\"transition ease-out duration-200\" x-transition:enter-start=\"opacity-0\" x-transition:enter-end=\"opacity-100\" x-transition:leave=\"transition ease-in duration-200\" x-transition:leave-start=\"opacity-100\" x-transition:leave-end=\"opacity-0\" class=\"file-upload-list-view\"><div class=\"file-upload-list-scroll\"><ul class=\"file-upload-list\"><template x-for=\"(f, idx) in files\" :key=\"f.name + '_' + f.lastModified\"><li class=\"file-upload-list-item\"><div class=\"file-upload-file-icon\"><template x-if=\"document.getElementById('file-upload-icon-bank')\"><span class=\"block size-4 text-current\" x-html=\"document.getElementById('file-upload-icon-bank')\n                                .querySelector(`[data-icon='${iconFor(f.name)}']`)?.innerHTML || ''\"></span></template></div><div class=\"file-upload-file-info\"><p class=\"file-upload-file-name\" x-text=\"f.name\"></p><p class=\"file-upload-file-size\" x-text=\"formatSize(f.size)\"></p></div><button type=\"button\" class=\"btn btn-ghost h-8 px-2\" @click=\"remove(idx)\" aria-label=\"Remove\"><svg xmlns=\"http://www.w3.org/2000/svg\" class=\"size-4\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M18 6 6 18M6 6l12 12\"></path></svg></button></li></template></ul></div><div class=\"file-upload-list-footer\"><span class=\"file-upload-list-count\" x-text=\"files.length + ' file' + (files.length === 1 ? '' : 's')\"></span><div class=\"file-upload-list-actions\"><button type=\"button\" class=\"btn btn-outline text-xs text-muted-foreground\" @click=\"showingList = false\"><span x-text=\"multiple ? 'Add more files' : 'Change file'\"></span></button> <button type=\"button\" class=\"btn btn-outline text-muted-foreground text-xs\" @click=\"clear()\">Clear all</button></div></div></div></div><!-- Errors --><template x-if=\"errors.length\"><ul class=\"file-upload-errors\"><template x-for=\"(err, i) in errors\" :key=\"i\"><li x-text=\"err\"></li></template></ul></template><!-- Icon bank teleported to body -->")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -66,7 +79,7 @@ func (fp *FileUpload) Component() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</div><script>\ndocument.currentScript.remove(); // prevent duplicate execution if templ inlines\nfunction fileUpload(root) {\n  // Read options from root dataset or fallback to props-like defaults if added later\n  const ds = root.dataset || {};\n  return {\n    drag: false,\n    errors: [],\n    files: [],\n    showingList: false,\n    // options\n    multiple: (ds.multiple ?? (root.getAttribute('data-multiple') !== null)) ? true : false,\n    accept: ds.accept ?? root.getAttribute('data-accept') ?? '',\n    capture: (ds.capture ?? (root.getAttribute('data-capture') !== null)) ? true : false,\n    maxSizeKB: parseInt(ds.maxSizeKb ?? ds.maxsizekb ?? '0', 10) || 0,\n    maxFiles: parseInt(ds.maxFiles ?? ds.maxfiles ?? '0', 10) || 0,\n\n    hintText() {\n      const parts = [];\n      if (this.accept) parts.push(this.accept);\n      if (this.maxSizeKB > 0) parts.push('Max ' + this.maxSizeKB + ' KB');\n      if (this.multiple && this.maxFiles > 0) parts.push('Up to ' + this.maxFiles + ' files');\n      return parts.length ? parts.join(' • ') : 'Any file type';\n    },\n\n    iconFor(filename) {\n      const name = (filename || '').toLowerCase().trim();\n      const dot = name.lastIndexOf('.');\n      const ext = dot >= 0 ? name.slice(dot + 1) : '';\n\n      if (!ext) return 'file';\n\n      // Audio\n      if (['mp3','wav','flac','aac','ogg','m4a'].includes(ext)) return 'music';\n      // Video\n      if (['mp4','mov','mkv','avi','webm'].includes(ext)) return 'video';\n      // Images\n      if (['jpg','jpeg','png','gif','bmp','webp','svg','tiff'].includes(ext)) return 'image';\n      // Archives\n      if (['zip','rar','7z','tar','gz','bz2'].includes(ext)) return 'archive';\n      // Code\n      if (['go','ts','tsx','js','jsx','py','rb','php','rs','java','cs','cpp','c','sh','yml','yaml','json','toml','xml','html','css','scss','md'].includes(ext)) return 'code';\n      // Docs\n      if (ext === 'pdf') return 'pdf';\n      if (['doc','docx'].includes(ext)) return 'doc';\n      if (['xls','xlsx','csv'].includes(ext)) return 'sheet';\n      if (['ppt','pptx'].includes(ext)) return 'slides';\n      if (['txt','log'].includes(ext)) return 'text';\n      // Fonts\n      if (['ttf','otf','woff','woff2'].includes(ext)) return 'font';\n      return 'file';\n    },\n\n    handleDrop(e) {\n      this.drag = false;\n      this.addFiles(e.dataTransfer.files);\n    },\n\n    addFiles(list) {\n      this.errors = [];\n      const incoming = Array.from(list || []);\n      if (!incoming.length) return;\n\n      // Validate accept\n      const acceptList = this.accept\n        ? this.accept.split(',').map(s => s.trim().toLowerCase()).filter(Boolean)\n        : [];\n\n      const validateType = (file) => {\n        if (!acceptList.length) return true;\n        const name = file.name.toLowerCase();\n        const type = (file.type || '').toLowerCase();\n        return acceptList.some(rule => {\n          if (rule.startsWith('.')) return name.endsWith(rule);\n          if (rule.endsWith('/*')) return type.startsWith(rule.slice(0, -1));\n          return type === rule;\n        });\n      };\n\n      // Build new set honoring maxFiles\n      let next = this.multiple ? [...this.files] : [];\n      for (const f of incoming) {\n        if (!validateType(f)) {\n          this.errors.push(`${f.name} is not an accepted type.`);\n          continue;\n        }\n        if (this.maxSizeKB > 0 && f.size > this.maxSizeKB * 1024) {\n          this.errors.push(`${f.name} exceeds ${this.maxSizeKB} KB.`);\n          continue;\n        }\n        if (this.maxFiles > 0 && next.length >= this.maxFiles) {\n          this.errors.push(`You can only upload up to ${this.maxFiles} file(s).`);\n          break;\n        }\n        // Avoid exact duplicates by name+size+lastModified\n        const dup = next.some(x => x.name === f.name && x.size === f.size && x.lastModified === f.lastModified);\n        if (!dup) next.push(f);\n      }\n\n      // Update files regardless of errors (valid files should be added)\n      this.files = next;\n\n      // Reset input value so same file can re-trigger change\n      this.$refs.input.value = '';\n    },\n\n    remove(idx) {\n      this.files.splice(idx, 1);\n      if (this.files.length === 0) {\n        this.showingList = false;\n      }\n    },\n\n    clear() {\n      this.files = [];\n      this.errors = [];\n      this.showingList = false;\n      this.$refs.input.value = '';\n    },\n\n    formatSize(bytes) {\n      if (bytes < 1024) return bytes + ' B';\n      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';\n      if (bytes < 1024 * 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + ' MB';\n      return (bytes / (1024 * 1024 * 1024)).toFixed(1) + ' GB';\n    }\n  }\n}\n</script>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</div><script>\ndocument.currentScript.remove(); // prevent duplicate execution if templ inlines\nfunction fileUpload(root) {\n  // Read options from root dataset or fallback to props-like defaults if added later\n  const ds = root.dataset || {};\n  return {\n    drag: false,\n    errors: [],\n    files: [],\n    showingList: false,\n    // options\n    multiple: (ds.multiple ?? (root.getAttribute('data-multiple') !== null)) ? true : false,\n    accept: ds.accept ?? root.getAttribute('data-accept') ?? '',\n    capture: (ds.capture ?? (root.getAttribute('data-capture') !== null)) ? true : false,\n    maxSizeKB: parseInt(ds.maxSizeKb ?? ds.maxsizekb ?? '0', 10) || 0,\n    maxFiles: parseInt(ds.maxFiles ?? ds.maxfiles ?? '0', 10) || 0,\n\n    hintText() {\n      const parts = [];\n      if (this.accept) parts.push(this.accept);\n      if (this.maxSizeKB > 0) parts.push('Max ' + this.maxSizeKB + ' KB');\n      if (this.multiple && this.maxFiles > 0) parts.push('Up to ' + this.maxFiles + ' files');\n      return parts.length ? parts.join(' • ') : 'Any file type';\n    },\n\n    iconFor(filename) {\n      const name = (filename || '').toLowerCase().trim();\n      const dot = name.lastIndexOf('.');\n      const ext = dot >= 0 ? name.slice(dot + 1) : '';\n\n      if (!ext) return 'file';\n\n      // Audio\n      if (['mp3','wav','flac','aac','ogg','m4a'].includes(ext)) return 'music';\n      // Video\n      if (['mp4','mov','mkv','avi','webm'].includes(ext)) return 'video';\n      // Images\n      if (['jpg','jpeg','png','gif','bmp','webp','svg','tiff'].includes(ext)) return 'image';\n      // Archives\n      if (['zip','rar','7z','tar','gz','bz2'].includes(ext)) return 'archive';\n      // Code\n      if (['go','ts','tsx','js','jsx','py','rb','php','rs','java','cs','cpp','c','sh','yml','yaml','json','toml','xml','html','css','scss','md'].includes(ext)) return 'code';\n      // Docs\n      if (ext === 'pdf') return 'pdf';\n      if (['doc','docx'].includes(ext)) return 'doc';\n      if (['xls','xlsx','csv'].includes(ext)) return 'sheet';\n      if (['ppt','pptx'].includes(ext)) return 'slides';\n      if (['txt','log'].includes(ext)) return 'text';\n      // Fonts\n      if (['ttf','otf','woff','woff2'].includes(ext)) return 'font';\n      return 'file';\n    },\n\n    handleDrop(e) {\n      this.drag = false;\n      this.addFiles(e.dataTransfer.files);\n    },\n\n    addFiles(list) {\n      this.errors = [];\n      const incoming = Array.from(list || []);\n      if (!incoming.length) return;\n\n      // Validate accept\n      const acceptList = this.accept\n        ? this.accept.split(',').map(s => s.trim().toLowerCase()).filter(Boolean)\n        : [];\n\n      const validateType = (file) => {\n        if (!acceptList.length) return true;\n        const name = file.name.toLowerCase();\n        const type = (file.type || '').toLowerCase();\n        return acceptList.some(rule => {\n          if (rule.startsWith('.')) return name.endsWith(rule);\n          if (rule.endsWith('/*')) return type.startsWith(rule.slice(0, -1));\n          return type === rule;\n        });\n      };\n\n      // Build new set honoring maxFiles\n      let next = this.multiple ? [...this.files] : [];\n      for (const f of incoming) {\n        if (!validateType(f)) {\n          this.errors.push(`${f.name} is not an accepted type.`);\n          continue;\n        }\n        if (this.maxSizeKB > 0 && f.size > this.maxSizeKB * 1024) {\n          this.errors.push(`${f.name} exceeds ${this.maxSizeKB} KB.`);\n          continue;\n        }\n        if (this.maxFiles > 0 && next.length >= this.maxFiles) {\n          this.errors.push(`You can only upload up to ${this.maxFiles} file(s).`);\n          break;\n        }\n        // Avoid exact duplicates by name+size+lastModified\n        const dup = next.some(x => x.name === f.name && x.size === f.size && x.lastModified === f.lastModified);\n        if (!dup) next.push(f);\n      }\n\n      // Update files regardless of errors (valid files should be added)\n      this.files = next;\n\n      // Reset input value so same file can re-trigger change\n      this.$refs.input.value = '';\n    },\n\n    remove(idx) {\n      this.files.splice(idx, 1);\n      if (this.files.length === 0) {\n        this.showingList = false;\n      }\n    },\n\n    clear() {\n      this.files = [];\n      this.errors = [];\n      this.showingList = false;\n      this.$refs.input.value = '';\n    },\n\n    formatSize(bytes) {\n      if (bytes < 1024) return bytes + ' B';\n      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';\n      if (bytes < 1024 * 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + ' MB';\n      return (bytes / (1024 * 1024 * 1024)).toFixed(1) + ' GB';\n    }\n  }\n}\n</script>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -91,12 +104,12 @@ func FileUploadImage() templ.Component {
 			}()
 		}
 		ctx = templ.InitializeContext(ctx)
-		templ_7745c5c3_Var2 := templ.GetChildren(ctx)
-		if templ_7745c5c3_Var2 == nil {
-			templ_7745c5c3_Var2 = templ.NopComponent
+		templ_7745c5c3_Var3 := templ.GetChildren(ctx)
+		if templ_7745c5c3_Var3 == nil {
+			templ_7745c5c3_Var3 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<template x-teleport=\"body\"><div x-data class=\"hidden\" id=\"file-upload-icon-bank\"><span data-icon=\"music\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<template x-teleport=\"body\"><div x-data class=\"hidden\" id=\"file-upload-icon-bank\"><span data-icon=\"music\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -104,7 +117,7 @@ func FileUploadImage() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "</span> <span data-icon=\"video\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</span> <span data-icon=\"video\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -112,7 +125,7 @@ func FileUploadImage() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</span> <span data-icon=\"image\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</span> <span data-icon=\"image\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -120,7 +133,7 @@ func FileUploadImage() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</span> <span data-icon=\"archive\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</span> <span data-icon=\"archive\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -128,7 +141,7 @@ func FileUploadImage() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</span> <span data-icon=\"code\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "</span> <span data-icon=\"code\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -136,7 +149,7 @@ func FileUploadImage() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "</span> <span data-icon=\"pdf\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "</span> <span data-icon=\"pdf\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -144,7 +157,7 @@ func FileUploadImage() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "</span> <span data-icon=\"doc\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "</span> <span data-icon=\"doc\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -152,7 +165,7 @@ func FileUploadImage() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "</span> <span data-icon=\"sheet\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "</span> <span data-icon=\"sheet\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -160,7 +173,7 @@ func FileUploadImage() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "</span> <span data-icon=\"slides\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "</span> <span data-icon=\"slides\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -168,7 +181,7 @@ func FileUploadImage() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "</span> <span data-icon=\"text\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "</span> <span data-icon=\"text\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -176,7 +189,7 @@ func FileUploadImage() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "</span> <span data-icon=\"font\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "</span> <span data-icon=\"font\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -184,7 +197,7 @@ func FileUploadImage() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "</span> <span data-icon=\"file\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "</span> <span data-icon=\"file\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -192,7 +205,7 @@ func FileUploadImage() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "</span></div></template>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "</span></div></template>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
