@@ -222,6 +222,10 @@ func (flm *FormLifecycleManager[T]) RunActionLifecycle() (field.FormResolutionRe
 		logger.Assert("Before Action Lifecycle failed!")
 		return results, err
 	}
+	if flm.ActionCallback == nil {
+		logger.Assert("No action callback defined for your form. You need to define this!")
+		return results, nil
+	}
 	err = flm.ActionCallback(flm.FormCtx, flm.Data)
 	if err != nil {
 		logger.Assert("Failed action callback for form!")
@@ -380,9 +384,9 @@ func (flm *FormLifecycleManager[T]) ResolveForm() (field.FormResolutionResult, e
 	allPassedValidation := true
 	for _, childNode := range flm.Form.Root.SubFields.Values() {
 		fctx := flm.CreateFieldLevelContext(childNode)
-		resolved, passedValidation := childNode.Resolve(fctx)
+		resolved, failedValidation := childNode.Resolve(fctx)
 		resolvedFields = append(resolvedFields, resolved)
-		allPassedValidation = allPassedValidation && passedValidation
+		allPassedValidation = allPassedValidation && !failedValidation
 	}
 	result := field.FormResolutionResult{
 		Fields:              resolvedFields,
