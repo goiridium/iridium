@@ -465,7 +465,7 @@ func userResourceForm() *UserForm {
 				FormGrid("hi").Schema(
 					FormInput("hey"),
 				),
-			).SetFixedColumns(1),
+			).ColumnsFixed(1),
 		).
 		AfterSave(
 			func(data url.Values, ctx *context.FormSubmitContext[models.User]) error {
