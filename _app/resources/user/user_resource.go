@@ -413,7 +413,7 @@ func userResourceForm() *UserForm {
 				Schema(
 					FormInput("name").DefaultValue("Hello!"),
 				).
-				SchemaColumns(2).
+				SchemaColumnsFixed(2).
 				ColumnsFixed(4),
 			FormRadio("efsfy").
 				Options(options).
