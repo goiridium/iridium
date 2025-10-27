@@ -50,7 +50,6 @@ func main() {
 	flag.Parse()
 
 	// Configure all your field types here
-	// *** UPDATED to use TemplateType ***
 	configs := []FieldConfig{
 		// Resolvable field types
 		{Name: "Input", FilePath: "core/field/components/input_resolvable.go", TemplateType: TemplateResolvable},
