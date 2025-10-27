@@ -1,14 +1,12 @@
-package rules_test
+package rules
 
 import (
 	"testing"
-
-	"github.com/iridiumgo/iridium/core/rules"
 )
 
 func TestRequired(t *testing.T) {
 	ctx := NewFieldContext()
-	cb := rules.Required[TestStruct]()
+	cb := Required[TestStruct]()
 	ok, _ := cb(ctx, []string{"a"})
 	if !ok {
 		t.Fatalf("expected pass")

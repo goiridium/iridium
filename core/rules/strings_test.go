@@ -1,14 +1,12 @@
-package rules_test
+package rules
 
 import (
 	"testing"
-
-	"github.com/iridiumgo/iridium/core/rules"
 )
 
 func TestActiveURL(t *testing.T) {
 	ctx := NewFieldContext()
-	cb := rules.ActiveURL[TestStruct]()
+	cb := ActiveURL[TestStruct]()
 
 	if ok, _ := cb(ctx, []string{"https://example.com"}); !ok {
 		t.Fatal("expected pass")
@@ -21,20 +19,20 @@ func TestActiveURL(t *testing.T) {
 func TestAlphaFamily(t *testing.T) {
 	ctx := NewFieldContext()
 
-	if ok, _ := rules.Alpha[TestStruct]()(ctx, []string{"abc"}); !ok {
+	if ok, _ := Alpha[TestStruct]()(ctx, []string{"abc"}); !ok {
 		t.Fatal("alpha pass")
 	}
-	if ok, _ := rules.AlphaDash[TestStruct]()(ctx, []string{"a-b_c"}); !ok {
+	if ok, _ := AlphaDash[TestStruct]()(ctx, []string{"a-b_c"}); !ok {
 		t.Fatal("alpha-dash pass")
 	}
-	if ok, _ := rules.AlphaNumeric[TestStruct]()(ctx, []string{"ab12"}); !ok {
+	if ok, _ := AlphaNumeric[TestStruct]()(ctx, []string{"ab12"}); !ok {
 		t.Fatal("alnum pass")
 	}
 }
 
 func TestAscii(t *testing.T) {
 	ctx := NewFieldContext()
-	cb := rules.Ascii[TestStruct]()
+	cb := Ascii[TestStruct]()
 
 	if ok, _ := cb(ctx, []string{"Hello!"}); !ok {
 		t.Fatal("expected pass")
@@ -46,7 +44,7 @@ func TestAscii(t *testing.T) {
 
 func TestConfirmed(t *testing.T) {
 	ctxWithConfirmation := NewFieldContextWithData(map[string][]string{"password_confirmation": {"secret"}})
-	cb := rules.Confirmed[TestStruct]("password_confirmation")
+	cb := Confirmed[TestStruct]("password_confirmation")
 
 	if ok, _ := cb(ctxWithConfirmation, []string{"secret"}); !ok {
 		t.Fatal("expected pass")
@@ -58,7 +56,7 @@ func TestConfirmed(t *testing.T) {
 
 func TestDifferentField(t *testing.T) {
 	ctxWithUsername := NewFieldContextWithData(map[string][]string{"username": {"alice"}})
-	cb := rules.DifferentField[TestStruct]("username")
+	cb := DifferentField[TestStruct]("username")
 
 	if ok, _ := cb(ctxWithUsername, []string{"bob"}); !ok {
 		t.Fatal("expected pass")
@@ -71,7 +69,7 @@ func TestDifferentField(t *testing.T) {
 func TestDoesntStartEndWith(t *testing.T) {
 	ctx := NewFieldContext()
 
-	ds := rules.DoesntStartWith[TestStruct]("x", "y")
+	ds := DoesntStartWith[TestStruct]("x", "y")
 	if ok, _ := ds(ctx, []string{"abc"}); !ok {
 		t.Fatal("expected pass")
 	}
@@ -79,7 +77,7 @@ func TestDoesntStartEndWith(t *testing.T) {
 		t.Fatal("expected fail")
 	}
 
-	de := rules.DoesntEndWith[TestStruct]("x", "y")
+	de := DoesntEndWith[TestStruct]("x", "y")
 	if ok, _ := de(ctx, []string{"abz"}); !ok {
 		t.Fatal("expected pass")
 	}
@@ -91,16 +89,16 @@ func TestDoesntStartEndWith(t *testing.T) {
 func TestEmailEndsStartsRegex(t *testing.T) {
 	ctx := NewFieldContext()
 
-	if ok, _ := rules.Email[TestStruct]()(ctx, []string{"a@b.com"}); !ok {
+	if ok, _ := Email[TestStruct]()(ctx, []string{"a@b.com"}); !ok {
 		t.Fatal("email pass")
 	}
-	if ok, _ := rules.EndsWith[TestStruct](".com", ".org")(ctx, []string{"site.com"}); !ok {
+	if ok, _ := EndsWith[TestStruct](".com", ".org")(ctx, []string{"site.com"}); !ok {
 		t.Fatal("endswith pass")
 	}
-	if ok, _ := rules.StartsWithRule[TestStruct]("pre", "start")(ctx, []string{"prefix"}); !ok {
+	if ok, _ := StartsWithRule[TestStruct]("pre", "start")(ctx, []string{"prefix"}); !ok {
 		t.Fatal("startswith pass")
 	}
-	if ok, _ := rules.NotRegexRule[TestStruct](`\s`, "no spaces")(ctx, []string{"no_space"}); !ok {
+	if ok, _ := NotRegexRule[TestStruct](`\s`, "no spaces")(ctx, []string{"no_space"}); !ok {
 		t.Fatal("not-regex pass")
 	}
 }
@@ -108,28 +106,28 @@ func TestEmailEndsStartsRegex(t *testing.T) {
 func TestHexColorIPJSONCaseURLIDs(t *testing.T) {
 	ctx := NewFieldContext()
 
-	if ok, _ := rules.HexColor[TestStruct]()(ctx, []string{"#fff", "#A1B2C3"}); !ok {
+	if ok, _ := HexColor[TestStruct]()(ctx, []string{"#fff", "#A1B2C3"}); !ok {
 		t.Fatal("hex color pass")
 	}
-	if ok, _ := rules.IPAddress[TestStruct]()(ctx, []string{"192.168.0.1", "2001:db8::1"}); !ok {
+	if ok, _ := IPAddress[TestStruct]()(ctx, []string{"192.168.0.1", "2001:db8::1"}); !ok {
 		t.Fatal("ip pass")
 	}
-	if ok, _ := rules.Json[TestStruct]()(ctx, []string{`{"a":1}`}); !ok {
+	if ok, _ := Json[TestStruct]()(ctx, []string{`{"a":1}`}); !ok {
 		t.Fatal("json pass")
 	}
-	if ok, _ := rules.Lowercase[TestStruct]()(ctx, []string{"lower"}); !ok {
+	if ok, _ := Lowercase[TestStruct]()(ctx, []string{"lower"}); !ok {
 		t.Fatal("lower pass")
 	}
-	if ok, _ := rules.Uppercase[TestStruct]()(ctx, []string{"UP"}); !ok {
+	if ok, _ := Uppercase[TestStruct]()(ctx, []string{"UP"}); !ok {
 		t.Fatal("upper pass")
 	}
-	if ok, _ := rules.URL[TestStruct]()(ctx, []string{"https://ex.com"}); !ok {
+	if ok, _ := URL[TestStruct]()(ctx, []string{"https://ex.com"}); !ok {
 		t.Fatal("url pass")
 	}
-	if ok, _ := rules.ULID[TestStruct]()(ctx, []string{"01H455VB4EXAMPLEEXAMPLEEX"}); !ok {
+	if ok, _ := ULID[TestStruct]()(ctx, []string{"01H455VB4EXAMPLEEXAMPLEEX"}); !ok {
 		t.Fatal("ulid pass")
 	}
-	if ok, _ := rules.UUID[TestStruct]()(ctx, []string{"550e8400-e29b-41d4-a716-446655440000"}); !ok {
+	if ok, _ := UUID[TestStruct]()(ctx, []string{"550e8400-e29b-41d4-a716-446655440000"}); !ok {
 		t.Fatal("uuid pass")
 	}
 }
@@ -137,14 +135,14 @@ func TestHexColorIPJSONCaseURLIDs(t *testing.T) {
 func TestInNotInEnumSizeLength(t *testing.T) {
 	ctx := NewFieldContext()
 
-	if ok, _ := rules.In[TestStruct]([]string{"a", "b"})(ctx, []string{"a"}); !ok {
+	if ok, _ := In[TestStruct]([]string{"a", "b"})(ctx, []string{"a"}); !ok {
 		t.Fatal("in pass")
 	}
 }
 
 func TestAlpha(t *testing.T) {
 	ctx := NewFieldContext()
-	cb := rules.Alpha[TestStruct]()
+	cb := Alpha[TestStruct]()
 
 	// Should pass - only letters
 	if ok, _ := cb(ctx, []string{"abc", "XYZ"}); !ok {
@@ -164,7 +162,7 @@ func TestAlpha(t *testing.T) {
 
 func TestAlphaNumeric(t *testing.T) {
 	ctx := NewFieldContext()
-	cb := rules.AlphaNumeric[TestStruct]()
+	cb := AlphaNumeric[TestStruct]()
 
 	// Should pass
 	if ok, _ := cb(ctx, []string{"abc123"}); !ok {
@@ -179,7 +177,7 @@ func TestAlphaNumeric(t *testing.T) {
 
 func TestEmail(t *testing.T) {
 	ctx := NewFieldContext()
-	cb := rules.Email[TestStruct]()
+	cb := Email[TestStruct]()
 
 	// Should pass - valid emails
 	if ok, _ := cb(ctx, []string{"user@example.com"}); !ok {
@@ -202,7 +200,7 @@ func TestEmail(t *testing.T) {
 
 func TestIn(t *testing.T) {
 	ctx := NewFieldContext()
-	cb := rules.In[TestStruct]([]string{"red", "green", "blue"})
+	cb := In[TestStruct]([]string{"red", "green", "blue"})
 
 	// Should pass
 	if ok, _ := cb(ctx, []string{"red"}); !ok {
@@ -221,7 +219,7 @@ func TestIn(t *testing.T) {
 
 func TestNotIn(t *testing.T) {
 	ctx := NewFieldContext()
-	cb := rules.NotIn[TestStruct]([]string{"admin", "root", "system"})
+	cb := NotIn[TestStruct]([]string{"admin", "root", "system"})
 
 	// Should pass
 	if ok, _ := cb(ctx, []string{"user"}); !ok {
@@ -236,7 +234,7 @@ func TestNotIn(t *testing.T) {
 
 func TestMatches(t *testing.T) {
 	ctx := NewFieldContext()
-	cb := rules.Matches[TestStruct](`^[A-Z]{3}$`, "Must be 3 uppercase letters")
+	cb := Matches[TestStruct](`^[A-Z]{3}$`, "Must be 3 uppercase letters")
 
 	// Should pass
 	if ok, _ := cb(ctx, []string{"ABC"}); !ok {
@@ -251,7 +249,7 @@ func TestMatches(t *testing.T) {
 
 func TestURL(t *testing.T) {
 	ctx := NewFieldContext()
-	cb := rules.URL[TestStruct]()
+	cb := URL[TestStruct]()
 
 	// Should pass
 	if ok, _ := cb(ctx, []string{"https://example.com"}); !ok {
@@ -274,7 +272,7 @@ func TestURL(t *testing.T) {
 
 func TestUUID(t *testing.T) {
 	ctx := NewFieldContext()
-	cb := rules.UUID[TestStruct]()
+	cb := UUID[TestStruct]()
 
 	// Should pass - valid UUIDs
 	if ok, _ := cb(ctx, []string{"550e8400-e29b-41d4-a716-446655440000"}); !ok {
@@ -293,7 +291,7 @@ func TestUUID(t *testing.T) {
 
 func TestAlphaDash(t *testing.T) {
 	ctx := NewFieldContext()
-	cb := rules.AlphaDash[TestStruct]()
+	cb := AlphaDash[TestStruct]()
 
 	// Should pass
 	if ok, _ := cb(ctx, []string{"user-name_123"}); !ok {
@@ -308,7 +306,7 @@ func TestAlphaDash(t *testing.T) {
 
 func TestSameField(t *testing.T) {
 	ctxWithField := NewFieldContextWithData(map[string][]string{"reference": {"match"}})
-	cb := rules.SameField[TestStruct]("reference")
+	cb := SameField[TestStruct]("reference")
 
 	// Should pass
 	if ok, _ := cb(ctxWithField, []string{"match"}); !ok {
@@ -323,7 +321,7 @@ func TestSameField(t *testing.T) {
 
 func TestStartsWithRule(t *testing.T) {
 	ctx := NewFieldContext()
-	cb := rules.StartsWithRule[TestStruct]("http://", "https://")
+	cb := StartsWithRule[TestStruct]("http://", "https://")
 
 	// Should pass
 	if ok, _ := cb(ctx, []string{"https://example.com"}); !ok {
@@ -338,7 +336,7 @@ func TestStartsWithRule(t *testing.T) {
 
 func TestEndsWith(t *testing.T) {
 	ctx := NewFieldContext()
-	cb := rules.EndsWith[TestStruct](".jpg", ".png", ".gif")
+	cb := EndsWith[TestStruct](".jpg", ".png", ".gif")
 
 	// Should pass
 	if ok, _ := cb(ctx, []string{"image.png"}); !ok {
@@ -353,7 +351,7 @@ func TestEndsWith(t *testing.T) {
 
 func TestHexColor(t *testing.T) {
 	ctx := NewFieldContext()
-	cb := rules.HexColor[TestStruct]()
+	cb := HexColor[TestStruct]()
 
 	// Should pass
 	if ok, _ := cb(ctx, []string{"#fff"}); !ok {
@@ -380,7 +378,7 @@ func TestHexColor(t *testing.T) {
 
 func TestIPAddress(t *testing.T) {
 	ctx := NewFieldContext()
-	cb := rules.IPAddress[TestStruct]()
+	cb := IPAddress[TestStruct]()
 
 	// Should pass - IPv4
 	if ok, _ := cb(ctx, []string{"192.168.0.1"}); !ok {
@@ -400,7 +398,7 @@ func TestIPAddress(t *testing.T) {
 
 func TestJson(t *testing.T) {
 	ctx := NewFieldContext()
-	cb := rules.Json[TestStruct]()
+	cb := Json[TestStruct]()
 
 	// Should pass
 	if ok, _ := cb(ctx, []string{`{"key":"value"}`}); !ok {
@@ -419,7 +417,7 @@ func TestJson(t *testing.T) {
 
 func TestLowercase(t *testing.T) {
 	ctx := NewFieldContext()
-	cb := rules.Lowercase[TestStruct]()
+	cb := Lowercase[TestStruct]()
 
 	// Should pass
 	if ok, _ := cb(ctx, []string{"lowercase"}); !ok {
@@ -434,7 +432,7 @@ func TestLowercase(t *testing.T) {
 
 func TestUppercase(t *testing.T) {
 	ctx := NewFieldContext()
-	cb := rules.Uppercase[TestStruct]()
+	cb := Uppercase[TestStruct]()
 
 	// Should pass
 	if ok, _ := cb(ctx, []string{"UPPERCASE"}); !ok {
@@ -449,7 +447,7 @@ func TestUppercase(t *testing.T) {
 
 func TestMACAddress(t *testing.T) {
 	ctx := NewFieldContext()
-	cb := rules.MACAddress[TestStruct]()
+	cb := MACAddress[TestStruct]()
 
 	// Should pass
 	if ok, _ := cb(ctx, []string{"00:1A:2B:3C:4D:5E"}); !ok {
@@ -468,7 +466,7 @@ func TestMACAddress(t *testing.T) {
 
 func TestULID(t *testing.T) {
 	ctx := NewFieldContext()
-	cb := rules.ULID[TestStruct]()
+	cb := ULID[TestStruct]()
 
 	// Should pass
 	if ok, _ := cb(ctx, []string{"01H455VB4EXAMPLEEXAMPLEEX"}); !ok {
