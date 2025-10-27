@@ -409,9 +409,12 @@ func userResourceForm() *UserForm {
 					},
 				),
 			FormInput("aaaaa").DefaultValue("Hello!"),
-			FormSection("section").Schema(
-				FormInput("name").DefaultValue("Hello!"),
-			).SchemaColumns(2).ColumnsFixed(4),
+			FormSection("section").
+				Schema(
+					FormInput("name").DefaultValue("Hello!"),
+				).
+				SchemaColumns(2).
+				ColumnsFixed(4),
 			FormRadio("efsfy").
 				Options(options).
 				Grouped().
