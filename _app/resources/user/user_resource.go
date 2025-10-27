@@ -325,7 +325,6 @@ func userResourceForm() *UserForm {
 				// Live().
 				Rules(
 					RuleAscii(),
-					RuleEndsWith("hi"),
 				).
 				AfterStateHydrated(
 					func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {

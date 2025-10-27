@@ -17,6 +17,7 @@ templ (cf *Form) Component() {
       hx-post={ panelPath + cf.SubmitRouteStr + "/form/action" }
       hx-target="form"
       hx-swap="outerHTML"
+      enctype="multipart/form-data"
     >
       for _, component := range cf.FieldsArr {
         <div
