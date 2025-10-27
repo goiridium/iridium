@@ -21,17 +21,17 @@ type FieldConfig struct {
 
 // templates map holds all parsed templates, keyed by their constant.
 var templateMap = map[string]*template.Template{
-	TemplateResolvable:       template.Must(template.New("resolvable").Parse(templates.ResolvableFieldTemplate)),
-	TemplateConcrete:         template.Must(template.New("concrete").Parse(templates.ConcreteFieldTemplate)),
-	TemplateGrid:             template.Must(template.New("grid").Parse(templates.ResolvableLayoutTemplate)),
-	TemplateResolvableColumn: template.Must(template.New("column").Parse(templates.ResolvableColumnTemplate)),
+	TemplateResolvableFormFields:   template.Must(template.New("resolvable_form_fields").Parse(templates.ResolvableFormFieldsTemplate)),
+	TemplateConcreteFormFields:     template.Must(template.New("concrete_form_fields").Parse(templates.ConcreteFormFieldsTemplate)),
+	TemplateResolvableFormLayouts:  template.Must(template.New("resolvable_form_layouts").Parse(templates.ResolvableFormLayoutsTemplate)),
+	TemplateResolvableTableColumns: template.Must(template.New("resolvable_table_columns").Parse(templates.ResolvableTableColumnsTemplate)),
 }
 
 const (
-	TemplateResolvable       = "resolvable"
-	TemplateConcrete         = "concrete"
-	TemplateGrid             = "grid"              // Example for grid-specific methods
-	TemplateResolvableColumn = "resolvable_column" // Example for column-specific methods
+	TemplateResolvableFormFields   = "resolvable_form_fields"
+	TemplateConcreteFormFields     = "concrete_form_fields"
+	TemplateResolvableFormLayouts  = "resolvable_form_layouts"  // Example for grid-specific methods
+	TemplateResolvableTableColumns = "resolvable_table_columns" // Example for column-specific methods
 )
 
 const (
@@ -52,25 +52,25 @@ func main() {
 	// Configure all your field types here
 	configs := []FieldConfig{
 		// Resolvable field types
-		{Name: "Input", FilePath: "core/field/components/input_resolvable.go", TemplateType: TemplateResolvable},
-		{Name: "DateTime", FilePath: "core/field/components/date_time_resolvable.go", TemplateType: TemplateResolvable},
-		{Name: "FileUpload", FilePath: "core/field/components/file_upload_resolvable.go", TemplateType: TemplateResolvable},
-		{Name: "Radio", FilePath: "core/field/components/radio_resolvable.go", TemplateType: TemplateResolvable},
-		{Name: "Range", FilePath: "core/field/components/range_resolvable.go", TemplateType: TemplateResolvable},
-		{Name: "Select", FilePath: "core/field/components/select_resolvable.go", TemplateType: TemplateResolvable},
-		{Name: "Switch", FilePath: "core/field/components/switch_resolvable.go", TemplateType: TemplateResolvable},
-		{Name: "TextArea", FilePath: "core/field/components/text_area_resolvable.go", TemplateType: TemplateResolvable},
+		{Name: "Input", FilePath: "core/field/components/input_resolvable.go", TemplateType: TemplateResolvableFormFields},
+		{Name: "DateTime", FilePath: "core/field/components/date_time_resolvable.go", TemplateType: TemplateResolvableFormFields},
+		{Name: "FileUpload", FilePath: "core/field/components/file_upload_resolvable.go", TemplateType: TemplateResolvableFormFields},
+		{Name: "Radio", FilePath: "core/field/components/radio_resolvable.go", TemplateType: TemplateResolvableFormFields},
+		{Name: "Range", FilePath: "core/field/components/range_resolvable.go", TemplateType: TemplateResolvableFormFields},
+		{Name: "Select", FilePath: "core/field/components/select_resolvable.go", TemplateType: TemplateResolvableFormFields},
+		{Name: "Switch", FilePath: "core/field/components/switch_resolvable.go", TemplateType: TemplateResolvableFormFields},
+		{Name: "TextArea", FilePath: "core/field/components/text_area_resolvable.go", TemplateType: TemplateResolvableFormFields},
 
 		// Resolvable Layouts
-		{Name: "Grid", FilePath: "core/field/layout/grid_resolvable.go", TemplateType: TemplateGrid},
-		{Name: "Section", FilePath: "core/field/layout/section_resolvable.go", TemplateType: TemplateGrid},
+		{Name: "Grid", FilePath: "core/field/layout/grid_resolvable.go", TemplateType: TemplateResolvableFormLayouts},
+		{Name: "Section", FilePath: "core/field/layout/section_resolvable.go", TemplateType: TemplateResolvableFormLayouts},
 
 		// Resolvable Columns
-		{Name: "TextColumn", FilePath: "core/table/column/components/text_column_resolvable.go", TemplateType: TemplateResolvableColumn},
-		{Name: "ImageColumn", FilePath: "core/table/column/components/image_column_resolvable.go", TemplateType: TemplateResolvableColumn},
-		{Name: "IconColumn", FilePath: "core/table/column/components/icon_column_resolvable.go", TemplateType: TemplateResolvableColumn},
-		{Name: "CustomColumn", FilePath: "core/table/column/components/custom_column_resolvable.go", TemplateType: TemplateResolvableColumn},
-		{Name: "BadgeColumn", FilePath: "core/table/column/components/badge_column_resolvable.go", TemplateType: TemplateResolvableColumn},
+		{Name: "TextColumn", FilePath: "core/table/column/components/text_column_resolvable.go", TemplateType: TemplateResolvableTableColumns},
+		{Name: "ImageColumn", FilePath: "core/table/column/components/image_column_resolvable.go", TemplateType: TemplateResolvableTableColumns},
+		{Name: "IconColumn", FilePath: "core/table/column/components/icon_column_resolvable.go", TemplateType: TemplateResolvableTableColumns},
+		{Name: "CustomColumn", FilePath: "core/table/column/components/custom_column_resolvable.go", TemplateType: TemplateResolvableTableColumns},
+		{Name: "BadgeColumn", FilePath: "core/table/column/components/badge_column_resolvable.go", TemplateType: TemplateResolvableTableColumns},
 	}
 
 	for _, cfg := range configs {
