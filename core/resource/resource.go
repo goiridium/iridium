@@ -128,6 +128,14 @@ func (r *BaseResource[T]) NewResourceFormPage(name string, operation enum.FormOp
 	for _, f := range formCopy.FieldsArr {
 		f.ISetFormRoute(resolveSlug)
 	}
+
+	newForm := *form.NewConcreteForm[T](r.slug + "/" + name).
+		SetFormDefinition(*formCopy).
+		SetDataCallback(dataCallback).
+		SetResolveSlug(resolveSlug).
+		SetOperation(operation).
+		SetActionCallback(action)
+
 	return &form2.FormPage[T]{
 		PanelPageResolvable: panel.PanelPageResolvable{
 			BasePage: page.BasePage{
@@ -140,12 +148,7 @@ func (r *BaseResource[T]) NewResourceFormPage(name string, operation enum.FormOp
 				NavGroupVisible: false,
 			},
 		},
-		Form: *form.NewConcreteForm[T](r.slug + "/" + name).
-			SetFormDefinition(*formCopy).
-			SetActionCallback(action).
-			SetDataCallback(dataCallback).
-			SetResolveSlug(resolveSlug).
-			SetOperation(operation),
+		Form: newForm,
 	}
 }
 

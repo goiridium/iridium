@@ -17,7 +17,7 @@ package _app
 // 		Input("Password").Required(),
 // 		Input("Remember Me"),
 // 	)
-// 	form.ActionCallback = func(ctx context.FormSubmitContext[LoginInfo], data url.Values) {
+// 	form.ActionCallbackFn = func(ctx context.FormSubmitContext[LoginInfo], data url.Values) {
 // 		fmt.Println("Hey There!")
 // 	}
 // 	//	fields.NewFormInput[LoginInfo]("Email").Rules(
@@ -34,7 +34,7 @@ package _app
 // 	//	}),
 // 	//	fields.NewFormInput[LoginInfo]("Remember Me"),
 // 	//)
-// 	//form.ActionCallback = func(ctx context.FormSubmitContext[LoginInfo], data map[string]string) {
+// 	//form.ActionCallbackFn = func(ctx context.FormSubmitContext[LoginInfo], data map[string]string) {
 // 	//	fmt.Println(data)
 // 	//}
 //

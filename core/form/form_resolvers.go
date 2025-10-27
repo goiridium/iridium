@@ -48,7 +48,7 @@ func RegisterFormResolver[T any]() {
 	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *iridiumContext.FormSubmitContext[T]](
 		resolvers.FormResolverFill,
 		func(ctx *iridiumContext.FormSubmitContext[T], v *FormResolvable[T]) (*FormConcrete, error) {
-			data, err := v.DataCallback(ctx)
+			data, err := v.FormDefinition.DataCallbackFn(ctx)
 			lifecycleManager := NewFormLifecycleManager(
 				v.FormDefinition, data, ctx, options.NewIgnoreAllFieldValidation(),
 			)
