@@ -7,42 +7,63 @@ import (
 	"github.com/iridiumgo/iridium/core/rules"
 )
 
-type testCtx struct {
-	context.Context
-	fields map[string][]string
-}
+type TestStruct struct{}
 
-func (c *testCtx) get(field string) ([]string, bool) {
-	if c.fields == nil {
-		return nil, false
+func NewFieldContext() *context.FieldContext[TestStruct] {
+	return &context.FieldContext[TestStruct]{
+		Data: make(map[string][]string),
+		Get: func(path string) (string, error) {
+			return "", nil
+		},
+		GetArr: func(path string) ([]string, error) {
+			return []string{}, nil
+		},
 	}
-	v, ok := c.fields[field]
-	return v, ok
 }
 
-func getFieldAdapter[Ctx context.CustomContext](fn func(string) ([]string, bool)) rules.GetField[Ctx] {
-	return func(_ Ctx, path string) ([]string, bool) { return fn(path) }
+func NewFieldContextWithData(data map[string][]string) *context.FieldContext[TestStruct] {
+	return &context.FieldContext[TestStruct]{
+		Data: data,
+		Get: func(path string) (string, error) {
+			if val, exists := data[path]; exists && len(val) > 0 {
+				return val[0], nil
+			}
+			return "", nil
+		},
+		GetArr: func(path string) ([]string, error) {
+			if val, exists := data[path]; exists {
+				return val, nil
+			}
+			return []string{}, nil
+		},
+	}
 }
 
 func TestAccepted(t *testing.T) {
-	cb := rules.Accepted[*testCtx]()
-	ok, _ := cb(&testCtx{}, []string{"yes"})
+	cb := rules.Accepted[TestStruct]()
+
+	// Should pass - "yes" is accepted
+	ok, _ := cb(NewFieldContext(), []string{"yes"})
 	if !ok {
 		t.Fatal("expected accepted")
 	}
-	ok, _ = cb(&testCtx{}, []string{"no"})
+
+	// Should fail - "no" is not accepted
+	ok, _ = cb(NewFieldContext(), []string{"no"})
 	if ok {
 		t.Fatal("expected not accepted")
 	}
 }
 
 func TestAcceptedIf(t *testing.T) {
-	ctx := &testCtx{fields: map[string][]string{"tos": {"required"}}}
-	cb := rules.AcceptedIf[*testCtx]("tos", "required", getFieldAdapter[*testCtx](ctx.get))
+	ctx := NewFieldContextWithData(map[string][]string{"tos": {"required"}})
+	cb := rules.AcceptedIf[TestStruct]("tos", "required")
+
 	ok, _ := cb(ctx, []string{"on"})
 	if !ok {
 		t.Fatal("expected pass")
 	}
+
 	ok, _ = cb(ctx, []string{"off"})
 	if ok {
 		t.Fatal("expected fail")
@@ -50,31 +71,37 @@ func TestAcceptedIf(t *testing.T) {
 }
 
 func TestBooleanRule(t *testing.T) {
-	cb := rules.Boolean[*testCtx]()
-	if ok, _ := cb(&testCtx{}, []string{"true", "0", "OFF"}); !ok {
+	cb := rules.Boolean[TestStruct]()
+
+	if ok, _ := cb(NewFieldContext(), []string{"true", "0", "OFF"}); !ok {
 		t.Fatal("expected pass")
 	}
-	if ok, _ := cb(&testCtx{}, []string{"yep"}); ok {
+
+	if ok, _ := cb(NewFieldContext(), []string{"yep"}); ok {
 		t.Fatal("expected fail")
 	}
 }
 
 func TestDeclined(t *testing.T) {
-	cb := rules.Declined[*testCtx]()
-	if ok, _ := cb(&testCtx{}, []string{"no"}); !ok {
+	cb := rules.Declined[TestStruct]()
+
+	if ok, _ := cb(NewFieldContext(), []string{"no"}); !ok {
 		t.Fatal("expected pass")
 	}
-	if ok, _ := cb(&testCtx{}, []string{"yes"}); ok {
+
+	if ok, _ := cb(NewFieldContext(), []string{"yes"}); ok {
 		t.Fatal("expected fail")
 	}
 }
 
 func TestDeclinedIf(t *testing.T) {
-	ctx := &testCtx{fields: map[string][]string{"close": {"now"}}}
-	cb := rules.DeclinedIf[*testCtx]("close", "now", getFieldAdapter[*testCtx](ctx.get))
+	ctx := NewFieldContextWithData(map[string][]string{"close": {"now"}})
+	cb := rules.DeclinedIf[TestStruct]("close", "now")
+
 	if ok, _ := cb(ctx, []string{"off"}); !ok {
 		t.Fatal("expected pass")
 	}
+
 	if ok, _ := cb(ctx, []string{"on"}); ok {
 		t.Fatal("expected fail")
 	}
