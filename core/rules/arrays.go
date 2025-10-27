@@ -36,7 +36,7 @@ func ArrayDoesntContain[M any](needle string) ValidationCallback[M] {
 	}
 }
 
-// Distinct ensures all non-empty items in the []string are unique (case- and space-sensitive except leading/trailing trim).
+// Distinct ensures all non-empty items in the []string are unique (case and space-sensitive except leading/trailing trim).
 func Distinct[M any]() ValidationCallback[M] {
 	return func(ctx *context.FieldContext[M], value []string) (bool, string) {
 		seen := make(map[string]struct{}, len(value))

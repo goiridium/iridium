@@ -7,12 +7,13 @@ import (
 )
 
 func TestRequired(t *testing.T) {
-	cb := rules.Required[*testCtx]()
-	ok, _ := cb(&testCtx{}, []string{"a"})
+	ctx := NewFieldContext()
+	cb := rules.Required[TestStruct]()
+	ok, _ := cb(ctx, []string{"a"})
 	if !ok {
 		t.Fatalf("expected pass")
 	}
-	ok, _ = cb(&testCtx{}, []string{""})
+	ok, _ = cb(ctx, []string{""})
 	if ok {
 		t.Fatalf("expected fail")
 	}
