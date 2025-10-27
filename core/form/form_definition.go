@@ -10,12 +10,12 @@ import (
 )
 
 type FormDefinition[T any] struct {
-	FieldsArr      []field.IFormFieldResolvable[T]
-	GridColumnsMap map[string]int
-	FormHooks      FormLifecycleHooks[T]
-	ActionCallback func(ctx *context.FormSubmitContext[T], data url.Values) error
-	DataCallback   func(ctx *context.FormSubmitContext[T]) (url.Values, error)
-	ModelDriver    driver.IDriver[T]
+	FieldsArr        []field.IFormFieldResolvable[T]
+	GridColumnsMap   map[string]int
+	FormHooksArr     FormLifecycleHooks[T]
+	ActionCallbackFn func(ctx *context.FormSubmitContext[T], data url.Values) error
+	DataCallbackFn   func(ctx *context.FormSubmitContext[T]) (url.Values, error)
+	ModelDriver      driver.IDriver[T]
 }
 
 func NewForm[T any]() *FormDefinition[T] {
@@ -48,44 +48,54 @@ func (fd *FormDefinition[T]) Driver(driver driver.IDriver[T]) *FormDefinition[T]
 	return fd
 }
 
+func (fd *FormDefinition[T]) ActionCallback(fn func(ctx *context.FormSubmitContext[T], data url.Values) error) *FormDefinition[T] {
+	fd.ActionCallbackFn = fn
+	return fd
+}
+
+func (fd *FormDefinition[T]) DataCallback(fn func(ctx *context.FormSubmitContext[T]) (url.Values, error)) *FormDefinition[T] {
+	fd.DataCallbackFn = fn
+	return fd
+}
+
 // Lifecycle Manger Hooks
 func (fd *FormDefinition[T]) MutateFormDataBeforeFill(fn func(data url.Values, ctx *context.FormSubmitContext[T]) error) *FormDefinition[T] {
-	fd.FormHooks.MutateFormDataBeforeFill = fn
+	fd.FormHooksArr.MutateFormDataBeforeFill = fn
 	return fd
 }
 
 func (fd *FormDefinition[T]) AfterFill(fn func(ctx *context.FormSubmitContext[T]) error) *FormDefinition[T] {
-	fd.FormHooks.AfterFill = fn
+	fd.FormHooksArr.AfterFill = fn
 	return fd
 }
 
 func (fd *FormDefinition[T]) MutateFormDataBeforeValidation(fn func(data url.Values, ctx *context.FormSubmitContext[T]) error) *FormDefinition[T] {
-	fd.FormHooks.MutateFormDataBeforeValidation = fn
+	fd.FormHooksArr.MutateFormDataBeforeValidation = fn
 	return fd
 }
 
 func (fd *FormDefinition[T]) PrepareForValidation(fn func(ctx *context.FormSubmitContext[T]) error) *FormDefinition[T] {
-	fd.FormHooks.PrepareForValidation = fn
+	fd.FormHooksArr.PrepareForValidation = fn
 	return fd
 }
 
 func (fd *FormDefinition[T]) AfterValidation(fn func(isValid bool, ctx *context.FormSubmitContext[T]) error) *FormDefinition[T] {
-	fd.FormHooks.AfterValidation = fn
+	fd.FormHooksArr.AfterValidation = fn
 	return fd
 }
 
 func (fd *FormDefinition[T]) MutateFormDataBeforeSave(fn func(data url.Values, ctx *context.FormSubmitContext[T]) error) *FormDefinition[T] {
-	fd.FormHooks.MutateFormDataBeforeSave = fn
+	fd.FormHooksArr.MutateFormDataBeforeSave = fn
 	return fd
 }
 
 func (fd *FormDefinition[T]) BeforeSave(fn func(data url.Values, ctx *context.FormSubmitContext[T]) error) *FormDefinition[T] {
-	fd.FormHooks.BeforeSave = fn
+	fd.FormHooksArr.BeforeSave = fn
 	return fd
 }
 
 func (fd *FormDefinition[T]) AfterSave(fn func(data url.Values, ctx *context.FormSubmitContext[T]) error) *FormDefinition[T] {
-	fd.FormHooks.AfterSave = fn
+	fd.FormHooksArr.AfterSave = fn
 	return fd
 }
 
@@ -98,11 +108,11 @@ func (fd *FormDefinition[T]) Copy() *FormDefinition[T] {
 
 	// Todo - implement copy
 	return &FormDefinition[T]{
-		FieldsArr:      fields,
-		FormHooks:      fd.FormHooks,
-		GridColumnsMap: fd.GridColumnsMap,
-		ActionCallback: fd.ActionCallback,
-		DataCallback:   fd.DataCallback,
-		ModelDriver:    fd.ModelDriver,
+		FieldsArr:        fields,
+		FormHooksArr:     fd.FormHooksArr,
+		GridColumnsMap:   fd.GridColumnsMap,
+		ActionCallbackFn: fd.ActionCallbackFn,
+		DataCallbackFn:   fd.DataCallbackFn,
+		ModelDriver:      fd.ModelDriver,
 	}
 }

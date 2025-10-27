@@ -26,7 +26,11 @@ func (r *BaseResource[T]) NewCreatePage() *form.FormPage[T] {
 			converted := make(map[string]interface{})
 
 			for k, v := range data {
-				converted[k] = v
+				if len(v) == 1 {
+					converted[k] = v[0]
+				} else {
+					converted[k] = v
+				}
 			}
 			_, err := r.driver.Create(converted)
 			if err != nil {

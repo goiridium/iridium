@@ -16,8 +16,6 @@ type FormResolvable[T any] struct {
 	LiveRoute      string
 	ActionRoute    string
 	ResolveSlug    func(r *http.Request) (string, error)
-	ActionCallback func(ctx *context.FormSubmitContext[T], data url.Values) error
-	DataCallback   func(ctx *context.FormSubmitContext[T]) (url.Values, error)
 }
 
 func NewConcreteForm[T any](name string) *FormResolvable[T] {
@@ -30,12 +28,6 @@ func NewConcreteForm[T any](name string) *FormResolvable[T] {
 		Route:          name,
 		LiveRoute:      name + "/live",
 		ActionRoute:    name + "/action",
-		ActionCallback: func(ctx *context.FormSubmitContext[T], data url.Values) error {
-			return nil
-		},
-		DataCallback: func(ctx *context.FormSubmitContext[T]) (url.Values, error) {
-			return make(url.Values), nil
-		},
 		ResolveSlug: func(r *http.Request) (string, error) {
 			return name, nil
 		},
@@ -43,12 +35,12 @@ func NewConcreteForm[T any](name string) *FormResolvable[T] {
 }
 
 func (cf *FormResolvable[T]) SetActionCallback(fn func(ctx *context.FormSubmitContext[T], data url.Values) error) *FormResolvable[T] {
-	cf.ActionCallback = fn
+	cf.FormDefinition.ActionCallbackFn = fn
 	return cf
 }
 
 func (cf *FormResolvable[T]) SetDataCallback(fn func(ctx *context.FormSubmitContext[T]) (url.Values, error)) *FormResolvable[T] {
-	cf.DataCallback = fn
+	cf.FormDefinition.DataCallbackFn = fn
 	return cf
 }
 

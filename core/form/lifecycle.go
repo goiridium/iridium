@@ -73,10 +73,10 @@ func NewFormLifecycleManager[T any](
 	return &FormLifecycleManager[T]{
 		Form:              f,
 		FlatForm:          f.FlattenNodes(),
-		FormHooks:         definition.FormHooks,
+		FormHooks:         definition.FormHooksArr,
 		Data:              data,
 		FormCtx:           formSubmitContext,
-		ActionCallback:    definition.ActionCallback,
+		ActionCallback:    definition.ActionCallbackFn,
 		ValidationOptions: validationOptions,
 	}
 }
