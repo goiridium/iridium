@@ -74,14 +74,6 @@ func (tcr *IconColumnResolvable[T]) ApiSearchQuery(fn func(params map[string]str
 	return tcr
 }
 
-func (tcr *IconColumnResolvable[T]) GetKey() string {
-	return tcr.Key
-}
-
-func (tcr *IconColumnResolvable[T]) IsHidden() bool {
-	return false
-}
-
 func (tcr *IconColumnResolvable[T]) Resolve(ctx *context.ColumnContext) column.IColumnConcrete[T] {
 	return bootstrap.MustResolveConcreteWithContext[*IconColumnResolvable[T], *IconColumnConcrete[T], *context.ColumnContext](
 		ctx, resolvers.IconColumnResolver, tcr,
