@@ -237,8 +237,8 @@ func (r *RadioResolvable[T]) GetAfterStateHydrated() func(state []string, ctx *c
 }
 
 // AfterStateUpdated is a callback that runs after the field's state has been updated. This will run directly if a user
-// changes the field value if you applied the Live callback. Updating another field's value the field context's ctx.Set or
-// ctx.SetArr() methods will run the updated fields AfterStateUpdated callback.
+// changes the field value if you applied the Live callback. Updating another field's value using the field context's ctx.Set() or
+// ctx.SetArr() methods will run the updated fields AfterStateUpdated callback. This can chain infinitely (please be cautious).
 func (r *RadioResolvable[T]) AfterStateUpdated(fn func(state []string, ctx *context.FieldContext[T]) ([]string, error)) *RadioResolvable[T] {
 	r.AfterStateUpdatedFn = fn
 	return r
