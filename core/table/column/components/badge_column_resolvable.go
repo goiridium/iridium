@@ -109,14 +109,6 @@ func (tcr *BadgeColumnResolvable[T]) ApiSearchQuery(fn func(params map[string]st
 	return tcr
 }
 
-func (tcr *BadgeColumnResolvable[T]) GetKey() string {
-	return tcr.Key
-}
-
-func (tcr *BadgeColumnResolvable[T]) IsHidden() bool {
-	return false
-}
-
 func (tcr *BadgeColumnResolvable[T]) Resolve(ctx *context.ColumnContext) column.IColumnConcrete[T] {
 	return bootstrap.MustResolveConcreteWithContext[*BadgeColumnResolvable[T], *BadgeColumnConcrete[T], *context.ColumnContext](
 		ctx, resolvers.BadgeColumnResolver, tcr,

@@ -85,6 +85,14 @@ func (c *ColumnResolvable[T]) ApiSearchQuery(fn func(params map[string]string, c
 	return c
 }
 
+func (tcr *ColumnResolvable[T]) GetKey() string {
+	return tcr.Key
+}
+
+func (tcr *ColumnResolvable[T]) IsHidden() bool {
+	return false
+}
+
 func (rc *ColumnResolvable[T]) Resolve(ctx *context.ColumnContext) *ColumConcrete[T] {
 	return bootstrap.MustResolveConcreteWithContext[*ColumnResolvable[T], *ColumConcrete[T], *context.ColumnContext](
 		ctx, resolvers.BaseColumnResolver, rc,
