@@ -95,14 +95,6 @@ func (tcr *ImageColumnResolvable[T]) ApiSearchQuery(fn func(params map[string]st
 	return tcr
 }
 
-func (tcr *ImageColumnResolvable[T]) GetKey() string {
-	return tcr.Key
-}
-
-func (tcr *ImageColumnResolvable[T]) IsHidden() bool {
-	return false
-}
-
 func (tcr *ImageColumnResolvable[T]) Resolve(ctx *context.ColumnContext) column.IColumnConcrete[T] {
 	return bootstrap.MustResolveConcreteWithContext[*ImageColumnResolvable[T], *ImageColumnConcrete[T], *context.ColumnContext](
 		ctx, resolvers.ImageColumnResolver, tcr,

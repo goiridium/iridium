@@ -21,17 +21,17 @@ type FieldConfig struct {
 
 // templates map holds all parsed templates, keyed by their constant.
 var templateMap = map[string]*template.Template{
-	TemplateResolvable: template.Must(template.New("resolvable").Parse(templates.ResolvableFieldTemplate)),
-	TemplateConcrete:   template.Must(template.New("concrete").Parse(templates.ConcreteFieldTemplate)),
-	TemplateGrid:       template.Must(template.New("grid").Parse(templates.ResolvableLayoutTemplate)),
-	//TemplateColumn:     template.Must(template.New("column").Parse(columnTemplate)),
+	TemplateResolvable:       template.Must(template.New("resolvable").Parse(templates.ResolvableFieldTemplate)),
+	TemplateConcrete:         template.Must(template.New("concrete").Parse(templates.ConcreteFieldTemplate)),
+	TemplateGrid:             template.Must(template.New("grid").Parse(templates.ResolvableLayoutTemplate)),
+	TemplateResolvableColumn: template.Must(template.New("column").Parse(templates.ResolvableColumnTemplate)),
 }
 
 const (
-	TemplateResolvable = "resolvable"
-	TemplateConcrete   = "concrete"
-	TemplateGrid       = "grid"   // Example for grid-specific methods
-	TemplateColumn     = "column" // Example for column-specific methods
+	TemplateResolvable       = "resolvable"
+	TemplateConcrete         = "concrete"
+	TemplateGrid             = "grid"              // Example for grid-specific methods
+	TemplateResolvableColumn = "resolvable_column" // Example for column-specific methods
 )
 
 const (
@@ -65,6 +65,13 @@ func main() {
 		// Resolvable Layouts
 		{Name: "Grid", FilePath: "core/field/layout/grid_resolvable.go", TemplateType: TemplateGrid},
 		{Name: "Section", FilePath: "core/field/layout/section_resolvable.go", TemplateType: TemplateGrid},
+
+		// Resolvable Columns
+		{Name: "Text", FilePath: "core/tab;e/column/components/text_column_resolvable.go", TemplateType: TemplateResolvableColumn},
+		{Name: "Text", FilePath: "core/tab;e/column/components/image_column_resolvable.go", TemplateType: TemplateResolvableColumn},
+		{Name: "Text", FilePath: "core/tab;e/column/components/icon_column_resolvable.go", TemplateType: TemplateResolvableColumn},
+		{Name: "Text", FilePath: "core/tab;e/column/components/custom_column_resolvable.go", TemplateType: TemplateResolvableColumn},
+		{Name: "Text", FilePath: "core/tab;e/column/components/badge_column_resolvable.go", TemplateType: TemplateResolvableColumn},
 	}
 
 	for _, cfg := range configs {

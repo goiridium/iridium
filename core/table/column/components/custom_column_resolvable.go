@@ -76,14 +76,6 @@ func (tcr *CustomColumnResolvable[T]) ApiSearchQuery(fn func(params map[string]s
 	return tcr
 }
 
-func (tcr *CustomColumnResolvable[T]) GetKey() string {
-	return tcr.Key
-}
-
-func (tcr *CustomColumnResolvable[T]) IsHidden() bool {
-	return false
-}
-
 func (tcr *CustomColumnResolvable[T]) Resolve(ctx *context.ColumnContext) column.IColumnConcrete[T] {
 	return bootstrap.MustResolveConcreteWithContext[*CustomColumnResolvable[T], *CustomColumnConcrete[T], *context.ColumnContext](
 		ctx, resolvers.CustomColumnResolver, tcr,
