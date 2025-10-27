@@ -1,31 +1,29 @@
-package rules_test
+package rules
 
 import (
 	"testing"
-
-	"github.com/iridiumgo/iridium/core/rules"
 )
 
 func TestArrayBasics(t *testing.T) {
 	ctx := NewFieldContext()
 
-	if ok, _ := rules.ArrayBetween[TestStruct](1, 2)(ctx, []string{"a", "b"}); !ok {
+	if ok, _ := ArrayBetween[TestStruct](1, 2)(ctx, []string{"a", "b"}); !ok {
 		t.Fatal("array between pass")
 	}
-	if ok, _ := rules.ArrayContains[TestStruct]("x")(ctx, []string{"a", "x"}); !ok {
+	if ok, _ := ArrayContains[TestStruct]("x")(ctx, []string{"a", "x"}); !ok {
 		t.Fatal("array contains pass")
 	}
-	if ok, _ := rules.ArrayDoesntContain[TestStruct]("x")(ctx, []string{"a", "b"}); !ok {
+	if ok, _ := ArrayDoesntContain[TestStruct]("x")(ctx, []string{"a", "b"}); !ok {
 		t.Fatal("array doesnt contain pass")
 	}
-	if ok, _ := rules.ArrayDistinct[TestStruct]()(ctx, []string{"a", "b"}); !ok {
+	if ok, _ := ArrayDistinct[TestStruct]()(ctx, []string{"a", "b"}); !ok {
 		t.Fatal("array distinct pass")
 	}
 }
 
 func TestArrayBetween(t *testing.T) {
 	ctx := NewFieldContext()
-	cb := rules.ArrayBetween[TestStruct](2, 4)
+	cb := ArrayBetween[TestStruct](2, 4)
 
 	// Should pass - within range
 	if ok, _ := cb(ctx, []string{"a", "b", "c"}); !ok {
@@ -45,7 +43,7 @@ func TestArrayBetween(t *testing.T) {
 
 func TestArrayContains(t *testing.T) {
 	ctx := NewFieldContext()
-	cb := rules.ArrayContains[TestStruct]("target")
+	cb := ArrayContains[TestStruct]("target")
 
 	// Should pass
 	if ok, _ := cb(ctx, []string{"a", "target", "b"}); !ok {
@@ -60,7 +58,7 @@ func TestArrayContains(t *testing.T) {
 
 func TestArrayDoesntContain(t *testing.T) {
 	ctx := NewFieldContext()
-	cb := rules.ArrayDoesntContain[TestStruct]("forbidden")
+	cb := ArrayDoesntContain[TestStruct]("forbidden")
 
 	// Should pass
 	if ok, _ := cb(ctx, []string{"a", "b", "c"}); !ok {
@@ -75,7 +73,7 @@ func TestArrayDoesntContain(t *testing.T) {
 
 func TestDistinct(t *testing.T) {
 	ctx := NewFieldContext()
-	cb := rules.Distinct[TestStruct]()
+	cb := Distinct[TestStruct]()
 
 	// Should pass - all unique
 	if ok, _ := cb(ctx, []string{"a", "b", "c"}); !ok {
@@ -95,7 +93,7 @@ func TestDistinct(t *testing.T) {
 
 func TestInArray(t *testing.T) {
 	ctx := NewFieldContextWithData(map[string][]string{"allowed": {"a", "b", "c"}})
-	cb := rules.InArray[TestStruct]("allowed")
+	cb := InArray[TestStruct]("allowed")
 
 	// Should pass - all values in allowed list
 	if ok, _ := cb(ctx, []string{"a", "b"}); !ok {
@@ -115,7 +113,7 @@ func TestInArray(t *testing.T) {
 
 func TestMinCount(t *testing.T) {
 	ctx := NewFieldContext()
-	cb := rules.MinCount[TestStruct](2)
+	cb := MinCount[TestStruct](2)
 
 	// Should pass
 	if ok, _ := cb(ctx, []string{"a", "b", "c"}); !ok {
@@ -135,7 +133,7 @@ func TestMinCount(t *testing.T) {
 
 func TestMaxCount(t *testing.T) {
 	ctx := NewFieldContext()
-	cb := rules.MaxCount[TestStruct](2)
+	cb := MaxCount[TestStruct](2)
 
 	// Should pass
 	if ok, _ := cb(ctx, []string{"a", "b"}); !ok {
@@ -150,7 +148,7 @@ func TestMaxCount(t *testing.T) {
 
 func TestCountBetween(t *testing.T) {
 	ctx := NewFieldContext()
-	cb := rules.CountBetween[TestStruct](2, 4)
+	cb := CountBetween[TestStruct](2, 4)
 
 	// Should pass - at minimum
 	if ok, _ := cb(ctx, []string{"a", "b"}); !ok {
@@ -176,20 +174,20 @@ func TestCountBetween(t *testing.T) {
 func TestArrayLimits(t *testing.T) {
 	ctx := NewFieldContext()
 
-	if ok, _ := rules.ArrayMax[TestStruct](2)(ctx, []string{"x", "y"}); !ok {
+	if ok, _ := ArrayMax[TestStruct](2)(ctx, []string{"x", "y"}); !ok {
 		t.Fatal("array max pass")
 	}
-	if ok, _ := rules.ArrayMin[TestStruct](1)(ctx, []string{"x"}); !ok {
+	if ok, _ := ArrayMin[TestStruct](1)(ctx, []string{"x"}); !ok {
 		t.Fatal("array min pass")
 	}
-	if ok, _ := rules.ArraySize[TestStruct](2)(ctx, []string{"x", "y"}); !ok {
+	if ok, _ := ArraySize[TestStruct](2)(ctx, []string{"x", "y"}); !ok {
 		t.Fatal("array size pass")
 	}
 }
 
 func TestArraySize(t *testing.T) {
 	ctx := NewFieldContext()
-	cb := rules.ArraySize[TestStruct](3)
+	cb := ArraySize[TestStruct](3)
 
 	// Should pass - exact count
 	if ok, _ := cb(ctx, []string{"a", "b", "c"}); !ok {
@@ -209,7 +207,7 @@ func TestArraySize(t *testing.T) {
 
 func TestArrayDistinct(t *testing.T) {
 	ctx := NewFieldContext()
-	cb := rules.ArrayDistinct[TestStruct]()
+	cb := ArrayDistinct[TestStruct]()
 
 	// Should pass
 	if ok, _ := cb(ctx, []string{"a", "b", "c"}); !ok {

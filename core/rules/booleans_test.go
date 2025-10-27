@@ -1,10 +1,9 @@
-package rules_test
+package rules
 
 import (
 	"testing"
 
 	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/rules"
 )
 
 type TestStruct struct{}
@@ -40,7 +39,7 @@ func NewFieldContextWithData(data map[string][]string) *context.FieldContext[Tes
 }
 
 func TestAccepted(t *testing.T) {
-	cb := rules.Accepted[TestStruct]()
+	cb := Accepted[TestStruct]()
 
 	// Should pass - "yes" is accepted
 	ok, _ := cb(NewFieldContext(), []string{"yes"})
@@ -57,7 +56,7 @@ func TestAccepted(t *testing.T) {
 
 func TestAcceptedIf(t *testing.T) {
 	ctx := NewFieldContextWithData(map[string][]string{"tos": {"required"}})
-	cb := rules.AcceptedIf[TestStruct]("tos", "required")
+	cb := AcceptedIf[TestStruct]("tos", "required")
 
 	ok, _ := cb(ctx, []string{"on"})
 	if !ok {
@@ -71,7 +70,7 @@ func TestAcceptedIf(t *testing.T) {
 }
 
 func TestBooleanRule(t *testing.T) {
-	cb := rules.Boolean[TestStruct]()
+	cb := Boolean[TestStruct]()
 
 	if ok, _ := cb(NewFieldContext(), []string{"true", "0", "OFF"}); !ok {
 		t.Fatal("expected pass")
@@ -83,7 +82,7 @@ func TestBooleanRule(t *testing.T) {
 }
 
 func TestDeclined(t *testing.T) {
-	cb := rules.Declined[TestStruct]()
+	cb := Declined[TestStruct]()
 
 	if ok, _ := cb(NewFieldContext(), []string{"no"}); !ok {
 		t.Fatal("expected pass")
@@ -96,7 +95,7 @@ func TestDeclined(t *testing.T) {
 
 func TestDeclinedIf(t *testing.T) {
 	ctx := NewFieldContextWithData(map[string][]string{"close": {"now"}})
-	cb := rules.DeclinedIf[TestStruct]("close", "now")
+	cb := DeclinedIf[TestStruct]("close", "now")
 
 	if ok, _ := cb(ctx, []string{"off"}); !ok {
 		t.Fatal("expected pass")
