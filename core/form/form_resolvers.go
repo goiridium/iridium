@@ -158,6 +158,7 @@ func RegisterFormResolver[T any]() {
 				}
 				return concrete.Component(), nil
 			}
+
 			return templ.NopComponent, nil
 		},
 	)

@@ -5,6 +5,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/enum"
+	"github.com/iridiumgo/iridium/core/logger"
 )
 
 // ValidationResult models the outcome of per-field validation.
@@ -34,15 +35,17 @@ func RegisterBaseFieldResolver[T any]() {
 			}
 
 			bcf := &BaseFieldConcrete{
-				NameStr:         bf.Name,
-				RequiredBool:    bf.RequiredBool.Get(ctx),
-				ValueArr:        currentValue,
-				LabelStr:        bf.LabelStr.Get(ctx),
-				ColumnSpanMap:   bf.ColumnSpanMap.Get(ctx),
-				DefaultValueArr: bf.DefaultValueArr.Get(ctx),
-				DisabledBool:    disabled,
-				AttributesMap:   bf.AttributesMap.Get(ctx),
-				InlineBool:      bf.InlineBool.Get(ctx),
+				NameStr:              bf.Name,
+				RequiredBool:         bf.RequiredBool.Get(ctx),
+				ValidationMessageStr: "",
+				FailedValidationBool: false,
+				ValueArr:             currentValue,
+				LabelStr:             bf.LabelStr.Get(ctx),
+				ColumnSpanMap:        bf.ColumnSpanMap.Get(ctx),
+				DefaultValueArr:      bf.DefaultValueArr.Get(ctx),
+				DisabledBool:         disabled,
+				AttributesMap:        bf.AttributesMap.Get(ctx),
+				InlineBool:           bf.InlineBool.Get(ctx),
 			}
 
 			// Optionally fill validation flags if this pass is a validation pass
@@ -61,6 +64,7 @@ func RegisterBaseFieldResolver[T any]() {
 				}
 				bcf.ValidationMessageStr = validationMessage
 				bcf.FailedValidationBool = !passed
+				logger.Debug("Failed Validation result inside: ", bcf.FailedValidationBool)
 			}
 
 			return bcf, nil
