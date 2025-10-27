@@ -85,7 +85,5 @@ func (tcr *{{.Name}}Resolvable[T]) ApiSearchQuery(fn func(params map[string]stri
 	return tcr
 }
 
-
-
-/ END GENERATED METHODS
+// END GENERATED METHODS
 `

@@ -67,11 +67,11 @@ func main() {
 		{Name: "Section", FilePath: "core/field/layout/section_resolvable.go", TemplateType: TemplateGrid},
 
 		// Resolvable Columns
-		{Name: "Text", FilePath: "core/tab;e/column/components/text_column_resolvable.go", TemplateType: TemplateResolvableColumn},
-		{Name: "Text", FilePath: "core/tab;e/column/components/image_column_resolvable.go", TemplateType: TemplateResolvableColumn},
-		{Name: "Text", FilePath: "core/tab;e/column/components/icon_column_resolvable.go", TemplateType: TemplateResolvableColumn},
-		{Name: "Text", FilePath: "core/tab;e/column/components/custom_column_resolvable.go", TemplateType: TemplateResolvableColumn},
-		{Name: "Text", FilePath: "core/tab;e/column/components/badge_column_resolvable.go", TemplateType: TemplateResolvableColumn},
+		{Name: "TextColumn", FilePath: "core/table/column/components/text_column_resolvable.go", TemplateType: TemplateResolvableColumn},
+		{Name: "ImageColumn", FilePath: "core/table/column/components/image_column_resolvable.go", TemplateType: TemplateResolvableColumn},
+		{Name: "IconColumn", FilePath: "core/table/column/components/icon_column_resolvable.go", TemplateType: TemplateResolvableColumn},
+		{Name: "CustomColumn", FilePath: "core/table/column/components/custom_column_resolvable.go", TemplateType: TemplateResolvableColumn},
+		{Name: "BadgeColumn", FilePath: "core/table/column/components/badge_column_resolvable.go", TemplateType: TemplateResolvableColumn},
 	}
 
 	for _, cfg := range configs {

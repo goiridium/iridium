@@ -1,6 +1,7 @@
 package components
 
 import (
+	"github.com/a-h/templ"
 	"gorm.io/gorm"
 
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -53,15 +54,63 @@ func (icr *ImageColumnResolvable[T]) RoundedFn(fn func(ctx *context.TableCellCon
 	return icr
 }
 
-// Inherited
+func (tcr *ImageColumnResolvable[T]) Resolve(ctx *context.ColumnContext) column.IColumnConcrete[T] {
+	return bootstrap.MustResolveConcreteWithContext[*ImageColumnResolvable[T], *ImageColumnConcrete[T], *context.ColumnContext](
+		ctx, resolvers.ImageColumnResolver, tcr,
+	)
+}
+
+// GENERATED METHODS - DO NOT EDIT MANUALLY
+
+func (tcr *ImageColumnResolvable[T]) State(value string) *ImageColumnResolvable[T] {
+	tcr.StateCallbackFn = func(val string, ctx *context.TableCellContext[T]) string {
+		return value
+	}
+	return tcr
+}
+
+func (tcr *ImageColumnResolvable[T]) StateFn(fn func(value string, ctx *context.TableCellContext[T]) string) *ImageColumnResolvable[T] {
+	tcr.StateCallbackFn = fn
+	return tcr
+}
+
+func (tcr *ImageColumnResolvable[T]) CellAttributes(attrs templ.Attributes) *ImageColumnResolvable[T] {
+	util.SetFieldValue(&tcr.CellAttributesMap, attrs)
+	return tcr
+}
+
+func (tcr *ImageColumnResolvable[T]) CellAttributesFn(fn func(ctx *context.TableCellContext[T]) templ.Attributes) *ImageColumnResolvable[T] {
+	util.SetFieldValue(&tcr.CellAttributesMap, fn)
+	return tcr
+}
+
+func (tcr *ImageColumnResolvable[T]) Label(label string) *ImageColumnResolvable[T] {
+	util.SetFieldValue(&tcr.LabelStr, label)
+	return tcr
+}
+
+func (tcr *ImageColumnResolvable[T]) LabelFn(fn func(ctx *context.ColumnContext) string) *ImageColumnResolvable[T] {
+	util.SetFieldValue(&tcr.LabelStr, fn)
+	return tcr
+}
 
 func (tcr *ImageColumnResolvable[T]) Sortable() *ImageColumnResolvable[T] {
 	util.SetFieldValue(&tcr.SortableBool, true)
 	return tcr
 }
 
+func (tcr *ImageColumnResolvable[T]) SortableFn(fn func(ctx *context.ColumnContext) bool) *ImageColumnResolvable[T] {
+	util.SetFieldValue(&tcr.SortableBool, fn)
+	return tcr
+}
+
 func (tcr *ImageColumnResolvable[T]) Searchable() *ImageColumnResolvable[T] {
 	util.SetFieldValue(&tcr.SearchableBool, true)
+	return tcr
+}
+
+func (tcr *ImageColumnResolvable[T]) SearchableFn(fn func(ctx *context.ColumnContext) bool) *ImageColumnResolvable[T] {
+	util.SetFieldValue(&tcr.SearchableBool, fn)
 	return tcr
 }
 
@@ -95,8 +144,4 @@ func (tcr *ImageColumnResolvable[T]) ApiSearchQuery(fn func(params map[string]st
 	return tcr
 }
 
-func (tcr *ImageColumnResolvable[T]) Resolve(ctx *context.ColumnContext) column.IColumnConcrete[T] {
-	return bootstrap.MustResolveConcreteWithContext[*ImageColumnResolvable[T], *ImageColumnConcrete[T], *context.ColumnContext](
-		ctx, resolvers.ImageColumnResolver, tcr,
-	)
-}
+// END GENERATED METHODS
