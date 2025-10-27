@@ -101,12 +101,17 @@ func RegisterTableResolvers[T any]() {
 					Model:         &rowResult.Model,
 				}
 
+				var concreteGroupedActions *action.RowGroupedActionsConcrete
+				if concreteTable.GroupedActions != nil {
+					concreteGroupedActions = concreteTable.GroupedActions.Resolve(tableRowActionContext)
+				}
+
 				// Create row instance
 				tr := TableRowInstance[T]{
 					ID:                      rowResult.ID,
 					Columns:                 columnInstances,
 					Actions:                 concreteActions,
-					GroupedActions:          concreteTable.GroupedActions.Resolve(tableRowActionContext),
+					GroupedActions:          concreteGroupedActions,
 					IsSelectable:            concreteTable.HasABulkAction(),
 					ClickUrl:                concreteTable.ClickUrlStr.Get(rowContext),
 					IsInfiniteTrigger:       concreteTable.InfiniteScrollBool == true && rowResult.ID == data.Rows[len(data.Rows)-1].ID,
