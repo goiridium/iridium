@@ -34,15 +34,63 @@ func (cc *CustomColumnResolvable[T]) ComponentFn(fn func(ctx *context.TableCellC
 	return cc
 }
 
-// Inherited
+func (tcr *CustomColumnResolvable[T]) Resolve(ctx *context.ColumnContext) column.IColumnConcrete[T] {
+	return bootstrap.MustResolveConcreteWithContext[*CustomColumnResolvable[T], *CustomColumnConcrete[T], *context.ColumnContext](
+		ctx, resolvers.CustomColumnResolver, tcr,
+	)
+}
+
+// GENERATED METHODS - DO NOT EDIT MANUALLY
+
+func (tcr *CustomColumnResolvable[T]) State(value string) *CustomColumnResolvable[T] {
+	tcr.StateCallbackFn = func(val string, ctx *context.TableCellContext[T]) string {
+		return value
+	}
+	return tcr
+}
+
+func (tcr *CustomColumnResolvable[T]) StateFn(fn func(value string, ctx *context.TableCellContext[T]) string) *CustomColumnResolvable[T] {
+	tcr.StateCallbackFn = fn
+	return tcr
+}
+
+func (tcr *CustomColumnResolvable[T]) CellAttributes(attrs templ.Attributes) *CustomColumnResolvable[T] {
+	util.SetFieldValue(&tcr.CellAttributesMap, attrs)
+	return tcr
+}
+
+func (tcr *CustomColumnResolvable[T]) CellAttributesFn(fn func(ctx *context.TableCellContext[T]) templ.Attributes) *CustomColumnResolvable[T] {
+	util.SetFieldValue(&tcr.CellAttributesMap, fn)
+	return tcr
+}
+
+func (tcr *CustomColumnResolvable[T]) Label(label string) *CustomColumnResolvable[T] {
+	util.SetFieldValue(&tcr.LabelStr, label)
+	return tcr
+}
+
+func (tcr *CustomColumnResolvable[T]) LabelFn(fn func(ctx *context.ColumnContext) string) *CustomColumnResolvable[T] {
+	util.SetFieldValue(&tcr.LabelStr, fn)
+	return tcr
+}
 
 func (tcr *CustomColumnResolvable[T]) Sortable() *CustomColumnResolvable[T] {
 	util.SetFieldValue(&tcr.SortableBool, true)
 	return tcr
 }
 
+func (tcr *CustomColumnResolvable[T]) SortableFn(fn func(ctx *context.ColumnContext) bool) *CustomColumnResolvable[T] {
+	util.SetFieldValue(&tcr.SortableBool, fn)
+	return tcr
+}
+
 func (tcr *CustomColumnResolvable[T]) Searchable() *CustomColumnResolvable[T] {
 	util.SetFieldValue(&tcr.SearchableBool, true)
+	return tcr
+}
+
+func (tcr *CustomColumnResolvable[T]) SearchableFn(fn func(ctx *context.ColumnContext) bool) *CustomColumnResolvable[T] {
+	util.SetFieldValue(&tcr.SearchableBool, fn)
 	return tcr
 }
 
@@ -76,8 +124,4 @@ func (tcr *CustomColumnResolvable[T]) ApiSearchQuery(fn func(params map[string]s
 	return tcr
 }
 
-func (tcr *CustomColumnResolvable[T]) Resolve(ctx *context.ColumnContext) column.IColumnConcrete[T] {
-	return bootstrap.MustResolveConcreteWithContext[*CustomColumnResolvable[T], *CustomColumnConcrete[T], *context.ColumnContext](
-		ctx, resolvers.CustomColumnResolver, tcr,
-	)
-}
+// END GENERATED METHODS

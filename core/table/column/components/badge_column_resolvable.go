@@ -1,6 +1,7 @@
 package components
 
 import (
+	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"gorm.io/gorm"
 
@@ -67,15 +68,63 @@ func (bcr *BadgeColumnResolvable[T]) CustomColorFn(fn func(ctx *context.TableCel
 	return bcr
 }
 
-// Inherited
+func (tcr *BadgeColumnResolvable[T]) Resolve(ctx *context.ColumnContext) column.IColumnConcrete[T] {
+	return bootstrap.MustResolveConcreteWithContext[*BadgeColumnResolvable[T], *BadgeColumnConcrete[T], *context.ColumnContext](
+		ctx, resolvers.BadgeColumnResolver, tcr,
+	)
+}
+
+// GENERATED METHODS - DO NOT EDIT MANUALLY
+
+func (tcr *BadgeColumnResolvable[T]) State(value string) *BadgeColumnResolvable[T] {
+	tcr.StateCallbackFn = func(val string, ctx *context.TableCellContext[T]) string {
+		return value
+	}
+	return tcr
+}
+
+func (tcr *BadgeColumnResolvable[T]) StateFn(fn func(value string, ctx *context.TableCellContext[T]) string) *BadgeColumnResolvable[T] {
+	tcr.StateCallbackFn = fn
+	return tcr
+}
+
+func (tcr *BadgeColumnResolvable[T]) CellAttributes(attrs templ.Attributes) *BadgeColumnResolvable[T] {
+	util.SetFieldValue(&tcr.CellAttributesMap, attrs)
+	return tcr
+}
+
+func (tcr *BadgeColumnResolvable[T]) CellAttributesFn(fn func(ctx *context.TableCellContext[T]) templ.Attributes) *BadgeColumnResolvable[T] {
+	util.SetFieldValue(&tcr.CellAttributesMap, fn)
+	return tcr
+}
+
+func (tcr *BadgeColumnResolvable[T]) Label(label string) *BadgeColumnResolvable[T] {
+	util.SetFieldValue(&tcr.LabelStr, label)
+	return tcr
+}
+
+func (tcr *BadgeColumnResolvable[T]) LabelFn(fn func(ctx *context.ColumnContext) string) *BadgeColumnResolvable[T] {
+	util.SetFieldValue(&tcr.LabelStr, fn)
+	return tcr
+}
 
 func (tcr *BadgeColumnResolvable[T]) Sortable() *BadgeColumnResolvable[T] {
 	util.SetFieldValue(&tcr.SortableBool, true)
 	return tcr
 }
 
+func (tcr *BadgeColumnResolvable[T]) SortableFn(fn func(ctx *context.ColumnContext) bool) *BadgeColumnResolvable[T] {
+	util.SetFieldValue(&tcr.SortableBool, fn)
+	return tcr
+}
+
 func (tcr *BadgeColumnResolvable[T]) Searchable() *BadgeColumnResolvable[T] {
 	util.SetFieldValue(&tcr.SearchableBool, true)
+	return tcr
+}
+
+func (tcr *BadgeColumnResolvable[T]) SearchableFn(fn func(ctx *context.ColumnContext) bool) *BadgeColumnResolvable[T] {
+	util.SetFieldValue(&tcr.SearchableBool, fn)
 	return tcr
 }
 
@@ -109,8 +158,4 @@ func (tcr *BadgeColumnResolvable[T]) ApiSearchQuery(fn func(params map[string]st
 	return tcr
 }
 
-func (tcr *BadgeColumnResolvable[T]) Resolve(ctx *context.ColumnContext) column.IColumnConcrete[T] {
-	return bootstrap.MustResolveConcreteWithContext[*BadgeColumnResolvable[T], *BadgeColumnConcrete[T], *context.ColumnContext](
-		ctx, resolvers.BadgeColumnResolver, tcr,
-	)
-}
+// END GENERATED METHODS

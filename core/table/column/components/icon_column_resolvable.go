@@ -1,6 +1,7 @@
 package components
 
 import (
+	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"gorm.io/gorm"
 
@@ -32,15 +33,63 @@ func (tcr *IconColumnResolvable[T]) IconFn(fn func(ctx *context.TableCellContext
 	return tcr
 }
 
-// Inherited
+func (tcr *IconColumnResolvable[T]) Resolve(ctx *context.ColumnContext) column.IColumnConcrete[T] {
+	return bootstrap.MustResolveConcreteWithContext[*IconColumnResolvable[T], *IconColumnConcrete[T], *context.ColumnContext](
+		ctx, resolvers.IconColumnResolver, tcr,
+	)
+}
+
+// GENERATED METHODS - DO NOT EDIT MANUALLY
+
+func (tcr *IconColumnResolvable[T]) State(value string) *IconColumnResolvable[T] {
+	tcr.StateCallbackFn = func(val string, ctx *context.TableCellContext[T]) string {
+		return value
+	}
+	return tcr
+}
+
+func (tcr *IconColumnResolvable[T]) StateFn(fn func(value string, ctx *context.TableCellContext[T]) string) *IconColumnResolvable[T] {
+	tcr.StateCallbackFn = fn
+	return tcr
+}
+
+func (tcr *IconColumnResolvable[T]) CellAttributes(attrs templ.Attributes) *IconColumnResolvable[T] {
+	util.SetFieldValue(&tcr.CellAttributesMap, attrs)
+	return tcr
+}
+
+func (tcr *IconColumnResolvable[T]) CellAttributesFn(fn func(ctx *context.TableCellContext[T]) templ.Attributes) *IconColumnResolvable[T] {
+	util.SetFieldValue(&tcr.CellAttributesMap, fn)
+	return tcr
+}
+
+func (tcr *IconColumnResolvable[T]) Label(label string) *IconColumnResolvable[T] {
+	util.SetFieldValue(&tcr.LabelStr, label)
+	return tcr
+}
+
+func (tcr *IconColumnResolvable[T]) LabelFn(fn func(ctx *context.ColumnContext) string) *IconColumnResolvable[T] {
+	util.SetFieldValue(&tcr.LabelStr, fn)
+	return tcr
+}
 
 func (tcr *IconColumnResolvable[T]) Sortable() *IconColumnResolvable[T] {
 	util.SetFieldValue(&tcr.SortableBool, true)
 	return tcr
 }
 
+func (tcr *IconColumnResolvable[T]) SortableFn(fn func(ctx *context.ColumnContext) bool) *IconColumnResolvable[T] {
+	util.SetFieldValue(&tcr.SortableBool, fn)
+	return tcr
+}
+
 func (tcr *IconColumnResolvable[T]) Searchable() *IconColumnResolvable[T] {
 	util.SetFieldValue(&tcr.SearchableBool, true)
+	return tcr
+}
+
+func (tcr *IconColumnResolvable[T]) SearchableFn(fn func(ctx *context.ColumnContext) bool) *IconColumnResolvable[T] {
+	util.SetFieldValue(&tcr.SearchableBool, fn)
 	return tcr
 }
 
@@ -74,8 +123,4 @@ func (tcr *IconColumnResolvable[T]) ApiSearchQuery(fn func(params map[string]str
 	return tcr
 }
 
-func (tcr *IconColumnResolvable[T]) Resolve(ctx *context.ColumnContext) column.IColumnConcrete[T] {
-	return bootstrap.MustResolveConcreteWithContext[*IconColumnResolvable[T], *IconColumnConcrete[T], *context.ColumnContext](
-		ctx, resolvers.IconColumnResolver, tcr,
-	)
-}
+// END GENERATED METHODS
