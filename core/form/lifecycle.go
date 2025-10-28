@@ -70,6 +70,8 @@ func NewFormLifecycleManager[T any](
 	// collect field hooks
 	f := NewFormTree[T](fields)
 
+	// associate the plain data
+
 	return &FormLifecycleManager[T]{
 		Form:              f,
 		FlatForm:          f.FlattenNodes(),

@@ -27,6 +27,8 @@ func (ft *FormRoot[T]) populateNode(node *FormNode[T], fields []field.IFormField
 		if path != "" {
 			fullPath += path + "+"
 		}
+
+		//f.ISetPrefixKey(fullPath)
 		childNode := &FormNode[T]{
 			Key:             f.GetKey(),
 			FullPath:        fullPath + f.GetKey(),
