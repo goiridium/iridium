@@ -1,8 +1,6 @@
 package driver
 
 import (
-	"net/url"
-
 	"github.com/iridiumgo/iridium/core/context"
 )
 
@@ -14,10 +12,10 @@ type IDriver[T any] interface {
 	GetModelId(model *T) (string, error)
 
 	// CRUD operations
-	Create(data url.Values) (*T, error)
-	Update(id string, data map[string]interface{}) (*T, error)
-	Delete(id string) error
-	BulkDelete(ids []string) error
+	Create(v *T) (*T, error)
+	Update(id string, new *T) (*T, error)
+	Delete(v *T) error
+	BulkDelete(vs []T) error
 
 	// Validation and schema
 	GetSchema() map[string]FieldDefinition
