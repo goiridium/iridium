@@ -7,7 +7,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/iridiumgo/iridium/core/form"
 	"gorm.io/gorm"
 
 	"github.com/iridiumgo/iridium/core/context"
@@ -201,18 +200,16 @@ func (d *GormDriver[T]) FindByIDRaw(id string) (map[string][]string, error) {
 	return value, nil
 }
 
-func (d *GormDriver[T]) Create(data url.Values) (*T, error) {
-	result, err := form.FormValuesToType[T](data)
-
-	err = d.db.Create(result).Error
+func (d *GormDriver[T]) Create(v *T) (*T, error) {
+	err := d.db.Create(v).Error
 	if err != nil {
 		return nil, err
 	}
 
-	return result, nil
+	return v, nil
 }
 
-func (d *GormDriver[T]) Update(id string, data map[string]interface{}) (*T, error) {
+func (d *GormDriver[T]) Update(id string, new *T) (*T, error) {
 	var result T
 
 	err := d.db.Where("id = ?", id).First(&result).Error
@@ -220,7 +217,7 @@ func (d *GormDriver[T]) Update(id string, data map[string]interface{}) (*T, erro
 		return nil, err
 	}
 
-	err = d.db.Model(&result).Updates(data).Error
+	err = d.db.Model(&result).Updates(new).Error
 	if err != nil {
 		return nil, err
 	}
@@ -228,9 +225,8 @@ func (d *GormDriver[T]) Update(id string, data map[string]interface{}) (*T, erro
 	return &result, nil
 }
 
-func (d *GormDriver[T]) Delete(id string) error {
-	var result T
-	return d.db.Where("id = ?", id).Delete(&result).Error
+func (d *GormDriver[T]) Delete(v *T) error {
+	return d.db.Delete(&v).Error
 }
 
 func (d *GormDriver[T]) BulkDelete(ids []string) error {
