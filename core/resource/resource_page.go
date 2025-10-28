@@ -12,6 +12,7 @@ import (
 	"github.com/iridiumgo/iridium/core/notification"
 	"github.com/iridiumgo/iridium/core/page/form"
 	"github.com/iridiumgo/iridium/core/page/table"
+	"github.com/iridiumgo/iridium/core/util"
 )
 
 func (r *BaseResource[T]) NewCreatePage() *form.FormPage[T] {
@@ -39,13 +40,13 @@ func (r *BaseResource[T]) NewCreatePage() *form.FormPage[T] {
 			}
 			notification.Notify(
 				ctx.Writer, &notification.Notification{
-					TitleStr:    "User Created",
+					TitleStr:    "Created Record",
 					TypeStr:     "success",
 					IconStr:     "AlarmCheck",
 					PositionStr: "bottom-right",
 				},
 			)
-			ctx.HXRedirect("/admin/users")
+			ctx.HXRedirect(ctx.GetPanelPath() + r.GetSlug())
 			return nil
 		},
 		func(ctx *context.FormSubmitContext[T]) (url.Values, error) {
@@ -103,11 +104,12 @@ func (r *BaseResource[T]) NewViewPage() *form.FormPage[T] {
 			return nil
 		},
 		func(ctx *context.FormSubmitContext[T]) (url.Values, error) {
-			data, err := r.driver.FindByIDRaw(ctx.Request.PathValue("id"))
-			if err != nil {
-				return url.Values{}, err
-			}
-			return data, err
+			//data, err := r.driver.FindByIDRaw(ctx.Request.PathValue("id"))
+			//if err != nil {
+			//	return url.Values{}, err
+			//}
+			data := util.StructToValues(ctx.Model)
+			return data, nil
 		},
 	)
 }
