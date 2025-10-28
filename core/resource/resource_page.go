@@ -24,16 +24,7 @@ func (r *BaseResource[T]) NewCreatePage() *form.FormPage[T] {
 			return r.GetSlug() + "/create", nil
 		},
 		func(ctx *context.FormSubmitContext[T], data url.Values) error {
-			converted := make(map[string]interface{})
-
-			for k, v := range data {
-				if len(v) == 1 {
-					converted[k] = v[0]
-				} else {
-					converted[k] = v
-				}
-			}
-			_, err := r.driver.Create(converted)
+			_, err := r.driver.Create(data)
 			if err != nil {
 				fmt.Println(err.Error())
 				return err
@@ -109,7 +100,7 @@ func (r *BaseResource[T]) NewViewPage() *form.FormPage[T] {
 			//if err != nil {
 			//	return url.Values{}, err
 			//}
-			data := form2.ParseTypeToValues[T](ctx.Model)
+			data := form2.ParseTypeToValues[T](*ctx.Model)
 			return data, nil
 		},
 	)

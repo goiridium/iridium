@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/iridiumgo/iridium/core/form"
 	"gorm.io/gorm"
 
 	"github.com/iridiumgo/iridium/core/context"
@@ -200,31 +201,15 @@ func (d *GormDriver[T]) FindByIDRaw(id string) (map[string][]string, error) {
 	return value, nil
 }
 
-func (d *GormDriver[T]) Create(data map[string]interface{}) (*T, error) {
-	var result T
+func (d *GormDriver[T]) Create(data url.Values) (*T, error) {
+	result, err := form.FormValuesToType[T](data)
 
-	// Use reflection to populate the struct
-	resultValue := reflect.ValueOf(&result).Elem()
-	for key, value := range data {
-		field := resultValue.FieldByName(key)
-		if field.IsValid() && field.CanSet() {
-			// Convert value to appropriate type
-			if field.Type() == reflect.TypeOf(value) {
-				field.Set(reflect.ValueOf(value))
-			} else {
-				// Handle type conversion if needed
-				convertedValue := reflect.ValueOf(value).Convert(field.Type())
-				field.Set(convertedValue)
-			}
-		}
-	}
-
-	err := d.db.Create(&result).Error
+	err = d.db.Create(result).Error
 	if err != nil {
 		return nil, err
 	}
 
-	return &result, nil
+	return result, nil
 }
 
 func (d *GormDriver[T]) Update(id string, data map[string]interface{}) (*T, error) {
