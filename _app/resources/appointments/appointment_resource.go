@@ -3,6 +3,7 @@ package appointments
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/_app/models"
@@ -89,14 +90,42 @@ func GetAppointmentTable() AppointmentTable {
 func GetAppointmentForm() AppointmentForm {
 	return *Form().
 		Schema(
-			FormInput("User.ID").
-				Live().
-				AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
-					var user models.User
-					database.DB.Find(&user, state[0])
-					ctx.Set("User.Name", user.Name)
-					return state, nil
+			FormSelect("User.ID").
+				Label("User").
+				OptionLabelFromValue(func(ctx *context.FieldContext[models.Appointment], value string) string {
+					return strings.ToUpper(value)
+				}).
+				SearchResultsUsing(func(ctx *context.FieldContext[models.Appointment], search string) (collections.IOrderedMap[string, string], error) {
+					var users []models.User
+					dbQuery := database.DB.Limit(50)
+
+					// Only filter by search if it's not empty
+					if strings.TrimSpace(search) != "" {
+						dbQuery = dbQuery.Where("name ILIKE ?", "%"+search+"%")
+					}
+
+					err := dbQuery.Find(&users).Error
+					if err != nil {
+						return nil, err
+					}
+
+					// Create the ordered map
+					results := collections.NewOrderedMap[string, string]()
+					for _, u := range users {
+						results.Set(fmt.Sprint(u.ID), u.Name)
+					}
+
+					return results, nil
 				}),
+			//FormInput("User.ID").
+			//	ModeDecimal().
+			//	Live().
+			//	AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
+			//		var user models.User
+			//		database.DB.Find(&user, state[0])
+			//		ctx.Set("User.Name", user.Name)
+			//		return state, nil
+			//	}),
 			FormInput("User.Name").DisabledFn(func(ctx *context.FieldContext[models.Appointment]) bool {
 				return ctx.Operation == "create" || ctx.Operation == "edit"
 			}),
