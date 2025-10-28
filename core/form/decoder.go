@@ -35,6 +35,9 @@ func ParseFormToGorilla(values url.Values) url.Values {
 func FormValuesToType[T any](values url.Values) (*T, error) {
 	decoder = form.NewDecoder()
 	decoder.RegisterCustomTypeFunc(func(vals []string) (interface{}, error) {
+		if vals[0] == "" {
+			return time.Time{}, nil
+		}
 		return time.Parse("2006-01-02", vals[0])
 	}, time.Time{})
 	var typ T
