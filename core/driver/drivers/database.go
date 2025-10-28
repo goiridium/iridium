@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/iridiumgo/iridium/core/collections"
 	"gorm.io/gorm"
 
 	"github.com/iridiumgo/iridium/core/context"
@@ -180,7 +181,7 @@ func (d *GormDriver[T]) FindByID(id string) (*T, error) {
 	//	return nil, err
 	// }
 	var result T
-	err := d.db.Where("id = ?", id).First(&result).Error
+	err := d.db.Where("id = ?", id).Preload("User").First(&result).Error
 	if err != nil {
 		return nil, err
 	}
@@ -238,23 +239,41 @@ func (d *GormDriver[T]) FieldQuery(selectRows []string, id string) (map[string]s
 	modelType := reflect.TypeOf(zero)
 	result := reflect.New(modelType).Interface()
 
-	// QueryFn the database for a single record by ID
-	dbResult := d.db.Select(selected).Where("id = ?", id).First(result)
+	relationships := d.GetRelationships(selectRows)
+	dbQuery := d.db.Select(selected).Where("id = ?", id)
+
+	// Preload each relationship
+	for rel := range relationships {
+		dbQuery = dbQuery.Preload(rel)
+	}
+
+	dbResult := dbQuery.First(result)
+	if dbResult.Error != nil {
+		return nil, dbResult.Error
+	}
 
 	if dbResult.Error != nil {
 		return nil, dbResult.Error
 	}
 
-	// Use reflection to get the values from the result
-	resultValue := reflect.ValueOf(result).Elem()
-
 	// Populate the form fields with the database values
 	data := make(map[string]string)
-	for _, field := range selected {
-		fieldValue := resultValue.FieldByName(field)
-		if fieldValue.IsValid() {
-			strValue := fmt.Sprintf("%v", fieldValue.Interface())
-			data[field] = strValue
+	for _, field := range selectRows {
+		parts := strings.Split(field, ".")
+		value := reflect.ValueOf(result).Elem()
+
+		for _, part := range parts {
+			if value.Kind() == reflect.Ptr {
+				value = value.Elem()
+			}
+			value = value.FieldByName(part)
+			if !value.IsValid() {
+				break
+			}
+		}
+
+		if value.IsValid() {
+			data[field] = fmt.Sprintf("%v", value.Interface())
 		}
 	}
 	return data, nil
@@ -335,6 +354,16 @@ func (d *GormDriver[T]) getRawColumns(columns []driver.IDriverColumn[T]) ([]stri
 type QueryResult[T any] struct {
 	Models []T
 	Count  int64
+}
+
+func (d *GormDriver[T]) GetRelationships(columns []string) collections.Set[string] {
+	relations := collections.SetOf[string]()
+	for _, c := range columns {
+		if strings.Contains(".", c) {
+			relations.Add(strings.Split(c, ".")[0])
+		}
+	}
+	return relations
 }
 
 func (d *GormDriver[T]) QueryBuilder(columns []driver.IDriverColumn[T], filterMap []driver.IDriverFilter[T], ctx *context.ColumnContext) (*QueryResult[T], error) {

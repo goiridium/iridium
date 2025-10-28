@@ -89,7 +89,17 @@ func GetAppointmentTable() AppointmentTable {
 func GetAppointmentForm() AppointmentForm {
 	return *Form().
 		Schema(
-
+			FormInput("User.ID").
+				Live().
+				AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
+					var user models.User
+					database.DB.Find(&user, state[0])
+					ctx.Set("User.Name", user.Name)
+					return state, nil
+				}),
+			FormInput("User.Name").DisabledFn(func(ctx *context.FieldContext[models.Appointment]) bool {
+				return ctx.Operation == "create" || ctx.Operation == "edit"
+			}),
 			FormTextArea("Description"),
 			FormGrid("dates").Schema(
 				FormDateTime("StartTime").Label("Start Time"),
