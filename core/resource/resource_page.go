@@ -81,10 +81,7 @@ func (r *BaseResource[T]) NewEditPage() *form.FormPage[T] {
 			return nil
 		},
 		func(ctx *context.FormSubmitContext[T]) (url.Values, error) {
-			data, err := r.driver.FindByIDRaw(ctx.Request.PathValue("id"))
-			if err != nil {
-				return url.Values{}, err
-			}
+			data := form2.ParseTypeToValues[T](*ctx.Model)
 			return data, nil
 		},
 	)

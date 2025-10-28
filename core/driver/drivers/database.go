@@ -210,9 +210,9 @@ func (d *GormDriver[T]) Create(v *T) (*T, error) {
 }
 
 func (d *GormDriver[T]) Update(new *T) (*T, error) {
-	var result T
 	d.db.Save(new)
-	return &result, nil
+	logger.Debug("Debugging and updating %v", new)
+	return new, nil
 }
 
 func (d *GormDriver[T]) Delete(v *T) error {
