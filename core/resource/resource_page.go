@@ -24,7 +24,8 @@ func (r *BaseResource[T]) NewCreatePage() *form.FormPage[T] {
 			return r.GetSlug() + "/create", nil
 		},
 		func(ctx *context.FormSubmitContext[T], data url.Values) error {
-			_, err := r.driver.Create(data)
+			tp, err := form2.FormValuesToType[T](data)
+			_, err = r.driver.Create(tp)
 			if err != nil {
 				fmt.Println(err.Error())
 				return err
@@ -62,7 +63,21 @@ func (r *BaseResource[T]) NewEditPage() *form.FormPage[T] {
 			return r.GetSlug() + "/" + id + "/edit", nil
 		},
 		func(ctx *context.FormSubmitContext[T], data url.Values) error {
-			fmt.Println(data)
+			tp, err := form2.FormValuesToType[T](data)
+			_, err = r.driver.Update(tp)
+			if err != nil {
+				fmt.Println(err.Error())
+				return err
+			}
+			notification.Notify(
+				ctx.Writer, &notification.Notification{
+					TitleStr:    "Updated Record",
+					TypeStr:     "success",
+					IconStr:     "AlarmCheck",
+					PositionStr: "bottom-right",
+				},
+			)
+			ctx.HXRedirect(ctx.GetPanelPath() + r.GetSlug())
 			return nil
 		},
 		func(ctx *context.FormSubmitContext[T]) (url.Values, error) {

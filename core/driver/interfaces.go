@@ -13,7 +13,7 @@ type IDriver[T any] interface {
 
 	// CRUD operations
 	Create(v *T) (*T, error)
-	Update(id string, new *T) (*T, error)
+	Update(new *T) (*T, error)
 	Delete(v *T) error
 	BulkDelete(vs []T) error
 

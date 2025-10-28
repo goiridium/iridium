@@ -209,19 +209,9 @@ func (d *GormDriver[T]) Create(v *T) (*T, error) {
 	return v, nil
 }
 
-func (d *GormDriver[T]) Update(id string, new *T) (*T, error) {
+func (d *GormDriver[T]) Update(new *T) (*T, error) {
 	var result T
-
-	err := d.db.Where("id = ?", id).First(&result).Error
-	if err != nil {
-		return nil, err
-	}
-
-	err = d.db.Model(&result).Updates(new).Error
-	if err != nil {
-		return nil, err
-	}
-
+	d.db.Save(new)
 	return &result, nil
 }
 
@@ -229,9 +219,9 @@ func (d *GormDriver[T]) Delete(v *T) error {
 	return d.db.Delete(&v).Error
 }
 
-func (d *GormDriver[T]) BulkDelete(ids []string) error {
-	var result T
-	return d.db.Where("id IN ?", ids).Delete(&result).Error
+func (d *GormDriver[T]) BulkDelete(vs []T) error {
+	d.db.Delete(&vs)
+	return nil
 }
 
 func (d *GormDriver[T]) FieldQuery(selectRows []string, id string) (map[string]string, error) {
