@@ -48,8 +48,6 @@ func (r *BaseResource[T]) NewCreatePage() *form.FormPage[T] {
 }
 
 func (r *BaseResource[T]) NewEditPage() *form.FormPage[T] {
-	// TODO - Need the live routes etc to respect the {id} to make sure that is in the field request!
-
 	return r.NewResourceFormPage(
 		"{id}/edit",
 		enum.FormOperationEdit,
@@ -63,6 +61,8 @@ func (r *BaseResource[T]) NewEditPage() *form.FormPage[T] {
 			return r.GetSlug() + "/" + id + "/edit", nil
 		},
 		func(ctx *context.FormSubmitContext[T], data url.Values) error {
+			// Need to include the ID as part of the struct so you can call Save correctly...
+			data["ID"] = []string{ctx.Request.PathValue("id")}
 			tp, err := form2.FormValuesToType[T](data)
 			_, err = r.driver.Update(tp)
 			if err != nil {
@@ -77,7 +77,6 @@ func (r *BaseResource[T]) NewEditPage() *form.FormPage[T] {
 					PositionStr: "bottom-right",
 				},
 			)
-			ctx.HXRedirect(ctx.GetPanelPath() + r.GetSlug())
 			return nil
 		},
 		func(ctx *context.FormSubmitContext[T]) (url.Values, error) {
