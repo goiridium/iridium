@@ -6,6 +6,7 @@ import (
 
 type BaseFieldConcrete struct {
 	NameStr              string
+	FormPathNameStr      string
 	InlineBool           bool
 	RequiredBool         bool
 	ValueArr             []string

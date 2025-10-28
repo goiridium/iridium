@@ -11,6 +11,7 @@ import (
 
 type BaseFieldResolvable[T any] struct {
 	Name                 string
+	FormPathNameStr      string
 	RequiredBool         util.Resolvable[*context.FieldContext[T], bool]
 	LabelStr             util.Resolvable[*context.FieldContext[T], string]
 	InlineBool           util.Resolvable[*context.FieldContext[T], bool]
@@ -26,6 +27,7 @@ type BaseFieldResolvable[T any] struct {
 func NewBaseFieldResolvable[T any](name string) *BaseFieldResolvable[T] {
 	return &BaseFieldResolvable[T]{
 		Name:                 name,
+		FormPathNameStr:      name,
 		LabelStr:             util.Resolvable[*context.FieldContext[T], string]{StaticValue: name, IsStatic: true},
 		ColumnSpanMap:        util.Resolvable[*context.FieldContext[T], map[string]int]{StaticValue: map[string]int{}, IsStatic: true},
 		DefaultValueArr:      util.Resolvable[*context.FieldContext[T], []string]{StaticValue: []string{}, IsStatic: true},
@@ -47,6 +49,7 @@ func (bf *BaseFieldResolvable[T]) IGetDefaultValue() []string {
 func (bf *BaseFieldResolvable[T]) Copy() *BaseFieldResolvable[T] {
 	return &BaseFieldResolvable[T]{
 		Name:                 bf.Name,
+		FormPathNameStr:      bf.FormPathNameStr,
 		RequiredBool:         bf.RequiredBool,
 		LabelStr:             bf.LabelStr,
 		ColumnSpanMap:        bf.ColumnSpanMap,
@@ -61,7 +64,7 @@ func (bf *BaseFieldResolvable[T]) Copy() *BaseFieldResolvable[T] {
 }
 
 func (r *BaseFieldResolvable[T]) ISetPrefixKey(prefix string) {
-	r.Name = prefix + "+" + r.Name
+	r.FormPathNameStr = prefix + "+" + r.Name
 }
 
 func (ir *BaseFieldResolvable[T]) GetActions() []traits.Action[T] {
