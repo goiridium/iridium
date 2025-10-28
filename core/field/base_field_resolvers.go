@@ -23,6 +23,8 @@ func RegisterBaseFieldResolver[T any]() {
 		resolvers.BaseFieldResolver,
 		func(ctx *iridiumContext.FieldContext[T], bf *BaseFieldResolvable[T]) (*BaseFieldConcrete, error) {
 			currentValue, ok := ctx.Data[bf.GetKey()]
+			logger.Debug("Key: ", bf.GetKey())
+			logger.Debug("Current Value: ", currentValue)
 			if !ok || currentValue == nil {
 				currentValue = bf.DefaultValueArr.Get(ctx)
 				ok = true
@@ -36,6 +38,7 @@ func RegisterBaseFieldResolver[T any]() {
 
 			bcf := &BaseFieldConcrete{
 				NameStr:              bf.Name,
+				FormPathNameStr:      bf.FormPathNameStr,
 				RequiredBool:         bf.RequiredBool.Get(ctx),
 				ValidationMessageStr: "",
 				FailedValidationBool: false,

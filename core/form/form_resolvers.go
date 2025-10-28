@@ -86,9 +86,9 @@ func RegisterFormResolver[T any]() {
 			if err != nil {
 				return &FormConcrete{}, err
 			}
-			changedFieldName := ctx.Request.Header.Get("HX-Trigger-Name")
+			changedFieldName := ctx.Request.Header.Get("HX-Trigger")
 			if changedFieldName == "" {
-				return &FormConcrete{}, fmt.Errorf("missing HX-Trigger-Name header")
+				return &FormConcrete{}, fmt.Errorf("missing HX-Trigger header")
 			}
 
 			lifecycleManager := NewFormLifecycleManager(

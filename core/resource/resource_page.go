@@ -85,6 +85,7 @@ func (r *BaseResource[T]) NewEditPage() *form.FormPage[T] {
 }
 
 func (r *BaseResource[T]) NewViewPage() *form.FormPage[T] {
+	logger.Debug("Creating View Page for resource %s", r.GetName())
 	return r.NewResourceFormPage(
 		"{id}/view",
 		enum.FormOperationView,

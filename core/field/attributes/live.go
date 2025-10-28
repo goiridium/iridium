@@ -27,6 +27,7 @@ func GenerateLiveFieldAttributes[T any](field *field.BaseFormFieldResolvable[T],
 		if err != nil {
 			logger.Error("Error generating form route: %s", err.Error())
 		}
+		logger.Debug("Path: ", path)
 		url := panelStr + path + "/form/live"
 
 		att = util.MergeMaps(att, attributes.LiveFieldAttributes(url, field.DebounceStr.Get(ctx)))

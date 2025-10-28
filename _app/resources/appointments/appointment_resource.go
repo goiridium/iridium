@@ -86,19 +86,20 @@ func GetAppointmentTable() AppointmentTable {
 func GetAppointmentForm() AppointmentForm {
 	return *Form().
 		Schema(
-			FormInput("Title").
-				Live().
-				Rules(
-					RuleRequired(),
-				).
-				AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
-					ctx.Set("Description", "Title updated to: "+state[0])
-					return state, nil
-				}),
+
 			FormTextArea("Description"),
 			FormGrid("dates").Schema(
 				FormDateTime("StartTime").Label("Start Time"),
 				FormDateTime("EndTime").Label("End Time"),
+				FormInput("Title").
+					Live().
+					Rules(
+						RuleRequired(),
+					).
+					AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
+						ctx.Set("Description", "Title updated to: "+state[0])
+						return state, nil
+					}),
 			),
 			FormTabs("options").
 				Tabs(
