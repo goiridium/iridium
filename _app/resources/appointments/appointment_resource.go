@@ -29,7 +29,10 @@ func GetAppointmentResource() AppointmentResource {
 			Icon(icons.CalendarClock).
 			Title("Appointments").
 			Description("Your appointments"),
-		r.NewViewPage(),
+		r.NewViewPage().
+			Title("User").
+			HeaderWidgets().
+			HeaderActions(),
 		r.NewCreatePage().
 			Icon(icons.Pencil).
 			Title("Create Appointment").
@@ -97,7 +100,10 @@ func GetAppointmentForm() AppointmentForm {
 						RuleRequired(),
 					).
 					AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
-						ctx.Set("Description", "Title updated to: "+state[0])
+						if len(state) == 0 {
+							return state, nil
+						}
+						ctx.Set("../Description", "Title updated to: "+state[0])
 						return state, nil
 					}),
 			),

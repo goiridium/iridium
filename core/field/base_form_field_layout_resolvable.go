@@ -1,6 +1,8 @@
 package field
 
 import (
+	"net/http"
+
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/context"
@@ -29,6 +31,12 @@ func (brfl *BaseFormFieldLayoutResolvable[T]) Resolve(ctx *context.FieldContext[
 	return bootstrap.MustResolveConcreteWithContext[*BaseFormFieldLayoutResolvable[T], *BaseFormFieldLayoutConcrete, *context.FieldContext[T]](
 		ctx, resolvers.BaseFormFieldLayoutResolver, brfl,
 	)
+}
+
+func (bf *BaseFormFieldLayoutResolvable[T]) ISetFormRoute(fn func(r *http.Request) (string, error)) {
+	for _, field := range bf.SchemaArr {
+		field.ISetFormRoute(fn)
+	}
 }
 
 func (brfl *BaseFormFieldLayoutResolvable[T]) Copy() *BaseFormFieldLayoutResolvable[T] {

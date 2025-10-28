@@ -78,3 +78,7 @@ func (rg *BaseFieldResolvable[T]) GetAfterStateHydrated() func(state []string, c
 func (rg *BaseFieldResolvable[T]) GetAfterStateUpdated() func(state []string, ctx *context.FieldContext[T]) ([]string, error) {
 	return rg.AfterStateUpdatedFn
 }
+
+func (rg *BaseFieldResolvable[T]) GetFormPathNameStr() string {
+	return rg.FormPathNameStr
+}

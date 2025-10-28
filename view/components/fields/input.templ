@@ -73,7 +73,7 @@ templ inputField(i *Input) {
 		<input
 			type={ i.TypeStr }
 			inputmode={ i.ModeStr }
-			name={ i.NameStr }
+			name={ i.FormPathNameStr }
 			id={ i.FormPathNameStr }
 			value={ i.GetSingleValue() }
 			if i.ModeStr == "numeric" {
