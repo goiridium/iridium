@@ -8,11 +8,11 @@ import (
 
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/enum"
+	form2 "github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/notification"
 	"github.com/iridiumgo/iridium/core/page/form"
 	"github.com/iridiumgo/iridium/core/page/table"
-	"github.com/iridiumgo/iridium/core/util"
 )
 
 func (r *BaseResource[T]) NewCreatePage() *form.FormPage[T] {
@@ -109,7 +109,7 @@ func (r *BaseResource[T]) NewViewPage() *form.FormPage[T] {
 			//if err != nil {
 			//	return url.Values{}, err
 			//}
-			data := util.StructToValues(ctx.Model)
+			data := form2.ParseTypeToValues[T](ctx.Model)
 			return data, nil
 		},
 	)
