@@ -344,3 +344,27 @@ func setNestedMapValue(data map[string]interface{}, path string, value string) {
 	// Set the final value
 	current[parts[len(parts)-1]] = value
 }
+
+func StructToValues(v any) url.Values {
+	values := url.Values{}
+	val := reflect.ValueOf(v)
+	if val.Kind() == reflect.Ptr {
+		val = val.Elem()
+	}
+	typ := val.Type()
+
+	for i := 0; i < val.NumField(); i++ {
+		field := typ.Field(i)
+		fieldValue := val.Field(i)
+		if !fieldValue.CanInterface() {
+			continue
+		}
+
+		key := field.Tag.Get("gorm")
+		if key == "" {
+			key = field.Name
+		}
+		values.Add(key, fmt.Sprintf("%v", fieldValue.Interface()))
+	}
+	return values
+}
