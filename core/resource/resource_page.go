@@ -24,6 +24,7 @@ func (r *BaseResource[T]) NewCreatePage() *form.FormPage[T] {
 			return r.GetSlug() + "/create", nil
 		},
 		func(ctx *context.FormSubmitContext[T], data url.Values) error {
+			data = form2.ParseFormToGorilla(data)
 			tp, err := form2.FormValuesToType[T](data)
 			_, err = r.driver.Create(tp)
 			if err != nil {
@@ -63,6 +64,7 @@ func (r *BaseResource[T]) NewEditPage() *form.FormPage[T] {
 		func(ctx *context.FormSubmitContext[T], data url.Values) error {
 			// Need to include the ID as part of the struct so you can call Save correctly...
 			data["ID"] = []string{ctx.Request.PathValue("id")}
+			data = form2.ParseFormToGorilla(data)
 			tp, err := form2.FormValuesToType[T](data)
 			_, err = r.driver.Update(tp)
 			if err != nil {
