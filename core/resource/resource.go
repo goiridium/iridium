@@ -126,6 +126,7 @@ func (r *BaseResource[T]) Pages(pages ...panel.IPanelPageResolvable) *BaseResour
 func (r *BaseResource[T]) NewResourceFormPage(name string, operation enum.FormOperation, slug string, resolveSlug func(r *http.Request) (string, error), action func(ctx *context.FormSubmitContext[T], data url.Values) error, dataCallback func(ctx *context.FormSubmitContext[T]) (url.Values, error)) *form2.FormPage[T] {
 	formCopy := r.form.Copy()
 	for _, f := range formCopy.FieldsArr {
+		logger.Debug("Setting route resolution for field %s", f.GetKey())
 		f.ISetFormRoute(resolveSlug)
 	}
 

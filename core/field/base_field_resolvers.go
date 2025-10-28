@@ -22,9 +22,14 @@ func RegisterBaseFieldResolver[T any]() {
 	bootstrap.RegisterContextResolver[*BaseFieldResolvable[T], *BaseFieldConcrete, *iridiumContext.FieldContext[T]](
 		resolvers.BaseFieldResolver,
 		func(ctx *iridiumContext.FieldContext[T], bf *BaseFieldResolvable[T]) (*BaseFieldConcrete, error) {
+			// Either check the value provided by the model
 			currentValue, ok := ctx.Data[bf.GetKey()]
-			logger.Debug("Key: ", bf.GetKey())
-			logger.Debug("Current Value: ", currentValue)
+
+			// Or check the form path to get it from the request.
+			if currentValue == nil {
+				currentValue, ok = ctx.Data[bf.GetFormPathNameStr()]
+			}
+
 			if !ok || currentValue == nil {
 				currentValue = bf.DefaultValueArr.Get(ctx)
 				ok = true
