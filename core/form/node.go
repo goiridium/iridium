@@ -59,7 +59,7 @@ func (fn *FormNode[T]) navigateTree(path string) (*FormNode[T], bool) {
 				continue
 			}
 			node = node.ParentNode
-		case ".", "":
+		case "":
 			continue
 		default:
 			child, exists := node.SubFields.Get(cmd)
