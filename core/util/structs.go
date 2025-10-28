@@ -361,9 +361,8 @@ func StructToValues(v any) url.Values {
 		}
 
 		key := field.Tag.Get("gorm")
-		if key == "" {
-			key = field.Name
-		}
+		key = field.Name
+
 		values.Add(key, fmt.Sprintf("%v", fieldValue.Interface()))
 	}
 	return values
