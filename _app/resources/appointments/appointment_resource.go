@@ -71,6 +71,7 @@ func GetAppointmentTable() AppointmentTable {
 					return config.BadgeDefault
 				}),
 		).Filters(
+		TextFilter("title"),
 		filter.NewTabFilterConcrete[models.Appointment]("status").
 			GormQuery(func(query *gorm.DB, ctx context.FilterQueryContext) {
 				query.Where("status = ?", ctx.Value)

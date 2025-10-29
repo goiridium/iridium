@@ -53,7 +53,13 @@ live/tailwind:
 
 # run esbuild to generate the index.js bundle in watch mode.
 live/esbuild:
-	npx --yes esbuild ./scripts/iridium.js --platform=node --bundle --outdir=./static/assets/js --minify --watch
+	npx --yes esbuild ./scripts/iridium.js \
+		--bundle --minify --platform=node \
+		--outdir=./static/assets/js --watch
+
+	# Compress after build
+	brotli -kf ./static/assets/js/iridium.js
+
 
 # watch for any js or css change in the assets/ folder, then reload the browser via templ proxy.
 live/sync_assets: wait-for-server
