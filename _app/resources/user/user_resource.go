@@ -1,4 +1,4 @@
-//go:generate go run github.com/iridiumgo/iridium/cmd/generate/resource -type=User -source=app/models/user.go
+//go:generate go run github.com/iridiumgo/iridium/cmd/alias -group=resource -type=User -source=./_app/models/user.go
 package user
 
 import (
@@ -249,7 +249,7 @@ func userResourceForm() *UserForm {
 		"hi", "hi",
 	)
 
-	return Form().
+	return Form("users").
 		FixedColumn(4).
 		Schema(
 			FormFileUpload("hello").Multiple().ColumnSpanFixed(2),
