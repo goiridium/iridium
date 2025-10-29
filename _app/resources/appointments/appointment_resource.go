@@ -102,7 +102,7 @@ func GetAppointmentForm() AppointmentForm {
 
 					// Only filter by search if it's not empty
 					if strings.TrimSpace(search) != "" {
-						dbQuery = dbQuery.Where("name ILIKE ?", "%"+search+"%")
+						dbQuery = dbQuery.Where("name LIKE ?", "%"+search+"%")
 					}
 
 					err := dbQuery.Find(&users).Error
