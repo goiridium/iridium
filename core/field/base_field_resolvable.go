@@ -18,6 +18,7 @@ type BaseFieldResolvable[T any] struct {
 	ColumnSpanMap        util.Resolvable[*context.FieldContext[T], map[string]int]
 	DefaultValueArr      util.Resolvable[*context.FieldContext[T], []string]
 	DisabledBool         util.Resolvable[*context.FieldContext[T], bool]
+	ReadOnlyBool         util.Resolvable[*context.FieldContext[T], bool]
 	ValidationRulesFn    []rules.ValidationCallback[T]
 	AttributesMap        util.Resolvable[*context.FieldContext[T], templ.Attributes]
 	AfterStateHydratedFn func(state []string, ctx *context.FieldContext[T]) ([]string, error)
@@ -55,6 +56,7 @@ func (bf *BaseFieldResolvable[T]) Copy() *BaseFieldResolvable[T] {
 		ColumnSpanMap:        bf.ColumnSpanMap,
 		DefaultValueArr:      bf.DefaultValueArr,
 		DisabledBool:         bf.DisabledBool,
+		ReadOnlyBool:         bf.ReadOnlyBool,
 		ValidationRulesFn:    bf.ValidationRulesFn,
 		AttributesMap:        bf.AttributesMap,
 		AfterStateHydratedFn: bf.AfterStateHydratedFn,

@@ -16,6 +16,7 @@ type BaseFieldConcrete struct {
 	ColumnSpanMap        map[string]int
 	DefaultValueArr      []string
 	DisabledBool         bool
+	ReadOnlyBool         bool
 	AttributesMap        templ.Attributes
 }
 

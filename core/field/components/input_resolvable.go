@@ -247,7 +247,8 @@ func (r *InputResolvable[T]) DefaultValueFn(value func(ctx *context.FieldContext
 	return r
 }
 
-// Disabled allows you to disable your field. Warning: this is front-end validation only. Please include a Prohibited rule in your Rules() function to prevent the field from being submitted.
+// Disabled allows you to disable your field. When a field is disabled, users can not interact with it and it will not be submitted with the form.
+// If you want to disable users from interacting with a field but still include it as part of the form submission, use the ReadOnly method instead.
 func (r *InputResolvable[T]) Disabled() *InputResolvable[T] {
 	util.SetFieldValue(&r.DisabledBool, true)
 	return r
@@ -256,6 +257,19 @@ func (r *InputResolvable[T]) Disabled() *InputResolvable[T] {
 // DisabledFn is a callback wrapper for Disabled
 func (r *InputResolvable[T]) DisabledFn(value func(ctx *context.FieldContext[T]) bool) *InputResolvable[T] {
 	util.SetFieldValue(&r.DisabledBool, value)
+	return r
+}
+
+// ReadOnly allows you to make your field read only. When a field is read only, users can not interact with it but it will be submitted with the form.
+// If you want to disable a field and not include it apart of the form submission, use the Disabled method instead.
+func (r *InputResolvable[T]) ReadOnly() *InputResolvable[T] {
+	util.SetFieldValue(&r.ReadOnlyBool, true)
+	return r
+}
+
+// ReadOnlyFn is a callback wrapper for ReadOnly
+func (r *InputResolvable[T]) ReadOnlyFn(value func(ctx *context.FieldContext[T]) bool) *InputResolvable[T] {
+	util.SetFieldValue(&r.ReadOnlyBool, value)
 	return r
 }
 

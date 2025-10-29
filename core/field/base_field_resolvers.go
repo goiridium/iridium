@@ -52,6 +52,7 @@ func RegisterBaseFieldResolver[T any]() {
 				ColumnSpanMap:        bf.ColumnSpanMap.Get(ctx),
 				DefaultValueArr:      bf.DefaultValueArr.Get(ctx),
 				DisabledBool:         disabled,
+				ReadOnlyBool:         bf.ReadOnlyBool.Get(ctx),
 				AttributesMap:        bf.AttributesMap.Get(ctx),
 				InlineBool:           bf.InlineBool.Get(ctx),
 			}
