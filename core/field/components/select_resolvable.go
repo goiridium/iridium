@@ -18,6 +18,7 @@ import (
 
 type SelectResolvable[T any] struct {
 	*field.BaseFormFieldResolvable[T]
+	Number                       int
 	OptionsArr                   util.Resolvable[*context.FieldContext[T], collections.IOrderedMap[string, string]]
 	NativeBool                   util.Resolvable[*context.FieldContext[T], bool]
 	SearchResultsCallback        func(ctx *context.FieldContext[T], search string) (collections.IOrderedMap[string, string], error)
@@ -29,6 +30,7 @@ func NewSelectResolvable[T any](name string) *SelectResolvable[T] {
 	return &SelectResolvable[T]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
 		typeConst:               config.SelectTypeStatic,
+		Number:                  0,
 	}
 }
 
@@ -71,6 +73,7 @@ func (s *SelectResolvable[T]) SearchResultsUsing(fn func(ctx *context.FieldConte
 		"search/"+s.Name,
 		func(route string, mux wrapper.IMux) {
 			s.ActionRouting.SlugStr = route
+			logger.Warn("Inside action register %d", s.Number)
 			logger.Debug("About to register with route %s", route)
 			bootstrap.RegisterAction[*SelectResolvable[T], *context.FieldContext[T]](
 				route,
@@ -120,7 +123,9 @@ func (s *SelectResolvable[T]) Resolve(ctx *context.FieldContext[T]) field.IFormF
 }
 
 func (i *SelectResolvable[T]) Copy() field.IFormFieldResolvable[T] {
+	logger.Debug("Copying select %d", i.Number)
 	copied := &SelectResolvable[T]{
+		Number:                       i.Number + 1,
 		BaseFormFieldResolvable:      i.BaseFormFieldResolvable.Copy(),
 		OptionsArr:                   i.OptionsArr,
 		NativeBool:                   i.NativeBool,
@@ -128,14 +133,15 @@ func (i *SelectResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 		SearchResultsCallback:        i.SearchResultsCallback,
 		OptionLabelFromValueCallback: i.OptionLabelFromValueCallback,
 	}
-	copied.reregisterActions()
-	return copied
+	return copied.reregisterActions()
 }
 
-func (s *SelectResolvable[T]) reregisterActions() {
+func (s *SelectResolvable[T]) reregisterActions() *SelectResolvable[T] {
 	if s.SearchResultsCallback != nil {
-		s.SearchResultsUsing(s.SearchResultsCallback)
+		logger.Debug("Reregistering search results action. Current number is %d", s.Number)
+		return s.SearchResultsUsing(s.SearchResultsCallback)
 	}
+	return s
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY

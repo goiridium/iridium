@@ -27,7 +27,8 @@ func NewBaseFormFieldResolvable[T any](name string) *BaseFormFieldResolvable[T] 
 		FormRouteFn: func(r *http.Request) (string, error) {
 			return "", errors.New("form route callback not implemented")
 		},
-		Actionable: traits.NewActionable(),
+		Actionable:    traits.NewActionable(),
+		ActionRouting: *actions.NewActionRouting[*context.FieldContext[T]](name),
 	}
 }
 
