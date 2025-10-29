@@ -117,7 +117,7 @@ func (fd *FormDefinition[T]) Copy() *FormDefinition[T] {
 	// Todo - implement copy
 	return &FormDefinition[T]{
 		NameStr:          fd.NameStr,
-		Actionable:       fd.Actionable,
+		Actionable:       fd.Actionable.DeepCopy(),
 		FieldsArr:        fields,
 		FormHooksArr:     fd.FormHooksArr,
 		GridColumnsMap:   fd.GridColumnsMap,

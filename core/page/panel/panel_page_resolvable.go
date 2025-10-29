@@ -46,7 +46,7 @@ func NewPanelPageResolvable(name string, slug string) *PanelPageResolvable {
 		Navigable: page.Navigable{
 			NavName:         name,
 			NavSlug:         slug,
-			NavGroupVisible: true,
+			NavGroupVisible: false,
 		},
 	}
 }

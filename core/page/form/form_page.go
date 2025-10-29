@@ -24,6 +24,16 @@ type FormPage[T any] struct {
 	Form form.FormResolvable[T]
 }
 
+func NewFormPage[T any](name string, slug string, form form.FormResolvable[T]) *FormPage[T] {
+	fp := &FormPage[T]{
+		PanelPageResolvable: *page2.NewPanelPageResolvable(name, slug),
+		Form:                form,
+	}
+	// Attach form's actions to page's actionable to get the appropriate prefix.
+	fp.PanelPageResolvable.Carrier.PrefixedSubActionable(name, form.FormDefinition.Actionable)
+	return fp
+}
+
 func (fp *FormPage[T]) HeaderWidgets(widgets ...widget.IWidgetResolvable) *FormPage[T] {
 	fp.HeaderWidgetsArr = widgets
 	return fp
@@ -38,19 +48,6 @@ func (fp *FormPage[T]) HeaderActions(actions ...actions.IActionResolvable[*iridi
 	return fp
 }
 
-// // TODO - These actions should be resolved a different way. Via bootstrap probably!
-// func (fp *FormPage[T]) ResolveActions(w http.ResponseWriter, r *http.Request) []action.IActionConcrete {
-//	var actions []action.IActionConcrete
-//	for _, a := range fp.ActionsArr {
-//		actions = append(actions, a.Resolve(w, r))
-//	}
-//	return actions
-// }
-
-// func (fp *FormPage[T]) Resolve(ctx iridiumContext.Context) []templ.Component {
-//
-// }
-
 func (fp *FormPage[T]) GetHeaderActions() []actions.IActionResolvable[*iridiumContext.PanelPageContext] {
 	return fp.HeaderActionsArr
 }
@@ -58,6 +55,8 @@ func (fp *FormPage[T]) GetHeaderActions() []actions.IActionResolvable[*iridiumCo
 func (fp *FormPage[T]) RegisterRoutes(mux wrapper.IMux) {
 	// action2.RegisterActionRoutes(mux, fp.HeaderActionsArr)
 	networkForm.RegisterRoutes[T](&fp.Form, mux)
+	// Register any stored actions
+	//fp.Carrier.Execute(mux)
 	mux.HandleFunc(
 		fp.Slug, func(w http.ResponseWriter, r *http.Request) {
 			comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*FormPage[T], *FormPageInstance, *iridiumContext.PanelPageContext](

@@ -76,3 +76,29 @@ func (c *Actionable) Execute(mux wrapper.IMux) {
 		a.actionRegisterMethods(route, mux)
 	}
 }
+
+// Deepcopy creates a copy of the Actionable struct
+// We need this to allow routes to navigate through our registration process in different ways
+// For example, an action on a view page should be re-registered on the edit and create pages.
+func (c *Actionable) DeepCopy() *Actionable {
+	if c == nil {
+		return nil
+	}
+
+	copyA := &Actionable{
+		actions: make([]action, len(c.actions)),
+	}
+
+	for i, a := range c.actions {
+		// Deep copy routeSegments slice
+		segmentsCopy := make([]string, len(a.routeSegments))
+		copy(segmentsCopy, a.routeSegments)
+
+		copyA.actions[i] = action{
+			routeSegments:         segmentsCopy,
+			actionRegisterMethods: a.actionRegisterMethods, // functions are immutable references
+		}
+	}
+
+	return copyA
+}

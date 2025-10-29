@@ -71,6 +71,7 @@ func (s *SelectResolvable[T]) SearchResultsUsing(fn func(ctx *context.FieldConte
 		"search/"+s.Name,
 		func(route string, mux wrapper.IMux) {
 			s.ActionRouting.SlugStr = route
+			logger.Debug("About to register with route %s", route)
 			bootstrap.RegisterAction[*SelectResolvable[T], *context.FieldContext[T]](
 				route,
 				func(ctx *context.FieldContext[T]) {
@@ -102,7 +103,6 @@ func (s *SelectResolvable[T]) OptionLabelFromValue(fn func(ctx *context.FieldCon
 	return s
 }
 
-// Inherited Setters
 func (s *SelectResolvable[T]) SearchDebounce(debounce string) *SelectResolvable[T] {
 	util.SetFieldValue(&s.DebounceStr, debounce)
 	return s
@@ -112,8 +112,6 @@ func (s *SelectResolvable[T]) SearchDebounceFn(fn func(ctx *context.FieldContext
 	util.SetFieldValue(&s.DebounceStr, fn)
 	return s
 }
-
-// Other
 
 func (s *SelectResolvable[T]) Resolve(ctx *context.FieldContext[T]) field.IFormField {
 	return bootstrap.MustResolveConcreteWithContext[*SelectResolvable[T], *SelectConcrete, *context.FieldContext[T]](
