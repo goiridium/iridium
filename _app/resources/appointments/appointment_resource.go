@@ -131,9 +131,10 @@ func GetAppointmentForm() AppointmentForm {
 			//	ModeDecimal().
 			//	Live().
 
-			FormInput("User.Name").DisabledFn(func(ctx *context.FieldContext[models.Appointment]) bool {
-				return ctx.Operation == "create" || ctx.Operation == "edit"
-			}),
+			FormInput("User.Name").
+				ReadOnlyFn(func(ctx *context.FieldContext[models.Appointment]) bool {
+					return ctx.Operation == "create" || ctx.Operation == "edit"
+				}),
 			FormTextArea("Description"),
 			FormGrid("dates").Schema(
 				FormDateTime("StartTime").Label("Start Time").ColumnSpanFixed(1),

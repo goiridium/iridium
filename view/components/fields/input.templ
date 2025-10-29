@@ -87,6 +87,7 @@ templ inputField(i *Input) {
                 templ.KV("px-3", i.PrefixIconObj == nil && i.PostfixIconObj == nil),
                 "input" }
 			disabled?={ i.DisabledBool }
+			readonly?={ i.ReadOnlyBool }
 			{ i.AttributesMap... }
 		/>
 		// Suffix icon
