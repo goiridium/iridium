@@ -85,7 +85,6 @@ func (s *SelectResolvable[T]) SearchResultsUsing(fn func(ctx *context.FieldConte
 						http.Error(ctx.Writer, err.Error(), http.StatusInternalServerError)
 						return
 					}
-					logger.Warn(options.Json())
 					ctx.Writer.Header().Set("Content-Type", "application/json")
 					_, err = ctx.Writer.Write([]byte(options.Json()))
 					if err != nil {

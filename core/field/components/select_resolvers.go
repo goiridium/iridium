@@ -1,7 +1,6 @@
 package components
 
 import (
-	"fmt"
 	"net/http"
 
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -58,8 +57,7 @@ func RegisterSelectResolvers[T any]() {
 	)
 
 	// Search Resolver Context Factory
-	bootstrap.RegisterContextFactory[*SelectResolvable[T], *iridiumContext.FieldContext[T]](
-		resolvers.SelectSearchResolver,
+	bootstrap.RegisterActionContextFactoryAllRoutes[*SelectResolvable[T], *iridiumContext.FieldContext[T]](
 		func(w http.ResponseWriter, r *http.Request, v *SelectResolvable[T]) (*iridiumContext.FieldContext[T], error) {
 			// TODO - update to take the forms context
 			return &iridiumContext.FieldContext[T]{
@@ -71,25 +69,25 @@ func RegisterSelectResolvers[T any]() {
 	)
 
 	// Search Resolver. Output should be a JSON string
-	bootstrap.RegisterContextResolver[*SelectResolvable[T], string, *iridiumContext.FieldContext[T]](
-		resolvers.SelectSearchResolver,
-		func(ctx *iridiumContext.FieldContext[T], i *SelectResolvable[T]) (string, error) {
-			var options collections.IOrderedMap[string, string]
-			var err error
-			if i.SearchResultsCallback != nil {
-				search := ctx.Request.URL.Query().Get("q")
-				options, err = i.SearchResultsCallback(ctx, search)
-				if err != nil {
-					logger.Assert("You had an issue with your search results callback. Reverify")
-					return "", err
-				}
-				logger.Warn(options.Json())
-				return collections.JsonStrArray(options), nil
-			} else {
-				return "", fmt.Errorf("no search results callback provided")
-			}
-		},
-	)
+	//bootstrap.RegisterAction[*SelectResolvable[T], string, *iridiumContext.FieldContext[T]](
+	//	resolvers.SelectSearchResolver,
+	//	func(ctx *iridiumContext.FieldContext[T], i *SelectResolvable[T]) (string, error) {
+	//		var options collections.IOrderedMap[string, string]
+	//		var err error
+	//		if i.SearchResultsCallback != nil {
+	//			search := ctx.Request.URL.Query().Get("q")
+	//			options, err = i.SearchResultsCallback(ctx, search)
+	//			if err != nil {
+	//				logger.Assert("You had an issue with your search results callback. Reverify")
+	//				return "", err
+	//			}
+	//			logger.Warn(options.Json())
+	//			return collections.JsonStrArray(options), nil
+	//		} else {
+	//			return "", fmt.Errorf("no search results callback provided")
+	//		}
+	//	},
+	//)
 }
 
 func generateSectionAttributes[T any](bf *SelectResolvable[T], context *iridiumContext.FieldContext[T]) map[string]any {

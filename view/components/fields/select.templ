@@ -219,7 +219,14 @@ templ searchSelect(s *Select) {
                         }
                     });
                     const data = await response.json();
-                    this.options = data || [];
+                    if (data && typeof data === 'object' && !Array.isArray(data)) {
+                        this.options = Object.entries(data).map(([value, label]) => ({
+                            value: value,
+                            label: label
+                        }));
+                    } else {
+                        this.options = data || [];
+                    }
                 } catch (error) {
                     console.error('Search failed:', error);
                     this.options = [];
