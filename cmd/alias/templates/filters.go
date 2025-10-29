@@ -1,10 +1,8 @@
 package templates
 
-import "github.com/iridiumgo/iridium/core/collections"
-
-var FilterAliasImportTemplate = collections.SetOf[string](
+var FilterAliasImportTemplate = []string{
 	"github.com/iridiumgo/iridium/core/table/filter",
-)
+}
 
 var FilterAliasTemplate = `
 // Filters

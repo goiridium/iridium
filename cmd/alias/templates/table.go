@@ -1,13 +1,11 @@
 package templates
 
-import "github.com/iridiumgo/iridium/core/collections"
-
-var TableAliasImportTemplate = collections.SetOf[string](
+var TableAliasImportTemplate = []string{
 	"github.com/iridiumgo/iridium/core/context",
 	"github.com/iridiumgo/iridium/core/table",
-	"tableComponents github.com/iridiumgo/iridium/core/table/column/components",
+	`tableComponents "github.com/iridiumgo/iridium/core/table/column/components"`,
 	"github.com/iridiumgo/iridium/core/table/action",
-)
+}
 
 var TableAliasTemplate = `
 type {{.TypeName}}Table = table.TableResolvable[{{.QualifiedTypeName}}]

@@ -1,10 +1,8 @@
 package templates
 
-import "github.com/iridiumgo/iridium/core/collections"
-
-var RuleAliasImportTemplate = collections.SetOf[string](
+var RuleAliasImportTemplate = []string{
 	"github.com/iridiumgo/iridium/core/rules",
-)
+}
 
 var RuleAliasTemplate = `
 /////////////
