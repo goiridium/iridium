@@ -1,4 +1,4 @@
-//go:generate go run github.com/iridiumgo/iridium/cmd/generate/resource -type=Appointment -source=./_app/models/appointment.go
+//go:generate go run github.com/iridiumgo/iridium/cmd/alias -type=Appointment -source=./_app/models/appointment.go
 package appointments
 
 import (
