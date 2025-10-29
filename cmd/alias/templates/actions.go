@@ -1,10 +1,8 @@
 package templates
 
-import "github.com/iridiumgo/iridium/core/collections"
-
-var ActionAliasImportTemplate = collections.SetOf[string](
+var ActionAliasImportTemplate = []string{
 	"github.com/iridiumgo/iridium/core/resource",
-)
+}
 
 var ActionAliasTemplate = `
 type RecordActionContext = *context.RecordActionContext[{{.QualifiedTypeName}}]

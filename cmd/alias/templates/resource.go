@@ -1,10 +1,8 @@
 package templates
 
-import "github.com/iridiumgo/iridium/core/collections"
-
-var ResourceAliasImportTemplate = collections.SetOf[string](
+var ResourceAliasImportTemplate = []string{
 	"github.com/iridiumgo/iridium/core/resource",
-)
+}
 
 var ResourceAliasTemplate = `
 type {{.TypeName}}Resource = resource.IResource[{{.QualifiedTypeName}}]

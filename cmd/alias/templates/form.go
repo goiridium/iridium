@@ -1,20 +1,19 @@
 package templates
 
-import "github.com/iridiumgo/iridium/core/collections"
-
-var FormAliasImportTemplate = collections.SetOf[string](
+var FormAliasImportTemplate = []string{
 	"github.com/iridiumgo/iridium/core/context",
 	"github.com/iridiumgo/iridium/core/field/components",
 	"github.com/iridiumgo/iridium/core/field/layout",
 	"github.com/iridiumgo/iridium/core/field/layout/tabs",
-)
+	"github.com/iridiumgo/iridium/core/form",
+}
 
 var FormAliasTemplate = `
 type {{.TypeName}}Form = form.FormDefinition[{{.QualifiedTypeName}}]
 type FieldContext = *context.FieldContext[{{.QualifiedTypeName}}]
 
-func Form() *form.FormDefinition[{{.QualifiedTypeName}}] {
-	return form.NewForm[{{.QualifiedTypeName}}]()
+func Form(value string) *form.FormDefinition[{{.QualifiedTypeName}}] {
+	return form.NewForm[{{.QualifiedTypeName}}](value)
 }
 
 // Form Fields
