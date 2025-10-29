@@ -110,14 +110,17 @@ func (fd *FormDefinition[T]) AfterSave(fn func(data url.Values, ctx *context.For
 // Copy
 func (fd *FormDefinition[T]) Copy() *FormDefinition[T] {
 	var fields = make([]field.IFormFieldResolvable[T], len(fd.FieldsArr))
+	actionable := traits2.NewActionable()
 	for index, f := range fd.FieldsArr {
-		fields[index] = f.Copy()
+		copiedField := f.Copy()
+		fields[index] = copiedField
+		actionable.PrefixedSubActionable(fd.NameStr+"/action/", copiedField.GetActionable())
 	}
 
 	// Todo - implement copy
 	return &FormDefinition[T]{
 		NameStr:          fd.NameStr,
-		Actionable:       fd.Actionable.DeepCopy(),
+		Actionable:       actionable,
 		FieldsArr:        fields,
 		FormHooksArr:     fd.FormHooksArr,
 		GridColumnsMap:   fd.GridColumnsMap,

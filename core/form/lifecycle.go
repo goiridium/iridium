@@ -62,13 +62,13 @@ func NewFormLifecycleManager[T any](
 	validationOptions *options.FieldValidation,
 ) *FormLifecycleManager[T] {
 	// copy the fields from the definition
-	var fields []field.IFormFieldResolvable[T]
-	for _, x := range definition.FieldsArr {
-		fields = append(fields, x.Copy())
-	}
-
+	//var fields []field.IFormFieldResolvable[T]
+	//for _, x := range definition.FieldsArr {
+	//	fields = append(fields, x.Copy())
+	//}
+	// TODO - ENSURE YOU DON'T NEED TO COPY THE FIELDS LIKE ABOVE. The form definition is already copied so should be fine.
 	// collect field hooks
-	f := NewFormTree[T](fields)
+	f := NewFormTree[T](definition.FieldsArr)
 
 	// associate the plain data
 
