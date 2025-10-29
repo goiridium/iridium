@@ -7,38 +7,38 @@ type TemplateConfig struct {
 }
 
 var AllTemplates = map[string]*TemplateConfig{
-	"forms": {
-		Name:     "forms",
+	"form": {
+		Name:     "form",
 		Template: FormAliasTemplate,
 		Imports:  FormAliasImportTemplate,
 	},
-	"filters": {
-		Name:     "filters",
+	"filter": {
+		Name:     "filter",
 		Template: FilterAliasTemplate,
 		Imports:  FilterAliasImportTemplate,
 	},
-	"tables": {
-		Name:     "tables",
+	"table": {
+		Name:     "table",
 		Template: TableAliasTemplate,
 		Imports:  TableAliasImportTemplate,
 	},
-	"actions": {
-		Name:     "actions",
+	"action": {
+		Name:     "action",
 		Template: ActionAliasTemplate,
 		Imports:  ActionAliasImportTemplate,
 	},
-	"rules": {
+	"rule": {
 		Name:     "rules",
 		Template: RuleAliasTemplate,
 		Imports:  RuleAliasImportTemplate,
 	},
-	"resources": {
-		Name:     "resources",
+	"resource": {
+		Name:     "resource",
 		Template: ResourceAliasTemplate,
 		Imports:  ResourceAliasImportTemplate,
 	},
 }
 
 var TemplateGroups = map[string][]string{
-	"resource": {"forms", "tables", "actions"},
+	"resource": {"form", "table", "action", "filter", "resource", "rule"},
 }

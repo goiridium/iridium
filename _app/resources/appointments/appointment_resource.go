@@ -90,7 +90,7 @@ func GetAppointmentTable() AppointmentTable {
 }
 
 func GetAppointmentForm() AppointmentForm {
-	return *Form().
+	return *Form("appointment").
 		Schema(
 			FormSelect("User.ID").
 				DefaultValue("1").
