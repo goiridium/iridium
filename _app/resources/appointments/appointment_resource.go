@@ -93,8 +93,17 @@ func GetAppointmentForm() AppointmentForm {
 		Schema(
 			FormSelect("User.ID").
 				Label("User").
+				Live().
+				AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
+					var user models.User
+					database.DB.Find(&user, state[0])
+					ctx.Set("User.Name", user.Name)
+					return state, nil
+				}).
 				OptionLabelFromValue(func(ctx *context.FieldContext[models.Appointment], value string) string {
-					return strings.ToUpper(value)
+					var user models.User
+					database.DB.Find(&user, value)
+					return user.Name
 				}).
 				SearchResultsUsing(func(ctx *context.FieldContext[models.Appointment], search string) (collections.IOrderedMap[string, string], error) {
 					var users []models.User
@@ -121,12 +130,7 @@ func GetAppointmentForm() AppointmentForm {
 			//FormInput("User.ID").
 			//	ModeDecimal().
 			//	Live().
-			//	AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
-			//		var user models.User
-			//		database.DB.Find(&user, state[0])
-			//		ctx.Set("User.Name", user.Name)
-			//		return state, nil
-			//	}),
+
 			FormInput("User.Name").DisabledFn(func(ctx *context.FieldContext[models.Appointment]) bool {
 				return ctx.Operation == "create" || ctx.Operation == "edit"
 			}),
