@@ -5,4 +5,5 @@ package-lock.json
 *_iridium.go
 .DS_Store
 iridium
+!iridium/
 tmp/
