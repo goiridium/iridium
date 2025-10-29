@@ -4,9 +4,9 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
+	traits2 "github.com/iridiumgo/iridium/core/action/traits"
 
 	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/traits"
 )
 
 // Resolvable
@@ -20,7 +20,7 @@ type IFormFieldResolvable[T any] interface {
 	IFormFieldHooksResolvable[T]
 	ICopiableField[T]
 	IFieldResolvable[T]
-	traits.IActionableTrait[T]
+	GetActionable() *traits2.Actionable
 	Resolve(context *context.FieldContext[T]) IFormField
 	ISetFormRoute(fn func(r *http.Request) (string, error))
 	ISetPrefixKey(prefix string)

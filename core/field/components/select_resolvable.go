@@ -9,13 +9,14 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components/config"
+	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/traits"
 	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 type SelectResolvable[T any] struct {
-	traits.Actionable[T]
 	*field.BaseFormFieldResolvable[T]
 	OptionsArr                   util.Resolvable[*context.FieldContext[T], collections.IOrderedMap[string, string]]
 	NativeBool                   util.Resolvable[*context.FieldContext[T], bool]
@@ -28,7 +29,6 @@ func NewSelectResolvable[T any](name string) *SelectResolvable[T] {
 	return &SelectResolvable[T]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
 		typeConst:               config.SelectTypeStatic,
-		Actionable:              traits.NewActionable[T](),
 	}
 }
 
@@ -67,22 +67,30 @@ func (s *SelectResolvable[T]) Native() *SelectResolvable[T] {
 
 func (s *SelectResolvable[T]) SearchResultsUsing(fn func(ctx *context.FieldContext[T], search string) (collections.IOrderedMap[string, string], error)) *SelectResolvable[T] {
 	s.typeConst = config.SelectTypeSearch
-	s.Actionable.AddAction(
-		traits.Action[T]{
-			RouteName: "search",
-			Callback: func(w http.ResponseWriter, r *http.Request) {
-				searchResult, err := bootstrap.ResolveConcreteWithRequest[*SelectResolvable[T], string, *context.FieldContext[T]](
-					w, r, resolvers.SelectSearchResolver, s,
-				)
-				if err != nil {
-					http.Error(w, err.Error(), http.StatusInternalServerError)
-				}
-				w.Header().Set("Content-Type", "application/json")
-				_, err = w.Write([]byte(searchResult))
-				if err != nil {
-					http.Error(w, err.Error(), http.StatusInternalServerError)
-				}
-			},
+	s.Actionable.Register(
+		"search/"+s.Name,
+		func(route string, mux wrapper.IMux) {
+			s.ActionRouting.SlugStr = route
+			bootstrap.RegisterAction[*SelectResolvable[T], *context.FieldContext[T]](
+				route,
+				func(ctx *context.FieldContext[T]) {
+					search := ctx.Request.URL.Query().Get("q")
+					options, err := fn(ctx, search)
+					if err != nil {
+						logger.Assert("You had an issue with your search results callback. Reverify")
+						http.Error(ctx.Writer, err.Error(), http.StatusInternalServerError)
+						return
+					}
+					logger.Warn(options.Json())
+					ctx.Writer.Header().Set("Content-Type", "application/json")
+					_, err = ctx.Writer.Write([]byte(options.Json()))
+					if err != nil {
+						http.Error(ctx.Writer, err.Error(), http.StatusInternalServerError)
+					}
+				},
+				s,
+				mux,
+			)
 		},
 	)
 	s.SearchResultsCallback = fn
@@ -118,7 +126,6 @@ func (i *SelectResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 		BaseFormFieldResolvable:      i.BaseFormFieldResolvable.Copy(),
 		OptionsArr:                   i.OptionsArr,
 		NativeBool:                   i.NativeBool,
-		Actionable:                   i.Actionable,
 		typeConst:                    i.typeConst,
 		SearchResultsCallback:        i.SearchResultsCallback,
 		OptionLabelFromValueCallback: i.OptionLabelFromValueCallback,

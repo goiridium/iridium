@@ -37,7 +37,7 @@ func RegisterSelectResolvers[T any]() {
 				),
 				OptionsArr:     options,
 				Type:           i.typeConst,
-				SearchUrlStr:   i.Actionable.Actions[0].RouteName,
+				SearchUrlStr:   i.ActionRouting.SlugStr,
 				SearchDelayInt: 500,
 			}
 			// If default value, then insert the default label

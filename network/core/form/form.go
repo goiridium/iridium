@@ -78,9 +78,11 @@ func RegisterRoutes[T any](fp *form.FormResolvable[T], mux wrapper.IMux) {
 		mux.Handle(fp.ActionRoute, RunActionCallback(fp))
 	}
 	// Register any form field actions
-	for _, f := range fp.FormDefinition.FieldsArr {
-		for _, action := range f.GetActions() {
-			mux.Handle(fp.Route+"/"+f.GetKey()+"/action/"+action.RouteName, action.Callback)
-		}
-	}
+	fp.FormDefinition.Actionable.Execute(mux)
+
+	//for _, f := range fp.FormDefinition.FieldsArr {
+	//	for _, action := range f.GetActions() {
+	//		mux.Handle(fp.Route+"/"+f.GetKey()+"/action/"+action.RouteName, action.Callback)
+	//	}
+	//}
 }
