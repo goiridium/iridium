@@ -23,6 +23,17 @@ type ActionRoute struct {
 	SlugStr string
 }
 
+// DeepCopy creates a deep copy of ActionRoute.
+func (a *ActionRoute) DeepCopy() *ActionRoute {
+	if a == nil {
+		return nil
+	}
+	return &ActionRoute{
+		NameStr: a.NameStr,
+		SlugStr: a.SlugStr,
+	}
+}
+
 // ActionRouting defines the route and handler method to be registered for the current action.
 // This is carried through the resolvable and concrete forms of an action, meaning you
 // can register your action after its been resolved or before. Generally, you register
@@ -77,4 +88,17 @@ func (a *ActionRoute) GetPostPath(vars ...string) string {
 
 func (a *ActionRouting[Context]) GetCallbackFn() func(ctx Context) {
 	return a.CallbackFn
+}
+
+// DeepCopy creates a deep copy of ActionRouting[Context].
+// It copies the ActionRoute by value and keeps the same CallbackFn reference.
+func (a *ActionRouting[Context]) DeepCopy() *ActionRouting[Context] {
+	if a == nil {
+		return nil
+	}
+
+	return &ActionRouting[Context]{
+		ActionRoute: *a.ActionRoute.DeepCopy(),
+		CallbackFn:  a.CallbackFn,
+	}
 }

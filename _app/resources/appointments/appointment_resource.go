@@ -29,6 +29,7 @@ func GetAppointmentResource() AppointmentResource {
 		r.NewListPage().
 			Icon(icons.CalendarClock).
 			Title("Appointments").
+			SubNavigable().
 			Description("Your appointments"),
 		r.NewViewPage().
 			Title("User").

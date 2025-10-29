@@ -40,6 +40,7 @@ func RegisterSelectResolvers[T any]() {
 				SearchUrlStr:   i.ActionRouting.SlugStr,
 				SearchDelayInt: 500,
 			}
+			logger.Warn("Route for search %s", i.ActionRouting.SlugStr)
 			// If default value, then insert the default label
 			if len(sc.ValueArr) > 0 {
 				sc.DefaultLabelStr = sc.ValueArr[0]

@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/iridiumgo/iridium-icons/icon"
-
 	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
@@ -136,20 +135,7 @@ func (r *BaseResource[T]) NewResourceFormPage(name string, operation enum.FormOp
 		SetOperation(operation).
 		SetActionCallback(action)
 
-	return &form2.FormPage[T]{
-		PanelPageResolvable: panel.PanelPageResolvable{
-			BasePage: page.BasePage{
-				Name: name,
-				Slug: slug,
-			},
-			Navigable: page.Navigable{
-				NavName:         name,
-				NavSlug:         slug,
-				NavGroupVisible: false,
-			},
-		},
-		Form: newForm,
-	}
+	return form2.NewFormPage[T](name, slug, newForm)
 }
 
 func (r *BaseResource[T]) NewResourceListPage(name string, slug string) *table2.TablePageResolvable[T] {
