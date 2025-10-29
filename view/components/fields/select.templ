@@ -5,14 +5,11 @@ import "github.com/iridiumgo/iridium/core/field/components/config"
 
 type Select struct {
     components.SelectConcrete
-    SearchURL string // URL for search requests when Type is SelectTypeSearch
-    SearchDelay int  // Delay in ms for search requests (default 300)
 }
 
 func NewSelect(u components.SelectConcrete) *Select {
     return &Select{
         SelectConcrete: u,
-        SearchDelay: 300,
     }
 }
 
@@ -191,7 +188,7 @@ templ searchSelect(s *Select) {
             currentLabel = s.DefaultLabelStr
         }
         id := s.NameStr
-        searchURL := s.SearchURL
+        searchURL := s.SearchUrlStr
         if searchURL == "" {
             searchURL = "/admin/users/create/form/joe/action/search"
         }

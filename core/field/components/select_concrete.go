@@ -15,11 +15,14 @@ type SelectConcrete struct {
 	OptionsArr      collections.IOrderedMap[string, string]
 	DefaultLabelStr string
 	Type            config.SelectType
+	SearchUrlStr    string
+	SearchDelayInt  int
 }
 
 func NewSelectConcrete(name string) *SelectConcrete {
 	return &SelectConcrete{
 		BaseFormFieldConcrete: field.NewBaseFormFieldConcrete(name),
+		SearchDelayInt:        500,
 	}
 }
 
