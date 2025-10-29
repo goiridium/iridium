@@ -1,0 +1,77 @@
+package templates
+
+import "github.com/iridiumgo/iridium/core/collections"
+
+var FormAliasImportTemplate = collections.SetOf[string](
+	"github.com/iridiumgo/iridium/core/context",
+	"github.com/iridiumgo/iridium/core/field/components",
+	"github.com/iridiumgo/iridium/core/field/layout",
+	"github.com/iridiumgo/iridium/core/field/layout/tabs",
+)
+
+var FormAliasTemplate = `
+type {{.TypeName}}Form = form.FormDefinition[{{.QualifiedTypeName}}]
+type FieldContext = *context.FieldContext[{{.QualifiedTypeName}}]
+
+func Form() *form.FormDefinition[{{.QualifiedTypeName}}] {
+	return form.NewForm[{{.QualifiedTypeName}}]()
+}
+
+// Form Fields
+
+func FormInput(name string) *components.InputResolvable[{{.QualifiedTypeName}}] {
+	return components.NewInputResolvable[{{.QualifiedTypeName}}](name)
+}
+
+func FormRadio(name string) *components.RadioResolvable[{{.QualifiedTypeName}}] {
+	return components.NewRadioResolvable[{{.QualifiedTypeName}}](name)
+}
+
+func FormSelect(name string) *components.SelectResolvable[{{.QualifiedTypeName}}] {
+	return components.NewSelectResolvable[{{.QualifiedTypeName}}](name)
+}
+
+func FormTextArea(name string) *components.TextAreaResolvable[{{.QualifiedTypeName}}] {
+	return components.NewTextAreaResolvable[{{.QualifiedTypeName}}](name)
+}
+
+func FormSwitch(name string) *components.SwitchResolvable[{{.QualifiedTypeName}}] {
+	return components.NewSwitchResolvable[{{.QualifiedTypeName}}](name)
+}
+
+func FormDateTime(name string) *components.DateTimeResolvable[{{.QualifiedTypeName}}] {
+	return components.NewDateTimeResolvable[{{.QualifiedTypeName}}](name)
+}
+
+func FormRange(name string) *components.RangeResolvable[{{.QualifiedTypeName}}] {
+	return components.NewRangeResolvable[{{.QualifiedTypeName}}](name)
+}
+
+func FormFileUpload(name string) *components.FileUploadResolvable[{{.QualifiedTypeName}}] {
+	return components.NewFileUploadResolvable[{{.QualifiedTypeName}}](name)
+}
+
+func FormCustom(name string) *components.CustomResolvable[{{.QualifiedTypeName}}] {
+	return components.NewCustomResolvable[{{.QualifiedTypeName}}](name)
+}
+
+
+// Form Layouts
+
+func FormGrid(name string) *layout.GridResolvable[{{.QualifiedTypeName}}] {
+	return layout.NewGridResolvable[{{.QualifiedTypeName}}](name)
+}
+
+func FormSection(name string) *layout.SectionResolvable[{{.QualifiedTypeName}}] {
+	return layout.NewSectionResolvable[{{.QualifiedTypeName}}](name)
+}
+
+func FormTabs(name string) *tabs.TabContainerResolvable[{{.QualifiedTypeName}}] {
+	return tabs.NewTabContainerResolvable[{{.QualifiedTypeName}}](name)
+}
+
+func FormTab(name string) *tabs.TabResolvable[{{.QualifiedTypeName}}] {
+	return tabs.NewTabResolvable[{{.QualifiedTypeName}}](name)
+}
+
+`
