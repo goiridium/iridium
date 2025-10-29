@@ -31,6 +31,9 @@ func NewSelectResolvable[T any](name string) *SelectResolvable[T] {
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
 		typeConst:               config.SelectTypeStatic,
 		Number:                  0,
+		OptionLabelFromValueCallback: func(ctx *context.FieldContext[T], value string) string {
+			return value
+		},
 	}
 }
 
