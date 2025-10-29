@@ -131,13 +131,14 @@ func GetAppointmentForm() AppointmentForm {
 			}),
 			FormTextArea("Description"),
 			FormGrid("dates").Schema(
-				FormDateTime("StartTime").Label("Start Time"),
-				FormDateTime("EndTime").Label("End Time"),
+				FormDateTime("StartTime").Label("Start Time").ColumnSpanFixed(1),
+				FormDateTime("EndTime").Label("End Time").ColumnSpanFixed(1),
 				FormInput("Title").
 					Live().
 					Rules(
 						RuleRequired(),
 					).
+					ColumnSpanFixed(1).
 					AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
 						if len(state) == 0 {
 							return state, nil
@@ -145,7 +146,7 @@ func GetAppointmentForm() AppointmentForm {
 						ctx.Set("../Description", "Title updated to: "+state[0])
 						return state, nil
 					}),
-			),
+			).SchemaColumnsFixed(2),
 			FormTabs("options").
 				Tabs(
 					FormTab("status").

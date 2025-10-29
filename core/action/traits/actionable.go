@@ -51,6 +51,11 @@ func (c *Actionable) Register(name string, fn func(route string, mux wrapper.IMu
 	)
 }
 
+// ClearActions will remove all registered actions apart of Actionable
+func (c *Actionable) ClearActions() {
+	c.actions = make([]action, 0)
+}
+
 // Execute executes all actions. This happens once all route prefixes are set.
 func (c *Actionable) Execute(mux wrapper.IMux) {
 	for _, a := range c.actions {

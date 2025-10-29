@@ -6,12 +6,16 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core/action/actions"
+	"github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
 type BaseFormFieldResolvable[T any] struct {
 	*BaseFieldResolvable[T]
+	*traits.Actionable
+	actions.ActionRouting[*context.FieldContext[T]]
 	FormRouteFn func(r *http.Request) (string, error)
 	LiveBool    util.Resolvable[*context.FieldContext[T], bool]
 	DebounceStr util.Resolvable[*context.FieldContext[T], string]
@@ -23,7 +27,12 @@ func NewBaseFormFieldResolvable[T any](name string) *BaseFormFieldResolvable[T] 
 		FormRouteFn: func(r *http.Request) (string, error) {
 			return "", errors.New("form route callback not implemented")
 		},
+		Actionable: traits.NewActionable(),
 	}
+}
+
+func (bf *BaseFormFieldResolvable[T]) GetActionable() *traits.Actionable {
+	return bf.Actionable
 }
 
 func (bf *BaseFormFieldResolvable[T]) Resolve(ctx *context.FieldContext[T]) *BaseFormFieldConcrete {
@@ -42,5 +51,7 @@ func (bf *BaseFormFieldResolvable[T]) Copy() *BaseFormFieldResolvable[T] {
 		FormRouteFn:         bf.FormRouteFn,
 		LiveBool:            bf.LiveBool,
 		DebounceStr:         bf.DebounceStr,
+		Actionable:          bf.Actionable,
+		ActionRouting:       bf.ActionRouting,
 	}
 }

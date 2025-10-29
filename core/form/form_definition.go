@@ -3,6 +3,7 @@ package form
 import (
 	"net/url"
 
+	traits2 "github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/field"
@@ -10,6 +11,8 @@ import (
 )
 
 type FormDefinition[T any] struct {
+	*traits2.Actionable
+	NameStr          string
 	FieldsArr        []field.IFormFieldResolvable[T]
 	GridColumnsMap   map[string]int
 	FormHooksArr     FormLifecycleHooks[T]
@@ -18,9 +21,11 @@ type FormDefinition[T any] struct {
 	ModelDriver      driver.IDriver[T]
 }
 
-func NewForm[T any]() *FormDefinition[T] {
+func NewForm[T any](name string) *FormDefinition[T] {
 	return &FormDefinition[T]{
-		FieldsArr: make([]field.IFormFieldResolvable[T], 0),
+		NameStr:    name,
+		FieldsArr:  make([]field.IFormFieldResolvable[T], 0),
+		Actionable: traits2.NewActionable(),
 	}
 }
 
@@ -30,6 +35,9 @@ func (fd *FormDefinition[T]) GetFields() []field.IFormFieldResolvable[T] {
 
 func (fd *FormDefinition[T]) Schema(fields ...field.IFormFieldResolvable[T]) *FormDefinition[T] {
 	fd.FieldsArr = fields
+	for _, f := range fields {
+		fd.Actionable.PrefixedSubActionable(fd.NameStr+"/action/", f.GetActionable())
+	}
 	return fd
 }
 
@@ -108,6 +116,8 @@ func (fd *FormDefinition[T]) Copy() *FormDefinition[T] {
 
 	// Todo - implement copy
 	return &FormDefinition[T]{
+		NameStr:          fd.NameStr,
+		Actionable:       fd.Actionable,
 		FieldsArr:        fields,
 		FormHooksArr:     fd.FormHooksArr,
 		GridColumnsMap:   fd.GridColumnsMap,
