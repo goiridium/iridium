@@ -71,14 +71,14 @@ func (dt *DateTimePicker) Component() templ.Component {
 
 		// Create the function call for x-data
 		xDataCall := fmt.Sprintf("dateTimePicker(%s, %s)", configJSON, defaultDateJSON)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<script>\n    // This function encapsulates all the logic for your date picker component.\n    function dateTimePicker(config, defaultDate) {\n      return {\n        fp: null, // flatpickr instance\n        isMultiple: false,\n\n        // The init method is automatically called by Alpine via x-init=\"init()\"\n        init() {\n          const mode = config.mode || 'single';\n          this.isMultiple = mode === 'multiple' || mode === 'range';\n\n          // Initialize flatpickr\n          this.fp = flatpickr(this.$refs.input, {\n            ...config,\n            defaultDate: defaultDate,\n            onChange: (selectedDates, _dateStr, instance) => {\n              this.updateHiddenInputs(selectedDates, instance);\n            },\n            onReady: (selectedDates, _dateStr, instance) => {\n              this.updateHiddenInputs(selectedDates, instance);\n            },\n          });\n        },\n\n        // This method remains the same\n        updateHiddenInputs(selectedDates, instance) {\n          const container = this.$refs.container;\n          container.querySelectorAll('input[type=hidden]').forEach(el => el.remove());\n\n          if (!selectedDates || selectedDates.length === 0) {\n            const input = document.createElement('input');\n            input.type = 'hidden';\n            input.name = this.$refs.input.dataset.name;\n            input.value = '';\n            container.appendChild(input);\n            return;\n          }\n\n          if (this.isMultiple) {\n            selectedDates.forEach(date => {\n              const input = document.createElement('input');\n              input.type = 'hidden';\n              input.name = this.$refs.input.dataset.name;\n              input.value = instance.formatDate(date, instance.config.dateFormat);\n              container.appendChild(input);\n            });\n          } else {\n            const input = document.createElement('input');\n            input.type = 'hidden';\n            input.name = this.$refs.input.dataset.name;\n            input.value = instance.formatDate(selectedDates[0], instance.config.dateFormat);\n            container.appendChild(input);\n          }\n        }\n      }\n    }\n    </script><div x-data=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div x-data=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var2 string
 		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(xDataCall)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/fields/date_time_picker.templ`, Line: 107, Col: 20}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/fields/date_time_picker.templ`, Line: 48, Col: 20}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 		if templ_7745c5c3_Err != nil {
@@ -91,7 +91,7 @@ func (dt *DateTimePicker) Component() templ.Component {
 		var templ_7745c5c3_Var3 string
 		templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(dt.NameStr)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/fields/date_time_picker.templ`, Line: 111, Col: 27}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/fields/date_time_picker.templ`, Line: 52, Col: 27}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
 		if templ_7745c5c3_Err != nil {
@@ -104,7 +104,7 @@ func (dt *DateTimePicker) Component() templ.Component {
 		var templ_7745c5c3_Var4 string
 		templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(dt.LabelStr)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/fields/date_time_picker.templ`, Line: 111, Col: 41}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/fields/date_time_picker.templ`, Line: 52, Col: 41}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
 		if templ_7745c5c3_Err != nil {
@@ -117,7 +117,7 @@ func (dt *DateTimePicker) Component() templ.Component {
 		var templ_7745c5c3_Var5 string
 		templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(dt.NameStr)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/fields/date_time_picker.templ`, Line: 112, Col: 23}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/fields/date_time_picker.templ`, Line: 53, Col: 23}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
 		if templ_7745c5c3_Err != nil {
@@ -140,7 +140,7 @@ func (dt *DateTimePicker) Component() templ.Component {
 		var templ_7745c5c3_Var6 string
 		templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(dt.NameStr)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/fields/date_time_picker.templ`, Line: 112, Col: 101}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/fields/date_time_picker.templ`, Line: 53, Col: 101}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
 		if templ_7745c5c3_Err != nil {
