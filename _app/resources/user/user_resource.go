@@ -318,6 +318,7 @@ func userResourceForm() *UserForm {
 				ColumnSpanFull().
 				LabelFn(
 					func(ctx FieldContext) string {
+						ctx.GetModel()
 						return "name"
 					},
 				).

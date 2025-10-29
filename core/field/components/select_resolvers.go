@@ -35,8 +35,10 @@ func RegisterSelectResolvers[T any]() {
 				BaseFormFieldConcrete: bootstrap.MustResolveConcreteWithContext[*field.BaseFormFieldResolvable[T], *field.BaseFormFieldConcrete, *iridiumContext.FieldContext[T]](
 					ctx, resolvers.BaseFormFieldResolver, i.BaseFormFieldResolvable,
 				),
-				OptionsArr: options,
-				Type:       i.typeConst,
+				OptionsArr:     options,
+				Type:           i.typeConst,
+				SearchUrlStr:   i.Actionable.Actions[0].RouteName,
+				SearchDelayInt: 500,
 			}
 			// If default value, then insert the default label
 			if len(sc.ValueArr) > 0 {
