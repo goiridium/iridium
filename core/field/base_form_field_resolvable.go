@@ -51,7 +51,10 @@ func (bf *BaseFormFieldResolvable[T]) Copy() *BaseFormFieldResolvable[T] {
 		FormRouteFn:         bf.FormRouteFn,
 		LiveBool:            bf.LiveBool,
 		DebounceStr:         bf.DebounceStr,
-		Actionable:          bf.Actionable,
-		ActionRouting:       bf.ActionRouting,
+		// This needs to be manually copied in your component of choice
+		// That way the reference in the callback can be updated properly. Can't just copy the method since
+		// it refers to the previous ptr
+		Actionable:    traits.NewActionable(),
+		ActionRouting: *actions.NewActionRouting[*context.FieldContext[T]](bf.Name),
 	}
 }

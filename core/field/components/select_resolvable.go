@@ -120,13 +120,21 @@ func (s *SelectResolvable[T]) Resolve(ctx *context.FieldContext[T]) field.IFormF
 }
 
 func (i *SelectResolvable[T]) Copy() field.IFormFieldResolvable[T] {
-	return &SelectResolvable[T]{
+	copied := &SelectResolvable[T]{
 		BaseFormFieldResolvable:      i.BaseFormFieldResolvable.Copy(),
 		OptionsArr:                   i.OptionsArr,
 		NativeBool:                   i.NativeBool,
 		typeConst:                    i.typeConst,
 		SearchResultsCallback:        i.SearchResultsCallback,
 		OptionLabelFromValueCallback: i.OptionLabelFromValueCallback,
+	}
+	copied.reregisterActions()
+	return copied
+}
+
+func (s *SelectResolvable[T]) reregisterActions() {
+	if s.SearchResultsCallback != nil {
+		s.SearchResultsUsing(s.SearchResultsCallback)
 	}
 }
 
