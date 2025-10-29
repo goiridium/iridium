@@ -92,6 +92,7 @@ func GetAppointmentForm() AppointmentForm {
 	return *Form().
 		Schema(
 			FormSelect("User.ID").
+				DefaultValue("1").
 				Label("User").
 				Live().
 				AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
@@ -132,6 +133,7 @@ func GetAppointmentForm() AppointmentForm {
 			//	Live().
 
 			FormInput("User.Name").
+				DefaultValue("Harry Smtih").
 				ReadOnlyFn(func(ctx *context.FieldContext[models.Appointment]) bool {
 					return ctx.Operation == "create" || ctx.Operation == "edit"
 				}),
