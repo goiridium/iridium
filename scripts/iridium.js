@@ -7,6 +7,8 @@ import focus from '@alpinejs/focus'
 import ApexCharts from 'apexcharts';
 import flatpickr from "flatpickr";
 import "./utils"
+import "./date_picker"
+import "./file_upload"
 
 // Expose globals
 window.htmx = htmx;
