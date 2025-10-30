@@ -42,6 +42,7 @@ func RegisterBaseFieldResolver[T any]() {
 			}
 
 			bcf := &BaseFieldConcrete{
+				IDStr:                bf.IDStr,
 				NameStr:              bf.Name,
 				FormPathNameStr:      bf.FormPathNameStr,
 				RequiredBool:         bf.RequiredBool.Get(ctx),

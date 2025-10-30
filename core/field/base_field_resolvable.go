@@ -2,6 +2,7 @@ package field
 
 import (
 	"github.com/a-h/templ"
+	util2 "github.com/iridiumgo/iridium/core/field/util"
 	"github.com/iridiumgo/iridium/core/traits"
 
 	"github.com/iridiumgo/iridium/core/context"
@@ -10,6 +11,7 @@ import (
 )
 
 type BaseFieldResolvable[T any] struct {
+	IDStr                string
 	Name                 string
 	FormPathNameStr      string
 	RequiredBool         util.Resolvable[*context.FieldContext[T], bool]
@@ -27,6 +29,7 @@ type BaseFieldResolvable[T any] struct {
 
 func NewBaseFieldResolvable[T any](name string) *BaseFieldResolvable[T] {
 	return &BaseFieldResolvable[T]{
+		IDStr:                util2.SanitizeNameToId(name),
 		Name:                 name,
 		FormPathNameStr:      name,
 		LabelStr:             util.Resolvable[*context.FieldContext[T], string]{StaticValue: name, IsStatic: true},
@@ -49,6 +52,7 @@ func (bf *BaseFieldResolvable[T]) IGetDefaultValue() []string {
 
 func (bf *BaseFieldResolvable[T]) Copy() *BaseFieldResolvable[T] {
 	return &BaseFieldResolvable[T]{
+		IDStr:                bf.IDStr,
 		Name:                 bf.Name,
 		FormPathNameStr:      bf.FormPathNameStr,
 		RequiredBool:         bf.RequiredBool,
