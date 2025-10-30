@@ -15,7 +15,7 @@ import (
 )
 
 func InitAndServe(mux *http.ServeMux, registry *panel_registry.BaseRegistry) {
-	InitDefaultBootstraps()
+	//InitDefaultBootstraps()
 	InitRoutes(mux, registry)
 	Serve(mux)
 }

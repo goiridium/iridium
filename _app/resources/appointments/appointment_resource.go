@@ -49,6 +49,7 @@ func GetAppointmentTable() AppointmentTable {
 		ClickUrlFn(func(ctx *context.TableRowContext[models.Appointment]) string {
 			return "/admin/appointments/" + fmt.Sprint(ctx.Model.ID) + "/view"
 		}).
+		InfiniteScroll().
 		Columns(
 			TextColumn("Title").Searchable(),
 			TextColumn("StartTime").
