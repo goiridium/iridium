@@ -39,13 +39,11 @@ templ inputInline(i *Input) {
 
 // Stacked layout: label above input
 templ inputStacked(i *Input) {
-	<div class="">
-		@inputLabel(i)
-		<div class="space-y-2">
-			@inputField(i)
-			//@inputButton(i)
-		</div>
-	</div>
+    @inputLabel(i)
+    <div class="space-y-2">
+        @inputField(i)
+        //@inputButton(i)
+    </div>
 }
 
 templ inputLabel(i *Input) {
