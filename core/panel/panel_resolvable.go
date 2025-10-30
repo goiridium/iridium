@@ -210,6 +210,12 @@ func (a *Panel) RegisterResources() {
 	}
 }
 
+func (a *Panel) RegisterLoginPage() {
+	if a.loginPage != nil {
+		a.loginPage.RegisterRoutes(a.generatePanelMux())
+	}
+}
+
 // func (a *Panel) RegisterNavRoutes() {
 // 	action2.RegisterActionRoutes(a.generatePanelMux(), a.HeaderActionsArr)
 // }
@@ -248,6 +254,7 @@ func (a *Panel) RegisterRoutes() {
 	a.RegisterPages()
 	a.RegisterResources()
 	a.RegisterWidgets()
+	a.RegisterLoginPage()
 
 	a.Execute(a.generatePanelMux())
 }

@@ -6,6 +6,9 @@ const (
 	PagePanelForm  = "page::view:panel:form"
 	PagePanelTable = "page::view:panel:table"
 
+	// External Pages
+	PageLogin = "page::view:login"
+
 	// Form
 	FormViewBase = "form::view:base"
 
