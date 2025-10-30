@@ -10,6 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/notification"
+	"github.com/iridiumgo/iridium/core/page/examples"
 	"github.com/iridiumgo/iridium/core/panel"
 	"github.com/iridiumgo/iridium/network/middleware"
 	"github.com/iridiumgo/iridium/view/pages"
@@ -34,6 +35,7 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 				logger.Warn("In here!")
 			}),
 		).
+		LoginPage(examples.NewLoginPage()).
 		UserMenu(
 			panel.NewUserMenu().
 				Title("Admin").
