@@ -188,6 +188,45 @@
     }
 }
 
+/* Login Form */
+@layer components {
+    .form {
+        @apply grid gap-4;
+    }
+
+    [data-login-container] {
+        @apply min-h-screen flex items-center justify-center bg-gradient-to-br from-background to-muted/20 p-4;
+    }
+
+    [data-login-card] {
+        @apply w-full max-w-md bg-card rounded-lg shadow-lg border border-border p-8;
+    }
+
+    [data-login-header] {
+        @apply text-center mb-8;
+    }
+
+    [data-login-title] {
+        @apply text-3xl font-bold text-foreground mb-2;
+    }
+
+    [data-login-subtitle] {
+        @apply text-sm text-muted-foreground;
+    }
+
+    [data-login-form] {
+        @apply grid gap-4;
+    }
+
+    [data-login-footer] {
+        @apply mt-6 flex flex-col items-center gap-4;
+    }
+
+    [data-login-button] {
+        @apply w-full;
+    }
+}
+
 /* Alert */
 @layer components {
     .alert,
