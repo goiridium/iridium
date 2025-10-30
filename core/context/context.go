@@ -4,20 +4,33 @@ import (
 	"encoding/json"
 	"net/http"
 
+	"github.com/iridiumgo/iridium/core/auth"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 )
+
+type DefaultUser = auth.User
+
+type Auth[T auth.IUser] struct {
+	CurrentUser T
+}
+
+func (a *Auth[T]) User() T {
+	return a.CurrentUser
+}
 
 type Context struct {
 	// Request is your *http.Request for the current request
 	Request *http.Request
 	//Writer is your http.ResponseWriter for the current request
-	Writer http.ResponseWriter
+	Writer        http.ResponseWriter
+	Authorization *Auth[*DefaultUser]
 }
 
 func NewContext(request *http.Request, writer http.ResponseWriter) Context {
 	return Context{
-		Request: request,
-		Writer:  writer,
+		Request:       request,
+		Writer:        writer,
+		Authorization: &Auth[*DefaultUser]{},
 	}
 }
 
@@ -29,6 +42,10 @@ func (a *Context) GetRequest() *http.Request {
 // GetWriter returns the current response writer for the ongoing request
 func (a *Context) GetWriter() http.ResponseWriter {
 	return a.Writer
+}
+
+func (a *Context) Auth() *Auth[*DefaultUser] {
+	return a.Authorization
 }
 
 // GetPanelPath attempts to get your current panel's path form your request context for you
