@@ -21,6 +21,7 @@ var rootCmd = &cobra.Command{
 func main() {
 	rootCmd.AddCommand(cmd.InitCmd)
 	rootCmd.AddCommand(cmd.ShortCmd)
+	rootCmd.AddCommand(cmd.CreateResourceCmd)
 	err := rootCmd.Execute()
 	if err != nil {
 		os.Exit(1)

@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"text/template"
 
+	"github.com/iridiumgo/iridium/cmd/iridium/templates"
 	"github.com/spf13/cobra"
 )
 
@@ -44,16 +45,7 @@ var InitCmd = &cobra.Command{
 		defer f.Close()
 
 		// Template content
-		const adminPanelTemplate = `package panels
-
-import "github.com/iridiumgo/iridium/core/panel"
-
-func AdminPanel() *panel.Panel {
-	return panel.New("admin").
-		Title("Admin Panel").
-		Description("The default admin panel.")
-}
-`
+		const adminPanelTemplate = templates.AdminPanelTemplate
 
 		tmpl, err := template.New("adminPanel").Parse(adminPanelTemplate)
 		if err != nil {
