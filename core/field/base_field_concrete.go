@@ -2,9 +2,11 @@ package field
 
 import (
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/field/util"
 )
 
 type BaseFieldConcrete struct {
+	IDStr                string
 	NameStr              string
 	FormPathNameStr      string
 	InlineBool           bool
@@ -22,6 +24,7 @@ type BaseFieldConcrete struct {
 
 func NewBaseFieldConcrete(name string) *BaseFieldConcrete {
 	return &BaseFieldConcrete{
+		IDStr:           util.SanitizeNameToId(name),
 		NameStr:         name,
 		ValueArr:        []string{},
 		DefaultValueArr: []string{},

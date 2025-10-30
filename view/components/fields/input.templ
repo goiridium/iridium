@@ -39,7 +39,7 @@ templ inputInline(i *Input) {
 
 // Stacked layout: label above input
 templ inputStacked(i *Input) {
-	<div class="space-y-1">
+	<div class="">
 		@inputLabel(i)
 		<div class="space-y-2">
 			@inputField(i)
@@ -50,7 +50,7 @@ templ inputStacked(i *Input) {
 
 templ inputLabel(i *Input) {
 	if i.LabelStr != "" {
-		<label class="block">
+		<label class="block" for={i.IDStr}>
 			<span class="inline-flex items-center gap-1">
 				{ i.LabelStr }
 				if i.RequiredBool {
@@ -74,7 +74,7 @@ templ inputField(i *Input) {
 			type={ i.TypeStr }
 			inputmode={ i.ModeStr }
 			name={ i.FormPathNameStr }
-			id={ i.FormPathNameStr }
+			id={ i.IDStr }
 			value={ i.GetSingleValue() }
 			if i.ModeStr == "numeric" {
 			    if i.NumericStepInt != 0 {

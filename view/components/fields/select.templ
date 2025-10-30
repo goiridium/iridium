@@ -48,9 +48,18 @@ templ staticSelect(s *Select) {
 
         jsonStrings := s.OptionsArr.Json()
     }}
-    <label for={s.NameStr}>{s.LabelStr}</label>
+    <label for={id+"-trigger"}>{s.LabelStr}</label>
+    <input
+        hidden
+        id={id}
+        name={ s.NameStr }
+        :value="value"
+        value={ currentValue }
+        {s.AttributesMap...}
+        x-ref="hiddenInput"
+    />
     <div
-      id={ id }
+      id={ id + "-container" }
       class="select relative"
       x-data={`{
         open: false,
@@ -124,8 +133,10 @@ templ staticSelect(s *Select) {
                         <circle cx="11" cy="11" r="8" />
                         <path d="m21 21-4.3-4.3" />
                     </svg>
+                    <label for={ id + "-search" } class="sr-only">Search</label>
                     <input
                         type="text"
+                        id={ id + "-search" }
                         placeholder="Search..."
                         autocomplete="off"
                         autocorrect="off"
@@ -166,16 +177,6 @@ templ staticSelect(s *Select) {
                 </div>
             </div>
         </div>
-
-        <input
-            hidden
-            id={s.NameStr}
-            name={ s.NameStr }
-            :value="value"
-            value={ currentValue }
-            {s.AttributesMap...}
-            x-ref="hiddenInput"
-        />
     </div>
 }
 
@@ -187,15 +188,24 @@ templ searchSelect(s *Select) {
             currentValue = s.ValueArr[0]
             currentLabel = s.DefaultLabelStr
         }
-        id := s.NameStr
+        id := s.IDStr
         searchURL := s.SearchUrlStr
         if searchURL == "" {
             searchURL = "/admin/users/create/form/joe/action/search"
         }
     }}
-    <label for={s.NameStr}>{s.LabelStr}</label>
+    <label for={id+"-trigger"}>{s.LabelStr}</label>
+    <input
+        id={id}
+        type="hidden"
+        name={ s.NameStr }
+        :value="value"
+        value={ currentValue }
+        {s.AttributesMap...}
+        x-ref="hiddenInput"
+    />
     <div
-        id={ id }
+        id={ id + "-container" }
         class="select relative"
         x-data={`{
             open: false,
@@ -307,8 +317,10 @@ templ searchSelect(s *Select) {
                         <circle cx="11" cy="11" r="8" />
                         <path d="m21 21-4.3-4.3" />
                     </svg>
+                    <label for={ id + "-search" } class="sr-only">Search</label>
                     <input
                         type="text"
+                        id={ id + "-search" }
                         placeholder="Search..."
                         autocomplete="off"
                         autocorrect="off"
@@ -353,15 +365,5 @@ templ searchSelect(s *Select) {
                 </template>
             </div>
         </div>
-
-        <input
-            id={s.NameStr}
-            type="hidden"
-            name={ s.NameStr }
-            :value="value"
-            value={ currentValue }
-            {s.AttributesMap...}
-            x-ref="hiddenInput"
-        />
     </div>
 }

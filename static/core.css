@@ -651,18 +651,22 @@
     }
 }
 
-/* Label */
+/* Label + Legend */
 @layer components {
     .form label,
-    .label {
-        @apply flex items-center gap-2 text-sm leading-none font-medium select-none peer-disabled:pointer-events-none peer-disabled:opacity-50;
+    .label,
+    .form legend,
+    .legend {
+        @apply flex items-center gap-2 text-sm leading-none pb-2 font-medium select-none peer-disabled:pointer-events-none peer-disabled:opacity-50;
 
+        /* Apply same disabled styling if child or next sibling is disabled */
         &:has(>*:disabled),
         &:has(+*:disabled) {
             @apply opacity-50 pointer-events-none;
         }
     }
 }
+
 
 /* Popover */
 @layer components {
