@@ -47,6 +47,7 @@ func GetForm() *form.FormDefinition[auth.User] {
 				Label("Email"),
 			FormInput("password").
 				Live().
+				Password().
 				Rules(RuleRequired(), RuleAlphaNumeric()).
 				Label("Password"),
 		).
