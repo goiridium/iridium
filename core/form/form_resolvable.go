@@ -29,7 +29,7 @@ func NewConcreteForm[T any](name string) *FormResolvable[T] {
 		LiveRoute:      name + "/live",
 		ActionRoute:    name + "/action",
 		ResolveSlug: func(r *http.Request) (string, error) {
-			return name, nil
+			return name + "/action", nil
 		},
 	}
 }

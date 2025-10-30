@@ -6,9 +6,13 @@ import (
 	"net/url"
 
 	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/batch"
+	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/auth"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/driver/database"
+	"github.com/iridiumgo/iridium/core/driver/drivers"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/page"
@@ -22,37 +26,35 @@ type LoginPage struct {
 }
 
 func NewLoginPage() *LoginPage {
+
+	configedForm := form.NewConcreteForm[auth.User]("login").SetFormDefinition(*GetForm())
+
 	return &LoginPage{
 		BasePage: page.NewBasePage("Login", "/login"),
-		Form: &form.FormResolvable[auth.User]{
-			FormDefinition: *GetForm(),
-			Operation:      "create",
-			Route:          "/login/form",
-			ResolveSlug: func(r *http.Request) (string, error) {
-				return "/login/form", nil
-			},
-			LiveRoute:   "/login/live",
-			ActionRoute: "/login/action",
-		},
+		Form:     configedForm,
 	}
 }
 
 func GetForm() *form.FormDefinition[auth.User] {
+	batch.RegisterUserType[auth.User]()
+	driver := drivers.NewGormDriver[auth.User](database.DB)
 	return form.NewForm[auth.User]("login").
+		Driver(driver).
 		Schema(
 			FormInput("email").
+				Live().
 				Rules(RuleRequired(), RuleEmail()).
 				Label("Email"),
 			FormInput("password").
+				Live().
 				Rules(RuleRequired(), RuleAlphaNumeric()).
 				Label("Password"),
 		).
-		AfterSave(
-			func(data url.Values, ctx *context.FormSubmitContext[auth.User]) error {
-				logger.Info("Form saved!")
-				logger.Info("%v", data)
-				return nil
-			})
+		ActionCallback(func(ctx *context.FormSubmitContext[auth.User], data url.Values) error {
+			logger.Info("Login form submitted!")
+			return nil
+		})
+
 }
 
 func (fp *LoginPage) RegisterRoutes(mux wrapper.IMux) {
@@ -62,23 +64,20 @@ func (fp *LoginPage) RegisterRoutes(mux wrapper.IMux) {
 	//fp.Carrier.Execute(mux)
 	mux.HandleFunc(
 		fp.Slug, func(w http.ResponseWriter, r *http.Request) {
-			logger.Info("Login page")
-			component := bootstrap.MustResolveStaticView(views.PageLogin)
-			component.Render(r.Context(), w)
-			//comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*LoginPage, *FormPageInstance, *iridiumContext.PanelPageContext](
-			//	w, r, resolvers.FormPageResolver, views.PagePanelForm, fp,
-			//)
-			//if err != nil {
-			//	logger.Assert(err.Error())
-			//	http.Error(w, "Could not view page", 500)
-			//	return
-			//}
-			//err = comp.Render(r.Context(), w)
-			//if err != nil {
-			//	logger.Assert(err.Error())
-			//	http.Error(w, "Could not view page", 500)
-			//	return
-			//}
+			comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*form.FormResolvable[auth.User], *form.FormConcrete, *context.FormSubmitContext[auth.User]](
+				w, r, resolvers.FormResolverFill, views.FormViewExternal, fp.Form,
+			)
+			if comp == nil {
+				logger.Assert(err.Error())
+				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+				return
+			}
+			err = comp.Render(r.Context(), w)
+			w.Header().Set("Content-Type", "text/html")
+			if err != nil {
+				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+				return
+			}
 		},
 	)
 }

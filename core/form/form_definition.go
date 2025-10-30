@@ -1,6 +1,7 @@
 package form
 
 import (
+	"net/http"
 	"net/url"
 
 	traits2 "github.com/iridiumgo/iridium/core/action/traits"
@@ -26,6 +27,12 @@ func NewForm[T any](name string) *FormDefinition[T] {
 		NameStr:    name,
 		FieldsArr:  make([]field.IFormFieldResolvable[T], 0),
 		Actionable: traits2.NewActionable(),
+		DataCallbackFn: func(ctx *context.FormSubmitContext[T]) (url.Values, error) {
+			return url.Values{}, nil
+		},
+		ActionCallbackFn: func(ctx *context.FormSubmitContext[T], data url.Values) error {
+			return nil
+		},
 	}
 }
 
@@ -37,6 +44,9 @@ func (fd *FormDefinition[T]) Schema(fields ...field.IFormFieldResolvable[T]) *Fo
 	fd.FieldsArr = fields
 	for _, f := range fields {
 		fd.Actionable.PrefixedSubActionable(fd.NameStr+"/action/", f.GetActionable())
+		f.ISetFormRoute(func(r *http.Request) (string, error) {
+			return "/" + fd.NameStr, nil
+		})
 	}
 	return fd
 }
