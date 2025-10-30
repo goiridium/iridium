@@ -10,7 +10,8 @@ const (
 	PageLogin = "page::view:login"
 
 	// Form
-	FormViewBase = "form::view:base"
+	FormViewBase     = "form::view:base"
+	FormViewExternal = "form::view:external"
 
 	// Navigation
 	NavBar           = "nav::view:bar"
