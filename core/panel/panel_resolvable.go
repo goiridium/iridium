@@ -1,7 +1,6 @@
 package panel
 
 import (
-	"fmt"
 	"net/http"
 
 	"github.com/a-h/templ"
@@ -196,10 +195,6 @@ func (a *Panel) GetPages() []page.IPanelPage {
 
 func (a *Panel) RegisterPages() {
 	for _, p := range a.pages {
-		fmt.Println(p.GetCarrier())
-		if p.GetCarrier() != nil {
-			p.GetCarrier().Execute(a.generatePanelMux())
-		}
 		p.RegisterRoutes(a.generatePanelMux())
 	}
 }
