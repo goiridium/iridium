@@ -68,17 +68,17 @@ func (ppr *PanelPageResolvable) Resolve(ctx *iridiumContext.PanelPageContext) *P
 		widgets = append(widgets, wid.ResolveViaRequest(ctx.Request, ctx.Writer))
 	}
 
-	var subPages = make([]PanelPageConcrete, 0, len(ppr.SubPagesArr))
-	for _, sp := range ppr.SubPagesArr {
-		subPages = append(subPages, *sp.Resolve(ctx))
-	}
+	//var subPages = make([]PanelPageConcrete, 0, len(ppr.SubPagesArr))
+	//for _, sp := range ppr.SubPagesArr {
+	//	subPages = append(subPages, *sp.Resolve(ctx))
+	//}
 
 	return &PanelPageConcrete{
 		Navigable: ppr.Navigable,
 		//Carrier: ppr.Carrier,
-		TitleStr:           ppr.TitleStr.Get(ctx),
-		NavigationIcon:     ppr.NavigationIcon,
-		SubPagesArr:        subPages,
+		TitleStr:       ppr.TitleStr.Get(ctx),
+		NavigationIcon: ppr.NavigationIcon,
+		//SubPagesArr:        subPages,
 		DescriptionStr:     ppr.DescriptionStr.Get(ctx),
 		HasBreadCrumbsBool: ppr.HasBreadCrumbsBool.Get(ctx),
 		HeaderActionsArr:   headerActions,

@@ -6,7 +6,6 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/layout/navigation"
-	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/widget"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
@@ -26,22 +25,20 @@ type IPanelPage interface {
 }
 
 type BasePage struct {
-	Name      string
-	Slug      string
-	Component templ.Component
+	Name string
+	Slug string
 }
 
 func NewBasePage(name string, slug string) BasePage {
 	return BasePage{
-		Name:      name,
-		Slug:      slug,
-		Component: templ.NopComponent,
+		Name: name,
+		Slug: slug,
 	}
 }
 
-func (p *BasePage) RegisterRoutes(mux wrapper.IMux) {
+func (p *BasePage) RegisterRoutes(mux wrapper.IMux, getComponent func(w http.ResponseWriter, r *http.Request) (templ.Component, error)) {
 	mux.HandleFunc(p.Slug, func(w http.ResponseWriter, r *http.Request) {
-		comp, err := p.GetComponent(w, r)
+		comp, err := getComponent(w, r)
 		if err != nil {
 			http.Error(w, "Could not view page", 500)
 			return
@@ -53,10 +50,6 @@ func (p *BasePage) RegisterRoutes(mux wrapper.IMux) {
 		}
 		w.Header().Set("Content-Type", "text/html")
 	})
-}
-
-func (p *BasePage) GetComponent(_ http.ResponseWriter, _ *http.Request) (templ.Component, error) {
-	return p.Component, nil
 }
 
 func (p *BasePage) GetName() string {
