@@ -25,6 +25,7 @@ var templateMap = map[string]*template.Template{
 	TemplateConcreteFormFields:     template.Must(template.New("concrete_form_fields").Parse(templates.ConcreteFormFieldsTemplate)),
 	TemplateResolvableFormLayouts:  template.Must(template.New("resolvable_form_layouts").Parse(templates.ResolvableFormLayoutsTemplate)),
 	TemplateResolvableTableColumns: template.Must(template.New("resolvable_table_columns").Parse(templates.ResolvableTableColumnsTemplate)),
+	TemplatePanelPages:             template.Must(template.New("template_panel_pages").Parse(templates.PanelPages)),
 }
 
 const (
@@ -32,6 +33,7 @@ const (
 	TemplateConcreteFormFields     = "concrete_form_fields"
 	TemplateResolvableFormLayouts  = "resolvable_form_layouts"  // Example for grid-specific methods
 	TemplateResolvableTableColumns = "resolvable_table_columns" // Example for column-specific methods
+	TemplatePanelPages             = "template_panel_pages"
 )
 
 const (
@@ -71,6 +73,9 @@ func main() {
 		{Name: "IconColumn", FilePath: "core/table/column/components/icon_column_resolvable.go", TemplateType: TemplateResolvableTableColumns},
 		{Name: "CustomColumn", FilePath: "core/table/column/components/custom_column_resolvable.go", TemplateType: TemplateResolvableTableColumns},
 		{Name: "BadgeColumn", FilePath: "core/table/column/components/badge_column_resolvable.go", TemplateType: TemplateResolvableTableColumns},
+
+		//Pages
+		{Name: "CustomPanelPage", FilePath: "core/page/panel/custom_panel_page.go", TemplateType: TemplatePanelPages},
 	}
 
 	for _, cfg := range configs {
