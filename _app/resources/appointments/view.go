@@ -5,12 +5,15 @@ import (
 
 	"github.com/iridiumgo/iridium/_app/models"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/driver/database"
+	"github.com/iridiumgo/iridium/core/driver/drivers"
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/page/panel"
 )
 
-func NewViewPage() page.IPanelPage {
+func NewListPage() page.IPanelPage {
 	tt := Table("appointments").
+		Driver(drivers.NewGormDriver[models.Appointment](database.DB)).
 		ClickUrlFn(func(ctx *context.TableRowContext[models.Appointment]) string {
 			return "/admin/appointments/" + fmt.Sprint(ctx.Model.ID) + "/view"
 		}).
@@ -26,5 +29,5 @@ func NewViewPage() page.IPanelPage {
 					return value[:10]
 				}),
 		)
-	return panel.NewPanelTablePage[models.Appointment]("view", "/view", tt)
+	return panel.NewPanelTablePage[models.Appointment]("view", "/appointments", tt)
 }

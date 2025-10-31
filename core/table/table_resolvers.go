@@ -37,23 +37,23 @@ func RegisterTableResolvers[T any]() {
 		},
 	)
 
-	bootstrap.RegisterContextFactory[TableResolvable[T], *context.ColumnContext](
+	bootstrap.RegisterContextFactory[*TableResolvable[T], *context.ColumnContext](
 		resolvers.TableResolverList,
-		func(w http.ResponseWriter, r *http.Request, _ TableResolvable[T]) (*context.ColumnContext, error) {
+		func(w http.ResponseWriter, r *http.Request, _ *TableResolvable[T]) (*context.ColumnContext, error) {
 			tableRequest := request.NewTableRequest(r)
 			return context.NewColumnContext(r, w, tableRequest), nil
 		},
 	)
 
 	// Resolve TableResolvable[T] -> TableInstance using the column context
-	bootstrap.RegisterContextResolver[TableResolvable[T], TableInstance[T], *context.ColumnContext](
+	bootstrap.RegisterContextResolver[*TableResolvable[T], *TableInstance[T], *context.ColumnContext](
 		resolvers.TableResolverList,
-		func(ctx *context.ColumnContext, v TableResolvable[T]) (TableInstance[T], error) {
+		func(ctx *context.ColumnContext, v *TableResolvable[T]) (*TableInstance[T], error) {
 			panelPath := ctx.GetPanelPath()
 			concreteTable := *v.Resolve(ctx)
 			if v.ModelDriver == nil {
 				logger.Assert("ModelDriver not set for table. Aborting render...")
-				return TableInstance[T]{}, nil
+				return &TableInstance[T]{}, nil
 			}
 
 			var driverFilters = make([]driver.IDriverFilter[T], 0)
@@ -63,7 +63,7 @@ func RegisterTableResolvers[T any]() {
 
 			data, err := v.ModelDriver.ListQuery(concreteTable.DriverColumns(), driverFilters, ctx)
 			if err != nil {
-				return TableInstance[T]{}, err
+				return &TableInstance[T]{}, err
 			}
 
 			// Take the result data and instantiate columns for rendering
@@ -122,7 +122,7 @@ func RegisterTableResolvers[T any]() {
 			}
 
 			logger.Debug("Resolved TableInstance %s", len(concreteTable.BulkActionsArr))
-			return TableInstance[T]{
+			return &TableInstance[T]{
 				Columns:                 concreteTable.ColumnsMap.Values(),
 				BulkActions:             concreteTable.BulkActionsArr,
 				Filters:                 concreteTable.FiltersMap.Values(),
