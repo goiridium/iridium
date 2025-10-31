@@ -1,22 +1,17 @@
 package examples
 
 import (
-	"net/http"
-
-	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium-icons/icon/icons"
+	"github.com/iridiumgo/iridium/_app/widget"
 	"github.com/iridiumgo/iridium/core/page/panel"
 )
 
-type Dashboard struct {
-	panel.CustomPanelPage
-}
+func NewDashboard() *panel.CustomPanelPage {
+	return panel.NewCustomPanelPage("Dashboard", "/").
+		Icon(icons.Angry).
+		NavIcon(icons.User).
+		Widgets(
+			widget.NewStatWidget(),
+		)
 
-func NewDashboard() *Dashboard {
-	return &Dashboard{
-		CustomPanelPage: *panel.NewCustomPanelPage("dashboard", "/"),
-	}
-}
-
-func (d *Dashboard) GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
-	return d.CustomPanelPage.GetComponent(w, r)
 }
