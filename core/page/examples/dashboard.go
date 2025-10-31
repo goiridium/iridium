@@ -7,10 +7,15 @@ import (
 )
 
 func NewDashboard() *panel.CustomPanelPage {
+	c := panel.NewCustomPanelPage("Dashboard", "/WHAHDA")
 	return panel.NewCustomPanelPage("Dashboard", "/{$}").
 		Icon(icons.Angry).
-		NavIcon(icons.User).
-		Widgets(
+		Title("Dashboard").
+		Description("This is the dashboard").
+		NavigationGroup("Dashboard").
+		NavigationIcon(icons.Anchor).
+		SubPages(c).
+		HeaderWidgets(
 			widget.NewStatWidget(),
 		)
 
