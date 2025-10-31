@@ -19,7 +19,7 @@ func RegisterTablePageResolver[T any]() {
 		},
 	)
 
-	// Resolve TablePageResolvable[T] -> *TablePageInstance using the panel page context
+	// Resolve TablePage[T] -> *TablePageInstance using the panel page context
 	bootstrap.RegisterContextResolver[*TablePageResolvable[T], *TablePageInstance[T], *context.PanelPageContext](
 		resolvers.TablePageResolver,
 		func(panelCtx *context.PanelPageContext, v *TablePageResolvable[T]) (*TablePageInstance[T], error) {
