@@ -21,6 +21,10 @@ func (n Navigable) GetNavName() string {
 }
 
 func (n Navigable) GetNavSlug() string {
+	// Handle special case of exact roots.
+	if n.NavSlug == "/{$}" {
+		return "/"
+	}
 	return n.NavSlug
 }
 

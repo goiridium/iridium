@@ -7,7 +7,7 @@ import (
 )
 
 func NewDashboard() *panel.CustomPanelPage {
-	return panel.NewCustomPanelPage("Dashboard", "/").
+	return panel.NewCustomPanelPage("Dashboard", "/{$}").
 		Icon(icons.Angry).
 		NavIcon(icons.User).
 		Widgets(
