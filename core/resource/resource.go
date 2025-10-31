@@ -15,7 +15,7 @@ import (
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/page"
 	form2 "github.com/iridiumgo/iridium/core/page/form"
-	"github.com/iridiumgo/iridium/core/page/panel"
+	new2 "github.com/iridiumgo/iridium/core/page/new"
 	table2 "github.com/iridiumgo/iridium/core/page/table"
 	"github.com/iridiumgo/iridium/core/table"
 	"github.com/iridiumgo/iridium/network/wrapper"
@@ -29,7 +29,7 @@ type BaseResource[T any] struct {
 	table table.TableResolvable[T]
 	form  form.FormDefinition[T]
 	// headerActions []action.IResolvableAction
-	pages  []panel.IPanelPageResolvable
+	pages  []new2.IPanelPage
 	driver driver.IDriver[T]
 }
 
@@ -44,7 +44,7 @@ func NewResource[T any](name string) *BaseResource[T] {
 			NavName: name,
 			NavSlug: slug,
 		},
-		pages: make([]panel.IPanelPageResolvable, 0),
+		pages: make([]new2.IPanelPage, 0),
 	}
 }
 
@@ -57,7 +57,7 @@ func (r *BaseResource[T]) GetNavSubPages() []navigation.INavigationElement {
 	}
 	return navigationElements
 }
-func (r *BaseResource[T]) GetSubPages() []panel.IPanelPageResolvable {
+func (r *BaseResource[T]) GetSubPages() []new2.IPanelPage {
 	return r.pages
 }
 
@@ -117,7 +117,7 @@ func (r *BaseResource[T]) HasOneSearchableField() bool {
 	return true
 }
 
-func (r *BaseResource[T]) Pages(pages ...panel.IPanelPageResolvable) *BaseResource[T] {
+func (r *BaseResource[T]) Pages(pages ...new2.IPanelPage) *BaseResource[T] {
 	r.pages = pages
 	return r
 }

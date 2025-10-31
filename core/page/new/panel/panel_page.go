@@ -24,6 +24,22 @@ type PanelPageResolvable struct {
 	HeaderWidgetsArr   []widget.IWidgetResolvable
 }
 
+func (ppr *PanelPageResolvable) GetName() string {
+	return ppr.NavName
+}
+
+func (ppr *PanelPageResolvable) GetSlug() string {
+	return ppr.NavSlug
+}
+
+func (ppr *PanelPageResolvable) GetHeaderWidgets() []widget.IWidgetResolvable {
+	return ppr.HeaderWidgetsArr
+}
+
+func (ppr *PanelPageResolvable) GetCarrier() *traits.Actionable {
+	return ppr.Carrier
+}
+
 func (ppr *PanelPageResolvable) RegisterRoutes(mux wrapper.IMux) {
 	// Register any nested actions apart of this page that were carried up via the Actionable trait
 	ppr.Carrier.Execute(mux)

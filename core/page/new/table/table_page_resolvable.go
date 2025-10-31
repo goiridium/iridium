@@ -8,10 +8,12 @@ import (
 	"github.com/iridiumgo/iridium/core/table"
 	networkTable "github.com/iridiumgo/iridium/network/core/table"
 	"github.com/iridiumgo/iridium/network/wrapper"
+	new2 "github.com/iridiumgo/iridium/view/pages/new"
 )
 
 type TablePage[T any] struct {
 	page.BasePage
+	new2.PanelPage
 	*table.TableResolvable[T]
 }
 

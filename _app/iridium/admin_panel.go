@@ -22,7 +22,7 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 		ID("admin").
 		Path("admin").
 		Resources(
-			user.NewUserResource(),
+			//user.NewUserResource(),
 			appointments.GetAppointmentResource(),
 			// app.NewAppointmentResource(),
 		).
