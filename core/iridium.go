@@ -34,7 +34,6 @@ func InitRoutes(mux *http.ServeMux, registry *panel_registry.BaseRegistry) {
 	for _, p := range registry.GetExternalPages() {
 		p.RegisterRoutes(mux)
 	}
-
 }
 
 func Serve(mux *http.ServeMux) {
