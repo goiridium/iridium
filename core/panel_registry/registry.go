@@ -11,7 +11,7 @@ var Registry = &BaseRegistry{
 
 type BaseRegistry struct {
 	panels        []*panel.Panel
-	externalPages []page.IExternalPage
+	externalPages []page.IPage
 }
 
 func (br *BaseRegistry) RegisterPanels(panel ...*panel.Panel) *BaseRegistry {
@@ -32,11 +32,11 @@ func (br *BaseRegistry) GetPanel(id string) (*panel.Panel, bool) {
 	return nil, false
 }
 
-func (br *BaseRegistry) RegisterExternalPages(pages ...page.IExternalPage) *BaseRegistry {
+func (br *BaseRegistry) RegisterExternalPages(pages ...page.IPage) *BaseRegistry {
 	br.externalPages = pages
 	return br
 }
 
-func (br *BaseRegistry) GetExternalPages() []page.IExternalPage {
+func (br *BaseRegistry) GetExternalPages() []page.IPage {
 	return br.externalPages
 }

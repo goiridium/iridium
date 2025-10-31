@@ -16,7 +16,6 @@ import (
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 
 	"github.com/iridiumgo/iridium/_app/models"
-	"github.com/iridiumgo/iridium/_app/widget"
 	"github.com/iridiumgo/iridium/bootstrap/batch"
 	config2 "github.com/iridiumgo/iridium/core/blocks/config"
 	"github.com/iridiumgo/iridium/core/collections"
@@ -41,21 +40,21 @@ func NewUserResource() UserResource {
 		Form(*userResourceForm()).
 		NavGroup("Resources")
 	r.Pages(
-		r.NewListPage().
-			SubNavigable().
-			Icon(icons.Hand).
-			Title("Users").
-			Description("Listing page description").
-			HeaderWidgets(
-				widget.NewStatWidget(),
-			).
-			HeaderActions(),
-		//r.NewViewPage().
-		//	Title("User").
-		//	HeaderWidgets().
-		//	HeaderActions(),
-		//r.NewCreatePage().Icon(icons.Atom).SubNavigable(),
-		//r.NewEditPage(),
+	//r.NewListPage().
+	//	SubNavigable().
+	//	Icon(icons.Hand).
+	//	Title("Users").
+	//	Description("Listing page description").
+	//	HeaderWidgets(
+	//		widget.NewStatWidget(),
+	//	).
+	//	HeaderActions(),
+	//r.NewViewPage().
+	//	Title("User").
+	//	HeaderWidgets().
+	//	HeaderActions(),
+	//r.NewCreatePage().Icon(icons.Atom).SubNavigable(),
+	//r.NewEditPage(),
 	)
 
 	return r

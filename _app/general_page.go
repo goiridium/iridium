@@ -1,8 +1,6 @@
 package _app
 
 import (
-	"github.com/iridiumgo/iridium-icons/icon/icons"
-
 	"github.com/iridiumgo/iridium/core/page/panel"
 	"github.com/iridiumgo/iridium/network/wrapper"
 
@@ -15,7 +13,7 @@ type GeneralPage struct {
 
 func NewGeneralPage() *GeneralPage {
 	return &GeneralPage{
-		PanelPageResolvable: *panel.NewBasePanelPage("General IPage", "/general-page", icons.Notebook),
+		//PanelPageResolvable: *panel.NewBasePanelPage("General IPage", "/general-page", icons.Notebook),
 	}
 }
 

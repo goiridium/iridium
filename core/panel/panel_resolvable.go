@@ -9,8 +9,8 @@ import (
 	"github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/layout/menu"
+	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/page/examples"
-	"github.com/iridiumgo/iridium/core/page/panel"
 	"github.com/iridiumgo/iridium/core/resource"
 	"github.com/iridiumgo/iridium/core/widget"
 	"github.com/iridiumgo/iridium/network/wrapper"
@@ -34,7 +34,7 @@ type Panel struct {
 	id                    string
 	path                  string
 	resources             map[string]resource.INavigableResource
-	pages                 map[string]panel.IPanelPageResolvable
+	pages                 map[string]page.IPanelPage
 	loginPage             *examples.LoginPage
 	widgets               []widget.IWidgetResolvable
 	themePath             string
@@ -53,7 +53,7 @@ type Panel struct {
 func NewPanel(mux *http.ServeMux) *Panel {
 	return &Panel{
 		resources:             make(map[string]resource.INavigableResource),
-		pages:                 make(map[string]panel.IPanelPageResolvable),
+		pages:                 make(map[string]page.IPanelPage),
 		path:                  "/admin",
 		id:                    "admin",
 		baseMux:               mux,
@@ -118,7 +118,7 @@ func (a *Panel) Resources(resource ...resource.INavigableResource) *Panel {
 	return a
 }
 
-func (a *Panel) Pages(page ...panel.IPanelPageResolvable) *Panel {
+func (a *Panel) Pages(page ...page.IPanelPage) *Panel {
 	for _, p := range page {
 		a.pages[p.GetNavSlug()] = p
 	}
@@ -186,8 +186,8 @@ func (a *Panel) GetResources() []resource.INavigableResource {
 	return resourceCallBack
 }
 
-func (a *Panel) GetPages() []panel.IPanelPageResolvable {
-	var pages []panel.IPanelPageResolvable
+func (a *Panel) GetPages() []page.IPanelPage {
+	var pages []page.IPanelPage
 	for _, p := range a.pages {
 		pages = append(pages, p)
 	}

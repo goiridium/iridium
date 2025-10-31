@@ -4,7 +4,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
-	new2 "github.com/iridiumgo/iridium/core/page/new"
+	new2 "github.com/iridiumgo/iridium/core/page"
 )
 
 type PanelPageInstance struct {

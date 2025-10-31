@@ -24,6 +24,16 @@ type PanelPageResolvable struct {
 	HeaderWidgetsArr   []widget.IWidgetResolvable
 }
 
+func NewPanelPage(name string, slug string) *PanelPageResolvable {
+	return &PanelPageResolvable{
+		Navigable: page.Navigable{
+			NavSlug: slug,
+			NavName: name,
+		},
+		Carrier: traits.NewActionable(),
+	}
+}
+
 func (ppr *PanelPageResolvable) GetName() string {
 	return ppr.NavName
 }

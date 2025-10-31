@@ -7,13 +7,20 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/context"
-	new2 "github.com/iridiumgo/iridium/core/page/new"
-	"github.com/iridiumgo/iridium/core/page/new/form"
+	"github.com/iridiumgo/iridium/core/form"
+	"github.com/iridiumgo/iridium/core/page"
 )
 
 type PanelFormPage[T any] struct {
-	form.FormPage[T]
+	FormPage[T]
 	panelPage PanelPageResolvable
+}
+
+func NewPanelFormPage[T any](name string, slug string, f *form.FormDefinition[T]) *PanelFormPage[T] {
+	return &PanelFormPage[T]{
+		FormPage:  *NewFormPage[T](name, slug, f),
+		panelPage: *NewPanelPage(name, slug),
+	}
 }
 
 func (pfp *PanelFormPage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
@@ -21,7 +28,7 @@ func (pfp *PanelFormPage[T]) GetComponent(w http.ResponseWriter, r *http.Request
 
 	return bootstrap.MustResolveTypedView(views.PanelPage, &PanelPageInstance{
 		PanelPageConcrete: *pfp.panelPage.Resolve(context.NewPanelPageContext(r, w)),
-		BasePageInstance: new2.BasePageInstance{
+		BasePageInstance: page.BasePageInstance{
 			Name:    pfp.Name,
 			Slug:    pfp.Slug,
 			Content: formPageContent,

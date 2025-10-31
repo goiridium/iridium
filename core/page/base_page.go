@@ -4,6 +4,9 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/action/traits"
+	"github.com/iridiumgo/iridium/core/layout/navigation"
+	"github.com/iridiumgo/iridium/core/widget"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
@@ -12,6 +15,13 @@ type IPage interface {
 	GetSlug() string
 	GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	RegisterRoutes(mux wrapper.IMux)
+}
+
+type IPanelPage interface {
+	IPage
+	navigation.INavigationGroup
+	GetHeaderWidgets() []widget.IWidgetResolvable
+	GetCarrier() *traits.Actionable
 }
 
 type BasePage struct {
@@ -44,7 +54,7 @@ func (p *BasePage) RegisterRoutes(mux wrapper.IMux) {
 	})
 }
 
-func (p *BasePage) GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
+func (p *BasePage) GetComponent(_ http.ResponseWriter, _ *http.Request) (templ.Component, error) {
 	return p.Component, nil
 }
 

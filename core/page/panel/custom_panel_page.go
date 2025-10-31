@@ -14,7 +14,7 @@ type CustomPanelPage struct {
 }
 
 func (cpp *CustomPanelPage) GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
-
+	return templ.NopComponent, nil
 }
 
 func (cpp *CustomPanelPage) RegisterRoutes(mux wrapper.IMux) {

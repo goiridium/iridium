@@ -1,4 +1,4 @@
-package new
+package page
 
 import (
 	"github.com/a-h/templ"

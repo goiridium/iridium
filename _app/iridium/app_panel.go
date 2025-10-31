@@ -3,12 +3,9 @@ package iridium
 import (
 	"net/http"
 
-	"github.com/iridiumgo/iridium/_app"
-
 	"github.com/iridiumgo/iridium/_app/resources/user"
 	"github.com/iridiumgo/iridium/core/panel"
 	"github.com/iridiumgo/iridium/network/middleware"
-	"github.com/iridiumgo/iridium/view/pages"
 )
 
 func NewAppPanel(mux *http.ServeMux) *panel.Panel {
@@ -20,8 +17,8 @@ func NewAppPanel(mux *http.ServeMux) *panel.Panel {
 			// app.NewAppointmentResource(),
 		).
 		Pages(
-			pages.NewDashboardPage(),
-			_app.NewGeneralPage(),
+		//pages.NewDashboardPage(),
+		//_app.NewGeneralPage(),
 		).
 		NavStyle(panel.NavLeft).
 		Middleware(
