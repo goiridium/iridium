@@ -11,16 +11,7 @@ type IPage interface {
 	GetName() string
 	GetSlug() string
 	Component(w http.ResponseWriter, r *http.Request) templ.Component
-}
-
-type IPagePanel interface {
-	IPage
 	RegisterRoutes(mux wrapper.IMux)
-}
-
-type IPageExternal interface {
-	IPage
-	RegisterRoutes(mux http.ServeMux)
 }
 
 type BasePage struct {
