@@ -2,13 +2,9 @@
 package examples
 
 import (
-	"net/http"
 	"net/url"
 
-	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/batch"
-	"github.com/iridiumgo/iridium/bootstrap/resolvers"
-	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/auth"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver/database"
@@ -16,23 +12,11 @@ import (
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/page"
-	networkForm "github.com/iridiumgo/iridium/network/core/form"
-	"github.com/iridiumgo/iridium/network/wrapper"
+	"github.com/iridiumgo/iridium/core/page/panel"
 )
 
-type LoginPage struct {
-	page.BasePage
-	Form *form.FormResolvable[auth.User]
-}
-
-func NewLoginPage() *LoginPage {
-
-	configedForm := form.NewConcreteForm[auth.User]("login").SetFormDefinition(*GetForm())
-
-	return &LoginPage{
-		BasePage: page.NewBasePage("Login", "/login"),
-		Form:     configedForm,
-	}
+func NewLoginPage() page.IPage {
+	return panel.NewFormPage[auth.User]("login", "/login", GetForm())
 }
 
 func GetForm() *form.FormDefinition[auth.User] {
@@ -56,29 +40,4 @@ func GetForm() *form.FormDefinition[auth.User] {
 			return nil
 		})
 
-}
-
-func (fp *LoginPage) RegisterRoutes(mux wrapper.IMux) {
-	// action2.RegisterActionRoutes(mux, fp.HeaderActionsArr)
-	networkForm.RegisterRoutes[auth.User](fp.Form, mux)
-	// Register any stored actions
-	//fp.Carrier.Execute(mux)
-	mux.HandleFunc(
-		fp.Slug, func(w http.ResponseWriter, r *http.Request) {
-			comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*form.FormResolvable[auth.User], *form.FormConcrete, *context.FormSubmitContext[auth.User]](
-				w, r, resolvers.FormResolverFill, views.FormViewExternal, fp.Form,
-			)
-			if comp == nil {
-				logger.Assert(err.Error())
-				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-				return
-			}
-			err = comp.Render(r.Context(), w)
-			w.Header().Set("Content-Type", "text/html")
-			if err != nil {
-				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-				return
-			}
-		},
-	)
 }
