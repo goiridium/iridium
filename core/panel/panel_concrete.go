@@ -6,8 +6,8 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/layout/menu"
+	"github.com/iridiumgo/iridium/core/page"
 
-	"github.com/iridiumgo/iridium/core/page/panel"
 	"github.com/iridiumgo/iridium/core/resource"
 	"github.com/iridiumgo/iridium/core/widget"
 	"github.com/iridiumgo/iridium/network/wrapper"
@@ -17,7 +17,7 @@ type PanelConcrete struct {
 	id                    string
 	path                  string
 	resources             map[string]resource.INavigableResource
-	pages                 map[string]panel.IPanelPageResolvable
+	pages                 map[string]page.IPanelPage
 	widgets               []widget.IWidgetResolvable
 	themePath             string
 	navStyle              NavigationStyle

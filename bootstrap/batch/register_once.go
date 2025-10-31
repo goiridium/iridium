@@ -13,7 +13,6 @@ import (
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/layout/menu"
 	form2 "github.com/iridiumgo/iridium/core/page/form"
-	table2 "github.com/iridiumgo/iridium/core/page/table"
 	table3 "github.com/iridiumgo/iridium/core/table"
 	action2 "github.com/iridiumgo/iridium/core/table/action"
 	"github.com/iridiumgo/iridium/core/table/column"
@@ -93,8 +92,8 @@ func RegisterUserType[T any]() {
 			layout.RegisterGridResolvers[T]()
 
 			// Forms
-			form2.RegisterFormPageResolver[T]()
-			table2.RegisterTablePageResolver[T]()
+			form2.RegisterFormPageResolver()
+			//table2.RegisterTablePageResolver[T]()
 
 			// Widgets
 			chart.RegisterChartResolvers[T]()

@@ -1,22 +1,16 @@
 package resource
 
 import (
-	"net/http"
-	"net/url"
 	"strings"
 
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/bootstrap/batch"
-	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/layout/navigation"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/page"
-	form2 "github.com/iridiumgo/iridium/core/page/form"
-	new2 "github.com/iridiumgo/iridium/core/page/new"
-	table2 "github.com/iridiumgo/iridium/core/page/table"
+	page2 "github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/table"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
@@ -29,7 +23,7 @@ type BaseResource[T any] struct {
 	table table.TableResolvable[T]
 	form  form.FormDefinition[T]
 	// headerActions []action.IResolvableAction
-	pages  []new2.IPanelPage
+	pages  []page2.IPanelPage
 	driver driver.IDriver[T]
 }
 
@@ -44,7 +38,7 @@ func NewResource[T any](name string) *BaseResource[T] {
 			NavName: name,
 			NavSlug: slug,
 		},
-		pages: make([]new2.IPanelPage, 0),
+		pages: make([]page2.IPanelPage, 0),
 	}
 }
 
@@ -57,7 +51,7 @@ func (r *BaseResource[T]) GetNavSubPages() []navigation.INavigationElement {
 	}
 	return navigationElements
 }
-func (r *BaseResource[T]) GetSubPages() []new2.IPanelPage {
+func (r *BaseResource[T]) GetSubPages() []page2.IPanelPage {
 	return r.pages
 }
 
@@ -117,30 +111,30 @@ func (r *BaseResource[T]) HasOneSearchableField() bool {
 	return true
 }
 
-func (r *BaseResource[T]) Pages(pages ...new2.IPanelPage) *BaseResource[T] {
+func (r *BaseResource[T]) Pages(pages ...page2.IPanelPage) *BaseResource[T] {
 	r.pages = pages
 	return r
 }
 
-func (r *BaseResource[T]) NewResourceFormPage(name string, operation enum.FormOperation, slug string, resolveSlug func(r *http.Request) (string, error), action func(ctx *context.FormSubmitContext[T], data url.Values) error, dataCallback func(ctx *context.FormSubmitContext[T]) (url.Values, error)) *form2.FormPage[T] {
-	formCopy := r.form.Copy()
-	for _, f := range formCopy.FieldsArr {
-		f.ISetFormRoute(resolveSlug)
-	}
+//func (r *BaseResource[T]) NewResourceFormPage(name string, operation enum.FormOperation, slug string, resolveSlug func(r *http.Request) (string, error), action func(ctx *context.FormSubmitContext[T], data url.Values) error, dataCallback func(ctx *context.FormSubmitContext[T]) (url.Values, error)) *form2.FormPage[T] {
+//	formCopy := r.form.Copy()
+//	for _, f := range formCopy.FieldsArr {
+//		f.ISetFormRoute(resolveSlug)
+//	}
+//
+//	newForm := *form.NewConcreteForm[T](r.slug + "/" + name).
+//		SetFormDefinition(*formCopy).
+//		SetDataCallback(dataCallback).
+//		SetResolveSlug(resolveSlug).
+//		SetOperation(operation).
+//		SetActionCallback(action)
+//
+//	return panel.NewFormPage[T](name, slug, newForm)
+//}
 
-	newForm := *form.NewConcreteForm[T](r.slug + "/" + name).
-		SetFormDefinition(*formCopy).
-		SetDataCallback(dataCallback).
-		SetResolveSlug(resolveSlug).
-		SetOperation(operation).
-		SetActionCallback(action)
-
-	return form2.NewFormPage[T](name, slug, newForm)
-}
-
-func (r *BaseResource[T]) NewResourceListPage(name string, slug string) *table2.TablePageResolvable[T] {
-	return table2.NewTablePageResolvable(name, slug, r.table)
-}
+//func (r *BaseResource[T]) NewResourceListPage(name string, slug string) *table2.TablePageResolvable[T] {
+//	return table2.NewTablePageResolvable(name, slug, r.table)
+//}
 
 func (r *BaseResource[T]) Driver(driver driver.IDriver[T]) *BaseResource[T] {
 	r.driver = driver

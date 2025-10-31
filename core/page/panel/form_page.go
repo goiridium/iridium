@@ -1,4 +1,4 @@
-package form
+package panel
 
 import (
 	"net/http"

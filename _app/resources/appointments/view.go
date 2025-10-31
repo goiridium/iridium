@@ -5,11 +5,11 @@ import (
 
 	"github.com/iridiumgo/iridium/_app/models"
 	"github.com/iridiumgo/iridium/core/context"
-	new2 "github.com/iridiumgo/iridium/core/page/new"
-	"github.com/iridiumgo/iridium/core/page/new/table"
+	"github.com/iridiumgo/iridium/core/page"
+	"github.com/iridiumgo/iridium/core/page/panel"
 )
 
-func NewViewPage() new2.IPanelPage {
+func NewViewPage() page.IPanelPage {
 	tt := Table("appointments").
 		ClickUrlFn(func(ctx *context.TableRowContext[models.Appointment]) string {
 			return "/admin/appointments/" + fmt.Sprint(ctx.Model.ID) + "/view"
@@ -26,5 +26,5 @@ func NewViewPage() new2.IPanelPage {
 					return value[:10]
 				}),
 		)
-	return table.NewTablePageResolvable[models.Appointment]("view", "/view", tt)
+	return panel.NewPanelTablePage[models.Appointment]("view", "/view", tt)
 }

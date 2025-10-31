@@ -9,7 +9,8 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 import "github.com/iridiumgo/iridium/view/widgets"
-import "github.com/iridiumgo/iridium-icons/icon/icons"
+
+//import "github.com/iridiumgo/iridium-icons/icon/icons"
 import "github.com/iridiumgo/iridium/network/wrapper"
 import "net/http"
 import "github.com/iridiumgo/iridium/core/page/panel"
@@ -20,7 +21,7 @@ type DashboardPage struct {
 
 func NewDashboardPage() *DashboardPage {
 	return &DashboardPage{
-		PanelPageResolvable: *panel.NewBasePanelPage("Dashboard", "/", icons.House),
+		//PanelPageResolvable: *panel.NewBasePanelPage("Dashboard", "/", icons.House),
 	}
 }
 

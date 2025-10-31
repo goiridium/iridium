@@ -5,11 +5,6 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
-	page2 "github.com/iridiumgo/iridium/core/page"
-	form2 "github.com/iridiumgo/iridium/core/page/form"
-	"github.com/iridiumgo/iridium/core/page/panel"
-	table2 "github.com/iridiumgo/iridium/core/page/table"
-	"github.com/iridiumgo/iridium/core/util"
 	"github.com/iridiumgo/iridium/view/layout/page"
 	pages2 "github.com/iridiumgo/iridium/view/pages"
 )
@@ -22,53 +17,53 @@ func PageViews[T any]() {
 		},
 	)
 
-	bootstrap.RegisterNamedView[table2.TablePageInstance[T]](
-		views.PagePanelTable, func(u table2.TablePageInstance[T]) (templ.Component, error) {
-			contentPage := page.CrudContentPage{
-				CRUDPageWrapper: page.CRUDPageWrapper{
-					PanelPageConcrete: panel.PanelPageConcrete{
-						BasePage: page2.BasePage{
-							Name: u.Name,
-						},
-						TitleStr:           u.TitleStr,
-						HasBreadCrumbsBool: u.HasBreadCrumbsBool,
-						IconObj:            u.IconObj,
-						DescriptionStr:     u.DescriptionStr,
-						HeaderActionsArr:   u.HeaderActionsArr,
-						HeaderWidgetsArr:   u.HeaderWidgetsArr,
-					},
-				},
-				Content: util.UnwrapComponent(
-					bootstrap.ResolveTypedView(views.TableViewBase, u.Table),
-				),
-			}
-			return contentPage.Component(), nil
-		},
-	)
-
-	bootstrap.RegisterNamedView[form2.FormPageInstance](
-		views.PagePanelForm, func(u form2.FormPageInstance) (templ.Component, error) {
-			contentPage := page.CrudContentPage{
-				CRUDPageWrapper: page.CRUDPageWrapper{
-					PanelPageConcrete: panel.PanelPageConcrete{
-						BasePage: page2.BasePage{
-							Name: u.Name,
-						},
-						TitleStr:           u.TitleStr,
-						HasBreadCrumbsBool: u.HasBreadCrumbsBool,
-						IconObj:            u.IconObj,
-						DescriptionStr:     u.DescriptionStr,
-						HeaderActionsArr:   u.HeaderActionsArr,
-						HeaderWidgetsArr:   u.HeaderWidgetsArr,
-					},
-				},
-				Content: util.UnwrapComponent(
-					bootstrap.ResolveTypedView(views.FormViewBase, u.Form),
-				),
-			}
-			return contentPage.Component(), nil
-		},
-	)
+	//bootstrap.RegisterNamedView[table2.TablePageInstance[T]](
+	//	views.PagePanelTable, func(u table2.TablePageInstance[T]) (templ.Component, error) {
+	//		contentPage := page.CrudContentPage{
+	//			CRUDPageWrapper: page.CRUDPageWrapper{
+	//				PanelPageConcrete: panel.PanelPageConcrete{
+	//					BasePage: page2.BasePage{
+	//						Name: u.Name,
+	//					},
+	//					TitleStr:           u.TitleStr,
+	//					HasBreadCrumbsBool: u.HasBreadCrumbsBool,
+	//					IconObj:            u.IconObj,
+	//					DescriptionStr:     u.DescriptionStr,
+	//					HeaderActionsArr:   u.HeaderActionsArr,
+	//					HeaderWidgetsArr:   u.HeaderWidgetsArr,
+	//				},
+	//			},
+	//			Content: util.UnwrapComponent(
+	//				bootstrap.ResolveTypedView(views.TableViewBase, u.Table),
+	//			),
+	//		}
+	//		return contentPage.Component(), nil
+	//	},
+	//)
+	//
+	//bootstrap.RegisterNamedView[form2.FormPageInstance](
+	//	views.PagePanelForm, func(u form2.FormPageInstance) (templ.Component, error) {
+	//		contentPage := page.CrudContentPage{
+	//			CRUDPageWrapper: page.CRUDPageWrapper{
+	//				PanelPageConcrete: panel.PanelPageConcrete{
+	//					BasePage: page2.BasePage{
+	//						Name: u.Name,
+	//					},
+	//					TitleStr:           u.TitleStr,
+	//					HasBreadCrumbsBool: u.HasBreadCrumbsBool,
+	//					IconObj:            u.IconObj,
+	//					DescriptionStr:     u.DescriptionStr,
+	//					HeaderActionsArr:   u.HeaderActionsArr,
+	//					HeaderWidgetsArr:   u.HeaderWidgetsArr,
+	//				},
+	//			},
+	//			Content: util.UnwrapComponent(
+	//				bootstrap.ResolveTypedView(views.FormViewBase, u.Form),
+	//			),
+	//		}
+	//		return contentPage.Component(), nil
+	//	},
+	//)
 
 	// Error pages (static views)
 	bootstrap.RegisterNamedView[pages2.ErrorPageData](
