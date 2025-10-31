@@ -28,5 +28,5 @@ func (fp *TablePage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (te
 
 func (fp *TablePage[T]) RegisterRoutes(mux wrapper.IMux) {
 	fp.BasePage.RegisterRoutes(mux, fp.GetComponent)
-	networkTable.RegisterRoutes[T](*fp.TableResolvable, mux)
+	networkTable.RegisterRoutes[T](fp.TableResolvable, mux)
 }

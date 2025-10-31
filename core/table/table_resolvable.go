@@ -7,7 +7,6 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
-	"github.com/iridiumgo/iridium/bootstrap/views"
 	action2 "github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
@@ -209,7 +208,8 @@ func (rt *TableResolvable[M]) Resolve(ctx *context.ColumnContext) *TableConcrete
 }
 
 func (rt *TableResolvable[M]) ResolveRaw(httpWriter http.ResponseWriter, httpRequest *http.Request) templ.Component {
-	return bootstrap.MustResolveComponentFromResolvableWithRequest[*TableResolvable[M], *TableConcrete[M], *context.ColumnContext](
-		httpWriter, httpRequest, resolvers.TableResolver, views.TableViewBase, rt,
+	tableInstace := bootstrap.MustResolveConcreteWithRequest[*TableResolvable[M], *TableInstance[M], *context.ColumnContext](
+		httpWriter, httpRequest, resolvers.TableResolverList, rt,
 	)
+	return tableInstace.Component()
 }

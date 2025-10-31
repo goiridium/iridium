@@ -26,13 +26,13 @@ func GetAppointmentResource() AppointmentResource {
 		Form(GetAppointmentForm()).
 		NavGroup("Resources")
 	r.Pages(
-		NewViewPage(),
+		NewListPage(),
 		//r.NewListPage().
 		//	Icon(icons.CalendarClock).
 		//	Title("Appointments").
 		//	SubNavigable().
 		//	Description("Your appointments"),
-		//r.NewViewPage().
+		//r.NewListPage().
 		//	Title("User").
 		//	HeaderWidgets().
 		//	HeaderActions(),

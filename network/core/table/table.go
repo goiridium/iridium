@@ -14,11 +14,11 @@ import (
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
-func HandleTableRows[T any](t table.TableResolvable[T]) http.HandlerFunc {
+func HandleTableRows[T any](t *table.TableResolvable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
-		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[table.TableResolvable[T], table.TableInstance[T], *context.ColumnContext](
+		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*table.TableResolvable[T], *table.TableInstance[T], *context.ColumnContext](
 			w, r, resolvers.TableResolverList, views.TableRow, t,
 		)
 		err = comp.Render(r.Context(), w)
@@ -32,10 +32,10 @@ func HandleTableRows[T any](t table.TableResolvable[T]) http.HandlerFunc {
 // Getting close. Fic this bugs and push the resoltuon. ITable route shhow be handled separately than view.
 // Make the view page actually handle the `list call, by place that where it loads the table and the surrounding shit in that page itself, not next to the other routes!
 
-func HandleTableData[T any](t table.TableResolvable[T]) http.HandlerFunc {
+func HandleTableData[T any](t *table.TableResolvable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[table.TableResolvable[T], table.TableInstance[T], *context.ColumnContext](
+		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*table.TableResolvable[T], *table.TableInstance[T], *context.ColumnContext](
 			w, r, resolvers.TableResolverList, views.TableViewData, t,
 		)
 		if err != nil {
@@ -51,11 +51,11 @@ func HandleTableData[T any](t table.TableResolvable[T]) http.HandlerFunc {
 	}
 }
 
-func HandleTable[T any](t table.TableResolvable[T]) http.HandlerFunc {
+func HandleTable[T any](t *table.TableResolvable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
-		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[table.TableResolvable[T], templ.Component, *context.ColumnContext](
+		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*table.TableResolvable[T], templ.Component, *context.ColumnContext](
 			w, r, resolvers.TableResolverList, views.TableViewBase, t,
 		)
 		err = comp.Render(r.Context(), w)
@@ -78,7 +78,7 @@ func HandleTable[T any](t table.TableResolvable[T]) http.HandlerFunc {
 // 	return comp
 // }
 
-func RegisterRoutes[T any](t table.TableResolvable[T], mux wrapper.IMux) {
+func RegisterRoutes[T any](t *table.TableResolvable[T], mux wrapper.IMux) {
 	mux.Handle(t.Slug+"/table", HandleTable(t))
 	mux.Handle(t.Slug+"/table/data", HandleTableData(t))
 	mux.Handle(t.Slug+"/table/row", HandleTableRows(t))

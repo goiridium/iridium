@@ -31,6 +31,7 @@ func NewPanelTablePage[T any](name string, slug string, t *table2.TableResolvabl
 //}
 
 func (ptp *PanelTablePage[T]) RegisterRoutes(mux wrapper.IMux) {
+	ptp.TablePage.RegisterRoutes(mux)
 	ptp.PanelPageResolvable.RegisterRoutes(mux)
 }
 
