@@ -24,8 +24,9 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 			// app.NewAppointmentResource(),
 		).
 		Pages(
-		//pages.NewDashboardPage(),
-		//_app.NewGeneralPage(),
+			examples.NewDashboard(),
+			//pages.NewDashboardPage(),
+			//_app.NewGeneralPage(),
 		).
 		HeaderActions(
 			panel.NewHeaderAction("test").Callback(func(ctx *context.ActionContext) {

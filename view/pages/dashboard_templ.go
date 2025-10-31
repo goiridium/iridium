@@ -12,7 +12,8 @@ import "github.com/iridiumgo/iridium/view/widgets"
 
 //import "github.com/iridiumgo/iridium-icons/icon/icons"
 import "github.com/iridiumgo/iridium/network/wrapper"
-import "net/http"
+
+//import "net/http"
 import "github.com/iridiumgo/iridium/core/page/panel"
 
 type DashboardPage struct {
@@ -30,11 +31,11 @@ func (gp *DashboardPage) RegisterRoutes(mux wrapper.IMux) {
 	//	w.RegisterRoutes(mux)
 	// }
 
-	mux.HandleFunc(
-		gp.GetSlug(), func(writer http.ResponseWriter, request *http.Request) {
-			Dashboard().Render(request.Context(), writer)
-		},
-	)
+	//mux.HandleFunc(
+	//	gp.GetSlug(), func(writer http.ResponseWriter, request *http.Request) {
+	//		Dashboard().Render(request.Context(), writer)
+	//	},
+	//)
 }
 
 func Dashboard() templ.Component {

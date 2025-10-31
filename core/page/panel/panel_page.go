@@ -34,13 +34,14 @@ func NewPanelPage(name string, slug string) *PanelPageResolvable {
 	}
 }
 
-func (ppr *PanelPageResolvable) GetName() string {
-	return ppr.NavName
-}
-
-func (ppr *PanelPageResolvable) GetSlug() string {
-	return ppr.NavSlug
-}
+//
+//func (ppr *PanelPageResolvable) GetName() string {
+//	return ppr.NavName
+//}
+//
+//func (ppr *PanelPageResolvable) GetSlug() string {
+//	return ppr.NavSlug
+//}
 
 func (ppr *PanelPageResolvable) GetHeaderWidgets() []widget.IWidgetResolvable {
 	return ppr.HeaderWidgetsArr
