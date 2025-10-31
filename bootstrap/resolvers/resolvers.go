@@ -49,6 +49,11 @@ const (
 	FormPageResolver      = "page::resolver:panel:form"
 	TablePageResolver     = "page::resolver:panel:table"
 
+	// Page New
+	TablePanelPageResolver = "page::resolver:panel:table:new"
+	FormPanelPageResolver  = "page::resolver:panel:new"
+	FormPageResolverNew    = "page::resolver:new:form"
+
 	// Form
 	FormTreeRootResolver = "form::resolver:tree:root"
 	FormResolverFill     = "form::resolver:form"

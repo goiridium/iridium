@@ -5,6 +5,10 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/enum"
 )
@@ -58,4 +62,31 @@ func (cf *FormResolvable[T]) SetOperation(operation enum.FormOperation) *FormRes
 func (cf *FormResolvable[T]) SetFormDefinition(def FormDefinition[T]) *FormResolvable[T] {
 	cf.FormDefinition = def
 	return cf
+}
+
+// Resolvers
+
+func (cf *FormResolvable[T]) ResolveComponentRaw(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
+	comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*FormResolvable[T], *FormConcrete, *context.FormSubmitContext[T]](
+		w, r, resolvers.FormResolverFill, views.FormViewBase, cf,
+	)
+	return comp, err
+}
+
+func (cf *FormResolvable[T]) ResolveBase(ctx *context.FormSubmitContext[T]) *FormConcrete {
+	return bootstrap.MustResolveConcreteWithContext[*FormResolvable[T], *FormConcrete, *context.FormSubmitContext[T]](
+		ctx, resolvers.FormResolverFill, cf,
+	)
+}
+
+func (cf *FormResolvable[T]) ResolveLive(ctx *context.FormSubmitContext[T]) *FormConcrete {
+	return bootstrap.MustResolveConcreteWithContext[*FormResolvable[T], *FormConcrete, *context.FormSubmitContext[T]](
+		ctx, resolvers.FormResolverLive, cf,
+	)
+}
+
+func (cf *FormResolvable[T]) ResolveAction(ctx *context.FormSubmitContext[T]) *templ.Component {
+	return bootstrap.MustResolveConcreteWithContext[*FormResolvable[T], *templ.Component, *context.FormSubmitContext[T]](
+		ctx, resolvers.FormResolverAction, cf,
+	)
 }

@@ -1,0 +1,21 @@
+package new
+
+import		"github.com/iridiumgo/iridium/core/page/new/panel"
+
+
+type PanelPage struct {
+    panel.PanelPageInstance
+}
+
+func NewPanelPage(u *panel.PanelPageInstance) *PanelPage {
+    return &PanelPage{
+        PanelPageInstance: *u,
+    }
+}
+
+templ (p *PanelPage) Component() {
+    <p>Youre on a panel page</p>
+    <div>
+        @p.PanelPageInstance.Component()
+    </div>
+}
