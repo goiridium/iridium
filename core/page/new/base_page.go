@@ -4,26 +4,58 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/action/traits"
+	"github.com/iridiumgo/iridium/core/layout/navigation"
+	"github.com/iridiumgo/iridium/core/widget"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 type IPage interface {
 	GetName() string
 	GetSlug() string
-	Component(w http.ResponseWriter, r *http.Request) templ.Component
+	GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	RegisterRoutes(mux wrapper.IMux)
 }
 
+type IPanelPage interface {
+	IPage
+	navigation.INavigationGroup
+	GetHeaderWidgets() []widget.IWidgetResolvable
+	GetCarrier() *traits.Actionable
+}
+
 type BasePage struct {
-	Name string
-	Slug string
+	Name      string
+	Slug      string
+	Component templ.Component
 }
 
 func NewBasePage(name string, slug string) BasePage {
 	return BasePage{
-		Name: name,
-		Slug: slug,
+		Name:      name,
+		Slug:      slug,
+		Component: templ.NopComponent,
 	}
+}
+
+func (p *BasePage) RegisterRoutes(mux wrapper.IMux) {
+	mux.HandleFunc(p.Slug, func(w http.ResponseWriter, r *http.Request) {
+		comp, err := p.GetComponent(w, r)
+		if err != nil {
+			http.Error(w, "Could not view page", 500)
+			return
+		}
+		err = comp.Render(r.Context(), w)
+		if err != nil {
+			http.Error(w, "Could not view page", 500)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html")
+	})
+}
+
+func (p *BasePage) GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
+	return p.Component, nil
 }
 
 func (p *BasePage) GetName() string {
@@ -33,15 +65,3 @@ func (p *BasePage) GetName() string {
 func (p *BasePage) GetSlug() string {
 	return p.Slug
 }
-
-/*
-We need to have a way to attach pages to panels and have customization options for those
-
-We also need external pages. Those external pages can have forms, tables, whatever component you want.
-
-I am thinking there is some nice way to nest these things.
-
-I think we may need a hiearchy where we can get the component and register the routes to render that component
-that can then ben overridien at each stage if required to wrap say forms inside panel pages.
-
-*/

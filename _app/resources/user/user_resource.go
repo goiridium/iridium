@@ -50,12 +50,12 @@ func NewUserResource() UserResource {
 				widget.NewStatWidget(),
 			).
 			HeaderActions(),
-		r.NewViewPage().
-			Title("User").
-			HeaderWidgets().
-			HeaderActions(),
-		r.NewCreatePage().Icon(icons.Atom).SubNavigable(),
-		r.NewEditPage(),
+		//r.NewViewPage().
+		//	Title("User").
+		//	HeaderWidgets().
+		//	HeaderActions(),
+		//r.NewCreatePage().Icon(icons.Atom).SubNavigable(),
+		//r.NewEditPage(),
 	)
 
 	return r
