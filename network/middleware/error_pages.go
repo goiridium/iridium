@@ -110,18 +110,45 @@ func ErrorPages(next http.Handler) http.Handler {
 
 func handleErrorPage(w http.ResponseWriter, r *http.Request, statusCode int, errorPage templ.Component) {
 	if r.Header.Get("HX-Request") == "true" {
-		// If HX-Request, we'll notify the user of a failure.
+		var title, desc string
+
+		switch statusCode {
+		case http.StatusNotFound:
+			title = "Page not found"
+			desc = "The page you're looking for doesn't exist or may have been moved."
+		case http.StatusInternalServerError:
+			title = "Something went wrong"
+			desc = "An unexpected error occurred on our end. Please try again later."
+		case http.StatusForbidden:
+			title = "Access denied"
+			desc = "You don't have permission to view this page."
+		case http.StatusUnauthorized:
+			title = "Unauthorized"
+			desc = "You need to log in to access this page."
+		case http.StatusBadRequest:
+			title = "Bad request"
+			desc = "Your request was invalid or malformed."
+		case http.StatusServiceUnavailable:
+			title = "Service unavailable"
+			desc = "The service is temporarily unavailable. Please try again later."
+		default:
+			title = "Error"
+			desc = fmt.Sprintf("Something went wrong (error %d).", statusCode)
+		}
+
 		notification.Notify(
-			w, notification.NewNotification("Encountered an error").
+			w,
+			notification.NewNotification(title).
 				Position(notification.TopRight).
-				Description(fmt.Sprintf("Error code of %d", statusCode)).
+				Description(desc).
 				Type(notification.Danger),
 		)
+
 		w.WriteHeader(statusCode)
 		return
 	}
 
-	// Reset content-type for the error page and write status
+	// Regular (non-HTMX) request → render full error page
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(statusCode)
 
