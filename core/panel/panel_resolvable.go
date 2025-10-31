@@ -9,7 +9,6 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/layout/menu"
 	"github.com/iridiumgo/iridium/core/page"
-	"github.com/iridiumgo/iridium/core/page/examples"
 	"github.com/iridiumgo/iridium/core/resource"
 	"github.com/iridiumgo/iridium/core/widget"
 	"github.com/iridiumgo/iridium/network/wrapper"
@@ -34,7 +33,7 @@ type Panel struct {
 	path                  string
 	resources             map[string]resource.INavigableResource
 	pages                 map[string]page.IPanelPage
-	loginPage             *examples.LoginPage
+	loginPage             page.IPage
 	widgets               []widget.IWidgetResolvable
 	themePath             string
 	navStyle              NavigationStyle
@@ -129,7 +128,7 @@ func (a *Panel) NavStyle(style NavigationStyle) *Panel {
 	return a
 }
 
-func (a *Panel) LoginPage(page *examples.LoginPage) *Panel {
+func (a *Panel) LoginPage(page page.IPage) *Panel {
 	a.loginPage = page
 	return a
 }

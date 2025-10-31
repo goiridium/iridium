@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/iridiumgo/iridium/core/page/examples"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 
@@ -25,7 +26,8 @@ func main() {
 		iridium.NewAdminPanel(mux),
 		//iridium.NewAppPanel(mux),
 	).RegisterExternalPages(
-	//_app.NewLoginPage(),
+		//_app.NewLoginPage(),
+		examples.NewLoginPage(),
 	)
 
 	core.InitAndServe(mux, iridiumRegistry)
