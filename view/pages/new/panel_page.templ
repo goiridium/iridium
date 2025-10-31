@@ -13,7 +13,7 @@ func NewPanelPage(u *panel.PanelPageInstance) *PanelPage {
     }
 }
 
-templ (p *PanelPage) Component() {
+templ (p *PanelPage) LMAO() {
     <div class="pl-6 pr-6">
 		<div class={ "max-w-screen-xxl mx-auto" }>
 			<header class="flex flex-row items-center justify-between">
@@ -34,7 +34,7 @@ templ (p *PanelPage) Component() {
 					}
 				</div>
 				<div class="mt-4">
-                    @p.PanelPageInstance.Component()
+                    @p.PanelPageInstance.Content
 				</div>
 			</section>
 		</div>

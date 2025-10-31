@@ -21,7 +21,7 @@ func pageViews() {
 
 	bootstrap.RegisterNamedView[*panel.PanelPageInstance](
 		views.PanelPage, func(u *panel.PanelPageInstance) (templ.Component, error) {
-			return new3.NewPanelPage(u).Component(), nil
+			return new3.NewPanelPage(u).LMAO(), nil
 		},
 	)
 }

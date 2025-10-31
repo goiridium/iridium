@@ -17,29 +17,37 @@ import (
 type CustomPanelPage struct {
 	page.BasePage
 	PanelPageResolvable
+	Content templ.Component
+}
+
+func (cpp *CustomPanelPage) SetContent(c templ.Component) *CustomPanelPage {
+	cpp.Content = c
+	return cpp
 }
 
 func NewCustomPanelPage(name string, slug string) *CustomPanelPage {
 	return &CustomPanelPage{
 		BasePage:            page.NewBasePage(name, slug),
 		PanelPageResolvable: *NewPanelPage(name, slug),
+		Content:             templ.NopComponent,
 	}
 }
 
 func (cpp *CustomPanelPage) GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
-	cpp.Component = bootstrap.MustResolveTypedView(views.PanelPage, &PanelPageInstance{
+	return bootstrap.MustResolveTypedView(views.PanelPage, &PanelPageInstance{
 		PanelPageConcrete: *cpp.PanelPageResolvable.Resolve(context.NewPanelPageContext(r, w)),
 		BasePageInstance: page.BasePageInstance{
 			Name:    cpp.Name,
 			Slug:    cpp.Slug,
-			Content: cpp.Component,
+			Content: cpp.Content,
 		},
-	})
-	return cpp.Component, nil
+	}), nil
 }
 
 func (cpp *CustomPanelPage) RegisterRoutes(mux wrapper.IMux) {
-	cpp.BasePage.RegisterRoutes(mux)
+	cpp.BasePage.RegisterRoutes(mux, func(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
+		return cpp.GetComponent(w, r)
+	})
 	cpp.PanelPageResolvable.RegisterRoutes(mux)
 }
 

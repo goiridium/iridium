@@ -32,5 +32,5 @@ func (fp *FormPage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (tem
 
 func (fp *FormPage[T]) RegisterRoutes(mux wrapper.IMux) {
 	networkForm.RegisterRoutes[T](fp.Form, mux)
-	fp.BasePage.RegisterRoutes(mux)
+	fp.BasePage.RegisterRoutes(mux, fp.GetComponent)
 }
