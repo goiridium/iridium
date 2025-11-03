@@ -93,6 +93,10 @@ func GetAppointmentTable() *table2.TableResolvable[models.Appointment] {
 			GormQuery(func(query *gorm.DB, ctx context.FilterQueryContext) {
 				query.Where("start_time >= ?", ctx.Value)
 			}),
+	).RowActions(
+		RowAction("hello").Callback(func(ctx *context.TableRowActionContext[models.Appointment]) {
+			logger.Warn("In row action!")
+		}),
 	)
 }
 

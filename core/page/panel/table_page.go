@@ -17,10 +17,12 @@ type TablePage[T any] struct {
 
 func NewTablePage[T any](name string, slug string, table *table.TableResolvable[T]) *TablePage[T] {
 	table.Slug = slug
-	return &TablePage[T]{
+	tp := &TablePage[T]{
 		BasePage:        page.NewBasePage(name, slug),
 		TableResolvable: table,
 	}
+	tp.Actionable.PrefixedSubActionable(slug, table.Actionable)
+	return tp
 }
 
 func (fp *TablePage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
