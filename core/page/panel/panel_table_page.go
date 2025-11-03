@@ -14,6 +14,7 @@ import (
 	table2 "github.com/iridiumgo/iridium/core/table"
 	"github.com/iridiumgo/iridium/core/util"
 	"github.com/iridiumgo/iridium/core/widget"
+	networkTable "github.com/iridiumgo/iridium/network/core/table"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
@@ -38,7 +39,8 @@ func NewPanelTablePage[T any](name string, slug string, t *table2.TableDefinitio
 //}
 
 func (ptp *PanelTablePage[T]) RegisterRoutes(mux wrapper.IMux) {
-	ptp.TablePage.RegisterRoutes(mux)
+	ptp.BasePage.RegisterRoutes(mux, ptp.GetComponent)
+	networkTable.RegisterRoutes[T](ptp.TableResolvable, mux)
 }
 
 func (pfp *PanelTablePage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
