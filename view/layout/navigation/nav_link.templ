@@ -28,11 +28,27 @@ templ NavLinkGroup(menu coreNav.NavLinkGroup) {
 					data-has-chevron
 					class="flex items-center"
 					:data-has-active-child="hasActiveChild() ? 'true' : null"
+                    :aria-current={ "($store.nav?.path || window.location.pathname).replace(/\\/+$/,'') === '" + menu.Link.URL + "'.replace(/\\/+$/,'') ? 'page' : null" }
+
 				>
-					if menu.Link.Icon != nil {
-						@menu.Link.Icon.Component()
-					}
-					<span data-sidebar-label>{ menu.Link.Name }</span>
+					<a
+                        href={ menu.Link.URL }
+                        hx-boost="true"
+                        hx-push-url="true"
+                        hx-target="#content"
+                        hx-swap="innerHTML"
+                        class="flex items-center w-full gap-2"
+                        @click="
+                            Alpine.store('nav').path = '{{ menu.Link.URL }}';
+                            if (window.isMobileView()) { sidebarState = 'hidden' }
+                            if (sidebarState === 'mini') { openFlyout = null; }
+                        "
+                    >
+                        if menu.Link.Icon != nil {
+                            @menu.Link.Icon.Component()
+                        }
+                        <span data-sidebar-label>{ menu.Link.Name }</span>
+                    </a>
 				</summary>
 				<ul data-sidebar-sublist>
 					for _, link := range menu.SubLinks {

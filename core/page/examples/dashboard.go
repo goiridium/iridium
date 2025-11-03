@@ -11,7 +11,7 @@ import (
 )
 
 func NewDashboard() *panel.CustomPanelPage {
-	//c := panel.NewCustomPanelPage("Dashboard", "/WHAHDA")
+	c := panel.NewCustomPanelPage("Dashboard", "/WHAHDA")
 	testAction := actions.NewActionResolvable[*context.PanelPageContext]("hello").
 		Callback(func(ctx *context.PanelPageContext) {
 			logger.Error("Whats good man!")
@@ -25,7 +25,7 @@ func NewDashboard() *panel.CustomPanelPage {
 		Description("This is the dashboard").
 		NavigationGroup("Dashboard").
 		NavigationIcon(icons.Anchor).
-		//SubPages(c).
+		SubPages(c).
 		HeaderActions(testAction).
 		HeaderWidgets(
 			widget.NewStatWidget(),
