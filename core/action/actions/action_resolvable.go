@@ -9,6 +9,7 @@ import (
 	"github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/attributes/shortcuts"
 	"github.com/iridiumgo/iridium/core/blocks"
+	"github.com/iridiumgo/iridium/core/blocks/config"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/util"
 	"github.com/iridiumgo/iridium/network/wrapper"
@@ -94,6 +95,26 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext]) Disabled(disabled bo
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext]) DisabledFn(disabled func(ctx ButtonContext) bool) *ActionResolvable[RoutingContext, ButtonContext] {
 	util.SetFieldValue(&mar.ButtonObj.DisabledBool, disabled)
+	return mar
+}
+
+func (mar *ActionResolvable[RoutingContext, ButtonContext]) Style(style config.ButtonStyle) *ActionResolvable[RoutingContext, ButtonContext] {
+	util.SetFieldValue(&mar.ButtonObj.StyleStr, style)
+	return mar
+}
+
+func (mar *ActionResolvable[RoutingContext, ButtonContext]) StyleFn(style func(ctx ButtonContext) config.ButtonStyle) *ActionResolvable[RoutingContext, ButtonContext] {
+	util.SetFieldValue(&mar.ButtonObj.StyleStr, style)
+	return mar
+}
+
+func (mar *ActionResolvable[RoutingContext, ButtonContext]) Size(size config.ButtonSize) *ActionResolvable[RoutingContext, ButtonContext] {
+	util.SetFieldValue(&mar.ButtonObj.SizeStr, size)
+	return mar
+}
+
+func (mar *ActionResolvable[RoutingContext, ButtonContext]) SizeFn(size func(ctx ButtonContext) config.ButtonSize) *ActionResolvable[RoutingContext, ButtonContext] {
+	util.SetFieldValue(&mar.ButtonObj.SizeStr, size)
 	return mar
 }
 
