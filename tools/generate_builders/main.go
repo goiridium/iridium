@@ -75,9 +75,10 @@ func main() {
 		{Name: "BadgeColumn", FilePath: "core/table/column/components/badge_column_resolvable.go", TemplateType: TemplateResolvableTableColumns},
 
 		//Pages
-		{Name: "CustomPanelPage[PageContext]", FilePath: "core/page/panel/custom_panel_page.go", TemplateType: TemplatePanelPages},
-		{Name: "PanelTablePage[T,PageContext]", FilePath: "core/page/panel/panel_table_page.go", TemplateType: TemplatePanelPages},
-		{Name: "PanelFormPage[T,PageContext]", FilePath: "core/page/panel/panel_form_page.go", TemplateType: TemplatePanelPages},
+		{Name: "CustomPanelPage", FilePath: "core/page/panel/custom_panel_page.go", TemplateType: TemplatePanelPages},
+		{Name: "PanelTablePage[T]", FilePath: "core/page/panel/panel_table_page.go", TemplateType: TemplatePanelPages},
+		{Name: "PanelFormPage[T]", FilePath: "core/page/panel/panel_form_page.go", TemplateType: TemplatePanelPages},
+		{Name: "PanelFormRecordPage[T]", FilePath: "core/page/panel/panel_form_record_page.go", TemplateType: TemplatePanelPages},
 	}
 
 	for _, cfg := range configs {
