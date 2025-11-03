@@ -12,14 +12,14 @@ import (
 )
 
 type PanelFormPage[T any] struct {
-	FormPage[T]
-	panelPage PanelPageResolvable
+	*FormPage[T]
+	panelPage *PanelPageResolvable
 }
 
 func NewPanelFormPage[T any](name string, slug string, f *form.FormDefinition[T]) *PanelFormPage[T] {
 	return &PanelFormPage[T]{
-		FormPage:  *NewFormPage[T](name, slug, f),
-		panelPage: *NewPanelPage(name, slug),
+		FormPage:  NewFormPage[T](name, slug, f),
+		panelPage: NewPanelPage(name, slug),
 	}
 }
 
