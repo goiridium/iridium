@@ -16,22 +16,12 @@ type FormPage[T any] struct {
 }
 
 func NewFormPage[T any](name string, slug string, f *form.FormDefinition[T]) *FormPage[T] {
-	f.NameStr = slug
-	resolvableForm := form.NewConcreteForm[T](slug).
-		//SetResolveSlug(func(rq *http.Request) (string, error) {
-		//	id := rq.PathValue("id")
-		//	if id == "" {
-		//		return "", errors.New("id not found in query params")
-		//	}
-		//	return slug + "/" + id + "/view", nil
-		//}).SetOperation(enum.FormOperationEdit).
-		SetFormDefinition(*f)
+	resolvableForm := form.NewResolvableForm[T](slug, f)
 
-	fp := &FormPage[T]{
+	return &FormPage[T]{
 		BasePage: page.NewBasePage(name, slug),
 		Form:     resolvableForm,
 	}
-	return fp
 }
 
 func (fp *FormPage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error) {

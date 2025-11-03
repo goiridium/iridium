@@ -73,7 +73,7 @@ func RunActionCallback[T any](cf *form.FormResolvable[T]) http.HandlerFunc {
 
 func RegisterRoutes[T any](fp *form.FormResolvable[T], mux wrapper.IMux) {
 	if fp.Operation != enum.FormOperationView {
-		mux.Handle(fp.Route, RunRoute(fp))
+		mux.Handle(fp.FormRoute, RunRoute(fp))
 		mux.Handle(fp.LiveRoute, RunLiveCallback(fp))
 		mux.Handle(fp.ActionRoute, RunActionCallback(fp))
 	}
@@ -81,7 +81,7 @@ func RegisterRoutes[T any](fp *form.FormResolvable[T], mux wrapper.IMux) {
 
 	//for _, f := range fp.FormDefinition.FieldsArr {
 	//	for _, action := range f.GetActions() {
-	//		mux.Handle(fp.Route+"/"+f.GetKey()+"/action/"+action.RouteName, action.Callback)
+	//		mux.Handle(fp.FormRoute+"/"+f.GetKey()+"/action/"+action.RouteName, action.Callback)
 	//	}
 	//}
 }

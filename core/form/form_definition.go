@@ -3,6 +3,7 @@ package form
 import (
 	"net/http"
 	"net/url"
+	"strings"
 
 	traits2 "github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/context"
@@ -13,7 +14,6 @@ import (
 
 type FormDefinition[T any] struct {
 	*traits2.Actionable
-	NameStr          string
 	FieldsArr        []field.IFormFieldResolvable[T]
 	GridColumnsMap   map[string]int
 	FormHooksArr     FormLifecycleHooks[T]
@@ -24,7 +24,6 @@ type FormDefinition[T any] struct {
 
 func NewForm[T any](name string) *FormDefinition[T] {
 	return &FormDefinition[T]{
-		NameStr:    name,
 		FieldsArr:  make([]field.IFormFieldResolvable[T], 0),
 		Actionable: traits2.NewActionable(),
 		DataCallbackFn: func(ctx *context.FormSubmitContext[T]) (url.Values, error) {
@@ -43,10 +42,10 @@ func (fd *FormDefinition[T]) GetFields() []field.IFormFieldResolvable[T] {
 func (fd *FormDefinition[T]) Schema(fields ...field.IFormFieldResolvable[T]) *FormDefinition[T] {
 	fd.FieldsArr = fields
 	for _, f := range fields {
-		fd.Actionable.PrefixedSubActionable(fd.NameStr+"/action/", f.GetActionable())
-		f.ISetFormRoute(func(r *http.Request) (string, error) {
-			return "/" + fd.NameStr, nil
-		})
+		fd.Actionable.PrefixedSubActionable("/actions/", f.GetActionable())
+		//f.ISetFormRoute(func(r *http.Request) (string, error) {
+		//	return "/" + fd.NameStr, nil
+		//})
 	}
 	return fd
 }
@@ -124,12 +123,12 @@ func (fd *FormDefinition[T]) Copy() *FormDefinition[T] {
 	for index, f := range fd.FieldsArr {
 		copiedField := f.Copy()
 		fields[index] = copiedField
-		actionable.PrefixedSubActionable(fd.NameStr+"/action/", copiedField.GetActionable())
+		actionable.PrefixedSubActionable("/actions/", copiedField.GetActionable())
 	}
 
 	// Todo - implement copy
 	return &FormDefinition[T]{
-		NameStr:          fd.NameStr,
+		//NameStr:          fd.NameStr,
 		Actionable:       actionable,
 		FieldsArr:        fields,
 		FormHooksArr:     fd.FormHooksArr,

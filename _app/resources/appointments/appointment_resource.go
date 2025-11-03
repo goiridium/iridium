@@ -97,7 +97,7 @@ func GetAppointmentTable() *table2.TableResolvable[models.Appointment] {
 }
 
 func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
-	return Form("appointment").
+	return Form("").
 		Driver(drivers.NewGormDriver[models.Appointment](database.DB)).
 		Schema(
 			FormSelect("User.ID").

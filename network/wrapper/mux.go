@@ -18,7 +18,7 @@ type PanelMux struct {
 
 func NewPanelMux(routePrefix string, base *http.ServeMux, middleware ...func(http.Handler) http.Handler) *PanelMux {
 	if routePrefix == "" {
-		panic("Route prefix cannot be empty")
+		panic("FormRoute prefix cannot be empty")
 	}
 	if routePrefix[0] != '/' {
 		routePrefix = "/" + routePrefix
