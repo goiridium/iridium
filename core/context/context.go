@@ -60,7 +60,14 @@ func (a *Context) GetPanelPath() string {
 
 // HXRedirect will perform an HTMX redirect to the given URL, swapping the content of the #content element
 // with the response from the URL.
+// HXRedirect prepends the current panel context. See HXRedirectRaw for full control
 func (a *Context) HXRedirect(url string) {
+	a.HXRedirectRaw(a.GetPanelPath() + url)
+}
+
+// HXRedirect will perform an HTMX redirect to the given URL, swapping the content of the #content element
+// with the response from the URL.
+func (a *Context) HXRedirectRaw(url string) {
 	data := struct {
 		Path   string `json:"path"`
 		Target string `json:"target"`
