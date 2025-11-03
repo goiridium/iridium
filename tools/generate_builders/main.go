@@ -76,6 +76,8 @@ func main() {
 
 		//Pages
 		{Name: "CustomPanelPage", FilePath: "core/page/panel/custom_panel_page.go", TemplateType: TemplatePanelPages},
+		{Name: "PanelTablePage", FilePath: "core/page/panel/panel_table_page.go", TemplateType: TemplatePanelPages},
+		{Name: "PanelFormPage", FilePath: "core/page/panel/panel_form_page.go", TemplateType: TemplatePanelPages},
 	}
 
 	for _, cfg := range configs {
