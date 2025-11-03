@@ -11,7 +11,9 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver/database"
 	"github.com/iridiumgo/iridium/core/driver/drivers"
+	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/logger"
+	table2 "github.com/iridiumgo/iridium/core/table"
 	"github.com/iridiumgo/iridium/core/table/column/components/config"
 	"github.com/iridiumgo/iridium/core/table/filter"
 	"gorm.io/gorm"
@@ -22,11 +24,12 @@ func GetAppointmentResource() AppointmentResource {
 	r := Resource("Appointments").
 		Driver(gormDriver).
 		Icon(icons.Calendar).
-		Table(GetAppointmentTable()).
-		Form(GetAppointmentForm()).
+		//Table(*GetAppointmentTable()).
+		//Form(GetAppointmentForm()).
 		NavGroup("Resources")
 	r.Pages(
 		NewListPage(),
+		NewViewPage(),
 		//r.NewListPage().
 		//	Icon(icons.CalendarClock).
 		//	Title("Appointments").
@@ -45,8 +48,9 @@ func GetAppointmentResource() AppointmentResource {
 	return r
 }
 
-func GetAppointmentTable() AppointmentTable {
-	return *Table("appointments").
+func GetAppointmentTable() *table2.TableResolvable[models.Appointment] {
+	return Table("appointments").
+		Driver(drivers.NewGormDriver[models.Appointment](database.DB)).
 		ClickUrlFn(func(ctx *context.TableRowContext[models.Appointment]) string {
 			return "/admin/appointments/" + fmt.Sprint(ctx.Model.ID) + "/view"
 		}).
@@ -91,8 +95,9 @@ func GetAppointmentTable() AppointmentTable {
 	)
 }
 
-func GetAppointmentForm() AppointmentForm {
-	return *Form("appointment").
+func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
+	return Form("appointment").
+		Driver(drivers.NewGormDriver[models.Appointment](database.DB)).
 		Schema(
 			FormSelect("User.ID").
 				DefaultValue("1").
