@@ -42,6 +42,13 @@ func (pfp *PanelFormPage[T]) GetComponent(w http.ResponseWriter, r *http.Request
 	}), nil
 }
 
+// Form Page Setters
+
+func (ptp *PanelFormPage[T]) SlugResolver(resolver form.SlugResolverConfig) *PanelFormPage[T] {
+	ptp.FormPage.Form.SlugResolver(resolver)
+	return ptp
+}
+
 //func (pfp *PanelFormPage[T]) Resolve(ctx *context.PanelPageContext) *PanelPageInstance {
 //	return bootstrap.MustResolveConcreteWithContext[*PanelFormPage[T], *PanelPageInstance, *context.PanelPageContext](
 //		ctx, resolvers.FormPanelPageResolver, pfp,

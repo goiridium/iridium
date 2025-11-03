@@ -20,7 +20,7 @@ func RegisterFormResolver[T any]() {
 		resolvers.FormResolverFill,
 		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*iridiumContext.FormSubmitContext[T], error) {
 			model, _ := driver.GetModelFromRequest(r, v.FormDefinition.ModelDriver)
-			return iridiumContext.NewFormSubmitContext[T](r, w, model, v.Operation), nil
+			return iridiumContext.NewFormSubmitContext[T](r, w, model, v.OperationConst), nil
 		},
 	)
 	bootstrap.RegisterContextFactory[*FormResolvable[T], *iridiumContext.FormSubmitContext[T]](
@@ -30,7 +30,7 @@ func RegisterFormResolver[T any]() {
 			if err != nil {
 				return nil, err
 			}
-			return iridiumContext.NewFormSubmitContext[T](r, w, model, v.Operation), nil
+			return iridiumContext.NewFormSubmitContext[T](r, w, model, v.OperationConst), nil
 		},
 	)
 	bootstrap.RegisterContextFactory[*FormResolvable[T], *iridiumContext.FormSubmitContext[T]](
@@ -40,7 +40,7 @@ func RegisterFormResolver[T any]() {
 			if err != nil {
 				return nil, err
 			}
-			return iridiumContext.NewFormSubmitContext[T](r, w, model, v.Operation), nil
+			return iridiumContext.NewFormSubmitContext[T](r, w, model, v.OperationConst), nil
 		},
 	)
 
@@ -55,8 +55,8 @@ func RegisterFormResolver[T any]() {
 
 			result, err := lifecycleManager.RunFillLifecycle()
 
-			submitRoute, err := v.ResolveSlug(ctx.Request)
-			submitVisible := v.Operation != enum.FormOperationView
+			submitRoute, err := v.SlugResolverFn(ctx.Request)
+			submitVisible := v.OperationConst != enum.FormOperationView
 			if err != nil && submitVisible {
 				return &FormConcrete{}, err
 			}
@@ -97,8 +97,8 @@ func RegisterFormResolver[T any]() {
 
 			results, err := lifecycleManager.HandleStateUpdate(changedFieldName)
 
-			submitRoute, err := v.ResolveSlug(ctx.Request)
-			submitVisible := v.Operation != enum.FormOperationView
+			submitRoute, err := v.SlugResolverFn(ctx.Request)
+			submitVisible := v.OperationConst != enum.FormOperationView
 			if err != nil && submitVisible {
 				return &FormConcrete{}, err
 			}
@@ -145,11 +145,11 @@ func RegisterFormResolver[T any]() {
 				panic("Action failed!")
 			}
 			if !results.AllValidationPassed {
-				submitRoute, err := v.ResolveSlug(ctx.Request)
+				submitRoute, err := v.SlugResolverFn(ctx.Request)
 				if err != nil {
 					return nil, err
 				}
-				submitVisible := v.Operation != enum.FormOperationView
+				submitVisible := v.OperationConst != enum.FormOperationView
 				concrete := FormConcrete{
 					FieldsArr:         results.Fields,
 					SubmitRouteStr:    submitRoute,

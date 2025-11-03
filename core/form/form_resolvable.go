@@ -14,12 +14,13 @@ import (
 )
 
 type FormResolvable[T any] struct {
+	Slug           string
 	FormDefinition *FormDefinition[T]
-	Operation      enum.FormOperation
+	OperationConst enum.FormOperation
 	FormRoute      string
 	LiveRoute      string
 	ActionRoute    string
-	ResolveSlug    func(r *http.Request) (string, error)
+	SlugResolverFn SlugResolver
 }
 
 func NewResolvableForm[T any](slugPrefix string, formDefinition *FormDefinition[T]) *FormResolvable[T] {
@@ -28,41 +29,55 @@ func NewResolvableForm[T any](slugPrefix string, formDefinition *FormDefinition[
 		formName = "/" + formName
 	}
 
-	// Apply new slug prefix to all fields
+	// Determine the callback for resolving slugs. If a slug contains a {id}, we need to capture that
+	// otherwise just return this provided slug. This is overridable.
+	defaultSlugResolver := DefaultSlugResolver(formName)
+	if strings.Contains("{id}", formName) {
+		defaultSlugResolver = IdSlugResolver(formName)
+	}
+
+	// Apply the default slug resolver to all fields
 	for _, f := range formDefinition.FieldsArr {
-		f.ISetFormRoute(func(r *http.Request) (string, error) {
-			return formName, nil
-		})
+		f.ISetFormRoute(defaultSlugResolver)
 	}
 
 	return &FormResolvable[T]{
+		Slug:           formName,
 		FormDefinition: formDefinition,
 		FormRoute:      formName + "/form",
-		LiveRoute:      formName + "/live",
-		ActionRoute:    formName + "/action",
-		ResolveSlug: func(r *http.Request) (string, error) {
-			return formName + "/action", nil
-		},
+		LiveRoute:      formName + "/form/live",
+		ActionRoute:    formName + "/form/action",
+		SlugResolverFn: defaultSlugResolver, // Apply default slug resolver to form (needed for form submission route in HTML)
 	}
 }
 
-func (cf *FormResolvable[T]) SetActionCallback(fn func(ctx *context.FormSubmitContext[T], data url.Values) error) *FormResolvable[T] {
+func (cf *FormResolvable[T]) ActionCallback(fn func(ctx *context.FormSubmitContext[T], data url.Values) error) *FormResolvable[T] {
 	cf.FormDefinition.ActionCallbackFn = fn
 	return cf
 }
 
-func (cf *FormResolvable[T]) SetDataCallback(fn func(ctx *context.FormSubmitContext[T]) (url.Values, error)) *FormResolvable[T] {
+func (cf *FormResolvable[T]) DataCallback(fn func(ctx *context.FormSubmitContext[T]) (url.Values, error)) *FormResolvable[T] {
 	cf.FormDefinition.DataCallbackFn = fn
 	return cf
 }
 
-func (cf *FormResolvable[T]) SetResolveSlug(fn func(r *http.Request) (string, error)) *FormResolvable[T] {
-	cf.ResolveSlug = fn
+// SlugResolver will apply the callback to resolve the slug. It apply its to all fields as well since they need to be
+// able to parse slugs
+// Example: /admin/{id}/action needs to be parsed into /admin/2/action based on the request so that Iridium can get the model
+// and ensure that fields will post to /admin/2/action instead of /admin/{id}/action.
+// Otherwise, if it's a create page for example, the slugResolver doesn't have to do any parsing of the incoming URL, since
+// /admin/user/create does not yet have an id.
+func (cf *FormResolvable[T]) SlugResolver(fn SlugResolverConfig) *FormResolvable[T] {
+	slugResolver := fn(cf.Slug)
+	for _, f := range cf.FormDefinition.FieldsArr {
+		f.ISetFormRoute(slugResolver)
+	}
+	cf.SlugResolverFn = slugResolver
 	return cf
 }
 
-func (cf *FormResolvable[T]) SetOperation(operation enum.FormOperation) *FormResolvable[T] {
-	cf.Operation = operation
+func (cf *FormResolvable[T]) Operation(operation enum.FormOperation) *FormResolvable[T] {
+	cf.OperationConst = operation
 	return cf
 }
 
