@@ -76,7 +76,7 @@ func (rt *TableResolvable[M]) BulkActions(actions ...*action.BulkActionResolvabl
 			logger.Assert("CAN NOT SET ACTIONS WITHOUT DRIVER")
 		}
 		a.SetDriver(rt.ModelDriver)
-		rt.Actionable.PrefixedSubActionable(rt.Slug, a.Actionable)
+		rt.Actionable.PrefixedSubActionable(rt.Slug+"/bulk-actions/", a.Actionable)
 	}
 	rt.BulkActionsArr = actions
 	return rt
@@ -88,7 +88,7 @@ func (rt *TableResolvable[M]) GroupedActions(a *action.RowGroupedActionsResolvab
 		if rt.ModelDriver == nil {
 			logger.Assert("CAN NOT SET ACTIONS WITHOUT DRIVER")
 		}
-		rt.Actionable.PrefixedSubActionable(rt.Slug, subActions.Actionable)
+		rt.Actionable.PrefixedSubActionable(rt.Slug+"/grouped-actions/", subActions.Actionable)
 	}
 	return rt
 }
@@ -99,7 +99,7 @@ func (rt *TableResolvable[M]) RowActions(actions ...*action.RowActionResolvable[
 			logger.Assert("CAN NOT SET ACTIONS WITHOUT DRIVER")
 		}
 		a.SetDriver(rt.ModelDriver)
-		rt.Actionable.PrefixedSubActionable(rt.Slug, a.Actionable)
+		rt.Actionable.PrefixedSubActionable(rt.Slug+"/actions/", a.Actionable)
 	}
 	rt.ActionsArr = actions
 	return rt
