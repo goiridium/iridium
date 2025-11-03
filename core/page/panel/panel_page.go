@@ -19,7 +19,7 @@ type PanelPageResolvable struct {
 	SubPagesArr        []page.IPanelPage
 	DescriptionStr     util.Resolvable[*iridiumContext.PanelPageContext, string]
 	HasBreadCrumbsBool util.Resolvable[*iridiumContext.PanelPageContext, bool]
-	HeaderActionsArr   []actions.IActionResolvable[*iridiumContext.PanelPageContext]
+	HeaderActionsArr   []*actions.ActionResolvable[*iridiumContext.PanelPageContext, *iridiumContext.PanelPageContext]
 	HeaderWidgetsArr   []widget.IWidgetResolvable
 }
 
@@ -60,7 +60,7 @@ func (cpp *PanelPageResolvable) GetNavSubPages() []navigation.INavigationElement
 
 // Resolve will resolve the panelpageresolvable to its concrete form including all resolvable components like widgets and actions.
 func (ppr *PanelPageResolvable) Resolve(ctx *iridiumContext.PanelPageContext) *PanelPageConcrete {
-	var headerActions = make([]actions.IActionConcrete, 0, len(ppr.HeaderActionsArr))
+	var headerActions = make([]*actions.ActionConcrete, 0, len(ppr.HeaderActionsArr))
 	for _, a := range ppr.HeaderActionsArr {
 		headerActions = append(headerActions, a.ResolveRaw(ctx.Writer, ctx.Request))
 	}
@@ -94,7 +94,7 @@ type PanelPageConcrete struct {
 	SubPagesArr        []PanelPageConcrete
 	DescriptionStr     string
 	HasBreadCrumbsBool bool
-	HeaderActionsArr   []actions.IActionConcrete
+	HeaderActionsArr   []*actions.ActionConcrete
 	IconObj            *icon.Icon
 	HeaderWidgetsArr   []widget.IWidgetConcrete
 }

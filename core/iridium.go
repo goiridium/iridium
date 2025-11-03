@@ -8,6 +8,7 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap/contexts/factories"
 	defaults2 "github.com/iridiumgo/iridium/bootstrap/defaults"
+	defaults3 "github.com/iridiumgo/iridium/bootstrap/resolvers/defaults"
 	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/panel_registry"
@@ -24,6 +25,7 @@ func InitDefaultBootstraps() {
 	factories.RegisterDefaultContexts()
 	defaults.RegisterDefaultViews()
 	defaults2.RegisterDefaultOthers()
+	defaults3.RegisterDefaultResolvers()
 }
 
 func InitRoutes(mux *http.ServeMux, registry *panel_registry.BaseRegistry) {

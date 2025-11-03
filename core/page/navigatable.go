@@ -2,6 +2,7 @@ package page
 
 import (
 	"github.com/iridiumgo/iridium-icons/icon"
+	"github.com/iridiumgo/iridium/core/page/util"
 )
 
 type Navigable struct {
@@ -18,11 +19,7 @@ func (n Navigable) GetNavName() string {
 }
 
 func (n Navigable) GetNavSlug() string {
-	// Handle special case of exact roots.
-	if n.NavSlug == "/{$}" {
-		return "/"
-	}
-	return n.NavSlug
+	return util.CleanSlug(n.NavSlug)
 }
 
 func (n Navigable) GetNavOrder() int {

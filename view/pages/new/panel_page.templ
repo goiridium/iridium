@@ -27,9 +27,9 @@ templ (p *PanelPage) LMAO() {
             </p>
         </div>
         <div class="flex gap-2">
-            // for _, action := range cpw.HeaderActionsArr {
-            //     @action.Component()
-            // }
+            for _, action := range p.HeaderActionsArr {
+                 @action.Component()
+            }
         </div>
     </header>
 
