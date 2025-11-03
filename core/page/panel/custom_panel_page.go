@@ -47,6 +47,9 @@ func (cpp *CustomPanelPage) GetComponent(w http.ResponseWriter, r *http.Request)
 }
 
 func (cpp *CustomPanelPage) RegisterRoutes(mux wrapper.IMux) {
+	for _, a := range cpp.SubPagesArr {
+		a.RegisterRoutes(mux)
+	}
 	cpp.BasePage.RegisterRoutes(mux, cpp.GetComponent)
 	cpp.PanelPageResolvable.RegisterRoutes(mux)
 }
@@ -118,6 +121,9 @@ func (cpp *CustomPanelPage) NavigationOrder(value int) *CustomPanelPage {
 }
 
 func (cpp *CustomPanelPage) SubPages(pages ...page.IPanelPage) *CustomPanelPage {
+	for _, p := range pages {
+		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.Slug), p.GetCarrier())
+	}
 	cpp.PanelPageResolvable.SubPagesArr = pages
 	return cpp
 }
