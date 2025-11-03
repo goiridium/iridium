@@ -5,6 +5,7 @@ import (
 
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/bootstrap/batch"
+	"github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/layout/navigation"
@@ -17,6 +18,7 @@ import (
 
 type BaseResource[T any] struct {
 	page.Navigable
+	*traits.Actionable
 	name  string
 	slug  string
 	icon  *icon.Icon
@@ -38,7 +40,8 @@ func NewResource[T any](name string) *BaseResource[T] {
 			NavName: name,
 			NavSlug: slug,
 		},
-		pages: make([]page2.IPanelPage, 0),
+		pages:      make([]page2.IPanelPage, 0),
+		Actionable: traits.NewActionable(),
 	}
 }
 
@@ -105,6 +108,10 @@ func (r *BaseResource[T]) HasOneSearchableField() bool {
 
 func (r *BaseResource[T]) Pages(pages ...page2.IPanelPage) *BaseResource[T] {
 	r.pages = pages
+	// Register all actions with resource
+	for _, actions := range r.pages {
+		r.Actionable.PrefixedSubActionable(r.slug, actions.GetCarrier())
+	}
 	return r
 }
 
@@ -118,6 +125,7 @@ func (r *BaseResource[T]) GetDriver() driver.IDriver[T] {
 }
 
 func (r *BaseResource[T]) RegisterRoutes(mux wrapper.IMux) {
+	r.Actionable.Execute(mux)
 	for _, p := range r.GetSubPages() {
 		p.RegisterRoutes(mux)
 	}
