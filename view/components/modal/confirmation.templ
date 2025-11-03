@@ -3,48 +3,47 @@ package modal
 templ ConfirmDialog() {
 	<div
 		x-data="{
-			title: 'Please confirm',
-			message: 'Are you sure you want to continue?',
-			issueRequest: null,
-			customCallback: null,
-			dialog: null,
+        title: 'Please confirm',
+        message: 'Are you sure you want to continue?',
+        issueRequest: null,
+        customCallback: null,
+        dialog: null,
 
-			init() {
-				this.dialog = this.$refs.dialog
+        init() {
+            this.dialog = this.$refs.dialog
 
-				// Handle HTMX confirmations (both regular and custom)
-				document.addEventListener('htmx:confirm', (e) => {
-					const element = e.detail.elt
-					const customTitle = element.getAttribute('hx-confirm-title')
-					const question = e.detail.question?.trim()
+            // Handle HTMX confirmations (both regular and custom)
+            document.addEventListener('htmx:confirm', (e) => {
+                if (!e.detail.question) return
+                e.preventDefault()
 
-					// Always prevent the default if we want to handle confirmations ourselves
-					e.preventDefault()
+                const element = e.detail.elt
+                const customTitle = element.getAttribute('hx-confirm-title')
 
-					this.title = customTitle || 'Please confirm'
-					this.message = question || 'Are you sure you want to continue?'
-					this.issueRequest = e.detail.issueRequest
-					this.customCallback = null
-					this.dialog.showModal()
-				})
-			},
+                this.title = customTitle || 'Please confirm'
+                this.message = e.detail.question
+                this.issueRequest = e.detail.issueRequest
+                this.customCallback = null
+                this.dialog.showModal()
+            })
+        },
 
-			proceed() {
-				this.dialog.close()
-				if (this.issueRequest) {
-					this.issueRequest(true)
-				} else if (this.customCallback) {
-					this.customCallback(true)
-				}
-			},
+        proceed() {
+            this.dialog.close()
+            if (this.issueRequest) {
+                this.issueRequest(true)
+            } else if (this.customCallback) {
+                this.customCallback(true)
+            }
+        },
 
-			cancel() {
-				this.dialog.close()
-				if (this.customCallback) {
-					this.customCallback(false)
-				}
-			}
-		}"
+        cancel() {
+            this.dialog.close()
+            if (this.customCallback) {
+                this.customCallback(false)
+            }
+        }
+    }"
 		x-init="init()"
 	>
 		<dialog x-ref="dialog" class="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message">

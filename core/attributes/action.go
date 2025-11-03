@@ -8,6 +8,12 @@ func ActionAttributes(slug string, requiresConfirmation bool, confirmationMsg st
 		"hx-push-url": "false",
 	}
 	if requiresConfirmation {
+		if confirmationMsg == "" {
+			confirmationMsg = "Are you sure you want to continue?"
+		}
+		if confimMsgTitle == "" {
+			confimMsgTitle = "Please confirm"
+		}
 		attributes["hx-confirm"] = confirmationMsg
 		attributes["hx-confirm-title"] = confimMsgTitle
 	}
