@@ -9,7 +9,6 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/layout/navigation"
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/util"
 	"github.com/iridiumgo/iridium/core/widget"
@@ -113,7 +112,7 @@ func (cpp *CustomPanelPage) NavigationOrder(value int) *CustomPanelPage {
 	return cpp
 }
 
-func (cpp *CustomPanelPage) SubPages(pages ...navigation.INavigationElement) *CustomPanelPage {
-	cpp.PanelPageResolvable.Navigable.NavSubPages = pages
+func (cpp *CustomPanelPage) SubPages(pages ...page.IPanelPage) *CustomPanelPage {
+	cpp.PanelPageResolvable.SubPagesArr = pages
 	return cpp
 }

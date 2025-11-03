@@ -13,14 +13,14 @@ import (
 )
 
 type PanelTablePage[T any] struct {
-	PanelPageResolvable
-	TablePage[T]
+	*PanelPageResolvable
+	*TablePage[T]
 }
 
 func NewPanelTablePage[T any](name string, slug string, t *table2.TableResolvable[T]) *PanelTablePage[T] {
 	return &PanelTablePage[T]{
-		TablePage:           *NewTablePage[T](name, slug, t),
-		PanelPageResolvable: *NewPanelPage(name, slug),
+		TablePage:           NewTablePage[T](name, slug, t),
+		PanelPageResolvable: NewPanelPage(name, slug),
 	}
 }
 

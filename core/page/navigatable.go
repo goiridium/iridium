@@ -2,8 +2,6 @@ package page
 
 import (
 	"github.com/iridiumgo/iridium-icons/icon"
-
-	"github.com/iridiumgo/iridium/core/layout/navigation"
 )
 
 type Navigable struct {
@@ -13,7 +11,6 @@ type Navigable struct {
 	NavSlug         string
 	NavName         string
 	NavIcon         *icon.Icon
-	NavSubPages     []navigation.INavigationElement
 }
 
 func (n Navigable) GetNavName() string {
@@ -38,10 +35,6 @@ func (n Navigable) GetNavIcon() *icon.Icon {
 
 func (n Navigable) GetNavGroup() string {
 	return n.NavGroupStr
-}
-
-func (n Navigable) GetNavSubPages() []navigation.INavigationElement {
-	return n.NavSubPages
 }
 
 func (n Navigable) IsVisible() bool {

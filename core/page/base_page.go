@@ -22,6 +22,7 @@ type IPanelPage interface {
 	navigation.INavigationGroup
 	GetHeaderWidgets() []widget.IWidgetResolvable
 	GetCarrier() *traits.Actionable
+	GetSubPages() []IPanelPage
 }
 
 type BasePage struct {
