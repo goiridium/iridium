@@ -250,6 +250,7 @@ func (a *Panel) RegisterRoutes() {
 	a.RegisterWidgets()
 	a.RegisterLoginPage()
 
+	// Register all nested actions
 	a.Execute(a.generatePanelMux())
 }
 

@@ -10,6 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/page"
+	util2 "github.com/iridiumgo/iridium/core/page/util"
 	"github.com/iridiumgo/iridium/core/util"
 	"github.com/iridiumgo/iridium/core/widget"
 	"github.com/iridiumgo/iridium/network/wrapper"
@@ -87,7 +88,11 @@ func (cpp *CustomPanelPage) HeaderWidgets(widgets ...widget.IWidgetResolvable) *
 	return cpp
 }
 
-func (cpp *CustomPanelPage) HeaderActions(actions ...actions.IActionResolvable[*context.PanelPageContext]) *CustomPanelPage {
+func (cpp *CustomPanelPage) HeaderActions(actions ...*actions.ActionResolvable[*context.PanelPageContext, *context.PanelPageContext]) *CustomPanelPage {
+	for _, a := range actions {
+		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.Slug), a.Actionable)
+	}
+
 	cpp.PanelPageResolvable.HeaderActionsArr = actions
 	return cpp
 }
