@@ -52,7 +52,7 @@ package _app
 // }
 
 // func (lp *LoginPage) RegisterRoutes(mux *http.ServeMux) templ.Component {
-//	mux.HandleFunc(lp.Route, func(w http.ResponseWriter, r *http.Request) {
+//	mux.HandleFunc(lp.FormRoute, func(w http.ResponseWriter, r *http.Request) {
 //		Login(lp.ConcreteForm.Resolve(LoginInfo{}, w, r, map[string][]string{}))
 //	})
 // }

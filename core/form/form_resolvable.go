@@ -14,26 +14,26 @@ import (
 )
 
 type FormResolvable[T any] struct {
-	FormDefinition FormDefinition[T]
+	FormDefinition *FormDefinition[T]
 	Operation      enum.FormOperation
-	Route          string
+	FormRoute      string
 	LiveRoute      string
 	ActionRoute    string
 	ResolveSlug    func(r *http.Request) (string, error)
 }
 
-func NewConcreteForm[T any](name string) *FormResolvable[T] {
-	if !strings.HasPrefix(name, "/") {
-		name = "/" + name
+func NewResolvableForm[T any](slugPrefix string, formDefinition *FormDefinition[T]) *FormResolvable[T] {
+	formName := slugPrefix + formDefinition.NameStr
+	if !strings.HasPrefix(formName, "/") {
+		formName = "/" + formName
 	}
-	name = name + "/form"
 	return &FormResolvable[T]{
-		FormDefinition: FormDefinition[T]{},
-		Route:          name,
-		LiveRoute:      name + "/live",
-		ActionRoute:    name + "/action",
+		FormDefinition: formDefinition,
+		FormRoute:      formName + "/form",
+		LiveRoute:      formName + "/live",
+		ActionRoute:    formName + "/action",
 		ResolveSlug: func(r *http.Request) (string, error) {
-			return name + "/action", nil
+			return formName + "/action", nil
 		},
 	}
 }
@@ -55,12 +55,6 @@ func (cf *FormResolvable[T]) SetResolveSlug(fn func(r *http.Request) (string, er
 
 func (cf *FormResolvable[T]) SetOperation(operation enum.FormOperation) *FormResolvable[T] {
 	cf.Operation = operation
-	return cf
-}
-
-// Lifecycle Manager
-func (cf *FormResolvable[T]) SetFormDefinition(def FormDefinition[T]) *FormResolvable[T] {
-	cf.FormDefinition = def
 	return cf
 }
 

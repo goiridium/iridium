@@ -122,7 +122,7 @@ func (r *BaseResource[T]) Pages(pages ...page2.IPanelPage) *BaseResource[T] {
 //		f.ISetFormRoute(resolveSlug)
 //	}
 //
-//	newForm := *form.NewConcreteForm[T](r.slug + "/" + name).
+//	newForm := *form.NewResolvableForm[T](r.slug + "/" + name).
 //		SetFormDefinition(*formCopy).
 //		SetDataCallback(dataCallback).
 //		SetResolveSlug(resolveSlug).
