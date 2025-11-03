@@ -15,12 +15,10 @@ type PanelPageResolvable struct {
 	page.Navigable
 	Carrier            *traits.Actionable
 	TitleStr           util.Resolvable[*iridiumContext.PanelPageContext, string]
-	NavigationIcon     *icon.Icon
 	SubPagesArr        []PanelPageResolvable
 	DescriptionStr     util.Resolvable[*iridiumContext.PanelPageContext, string]
 	HasBreadCrumbsBool util.Resolvable[*iridiumContext.PanelPageContext, bool]
 	HeaderActionsArr   []actions.IActionResolvable[*iridiumContext.PanelPageContext]
-	IconObj            util.Resolvable[*iridiumContext.PanelPageContext, *icon.Icon]
 	HeaderWidgetsArr   []widget.IWidgetResolvable
 }
 
@@ -76,13 +74,11 @@ func (ppr *PanelPageResolvable) Resolve(ctx *iridiumContext.PanelPageContext) *P
 	return &PanelPageConcrete{
 		Navigable: ppr.Navigable,
 		//Carrier: ppr.Carrier,
-		TitleStr:       ppr.TitleStr.Get(ctx),
-		NavigationIcon: ppr.NavigationIcon,
+		TitleStr: ppr.TitleStr.Get(ctx),
 		//SubPagesArr:        subPages,
 		DescriptionStr:     ppr.DescriptionStr.Get(ctx),
 		HasBreadCrumbsBool: ppr.HasBreadCrumbsBool.Get(ctx),
 		HeaderActionsArr:   headerActions,
-		IconObj:            ppr.IconObj.Get(ctx),
 		HeaderWidgetsArr:   widgets,
 	}
 }

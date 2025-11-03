@@ -9,7 +9,6 @@ import (
 func NewDashboard() *panel.CustomPanelPage {
 	c := panel.NewCustomPanelPage("Dashboard", "/WHAHDA")
 	return panel.NewCustomPanelPage("Dashboard", "/{$}").
-		Icon(icons.Angry).
 		Title("Dashboard").
 		Description("This is the dashboard").
 		NavigationGroup("Dashboard").

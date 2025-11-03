@@ -117,8 +117,3 @@ func (cpp *CustomPanelPage) SubPages(pages ...navigation.INavigationElement) *Cu
 	cpp.PanelPageResolvable.Navigable.NavSubPages = pages
 	return cpp
 }
-
-func (cpp *CustomPanelPage) Icon(i *icon.Icon) *CustomPanelPage {
-	util.SetFieldValue(&cpp.PanelPageResolvable.IconObj, i)
-	return cpp
-}
