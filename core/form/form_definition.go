@@ -1,9 +1,7 @@
 package form
 
 import (
-	"net/http"
 	"net/url"
-	"strings"
 
 	traits2 "github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/context"

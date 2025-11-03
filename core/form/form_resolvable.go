@@ -23,10 +23,18 @@ type FormResolvable[T any] struct {
 }
 
 func NewResolvableForm[T any](slugPrefix string, formDefinition *FormDefinition[T]) *FormResolvable[T] {
-	formName := slugPrefix + formDefinition.NameStr
+	formName := slugPrefix
 	if !strings.HasPrefix(formName, "/") {
 		formName = "/" + formName
 	}
+
+	// Apply new slug prefix to all fields
+	for _, f := range formDefinition.FieldsArr {
+		f.ISetFormRoute(func(r *http.Request) (string, error) {
+			return formName, nil
+		})
+	}
+
 	return &FormResolvable[T]{
 		FormDefinition: formDefinition,
 		FormRoute:      formName + "/form",
