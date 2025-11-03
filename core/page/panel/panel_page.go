@@ -12,19 +12,19 @@ import (
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
-type PanelPageResolvable struct {
+type PanelPageResolvable[PageContext iridiumContext.CustomContext] struct {
 	*page.Navigable
 	Carrier            *traits.Actionable
-	TitleStr           util.Resolvable[*iridiumContext.PanelPageContext, string]
+	TitleStr           util.Resolvable[PageContext, string]
 	SubPagesArr        []page.IPanelPage
-	DescriptionStr     util.Resolvable[*iridiumContext.PanelPageContext, string]
-	HasBreadCrumbsBool util.Resolvable[*iridiumContext.PanelPageContext, bool]
-	HeaderActionsArr   []*actions.ActionResolvable[*iridiumContext.PanelPageContext, *iridiumContext.PanelPageContext]
+	DescriptionStr     util.Resolvable[PageContext, string]
+	HasBreadCrumbsBool util.Resolvable[PageContext, bool]
+	HeaderActionsArr   []*actions.ActionResolvable[PageContext, PageContext]
 	HeaderWidgetsArr   []widget.IWidgetResolvable
 }
 
-func NewPanelPage(name string, slug string) *PanelPageResolvable {
-	return &PanelPageResolvable{
+func NewPanelPage[PageContext iridiumContext.CustomContext](name string, slug string) *PanelPageResolvable[PageContext] {
+	return &PanelPageResolvable[PageContext]{
 		Navigable: &page.Navigable{
 			NavSlug: slug,
 			NavName: name,
@@ -33,24 +33,24 @@ func NewPanelPage(name string, slug string) *PanelPageResolvable {
 	}
 }
 
-func (ppr *PanelPageResolvable) GetHeaderWidgets() []widget.IWidgetResolvable {
+func (ppr *PanelPageResolvable[PageContext]) GetHeaderWidgets() []widget.IWidgetResolvable {
 	return ppr.HeaderWidgetsArr
 }
 
-func (ppr *PanelPageResolvable) GetCarrier() *traits.Actionable {
+func (ppr *PanelPageResolvable[PageContext]) GetCarrier() *traits.Actionable {
 	return ppr.Carrier
 }
 
-func (ppr *PanelPageResolvable) RegisterRoutes(mux wrapper.IMux) {
+func (ppr *PanelPageResolvable[PageContext]) RegisterRoutes(mux wrapper.IMux) {
 	// Register any nested actions apart of this page that were carried up via the Actionable trait
 	ppr.Carrier.Execute(mux)
 }
 
-func (cpp *PanelPageResolvable) GetSubPages() []page.IPanelPage {
+func (cpp *PanelPageResolvable[PageContext]) GetSubPages() []page.IPanelPage {
 	return cpp.SubPagesArr
 }
 
-func (cpp *PanelPageResolvable) GetNavSubPages() []navigation.INavigationElement {
+func (cpp *PanelPageResolvable[PageContext]) GetNavSubPages() []navigation.INavigationElement {
 	var navSubPages = make([]navigation.INavigationElement, len(cpp.SubPagesArr))
 	for i, sp := range cpp.SubPagesArr {
 		navSubPages[i] = sp
@@ -59,15 +59,15 @@ func (cpp *PanelPageResolvable) GetNavSubPages() []navigation.INavigationElement
 }
 
 // Resolve will resolve the panelpageresolvable to its concrete form including all resolvable components like widgets and actions.
-func (ppr *PanelPageResolvable) Resolve(ctx *iridiumContext.PanelPageContext) *PanelPageConcrete {
+func (ppr *PanelPageResolvable[PageContext]) Resolve(ctx PageContext) *PanelPageConcrete {
 	var headerActions = make([]*actions.ActionConcrete, 0, len(ppr.HeaderActionsArr))
 	for _, a := range ppr.HeaderActionsArr {
-		headerActions = append(headerActions, a.ResolveRaw(ctx.Writer, ctx.Request))
+		headerActions = append(headerActions, a.ResolveRaw(ctx.GetWriter(), ctx.GetRequest()))
 	}
 
 	var widgets = make([]widget.IWidgetConcrete, 0, len(ppr.HeaderWidgetsArr))
 	for _, wid := range ppr.HeaderWidgetsArr {
-		widgets = append(widgets, wid.ResolveViaRequest(ctx.Request, ctx.Writer))
+		widgets = append(widgets, wid.ResolveViaRequest(ctx.GetRequest(), ctx.GetWriter()))
 	}
 
 	//var subPages = make([]PanelPageConcrete, 0, len(ppr.SubPagesArr))
