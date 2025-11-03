@@ -9,7 +9,6 @@ import (
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/layout/navigation"
-	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/page"
 	page2 "github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/table"
@@ -66,29 +65,29 @@ func (r *BaseResource[T]) GetForm() form.FormDefinition[T]    { return r.form }
 
 // func (r *BaseResource[T]) GetHeaderActions() []action.IResolvableAction { return r.headerActions }
 
-func (r *BaseResource[T]) Table(table table.TableResolvable[T]) *BaseResource[T] {
-	if r.driver == nil {
-		logger.Assert("ModelDriver is not initialized for resource when creating table.")
-	}
-	if table.ModelDriver == nil {
-		table.ModelDriver = r.driver
-	}
-	r.table = table
-	r.table.ModelDriver = r.driver
-	return r
-}
-
-func (r *BaseResource[T]) Form(form form.FormDefinition[T]) *BaseResource[T] {
-	if r.driver == nil {
-		logger.Assert("Model Driver is not initialized for resource when creating form.")
-
-	}
-	if form.ModelDriver == nil {
-		form.ModelDriver = r.driver
-	}
-	r.form = form
-	return r
-}
+//func (r *BaseResource[T]) Table(table table.TableResolvable[T]) *BaseResource[T] {
+//	if r.driver == nil {
+//		logger.Assert("ModelDriver is not initialized for resource when creating table.")
+//	}
+//	if table.ModelDriver == nil {
+//		table.ModelDriver = r.driver
+//	}
+//	r.table = table
+//	r.table.ModelDriver = r.driver
+//	return r
+//}
+//
+//func (r *BaseResource[T]) Form(form form.FormDefinition[T]) *BaseResource[T] {
+//	if r.driver == nil {
+//		logger.Assert("Model Driver is not initialized for resource when creating form.")
+//
+//	}
+//	if form.ModelDriver == nil {
+//		form.ModelDriver = r.driver
+//	}
+//	r.form = form
+//	return r
+//}
 
 func (r *BaseResource[T]) Icon(icon *icon.Icon) *BaseResource[T] {
 	r.icon = icon

@@ -15,24 +15,23 @@ import (
 )
 
 func RegisterTableResolvers[T any]() {
-
 	bootstrap.RegisterContextResolver[*TableResolvable[T], *TableConcrete[T], *context.ColumnContext](
 		resolvers.TableResolver, func(ctx *context.ColumnContext, rt *TableResolvable[T]) (*TableConcrete[T], error) {
 			return &TableConcrete[T]{
-				Slug:                    rt.Slug,
+				Slug:                    rt.RootSlug,
 				ColumnsMap:              rt.ResolveColumns(ctx),
 				BulkActionsArr:          rt.ResolveBulkActions(ctx),
-				ActionsArr:              rt.ActionsArr,
-				GroupedActions:          rt.GroupedAction,
-				SortArr:                 rt.Sort,
-				FiltersMap:              rt.FiltersMap,
-				PaginationOptions:       rt.PaginationOptions,
-				PaginateBool:            rt.PaginateBool,
-				InfiniteScrollBool:      rt.InfiniteScrollBool.Get(ctx),
-				ClickUrlStr:             rt.ClickUrlStr,
-				BulkActionPositionStr:   rt.BulkActionPositionStr.Get(ctx),
-				ActiveFilterPositionStr: rt.ActiveFilterPositionStr.Get(ctx),
-				PollMsInt:               rt.PollMsInt.Get(ctx),
+				ActionsArr:              rt.TableDefinition.ActionsArr,
+				GroupedActions:          rt.TableDefinition.GroupedAction,
+				SortArr:                 rt.TableDefinition.Sort,
+				FiltersMap:              rt.TableDefinition.FiltersMap,
+				PaginationOptions:       rt.TableDefinition.PaginationOptions,
+				PaginateBool:            rt.TableDefinition.PaginateBool,
+				InfiniteScrollBool:      rt.TableDefinition.InfiniteScrollBool.Get(ctx),
+				ClickUrlStr:             rt.TableDefinition.ClickUrlStr,
+				BulkActionPositionStr:   rt.TableDefinition.BulkActionPositionStr.Get(ctx),
+				ActiveFilterPositionStr: rt.TableDefinition.ActiveFilterPositionStr.Get(ctx),
+				PollMsInt:               rt.TableDefinition.PollMsInt.Get(ctx),
 			}, nil
 		},
 	)
@@ -51,7 +50,7 @@ func RegisterTableResolvers[T any]() {
 		func(ctx *context.ColumnContext, v *TableResolvable[T]) (*TableInstance[T], error) {
 			panelPath := ctx.GetPanelPath()
 			concreteTable := *v.Resolve(ctx)
-			if v.ModelDriver == nil {
+			if v.TableDefinition.ModelDriver == nil {
 				logger.Assert("ModelDriver not set for table. Aborting render...")
 				return &TableInstance[T]{}, nil
 			}
@@ -61,7 +60,7 @@ func RegisterTableResolvers[T any]() {
 				driverFilters = append(driverFilters, filter.GetDriverFilter())
 			}
 
-			data, err := v.ModelDriver.ListQuery(concreteTable.DriverColumns(), driverFilters, ctx)
+			data, err := v.TableDefinition.ModelDriver.ListQuery(concreteTable.DriverColumns(), driverFilters, ctx)
 			if err != nil {
 				return &TableInstance[T]{}, err
 			}
@@ -150,7 +149,7 @@ func RegisterTableResolvers[T any]() {
 
 func (rt *TableResolvable[M]) resolveActions(c *context.ColumnContext) *collections.OrderedMap[string, *action.RowActionConcrete[M]] {
 	var actions = collections.NewOrderedMap[string, *action.RowActionConcrete[M]]()
-	for _, a := range rt.ActionsArr {
+	for _, a := range rt.TableDefinition.ActionsArr {
 		actions.Set(a.GetName(), a.ResolveRaw(c.Writer, c.Request))
 	}
 	return actions
@@ -158,7 +157,7 @@ func (rt *TableResolvable[M]) resolveActions(c *context.ColumnContext) *collecti
 
 func (rt *TableResolvable[T]) ResolveColumns(ctx *context.ColumnContext) *collections.OrderedMap[string, column.IColumnConcrete[T]] {
 	var columns = collections.NewOrderedMap[string, column.IColumnConcrete[T]]()
-	for _, pair := range rt.ColumnsMap.Items() {
+	for _, pair := range rt.TableDefinition.ColumnsMap.Items() {
 		if pair.Value.IsHidden() {
 			continue
 		}
@@ -173,7 +172,7 @@ func (rt *TableResolvable[T]) ResolveBulkActions(ctx *context.ColumnContext) []*
 		Context:      ctx.Context,
 		TableRequest: ctx.TableRequest,
 	}
-	for _, a := range rt.BulkActionsArr {
+	for _, a := range rt.TableDefinition.BulkActionsArr {
 		actions = append(actions, a.Resolve(bulkActionCtx))
 	}
 	return actions

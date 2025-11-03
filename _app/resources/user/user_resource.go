@@ -36,8 +36,8 @@ func NewUserResource() UserResource {
 	r := Resource("Users").
 		Driver(gormDriver).
 		Icon(icons.Users).
-		Table(*UserResourceTable()).
-		Form(*userResourceForm()).
+		//Table(*UserResourceTable()).
+		//Form(*userResourceForm()).
 		NavGroup("Resources")
 	r.Pages(
 	//r.NewListPage().
