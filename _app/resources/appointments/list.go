@@ -7,5 +7,7 @@ import (
 )
 
 func NewListPage() page.IPanelPage {
-	return panel.NewPanelTablePage[models.Appointment]("view", "/appointments", GetAppointmentTable())
+	return panel.NewPanelTablePage[models.Appointment]("view", "/appointments", GetAppointmentTable()).
+		Title("Appointments").
+		Description("List of appointments")
 }

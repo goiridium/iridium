@@ -9,5 +9,7 @@ import (
 
 func NewViewPage() page.IPanelPage {
 	return panel.NewPanelFormPage[models.Appointment]("view", "/appointments/{id}/view", GetAppointmentForm()).
-		SlugResolver(form.IdSlugResolver)
+		SlugResolver(form.IdSlugResolver).
+		Title("Appointment").
+		Description("View appointment")
 }
