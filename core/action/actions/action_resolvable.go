@@ -148,6 +148,16 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext]) ConfirmationMessageF
 	return mar
 }
 
+func (mar *ActionResolvable[RoutingContext, ButtonContext]) ConfirmationTitle(title string) *ActionResolvable[RoutingContext, ButtonContext] {
+	util.SetFieldValue(&mar.ButtonObj.ConfirmationTitleStr, title)
+	return mar
+}
+
+func (mar *ActionResolvable[RoutingContext, ButtonContext]) ConfirmationTitleFn(title func(ctx ButtonContext) string) *ActionResolvable[RoutingContext, ButtonContext] {
+	util.SetFieldValue(&mar.ButtonObj.ConfirmationTitleStr, title)
+	return mar
+}
+
 func (ar *ActionResolvable[RoutingContext, ButtonContext]) Resolve(ctx ButtonContext) *ActionConcrete {
 	return bootstrap.MustResolveConcreteWithContext[*ActionResolvable[RoutingContext, ButtonContext], *ActionConcrete, ButtonContext](
 		ctx, resolvers.BaseActionResolver, ar,
