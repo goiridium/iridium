@@ -17,7 +17,9 @@ func NewDashboard() *panel.CustomPanelPage {
 			logger.Error("Whats good man!")
 			ctx.HXRedirect("/admin/users/1/view")
 		}).
-		Style(config.ButtonStyleDestructive).Icon(icons.Sigma)
+		RequiresConfirmation().
+		Style(config.ButtonStyleDestructive).
+		Icon(icons.Sigma)
 
 	return panel.NewCustomPanelPage("Dashboard", "/{$}").
 		Title("Dashboard").
