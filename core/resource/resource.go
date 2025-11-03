@@ -87,14 +87,6 @@ func (r *BaseResource[T]) Form(form form.FormDefinition[T]) *BaseResource[T] {
 	return r
 }
 
-// func (r *BaseResource[T]) HeaderActions(actions ...action.IResolvableAction) *BaseResource[T] {
-// 	for _, a := range actions {
-// 		a.ISetSlug(r.GetSlug() + "/action/" + a.GetSlug())
-// 	}
-// 	r.headerActions = actions
-// 	return r
-// }
-
 func (r *BaseResource[T]) Icon(icon *icon.Icon) *BaseResource[T] {
 	r.icon = icon
 	r.Navigable.NavIcon = icon
@@ -116,26 +108,6 @@ func (r *BaseResource[T]) Pages(pages ...page2.IPanelPage) *BaseResource[T] {
 	return r
 }
 
-//func (r *BaseResource[T]) NewResourceFormPage(name string, operation enum.FormOperation, slug string, resolveSlug func(r *http.Request) (string, error), action func(ctx *context.FormSubmitContext[T], data url.Values) error, dataCallback func(ctx *context.FormSubmitContext[T]) (url.Values, error)) *form2.FormPage[T] {
-//	formCopy := r.form.Copy()
-//	for _, f := range formCopy.FieldsArr {
-//		f.ISetFormRoute(resolveSlug)
-//	}
-//
-//	newForm := *form.NewResolvableForm[T](r.slug + "/" + name).
-//		SetFormDefinition(*formCopy).
-//		SetDataCallback(dataCallback).
-//		SetResolveSlug(resolveSlug).
-//		SetOperation(operation).
-//		SetActionCallback(action)
-//
-//	return panel.NewFormPage[T](name, slug, newForm)
-//}
-
-//func (r *BaseResource[T]) NewResourceListPage(name string, slug string) *table2.TablePageResolvable[T] {
-//	return table2.NewTablePageResolvable(name, slug, r.table)
-//}
-
 func (r *BaseResource[T]) Driver(driver driver.IDriver[T]) *BaseResource[T] {
 	r.driver = driver
 	return r
@@ -145,24 +117,8 @@ func (r *BaseResource[T]) GetDriver() driver.IDriver[T] {
 	return r.driver
 }
 
-// func (r *BaseResource[T]) ResolveActions(w http.ResponseWriter, req *http.Request) []action.IActionConcrete {
-// 	var actions []action.IActionConcrete
-// 	for _, a := range r.headerActions {
-// 		actions = append(actions, a.Resolve(w, req))
-// 	}
-// 	return actions
-// }
-
 func (r *BaseResource[T]) RegisterRoutes(mux wrapper.IMux) {
-	// for _, a := range r.GetHeaderActions() {
-	// 	route := a.GetSlug()
-	// 	mux.HandleFunc(route, a.HandleRegisterFunc)
-	// }
-
 	for _, p := range r.GetSubPages() {
-		if p.GetCarrier() != nil {
-			p.GetCarrier().Execute(mux)
-		}
 		p.RegisterRoutes(mux)
 	}
 }
