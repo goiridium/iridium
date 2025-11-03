@@ -30,6 +30,7 @@ func GetAppointmentResource() AppointmentResource {
 	r.Pages(
 		NewListPage(),
 		NewViewPage(),
+		NewCreatePage(),
 		//r.NewListPage().
 		//	Icon(icons.CalendarClock).
 		//	Title("Appointments").
@@ -141,6 +142,11 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 			//	Live().
 
 			FormInput("User.Name").
+				Live().
+				AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
+					logger.Warn("HELLO")
+					return state, nil
+				}).
 				DefaultValue("Harry Smtih").
 				ReadOnlyFn(func(ctx *context.FieldContext[models.Appointment]) bool {
 					return ctx.Operation == "create" || ctx.Operation == "edit"
