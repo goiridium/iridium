@@ -26,7 +26,6 @@ func NewPanelFormPage[T any](name string, slug string, f *form.FormDefinition[T]
 
 func (ptp *PanelFormPage[T]) RegisterRoutes(mux wrapper.IMux) {
 	ptp.FormPage.RegisterRoutes(mux)
-	ptp.PanelPageResolvable.RegisterRoutes(mux)
 }
 
 func (pfp *PanelFormPage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
