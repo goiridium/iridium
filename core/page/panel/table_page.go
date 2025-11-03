@@ -15,11 +15,11 @@ type TablePage[T any] struct {
 	*table.TableResolvable[T]
 }
 
-func NewTablePage[T any](name string, slug string, table *table.TableResolvable[T]) *TablePage[T] {
-	table.Slug = slug
+func NewTablePage[T any](name string, slug string, t *table.TableDefinition[T]) *TablePage[T] {
+	resolvableTable := table.NewResolvableTable[T](slug, t)
 	tp := &TablePage[T]{
 		BasePage:        page.NewBasePage(name, slug),
-		TableResolvable: table,
+		TableResolvable: resolvableTable,
 	}
 	return tp
 }

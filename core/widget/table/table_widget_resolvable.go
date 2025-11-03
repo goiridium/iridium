@@ -23,7 +23,7 @@ type TableWidgetResolvable[M any] struct {
 func NewResolvableTableWidget[M any](slug string) *TableWidgetResolvable[M] {
 	return &TableWidgetResolvable[M]{
 		WidgetResolvable: *widget.NewResolvableWidget[*context.WidgetContext](slug),
-		Table:            *table.NewTable[M](slug),
+		Table:            *table.NewResolvableTable[M](slug, table.NewTable[M]()),
 	}
 }
 

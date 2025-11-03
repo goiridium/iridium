@@ -49,7 +49,7 @@ func GetAppointmentResource() AppointmentResource {
 	return r
 }
 
-func GetAppointmentTable() *table2.TableResolvable[models.Appointment] {
+func GetAppointmentTable() *table2.TableDefinition[models.Appointment] {
 	return Table("appointments").
 		Driver(drivers.NewGormDriver[models.Appointment](database.DB)).
 		ClickUrlFn(func(ctx *context.TableRowContext[models.Appointment]) string {

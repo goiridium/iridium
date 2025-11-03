@@ -17,7 +17,7 @@ type PanelTablePage[T any] struct {
 	*TablePage[T]
 }
 
-func NewPanelTablePage[T any](name string, slug string, t *table2.TableResolvable[T]) *PanelTablePage[T] {
+func NewPanelTablePage[T any](name string, slug string, t *table2.TableDefinition[T]) *PanelTablePage[T] {
 	ptp := &PanelTablePage[T]{
 		TablePage:           NewTablePage[T](name, slug, t),
 		PanelPageResolvable: NewPanelPage(name, slug),

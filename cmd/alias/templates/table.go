@@ -8,11 +8,11 @@ var TableAliasImportTemplate = []string{
 }
 
 var TableAliasTemplate = `
-type {{.TypeName}}Table = table.TableResolvable[{{.QualifiedTypeName}}]
+type {{.TypeName}}Table = table.TableDefinition[{{.QualifiedTypeName}}]
 type TableCellContext = *context.TableCellContext[{{.QualifiedTypeName}}]
 
-func Table(route string) *table.TableResolvable[{{.QualifiedTypeName}}] {
-	return table.NewTable[{{.QualifiedTypeName}}](route)
+func Table(route string) *table.TableDefinition[{{.QualifiedTypeName}}] {
+	return table.NewTable[{{.QualifiedTypeName}}]()
 }
 
 
