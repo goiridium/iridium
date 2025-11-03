@@ -7,5 +7,5 @@ import (
 )
 
 func NewViewPage() page.IPanelPage {
-	return panel.NewPanelFormPage[models.Appointment]("view", "/appointments/view/{id}", GetAppointmentForm())
+	return panel.NewPanelFormPage[models.Appointment]("view", "/appointments/{id}/view", GetAppointmentForm())
 }

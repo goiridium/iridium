@@ -16,6 +16,7 @@ type TablePage[T any] struct {
 }
 
 func NewTablePage[T any](name string, slug string, table *table.TableResolvable[T]) *TablePage[T] {
+	table.Slug = slug
 	return &TablePage[T]{
 		BasePage:        page.NewBasePage(name, slug),
 		TableResolvable: table,
