@@ -18,10 +18,12 @@ type PanelTablePage[T any] struct {
 }
 
 func NewPanelTablePage[T any](name string, slug string, t *table2.TableResolvable[T]) *PanelTablePage[T] {
-	return &PanelTablePage[T]{
+	ptp := &PanelTablePage[T]{
 		TablePage:           NewTablePage[T](name, slug, t),
 		PanelPageResolvable: NewPanelPage(name, slug),
 	}
+	ptp.PanelPageResolvable.Carrier.PrefixedSubActionable(slug, t.Actionable)
+	return ptp
 }
 
 //func (ptp *PanelTablePage[T]) Resolve(ctx *context.PanelPageContext) *PanelPageInstance {

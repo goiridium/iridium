@@ -21,7 +21,6 @@ func NewTablePage[T any](name string, slug string, table *table.TableResolvable[
 		BasePage:        page.NewBasePage(name, slug),
 		TableResolvable: table,
 	}
-	tp.Actionable.PrefixedSubActionable(slug, table.Actionable)
 	return tp
 }
 
