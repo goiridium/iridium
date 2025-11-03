@@ -31,14 +31,16 @@ func NewResolvableForm[T any](slugPrefix string, formDefinition *FormDefinition[
 
 	// Determine the callback for resolving slugs. If a slug contains a {id}, we need to capture that
 	// otherwise just return this provided slug. This is overridable.
-	defaultSlugResolver := DefaultSlugResolver(formName)
+	defaultFieldSlugResolver := DefaultSlugResolver(formName)
+	defaultFormActionSlugResolver := DefaultSlugResolver(formName + "/form/action")
 	if strings.Contains("{id}", formName) {
-		defaultSlugResolver = IdSlugResolver(formName)
+		defaultFieldSlugResolver = IdSlugResolver(formName)
+		defaultFormActionSlugResolver = IdSlugResolver(formName + "/form/action")
 	}
 
 	// Apply the default slug resolver to all fields
 	for _, f := range formDefinition.FieldsArr {
-		f.ISetFormRoute(defaultSlugResolver)
+		f.ISetFormRoute(defaultFieldSlugResolver)
 	}
 
 	return &FormResolvable[T]{
@@ -47,7 +49,7 @@ func NewResolvableForm[T any](slugPrefix string, formDefinition *FormDefinition[
 		FormRoute:      formName + "/form",
 		LiveRoute:      formName + "/form/live",
 		ActionRoute:    formName + "/form/action",
-		SlugResolverFn: defaultSlugResolver, // Apply default slug resolver to form (needed for form submission route in HTML)
+		SlugResolverFn: defaultFormActionSlugResolver, // Apply default slug resolver to form (needed for form submission route in HTML)
 	}
 }
 
