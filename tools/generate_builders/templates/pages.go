@@ -39,7 +39,7 @@ func (cpp *{{.Name}}) HeaderWidgets(widgets ...widget.IWidgetResolvable) *{{.Nam
 	return cpp
 }
 
-func (cpp *{{.Name}}) HeaderActions(actions ...*actions.ActionResolvable[*context.PanelPageContext, *context.PanelPageContext]) *{{.Name}} {
+func (cpp *{{.Name}}) HeaderActions(actions ...*actions.ActionResolvable[PageContext, PageContext]) *{{.Name}} {
 	for _, a := range actions {
 		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.Slug), a.Actionable)
 	}
