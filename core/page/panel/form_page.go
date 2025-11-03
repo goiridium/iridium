@@ -17,6 +17,9 @@ type FormPage[T any] struct {
 
 func NewFormPage[T any](name string, slug string, f *form.FormDefinition[T]) *FormPage[T] {
 	resolvableForm := form.NewConcreteForm[T](name).
+		SetResolveSlug(func(r *http.Request) (string, error) {
+
+		}).
 		SetFormDefinition(*f)
 
 	fp := &FormPage[T]{
