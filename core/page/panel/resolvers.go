@@ -3,17 +3,16 @@ package panel
 import (
 	"net/http"
 
-	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
-	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/page"
+	"github.com/iridiumgo/iridium/core/widget"
 )
 
 func RegisterPageResolvers[T any]() {
-
 	// Panel Form Record page
 	{
 		bootstrap.RegisterContextFactory[*PanelFormRecordPage[T], *context.PanelPageRecordContext[T]](
@@ -31,42 +30,140 @@ func RegisterPageResolvers[T any]() {
 			},
 		)
 
-		bootstrap.RegisterContextResolver[*PanelFormRecordPage[T], templ.Component, *context.PanelPageRecordContext[T]](
-			resolvers.RecordFormPanelPageResolver, func(ctx *context.PanelPageRecordContext[T], v *PanelFormRecordPage[T]) (templ.Component, error) {
+		bootstrap.RegisterContextResolver[*PanelFormRecordPage[T], *PanelPageInstance, *context.PanelPageRecordContext[T]](
+			resolvers.RecordFormPanelPageResolver, func(ctx *context.PanelPageRecordContext[T], v *PanelFormRecordPage[T]) (*PanelPageInstance, error) {
 				formPageContent, _ := v.FormPage.GetComponent(ctx.GetWriter(), ctx.GetRequest())
 
-				panelPageConcrete := *v.PanelPageResolvable.Resolve(ctx)
-				return bootstrap.MustResolveTypedView(views.PanelPage, &PanelPageInstance{
+				panelPageConcrete := v.PanelPageResolvable.Resolve(ctx)
+				return &PanelPageInstance{
 					PanelPageConcrete: panelPageConcrete,
-					BasePageInstance: page.BasePageInstance{
+					BasePageInstance: &page.BasePageInstance{
 						Name:    v.Name,
 						Slug:    v.Slug,
 						Content: formPageContent,
 					},
-				}), nil
-			},
-		)
-	}
-
-	// Panel Form Page
-	{
-		bootstrap.RegisterContextFactory[*PanelPageResolvable[*context.PanelPageContext], *context.PanelPageContext](
-			resolvers.BasePanelPageResolver, func(w http.ResponseWriter, r *http.Request, v *PanelPageResolvable[*context.PanelPageContext]) (*context.PanelPageContext, error) {
-				return &context.PanelPageContext{
-					Context: context.NewContext(r, w),
 				}, nil
 			},
 		)
 	}
 
 	// Panel Form Page
+	{
+		bootstrap.RegisterContextFactory[*PanelFormPage[T], *context.PanelPageContext](
+			resolvers.FormPanelPageResolver, func(w http.ResponseWriter, r *http.Request, v *PanelFormPage[T]) (*context.PanelPageContext, error) {
+				return &context.PanelPageContext{
+					Context: context.NewContext(r, w),
+				}, nil
+			},
+		)
 
-	//bootstrap.RegisterContextResolver[*PanelFormPage[T], *PanelPageInstance, *context.PanelPageContext](
-	//	resolvers.FormPanelPageResolver, func(ctx *context.PanelPageContext, v *PanelFormPage[T]) (*PanelPageInstance, error) {
-	//		return &PanelPageInstance{
-	//			PanelPageConcrete: *v.panelPage.Resolve(ctx),
-	//			BasePageInstance:  *v.formPage.Resolve(ctx),
-	//		}, nil
-	//	},
-	//)
+		bootstrap.RegisterContextResolver[*PanelFormPage[T], *PanelPageInstance, *context.PanelPageContext](
+			resolvers.FormPanelPageResolver, func(ctx *context.PanelPageContext, v *PanelFormPage[T]) (*PanelPageInstance, error) {
+				comp, _ := v.FormPage.GetComponent(ctx.GetWriter(), ctx.GetRequest())
+				return &PanelPageInstance{
+					PanelPageConcrete: v.PanelPageResolvable.Resolve(ctx),
+					BasePageInstance: &page.BasePageInstance{
+						Name:    v.Name,
+						Slug:    v.Slug,
+						Content: comp,
+					},
+				}, nil
+			},
+		)
+	}
+
+	// Custom Panel Page
+	{
+		bootstrap.RegisterContextFactory[*CustomPanelPage, *context.PanelPageContext](
+			resolvers.CustomPanelPageResolver, func(w http.ResponseWriter, r *http.Request, v *CustomPanelPage) (*context.PanelPageContext, error) {
+				return &context.PanelPageContext{
+					Context: context.NewContext(r, w),
+				}, nil
+			},
+		)
+
+		bootstrap.RegisterContextResolver[*CustomPanelPage, *PanelPageInstance, *context.PanelPageContext](
+			resolvers.CustomPanelPageResolver, func(ctx *context.PanelPageContext, v *CustomPanelPage) (*PanelPageInstance, error) {
+				return &PanelPageInstance{
+					PanelPageConcrete: v.PanelPageResolvable.Resolve(ctx),
+					BasePageInstance: &page.BasePageInstance{
+						Name:    v.Name,
+						Slug:    v.Slug,
+						Content: v.Content,
+					},
+				}, nil
+			},
+		)
+	}
+
+	// Table Panel Page
+	{
+		bootstrap.RegisterContextFactory[*PanelTablePage[T], *context.PanelPageContext](
+			resolvers.TablePanelPageResolver, func(w http.ResponseWriter, r *http.Request, v *PanelTablePage[T]) (*context.PanelPageContext, error) {
+				return &context.PanelPageContext{
+					Context: context.NewContext(r, w),
+				}, nil
+			},
+		)
+
+		bootstrap.RegisterContextResolver[*PanelTablePage[T], *PanelPageInstance, *context.PanelPageContext](
+			resolvers.TablePanelPageResolver, func(ctx *context.PanelPageContext, v *PanelTablePage[T]) (*PanelPageInstance, error) {
+				formPageContent, _ := v.TablePage.GetComponent(ctx.GetWriter(), ctx.GetRequest())
+				return &PanelPageInstance{
+					PanelPageConcrete: v.PanelPageResolvable.Resolve(ctx),
+					BasePageInstance: &page.BasePageInstance{
+						Name:    v.TablePage.Name,
+						Slug:    v.TablePage.BasePage.Slug,
+						Content: formPageContent,
+					},
+				}, nil
+			},
+		)
+	}
+
+	// Panel Page Resolvers
+	{
+		bootstrap.RegisterContextResolver[*PanelPageResolvable[*context.PanelPageContext], *PanelPageConcrete, *context.PanelPageContext](
+			resolvers.BasePanelPageResolver, func(ctx *context.PanelPageContext, v *PanelPageResolvable[*context.PanelPageContext]) (*PanelPageConcrete, error) {
+				return resolveBasePanelPage[*context.PanelPageContext](ctx, v)
+			},
+		)
+
+		bootstrap.RegisterContextResolver[*PanelPageResolvable[*context.PanelPageRecordContext[T]], *PanelPageConcrete, *context.PanelPageRecordContext[T]](
+			resolvers.BasePanelPageResolver, func(ctx *context.PanelPageRecordContext[T], v *PanelPageResolvable[*context.PanelPageRecordContext[T]]) (*PanelPageConcrete, error) {
+				return resolveBasePanelPage[*context.PanelPageRecordContext[T]](ctx, v)
+			},
+		)
+	}
+
+	// Panel Form Page
+
+}
+
+func resolveBasePanelPage[Context context.CustomContext](ctx Context, v *PanelPageResolvable[Context]) (*PanelPageConcrete, error) {
+	var headerActions = make([]*actions.ActionConcrete, 0, len(v.HeaderActionsArr))
+	for _, a := range v.HeaderActionsArr {
+		headerActions = append(headerActions, a.ResolveRaw(ctx.GetWriter(), ctx.GetRequest()))
+	}
+
+	var widgets = make([]widget.IWidgetConcrete, 0, len(v.HeaderWidgetsArr))
+	for _, wid := range v.HeaderWidgetsArr {
+		widgets = append(widgets, wid.ResolveViaRequest(ctx.GetRequest(), ctx.GetWriter()))
+	}
+
+	//var subPages = make([]PanelPageConcrete, 0, len(ppr.SubPagesArr))
+	//for _, sp := range ppr.SubPagesArr {
+	//	subPages = append(subPages, *sp.Resolve(ctx))
+	//}
+
+	return &PanelPageConcrete{
+		Navigable: v.Navigable,
+		//Carrier: ppr.Carrier,
+		TitleStr: v.TitleStr.Get(ctx),
+		//SubPagesArr:        subPages,
+		DescriptionStr:     v.DescriptionStr.Get(ctx),
+		HasBreadCrumbsBool: v.HasBreadCrumbsBool.Get(ctx),
+		HeaderActionsArr:   headerActions,
+		HeaderWidgetsArr:   widgets,
+	}, nil
 }

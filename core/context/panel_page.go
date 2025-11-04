@@ -19,7 +19,7 @@ type PanelPageRecordContext[T any] struct {
 
 func NewPanelPageRecordContext[T any](request *http.Request, writer http.ResponseWriter, model *T) *PanelPageRecordContext[T] {
 	return &PanelPageRecordContext[T]{
-		PanelPageContext: *NewPanelPageContext(request, writer),
+		PanelPageContext: NewPanelPageContext(request, writer),
 		Model:            model,
 	}
 }

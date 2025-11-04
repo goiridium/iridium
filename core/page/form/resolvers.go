@@ -1,5 +1,0 @@
-package form
-
-func RegisterFormPageResolver() {
-
-}

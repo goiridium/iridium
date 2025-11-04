@@ -2,6 +2,8 @@ package panel
 
 import (
 	"github.com/iridiumgo/iridium-icons/icon"
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/action/traits"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
@@ -60,31 +62,9 @@ func (cpp *PanelPageResolvable[PageContext]) GetNavSubPages() []navigation.INavi
 
 // Resolve will resolve the panelpageresolvable to its concrete form including all resolvable components like widgets and actions.
 func (ppr *PanelPageResolvable[PageContext]) Resolve(ctx PageContext) *PanelPageConcrete {
-	var headerActions = make([]*actions.ActionConcrete, 0, len(ppr.HeaderActionsArr))
-	for _, a := range ppr.HeaderActionsArr {
-		headerActions = append(headerActions, a.ResolveRaw(ctx.GetWriter(), ctx.GetRequest()))
-	}
-
-	var widgets = make([]widget.IWidgetConcrete, 0, len(ppr.HeaderWidgetsArr))
-	for _, wid := range ppr.HeaderWidgetsArr {
-		widgets = append(widgets, wid.ResolveViaRequest(ctx.GetRequest(), ctx.GetWriter()))
-	}
-
-	//var subPages = make([]PanelPageConcrete, 0, len(ppr.SubPagesArr))
-	//for _, sp := range ppr.SubPagesArr {
-	//	subPages = append(subPages, *sp.Resolve(ctx))
-	//}
-
-	return &PanelPageConcrete{
-		Navigable: ppr.Navigable,
-		//Carrier: ppr.Carrier,
-		TitleStr: ppr.TitleStr.Get(ctx),
-		//SubPagesArr:        subPages,
-		DescriptionStr:     ppr.DescriptionStr.Get(ctx),
-		HasBreadCrumbsBool: ppr.HasBreadCrumbsBool.Get(ctx),
-		HeaderActionsArr:   headerActions,
-		HeaderWidgetsArr:   widgets,
-	}
+	return bootstrap.MustResolveConcreteWithContext[*PanelPageResolvable[PageContext], *PanelPageConcrete, PageContext](
+		ctx, resolvers.BasePanelPageResolver, ppr,
+	)
 }
 
 type PanelPageConcrete struct {

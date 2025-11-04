@@ -4,12 +4,17 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/page"
+	util2 "github.com/iridiumgo/iridium/core/page/util"
+	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/core/widget"
 	networkForm "github.com/iridiumgo/iridium/network/core/form"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
@@ -38,17 +43,9 @@ func (ptp *PanelFormRecordPage[T]) RegisterRoutes(mux wrapper.IMux) {
 }
 
 func (pfp *PanelFormRecordPage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
-	formPageContent, _ := pfp.FormPage.GetComponent(w, r)
-
-	panelPageConcrete := *pfp.PanelPageResolvable.Resolve(context.NewPanelPageContext(r, w))
-	return bootstrap.MustResolveTypedView(views.PanelPage, &PanelPageInstance{
-		PanelPageConcrete: panelPageConcrete,
-		BasePageInstance: page.BasePageInstance{
-			Name:    pfp.Name,
-			Slug:    pfp.Slug,
-			Content: formPageContent,
-		},
-	}), nil
+	return bootstrap.ResolveComponentFromResolvableWithRequest[*PanelFormRecordPage[T], *PanelPageInstance, *context.PanelPageRecordContext[T]](
+		w, r, resolvers.RecordFormPanelPageResolver, views.PanelPage, pfp,
+	)
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY

@@ -6,6 +6,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context"
@@ -33,14 +34,9 @@ func NewCustomPanelPage(name string, slug string) *CustomPanelPage {
 }
 
 func (cpp *CustomPanelPage) GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
-	return bootstrap.MustResolveTypedView(views.PanelPage, &PanelPageInstance{
-		PanelPageConcrete: *cpp.PanelPageResolvable.Resolve(context.NewPanelPageContext(r, w)),
-		BasePageInstance: page.BasePageInstance{
-			Name:    cpp.Name,
-			Slug:    cpp.Slug,
-			Content: cpp.Content,
-		},
-	}), nil
+	return bootstrap.ResolveComponentFromResolvableWithRequest[*CustomPanelPage, *PanelPageInstance, *context.PanelPageContext](
+		w, r, resolvers.CustomPanelPageResolver, views.PanelPage, cpp,
+	)
 }
 
 func (cpp *CustomPanelPage) RegisterRoutes(mux wrapper.IMux) {
