@@ -8,6 +8,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/form"
@@ -56,7 +57,7 @@ func (cpp *PanelFormRecordPage[T]) Title(value string) *PanelFormRecordPage[T] {
 	return cpp
 }
 
-func (cpp *PanelFormRecordPage[T]) TitleFn(fn func(ctx panelFormPageContext[T]) string) *PanelFormRecordPage[T] {
+func (cpp *PanelFormRecordPage[T]) TitleFn(fn func(ctx *context.PanelPageRecordContext[T]) string) *PanelFormRecordPage[T] {
 	util.SetFieldValue(&cpp.PanelPageResolvable.TitleStr, fn)
 	return cpp
 }
@@ -66,7 +67,7 @@ func (cpp *PanelFormRecordPage[T]) Description(value string) *PanelFormRecordPag
 	return cpp
 }
 
-func (cpp *PanelFormRecordPage[T]) DescriptionFn(fn func(ctx panelFormPageContext[T]) string) *PanelFormRecordPage[T] {
+func (cpp *PanelFormRecordPage[T]) DescriptionFn(fn func(ctx *context.PanelPageRecordContext[T]) string) *PanelFormRecordPage[T] {
 	util.SetFieldValue(&cpp.PanelPageResolvable.DescriptionStr, fn)
 	return cpp
 }
@@ -76,13 +77,22 @@ func (cpp *PanelFormRecordPage[T]) HasBreadCrumbs() *PanelFormRecordPage[T] {
 	return cpp
 }
 
-func (cpp *PanelFormRecordPage[T]) HasBreadCrumbsFn(fn func(ctx panelFormPageContext[T]) bool) *PanelFormRecordPage[T] {
+func (cpp *PanelFormRecordPage[T]) HasBreadCrumbsFn(fn func(ctx *context.PanelPageRecordContext[T]) bool) *PanelFormRecordPage[T] {
 	util.SetFieldValue(&cpp.PanelPageResolvable.HasBreadCrumbsBool, fn)
 	return cpp
 }
 
 func (cpp *PanelFormRecordPage[T]) HeaderWidgets(widgets ...widget.IWidgetResolvable) *PanelFormRecordPage[T] {
 	cpp.PanelPageResolvable.HeaderWidgetsArr = widgets
+	return cpp
+}
+
+func (cpp *PanelFormRecordPage[T]) HeaderActions(actions ...*actions.ActionResolvable[*context.PanelPageRecordContext[T], *context.PanelPageRecordContext[T]]) *PanelFormRecordPage[T] {
+	for _, a := range actions {
+		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.Slug), a.Actionable)
+	}
+
+	cpp.PanelPageResolvable.HeaderActionsArr = actions
 	return cpp
 }
 
