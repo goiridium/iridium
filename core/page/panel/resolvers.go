@@ -3,41 +3,61 @@ package panel
 import (
 	"net/http"
 
+	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/context"
-	new2 "github.com/iridiumgo/iridium/core/page"
+	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/page"
 )
 
 func RegisterPageResolvers[T any]() {
-	// Base Form Page Context
-	bootstrap.RegisterContextFactory[*PanelFormPage[T], *context.PanelPageContext](
-		resolvers.FormPageResolverNew,
-		func(w http.ResponseWriter, r *http.Request, _ *PanelFormPage[T]) (*context.PanelPageContext, error) {
-			return context.NewPanelPageContext(r, w), nil
-		},
-	)
 
-	// Panel Page Context
-	bootstrap.RegisterContextFactory[*PanelPageResolvable, *context.PanelPageContext](
-		resolvers.FormPanelPageResolver,
-		func(w http.ResponseWriter, r *http.Request, _ *PanelPageResolvable) (*context.PanelPageContext, error) {
-			return context.NewPanelPageContext(r, w), nil
-		},
-	)
+	// Panel Form Record page
+	{
+		bootstrap.RegisterContextFactory[*PanelFormRecordPage[T], *context.PanelPageRecordContext[T]](
+			resolvers.RecordFormPanelPageResolver, func(w http.ResponseWriter, r *http.Request, v *PanelFormRecordPage[T]) (*context.PanelPageRecordContext[T], error) {
+				model, err := driver.GetModelFromRequest[T](r, v.Driver)
+				if err != nil {
+					return nil, err
+				}
+				return &context.PanelPageRecordContext[T]{
+					PanelPageContext: &context.PanelPageContext{
+						Context: context.NewContext(r, w),
+					},
+					Model: model,
+				}, nil
+			},
+		)
 
-	// Form Pages
-	bootstrap.RegisterContextResolver[*FormPage[T], *new2.BasePageInstance, *context.PanelPageContext](
-		resolvers.FormPageResolverNew, func(ctx *context.PanelPageContext, v *FormPage[T]) (*new2.BasePageInstance, error) {
-			formComponent, _ := v.Form.ResolveComponentRaw(ctx.Writer, ctx.Request)
+		bootstrap.RegisterContextResolver[*PanelFormRecordPage[T], templ.Component, *context.PanelPageRecordContext[T]](
+			resolvers.RecordFormPanelPageResolver, func(ctx *context.PanelPageRecordContext[T], v *PanelFormRecordPage[T]) (templ.Component, error) {
+				formPageContent, _ := v.FormPage.GetComponent(ctx.GetWriter(), ctx.GetRequest())
 
-			return &new2.BasePageInstance{
-				Name:    v.Name,
-				Slug:    v.Slug,
-				Content: formComponent,
-			}, nil
-		},
-	)
+				panelPageConcrete := *v.PanelPageResolvable.Resolve(ctx)
+				return bootstrap.MustResolveTypedView(views.PanelPage, &PanelPageInstance{
+					PanelPageConcrete: panelPageConcrete,
+					BasePageInstance: page.BasePageInstance{
+						Name:    v.Name,
+						Slug:    v.Slug,
+						Content: formPageContent,
+					},
+				}), nil
+			},
+		)
+	}
+
+	// Panel Form Page
+	{
+		bootstrap.RegisterContextFactory[*PanelPageResolvable[*context.PanelPageContext], *context.PanelPageContext](
+			resolvers.BasePanelPageResolver, func(w http.ResponseWriter, r *http.Request, v *PanelPageResolvable[*context.PanelPageContext]) (*context.PanelPageContext, error) {
+				return &context.PanelPageContext{
+					Context: context.NewContext(r, w),
+				}, nil
+			},
+		)
+	}
 
 	// Panel Form Page
 

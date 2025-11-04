@@ -45,13 +45,14 @@ const (
 	TabResolver          = "layout::resolver:tab"
 
 	// Page (panel pages and specialized pages)
-	BasePanelPageResolver = "page::resolver:panel:base"
-	FormPageResolver      = "page::resolver:panel:form"
-	TablePageResolver     = "page::resolver:panel:table"
+	BasePanelPageResolver       = "page::resolver:panel:base"
+	FormPageResolver            = "page::resolver:panel:form"
+	TablePageResolver           = "page::resolver:panel:table"
+	RecordFormPanelPageResolver = "page::resolver:panel:record:form"
+	FormPanelPageResolver       = "page::resolver:panel:record:form"
 
 	// Page New
 	TablePanelPageResolver = "page::resolver:panel:table:new"
-	FormPanelPageResolver  = "page::resolver:panel:new"
 	FormPageResolverNew    = "page::resolver:new:form"
 
 	// Form

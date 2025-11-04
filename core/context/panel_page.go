@@ -13,7 +13,7 @@ func NewPanelPageContext(request *http.Request, writer http.ResponseWriter) *Pan
 }
 
 type PanelPageRecordContext[T any] struct {
-	PanelPageContext
+	*PanelPageContext
 	Model *T
 }
 
