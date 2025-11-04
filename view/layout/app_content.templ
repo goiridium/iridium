@@ -1,7 +1,6 @@
 package layout
 
 import "github.com/iridiumgo/iridium/core/panel"
-import "github.com/iridiumgo/iridium/view/components/notification"
 import "github.com/iridiumgo/iridium/view/components/modal"
 import "fmt"
 
@@ -47,7 +46,6 @@ templ AppRoot(p *panel.PanelConcrete, content templ.Component) {
 			</main>
 		</div>
 		@modal.ConfirmDialog()
-		@notification.NotificationCentre()
 	}
 }
 
