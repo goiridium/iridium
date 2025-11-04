@@ -69,8 +69,8 @@ func (cpp *PanelTablePage[T]) Title(value string) *PanelTablePage[T] {
 	return cpp
 }
 
-func (cpp *PanelTablePage[T]) TitleFn(value string) *PanelTablePage[T] {
-	util.SetFieldValue(&cpp.PanelPageResolvable.TitleStr, value)
+func (cpp *PanelTablePage[T]) TitleFn(fn func(ctx panelFormPageContext[T]) string) *PanelTablePage[T] {
+	util.SetFieldValue(&cpp.PanelPageResolvable.TitleStr, fn)
 	return cpp
 }
 
@@ -79,8 +79,8 @@ func (cpp *PanelTablePage[T]) Description(value string) *PanelTablePage[T] {
 	return cpp
 }
 
-func (cpp *PanelTablePage[T]) DescriptionFn(value string) *PanelTablePage[T] {
-	util.SetFieldValue(&cpp.PanelPageResolvable.DescriptionStr, value)
+func (cpp *PanelTablePage[T]) DescriptionFn(fn func(ctx panelFormPageContext[T]) string) *PanelTablePage[T] {
+	util.SetFieldValue(&cpp.PanelPageResolvable.DescriptionStr, fn)
 	return cpp
 }
 
@@ -89,8 +89,8 @@ func (cpp *PanelTablePage[T]) HasBreadCrumbs() *PanelTablePage[T] {
 	return cpp
 }
 
-func (cpp *PanelTablePage[T]) HasBreadCrumbsFn(value func(ctx context.Context) bool) *PanelTablePage[T] {
-	util.SetFieldValue(&cpp.PanelPageResolvable.HasBreadCrumbsBool, value)
+func (cpp *PanelTablePage[T]) HasBreadCrumbsFn(fn func(ctx panelFormPageContext[T]) bool) *PanelTablePage[T] {
+	util.SetFieldValue(&cpp.PanelPageResolvable.HasBreadCrumbsBool, fn)
 	return cpp
 }
 
@@ -119,7 +119,7 @@ func (cpp *PanelTablePage[T]) NavigationOrder(value int) *PanelTablePage[T] {
 	return cpp
 }
 
-func (cpp *PanelTablePage[T]) SubPages(pages ...new2.IPanelPage) *PanelTablePage[T] {
+func (cpp *PanelTablePage[T]) SubPages(pages ...page.IPanelPage) *PanelTablePage[T] {
 	for _, p := range pages {
 		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.Slug), p.GetCarrier())
 	}
