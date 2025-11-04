@@ -69,8 +69,8 @@ func (cpp *PanelFormPage[T]) Title(value string) *PanelFormPage[T] {
 	return cpp
 }
 
-func (cpp *PanelFormPage[T]) TitleFn(value string) *PanelFormPage[T] {
-	util.SetFieldValue(&cpp.PanelPageResolvable.TitleStr, value)
+func (cpp *PanelFormPage[T]) TitleFn(fn func(ctx panelFormPageContext[T]) string) *PanelFormPage[T] {
+	util.SetFieldValue(&cpp.PanelPageResolvable.TitleStr, fn)
 	return cpp
 }
 
@@ -79,8 +79,8 @@ func (cpp *PanelFormPage[T]) Description(value string) *PanelFormPage[T] {
 	return cpp
 }
 
-func (cpp *PanelFormPage[T]) DescriptionFn(value string) *PanelFormPage[T] {
-	util.SetFieldValue(&cpp.PanelPageResolvable.DescriptionStr, value)
+func (cpp *PanelFormPage[T]) DescriptionFn(fn func(ctx panelFormPageContext[T]) string) *PanelFormPage[T] {
+	util.SetFieldValue(&cpp.PanelPageResolvable.DescriptionStr, fn)
 	return cpp
 }
 
@@ -89,8 +89,8 @@ func (cpp *PanelFormPage[T]) HasBreadCrumbs() *PanelFormPage[T] {
 	return cpp
 }
 
-func (cpp *PanelFormPage[T]) HasBreadCrumbsFn(value func(ctx context.Context) bool) *PanelFormPage[T] {
-	util.SetFieldValue(&cpp.PanelPageResolvable.HasBreadCrumbsBool, value)
+func (cpp *PanelFormPage[T]) HasBreadCrumbsFn(fn func(ctx panelFormPageContext[T]) bool) *PanelFormPage[T] {
+	util.SetFieldValue(&cpp.PanelPageResolvable.HasBreadCrumbsBool, fn)
 	return cpp
 }
 

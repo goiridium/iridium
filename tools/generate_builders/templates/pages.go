@@ -9,8 +9,8 @@ func (cpp *{{.Name}}) Title(value string) *{{.Name}} {
 	return cpp
 }
 
-func (cpp *{{.Name}}) TitleFn(value string) *{{.Name}} {
-	util.SetFieldValue(&cpp.PanelPageResolvable.TitleStr, value)
+func (cpp *{{.Name}}) TitleFn(fn func(ctx panelFormPageContext[T]) string) *{{.Name}} {
+	util.SetFieldValue(&cpp.PanelPageResolvable.TitleStr, fn)
 	return cpp
 }
 
@@ -19,8 +19,8 @@ func (cpp *{{.Name}}) Description(value string) *{{.Name}} {
 	return cpp
 }
 
-func (cpp *{{.Name}}) DescriptionFn(value string) *{{.Name}} {
-	util.SetFieldValue(&cpp.PanelPageResolvable.DescriptionStr, value)
+func (cpp *{{.Name}}) DescriptionFn(fn func(ctx panelFormPageContext[T]) string) *{{.Name}} {
+	util.SetFieldValue(&cpp.PanelPageResolvable.DescriptionStr, fn)
 	return cpp
 }
 
@@ -29,8 +29,8 @@ func (cpp *{{.Name}}) HasBreadCrumbs() *{{.Name}} {
 	return cpp
 }
 
-func (cpp *{{.Name}}) HasBreadCrumbsFn(value func(ctx context.Context) bool) *{{.Name}} {
-	util.SetFieldValue(&cpp.PanelPageResolvable.HasBreadCrumbsBool, value)
+func (cpp *{{.Name}}) HasBreadCrumbsFn(fn func(ctx panelFormPageContext[T]) bool) *{{.Name}} {
+	util.SetFieldValue(&cpp.PanelPageResolvable.HasBreadCrumbsBool, fn)
 	return cpp
 }
 
