@@ -8,6 +8,8 @@ import (
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/driver/database"
+	"github.com/iridiumgo/iridium/core/driver/drivers"
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/widget"
 )
@@ -140,6 +142,19 @@ func RegisterPageResolvers[T any]() {
 	{
 		actions.RegisterActionResolver[*context.PanelPageContext]()
 		actions.RegisterActionResolver[*context.PanelPageRecordContext[T]]()
+
+		bootstrap.RegisterActionContextFactoryAllRoutes[*actions.ActionResolvable[*context.PanelPageRecordContext[T], *context.PanelPageRecordContext[T]], *context.PanelPageRecordContext[T]](
+			func(w http.ResponseWriter, r *http.Request, v *actions.ActionResolvable[*context.PanelPageRecordContext[T], *context.PanelPageRecordContext[T]]) (*context.PanelPageRecordContext[T], error) {
+				model, err := driver.GetModelFromRequest[T](r, drivers.NewGormDriver[T](database.DB))
+				if err != nil {
+					return nil, err
+				}
+				return &context.PanelPageRecordContext[T]{
+					PanelPageContext: context.NewPanelPageContext(r, w),
+					Model:            model,
+				}, nil
+			},
+		)
 	}
 }
 
