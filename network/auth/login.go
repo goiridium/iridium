@@ -1,0 +1,50 @@
+package auth
+
+import (
+	"errors"
+	"net/http"
+	"time"
+
+	"github.com/gorilla/sessions"
+	"github.com/iridiumgo/iridium/core/auth"
+	"gorm.io/gorm"
+)
+
+var (
+	ErrInvalidCredentials = errors.New("invalid credentials")
+)
+
+// Fixed delay to mitigate timing attacks.
+const loginTimebox = 350 * time.Millisecond
+
+func LoginUser(db *gorm.DB, store *sessions.CookieStore, w http.ResponseWriter, r *http.Request, email, password string) (auth.IUser, error) {
+	start := time.Now()
+	defer func() {
+		elapsed := time.Since(start)
+		if elapsed < loginTimebox {
+			time.Sleep(loginTimebox - elapsed)
+		}
+	}()
+
+	user, err := auth.FindUserByEmail(db, email)
+	if err != nil {
+		// Dummy bcrypt check to avoid timing attacks
+		dummyHash := "$2a$10$7EqJtq98hPqEX7fNZaFWoO6qfL1bHy4p6tYjX1vXK1P3UjE4iY/EG"
+		_ = auth.CheckPassword(password, dummyHash)
+		return nil, ErrInvalidCredentials
+	}
+
+	if !auth.CheckPassword(password, user.PasswordHash) {
+		return nil, ErrInvalidCredentials
+	}
+
+	// Set Gorilla session
+	session, _ := store.Get(r, "session-name")
+	session.Values["user_id"] = user.Id
+	err = session.Save(r, w)
+	if err != nil {
+		return nil, err
+	}
+
+	return user, nil
+}

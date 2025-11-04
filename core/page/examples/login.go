@@ -6,6 +6,7 @@ import (
 	"net/url"
 
 	"github.com/iridiumgo/iridium/bootstrap/batch"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/auth"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver/database"
@@ -14,6 +15,7 @@ import (
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/page/panel"
+	auth2 "github.com/iridiumgo/iridium/network/auth"
 )
 
 func NewLoginPage() page.IPage {
@@ -38,6 +40,10 @@ func GetForm() *form.FormDefinition[auth.User] {
 		).
 		ActionCallback(func(ctx *context.FormSubmitContext[auth.User], data url.Values) error {
 			logger.Info("Login form submitted!")
+			_, err := auth2.LoginUser(database.DB, core.Store, ctx.Writer, ctx.Request, data.Get("email"), data.Get("password"))
+			if err != nil {
+				return err
+			}
 			ctx.GetWriter().Header().Set("Location", "/admin")
 			ctx.GetWriter().WriteHeader(http.StatusFound)
 			return nil

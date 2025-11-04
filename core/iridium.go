@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 
+	"github.com/gorilla/sessions"
 	"github.com/iridiumgo/iridium/bootstrap/contexts/factories"
 	defaults2 "github.com/iridiumgo/iridium/bootstrap/defaults"
 	defaults3 "github.com/iridiumgo/iridium/bootstrap/resolvers/defaults"
@@ -14,6 +15,8 @@ import (
 	"github.com/iridiumgo/iridium/core/panel_registry"
 	"github.com/iridiumgo/iridium/network"
 )
+
+var Store = sessions.NewCookieStore([]byte("LMAOO"))
 
 func InitAndServe(mux *http.ServeMux, registry *panel_registry.BaseRegistry) {
 	//InitDefaultBootstraps()
