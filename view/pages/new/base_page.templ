@@ -1,0 +1,20 @@
+package new
+
+import "github.com/iridiumgo/iridium/core/page"
+import "github.com/iridiumgo/iridium/view/layout"
+
+type BasePage struct {
+    page.BasePageInstance
+}
+
+func NewBasePage(u *page.BasePageInstance) *BasePage {
+    return &BasePage{
+        BasePageInstance: *u,
+    }
+}
+
+templ (p *BasePage) Component() {
+    @layout.Root() {
+        @p.Content
+    }
+}

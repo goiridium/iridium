@@ -4,6 +4,8 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/page"
 	networkForm "github.com/iridiumgo/iridium/network/core/form"
@@ -25,7 +27,13 @@ func NewFormPage[T any](name string, slug string, f *form.FormDefinition[T]) *Fo
 }
 
 func (fp *FormPage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
-	return fp.Form.ResolveComponentRaw(w, r)
+	comp, _ := fp.Form.ResolveComponentRaw(w, r)
+	PageInstance := &page.BasePageInstance{
+		Name:    fp.Name,
+		Slug:    fp.Slug,
+		Content: comp,
+	}
+	return bootstrap.ResolveTypedView(views.BasePage, PageInstance)
 }
 
 func (fp *FormPage[T]) RegisterRoutes(mux wrapper.IMux) {

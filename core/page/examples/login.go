@@ -2,6 +2,7 @@
 package examples
 
 import (
+	"net/http"
 	"net/url"
 
 	"github.com/iridiumgo/iridium/bootstrap/batch"
@@ -37,6 +38,8 @@ func GetForm() *form.FormDefinition[auth.User] {
 		).
 		ActionCallback(func(ctx *context.FormSubmitContext[auth.User], data url.Values) error {
 			logger.Info("Login form submitted!")
+			ctx.GetWriter().Header().Set("Location", "/admin")
+			ctx.GetWriter().WriteHeader(http.StatusFound)
 			return nil
 		})
 

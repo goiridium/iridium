@@ -2,6 +2,7 @@ package wrapper
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/iridiumgo/iridium/core/logger"
 )
@@ -17,9 +18,9 @@ type PanelMux struct {
 	routePrefix string
 }
 
-func NewPanelMux(routePrefix string, base *http.ServeMux, middleware ...func(http.Handler) http.Handler) *PanelMux {
+func NewPanelMux(routePrefix string, base *http.ServeMux, exemptPaths []string, middleware []func(http.Handler) http.Handler, authMiddleware []func(http.Handler) http.Handler) *PanelMux {
 	if routePrefix == "" {
-		panic("FormRoute prefix cannot be empty")
+		panic("Route prefix cannot be empty")
 	}
 	if routePrefix[0] != '/' {
 		routePrefix = "/" + routePrefix
@@ -31,26 +32,35 @@ func NewPanelMux(routePrefix string, base *http.ServeMux, middleware ...func(htt
 		routePrefix: routePrefix,
 	}
 
-	// Wrap the sub-mux with all middleware
-	wrapped := wrapWithMiddleware(pm.subMux, middleware...)
+	// Create middleware that checks exemptions
+	conditionalMiddleware := func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			// Check if current path is exempt from auth
+			isExempt := false
+			for _, exempt := range exemptPaths {
+				if strings.HasPrefix(r.URL.Path, exempt) {
+					isExempt = true
+					break
+				}
+			}
 
-	pm.baseMux.Handle(routePrefix+"/{path...}", http.StripPrefix(routePrefix, wrapped))
-	return pm
-}
+			var handler http.Handler = next
 
-func NewPanelMuxSingleRoute(routePrefix string, base *http.ServeMux, middleware ...func(http.Handler) http.Handler) *PanelMux {
-	if routePrefix == "" {
-		panic("FormRoute prefix cannot be empty")
-	}
-	if routePrefix[0] != '/' {
-		routePrefix = "/" + routePrefix
+			if isExempt {
+				// Apply only general middleware, skip auth
+				handler = wrapWithMiddleware(handler, middleware...)
+			} else {
+				// Apply all middleware including auth
+				handler = wrapWithMiddleware(handler, middleware...)
+				handler = wrapWithMiddleware(handler, authMiddleware...)
+			}
+
+			handler.ServeHTTP(w, r)
+		})
 	}
 
-	pm := &PanelMux{
-		baseMux:     base,
-		subMux:      http.NewServeMux(),
-		routePrefix: routePrefix,
-	}
+	pm.baseMux.Handle(routePrefix+"/{path...}",
+		http.StripPrefix(routePrefix, conditionalMiddleware(pm.subMux)))
 
 	return pm
 }
