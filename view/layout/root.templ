@@ -1,5 +1,7 @@
 package layout
 
+import "github.com/iridiumgo/iridium/view/components/notification"
+
 templ Root() {
 	<!DOCTYPE html>
 	<html lang="en" class="dark">
@@ -31,5 +33,6 @@ templ Root() {
 		<body>
 			{ children... }
 		</body>
+		@notification.NotificationCentre()
 	</html>
 }

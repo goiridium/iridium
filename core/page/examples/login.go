@@ -13,6 +13,7 @@ import (
 	"github.com/iridiumgo/iridium/core/driver/drivers"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/core/notification"
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/page/panel"
 	auth2 "github.com/iridiumgo/iridium/network/auth"
@@ -42,7 +43,12 @@ func GetForm() *form.FormDefinition[auth.User] {
 			logger.Info("Login form submitted!")
 			_, err := auth2.LoginUser(database.DB, core.Store, ctx.Writer, ctx.Request, data.Get("email"), data.Get("password"))
 			if err != nil {
-				return err
+				notification.NewNotification("Could not login").
+					Type(notification.Danger).
+					Position(notification.TopRight).
+					Description("Your information was incorrect. Please try again.").
+					Send(ctx.Writer)
+				return nil
 			}
 			ctx.GetWriter().Header().Set("Location", "/admin")
 			ctx.GetWriter().WriteHeader(http.StatusFound)
