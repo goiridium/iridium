@@ -18,7 +18,12 @@ var store = sessions.NewCookieStore([]byte("LMAOO"))
 func RequireAuthMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		logger.Error("request path %s", r.URL.Path)
-		panelPath := r.Context().Value(ctxkeys.PanelPath).(string)
+		panelPath := r.Context().Value(ctxkeys.PanelPath)
+		if panelPath == nil {
+			next.ServeHTTP(w, r)
+			return
+		}
+		panelPathStr := panelPath.(string)
 		if strings.HasPrefix("login", r.URL.Path) || strings.HasPrefix("/login", r.URL.Path) {
 			next.ServeHTTP(w, r)
 			return
@@ -35,7 +40,7 @@ func RequireAuthMiddleware(next http.Handler) http.Handler {
 		userID, ok := session.Values["user_id"].(string)
 		if !ok || userID == "" {
 			// Not authenticated → redirect to login
-			http.Redirect(w, r, panelPath+"/login", http.StatusSeeOther)
+			http.Redirect(w, r, panelPathStr+"/login", http.StatusSeeOther)
 			return
 		}
 
@@ -44,7 +49,7 @@ func RequireAuthMiddleware(next http.Handler) http.Handler {
 		err = database.DB.First(&user, "id = ?", userID).Error
 		if err != nil {
 			// Session exists but user not found → redirect to login
-			http.Redirect(w, r, panelPath+"/login", http.StatusSeeOther)
+			http.Redirect(w, r, panelPathStr+"/login", http.StatusSeeOther)
 			return
 		}
 

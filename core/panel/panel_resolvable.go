@@ -231,21 +231,13 @@ func (a *Panel) generatePanelMux() wrapper.IMux {
 	if a.PanelMux != nil {
 		return a.PanelMux
 	}
-	var chain []func(http.Handler) http.Handler
-	chain = append(chain, a.middleWare...)
-	chain = append(chain, a.authMiddleware...)
-	a.PanelMux = wrapper.NewPanelMux(a.path, a.baseMux, chain...)
+	a.PanelMux = wrapper.NewPanelMux(a.path, a.baseMux, []string{"/login", "/login/"}, a.middleWare, a.authMiddleware)
 	return a.PanelMux
 }
 
 func (a *Panel) RegisterRoutes() {
-	// Register login page with only base middleware (more specific route)
-	if a.loginPage != nil {
-		a.loginPage.RegisterRoutes(a.generateLoginMux())
-	}
-
-	// Register authenticated routes with auth middleware (less specific route)
 	a.generatePanelMux()
+	a.RegisterLoginPage()
 	a.RegisterPages()
 	a.RegisterResources()
 	a.RegisterWidgets()
@@ -254,18 +246,9 @@ func (a *Panel) RegisterRoutes() {
 	a.Execute(a.generatePanelMux())
 }
 
-func (a *Panel) generateLoginMux() wrapper.IMux {
-	if a.LoginMux != nil {
-		return a.LoginMux
-	}
-	// Login at /admin/login with no auth
-	a.LoginMux = wrapper.NewPanelMuxSingleRoute(a.path, a.baseMux, a.middleWare...)
-	return a.LoginMux
-}
-
 func (a *Panel) RegisterLoginPage() {
 	if a.loginPage != nil {
-		a.loginPage.RegisterRoutes(a.generateLoginMux())
+		a.loginPage.RegisterRoutes(a.generatePanelMux())
 	}
 }
 
