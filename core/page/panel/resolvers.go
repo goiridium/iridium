@@ -138,14 +138,15 @@ func RegisterPageResolvers[T any]() {
 
 	// Page Action Resolvers
 	{
-		
+		actions.RegisterActionResolver[*context.PanelPageContext]()
+		actions.RegisterActionResolver[*context.PanelPageRecordContext[T]]()
 	}
 }
 
 func resolveBasePanelPage[Context context.CustomContext](ctx Context, v *PanelPageResolvable[Context]) (*PanelPageConcrete, error) {
 	var headerActions = make([]*actions.ActionConcrete, 0, len(v.HeaderActionsArr))
 	for _, a := range v.HeaderActionsArr {
-		headerActions = append(headerActions, a.ResolveRaw(ctx.GetWriter(), ctx.GetRequest()))
+		headerActions = append(headerActions, a.Resolve(ctx))
 	}
 
 	var widgets = make([]widget.IWidgetConcrete, 0, len(v.HeaderWidgetsArr))

@@ -18,8 +18,12 @@ func NewViewPage() page.IPanelPage {
 			return "View Appointment #" + ctx.Model.Title
 		}).
 		HeaderActions(
-			actions.NewActionResolvable[*context.PanelPageRecordContext[models.Appointment]]("hello").Callback(func(ctx *context.PanelPageRecordContext[models.Appointment]) {
-				logger.Warn("In here!")
-			}),
+			actions.NewActionResolvable[*context.PanelPageRecordContext[models.Appointment]]("hello").
+				LabelFn(func(ctx *context.PanelPageRecordContext[models.Appointment]) string {
+					return "Action for " + ctx.Model.Title
+				}).
+				Callback(func(ctx *context.PanelPageRecordContext[models.Appointment]) {
+					logger.Warn("In here!")
+				}),
 		)
 }
