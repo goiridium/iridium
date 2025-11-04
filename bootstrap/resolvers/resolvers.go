@@ -50,6 +50,7 @@ const (
 	TablePageResolver           = "page::resolver:panel:table"
 	RecordFormPanelPageResolver = "page::resolver:panel:record:form"
 	FormPanelPageResolver       = "page::resolver:panel:record:form"
+	CustomPanelPageResolver     = "page::resolver:panel:custom"
 
 	// Page New
 	TablePanelPageResolver = "page::resolver:panel:table:new"

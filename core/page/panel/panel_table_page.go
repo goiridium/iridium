@@ -6,6 +6,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context"
@@ -46,16 +47,9 @@ func (ptp *PanelTablePage[T]) RegisterRoutes(mux wrapper.IMux) {
 }
 
 func (pfp *PanelTablePage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
-	formPageContent, _ := pfp.TablePage.GetComponent(w, r)
-
-	return bootstrap.MustResolveTypedView(views.PanelPage, &PanelPageInstance{
-		PanelPageConcrete: *pfp.PanelPageResolvable.Resolve(context.NewPanelPageContext(r, w)),
-		BasePageInstance: new2.BasePageInstance{
-			Name:    pfp.TablePage.Name,
-			Slug:    pfp.TablePage.BasePage.Slug,
-			Content: formPageContent,
-		},
-	}), nil
+	return bootstrap.ResolveComponentFromResolvableWithRequest[*PanelTablePage[T], *PanelPageInstance, *context.PanelPageContext](
+		w, r, resolvers.TablePanelPageResolver, views.PanelPage, pfp,
+	)
 }
 
 func (cpp *PanelTablePage[T]) HeaderActions(actions ...*actions.ActionResolvable[panelTablePageContext, panelTablePageContext]) *PanelTablePage[T] {

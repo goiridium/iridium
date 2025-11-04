@@ -8,8 +8,8 @@ import (
 )
 
 type PanelPageInstance struct {
-	PanelPageConcrete
-	new2.BasePageInstance
+	*PanelPageConcrete
+	*new2.BasePageInstance
 }
 
 // I think this needs to change to allo GetComponent instead of component. That may not be set correctly...
