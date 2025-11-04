@@ -26,6 +26,7 @@ type PanelFormPage[T any] struct {
 }
 
 func NewPanelFormPage[T any](name string, slug string, f *form.FormDefinition[T]) *PanelFormPage[T] {
+
 	return &PanelFormPage[T]{
 		FormPage:            NewFormPage[T](name, slug, f),
 		PanelPageResolvable: NewPanelPage[panelFormPageContext[T]](name, slug),
@@ -38,17 +39,7 @@ func (ptp *PanelFormPage[T]) RegisterRoutes(mux wrapper.IMux) {
 }
 
 func (pfp *PanelFormPage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
-	formPageContent, _ := pfp.FormPage.GetComponent(w, r)
-
-	panelPageConcrete := *pfp.PanelPageResolvable.Resolve(context.NewPanelPageContext(r, w))
-	return bootstrap.MustResolveTypedView(views.PanelPage, &PanelPageInstance{
-		PanelPageConcrete: panelPageConcrete,
-		BasePageInstance: page.BasePageInstance{
-			Name:    pfp.Name,
-			Slug:    pfp.Slug,
-			Content: formPageContent,
-		},
-	}), nil
+	return bootstrap.MustResolveConcreteWithContext[*PanelFormPage[T], *templ.Component, *]()
 }
 
 // Form Page Setters
