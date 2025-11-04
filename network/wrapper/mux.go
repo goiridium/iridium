@@ -1,8 +1,9 @@
 package wrapper
 
 import (
-	"github.com/iridiumgo/iridium/core/logger"
 	"net/http"
+
+	"github.com/iridiumgo/iridium/core/logger"
 )
 
 type IMux interface {
@@ -34,6 +35,23 @@ func NewPanelMux(routePrefix string, base *http.ServeMux, middleware ...func(htt
 	wrapped := wrapWithMiddleware(pm.subMux, middleware...)
 
 	pm.baseMux.Handle(routePrefix+"/{path...}", http.StripPrefix(routePrefix, wrapped))
+	return pm
+}
+
+func NewPanelMuxSingleRoute(routePrefix string, base *http.ServeMux, middleware ...func(http.Handler) http.Handler) *PanelMux {
+	if routePrefix == "" {
+		panic("FormRoute prefix cannot be empty")
+	}
+	if routePrefix[0] != '/' {
+		routePrefix = "/" + routePrefix
+	}
+
+	pm := &PanelMux{
+		baseMux:     base,
+		subMux:      http.NewServeMux(),
+		routePrefix: routePrefix,
+	}
+
 	return pm
 }
 

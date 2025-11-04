@@ -41,6 +41,7 @@ type Panel struct {
 	authMiddleware        []func(next http.Handler) http.Handler
 	baseMux               *http.ServeMux
 	PanelMux              wrapper.IMux
+	LoginMux              wrapper.IMux
 	UserMenuObj           *menu.MenuResolvable[*context.PanelMenuContext]
 	HeaderActionsArr      []*actions.ActionResolvable[*context.ActionContext, *context.ActionContext]
 	HeaderTemplComponents []templ.Component
@@ -204,12 +205,6 @@ func (a *Panel) RegisterResources() {
 	}
 }
 
-func (a *Panel) RegisterLoginPage() {
-	if a.loginPage != nil {
-		a.loginPage.RegisterRoutes(a.generatePanelMux())
-	}
-}
-
 // func (a *Panel) RegisterNavRoutes() {
 // 	action2.RegisterActionRoutes(a.generatePanelMux(), a.HeaderActionsArr)
 // }
@@ -244,14 +239,34 @@ func (a *Panel) generatePanelMux() wrapper.IMux {
 }
 
 func (a *Panel) RegisterRoutes() {
+	// Register login page with only base middleware (more specific route)
+	if a.loginPage != nil {
+		a.loginPage.RegisterRoutes(a.generateLoginMux())
+	}
+
+	// Register authenticated routes with auth middleware (less specific route)
 	a.generatePanelMux()
 	a.RegisterPages()
 	a.RegisterResources()
 	a.RegisterWidgets()
-	a.RegisterLoginPage()
 
 	// Register all nested actions
 	a.Execute(a.generatePanelMux())
+}
+
+func (a *Panel) generateLoginMux() wrapper.IMux {
+	if a.LoginMux != nil {
+		return a.LoginMux
+	}
+	// Login at /admin/login with no auth
+	a.LoginMux = wrapper.NewPanelMuxSingleRoute(a.path, a.baseMux, a.middleWare...)
+	return a.LoginMux
+}
+
+func (a *Panel) RegisterLoginPage() {
+	if a.loginPage != nil {
+		a.loginPage.RegisterRoutes(a.generateLoginMux())
+	}
 }
 
 func (a *Panel) GetPanelMux() wrapper.IMux {

@@ -67,10 +67,11 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 		NavStyle(panel.NavLeft).
 		Middleware(
 			middleware.SetPanel,
-			//middleware.RequireAuthMiddleware,
 			middleware.ErrorPages,
-			middleware.Spa,
+			//middleware.Spa,
 		).
 		SetThemePath("./static/theme.css").
-		AuthMiddleware()
+		AuthMiddleware(
+			//middleware.RequireAuthMiddleware,
+		)
 }
