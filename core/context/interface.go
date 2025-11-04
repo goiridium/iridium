@@ -7,3 +7,7 @@ type CustomContext interface {
 	GetRequest() *http.Request
 	GetPanelPath() string
 }
+type TypedCustomContext[T any] interface {
+	CustomContext
+	GetModel() *T
+}
