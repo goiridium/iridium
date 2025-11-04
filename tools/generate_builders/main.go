@@ -17,6 +17,9 @@ type FieldConfig struct {
 	Name         string // e.g., "Input", "Select", "Textarea"
 	FilePath     string // Path to the file to update
 	TemplateType string
+	Option1      string
+	Option2      string
+	Option3      string
 }
 
 // templates map holds all parsed templates, keyed by their constant.
@@ -75,10 +78,10 @@ func main() {
 		{Name: "BadgeColumn", FilePath: "core/table/column/components/badge_column_resolvable.go", TemplateType: TemplateResolvableTableColumns},
 
 		//Pages
-		{Name: "CustomPanelPage", FilePath: "core/page/panel/custom_panel_page.go", TemplateType: TemplatePanelPages},
-		{Name: "PanelTablePage[T]", FilePath: "core/page/panel/panel_table_page.go", TemplateType: TemplatePanelPages},
-		{Name: "PanelFormPage[T]", FilePath: "core/page/panel/panel_form_page.go", TemplateType: TemplatePanelPages},
-		{Name: "PanelFormRecordPage[T]", FilePath: "core/page/panel/panel_form_record_page.go", TemplateType: TemplatePanelPages},
+		{Name: "CustomPanelPage", FilePath: "core/page/panel/custom_panel_page.go", TemplateType: TemplatePanelPages, Option1: "*context.PanelPageContext"},
+		{Name: "PanelTablePage[T]", FilePath: "core/page/panel/panel_table_page.go", TemplateType: TemplatePanelPages, Option1: "*context.PanelPageContext"},
+		{Name: "PanelFormPage[T]", FilePath: "core/page/panel/panel_form_page.go", TemplateType: TemplatePanelPages, Option1: "*context.PanelPageContext"},
+		{Name: "PanelFormRecordPage[T]", FilePath: "core/page/panel/panel_form_record_page.go", TemplateType: TemplatePanelPages, Option1: "*context.PanelPageRecordContext[T]"},
 	}
 
 	for _, cfg := range configs {

@@ -9,7 +9,7 @@ func (cpp *{{.Name}}) Title(value string) *{{.Name}} {
 	return cpp
 }
 
-func (cpp *{{.Name}}) TitleFn(fn func(ctx panelFormPageContext[T]) string) *{{.Name}} {
+func (cpp *{{.Name}}) TitleFn(fn func(ctx {{.Option1}}) string) *{{.Name}} {
 	util.SetFieldValue(&cpp.PanelPageResolvable.TitleStr, fn)
 	return cpp
 }
@@ -19,7 +19,7 @@ func (cpp *{{.Name}}) Description(value string) *{{.Name}} {
 	return cpp
 }
 
-func (cpp *{{.Name}}) DescriptionFn(fn func(ctx panelFormPageContext[T]) string) *{{.Name}} {
+func (cpp *{{.Name}}) DescriptionFn(fn func(ctx {{.Option1}}) string) *{{.Name}} {
 	util.SetFieldValue(&cpp.PanelPageResolvable.DescriptionStr, fn)
 	return cpp
 }
@@ -29,13 +29,22 @@ func (cpp *{{.Name}}) HasBreadCrumbs() *{{.Name}} {
 	return cpp
 }
 
-func (cpp *{{.Name}}) HasBreadCrumbsFn(fn func(ctx panelFormPageContext[T]) bool) *{{.Name}} {
+func (cpp *{{.Name}}) HasBreadCrumbsFn(fn func(ctx {{.Option1}}) bool) *{{.Name}} {
 	util.SetFieldValue(&cpp.PanelPageResolvable.HasBreadCrumbsBool, fn)
 	return cpp
 }
 
 func (cpp *{{.Name}}) HeaderWidgets(widgets ...widget.IWidgetResolvable) *{{.Name}} {
 	cpp.PanelPageResolvable.HeaderWidgetsArr = widgets
+	return cpp
+}
+
+func (cpp *{{.Name}}) HeaderActions(actions ...*actions.ActionResolvable[{{.Option1}}, {{.Option1}}]) *{{.Name}} {
+	for _, a := range actions {
+		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.Slug), a.Actionable)
+	}
+
+	cpp.PanelPageResolvable.HeaderActionsArr = actions
 	return cpp
 }
 

@@ -136,8 +136,10 @@ func RegisterPageResolvers[T any]() {
 		)
 	}
 
-	// Panel Form Page
-
+	// Page Action Resolvers
+	{
+		
+	}
 }
 
 func resolveBasePanelPage[Context context.CustomContext](ctx Context, v *PanelPageResolvable[Context]) (*PanelPageConcrete, error) {
