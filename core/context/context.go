@@ -10,27 +10,17 @@ import (
 
 type DefaultUser = auth.User
 
-type Auth[T auth.IUser] struct {
-	CurrentUser T
-}
-
-func (a *Auth[T]) User() T {
-	return a.CurrentUser
-}
-
 type Context struct {
 	// Request is your *http.Request for the current request
 	Request *http.Request
 	//Writer is your http.ResponseWriter for the current request
-	Writer        http.ResponseWriter
-	Authorization *Auth[*DefaultUser]
+	Writer http.ResponseWriter
 }
 
 func NewContext(request *http.Request, writer http.ResponseWriter) Context {
 	return Context{
-		Request:       request,
-		Writer:        writer,
-		Authorization: &Auth[*DefaultUser]{},
+		Request: request,
+		Writer:  writer,
 	}
 }
 
@@ -44,8 +34,21 @@ func (a *Context) GetWriter() http.ResponseWriter {
 	return a.Writer
 }
 
-func (a *Context) Auth() *Auth[*DefaultUser] {
-	return a.Authorization
+func (a *Context) User() (*DefaultUser, bool) {
+	user := a.Request.Context().Value("user")
+	if user == nil {
+		return nil, false
+	}
+	typedUser, ok := user.(*DefaultUser)
+	if !ok {
+		return nil, false
+	}
+	return typedUser, true
+}
+
+func (a *Context) UnwrapUser() *DefaultUser {
+	user, _ := a.User()
+	return user
 }
 
 // GetPanelPath attempts to get your current panel's path form your request context for you
