@@ -61,17 +61,7 @@ func RequireAuthMiddleware(next http.Handler) http.Handler {
 		}
 		logger.Debug("[Auth] User loaded from database: ID=%d, Email=%s", user.Id, user.Email)
 
-		// Create Iridium context for this request
-		ctx := context.NewContext(r, w)
-		ctx.Authorization.CurrentUser = &user
-		logger.Debug("[Auth] Iridium context created with current user.")
-
-		// Store the context in the request
-		r = r.WithContext(httpContext.WithValue(r.Context(), "iridium_ctx", ctx))
-		logger.Debug("[Auth] Iridium context stored in request context.")
-
-		// Call next handler
-		logger.Debug("[Auth] Passing control to next handler.")
+		httpContext.WithValue(r.Context(), "user", &user)
 		next.ServeHTTP(w, r)
 		logger.Debug("[Auth] Request completed successfully.")
 	})

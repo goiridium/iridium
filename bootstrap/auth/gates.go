@@ -3,6 +3,7 @@ package auth
 import (
 	"fmt"
 	"reflect"
+	"unicode"
 
 	"github.com/iridiumgo/iridium/core/context"
 )
@@ -65,6 +66,6 @@ func capitalize(s string) string {
 		return s
 	}
 	runes := []rune(s)
-	runes[0] = []rune(string(runes[0]))[0] - 32 // crude uppercase
+	runes[0] = unicode.ToUpper(runes[0])
 	return string(runes)
 }
