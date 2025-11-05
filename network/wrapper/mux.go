@@ -18,7 +18,10 @@ type PanelMux struct {
 	routePrefix string
 }
 
-func NewPanelMux(routePrefix string, base *http.ServeMux, exemptPaths []string, middleware []func(http.Handler) http.Handler, authMiddleware []func(http.Handler) http.Handler) *PanelMux {
+func NewPanelMux(routePrefix string, base *http.ServeMux, exemptPaths []string,
+	panelMiddleware []func(http.Handler) http.Handler, authMiddleware []func(http.Handler) http.Handler,
+	rootMiddleware []func(handler http.Handler) http.Handler,
+) *PanelMux {
 	if routePrefix == "" {
 		panic("Route prefix cannot be empty")
 	}
@@ -32,7 +35,7 @@ func NewPanelMux(routePrefix string, base *http.ServeMux, exemptPaths []string, 
 		routePrefix: routePrefix,
 	}
 
-	// Create middleware that checks exemptions
+	// Create panelMiddleware that checks exemptions
 	conditionalMiddleware := func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			// Check if current path is exempt from auth
@@ -47,12 +50,13 @@ func NewPanelMux(routePrefix string, base *http.ServeMux, exemptPaths []string, 
 			var handler http.Handler = next
 
 			if isExempt {
-				// Apply only general middleware, skip auth
-				handler = wrapWithMiddleware(handler, middleware...)
+				// Apply only general panelMiddleware, skip auth
+				handler = wrapWithMiddleware(handler, rootMiddleware...)
 			} else {
-				// Apply all middleware including auth
-				handler = wrapWithMiddleware(handler, middleware...)
+				// Apply all panelMiddleware including auth
+				handler = wrapWithMiddleware(handler, panelMiddleware...)
 				handler = wrapWithMiddleware(handler, authMiddleware...)
+				handler = wrapWithMiddleware(handler, rootMiddleware...)
 			}
 
 			handler.ServeHTTP(w, r)

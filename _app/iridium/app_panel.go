@@ -21,7 +21,7 @@ func NewAppPanel(mux *http.ServeMux) *panel.Panel {
 		//_app.NewGeneralPage(),
 		).
 		NavStyle(panel.NavLeft).
-		Middleware(
+		RootMiddleware(
 			middleware.SetPanel,
 			middleware.Spa,
 		).

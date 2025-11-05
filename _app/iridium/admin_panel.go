@@ -5,6 +5,7 @@ import (
 
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/_app/resources/appointments"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/notification"
@@ -51,28 +52,35 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 						TopSeparator().
 						ShortCut("CTRL+K").
 						Callback(func(ctx *context.PanelMenuContext) {
+							session, err := core.Store.Get(ctx.GetRequest(), "iridium-session")
+							if err != nil {
+								notification.NewNotification("Could not logout").Send(ctx.Writer)
+								return
+							}
+
+							// Remove user data
+							delete(session.Values, "user_id")
+
+							// Save the session back to the client
+							err = session.Save(ctx.GetRequest(), ctx.GetWriter())
+							if err != nil {
+								notification.NewNotification("Could not logout").Send(ctx.Writer)
+								return
+							}
 							notification.NewNotification("Logging you out!").Send(ctx.Writer)
 						}),
 				),
 		).
-		// HeaderActions(
-		// // action.NewActionResolvable[*context.ActionContext]("test").Button(
-		// // 	components.NewButtonResolvable[*context.ActionContext]("hello").Label("Header Action"),
-		// // ).Handler(
-		// // 	func(ctx *context.ActionContext) {
-		// // 		logger.Warn("HELLO")
-		// // 	},
-		// // ),
-		// ).
 		NavStyle(panel.NavLeft).
-		Middleware(
+		RootMiddleware(
 			middleware.SetPanel,
+		).
+		PanelMiddleware(
 			middleware.ErrorPages,
-			//middleware.Spa,
+			middleware.Spa,
 		).
 		SetThemePath("./static/theme.css").
 		AuthMiddleware(
-			middleware.SetPanel,
 			middleware.RequireAuthMiddleware,
 		)
 }

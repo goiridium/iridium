@@ -37,8 +37,9 @@ type Panel struct {
 	widgets               []widget.IWidgetResolvable
 	themePath             string
 	navStyle              NavigationStyle
-	middleWare            []func(next http.Handler) http.Handler
+	panelMiddleware       []func(next http.Handler) http.Handler
 	authMiddleware        []func(next http.Handler) http.Handler
+	rootMiddleware        []func(next http.Handler) http.Handler
 	baseMux               *http.ServeMux
 	PanelMux              wrapper.IMux
 	LoginMux              wrapper.IMux
@@ -84,7 +85,7 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 		widgets:               a.widgets,
 		themePath:             a.themePath,
 		navStyle:              a.navStyle,
-		middleWare:            a.middleWare,
+		middleWare:            a.panelMiddleware,
 		authMiddleware:        a.authMiddleware,
 		baseMux:               a.baseMux,
 		PanelMux:              a.PanelMux,
@@ -134,13 +135,18 @@ func (a *Panel) LoginPage(page page.IPage) *Panel {
 	return a
 }
 
-func (a *Panel) Middleware(middleware ...func(next http.Handler) http.Handler) *Panel {
-	a.middleWare = middleware
+func (a *Panel) PanelMiddleware(middleware ...func(next http.Handler) http.Handler) *Panel {
+	a.panelMiddleware = middleware
 	return a
 }
 
 func (a *Panel) AuthMiddleware(middleware ...func(next http.Handler) http.Handler) *Panel {
 	a.authMiddleware = middleware
+	return a
+}
+
+func (a *Panel) RootMiddleware(middleware ...func(next http.Handler) http.Handler) *Panel {
+	a.rootMiddleware = middleware
 	return a
 }
 
@@ -220,7 +226,7 @@ func (a *Panel) GetNavStyle() NavigationStyle {
 }
 
 func (a *Panel) GetMiddleWare() []func(next http.Handler) http.Handler {
-	return a.middleWare
+	return a.panelMiddleware
 }
 
 func (a *Panel) GetAuthMiddleware() []func(next http.Handler) http.Handler {
@@ -231,7 +237,8 @@ func (a *Panel) generatePanelMux() wrapper.IMux {
 	if a.PanelMux != nil {
 		return a.PanelMux
 	}
-	a.PanelMux = wrapper.NewPanelMux(a.path, a.baseMux, []string{"/login", "/login/"}, a.middleWare, a.authMiddleware)
+	a.PanelMux = wrapper.NewPanelMux(a.path, a.baseMux, []string{"/login", "/login/"},
+		a.panelMiddleware, a.authMiddleware, a.rootMiddleware)
 	return a.PanelMux
 }
 

@@ -60,8 +60,8 @@ func GetForm() *form.FormDefinition[auth.User] {
 					Send(ctx.Writer)
 				return err
 			}
-			ctx.GetWriter().Header().Set("Location", "/admin")
-			ctx.GetWriter().WriteHeader(http.StatusFound)
+			ctx.GetWriter().Header().Set("HX-Redirect", "/admin")
+			ctx.GetWriter().WriteHeader(http.StatusOK)
 			return nil
 		})
 }
