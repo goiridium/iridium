@@ -5,7 +5,10 @@ import (
 	"net/http"
 	"net/url"
 
+	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/batch"
+	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/auth"
 	"github.com/iridiumgo/iridium/core/context"
@@ -17,10 +20,18 @@ import (
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/page/panel"
 	auth2 "github.com/iridiumgo/iridium/network/auth"
+	networkForm "github.com/iridiumgo/iridium/network/core/form"
+	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
+type LoginPage struct {
+	*panel.FormPage[auth.User]
+}
+
 func NewLoginPage() page.IPage {
-	return panel.NewFormPage[auth.User]("login", "/login", GetForm())
+	return &LoginPage{
+		FormPage: panel.NewFormPage[auth.User]("login", "/login", GetForm()),
+	}
 }
 
 func GetForm() *form.FormDefinition[auth.User] {
@@ -34,7 +45,6 @@ func GetForm() *form.FormDefinition[auth.User] {
 				Rules(RuleRequired(), RuleEmail()).
 				Label("Email"),
 			FormInput("password").
-				Live().
 				Password().
 				Rules(RuleRequired(), RuleAlphaNumeric()).
 				Label("Password"),
@@ -48,11 +58,25 @@ func GetForm() *form.FormDefinition[auth.User] {
 					Position(notification.TopRight).
 					Description("Your information was incorrect. Please try again.").
 					Send(ctx.Writer)
-				return nil
+				return err
 			}
 			ctx.GetWriter().Header().Set("Location", "/admin")
 			ctx.GetWriter().WriteHeader(http.StatusFound)
 			return nil
 		})
+}
 
+func (fp *LoginPage) GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
+	comp, _ := fp.Form.ResolveComponentRaw(w, r)
+	BasePageInstance := &page.BasePageInstance{
+		Name:    fp.Name,
+		Slug:    fp.Slug,
+		Content: comp,
+	}
+	return bootstrap.ResolveTypedView(views.PageLogin, BasePageInstance)
+}
+
+func (fp *LoginPage) RegisterRoutes(mux wrapper.IMux) {
+	networkForm.RegisterRoutes(fp.Form, mux)
+	fp.BasePage.RegisterRoutes(mux, fp.GetComponent)
 }
