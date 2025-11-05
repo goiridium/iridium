@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/iridiumgo/iridium/core/page/examples"
+	"golang.org/x/crypto/bcrypt"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 
@@ -45,6 +46,8 @@ func initDB() {
 	// Check if we already have records to avoid duplicates
 	var count int64
 	database.DB.Model(&models.User{}).Count(&count)
+	passwordHash, _ := bcrypt.GenerateFromPassword([]byte("Password"), bcrypt.DefaultCost)
+	passwordHashStr := string(passwordHash)
 	if count < 450_000 {
 		// Clear existing records if any
 		database.DB.Where("1 = 1").Delete(&models.User{})
@@ -60,9 +63,10 @@ func initDB() {
 				recordIndex := batch*batchSize + i + 1
 
 				users[i] = &models.User{
-					Name:   generateName(recordIndex),
-					Email:  generateEmail(recordIndex),
-					Active: recordIndex%2 == 0, // Alternate between true and false
+					Name:         generateName(recordIndex),
+					Email:        generateEmail(recordIndex),
+					PasswordHash: passwordHashStr,
+					Active:       recordIndex%2 == 0, // Alternate between true and false
 				}
 			}
 
@@ -70,6 +74,13 @@ func initDB() {
 			database.DB.CreateInBatches(users, batchSize)
 		}
 	}
+	// Create default user
+	database.DB.Create(&models.User{
+		Name:         "August",
+		Email:        "august@sosick.ca",
+		PasswordHash: passwordHashStr,
+		Active:       true,
+	})
 
 	database.DB.Model(&models.Appointment{}).Count(&count)
 	if count < 1 {
