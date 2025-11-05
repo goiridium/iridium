@@ -5,16 +5,17 @@ import (
 )
 
 // GateFunc: user-defined app-wide permission check
-type GateFunc[Args any] func(user *IUser, args Args) bool
+type GateFunc[User any, Args any] func(user User, args Args) bool
 
 var gates = map[string]any{}
 
-func Define[Args any](name string, fn GateFunc[Args]) {
+func Define[User IUser, Args any](name string, fn GateFunc[User, Args]) {
 	gates[name] = fn
 }
 
-func Check[Args any](name string, user *IUser, args Args) bool {
-	if g, ok := gates[name].(GateFunc[Args]); ok {
+func Check[User IUser, Args any](name string, user User, args Args) bool {
+
+	if g, ok := gates[name].(GateFunc[User, Args]); ok {
 		return g(user, args)
 	}
 	panic("gate not found or argument type mismatch")
