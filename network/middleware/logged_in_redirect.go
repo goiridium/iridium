@@ -1,26 +1,37 @@
 package middleware
 
 import (
-	"context"
 	"net/http"
 
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
-	"github.com/iridiumgo/iridium/core/panel_registry"
-	"github.com/iridiumgo/iridium/network/helpers"
+	"github.com/iridiumgo/iridium/core/logger"
 )
 
-func SetPanel(next http.Handler) http.Handler {
-	return http.HandlerFunc(
-		func(w http.ResponseWriter, r *http.Request) {
-			panelSegment := helpers.GetFirstSegment(r)
-			p, found := panel_registry.Registry.GetPanel(panelSegment)
-			if !found {
-				http.NotFound(w, r)
-				return
-			}
-			ctx := context.WithValue(r.Context(), ctxkeys.Panel, p)
-			ctx = context.WithValue(ctx, ctxkeys.PanelPath, "/"+panelSegment)
-			next.ServeHTTP(w, r.WithContext(ctx))
-		},
-	)
+func LoginPageMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Get the session
+		session, err := core.Store.Get(r, "iridium-session")
+		if err != nil {
+			logger.Error("[LoginPage] Failed to get session: %v", err)
+			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			return
+		}
+
+		panelPath := r.Context().Value(ctxkeys.PanelPath)
+		if panelPath == nil {
+			next.ServeHTTP(w, r)
+			return
+		}
+		panelPathStr := panelPath.(string)
+		// If logged in, redirect to panel route
+		if userID, ok := session.Values["user_id"].(uint); ok && userID != 0 {
+			logger.Debug("[LoginPage] User %d already logged in. Redirecting to /"+panelPathStr, userID)
+			http.Redirect(w, r, panelPathStr, http.StatusSeeOther)
+			return
+		}
+
+		// Not logged in → continue to login page
+		next.ServeHTTP(w, r)
+	})
 }

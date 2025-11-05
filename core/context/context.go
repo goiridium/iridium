@@ -83,3 +83,19 @@ func (a *Context) HXRedirectRaw(url string) {
 	}
 	a.Writer.Header().Set("HX-Location", string(jsonData))
 }
+
+func (a *Context) ReloadCurrentPage() {
+	redirectRoute := a.Request.Header.Get("Hx-Current-Url")
+	if redirectRoute == "" {
+		redirectRoute = a.Request.URL.RequestURI()
+	}
+
+	if a.Request.Header.Get("HX-Request") == "true" {
+		// HTMX request → tell HTMX to redirect
+		a.Writer.Header().Set("HX-Redirect", redirectRoute)
+		a.Writer.WriteHeader(http.StatusOK)
+	} else {
+		// Normal request → standard redirect
+		http.Redirect(a.Writer, a.Request, redirectRoute, http.StatusSeeOther)
+	}
+}

@@ -21,6 +21,7 @@ import (
 	"github.com/iridiumgo/iridium/core/page/panel"
 	auth2 "github.com/iridiumgo/iridium/network/auth"
 	networkForm "github.com/iridiumgo/iridium/network/core/form"
+	"github.com/iridiumgo/iridium/network/middleware"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
@@ -29,9 +30,11 @@ type LoginPage struct {
 }
 
 func NewLoginPage() page.IPage {
-	return &LoginPage{
+	lp := &LoginPage{
 		FormPage: panel.NewFormPage[auth.User]("login", "/login", GetForm()),
 	}
+	lp.CustomMiddleware(middleware.LoginPageMiddleware)
+	return lp
 }
 
 func GetForm() *form.FormDefinition[auth.User] {

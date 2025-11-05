@@ -15,6 +15,7 @@ type IPage interface {
 	GetSlug() string
 	GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	RegisterRoutes(mux wrapper.IMux)
+	GetCustomMiddleware() []func(http.Handler) http.Handler
 }
 
 type IPanelPage interface {
@@ -26,8 +27,9 @@ type IPanelPage interface {
 }
 
 type BasePage struct {
-	Name string
-	Slug string
+	Name                string
+	Slug                string
+	CustomMiddlewareArr []func(http.Handler) http.Handler
 }
 
 func NewBasePage(name string, slug string) BasePage {
@@ -37,20 +39,37 @@ func NewBasePage(name string, slug string) BasePage {
 	}
 }
 
-func (p *BasePage) RegisterRoutes(mux wrapper.IMux, getComponent func(w http.ResponseWriter, r *http.Request) (templ.Component, error)) {
-	mux.HandleFunc(p.Slug, func(w http.ResponseWriter, r *http.Request) {
+func (p *BasePage) RegisterRoutes(
+	mux wrapper.IMux,
+	getComponent func(w http.ResponseWriter, r *http.Request) (templ.Component, error),
+) {
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		comp, err := getComponent(w, r)
 		if err != nil {
-			http.Error(w, "Could not view page", 500)
-			return
-		}
-		err = comp.Render(r.Context(), w)
-		if err != nil {
-			http.Error(w, "Could not view page", 500)
+			http.Error(w, "Could not view page", http.StatusInternalServerError)
 			return
 		}
 		w.Header().Set("Content-Type", "text/html")
+		_ = comp.Render(r.Context(), w)
 	})
+	var finalHandler http.Handler = handler
+
+	for _, mw := range p.CustomMiddlewareArr {
+		finalHandler = mw(finalHandler)
+	}
+
+	mux.HandleFunc(p.Slug, finalHandler.ServeHTTP)
+}
+
+// CustomMiddleware allows you to attach specific middleware to this page.
+// Special notes: Generally, you should attach middleware to your panels to apply across all pages
+// however in certain cases some pages (like login) need their own middleware
+// Additionally, be mindful that this applies directly to the page handler itself. Meaning applying
+// this to a form page will not apply this custom middleware to your form's live, action, etc routes
+// since those are handled separately. You need to override those routes separately if needed.
+func (p *BasePage) CustomMiddleware(middleware ...func(next http.Handler) http.Handler) *BasePage {
+	p.CustomMiddlewareArr = middleware
+	return p
 }
 
 func (p *BasePage) GetName() string {
@@ -59,4 +78,8 @@ func (p *BasePage) GetName() string {
 
 func (p *BasePage) GetSlug() string {
 	return p.Slug
+}
+
+func (p *BasePage) GetCustomMiddleware() []func(http.Handler) http.Handler {
+	return p.CustomMiddlewareArr
 }
