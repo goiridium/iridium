@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/core/page/examples"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/driver/sqlite"
@@ -21,6 +22,8 @@ import (
 func main() {
 	initDB()
 	mux := http.NewServeMux()
+
+	auth.SetUserResolver[*models.User]()
 
 	core.InitDefaultBootstraps()
 	iridiumRegistry := panel_registry.Registry.RegisterPanels(

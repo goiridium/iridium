@@ -20,9 +20,22 @@ import (
 	"gorm.io/gorm"
 )
 
+type CheckArgs struct {
+	Appointment models.Appointment
+	Name        string
+}
+
 func GetAppointmentResource() AppointmentResource {
-	auth.DefineGate("check", func(ctx *context.Context, args ...interface{}) bool {
-		return ctx.UnwrapUser().Email == "august@sosick.ca"
+	//auth.Define("check", func(ctx *context.Context, args ...interface{}) bool {
+	//	return ctx.UnwrapUser().Email == "august@sosick.ca"
+	//})
+
+	auth.Define("check", func(user *auth.DefaultUser, args CheckArgs) bool {
+		return args.Name == "August"
+	})
+
+	auth.Check("check", &auth.User{}, CheckArgs{
+		Name: "August",
 	})
 
 	gormDriver := drivers.NewGormDriver[models.Appointment](database.DB)
