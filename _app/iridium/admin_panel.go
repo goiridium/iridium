@@ -67,6 +67,7 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 								notification.NewNotification("Could not logout").Send(ctx.Writer)
 								return
 							}
+							ctx.ReloadCurrentPage()
 							notification.NewNotification("Logging you out!").Send(ctx.Writer)
 						}),
 				),
