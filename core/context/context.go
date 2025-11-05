@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/iridiumgo/iridium/core/auth"
+	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 )
 
