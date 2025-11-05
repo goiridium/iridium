@@ -2,8 +2,6 @@ package defaults
 
 import (
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/view/pages/example"
-
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/form"
@@ -18,9 +16,9 @@ func formViews() {
 		},
 	)
 
-	bootstrap.RegisterNamedView(
-		views.FormViewExternal, func(v form.FormConcrete) (templ.Component, error) {
-			return example.NewLogin(v).Component(), nil
-		},
-	)
+	//bootstrap.RegisterNamedView(
+	//	views.FormViewExternal, func(v form.FormConcrete) (templ.Component, error) {
+	//		return example.NewLogin(v).Component(), nil
+	//	},
+	//)
 }

@@ -6,6 +6,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	new2 "github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/page/panel"
+	"github.com/iridiumgo/iridium/view/pages/example"
 	new3 "github.com/iridiumgo/iridium/view/pages/new"
 )
 
@@ -22,6 +23,12 @@ func pageViews() {
 	bootstrap.RegisterNamedView[*panel.PanelPageInstance](
 		views.PanelPage, func(u *panel.PanelPageInstance) (templ.Component, error) {
 			return new3.NewPanelPage(u).LMAO(), nil
+		},
+	)
+
+	bootstrap.RegisterNamedView[*new2.BasePageInstance](
+		views.PageLogin, func(u *new2.BasePageInstance) (templ.Component, error) {
+			return example.NewLogin(*u).Component(), nil
 		},
 	)
 }
