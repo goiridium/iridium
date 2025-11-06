@@ -1,4 +1,4 @@
-//go:generate go run github.com/iridiumgo/iridium/cmd/alias -templates=form,rule -type=User -source=./core/auth/user.go
+//go:generate go run github.com/iridiumgo/iridium/cmd/alias -templates=form,rule -type=User -source=./_app/models/user.go
 package examples
 
 import (
@@ -6,11 +6,10 @@ import (
 	"net/url"
 
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/_app/models"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/bootstrap/views"
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/auth"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver/database"
 	"github.com/iridiumgo/iridium/core/driver/drivers"
@@ -26,21 +25,21 @@ import (
 )
 
 type LoginPage struct {
-	*panel.FormPage[auth.User]
+	*panel.FormPage[models.User]
 }
 
 func NewLoginPage() page.IPage {
 	lp := &LoginPage{
-		FormPage: panel.NewFormPage[auth.User]("login", "/login", GetForm()),
+		FormPage: panel.NewFormPage[models.User]("login", "/login", GetForm()),
 	}
 	lp.CustomMiddleware(middleware.LoginPageMiddleware)
 	return lp
 }
 
-func GetForm() *form.FormDefinition[auth.User] {
-	batch.RegisterUserType[auth.User]()
-	driver := drivers.NewGormDriver[auth.User](database.DB)
-	return form.NewForm[auth.User]("login").
+func GetForm() *form.FormDefinition[models.User] {
+	batch.RegisterUserType[models.User]()
+	driver := drivers.NewGormDriver[models.User](database.DB)
+	return form.NewForm[models.User]("login").
 		Driver(driver).
 		Schema(
 			FormInput("email").
@@ -52,9 +51,9 @@ func GetForm() *form.FormDefinition[auth.User] {
 				Rules(RuleRequired(), RuleAlphaNumeric()).
 				Label("Password"),
 		).
-		ActionCallback(func(ctx *context.FormSubmitContext[auth.User], data url.Values) error {
+		ActionCallback(func(ctx *context.FormSubmitContext[models.User], data url.Values) error {
 			logger.Info("Login form submitted!")
-			_, err := auth2.LoginUser(database.DB, core.Store, ctx.Writer, ctx.Request, data.Get("email"), data.Get("password"))
+			_, err := auth2.LoginUser(ctx.Writer, ctx.Request, data.Get("email"), data.Get("password"))
 			if err != nil {
 				notification.NewNotification("Could not login").
 					Type(notification.Danger).
