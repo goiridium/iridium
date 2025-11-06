@@ -30,10 +30,6 @@ func GetAppointmentResource() AppointmentResource {
 	//	return ctx.UnwrapUser().Email == "august@sosick.ca"
 	//})
 
-	gate.DefineTypedGate[CheckArgs]("check", func(ctx context.CustomContext, args CheckArgs) bool {
-		return ctx.UserPtr().(*models.User).Name != args.Name
-	})
-
 	gormDriver := drivers.NewGormDriver[models.Appointment](database.DB)
 	r := Resource("Appointments").
 		Driver(gormDriver).
