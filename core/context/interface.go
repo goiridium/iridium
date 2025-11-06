@@ -1,13 +1,15 @@
 package context
 
-import "net/http"
+import (
+	"net/http"
+
+	"github.com/iridiumgo/iridium/bootstrap/auth"
+)
 
 type CustomContext interface {
 	GetWriter() http.ResponseWriter
 	GetRequest() *http.Request
 	GetPanelPath() string
-}
-type TypedCustomContext[T any] interface {
-	CustomContext
-	GetModel() *T
+	User() (auth.IUser, bool)
+	UserPtr() auth.IUser
 }
