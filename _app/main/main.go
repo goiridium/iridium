@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/iridiumgo/iridium/bootstrap/auth"
-	"github.com/iridiumgo/iridium/core/page/examples"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
@@ -30,8 +29,8 @@ func main() {
 		iridium.NewAdminPanel(mux),
 		//iridium.NewAppPanel(mux),
 	).RegisterExternalPages(
-		//_app.NewLoginPage(),
-		examples.NewLoginPage(),
+	//_app.NewLoginPage(),
+	//examples.NewLoginPage(),
 	)
 
 	core.InitAndServe(mux, iridiumRegistry)
@@ -49,7 +48,7 @@ func initDB() {
 	// Check if we already have records to avoid duplicates
 	var count int64
 	database.DB.Model(&models.User{}).Count(&count)
-	passwordHash, _ := bcrypt.GenerateFromPassword([]byte("Password"), bcrypt.DefaultCost)
+	passwordHash, _ := bcrypt.GenerateFromPassword([]byte("password"), bcrypt.DefaultCost)
 	passwordHashStr := string(passwordHash)
 	if count < 450_000 {
 		// Clear existing records if any
@@ -76,14 +75,14 @@ func initDB() {
 			// Batch insert for better performance
 			database.DB.CreateInBatches(users, batchSize)
 		}
+		// Create default user
+		database.DB.Create(&models.User{
+			Name:         "August",
+			Email:        "august@sosick.ca",
+			PasswordHash: passwordHashStr,
+			Active:       true,
+		})
 	}
-	// Create default user
-	database.DB.Create(&models.User{
-		Name:         "August",
-		Email:        "august@sosick.ca",
-		PasswordHash: passwordHashStr,
-		Active:       true,
-	})
 
 	database.DB.Model(&models.Appointment{}).Count(&count)
 	if count < 1 {
