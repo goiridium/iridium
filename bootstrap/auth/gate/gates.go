@@ -2,21 +2,20 @@ package gate
 
 import (
 	"fmt"
+	"reflect"
 	"sync"
 
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/bootstrap/auth/policy"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/logger"
 )
 
-// GateFunc: user-defined app-wide permission check
 type GateFunc func(ctx context.CustomContext, args ...interface{}) bool
+type SimpleGateFunc func(ctx context.CustomContext) bool
 
-// TypedGateFunc: type-safe gate function (no target needed)
-type TypedGateFunc func(ctx context.CustomContext) bool
-
-// TypedGateFuncWithTarget: type-safe gate function with typed target
-type TypedGateFuncWithTarget[T any] func(ctx context.CustomContext, target T) bool
+type TypedGateFunc[Ctx context.CustomContext, User auth.IUser, Arg any] func(ctx Ctx, user User, arg Arg) bool
+type TypedSimpleGateFunc[Ctx context.CustomContext, User auth.IUser] func(ctx Ctx, user User) bool
 
 var (
 	gates   = map[string]GateFunc{}
@@ -27,27 +26,71 @@ var (
 func DefineGate(name string, fn GateFunc) {
 	gatesMu.Lock()
 	defer gatesMu.Unlock()
+	if gates[name] != nil {
+		logger.Assert("Gate '%s' already defined", name)
+	}
 	gates[name] = fn
 }
 
 // DefineSimpleGate defines a gate that doesn't need a target
-func DefineSimpleGate(name string, fn TypedGateFunc) {
+func DefineSimpleGate(name string, fn SimpleGateFunc) {
 	DefineGate(name, func(ctx context.CustomContext, args ...interface{}) bool {
 		return fn(ctx)
 	})
 }
 
-// DefineTypedGate defines a type-safe gate with a specific target type
-func DefineTypedGate[T any](name string, fn TypedGateFuncWithTarget[T]) {
+func DefineTypedGate[Ctx context.CustomContext, User auth.IUser, Arg any](name string, gateFunc TypedGateFunc[Ctx, User, Arg]) {
 	DefineGate(name, func(ctx context.CustomContext, args ...interface{}) bool {
 		if len(args) == 0 {
+			logger.Assert("Target not provided... Please check your gate definition.")
 			return false
 		}
-		target, ok := args[0].(T)
+		// cast target
+		target, ok := args[0].(Arg)
 		if !ok {
+			logger.Assert("Target type mismatch... Please check your gate definition.")
 			return false
 		}
-		return fn(ctx, target)
+
+		// Check provided user matches globally defined user type
+		var zero User
+		if reflect.TypeOf(zero) != reflect.TypeOf(auth.UserFactory()) {
+			logger.Assert("User type mismatch... Please check your gate definition and your globally defined user type.")
+			return false
+		}
+
+		// cast user
+		user, ok := ctx.UserPtr().(User)
+
+		//cast ctx
+		targetCtx, ok := ctx.(Ctx)
+		if !ok {
+			logger.Assert("Context type mismatch... Please check your gate definition.")
+			return false
+		}
+		return gateFunc(targetCtx, user, target)
+	})
+}
+
+func DefineSimpleTypedGate[Ctx context.CustomContext, User auth.IUser](name string, fn TypedSimpleGateFunc[Ctx, User]) {
+	DefineTypedGate(name, func(ctx context.CustomContext, user User, target any) bool {
+		// Check provided user matches globally defined user type
+		var zero User
+		if reflect.TypeOf(zero) != reflect.TypeOf(auth.UserFactory()) {
+			logger.Assert("User type mismatch... Please check your gate definition and your globally defined user type.")
+			return false
+		}
+
+		// cast user
+		user, ok := ctx.UserPtr().(User)
+
+		//cast ctx
+		targetCtx, ok := ctx.(Ctx)
+		if !ok {
+			logger.Assert("Context type mismatch... Please check your gate definition.")
+			return false
+		}
+		return fn(targetCtx, user)
 	})
 }
 
@@ -71,37 +114,17 @@ func Any(ctx context.CustomContext, abilities []string, target interface{}) bool
 	return false
 }
 
-// None checks if user has none of the given abilities
-func None(ctx context.CustomContext, abilities []string, target interface{}) bool {
-	return !Any(ctx, abilities, target)
-}
-
-// Check is an alias for Can
-func Check(ctx context.CustomContext, ability string, target interface{}) bool {
-	return Can(ctx, ability, target)
-}
-
-// Allows is an alias for Can
-func Allows(ctx context.CustomContext, ability string, target interface{}) bool {
-	return Can(ctx, ability, target)
-}
-
-// Denies is an alias for Cannot
-func Denies(ctx context.CustomContext, ability string, target interface{}) bool {
-	return Cannot(ctx, ability, target)
-}
-
-// Authorize checks authorization and returns an error if denied
-func Authorize(ctx context.CustomContext, ability string, target interface{}) error {
-	response := check(ctx, ability, target)
-	if !response.Allowed {
-		if response.Message != "" {
-			return fmt.Errorf("%s", response.Message)
-		}
-		return fmt.Errorf("unauthorized to %s", ability)
-	}
-	return nil
-}
+//// Authorize checks authorization and returns an error if denied
+//func Authorize(ctx context.CustomContext, ability string, target interface{}) error {
+//	response := check(ctx, ability, target)
+//	if !response.Allowed {
+//		if response.Message != "" {
+//			return fmt.Errorf("%s", response.Message)
+//		}
+//		return fmt.Errorf("unauthorized to %s", ability)
+//	}
+//	return nil
+//}
 
 // Inspect returns a Response object with detailed authorization info
 func Inspect(ctx context.CustomContext, ability string, target interface{}) auth.Response {
@@ -109,22 +132,22 @@ func Inspect(ctx context.CustomContext, ability string, target interface{}) auth
 }
 
 // ForUser checks abilities for a specific user (bypass ctx.User())
-func ForUser(ctx context.CustomContext, user interface{}, ability string, target interface{}) bool {
-	// Create a new context with the specified user
-	newCtx := &context.Context{
-		Request: ctx.GetRequest(),
-		Writer:  ctx.GetWriter(),
-	}
-	// This requires your context package to support setting user
-	// For now, we'll use the existing context
-	// You may need to add a SetUser method to your Context
-	return Can(newCtx, ability, target)
-}
+//func ForUser(ctx context.CustomContext, user interface{}, ability string, target interface{}) bool {
+//	// Create a new context with the specified user
+//	newCtx := &context.Context{
+//		Request: ctx.GetRequest(),
+//		Writer:  ctx.GetWriter(),
+//	}
+//	// This requires your context package to support setting user
+//	// For now, we'll use the existing context
+//	// You may need to add a SetUser method to your Context
+//	return Can(newCtx, ability, target)
+//}
 
 // HasAbilities checks if user has all the given abilities
 func HasAbilities(ctx context.CustomContext, abilities []string, target interface{}) bool {
 	for _, ability := range abilities {
-		if !Can(ctx, ability, target) {
+		if Cannot(ctx, ability, target) {
 			return false
 		}
 	}
@@ -140,7 +163,7 @@ func check(ctx context.CustomContext, ability string, target interface{}) auth.R
 
 	if hasGate {
 		if gateFn(ctx, target) {
-			return auth.Allow()
+			return auth.Allow(fmt.Sprintf("Gate '%s' allowed access", ability))
 		}
 		return auth.Deny(fmt.Sprintf("Gate '%s' denied access", ability))
 	}
