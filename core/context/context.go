@@ -8,8 +8,6 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 )
 
-type DefaultUser = auth.User
-
 type Context struct {
 	// Request is your *http.Request for the current request
 	Request *http.Request
@@ -34,19 +32,19 @@ func (a *Context) GetWriter() http.ResponseWriter {
 	return a.Writer
 }
 
-func (a *Context) User() (*DefaultUser, bool) {
+func (a *Context) User() (*auth.IUser, bool) {
 	user := a.Request.Context().Value("user")
 	if user == nil {
 		return nil, false
 	}
-	typedUser, ok := user.(*DefaultUser)
+	typedUser, ok := user.(*auth.IUser)
 	if !ok {
 		return nil, false
 	}
 	return typedUser, true
 }
 
-func (a *Context) UnwrapUser() *DefaultUser {
+func (a *Context) UnwrapUser() *auth.IUser {
 	user, _ := a.User()
 	return user
 }

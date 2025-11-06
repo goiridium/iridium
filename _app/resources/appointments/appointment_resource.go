@@ -7,7 +7,7 @@ import (
 
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/_app/models"
-	bootstrapAuth "github.com/iridiumgo/iridium/bootstrap/auth"
+	"github.com/iridiumgo/iridium/bootstrap/auth/gate"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver/database"
@@ -30,11 +30,10 @@ func GetAppointmentResource() AppointmentResource {
 	//	return ctx.UnwrapUser().Email == "august@sosick.ca"
 	//})
 
-	bootstrapAuth.Define("check", func(user *models.User, args CheckArgs) bool {
-		return user.Active == true
+	gate.DefineTypedGate[CheckArgs]("check", func(ctx context.CustomContext, args CheckArgs) bool {
+		return true
 	})
-
-	bootstrapAuth.Check("check", &models.User{}, CheckArgs{})
+	gate.Can(nil, "check", CheckArgs{Name: "August"})
 
 	gormDriver := drivers.NewGormDriver[models.Appointment](database.DB)
 	r := Resource("Appointments").
@@ -75,9 +74,7 @@ func GetAppointmentTable() *table2.TableDefinition[models.Appointment] {
 		Columns(
 			TextColumn("Title").
 				LabelFn(func(ctx *context.ColumnContext) string {
-					auth().Define("check", func(user *models.User) bool {
 
-					})
 					//if auth.Can(&ctx.Context, "check", ctx.UnwrapUser()) {
 					//	return "Title"
 					//}
