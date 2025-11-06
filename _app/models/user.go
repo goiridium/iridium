@@ -3,6 +3,8 @@ package models
 import (
 	"errors"
 
+	"github.com/iridiumgo/iridium/bootstrap/auth"
+	"github.com/iridiumgo/iridium/core/driver/database"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 )
@@ -15,6 +17,29 @@ type User struct {
 	Active       bool `json:"active"`
 }
 
+func (u *User) GetById(id string) (auth.IUser, error) {
+	var user User
+	err := database.DB.Where("id = ?", u.ID).First(&user).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, err
+	}
+	return &user, nil
+}
+
+func (u *User) GetByEmail(email string) (auth.IUser, error) {
+	var user User
+	err := database.DB.Where("email = ?", u.Email).First(&user).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, err
+	}
+	return &user, nil
+}
+
+func (u *User) ComparePassword(password string) bool {
+	err := bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), []byte(password))
+	return err == nil
+}
+
 func (u *User) GetId() uint {
 	return u.ID
 }
@@ -25,19 +50,4 @@ func (u *User) GetEmail() string {
 
 func (u *User) GetPasswordHash() string {
 	return u.PasswordHash
-}
-
-func FindUserByEmail(db *gorm.DB, email string) (*User, error) {
-	var user User
-	err := db.Where("email = ?", email).First(&user).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return &User{}, err
-	}
-	return &user, err
-}
-
-// CheckPassword compares a plaintext password against a bcrypt hash.
-func CheckPassword(password string, hashed string) bool {
-	err := bcrypt.CompareHashAndPassword([]byte(hashed), []byte(password))
-	return err == nil
 }

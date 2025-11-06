@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/core/driver/database"
 	"github.com/iridiumgo/iridium/core/logger"
@@ -52,14 +52,14 @@ func RequireAuthMiddleware(next http.Handler) http.Handler {
 		logger.Debug("[Auth] Found user_id in session: %s", userID)
 
 		// Load user from DB
-		var user context.DefaultUser
+		user := auth.UserFactory()
 		err = database.DB.First(&user, "id = ?", userID).Error
 		if err != nil {
 			logger.Warn("[Auth] User not found in database for id=%s. Redirecting to login.", userID)
 			http.Redirect(w, r, panelPathStr+"/login", http.StatusSeeOther)
 			return
 		}
-		logger.Debug("[Auth] User loaded from database: ID=%d, Email=%s", user.Id, user.Email)
+		logger.Debug("[Auth] User loaded from database: ID=%d, Email=%s", user.GetId(), user.GetEmail())
 
 		httpContext.WithValue(r.Context(), "user", &user)
 		next.ServeHTTP(w, r)
