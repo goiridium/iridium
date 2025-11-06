@@ -37,12 +37,16 @@ func (a *Context) User() (auth.IUser, bool) {
 	if err != nil {
 		return nil, false
 	}
-	if session.Values["user"] == nil {
+	var userId any
+	if userId = session.Values["user_id"]; userId == nil {
 		return nil, false
 	}
-	typedUser := session.Values["user"].(auth.IUser)
-
-	return typedUser, true
+	userType := auth.UserFactory()
+	user, err := userType.GetById(userId.(uint))
+	if err != nil {
+		return nil, false
+	}
+	return user, true
 }
 
 func (a *Context) UserPtr() auth.IUser {
