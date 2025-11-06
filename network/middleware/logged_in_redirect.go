@@ -3,7 +3,7 @@ package middleware
 import (
 	"net/http"
 
-	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/core/logger"
 )
@@ -11,7 +11,7 @@ import (
 func LoginPageMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Get the session
-		session, err := core.Store.Get(r, "iridium-session")
+		session, err := auth.Store.Get(r, "iridium-session")
 		if err != nil {
 			logger.Error("[LoginPage] Failed to get session: %v", err)
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)

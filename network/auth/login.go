@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/iridiumgo/iridium/bootstrap/auth"
-	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/logger"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -43,9 +42,10 @@ func LoginUser(w http.ResponseWriter, r *http.Request, email, password string) (
 	}
 
 	// Set Gorilla session
-	session, _ := core.Store.Get(r, "iridium-session")
+	session, _ := auth.Store.Get(r, "iridium-session")
 	logger.Debug("Found user id during login of %d", user.GetId())
 	session.Values["user_id"] = user.GetId()
+	session.Values["user"] = user
 	logger.Debug("Setting user id to %d", session.Values["user_id"])
 	err = session.Save(r, w)
 	if err != nil {

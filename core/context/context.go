@@ -32,19 +32,20 @@ func (a *Context) GetWriter() http.ResponseWriter {
 	return a.Writer
 }
 
-func (a *Context) User() (*auth.IUser, bool) {
-	user := a.Request.Context().Value("user")
-	if user == nil {
+func (a *Context) User() (auth.IUser, bool) {
+	session, err := auth.Store.Get(a.GetRequest(), "iridium-session")
+	if err != nil {
 		return nil, false
 	}
-	typedUser, ok := user.(*auth.IUser)
-	if !ok {
+	if session.Values["user"] == nil {
 		return nil, false
 	}
+	typedUser := session.Values["user"].(auth.IUser)
+
 	return typedUser, true
 }
 
-func (a *Context) UnwrapUser() *auth.IUser {
+func (a *Context) UserPtr() auth.IUser {
 	user, _ := a.User()
 	return user
 }

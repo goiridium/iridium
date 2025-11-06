@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/iridiumgo/iridium/bootstrap/auth"
-	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/core/logger"
 )
@@ -33,7 +32,7 @@ func RequireAuthMiddleware(next http.Handler) http.Handler {
 		}
 
 		// Get the session
-		session, err := core.Store.Get(r, "iridium-session")
+		session, err := auth.Store.Get(r, "iridium-session")
 		if err != nil {
 			logger.Error("[Auth] Failed to get session: %v", err)
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
