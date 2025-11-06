@@ -31,7 +31,7 @@ func GetAppointmentResource() AppointmentResource {
 	//})
 
 	gate.DefineTypedGate[CheckArgs]("check", func(ctx context.CustomContext, args CheckArgs) bool {
-		return ctx.UserPtr().(*models.User).Name == args.Name
+		return ctx.UserPtr().(*models.User).Name != args.Name
 	})
 
 	gormDriver := drivers.NewGormDriver[models.Appointment](database.DB)
@@ -73,7 +73,7 @@ func GetAppointmentTable() *table2.TableDefinition[models.Appointment] {
 		Columns(
 			TextColumn("Title").
 				LabelFn(func(ctx *context.ColumnContext) string {
-					if gate.Can(nil, "check", CheckArgs{Name: "August"}) {
+					if gate.Can(ctx, "check", CheckArgs{Name: "August"}) {
 						return "Title"
 					}
 					return "Title (hidden)"

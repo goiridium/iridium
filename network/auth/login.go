@@ -45,7 +45,6 @@ func LoginUser(w http.ResponseWriter, r *http.Request, email, password string) (
 	session, _ := auth.Store.Get(r, "iridium-session")
 	logger.Debug("Found user id during login of %d", user.GetId())
 	session.Values["user_id"] = user.GetId()
-	session.Values["user"] = user
 	logger.Debug("Setting user id to %d", session.Values["user_id"])
 	err = session.Save(r, w)
 	if err != nil {

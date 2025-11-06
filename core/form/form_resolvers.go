@@ -55,6 +55,10 @@ func RegisterFormResolver[T any]() {
 
 			result, err := lifecycleManager.RunFillLifecycle()
 
+			if err != nil {
+				return nil, err
+			}
+
 			submitRoute, err := v.SlugResolverFn(ctx.Request)
 			submitVisible := v.OperationConst != enum.FormOperationView
 			if err != nil && submitVisible {
@@ -97,6 +101,10 @@ func RegisterFormResolver[T any]() {
 
 			results, err := lifecycleManager.HandleStateUpdate(changedFieldName)
 
+			if err != nil {
+				return nil, err
+			}
+
 			submitRoute, err := v.SlugResolverFn(ctx.Request)
 			submitVisible := v.OperationConst != enum.FormOperationView
 			if err != nil && submitVisible {
@@ -136,6 +144,9 @@ func RegisterFormResolver[T any]() {
 
 			results, err := lifecycleManager.RunActionLifecycle()
 
+			if err != nil {
+				return nil, err
+			}
 			// Bound the field's columns to the grid's max columns
 			for _, field := range results.Fields {
 				util.ConstrainColumnSpans(v.FormDefinition.GridColumnsMap, field)
