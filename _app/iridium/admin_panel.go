@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/iridiumgo/iridium-icons/icon/icons"
+	"github.com/iridiumgo/iridium/_app/models"
 	"github.com/iridiumgo/iridium/_app/resources/appointments"
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/core/context"
@@ -34,7 +35,7 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 				logger.Warn("In here!")
 			}),
 		).
-		LoginPage(examples.NewLoginPage()).
+		LoginPage(examples.NewLoginPage[*models.User]()).
 		UserMenu(
 			panel.NewUserMenu().
 				Title("Admin").
