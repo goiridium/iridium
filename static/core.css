@@ -459,13 +459,13 @@
 }
 
 /* Card */
+/* Card */
 @layer components {
     .card {
         @apply bg-card text-card-foreground flex flex-col gap-6 rounded-xl border py-6 shadow-sm;
 
         > header {
             @apply @container/card-header grid auto-rows-min grid-rows-[auto_auto] items-start gap-1.5 px-6 has-data-[slot=card-action]:grid-cols-[1fr_auto] [.border-b]:pb-6;
-            /* TODO: CLEAN has-data-[slot=card-action] */
 
             h2 {
                 @apply leading-none font-semibold;
@@ -474,11 +474,30 @@
                 @apply text-muted-foreground text-sm;
             }
         }
+
         > section {
             @apply px-6;
         }
+
         > footer {
             @apply flex items-center px-6 [.border-t]:pt-6;
+        }
+
+        /* Slim variant */
+        &[data-slim] {
+            @apply gap-3 py-3;
+
+            > header {
+                @apply gap-1 px-4 py-2 [.border-b]:pb-3;
+            }
+
+            > section {
+                @apply px-4;
+            }
+
+            > footer {
+                @apply px-4 [.border-t]:pt-3;
+            }
         }
     }
 }
