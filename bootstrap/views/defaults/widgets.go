@@ -2,6 +2,7 @@ package defaults
 
 import (
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/widget/chart"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
@@ -13,6 +14,11 @@ func widgetViews() {
 	bootstrap.RegisterNamedView[stats.StatsWidgetConcrete](
 		views.StatWidget, func(u stats.StatsWidgetConcrete) (templ.Component, error) {
 			return viewWidgets.NewStatWidgets(u).Component(), nil
+		},
+	)
+	bootstrap.RegisterNamedView[*chart.ChartWidgetConcrete](
+		views.ChartWidget, func(u *chart.ChartWidgetConcrete) (templ.Component, error) {
+			return viewWidgets.Chart(), nil
 		},
 	)
 }

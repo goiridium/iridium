@@ -10,8 +10,6 @@ import (
 	"github.com/iridiumgo/iridium/core/widget/stats"
 )
 
-var s = ""
-
 func NewStatWidget() *stats.StatsWidgetResolvable {
 	var count int64
 	database.DB.Model(&models.User{}).Count(&count)
