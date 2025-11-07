@@ -75,5 +75,15 @@ func (cpp *{{.Name}}) SubPages(pages ...page.IPanelPage) *{{.Name}} {
 	cpp.PanelPageResolvable.SubPagesArr = pages
 	return cpp
 }
+
+func (cpp *{{.Name}}) CustomMiddleware(middleware ...func(http.Handler) http.Handler) *{{.Name}} {
+	cpp.CustomMiddlewareArr = middleware
+	return cpp
+}
+
+func (cpp *{{.Name}}) AppendCustomMiddleware(middleware ...func(next http.Handler) http.Handler) *{{.Name}} {
+	cpp.CustomMiddlewareArr = append(cpp.CustomMiddlewareArr, middleware...)
+	return cpp
+}
 // END GENERATED METHODS
 `

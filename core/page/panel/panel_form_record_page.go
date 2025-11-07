@@ -147,4 +147,14 @@ func (cpp *PanelFormRecordPage[T]) SubPages(pages ...page.IPanelPage) *PanelForm
 	return cpp
 }
 
+func (cpp *PanelFormRecordPage[T]) CustomMiddleware(middleware ...func(http.Handler) http.Handler) *PanelFormRecordPage[T] {
+	cpp.CustomMiddlewareArr = middleware
+	return cpp
+}
+
+func (cpp *PanelFormRecordPage[T]) AppendCustomMiddleware(middleware ...func(next http.Handler) http.Handler) *PanelFormRecordPage[T] {
+	cpp.CustomMiddlewareArr = append(cpp.CustomMiddlewareArr, middleware...)
+	return cpp
+}
+
 // END GENERATED METHODS

@@ -10,7 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context"
-	new2 "github.com/iridiumgo/iridium/core/page"
+	"github.com/iridiumgo/iridium/core/page"
 	util2 "github.com/iridiumgo/iridium/core/page/util"
 	table2 "github.com/iridiumgo/iridium/core/table"
 	"github.com/iridiumgo/iridium/core/util"
@@ -136,11 +136,21 @@ func (cpp *PanelTablePage[T]) NavigationOrder(value int) *PanelTablePage[T] {
 	return cpp
 }
 
-func (cpp *PanelTablePage[T]) SubPages(pages ...new2.IPanelPage) *PanelTablePage[T] {
+func (cpp *PanelTablePage[T]) SubPages(pages ...page.IPanelPage) *PanelTablePage[T] {
 	for _, p := range pages {
 		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.Slug), p.GetCarrier())
 	}
 	cpp.PanelPageResolvable.SubPagesArr = pages
+	return cpp
+}
+
+func (cpp *PanelTablePage[T]) CustomMiddleware(middleware ...func(http.Handler) http.Handler) *PanelTablePage[T] {
+	cpp.CustomMiddlewareArr = middleware
+	return cpp
+}
+
+func (cpp *PanelTablePage[T]) AppendCustomMiddleware(middleware ...func(next http.Handler) http.Handler) *PanelTablePage[T] {
+	cpp.CustomMiddlewareArr = append(cpp.CustomMiddlewareArr, middleware...)
 	return cpp
 }
 
