@@ -1,54 +1,54 @@
 package widgets
 
-templ Chart() {
-<div class="card" x-data="{
-        chart: null,
-        datasets: [
-            [20, 35, 30, 45, 40, 55, 50],
-            [50, 40, 55, 35, 45, 30, 60]
-        ],
-        current: 0,
-        switchData() {
-            this.current = this.current === 0 ? 1 : 0;
-            this.chart.updateSeries([{ name: 'Revenue', data: this.datasets[this.current] }]);
-        }
-    }"
->
+import "github.com/iridiumgo/iridium/core/widget/chart"
+
+type Chart struct{
+    *chart.ChartWidgetConcrete
+}
+
+func NewChart(u *chart.ChartWidgetConcrete) *Chart {
+    return &Chart{
+        ChartWidgetConcrete: u,
+    }
+}
+
+templ (c *Chart) Component() {
+<div class="card">
     <div
         id="chart"
-
         x-init="
             const options = {
                 chart: {
                     type: 'area',
                     height: 280,
                     toolbar: { show: false },
+                    dataset: [20, 35, 30, 45, 40, 55, 50],
                     animations: {
                         enabled: true,
-                        easing: 'easeinout',
-                        speed: 800,
-                        animateGradually: { enabled: true, delay: 150 },
-                        dynamicAnimation: { enabled: true, speed: 350 }
+                        easing: 'easeOutElastic', // fancier easing
+                        speed: 1000,
+                        animateGradually: { enabled: true, delay: 100 },
+                        dynamicAnimation: { enabled: true, speed: 700 }
                     },
                     foreColor: 'hsl(var(--muted-foreground))',
                 },
-                stroke: { curve: 'smooth', width: 2, colors: ['hsl(var(--primary))'] },
+                stroke: { curve: 'smooth', width: 3, colors: ['hsl(var(--primary))'] },
                 fill: {
                     type: 'gradient',
                     gradient: {
                         shadeIntensity: 1,
-                        opacityFrom: 0.4,
-                        opacityTo: 0.05,
-                        stops: [0, 90, 100],
+                        opacityFrom: 0.45,
+                        opacityTo: 0.08,
+                        stops: [0, 80, 100],
                         colorStops: [
-                            { offset: 0, color: 'hsl(var(--primary))', opacity: 0.4 },
-                            { offset: 100, color: 'hsl(var(--primary))', opacity: 0.05 }
+                            { offset: 0, color: 'hsl(var(--primary))', opacity: 0.45 },
+                            { offset: 100, color: 'hsl(var(--primary))', opacity: 0.08 }
                         ]
                     }
                 },
                 grid: { borderColor: 'hsl(var(--border))', strokeDashArray: 4, yaxis: { lines: { show: false } }, xaxis: { lines: { show: false } } },
                 dataLabels: { enabled: false },
-                tooltip: { theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light' },
+                tooltip: { theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light', followCursor: true },
                 xaxis: { categories: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], axisTicks: { show: false }, axisBorder: { show: false } },
                 series: [{ name: 'Revenue', data: [20, 35, 30, 45, 40, 55, 50] }]
             };
@@ -57,14 +57,6 @@ templ Chart() {
             $data.chart = chart;
         "
     >
-    </div>
-    <div class="mt-2">
-        <button
-            x-on:click="switchData()"
-            class="px-3 py-1 rounded bg-primary text-primary-foreground"
-        >
-            Switch Data
-        </button>
     </div>
 </div>
 }
