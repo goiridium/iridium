@@ -36,7 +36,12 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 				logger.Warn("In here!")
 			}),
 		).
-		LoginPage(examples.NewLoginPage[*models.User]()).
+		LoginPage(
+			examples.NewLoginPage[*models.User]().
+				Title("Welcome to Iridium Admin").
+				Description("Please login to continue").
+				Icon(icons.Lock),
+		).
 		UserMenu(
 			panel.NewUserMenu().
 				Title("Admin").

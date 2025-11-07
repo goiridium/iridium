@@ -4,6 +4,7 @@ import "github.com/iridiumgo/iridium/view/layout"
 import "github.com/iridiumgo/iridium/core/form"
 import "github.com/iridiumgo/iridium/core/context/ctxkeys"
 
+
 type Login struct {
     form.FormConcrete
 }
@@ -55,7 +56,7 @@ templ (cf *Login) Form() {
             </button>
             <p data-login-footer-text>
                 Don’t have an account?
-                <a href="/register" class="text-primary hover:underline">Sign up</a>
+                <a href={panelPath + "/register"} class="text-primary hover:underline">Sign up</a>
             </p>
         </div>
     </form>

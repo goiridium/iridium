@@ -34,6 +34,8 @@ type Panel struct {
 	resources             map[string]resource.INavigableResource
 	pages                 map[string]page.IPanelPage
 	loginPage             page.IPage
+	registrationPage      page.IPage
+	passwordResetPage     page.IPage
 	widgets               []widget.IWidgetResolvable
 	themePath             string
 	navStyle              NavigationStyle

@@ -6,6 +6,8 @@ import (
 	"net/url"
 
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium-icons/icon"
+	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/bootstrap/batch"
@@ -27,13 +29,34 @@ import (
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
-type LoginPage[T auth.IUser] struct {
-	*panel.FormPage[T]
+type LoginPageConfig struct {
+	TitleStr             string
+	DescriptionStr       string
+	IconObj              *icon.Icon
+	ImagePathStr         string
+	RegisterPathStr      string
+	PasswordResetPathStr string
 }
 
-func NewLoginPage[T auth.IUser]() page.IPage {
-	lp := &LoginPage[T]{
+type ResolvableLoginPage[T auth.IUser] struct {
+	*panel.FormPage[T]
+	*LoginPageConfig
+}
+
+type ConcreteLoginPage[T auth.IUser] struct {
+	*page.BasePage
+	*form.FormConcrete
+	*LoginPageConfig
+}
+
+func NewLoginPage[T auth.IUser]() *ResolvableLoginPage[T] {
+	lp := &ResolvableLoginPage[T]{
 		FormPage: panel.NewFormPage[T]("login", "/login", GetForm[T]()),
+		LoginPageConfig: &LoginPageConfig{
+			TitleStr:       "Login",
+			DescriptionStr: "Login to your account",
+			IconObj:        icons.Anvil,
+		},
 	}
 	lp.CustomMiddleware(middleware.LoginPageMiddleware)
 	return lp
@@ -47,6 +70,8 @@ func GetForm[T any]() *form.FormDefinition[T] {
 		Schema(
 			components.NewInputResolvable[T]("email").
 				Live().
+				Email().
+				ModeEmail().
 				Rules(rules.Required[T](), rules.Email[T]()).
 				Label("Email"),
 			components.NewInputResolvable[T]("password").
@@ -71,7 +96,7 @@ func GetForm[T any]() *form.FormDefinition[T] {
 		})
 }
 
-func (fp *LoginPage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
+func (fp *ResolvableLoginPage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	//comp, _ := fp.Form.ResolveComponentRaw(w, r)
 	comp := bootstrap.MustResolveConcreteWithRequest[*form.FormResolvable[T], *form.FormConcrete, *context.FormSubmitContext[T]](
 		w, r, resolvers.FormResolverFill, fp.Form,
@@ -79,7 +104,39 @@ func (fp *LoginPage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (te
 	return bootstrap.ResolveTypedView(views.PageLogin, comp)
 }
 
-func (fp *LoginPage[T]) RegisterRoutes(mux wrapper.IMux) {
+func (fp *ResolvableLoginPage[T]) RegisterRoutes(mux wrapper.IMux) {
 	networkForm.RegisterRoutesWithView(fp.Form, mux, views.PageLoginForm)
 	fp.BasePage.RegisterRoutes(mux, fp.GetComponent)
+}
+
+// Setters
+
+func (fp *ResolvableLoginPage[T]) Title(title string) *ResolvableLoginPage[T] {
+	fp.TitleStr = title
+	return fp
+}
+
+func (fp *ResolvableLoginPage[T]) Description(description string) *ResolvableLoginPage[T] {
+	fp.DescriptionStr = description
+	return fp
+}
+
+func (fp *ResolvableLoginPage[T]) Icon(icon *icon.Icon) *ResolvableLoginPage[T] {
+	fp.IconObj = icon
+	return fp
+}
+
+func (fp *ResolvableLoginPage[T]) ImagePath(path string) *ResolvableLoginPage[T] {
+	fp.ImagePathStr = path
+	return fp
+}
+
+func (fp *ResolvableLoginPage[T]) RegisterPath(path string) *ResolvableLoginPage[T] {
+	fp.RegisterPathStr = path
+	return fp
+}
+
+func (fp *ResolvableLoginPage[T]) PasswordResetPath(path string) *ResolvableLoginPage[T] {
+	fp.PasswordResetPathStr = path
+	return fp
 }
