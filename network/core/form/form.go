@@ -3,8 +3,6 @@ package form
 import (
 	"net/http"
 
-	"github.com/a-h/templ"
-
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/bootstrap/views"
@@ -59,11 +57,15 @@ func RunLiveCallback[T any](cf *form.FormResolvable[T], view ...string) http.Han
 	}
 }
 
-func RunActionCallback[T any](cf *form.FormResolvable[T]) http.HandlerFunc {
+func RunActionCallback[T any](cf *form.FormResolvable[T], view ...string) http.HandlerFunc {
+	var viewName = views.FormViewBase
+	if len(view) > 0 {
+		viewName = view[0]
+	}
 	return func(w http.ResponseWriter, r *http.Request) {
 		// We resolve the resolvable here directly to a templ.Component to handle our action context.
-		comp, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[T], templ.Component, *context.FormSubmitContext[T]](
-			w, r, resolvers.FormResolverAction, cf,
+		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*form.FormResolvable[T], *form.FormConcrete, *context.FormSubmitContext[T]](
+			w, r, resolvers.FormResolverAction, viewName, cf,
 		)
 		if err != nil {
 			logger.Assert(err.Error())
@@ -91,6 +93,6 @@ func RegisterRoutesWithView[T any](fp *form.FormResolvable[T], mux wrapper.IMux,
 	if fp.OperationConst != enum.FormOperationView {
 		mux.Handle(fp.FormRoute, RunRoute(fp, viewName))
 		mux.Handle(fp.LiveRoute, RunLiveCallback(fp, viewName))
-		mux.Handle(fp.ActionRoute, RunActionCallback(fp))
+		mux.Handle(fp.ActionRoute, RunActionCallback(fp, viewName))
 	}
 }
