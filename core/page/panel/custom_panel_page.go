@@ -53,7 +53,7 @@ func (cpp *CustomPanelPage) SetContent(c templ.Component) *CustomPanelPage {
 }
 
 func (fp *CustomPanelPage) CanAccess(fn func(ctx *context.PanelPageContext) bool) *CustomPanelPage {
-	fp.AppendCustomMiddleware(func(next http.Handler) http.Handler {
+	fp.AuthMiddleware(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(
 			func(w http.ResponseWriter, r *http.Request) {
 				if fn(context.NewPanelPageContext(r, w)) {
