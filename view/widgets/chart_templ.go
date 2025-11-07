@@ -8,7 +8,19 @@ package widgets
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-func Chart() templ.Component {
+import "github.com/iridiumgo/iridium/core/widget/chart"
+
+type Chart struct {
+	*chart.ChartWidgetConcrete
+}
+
+func NewChart(u *chart.ChartWidgetConcrete) *Chart {
+	return &Chart{
+		ChartWidgetConcrete: u,
+	}
+}
+
+func (c *Chart) Component() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -29,7 +41,7 @@ func Chart() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"card\" x-data=\"{\n        chart: null,\n        datasets: [\n            [20, 35, 30, 45, 40, 55, 50],\n            [50, 40, 55, 35, 45, 30, 60]\n        ],\n        current: 0,\n        switchData() {\n            this.current = this.current === 0 ? 1 : 0;\n            this.chart.updateSeries([{ name: 'Revenue', data: this.datasets[this.current] }]);\n        }\n    }\"><div id=\"chart\" x-init=\"\n            const options = {\n                chart: {\n                    type: 'area',\n                    height: 280,\n                    toolbar: { show: false },\n                    animations: {\n                        enabled: true,\n                        easing: 'easeinout',\n                        speed: 800,\n                        animateGradually: { enabled: true, delay: 150 },\n                        dynamicAnimation: { enabled: true, speed: 350 }\n                    },\n                    foreColor: 'hsl(var(--muted-foreground))',\n                },\n                stroke: { curve: 'smooth', width: 2, colors: ['hsl(var(--primary))'] },\n                fill: {\n                    type: 'gradient',\n                    gradient: {\n                        shadeIntensity: 1,\n                        opacityFrom: 0.4,\n                        opacityTo: 0.05,\n                        stops: [0, 90, 100],\n                        colorStops: [\n                            { offset: 0, color: 'hsl(var(--primary))', opacity: 0.4 },\n                            { offset: 100, color: 'hsl(var(--primary))', opacity: 0.05 }\n                        ]\n                    }\n                },\n                grid: { borderColor: 'hsl(var(--border))', strokeDashArray: 4, yaxis: { lines: { show: false } }, xaxis: { lines: { show: false } } },\n                dataLabels: { enabled: false },\n                tooltip: { theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light' },\n                xaxis: { categories: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], axisTicks: { show: false }, axisBorder: { show: false } },\n                series: [{ name: 'Revenue', data: [20, 35, 30, 45, 40, 55, 50] }]\n            };\n            chart = new ApexCharts($el, options);\n            chart.render();\n            $data.chart = chart;\n        \"></div><div class=\"mt-2\"><button x-on:click=\"switchData()\" class=\"px-3 py-1 rounded bg-primary text-primary-foreground\">Switch Data</button></div></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"card\"><div id=\"chart\" x-init=\"\n            const options = {\n                chart: {\n                    type: 'area',\n                    height: 280,\n                    toolbar: { show: false },\n                    dataset: [20, 35, 30, 45, 40, 55, 50],\n                    animations: {\n                        enabled: true,\n                        easing: 'easeOutElastic', // fancier easing\n                        speed: 1000,\n                        animateGradually: { enabled: true, delay: 100 },\n                        dynamicAnimation: { enabled: true, speed: 700 }\n                    },\n                    foreColor: 'hsl(var(--muted-foreground))',\n                },\n                stroke: { curve: 'smooth', width: 3, colors: ['hsl(var(--primary))'] },\n                fill: {\n                    type: 'gradient',\n                    gradient: {\n                        shadeIntensity: 1,\n                        opacityFrom: 0.45,\n                        opacityTo: 0.08,\n                        stops: [0, 80, 100],\n                        colorStops: [\n                            { offset: 0, color: 'hsl(var(--primary))', opacity: 0.45 },\n                            { offset: 100, color: 'hsl(var(--primary))', opacity: 0.08 }\n                        ]\n                    }\n                },\n                grid: { borderColor: 'hsl(var(--border))', strokeDashArray: 4, yaxis: { lines: { show: false } }, xaxis: { lines: { show: false } } },\n                dataLabels: { enabled: false },\n                tooltip: { theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light', followCursor: true },\n                xaxis: { categories: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], axisTicks: { show: false }, axisBorder: { show: false } },\n                series: [{ name: 'Revenue', data: [20, 35, 30, 45, 40, 55, 50] }]\n            };\n            chart = new ApexCharts($el, options);\n            chart.render();\n            $data.chart = chart;\n        \"></div></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

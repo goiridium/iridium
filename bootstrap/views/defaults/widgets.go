@@ -18,7 +18,7 @@ func widgetViews() {
 	)
 	bootstrap.RegisterNamedView[*chart.ChartWidgetConcrete](
 		views.ChartWidget, func(u *chart.ChartWidgetConcrete) (templ.Component, error) {
-			return viewWidgets.Chart(), nil
+			return viewWidgets.NewChart(u).Component(), nil
 		},
 	)
 }
