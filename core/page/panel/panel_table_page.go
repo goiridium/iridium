@@ -10,6 +10,8 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/core/notification"
 	new2 "github.com/iridiumgo/iridium/core/page"
 	util2 "github.com/iridiumgo/iridium/core/page/util"
 	table2 "github.com/iridiumgo/iridium/core/table"
@@ -50,6 +52,25 @@ func (pfp *PanelTablePage[T]) GetComponent(w http.ResponseWriter, r *http.Reques
 	return bootstrap.ResolveComponentFromResolvableWithRequest[*PanelTablePage[T], *PanelPageInstance, *context.PanelPageContext](
 		w, r, resolvers.TablePanelPageResolver, views.PanelPage, pfp,
 	)
+}
+
+func (pfp *PanelTablePage[T]) CanAccess(fn func(ctx *context.PanelPageContext) bool) *PanelTablePage[T] {
+	pfp.AppendCustomMiddleware(func(next http.Handler) http.Handler {
+		return http.HandlerFunc(
+			func(w http.ResponseWriter, r *http.Request) {
+				logger.Debug("RUNNING CUSTOM ACCESS MIDDLEWARE")
+				if fn(&context.PanelPageContext{
+					Context: context.NewContext(r, w),
+				}) {
+					next.ServeHTTP(w, r)
+				}
+				http.Redirect(w, r, "/", http.StatusForbidden)
+				notification.NewNotification("WHATS GOOD MAN!").Send(w)
+				return
+			},
+		)
+	})
+	return pfp
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY
