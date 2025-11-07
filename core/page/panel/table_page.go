@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/table"
 	networkTable "github.com/iridiumgo/iridium/network/core/table"
@@ -31,4 +32,20 @@ func (fp *TablePage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (te
 func (fp *TablePage[T]) RegisterRoutes(mux wrapper.IMux) {
 	fp.BasePage.RegisterRoutes(mux, fp.GetComponent)
 	networkTable.RegisterRoutes[T](fp.TableResolvable, mux)
+}
+
+func (fp *TablePage[T]) CanAccess(fn func(ctx *context.Context) bool) *TablePage[T] {
+	fp.AppendCustomMiddleware(func(next http.Handler) http.Handler {
+		return http.HandlerFunc(
+			func(w http.ResponseWriter, r *http.Request) {
+				ctx := context.NewContext(r, w)
+				if fn(&ctx) {
+					next.ServeHTTP(w, r)
+				}
+				http.Redirect(w, r, "/", http.StatusForbidden)
+				return
+			},
+		)
+	})
+	return fp
 }

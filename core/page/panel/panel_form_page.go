@@ -45,6 +45,23 @@ func (pfp *PanelFormPage[T]) GetComponent(w http.ResponseWriter, r *http.Request
 	)
 }
 
+func (fp *PanelFormPage[T]) CanAccess(fn func(ctx *context.PanelPageContext) bool) *PanelFormPage[T] {
+	fp.AppendCustomMiddleware(func(next http.Handler) http.Handler {
+		return http.HandlerFunc(
+			func(w http.ResponseWriter, r *http.Request) {
+				if fn(&context.PanelPageContext{
+					Context: context.NewContext(r, w),
+				}) {
+					next.ServeHTTP(w, r)
+				}
+				http.Redirect(w, r, "/", http.StatusForbidden)
+				return
+			},
+		)
+	})
+	return fp
+}
+
 // Form Page Setters
 
 func (ptp *PanelFormPage[T]) SlugResolver(resolver form.SlugResolverConfig) *PanelFormPage[T] {
