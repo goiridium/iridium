@@ -43,7 +43,7 @@ func (fp *FormPage[T]) RegisterRoutes(mux wrapper.IMux) {
 }
 
 func (fp *FormPage[T]) CanAccess(fn func(ctx *context.PanelPageContext) bool) *FormPage[T] {
-	fp.AppendCustomMiddleware(func(next http.Handler) http.Handler {
+	fp.AuthMiddleware(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(
 			func(w http.ResponseWriter, r *http.Request) {
 				if fn(&context.PanelPageContext{

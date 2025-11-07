@@ -51,7 +51,7 @@ func (pfp *PanelFormRecordPage[T]) GetComponent(w http.ResponseWriter, r *http.R
 }
 
 func (fp *PanelFormRecordPage[T]) CanAccess(fn func(ctx *context.PanelPageRecordContext[T]) bool) *PanelFormRecordPage[T] {
-	fp.AppendCustomMiddleware(func(next http.Handler) http.Handler {
+	fp.AuthMiddleware(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(
 			func(w http.ResponseWriter, r *http.Request) {
 				model, err := driver.GetModelFromRequest[T](r, fp.Driver)

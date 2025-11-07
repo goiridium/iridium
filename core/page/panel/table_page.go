@@ -35,7 +35,7 @@ func (fp *TablePage[T]) RegisterRoutes(mux wrapper.IMux) {
 }
 
 func (fp *TablePage[T]) CanAccess(fn func(ctx *context.Context) bool) *TablePage[T] {
-	fp.AppendCustomMiddleware(func(next http.Handler) http.Handler {
+	fp.AuthMiddleware(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(
 			func(w http.ResponseWriter, r *http.Request) {
 				ctx := context.NewContext(r, w)

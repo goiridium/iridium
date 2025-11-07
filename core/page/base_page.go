@@ -30,6 +30,7 @@ type BasePage struct {
 	Name                string
 	Slug                string
 	CustomMiddlewareArr []func(http.Handler) http.Handler
+	AuthMiddlewareArr   []func(http.Handler) http.Handler
 }
 
 func NewBasePage(name string, slug string) BasePage {
@@ -54,6 +55,9 @@ func (p *BasePage) RegisterRoutes(
 	})
 	var finalHandler http.Handler = handler
 
+	for _, mw := range p.AuthMiddlewareArr {
+		finalHandler = mw(finalHandler)
+	}
 	for _, mw := range p.CustomMiddlewareArr {
 		finalHandler = mw(finalHandler)
 	}
@@ -74,6 +78,15 @@ func (p *BasePage) CustomMiddleware(middleware ...func(next http.Handler) http.H
 
 func (p *BasePage) AppendCustomMiddleware(middleware ...func(next http.Handler) http.Handler) *BasePage {
 	p.CustomMiddlewareArr = append(p.CustomMiddlewareArr, middleware...)
+	return p
+}
+
+// AuthMiddleware sets the authentication middleware for this page. Please note: this isn't mean to be used by users.
+// It simply exists to allow users to use their `CanAccess` method and set general custom middleware
+// without accidentally overriding their authentication middleware and exposing their pages unintentionally...
+// Otherwise we'd have to place `CanAccess` middleware in the same array as their general middleware. They may overwrite this unintentionally
+func (p *BasePage) AuthMiddleware(middleware ...func(next http.Handler) http.Handler) *BasePage {
+	p.AuthMiddlewareArr = middleware
 	return p
 }
 

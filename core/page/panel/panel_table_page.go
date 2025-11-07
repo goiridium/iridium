@@ -55,7 +55,7 @@ func (pfp *PanelTablePage[T]) GetComponent(w http.ResponseWriter, r *http.Reques
 // CanAccess determine whether the currently logged in user can access this page.
 // True => user can view the page, False => user cannot view the page and receives a notification.
 func (pfp *PanelTablePage[T]) CanAccess(fn func(ctx *context.PanelPageContext) bool) *PanelTablePage[T] {
-	pfp.AppendCustomMiddleware(func(next http.Handler) http.Handler {
+	pfp.AuthMiddleware(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(
 			func(w http.ResponseWriter, r *http.Request) {
 				if fn(&context.PanelPageContext{
