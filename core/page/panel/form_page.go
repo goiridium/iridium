@@ -6,6 +6,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/page"
 	networkForm "github.com/iridiumgo/iridium/network/core/form"
@@ -39,4 +40,21 @@ func (fp *FormPage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (tem
 func (fp *FormPage[T]) RegisterRoutes(mux wrapper.IMux) {
 	networkForm.RegisterRoutes[T](fp.Form, mux)
 	fp.BasePage.RegisterRoutes(mux, fp.GetComponent)
+}
+
+func (fp *FormPage[T]) CanAccess(fn func(ctx *context.PanelPageContext) bool) *FormPage[T] {
+	fp.AppendCustomMiddleware(func(next http.Handler) http.Handler {
+		return http.HandlerFunc(
+			func(w http.ResponseWriter, r *http.Request) {
+				if fn(&context.PanelPageContext{
+					Context: context.NewContext(r, w),
+				}) {
+					next.ServeHTTP(w, r)
+				}
+				http.Redirect(w, r, "/", http.StatusForbidden)
+				return
+			},
+		)
+	})
+	return fp
 }

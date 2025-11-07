@@ -12,6 +12,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/form"
+	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/page"
 	util2 "github.com/iridiumgo/iridium/core/page/util"
 	"github.com/iridiumgo/iridium/core/util"
@@ -47,6 +48,28 @@ func (pfp *PanelFormRecordPage[T]) GetComponent(w http.ResponseWriter, r *http.R
 	return bootstrap.ResolveComponentFromResolvableWithRequest[*PanelFormRecordPage[T], *PanelPageInstance, *context.PanelPageRecordContext[T]](
 		w, r, resolvers.RecordFormPanelPageResolver, views.PanelPage, pfp,
 	)
+}
+
+func (fp *PanelFormRecordPage[T]) CanAccess(fn func(ctx *context.PanelPageRecordContext[T]) bool) *PanelFormRecordPage[T] {
+	fp.AppendCustomMiddleware(func(next http.Handler) http.Handler {
+		return http.HandlerFunc(
+			func(w http.ResponseWriter, r *http.Request) {
+				model, err := driver.GetModelFromRequest[T](r, fp.Driver)
+				if err != nil {
+					logger.Warn("Failed to get model from request. User is denied access. Error:", err)
+					http.Redirect(w, r, "/", http.StatusInternalServerError)
+					return
+				}
+
+				if fn(context.NewPanelPageRecordContext[T](r, w, model)) {
+					next.ServeHTTP(w, r)
+				}
+				http.Redirect(w, r, "/", http.StatusForbidden)
+				return
+			},
+		)
+	})
+	return fp
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY

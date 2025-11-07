@@ -25,5 +25,8 @@ func NewViewPage() page.IPanelPage {
 				Callback(func(ctx *context.PanelPageRecordContext[models.Appointment]) {
 					logger.Warn("In here!")
 				}),
-		)
+		).
+		CanAccess(func(ctx *context.PanelPageRecordContext[models.Appointment]) bool {
+			return true
+		})
 }

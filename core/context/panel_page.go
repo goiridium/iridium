@@ -17,6 +17,13 @@ type PanelPageRecordContext[T any] struct {
 	Model *T
 }
 
+// GetModel will return a model ptr and boolean to indicate if the model is non-null.
+func (p *PanelPageRecordContext[T]) GetModel() (model *T, ok bool) {
+	ok = p.Model != nil
+	model = p.Model
+	return
+}
+
 func NewPanelPageRecordContext[T any](request *http.Request, writer http.ResponseWriter, model *T) *PanelPageRecordContext[T] {
 	return &PanelPageRecordContext[T]{
 		PanelPageContext: NewPanelPageContext(request, writer),
