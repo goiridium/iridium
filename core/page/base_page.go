@@ -72,6 +72,11 @@ func (p *BasePage) CustomMiddleware(middleware ...func(next http.Handler) http.H
 	return p
 }
 
+func (p *BasePage) AppendCustomMiddleware(middleware ...func(next http.Handler) http.Handler) *BasePage {
+	p.CustomMiddlewareArr = append(p.CustomMiddlewareArr, middleware...)
+	return p
+}
+
 func (p *BasePage) GetName() string {
 	return p.Name
 }

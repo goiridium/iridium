@@ -29,7 +29,7 @@ func ErrorPages(next http.Handler) http.Handler {
 
 			// Call the next handler
 			next.ServeHTTP(captured, r)
-
+			
 			// Handle different error status codes
 			switch captured.status {
 			case http.StatusNotFound:
