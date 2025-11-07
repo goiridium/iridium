@@ -10,9 +10,10 @@ const (
 	Dashboard = "page::view:dashboard"
 
 	// External Pages
-	PageLogin = "page::view:login"
-	PanelPage = "page::view:panel"
-	BasePage  = "page::view:base"
+	PageLogin     = "page::view:login"
+	PageLoginForm = "page::view:login:form"
+	PanelPage     = "page::view:panel"
+	BasePage      = "page::view:base"
 
 	// Form
 	FormViewBase     = "form::view:base"

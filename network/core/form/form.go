@@ -15,10 +15,14 @@ import (
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
-func RunRoute[T any](cf *form.FormResolvable[T]) http.HandlerFunc {
+func RunRoute[T any](cf *form.FormResolvable[T], view ...string) http.HandlerFunc {
+	var viewName = views.FormViewBase
+	if len(view) > 0 {
+		viewName = view[0]
+	}
 	return func(w http.ResponseWriter, r *http.Request) {
 		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*form.FormResolvable[T], *form.FormConcrete, *context.FormSubmitContext[T]](
-			w, r, resolvers.FormResolverFill, views.FormViewBase, cf,
+			w, r, resolvers.FormResolverFill, viewName, cf,
 		)
 		if comp == nil {
 			logger.Assert(err.Error())
@@ -33,10 +37,14 @@ func RunRoute[T any](cf *form.FormResolvable[T]) http.HandlerFunc {
 	}
 }
 
-func RunLiveCallback[T any](cf *form.FormResolvable[T]) http.HandlerFunc {
+func RunLiveCallback[T any](cf *form.FormResolvable[T], view ...string) http.HandlerFunc {
+	var viewName = views.FormViewBase
+	if len(view) > 0 {
+		viewName = view[0]
+	}
 	return func(w http.ResponseWriter, r *http.Request) {
 		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*form.FormResolvable[T], *form.FormConcrete, *context.FormSubmitContext[T]](
-			w, r, resolvers.FormResolverLive, views.FormViewBase, cf,
+			w, r, resolvers.FormResolverLive, viewName, cf,
 		)
 		if comp == nil {
 			logger.Assert(err.Error())
@@ -77,11 +85,12 @@ func RegisterRoutes[T any](fp *form.FormResolvable[T], mux wrapper.IMux) {
 		mux.Handle(fp.LiveRoute, RunLiveCallback(fp))
 		mux.Handle(fp.ActionRoute, RunActionCallback(fp))
 	}
-	// Register any form field actions
+}
 
-	//for _, f := range fp.FormDefinition.FieldsArr {
-	//	for _, action := range f.GetActions() {
-	//		mux.Handle(fp.FormRoute+"/"+f.GetKey()+"/action/"+action.RouteName, action.Callback)
-	//	}
-	//}
+func RegisterRoutesWithView[T any](fp *form.FormResolvable[T], mux wrapper.IMux, viewName string) {
+	if fp.OperationConst != enum.FormOperationView {
+		mux.Handle(fp.FormRoute, RunRoute(fp, viewName))
+		mux.Handle(fp.LiveRoute, RunLiveCallback(fp, viewName))
+		mux.Handle(fp.ActionRoute, RunActionCallback(fp))
+	}
 }

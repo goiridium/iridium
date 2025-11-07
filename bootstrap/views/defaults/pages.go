@@ -4,6 +4,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core/form"
 	new2 "github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/page/panel"
 	"github.com/iridiumgo/iridium/view/pages/example"
@@ -26,9 +27,15 @@ func pageViews() {
 		},
 	)
 
-	bootstrap.RegisterNamedView[*new2.BasePageInstance](
-		views.PageLogin, func(u *new2.BasePageInstance) (templ.Component, error) {
-			return example.NewLogin(*u).Component(), nil
+	// Login Page
+	bootstrap.RegisterNamedView[*form.FormConcrete](
+		views.PageLogin, func(u *form.FormConcrete) (templ.Component, error) {
+			return example.NewLogin(u).Component(), nil
+		},
+	)
+	bootstrap.RegisterNamedView[*form.FormConcrete](
+		views.PageLoginForm, func(u *form.FormConcrete) (templ.Component, error) {
+			return example.NewLogin(u).Form(), nil
 		},
 	)
 }

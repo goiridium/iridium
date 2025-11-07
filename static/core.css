@@ -195,19 +195,24 @@
     }
 
     [data-login-container] {
-        @apply min-h-screen flex items-center justify-center bg-gradient-to-br from-background to-muted/20 p-4;
+        @apply min-h-screen flex items-center justify-center
+        bg-gradient-to-br from-background via-background to-muted/40
+        dark:from-background dark:via-background dark:to-muted/10
+        p-6;
     }
 
     [data-login-card] {
-        @apply w-full max-w-md bg-card rounded-lg shadow-lg border border-border p-8;
+        @apply w-full max-w-md bg-card/90 backdrop-blur-xl
+        border border-border rounded-2xl shadow-lg p-8
+        transition-all duration-300 hover:shadow-xl;
     }
 
     [data-login-header] {
-        @apply text-center mb-8;
+        @apply text-center mb-8 space-y-2;
     }
 
     [data-login-title] {
-        @apply text-3xl font-bold text-foreground mb-2;
+        @apply text-3xl font-bold text-foreground tracking-tight;
     }
 
     [data-login-subtitle] {
@@ -219,11 +224,15 @@
     }
 
     [data-login-footer] {
-        @apply mt-6 flex flex-col items-center gap-4;
+        @apply mt-6 flex flex-col items-center gap-3;
+    }
+
+    [data-login-footer-text] {
+        @apply text-sm text-muted-foreground;
     }
 
     [data-login-button] {
-        @apply w-full;
+        @apply w-full  transition-transform duration-200 hover:scale-[1.02];
     }
 }
 
