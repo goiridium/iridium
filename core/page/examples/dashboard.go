@@ -29,6 +29,7 @@ func NewDashboard() *panel.CustomPanelPage {
 		HeaderActions(testAction).
 		HeaderWidgets(
 			widget.NewStatWidget(),
+			widget.NewChart(),
 		)
 
 }

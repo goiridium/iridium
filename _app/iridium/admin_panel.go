@@ -6,6 +6,7 @@ import (
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/_app/models"
 	"github.com/iridiumgo/iridium/_app/resources/appointments"
+	"github.com/iridiumgo/iridium/_app/resources/user"
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/logger"
@@ -21,7 +22,7 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 		ID("admin").
 		Path("admin").
 		Resources(
-			//user.NewUserResource(),
+			user.NewUserResource(),
 			appointments.GetAppointmentResource(),
 			// app.NewAppointmentResource(),
 		).

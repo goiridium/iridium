@@ -1,0 +1,70 @@
+package widgets
+
+templ Chart() {
+<div class="card" x-data="{
+        chart: null,
+        datasets: [
+            [20, 35, 30, 45, 40, 55, 50],
+            [50, 40, 55, 35, 45, 30, 60]
+        ],
+        current: 0,
+        switchData() {
+            this.current = this.current === 0 ? 1 : 0;
+            this.chart.updateSeries([{ name: 'Revenue', data: this.datasets[this.current] }]);
+        }
+    }"
+>
+    <div
+        id="chart"
+
+        x-init="
+            const options = {
+                chart: {
+                    type: 'area',
+                    height: 280,
+                    toolbar: { show: false },
+                    animations: {
+                        enabled: true,
+                        easing: 'easeinout',
+                        speed: 800,
+                        animateGradually: { enabled: true, delay: 150 },
+                        dynamicAnimation: { enabled: true, speed: 350 }
+                    },
+                    foreColor: 'hsl(var(--muted-foreground))',
+                },
+                stroke: { curve: 'smooth', width: 2, colors: ['hsl(var(--primary))'] },
+                fill: {
+                    type: 'gradient',
+                    gradient: {
+                        shadeIntensity: 1,
+                        opacityFrom: 0.4,
+                        opacityTo: 0.05,
+                        stops: [0, 90, 100],
+                        colorStops: [
+                            { offset: 0, color: 'hsl(var(--primary))', opacity: 0.4 },
+                            { offset: 100, color: 'hsl(var(--primary))', opacity: 0.05 }
+                        ]
+                    }
+                },
+                grid: { borderColor: 'hsl(var(--border))', strokeDashArray: 4, yaxis: { lines: { show: false } }, xaxis: { lines: { show: false } } },
+                dataLabels: { enabled: false },
+                tooltip: { theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light' },
+                xaxis: { categories: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], axisTicks: { show: false }, axisBorder: { show: false } },
+                series: [{ name: 'Revenue', data: [20, 35, 30, 45, 40, 55, 50] }]
+            };
+            chart = new ApexCharts($el, options);
+            chart.render();
+            $data.chart = chart;
+        "
+    >
+    </div>
+    <div class="mt-2">
+        <button
+            x-on:click="switchData()"
+            class="px-3 py-1 rounded bg-primary text-primary-foreground"
+        >
+            Switch Data
+        </button>
+    </div>
+</div>
+}
