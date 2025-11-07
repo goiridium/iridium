@@ -95,19 +95,19 @@ func DefineSimpleTypedGate[Ctx context.CustomContext, User auth.IUser](name stri
 }
 
 // Can checks if user is authorized for an ability on a target model
-func Can(ctx context.CustomContext, ability string, target interface{}) bool {
-	return check(ctx, ability, target).Allowed
+func Can(ctx context.CustomContext, ability string, args ...interface{}) bool {
+	return check(ctx, ability, args...).Allowed
 }
 
 // Cannot is the inverse of Can
-func Cannot(ctx context.CustomContext, ability string, target interface{}) bool {
-	return !Can(ctx, ability, target)
+func Cannot(ctx context.CustomContext, ability string, args ...interface{}) bool {
+	return !Can(ctx, ability, args...)
 }
 
 // Any checks if user has any of the given abilities
-func Any(ctx context.CustomContext, abilities []string, target interface{}) bool {
+func Any(ctx context.CustomContext, abilities []string, args ...interface{}) bool {
 	for _, ability := range abilities {
-		if Can(ctx, ability, target) {
+		if Can(ctx, ability, args...) {
 			return true
 		}
 	}
@@ -127,8 +127,8 @@ func Any(ctx context.CustomContext, abilities []string, target interface{}) bool
 //}
 
 // Inspect returns a Response object with detailed authorization info
-func Inspect(ctx context.CustomContext, ability string, target interface{}) auth.Response {
-	return check(ctx, ability, target)
+func Inspect(ctx context.CustomContext, ability string, args ...interface{}) auth.Response {
+	return check(ctx, ability, args...)
 }
 
 // ForUser checks abilities for a specific user (bypass ctx.User())
@@ -145,31 +145,19 @@ func Inspect(ctx context.CustomContext, ability string, target interface{}) auth
 //}
 
 // HasAbilities checks if user has all the given abilities
-func HasAbilities(ctx context.CustomContext, abilities []string, target interface{}) bool {
+func HasAbilities(ctx context.CustomContext, abilities []string, args ...interface{}) bool {
 	for _, ability := range abilities {
-		if Cannot(ctx, ability, target) {
+		if Cannot(ctx, ability, args...) {
 			return false
 		}
 	}
 	return true
 }
 
-// check is the internal authorization checker that returns a Response
-func check(ctx context.CustomContext, ability string, target interface{}) auth.Response {
-	// 1. Try global Gate first
-	gatesMu.RLock()
-	gateFn, hasGate := gates[ability]
-	gatesMu.RUnlock()
-
-	if hasGate {
-		if gateFn(ctx, target) {
-			return auth.Allow(fmt.Sprintf("Gate '%s' allowed access", ability))
-		}
-		return auth.Deny(fmt.Sprintf("Gate '%s' denied access", ability))
-	}
-
-	// 2. Try model Policy
-	if target != nil {
+func check(ctx context.CustomContext, ability string, args ...interface{}) auth.Response {
+	// 1. Try model Policy first (if target provided)
+	if len(args) > 0 && args[0] != nil {
+		target := args[0]
 		if p, ok := policy.GetPolicy(target); ok {
 			// Check Before hook first
 			if policyWithBefore, ok := p.(policy.PolicyWithBefore); ok {
@@ -181,8 +169,8 @@ func check(ctx context.CustomContext, ability string, target interface{}) auth.R
 				}
 			}
 
-			// Try to call the ability method
-			response, found := policy.CallPolicyMethod(p, ability, ctx, target)
+			// Try to call the ability method - pass all args
+			response, found := policy.CallPolicyMethod(p, ability, ctx, args...)
 			if found {
 				return response
 			}
@@ -193,11 +181,26 @@ func check(ctx context.CustomContext, ability string, target interface{}) auth.R
 					return auth.Allow("Allowed by policy After hook")
 				}
 			}
+
+			// Policy exists but didn't handle this ability, don't fall through to gates
+			return auth.Deny(fmt.Sprintf("Policy found but ability '%s' not defined", ability))
 		}
 	}
 
+	// 2. Try global Gate as fallback (only if no policy found)
+	gatesMu.RLock()
+	gateFn, hasGate := gates[ability]
+	gatesMu.RUnlock()
+
+	if hasGate {
+		if gateFn(ctx, args...) {
+			return auth.Allow(fmt.Sprintf("Gate '%s' allowed access", ability))
+		}
+		return auth.Deny(fmt.Sprintf("Gate '%s' denied access", ability))
+	}
+
 	// 3. No gate or policy found
-	return auth.Deny(fmt.Sprintf("No gate or policy found for ability '%s'", ability))
+	return auth.Deny(fmt.Sprintf("No authorization defined for ability '%s'", ability))
 }
 
 // GetDefinedGates returns all defined gate names (for debugging)

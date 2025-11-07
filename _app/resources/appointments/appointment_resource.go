@@ -8,6 +8,7 @@ import (
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/_app/models"
 	"github.com/iridiumgo/iridium/bootstrap/auth/gate"
+	"github.com/iridiumgo/iridium/bootstrap/auth/policy"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver/database"
@@ -29,6 +30,8 @@ func GetAppointmentResource() AppointmentResource {
 	//auth.Define("check", func(ctx *context.Context, args ...interface{}) bool {
 	//	return ctx.UnwrapUser().Email == "august@sosick.ca"
 	//})
+
+	policy.RegisterPolicy(&models.Appointment{}, &AppointmentPolicy{})
 
 	gormDriver := drivers.NewGormDriver[models.Appointment](database.DB)
 	r := Resource("Appointments").
@@ -69,11 +72,12 @@ func GetAppointmentTable() *table2.TableDefinition[models.Appointment] {
 		Columns(
 			TextColumn("Title").
 				LabelFn(func(ctx *context.ColumnContext) string {
-					if gate.Can(ctx, "check", CheckArgs{Name: "August"}) {
+					if gate.Can(ctx, "create", &models.Appointment{}, &TestStruct{
+						Name: "Whats up",
+					}) {
 						return "Title"
 					}
 					return "Title (hidden)"
-					return "Title"
 				}).
 				Searchable(),
 			TextColumn("StartTime").

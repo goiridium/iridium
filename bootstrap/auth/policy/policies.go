@@ -86,7 +86,7 @@ func HasPolicy(model interface{}) bool {
 }
 
 // CallPolicyMethod attempts to call a policy method using reflection
-func CallPolicyMethod(policy Policy, ability string, ctx context.CustomContext, target interface{}) (auth.Response, bool) {
+func CallPolicyMethod(policy Policy, ability string, ctx context.CustomContext, args ...interface{}) (auth.Response, bool) {
 	methodName := capitalize(ability)
 	policyValue := reflect.ValueOf(policy)
 	method := policyValue.MethodByName(methodName)
@@ -97,20 +97,22 @@ func CallPolicyMethod(policy Policy, ability string, ctx context.CustomContext, 
 
 	// Validate method signature
 	methodType := method.Type()
-	if methodType.NumIn() < 1 || methodType.NumIn() > 2 {
-		return auth.Deny(fmt.Sprintf("Policy method %s has invalid signature (expected 1-2 parameters)", methodName)), true
+	expectedParams := len(args) + 1 // +1 for context
+
+	if methodType.NumIn() != expectedParams {
+		return auth.Deny(fmt.Sprintf("Policy method %s expected %d parameters but got %d", methodName, methodType.NumIn(), expectedParams)), true
 	}
 	if methodType.NumOut() != 1 {
 		return auth.Deny(fmt.Sprintf("Policy method %s must return exactly one value", methodName)), true
 	}
 
-	// Build arguments
-	args := []reflect.Value{reflect.ValueOf(ctx)}
-	if methodType.NumIn() == 2 {
-		if target == nil {
-			return auth.Deny(fmt.Sprintf("Policy method %s requires a target but none provided", methodName)), true
+	// Build arguments - context first, then all provided args
+	methodArgs := []reflect.Value{reflect.ValueOf(ctx)}
+	for i, arg := range args {
+		if arg == nil {
+			return auth.Deny(fmt.Sprintf("Policy method %s received nil argument at position %d", methodName, i+1)), true
 		}
-		args = append(args, reflect.ValueOf(target))
+		methodArgs = append(methodArgs, reflect.ValueOf(arg))
 	}
 
 	// Call method with panic recovery
@@ -121,7 +123,7 @@ func CallPolicyMethod(policy Policy, ability string, ctx context.CustomContext, 
 				results = []reflect.Value{reflect.ValueOf(auth.Deny(fmt.Sprintf("Policy method %s panicked: %v", methodName, r)))}
 			}
 		}()
-		results = method.Call(args)
+		results = method.Call(methodArgs)
 	}()
 
 	if len(results) == 0 {
