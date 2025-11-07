@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
@@ -129,9 +128,10 @@ func RegisterFormResolver[T any]() {
 	)
 
 	// Action submit
-	bootstrap.RegisterContextResolver[*FormResolvable[T], templ.Component, *iridiumContext.FormSubmitContext[T]](
+	// TODO - this should be changed. It doesn't really match this workflow
+	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *iridiumContext.FormSubmitContext[T]](
 		resolvers.FormResolverAction,
-		func(ctx *iridiumContext.FormSubmitContext[T], v *FormResolvable[T]) (templ.Component, error) {
+		func(ctx *iridiumContext.FormSubmitContext[T], v *FormResolvable[T]) (*FormConcrete, error) {
 			data, err := helpers.GetFormData(ctx.Request)
 			if err != nil {
 				http.Error(ctx.Writer, "Could not get form data", 500)
@@ -161,16 +161,60 @@ func RegisterFormResolver[T any]() {
 					return nil, err
 				}
 				submitVisible := v.OperationConst != enum.FormOperationView
-				concrete := FormConcrete{
+				concrete := &FormConcrete{
 					FieldsArr:         results.Fields,
 					SubmitRouteStr:    submitRoute,
 					SubmitVisibleBool: submitVisible,
 					GridColumnsMap:    v.FormDefinition.GridColumnsMap,
 				}
-				return concrete.Component(), nil
+				return concrete, nil
 			}
 
-			return templ.NopComponent, nil
+			return &FormConcrete{}, nil
 		},
 	)
+	//bootstrap.RegisterContextResolver[*FormResolvable[T], templ.Component, *iridiumContext.FormSubmitContext[T]](
+	//	resolvers.FormResolverAction,
+	//	func(ctx *iridiumContext.FormSubmitContext[T], v *FormResolvable[T]) (templ.Component, error) {
+	//		data, err := helpers.GetFormData(ctx.Request)
+	//		if err != nil {
+	//			http.Error(ctx.Writer, "Could not get form data", 500)
+	//			return nil, err
+	//		}
+	//
+	//		lifecycleManager := NewFormLifecycleManager(
+	//			*v.FormDefinition, data.Values, ctx, options.NewIncludeAllFieldValidation(),
+	//		)
+	//
+	//		results, err := lifecycleManager.RunActionLifecycle()
+	//
+	//		if err != nil {
+	//			return nil, err
+	//		}
+	//		// Bound the field's columns to the grid's max columns
+	//		for _, field := range results.Fields {
+	//			util.ConstrainColumnSpans(v.FormDefinition.GridColumnsMap, field)
+	//		}
+	//
+	//		if err != nil {
+	//			panic("Action failed!")
+	//		}
+	//		if !results.AllValidationPassed {
+	//			submitRoute, err := v.SlugResolverFn(ctx.Request)
+	//			if err != nil {
+	//				return nil, err
+	//			}
+	//			submitVisible := v.OperationConst != enum.FormOperationView
+	//			concrete := FormConcrete{
+	//				FieldsArr:         results.Fields,
+	//				SubmitRouteStr:    submitRoute,
+	//				SubmitVisibleBool: submitVisible,
+	//				GridColumnsMap:    v.FormDefinition.GridColumnsMap,
+	//			}
+	//			return concrete.Component(), nil
+	//		}
+	//
+	//		return templ.NopComponent, nil
+	//	},
+	//)
 }
