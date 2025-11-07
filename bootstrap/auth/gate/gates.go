@@ -158,7 +158,7 @@ func check(ctx context.CustomContext, ability string, args ...interface{}) auth.
 	// 1. Try model Policy first (if target provided)
 	if len(args) > 0 && args[0] != nil {
 		target := args[0]
-		if p, ok := policy.GetPolicy(target); ok {
+		if p, ok := policy.GetPolicyFor(target); ok {
 			// Check Before hook first
 			if policyWithBefore, ok := p.(policy.PolicyWithBefore); ok {
 				if result := policyWithBefore.Before(ctx, ability); result != nil {

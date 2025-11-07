@@ -51,7 +51,11 @@ func (p *BasePage) RegisterRoutes(
 			return
 		}
 		w.Header().Set("Content-Type", "text/html")
-		_ = comp.Render(r.Context(), w)
+		err = comp.Render(r.Context(), w)
+		if err != nil {
+			http.Error(w, "Could not view page", http.StatusInternalServerError)
+			return
+		}
 	})
 	var finalHandler http.Handler = handler
 

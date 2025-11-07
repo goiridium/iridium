@@ -39,6 +39,7 @@ func RegisterPolicy(model interface{}, policy Policy) {
 		t = t.Elem()
 	}
 	policyRegistry[t] = policy
+	// If environment is development mode, we should validate this for users.
 }
 
 // RegisterPolicies registers multiple policies at once
@@ -55,7 +56,7 @@ func RegisterTypedPolicy[T any](policy Policy) {
 }
 
 // GetPolicy retrieves the policy for a given model instance
-func GetPolicy(model interface{}) (Policy, bool) {
+func GetPolicyFor(model interface{}) (Policy, bool) {
 	policyRegistryMu.RLock()
 	defer policyRegistryMu.RUnlock()
 
@@ -68,9 +69,12 @@ func GetPolicy(model interface{}) (Policy, bool) {
 }
 
 // GetPolicyForType retrieves the policy for a given type
-func GetPolicyForType(modelType reflect.Type) (Policy, bool) {
+func GetPolicyByType[Type any]() (Policy, bool) {
 	policyRegistryMu.RLock()
 	defer policyRegistryMu.RUnlock()
+
+	var zero Type
+	modelType := reflect.TypeOf(zero)
 
 	if modelType.Kind() == reflect.Ptr {
 		modelType = modelType.Elem()
@@ -81,7 +85,7 @@ func GetPolicyForType(modelType reflect.Type) (Policy, bool) {
 
 // HasPolicy checks if a policy is registered for the given model
 func HasPolicy(model interface{}) bool {
-	_, ok := GetPolicy(model)
+	_, ok := GetPolicyFor(model)
 	return ok
 }
 
