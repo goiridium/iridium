@@ -48,8 +48,8 @@ func (rt *TableResolvable[M]) Resolve(ctx *context.ColumnContext) *TableConcrete
 }
 
 func (rt *TableResolvable[M]) ResolveRaw(httpWriter http.ResponseWriter, httpRequest *http.Request) templ.Component {
-	tableInstace := bootstrap.MustResolveConcreteWithRequest[*TableResolvable[M], *TableInstance[M], *context.ColumnContext](
+	tableInstance := bootstrap.MustResolveConcreteWithRequest[*TableResolvable[M], *TableInstance[M], *context.ColumnContext](
 		httpWriter, httpRequest, resolvers.TableResolverList, rt,
 	)
-	return tableInstace.Component()
+	return tableInstance.Component()
 }

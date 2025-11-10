@@ -50,7 +50,7 @@ func (cpp *{{.Name}}) HeaderWidgets(widgets ...widget.IWidgetResolvable) *{{.Nam
 // HeaderActions accepts a list of actions to be displayed on the right side of the header of the page.
 func (cpp *{{.Name}}) HeaderActions(actions ...*actions.ActionResolvable[{{.Option1}}, {{.Option1}}]) *{{.Name}} {
 	for _, a := range actions {
-		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.Slug), a.Actionable)
+		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr), a.Actionable)
 	}
 
 	cpp.PanelPageResolvable.HeaderActionsArr = actions
@@ -84,7 +84,7 @@ func (cpp *{{.Name}}) NavigationOrder(value int) *{{.Name}} {
 // SubPages accepts a list of sub pages to be displayed in the page.
 func (cpp *{{.Name}}) SubPages(pages ...page.IPanelPage) *{{.Name}} {
 	for _, p := range pages {
-		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.Slug), p.GetCarrier())
+		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr), p.GetCarrier())
 	}
 	cpp.PanelPageResolvable.SubPagesArr = pages
 	return cpp
@@ -103,7 +103,12 @@ func (cpp *{{.Name}}) AppendCustomMiddleware(middleware ...func(next http.Handle
 }
 
 func (cpp *{{.Name}}) ContentSize(value enum.PageSize) *{{.Name}} {
-	util.SetFieldValue(&cpp.PanelPageResolvable.ContentSize, value)
+	util.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, value)
+	return cpp
+}
+
+func (cpp *{{.Name}}) ContentSizeFn(fn func(ctx {{.Option1}}) enum.PageSize) *{{.Name}} {
+	util.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, fn)
 	return cpp
 }
 

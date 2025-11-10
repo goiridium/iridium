@@ -9,6 +9,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver/database"
 	"github.com/iridiumgo/iridium/core/driver/drivers"
+	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/page"
@@ -42,5 +43,6 @@ func NewViewPage() page.IPanelPage {
 		).
 		CanAccess(func(ctx *context.PanelPageRecordContext[models.Appointment]) bool {
 			return true
-		})
+		}).
+		ContentSize(enum.PageSizeMd)
 }

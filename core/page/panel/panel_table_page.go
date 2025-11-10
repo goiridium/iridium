@@ -10,6 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/page"
 	util2 "github.com/iridiumgo/iridium/core/page/util"
 	table2 "github.com/iridiumgo/iridium/core/table"
@@ -177,8 +178,14 @@ func (cpp *PanelTablePage[T]) AppendCustomMiddleware(middleware ...func(next htt
 	return cpp
 }
 
-func (cpp *PanelTablePage[T]) ISetSlug(value string) {
-	cpp.SlugStr = value
+func (cpp *PanelTablePage[T]) ContentSize(value enum.PageSize) *PanelTablePage[T] {
+	util.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, value)
+	return cpp
+}
+
+func (cpp *PanelTablePage[T]) ContentSizeFn(fn func(ctx *context.PanelPageContext) enum.PageSize) *PanelTablePage[T] {
+	util.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, fn)
+	return cpp
 }
 
 // END GENERATED METHODS

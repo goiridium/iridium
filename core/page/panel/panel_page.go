@@ -7,9 +7,9 @@ import (
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/action/traits"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/layout/navigation"
 	"github.com/iridiumgo/iridium/core/page"
-	"github.com/iridiumgo/iridium/core/page/enum"
 	"github.com/iridiumgo/iridium/core/util"
 	"github.com/iridiumgo/iridium/core/widget"
 	"github.com/iridiumgo/iridium/network/wrapper"
@@ -24,7 +24,7 @@ type PanelPageResolvable[PageContext iridiumContext.CustomContext] struct {
 	HasBreadCrumbsBool util.Resolvable[PageContext, bool]
 	HeaderActionsArr   []*actions.ActionResolvable[PageContext, PageContext]
 	HeaderWidgetsArr   []widget.IWidgetResolvable
-	ContentSizeStr     util.Resolvable[PageContext, enum.PageSize]
+	ContentSizeEnum    util.Resolvable[PageContext, enum.PageSize]
 }
 
 func NewPanelPage[PageContext iridiumContext.CustomContext](name string, slug string) *PanelPageResolvable[PageContext] {
@@ -33,7 +33,8 @@ func NewPanelPage[PageContext iridiumContext.CustomContext](name string, slug st
 			NavSlug: slug,
 			NavName: name,
 		},
-		Carrier: traits.NewActionable(),
+		Carrier:         traits.NewActionable(),
+		ContentSizeEnum: util.Resolvable[PageContext, enum.PageSize]{IsStatic: true, StaticValue: enum.PageSizeXs},
 	}
 }
 
@@ -79,4 +80,5 @@ type PanelPageConcrete struct {
 	HeaderActionsArr   []*actions.ActionConcrete
 	IconObj            *icon.Icon
 	HeaderWidgetsArr   []widget.IWidgetConcrete
+	ContentSizeEnum    enum.PageSize
 }
