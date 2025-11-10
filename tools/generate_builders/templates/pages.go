@@ -102,5 +102,10 @@ func (cpp *{{.Name}}) AppendCustomMiddleware(middleware ...func(next http.Handle
 	return cpp
 }
 
+func (cpp *{{.Name}}) ContentSize(value enum.PageSize) *{{.Name}} {
+	util.SetFieldValue(&cpp.PanelPageResolvable.ContentSize, value)
+	return cpp
+}
+
 // END GENERATED METHODS
 `
