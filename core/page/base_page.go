@@ -13,6 +13,7 @@ import (
 type IPage interface {
 	GetName() string
 	GetSlug() string
+	ISetSlug(string)
 	GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	RegisterRoutes(mux wrapper.IMux)
 	GetCustomMiddleware() []func(http.Handler) http.Handler
@@ -105,4 +106,8 @@ func (p *BasePage) GetSlug() string {
 
 func (p *BasePage) GetCustomMiddleware() []func(http.Handler) http.Handler {
 	return p.CustomMiddlewareArr
+}
+
+func (p *BasePage) ISetSlug(value string) {
+	p.Slug = value
 }

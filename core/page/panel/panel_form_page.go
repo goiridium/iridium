@@ -11,6 +11,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/page"
 	util2 "github.com/iridiumgo/iridium/core/page/util"
@@ -77,6 +78,18 @@ func (fp *PanelFormPage[T]) ActionCallback(fn func(ctx *context.FormSubmitContex
 
 func (ptp *PanelFormPage[T]) SlugResolver(resolver form.SlugResolverConfig) *PanelFormPage[T] {
 	ptp.FormPage.Form.SlugResolver(resolver)
+	return ptp
+}
+
+func (ptp *PanelFormPage[T]) Operation(operation enum.FormOperation) *PanelFormPage[T] {
+	ptp.FormPage.Form.Operation(operation)
+	return ptp
+}
+
+func (ptp *PanelFormPage[T]) Slug(slug string) *PanelFormPage[T] {
+	ptp.FormPage.Slug = slug
+	ptp.NavigationName(slug)
+	ptp.FormPage.Form.SetSlug(slug)
 	return ptp
 }
 

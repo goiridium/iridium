@@ -17,7 +17,7 @@ import (
 
 func NewViewPage() page.IPanelPage {
 	d := drivers.NewGormDriver[models.Appointment](database.DB)
-	return panel.NewPanelFormRecordPage[models.Appointment]("view", "/appointments/{id}/view", GetAppointmentForm(), d).
+	return panel.NewPanelFormRecordPage[models.Appointment]("view", "/{id}/view", GetAppointmentForm(), d).
 		TitleFn(func(ctx *context.PanelPageRecordContext[models.Appointment]) string {
 			return "View Appointment #" + ctx.Model.Title
 		}).

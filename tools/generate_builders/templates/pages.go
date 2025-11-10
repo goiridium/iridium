@@ -101,5 +101,6 @@ func (cpp *{{.Name}}) AppendCustomMiddleware(middleware ...func(next http.Handle
 	cpp.CustomMiddlewareArr = append(cpp.CustomMiddlewareArr, middleware...)
 	return cpp
 }
+
 // END GENERATED METHODS
 `

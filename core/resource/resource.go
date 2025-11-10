@@ -106,11 +106,12 @@ func (r *BaseResource[T]) HasOneSearchableField() bool {
 }
 
 func (r *BaseResource[T]) Pages(pages ...page2.IPanelPage) *BaseResource[T] {
-	r.pages = pages
-	// Register all actions with resource
-	for _, actions := range r.pages {
-		r.Actionable.PrefixedSubActionable(r.slug, actions.GetCarrier())
+	// Register sub pages with prefixed slugs
+	for _, p := range pages {
+		p.ISetSlug(r.slug + p.GetSlug())
+		r.Actionable.PrefixedSubActionable(r.slug, p.GetCarrier())
 	}
+	r.pages = pages
 	return r
 }
 
