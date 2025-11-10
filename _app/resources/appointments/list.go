@@ -14,7 +14,7 @@ func NewListPage() page.IPanelPage {
 		return true
 	})
 
-	return panel.NewPanelTablePage[models.Appointment]("view", "/", GetAppointmentTable()).
+	return panel.NewPanelTablePage[models.Appointment]("view", "", GetAppointmentTable()).
 		Title("Appointments").
 		Description("List of appointments").
 		HeaderWidgets(chart.NewResolvableChartWidget[*context.WidgetContext]("joe")).

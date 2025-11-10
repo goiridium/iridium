@@ -33,7 +33,7 @@ func (gp *GeneralPage) RegisterRoutes(mux wrapper.IMux) {
 //	p := page.ComponentPage{
 //		BasePage: page.BasePage{
 //			NameStr: "General IPage",
-//			Slug: "/general-page",
+//			SlugStr: "/general-page",
 //			IconObj: "notepad-text",
 //		},
 //	}

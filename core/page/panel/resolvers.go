@@ -40,8 +40,8 @@ func RegisterPageResolvers[T any]() {
 				return &PanelPageInstance{
 					PanelPageConcrete: panelPageConcrete,
 					BasePageInstance: &page.BasePageInstance{
-						Name:    v.Name,
-						Slug:    v.Slug,
+						Name:    v.NameStr,
+						Slug:    v.SlugStr,
 						Content: formPageContent,
 					},
 				}, nil
@@ -65,8 +65,8 @@ func RegisterPageResolvers[T any]() {
 				return &PanelPageInstance{
 					PanelPageConcrete: v.PanelPageResolvable.Resolve(ctx),
 					BasePageInstance: &page.BasePageInstance{
-						Name:    v.Name,
-						Slug:    v.Slug,
+						Name:    v.NameStr,
+						Slug:    v.SlugStr,
 						Content: comp,
 					},
 				}, nil
@@ -89,8 +89,8 @@ func RegisterPageResolvers[T any]() {
 				return &PanelPageInstance{
 					PanelPageConcrete: v.PanelPageResolvable.Resolve(ctx),
 					BasePageInstance: &page.BasePageInstance{
-						Name:    v.Name,
-						Slug:    v.Slug,
+						Name:    v.NameStr,
+						Slug:    v.SlugStr,
 						Content: v.Content,
 					},
 				}, nil
@@ -114,8 +114,8 @@ func RegisterPageResolvers[T any]() {
 				return &PanelPageInstance{
 					PanelPageConcrete: v.PanelPageResolvable.Resolve(ctx),
 					BasePageInstance: &page.BasePageInstance{
-						Name:    v.TablePage.Name,
-						Slug:    v.TablePage.BasePage.Slug,
+						Name:    v.TablePage.NameStr,
+						Slug:    v.TablePage.BasePage.SlugStr,
 						Content: formPageContent,
 					},
 				}, nil

@@ -49,3 +49,8 @@ func (fp *TablePage[T]) CanAccess(fn func(ctx *context.Context) bool) *TablePage
 	})
 	return fp
 }
+
+func (fp *TablePage[T]) Slug(value string) {
+	fp.SlugStr = value
+	fp.TableResolvable.Slug(value)
+}

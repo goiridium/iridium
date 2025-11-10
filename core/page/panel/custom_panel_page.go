@@ -116,7 +116,7 @@ func (cpp *CustomPanelPage) HeaderWidgets(widgets ...widget.IWidgetResolvable) *
 // HeaderActions accepts a list of actions to be displayed on the right side of the header of the page.
 func (cpp *CustomPanelPage) HeaderActions(actions ...*actions.ActionResolvable[*context.PanelPageContext, *context.PanelPageContext]) *CustomPanelPage {
 	for _, a := range actions {
-		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.Slug), a.Actionable)
+		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr), a.Actionable)
 	}
 
 	cpp.PanelPageResolvable.HeaderActionsArr = actions
@@ -150,7 +150,7 @@ func (cpp *CustomPanelPage) NavigationOrder(value int) *CustomPanelPage {
 // SubPages accepts a list of sub pages to be displayed in the page.
 func (cpp *CustomPanelPage) SubPages(pages ...page.IPanelPage) *CustomPanelPage {
 	for _, p := range pages {
-		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.Slug), p.GetCarrier())
+		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr), p.GetCarrier())
 	}
 	cpp.PanelPageResolvable.SubPagesArr = pages
 	return cpp
@@ -168,8 +168,8 @@ func (cpp *CustomPanelPage) AppendCustomMiddleware(middleware ...func(next http.
 	return cpp
 }
 
-func (cpp *CustomPanelPage) ISetSlug(value string) {
-	cpp.Slug = value
+func (cpp *CustomPanelPage) Slug(value string) {
+	cpp.SlugStr = value
 }
 
 // END GENERATED METHODS
