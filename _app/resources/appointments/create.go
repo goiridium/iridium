@@ -17,6 +17,8 @@ func NewCreatePage() page.IPanelPage {
 	return panel.NewPanelFormPage[models.Appointment]("Create", "/create", GetAppointmentForm().
 		ActionCallback(func(ctx *context.FormSubmitContext[models.Appointment], data url.Values) error {
 			logger.Info("In action callback! %v", data)
+			data = form.ParseFormToGorilla(data)
+
 			model, err := form.FormValuesToType[models.Appointment](data)
 			if err != nil {
 				return err
