@@ -33,9 +33,9 @@ func NewResolvableTable[M any](prefixSlug string, tableDefinition *TableDefiniti
 
 func (rt *TableResolvable[M]) Slug(slug string) *TableResolvable[M] {
 	rt.RootSlug = slug
-	rt.TableSlug = slug + "table"
-	rt.DataSlug = slug + "table/data"
-	rt.RowSlug = slug + "table/row"
+	rt.TableSlug = slug + "/table"
+	rt.DataSlug = slug + "/table/data"
+	rt.RowSlug = slug + "/table/row"
 	return rt
 }
 
