@@ -14,33 +14,35 @@ func NewPanelPage(u *panel.PanelPageInstance) *PanelPage {
 }
 
 templ (p *PanelPage) LMAO() {
-     for _, p := range p.SubPagesArr {
-        {p.NavName}
-    }
-    <header class="flex flex-row items-center justify-between">
-        <div class="flex flex-col">
-            <h1 class="text-2xl font-bold tracking-tight sm:text-lg md:text-xl">
-                { p.TitleStr }
-            </h1>
-            <p class="text-sm text-muted-foreground">
-                { p.DescriptionStr }
-            </p>
-        </div>
-        <div class="flex gap-2">
-            for _, action := range p.HeaderActionsArr {
-                 @action.Component()
-            }
-        </div>
-    </header>
+    <div class="scroll-mt-14 max-w-screen-xl mx-auto">
+         for _, p := range p.SubPagesArr {
+            {p.NavName}
+        }
+        <header class="flex flex-row items-center justify-between">
+            <div class="flex flex-col">
+                <h1 class="text-2xl font-bold tracking-tight sm:text-lg md:text-xl">
+                    { p.TitleStr }
+                </h1>
+                <p class="text-sm text-muted-foreground">
+                    { p.DescriptionStr }
+                </p>
+            </div>
+            <div class="flex gap-2">
+                for _, action := range p.HeaderActionsArr {
+                     @action.Component()
+                }
+            </div>
+        </header>
 
-    <section class="mt-6">
-        <div class="flex flex-col gap-4">
-            for _, w := range p.HeaderWidgetsArr {
-                @w.Component()
-            }
-        </div>
-        <div class="mt-4">
-            @p.PanelPageInstance.Content
-        </div>
-    </section>
+        <section class="mt-6">
+            <div class="flex flex-col gap-4">
+                for _, w := range p.HeaderWidgetsArr {
+                    @w.Component()
+                }
+            </div>
+            <div class="mt-4">
+                @p.PanelPageInstance.Content
+            </div>
+        </section>
+    </div>
 }

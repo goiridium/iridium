@@ -9,6 +9,7 @@ import (
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/layout/navigation"
 	"github.com/iridiumgo/iridium/core/page"
+	"github.com/iridiumgo/iridium/core/page/enum"
 	"github.com/iridiumgo/iridium/core/util"
 	"github.com/iridiumgo/iridium/core/widget"
 	"github.com/iridiumgo/iridium/network/wrapper"
@@ -23,6 +24,7 @@ type PanelPageResolvable[PageContext iridiumContext.CustomContext] struct {
 	HasBreadCrumbsBool util.Resolvable[PageContext, bool]
 	HeaderActionsArr   []*actions.ActionResolvable[PageContext, PageContext]
 	HeaderWidgetsArr   []widget.IWidgetResolvable
+	ContentSizeStr     util.Resolvable[PageContext, enum.PageSize]
 }
 
 func NewPanelPage[PageContext iridiumContext.CustomContext](name string, slug string) *PanelPageResolvable[PageContext] {
