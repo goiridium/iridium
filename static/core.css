@@ -124,7 +124,6 @@
 }
 
 /* Always Include */
-@source inline('max-w-{3xs,2xs,xs,sm,md,lg,xl,2xl,3xl,4xl,5xl,6xl,7xl,full}');
 @source inline('{sm:,md:,lg:,xl:,}grid-cols-{1,2,3,4,5,6,7,8,9,10,11,12}');
 @source inline('{sm:,md:,lg:,xl:,}col-span-{1,2,3,4,5,6,7,8,9,10,11,12}');
 
@@ -170,6 +169,30 @@
     }
 }
 
+/* Screen Widths */
+@source inline('max-w-{3xs,2xs,xs,sm,md,lg,xl,2xl,3xl,4xl,5xl,6xl,7xl,full,container}');
+@layer utilities {
+    .max-w-8xl {
+        max-width: 88rem; /* 1408px */
+    }
+
+    .max-w-9xl {
+        max-width: 96rem; /* 1536px */
+    }
+
+    .max-w-10xl {
+        max-width: 104rem; /* 1664px */
+    }
+
+    .max-w-11xl {
+        max-width: 112rem; /* 1792px */
+    }
+
+    .max-w-12xl {
+        max-width: 120rem; /* 1920px */
+    }
+}
+
 /* Form */
 @layer components {
     .form {
@@ -186,6 +209,12 @@
 
     [data-form-footer-action-group] {
         @apply flex items-center gap-3;
+    }
+}
+
+@layer components {
+    [data-content] {
+        @apply p-5;
     }
 }
 

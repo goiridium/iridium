@@ -7,38 +7,26 @@ import "fmt"
 
 type Section struct {
 	layout.SectionConcrete
-	Description string
-
-	// When true, header/description render on the left, content on the right with a vertical divider.
-	Aside bool
-
-	// Optional action component (e.g., a button). Provide a templ.Component here.
-	// Example: s.WithAction(Button("Edit"))
-	Action templ.Component
 }
 
 func NewSection(u layout.SectionConcrete) *Section {
 	return &Section{
 		SectionConcrete: u,
-		Aside:           false,
-		Description:     "My description",
 	}
 }
 
 templ (s *Section) Component() {
-	<div data-section data-aside={ s.Aside }>
+	<div data-section data-aside={ s.LateralBool }>
 		<header data-section-header>
 			<div data-section-header-bar>
 				<h2>
-					{ s.NameStr }
+					{ s.LabelStr }
 				</h2>
-				if s.Action != nil {
-					@s.Action
-				}
+
 			</div>
-			if s.Description != "" {
+			if s.DescriptionStr != "" {
 				<p data-section-description>
-					{ s.Description }
+					{ s.DescriptionStr }
 				</p>
 			}
 		</header>

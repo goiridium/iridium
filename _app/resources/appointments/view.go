@@ -44,5 +44,5 @@ func NewViewPage() page.IPanelPage {
 		CanAccess(func(ctx *context.PanelPageRecordContext[models.Appointment]) bool {
 			return true
 		}).
-		ContentSize(enum.PageSizeMd)
+		ContentSize(enum.PageSize12Xl)
 }
