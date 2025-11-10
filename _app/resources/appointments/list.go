@@ -4,6 +4,7 @@ import (
 	"github.com/iridiumgo/iridium/_app/models"
 	"github.com/iridiumgo/iridium/bootstrap/auth/gate"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/page/panel"
 	"github.com/iridiumgo/iridium/core/widget/chart"
@@ -20,5 +21,5 @@ func NewListPage() page.IPanelPage {
 		HeaderWidgets(chart.NewResolvableChartWidget[*context.WidgetContext]("joe")).
 		CanAccess(func(ctx *context.PanelPageContext) bool {
 			return gate.Can(ctx, "list")
-		})
+		}).ContentSize(enum.PageSizeXs)
 }

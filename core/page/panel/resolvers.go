@@ -110,7 +110,7 @@ func RegisterPageResolvers[T any]() {
 
 		bootstrap.RegisterContextResolver[*PanelTablePage[T], *PanelPageInstance, *context.PanelPageContext](
 			resolvers.TablePanelPageResolver, func(ctx *context.PanelPageContext, v *PanelTablePage[T]) (*PanelPageInstance, error) {
-				formPageContent, _ := v.TablePage.GetComponent(ctx.GetWriter(), ctx.GetRequest())
+				formPageContent := v.TablePage.TableResolvable.ResolveRaw(ctx.GetWriter(), ctx.GetRequest())
 				return &PanelPageInstance{
 					PanelPageConcrete: v.PanelPageResolvable.Resolve(ctx),
 					BasePageInstance: &page.BasePageInstance{
@@ -183,5 +183,6 @@ func resolveBasePanelPage[Context context.CustomContext](ctx Context, v *PanelPa
 		HasBreadCrumbsBool: v.HasBreadCrumbsBool.Get(ctx),
 		HeaderActionsArr:   headerActions,
 		HeaderWidgetsArr:   widgets,
+		ContentSizeEnum:    v.ContentSizeEnum.Get(ctx),
 	}, nil
 }

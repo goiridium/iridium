@@ -1,7 +1,7 @@
 package new
 
-import		"github.com/iridiumgo/iridium/core/page/panel"
-
+import "github.com/iridiumgo/iridium/core/page/panel"
+import "fmt"
 
 type PanelPage struct {
     panel.PanelPageInstance
@@ -14,7 +14,7 @@ func NewPanelPage(u *panel.PanelPageInstance) *PanelPage {
 }
 
 templ (p *PanelPage) LMAO() {
-    <div class="scroll-mt-14 max-w-screen-xl mx-auto">
+    <div class={fmt.Sprintf("scroll-mt-14 %s mx-auto", p.ContentSizeEnum.String())}>
          for _, p := range p.SubPagesArr {
             {p.NavName}
         }

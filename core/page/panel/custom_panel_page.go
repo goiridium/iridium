@@ -10,6 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/page"
 	util2 "github.com/iridiumgo/iridium/core/page/util"
 	"github.com/iridiumgo/iridium/core/util"
@@ -65,6 +66,11 @@ func (fp *CustomPanelPage) CanAccess(fn func(ctx *context.PanelPageContext) bool
 		)
 	})
 	return fp
+}
+
+func (fp *CustomPanelPage) Slug(value string) {
+	fp.BasePage.SlugStr = value
+	fp.NavSlug = value
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY
@@ -168,8 +174,14 @@ func (cpp *CustomPanelPage) AppendCustomMiddleware(middleware ...func(next http.
 	return cpp
 }
 
-func (cpp *CustomPanelPage) Slug(value string) {
-	cpp.SlugStr = value
+func (cpp *CustomPanelPage) ContentSize(value enum.PageSize) *CustomPanelPage {
+	util.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, value)
+	return cpp
+}
+
+func (cpp *CustomPanelPage) ContentSizeFn(fn func(ctx *context.PanelPageContext) enum.PageSize) *CustomPanelPage {
+	util.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, fn)
+	return cpp
 }
 
 // END GENERATED METHODS
