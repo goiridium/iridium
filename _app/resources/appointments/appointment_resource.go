@@ -153,7 +153,6 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 			FormSection("dates").
 				Label("Dates").
 				Description("Set the dates for your appointment").
-				Lateral().
 				Schema(
 					FormDateTime("StartTime").Label("Start Time").ColumnSpanFixed(1),
 					FormDateTime("EndTime").Label("End Time").ColumnSpanFixed(1),

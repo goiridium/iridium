@@ -16,13 +16,12 @@ func NewSection(u layout.SectionConcrete) *Section {
 }
 
 templ (s *Section) Component() {
-	<div data-section data-aside={ s.LateralBool }>
+	<div data-section data-lateral={ s.LateralBool }>
 		<header data-section-header>
 			<div data-section-header-bar>
 				<h2>
 					{ s.LabelStr }
 				</h2>
-
 			</div>
 			if s.DescriptionStr != "" {
 				<p data-section-description>
