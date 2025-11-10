@@ -11,6 +11,8 @@ import (
 
 type SectionResolvable[T any] struct {
 	*field.BaseFormFieldLayoutResolvable[T]
+	DescriptionStr util.Resolvable[*context.FieldContext[T], string]
+	LateralBool    util.Resolvable[*context.FieldContext[T], bool]
 }
 
 func NewSectionResolvable[T any](name string) *SectionResolvable[T] {
@@ -22,6 +24,8 @@ func NewSectionResolvable[T any](name string) *SectionResolvable[T] {
 func (rg *SectionResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 	return &SectionResolvable[T]{
 		BaseFormFieldLayoutResolvable: rg.BaseFormFieldLayoutResolvable.Copy(),
+		DescriptionStr:                rg.DescriptionStr,
+		LateralBool:                   rg.LateralBool,
 	}
 }
 
@@ -29,6 +33,31 @@ func (rg *SectionResolvable[T]) Resolve(ctx *context.FieldContext[T]) field.IFor
 	return bootstrap.MustResolveConcreteWithContext[*SectionResolvable[T], *SectionConcrete, *context.FieldContext[T]](
 		ctx, resolvers.SectionResolver, rg,
 	)
+}
+
+func (rg *SectionResolvable[T]) Label(value string) *SectionResolvable[T] {
+	util.SetFieldValue(&rg.LabelStr, value)
+	return rg
+}
+
+func (rg *SectionResolvable[T]) LabelFn(value func(ctx *context.FieldContext[T]) string) *SectionResolvable[T] {
+	util.SetFieldValue(&rg.LabelStr, value)
+	return rg
+}
+
+func (rg *SectionResolvable[T]) Description(value string) *SectionResolvable[T] {
+	util.SetFieldValue(&rg.DescriptionStr, value)
+	return rg
+}
+
+func (rg *SectionResolvable[T]) DescriptionFn(value func(ctx *context.FieldContext[T]) string) *SectionResolvable[T] {
+	util.SetFieldValue(&rg.DescriptionStr, value)
+	return rg
+}
+
+func (rg *SectionResolvable[T]) Lateral() *SectionResolvable[T] {
+	util.SetFieldValue(&rg.LateralBool, true)
+	return rg
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY

@@ -4,6 +4,7 @@ import (
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/action/traits"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
@@ -34,7 +35,7 @@ func NewPanelPage[PageContext iridiumContext.CustomContext](name string, slug st
 			NavName: name,
 		},
 		Carrier:         traits.NewActionable(),
-		ContentSizeEnum: util.Resolvable[PageContext, enum.PageSize]{IsStatic: true, StaticValue: enum.PageSize7Xl},
+		ContentSizeEnum: util.Resolvable[PageContext, enum.PageSize]{IsStatic: true, StaticValue: config.Config.DefaultScreenSize},
 	}
 }
 

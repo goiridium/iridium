@@ -16,6 +16,11 @@ const (
 	PageSize5Xl  PageSize = "5xl"
 	PageSize6Xl  PageSize = "6xl"
 	PageSize7Xl  PageSize = "7xl"
+	PageSize8Xl  PageSize = "8xl"
+	PageSize9Xl  PageSize = "9xl"
+	PageSize10Xl PageSize = "10xl"
+	PageSize11Xl PageSize = "11xl"
+	PageSize12Xl PageSize = "12xl"
 	PageSizeFull PageSize = "full"
 )
 

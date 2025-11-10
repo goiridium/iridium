@@ -150,23 +150,28 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 					return ctx.Operation == "create" || ctx.Operation == "edit"
 				}),
 			FormTextArea("Description"),
-			FormGrid("dates").Schema(
-				FormDateTime("StartTime").Label("Start Time").ColumnSpanFixed(1),
-				FormDateTime("EndTime").Label("End Time").ColumnSpanFixed(1),
-				FormInput("Title").
-					Live().
-					Rules(
-						RuleRequired(),
-					).
-					ColumnSpanFixed(1).
-					AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
-						if len(state) == 0 {
+			FormSection("dates").
+				Label("Dates").
+				Description("Set the dates for your appointment").
+				Lateral().
+				Schema(
+					FormDateTime("StartTime").Label("Start Time").ColumnSpanFixed(1),
+					FormDateTime("EndTime").Label("End Time").ColumnSpanFixed(1),
+					FormInput("Title").
+						Live().
+						Rules(
+							RuleRequired(),
+						).
+						ColumnSpanFixed(1).
+						AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
+							if len(state) == 0 {
+								return state, nil
+							}
+							ctx.Set("../Description", "Title updated to: "+state[0])
 							return state, nil
-						}
-						ctx.Set("../Description", "Title updated to: "+state[0])
-						return state, nil
-					}),
-			).SchemaColumnsFixed(2),
+						}),
+				).
+				SchemaColumnsFixed(2),
 			FormTabs("options").
 				Tabs(
 					FormTab("status").

@@ -14,6 +14,8 @@ import (
 
 type SectionConcrete struct {
 	*field.BaseFormFieldLayoutConcrete
+	DescriptionStr string
+	LateralBool    bool
 }
 
 func NewSectionConcrete(name string) *SectionConcrete {
