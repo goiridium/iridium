@@ -11,8 +11,11 @@ import (
 
 type SectionResolvable[T any] struct {
 	*field.BaseFormFieldLayoutResolvable[T]
-	DescriptionStr util.Resolvable[*context.FieldContext[T], string]
-	LateralBool    util.Resolvable[*context.FieldContext[T], bool]
+	DescriptionStr     util.Resolvable[*context.FieldContext[T], string]
+	LateralBool        util.Resolvable[*context.FieldContext[T], bool]
+	CollapsableBool    util.Resolvable[*context.FieldContext[T], bool]
+	StartCollapsedBool util.Resolvable[*context.FieldContext[T], bool]
+	NoHeaderBool       util.Resolvable[*context.FieldContext[T], bool]
 }
 
 func NewSectionResolvable[T any](name string) *SectionResolvable[T] {
@@ -26,6 +29,9 @@ func (rg *SectionResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 		BaseFormFieldLayoutResolvable: rg.BaseFormFieldLayoutResolvable.Copy(),
 		DescriptionStr:                rg.DescriptionStr,
 		LateralBool:                   rg.LateralBool,
+		CollapsableBool:               rg.CollapsableBool,
+		StartCollapsedBool:            rg.StartCollapsedBool,
+		NoHeaderBool:                  rg.NoHeaderBool,
 	}
 }
 
@@ -57,6 +63,41 @@ func (rg *SectionResolvable[T]) DescriptionFn(value func(ctx *context.FieldConte
 
 func (rg *SectionResolvable[T]) Lateral() *SectionResolvable[T] {
 	util.SetFieldValue(&rg.LateralBool, true)
+	return rg
+}
+
+func (rg *SectionResolvable[T]) LateralFn(value func(ctx *context.FieldContext[T]) bool) *SectionResolvable[T] {
+	util.SetFieldValue(&rg.LateralBool, value)
+	return rg
+}
+
+func (rg *SectionResolvable[T]) Collapsable() *SectionResolvable[T] {
+	util.SetFieldValue(&rg.CollapsableBool, true)
+	return rg
+}
+
+func (rg *SectionResolvable[T]) CollapsableFn(value func(ctx *context.FieldContext[T]) bool) *SectionResolvable[T] {
+	util.SetFieldValue(&rg.CollapsableBool, value)
+	return rg
+}
+
+func (rg *SectionResolvable[T]) StartCollapsed() *SectionResolvable[T] {
+	util.SetFieldValue(&rg.StartCollapsedBool, true)
+	return rg
+}
+
+func (rg *SectionResolvable[T]) StartCollapsedFn(value func(ctx *context.FieldContext[T]) bool) *SectionResolvable[T] {
+	util.SetFieldValue(&rg.StartCollapsedBool, value)
+	return rg
+}
+
+func (rg *SectionResolvable[T]) NoHeader() *SectionResolvable[T] {
+	util.SetFieldValue(&rg.NoHeaderBool, true)
+	return rg
+}
+
+func (rg *SectionResolvable[T]) NoHeaderFn(value func(ctx *context.FieldContext[T]) bool) *SectionResolvable[T] {
+	util.SetFieldValue(&rg.NoHeaderBool, value)
 	return rg
 }
 
