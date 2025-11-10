@@ -1994,14 +1994,33 @@
     }
 
     [data-section] [data-section-header] [data-section-header-bar] {
-        @apply flex items-center justify-between;
+        @apply flex items-start justify-between;
     }
 
     [data-section] [data-section-description] {
-        @apply text-sm text-muted-foreground mb-1; /* Added mt-1 for better spacing */
+        @apply text-sm text-muted-foreground mt-1; /* Added mt-1 for better spacing */
     }
 
-    [data-section-border] {
+    /* Toggle button positioned in top right */
+    [data-section-toggle] {
+        @apply absolute top-4 right-4 p-1.5 rounded-md hover:bg-accent hover:text-accent-foreground transition-colors;
+    }
+
+    [data-section-toggle-icon] {
+        @apply flex items-center justify-center text-muted-foreground;
+    }
+
+    /* Make header position relative for absolute positioning of toggle */
+    [data-section] [data-section-header] {
+        @apply relative; /* Added for toggle positioning */
+    }
+
+    /* Add padding-right to header bar to prevent overlap with toggle button */
+    [data-section] [data-section-header] [data-section-header-bar] h2 {
+        @apply pr-10; /* Space for the toggle button */
+    }
+
+    [data-section-border='true'] {
         @apply border-b border-border;
     }
 

@@ -3,6 +3,7 @@ package layout
 import "github.com/iridiumgo/iridium/core/field/layout"
 import "github.com/iridiumgo/iridium/core/field/util"
 import "fmt"
+import "github.com/iridiumgo/iridium-icons/icon/icons"
 
 
 type Section struct {
@@ -16,7 +17,7 @@ func NewSection(u layout.SectionConcrete) *Section {
 }
 
 templ (s *Section) Component() {
-	<div data-section data-lateral={ s.LateralBool }>
+	<div data-section data-lateral={ s.LateralBool } x-data={fmt.Sprintf("{expanded: %v}", !s.StartCollapsedBool)}>
 		<header data-section-header>
 			<div data-section-header-bar>
 				<h2>
@@ -28,11 +29,30 @@ templ (s *Section) Component() {
 					{ s.DescriptionStr }
 				</p>
 			}
+			if s.CollapsableBool {
+			    <button
+                    type="button"
+                    data-section-toggle
+                    x-on:click="expanded = !expanded"
+                    aria-expanded="false"
+                >
+                    <span data-section-toggle-icon>
+                        <template x-if="expanded">
+                            @icons.ChevronUp.Copy().SetSize("lg").Component()
+                        </template>
+                        <template x-if="!expanded">
+                            @icons.ChevronDown.Copy().SetSize("lg").Component()
+                        </template>
+                    </span>
+                </button>
+			}
 		</header>
-		<div data-section-border></div>
+        <div :data-section-border="expanded"></div>
 		<section
 		    data-section-content
             class={ fmt.Sprintf("%s", util.BuildGridColsClass(s.GridColumnMap)) }
+            x-show="expanded"
+            x-collapse
 	    >
 			for _, field := range s.GetSchema() {
 			    <div

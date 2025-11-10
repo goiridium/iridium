@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
-
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/field"
@@ -14,8 +13,11 @@ import (
 
 type SectionConcrete struct {
 	*field.BaseFormFieldLayoutConcrete
-	DescriptionStr string
-	LateralBool    bool
+	DescriptionStr     string
+	LateralBool        bool
+	CollapsableBool    bool
+	StartCollapsedBool bool
+	NoHeaderBool       bool
 }
 
 func NewSectionConcrete(name string) *SectionConcrete {

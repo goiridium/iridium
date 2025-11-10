@@ -15,8 +15,11 @@ func RegisterSectionResolvers[T any]() {
 				BaseFormFieldLayoutConcrete: bootstrap.MustResolveConcreteWithContext[*field.BaseFormFieldLayoutResolvable[T], *field.BaseFormFieldLayoutConcrete, *iridiumContext.FieldContext[T]](
 					ctx, resolvers.BaseFormFieldLayoutResolver, v.BaseFormFieldLayoutResolvable,
 				),
-				DescriptionStr: v.DescriptionStr.Get(ctx),
-				LateralBool:    v.LateralBool.Get(ctx),
+				DescriptionStr:     v.DescriptionStr.Get(ctx),
+				LateralBool:        v.LateralBool.Get(ctx),
+				CollapsableBool:    v.CollapsableBool.Get(ctx),
+				StartCollapsedBool: v.StartCollapsedBool.Get(ctx),
+				NoHeaderBool:       v.NoHeaderBool.Get(ctx),
 			}, nil
 		},
 	)
