@@ -50,12 +50,7 @@ func FormValuesToType[T any](values url.Values) (*T, error) {
 	return &typ, nil
 }
 
-func ParseTypeToValues[T any](typ T) url.Values {
-
+func ParseTypeToValues[T any](typ T) (url.Values, error) {
 	encoder = form.NewEncoder()
-	values, err := encoder.Encode(&typ)
-	if err != nil {
-		log.Panic(err)
-	}
-	return values
+	return encoder.Encode(&typ)
 }

@@ -2,6 +2,7 @@ package panel
 
 import (
 	"net/http"
+	"net/url"
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
@@ -69,6 +70,16 @@ func (fp *PanelFormRecordPage[T]) CanAccess(fn func(ctx *context.PanelPageRecord
 			},
 		)
 	})
+	return fp
+}
+
+func (fp *PanelFormRecordPage[T]) DataCallback(fn func(ctx *context.FormSubmitContext[T]) (url.Values, error)) *PanelFormRecordPage[T] {
+	fp.Form.DataCallback(fn)
+	return fp
+}
+
+func (fp *PanelFormRecordPage[T]) ActionCallback(fn func(ctx *context.FormSubmitContext[T], data url.Values) error) *PanelFormRecordPage[T] {
+	fp.Form.ActionCallback(fn)
 	return fp
 }
 
