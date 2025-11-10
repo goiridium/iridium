@@ -17,6 +17,13 @@ func NewSection(u layout.SectionConcrete) *Section {
 }
 
 templ (s *Section) Component() {
+    {{
+        if s.LateralBool {
+            s.StartCollapsedBool = false
+        }
+
+    }}
+
 	<div data-section data-lateral={ s.LateralBool } x-data={fmt.Sprintf("{expanded: %v}", !s.StartCollapsedBool)}>
 	    if !s.NoHeaderBool {
 	        <header data-section-header>
@@ -30,7 +37,7 @@ templ (s *Section) Component() {
                         { s.DescriptionStr }
                     </p>
                 }
-                if s.CollapsableBool {
+                if s.CollapsableBool && !s.LateralBool {
                     <button
                         type="button"
                         data-section-toggle
