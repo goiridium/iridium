@@ -3,6 +3,7 @@ package panel
 import (
 	"net/url"
 
+	"github.com/iridiumgo/iridium/_app/models"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver/database"
 	"github.com/iridiumgo/iridium/core/form"
@@ -13,7 +14,9 @@ func NewCreatePage[T any](f *form.FormDefinition[T]) *PanelFormPage[T] {
 	return NewPanelFormPage[T]("Create", "/create", f).
 		ActionCallback(
 			func(ctx *context.FormSubmitContext[T], data url.Values) error {
-				model, err := form.FormValuesToType[T](data)
+				data = form.ParseFormToGorilla(data)
+
+				model, err := form.FormValuesToType[models.Appointment](data)
 				if err != nil {
 					return err
 				}
@@ -21,7 +24,7 @@ func NewCreatePage[T any](f *form.FormDefinition[T]) *PanelFormPage[T] {
 				if err != nil {
 					return err
 				}
-				notification.NewNotification("Created!").
+				notification.NewNotification("Created appointment!").
 					Send(ctx.Writer)
 				ctx.HXRedirect("/appointments")
 				return nil
