@@ -21,5 +21,5 @@ const (
 
 // String returns the Tailwind max-width class for this page size.
 func (s PageSize) String() string {
-	return "max-w-screen-" + string(s)
+	return "max-w-" + string(s)
 }

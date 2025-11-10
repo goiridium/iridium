@@ -124,9 +124,9 @@
 }
 
 /* Always Include */
+@source inline('max-w-{3xs,2xs,xs,sm,md,lg,xl,2xl,3xl,4xl,5xl,6xl,7xl,full}');
 @source inline('{sm:,md:,lg:,xl:,}grid-cols-{1,2,3,4,5,6,7,8,9,10,11,12}');
 @source inline('{sm:,md:,lg:,xl:,}col-span-{1,2,3,4,5,6,7,8,9,10,11,12}');
-@source inline('max-w-screen-{3xs,2xs,xs,sm,md,lg,xl,2xl,3xl,4xl,5xl,6xl,7xl,full}');
 
 
 [x-cloak] { display: none !important; }
@@ -1028,10 +1028,14 @@
        SIDEBAR NAVIGATION BASE
        ==================== */
 
+    /*
+        To add sidebar padding, use m-1.5.
+        Also these were removed: rounded-xl border
+     */
     [data-sidebar] nav {
         @apply bg-sidebar text-sidebar-foreground flex flex-col fixed inset-y-0
-        transition-[width,transform] ease-in-out duration-300 rounded-xl border
-        w-[var(--sidebar-mobile-width)] md:w-[var(--sidebar-width)] m-1.5 z-50;
+        transition-[width,transform] ease-in-out duration-300
+        w-[var(--sidebar-mobile-width)] md:w-[var(--sidebar-width)]  z-50;
         overflow: visible;
     }
 

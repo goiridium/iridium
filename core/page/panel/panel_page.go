@@ -34,7 +34,7 @@ func NewPanelPage[PageContext iridiumContext.CustomContext](name string, slug st
 			NavName: name,
 		},
 		Carrier:         traits.NewActionable(),
-		ContentSizeEnum: util.Resolvable[PageContext, enum.PageSize]{IsStatic: true, StaticValue: enum.PageSizeXs},
+		ContentSizeEnum: util.Resolvable[PageContext, enum.PageSize]{IsStatic: true, StaticValue: enum.PageSize7Xl},
 	}
 }
 

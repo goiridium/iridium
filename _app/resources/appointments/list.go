@@ -21,5 +21,5 @@ func NewListPage() page.IPanelPage {
 		HeaderWidgets(chart.NewResolvableChartWidget[*context.WidgetContext]("joe")).
 		CanAccess(func(ctx *context.PanelPageContext) bool {
 			return gate.Can(ctx, "list")
-		}).ContentSize(enum.PageSizeXs)
+		}).ContentSize(enum.PageSize6Xl)
 }
