@@ -150,7 +150,7 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 					return ctx.Operation == "create" || ctx.Operation == "edit"
 				}),
 			FormTextArea("Description"),
-			FormSection("dates").
+			FormCard("dates").
 				Collapsable().
 				StartCollapsed().
 				Lateral().

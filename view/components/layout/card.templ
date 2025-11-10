@@ -6,17 +6,17 @@ import "fmt"
 import "github.com/iridiumgo/iridium-icons/icon/icons"
 
 
-type Section struct {
-	layout.SectionConcrete
+type Card struct {
+	layout.CardConcrete
 }
 
-func NewSection(u layout.SectionConcrete) *Section {
-	return &Section{
-		SectionConcrete: u,
+func NewCard(u layout.CardConcrete) *Card {
+	return &Card{
+		CardConcrete: u,
 	}
 }
 
-templ (s *Section) Component() {
+templ (s *Card) Component() {
     {{
         if s.LateralBool {
             s.StartCollapsedBool = false
@@ -24,27 +24,27 @@ templ (s *Section) Component() {
 
     }}
 
-	<div data-section data-lateral={ s.LateralBool } x-data={fmt.Sprintf("{expanded: %v}", !s.StartCollapsedBool)}>
+	<div data-form-card data-lateral={ s.LateralBool } x-data={fmt.Sprintf("{expanded: %v}", !s.StartCollapsedBool)}>
 	    if !s.NoHeaderBool {
-	        <header data-section-header>
-                <div data-section-header-bar>
+	        <header data-form-card-header>
+                <div data-form-card-header-bar>
                     <h2>
                         { s.LabelStr }
                     </h2>
                 </div>
                 if s.DescriptionStr != "" {
-                    <p data-section-description>
+                    <p data-form-card-description>
                         { s.DescriptionStr }
                     </p>
                 }
                 if s.CollapsableBool && !s.LateralBool {
                     <button
                         type="button"
-                        data-section-toggle
+                        data-form-card-toggle
                         x-on:click="expanded = !expanded"
                         aria-expanded="false"
                     >
-                        <span data-section-toggle-icon>
+                        <span data-form-card-toggle-icon>
                             <template x-if="expanded">
                                 @icons.ChevronUp.Copy().SetSize("lg").Component()
                             </template>
@@ -58,14 +58,14 @@ templ (s *Section) Component() {
 	    }
         <div
             if s.CollapseMinPxInt == 0 {
-                :data-section-border="expanded"
+                :data-form-card-border="expanded"
 
             }else {
-                data-section-border="true"
+                data-form-card-border="true"
             }
         ></div>
 		<section
-		    data-section-content
+		    data-form-card-content
             class={ fmt.Sprintf("%s", util.BuildGridColsClass(s.GridColumnMap)) }
             x-show="expanded"
            { s.GetXCollapseAttr() }
@@ -81,6 +81,6 @@ templ (s *Section) Component() {
 	</div>
 }
 
-func (s *Section) GetXCollapseAttr() string {
+func (s *Card) GetXCollapseAttr() string {
     return fmt.Sprintf("x-collapse.duration.%dms.min.%dpx", s.CollapseDurationMsInt, s.CollapseMinPxInt)
 }

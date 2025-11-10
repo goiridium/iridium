@@ -88,7 +88,7 @@ func RegisterUserType[T any]() {
 			// action.RegisterActionResolvers[T]()
 
 			// Layouts
-			layout.RegisterSectionResolvers[T]()
+			layout.RegisterCardResolvers[T]()
 			layout.RegisterGridResolvers[T]()
 
 			// Forms

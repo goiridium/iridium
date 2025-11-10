@@ -61,8 +61,8 @@ func FormGrid(name string) *layout.GridResolvable[{{.QualifiedTypeName}}] {
 	return layout.NewGridResolvable[{{.QualifiedTypeName}}](name)
 }
 
-func FormSection(name string) *layout.SectionResolvable[{{.QualifiedTypeName}}] {
-	return layout.NewSectionResolvable[{{.QualifiedTypeName}}](name)
+func FormCard(name string) *layout.CardResolvable[{{.QualifiedTypeName}}] {
+	return layout.NewCardResolvable[{{.QualifiedTypeName}}](name)
 }
 
 func FormTabs(name string) *tabs.TabContainerResolvable[{{.QualifiedTypeName}}] {
