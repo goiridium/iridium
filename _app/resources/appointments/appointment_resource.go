@@ -21,45 +21,18 @@ import (
 	"gorm.io/gorm"
 )
 
-type CheckArgs struct {
-	Appointment models.Appointment
-	Name        string
-}
-
 func GetAppointmentResource() AppointmentResource {
-	//auth.Define("check", func(ctx *context.Context, args ...interface{}) bool {
-	//	return ctx.UnwrapUser().Email == "august@sosick.ca"
-	//})
-
 	policy.RegisterPolicy(&models.Appointment{}, &AppointmentPolicy{})
-
 	gormDriver := drivers.NewGormDriver[models.Appointment](database.DB)
-	r := Resource("Appointments").
+	return Resource("Appointments").
 		Driver(gormDriver).
 		Icon(icons.Calendar).
-		//Table(*GetAppointmentTable()).
-		//Form(GetAppointmentForm()).
-		NavGroup("Resources")
-	r.Pages(
-		NewListPage(),
-		NewViewPage(),
-		NewCreatePage(),
-		//r.NewListPage().
-		//	Icon(icons.CalendarClock).
-		//	Title("Appointments").
-		//	SubNavigable().
-		//	Description("Your appointments"),
-		//r.NewListPage().
-		//	Title("User").
-		//	HeaderWidgets().
-		//	HeaderActions(),
-		//r.NewCreatePage().
-		//	Icon(icons.Pencil).
-		//	Title("Create Appointment").
-		//	SubNavigable(),
-		//r.NewEditPage(),
-	)
-	return r
+		NavGroup("Resources").
+		Pages(
+			NewListPage(),
+			NewViewPage(),
+			NewCreatePage(),
+		)
 }
 
 func GetAppointmentTable() *table2.TableDefinition[models.Appointment] {

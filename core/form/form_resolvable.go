@@ -63,6 +63,32 @@ func (cf *FormResolvable[T]) DataCallback(fn func(ctx *context.FormSubmitContext
 	return cf
 }
 
+func (cf *FormResolvable[T]) SetSlug(slug string) *FormResolvable[T] {
+	if !strings.HasPrefix(slug, "/") {
+		slug = "/" + slug
+	}
+
+	// Determine the callback for resolving slugs. If a slug contains a {id}, we need to capture that
+	// otherwise just return this provided slug. This is overridable.
+	defaultFieldSlugResolver := DefaultSlugResolver(slug)
+	defaultFormActionSlugResolver := DefaultSlugResolver(slug + "/form/action")
+	if strings.Contains("{id}", slug) {
+		defaultFieldSlugResolver = IdSlugResolver(slug)
+		defaultFormActionSlugResolver = IdSlugResolver(slug + "/form/action")
+	}
+
+	// Apply the default slug resolver to all fields
+	for _, f := range cf.FormDefinition.FieldsArr {
+		f.ISetFormRoute(defaultFieldSlugResolver)
+	}
+
+	cf.FormRoute = slug + "/form"
+	cf.LiveRoute = slug + "/form/live"
+	cf.ActionRoute = slug + "/form/action"
+	cf.SlugResolverFn = defaultFormActionSlugResolver
+	return cf
+}
+
 // SlugResolver will apply the callback to resolve the slug. It apply its to all fields as well since they need to be
 // able to parse slugs
 // Example: /admin/{id}/action needs to be parsed into /admin/2/action based on the request so that Iridium can get the model

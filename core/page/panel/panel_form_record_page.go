@@ -184,4 +184,8 @@ func (cpp *PanelFormRecordPage[T]) AppendCustomMiddleware(middleware ...func(nex
 	return cpp
 }
 
+func (cpp *PanelFormRecordPage[T]) ISetSlug(value string) {
+	cpp.Slug = value
+}
+
 // END GENERATED METHODS

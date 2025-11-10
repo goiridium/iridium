@@ -172,4 +172,8 @@ func (cpp *PanelTablePage[T]) AppendCustomMiddleware(middleware ...func(next htt
 	return cpp
 }
 
+func (cpp *PanelTablePage[T]) ISetSlug(value string) {
+	cpp.Slug = value
+}
+
 // END GENERATED METHODS
