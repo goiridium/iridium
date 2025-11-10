@@ -1,7 +1,6 @@
 package middleware
 
 import (
-	httpContext "context"
 	"net/http"
 	"strings"
 
@@ -59,7 +58,7 @@ func RequireAuthMiddleware(next http.Handler) http.Handler {
 		}
 		logger.Debug("[Auth] User loaded from database: ID=%d, Email=%s", user.GetId(), user.GetEmail())
 
-		httpContext.WithValue(r.Context(), "user", &user)
+		//httpContext.WithValue(r.Context(), "user", &user)
 		next.ServeHTTP(w, r)
 		logger.Debug("[Auth] Request completed successfully.")
 	})
