@@ -41,7 +41,6 @@ func GetAppointmentTable() *table2.TableDefinition[models.Appointment] {
 		ClickUrlFn(func(ctx *context.TableRowContext[models.Appointment]) string {
 			return "/admin/appointments/" + fmt.Sprint(ctx.Model.ID) + "/view"
 		}).
-		InfiniteScroll().
 		Columns(
 			TextColumn("Title").
 				LabelFn(func(ctx *context.ColumnContext) string {
