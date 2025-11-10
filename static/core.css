@@ -1986,45 +1986,72 @@
 /* Section */
 @layer components {
     [data-section] {
-        @apply bg-card text-card-foreground flex flex-col gap-1 rounded-xl border  shadow-sm;
+        @apply bg-card text-card-foreground flex flex-col gap-1 rounded-xl border shadow-sm;
     }
 
     [data-section] [data-section-header] {
         @apply flex flex-col gap-2 px-4 pt-4;
     }
+
     [data-section] [data-section-header] [data-section-header-bar] {
         @apply flex items-center justify-between;
     }
+
     [data-section] [data-section-description] {
-        @apply text-sm text-muted-foreground;
+        @apply text-sm text-muted-foreground mb-1; /* Added mt-1 for better spacing */
     }
 
-    [data-section-border]{
+    [data-section-border] {
         @apply border-b border-border;
     }
 
     [data-section] [data-section-content] {
-        @apply grid gap-x-6 gap-y-4 p-6;
+        @apply grid gap-x-6 gap-y-4 p-6 mt-2; /* Added mt-2 for more space between description and content */
     }
 
-    /* --- ASIDE VARIANT STYLES --- */
-    [data-section][data-aside="true"] {
+    /* --- LATERAL VARIANT STYLES --- */
+    [data-section][data-lateral="true"] {
         @apply flex-row items-start p-0; /* Remove padding from root to handle it internally */
     }
 
-    /* Header block in aside mode */
-    [data-section][data-aside="true"] [data-section-header] {
-        @apply shrink-0 p-6;
-        width: 18rem; /* 288px, adjust as needed */
+    /* Header block in lateral mode */
+    [data-section][data-lateral="true"] [data-section-header] {
+        @apply shrink p-6; /* Changed from shrink-0 to shrink to allow text wrapping */
+        width: 18rem; /* 288px base width */
+        min-width: 12rem; /* 192px minimum to prevent over-shrinking */
     }
 
-    /* Vertical divider for aside mode */
-    [data-section][data-aside="true"] [data-section-border]{
+    /* Allow title and description to wrap in lateral mode */
+    [data-section][data-lateral="true"] [data-section-header] h2 {
+        @apply break-words; /* Allow long titles to wrap */
+    }
+
+    [data-section][data-lateral="true"] [data-section-description] {
+        @apply break-words; /* Allow long descriptions to wrap */
+    }
+
+    /* Vertical divider for lateral mode */
+    [data-section][data-lateral="true"] [data-section-border] {
         @apply h-auto self-stretch border-b-0 border-l border-border;
     }
 
-    /* Content block in aside mode (kept as a single column grid for clarity) */
-    [data-section][data-aside="true"] [data-section-content]{
-        @apply flex-1 grid grid-cols-1 gap-4 p-6;
+    /* Content block in lateral mode (kept as a single column grid for clarity) */
+    [data-section][data-lateral="true"] [data-section-content] {
+        @apply flex-1 grid grid-cols-1 gap-4 p-6 mt-0; /* Reset mt-0 since lateral doesn't need top spacing */
+    }
+
+    /* Responsive: Stack vertically on smaller screens */
+    @media (max-width: 768px) {
+        [data-section][data-lateral="true"] {
+            @apply flex-col;
+        }
+
+        [data-section][data-lateral="true"] [data-section-header] {
+            @apply w-full;
+        }
+
+        [data-section][data-lateral="true"] [data-section-border] {
+            @apply border-l-0 border-b self-auto;
+        }
     }
 }
