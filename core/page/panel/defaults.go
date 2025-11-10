@@ -10,6 +10,13 @@ import (
 	"github.com/iridiumgo/iridium/core/notification"
 )
 
+// We need some way to figure out the default redirect here.
+// It's possible we should rethink the data as well. We're passing in the true form
+// data here that then needs to be parsed out to get rid of the '+' separators so
+// it can actually be bound to a model...
+// I'll come back to this later. This isn't required, its more-so so we can
+// allow users to just call defaults.CreatePage() and have it completely wired for them
+
 func NewCreatePage[T any](f *form.FormDefinition[T]) *PanelFormPage[T] {
 	return NewPanelFormPage[T]("Create", "/create", f).
 		ActionCallback(
