@@ -108,7 +108,7 @@ func (r *BaseResource[T]) HasOneSearchableField() bool {
 func (r *BaseResource[T]) Pages(pages ...page2.IPanelPage) *BaseResource[T] {
 	// Register sub pages with prefixed slugs
 	for _, p := range pages {
-		p.ISetSlug(r.slug + p.GetSlug())
+		p.Slug(r.slug + p.GetSlug())
 		r.Actionable.PrefixedSubActionable(r.slug, p.GetCarrier())
 	}
 	r.pages = pages

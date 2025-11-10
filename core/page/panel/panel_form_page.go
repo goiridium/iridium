@@ -86,11 +86,9 @@ func (ptp *PanelFormPage[T]) Operation(operation enum.FormOperation) *PanelFormP
 	return ptp
 }
 
-func (ptp *PanelFormPage[T]) Slug(slug string) *PanelFormPage[T] {
-	ptp.FormPage.Slug = slug
-	ptp.NavigationName(slug)
-	ptp.FormPage.Form.SetSlug(slug)
-	return ptp
+func (ptp *PanelFormPage[T]) Slug(slug string) {
+	ptp.FormPage.Slug(slug)
+	ptp.NavSlug = slug
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY
@@ -142,7 +140,7 @@ func (cpp *PanelFormPage[T]) HeaderWidgets(widgets ...widget.IWidgetResolvable) 
 // HeaderActions accepts a list of actions to be displayed on the right side of the header of the page.
 func (cpp *PanelFormPage[T]) HeaderActions(actions ...*actions.ActionResolvable[*context.PanelPageContext, *context.PanelPageContext]) *PanelFormPage[T] {
 	for _, a := range actions {
-		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.Slug), a.Actionable)
+		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr), a.Actionable)
 	}
 
 	cpp.PanelPageResolvable.HeaderActionsArr = actions
@@ -176,7 +174,7 @@ func (cpp *PanelFormPage[T]) NavigationOrder(value int) *PanelFormPage[T] {
 // SubPages accepts a list of sub pages to be displayed in the page.
 func (cpp *PanelFormPage[T]) SubPages(pages ...page.IPanelPage) *PanelFormPage[T] {
 	for _, p := range pages {
-		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.Slug), p.GetCarrier())
+		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr), p.GetCarrier())
 	}
 	cpp.PanelPageResolvable.SubPagesArr = pages
 	return cpp

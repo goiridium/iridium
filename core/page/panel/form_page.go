@@ -30,8 +30,8 @@ func NewFormPage[T any](name string, slug string, f *form.FormDefinition[T]) *Fo
 func (fp *FormPage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	comp, _ := fp.Form.ResolveComponentRaw(w, r)
 	PageInstance := &page.BasePageInstance{
-		Name:    fp.Name,
-		Slug:    fp.Slug,
+		Name:    fp.NameStr,
+		Slug:    fp.SlugStr,
 		Content: comp,
 	}
 	return bootstrap.ResolveTypedView(views.BasePage, PageInstance)
@@ -57,4 +57,9 @@ func (fp *FormPage[T]) CanAccess(fn func(ctx *context.PanelPageContext) bool) *F
 		)
 	})
 	return fp
+}
+
+func (ptp *FormPage[T]) Slug(slug string) {
+	ptp.SlugStr = slug
+	ptp.Form.SetSlug(slug)
 }

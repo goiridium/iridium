@@ -13,7 +13,7 @@ import (
 type IPage interface {
 	GetName() string
 	GetSlug() string
-	ISetSlug(string)
+	Slug(string)
 	GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	RegisterRoutes(mux wrapper.IMux)
 	GetCustomMiddleware() []func(http.Handler) http.Handler
@@ -28,16 +28,16 @@ type IPanelPage interface {
 }
 
 type BasePage struct {
-	Name                string
-	Slug                string
+	NameStr             string
+	SlugStr             string
 	CustomMiddlewareArr []func(http.Handler) http.Handler
 	AuthMiddlewareArr   []func(http.Handler) http.Handler
 }
 
 func NewBasePage(name string, slug string) BasePage {
 	return BasePage{
-		Name: name,
-		Slug: slug,
+		NameStr: name,
+		SlugStr: slug,
 	}
 }
 
@@ -67,7 +67,7 @@ func (p *BasePage) RegisterRoutes(
 		finalHandler = mw(finalHandler)
 	}
 
-	mux.HandleFunc(p.Slug, finalHandler.ServeHTTP)
+	mux.HandleFunc(p.SlugStr, finalHandler.ServeHTTP)
 }
 
 // CustomMiddleware allows you to attach specific middleware to this page.
@@ -97,11 +97,11 @@ func (p *BasePage) AuthMiddleware(middleware ...func(next http.Handler) http.Han
 }
 
 func (p *BasePage) GetName() string {
-	return p.Name
+	return p.NameStr
 }
 
 func (p *BasePage) GetSlug() string {
-	return p.Slug
+	return p.SlugStr
 }
 
 func (p *BasePage) GetCustomMiddleware() []func(http.Handler) http.Handler {
@@ -109,5 +109,5 @@ func (p *BasePage) GetCustomMiddleware() []func(http.Handler) http.Handler {
 }
 
 func (p *BasePage) ISetSlug(value string) {
-	p.Slug = value
+	p.SlugStr = value
 }
