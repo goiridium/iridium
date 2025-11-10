@@ -18,41 +18,50 @@ func NewSection(u layout.SectionConcrete) *Section {
 
 templ (s *Section) Component() {
 	<div data-section data-lateral={ s.LateralBool } x-data={fmt.Sprintf("{expanded: %v}", !s.StartCollapsedBool)}>
-		<header data-section-header>
-			<div data-section-header-bar>
-				<h2>
-					{ s.LabelStr }
-				</h2>
-			</div>
-			if s.DescriptionStr != "" {
-				<p data-section-description>
-					{ s.DescriptionStr }
-				</p>
-			}
-			if s.CollapsableBool {
-			    <button
-                    type="button"
-                    data-section-toggle
-                    x-on:click="expanded = !expanded"
-                    aria-expanded="false"
-                >
-                    <span data-section-toggle-icon>
-                        <template x-if="expanded">
-                            @icons.ChevronUp.Copy().SetSize("lg").Component()
-                        </template>
-                        <template x-if="!expanded">
-                            @icons.ChevronDown.Copy().SetSize("lg").Component()
-                        </template>
-                    </span>
-                </button>
-			}
-		</header>
-        <div :data-section-border="expanded"></div>
+	    if !s.NoHeaderBool {
+	        <header data-section-header>
+                <div data-section-header-bar>
+                    <h2>
+                        { s.LabelStr }
+                    </h2>
+                </div>
+                if s.DescriptionStr != "" {
+                    <p data-section-description>
+                        { s.DescriptionStr }
+                    </p>
+                }
+                if s.CollapsableBool {
+                    <button
+                        type="button"
+                        data-section-toggle
+                        x-on:click="expanded = !expanded"
+                        aria-expanded="false"
+                    >
+                        <span data-section-toggle-icon>
+                            <template x-if="expanded">
+                                @icons.ChevronUp.Copy().SetSize("lg").Component()
+                            </template>
+                            <template x-if="!expanded">
+                                @icons.ChevronDown.Copy().SetSize("lg").Component()
+                            </template>
+                        </span>
+                    </button>
+                }
+            </header>
+	    }
+        <div
+            if s.CollapseMinPxInt == 0 {
+                :data-section-border="expanded"
+
+            }else {
+                data-section-border="true"
+            }
+        ></div>
 		<section
 		    data-section-content
             class={ fmt.Sprintf("%s", util.BuildGridColsClass(s.GridColumnMap)) }
             x-show="expanded"
-            x-collapse
+           { s.GetXCollapseAttr() }
 	    >
 			for _, field := range s.GetSchema() {
 			    <div
@@ -63,4 +72,8 @@ templ (s *Section) Component() {
 			}
 		</section>
 	</div>
+}
+
+func (s *Section) GetXCollapseAttr() string {
+    return fmt.Sprintf("x-collapse.duration.%dms.min.%dpx", s.CollapseDurationMsInt, s.CollapseMinPxInt)
 }

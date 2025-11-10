@@ -11,16 +11,20 @@ import (
 
 type SectionResolvable[T any] struct {
 	*field.BaseFormFieldLayoutResolvable[T]
-	DescriptionStr     util.Resolvable[*context.FieldContext[T], string]
-	LateralBool        util.Resolvable[*context.FieldContext[T], bool]
-	CollapsableBool    util.Resolvable[*context.FieldContext[T], bool]
-	StartCollapsedBool util.Resolvable[*context.FieldContext[T], bool]
-	NoHeaderBool       util.Resolvable[*context.FieldContext[T], bool]
+	DescriptionStr        util.Resolvable[*context.FieldContext[T], string]
+	LateralBool           util.Resolvable[*context.FieldContext[T], bool]
+	CollapsableBool       util.Resolvable[*context.FieldContext[T], bool]
+	StartCollapsedBool    util.Resolvable[*context.FieldContext[T], bool]
+	CollapseDurationMsInt util.Resolvable[*context.FieldContext[T], int]
+	CollapseMinPxInt      util.Resolvable[*context.FieldContext[T], int]
+	NoHeaderBool          util.Resolvable[*context.FieldContext[T], bool]
 }
 
 func NewSectionResolvable[T any](name string) *SectionResolvable[T] {
 	return &SectionResolvable[T]{
 		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),
+		CollapseDurationMsInt:         util.Resolvable[*context.FieldContext[T], int]{IsStatic: true, StaticValue: 500},
+		CollapseMinPxInt:              util.Resolvable[*context.FieldContext[T], int]{IsStatic: true, StaticValue: 0},
 	}
 }
 
@@ -31,6 +35,8 @@ func (rg *SectionResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 		LateralBool:                   rg.LateralBool,
 		CollapsableBool:               rg.CollapsableBool,
 		StartCollapsedBool:            rg.StartCollapsedBool,
+		CollapseDurationMsInt:         rg.CollapseDurationMsInt,
+		CollapseMinPxInt:              rg.CollapseMinPxInt,
 		NoHeaderBool:                  rg.NoHeaderBool,
 	}
 }
@@ -88,6 +94,26 @@ func (rg *SectionResolvable[T]) StartCollapsed() *SectionResolvable[T] {
 
 func (rg *SectionResolvable[T]) StartCollapsedFn(value func(ctx *context.FieldContext[T]) bool) *SectionResolvable[T] {
 	util.SetFieldValue(&rg.StartCollapsedBool, value)
+	return rg
+}
+
+func (rg *SectionResolvable[T]) CollapseDurationMs(value int) *SectionResolvable[T] {
+	util.SetFieldValue(&rg.CollapseDurationMsInt, value)
+	return rg
+}
+
+func (rg *SectionResolvable[T]) CollapseDurationMsFn(value func(ctx *context.FieldContext[T]) int) *SectionResolvable[T] {
+	util.SetFieldValue(&rg.CollapseDurationMsInt, value)
+	return rg
+}
+
+func (rg *SectionResolvable[T]) CollapseMinPx(value int) *SectionResolvable[T] {
+	util.SetFieldValue(&rg.CollapseMinPxInt, value)
+	return rg
+}
+
+func (rg *SectionResolvable[T]) CollapseMinPxFn(value func(ctx *context.FieldContext[T]) int) *SectionResolvable[T] {
+	util.SetFieldValue(&rg.CollapseMinPxInt, value)
 	return rg
 }
 

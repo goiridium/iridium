@@ -13,16 +13,20 @@ import (
 
 type SectionConcrete struct {
 	*field.BaseFormFieldLayoutConcrete
-	DescriptionStr     string
-	LateralBool        bool
-	CollapsableBool    bool
-	StartCollapsedBool bool
-	NoHeaderBool       bool
+	DescriptionStr        string
+	LateralBool           bool
+	CollapsableBool       bool
+	StartCollapsedBool    bool
+	CollapseDurationMsInt int
+	CollapseMinPxInt      int
+	NoHeaderBool          bool
 }
 
 func NewSectionConcrete(name string) *SectionConcrete {
 	return &SectionConcrete{
 		BaseFormFieldLayoutConcrete: field.NewBaseFormFieldLayoutConcrete(name),
+		CollapseDurationMsInt:       500,
+		CollapseMinPxInt:            0,
 	}
 }
 
