@@ -16,9 +16,9 @@ func layoutViews() {
 			return viewLayout.NewGrid(u).Component(), nil
 		},
 	)
-	bootstrap.RegisterNamedView[layout2.SectionConcrete](
-		views.Section, func(u layout2.SectionConcrete) (templ.Component, error) {
-			return viewLayout.NewSection(u).Component(), nil
+	bootstrap.RegisterNamedView[layout2.CardConcrete](
+		views.Card, func(u layout2.CardConcrete) (templ.Component, error) {
+			return viewLayout.NewCard(u).Component(), nil
 		},
 	)
 	bootstrap.RegisterNamedView[tabs.TabContainerConcrete](

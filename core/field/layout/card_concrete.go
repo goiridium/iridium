@@ -11,7 +11,7 @@ import (
 	"github.com/iridiumgo/iridium/core/util"
 )
 
-type SectionConcrete struct {
+type CardConcrete struct {
 	*field.BaseFormFieldLayoutConcrete
 	DescriptionStr        string
 	LateralBool           bool
@@ -22,43 +22,43 @@ type SectionConcrete struct {
 	NoHeaderBool          bool
 }
 
-func NewSectionConcrete(name string) *SectionConcrete {
-	return &SectionConcrete{
+func NewSectionConcrete(name string) *CardConcrete {
+	return &CardConcrete{
 		BaseFormFieldLayoutConcrete: field.NewBaseFormFieldLayoutConcrete(name),
 		CollapseDurationMsInt:       500,
 		CollapseMinPxInt:            0,
 	}
 }
 
-func (g *SectionConcrete) Schema(fields ...field.IFormField) *SectionConcrete {
+func (g *CardConcrete) Schema(fields ...field.IFormField) *CardConcrete {
 	g.Fields = fields
 	return g
 }
 
-func (g *SectionConcrete) SetFields(schema []field.IFormField) *SectionConcrete {
+func (g *CardConcrete) SetFields(schema []field.IFormField) *CardConcrete {
 	g.Fields = schema
 	return g
 }
 
-func (g *SectionConcrete) GetFields() []field.IFormField {
+func (g *CardConcrete) GetFields() []field.IFormField {
 	return g.Fields
 }
 
-func (g *SectionConcrete) GetSchema() []field.IFormField {
+func (g *CardConcrete) GetSchema() []field.IFormField {
 	return g.Fields
 }
 
-func (g *SectionConcrete) FixedColumns(columns int) *SectionConcrete {
+func (g *CardConcrete) FixedColumns(columns int) *CardConcrete {
 	g.GridColumnMap = map[string]int{"xs": columns}
 	return g
 }
 
-func (g *SectionConcrete) SetColumns(columns map[string]int) *SectionConcrete {
+func (g *CardConcrete) SetColumns(columns map[string]int) *CardConcrete {
 	g.GridColumnMap = columns
 	return g
 }
 
-func (g *SectionConcrete) GetGridClasses() string {
+func (g *CardConcrete) GetGridClasses() string {
 	var classes []string
 	classes = append(classes, "grid gap-4")
 
@@ -89,7 +89,7 @@ func (g *SectionConcrete) GetGridClasses() string {
 }
 
 // Generate Tailwind CSS classes for individual grid items based on their column span
-func (g *SectionConcrete) GetSpanClasses(field field.IField) string {
+func (g *CardConcrete) GetSpanClasses(field field.IField) string {
 	var classes []string
 
 	for breakpoint, span := range field.GetColumnSpan() {
@@ -120,10 +120,10 @@ func (g *SectionConcrete) GetSpanClasses(field field.IField) string {
 	return strings.Join(classes, " ")
 }
 
-func (g *SectionConcrete) GetDebounceRate() string {
+func (g *CardConcrete) GetDebounceRate() string {
 	return g.BaseFormFieldLayoutConcrete.CDebounce
 }
 
-func (g *SectionConcrete) Component() templ.Component {
-	return util.UnwrapComponent(bootstrap.ResolveTypedView(views.Section, g))
+func (g *CardConcrete) Component() templ.Component {
+	return util.UnwrapComponent(bootstrap.ResolveTypedView(views.Card, g))
 }

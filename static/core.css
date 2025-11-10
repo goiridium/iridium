@@ -489,7 +489,6 @@
 }
 
 /* Card */
-/* Card */
 @layer components {
     .card {
         @apply bg-card text-card-foreground flex flex-col gap-6 rounded-xl border py-6 shadow-sm;
@@ -1983,93 +1982,93 @@
 }
 
 
-/* Section */
+/* Form Card */
 @layer components {
-    [data-section] {
+    [data-form-card] {
         @apply bg-card text-card-foreground flex flex-col gap-1 rounded-xl border shadow-sm;
     }
 
-    [data-section] [data-section-header] {
+    [data-form-card] [data-form-card-header] {
         @apply flex flex-col gap-2 px-4 pt-4;
     }
 
-    [data-section] [data-section-header] [data-section-header-bar] {
+    [data-form-card] [data-form-card-header] [data-form-card-header-bar] {
         @apply flex items-start justify-between;
     }
 
-    [data-section] [data-section-description] {
+    [data-form-card] [data-form-card-description] {
         @apply text-sm text-muted-foreground mt-1; /* Added mt-1 for better spacing */
     }
 
     /* Toggle button positioned in top right */
-    [data-section-toggle] {
+    [data-form-card-toggle] {
         @apply absolute top-4 right-4 p-1.5 rounded-md hover:bg-accent hover:text-accent-foreground transition-colors;
     }
 
-    [data-section-toggle-icon] {
+    [data-form-card-toggle-icon] {
         @apply flex items-center justify-center text-muted-foreground;
     }
 
     /* Make header position relative for absolute positioning of toggle */
-    [data-section] [data-section-header] {
+    [data-form-card] [data-form-card-header] {
         @apply relative; /* Added for toggle positioning */
     }
 
     /* Add padding-right to header bar to prevent overlap with toggle button */
-    [data-section] [data-section-header] [data-section-header-bar] h2 {
+    [data-form-card] [data-form-card-header] [data-form-card-header-bar] h2 {
         @apply pr-10; /* Space for the toggle button */
     }
 
-    [data-section-border='true'] {
+    [data-form-card-border='true'] {
         @apply border-b border-border;
     }
 
-    [data-section] [data-section-content] {
+    [data-form-card] [data-form-card-content] {
         @apply grid gap-x-6 gap-y-4 p-6 mt-2; /* Added mt-2 for more space between description and content */
     }
 
     /* --- LATERAL VARIANT STYLES --- */
-    [data-section][data-lateral="true"] {
+    [data-form-card][data-lateral="true"] {
         @apply flex-row items-start p-0; /* Remove padding from root to handle it internally */
     }
 
     /* Header block in lateral mode */
-    [data-section][data-lateral="true"] [data-section-header] {
+    [data-form-card][data-lateral="true"] [data-form-card-header] {
         @apply shrink p-6; /* Changed from shrink-0 to shrink to allow text wrapping */
         width: 18rem; /* 288px base width */
         min-width: 12rem; /* 192px minimum to prevent over-shrinking */
     }
 
     /* Allow title and description to wrap in lateral mode */
-    [data-section][data-lateral="true"] [data-section-header] h2 {
+    [data-form-card][data-lateral="true"] [data-form-card-header] h2 {
         @apply break-words; /* Allow long titles to wrap */
     }
 
-    [data-section][data-lateral="true"] [data-section-description] {
+    [data-form-card][data-lateral="true"] [data-form-card-description] {
         @apply break-words; /* Allow long descriptions to wrap */
     }
 
     /* Vertical divider for lateral mode */
-    [data-section][data-lateral="true"] [data-section-border] {
+    [data-form-card][data-lateral="true"] [data-form-card-border] {
         @apply h-auto self-stretch border-b-0 border-l border-border;
     }
 
     /* Content block in lateral mode (kept as a single column grid for clarity) */
-    [data-section][data-lateral="true"] [data-section-content] {
+    [data-form-card][data-lateral="true"] [data-form-card-content] {
         @apply flex-1 grid grid-cols-1 gap-4 p-6 mt-0; /* Reset mt-0 since lateral doesn't need top spacing */
     }
 
     /* Responsive: Stack vertically on smaller screens */
     @media (max-width: 768px) {
-        [data-section][data-lateral="true"] {
+        [data-form-card][data-lateral="true"] {
             @apply flex-col;
         }
 
-        [data-section][data-lateral="true"] [data-section-header] {
+        [data-form-card][data-lateral="true"] [data-form-card-header] {
             @apply w-full;
         }
 
-        [data-section][data-lateral="true"] [data-section-border] {
+        [data-form-card][data-lateral="true"] [data-form-card-border] {
             @apply border-l-0 border-b self-auto;
         }
     }

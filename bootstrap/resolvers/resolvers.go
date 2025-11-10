@@ -40,7 +40,7 @@ const (
 
 	// Layout
 	GridResolver         = "layout::resolver:grid"
-	SectionResolver      = "layout::resolver:section"
+	CardResolver         = "layout::resolver:card"
 	TabContainerResolver = "layout::resolver:tab-container"
 	TabResolver          = "layout::resolver:tab"
 

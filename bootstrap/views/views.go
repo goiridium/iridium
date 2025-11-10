@@ -74,7 +74,7 @@ const (
 
 	// Layout
 	Grid         = "layout::view:grid"
-	Section      = "layout::view:section"
+	Card         = "layout::view:card"
 	TabContainer = "layout::view:tab-container"
 	Tab          = "layout::view:tab"
 
