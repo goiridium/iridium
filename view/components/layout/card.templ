@@ -18,7 +18,7 @@ func NewCard(u layout.CardConcrete) *Card {
 
 templ (s *Card) Component() {
     {{
-        if s.InlineBool {
+        if s.InlineBool || s.AsideBool {
             s.StartCollapsedBool = false
         }
 
@@ -60,7 +60,7 @@ templ (s *Card) Component() {
                 }
             </header>
         }
-        if !s.AsideBool {
+        if !s.AsideBool && !s.InlineBool {
             <div
                 if s.CollapseMinPxInt == 0 {
                     :data-form-card-border="expanded"
