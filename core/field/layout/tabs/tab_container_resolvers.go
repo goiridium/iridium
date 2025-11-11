@@ -28,6 +28,7 @@ func RegisterTabsResolvers[T any]() {
 				BaseFormFieldLayoutConcrete: v.BaseFormFieldLayoutResolvable.Resolve(ctx),
 				TabsArr:                     concreteTabs,
 				DefaultTabStr:               v.DefaultTabStr.Get(ctx),
+				AsideBool:                   v.AsideBool.Get(ctx),
 			}, nil
 		},
 	)

@@ -13,36 +13,54 @@ func NewTabContainer(u tabs.TabContainerConcrete) *TabContainer {
 }
 
 templ (tc *TabContainer) Component() {
-        <div class="tabs"  x-data={"{ currentTab: '" + tc.GetDefaultTabKey() +"' }"} {tc.AttributesMap...}>
-            <nav role="tablist" aria-orientation="horizontal">
-                for _, tab := range tc.TabsArr {
-                    <button
-                        type="button"
-                        role="tab"
-                        {tab.AttributesMap...}
-                        @click={"currentTab = '" + tab.KeyStr +"'"}
-                        :aria-selected={"currentTab == '" + tab.KeyStr +"'"}
-                        disabled?={tab.DisabledBool}
-                        >
+        <div class="tabs"
+             data-orientation={ tc.GetOrientation() }
+             x-data={"{ currentTab: '" + tc.GetDefaultTabKey() +"' }"}
+             {tc.AttributesMap...}>
 
-                        if tab.PrefixIconObj != nil {
-                            @tab.PrefixIconObj.Component()
-                        }
-                        if tab.PrefixTextStr != "" {
-                            <span class="badge">{tab.PrefixTextStr}</span>
-                        }
-                        <span>{ tab.TitleStr }</span>
-                        if tab.PostfixTextStr != "" {
-                            <span class="badge">{tab.PostfixTextStr}</span>
-                        }
-                        if tab.PostfixIconObj != nil {
-                            @tab.PostfixIconObj.Component()
-                        }
-                    </button>
+            if tc.LabelStr != "" && tc.AsideBool {
+                <div class="tabs-header">
+                    <h3 class="tabs-title">{ tc.LabelStr }</h3>
+                </div>
+            }
+
+            <div class="tabs-nav-wrapper">
+                if tc.LabelStr != "" && !tc.AsideBool {
+                    <h3 class="tabs-title">{ tc.LabelStr }</h3>
                 }
-            </nav>
 
-            <div class="tabs-divider"></div>
+                <nav role="tablist" aria-orientation={ tc.GetAriaOrientation() }>
+                    for _, tab := range tc.TabsArr {
+                        <button
+                            type="button"
+                            role="tab"
+                            {tab.AttributesMap...}
+                            @click={"currentTab = '" + tab.KeyStr +"'"}
+                            :aria-selected={"currentTab == '" + tab.KeyStr +"'"}
+                            disabled?={tab.DisabledBool}
+                            >
+
+                            if tab.PrefixIconObj != nil {
+                                @tab.PrefixIconObj.Component()
+                            }
+                            if tab.PrefixTextStr != "" {
+                                <span class="badge">{tab.PrefixTextStr}</span>
+                            }
+                            <span>{ tab.TitleStr }</span>
+                            if tab.PostfixTextStr != "" {
+                                <span class="badge">{tab.PostfixTextStr}</span>
+                            }
+                            if tab.PostfixIconObj != nil {
+                                @tab.PostfixIconObj.Component()
+                            }
+                        </button>
+                    }
+                </nav>
+            </div>
+
+            if !tc.AsideBool {
+                <div class="tabs-divider"></div>
+            }
 
             <div class="card">
                 for _, tab := range tc.TabsArr {
@@ -54,4 +72,18 @@ templ (tc *TabContainer) Component() {
                 }
             </div>
         </div>
+}
+
+func (tc *TabContainer) GetAriaOrientation() string {
+    if tc.AsideBool {
+        return "vertical"
+    }
+    return "horizontal"
+}
+
+func (tc *TabContainer) GetOrientation() string {
+    if tc.AsideBool {
+        return "aside"
+    }
+    return "horizontal"
 }

@@ -13,6 +13,7 @@ type TabContainerConcrete struct {
 	*field.BaseFormFieldLayoutConcrete
 	TabsArr       []*TabConcrete
 	DefaultTabStr string
+	AsideBool     bool
 }
 
 func NewTabContainerConcrete() *TabContainerConcrete {

@@ -12,6 +12,7 @@ type TabContainerResolvable[T any] struct {
 	*field.BaseFormFieldLayoutResolvable[T]
 	TabsArr       util.Resolvable[*context.FieldContext[T], []*TabResolvable[T]]
 	DefaultTabStr util.Resolvable[*context.FieldContext[T], string]
+	AsideBool     util.Resolvable[*context.FieldContext[T], bool]
 }
 
 func NewTabContainerResolvable[T any](name string) *TabContainerResolvable[T] {
@@ -45,6 +46,16 @@ func (tcr *TabContainerResolvable[T]) DefaultTabFn(fn func(ctx *context.FieldCon
 	return tcr
 }
 
+func (tcr *TabContainerResolvable[T]) Aside() *TabContainerResolvable[T] {
+	util.SetFieldValue(&tcr.AsideBool, true)
+	return tcr
+}
+
+func (tcr *TabContainerResolvable[T]) AsideFn(value func(ctx *context.FieldContext[T]) bool) *TabContainerResolvable[T] {
+	util.SetFieldValue(&tcr.AsideBool, value)
+	return tcr
+}
+
 // Other
 
 // Resolve Converts injects the current field context to resolve the concrete tab container variant
@@ -60,5 +71,6 @@ func (tcr *TabContainerResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 	return &TabContainerResolvable[T]{
 		BaseFormFieldLayoutResolvable: tcr.BaseFormFieldLayoutResolvable.Copy(),
 		TabsArr:                       tcr.TabsArr,
+		AsideBool:                     tcr.AsideBool,
 	}
 }

@@ -1706,6 +1706,8 @@
     }
 
 }
+
+/* Tabs */
 /* Tabs */
 @layer components {
     /* Card spacing inside tabs */
@@ -1726,9 +1728,49 @@
             @apply md:flex-row md:items-start gap-4;
         }
 
+        /* Aside orientation - tabs attached to card */
+        &[data-orientation='aside'] {
+            @apply flex-row items-stretch gap-0;
+        }
+
+        /* Tabs header (for aside mode with title) */
+        .tabs-header {
+            @apply flex items-center px-6 py-4 bg-card border-b border-border;
+
+            .tabs[data-orientation='aside'] & {
+                @apply border-b-0 border-r rounded-tl-lg;
+            }
+        }
+
+        /* Tabs title */
+        .tabs-title {
+            @apply text-lg font-semibold text-foreground;
+
+            /* In horizontal mode (above tabs) */
+            .tabs-nav-wrapper & {
+                @apply mb-3;
+            }
+
+            /* In aside mode (next to tabs wrapper) */
+            .tabs-header & {
+                @apply mb-0;
+            }
+        }
+
+        /* Wrapper for title and nav in horizontal mode */
+        .tabs-nav-wrapper {
+            @apply flex flex-col;
+
+            .tabs[data-orientation='aside'] & {
+                @apply flex-col bg-card border border-r-0 rounded-l-lg;
+                width: 240px;
+                min-width: 240px;
+            }
+        }
+
         [role='tablist'] {
             @apply bg-muted text-muted-foreground inline-flex h-8 w-fit items-center justify-center rounded-lg border border-border/60;
-            padding: 2px; /* ensures inner room for selected tab highlight */
+            padding: 2px;
 
             .tabs[data-full='true'] & {
                 @apply w-full;
@@ -1736,6 +1778,36 @@
 
             .tabs[data-variant='underline'] & {
                 @apply bg-transparent p-0 border-0 rounded-none h-auto gap-1;
+            }
+
+            /* Aside orientation tablist styles */
+            .tabs[data-orientation='aside'] & {
+                @apply flex-col h-auto w-full bg-transparent border-0 rounded-none p-3 gap-1;
+
+                /* Enable scrolling if tabs overflow */
+                max-height: 600px;
+                overflow-y: auto;
+                overflow-x: hidden;
+
+                /* Custom scrollbar styling */
+                scrollbar-width: thin;
+                scrollbar-color: hsl(var(--muted-foreground) / 0.3) transparent;
+
+                &::-webkit-scrollbar {
+                    width: 6px;
+                }
+
+                &::-webkit-scrollbar-track {
+                    @apply bg-transparent;
+                }
+
+                &::-webkit-scrollbar-thumb {
+                    @apply bg-muted-foreground/30 rounded-full;
+                }
+
+                &::-webkit-scrollbar-thumb:hover {
+                    @apply bg-muted-foreground/50;
+                }
             }
 
             [role='tab'] {
@@ -1753,11 +1825,21 @@
                     @apply h-7 px-4 py-2 text-base;
                 }
 
+                /* Aside orientation tab styles */
+                .tabs[data-orientation='aside'] & {
+                    @apply w-full justify-start text-left;
+                }
+
                 &[aria-selected='true'] {
-                    /* remove outer border, use inset highlight so it stays inside the tablist */
                     @apply bg-background text-foreground shadow-xs;
                     border-color: transparent;
-                    box-shadow: inset 0 0 0 1px var(--color-input), var(--tw-shadow); /* keep existing shadow-xs */
+                    box-shadow: inset 0 0 0 1px var(--color-input), var(--tw-shadow);
+                }
+
+                /* Aside selected state */
+                .tabs[data-orientation='aside'] &[aria-selected='true'] {
+                    @apply bg-primary text-primary-foreground;
+                    box-shadow: none;
                 }
 
                 &:not([aria-selected='true']):hover {
@@ -1789,7 +1871,7 @@
         }
 
         .tabs-divider {
-            @apply border-border/70;
+            @apply border-b border-border/70;
         }
 
         [role='tabpanel'] {
@@ -1799,9 +1881,41 @@
         .tabs-content {
             @apply p-4;
         }
+
+        /* Content area in aside mode - attached to tabs */
+        &[data-orientation='aside'] > .card {
+            @apply flex-1 rounded-l-none;
+        }
+
+        /* Responsive: Stack on mobile */
+        @media (max-width: 768px) {
+            &[data-orientation='aside'] {
+                @apply flex-col;
+            }
+
+            &[data-orientation='aside'] .tabs-header {
+                @apply rounded-t-lg rounded-bl-none border-r-0 border-b;
+            }
+
+            &[data-orientation='aside'] .tabs-nav-wrapper {
+                @apply w-full rounded-l-lg rounded-tr-none border-r;
+            }
+
+            &[data-orientation='aside'] [role='tablist'] {
+                @apply flex-row overflow-x-auto overflow-y-hidden p-2;
+                max-height: none;
+            }
+
+            &[data-orientation='aside'] [role='tab'] {
+                @apply w-auto justify-center whitespace-nowrap;
+            }
+
+            &[data-orientation='aside'] > .card {
+                @apply rounded-t-none rounded-b-lg;
+            }
+        }
     }
 }
-
 /* Textarea */
 @layer components {
     .form textarea,
