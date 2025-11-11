@@ -58,7 +58,7 @@ func AppRoot(p *panel.PanelConcrete, content templ.Component) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" x-init=\"\n               loadPersisted();\n                  recomputeLayout();\n                  const onResize = () => recomputeLayout();\n                  window.addEventListener('resize', onResize, { passive: true });\n\n                  // Keep state sticky across htmx swaps\n                  document.body.addEventListener('htmx:beforeSwap', (e) => {\n                    // only content swaps; layout persists\n                    // ensure our state is saved before DOM mutations\n                    savePersisted();\n                  });\n                  document.body.addEventListener('htmx:afterSwap', (e) => {\n                    // re-apply derived classes if needed after new content is in\n                    recomputeLayout();\n                  });\n\n             \" x-effect=\"recomputeLayout()\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" x-init=\"\n               loadPersisted();\n                  recomputeLayout();\n                  const onResize = () => recomputeLayout();\n                  window.addEventListener('resize', onResize, { passive: true });\n\n                  // Keep state sticky across htmx swaps\n                  document.body.addEventListener('htmx:beforeSwap', (e) => {\n                    // only content swaps; layout persists\n                    // ensure our state is saved before DOM mutations\n                    savePersisted();\n                  });\n                  document.body.addEventListener('htmx:afterSwap', (e) => {\n                    // re-apply derived classes if needed after new content is in\n                    recomputeLayout();\n                  });\n\n             \" :class=\"{ 'page-loaded': loaded }\" x-effect=\"recomputeLayout()\" x-cloak>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -192,15 +192,15 @@ func Apline(p *panel.PanelConcrete) string {
 		        toggleNavOrientation() {
 		          const sidebar = document.querySelector('[data-sidebar]');
 		          const main = document.querySelector('[data-main]');
-                  if (sidebar) sidebar.setAttribute('data-switching', 'true');
-                  if (main) main.setAttribute('data-switching', 'true');
+                  if (sidebar) sidebar.setAttribute('data-no-transition', 'true');
+                  if (main) main.setAttribute('data-no-transition', 'true');
 
                   this.switchTo(this.sideBarInitSide === 'top' ? 'left' : 'top');
 
                   // Re-enable transitions after a brief delay
                   setTimeout(() => {
-                    if (sidebar) sidebar.removeAttribute('data-switching');
-                    if (main) main.removeAttribute('data-switching');
+                    if (sidebar) sidebar.removeAttribute('data-no-transition');
+                    if (main) main.removeAttribute('data-no-transition');
                   }, 50);
 		        },
 

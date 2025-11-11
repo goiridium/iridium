@@ -26,7 +26,9 @@ templ AppRoot(p *panel.PanelConcrete, content templ.Component) {
                   });
 
              "
+            :class="{ 'page-loaded': loaded }"
 			x-effect="recomputeLayout()"
+			x-cloak
 		>
 			@p.CreateNavBar().Component()
 			<main data-main>
@@ -115,15 +117,15 @@ func Apline(p *panel.PanelConcrete) string {
 		        toggleNavOrientation() {
 		          const sidebar = document.querySelector('[data-sidebar]');
 		          const main = document.querySelector('[data-main]');
-                  if (sidebar) sidebar.setAttribute('data-switching', 'true');
-                  if (main) main.setAttribute('data-switching', 'true');
+                  if (sidebar) sidebar.setAttribute('data-no-transition', 'true');
+                  if (main) main.setAttribute('data-no-transition', 'true');
 
                   this.switchTo(this.sideBarInitSide === 'top' ? 'left' : 'top');
 
                   // Re-enable transitions after a brief delay
                   setTimeout(() => {
-                    if (sidebar) sidebar.removeAttribute('data-switching');
-                    if (main) main.removeAttribute('data-switching');
+                    if (sidebar) sidebar.removeAttribute('data-no-transition');
+                    if (main) main.removeAttribute('data-no-transition');
                   }, 50);
 		        },
 
