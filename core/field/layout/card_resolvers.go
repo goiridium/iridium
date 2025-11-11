@@ -17,11 +17,13 @@ func RegisterCardResolvers[T any]() {
 				),
 				DescriptionStr:        v.DescriptionStr.Get(ctx),
 				LateralBool:           v.LateralBool.Get(ctx),
+				LateralWrappedBool:    v.LateralWrappedBool.Get(ctx),
 				CollapsableBool:       v.CollapsableBool.Get(ctx),
 				StartCollapsedBool:    v.StartCollapsedBool.Get(ctx),
 				CollapseDurationMsInt: v.CollapseDurationMsInt.Get(ctx),
 				CollapseMinPxInt:      v.CollapseMinPxInt.Get(ctx),
 				NoHeaderBool:          v.NoHeaderBool.Get(ctx),
+				HeaderPositionStr:     v.HeaderPositionStr.Get(ctx),
 			}, nil
 		},
 	)

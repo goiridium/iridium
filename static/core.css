@@ -1997,10 +1997,9 @@
     }
 
     [data-form-card] [data-form-card-description] {
-        @apply text-sm text-muted-foreground mt-1; /* Added mt-1 for better spacing */
+        @apply text-sm text-muted-foreground mt-1;
     }
 
-    /* Toggle button positioned in top right */
     [data-form-card-toggle] {
         @apply absolute top-4 right-4 p-1.5 rounded-md hover:bg-accent hover:text-accent-foreground transition-colors;
     }
@@ -2009,14 +2008,12 @@
         @apply flex items-center justify-center text-muted-foreground;
     }
 
-    /* Make header position relative for absolute positioning of toggle */
     [data-form-card] [data-form-card-header] {
-        @apply relative; /* Added for toggle positioning */
+        @apply relative;
     }
 
-    /* Add padding-right to header bar to prevent overlap with toggle button */
     [data-form-card] [data-form-card-header] [data-form-card-header-bar] h2 {
-        @apply pr-10; /* Space for the toggle button */
+        @apply pr-10;
     }
 
     [data-form-card-border='true'] {
@@ -2024,52 +2021,89 @@
     }
 
     [data-form-card] [data-form-card-content] {
-        @apply grid gap-x-6 gap-y-4 p-6 mt-2; /* Added mt-2 for more space between description and content */
+        @apply grid gap-x-6 gap-y-4 p-6 mt-2;
     }
 
-    /* --- LATERAL VARIANT STYLES --- */
+    /* --- LATERAL VARIANT STYLES (default: left) --- */
     [data-form-card][data-lateral="true"] {
-        @apply flex-row items-start p-0; /* Remove padding from root to handle it internally */
+        @apply flex-row items-start p-0;
     }
 
-    /* Header block in lateral mode */
     [data-form-card][data-lateral="true"] [data-form-card-header] {
-        @apply shrink p-6; /* Changed from shrink-0 to shrink to allow text wrapping */
-        width: 18rem; /* 288px base width */
-        min-width: 12rem; /* 192px minimum to prevent over-shrinking */
+        @apply shrink p-6;
+        width: 18rem;
+        min-width: 12rem;
     }
 
-    /* Allow title and description to wrap in lateral mode */
     [data-form-card][data-lateral="true"] [data-form-card-header] h2 {
-        @apply break-words; /* Allow long titles to wrap */
+        @apply break-words;
     }
 
     [data-form-card][data-lateral="true"] [data-form-card-description] {
-        @apply break-words; /* Allow long descriptions to wrap */
+        @apply break-words;
     }
 
-    /* Vertical divider for lateral mode */
     [data-form-card][data-lateral="true"] [data-form-card-border] {
         @apply h-auto self-stretch border-b-0 border-l border-border;
     }
 
-    /* Content block in lateral mode (kept as a single column grid for clarity) */
     [data-form-card][data-lateral="true"] [data-form-card-content] {
-        @apply flex-1 grid grid-cols-1 gap-4 p-6 mt-0; /* Reset mt-0 since lateral doesn't need top spacing */
+        @apply flex-1 grid grid-cols-1 gap-4 p-6 mt-0;
+    }
+
+    /* Lateral with header on right */
+    [data-form-card][data-lateral="true"][data-header-position="right"] {
+        @apply flex-row-reverse;
+    }
+
+    [data-form-card][data-lateral="true"][data-header-position="right"] [data-form-card-border] {
+        @apply border-l-0 border-r;
+    }
+
+    /* --- LATERAL WRAPPED VARIANT STYLES (default: left) --- */
+    [data-form-card][data-lateral-wrapped="true"] {
+        @apply bg-transparent border-0 shadow-none flex-row items-start gap-6 p-0;
+    }
+
+    /* Header stays outside the card, no background */
+    [data-form-card][data-lateral-wrapped="true"] [data-form-card-header] {
+        @apply shrink p-0 bg-transparent;
+        width: 18rem;
+        min-width: 12rem;
+    }
+
+    /* Content section gets the card styling */
+    [data-form-card][data-lateral-wrapped="true"] [data-form-card-content] {
+        @apply flex-1 bg-card text-card-foreground rounded-xl border shadow-sm p-6 mt-0;
+    }
+
+    /* Lateral wrapped with header on right */
+    [data-form-card][data-lateral-wrapped="true"][data-header-position="right"] {
+        @apply flex-row-reverse;
     }
 
     /* Responsive: Stack vertically on smaller screens */
     @media (max-width: 768px) {
-        [data-form-card][data-lateral="true"] {
+        [data-form-card][data-lateral="true"],
+        [data-form-card][data-lateral-wrapped="true"] {
             @apply flex-col;
         }
 
-        [data-form-card][data-lateral="true"] [data-form-card-header] {
+        [data-form-card][data-lateral="true"] [data-form-card-header],
+        [data-form-card][data-lateral-wrapped="true"] [data-form-card-header] {
             @apply w-full;
         }
 
         [data-form-card][data-lateral="true"] [data-form-card-border] {
-            @apply border-l-0 border-b self-auto;
+            @apply border-l-0 border-r-0 border-b self-auto;
+        }
+
+        [data-form-card][data-lateral-wrapped="true"] {
+            @apply gap-2;
+        }
+
+        [data-form-card][data-lateral-wrapped="true"] [data-form-card-header] {
+            @apply mb-0;
         }
     }
 }
