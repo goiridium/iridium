@@ -1732,6 +1732,8 @@
         &[data-orientation='aside'] {
             @apply flex-row items-stretch gap-0;
             align-items: stretch;
+            @apply flex-1;
+            @apply h-full;
         }
 
         /* Tabs title */
@@ -1752,6 +1754,7 @@
                 display: flex;
                 flex-direction: column;
                 overflow: hidden; /* Prevent any overflow from the wrapper */
+                @apply min-h-0;
             }
 
             /* Title in aside mode - fixed at top, not scrollable */
@@ -1763,26 +1766,33 @@
         }
 
         [role='tablist'] {
-            @apply bg-muted text-muted-foreground inline-flex h-8 w-fit items-center justify-center rounded-lg border border-border/60;
-            padding: 2px;
+                @apply bg-muted text-muted-foreground rounded-lg border border-border/60;
+                padding: 2px;
 
-            .tabs[data-full='true'] & {
-                @apply w-full;
-            }
 
-            .tabs[data-variant='underline'] & {
-                @apply bg-transparent p-0 border-0 rounded-none h-auto gap-1;
-            }
+                &:not(.tabs[data-orientation='aside'] &) {
+                    @apply inline-flex h-8 w-fit items-center justify-center;
+                }
 
-            /* Aside orientation tablist styles */
-            .tabs[data-orientation='aside'] & {
-                @apply flex-col w-full bg-transparent border-0 rounded-none p-3 gap-1;
-                /* This is the scrollable area only */
-                flex: 1 1 auto;
-                min-height: 0;
-                overflow-y: auto;
-                overflow-x: hidden;
+                .tabs[data-full='true'] & {
+                    @apply w-full;
+                }
 
+                .tabs[data-variant='underline'] & {
+                    @apply bg-transparent p-0 border-0 rounded-none h-auto gap-1;
+                }
+
+                .tabs[data-orientation='aside'] & {
+                    @apply flex-col w-full bg-transparent border-0 rounded-none p-3 gap-1;
+
+                    @apply flex w-full h-full;
+
+                    flex: 1 1 0;
+                    min-height: 0;
+                    overflow-y: auto;
+                    overflow-x: hidden;
+
+                }
                 &::-webkit-scrollbar {
                     width: 6px;
                 }
@@ -1798,7 +1808,7 @@
                 &::-webkit-scrollbar-thumb:hover {
                     @apply bg-muted-foreground/50;
                 }
-            }
+            
 
             [role='tab'] {
                 @apply text-foreground dark:text-muted-foreground inline-flex items-center justify-center gap-1.5
