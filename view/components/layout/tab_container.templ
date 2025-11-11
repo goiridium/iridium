@@ -18,14 +18,8 @@ templ (tc *TabContainer) Component() {
              x-data={"{ currentTab: '" + tc.GetDefaultTabKey() +"' }"}
              {tc.AttributesMap...}>
 
-            if tc.LabelStr != "" && tc.AsideBool {
-                <div class="tabs-header">
-                    <h3 class="tabs-title">{ tc.LabelStr }</h3>
-                </div>
-            }
-
             <div class="tabs-nav-wrapper">
-                if tc.LabelStr != "" && !tc.AsideBool {
+                if tc.LabelStr != "" {
                     <h3 class="tabs-title">{ tc.LabelStr }</h3>
                 }
 

@@ -179,7 +179,6 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 				).
 				SchemaColumnsFixed(2),
 			FormTabs("options").
-				Aside().
 				Tabs(
 					FormTab("status").
 						Title("Status").
@@ -200,6 +199,41 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 								),
 						),
 					FormTab("files").
+						PrefixText("24").
+						Schema(
+							FormFileUpload("related_files"),
+						),
+					FormTab("files2").
+						PrefixText("24").
+						Schema(
+							FormFileUpload("related_files"),
+						),
+					FormTab("files3").
+						PrefixText("24").
+						Schema(
+							FormFileUpload("related_files"),
+						),
+					FormTab("files4").
+						PrefixText("24").
+						Schema(
+							FormFileUpload("related_files"),
+						),
+					FormTab("files5").
+						PrefixText("24").
+						Schema(
+							FormFileUpload("related_files"),
+						),
+					FormTab("files6").
+						PrefixText("24").
+						Schema(
+							FormFileUpload("related_files"),
+						),
+					FormTab("files7").
+						PrefixText("24").
+						Schema(
+							FormFileUpload("related_files"),
+						),
+					FormTab("files8").
 						PrefixText("24").
 						Schema(
 							FormFileUpload("related_files"),
