@@ -3,7 +3,7 @@ package example
 import "github.com/iridiumgo/iridium/view/layout"
 import "github.com/iridiumgo/iridium/core/form"
 import "github.com/iridiumgo/iridium/core/context/ctxkeys"
-import "github.com/iridiumgo/iridium-icons/icon/icons"
+import "github.com/iridiumgo/iridium/config"
 
 
 type Login struct {
@@ -20,8 +20,8 @@ templ (cf *Login) Component() {
     @layout.Root() {
         <div data-login-container>
             <div data-login-brand>
-                @icons.Anvil.Component()
-                <span>Iridium</span>
+                @config.Config.AppIcon.Component()
+                <span>{config.Config.AppName}</span>
             </div>
 
             <div data-login-card>
