@@ -29,7 +29,7 @@ func ErrorPages(next http.Handler) http.Handler {
 
 			// Call the next handler
 			next.ServeHTTP(captured, r)
-			
+
 			// Handle different error status codes
 			switch captured.status {
 			case http.StatusNotFound:
@@ -135,12 +135,11 @@ func handleErrorPage(w http.ResponseWriter, r *http.Request, statusCode int, err
 			title = "Error"
 			desc = fmt.Sprintf("Something went wrong (error %d).", statusCode)
 		}
-
 		notification.Notify(
 			w,
 			notification.NewNotification(title).
-				Position(notification.TopRight).
 				Description(desc).
+				Position(notification.TopRight).
 				Type(notification.Danger),
 		)
 
