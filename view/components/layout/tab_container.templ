@@ -12,7 +12,6 @@ func NewTabContainer(u tabs.TabContainerConcrete) *TabContainer {
     }
 }
 
-// ... existing code ...
 templ (tc *TabContainer) Component() {
         <div class="tabs"  x-data={"{ currentTab: '" + tc.GetDefaultTabKey() +"' }"} {tc.AttributesMap...}>
             <nav role="tablist" aria-orientation="horizontal">
@@ -56,4 +55,3 @@ templ (tc *TabContainer) Component() {
             </div>
         </div>
 }
-// ... existing code ...

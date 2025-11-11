@@ -161,7 +161,7 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 				Schema(
 					FormDateTime("StartTime").Label("Start Time").ColumnSpanFixed(1),
 					FormDateTime("EndTime").Label("End Time").ColumnSpanFixed(1),
-					FormDateTime("aaa").Label("End Time").ColumnSpanFixed(1),
+					FormDateTime("aaa").Label("End Time").ColumnSpanFull(),
 					FormDateTime("aaa").Label("End Time").ColumnSpanFixed(1),
 					FormInput("Title").
 						Live().
