@@ -1,9 +1,11 @@
 import htmx from 'htmx.org';
+import 'htmx.org/dist/ext/alpine-morph.js';
 import Alpine from "alpinejs";
 import resize from '@alpinejs/resize'
 import anchor from '@alpinejs/anchor'
 import collapse from '@alpinejs/collapse'
 import focus from '@alpinejs/focus'
+import morph from '@alpinejs/morph'
 import ApexCharts from 'apexcharts';
 import flatpickr from "flatpickr";
 import "./utils"
@@ -21,4 +23,5 @@ Alpine.plugin(anchor)
 Alpine.plugin(resize)
 Alpine.plugin(collapse)
 Alpine.plugin(focus)
+Alpine.plugin(morph)
 Alpine.start();

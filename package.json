@@ -29,6 +29,7 @@
     "@alpinejs/anchor": "^3.15.0",
     "@alpinejs/collapse": "^3.15.0",
     "@alpinejs/focus": "^3.15.0",
+    "@alpinejs/morph": "^3.15.1",
     "@alpinejs/resize": "^3.15.0",
     "alpinejs": "^3.14.9",
     "apexcharts": "^5.3.4",
