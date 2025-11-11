@@ -9,6 +9,7 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 import "github.com/iridiumgo/iridium/view/blocks"
+import "github.com/iridiumgo/iridium-icons/icon/icons"
 
 type IViewMenu interface {
 	GetTitle() string
@@ -150,7 +151,15 @@ func (m *Menu) UserMenuComponent() templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<button class=\"menu-button\"><img src=\"../../../static/assets/img/profile.png\" class=\"menu-button-avatar\"> <span class=\"menu-button-text\"><span class=\"menu-button-username\">User</span> <span class=\"menu-button-handle\">user 2</span></span> <svg class=\"menu-button-caret\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 24 24\" stroke-width=\"1.5\" stroke=\"currentColor\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M8.25 15L12 18.75 15.75 15m-7.5-6L12 5.25 15.75 9\"></path></svg></button>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<button class=\"menu-button\"><img src=\"../../../static/assets/img/profile.png\" class=\"menu-button-avatar\"> <span class=\"menu-button-text\"><span class=\"menu-button-username\">User</span> <span class=\"menu-button-handle\">user 2</span></span><div class=\"menu-button-icon\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = icons.EllipsisVertical.Component().Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "</div></button>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
