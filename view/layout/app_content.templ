@@ -8,8 +8,7 @@ templ AppRoot(p *panel.PanelConcrete, content templ.Component) {
 	@Root() {
 		<div
 			x-data={ Apline(p) }
-			x-init="
-               loadPersisted();
+			x-init="loadPersisted();
                   recomputeLayout();
                   const onResize = () => recomputeLayout();
                   window.addEventListener('resize', onResize, { passive: true });
@@ -27,7 +26,6 @@ templ AppRoot(p *panel.PanelConcrete, content templ.Component) {
 
              "
             :class="{ 'page-loaded': loaded }"
-			x-effect="recomputeLayout()"
 			x-cloak
 		>
 			@p.CreateNavBar().Component()
