@@ -1708,7 +1708,6 @@
 }
 
 /* Tabs */
-/* Tabs */
 @layer components {
     /* Card spacing inside tabs */
     .tabs > .card {
@@ -1733,38 +1732,27 @@
             @apply flex-row items-stretch gap-0;
         }
 
-        /* Tabs header (for aside mode with title) */
-        .tabs-header {
-            @apply flex items-center px-6 py-4 bg-card border-b border-border;
-
-            .tabs[data-orientation='aside'] & {
-                @apply border-b-0 border-r rounded-tl-lg;
-            }
-        }
-
         /* Tabs title */
         .tabs-title {
             @apply text-lg font-semibold text-foreground;
-
-            /* In horizontal mode (above tabs) */
-            .tabs-nav-wrapper & {
-                @apply mb-3;
-            }
-
-            /* In aside mode (next to tabs wrapper) */
-            .tabs-header & {
-                @apply mb-0;
-            }
         }
 
-        /* Wrapper for title and nav in horizontal mode */
+        /* Wrapper for title and nav */
         .tabs-nav-wrapper {
-            @apply flex flex-col;
+            @apply flex items-center gap-4;
 
+            /* In aside mode: vertical layout with title above tabs */
             .tabs[data-orientation='aside'] & {
-                @apply flex-col bg-card border border-r-0 rounded-l-lg;
+                @apply flex-col items-stretch gap-0 bg-card border border-r-0 rounded-l-lg;
                 width: 240px;
                 min-width: 240px;
+                max-height: 100%; /* Constrain by parent */
+                overflow: hidden; /* Hide overflow, scrolling handled by tablist */
+            }
+
+            /* Title in aside mode */
+            .tabs[data-orientation='aside'] & .tabs-title {
+                @apply px-4 pt-4 pb-3 border-b border-border shrink-0;
             }
         }
 
@@ -1783,9 +1771,9 @@
             /* Aside orientation tablist styles */
             .tabs[data-orientation='aside'] & {
                 @apply flex-col h-auto w-full bg-transparent border-0 rounded-none p-3 gap-1;
+                @apply flex-1 min-h-0; /* Allow it to shrink and enable scrolling */
 
                 /* Enable scrolling if tabs overflow */
-                max-height: 600px;
                 overflow-y: auto;
                 overflow-x: hidden;
 
@@ -1885,6 +1873,7 @@
         /* Content area in aside mode - attached to tabs */
         &[data-orientation='aside'] > .card {
             @apply flex-1 rounded-l-none;
+            min-height: 0; /* Allow it to be constrained by parent */
         }
 
         /* Responsive: Stack on mobile */
@@ -1893,17 +1882,19 @@
                 @apply flex-col;
             }
 
-            &[data-orientation='aside'] .tabs-header {
-                @apply rounded-t-lg rounded-bl-none border-r-0 border-b;
+            &[data-orientation='aside'] .tabs-nav-wrapper {
+                @apply w-full flex-row items-center rounded-t-lg rounded-bl-none border-r border-b-0;
+                max-height: none;
             }
 
-            &[data-orientation='aside'] .tabs-nav-wrapper {
-                @apply w-full rounded-l-lg rounded-tr-none border-r;
+            &[data-orientation='aside'] .tabs-nav-wrapper .tabs-title {
+                @apply px-4 py-0 border-b-0 border-r;
             }
 
             &[data-orientation='aside'] [role='tablist'] {
                 @apply flex-row overflow-x-auto overflow-y-hidden p-2;
-                max-height: none;
+                flex: 1;
+                min-h: auto;
             }
 
             &[data-orientation='aside'] [role='tab'] {
@@ -1916,6 +1907,7 @@
         }
     }
 }
+
 /* Textarea */
 @layer components {
     .form textarea,
