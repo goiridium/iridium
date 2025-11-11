@@ -40,7 +40,7 @@ templ AppRoot(p *panel.PanelConcrete, content templ.Component) {
 					    }
 					}
 				</template>
-				<div id="content" data-content>
+				<div id="content" hx-target="this" data-content>
                     @content
 				</div>
 			</main>
