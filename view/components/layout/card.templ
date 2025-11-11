@@ -7,13 +7,13 @@ import "github.com/iridiumgo/iridium-icons/icon/icons"
 
 
 type Card struct {
-	layout.CardConcrete
+    layout.CardConcrete
 }
 
 func NewCard(u layout.CardConcrete) *Card {
-	return &Card{
-		CardConcrete: u,
-	}
+    return &Card{
+       CardConcrete: u,
+    }
 }
 
 templ (s *Card) Component() {
@@ -24,9 +24,13 @@ templ (s *Card) Component() {
 
     }}
 
-	<div data-form-card data-lateral={ s.LateralBool } x-data={fmt.Sprintf("{expanded: %v}", !s.StartCollapsedBool)}>
-	    if !s.NoHeaderBool {
-	        <header data-form-card-header>
+    <div data-form-card
+        data-lateral={ s.LateralBool }
+        data-lateral-wrapped={ s.LateralWrappedBool }
+        data-header-position={ s.HeaderPositionStr }
+        x-data={fmt.Sprintf("{expanded: %v}", !s.StartCollapsedBool)}>
+        if !s.NoHeaderBool {
+            <header data-form-card-header>
                 <div data-form-card-header-bar>
                     <h2>
                         { s.LabelStr }
@@ -37,7 +41,7 @@ templ (s *Card) Component() {
                         { s.DescriptionStr }
                     </p>
                 }
-                if s.CollapsableBool && !s.LateralBool {
+                if s.CollapsableBool && !s.LateralBool && !s.LateralWrappedBool {
                     <button
                         type="button"
                         data-form-card-toggle
@@ -55,30 +59,32 @@ templ (s *Card) Component() {
                     </button>
                 }
             </header>
-	    }
-        <div
-            if s.CollapseMinPxInt == 0 {
-                :data-form-card-border="expanded"
+        }
+        if !s.LateralWrappedBool {
+            <div
+                if s.CollapseMinPxInt == 0 {
+                    :data-form-card-border="expanded"
 
-            }else {
-                data-form-card-border="true"
-            }
-        ></div>
-		<section
-		    data-form-card-content
+                }else {
+                    data-form-card-border="true"
+                }
+            ></div>
+        }
+       <section
+           data-form-card-content
             class={ fmt.Sprintf("%s", util.BuildGridColsClass(s.GridColumnMap)) }
             x-show="expanded"
            { s.GetXCollapseAttr() }
-	    >
-			for _, field := range s.GetSchema() {
-			    <div
+        >
+          for _, field := range s.GetSchema() {
+              <div
                   class={ util.BuildColumnSpanAttrs(field.GetColumnSpan()) }
                 >
-				    @field.Component()
+                 @field.Component()
                 </div>
-			}
-		</section>
-	</div>
+          }
+       </section>
+    </div>
 }
 
 func (s *Card) GetXCollapseAttr() string {

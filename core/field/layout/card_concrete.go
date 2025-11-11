@@ -15,11 +15,13 @@ type CardConcrete struct {
 	*field.BaseFormFieldLayoutConcrete
 	DescriptionStr        string
 	LateralBool           bool
+	LateralWrappedBool    bool
 	CollapsableBool       bool
 	StartCollapsedBool    bool
 	CollapseDurationMsInt int
 	CollapseMinPxInt      int
 	NoHeaderBool          bool
+	HeaderPositionStr     string
 }
 
 func NewSectionConcrete(name string) *CardConcrete {

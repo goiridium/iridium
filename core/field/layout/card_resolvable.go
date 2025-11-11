@@ -13,11 +13,13 @@ type CardResolvable[T any] struct {
 	*field.BaseFormFieldLayoutResolvable[T]
 	DescriptionStr        util.Resolvable[*context.FieldContext[T], string]
 	LateralBool           util.Resolvable[*context.FieldContext[T], bool]
+	LateralWrappedBool    util.Resolvable[*context.FieldContext[T], bool]
 	CollapsableBool       util.Resolvable[*context.FieldContext[T], bool]
 	StartCollapsedBool    util.Resolvable[*context.FieldContext[T], bool]
 	CollapseDurationMsInt util.Resolvable[*context.FieldContext[T], int]
 	CollapseMinPxInt      util.Resolvable[*context.FieldContext[T], int]
 	NoHeaderBool          util.Resolvable[*context.FieldContext[T], bool]
+	HeaderPositionStr     util.Resolvable[*context.FieldContext[T], string]
 }
 
 func NewCardResolvable[T any](name string) *CardResolvable[T] {
@@ -33,11 +35,13 @@ func (rg *CardResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 		BaseFormFieldLayoutResolvable: rg.BaseFormFieldLayoutResolvable.Copy(),
 		DescriptionStr:                rg.DescriptionStr,
 		LateralBool:                   rg.LateralBool,
+		LateralWrappedBool:            rg.LateralWrappedBool,
 		CollapsableBool:               rg.CollapsableBool,
 		StartCollapsedBool:            rg.StartCollapsedBool,
 		CollapseDurationMsInt:         rg.CollapseDurationMsInt,
 		CollapseMinPxInt:              rg.CollapseMinPxInt,
 		NoHeaderBool:                  rg.NoHeaderBool,
+		HeaderPositionStr:             rg.HeaderPositionStr,
 	}
 }
 
@@ -74,6 +78,33 @@ func (rg *CardResolvable[T]) Lateral() *CardResolvable[T] {
 
 func (rg *CardResolvable[T]) LateralFn(value func(ctx *context.FieldContext[T]) bool) *CardResolvable[T] {
 	util.SetFieldValue(&rg.LateralBool, value)
+	return rg
+}
+
+func (rg *CardResolvable[T]) LateralWrapped() *CardResolvable[T] {
+	util.SetFieldValue(&rg.LateralWrappedBool, true)
+	return rg
+}
+
+func (rg *CardResolvable[T]) LateralWrappedFn(value func(ctx *context.FieldContext[T]) bool) *CardResolvable[T] {
+	util.SetFieldValue(&rg.LateralWrappedBool, value)
+	return rg
+}
+
+func (rg *CardResolvable[T]) RightHeader() *CardResolvable[T] {
+	util.SetFieldValue(&rg.HeaderPositionStr, "right")
+	return rg
+}
+
+func (rg *CardResolvable[T]) LeftHeader() *CardResolvable[T] {
+	util.SetFieldValue(&rg.HeaderPositionStr, "left")
+	return rg
+}
+
+// HeaderPositionFn allows for dynamically changing any of the lateral varients' header position. Should provide either
+// `left` or `right` as an option.
+func (rg *CardResolvable[T]) HeaderPositionFn(value func(ctx *context.FieldContext[T]) string) *CardResolvable[T] {
+	util.SetFieldValue(&rg.HeaderPositionStr, value)
 	return rg
 }
 
