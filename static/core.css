@@ -1069,12 +1069,12 @@
         transition: none; /* default no transition on page load */
     }
 
-    .page-loaded[data-main] {
+    .page-loaded [data-main] {
         @apply transition-[margin] ease-in-out duration-300;
     }
 
-    .page-loaded[data-sidebar][data-side="left"] + [data-main],
-    .page-loaded[data-sidebar][data-side="right"] + [data-main] {
+    .page-loaded [data-sidebar][data-side="left"] + [data-main],
+    .page-loaded [data-sidebar][data-side="right"] + [data-main] {
         @apply transition-[margin] ease-in-out duration-300;
     }
 
