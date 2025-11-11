@@ -12,8 +12,8 @@ import (
 type CardResolvable[T any] struct {
 	*field.BaseFormFieldLayoutResolvable[T]
 	DescriptionStr        util.Resolvable[*context.FieldContext[T], string]
-	LateralBool           util.Resolvable[*context.FieldContext[T], bool]
-	LateralWrappedBool    util.Resolvable[*context.FieldContext[T], bool]
+	InlineBool            util.Resolvable[*context.FieldContext[T], bool]
+	AsideBool             util.Resolvable[*context.FieldContext[T], bool]
 	CollapsableBool       util.Resolvable[*context.FieldContext[T], bool]
 	StartCollapsedBool    util.Resolvable[*context.FieldContext[T], bool]
 	CollapseDurationMsInt util.Resolvable[*context.FieldContext[T], int]
@@ -34,8 +34,8 @@ func (rg *CardResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 	return &CardResolvable[T]{
 		BaseFormFieldLayoutResolvable: rg.BaseFormFieldLayoutResolvable.Copy(),
 		DescriptionStr:                rg.DescriptionStr,
-		LateralBool:                   rg.LateralBool,
-		LateralWrappedBool:            rg.LateralWrappedBool,
+		InlineBool:                    rg.InlineBool,
+		AsideBool:                     rg.AsideBool,
 		CollapsableBool:               rg.CollapsableBool,
 		StartCollapsedBool:            rg.StartCollapsedBool,
 		CollapseDurationMsInt:         rg.CollapseDurationMsInt,
@@ -71,23 +71,23 @@ func (rg *CardResolvable[T]) DescriptionFn(value func(ctx *context.FieldContext[
 	return rg
 }
 
-func (rg *CardResolvable[T]) Lateral() *CardResolvable[T] {
-	util.SetFieldValue(&rg.LateralBool, true)
+func (rg *CardResolvable[T]) Inline() *CardResolvable[T] {
+	util.SetFieldValue(&rg.InlineBool, true)
 	return rg
 }
 
-func (rg *CardResolvable[T]) LateralFn(value func(ctx *context.FieldContext[T]) bool) *CardResolvable[T] {
-	util.SetFieldValue(&rg.LateralBool, value)
+func (rg *CardResolvable[T]) InlineFn(value func(ctx *context.FieldContext[T]) bool) *CardResolvable[T] {
+	util.SetFieldValue(&rg.InlineBool, value)
 	return rg
 }
 
-func (rg *CardResolvable[T]) LateralWrapped() *CardResolvable[T] {
-	util.SetFieldValue(&rg.LateralWrappedBool, true)
+func (rg *CardResolvable[T]) Aside() *CardResolvable[T] {
+	util.SetFieldValue(&rg.AsideBool, true)
 	return rg
 }
 
-func (rg *CardResolvable[T]) LateralWrappedFn(value func(ctx *context.FieldContext[T]) bool) *CardResolvable[T] {
-	util.SetFieldValue(&rg.LateralWrappedBool, value)
+func (rg *CardResolvable[T]) AsideFn(value func(ctx *context.FieldContext[T]) bool) *CardResolvable[T] {
+	util.SetFieldValue(&rg.AsideBool, value)
 	return rg
 }
 

@@ -153,7 +153,8 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 			FormCard("dates").
 				Collapsable().
 				StartCollapsed().
-				Lateral().
+				Aside().
+				RightHeader().
 				RightHeader().
 				CollapseDurationMs(2000).
 				CollapseMinPx(100).

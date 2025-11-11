@@ -18,15 +18,15 @@ func NewCard(u layout.CardConcrete) *Card {
 
 templ (s *Card) Component() {
     {{
-        if s.LateralBool {
+        if s.InlineBool {
             s.StartCollapsedBool = false
         }
 
     }}
 
     <div data-form-card
-        data-lateral={ s.LateralBool }
-        data-lateral-wrapped={ s.LateralWrappedBool }
+        data-inline={ s.InlineBool }
+        data-aside={ s.AsideBool }
         data-header-position={ s.HeaderPositionStr }
         x-data={fmt.Sprintf("{expanded: %v}", !s.StartCollapsedBool)}>
         if !s.NoHeaderBool {
@@ -41,7 +41,7 @@ templ (s *Card) Component() {
                         { s.DescriptionStr }
                     </p>
                 }
-                if s.CollapsableBool && !s.LateralBool && !s.LateralWrappedBool {
+                if s.CollapsableBool && !s.InlineBool && !s.AsideBool {
                     <button
                         type="button"
                         data-form-card-toggle
@@ -60,7 +60,7 @@ templ (s *Card) Component() {
                 }
             </header>
         }
-        if !s.LateralWrappedBool {
+        if !s.AsideBool {
             <div
                 if s.CollapseMinPxInt == 0 {
                     :data-form-card-border="expanded"
