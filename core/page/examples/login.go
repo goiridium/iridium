@@ -71,11 +71,13 @@ func GetForm[T any]() *form.FormDefinition[T] {
 			components.NewInputResolvable[T]("email").
 				Live().
 				Email().
+				PrefixIcon(icons.Mail).
 				ModeEmail().
 				Rules(rules.Required[T](), rules.Email[T]()).
 				Label("Email"),
 			components.NewInputResolvable[T]("password").
 				Password().
+				PrefixIcon(icons.Key).
 				Rules(rules.Required[T](), rules.AlphaNumeric[T]()).
 				Label("Password"),
 		).
