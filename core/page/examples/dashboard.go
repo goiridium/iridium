@@ -34,6 +34,7 @@ func NewDashboard() *panel.CustomPanelPage {
 
 	return panel.NewCustomPanelPage("Dashboard", "/{$}").
 		Title("Dashboard").
+		NavigationOrder(0).
 		Description("This is the dashboard").
 		NavigationGroup("Dashboard").
 		NavigationIcon(icons.Anchor).

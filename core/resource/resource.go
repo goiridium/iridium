@@ -16,7 +16,7 @@ import (
 )
 
 type BaseResource[T any] struct {
-	page.Navigable
+	*page.Navigable
 	*traits.Actionable
 	name  string
 	slug  string
@@ -33,12 +33,9 @@ func NewResource[T any](name string) *BaseResource[T] {
 	slug := "/" + strings.ToLower(strings.ReplaceAll(name, " ", "-"))
 
 	return &BaseResource[T]{
-		name: name,
-		slug: slug,
-		Navigable: page.Navigable{
-			NavName: name,
-			NavSlug: slug,
-		},
+		name:       name,
+		slug:       slug,
+		Navigable:  page.NewNavigable(name, slug),
 		pages:      make([]page2.IPanelPage, 0),
 		Actionable: traits.NewActionable(),
 	}

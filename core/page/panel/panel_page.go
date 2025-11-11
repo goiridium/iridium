@@ -30,10 +30,7 @@ type PanelPageResolvable[PageContext iridiumContext.CustomContext] struct {
 
 func NewPanelPage[PageContext iridiumContext.CustomContext](name string, slug string) *PanelPageResolvable[PageContext] {
 	return &PanelPageResolvable[PageContext]{
-		Navigable: &page.Navigable{
-			NavSlug: slug,
-			NavName: name,
-		},
+		Navigable:       page.NewNavigable(name, slug),
 		Carrier:         traits.NewActionable(),
 		ContentSizeEnum: util.Resolvable[PageContext, enum.PageSize]{IsStatic: true, StaticValue: config.Config.DefaultScreenSize},
 	}
