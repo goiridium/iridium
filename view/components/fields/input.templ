@@ -71,7 +71,6 @@ templ inputField(i *Input) {
 		// ResolvedInput field with dynamic padding based on icons
 		<input
             x-bind:type={ "show ? 'text' : '"+i.TypeStr+"'" }
-			type={ i.TypeStr }
 			inputmode={ i.ModeStr }
 			name={ i.FormPathNameStr }
 			id={ i.IDStr }
