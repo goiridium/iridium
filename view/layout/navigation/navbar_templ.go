@@ -11,8 +11,6 @@ import templruntime "github.com/a-h/templ/runtime"
 import "github.com/iridiumgo/iridium/bootstrap"
 import "github.com/iridiumgo/iridium/bootstrap/views"
 
-//import "github.com/iridiumgo/iridium/view/layout"
-
 import coreNav "github.com/iridiumgo/iridium/core/layout/navigation"
 
 func NavBar(nav *coreNav.NavBar) templ.Component {
@@ -36,7 +34,7 @@ func NavBar(nav *coreNav.NavBar) templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<aside id=\"sidebar\" class=\"z-55\" data-sidebar :data-side=\"sidebarSide\" :data-sidebar-state=\"sidebarState\" aria-hidden=\"false\" :aria-hidden=\"sidebarState === 'hidden' ? 'true' : 'false'\" @keydown.window.escape=\"if (sidebarState == 'hidden' || sidebarState == 'mini'){ sidebarState = 'full'} else { sidebarState = ($store.pageDim.isMobile() ? 'hidden' : 'mini')}\" @click.self=\"if ($store.pageDim.isMobile()) { sidebarState = 'hidden' }\"><nav aria-label=\"Sidebar navigation\" x-data=\"{\n        currentPath: window.location.pathname,\n        openFlyout: null,\n        closeTimer: null,\n      }\" x-init=\"\n        if (!Alpine.store('nav')) { Alpine.store('nav', { path: window.location.pathname }) }\n        else { Alpine.store('nav').path = window.location.pathname }\n        const updatePath = () => { Alpine.store('nav').path = window.location.pathname }\n        window.addEventListener('popstate', updatePath)\n        document.body.addEventListener('htmx:afterRequest', updatePath)\n      \">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<aside id=\"sidebar\" class=\"z-55\" data-sidebar :data-side=\"sidebarSide\" :data-sidebar-state=\"sidebarState\" aria-hidden=\"false\" :aria-hidden=\"sidebarState === 'hidden' ? 'true' : 'false'\" @keydown.window.escape=\"toggleDesktopLeftSize()\" @click.self=\"if ($store.pageDim.isMobile()) { sidebarState = 'hidden' }\"><nav aria-label=\"Sidebar navigation\" x-data=\"{\n        currentPath: window.location.pathname,\n        openFlyout: null,\n        closeTimer: null,\n      }\" x-init=\"\n        if (!Alpine.store('nav')) { Alpine.store('nav', { path: window.location.pathname }) }\n        else { Alpine.store('nav').path = window.location.pathname }\n        const updatePath = () => { Alpine.store('nav').path = window.location.pathname }\n        window.addEventListener('popstate', updatePath)\n        document.body.addEventListener('htmx:afterRequest', updatePath)\n      \">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -61,7 +59,7 @@ func NavBar(nav *coreNav.NavBar) templ.Component {
 				var templ_7745c5c3_Var2 string
 				templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(pair.Key)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/layout/navigation/navbar.templ`, Line: 43, Col: 82}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/layout/navigation/navbar.templ`, Line: 42, Col: 82}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 				if templ_7745c5c3_Err != nil {
