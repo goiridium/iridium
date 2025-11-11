@@ -1708,7 +1708,6 @@
 }
 
 /* Tabs */
-/* Tabs */
 @layer components {
     /* Card spacing inside tabs */
     .tabs > .card {
@@ -1738,7 +1737,7 @@
 
         /* Tabs title */
         .tabs-title {
-            @apply text-lg font-semibold text-foreground;
+            @apply text-foreground;
         }
 
         /* Wrapper for title and nav */
@@ -1808,7 +1807,7 @@
                 &::-webkit-scrollbar-thumb:hover {
                     @apply bg-muted-foreground/50;
                 }
-            
+
 
             [role='tab'] {
                 @apply text-foreground dark:text-muted-foreground inline-flex items-center justify-center gap-1.5
@@ -1891,33 +1890,33 @@
 
         /* Responsive: Stack on mobile */
         @media (max-width: 768px) {
-            &[data-orientation='aside'] {
-                @apply flex-col;
-            }
+            /*&[data-orientation='aside'] {*/
+            /*    @apply flex-col;*/
+            /*}*/
 
-            &[data-orientation='aside'] .tabs-nav-wrapper {
-                @apply w-full flex-row items-center rounded-t-lg rounded-bl-none border-r border-b-0;
-                max-height: none;
-                overflow: visible;
-            }
+            /*&[data-orientation='aside'] .tabs-nav-wrapper {*/
+            /*    @apply w-full flex-row items-center rounded-t-lg rounded-bl-none border-r border-b-0;*/
+            /*    max-height: none;*/
+            /*    overflow: visible;*/
+            /*}*/
 
-            &[data-orientation='aside'] .tabs-nav-wrapper .tabs-title {
-                @apply px-4 py-0 border-b-0 border-r;
-            }
+            /*&[data-orientation='aside'] .tabs-nav-wrapper .tabs-title {*/
+            /*    @apply px-4 py-0 border-b-0 border-r;*/
+            /*}*/
 
-            &[data-orientation='aside'] [role='tablist'] {
-                @apply flex-row overflow-x-auto overflow-y-hidden p-2;
-                flex: 1;
-                min-h: auto;
-            }
+            /*&[data-orientation='aside'] [role='tablist'] {*/
+            /*    @apply flex-row overflow-x-auto overflow-y-hidden p-2;*/
+            /*    flex: 1;*/
+            /*    min-h: auto;*/
+            /*}*/
 
-            &[data-orientation='aside'] [role='tab'] {
-                @apply w-auto justify-center whitespace-nowrap;
-            }
+            /*&[data-orientation='aside'] [role='tab'] {*/
+            /*    @apply w-auto justify-center whitespace-nowrap;*/
+            /*}*/
 
-            &[data-orientation='aside'] > .card {
-                @apply rounded-t-none rounded-b-lg;
-            }
+            /*&[data-orientation='aside'] > .card {*/
+            /*    @apply rounded-t-none rounded-b-lg;*/
+            /*}*/
         }
     }
 }
