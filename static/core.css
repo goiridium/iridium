@@ -232,7 +232,7 @@
     }
 
     [data-login-brand] span {
-        @apply text-1xl font-semibold;
+        @apply text-xl font-semibold;
     }
 
     [data-login-card] {
