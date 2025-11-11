@@ -1152,10 +1152,39 @@
     [data-sidebar][data-sidebar-state="mini"] [data-sidebar-sublist] {
         @apply hidden;
     }
+    /* User Menu */
+    /* Footer menu button overrides */
+    footer .menu-button {
+        @apply bg-transparent border-0 shadow-none;
+        padding: 0.5rem;
+    }
+    footer .menu-button:is(.dark *) {
+        @apply bg-transparent border shadow-none;
+        padding: 0.5rem;
+    }
+    
+    [data-sidebar][data-side="top"] footer .menu-button ,
+    [data-sidebar][data-sidebar-state="mini"] footer .menu-button {
+        @apply border-0 shadow-none;
+    }
 
-    [data-sidebar][data-sidebar-state="mini"] [data-sidebar-footer] button svg {
+    footer .menu-button-avatar {
+        @apply w-8 h-8 rounded-full object-cover;
+    }
+
+    footer .menu-button-text {
+        display: inline-flex;
+    }
+
+    [data-sidebar][data-sidebar-state="mini"] footer .menu-button-text,
+    [data-sidebar][data-sidebar-state="mini"] footer .menu-button svg,
+    [data-sidebar][data-side="top"] footer .menu-button svg,
+    [data-sidebar][data-side="top"] footer .menu-button-text {
         @apply hidden;
     }
+
+
+
 
     /* ====================
        SIDEBAR STATES - HIDDEN
