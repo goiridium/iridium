@@ -1162,7 +1162,7 @@
         @apply bg-transparent border shadow-none;
         padding: 0.5rem;
     }
-    
+
     [data-sidebar][data-side="top"] footer .menu-button ,
     [data-sidebar][data-sidebar-state="mini"] footer .menu-button {
         @apply border-0 shadow-none;
@@ -1667,8 +1667,8 @@
         @apply text-xs font-light text-muted-foreground;
     }
 
-    .menu-button-caret {
-        @apply ml-auto w-5 h-5 pointer-events-none;
+    .menu-button-icon {
+        @apply ml-auto  pointer-events-none;
     }
 
     .menu-popover {
