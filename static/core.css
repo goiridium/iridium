@@ -1485,6 +1485,105 @@
     }
 }
 
+/* Notifications */
+/* Notifications */
+@layer components {
+    /* Container */
+    .toast-container {
+        @apply fixed block w-full z-[99] sm:max-w-xs;
+
+        /* Position variants */
+        &[data-toast-position="top-right"] {
+            @apply right-0 top-0 sm:mt-6 sm:mr-6;
+        }
+        &[data-toast-position="top-left"] {
+            @apply left-0 top-0 sm:mt-6 sm:ml-6;
+        }
+        &[data-toast-position="top-center"] {
+            @apply left-1/2 -translate-x-1/2 top-0 sm:mt-6;
+        }
+        &[data-toast-position="bottom-right"] {
+            @apply right-0 bottom-0 sm:mr-6 sm:mb-6;
+        }
+        &[data-toast-position="bottom-left"] {
+            @apply left-0 bottom-0 sm:ml-6 sm:mb-6;
+        }
+        &[data-toast-position="bottom-center"] {
+            @apply left-1/2 -translate-x-1/2 bottom-0 sm:mb-6;
+        }
+
+        .toast-item {
+            /* Keep absolute positioning, Alpine manages its top/bottom/transform/scale */
+            @apply absolute w-full duration-300 ease-out select-none sm:max-w-xs;
+        }
+
+        /* Toast content */
+        .toast-content {
+            @apply relative flex flex-col items-start shadow-[0_5px_15px_-3px_rgb(0_0_0_/_0.08)] w-full transition-all duration-300 ease-out border sm:rounded-md sm:max-w-xs;
+            @apply bg-card text-card-foreground;
+        }
+
+        /* Padding Variants using data attribute */
+        .toast-content[data-toast-padding="padded"] {
+            @apply p-3;
+        }
+
+        .toast-content[data-toast-padding="no-padding"] {
+            @apply p-0;
+        }
+
+        .toast-body {
+            @apply relative;
+        }
+
+        .toast-header {
+            @apply flex items-center;
+        }
+
+        /* Type Variants */
+        .toast-content[data-toast-type="success"] {
+            @apply bg-green-400;
+        }
+        .toast-content[data-toast-type="error"], .toast-content[data-toast-type="danger"] {
+            @apply bg-red-500;
+        }
+        .toast-content[data-toast-type="warning"] {
+            @apply bg-orange-400;
+        }
+        .toast-content[data-toast-type="info"] {
+            @apply bg-blue-400;
+        }
+        .toast-content[data-toast-type="default"] {}
+
+        .toast-icon {
+            @apply w-[18px] h-[18px] mr-1.5 -ml-1;
+        }
+
+        .toast-message {
+            @apply text-[13px] font-medium leading-none tracking-tight;
+        }
+
+        .toast-content[data-has-description="true"] .toast-description {
+            @apply mt-1.5 text-xs leading-relaxed text-muted-foreground;
+        }
+
+        .toast-close {
+            @apply absolute right-0 p-1.5 mr-2.5 text-muted-foreground duration-100 ease-in-out rounded-full cursor-pointer hover:bg-accent hover:text-accent-foreground;
+        }
+
+        .toast-close-centered {
+            @apply top-1/2 -translate-y-1/2;
+        }
+
+        .toast-close-top {
+            @apply top-0 mt-2.5;
+        }
+
+        .toast-close-icon {
+            @apply w-3 h-3;
+        }
+    }
+}
 
 /* Menu Bar */
 @layer components {
