@@ -154,8 +154,6 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 				Collapsable().
 				StartCollapsed().
 				Aside().
-				RightHeader().
-				RightHeader().
 				CollapseDurationMs(2000).
 				CollapseMinPx(100).
 				Label("Dates").
@@ -163,6 +161,8 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 				Schema(
 					FormDateTime("StartTime").Label("Start Time").ColumnSpanFixed(1),
 					FormDateTime("EndTime").Label("End Time").ColumnSpanFixed(1),
+					FormDateTime("aaa").Label("End Time").ColumnSpanFixed(1),
+					FormDateTime("aaa").Label("End Time").ColumnSpanFixed(1),
 					FormInput("Title").
 						Live().
 						Rules(

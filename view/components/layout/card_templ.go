@@ -45,7 +45,7 @@ func (s *Card) Component() templ.Component {
 		}
 		ctx = templ.ClearChildren(ctx)
 
-		if s.InlineBool {
+		if s.InlineBool || s.AsideBool {
 			s.StartCollapsedBool = false
 		}
 		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div data-form-card data-inline=\"")
@@ -168,7 +168,7 @@ func (s *Card) Component() templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		if !s.AsideBool {
+		if !s.AsideBool && !s.InlineBool {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<div")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err

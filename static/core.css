@@ -1985,7 +1985,7 @@
 /* Form Card */
 @layer components {
     [data-form-card] {
-        @apply bg-card text-card-foreground flex flex-col gap-1 rounded-xl border shadow-sm;
+        @apply bg-card text-card-foreground flex flex-col gap-1 rounded-xl border shadow-sm overflow-auto h-full;
     }
 
     [data-form-card] [data-form-card-header] {
@@ -2087,6 +2087,10 @@
         [data-form-card][data-inline="true"],
         [data-form-card][data-aside="true"] {
             @apply flex-col;
+        }
+
+        [data-form-card][data-aside="true"] [data-form-card-content]{
+            @apply w-full;
         }
 
         [data-form-card][data-inline="true"] [data-form-card-header],
