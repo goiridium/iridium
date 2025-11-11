@@ -107,6 +107,7 @@ func (a *Context) ReloadCurrentPage() {
 	}
 }
 
+// TODO - handle multiple values in HX-Trigger. The notification overwrites the clear trigger
 func (a *Context) LogoutUser() {
 	errorNotification := func() {
 		notification.NewNotification("Could not logout").
