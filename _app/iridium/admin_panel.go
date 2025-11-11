@@ -7,10 +7,8 @@ import (
 	"github.com/iridiumgo/iridium/_app/models"
 	"github.com/iridiumgo/iridium/_app/resources/appointments"
 	"github.com/iridiumgo/iridium/_app/resources/user"
-	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/logger"
-	"github.com/iridiumgo/iridium/core/notification"
 	"github.com/iridiumgo/iridium/core/page/examples"
 	"github.com/iridiumgo/iridium/core/panel"
 	"github.com/iridiumgo/iridium/network/middleware"
@@ -59,23 +57,7 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 						TopSeparator().
 						ShortCut("CTRL+K").
 						Callback(func(ctx *context.PanelMenuContext) {
-							session, err := auth.Store.Get(ctx.GetRequest(), "iridium-session")
-							if err != nil {
-								notification.NewNotification("Could not logout").Send(ctx.Writer)
-								return
-							}
-
-							// Remove user data
-							delete(session.Values, "user_id")
-
-							// Save the session back to the client
-							err = session.Save(ctx.GetRequest(), ctx.GetWriter())
-							if err != nil {
-								notification.NewNotification("Could not logout").Send(ctx.Writer)
-								return
-							}
-							ctx.ReloadCurrentPage()
-							notification.NewNotification("Logging you out!").Send(ctx.Writer)
+							ctx.LogoutUser()
 						}),
 				),
 		).

@@ -11,6 +11,7 @@ import flatpickr from "flatpickr";
 import "./utils"
 import "./date_picker"
 import "./file_upload"
+import "./security"
 
 // Expose globals
 window.htmx = htmx;

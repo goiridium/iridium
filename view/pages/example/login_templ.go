@@ -56,7 +56,7 @@ func (cf *Login) Component() templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div data-login-container><div data-login-brand>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div data-login-container hx-history=\"false\"><div data-login-brand>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
