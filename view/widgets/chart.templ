@@ -17,6 +17,7 @@ func NewChart(u *chart.ChartWidgetConcrete) *Chart {
         Id: "chart-1",
     }
 }
+
 templ (c *Chart) Component() {
 <div class="card" data-slim>
     <header>
@@ -29,10 +30,25 @@ templ (c *Chart) Component() {
             data-categories='["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]'
             data-series='[{"name": "Revenue", "data": [20, 35, 30, 45, 40, 55, 50]}]'
             data-height="280"
-            x-data="{ chart: null }"
+            x-data="{
+                chart: null,
+                chartId: $id('chart')
+            }"
             x-init="
-                // Wait until the element is fully in the DOM
-                $nextTick(() => {
+                const initChart = () => {
+                    // Destroy any existing chart on this element
+                    if ($data.chart) {
+                        try {
+                            $data.chart.destroy();
+                        } catch (e) {
+                            console.warn('Error destroying chart:', e);
+                        }
+                        $data.chart = null;
+                    }
+
+                    // Clear the element completely
+                    $el.innerHTML = '';
+
                     const primary = getComputedStyle(document.documentElement).getPropertyValue('--color-primary').trim();
                     const mutedForeground = getComputedStyle(document.documentElement).getPropertyValue('--color-muted-foreground').trim();
                     const chart1 = getComputedStyle(document.documentElement).getPropertyValue('--color-chart-1').trim();
@@ -72,14 +88,18 @@ templ (c *Chart) Component() {
                         series: JSON.parse($el.dataset.series)
                     };
 
-                    // Clean up previous chart if it exists
-                    if ($data.chart) {
-                        $data.chart.destroy();
-                    }
-
                     $data.chart = new ApexCharts($el, options);
                     $data.chart.render();
-                });
+                };
+
+                // Initialize on mount
+                $nextTick(() => initChart());
+            "
+            @destroy.window="
+                if ($data.chart) {
+                    $data.chart.destroy();
+                    $data.chart = null;
+                }
             "
         >
         </div>

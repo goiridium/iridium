@@ -13,13 +13,6 @@ templ Root() {
 			<link rel="stylesheet" href="/static/assets/css/core.css"/>
 			<link rel="stylesheet" href="/static/assets/css/style.css"/>
 			<link rel="stylesheet" href="/static/assets/css/flatpickr-custom.css"/>
-			<script>
-			    document.addEventListener('htmx:historyRestore', function(event) {
-                    // Force a full page reload on back/forward navigation
-                    // This is lazy. We ideally should handle this another way.
-                    //window.location.reload();
-                });
-			</script>
 			<script type="speculationrules">
             {
               "prefetch": [
@@ -30,7 +23,7 @@ templ Root() {
             }
             </script>
 		</head>
-		
+
 		<body>
 			{ children... }
 		</body>
