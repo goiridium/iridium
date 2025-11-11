@@ -2025,84 +2025,84 @@
     }
 
     /* --- LATERAL VARIANT STYLES (default: left) --- */
-    [data-form-card][data-lateral="true"] {
+    [data-form-card][data-inline="true"] {
         @apply flex-row items-start p-0;
     }
 
-    [data-form-card][data-lateral="true"] [data-form-card-header] {
+    [data-form-card][data-inline="true"] [data-form-card-header] {
         @apply shrink p-6;
         width: 18rem;
         min-width: 12rem;
     }
 
-    [data-form-card][data-lateral="true"] [data-form-card-header] h2 {
+    [data-form-card][data-inline="true"] [data-form-card-header] h2 {
         @apply break-words;
     }
 
-    [data-form-card][data-lateral="true"] [data-form-card-description] {
+    [data-form-card][data-inline="true"] [data-form-card-description] {
         @apply break-words;
     }
 
-    [data-form-card][data-lateral="true"] [data-form-card-border] {
+    [data-form-card][data-inline="true"] [data-form-card-border] {
         @apply h-auto self-stretch border-b-0 border-l border-border;
     }
 
-    [data-form-card][data-lateral="true"] [data-form-card-content] {
+    [data-form-card][data-inline="true"] [data-form-card-content] {
         @apply flex-1 grid grid-cols-1 gap-4 p-6 mt-0;
     }
 
     /* Lateral with header on right */
-    [data-form-card][data-lateral="true"][data-header-position="right"] {
+    [data-form-card][data-inline="true"][data-header-position="right"] {
         @apply flex-row-reverse;
     }
 
-    [data-form-card][data-lateral="true"][data-header-position="right"] [data-form-card-border] {
+    [data-form-card][data-inline="true"][data-header-position="right"] [data-form-card-border] {
         @apply border-l-0 border-r;
     }
 
     /* --- LATERAL WRAPPED VARIANT STYLES (default: left) --- */
-    [data-form-card][data-lateral-wrapped="true"] {
+    [data-form-card][data-aside="true"] {
         @apply bg-transparent border-0 shadow-none flex-row items-start gap-6 p-0;
     }
 
     /* Header stays outside the card, no background */
-    [data-form-card][data-lateral-wrapped="true"] [data-form-card-header] {
+    [data-form-card][data-aside="true"] [data-form-card-header] {
         @apply shrink p-0 bg-transparent;
         width: 18rem;
         min-width: 12rem;
     }
 
     /* Content section gets the card styling */
-    [data-form-card][data-lateral-wrapped="true"] [data-form-card-content] {
+    [data-form-card][data-aside="true"] [data-form-card-content] {
         @apply flex-1 bg-card text-card-foreground rounded-xl border shadow-sm p-6 mt-0;
     }
 
     /* Lateral wrapped with header on right */
-    [data-form-card][data-lateral-wrapped="true"][data-header-position="right"] {
+    [data-form-card][data-aside="true"][data-header-position="right"] {
         @apply flex-row-reverse;
     }
 
     /* Responsive: Stack vertically on smaller screens */
     @media (max-width: 768px) {
-        [data-form-card][data-lateral="true"],
-        [data-form-card][data-lateral-wrapped="true"] {
+        [data-form-card][data-inline="true"],
+        [data-form-card][data-aside="true"] {
             @apply flex-col;
         }
 
-        [data-form-card][data-lateral="true"] [data-form-card-header],
-        [data-form-card][data-lateral-wrapped="true"] [data-form-card-header] {
+        [data-form-card][data-inline="true"] [data-form-card-header],
+        [data-form-card][data-aside="true"] [data-form-card-header] {
             @apply w-full;
         }
 
-        [data-form-card][data-lateral="true"] [data-form-card-border] {
+        [data-form-card][data-inline="true"] [data-form-card-border] {
             @apply border-l-0 border-r-0 border-b self-auto;
         }
 
-        [data-form-card][data-lateral-wrapped="true"] {
+        [data-form-card][data-aside="true"] {
             @apply gap-2;
         }
 
-        [data-form-card][data-lateral-wrapped="true"] [data-form-card-header] {
+        [data-form-card][data-aside="true"] [data-form-card-header] {
             @apply mb-0;
         }
     }
