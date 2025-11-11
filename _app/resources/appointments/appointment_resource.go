@@ -149,7 +149,7 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 				ReadOnlyFn(func(ctx *context.FieldContext[models.Appointment]) bool {
 					return ctx.Operation == "create" || ctx.Operation == "edit"
 				}),
-			FormTextArea("Description"),
+			FormTextArea("Description").Required(),
 			FormCard("dates").
 				Collapsable().
 				StartCollapsed().
