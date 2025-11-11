@@ -3,6 +3,7 @@ package example
 import "github.com/iridiumgo/iridium/view/layout"
 import "github.com/iridiumgo/iridium/core/form"
 import "github.com/iridiumgo/iridium/core/context/ctxkeys"
+import "github.com/iridiumgo/iridium-icons/icon/icons"
 
 
 type Login struct {
@@ -18,6 +19,11 @@ func NewLogin(page *form.FormConcrete) *Login {
 templ (cf *Login) Component() {
     @layout.Root() {
         <div data-login-container>
+            <div data-login-brand>
+                @icons.Anvil.Component()
+                <span>Iridium</span>
+            </div>
+
             <div data-login-card>
                 <div data-login-header>
                     <h1 data-login-title>Welcome Back</h1>
@@ -31,6 +37,7 @@ templ (cf *Login) Component() {
         </div>
     }
 }
+
 
 templ (cf *Login) Form() {
     {{

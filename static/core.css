@@ -218,26 +218,33 @@
     }
 }
 
-/* Login Form */
 @layer components {
     .form {
         @apply grid gap-4;
     }
 
     [data-login-container] {
-        @apply min-h-screen flex items-center justify-center bg-gradient-to-br from-background to-muted/20 p-4;
+        @apply min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-background to-muted/20 p-4 gap-6;
+    }
+
+    [data-login-brand] {
+        @apply flex items-center justify-center gap-3 text-foreground;
+    }
+
+    [data-login-brand] span {
+        @apply text-1xl font-semibold;
     }
 
     [data-login-card] {
-        @apply w-full max-w-md bg-card rounded-lg shadow-lg border border-border p-8;
+        @apply w-full max-w-sm bg-card rounded-lg shadow-lg border border-border p-8;
     }
 
     [data-login-header] {
-        @apply text-center mb-8;
+        @apply text-center mb-4;
     }
 
     [data-login-title] {
-        @apply text-3xl font-bold text-foreground mb-2;
+        @apply text-2xl font-bold text-foreground mb-2;
     }
 
     [data-login-subtitle] {
@@ -249,7 +256,7 @@
     }
 
     [data-login-footer] {
-        @apply mt-6 flex flex-col items-center gap-4;
+        @apply mt-4 flex flex-col items-center gap-4 text-sm text-muted-foreground;
     }
 
     [data-login-button] {
@@ -1830,9 +1837,7 @@
                 }
 
                 &[aria-selected='true'] {
-                    @apply bg-background text-foreground shadow-xs;
-                    border-color: transparent;
-                    box-shadow: inset 0 0 0 1px var(--color-input), var(--tw-shadow);
+                    @apply  text-foreground shadow-md  border border-primary;
                 }
 
                 /* Aside selected state */
@@ -1856,15 +1861,6 @@
                 }
                 .tabs[data-variant='underline'] &:not([aria-selected='true']):hover {
                     box-shadow: inset 0 -2px color-mix(in oklab, var(--color-ring) 40%, transparent);
-                }
-
-                /* Soft variant */
-                .tabs[data-variant='soft'] & {
-                    @apply bg-transparent;
-                }
-                .tabs[data-variant='soft'] &[aria-selected='true'] {
-                    @apply bg-muted text-foreground shadow-none;
-                    box-shadow: inset 0 0 0 1px var(--color-input);
                 }
             }
         }
