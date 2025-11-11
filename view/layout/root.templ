@@ -24,7 +24,7 @@ templ Root() {
             </script>
 		</head>
 
-		<body>
+		<body x-data="{ loaded: false }" x-init="loaded = true">
 			{ children... }
 		</body>
 		@notification.NotificationCentre()

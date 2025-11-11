@@ -1054,22 +1054,27 @@
     }
 }
 
+@layer utilities {
+    [data-no-transition] * {
+        transition: none !important;
+    }
+}
+
 /* Navigation/Sidebar */
 @layer components {
     /* ====================
        BASE LAYOUT & TRANSITIONS
        ==================== */
-
     [data-main] {
+        transition: none; /* default no transition on page load */
+    }
+
+    .page-loaded[data-main] {
         @apply transition-[margin] ease-in-out duration-300;
     }
-    /* Disable transitions when switching orientations */
-    [data-sidebar][data-switching] nav {
-        transition: none !important;
-    }
 
-    .sidebar-ready [data-sidebar][data-side="left"] + [data-main],
-    .sidebar-ready [data-sidebar][data-side="right"] + [data-main] {
+    .page-loaded[data-sidebar][data-side="left"] + [data-main],
+    .page-loaded[data-sidebar][data-side="right"] + [data-main] {
         @apply transition-[margin] ease-in-out duration-300;
     }
 
@@ -1081,7 +1086,7 @@
         To add sidebar padding, use m-1.5.
         Also these were removed: rounded-xl border
      */
-    [data-sidebar] nav {
+    .page-loaded [data-sidebar] nav {
         @apply bg-sidebar text-sidebar-foreground flex flex-col fixed inset-y-0
         transition-[width,transform] ease-in-out duration-300
         w-[var(--sidebar-mobile-width)] md:w-[var(--sidebar-width)]  z-50;
