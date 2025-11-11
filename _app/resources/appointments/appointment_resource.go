@@ -179,6 +179,7 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 				).
 				SchemaColumnsFixed(2),
 			FormTabs("options").
+				Aside().
 				Tabs(
 					FormTab("status").
 						Title("Status").
