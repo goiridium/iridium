@@ -18,7 +18,7 @@ func NewLogin(page *form.FormConcrete) *Login {
 
 templ (cf *Login) Component() {
     @layout.Root() {
-        <div data-login-container>
+        <div data-login-container hx-history="false">
             <div data-login-brand>
                 @config.Config.AppIcon.Component()
                 <span>{config.Config.AppName}</span>

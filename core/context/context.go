@@ -6,6 +6,7 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
+	"github.com/iridiumgo/iridium/core/notification"
 )
 
 type Context struct {
@@ -104,4 +105,35 @@ func (a *Context) ReloadCurrentPage() {
 		// Normal request → standard redirect
 		http.Redirect(a.Writer, a.Request, redirectRoute, http.StatusSeeOther)
 	}
+}
+
+func (a *Context) LogoutUser() {
+	errorNotification := func() {
+		notification.NewNotification("Could not logout").
+			Description("We could not log you out, please try again later.").
+			Type(notification.Danger).
+			Send(a.Writer)
+	}
+
+	session, err := auth.Store.Get(a.Request, "iridium-session")
+	if err != nil {
+		errorNotification()
+		return
+	}
+
+	// Remove user data
+	session.Values = make(map[interface{}]interface{})
+
+	// Clear HTMX History cache + other vals
+	a.Writer.Header().Set("HX-Trigger", "ClearHTMXSession")
+
+	// Save the session back to the client
+	err = session.Save(a.Request, a.Writer)
+	if err != nil {
+		errorNotification()
+		return
+	}
+	// Force a reload
+	a.ReloadCurrentPage()
+	notification.NewNotification("Logging you out!").Send(a.Writer)
 }
