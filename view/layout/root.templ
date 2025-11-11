@@ -17,7 +17,7 @@ templ Root() {
 			    document.addEventListener('htmx:historyRestore', function(event) {
                     // Force a full page reload on back/forward navigation
                     // This is lazy. We ideally should handle this another way.
-                    window.location.reload();
+                    //window.location.reload();
                 });
 			</script>
 			<script type="speculationrules">
@@ -30,6 +30,7 @@ templ Root() {
             }
             </script>
 		</head>
+		
 		<body>
 			{ children... }
 		</body>
