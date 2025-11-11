@@ -1069,9 +1069,14 @@
         transition: none; /* default no transition on page load */
     }
 
-    .page-loaded [data-main] {
-        @apply transition-[margin] ease-in-out duration-300;
+    /* prevent selecting a text */
+    a {
+        user-select: none;
+        -webkit-user-select: none; /* Safari */
+        -moz-user-select: none;    /* Firefox */
+        -ms-user-select: none;     /* Internet Explorer/Edge */
     }
+
 
     .page-loaded [data-sidebar][data-side="left"] + [data-main],
     .page-loaded [data-sidebar][data-side="right"] + [data-main] {
