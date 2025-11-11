@@ -9,17 +9,19 @@ import (
 var Config *IridiumConfig
 
 type IridiumConfig struct {
-	AppName           string
-	AppIcon           icon.Icon
-	DefaultScreenSize enum.PageSize
+	AppName string
+	AppIcon icon.Icon
+
+	InternalDebuggerLevel string
+	DefaultScreenSize     enum.PageSize
 }
 
 func NewIridiumConfig() {
 	Config = &IridiumConfig{
-		AppName: "Iridium",
-		AppIcon: *icons.Anvil,
-
-		DefaultScreenSize: enum.PageSize8Xl,
+		AppName:               "Iridium",
+		AppIcon:               *icons.Anvil,
+		InternalDebuggerLevel: "error",
+		DefaultScreenSize:     enum.PageSize8Xl,
 	}
 }
 

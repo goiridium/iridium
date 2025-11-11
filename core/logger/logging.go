@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"log"
 	"sync/atomic"
+
+	"github.com/iridiumgo/iridium/config"
 )
 
 type Level int32
@@ -14,6 +16,21 @@ const (
 	LevelWarn
 	LevelError
 )
+
+func LevelFromString(s string) Level {
+	switch s {
+	case "debug":
+		return LevelDebug
+	case "info":
+		return LevelInfo
+	case "warn":
+		return LevelWarn
+	case "error":
+		return LevelError
+	default:
+		return LevelDebug
+	}
+}
 
 var globalLevel atomic.Int32 = atomic.Int32{}
 
@@ -69,5 +86,9 @@ func Error(msg string, args ...any) { Log.Error(msg, args...) }
 func Assert(msg string, args ...any) {
 	// TODO - Allow toggleable via env
 	panic(fmt.Sprintf("[ASSERT FAILED]"+msg, args...))
-	
+
+}
+
+func init() {
+	SetLevel(LevelFromString(config.Config.InternalDebuggerLevel))
 }
