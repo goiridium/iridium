@@ -1044,6 +1044,16 @@
     }
 }
 
+/* Navigation Header */
+@layer components {
+    .nav-header {
+        @apply bg-background/95 backdrop-blur-md sticky inset-x-0 top-0 isolate flex shrink-0 items-center gap-2 z-50  border-b;
+    }
+    .nav-header-actions {
+        @apply flex h-14 w-full items-center gap-2 px-4;
+    }
+}
+
 /* Navigation/Sidebar */
 @layer components {
     /* ====================
@@ -1052,6 +1062,10 @@
 
     [data-main] {
         @apply transition-[margin] ease-in-out duration-300;
+    }
+    /* Disable transitions when switching orientations */
+    [data-sidebar][data-switching] nav {
+        transition: none !important;
     }
 
     .sidebar-ready [data-sidebar][data-side="left"] + [data-main],
@@ -1147,6 +1161,9 @@
 
     [data-sidebar][data-sidebar-state="mini"] [data-has-chevron]::after {
         @apply hidden;
+    }
+    [data-sidebar][data-sidebar-state="mini"] [data-has-chevron] > a {
+        @apply justify-center gap-0;
     }
 
     [data-sidebar][data-sidebar-state="mini"] [data-sidebar-sublist] {

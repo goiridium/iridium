@@ -113,7 +113,18 @@ func Apline(p *panel.PanelConcrete) string {
 		          this.recomputeLayout();
 		        },
 		        toggleNavOrientation() {
-		          this.switchTo(this.sideBarInitSide === 'top' ? 'left' : 'top');
+		          const sidebar = document.querySelector('[data-sidebar]');
+		          const main = document.querySelector('[data-main]');
+                  if (sidebar) sidebar.setAttribute('data-switching', 'true');
+                  if (main) main.setAttribute('data-switching', 'true');
+
+                  this.switchTo(this.sideBarInitSide === 'top' ? 'left' : 'top');
+
+                  // Re-enable transitions after a brief delay
+                  setTimeout(() => {
+                    if (sidebar) sidebar.removeAttribute('data-switching');
+                    if (main) main.removeAttribute('data-switching');
+                  }, 50);
 		        },
 
 		        // Desktop-left size controls (persist)
@@ -138,6 +149,7 @@ func Apline(p *panel.PanelConcrete) string {
 		          }
 		        },
 		        toggleDesktopLeftSize() {
+		          if (this.sideBarInitSide !== 'left') return;
 		          // On mobile: toggle opening of the nav panel regardless of intended side (top/left)
 		          if ($store.pageDim.isMobile()) {
 		            this.setHidden(this.sidebarState !== 'hidden');
