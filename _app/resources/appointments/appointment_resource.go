@@ -3,7 +3,6 @@ package appointments
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/_app/models"
@@ -101,41 +100,47 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 			FormSelect("User.ID").
 				DefaultValue("1").
 				Label("User").
-				Live().
-				AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
-					var user models.User
-					database.DB.Find(&user, state[0])
-					ctx.Set("User.Name", user.Name)
-					return state, nil
-				}).
-				OptionLabelFromValue(func(ctx *context.FieldContext[models.Appointment], value string) string {
-					var user models.User
-					database.DB.Find(&user, value)
-					return user.Name
-				}).
-				SearchResultsUsing(func(ctx *context.FieldContext[models.Appointment], search string) (collections.IOrderedMap[string, string], error) {
-					var users []models.User
-					dbQuery := database.DB.Limit(50)
-
-					// Only filter by search if it's not empty
-					if strings.TrimSpace(search) != "" {
-						dbQuery = dbQuery.Where("name LIKE ?", "%"+search+"%")
-					}
-
-					err := dbQuery.Find(&users).Error
-					if err != nil {
-						return nil, err
-					}
-
-					// Create the ordered map
-					results := collections.NewOrderedMap[string, string]()
-					for _, u := range users {
-						results.Set(fmt.Sprint(u.ID), u.Name)
-					}
-
-					return results, nil
-				}),
-			//FormInput("User.ID").
+				Options(collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{
+					{"1", "John Doe"},
+					{"2", "Jane Smith"},
+					{"3", "Alice Johnson"},
+					{"4", "Bob Brown"},
+				})),
+			//Live(),
+			//	AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
+			//		var user models.User
+			//		database.DB.Find(&user, state[0])
+			//		ctx.Set("User.Name", user.Name)
+			//		return state, nil
+			//	}).
+			//	OptionLabelFromValue(func(ctx *context.FieldContext[models.Appointment], value string) string {
+			//		var user models.User
+			//		database.DB.Find(&user, value)
+			//		return user.Name
+			//	}).
+			//	SearchResultsUsing(func(ctx *context.FieldContext[models.Appointment], search string) (collections.IOrderedMap[string, string], error) {
+			//		var users []models.User
+			//		dbQuery := database.DB.Limit(50)
+			//
+			//		// Only filter by search if it's not empty
+			//		if strings.TrimSpace(search) != "" {
+			//			dbQuery = dbQuery.Where("name LIKE ?", "%"+search+"%")
+			//		}
+			//
+			//		err := dbQuery.Find(&users).Error
+			//		if err != nil {
+			//			return nil, err
+			//		}
+			//
+			//		// Create the ordered map
+			//		results := collections.NewOrderedMap[string, string]()
+			//		for _, u := range users {
+			//			results.Set(fmt.Sprint(u.ID), u.Name)
+			//		}
+			//
+			//		return results, nil
+			//	}),
+			////FormInput("User.ID").
 			//	ModeDecimal().
 			//	Live().
 
