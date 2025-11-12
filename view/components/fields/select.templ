@@ -3,6 +3,7 @@ package fields
 import "github.com/iridiumgo/iridium/core/field/components"
 import "github.com/iridiumgo/iridium/core/field/components/config"
 import "fmt"
+import "github.com/iridiumgo/iridium-icons/icon/icons"
 
 type Select struct {
     components.SelectConcrete
@@ -54,7 +55,7 @@ templ staticSelect(s *Select) {
 
     <div
       id={ id + "-container" }
-      class="select relative"
+      class="select"
       x-data={`{
         open: false,
         value: '` + currentValue + `',
@@ -113,36 +114,31 @@ templ staticSelect(s *Select) {
         <div
             id={ id + "-popover" }
             data-popover
+            data-scrollable
             x-cloak
-            x-show="open"
             x-transition.opacity
             x-anchor.bottom-start="$refs.trigger"
             role="dialog"
             :aria-hidden="!open"
         >
             <header>
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
-                         viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                         stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="11" cy="11" r="8" />
-                        <path d="m21 21-4.3-4.3" />
-                    </svg>
-                    <label for={ id + "-search" } class="sr-only">Search</label>
-                    <input
-                        type="text"
-                        id={ id + "-search" }
-                        placeholder="Search..."
-                        autocomplete="off"
-                        autocorrect="off"
-                        spellcheck="false"
-                        disabled?={ s.IsDisabled() }
-                        role="combobox"
-                        :aria-expanded="open"
-                        x-model="search"
-                        @keydown.enter.prevent="open=false"
-                        @keydown.down.prevent="$focus.wrap().next()"
-                        @keydown.up.prevent="$focus.wrap().previous()"
-                    />
+                @icons.Search.Component()
+                <label for={ id + "-search" } class="sr-only">Search</label>
+                <input
+                    type="text"
+                    id={ id + "-search" }
+                    placeholder="Search..."
+                    autocomplete="off"
+                    autocorrect="off"
+                    spellcheck="false"
+                    disabled?={ s.IsDisabled() }
+                    role="combobox"
+                    :aria-expanded="open"
+                    x-model="search"
+                    @keydown.enter.prevent="open=false"
+                    @keydown.down.prevent="$focus.wrap().next()"
+                    @keydown.up.prevent="$focus.wrap().previous()"
+                />
             </header>
             <div
                 role="listbox"

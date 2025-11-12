@@ -898,6 +898,10 @@
         [data-popover] {
             @apply p-1;
 
+            &[data-scrollable] [role='listbox'] {
+                @apply max-h-[300px] overflow-y-auto;
+            }
+
             [role='option'] {
                 @apply aria-hidden:hidden [&_svg]:text-muted-foreground relative flex cursor-default items-center gap-2 rounded-sm pl-2 py-1.5 pr-7.5 text-sm outline-hidden select-none [&_svg]:shrink-0 [&_svg]:size-4 aria-disabled:opacity-50 aria-disabled:pointer-events-none disabled:opacity-50 disabled:pointer-events-none w-full truncate;
 
