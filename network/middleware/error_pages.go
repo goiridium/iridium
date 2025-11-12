@@ -41,14 +41,6 @@ func ErrorPages(next http.Handler) http.Handler {
 				}
 				handleErrorPage(w, r, captured.status, comp)
 				return
-			case http.StatusInternalServerError:
-				comp, err := bootstrap.ResolveStaticView(views.ErrorInternalServerErrorView)
-				if err != nil {
-					http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-					return
-				}
-				handleErrorPage(w, r, captured.status, comp)
-				return
 			case http.StatusForbidden:
 				comp, err := bootstrap.ResolveStaticView(views.ErrorForbiddenPageView)
 				if err != nil {
@@ -80,8 +72,16 @@ func ErrorPages(next http.Handler) http.Handler {
 					return
 				}
 				handleErrorPage(w, r, captured.status, comp)
-				return
+			case http.StatusInternalServerError:
+				fallthrough
 			default:
+				comp, err := bootstrap.ResolveStaticView(views.ErrorInternalServerErrorView)
+				if err != nil {
+					http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+					return
+				}
+				handleErrorPage(w, r, captured.status, comp)
+				return
 
 			}
 			// Fallback page for other errors.
