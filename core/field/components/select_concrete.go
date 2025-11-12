@@ -12,7 +12,14 @@ import (
 
 type SelectConcrete struct {
 	*field.BaseFormFieldConcrete
-	OptionsArr      collections.IOrderedMap[string, string]
+	SearchableBool            bool
+	ScrollableBool            bool
+	MultipleBool              bool
+	OptionsArr                collections.IOrderedMap[string, string]
+	GroupedOptionsArr         collections.IOrderedMap[string, map[string]string]
+	NativeBool                bool
+	RemoteSearchDebounceMsInt uint
+
 	DefaultLabelStr string
 	Type            config.SelectType
 	SearchUrlStr    string
@@ -38,6 +45,10 @@ func (i *SelectConcrete) OptionsRandom(options map[string]string) *SelectConcret
 
 func (i *SelectConcrete) GetDebounceRate() string {
 	return i.BaseFormFieldConcrete.CDebounce
+}
+
+func (i *SelectConcrete) SearchesRemote() bool {
+	return i.SearchUrlStr != "" && i.SearchableBool
 }
 
 // Other

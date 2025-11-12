@@ -9,7 +9,6 @@ import (
 	"github.com/iridiumgo/iridium/core/collections"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
-	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/util"
 )
@@ -31,15 +30,19 @@ func RegisterSelectResolvers[T any]() {
 			}
 
 			sc := &SelectConcrete{
-				BaseFormFieldConcrete: bootstrap.MustResolveConcreteWithContext[*field.BaseFormFieldResolvable[T], *field.BaseFormFieldConcrete, *iridiumContext.FieldContext[T]](
-					ctx, resolvers.BaseFormFieldResolver, i.BaseFormFieldResolvable,
-				),
-				OptionsArr:     options,
-				Type:           i.typeConst,
-				SearchUrlStr:   ctx.GetPanelPath() + i.ActionRouting.SlugStr,
-				SearchDelayInt: 500,
+				BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(ctx),
+				SearchableBool:        i.SearchableBool.Get(ctx),
+				ScrollableBool:        i.ScrollableBool.Get(ctx),
+				MultipleBool:          i.MultipleBool.Get(ctx),
+
+				OptionsArr:                options,
+				GroupedOptionsArr:         i.GroupedOptionsArr.Get(ctx),
+				NativeBool:                i.NativeBool.Get(ctx),
+				RemoteSearchDebounceMsInt: i.RemoteSearchDebounceMsInt.Get(ctx),
+				Type:                      i.typeConst,
+				SearchUrlStr:              ctx.GetPanelPath() + i.ActionRouting.SlugStr,
+				SearchDelayInt:            500,
 			}
-			logger.Warn("Inside context resolver %d", i.Number)
 			// If default value, then insert the default label
 			if len(sc.ValueArr) > 0 {
 				sc.DefaultLabelStr = sc.ValueArr[0]
