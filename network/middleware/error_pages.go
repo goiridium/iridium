@@ -3,7 +3,6 @@ package middleware
 import (
 	"bytes"
 	"context"
-	"fmt"
 	"net/http"
 
 	"github.com/a-h/templ"
@@ -73,8 +72,6 @@ func ErrorPages(next http.Handler) http.Handler {
 				}
 				handleErrorPage(w, r, captured.status, comp)
 			case http.StatusInternalServerError:
-				fallthrough
-			default:
 				comp, err := bootstrap.ResolveStaticView(views.ErrorInternalServerErrorView)
 				if err != nil {
 					http.Error(w, "Internal Server Error", http.StatusInternalServerError)
@@ -142,7 +139,6 @@ func handleErrorPage(w http.ResponseWriter, r *http.Request, statusCode int, err
 
 		title := i18n.T(titleKey)
 		desc := i18n.T(descKey, statusCode)
-		fmt.Print(desc)
 
 		notification.Notify(
 			w,
