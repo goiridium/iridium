@@ -508,7 +508,7 @@ func (s *Select) SelectButton() templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 31, " @click.stop=\"open = !open\" x-ref=\"trigger\"><template x-for=\"(value, index) in values\" :key=\"index\"><span class=\"badge-secondary\"><span x-text=\"value\"></span> <button type=\"button\" @click.stop=\"removeOption(keys[index])\" class=\"inline-flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 rounded-sm transition-colors -mr-1\" :aria-label=\"'Remove ' + value\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 31, " @click.stop=\"open = !open\" x-ref=\"trigger\"><template x-for=\"(value, index) in values\" :key=\"index\"><span class=\"badge-secondary\" @click.shift.stop=\"removeOption(keys[index])\"><span x-text=\"value\"></span> <button type=\"button\" @click.stop=\"removeOption(keys[index])\" class=\"inline-flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 rounded-sm transition-colors -mr-1\" :aria-label=\"'Remove ' + value\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

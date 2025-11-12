@@ -170,7 +170,7 @@ templ (s *Select) SelectButton() {
             x-ref="trigger"
         >
             <template x-for="(value, index) in values" :key="index">
-                <span class="badge-secondary">
+                <span class="badge-secondary" @click.shift.stop="removeOption(keys[index])">
                     <span x-text="value"></span>
                     <button
                         type="button"
