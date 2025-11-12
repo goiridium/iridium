@@ -47,8 +47,8 @@ func main() {
 		iridium.NewAdminPanel(mux),
 		//iridium.NewAppPanel(mux),
 	).RegisterExternalPages(
-		// _app.NewLoginPage(),
-		// examples.NewLoginPage(),
+	// _app.NewLoginPage(),
+	// examples.NewLoginPage(),
 	)
 	fmt.Printf("Panel registry: %v\n", time.Since(regStart))
 
