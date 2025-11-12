@@ -2,6 +2,7 @@ package fields
 
 import "github.com/iridiumgo/iridium/core/field/components"
 import "github.com/iridiumgo/iridium/core/field/components/config"
+import "fmt"
 
 type Select struct {
     components.SelectConcrete
@@ -46,18 +47,8 @@ templ staticSelect(s *Select) {
         }
         id := s.NameStr
 
-        jsonStrings := s.OptionsArr.Json()
     }}
-    <label for={id+"-trigger"}>{s.LabelStr}</label>
-    <input
-        hidden
-        id={id}
-        name={ s.NameStr }
-        :value="value"
-        value={ currentValue }
-        {s.AttributesMap...}
-        x-ref="hiddenInput"
-    />
+
     <div
       id={ id + "-container" }
       class="select relative"
@@ -66,33 +57,35 @@ templ staticSelect(s *Select) {
         value: '` + currentValue + `',
         label: '` + currentLabel + `',
         search: '',
-        get filteredOptions() {
-          if (!this.search) return Object.entries(this.options);
-          return Object.entries(this.options).filter(([key, value]) =>
-            value.toLowerCase().includes(this.search.toLowerCase())
-          );
+        selectOption(value, label) {
+            this.value = value;
+            this.label = label;
+            this.open = false;
+            // Trigger HTMX on the hidden input
+            this.$nextTick(() => {
+                htmx.trigger(this.$refs.hiddenInput, 'change');
+            });
         },
-        options: ` + jsonStrings + `,
-        selectOption(key, optionValue) {
-          this.value = key;
-          this.label = optionValue;
-          this.search = '';
-          this.open = false;
-
-          // ensure DOM updated first then dispatch a real 'change' so htmx (hx-trigger="change") fires
-          setTimeout(() => {
-            const input = this.$refs.hiddenInput;
-            if (!input) {
-              console.warn('hidden input not found');
-              return;
-            }
-            input.dispatchEvent(new Event('change', { bubbles: true }));
-          }, 0);
-        }
+        optionSelected(value) {
+            return this.value === value;
+        },
+        optionHidden(label) {
+            return !(label.toLowerCase().includes(this.search.toLowerCase()) || this.search == '');
+        },
       }`}
       @keydown.escape.window="open=false"
       @click.outside="open=false"
     >
+        <label for={id+"-trigger"}>{s.LabelStr}</label>
+        <input
+            hidden
+            id={id}
+            name={ s.NameStr }
+            :value="value"
+            value={ currentValue }
+            {s.AttributesMap...}
+            x-ref="hiddenInput"
+        />
         <button
             type="button"
             class="btn-outline"
@@ -124,12 +117,10 @@ templ staticSelect(s *Select) {
             role="dialog"
             :aria-hidden="!open"
         >
-            <header class="p-2">
-                <div class="relative">
+            <header>
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
                          viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                         stroke-linecap="round" stroke-linejoin="round"
-                         class="lucide lucide-search text-muted-foreground absolute left-2 top-1/2 transform -translate-y-1/2">
+                         stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="11" cy="11" r="8" />
                         <path d="m21 21-4.3-4.3" />
                     </svg>
@@ -145,36 +136,28 @@ templ staticSelect(s *Select) {
                         role="combobox"
                         :aria-expanded="open"
                         x-model="search"
-                        class="pl-8 pr-3 py-1 w-full rounded border-none"
                         @keydown.enter.prevent="open=false"
                         @keydown.down.prevent="$focus.wrap().next()"
                         @keydown.up.prevent="$focus.wrap().previous()"
                     />
-                </div>
             </header>
-
             <div
                 role="listbox"
                 id={ id + "-listbox" }
                 aria-orientation="vertical"
-                class="max-h-60 overflow-auto py-1"
             >
-                <template x-for="[key, optionValue] in filteredOptions" :key="key">
+                for _, o := range s.OptionsArr.Items() {
                     <div
                         role="option"
-                        class="px-3 py-2 cursor-pointer "
-                        :data-value="key"
-                        @click="selectOption(key, optionValue)"
+                        data-value={ o.Key }
+                        :aria-hidden={ fmt.Sprintf("optionHidden('%s')", o.Value) }
+                        :class={fmt.Sprintf("{ 'bg-accent': optionSelected('%s') }", o.Key)}
+                        @click={fmt.Sprintf("selectOption('%s', '%s')", o.Key, o.Value)}
                         tabindex="0"
-                        @keydown.enter.prevent="selectOption(key, optionValue)"
-                        x-text="optionValue"
                     >
+                    {o.Value}
                     </div>
-                </template>
-
-                <div x-show="filteredOptions.length === 0" class="px-3 py-2 text-gray-500 text-sm">
-                    No results found
-                </div>
+                }
             </div>
         </div>
     </div>
