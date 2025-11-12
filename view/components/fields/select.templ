@@ -60,45 +60,63 @@ templ staticSelect(s *Select) {
     <div
       id={ id + "-container" }
       class="select"
-      x-data={`{
-        open: false,
-        keys: ['` + currentValue + `'],
-        values: ['` + currentLabel + `'],
-        multiple: ` + multipleStr + `,
-        searchingRemote: `+ searchingRemoteStr + `,
-        search: '',
-        selectOption(key, value) {
-            if (this.multiple) {
-                this.keys.push(key);
-                this.values.push(value);
-            } else {
-                this.keys = [key];
-                this.values = [value];
-            }
-            this.open = false;
-            // Trigger HTMX on the hidden input
-            this.$nextTick(() => {
-                htmx.trigger(this.$refs.hiddenInput, 'change');
-            });
-        },
-        optionSelected(key) {
-            return this.keys.includes(key);
-        },
-        optionHidden(key, value) {
-            if (this.multiple) {
-                return this.optionSelected(key);
-            }
-            if (this.searchingRemote) {
-                return false;
-            }
-            // if not multiple or searching remote, then do a local search
-            return !(value.toLowerCase().includes(this.search.toLowerCase()) || this.search == '');
-        },
+     x-data={`{
+         open: false,
+         keys: ['` + currentValue + `'],
+         values: ['` + currentLabel + `'],
+         multiple: ` + multipleStr + `,
+         searchingRemote: `+ searchingRemoteStr + `,
+         search: '',
+         selectOption(key, value) {
+             if (this.multiple) {
+                 // Check if already selected
+                 if (!this.keys.includes(key)) {
+                     this.keys.push(key);
+                     this.values.push(value);
+                 }
+             } else {
+                 this.keys = [key];
+                 this.values = [value];
+             }
+             this.open = false;
+             // Trigger HTMX on the hidden input
+             this.$nextTick(() => {
+                 htmx.trigger(this.$refs.hiddenInput, 'change');
+             });
+         },
+         optionSelected(key) {
+             return this.keys.includes(key);
+         },
+         optionHidden(key, value) {
+             if (this.multiple) {
+                 return this.optionSelected(key);
+             }
+             if (this.searchingRemote) {
+                 return false;
+             }
+             // if not multiple or searching remote, then do a local search
+             return !(value.toLowerCase().includes(this.search.toLowerCase()) || this.search == '');
+         },
+         removeOption(key) {
+             // Find index of the key
+             const index = this.keys.indexOf(key);
+             if (index > -1) {
+                 // Remove from keys and values at the same index
+                 this.keys.splice(index, 1);
+                 this.values.splice(index, 1);
 
-        performSearch() {
-            console.log('Searching for: ' + this.search);
-        },
-      }`}
+                 // Trigger change event after removal
+                 this.$nextTick(() => {
+                     if (this.$refs.hiddenInput) {
+                         htmx.trigger(this.$refs.hiddenInput, 'change');
+                     }
+                 });
+             }
+         },
+         performSearch() {
+             console.log('Searching for: ' + this.search);
+         },
+     }`}
       x-effect="performSearch()"
       @keydown.escape.window="open=false"
       @click.outside="open=false"
@@ -142,7 +160,7 @@ templ (s *Select) SelectButton() {
     if s.MultipleBool {
         <button
             type="button"
-            class="btn-outline"
+            class="btn-outline flex-wrap gap-1.5 min-h-9 h-auto py-1.5"
             id={ id + "-trigger" }
             aria-haspopup="listbox"
             :aria-expanded="open"
@@ -151,8 +169,18 @@ templ (s *Select) SelectButton() {
             @click.stop="open = !open"
             x-ref="trigger"
         >
-            <template x-for="value in values">
-                <span class="badge" x-text="value"></span>
+            <template x-for="(value, index) in values" :key="index">
+                <span class="badge-secondary">
+                    <span x-text="value"></span>
+                    <button
+                        type="button"
+                        @click.stop="removeOption(keys[index])"
+                        class="inline-flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 rounded-sm transition-colors -mr-1"
+                        :aria-label="'Remove ' + value"
+                    >
+                        @icons.X.Component()
+                    </button>
+                </span>
             </template>
             @icons.ChevronsUpDown.Component()
         </button>
@@ -169,12 +197,11 @@ templ (s *Select) SelectButton() {
             @click.stop="open = !open"
             x-ref="trigger"
         >
-            <span class="truncate" x-text="label"></span>
+            <span class="truncate" x-text="values[0]"></span>
             @icons.ChevronsUpDown.Component()
         </button>
     }
 }
-
 templ (s *Select) HiddenInput() {
     {{
         currentValue := ""

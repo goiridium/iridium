@@ -495,6 +495,35 @@
     }
 }
 
+/* Badge styles for multi-select component */
+@layer components {
+    /* Allow badges in select to have pointer events on child buttons */
+    .select .badge-primary,
+    .select .badge-destructive,
+    .select .badge-outline,
+    .select .badge-secondary,
+    .select .badge {
+        @apply [&>button]:pointer-events-auto [&>button>svg]:size-3 [&>button]:shrink-0;
+
+        /* Style the remove button within badges */
+        button {
+            @apply text-secondary-foreground/70 hover:text-secondary-foreground;
+
+            svg {
+                @apply w-3 h-3;
+            }
+        }
+
+    }
+
+    /* Ensure multi-select buttons can wrap */
+    .select button[aria-haspopup="listbox"].btn-outline {
+        &.flex-wrap {
+            @apply items-start justify-start;
+        }
+    }
+}
+
 /* Card */
 @layer components {
     .card {
@@ -894,6 +923,8 @@
     }
     *:not(select).select {
         @apply relative inline-flex;
+
+
 
         [data-popover] {
             @apply p-1;
