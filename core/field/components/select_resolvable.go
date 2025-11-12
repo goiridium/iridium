@@ -18,19 +18,24 @@ import (
 
 type SelectResolvable[T any] struct {
 	*field.BaseFormFieldResolvable[T]
-	Number                       int
+	SearchableBool               util.Resolvable[*context.FieldContext[T], bool]
+	ScrollableBool               util.Resolvable[*context.FieldContext[T], bool]
+	MultipleBool                 util.Resolvable[*context.FieldContext[T], bool]
 	OptionsArr                   util.Resolvable[*context.FieldContext[T], collections.IOrderedMap[string, string]]
+	GroupedOptionsArr            util.Resolvable[*context.FieldContext[T], collections.IOrderedMap[string, map[string]string]]
 	NativeBool                   util.Resolvable[*context.FieldContext[T], bool]
+	RemoteSearchDebounceMsInt    util.Resolvable[*context.FieldContext[T], uint]
 	SearchResultsCallback        func(ctx *context.FieldContext[T], search string) (collections.IOrderedMap[string, string], error)
+	GroupedSearchResultsCallback func(ctx *context.FieldContext[T], search string) (collections.IOrderedMap[string, map[string]string], error)
 	OptionLabelFromValueCallback func(ctx *context.FieldContext[T], value string) string
 	typeConst                    config.SelectType
 }
 
 func NewSelectResolvable[T any](name string) *SelectResolvable[T] {
 	return &SelectResolvable[T]{
-		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
-		typeConst:               config.SelectTypeStatic,
-		Number:                  0,
+		BaseFormFieldResolvable:   field.NewBaseFormFieldResolvable[T](name),
+		typeConst:                 config.SelectTypeStatic,
+		RemoteSearchDebounceMsInt: util.Resolvable[*context.FieldContext[T], uint]{StaticValue: 500, IsStatic: true},
 		OptionLabelFromValueCallback: func(ctx *context.FieldContext[T], value string) string {
 			return value
 		},
@@ -38,6 +43,48 @@ func NewSelectResolvable[T any](name string) *SelectResolvable[T] {
 }
 
 // Local
+
+func (s *SelectResolvable[T]) Searchable() *SelectResolvable[T] {
+	util.SetFieldValue(&s.SearchableBool, true)
+	return s
+}
+
+func (s *SelectResolvable[T]) SearchableFn(fn func(ctx *context.FieldContext[T]) bool) *SelectResolvable[T] {
+	util.SetFieldValue(&s.SearchableBool, fn)
+	return s
+}
+
+func (s *SelectResolvable[T]) Scrollable() *SelectResolvable[T] {
+	util.SetFieldValue(&s.ScrollableBool, true)
+	return s
+}
+
+func (s *SelectResolvable[T]) ScrollableFn(fn func(ctx *context.FieldContext[T]) bool) *SelectResolvable[T] {
+	util.SetFieldValue(&s.ScrollableBool, fn)
+	return s
+}
+
+func (s *SelectResolvable[T]) Multiple() *SelectResolvable[T] {
+	util.SetFieldValue(&s.MultipleBool, true)
+	return s
+}
+
+func (s *SelectResolvable[T]) MultipleFn(fn func(ctx *context.FieldContext[T]) bool) *SelectResolvable[T] {
+	util.SetFieldValue(&s.MultipleBool, fn)
+	return s
+}
+
+func (s *SelectResolvable[T]) RemoteSearchDebounceMs(debounce uint) *SelectResolvable[T] {
+	util.SetFieldValue(&s.RemoteSearchDebounceMsInt, debounce)
+	return s
+}
+
+func (s *SelectResolvable[T]) RemoteSearchDebounceMsFn(fn func(ctx *context.FieldContext[T]) uint) *SelectResolvable[T] {
+	util.SetFieldValue(&s.RemoteSearchDebounceMsInt, fn)
+	return s
+}
+
+// No Grouping
 
 func (s *SelectResolvable[T]) Options(options collections.IOrderedMap[string, string]) *SelectResolvable[T] {
 	util.SetFieldValue(&s.OptionsArr, options)
@@ -63,21 +110,12 @@ func (s *SelectResolvable[T]) OptionsRandomFn(fn func(ctx *context.FieldContext[
 	return s
 }
 
-func (s *SelectResolvable[T]) Native() *SelectResolvable[T] {
-	s.typeConst = config.SelectTypeNative
-	s.Actionable.ClearActions()
-	util.SetFieldValue(&s.NativeBool, true)
-	return s
-}
-
 func (s *SelectResolvable[T]) SearchResultsUsing(fn func(ctx *context.FieldContext[T], search string) (collections.IOrderedMap[string, string], error)) *SelectResolvable[T] {
 	s.typeConst = config.SelectTypeSearch
 	s.Actionable.Register(
 		"search/"+s.Name,
 		func(route string, mux wrapper.IMux) {
 			s.ActionRouting.SlugStr = route
-			logger.Warn("Inside action register %d", s.Number)
-			logger.Debug("About to register with route %s", route)
 			bootstrap.RegisterAction[*SelectResolvable[T], *context.FieldContext[T]](
 				route,
 				func(ctx *context.FieldContext[T]) {
@@ -103,6 +141,15 @@ func (s *SelectResolvable[T]) SearchResultsUsing(fn func(ctx *context.FieldConte
 	return s
 }
 
+// Grouping
+
+func (s *SelectResolvable[T]) Native() *SelectResolvable[T] {
+	s.typeConst = config.SelectTypeNative
+	s.Actionable.ClearActions()
+	util.SetFieldValue(&s.NativeBool, true)
+	return s
+}
+
 func (s *SelectResolvable[T]) OptionLabelFromValue(fn func(ctx *context.FieldContext[T], value string) string) *SelectResolvable[T] {
 	s.OptionLabelFromValueCallback = fn
 	return s
@@ -125,14 +172,18 @@ func (s *SelectResolvable[T]) Resolve(ctx *context.FieldContext[T]) field.IFormF
 }
 
 func (i *SelectResolvable[T]) Copy() field.IFormFieldResolvable[T] {
-	logger.Debug("Copying select %d", i.Number)
 	copied := &SelectResolvable[T]{
-		Number:                       i.Number + 1,
 		BaseFormFieldResolvable:      i.BaseFormFieldResolvable.Copy(),
+		SearchableBool:               i.SearchableBool,
+		ScrollableBool:               i.ScrollableBool,
+		MultipleBool:                 i.MultipleBool,
 		OptionsArr:                   i.OptionsArr,
+		GroupedOptionsArr:            i.GroupedOptionsArr,
 		NativeBool:                   i.NativeBool,
+		RemoteSearchDebounceMsInt:    i.RemoteSearchDebounceMsInt,
 		typeConst:                    i.typeConst,
 		SearchResultsCallback:        i.SearchResultsCallback,
+		GroupedSearchResultsCallback: i.GroupedSearchResultsCallback,
 		OptionLabelFromValueCallback: i.OptionLabelFromValueCallback,
 	}
 	return copied.reregisterActions()
@@ -140,7 +191,6 @@ func (i *SelectResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 
 func (s *SelectResolvable[T]) reregisterActions() *SelectResolvable[T] {
 	if s.SearchResultsCallback != nil {
-		logger.Debug("Reregistering search results action. Current number is %d", s.Number)
 		return s.SearchResultsUsing(s.SearchResultsCallback)
 	}
 	return s

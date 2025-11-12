@@ -100,6 +100,7 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 			FormSelect("User.ID").
 				DefaultValue("1").
 				Label("User").
+				Multiple().
 				Options(collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{
 					{"1", "John Doe"},
 					{"2", "Jane Smith"},
