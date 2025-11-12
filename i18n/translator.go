@@ -2,43 +2,56 @@ package i18n
 
 import (
 	"fmt"
+
+	"github.com/iridiumgo/iridium/i18n/translations"
 )
 
 type Catalog map[string]map[string]string
 
-// Translator is immutable, safe for concurrent use.
-type Translator struct {
-	locale        string
-	defaultLocale string
-	catalog       Catalog
+var defaultCatalog = Catalog{
+	"en": translations.En,
+	"fr": translations.Fr,
 }
 
-// NewTranslator creates an immutable translator with a fixed locale.
+var GlobalTranslator = NewTranslator("", "fr", defaultCatalog)
+
+type Translator struct {
+	Locale        string
+	FallbackLocal string
+	Catalog       Catalog
+}
+
+// NewTranslator creates an immutable translator with a fixed Locale.
 func NewTranslator(locale, defaultLocale string, catalog Catalog) *Translator {
 	return &Translator{
-		locale:        locale,
-		defaultLocale: defaultLocale,
-		catalog:       catalog,
+		Locale:        locale,
+		FallbackLocal: defaultLocale,
+		Catalog:       catalog,
 	}
 }
 
-func (t *Translator) Translate(key string, args ...interface{}) string {
-	if t == nil {
+// SetTranslator sets the global translator
+func SetTranslator(t *Translator) {
+	GlobalTranslator = t
+}
+
+func T(key string, args ...interface{}) string {
+	if GlobalTranslator == nil {
 		if len(args) == 0 {
 			return key
 		}
 		return fmt.Sprintf(key, args...)
 	}
-	// try locale
-	if msg, ok := lookup(t.catalog, t.locale, key); ok {
+	// try Locale
+	if msg, ok := lookup(GlobalTranslator.Catalog, GlobalTranslator.Locale, key); ok {
 		if len(args) == 0 {
 			return msg
 		}
 		return fmt.Sprintf(msg, args...)
 	}
 	// fallback to default
-	if t.defaultLocale != "" && t.defaultLocale != t.locale {
-		if msg, ok := lookup(t.catalog, t.defaultLocale, key); ok {
+	if GlobalTranslator.FallbackLocal != "" && GlobalTranslator.FallbackLocal != GlobalTranslator.Locale {
+		if msg, ok := lookup(GlobalTranslator.Catalog, GlobalTranslator.FallbackLocal, key); ok {
 			if len(args) == 0 {
 				return msg
 			}

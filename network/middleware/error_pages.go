@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/i18n"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
@@ -80,6 +81,8 @@ func ErrorPages(next http.Handler) http.Handler {
 				}
 				handleErrorPage(w, r, captured.status, comp)
 				return
+			default:
+
 			}
 			// Fallback page for other errors.
 			if captured.status > 400 {
@@ -110,31 +113,37 @@ func ErrorPages(next http.Handler) http.Handler {
 
 func handleErrorPage(w http.ResponseWriter, r *http.Request, statusCode int, errorPage templ.Component) {
 	if r.Header.Get("HX-Request") == "true" {
-		var title, desc string
+		titleKey := ""
+		descKey := ""
 
 		switch statusCode {
 		case http.StatusNotFound:
-			title = "Page not found"
-			desc = "The page you're looking for doesn't exist or may have been moved."
+			titleKey = "errors.not_found"
+			descKey = "errors.page.not_found_desc"
 		case http.StatusInternalServerError:
-			title = "Something went wrong"
-			desc = "An unexpected error occurred on our end. Please try again later."
+			titleKey = "errors.internal"
+			descKey = "errors.page.internal_desc"
 		case http.StatusForbidden:
-			title = "Access denied"
-			desc = "You don't have permission to view this page."
+			titleKey = "errors.forbidden"
+			descKey = "errors.page.forbidden_desc"
 		case http.StatusUnauthorized:
-			title = "Unauthorized"
-			desc = "You need to log in to access this page."
+			titleKey = "errors.unauthorized"
+			descKey = "errors.page.unauthorized_desc"
 		case http.StatusBadRequest:
-			title = "Bad request"
-			desc = "Your request was invalid or malformed."
+			titleKey = "errors.bad_request"
+			descKey = "errors.page.bad_request_desc"
 		case http.StatusServiceUnavailable:
-			title = "Service unavailable"
-			desc = "The service is temporarily unavailable. Please try again later."
+			titleKey = "errors.service_unavailable"
+			descKey = "errors.page.service_unavailable_desc"
 		default:
-			title = "Error"
-			desc = fmt.Sprintf("Something went wrong (error %d).", statusCode)
+			titleKey = "errors.default"
+			descKey = "errors.page.default_desc"
 		}
+
+		title := i18n.T(titleKey)
+		desc := i18n.T(descKey, statusCode)
+		fmt.Print(desc)
+
 		notification.Notify(
 			w,
 			notification.NewNotification(title).

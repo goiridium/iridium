@@ -2,6 +2,7 @@ package pages
 
 import "github.com/iridiumgo/iridium/bootstrap"
 import "github.com/iridiumgo/iridium/bootstrap/views"
+import "github.com/iridiumgo/iridium/i18n"
 
 type ErrorPageData struct {
 	StatusCode     string
@@ -39,8 +40,8 @@ templ ErrorPage(e ErrorPageData) {
 templ NotFoundPage() {
 	{{comp, err := bootstrap.ResolveTypedView(views.ErrorView, ErrorPageData{
 	StatusCode:     "404",
-	TitleStr:       "Page Not Found",
-	DescriptionStr: "The page you're looking for doesn't exist or has been moved to another location.",
+	TitleStr:       i18n.T("errors.not_found"),
+	DescriptionStr: i18n.T("errors.page.not_found_desc"),
 })
 	}}
 	if err != nil {
@@ -52,8 +53,8 @@ templ NotFoundPage() {
 templ InternalServerErrorPage() {
 	{{comp, err := bootstrap.ResolveTypedView(views.ErrorView, ErrorPageData{
 	StatusCode:     "500",
-	TitleStr:       "Internal Server Error",
-	DescriptionStr: "Something went wrong on our end. Please try again later or contact support if the problem persists.",
+	TitleStr:       i18n.T("errors.internal"),
+	DescriptionStr: i18n.T("errors.page.internal_desc"),
 })
 	}}
 	if err != nil {
@@ -65,8 +66,8 @@ templ InternalServerErrorPage() {
 templ ForbiddenPage() {
 	{{comp, err := bootstrap.ResolveTypedView(views.ErrorView, ErrorPageData{
 	StatusCode:     "403",
-	TitleStr:       "Access Forbidden",
-	DescriptionStr: "You don't have permission to access this resource. Please check your credentials or contact an administrator.",
+	TitleStr:       i18n.T("errors.forbidden"),
+	DescriptionStr: i18n.T("errors.page.forbidden_desc"),
 })
 	}}
 	if err != nil {
@@ -78,8 +79,8 @@ templ ForbiddenPage() {
 templ UnauthorizedPage() {
 	{{comp, err := bootstrap.ResolveTypedView(views.ErrorView, ErrorPageData{
 	StatusCode:     "401",
-	TitleStr:       "Unauthorized",
-	DescriptionStr: "You need to be logged in to access this page. Please sign in and try again.",
+	TitleStr:       i18n.T("errors.unauthorized"),
+	DescriptionStr: i18n.T("errors.page.unauthorized_desc"),
 })
 	}}
 	if err != nil {
@@ -91,8 +92,8 @@ templ UnauthorizedPage() {
 templ BadRequestPage() {
 	{{comp, err := bootstrap.ResolveTypedView(views.ErrorView, ErrorPageData{
 	StatusCode:     "400",
-	TitleStr:       "Bad Request",
-	DescriptionStr: "The request could not be understood or was missing required parameters. Please check your input and try again.",
+	TitleStr:       i18n.T("errors.bad_request"),
+	DescriptionStr: i18n.T("errors.page.bad_request_desc"),
 })
 	}}
 	if err != nil {
@@ -104,8 +105,8 @@ templ BadRequestPage() {
 templ ServiceUnavailablePage() {
 	{{comp, err := bootstrap.ResolveTypedView(views.ErrorView, ErrorPageData{
 	StatusCode:     "503",
-	TitleStr:       "Service Unavailable",
-	DescriptionStr: "The service is temporarily unavailable due to maintenance or high load. Please try again in a few minutes.",
+	TitleStr:       i18n.T("errors.service_unavailable"),
+	DescriptionStr: i18n.T("errors.page.service_unavailable_desc"),
 })
 	}}
 	if err != nil {

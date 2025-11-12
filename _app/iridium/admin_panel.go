@@ -15,7 +15,6 @@ import (
 )
 
 func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
-
 	return panel.NewPanel(mux).
 		ID("admin").
 		Path("admin").
