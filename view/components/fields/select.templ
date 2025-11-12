@@ -42,11 +42,14 @@ templ staticSelect(s *Select) {
         currentValue := ""
         currentLabel := "Select…"
         if len(s.ValueArr) > 0 {
+            var ok bool
             currentValue = s.ValueArr[0]
-            currentLabel = s.DefaultLabelStr
+            currentLabel, ok = s.OptionsArr.Get(currentValue)
+            if !ok {
+                currentLabel = s.DefaultLabelStr
+            }
         }
         id := s.NameStr
-
     }}
 
     <div
