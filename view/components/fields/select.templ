@@ -63,10 +63,8 @@ templ staticSelect(s *Select) {
                  }
              } else {
                 // Allow de-selecting elements
-                 if (this.nullableSingle && this.keys == [key] && this.values == [values]) {
-                    this.keys = [];
-                    this.values = [];
-
+                if (this.nullableSingle && this.keys.length === 1 && this.keys[0] === key) {
+                    this.removeOption(key)
                  } else {
                      this.keys = [key];
                      this.values = [value];
@@ -100,6 +98,10 @@ templ staticSelect(s *Select) {
                  // Trigger change event after removal
                  this.triggerLiveSearch()
              }
+         },
+         removeAllOptions() {
+            this.keys = [];
+            this.values = [];
          },
          triggerLiveSearch() {
             this.$nextTick(() => {
@@ -178,6 +180,18 @@ templ (s *Select) SelectButton() {
                         </button>
                     }
                 </span>
+                if !s.DisabledBool {
+                    <template x-if="values.length > 0">
+                        <button
+                            type="button"
+                            @click.stop="removeAllOptions()"
+                            class="inline-flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 rounded-sm transition-colors shrink-0"
+                            aria-label="Clear all selections"
+                        >
+                            @icons.X.Component()
+                        </button>
+                    </template>
+                }
             </template>
             @icons.ChevronsUpDown.Component()
         </button>
@@ -196,10 +210,24 @@ templ (s *Select) SelectButton() {
         >
             if !s.DisabledBool {
                 <template x-if="values.length === 0">
-                    <span class="text-small text-muted-foreground">{s.PlaceholderStr}</span>
+                    <span class="text-small text-muted-foreground" x-transition.opacity>{s.PlaceholderStr}</span>
                 </template>
             }
-            <span class="truncate" x-text="values[0]"></span>
+            <template x-if="values.length > 0">
+                <span class="truncate" x-text="values[0]"></span>
+            </template>
+            if s.NullableSingleBool && !s.IsDisabled() {
+                <template x-if="values.length > 0">
+                    <button
+                        type="button"
+                        @click.stop="removeOption(keys[0])"
+                        class="inline-flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 rounded-sm transition-colors shrink-0"
+                        aria-label="Clear selection"
+                    >
+                        @icons.X.Component()
+                    </button>
+                </template>
+            }
             @icons.ChevronsUpDown.Component()
         </button>
     }
