@@ -11,7 +11,7 @@ import (
 
 // Resolvable
 type IFieldResolvable[T any] interface {
-	GetKey() string
+	GetId() string
 	GetName() string
 	GetFormPathNameStr() string
 	IGetDefaultValue() []string

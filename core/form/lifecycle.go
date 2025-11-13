@@ -289,7 +289,7 @@ func (flm *FormLifecycleManager[T]) HandleStateUpdate(fieldPath string) (field.F
 		}
 		flm.Data[fieldPath] = updatedState
 	} else {
-		flm.Data[fieldPath] = currentState
+		return field.FormResolutionResult{}, errors.New("Could not find field: " + fieldPath)
 	}
 
 	results, err := flm.ResolveForm()
