@@ -111,14 +111,8 @@ templ staticSelect(s *Select) {
              });
          },
      }`}
-        @keydown.escape.window="
-            if ($refs.trigger) $refs.trigger.focus();
-            open=false
-        "
-        @click.outside="
-            if ($refs.trigger) $refs.trigger.focus();
-            open = false;
-        "
+      @keydown.escape.window="open=false"
+      @click.outside="open=false"
     >
         <label for={id+"-trigger"}>{s.LabelStr}</label>
         @s.HiddenInput()
