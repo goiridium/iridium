@@ -39,7 +39,7 @@ templ nativeSelect(s *Select) {
 
 templ staticSelect(s *Select) {
     {{
-        currentKeys, currentLabels := s.GetCurrentOptionsStr()
+        currentKeys, currentLabels := s.GetAlpineOptionsStr()
         id := s.GetId()
     }}
 

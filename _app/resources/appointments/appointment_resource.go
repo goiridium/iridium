@@ -108,10 +108,10 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 					fmt.Print("%v", state)
 					return state, nil
 				}).
-				OptionLabelFromValue(func(ctx *context.FieldContext[models.Appointment], value string) string {
+				OptionLabelFromValue(func(ctx *context.FieldContext[models.Appointment], value string) (string, error) {
 					var user models.User
 					database.DB.Find(&user, value)
-					return user.Name
+					return user.Name, nil
 				}).
 				SearchResultsUsing(func(ctx *context.SelectSearchContext) (collections.IOrderedMap[string, string], error) {
 					var users []models.User

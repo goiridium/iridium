@@ -23,6 +23,8 @@ type SelectConcrete struct {
 	NullableSingleBool        bool
 	OptionsArr                collections.IOrderedMap[string, string]
 	GroupedOptionsArr         collections.IOrderedMap[string, map[string]string]
+	AlpineKeys                []string
+	AlpineLabels              []string
 	NativeBool                bool
 	RemoteSearchDebounceMsInt uint
 
@@ -84,26 +86,12 @@ func (i *SelectConcrete) GetId() string {
 	return i.IDStr
 }
 
-func (i *SelectConcrete) GetCurrentOptions() (keys []string, labels []string) {
-	currentKeys := make([]string, 0)
-	currentLabel := make([]string, 0)
-	if len(i.ValueArr) > 0 {
-		currentKeys = i.ValueArr
-		for _, key := range currentKeys {
-			// if searching remote we need to re-query for the user.
-
-			label, ok := i.OptionsArr.Get(key)
-			if !ok {
-				label = key
-			}
-			currentLabel = append(currentLabel, label)
-		}
-	}
-	return currentKeys, currentLabel
+func (i *SelectConcrete) GetAlpineOptions() (keys []string, labels []string) {
+	return i.AlpineKeys, i.AlpineLabels
 }
 
-func (i *SelectConcrete) GetCurrentOptionsStr() (string, string) {
-	keys, labels := i.GetCurrentOptions()
+func (i *SelectConcrete) GetAlpineOptionsStr() (string, string) {
+	keys, labels := i.GetAlpineOptions()
 	return "['" + strings.Join(keys, "','") + "']", "['" + strings.Join(labels, "','") + "']"
 }
 

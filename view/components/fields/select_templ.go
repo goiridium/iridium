@@ -227,7 +227,7 @@ func staticSelect(s *Select) templ.Component {
 		}
 		ctx = templ.ClearChildren(ctx)
 
-		currentKeys, currentLabels := s.GetCurrentOptionsStr()
+		currentKeys, currentLabels := s.GetAlpineOptionsStr()
 		id := s.GetId()
 		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<div id=\"")
 		if templ_7745c5c3_Err != nil {
