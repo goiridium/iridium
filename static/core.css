@@ -969,8 +969,8 @@
         }
 
         [data-popover] {
-            @apply p-1 !w-80 max-w-80; /* Fixed width for dropdown - !important to override anchor positioning */
-            min-width: 20rem !important; /* Ensure it doesn't shrink below fixed width */
+            @apply p-1 !w-60 max-w-60;
+            min-width: 8rem !important;
 
             &[data-scrollable] [role='listbox'] {
                 @apply max-h-[300px] overflow-y-auto;

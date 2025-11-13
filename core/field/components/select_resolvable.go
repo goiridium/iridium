@@ -32,7 +32,7 @@ type SelectResolvable[T any] struct {
 	NullableSingleBool           util.Resolvable[*context.FieldContext[T], bool]
 	SearchResultsCallback        func(ctx *context.SelectSearchContext) (collections.IOrderedMap[string, string], error)
 	GroupedSearchResultsCallback func(ctx *context.SelectSearchContext) (collections.IOrderedMap[string, map[string]string], error)
-	OptionLabelFromValueCallback func(ctx *context.FieldContext[T], value string) string
+	OptionLabelFromValueCallback func(ctx *context.FieldContext[T], value string) (string, error)
 	typeConst                    config.SelectType
 	SearchesRemoteBool           bool
 }
@@ -42,8 +42,8 @@ func NewSelectResolvable[T any](name string) *SelectResolvable[T] {
 		BaseFormFieldResolvable:   field.NewBaseFormFieldResolvable[T](name),
 		typeConst:                 config.SelectTypeStatic,
 		RemoteSearchDebounceMsInt: util.Resolvable[*context.FieldContext[T], uint]{StaticValue: 500, IsStatic: true},
-		OptionLabelFromValueCallback: func(ctx *context.FieldContext[T], value string) string {
-			return value
+		OptionLabelFromValueCallback: func(ctx *context.FieldContext[T], value string) (string, error) {
+			return value, nil
 		},
 		PlaceholderStr: util.Resolvable[*context.FieldContext[T], string]{StaticValue: "Please make your selection...", IsStatic: true},
 		NoResultsStr:   util.Resolvable[*context.FieldContext[T], string]{StaticValue: "No results found", IsStatic: true},
@@ -193,7 +193,7 @@ func (s *SelectResolvable[T]) Native() *SelectResolvable[T] {
 	return s
 }
 
-func (s *SelectResolvable[T]) OptionLabelFromValue(fn func(ctx *context.FieldContext[T], value string) string) *SelectResolvable[T] {
+func (s *SelectResolvable[T]) OptionLabelFromValue(fn func(ctx *context.FieldContext[T], value string) (string, error)) *SelectResolvable[T] {
 	s.OptionLabelFromValueCallback = fn
 	return s
 }

@@ -50,16 +50,8 @@ func RegisterSelectResolvers[T any]() {
 				RemoteSearchUrl:           ctx.GetPanelPath() + i.ActionRouting.SlugStr,
 				SearchesRemoteBool:        i.SearchesRemoteBool,
 			}
-			// If default value, then insert the default label
-			if len(sc.ValueArr) > 0 {
-				sc.DefaultLabelStr = sc.ValueArr[0]
-				if i.OptionLabelFromValueCallback != nil {
-					defaultLabel := i.OptionLabelFromValueCallback(ctx, sc.ValueArr[0])
-					if defaultLabel != "" {
-						sc.DefaultLabelStr = defaultLabel
-					}
-				}
-			}
+			// Generate the alpine keys and labels.
+			sc.AlpineKeys, sc.AlpineLabels = getAlpineOptions(sc.ValueArr, options, i, ctx)
 
 			sc.AttributesMap = generateSectionAttributes(i, ctx)
 			return sc, nil
@@ -128,4 +120,46 @@ func generateSectionAttributes[T any](bf *SelectResolvable[T], context *iridiumC
 		att = util.MergeMaps(att, attributes.LiveSelectFieldAttributes(url, bf.DebounceStr.Get(context)))
 	}
 	return att
+}
+
+func getAlpineOptions[T any](currentKeys []string,
+	options collections.IOrderedMap[string, string],
+	i *SelectResolvable[T],
+	ctx *iridiumContext.FieldContext[T],
+) (alpineKeys []string, alpineLabels []string) {
+	// Find the default label by key. We check the provided options first to see if a key matches, if not and there
+	// is a callback for fetching the label, well use that. If error, or no callback and no default matching
+	// we set the label to the key value.
+	findLabel := func(key string) string {
+		// if searching remote we need to re-query for the user.
+		// first check if options has our label already
+		var err error
+		label, ok := options.Get(key)
+		if !ok {
+			if i.SearchResultsCallback != nil && i.SearchesRemoteBool {
+				// if we don't have a matching key in our first batch of options, we need to use the callback to get the label
+				label, err = i.OptionLabelFromValueCallback(ctx, key)
+				if err != nil {
+					label = key
+				}
+			} else {
+				label = key
+			}
+		}
+		return label
+	}
+
+	if len(currentKeys) == 0 {
+		defaultVal := i.DefaultValueArr.Get(ctx)
+		for _, key := range defaultVal {
+			alpineKeys = append(alpineKeys, key)
+			alpineLabels = append(alpineLabels, findLabel(key))
+		}
+	}
+	for _, key := range currentKeys {
+		alpineKeys = append(alpineKeys, key)
+		alpineLabels = append(alpineLabels, findLabel(key))
+	}
+
+	return
 }
