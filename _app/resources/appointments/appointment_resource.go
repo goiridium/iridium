@@ -100,7 +100,6 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 			FormSelect("MultiStatus").
 				DefaultValue("1").
 				Label("User").
-				Multiple().
 				Live().
 				AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
 					fmt.Print("%v", state)
