@@ -6,11 +6,11 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components/config"
-	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/traits"
 	"github.com/iridiumgo/iridium/core/util"
@@ -26,8 +26,8 @@ type SelectResolvable[T any] struct {
 	GroupedOptionsArr            util.Resolvable[*context.FieldContext[T], collections.IOrderedMap[string, map[string]string]]
 	NativeBool                   util.Resolvable[*context.FieldContext[T], bool]
 	RemoteSearchDebounceMsInt    util.Resolvable[*context.FieldContext[T], uint]
-	SearchResultsCallback        func(ctx *context.FieldContext[T], search string) (collections.IOrderedMap[string, string], error)
-	GroupedSearchResultsCallback func(ctx *context.FieldContext[T], search string) (collections.IOrderedMap[string, map[string]string], error)
+	SearchResultsCallback        func(ctx *context.SelectSearchContext) (collections.IOrderedMap[string, string], error)
+	GroupedSearchResultsCallback func(ctx *context.SelectSearchContext) (collections.IOrderedMap[string, map[string]string], error)
 	OptionLabelFromValueCallback func(ctx *context.FieldContext[T], value string) string
 	typeConst                    config.SelectType
 	SearchesRemoteBool           bool
@@ -115,27 +115,28 @@ func (s *SelectResolvable[T]) OptionsRandomFn(fn func(ctx *context.FieldContext[
 	return s
 }
 
-func (s *SelectResolvable[T]) SearchResultsUsing(fn func(ctx *context.FieldContext[T], search string) (collections.IOrderedMap[string, string], error)) *SelectResolvable[T] {
+func (s *SelectResolvable[T]) SearchResultsUsing(fn func(ctx *context.SelectSearchContext) (collections.IOrderedMap[string, string], error)) *SelectResolvable[T] {
 	s.SearchesRemoteBool = true
 	s.typeConst = config.SelectTypeSearch
+	// TODO - I am sure there are better ways than jumping off the nested actions for a nested route that returns content. This seems sloppy.
 	s.Actionable.Register(
 		"search/"+s.Name,
 		func(route string, mux wrapper.IMux) {
 			s.ActionRouting.SlugStr = route
-			bootstrap.RegisterAction[*SelectResolvable[T], *context.FieldContext[T]](
+			bootstrap.RegisterAction[*SelectResolvable[T], *context.SelectSearchContext](
 				route,
-				func(ctx *context.FieldContext[T]) {
-					search := ctx.Request.URL.Query().Get("q")
-					options, err := fn(ctx, search)
+				func(ctx *context.SelectSearchContext) {
+					comp, err := bootstrap.ResolveComponentFromResolvableWithContext[*SelectResolvable[T], *collections.IOrderedMap[string, string], *context.SelectSearchContext](
+						ctx, resolvers.SelectSearchResolver, views.SelectSearch, s,
+					)
 					if err != nil {
-						logger.Assert("You had an issue with your search results callback. Reverify")
-						http.Error(ctx.Writer, err.Error(), http.StatusInternalServerError)
+						ctx.Writer.WriteHeader(http.StatusInternalServerError)
 						return
 					}
-					ctx.Writer.Header().Set("Content-Type", "application/json")
-					_, err = ctx.Writer.Write([]byte(options.Json()))
+					err = comp.Render(ctx.Request.Context(), ctx.Writer)
 					if err != nil {
-						http.Error(ctx.Writer, err.Error(), http.StatusInternalServerError)
+						ctx.Writer.WriteHeader(http.StatusInternalServerError)
+						return
 					}
 				},
 				s,

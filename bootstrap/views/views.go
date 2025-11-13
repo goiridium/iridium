@@ -69,6 +69,9 @@ const (
 	TextArea       = "field::view:textarea"
 	FileUpload     = "field::view:file-upload"
 
+	// Fields Other
+	SelectSearch = "field::view:select:search"
+
 	// Builders
 	TabButtons = "builder::view:tab-buttons"
 

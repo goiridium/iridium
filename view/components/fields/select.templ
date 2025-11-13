@@ -21,8 +21,6 @@ templ (s *Select) Component() {
     switch s.SelectConcrete.Type {
         case config.SelectTypeNative:
             @nativeSelect(s)
-        case config.SelectTypeSearch:
-            @searchSelect(s)
         default:
             @staticSelect(s)
     }
@@ -131,9 +129,7 @@ templ staticSelect(s *Select) {
                 id={ id + "-listbox" }
                 aria-orientation="vertical"
             >
-                for _, o := range s.OptionsArr.Items() {
-                    @s.SelectOption(o)
-                }
+               @SelectOptions(s.OptionsArr)
             </div>
         </div>
     </div>
@@ -275,24 +271,8 @@ templ (s *Select) SearchBox() {
     }
 }
 
-templ (s *Select) SelectOption(o collections.Pair[string,string]) {
-    if s.IsDisabled() {
-        return
-    }
-
-    if s.SearchesRemote() {
-        <div
-            role="option"
-            data-value={ o.Key }
-            :aria-hidden={ fmt.Sprintf("optionHidden('%s', '%s')", o.Key, o.Value) }
-            :class={fmt.Sprintf("{ 'bg-accent': optionSelected('%s') }", o.Key)}
-            @click={fmt.Sprintf("selectOption('%s', '%s')", o.Key, o.Value)}
-            tabindex="0"
-        >
-        {o.Value}
-        </div>
-    } else {
-        // else searches locally
+templ SelectOptions(o collections.IOrderedMap[string, string]) {
+    for _, o := range o.Items() {
         <div
             role="option"
             data-value={ o.Key }
@@ -305,6 +285,7 @@ templ (s *Select) SelectOption(o collections.Pair[string,string]) {
         </div>
     }
 }
+
 
 templ searchSelect(s *Select) {
     {{

@@ -3,6 +3,7 @@ package appointments
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/_app/models"
@@ -106,34 +107,61 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 					fmt.Print("%v", state)
 					return state, nil
 				}).
-				Options(collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{
-					{"1", "John Doe"},
-					{"2", "Jane Smith"},
-					{"3", "Alice Johnson"},
-					{"4", "Bob Brown"},
-					{"5", "Charlie Smith"},
-					{"6", "Dave Smith"},
-					{"7", "Eve Smith"},
-					{"8", "Frank Smith"},
-					{"9", "George Smith"},
-					{"10", "Harry Smith"},
-					{"11", "Ivan Smith"},
-					{"12", "Jacob Smith"},
-					{"13", "Kevin Smith"},
-					{"14", "Larry Smith"},
-					{"15", "Michael Smith"},
-					{"16", "Nancy Smith"},
-					{"17", "Oliver Smith"},
-					{"18", "Patrick Smith"},
-					{"19", "Quinn Smith"},
-					{"20", "Robert Smith"},
-					{"21", "Sarah Smith"},
-					{"22", "Tim Smith"},
-					{"23", "Uma Smith"},
-					{"24", "Victor Smith"},
-					{"25", "William Smith"},
-					{"26", "Xavier Smith"},
-				})),
+				OptionLabelFromValue(func(ctx *context.FieldContext[models.Appointment], value string) string {
+					var user models.User
+					database.DB.Find(&user, value)
+					return user.Name
+				}).
+				SearchResultsUsing(func(ctx *context.SelectSearchContext) (collections.IOrderedMap[string, string], error) {
+					var users []models.User
+					dbQuery := database.DB.Limit(50)
+
+					// Only filter by search if it's not empty
+					if strings.TrimSpace(ctx.Search) != "" {
+						dbQuery = dbQuery.Where("name LIKE ?", "%"+ctx.Search+"%")
+					}
+
+					err := dbQuery.Find(&users).Error
+					if err != nil {
+						return nil, err
+					}
+
+					// Create the ordered map
+					results := collections.NewOrderedMap[string, string]()
+					for _, u := range users {
+						results.Set(fmt.Sprint(u.ID), u.Name)
+					}
+
+					return results, nil
+				}),
+			//Options(collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{
+			//	{"1", "John Doe"},
+			//	{"2", "Jane Smith"},
+			//	{"3", "Alice Johnson"},
+			//	{"4", "Bob Brown"},
+			//	{"5", "Charlie Smith"},
+			//	{"6", "Dave Smith"},
+			//	{"7", "Eve Smith"},
+			//	{"8", "Frank Smith"},
+			//	{"9", "George Smith"},
+			//	{"10", "Harry Smith"},
+			//	{"11", "Ivan Smith"},
+			//	{"12", "Jacob Smith"},
+			//	{"13", "Kevin Smith"},
+			//	{"14", "Larry Smith"},
+			//	{"15", "Michael Smith"},
+			//	{"16", "Nancy Smith"},
+			//	{"17", "Oliver Smith"},
+			//	{"18", "Patrick Smith"},
+			//	{"19", "Quinn Smith"},
+			//	{"20", "Robert Smith"},
+			//	{"21", "Sarah Smith"},
+			//	{"22", "Tim Smith"},
+			//	{"23", "Uma Smith"},
+			//	{"24", "Victor Smith"},
+			//	{"25", "William Smith"},
+			//	{"26", "Xavier Smith"},
+			//})),
 			//Live(),
 			//	AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
 			//		var user models.User

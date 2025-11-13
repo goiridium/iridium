@@ -1,6 +1,7 @@
 package components
 
 import (
+	"fmt"
 	"net/http"
 
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -20,7 +21,10 @@ func RegisterSelectResolvers[T any]() {
 			var options collections.IOrderedMap[string, string]
 			var err error
 			if i.SearchResultsCallback != nil {
-				options, err = i.SearchResultsCallback(ctx, "")
+				options, err = i.SearchResultsCallback(&iridiumContext.SelectSearchContext{
+					Context: ctx.Context,
+					Search:  "",
+				})
 				if err != nil {
 					logger.Assert("You had an issue with your search results callback. Reverify")
 					return nil, err
@@ -71,26 +75,30 @@ func RegisterSelectResolvers[T any]() {
 		},
 	)
 
-	// Search Resolver. Output should be a JSON string
-	//bootstrap.RegisterAction[*SelectResolvable[T], string, *iridiumContext.FieldContext[T]](
-	//	resolvers.SelectSearchResolver,
-	//	func(ctx *iridiumContext.FieldContext[T], i *SelectResolvable[T]) (string, error) {
-	//		var options collections.IOrderedMap[string, string]
-	//		var err error
-	//		if i.SearchResultsCallback != nil {
-	//			search := ctx.Request.URL.Query().Get("q")
-	//			options, err = i.SearchResultsCallback(ctx, search)
-	//			if err != nil {
-	//				logger.Assert("You had an issue with your search results callback. Reverify")
-	//				return "", err
-	//			}
-	//			logger.Warn(options.Json())
-	//			return collections.JsonStrArray(options), nil
-	//		} else {
-	//			return "", fmt.Errorf("no search results callback provided")
-	//		}
-	//	},
-	//)
+	// Register Remote Search Resolver. This does not have support for form context right now. We could add that in the future.
+	bootstrap.RegisterActionContextFactoryAllRoutes[*SelectResolvable[T], *iridiumContext.SelectSearchContext](
+		func(w http.ResponseWriter, r *http.Request, v *SelectResolvable[T]) (*iridiumContext.SelectSearchContext, error) {
+			search := r.URL.Query().Get("q")
+			return &iridiumContext.SelectSearchContext{
+				Context: iridiumContext.NewContext(r, w),
+				Search:  search,
+			}, nil
+		},
+	)
+	bootstrap.RegisterContextResolver[*SelectResolvable[T], collections.IOrderedMap[string, string], *iridiumContext.SelectSearchContext](
+		resolvers.SelectSearchResolver, func(ctx *iridiumContext.SelectSearchContext, v *SelectResolvable[T]) (collections.IOrderedMap[string, string], error) {
+			if v.SearchResultsCallback != nil {
+				options, err := v.SearchResultsCallback(ctx)
+				if err != nil {
+					logger.Assert("You had an issue with your search results callback. Reverify")
+					return nil, err
+				}
+				return options, nil
+			} else {
+				return nil, fmt.Errorf("no search results callback provided")
+			}
+		},
+	)
 }
 
 func generateSectionAttributes[T any](bf *SelectResolvable[T], context *iridiumContext.FieldContext[T]) map[string]any {
