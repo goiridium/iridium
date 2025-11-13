@@ -12,6 +12,7 @@ import (
 // Resolvable
 type IFieldResolvable[T any] interface {
 	GetKey() string
+	GetName() string
 	GetFormPathNameStr() string
 	IGetDefaultValue() []string
 }
@@ -24,6 +25,7 @@ type IFormFieldResolvable[T any] interface {
 	Resolve(context *context.FieldContext[T]) IFormField
 	ISetFormRoute(fn func(r *http.Request) (string, error))
 	ISetPrefixKey(prefix string)
+	CanRunLiveCallback(context *context.FieldContext[T]) bool
 }
 
 type IFormFieldHooksResolvable[T any] interface {

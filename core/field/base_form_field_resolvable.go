@@ -46,6 +46,16 @@ func (bf *BaseFormFieldResolvable[T]) ISetFormRoute(fn func(r *http.Request) (st
 	bf.FormRouteFn = fn
 }
 
+// CanRunLiveCallback checks to see if the field is able to run a live callback
+// This is a check against unwanted request attempting to run live callbacks on fields they shouldn't be able to.
+// This could be because the field is disabled, or the live callback is disabled for a particular user, etc.
+func (bf *BaseFormFieldResolvable[T]) CanRunLiveCallback(ctx *context.FieldContext[T]) bool {
+	isDisabled := bf.DisabledBool.Get(ctx)
+	isReadOnly := bf.ReadOnlyBool.Get(ctx)
+	isLive := bf.LiveBool.Get(ctx)
+	return isLive && !(isDisabled || isReadOnly)
+}
+
 func (bf *BaseFormFieldResolvable[T]) Copy() *BaseFormFieldResolvable[T] {
 	return &BaseFormFieldResolvable[T]{
 		BaseFieldResolvable: bf.BaseFieldResolvable.Copy(),
