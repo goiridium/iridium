@@ -144,9 +144,6 @@
     html, body {
         overflow-x: clip;
     }
-    * {
-
-    }
 
     *:not(select)::-webkit-scrollbar {
         width: 6px;

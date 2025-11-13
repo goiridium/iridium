@@ -23,7 +23,7 @@ templ (tc *TabContainer) Component() {
                     <h3 class="tabs-title">{ tc.LabelStr }</h3>
                 }
 
-                <nav role="tablist" aria-orientation={ tc.GetAriaOrientation() }>
+                <nav role="tablist" aria-orientation={ tc.GetAriaOrientation() } x-cloak>
                     for _, tab := range tc.TabsArr {
                         <button
                             type="button"
