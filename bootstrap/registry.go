@@ -457,8 +457,29 @@ func findView(typ reflect.Type, name string) (any, bool) {
 	defer namedReg.mu.RUnlock()
 
 	concreteType := normalizeType(typ)
-	view, ok := namedReg.views[viewKey{typ: concreteType, name: name}]
-	return view, ok
+
+	// First, try exact match
+	if view, ok := namedReg.views[viewKey{typ: concreteType, name: name}]; ok {
+		return view, true
+	}
+
+	// If no exact match, check if any registered view accepts an interface this type implements
+	for key, view := range namedReg.views {
+		if key.name == name && key.typ.Kind() == reflect.Interface {
+			if concreteType.Implements(key.typ) {
+				return view, true
+			}
+			// Also check pointer type implements the interface
+			if concreteType.Kind() != reflect.Ptr {
+				ptrType := reflect.PtrTo(concreteType)
+				if ptrType.Implements(key.typ) {
+					return view, true
+				}
+			}
+		}
+	}
+
+	return nil, false
 }
 
 // ---------- MUST guards for deterministic failures ---------- //

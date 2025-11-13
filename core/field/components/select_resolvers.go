@@ -93,7 +93,8 @@ func RegisterSelectResolvers[T any]() {
 					logger.Assert("You had an issue with your search results callback. Reverify")
 					return nil, err
 				}
-				return options, nil
+				var result collections.IOrderedMap[string, string] = options
+				return result, nil
 			} else {
 				return nil, fmt.Errorf("no search results callback provided")
 			}

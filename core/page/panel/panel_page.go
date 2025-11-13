@@ -28,10 +28,12 @@ type PanelPageResolvable[PageContext iridiumContext.CustomContext] struct {
 	ContentSizeEnum    util.Resolvable[PageContext, enum.PageSize]
 }
 
-func NewPanelPage[PageContext iridiumContext.CustomContext](name string, slug string) *PanelPageResolvable[PageContext] {
+func NewPanelPage[PageContext iridiumContext.CustomContext](name string, slug string, actionable *traits.Actionable) *PanelPageResolvable[PageContext] {
+	a := traits.NewActionable()
+	a.PrefixedSubActionable(slug, actionable)
 	return &PanelPageResolvable[PageContext]{
 		Navigable:       page.NewNavigable(name, slug),
-		Carrier:         traits.NewActionable(),
+		Carrier:         a,
 		ContentSizeEnum: util.Resolvable[PageContext, enum.PageSize]{IsStatic: true, StaticValue: config.Config.DefaultScreenSize},
 	}
 }
