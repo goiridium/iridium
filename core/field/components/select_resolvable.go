@@ -2,6 +2,7 @@ package components
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
@@ -65,6 +66,9 @@ func (s *SelectResolvable[T]) ScrollableFn(fn func(ctx *context.FieldContext[T])
 }
 
 func (s *SelectResolvable[T]) Multiple() *SelectResolvable[T] {
+	if !strings.HasSuffix(s.Name, "[]") {
+		s.Name = s.Name + "[]"
+	}
 	util.SetFieldValue(&s.MultipleBool, true)
 	return s
 }
