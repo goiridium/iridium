@@ -23,7 +23,7 @@ func RegisterBaseFieldResolver[T any]() {
 		resolvers.BaseFieldResolver,
 		func(ctx *iridiumContext.FieldContext[T], bf *BaseFieldResolvable[T]) (*BaseFieldConcrete, error) {
 			// Either check the value provided by the model
-			currentValue, ok := ctx.Data[bf.GetKey()]
+			currentValue, ok := ctx.Data[bf.GetName()]
 
 			// Or check the form path to get it from the request.
 			if currentValue == nil {

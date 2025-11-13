@@ -30,17 +30,17 @@ func (ft *FormRoot[T]) populateNode(node *FormNode[T], fields []field.IFormField
 
 		//f.ISetPrefixKey(fullPath)
 		childNode := &FormNode[T]{
-			Key:             f.GetKey(),
-			FullPath:        fullPath + f.GetKey(),
+			Key:             f.GetName(),
+			FullPath:        fullPath + f.GetName(),
 			ParentNode:      node,
 			SubFields:       *collections.NewOrderedMap[string, *FormNode[T]](),
 			ResolvableField: f,
 		}
-		node.SubFields.Set(f.GetKey(), childNode)
+		node.SubFields.Set(f.GetName(), childNode)
 
 		// Handle nested fields (like Grid with sub-fields)
 		if layout, ok := f.(field.IFormFieldLayoutResolvable[T]); ok {
-			ft.populateNode(childNode, layout.GetFields(), fullPath+f.GetKey())
+			ft.populateNode(childNode, layout.GetFields(), fullPath+f.GetName())
 		}
 	}
 }

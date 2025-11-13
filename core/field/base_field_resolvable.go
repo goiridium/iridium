@@ -42,8 +42,8 @@ func NewBaseFieldResolvable[T any](name string) *BaseFieldResolvable[T] {
 	}
 }
 
-func (bf *BaseFieldResolvable[T]) GetKey() string {
-	return bf.Name
+func (bf *BaseFieldResolvable[T]) GetId() string {
+	return bf.IDStr
 }
 
 func (bf *BaseFieldResolvable[T]) GetName() string {

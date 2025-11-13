@@ -89,7 +89,7 @@ func (fd *FormDefinition[T]) findFieldByName(name string) (field.IFormFieldResol
 func (fd *FormDefinition[T]) recursiveFieldSearch(key string, fields []field.IFormFieldResolvable[T], byKey bool) (field.IFormFieldResolvable[T], bool) {
 	for _, f := range fields {
 		if byKey {
-			if f.GetKey() == key {
+			if f.GetId() == key {
 				return f, true
 			}
 		} else {
