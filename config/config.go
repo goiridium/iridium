@@ -40,7 +40,7 @@ func NewIridiumConfig() *IridiumConfig {
 	return &IridiumConfig{
 		AppName:               "Iridium",
 		AppIcon:               *icons.Anvil,
-		InternalDebuggerLevel: "error",
+		InternalDebuggerLevel: "debug",
 		DefaultScreenSize:     enum.PageSize8Xl,
 	}
 }
