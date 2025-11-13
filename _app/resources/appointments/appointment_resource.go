@@ -102,6 +102,7 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 				DefaultValue("1").
 				Label("User").
 				Live().
+				Multiple().
 				Searchable().
 				AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
 					fmt.Print("%v", state)

@@ -940,7 +940,7 @@
 
         /* Label positioning */
         > label {
-            @apply mb-0.75 text-sm font-medium;
+            @apply mb-0.5 text-sm font-medium;
         }
 
         &[data-label-inline] {
@@ -954,7 +954,7 @@
         /* Button should fill available space with justified content */
         > button,
         > input[type="button"] {
-            @apply w-full justify-between;
+            @apply w-full justify-between items-center;
 
             /* Text/badges container on left */
             > span:not(.badge-secondary),
@@ -962,9 +962,9 @@
                 @apply text-left flex-1 min-w-0;
             }
 
-            /* SVG icon on right */
+            /* SVG icon on right - centered vertically */
             > svg {
-                @apply ml-auto shrink-0;
+                @apply ml-auto shrink-0 self-center;
             }
         }
 
@@ -1021,7 +1021,6 @@
         }
     }
 }
-
 /* File Upload */
 @layer components {
     /* Main container */
