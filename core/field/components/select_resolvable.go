@@ -27,6 +27,9 @@ type SelectResolvable[T any] struct {
 	GroupedOptionsArr            util.Resolvable[*context.FieldContext[T], collections.IOrderedMap[string, map[string]string]]
 	NativeBool                   util.Resolvable[*context.FieldContext[T], bool]
 	RemoteSearchDebounceMsInt    util.Resolvable[*context.FieldContext[T], uint]
+	PlaceholderStr               util.Resolvable[*context.FieldContext[T], string]
+	NoResultsStr                 util.Resolvable[*context.FieldContext[T], string]
+	NullableSingleBool           util.Resolvable[*context.FieldContext[T], bool]
 	SearchResultsCallback        func(ctx *context.SelectSearchContext) (collections.IOrderedMap[string, string], error)
 	GroupedSearchResultsCallback func(ctx *context.SelectSearchContext) (collections.IOrderedMap[string, map[string]string], error)
 	OptionLabelFromValueCallback func(ctx *context.FieldContext[T], value string) string
@@ -42,10 +45,42 @@ func NewSelectResolvable[T any](name string) *SelectResolvable[T] {
 		OptionLabelFromValueCallback: func(ctx *context.FieldContext[T], value string) string {
 			return value
 		},
+		PlaceholderStr: util.Resolvable[*context.FieldContext[T], string]{StaticValue: "Please make your selection...", IsStatic: true},
+		NoResultsStr:   util.Resolvable[*context.FieldContext[T], string]{StaticValue: "No results found", IsStatic: true},
 	}
 }
 
 // Local
+
+func (s *SelectResolvable[T]) Placeholder(placeholder string) *SelectResolvable[T] {
+	util.SetFieldValue(&s.PlaceholderStr, placeholder)
+	return s
+}
+
+func (s *SelectResolvable[T]) PlaceholderFn(fn func(ctx *context.FieldContext[T]) string) *SelectResolvable[T] {
+	util.SetFieldValue(&s.PlaceholderStr, fn)
+	return s
+}
+
+func (s *SelectResolvable[T]) NoResults(noResults string) *SelectResolvable[T] {
+	util.SetFieldValue(&s.NoResultsStr, noResults)
+	return s
+}
+
+func (s *SelectResolvable[T]) NoResultsFn(fn func(ctx *context.FieldContext[T]) string) *SelectResolvable[T] {
+	util.SetFieldValue(&s.NoResultsStr, fn)
+	return s
+}
+
+func (s *SelectResolvable[T]) Nullable() *SelectResolvable[T] {
+	util.SetFieldValue(&s.NullableSingleBool, true)
+	return s
+}
+
+func (s *SelectResolvable[T]) NullableFn(fn func(ctx *context.FieldContext[T]) bool) *SelectResolvable[T] {
+	util.SetFieldValue(&s.NullableSingleBool, fn)
+	return s
+}
 
 func (s *SelectResolvable[T]) Searchable() *SelectResolvable[T] {
 	util.SetFieldValue(&s.SearchableBool, true)
@@ -186,6 +221,8 @@ func (i *SelectResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 		SearchableBool:               i.SearchableBool,
 		ScrollableBool:               i.ScrollableBool,
 		MultipleBool:                 i.MultipleBool,
+		PlaceholderStr:               i.PlaceholderStr,
+		NoResultsStr:                 i.NoResultsStr,
 		OptionsArr:                   i.OptionsArr,
 		GroupedOptionsArr:            i.GroupedOptionsArr,
 		NativeBool:                   i.NativeBool,

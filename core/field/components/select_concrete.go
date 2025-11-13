@@ -18,6 +18,9 @@ type SelectConcrete struct {
 	SearchableBool            bool
 	ScrollableBool            bool
 	MultipleBool              bool
+	PlaceholderStr            string
+	NoResultsStr              string
+	NullableSingleBool        bool
 	OptionsArr                collections.IOrderedMap[string, string]
 	GroupedOptionsArr         collections.IOrderedMap[string, map[string]string]
 	NativeBool                bool
@@ -71,6 +74,10 @@ func (i *SelectConcrete) IsMultiple() bool {
 
 func (i *SelectConcrete) IsMultipleStr() string {
 	return strconv.FormatBool(i.MultipleBool)
+}
+
+func (i *SelectConcrete) NullableSingleStr() string {
+	return strconv.FormatBool(i.NullableSingleBool)
 }
 
 func (i *SelectConcrete) GetId() string {

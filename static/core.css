@@ -1013,7 +1013,7 @@
                 @apply content-[attr(data-empty)];
             }
             [role='listbox']:not([data-empty]):not(:has([data-value]:not([aria-hidden='true'])))::before {
-                @apply content-['No_results_found'];
+                @apply content-[attr(data-no-results,'No_results_found')];
             }
         }
         &:not([data-select-initialized]) [data-popover] [role='option'] {

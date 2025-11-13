@@ -52,6 +52,7 @@ templ staticSelect(s *Select) {
          values: ` + currentLabels + `,
          multiple: ` + s.IsMultipleStr() + `,
          searchingRemote: `+ s.SearchesRemoteStr() + `,
+         nullableSingle: ` + s.NullableSingleStr() + `,
          search: '',
          selectOption(key, value) {
              if (this.multiple) {
@@ -61,8 +62,15 @@ templ staticSelect(s *Select) {
                      this.values.push(value);
                  }
              } else {
-                 this.keys = [key];
-                 this.values = [value];
+                // Allow de-selecting elements
+                 if (this.nullableSingle && this.keys == [key] && this.values == [values]) {
+                    this.keys = [];
+                    this.values = [];
+
+                 } else {
+                     this.keys = [key];
+                     this.values = [value];
+                 }
              }
              this.open = false;
              // Trigger HTMX on the hidden input
@@ -128,6 +136,7 @@ templ staticSelect(s *Select) {
                 role="listbox"
                 id={ id + "-listbox" }
                 aria-orientation="vertical"
+                data-no-results={s.NoResultsStr}
             >
                @SelectOptions(s.OptionsArr)
             </div>
@@ -150,6 +159,11 @@ templ (s *Select) SelectButton() {
             @click.stop="open = !open"
             x-ref="trigger"
         >
+            if !s.DisabledBool {
+                <template x-if="values.length === 0">
+                    <span class="text-small text-muted-foreground">{s.PlaceholderStr}</span>
+                </template>
+            }
             <template x-for="(value, index) in values" :key="index">
                 <span class="badge-secondary" @click.shift.stop="removeOption(keys[index])">
                     <span x-text="value"></span>
@@ -180,6 +194,11 @@ templ (s *Select) SelectButton() {
             @click.stop="open = !open"
             x-ref="trigger"
         >
+            if !s.DisabledBool {
+                <template x-if="values.length === 0">
+                    <span class="text-small text-muted-foreground">{s.PlaceholderStr}</span>
+                </template>
+            }
             <span class="truncate" x-text="values[0]"></span>
             @icons.ChevronsUpDown.Component()
         </button>
