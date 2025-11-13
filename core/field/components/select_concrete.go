@@ -83,6 +83,8 @@ func (i *SelectConcrete) GetCurrentOptions() (keys []string, labels []string) {
 	if len(i.ValueArr) > 0 {
 		currentKeys = i.ValueArr
 		for _, key := range currentKeys {
+			// if searching remote we need to re-query for the user.
+
 			label, ok := i.OptionsArr.Get(key)
 			if !ok {
 				label = key
