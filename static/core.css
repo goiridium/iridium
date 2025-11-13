@@ -193,6 +193,20 @@
     }
 }
 
+/* HTMX Spinner */
+@layer components {
+    .htmx-indicator {
+        opacity: 0;
+        visibility: hidden;
+    }
+    .htmx-request .htmx-indicator,
+    .htmx-request.htmx-indicator {
+        opacity: 1;
+        visibility: visible;
+        transition: opacity 200ms ease-in;
+    }
+}
+
 /* Form */
 @layer components {
     .form {
@@ -922,12 +936,41 @@
         }
     }
     *:not(select).select {
-        @apply relative inline-flex;
+        @apply relative flex flex-col w-full;
 
+        /* Label positioning */
+        > label {
+            @apply mb-0.75 text-sm font-medium;
+        }
 
+        &[data-label-inline] {
+            @apply flex-row items-center;
+
+            > label {
+                @apply mb-0 mr-2 whitespace-nowrap;
+            }
+        }
+
+        /* Button should fill available space with justified content */
+        > button,
+        > input[type="button"] {
+            @apply w-full justify-between;
+
+            /* Text/badges container on left */
+            > span:not(.badge-secondary),
+            > template {
+                @apply text-left flex-1 min-w-0;
+            }
+
+            /* SVG icon on right */
+            > svg {
+                @apply ml-auto shrink-0;
+            }
+        }
 
         [data-popover] {
-            @apply p-1;
+            @apply p-1 !w-80 max-w-80; /* Fixed width for dropdown - !important to override anchor positioning */
+            min-width: 20rem !important; /* Ensure it doesn't shrink below fixed width */
 
             &[data-scrollable] [role='listbox'] {
                 @apply max-h-[300px] overflow-y-auto;
