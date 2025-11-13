@@ -11,6 +11,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components/config"
+	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/traits"
 	"github.com/iridiumgo/iridium/core/util"
@@ -179,6 +180,7 @@ func (s *SelectResolvable[T]) Resolve(ctx *context.FieldContext[T]) field.IFormF
 }
 
 func (i *SelectResolvable[T]) Copy() field.IFormFieldResolvable[T] {
+	logger.Debug("copying select")
 	copied := &SelectResolvable[T]{
 		BaseFormFieldResolvable:      i.BaseFormFieldResolvable.Copy(),
 		SearchableBool:               i.SearchableBool,
@@ -197,6 +199,7 @@ func (i *SelectResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 }
 
 func (s *SelectResolvable[T]) reregisterActions() *SelectResolvable[T] {
+	logger.Debug("reregistering actions for select")
 	if s.SearchResultsCallback != nil {
 		return s.SearchResultsUsing(s.SearchResultsCallback)
 	}
