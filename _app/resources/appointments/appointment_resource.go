@@ -97,7 +97,7 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 	return Form("").
 		Driver(drivers.NewGormDriver[models.Appointment](database.DB)).
 		Schema(
-			FormSelect("User.ID").
+			FormSelect("MultiStatus").
 				DefaultValue("1").
 				Label("User").
 				Multiple().

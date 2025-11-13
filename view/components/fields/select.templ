@@ -197,8 +197,8 @@ templ (s *Select) HiddenInput() {
         <template x-for="(key,index) in keys">
             <input
                 hidden
-                :id={ "'" + s.NameStr + "' + index"  }
-                name={ id + "[]"}
+                :id={ "'" + id+ "' + index"  }
+                name={ s.NameStr }
                 :value="key"
                 x-ref="hiddenInput"
             />
