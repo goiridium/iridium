@@ -30,7 +30,8 @@ func (ft *FormRoot[T]) populateNode(node *FormNode[T], fields []field.IFormField
 
 		//f.ISetPrefixKey(fullPath)
 		childNode := &FormNode[T]{
-			Key:             f.GetName(),
+			Id:              f.GetId(),
+			Name:            f.GetName(),
 			FullPath:        fullPath + f.GetName(),
 			ParentNode:      node,
 			SubFields:       *collections.NewOrderedMap[string, *FormNode[T]](),

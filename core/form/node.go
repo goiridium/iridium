@@ -11,7 +11,8 @@ import (
 )
 
 type FormNode[T any] struct {
-	Key             string
+	Id              string
+	Name            string
 	Order           int
 	FullPath        string
 	ParentNode      *FormNode[T]
@@ -22,7 +23,7 @@ type FormNode[T any] struct {
 
 func NewRootNode[T any]() *FormNode[T] {
 	return &FormNode[T]{
-		Key:             "root",
+		Name:            "root",
 		ParentNode:      nil,
 		SubFields:       *collections.NewOrderedMap[string, *FormNode[T]](),
 		ResolvableField: nil,
