@@ -41,6 +41,7 @@ func (bf *BaseFormFieldLayoutResolvable[T]) ISetFormRoute(fn func(r *http.Reques
 
 func (brfl *BaseFormFieldLayoutResolvable[T]) Copy() *BaseFormFieldLayoutResolvable[T] {
 	var fields = make([]IFormFieldResolvable[T], 0)
+
 	for _, field := range brfl.SchemaArr {
 		fields = append(fields, field.Copy())
 	}
