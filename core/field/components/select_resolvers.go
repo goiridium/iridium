@@ -38,6 +38,9 @@ func RegisterSelectResolvers[T any]() {
 				SearchableBool:        i.SearchableBool.Get(ctx),
 				ScrollableBool:        i.ScrollableBool.Get(ctx),
 				MultipleBool:          i.MultipleBool.Get(ctx),
+				PlaceholderStr:        i.PlaceholderStr.Get(ctx),
+				NoResultsStr:          i.NoResultsStr.Get(ctx),
+				NullableSingleBool:    i.NullableSingleBool.Get(ctx),
 
 				OptionsArr:                options,
 				GroupedOptionsArr:         i.GroupedOptionsArr.Get(ctx),
