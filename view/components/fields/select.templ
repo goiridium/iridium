@@ -101,13 +101,10 @@ templ staticSelect(s *Select) {
                  });
              }
          },
-         performSearch() {
-             htmx.trigger(this.$refs.hiddenInput, 'change');
-         },
      }`}
-      x-effect="performSearch()"
       @keydown.escape.window="open=false"
       @click.outside="open=false"
+      {s.AttributesMap...}
     >
         <label for={id+"-trigger"}>{s.LabelStr}</label>
         @s.HiddenInput()
