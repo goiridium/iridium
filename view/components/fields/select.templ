@@ -5,7 +5,6 @@ import "github.com/iridiumgo/iridium/core/field/components/config"
 import "fmt"
 import "github.com/iridiumgo/iridium-icons/icon/icons"
 import "github.com/iridiumgo/iridium/core/collections"
-import "strconv"
 
 type Select struct {
     components.SelectConcrete
@@ -30,8 +29,8 @@ templ (s *Select) Component() {
 }
 
 templ nativeSelect(s *Select) {
-    <label for={s.NameStr}>{s.LabelStr}</label>
-    <select class="select" id={s.NameStr} name={ s.NameStr } disabled?={ s.IsDisabled() } {s.AttributesMap...}>
+    <label for={s.GetId()}>{s.LabelStr}</label>
+    <select class="select" id={s.GetId()} name={ s.NameStr } disabled?={ s.IsDisabled() } {s.AttributesMap...}>
         <optgroup label={ s.NameStr }>
             for _, pair := range s.OptionsArr.Items() {
                 <option value={ pair.Key }>{ pair.Value }</option>
@@ -42,19 +41,8 @@ templ nativeSelect(s *Select) {
 
 templ staticSelect(s *Select) {
     {{
-        currentValue := ""
-        currentLabel := "Select…"
-        multipleStr := strconv.FormatBool(s.MultipleBool)
-        searchingRemoteStr := strconv.FormatBool(s.SearchesRemote())
-        if len(s.ValueArr) > 0 {
-            var ok bool
-            currentValue = s.ValueArr[0]
-            currentLabel, ok = s.OptionsArr.Get(currentValue)
-            if !ok {
-                currentLabel = s.DefaultLabelStr
-            }
-        }
-        id := s.NameStr
+        currentKeys, currentLabels := s.GetCurrentOptionsStr()
+        id := s.GetId()
     }}
 
     <div
@@ -62,10 +50,10 @@ templ staticSelect(s *Select) {
       class="select"
      x-data={`{
          open: false,
-         keys: ['` + currentValue + `'],
-         values: ['` + currentLabel + `'],
-         multiple: ` + multipleStr + `,
-         searchingRemote: `+ searchingRemoteStr + `,
+         keys: ` + currentKeys + `,
+         values: ` + currentLabels + `,
+         multiple: ` + s.IsMultipleStr() + `,
+         searchingRemote: `+ s.SearchesRemoteStr() + `,
          search: '',
          selectOption(key, value) {
              if (this.multiple) {
@@ -114,7 +102,7 @@ templ staticSelect(s *Select) {
              }
          },
          performSearch() {
-             console.log('Searching for: ' + this.search);
+             htmx.trigger(this.$refs.hiddenInput, 'change');
          },
      }`}
       x-effect="performSearch()"
@@ -155,7 +143,7 @@ templ staticSelect(s *Select) {
 }
 
 templ (s *Select) SelectButton() {
-    {{ id := s.NameStr }}
+    {{ id := s.GetId() }}
 
     if s.MultipleBool {
         <button
@@ -204,22 +192,17 @@ templ (s *Select) SelectButton() {
 }
 templ (s *Select) HiddenInput() {
     {{
-        currentValue := ""
-        if len(s.ValueArr) > 0 {
-            currentValue = s.ValueArr[0]
-        }
-        id := s.NameStr
+        id := s.GetId()
     }}
 
+
     if s.MultipleBool {
-        <template x-for="key in keys">
+        <template x-for="(key,index) in keys">
             <input
                 hidden
-                :id={"'" + id + "-' + key"}
-                name={ s.NameStr + "[]" }
+                :id={ "'" + s.NameStr + "' + index"  }
+                name={ id + "[]"}
                 :value="key"
-                value={ currentValue }
-                {s.AttributesMap...}
                 x-ref="hiddenInput"
             />
         </template>
@@ -230,15 +213,15 @@ templ (s *Select) HiddenInput() {
             id={id}
             name={ s.NameStr }
             :value="value"
-            value={ currentValue }
-            {s.AttributesMap...}
             x-ref="hiddenInput"
         />
     }
 }
 
 templ (s *Select) SearchBox() {
-    {{ id := s.NameStr }}
+    {{
+        id := s.GetId()
+    }}
 
     if s.IsDisabled() {
         return
