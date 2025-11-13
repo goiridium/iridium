@@ -30,6 +30,7 @@ type SelectResolvable[T any] struct {
 	GroupedSearchResultsCallback func(ctx *context.FieldContext[T], search string) (collections.IOrderedMap[string, map[string]string], error)
 	OptionLabelFromValueCallback func(ctx *context.FieldContext[T], value string) string
 	typeConst                    config.SelectType
+	SearchesRemoteBool           bool
 }
 
 func NewSelectResolvable[T any](name string) *SelectResolvable[T] {
@@ -115,6 +116,7 @@ func (s *SelectResolvable[T]) OptionsRandomFn(fn func(ctx *context.FieldContext[
 }
 
 func (s *SelectResolvable[T]) SearchResultsUsing(fn func(ctx *context.FieldContext[T], search string) (collections.IOrderedMap[string, string], error)) *SelectResolvable[T] {
+	s.SearchesRemoteBool = true
 	s.typeConst = config.SelectTypeSearch
 	s.Actionable.Register(
 		"search/"+s.Name,

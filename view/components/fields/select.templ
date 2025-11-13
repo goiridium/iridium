@@ -68,9 +68,7 @@ templ staticSelect(s *Select) {
              }
              this.open = false;
              // Trigger HTMX on the hidden input
-             this.$nextTick(() => {
-                 htmx.trigger(this.$refs.hiddenInput, 'change');
-             });
+              this.triggerLiveSearch()
          },
          optionSelected(key) {
              return this.keys.includes(key);
@@ -94,12 +92,15 @@ templ staticSelect(s *Select) {
                  this.values.splice(index, 1);
 
                  // Trigger change event after removal
-                 this.$nextTick(() => {
-                     if (this.$refs.hiddenInput) {
-                         htmx.trigger(this.$refs.hiddenInput, 'change');
-                     }
-                 });
+                 this.triggerLiveSearch()
              }
+         },
+         triggerLiveSearch() {
+            this.$nextTick(() => {
+                 if (this.$refs.hiddenInput) {
+                     htmx.trigger(this.$refs.hiddenInput, 'change');
+                 }
+             });
          },
      }`}
       @keydown.escape.window="open=false"
@@ -250,7 +251,7 @@ templ (s *Select) SearchBox() {
             @keydown.enter.prevent="open=false"
             @keydown.down.prevent="$focus.wrap().next()"
             @keydown.up.prevent="$focus.wrap().previous()"
-            hx-get={ s.SearchUrlStr }
+            hx-get={ s.RemoteSearchUrl }
             hx-trigger={fmt.Sprintf("keyup delay:%vms", s.RemoteSearchDebounceMsInt)}
             hx-target={ "#" + id + "-listbox" }
             hx-push-url="false"
@@ -314,7 +315,7 @@ templ searchSelect(s *Select) {
             currentLabel = s.DefaultLabelStr
         }
         id := s.IDStr
-        searchURL := s.SearchUrlStr
+        searchURL := s.RemoteSearchUrl
         if searchURL == "" {
             searchURL = "/admin/users/create/form/joe/action/search"
         }

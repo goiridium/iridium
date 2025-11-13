@@ -23,16 +23,15 @@ type SelectConcrete struct {
 	NativeBool                bool
 	RemoteSearchDebounceMsInt uint
 
-	DefaultLabelStr string
-	Type            config.SelectType
-	SearchUrlStr    string
-	SearchDelayInt  int
+	DefaultLabelStr    string
+	Type               config.SelectType
+	RemoteSearchUrl    string
+	SearchesRemoteBool bool
 }
 
 func NewSelectConcrete(name string) *SelectConcrete {
 	return &SelectConcrete{
 		BaseFormFieldConcrete: field.NewBaseFormFieldConcrete(name),
-		SearchDelayInt:        500,
 	}
 }
 
@@ -51,7 +50,7 @@ func (i *SelectConcrete) GetDebounceRate() string {
 }
 
 func (i *SelectConcrete) SearchesRemote() bool {
-	return i.SearchUrlStr != "" && i.SearchableBool
+	return i.RemoteSearchUrl != "" && i.SearchableBool && i.SearchesRemoteBool
 }
 
 func (i *SelectConcrete) SearchesRemoteStr() string {

@@ -40,8 +40,8 @@ func RegisterSelectResolvers[T any]() {
 				NativeBool:                i.NativeBool.Get(ctx),
 				RemoteSearchDebounceMsInt: i.RemoteSearchDebounceMsInt.Get(ctx),
 				Type:                      i.typeConst,
-				SearchUrlStr:              ctx.GetPanelPath() + i.ActionRouting.SlugStr,
-				SearchDelayInt:            500,
+				RemoteSearchUrl:           ctx.GetPanelPath() + i.ActionRouting.SlugStr,
+				SearchesRemoteBool:        i.SearchesRemoteBool,
 			}
 			// If default value, then insert the default label
 			if len(sc.ValueArr) > 0 {
