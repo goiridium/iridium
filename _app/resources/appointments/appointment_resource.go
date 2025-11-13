@@ -101,6 +101,11 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 				DefaultValue("1").
 				Label("User").
 				Multiple().
+				Live().
+				AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
+					fmt.Print("%v", state)
+					return state, nil
+				}).
 				Options(collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{
 					{"1", "John Doe"},
 					{"2", "Jane Smith"},

@@ -1,6 +1,9 @@
 package components
 
 import (
+	"strconv"
+	"strings"
+
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/field/components/config"
 
@@ -49,6 +52,51 @@ func (i *SelectConcrete) GetDebounceRate() string {
 
 func (i *SelectConcrete) SearchesRemote() bool {
 	return i.SearchUrlStr != "" && i.SearchableBool
+}
+
+func (i *SelectConcrete) SearchesRemoteStr() string {
+	return strconv.FormatBool(i.SearchesRemote())
+}
+
+func (i *SelectConcrete) IsSearchable() bool {
+	return i.SearchableBool
+}
+
+func (i *SelectConcrete) IsScrollable() bool {
+	return i.ScrollableBool
+}
+
+func (i *SelectConcrete) IsMultiple() bool {
+	return i.MultipleBool
+}
+
+func (i *SelectConcrete) IsMultipleStr() string {
+	return strconv.FormatBool(i.MultipleBool)
+}
+
+func (i *SelectConcrete) GetId() string {
+	return i.IDStr
+}
+
+func (i *SelectConcrete) GetCurrentOptions() (keys []string, labels []string) {
+	currentKeys := make([]string, 0)
+	currentLabel := make([]string, 0)
+	if len(i.ValueArr) > 0 {
+		currentKeys = i.ValueArr
+		for _, key := range currentKeys {
+			label, ok := i.OptionsArr.Get(key)
+			if !ok {
+				label = key
+			}
+			currentLabel = append(currentLabel, label)
+		}
+	}
+	return currentKeys, currentLabel
+}
+
+func (i *SelectConcrete) GetCurrentOptionsStr() (string, string) {
+	keys, labels := i.GetCurrentOptions()
+	return "['" + strings.Join(keys, "','") + "']", "['" + strings.Join(labels, "','") + "']"
 }
 
 // Other
