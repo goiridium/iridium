@@ -272,6 +272,11 @@ func (flm *FormLifecycleManager[T]) RunAfterActionLifecycle() error {
 func (flm *FormLifecycleManager[T]) HandleStateUpdate(fieldPath string) (field.FormResolutionResult, error) {
 	currentState := flm.Data[fieldPath]
 	if node, exists := flm.FlatForm[fieldPath]; exists && node != nil {
+		// Perform a check whether this node's field is actually ALLOWED to run a live callback (if field is disabled, not allowed for example).
+		if !node.ResolvableField.CanRunLiveCallback(flm.CreateFieldLevelContext(node)) {
+			return field.FormResolutionResult{}, errors.New("Cannot run live callback for field: " + fieldPath)
+		}
+
 		hookfn := node.ResolvableField.GetAfterStateUpdated()
 		if hookfn == nil {
 			flm.Data[fieldPath] = currentState

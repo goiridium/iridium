@@ -46,6 +46,10 @@ func (bf *BaseFieldResolvable[T]) GetKey() string {
 	return bf.Name
 }
 
+func (bf *BaseFieldResolvable[T]) GetName() string {
+	return bf.Name
+}
+
 func (bf *BaseFieldResolvable[T]) IGetDefaultValue() []string {
 	return []string{}
 }

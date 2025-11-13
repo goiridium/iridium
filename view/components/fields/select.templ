@@ -157,14 +157,16 @@ templ (s *Select) SelectButton() {
             <template x-for="(value, index) in values" :key="index">
                 <span class="badge-secondary" @click.shift.stop="removeOption(keys[index])">
                     <span x-text="value"></span>
-                    <button
-                        type="button"
-                        @click.stop="removeOption(keys[index])"
-                        class="inline-flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 rounded-sm transition-colors -mr-1"
-                        :aria-label="'Remove ' + value"
-                    >
-                        @icons.X.Component()
-                    </button>
+                    if !s.IsDisabled() {
+                        <button
+                            type="button"
+                            @click.stop="removeOption(keys[index])"
+                            class="inline-flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 rounded-sm transition-colors -mr-1"
+                            :aria-label="'Remove ' + value"
+                        >
+                            @icons.X.Component()
+                        </button>
+                    }
                 </span>
             </template>
             @icons.ChevronsUpDown.Component()
