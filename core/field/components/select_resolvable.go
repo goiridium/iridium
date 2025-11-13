@@ -127,7 +127,7 @@ func (s *SelectResolvable[T]) SearchResultsUsing(fn func(ctx *context.SelectSear
 			bootstrap.RegisterAction[*SelectResolvable[T], *context.SelectSearchContext](
 				route,
 				func(ctx *context.SelectSearchContext) {
-					comp, err := bootstrap.ResolveComponentFromResolvableWithContext[*SelectResolvable[T], *collections.IOrderedMap[string, string], *context.SelectSearchContext](
+					comp, err := bootstrap.ResolveComponentFromResolvableWithContext[*SelectResolvable[T], collections.IOrderedMap[string, string], *context.SelectSearchContext](
 						ctx, resolvers.SelectSearchResolver, views.SelectSearch, s,
 					)
 					if err != nil {

@@ -32,14 +32,13 @@ func NewPanelFormPage[T any](name string, slug string, f *form.FormDefinition[T]
 
 	return &PanelFormPage[T]{
 		FormPage:            NewFormPage[T](name, slug, f),
-		PanelPageResolvable: NewPanelPage[panelFormPageContext](name, slug),
+		PanelPageResolvable: NewPanelPage[panelFormPageContext](name, slug, f.Actionable),
 	}
 }
 
 func (ptp *PanelFormPage[T]) RegisterRoutes(mux wrapper.IMux) {
 	networkForm.RegisterRoutes[T](ptp.Form, mux)
 	ptp.BasePage.RegisterRoutes(mux, ptp.GetComponent)
-	ptp.PanelPageResolvable.RegisterRoutes(mux)
 }
 
 func (pfp *PanelFormPage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error) {

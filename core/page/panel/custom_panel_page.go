@@ -9,6 +9,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/action/actions"
+	"github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/page"
@@ -29,7 +30,7 @@ type CustomPanelPage struct {
 func NewCustomPanelPage(name string, slug string) *CustomPanelPage {
 	return &CustomPanelPage{
 		BasePage:            page.NewBasePage(name, slug),
-		PanelPageResolvable: NewPanelPage[customPanelPageContext](name, slug),
+		PanelPageResolvable: NewPanelPage[customPanelPageContext](name, slug, &traits.Actionable{}),
 		Content:             templ.NopComponent,
 	}
 }

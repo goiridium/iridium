@@ -30,9 +30,9 @@ type PanelTablePage[T any] struct {
 func NewPanelTablePage[T any](name string, slug string, t *table2.TableDefinition[T]) *PanelTablePage[T] {
 	ptp := &PanelTablePage[T]{
 		TablePage:           NewTablePage[T](name, slug, t),
-		PanelPageResolvable: NewPanelPage[panelTablePageContext](name, slug),
+		PanelPageResolvable: NewPanelPage[panelTablePageContext](name, slug, t.Actionable),
 	}
-	ptp.PanelPageResolvable.Carrier.PrefixedSubActionable(slug, t.Actionable)
+	//ptp.PanelPageResolvable.Carrier.PrefixedSubActionable(slug, t.Actionable)
 	return ptp
 }
 

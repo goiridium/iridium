@@ -34,7 +34,7 @@ type PanelFormRecordPage[T any] struct {
 func NewPanelFormRecordPage[T any](name string, slug string, f *form.FormDefinition[T], driver driver.IDriver[T]) *PanelFormRecordPage[T] {
 	pfrp := &PanelFormRecordPage[T]{
 		FormPage:            NewFormPage[T](name, slug, f),
-		PanelPageResolvable: NewPanelPage[*context.PanelPageRecordContext[T]](name, slug),
+		PanelPageResolvable: NewPanelPage[*context.PanelPageRecordContext[T]](name, slug, f.Actionable),
 		Driver:              driver,
 	}
 	pfrp.FormPage.Form.SlugResolver(form.IdSlugResolver)
