@@ -7,7 +7,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/form"
+	"github.com/iridiumgo/iridium/core/routes"
 )
 
 const DefaultPollRateMs = 4000
@@ -18,7 +18,7 @@ type TableResolvable[M any] struct {
 	TableSlug       string
 	DataSlug        string
 	RowSlug         string
-	SlugResolverFn  form.SlugResolver
+	SlugResolverFn  routes.SlugResolver
 }
 
 func NewResolvableTable[M any](prefixSlug string, tableDefinition *TableDefinition[M]) *TableResolvable[M] {

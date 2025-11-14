@@ -1,10 +1,14 @@
 package actions
 
 import (
+	"errors"
+	"fmt"
+
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/attributes"
+	"github.com/iridiumgo/iridium/core/blocks"
 	"github.com/iridiumgo/iridium/core/context"
 )
 
@@ -23,7 +27,12 @@ func RegisterActionResolverDisparate[RoutingContext context.CustomContext, Butto
 			confirmationMessage := ac.ButtonObj.ConfirmationMessageStr
 			confirmationTitle := ac.ButtonObj.ConfirmationTitleStr
 
-			att := attributes.ActionAttributes(ac.SlugStr, requiresConfirmation,
+			resolver := ar.SlugResolver
+			slug, err := resolver(ac.SlugStr)(ctx.GetRequest())
+			if err != nil {
+				return nil, errors.New(fmt.Sprint("Failed to resolve slug: ", err))
+			}
+			att := attributes.ActionAttributes(slug, requiresConfirmation,
 				confirmationMessage, confirmationTitle, ctx.GetPanelPath(),
 			)
 			// Merge with user's attributes
@@ -36,4 +45,7 @@ func RegisterActionResolverDisparate[RoutingContext context.CustomContext, Butto
 			return ac, nil
 		},
 	)
+
+	// Also register button resolver
+	blocks.RegisterButtonResolversWithContext[ButtonContext]()
 }

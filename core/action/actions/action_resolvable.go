@@ -11,6 +11,7 @@ import (
 	"github.com/iridiumgo/iridium/core/blocks"
 	"github.com/iridiumgo/iridium/core/blocks/config"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/util"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
@@ -18,12 +19,19 @@ import (
 type ActionResolvable[RoutingContext context.CustomContext, ButtonContext context.CustomContext] struct {
 	*traits.Actionable
 	ActionRouting[RoutingContext]
-	ButtonObj   blocks.ButtonResolvable[ButtonContext]
-	routeprefix string
+	ButtonObj    blocks.ButtonResolvable[ButtonContext]
+	routeprefix  string
+	SlugResolver routes.SlugResolverConfig
 }
 
 func NewActionResolvable[Context context.CustomContext](name string) *ActionResolvable[Context, Context] {
 	return NewActionResolvableDisparate[Context, Context](name)
+}
+
+func NewRecordActionResolvable[T any](name string) *ActionResolvable[*context.PanelPageRecordContext[T], *context.PanelPageRecordContext[T]] {
+	RegisterActionResolver[*context.PanelPageRecordContext[T]]()
+	return NewActionResolvableDisparate[*context.PanelPageRecordContext[T], *context.PanelPageRecordContext[T]](name).
+		SetSlugResolver(routes.IdSlugResolver)
 }
 
 func NewActionResolvableDisparate[RoutingContext context.CustomContext, ButtonContext context.CustomContext](name string) *ActionResolvable[RoutingContext, ButtonContext] {
@@ -31,6 +39,7 @@ func NewActionResolvableDisparate[RoutingContext context.CustomContext, ButtonCo
 		ActionRouting: *NewActionRouting[RoutingContext](name),
 		ButtonObj:     *blocks.NewButtonResolvable[ButtonContext](name),
 		Actionable:    traits.NewActionable(),
+		SlugResolver:  routes.DefaultSlugResolver,
 	}
 }
 
@@ -49,6 +58,11 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext]) Callback(fn func(ctx
 			)
 		},
 	)
+	return mar
+}
+
+func (mar *ActionResolvable[RoutingContext, ButtonContext]) SetSlugResolver(resolver routes.SlugResolverConfig) *ActionResolvable[RoutingContext, ButtonContext] {
+	mar.SlugResolver = resolver
 	return mar
 }
 

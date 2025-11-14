@@ -33,7 +33,7 @@ func NewViewPage() page.IPanelPage {
 			return data, nil
 		}).
 		HeaderActions(
-			actions.NewActionResolvable[*context.PanelPageRecordContext[models.Appointment]]("hello").
+			actions.NewRecordActionResolvable[models.Appointment]("hello").
 				LabelFn(func(ctx *context.PanelPageRecordContext[models.Appointment]) string {
 					return "Action for " + ctx.Model.Title
 				}).

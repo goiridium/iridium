@@ -145,20 +145,9 @@ func (mar *ButtonResolvable[Context]) ConfirmationTitleFn(title func(ctx Context
 }
 
 func (br *ButtonResolvable[Context]) ResolveToConcrete(ctx Context) *ButtonConcrete {
-	return &ButtonConcrete{
-		NameStr:                  br.NameStr,
-		LabelStr:                 br.LabelStr.Get(ctx),
-		StyleStr:                 br.StyleStr.Get(ctx),
-		SizeStr:                  br.SizeStr.Get(ctx),
-		IconObj:                  br.IconObj.Get(ctx),
-		DisabledBool:             br.DisabledBool.Get(ctx),
-		ShortcutObj:              br.ShortcutObj.Get(ctx),
-		HideShortCutBool:         br.HideShortCutBool.Get(ctx),
-		RequiresConfirmationBool: br.RequiresConfirmationBool.Get(ctx),
-		ConfirmationMessageStr:   br.ConfirmationMessageStr.Get(ctx),
-		ConfirmationTitleStr:     br.ConfirmationTitleStr.Get(ctx),
-		AttributesMap:            br.AttributesMap.Get(ctx),
-	}
+	return bootstrap.MustResolveConcreteWithContext[*ButtonResolvable[Context], *ButtonConcrete, Context](
+		ctx, resolvers.ButtonResolver, br,
+	)
 }
 
 func (br *ButtonResolvable[Context]) ResolveToComponent(ctx Context) templ.Component {

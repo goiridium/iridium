@@ -15,6 +15,7 @@ import (
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/page"
 	util2 "github.com/iridiumgo/iridium/core/page/util"
+	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/util"
 	"github.com/iridiumgo/iridium/core/widget"
 	networkForm "github.com/iridiumgo/iridium/network/core/form"
@@ -76,7 +77,7 @@ func (fp *PanelFormPage[T]) ActionCallback(fn func(ctx *context.FormSubmitContex
 
 // Form Page Setters
 
-func (ptp *PanelFormPage[T]) SlugResolver(resolver form.SlugResolverConfig) *PanelFormPage[T] {
+func (ptp *PanelFormPage[T]) SlugResolver(resolver routes.SlugResolverConfig) *PanelFormPage[T] {
 	ptp.FormPage.Form.SlugResolver(resolver)
 	return ptp
 }

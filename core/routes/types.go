@@ -1,4 +1,4 @@
-package form
+package routes
 
 import (
 	"net/http"
