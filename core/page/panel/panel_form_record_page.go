@@ -17,6 +17,7 @@ import (
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/page"
 	util2 "github.com/iridiumgo/iridium/core/page/util"
+	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/util"
 	"github.com/iridiumgo/iridium/core/widget"
 	networkForm "github.com/iridiumgo/iridium/network/core/form"
@@ -37,7 +38,7 @@ func NewPanelFormRecordPage[T any](name string, slug string, f *form.FormDefinit
 		PanelPageResolvable: NewPanelPage[*context.PanelPageRecordContext[T]](name, slug, f.Actionable),
 		Driver:              driver,
 	}
-	pfrp.FormPage.Form.SlugResolver(form.IdSlugResolver)
+	pfrp.FormPage.Form.SlugResolver(routes.IdSlugResolver)
 	return pfrp
 }
 
