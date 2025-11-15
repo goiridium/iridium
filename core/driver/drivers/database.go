@@ -181,7 +181,8 @@ func (d *GormDriver[T]) FindByID(id string) (*T, error) {
 	//	return nil, err
 	// }
 	var result T
-	err := d.db.Where("id = ?", id).Preload("User").First(&result).Error
+	// TODO - need .Preload("User") or any other model to allow for relationships
+	err := d.db.Where("id = ?", id).First(&result).Error
 	if err != nil {
 		return nil, err
 	}
