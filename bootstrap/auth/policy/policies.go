@@ -101,7 +101,7 @@ func CallPolicyMethod(policy Policy, ability string, ctx context.CustomContext, 
 
 	// Validate method signature
 	methodType := method.Type()
-	expectedParams := len(args) + 1 // +1 for context
+	expectedParams := len(args)
 
 	if methodType.NumIn() != expectedParams {
 		return auth.Deny(fmt.Sprintf("Policy method %s expected %d parameters but got %d", methodName, methodType.NumIn(), expectedParams)), true
