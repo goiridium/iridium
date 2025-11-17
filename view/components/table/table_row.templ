@@ -23,10 +23,8 @@ templ (row *TableRow[T]) Component() {
                 hx-push-url="true"
                 hx-target="#content"
                 hx-swap="innerHTML"
-                class="cursor-pointer"
-            } else {
-                class="cursor-pointer"
             }
+            class="table-row"
             x-init={ fmt.Sprintf(`
                 addRowId('%s');
 
@@ -66,7 +64,7 @@ templ (row *TableRow[T]) Component() {
     } else {
         if row.ClickUrl == "" {
             <tr
-                class="cursor-pointer"
+                class="table-row"
                 x-init={ "addRowId('" + row.ID + "')" }
                 if row.IsSelectable {
                     @click.shift.stop={"toggleRowSelection('" + row.ID + "')"}
@@ -81,7 +79,7 @@ templ (row *TableRow[T]) Component() {
                 hx-push-url="true"
                 hx-target="#content"
                 hx-swap="innerHTML"
-                class="cursor-pointer"
+                class="table-row"
                 x-init={ "addRowId('" + row.ID + "')" }
                 if row.IsSelectable {
                     @click.shift.stop={"toggleRowSelection('" + row.ID + "')"}
@@ -92,36 +90,36 @@ templ (row *TableRow[T]) Component() {
         }
     }
 }
-templ (row *TableRow[T]) TableRowContent() {
-	if row.IsSelectable {
-		<td @click.stop>
-			@components.NewSwitchConcrete("switch").
-				Label("").
-				CheckBox().
-				Attributes(map[string]any{
-					":checked": "isRowSelected('" + row.ID + "')",
-					"@change":  "toggleRowSelection('" + row.ID + "')",
-				}).
-				Component()
-		</td>
-	}
-	for _, column := range row.Columns {
-	    @column.Component()
-	}
 
-	if len(row.Actions) > 0 {
-		<td @click.stop class="text-right">
-			<div class="flex justify-end gap-2">
-				for _, action := range row.Actions {
-				    if !action.HiddenBool {
+templ (row *TableRow[T]) TableRowContent() {
+    if row.IsSelectable {
+       <td @click.stop class="table-row-checkbox-cell">
+          @components.NewSwitchConcrete("switch").
+             Label("").
+             CheckBox().
+             Attributes(map[string]any{
+                ":checked": "isRowSelected('" + row.ID + "')",
+                "@change":  "toggleRowSelection('" + row.ID + "')",
+             }).
+             Component()
+       </td>
+    }
+    for _, column := range row.Columns {
+        @column.Component()
+    }
+
+    if len(row.Actions) > 0 {
+       <td @click.stop class="table-row-actions-cell">
+          <div class="table-row-actions">
+             for _, action := range row.Actions {
+                 if !action.HiddenBool {
                         @action.Component()
                     }
                 }
                 if row.GroupedActions != nil {
                     @row.GroupedActions.Component()
                 }
-			</div>
-		</td>
-	}
-
+          </div>
+       </td>
+    }
 }

@@ -1854,11 +1854,15 @@
 /* Tables */
 @layer components {
     .table-container {
-        @apply text-card-foreground flex flex-col  rounded-xl border  shadow-sm
+        @apply text-card-foreground flex flex-col rounded-xl border shadow-sm;
+    }
+
+    .table-container-infinite {
+        @apply text-card-foreground flex flex-col rounded-xl border shadow-sm h-[calc(70vh-200px)];
     }
 
     .table {
-        @apply w-full caption-bottom text-sm ;
+        @apply w-full caption-bottom text-sm;
         thead {
             @apply [&_tr]:border-b;
         }
@@ -1882,8 +1886,40 @@
         }
     }
 
+    .table-scroll-wrapper {
+        @apply overflow-x-auto;
+    }
+
+    /* Allow table to grow beyond container on mobile */
+    .table-scroll-wrapper .table {
+        @apply min-w-max;
+    }
+
+    /* Remove table-fixed on mobile, allow natural width */
+    @media (max-width: 640px) {
+        .table-scroll-wrapper .table {
+            @apply table-auto min-w-full;
+        }
+    }
+
+
+    /* Pinned Filters */
+    .table-pinned-filters {
+        @apply flex items-center gap-2 mb-4;
+    }
+
+    /* Table Topbar */
+    .table-topbar {
+        @apply flex flex-col gap-3 px-4 py-3 border-b sm:flex-row sm:justify-between sm:items-center;
+    }
+
+    .table-topbar-filters {
+        @apply flex items-center gap-2 flex-wrap;
+    }
+
+    /* Active Filters */
     .active-filters-container {
-        @apply flex items-center justify-between gap-3 px-2 py-2 border-b bg-muted/30;
+        @apply flex flex-col gap-3 px-4 py-3 border-b bg-muted/30 sm:flex-row sm:items-center sm:justify-between;
     }
 
     .active-filters-list {
@@ -1891,11 +1927,98 @@
     }
 
     .active-filter-badge {
-        @apply cursor-pointer hover:bg-secondary/80 transition-colors;
+        @apply cursor-pointer hover:bg-secondary/80 transition-colors flex items-center gap-1;
     }
 
     .active-filter-badge svg {
         @apply size-3 ml-1;
+    }
+
+    /* Bulk Actions */
+    .table-bulk-actions {
+        @apply flex items-center gap-2 px-4 py-3 border-b flex-wrap;
+    }
+
+    /* Filter Popover */
+    .filter-popover {
+        @apply relative inline-block;
+    }
+
+    .filter-popover-trigger {
+        @apply relative inline-flex items-center justify-center gap-1 px-3 py-2 text-sm font-medium transition-colors rounded-md hover:bg-accent hover:text-accent-foreground;
+    }
+
+    .filter-popover-badge {
+        @apply absolute -top-1 -right-1 flex items-center justify-center w-5 h-5 text-xs font-bold text-white bg-primary rounded-full;
+    }
+
+    .filter-popover-content {
+        @apply absolute z-50 w-80 p-0 bg-popover border rounded-lg shadow-lg;
+    }
+
+    .filter-popover-inner {
+        @apply flex flex-col max-h-[400px];
+    }
+
+    .filter-popover-header {
+        @apply flex items-center justify-between px-4 py-3 border-b;
+    }
+
+    .filter-popover-title {
+        @apply text-base font-semibold;
+    }
+
+    .filter-popover-list {
+        @apply flex flex-col gap-3 p-4 overflow-y-auto;
+    }
+
+    /* Table Content - Horizontal scroll on mobile */
+    .table-content-wrapper {
+        @apply flex-1 overflow-x-auto;
+    }
+
+    /* Table Header */
+    .table-header {
+        @apply sticky top-0 z-10;
+    }
+
+    .table-header-cell-sortable {
+        @apply cursor-pointer;
+    }
+
+    .table-header-sort-icon {
+        @apply flex items-center gap-1;
+    }
+
+    .table-header-checkbox-cell {
+        @apply w-12;
+    }
+
+    /* Footer */
+    .table-footer {
+        @apply flex justify-between items-center px-2 py-2 border-t;
+    }
+
+    .table-footer-info {
+        @apply text-sm text-muted-foreground;
+    }
+}
+/* Table Row */
+@layer components {
+    .table-row {
+        @apply cursor-pointer;
+    }
+
+    .table-row-checkbox-cell {
+        /* Inherits from table th/td styles, no additional needed */
+    }
+
+    .table-row-actions-cell {
+        @apply text-right;
+    }
+
+    .table-row-actions {
+        @apply flex justify-end gap-2 flex-wrap;
     }
 }
 
