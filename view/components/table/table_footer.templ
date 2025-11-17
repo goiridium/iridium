@@ -13,8 +13,8 @@ func NewTableFooter(u table.TableFooterConcrete) *Footer {
 }
 
 templ (f *Footer) Component() {
-    <div class="flex justify-between items-center px-2 py-2 border-t">
-        <div class="text-sm text-gray-600">
+    <div class="table-footer">
+        <div class="table-footer-info">
             Total: { f.LeftText } records
         </div>
         <div>

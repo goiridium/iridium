@@ -32,7 +32,7 @@ templ (c *Table[T]) Component() {
 }
 
 templ (c *Table[T]) PinnedFilters() {
-    <div class="flex items-center gap-2 mb-1">
+    <div class="table-pinned-filters">
         for _, filter := range c.Filters {
             if filter.IsAboveTable() {
                @filter.Component()
@@ -44,8 +44,8 @@ templ (c *Table[T]) PinnedFilters() {
 templ (c *Table[T]) TopBar() {
     <div>
         <!-- FiltersMap and Search Row -->
-        <div class="flex justify-between items-center px-2 py-2 border-b">
-            <div class="flex items-center gap-2">
+        <div class="table-topbar">
+            <div class="table-topbar-filters">
                 @c.FilterPopover()
                 for _, filter := range c.Filters {
                     if filter.IsPinned() {
@@ -73,7 +73,7 @@ templ (c *Table[T]) TopBar() {
 
 templ (c *Table[T]) BulkActionSection() {
      if c.HasBulkActions() {
-        <div class="flex items-center gap-2 px-4 py-2 border-b" x-show="selectedRows.length > 0">
+        <div class="table-bulk-actions" x-show="selectedRows.length > 0">
             for _, action := range c.BulkActions {
                 if !action.HiddenBool {
                     @action.Component()
@@ -127,24 +127,23 @@ templ (c *Table[T]) TableContent() {
         if c.BulkActionPositionStr.String() == "header" {
             @c.BulkActionSection()
         }
-       <div
-            class="flex-1 overflow-auto"
-            x-init="clearRowIds();">
-          <table class="table table-fixed w-full">
-             @c.TableHeader()
-             @c.TableBody()
-          </table>
+       <div class="table-content-wrapper" x-init="clearRowIds();">
+          <div class="table-scroll-wrapper">
+              <table class="table w-full">
+                 @c.TableHeader()
+                 @c.TableBody()
+              </table>
+          </div>
           @c.BelowContent()
        </div>
     </div>
 }
 
-
 templ (c *Table[T]) TableHeader() {
-    <thead class="sticky top-0 z-10" style="background-color: var(--background);">
+    <thead class="table-header" style="background-color: var(--background);">
         <tr>
             if c.HasBulkActions() {
-                <th @click.stop class="w-6">
+                <th @click.stop class="table-header-checkbox-cell">
                     @components.NewSwitchConcrete("id").
                         Label("").
                         CheckBox().
@@ -156,9 +155,9 @@ templ (c *Table[T]) TableHeader() {
                 </th>
             }
             for _, column := range c.Columns {
-                <th class="cursor-pointer">
+                <th class={ templ.KV("table-header-cell-sortable", column.IsSortable()) }>
                     if column.IsSortable() {
-                        <div class="flex items-center gap-1" @click={ "toggleSort('" + column.GetLabel() + "')" }>
+                        <div class="table-header-sort-icon" @click={ "toggleSort('" + column.GetLabel() + "')" }>
                             <span>
                                 <span x-show={ "getSortDirection('" + column.GetLabel() + "') === 'asc'" }>
                                     @icons.ChevronUp.Component()
@@ -275,10 +274,8 @@ templ (c *Table[T]) BelowContent() {
 
 func (c *Table[T]) getTableStyles() string {
 	if c.IsInfinitelyScrolling {
-		return "flex flex-col h-[calc(70vh-200px)]"
+		return "table-container-infinite"
 	} else {
-		return "flex flex-col"
+		return "table-container"
 	}
 }
-
-
