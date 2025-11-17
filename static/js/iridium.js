@@ -1,5 +1,4 @@
 import htmx from 'htmx.org';
-import 'htmx.org/dist/ext/alpine-morph.js';
 import Alpine from "alpinejs";
 import resize from '@alpinejs/resize'
 import anchor from '@alpinejs/anchor'

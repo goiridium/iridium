@@ -13,9 +13,10 @@ export default defineConfig({
                 flatpickr: './static/js/flatpickr.js',
             },
             output: {
+                // Ensure a clean output structure
                 entryFileNames: 'js/[name].js',
                 chunkFileNames: 'js/chunks/[name]-[hash].js',
-                assetFileNames: '[ext]/[name].[ext]'
+                assetFileNames: '[ext]/[name].[ext]',
             },
             onwarn(warning, warn) {
                 if (warning.code === 'EVAL' && warning.id.includes('htmx')) return;
