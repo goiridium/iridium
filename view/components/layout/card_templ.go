@@ -265,7 +265,14 @@ func (s *Card) Component() templ.Component {
 }
 
 func (s *Card) GetXCollapseAttr() string {
-	return fmt.Sprintf("x-collapse.duration.%dms.min.%dpx", s.CollapseDurationMsInt, s.CollapseMinPxInt)
+	command := "x-collapse"
+	if s.CollapseDurationMsInt != 0 {
+		command += fmt.Sprintf(".duration.%dms", s.CollapseDurationMsInt)
+	}
+	if s.CollapseMinPxInt != 0 {
+		command += fmt.Sprintf(".min.%dpx", s.CollapseMinPxInt)
+	}
+	return command
 }
 
 var _ = templruntime.GeneratedTemplate
