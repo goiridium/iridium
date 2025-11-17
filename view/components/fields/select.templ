@@ -38,6 +38,8 @@ templ nativeSelect(s *Select) {
 }
 
 templ staticSelect(s *Select) {
+    <script type="module" src="/static/assets/js/flatpickr.js"></script>
+
     {{
         currentKeys, currentLabels := s.GetAlpineOptionsStr()
         id := s.GetId()

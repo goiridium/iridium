@@ -4,18 +4,27 @@ const esbuild = require("esbuild");
 
 const outdir = "./static/assets/js";
 
+const entryPoints = {
+    "iridium": "./scripts/iridium.js",
+    "charts": "./scripts/charts.js",
+    "flatpickr": "./scripts/flatpickr.js",
+};
+
 esbuild.build({
-    entryPoints: ["./scripts/iridium.js"],
+    entryPoints,
     bundle: true,
     minify: true,
     sourcemap: false,
     outdir,
-    splitting: true,
-    format: "esm",
+    splitting: false,
+    format: "iife", // Changed from "esm" to "iife"
+    globalName: "IridiumBundle", // Optional: namespace for the bundle
     chunkNames: "chunks/[name]-[hash]",
-    external: ["esbuild, fs, zlib"],
+    external: ["fs", "zlib"],
+    platform: "browser", // Explicitly set platform
+    target: ["es2020"], // Set a reasonable target
 }).then(() => {
-    console.log(`✔ JS bundle created in ${outdir}`);
+    console.log(`✔ JS bundles created in ${outdir}`);
 
     // Compress every emitted .js file
     for (const file of fs.readdirSync(outdir)) {
