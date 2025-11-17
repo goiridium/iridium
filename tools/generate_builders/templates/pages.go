@@ -112,5 +112,10 @@ func (cpp *{{.Name}}) ContentSizeFn(fn func(ctx {{.Option1}}) enum.PageSize) *{{
 	return cpp
 }
 
+func (cpp *{{.Name}}) SubNavigable(fn func(ctx {{.Option1}}) enum.PageSize) *{{.Name}} {
+	util.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, fn)
+	return cpp
+}
+
 // END GENERATED METHODS
 `
