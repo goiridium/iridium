@@ -1881,10 +1881,7 @@
             @apply text-muted-foreground mt-4 text-sm;
         }
     }
-}
 
-/* Table Active Filters */
-@layer components {
     .active-filters-container {
         @apply flex items-center justify-between gap-3 px-2 py-2 border-b bg-muted/30;
     }
@@ -2175,6 +2172,45 @@
             /*    @apply rounded-t-none rounded-b-lg;*/
             /*}*/
         }
+    }
+}
+
+/* Panel Page */
+@layer components {
+    .panel-page {
+        @apply scroll-mt-14 mx-auto;
+    }
+
+    .panel-page-header {
+        @apply flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between;
+    }
+
+    .panel-page-header-content {
+        @apply flex flex-col;
+    }
+
+    .panel-page-title {
+        @apply text-2xl font-bold tracking-tight sm:text-lg md:text-xl;
+    }
+
+    .panel-page-description {
+        @apply text-sm text-muted-foreground;
+    }
+
+    .panel-page-actions {
+        @apply flex flex-wrap gap-2;
+    }
+
+    .panel-page-section {
+        @apply mt-6;
+    }
+
+    .panel-page-widgets {
+        @apply flex flex-col gap-4;
+    }
+
+    .panel-page-content {
+        @apply mt-4;
     }
 }
 

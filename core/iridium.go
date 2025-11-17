@@ -10,6 +10,7 @@ import (
 	defaults2 "github.com/iridiumgo/iridium/bootstrap/defaults"
 	defaults3 "github.com/iridiumgo/iridium/bootstrap/resolvers/defaults"
 	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
+	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/panel_registry"
 	"github.com/iridiumgo/iridium/network"
@@ -40,7 +41,7 @@ func InitRoutes(mux *http.ServeMux, registry *panel_registry.BaseRegistry) {
 
 func Serve(mux *http.ServeMux) {
 	printStartupBanner()
-	err := http.ListenAndServe(":8080", mux)
+	err := http.ListenAndServe(config.Config.AppHost+":"+config.Config.AppPort, mux)
 	if errors.Is(err, http.ErrServerClosed) {
 		logger.Debug("server closed\n")
 	} else if err != nil {
@@ -68,8 +69,7 @@ func printStartupBanner() {
 ██║██║  ██║██║██████╔╝██║╚██████╔╝██║ ╚═╝ ██║
 ╚═╝╚═╝  ╚═╝╚═╝╚═════╝ ╚═╝ ╚═════╝ ╚═╝     ╚═╝
 ` + Reset + Purple + `                                    v0.0.1` + Reset + `
-` + Blue + `📍 Starting server on http://localhost:3333` + Reset + `
-`
+` + Blue + `📍 Starting server on ` + config.Config.AppHost + `:` + config.Config.AppPort + `...` + Reset
 
-	fmt.Print(banner)
+	fmt.Println(banner)
 }

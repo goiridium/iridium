@@ -28,6 +28,30 @@ func NewListPage() page.IPanelPage {
 				Callback(func(ctx *context.PanelPageContext) {
 					ctx.HXRedirect("/appointments/create")
 				}),
+			actions.NewActionResolvable[*context.PanelPageContext]("aa").
+				Label("Create Appointments").
+				Icon(icons.Hammer).
+				Callback(func(ctx *context.PanelPageContext) {
+					ctx.HXRedirect("/appointments/create")
+				}),
+			actions.NewActionResolvable[*context.PanelPageContext]("bb").
+				Label("Create Appointments").
+				Icon(icons.Hammer).
+				Callback(func(ctx *context.PanelPageContext) {
+					ctx.HXRedirect("/appointments/create")
+				}),
+			actions.NewActionResolvable[*context.PanelPageContext]("ss").
+				Label("Create Appointments").
+				Icon(icons.Hammer).
+				Callback(func(ctx *context.PanelPageContext) {
+					ctx.HXRedirect("/appointments/create")
+				}),
+			actions.NewActionResolvable[*context.PanelPageContext]("cc").
+				Label("Create Appointments").
+				Icon(icons.Hammer).
+				Callback(func(ctx *context.PanelPageContext) {
+					ctx.HXRedirect("/appointments/create")
+				}),
 		).
 		CanAccess(func(ctx *context.PanelPageContext) bool {
 			return gate.Can(ctx, "list")
