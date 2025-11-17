@@ -12,6 +12,7 @@ import "./utils"
 import "./date_picker"
 import "./file_upload"
 import "./security"
+import table from "./components/table.js"
 
 // Expose globals
 window.htmx = htmx;
@@ -25,4 +26,9 @@ Alpine.plugin(resize)
 Alpine.plugin(collapse)
 Alpine.plugin(focus)
 Alpine.plugin(morph)
+
+// Alpine Date Loaders
+Alpine.data('global_table', table);
+
+
 Alpine.start();

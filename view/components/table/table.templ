@@ -4,6 +4,7 @@ import "github.com/iridiumgo/iridium-icons/icon/icons"
 import "github.com/iridiumgo/iridium/core/field/components"
 import	"github.com/iridiumgo/iridium/core/table"
 import "fmt"
+import "strconv"
 
 type Table[T any] struct {
 	table.TableInstance[T]
@@ -17,18 +18,19 @@ func NewTable[T any](u table.TableInstance[T]) *Table[T] {
 
 
 templ (c *Table[T]) Component() {
-    @TableAlpineWrapper(c.PollMs) {
+    <div
+
+        x-data={"global_table(" + strconv.Itoa(c.PollMs) + ")"}
+    >
+        @c.PinnedFilters()
         <div
             x-on:mouseenter="stopPolling()"
             x-on:mouseleave="startPolling()"
-        >
-            @c.PinnedFilters()
-            <div class="table-container">
-                @c.TopBar()
-                @c.TableContent()
-            </div>
+            class="table-container">
+            @c.TopBar()
+            @c.TableContent()
         </div>
-    }
+    </div>
 }
 
 templ (c *Table[T]) PinnedFilters() {
