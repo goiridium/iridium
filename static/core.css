@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import "flatpickr.css";
+@import "./flatpickr.css";
 @custom-variant dark (&:is(.dark *));
 
 :root {
