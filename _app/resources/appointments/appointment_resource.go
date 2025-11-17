@@ -214,9 +214,7 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 			FormCard("dates").
 				Collapsable().
 				StartCollapsed().
-				Aside().
 				CollapseDurationMs(2000).
-				CollapseMinPx(100).
 				Label("Dates").
 				Description("Set the dates for your appointment").
 				Schema(
