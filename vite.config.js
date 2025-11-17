@@ -26,13 +26,14 @@ export default defineConfig({
         minify: 'terser',
         terserOptions: {
             compress: {
-                drop_console: false,
+                drop_console: true,
             },
             mangle: true,
             // Allow eval for htmx
             parse: {
                 bare_returns: true
-            }
+            },
+            ecma: 2020,
         },
         sourcemap: false,
     },
