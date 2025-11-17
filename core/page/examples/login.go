@@ -78,7 +78,7 @@ func GetForm[T any]() *form.FormDefinition[T] {
 			components.NewInputResolvable[T]("password").
 				Password().
 				PrefixIcon(icons.Key).
-				Rules(rules.Required[T](), rules.AlphaNumeric[T]()).
+				Rules(rules.Required[T]()).
 				Label("Password"),
 		).
 		ActionCallback(func(ctx *context.FormSubmitContext[T], data url.Values) error {
