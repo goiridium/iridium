@@ -14,33 +14,33 @@ func NewPanelPage(u *panel.PanelPageInstance) *PanelPage {
 }
 
 templ (p *PanelPage) LMAO() {
-    <div class={fmt.Sprintf("scroll-mt-14 %s mx-auto", p.ContentSizeEnum.String())}>
+    <div class={fmt.Sprintf("panel-page %s", p.ContentSizeEnum.String())}>
          for _, p := range p.SubPagesArr {
             {p.NavName}
         }
-        <header class="flex flex-row items-center justify-between">
-            <div class="flex flex-col">
-                <h1 class="text-2xl font-bold tracking-tight sm:text-lg md:text-xl">
+        <header class="panel-page-header">
+            <div class="panel-page-header-content">
+                <h1 class="panel-page-title">
                     { p.TitleStr }
                 </h1>
-                <p class="text-sm text-muted-foreground">
+                <p class="panel-page-description">
                     { p.DescriptionStr }
                 </p>
             </div>
-            <div class="flex gap-2">
+            <div class="panel-page-actions">
                 for _, action := range p.HeaderActionsArr {
                      @action.Component()
                 }
             </div>
         </header>
 
-        <section class="mt-6">
-            <div class="flex flex-col gap-4">
+        <section class="panel-page-section">
+            <div class="panel-page-widgets">
                 for _, w := range p.HeaderWidgetsArr {
                     @w.Component()
                 }
             </div>
-            <div class="mt-4">
+            <div class="panel-page-content">
                 @p.PanelPageInstance.Content
             </div>
         </section>
