@@ -40,7 +40,7 @@ func InitRoutes(mux *http.ServeMux, registry *panel_registry.BaseRegistry) {
 
 func Serve(mux *http.ServeMux) {
 	printStartupBanner()
-	err := http.ListenAndServe(":3333", mux)
+	err := http.ListenAndServe(":8080", mux)
 	if errors.Is(err, http.ErrServerClosed) {
 		logger.Debug("server closed\n")
 	} else if err != nil {
