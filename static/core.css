@@ -1905,7 +1905,7 @@
 
     /* Pinned Filters */
     .table-pinned-filters {
-        @apply flex items-center gap-2 mb-4;
+        @apply flex items-center gap-2 mb-1;
     }
 
     /* Table Topbar */
@@ -1928,10 +1928,6 @@
 
     .active-filter-badge {
         @apply cursor-pointer hover:bg-secondary/80 transition-colors flex items-center gap-1;
-    }
-
-    .active-filter-badge svg {
-        @apply size-3 ml-1;
     }
 
     /* Bulk Actions */
@@ -1970,11 +1966,6 @@
 
     .filter-popover-list {
         @apply flex flex-col gap-3 p-4 overflow-y-auto;
-    }
-
-    /* Table Content - Horizontal scroll on mobile */
-    .table-content-wrapper {
-        @apply flex-1 overflow-x-auto;
     }
 
     /* Table Header */
