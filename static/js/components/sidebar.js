@@ -78,6 +78,7 @@ export default (sidebarInitSide) => ({
         this.recomputeLayout();
     },
     toggleNavOrientation() {
+        if (this.sidebarSide === 'hidden') return;
         const sidebar = document.querySelector('[data-sidebar]');
         const main = document.querySelector('[data-main]');
         if (sidebar) sidebar.setAttribute('data-no-transition', 'true');
@@ -90,6 +91,7 @@ export default (sidebarInitSide) => ({
             if (sidebar) sidebar.removeAttribute('data-no-transition');
             if (main) main.removeAttribute('data-no-transition');
         }, 50);
+        window.location.reload();
     },
 
     // Desktop-left size controls (persist)
@@ -114,7 +116,6 @@ export default (sidebarInitSide) => ({
         }
     },
     toggleDesktopLeftSize() {
-        if (this.sideBarInitSide !== 'left') return;
         // On mobile: toggle opening of the nav panel regardless of intended side (top/left)
         if (this.$store.pageDim.isMobile()) {
             this.setHidden(this.sidebarState !== 'hidden');
