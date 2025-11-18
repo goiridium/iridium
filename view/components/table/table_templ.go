@@ -579,7 +579,7 @@ func (c *Table[T]) FilterPopover() templ.Component {
 		}
 		ctx = templ.ClearChildren(ctx)
 		if c.HasOneModalFilter() {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 38, "<div x-data=\"{ popoverOpen: false, activeFilters: 0 }\" class=\"filter-popover\"><button x-ref=\"popoverButton\" @click=\"popoverOpen = !popoverOpen\" class=\"filter-popover-trigger\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 38, "<div x-data=\"{ popoverOpen: false, activeFilters: 0, isModalFilterOpen:false }\" class=\"filter-popover\"><button x-ref=\"popoverButton\" @click=\"popoverOpen = !popoverOpen\" class=\"filter-popover-trigger\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
