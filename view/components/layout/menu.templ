@@ -2,11 +2,14 @@ package layout
 
 import "github.com/iridiumgo/iridium/view/blocks"
 import "github.com/iridiumgo/iridium-icons/icon/icons"
-
+import "strconv"
+import "fmt"
 
 type IViewMenu interface {
     GetTitle() string
     GetMenuActions() []IViewMenuAction
+    GetPosition() string
+    GetOffsetPx() int
 }
 
 type IViewMenuAction interface {
@@ -38,7 +41,7 @@ templ (m *Menu) Menu() {
 		<div
 			x-show="dropdownOpen"
 			@click.away="dropdownOpen=false"
-			x-anchor="$refs.button"
+			{ fmt.Sprintf("%s=$refs.button", m.getXAnchorCommand())}
 			x-transition:enter="transition ease-out duration-200"
 			x-transition:enter-start="opacity-0 scale-95 -translate-y-2"
 			x-transition:enter-end="opacity-100 scale-100 translate-y-0"
@@ -93,4 +96,17 @@ templ (m *Menu) ButtomMenuComponent(btn blocks.IViewButton) {
     @m.Menu(){
         @btn.Component()
     }
+}
+
+func (m *Menu) getXAnchorCommand() string {
+    cmd := "x-anchor"
+    offset := m.GetOffsetPx()
+    position := m.GetPosition()
+    if offset != 0 {
+        cmd += ".offset." + strconv.Itoa(offset)
+    }
+    if position != "" {
+        cmd += ".position." + position
+    }
+    return cmd
 }
