@@ -29,6 +29,11 @@ Alpine.data('global_table', table);
 Alpine.data('global_notifications', notifications);
 Alpine.data('global_sidebar', sidebar);
 Alpine.data('global_confirm_dialog', confirmDialog);
+Alpine.store('tableDrag', {
+    active: false,
+    start() { this.active = true; },
+    stop() { this.active = false; }
+});
 
 // Config
 // hx-history is unfortunately disabled. And we're forcing full page reloads on back and forward buttons...

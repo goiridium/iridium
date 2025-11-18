@@ -141,7 +141,7 @@ templ (c *Table[T]) TableContent() {
 }
 
 templ (c *Table[T]) TableHeader() {
-    <thead class="table-header" style="background-color: var(--background);">
+    <thead class="table-header">
         <tr>
             if c.HasBulkActions() {
                 <th @click.stop class="table-header-checkbox-cell">

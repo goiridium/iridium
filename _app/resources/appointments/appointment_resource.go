@@ -15,6 +15,7 @@ import (
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/logger"
 	table2 "github.com/iridiumgo/iridium/core/table"
+	"github.com/iridiumgo/iridium/core/table/action"
 	"github.com/iridiumgo/iridium/core/table/column/components/config"
 	"github.com/iridiumgo/iridium/core/table/filter"
 	"gorm.io/gorm"
@@ -90,6 +91,9 @@ func GetAppointmentTable() *table2.TableDefinition[models.Appointment] {
 		RowAction("hello").Callback(func(ctx *context.TableRowActionContext[models.Appointment]) {
 			logger.Warn("In row action!")
 		}),
+	).BulkActions(
+		action.NewBulkActionResolvable[models.Appointment]("Hello").
+			Label("hello"),
 	)
 }
 
