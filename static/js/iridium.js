@@ -31,9 +31,18 @@ Alpine.data('global_sidebar', sidebar);
 Alpine.data('global_confirm_dialog', confirmDialog);
 
 // Config
-// hx-history is unfortunately disabled. There is no reliable way to cache hx-history in the user's session
-// while alpine is manipulating things. We could probably handle each case individually, but it makes the
-// html extra ugly and brittle. Maybe someone will come up with an elegant solution? https://htmx.org/essays/the-fetchening/
+// hx-history is unfortunately disabled. And we're forcing full page reloads on back and forward buttons...
+// There is likely a more elegant way to do this, but it probably requires cleaning up all alpine.js components
+// prior to saving them which seems like a lot of trouble. This is an improvement for the future.
+// https://htmx.org/essays/the-fetchening/
 htmx.config.historyCacheSize = 0;
+document.body.addEventListener('htmx:historyRestore', function(evt) {
+    window.location.reload();
+});
+
+// Option 2: intercept browser back/forward directly
+window.addEventListener('popstate', function(evt) {
+    window.location.reload();
+});
 
 Alpine.start();
