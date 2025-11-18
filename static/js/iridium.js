@@ -36,11 +36,6 @@ Alpine.data('global_confirm_dialog', confirmDialog);
 // prior to saving them which seems like a lot of trouble. This is an improvement for the future.
 // https://htmx.org/essays/the-fetchening/
 htmx.config.historyCacheSize = 0;
-document.body.addEventListener('htmx:historyRestore', function(evt) {
-    window.location.reload();
-});
-
-// Option 2: intercept browser back/forward directly
 window.addEventListener('popstate', function(evt) {
     window.location.reload();
 });
