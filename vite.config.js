@@ -26,7 +26,7 @@ export default defineConfig({
         minify: 'terser',
         terserOptions: {
             compress: {
-                drop_console: true,
+                drop_console: false,
             },
             mangle: true,
             // Allow eval for htmx
