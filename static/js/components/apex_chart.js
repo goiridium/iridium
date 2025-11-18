@@ -1,0 +1,124 @@
+export const apex_chart = (categories, series, height = 280, chartType = 'area') => ({
+    chart: null,
+    chartId: null,
+
+    init() {
+        this.chartId = this.$id('chart');
+        this.initChart();
+
+        // Listen for theme changes if needed
+        this.$watch('$store.theme', () => {
+            if (this.chart) {
+                this.chart.updateOptions({
+                    tooltip: {
+                        theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light'
+                    }
+                });
+            }
+        });
+    },
+
+    initChart() {
+        // Destroy any existing chart on this element
+        if (this.chart) {
+            try {
+                this.chart.destroy();
+            } catch (e) {
+                console.warn('Error destroying chart:', e);
+            }
+            this.chart = null;
+        }
+
+        // Clear the element completely
+        this.$el.innerHTML = '';
+
+        // Get CSS variables for theming
+        const primary = getComputedStyle(document.documentElement)
+            .getPropertyValue('--color-primary').trim();
+        const mutedForeground = getComputedStyle(document.documentElement)
+            .getPropertyValue('--color-muted-foreground').trim();
+        const chart1 = getComputedStyle(document.documentElement)
+            .getPropertyValue('--color-chart-1').trim();
+
+        const options = {
+            chart: {
+                type: chartType,
+                height: height,
+                toolbar: { show: false },
+                animations: {
+                    enabled: true,
+                    easing: 'easeOutElastic',
+                    speed: 1000,
+                    animateGradually: { enabled: true, delay: 100 },
+                    dynamicAnimation: { enabled: true, speed: 700 }
+                },
+                foreColor: mutedForeground,
+            },
+            stroke: {
+                curve: 'smooth',
+                width: 3,
+                colors: [chart1]
+            },
+            fill: {
+                type: 'gradient',
+                gradient: {
+                    shadeIntensity: 1,
+                    opacityFrom: 0.45,
+                    opacityTo: 0.08,
+                    stops: [0, 80, 100],
+                    colorStops: [
+                        { offset: 0, color: chart1, opacity: 0.45 },
+                        { offset: 100, color: chart1, opacity: 0.08 }
+                    ]
+                }
+            },
+            grid: {
+                borderColor: mutedForeground + '33',
+                strokeDashArray: 4,
+                yaxis: { lines: { show: false } },
+                xaxis: { lines: { show: false } }
+            },
+            dataLabels: { enabled: false },
+            tooltip: {
+                theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light',
+                followCursor: true
+            },
+            xaxis: {
+                categories: categories,
+                axisTicks: { show: false },
+                axisBorder: { show: false }
+            },
+            series: series
+        };
+
+        this.chart = new ApexCharts(this.$el, options);
+        this.chart.render();
+    },
+
+    destroy() {
+        if (this.chart) {
+            try {
+                this.chart.destroy();
+            } catch (e) {
+                console.warn('Error destroying chart:', e);
+            }
+            this.chart = null;
+        }
+    }
+});
+
+// 1. Register the component globally
+window.Alpine.data('global_apex_charts', apex_chart);
+
+// 2. Find all elements waiting for this component and initialize them
+document.querySelectorAll('[data-apex-chart-pending]').forEach(wrapper => {
+    // Remove x-ignore attribute
+    wrapper.removeAttribute('x-ignore');
+    wrapper.removeAttribute('data-apex-chart-pending');
+
+    // Use nextTick to ensure DOM updates are processed
+    queueMicrotask(() => {
+        // Initialize Alpine on this element
+        window.Alpine.initTree(wrapper);
+    });
+});

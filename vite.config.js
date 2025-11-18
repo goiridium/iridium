@@ -10,7 +10,7 @@ export default defineConfig({
             input: {
                 iridium: './static/js/iridium.js',
                 charts: './static/js/charts.js',
-                flatpickr: './static/js/flatpickr.js',
+                date_picker: './static/js/date_picker.js',
             },
             output: {
                 // Ensure a clean output structure
