@@ -221,7 +221,7 @@ func (c *Table[T]) BulkActionSection() templ.Component {
 		}
 		ctx = templ.ClearChildren(ctx)
 		if c.HasBulkActions() {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<div class=\"table-bulk-actions\" x-show=\"selectedRows.length > 0\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<div class=\"table-bulk-actions\" x-show=\"selectedRows.length > 0\" x-collapse>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

@@ -223,12 +223,12 @@ export default (pollInterval = 0) => ({
     startDrag(id) {
         this.$store.tableDrag.start();
 
-        this.selectRow(id);
+        this.toggleRowSelection(id);
     },
 
     handleDragEnter(id) {
         if (this.$store.tableDrag.active) {
-            this.selectRow(id);
+            this.toggleRowSelection(id);
         }
     },
 
