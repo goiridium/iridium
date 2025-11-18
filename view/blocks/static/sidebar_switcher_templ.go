@@ -36,7 +36,7 @@ func SidebarSwitcher() templ.Component {
 		ctx = templ.ClearChildren(ctx)
 		templ_7745c5c3_Err = blocks.NewButton("sidebar_switcher").SetLabel("").SetIcon(icons.PanelsLeftBottom).IconButton().SetStyle(config.ButtonStylePrimary).
 			SetAttributes(map[string]any{
-				"@click": "toggleNavOrientation(); window.location.reload(); ",
+				"@click": "toggleNavOrientation();",
 			}).
 			Component().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {

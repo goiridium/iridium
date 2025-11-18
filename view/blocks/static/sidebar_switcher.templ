@@ -8,7 +8,7 @@ import "github.com/iridiumgo/iridium-icons/icon/icons"
 templ SidebarSwitcher() {
 	@blocks.NewButton("sidebar_switcher").SetLabel("").SetIcon(icons.PanelsLeftBottom).IconButton().SetStyle(config.ButtonStylePrimary).
     		SetAttributes(map[string]any{
-    			"@click": "toggleNavOrientation(); window.location.reload(); ",
+    			"@click": "toggleNavOrientation();",
     		}).
     		Component()
 }
