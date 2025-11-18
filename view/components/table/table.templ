@@ -19,7 +19,6 @@ func NewTable[T any](u table.TableInstance[T]) *Table[T] {
 
 templ (c *Table[T]) Component() {
     <div
-
         x-data={"global_table(" + strconv.Itoa(c.PollMs) + ")"}
     >
         @c.PinnedFilters()
