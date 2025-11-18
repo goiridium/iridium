@@ -1,3 +1,4 @@
+// charts.js
 export const apex_chart = (categories, series, height = 280, chartType = 'area') => ({
     chart: null,
     chartId: null,
@@ -110,15 +111,38 @@ export const apex_chart = (categories, series, height = 280, chartType = 'area')
 // 1. Register the component globally
 window.Alpine.data('global_apex_charts', apex_chart);
 
-// 2. Find all elements waiting for this component and initialize them
-document.querySelectorAll('[data-apex-chart-pending]').forEach(wrapper => {
-    // Remove x-ignore attribute
-    wrapper.removeAttribute('x-ignore');
-    wrapper.removeAttribute('data-apex-chart-pending');
+// 2. Function to initialize pending charts
+const initPendingCharts = () => {
+    document.querySelectorAll('[data-apex-chart-pending]').forEach(wrapper => {
+        // Remove x-ignore attribute
+        wrapper.removeAttribute('x-ignore');
+        wrapper.removeAttribute('data-apex-chart-pending');
 
-    // Use nextTick to ensure DOM updates are processed
-    queueMicrotask(() => {
-        // Initialize Alpine on this element
-        window.Alpine.initTree(wrapper);
+        // Use nextTick to ensure DOM updates are processed
+        queueMicrotask(() => {
+            // Initialize Alpine on this element
+            window.Alpine.initTree(wrapper);
+        });
     });
+};
+
+// 3. Initialize charts on page load
+initPendingCharts();
+
+// 4. Reinitialize charts after HTMX content swaps
+document.body.addEventListener('htmx:afterSwap', (event) => {
+    // Small delay to ensure DOM is settled
+    setTimeout(() => {
+        initPendingCharts();
+    }, 50);
 });
+
+// 5. Also handle afterSettle for more complex swaps
+document.body.addEventListener('htmx:afterSettle', (event) => {
+    setTimeout(() => {
+        initPendingCharts();
+    }, 50);
+});
+
+// 6. Dispatch event for any other listeners
+document.dispatchEvent(new CustomEvent('apex-chart-loaded'));
