@@ -10,7 +10,6 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import "github.com/iridiumgo/iridium/core/panel"
 import "github.com/iridiumgo/iridium/view/components/modal"
-import "fmt"
 
 func AppRoot(p *panel.PanelConcrete, content templ.Component) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
@@ -50,15 +49,15 @@ func AppRoot(p *panel.PanelConcrete, content templ.Component) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var3 string
-			templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(Apline(p))
+			templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs("global_sidebar('" + p.GetNavStyle() + "')")
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/layout/app_content.templ`, Line: 10, Col: 21}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/layout/app_content.templ`, Line: 9, Col: 54}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" x-init=\"loadPersisted();\n                  recomputeLayout();\n                  const onResize = () => recomputeLayout();\n                  window.addEventListener('resize', onResize, { passive: true });\n\n                  // Keep state sticky across htmx swaps\n                  document.body.addEventListener('htmx:beforeSwap', (e) => {\n                    // only content swaps; layout persists\n                    // ensure our state is saved before DOM mutations\n                    savePersisted();\n                  });\n                  document.body.addEventListener('htmx:afterSwap', (e) => {\n                    // re-apply derived classes if needed after new content is in\n                    recomputeLayout();\n                  });\n\n             \" :class=\"{ 'page-loaded': loaded }\" x-cloak>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" :class=\"{ 'page-loaded': loaded }\" x-cloak>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -124,121 +123,6 @@ func AppRoot(p *panel.PanelConcrete, content templ.Component) templ.Component {
 		}
 		return nil
 	})
-}
-
-func Apline(p *panel.PanelConcrete) string {
-	return fmt.Sprintf(`{
-		        // Default from server
-		        sideBarInitSide: '%s',
-		        // Runtime state
-		        sidebarSide: 'left',
-		        sidebarState: 'full',        // 'full' | 'mini' | 'hidden'
-		        lastDesktopState: 'full',    // remembered for LEFT on desktop
-
-		        // Persistence (global store + localStorage)
-		        savePersisted() {
-		          try {
-		            const payload = {
-		              sideBarInitSide: this.sideBarInitSide,
-		              lastDesktopState: this.lastDesktopState,
-		            };
-		            localStorage.setItem('navLayout', JSON.stringify(payload));
-		            if (!Alpine.store('navLayout')) Alpine.store('navLayout', payload);
-		            else Object.assign(Alpine.store('navLayout'), payload);
-		          } catch {}
-		        },
-		        loadPersisted() {
-		          try {
-		            const s = Alpine.store('navLayout');
-		            let payload = s ? { ...s } : null;
-		            if (!payload) {
-		              const raw = localStorage.getItem('navLayout');
-		              if (raw) payload = JSON.parse(raw);
-		            }
-		            if (payload) {
-		              if (payload.sideBarInitSide) this.sideBarInitSide = payload.sideBarInitSide;
-		              if (payload.lastDesktopState) this.lastDesktopState = payload.lastDesktopState;
-		            }
-		          } catch {}
-		        },
-
-		        // Derive current layout from intent and breakpoint
-		        recomputeLayout() {
-		          const mobile = $store.pageDim.isMobile();
-		          this.sidebarSide = (this.sideBarInitSide === 'top' && !mobile) ? 'top' : 'left';
-
-		          if (this.sidebarSide === 'top') {
-		            this.sidebarState = 'full';
-		          } else {
-		            if (mobile) {
-		              this.sidebarState = 'hidden';
-		            } else {
-		              this.sidebarState = this.lastDesktopState || 'full';
-		            }
-		          }
-		        },
-
-		        // Explicit orientation switch
-		        switchTo(side) {
-		          const target = (side === 'top' ? 'top' : 'left');
-		          if (this.sidebarSide === 'left' && ! $store.pageDim.isMobile()) {
-		            this.lastDesktopState = (this.sidebarState === 'mini') ? 'mini' : 'full';
-		          }
-		          this.sideBarInitSide = target;
-		          try { document.querySelectorAll('[data-flyout]').forEach(el => el.classList.remove('opacity-100')); } catch {}
-		          this.savePersisted();
-		          this.recomputeLayout();
-		        },
-		        toggleNavOrientation() {
-		          const sidebar = document.querySelector('[data-sidebar]');
-		          const main = document.querySelector('[data-main]');
-                  if (sidebar) sidebar.setAttribute('data-no-transition', 'true');
-                  if (main) main.setAttribute('data-no-transition', 'true');
-
-                  this.switchTo(this.sideBarInitSide === 'top' ? 'left' : 'top');
-
-                  // Re-enable transitions after a brief delay
-                  setTimeout(() => {
-                    if (sidebar) sidebar.removeAttribute('data-no-transition');
-                    if (main) main.removeAttribute('data-no-transition');
-                  }, 50);
-		        },
-
-		        // Desktop-left size controls (persist)
-		        setMini() {
-		          if (this.sidebarSide === 'left' && ! $store.pageDim.isMobile()) {
-		            this.sidebarState = 'mini';
-		            this.lastDesktopState = 'mini';
-		            this.savePersisted();
-		          }
-		        },
-		        setFull() {
-		          if (this.sidebarSide === 'left' && ! $store.pageDim.isMobile()) {
-		            this.sidebarState = 'full';
-		            this.lastDesktopState = 'full';
-		            this.savePersisted();
-		          }
-		        },
-		        // Set hidden state (primarily for mobile open/close)
-		        setHidden(hidden) {
-		          if ($store.pageDim.isMobile()) {
-		            this.sidebarState = hidden ? 'hidden' : 'full';
-		          }
-		        },
-		        toggleDesktopLeftSize() {
-		          if (this.sideBarInitSide !== 'left') return;
-		          // On mobile: toggle opening of the nav panel regardless of intended side (top/left)
-		          if ($store.pageDim.isMobile()) {
-		            this.setHidden(this.sidebarState !== 'hidden');
-		            return;
-		          }
-		          // Desktop behavior: only toggles size when on the left
-		          if (this.sidebarSide !== 'left') return;
-		          this.sidebarState = (this.sidebarState === 'mini') ? 'full' : 'mini';
-		          this.lastDesktopState = this.sidebarState;
-		          this.savePersisted();
-		        },
-            }`, p.GetNavStyle())
 }
 
 var _ = templruntime.GeneratedTemplate
