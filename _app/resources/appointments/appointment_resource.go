@@ -38,6 +38,7 @@ func GetAppointmentResource() AppointmentResource {
 func GetAppointmentTable() *table2.TableDefinition[models.Appointment] {
 	return Table("appointments").
 		Driver(drivers.NewGormDriver[models.Appointment](database.DB)).
+		InfiniteScroll().
 		ClickUrlFn(func(ctx *context.TableRowContext[models.Appointment]) string {
 			return "/admin/appointments/" + fmt.Sprint(ctx.Model.ID) + "/view"
 		}).

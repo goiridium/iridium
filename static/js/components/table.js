@@ -225,6 +225,9 @@ export default (pollInterval = 0) => ({
 
         this.toggleRowSelection(id);
     },
+    getSelectedRowsJSON() {
+        return JSON.stringify({ ids: this.selectedRows });
+    },
 
     handleDragEnter(id) {
         if (this.$store.tableDrag.active) {

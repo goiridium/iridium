@@ -56,7 +56,9 @@ templ (row *TableRow[T]) Component() {
                 observer.observe($el);
             `, row.ID, row.InfiniteTriggerNextPage, row.InfiniteTriggerUrl) }
                 if row.IsSelectable {
-                    @click.shift={"toggleRowSelection('" + row.ID + "')"}
+                    @mousedown.shift.prevent={"startDrag('" + row.ID + "')"}
+                    @mouseenter={"handleDragEnter('" + row.ID +"')"}
+                    @mouseup.prevent={"stopDrag()"}
                 }
         >
             @row.TableRowContent()
@@ -67,7 +69,9 @@ templ (row *TableRow[T]) Component() {
                 class="table-row"
                 x-init={ "addRowId('" + row.ID + "')" }
                 if row.IsSelectable {
-                    @click.shift={"toggleRowSelection('" + row.ID + "')"}
+                    @mousedown.shift.prevent={"startDrag('" + row.ID + "')"}
+                    @mouseenter={"handleDragEnter('" + row.ID +"')"}
+                    @mouseup.prevent={"stopDrag()"}
                 }
             >
                 @row.TableRowContent()
