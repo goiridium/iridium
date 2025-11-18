@@ -74,7 +74,7 @@ templ (c *Table[T]) TopBar() {
 
 templ (c *Table[T]) BulkActionSection() {
      if c.HasBulkActions() {
-        <div class="table-bulk-actions" x-show="selectedRows.length > 0">
+        <div class="table-bulk-actions" x-show="selectedRows.length > 0" x-collapse>
             for _, action := range c.BulkActions {
                 if !action.HiddenBool {
                     @action.Component()
