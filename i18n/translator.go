@@ -13,7 +13,7 @@ var defaultCatalog = Catalog{
 	"fr": translations.Fr,
 }
 
-var GlobalTranslator = NewTranslator("", "fr", defaultCatalog)
+var GlobalTranslator = NewTranslator("", "en", defaultCatalog)
 
 type Translator struct {
 	Locale        string

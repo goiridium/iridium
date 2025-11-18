@@ -10,6 +10,8 @@ import (
 type MenuConcrete struct {
 	Title       string
 	MenuActions []*MenuActionConcrete
+	Position    MenuOffSet
+	OffsetPx    int
 }
 
 func (mc *MenuConcrete) GetTitle() string {
@@ -22,6 +24,14 @@ func (mc *MenuConcrete) GetMenuActions() []layout.IViewMenuAction {
 		actions = append(actions, action)
 	}
 	return actions
+}
+
+func (mc *MenuConcrete) GetPosition() string {
+	return mc.Position.String()
+}
+
+func (mc *MenuConcrete) GetOffsetPx() int {
+	return mc.OffsetPx
 }
 
 func (mc *MenuConcrete) Component() templ.Component {

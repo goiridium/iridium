@@ -14,6 +14,8 @@ type MenuResolvable[Context context.CustomContext] struct {
 	*traits.Actionable
 	TitleStr    util.Resolvable[Context, string]
 	MenuActions []*MenuActionResolvable[Context]
+	PositionStr util.Resolvable[Context, MenuOffSet]
+	OffsetPxStr util.Resolvable[Context, int]
 }
 
 func NewMenuResolvable[Context context.CustomContext]() *MenuResolvable[Context] {
@@ -40,6 +42,26 @@ func (rm *MenuResolvable[Context]) Actions(actions ...*MenuActionResolvable[Cont
 	return rm
 }
 
+func (rm *MenuResolvable[Context]) Position(position MenuOffSet) *MenuResolvable[Context] {
+	util.SetFieldValue(&rm.PositionStr, position)
+	return rm
+}
+
+func (rm *MenuResolvable[Context]) PositionFn(position func(ctx Context) MenuOffSet) *MenuResolvable[Context] {
+	util.SetFieldValue(&rm.PositionStr, position)
+	return rm
+}
+
+func (rm *MenuResolvable[Context]) OffsetPx(offsetPx int) *MenuResolvable[Context] {
+	util.SetFieldValue(&rm.OffsetPxStr, offsetPx)
+	return rm
+}
+
+func (rm *MenuResolvable[Context]) OffsetPxFn(offsetPx func(ctx Context) int) *MenuResolvable[Context] {
+	util.SetFieldValue(&rm.OffsetPxStr, offsetPx)
+	return rm
+}
+
 func (rm *MenuResolvable[Context]) ResolveToComponent(ctx Context) templ.Component {
 	return bootstrap.MustResolveComponentFromResolvableWithContext[*MenuResolvable[Context], *MenuConcrete, Context](
 		ctx, resolvers.MenuResolver, views.LayoutMenu, rm,
@@ -55,5 +77,7 @@ func (rm *MenuResolvable[Context]) ResolveToConcrete(ctx Context) *MenuConcrete 
 	return &MenuConcrete{
 		Title:       rm.TitleStr.Get(ctx),
 		MenuActions: concreteMenuActions,
+		Position:    rm.PositionStr.Get(ctx),
+		OffsetPx:    rm.OffsetPxStr.Get(ctx),
 	}
 }
