@@ -22,8 +22,14 @@ templ Root() {
             }
             </script>
 		</head>
-
-		<body x-data="{ loaded: false }" x-init="loaded = true">
+        // hx-history is unfortunately disabled. There is no reliable way to cache hx-history in the user's session
+        // while alpine is manipulating things. We could probably handle each case individually, but it makes the
+        // htmx extra ugly and brittle. Maybe someone will come up with an elegent solution? https://htmx.org/essays/the-fetchening/
+		<body
+		    x-data="{ loaded: false }"
+		    x-init="loaded = true"
+		    hx-history="false"
+        >
 			{ children... }
 		</body>
 		@notification.NotificationCentre()
