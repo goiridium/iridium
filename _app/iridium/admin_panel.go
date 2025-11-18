@@ -8,6 +8,7 @@ import (
 	"github.com/iridiumgo/iridium/_app/resources/appointments"
 	"github.com/iridiumgo/iridium/_app/resources/user"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/layout/menu"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/page/examples"
 	"github.com/iridiumgo/iridium/core/panel"
@@ -42,6 +43,7 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 		UserMenu(
 			panel.NewUserMenu().
 				Title("Admin").
+				Position(menu.MenuOffSetRight).
 				Actions(
 					panel.NewMenuAction("hello").
 						Label("Hello").
