@@ -73,7 +73,7 @@ func (dt *DateTimePicker) Component() templ.Component {
 			configJSON,
 			defaultDateJSON,
 		)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<script type=\"module\" src=\"/static/assets/js/flatpickr.js\"></script><div x-ignore data-date-picker-pending x-data=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<script type=\"module\" src=\"/static/assets/js/date_picker.js\"></script><div x-ignore data-date-picker-pending x-data=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

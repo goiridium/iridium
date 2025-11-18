@@ -8,7 +8,12 @@ package widgets
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/iridiumgo/iridium/core/widget/chart"
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/iridiumgo/iridium/core/widget/chart"
+	"log"
+)
 
 type Chart struct {
 	*chart.ChartWidgetConcrete
@@ -47,14 +52,47 @@ func (c *Chart) Component() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"card\" data-slim><header><h2>")
+
+		// Default data - you can make these configurable via ChartWidgetConcrete
+		categories := []string{"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"}
+		series := []map[string]interface{}{
+			{
+				"name": "Revenue",
+				"data": []int{20, 35, 30, 45, 40, 55, 50},
+			},
+		}
+		height := 280
+		chartType := "area"
+
+		// Marshal to JSON
+		categoriesJSON, err := json.Marshal(categories)
+		if err != nil {
+			log.Printf("Error marshalling categories: %v", err)
+			categoriesJSON = []byte("[]")
+		}
+
+		seriesJSON, err := json.Marshal(series)
+		if err != nil {
+			log.Printf("Error marshalling series: %v", err)
+			seriesJSON = []byte("[]")
+		}
+
+		// Build the Alpine x-data call
+		dataCall := fmt.Sprintf(
+			"global_apex_charts(%s, %s, %d, '%s')",
+			string(categoriesJSON),
+			string(seriesJSON),
+			height,
+			chartType,
+		)
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<script type=\"module\" src=\"/static/assets/js/charts.js\"></script><div class=\"card\" data-slim><header><h2>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var2 string
 		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(c.Title)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/widgets/chart.templ`, Line: 24, Col: 21}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/widgets/chart.templ`, Line: 66, Col: 25}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 		if templ_7745c5c3_Err != nil {
@@ -67,7 +105,7 @@ func (c *Chart) Component() templ.Component {
 		var templ_7745c5c3_Var3 string
 		templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(c.Description)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/widgets/chart.templ`, Line: 25, Col: 26}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/widgets/chart.templ`, Line: 67, Col: 30}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
 		if templ_7745c5c3_Err != nil {
@@ -80,13 +118,26 @@ func (c *Chart) Component() templ.Component {
 		var templ_7745c5c3_Var4 string
 		templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(c.Id)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/widgets/chart.templ`, Line: 29, Col: 21}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/widgets/chart.templ`, Line: 71, Col: 25}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "\" data-categories='[\"Mon\", \"Tue\", \"Wed\", \"Thu\", \"Fri\", \"Sat\", \"Sun\"]' data-series='[{\"name\": \"Revenue\", \"data\": [20, 35, 30, 45, 40, 55, 50]}]' data-height=\"280\" x-data=\"{\n                chart: null,\n                chartId: $id('chart')\n            }\" x-init=\"\n                const initChart = () => {\n                    // Destroy any existing chart on this element\n                    if ($data.chart) {\n                        try {\n                            $data.chart.destroy();\n                        } catch (e) {\n                            console.warn('Error destroying chart:', e);\n                        }\n                        $data.chart = null;\n                    }\n\n                    // Clear the element completely\n                    $el.innerHTML = '';\n\n                    const primary = getComputedStyle(document.documentElement).getPropertyValue('--color-primary').trim();\n                    const mutedForeground = getComputedStyle(document.documentElement).getPropertyValue('--color-muted-foreground').trim();\n                    const chart1 = getComputedStyle(document.documentElement).getPropertyValue('--color-chart-1').trim();\n\n                    const options = {\n                        chart: {\n                            type: 'area',\n                            height: parseInt($el.dataset.height),\n                            toolbar: { show: false },\n                            animations: {\n                                enabled: true,\n                                easing: 'easeOutElastic',\n                                speed: 1000,\n                                animateGradually: { enabled: true, delay: 100 },\n                                dynamicAnimation: { enabled: true, speed: 700 }\n                            },\n                            foreColor: mutedForeground,\n                        },\n                        stroke: { curve: 'smooth', width: 3, colors: [chart1] },\n                        fill: {\n                            type: 'gradient',\n                            gradient: {\n                                shadeIntensity: 1,\n                                opacityFrom: 0.45,\n                                opacityTo: 0.08,\n                                stops: [0, 80, 100],\n                                colorStops: [\n                                    { offset: 0, color: chart1, opacity: 0.45 },\n                                    { offset: 100, color: chart1, opacity: 0.08 }\n                                ]\n                            }\n                        },\n                        grid: { borderColor: mutedForeground + '33', strokeDashArray: 4, yaxis: { lines: { show: false } }, xaxis: { lines: { show: false } } },\n                        dataLabels: { enabled: false },\n                        tooltip: { theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light', followCursor: true },\n                        xaxis: { categories: JSON.parse($el.dataset.categories), axisTicks: { show: false }, axisBorder: { show: false } },\n                        series: JSON.parse($el.dataset.series)\n                    };\n\n                    $data.chart = new ApexCharts($el, options);\n                    $data.chart.render();\n                };\n\n                // Initialize on mount\n                $nextTick(() => initChart());\n            \" @destroy.window=\"\n                if ($data.chart) {\n                    $data.chart.destroy();\n                    $data.chart = null;\n                }\n            \"></div></section></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "\" x-ignore data-apex-chart-pending x-data=\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var5 string
+		templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(dataCall)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/widgets/chart.templ`, Line: 74, Col: 33}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "\" @destroy.window=\"destroy()\"></div></section></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
