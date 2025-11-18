@@ -1,4 +1,4 @@
-export default (config, defaultDate) => ({
+export const date_picker = (config, defaultDate) => ({
     fp: null, // flatpickr instance
     isMultiple: false,
 
@@ -51,3 +51,18 @@ export default (config, defaultDate) => ({
         }
     }
 })
+
+window.Alpine.data('global_date_picker', date_picker);
+
+// 2. Find all elements waiting for this component and initialize them
+document.querySelectorAll('[data-date-picker-pending]').forEach(wrapper => {
+    // Remove x-ignore attribute
+    wrapper.removeAttribute('x-ignore');
+    wrapper.removeAttribute('data-date-picker-pending');
+
+    // Use nextTick to ensure DOM updates are processed
+    queueMicrotask(() => {
+        // Initialize Alpine on this element
+        window.Alpine.initTree(wrapper);
+    });
+});

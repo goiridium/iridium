@@ -1,2 +1,2 @@
 import flatpickr from "flatpickr";
-window.flatpickr = flatpickr;
+import global_date_picker from "./components/date_picker"
