@@ -18,8 +18,8 @@ func NewDateTimePicker(d components.DateTimeConcrete) *DateTimePicker {
 }
 
 templ (dt *DateTimePicker) Component() {
+    <script type="module" src="/static/assets/js/flatpickr.js"></script>
 	{{
-		// This part remains the same.
 		configMap := dt.GetConfig()
 		configJSONBytes, err := json.Marshal(configMap)
 		if err != nil {
@@ -41,12 +41,10 @@ templ (dt *DateTimePicker) Component() {
 			defaultDateJSON = string(jsonBytes)
 		}
 
-		// Create the function call for x-data
-		xDataCall := fmt.Sprintf("dateTimePicker(%s, %s)", configJSON, defaultDateJSON)
+		_ = fmt.Sprintf("global_date_picker(%s, %s)", configJSON, defaultDateJSON)
 	}}
 	<div
-		x-data={ xDataCall }
-		x-init="init()"
+		x-data={ "global_date_picker()" }
 		x-ref="container"
 	>
 	    <label for={dt.NameStr}>{dt.LabelStr}</label>
