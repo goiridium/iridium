@@ -11,7 +11,6 @@ export const date_picker = (config, defaultDate) => ({
         this.fp = flatpickr(this.$refs.input, {
             ...config,
             defaultDate: defaultDate,
-            enableTime: true,
             onChange: (selectedDates, _dateStr, instance) => {
                 this.updateHiddenInputs(selectedDates, instance);
             },
