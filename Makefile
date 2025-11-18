@@ -1,4 +1,4 @@
-.PHONY: kill-ports live live_backend live/templ live/server live/tailwind live/esbuild live/sync_assets wait-for-server
+.PHONY: kill-ports live live_backend live/templ live/server live/tailwind live/vite live/sync_assets wait-for-server
 
 # Kill any process bound to the dev ports before starting watchers
 kill-ports:
@@ -17,17 +17,16 @@ kill-ports:
 wait-for-server:
 	@echo "Waiting for server on port 3333..."
 	@for i in $$(seq 1 30); do \
-		if curl -s http://localhost:3333 > /dev/null 2>&1; then \
-			echo "Server is ready!"; \
-			break; \
-		fi; \
-		if [ $$i -eq 30 ]; then \
-			echo "Server failed to start within 30 seconds"; \
-			exit 1; \
-		fi; \
-		sleep 1; \
+	   if curl -s http://localhost:3333 > /dev/null 2>&1; then \
+	      echo "Server is ready!"; \
+	      break; \
+	   fi; \
+	   if [ $$i -eq 30 ]; then \
+	      echo "Server failed to start within 30 seconds"; \
+	      exit 1; \
+	   fi; \
+	   sleep 1; \
 	done
-
 
 live/templ: wait-for-server
 	templ generate --watch --proxy="http://localhost:8080" --open-browser=false -v
@@ -51,15 +50,9 @@ live/server: tmp/bin
 live/tailwind:
 	npx @tailwindcss/cli --input ./static/core.css --output ./static/assets/css/core.css --minify --watch
 
-# run esbuild to generate the index.js bundle in watch mode.
-live/esbuild:
-	npx --yes esbuild ./scripts/iridium.js \
-		--bundle --minify --platform=node \
-		--outdir=./static/assets/js --watch
-
-	# Compress after build
-	brotli -kf ./static/assets/js/iridium.js
-
+# run vite to bundle and watch JS files
+live/vite:
+	npx vite build --watch
 
 # watch for any js or css change in the assets/ folder, then reload the browser via templ proxy.
 live/sync_assets: wait-for-server
@@ -68,7 +61,7 @@ live/sync_assets: wait-for-server
 	--build.bin "/usr/bin/true" \
 	--build.delay "100" \
 	--build.exclude_dir "" \
-	--build.include_dir "static/" \
+	--build.include_dir "static/assets" \
 	--build.include_ext "js,css"
 
 live: kill-ports
@@ -77,7 +70,7 @@ live: kill-ports
 	SERVER_PID=$$!; \
 	make wait-for-server && \
 	echo "Starting remaining processes..." && \
-	make -j4 live/templ live/tailwind live/esbuild live/sync_assets || (kill $$SERVER_PID 2>/dev/null; exit 1)
+	make -j4 live/templ live/tailwind live/vite live/sync_assets || (kill $$SERVER_PID 2>/dev/null; exit 1)
 
 live_backend: kill-ports
 	@make live/server & \
