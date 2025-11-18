@@ -88,6 +88,7 @@ templ (c *Table[T]) ActiveFilters() {
     <div
         x-show="Object.keys(filters).length > 0 || search"
         class="active-filters-container"
+        x-collapse
     >
         <div class="active-filters-list">
             <span class="text-sm">Active Filters:</span>
@@ -130,7 +131,7 @@ templ (c *Table[T]) TableContent() {
         }
        <div class="table-content-wrapper" x-init="clearRowIds();">
           <div class="table-scroll-wrapper">
-              <table class="table w-full">
+              <table class="table">
                  @c.TableHeader()
                  @c.TableBody()
               </table>

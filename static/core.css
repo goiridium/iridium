@@ -1859,7 +1859,7 @@
     }
 
     .table-container-infinite {
-        @apply text-card-foreground flex flex-col rounded-xl border shadow-sm h-[calc(70vh-200px)] overflow-hidden;
+        @apply text-card-foreground flex flex-col  h-[calc(70vh-200px)] overflow-hidden;
     }
 
     .table-content-wrapper {
@@ -1869,7 +1869,7 @@
     .table {
         @apply w-full caption-bottom text-sm;
         thead {
-            @apply [&_tr]:border-b;
+            @apply [&_tr]:border-b bg-secondary;
         }
         tbody {
             @apply [&_tr:last-child]:border-0;
@@ -1878,13 +1878,13 @@
             @apply bg-muted/50 border-t font-medium [&>tr]:last:border-b-0;
         }
         tr {
-            @apply hover:bg-muted/50 border-b transition-colors;
+            @apply hover:bg-muted/50 border-b transition-colors text-left px-2;
         }
         th {
-            @apply text-foreground h-10 px-2 text-left align-middle font-medium whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px];
+            @apply text-foreground h-10 px-2 text-left align-middle font-medium whitespace-nowrap [&:has([role=checkbox])]:pr-0 ;
         }
         td {
-            @apply p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px];
+            @apply p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0;
         }
         caption {
             @apply text-muted-foreground mt-4 text-sm;
@@ -1915,7 +1915,7 @@
 
     /* Table Topbar */
     .table-topbar {
-        @apply flex flex-col gap-3 px-4 py-3 border-b sm:flex-row sm:justify-between sm:items-center;
+        @apply flex flex-col gap-3 px-2 py-2 border-b sm:flex-row sm:justify-between sm:items-center;
     }
 
     .table-topbar-filters {
@@ -2494,7 +2494,7 @@
     }
 
     [data-form-card] [data-form-card-description] {
-        @apply text-sm text-muted-foreground mt-1;
+        @apply text-sm text-muted-foreground mb-2;
     }
 
     [data-form-card-toggle] {
@@ -2518,7 +2518,7 @@
     }
 
     [data-form-card] [data-form-card-content] {
-        @apply grid gap-x-6 gap-y-4 p-6 mt-2;
+        @apply grid gap-x-6 gap-y-4 px-6 py-4;
     }
 
     /* --- LATERAL VARIANT STYLES (default: left) --- */

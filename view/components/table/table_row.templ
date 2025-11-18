@@ -18,7 +18,7 @@ templ (row *TableRow[T]) Component() {
     if row.IsInfiniteTrigger {
         <tr
             if row.ClickUrl != "" {
-                hx-trigger="click"
+                hx-trigger="click[!shiftKey]"
                 hx-get={ row.ClickUrl }
                 hx-push-url="true"
                 hx-target="#content"
