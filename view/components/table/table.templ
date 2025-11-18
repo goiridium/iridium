@@ -186,7 +186,7 @@ templ (c *Table[T]) TableHeader() {
 
 templ (c *Table[T]) FilterPopover() {
     if c.HasOneModalFilter() {
-        <div x-data="{ popoverOpen: false, activeFilters: 0 }" class="filter-popover">
+        <div x-data="{ popoverOpen: false, activeFilters: 0, isModalFilterOpen:false }" class="filter-popover">
             <button
                 x-ref="popoverButton"
                 @click="popoverOpen = !popoverOpen"

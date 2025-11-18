@@ -1936,38 +1936,6 @@
         @apply flex items-center gap-2 px-4 py-3 border-b flex-wrap;
     }
 
-    /* Filter Popover */
-    .filter-popover {
-        @apply relative inline-block;
-    }
-
-    .filter-popover-trigger {
-        @apply relative inline-flex items-center justify-center gap-1 px-3 py-2 text-sm font-medium transition-colors rounded-md hover:bg-accent hover:text-accent-foreground;
-    }
-
-    .filter-popover-badge {
-        @apply absolute -top-1 -right-1 flex items-center justify-center w-5 h-5 text-xs font-bold text-white bg-primary rounded-full;
-    }
-
-    .filter-popover-content {
-        @apply absolute z-50 w-80 p-0 bg-popover border rounded-lg shadow-lg;
-    }
-
-    .filter-popover-inner {
-        @apply flex flex-col max-h-[400px];
-    }
-
-    .filter-popover-header {
-        @apply flex items-center justify-between px-4 py-3 border-b;
-    }
-
-    .filter-popover-title {
-        @apply text-base font-semibold;
-    }
-
-    .filter-popover-list {
-        @apply flex flex-col gap-3 p-4 overflow-y-auto;
-    }
 
     /* Table Header */
     .table-header {
@@ -2015,7 +1983,6 @@
 }
 
 /* Filter Popover */
-/* Filter Popover */
 @layer components {
     .filter-popover {
         @apply relative inline-flex;
@@ -2048,7 +2015,7 @@
     }
 
     .filter-popover-content {
-        @apply absolute z-50 w-[300px] max-w-lg
+        @apply absolute z-50 min-w-[300px]
         opacity-100 scale-100 visible;
     }
 
