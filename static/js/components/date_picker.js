@@ -54,15 +54,23 @@ export const date_picker = (config, defaultDate) => ({
 
 window.Alpine.data('global_date_picker', date_picker);
 
-// 2. Find all elements waiting for this component and initialize them
-document.querySelectorAll('[data-form-date-picker-pending]').forEach(wrapper => {
-    // Remove x-ignore attribute
-    wrapper.removeAttribute('x-ignore');
-    wrapper.removeAttribute('data-form-date-picker-pending');
+function initPendingDatePickers() {
+    document.querySelectorAll('[data-form-date-picker-pending]').forEach(wrapper => {
+        // Remove x-ignore attribute
+        wrapper.removeAttribute('x-ignore');
+        wrapper.removeAttribute('data-form-date-picker-pending');
 
-    // Use nextTick to ensure DOM updates are processed
-    queueMicrotask(() => {
         // Initialize Alpine on this element
-        window.Alpine.initTree(wrapper);
+        queueMicrotask(() => window.Alpine.initTree(wrapper));
     });
+}
+initPendingDatePickers();
+// Fires after new content is swapped in
+document.body.addEventListener('htmx:afterSwap', (e) => {
+    initPendingDatePickers();
+});
+
+// Fires when navigating back/forward
+document.body.addEventListener('htmx:historyRestore', (e) => {
+    initPendingDatePickers();
 });
