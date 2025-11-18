@@ -24,11 +24,16 @@ Alpine.plugin(collapse)
 Alpine.plugin(focus)
 Alpine.plugin(morph)
 
-// Alpine Date Loaders
+// Alpine Data Loaders
 Alpine.data('global_table', table);
 Alpine.data('global_notifications', notifications);
 Alpine.data('global_sidebar', sidebar);
 Alpine.data('global_confirm_dialog', confirmDialog);
 
+// Config
+// hx-history is unfortunately disabled. There is no reliable way to cache hx-history in the user's session
+// while alpine is manipulating things. We could probably handle each case individually, but it makes the
+// html extra ugly and brittle. Maybe someone will come up with an elegant solution? https://htmx.org/essays/the-fetchening/
+htmx.config.historyCacheSize = 0;
 
 Alpine.start();
