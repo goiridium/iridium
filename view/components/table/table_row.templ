@@ -55,9 +55,9 @@ templ (row *TableRow[T]) Component() {
 
                 observer.observe($el);
             `, row.ID, row.InfiniteTriggerNextPage, row.InfiniteTriggerUrl) }
-            if row.IsSelectable {
-                @click.shift.stop={"toggleRowSelection('" + row.ID + "')"}
-            }
+                if row.IsSelectable {
+                    @click.shift={"toggleRowSelection('" + row.ID + "')"}
+                }
         >
             @row.TableRowContent()
         </tr>
@@ -67,14 +67,14 @@ templ (row *TableRow[T]) Component() {
                 class="table-row"
                 x-init={ "addRowId('" + row.ID + "')" }
                 if row.IsSelectable {
-                    @click.shift.stop={"toggleRowSelection('" + row.ID + "')"}
+                    @click.shift={"toggleRowSelection('" + row.ID + "')"}
                 }
             >
                 @row.TableRowContent()
             </tr>
         } else {
             <tr
-                hx-trigger="click"
+                hx-trigger="click[!shiftKey]"
                 hx-get={ row.ClickUrl }
                 hx-push-url="true"
                 hx-target="#content"
@@ -82,7 +82,9 @@ templ (row *TableRow[T]) Component() {
                 class="table-row"
                 x-init={ "addRowId('" + row.ID + "')" }
                 if row.IsSelectable {
-                    @click.shift.stop={"toggleRowSelection('" + row.ID + "')"}
+                    @mousedown.shift.prevent={"startDrag('" + row.ID + "')"}
+                    @mouseenter={"handleDragEnter('" + row.ID +"')"}
+                    @mouseup.prevent={"stopDrag()"}
                 }
             >
                 @row.TableRowContent()

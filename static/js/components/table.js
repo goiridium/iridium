@@ -220,4 +220,19 @@ export default (pollInterval = 0) => ({
 
         return fd;
     },
+    startDrag(id) {
+        this.$store.tableDrag.start();
+
+        this.selectRow(id);
+    },
+
+    handleDragEnter(id) {
+        if (this.$store.tableDrag.active) {
+            this.selectRow(id);
+        }
+    },
+
+    stopDrag() {
+        this.$store.tableDrag.stop();
+    }
 });
