@@ -55,10 +55,10 @@ export const date_picker = (config, defaultDate) => ({
 window.Alpine.data('global_date_picker', date_picker);
 
 // 2. Find all elements waiting for this component and initialize them
-document.querySelectorAll('[data-date-picker-pending]').forEach(wrapper => {
+document.querySelectorAll('[data-form-date-picker-pending]').forEach(wrapper => {
     // Remove x-ignore attribute
     wrapper.removeAttribute('x-ignore');
-    wrapper.removeAttribute('data-date-picker-pending');
+    wrapper.removeAttribute('data-form-date-picker-pending');
 
     // Use nextTick to ensure DOM updates are processed
     queueMicrotask(() => {
