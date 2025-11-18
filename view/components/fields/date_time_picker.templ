@@ -63,6 +63,7 @@ templ (dt *DateTimePicker) Component() {
             data-name={ dt.NameStr }
             placeholder="Select Date..."
             class="form-control"
+            @click.prevent
         />
     </div>
 }
