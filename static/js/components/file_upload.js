@@ -21,6 +21,14 @@ function fileUpload(root) {
             if (this.multiple && this.maxFiles > 0) parts.push('Up to ' + this.maxFiles + ' files');
             return parts.length ? parts.join(' • ') : 'Any file type';
         },
+        setFileToInput(inputEl, file) {
+            const dt = new DataTransfer();
+
+            const rawFile = Alpine.raw(file);
+
+            dt.items.add(rawFile);
+            inputEl.files = dt.files;
+        },
 
         iconFor(filename) {
             const name = (filename || '').toLowerCase().trim();
@@ -28,24 +36,16 @@ function fileUpload(root) {
             const ext = dot >= 0 ? name.slice(dot + 1) : '';
 
             if (!ext) return 'file';
-
-            // Audio
             if (['mp3','wav','flac','aac','ogg','m4a'].includes(ext)) return 'music';
-            // Video
             if (['mp4','mov','mkv','avi','webm'].includes(ext)) return 'video';
-            // Images
             if (['jpg','jpeg','png','gif','bmp','webp','svg','tiff'].includes(ext)) return 'image';
-            // Archives
             if (['zip','rar','7z','tar','gz','bz2'].includes(ext)) return 'archive';
-            // Code
             if (['go','ts','tsx','js','jsx','py','rb','php','rs','java','cs','cpp','c','sh','yml','yaml','json','toml','xml','html','css','scss','md'].includes(ext)) return 'code';
-            // Docs
             if (ext === 'pdf') return 'pdf';
             if (['doc','docx'].includes(ext)) return 'doc';
             if (['xls','xlsx','csv'].includes(ext)) return 'sheet';
             if (['ppt','pptx'].includes(ext)) return 'slides';
             if (['txt','log'].includes(ext)) return 'text';
-            // Fonts
             if (['ttf','otf','woff','woff2'].includes(ext)) return 'font';
             return 'file';
         },
@@ -60,7 +60,6 @@ function fileUpload(root) {
             const incoming = Array.from(list || []);
             if (!incoming.length) return;
 
-            // Validate accept
             const acceptList = this.accept
                 ? this.accept.split(',').map(s => s.trim().toLowerCase()).filter(Boolean)
                 : [];
@@ -76,7 +75,6 @@ function fileUpload(root) {
                 });
             };
 
-            // Build new set honoring maxFiles
             let next = this.multiple ? [...this.files] : [];
             for (const f of incoming) {
                 if (!validateType(f)) {
@@ -91,16 +89,10 @@ function fileUpload(root) {
                     this.errors.push(`You can only upload up to ${this.maxFiles} file(s).`);
                     break;
                 }
-                // Avoid exact duplicates by name+size+lastModified
                 const dup = next.some(x => x.name === f.name && x.size === f.size && x.lastModified === f.lastModified);
                 if (!dup) next.push(f);
             }
-
-            // Update files regardless of errors (valid files should be added)
             this.files = next;
-
-            // Reset input value so same file can re-trigger change
-            this.$refs.input.value = '';
         },
 
         remove(idx) {
