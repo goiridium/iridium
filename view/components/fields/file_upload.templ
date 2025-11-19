@@ -146,20 +146,16 @@ templ (fp *FileUpload) Component() {
                   </template>
 
                   <button type="button"
-                          class="btn btn-ghost h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
+                          class="btn btn-ghost h-8 w-8 p-0 hover:text-destructive"
                           @click="remove(idx)"
                           :aria-label="f.markedForDeletion ? 'Undo remove' : 'Remove'">
 
                     <template x-if="!f.markedForDeletion">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                          <path d="M18 6 6 18M6 6l12 12"/>
-                        </svg>
+                        @icons.X.Component()
                     </template>
 
                     <template x-if="f.markedForDeletion">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>
-                        </svg>
+                        @icons.Undo.Component()
                     </template>
                   </button>
               </div>
