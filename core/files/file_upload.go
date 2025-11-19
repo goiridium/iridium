@@ -14,12 +14,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 )
 
-const (
-	MaxFileSize       int64 = 10 * 1024 * 1024 // 10MB default
-	MaxFilenameLength       = 255
-)
-
-type FileUploadStoreHandler[T any] func(ctx *context.FormSubmitContext[T], fh []*multipart.FileHeader) error
+type FileUploadStoreHandler[T any] func(ctx *context.FormSubmitContext[T], fh []*multipart.FileHeader, config *FileUploadConfig) error
 type FileFindFilesHandler[T any] func(ctx *context.FieldContext[T]) ([]IFileUploadFile, error)
 type FileDeleteFilesHandler[T any] func(ctx *context.FormSubmitContext[T], paths []string) error
 
@@ -53,7 +48,10 @@ type FileMetadata struct {
 }
 
 type FileUploadConfig struct {
-	MaxFileSize       int64
+	MaxFilenameLength int
+	MaxFileSizeBytes  int64
+	MaxFileCount      int
+	MinFileCount      int
 	AllowedMimeTypes  []string // nil = allow all
 	BlockedExtensions []string // extensions to explicitly block
 }
@@ -75,7 +73,7 @@ func generateSecureFilename() (string, error) {
 }
 
 // sanitizeFilename removes potentially dangerous characters from display names
-func sanitizeFilename(filename string) string {
+func sanitizeFilename(filename string, config *FileUploadConfig) string {
 	// Remove null bytes
 	filename = strings.ReplaceAll(filename, "\x00", "")
 
@@ -83,8 +81,8 @@ func sanitizeFilename(filename string) string {
 	filename = filepath.Base(filename)
 
 	// Limit length
-	if len(filename) > MaxFilenameLength {
-		filename = filename[:MaxFilenameLength]
+	if len(filename) > config.MaxFilenameLength {
+		filename = filename[:config.MaxFilenameLength]
 	}
 
 	return filename
@@ -106,12 +104,8 @@ func validateFile(fh *multipart.FileHeader, config *FileUploadConfig) error {
 	}
 
 	// Check file size
-	maxSize := MaxFileSize
-	if config != nil && config.MaxFileSize > 0 {
-		maxSize = config.MaxFileSize
-	}
-	if fh.Size > maxSize {
-		return fmt.Errorf("file too large: %d bytes (max: %d)", fh.Size, maxSize)
+	if fh.Size > config.MaxFileSizeBytes {
+		return fmt.Errorf("file too large: %d bytes (max: %d)", fh.Size, config.MaxFileSizeBytes)
 	}
 
 	if fh.Size == 0 {
@@ -171,14 +165,9 @@ func loadMetadata(dir, filename string) (*FileMetadata, error) {
 	return &meta, nil
 }
 
-// StoreFilesUsing creates a handler that stores files securely with default config
-func StoreFilesUsing[T any](defaultDir string) FileUploadStoreHandler[T] {
-	return StoreFilesUsingWithConfig[T](defaultDir, nil)
-}
-
 // StoreFilesUsingWithConfig creates a handler with custom security config
-func StoreFilesUsingWithConfig[T any](defaultDir string, config *FileUploadConfig) FileUploadStoreHandler[T] {
-	return func(ctx *context.FormSubmitContext[T], fhs []*multipart.FileHeader) error {
+func StoreFilesUsing[T any](defaultDir string) FileUploadStoreHandler[T] {
+	return func(ctx *context.FormSubmitContext[T], fhs []*multipart.FileHeader, config *FileUploadConfig) error {
 		// Validate directory path
 		absDir, err := filepath.Abs(defaultDir)
 		if err != nil {
@@ -209,7 +198,6 @@ func StoreFilesUsingWithConfig[T any](defaultDir string, config *FileUploadConfi
 
 			destPath := filepath.Join(absDir, secureFilename)
 
-			// Ensure the destination is within the target directory (防止符号链接攻击)
 			if !strings.HasPrefix(destPath, absDir) {
 				return fmt.Errorf("invalid destination path")
 			}
@@ -221,11 +209,7 @@ func StoreFilesUsingWithConfig[T any](defaultDir string, config *FileUploadConfi
 			defer dest.Close()
 
 			// Use limited reader to enforce size limits
-			maxSize := MaxFileSize
-			if config != nil && config.MaxFileSize > 0 {
-				maxSize = config.MaxFileSize
-			}
-			limitedReader := io.LimitReader(src, maxSize+1)
+			limitedReader := io.LimitReader(src, config.MaxFileSizeBytes+1)
 
 			written, err := io.Copy(dest, limitedReader)
 			if err != nil {
@@ -233,14 +217,14 @@ func StoreFilesUsingWithConfig[T any](defaultDir string, config *FileUploadConfi
 				return fmt.Errorf("failed to write file: %w", err)
 			}
 
-			if written > maxSize {
+			if written > config.MaxFileSizeBytes {
 				os.Remove(destPath)
 				return fmt.Errorf("file exceeds size limit during write")
 			}
 
 			// Save metadata with sanitized original filename
 			meta := FileMetadata{
-				OriginalName: sanitizeFilename(fh.Filename),
+				OriginalName: sanitizeFilename(fh.Filename, config),
 				MimeType:     fh.Header.Get("Content-Type"),
 				Size:         fh.Size,
 			}
