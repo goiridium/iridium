@@ -4,6 +4,7 @@ import "github.com/iridiumgo/iridium/core/field/components"
 import "fmt"
 import	"github.com/iridiumgo/iridium-icons/icon/icons"
 import "strings"
+import "encoding/json"
 
 type FileUpload struct {
     components.FileUploadConcrete
@@ -16,25 +17,40 @@ func NewFileUpload(u components.FileUploadConcrete) *FileUpload{
 }
 
 templ (fp *FileUpload) Component() {
+{{
+   jsonBytes, _ := json.Marshal(fp.InitialFiles)
+   jsonString := string(jsonBytes)
+   if jsonString == "" { jsonString = "[]" }
+}}
 <div
   x-data="fileUpload($el)"
   class="file-upload-field"
   data-accept={ strings.Join(fp.AcceptStr, ",") }
   data-max-size-kb={ fmt.Sprintf("%d", fp.MaxSizeKBInt) }
   data-max-files={ fmt.Sprintf("%d", fp.MaxFilesInt) }
+  data-initial={ jsonString }
   if fp.MultipleBool {
       data-multiple="true"
   }
   {fp.AttributesMap...}
 >
-  <template x-for="(f, idx) in files" :key="f.name + '_' + f.lastModified + '_' + idx">
-    <input
-      type="file"
-      class="hidden"
-      :name="$refs.input.getAttribute('name') || $refs.input.id"
-      x-init="setFileToInput($el, f)"
-    />
+  // Files to upload get listed here
+  <template x-for="(f, idx) in files" :key="f.name + '_' + idx">
+      <template x-if="!f.isExisting">
+          <input
+            type="file"
+            class="hidden"
+            :name="$refs.input.getAttribute('name') || $refs.input.id"
+            x-init="setFileToInput($el, f)"
+          />
+      </template>
   </template>
+  // File to delete get listed here
+  <input
+        type="hidden"
+        name={ fp.NameStr + "_remove" }
+        :value="removedIds.join(',')"
+    />
 
   <div class="file-upload-container">
     <div

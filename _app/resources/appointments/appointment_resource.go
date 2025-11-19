@@ -15,6 +15,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver/database"
 	"github.com/iridiumgo/iridium/core/driver/drivers"
+	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/logger"
 	table2 "github.com/iridiumgo/iridium/core/table"
@@ -274,7 +275,7 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 											return err
 										}
 
-										dest := fh.Filename
+										dest := "test_files/" + fh.Filename
 										out, err := os.Create(dest)
 										if err != nil {
 											src.Close()
@@ -289,6 +290,45 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 
 										src.Close()
 										out.Close()
+									}
+									return nil
+								}).
+								FindFilesUsing(func(ctx *context.FieldContext[models.Appointment]) ([]field.IFileUploadFile, error) {
+									dir := "test_files"
+									entries, err := os.ReadDir(dir)
+									if err != nil {
+										return nil, err
+									}
+
+									files := make([]field.IFileUploadFile, 0, len(entries))
+									for _, entry := range entries {
+										if entry.IsDir() {
+											continue
+										}
+
+										info, err := entry.Info()
+										if err != nil {
+											continue
+										}
+
+										files = append(files, &field.FileUploadFile{
+											ID:   info.Name(),
+											Name: info.Name(),
+											Size: info.Size(),
+											Type: "",                           // optionally detect MIME type
+											URL:  "/test_files/" + info.Name(), // adjust based on your server setup
+										})
+									}
+
+									return files, nil
+								}).
+								DeleteFilesUsing(func(ctx *context.FormSubmitContext[models.Appointment], paths []string) error {
+									var err error
+									for _, p := range paths {
+										err = os.Remove(p)
+										if err != nil {
+											return err
+										}
 									}
 									return nil
 								}),

@@ -6,6 +6,7 @@ function fileUpload(root) {
         drag: false,
         errors: [],
         files: [],
+        removedIds: [], // IDs of existing files to delete. These are remote files.
         showingList: false,
         // options
         multiple: (ds.multiple ?? (root.getAttribute('data-multiple') !== null)) ? true : false,
@@ -13,6 +14,24 @@ function fileUpload(root) {
         capture: (ds.capture ?? (root.getAttribute('data-capture') !== null)) ? true : false,
         maxSizeKB: parseInt(ds.maxSizeKb ?? ds.maxsizekb ?? '0', 10) || 0,
         maxFiles: parseInt(ds.maxFiles ?? ds.maxfiles ?? '0', 10) || 0,
+
+        init() {
+            // 1. Load existing files from data attribute
+            if (ds.initial) {
+                try {
+                    const initial = JSON.parse(ds.initial);
+                    // We mark them as 'existing' so we know not to try and read them as File objects later
+                    this.files = initial.map(f => ({ ...f, isExisting: true }));
+
+                    // If we have files, show the list immediately
+                    if (this.files.length > 0) {
+                        this.showingList = true;
+                    }
+                } catch (e) {
+                    console.error("Failed to parse initial files", e);
+                }
+            }
+        },
 
         hintText() {
             const parts = [];
@@ -22,8 +41,10 @@ function fileUpload(root) {
             return parts.length ? parts.join(' • ') : 'Any file type';
         },
         setFileToInput(inputEl, file) {
+            if (file.isExisting) return; // Existing files don't need to be re-uploaded.
+
             const dt = new DataTransfer();
-            dt.items.add(rawFile);
+            dt.items.add(file);
             inputEl.files = dt.files;
         },
 
@@ -87,12 +108,23 @@ function fileUpload(root) {
                     break;
                 }
                 const dup = next.some(x => x.name === f.name && x.size === f.size && x.lastModified === f.lastModified);
-                if (!dup) next.push(f);
+                if (!dup){
+                    f.isExisting = false;
+                    next.push(f);
+                }
             }
             this.files = next;
         },
 
         remove(idx) {
+            const file = this.files[idx];
+
+            // An `exisitng` files (meaning its remote) needs to be added the remove queue
+            if (file.isExisting && file.id) {
+                this.removedIds.push(file.id);
+            }
+
+            // If its a new file that hasn't been updated, we can just remove it locally.
             this.files.splice(idx, 1);
             if (this.files.length === 0) {
                 this.showingList = false;

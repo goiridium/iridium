@@ -17,6 +17,7 @@ type FileUploadConcrete struct {
 	MaxFilesInt   int
 	AsyncBool     bool
 	DraggableBool bool
+	InitialFiles  []field.IFileUploadFile
 }
 
 func (fuc *FileUploadConcrete) GetDebounceRate() string {

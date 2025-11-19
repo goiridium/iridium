@@ -97,6 +97,22 @@ type FileUploadFile struct {
 	URL  string `json:"url"`  // URL to view/download (optional)
 }
 
+func (f *FileUploadFile) GetId() string {
+	return f.ID
+}
+func (f *FileUploadFile) GetName() string {
+	return f.Name
+}
+func (f *FileUploadFile) GetSize() int64 {
+	return f.Size
+}
+func (f *FileUploadFile) GetType() string {
+	return f.Type
+}
+func (f *FileUploadFile) GetURL() string {
+	return f.URL
+}
+
 type FileUploadStoreHandler[T any] func(ctx *context.FormSubmitContext[T], fh []*multipart.FileHeader) error
-type FileFindFilesHandler[T any] func(ctx *context.FormSubmitContext[T]) ([]IFileUploadFile, error)
+type FileFindFilesHandler[T any] func(ctx *context.FieldContext[T]) ([]IFileUploadFile, error)
 type FileDeleteFilesHandler[T any] func(ctx *context.FormSubmitContext[T], paths []string) error
