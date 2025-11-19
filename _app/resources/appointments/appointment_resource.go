@@ -3,9 +3,6 @@ package appointments
 
 import (
 	"fmt"
-	"io"
-	"mime/multipart"
-	"os"
 
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/_app/models"
@@ -269,70 +266,9 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 							FormFileUpload("related_files").
 								Multiple().
 								Accept([]string{"image/png", "image/jpeg", "image/jpg"}).
-								StoreUsing(func(ctx *context.FormSubmitContext[models.Appointment], fhs []*multipart.FileHeader) error {
-									for _, fh := range fhs {
-										src, err := fh.Open()
-										if err != nil {
-											return err
-										}
-
-										dest := "test_files/" + fh.Filename
-										out, err := os.Create(dest)
-										if err != nil {
-											src.Close()
-											return err
-										}
-
-										if _, err := io.Copy(out, src); err != nil {
-											src.Close()
-											out.Close()
-											return err
-										}
-
-										src.Close()
-										out.Close()
-									}
-									return nil
-								}).
-								FindFilesUsing(func(ctx *context.FieldContext[models.Appointment]) ([]files.IFileUploadFile, error) {
-									dir := "test_files"
-									entries, err := os.ReadDir(dir)
-									if err != nil {
-										return nil, err
-									}
-
-									fs := make([]files.IFileUploadFile, 0, len(entries))
-									for _, entry := range entries {
-										if entry.IsDir() {
-											continue
-										}
-
-										info, err := entry.Info()
-										if err != nil {
-											continue
-										}
-
-										fs = append(fs, &files.FileUploadFile{
-											ID:   info.Name(),
-											Name: info.Name(),
-											Size: info.Size(),
-											Type: "",                           // optionally detect MIME type
-											URL:  "/test_files/" + info.Name(), // adjust based on your server setup
-										})
-									}
-
-									return fs, nil
-								}).
-								DeleteFilesUsing(func(ctx *context.FormSubmitContext[models.Appointment], paths []string) error {
-									var err error
-									for _, p := range paths {
-										err = os.Remove("test_files/" + p)
-										if err != nil {
-											return err
-										}
-									}
-									return nil
-								}),
+								StoreUsing(files.StoreFilesUsing[models.Appointment]("test_files")).
+								FindFilesUsing(files.FindFilesUsing[models.Appointment]("test_files")).
+								DeleteFilesUsing(files.DeleteFilesUsing[models.Appointment]("test_files")),
 						),
 				),
 		)
