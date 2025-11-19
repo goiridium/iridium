@@ -47,6 +47,14 @@ type FileMetadata struct {
 	Size         int64  `json:"size"`
 }
 
+// Defaults
+const (
+	MaxFilenameLength int   = 250
+	MaxFileSizeBytes  int64 = 1024 * 1024 * 10
+	MaxFileCount      int   = 1
+	MinFileCount      int   = 0
+)
+
 type FileUploadConfig struct {
 	MaxFilenameLength int
 	MaxFileSizeBytes  int64
@@ -54,6 +62,17 @@ type FileUploadConfig struct {
 	MinFileCount      int
 	AllowedMimeTypes  []string // nil = allow all
 	BlockedExtensions []string // extensions to explicitly block
+}
+
+func NewFileUploadConfig() *FileUploadConfig {
+	return &FileUploadConfig{
+		MaxFilenameLength: MaxFilenameLength,
+		MaxFileSizeBytes:  MaxFileSizeBytes,
+		MaxFileCount:      MaxFileCount,
+		MinFileCount:      MinFileCount,
+		AllowedMimeTypes:  nil,
+		BlockedExtensions: nil,
+	}
 }
 
 // generateSecureFilename creates a random filename with random extension
@@ -303,7 +322,6 @@ func DeleteFilesUsing[T any](defaultDir string) FileDeleteFilesHandler[T] {
 				return fmt.Errorf("invalid filename: %s", filename)
 			}
 
-			// Delete both the file and its metadata
 			filePath := filepath.Join(absDir, filename)
 
 			// Ensure the file is within the target directory
@@ -311,6 +329,7 @@ func DeleteFilesUsing[T any](defaultDir string) FileDeleteFilesHandler[T] {
 				return fmt.Errorf("invalid file path: %s", filename)
 			}
 
+			// Delete both the file and its metadata
 			if err := os.Remove(filePath); err != nil && !os.IsNotExist(err) {
 				return fmt.Errorf("failed to delete file %s: %w", filename, err)
 			}
