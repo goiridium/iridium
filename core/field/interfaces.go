@@ -1,6 +1,7 @@
 package field
 
 import (
+	"mime/multipart"
 	"net/http"
 
 	"github.com/a-h/templ"
@@ -57,6 +58,11 @@ type IField interface {
 	GetAttributes() templ.Attributes
 }
 
+type IFieldFileUpload[T any] interface {
+	IFormFieldResolvable[T]
+	GetUploadHandler() FileUploadStoreHandler[T]
+}
+
 type IFormField interface {
 	IField
 	// GetDebounceRate() string
@@ -72,3 +78,6 @@ type FormResolutionResult struct {
 	Fields              []IField
 	AllValidationPassed bool
 }
+
+// Types
+type FileUploadStoreHandler[T any] func(ctx *context.FormSubmitContext[T], fh []*multipart.FileHeader) error

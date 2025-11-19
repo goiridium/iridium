@@ -1,8 +1,6 @@
 package components
 
 import (
-	"mime/multipart"
-
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/context"
@@ -11,8 +9,6 @@ import (
 	"github.com/iridiumgo/iridium/core/traits"
 	"github.com/iridiumgo/iridium/core/util"
 )
-
-type FileUploadStoreHandler[T any] func(ctx *context.FieldContext[T], fh *multipart.FileHeader) (string, error)
 
 type FileUploadResolvable[T any] struct {
 	*field.BaseFormFieldResolvable[T]
@@ -23,7 +19,7 @@ type FileUploadResolvable[T any] struct {
 	MaxFilesInt   util.Resolvable[*context.FieldContext[T], int]
 	AsyncBool     util.Resolvable[*context.FieldContext[T], bool]
 	DraggableBool util.Resolvable[*context.FieldContext[T], bool]
-	StoreHandler  FileUploadStoreHandler[T]
+	StoreHandler  field.FileUploadStoreHandler[T]
 }
 
 func NewFileUploadResolvable[T any](name string) *FileUploadResolvable[T] {
@@ -116,9 +112,13 @@ func (i *FileUploadResolvable[T]) AsyncFn(async func(ctx *context.FieldContext[T
 }
 
 // StoreUsing is a callback that is defined by users to
-func (i *FileUploadResolvable[T]) StoreUsing(store FileUploadStoreHandler[T]) *FileUploadResolvable[T] {
+func (i *FileUploadResolvable[T]) StoreUsing(store field.FileUploadStoreHandler[T]) *FileUploadResolvable[T] {
 	i.StoreHandler = store
 	return i
+}
+
+func (i *FileUploadResolvable[T]) GetUploadHandler() field.FileUploadStoreHandler[T] {
+	return i.StoreHandler
 }
 
 // Other
@@ -138,6 +138,7 @@ func (i *FileUploadResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 		MaxFilesInt:             i.MaxFilesInt,
 		AsyncBool:               i.AsyncBool,
 		DraggableBool:           i.DraggableBool,
+		StoreHandler:            i.StoreHandler,
 	}
 }
 
