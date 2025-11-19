@@ -19,6 +19,7 @@ type FileUploadResolvable[T any] struct {
 	MaxFilesInt       util.Resolvable[*context.FieldContext[T], int]
 	AsyncBool         util.Resolvable[*context.FieldContext[T], bool]
 	DraggableBool     util.Resolvable[*context.FieldContext[T], bool]
+	DeleteableBool    util.Resolvable[*context.FieldContext[T], bool]
 	StoreHandler      field.FileUploadStoreHandler[T]
 	FileFindHandler   field.FileFindFilesHandler[T]
 	FileDeleteHandler field.FileDeleteFilesHandler[T]
