@@ -191,6 +191,22 @@ func RegisterFormResolver[T any]() {
 					return nil, err
 				}
 			}
+			// Now we'll delete any files the user no longer wants
+			for _, f := range v.FormDefinition.FieldsMap {
+				if uploadField, ok := f.(field2.IFieldFileUpload[T]); ok {
+					deleteHandler := uploadField.GetDeleteFilesHandler()
+					if deleteHandler == nil {
+						logger.Error("While attempting to delete uploaded file from field %s, no delete handler was defined. Please check your field definitions.", f.GetName())
+						return &FormConcrete{}, nil
+					}
+					fieldsToDelete := data.Values[f.GetName()+"_remove"]
+					err := deleteHandler(ctx, fieldsToDelete)
+					if err != nil {
+						logger.Error("Error while attempting to delete uploaded file from field %s. %s", f.GetName(), err)
+						return &FormConcrete{}, err
+					}
+				}
+			}
 
 			return &FormConcrete{}, nil
 		},

@@ -267,6 +267,7 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 						PrefixText("24").
 						Schema(
 							FormFileUpload("related_files").
+								Multiple().
 								Accept([]string{"image/png", "image/jpeg", "image/jpg"}).
 								StoreUsing(func(ctx *context.FormSubmitContext[models.Appointment], fhs []*multipart.FileHeader) error {
 									for _, fh := range fhs {
@@ -325,7 +326,7 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 								DeleteFilesUsing(func(ctx *context.FormSubmitContext[models.Appointment], paths []string) error {
 									var err error
 									for _, p := range paths {
-										err = os.Remove(p)
+										err = os.Remove("test_files/" + p)
 										if err != nil {
 											return err
 										}
