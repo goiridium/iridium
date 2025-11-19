@@ -63,6 +63,7 @@ type IFieldFileUpload[T any] interface {
 	GetUploadHandler() files.FileUploadStoreHandler[T]
 	GetFindFilesHandler() files.FileFindFilesHandler[T]
 	GetDeleteFilesHandler() files.FileDeleteFilesHandler[T]
+	GetFileUploadConfig(ctx *context.FormSubmitContext[T]) (*files.FileUploadConfig, error)
 }
 
 type IFormField interface {

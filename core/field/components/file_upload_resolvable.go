@@ -145,6 +145,11 @@ func (i *FileUploadResolvable[T]) GetDeleteFilesHandler() files.FileDeleteFilesH
 	return i.FileDeleteHandler
 }
 
+func (i *FileUploadResolvable[T]) GetFileUploadConfig(ctx *context.FormSubmitContext[T]) (*files.FileUploadConfig, error) {
+	config := files.NewFileUploadConfig()
+	config.MaxFileCount = i.MaxFilesInt.Get(ctx)
+}
+
 //func (i FileUploadResolvable[T])
 
 // Other
