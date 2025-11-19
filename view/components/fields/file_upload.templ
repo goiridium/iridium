@@ -46,11 +46,14 @@ templ (fp *FileUpload) Component() {
       </template>
   </template>
   // File to delete get listed here
-  <input
+  <template x-for="id in removedIds">
+    <input
         type="hidden"
         name={ fp.NameStr + "_remove" }
-        :value="removedIds.join(',')"
+        :value="id"
     />
+  </template>
+
 
   <div class="file-upload-container">
     <div
