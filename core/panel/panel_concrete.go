@@ -19,7 +19,7 @@ type PanelConcrete struct {
 	resources             map[string]resource.INavigableResource
 	pages                 map[string]page.IPanelPage
 	widgets               []widget.IWidgetResolvable
-	themePath             string
+	ThemePath             string
 	navStyle              NavigationStyle
 	middleWare            []func(next http.Handler) http.Handler
 	authMiddleware        []func(next http.Handler) http.Handler

@@ -5,6 +5,7 @@ import "github.com/iridiumgo/iridium/view/components/modal"
 
 templ AppRoot(p *panel.PanelConcrete, content templ.Component) {
 	@Root() {
+        <link rel="stylesheet" href={p.ThemePath}/>
 		<div
 			x-data={"global_sidebar('" + p.GetNavStyle() + "')"}
             :class="{ 'page-loaded': loaded }"
