@@ -113,7 +113,7 @@ func validateFile(fh *multipart.FileHeader, config *FileUploadConfig) error {
 	}
 
 	// Check MIME type if allowlist is provided
-	if config != nil && len(config.AllowedMimeTypes) > 0 {
+	if len(config.AllowedMimeTypes) > 0 {
 		mimeType := fh.Header.Get("Content-Type")
 		allowed := false
 		for _, allowedType := range config.AllowedMimeTypes {
@@ -128,7 +128,7 @@ func validateFile(fh *multipart.FileHeader, config *FileUploadConfig) error {
 	}
 
 	// Check blocked extensions
-	if config != nil && len(config.BlockedExtensions) > 0 {
+	if len(config.BlockedExtensions) > 0 {
 		ext := strings.ToLower(filepath.Ext(fh.Filename))
 		for _, blocked := range config.BlockedExtensions {
 			if ext == strings.ToLower(blocked) {
