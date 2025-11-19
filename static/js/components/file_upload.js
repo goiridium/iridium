@@ -23,9 +23,6 @@ function fileUpload(root) {
         },
         setFileToInput(inputEl, file) {
             const dt = new DataTransfer();
-
-            const rawFile = Alpine.raw(file);
-
             dt.items.add(rawFile);
             inputEl.files = dt.files;
         },

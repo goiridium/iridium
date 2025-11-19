@@ -11,7 +11,7 @@ import (
 type FileUploadConcrete struct {
 	*field.BaseFormFieldConcrete
 	MultipleBool  bool
-	AcceptStr     string
+	AcceptStr     []string
 	CaptureBool   bool
 	MaxSizeKBInt  int
 	MaxFilesInt   int
