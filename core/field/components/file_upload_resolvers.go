@@ -12,6 +12,13 @@ func RegisterFileUploadResolvers[T any]() {
 		func(ctx *context.FieldContext[T], v *FileUploadResolvable[T]) (*FileUploadConcrete, error) {
 			return &FileUploadConcrete{
 				BaseFormFieldConcrete: v.BaseFormFieldResolvable.Resolve(ctx),
+				MultipleBool:          v.MultipleBool.Get(ctx),
+				MaxFilesInt:           v.MaxFilesInt.Get(ctx),
+				MaxSizeKBInt:          v.MaxSizeKBInt.Get(ctx),
+				DraggableBool:         v.DraggableBool.Get(ctx),
+				AsyncBool:             v.AsyncBool.Get(ctx),
+				CaptureBool:           v.CaptureBool.Get(ctx),
+				AcceptStr:             v.AcceptStr.Get(ctx),
 			}, nil
 		},
 	)

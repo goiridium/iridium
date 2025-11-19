@@ -1,7 +1,9 @@
 package fields
 
 import "github.com/iridiumgo/iridium/core/field/components"
+import "fmt"
 import	"github.com/iridiumgo/iridium-icons/icon/icons"
+import "strings"
 
 type FileUpload struct {
     components.FileUploadConcrete
@@ -17,6 +19,12 @@ templ (fp *FileUpload) Component() {
 <div
   x-data="fileUpload($el)"
   class="file-upload-field"
+  data-accept={ strings.Join(fp.AcceptStr, ",") }
+  data-max-size-kb={ fmt.Sprintf("%d", fp.MaxSizeKBInt) }
+  data-max-files={ fmt.Sprintf("%d", fp.MaxFilesInt) }
+  if fp.MultipleBool {
+      data-multiple="true"
+  }
   {fp.AttributesMap...}
    @submit.window="handleSubmit($event)"
 >
