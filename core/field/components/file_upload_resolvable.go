@@ -163,6 +163,8 @@ func (i *FileUploadResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 		AsyncBool:               i.AsyncBool,
 		DraggableBool:           i.DraggableBool,
 		StoreHandler:            i.StoreHandler,
+		FileFindHandler:         i.FileFindHandler,
+		FileDeleteHandler:       i.FileDeleteHandler,
 	}
 }
 

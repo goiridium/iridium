@@ -7,3 +7,4 @@ package-lock.json
 iridium
 !iridium/
 tmp/
+test_files/
