@@ -12,7 +12,7 @@ func RegisterTabResolvers[T any]() {
 		resolvers.TabResolver, func(ctx *context.FieldContext[T], v *TabResolvable[T]) (*TabConcrete, error) {
 			var fields []field.IFormField
 
-			for _, f := range v.SchemaArr.Get(ctx) {
+			for _, f := range v.SchemaArr {
 				fields = append(fields, f.Resolve(ctx))
 			}
 

@@ -213,6 +213,7 @@ func (flm *FormLifecycleManager[T]) RunActionLifecycle() (field.FormResolutionRe
 		logger.Assert("Failed validation lifecycle!")
 		return results, err
 	}
+	// Fail out if any of the form's validation didn't pass...
 	if !results.AllValidationPassed {
 		return results, err
 	}

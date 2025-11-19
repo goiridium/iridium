@@ -13,7 +13,8 @@ import (
 type TabResolvable[T any] struct {
 	KeyStr         string
 	TitleStr       util.Resolvable[*context.FieldContext[T], string]
-	SchemaArr      util.Resolvable[*context.FieldContext[T], []field.IFormFieldResolvable[T]]
+	SchemaArr      []field.IFormFieldResolvable[T]
+	SchemaMap      map[string]field.IFormFieldResolvable[T]
 	AttributesMap  util.Resolvable[*context.FieldContext[T], map[string]any]
 	PrefixIconObj  util.Resolvable[*context.FieldContext[T], *icon.Icon]
 	PostfixIconObj util.Resolvable[*context.FieldContext[T], *icon.Icon]
@@ -24,11 +25,9 @@ type TabResolvable[T any] struct {
 
 func NewTabResolvable[T any](name string) *TabResolvable[T] {
 	return &TabResolvable[T]{
-		KeyStr:   name,
-		TitleStr: util.Resolvable[*context.FieldContext[T], string]{StaticValue: name, IsStatic: true},
-		SchemaArr: util.Resolvable[*context.FieldContext[T], []field.IFormFieldResolvable[T]]{StaticValue: make(
-			[]field.IFormFieldResolvable[T], 0,
-		), IsStatic: true},
+		KeyStr:    name,
+		TitleStr:  util.Resolvable[*context.FieldContext[T], string]{StaticValue: name, IsStatic: true},
+		SchemaArr: make([]field.IFormFieldResolvable[T], 0),
 	}
 }
 
@@ -47,14 +46,14 @@ func (tr *TabResolvable[T]) TitleFn(title func(ctx *context.FieldContext[T]) str
 }
 
 // Schema sets the fields to be rendered in the tab
-func (tr *TabResolvable[T]) Schema(content ...field.IFormFieldResolvable[T]) *TabResolvable[T] {
-	util.SetFieldValue(&tr.SchemaArr, content)
-	return tr
-}
-
-// SchemaFn is a callback alias for the Schema method
-func (tr *TabResolvable[T]) SchemaFn(content func(ctx *context.FieldContext[T]) []field.IFormFieldResolvable[T]) *TabResolvable[T] {
-	util.SetFieldValue(&tr.SchemaArr, content)
+func (tr *TabResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T]) *TabResolvable[T] {
+	tr.SchemaArr = fields
+	for _, f := range fields {
+		tr.SchemaMap[f.GetId()] = f
+		if layout, ok := f.(field.IFormFieldLayoutResolvable[T]); ok {
+			tr.SchemaMap = util.MergeMaps(tr.SchemaMap, layout.GetFieldMap())
+		}
+	}
 	return tr
 }
 

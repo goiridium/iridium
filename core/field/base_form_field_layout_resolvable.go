@@ -12,6 +12,7 @@ import (
 type BaseFormFieldLayoutResolvable[T any] struct {
 	*BaseFormFieldResolvable[T]
 	SchemaArr        []IFormFieldResolvable[T]
+	SchemaMap        map[string]IFormFieldResolvable[T]
 	SchemaColumnsArr util.Resolvable[*context.FieldContext[T], map[string]int]
 }
 
@@ -25,6 +26,9 @@ func NewBaseFormFieldLayoutResolvable[T any](name string) *BaseFormFieldLayoutRe
 
 func (brfl *BaseFormFieldLayoutResolvable[T]) GetFields() []IFormFieldResolvable[T] {
 	return brfl.SchemaArr
+}
+func (brfl *BaseFormFieldLayoutResolvable[T]) GetFieldMap() map[string]IFormFieldResolvable[T] {
+	return brfl.SchemaMap
 }
 
 func (brfl *BaseFormFieldLayoutResolvable[T]) Resolve(ctx *context.FieldContext[T]) *BaseFormFieldLayoutConcrete {
@@ -73,5 +77,6 @@ func (brfl *BaseFormFieldLayoutResolvable[T]) Copy() *BaseFormFieldLayoutResolva
 		BaseFormFieldResolvable: brfl.BaseFormFieldResolvable.Copy(),
 		SchemaArr:               fields,
 		SchemaColumnsArr:        newColumns,
+		SchemaMap:               brfl.SchemaMap,
 	}
 }

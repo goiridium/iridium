@@ -37,6 +37,7 @@ type IFormFieldHooksResolvable[T any] interface {
 type IFormFieldLayoutResolvable[T any] interface {
 	IFormFieldResolvable[T]
 	GetFields() []IFormFieldResolvable[T]
+	GetFieldMap() map[string]IFormFieldResolvable[T]
 }
 
 // Concrete

@@ -38,19 +38,31 @@ type IridiumConfig struct {
 
 	// DefaultScreenSize determines the default page width for Iridium's internal pages
 	DefaultScreenSize enum.PageSize
+
+	// MultiPartFormSizeBytes is the default maximum allowed size of a multi-part form parsed using `ParseMultipartForm`.
+	// This happens when Iridium decodes your forms for you. If your form exceeds this, `ParseMultipartForm` stores that
+	// extra data in temporary files.
+	MultiPartFormSizeBytes int64
 }
 
 func NewIridiumConfig() *IridiumConfig {
 	return &IridiumConfig{
-		AppName:               "Iridium",
-		AppIcon:               *icons.Anvil,
-		AppLocale:             "en",
-		InternalDebuggerLevel: "debug",
-		DefaultScreenSize:     enum.PageSize8Xl,
-		AppEnv:                "development",
-		AppHost:               "localhost",
-		AppPort:               "3333",
+		AppName:                "Iridium",
+		AppKey:                 "",
+		AppIcon:                *icons.Anvil,
+		AppLocale:              "en",
+		AppEnv:                 "development",
+		AppHost:                "localhost",
+		AppPort:                "3333",
+		InternalDebuggerLevel:  "debug",
+		DefaultScreenSize:      enum.PageSize8Xl,
+		TimeZone:               "UTC",
+		MultiPartFormSizeBytes: 32 << 20, // 32MB
 	}
+}
+
+func SetIridiumConfig(config *IridiumConfig) {
+	Config = config
 }
 
 func init() {
