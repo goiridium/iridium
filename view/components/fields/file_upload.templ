@@ -26,7 +26,6 @@ templ (fp *FileUpload) Component() {
       data-multiple="true"
   }
   {fp.AttributesMap...}
-   @submit.window="handleSubmit($event)"
 >
   <template x-for="(f, idx) in files" :key="f.name + '_' + f.lastModified + '_' + idx">
     <input

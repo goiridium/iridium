@@ -61,6 +61,8 @@ type IField interface {
 type IFieldFileUpload[T any] interface {
 	IFormFieldResolvable[T]
 	GetUploadHandler() FileUploadStoreHandler[T]
+	GetFindFilesHandler() FileFindFilesHandler[T]
+	GetDeleteFilesHandler() FileDeleteFilesHandler[T]
 }
 
 type IFormField interface {
@@ -80,4 +82,21 @@ type FormResolutionResult struct {
 }
 
 // Types
+type IFileUploadFile interface {
+	GetId() string
+	GetName() string
+	GetSize() int64
+	GetType() string
+	GetURL() string
+}
+type FileUploadFile struct {
+	ID   string `json:"id"`   // Unique DB ID or path
+	Name string `json:"name"` // Display name (e.g. "report.pdf")
+	Size int64  `json:"size"` // In bytes
+	Type string `json:"type"` // Mime type (optional, for icons)
+	URL  string `json:"url"`  // URL to view/download (optional)
+}
+
 type FileUploadStoreHandler[T any] func(ctx *context.FormSubmitContext[T], fh []*multipart.FileHeader) error
+type FileFindFilesHandler[T any] func(ctx *context.FormSubmitContext[T]) ([]IFileUploadFile, error)
+type FileDeleteFilesHandler[T any] func(ctx *context.FormSubmitContext[T], paths []string) error

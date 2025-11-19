@@ -266,7 +266,6 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 						PrefixText("24").
 						Schema(
 							FormFileUpload("related_files").
-								Multiple().
 								Accept([]string{"image/png", "image/jpeg", "image/jpg"}).
 								StoreUsing(func(ctx *context.FormSubmitContext[models.Appointment], fhs []*multipart.FileHeader) error {
 									for _, fh := range fhs {

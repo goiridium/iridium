@@ -12,14 +12,16 @@ import (
 
 type FileUploadResolvable[T any] struct {
 	*field.BaseFormFieldResolvable[T]
-	MultipleBool  util.Resolvable[*context.FieldContext[T], bool]
-	AcceptStr     util.Resolvable[*context.FieldContext[T], []string]
-	CaptureBool   util.Resolvable[*context.FieldContext[T], bool]
-	MaxSizeKBInt  util.Resolvable[*context.FieldContext[T], int]
-	MaxFilesInt   util.Resolvable[*context.FieldContext[T], int]
-	AsyncBool     util.Resolvable[*context.FieldContext[T], bool]
-	DraggableBool util.Resolvable[*context.FieldContext[T], bool]
-	StoreHandler  field.FileUploadStoreHandler[T]
+	MultipleBool      util.Resolvable[*context.FieldContext[T], bool]
+	AcceptStr         util.Resolvable[*context.FieldContext[T], []string]
+	CaptureBool       util.Resolvable[*context.FieldContext[T], bool]
+	MaxSizeKBInt      util.Resolvable[*context.FieldContext[T], int]
+	MaxFilesInt       util.Resolvable[*context.FieldContext[T], int]
+	AsyncBool         util.Resolvable[*context.FieldContext[T], bool]
+	DraggableBool     util.Resolvable[*context.FieldContext[T], bool]
+	StoreHandler      field.FileUploadStoreHandler[T]
+	FileFindHandler   field.FileFindFilesHandler[T]
+	FileDeleteHandler field.FileDeleteFilesHandler[T]
 }
 
 func NewFileUploadResolvable[T any](name string) *FileUploadResolvable[T] {
@@ -111,15 +113,37 @@ func (i *FileUploadResolvable[T]) AsyncFn(async func(ctx *context.FieldContext[T
 	return i
 }
 
-// StoreUsing is a callback that is defined by users to
+// StoreUsing is a callback that passes using a []*multipart.FileHeader where users can then save their files themselves.
 func (i *FileUploadResolvable[T]) StoreUsing(store field.FileUploadStoreHandler[T]) *FileUploadResolvable[T] {
 	i.StoreHandler = store
+	return i
+}
+
+// FindFilesUsing is a callback that allows users to define where to find their files
+func (i *FileUploadResolvable[T]) FindFilesUsing(handler field.FileFindFilesHandler[T]) *FileUploadResolvable[T] {
+	i.FileFindHandler = handler
+	return i
+}
+
+// DeleteFilesUsing is a callback that allows users to define how their files are deleted
+func (i *FileUploadResolvable[T]) DeleteFilesUsing(handler field.FileDeleteFilesHandler[T]) *FileUploadResolvable[T] {
+	i.FileDeleteHandler = handler
 	return i
 }
 
 func (i *FileUploadResolvable[T]) GetUploadHandler() field.FileUploadStoreHandler[T] {
 	return i.StoreHandler
 }
+
+func (i *FileUploadResolvable[T]) GetFindFilesHandler() field.FileFindFilesHandler[T] {
+	return i.FileFindHandler
+}
+
+func (i *FileUploadResolvable[T]) GetDeleteFilesHandler() field.FileDeleteFilesHandler[T] {
+	return i.FileDeleteHandler
+}
+
+//func (i FileUploadResolvable[T])
 
 // Other
 func (fup *FileUploadResolvable[T]) Resolve(ctx *context.FieldContext[T]) field.IFormField {
