@@ -9,8 +9,10 @@ import (
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/enum"
+	field2 "github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/util"
 	"github.com/iridiumgo/iridium/core/form/options"
+	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/network/helpers"
 )
 
@@ -167,10 +169,25 @@ func RegisterFormResolver[T any]() {
 				return concrete, nil
 			}
 
-			// If all validation passed, we'll also save the users files if they included them
-			v.FormDefinition.findFieldByKey()
+			// If all validation passed, we'll also save the users files if they included them in the form...
+			for key, files := range data.Files {
+				field, ok := v.FormDefinition.FieldsMap[key]
+				if !ok {
+					logger.Error("Could not find field to apply file upload callback: %s", key)
+					return nil, nil
+				}
+				var uploadField field2.IFieldFileUpload[T]
+				if uploadField, ok = field.(field2.IFieldFileUpload[T]); !ok {
+					logger.Error("While attempting to get the file upload handler, Iridium was pointed to a field that is not a file uploader... Please check your field names. Affected: %s", field.GetName()),
+				}
+				err = uploadField.GetUploadHandler()(ctx, files)
+				if err != nil {
+					logger.Error("Error while attempting to save uploaded file to field %s. %s", field.GetName(), err)
+					return nil, err
+				}
+			}
 
-			return &FormConcrete{}, nil
+			return nil, nil
 		},
 	)
 	//bootstrap.RegisterContextResolver[*FormResolvable[T], templ.Component, *iridiumContext.FormSubmitContext[T]](
