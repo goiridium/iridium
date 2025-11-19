@@ -117,14 +117,14 @@ func (fp *FileUpload) Component() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, " @submit.window=\"handleSubmit($event)\"><template x-for=\"(f, idx) in files\" :key=\"f.name + '_' + idx\"><template x-if=\"!f.isExisting\"><input type=\"file\" class=\"hidden\" :name=\"$refs.input.getAttribute('name') || $refs.input.id\" x-init=\"setFileToInput($el, f)\"></template></template><template x-for=\"id in removedIds\" :key=\"id\"><input type=\"hidden\" name=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "><template x-for=\"(f, idx) in files\" :key=\"f.name + '_' + idx\"><template x-if=\"!f.isExisting\"><input type=\"file\" class=\"hidden\" :name=\"$refs.input.getAttribute('name') || $refs.input.id\" x-init=\"setFileToInput($el, f)\"></template></template><template x-for=\"id in removedIds\" :key=\"id\"><input type=\"hidden\" name=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var6 string
 		templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(fp.NameStr + "_remove")
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/fields/file_upload.templ`, Line: 54, Col: 37}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/fields/file_upload.templ`, Line: 53, Col: 37}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
 		if templ_7745c5c3_Err != nil {
@@ -137,7 +137,7 @@ func (fp *FileUpload) Component() templ.Component {
 		var templ_7745c5c3_Var7 string
 		templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.JoinStringErrs(fp.IDStr)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/fields/file_upload.templ`, Line: 75, Col: 20}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/fields/file_upload.templ`, Line: 74, Col: 20}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var7))
 		if templ_7745c5c3_Err != nil {
@@ -150,13 +150,13 @@ func (fp *FileUpload) Component() templ.Component {
 		var templ_7745c5c3_Var8 string
 		templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinStringErrs(fp.NameStr)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/fields/file_upload.templ`, Line: 76, Col: 24}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/components/fields/file_upload.templ`, Line: 75, Col: 24}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var8))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "\" type=\"file\" class=\"hidden\" x-ref=\"input\" :multiple=\"multiple\" :accept=\"accept\" @change=\"addFiles($event.target.files)\" :capture=\"capture ? true : null\"><div class=\"file-upload-icon\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "\" type=\"file\" class=\"hidden\" x-ref=\"input\" :multiple=\"multiple\" :accept=\"accept\" @change=\"addFiles($event.target.files); $event.target.value = ''\" :capture=\"capture ? true : null\"><div class=\"file-upload-icon\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -204,7 +204,6 @@ func (fp *FileUpload) Component() templ.Component {
 	})
 }
 
-// FileUploadImage returns a lucide icon component based on filename extension.
 func FileUploadImage() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
