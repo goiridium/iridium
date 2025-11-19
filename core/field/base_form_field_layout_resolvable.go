@@ -20,6 +20,7 @@ func NewBaseFormFieldLayoutResolvable[T any](name string) *BaseFormFieldLayoutRe
 	return &BaseFormFieldLayoutResolvable[T]{
 		BaseFormFieldResolvable: NewBaseFormFieldResolvable[T](name),
 		SchemaArr:               make([]IFormFieldResolvable[T], 0),
+		SchemaMap:               make(map[string]IFormFieldResolvable[T]),
 		SchemaColumnsArr:        util.Resolvable[*context.FieldContext[T], map[string]int]{StaticValue: map[string]int{}, IsStatic: true},
 	}
 }

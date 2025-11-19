@@ -178,16 +178,21 @@ func RegisterFormResolver[T any]() {
 				}
 				var uploadField field2.IFieldFileUpload[T]
 				if uploadField, ok = field.(field2.IFieldFileUpload[T]); !ok {
-					logger.Error("While attempting to get the file upload handler, Iridium was pointed to a field that is not a file uploader... Please check your field names. Affected: %s", field.GetName()),
+					logger.Error("While attempting to get the file upload handler, Iridium was pointed to a field that is not a file uploader... Please check your field names. Affected: %s", field.GetName())
 				}
-				err = uploadField.GetUploadHandler()(ctx, files)
+				uploadHandler := uploadField.GetUploadHandler()
+				if uploadHandler == nil {
+					logger.Error("While attempting to save uploaded file to field %s, no upload handler was defined. Please check your field definitions.", field.GetName())
+					return nil, nil
+				}
+				err = uploadHandler(ctx, files)
 				if err != nil {
 					logger.Error("Error while attempting to save uploaded file to field %s. %s", field.GetName(), err)
 					return nil, err
 				}
 			}
 
-			return nil, nil
+			return &FormConcrete{}, nil
 		},
 	)
 	//bootstrap.RegisterContextResolver[*FormResolvable[T], templ.Component, *iridiumContext.FormSubmitContext[T]](

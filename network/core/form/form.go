@@ -63,7 +63,6 @@ func RunActionCallback[T any](cf *form.FormResolvable[T], view ...string) http.H
 		viewName = view[0]
 	}
 	return func(w http.ResponseWriter, r *http.Request) {
-		// We resolve the resolvable here directly to a templ.Component to handle our action context.
 		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*form.FormResolvable[T], *form.FormConcrete, *context.FormSubmitContext[T]](
 			w, r, resolvers.FormResolverAction, viewName, cf,
 		)

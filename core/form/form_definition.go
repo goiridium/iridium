@@ -9,6 +9,7 @@ import (
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/util"
 	"github.com/iridiumgo/iridium/core/logger"
+	util2 "github.com/iridiumgo/iridium/core/util"
 )
 
 type FormDefinition[T any] struct {
@@ -25,6 +26,7 @@ type FormDefinition[T any] struct {
 func NewForm[T any](name string) *FormDefinition[T] {
 	return &FormDefinition[T]{
 		FieldsArr:  make([]field.IFormFieldResolvable[T], 0),
+		FieldsMap:  make(map[string]field.IFormFieldResolvable[T]),
 		Actionable: traits2.NewActionable(),
 		DataCallbackFn: func(ctx *context.FormSubmitContext[T]) (url.Values, error) {
 			return url.Values{}, nil
@@ -42,9 +44,11 @@ func (fd *FormDefinition[T]) GetFields() []field.IFormFieldResolvable[T] {
 func (fd *FormDefinition[T]) Schema(fields ...field.IFormFieldResolvable[T]) *FormDefinition[T] {
 	fd.FieldsArr = fields
 	for _, f := range fields {
-		fd.FieldsMap[f.GetId()] = f
+		fd.FieldsMap[f.GetName()] = f
+		if layout, ok := f.(field.IFormFieldLayoutResolvable[T]); ok {
+			fd.FieldsMap = util2.MergeMaps(fd.FieldsMap, layout.GetFieldMap())
+		}
 		fd.Actionable.PrefixedSubActionable("/actions/", f.GetActionable())
-
 	}
 	return fd
 }

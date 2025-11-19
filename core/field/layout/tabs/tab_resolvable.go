@@ -28,6 +28,7 @@ func NewTabResolvable[T any](name string) *TabResolvable[T] {
 		KeyStr:    name,
 		TitleStr:  util.Resolvable[*context.FieldContext[T], string]{StaticValue: name, IsStatic: true},
 		SchemaArr: make([]field.IFormFieldResolvable[T], 0),
+		SchemaMap: make(map[string]field.IFormFieldResolvable[T]),
 	}
 }
 
@@ -49,7 +50,7 @@ func (tr *TabResolvable[T]) TitleFn(title func(ctx *context.FieldContext[T]) str
 func (tr *TabResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T]) *TabResolvable[T] {
 	tr.SchemaArr = fields
 	for _, f := range fields {
-		tr.SchemaMap[f.GetId()] = f
+		tr.SchemaMap[f.GetName()] = f
 		if layout, ok := f.(field.IFormFieldLayoutResolvable[T]); ok {
 			tr.SchemaMap = util.MergeMaps(tr.SchemaMap, layout.GetFieldMap())
 		}
