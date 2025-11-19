@@ -1,11 +1,11 @@
 package field
 
 import (
-	"mime/multipart"
 	"net/http"
 
 	"github.com/a-h/templ"
 	traits2 "github.com/iridiumgo/iridium/core/action/traits"
+	"github.com/iridiumgo/iridium/core/files"
 
 	"github.com/iridiumgo/iridium/core/context"
 )
@@ -60,9 +60,9 @@ type IField interface {
 
 type IFieldFileUpload[T any] interface {
 	IFormFieldResolvable[T]
-	GetUploadHandler() FileUploadStoreHandler[T]
-	GetFindFilesHandler() FileFindFilesHandler[T]
-	GetDeleteFilesHandler() FileDeleteFilesHandler[T]
+	GetUploadHandler() files.FileUploadStoreHandler[T]
+	GetFindFilesHandler() files.FileFindFilesHandler[T]
+	GetDeleteFilesHandler() files.FileDeleteFilesHandler[T]
 }
 
 type IFormField interface {
@@ -80,39 +80,3 @@ type FormResolutionResult struct {
 	Fields              []IField
 	AllValidationPassed bool
 }
-
-// Types
-type IFileUploadFile interface {
-	GetId() string
-	GetName() string
-	GetSize() int64
-	GetType() string
-	GetURL() string
-}
-type FileUploadFile struct {
-	ID   string `json:"id"`   // Unique DB ID or path
-	Name string `json:"name"` // Display name (e.g. "report.pdf")
-	Size int64  `json:"size"` // In bytes
-	Type string `json:"type"` // Mime type (optional, for icons)
-	URL  string `json:"url"`  // URL to view/download (optional)
-}
-
-func (f *FileUploadFile) GetId() string {
-	return f.ID
-}
-func (f *FileUploadFile) GetName() string {
-	return f.Name
-}
-func (f *FileUploadFile) GetSize() int64 {
-	return f.Size
-}
-func (f *FileUploadFile) GetType() string {
-	return f.Type
-}
-func (f *FileUploadFile) GetURL() string {
-	return f.URL
-}
-
-type FileUploadStoreHandler[T any] func(ctx *context.FormSubmitContext[T], fh []*multipart.FileHeader) error
-type FileFindFilesHandler[T any] func(ctx *context.FieldContext[T]) ([]IFileUploadFile, error)
-type FileDeleteFilesHandler[T any] func(ctx *context.FormSubmitContext[T], paths []string) error

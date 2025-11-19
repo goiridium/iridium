@@ -2,6 +2,7 @@ package components
 
 import (
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/files"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
@@ -17,7 +18,7 @@ type FileUploadConcrete struct {
 	MaxFilesInt   int
 	AsyncBool     bool
 	DraggableBool bool
-	InitialFiles  []field.IFileUploadFile
+	InitialFiles  []files.IFileUploadFile
 }
 
 func (fuc *FileUploadConcrete) GetDebounceRate() string {

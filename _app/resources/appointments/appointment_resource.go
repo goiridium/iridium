@@ -15,7 +15,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver/database"
 	"github.com/iridiumgo/iridium/core/driver/drivers"
-	"github.com/iridiumgo/iridium/core/field"
+	"github.com/iridiumgo/iridium/core/files"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/logger"
 	table2 "github.com/iridiumgo/iridium/core/table"
@@ -294,14 +294,14 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 									}
 									return nil
 								}).
-								FindFilesUsing(func(ctx *context.FieldContext[models.Appointment]) ([]field.IFileUploadFile, error) {
+								FindFilesUsing(func(ctx *context.FieldContext[models.Appointment]) ([]files.IFileUploadFile, error) {
 									dir := "test_files"
 									entries, err := os.ReadDir(dir)
 									if err != nil {
 										return nil, err
 									}
 
-									files := make([]field.IFileUploadFile, 0, len(entries))
+									fs := make([]files.IFileUploadFile, 0, len(entries))
 									for _, entry := range entries {
 										if entry.IsDir() {
 											continue
@@ -312,7 +312,7 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 											continue
 										}
 
-										files = append(files, &field.FileUploadFile{
+										fs = append(fs, &files.FileUploadFile{
 											ID:   info.Name(),
 											Name: info.Name(),
 											Size: info.Size(),
@@ -321,7 +321,7 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 										})
 									}
 
-									return files, nil
+									return fs, nil
 								}).
 								DeleteFilesUsing(func(ctx *context.FormSubmitContext[models.Appointment], paths []string) error {
 									var err error
