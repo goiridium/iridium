@@ -10,7 +10,7 @@ import (
 
 type TabContainerResolvable[T any] struct {
 	*field.BaseFormFieldLayoutResolvable[T]
-	TabsArr       util.Resolvable[*context.FieldContext[T], []*TabResolvable[T]]
+	TabsArr       []*TabResolvable[T]
 	DefaultTabStr util.Resolvable[*context.FieldContext[T], string]
 	AsideBool     util.Resolvable[*context.FieldContext[T], bool]
 }
@@ -18,21 +18,17 @@ type TabContainerResolvable[T any] struct {
 func NewTabContainerResolvable[T any](name string) *TabContainerResolvable[T] {
 	return &TabContainerResolvable[T]{
 		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),
-		TabsArr: util.Resolvable[*context.FieldContext[T], []*TabResolvable[T]]{IsStatic: true, StaticValue: make(
-			[]*TabResolvable[T], 0,
-		)},
+		TabsArr:                       make([]*TabResolvable[T], 0),
 	}
 }
 
 // Local Setters
 
 func (tcr *TabContainerResolvable[T]) Tabs(tabs ...*TabResolvable[T]) *TabContainerResolvable[T] {
-	util.SetFieldValue(&tcr.TabsArr, tabs)
-	return tcr
-}
-
-func (tcr *TabContainerResolvable[T]) TabsFn(fn func(ctx *context.FieldContext[T]) []*TabResolvable[T]) *TabContainerResolvable[T] {
-	util.SetFieldValue(&tcr.TabsArr, fn)
+	tcr.TabsArr = tabs
+	for _, t := range tabs {
+		tcr.SchemaMap = util.MergeMaps(tcr.SchemaMap, t.SchemaMap)
+	}
 	return tcr
 }
 

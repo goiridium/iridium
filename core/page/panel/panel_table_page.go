@@ -126,7 +126,7 @@ func (cpp *PanelTablePage[T]) HeaderWidgets(widgets ...widget.IWidgetResolvable)
 // HeaderActions accepts a list of actions to be displayed on the right side of the header of the page.
 func (cpp *PanelTablePage[T]) HeaderActions(actions ...*actions.ActionResolvable[*context.PanelPageContext, *context.PanelPageContext]) *PanelTablePage[T] {
 	for _, a := range actions {
-		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr)+"/header-actions", a.Actionable)
+		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr), a.Actionable)
 	}
 
 	cpp.PanelPageResolvable.HeaderActionsArr = actions
@@ -184,6 +184,11 @@ func (cpp *PanelTablePage[T]) ContentSize(value enum.PageSize) *PanelTablePage[T
 }
 
 func (cpp *PanelTablePage[T]) ContentSizeFn(fn func(ctx *context.PanelPageContext) enum.PageSize) *PanelTablePage[T] {
+	util.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, fn)
+	return cpp
+}
+
+func (cpp *PanelTablePage[T]) SubNavigable(fn func(ctx *context.PanelPageContext) enum.PageSize) *PanelTablePage[T] {
 	util.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, fn)
 	return cpp
 }

@@ -8,6 +8,12 @@ var ResolvableFormLayoutsTemplate = `
 // Schema defines the fields that will be rendered in this layout.
 func (rg *{{.Name}}Resolvable[T]) Schema(fields ...field.IFormFieldResolvable[T]) *{{.Name}}Resolvable[T] {
 	rg.SchemaArr = fields
+	for _, f := range fields {
+		rg.SchemaMap[f.GetId()] = f
+		if layout, ok := f.(field.IFormFieldLayoutResolvable[T]); ok {
+			rg.SchemaMap = util.MergeMaps(rg.SchemaMap, layout.GetFieldMap())
+		}
+	}
 	return rg
 }
 

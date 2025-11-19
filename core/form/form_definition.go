@@ -14,6 +14,7 @@ import (
 type FormDefinition[T any] struct {
 	*traits2.Actionable
 	FieldsArr        []field.IFormFieldResolvable[T]
+	FieldsMap        map[string]field.IFormFieldResolvable[T]
 	GridColumnsMap   map[string]int
 	FormHooksArr     FormLifecycleHooks[T]
 	ActionCallbackFn func(ctx *context.FormSubmitContext[T], data url.Values) error
@@ -41,10 +42,9 @@ func (fd *FormDefinition[T]) GetFields() []field.IFormFieldResolvable[T] {
 func (fd *FormDefinition[T]) Schema(fields ...field.IFormFieldResolvable[T]) *FormDefinition[T] {
 	fd.FieldsArr = fields
 	for _, f := range fields {
+		fd.FieldsMap[f.GetId()] = f
 		fd.Actionable.PrefixedSubActionable("/actions/", f.GetActionable())
-		//f.ISetFormRoute(func(r *http.Request) (string, error) {
-		//	return "/" + fd.NameStr, nil
-		//})
+
 	}
 	return fd
 }

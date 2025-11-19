@@ -201,4 +201,9 @@ func (cpp *PanelFormRecordPage[T]) ContentSizeFn(fn func(ctx *context.PanelPageR
 	return cpp
 }
 
+func (cpp *PanelFormRecordPage[T]) SubNavigable(fn func(ctx *context.PanelPageRecordContext[T]) enum.PageSize) *PanelFormRecordPage[T] {
+	util.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, fn)
+	return cpp
+}
+
 // END GENERATED METHODS

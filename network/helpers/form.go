@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/iridiumgo/iridium/config"
 )
 
 type FormData struct {
@@ -20,7 +22,7 @@ type FormData struct {
 func GetFormData(r *http.Request) (*FormData, error) {
 	// Handle multipart forms (file uploads)
 	if strings.Contains(r.Header.Get("Content-Type"), "multipart/form-data") {
-		if err := r.ParseMultipartForm(32 << 20); err != nil { // 32MB max
+		if err := r.ParseMultipartForm(config.Config.MultiPartFormSizeBytes); err != nil {
 			return nil, err
 		}
 		return &FormData{

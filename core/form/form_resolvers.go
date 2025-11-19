@@ -152,9 +152,6 @@ func RegisterFormResolver[T any]() {
 				util.ConstrainColumnSpans(v.FormDefinition.GridColumnsMap, field)
 			}
 
-			if err != nil {
-				panic("Action failed!")
-			}
 			if !results.AllValidationPassed {
 				submitRoute, err := v.SlugResolverFn(ctx.Request)
 				if err != nil {
@@ -169,6 +166,9 @@ func RegisterFormResolver[T any]() {
 				}
 				return concrete, nil
 			}
+
+			// If all validation passed, we'll also save the users files if they included them
+			v.FormDefinition.findFieldByKey()
 
 			return &FormConcrete{}, nil
 		},
