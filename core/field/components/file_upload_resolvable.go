@@ -5,6 +5,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field"
+	"github.com/iridiumgo/iridium/core/files"
 	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/traits"
 	"github.com/iridiumgo/iridium/core/util"
@@ -20,9 +21,9 @@ type FileUploadResolvable[T any] struct {
 	AsyncBool         util.Resolvable[*context.FieldContext[T], bool]
 	DraggableBool     util.Resolvable[*context.FieldContext[T], bool]
 	DeleteableBool    util.Resolvable[*context.FieldContext[T], bool]
-	StoreHandler      field.FileUploadStoreHandler[T]
-	FileFindHandler   field.FileFindFilesHandler[T]
-	FileDeleteHandler field.FileDeleteFilesHandler[T]
+	StoreHandler      files.FileUploadStoreHandler[T]
+	FileFindHandler   files.FileFindFilesHandler[T]
+	FileDeleteHandler files.FileDeleteFilesHandler[T]
 }
 
 func NewFileUploadResolvable[T any](name string) *FileUploadResolvable[T] {
@@ -115,32 +116,32 @@ func (i *FileUploadResolvable[T]) AsyncFn(async func(ctx *context.FieldContext[T
 }
 
 // StoreUsing is a callback that passes using a []*multipart.FileHeader where users can then save their files themselves.
-func (i *FileUploadResolvable[T]) StoreUsing(store field.FileUploadStoreHandler[T]) *FileUploadResolvable[T] {
+func (i *FileUploadResolvable[T]) StoreUsing(store files.FileUploadStoreHandler[T]) *FileUploadResolvable[T] {
 	i.StoreHandler = store
 	return i
 }
 
 // FindFilesUsing is a callback that allows users to define where to find their files
-func (i *FileUploadResolvable[T]) FindFilesUsing(handler field.FileFindFilesHandler[T]) *FileUploadResolvable[T] {
+func (i *FileUploadResolvable[T]) FindFilesUsing(handler files.FileFindFilesHandler[T]) *FileUploadResolvable[T] {
 	i.FileFindHandler = handler
 	return i
 }
 
 // DeleteFilesUsing is a callback that allows users to define how their files are deleted
-func (i *FileUploadResolvable[T]) DeleteFilesUsing(handler field.FileDeleteFilesHandler[T]) *FileUploadResolvable[T] {
+func (i *FileUploadResolvable[T]) DeleteFilesUsing(handler files.FileDeleteFilesHandler[T]) *FileUploadResolvable[T] {
 	i.FileDeleteHandler = handler
 	return i
 }
 
-func (i *FileUploadResolvable[T]) GetUploadHandler() field.FileUploadStoreHandler[T] {
+func (i *FileUploadResolvable[T]) GetUploadHandler() files.FileUploadStoreHandler[T] {
 	return i.StoreHandler
 }
 
-func (i *FileUploadResolvable[T]) GetFindFilesHandler() field.FileFindFilesHandler[T] {
+func (i *FileUploadResolvable[T]) GetFindFilesHandler() files.FileFindFilesHandler[T] {
 	return i.FileFindHandler
 }
 
-func (i *FileUploadResolvable[T]) GetDeleteFilesHandler() field.FileDeleteFilesHandler[T] {
+func (i *FileUploadResolvable[T]) GetDeleteFilesHandler() files.FileDeleteFilesHandler[T] {
 	return i.FileDeleteHandler
 }
 
