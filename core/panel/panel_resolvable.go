@@ -85,7 +85,7 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 		resources:             a.resources,
 		pages:                 a.pages,
 		widgets:               a.widgets,
-		themePath:             a.themePath,
+		ThemePath:             a.themePath,
 		navStyle:              a.navStyle,
 		middleWare:            a.panelMiddleware,
 		authMiddleware:        a.authMiddleware,
