@@ -38,7 +38,8 @@ templ (fp *FileUpload) Component() {
     >
       <!-- Hidden input -->
       <input
-        id={fp.NameStr}
+        id={fp.IDStr}
+        name={fp.NameStr}
         type="file"
         class="hidden"
         x-ref="input"

@@ -3,6 +3,9 @@ package appointments
 
 import (
 	"fmt"
+	"io"
+	"mime/multipart"
+	"os"
 
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/_app/models"
@@ -210,10 +213,7 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 					logger.Warn("HELLO")
 					return state, nil
 				}).
-				DefaultValue("Harry Smtih").
-				ReadOnlyFn(func(ctx *context.FieldContext[models.Appointment]) bool {
-					return ctx.Operation == "create" || ctx.Operation == "edit"
-				}),
+				DefaultValue("Harry Smtih"),
 			FormTextArea("Description").Required(),
 			FormCard("dates").
 				Collapsable().
@@ -265,7 +265,29 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 					FormTab("files").
 						PrefixText("24").
 						Schema(
-							FormFileUpload("related_files"),
+							FormFileUpload("related_files").
+								StoreUsing(func(ctx *context.FormSubmitContext[models.Appointment], fhs []*multipart.FileHeader) error {
+									for _, fh := range fhs {
+										src, err := fh.Open()
+										if err != nil {
+											return err
+										}
+										defer src.Close()
+
+										dest := fh.Filename
+										out, err := os.Create(dest)
+										if err != nil {
+											return err
+										}
+										defer out.Close()
+
+										if _, err := io.Copy(out, src); err != nil {
+											return err
+										}
+										return nil
+									}
+									return nil
+								}),
 						),
 					FormTab("files2").
 						PrefixText("24").
