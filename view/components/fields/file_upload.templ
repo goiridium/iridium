@@ -33,7 +33,6 @@ templ (fp *FileUpload) Component() {
       data-multiple="true"
   }
   {fp.AttributesMap...}
-  @submit.window="handleSubmit($event)"
 >
   // 1. Payload for NEW files (Files to be uploaded)
   <template x-for="(f, idx) in files" :key="f.name + '_' + idx">
@@ -79,7 +78,7 @@ templ (fp *FileUpload) Component() {
         x-ref="input"
         :multiple="multiple"
         :accept="accept"
-        @change="addFiles($event.target.files)"
+        @change="addFiles($event.target.files); $event.target.value = ''"
         :capture="capture ? true : null"
       />
 
@@ -192,7 +191,7 @@ templ (fp *FileUpload) Component() {
   @FileUploadImage()
 </div>
 }
-// FileUploadImage returns a lucide icon component based on filename extension.
+
 templ FileUploadImage() {
 <template x-teleport="body">
   <div x-data
