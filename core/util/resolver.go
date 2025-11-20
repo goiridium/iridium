@@ -1,6 +1,11 @@
 package util
 
-import "github.com/iridiumgo/iridium/core/context"
+import (
+	"reflect"
+
+	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/logger"
+)
 
 type Resolvable[Context context.CustomContext, V any] struct {
 	StaticValue V
@@ -14,6 +19,14 @@ func SetFieldValue[Context context.CustomContext, V any](field *Resolvable[Conte
 		*field = Resolvable[Context, V]{StaticValue: v, IsStatic: true}
 	case func(Context) V:
 		*field = Resolvable[Context, V]{Resolver: v, IsStatic: false}
+	default:
+		logger.Assert(
+			"Invalid field value type for Resolvable. Expected type %T or func(%s) %s, but got %T",
+			*new(V),
+			reflect.TypeOf((*Context)(nil)).Elem(),
+			reflect.TypeOf((*V)(nil)).Elem(),
+			value,
+		)
 	}
 }
 
