@@ -13,17 +13,17 @@ import (
 
 type FileUploadResolvable[T any] struct {
 	*field.BaseFormFieldResolvable[T]
-	MultipleBool      util.Resolvable[*context.FieldContext[T], bool]
-	AcceptStr         util.Resolvable[*context.FieldContext[T], []string]
-	CaptureBool       util.Resolvable[*context.FieldContext[T], bool]
-	MaxSizeKBInt      util.Resolvable[*context.FieldContext[T], int64]
-	MaxFilesInt       util.Resolvable[*context.FieldContext[T], int]
-	AsyncBool         util.Resolvable[*context.FieldContext[T], bool]
-	DraggableBool     util.Resolvable[*context.FieldContext[T], bool]
-	DeleteableBool    util.Resolvable[*context.FieldContext[T], bool]
-	StoreHandler      files.FileUploadStoreHandler[T]
-	FileFindHandler   files.FileFindFilesHandler[T]
-	FileDeleteHandler files.FileDeleteFilesHandler[T]
+	MultipleBool        util.Resolvable[*context.FieldContext[T], bool]
+	AcceptStr           util.Resolvable[*context.FieldContext[T], []string]
+	CaptureBool         util.Resolvable[*context.FieldContext[T], bool]
+	MaxFileSizeBytesInt util.Resolvable[*context.FieldContext[T], int64]
+	MaxFilesInt         util.Resolvable[*context.FieldContext[T], int]
+	AsyncBool           util.Resolvable[*context.FieldContext[T], bool]
+	DraggableBool       util.Resolvable[*context.FieldContext[T], bool]
+	DeleteableBool      util.Resolvable[*context.FieldContext[T], bool]
+	StoreHandler        files.FileUploadStoreHandler[T]
+	FileFindHandler     files.FileFindFilesHandler[T]
+	FileDeleteHandler   files.FileDeleteFilesHandler[T]
 }
 
 func NewFileUploadResolvable[T any](name string) *FileUploadResolvable[T] {
@@ -79,15 +79,15 @@ func (i *FileUploadResolvable[T]) CaptureFn(capture func(ctx *context.FieldConte
 	return i
 }
 
-// MaxSizeKB determines the maximum size of the file in KB. Rule applies to all files if Multiple is enabled.
-func (i *FileUploadResolvable[T]) MaxSizeKB(size int) *FileUploadResolvable[T] {
-	util.SetFieldValue(&i.MaxSizeKBInt, size)
+// MaxSizeBytes determines the maximum size of the file in bytes. Rule applies to all files if Multiple is enabled.
+func (i *FileUploadResolvable[T]) MaxSizeBytes(size int) *FileUploadResolvable[T] {
+	util.SetFieldValue(&i.MaxFileSizeBytesInt, size)
 	return i
 }
 
-// MaxSizeKBFn is a callback to determine the state of MaxSizeKB
-func (i *FileUploadResolvable[T]) MaxSizeKBFn(size func(ctx *context.FieldContext[T]) int) *FileUploadResolvable[T] {
-	util.SetFieldValue(&i.MaxSizeKBInt, size)
+// MaxSizeBytesFn is a callback to determine the state of MaxSizeBytes
+func (i *FileUploadResolvable[T]) MaxSizeBytesFn(size func(ctx *context.FieldContext[T]) int) *FileUploadResolvable[T] {
+	util.SetFieldValue(&i.MaxFileSizeBytesInt, size)
 	return i
 }
 
@@ -165,7 +165,7 @@ func (i *FileUploadResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 		MultipleBool:            i.MultipleBool,
 		AcceptStr:               i.AcceptStr,
 		CaptureBool:             i.CaptureBool,
-		MaxSizeKBInt:            i.MaxSizeKBInt,
+		MaxFileSizeBytesInt:     i.MaxFileSizeBytesInt,
 		MaxFilesInt:             i.MaxFilesInt,
 		AsyncBool:               i.AsyncBool,
 		DraggableBool:           i.DraggableBool,
