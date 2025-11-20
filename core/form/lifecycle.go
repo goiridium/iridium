@@ -8,6 +8,7 @@ import (
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/form/options"
 	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/core/util"
 )
 
 // FormLifecycleHooks defines all form-level lifecycle hooks
@@ -386,15 +387,24 @@ func (flm *FormLifecycleManager[T]) CreateFieldLevelContext(node *FormNode[T]) *
 // Resolver
 func (flm *FormLifecycleManager[T]) ResolveForm() (field.FormResolutionResult, error) {
 	var resolvedFields []field.IField
+	var fieldsMap map[string]field.IFormField
 	allPassedValidation := true
 	for _, childNode := range flm.Form.Root.SubFields.Values() {
 		fctx := flm.CreateFieldLevelContext(childNode)
 		resolved, failedValidation := childNode.Resolve(fctx)
 		resolvedFields = append(resolvedFields, resolved)
 		allPassedValidation = allPassedValidation && !failedValidation
+
+		// append all fields into new map
+		fieldsMap[childNode.Name] = resolved
+		if layout, ok := resolved.(field.IFormLayout); ok {
+			fieldsMap = util.MergeMaps(fieldsMap, layout.GetFieldMap())
+		}
+
 	}
 	result := field.FormResolutionResult{
 		Fields:              resolvedFields,
+		FieldsMap:           fieldsMap,
 		AllValidationPassed: allPassedValidation,
 	}
 	return result, nil

@@ -16,7 +16,7 @@ type FileUploadResolvable[T any] struct {
 	MultipleBool      util.Resolvable[*context.FieldContext[T], bool]
 	AcceptStr         util.Resolvable[*context.FieldContext[T], []string]
 	CaptureBool       util.Resolvable[*context.FieldContext[T], bool]
-	MaxSizeKBInt      util.Resolvable[*context.FieldContext[T], int]
+	MaxSizeKBInt      util.Resolvable[*context.FieldContext[T], int64]
 	MaxFilesInt       util.Resolvable[*context.FieldContext[T], int]
 	AsyncBool         util.Resolvable[*context.FieldContext[T], bool]
 	DraggableBool     util.Resolvable[*context.FieldContext[T], bool]

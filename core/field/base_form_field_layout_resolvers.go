@@ -5,6 +5,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field/util"
+	util2 "github.com/iridiumgo/iridium/core/util"
 )
 
 func RegisterBaseFormFieldLayoutResolvers[T any]() {
@@ -12,12 +13,17 @@ func RegisterBaseFormFieldLayoutResolvers[T any]() {
 		resolvers.BaseFormFieldLayoutResolver,
 		func(ctx *iridiumContext.FieldContext[T], brfl *BaseFormFieldLayoutResolvable[T]) (*BaseFormFieldLayoutConcrete, error) {
 			var fields = make([]IFormField, 0)
+			var fieldMap = make(map[string]IFormField)
 			for _, field := range brfl.SchemaArr {
 				cpy := field.Copy()
 				cpy.ISetPrefixKey(brfl.Name)
 
 				ff := cpy.Resolve(ctx)
 				fields = append(fields, ff)
+				fieldMap[ff.GetName()] = ff
+				if layout, ok := ff.(IFormLayout); ok {
+					fieldMap = util2.MergeMaps(fieldMap, layout.GetFieldMap())
+				}
 			}
 
 			// Limit column spans for fields to their grid's span maximum
@@ -31,6 +37,7 @@ func RegisterBaseFormFieldLayoutResolvers[T any]() {
 					ctx, resolvers.BaseFormFieldResolver, brfl.BaseFormFieldResolvable,
 				),
 				Fields:        fields,
+				FieldsMap:     fieldMap,
 				GridColumnMap: brfl.SchemaColumnsArr.Get(ctx),
 			}, nil
 		},
