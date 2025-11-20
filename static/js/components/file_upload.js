@@ -88,11 +88,11 @@ window.filePondUpload = function() {
 
             // Server configuration - adjust these URLs to match your backend
             options.server = {
-                process: '/upload',
-                revert: '/upload',
-                restore: '/upload/',
-                load: '/upload/',
-                fetch: '/upload/'
+                process: '/admin/appointments/create/form/action',
+                revert: '/admin/appointments/create/form/action',
+                restore: '/admin/appointments/create/form/action',
+                load: '/admin/appointments/create/form/action',
+                fetch: '/admin/appointments/create/form/action'
             };
 
             // Labels
