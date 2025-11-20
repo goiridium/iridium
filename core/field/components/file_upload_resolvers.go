@@ -19,7 +19,7 @@ func RegisterFileUploadResolvers[T any]() {
 				BaseFormFieldConcrete: v.BaseFormFieldResolvable.Resolve(ctx),
 				MultipleBool:          v.MultipleBool.Get(ctx),
 				MaxFilesInt:           v.MaxFilesInt.Get(ctx),
-				MaxSizeKBInt:          v.MaxSizeKBInt.Get(ctx),
+				MaxFileSizeBytesInt:   v.MaxFileSizeBytesInt.Get(ctx),
 				DraggableBool:         v.DraggableBool.Get(ctx),
 				AsyncBool:             v.AsyncBool.Get(ctx),
 				CaptureBool:           v.CaptureBool.Get(ctx),
