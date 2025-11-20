@@ -6,6 +6,7 @@ window.filePondUpload = function() {
         init() {
             const root = this.$root;
             const input = this.$refs.input;
+            const parentForm = root.closest('form');
 
             if (!input) {
                 console.error('FilePond: input element not found');
@@ -89,12 +90,36 @@ window.filePondUpload = function() {
 
             // Server configuration - adjust these URLs to match your backend
             options.server = {
-                process: '/admin/appointments/create/form/action',
+                process: {
+                    url: '/admin/appointments/create/form/action',
+                    method: 'POST',
+                    // This hook lets us add the parent form data
+                    ondata: (formData) => {
+                        // Use the reference captured in init()
+                        if (parentForm) {
+                            // Get fresh data from the form at the moment of upload
+                            const currentFormData = new FormData(parentForm);
+
+                            // Append parent data to FilePond's formData
+                            for (const [key, value] of currentFormData.entries()) {
+                                // Avoid duplicating the file input itself or internal FilePond fields
+                                if (key !== config.name && key !== 'filepond') {
+                                    formData.append(key, value);
+                                }
+                            }
+                        } else {
+                            console.warn('FilePond: Could not find parent form to attach data.');
+                        }
+
+                        return formData;
+                    }
+                },
                 revert: '/admin/appointments/create/form/action',
                 restore: '/admin/appointments/create/form/action',
                 load: '/admin/appointments/create/form/action',
                 fetch: '/admin/appointments/create/form/action'
             };
+
 
             // Labels
             options.labelIdle = config.draggable
@@ -110,8 +135,6 @@ window.filePondUpload = function() {
             options.labelTapToUndo = 'tap to undo';
 
 
-            options.instantUpload = false;
-            options.storeAsFile = true;
             options.credits = [];
 
             if (config.maxFileSize) {
