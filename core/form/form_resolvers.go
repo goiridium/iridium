@@ -131,6 +131,8 @@ func RegisterFormResolver[T any]() {
 
 	// Action submit
 	// TODO - this should be changed. It doesn't really match this workflow
+
+	// TODO - need validation for file detelting and creating etc...
 	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *iridiumContext.FormSubmitContext[T]](
 		resolvers.FormResolverAction,
 		func(ctx *iridiumContext.FormSubmitContext[T], v *FormResolvable[T]) (*FormConcrete, error) {
@@ -209,6 +211,7 @@ func RegisterFormResolver[T any]() {
 			// Now we'll delete any files the user no longer wants
 			for _, f := range v.FormDefinition.FieldsMap {
 				if uploadField, ok := f.(field2.IFieldFileUpload[T]); ok {
+
 					deleteHandler := uploadField.GetDeleteFilesHandler()
 					if deleteHandler == nil {
 						logger.Error("While attempting to delete uploaded file from field %s, no delete handler was defined. Please check your field definitions.", f.GetName())
