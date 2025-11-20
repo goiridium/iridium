@@ -269,12 +269,12 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 					FormTab("files").
 						PrefixText("24").
 						Schema(
-							FormFileUpload("related_files").
-								Multiple().
-								Accept([]string{"image/png", "image/jpeg", "image/jpg"}).
-								StoreUsing(files.StoreFilesUsing[models.Appointment]("test_files")).
-								FindFilesUsing(files.FindFilesUsing[models.Appointment]("test_files")).
-								DeleteFilesUsing(files.DeleteFilesUsing[models.Appointment]("test_files")),
+						//FormFileUpload("related_files").
+						//	Multiple().
+						//	Accept([]string{"image/png", "image/jpeg", "image/jpg"}).
+						//	StoreUsing(files.StoreFilesUsing[models.Appointment]("test_files")).
+						//	FindFilesUsing(files.FindFilesUsing[models.Appointment]("test_files")).
+						//	DeleteFilesUsing(files.DeleteFilesUsing[models.Appointment]("test_files")),
 						),
 				),
 		)
