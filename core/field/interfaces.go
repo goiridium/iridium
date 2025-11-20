@@ -66,10 +66,21 @@ type IFieldFileUpload[T any] interface {
 	GetFileUploadConfig(ctx *context.FormSubmitContext[T]) (*files.FileUploadConfig, error)
 }
 
+type IFieldFileUploadConcrete interface {
+	IFormField
+	GetUploadConfig() *files.FileUploadConfig
+}
+
 type IFormField interface {
 	IField
 	// GetDebounceRate() string
 	// IsLive() bool
+}
+
+type IFormLayout interface {
+	IField
+	GetFields() []IFormField
+	GetFieldMap() map[string]IFormField
 }
 
 // Other
@@ -79,5 +90,6 @@ type ICopiableField[T any] interface {
 
 type FormResolutionResult struct {
 	Fields              []IField
+	FieldsMap           map[string]IFormField
 	AllValidationPassed bool
 }

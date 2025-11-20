@@ -14,7 +14,7 @@ type FileUploadConcrete struct {
 	MultipleBool  bool
 	AcceptStr     []string
 	CaptureBool   bool
-	MaxSizeKBInt  int
+	MaxSizeKBInt  int64
 	MaxFilesInt   int
 	AsyncBool     bool
 	DraggableBool bool
@@ -29,4 +29,11 @@ func (fuc *FileUploadConcrete) GetDebounceRate() string {
 
 func (i *FileUploadConcrete) Component() templ.Component {
 	return bootstrap.MustResolveTypedView(views.FileUpload, i)
+}
+
+func (i *FileUploadConcrete) GetUploadConfig() *files.FileUploadConfig {
+	defaultConfig := files.NewFileUploadConfig()
+	defaultConfig.MaxFileCount = i.MaxFilesInt
+	defaultConfig.MaxFileSizeBytes = i.MaxSizeKBInt
+	return defaultConfig
 }

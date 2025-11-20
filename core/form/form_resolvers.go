@@ -185,7 +185,22 @@ func RegisterFormResolver[T any]() {
 					logger.Error("While attempting to save uploaded file to field %s, no upload handler was defined. Please check your field definitions.", field.GetName())
 					return nil, nil
 				}
-				err = uploadHandler(ctx, files)
+				// Get the resolved form field by name
+				var resolvedField field2.IFormField
+				resolvedField, ok = results.FieldsMap[field.GetName()]
+				if !ok {
+					logger.Error("Could not find the resolved varient of the following field: %s", field.GetName())
+					return nil, nil
+				}
+				// cast it to a concrete file upload layout
+				var concreteFileUpload field2.IFieldFileUploadConcrete
+				concreteFileUpload, ok = resolvedField.(field2.IFieldFileUploadConcrete)
+				if !ok {
+					logger.Error("Could not cast resolved field to a concrete file upload... Field: %s", field.GetName())
+					return nil, nil
+				}
+
+				err = uploadHandler(ctx, files, concreteFileUpload.GetUploadConfig())
 				if err != nil {
 					logger.Error("Error while attempting to save uploaded file to field %s. %s", field.GetName(), err)
 					return nil, err
