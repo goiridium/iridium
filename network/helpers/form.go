@@ -83,7 +83,7 @@ func createNestedMap(values url.Values) map[string]interface{} {
 			if len(vals) == 1 {
 				result[key] = vals[0]
 			} else {
-				result[key] = vals // Multiple values
+				result[key] = vals // MultipleBool values
 			}
 		}
 	}

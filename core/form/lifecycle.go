@@ -387,7 +387,7 @@ func (flm *FormLifecycleManager[T]) CreateFieldLevelContext(node *FormNode[T]) *
 // Resolver
 func (flm *FormLifecycleManager[T]) ResolveForm() (field.FormResolutionResult, error) {
 	var resolvedFields []field.IField
-	var fieldsMap map[string]field.IFormField
+	var fieldsMap = make(map[string]field.IFormField)
 	allPassedValidation := true
 	for _, childNode := range flm.Form.Root.SubFields.Values() {
 		fctx := flm.CreateFieldLevelContext(childNode)

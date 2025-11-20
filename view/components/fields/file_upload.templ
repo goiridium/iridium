@@ -25,9 +25,9 @@ templ (fp *FileUpload) Component() {
 <div
   x-data="fileUpload($el)"
   class="file-upload-field"
-  data-accept={ strings.Join(fp.AcceptStr, ",") }
+  data-accept={ strings.Join(fp.AllowedExtensionsArr, ",") }
   data-max-size-kb={ fmt.Sprintf("%d", fp.MaxFileSizeBytesInt) }
-  data-max-files={ fmt.Sprintf("%d", fp.MaxFilesInt) }
+  data-max-files={ fmt.Sprintf("%d", fp.MaxFileCountInt) }
   data-initial={ jsonString }
   if fp.MultipleBool {
       data-multiple="true"

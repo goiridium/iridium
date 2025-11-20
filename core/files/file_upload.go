@@ -56,22 +56,24 @@ const (
 )
 
 type FileUploadConfig struct {
-	MaxFilenameLength int
-	MaxFileSizeBytes  int64
-	MaxFileCount      int
-	MinFileCount      int
-	AllowedMimeTypes  []string // nil = allow all
-	BlockedExtensions []string // extensions to explicitly block
+	MultipleBool         bool
+	MaxFilenameLengthInt int
+	MaxFileSizeBytesInt  int64
+	MaxFileCountInt      int
+	MinFileCountInt      int
+	AllowedMimeTypesArr  []string // nil = allow all
+	BlockedExtensionsArr []string // extensions to explicitly block
+	AllowedExtensionsArr []string
 }
 
 func NewFileUploadConfig() *FileUploadConfig {
 	return &FileUploadConfig{
-		MaxFilenameLength: MaxFilenameLength,
-		MaxFileSizeBytes:  MaxFileSizeBytes,
-		MaxFileCount:      MaxFileCount,
-		MinFileCount:      MinFileCount,
-		AllowedMimeTypes:  nil,
-		BlockedExtensions: nil,
+		MaxFilenameLengthInt: MaxFilenameLength,
+		MaxFileSizeBytesInt:  MaxFileSizeBytes,
+		MaxFileCountInt:      MaxFileCount,
+		MinFileCountInt:      MinFileCount,
+		AllowedMimeTypesArr:  nil,
+		BlockedExtensionsArr: nil,
 	}
 }
 
@@ -100,8 +102,8 @@ func sanitizeFilename(filename string, config *FileUploadConfig) string {
 	filename = filepath.Base(filename)
 
 	// Limit length
-	if len(filename) > config.MaxFilenameLength {
-		filename = filename[:config.MaxFilenameLength]
+	if len(filename) > config.MaxFilenameLengthInt {
+		filename = filename[:config.MaxFilenameLengthInt]
 	}
 
 	return filename
@@ -123,8 +125,8 @@ func validateFile(fh *multipart.FileHeader, config *FileUploadConfig) error {
 	}
 
 	// Check file size
-	if fh.Size > config.MaxFileSizeBytes {
-		return fmt.Errorf("file too large: %d bytes (max: %d)", fh.Size, config.MaxFileSizeBytes)
+	if fh.Size > config.MaxFileSizeBytesInt {
+		return fmt.Errorf("file too large: %d bytes (max: %d)", fh.Size, config.MaxFileSizeBytesInt)
 	}
 
 	if fh.Size == 0 {
@@ -132,10 +134,10 @@ func validateFile(fh *multipart.FileHeader, config *FileUploadConfig) error {
 	}
 
 	// Check MIME type if allowlist is provided
-	if len(config.AllowedMimeTypes) > 0 {
+	if len(config.AllowedMimeTypesArr) > 0 {
 		mimeType := fh.Header.Get("Content-Type")
 		allowed := false
-		for _, allowedType := range config.AllowedMimeTypes {
+		for _, allowedType := range config.AllowedMimeTypesArr {
 			if mimeType == allowedType || strings.HasPrefix(mimeType, allowedType) {
 				allowed = true
 				break
@@ -147,9 +149,9 @@ func validateFile(fh *multipart.FileHeader, config *FileUploadConfig) error {
 	}
 
 	// Check blocked extensions
-	if len(config.BlockedExtensions) > 0 {
+	if len(config.BlockedExtensionsArr) > 0 {
 		ext := strings.ToLower(filepath.Ext(fh.Filename))
-		for _, blocked := range config.BlockedExtensions {
+		for _, blocked := range config.BlockedExtensionsArr {
 			if ext == strings.ToLower(blocked) {
 				return fmt.Errorf("file extension not allowed: %s", ext)
 			}
@@ -228,7 +230,7 @@ func StoreFilesUsing[T any](defaultDir string) FileUploadStoreHandler[T] {
 			defer dest.Close()
 
 			// Use limited reader to enforce size limits
-			limitedReader := io.LimitReader(src, config.MaxFileSizeBytes+1)
+			limitedReader := io.LimitReader(src, config.MaxFileSizeBytesInt+1)
 
 			written, err := io.Copy(dest, limitedReader)
 			if err != nil {
@@ -236,7 +238,7 @@ func StoreFilesUsing[T any](defaultDir string) FileUploadStoreHandler[T] {
 				return fmt.Errorf("failed to write file: %w", err)
 			}
 
-			if written > config.MaxFileSizeBytes {
+			if written > config.MaxFileSizeBytesInt {
 				os.Remove(destPath)
 				return fmt.Errorf("file exceeds size limit during write")
 			}

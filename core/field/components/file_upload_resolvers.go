@@ -4,6 +4,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/files"
 )
 
 func RegisterFileUploadResolvers[T any]() {
@@ -17,14 +18,19 @@ func RegisterFileUploadResolvers[T any]() {
 
 			return &FileUploadConcrete{
 				BaseFormFieldConcrete: v.BaseFormFieldResolvable.Resolve(ctx),
-				MultipleBool:          v.MultipleBool.Get(ctx),
-				MaxFilesInt:           v.MaxFilesInt.Get(ctx),
-				MaxFileSizeBytesInt:   v.MaxFileSizeBytesInt.Get(ctx),
-				DraggableBool:         v.DraggableBool.Get(ctx),
-				AsyncBool:             v.AsyncBool.Get(ctx),
-				CaptureBool:           v.CaptureBool.Get(ctx),
-				AcceptStr:             v.AcceptStr.Get(ctx),
-				InitialFiles:          exisitingFiles,
+				FileUploadConfig: &files.FileUploadConfig{
+					MultipleBool:         v.MultipleBool.Get(ctx),
+					MaxFilenameLengthInt: v.MaxFilenameLengthInt.Get(ctx),
+					MaxFileSizeBytesInt:  v.MaxFileSizeBytesInt.Get(ctx),
+					AllowedMimeTypesArr:  v.AllowedMimeTypesArr.Get(ctx),
+					BlockedExtensionsArr: v.BlockedExtensionsArr.Get(ctx),
+					AllowedExtensionsArr: v.AllowedExtensionsArr.Get(ctx),
+					MaxFileCountInt:      v.MaxFilesCountInt.Get(ctx),
+					MinFileCountInt:      v.MinFilesCountInt.Get(ctx),
+				},
+				DraggableBool: v.DraggableBool.Get(ctx),
+				CaptureBool:   v.CaptureBool.Get(ctx),
+				InitialFiles:  exisitingFiles,
 			}, nil
 		},
 	)

@@ -172,7 +172,7 @@ func TestValidateFile(t *testing.T) {
 			size:        1024,
 			contentType: "application/pdf",
 			config: &FileUploadConfig{
-				AllowedMimeTypes: []string{"image/jpeg", "image/png"},
+				AllowedMimeTypesArr: []string{"image/jpeg", "image/png"},
 			},
 			expectError: true,
 			errorMsg:    "file type not allowed",
@@ -183,7 +183,7 @@ func TestValidateFile(t *testing.T) {
 			size:        1024,
 			contentType: "image/jpeg",
 			config: &FileUploadConfig{
-				AllowedMimeTypes: []string{"image/jpeg", "image/png"},
+				AllowedMimeTypesArr: []string{"image/jpeg", "image/png"},
 			},
 			expectError: false,
 		},
@@ -193,7 +193,7 @@ func TestValidateFile(t *testing.T) {
 			size:        1024,
 			contentType: "text/plain",
 			config: &FileUploadConfig{
-				BlockedExtensions: []string{".php", ".exe", ".sh"},
+				BlockedExtensionsArr: []string{".php", ".exe", ".sh"},
 			},
 			expectError: true,
 			errorMsg:    "file extension not allowed",
@@ -330,7 +330,7 @@ func TestStoreFilesWithConfig(t *testing.T) {
 			content:     []byte("fake jpeg data"),
 			contentType: "image/jpeg",
 			config: &FileUploadConfig{
-				AllowedMimeTypes: []string{"image/jpeg", "image/png"},
+				AllowedMimeTypesArr: []string{"image/jpeg", "image/png"},
 			},
 			expectError: false,
 		},
@@ -340,7 +340,7 @@ func TestStoreFilesWithConfig(t *testing.T) {
 			content:     []byte("<?php echo 'hacked'; ?>"),
 			contentType: "text/plain",
 			config: &FileUploadConfig{
-				BlockedExtensions: []string{".php", ".exe"},
+				BlockedExtensionsArr: []string{".php", ".exe"},
 			},
 			expectError: true,
 		},
