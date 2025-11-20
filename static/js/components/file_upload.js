@@ -1,3 +1,4 @@
+import * as FilePond from 'filepond';
 window.filePondUpload = function() {
     return {
         pond: null,
@@ -107,6 +108,11 @@ window.filePondUpload = function() {
             options.labelTapToCancel = 'tap to cancel';
             options.labelTapToRetry = 'tap to retry';
             options.labelTapToUndo = 'tap to undo';
+
+
+            options.instantUpload = false;
+            options.storeAsFile = true;
+            options.credits = [];
 
             if (config.maxFileSize) {
                 options.labelMaxFileSizeExceeded = 'File is too large';
