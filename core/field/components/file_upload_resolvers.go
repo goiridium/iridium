@@ -5,6 +5,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/files"
+	"github.com/iridiumgo/iridium/core/logger"
 )
 
 func RegisterFileUploadResolvers[T any]() {
@@ -15,7 +16,7 @@ func RegisterFileUploadResolvers[T any]() {
 			if err != nil {
 				return nil, err
 			}
-
+			logger.Debug("max bytes", v.MaxFileSizeBytesInt.Get(ctx))
 			return &FileUploadConcrete{
 				BaseFormFieldConcrete: v.BaseFormFieldResolvable.Resolve(ctx),
 				FileUploadConfig: &files.FileUploadConfig{

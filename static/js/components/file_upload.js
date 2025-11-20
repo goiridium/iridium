@@ -47,12 +47,17 @@ function fileUpload(root) {
             return parts.length ? parts.join(' • ') : 'Any file type';
         },
 
+        handleDrop(e) {
+            this.drag = false;
+            this.addFiles(e.dataTransfer.files);
+        },
+
+
         // Logic for removing files
         remove(idx) {
             const file = this.files[idx];
 
             if (file.isExisting) {
-                // TOGGLE LOGIC:
                 // If it's already marked, we are "Undoing" the remove
                 if (file.markedForDeletion) {
                     file.markedForDeletion = false;
@@ -64,10 +69,8 @@ function fileUpload(root) {
                         this.removedIds.push(file.id);
                     }
                 }
-                // We do NOT splice existing files from the array,
-                // we keep them there to show the strikethrough state.
             } else {
-                // Local files are simply removed forever
+                // Local files are removed immediately.
                 this.files.splice(idx, 1);
                 if (this.files.length === 0) {
                     this.showingList = false;
@@ -167,7 +170,6 @@ function fileUpload(root) {
             if (this.files.length === 0) this.showingList = false;
         },
 
-        // ... iconFor and formatSize (same as before) ...
         iconFor(filename) {
             const name = (filename || '').toLowerCase().trim();
             const dot = name.lastIndexOf('.');

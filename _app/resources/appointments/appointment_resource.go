@@ -239,6 +239,12 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 						}),
 				).
 				SchemaColumnsFixed(2),
+			FormFileUpload("related_files").
+				Multiple().
+				MaxSizeBytes(561926187).
+				StoreUsing(files.StoreFilesUsing[models.Appointment]("test_files")).
+				FindFilesUsing(files.FindFilesUsing[models.Appointment]("test_files")).
+				DeleteFilesUsing(files.DeleteFilesUsing[models.Appointment]("test_files")),
 			FormTabs("options").
 				Aside().
 				Tabs(

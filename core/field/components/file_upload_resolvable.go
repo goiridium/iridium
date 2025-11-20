@@ -83,7 +83,7 @@ func (i *FileUploadResolvable[T]) CaptureFn(capture func(ctx *context.FieldConte
 }
 
 // MaxSizeBytes determines the maximum size of the file in bytes. Rule applies to all files if Multiple is enabled.
-func (i *FileUploadResolvable[T]) MaxSizeBytes(size int) *FileUploadResolvable[T] {
+func (i *FileUploadResolvable[T]) MaxSizeBytes(size int64) *FileUploadResolvable[T] {
 	util.SetFieldValue(&i.MaxFileSizeBytesInt, size)
 	return i
 }
