@@ -11,8 +11,8 @@ import (
 
 func PageViews[T any]() {
 
-	bootstrap.RegisterNamedView[page.CrudContentPage](
-		views.PagePanelForm, func(u page.CrudContentPage) (templ.Component, error) {
+	bootstrap.RegisterNamedView[*page.CrudContentPage](
+		views.PagePanelForm, func(u *page.CrudContentPage) (templ.Component, error) {
 			return u.Component(), nil
 		},
 	)
@@ -66,8 +66,8 @@ func PageViews[T any]() {
 	//)
 
 	// Error pages (static views)
-	bootstrap.RegisterNamedView[pages2.ErrorPageData](
-		views.ErrorView, func(u pages2.ErrorPageData) (templ.Component, error) {
+	bootstrap.RegisterNamedView[*pages2.ErrorPageData](
+		views.ErrorView, func(u *pages2.ErrorPageData) (templ.Component, error) {
 			return pages2.ErrorPage(u), nil
 		},
 	)

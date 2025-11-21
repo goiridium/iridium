@@ -11,10 +11,10 @@ import templruntime "github.com/a-h/templ/runtime"
 import "github.com/iridiumgo/iridium/core/table"
 
 type Footer struct {
-	table.TableFooterConcrete
+	*table.TableFooterConcrete
 }
 
-func NewTableFooter(u table.TableFooterConcrete) *Footer {
+func NewTableFooter(u *table.TableFooterConcrete) *Footer {
 	return &Footer{
 		TableFooterConcrete: u,
 	}

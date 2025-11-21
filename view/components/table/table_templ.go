@@ -15,10 +15,10 @@ import "fmt"
 import "strconv"
 
 type Table[T any] struct {
-	table.TableInstance[T]
+	*table.TableInstance[T]
 }
 
-func NewTable[T any](u table.TableInstance[T]) *Table[T] {
+func NewTable[T any](u *table.TableInstance[T]) *Table[T] {
 	return &Table[T]{
 		TableInstance: u,
 	}
