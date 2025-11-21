@@ -108,6 +108,18 @@ func ResolveStaticView(name string) (templ.Component, error) {
 	return view, nil
 }
 
+// ---------- Registration: Views (Concrete Key -> Pointer Sig) ----------
+
+func RegisterNamedView[U any](name string, fn func(u *U) (templ.Component, error)) {
+	ensureInitialized()
+
+	uType := reflect.TypeFor[U]()
+	enforceConcreteType(uType, "RegisterNamedView (Model U)")
+
+	key := viewKey{typ: uType, name: name}
+	namedReg.views.Store(key, fn)
+}
+
 // ---------- Registration: Actions ----------
 
 // RegisterAction keys by Concrete types, but fn expects Pointers (*T, *Context)
@@ -234,18 +246,6 @@ func RegisterContextFactory[T any, C context.CustomContext](name string, factory
 	key := resolverWithCtxKey{typ: tType, ctxTyp: cType, name: name}
 	namedReg.ctxFactories.Store(key, factory)
 	logger.Debug("registered context factory %s (type=%s, ctx=%s)", name, tType, cType)
-}
-
-// ---------- Registration: Views (Concrete Key -> Pointer Sig) ----------
-
-func RegisterNamedView[U any](name string, fn func(u *U) (templ.Component, error)) {
-	ensureInitialized()
-
-	uType := reflect.TypeFor[U]()
-	enforceConcreteType(uType, "RegisterNamedView (Model U)")
-
-	key := viewKey{typ: uType, name: name}
-	namedReg.views.Store(key, fn)
 }
 
 // ---------- Resolution: Resolvable (Pointer Arg) -> Concrete Key -> Pointer Sig ----------
