@@ -115,13 +115,13 @@ func TestStaticViews(t *testing.T) {
 func TestRegisteringContextResolver(t *testing.T) {
 	t.Run("Register a basic resolver", func(t *testing.T) {
 		resolverName := "test_resolver"
-		RegisterContextResolver[*ResolvableType, *ConcreteType, *MockCtx](resolverName, func(ctx *MockCtx, i *ResolvableType) (*ConcreteType, error) {
+		RegisterContextResolver[ResolvableType, ConcreteType, MockCtx](resolverName, func(ctx *MockCtx, i *ResolvableType) (*ConcreteType, error) {
 			concreteForm := &ConcreteType{
 				Name: i.Name.Get(ctx),
 			}
 			return concreteForm, nil
 		})
-		fn, ok := namedReg.ctxResolvers.LoadByKey(resolverWithCtxKey{typ: reflect.TypeFor[*ResolvableType](), ctxTyp: reflect.TypeFor[*MockCtx](), name: resolverName})
+		fn, ok := namedReg.ctxResolvers.LoadByKey(resolverWithCtxKey{typ: reflect.TypeFor[ResolvableType](), ctxTyp: reflect.TypeFor[MockCtx](), name: resolverName})
 		if !ok {
 			t.Error("Expected resolver to be registered. Could not find it after registration")
 		}
@@ -129,17 +129,17 @@ func TestRegisteringContextResolver(t *testing.T) {
 			t.Error("Expected registered resolver to contain a non-nil method")
 		}
 	})
-	t.Run("Registry is stored as pointer types", func(t *testing.T) {
+	t.Run("Registry is stored as concrete not pointer types", func(t *testing.T) {
 		resolverName := "test_resolver"
-		RegisterContextResolver[*ResolvableType, *ConcreteType, *MockCtx](resolverName, func(ctx *MockCtx, i *ResolvableType) (*ConcreteType, error) {
+		RegisterContextResolver[ResolvableType, ConcreteType, MockCtx](resolverName, func(ctx *MockCtx, i *ResolvableType) (*ConcreteType, error) {
 			concreteForm := &ConcreteType{
 				Name: i.Name.Get(ctx),
 			}
 			return concreteForm, nil
 		})
-		_, ok := namedReg.ctxResolvers.LoadByKey(resolverWithCtxKey{typ: reflect.TypeFor[ResolvableType](), ctxTyp: reflect.TypeFor[*MockCtx](), name: resolverName})
+		_, ok := namedReg.ctxResolvers.LoadByKey(resolverWithCtxKey{typ: reflect.TypeFor[*ResolvableType](), ctxTyp: reflect.TypeFor[MockCtx](), name: resolverName})
 		if ok {
-			t.Error("The registry has loaded the resolvable type as a concrete struct not a pointer. Not okay.")
+			t.Error("The registry has loaded the resolvable type as a pointer to a struct not a concrete type. Not okay.")
 		}
 	})
 }
@@ -149,7 +149,7 @@ func TestBasicContextResolver(t *testing.T) {
 
 	// Register a context resolver that will resolve resolvable -> concrete
 	resolverName := "test_resolver"
-	RegisterContextResolver[*ResolvableType, *ConcreteType, *MockCtx](resolverName, func(ctx *MockCtx, i *ResolvableType) (*ConcreteType, error) {
+	RegisterContextResolver[ResolvableType, ConcreteType, MockCtx](resolverName, func(ctx *MockCtx, i *ResolvableType) (*ConcreteType, error) {
 		concreteForm := &ConcreteType{
 			Name: i.Name.Get(ctx),
 		}
@@ -161,7 +161,7 @@ func TestBasicContextResolver(t *testing.T) {
 		resolvableType := &ResolvableType{
 			Name: util.Resolvable[*MockCtx, string]{IsStatic: true, StaticValue: "my-name"},
 		}
-		concrete, err := ResolveConcreteWithContext[*ResolvableType, *ConcreteType, *MockCtx](
+		concrete, err := ResolveConcreteWithContext[ResolvableType, ConcreteType, MockCtx](
 			ctx, resolverName, resolvableType,
 		)
 		if err != nil {
@@ -185,7 +185,7 @@ func TestBasicContextResolver(t *testing.T) {
 		}
 
 		// Resolve with certain conditional one time
-		concrete, err := ResolveConcreteWithContext[*ResolvableType, *ConcreteType, *MockCtx](
+		concrete, err := ResolveConcreteWithContext[ResolvableType, ConcreteType, MockCtx](
 			ctx, resolverName, resolvableType,
 		)
 		if err != nil {
@@ -197,7 +197,7 @@ func TestBasicContextResolver(t *testing.T) {
 
 		// Change context conditional and re-check to see conditional was executed
 		ctx = &MockCtx{Number: 2}
-		concrete, err = ResolveConcreteWithContext[*ResolvableType, *ConcreteType, *MockCtx](
+		concrete, err = ResolveConcreteWithContext[ResolvableType, ConcreteType, MockCtx](
 			ctx, resolverName, resolvableType,
 		)
 		if err != nil {
@@ -211,7 +211,7 @@ func TestBasicContextResolver(t *testing.T) {
 	t.Run("Resolve Context with nil context", func(t *testing.T) {
 		// Trying to resolve with wrong context type or wrong types
 		resolvable := NewResolvableType()
-		_, err := ResolveConcreteWithContext[*ResolvableType, *ConcreteType, *MockCtx](
+		_, err := ResolveConcreteWithContext[ResolvableType, ConcreteType, MockCtx](
 			nil, resolverName, resolvable,
 		)
 		if err == nil {
@@ -222,7 +222,7 @@ func TestBasicContextResolver(t *testing.T) {
 	t.Run("Resolve Context with nil resolvable", func(t *testing.T) {
 		// Trying to resolve with wrong context type or wrong types
 		ctx := &MockCtx{Number: 1}
-		_, err := ResolveConcreteWithContext[*ResolvableType, *ConcreteType, *MockCtx](
+		_, err := ResolveConcreteWithContext[ResolvableType, ConcreteType, MockCtx](
 			ctx, resolverName, nil,
 		)
 		if err == nil {
@@ -234,11 +234,23 @@ func TestBasicContextResolver(t *testing.T) {
 		// Trying to resolve with wrong context type or wrong types
 		ctx := &MockCtx{Number: 1}
 		resolvable := NewResolvableType()
-		_, err := ResolveConcreteWithContext[*ResolvableType, *ConcreteType, *MockCtx](
+		_, err := ResolveConcreteWithContext[ResolvableType, ConcreteType, MockCtx](
 			ctx, "", resolvable,
 		)
 		if err == nil {
 			t.Error("Expected a failure in resolution due to empty resolver name context")
+		}
+	})
+
+	t.Run("Resolve Context with resolver name that is mismatched to types", func(t *testing.T) {
+		type a struct{}
+		ctx := &MockCtx{Number: 1}
+		resolvable := NewResolvableType()
+		_, err := ResolveConcreteWithContext[ResolvableType, a, MockCtx](
+			ctx, "", resolvable,
+		)
+		if err == nil {
+			t.Error("Expected a failure in resolution due to a mismatch between provided types and the resolver name")
 		}
 	})
 }
