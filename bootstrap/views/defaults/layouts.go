@@ -11,22 +11,22 @@ import (
 )
 
 func layoutViews() {
-	bootstrap.RegisterNamedView[layout2.GridConcrete](
+	bootstrap.RegisterNamedView[*layout2.GridConcrete](
 		views.Grid, func(u *layout2.GridConcrete) (templ.Component, error) {
 			return viewLayout.NewGrid(u).Component(), nil
 		},
 	)
-	bootstrap.RegisterNamedView[layout2.CardConcrete](
+	bootstrap.RegisterNamedView[*layout2.CardConcrete](
 		views.Card, func(u *layout2.CardConcrete) (templ.Component, error) {
 			return viewLayout.NewCard(u).Component(), nil
 		},
 	)
-	bootstrap.RegisterNamedView[tabs.TabContainerConcrete](
+	bootstrap.RegisterNamedView[*tabs.TabContainerConcrete](
 		views.TabContainer, func(u *tabs.TabContainerConcrete) (templ.Component, error) {
 			return viewLayout.NewTabContainer(u).Component(), nil
 		},
 	)
-	bootstrap.RegisterNamedView[tabs.TabConcrete](
+	bootstrap.RegisterNamedView[*tabs.TabConcrete](
 		views.Tab, func(u *tabs.TabConcrete) (templ.Component, error) {
 			return viewLayout.NewTab(u).Component(), nil
 		},

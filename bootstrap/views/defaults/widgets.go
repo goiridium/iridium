@@ -11,12 +11,12 @@ import (
 )
 
 func widgetViews() {
-	bootstrap.RegisterNamedView[stats.StatsWidgetConcrete](
+	bootstrap.RegisterNamedView[*stats.StatsWidgetConcrete](
 		views.StatWidget, func(u *stats.StatsWidgetConcrete) (templ.Component, error) {
 			return viewWidgets.NewStatWidgets(u).Component(), nil
 		},
 	)
-	bootstrap.RegisterNamedView[chart.ChartWidgetConcrete](
+	bootstrap.RegisterNamedView[*chart.ChartWidgetConcrete](
 		views.ChartWidget, func(u *chart.ChartWidgetConcrete) (templ.Component, error) {
 			return viewWidgets.NewChart(u).Component(), nil
 		},
