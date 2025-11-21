@@ -10,7 +10,7 @@ import (
 )
 
 func fieldsetViews() {
-	bootstrap.RegisterNamedView[fieldsetCore.TextConcrete](
+	bootstrap.RegisterNamedView[*fieldsetCore.TextConcrete](
 		views.TextFieldSet,
 		func(u *fieldsetCore.TextConcrete) (templ.Component, error) {
 			return fieldsetView.NewText(u).Component(), nil

@@ -12,7 +12,7 @@ import (
 )
 
 func pageViews() {
-	bootstrap.RegisterNamedView[new2.BasePageInstance](
+	bootstrap.RegisterNamedView[*new2.BasePageInstance](
 		views.BasePage, func(u *new2.BasePageInstance) (templ.Component, error) {
 			if u.Content == nil {
 				return templ.NopComponent, nil
@@ -21,18 +21,18 @@ func pageViews() {
 		},
 	)
 
-	bootstrap.RegisterNamedView[panel.PanelPageInstance](
+	bootstrap.RegisterNamedView[*panel.PanelPageInstance](
 		views.PanelPage, func(u *panel.PanelPageInstance) (templ.Component, error) {
 			return new3.NewPanelPage(u).Component(), nil
 		},
 	)
 
-	bootstrap.RegisterNamedView[form.FormConcrete](
+	bootstrap.RegisterNamedView[*form.FormConcrete](
 		views.PageLogin, func(u *form.FormConcrete) (templ.Component, error) {
 			return example.NewLogin(u).Component(), nil
 		},
 	)
-	bootstrap.RegisterNamedView[form.FormConcrete](
+	bootstrap.RegisterNamedView[*form.FormConcrete](
 		views.PageLoginForm, func(u *form.FormConcrete) (templ.Component, error) {
 			return example.NewLogin(u).Form(), nil
 		},
