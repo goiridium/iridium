@@ -7,8 +7,10 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"sync"
 	"testing"
 
+	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/_app/models"
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/core/util"
@@ -85,7 +87,7 @@ type ConcreteType struct {
 // --- Tests ---
 
 func TestStaticViews(t *testing.T) {
-	ensureInitialized()
+	beforeEach()
 
 	t.Run("Register and Resolve", func(t *testing.T) {
 		expectedText := "Static Content"
@@ -112,7 +114,86 @@ func TestStaticViews(t *testing.T) {
 	})
 }
 
+func TestTypedViews(t *testing.T) {
+	ensureInitialized()
+
+	// Register the first view for a concrete type
+	cardView := "user-card"
+	RegisterNamedView(cardView, func(vm *ConcreteType) (templ.Component, error) {
+		return MockTemplComponent{Text: "Card: " + vm.Name}, nil
+	})
+
+	// Register the second view for a concrete type
+	textView := "user-text"
+	RegisterNamedView(textView, func(vm *ConcreteType) (templ.Component, error) {
+		return MockTemplComponent{Text: "Text: " + vm.Name}, nil
+	})
+
+	t.Run("ResolveTypedView Direct", func(t *testing.T) {
+		payload := &ConcreteType{Name: "Alice"}
+
+		// Test direct resolution (generic payload)
+		comp, err := ResolveTypedView(cardView, payload)
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+
+		buf := new(bytes.Buffer)
+		comp.Render(context.Background(), buf)
+		if buf.String() != "Card: Alice" {
+			t.Errorf("got %q", buf.String())
+		}
+	})
+
+	t.Run("ResolveTypedView View for secondary registered view", func(t *testing.T) {
+		payload := &ConcreteType{Name: "Alice"}
+
+		// Test direct resolution (generic payload)
+		comp, err := ResolveTypedView(textView, payload)
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+
+		buf := new(bytes.Buffer)
+		comp.Render(context.Background(), buf)
+		if buf.String() != "Text: Alice" {
+			t.Errorf("got %q", buf.String())
+		}
+	})
+
+	t.Run("Attempt resolution for a type that is not registered to a view", func(t *testing.T) {
+		type test struct{}
+		_, err := ResolveTypedView(cardView, &test{})
+		if err == nil {
+			t.Fatalf("Expected error when trying to resolve a concrete to a view that has no registered view")
+		}
+	})
+
+	// Run at end
+	t.Run("Override view", func(t *testing.T) {
+		// override
+		RegisterNamedView(cardView, func(vm *ConcreteType) (templ.Component, error) {
+			return MockTemplComponent{Text: "Overridden Card: " + vm.Name}, nil
+		})
+
+		// execute
+		payload := &ConcreteType{Name: "Alice"}
+		comp, err := ResolveTypedView(cardView, payload)
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+
+		buf := new(bytes.Buffer)
+		comp.Render(context.Background(), buf)
+		if buf.String() != "Overridden Card: Alice" {
+			t.Errorf("got %q", buf.String())
+		}
+	})
+}
+
 func TestRegisteringContextResolver(t *testing.T) {
+	beforeEach()
+
 	t.Run("Register a basic resolver", func(t *testing.T) {
 		resolverName := "test_resolver"
 		RegisterContextResolver[ResolvableType, ConcreteType, MockCtx](resolverName, func(ctx *MockCtx, i *ResolvableType) (*ConcreteType, error) {
@@ -144,8 +225,8 @@ func TestRegisteringContextResolver(t *testing.T) {
 	})
 }
 
-func TestBasicContextResolver(t *testing.T) {
-	ensureInitialized()
+func TestResolveConcreteWithContext(t *testing.T) {
+	beforeEach()
 
 	// Register a context resolver that will resolve resolvable -> concrete
 	resolverName := "test_resolver"
@@ -256,32 +337,7 @@ func TestBasicContextResolver(t *testing.T) {
 }
 
 //
-//func TestTypedViews(t *testing.T) {
-//	ensureInitialized()
-//
-//	// Register view for UserViewModel
-//	viewName := "user-card"
-//	RegisterNamedView(viewName, func(vm UserViewModel) (templ.Component, error) {
-//		return MockTemplComponent{Text: "Card: " + vm.DisplayName}, nil
-//	})
-//
-//	t.Run("ResolveTypedView Direct", func(t *testing.T) {
-//		payload := UserViewModel{DisplayName: "Alice"}
-//
-//		// Test direct resolution (generic payload)
-//		comp, err := ResolveTypedView(viewName, payload)
-//		if err != nil {
-//			t.Fatalf("unexpected error: %v", err)
-//		}
-//
-//		buf := new(bytes.Buffer)
-//		comp.Render(context.Background(), buf)
-//		if buf.String() != "Card: Alice" {
-//			t.Errorf("got %q", buf.String())
-//		}
-//	})
-//}
-//
+
 //func TestFullPipelineWithRequest(t *testing.T) {
 //	ensureInitialized()
 //
@@ -383,3 +439,8 @@ func TestBasicContextResolver(t *testing.T) {
 //		t.Errorf("Expected 200 OK, got %d", w.Code)
 //	}
 //}
+
+func beforeEach() {
+	initOnce = sync.Once{}
+	ensureInitialized()
+}
