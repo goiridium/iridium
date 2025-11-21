@@ -248,6 +248,41 @@ func RegisterContextFactory[T any, C context.CustomContext](name string, factory
 	logger.Debug("registered context factory %s (type=%s, ctx=%s)", name, tType, cType)
 }
 
+func ResolveContextFromRequest[T any, C context.CustomContext](resolverName string, w http.ResponseWriter, r *http.Request, v *T) (*C, error) {
+	if r == nil {
+		return nil, errors.New("can not resolve context with a nil request")
+	}
+	if v == nil {
+		return nil, errors.New("can not resolve context with a nil resolvable")
+	}
+	if resolverName == "" {
+		return nil, errors.New("can not resolve context with a empty resolver name")
+	}
+
+	tType := reflect.TypeFor[T]()
+	cType := reflect.TypeFor[C]()
+	key := resolverWithCtxKey{typ: tType, ctxTyp: cType, name: resolverName}
+	factories := namedReg.ctxFactories.Load()
+	factory, okF := factories[key]
+	if !okF {
+		msg := fmt.Sprintf("no context factory registered for type=%s, ctx=%s, name=%q", tType, cType, resolverName)
+		logger.Assert(msg)
+		return nil, errors.New(msg)
+	}
+	build, ok := factory.(func(http.ResponseWriter, *http.Request, *T) (*C, error))
+	if !ok {
+		return nil, fmt.Errorf("context factory signature mismatch for type=%s", tType)
+	}
+	ctx, err := build(w, r, v)
+	if err != nil {
+		return nil, err
+	}
+	if ctx == nil {
+		return nil, errors.New("context factory returned nil context")
+	}
+	return ctx, nil
+}
+
 // ---------- Resolution: Resolvable (Pointer Arg) -> Concrete Key -> Pointer Sig ----------
 
 // ResolveConcreteWithContext takes *T and *C, looks up using Concrete types, calls func(*C, *T)
@@ -279,62 +314,27 @@ func ResolveConcreteWithContext[T any, M any, C context.CustomContext](ctx *C, r
 	if !ok {
 		return nil, fmt.Errorf("resolver signature mismatch for type=%s, ctx=%s", tType, cType)
 	}
-	return typed(ctx, v)
+	concrete, err := typed(ctx, v)
+	if err != nil {
+		return nil, err
+	}
+	if concrete == nil {
+		return nil, errors.New("resolver returned a nil concrete")
+	}
+	return concrete, err
 }
 
 func ResolveConcreteWithRequest[T any, M any, C context.CustomContext](w http.ResponseWriter, r *http.Request, resolverName string, v *T) (*M, error) {
 	ensureInitialized()
-
-	if r == nil {
-		return nil, errors.New("you attempted to resolve a resolvable variant with a nil http.Request")
-	}
-	if resolverName == "" {
-		return nil, errors.New("you attempted to resolve a resolvable with a blank resolverName")
-	}
-	if v == nil {
-		return nil, errors.New("you provided a nil resolvable type to your resolver")
-	}
-
-	tType := reflect.TypeFor[T]()
-	cType := reflect.TypeFor[C]()
-
-	key := resolverWithCtxKey{typ: tType, ctxTyp: cType, name: resolverName}
-
-	factories := namedReg.ctxFactories.Load()
-	resolvers := namedReg.ctxResolvers.Load()
-
-	factory, okF := factories[key]
-	resolverFn, okR := resolvers[key]
-
-	if !okR {
-		msg := fmt.Sprintf("no resolver registered for type=%s, ctx=%s, name=%q", tType, cType, resolverName)
-		logger.Assert(msg)
-		return nil, errors.New(msg)
-	}
-	if !okF {
-		msg := fmt.Sprintf("no context factory registered for type=%s, ctx=%s, name=%q", tType, cType, resolverName)
-		logger.Assert(msg)
-		return nil, errors.New(msg)
-	}
-
-	// Build Context (Expects pointers)
-	build, ok := factory.(func(http.ResponseWriter, *http.Request, *T) (*C, error))
-	if !ok {
-		return nil, fmt.Errorf("context factory signature mismatch for type=%s", tType)
-	}
-	ctx, err := build(w, r, v)
+	ctx, err := ResolveContextFromRequest[T, C](resolverName, w, r, v)
 	if err != nil {
-		msg := fmt.Sprintf("context factory failed: %s", err.Error())
-		logger.Error(msg)
-		return nil, errors.New(msg)
+		return nil, err
 	}
-
-	// Resolve (Expects pointers)
-	typed, ok := resolverFn.(func(ctx *C, v *T) (*M, error))
-	if !ok {
-		return nil, fmt.Errorf("resolver signature mismatch for type=%s", tType)
+	concrete, err := ResolveConcreteWithContext[T, M, C](ctx, resolverName, v)
+	if err != nil {
+		return nil, err
 	}
-	return typed(ctx, v)
+	return concrete, nil
 }
 
 // ---------- Resolution: Concrete -> View ----------

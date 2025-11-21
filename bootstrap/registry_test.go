@@ -3,6 +3,7 @@ package bootstrap
 import (
 	"bytes"
 	"context"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -71,17 +72,26 @@ func (m *MockMux) HandleFunc(pattern string, handler func(http.ResponseWriter, *
 // --- Domain Types for Testing ---
 
 type ResolvableType struct {
-	Name util.Resolvable[*MockCtx, string]
+	Name         util.Resolvable[*MockCtx, string]
+	StaticNumber int
 }
 
 func NewResolvableType() *ResolvableType {
 	return &ResolvableType{
-		Name: util.Resolvable[*MockCtx, string]{IsStatic: true, StaticValue: "my-name"},
+		Name:         util.Resolvable[*MockCtx, string]{IsStatic: true, StaticValue: "my-name"},
+		StaticNumber: 1,
 	}
 }
 
 type ConcreteType struct {
 	Name string
+}
+
+// -- Helpers
+func EmptyRequestAndWriter() (*http.Request, http.ResponseWriter) {
+	r := httptest.NewRequest("GET", "/", nil)
+	w := httptest.NewRecorder()
+	return r, w
 }
 
 // --- Tests ---
@@ -328,11 +338,119 @@ func TestResolveConcreteWithContext(t *testing.T) {
 		ctx := &MockCtx{Number: 1}
 		resolvable := NewResolvableType()
 		_, err := ResolveConcreteWithContext[ResolvableType, a, MockCtx](
-			ctx, "", resolvable,
+			ctx, resolverName, resolvable,
 		)
 		if err == nil {
 			t.Error("Expected a failure in resolution due to a mismatch between provided types and the resolver name")
 		}
+	})
+
+	t.Run("Error is propagated if resolver function returns an error", func(t *testing.T) {
+		RegisterContextResolver[ResolvableType, ConcreteType, MockCtx]("error-resolver", func(ctx *MockCtx, i *ResolvableType) (*ConcreteType, error) {
+			return nil, errors.New("test error")
+		})
+		ctx := &MockCtx{Number: 1}
+		_, err := ResolveConcreteWithContext[ResolvableType, ConcreteType, MockCtx](
+			ctx, "error-resolver", &ResolvableType{},
+		)
+		if err.Error() != "test error" {
+			t.Error("Expected test error, got ", err.Error())
+		}
+	})
+
+	t.Run("Error if resolver returns a nil concrete but no error", func(t *testing.T) {
+		RegisterContextResolver[ResolvableType, ConcreteType, MockCtx]("nil-resolver", func(ctx *MockCtx, i *ResolvableType) (*ConcreteType, error) {
+			return nil, nil
+		})
+		ctx := &MockCtx{Number: 1}
+		_, err := ResolveConcreteWithContext[ResolvableType, ConcreteType, MockCtx](
+			ctx, "nil-resolver", &ResolvableType{},
+		)
+		if err == nil {
+			t.Error("Expected test error due to nil concrete type!")
+		}
+	})
+}
+
+func TestRegisterContextFactory(t *testing.T) {
+	beforeEach()
+
+	ctxFactoryName := "factory_name"
+	r, w := EmptyRequestAndWriter()
+	t.Run("Basic context factory registry", func(t *testing.T) {
+		RegisterContextFactory[ResolvableType, MockCtx](
+			ctxFactoryName, func(w http.ResponseWriter, r *http.Request, v *ResolvableType) (*MockCtx, error) {
+				return &MockCtx{Number: v.StaticNumber}, nil
+			},
+		)
+
+		// Check context factory is stored
+		tType := reflect.TypeFor[ResolvableType]()
+		cType := reflect.TypeFor[MockCtx]()
+		key := resolverWithCtxKey{typ: tType, ctxTyp: cType, name: ctxFactoryName}
+		if _, found := namedReg.ctxFactories.LoadByKey(key); !found {
+			t.Error("Expected a registered context factory to be loaded.")
+		}
+
+		ctx, err := ResolveContextFromRequest[ResolvableType, MockCtx](
+			ctxFactoryName, w, r, &ResolvableType{StaticNumber: 1},
+		)
+		if err != nil {
+			t.Error("Expected a successful resolution, got an error instead")
+		}
+		if ctx.Number != 1 {
+			t.Error("Expected ctx number 1, got ", ctx.Number)
+		}
+	})
+
+	t.Run("Resolve context with nils", func(t *testing.T) {
+		RegisterContextFactory[ResolvableType, MockCtx](
+			ctxFactoryName, func(w http.ResponseWriter, r *http.Request, v *ResolvableType) (*MockCtx, error) {
+				return &MockCtx{Number: v.StaticNumber}, nil
+			},
+		)
+		// Resolvable
+		_, err := ResolveContextFromRequest[ResolvableType, MockCtx](
+			ctxFactoryName, w, r, nil,
+		)
+		if err == nil {
+			t.Error("Expected a failure in resolution due to nil resolvable")
+		}
+		// Request
+		_, err = ResolveContextFromRequest[ResolvableType, MockCtx](
+			ctxFactoryName, w, nil, &ResolvableType{StaticNumber: 1},
+		)
+		if err == nil {
+			t.Error("Expected a failure in resolution due to nil request object")
+		}
+		// Empty factory name
+		_, err = ResolveContextFromRequest[ResolvableType, MockCtx](
+			"", w, r, &ResolvableType{StaticNumber: 1},
+		)
+		if err == nil {
+			t.Error("Expected a failure in resolution due to empty factory name")
+		}
+	})
+
+	t.Run("Error inside of context factory is propagated", func(t *testing.T) {
+		RegisterContextFactory[ResolvableType, MockCtx](
+			ctxFactoryName, func(w http.ResponseWriter, r *http.Request, v *ResolvableType) (*MockCtx, error) {
+				return nil, errors.New("test error")
+			},
+		)
+		_, err := ResolveContextFromRequest[ResolvableType, MockCtx](
+			ctxFactoryName, w, r, &ResolvableType{},
+		)
+		if err.Error() != "test error" {
+			t.Error("Expected a propagated error when context resolver failed")
+		}
+	})
+}
+
+func TestResolveConcreteWithRequest(t *testing.T) {
+
+	t.Run("Baseic Resolver with Request test", func(t *testing.T) {
+
 	})
 }
 
