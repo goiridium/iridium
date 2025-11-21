@@ -88,37 +88,37 @@ window.filePondUpload = function() {
                 }));
             }
 
-            // Server configuration - adjust these URLs to match your backend
-            // options.server = {
-            //     process: {
-            //         url: '/admin/appointments/create/form/action',
-            //         method: 'POST',
-            //         // This hook lets us add the parent form data
-            //         ondata: (formData) => {
-            //             // Use the reference captured in init()
-            //             if (parentForm) {
-            //                 // Get fresh data from the form at the moment of upload
-            //                 const currentFormData = new FormData(parentForm);
-            //
-            //                 // Append parent data to FilePond's formData
-            //                 for (const [key, value] of currentFormData.entries()) {
-            //                     // Avoid duplicating the file input itself or internal FilePond fields
-            //                     if (key !== config.name && key !== 'filepond') {
-            //                         formData.append(key, value);
-            //                     }
-            //                 }
-            //             } else {
-            //                 console.warn('FilePond: Could not find parent form to attach data.');
-            //             }
-            //
-            //             return formData;
-            //         }
-            //     },
-            //     // revert: '/admin/appointments/create/form/action',
-            //     // restore: '/admin/appointments/create/form/action',
-            //     // load: '/admin/appointments/create/form/action',
-            //     // fetch: '/admin/appointments/create/form/action'
-            // };
+            //Server configuration - adjust these URLs to match your backend
+            options.server = {
+                process: {
+                    url: '/admin/appointments/create/form/action',
+                    method: 'POST',
+                    // This hook lets us add the parent form data
+                    ondata: (formData) => {
+                        // Use the reference captured in init()
+                        if (parentForm) {
+                            // Get fresh data from the form at the moment of upload
+                            const currentFormData = new FormData(parentForm);
+
+                            // Append parent data to FilePond's formData
+                            for (const [key, value] of currentFormData.entries()) {
+                                // Avoid duplicating the file input itself or internal FilePond fields
+                                if (key !== config.name && key !== 'filepond') {
+                                    formData.append(key, value);
+                                }
+                            }
+                        } else {
+                            console.warn('FilePond: Could not find parent form to attach data.');
+                        }
+
+                        return formData;
+                    }
+                },
+                // revert: '/admin/appointments/create/form/action',
+                // restore: '/admin/appointments/create/form/action',
+                // load: '/admin/appointments/create/form/action',
+                // fetch: '/admin/appointments/create/form/action'
+            };
 
 
             // Labels
@@ -135,7 +135,7 @@ window.filePondUpload = function() {
             options.labelTapToUndo = 'tap to undo';
 
 
-            options.storeAsFile=true;
+            // options.storeAsFile=true;
 
             options.credits = [];
 

@@ -2,6 +2,7 @@ package form
 
 import (
 	"errors"
+	"fmt"
 	"net/url"
 
 	"github.com/iridiumgo/iridium/core/context"
@@ -206,6 +207,22 @@ func (flm *FormLifecycleManager[T]) RunValidationLifecycle() (field.FormResoluti
 	}
 
 	return results, err
+}
+
+// ResolveTarget allows the form to resolve a single targeted field. This is useful for working with targeted parts of your form
+// where the form does not require a full resolution. For example, resolving your file_upload resolvable component
+// to handle file uploads.
+func (flm *FormLifecycleManager[T]) ResolveTarget(name string) (field.IFormField, error) {
+	targetedFieldNode, ok := flm.FlatForm[name]
+	if !ok {
+		return nil, errors.New(fmt.Sprintf("Unable to resolved targeted field %s apart of the current form", name))
+	}
+	fctx := flm.CreateFieldLevelContext(targetedFieldNode)
+	resolved, failedValidation := targetedFieldNode.Resolve(fctx)
+	if failedValidation {
+		return nil, errors.New(fmt.Sprintf("The targeted field %s failed its validation checks", name))
+	}
+	return resolved, nil
 }
 
 func (flm *FormLifecycleManager[T]) RunActionLifecycle() (field.FormResolutionResult, error) {
