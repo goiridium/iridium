@@ -15,10 +15,4 @@ func formViews() {
 			return concreteForm.Component(), nil
 		},
 	)
-
-	//bootstrap.RegisterNamedView(
-	//	views.FormViewExternal, func(v form.FormConcrete) (templ.Component, error) {
-	//		return example.NewLogin(v).Component(), nil
-	//	},
-	//)
 }

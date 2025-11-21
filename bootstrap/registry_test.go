@@ -226,7 +226,7 @@ func TestTypedViews(t *testing.T) {
 			}
 		}()
 
-		RegisterNamedView[ConcreteType]("static-dashboard", nil)
+		RegisterNamedView[*ConcreteType]("static-dashboard", nil)
 	})
 
 	t.Run("Error on empty view name", func(t *testing.T) {
@@ -235,13 +235,13 @@ func TestTypedViews(t *testing.T) {
 				t.Errorf("expected panic, got none")
 			}
 		}()
-		RegisterNamedView[ConcreteType]("", func(u *ConcreteType) (templ.Component, error) {
+		RegisterNamedView[*ConcreteType]("", func(u *ConcreteType) (templ.Component, error) {
 			return MockTemplComponent{Text: ""}, nil
 		})
 	})
 
 	t.Run("Error when view returns nil templ component and nil error", func(t *testing.T) {
-		RegisterNamedView[ConcreteType](cardView, func(u *ConcreteType) (templ.Component, error) {
+		RegisterNamedView[*ConcreteType](cardView, func(u *ConcreteType) (templ.Component, error) {
 			return nil, nil
 		})
 		payload := &ConcreteType{Name: "Alice"}
@@ -251,7 +251,7 @@ func TestTypedViews(t *testing.T) {
 		}
 	})
 	t.Run("Error when view returns error", func(t *testing.T) {
-		RegisterNamedView[ConcreteType](cardView, func(u *ConcreteType) (templ.Component, error) {
+		RegisterNamedView[*ConcreteType](cardView, func(u *ConcreteType) (templ.Component, error) {
 			return nil, errors.New("test error")
 		})
 		payload := &ConcreteType{Name: "Alice"}
@@ -261,29 +261,39 @@ func TestTypedViews(t *testing.T) {
 		}
 	})
 	t.Run("Error when view is provided a nil concrete type", func(t *testing.T) {
-		RegisterNamedView[ConcreteType](cardView, func(u *ConcreteType) (templ.Component, error) {
+		RegisterNamedView[*ConcreteType](cardView, func(u *ConcreteType) (templ.Component, error) {
 			return nil, errors.New("test error")
 		})
-		_, err := ResolveViewFromConcrete[ConcreteType](cardView, nil)
+		_, err := ResolveViewFromConcrete[*ConcreteType](cardView, nil)
 		if err == nil {
 			t.Error("expected error, got none. you can not provide a nil concrete to a view resolver")
 		}
 	})
 
+	t.Run("Test interface -> view resolution", func(t *testing.T) {
+		RegisterNamedView[InterfaceA]("interface-a-view", func(u InterfaceA) (templ.Component, error) {
+			return &MockTemplComponent{}, nil
+		})
+		_, err := ResolveViewFromConcrete[InterfaceA]("interface-a-view", &StructA{})
+		if err != nil {
+			t.Error("Expected interface to resolve to a specific view")
+		}
+	})
+
 }
 
-func TestRegisteringContextResolver(t *testing.T) {
+func TestRegisterContextResolver(t *testing.T) {
 	beforeEach()
 
 	t.Run("Register a basic resolver", func(t *testing.T) {
 		resolverName := "test_resolver"
-		RegisterContextResolver[ResolvableType, ConcreteType, *MockCtx](resolverName, func(ctx *MockCtx, i *ResolvableType) (*ConcreteType, error) {
+		RegisterContextResolver[*ResolvableType, *ConcreteType, *MockCtx](resolverName, func(ctx *MockCtx, i *ResolvableType) (*ConcreteType, error) {
 			concreteForm := &ConcreteType{
 				Name: i.Name.Get(ctx),
 			}
 			return concreteForm, nil
 		})
-		fn, ok := namedReg.ctxResolvers.LoadByKey(resolverWithCtxKey{typ: reflect.TypeFor[ResolvableType](), ctxTyp: reflect.TypeFor[*MockCtx](), name: resolverName})
+		fn, ok := namedReg.ctxResolvers.LoadByKey(resolverWithCtxKey{typ: reflect.TypeFor[*ResolvableType](), ctxTyp: reflect.TypeFor[*MockCtx](), name: resolverName})
 		if !ok {
 			t.Error("Expected resolver to be registered. Could not find it after registration")
 		}
@@ -291,17 +301,30 @@ func TestRegisteringContextResolver(t *testing.T) {
 			t.Error("Expected registered resolver to contain a non-nil method")
 		}
 	})
-	t.Run("Registry is stored as concrete not pointer types", func(t *testing.T) {
+	t.Run("Registry is stored as pointers not concrete", func(t *testing.T) {
 		resolverName := "test_resolver"
-		RegisterContextResolver[ResolvableType, ConcreteType, *MockCtx](resolverName, func(ctx *MockCtx, i *ResolvableType) (*ConcreteType, error) {
+		RegisterContextResolver[*ResolvableType, *ConcreteType, *MockCtx](resolverName, func(ctx *MockCtx, i *ResolvableType) (*ConcreteType, error) {
 			concreteForm := &ConcreteType{
 				Name: i.Name.Get(ctx),
 			}
 			return concreteForm, nil
 		})
-		_, ok := namedReg.ctxResolvers.LoadByKey(resolverWithCtxKey{typ: reflect.TypeFor[*ResolvableType](), ctxTyp: reflect.TypeFor[*MockCtx](), name: resolverName})
+		_, ok := namedReg.ctxResolvers.LoadByKey(resolverWithCtxKey{typ: reflect.TypeFor[ResolvableType](), ctxTyp: reflect.TypeFor[*MockCtx](), name: resolverName})
 		if ok {
 			t.Error("The registry has loaded the resolvable type as a pointer to a struct not a concrete type. Not okay.")
+		}
+	})
+
+	t.Run("Can store interfaces for your chosen types", func(t *testing.T) {
+		resolverName := "interface_resolvers"
+		type A interface{}
+		type B interface{}
+		RegisterContextResolver[A, B, *MockCtx](resolverName, func(ctx *MockCtx, i A) (B, error) {
+			return nil, nil
+		})
+		_, ok := namedReg.ctxResolvers.LoadByKey(resolverWithCtxKey{typ: reflect.TypeFor[A](), ctxTyp: reflect.TypeFor[*MockCtx](), name: resolverName})
+		if !ok {
+			t.Error("The registry was not able t register a context resolver with interface binds")
 		}
 	})
 }
@@ -311,7 +334,7 @@ func TestResolveConcreteWithContext(t *testing.T) {
 
 	// Register a context resolver that will resolve resolvable -> concrete
 	resolverName := "test_resolver"
-	RegisterContextResolver[ResolvableType, ConcreteType, *MockCtx](resolverName, func(ctx *MockCtx, i *ResolvableType) (*ConcreteType, error) {
+	RegisterContextResolver[*ResolvableType, *ConcreteType, *MockCtx](resolverName, func(ctx *MockCtx, i *ResolvableType) (*ConcreteType, error) {
 		concreteForm := &ConcreteType{
 			Name: i.Name.Get(ctx),
 		}
@@ -323,7 +346,7 @@ func TestResolveConcreteWithContext(t *testing.T) {
 		resolvableType := &ResolvableType{
 			Name: util.Resolvable[*MockCtx, string]{IsStatic: true, StaticValue: "my-name"},
 		}
-		concrete, err := ResolveConcreteWithContext[ResolvableType, ConcreteType, *MockCtx](
+		concrete, err := ResolveConcreteWithContext[*ResolvableType, *ConcreteType, *MockCtx](
 			ctx, resolverName, resolvableType,
 		)
 		if err != nil {
@@ -347,7 +370,7 @@ func TestResolveConcreteWithContext(t *testing.T) {
 		}
 
 		// Resolve with certain conditional one time
-		concrete, err := ResolveConcreteWithContext[ResolvableType, ConcreteType, *MockCtx](
+		concrete, err := ResolveConcreteWithContext[*ResolvableType, *ConcreteType, *MockCtx](
 			ctx, resolverName, resolvableType,
 		)
 		if err != nil {
@@ -359,7 +382,7 @@ func TestResolveConcreteWithContext(t *testing.T) {
 
 		// Change context conditional and re-check to see conditional was executed
 		ctx = &MockCtx{Number: 2}
-		concrete, err = ResolveConcreteWithContext[ResolvableType, ConcreteType, *MockCtx](
+		concrete, err = ResolveConcreteWithContext[*ResolvableType, *ConcreteType, *MockCtx](
 			ctx, resolverName, resolvableType,
 		)
 		if err != nil {
@@ -373,7 +396,7 @@ func TestResolveConcreteWithContext(t *testing.T) {
 	t.Run("Resolve Context with nil context", func(t *testing.T) {
 		// Trying to resolve with wrong context type or wrong types
 		resolvable := NewResolvableType()
-		_, err := ResolveConcreteWithContext[ResolvableType, ConcreteType, *MockCtx](
+		_, err := ResolveConcreteWithContext[*ResolvableType, *ConcreteType, *MockCtx](
 			nil, resolverName, resolvable,
 		)
 		if err == nil {
@@ -384,7 +407,7 @@ func TestResolveConcreteWithContext(t *testing.T) {
 	t.Run("Resolve Context with nil resolvable", func(t *testing.T) {
 		// Trying to resolve with wrong context type or wrong types
 		ctx := &MockCtx{Number: 1}
-		_, err := ResolveConcreteWithContext[ResolvableType, ConcreteType, *MockCtx](
+		_, err := ResolveConcreteWithContext[*ResolvableType, *ConcreteType, *MockCtx](
 			ctx, resolverName, nil,
 		)
 		if err == nil {
@@ -396,7 +419,7 @@ func TestResolveConcreteWithContext(t *testing.T) {
 		// Trying to resolve with wrong context type or wrong types
 		ctx := &MockCtx{Number: 1}
 		resolvable := NewResolvableType()
-		_, err := ResolveConcreteWithContext[ResolvableType, ConcreteType, *MockCtx](
+		_, err := ResolveConcreteWithContext[*ResolvableType, *ConcreteType, *MockCtx](
 			ctx, "", resolvable,
 		)
 		if err == nil {
@@ -408,7 +431,7 @@ func TestResolveConcreteWithContext(t *testing.T) {
 		type a struct{}
 		ctx := &MockCtx{Number: 1}
 		resolvable := NewResolvableType()
-		_, err := ResolveConcreteWithContext[ResolvableType, a, *MockCtx](
+		_, err := ResolveConcreteWithContext[*ResolvableType, a, *MockCtx](
 			ctx, resolverName, resolvable,
 		)
 		if err == nil {
@@ -417,11 +440,11 @@ func TestResolveConcreteWithContext(t *testing.T) {
 	})
 
 	t.Run("Error is propagated if resolver function returns an error", func(t *testing.T) {
-		RegisterContextResolver[ResolvableType, ConcreteType, *MockCtx]("error-resolver", func(ctx *MockCtx, i *ResolvableType) (*ConcreteType, error) {
+		RegisterContextResolver[*ResolvableType, *ConcreteType, *MockCtx]("error-resolver", func(ctx *MockCtx, i *ResolvableType) (*ConcreteType, error) {
 			return nil, errors.New("test error")
 		})
 		ctx := &MockCtx{Number: 1}
-		_, err := ResolveConcreteWithContext[ResolvableType, ConcreteType, *MockCtx](
+		_, err := ResolveConcreteWithContext[*ResolvableType, *ConcreteType, *MockCtx](
 			ctx, "error-resolver", &ResolvableType{},
 		)
 		if err.Error() != "test error" {
@@ -430,15 +453,28 @@ func TestResolveConcreteWithContext(t *testing.T) {
 	})
 
 	t.Run("Error if resolver returns a nil concrete but no error", func(t *testing.T) {
-		RegisterContextResolver[ResolvableType, ConcreteType, *MockCtx]("nil-resolver", func(ctx *MockCtx, i *ResolvableType) (*ConcreteType, error) {
+		RegisterContextResolver[*ResolvableType, *ConcreteType, *MockCtx]("nil-resolver", func(ctx *MockCtx, i *ResolvableType) (*ConcreteType, error) {
 			return nil, nil
 		})
 		ctx := &MockCtx{Number: 1}
-		_, err := ResolveConcreteWithContext[ResolvableType, ConcreteType, *MockCtx](
+		_, err := ResolveConcreteWithContext[*ResolvableType, *ConcreteType, *MockCtx](
 			ctx, "nil-resolver", &ResolvableType{},
 		)
 		if err == nil {
 			t.Error("Expected test error due to nil concrete type!")
+		}
+	})
+
+	t.Run("Test resolving from an interface -> interface", func(t *testing.T) {
+		RegisterContextResolver[InterfaceA, InterfaceB, *MockCtx]("interface-resolver", func(ctx *MockCtx, i InterfaceA) (InterfaceB, error) {
+			return &StructB{}, nil
+		})
+		ctx := &MockCtx{Number: 1}
+		_, err := ResolveConcreteWithContext[InterfaceA, InterfaceB, *MockCtx](
+			ctx, "interface-resolver", &StructA{},
+		)
+		if err != nil {
+			t.Error("Expected successful resolution via interfaces, got an error instead")
 		}
 	})
 }
@@ -449,21 +485,21 @@ func TestRegisterContextFactory(t *testing.T) {
 	ctxFactoryName := "factory_name"
 	r, w := EmptyRequestAndWriter()
 	t.Run("Basic context factory registry", func(t *testing.T) {
-		RegisterContextFactory[ResolvableType, *MockCtx](
+		RegisterContextFactory[*ResolvableType, *MockCtx](
 			ctxFactoryName, func(w http.ResponseWriter, r *http.Request, v *ResolvableType) (*MockCtx, error) {
 				return &MockCtx{Number: v.StaticNumber}, nil
 			},
 		)
 
 		// Check context factory is stored
-		tType := reflect.TypeFor[ResolvableType]()
+		tType := reflect.TypeFor[*ResolvableType]()
 		cType := reflect.TypeFor[*MockCtx]()
 		key := resolverWithCtxKey{typ: tType, ctxTyp: cType, name: ctxFactoryName}
 		if _, found := namedReg.ctxFactories.LoadByKey(key); !found {
 			t.Error("Expected a registered context factory to be loaded.")
 		}
 
-		ctx, err := ResolveContextFromRequest[ResolvableType, *MockCtx](
+		ctx, err := ResolveContextFromRequest[*ResolvableType, *MockCtx](
 			ctxFactoryName, w, r, &ResolvableType{StaticNumber: 1},
 		)
 		if err != nil {
@@ -475,27 +511,27 @@ func TestRegisterContextFactory(t *testing.T) {
 	})
 
 	t.Run("Resolve context with nils", func(t *testing.T) {
-		RegisterContextFactory[ResolvableType, *MockCtx](
+		RegisterContextFactory[*ResolvableType, *MockCtx](
 			ctxFactoryName, func(w http.ResponseWriter, r *http.Request, v *ResolvableType) (*MockCtx, error) {
 				return &MockCtx{Number: v.StaticNumber}, nil
 			},
 		)
 		// Resolvable
-		_, err := ResolveContextFromRequest[ResolvableType, *MockCtx](
+		_, err := ResolveContextFromRequest[*ResolvableType, *MockCtx](
 			ctxFactoryName, w, r, nil,
 		)
 		if err == nil {
 			t.Error("Expected a failure in resolution due to nil resolvable")
 		}
 		// Request
-		_, err = ResolveContextFromRequest[ResolvableType, *MockCtx](
+		_, err = ResolveContextFromRequest[*ResolvableType, *MockCtx](
 			ctxFactoryName, w, nil, &ResolvableType{StaticNumber: 1},
 		)
 		if err == nil {
 			t.Error("Expected a failure in resolution due to nil request object")
 		}
 		// Empty factory name
-		_, err = ResolveContextFromRequest[ResolvableType, *MockCtx](
+		_, err = ResolveContextFromRequest[*ResolvableType, *MockCtx](
 			"", w, r, &ResolvableType{StaticNumber: 1},
 		)
 		if err == nil {
@@ -504,12 +540,12 @@ func TestRegisterContextFactory(t *testing.T) {
 	})
 
 	t.Run("Error inside of context factory is propagated", func(t *testing.T) {
-		RegisterContextFactory[ResolvableType, *MockCtx](
+		RegisterContextFactory[*ResolvableType, *MockCtx](
 			ctxFactoryName, func(w http.ResponseWriter, r *http.Request, v *ResolvableType) (*MockCtx, error) {
 				return nil, errors.New("test error")
 			},
 		)
-		_, err := ResolveContextFromRequest[ResolvableType, *MockCtx](
+		_, err := ResolveContextFromRequest[*ResolvableType, *MockCtx](
 			ctxFactoryName, w, r, &ResolvableType{},
 		)
 		if err.Error() != "test error" {
@@ -517,12 +553,12 @@ func TestRegisterContextFactory(t *testing.T) {
 		}
 	})
 	t.Run("Context factory returns nil context and nil error", func(t *testing.T) {
-		RegisterContextFactory[ResolvableType, *MockCtx](
+		RegisterContextFactory[*ResolvableType, *MockCtx](
 			ctxFactoryName, func(w http.ResponseWriter, r *http.Request, v *ResolvableType) (*MockCtx, error) {
 				return nil, nil
 			},
 		)
-		_, err := ResolveContextFromRequest[ResolvableType, *MockCtx](
+		_, err := ResolveContextFromRequest[*ResolvableType, *MockCtx](
 			ctxFactoryName, w, r, &ResolvableType{},
 		)
 		if err == nil {
@@ -537,18 +573,18 @@ func TestResolveConcreteWithRequest(t *testing.T) {
 	ctxFactoryName := "factory_name"
 	r, w := EmptyRequestAndWriter()
 	t.Run("Basic Resolver with Request test", func(t *testing.T) {
-		RegisterContextFactory[ResolvableType, *MockCtx](
+		RegisterContextFactory[*ResolvableType, *MockCtx](
 			ctxFactoryName, func(w http.ResponseWriter, r *http.Request, v *ResolvableType) (*MockCtx, error) {
 				return &MockCtx{}, nil
 			},
 		)
-		RegisterContextResolver[ResolvableType, ConcreteType, *MockCtx](
+		RegisterContextResolver[*ResolvableType, *ConcreteType, *MockCtx](
 			ctxFactoryName, func(ctx *MockCtx, v *ResolvableType) (*ConcreteType, error) {
 				return &ConcreteType{}, nil
 			},
 		)
 
-		component, err := ResolveConcreteWithRequest[ResolvableType, ConcreteType, *MockCtx](
+		component, err := ResolveConcreteWithRequest[*ResolvableType, *ConcreteType, *MockCtx](
 			w, r, ctxFactoryName, &ResolvableType{StaticNumber: 1},
 		)
 		if err != nil {
@@ -565,14 +601,14 @@ func TestResolveComponentFromResolvableWithContext(t *testing.T) {
 
 	resolverName := "resolver_name"
 	viewName := "view_name"
-	RegisterContextResolver[ResolvableType, ConcreteType, *MockCtx](
+	RegisterContextResolver[*ResolvableType, *ConcreteType, *MockCtx](
 		resolverName, func(ctx *MockCtx, v *ResolvableType) (*ConcreteType, error) {
 			return &ConcreteType{
 				Name: "test",
 			}, nil
 		},
 	)
-	RegisterNamedView[ConcreteType](
+	RegisterNamedView[*ConcreteType](
 		viewName, func(u *ConcreteType) (templ.Component, error) {
 			return MockTemplComponent{
 				Text: u.Name,
@@ -580,7 +616,7 @@ func TestResolveComponentFromResolvableWithContext(t *testing.T) {
 		},
 	)
 	t.Run("Basic resolver -> concrete -> view test", func(t *testing.T) {
-		viewComponent, err := ResolveComponentFromResolvableWithContext[ResolvableType, ConcreteType, *MockCtx](
+		viewComponent, err := ResolveComponentFromResolvableWithContext[*ResolvableType, *ConcreteType, *MockCtx](
 			&MockCtx{}, resolverName, viewName, &ResolvableType{},
 		)
 		if err != nil {
@@ -604,21 +640,21 @@ func TestResolveComponentFromResolvableWithRequest(t *testing.T) {
 	resolverName := "resolver_name"
 	viewName := "view_name"
 	r, w := EmptyRequestAndWriter()
-	RegisterContextFactory[ResolvableType, *MockCtx](
+	RegisterContextFactory[*ResolvableType, *MockCtx](
 		resolverName, func(w http.ResponseWriter, r *http.Request, v *ResolvableType) (*MockCtx, error) {
 			return &MockCtx{
 				Number: 10,
 			}, nil
 		},
 	)
-	RegisterContextResolver[ResolvableType, ConcreteType, *MockCtx](
+	RegisterContextResolver[*ResolvableType, *ConcreteType, *MockCtx](
 		resolverName, func(ctx *MockCtx, v *ResolvableType) (*ConcreteType, error) {
 			return &ConcreteType{
 				Name: fmt.Sprintf("%d", ctx.Number+v.StaticNumber),
 			}, nil
 		},
 	)
-	RegisterNamedView[ConcreteType](
+	RegisterNamedView[*ConcreteType](
 		viewName, func(u *ConcreteType) (templ.Component, error) {
 			return MockTemplComponent{
 				Text: u.Name,
@@ -626,7 +662,7 @@ func TestResolveComponentFromResolvableWithRequest(t *testing.T) {
 		},
 	)
 	t.Run("Basic resolver -> concrete -> view test", func(t *testing.T) {
-		viewComponent, err := ResolveComponentFromResolvableWithRequest[ResolvableType, ConcreteType, *MockCtx](
+		viewComponent, err := ResolveComponentFromResolvableWithRequest[*ResolvableType, *ConcreteType, *MockCtx](
 			w, r, resolverName, viewName, &ResolvableType{StaticNumber: 10},
 		)
 		if err != nil {

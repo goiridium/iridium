@@ -27,7 +27,6 @@ func pageViews() {
 		},
 	)
 
-	// Login Page
 	bootstrap.RegisterNamedView[form.FormConcrete](
 		views.PageLogin, func(u *form.FormConcrete) (templ.Component, error) {
 			return example.NewLogin(u).Component(), nil

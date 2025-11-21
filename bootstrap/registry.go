@@ -48,10 +48,10 @@ var (
 	initOnce sync.Once
 	namedReg struct {
 		resolvers          *collections.CowMap[resolverKey, any]
-		ctxResolvers       *collections.CowMap[resolverWithCtxKey, any] // func(ctx C, v *T) (*M, error)
-		views              *collections.CowMap[viewKey, any]            // func(u *U) (templ.Component, error)
-		ctxFactories       *collections.CowMap[resolverWithCtxKey, any] // func(w, r, v *T) (C, error)
-		actionCtxFactories *collections.CowMap[actionResolvers, any]    // func(w, r, v *T) (C, error)
+		ctxResolvers       *collections.CowMap[resolverWithCtxKey, any] // func(ctx C, v T) (M, error)
+		views              *collections.CowMap[viewKey, any]            // func(u U) (templ.Component, error)
+		ctxFactories       *collections.CowMap[resolverWithCtxKey, any] // func(w, r, v T) (C, error)
+		actionCtxFactories *collections.CowMap[actionResolvers, any]    // func(w, r, v T) (C, error)
 		actionMap          *collections.CowMap[string, http.HandlerFunc]
 	}
 	staticReg struct {
@@ -81,19 +81,28 @@ func GetActionMap() map[string]http.HandlerFunc {
 
 // ---------- Helpers ----------
 
-func enforcePointerType(t reflect.Type, contextMsg string) {
-	if t.Kind() != reflect.Ptr {
-		msg := fmt.Sprintf("Iridium Bootstrap Error: %s requires a POINTER type (e.g. *MyContext), not a value. Got: %s", contextMsg, t.Name())
+// enforcePtrOrInterface ensures t is a Pointer OR an Interface.
+func enforcePtrOrInterface(t reflect.Type, contextMsg string) {
+	kind := t.Kind()
+	if kind != reflect.Ptr && kind != reflect.Interface {
+		msg := fmt.Sprintf("Iridium Bootstrap Error: %s requires a POINTER (e.g. *User) or INTERFACE type. Got: %s (Kind: %s)", contextMsg, t.Name(), kind)
 		logger.Error(msg)
 		panic(msg)
 	}
 }
 
-func enforceConcreteType(t reflect.Type, contextMsg string) {
-	if t.Kind() == reflect.Ptr {
-		msg := fmt.Sprintf("Iridium Bootstrap Error: %s requires a CONCRETE type (e.g. User), not a pointer. Got: %s", contextMsg, t.Name())
-		logger.Error(msg)
-		panic(msg)
+// safeIsNil prevents panics when checking IsNil on invalid/non-nillable types
+func safeIsNil(i any) bool {
+	if i == nil {
+		return true
+	}
+	val := reflect.ValueOf(i)
+	kind := val.Kind()
+	switch kind {
+	case reflect.Ptr, reflect.Interface, reflect.Map, reflect.Slice, reflect.Chan, reflect.Func:
+		return val.IsNil()
+	default:
+		return false
 	}
 }
 
@@ -122,9 +131,10 @@ func ResolveStaticView(name string) (templ.Component, error) {
 	return view, nil
 }
 
-// ---------- Registration: Views (Concrete Key -> Pointer Sig) ----------
+// ---------- Registration: Views ----------
 
-func RegisterNamedView[U any](name string, fn func(u *U) (templ.Component, error)) {
+// RegisterNamedView: U should be *UserView (Pointer)
+func RegisterNamedView[U any](name string, fn func(u U) (templ.Component, error)) {
 	ensureInitialized()
 
 	if name == "" {
@@ -135,7 +145,7 @@ func RegisterNamedView[U any](name string, fn func(u *U) (templ.Component, error
 	}
 
 	uType := reflect.TypeFor[U]()
-	enforceConcreteType(uType, "RegisterNamedView (Model U)")
+	enforcePtrOrInterface(uType, "RegisterNamedView (Model U)")
 
 	key := viewKey{typ: uType, name: name}
 	namedReg.views.Store(key, fn)
@@ -143,15 +153,15 @@ func RegisterNamedView[U any](name string, fn func(u *U) (templ.Component, error
 
 // ---------- Registration: Actions ----------
 
-// RegisterAction: T is Concrete, Context is Pointer
-func RegisterAction[T any, Context context.CustomContext](path string, fn func(ctx Context), v *T, mux wrapper.IMux) {
+// RegisterAction: T and Context should be Pointers/Interfaces
+func RegisterAction[T any, Context context.CustomContext](path string, fn func(ctx Context), v T, mux wrapper.IMux) {
 	ensureInitialized()
 
 	tType := reflect.TypeFor[T]()
 	ctxType := reflect.TypeFor[Context]()
 
-	enforceConcreteType(tType, "RegisterAction (Payload T)")
-	enforcePointerType(ctxType, "RegisterAction (Context)")
+	enforcePtrOrInterface(tType, "RegisterAction (Payload T)")
+	enforcePtrOrInterface(ctxType, "RegisterAction (Context)")
 
 	mux.HandleFunc(path, func(writer http.ResponseWriter, request *http.Request) {
 		factories := namedReg.actionCtxFactories.Load()
@@ -173,9 +183,8 @@ func RegisterAction[T any, Context context.CustomContext](path string, fn func(c
 
 		tracked := &trackedResponseWriter{ResponseWriter: writer}
 
-		// Factory: func(..., *T) (Context, error)
-		// Note: Context is already a pointer type here
-		builder, ok := factory.(func(http.ResponseWriter, *http.Request, *T) (Context, error))
+		// Factory: func(..., T) (Context, error)
+		builder, ok := factory.(func(http.ResponseWriter, *http.Request, T) (Context, error))
 		if !ok {
 			logger.Error("action factory signature mismatch")
 			return
@@ -199,49 +208,48 @@ func RegisterAction[T any, Context context.CustomContext](path string, fn func(c
 
 func RegisterActionContextFactory[T any, Context context.CustomContext](
 	path string,
-	factory func(w http.ResponseWriter, r *http.Request, v *T) (Context, error),
+	factory func(w http.ResponseWriter, r *http.Request, v T) (Context, error),
 ) {
 	ensureInitialized()
 
 	tType := reflect.TypeFor[T]()
 	ctxType := reflect.TypeFor[Context]()
 
-	enforceConcreteType(tType, "RegisterActionContextFactory (Payload T)")
-	enforcePointerType(ctxType, "RegisterActionContextFactory (Context)")
+	enforcePtrOrInterface(tType, "RegisterActionContextFactory (Payload T)")
+	enforcePtrOrInterface(ctxType, "RegisterActionContextFactory (Context)")
 
 	key := actionResolvers{typ: tType, ctxTyp: ctxType, path: path}
 	namedReg.actionCtxFactories.Store(key, factory)
 }
 
 func RegisterActionContextFactoryAllRoutes[T any, Context context.CustomContext](
-	factory func(w http.ResponseWriter, r *http.Request, v *T) (Context, error),
+	factory func(w http.ResponseWriter, r *http.Request, v T) (Context, error),
 ) {
 	ensureInitialized()
 
 	tType := reflect.TypeFor[T]()
 	ctxType := reflect.TypeFor[Context]()
 
-	enforceConcreteType(tType, "RegisterActionContextFactoryAllRoutes (Payload T)")
-	enforcePointerType(ctxType, "RegisterActionContextFactoryAllRoutes (Context)")
+	enforcePtrOrInterface(tType, "RegisterActionContextFactoryAllRoutes (Payload T)")
+	enforcePtrOrInterface(ctxType, "RegisterActionContextFactoryAllRoutes (Context)")
 
 	key := actionResolvers{typ: tType, ctxTyp: ctxType, path: "*"}
 	namedReg.actionCtxFactories.Store(key, factory)
 }
 
-// ---------- Registration: Resolvers (Concrete Input -> Concrete Output -> Pointer Context) ----------
+// ---------- Registration: Resolvers ----------
 
-// RegisterContextResolver: T (Concrete), M (Concrete), C (Pointer)
-// Signature: func(ctx C, v *T) (*M, error)
-func RegisterContextResolver[T any, M any, C context.CustomContext](name string, fn func(ctx C, v *T) (*M, error)) {
+// RegisterContextResolver: T, M, C should be Pointers/Interfaces
+func RegisterContextResolver[T any, M any, C context.CustomContext](name string, fn func(ctx C, v T) (M, error)) {
 	ensureInitialized()
 
 	tType := reflect.TypeFor[T]()
 	mType := reflect.TypeFor[M]()
 	cType := reflect.TypeFor[C]()
 
-	enforceConcreteType(tType, "RegisterContextResolver (Input T)")
-	enforceConcreteType(mType, "RegisterContextResolver (Output M)")
-	enforcePointerType(cType, "RegisterContextResolver (Context C)")
+	enforcePtrOrInterface(tType, "RegisterContextResolver (Input T)")
+	enforcePtrOrInterface(mType, "RegisterContextResolver (Output M)")
+	enforcePtrOrInterface(cType, "RegisterContextResolver (Context C)")
 
 	key := resolverWithCtxKey{typ: tType, ctxTyp: cType, name: name}
 
@@ -254,26 +262,26 @@ func RegisterContextResolver[T any, M any, C context.CustomContext](name string,
 	logger.Debug("registered typed resolver %s (type=%s, ctx=%s)", name, tType, cType)
 }
 
-func RegisterContextFactory[T any, C context.CustomContext](name string, factory func(w http.ResponseWriter, r *http.Request, v *T) (C, error)) {
+func RegisterContextFactory[T any, C context.CustomContext](name string, factory func(w http.ResponseWriter, r *http.Request, v T) (C, error)) {
 	ensureInitialized()
 
 	tType := reflect.TypeFor[T]()
 	cType := reflect.TypeFor[C]()
 
-	enforceConcreteType(tType, "RegisterContextFactory (Input T)")
-	enforcePointerType(cType, "RegisterContextFactory (Context C)")
+	enforcePtrOrInterface(tType, "RegisterContextFactory (Input T)")
+	enforcePtrOrInterface(cType, "RegisterContextFactory (Context C)")
 
 	key := resolverWithCtxKey{typ: tType, ctxTyp: cType, name: name}
 	namedReg.ctxFactories.Store(key, factory)
 	logger.Debug("registered context factory %s (type=%s, ctx=%s)", name, tType, cType)
 }
 
-func ResolveContextFromRequest[T any, C context.CustomContext](resolverName string, w http.ResponseWriter, r *http.Request, v *T) (C, error) {
+func ResolveContextFromRequest[T any, C context.CustomContext](resolverName string, w http.ResponseWriter, r *http.Request, v T) (C, error) {
 	var zero C
 	if r == nil {
 		return zero, errors.New("can not resolve context with a nil request")
 	}
-	if v == nil {
+	if safeIsNil(v) {
 		return zero, errors.New("can not resolve context with a nil resolvable")
 	}
 	if resolverName == "" {
@@ -291,8 +299,8 @@ func ResolveContextFromRequest[T any, C context.CustomContext](resolverName stri
 		return zero, errors.New(msg)
 	}
 
-	// Factory expects C (Pointer) return
-	build, ok := factory.(func(http.ResponseWriter, *http.Request, *T) (C, error))
+	// Factory expects C return
+	build, ok := factory.(func(http.ResponseWriter, *http.Request, T) (C, error))
 	if !ok {
 		return zero, fmt.Errorf("context factory signature mismatch for type=%s", tType)
 	}
@@ -301,29 +309,29 @@ func ResolveContextFromRequest[T any, C context.CustomContext](resolverName stri
 		return zero, err
 	}
 
-	// Check if the returned pointer interface C is nil
-	if reflect.ValueOf(ctx).IsNil() {
+	if safeIsNil(ctx) {
 		return zero, errors.New("context factory returned nil context")
 	}
 	return ctx, nil
 }
 
-// ---------- Resolution: Resolvable (*T) -> Context (C) -> Concrete (*M) ----------
+// ---------- Resolution: Resolvable ----------
 
-func ResolveConcreteWithContext[T any, M any, C context.CustomContext](ctx C, resolverName string, v *T) (*M, error) {
+func ResolveConcreteWithContext[T any, M any, C context.CustomContext](ctx C, resolverName string, v T) (M, error) {
 	ensureInitialized()
+	var zero M
 
-	if reflect.ValueOf(ctx).IsNil() {
-		return nil, errors.New("you attempted to resolve a resolvable variant with a nil context")
+	if safeIsNil(ctx) {
+		return zero, errors.New("you attempted to resolve a resolvable variant with a nil context")
 	}
 	if resolverName == "" {
-		return nil, errors.New("you attempted to resolve a resolvable variant with a blank resolver name")
+		return zero, errors.New("you attempted to resolve a resolvable variant with a blank resolver name")
 	}
-	if v == nil {
-		return nil, errors.New("you attempted to resolve a nil resolvable")
+	if safeIsNil(v) {
+		return zero, errors.New("you attempted to resolve a nil resolvable")
 	}
 
-	// Key by Types (T=Concrete, C=Pointer)
+	// Key by Exact Types
 	tType := reflect.TypeFor[T]()
 	cType := reflect.TypeFor[C]()
 
@@ -331,46 +339,45 @@ func ResolveConcreteWithContext[T any, M any, C context.CustomContext](ctx C, re
 	fn, ok := resolvers[resolverWithCtxKey{typ: tType, ctxTyp: cType, name: resolverName}]
 
 	if !ok {
-		return nil, fmt.Errorf("no resolver registered for type=%s, ctx=%s, name=%q", tType, cType, resolverName)
+		return zero, fmt.Errorf("no resolver registered for type=%s, ctx=%s, name=%q", tType, cType, resolverName)
 	}
 
-	// Signature: func(ctx C, v *T) (*M, error)
-	typed, ok := fn.(func(ctx C, v *T) (*M, error))
+	// Signature: func(ctx C, v T) (M, error)
+	typed, ok := fn.(func(ctx C, v T) (M, error))
 	if !ok {
-		return nil, fmt.Errorf("resolver signature mismatch for type=%s, ctx=%s", tType, cType)
+		return zero, fmt.Errorf("resolver signature mismatch for type=%s, ctx=%s", tType, cType)
 	}
 	concrete, err := typed(ctx, v)
 	if err != nil {
-		return nil, err
+		return zero, err
 	}
-	if concrete == nil {
-		return nil, errors.New("resolver returned a nil concrete")
+	if safeIsNil(concrete) {
+		return zero, errors.New("you returned a nil concrete variant from your resolver without an error")
 	}
+
 	return concrete, err
 }
 
-func ResolveConcreteWithRequest[T any, M any, C context.CustomContext](w http.ResponseWriter, r *http.Request, resolverName string, v *T) (*M, error) {
+func ResolveConcreteWithRequest[T any, M any, C context.CustomContext](w http.ResponseWriter, r *http.Request, resolverName string, v T) (M, error) {
 	ensureInitialized()
-	// v is *T
+	// v is T
 	ctx, err := ResolveContextFromRequest[T, C](resolverName, w, r, v)
 	if err != nil {
-		return nil, err
+		var zero M
+		return zero, err
 	}
 	concrete, err := ResolveConcreteWithContext[T, M, C](ctx, resolverName, v)
 	if err != nil {
-		return nil, err
+		var zero M
+		return zero, err
 	}
 	return concrete, nil
 }
 
-// ---------- Resolution: Concrete (*M) -> View ----------
+// ---------- Resolution: View ----------
 
-func ResolveViewFromConcrete[M any](viewName string, payload *M) (templ.Component, error) {
+func ResolveViewFromConcrete[M any](viewName string, payload M) (templ.Component, error) {
 	ensureInitialized()
-
-	if payload == nil {
-		return nil, errors.New("can not resolve view with a nil payload")
-	}
 
 	mType := reflect.TypeFor[M]()
 
@@ -380,8 +387,8 @@ func ResolveViewFromConcrete[M any](viewName string, payload *M) (templ.Componen
 		return nil, fmt.Errorf("no named view registered for type %s with name %q", mType, viewName)
 	}
 
-	// Direct Cast: func(*M)
-	fn, ok := viewAny.(func(*M) (templ.Component, error))
+	// Direct Cast: func(M)
+	fn, ok := viewAny.(func(M) (templ.Component, error))
 	if !ok {
 		return nil, fmt.Errorf("view for type %s matches key but has invalid signature", mType)
 	}
@@ -402,14 +409,14 @@ func ResolveComponentFromResolvableWithContext[T any, M any, C context.CustomCon
 	ctx C,
 	resolverName string,
 	viewName string,
-	v *T,
+	v T,
 ) (templ.Component, error) {
-	// 1. Resolve Data (*T -> *M)
+	// 1. Resolve Data
 	payload, err := ResolveConcreteWithContext[T, M, C](ctx, resolverName, v)
 	if err != nil {
 		return nil, err
 	}
-	// 2. Resolve View (payload is *M)
+	// 2. Resolve View
 	return ResolveViewFromConcrete[M](viewName, payload)
 }
 
@@ -418,7 +425,7 @@ func ResolveComponentFromResolvableWithRequest[T any, M any, C context.CustomCon
 	r *http.Request,
 	resolverName string,
 	viewName string,
-	v *T,
+	v T,
 ) (templ.Component, error) {
 	// 1. Resolve Data
 	payload, err := ResolveConcreteWithRequest[T, M, C](w, r, resolverName, v)
@@ -431,25 +438,27 @@ func ResolveComponentFromResolvableWithRequest[T any, M any, C context.CustomCon
 
 // ---------- MUST Guards ---------- //
 
-func MustResolveConcreteWithContext[T any, M any, C context.CustomContext](ctx C, resolverName string, v *T) *M {
+func MustResolveConcreteWithContext[T any, M any, C context.CustomContext](ctx C, resolverName string, v T) M {
 	m, err := ResolveConcreteWithContext[T, M, C](ctx, resolverName, v)
 	if err != nil {
 		logger.Assert("MustResolveConcreteWithContext failed: %v", err)
-		return nil
+		var zero M
+		return zero
 	}
 	return m
 }
 
-func MustResolveConcreteWithRequest[T any, M any, C context.CustomContext](w http.ResponseWriter, r *http.Request, resolverName string, v *T) *M {
+func MustResolveConcreteWithRequest[T any, M any, C context.CustomContext](w http.ResponseWriter, r *http.Request, resolverName string, v T) M {
 	m, err := ResolveConcreteWithRequest[T, M, C](w, r, resolverName, v)
 	if err != nil {
 		logger.Assert("MustResolveConcreteWithRequest failed: %v", err)
-		return nil
+		var zero M
+		return zero
 	}
 	return m
 }
 
-func MustResolveViewFromConcrete[M any](viewName string, payload *M) templ.Component {
+func MustResolveViewFromConcrete[M any](viewName string, payload M) templ.Component {
 	comp, err := ResolveViewFromConcrete[M](viewName, payload)
 	if err != nil {
 		logger.Assert("MustResolveViewFromConcrete failed: %v", err)
@@ -458,7 +467,7 @@ func MustResolveViewFromConcrete[M any](viewName string, payload *M) templ.Compo
 	return comp
 }
 
-func MustResolveTypedView[T any](viewName string, payload *T) templ.Component {
+func MustResolveTypedView[T any](viewName string, payload T) templ.Component {
 	comp, err := ResolveViewFromConcrete(viewName, payload)
 	if err != nil {
 		logger.Assert("MustResolveTypedView failed: %v", err)
@@ -471,7 +480,7 @@ func MustResolveComponentFromResolvableWithContext[T any, M any, C context.Custo
 	ctx C,
 	resolverName string,
 	viewName string,
-	v *T,
+	v T,
 ) templ.Component {
 	comp, err := ResolveComponentFromResolvableWithContext[T, M, C](ctx, resolverName, viewName, v)
 	if err != nil {
@@ -486,7 +495,7 @@ func MustResolveComponentFromResolvableWithRequest[T any, M any, C context.Custo
 	r *http.Request,
 	resolverName string,
 	viewName string,
-	v *T,
+	v T,
 ) templ.Component {
 	comp, err := ResolveComponentFromResolvableWithRequest[T, M, C](w, r, resolverName, viewName, v)
 	if err != nil {
