@@ -370,7 +370,14 @@ func ResolveViewFromConcrete[M any](viewName string, payload *M) (templ.Componen
 		return nil, fmt.Errorf("view for type %s matches key but has invalid signature", mType)
 	}
 
-	return fn(payload)
+	component, err := fn(payload)
+	if err != nil {
+		return nil, err
+	}
+	if component == nil {
+		return nil, errors.New("typed view returned a nil component")
+	}
+	return component, nil
 }
 
 // ---------- Resolution: Pipeline ----------
