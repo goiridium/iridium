@@ -1,0 +1,360 @@
+package bootstrap
+
+import (
+	"bytes"
+	"context"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"reflect"
+	"testing"
+
+	"github.com/iridiumgo/iridium/_app/models"
+	"github.com/iridiumgo/iridium/bootstrap/auth"
+	"github.com/iridiumgo/iridium/core/util"
+)
+
+// --- Mocks & Stubs ---
+
+// MockCtx satisfies the CustomContext constraint for testing
+type MockCtx struct {
+	context.Context // Embed standard context to satisfy likely interface reqs
+	Number          int
+}
+
+func (m MockCtx) GetWriter() http.ResponseWriter {
+	return httptest.NewRecorder()
+}
+
+func (m MockCtx) GetRequest() *http.Request {
+	return httptest.NewRequest("GET", "/", nil)
+}
+
+func (m MockCtx) GetPanelPath() string {
+	return "/admin"
+}
+
+func (m MockCtx) User() (auth.IUser, bool) {
+	return &models.User{}, true
+}
+
+func (m MockCtx) UserPtr() auth.IUser {
+	return &models.User{}
+}
+
+// MockTemplComponent implements templ.Component
+type MockTemplComponent struct {
+	Text string
+}
+
+func (m MockTemplComponent) Render(ctx context.Context, w io.Writer) error {
+	_, err := w.Write([]byte(m.Text))
+	return err
+}
+
+// MockMux implements wrapper.IMux
+type MockMux struct {
+	Handlers map[string]http.HandlerFunc
+}
+
+func (m *MockMux) Handle(pattern string, handler http.Handler) {}
+
+func (m *MockMux) HandleFunc(pattern string, handler func(http.ResponseWriter, *http.Request)) {
+	if m.Handlers == nil {
+		m.Handlers = make(map[string]http.HandlerFunc)
+	}
+	m.Handlers[pattern] = handler
+}
+
+// --- Domain Types for Testing ---
+
+type ResolvableType struct {
+	Name util.Resolvable[*MockCtx, string]
+}
+
+func NewResolvableType() *ResolvableType {
+	return &ResolvableType{
+		Name: util.Resolvable[*MockCtx, string]{IsStatic: true, StaticValue: "my-name"},
+	}
+}
+
+type ConcreteType struct {
+	Name string
+}
+
+// --- Tests ---
+
+func TestStaticViews(t *testing.T) {
+	ensureInitialized()
+
+	t.Run("Register and Resolve", func(t *testing.T) {
+		expectedText := "Static Content"
+		RegisterStaticView("static-dashboard", MockTemplComponent{Text: expectedText})
+
+		view, err := ResolveStaticView("static-dashboard")
+		if err != nil {
+			t.Fatalf("expected no error, got %v", err)
+		}
+
+		// Verify render
+		buf := new(bytes.Buffer)
+		view.Render(context.Background(), buf)
+		if buf.String() != expectedText {
+			t.Errorf("expected %q, got %q", expectedText, buf.String())
+		}
+	})
+
+	t.Run("Resolve Missing", func(t *testing.T) {
+		_, err := ResolveStaticView("non-existent")
+		if err == nil {
+			t.Error("expected error for missing view, got nil")
+		}
+	})
+}
+
+func TestRegisteringContextResolver(t *testing.T) {
+	t.Run("Register a basic resolver", func(t *testing.T) {
+		resolverName := "test_resolver"
+		RegisterContextResolver[*ResolvableType, *ConcreteType, *MockCtx](resolverName, func(ctx *MockCtx, i *ResolvableType) (*ConcreteType, error) {
+			concreteForm := &ConcreteType{
+				Name: i.Name.Get(ctx),
+			}
+			return concreteForm, nil
+		})
+		fn, ok := namedReg.ctxResolvers[resolverWithCtxKey{typ: reflect.TypeFor[ResolvableType](), ctxTyp: reflect.TypeFor[MockCtx](), name: resolverName}]
+		if !ok {
+			t.Error("Expected resolver to be registered. Could not find it after registration")
+		}
+		if fn == nil {
+			t.Error("Expected registered resolver to contain a non-nil method")
+		}
+	})
+}
+
+func TestBasicContextResolver(t *testing.T) {
+	ensureInitialized()
+
+	// Register a context resolver that will resolve resolvable -> concrete
+	resolverName := "test_resolver"
+	RegisterContextResolver[*ResolvableType, *ConcreteType, *MockCtx](resolverName, func(ctx *MockCtx, i *ResolvableType) (*ConcreteType, error) {
+		concreteForm := &ConcreteType{
+			Name: i.Name.Get(ctx),
+		}
+		return concreteForm, nil
+	})
+
+	t.Run("Basic Resolver Test with static value", func(t *testing.T) {
+		ctx := &MockCtx{Number: 1}
+		resolvableType := &ResolvableType{
+			Name: util.Resolvable[*MockCtx, string]{IsStatic: true, StaticValue: "my-name"},
+		}
+		concrete, err := ResolveConcreteWithContext[*ResolvableType, *ConcreteType, *MockCtx](
+			ctx, resolverName, resolvableType,
+		)
+		if err != nil {
+			t.Error("Expected successful resolution, got an error instead")
+		}
+		if concrete.Name != "my-name" {
+			t.Error("Expected my-name, got ", concrete.Name)
+		}
+	})
+
+	t.Run("Basic resolver test with callback value", func(t *testing.T) {
+		ctx := &MockCtx{Number: 1}
+		resolvableType := &ResolvableType{
+			Name: util.Resolvable[*MockCtx, string]{IsStatic: false, Resolver: func(ctx *MockCtx) string {
+				if ctx.Number == 1 {
+					return "context-number-1"
+				} else {
+					return "context-number-n"
+				}
+			}},
+		}
+
+		// Resolve with certain conditional one time
+		concrete, err := ResolveConcreteWithContext[*ResolvableType, *ConcreteType, *MockCtx](
+			ctx, resolverName, resolvableType,
+		)
+		if err != nil {
+			t.Error("Expected successful resolution, got an error instead")
+		}
+		if concrete.Name != "context-number-1" {
+			t.Error("Expected context-number-1, got ", concrete.Name)
+		}
+
+		// Change context conditional and re-check to see conditional was executed
+		ctx = &MockCtx{Number: 2}
+		concrete, err = ResolveConcreteWithContext[*ResolvableType, *ConcreteType, *MockCtx](
+			ctx, resolverName, resolvableType,
+		)
+		if err != nil {
+			t.Error("Expected successful resolution, got an error instead")
+		}
+		if concrete.Name != "context-number-n" {
+			t.Error("Expected context-number-1, got ", concrete.Name)
+		}
+	})
+
+	t.Run("Resolve Context with nil context", func(t *testing.T) {
+		// Trying to resolve with wrong context type or wrong types
+		resolvable := NewResolvableType()
+		_, err := ResolveConcreteWithContext[*ResolvableType, *ConcreteType, *MockCtx](
+			nil, resolverName, resolvable,
+		)
+		if err == nil {
+			t.Error("Expected a failure in resolution due to nil context")
+		}
+	})
+
+	t.Run("Resolve Context with nil resolvable", func(t *testing.T) {
+		// Trying to resolve with wrong context type or wrong types
+		ctx := &MockCtx{Number: 1}
+		_, err := ResolveConcreteWithContext[*ResolvableType, *ConcreteType, *MockCtx](
+			ctx, resolverName, nil,
+		)
+		if err == nil {
+			t.Error("Expected a failure in resolution due to nil resolvable")
+		}
+	})
+
+	t.Run("Resolve Context with no resolverName", func(t *testing.T) {
+		// Trying to resolve with wrong context type or wrong types
+		ctx := &MockCtx{Number: 1}
+		resolvable := NewResolvableType()
+		_, err := ResolveConcreteWithContext[*ResolvableType, *ConcreteType, *MockCtx](
+			ctx, "", resolvable,
+		)
+		if err == nil {
+			t.Error("Expected a failure in resolution due to empty resolver name context")
+		}
+	})
+}
+
+//
+//func TestTypedViews(t *testing.T) {
+//	ensureInitialized()
+//
+//	// Register view for UserViewModel
+//	viewName := "user-card"
+//	RegisterNamedView(viewName, func(vm UserViewModel) (templ.Component, error) {
+//		return MockTemplComponent{Text: "Card: " + vm.DisplayName}, nil
+//	})
+//
+//	t.Run("ResolveTypedView Direct", func(t *testing.T) {
+//		payload := UserViewModel{DisplayName: "Alice"}
+//
+//		// Test direct resolution (generic payload)
+//		comp, err := ResolveTypedView(viewName, payload)
+//		if err != nil {
+//			t.Fatalf("unexpected error: %v", err)
+//		}
+//
+//		buf := new(bytes.Buffer)
+//		comp.Render(context.Background(), buf)
+//		if buf.String() != "Card: Alice" {
+//			t.Errorf("got %q", buf.String())
+//		}
+//	})
+//}
+//
+//func TestFullPipelineWithRequest(t *testing.T) {
+//	ensureInitialized()
+//
+//	resolverName := "http-pipeline-test"
+//	viewName := "http-view-test"
+//
+//	// 1. Register Context Factory (HTTP -> MockCtx)
+//	RegisterContextFactory(resolverName, func(w http.ResponseWriter, r *http.Request, v UserInput) (MockCtx, error) {
+//		user := r.Header.Get("X-User")
+//		if user == "" {
+//			return MockCtx{}, errors.New("unauthorized")
+//		}
+//		return MockCtx{UserID: user}, nil
+//	})
+//
+//	// 2. Register Resolver (MockCtx + Input -> ViewModel)
+//	RegisterContextResolver(resolverName, func(ctx MockCtx, v UserInput) (UserViewModel, error) {
+//		return UserViewModel{DisplayName: fmt.Sprintf("%s-%d", ctx.UserID, v.ID)}, nil
+//	})
+//
+//	// 3. Register View (ViewModel -> Component)
+//	RegisterNamedView(viewName, func(vm UserViewModel) (templ.Component, error) {
+//		return MockTemplComponent{Text: "HTML:" + vm.DisplayName}, nil
+//	})
+//
+//	t.Run("Success Flow", func(t *testing.T) {
+//		req := httptest.NewRequest("GET", "/", nil)
+//		req.Header.Set("X-User", "Tester")
+//		w := httptest.NewRecorder()
+//
+//		comp, err := ResolveComponentFromResolvableWithRequest[UserInput, UserViewModel, MockCtx](
+//			w, req, resolverName, viewName, UserInput{ID: 1},
+//		)
+//
+//		if err != nil {
+//			t.Fatalf("pipeline failed: %v", err)
+//		}
+//
+//		buf := new(bytes.Buffer)
+//		comp.Render(context.Background(), buf)
+//
+//		if buf.String() != "HTML:Tester-1" {
+//			t.Errorf("expected rendered content 'HTML:Tester-1', got %q", buf.String())
+//		}
+//	})
+//
+//	t.Run("Context Factory Failure", func(t *testing.T) {
+//		req := httptest.NewRequest("GET", "/", nil) // Missing Header
+//		w := httptest.NewRecorder()
+//
+//		_, err := ResolveComponentFromResolvableWithRequest[UserInput, UserViewModel, MockCtx](
+//			w, req, resolverName, viewName, UserInput{ID: 1},
+//		)
+//
+//		if err == nil {
+//			t.Error("expected error from context factory, got nil")
+//		}
+//	})
+//}
+//
+//func TestActions(t *testing.T) {
+//	ensureInitialized()
+//	mux := &MockMux{}
+//
+//	// Register factory for the specific route
+//	RegisterActionContextFactory("/api/test", func(w http.ResponseWriter, r *http.Request, v UserInput) (MockCtx, error) {
+//		return MockCtx{UserID: "ActionUser"}, nil
+//	})
+//
+//	var capturedCtx MockCtx
+//	var executed bool
+//
+//	// Register the action
+//	RegisterAction("/api/test", func(ctx MockCtx) {
+//		capturedCtx = ctx
+//		executed = true
+//	}, UserInput{}, mux)
+//
+//	// Check if registered in Mux
+//	handler, ok := mux.Handlers["/api/test"]
+//	if !ok {
+//		t.Fatal("Handler not registered in mux")
+//	}
+//
+//	// Execute Handler
+//	req := httptest.NewRequest("POST", "/api/test", nil)
+//	w := httptest.NewRecorder()
+//	handler(w, req)
+//
+//	if !executed {
+//		t.Error("Action function was not executed")
+//	}
+//	if capturedCtx.UserID != "ActionUser" {
+//		t.Errorf("Context not correctly built. Got %s", capturedCtx.UserID)
+//	}
+//
+//	// Verify default response (empty 200 OK since we didn't write anything)
+//	if w.Code != http.StatusOK {
+//		t.Errorf("Expected 200 OK, got %d", w.Code)
+//	}
+//}

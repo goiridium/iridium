@@ -180,30 +180,33 @@ func RegisterActionContextFactoryAllRoutes[T any, Context context.CustomContext]
 
 // ---------- Registration: resolvable -> concrete (Context-aware) ----------
 
-// Keep your original (untyped M) variant for compatibility
-func RegisterNamedResolverWithContext[T any, Context context.CustomContext](name string, fn func(ctx Context, v T) (any, error)) {
-	ensureInitialized()
-
-	tTyp := normalizeType(reflect.TypeOf((*T)(nil)).Elem())
-	cTyp := normalizeType(reflect.TypeOf((*Context)(nil)).Elem())
-
-	namedReg.mu.Lock()
-	defer namedReg.mu.Unlock()
-
-	key := resolverWithCtxKey{typ: tTyp, ctxTyp: cTyp, name: name}
-	if _, exists := namedReg.ctxResolvers[key]; exists {
-		logger.Warn("overwriting resolver (type=%s, ctx=%s, name=%q)", tTyp, cTyp, name)
-	}
-	namedReg.ctxResolvers[key] = fn
-	logger.Debug("registered named resolver %s (type=%s, ctx=%s)", name, tTyp, cTyp)
-}
-
-// New: strictly typed variant with M as the concrete output
 func RegisterContextResolver[T any, M any, C context.CustomContext](name string, fn func(ctx C, v T) (M, error)) {
 	ensureInitialized()
 
-	tTyp := normalizeType(reflect.TypeOf((*T)(nil)).Elem())
-	cTyp := normalizeType(reflect.TypeOf((*C)(nil)).Elem())
+	// Enforce T & M to be pointers
+	rawTType := reflect.TypeOf((*T)(nil)).Elem()
+	rawMType := reflect.TypeOf((*M)(nil)).Elem()
+	rawCType := reflect.TypeOf((*C)(nil)).Elem()
+
+	if rawTType.Kind() != reflect.Ptr {
+		msg := fmt.Sprintf("RegisterContextResolver: Resolvable type '%s' must be a pointer (e.g., *UserResolvable).", rawTType)
+		logger.Error(msg)
+		panic(msg)
+	}
+	if rawMType.Kind() != reflect.Ptr {
+		msg := fmt.Sprintf("RegisterContextResolver: Concrete type '%s' must be a pointer (e.g., *UserConcrete).", rawMType)
+		logger.Error(msg)
+		panic(msg)
+	}
+	if rawCType.Kind() != reflect.Ptr {
+		msg := fmt.Sprintf("RegisterContextResolver: Context type '%s' must be a pointer (e.g., *MyContext).", rawCType)
+		logger.Error(msg)
+		panic(msg)
+	}
+
+	// 4. Normalize for storage key (key by underlying struct type)
+	tTyp := normalizeType(rawTType)
+	cTyp := normalizeType(rawCType)
 
 	namedReg.mu.Lock()
 	defer namedReg.mu.Unlock()
@@ -257,10 +260,6 @@ func RegisterNamedView[U any](name string, fn func(u U) (templ.Component, error)
 
 // ---------- Resolution: resolvable -> concrete ----------
 
-// Existing loose-typed variant (kept for compatibility)
-// func ResolveNamedResolverWithContext[T any, M any, Context context.CustomContext](ctx Context, resolverName string, v T) M { ... }
-
-// New: strictly typed variant
 func ResolveConcreteWithContext[T any, M any, C context.CustomContext](ctx C, resolverName string, v T) (M, error) {
 	ensureInitialized()
 	var zero M
@@ -347,8 +346,7 @@ func ResolveTypedView(viewName string, payload any) (templ.Component, error) {
 	view, ok := findView(payloadType, viewName)
 	if !ok {
 		msg := fmt.Sprintf("no named view registered for resolved type %s with name %q", payloadType.String(), viewName)
-		logger.Error(msg)
-		return nil, fmt.Errorf(msg)
+		return nil, errors.New(msg)
 	}
 
 	// Invoke the typed view
@@ -363,21 +361,15 @@ func ResolveTypedView(viewName string, payload any) (templ.Component, error) {
 func callView(view any, payload any) (templ.Component, error) {
 	rv := reflect.ValueOf(view)
 	if rv.Kind() != reflect.Func {
-		msg := "view is not a function"
-		logger.Error(msg)
-		return nil, fmt.Errorf(msg)
+		return nil, errors.New("view is not a function")
 	}
 
 	rt := rv.Type()
 	if rt.NumIn() != 1 || rt.NumOut() != 2 {
-		msg := "invalid view func signature; expected func(U) (templ.Component, error)"
-		logger.Error(msg)
-		return nil, fmt.Errorf(msg)
+		return nil, errors.New("invalid view func signature; expected func(U) (templ.Component, error)")
 	}
 	if !rt.Out(1).Implements(reflect.TypeOf((*error)(nil)).Elem()) {
-		msg := "invalid view func signature; second return must be error"
-		logger.Error(msg)
-		return nil, fmt.Errorf(msg)
+		return nil, errors.New("invalid view func signature; second return must be error")
 	}
 
 	payloadVal := reflect.ValueOf(payload)
@@ -390,9 +382,7 @@ func callView(view any, payload any) (templ.Component, error) {
 		} else if payloadVal.Type().Kind() == reflect.Ptr && payloadVal.Type().Elem() == paramType {
 			payloadVal = payloadVal.Elem()
 		} else {
-			msg := fmt.Sprintf("payload type %s is not assignable to view param type %s", payloadVal.Type(), paramType)
-			logger.Error(msg)
-			return nil, fmt.Errorf(msg)
+			return nil, fmt.Errorf("payload type %s is not assignable to view param type %s", payloadVal.Type(), paramType)
 		}
 	}
 
@@ -403,9 +393,7 @@ func callView(view any, payload any) (templ.Component, error) {
 
 	comp, ok := out[0].Interface().(templ.Component)
 	if !ok {
-		msg := "view did not return templ.Component as first return value"
-		logger.Error(msg)
-		return nil, fmt.Errorf(msg)
+		return nil, errors.New("view did not return templ.Component as first return value")
 	}
 	return comp, nil
 }
