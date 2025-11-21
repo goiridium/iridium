@@ -241,49 +241,4 @@ func RegisterFormResolver[T any]() {
 			return iridiumContext.NewFormSubmitContext[T](r, w, model, v.OperationConst), nil
 		},
 	)
-
-	//bootstrap.RegisterContextResolver[*FormResolvable[T], templ.Component, *iridiumContext.FormSubmitContext[T]](
-	//	resolvers.FormResolverAction,
-	//	func(ctx *iridiumContext.FormSubmitContext[T], v *FormResolvable[T]) (templ.Component, error) {
-	//		data, err := helpers.GetFormData(ctx.Request)
-	//		if err != nil {
-	//			http.Error(ctx.Writer, "Could not get form data", 500)
-	//			return nil, err
-	//		}
-	//
-	//		lifecycleManager := NewFormLifecycleManager(
-	//			*v.FormDefinition, data.Values, ctx, options.NewIncludeAllFieldValidation(),
-	//		)
-	//
-	//		results, err := lifecycleManager.RunActionLifecycle()
-	//
-	//		if err != nil {
-	//			return nil, err
-	//		}
-	//		// Bound the field's columns to the grid's max columns
-	//		for _, field := range results.Fields {
-	//			util.ConstrainColumnSpans(v.FormDefinition.GridColumnsMap, field)
-	//		}
-	//
-	//		if err != nil {
-	//			panic("Action failed!")
-	//		}
-	//		if !results.AllValidationPassed {
-	//			submitRoute, err := v.SlugResolverFn(ctx.Request)
-	//			if err != nil {
-	//				return nil, err
-	//			}
-	//			submitVisible := v.OperationConst != enum.FormOperationView
-	//			concrete := FormConcrete{
-	//				FieldsArr:         results.Fields,
-	//				SubmitRouteStr:    submitRoute,
-	//				SubmitVisibleBool: submitVisible,
-	//				GridColumnsMap:    v.FormDefinition.GridColumnsMap,
-	//			}
-	//			return concrete.Component(), nil
-	//		}
-	//
-	//		return templ.NopComponent, nil
-	//	},
-	//)
 }
