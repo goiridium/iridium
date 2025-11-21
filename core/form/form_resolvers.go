@@ -229,6 +229,19 @@ func RegisterFormResolver[T any]() {
 			return &FormConcrete{}, nil
 		},
 	)
+
+	// Handle File Uploads Context
+	bootstrap.RegisterActionContextFactoryAllRoutes[*FormResolvable[T], *iridiumContext.FormSubmitContext[T]](
+		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*iridiumContext.FormSubmitContext[T], error) {
+			model, err := driver.GetModelFromRequest(r, v.FormDefinition.ModelDriver)
+			//data, err := helpers.GetFormData(ctx.Request)
+			if err != nil {
+				return nil, err
+			}
+			return iridiumContext.NewFormSubmitContext[T](r, w, model, v.OperationConst), nil
+		},
+	)
+
 	//bootstrap.RegisterContextResolver[*FormResolvable[T], templ.Component, *iridiumContext.FormSubmitContext[T]](
 	//	resolvers.FormResolverAction,
 	//	func(ctx *iridiumContext.FormSubmitContext[T], v *FormResolvable[T]) (templ.Component, error) {
