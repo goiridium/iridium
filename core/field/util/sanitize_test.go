@@ -1,7 +1,9 @@
-package util
+package util_test
 
 import (
 	"testing"
+
+	"github.com/iridiumgo/iridium/core/field/util"
 )
 
 func TestSanitizeNameToId(t *testing.T) {
@@ -21,7 +23,7 @@ func TestSanitizeNameToId(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := SanitizeNameToId(tt.input)
+			got := util.SanitizeNameToId(tt.input)
 			if got != tt.expected {
 				t.Errorf("SanitizeNameToId(%q) = %q; want %q", tt.input, got, tt.expected)
 			}

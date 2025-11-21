@@ -8,7 +8,6 @@ import (
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/util"
-	"github.com/iridiumgo/iridium/core/logger"
 	util2 "github.com/iridiumgo/iridium/core/util"
 )
 
@@ -159,7 +158,6 @@ func (fd *FormDefinition[T]) Copy() *FormDefinition[T] {
 	var fields = make([]field.IFormFieldResolvable[T], len(fd.FieldsArr))
 	actionable := traits2.NewActionable()
 	for index, f := range fd.FieldsArr {
-		logger.Debug("Copying field %s", f.GetName())
 		copiedField := f.Copy()
 		fields[index] = copiedField
 		actionable.PrefixedSubActionable("/actions/", copiedField.GetActionable())
@@ -167,7 +165,6 @@ func (fd *FormDefinition[T]) Copy() *FormDefinition[T] {
 
 	// Todo - implement copy
 	return &FormDefinition[T]{
-		//NameStr:          fd.NameStr,
 		Actionable:       actionable,
 		FieldsArr:        fields,
 		FormHooksArr:     fd.FormHooksArr,

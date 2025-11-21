@@ -9,14 +9,11 @@ import (
 	"github.com/go-playground/form"
 )
 
-/*
-So the name and id need to be the form paths
-Take the form paths & remove any +'s. So that way we can have Name.Whatever
-or Name[2].Whatever so we can have relationships.
-*/
 var encoder *form.Encoder
 var decoder *form.Decoder
 
+// ParseFormToGorilla takes the current form values and parses them into a useable data.Values array. Meaning we remove the `+` indicators
+// which are used to denote nested fields in our form.
 func ParseFormToGorilla(values url.Values) url.Values {
 	parsed := url.Values{}
 

@@ -46,7 +46,7 @@ type IField interface {
 	Component() templ.Component
 	GetColumnSpan() map[string]int
 	SetColumnSpan(columnSpan map[string]int)
-	GetDefaultValue() []string // And this one for getting the value
+	GetDefaultValue() []string
 	SetDefaultValue(defaultValue []string) *BaseFieldConcrete
 	SetDisabled(disabled bool) *BaseFieldConcrete
 	IsDisabled() bool
@@ -72,8 +72,6 @@ type IFieldFileUploadConcrete interface {
 
 type IFormField interface {
 	IField
-	// GetDebounceRate() string
-	// IsLive() bool
 }
 
 type IFormLayout interface {

@@ -1,6 +1,6 @@
 package collections
 
-// Generic Set type
+// Set is a basic implementation of a set type
 type Set[T comparable] map[T]struct{}
 
 // Create a new set from elements

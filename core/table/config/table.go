@@ -3,11 +3,11 @@ package config
 type ActiveFilterPosition string
 
 const (
-	// ActiveFilterPositionHeader places the active filters in the header section of the table.
+	// ActiveFilterHeader places the active filters in the header section of the table.
 	ActiveFilterHeader ActiveFilterPosition = "header"
-	// ActiveFilterPositionAbove places the active filters above the table.
+	// ActiveFilterFooter places the active filters above the table.
 	ActiveFilterFooter ActiveFilterPosition = "footer"
-
+	// ActiveFilterHidden hides the active filters on the table
 	ActiveFilterHidden ActiveFilterPosition = "hidden"
 )
 
@@ -18,11 +18,11 @@ func (afp ActiveFilterPosition) String() string {
 type BulkActionsPosition string
 
 const (
-	// BulkActionsPositionHeader places the bulk actions in the header section of the table.
+	// BulkActionsHeader places the bulk actions in the header section of the table.
 	BulkActionsHeader BulkActionsPosition = "header"
-	// BulkActionsPositionAbove places the bulk actions above the table.
+	// BulkActionsFooter places the bulk actions above the table.
 	BulkActionsFooter BulkActionsPosition = "footer"
-
+	// BulkActionsHidden hides the bulk actions apart of the table.
 	BulkActionsHidden BulkActionsPosition = "hidden"
 )
 

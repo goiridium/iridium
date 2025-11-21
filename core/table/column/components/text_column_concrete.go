@@ -17,13 +17,3 @@ func (tcc *TextColumnConcrete[T]) Resolve(ctx *context.TableCellContext[T]) colu
 		ctx, resolvers.TextColumnResolver, tcc,
 	)
 }
-
-//
-// func (t *TextColumnConcrete) Component(value string) templ.Component {
-// 	return bootstrap.MustResolveTypedView(
-// 		views.TextColumn, &TextColumnInstance{
-// 			TextColumnConcrete: *t,
-// 			ValueStr:           value,
-// 		},
-// 	)
-// }

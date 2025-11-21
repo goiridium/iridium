@@ -89,7 +89,7 @@ func (g *CardConcrete) GetGridClasses() string {
 	return strings.Join(classes, " ")
 }
 
-// Generate Tailwind CSS classes for individual grid items based on their column span
+// GetSpanClasses generates Tailwind CSS classes for individual grid items based on their column span
 func (g *CardConcrete) GetSpanClasses(field field.IField) string {
 	var classes []string
 

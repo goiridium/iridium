@@ -7,7 +7,6 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field"
-	"github.com/iridiumgo/iridium/core/traits"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
@@ -53,10 +52,6 @@ func (ir *CustomResolvable[T]) AfterStateUpdated(fn func(state []string, ctx *co
 
 func (ir *CustomResolvable[T]) GetAfterStateUpdated() func(state []string, ctx *context.FieldContext[T]) ([]string, error) {
 	return ir.AfterStateUpdatedFn
-}
-
-func (ir *CustomResolvable[T]) GetActions() []traits.Action[T] {
-	return make([]traits.Action[T], 0)
 }
 
 // Copy

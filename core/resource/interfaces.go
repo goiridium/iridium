@@ -17,10 +17,6 @@ type IResource[T any] interface {
 	INavigableResource
 	GetTable() table.TableResolvable[T]
 	GetForm() form.FormDefinition[T]
-	// GetHeaderActions() []actions.
-	// GetTableActions() []ActionResolvable[T]
-	// GetBulkActions() []ActionResolvable[T]
 	HasOneSearchableField() bool
 	GetDriver() driver.IDriver[T]
-	// ResolveActions(w http.ResponseWriter, req *http.Request) []action.IActionConcrete
 }
