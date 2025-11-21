@@ -445,12 +445,47 @@ func TestRegisterContextFactory(t *testing.T) {
 			t.Error("Expected a propagated error when context resolver failed")
 		}
 	})
+	t.Run("Context factory returns nil context and nil error", func(t *testing.T) {
+		RegisterContextFactory[ResolvableType, MockCtx](
+			ctxFactoryName, func(w http.ResponseWriter, r *http.Request, v *ResolvableType) (*MockCtx, error) {
+				return nil, nil
+			},
+		)
+		_, err := ResolveContextFromRequest[ResolvableType, MockCtx](
+			ctxFactoryName, w, r, &ResolvableType{},
+		)
+		if err == nil {
+			t.Error("Expected an error if generated context was nil")
+		}
+	})
 }
 
 func TestResolveConcreteWithRequest(t *testing.T) {
+	beforeEach()
 
-	t.Run("Baseic Resolver with Request test", func(t *testing.T) {
+	ctxFactoryName := "factory_name"
+	r, w := EmptyRequestAndWriter()
+	t.Run("Basic Resolver with Request test", func(t *testing.T) {
+		RegisterContextFactory[ResolvableType, MockCtx](
+			ctxFactoryName, func(w http.ResponseWriter, r *http.Request, v *ResolvableType) (*MockCtx, error) {
+				return &MockCtx{}, nil
+			},
+		)
+		RegisterContextResolver[ResolvableType, ConcreteType, MockCtx](
+			ctxFactoryName, func(ctx *MockCtx, v *ResolvableType) (*ConcreteType, error) {
+				return &ConcreteType{}, nil
+			},
+		)
 
+		component, err := ResolveConcreteWithRequest[ResolvableType, ConcreteType, MockCtx](
+			w, r, ctxFactoryName, &ResolvableType{StaticNumber: 1},
+		)
+		if err != nil {
+			t.Error("Expected a successful resolution, got an error instead")
+		}
+		if component == nil {
+			t.Error("Expected a valid concrete type, got nil")
+		}
 	})
 }
 
