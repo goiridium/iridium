@@ -6,7 +6,6 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/field"
-	"github.com/iridiumgo/iridium/core/util"
 )
 
 type GridConcrete struct {
@@ -52,5 +51,5 @@ func (g *GridConcrete) GetDebounceRate() string {
 }
 
 func (g *GridConcrete) Component() templ.Component {
-	return util.UnwrapComponent(bootstrap.ResolveTypedView(views.Grid, g))
+	return bootstrap.MustResolveViewFromConcrete(views.Grid, g)
 }

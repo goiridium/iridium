@@ -8,7 +8,6 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/field"
-	"github.com/iridiumgo/iridium/core/util"
 )
 
 type CardConcrete struct {
@@ -127,5 +126,5 @@ func (g *CardConcrete) GetDebounceRate() string {
 }
 
 func (g *CardConcrete) Component() templ.Component {
-	return util.UnwrapComponent(bootstrap.ResolveTypedView(views.Card, g))
+	return bootstrap.MustResolveViewFromConcrete(views.Card, g)
 }
