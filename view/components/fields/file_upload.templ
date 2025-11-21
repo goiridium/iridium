@@ -6,10 +6,10 @@ import "strings"
 import "fmt"
 
 type FileUpload struct {
-    components.FileUploadConcrete
+    *components.FileUploadConcrete
 }
 
-func NewFileUpload(u components.FileUploadConcrete) *FileUpload{
+func NewFileUpload(u *components.FileUploadConcrete) *FileUpload{
     return &FileUpload{
         FileUploadConcrete: u,
     }

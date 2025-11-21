@@ -13,56 +13,57 @@ import (
 )
 
 func fieldViews() {
-	bootstrap.RegisterNamedView[*blocks.ButtonConcrete](
+	bootstrap.RegisterNamedView[blocks.ButtonConcrete](
 		views.Button, func(u *blocks.ButtonConcrete) (templ.Component, error) {
 			return blockComponents.NewButton(u).Component(), nil
 		},
 	)
 	bootstrap.RegisterNamedView[components.InputConcrete](
-		views.Input, func(u components.InputConcrete) (templ.Component, error) {
+		views.Input, func(u *components.InputConcrete) (templ.Component, error) {
 			return viewComponents.NewInput(u).Component(), nil
 		},
 	)
-	bootstrap.RegisterNamedView[*components.SelectConcrete](
+	bootstrap.RegisterNamedView[components.SelectConcrete](
 		views.Select, func(u *components.SelectConcrete) (templ.Component, error) {
-			return viewComponents.NewSelect(*u).Component(), nil
+			return viewComponents.NewSelect(u).Component(), nil
 		},
 	)
-	bootstrap.RegisterNamedView[*components.SwitchConcrete](
+	bootstrap.RegisterNamedView[components.SwitchConcrete](
 		views.Switch, func(u *components.SwitchConcrete) (templ.Component, error) {
 			return viewComponents.NewSwitch(u).Component(), nil
 		},
 	)
-	bootstrap.RegisterNamedView[*components.RadioConcrete](
+	bootstrap.RegisterNamedView[components.RadioConcrete](
 		views.Radio, func(u *components.RadioConcrete) (templ.Component, error) {
-			return viewComponents.NewRadio(*u).Component(), nil
+			return viewComponents.NewRadio(u).Component(), nil
 		},
 	)
-	bootstrap.RegisterNamedView[*components.RangeConcrete](
+	bootstrap.RegisterNamedView[components.RangeConcrete](
 		views.Range, func(u *components.RangeConcrete) (templ.Component, error) {
-			return viewComponents.NewRange(*u).Component(), nil
+			return viewComponents.NewRange(u).Component(), nil
 		},
 	)
 	bootstrap.RegisterNamedView[components.DateTimeConcrete](
-		views.DateTimePicker, func(u components.DateTimeConcrete) (templ.Component, error) {
+		views.DateTimePicker, func(u *components.DateTimeConcrete) (templ.Component, error) {
 			return viewComponents.NewDateTimePicker(u).Component(), nil
 		},
 	)
 	bootstrap.RegisterNamedView[components.TextAreaConcrete](
-		views.TextArea, func(u components.TextAreaConcrete) (templ.Component, error) {
+		views.TextArea, func(u *components.TextAreaConcrete) (templ.Component, error) {
 			return viewComponents.NewTextArea(u).Component(), nil
 		},
 	)
 	bootstrap.RegisterNamedView[components.FileUploadConcrete](
-		views.FileUpload, func(u components.FileUploadConcrete) (templ.Component, error) {
+		views.FileUpload, func(u *components.FileUploadConcrete) (templ.Component, error) {
 			return viewComponents.NewFileUpload(u).Component(), nil
 		},
 	)
 
 	// Handle Select search results
+	// TODO- figure out registry for interface types
 	bootstrap.RegisterNamedView[collections.IOrderedMap[string, string]](
-		views.SelectSearch, func(u collections.IOrderedMap[string, string]) (templ.Component, error) {
-			return viewComponents.SelectOptions(u), nil
+		views.SelectSearch, func(u *collections.IOrderedMap[string, string]) (templ.Component, error) {
+			return viewComponents.SelectOptions(*u), nil
 		},
 	)
 }

@@ -13,10 +13,10 @@ import "github.com/iridiumgo/iridium/view/components/fields/util"
 import "github.com/iridiumgo/iridium-icons/icon/icons"
 
 type Input struct {
-	components.InputConcrete
+	*components.InputConcrete
 }
 
-func NewInput(i components.InputConcrete) *Input {
+func NewInput(i *components.InputConcrete) *Input {
 	return &Input{
 		InputConcrete: i,
 	}

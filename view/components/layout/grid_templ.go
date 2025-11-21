@@ -12,10 +12,10 @@ import "github.com/iridiumgo/iridium/core/field/layout"
 import "github.com/iridiumgo/iridium/core/field/util"
 
 type Grid struct {
-	layout.GridConcrete
+	*layout.GridConcrete
 }
 
-func NewGrid(u layout.GridConcrete) *Grid {
+func NewGrid(u *layout.GridConcrete) *Grid {
 	return &Grid{
 		GridConcrete: u,
 	}

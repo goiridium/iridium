@@ -2,7 +2,7 @@ package navigation
 
 import coreNav "github.com/iridiumgo/iridium/core/layout/navigation"
 
-templ NavLinkGroup(menu coreNav.NavLinkGroup) {
+templ NavLinkGroup(menu *coreNav.NavLinkGroup) {
 	if menu.HasSubLinks() {
 		<li
 			data-sidebar-item
@@ -75,7 +75,7 @@ templ NavLinkGroup(menu coreNav.NavLinkGroup) {
 	}
 }
 
-templ NavLink(config coreNav.NavLink) {
+templ NavLink(config *coreNav.NavLink) {
 	<li data-sidebar-item>
 		<a
 			data-sidebar-link

@@ -15,10 +15,10 @@ import "github.com/iridiumgo/iridium-icons/icon/icons"
 import "github.com/iridiumgo/iridium/core/collections"
 
 type Select struct {
-	components.SelectConcrete
+	*components.SelectConcrete
 }
 
-func NewSelect(u components.SelectConcrete) *Select {
+func NewSelect(u *components.SelectConcrete) *Select {
 	return &Select{
 		SelectConcrete: u,
 	}

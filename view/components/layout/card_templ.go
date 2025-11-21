@@ -14,10 +14,10 @@ import "fmt"
 import "github.com/iridiumgo/iridium-icons/icon/icons"
 
 type Card struct {
-	layout.CardConcrete
+	*layout.CardConcrete
 }
 
-func NewCard(u layout.CardConcrete) *Card {
+func NewCard(u *layout.CardConcrete) *Card {
 	return &Card{
 		CardConcrete: u,
 	}

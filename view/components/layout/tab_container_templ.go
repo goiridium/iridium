@@ -11,10 +11,10 @@ import templruntime "github.com/a-h/templ/runtime"
 import "github.com/iridiumgo/iridium/core/field/layout/tabs"
 
 type TabContainer struct {
-	tabs.TabContainerConcrete
+	*tabs.TabContainerConcrete
 }
 
-func NewTabContainer(u tabs.TabContainerConcrete) *TabContainer {
+func NewTabContainer(u *tabs.TabContainerConcrete) *TabContainer {
 	return &TabContainer{
 		TabContainerConcrete: u,
 	}

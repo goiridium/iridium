@@ -9,9 +9,9 @@ import (
 )
 
 func tableViews() {
-	bootstrap.RegisterNamedView[*action.RowGroupedActionsConcrete](
+	bootstrap.RegisterNamedView[action.RowGroupedActionsConcrete](
 		views.TableGroupedActions, func(u *action.RowGroupedActionsConcrete) (templ.Component, error) {
-			return actions.NewRowGroupedActions(*u).Component(), nil
+			return actions.NewRowGroupedActions(u).Component(), nil
 		},
 	)
 }

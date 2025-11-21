@@ -13,7 +13,7 @@ func actionResolvers() {
 
 	// Context factory for header actions callback on panels.
 	bootstrap.RegisterActionContextFactoryAllRoutes[actions.ActionResolvable[*context.PanelPageContext, *context.PanelPageContext], *context.PanelPageContext](
-		func(w http.ResponseWriter, r http.Request, v *actions.ActionResolvable[*context.PanelPageContext, *context.PanelPageContext]) (*context.PanelPageContext, error) {
+		func(w http.ResponseWriter, r *http.Request, v *actions.ActionResolvable[*context.PanelPageContext, *context.PanelPageContext]) (*context.PanelPageContext, error) {
 			return &context.PanelPageContext{
 				Context: context.NewContext(r, w),
 			}, nil
@@ -21,7 +21,7 @@ func actionResolvers() {
 	)
 
 	// Context factory for resolvable action -> concrete action
-	bootstrap.RegisterContextFactory[*actions.ActionResolvable[*context.PanelPageContext, *context.PanelPageContext], *context.PanelPageContext](
+	bootstrap.RegisterContextFactory[actions.ActionResolvable[*context.PanelPageContext, *context.PanelPageContext], *context.PanelPageContext](
 		resolvers.BaseActionResolver, func(w http.ResponseWriter, r *http.Request, v *actions.ActionResolvable[*context.PanelPageContext, *context.PanelPageContext]) (*context.PanelPageContext, error) {
 			return &context.PanelPageContext{
 				Context: context.NewContext(r, w),
