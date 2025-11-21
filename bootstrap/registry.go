@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/network/wrapper"
 
 	"github.com/iridiumgo/iridium/core/context"
@@ -46,37 +47,37 @@ type staticViewKey = string
 var (
 	initOnce sync.Once
 	namedReg struct {
-		mu                 sync.RWMutex
-		resolvers          map[resolverKey]any
-		ctxResolvers       map[resolverWithCtxKey]any // func(ctx C, v T) (M, error)
-		views              map[viewKey]any            // func(u U) (templ.Component, error)
-		ctxFactories       map[resolverWithCtxKey]any // func(w, r, v T) (C, error)
-		actionCtxFactories map[actionResolvers]any    // func(w, r, v T) (C, error)
-		actionMap          map[string]http.HandlerFunc
+		resolvers          *collections.CowMap[resolverKey, any]
+		ctxResolvers       *collections.CowMap[resolverWithCtxKey, any] // func(ctx C, v T) (M, error)
+		views              *collections.CowMap[viewKey, any]            // func(u U) (templ.Component, error)
+		ctxFactories       *collections.CowMap[resolverWithCtxKey, any] // func(w, r, v T) (C, error)
+		actionCtxFactories *collections.CowMap[actionResolvers, any]    // func(w, r, v T) (C, error)
+		actionMap          *collections.CowMap[string, http.HandlerFunc]
 	}
 	staticReg struct {
-		mu    sync.RWMutex
-		views map[staticViewKey]templ.Component
+		views *collections.CowMap[staticViewKey, templ.Component]
 	}
 )
 
 func ensureInitialized() {
 	initOnce.Do(
 		func() {
-			namedReg.resolvers = make(map[resolverKey]any)
-			namedReg.ctxResolvers = make(map[resolverWithCtxKey]any)
-			namedReg.views = make(map[viewKey]any)
-			namedReg.ctxFactories = make(map[resolverWithCtxKey]any)
-			namedReg.actionCtxFactories = make(map[actionResolvers]any)
-			namedReg.actionMap = make(map[string]http.HandlerFunc)
-			staticReg.views = make(map[staticViewKey]templ.Component)
+			namedReg.resolvers = collections.NewCowMap[resolverKey, any]()
+			namedReg.ctxResolvers = collections.NewCowMap[resolverWithCtxKey, any]()
+			namedReg.views = collections.NewCowMap[viewKey, any]()
+			namedReg.ctxFactories = collections.NewCowMap[resolverWithCtxKey, any]()
+			namedReg.actionCtxFactories = collections.NewCowMap[actionResolvers, any]()
+			namedReg.actionMap = collections.NewCowMap[string, http.HandlerFunc]()
+			staticReg.views = collections.NewCowMap[staticViewKey, templ.Component]()
 		},
 	)
 }
 
+// GetActionMap returns a snapshot of the current actions.
+// Note: This map is safe to read, but writing to it won't affect the registry.
 func GetActionMap() map[string]http.HandlerFunc {
 	ensureInitialized()
-	return namedReg.actionMap
+	return namedReg.actionMap.Load()
 }
 
 // ---------- Helpers ----------
@@ -94,15 +95,13 @@ func enforcePointerType(t reflect.Type, contextMsg string) {
 
 func RegisterStaticView(name string, component templ.Component) {
 	ensureInitialized()
-	staticReg.mu.Lock()
-	defer staticReg.mu.Unlock()
-	staticReg.views[name] = component
+	staticReg.views.Store(name, component)
 }
 
 func ResolveStaticView(name string) (templ.Component, error) {
-	staticReg.mu.RLock()
-	defer staticReg.mu.RUnlock()
-	view, ok := staticReg.views[name]
+	// Lock-free lookup
+	views := staticReg.views.Load()
+	view, ok := views[name]
 	if !ok {
 		msg := fmt.Sprintf("no static view registered with name %q", name)
 		logger.Error(msg)
@@ -116,26 +115,23 @@ func ResolveStaticView(name string) (templ.Component, error) {
 func RegisterAction[T any, Context context.CustomContext](path string, fn func(ctx Context), v T, mux wrapper.IMux) {
 	ensureInitialized()
 
-	// Go 1.22+ TypeFor returns T directly
 	tType := reflect.TypeFor[T]()
 	ctxType := reflect.TypeFor[Context]()
 
 	enforcePointerType(tType, "RegisterAction (Payload T)")
 	enforcePointerType(ctxType, "RegisterAction (Context)")
 
-	namedReg.mu.Lock()
-	defer namedReg.mu.Unlock()
-
 	// Mux Handler
 	mux.HandleFunc(path, func(writer http.ResponseWriter, request *http.Request) {
-		// Lookup key based on pointer types
-		resolverK := actionResolvers{typ: tType, ctxTyp: ctxType, path: path}
+		factories := namedReg.actionCtxFactories.Load()
 
-		factory, ok := namedReg.actionCtxFactories[resolverK]
+		resolverK := actionResolvers{typ: tType, ctxTyp: ctxType, path: path}
+		factory, ok := factories[resolverK]
+
 		if !ok {
 			// Fallback to wildcard route "*"
 			resolverK = actionResolvers{typ: tType, ctxTyp: ctxType, path: "*"}
-			factory, ok = namedReg.actionCtxFactories[resolverK]
+			factory, ok = factories[resolverK]
 			if !ok {
 				msg := fmt.Sprintf(
 					"no context factory registered for action type=%s, ctx=%s, path=%q",
@@ -186,11 +182,8 @@ func RegisterActionContextFactory[T any, Context context.CustomContext](
 	enforcePointerType(tType, "RegisterActionContextFactory (Payload T)")
 	enforcePointerType(ctxType, "RegisterActionContextFactory (Context)")
 
-	namedReg.mu.Lock()
-	defer namedReg.mu.Unlock()
-
 	key := actionResolvers{typ: tType, ctxTyp: ctxType, path: path}
-	namedReg.actionCtxFactories[key] = factory
+	namedReg.actionCtxFactories.Store(key, factory)
 }
 
 func RegisterActionContextFactoryAllRoutes[T any, Context context.CustomContext](
@@ -204,11 +197,8 @@ func RegisterActionContextFactoryAllRoutes[T any, Context context.CustomContext]
 	enforcePointerType(tType, "RegisterActionContextFactoryAllRoutes (Payload T)")
 	enforcePointerType(ctxType, "RegisterActionContextFactoryAllRoutes (Context)")
 
-	namedReg.mu.Lock()
-	defer namedReg.mu.Unlock()
-
 	key := actionResolvers{typ: tType, ctxTyp: ctxType, path: "*"}
-	namedReg.actionCtxFactories[key] = factory
+	namedReg.actionCtxFactories.Store(key, factory)
 }
 
 // ---------- Registration: Resolvers (Resolvable -> Concrete) ----------
@@ -220,20 +210,20 @@ func RegisterContextResolver[T any, M any, C context.CustomContext](name string,
 	mType := reflect.TypeFor[M]()
 	cType := reflect.TypeFor[C]()
 
-	// Strict Pointer Enforcement
 	enforcePointerType(tType, "RegisterContextResolver (Input T)")
 	enforcePointerType(mType, "RegisterContextResolver (Output M)")
 	enforcePointerType(cType, "RegisterContextResolver (Context C)")
 
-	namedReg.mu.Lock()
-	defer namedReg.mu.Unlock()
-
 	key := resolverWithCtxKey{typ: tType, ctxTyp: cType, name: name}
-	if _, exists := namedReg.ctxResolvers[key]; exists {
+
+	// Check for overwrite in the CURRENT snapshot (informational only)
+	// Real concurrency safety is handled by Store() mutex
+	currentResolvers := namedReg.ctxResolvers.Load()
+	if _, exists := currentResolvers[key]; exists {
 		logger.Warn("overwriting resolver (type=%s, ctx=%s, name=%q)", tType, cType, name)
 	}
 
-	namedReg.ctxResolvers[key] = fn
+	namedReg.ctxResolvers.Store(key, fn)
 	logger.Debug("registered typed resolver %s (type=%s, ctx=%s)", name, tType, cType)
 }
 
@@ -247,14 +237,8 @@ func RegisterContextFactory[T any, C context.CustomContext](name string, factory
 	enforcePointerType(tType, "RegisterContextFactory (Input T)")
 	enforcePointerType(cType, "RegisterContextFactory (Context C)")
 
-	namedReg.mu.Lock()
-	defer namedReg.mu.Unlock()
-
 	key := resolverWithCtxKey{typ: tType, ctxTyp: cType, name: name}
-	if _, exists := namedReg.ctxFactories[key]; exists {
-		logger.Warn("overwriting context factory (type=%s, ctx=%s, name=%q)", tType, cType, name)
-	}
-	namedReg.ctxFactories[key] = factory
+	namedReg.ctxFactories.Store(key, factory)
 	logger.Debug("registered context factory %s (type=%s, ctx=%s)", name, tType, cType)
 }
 
@@ -266,36 +250,29 @@ func RegisterNamedView[U any](name string, fn func(u U) (templ.Component, error)
 	uType := reflect.TypeFor[U]()
 	enforcePointerType(uType, "RegisterNamedView (Model U)")
 
-	namedReg.mu.Lock()
-	defer namedReg.mu.Unlock()
-
 	key := viewKey{typ: uType, name: name}
-	if _, exists := namedReg.views[key]; exists {
-		logger.Warn("overwriting view (type=%s, name=%q)", uType, name)
-	}
-	namedReg.views[key] = fn
+	namedReg.views.Store(key, fn)
 }
 
 // ---------- Resolution: Resolvable -> Concrete ----------
 
 func ResolveConcreteWithContext[T any, M any, C context.CustomContext](ctx C, resolverName string, v T) (M, error) {
 	ensureInitialized()
-	var zero M
 
 	tType := reflect.TypeFor[T]()
 	cType := reflect.TypeFor[C]()
 
-	namedReg.mu.RLock()
-	fn, ok := namedReg.ctxResolvers[resolverWithCtxKey{typ: tType, ctxTyp: cType, name: resolverName}]
-	namedReg.mu.RUnlock()
+	// Lock-free lookup
+	resolvers := namedReg.ctxResolvers.Load()
+	fn, ok := resolvers[resolverWithCtxKey{typ: tType, ctxTyp: cType, name: resolverName}]
 
 	if !ok {
-		return zero, fmt.Errorf("no resolver registered for type=%s, ctx=%s, name=%q", tType, cType, resolverName)
+		return nil, fmt.Errorf("no resolver registered for type=%s, ctx=%s, name=%q", tType, cType, resolverName)
 	}
 
 	typed, ok := fn.(func(ctx C, v T) (M, error))
 	if !ok {
-		return zero, fmt.Errorf("resolver signature mismatch for type=%s, ctx=%s", tType, cType)
+		return nil, fmt.Errorf("resolver signature mismatch for type=%s, ctx=%s", tType, cType)
 	}
 	return typed(ctx, v)
 }
@@ -310,10 +287,12 @@ func ResolveConcreteWithRequest[T any, M any, C context.CustomContext](w http.Re
 
 	key := resolverWithCtxKey{typ: tType, ctxTyp: cType, name: resolverName}
 
-	namedReg.mu.RLock()
-	factory, okF := namedReg.ctxFactories[key]
-	resolverFn, okR := namedReg.ctxResolvers[key]
-	namedReg.mu.RUnlock()
+	// Lock-free lookups
+	factories := namedReg.ctxFactories.Load()
+	resolvers := namedReg.ctxResolvers.Load()
+
+	factory, okF := factories[key]
+	resolverFn, okR := resolvers[key]
 
 	if !okR {
 		msg := fmt.Sprintf("no resolver registered for type=%s, ctx=%s, name=%q", tType, cType, resolverName)
@@ -432,9 +411,9 @@ func ResolveComponentFromResolvableWithRequest[T any, M any, C context.CustomCon
 // ---------- Helpers: Internal Lookups ----------
 
 func findView(typ reflect.Type, name string) (any, bool) {
-	namedReg.mu.RLock()
-	defer namedReg.mu.RUnlock()
-	if view, ok := namedReg.views[viewKey{typ: typ, name: name}]; ok {
+	// Lock-free lookup
+	views := namedReg.views.Load()
+	if view, ok := views[viewKey{typ: typ, name: name}]; ok {
 		return view, true
 	}
 	return nil, false

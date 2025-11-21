@@ -121,12 +121,25 @@ func TestRegisteringContextResolver(t *testing.T) {
 			}
 			return concreteForm, nil
 		})
-		fn, ok := namedReg.ctxResolvers[resolverWithCtxKey{typ: reflect.TypeFor[*ResolvableType](), ctxTyp: reflect.TypeFor[*MockCtx](), name: resolverName}]
+		fn, ok := namedReg.ctxResolvers.LoadByKey(resolverWithCtxKey{typ: reflect.TypeFor[*ResolvableType](), ctxTyp: reflect.TypeFor[*MockCtx](), name: resolverName})
 		if !ok {
 			t.Error("Expected resolver to be registered. Could not find it after registration")
 		}
 		if fn == nil {
 			t.Error("Expected registered resolver to contain a non-nil method")
+		}
+	})
+	t.Run("Registry is stored as pointer types", func(t *testing.T) {
+		resolverName := "test_resolver"
+		RegisterContextResolver[*ResolvableType, *ConcreteType, *MockCtx](resolverName, func(ctx *MockCtx, i *ResolvableType) (*ConcreteType, error) {
+			concreteForm := &ConcreteType{
+				Name: i.Name.Get(ctx),
+			}
+			return concreteForm, nil
+		})
+		_, ok := namedReg.ctxResolvers.LoadByKey(resolverWithCtxKey{typ: reflect.TypeFor[ResolvableType](), ctxTyp: reflect.TypeFor[*MockCtx](), name: resolverName})
+		if ok {
+			t.Error("The registry has loaded the resolvable type as a concrete struct not a pointer. Not okay.")
 		}
 	})
 }
