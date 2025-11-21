@@ -93,6 +93,13 @@ func enforceConcreteType(t reflect.Type, contextMsg string) {
 // ---------- Registration: Static Views ----------
 
 func RegisterStaticView(name string, component templ.Component) {
+	if component == nil {
+		logger.Assert("You can not register a static view with a nil component")
+	}
+	if name == "" {
+		logger.Assert("You can not register a static view with a empty name")
+	}
+
 	ensureInitialized()
 	staticReg.views.Store(name, component)
 }
@@ -112,6 +119,13 @@ func ResolveStaticView(name string) (templ.Component, error) {
 
 func RegisterNamedView[U any](name string, fn func(u *U) (templ.Component, error)) {
 	ensureInitialized()
+
+	if name == "" {
+		logger.Assert("You can not register a named view with a empty name")
+	}
+	if fn == nil {
+		logger.Assert("You can not register a named view with a nil fn")
+	}
 
 	uType := reflect.TypeFor[U]()
 	enforceConcreteType(uType, "RegisterNamedView (Model U)")
@@ -340,57 +354,23 @@ func ResolveConcreteWithRequest[T any, M any, C context.CustomContext](w http.Re
 // ---------- Resolution: Concrete -> View ----------
 
 func ResolveViewFromConcrete[M any](viewName string, payload *M) (templ.Component, error) {
-	// M is Concrete. Payload is *M.
-	// ResolveTypedView expects 'any', but handles finding the Concrete key.
-	return ResolveTypedView(viewName, payload)
-}
+	ensureInitialized()
 
-func ResolveTypedView(viewName string, payload any) (templ.Component, error) {
-	payloadType := reflect.TypeOf(payload)
+	mType := reflect.TypeFor[M]()
 
-	if payloadType == nil {
-		return nil, errors.New("view payload cannot be nil (untyped)")
-	}
-	// Must be a pointer to resolve to a concrete key
-	if payloadType.Kind() != reflect.Ptr {
-		return nil, fmt.Errorf("view payload must be a pointer (e.g. *User), got %s", payloadType)
-	}
-
-	// Key is the ELEMENT (Concrete) type
-	concreteType := payloadType.Elem()
-
-	view, ok := findView(concreteType, viewName)
+	views := namedReg.views.Load()
+	viewAny, ok := views[viewKey{typ: mType, name: viewName}]
 	if !ok {
-		msg := fmt.Sprintf("no named view registered for type %s with name %q", concreteType, viewName)
-		return nil, errors.New(msg)
+		return nil, fmt.Errorf("no named view registered for type %s with name %q", mType, viewName)
 	}
 
-	return callView(view, payload)
-}
-
-// callView invokes a view via reflection
-func callView(view any, payload any) (templ.Component, error) {
-	rv := reflect.ValueOf(view)
-	if rv.Kind() != reflect.Func {
-		return nil, errors.New("registered view is not a function")
-	}
-
-	payloadVal := reflect.ValueOf(payload)
-	if !payloadVal.IsValid() {
-		return nil, errors.New("cannot invoke view with invalid payload")
-	}
-
-	out := rv.Call([]reflect.Value{payloadVal})
-
-	if !out[1].IsNil() {
-		return nil, out[1].Interface().(error)
-	}
-
-	comp, ok := out[0].Interface().(templ.Component)
+	// Direct Cast: We know RegisterNamedView[M] stored a func(*M)
+	fn, ok := viewAny.(func(*M) (templ.Component, error))
 	if !ok {
-		return nil, errors.New("view did not return templ.Component")
+		return nil, fmt.Errorf("view for type %s matches key but has invalid signature", mType)
 	}
-	return comp, nil
+
+	return fn(payload)
 }
 
 // ---------- Resolution: Pipeline ----------
@@ -426,16 +406,6 @@ func ResolveComponentFromResolvableWithRequest[T any, M any, C context.CustomCon
 	return ResolveViewFromConcrete[M](viewName, payload)
 }
 
-// ---------- Helpers ----------
-
-func findView(typ reflect.Type, name string) (any, bool) {
-	views := namedReg.views.Load()
-	if view, ok := views[viewKey{typ: typ, name: name}]; ok {
-		return view, true
-	}
-	return nil, false
-}
-
 // ---------- MUST Guards ---------- //
 
 func MustResolveConcreteWithContext[T any, M any, C context.CustomContext](ctx *C, resolverName string, v *T) *M {
@@ -465,8 +435,8 @@ func MustResolveViewFromConcrete[M any](viewName string, payload *M) templ.Compo
 	return comp
 }
 
-func MustResolveTypedView(viewName string, payload any) templ.Component {
-	comp, err := ResolveTypedView(viewName, payload)
+func MustResolveTypedView[T any](viewName string, payload *T) templ.Component {
+	comp, err := ResolveViewFromConcrete(viewName, payload)
 	if err != nil {
 		logger.Assert("MustResolveTypedView failed: %v", err)
 		return utils.RenderingError()
