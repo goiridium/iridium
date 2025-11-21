@@ -5,10 +5,10 @@ import "github.com/iridiumgo/iridium/core/field/components"
 import "github.com/iridiumgo/iridium/core/table"
 
 type TableRow[T any] struct {
-    table.TableRowInstance[T]
+    *table.TableRowInstance[T]
 }
 
-func NewTableRow[T any](u table.TableRowInstance[T]) *TableRow[T] {
+func NewTableRow[T any](u *table.TableRowInstance[T]) *TableRow[T] {
     return &TableRow[T]{
         TableRowInstance: u,
     }

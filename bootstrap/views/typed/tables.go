@@ -12,32 +12,32 @@ import (
 
 func TableViews[T any]() {
 	bootstrap.RegisterNamedView(
-		views.TableViewBase, func(v table.TableInstance[T]) (templ.Component, error) {
+		views.TableViewBase, func(v *table.TableInstance[T]) (templ.Component, error) {
 			return tableView.NewTable(v).Component(), nil
 		},
 	)
 	bootstrap.RegisterNamedView(
-		views.TableViewData, func(v table.TableInstance[T]) (templ.Component, error) {
+		views.TableViewData, func(v *table.TableInstance[T]) (templ.Component, error) {
 			return tableView.NewTable(v).TableContent(), nil
 		},
 	)
 	bootstrap.RegisterNamedView(
-		views.TableViewRow, func(v table.TableInstance[T]) (templ.Component, error) {
+		views.TableViewRow, func(v *table.TableInstance[T]) (templ.Component, error) {
 			return tableView.NewTable(v).TableRows(), nil
 		},
 	)
 	bootstrap.RegisterNamedView(
-		views.TableRow, func(v table.TableRowInstance[T]) (templ.Component, error) {
+		views.TableRow, func(v *table.TableRowInstance[T]) (templ.Component, error) {
 			return tableView.NewTableRow(v).Component(), nil
 		},
 	)
 	bootstrap.RegisterNamedView(
-		views.TableFooter, func(u table.TableFooterConcrete) (templ.Component, error) {
+		views.TableFooter, func(u *table.TableFooterConcrete) (templ.Component, error) {
 			return tableView.NewTableFooter(u).Component(), nil
 		},
 	)
 	bootstrap.RegisterNamedView(
-		views.TablePagination, func(u table.PaginationConcrete) (templ.Component, error) {
+		views.TablePagination, func(u *table.PaginationConcrete) (templ.Component, error) {
 			return tableView.NewPaginator(u).Component(), nil
 		},
 	)

@@ -163,7 +163,7 @@ func TestTypedViews(t *testing.T) {
 		payload := &ConcreteType{Name: "Alice"}
 
 		// Test direct resolution (generic payload)
-		comp, err := ResolveViewFromConcrete(cardView, payload)
+		comp, err := ResolveTypedView(cardView, payload)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -179,7 +179,7 @@ func TestTypedViews(t *testing.T) {
 		payload := &ConcreteType{Name: "Alice"}
 
 		// Test direct resolution (generic payload)
-		comp, err := ResolveViewFromConcrete(textView, payload)
+		comp, err := ResolveTypedView(textView, payload)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -193,7 +193,7 @@ func TestTypedViews(t *testing.T) {
 
 	t.Run("Attempt resolution for a type that is not registered to a view", func(t *testing.T) {
 		type test struct{}
-		_, err := ResolveViewFromConcrete(cardView, &test{})
+		_, err := ResolveTypedView(cardView, &test{})
 		if err == nil {
 			t.Fatalf("Expected error when trying to resolve a concrete to a view that has no registered view")
 		}
@@ -208,7 +208,7 @@ func TestTypedViews(t *testing.T) {
 
 		// execute
 		payload := &ConcreteType{Name: "Alice"}
-		comp, err := ResolveViewFromConcrete(cardView, payload)
+		comp, err := ResolveTypedView(cardView, payload)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -245,7 +245,7 @@ func TestTypedViews(t *testing.T) {
 			return nil, nil
 		})
 		payload := &ConcreteType{Name: "Alice"}
-		_, err := ResolveViewFromConcrete(cardView, payload)
+		_, err := ResolveTypedView(cardView, payload)
 		if err == nil {
 			t.Error("expected error, got none")
 		}
@@ -255,7 +255,7 @@ func TestTypedViews(t *testing.T) {
 			return nil, errors.New("test error")
 		})
 		payload := &ConcreteType{Name: "Alice"}
-		_, err := ResolveViewFromConcrete(cardView, payload)
+		_, err := ResolveTypedView(cardView, payload)
 		if err.Error() != "test error" {
 			t.Error("expected error, got none")
 		}
@@ -264,7 +264,7 @@ func TestTypedViews(t *testing.T) {
 		RegisterNamedView[*ConcreteType](cardView, func(u *ConcreteType) (templ.Component, error) {
 			return nil, errors.New("test error")
 		})
-		_, err := ResolveViewFromConcrete[*ConcreteType](cardView, nil)
+		_, err := ResolveTypedView[*ConcreteType](cardView, nil)
 		if err == nil {
 			t.Error("expected error, got none. you can not provide a nil concrete to a view resolver")
 		}
@@ -274,7 +274,7 @@ func TestTypedViews(t *testing.T) {
 		RegisterNamedView[InterfaceA]("interface-a-view", func(u InterfaceA) (templ.Component, error) {
 			return &MockTemplComponent{}, nil
 		})
-		_, err := ResolveViewFromConcrete[InterfaceA]("interface-a-view", &StructA{})
+		_, err := ResolveTypedView[InterfaceA]("interface-a-view", &StructA{})
 		if err != nil {
 			t.Error("Expected interface to resolve to a specific view")
 		}

@@ -13,10 +13,10 @@ import "github.com/iridiumgo/iridium/core/table"
 import "github.com/iridiumgo/iridium-icons/icon/icons"
 
 type Paginator struct {
-	table.PaginationConcrete
+	*table.PaginationConcrete
 }
 
-func NewPaginator(u table.PaginationConcrete) *Paginator {
+func NewPaginator(u *table.PaginationConcrete) *Paginator {
 	return &Paginator{
 		PaginationConcrete: u,
 	}

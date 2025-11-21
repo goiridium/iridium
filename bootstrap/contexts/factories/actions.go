@@ -16,7 +16,7 @@ and firing an action, we first check for a dedicated context factory by the rout
 fall back to a general (all paths) context factory.
 */
 func registerDefaultActionCtxFactories() {
-	bootstrap.RegisterActionContextFactoryAllRoutes[actions.ActionResolvable[*context.ActionContext, *context.ActionContext], *context.ActionContext](
+	bootstrap.RegisterActionContextFactoryAllRoutes[*actions.ActionResolvable[*context.ActionContext, *context.ActionContext], *context.ActionContext](
 		func(w http.ResponseWriter, r *http.Request, v *actions.ActionResolvable[*context.ActionContext, *context.ActionContext]) (*context.ActionContext, error) {
 			return &context.ActionContext{
 				Context: context.NewContext(r, w),
