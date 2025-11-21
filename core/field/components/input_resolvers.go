@@ -8,7 +8,7 @@ import (
 )
 
 func RegisterInput[T any]() {
-	bootstrap.RegisterContextResolver[*InputResolvable[T], *InputConcrete, *iridiumContext.FieldContext[T]](
+	bootstrap.RegisterContextResolver[InputResolvable[T], InputConcrete, *iridiumContext.FieldContext[T]](
 		resolvers.InputResolver,
 		func(ctx *iridiumContext.FieldContext[T], i *InputResolvable[T]) (*InputConcrete, error) {
 			inputConcrete := &InputConcrete{
