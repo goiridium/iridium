@@ -121,7 +121,7 @@ func TestRegisteringContextResolver(t *testing.T) {
 			}
 			return concreteForm, nil
 		})
-		fn, ok := namedReg.ctxResolvers[resolverWithCtxKey{typ: reflect.TypeFor[ResolvableType](), ctxTyp: reflect.TypeFor[MockCtx](), name: resolverName}]
+		fn, ok := namedReg.ctxResolvers[resolverWithCtxKey{typ: reflect.TypeFor[*ResolvableType](), ctxTyp: reflect.TypeFor[*MockCtx](), name: resolverName}]
 		if !ok {
 			t.Error("Expected resolver to be registered. Could not find it after registration")
 		}
