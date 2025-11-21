@@ -12,10 +12,10 @@ import "github.com/iridiumgo/iridium/core/table/action"
 import "github.com/iridiumgo/iridium/view/components/layout"
 
 type RowGroupedActions struct {
-	action.RowGroupedActionsConcrete
+	*action.RowGroupedActionsConcrete
 }
 
-func NewRowGroupedActions(u action.RowGroupedActionsConcrete) *RowGroupedActions {
+func NewRowGroupedActions(u *action.RowGroupedActionsConcrete) *RowGroupedActions {
 	return &RowGroupedActions{
 		RowGroupedActionsConcrete: u,
 	}

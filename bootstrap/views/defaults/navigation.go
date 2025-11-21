@@ -11,18 +11,18 @@ import (
 
 func navigationViews() {
 	bootstrap.RegisterNamedView[navigation2.NavBar](
-		views.NavBar, func(u navigation2.NavBar) (templ.Component, error) {
-			return viewNav.NavBar(&u), nil
+		views.NavBar, func(u *navigation2.NavBar) (templ.Component, error) {
+			return viewNav.NavBar(u), nil
 		},
 	)
 
 	bootstrap.RegisterNamedView[navigation2.NavLinkGroup](
-		views.NavLinkGroup, func(u navigation2.NavLinkGroup) (templ.Component, error) {
+		views.NavLinkGroup, func(u *navigation2.NavLinkGroup) (templ.Component, error) {
 			return viewNav.NavLinkGroup(u), nil
 		},
 	)
 	bootstrap.RegisterNamedView[navigation2.NavLink](
-		views.NavLink, func(u navigation2.NavLink) (templ.Component, error) {
+		views.NavLink, func(u *navigation2.NavLink) (templ.Component, error) {
 			return viewNav.NavLink(u), nil
 		},
 	)

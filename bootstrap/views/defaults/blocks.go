@@ -14,17 +14,17 @@ import (
 func blockViews() {
 	bootstrap.RegisterNamedView[blocks.TabButtonsConcrete](
 		views.TabButtons,
-		func(u blocks.TabButtonsConcrete) (templ.Component, error) {
+		func(u *blocks.TabButtonsConcrete) (templ.Component, error) {
 			return blocksView.NewTabButtons(u).Component(), nil
 		},
 	)
 
-	bootstrap.RegisterNamedView[*menu.MenuConcrete](
+	bootstrap.RegisterNamedView[menu.MenuConcrete](
 		views.Menu, func(u *menu.MenuConcrete) (templ.Component, error) {
 			return layout.NewMenu(u).UserMenuComponent(), nil
 		},
 	)
-	bootstrap.RegisterNamedView[*menu.MenuActionConcrete](
+	bootstrap.RegisterNamedView[menu.MenuActionConcrete](
 		views.MenuAction, func(u *menu.MenuActionConcrete) (templ.Component, error) {
 			return layout.NewMenuAction(&u.ButtonObj).Component(), nil
 		},

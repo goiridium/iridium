@@ -11,10 +11,10 @@ import templruntime "github.com/a-h/templ/runtime"
 import "github.com/iridiumgo/iridium/core/fieldset"
 
 type Input struct {
-	fieldset.TextConcrete
+	*fieldset.TextConcrete
 }
 
-func NewText(u fieldset.TextConcrete) *Input {
+func NewText(u *fieldset.TextConcrete) *Input {
 	return &Input{
 		TextConcrete: u,
 	}

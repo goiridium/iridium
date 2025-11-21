@@ -12,11 +12,11 @@ import "github.com/iridiumgo/iridium/core/field/components"
 import "fmt"
 
 type Range struct {
-	components.RangeConcrete
+	*components.RangeConcrete
 	LabelPosition string // "above", "left", "right"
 }
 
-func NewRange(u components.RangeConcrete) *Range {
+func NewRange(u *components.RangeConcrete) *Range {
 	return &Range{
 		RangeConcrete: u,
 		LabelPosition: "top",

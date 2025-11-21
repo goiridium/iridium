@@ -16,10 +16,10 @@ import (
 )
 
 type DateTimePicker struct {
-	components.DateTimeConcrete
+	*components.DateTimeConcrete
 }
 
-func NewDateTimePicker(d components.DateTimeConcrete) *DateTimePicker {
+func NewDateTimePicker(d *components.DateTimeConcrete) *DateTimePicker {
 	return &DateTimePicker{
 		DateTimeConcrete: d,
 	}

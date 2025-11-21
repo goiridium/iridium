@@ -12,10 +12,10 @@ import "github.com/iridiumgo/iridium/core/field/components"
 import "fmt"
 
 type Radio struct {
-	components.RadioConcrete
+	*components.RadioConcrete
 }
 
-func NewRadio(u components.RadioConcrete) *Radio {
+func NewRadio(u *components.RadioConcrete) *Radio {
 	return &Radio{
 		RadioConcrete: u,
 	}

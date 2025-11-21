@@ -13,7 +13,7 @@ func NewPanelPage(u *panel.PanelPageInstance) *PanelPage {
     }
 }
 
-templ (p *PanelPage) LMAO() {
+templ (p *PanelPage) Component() {
     <div class={fmt.Sprintf("panel-page %s", p.ContentSizeEnum.String())}>
          for _, p := range p.SubPagesArr {
             {p.NavName}

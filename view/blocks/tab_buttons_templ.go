@@ -11,10 +11,10 @@ import templruntime "github.com/a-h/templ/runtime"
 import "github.com/iridiumgo/iridium/core/blocks"
 
 type TabButtons struct {
-	blocks.TabButtonsConcrete
+	*blocks.TabButtonsConcrete
 }
 
-func NewTabButtons(u blocks.TabButtonsConcrete) *TabButtons {
+func NewTabButtons(u *blocks.TabButtonsConcrete) *TabButtons {
 	return &TabButtons{
 		TabButtonsConcrete: u,
 	}
