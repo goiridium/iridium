@@ -23,8 +23,8 @@ func SetFieldValue[Context context.CustomContext, V any](field *Resolvable[Conte
 		logger.Assert(
 			"Invalid field value type for Resolvable. Expected type %T or func(%s) %s, but got %T",
 			*new(V),
-			reflect.TypeOf((*Context)(nil)).Elem(),
-			reflect.TypeOf((*V)(nil)).Elem(),
+			reflect.TypeFor[Context],
+			reflect.TypeFor[V](),
 			value,
 		)
 	}
