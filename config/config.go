@@ -1,6 +1,8 @@
 package config
 
 import (
+	"slices"
+
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/core/enum"
@@ -43,6 +45,13 @@ type IridiumConfig struct {
 	// This happens when Iridium decodes your forms for you. If your form exceeds this, `ParseMultipartForm` stores that
 	// extra data in temporary files.
 	MultiPartFormSizeBytes int64
+
+	// EnableInternalAsserts configures whether or not Iridium will panic internally when certain conditions aren't met or just log an error.
+	// For example, if you pass incorrect types into iridium's bootstrap module. These are errors you want to panic on
+	// since they are fundamental and need to be addressed by developers prior to shipping.
+	// However, EnableInternalAsserts should be set to false in production to attempt to keep the application running.
+	// By default, Iridium checks if your app env is "production" or "prod" and auto disables this for you.
+	EnableInternalAsserts bool
 }
 
 func NewIridiumConfig() *IridiumConfig {
@@ -58,11 +67,15 @@ func NewIridiumConfig() *IridiumConfig {
 		DefaultScreenSize:      enum.PageSize8Xl,
 		TimeZone:               "UTC",
 		MultiPartFormSizeBytes: 32 << 20, // 32MB
+		EnableInternalAsserts:  true,
 	}
 }
 
 func SetIridiumConfig(config *IridiumConfig) {
 	Config = config
+	if slices.Contains([]string{"production", "prod"}, config.AppEnv) {
+		config.EnableInternalAsserts = false
+	}
 }
 
 func init() {

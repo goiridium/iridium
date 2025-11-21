@@ -1,9 +1,11 @@
-package util
+package util_test
 
 import (
 	"fmt"
 	"reflect"
 	"testing"
+
+	"github.com/iridiumgo/iridium/core/field/util"
 )
 
 // Mock implementation for testing
@@ -20,7 +22,7 @@ func (m *mockColumnSpan) SetColumnSpan(columnSpan map[string]int) {
 }
 
 func TestColumnSpanFixed(t *testing.T) {
-	result := ColumnSpanFixed(3)
+	result := util.ColumnSpanFixed(3)
 	expected := map[string]int{
 		"xs":  3,
 		"sm":  3,
@@ -69,7 +71,7 @@ func TestBuildColumnSpanAttrs(t *testing.T) {
 		{
 			name:     "only large breakpoints",
 			spans:    map[string]int{"lg": 8, "2xl": 12},
-			expected: fmt.Sprintf("col-span-%d lg:col-span-8 2xl:col-span-12", DefaultSpan),
+			expected: fmt.Sprintf("col-span-%d lg:col-span-8 2xl:col-span-12", util.DefaultSpan),
 		},
 		{
 			name:     "skip unchanged middle breakpoints",
@@ -79,13 +81,13 @@ func TestBuildColumnSpanAttrs(t *testing.T) {
 		{
 			name:     "empty map uses default",
 			spans:    map[string]int{},
-			expected: fmt.Sprintf("col-span-%d", DefaultSpan),
+			expected: fmt.Sprintf("col-span-%d", util.DefaultSpan),
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			result := BuildColumnSpanAttrs(tt.spans)
+			result := util.BuildColumnSpanAttrs(tt.spans)
 			if result != tt.expected {
 				t.Errorf("BuildColumnSpanAttrs(%v) = %q, want %q", tt.spans, result, tt.expected)
 			}
@@ -139,21 +141,21 @@ func TestAssertColumnSpanFull(t *testing.T) {
 			name:  "empty map uses default",
 			input: map[string]int{},
 			expected: map[string]int{
-				"xs":  DefaultSpan,
-				"sm":  DefaultSpan,
-				"md":  DefaultSpan,
-				"lg":  DefaultSpan,
-				"xl":  DefaultSpan,
-				"2xl": DefaultSpan,
+				"xs":  util.DefaultSpan,
+				"sm":  util.DefaultSpan,
+				"md":  util.DefaultSpan,
+				"lg":  util.DefaultSpan,
+				"xl":  util.DefaultSpan,
+				"2xl": util.DefaultSpan,
 			},
 		},
 		{
 			name:  "only larger breakpoints specified",
 			input: map[string]int{"lg": 8, "2xl": 12},
 			expected: map[string]int{
-				"xs":  DefaultSpan,
-				"sm":  DefaultSpan,
-				"md":  DefaultSpan,
+				"xs":  util.DefaultSpan,
+				"sm":  util.DefaultSpan,
+				"md":  util.DefaultSpan,
 				"lg":  8,
 				"xl":  8,
 				"2xl": 12,
@@ -163,7 +165,7 @@ func TestAssertColumnSpanFull(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			result := AssertColumnSpanFull(tt.input)
+			result := util.AssertColumnSpanFull(tt.input)
 			if !reflect.DeepEqual(result, tt.expected) {
 				t.Errorf("AssertColumnSpanFull(%v) = %v, want %v", tt.input, result, tt.expected)
 			}
@@ -232,7 +234,7 @@ func TestConstrainColumnSpans(t *testing.T) {
 		},
 		{
 			name:    "matching keys work correctly",
-			limited: ColumnSpanFixed(12),
+			limited: util.ColumnSpanFixed(12),
 			initial: map[string]int{"xs": 2, "lg": 6},
 			expected: map[string]int{
 				"xs":  2,
@@ -245,7 +247,7 @@ func TestConstrainColumnSpans(t *testing.T) {
 		},
 		{
 			name:    "empty inital map just becomes the limited map",
-			limited: ColumnSpanFixed(12),
+			limited: util.ColumnSpanFixed(12),
 			initial: map[string]int{},
 			expected: map[string]int{
 				"xs":  12,
@@ -261,7 +263,7 @@ func TestConstrainColumnSpans(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			mock := &mockColumnSpan{columnSpan: tt.initial}
-			ConstrainColumnSpans(tt.limited, mock)
+			util.ConstrainColumnSpans(tt.limited, mock)
 			result := mock.GetColumnSpan()
 
 			if !reflect.DeepEqual(result, tt.expected) {
@@ -274,13 +276,13 @@ func TestConstrainColumnSpans(t *testing.T) {
 func TestConstrainColumnSpansArr(t *testing.T) {
 	limited := map[string]int{"xs": 6, "lg": 12}
 
-	fields := []HasColumnSpan{
+	fields := []util.HasColumnSpan{
 		&mockColumnSpan{columnSpan: map[string]int{"xs": 3}},
 		&mockColumnSpan{columnSpan: map[string]int{"xs": 8, "lg": 10}},
 		&mockColumnSpan{columnSpan: map[string]int{"lg": 20}},
 	}
 
-	ConstrainColumnSpansArr(limited, fields)
+	util.ConstrainColumnSpansArr(limited, fields)
 
 	expected := []map[string]int{
 		{
@@ -300,9 +302,9 @@ func TestConstrainColumnSpansArr(t *testing.T) {
 			"2xl": 10,
 		},
 		{
-			"xs":  DefaultSpan,
-			"sm":  DefaultSpan,
-			"md":  DefaultSpan,
+			"xs":  util.DefaultSpan,
+			"sm":  util.DefaultSpan,
+			"md":  util.DefaultSpan,
 			"lg":  12,
 			"xl":  12,
 			"2xl": 12,
@@ -326,7 +328,7 @@ func TestBuildGridColsClass(t *testing.T) {
 		{
 			name:     "empty map",
 			cols:     map[string]int{},
-			expected: fmt.Sprintf("grid-cols-%d", DefaultSpan),
+			expected: fmt.Sprintf("grid-cols-%d", util.DefaultSpan),
 		},
 		{
 			name:     "all same value",
@@ -372,7 +374,7 @@ func TestBuildGridColsClass(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			result := BuildGridColsClass(tt.cols)
+			result := util.BuildGridColsClass(tt.cols)
 			if result != tt.expected {
 				t.Errorf("BuildGridColsClass(%v) = %q, want %q", tt.cols, result, tt.expected)
 			}

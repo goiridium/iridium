@@ -9,7 +9,7 @@ import (
 )
 
 /*
-	These contexts are always resolved the same way, so we register them for our actions on all routes.
+These contexts are always resolved the same way, so we register them for our actions on all routes.
 
 You can still override these defaults contexts by registering again for a specific route as when resolving
 and firing an action, we first check for a dedicated context factory by the route, and if none exists, we

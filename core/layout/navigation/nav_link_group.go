@@ -7,13 +7,6 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/views"
 )
 
-/*
-	Navigation requirements.
-	1. Show pages and resources raw
-	2. Allow sub-navigation to other pages beneath each page and resource
-	3. GroupStr resource and pages if required.
-*/
-
 type NavLinkGroup struct {
 	Group    string
 	Order    int

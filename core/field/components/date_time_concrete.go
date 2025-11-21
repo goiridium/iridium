@@ -12,7 +12,7 @@ import (
 type DateTimeConcrete struct {
 	*field.BaseFormFieldConcrete
 	ModeConst config.FlatpickrMode
-	// CustomConfig allows you to pass a raw map of flatpickr options for full control.
+	// CustomConfigMap allows you to pass a raw map of flatpickr options for full control.
 	// OptionsRandom here will override the defaults set by the Mode shorthand.
 	// See https://flatpickr.js.org/options/ for all available options.
 	CustomConfigMap map[string]any

@@ -18,12 +18,11 @@ import (
 type BaseResource[T any] struct {
 	*page.Navigable
 	*traits.Actionable
-	name  string
-	slug  string
-	icon  *icon.Icon
-	table table.TableResolvable[T]
-	form  form.FormDefinition[T]
-	// headerActions []action.IResolvableAction
+	name   string
+	slug   string
+	icon   *icon.Icon
+	table  table.TableResolvable[T]
+	form   form.FormDefinition[T]
 	pages  []page2.IPanelPage
 	driver driver.IDriver[T]
 }
@@ -59,32 +58,6 @@ func (r *BaseResource[T]) GetSlug() string                    { return r.slug }
 func (r *BaseResource[T]) GetIcon() *icon.Icon                { return r.icon }
 func (r *BaseResource[T]) GetTable() table.TableResolvable[T] { return r.table }
 func (r *BaseResource[T]) GetForm() form.FormDefinition[T]    { return r.form }
-
-// func (r *BaseResource[T]) GetHeaderActions() []action.IResolvableAction { return r.headerActions }
-
-//func (r *BaseResource[T]) Table(table table.TableResolvable[T]) *BaseResource[T] {
-//	if r.driver == nil {
-//		logger.Assert("ModelDriver is not initialized for resource when creating table.")
-//	}
-//	if table.ModelDriver == nil {
-//		table.ModelDriver = r.driver
-//	}
-//	r.table = table
-//	r.table.ModelDriver = r.driver
-//	return r
-//}
-//
-//func (r *BaseResource[T]) Form(form form.FormDefinition[T]) *BaseResource[T] {
-//	if r.driver == nil {
-//		logger.Assert("Model Driver is not initialized for resource when creating form.")
-//
-//	}
-//	if form.ModelDriver == nil {
-//		form.ModelDriver = r.driver
-//	}
-//	r.form = form
-//	return r
-//}
 
 func (r *BaseResource[T]) Icon(icon *icon.Icon) *BaseResource[T] {
 	r.icon = icon

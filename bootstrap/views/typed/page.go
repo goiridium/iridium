@@ -10,60 +10,11 @@ import (
 )
 
 func PageViews[T any]() {
-
 	bootstrap.RegisterNamedView[*page.CrudContentPage](
 		views.PagePanelForm, func(u *page.CrudContentPage) (templ.Component, error) {
 			return u.Component(), nil
 		},
 	)
-
-	//bootstrap.RegisterNamedView[table2.TablePageInstance[T]](
-	//	views.PagePanelTable, func(u table2.TablePageInstance[T]) (templ.Component, error) {
-	//		contentPage := page.CrudContentPage{
-	//			CRUDPageWrapper: page.CRUDPageWrapper{
-	//				PanelPageConcrete: panel.PanelPageConcrete{
-	//					BasePage: page2.BasePage{
-	//						Name: u.Name,
-	//					},
-	//					TitleStr:           u.TitleStr,
-	//					HasBreadCrumbsBool: u.HasBreadCrumbsBool,
-	//					IconObj:            u.IconObj,
-	//					DescriptionStr:     u.DescriptionStr,
-	//					HeaderActionsArr:   u.HeaderActionsArr,
-	//					HeaderWidgetsArr:   u.HeaderWidgetsArr,
-	//				},
-	//			},
-	//			Content: util.UnwrapComponent(
-	//				bootstrap.ResolveTypedView(views.TableViewBase, u.Table),
-	//			),
-	//		}
-	//		return contentPage.Component(), nil
-	//	},
-	//)
-	//
-	//bootstrap.RegisterNamedView[form2.FormPageInstance](
-	//	views.PagePanelForm, func(u form2.FormPageInstance) (templ.Component, error) {
-	//		contentPage := page.CrudContentPage{
-	//			CRUDPageWrapper: page.CRUDPageWrapper{
-	//				PanelPageConcrete: panel.PanelPageConcrete{
-	//					BasePage: page2.BasePage{
-	//						Name: u.Name,
-	//					},
-	//					TitleStr:           u.TitleStr,
-	//					HasBreadCrumbsBool: u.HasBreadCrumbsBool,
-	//					IconObj:            u.IconObj,
-	//					DescriptionStr:     u.DescriptionStr,
-	//					HeaderActionsArr:   u.HeaderActionsArr,
-	//					HeaderWidgetsArr:   u.HeaderWidgetsArr,
-	//				},
-	//			},
-	//			Content: util.UnwrapComponent(
-	//				bootstrap.ResolveTypedView(views.FormViewBase, u.Form),
-	//			),
-	//		}
-	//		return contentPage.Component(), nil
-	//	},
-	//)
 
 	// Error pages (static views)
 	bootstrap.RegisterNamedView[*pages2.ErrorPageData](

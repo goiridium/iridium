@@ -22,8 +22,6 @@ func NewResolvableMenuAction[Context context.CustomContext](name string) *MenuAc
 	}
 }
 
-// Embedded
-
 func (mar *MenuActionResolvable[Context]) Callback(fn func(ctx Context)) *MenuActionResolvable[Context] {
 	mar.CallbackFn = fn
 	mar.Actionable.Register(

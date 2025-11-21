@@ -14,10 +14,6 @@ import (
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
-type Componentable interface {
-	ResolveToComponent(w http.ResponseWriter, r *http.Request) templ.Component
-}
-
 type NavigationStyle string
 
 const (
@@ -48,8 +44,6 @@ type Panel struct {
 	UserMenuObj           *menu.MenuResolvable[*context.PanelMenuContext]
 	HeaderActionsArr      []*actions.ActionResolvable[*context.ActionContext, *context.ActionContext]
 	HeaderTemplComponents []templ.Component
-	// HeaderActionsArr []action.IResolvableAction
-	// UserMenuActions  []action.ActionResolvable[*context.ActionContext]
 }
 
 func NewPanel(mux *http.ServeMux) *Panel {
@@ -67,11 +61,6 @@ func NewPanel(mux *http.ServeMux) *Panel {
 func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 	actions.RegisterActionResolver[*context.ActionContext]()
 
-	// for _, a := range a.HeaderActionsArr {
-	// 	headerTemplComponents = append(
-	// 		headerTemplComponents, a.Resolve(w, r).Component(),
-	// 	)
-	// }
 	var concreteActions []*actions.ActionConcrete
 	for _, act := range a.HeaderActionsArr {
 		concreteActions = append(concreteActions, act.Resolve(&context.ActionContext{
@@ -212,10 +201,6 @@ func (a *Panel) RegisterResources() {
 		r.RegisterRoutes(a.generatePanelMux())
 	}
 }
-
-// func (a *Panel) RegisterNavRoutes() {
-// 	action2.RegisterActionRoutes(a.generatePanelMux(), a.HeaderActionsArr)
-// }
 
 func (a *Panel) RegisterWidgets() {
 	// for _, w := range a.widgets {

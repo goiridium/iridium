@@ -25,9 +25,7 @@ func GeneralRoutes(mux *http.ServeMux) {
 			fileSystem = http.FS(embedded)
 		}
 	} else {
-		// -----------------------------
-		// 2. Non-production → Disk
-		// -----------------------------
+		// if not prod, load files from disk.
 		fileSystem = http.Dir("./static/assets")
 	}
 

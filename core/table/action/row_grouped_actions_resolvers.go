@@ -34,12 +34,6 @@ func RegisterGroupedRowActions[T any]() {
 	bootstrap.RegisterContextResolver[*RowGroupedActionsResolvable[T], *RowGroupedActionsConcrete, *context.TableRowActionContext[T]](
 		resolvers.GroupedActionResolver,
 		func(ctx *context.TableRowActionContext[T], v *RowGroupedActionsResolvable[T]) (*RowGroupedActionsConcrete, error) {
-			//panelPath := ctx.GetPanelPath()
-			//modelId, err := v.Driver.GetModelId(ctx.Model)
-			//if err != nil {
-			//	logger.Assert("Could not get model id for Row Action")
-			//	return nil, err
-			//}
 
 			rac := &RowGroupedActionsConcrete{
 				Menu:    *v.Menu.ResolveToConcrete(ctx),

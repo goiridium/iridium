@@ -36,12 +36,6 @@ func NewPanelTablePage[T any](name string, slug string, t *table2.TableDefinitio
 	return ptp
 }
 
-//func (ptp *PanelTablePage[T]) Resolve(ctx *context.PanelPageContext) *PanelPageInstance {
-//	return bootstrap.MustResolveConcreteWithContext[*PanelTablePage[T], *PanelPageInstance, *context.PanelPageContext](
-//		ctx, resolvers.TablePanelPageResolver, ptp,
-//	)
-//}
-
 func (ptp *PanelTablePage[T]) RegisterRoutes(mux wrapper.IMux) {
 	ptp.BasePage.RegisterRoutes(mux, ptp.GetComponent)
 	networkTable.RegisterRoutes[T](ptp.TableResolvable, mux)

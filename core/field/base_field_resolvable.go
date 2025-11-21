@@ -3,7 +3,6 @@ package field
 import (
 	"github.com/a-h/templ"
 	util2 "github.com/iridiumgo/iridium/core/field/util"
-	"github.com/iridiumgo/iridium/core/traits"
 
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/rules"
@@ -75,10 +74,6 @@ func (bf *BaseFieldResolvable[T]) Copy() *BaseFieldResolvable[T] {
 
 func (r *BaseFieldResolvable[T]) ISetPrefixKey(prefix string) {
 	r.FormPathNameStr = prefix + "+" + r.Name
-}
-
-func (ir *BaseFieldResolvable[T]) GetActions() []traits.Action[T] {
-	return make([]traits.Action[T], 0)
 }
 
 func (rg *BaseFieldResolvable[T]) GetAfterStateHydrated() func(state []string, ctx *context.FieldContext[T]) ([]string, error) {

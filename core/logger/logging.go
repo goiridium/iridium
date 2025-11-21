@@ -84,9 +84,11 @@ func Info(msg string, args ...any)  { Log.Info(msg, args...) }
 func Warn(msg string, args ...any)  { Log.Warn(msg, args...) }
 func Error(msg string, args ...any) { Log.Error(msg, args...) }
 func Assert(msg string, args ...any) {
-	// TODO - Allow toggleable via env
-	panic(fmt.Sprintf("[ASSERT FAILED]"+msg, args...))
-
+	if config.Config.EnableInternalAsserts {
+		panic(fmt.Sprintf("[ASSERT FAILED]"+msg, args...))
+	} else {
+		Error(msg, args...)
+	}
 }
 
 func init() {
