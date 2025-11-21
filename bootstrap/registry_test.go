@@ -240,6 +240,27 @@ func TestTypedViews(t *testing.T) {
 		})
 	})
 
+	t.Run("Error when view returns nil templ component and nil error", func(t *testing.T) {
+		RegisterNamedView[ConcreteType](cardView, func(u *ConcreteType) (templ.Component, error) {
+			return nil, nil
+		})
+		payload := &ConcreteType{Name: "Alice"}
+		_, err := ResolveViewFromConcrete(cardView, payload)
+		if err == nil {
+			t.Error("expected error, got none")
+		}
+	})
+	t.Run("Error when view returns error", func(t *testing.T) {
+		RegisterNamedView[ConcreteType](cardView, func(u *ConcreteType) (templ.Component, error) {
+			return nil, errors.New("test error")
+		})
+		payload := &ConcreteType{Name: "Alice"}
+		_, err := ResolveViewFromConcrete(cardView, payload)
+		if err.Error() != "test error" {
+			t.Error("expected error, got none")
+		}
+	})
+
 }
 
 func TestRegisteringContextResolver(t *testing.T) {
