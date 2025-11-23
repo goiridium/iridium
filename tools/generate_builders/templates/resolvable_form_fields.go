@@ -173,10 +173,5 @@ func (ir *{{.Name}}Resolvable[T]) InlineFn(value func(ctx *context.FieldContext[
 	util.SetFieldValue(&ir.InlineBool, value)
 	return ir
 }
-
-// GetActions returns your field's custom actions. Used internally.
-func (ir *{{.Name}}Resolvable[T]) GetActions() []traits.Action[T] {
-	return make([]traits.Action[T], 0)
-}
 // END GENERATED METHODS
 `

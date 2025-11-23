@@ -2,7 +2,6 @@ package components
 
 import (
 	"github.com/iridiumgo/iridium-icons/icon"
-	"github.com/iridiumgo/iridium/core/traits"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
@@ -352,11 +351,6 @@ func (ir *InputResolvable[T]) Inline() *InputResolvable[T] {
 func (ir *InputResolvable[T]) InlineFn(value func(ctx *context.FieldContext[T]) bool) *InputResolvable[T] {
 	util.SetFieldValue(&ir.InlineBool, value)
 	return ir
-}
-
-// GetActions returns your field's custom actions. Used internally.
-func (ir *InputResolvable[T]) GetActions() []traits.Action[T] {
-	return make([]traits.Action[T], 0)
 }
 
 // END GENERATED METHODS

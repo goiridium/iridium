@@ -6,7 +6,6 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/rules"
-	"github.com/iridiumgo/iridium/core/traits"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
@@ -243,11 +242,6 @@ func (ir *RangeResolvable[T]) Inline() *RangeResolvable[T] {
 func (ir *RangeResolvable[T]) InlineFn(value func(ctx *context.FieldContext[T]) bool) *RangeResolvable[T] {
 	util.SetFieldValue(&ir.InlineBool, value)
 	return ir
-}
-
-// GetActions returns your field's custom actions. Used internally.
-func (ir *RangeResolvable[T]) GetActions() []traits.Action[T] {
-	return make([]traits.Action[T], 0)
 }
 
 // END GENERATED METHODS
