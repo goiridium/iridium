@@ -13,7 +13,6 @@ import (
 	"github.com/iridiumgo/iridium/core/field/components/config"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/rules"
-	"github.com/iridiumgo/iridium/core/traits"
 	"github.com/iridiumgo/iridium/core/util"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
@@ -413,11 +412,6 @@ func (ir *SelectResolvable[T]) Inline() *SelectResolvable[T] {
 func (ir *SelectResolvable[T]) InlineFn(value func(ctx *context.FieldContext[T]) bool) *SelectResolvable[T] {
 	util.SetFieldValue(&ir.InlineBool, value)
 	return ir
-}
-
-// GetActions returns your field's custom actions. Used internally.
-func (ir *SelectResolvable[T]) GetActions() []traits.Action[T] {
-	return make([]traits.Action[T], 0)
 }
 
 // END GENERATED METHODS
