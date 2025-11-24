@@ -13,6 +13,7 @@ import (
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/network/routes"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
@@ -133,7 +134,7 @@ func (br *BulkActionResolvable[T]) HiddenFn(hidden func(ctx *context.TableContex
 func (rar *BulkActionResolvable[T]) Callback(fn func(ctx *context.TableBulkActionContext[T])) *BulkActionResolvable[T] {
 	rar.CallbackFn = fn
 	rar.Actionable.Register(
-		config2.DefaultTableBulkActionPrefix+rar.GetName(),
+		routes.DefaultTableBulkActionPrefix+rar.GetName(),
 		func(route string, mux wrapper.IMux) {
 			rar.SlugStr = route
 			bootstrap.RegisterAction[*BulkActionResolvable[T], *context.TableBulkActionContext[T]](

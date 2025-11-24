@@ -1,10 +1,10 @@
 package panel
 
 import (
-	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/layout/menu"
+	"github.com/iridiumgo/iridium/network/routes"
 )
 
 func NewUserMenu() *menu.MenuResolvable[*context.PanelMenuContext] {
@@ -17,5 +17,5 @@ func NewMenuAction(name string) *menu.MenuActionResolvable[*context.PanelMenuCon
 
 func NewHeaderAction(name string) *actions.ActionResolvable[*context.ActionContext, *context.ActionContext] {
 	a := actions.NewActionResolvableDisparate[*context.ActionContext, *context.ActionContext](name)
-	return a.SetRoutePrefix(config.DefaultHeaderActionsPrefix)
+	return a.SetRoutePrefix(routes.DefaultHeaderActionsPrefix)
 }

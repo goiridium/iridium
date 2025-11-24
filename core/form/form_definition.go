@@ -9,6 +9,7 @@ import (
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/util"
 	util2 "github.com/iridiumgo/iridium/core/util"
+	routes2 "github.com/iridiumgo/iridium/network/routes"
 )
 
 type FormDefinition[T any] struct {
@@ -47,7 +48,7 @@ func (fd *FormDefinition[T]) Schema(fields ...field.IFormFieldResolvable[T]) *Fo
 		if layout, ok := f.(field.IFormFieldLayoutResolvable[T]); ok {
 			fd.FieldsMap = util2.MergeMaps(fd.FieldsMap, layout.GetFieldMap())
 		}
-		fd.Actionable.PrefixedSubActionable("/actions/", f.GetActionable())
+		fd.Actionable.PrefixedSubActionable(routes2.FormActions, f.GetActionable())
 	}
 	return fd
 }
@@ -160,7 +161,7 @@ func (fd *FormDefinition[T]) Copy() *FormDefinition[T] {
 	for index, f := range fd.FieldsArr {
 		copiedField := f.Copy()
 		fields[index] = copiedField
-		actionable.PrefixedSubActionable("/actions/", copiedField.GetActionable())
+		actionable.PrefixedSubActionable(routes2.FormActions, copiedField.GetActionable())
 	}
 
 	// Todo - implement copy

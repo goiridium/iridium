@@ -11,6 +11,7 @@ import (
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/resource"
 	"github.com/iridiumgo/iridium/core/widget"
+	"github.com/iridiumgo/iridium/network/routes"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
@@ -50,8 +51,8 @@ func NewPanel(mux *http.ServeMux) *Panel {
 	return &Panel{
 		resources:             make(map[string]resource.INavigableResource),
 		pages:                 make(map[string]page.IPanelPage),
-		path:                  "/admin",
-		id:                    "admin",
+		path:                  routes.DefaultRoutePrefixAdmin,
+		id:                    routes.DefaultNamePrefixAdmin,
 		baseMux:               mux,
 		Actionable:            traits.NewActionable(),
 		HeaderTemplComponents: GetDefaultHeaderTemplComponents(),
