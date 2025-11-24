@@ -7,18 +7,15 @@ import (
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field"
-	"github.com/iridiumgo/iridium/core/logger"
 )
 
 type FormNode[T any] struct {
 	Id              string
 	Name            string
-	Order           int
 	FullPath        string
 	ParentNode      *FormNode[T]
 	SubFields       collections.OrderedMap[string, *FormNode[T]]
 	ResolvableField field.IFormFieldResolvable[T]
-	NeedsValidation bool
 }
 
 func NewRootNode[T any]() *FormNode[T] {
@@ -38,17 +35,13 @@ func (fn *FormNode[T]) Resolve(context *context.FieldContext[T]) (field.IFormFie
 
 // GetNode returns the actual node for more complex operations
 func (fn *FormNode[T]) GetNode(path string) (*FormNode[T], error) {
-	node, ok := fn.navigateTree(path)
-	if !ok {
-		return nil, errors.New("could not find field from specified path")
-	}
-	return node, nil
+	node, err := fn.navigateTree(path)
+	return node, err
 }
 
-func (fn *FormNode[T]) navigateTree(path string) (*FormNode[T], bool) {
+func (fn *FormNode[T]) navigateTree(path string) (*FormNode[T], error) {
 	if path == "" {
-		logger.Error("You can not navigate to an empty path.")
-		return fn, false
+		return fn, errors.New("you can not navigate to an empty path")
 	}
 
 	cmds := strings.Split(path, "/")
@@ -60,16 +53,18 @@ func (fn *FormNode[T]) navigateTree(path string) (*FormNode[T], bool) {
 				continue
 			}
 			node = node.ParentNode
+		case ".":
+			fallthrough
 		case "":
 			continue
 		default:
 			child, exists := node.SubFields.Get(cmd)
 			if !exists {
-				return nil, false
+				return nil, errors.New("could not find field: " + cmd)
 			}
 			node = child
 		}
 	}
 
-	return node, true
+	return node, nil
 }

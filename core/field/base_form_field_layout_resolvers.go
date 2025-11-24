@@ -16,7 +16,6 @@ func RegisterBaseFormFieldLayoutResolvers[T any]() {
 			var fieldMap = make(map[string]IFormField)
 			for _, field := range brfl.SchemaArr {
 				cpy := field.Copy()
-				//cpy.ISetPrefixKey(brfl.Name)
 
 				ff := cpy.Resolve(ctx)
 				fields = append(fields, ff)
