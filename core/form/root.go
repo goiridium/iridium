@@ -18,16 +18,11 @@ func NewFormTree[T any](fields []field.IFormFieldResolvable[T]) *FormRoot[T] {
 }
 
 func (ft *FormRoot[T]) Populate(fields []field.IFormFieldResolvable[T]) {
-	ft.populateNode(ft.Root, fields, "")
+	ft.populateNode(ft.Root, fields)
 }
 
-func (ft *FormRoot[T]) populateNode(node *FormNode[T], fields []field.IFormFieldResolvable[T], path string) {
+func (ft *FormRoot[T]) populateNode(node *FormNode[T], fields []field.IFormFieldResolvable[T]) {
 	for _, f := range fields {
-		fullPath := ""
-		if path != "" {
-			fullPath += path + "+"
-		}
-
 		childNode := &FormNode[T]{
 			Id:              f.GetId(),
 			Name:            f.GetName(),
@@ -40,7 +35,7 @@ func (ft *FormRoot[T]) populateNode(node *FormNode[T], fields []field.IFormField
 
 		// Handle nested fields (like Grid with sub-fields)
 		if layout, ok := f.(field.IFormFieldLayoutResolvable[T]); ok {
-			ft.populateNode(childNode, layout.GetFields(), fullPath+f.GetName())
+			ft.populateNode(childNode, layout.GetFields())
 		}
 	}
 }
