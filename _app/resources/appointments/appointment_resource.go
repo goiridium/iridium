@@ -208,7 +208,11 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 			FormInput("User.Name").
 				Live().
 				AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
-					logger.Warn("HELLO")
+					ctx.Set("dates/Title", state[0])
+					err := ctx.Set("options/status/Status", "scheduled")
+					if err != nil {
+						logger.Error(err.Error())
+					}
 					return state, nil
 				}).
 				DefaultValue("Harry Smtih"),

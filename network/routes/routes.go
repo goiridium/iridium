@@ -11,4 +11,6 @@ const (
 	FormLiveRoute   string = "/form/live"
 	FormRoute       string = "/form"
 	FormActions     string = "/actions/"
+
+	DefaultIDRouteParam string = "{id}"
 )

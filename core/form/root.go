@@ -28,11 +28,10 @@ func (ft *FormRoot[T]) populateNode(node *FormNode[T], fields []field.IFormField
 			fullPath += path + "+"
 		}
 
-		//f.ISetPrefixKey(fullPath)
 		childNode := &FormNode[T]{
 			Id:              f.GetId(),
 			Name:            f.GetName(),
-			FullPath:        fullPath + f.GetName(),
+			FullPath:        f.GetFormPathNameStr(),
 			ParentNode:      node,
 			SubFields:       *collections.NewOrderedMap[string, *FormNode[T]](),
 			ResolvableField: f,

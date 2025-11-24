@@ -35,7 +35,7 @@ func NewResolvableForm[T any](slugPrefix string, formDefinition *FormDefinition[
 	// otherwise just return this provided slug. This is overridable.
 	defaultFieldSlugResolver := routes.DefaultSlugResolver(formName)
 	defaultFormActionSlugResolver := routes.DefaultSlugResolver(formName + routes2.FormActionRoute)
-	if strings.Contains(formName, "{id}") {
+	if strings.Contains(formName, routes2.DefaultIDRouteParam) {
 		defaultFieldSlugResolver = routes.IdSlugResolver(formName)
 		defaultFormActionSlugResolver = routes.IdSlugResolver(formName + routes2.FormActionRoute)
 	}
@@ -74,7 +74,7 @@ func (cf *FormResolvable[T]) SetSlug(slug string) *FormResolvable[T] {
 	// otherwise just return this provided slug. This is overridable.
 	defaultFieldSlugResolver := routes.DefaultSlugResolver(slug)
 	defaultFormActionSlugResolver := routes.DefaultSlugResolver(slug + routes2.FormActionRoute)
-	if strings.Contains(slug, "{id}") {
+	if strings.Contains(slug, routes2.DefaultIDRouteParam) {
 		defaultFieldSlugResolver = routes.IdSlugResolver(slug)
 		defaultFormActionSlugResolver = routes.IdSlugResolver(slug + routes2.FormActionRoute)
 	}
