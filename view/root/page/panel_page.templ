@@ -1,0 +1,48 @@
+package page
+
+import "github.com/iridiumgo/iridium/core/page/panel"
+import "fmt"
+
+type PanelPage struct {
+    panel.PanelPageInstance
+}
+
+func NewPanelPage(u *panel.PanelPageInstance) *PanelPage {
+    return &PanelPage{
+        PanelPageInstance: *u,
+    }
+}
+
+templ (p *PanelPage) Component() {
+    <div class={fmt.Sprintf("panel-page %s", p.ContentSizeEnum.String())}>
+         for _, p := range p.SubPagesArr {
+            {p.NavName}
+        }
+        <header class="panel-page-header">
+            <div class="panel-page-header-content">
+                <h1 class="panel-page-title">
+                    { p.TitleStr }
+                </h1>
+                <p class="panel-page-description">
+                    { p.DescriptionStr }
+                </p>
+            </div>
+            <div class="panel-page-actions">
+                for _, action := range p.HeaderActionsArr {
+                     @action.Component()
+                }
+            </div>
+        </header>
+
+        <section class="panel-page-section">
+            <div class="panel-page-widgets">
+                for _, w := range p.HeaderWidgetsArr {
+                    @w.Component()
+                }
+            </div>
+            <div class="panel-page-content">
+                @p.PanelPageInstance.Content
+            </div>
+        </section>
+    </div>
+}

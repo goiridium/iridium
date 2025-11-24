@@ -5,7 +5,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/form"
-	viewForm "github.com/iridiumgo/iridium/view/layout/form"
+	viewForm "github.com/iridiumgo/iridium/view/core/form"
 )
 
 func formViews() {

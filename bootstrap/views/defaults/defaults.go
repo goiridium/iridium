@@ -12,4 +12,5 @@ func RegisterDefaultViews() {
 	staticViews()
 	tableViews()
 	pageViews()
+	exampleViews()
 }

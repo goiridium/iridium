@@ -7,7 +7,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/widget/stats"
-	viewWidgets "github.com/iridiumgo/iridium/view/widgets"
+	viewWidgets "github.com/iridiumgo/iridium/view/core/widgets"
 )
 
 func widgetViews() {

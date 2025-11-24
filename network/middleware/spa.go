@@ -10,7 +10,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/core/panel"
-	"github.com/iridiumgo/iridium/view/layout"
+	"github.com/iridiumgo/iridium/view/root"
 )
 
 // ResponseWriter wrapper to capture response
@@ -82,7 +82,7 @@ func WrapContent(next http.Handler, w http.ResponseWriter, r *http.Request, p *p
 			},
 		)
 
-		rootWithContent := layout.AppRoot(p.Resolve(w, r), contentComponent)
+		rootWithContent := root.AppRoot(p.Resolve(w, r), contentComponent)
 
 		if err := rootWithContent.Render(r.Context(), w); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)

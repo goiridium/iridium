@@ -6,7 +6,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	navigation2 "github.com/iridiumgo/iridium/core/layout/navigation"
-	viewNav "github.com/iridiumgo/iridium/view/layout/navigation"
+	viewNav "github.com/iridiumgo/iridium/view/core/navigation"
 )
 
 func navigationViews() {

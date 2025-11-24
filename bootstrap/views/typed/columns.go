@@ -6,7 +6,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/table/column/components"
-	"github.com/iridiumgo/iridium/view/components/columns"
+	"github.com/iridiumgo/iridium/view/core/table/columns"
 )
 
 func ColumnViews[T any]() {

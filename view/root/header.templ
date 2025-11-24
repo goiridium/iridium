@@ -1,0 +1,14 @@
+package root
+
+import "github.com/iridiumgo/iridium/bootstrap"
+import "github.com/iridiumgo/iridium/bootstrap/views"
+
+templ SideBarHeader() {
+	<header class="nav-header">
+		<div class="nav-header-actions">
+			@bootstrap.MustResolveStaticView(views.SidebarCollapser)
+			{children...}
+		</div>
+	</header>
+}
+

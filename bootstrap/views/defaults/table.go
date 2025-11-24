@@ -5,7 +5,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/table/action"
-	"github.com/iridiumgo/iridium/view/components/table/actions"
+	"github.com/iridiumgo/iridium/view/core/table/actions"
 )
 
 func tableViews() {

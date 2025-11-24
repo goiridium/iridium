@@ -11,7 +11,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/notification"
-	"github.com/iridiumgo/iridium/view/layout"
+	"github.com/iridiumgo/iridium/view/root"
 )
 
 // ErrorPages middleware intercepts error responses and replaces them with custom pages
@@ -156,8 +156,8 @@ func handleErrorPage(w http.ResponseWriter, r *http.Request, statusCode int, err
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(statusCode)
 
-	root := layout.ExternalRoot(errorPage)
-	if err := root.Render(context.Background(), w); err != nil {
+	rootComponent := root.ExternalRoot(errorPage)
+	if err := rootComponent.Render(context.Background(), w); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 	}
 }

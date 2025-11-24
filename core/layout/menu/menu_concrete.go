@@ -4,7 +4,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
-	"github.com/iridiumgo/iridium/view/components/layout"
+	"github.com/iridiumgo/iridium/view/core/field/layout"
 )
 
 type MenuConcrete struct {
