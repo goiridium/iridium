@@ -166,6 +166,7 @@ func (rg *CardResolvable[T]) NoHeaderFn(value func(ctx *context.FieldContext[T])
 func (rg *CardResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T]) *CardResolvable[T] {
 	rg.SchemaArr = fields
 	for _, f := range fields {
+		f.ISetPrefixKey(rg.Name)
 		rg.SchemaMap[f.GetName()] = f
 		if layout, ok := f.(field.IFormFieldLayoutResolvable[T]); ok {
 			rg.SchemaMap = util.MergeMaps(rg.SchemaMap, layout.GetFieldMap())
