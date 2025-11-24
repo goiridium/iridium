@@ -1,0 +1,14 @@
+package routes
+
+const (
+	DefaultRoutePrefixAdmin      string = "/admin"
+	DefaultNamePrefixAdmin       string = "admin"
+	DefaultHeaderActionsPrefix   string = "/header-actions/"
+	DefaultTableRowActionsPrefix string = "/table/actions/{id}/"
+	DefaultTableBulkActionPrefix string = "/table/bulk-actions/"
+
+	FormActionRoute string = "/form/action"
+	FormLiveRoute   string = "/form/live"
+	FormRoute       string = "/form"
+	FormActions     string = "/actions/"
+)
