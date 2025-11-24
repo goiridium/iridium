@@ -23,11 +23,12 @@ func NewTabContainerResolvable[T any](name string) *TabContainerResolvable[T] {
 }
 
 // Local Setters
-
+make the tabs also be layouts!
 func (tcr *TabContainerResolvable[T]) Tabs(tabs ...*TabResolvable[T]) *TabContainerResolvable[T] {
 	tcr.TabsArr = tabs
 	for _, t := range tabs {
 		t.SetNestedFieldPrefixes(tcr.Name)
+		tcr.SchemaArr = append(tcr.SchemaArr, t.SchemaArr...)
 		tcr.SchemaMap = util.MergeMaps(tcr.SchemaMap, t.SchemaMap)
 	}
 	return tcr

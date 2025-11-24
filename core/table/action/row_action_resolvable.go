@@ -4,7 +4,6 @@ import (
 	"net/http"
 
 	"github.com/iridiumgo/iridium-icons/icon"
-	config2 "github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/network/routes"
 	"github.com/iridiumgo/iridium/network/wrapper"
 
