@@ -40,21 +40,6 @@ func (ft *FormRoot[T]) populateNode(node *FormNode[T], fields []field.IFormField
 	}
 }
 
-func (ft *FormRoot[T]) FlattenedPaths() map[string]field.IFormFieldResolvable[T] {
-	flat := make(map[string]field.IFormFieldResolvable[T])
-	var walk func(*FormNode[T])
-	walk = func(n *FormNode[T]) {
-		if n.FullPath != "root" && n.ResolvableField != nil {
-			flat[n.FullPath] = n.ResolvableField
-		}
-		for _, child := range n.SubFields.Values() {
-			walk(child)
-		}
-	}
-	walk(ft.Root)
-	return flat
-}
-
 func (ft *FormRoot[T]) FlattenNodes() map[string]*FormNode[T] {
 	flat := make(map[string]*FormNode[T])
 	var walk func(*FormNode[T])

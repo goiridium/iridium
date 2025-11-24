@@ -44,7 +44,7 @@ func (fd *FormDefinition[T]) GetFields() []field.IFormFieldResolvable[T] {
 func (fd *FormDefinition[T]) Schema(fields ...field.IFormFieldResolvable[T]) *FormDefinition[T] {
 	fd.FieldsArr = fields
 	for _, f := range fields {
-		fd.FieldsMap[f.GetName()] = f
+		fd.FieldsMap[f.GetFormPathNameStr()] = f
 		if layout, ok := f.(field.IFormFieldLayoutResolvable[T]); ok {
 			fd.FieldsMap = util2.MergeMaps(fd.FieldsMap, layout.GetFieldMap())
 		}

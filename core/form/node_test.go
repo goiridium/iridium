@@ -1,23 +1,22 @@
-package form
+package form_test
 
 import (
 	"testing"
 
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/field/layout"
+	"github.com/iridiumgo/iridium/core/form"
 )
-
-type NodeTestStruct struct{}
 
 func TestGetNode(t *testing.T) {
 	t.Run("test node navigation", func(t *testing.T) {
-		form := NewForm[NodeTestStruct]("test").
+		f := form.NewForm[NodeTestStruct]("test").
 			Schema(
 				components.NewInputResolvable[NodeTestStruct]("joe"),
 				components.NewInputResolvable[NodeTestStruct]("mary"),
 			)
 
-		root := NewFormTree[NodeTestStruct](form.FieldsArr)
+		root := form.NewFormTree[NodeTestStruct](f.FieldsArr)
 		nodes := root.FlattenNodes()
 		targetNode, err := nodes["joe"].GetNode("mary")
 		if err != nil {
@@ -29,7 +28,7 @@ func TestGetNode(t *testing.T) {
 	})
 
 	t.Run("test nested node navigation", func(t *testing.T) {
-		form := NewForm[NodeTestStruct]("test").
+		f := form.NewForm[NodeTestStruct]("test").
 			Schema(
 				components.NewInputResolvable[NodeTestStruct]("joe"),
 				layout.NewGridResolvable[NodeTestStruct]("grid").
@@ -38,7 +37,7 @@ func TestGetNode(t *testing.T) {
 					),
 			)
 
-		root := NewFormTree[NodeTestStruct](form.FieldsArr)
+		root := form.NewFormTree[NodeTestStruct](f.FieldsArr)
 
 		searchPath := func(path string) {
 			nodes := root.FlattenNodes()
@@ -55,7 +54,7 @@ func TestGetNode(t *testing.T) {
 		searchPath("./grid/./mary")
 	})
 	t.Run("test nested node navigation from bottom up", func(t *testing.T) {
-		form := NewForm[NodeTestStruct]("test").
+		f := form.NewForm[NodeTestStruct]("test").
 			Schema(
 				components.NewInputResolvable[NodeTestStruct]("joe"),
 				layout.NewGridResolvable[NodeTestStruct]("grid").
@@ -64,7 +63,7 @@ func TestGetNode(t *testing.T) {
 					),
 			)
 
-		root := NewFormTree[NodeTestStruct](form.FieldsArr)
+		root := form.NewFormTree[NodeTestStruct](f.FieldsArr)
 
 		searchPath := func(path string) {
 			nodes := root.FlattenNodes()
@@ -81,7 +80,7 @@ func TestGetNode(t *testing.T) {
 		searchPath("./../joe")
 	})
 	t.Run("test many nested and nested to nested", func(t *testing.T) {
-		form := NewForm[NodeTestStruct]("test").
+		f := form.NewForm[NodeTestStruct]("test").
 			Schema(
 				components.NewInputResolvable[NodeTestStruct]("joe"),
 				layout.NewGridResolvable[NodeTestStruct]("grid1").
@@ -106,7 +105,7 @@ func TestGetNode(t *testing.T) {
 					),
 			)
 
-		root := NewFormTree[NodeTestStruct](form.FieldsArr)
+		root := form.NewFormTree[NodeTestStruct](f.FieldsArr)
 
 		searchPath := func(starting string, path string, ending string) {
 			nodes := root.FlattenNodes()
@@ -123,7 +122,7 @@ func TestGetNode(t *testing.T) {
 		searchPath("grid1+grid2+harry", "../grid4/grid5/garry", "garry")
 	})
 	t.Run("test invalid path", func(t *testing.T) {
-		form := NewForm[NodeTestStruct]("test").
+		f := form.NewForm[NodeTestStruct]("test").
 			Schema(
 				components.NewInputResolvable[NodeTestStruct]("joe"),
 				components.NewInputResolvable[NodeTestStruct]("barry"),
@@ -132,7 +131,7 @@ func TestGetNode(t *testing.T) {
 						components.NewInputResolvable[NodeTestStruct]("harry"),
 					),
 			)
-		root := NewFormTree[NodeTestStruct](form.FieldsArr)
+		root := form.NewFormTree[NodeTestStruct](f.FieldsArr)
 		search := func(path string) {
 			_, err := root.FlattenNodes()["joe"].GetNode(path)
 			if err == nil {
@@ -148,11 +147,11 @@ func TestGetNode(t *testing.T) {
 		search("=dwpa=rti34=0tkgks[")
 	})
 	t.Run("can search for itself", func(t *testing.T) {
-		form := NewForm[NodeTestStruct]("test").
+		f := form.NewForm[NodeTestStruct]("test").
 			Schema(
 				components.NewInputResolvable[NodeTestStruct]("joe"),
 			)
-		root := NewFormTree[NodeTestStruct](form.FieldsArr)
+		root := form.NewFormTree[NodeTestStruct](f.FieldsArr)
 		search := func(path string) {
 			node, err := root.FlattenNodes()["joe"].GetNode(path)
 			if err != nil {

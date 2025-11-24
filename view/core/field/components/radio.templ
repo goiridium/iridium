@@ -14,10 +14,7 @@ func NewRadio(u *components.RadioConcrete) *Radio {
 }
 templ (r *Radio) Component() {
 	{{
-	currentValue := ""
-	if len(r.ValueArr) > 0 {
-		currentValue = r.ValueArr[0]
-	}
+    currentValue := r.GetSingleValue()
 	fmt.Sprintf("%v", r.OptionsArr)
 	}}
 	<div class="radio-field">

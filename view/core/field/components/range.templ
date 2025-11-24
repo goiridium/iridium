@@ -20,7 +20,8 @@ templ (r *Range) Component() {
 	{{
 		var value string
 		if len(r.ValueArr) > 0 {
-			value = r.ValueArr[0]
+			value = r.GetSingleValue()
+
 		} else {
 			value = fmt.Sprintf("%f", r.MinFloat)
 		}
