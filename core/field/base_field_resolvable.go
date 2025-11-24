@@ -73,7 +73,7 @@ func (bf *BaseFieldResolvable[T]) Copy() *BaseFieldResolvable[T] {
 }
 
 func (r *BaseFieldResolvable[T]) ISetPrefixKey(prefix string) {
-	r.FormPathNameStr = prefix + "+" + r.Name
+	r.FormPathNameStr = prefix + "+" + r.FormPathNameStr
 }
 
 func (rg *BaseFieldResolvable[T]) GetAfterStateHydrated() func(state []string, ctx *context.FieldContext[T]) ([]string, error) {
