@@ -228,19 +228,22 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 					FormDateTime("EndTime").Label("End Time").ColumnSpanFixed(1),
 					FormDateTime("aaa").Label("End Time").ColumnSpanFull(),
 					FormDateTime("aaa").Label("End Time").ColumnSpanFixed(1),
-					FormInput("Title").
-						Live().
-						Rules(
-							RuleRequired(),
-						).
-						ColumnSpanFixed(1).
-						AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
-							if len(state) == 0 {
-								return state, nil
-							}
-							ctx.Set("../Description", "Title updated to: "+state[0])
-							return state, nil
-						}),
+					FormGrid("testing").
+						Schema(
+							FormInput("Title").
+								Live().
+								Rules(
+									RuleRequired(),
+								).
+								ColumnSpanFixed(1).
+								AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
+									if len(state) == 0 {
+										return state, nil
+									}
+									ctx.Set("../../Description", "Title updated to: "+state[0])
+									return state, nil
+								}),
+						),
 				).
 				SchemaColumnsFixed(2),
 			FormFileUpload("related_files").
