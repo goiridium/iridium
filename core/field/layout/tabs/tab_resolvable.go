@@ -51,9 +51,17 @@ func (tr *TabResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T]) *Tab
 	tr.SchemaArr = fields
 	for _, f := range fields {
 		tr.SchemaMap[f.GetName()] = f
+		f.ISetPrefixKey(tr.KeyStr)
 		if layout, ok := f.(field.IFormFieldLayoutResolvable[T]); ok {
 			tr.SchemaMap = util.MergeMaps(tr.SchemaMap, layout.GetFieldMap())
 		}
+	}
+	return tr
+}
+
+func (tr *TabResolvable[T]) SetNestedFieldPrefixes(prefix string) *TabResolvable[T] {
+	for _, f := range tr.SchemaArr {
+		f.ISetPrefixKey(prefix)
 	}
 	return tr
 }

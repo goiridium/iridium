@@ -13,8 +13,8 @@ func NewTextArea(c *components.TextAreaConcrete) *TextArea {
 }
 
 templ (ta *TextArea) Component() {
-    <label for={ta.NameStr}>{ta.NameStr}</label>
-	<textarea id={ta.NameStr} name={ta.NameStr} data-resizable={ta.ResizeableBool}
+    <label for={ta.IDStr}>{ta.NameStr}</label>
+	<textarea id={ta.IDStr} name={ta.FormPathNameStr} data-resizable={ta.ResizeableBool}
 	    disabled?={ ta.IsDisabled() } class="textarea" placeholder={ta.PlaceholderStr} {ta.AttributesMap...}
 	      spellcheck?={ta.SpellCheckBool}
 	      if ta.MaxLengthInt > 0 {

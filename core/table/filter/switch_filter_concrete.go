@@ -18,6 +18,14 @@ type SwitchFilterConcrete[T any] struct {
 	AttributesMap templ.Attributes
 }
 
+func (swc *SwitchFilterConcrete[T]) GetId() string {
+	return swc.Key
+}
+
+func (swc *SwitchFilterConcrete[T]) GetFormName() string {
+	return swc.Key
+}
+
 func NewSwitchFilterConcrete[T any](name string) *SwitchFilterConcrete[T] {
 	return &SwitchFilterConcrete[T]{
 		UniversalFilter: *NewUniversalFilter[T](name),

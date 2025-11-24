@@ -21,7 +21,7 @@ templ (r *Radio) Component() {
 	fmt.Sprintf("%v", r.OptionsArr)
 	}}
 	<div class="radio-field">
-		<fieldset class="radio-fieldset" disabled?={ r.IsDisabled() } id={ r.IDStr } name={ r.NameStr } { r.AttributesMap... }>
+		<fieldset class="radio-fieldset" disabled?={ r.IsDisabled() } id={ r.IDStr } name={ r.FormPathNameStr } { r.AttributesMap... }>
             <legend class="radio-field-label">{ r.LabelStr }</legend>
 
 			for _, option := range r.OptionsArr.Items() {
@@ -30,7 +30,7 @@ templ (r *Radio) Component() {
 						<label class="radio-row">
 							<input
 								type="radio"
-								name={ r.NameStr }
+								name={ r.FormPathNameStr }
 								value={ option.Key }
 								checked?={ option.Key == currentValue }
 								{ r.getOptionAttribute(option.Key)... }
@@ -48,7 +48,7 @@ templ (r *Radio) Component() {
 					<label class="radio-row">
 						<input
 							type="radio"
-							name={ r.NameStr }
+							name={ r.FormPathNameStr }
 							value={ option.Key }
 							checked?={ option.Key == currentValue }
 							{ r.getOptionAttribute(option.Key)... }

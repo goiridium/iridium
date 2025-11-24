@@ -66,8 +66,16 @@ func (bf *BaseFieldConcrete) GetLabel() string {
 	return bf.LabelStr
 }
 
+func (bf *BaseFieldConcrete) GetId() string {
+	return bf.IDStr
+}
+
 func (bf *BaseFieldConcrete) GetName() string {
 	return bf.NameStr
+}
+
+func (bf *BaseFieldConcrete) GetFormName() string {
+	return bf.FormPathNameStr
 }
 
 func (bf *BaseFieldConcrete) GetValue() []string {

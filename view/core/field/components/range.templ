@@ -30,13 +30,13 @@ templ (r *Range) Component() {
         class="ir-range "
         data-label-pos={r.LabelPosition}
     >
-        <label for={r.NameStr}>
+        <label for={r.IDStr}>
             {r.LabelStr}
         </label>
         <input
             type="range"
-            id={r.NameStr}
-            name={r.NameStr}
+            id={r.IDStr}
+            name={r.FormPathNameStr}
             class=""
             disabled?={r.IsDisabled()}
             min={r.MinFloat}
