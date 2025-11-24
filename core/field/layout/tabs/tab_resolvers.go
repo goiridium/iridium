@@ -10,17 +10,10 @@ import (
 func RegisterTabResolvers[T any]() {
 	bootstrap.RegisterContextResolver[*TabResolvable[T], *TabConcrete, *context.FieldContext[T]](
 		resolvers.TabResolver, func(ctx *context.FieldContext[T], v *TabResolvable[T]) (*TabConcrete, error) {
-			var fields []field.IFormField
-
-			for _, f := range v.SchemaArr {
-				fields = append(fields, f.Resolve(ctx))
-			}
-
 			return &TabConcrete{
-				KeyStr:         v.KeyStr,
-				TitleStr:       v.TitleStr.Get(ctx),
-				SchemaArr:      fields,
-				AttributesMap:  v.AttributesMap.Get(ctx),
+				BaseFormFieldLayoutConcrete: bootstrap.MustResolveConcreteWithContext[*field.BaseFormFieldLayoutResolvable[T], *field.BaseFormFieldLayoutConcrete, *context.FieldContext[T]](
+					ctx, resolvers.BaseFormFieldLayoutResolver, v.BaseFormFieldLayoutResolvable,
+				),
 				PrefixIconObj:  v.PrefixIconObj.Get(ctx),
 				PostfixIconObj: v.PostfixIconObj.Get(ctx),
 				PrefixTextStr:  v.PrefixTextStr.Get(ctx),

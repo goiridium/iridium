@@ -11,7 +11,6 @@ import (
 
 type TabContainerConcrete struct {
 	*field.BaseFormFieldLayoutConcrete
-	TabsArr       []*TabConcrete
 	DefaultTabStr string
 	AsideBool     bool
 }
@@ -31,18 +30,18 @@ func (tcc *TabContainerConcrete) Component() templ.Component {
 
 func (tcc *TabContainerConcrete) GetDefaultTabKey() string {
 	findByKey := func(key string) (*TabConcrete, bool) {
-		for _, tab := range tcc.TabsArr {
-			if tab.KeyStr == key {
-				return tab, true
+		for _, tab := range tcc.Fields {
+			if tab.GetId() == key {
+				return tab.(*TabConcrete), true
 			}
 		}
 		return nil, false
 	}
 
 	findNotDisabled := func(key string) (*TabConcrete, bool) {
-		for _, tab := range tcc.TabsArr {
-			if tab.DisabledBool == false {
-				return tab, true
+		for _, tab := range tcc.Fields {
+			if tab.IsDisabled() == false {
+				return tab.(*TabConcrete), true
 			}
 		}
 		return nil, false
@@ -57,14 +56,14 @@ func (tcc *TabContainerConcrete) GetDefaultTabKey() string {
 		if !found {
 			return ""
 		}
-		return tab.KeyStr
+		return tab.IDStr
 	}
-	if len(tcc.TabsArr) > 0 {
+	if len(tcc.Fields) > 0 {
 		tab, found := findNotDisabled(tcc.DefaultTabStr)
 		if !found {
 			return ""
 		}
-		return tab.KeyStr
+		return tab.IDStr
 	}
 	return ""
 }

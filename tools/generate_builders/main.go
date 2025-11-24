@@ -69,6 +69,8 @@ func main() {
 		// Resolvable Layouts
 		{Name: "Grid", FilePath: "core/field/layout/grid_resolvable.go", TemplateType: TemplateResolvableFormLayouts},
 		{Name: "Card", FilePath: "core/field/layout/card_resolvable.go", TemplateType: TemplateResolvableFormLayouts},
+		{Name: "Tab", FilePath: "core/field/layout/tabs/tab_resolvable.go", TemplateType: TemplateResolvableFormLayouts},
+		{Name: "TabContainer", FilePath: "core/field/layout/tabs/tab_container_resolvable.go", TemplateType: TemplateResolvableFormLayouts},
 
 		// Resolvable Columns
 		{Name: "TextColumn", FilePath: "core/table/column/components/text_column_resolvable.go", TemplateType: TemplateResolvableTableColumns},

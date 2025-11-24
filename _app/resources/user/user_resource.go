@@ -292,7 +292,7 @@ func userResourceForm() *UserForm {
 			).Placeholder("Hey there, write a message").
 				Rules(RuleDecimal(2)).Resizeable(),
 			FormTabs("my-tabs").
-				Tabs(
+				Schema(
 					FormTab("joe").
 						PrefixText("24").
 						Disabled().

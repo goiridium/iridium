@@ -10,10 +10,7 @@ import (
 )
 
 type TabConcrete struct {
-	KeyStr         string
-	TitleStr       string
-	SchemaArr      []field.IFormField
-	AttributesMap  templ.Attributes
+	*field.BaseFormFieldLayoutConcrete
 	PrefixIconObj  *icon.Icon
 	PostfixIconObj *icon.Icon
 	PrefixTextStr  string

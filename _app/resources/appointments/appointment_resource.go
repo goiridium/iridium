@@ -251,7 +251,7 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 				DeleteFilesUsing(files.DeleteFilesUsing[models.Appointment]("test_files")),
 			FormTabs("options").
 				Aside().
-				Tabs(
+				Schema(
 					FormTab("status").
 						Title("Status").
 						PrefixIcon(icons.SquaresExclude).

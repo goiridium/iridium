@@ -39,6 +39,7 @@ func (rg *GridResolvable[T]) Resolve(ctx *context.FieldContext[T]) field.IFormFi
 func (rg *GridResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T]) *GridResolvable[T] {
 	rg.SchemaArr = fields
 	for _, f := range fields {
+		f.ISetPrefixKey(rg.Name)
 		rg.SchemaMap[f.GetName()] = f
 		if layout, ok := f.(field.IFormFieldLayoutResolvable[T]); ok {
 			rg.SchemaMap = util.MergeMaps(rg.SchemaMap, layout.GetFieldMap())

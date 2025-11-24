@@ -52,6 +52,7 @@ type IField interface {
 	IsDisabled() bool
 	GetLabel() string
 	GetName() string
+	GetId() string
 	GetValue() []string
 	HasFailedValidation() bool
 	GetValidationMessage() string
