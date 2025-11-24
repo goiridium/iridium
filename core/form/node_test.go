@@ -133,17 +133,37 @@ func TestGetNode(t *testing.T) {
 					),
 			)
 		root := NewFormTree[NodeTestStruct](form.FieldsArr)
-		_, err := root.FlattenNodes()["joe"].GetNode("mary")
-		if err == nil {
-			t.Error("Expected to get an error when trying to navigate to a non-existent node")
+		search := func(path string) {
+			_, err := root.FlattenNodes()["joe"].GetNode(path)
+			if err == nil {
+				t.Errorf("Expected to get an error when trying to navigate to a non-existent node. Path: %s", path)
+			}
 		}
-		_, err = root.FlattenNodes()["joe"].GetNode("../grid/sammy")
-		if err == nil {
-			t.Error("Expected to get an error when trying to navigate to a non-existent node")
+		search("mary")
+		search("../grid/sammy")
+		search("../grid/larry/sammy")
+		search("")
+		search("........../././..//")
+		search("???/dawd")
+		search("=dwpa=rti34=0tkgks[")
+	})
+	t.Run("can search for itself", func(t *testing.T) {
+		form := NewForm[NodeTestStruct]("test").
+			Schema(
+				components.NewInputResolvable[NodeTestStruct]("joe"),
+			)
+		root := NewFormTree[NodeTestStruct](form.FieldsArr)
+		search := func(path string) {
+			node, err := root.FlattenNodes()["joe"].GetNode(path)
+			if err != nil {
+				t.Errorf("Did not expect an error with path: %s", path)
+			}
+			if node.FullPath != "joe" {
+				t.Errorf("Expected to get the node itself, got %s", node.FullPath)
+			}
 		}
-		_, err = root.FlattenNodes()["joe"].GetNode("../grid/larry/sammy")
-		if err == nil {
-			t.Error("Expected to get an error when trying to navigate to a non-existent node")
-		}
+		search("./joe")
+		search("joe")
+		search(".")
 	})
 }
