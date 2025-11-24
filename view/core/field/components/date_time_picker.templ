@@ -54,13 +54,13 @@ templ (dt *DateTimePicker) Component() {
         x-data={ dataCall }
         x-ref="container"
     >
-        <label for={dt.NameStr}>{dt.LabelStr}</label>
+        <label for={dt.IDStr}>{dt.LabelStr}</label>
         <input
-            id={dt.NameStr}
+            id={dt.IDStr}
             type="text"
             x-ref="input"
             disabled?={dt.IsDisabled()}
-            data-name={ dt.NameStr }
+            data-name={ dt.FormPathNameStr }
             placeholder="Select Date..."
             class="form-control"
             @click.prevent
