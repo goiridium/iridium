@@ -27,7 +27,7 @@ func NewTabContainerResolvable[T any](name string) *TabContainerResolvable[T] {
 func (tcr *TabContainerResolvable[T]) Tabs(tabs ...*TabResolvable[T]) *TabContainerResolvable[T] {
 	tcr.TabsArr = tabs
 	for _, t := range tabs {
-		// TODO - may have to make tabs actual fields...
+		t.SetNestedFieldPrefixes(tcr.Name)
 		tcr.SchemaMap = util.MergeMaps(tcr.SchemaMap, t.SchemaMap)
 	}
 	return tcr
