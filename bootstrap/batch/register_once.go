@@ -104,7 +104,6 @@ func RegisterUserType[T any]() {
 
 			// Views
 			typed.ColumnViews[T]()
-			typed.PageViews[T]()
 			typed.FilterViews[T]()
 			typed.TableViews[T]()
 

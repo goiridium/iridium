@@ -7,7 +7,7 @@ import (
 	"github.com/iridiumgo/iridium/core/table"
 	"github.com/iridiumgo/iridium/core/table/action"
 	"github.com/iridiumgo/iridium/view/blocks"
-	tableView "github.com/iridiumgo/iridium/view/components/table"
+	tableView "github.com/iridiumgo/iridium/view/core/table"
 )
 
 func TableViews[T any]() {

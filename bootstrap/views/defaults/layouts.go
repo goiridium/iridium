@@ -7,7 +7,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	layout2 "github.com/iridiumgo/iridium/core/field/layout"
 	"github.com/iridiumgo/iridium/core/field/layout/tabs"
-	viewLayout "github.com/iridiumgo/iridium/view/components/layout"
+	viewLayout "github.com/iridiumgo/iridium/view/core/field/layout"
 )
 
 func layoutViews() {

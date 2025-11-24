@@ -9,7 +9,7 @@ import (
 	"github.com/iridiumgo/iridium/core/blocks"
 	"github.com/iridiumgo/iridium/core/field/components"
 	blockComponents "github.com/iridiumgo/iridium/view/blocks"
-	viewComponents "github.com/iridiumgo/iridium/view/components/fields"
+	viewComponents "github.com/iridiumgo/iridium/view/core/field/components"
 )
 
 func fieldViews() {

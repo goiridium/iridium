@@ -3,7 +3,7 @@ package defaults
 import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/layout/menu"
-	"github.com/iridiumgo/iridium/view/components/layout"
+	"github.com/iridiumgo/iridium/view/core/field/layout"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"

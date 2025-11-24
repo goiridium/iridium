@@ -4,11 +4,9 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
-	"github.com/iridiumgo/iridium/core/form"
 	new2 "github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/page/panel"
-	"github.com/iridiumgo/iridium/view/pages/example"
-	new3 "github.com/iridiumgo/iridium/view/pages/new"
+	"github.com/iridiumgo/iridium/view/root/page"
 )
 
 func pageViews() {
@@ -17,24 +15,32 @@ func pageViews() {
 			if u.Content == nil {
 				return templ.NopComponent, nil
 			}
-			return new3.NewBasePage(u).Component(), nil
+			return page.NewBasePage(u).Component(), nil
 		},
 	)
 
 	bootstrap.RegisterNamedView[*panel.PanelPageInstance](
 		views.PanelPage, func(u *panel.PanelPageInstance) (templ.Component, error) {
-			return new3.NewPanelPage(u).Component(), nil
+			return page.NewPanelPage(u).Component(), nil
 		},
 	)
 
-	bootstrap.RegisterNamedView[*form.FormConcrete](
-		views.PageLogin, func(u *form.FormConcrete) (templ.Component, error) {
-			return example.NewLogin(u).Component(), nil
+	bootstrap.RegisterNamedView[*page.CrudContentPage](
+		views.PagePanelForm, func(u *page.CrudContentPage) (templ.Component, error) {
+			return u.Component(), nil
 		},
 	)
-	bootstrap.RegisterNamedView[*form.FormConcrete](
-		views.PageLoginForm, func(u *form.FormConcrete) (templ.Component, error) {
-			return example.NewLogin(u).Form(), nil
+
+	// Error pages (static views)
+	bootstrap.RegisterNamedView[*page.ErrorPageData](
+		views.ErrorView, func(u *page.ErrorPageData) (templ.Component, error) {
+			return page.ErrorPage(u), nil
 		},
 	)
+	bootstrap.RegisterStaticView(views.ErrorNotFoundView, page.NotFoundPage())
+	bootstrap.RegisterStaticView(views.ErrorInternalServerErrorView, page.InternalServerErrorPage())
+	bootstrap.RegisterStaticView(views.ErrorForbiddenPageView, page.ForbiddenPage())
+	bootstrap.RegisterStaticView(views.ErrorUnauthorizedView, page.UnauthorizedPage())
+	bootstrap.RegisterStaticView(views.ErrorBadRequestView, page.BadRequestPage())
+	bootstrap.RegisterStaticView(views.ErrorServiceUnavailableView, page.ServiceUnavailablePage())
 }

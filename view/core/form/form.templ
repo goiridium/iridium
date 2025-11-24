@@ -1,0 +1,70 @@
+package form
+
+import "github.com/iridiumgo/iridium/core/context/ctxkeys"
+import "github.com/iridiumgo/iridium/core/field/util"
+import	"github.com/iridiumgo/iridium/core/form"
+import "fmt"
+
+type Form struct {
+	*form.FormConcrete
+}
+
+func NewForm(form *form.FormConcrete) Form {
+	return Form{
+		FormConcrete: form,
+	}
+}
+
+
+templ (cf *Form) Component() {
+    {{
+        var panelPath string
+        if ctx.Value(ctxkeys.PanelPath) != nil {
+           panelPath = ctx.Value(ctxkeys.PanelPath).(string)
+        }
+
+    }}
+    <form
+      class={ fmt.Sprintf("form %s", util.BuildGridColsClass(cf.GridColumnsMap)) }
+      hx-post={ panelPath + cf.SubmitRouteStr  }
+      hx-target="form"
+      hx-swap="outerHTML"
+      hx-indicator="#submit-spinner"
+      enctype="multipart/form-data"
+    >
+      for _, component := range cf.FieldsArr {
+        <div
+          class={ util.BuildColumnSpanAttrs(component.GetColumnSpan()) }
+        >
+          @component.Component()
+        </div>
+      }
+
+      if cf.SubmitVisibleBool || len(cf.FooterActions) > 0 {
+          <div
+            data-form-footer
+            class={util.BuildColumnSpanAttrs(cf.GridColumnsMap)}
+          >
+              <div data-form-footer-actions>
+                  <!-- Left-aligned actions (secondary actions, links, etc.) -->
+                  <div data-form-footer-action-group>
+
+                  </div>
+
+                  <!-- Right-aligned actions (primary submit, save, etc.) -->
+                  <div data-form-footer-action-group>
+                      if cf.SubmitVisibleBool {
+                          <button type="submit" class="btn-primary">
+                              Submit
+                              <svg id="submit-spinner" class="htmx-indicator inline-block ml-2 animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                              </svg>
+                          </button>
+                      }
+                  </div>
+              </div>
+          </div>
+      }
+    </form>
+}
