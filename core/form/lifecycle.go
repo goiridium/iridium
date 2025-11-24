@@ -58,7 +58,7 @@ type FormLifecycleManager[T any] struct {
 }
 
 func NewFormLifecycleManager[T any](
-	definition FormDefinition[T],
+	definition *FormDefinition[T],
 	data url.Values,
 	formSubmitContext *context.FormSubmitContext[T],
 	validationOptions *options.FieldValidation,
@@ -76,11 +76,11 @@ func NewFormLifecycleManager[T any](
 }
 
 // RunFillLifecycle executes the complete fill lifecycle
-func (flm *FormLifecycleManager[T]) RunFillLifecycle() (field.FormResolutionResult, error) {
+func (flm *FormLifecycleManager[T]) RunFillLifecycle() (*field.FormResolutionResult, error) {
 	// Mutate form data before fill
 	if flm.FormHooks.MutateFormDataBeforeFill != nil {
 		if err := flm.FormHooks.MutateFormDataBeforeFill(flm.Data, flm.FormCtx); err != nil {
-			return field.FormResolutionResult{}, err
+			return nil, err
 		}
 	}
 
@@ -96,7 +96,7 @@ func (flm *FormLifecycleManager[T]) RunFillLifecycle() (field.FormResolutionResu
 				}
 				newState, err := fn(currentState, fieldContext)
 				if err != nil {
-					return field.FormResolutionResult{}, err
+					return nil, err
 				}
 				flm.Data[path] = newState
 			}
@@ -109,7 +109,7 @@ func (flm *FormLifecycleManager[T]) RunFillLifecycle() (field.FormResolutionResu
 	// After fill hook
 	if flm.FormHooks.AfterFill != nil {
 		if err := flm.FormHooks.AfterFill(flm.FormCtx); err != nil {
-			return field.FormResolutionResult{}, err
+			return nil, err
 		}
 	}
 
@@ -117,18 +117,18 @@ func (flm *FormLifecycleManager[T]) RunFillLifecycle() (field.FormResolutionResu
 }
 
 // RunValidationLifecycle executes the complete validation lifecycle
-func (flm *FormLifecycleManager[T]) RunValidationLifecycle() (field.FormResolutionResult, error) {
+func (flm *FormLifecycleManager[T]) RunValidationLifecycle() (*field.FormResolutionResult, error) {
 	// Mutate form data before validation
 	if flm.FormHooks.MutateFormDataBeforeValidation != nil {
 		if err := flm.FormHooks.MutateFormDataBeforeValidation(flm.Data, flm.FormCtx); err != nil {
-			return field.FormResolutionResult{}, err
+			return nil, err
 		}
 	}
 
 	// Prepare for validation
 	if flm.FormHooks.PrepareForValidation != nil {
 		if err := flm.FormHooks.PrepareForValidation(flm.FormCtx); err != nil {
-			return field.FormResolutionResult{}, err
+			return nil, err
 		}
 	}
 
@@ -148,7 +148,7 @@ func (flm *FormLifecycleManager[T]) RunValidationLifecycle() (field.FormResoluti
 			if fn := fv.GetMutateStateForValidation(); fn != nil {
 				newState, err := fn(currentState, fieldCtx)
 				if err != nil {
-					return field.FormResolutionResult{}, err
+					return nil, err
 				}
 				flm.Data[path] = newState
 				currentState = newState
@@ -160,7 +160,7 @@ func (flm *FormLifecycleManager[T]) RunValidationLifecycle() (field.FormResoluti
 			if fn := bd.GetBeforeStateDehydrated(); fn != nil {
 				newState, err := fn(currentState, fieldCtx)
 				if err != nil {
-					return field.FormResolutionResult{}, err
+					return nil, err
 				}
 				flm.Data[path] = newState
 				currentState = newState
@@ -171,7 +171,7 @@ func (flm *FormLifecycleManager[T]) RunValidationLifecycle() (field.FormResoluti
 	// Resolve to compute concretes + aggregate validation result
 	results, err := flm.ResolveForm()
 	if err != nil {
-		return field.FormResolutionResult{}, err
+		return nil, err
 	}
 	isValid := results.AllValidationPassed
 
@@ -189,7 +189,7 @@ func (flm *FormLifecycleManager[T]) RunValidationLifecycle() (field.FormResoluti
 				currentState := flm.Data[path]
 				newState, err := fn(currentState, fieldCtx)
 				if err != nil {
-					return field.FormResolutionResult{}, err
+					return nil, err
 				}
 				flm.Data[path] = newState
 			}
@@ -199,7 +199,7 @@ func (flm *FormLifecycleManager[T]) RunValidationLifecycle() (field.FormResoluti
 	// After validation hook
 	if flm.FormHooks.AfterValidation != nil {
 		if err := flm.FormHooks.AfterValidation(isValid, flm.FormCtx); err != nil {
-			return field.FormResolutionResult{}, err
+			return nil, err
 		}
 	}
 
@@ -222,7 +222,7 @@ func (flm *FormLifecycleManager[T]) ResolveTarget(name string) (field.IFormField
 	return resolved, nil
 }
 
-func (flm *FormLifecycleManager[T]) RunActionLifecycle() (field.FormResolutionResult, error) {
+func (flm *FormLifecycleManager[T]) RunActionLifecycle() (*field.FormResolutionResult, error) {
 	results, err := flm.RunValidationLifecycle()
 	if err != nil {
 		logger.Assert("Failed validation lifecycle!")
@@ -282,27 +282,26 @@ func (flm *FormLifecycleManager[T]) RunAfterActionLifecycle() error {
 }
 
 // HandleStateUpdate handles live field updates (for reactive/live fields)
-func (flm *FormLifecycleManager[T]) HandleStateUpdate(fieldPath string) (field.FormResolutionResult, error) {
+func (flm *FormLifecycleManager[T]) HandleStateUpdate(fieldPath string) (*field.FormResolutionResult, error) {
 	currentState := flm.Data[fieldPath]
 	if node, exists := flm.FlatForm[fieldPath]; exists && node != nil {
 		// Perform a check whether this node's field is actually ALLOWED to run a live callback (if field is disabled, not allowed for example).
 		if !node.ResolvableField.CanRunLiveCallback(flm.CreateFieldLevelContext(node)) {
-			return field.FormResolutionResult{}, errors.New("Cannot run live callback for field: " + fieldPath)
+			return nil, errors.New("Cannot run live callback for field: " + fieldPath)
 		}
 
 		hookfn := node.ResolvableField.GetAfterStateUpdated()
 		if hookfn == nil {
 			flm.Data[fieldPath] = currentState
-			return field.FormResolutionResult{}, nil
+			return nil, nil
 		}
 		updatedState, err := hookfn(currentState, flm.CreateFieldLevelContext(node))
 		if err != nil {
-			logger.Assert("Error handling state update for field: %s", fieldPath)
-			return field.FormResolutionResult{}, err
+			return nil, errors.New("Error running after state updated hook for field: " + fieldPath + err.Error())
 		}
 		flm.Data[fieldPath] = updatedState
 	} else {
-		return field.FormResolutionResult{}, errors.New("Could not find field: " + fieldPath)
+		return nil, errors.New("Could not find field: " + fieldPath)
 	}
 
 	results, err := flm.ResolveForm()
@@ -399,7 +398,7 @@ func (flm *FormLifecycleManager[T]) CreateFieldLevelContext(node *FormNode[T]) *
 }
 
 // ResolveForm resolves a form. It will return all resolved fields and a status result struct
-func (flm *FormLifecycleManager[T]) ResolveForm() (field.FormResolutionResult, error) {
+func (flm *FormLifecycleManager[T]) ResolveForm() (*field.FormResolutionResult, error) {
 	var resolvedFields []field.IField
 	var fieldsMap = make(map[string]field.IFormField)
 	allPassedValidation := true
@@ -409,14 +408,14 @@ func (flm *FormLifecycleManager[T]) ResolveForm() (field.FormResolutionResult, e
 		resolvedFields = append(resolvedFields, resolved)
 		allPassedValidation = allPassedValidation && !failedValidation
 
-		// append all fields into new map
-		fieldsMap[childNode.Name] = resolved
+		// Make the field map contain the entire path
+		fieldsMap[childNode.FullPath] = resolved
 		if layout, ok := resolved.(field.IFormLayout); ok {
 			fieldsMap = util.MergeMaps(fieldsMap, layout.GetFieldMap())
 		}
 
 	}
-	result := field.FormResolutionResult{
+	result := &field.FormResolutionResult{
 		Fields:              resolvedFields,
 		FieldsMap:           fieldsMap,
 		AllValidationPassed: allPassedValidation,

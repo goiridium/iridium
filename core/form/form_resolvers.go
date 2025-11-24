@@ -51,7 +51,7 @@ func RegisterFormResolver[T any]() {
 		func(ctx *iridiumContext.FormSubmitContext[T], v *FormResolvable[T]) (*FormConcrete, error) {
 			data, err := v.FormDefinition.DataCallbackFn(ctx)
 			lifecycleManager := NewFormLifecycleManager(
-				*v.FormDefinition, data, ctx, options.NewIgnoreAllFieldValidation(),
+				v.FormDefinition, data, ctx, options.NewIgnoreAllFieldValidation(),
 			)
 
 			result, err := lifecycleManager.RunFillLifecycle()
@@ -97,7 +97,7 @@ func RegisterFormResolver[T any]() {
 			}
 
 			lifecycleManager := NewFormLifecycleManager(
-				*v.FormDefinition, data.Values, ctx, options.NewCustomFieldValidation(changedFieldName),
+				v.FormDefinition, data.Values, ctx, options.NewCustomFieldValidation(changedFieldName),
 			)
 
 			results, err := lifecycleManager.HandleStateUpdate(changedFieldName)
@@ -143,7 +143,7 @@ func RegisterFormResolver[T any]() {
 			}
 
 			lifecycleManager := NewFormLifecycleManager(
-				*v.FormDefinition, data.Values, ctx, options.NewIncludeAllFieldValidation(),
+				v.FormDefinition, data.Values, ctx, options.NewIncludeAllFieldValidation(),
 			)
 
 			results, err := lifecycleManager.RunActionLifecycle()

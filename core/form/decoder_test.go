@@ -1,10 +1,12 @@
-package form
+package form_test
 
 import (
 	"net/url"
 	"reflect"
 	"testing"
 	"time"
+
+	"github.com/iridiumgo/iridium/core/form"
 )
 
 type TestStruct struct {
@@ -37,7 +39,7 @@ func TestParseFormToGorilla(t *testing.T) {
 			"tags[1]":     []string{"htmx"},
 		}
 
-		result := ParseFormToGorilla(input)
+		result := form.ParseFormToGorilla(input)
 
 		if !reflect.DeepEqual(result, expected) {
 			t.Errorf("Expected %v, got %v", expected, result)
@@ -53,7 +55,7 @@ func TestFormValuesToType(t *testing.T) {
 			"birth_date": []string{"2023-10-25"},
 		}
 
-		result, err := FormValuesToType[TestStruct](input)
+		result, err := form.FormValuesToType[TestStruct](input)
 		if err != nil {
 			t.Fatalf("Unexpected error: %v", err)
 		}
@@ -76,7 +78,7 @@ func TestFormValuesToType(t *testing.T) {
 			"birth_date": []string{""}, // Should be zero time
 		}
 
-		result, err := FormValuesToType[TestStruct](input)
+		result, err := form.FormValuesToType[TestStruct](input)
 		if err != nil {
 			t.Fatalf("Unexpected error: %v", err)
 		}
@@ -94,7 +96,7 @@ func TestParseTypeToValues(t *testing.T) {
 			Age:  40,
 		}
 
-		values, err := ParseTypeToValues(input)
+		values, err := form.ParseTypeToValues(input)
 		if err != nil {
 			t.Fatalf("Unexpected error: %v", err)
 		}
