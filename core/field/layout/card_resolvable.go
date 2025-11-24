@@ -164,14 +164,14 @@ func (rg *CardResolvable[T]) NoHeaderFn(value func(ctx *context.FieldContext[T])
 
 // Schema defines the fields that will be rendered in this layout.
 func (rg *CardResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T]) *CardResolvable[T] {
-	rg.SchemaArr = fields
 	for _, f := range fields {
-		f.ISetPrefixKey(rg.Name)
+		f.ISetPrefixKey(rg.FormPathNameStr)
 		rg.SchemaMap[f.GetName()] = f
 		if layout, ok := f.(field.IFormFieldLayoutResolvable[T]); ok {
 			rg.SchemaMap = util.MergeMaps(rg.SchemaMap, layout.GetFieldMap())
 		}
 	}
+	rg.SchemaArr = fields
 	return rg
 }
 

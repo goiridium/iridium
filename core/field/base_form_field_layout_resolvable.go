@@ -32,6 +32,13 @@ func (brfl *BaseFormFieldLayoutResolvable[T]) GetFieldMap() map[string]IFormFiel
 	return brfl.SchemaMap
 }
 
+func (brfl *BaseFormFieldLayoutResolvable[T]) ISetPrefixKey(prefix string) {
+	brfl.BaseFormFieldResolvable.ISetPrefixKey(prefix)
+	for _, field := range brfl.SchemaArr {
+		field.ISetPrefixKey(prefix)
+	}
+}
+
 func (brfl *BaseFormFieldLayoutResolvable[T]) Resolve(ctx *context.FieldContext[T]) *BaseFormFieldLayoutConcrete {
 	return bootstrap.MustResolveConcreteWithContext[*BaseFormFieldLayoutResolvable[T], *BaseFormFieldLayoutConcrete, *context.FieldContext[T]](
 		ctx, resolvers.BaseFormFieldLayoutResolver, brfl,
