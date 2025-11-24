@@ -43,13 +43,16 @@ func (fn *FormNode[T]) navigateTree(path string) (*FormNode[T], error) {
 	if path == "" {
 		return fn, errors.New("you can not navigate to an empty path")
 	}
+	if path == "." {
+		return fn, nil
+	}
 
 	cmds := strings.Split(path, "/")
 	node := fn.ParentNode
 	for _, cmd := range cmds {
 		switch cmd {
 		case "..":
-			if node.ParentNode == nil {
+			if node.ParentNode == nil { // We are at form root if true
 				continue
 			}
 			node = node.ParentNode
