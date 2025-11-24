@@ -248,6 +248,36 @@ func TestRunFillLifecycle(t *testing.T) {
 			})
 		})
 	})
+	t.Run("test after fille", func(t *testing.T) {
+		t.Run("happy path", func(t *testing.T) {
+			var x = 1
+			f := form.NewForm[TestForm]("test").
+				Schema().
+				AfterFill(func(ctx *context.FormSubmitContext[TestForm]) error {
+					x += 1
+					return nil
+				})
+
+			data := map[string][]string{}
+			ctx := context.NewFormSubmitContext[TestForm](
+				httptest.NewRequest("GET", "/", nil),
+				httptest.NewRecorder(),
+				&TestForm{Name: "Joe", Age: 10},
+				enum.FormOperationCreate,
+			)
+			manager := form.NewFormLifecycleManager[TestForm](f, data, ctx, options.NewIgnoreAllFieldValidation())
+			result, err := manager.RunFillLifecycle()
+			if err != nil {
+				t.Error(err)
+			}
+			if x != 2 {
+				t.Errorf("Expected x to be 2, got %d", x)
+			}
+			if !result.AllValidationPassed {
+				t.Errorf("Expected all fields to be valid")
+			}
+		})
+	})
 }
 
 type FormFieldResult struct {
