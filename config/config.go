@@ -56,7 +56,7 @@ type IridiumConfig struct {
 	// HTMXPreload enables HTMX's preload extension for your application on all links. This allows HTMX to
 	// preload a page before a user clicks which makes page transitions appear almost instant.
 	// Warning: This will increase the load on your backend and network as links with preloaded content aren't
-	// always viewed by your user. Hence this is off by default.
+	// always viewed by your user. Hence this is off by default. Right now, this is only HTMX's mousedown event.
 	// https://htmx.org/extensions/preload/
 	HTMXPreload bool
 }
