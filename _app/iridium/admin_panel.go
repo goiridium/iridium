@@ -62,7 +62,7 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 						}),
 				),
 		).
-		NavStyle(panel.NavLeft).
+		NavStyle(panel.NavTop).
 		RootMiddleware(
 			middleware.SetPanel,
 		).

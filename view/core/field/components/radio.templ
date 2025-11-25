@@ -15,48 +15,53 @@ func NewRadio(u *components.RadioConcrete) *Radio {
 templ (r *Radio) Component() {
 	{{
     currentValue := r.GetSingleValue()
-	fmt.Sprintf("%v", r.OptionsArr)
 	}}
 	<div class="radio-field">
 		<fieldset class="radio-fieldset" disabled?={ r.IsDisabled() } id={ r.IDStr } name={ r.FormPathNameStr } { r.AttributesMap... }>
             <legend class="radio-field-label">{ r.LabelStr }</legend>
 
 			for _, option := range r.OptionsArr.Items() {
+                {{ optionID := fmt.Sprintf("%s-%s", r.IDStr, option.Key) }}
+                {{ isChecked := option.Key == currentValue }}
 				if r.GroupedBool {
 					<div class="radio-group-item">
 						<label class="radio-row">
 							<input
+							    id={optionID}
 								type="radio"
 								name={ r.FormPathNameStr }
 								value={ option.Key }
-								checked?={ option.Key == currentValue }
+                                checked?={ isChecked }
+								x-bind:checked={ fmt.Sprintf("%v", isChecked) }
 								{ r.getOptionAttribute(option.Key)... }
 							/>
-							<div class="radio-text">
+							<span class="radio-text">
 								<span class="radio-label-text">{ option.Value }</span>
 								{{ val, found := r.DescriptionsArr[option.Key] }}
 								if found {
 									<span class="radio-description">{ val }</span>
 								}
-							</div>
+							</span>
 						</label>
 					</div>
 				} else {
 					<label class="radio-row">
 						<input
+                            id={optionID}
 							type="radio"
 							name={ r.FormPathNameStr }
 							value={ option.Key }
-							checked?={ option.Key == currentValue }
+                            checked?={ isChecked }
+                            x-bind:checked={ fmt.Sprintf("%v", isChecked) }
 							{ r.getOptionAttribute(option.Key)... }
 						/>
-						<div class="radio-text">
+						<span class="radio-text">
 							<span class="radio-label-text">{ option.Value }</span>
 							{{ val, found := r.DescriptionsArr[option.Key] }}
 							if found {
 								<span class="radio-description">{ val }</span>
 							}
-						</div>
+						</span>
 					</label>
 				}
 			}

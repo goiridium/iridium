@@ -208,7 +208,7 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 			FormInput("User.Name").
 				Live().
 				AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
-					ctx.Set("dates/Title", state[0])
+					ctx.Set("dates/testing/Title", state[0])
 					err := ctx.Set("options/status/Status", "scheduled")
 					if err != nil {
 						logger.Error(err.Error())
@@ -260,6 +260,11 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 						PrefixIcon(icons.SquaresExclude).
 						Schema(
 							FormRadio("Status").
+								Live().
+								AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
+									ctx.Set("../../dates/testing/Title", state[0])
+									return state, nil
+								}).
 								Options(collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{
 									{"scheduled", "Scheduled"},
 									{"completed", "Completed"},
