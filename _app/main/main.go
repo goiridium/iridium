@@ -5,62 +5,33 @@ import (
 	"net/http"
 	"time"
 
+	iridium2 "github.com/iridiumgo/iridium/_app/iridium"
 	"github.com/iridiumgo/iridium/bootstrap/auth"
+	"github.com/iridiumgo/iridium/config"
+	"github.com/iridiumgo/iridium/core/iridium"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 
-	"github.com/iridiumgo/iridium/_app/iridium"
 	"github.com/iridiumgo/iridium/_app/models"
-	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/driver/database"
-
-	"github.com/iridiumgo/iridium/core/panel_registry"
 )
 
 func main() {
-	start := time.Now() // start timing
-
-	// Initialize DB
-	dbStart := time.Now()
 	initDB()
-	fmt.Printf("DB init: %v\n", time.Since(dbStart))
 
-	// HTTP mux
-	muxStart := time.Now()
 	mux := http.NewServeMux()
-	fmt.Printf("Mux init: %v\n", time.Since(muxStart))
 
-	// Auth resolver
-	authStart := time.Now()
 	auth.SetUserResolver[*models.User]()
-	fmt.Printf("Auth resolver init: %v\n", time.Since(authStart))
-
-	// Core bootstraps
-	bootstrapStart := time.Now()
-	core.InitDefaultBootstraps()
-	fmt.Printf("Core bootstraps: %v\n", time.Since(bootstrapStart))
-
-	// Register panels
-	regStart := time.Now()
-	iridiumRegistry := panel_registry.Registry.RegisterPanels(
-		iridium.NewAdminPanel(mux),
-		//iridium.NewAppPanel(mux),
-	).RegisterExternalPages(
-	// _app.NewLoginPage(),
-	// examples.NewLoginPage(),
-	)
-	fmt.Printf("Panel registry: %v\n", time.Since(regStart))
-
-	// Start server
-	serverStart := time.Now()
-	go core.InitAndServe(mux, iridiumRegistry)
-	fmt.Printf("Server init: %v\n", time.Since(serverStart))
-
-	total := time.Since(start)
-	fmt.Printf("Total boot time: %v\n", total)
-	select {}
-
+	iridium.NewIridiumApp().
+		RegisterPanels(
+			iridium2.NewAdminPanel(mux),
+		).
+		RegisterConfig(
+			config.NewIridiumConfig(),
+		).
+		Initialize(mux).
+		Serve(mux)
 }
 
 func initDB() {

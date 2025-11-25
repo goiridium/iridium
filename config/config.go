@@ -59,6 +59,9 @@ type IridiumConfig struct {
 	// always viewed by your user. Hence this is off by default. Right now, this is only HTMX's mousedown event.
 	// https://htmx.org/extensions/preload/
 	HTMXPreload bool
+
+	// ShowStartupBanner will display the Iridium banner when the application is launched using Iridium's internal serve method.
+	ShowStartupBanner bool
 }
 
 func NewIridiumConfig() *IridiumConfig {
@@ -76,6 +79,7 @@ func NewIridiumConfig() *IridiumConfig {
 		MultiPartFormSizeBytes: 32 << 20, // 32MB
 		EnableInternalAsserts:  true,
 		HTMXPreload:            false,
+		ShowStartupBanner:      true,
 	}
 }
 

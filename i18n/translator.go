@@ -35,6 +35,10 @@ func SetTranslator(t *Translator) {
 	GlobalTranslator = t
 }
 
+func SetLocale(locale string) {
+	GlobalTranslator.Locale = locale
+}
+
 func T(key string, args ...interface{}) string {
 	if GlobalTranslator == nil {
 		if len(args) == 0 {
