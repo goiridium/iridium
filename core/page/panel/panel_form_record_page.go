@@ -80,7 +80,7 @@ func (fp *PanelFormRecordPage[T]) DataCallback(fn func(ctx *context.FormSubmitCo
 	return fp
 }
 
-func (fp *PanelFormRecordPage[T]) ActionCallback(fn func(ctx *context.FormSubmitContext[T], data url.Values) error) *PanelFormRecordPage[T] {
+func (fp *PanelFormRecordPage[T]) ActionCallback(fn func(model *T, ctx *context.FormSubmitContext[T]) error) *PanelFormRecordPage[T] {
 	fp.Form.ActionCallback(fn)
 	return fp
 }

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"reflect"
 
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field"
@@ -28,11 +29,10 @@ type FormLifecycleHooks[T any] struct {
 	AfterValidation func(isValid bool, ctx *context.FormSubmitContext[T]) error
 
 	// Pre-save hooks
-	MutateFormDataBeforeSave func(data url.Values, ctx *context.FormSubmitContext[T]) error
-	BeforeSave               func(data url.Values, ctx *context.FormSubmitContext[T]) error
+	BeforeAction func(model *T, ctx *context.FormSubmitContext[T]) error
 
 	// Post-save hooks
-	AfterSave func(data url.Values, ctx *context.FormSubmitContext[T]) error
+	AfterAction func(model *T, ctx *context.FormSubmitContext[T]) error
 }
 
 // Optional field-level validation/dehydration hooks (implemented by fields that need them).
@@ -54,7 +54,7 @@ type FormLifecycleManager[T any] struct {
 	Data              url.Values
 	ValidationOptions *options.FieldValidation
 	FormCtx           *context.FormSubmitContext[T]
-	ActionCallback    func(ctx *context.FormSubmitContext[T], data url.Values) error
+	ActionCallback    func(model *T, ctx *context.FormSubmitContext[T]) error
 }
 
 func NewFormLifecycleManager[T any](
@@ -154,18 +154,6 @@ func (flm *FormLifecycleManager[T]) RunValidationLifecycle() (*field.FormResolut
 				currentState = newState
 			}
 		}
-
-		// Before state dehydrated (if implemented)
-		if bd, ok := node.ResolvableField.(fieldWithBeforeStateDehydrated[T]); ok {
-			if fn := bd.GetBeforeStateDehydrated(); fn != nil {
-				newState, err := fn(currentState, fieldCtx)
-				if err != nil {
-					return nil, err
-				}
-				flm.Data[path] = newState
-				currentState = newState
-			}
-		}
 	}
 
 	// Resolve to compute concretes + aggregate validation result
@@ -223,62 +211,51 @@ func (flm *FormLifecycleManager[T]) ResolveTarget(name string) (field.IFormField
 }
 
 func (flm *FormLifecycleManager[T]) RunActionLifecycle() (*field.FormResolutionResult, error) {
+	// Run Validation Lifecycle
 	results, err := flm.RunValidationLifecycle()
 	if err != nil {
-		logger.Assert("Failed validation lifecycle!")
 		return results, err
 	}
 	// Fail out if any of the form's validation didn't pass...
 	if !results.AllValidationPassed {
-		return results, err
+		return results, nil
 	}
-	err = flm.RunBeforeActionLifecycle()
+
+	// Now parse the form to a defined model from our resolution and provide that to the hooks
+	parsedForm := ParseFormToGorilla(flm.Data)
+	model, err := FormValuesToType[T](parsedForm)
 	if err != nil {
-		logger.Assert("Before Action Lifecycle failed!")
+		logger.Error("Gorilla could not properly parse your form with values %v. "+
+			"Do you have strict enough validation rules set for your fields? "+
+			"The user entered value(s) that passed validation yet couldn't bind to model %s. Error:", parsedForm, reflect.TypeFor[T]().Name(), err)
 		return results, err
 	}
+
+	// Before save hook
+	if flm.FormHooks.BeforeAction != nil {
+		if err := flm.FormHooks.BeforeAction(model, flm.FormCtx); err != nil {
+			return nil, err
+		}
+	}
+
+	// Run the action callback (often a save to DB operation)
 	if flm.ActionCallback == nil {
 		logger.Assert("No action callback defined for your form. You need to define this!")
 		return results, nil
 	}
-	err = flm.ActionCallback(flm.FormCtx, flm.Data)
+	err = flm.ActionCallback(model, flm.FormCtx)
 	if err != nil {
 		logger.Assert("Failed action callback for form!")
 		return results, err
 	}
-	err = flm.RunAfterActionLifecycle()
-	if err != nil {
-		logger.Assert("Failed After Action Lifecycle")
-		return results, err
+
+	if flm.FormHooks.AfterAction != nil {
+		if err := flm.FormHooks.AfterAction(model, flm.FormCtx); err != nil {
+			return nil, err
+		}
 	}
+
 	return results, err
-}
-
-// RunBeforeActionLifecycle executes the complete save lifecycle
-func (flm *FormLifecycleManager[T]) RunBeforeActionLifecycle() error {
-	// 1. Mutate form data before save
-	if flm.FormHooks.MutateFormDataBeforeSave != nil {
-		if err := flm.FormHooks.MutateFormDataBeforeSave(flm.Data, flm.FormCtx); err != nil {
-			return err
-		}
-	}
-
-	// 2. Before save hook
-	if flm.FormHooks.BeforeSave != nil {
-		if err := flm.FormHooks.BeforeSave(flm.Data, flm.FormCtx); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func (flm *FormLifecycleManager[T]) RunAfterActionLifecycle() error {
-	if flm.FormHooks.AfterSave != nil {
-		if err := flm.FormHooks.AfterSave(flm.Data, flm.FormCtx); err != nil {
-			return err
-		}
-	}
-	return nil
 }
 
 // HandleStateUpdate handles live field updates (for reactive/live fields)

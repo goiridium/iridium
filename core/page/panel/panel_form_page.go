@@ -70,7 +70,7 @@ func (fp *PanelFormPage[T]) DataCallback(fn func(ctx *context.FormSubmitContext[
 	return fp
 }
 
-func (fp *PanelFormPage[T]) ActionCallback(fn func(ctx *context.FormSubmitContext[T], data url.Values) error) *PanelFormPage[T] {
+func (fp *PanelFormPage[T]) ActionCallback(fn func(model *T, ctx *context.FormSubmitContext[T]) error) *PanelFormPage[T] {
 	fp.Form.ActionCallback(fn)
 	return fp
 }
