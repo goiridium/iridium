@@ -2296,7 +2296,7 @@
     }
 
     .panel-page-section {
-        @apply mt-6;
+        @apply mt-0.5;
     }
 
     .panel-page-widgets {
