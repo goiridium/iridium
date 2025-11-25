@@ -1,8 +1,5 @@
 package auth
 
-import (
-	"github.com/gorilla/sessions"
-	"github.com/iridiumgo/iridium/config"
-)
+import "github.com/gorilla/sessions"
 
-var Store = sessions.NewCookieStore([]byte(config.Config.AppKey))
+var Store *sessions.CookieStore

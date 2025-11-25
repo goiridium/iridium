@@ -1,4 +1,4 @@
-package core
+package iridium
 
 import (
 	"errors"
@@ -12,15 +12,8 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
 	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/logger"
-	"github.com/iridiumgo/iridium/core/panel_registry"
 	"github.com/iridiumgo/iridium/network"
 )
-
-func InitAndServe(mux *http.ServeMux, registry *panel_registry.BaseRegistry) {
-	//InitDefaultBootstraps()
-	InitRoutes(mux, registry)
-	Serve(mux)
-}
 
 func InitDefaultBootstraps() {
 	factories.RegisterDefaultContexts()
@@ -29,7 +22,7 @@ func InitDefaultBootstraps() {
 	defaults3.RegisterDefaultResolvers()
 }
 
-func InitRoutes(mux *http.ServeMux, registry *panel_registry.BaseRegistry) {
+func InitRoutes(mux *http.ServeMux, registry *IridiumApp) {
 	network.GeneralRoutes(mux)
 	for _, p := range registry.GetPanels() {
 		p.RegisterRoutes()
@@ -39,9 +32,11 @@ func InitRoutes(mux *http.ServeMux, registry *panel_registry.BaseRegistry) {
 	}
 }
 
-func Serve(mux *http.ServeMux) {
-	printStartupBanner()
-	err := http.ListenAndServe(config.Config.AppHost+":"+config.Config.AppPort, mux)
+func Serve(mux *http.ServeMux, app *IridiumApp) {
+	if app.Config.ShowStartupBanner {
+		printStartupBanner()
+	}
+	err := http.ListenAndServe(app.Config.AppHost+":"+app.Config.AppPort, mux)
 	if errors.Is(err, http.ErrServerClosed) {
 		logger.Debug("server closed\n")
 	} else if err != nil {
