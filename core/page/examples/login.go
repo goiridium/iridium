@@ -3,7 +3,6 @@ package examples
 
 import (
 	"net/http"
-	"net/url"
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
@@ -62,7 +61,7 @@ func NewLoginPage[T auth.IUser]() *ResolvableLoginPage[T] {
 	return lp
 }
 
-func GetForm[T any]() *form.FormDefinition[T] {
+func GetForm[T auth.IUser]() *form.FormDefinition[T] {
 	batch.RegisterUserType[T]()
 	driver := drivers.NewGormDriver[T](database.DB)
 	return form.NewForm[T]("login").
@@ -81,9 +80,11 @@ func GetForm[T any]() *form.FormDefinition[T] {
 				Rules(rules.Required[T]()).
 				Label("Password"),
 		).
-		ActionCallback(func(ctx *context.FormSubmitContext[T], data url.Values) error {
+		ActionCallback(func(model *T, ctx *context.FormSubmitContext[T]) error {
 			logger.Info("Login form submitted!")
-			_, err := auth2.LoginUser(ctx.Writer, ctx.Request, data.Get("email"), data.Get("password"))
+			m := *model
+			// TODO - figure this out... The binding here is wrong
+			_, err := auth2.LoginUser(ctx.Writer, ctx.Request, m.GetEmail(), m.GetPasswordHash())
 			if err != nil {
 				notification.NewNotification("Could not login").
 					Type(notification.Danger).

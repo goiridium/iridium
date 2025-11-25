@@ -55,7 +55,7 @@ func NewResolvableForm[T any](slugPrefix string, formDefinition *FormDefinition[
 	}
 }
 
-func (cf *FormResolvable[T]) ActionCallback(fn func(ctx *context.FormSubmitContext[T], data url.Values) error) *FormResolvable[T] {
+func (cf *FormResolvable[T]) ActionCallback(fn func(model *T, ctx *context.FormSubmitContext[T]) error) *FormResolvable[T] {
 	cf.FormDefinition.ActionCallbackFn = fn
 	return cf
 }

@@ -18,7 +18,7 @@ type FormDefinition[T any] struct {
 	FieldsMap        map[string]field.IFormFieldResolvable[T]
 	GridColumnsMap   map[string]int
 	FormHooksArr     FormLifecycleHooks[T]
-	ActionCallbackFn func(ctx *context.FormSubmitContext[T], data url.Values) error
+	ActionCallbackFn func(model *T, ctx *context.FormSubmitContext[T]) error
 	DataCallbackFn   func(ctx *context.FormSubmitContext[T]) (url.Values, error)
 	ModelDriver      driver.IDriver[T]
 }
@@ -31,7 +31,7 @@ func NewForm[T any](name string) *FormDefinition[T] {
 		DataCallbackFn: func(ctx *context.FormSubmitContext[T]) (url.Values, error) {
 			return url.Values{}, nil
 		},
-		ActionCallbackFn: func(ctx *context.FormSubmitContext[T], data url.Values) error {
+		ActionCallbackFn: func(model *T, ctx *context.FormSubmitContext[T]) error {
 			return nil
 		},
 	}
@@ -68,7 +68,7 @@ func (fd *FormDefinition[T]) Driver(driver driver.IDriver[T]) *FormDefinition[T]
 	return fd
 }
 
-func (fd *FormDefinition[T]) ActionCallback(fn func(ctx *context.FormSubmitContext[T], data url.Values) error) *FormDefinition[T] {
+func (fd *FormDefinition[T]) ActionCallback(fn func(model *T, ctx *context.FormSubmitContext[T]) error) *FormDefinition[T] {
 	fd.ActionCallbackFn = fn
 	return fd
 }
@@ -139,18 +139,13 @@ func (fd *FormDefinition[T]) AfterValidation(fn func(isValid bool, ctx *context.
 	return fd
 }
 
-func (fd *FormDefinition[T]) MutateFormDataBeforeSave(fn func(data url.Values, ctx *context.FormSubmitContext[T]) error) *FormDefinition[T] {
-	fd.FormHooksArr.MutateFormDataBeforeSave = fn
+func (fd *FormDefinition[T]) BeforeAction(fn func(model *T, ctx *context.FormSubmitContext[T]) error) *FormDefinition[T] {
+	fd.FormHooksArr.BeforeAction = fn
 	return fd
 }
 
-func (fd *FormDefinition[T]) BeforeSave(fn func(data url.Values, ctx *context.FormSubmitContext[T]) error) *FormDefinition[T] {
-	fd.FormHooksArr.BeforeSave = fn
-	return fd
-}
-
-func (fd *FormDefinition[T]) AfterSave(fn func(data url.Values, ctx *context.FormSubmitContext[T]) error) *FormDefinition[T] {
-	fd.FormHooksArr.AfterSave = fn
+func (fd *FormDefinition[T]) AfterAction(fn func(model *T, ctx *context.FormSubmitContext[T]) error) *FormDefinition[T] {
+	fd.FormHooksArr.AfterAction = fn
 	return fd
 }
 

@@ -5,7 +5,6 @@ import (
 	netContext "context"
 	"fmt"
 	"io"
-	"net/url"
 	"strings"
 
 	"github.com/a-h/templ"
@@ -466,9 +465,9 @@ func userResourceForm() *UserForm {
 				),
 			).ColumnsFixed(1),
 		).
-		AfterSave(
-			func(data url.Values, ctx *context.FormSubmitContext[models.User]) error {
-				data["email"] = []string{"<EMAIL>"}
+		AfterAction(
+			func(model *models.User, ctx *context.FormSubmitContext[models.User]) error {
+
 				return nil
 			},
 		)

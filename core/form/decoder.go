@@ -1,7 +1,6 @@
 package form
 
 import (
-	"log"
 	"net/url"
 	"strings"
 	"time"
@@ -12,42 +11,30 @@ import (
 var encoder *form.Encoder
 var decoder *form.Decoder
 
-// ParseFormToGorilla takes the current form values and parses them into a useable data.Values array. Meaning we remove the `+` indicators
-// which are used to denote nested fields in our form.
-func ParseFormToGorilla(values url.Values) url.Values {
-	parsed := url.Values{}
-
-	for k, v := range values {
-		// Split by +
-		parts := strings.Split(k, "+")
-		// Take only the last part
-		last := parts[len(parts)-1]
-
-		parsed[last] = v
-	}
-
-	return parsed
-}
-
-func FormValuesToType[T any](values url.Values) (*T, error) {
+func init() {
 	decoder = form.NewDecoder()
 	decoder.RegisterCustomTypeFunc(func(vals []string) (interface{}, error) {
-		if vals[0] == "" {
+		if len(vals) == 0 || vals[0] == "" {
 			return time.Time{}, nil
 		}
 		return time.Parse("2006-01-02", vals[0])
 	}, time.Time{})
-	var typ T
 
-	// must pass a pointer
-	err := decoder.Decode(&typ, values)
-	if err != nil {
-		log.Panic(err)
-	}
-	return &typ, nil
+	encoder = form.NewEncoder()
 }
 
-func ParseTypeToValues[T any](typ T) (url.Values, error) {
-	encoder = form.NewEncoder()
-	return encoder.Encode(&typ)
+func ParseFormToGorilla(values url.Values) url.Values {
+	parsed := url.Values{}
+	for k, v := range values {
+		parts := strings.Split(k, "+")
+		last := parts[len(parts)-1]
+		parsed[last] = v
+	}
+	return parsed
+}
+
+func FormValuesToType[T any](values url.Values) (*T, error) {
+	var typ T
+	err := decoder.Decode(&typ, values)
+	return &typ, err
 }
