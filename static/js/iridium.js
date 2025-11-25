@@ -13,16 +13,36 @@ import notifications from "./components/notifications.js"
 import sidebar from "./components/sidebar.js"
 import confirmDialog from "./components/confirm_dialog.js"
 
-// Expose globals
+// HTMX
 window.htmx = htmx;
-window.Alpine = Alpine;
 
-// Start Alpine
+// Alpine
+window.Alpine = Alpine;
 Alpine.plugin(anchor)
 Alpine.plugin(resize)
 Alpine.plugin(collapse)
 Alpine.plugin(focus)
 Alpine.plugin(morph)
+
+// LICENSE for morph extension: https://github.com/bigskysoftware/htmx-extensions/blob/main/src/alpine-morph/LICENSE
+htmx.defineExtension('alpine-morph', {
+    isInlineSwap: function(swapStyle) {
+        return swapStyle === 'morph';
+    },
+    handleSwap: function(swapStyle, target, fragment) {
+        if (swapStyle === 'morph') {
+            // If we are swapping a fragment (HTMX specific), get the element inside
+            if (fragment.nodeType === Node.DOCUMENT_FRAGMENT_NODE) {
+                Alpine.morph(target, fragment.firstElementChild);
+                return [target];
+            } else {
+                // Standard swap
+                Alpine.morph(target, fragment.outerHTML);
+                return [target];
+            }
+        }
+    }
+});
 
 // Alpine Data Loaders
 Alpine.data('global_table', table);

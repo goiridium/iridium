@@ -29,7 +29,8 @@ templ (cf *Form) Component() {
       class={ fmt.Sprintf("form %s", util.BuildGridColsClass(cf.GridColumnsMap)) }
       hx-post={ panelPath + cf.SubmitRouteStr  }
       hx-target="form"
-      hx-swap="outerHTML"
+      hx-ext="alpine-morph"
+      hx-swap="morph"
       hx-indicator="#htmx-indicator"
       enctype="multipart/form-data"
     >
