@@ -9,6 +9,7 @@ import (
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/form/options"
+	"github.com/iridiumgo/iridium/core/notification"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
@@ -62,7 +63,8 @@ func NewFormLifecycleHooks[T any](driver driver.IDriver[T]) FormLifecycleHooks[T
 			if err != nil {
 				return err
 			}
-			ctx.ReloadCurrentPage()
+			notification.NewNotification("Success").Type(notification.Success).Send(ctx.GetWriter())
+			ctx.Reload()
 			return nil
 		},
 	}
