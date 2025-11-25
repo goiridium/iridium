@@ -52,6 +52,13 @@ type IridiumConfig struct {
 	// However, EnableInternalAsserts should be set to false in production to attempt to keep the application running.
 	// By default, Iridium checks if your app env is "production" or "prod" and auto disables this for you.
 	EnableInternalAsserts bool
+
+	// HTMXPreload enables HTMX's preload extension for your application on all links. This allows HTMX to
+	// preload a page before a user clicks which makes page transitions appear almost instant.
+	// Warning: This will increase the load on your backend and network as links with preloaded content aren't
+	// always viewed by your user. Hence this is off by default.
+	// https://htmx.org/extensions/preload/
+	HTMXPreload bool
 }
 
 func NewIridiumConfig() *IridiumConfig {
@@ -68,6 +75,7 @@ func NewIridiumConfig() *IridiumConfig {
 		TimeZone:               "UTC",
 		MultiPartFormSizeBytes: 32 << 20, // 32MB
 		EnableInternalAsserts:  true,
+		HTMXPreload:            false,
 	}
 }
 
