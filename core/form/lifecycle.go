@@ -13,25 +13,30 @@ import (
 	"github.com/iridiumgo/iridium/core/util"
 )
 
-// FormLifecycleHooks defines all form-level lifecycle hooks
+// FormLifecycleHooks defines all form-level lifecycle hooks. These hooks run sequentially and failures short-circuit the lifecycle.
+// For example, your form's Action hook will never run if validation failed or any prior hooks returned errors.
+// Not all hooks run on each request. A `save` or `action` request will run them all, but a `Live` request skips all action hooks
+// instead just running the Fill & Validation hooks.
 type FormLifecycleHooks[T any] struct {
-	// Data preparation
-	MutateFormDataBeforeFill func(data url.Values, ctx *context.FormSubmitContext[T]) error
-
-	// Post-fill hooks
-	AfterFill func(ctx *context.FormSubmitContext[T]) error
-
-	// Pre-validation hooks
+	// Validation Hooks //
+	// MutateFormDataBeforeValidation allows users to change the current values apart of the form's submission before they are validated
 	MutateFormDataBeforeValidation func(data url.Values, ctx *context.FormSubmitContext[T]) error
-	PrepareForValidation           func(ctx *context.FormSubmitContext[T]) error
-
-	// Post-validation hooks
+	// AfterValidation is a hook that allows users to take an action after validating their form. It also passes a bool indicating if all fields' validation passed
 	AfterValidation func(isValid bool, ctx *context.FormSubmitContext[T]) error
 
-	// Pre-save hooks
-	BeforeAction func(model *T, ctx *context.FormSubmitContext[T]) error
+	// Fill Hooks //
+	// MutateFormDataBeforeFill allows users to change the current values apart of the form submission prior to validation & hydrating each field's values
+	MutateFormDataBeforeFill func(data url.Values, ctx *context.FormSubmitContext[T]) error
+	// AfterFill is a hook that allows users to take an action after all form fields have had their values inserted
+	AfterFill func(ctx *context.FormSubmitContext[T]) error
 
-	// Post-save hooks
+	// Action Hooks //
+	// BeforeAction is a hook that runs before running the form's Action callback.
+	BeforeAction func(model *T, ctx *context.FormSubmitContext[T]) error
+	// Action is the core action of the form after fields have been filled, validation has passed, and a type was generated from the form's values.
+	// Generally, this would be where users save the generated type to their database, but they can do anything they want.
+	Action func(model *T, ctx *context.FormSubmitContext[T]) error
+	// AfterAction is a simple hook that runs after the form's Action has completed successfully.
 	AfterAction func(model *T, ctx *context.FormSubmitContext[T]) error
 }
 
@@ -121,13 +126,6 @@ func (flm *FormLifecycleManager[T]) RunValidationLifecycle() (*field.FormResolut
 	// Mutate form data before validation
 	if flm.FormHooks.MutateFormDataBeforeValidation != nil {
 		if err := flm.FormHooks.MutateFormDataBeforeValidation(flm.Data, flm.FormCtx); err != nil {
-			return nil, err
-		}
-	}
-
-	// Prepare for validation
-	if flm.FormHooks.PrepareForValidation != nil {
-		if err := flm.FormHooks.PrepareForValidation(flm.FormCtx); err != nil {
 			return nil, err
 		}
 	}
