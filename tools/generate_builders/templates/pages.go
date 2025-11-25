@@ -50,7 +50,7 @@ func (cpp *{{.Name}}) HeaderWidgets(widgets ...widget.IWidgetResolvable) *{{.Nam
 // HeaderActions accepts a list of actions to be displayed on the right side of the header of the page.
 func (cpp *{{.Name}}) HeaderActions(actions ...*actions.ActionResolvable[{{.Option1}}, {{.Option1}}]) *{{.Name}} {
 	for _, a := range actions {
-		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr), a.Actionable)
+		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr) + routes.DefaultHeaderActionsPrefix, a.Actionable)
 	}
 
 	cpp.PanelPageResolvable.HeaderActionsArr = actions

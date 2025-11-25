@@ -7,5 +7,7 @@ import (
 )
 
 func NewCreatePage() page.IPanelPage {
-	return panel.NewPanelFormPage[models.Appointment]("Create", "/create", GetAppointmentForm())
+	return panel.NewPanelFormPage[models.Appointment]("Create", "/create", GetAppointmentForm()).
+		Title("Create Appointment").
+		Description("Define a new appointment and save it to your database.")
 }
