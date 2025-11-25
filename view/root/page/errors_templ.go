@@ -108,7 +108,7 @@ func NotFoundPage() templ.Component {
 			templ_7745c5c3_Var5 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		comp, err := bootstrap.ResolveTypedView(views.ErrorView, ErrorPageData{
+		comp, err := bootstrap.ResolveTypedView(views.ErrorView, &ErrorPageData{
 			StatusCode:     "404",
 			TitleStr:       i18n.T("errors.not_found"),
 			DescriptionStr: i18n.T("errors.page.not_found_desc"),
@@ -148,7 +148,7 @@ func InternalServerErrorPage() templ.Component {
 			templ_7745c5c3_Var6 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		comp, err := bootstrap.ResolveTypedView(views.ErrorView, ErrorPageData{
+		comp, err := bootstrap.ResolveTypedView(views.ErrorView, &ErrorPageData{
 			StatusCode:     "500",
 			TitleStr:       i18n.T("errors.internal"),
 			DescriptionStr: i18n.T("errors.page.internal_desc"),
@@ -188,7 +188,7 @@ func ForbiddenPage() templ.Component {
 			templ_7745c5c3_Var7 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		comp, err := bootstrap.ResolveTypedView(views.ErrorView, ErrorPageData{
+		comp, err := bootstrap.ResolveTypedView(views.ErrorView, &ErrorPageData{
 			StatusCode:     "403",
 			TitleStr:       i18n.T("errors.forbidden"),
 			DescriptionStr: i18n.T("errors.page.forbidden_desc"),
@@ -268,7 +268,7 @@ func BadRequestPage() templ.Component {
 			templ_7745c5c3_Var9 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		comp, err := bootstrap.ResolveTypedView(views.ErrorView, ErrorPageData{
+		comp, err := bootstrap.ResolveTypedView(views.ErrorView, &ErrorPageData{
 			StatusCode:     "400",
 			TitleStr:       i18n.T("errors.bad_request"),
 			DescriptionStr: i18n.T("errors.page.bad_request_desc"),
@@ -308,7 +308,7 @@ func ServiceUnavailablePage() templ.Component {
 			templ_7745c5c3_Var10 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		comp, err := bootstrap.ResolveTypedView(views.ErrorView, ErrorPageData{
+		comp, err := bootstrap.ResolveTypedView(views.ErrorView, &ErrorPageData{
 			StatusCode:     "503",
 			TitleStr:       i18n.T("errors.service_unavailable"),
 			DescriptionStr: i18n.T("errors.page.service_unavailable_desc"),
