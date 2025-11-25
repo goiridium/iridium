@@ -16,6 +16,7 @@ import (
 	util2 "github.com/iridiumgo/iridium/core/page/util"
 	"github.com/iridiumgo/iridium/core/util"
 	"github.com/iridiumgo/iridium/core/widget"
+	routes2 "github.com/iridiumgo/iridium/network/routes"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
@@ -123,7 +124,7 @@ func (cpp *CustomPanelPage) HeaderWidgets(widgets ...widget.IWidgetResolvable) *
 // HeaderActions accepts a list of actions to be displayed on the right side of the header of the page.
 func (cpp *CustomPanelPage) HeaderActions(actions ...*actions.ActionResolvable[*context.PanelPageContext, *context.PanelPageContext]) *CustomPanelPage {
 	for _, a := range actions {
-		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr), a.Actionable)
+		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr)+routes2.DefaultHeaderActionsPrefix, a.Actionable)
 	}
 
 	cpp.PanelPageResolvable.HeaderActionsArr = actions
