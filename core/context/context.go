@@ -91,19 +91,49 @@ func (a *Context) HXRedirectRaw(url string) {
 	a.Writer.Header().Set("HX-Location", string(jsonData))
 }
 
-func (a *Context) ReloadCurrentPage() {
+// Reload is a `soft` reload that tries to reload only the content inside of the #content div (like a form or table).
+// It tries not to reload your sidebar, or any other content other than your main page content, if possible.
+func (a *Context) Reload() {
 	redirectRoute := a.Request.Header.Get("Hx-Current-Url")
 	if redirectRoute == "" {
 		redirectRoute = a.Request.URL.RequestURI()
 	}
 
 	if a.Request.Header.Get("HX-Request") == "true" {
-		// HTMX request → tell HTMX to redirect
-		a.Writer.Header().Set("HX-Refresh", "true")
+		// Create the HX-Location payload
+		// This tells HTMX: "Fetch this path, put it in #content, and use a morph swap"
+		locationPayload := map[string]string{
+			"path":   redirectRoute,
+			"target": "#content", // The ID you want to refresh
+			"swap":   "morph",    // Since you are using the morph extension
+		}
+
+		jsonPayload, err := json.Marshal(locationPayload)
+		if err != nil {
+			// Fallback if JSON fails
+			a.Writer.Header().Set("HX-Location", redirectRoute)
+		} else {
+			a.Writer.Header().Set("HX-Location", string(jsonPayload))
+		}
+
+		// Crucial: You can now set OTHER headers here, and they will run!
+		// a.Writer.Header().Set("HX-Trigger", `{"showMessage": "Saved Successfully"}`)
+
 		a.Writer.WriteHeader(http.StatusOK)
 	} else {
 		// Normal request → standard redirect
 		http.Redirect(a.Writer, a.Request, redirectRoute, http.StatusSeeOther)
+	}
+}
+
+// HardReload issues a full page reload. This will reload all scripts, the current page, etc.
+func (a *Context) HardReload() {
+	if a.Request.Header.Get("HX-Request") == "true" {
+		a.Writer.Header().Set("HX-Refresh", "true")
+		a.Writer.WriteHeader(http.StatusOK)
+	} else {
+		// Normal request → standard redirect
+		http.Redirect(a.Writer, a.Request, a.Request.URL.RequestURI(), http.StatusSeeOther)
 	}
 }
 
@@ -135,6 +165,6 @@ func (a *Context) LogoutUser() {
 		return
 	}
 	// Force a reload
-	a.ReloadCurrentPage()
+	a.HardReload()
 	notification.NewNotification("Logging you out!").Send(a.Writer)
 }
