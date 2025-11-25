@@ -18,7 +18,7 @@ func RegisterRadio[T any]() {
 				DescriptionsArr:       i.DescriptionsArr.Get(ctx),
 				GroupedBool:           i.GroupedBool.Get(ctx),
 			}
-			radioConcrete.AttributesMap = attributes.GenerateLiveFieldAttributes(i.BaseFormFieldResolvable, ctx)
+			radioConcrete.AttributesMap = attributes.GenerateLiveToggleFieldAttributes(i.BaseFormFieldResolvable, ctx)
 			return radioConcrete, nil
 		},
 	)
