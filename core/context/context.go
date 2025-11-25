@@ -99,7 +99,7 @@ func (a *Context) ReloadCurrentPage() {
 
 	if a.Request.Header.Get("HX-Request") == "true" {
 		// HTMX request → tell HTMX to redirect
-		a.Writer.Header().Set("HX-Redirect", redirectRoute)
+		a.Writer.Header().Set("HX-Refresh", "true")
 		a.Writer.WriteHeader(http.StatusOK)
 	} else {
 		// Normal request → standard redirect

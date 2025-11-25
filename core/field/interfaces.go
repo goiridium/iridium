@@ -54,6 +54,8 @@ type IField interface {
 	GetName() string
 	GetId() string
 	GetValue() []string
+	GetFormName() string
+	SetValue(value []string)
 	HasFailedValidation() bool
 	GetValidationMessage() string
 	GetAttributes() templ.Attributes

@@ -58,7 +58,7 @@ func (fp *PanelFormRecordPage[T]) CanAccess(fn func(ctx *context.PanelPageRecord
 	fp.AuthMiddleware(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(
 			func(w http.ResponseWriter, r *http.Request) {
-				model, err := driver.GetModelFromRequest[T](r, fp.Driver)
+				model, _, err := driver.GetModelFromRequest[T](r, fp.Driver)
 				if err != nil {
 					logger.Warn("Failed to get model from request. User is denied access. Error:", err)
 					http.Redirect(w, r, "/", http.StatusInternalServerError)

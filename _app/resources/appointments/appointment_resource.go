@@ -205,7 +205,21 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 			////FormInput("User.ID").
 			//	ModeDecimal().
 			//	Live().
-
+			FormInput("Title").
+				MutateStateBeforeValidate(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
+					if len(state) == 0 {
+						return state, nil
+					}
+					logger.Warn("In mutate state before validate! VALUE %v", state)
+					return []string{state[0] + "-validate"}, nil
+				}).
+				MutateStateBeforeFill(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
+					if len(state) == 0 {
+						return state, nil
+					}
+					logger.Warn("In mutate state before fill! VALUE %v", state)
+					return []string{state[0] + "-fill"}, nil
+				}),
 			FormInput("User.Name").
 				Live().
 				AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
@@ -233,19 +247,19 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 					FormDateTime("aaa").Label("End Time").ColumnSpanFixed(1),
 					FormGrid("testing").
 						Schema(
-							FormInput("Title").
-								Live().
-								Rules(
-									RuleRequired(),
-								).
-								ColumnSpanFixed(1).
-								AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
-									if len(state) == 0 {
-										return state, nil
-									}
-									ctx.Set("../../Description", "Title updated to: "+state[0])
-									return state, nil
-								}),
+						//FormInput("Title").
+						//	Live().
+						//	Rules(
+						//		RuleRequired(),
+						//	).
+						//	ColumnSpanFixed(1).
+						//	AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
+						//		if len(state) == 0 {
+						//			return state, nil
+						//		}
+						//		ctx.Set("../../Description", "Title updated to: "+state[0])
+						//		return state, nil
+						//	}),
 						),
 				).
 				SchemaColumnsFixed(2),
@@ -284,12 +298,12 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 					FormTab("files").
 						PrefixText("24").
 						Schema(
-							//FormFileUpload("related_files").
-							//	Multiple().
-							//	Accept([]string{"image/png", "image/jpeg", "image/jpg"}).
-							//	StoreUsing(files.StoreFilesUsing[models.Appointment]("test_files")).
-							//	FindFilesUsing(files.FindFilesUsing[models.Appointment]("test_files")).
-							//	DeleteFilesUsing(files.DeleteFilesUsing[models.Appointment]("test_files")),
+						//FormFileUpload("related_files").
+						//	Multiple().
+						//	Accept([]string{"image/png", "image/jpeg", "image/jpg"}).
+						//	StoreUsing(files.StoreFilesUsing[models.Appointment]("test_files")).
+						//	FindFilesUsing(files.FindFilesUsing[models.Appointment]("test_files")).
+						//	DeleteFilesUsing(files.DeleteFilesUsing[models.Appointment]("test_files")),
 						),
 				),
 		)

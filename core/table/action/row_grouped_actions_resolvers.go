@@ -18,7 +18,7 @@ func RegisterGroupedRowActions[T any]() {
 	bootstrap.RegisterContextFactory[*RowGroupedActionsResolvable[T], *context.TableRowActionContext[T]](
 		resolvers.GroupedActionResolver,
 		func(w http.ResponseWriter, r *http.Request, v *RowGroupedActionsResolvable[T]) (*context.TableRowActionContext[T], error) {
-			model, err := driver.GetModelFromRequest[T](r, v.Driver)
+			model, _, err := driver.GetModelFromRequest[T](r, v.Driver)
 			if err != nil {
 				logger.Assert("Could not bind model from request for Row Action")
 				return nil, err

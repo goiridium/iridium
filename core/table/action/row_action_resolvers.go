@@ -19,7 +19,7 @@ func RegisterRowActions[T any]() {
 	bootstrap.RegisterContextFactory[*RowActionResolvable[T], *context.TableRowActionContext[T]](
 		resolvers.TableRowAction,
 		func(w http.ResponseWriter, r *http.Request, v *RowActionResolvable[T]) (*context.TableRowActionContext[T], error) {
-			model, err := driver.GetModelFromRequest[T](r, v.Driver)
+			model, _, err := driver.GetModelFromRequest[T](r, v.Driver)
 			if err != nil {
 				logger.Assert("Could not bind model from request for Row Action")
 				return nil, err

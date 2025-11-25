@@ -13,6 +13,7 @@ type FormSubmitContext[M any] struct {
 	Context
 	Model     *M
 	Operation enum.FormOperation
+	TargetId  string
 }
 
 func NewFormSubmitContext[M any](request *http.Request, writer http.ResponseWriter, model *M, operation enum.FormOperation) *FormSubmitContext[M] {
@@ -20,5 +21,13 @@ func NewFormSubmitContext[M any](request *http.Request, writer http.ResponseWrit
 		Context:   NewContext(request, writer),
 		Model:     model,
 		Operation: operation,
+	}
+}
+func NewFormSubmitContextWithTargetId[M any](request *http.Request, writer http.ResponseWriter, model *M, operation enum.FormOperation, targetId string) *FormSubmitContext[M] {
+	return &FormSubmitContext[M]{
+		Context:   NewContext(request, writer),
+		Model:     model,
+		Operation: operation,
+		TargetId:  targetId,
 	}
 }

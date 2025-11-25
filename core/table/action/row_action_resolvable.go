@@ -150,7 +150,7 @@ func (rar *RowActionResolvable[T]) Callback(fn func(ctx *context.TableRowActionC
 						logger.Assert("Driver not set for Row Action")
 						return nil, nil
 					}
-					model, err := driver.GetModelFromRequest[T](r, v.Driver)
+					model, _, err := driver.GetModelFromRequest[T](r, v.Driver)
 					if err != nil {
 						logger.Assert("Could not bind model from request for Row Action")
 						return nil, err
