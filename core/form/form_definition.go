@@ -6,6 +6,8 @@ import (
 	traits2 "github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/driver/database"
+	"github.com/iridiumgo/iridium/core/driver/drivers"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/util"
 	util2 "github.com/iridiumgo/iridium/core/util"
@@ -14,26 +16,20 @@ import (
 
 type FormDefinition[T any] struct {
 	*traits2.Actionable
-	FieldsArr        []field.IFormFieldResolvable[T]
-	FieldsMap        map[string]field.IFormFieldResolvable[T]
-	GridColumnsMap   map[string]int
-	FormHooksArr     FormLifecycleHooks[T]
-	ActionCallbackFn func(model *T, ctx *context.FormSubmitContext[T]) error
-	DataCallbackFn   func(ctx *context.FormSubmitContext[T]) (url.Values, error)
-	ModelDriver      driver.IDriver[T]
+	FieldsArr      []field.IFormFieldResolvable[T]
+	FieldsMap      map[string]field.IFormFieldResolvable[T]
+	GridColumnsMap map[string]int
+	FormHooksArr   FormLifecycleHooks[T]
+	ModelDriver    driver.IDriver[T]
 }
 
 func NewForm[T any](name string) *FormDefinition[T] {
+	d := drivers.NewGormDriver[T](database.DB)
 	return &FormDefinition[T]{
-		FieldsArr:  make([]field.IFormFieldResolvable[T], 0),
-		FieldsMap:  make(map[string]field.IFormFieldResolvable[T]),
-		Actionable: traits2.NewActionable(),
-		DataCallbackFn: func(ctx *context.FormSubmitContext[T]) (url.Values, error) {
-			return url.Values{}, nil
-		},
-		ActionCallbackFn: func(model *T, ctx *context.FormSubmitContext[T]) error {
-			return nil
-		},
+		FieldsArr:    make([]field.IFormFieldResolvable[T], 0),
+		FieldsMap:    make(map[string]field.IFormFieldResolvable[T]),
+		Actionable:   traits2.NewActionable(),
+		FormHooksArr: NewFormLifecycleHooks[T](d),
 	}
 }
 
@@ -65,16 +61,17 @@ func (fd *FormDefinition[T]) FixedColumn(column int) *FormDefinition[T] {
 
 func (fd *FormDefinition[T]) Driver(driver driver.IDriver[T]) *FormDefinition[T] {
 	fd.ModelDriver = driver
+	fd.FormHooksArr = NewFormLifecycleHooks[T](driver)
 	return fd
 }
 
 func (fd *FormDefinition[T]) ActionCallback(fn func(model *T, ctx *context.FormSubmitContext[T]) error) *FormDefinition[T] {
-	fd.ActionCallbackFn = fn
+	fd.FormHooksArr.Action = fn
 	return fd
 }
 
 func (fd *FormDefinition[T]) DataCallback(fn func(ctx *context.FormSubmitContext[T]) (url.Values, error)) *FormDefinition[T] {
-	fd.DataCallbackFn = fn
+	fd.FormHooksArr.DataSource = fn
 	return fd
 }
 
@@ -129,11 +126,6 @@ func (fd *FormDefinition[T]) MutateFormDataBeforeValidation(fn func(data url.Val
 	return fd
 }
 
-func (fd *FormDefinition[T]) PrepareForValidation(fn func(ctx *context.FormSubmitContext[T]) error) *FormDefinition[T] {
-	fd.FormHooksArr.PrepareForValidation = fn
-	return fd
-}
-
 func (fd *FormDefinition[T]) AfterValidation(fn func(isValid bool, ctx *context.FormSubmitContext[T]) error) *FormDefinition[T] {
 	fd.FormHooksArr.AfterValidation = fn
 	return fd
@@ -159,14 +151,11 @@ func (fd *FormDefinition[T]) Copy() *FormDefinition[T] {
 		actionable.PrefixedSubActionable(routes2.FormActions, copiedField.GetActionable())
 	}
 
-	// Todo - implement copy
 	return &FormDefinition[T]{
-		Actionable:       actionable,
-		FieldsArr:        fields,
-		FormHooksArr:     fd.FormHooksArr,
-		GridColumnsMap:   fd.GridColumnsMap,
-		ActionCallbackFn: fd.ActionCallbackFn,
-		DataCallbackFn:   fd.DataCallbackFn,
-		ModelDriver:      fd.ModelDriver,
+		Actionable:     actionable,
+		FieldsArr:      fields,
+		FormHooksArr:   fd.FormHooksArr,
+		GridColumnsMap: fd.GridColumnsMap,
+		ModelDriver:    fd.ModelDriver,
 	}
 }
