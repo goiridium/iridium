@@ -217,7 +217,15 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 					return state, nil
 				}).
 				DefaultValue("Harry Smtih"),
-			FormTextArea("Description").Required(),
+			FormTextArea("Description").
+				MutateStateBeforeFill(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
+					var a = ""
+					if len(state) > 0 {
+						a = state[0]
+					}
+					return []string{a + "this was mutated baby!"}, nil
+				}).
+				Required(),
 			FormCard("dates").
 				Collapsable().
 				StartCollapsed().

@@ -361,15 +361,16 @@ func (r *FileUploadResolvable[T]) AttributesFn(attributes func(ctx *context.Fiel
 	return r
 }
 
-// AfterStateHydrated is a callback that runs after the field's state has been hydrated.
-func (r *FileUploadResolvable[T]) AfterStateHydrated(fn func(state []string, ctx *context.FieldContext[T]) ([]string, error)) *FileUploadResolvable[T] {
-	r.AfterStateHydratedFn = fn
+// MutateStateBeforeFill is a callback that allows you to change your fields value before it is filled from the current request.
+func (r *FileUploadResolvable[T]) MutateStateBeforeFill(fn func(state []string, ctx *context.FieldContext[T]) ([]string, error)) *FileUploadResolvable[T] {
+	r.MutateStateBeforeFillFn = fn
 	return r
 }
 
-// GetAfterStateHydrated returns your AfterStateHydrated callback method.
-func (r *FileUploadResolvable[T]) GetAfterStateHydrated() func(state []string, ctx *context.FieldContext[T]) ([]string, error) {
-	return r.AfterStateHydratedFn
+// MutateStateBeforeValidate is a callback that allows you to change your fields value before it is validated.
+func (r *FileUploadResolvable[T]) MutateStateBeforeValidate(fn func(state []string, ctx *context.FieldContext[T]) ([]string, error)) *FileUploadResolvable[T] {
+	r.MutateStateBeforeValidateFn = fn
+	return r
 }
 
 // AfterStateUpdated is a callback that runs after the field's state has been updated. This will run directly if a user
@@ -378,11 +379,6 @@ func (r *FileUploadResolvable[T]) GetAfterStateHydrated() func(state []string, c
 func (r *FileUploadResolvable[T]) AfterStateUpdated(fn func(state []string, ctx *context.FieldContext[T]) ([]string, error)) *FileUploadResolvable[T] {
 	r.AfterStateUpdatedFn = fn
 	return r
-}
-
-// GetAfterStateUpdated returns your AfterStateUpdated callback method.
-func (r *FileUploadResolvable[T]) GetAfterStateUpdated() func(state []string, ctx *context.FieldContext[T]) ([]string, error) {
-	return r.AfterStateUpdatedFn
 }
 
 // Inline will make your label sit inline with the field input instead of above it.

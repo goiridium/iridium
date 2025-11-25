@@ -325,7 +325,7 @@ func userResourceForm() *UserForm {
 				Rules(
 					RuleAscii(),
 				).
-				AfterStateHydrated(
+				MutateStateBeforeFill(
 					func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
 						if len(state) > 0 {
 							name := state[0]
@@ -391,7 +391,7 @@ func userResourceForm() *UserForm {
 				Label("Whatever").
 				Required().
 				Live().
-				AfterStateHydrated(
+				MutateStateBeforeFill(
 					func(state []string, ctx FieldContext) ([]string, error) {
 						val, err := ctx.Get("name")
 						if err != nil {

@@ -36,13 +36,13 @@ func (cr *CustomResolvable[T]) ComponentFn(fn func(ctx *context.FieldContext[T])
 // Form hooks
 
 func (ir *CustomResolvable[T]) AfterStateHydrated(fn func(state []string, ctx *context.FieldContext[T]) ([]string, error)) *CustomResolvable[T] {
-	ir.AfterStateHydratedFn = fn
+	ir.MutateStateBeforeFillFn = fn
 	return ir
 
 }
 
-func (ir *CustomResolvable[T]) GetAfterStateHydrated() func(state []string, ctx *context.FieldContext[T]) ([]string, error) {
-	return ir.AfterStateHydratedFn
+func (ir *CustomResolvable[T]) GetAfterStateFilled() func(state []string, ctx *context.FieldContext[T]) ([]string, error) {
+	return ir.MutateStateBeforeFillFn
 }
 
 func (ir *CustomResolvable[T]) AfterStateUpdated(fn func(state []string, ctx *context.FieldContext[T]) ([]string, error)) *CustomResolvable[T] {

@@ -138,15 +138,16 @@ func (r *{{.Name}}Resolvable[T]) AttributesFn(attributes func(ctx *context.Field
 	return r
 }
 
-// AfterStateHydrated is a callback that runs after the field's state has been hydrated.
-func (r *{{.Name}}Resolvable[T]) AfterStateHydrated(fn func(state []string, ctx *context.FieldContext[T]) ([]string, error)) *{{.Name}}Resolvable[T] {
-	r.AfterStateHydratedFn = fn
+// MutateStateBeforeFill is a callback that allows you to change your fields value before it is filled from the current request.
+func (r *{{.Name}}Resolvable[T]) MutateStateBeforeFill(fn func(state []string, ctx *context.FieldContext[T]) ([]string, error)) *{{.Name}}Resolvable[T] {
+	r.MutateStateBeforeFillFn = fn
 	return r
 }
 
-// GetAfterStateHydrated returns your AfterStateHydrated callback method.
-func (r *{{.Name}}Resolvable[T]) GetAfterStateHydrated() func(state []string, ctx *context.FieldContext[T]) ([]string, error) {
-	return r.AfterStateHydratedFn
+// MutateStateBeforeValidate is a callback that allows you to change your fields value before it is validated.
+func (r *{{.Name}}Resolvable[T]) MutateStateBeforeValidate(fn func(state []string, ctx *context.FieldContext[T]) ([]string, error)) *{{.Name}}Resolvable[T] {
+	r.MutateStateBeforeValidateFn = fn
+	return r
 }
 
 // AfterStateUpdated is a callback that runs after the field's state has been updated. This will run directly if a user
@@ -157,10 +158,6 @@ func (r *{{.Name}}Resolvable[T]) AfterStateUpdated(fn func(state []string, ctx *
 	return r
 }
 
-// GetAfterStateUpdated returns your AfterStateUpdated callback method.
-func (r *{{.Name}}Resolvable[T]) GetAfterStateUpdated() func(state []string, ctx *context.FieldContext[T]) ([]string, error) {
-	return r.AfterStateUpdatedFn
-}
 
 // Inline will make your label sit inline with the field input instead of above it.
 func (ir *{{.Name}}Resolvable[T]) Inline() *{{.Name}}Resolvable[T] {
