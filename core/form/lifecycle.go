@@ -69,17 +69,6 @@ func NewFormLifecycleHooks[T any](driver driver.IDriver[T]) FormLifecycleHooks[T
 	}
 }
 
-// Optional field-level validation/dehydration hooks (implemented by fields that need them).
-type fieldWithMutateStateForValidation[T any] interface {
-	GetMutateStateForValidation() func(state []string, ctx *context.FieldContext[T]) ([]string, error)
-}
-type fieldWithBeforeStateDehydrated[T any] interface {
-	GetBeforeStateDehydrated() func(state []string, ctx *context.FieldContext[T]) ([]string, error)
-}
-type fieldWithAfterStateDehydrated[T any] interface {
-	GetAfterStateDehydrated() func(state []string, ctx *context.FieldContext[T]) ([]string, error)
-}
-
 // FormLifecycleManager orchestrates the entire form lifecycle
 type FormLifecycleManager[T any] struct {
 	Form              *FormRoot[T]
@@ -176,16 +165,13 @@ func (flm *FormLifecycleManager[T]) RunFormParsingLifecycle() (*field.FormResolu
 			return nil, errors.New("nil field context")
 		}
 
-		// Mutate state for validation (if implemented)
-		if fv, ok := node.ResolvableField.(fieldWithMutateStateForValidation[T]); ok {
-			if fn := fv.GetMutateStateForValidation(); fn != nil {
-				newState, err := fn(currentState, fieldCtx)
-				if err != nil {
-					return nil, err
-				}
-				flm.Data[path] = newState
-				currentState = newState
+		// Mutate state for validation
+		if fn := node.ResolvableField.GetMutateStateBeforeValidate(); fn != nil {
+			newState, err := fn(currentState, fieldCtx)
+			if err != nil {
+				return nil, err
 			}
+			flm.Data[path] = newState
 		}
 	}
 
@@ -195,27 +181,6 @@ func (flm *FormLifecycleManager[T]) RunFormParsingLifecycle() (*field.FormResolu
 		return nil, err
 	}
 	isValid := results.AllValidationPassed
-
-	// After state dehydrated (optional, representational only)
-	for path, node := range flm.FlatForm {
-		if node == nil {
-			continue
-		}
-		fieldCtx := flm.CreateFieldLevelContext(node)
-		if fieldCtx == nil {
-			panic("Nil field context")
-		}
-		if ad, ok := node.ResolvableField.(fieldWithAfterStateDehydrated[T]); ok {
-			if fn := ad.GetAfterStateDehydrated(); fn != nil {
-				currentState := flm.Data[path]
-				newState, err := fn(currentState, fieldCtx)
-				if err != nil {
-					return nil, err
-				}
-				flm.Data[path] = newState
-			}
-		}
-	}
 
 	// After validation hook
 	if flm.FormHooks.AfterValidation != nil {
@@ -240,7 +205,7 @@ func (flm *FormLifecycleManager[T]) RunFillLifecycle() (*field.FormResolutionRes
 	for path, node := range flm.FlatForm {
 		if node != nil {
 			currentState := flm.Data[path]
-			fn := node.ResolvableField.GetAfterStateHydrated()
+			fn := node.ResolvableField.GetMutateStateBeforeFill()
 			if fn != nil {
 				fieldContext := flm.CreateFieldLevelContext(node)
 				if fieldContext == nil {

@@ -30,9 +30,9 @@ type IFormFieldResolvable[T any] interface {
 }
 
 type IFormFieldHooksResolvable[T any] interface {
-	GetAfterStateHydrated() func(state []string, ctx *context.FieldContext[T]) ([]string, error)
+	GetMutateStateBeforeValidate() func(state []string, ctx *context.FieldContext[T]) ([]string, error)
+	GetMutateStateBeforeFill() func(state []string, ctx *context.FieldContext[T]) ([]string, error)
 	GetAfterStateUpdated() func(state []string, ctx *context.FieldContext[T]) ([]string, error)
-	// GetAfterStateDehydrated() func(state []string, ctx *Context) ([]string, error)
 }
 
 type IFormFieldLayoutResolvable[T any] interface {

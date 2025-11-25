@@ -238,15 +238,16 @@ func (r *RadioResolvable[T]) AttributesFn(attributes func(ctx *context.FieldCont
 	return r
 }
 
-// AfterStateHydrated is a callback that runs after the field's state has been hydrated.
-func (r *RadioResolvable[T]) AfterStateHydrated(fn func(state []string, ctx *context.FieldContext[T]) ([]string, error)) *RadioResolvable[T] {
-	r.AfterStateHydratedFn = fn
+// MutateStateBeforeFill is a callback that allows you to change your fields value before it is filled from the current request.
+func (r *RadioResolvable[T]) MutateStateBeforeFill(fn func(state []string, ctx *context.FieldContext[T]) ([]string, error)) *RadioResolvable[T] {
+	r.MutateStateBeforeFillFn = fn
 	return r
 }
 
-// GetAfterStateHydrated returns your AfterStateHydrated callback method.
-func (r *RadioResolvable[T]) GetAfterStateHydrated() func(state []string, ctx *context.FieldContext[T]) ([]string, error) {
-	return r.AfterStateHydratedFn
+// MutateStateBeforeValidate is a callback that allows you to change your fields value before it is validated.
+func (r *RadioResolvable[T]) MutateStateBeforeValidate(fn func(state []string, ctx *context.FieldContext[T]) ([]string, error)) *RadioResolvable[T] {
+	r.MutateStateBeforeValidateFn = fn
+	return r
 }
 
 // AfterStateUpdated is a callback that runs after the field's state has been updated. This will run directly if a user
@@ -255,11 +256,6 @@ func (r *RadioResolvable[T]) GetAfterStateHydrated() func(state []string, ctx *c
 func (r *RadioResolvable[T]) AfterStateUpdated(fn func(state []string, ctx *context.FieldContext[T]) ([]string, error)) *RadioResolvable[T] {
 	r.AfterStateUpdatedFn = fn
 	return r
-}
-
-// GetAfterStateUpdated returns your AfterStateUpdated callback method.
-func (r *RadioResolvable[T]) GetAfterStateUpdated() func(state []string, ctx *context.FieldContext[T]) ([]string, error) {
-	return r.AfterStateUpdatedFn
 }
 
 // Inline will make your label sit inline with the field input instead of above it.
