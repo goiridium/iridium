@@ -9,6 +9,7 @@ import (
 
 	"github.com/iridiumgo/iridium/core/collections"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
@@ -211,10 +212,26 @@ func (d *GormDriver[T]) Create(v *T) (*T, error) {
 	return v, nil
 }
 
-func (d *GormDriver[T]) Update(new *T) (*T, error) {
-	d.db.Save(new)
-	logger.Debug("Debugging and updating %v", new)
-	return new, nil
+func (d *GormDriver[T]) Update(v *T) (*T, error) {
+	result := d.db.Model(v).Updates(v)
+
+	if result.Error != nil {
+		return nil, result.Error
+	}
+
+	return v, nil
+}
+
+func (d *GormDriver[T]) Upsert(v *T) (*T, error) {
+	err := d.db.Clauses(clause.OnConflict{
+		UpdateAll: true,
+	}).Create(v).Error
+
+	if err != nil {
+		return nil, err
+	}
+
+	return v, nil
 }
 
 func (d *GormDriver[T]) Delete(v *T) error {

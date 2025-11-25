@@ -33,6 +33,7 @@ func GetAppointmentResource() AppointmentResource {
 			NewListPage(),
 			NewViewPage(),
 			NewCreatePage(),
+			NewEditPage(),
 		)
 }
 

@@ -305,7 +305,7 @@ func TestRunValidationLifecycle(t *testing.T) {
 
 			// We use IgnoreAllFieldValidation to focus purely on data mutation flow
 			manager := form.NewFormLifecycleManager[TestForm](f, data, ctx, options.NewIgnoreAllFieldValidation())
-			result, err := manager.RunValidationLifecycle()
+			result, err := manager.RunFormParsingLifecycle()
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -331,7 +331,7 @@ func TestRunValidationLifecycle(t *testing.T) {
 			)
 
 			manager := form.NewFormLifecycleManager[TestForm](f, data, ctx, options.NewIgnoreAllFieldValidation())
-			result, err := manager.RunValidationLifecycle()
+			result, err := manager.RunFormParsingLifecycle()
 
 			if err == nil {
 				t.Error("Expected error, got nil")
@@ -362,7 +362,7 @@ func TestRunValidationLifecycle(t *testing.T) {
 			)
 
 			manager := form.NewFormLifecycleManager[TestForm](f, data, ctx, options.NewIgnoreAllFieldValidation())
-			_, err := manager.RunValidationLifecycle()
+			_, err := manager.RunFormParsingLifecycle()
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -388,7 +388,7 @@ func TestRunValidationLifecycle(t *testing.T) {
 			)
 
 			manager := form.NewFormLifecycleManager[TestForm](f, data, ctx, options.NewIgnoreAllFieldValidation())
-			_, err := manager.RunValidationLifecycle()
+			_, err := manager.RunFormParsingLifecycle()
 			if err == nil {
 				t.Error("Expected error from PrepareForValidation")
 			}
@@ -425,7 +425,7 @@ func TestRunValidationLifecycle(t *testing.T) {
 	//		)
 	//
 	//		manager := form.NewFormLifecycleManager[TestForm](f, data, ctx, options.NewIgnoreAllFieldValidation())
-	//		result, err := manager.RunValidationLifecycle()
+	//		result, err := manager.RunFormParsingLifecycle()
 	//		if err != nil {
 	//			t.Fatal(err)
 	//		}
@@ -454,7 +454,7 @@ func TestRunValidationLifecycle(t *testing.T) {
 	//		)
 	//
 	//		manager := form.NewFormLifecycleManager[TestForm](f, data, ctx, options.NewIgnoreAllFieldValidation())
-	//		_, err := manager.RunValidationLifecycle()
+	//		_, err := manager.RunFormParsingLifecycle()
 	//		if err == nil {
 	//			t.Error("Expected error from MutateStateForValidation")
 	//		}
@@ -482,7 +482,7 @@ func TestRunValidationLifecycle(t *testing.T) {
 	//
 	//		// With IgnoreAllFieldValidation, isValid should be true
 	//		manager := form.NewFormLifecycleManager[TestForm](f, data, ctx, options.NewIgnoreAllFieldValidation())
-	//		_, err := manager.RunValidationLifecycle()
+	//		_, err := manager.RunFormParsingLifecycle()
 	//		if err != nil {
 	//			t.Fatal(err)
 	//		}
@@ -514,7 +514,7 @@ func TestRunValidationLifecycle(t *testing.T) {
 	//		)
 	//
 	//		manager := form.NewFormLifecycleManager[TestForm](f, data, ctx, options.NewIgnoreAllFieldValidation())
-	//		_, err := manager.RunValidationLifecycle()
+	//		_, err := manager.RunFormParsingLifecycle()
 	//		if err != nil {
 	//			t.Fatal(err)
 	//		}
