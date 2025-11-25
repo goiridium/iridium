@@ -4,7 +4,6 @@ import (
 	"net/http"
 
 	"github.com/gorilla/sessions"
-	"github.com/iridiumgo/iridium/_app/models"
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/page"
@@ -18,7 +17,6 @@ type IridiumApp struct {
 	Panels        []*panel.Panel
 	ExternalPages []page.IPage
 	Config        *config.IridiumConfig
-	UserType      auth.IUser
 	initialized   bool
 }
 
@@ -47,22 +45,12 @@ func (app *IridiumApp) RegisterConfig(cfg *config.IridiumConfig) *IridiumApp {
 	return app
 }
 
-func (app *IridiumApp) RegisterAuthUserType(t auth.IUser) *IridiumApp {
-	app.UserType = t
-	return app
-}
-
 func (app *IridiumApp) Initialize(mux *http.ServeMux) *IridiumApp {
 	config.Config = app.Config
 	auth.Store = sessions.NewCookieStore([]byte(app.Config.AppKey))
 	i18n.SetLocale(app.Config.AppLocale)
 	InitRoutes(mux, app)
 	app.initialized = true
-
-	if app.UserType != nil {
-		auth.SetUserResolver[*models.User]()
-
-	}
 	return app
 }
 
