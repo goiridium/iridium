@@ -6,11 +6,12 @@ import (
 	"github.com/iridiumgo/iridium/core/logger"
 )
 
-func GetModelFromRequest[T any](r *http.Request, driver IDriver[T]) (*T, error) {
+func GetModelFromRequest[T any](r *http.Request, driver IDriver[T]) (*T, string, error) {
 	id := r.PathValue("id")
 	if id == "" {
 		logger.Warn("id not found in query params")
-		return nil, nil
+		return nil, id, nil
 	}
-	return driver.FindByID(id)
+	t, err := driver.FindByID(id)
+	return t, id, err
 }

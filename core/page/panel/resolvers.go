@@ -19,7 +19,7 @@ func RegisterPageResolvers[T any]() {
 	{
 		bootstrap.RegisterContextFactory[*PanelFormRecordPage[T], *context.PanelPageRecordContext[T]](
 			resolvers.RecordFormPanelPageResolver, func(w http.ResponseWriter, r *http.Request, v *PanelFormRecordPage[T]) (*context.PanelPageRecordContext[T], error) {
-				model, err := driver.GetModelFromRequest[T](r, v.Driver)
+				model, _, err := driver.GetModelFromRequest[T](r, v.Driver)
 				if err != nil {
 					return nil, err
 				}
@@ -145,7 +145,7 @@ func RegisterPageResolvers[T any]() {
 
 		bootstrap.RegisterActionContextFactoryAllRoutes[*actions.ActionResolvable[*context.PanelPageRecordContext[T], *context.PanelPageRecordContext[T]], *context.PanelPageRecordContext[T]](
 			func(w http.ResponseWriter, r *http.Request, v *actions.ActionResolvable[*context.PanelPageRecordContext[T], *context.PanelPageRecordContext[T]]) (*context.PanelPageRecordContext[T], error) {
-				model, err := driver.GetModelFromRequest[T](r, drivers.NewGormDriver[T](database.DB))
+				model, _, err := driver.GetModelFromRequest[T](r, drivers.NewGormDriver[T](database.DB))
 				if err != nil {
 					return nil, err
 				}
