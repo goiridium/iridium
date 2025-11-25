@@ -26,9 +26,9 @@ type IridiumConfig struct {
 	// Additionally, 'production' mode overrides Iridium's logger.Assert method. In production this logs an Error
 	// and in other modes it will panic your app.
 	AppEnv string
-	//AppHost defines the default serving host
+	//AppHost defines the default serving host. This only applies if you allow Iridium to serve your application.
 	AppHost string
-	//AppPort defines the default serving port
+	//AppPort defines the default serving port. This only applies if you allow Iridium to serve your application.
 	AppPort string
 
 	// TimeZone sets the internal timezone for the application. It can be a good idea to make sure this matches your
@@ -64,7 +64,7 @@ type IridiumConfig struct {
 func NewIridiumConfig() *IridiumConfig {
 	return &IridiumConfig{
 		AppName:                "Iridium",
-		AppKey:                 "",
+		AppKey:                 "dawdaw",
 		AppIcon:                *icons.Anvil,
 		AppLocale:              "en",
 		AppEnv:                 "development",
