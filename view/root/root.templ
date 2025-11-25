@@ -5,22 +5,13 @@ import "github.com/iridiumgo/iridium/config"
 
 templ Root() {
 	<!DOCTYPE html>
-	<html lang="en" class="dark">
+	<html lang={config.Config.AppLocale} class="dark">
 		<head>
-			<title>Iridium</title>
+			<title>{config.Config.AppName}</title>
 			<meta charset="UTF-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 			<script type="module" src="/static/assets/js/iridium.js"></script>
 			<link rel="stylesheet" href="/static/assets/css/core.css"/>
-			<script type="speculationrules">
-            {
-              "prefetch": [
-                { "where": { "selector_matches": "a[hx-boost='true']" } },
-                { "where": { "selector_matches": "a[hx-get]" } },
-                { "where": { "selector_matches": "button[hx-get]" } }
-              ]
-            }
-            </script>
 		</head>
 		<body
 		    x-data="{ loaded: false }"
