@@ -201,14 +201,21 @@
 /* HTMX Spinner */
 @layer components {
     .htmx-indicator {
-        opacity: 0;
-        visibility: hidden;
+        display: none;
     }
+
     .htmx-request .htmx-indicator,
     .htmx-request.htmx-indicator {
-        opacity: 1;
-        visibility: visible;
-        transition: opacity 200ms ease-in;
+        display: inline-block;
+        animation: spin 1s linear infinite; /* This handles the spinning */
+    }
+    @keyframes spin {
+        from {
+            transform: rotate(0deg);
+        }
+        to {
+            transform: rotate(360deg);
+        }
     }
 }
 
