@@ -1,4 +1,5 @@
 import htmx from 'htmx.org';
+import 'htmx-ext-preload';
 import Alpine from "alpinejs";
 import resize from '@alpinejs/resize'
 import anchor from '@alpinejs/anchor'
@@ -8,6 +9,8 @@ import morph from '@alpinejs/morph'
 import "./components/utils"
 import "./components/file_upload"
 import "./components/security"
+import {RegisterHtmxAlpineMorph} from "./htmx/htmx_alpine_morph.js"
+
 import table from "./components/table.js"
 import notifications from "./components/notifications.js"
 import sidebar from "./components/sidebar.js"
@@ -24,25 +27,7 @@ Alpine.plugin(collapse)
 Alpine.plugin(focus)
 Alpine.plugin(morph)
 
-// LICENSE for morph extension: https://github.com/bigskysoftware/htmx-extensions/blob/main/src/alpine-morph/LICENSE
-htmx.defineExtension('alpine-morph', {
-    isInlineSwap: function(swapStyle) {
-        return swapStyle === 'morph';
-    },
-    handleSwap: function(swapStyle, target, fragment) {
-        if (swapStyle === 'morph') {
-            // If we are swapping a fragment (HTMX specific), get the element inside
-            if (fragment.nodeType === Node.DOCUMENT_FRAGMENT_NODE) {
-                Alpine.morph(target, fragment.firstElementChild);
-                return [target];
-            } else {
-                // Standard swap
-                Alpine.morph(target, fragment.outerHTML);
-                return [target];
-            }
-        }
-    }
-});
+RegisterHtmxAlpineMorph();
 
 // Alpine Data Loaders
 Alpine.data('global_table', table);

@@ -1,6 +1,7 @@
 package root
 
 import "github.com/iridiumgo/iridium/view/core/notification"
+import "github.com/iridiumgo/iridium/config"
 
 templ Root() {
 	<!DOCTYPE html>
@@ -24,6 +25,9 @@ templ Root() {
 		<body
 		    x-data="{ loaded: false }"
 		    x-init="loaded = true"
+		    if config.Config.HTMXPreload {
+                hx-ext="preload"
+		    }
         >
 			{ children... }
 		</body>
