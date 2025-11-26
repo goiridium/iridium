@@ -21,22 +21,17 @@ func NewDateFilter(i IViewDateFilter) *DateFilter {
     }
 }
 
+var scriptHandle = templ.NewOnceHandle()
+
+
 templ (d *DateFilter) Component() {
-    <script type="module" src="/static/assets/js/date_picker.js"></script>
+    @scriptHandle.Once() {
+        <script type="module" src="/static/assets/js/date_picker.js"></script>
+    }
     <div
         x-ignore
         data-filter-date-picker-pending
-        x-init={fmt.Sprintf(`flatpickr($refs.input, {
-            onChange: function(selectedDates, dateStr) {
-                setFilter('%s', dateStr);
-            },
-            onOpen: function() {
-                $dispatch('modalfilter');
-            },
-            onClose: function() {
-                $dispatch('modalfilter-close');
-            }
-        });`, d.GetName())}
+        x-data={fmt.Sprintf("global_date_picker_filter({}, '%s')", d.GetName())}
         x-ref="container"
 
     >
