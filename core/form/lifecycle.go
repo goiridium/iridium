@@ -63,7 +63,12 @@ func NewFormLifecycleHooks[T any](driver driver.IDriver[T]) FormLifecycleHooks[T
 			if err != nil {
 				return err
 			}
-			notification.NewNotification("Success").Type(notification.Success).Send(ctx.GetWriter())
+			return nil
+		},
+		AfterAction: func(model *T, ctx *context.FormSubmitContext[T]) error {
+			notification.NewNotification("Success").
+				Type(notification.Success).
+				Send(ctx.GetWriter())
 			ctx.Reload()
 			return nil
 		},
