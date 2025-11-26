@@ -3,11 +3,12 @@ package components
 import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/table/column"
 )
 
-type CustomColumnConcrete[T any] struct {
+type CustomColumnConcrete[T core.Model] struct {
 	column.ColumConcrete[T]
 	CustomColumnCellResolvable[T]
 }

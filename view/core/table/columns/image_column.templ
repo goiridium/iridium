@@ -1,13 +1,14 @@
 package columns
 
 import "github.com/iridiumgo/iridium/core/table/column/components"
+import 	"github.com/iridiumgo/iridium/core"
 
 
-type ImageColumn[T any] struct {
+type ImageColumn[T core.Model] struct {
     components.ImageColumnInstance[T]
 }
 
-func NewImageColumn[T any](u components.ImageColumnInstance[T]) *ImageColumn[T] {
+func NewImageColumn[T core.Model](u components.ImageColumnInstance[T]) *ImageColumn[T] {
     return &ImageColumn[T]{
         ImageColumnInstance: u,
     }

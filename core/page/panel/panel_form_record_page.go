@@ -9,6 +9,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
@@ -25,15 +26,15 @@ import (
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
-type panelFormRecordPageContext[T any] = *context.PanelPageRecordContext[T]
+type panelFormRecordPageContext[T core.Model] = *context.PanelPageRecordContext[T]
 
-type PanelFormRecordPage[T any] struct {
+type PanelFormRecordPage[T core.Model] struct {
 	*FormPage[T]
 	*PanelPageResolvable[panelFormRecordPageContext[T]]
 	Driver driver.IDriver[T]
 }
 
-func NewPanelFormRecordPage[T any](name string, slug string, f *form.FormDefinition[T], driver driver.IDriver[T]) *PanelFormRecordPage[T] {
+func NewPanelFormRecordPage[T core.Model](name string, slug string, f *form.FormDefinition[T], driver driver.IDriver[T]) *PanelFormRecordPage[T] {
 	pfrp := &PanelFormRecordPage[T]{
 		FormPage:            NewFormPage[T](name, slug, f),
 		PanelPageResolvable: NewPanelPage[*context.PanelPageRecordContext[T]](name, slug, f.Actionable),

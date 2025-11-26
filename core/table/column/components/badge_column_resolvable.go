@@ -5,6 +5,7 @@ import (
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/table/column"
 	"github.com/iridiumgo/iridium/core/table/column/components/config"
@@ -12,12 +13,12 @@ import (
 	"gorm.io/gorm"
 )
 
-type BadgeColumnResolvable[T any] struct {
+type BadgeColumnResolvable[T core.Model] struct {
 	column.ColumnResolvable[T]
 	BadgeColumnCellResolvable[T]
 }
 
-func NewBadgeColumnResolvable[T any](name string) *BadgeColumnResolvable[T] {
+func NewBadgeColumnResolvable[T core.Model](name string) *BadgeColumnResolvable[T] {
 	return &BadgeColumnResolvable[T]{
 		ColumnResolvable: *column.NewResolvableColumn[T](name),
 	}

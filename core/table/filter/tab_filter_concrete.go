@@ -4,12 +4,13 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
 	"gorm.io/gorm"
 )
 
-type TabFilterConcrete[T any] struct {
+type TabFilterConcrete[T core.Model] struct {
 	UniversalFilter[T]
 	TabsMap         collections.IOrderedMap[string, string]
 	AttributesMap   templ.Attributes
@@ -17,7 +18,7 @@ type TabFilterConcrete[T any] struct {
 	PreSelectTabKey string
 }
 
-func NewTabFilterConcrete[T any](name string) *TabFilterConcrete[T] {
+func NewTabFilterConcrete[T core.Model](name string) *TabFilterConcrete[T] {
 	return &TabFilterConcrete[T]{
 		UniversalFilter: *NewUniversalFilter[T](name),
 		TabsMap:         collections.NewOrderedMap[string, string](),

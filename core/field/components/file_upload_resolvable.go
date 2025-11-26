@@ -3,6 +3,7 @@ package components
 import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/files"
@@ -10,7 +11,7 @@ import (
 	"github.com/iridiumgo/iridium/core/util"
 )
 
-type FileUploadResolvable[T any] struct {
+type FileUploadResolvable[T core.Model] struct {
 	*field.BaseFormFieldResolvable[T]
 	MultipleBool         util.Resolvable[*context.FieldContext[T], bool]
 	AllowedMimeTypesArr  util.Resolvable[*context.FieldContext[T], []string]
@@ -28,7 +29,7 @@ type FileUploadResolvable[T any] struct {
 	FileDeleteHandler    files.FileDeleteFilesHandler[T]
 }
 
-func NewFileUploadResolvable[T any](name string) *FileUploadResolvable[T] {
+func NewFileUploadResolvable[T core.Model](name string) *FileUploadResolvable[T] {
 	return &FileUploadResolvable[T]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
 	}

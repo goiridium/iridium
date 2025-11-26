@@ -1,6 +1,7 @@
 package resource
 
 import (
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/layout/navigation"
@@ -13,7 +14,7 @@ type INavigableResource interface {
 	RegisterRoutes(mux wrapper.IMux)
 }
 
-type IResource[T any] interface {
+type IResource[T core.Model] interface {
 	INavigableResource
 	GetTable() table.TableResolvable[T]
 	GetForm() form.FormDefinition[T]

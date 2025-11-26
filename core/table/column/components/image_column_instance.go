@@ -5,10 +5,11 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/table/column"
 )
 
-type ImageColumnInstance[T any] struct {
+type ImageColumnInstance[T core.Model] struct {
 	column.ColumnInstance[T]
 	ImageColumnCellConcrete
 }

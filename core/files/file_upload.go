@@ -11,12 +11,13 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 )
 
-type FileUploadStoreHandler[T any] func(ctx *context.FormSubmitContext[T], fh []*multipart.FileHeader, config *FileUploadConfig) error
-type FileFindFilesHandler[T any] func(ctx *context.FieldContext[T]) ([]IFileUploadFile, error)
-type FileDeleteFilesHandler[T any] func(ctx *context.FormSubmitContext[T], paths []string) error
+type FileUploadStoreHandler[T core.Model] func(ctx *context.FormSubmitContext[T], fh []*multipart.FileHeader, config *FileUploadConfig) error
+type FileFindFilesHandler[T core.Model] func(ctx *context.FieldContext[T]) ([]IFileUploadFile, error)
+type FileDeleteFilesHandler[T core.Model] func(ctx *context.FormSubmitContext[T], paths []string) error
 
 type IFileUploadFile interface {
 	GetId() string
@@ -187,7 +188,7 @@ func loadMetadata(dir, filename string) (*FileMetadata, error) {
 }
 
 // StoreFilesUsingWithConfig creates a handler with custom security config
-func StoreFilesUsing[T any](defaultDir string) FileUploadStoreHandler[T] {
+func StoreFilesUsing[T core.Model](defaultDir string) FileUploadStoreHandler[T] {
 	return func(ctx *context.FormSubmitContext[T], fhs []*multipart.FileHeader, config *FileUploadConfig) error {
 		// Validate directory path
 		absDir, err := filepath.Abs(defaultDir)
@@ -258,7 +259,7 @@ func StoreFilesUsing[T any](defaultDir string) FileUploadStoreHandler[T] {
 	}
 }
 
-func FindFilesUsing[T any](defaultDir string) FileFindFilesHandler[T] {
+func FindFilesUsing[T core.Model](defaultDir string) FileFindFilesHandler[T] {
 	return func(ctx *context.FieldContext[T]) ([]IFileUploadFile, error) {
 		absDir, err := filepath.Abs(defaultDir)
 		if err != nil {
@@ -311,7 +312,7 @@ func FindFilesUsing[T any](defaultDir string) FileFindFilesHandler[T] {
 	}
 }
 
-func DeleteFilesUsing[T any](defaultDir string) FileDeleteFilesHandler[T] {
+func DeleteFilesUsing[T core.Model](defaultDir string) FileDeleteFilesHandler[T] {
 	return func(ctx *context.FormSubmitContext[T], paths []string) error {
 		absDir, err := filepath.Abs(defaultDir)
 		if err != nil {

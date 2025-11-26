@@ -10,11 +10,11 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import "github.com/iridiumgo/iridium/core/table/column/components"
 
-type BadgeColumn[T any] struct {
+type BadgeColumn[T core.Model] struct {
 	components.BadgeColumnInstance[T]
 }
 
-func NewBadgeColumn[T any](u components.BadgeColumnInstance[T]) *BadgeColumn[T] {
+func NewBadgeColumn[T core.Model](u components.BadgeColumnInstance[T]) *BadgeColumn[T] {
 	return &BadgeColumn[T]{
 		BadgeColumnInstance: u,
 	}

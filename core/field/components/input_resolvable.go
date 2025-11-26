@@ -5,6 +5,7 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components/config"
@@ -13,7 +14,7 @@ import (
 	"github.com/iridiumgo/iridium/core/util"
 )
 
-type InputResolvable[T any] struct {
+type InputResolvable[T core.Model] struct {
 	*field.BaseFormFieldResolvable[T]
 	TypeStr          util.Resolvable[*context.FieldContext[T], string]
 	ModeStr          util.Resolvable[*context.FieldContext[T], string]
@@ -26,7 +27,7 @@ type InputResolvable[T any] struct {
 	PrefixIconObj    util.Resolvable[*context.FieldContext[T], *icon.Icon]
 }
 
-func NewInputResolvable[T any](name string) *InputResolvable[T] {
+func NewInputResolvable[T core.Model](name string) *InputResolvable[T] {
 	return &InputResolvable[T]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
 		ActionFn: util.Resolvable[*context.FieldContext[T], func()]{StaticValue: func() {

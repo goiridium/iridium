@@ -3,10 +3,11 @@ package components
 import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 )
 
-func RegisterImageColumnResolvers[T any]() {
+func RegisterImageColumnResolvers[T core.Model]() {
 
 	// Resolvable -> Concrete
 	bootstrap.RegisterContextResolver[*ImageColumnResolvable[T], *ImageColumnConcrete[T], *context.ColumnContext](

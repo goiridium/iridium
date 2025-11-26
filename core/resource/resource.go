@@ -5,6 +5,7 @@ import (
 
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/bootstrap/batch"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/form"
@@ -15,7 +16,7 @@ import (
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
-type BaseResource[T any] struct {
+type BaseResource[T core.Model] struct {
 	*page.Navigable
 	*traits.Actionable
 	name   string
@@ -27,7 +28,7 @@ type BaseResource[T any] struct {
 	driver driver.IDriver[T]
 }
 
-func NewResource[T any](name string) *BaseResource[T] {
+func NewResource[T core.Model](name string) *BaseResource[T] {
 	batch.RegisterUserType[T]()
 	slug := "/" + strings.ToLower(strings.ReplaceAll(name, " ", "-"))
 

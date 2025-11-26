@@ -5,6 +5,7 @@ import (
 	"sync"
 
 	"github.com/iridiumgo/iridium/bootstrap/views/typed"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/blocks"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components"
@@ -28,8 +29,8 @@ var (
 	registerOnceByType = map[reflect.Type]*sync.Once{}
 )
 
-func doOnceForType[T any](fn func()) {
-	t := reflect.TypeOf((*T)(nil)).Elem()
+func doOnceForType[T core.Model](fn func()) {
+	t := reflect.TypeFor[T]()
 	registerOnceMu.Lock()
 	o := registerOnceByType[t]
 	if o == nil {
@@ -43,7 +44,7 @@ func doOnceForType[T any](fn func()) {
 // RegisterUserType
 // We need to register all resolvers for our components
 // based on what the user provides as the underlying struct for a resource.
-func RegisterUserType[T any]() {
+func RegisterUserType[T core.Model]() {
 	doOnceForType[T](
 		func() {
 			// Fields

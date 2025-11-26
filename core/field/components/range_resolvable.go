@@ -3,20 +3,21 @@ package components
 import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
-type RangeResolvable[T any] struct {
+type RangeResolvable[T core.Model] struct {
 	*field.BaseFormFieldResolvable[T]
 	MaxFloat  util.Resolvable[*context.FieldContext[T], float32]
 	MinFloat  util.Resolvable[*context.FieldContext[T], float32]
 	StepFloat util.Resolvable[*context.FieldContext[T], float32]
 }
 
-func NewRangeResolvable[T any](name string) *RangeResolvable[T] {
+func NewRangeResolvable[T core.Model](name string) *RangeResolvable[T] {
 	return &RangeResolvable[T]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
 		MaxFloat:                util.Resolvable[*context.FieldContext[T], float32]{IsStatic: true, StaticValue: 100},

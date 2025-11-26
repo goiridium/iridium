@@ -11,6 +11,7 @@ import (
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/network/wrapper"
 
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/view/utils"
@@ -467,7 +468,7 @@ func MustResolveViewFromConcrete[M any](viewName string, payload M) templ.Compon
 	return comp
 }
 
-func MustResolveTypedView[T any](viewName string, payload T) templ.Component {
+func MustResolveTypedView[T core.Model](viewName string, payload T) templ.Component {
 	comp, err := ResolveTypedView(viewName, payload)
 	if err != nil {
 		logger.Assert("MustResolveTypedView failed: %v", err)

@@ -1,10 +1,11 @@
 package driver
 
 import (
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 )
 
-type IDriver[T any] interface {
+type IDriver[T core.Model] interface {
 	// Query operations
 	ListQuery(columns []IDriverColumn[T], filters []IDriverFilter[T], ctx *context.ColumnContext) (*ListQueryResult[T], error)
 	FindByID(id string) (*T, error)
@@ -33,7 +34,7 @@ type IDriver[T any] interface {
 }
 
 // Query builder interface for drivers that support custom queries
-type IQueryableDriver[T any] interface {
+type IQueryableDriver[T core.Model] interface {
 	IDriver[T]
 	ApplyFilter(filterName string, value string, ctx *context.ColumnContext) error
 	ApplySearch(searchTerm string, ctx *context.ColumnContext) error
@@ -59,7 +60,7 @@ type FieldDefinition struct {
 	DefaultValue interface{}
 }
 
-type ListQueryResult[T any] struct {
+type ListQueryResult[T core.Model] struct {
 	Columns []string
 	Rows    []ListQueryResultRow[T]
 	Count   int64
@@ -67,7 +68,7 @@ type ListQueryResult[T any] struct {
 	Limit   int
 }
 
-type ListQueryResultRow[T any] struct {
+type ListQueryResultRow[T core.Model] struct {
 	ID    string
 	Data  []string
 	Model T

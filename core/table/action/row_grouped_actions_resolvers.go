@@ -5,13 +5,14 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/logger"
 )
 
-func RegisterGroupedRowActions[T any]() {
+func RegisterGroupedRowActions[T core.Model]() {
 	// Register Base Row Action Context for context
 	actions.RegisterActionResolver[*context.TableRowActionContext[T]]()
 

@@ -10,11 +10,11 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import "github.com/iridiumgo/iridium/core/table/column/components"
 
-type IconColumn[T any] struct {
+type IconColumn[T core.Model] struct {
 	components.IconColumnInstance[T]
 }
 
-func NewIconColumn[T any](u components.IconColumnInstance[T]) *IconColumn[T] {
+func NewIconColumn[T core.Model](u components.IconColumnInstance[T]) *IconColumn[T] {
 	return &IconColumn[T]{
 		IconColumnInstance: u,
 	}

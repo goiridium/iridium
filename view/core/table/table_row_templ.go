@@ -12,11 +12,11 @@ import "fmt"
 import "github.com/iridiumgo/iridium/core/field/components"
 import "github.com/iridiumgo/iridium/core/table"
 
-type TableRow[T any] struct {
+type TableRow[T core.Model] struct {
 	*table.TableRowInstance[T]
 }
 
-func NewTableRow[T any](u *table.TableRowInstance[T]) *TableRow[T] {
+func NewTableRow[T core.Model](u *table.TableRowInstance[T]) *TableRow[T] {
 	return &TableRow[T]{
 		TableRowInstance: u,
 	}

@@ -3,15 +3,16 @@ package action
 import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/layout/menu"
 )
 
-type RowContextMenuResolvable[T any] struct {
+type RowContextMenuResolvable[T core.Model] struct {
 	Menu menu.MenuResolvable[*context.TableRowActionContext[T]]
 }
 
-func NewRowContextMenuResolvable[T any]() *RowContextMenuResolvable[T] {
+func NewRowContextMenuResolvable[T core.Model]() *RowContextMenuResolvable[T] {
 	return &RowContextMenuResolvable[T]{
 		Menu: *menu.NewMenuResolvable[*context.TableRowActionContext[T]](),
 	}

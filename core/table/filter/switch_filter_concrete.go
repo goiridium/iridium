@@ -6,11 +6,12 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
 )
 
-type SwitchFilterConcrete[T any] struct {
+type SwitchFilterConcrete[T core.Model] struct {
 	UniversalFilter[T]
 	LabelStr      string
 	IsCheckbox    bool
@@ -26,7 +27,7 @@ func (swc *SwitchFilterConcrete[T]) GetFormName() string {
 	return swc.Key
 }
 
-func NewSwitchFilterConcrete[T any](name string) *SwitchFilterConcrete[T] {
+func NewSwitchFilterConcrete[T core.Model](name string) *SwitchFilterConcrete[T] {
 	return &SwitchFilterConcrete[T]{
 		UniversalFilter: *NewUniversalFilter[T](name),
 	}

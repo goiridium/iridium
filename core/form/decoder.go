@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/go-playground/form"
+	"github.com/iridiumgo/iridium/core"
 )
 
 var encoder *form.Encoder
@@ -40,12 +41,12 @@ func ParseFormToGorilla(values url.Values) url.Values {
 	return parsed
 }
 
-func FormValuesToType[T any](values url.Values) (*T, error) {
+func FormValuesToType[T core.Model](values url.Values) (*T, error) {
 	var typ T
 	err := decoder.Decode(&typ, values)
 	return &typ, err
 }
 
-func ParseTypeToValues[T any](typ T) (url.Values, error) {
+func ParseTypeToValues[T core.Model](typ T) (url.Values, error) {
 	return encoder.Encode(&typ)
 }

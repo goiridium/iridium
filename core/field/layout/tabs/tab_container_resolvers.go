@@ -3,11 +3,12 @@ package tabs
 import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field"
 )
 
-func RegisterTabsResolvers[T any]() {
+func RegisterTabsResolvers[T core.Model]() {
 	bootstrap.RegisterContextResolver[*TabContainerResolvable[T], *TabContainerConcrete, *context.FieldContext[T]](
 		resolvers.TabContainerResolver,
 		func(ctx *context.FieldContext[T], v *TabContainerResolvable[T]) (*TabContainerConcrete, error) {

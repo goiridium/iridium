@@ -3,17 +3,18 @@ package layout
 import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field"
 	util2 "github.com/iridiumgo/iridium/core/field/util"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
-type GridResolvable[T any] struct {
+type GridResolvable[T core.Model] struct {
 	*field.BaseFormFieldLayoutResolvable[T]
 }
 
-func NewGridResolvable[T any](name string) *GridResolvable[T] {
+func NewGridResolvable[T core.Model](name string) *GridResolvable[T] {
 	return &GridResolvable[T]{
 		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),
 	}

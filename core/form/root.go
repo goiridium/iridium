@@ -1,15 +1,16 @@
 package form
 
 import (
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/field"
 )
 
-type FormRoot[T any] struct {
+type FormRoot[T core.Model] struct {
 	Root *FormNode[T]
 }
 
-func NewFormTree[T any](fields []field.IFormFieldResolvable[T]) *FormRoot[T] {
+func NewFormTree[T core.Model](fields []field.IFormFieldResolvable[T]) *FormRoot[T] {
 	fr := &FormRoot[T]{
 		Root: NewRootNode[T](),
 	}

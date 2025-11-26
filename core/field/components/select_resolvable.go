@@ -7,6 +7,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field"
@@ -17,7 +18,7 @@ import (
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
-type SelectResolvable[T any] struct {
+type SelectResolvable[T core.Model] struct {
 	*field.BaseFormFieldResolvable[T]
 	SearchableBool               util.Resolvable[*context.FieldContext[T], bool]
 	ScrollableBool               util.Resolvable[*context.FieldContext[T], bool]
@@ -36,7 +37,7 @@ type SelectResolvable[T any] struct {
 	SearchesRemoteBool           bool
 }
 
-func NewSelectResolvable[T any](name string) *SelectResolvable[T] {
+func NewSelectResolvable[T core.Model](name string) *SelectResolvable[T] {
 	return &SelectResolvable[T]{
 		BaseFormFieldResolvable:   field.NewBaseFormFieldResolvable[T](name),
 		typeConst:                 config.SelectTypeStatic,

@@ -3,10 +3,11 @@ package blocks
 import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	irctx "github.com/iridiumgo/iridium/core/context"
 )
 
-func RegisterButtonResolvers[T any]() {
+func RegisterButtonResolvers[T core.Model]() {
 	// Record-scoped action context: ButtonResolvable[*RecordActionContext[T]] -> *ButtonConcrete
 	bootstrap.RegisterContextResolver[*ButtonResolvable[*irctx.RecordActionContext[T]], *ButtonConcrete, *irctx.RecordActionContext[T]](
 		resolvers.ButtonResolver,

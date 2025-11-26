@@ -7,6 +7,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/page"
@@ -14,12 +15,12 @@ import (
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
-type FormPage[T any] struct {
+type FormPage[T core.Model] struct {
 	page.BasePage
 	Form *form.FormResolvable[T]
 }
 
-func NewFormPage[T any](name string, slug string, f *form.FormDefinition[T]) *FormPage[T] {
+func NewFormPage[T core.Model](name string, slug string, f *form.FormDefinition[T]) *FormPage[T] {
 	resolvableForm := form.NewResolvableForm[T](slug, f)
 
 	return &FormPage[T]{

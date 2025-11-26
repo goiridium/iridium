@@ -2,6 +2,7 @@ package driver
 
 import (
 	"fmt"
+	"github.com/iridiumgo/iridium/core"
 	"sync"
 )
 
@@ -22,7 +23,7 @@ func RegisterDriver(name string, factory DriverFactory) {
 	globalRegistry.drivers[name] = factory
 }
 
-func CreateDriver[T any](name string, config map[string]interface{}) (IDriver[T], error) {
+func CreateDriver[T core.Model](name string, config map[string]interface{}) (IDriver[T], error) {
 	globalRegistry.mu.RLock()
 	factory, exists := globalRegistry.drivers[name]
 	globalRegistry.mu.RUnlock()

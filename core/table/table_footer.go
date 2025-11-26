@@ -7,6 +7,7 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/network/request"
 )
@@ -16,7 +17,7 @@ type TableFooterConcrete struct {
 	Paginator PaginationConcrete
 }
 
-func NewTableFooterConcrete[T any](request *request.TableRequest, data *driver.ListQueryResult[T]) *TableFooterConcrete {
+func NewTableFooterConcrete[T core.Model](request *request.TableRequest, data *driver.ListQueryResult[T]) *TableFooterConcrete {
 	return &TableFooterConcrete{
 		LeftText:  strconv.FormatInt(data.Count, 10),
 		Paginator: *NewPaginationInfo(int64(request.Page), data.Count, int64(request.PerPage)),

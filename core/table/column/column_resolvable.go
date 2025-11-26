@@ -6,11 +6,12 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
-type ColumnResolvable[T any] struct {
+type ColumnResolvable[T core.Model] struct {
 	ColumnCellResolvable[T]
 	Key            string
 	LabelStr       util.Resolvable[*context.ColumnContext, string]
@@ -27,7 +28,7 @@ type ColumnResolvable[T any] struct {
 	ApiSearchQueryFn   func(params map[string]string, ctx *context.ColumnSearchQueryContext)
 }
 
-func NewResolvableColumn[T any](key string) *ColumnResolvable[T] {
+func NewResolvableColumn[T core.Model](key string) *ColumnResolvable[T] {
 	col := &ColumnResolvable[T]{
 		Key:      key,
 		LabelStr: util.Resolvable[*context.ColumnContext, string]{StaticValue: key, IsStatic: true},

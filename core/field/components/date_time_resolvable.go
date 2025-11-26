@@ -3,6 +3,7 @@ package components
 import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components/config"
@@ -10,13 +11,13 @@ import (
 	"github.com/iridiumgo/iridium/core/util"
 )
 
-type DateTimeResolvable[T any] struct {
+type DateTimeResolvable[T core.Model] struct {
 	*field.BaseFormFieldResolvable[T]
 	ModeConst       util.Resolvable[*context.FieldContext[T], config.FlatpickrMode]
 	CustomConfigMap util.Resolvable[*context.FieldContext[T], map[string]any]
 }
 
-func NewDateTimeResolvable[T any](name string) *DateTimeResolvable[T] {
+func NewDateTimeResolvable[T core.Model](name string) *DateTimeResolvable[T] {
 	dtr := &DateTimeResolvable[T]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
 		ModeConst:               util.Resolvable[*context.FieldContext[T], config.FlatpickrMode]{IsStatic: true, StaticValue: config.ModeSingle},

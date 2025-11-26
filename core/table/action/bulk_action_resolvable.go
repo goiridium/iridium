@@ -6,6 +6,7 @@ import (
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/blocks/config"
 	"github.com/iridiumgo/iridium/core/context"
@@ -16,13 +17,13 @@ import (
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
-type BulkActionResolvable[T any] struct {
+type BulkActionResolvable[T core.Model] struct {
 	actions.ActionResolvable[*context.TableBulkActionContext[T], *context.TableContext[T]]
 	HiddenBool util.Resolvable[*context.TableContext[T], bool]
 	Driver     driver.IDriver[T]
 }
 
-func NewBulkActionResolvable[T any](name string) *BulkActionResolvable[T] {
+func NewBulkActionResolvable[T core.Model](name string) *BulkActionResolvable[T] {
 	bar := &BulkActionResolvable[T]{
 		ActionResolvable: *actions.NewActionResolvableDisparate[*context.TableBulkActionContext[T], *context.TableContext[T]](name),
 	}

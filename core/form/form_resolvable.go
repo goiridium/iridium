@@ -9,13 +9,14 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/routes"
 	routes2 "github.com/iridiumgo/iridium/network/routes"
 )
 
-type FormResolvable[T any] struct {
+type FormResolvable[T core.Model] struct {
 	Slug           string
 	FormDefinition *FormDefinition[T]
 	OperationConst enum.FormOperation
@@ -25,7 +26,7 @@ type FormResolvable[T any] struct {
 	SlugResolverFn routes.SlugResolver
 }
 
-func NewResolvableForm[T any](slugPrefix string, formDefinition *FormDefinition[T]) *FormResolvable[T] {
+func NewResolvableForm[T core.Model](slugPrefix string, formDefinition *FormDefinition[T]) *FormResolvable[T] {
 	formName := slugPrefix
 	if !strings.HasPrefix(formName, "/") {
 		formName = "/" + formName

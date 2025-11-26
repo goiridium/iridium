@@ -3,11 +3,12 @@ package components
 import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/table/column"
 )
 
-type IconColumnConcrete[T any] struct {
+type IconColumnConcrete[T core.Model] struct {
 	column.ColumConcrete[T]
 	IconColumnCellResolvable[T]
 }

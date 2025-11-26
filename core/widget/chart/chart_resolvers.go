@@ -5,10 +5,11 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 )
 
-func RegisterChartResolvers[T any]() {
+func RegisterChartResolvers[T core.Model]() {
 	bootstrap.RegisterContextFactory[*ChartWidgetResolvable[*context.WidgetContext], *context.WidgetContext](
 		resolvers.ChartWidgetResolver,
 		func(w http.ResponseWriter, r *http.Request, v *ChartWidgetResolvable[*context.WidgetContext]) (*context.WidgetContext, error) {

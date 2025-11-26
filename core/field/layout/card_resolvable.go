@@ -3,13 +3,14 @@ package layout
 import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field"
 	util2 "github.com/iridiumgo/iridium/core/field/util"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
-type CardResolvable[T any] struct {
+type CardResolvable[T core.Model] struct {
 	*field.BaseFormFieldLayoutResolvable[T]
 	DescriptionStr        util.Resolvable[*context.FieldContext[T], string]
 	InlineBool            util.Resolvable[*context.FieldContext[T], bool]
@@ -22,7 +23,7 @@ type CardResolvable[T any] struct {
 	HeaderPositionStr     util.Resolvable[*context.FieldContext[T], string]
 }
 
-func NewCardResolvable[T any](name string) *CardResolvable[T] {
+func NewCardResolvable[T core.Model](name string) *CardResolvable[T] {
 	return &CardResolvable[T]{
 		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),
 		CollapseDurationMsInt:         util.Resolvable[*context.FieldContext[T], int]{IsStatic: true, StaticValue: 500},

@@ -9,6 +9,7 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/blocks/config"
 	"github.com/iridiumgo/iridium/core/context"
@@ -17,13 +18,13 @@ import (
 	"github.com/iridiumgo/iridium/core/util"
 )
 
-type RowActionResolvable[T any] struct {
+type RowActionResolvable[T core.Model] struct {
 	actions.ActionResolvable[*context.TableRowActionContext[T], *context.TableRowActionContext[T]]
 	HiddenBool util.Resolvable[*context.TableRowActionContext[T], bool]
 	Driver     driver.IDriver[T]
 }
 
-func NewRowActionResolvable[T any](name string) *RowActionResolvable[T] {
+func NewRowActionResolvable[T core.Model](name string) *RowActionResolvable[T] {
 	return &RowActionResolvable[T]{
 		ActionResolvable: *actions.NewActionResolvable[*context.TableRowActionContext[T]](name),
 	}

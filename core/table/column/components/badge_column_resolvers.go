@@ -3,10 +3,12 @@ package components
 import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
+
 	"github.com/iridiumgo/iridium/core/context"
 )
 
-func RegisterBadgeColumnResolvers[T any]() {
+func RegisterBadgeColumnResolvers[T core.Model]() {
 	// Resolvable -> Concrete
 	bootstrap.RegisterContextResolver[*BadgeColumnResolvable[T], *BadgeColumnConcrete[T], *context.ColumnContext](
 		resolvers.BadgeColumnResolver,

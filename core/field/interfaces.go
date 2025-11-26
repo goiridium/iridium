@@ -7,18 +7,19 @@ import (
 	traits2 "github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/files"
 
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 )
 
 // Resolvable
-type IFieldResolvable[T any] interface {
+type IFieldResolvable[T core.Model] interface {
 	GetId() string
 	GetName() string
 	GetFormPathNameStr() string
 	IGetDefaultValue() []string
 }
 
-type IFormFieldResolvable[T any] interface {
+type IFormFieldResolvable[T core.Model] interface {
 	IFormFieldHooksResolvable[T]
 	ICopiableField[T]
 	IFieldResolvable[T]
@@ -29,13 +30,13 @@ type IFormFieldResolvable[T any] interface {
 	CanRunLiveCallback(context *context.FieldContext[T]) bool
 }
 
-type IFormFieldHooksResolvable[T any] interface {
+type IFormFieldHooksResolvable[T core.Model] interface {
 	GetMutateStateBeforeValidate() func(state []string, ctx *context.FieldContext[T]) ([]string, error)
 	GetMutateStateBeforeFill() func(state []string, ctx *context.FieldContext[T]) ([]string, error)
 	GetAfterStateUpdated() func(state []string, ctx *context.FieldContext[T]) ([]string, error)
 }
 
-type IFormFieldLayoutResolvable[T any] interface {
+type IFormFieldLayoutResolvable[T core.Model] interface {
 	IFormFieldResolvable[T]
 	GetFields() []IFormFieldResolvable[T]
 	GetFieldMap() map[string]IFormFieldResolvable[T]
@@ -61,7 +62,7 @@ type IField interface {
 	GetAttributes() templ.Attributes
 }
 
-type IFieldFileUpload[T any] interface {
+type IFieldFileUpload[T core.Model] interface {
 	IFormFieldResolvable[T]
 	GetUploadHandler() files.FileUploadStoreHandler[T]
 	GetFindFilesHandler() files.FileFindFilesHandler[T]
@@ -84,7 +85,7 @@ type IFormLayout interface {
 }
 
 // Other
-type ICopiableField[T any] interface {
+type ICopiableField[T core.Model] interface {
 	Copy() IFormFieldResolvable[T]
 }
 

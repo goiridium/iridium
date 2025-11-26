@@ -3,6 +3,7 @@ package field
 import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/logger"
@@ -17,7 +18,7 @@ type ValidationResult struct {
 }
 
 // RegisterBaseFieldResolver wires default resolvers for base fields and validation.
-func RegisterBaseFieldResolver[T any]() {
+func RegisterBaseFieldResolver[T core.Model]() {
 	// Base field -> concrete (context-aware, typed)
 	bootstrap.RegisterContextResolver[*BaseFieldResolvable[T], *BaseFieldConcrete, *iridiumContext.FieldContext[T]](
 		resolvers.BaseFieldResolver,

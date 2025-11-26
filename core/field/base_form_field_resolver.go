@@ -3,10 +3,11 @@ package field
 import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
 )
 
-func RegisterBaseFormField[T any]() {
+func RegisterBaseFormField[T core.Model]() {
 
 	bootstrap.RegisterContextResolver[*BaseFormFieldResolvable[T], *BaseFormFieldConcrete, *iridiumContext.FieldContext[T]](
 		resolvers.BaseFormFieldResolver,
