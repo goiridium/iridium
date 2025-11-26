@@ -236,88 +236,65 @@ func (flm *FormLifecycleManager[T]) ResolveTarget(name string) (field.IFormField
 
 // Context
 func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *context.FieldContext[T] {
-	// Create a context factory that can be used recursively for chained AfterStateUpdated calls.
-
 	requiresValidation := flm.ValidationOptions.RequiresValidation(node.FullPath)
+
+	// Get field value implementation
+	getArrFn := func(path string) ([]string, error) {
+		targetNode, err := node.GetNode(path)
+		if err != nil {
+			return []string{}, err
+		}
+
+		if val, exists := flm.Data[targetNode.FullPath]; exists {
+			return val, nil
+		}
+		return []string{}, errors.New("Could not find value or default value for field at path: " + path)
+	}
+
+	// Set field implementation
+	setArrFn := func(path string, value []string) error {
+		targetNode, err := node.GetNode(path)
+		if err != nil {
+			return err
+		}
+
+		flm.Data[targetNode.FullPath] = value
+
+		if targetNode.ResolvableField != nil {
+			afterStateUpdatedFn := targetNode.ResolvableField.GetAfterStateUpdated()
+			if afterStateUpdatedFn != nil {
+				flm.ValidationOptions.Fields = append(flm.ValidationOptions.Fields, targetNode.FullPath)
+
+				// Create a recursive context (allows relative pathing as a user jumps between nodes)
+				targetCtx := flm.createFieldLevelContext(targetNode)
+				updatedState, err := afterStateUpdatedFn(value, targetCtx)
+				if err != nil {
+					return err
+				}
+				flm.Data[targetNode.FullPath] = updatedState
+			}
+		}
+		return nil
+	}
+
+	// 3. Return the Context using the closures above
 	return &context.FieldContext[T]{
 		FormSubmitContext: *flm.FormCtx,
 		Set: func(path string, value string) error {
-			targetNode, err := node.GetNode(path)
-			if err != nil {
-				return errors.New("Could not find field from specified path: " + path + "")
-			}
-			newState := []string{value}
-			flm.Data[targetNode.FullPath] = newState
-
-			// create recursive context
-			if targetNode.ResolvableField != nil {
-				afterStateUpdatedFn := targetNode.ResolvableField.GetAfterStateUpdated()
-				if afterStateUpdatedFn != nil {
-					flm.ValidationOptions.Fields = append(flm.ValidationOptions.Fields, targetNode.FullPath)
-					targetCtx := flm.createFieldLevelContext(targetNode)
-					updatedState, err := afterStateUpdatedFn(newState, targetCtx)
-					if err != nil {
-						return err
-					}
-					flm.Data[targetNode.FullPath] = updatedState
-				}
-			}
-
-			return nil
+			return setArrFn(path, []string{value})
 		},
-		SetArr: func(path string, value []string) error {
-			targetNode, err := node.GetNode(path)
-			if err != nil {
-				return errors.New("Could not find field from specified path: " + path + "")
-			}
-			flm.Data[targetNode.FullPath] = value
-
-			// create recursive context
-			if targetNode.ResolvableField != nil {
-				afterStateUpdatedFn := targetNode.ResolvableField.GetAfterStateUpdated()
-				if afterStateUpdatedFn != nil {
-					targetCtx := flm.createFieldLevelContext(targetNode)
-					updatedState, err := afterStateUpdatedFn(value, targetCtx)
-					if err != nil {
-						return err
-					}
-					flm.Data[targetNode.FullPath] = updatedState
-				}
-			}
-
-			return nil
-		},
+		SetArr: setArrFn,
 		Get: func(path string) (string, error) {
-			targetNode, err := node.GetNode(path)
+			val, err := getArrFn(path)
 			if err != nil {
-				return "", errors.New("Could not find field from specified path: " + path + "")
+				return "", err
 			}
-
-			if val, exists := flm.Data[targetNode.FullPath]; exists {
-				if len(val) > 0 {
-					return val[0], nil
-				}
-				return "", errors.New("Could not find value for field: " + targetNode.FullPath)
-			}
-
-			val := targetNode.ResolvableField.IGetDefaultValue()
 			if len(val) > 0 {
 				return val[0], nil
 			}
-			return "", errors.New("Could not find value or default value for field: " + targetNode.FullPath)
+			return "", errors.New("Could not find value or default value for field at path: " + path)
 		},
-		GetArr: func(path string) ([]string, error) {
-			targetNode, err := node.GetNode(path)
-			if err != nil {
-				return []string{}, errors.New("Could not find field from specified path: " + path + "")
-			}
-
-			if val, exists := flm.Data[targetNode.FullPath]; exists {
-				return val, nil
-			}
-
-			return targetNode.ResolvableField.IGetDefaultValue(), nil
-		},
+		GetArr:       getArrFn,
 		Data:         flm.Data,
 		WillValidate: requiresValidation,
 	}

@@ -647,6 +647,33 @@ func TestRunLiveLifecycle(t *testing.T) {
 				"Name": {Name: "Name", Value: []string{"Larry"}, Length: 1},
 			})
 		})
+		t.Run("wrong set target results in error at user's discretion", func(t *testing.T) {
+			var internalError error
+			f := form.NewForm[TestForm]("test").
+				Schema(
+					components.NewInputResolvable[TestForm]("Name"),
+					components.NewInputResolvable[TestForm]("Age").
+						Live().
+						AfterStateUpdated(func(state []string, ctx *context.FieldContext[TestForm]) ([]string, error) {
+							internalError = ctx.Set("Doesnt exist!", "Larry")
+							return []string{"2"}, nil
+						}),
+				).ActionCallback(func(model *TestForm, ctx *context.FormSubmitContext[TestForm]) error { return nil })
+			ctx := basicEmptyCtx()
+			data := map[string][]string{"Name": {"Harry"}, "Age": {"1"}}
+			manager := form.NewFormLifecycleManager[TestForm](f, data, ctx, options.NewIgnoreAllFieldValidation())
+			result, err := manager.RunLiveLifecycle("Age")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if internalError == nil {
+				t.Fatal("Expected error to be propagated and handled by caller method")
+			}
+			ValidateResult(t, result, map[string]FormFieldResult{
+				"Age":  {Name: "Age", Value: []string{"2"}, Length: 1},
+				"Name": {Name: "Name", Value: []string{"Harry"}, Length: 1},
+			})
+		})
 		t.Run("mutation chain", func(t *testing.T) {
 			f := form.NewForm[TestForm]("test").
 				Schema(
@@ -702,6 +729,203 @@ func TestRunLiveLifecycle(t *testing.T) {
 				"Age":  {Name: "Age", Value: []string{"2"}, Length: 1},
 				"Name": {Name: "Name", Value: []string{"Larry"}, Length: 1},
 			})
+		})
+	})
+
+	t.Run("Get mutation", func(t *testing.T) {
+		t.Run("Simple get request", func(t *testing.T) {
+			f := form.NewForm[TestForm]("test").
+				Schema(
+					components.NewInputResolvable[TestForm]("DrinkingAge"),
+					components.NewInputResolvable[TestForm]("Age").
+						Live().
+						AfterStateUpdated(func(state []string, ctx *context.FieldContext[TestForm]) ([]string, error) {
+							value, _ := ctx.GetArr("DrinkingAge") // Make our user always the drinking age🍻
+							return value, nil
+						}),
+				).ActionCallback(func(model *TestForm, ctx *context.FormSubmitContext[TestForm]) error { return nil })
+			ctx := basicEmptyCtx()
+			data := map[string][]string{"DrinkingAge": {"18"}, "Age": {"15"}}
+			manager := form.NewFormLifecycleManager[TestForm](f, data, ctx, options.NewIgnoreAllFieldValidation())
+			result, err := manager.RunLiveLifecycle("Age")
+			if err != nil {
+				t.Fatal(err)
+			}
+			ValidateResult(t, result, map[string]FormFieldResult{
+				"Age":         {Name: "Age", Value: []string{"18"}, Length: 1},
+				"DrinkingAge": {Name: "DrinkingAge", Value: []string{"18"}, Length: 1},
+			})
+		})
+		t.Run("Wrong path results in error", func(t *testing.T) {
+			var propogatedError error
+			f := form.NewForm[TestForm]("test").
+				Schema(
+					components.NewInputResolvable[TestForm]("Age").
+						Live().
+						AfterStateUpdated(func(state []string, ctx *context.FieldContext[TestForm]) ([]string, error) {
+							var value []string
+							value, propogatedError = ctx.GetArr("DoesntExist")
+							return value, nil
+						}),
+				).ActionCallback(func(model *TestForm, ctx *context.FormSubmitContext[TestForm]) error { return nil })
+			ctx := basicEmptyCtx()
+			data := map[string][]string{"DrinkingAge": {"18"}, "Age": {"15"}}
+			manager := form.NewFormLifecycleManager[TestForm](f, data, ctx, options.NewIgnoreAllFieldValidation())
+			result, err := manager.RunLiveLifecycle("Age")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if propogatedError == nil {
+				t.Fatal("Expected error to be propagated so it can be handled by caller method")
+			}
+			// Since a missed path returns an empty string array, we can check that as well if a user forgets to check their errors
+			ValidateResult(t, result, map[string]FormFieldResult{
+				"Age": {Name: "Age", Value: []string{}, Length: 0},
+			})
+		})
+		t.Run("Get a value from a field that has no value", func(t *testing.T) {
+			f := form.NewForm[TestForm]("test").
+				Schema(
+					components.NewInputResolvable[TestForm]("Job"),
+					components.NewInputResolvable[TestForm]("Age").
+						Live().
+						AfterStateUpdated(func(state []string, ctx *context.FieldContext[TestForm]) ([]string, error) {
+							value, _ := ctx.GetArr("Job")
+							if len(value) != 0 {
+								t.Errorf("Expected empty array, got %v", value)
+							}
+							return value, nil
+						}),
+				).ActionCallback(func(model *TestForm, ctx *context.FormSubmitContext[TestForm]) error { return nil })
+			ctx := basicEmptyCtx()
+			data := map[string][]string{"Age": {"15"}}
+			manager := form.NewFormLifecycleManager[TestForm](f, data, ctx, options.NewIgnoreAllFieldValidation())
+			result, err := manager.RunLiveLifecycle("Age")
+			if err != nil {
+				t.Fatal(err)
+			}
+			ValidateResult(t, result, map[string]FormFieldResult{
+				"Age": {Name: "Age", Value: []string{}, Length: 0},
+				"Job": {Name: "Job", Value: []string{}, Length: 0},
+			})
+		})
+	})
+
+	// relative pathing
+	t.Run("relative pathing", func(t *testing.T) {
+		f := form.NewForm[TestForm]("test").
+			Schema(
+				layout.NewCardResolvable[TestForm]("card").
+					Schema(
+						components.NewInputResolvable[TestForm]("B").
+							AfterStateUpdated(func(state []string, ctx *context.FieldContext[TestForm]) ([]string, error) {
+								ctx.SetArr("C", state)
+								return state, nil
+							}),
+						components.NewInputResolvable[TestForm]("C"),
+					),
+				components.NewInputResolvable[TestForm]("A").
+					Live().
+					AfterStateUpdated(func(state []string, ctx *context.FieldContext[TestForm]) ([]string, error) {
+						ctx.Set("./card/B", "q")
+						return []string{"q"}, nil
+					}),
+			)
+		ctx := basicEmptyCtx()
+		data := map[string][]string{
+			"A":      {"x"},
+			"card+B": {"y"},
+			"card+C": {"z"},
+		}
+		manager := form.NewFormLifecycleManager[TestForm](f, data, ctx, options.NewIgnoreAllFieldValidation())
+		result, err := manager.RunLiveLifecycle("A")
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		ValidateResult(t, result, map[string]FormFieldResult{
+			"card": {Name: "card", Value: []string{}, Length: 0},
+			"A":    {Name: "A", Value: []string{"q"}, Length: 1},
+			"B":    {Name: "B", Value: []string{"q"}, Length: 1},
+			"C":    {Name: "C", Value: []string{"q"}, Length: 1},
+		})
+	})
+
+	// multi use
+	t.Run("multiple set and get calls work in order", func(t *testing.T) {
+		f := form.NewForm[TestForm]("test").
+			Schema(
+				components.NewInputResolvable[TestForm]("Age"),
+				components.NewInputResolvable[TestForm]("DrinkingAge").
+					Live().
+					AfterStateUpdated(func(state []string, ctx *context.FieldContext[TestForm]) ([]string, error) {
+						err := ctx.Set("Age", "2")
+						if err != nil {
+							t.Errorf("Expected no error, got %v", err)
+						}
+						value, err := ctx.Get("Age")
+						if err != nil {
+							t.Errorf("Expected no error, got %v", err)
+						}
+						if value != "2" {
+							t.Errorf("Expected value to be 2, got %v", value)
+						}
+						return []string{"10"}, nil
+					}),
+			)
+		ctx := basicEmptyCtx()
+		data := map[string][]string{"DrinkingAge": {"18"}, "Age": {"15"}}
+		manager := form.NewFormLifecycleManager[TestForm](f, data, ctx, options.NewIgnoreAllFieldValidation())
+		result, err := manager.RunLiveLifecycle("DrinkingAge")
+		if err != nil {
+			t.Fatal(err)
+		}
+		// Since a missed path returns an empty string array, we can check that as well if a user forgets to check their errors
+		ValidateResult(t, result, map[string]FormFieldResult{
+			"Age":         {Name: "Age", Value: []string{"2"}, Length: 1},
+			"DrinkingAge": {Name: "DrinkingAge", Value: []string{"10"}, Length: 1},
+		})
+	})
+
+	// Return values
+	t.Run("AfterStateUpdated returns null we expect an empty array for its value", func(t *testing.T) {
+		f := form.NewForm[TestForm]("test").
+			Schema(
+				components.NewInputResolvable[TestForm]("Age").
+					Live().
+					AfterStateUpdated(func(state []string, ctx *context.FieldContext[TestForm]) ([]string, error) {
+						return nil, nil
+					}),
+			).ActionCallback(func(model *TestForm, ctx *context.FormSubmitContext[TestForm]) error { return nil })
+		ctx := basicEmptyCtx()
+		data := map[string][]string{"Age": {"1"}}
+		manager := form.NewFormLifecycleManager[TestForm](f, data, ctx, options.NewIgnoreAllFieldValidation())
+		result, err := manager.RunLiveLifecycle("Age")
+		if err != nil {
+			t.Fatal(err)
+		}
+		ValidateResult(t, result, map[string]FormFieldResult{
+			"Age": {Name: "Age", Value: []string{}, Length: 0},
+		})
+	})
+	t.Run("AfterStateUpdated returns empty array we expect an empty array", func(t *testing.T) {
+		f := form.NewForm[TestForm]("test").
+			Schema(
+				components.NewInputResolvable[TestForm]("Age").
+					Live().
+					AfterStateUpdated(func(state []string, ctx *context.FieldContext[TestForm]) ([]string, error) {
+						return []string{}, nil
+					}),
+			).ActionCallback(func(model *TestForm, ctx *context.FormSubmitContext[TestForm]) error { return nil })
+		ctx := basicEmptyCtx()
+		data := map[string][]string{"Age": {"1"}}
+		manager := form.NewFormLifecycleManager[TestForm](f, data, ctx, options.NewIgnoreAllFieldValidation())
+		result, err := manager.RunLiveLifecycle("Age")
+		if err != nil {
+			t.Fatal(err)
+		}
+		ValidateResult(t, result, map[string]FormFieldResult{
+			"Age": {Name: "Age", Value: []string{}, Length: 0},
 		})
 	})
 
