@@ -276,6 +276,29 @@ func TestRunLoad(t *testing.T) {
 				t.Errorf("Expected all fields to be valid")
 			}
 		})
+		t.Run("failure exits", func(t *testing.T) {
+			f := form.NewForm[TestForm]("test").
+				Schema().
+				AfterFill(func(ctx *context.FormSubmitContext[TestForm]) error {
+					return errors.New("New error")
+				})
+
+			data := map[string][]string{}
+			ctx := context.NewFormSubmitContext[TestForm](
+				httptest.NewRequest("GET", "/", nil),
+				httptest.NewRecorder(),
+				&TestForm{Name: "Joe", Age: 10},
+				enum.FormOperationCreate,
+			)
+			manager := form.NewFormLifecycleManager[TestForm](f, data, ctx, options.NewIgnoreAllFieldValidation())
+			result, err := manager.RunLoadLifecycle()
+			if err == nil {
+				t.Error(err)
+			}
+			if result != nil {
+				t.Errorf("Expected all fields to be valid")
+			}
+		})
 	})
 }
 
