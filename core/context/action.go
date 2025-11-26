@@ -18,10 +18,10 @@ func NewActionContext(request *http.Request, writer http.ResponseWriter) *Action
 
 type RecordActionContext[T core.Model] struct {
 	Context
-	Record *T
+	Record T
 }
 
-func (a *RecordActionContext[T]) GetRecord() *T {
+func (a *RecordActionContext[T]) GetRecord() T {
 	return a.Record
 }
 
@@ -29,6 +29,6 @@ func NewRecordActionContext[T core.Model](request *http.Request, writer http.Res
 	var zero T
 	return &RecordActionContext[T]{
 		Context: NewContext(request, writer),
-		Record:  &zero,
+		Record:  zero,
 	}
 }

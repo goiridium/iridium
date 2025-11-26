@@ -39,12 +39,12 @@ type FormLifecycleHooks[T core.Model] struct {
 
 	// Action Hooks //
 	// BeforeAction is a hook that runs before running the form's Action callback.
-	BeforeAction func(model *T, ctx *context.FormSubmitContext[T]) error
+	BeforeAction func(model T, ctx *context.FormSubmitContext[T]) error
 	// Action is the core action of the form after fields have been filled, validation has passed, and a type was generated from the form's values.
 	// Generally, this would be where users save the generated type to their database, but they can do anything they want.
-	Action func(model *T, ctx *context.FormSubmitContext[T]) error
+	Action func(model T, ctx *context.FormSubmitContext[T]) error
 	// AfterAction is a simple hook that runs after the form's Action has completed successfully.
-	AfterAction func(model *T, ctx *context.FormSubmitContext[T]) error
+	AfterAction func(model T, ctx *context.FormSubmitContext[T]) error
 }
 
 func NewFormLifecycleHooks[T core.Model](driver driver.IDriver[T]) FormLifecycleHooks[T] {
@@ -53,20 +53,20 @@ func NewFormLifecycleHooks[T core.Model](driver driver.IDriver[T]) FormLifecycle
 			if ctx.Model == nil {
 				return url.Values{}, errors.New("model is nil")
 			}
-			data, err := ParseTypeToValues[T](*ctx.Model)
+			data, err := ParseTypeToValues[T](ctx.Model)
 			if err != nil {
 				return url.Values{}, err
 			}
 			return data, nil
 		},
-		Action: func(model *T, ctx *context.FormSubmitContext[T]) error {
+		Action: func(model T, ctx *context.FormSubmitContext[T]) error {
 			_, err := driver.Upsert(model)
 			if err != nil {
 				return err
 			}
 			return nil
 		},
-		AfterAction: func(model *T, ctx *context.FormSubmitContext[T]) error {
+		AfterAction: func(model T, ctx *context.FormSubmitContext[T]) error {
 			notification.NewNotification("Success").
 				Type(notification.Success).
 				Send(ctx.GetWriter())
