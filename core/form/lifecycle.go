@@ -172,7 +172,7 @@ func (flm *FormLifecycleManager[T]) RunActionLifecycle() (*field.FormResolutionR
 	parsedForm := ParseFormToGorilla(flm.Data)
 	model, err := FormValuesToType[T](parsedForm)
 	if err != nil {
-		return results, err
+		return nil, err
 	}
 
 	if flm.FormHooks.BeforeAction != nil {
