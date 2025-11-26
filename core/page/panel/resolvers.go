@@ -34,7 +34,7 @@ func RegisterPageResolvers[T any]() {
 
 		bootstrap.RegisterContextResolver[*PanelFormRecordPage[T], *PanelPageInstance, *context.PanelPageRecordContext[T]](
 			resolvers.RecordFormPanelPageResolver, func(ctx *context.PanelPageRecordContext[T], v *PanelFormRecordPage[T]) (*PanelPageInstance, error) {
-				formPageContent, _ := v.FormPage.GetComponent(ctx.GetWriter(), ctx.GetRequest())
+				formPageContent, _ := v.FormPage.Form.ResolveComponentRaw(ctx.GetWriter(), ctx.GetRequest())
 
 				panelPageConcrete := v.PanelPageResolvable.Resolve(ctx)
 				return &PanelPageInstance{
@@ -61,7 +61,7 @@ func RegisterPageResolvers[T any]() {
 
 		bootstrap.RegisterContextResolver[*PanelFormPage[T], *PanelPageInstance, *context.PanelPageContext](
 			resolvers.FormPanelPageResolver, func(ctx *context.PanelPageContext, v *PanelFormPage[T]) (*PanelPageInstance, error) {
-				comp, _ := v.FormPage.GetComponent(ctx.GetWriter(), ctx.GetRequest())
+				comp, _ := v.FormPage.Form.ResolveComponentRaw(ctx.GetWriter(), ctx.GetRequest())
 				return &PanelPageInstance{
 					PanelPageConcrete: v.PanelPageResolvable.Resolve(ctx),
 					BasePageInstance: &page.BasePageInstance{

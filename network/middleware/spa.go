@@ -32,6 +32,8 @@ func (rw *responseWriter) WriteHeader(statusCode int) {
 func Spa(next http.Handler) http.Handler {
 	return http.HandlerFunc(
 		func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Add("Vary", "HX-Request")
+
 			// Serve static files normally
 			if strings.Contains(r.URL.Path, ".") {
 				next.ServeHTTP(w, r)

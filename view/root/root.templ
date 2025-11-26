@@ -3,6 +3,9 @@ package root
 import "github.com/iridiumgo/iridium/view/core/notification"
 import "github.com/iridiumgo/iridium/config"
 
+var helloHandle = templ.NewOnceHandle()
+
+
 templ Root() {
 	<!DOCTYPE html>
 	<html lang={config.Config.AppLocale} class="dark">
@@ -22,6 +25,8 @@ templ Root() {
         >
 			{ children... }
 		</body>
-		@notification.NotificationCentre()
+		@helloHandle.Once() {
+            @notification.NotificationCentre()
+		}
 	</html>
 }
