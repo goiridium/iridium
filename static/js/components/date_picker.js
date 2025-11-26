@@ -49,6 +49,11 @@ export const date_picker = (config, defaultDate) => ({
             input.value = instance.formatDate(selectedDates[0], instance.config.dateFormat);
             container.appendChild(input);
         }
+    },
+    destroy() {
+        if (this.fp) {
+            this.fp.destroy();
+        }
     }
 })
 

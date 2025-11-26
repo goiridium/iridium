@@ -17,6 +17,9 @@ func NewDateTimePicker(d *components.DateTimeConcrete) *DateTimePicker {
     }
 }
 
+var scriptHandle = templ.NewOnceHandle()
+
+
 templ (dt *DateTimePicker) Component() {
     {{
         configMap := dt.GetConfig()
@@ -46,7 +49,10 @@ templ (dt *DateTimePicker) Component() {
             defaultDateJSON,
         )
     }}
-    <script type="module" src="/static/assets/js/date_picker.js"></script>
+
+    @scriptHandle.Once() {
+        <script type="module" src="/static/assets/js/date_picker.js"></script>
+    }
 
     <div
         x-ignore
