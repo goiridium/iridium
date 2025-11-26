@@ -113,7 +113,7 @@ func (flm *FormLifecycleManager[T]) RunLoadLifecycle() (*field.FormResolutionRes
 	for path, node := range flm.FlatForm {
 		if node != nil {
 			if fn := node.ResolvableField.GetMutateStateBeforeFill(); fn != nil {
-				fieldCtx := flm.CreateFieldLevelContext(node)
+				fieldCtx := flm.createFieldLevelContext(node)
 				currentState := flm.Data[path]
 				newState, err := fn(currentState, fieldCtx)
 				if err == nil {
@@ -126,7 +126,7 @@ func (flm *FormLifecycleManager[T]) RunLoadLifecycle() (*field.FormResolutionRes
 	}
 
 	// Resolve the form
-	results := flm.ResolveForm()
+	results := flm.resolveForm()
 
 	if flm.FormHooks.AfterFill != nil {
 		if err := flm.FormHooks.AfterFill(flm.FormCtx); err != nil {
@@ -146,7 +146,7 @@ func (flm *FormLifecycleManager[T]) RunActionLifecycle() (*field.FormResolutionR
 
 	for path, node := range flm.FlatForm {
 		if fn := node.ResolvableField.GetMutateStateBeforeValidate(); fn != nil {
-			fieldCtx := flm.CreateFieldLevelContext(node)
+			fieldCtx := flm.createFieldLevelContext(node)
 			newState, err := fn(flm.Data[path], fieldCtx)
 			if err == nil {
 				flm.Data[path] = newState
@@ -156,7 +156,7 @@ func (flm *FormLifecycleManager[T]) RunActionLifecycle() (*field.FormResolutionR
 		}
 	}
 
-	results := flm.ResolveForm()
+	results := flm.resolveForm()
 
 	// If any field didn't pass validation, early exit.
 	if !results.AllValidationPassed {
@@ -196,13 +196,13 @@ func (flm *FormLifecycleManager[T]) RunLiveLifecycle(changedFieldPath string) (*
 	if !exists {
 		return nil, errors.New("field not found")
 	}
-	if !node.ResolvableField.CanRunLiveCallback(flm.CreateFieldLevelContext(node)) {
+	if !node.ResolvableField.CanRunLiveCallback(flm.createFieldLevelContext(node)) {
 		return nil, errors.New("Cannot run live callback for field: " + changedFieldPath)
 	}
 
 	// Run After State Updated hook
 	if hook := node.ResolvableField.GetAfterStateUpdated(); hook != nil {
-		fieldCtx := flm.CreateFieldLevelContext(node)
+		fieldCtx := flm.createFieldLevelContext(node)
 		currentState := flm.Data[changedFieldPath]
 
 		newState, err := hook(currentState, fieldCtx)
@@ -213,7 +213,7 @@ func (flm *FormLifecycleManager[T]) RunLiveLifecycle(changedFieldPath string) (*
 	}
 
 	// Resolve the final form post modification from AfterStateUpdated hooks
-	results := flm.ResolveForm()
+	results := flm.resolveForm()
 
 	return results, nil
 }
@@ -226,7 +226,7 @@ func (flm *FormLifecycleManager[T]) ResolveTarget(name string) (field.IFormField
 	if !ok {
 		return nil, errors.New(fmt.Sprintf("Unable to resolved targeted field %s apart of the current form", name))
 	}
-	fctx := flm.CreateFieldLevelContext(targetedFieldNode)
+	fctx := flm.createFieldLevelContext(targetedFieldNode)
 	resolved, failedValidation := targetedFieldNode.Resolve(fctx)
 	if failedValidation {
 		return nil, errors.New(fmt.Sprintf("The targeted field %s failed its validation checks", name))
@@ -235,7 +235,7 @@ func (flm *FormLifecycleManager[T]) ResolveTarget(name string) (field.IFormField
 }
 
 // Context
-func (flm *FormLifecycleManager[T]) CreateFieldLevelContext(node *FormNode[T]) *context.FieldContext[T] {
+func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *context.FieldContext[T] {
 	// Create a context factory that can be used recursively for chained AfterStateUpdated calls.
 
 	requiresValidation := flm.ValidationOptions.RequiresValidation(node.FullPath)
@@ -254,7 +254,7 @@ func (flm *FormLifecycleManager[T]) CreateFieldLevelContext(node *FormNode[T]) *
 				afterStateUpdatedFn := targetNode.ResolvableField.GetAfterStateUpdated()
 				if afterStateUpdatedFn != nil {
 					flm.ValidationOptions.Fields = append(flm.ValidationOptions.Fields, targetNode.FullPath)
-					targetCtx := flm.CreateFieldLevelContext(targetNode)
+					targetCtx := flm.createFieldLevelContext(targetNode)
 					updatedState, err := afterStateUpdatedFn(newState, targetCtx)
 					if err != nil {
 						return err
@@ -276,7 +276,7 @@ func (flm *FormLifecycleManager[T]) CreateFieldLevelContext(node *FormNode[T]) *
 			if targetNode.ResolvableField != nil {
 				afterStateUpdatedFn := targetNode.ResolvableField.GetAfterStateUpdated()
 				if afterStateUpdatedFn != nil {
-					targetCtx := flm.CreateFieldLevelContext(targetNode)
+					targetCtx := flm.createFieldLevelContext(targetNode)
 					updatedState, err := afterStateUpdatedFn(value, targetCtx)
 					if err != nil {
 						return err
@@ -323,13 +323,13 @@ func (flm *FormLifecycleManager[T]) CreateFieldLevelContext(node *FormNode[T]) *
 	}
 }
 
-// ResolveForm resolves a form. It will return all resolved fields and a status result struct
-func (flm *FormLifecycleManager[T]) ResolveForm() *field.FormResolutionResult {
+// resolveForm resolves a form. It will return all resolved fields and a status result struct
+func (flm *FormLifecycleManager[T]) resolveForm() *field.FormResolutionResult {
 	var resolvedFields []field.IField
 	var fieldsMap = make(map[string]field.IFormField)
 	allPassedValidation := true
 	for _, childNode := range flm.Form.Root.SubFields.Values() {
-		fctx := flm.CreateFieldLevelContext(childNode)
+		fctx := flm.createFieldLevelContext(childNode)
 		resolved, failedValidation := childNode.Resolve(fctx)
 		resolvedFields = append(resolvedFields, resolved)
 		allPassedValidation = allPassedValidation && !failedValidation

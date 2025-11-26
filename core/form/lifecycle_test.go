@@ -625,6 +625,55 @@ func TestRunValidationLifecycle(t *testing.T) {
 				t.Errorf("Expected action callback to NOT fire")
 			}
 		})
+
+		t.Run("Ensure errors in actions early exists", func(t *testing.T) {
+			f := form.NewForm[TestForm]("test").
+				Schema(
+					components.NewInputResolvable[TestForm]("Age").
+						Required(),
+				).ActionCallback(func(model *TestForm, ctx *context.FormSubmitContext[TestForm]) error {
+				return errors.New("error")
+			})
+			ctx := context.NewFormSubmitContext[TestForm](
+				httptest.NewRequest("GET", "/", nil),
+				httptest.NewRecorder(),
+				&TestForm{},
+				enum.FormOperationCreate,
+			)
+			data := map[string][]string{"Age": {"This is not a number!"}}
+			manager := form.NewFormLifecycleManager[TestForm](f, data, ctx, options.NewIncludeAllFieldValidation())
+			result, err := manager.RunActionLifecycle()
+			if err == nil {
+				t.Errorf("Expected error, got nil")
+			}
+			if result != nil {
+				t.Errorf("Expected nil result on error")
+			}
+		})
+		t.Run("Ensure errors in after actions early exists", func(t *testing.T) {
+			f := form.NewForm[TestForm]("test").
+				Schema(
+					components.NewInputResolvable[TestForm]("Age").
+						Required(),
+				).AfterAction(func(model *TestForm, ctx *context.FormSubmitContext[TestForm]) error {
+				return errors.New("error")
+			})
+			ctx := context.NewFormSubmitContext[TestForm](
+				httptest.NewRequest("GET", "/", nil),
+				httptest.NewRecorder(),
+				&TestForm{},
+				enum.FormOperationCreate,
+			)
+			data := map[string][]string{"Age": {"This is not a number!"}}
+			manager := form.NewFormLifecycleManager[TestForm](f, data, ctx, options.NewIncludeAllFieldValidation())
+			result, err := manager.RunActionLifecycle()
+			if err == nil {
+				t.Errorf("Expected error, got nil")
+			}
+			if result != nil {
+				t.Errorf("Expected nil result on error")
+			}
+		})
 	})
 }
 
