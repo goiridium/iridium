@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/url"
 
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/field"
@@ -17,7 +18,7 @@ import (
 // For example, your form's Action hook will never run if validation failed or any prior hooks returned errors.
 // Not all hooks run on each request. A `save` or `action` request will run them all, but a `Live` request skips all action hooks
 // instead just running the Fill & Validation hooks.
-type FormLifecycleHooks[T any] struct {
+type FormLifecycleHooks[T core.Model] struct {
 	// Data Hooks //
 	// DataSource is an optional callback that will provide an inital source of values for the form parsing.
 	// For example, when on an edit page, we need to provide some values to populate the values of our form by reading a model via a driver.
@@ -46,7 +47,7 @@ type FormLifecycleHooks[T any] struct {
 	AfterAction func(model *T, ctx *context.FormSubmitContext[T]) error
 }
 
-func NewFormLifecycleHooks[T any](driver driver.IDriver[T]) FormLifecycleHooks[T] {
+func NewFormLifecycleHooks[T core.Model](driver driver.IDriver[T]) FormLifecycleHooks[T] {
 	return FormLifecycleHooks[T]{
 		DataSource: func(ctx *context.FormSubmitContext[T]) (url.Values, error) {
 			if ctx.Model == nil {
@@ -76,7 +77,7 @@ func NewFormLifecycleHooks[T any](driver driver.IDriver[T]) FormLifecycleHooks[T
 }
 
 // FormLifecycleManager orchestrates the entire form lifecycle
-type FormLifecycleManager[T any] struct {
+type FormLifecycleManager[T core.Model] struct {
 	Form              *FormRoot[T]
 	FlatForm          map[string]*FormNode[T]
 	FormHooks         FormLifecycleHooks[T]
@@ -85,7 +86,7 @@ type FormLifecycleManager[T any] struct {
 	FormCtx           *context.FormSubmitContext[T]
 }
 
-func NewFormLifecycleManager[T any](
+func NewFormLifecycleManager[T core.Model](
 	definition *FormDefinition[T],
 	data url.Values,
 	formSubmitContext *context.FormSubmitContext[T],

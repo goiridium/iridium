@@ -7,11 +7,12 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/table/column"
 	"github.com/iridiumgo/iridium/core/table/filter"
 )
 
-type TableInstance[T any] struct {
+type TableInstance[T core.Model] struct {
 	Columns                 []column.IColumnConcrete[T]
 	BulkActions             []*action.BulkActionConcrete[T]
 	Filters                 []filter.ITableFilter[T]

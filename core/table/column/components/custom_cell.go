@@ -5,11 +5,12 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
-type CustomColumnCellResolvable[T any] struct {
+type CustomColumnCellResolvable[T core.Model] struct {
 	TemplComponent util.Resolvable[*context.TableCellContext[T], templ.Component]
 }
 

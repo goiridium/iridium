@@ -5,11 +5,12 @@ import (
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"gorm.io/gorm"
 )
 
-type TextFilterConcrete[T any] struct {
+type TextFilterConcrete[T core.Model] struct {
 	UniversalFilter[T]
 	LabelStr         string
 	TextStr          string
@@ -25,7 +26,7 @@ type TextFilterConcrete[T any] struct {
 	AttributesMap    templ.Attributes
 }
 
-func NewTextFilterConcrete[T any](name string) *TextFilterConcrete[T] {
+func NewTextFilterConcrete[T core.Model](name string) *TextFilterConcrete[T] {
 	return &TextFilterConcrete[T]{
 		UniversalFilter: *NewUniversalFilter[T](name),
 		TypeStr:         "text",

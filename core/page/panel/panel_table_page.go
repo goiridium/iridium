@@ -8,6 +8,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/enum"
@@ -23,12 +24,12 @@ import (
 
 type panelTablePageContext = *context.PanelPageContext
 
-type PanelTablePage[T any] struct {
+type PanelTablePage[T core.Model] struct {
 	*PanelPageResolvable[panelTablePageContext]
 	*TablePage[T]
 }
 
-func NewPanelTablePage[T any](name string, slug string, t *table2.TableDefinition[T]) *PanelTablePage[T] {
+func NewPanelTablePage[T core.Model](name string, slug string, t *table2.TableDefinition[T]) *PanelTablePage[T] {
 	ptp := &PanelTablePage[T]{
 		TablePage:           NewTablePage[T](name, slug, t),
 		PanelPageResolvable: NewPanelPage[panelTablePageContext](name, slug, t.Actionable),

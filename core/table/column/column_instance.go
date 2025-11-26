@@ -1,6 +1,8 @@
 package column
 
-type ColumnInstance[T any] struct {
+import "github.com/iridiumgo/iridium/core"
+
+type ColumnInstance[T core.Model] struct {
 	ColumConcrete[T]
 	ColumnCellConcrete[T]
 	ValueStr string

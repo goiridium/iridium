@@ -3,11 +3,12 @@ package components
 import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field/attributes"
 )
 
-func RegisterTextArea[T any]() {
+func RegisterTextArea[T core.Model]() {
 	bootstrap.RegisterContextResolver[*TextAreaResolvable[T], *TextAreaConcrete, *iridiumContext.FieldContext[T]](
 		resolvers.TextAreaResolver,
 		func(ctx *iridiumContext.FieldContext[T], i *TextAreaResolvable[T]) (*TextAreaConcrete, error) {

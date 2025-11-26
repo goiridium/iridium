@@ -3,11 +3,12 @@ package components
 import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
-type ImageColumnCellResolvable[T any] struct {
+type ImageColumnCellResolvable[T core.Model] struct {
 	PathStr     util.Resolvable[*context.TableCellContext[T], string]
 	AltPathStr  util.Resolvable[*context.TableCellContext[T], string]
 	RoundedBool util.Resolvable[*context.TableCellContext[T], bool]

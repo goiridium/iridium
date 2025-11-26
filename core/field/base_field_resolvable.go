@@ -4,12 +4,13 @@ import (
 	"github.com/a-h/templ"
 	util2 "github.com/iridiumgo/iridium/core/field/util"
 
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
-type BaseFieldResolvable[T any] struct {
+type BaseFieldResolvable[T core.Model] struct {
 	IDStr                       string
 	Name                        string
 	FormPathNameStr             string
@@ -27,7 +28,7 @@ type BaseFieldResolvable[T any] struct {
 	AfterStateUpdatedFn         func(state []string, ctx *context.FieldContext[T]) ([]string, error)
 }
 
-func NewBaseFieldResolvable[T any](name string) *BaseFieldResolvable[T] {
+func NewBaseFieldResolvable[T core.Model](name string) *BaseFieldResolvable[T] {
 	return &BaseFieldResolvable[T]{
 		IDStr:                       util2.SanitizeNameToId(name),
 		Name:                        name,

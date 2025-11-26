@@ -11,6 +11,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/enum"
@@ -18,12 +19,12 @@ import (
 	"github.com/iridiumgo/iridium/core/util"
 )
 
-type GormDriver[T any] struct {
+type GormDriver[T core.Model] struct {
 	db   *gorm.DB
 	name string
 }
 
-func NewGormDriver[T any](db *gorm.DB) *GormDriver[T] {
+func NewGormDriver[T core.Model](db *gorm.DB) *GormDriver[T] {
 	return &GormDriver[T]{
 		db:   db,
 		name: "gorm",
@@ -369,7 +370,7 @@ func (d *GormDriver[T]) getRawColumns(columns []driver.IDriverColumn[T]) ([]stri
 	return rawColumns, idColumnExists
 }
 
-type QueryResult[T any] struct {
+type QueryResult[T core.Model] struct {
 	Models []T
 	Count  int64
 }

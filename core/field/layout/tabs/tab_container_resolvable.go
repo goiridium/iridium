@@ -3,19 +3,20 @@ package tabs
 import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field"
 	util2 "github.com/iridiumgo/iridium/core/field/util"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
-type TabContainerResolvable[T any] struct {
+type TabContainerResolvable[T core.Model] struct {
 	*field.BaseFormFieldLayoutResolvable[T]
 	DefaultTabStr util.Resolvable[*context.FieldContext[T], string]
 	AsideBool     util.Resolvable[*context.FieldContext[T], bool]
 }
 
-func NewTabContainerResolvable[T any](name string) *TabContainerResolvable[T] {
+func NewTabContainerResolvable[T core.Model](name string) *TabContainerResolvable[T] {
 	return &TabContainerResolvable[T]{
 		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),
 	}

@@ -5,11 +5,12 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/table/action"
 	"github.com/iridiumgo/iridium/core/table/column"
 )
 
-type TableRowInstance[T any] struct {
+type TableRowInstance[T core.Model] struct {
 	ID                      string
 	Model                   T
 	Columns                 []column.IColumnInstance[T]

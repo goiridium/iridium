@@ -5,11 +5,12 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
-type IconColumnCellResolvable[T any] struct {
+type IconColumnCellResolvable[T core.Model] struct {
 	IconObj util.Resolvable[*context.TableCellContext[T], *icon.Icon]
 }
 

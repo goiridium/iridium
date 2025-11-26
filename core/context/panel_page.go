@@ -1,6 +1,7 @@
 package context
 
 import "net/http"
+import "github.com/iridiumgo/iridium/core"
 
 type PanelPageContext struct {
 	Context
@@ -12,7 +13,7 @@ func NewPanelPageContext(request *http.Request, writer http.ResponseWriter) *Pan
 	}
 }
 
-type PanelPageRecordContext[T any] struct {
+type PanelPageRecordContext[T core.Model] struct {
 	*PanelPageContext
 	Model *T
 }
@@ -24,7 +25,7 @@ func (p *PanelPageRecordContext[T]) GetModel() (model *T, ok bool) {
 	return
 }
 
-func NewPanelPageRecordContext[T any](request *http.Request, writer http.ResponseWriter, model *T) *PanelPageRecordContext[T] {
+func NewPanelPageRecordContext[T core.Model](request *http.Request, writer http.ResponseWriter, model *T) *PanelPageRecordContext[T] {
 	return &PanelPageRecordContext[T]{
 		PanelPageContext: NewPanelPageContext(request, writer),
 		Model:            model,

@@ -5,10 +5,11 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 )
 
-func RegisterWidgetResolvers[T any]() {
+func RegisterWidgetResolvers[T core.Model]() {
 	bootstrap.RegisterContextFactory[*WidgetResolvable[*context.WidgetContext], *context.WidgetContext](
 		resolvers.WidgetResolver,
 		func(w http.ResponseWriter, r *http.Request, v *WidgetResolvable[*context.WidgetContext]) (*context.WidgetContext, error) {

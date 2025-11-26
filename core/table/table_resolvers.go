@@ -5,6 +5,7 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
@@ -14,7 +15,7 @@ import (
 	"github.com/iridiumgo/iridium/network/request"
 )
 
-func RegisterTableResolvers[T any]() {
+func RegisterTableResolvers[T core.Model]() {
 	bootstrap.RegisterContextResolver[*TableResolvable[T], *TableConcrete[T], *context.ColumnContext](
 		resolvers.TableResolver, func(ctx *context.ColumnContext, rt *TableResolvable[T]) (*TableConcrete[T], error) {
 			return &TableConcrete[T]{

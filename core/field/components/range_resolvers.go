@@ -3,11 +3,12 @@ package components
 import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field/attributes"
 )
 
-func RegisterRangeResolvers[T any]() {
+func RegisterRangeResolvers[T core.Model]() {
 	bootstrap.RegisterContextResolver[*RangeResolvable[T], *RangeConcrete, *iridiumContext.FieldContext[T]](
 		resolvers.RangeResolver,
 		func(ctx *iridiumContext.FieldContext[T], i *RangeResolvable[T]) (*RangeConcrete, error) {

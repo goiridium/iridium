@@ -1,6 +1,7 @@
 package table
 
 import (
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
@@ -15,7 +16,7 @@ import (
 
 // TODO - change driver.IDriverFilter[T] to a concrete implementation similar to columns
 
-type ITable[T any] interface {
+type ITable[T core.Model] interface {
 	GetSlug() string
 	GetColumns() *collections.OrderedMap[string, column.IColumnConcrete[T]]
 	GetColumnList() []column.IColumnConcrete[T]
@@ -32,7 +33,7 @@ type ITable[T any] interface {
 	HasOneSearchableField() bool
 }
 
-type TableConcrete[T any] struct {
+type TableConcrete[T core.Model] struct {
 	Slug                    string
 	ColumnsMap              *collections.OrderedMap[string, column.IColumnConcrete[T]]
 	BulkActionsArr          []*action.BulkActionConcrete[T]
@@ -59,7 +60,7 @@ type PaginationOptions struct {
 	Page    int
 }
 
-func NewConcreteTable[T any](schema ...column.IColumnConcrete[T]) *TableConcrete[T] {
+func NewConcreteTable[T core.Model](schema ...column.IColumnConcrete[T]) *TableConcrete[T] {
 	bt := &TableConcrete[T]{
 		ColumnsMap:              collections.NewOrderedMap[string, column.IColumnConcrete[T]](),
 		BulkActionsArr:          make([]*action.BulkActionConcrete[T], 0),

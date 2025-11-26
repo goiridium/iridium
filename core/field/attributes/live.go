@@ -1,6 +1,7 @@
 package attributes
 
 import (
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/attributes"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
@@ -9,7 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/core/util"
 )
 
-func GenerateLiveFieldAttributes[T any](field *field.BaseFormFieldResolvable[T], ctx *context.FieldContext[T]) map[string]any {
+func GenerateLiveFieldAttributes[T core.Model](field *field.BaseFormFieldResolvable[T], ctx *context.FieldContext[T]) map[string]any {
 	var att = map[string]any{}
 	if field.LiveBool.Get(ctx) == true {
 		panel := ctx.Request.Context().Value(ctxkeys.PanelPath)
@@ -35,7 +36,7 @@ func GenerateLiveFieldAttributes[T any](field *field.BaseFormFieldResolvable[T],
 	return att
 }
 
-func GenerateLiveToggleFieldAttributes[T any](field *field.BaseFormFieldResolvable[T], ctx *context.FieldContext[T]) map[string]any {
+func GenerateLiveToggleFieldAttributes[T core.Model](field *field.BaseFormFieldResolvable[T], ctx *context.FieldContext[T]) map[string]any {
 	var att = map[string]any{}
 	if field.LiveBool.Get(ctx) == true {
 		panel := ctx.Request.Context().Value(ctxkeys.PanelPath)

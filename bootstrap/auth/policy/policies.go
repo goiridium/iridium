@@ -7,6 +7,7 @@ import (
 	"unicode"
 
 	"github.com/iridiumgo/iridium/bootstrap/auth"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 )
 
@@ -50,7 +51,7 @@ func RegisterPolicies(policies map[interface{}]Policy) {
 }
 
 // RegisterTypedPolicy is a type-safe way to register policies
-func RegisterTypedPolicy[T any](policy Policy) {
+func RegisterTypedPolicy[T core.Model](policy Policy) {
 	var model T
 	RegisterPolicy(model, policy)
 }

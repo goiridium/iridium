@@ -3,10 +3,11 @@ package components
 import (
 	"github.com/a-h/templ"
 
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/table/column"
 )
 
-type CustomColumnInstance[T any] struct {
+type CustomColumnInstance[T core.Model] struct {
 	column.ColumnInstance[T]
 	CustomColumnCellConcrete
 }

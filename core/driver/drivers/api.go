@@ -7,19 +7,20 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/table/column"
 )
 
-type ApiDriver[T any] struct {
+type ApiDriver[T core.Model] struct {
 	baseURL    string
 	httpClient *http.Client
 	name       string
 }
 
-func NewApiDriver[T any](baseURL string) *ApiDriver[T] {
+func NewApiDriver[T core.Model](baseURL string) *ApiDriver[T] {
 	return &ApiDriver[T]{
 		baseURL:    baseURL,
 		httpClient: &http.Client{Timeout: 30 * time.Second},

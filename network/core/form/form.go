@@ -6,6 +6,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/form"
@@ -13,7 +14,7 @@ import (
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
-func RunRoute[T any](cf *form.FormResolvable[T], view ...string) http.HandlerFunc {
+func RunRoute[T core.Model](cf *form.FormResolvable[T], view ...string) http.HandlerFunc {
 	var viewName = views.FormViewBase
 	if len(view) > 0 {
 		viewName = view[0]
@@ -35,7 +36,7 @@ func RunRoute[T any](cf *form.FormResolvable[T], view ...string) http.HandlerFun
 	}
 }
 
-func RunLiveCallback[T any](cf *form.FormResolvable[T], view ...string) http.HandlerFunc {
+func RunLiveCallback[T core.Model](cf *form.FormResolvable[T], view ...string) http.HandlerFunc {
 	var viewName = views.FormViewBase
 	if len(view) > 0 {
 		viewName = view[0]
@@ -57,7 +58,7 @@ func RunLiveCallback[T any](cf *form.FormResolvable[T], view ...string) http.Han
 	}
 }
 
-func RunActionCallback[T any](cf *form.FormResolvable[T], view ...string) http.HandlerFunc {
+func RunActionCallback[T core.Model](cf *form.FormResolvable[T], view ...string) http.HandlerFunc {
 	var viewName = views.FormViewBase
 	if len(view) > 0 {
 		viewName = view[0]
@@ -80,7 +81,7 @@ func RunActionCallback[T any](cf *form.FormResolvable[T], view ...string) http.H
 	}
 }
 
-func RegisterRoutes[T any](fp *form.FormResolvable[T], mux wrapper.IMux) {
+func RegisterRoutes[T core.Model](fp *form.FormResolvable[T], mux wrapper.IMux) {
 	if fp.OperationConst != enum.FormOperationView {
 		mux.Handle(fp.FormRoute, RunRoute(fp))
 		mux.Handle(fp.LiveRoute, RunLiveCallback(fp))
@@ -88,7 +89,7 @@ func RegisterRoutes[T any](fp *form.FormResolvable[T], mux wrapper.IMux) {
 	}
 }
 
-func RegisterRoutesWithView[T any](fp *form.FormResolvable[T], mux wrapper.IMux, viewName string) {
+func RegisterRoutesWithView[T core.Model](fp *form.FormResolvable[T], mux wrapper.IMux, viewName string) {
 	if fp.OperationConst != enum.FormOperationView {
 		mux.Handle(fp.FormRoute, RunRoute(fp, viewName))
 		mux.Handle(fp.LiveRoute, RunLiveCallback(fp, viewName))

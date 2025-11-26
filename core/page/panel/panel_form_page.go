@@ -9,6 +9,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/enum"
@@ -25,12 +26,12 @@ import (
 
 type panelFormPageContext = *context.PanelPageContext
 
-type PanelFormPage[T any] struct {
+type PanelFormPage[T core.Model] struct {
 	*FormPage[T]
 	*PanelPageResolvable[panelFormPageContext]
 }
 
-func NewPanelFormPage[T any](name string, slug string, f *form.FormDefinition[T]) *PanelFormPage[T] {
+func NewPanelFormPage[T core.Model](name string, slug string, f *form.FormDefinition[T]) *PanelFormPage[T] {
 
 	return &PanelFormPage[T]{
 		FormPage:            NewFormPage[T](name, slug, f),

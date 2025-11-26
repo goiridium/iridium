@@ -10,11 +10,11 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import "github.com/iridiumgo/iridium/core/table/column/components"
 
-type TextColumn[T any] struct {
+type TextColumn[T core.Model] struct {
 	components.TextColumnInstance[T]
 }
 
-func NewConcreteTextColumn[T any](u components.TextColumnInstance[T]) *TextColumn[T] {
+func NewConcreteTextColumn[T core.Model](u components.TextColumnInstance[T]) *TextColumn[T] {
 	return &TextColumn[T]{
 		TextColumnInstance: u,
 	}

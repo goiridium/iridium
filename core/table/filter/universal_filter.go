@@ -4,10 +4,11 @@ import (
 	"github.com/iridiumgo/iridium/core/driver"
 	"gorm.io/gorm"
 
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 )
 
-type UniversalFilter[T any] struct {
+type UniversalFilter[T core.Model] struct {
 	Key            string
 	GormQueryFn    func(query *gorm.DB, ctx context.FilterQueryContext)
 	ArrayQueryFn   func(data []T, ctx context.FilterQueryContext) []T
@@ -18,7 +19,7 @@ type UniversalFilter[T any] struct {
 	DriverType     string // "gorm", "array", "api", "all"
 }
 
-func NewUniversalFilter[T any](name string) *UniversalFilter[T] {
+func NewUniversalFilter[T core.Model](name string) *UniversalFilter[T] {
 	return &UniversalFilter[T]{
 		Key:           name,
 		DriverType:    "all",

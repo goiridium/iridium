@@ -5,11 +5,12 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
 	coreTable "github.com/iridiumgo/iridium/core/table"
 )
 
-func RegisterTableWidgetResolvers[T any]() {
+func RegisterTableWidgetResolvers[T core.Model]() {
 	// TODO register the table widget. This is also going to require changes to the table itself to be able
 	// to handle multiple tables on the same page. I believe the aplinejs code uses urls params and hence
 	// does not support multiple tables on the same page.

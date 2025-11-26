@@ -5,6 +5,7 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field"
@@ -12,7 +13,7 @@ import (
 	"github.com/iridiumgo/iridium/core/util"
 )
 
-type RadioResolvable[T any] struct {
+type RadioResolvable[T core.Model] struct {
 	*field.BaseFormFieldResolvable[T]
 	OptionsArr       util.Resolvable[*context.FieldContext[T], collections.IOrderedMap[string, string]]
 	OptionAttributes util.Resolvable[*context.FieldContext[T], map[string]templ.Attributes]
@@ -20,7 +21,7 @@ type RadioResolvable[T any] struct {
 	GroupedBool      util.Resolvable[*context.FieldContext[T], bool]
 }
 
-func NewRadioResolvable[T any](name string) *RadioResolvable[T] {
+func NewRadioResolvable[T core.Model](name string) *RadioResolvable[T] {
 	return &RadioResolvable[T]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
 		OptionsArr:              util.Resolvable[*context.FieldContext[T], collections.IOrderedMap[string, string]]{StaticValue: collections.NewOrderedMap[string, string]()},

@@ -3,12 +3,13 @@ package field
 import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field/util"
 	util2 "github.com/iridiumgo/iridium/core/util"
 )
 
-func RegisterBaseFormFieldLayoutResolvers[T any]() {
+func RegisterBaseFormFieldLayoutResolvers[T core.Model]() {
 	bootstrap.RegisterContextResolver[*BaseFormFieldLayoutResolvable[T], *BaseFormFieldLayoutConcrete, *iridiumContext.FieldContext[T]](
 		resolvers.BaseFormFieldLayoutResolver,
 		func(ctx *iridiumContext.FieldContext[T], brfl *BaseFormFieldLayoutResolvable[T]) (*BaseFormFieldLayoutConcrete, error) {

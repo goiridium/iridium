@@ -5,18 +5,19 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
-type BaseFormFieldLayoutResolvable[T any] struct {
+type BaseFormFieldLayoutResolvable[T core.Model] struct {
 	*BaseFormFieldResolvable[T]
 	SchemaArr        []IFormFieldResolvable[T]
 	SchemaMap        map[string]IFormFieldResolvable[T]
 	SchemaColumnsArr util.Resolvable[*context.FieldContext[T], map[string]int]
 }
 
-func NewBaseFormFieldLayoutResolvable[T any](name string) *BaseFormFieldLayoutResolvable[T] {
+func NewBaseFormFieldLayoutResolvable[T core.Model](name string) *BaseFormFieldLayoutResolvable[T] {
 	return &BaseFormFieldLayoutResolvable[T]{
 		BaseFormFieldResolvable: NewBaseFormFieldResolvable[T](name),
 		SchemaArr:               make([]IFormFieldResolvable[T], 0),

@@ -4,12 +4,13 @@ import (
 	"errors"
 	"strings"
 
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field"
 )
 
-type FormNode[T any] struct {
+type FormNode[T core.Model] struct {
 	Id              string
 	Name            string
 	FullPath        string
@@ -18,7 +19,7 @@ type FormNode[T any] struct {
 	ResolvableField field.IFormFieldResolvable[T]
 }
 
-func NewRootNode[T any]() *FormNode[T] {
+func NewRootNode[T core.Model]() *FormNode[T] {
 	return &FormNode[T]{
 		Name:            "root",
 		ParentNode:      nil,

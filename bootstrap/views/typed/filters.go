@@ -4,12 +4,13 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/table/filter"
 	"github.com/iridiumgo/iridium/view/core/field/components"
 	filterView "github.com/iridiumgo/iridium/view/core/table/filters"
 )
 
-func FilterViews[T any]() {
+func FilterViews[T core.Model]() {
 	bootstrap.RegisterNamedView[*filter.SwitchFilterConcrete[T]](
 		views.TableSwitchFilter, func(u *filter.SwitchFilterConcrete[T]) (templ.Component, error) {
 			return components.NewSwitch(u).Component(), nil

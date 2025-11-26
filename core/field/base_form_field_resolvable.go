@@ -6,13 +6,14 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
-type BaseFormFieldResolvable[T any] struct {
+type BaseFormFieldResolvable[T core.Model] struct {
 	*BaseFieldResolvable[T]
 	*traits.Actionable
 	actions.ActionRouting[*context.FieldContext[T]]
@@ -21,7 +22,7 @@ type BaseFormFieldResolvable[T any] struct {
 	DebounceStr util.Resolvable[*context.FieldContext[T], string]
 }
 
-func NewBaseFormFieldResolvable[T any](name string) *BaseFormFieldResolvable[T] {
+func NewBaseFormFieldResolvable[T core.Model](name string) *BaseFormFieldResolvable[T] {
 	return &BaseFormFieldResolvable[T]{
 		BaseFieldResolvable: NewBaseFieldResolvable[T](name),
 		FormRouteFn: func(r *http.Request) (string, error) {

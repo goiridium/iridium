@@ -6,12 +6,13 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
-type TabResolvable[T any] struct {
+type TabResolvable[T core.Model] struct {
 	*field.BaseFormFieldLayoutResolvable[T]
 	PrefixIconObj  util.Resolvable[*context.FieldContext[T], *icon.Icon]
 	PostfixIconObj util.Resolvable[*context.FieldContext[T], *icon.Icon]
@@ -20,7 +21,7 @@ type TabResolvable[T any] struct {
 	DisabledBool   util.Resolvable[*context.FieldContext[T], bool]
 }
 
-func NewTabResolvable[T any](name string) *TabResolvable[T] {
+func NewTabResolvable[T core.Model](name string) *TabResolvable[T] {
 	return &TabResolvable[T]{
 		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),
 	}

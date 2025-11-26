@@ -5,6 +5,7 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/attributes"
 	"github.com/iridiumgo/iridium/core/context"
@@ -12,7 +13,7 @@ import (
 	"github.com/iridiumgo/iridium/core/logger"
 )
 
-func RegisterRowActions[T any]() {
+func RegisterRowActions[T core.Model]() {
 	// Register Base Row Action Context for context
 	actions.RegisterActionResolver[*context.TableRowActionContext[T]]()
 

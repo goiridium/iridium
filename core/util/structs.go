@@ -2,6 +2,7 @@ package util
 
 import (
 	"fmt"
+	"github.com/iridiumgo/iridium/core"
 	"net/url"
 	"reflect"
 	"strconv"
@@ -10,7 +11,7 @@ import (
 )
 
 // Convert struct to url.Values (replaces StructToMap)
-func StructToURLValues[T any](s T) (url.Values, error) {
+func StructToURLValues[T core.Model](s T) (url.Values, error) {
 	values := make(url.Values)
 
 	v := reflect.ValueOf(s)

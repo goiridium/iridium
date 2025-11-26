@@ -1,5 +1,7 @@
 package action
 
-func RegisterRowContextMenuResolvers[T any]() {
+import "github.com/iridiumgo/iridium/core"
+
+func RegisterRowContextMenuResolvers[T core.Model]() {
 
 }

@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/table"
@@ -11,12 +12,12 @@ import (
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
-type TablePage[T any] struct {
+type TablePage[T core.Model] struct {
 	page.BasePage
 	*table.TableResolvable[T]
 }
 
-func NewTablePage[T any](name string, slug string, t *table.TableDefinition[T]) *TablePage[T] {
+func NewTablePage[T core.Model](name string, slug string, t *table.TableDefinition[T]) *TablePage[T] {
 	resolvableTable := table.NewResolvableTable[T](slug, t)
 	tp := &TablePage[T]{
 		BasePage:        page.NewBasePage(name, slug),

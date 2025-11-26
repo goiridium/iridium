@@ -3,10 +3,11 @@ package components
 import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 )
 
-func RegisterCustomColumnResolvers[T any]() {
+func RegisterCustomColumnResolvers[T core.Model]() {
 	// Resolvable -> Concrete
 	bootstrap.RegisterContextResolver[*CustomColumnResolvable[T], *CustomColumnConcrete[T], *context.ColumnContext](
 		resolvers.CustomColumnResolver,

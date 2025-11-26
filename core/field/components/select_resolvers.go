@@ -6,6 +6,7 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/attributes"
 	"github.com/iridiumgo/iridium/core/collections"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
@@ -14,7 +15,7 @@ import (
 	"github.com/iridiumgo/iridium/core/util"
 )
 
-func RegisterSelectResolvers[T any]() {
+func RegisterSelectResolvers[T core.Model]() {
 	bootstrap.RegisterContextResolver[*SelectResolvable[T], *SelectConcrete, *iridiumContext.FieldContext[T]](
 		resolvers.SelectResolver,
 		func(ctx *iridiumContext.FieldContext[T], i *SelectResolvable[T]) (*SelectConcrete, error) {
@@ -97,7 +98,7 @@ func RegisterSelectResolvers[T any]() {
 	)
 }
 
-func generateSectionAttributes[T any](bf *SelectResolvable[T], context *iridiumContext.FieldContext[T]) map[string]any {
+func generateSectionAttributes[T core.Model](bf *SelectResolvable[T], context *iridiumContext.FieldContext[T]) map[string]any {
 	var att = map[string]any{}
 	if bf.LiveBool.Get(context) == true {
 		panel := context.Request.Context().Value(ctxkeys.PanelPath)
@@ -122,7 +123,7 @@ func generateSectionAttributes[T any](bf *SelectResolvable[T], context *iridiumC
 	return att
 }
 
-func getAlpineOptions[T any](currentKeys []string,
+func getAlpineOptions[T core.Model](currentKeys []string,
 	options collections.IOrderedMap[string, string],
 	i *SelectResolvable[T],
 	ctx *iridiumContext.FieldContext[T],

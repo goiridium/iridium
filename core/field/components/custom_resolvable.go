@@ -5,17 +5,18 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
-type CustomResolvable[T any] struct {
+type CustomResolvable[T core.Model] struct {
 	*field.BaseFormFieldResolvable[T]
 	TemplComponent util.Resolvable[*context.FieldContext[T], templ.Component]
 }
 
-func NewCustomResolvable[T any](name string) *CustomResolvable[T] {
+func NewCustomResolvable[T core.Model](name string) *CustomResolvable[T] {
 	return &CustomResolvable[T]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
 	}

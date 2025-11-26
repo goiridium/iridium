@@ -6,6 +6,7 @@ import (
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/attributes/shortcuts"
 	"github.com/iridiumgo/iridium/core/blocks"
@@ -28,7 +29,7 @@ func NewActionResolvable[Context context.CustomContext](name string) *ActionReso
 	return NewActionResolvableDisparate[Context, Context](name)
 }
 
-func NewRecordActionResolvable[T any](name string) *ActionResolvable[*context.PanelPageRecordContext[T], *context.PanelPageRecordContext[T]] {
+func NewRecordActionResolvable[T core.Model](name string) *ActionResolvable[*context.PanelPageRecordContext[T], *context.PanelPageRecordContext[T]] {
 	RegisterActionResolver[*context.PanelPageRecordContext[T]]()
 	return NewActionResolvableDisparate[*context.PanelPageRecordContext[T], *context.PanelPageRecordContext[T]](name).
 		SetSlugResolver(routes.IdSlugResolver)

@@ -3,6 +3,7 @@ package form
 import (
 	"net/url"
 
+	"github.com/iridiumgo/iridium/core"
 	traits2 "github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
@@ -14,7 +15,7 @@ import (
 	routes2 "github.com/iridiumgo/iridium/network/routes"
 )
 
-type FormDefinition[T any] struct {
+type FormDefinition[T core.Model] struct {
 	*traits2.Actionable
 	FieldsArr      []field.IFormFieldResolvable[T]
 	FieldsMap      map[string]field.IFormFieldResolvable[T]
@@ -23,7 +24,7 @@ type FormDefinition[T any] struct {
 	ModelDriver    driver.IDriver[T]
 }
 
-func NewForm[T any](name string) *FormDefinition[T] {
+func NewForm[T core.Model](name string) *FormDefinition[T] {
 	d := drivers.NewGormDriver[T](database.DB)
 	return &FormDefinition[T]{
 		FieldsArr:    make([]field.IFormFieldResolvable[T], 0),

@@ -5,11 +5,12 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/table"
 	"github.com/iridiumgo/iridium/core/widget"
 )
 
-type TableWidgetInstance[T any] struct {
+type TableWidgetInstance[T core.Model] struct {
 	ConcreteWidget widget.WidgetConcrete
 	Table          table.TableInstance[T]
 }

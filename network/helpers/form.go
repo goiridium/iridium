@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/iridiumgo/iridium/config"
+	"github.com/iridiumgo/iridium/core"
 )
 
 type FormData struct {
@@ -42,7 +43,7 @@ func GetFormData(r *http.Request) (*FormData, error) {
 	}, nil
 }
 
-func GetFormStruct[T any](r *http.Request) (T, error) {
+func GetFormStruct[T core.Model](r *http.Request) (T, error) {
 	form, err := GetFormData(r)
 	if err != nil {
 		var zero T
@@ -52,7 +53,7 @@ func GetFormStruct[T any](r *http.Request) (T, error) {
 }
 
 // Convert form data to struct using reflection + struct tags
-func BindFormToStruct[T any](formData *FormData) (T, error) {
+func BindFormToStruct[T core.Model](formData *FormData) (T, error) {
 	var result T
 
 	// Create a nested map from dot notation

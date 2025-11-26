@@ -5,12 +5,13 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/table/column/components/config"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
-type BadgeColumnCellResolvable[T any] struct {
+type BadgeColumnCellResolvable[T core.Model] struct {
 	PrefixIconObj  util.Resolvable[*context.TableCellContext[T], *icon.Icon]
 	PostfixIconObj util.Resolvable[*context.TableCellContext[T], *icon.Icon]
 	VariantStr     util.Resolvable[*context.TableCellContext[T], config.BadgeVariant]

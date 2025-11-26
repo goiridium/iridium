@@ -8,13 +8,14 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/table"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
-func HandleTableRows[T any](t *table.TableResolvable[T]) http.HandlerFunc {
+func HandleTableRows[T core.Model](t *table.TableResolvable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
@@ -29,7 +30,7 @@ func HandleTableRows[T any](t *table.TableResolvable[T]) http.HandlerFunc {
 	}
 }
 
-func HandleTableData[T any](t *table.TableResolvable[T]) http.HandlerFunc {
+func HandleTableData[T core.Model](t *table.TableResolvable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*table.TableResolvable[T], *table.TableInstance[T], *context.ColumnContext](
@@ -48,7 +49,7 @@ func HandleTableData[T any](t *table.TableResolvable[T]) http.HandlerFunc {
 	}
 }
 
-func HandleTable[T any](t *table.TableResolvable[T]) http.HandlerFunc {
+func HandleTable[T core.Model](t *table.TableResolvable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
@@ -63,7 +64,7 @@ func HandleTable[T any](t *table.TableResolvable[T]) http.HandlerFunc {
 	}
 }
 
-func RegisterRoutes[T any](t *table.TableResolvable[T], mux wrapper.IMux) {
+func RegisterRoutes[T core.Model](t *table.TableResolvable[T], mux wrapper.IMux) {
 	mux.Handle(t.TableSlug, HandleTable(t))
 	mux.Handle(t.DataSlug, HandleTableData(t))
 	mux.Handle(t.RowSlug, HandleTableRows(t))

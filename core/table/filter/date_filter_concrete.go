@@ -4,12 +4,13 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field/components/config"
 	"gorm.io/gorm"
 )
 
-type DateFilterConcrete[T any] struct {
+type DateFilterConcrete[T core.Model] struct {
 	UniversalFilter[T]
 	LabelStr        string
 	PlaceholderStr  string
@@ -18,7 +19,7 @@ type DateFilterConcrete[T any] struct {
 	CustomConfigMap map[string]any
 }
 
-func NewDateFilterConcrete[T any](name string) *DateFilterConcrete[T] {
+func NewDateFilterConcrete[T core.Model](name string) *DateFilterConcrete[T] {
 	return &DateFilterConcrete[T]{
 		UniversalFilter: *NewUniversalFilter[T](name),
 	}

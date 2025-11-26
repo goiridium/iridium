@@ -10,10 +10,11 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 )
 
-type ColumConcrete[T any] struct {
+type ColumConcrete[T core.Model] struct {
 	ColumnCellResolvable[T]
 	Key            string
 	LabelStr       string
@@ -31,7 +32,7 @@ type ColumConcrete[T any] struct {
 	ApiSearchQueryFn   func(params map[string]string, ctx *context.ColumnSearchQueryContext)
 }
 
-func NewColumn[T any](key string) *ColumConcrete[T] {
+func NewColumn[T core.Model](key string) *ColumConcrete[T] {
 	col := &ColumConcrete[T]{
 		Key:            key,
 		LabelStr:       key,

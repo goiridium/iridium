@@ -6,17 +6,18 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/table/column"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
-type TextColumnResolvable[T any] struct {
+type TextColumnResolvable[T core.Model] struct {
 	column.ColumnResolvable[T]
 	TextColumnCellResolvable[T]
 }
 
-func NewTextColumnResolvable[T any](name string) *TextColumnResolvable[T] {
+func NewTextColumnResolvable[T core.Model](name string) *TextColumnResolvable[T] {
 	return &TextColumnResolvable[T]{
 		ColumnResolvable: *column.NewResolvableColumn[T](name),
 	}

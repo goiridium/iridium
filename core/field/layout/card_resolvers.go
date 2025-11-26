@@ -3,11 +3,12 @@ package layout
 import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field"
 )
 
-func RegisterCardResolvers[T any]() {
+func RegisterCardResolvers[T core.Model]() {
 	bootstrap.RegisterContextResolver[*CardResolvable[T], *CardConcrete, *iridiumContext.FieldContext[T]](
 		resolvers.CardResolver,
 		func(ctx *iridiumContext.FieldContext[T], v *CardResolvable[T]) (*CardConcrete, error) {

@@ -3,21 +3,22 @@ package column
 import (
 	"github.com/a-h/templ"
 
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
 )
 
-type IColumnInstance[T any] interface {
+type IColumnInstance[T core.Model] interface {
 	IColumn[T]
 	Component() templ.Component
 }
 
-type IColumnConcrete[T any] interface {
+type IColumnConcrete[T core.Model] interface {
 	IColumn[T]
 	Resolve(ctx *context.TableCellContext[T]) IColumnInstance[T]
 }
 
-type IColumn[T any] interface {
+type IColumn[T core.Model] interface {
 	driver.IDriverColumn[T]
 
 	GetKey() string

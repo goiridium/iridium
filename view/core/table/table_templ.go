@@ -14,11 +14,11 @@ import "github.com/iridiumgo/iridium/core/table"
 import "fmt"
 import "strconv"
 
-type Table[T any] struct {
+type Table[T core.Model] struct {
 	*table.TableInstance[T]
 }
 
-func NewTable[T any](u *table.TableInstance[T]) *Table[T] {
+func NewTable[T core.Model](u *table.TableInstance[T]) *Table[T] {
 	return &Table[T]{
 		TableInstance: u,
 	}

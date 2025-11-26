@@ -5,6 +5,7 @@ import (
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/attributes/shortcuts"
 	"github.com/iridiumgo/iridium/core/blocks"
 	"github.com/iridiumgo/iridium/core/blocks/config"
@@ -14,13 +15,13 @@ import (
 	"github.com/iridiumgo/iridium/core/util"
 )
 
-type RowGroupedActionsResolvable[T any] struct {
+type RowGroupedActionsResolvable[T core.Model] struct {
 	Menu    menu.MenuResolvable[*context.TableRowActionContext[T]]
 	Trigger blocks.ButtonResolvable[*context.TableRowActionContext[T]]
 	Driver  driver.IDriver[T]
 }
 
-func NewRowGroupedActionsResolvable[T any]() *RowGroupedActionsResolvable[T] {
+func NewRowGroupedActionsResolvable[T core.Model]() *RowGroupedActionsResolvable[T] {
 	trigger := *blocks.NewButtonResolvable[*context.TableRowActionContext[T]]("Actions")
 	trigger.Icon(icons.EllipsisVertical).
 		Label("").

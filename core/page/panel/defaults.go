@@ -1,6 +1,7 @@
 package panel
 
 import (
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver/database"
 	"github.com/iridiumgo/iridium/core/form"
@@ -14,7 +15,7 @@ import (
 // I'll come back to this later. This isn't required, its more-so so we can
 // allow users to just call defaults.CreatePage() and have it completely wired for them
 
-func NewCreatePage[T any](f *form.FormDefinition[T]) *PanelFormPage[T] {
+func NewCreatePage[T core.Model](f *form.FormDefinition[T]) *PanelFormPage[T] {
 	return NewPanelFormPage[T]("Create", "/create", f).
 		ActionCallback(
 			func(model *T, ctx *context.FormSubmitContext[T]) error {

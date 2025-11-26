@@ -1,14 +1,15 @@
 package columns
 
 import "github.com/iridiumgo/iridium/core/table/column/components"
+import 	"github.com/iridiumgo/iridium/core"
 
 
-type BadgeColumn[T any] struct {
+type BadgeColumn[T core.Model] struct {
     components.BadgeColumnInstance[T]
 }
 
 
-func NewBadgeColumn[T any](u components.BadgeColumnInstance[T]) *BadgeColumn[T] {
+func NewBadgeColumn[T core.Model](u components.BadgeColumnInstance[T]) *BadgeColumn[T] {
     return &BadgeColumn[T]{
         BadgeColumnInstance: u,
     }

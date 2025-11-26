@@ -5,11 +5,12 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/table/column/components"
 	"github.com/iridiumgo/iridium/view/core/table/columns"
 )
 
-func ColumnViews[T any]() {
+func ColumnViews[T core.Model]() {
 	bootstrap.RegisterNamedView[*components.TextColumnInstance[T]](
 		views.TextColumn, func(u *components.TextColumnInstance[T]) (templ.Component, error) {
 			return columns.NewConcreteTextColumn(*u).Component(), nil

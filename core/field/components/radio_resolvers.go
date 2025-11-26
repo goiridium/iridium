@@ -3,11 +3,12 @@ package components
 import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field/attributes"
 )
 
-func RegisterRadio[T any]() {
+func RegisterRadio[T core.Model]() {
 	bootstrap.RegisterContextResolver[*RadioResolvable[T], *RadioConcrete, *iridiumContext.FieldContext[T]](
 		resolvers.RadioResolver,
 		func(ctx *iridiumContext.FieldContext[T], i *RadioResolvable[T]) (*RadioConcrete, error) {

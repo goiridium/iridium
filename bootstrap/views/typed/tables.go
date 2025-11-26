@@ -4,13 +4,14 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/table"
 	"github.com/iridiumgo/iridium/core/table/action"
 	"github.com/iridiumgo/iridium/view/blocks"
 	tableView "github.com/iridiumgo/iridium/view/core/table"
 )
 
-func TableViews[T any]() {
+func TableViews[T core.Model]() {
 	bootstrap.RegisterNamedView(
 		views.TableViewBase, func(v *table.TableInstance[T]) (templ.Component, error) {
 			return tableView.NewTable(v).Component(), nil

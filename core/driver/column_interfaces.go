@@ -3,10 +3,11 @@ package driver
 import (
 	"gorm.io/gorm"
 
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 )
 
-type IDriverColumn[T any] interface {
+type IDriverColumn[T core.Model] interface {
 	GetKey() string
 	IsSearchable() bool
 	IsSortable() bool

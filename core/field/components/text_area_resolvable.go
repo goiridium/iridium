@@ -3,13 +3,14 @@ package components
 import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
-type TextAreaResolvable[T any] struct {
+type TextAreaResolvable[T core.Model] struct {
 	*field.BaseFormFieldResolvable[T]
 	PlaceholderStr util.Resolvable[*context.FieldContext[T], string]
 	ResizeableBool util.Resolvable[*context.FieldContext[T], bool]
@@ -18,7 +19,7 @@ type TextAreaResolvable[T any] struct {
 	SpellCheckBool util.Resolvable[*context.FieldContext[T], bool]
 }
 
-func NewTextAreaResolvable[T any](name string) *TextAreaResolvable[T] {
+func NewTextAreaResolvable[T core.Model](name string) *TextAreaResolvable[T] {
 	return &TextAreaResolvable[T]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
 	}
