@@ -24,7 +24,7 @@ import (
 
 func GetAppointmentResource() AppointmentResource {
 	policy.RegisterPolicy(&models.Appointment{}, &AppointmentPolicy{})
-	gormDriver := drivers.NewGormDriver[*models.Appointment](database.DB)
+	gormDriver := drivers.NewGormDriver[models.Appointment](database.DB)
 	return Resource("Appointments").
 		Driver(gormDriver).
 		Icon(icons.Calendar).
@@ -37,10 +37,18 @@ func GetAppointmentResource() AppointmentResource {
 		)
 }
 
-func GetAppointmentTable() *table2.TableDefinition[*models.Appointment] {
+/*
+Try to figure out if we can keep the interface to get the GetId() method,
+but still have eveynthing stored as a model.Appointment, not *model.Appointment
+so that our methods can still return nil, instead of have to return a zero type (which i believe is null anyways but fucks up the error flow)
+
+
+*/
+
+func GetAppointmentTable() *table2.TableDefinition[models.Appointment] {
 	return Table("appointments").
-		Driver(drivers.NewGormDriver[*models.Appointment](database.DB)).
-		ClickUrlFn(func(ctx *context.TableRowContext[*models.Appointment]) string {
+		Driver(drivers.NewGormDriver[models.Appointment](database.DB)).
+		ClickUrlFn(func(ctx *context.TableRowContext[models.Appointment]) string {
 			return "/admin/appointments/" + fmt.Sprint(ctx.Model.ID) + "/view"
 		}).
 		Columns(
@@ -55,15 +63,15 @@ func GetAppointmentTable() *table2.TableDefinition[*models.Appointment] {
 				}).
 				Searchable(),
 			TextColumn("StartTime").
-				StateFn(func(value string, ctx *context.TableCellContext[*models.Appointment]) string {
+				StateFn(func(value string, ctx *context.TableCellContext[models.Appointment]) string {
 					return value[:10]
 				}),
 			TextColumn("EndTime").
-				StateFn(func(value string, ctx *context.TableCellContext[*models.Appointment]) string {
+				StateFn(func(value string, ctx *context.TableCellContext[models.Appointment]) string {
 					return value[:10]
 				}),
 			BadgeColumn("Status").
-				VariantFn(func(ctx *context.TableCellContext[*models.Appointment]) config.BadgeVariant {
+				VariantFn(func(ctx *context.TableCellContext[models.Appointment]) config.BadgeVariant {
 					logger.Warn(ctx.Value)
 					if ctx.Value == "scheduled" {
 						return config.BadgeDestructive
@@ -75,7 +83,7 @@ func GetAppointmentTable() *table2.TableDefinition[*models.Appointment] {
 				}),
 		).Filters(
 		TextFilter("title"),
-		filter.NewTabFilterConcrete[*models.Appointment]("status").
+		filter.NewTabFilterConcrete[models.Appointment]("status").
 			GormQuery(func(query *gorm.DB, ctx context.FilterQueryContext) {
 				query.Where("status = ?", ctx.Value)
 			}).Tabs(collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{
@@ -83,25 +91,25 @@ func GetAppointmentTable() *table2.TableDefinition[*models.Appointment] {
 			{"completed", "Completed"},
 			{"cancelled", "Cancelled"},
 		})).AboveTable(),
-		filter.NewDateFilterConcrete[*models.Appointment]("start_date").
+		filter.NewDateFilterConcrete[models.Appointment]("start_date").
 			Label("Start Date Above").
 			Placeholder("Select a date").
 			GormQuery(func(query *gorm.DB, ctx context.FilterQueryContext) {
 				query.Where("start_time >= ?", ctx.Value)
 			}),
 	).RowActions(
-		RowAction("hello").Callback(func(ctx *context.TableRowActionContext[*models.Appointment]) {
+		RowAction("hello").Callback(func(ctx *context.TableRowActionContext[models.Appointment]) {
 			logger.Warn("In row action!")
 		}),
 	).BulkActions(
-		action.NewBulkActionResolvable[*models.Appointment]("Hello").
+		action.NewBulkActionResolvable[models.Appointment]("Hello").
 			Label("hello"),
 	)
 }
 
-func GetAppointmentForm() *form.FormDefinition[*models.Appointment] {
+func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 	return Form("").
-		Driver(drivers.NewGormDriver[*models.Appointment](database.DB)).
+		Driver(drivers.NewGormDriver[models.Appointment](database.DB)).
 		Schema(
 			FormSelect("MultiStatus").
 				DefaultValue("1").
@@ -109,11 +117,11 @@ func GetAppointmentForm() *form.FormDefinition[*models.Appointment] {
 				Live().
 				Searchable().
 				Nullable().
-				//AfterStateUpdated(func(state []string, ctx *context.FieldContext[*models.Appointment]) ([]string, error) {
+				//AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
 				//	fmt.Print("%v", state)
 				//	return state, nil
 				//}).
-				//OptionLabelFromValue(func(ctx *context.FieldContext[*models.Appointment], value string) (string, error) {
+				//OptionLabelFromValue(func(ctx *context.FieldContext[models.Appointment], value string) (string, error) {
 				//	var user models.User
 				//	database.DB.Find(&user, value)
 				//	return user.Name, nil
@@ -169,18 +177,18 @@ func GetAppointmentForm() *form.FormDefinition[*models.Appointment] {
 					{"26", "Xavier Smith"},
 				})),
 			//Live(),
-			//	AfterStateUpdated(func(state []string, ctx *context.FieldContext[*models.Appointment]) ([]string, error) {
+			//	AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
 			//		var user models.User
 			//		database.DB.Find(&user, state[0])
 			//		ctx.Set("User.Name", user.Name)
 			//		return state, nil
 			//	}).
-			//	OptionLabelFromValue(func(ctx *context.FieldContext[*models.Appointment], value string) string {
+			//	OptionLabelFromValue(func(ctx *context.FieldContext[models.Appointment], value string) string {
 			//		var user models.User
 			//		database.DB.Find(&user, value)
 			//		return user.Name
 			//	}).
-			//	SearchResultsUsing(func(ctx *context.FieldContext[*models.Appointment], search string) (collections.IOrderedMap[string, string], error) {
+			//	SearchResultsUsing(func(ctx *context.FieldContext[models.Appointment], search string) (collections.IOrderedMap[string, string], error) {
 			//		var users []models.User
 			//		dbQuery := database.DB.Limit(50)
 			//
@@ -206,14 +214,14 @@ func GetAppointmentForm() *form.FormDefinition[*models.Appointment] {
 			//	ModeDecimal().
 			//	Live().
 			FormInput("Title").
-				MutateStateBeforeValidate(func(state []string, ctx *context.FieldContext[*models.Appointment]) ([]string, error) {
+				MutateStateBeforeValidate(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
 					if len(state) == 0 {
 						return state, nil
 					}
 					logger.Warn("In mutate state before validate! VALUE %v", state)
 					return []string{state[0] + "-validate"}, nil
 				}).
-				MutateStateBeforeFill(func(state []string, ctx *context.FieldContext[*models.Appointment]) ([]string, error) {
+				MutateStateBeforeFill(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
 					if len(state) == 0 {
 						return state, nil
 					}
@@ -222,7 +230,7 @@ func GetAppointmentForm() *form.FormDefinition[*models.Appointment] {
 				}),
 			FormInput("User.Name").
 				Live().
-				AfterStateUpdated(func(state []string, ctx *context.FieldContext[*models.Appointment]) ([]string, error) {
+				AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
 					ctx.Set("dates/testing/Title", state[0])
 					err := ctx.Set("options/status/Status", "scheduled")
 					if err != nil {
@@ -253,7 +261,7 @@ func GetAppointmentForm() *form.FormDefinition[*models.Appointment] {
 							//		RuleRequired(),
 							//	).
 							//	ColumnSpanFixed(1).
-							//	AfterStateUpdated(func(state []string, ctx *context.FieldContext[*models.Appointment]) ([]string, error) {
+							//	AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
 							//		if len(state) == 0 {
 							//			return state, nil
 							//		}
@@ -266,9 +274,9 @@ func GetAppointmentForm() *form.FormDefinition[*models.Appointment] {
 			FormFileUpload("related_files").
 				Multiple().
 				MaxSizeBytes(561926187).
-				StoreUsing(files.StoreFilesUsing[*models.Appointment]("test_files")).
-				FindFilesUsing(files.FindFilesUsing[*models.Appointment]("test_files")).
-				DeleteFilesUsing(files.DeleteFilesUsing[*models.Appointment]("test_files")),
+				StoreUsing(files.StoreFilesUsing[models.Appointment]("test_files")).
+				FindFilesUsing(files.FindFilesUsing[models.Appointment]("test_files")).
+				DeleteFilesUsing(files.DeleteFilesUsing[models.Appointment]("test_files")),
 			FormTabs("options").
 				Aside().
 				Schema(
@@ -278,7 +286,7 @@ func GetAppointmentForm() *form.FormDefinition[*models.Appointment] {
 						Schema(
 							FormRadio("Status").
 								Live().
-								AfterStateUpdated(func(state []string, ctx *context.FieldContext[*models.Appointment]) ([]string, error) {
+								AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
 									ctx.Set("../../dates/testing/Title", state[0])
 									return state, nil
 								}).
@@ -301,12 +309,12 @@ func GetAppointmentForm() *form.FormDefinition[*models.Appointment] {
 							//FormFileUpload("related_files").
 							//	Multiple().
 							//	Accept([]string{"image/png", "image/jpeg", "image/jpg"}).
-							//	StoreUsing(files.StoreFilesUsing[*models.Appointment]("test_files")).
-							//	FindFilesUsing(files.FindFilesUsing[*models.Appointment]("test_files")).
-							//	DeleteFilesUsing(files.DeleteFilesUsing[*models.Appointment]("test_files")),
+							//	StoreUsing(files.StoreFilesUsing[models.Appointment]("test_files")).
+							//	FindFilesUsing(files.FindFilesUsing[models.Appointment]("test_files")).
+							//	DeleteFilesUsing(files.DeleteFilesUsing[models.Appointment]("test_files")),
 						),
 				),
-		).BeforeAction(func(model **models.Appointment, ctx *context.FormSubmitContext[*models.Appointment]) error {
+		).BeforeAction(func(model *models.Appointment, ctx *context.FormSubmitContext[models.Appointment]) error {
 
 	})
 }
