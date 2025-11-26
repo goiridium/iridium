@@ -6,13 +6,14 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/routes"
 )
 
 const DefaultPollRateMs = 4000
 
-type TableResolvable[M any] struct {
+type TableResolvable[M core.Model] struct {
 	TableDefinition *TableDefinition[M]
 	RootSlug        string
 	TableSlug       string
@@ -21,7 +22,7 @@ type TableResolvable[M any] struct {
 	SlugResolverFn  routes.SlugResolver
 }
 
-func NewResolvableTable[M any](prefixSlug string, tableDefinition *TableDefinition[M]) *TableResolvable[M] {
+func NewResolvableTable[M core.Model](prefixSlug string, tableDefinition *TableDefinition[M]) *TableResolvable[M] {
 	return &TableResolvable[M]{
 		TableDefinition: tableDefinition,
 		RootSlug:        prefixSlug,

@@ -3,9 +3,9 @@ package components
 import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field/attributes"
-	"github.com/iridiumgo/iridium/core"
 )
 
 func RegisterSwitch[T core.Model]() {

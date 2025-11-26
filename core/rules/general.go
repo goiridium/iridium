@@ -3,18 +3,19 @@ package rules
 import (
 	"strings"
 
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 )
 
 // Custom allows you to use your own validation function. The value and context are passed as arguments.
-func Custom[M any](validationFunc func(value []string, ctx *context.FieldContext[M]) (bool, string)) ValidationCallback[M] {
+func Custom[M core.Model](validationFunc func(value []string, ctx *context.FieldContext[M]) (bool, string)) ValidationCallback[M] {
 	return func(ctx *context.FieldContext[M], value []string) (bool, string) {
 		return validationFunc(value, ctx)
 	}
 }
 
 // Required checks if a field has at least one non-empty value
-func Required[M any]() ValidationCallback[M] {
+func Required[M core.Model]() ValidationCallback[M] {
 	return func(ctx *context.FieldContext[M], value []string) (bool, string) {
 		if len(value) == 0 {
 			return false, "This field is required"
@@ -29,7 +30,7 @@ func Required[M any]() ValidationCallback[M] {
 }
 
 // RequiredIf requires this field when another field equals a specific value.
-func RequiredIf[M any](field, equals string) ValidationCallback[M] {
+func RequiredIf[M core.Model](field, equals string) ValidationCallback[M] {
 	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
 		if ov, err := ctx.GetArr(field); err == nil && len(ov) > 0 && ov[0] == equals {
 			return Required[M]()(ctx, v)
@@ -39,7 +40,7 @@ func RequiredIf[M any](field, equals string) ValidationCallback[M] {
 }
 
 // RequiredUnless requires this field unless another field equals a specific value.
-func RequiredUnless[M any](field, equals string) ValidationCallback[M] {
+func RequiredUnless[M core.Model](field, equals string) ValidationCallback[M] {
 	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
 		if ov, err := ctx.GetArr(field); err != nil || len(ov) == 0 || ov[0] != equals {
 			return Required[M]()(ctx, v)
@@ -49,7 +50,7 @@ func RequiredUnless[M any](field, equals string) ValidationCallback[M] {
 }
 
 // RequiredWith requires this field when any of the listed fields are present (non-empty).
-func RequiredWith[M any](fields []string) ValidationCallback[M] {
+func RequiredWith[M core.Model](fields []string) ValidationCallback[M] {
 	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
 		for _, f := range fields {
 			if ov, err := ctx.GetArr(f); err == nil && len(ov) > 0 && strings.TrimSpace(ov[0]) != "" {
@@ -61,7 +62,7 @@ func RequiredWith[M any](fields []string) ValidationCallback[M] {
 }
 
 // RequiredWithAll requires this field when all listed fields are present (non-empty).
-func RequiredWithAll[M any](fields []string) ValidationCallback[M] {
+func RequiredWithAll[M core.Model](fields []string) ValidationCallback[M] {
 	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
 		all := true
 		for _, f := range fields {
@@ -78,7 +79,7 @@ func RequiredWithAll[M any](fields []string) ValidationCallback[M] {
 }
 
 // RequiredWithout requires this field when any of the listed fields are missing (empty).
-func RequiredWithout[M any](fields []string) ValidationCallback[M] {
+func RequiredWithout[M core.Model](fields []string) ValidationCallback[M] {
 	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
 		for _, f := range fields {
 			if ov, err := ctx.GetArr(f); err != nil || len(ov) == 0 || strings.TrimSpace(ov[0]) == "" {
@@ -90,7 +91,7 @@ func RequiredWithout[M any](fields []string) ValidationCallback[M] {
 }
 
 // RequiredWithoutAll requires this field when all listed fields are missing (empty).
-func RequiredWithoutAll[M any](fields []string) ValidationCallback[M] {
+func RequiredWithoutAll[M core.Model](fields []string) ValidationCallback[M] {
 	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
 		allMissing := true
 		for _, f := range fields {
@@ -108,7 +109,7 @@ func RequiredWithoutAll[M any](fields []string) ValidationCallback[M] {
 
 // Sometimes runs the inner rule only when the field is present (len(v) > 0).
 // If the field is absent, it passes.
-func Sometimes[M any](inner ValidationCallback[M]) ValidationCallback[M] {
+func Sometimes[M core.Model](inner ValidationCallback[M]) ValidationCallback[M] {
 	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
 		if len(v) == 0 {
 			return true, ""
@@ -119,7 +120,7 @@ func Sometimes[M any](inner ValidationCallback[M]) ValidationCallback[M] {
 
 // AnyOf passes if at least one of the provided rules passes (logical OR).
 // Returns the last failure message if all rules fail.
-func AnyOf[M any](rules ...ValidationCallback[M]) ValidationCallback[M] {
+func AnyOf[M core.Model](rules ...ValidationCallback[M]) ValidationCallback[M] {
 	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
 		var last string
 		for _, r := range rules {
@@ -134,7 +135,7 @@ func AnyOf[M any](rules ...ValidationCallback[M]) ValidationCallback[M] {
 }
 
 // Bail runs rules in order and fails fast on the first failing rule (logical AND with short-circuit).
-func Bail[M any](rules ...ValidationCallback[M]) ValidationCallback[M] {
+func Bail[M core.Model](rules ...ValidationCallback[M]) ValidationCallback[M] {
 	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
 		for _, r := range rules {
 			ok, msg := r(ctx, v)
@@ -147,7 +148,7 @@ func Bail[M any](rules ...ValidationCallback[M]) ValidationCallback[M] {
 }
 
 // Filled passes if at least one item is non-empty (after trimming) — i.e., the field has a value.
-func Filled[M any]() ValidationCallback[M] {
+func Filled[M core.Model]() ValidationCallback[M] {
 	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
 		for _, s := range v {
 			if strings.TrimSpace(s) != "" {
@@ -159,7 +160,7 @@ func Filled[M any]() ValidationCallback[M] {
 }
 
 // Missing passes only if the field is completely absent/empty (all items empty after trimming).
-func Missing[M any]() ValidationCallback[M] {
+func Missing[M core.Model]() ValidationCallback[M] {
 	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
 		if len(v) == 0 {
 			return true, ""
@@ -174,7 +175,7 @@ func Missing[M any]() ValidationCallback[M] {
 }
 
 // MissingIf requires the field to be missing when another field equals a specific value.
-func MissingIf[M any](field, equals string) ValidationCallback[M] {
+func MissingIf[M core.Model](field, equals string) ValidationCallback[M] {
 	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
 		if ov, err := ctx.GetArr(field); err == nil && len(ov) > 0 && ov[0] == equals {
 			if len(v) == 0 {
@@ -191,7 +192,7 @@ func MissingIf[M any](field, equals string) ValidationCallback[M] {
 }
 
 // MissingUnless requires the field to be missing unless another field equals a specific value.
-func MissingUnless[M any](field, equals string) ValidationCallback[M] {
+func MissingUnless[M core.Model](field, equals string) ValidationCallback[M] {
 	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
 		if ov, err := ctx.GetArr(field); err != nil || len(ov) == 0 || ov[0] != equals {
 			if len(v) == 0 {
@@ -208,7 +209,7 @@ func MissingUnless[M any](field, equals string) ValidationCallback[M] {
 }
 
 // MissingWith requires the field to be missing when any of the listed fields are present (non-empty).
-func MissingWith[M any](fields []string) ValidationCallback[M] {
+func MissingWith[M core.Model](fields []string) ValidationCallback[M] {
 	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
 		present := false
 		for _, f := range fields {
@@ -232,7 +233,7 @@ func MissingWith[M any](fields []string) ValidationCallback[M] {
 }
 
 // MissingWithAll requires the field to be missing when all the listed fields are present (non-empty).
-func MissingWithAll[M any](fields []string) ValidationCallback[M] {
+func MissingWithAll[M core.Model](fields []string) ValidationCallback[M] {
 	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
 		all := true
 		for _, f := range fields {
@@ -256,7 +257,7 @@ func MissingWithAll[M any](fields []string) ValidationCallback[M] {
 }
 
 // Prohibited fails if any non-empty value is provided (i.e., the field must not be sent).
-func Prohibited[M any]() ValidationCallback[M] {
+func Prohibited[M core.Model]() ValidationCallback[M] {
 	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
 		if len(v) > 0 {
 			for _, s := range v {
@@ -270,7 +271,7 @@ func Prohibited[M any]() ValidationCallback[M] {
 }
 
 // ProhibitedIf applies Prohibited when another field equals a specific value.
-func ProhibitedIf[M any](field, equals string) ValidationCallback[M] {
+func ProhibitedIf[M core.Model](field, equals string) ValidationCallback[M] {
 	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
 		if ov, err := ctx.GetArr(field); err == nil && len(ov) > 0 && ov[0] == equals {
 			return Prohibited[M]()(ctx, v)
@@ -280,7 +281,7 @@ func ProhibitedIf[M any](field, equals string) ValidationCallback[M] {
 }
 
 // ProhibitedUnless applies Prohibited unless another field equals a specific value.
-func ProhibitedUnless[M any](field, equals string) ValidationCallback[M] {
+func ProhibitedUnless[M core.Model](field, equals string) ValidationCallback[M] {
 	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
 		if ov, err := ctx.GetArr(field); err != nil || len(ov) == 0 || ov[0] != equals {
 			return Prohibited[M]()(ctx, v)
@@ -291,7 +292,7 @@ func ProhibitedUnless[M any](field, equals string) ValidationCallback[M] {
 
 // Prohibits fails if this field is present (non-empty) and the other field is also present (non-empty).
 // Useful for mutually exclusive inputs.
-func Prohibits[M any](other string) ValidationCallback[M] {
+func Prohibits[M core.Model](other string) ValidationCallback[M] {
 	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
 		// thisPresent: any non-empty value in current field
 		thisPresent := false

@@ -3,13 +3,14 @@ package context
 import (
 	"errors"
 	"net/url"
+	"github.com/iridiumgo/iridium/core"
 )
 
 // FieldContext contains the underlying context of your form as it progresses through its lifecycle.
 // You are able to access the current request, writer, model, operation, in addition to the current state of the form's data
 // (changes as it progresses through it's lifecycle). You can also use the setters to set the state of other fields
 // from within a form field's function callbacks (like AfterStateUpdated)
-type FieldContext[M any] struct {
+type FieldContext[M core.Model] struct {
 	FormSubmitContext[M]
 
 	// Set is a function used to set a string value for a specified target.
