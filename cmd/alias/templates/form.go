@@ -9,68 +9,68 @@ var FormAliasImportTemplate = []string{
 }
 
 var FormAliasTemplate = `
-type {{.TypeName}}Form = form.FormDefinition[*{{.QualifiedTypeName}}]
-type FieldContext = *context.FieldContext[*{{.QualifiedTypeName}}]
+type {{.TypeName}}Form = form.FormDefinition[{{.QualifiedTypeName}}]
+type FieldContext = *context.FieldContext[{{.QualifiedTypeName}}]
 
-func Form(value string) *form.FormDefinition[*{{.QualifiedTypeName}}] {
-	return form.NewForm[*{{.QualifiedTypeName}}](value)
+func Form(value string) *form.FormDefinition[{{.QualifiedTypeName}}] {
+	return form.NewForm[{{.QualifiedTypeName}}](value)
 }
 
 // Form Fields
 
-func FormInput(name string) *components.InputResolvable[*{{.QualifiedTypeName}}] {
-	return components.NewInputResolvable[*{{.QualifiedTypeName}}](name)
+func FormInput(name string) *components.InputResolvable[{{.QualifiedTypeName}}] {
+	return components.NewInputResolvable[{{.QualifiedTypeName}}](name)
 }
 
-func FormRadio(name string) *components.RadioResolvable[*{{.QualifiedTypeName}}] {
-	return components.NewRadioResolvable[*{{.QualifiedTypeName}}](name)
+func FormRadio(name string) *components.RadioResolvable[{{.QualifiedTypeName}}] {
+	return components.NewRadioResolvable[{{.QualifiedTypeName}}](name)
 }
 
-func FormSelect(name string) *components.SelectResolvable[*{{.QualifiedTypeName}}] {
-	return components.NewSelectResolvable[*{{.QualifiedTypeName}}](name)
+func FormSelect(name string) *components.SelectResolvable[{{.QualifiedTypeName}}] {
+	return components.NewSelectResolvable[{{.QualifiedTypeName}}](name)
 }
 
-func FormTextArea(name string) *components.TextAreaResolvable[*{{.QualifiedTypeName}}] {
-	return components.NewTextAreaResolvable[*{{.QualifiedTypeName}}](name)
+func FormTextArea(name string) *components.TextAreaResolvable[{{.QualifiedTypeName}}] {
+	return components.NewTextAreaResolvable[{{.QualifiedTypeName}}](name)
 }
 
-func FormSwitch(name string) *components.SwitchResolvable[*{{.QualifiedTypeName}}] {
-	return components.NewSwitchResolvable[*{{.QualifiedTypeName}}](name)
+func FormSwitch(name string) *components.SwitchResolvable[{{.QualifiedTypeName}}] {
+	return components.NewSwitchResolvable[{{.QualifiedTypeName}}](name)
 }
 
-func FormDateTime(name string) *components.DateTimeResolvable[*{{.QualifiedTypeName}}] {
-	return components.NewDateTimeResolvable[*{{.QualifiedTypeName}}](name)
+func FormDateTime(name string) *components.DateTimeResolvable[{{.QualifiedTypeName}}] {
+	return components.NewDateTimeResolvable[{{.QualifiedTypeName}}](name)
 }
 
-func FormRange(name string) *components.RangeResolvable[*{{.QualifiedTypeName}}] {
-	return components.NewRangeResolvable[*{{.QualifiedTypeName}}](name)
+func FormRange(name string) *components.RangeResolvable[{{.QualifiedTypeName}}] {
+	return components.NewRangeResolvable[{{.QualifiedTypeName}}](name)
 }
 
-func FormFileUpload(name string) *components.FileUploadResolvable[*{{.QualifiedTypeName}}] {
-	return components.NewFileUploadResolvable[*{{.QualifiedTypeName}}](name)
+func FormFileUpload(name string) *components.FileUploadResolvable[{{.QualifiedTypeName}}] {
+	return components.NewFileUploadResolvable[{{.QualifiedTypeName}}](name)
 }
 
-func FormCustom(name string) *components.CustomResolvable[*{{.QualifiedTypeName}}] {
-	return components.NewCustomResolvable[*{{.QualifiedTypeName}}](name)
+func FormCustom(name string) *components.CustomResolvable[{{.QualifiedTypeName}}] {
+	return components.NewCustomResolvable[{{.QualifiedTypeName}}](name)
 }
 
 
 // Form Layouts
 
-func FormGrid(name string) *layout.GridResolvable[*{{.QualifiedTypeName}}] {
-	return layout.NewGridResolvable[*{{.QualifiedTypeName}}](name)
+func FormGrid(name string) *layout.GridResolvable[{{.QualifiedTypeName}}] {
+	return layout.NewGridResolvable[{{.QualifiedTypeName}}](name)
 }
 
-func FormCard(name string) *layout.CardResolvable[*{{.QualifiedTypeName}}] {
-	return layout.NewCardResolvable[*{{.QualifiedTypeName}}](name)
+func FormCard(name string) *layout.CardResolvable[{{.QualifiedTypeName}}] {
+	return layout.NewCardResolvable[{{.QualifiedTypeName}}](name)
 }
 
-func FormTabs(name string) *tabs.TabContainerResolvable[*{{.QualifiedTypeName}}] {
-	return tabs.NewTabContainerResolvable[*{{.QualifiedTypeName}}](name)
+func FormTabs(name string) *tabs.TabContainerResolvable[{{.QualifiedTypeName}}] {
+	return tabs.NewTabContainerResolvable[{{.QualifiedTypeName}}](name)
 }
 
-func FormTab(name string) *tabs.TabResolvable[*{{.QualifiedTypeName}}] {
-	return tabs.NewTabResolvable[*{{.QualifiedTypeName}}](name)
+func FormTab(name string) *tabs.TabResolvable[{{.QualifiedTypeName}}] {
+	return tabs.NewTabResolvable[{{.QualifiedTypeName}}](name)
 }
 
 `

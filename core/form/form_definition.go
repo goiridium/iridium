@@ -101,12 +101,12 @@ func (fd *FormDefinition[T]) AfterValidation(fn func(isValid bool, ctx *context.
 	return fd
 }
 
-func (fd *FormDefinition[T]) BeforeAction(fn func(model T, ctx *context.FormSubmitContext[T]) error) *FormDefinition[T] {
+func (fd *FormDefinition[T]) BeforeAction(fn func(model *T, ctx *context.FormSubmitContext[T]) error) *FormDefinition[T] {
 	fd.FormHooksArr.BeforeAction = fn
 	return fd
 }
 
-func (fd *FormDefinition[T]) AfterAction(fn func(model T, ctx *context.FormSubmitContext[T]) error) *FormDefinition[T] {
+func (fd *FormDefinition[T]) AfterAction(fn func(model *T, ctx *context.FormSubmitContext[T]) error) *FormDefinition[T] {
 	fd.FormHooksArr.AfterAction = fn
 	return fd
 }
