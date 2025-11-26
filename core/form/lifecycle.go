@@ -126,10 +126,7 @@ func (flm *FormLifecycleManager[T]) RunLoadLifecycle() (*field.FormResolutionRes
 	}
 
 	// Resolve the form
-	results, err := flm.ResolveForm()
-	if err != nil {
-		return nil, err
-	}
+	results := flm.ResolveForm()
 
 	if flm.FormHooks.AfterFill != nil {
 		if err := flm.FormHooks.AfterFill(flm.FormCtx); err != nil {
@@ -159,10 +156,7 @@ func (flm *FormLifecycleManager[T]) RunActionLifecycle() (*field.FormResolutionR
 		}
 	}
 
-	results, err := flm.ResolveForm()
-	if err != nil {
-		return nil, err
-	}
+	results := flm.ResolveForm()
 
 	// If any field didn't pass validation, early exit.
 	if !results.AllValidationPassed {
@@ -219,12 +213,9 @@ func (flm *FormLifecycleManager[T]) RunLiveLifecycle(changedFieldPath string) (*
 	}
 
 	// Resolve the final form post modification from AfterStateUpdated hooks
-	results, err := flm.ResolveForm()
-	if err != nil {
-		return nil, err
-	}
+	results := flm.ResolveForm()
 
-	return results, err
+	return results, nil
 }
 
 // ResolveTarget allows the form to resolve a single targeted field. This is useful for working with targeted parts of your form
@@ -333,7 +324,7 @@ func (flm *FormLifecycleManager[T]) CreateFieldLevelContext(node *FormNode[T]) *
 }
 
 // ResolveForm resolves a form. It will return all resolved fields and a status result struct
-func (flm *FormLifecycleManager[T]) ResolveForm() (*field.FormResolutionResult, error) {
+func (flm *FormLifecycleManager[T]) ResolveForm() *field.FormResolutionResult {
 	var resolvedFields []field.IField
 	var fieldsMap = make(map[string]field.IFormField)
 	allPassedValidation := true
@@ -355,5 +346,5 @@ func (flm *FormLifecycleManager[T]) ResolveForm() (*field.FormResolutionResult, 
 		FieldsMap:           fieldsMap,
 		AllValidationPassed: allPassedValidation,
 	}
-	return result, nil
+	return result
 }
