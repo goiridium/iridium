@@ -4,16 +4,17 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 )
 
 // ArrayBetween ensures the number of non-empty items in the []string is within [min, max].
-func ArrayBetween[M any](min, max int) ValidationCallback[M] {
+func ArrayBetween[M core.Model](min, max int) ValidationCallback[M] {
 	return CountBetween[M](min, max)
 }
 
 // ArrayContains passes if the []string contains the exact needle at least once.
-func ArrayContains[M any](needle string) ValidationCallback[M] {
+func ArrayContains[M core.Model](needle string) ValidationCallback[M] {
 	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
 		for _, s := range v {
 			if s == needle {
@@ -25,7 +26,7 @@ func ArrayContains[M any](needle string) ValidationCallback[M] {
 }
 
 // ArrayDoesntContain fails if the []string contains the exact needle anywhere.
-func ArrayDoesntContain[M any](needle string) ValidationCallback[M] {
+func ArrayDoesntContain[M core.Model](needle string) ValidationCallback[M] {
 	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
 		for _, s := range v {
 			if s == needle {
@@ -37,7 +38,7 @@ func ArrayDoesntContain[M any](needle string) ValidationCallback[M] {
 }
 
 // Distinct ensures all non-empty items in the []string are unique (case and space-sensitive except leading/trailing trim).
-func Distinct[M any]() ValidationCallback[M] {
+func Distinct[M core.Model]() ValidationCallback[M] {
 	return func(ctx *context.FieldContext[M], value []string) (bool, string) {
 		seen := make(map[string]struct{}, len(value))
 		for _, v := range value {
@@ -56,7 +57,7 @@ func Distinct[M any]() ValidationCallback[M] {
 
 // InArray checks that every non-empty value appears in another field's values.
 // Useful when selected values must come from a provided list in "other".
-func InArray[M any](other string) ValidationCallback[M] {
+func InArray[M core.Model](other string) ValidationCallback[M] {
 	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
 		ov, _ := ctx.GetArr(other)
 		set := map[string]struct{}{}
@@ -76,7 +77,7 @@ func InArray[M any](other string) ValidationCallback[M] {
 }
 
 // MinCount requires at least min non-empty items in the []string.
-func MinCount[M any](min int) ValidationCallback[M] {
+func MinCount[M core.Model](min int) ValidationCallback[M] {
 	return func(ctx *context.FieldContext[M], value []string) (bool, string) {
 		count := 0
 		for _, v := range value {
@@ -92,7 +93,7 @@ func MinCount[M any](min int) ValidationCallback[M] {
 }
 
 // MaxCount requires no more than max non-empty items in the []string.
-func MaxCount[M any](max int) ValidationCallback[M] {
+func MaxCount[M core.Model](max int) ValidationCallback[M] {
 	return func(ctx *context.FieldContext[M], value []string) (bool, string) {
 		count := 0
 		for _, v := range value {
@@ -108,7 +109,7 @@ func MaxCount[M any](max int) ValidationCallback[M] {
 }
 
 // CountBetween requires the number of non-empty items to be within [min, max].
-func CountBetween[M any](min int, max int) ValidationCallback[M] {
+func CountBetween[M core.Model](min int, max int) ValidationCallback[M] {
 	return func(ctx *context.FieldContext[M], value []string) (bool, string) {
 		count := 0
 		for _, v := range value {
@@ -124,21 +125,21 @@ func CountBetween[M any](min int, max int) ValidationCallback[M] {
 }
 
 // ArrayMax convenience alias for MaxCount.
-func ArrayMax[M any](max int) ValidationCallback[M] {
+func ArrayMax[M core.Model](max int) ValidationCallback[M] {
 	return MaxCount[M](max)
 }
 
 // ArrayMin convenience alias for MinCount.
-func ArrayMin[M any](min int) ValidationCallback[M] {
+func ArrayMin[M core.Model](min int) ValidationCallback[M] {
 	return MinCount[M](min)
 }
 
 // ArraySize requires exactly 'exact' non-empty items (CountBetween with same bounds).
-func ArraySize[M any](exact int) ValidationCallback[M] {
+func ArraySize[M core.Model](exact int) ValidationCallback[M] {
 	return CountBetween[M](exact, exact)
 }
 
 // ArrayDistinct convenience alias for Distinct.
-func ArrayDistinct[M any]() ValidationCallback[M] {
+func ArrayDistinct[M core.Model]() ValidationCallback[M] {
 	return Distinct[M]()
 }

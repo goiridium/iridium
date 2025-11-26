@@ -6,11 +6,12 @@ import (
 	"strconv"
 	"unicode/utf8"
 
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 )
 
 // Go
-func regexAll[M any](rx *regexp.Regexp, msg string) ValidationCallback[M] {
+func regexAll[M core.Model](rx *regexp.Regexp, msg string) ValidationCallback[M] {
 	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
 		for _, s := range v {
 			if s == "" {
@@ -23,7 +24,7 @@ func regexAll[M any](rx *regexp.Regexp, msg string) ValidationCallback[M] {
 		return true, ""
 	}
 }
-func printableSet[M any](fn func(r rune), asciiOnly, printableOnly bool) ValidationCallback[M] {
+func printableSet[M core.Model](fn func(r rune), asciiOnly, printableOnly bool) ValidationCallback[M] {
 	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
 		for _, s := range v {
 			for _, r := range s {
@@ -39,7 +40,7 @@ func printableSet[M any](fn func(r rune), asciiOnly, printableOnly bool) Validat
 		return true, ""
 	}
 }
-func cmpFloatAll[M any](okFn func(float64) bool, msg string) ValidationCallback[M] {
+func cmpFloatAll[M core.Model](okFn func(float64) bool, msg string) ValidationCallback[M] {
 	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
 		for _, s := range v {
 			if s == "" {
@@ -60,7 +61,7 @@ func fmtFloat(f float64) string {
 	return strconv.FormatFloat(f, 'f', -1, 64)
 }
 
-func MinLength[M any](min int) ValidationCallback[M] {
+func MinLength[M core.Model](min int) ValidationCallback[M] {
 	return func(ctx *context.FieldContext[M], value []string) (bool, string) {
 		for _, v := range value {
 			if v == "" {
@@ -74,7 +75,7 @@ func MinLength[M any](min int) ValidationCallback[M] {
 	}
 }
 
-func MaxLength[M any](max int) ValidationCallback[M] {
+func MaxLength[M core.Model](max int) ValidationCallback[M] {
 	return func(ctx *context.FieldContext[M], value []string) (bool, string) {
 		for _, v := range value {
 			if utf8.RuneCountInString(v) > max {
@@ -85,7 +86,7 @@ func MaxLength[M any](max int) ValidationCallback[M] {
 	}
 }
 
-func Length[M any](exact int) ValidationCallback[M] {
+func Length[M core.Model](exact int) ValidationCallback[M] {
 	return func(ctx *context.FieldContext[M], value []string) (bool, string) {
 		for _, v := range value {
 			if v == "" {

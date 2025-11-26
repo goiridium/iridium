@@ -4,6 +4,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
 )
@@ -18,9 +19,9 @@ type FileMeta struct {
 	Width  int
 	Height int
 }
-type GetFiles[M any] func(ctx *context.FieldContext[M], field string) ([]FileMeta, bool)
+type GetFiles[M core.Model] func(ctx *context.FieldContext[M], field string) ([]FileMeta, bool)
 
-func FileBetween[M any](min, max int64, field string, files GetFiles[M]) ValidationCallback[M] {
+func FileBetween[M core.Model](min, max int64, field string, files GetFiles[M]) ValidationCallback[M] {
 	return func(ctx *context.FieldContext[M], _ []string) (bool, string) {
 		fs, ok := files(ctx, field)
 		if !ok {
@@ -36,7 +37,7 @@ func FileBetween[M any](min, max int64, field string, files GetFiles[M]) Validat
 		return true, ""
 	}
 }
-func Dimensions[M any](field string, files GetFiles[M], maxW, maxH int) ValidationCallback[M] {
+func Dimensions[M core.Model](field string, files GetFiles[M], maxW, maxH int) ValidationCallback[M] {
 	return func(ctx *context.FieldContext[M], _ []string) (bool, string) {
 		fs, ok := files(ctx, field)
 		if !ok {
@@ -50,7 +51,7 @@ func Dimensions[M any](field string, files GetFiles[M], maxW, maxH int) Validati
 		return true, ""
 	}
 }
-func Extensions[M any](field string, files GetFiles[M], exts ...string) ValidationCallback[M] {
+func Extensions[M core.Model](field string, files GetFiles[M], exts ...string) ValidationCallback[M] {
 	allow := collections.SetOf(exts...)
 	return func(ctx *context.FieldContext[M], _ []string) (bool, string) {
 		fs, ok := files(ctx, field)
@@ -67,7 +68,7 @@ func Extensions[M any](field string, files GetFiles[M], exts ...string) Validati
 		return true, ""
 	}
 }
-func FileRule[M any](field string, files GetFiles[M]) ValidationCallback[M] {
+func FileRule[M core.Model](field string, files GetFiles[M]) ValidationCallback[M] {
 	return func(ctx *context.FieldContext[M], _ []string) (bool, string) {
 		_, ok := files(ctx, field)
 		if !ok {
@@ -76,7 +77,7 @@ func FileRule[M any](field string, files GetFiles[M]) ValidationCallback[M] {
 		return true, ""
 	}
 }
-func ImageRule[M any](field string, files GetFiles[M]) ValidationCallback[M] { // mime starts with image/
+func ImageRule[M core.Model](field string, files GetFiles[M]) ValidationCallback[M] { // mime starts with image/
 	return func(ctx *context.FieldContext[M], _ []string) (bool, string) {
 		fs, ok := files(ctx, field)
 		if !ok {
@@ -90,7 +91,7 @@ func ImageRule[M any](field string, files GetFiles[M]) ValidationCallback[M] { /
 		return true, ""
 	}
 }
-func FileMax[M any](max int64, field string, files GetFiles[M]) ValidationCallback[M] {
+func FileMax[M core.Model](max int64, field string, files GetFiles[M]) ValidationCallback[M] {
 	return func(ctx *context.FieldContext[M], _ []string) (bool, string) {
 		fs, ok := files(ctx, field)
 		if !ok {
@@ -104,7 +105,7 @@ func FileMax[M any](max int64, field string, files GetFiles[M]) ValidationCallba
 		return true, ""
 	}
 }
-func MimeTypes[M any](field string, files GetFiles[M], mimes ...string) ValidationCallback[M] {
+func MimeTypes[M core.Model](field string, files GetFiles[M], mimes ...string) ValidationCallback[M] {
 	allow := collections.SetOf(mimes...)
 	return func(ctx *context.FieldContext[M], _ []string) (bool, string) {
 		fs, ok := files(ctx, field)
@@ -120,7 +121,7 @@ func MimeTypes[M any](field string, files GetFiles[M], mimes ...string) Validati
 		return true, ""
 	}
 }
-func MimeTypeByExtension[M any](field string, files GetFiles[M], mapExtToMime map[string]string) ValidationCallback[M] {
+func MimeTypeByExtension[M core.Model](field string, files GetFiles[M], mapExtToMime map[string]string) ValidationCallback[M] {
 	return func(ctx *context.FieldContext[M], _ []string) (bool, string) {
 		fs, ok := files(ctx, field)
 		if !ok {
@@ -134,7 +135,7 @@ func MimeTypeByExtension[M any](field string, files GetFiles[M], mapExtToMime ma
 		return true, ""
 	}
 }
-func FileSize[M any](exact int64, field string, files GetFiles[M]) ValidationCallback[M] {
+func FileSize[M core.Model](exact int64, field string, files GetFiles[M]) ValidationCallback[M] {
 	return func(ctx *context.FieldContext[M], _ []string) (bool, string) {
 		fs, ok := files(ctx, field)
 		if !ok {

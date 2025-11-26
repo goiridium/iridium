@@ -1,6 +1,8 @@
 package context
 
-type TableRowContext[M any] struct {
+import "github.com/iridiumgo/iridium/core"
+
+type TableRowContext[M core.Model] struct {
 	ColumnContext
 	Model *M
 }

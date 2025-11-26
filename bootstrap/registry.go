@@ -377,7 +377,7 @@ func ResolveConcreteWithRequest[T any, M any, C context.CustomContext](w http.Re
 
 // ---------- Resolution: View ----------
 
-func ResolveTypedView[M any](viewName string, payload M) (templ.Component, error) {
+func ResolveTypedView[M core.Model](viewName string, payload M) (templ.Component, error) {
 	ensureInitialized()
 
 	mType := reflect.TypeFor[M]()
@@ -459,7 +459,7 @@ func MustResolveConcreteWithRequest[T any, M any, C context.CustomContext](w htt
 	return m
 }
 
-func MustResolveViewFromConcrete[M any](viewName string, payload M) templ.Component {
+func MustResolveViewFromConcrete[M core.Model](viewName string, payload M) templ.Component {
 	comp, err := ResolveTypedView[M](viewName, payload)
 	if err != nil {
 		logger.Assert("MustResolveViewFromConcrete failed: %v", err)

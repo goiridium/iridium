@@ -1,6 +1,7 @@
 package table
 
 import (
+	"github.com/iridiumgo/iridium/core"
 	action2 "github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
@@ -12,7 +13,7 @@ import (
 	"github.com/iridiumgo/iridium/core/util"
 )
 
-type TableDefinition[M any] struct {
+type TableDefinition[M core.Model] struct {
 	*action2.Actionable
 	ColumnsMap              *collections.OrderedMap[string, IColumnResolvable[M]]
 	BulkActionsArr          []*action.BulkActionResolvable[M]
@@ -30,7 +31,7 @@ type TableDefinition[M any] struct {
 	PollMsInt               util.Resolvable[*context.ColumnContext, int]
 }
 
-func NewTable[M any]() *TableDefinition[M] {
+func NewTable[M core.Model]() *TableDefinition[M] {
 	return &TableDefinition[M]{
 		Actionable:              action2.NewActionable(),
 		ColumnsMap:              collections.NewOrderedMap[string, IColumnResolvable[M]](),
