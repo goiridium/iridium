@@ -730,6 +730,65 @@ func TestRunLiveLifecycle(t *testing.T) {
 				"Name": {Name: "Name", Value: []string{"Larry"}, Length: 1},
 			})
 		})
+
+		t.Run("Mutation will also validate local field", func(t *testing.T) {
+			f := form.NewForm[TestForm]("test").
+				Schema(
+					components.NewInputResolvable[TestForm]("Name").
+						Required(),
+					components.NewInputResolvable[TestForm]("Age").
+						Live().
+						Required().
+						AfterStateUpdated(func(state []string, ctx *context.FieldContext[TestForm]) ([]string, error) {
+							return []string{""}, nil
+						}),
+				).ActionCallback(func(model *TestForm, ctx *context.FormSubmitContext[TestForm]) error { return nil })
+			ctx := basicEmptyCtx()
+			data := map[string][]string{"Name": {""}, "Age": {"1"}}
+			manager := form.NewFormLifecycleManager[TestForm](f, data, ctx, options.NewCustomFieldValidation("Age"))
+			result, err := manager.RunLiveLifecycle("Age")
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			// Check age was validated but name was not
+			if result.FieldsMap["Name"].GetValidationMessage() != "" {
+				t.Errorf("Expected Name field to not be validated, got %v", result.FieldsMap["Name"].GetValidationMessage())
+			}
+			if result.FieldsMap["Age"].GetValidationMessage() == "" {
+				t.Errorf("Expected Age field to be validated, got %v", result.FieldsMap["Age"].GetValidationMessage())
+			}
+		})
+
+		t.Run("Mutation will validate all fields in AfterStateUpdated chain", func(t *testing.T) {
+			f := form.NewForm[TestForm]("test").
+				Schema(
+					components.NewInputResolvable[TestForm]("Name").
+						Required(),
+					components.NewInputResolvable[TestForm]("Age").
+						Live().
+						Required().
+						AfterStateUpdated(func(state []string, ctx *context.FieldContext[TestForm]) ([]string, error) {
+							ctx.Set("Name", "")
+							return []string{""}, nil
+						}),
+				).ActionCallback(func(model *TestForm, ctx *context.FormSubmitContext[TestForm]) error { return nil })
+			ctx := basicEmptyCtx()
+			data := map[string][]string{"Name": {""}, "Age": {"1"}}
+			manager := form.NewFormLifecycleManager[TestForm](f, data, ctx, options.NewCustomFieldValidation("Age"))
+			result, err := manager.RunLiveLifecycle("Age")
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			// Check age was validated but name was not
+			if result.FieldsMap["Name"].GetValidationMessage() == "" {
+				t.Errorf("Expected Name field to be validated, got %v", result.FieldsMap["Name"].GetValidationMessage())
+			}
+			if result.FieldsMap["Age"].GetValidationMessage() == "" {
+				t.Errorf("Expected Age field to be validated, got %v", result.FieldsMap["Age"].GetValidationMessage())
+			}
+		})
 	})
 
 	t.Run("Get mutation", func(t *testing.T) {
@@ -885,6 +944,30 @@ func TestRunLiveLifecycle(t *testing.T) {
 			"Age":         {Name: "Age", Value: []string{"2"}, Length: 1},
 			"DrinkingAge": {Name: "DrinkingAge", Value: []string{"10"}, Length: 1},
 		})
+	})
+
+	//validation
+	t.Run("AfterStateUpdated has its validation run after internal state mutated", func(t *testing.T) {
+		f := form.NewForm[TestForm]("test").
+			Schema(
+				components.NewInputResolvable[TestForm]("Age").
+					Live().
+					Required().
+					AfterStateUpdated(func(state []string, ctx *context.FieldContext[TestForm]) ([]string, error) {
+						return []string{""}, nil // Change it to a value that doesn't pass required, even though original value does
+					}),
+			).ActionCallback(func(model *TestForm, ctx *context.FormSubmitContext[TestForm]) error { return nil })
+		ctx := basicEmptyCtx()
+		data := map[string][]string{"Age": {"1"}} // Should pass by default, but well change it to not pass
+		manager := form.NewFormLifecycleManager[TestForm](f, data, ctx, options.NewCustomFieldValidation("Age"))
+		result, err := manager.RunLiveLifecycle("Age")
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if result.FieldsMap["Age"].GetValidationMessage() == "" {
+			t.Errorf("Expected Age field fail validation, got %v", result.FieldsMap["Age"].GetValidationMessage())
+		}
 	})
 
 	// Return values
