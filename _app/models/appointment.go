@@ -16,3 +16,7 @@ type Appointment struct {
 	CreatedAt   time.Time      `json:"created_at"`
 	UpdatedAt   time.Time      `json:"updated_at"`
 }
+
+func (a Appointment) GetId() uint {
+	return a.ID
+}

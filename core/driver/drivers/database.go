@@ -204,7 +204,7 @@ func (d *GormDriver[T]) FindByIDRaw(id string) (map[string][]string, error) {
 	return value, nil
 }
 
-func (d *GormDriver[T]) Create(v *T) (*T, error) {
+func (d *GormDriver[T]) Create(v T) (T, error) {
 	err := d.db.Create(v).Error
 	if err != nil {
 		return nil, err
@@ -213,7 +213,7 @@ func (d *GormDriver[T]) Create(v *T) (*T, error) {
 	return v, nil
 }
 
-func (d *GormDriver[T]) Update(v *T) (*T, error) {
+func (d *GormDriver[T]) Update(v T) (T, error) {
 	result := d.db.Model(v).Updates(v)
 
 	if result.Error != nil {
@@ -223,7 +223,7 @@ func (d *GormDriver[T]) Update(v *T) (*T, error) {
 	return v, nil
 }
 
-func (d *GormDriver[T]) Upsert(v *T) (*T, error) {
+func (d *GormDriver[T]) Upsert(v T) (T, error) {
 	err := d.db.Clauses(clause.OnConflict{
 		UpdateAll: true,
 	}).Create(v).Error

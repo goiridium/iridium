@@ -29,9 +29,9 @@ import (
 )
 
 func NewUserResource() UserResource {
-	batch.RegisterUserType[models.User]()
+	batch.RegisterUserType[*models.User]()
 
-	gormDriver := drivers.NewGormDriver[models.User](database.DB)
+	gormDriver := drivers.NewGormDriver[*models.User](database.DB)
 	r := Resource("Users").
 		Driver(gormDriver).
 		Icon(icons.Users).
@@ -61,7 +61,7 @@ func NewUserResource() UserResource {
 
 func UserResourceTable() *UserTable {
 	return Table("users").
-		Driver(drivers.NewGormDriver[models.User](database.DB)).
+		Driver(drivers.NewGormDriver[*models.User](database.DB)).
 		Columns(
 			TextColumn("Name").
 				Sortable().
@@ -73,7 +73,7 @@ func UserResourceTable() *UserTable {
 					},
 				).
 				CellAttributesFn(
-					func(ctx *context.TableCellContext[models.User]) templ.Attributes {
+					func(ctx *context.TableCellContext[*models.User]) templ.Attributes {
 						if strings.Contains(ctx.Model.Name, "Jane") {
 							return templ.Attributes{
 								"style": "color:red",
@@ -85,13 +85,13 @@ func UserResourceTable() *UserTable {
 					},
 				).
 				StateFn(
-					func(value string, ctx *context.TableCellContext[models.User]) string {
+					func(value string, ctx *context.TableCellContext[*models.User]) string {
 						return strings.ToUpper(value)
 					},
 				),
 			IconColumn("Icon").
 				IconFn(
-					func(ctx *context.TableCellContext[models.User]) *icon.Icon {
+					func(ctx *context.TableCellContext[*models.User]) *icon.Icon {
 						if strings.Contains(ctx.Model.Name, "Jane") {
 							return icons.Album
 						}
@@ -104,7 +104,7 @@ func UserResourceTable() *UserTable {
 			ImageColumn("Image").
 				Rounded().
 				PathFn(
-					func(ctx *context.TableCellContext[models.User]) string {
+					func(ctx *context.TableCellContext[*models.User]) string {
 						if strings.Contains(ctx.Model.Name, "Jane") {
 							return "https://avatars.githubusercontent.com/u/57464533?v=4&size=40"
 						}
@@ -113,7 +113,7 @@ func UserResourceTable() *UserTable {
 				),
 			CustomColumn("Custom").
 				ComponentFn(
-					func(ctx *context.TableCellContext[models.User]) templ.Component {
+					func(ctx *context.TableCellContext[*models.User]) templ.Component {
 						return templ.ComponentFunc(
 							func(netContext netContext.Context, w io.Writer) error {
 								_, err := io.WriteString(
@@ -132,16 +132,16 @@ func UserResourceTable() *UserTable {
 				),
 		).
 		ClickUrlFn(
-			func(ctx *context.TableRowContext[models.User]) string {
+			func(ctx *context.TableRowContext[*models.User]) string {
 				return fmt.Sprintf("/admin/users/%d/view", ctx.Model.ID)
 			},
 		).
 		BulkActions(
-			action.NewBulkActionResolvable[models.User]("Hello").
-				LabelFn(func(ctx *context.TableContext[models.User]) string {
+			action.NewBulkActionResolvable[*models.User]("Hello").
+				LabelFn(func(ctx *context.TableContext[*models.User]) string {
 					return "Hello"
 				}).
-				HiddenFn(func(ctx *context.TableContext[models.User]) bool {
+				HiddenFn(func(ctx *context.TableContext[*models.User]) bool {
 					for _, f := range ctx.TableRequest.Filters {
 						if f.Name == "hello" {
 							return true
@@ -152,7 +152,7 @@ func UserResourceTable() *UserTable {
 					}
 					return false
 				}).
-				Callback(func(ctx *context.TableBulkActionContext[models.User]) {
+				Callback(func(ctx *context.TableBulkActionContext[*models.User]) {
 					for _, model := range ctx.Models {
 						logger.Warn("In here!")
 						logger.Debug("%v", model.Name)
@@ -160,19 +160,19 @@ func UserResourceTable() *UserTable {
 				}),
 		).
 		Filters(
-			filter.NewSwitchFilterConcrete[models.User]("hello").
+			filter.NewSwitchFilterConcrete[*models.User]("hello").
 				Pinned().
 				GormQuery(
 					func(query *gorm.DB, ctx context.FilterQueryContext) {
 						query.Where("name LIKE ?", "%Jane%")
 					},
 				),
-			filter.NewTextFilterConcrete[models.User]("hi_there").
+			filter.NewTextFilterConcrete[*models.User]("hi_there").
 				Label("Joe Smith").
 				GormQuery(func(query *gorm.DB, ctx context.FilterQueryContext) {
 					query.Where("name LIKE ?", "%"+ctx.Value+"%")
 				}),
-			filter.NewTabFilterConcrete[models.User]("tabs").
+			filter.NewTabFilterConcrete[*models.User]("tabs").
 				AboveTable().
 				Tabs(collections.NewOrderedMapFromPairs[string, string](
 					[]collections.Pair[string, string]{
@@ -185,7 +185,7 @@ func UserResourceTable() *UserTable {
 					query.Where("name LIKE ?", "%"+ctx.Value+"%")
 
 				}),
-			filter.NewDateFilterConcrete[models.User]("created_before").
+			filter.NewDateFilterConcrete[*models.User]("created_before").
 				Label("Created Before").
 				Placeholder("Select a date").
 				GormQuery(func(query *gorm.DB, ctx context.FilterQueryContext) {
@@ -193,16 +193,16 @@ func UserResourceTable() *UserTable {
 				}),
 		).
 		RowActions(
-			action.NewRowActionResolvable[models.User]("aaa").
+			action.NewRowActionResolvable[*models.User]("aaa").
 				Callback(
-					func(ctx *context.TableRowActionContext[models.User]) {
+					func(ctx *context.TableRowActionContext[*models.User]) {
 						logger.Warn("In here!")
 						logger.Debug("%v", ctx.Model.Name)
 					},
 				).Label("Action Whatever").Icon(icons.Album),
-			action.NewRowActionResolvable[models.User]("larry").
+			action.NewRowActionResolvable[*models.User]("larry").
 				Callback(
-					func(ctx *context.TableRowActionContext[models.User]) {
+					func(ctx *context.TableRowActionContext[*models.User]) {
 						logger.Warn("In lammmmoo!")
 						logger.Debug("%v", ctx.Model.Name)
 					},
@@ -210,27 +210,27 @@ func UserResourceTable() *UserTable {
 				Label("").
 				Style(config2.ButtonStyleGhost).
 				Icon(icons.Album).
-				HiddenFn(func(ctx *context.TableRowActionContext[models.User]) bool {
+				HiddenFn(func(ctx *context.TableRowActionContext[*models.User]) bool {
 					logger.Warn("In here! %v", ctx.Model)
 					if strings.Contains(ctx.Model.Name, "Jane") {
 						return true
 					}
 					return false
 				}).RequiresConfirmation().ConfirmationMessage("Hey! Are you sure you want to do this?").
-				ConfirmationTitleFn(func(ctx *context.TableRowActionContext[models.User]) string {
+				ConfirmationTitleFn(func(ctx *context.TableRowActionContext[*models.User]) string {
 					return fmt.Sprintf("Are you sure you want to %s?", ctx.Model.Name)
 				}),
 		).GroupedActions(
-		action.NewRowGroupedActionsResolvable[models.User]().
+		action.NewRowGroupedActionsResolvable[*models.User]().
 			MenuTitle("Hello").
 			MenuActions(
-				menu.NewResolvableMenuAction[*context.TableRowActionContext[models.User]]("hello").
+				menu.NewResolvableMenuAction[*context.TableRowActionContext[*models.User]]("hello").
 					Label("Hello").
 					Icon(icons.Album).
-					ShortCutFn(func(ctx *context.TableRowActionContext[models.User]) string {
+					ShortCutFn(func(ctx *context.TableRowActionContext[*models.User]) string {
 						return fmt.Sprintf("CMD+K+%d", ctx.RowIndex)
 					}).
-					Callback(func(ctx *context.TableRowActionContext[models.User]) {
+					Callback(func(ctx *context.TableRowActionContext[*models.User]) {
 						logger.Warn("In here!")
 					}),
 			),
@@ -264,7 +264,7 @@ func userResourceForm() *UserForm {
 			FormRange("range").Max(100).Min(0).Step(5),
 			FormDateTime("hi").Multiple(),
 			FormSwitch("switch").Live().AfterStateUpdated(
-				func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
+				func(state []string, ctx *context.FieldContext[*models.User]) ([]string, error) {
 					var checked bool
 					if len(state) > 0 {
 						checked = true
@@ -275,16 +275,16 @@ func userResourceForm() *UserForm {
 				},
 			),
 			FormTextArea("text-area"),
-			components.NewTextAreaResolvable[models.User]("text-area").
+			components.NewTextAreaResolvable[*models.User]("text-area").
 				Live().
 				AfterStateUpdated(
-					func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
+					func(state []string, ctx *context.FieldContext[*models.User]) ([]string, error) {
 						ctx.Set("name", state[0])
 						return state, nil
 					},
 				),
 			FormTextArea("text-area").Live().AfterStateUpdated(
-				func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
+				func(state []string, ctx *context.FieldContext[*models.User]) ([]string, error) {
 					ctx.Set("name", state[0])
 					return state, nil
 				},
@@ -326,7 +326,7 @@ func userResourceForm() *UserForm {
 					RuleAscii(),
 				).
 				MutateStateBeforeFill(
-					func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
+					func(state []string, ctx *context.FieldContext[*models.User]) ([]string, error) {
 						if len(state) > 0 {
 							name := state[0]
 							name = strings.ToLower(name)
@@ -338,7 +338,7 @@ func userResourceForm() *UserForm {
 				).
 				DefaultValue("Joe").
 				AfterStateUpdated(
-					func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
+					func(state []string, ctx *context.FieldContext[*models.User]) ([]string, error) {
 						if len(state) == 0 {
 							return state, nil
 						}
@@ -349,16 +349,16 @@ func userResourceForm() *UserForm {
 					},
 				),
 			//FormSelect("joe").
-			//	OptionLabelFromValue(func(ctx *context.FieldContext[models.User], value string) string {
+			//	OptionLabelFromValue(func(ctx *context.FieldContext[*models.User], value string) string {
 			//		return strings.ToUpper(value)
 			//	}).
 			//	SearchResultsUsing(
-			//		func(ctx *context.FieldContext[models.User], search string) (collections.IOrderedMap[string, string], error) {
-			//			var users []models.User
+			//		func(ctx *context.FieldContext[*models.User], search string) (collections.IOrderedMap[string, string], error) {
+			//			var users []*models.User
 			//
 			//			// Query the first 20 users whose email contains the search term
 			//			if err := database.DB.
-			//				Model(&models.User{}).
+			//				Model(&*models.User{}).
 			//				Where("name LIKE ?", "%"+search+"%").
 			//				Limit(20).
 			//				Find(&users).Error; err != nil {
@@ -381,7 +381,7 @@ func userResourceForm() *UserForm {
 			//		},
 			//	).
 			//	AfterStateUpdated(
-			//		func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
+			//		func(state []string, ctx *context.FieldContext[*models.User]) ([]string, error) {
 			//			logger.Warn("In here!")
 			//			ctx.Set("name", state[0])
 			//			return state, nil
@@ -407,7 +407,7 @@ func userResourceForm() *UserForm {
 					},
 				),
 			FormInput("aaaaa").DefaultValue("Hello!"),
-			FormSection("section").
+			FormCard("section").
 				Schema(
 					FormInput("name").DefaultValue("Hello!"),
 				).
@@ -451,11 +451,11 @@ func userResourceForm() *UserForm {
 					},
 				).Live(),
 				FormInput("larry").DefaultValueFn(
-					func(ctx *context.FieldContext[models.User]) string {
+					func(ctx *context.FieldContext[*models.User]) string {
 						return "WHHADHAHDS"
 					},
 				).AfterStateUpdated(
-					func(state []string, ctx *context.FieldContext[models.User]) ([]string, error) {
+					func(state []string, ctx *context.FieldContext[*models.User]) ([]string, error) {
 						ctx.Set("./hi/hey", state[0])
 						return state, nil
 					},
@@ -466,7 +466,7 @@ func userResourceForm() *UserForm {
 			).ColumnsFixed(1),
 		).
 		AfterAction(
-			func(model *models.User, ctx *context.FormSubmitContext[models.User]) error {
+			func(model **models.User, ctx *context.FormSubmitContext[*models.User]) error {
 
 				return nil
 			},
