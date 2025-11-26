@@ -79,37 +79,6 @@ func (fd *FormDefinition[T]) GetModelDriver() driver.IDriver[T] {
 	return fd.ModelDriver
 }
 
-// FindFieldByKey will return a field from the from definition with a matching key. It will search nested fields.
-// (This is for internal use - and could be sped up using a cached hashmap btw)
-func (fd *FormDefinition[T]) findFieldByKey(key string) (field.IFormFieldResolvable[T], bool) {
-	return fd.recursiveFieldSearch(key, fd.FieldsArr, true)
-}
-func (fd *FormDefinition[T]) findFieldByName(name string) (field.IFormFieldResolvable[T], bool) {
-	return fd.recursiveFieldSearch(name, fd.FieldsArr, false)
-}
-
-func (fd *FormDefinition[T]) recursiveFieldSearch(key string, fields []field.IFormFieldResolvable[T], byKey bool) (field.IFormFieldResolvable[T], bool) {
-	for _, f := range fields {
-		if byKey {
-			if f.GetId() == key {
-				return f, true
-			}
-		} else {
-			if f.GetName() == key {
-				return f, true
-			}
-		}
-
-		if layout, ok := f.(field.IFormFieldLayoutResolvable[T]); ok {
-			targetField, foundField := fd.recursiveFieldSearch(key, layout.GetFields(), byKey)
-			if foundField {
-				return targetField, true
-			}
-		}
-	}
-	return nil, false
-}
-
 // Lifecycle Manger Hooks
 func (fd *FormDefinition[T]) MutateFormDataBeforeFill(fn func(data url.Values, ctx *context.FormSubmitContext[T]) error) *FormDefinition[T] {
 	fd.FormHooksArr.MutateFormDataBeforeFill = fn
