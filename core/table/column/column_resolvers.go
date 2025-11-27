@@ -18,6 +18,8 @@ func RegisterColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
 				LabelStr:             rc.LabelStr.Get(ctx),
 				SortableBool:         rc.SortableBool.Get(ctx),
 				SearchableBool:       rc.SearchableBool.Get(ctx),
+				SearchQueryFn:        rc.SearchQueryFn,
+				SortQueryFn:          rc.SortQueryFn,
 				WidthStr:             "w-4",
 			}, nil
 		},
