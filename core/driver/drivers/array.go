@@ -300,8 +300,12 @@ func (d *ArrayDriver[T]) applyFilters(data []T, filters []driver.IDriverFilter[T
 
 			// Find corresponding filter definition
 			found := false
+			var filterValue string
+			var f driver.IDriverFilter[T]
 			for _, def := range filters {
 				if def.GetKey() == filterData.Name {
+					f = def
+					filterValue = filterData.Value
 					found = true
 					break
 				}
@@ -320,8 +324,12 @@ func (d *ArrayDriver[T]) applyFilters(data []T, filters []driver.IDriverFilter[T
 				continue
 			}
 
-			// Custom Array Filter logic here if defined on `f`
-			// ... (Simplified for brevity, assumes standard match or implementation on f)
+			fx := f.(driver.IArrayFilters[T])
+			filtered = fx.GetArrayQuery()(data, context.FilterQueryContext{
+				Context: ctx.Context,
+				Name:    f.GetKey(),
+				Value:   filterValue,
+			})
 		}
 
 		if matchesAllFilters {
