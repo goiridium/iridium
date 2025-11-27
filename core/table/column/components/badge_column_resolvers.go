@@ -8,11 +8,11 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 )
 
-func RegisterBadgeColumnResolvers[T core.Model]() {
+func RegisterBadgeColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
 	// Resolvable -> Concrete
-	bootstrap.RegisterContextResolver[*BadgeColumnResolvable[T, any, any], *BadgeColumnConcrete[T], *context.ColumnContext](
+	bootstrap.RegisterContextResolver[*BadgeColumnResolvable[T, SearchQuery, SortQuery], *BadgeColumnConcrete[T], *context.ColumnContext](
 		resolvers.BadgeColumnResolver,
-		func(ctx *context.ColumnContext, v *BadgeColumnResolvable[T, any, any]) (*BadgeColumnConcrete[T], error) {
+		func(ctx *context.ColumnContext, v *BadgeColumnResolvable[T, SearchQuery, SortQuery]) (*BadgeColumnConcrete[T], error) {
 			return &BadgeColumnConcrete[T]{
 				ColumConcrete:             *v.ColumnResolvable.Resolve(ctx),
 				BadgeColumnCellResolvable: v.BadgeColumnCellResolvable,

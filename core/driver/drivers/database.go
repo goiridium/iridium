@@ -7,6 +7,8 @@ import (
 	"strings"
 
 	"github.com/iridiumgo/iridium/core/collections"
+	"github.com/iridiumgo/iridium/core/table/column"
+	components2 "github.com/iridiumgo/iridium/core/table/column/components"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
@@ -27,6 +29,12 @@ type GormDriver[T core.Model] struct {
 }
 
 func NewGormDriver[T core.Model](db *gorm.DB) *GormDriver[T] {
+	column.RegisterColumnResolvers[T, GormSearchQuery[T], GormSortQuery[T]]()
+	components2.RegisterTextColumnResolvers[T, GormSearchQuery[T], GormSortQuery[T]]()
+	components2.RegisterIconColumnResolvers[T, GormSearchQuery[T], GormSortQuery[T]]()
+	components2.RegisterBadgeColumnResolvers[T, GormSearchQuery[T], GormSortQuery[T]]()
+	components2.RegisterImageColumnResolvers[T, GormSearchQuery[T], GormSortQuery[T]]()
+	components2.RegisterCustomColumnResolvers[T, GormSearchQuery[T], GormSortQuery[T]]()
 	return &GormDriver[T]{
 		db:   db,
 		name: "gorm",
