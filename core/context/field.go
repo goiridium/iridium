@@ -2,8 +2,9 @@ package context
 
 import (
 	"errors"
-	"github.com/iridiumgo/iridium/core"
 	"net/url"
+
+	"github.com/iridiumgo/iridium/core"
 )
 
 // FieldContext contains the underlying context of your form as it progresses through its lifecycle.
@@ -36,9 +37,9 @@ func (ctx *FieldContext[M]) HasModel() bool {
 	return ctx.Model != nil
 }
 
-func (ctx *FieldContext[M]) GetModel() (M, error) {
+func (ctx *FieldContext[M]) GetModel() (*M, error) {
 	if ctx.Model != nil {
 		return ctx.Model, nil
 	}
-	return *new(M), errors.New("model is nil")
+	return nil, errors.New("model is nil")
 }

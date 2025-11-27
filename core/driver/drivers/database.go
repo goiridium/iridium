@@ -136,47 +136,14 @@ func (d *GormDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []d
 }
 
 func (d *GormDriver[T]) GetModelId(model *T) (string, error) {
-	// Get reflection value of the model
-	modelValue := reflect.ValueOf(model)
-
-	// Handle pointer types
-	if modelValue.Kind() == reflect.Ptr {
-		if modelValue.IsNil() {
-			return "", fmt.Errorf("model is nil")
-		}
-		modelValue = modelValue.Elem()
+	if model == nil {
+		return "", fmt.Errorf("model is nil")
 	}
-
-	// Get the ID field
-	// TODO - gorm can specify IDs directly... Not just by name
-	idField := modelValue.FieldByNameFunc(func(s string) bool {
-		return strings.EqualFold(s, "ID")
-	})
-	if !idField.IsValid() {
-		return "", fmt.Errorf("ID field not found")
-	}
-
-	if !idField.CanInterface() {
-		return "", fmt.Errorf("cannot access ID field")
-	}
-
-	// Convert ID to string based on its type
-	switch id := idField.Interface().(type) {
-	case uint:
-		return strconv.FormatUint(uint64(id), 10), nil
-	case uint64:
-		return strconv.FormatUint(id, 10), nil
-	case int64:
-		return strconv.FormatInt(id, 10), nil
-	case int:
-		return strconv.Itoa(id), nil
-	case string:
-		return id, nil
-	default:
-		// Fallback to fmt.Sprintf for other types
-		return fmt.Sprintf("%v", id), nil
-	}
+	// Dereference the pointer to call the interface method on T
+	val := *model
+	return strconv.FormatUint(uint64(val.GetId()), 10), nil
 }
+
 func (d *GormDriver[T]) FindByID(id string) (*T, error) {
 	// _, err := strconv.Atoi(id)
 	// if err == nil {
@@ -204,7 +171,7 @@ func (d *GormDriver[T]) FindByIDRaw(id string) (map[string][]string, error) {
 	return value, nil
 }
 
-func (d *GormDriver[T]) Create(v T) (T, error) {
+func (d *GormDriver[T]) Create(v *T) (*T, error) {
 	err := d.db.Create(v).Error
 	if err != nil {
 		return nil, err
@@ -213,7 +180,7 @@ func (d *GormDriver[T]) Create(v T) (T, error) {
 	return v, nil
 }
 
-func (d *GormDriver[T]) Update(v T) (T, error) {
+func (d *GormDriver[T]) Update(v *T) (*T, error) {
 	result := d.db.Model(v).Updates(v)
 
 	if result.Error != nil {
@@ -223,7 +190,7 @@ func (d *GormDriver[T]) Update(v T) (T, error) {
 	return v, nil
 }
 
-func (d *GormDriver[T]) Upsert(v T) (T, error) {
+func (d *GormDriver[T]) Upsert(v *T) (*T, error) {
 	err := d.db.Clauses(clause.OnConflict{
 		UpdateAll: true,
 	}).Create(v).Error
@@ -556,21 +523,21 @@ func (d *GormDriver[T]) SupportsSearching() bool {
 }
 
 // Handle the GORM driver
-func init() {
-	driver.RegisterDriver(
-		"gorm", func(config map[string]interface{}) (interface{}, error) {
-			db, ok := config["db"].(*gorm.DB)
-			if !ok {
-				return nil, fmt.Errorf("gorm driver requires 'db' config parameter")
-			}
-
-			// Return a factory function that creates the actual typed driver
-			return func() interface{} {
-				return &GormDriver[interface{}]{
-					db:   db,
-					name: "gorm",
-				}
-			}, nil
-		},
-	)
-}
+//func init() {
+//	driver.RegisterDriver(
+//		"gorm", func(config map[string]interface{}) (interface{}, error) {
+//			db, ok := config["db"].(*gorm.DB)
+//			if !ok {
+//				return nil, fmt.Errorf("gorm driver requires 'db' config parameter")
+//			}
+//
+//			// Return a factory function that creates the actual typed driver
+//			return func() interface{} {
+//				return &GormDriver[interface{}]{
+//					db:   db,
+//					name: "gorm",
+//				}
+//			}, nil
+//		},
+//	)
+//}

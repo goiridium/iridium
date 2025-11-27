@@ -9,6 +9,7 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 import "github.com/iridiumgo/iridium/core/table/column/components"
+import "github.com/iridiumgo/iridium/core"
 
 type IconColumn[T core.Model] struct {
 	components.IconColumnInstance[T]

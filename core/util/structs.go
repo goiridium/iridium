@@ -144,7 +144,7 @@ func addFieldToURLValues(fieldValue reflect.Value, path string, values url.Value
 }
 
 // Keep the original for backwards compatibility, but make it better
-func StructToMap(s interface{}) (map[string]string, error) {
+func StructToMap(s core.Model) (map[string]string, error) {
 	values, err := StructToURLValues(s)
 	if err != nil {
 		return nil, err

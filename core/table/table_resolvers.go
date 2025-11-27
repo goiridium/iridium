@@ -75,7 +75,7 @@ func RegisterTableResolvers[T core.Model]() {
 				// Resolve Columns
 				for i, cellData := range rowResult.Data {
 					tableCellContext := &context.TableCellContext[T]{
-						ColumnContext: *ctx,
+						ColumnContext: ctx,
 						Value:         cellData,
 						Model:         &rowResult.Model,
 					}

@@ -7,15 +7,15 @@ var FilterAliasImportTemplate = []string{
 var FilterAliasTemplate = `
 // Filters
 
-func TextFilter(name string) *filter.TextFilterConcrete[*{{.QualifiedTypeName}}] {
+func TextFilter(name string) *filter.TextFilterConcrete[{{.QualifiedTypeName}}] {
 	return filter.NewTextFilterConcrete[{{.QualifiedTypeName}}](name)
 }
 
-func DateFilter(name string) *filter.DateFilterConcrete[*{{.QualifiedTypeName}}] {
+func DateFilter(name string) *filter.DateFilterConcrete[{{.QualifiedTypeName}}] {
 	return filter.NewDateFilterConcrete[{{.QualifiedTypeName}}](name)
 }
 
-func TabFilter(name string) *filter.TabFilterConcrete[*{{.QualifiedTypeName}}] {
+func TabFilter(name string) *filter.TabFilterConcrete[{{.QualifiedTypeName}}] {
 	return filter.NewTabFilterConcrete[{{.QualifiedTypeName}}]("status")
 }
 

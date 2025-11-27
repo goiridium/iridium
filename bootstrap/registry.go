@@ -11,7 +11,6 @@ import (
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/network/wrapper"
 
-	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/view/utils"
@@ -377,7 +376,7 @@ func ResolveConcreteWithRequest[T any, M any, C context.CustomContext](w http.Re
 
 // ---------- Resolution: View ----------
 
-func ResolveTypedView[M core.Model](viewName string, payload M) (templ.Component, error) {
+func ResolveTypedView[M any](viewName string, payload M) (templ.Component, error) {
 	ensureInitialized()
 
 	mType := reflect.TypeFor[M]()
@@ -459,7 +458,7 @@ func MustResolveConcreteWithRequest[T any, M any, C context.CustomContext](w htt
 	return m
 }
 
-func MustResolveViewFromConcrete[M core.Model](viewName string, payload M) templ.Component {
+func MustResolveViewFromConcrete[M any](viewName string, payload M) templ.Component {
 	comp, err := ResolveTypedView[M](viewName, payload)
 	if err != nil {
 		logger.Assert("MustResolveViewFromConcrete failed: %v", err)
@@ -468,7 +467,7 @@ func MustResolveViewFromConcrete[M core.Model](viewName string, payload M) templ
 	return comp
 }
 
-func MustResolveTypedView[T core.Model](viewName string, payload T) templ.Component {
+func MustResolveTypedView[T any](viewName string, payload T) templ.Component {
 	comp, err := ResolveTypedView(viewName, payload)
 	if err != nil {
 		logger.Assert("MustResolveTypedView failed: %v", err)

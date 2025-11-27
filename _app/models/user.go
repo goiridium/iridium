@@ -34,7 +34,7 @@ func (u *User) GetByEmail(email string) (auth.IUser, error) {
 	return &user, nil
 }
 
-func (u *User) GetId() uint {
+func (u User) GetId() uint {
 	return u.ID
 }
 
