@@ -49,8 +49,8 @@ func (tcr *ColumnResolvable[T, SearchQuery, SortQuery]) IsHidden() bool {
 	return false
 }
 
-func (rc *ColumnResolvable[T, SearchQuery, SortQuery]) Resolve(ctx *context.ColumnContext) *ColumConcrete[T, SearchQuery, SortQuery] {
-	return bootstrap.MustResolveConcreteWithContext[*ColumnResolvable[T, SearchQuery, SortQuery], *ColumConcrete[T, SearchQuery, SortQuery], *context.ColumnContext](
+func (rc *ColumnResolvable[T, SearchQuery, SortQuery]) Resolve(ctx *context.ColumnContext) *ColumConcrete[T] {
+	return bootstrap.MustResolveConcreteWithContext[*ColumnResolvable[T, SearchQuery, SortQuery], *ColumConcrete[T], *context.ColumnContext](
 		ctx, resolvers.BaseColumnResolver, rc,
 	)
 }

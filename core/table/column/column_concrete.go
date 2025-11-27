@@ -8,7 +8,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 )
 
-type ColumConcrete[T core.Model, SearchQuery any, SortQuery any] struct {
+type ColumConcrete[T core.Model] struct {
 	ColumnCellResolvable[T]
 	Key            string
 	LabelStr       string
@@ -18,12 +18,12 @@ type ColumConcrete[T core.Model, SearchQuery any, SortQuery any] struct {
 	AttributesMap  templ.Attributes
 
 	// Driver-specific query functions
-	SortQueryFn   SortQuery
-	SearchQueryFn SearchQuery
+	SortQueryFn   any
+	SearchQueryFn any
 }
 
-func NewColumn[T core.Model, SearchQuery any, SortQuery any](key string) *ColumConcrete[T, SearchQuery, SortQuery] {
-	col := &ColumConcrete[T, SearchQuery, SortQuery]{
+func NewColumn[T core.Model](key string) *ColumConcrete[T] {
+	col := &ColumConcrete[T]{
 		Key:            key,
 		LabelStr:       key,
 		SortableBool:   true,
@@ -80,43 +80,43 @@ func NewColumn[T core.Model, SearchQuery any, SortQuery any](key string) *ColumC
 	return col
 }
 
-func (bc *ColumConcrete[T, SearchQuery, SortQuery]) GetKey() string {
+func (bc *ColumConcrete[T]) GetKey() string {
 	return bc.Key
 }
 
-func (bc *ColumConcrete[T, SearchQuery, SortQuery]) GetLabel() string {
+func (bc *ColumConcrete[T]) GetLabel() string {
 	return bc.LabelStr
 }
 
-func (bc *ColumConcrete[T, SearchQuery, SortQuery]) GetWidth() string {
+func (bc *ColumConcrete[T]) GetWidth() string {
 	return bc.WidthStr
 }
 
-func (bc *ColumConcrete[T, SearchQuery, SortQuery]) GetAttributes() templ.Attributes {
+func (bc *ColumConcrete[T]) GetAttributes() templ.Attributes {
 	return bc.AttributesMap
 }
 
-func (bc *ColumConcrete[T, SearchQuery, SortQuery]) IsSearchable() bool {
+func (bc *ColumConcrete[T]) IsSearchable() bool {
 	return bc.SearchableBool
 }
 
-func (bc *ColumConcrete[T, SearchQuery, SortQuery]) IsSortable() bool {
+func (bc *ColumConcrete[T]) IsSortable() bool {
 	return bc.SortableBool
 }
 
 // GORM query getters
-func (bc *ColumConcrete[T, SearchQuery, SortQuery]) GetSearchQuery() any {
+func (bc *ColumConcrete[T]) GetSearchQuery() any {
 	return bc.SearchQueryFn
 }
 
-func (bc *ColumConcrete[T, SearchQuery, SortQuery]) GetSortQuery() any {
+func (bc *ColumConcrete[T]) GetSortQuery() any {
 	return bc.SearchableBool
 }
 
 // Resolver
 
-func (bc *ColumConcrete[T, SearchQuery, SortQuery]) Resolve(ctx *context.TableCellContext[T]) *ColumnInstance[T, SearchQuery, SortQuery] {
-	return bootstrap.MustResolveConcreteWithContext[*ColumConcrete[T, SearchQuery, SortQuery], *ColumnInstance[T, SearchQuery, SortQuery], *context.TableCellContext[T]](
+func (bc *ColumConcrete[T]) Resolve(ctx *context.TableCellContext[T]) *ColumnInstance[T] {
+	return bootstrap.MustResolveConcreteWithContext[*ColumConcrete[T], *ColumnInstance[T], *context.TableCellContext[T]](
 		ctx, resolvers.BaseColumnResolver, bc,
 	)
 }

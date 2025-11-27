@@ -8,11 +8,8 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium-icons/icon"
-	"github.com/iridiumgo/iridium/core/layout/menu"
-	"gorm.io/gorm"
-
 	"github.com/iridiumgo/iridium-icons/icon/icons"
+	"github.com/iridiumgo/iridium/core/layout/menu"
 
 	"github.com/iridiumgo/iridium/_app/models"
 	"github.com/iridiumgo/iridium/bootstrap/batch"
@@ -24,7 +21,6 @@ import (
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/table/action"
-	"github.com/iridiumgo/iridium/core/table/column/components/config"
 )
 
 func NewUserResource() UserResource {
@@ -62,73 +58,73 @@ func UserResourceTable() *UserTable {
 	return Table("users").
 		Driver(drivers.NewGormDriver[models.User](database.DB)).
 		Columns(
-			TextColumn("Name").
-				Sortable().
-				Searchable().
-				GormSortQuery(
-					func(query *gorm.DB, ctx *context.ColumnSortQueryContext) {
-						logger.Warn("In here!")
-						query.Order("name " + ctx.Value.String())
-					},
-				).
-				CellAttributesFn(
-					func(ctx *context.TableCellContext[models.User]) templ.Attributes {
-						if strings.Contains(ctx.Model.Name, "Jane") {
-							return templ.Attributes{
-								"style": "color:red",
-							}
-						}
-						return templ.Attributes{
-							"style": "color:green",
-						}
-					},
-				).
-				StateFn(
-					func(value string, ctx *context.TableCellContext[models.User]) string {
-						return strings.ToUpper(value)
-					},
-				),
-			IconColumn("Icon").
-				IconFn(
-					func(ctx *context.TableCellContext[models.User]) *icon.Icon {
-						if strings.Contains(ctx.Model.Name, "Jane") {
-							return icons.Album
-						}
-						return icons.User
-					},
-				),
-			BadgeColumn("Email").
-				PrefixIcon(icons.Atom.Copy().SetStroke("#F0F0F0")).
-				Variant(config.BadgeDestructive),
-			ImageColumn("Image").
-				Rounded().
-				PathFn(
-					func(ctx *context.TableCellContext[models.User]) string {
-						if strings.Contains(ctx.Model.Name, "Jane") {
-							return "https://avatars.githubusercontent.com/u/57464533?v=4&size=40"
-						}
-						return "https://picsum.photos/200/300"
-					},
-				),
-			CustomColumn("Custom").
-				ComponentFn(
-					func(ctx *context.TableCellContext[models.User]) templ.Component {
-						return templ.ComponentFunc(
-							func(netContext netContext.Context, w io.Writer) error {
-								_, err := io.WriteString(
-									w, fmt.Sprintf(
-										`
-									<td class="px-4 py-2 text-sm" @click.stop >
-										<span @click="alert('hello')" class="btn btn-destructive">%s</span>
-									</td>
-								`, ctx.Model.Name,
-									),
-								)
-								return err
-							},
-						)
-					},
-				),
+		//TextColumn("Name").
+		//	Sortable().
+		//	Searchable().
+		//	GormSortQuery(
+		//		func(query *gorm.DB, ctx *context.ColumnSortQueryContext) {
+		//			logger.Warn("In here!")
+		//			query.Order("name " + ctx.Value.String())
+		//		},
+		//	).
+		//	CellAttributesFn(
+		//		func(ctx *context.TableCellContext[models.User]) templ.Attributes {
+		//			if strings.Contains(ctx.Model.Name, "Jane") {
+		//				return templ.Attributes{
+		//					"style": "color:red",
+		//				}
+		//			}
+		//			return templ.Attributes{
+		//				"style": "color:green",
+		//			}
+		//		},
+		//	).
+		//	StateFn(
+		//		func(value string, ctx *context.TableCellContext[models.User]) string {
+		//			return strings.ToUpper(value)
+		//		},
+		//	),
+		//IconColumn("Icon").
+		//	IconFn(
+		//		func(ctx *context.TableCellContext[models.User]) *icon.Icon {
+		//			if strings.Contains(ctx.Model.Name, "Jane") {
+		//				return icons.Album
+		//			}
+		//			return icons.User
+		//		},
+		//	),
+		//BadgeColumn("Email").
+		//	PrefixIcon(icons.Atom.Copy().SetStroke("#F0F0F0")).
+		//	Variant(config.BadgeDestructive),
+		//ImageColumn("Image").
+		//	Rounded().
+		//	PathFn(
+		//		func(ctx *context.TableCellContext[models.User]) string {
+		//			if strings.Contains(ctx.Model.Name, "Jane") {
+		//				return "https://avatars.githubusercontent.com/u/57464533?v=4&size=40"
+		//			}
+		//			return "https://picsum.photos/200/300"
+		//		},
+		//	),
+		//CustomColumn("Custom").
+		//	ComponentFn(
+		//		func(ctx *context.TableCellContext[models.User]) templ.Component {
+		//			return templ.ComponentFunc(
+		//				func(netContext netContext.Context, w io.Writer) error {
+		//					_, err := io.WriteString(
+		//						w, fmt.Sprintf(
+		//							`
+		//						<td class="px-4 py-2 text-sm" @click.stop >
+		//							<span @click="alert('hello')" class="btn btn-destructive">%s</span>
+		//						</td>
+		//					`, ctx.Model.Name,
+		//						),
+		//					)
+		//					return err
+		//				},
+		//			)
+		//		},
+		//	),
 		).
 		ClickUrlFn(
 			func(ctx *context.TableRowContext[models.User]) string {
@@ -161,14 +157,14 @@ func UserResourceTable() *UserTable {
 		Filters(
 		//filter.NewSwitchFilterConcrete[models.User]("hello").
 		//	Pinned().
-		//	GormQuery(
+		//	GormFilterQuery(
 		//		func(query *gorm.DB, ctx context.FilterQueryContext) {
 		//			query.Where("name LIKE ?", "%Jane%")
 		//		},
 		//	),
 		//filter.NewTextFilterConcrete[models.User]("hi_there").
 		//	Label("Joe Smith").
-		//	GormQuery(func(query *gorm.DB, ctx context.FilterQueryContext) {
+		//	GormFilterQuery(func(query *gorm.DB, ctx context.FilterQueryContext) {
 		//		query.Where("name LIKE ?", "%"+ctx.Value+"%")
 		//	}),
 		//filter.NewTabFilterConcrete[models.User]("tabs").
@@ -180,14 +176,14 @@ func UserResourceTable() *UserTable {
 		//			{Key: "larry", Value: "Larry"},
 		//		},
 		//	)).
-		//	GormQuery(func(query *gorm.DB, ctx context.FilterQueryContext) {
+		//	GormFilterQuery(func(query *gorm.DB, ctx context.FilterQueryContext) {
 		//		query.Where("name LIKE ?", "%"+ctx.Value+"%")
 		//
 		//	}),
 		//filter.NewDateFilterConcrete[models.User]("created_before").
 		//	Label("Created Before").
 		//	Placeholder("Select a date").
-		//	GormQuery(func(query *gorm.DB, ctx context.FilterQueryContext) {
+		//	GormFilterQuery(func(query *gorm.DB, ctx context.FilterQueryContext) {
 		//		query.Where("created_at >= ?", ctx.Value)
 		//	}),
 		).

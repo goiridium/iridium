@@ -9,7 +9,7 @@ import (
 )
 
 type ImageColumnConcrete[T core.Model] struct {
-	column.ColumConcrete[T, any, any]
+	column.ColumConcrete[T]
 	ImageColumnCellResolvable[T]
 }
 
