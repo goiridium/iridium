@@ -17,9 +17,12 @@ import (
 )
 
 type TestForm struct {
+	Id   uint
 	Name string
 	Age  int
 }
+
+func (t TestForm) GetId() uint { return t.Id }
 
 func TestRunLoad(t *testing.T) {
 	batch.RegisterUserType[TestForm]()

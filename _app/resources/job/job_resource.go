@@ -1,1 +1,116 @@
+//go:generate go run github.com/iridiumgo/iridium/cmd/alias -group=resource -type=Job -source=./_app/models/job.go
 package job
+
+import (
+	"fmt"
+
+	"github.com/iridiumgo/iridium-icons/icon/icons"
+	"github.com/iridiumgo/iridium/_app/models"
+	"github.com/iridiumgo/iridium/core/action/actions"
+	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/driver/drivers"
+	"github.com/iridiumgo/iridium/core/enum"
+	"github.com/iridiumgo/iridium/core/form"
+	"github.com/iridiumgo/iridium/core/page"
+	"github.com/iridiumgo/iridium/core/page/panel"
+	table2 "github.com/iridiumgo/iridium/core/table"
+)
+
+var jobs []models.Job = []models.Job{
+	{Id: 1, Name: "Job 1", Role: "Developer", YearsOfService: 2},
+	{Id: 2, Name: "Job 2", Role: "Developer", YearsOfService: 3},
+}
+
+func GetJobResource() JobResource {
+	arrayDriver := drivers.NewArrayDriver[models.Job](&jobs)
+	return Resource("Jobs").
+		Driver(arrayDriver).
+		Icon(icons.Briefcase).
+		NavGroup("Resources").
+		Pages(
+			NewListPage(),
+			NewCreatePage(),
+			NewViewPage(),
+		)
+}
+
+func GetJobTable() *table2.TableDefinition[models.Job] {
+	return Table("jobs").
+		Driver(drivers.NewArrayDriver[models.Job](&jobs)).
+		ClickUrlFn(func(ctx *context.TableRowContext[models.Job]) string {
+			return "/admin/jobs/" + fmt.Sprint(ctx.Model.Id) + "/view"
+		}).
+		Columns(
+			TextColumn("Name").
+				Label("Name").
+				Sortable().
+				Searchable(),
+			BadgeColumn("Role"),
+			TextColumn("YearsOfService").Sortable(),
+		).Filters(
+	//TextFilter("title"),
+	//filter.NewTabFilterConcrete[models.Appointment]("status").
+	//	GormQuery(func(query *gorm.DB, ctx context.FilterQueryContext) {
+	//		query.Where("status = ?", ctx.Value)
+	//	}).Tabs(collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{
+	//	{"scheduled", "Scheduled"},
+	//	{"completed", "Completed"},
+	//	{"cancelled", "Cancelled"},
+	//})).AboveTable(),
+	//filter.NewDateFilterConcrete[models.Appointment]("start_date").
+	//	Label("Start Date Above").
+	//	Placeholder("Select a date").
+	//	GormQuery(func(query *gorm.DB, ctx context.FilterQueryContext) {
+	//		query.Where("start_time >= ?", ctx.Value)
+	//	}),
+	).RowActions(
+	//RowAction("hello").Callback(func(ctx *context.TableRowActionContext[models.Appointment]) {
+	//	logger.Warn("In row action!")
+	//}),
+	).BulkActions(
+	//action.NewBulkActionResolvable[models.Appointment]("Hello").
+	//	Label("hello"),
+	)
+}
+
+func GetJobForm() *form.FormDefinition[models.Job] {
+	return Form("").
+		Driver(drivers.NewArrayDriver[models.Job](&jobs)).
+		Schema(
+			FormInput("Name").ModeText().Text(),
+			FormInput("Role").
+				ModeText().Text().
+				Live().
+				AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Job]) ([]string, error) {
+					ctx.Set("Name", state[0]+" Joe Smith")
+					return []string{state[0] + "Hey this is your new role buddy!"}, nil
+				}),
+			FormInput("YearsOfService").Number().ModeNumeric(),
+		)
+}
+
+func NewListPage() page.IPanelPage {
+
+	return panel.NewPanelTablePage[models.Job]("view", "", GetJobTable()).
+		Title("Jobs").
+		Description("List of jobs").
+		HeaderActions(
+			actions.NewActionResolvable[*context.PanelPageContext]("create").
+				Label("Create Job").
+				Icon(icons.Hammer).
+				Callback(func(ctx *context.PanelPageContext) {
+					ctx.HXRedirect("/jobs/create")
+				}),
+		).
+		ContentSize(enum.PageSize6Xl)
+}
+
+func NewCreatePage() page.IPanelPage {
+	return panel.NewPanelFormPage[models.Job]("Create", "/create", GetJobForm()).
+		Title("Create Job").
+		Description("Define a new jov and save it to your interal array.")
+}
+
+func NewViewPage() page.IPanelPage {
+	return panel.NewPanelFormRecordPage[models.Job]("view", "/{id}/view", GetJobForm(), drivers.NewArrayDriver[models.Job](&jobs))
+}
