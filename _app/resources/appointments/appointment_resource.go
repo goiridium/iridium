@@ -288,6 +288,7 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 								Live().
 								AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
 									ctx.Set("../../dates/testing/Title", state[0])
+									
 									return state, nil
 								}).
 								Options(collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{
@@ -314,7 +315,5 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 							//	DeleteFilesUsing(files.DeleteFilesUsing[models.Appointment]("test_files")),
 						),
 				),
-		).BeforeAction(func(model *models.Appointment, ctx *context.FormSubmitContext[models.Appointment]) error {
-
-	})
+		)
 }

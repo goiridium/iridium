@@ -47,6 +47,6 @@ func FormValuesToType[T core.Model](values url.Values) (*T, error) {
 	return &typ, err
 }
 
-func ParseTypeToValues[T core.Model](typ T) (url.Values, error) {
-	return encoder.Encode(&typ)
+func ParseTypeToValues[T core.Model](typ *T) (url.Values, error) {
+	return encoder.Encode(typ)
 }

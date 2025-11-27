@@ -13,10 +13,10 @@ type IDriver[T core.Model] interface {
 	GetModelId(model *T) (string, error)
 
 	// CRUD operations
-	Create(v T) (T, error)
-	Update(new T) (T, error)
-	Upsert(new T) (T, error)
-	Delete(v T) error
+	Create(v *T) (*T, error)
+	Update(new *T) (*T, error)
+	Upsert(new *T) (*T, error)
+	Delete(v *T) error
 	BulkDelete(vs []T) error
 
 	// Validation and schema

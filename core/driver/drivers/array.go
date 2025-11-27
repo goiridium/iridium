@@ -2,6 +2,11 @@ package drivers
 
 import (
 	"fmt"
+	"reflect"
+	"sort"
+	"strconv"
+	"strings"
+
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
@@ -9,10 +14,6 @@ import (
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/table/column"
 	"github.com/iridiumgo/iridium/core/util"
-	"reflect"
-	"sort"
-	"strconv"
-	"strings"
 )
 
 type ArrayDriver[T core.Model] struct {
@@ -528,23 +529,23 @@ func (d *ArrayDriver[T]) convertToRow(item T, rawColumns []string, idColumnExist
 	}
 }
 
-// Register the driver
-func init() {
-	driver.RegisterDriver(
-		"array", func(config map[string]interface{}) (interface{}, error) {
-			data, ok := config["data"]
-			if !ok {
-				return nil, fmt.Errorf("array driver requires 'data' config parameter")
-			}
-
-			// Return factory function
-			return func() interface{} {
-				// This would need proper type assertion in real usage
-				return &ArrayDriver[interface{}]{
-					data: data.([]interface{}),
-					name: "array",
-				}
-			}, nil
-		},
-	)
-}
+//// Register the driver
+//func init() {
+//	driver.RegisterDriver(
+//		"array", func(config map[string]interface{}) (interface{}, error) {
+//			data, ok := config["data"]
+//			if !ok {
+//				return nil, fmt.Errorf("array driver requires 'data' config parameter")
+//			}
+//
+//			// Return factory function
+//			return func() interface{} {
+//				// This would need proper type assertion in real usage
+//				return &ArrayDriver[interface{}]{
+//					data: data.([]interface{}),
+//					name: "array",
+//				}
+//			}, nil
+//		},
+//	)
+//}
