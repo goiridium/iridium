@@ -1,14 +1,12 @@
 package models
 
-import "gorm.io/gorm"
-
 type Job struct {
-	gorm.Model
+	Id             uint
 	Name           string
 	Role           string
 	YearsOfService int
 }
 
 func (j Job) GetId() uint {
-	return j.ID
+	return j.Id
 }

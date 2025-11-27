@@ -10,10 +10,13 @@ import (
 )
 
 type TestStruct struct {
-	Name      string    `form:"name"`
-	Age       int       `form:"age"`
-	BirthDate time.Time `form:"birth_date"`
+	Id        uint
+	Name      string
+	Age       int
+	BirthDate time.Time
 }
+
+func (t TestStruct) GetId() uint { return t.Id }
 
 func TestParseFormToGorilla(t *testing.T) {
 	t.Run("strips prefixes separated by +", func(t *testing.T) {
@@ -50,9 +53,9 @@ func TestParseFormToGorilla(t *testing.T) {
 func TestFormValuesToType(t *testing.T) {
 	t.Run("decodes basic values and custom time format", func(t *testing.T) {
 		input := url.Values{
-			"name":       []string{"Alice"},
-			"age":        []string{"25"},
-			"birth_date": []string{"2023-10-25"},
+			"Name":      []string{"Alice"},
+			"Age":       []string{"25"},
+			"BirthDate": []string{"2023-10-25"},
 		}
 
 		result, err := form.FormValuesToType[TestStruct](input)
@@ -74,8 +77,8 @@ func TestFormValuesToType(t *testing.T) {
 
 	t.Run("handles empty time string gracefully", func(t *testing.T) {
 		input := url.Values{
-			"name":       []string{"Bob"},
-			"birth_date": []string{""}, // Should be zero time
+			"Name":      []string{"Bob"},
+			"BirthDate": []string{""}, // Should be zero time
 		}
 
 		result, err := form.FormValuesToType[TestStruct](input)
@@ -91,7 +94,7 @@ func TestFormValuesToType(t *testing.T) {
 
 func TestParseTypeToValues(t *testing.T) {
 	t.Run("encodes struct to url values", func(t *testing.T) {
-		input := TestStruct{
+		input := &TestStruct{
 			Name: "Charlie",
 			Age:  40,
 		}
@@ -101,10 +104,10 @@ func TestParseTypeToValues(t *testing.T) {
 			t.Fatalf("Unexpected error: %v", err)
 		}
 
-		if values.Get("name") != "Charlie" {
+		if values.Get("Name") != "Charlie" {
 			t.Errorf("Expected name Charlie, got %s", values.Get("name"))
 		}
-		if values.Get("age") != "40" {
+		if values.Get("Age") != "40" {
 			t.Errorf("Expected age 40, got %s", values.Get("age"))
 		}
 	})

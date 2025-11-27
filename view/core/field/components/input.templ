@@ -75,7 +75,7 @@ templ inputField(i *Input) {
 			name={ i.FormPathNameStr }
 			id={ i.IDStr }
 			if i.GetSingleValue() !="" {
-                value={ i.GetSingleValue() }
+                :value={ "'" + i.GetSingleValue() + "'" }
 			}
 			if i.ModeStr == "numeric" {
 			    if i.NumericStepInt != 0 {
