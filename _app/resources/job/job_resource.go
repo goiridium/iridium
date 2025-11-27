@@ -16,7 +16,6 @@ import (
 	"github.com/iridiumgo/iridium/core/page/panel"
 	table2 "github.com/iridiumgo/iridium/core/table"
 	"github.com/iridiumgo/iridium/core/table/filter"
-	"gorm.io/gorm"
 )
 
 var jobs []models.Job = []models.Job{
@@ -67,19 +66,19 @@ func GetJobTable() *table2.TableDefinition[models.Job] {
 				}
 				return filtered
 			}).AboveTable(),
-		filter.NewDateFilterConcrete[models.Appointment]("start_date").
+		filter.NewDateFilterConcrete[models.Job]("start_date").
 			Label("Start Date Above").
 			Placeholder("Select a date").
-			ArrayQuery(func(data []models.Appointment, ctx context.FilterQueryContext) []models.Appointment {
+			ArrayQuery(func(data []models.Job, ctx context.FilterQueryContext) []models.Job {
 				return data
 			}),
 	).RowActions(
-	//RowAction("hello").Callback(func(ctx *context.TableRowActionContext[models.Appointment]) {
-	//	logger.Warn("In row action!")
-	//}),
+		//RowAction("hello").Callback(func(ctx *context.TableRowActionContext[models.Appointment]) {
+		//	logger.Warn("In row action!")
+		//}),
 	).BulkActions(
-	//action.NewBulkActionResolvable[models.Appointment]("Hello").
-	//	Label("hello"),
+		//action.NewBulkActionResolvable[models.Appointment]("Hello").
+		//	Label("hello"),
 	)
 }
 
