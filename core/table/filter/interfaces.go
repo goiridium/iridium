@@ -9,6 +9,5 @@ import (
 
 type ITableFilter[T core.Model] interface {
 	driver.IDriverFilter[T]
-	GetDriverFilter() driver.IDriverFilter[T]
 	Component() templ.Component
 }

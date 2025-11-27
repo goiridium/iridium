@@ -1,121 +1,69 @@
 package filter
 
 import (
-	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core/driver"
-	"gorm.io/gorm"
-
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context"
 )
 
-type UniversalFilter[T core.Model] struct {
+type UniversalFilter[T core.Model, Query any] struct {
 	Key            string
-	GormQueryFn    func(query *gorm.DB, ctx context.FilterQueryContext)
-	ArrayQueryFn   func(data []T, ctx context.FilterQueryContext) []T
-	ApiQueryFn     func(params map[string]string, ctx context.FilterQueryContext)
+	QueryCallback  Query
 	PinnedBool     bool
 	AboveTableBool bool
 	InFilterModal  bool
 	DriverType     string // "gorm", "array", "api", "all"
 }
 
-func NewUniversalFilter[T core.Model](name string) *UniversalFilter[T] {
-	return &UniversalFilter[T]{
+func NewUniversalFilter[T core.Model, Query any](name string) *UniversalFilter[T, Query] {
+	return &UniversalFilter[T, Query]{
 		Key:           name,
 		DriverType:    "all",
 		InFilterModal: true,
 	}
 }
 
-func (f *UniversalFilter[T]) GetKey() string {
+func (f *UniversalFilter[T, Query]) GetKey() string {
 	return f.Key
 }
 
-func (f *UniversalFilter[T]) GetDriverType() string {
+func (f *UniversalFilter[T, Query]) GetDriverType() string {
 	return f.DriverType
 }
 
 // Gorm query method
-func (f *UniversalFilter[T]) GormQuery(fn func(query *gorm.DB, ctx context.FilterQueryContext)) *UniversalFilter[T] {
-	f.GormQueryFn = fn
-	return f
+func (f *UniversalFilter[T, Query]) Query(query Query) {
+	f.QueryCallback = query
 }
 
-func (f *UniversalFilter[T]) GetGormQuery() func(query *gorm.DB, ctx context.FilterQueryContext) {
-	return f.GormQueryFn
+func (f *UniversalFilter[T, Query]) GetQueryCallback() any {
+	return f.QueryCallback
 }
 
-// Array query method
-func (f *UniversalFilter[T]) ArrayQuery(fn func(data []T, ctx context.FilterQueryContext) []T) *UniversalFilter[T] {
-	f.ArrayQueryFn = fn
-	return f
-}
-
-func (f *UniversalFilter[T]) GetArrayQuery() func(data []T, ctx context.FilterQueryContext) []T {
-	return f.ArrayQueryFn
-}
-
-// API query method
-func (f *UniversalFilter[T]) ApiQuery(fn func(params map[string]string, ctx context.FilterQueryContext)) *UniversalFilter[T] {
-	f.ApiQueryFn = fn
-	return f
-}
-
-func (f *UniversalFilter[T]) GetApiQuery() func(params map[string]string, ctx context.FilterQueryContext) {
-	return f.ApiQueryFn
-}
-
-func (f *UniversalFilter[T]) Pinned() *UniversalFilter[T] {
+func (f *UniversalFilter[T, Query]) Pinned() *UniversalFilter[T, Query] {
 	f.PinnedBool = true
 	return f
 }
 
-func (f *UniversalFilter[T]) IsPinned() bool {
+func (f *UniversalFilter[T, Query]) IsPinned() bool {
 	return f.PinnedBool
 }
 
-func (f *UniversalFilter[T]) AboveTable() *UniversalFilter[T] {
+func (f *UniversalFilter[T, Query]) AboveTable() *UniversalFilter[T, Query] {
 	f.AboveTableBool = true
 	return f
 }
 
-func (f *UniversalFilter[T]) IsAboveTable() bool {
+func (f *UniversalFilter[T, Query]) IsAboveTable() bool {
 	return f.AboveTableBool
 }
 
-func (f *UniversalFilter[T]) IsInFilterModal() bool {
+func (f *UniversalFilter[T, Query]) IsInFilterModal() bool {
 	return f.InFilterModal
 }
 
-func (swc *UniversalFilter[T]) GetDriverFilter() driver.IDriverFilter[T] {
-	return swc
-}
-
-func (swc *SwitchFilterConcrete[T]) GetName() string {
+func (swc *UniversalFilter[T, Query]) GetName() string {
 	return swc.Key
 }
 
-func (swc *SwitchFilterConcrete[T]) GetLabel() string {
-	return swc.LabelStr
-}
-
-func (swc *SwitchFilterConcrete[T]) GetValueArr() []string {
+func (swc *UniversalFilter[T, Query]) GetValueArr() []string {
 	return []string{}
-}
-
-func (swc *SwitchFilterConcrete[T]) IsCheckBox() bool {
-	return swc.IsCheckbox
-}
-
-func (swc *SwitchFilterConcrete[T]) IsDisabled() bool {
-	return swc.Disabled
-}
-
-func (swc *SwitchFilterConcrete[T]) GetAttributes() templ.Attributes {
-	return swc.AttributesMap
-}
-
-func (swc *SwitchFilterConcrete[T]) GetDriverFilter() driver.IDriverFilter[T] {
-	return &swc.UniversalFilter
 }

@@ -9,7 +9,6 @@ type IDriver[T core.Model] interface {
 	// Query operations
 	ListQuery(columns []IDriverColumn[T], filters []IDriverFilter[T], ctx *context.ColumnContext) (*ListQueryResult[T], error)
 	FindByID(id string) (*T, error)
-	FindByIDRaw(id string) (map[string][]string, error)
 	GetModelId(model *T) (string, error)
 
 	// CRUD operations
@@ -18,10 +17,6 @@ type IDriver[T core.Model] interface {
 	Upsert(new *T) (*T, error)
 	Delete(v *T) error
 	BulkDelete(vs []T) error
-
-	// Validation and schema
-	GetSchema() map[string]FieldDefinition
-	ValidateData(data map[string]interface{}) error
 
 	// Driver metadata
 	GetName() string
