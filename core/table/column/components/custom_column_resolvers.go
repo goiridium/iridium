@@ -9,9 +9,9 @@ import (
 
 func RegisterCustomColumnResolvers[T core.Model]() {
 	// Resolvable -> Concrete
-	bootstrap.RegisterContextResolver[*CustomColumnResolvable[T], *CustomColumnConcrete[T], *context.ColumnContext](
+	bootstrap.RegisterContextResolver[*CustomColumnResolvable[T, any, any], *CustomColumnConcrete[T], *context.ColumnContext](
 		resolvers.CustomColumnResolver,
-		func(ctx *context.ColumnContext, v *CustomColumnResolvable[T]) (*CustomColumnConcrete[T], error) {
+		func(ctx *context.ColumnContext, v *CustomColumnResolvable[T, any, any]) (*CustomColumnConcrete[T], error) {
 			return &CustomColumnConcrete[T]{
 				ColumConcrete:              *v.ColumnResolvable.Resolve(ctx),
 				CustomColumnCellResolvable: v.CustomColumnCellResolvable,

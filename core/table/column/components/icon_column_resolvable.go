@@ -3,8 +3,6 @@ package components
 import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
-	"gorm.io/gorm"
-
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
@@ -13,29 +11,29 @@ import (
 	"github.com/iridiumgo/iridium/core/util"
 )
 
-type IconColumnResolvable[T core.Model] struct {
-	column.ColumnResolvable[T]
+type IconColumnResolvable[T core.Model, SearchQuery any, SortQuery any] struct {
+	column.ColumnResolvable[T, SearchQuery, SortQuery]
 	IconColumnCellResolvable[T]
 }
 
-func NewIconColumnResolvable[T core.Model](name string) *IconColumnResolvable[T] {
-	return &IconColumnResolvable[T]{
-		ColumnResolvable: *column.NewResolvableColumn[T](name),
+func NewIconColumnResolvable[T core.Model, SearchQuery any, SortQuery any](name string) *IconColumnResolvable[T, SearchQuery, SortQuery] {
+	return &IconColumnResolvable[T, SearchQuery, SortQuery]{
+		ColumnResolvable: *column.NewResolvableColumn[T, SearchQuery, SortQuery](name),
 	}
 }
 
-func (tcr *IconColumnResolvable[T]) Icon(icon *icon.Icon) *IconColumnResolvable[T] {
+func (tcr *IconColumnResolvable[T, SearchQuery, SortQuery]) Icon(icon *icon.Icon) *IconColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.IconObj, icon)
 	return tcr
 }
 
-func (tcr *IconColumnResolvable[T]) IconFn(fn func(ctx *context.TableCellContext[T]) *icon.Icon) *IconColumnResolvable[T] {
+func (tcr *IconColumnResolvable[T, SearchQuery, SortQuery]) IconFn(fn func(ctx *context.TableCellContext[T]) *icon.Icon) *IconColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.IconObj, fn)
 	return tcr
 }
 
-func (tcr *IconColumnResolvable[T]) Resolve(ctx *context.ColumnContext) column.IColumnConcrete[T] {
-	return bootstrap.MustResolveConcreteWithContext[*IconColumnResolvable[T], *IconColumnConcrete[T], *context.ColumnContext](
+func (tcr *IconColumnResolvable[T, SearchQuery, SortQuery]) Resolve(ctx *context.ColumnContext) column.IColumnConcrete[T] {
+	return bootstrap.MustResolveConcreteWithContext[*IconColumnResolvable[T, SearchQuery, SortQuery], *IconColumnConcrete[T], *context.ColumnContext](
 		ctx, resolvers.IconColumnResolver, tcr,
 	)
 }
@@ -45,7 +43,7 @@ func (tcr *IconColumnResolvable[T]) Resolve(ctx *context.ColumnContext) column.I
 // To regenerate: go generate ./...
 
 // State will apply the following string value to all cells in this column. For dynamic values, use StateFn.
-func (tcr *IconColumnResolvable[T]) State(value string) *IconColumnResolvable[T] {
+func (tcr *IconColumnResolvable[T, SearchQuery, SortQuery]) State(value string) *IconColumnResolvable[T, SearchQuery, SortQuery] {
 	tcr.StateCallbackFn = func(val string, ctx *context.TableCellContext[T]) string {
 		return value
 	}
@@ -54,101 +52,73 @@ func (tcr *IconColumnResolvable[T]) State(value string) *IconColumnResolvable[T]
 
 // StateFn allows you to modify the original state of this column's cell's value.
 // For example, you can use this to apply a dynamic value based on the current request, or the current model instance for this row.
-func (tcr *IconColumnResolvable[T]) StateFn(fn func(value string, ctx *context.TableCellContext[T]) string) *IconColumnResolvable[T] {
+func (tcr *IconColumnResolvable[T, SearchQuery, SortQuery]) StateFn(fn func(value string, ctx *context.TableCellContext[T]) string) *IconColumnResolvable[T, SearchQuery, SortQuery] {
 	tcr.StateCallbackFn = fn
 	return tcr
 }
 
 // CellAttributes will apply the following attributes to all cells in this column.
-func (tcr *IconColumnResolvable[T]) CellAttributes(attrs templ.Attributes) *IconColumnResolvable[T] {
+func (tcr *IconColumnResolvable[T, SearchQuery, SortQuery]) CellAttributes(attrs templ.Attributes) *IconColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.CellAttributesMap, attrs)
 	return tcr
 }
 
 // CellAttributesFn allows you to modify the original attributes of this column's cell. This can be done on a cell-by-cell basis for this column.
 // For example, you can use this to apply a dynamic class based on the current request, or the current model instance for this row.
-func (tcr *IconColumnResolvable[T]) CellAttributesFn(fn func(ctx *context.TableCellContext[T]) templ.Attributes) *IconColumnResolvable[T] {
+func (tcr *IconColumnResolvable[T, SearchQuery, SortQuery]) CellAttributesFn(fn func(ctx *context.TableCellContext[T]) templ.Attributes) *IconColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.CellAttributesMap, fn)
 	return tcr
 }
 
 // Label allows you to provide a label for this column.
-func (tcr *IconColumnResolvable[T]) Label(label string) *IconColumnResolvable[T] {
+func (tcr *IconColumnResolvable[T, SearchQuery, SortQuery]) Label(label string) *IconColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.LabelStr, label)
 	return tcr
 }
 
 // LabelFn is a callback wrapper for Label
-func (tcr *IconColumnResolvable[T]) LabelFn(fn func(ctx *context.ColumnContext) string) *IconColumnResolvable[T] {
+func (tcr *IconColumnResolvable[T, SearchQuery, SortQuery]) LabelFn(fn func(ctx *context.ColumnContext) string) *IconColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.LabelStr, fn)
 	return tcr
 }
 
 // Sortable allows you to make this column sortable. Iridium's drivers provide default sorting for most columns. See any of the
 // GormSortable, ArraySortable, or ApiSortable methods for more information on defining how your sort query is performed.
-func (tcr *IconColumnResolvable[T]) Sortable() *IconColumnResolvable[T] {
+func (tcr *IconColumnResolvable[T, SearchQuery, SortQuery]) Sortable() *IconColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.SortableBool, true)
 	return tcr
 }
 
 // SortableFn is a callback wrapper for Sortable. You can dynamically make this column sortable based on the current request, or the current model instance for this row for example.
-func (tcr *IconColumnResolvable[T]) SortableFn(fn func(ctx *context.ColumnContext) bool) *IconColumnResolvable[T] {
+func (tcr *IconColumnResolvable[T, SearchQuery, SortQuery]) SortableFn(fn func(ctx *context.ColumnContext) bool) *IconColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.SortableBool, fn)
 	return tcr
 }
 
 // Searchable allows you to make this column searchable. Iridium's drivers provide default searching for most columns. See any of the
 // GormSearchable, ArraySearchable, or ApiSearchable methods for more information on defining how your search query is performed.
-func (tcr *IconColumnResolvable[T]) Searchable() *IconColumnResolvable[T] {
+func (tcr *IconColumnResolvable[T, SearchQuery, SortQuery]) Searchable() *IconColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.SearchableBool, true)
 	return tcr
 }
 
 // SearchableFn is a callback wrapper for Searchable. You can dynamically make this column searchable based on the current request, or the current model instance for this row for example.
-func (tcr *IconColumnResolvable[T]) SearchableFn(fn func(ctx *context.ColumnContext) bool) *IconColumnResolvable[T] {
+func (tcr *IconColumnResolvable[T, SearchQuery, SortQuery]) SearchableFn(fn func(ctx *context.ColumnContext) bool) *IconColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.SearchableBool, fn)
 	return tcr
 }
 
 // GormSortQuery injects the current gorm query into a callback method so you can define how your sort query is performed.
 // Please note: This only runs when using the Gorm driver is in use for this table.
-func (tcr *IconColumnResolvable[T]) GormSortQuery(fn func(query *gorm.DB, ctx *context.ColumnSortQueryContext)) *IconColumnResolvable[T] {
-	tcr.GormSortQueryFn = fn
+func (tcr *IconColumnResolvable[T, SearchQuery, SortQuery]) SortQueryUsing(fn SortQuery) *IconColumnResolvable[T, SearchQuery, SortQuery] {
+	tcr.SortQueryFn = fn
 	return tcr
 }
 
 // GormSearchQuery injects the current gorm query into a callback method so you can define how your search query is performed.
 // Please note: This only runs when using the Gorm driver is in use for this table.
-func (tcr *IconColumnResolvable[T]) GormSearchQuery(fn func(query *gorm.DB, ctx *context.ColumnSearchQueryContext)) *IconColumnResolvable[T] {
-	tcr.GormSearchQueryFn = fn
-	return tcr
-}
-
-// ArraySortQuery injects the current array into a callback method so you can define how your sort query is performed.
-// Please note: This only runs when using the Array driver is in use for this table.
-func (tcr *IconColumnResolvable[T]) ArraySortQuery(fn func(items []T, ctx *context.ColumnSortQueryContext) []T) *IconColumnResolvable[T] {
-	tcr.ArraySortQueryFn = fn
-	return tcr
-}
-
-// ArraySearchQuery injects the current array into a callback method so you can define how your search query is performed.
-// Please note: This only runs when using the Array driver is in use for this table.
-func (tcr *IconColumnResolvable[T]) ArraySearchQuery(fn func(items []T, ctx *context.ColumnSearchQueryContext) []T) *IconColumnResolvable[T] {
-	tcr.ArraySearchQueryFn = fn
-	return tcr
-}
-
-// ApiSortQuery injects the current request parameters into a callback method so you can define how your sort query is performed.
-// Please note: This only runs when using the Api driver is in use for this table.
-func (tcr *IconColumnResolvable[T]) ApiSortQuery(fn func(params map[string]string, ctx *context.ColumnSortQueryContext)) *IconColumnResolvable[T] {
-	tcr.ApiSortQueryFn = fn
-	return tcr
-}
-
-// ApiSearchQuery injects the current request parameters into a callback method so you can define how your search query is performed.
-// Please note: This only runs when using the Api driver is in use for this table.
-func (tcr *IconColumnResolvable[T]) ApiSearchQuery(fn func(params map[string]string, ctx *context.ColumnSearchQueryContext)) *IconColumnResolvable[T] {
-	tcr.ApiSearchQueryFn = fn
+func (tcr *IconColumnResolvable[T, SearchQuery, SortQuery]) SearchQueryUsing(fn SearchQuery) *IconColumnResolvable[T, SearchQuery, SortQuery] {
+	tcr.SearchQueryFn = fn
 	return tcr
 }
 

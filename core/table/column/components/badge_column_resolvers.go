@@ -10,9 +10,9 @@ import (
 
 func RegisterBadgeColumnResolvers[T core.Model]() {
 	// Resolvable -> Concrete
-	bootstrap.RegisterContextResolver[*BadgeColumnResolvable[T], *BadgeColumnConcrete[T], *context.ColumnContext](
+	bootstrap.RegisterContextResolver[*BadgeColumnResolvable[T, any, any], *BadgeColumnConcrete[T], *context.ColumnContext](
 		resolvers.BadgeColumnResolver,
-		func(ctx *context.ColumnContext, v *BadgeColumnResolvable[T]) (*BadgeColumnConcrete[T], error) {
+		func(ctx *context.ColumnContext, v *BadgeColumnResolvable[T, any, any]) (*BadgeColumnConcrete[T], error) {
 			return &BadgeColumnConcrete[T]{
 				ColumConcrete:             *v.ColumnResolvable.Resolve(ctx),
 				BadgeColumnCellResolvable: v.BadgeColumnCellResolvable,

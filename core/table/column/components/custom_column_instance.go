@@ -8,7 +8,7 @@ import (
 )
 
 type CustomColumnInstance[T core.Model] struct {
-	column.ColumnInstance[T]
+	column.ColumnInstance[T, any, any]
 	CustomColumnCellConcrete
 }
 
