@@ -7,6 +7,7 @@ import (
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/_app/models"
 	"github.com/iridiumgo/iridium/core/action/actions"
+	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver/drivers"
 	"github.com/iridiumgo/iridium/core/enum"
@@ -14,6 +15,8 @@ import (
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/page/panel"
 	table2 "github.com/iridiumgo/iridium/core/table"
+	"github.com/iridiumgo/iridium/core/table/filter"
+	"gorm.io/gorm"
 )
 
 var jobs []models.Job = []models.Job{
@@ -48,21 +51,28 @@ func GetJobTable() *table2.TableDefinition[models.Job] {
 			BadgeColumn("Role"),
 			TextColumn("YearsOfService").Sortable(),
 		).Filters(
-	//TextFilter("title"),
-	//filter.NewTabFilterConcrete[models.Appointment]("status").
-	//	GormQuery(func(query *gorm.DB, ctx context.FilterQueryContext) {
-	//		query.Where("status = ?", ctx.Value)
-	//	}).Tabs(collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{
-	//	{"scheduled", "Scheduled"},
-	//	{"completed", "Completed"},
-	//	{"cancelled", "Cancelled"},
-	//})).AboveTable(),
-	//filter.NewDateFilterConcrete[models.Appointment]("start_date").
-	//	Label("Start Date Above").
-	//	Placeholder("Select a date").
-	//	GormQuery(func(query *gorm.DB, ctx context.FilterQueryContext) {
-	//		query.Where("start_time >= ?", ctx.Value)
-	//	}),
+		TextFilter("title"),
+		filter.NewTabFilterConcrete[models.Job]("job").
+			Tabs(collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{
+				{"scheduled", "Scheduled"},
+				{"completed", "Completed"},
+				{"cancelled", "Cancelled"},
+			})).
+			ArrayQuery(func(data []models.Job, ctx context.FilterQueryContext) []models.Job {
+				var filtered = make([]models.Job, 0)
+				for _, i := range data {
+					if i.Name == ctx.Value {
+						filtered = append(filtered, i)
+					}
+				}
+				return filtered
+			}).AboveTable(),
+		filter.NewDateFilterConcrete[models.Appointment]("start_date").
+			Label("Start Date Above").
+			Placeholder("Select a date").
+			ArrayQuery(func(data []models.Appointment, ctx context.FilterQueryContext) []models.Appointment {
+				return data
+			}),
 	).RowActions(
 	//RowAction("hello").Callback(func(ctx *context.TableRowActionContext[models.Appointment]) {
 	//	logger.Warn("In row action!")
@@ -93,7 +103,7 @@ func NewListPage() page.IPanelPage {
 
 	return panel.NewPanelTablePage[models.Job]("view", "", GetJobTable()).
 		Title("Jobs").
-		Description("List of jobs").
+		Description("List of jobs powered by an in-memory array").
 		HeaderActions(
 			actions.NewActionResolvable[*context.PanelPageContext]("create").
 				Label("Create Job").

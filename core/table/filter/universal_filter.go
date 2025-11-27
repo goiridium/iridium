@@ -1,6 +1,7 @@
 package filter
 
 import (
+	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/driver"
 	"gorm.io/gorm"
 
@@ -89,4 +90,32 @@ func (f *UniversalFilter[T]) IsInFilterModal() bool {
 
 func (swc *UniversalFilter[T]) GetDriverFilter() driver.IDriverFilter[T] {
 	return swc
+}
+
+func (swc *SwitchFilterConcrete[T]) GetName() string {
+	return swc.Key
+}
+
+func (swc *SwitchFilterConcrete[T]) GetLabel() string {
+	return swc.LabelStr
+}
+
+func (swc *SwitchFilterConcrete[T]) GetValueArr() []string {
+	return []string{}
+}
+
+func (swc *SwitchFilterConcrete[T]) IsCheckBox() bool {
+	return swc.IsCheckbox
+}
+
+func (swc *SwitchFilterConcrete[T]) IsDisabled() bool {
+	return swc.Disabled
+}
+
+func (swc *SwitchFilterConcrete[T]) GetAttributes() templ.Attributes {
+	return swc.AttributesMap
+}
+
+func (swc *SwitchFilterConcrete[T]) GetDriverFilter() driver.IDriverFilter[T] {
+	return &swc.UniversalFilter
 }
