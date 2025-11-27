@@ -14,6 +14,8 @@ import (
 	"github.com/iridiumgo/iridium/core/table/column"
 )
 
+type ApiQuery[T core.Model] = func(params map[string]string, ctx *context.FilterQueryContext)
+
 type ApiDriver[T core.Model] struct {
 	baseURL    string
 	httpClient *http.Client

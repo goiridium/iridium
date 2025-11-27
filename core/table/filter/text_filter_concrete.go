@@ -6,12 +6,10 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context"
-	"gorm.io/gorm"
 )
 
-type TextFilterConcrete[T core.Model] struct {
-	UniversalFilter[T]
+type TextFilterConcrete[T core.Model, Query any] struct {
+	*UniversalFilter[T, Query]
 	LabelStr         string
 	TextStr          string
 	TypeStr          string
@@ -26,124 +24,124 @@ type TextFilterConcrete[T core.Model] struct {
 	AttributesMap    templ.Attributes
 }
 
-func NewTextFilterConcrete[T core.Model](name string) *TextFilterConcrete[T] {
-	return &TextFilterConcrete[T]{
-		UniversalFilter: *NewUniversalFilter[T](name),
+func NewTextFilterConcrete[T core.Model, Query any](name string) *TextFilterConcrete[T, Query] {
+	return &TextFilterConcrete[T, Query]{
+		UniversalFilter: NewUniversalFilter[T, Query](name),
 		TypeStr:         "text",
 	}
 }
 
 // Local
-func (tfc *TextFilterConcrete[T]) Type(typeStr string) *TextFilterConcrete[T] {
+func (tfc *TextFilterConcrete[T, Query]) Type(typeStr string) *TextFilterConcrete[T, Query] {
 	tfc.TypeStr = typeStr
 	return tfc
 }
 
-func (tfc *TextFilterConcrete[T]) Mode(modeStr string) *TextFilterConcrete[T] {
+func (tfc *TextFilterConcrete[T, Query]) Mode(modeStr string) *TextFilterConcrete[T, Query] {
 	tfc.ModeStr = modeStr
 	return tfc
 }
 
-func (tfc *TextFilterConcrete[T]) Label(labelStr string) *TextFilterConcrete[T] {
+func (tfc *TextFilterConcrete[T, Query]) Label(labelStr string) *TextFilterConcrete[T, Query] {
 	tfc.LabelStr = labelStr
 	return tfc
 }
 
-func (tfc *TextFilterConcrete[T]) Description(descriptionStr string) *TextFilterConcrete[T] {
+func (tfc *TextFilterConcrete[T, Query]) Description(descriptionStr string) *TextFilterConcrete[T, Query] {
 	tfc.DescriptionStr = descriptionStr
 	return tfc
 }
 
-func (tfc *TextFilterConcrete[T]) Inline() *TextFilterConcrete[T] {
+func (tfc *TextFilterConcrete[T, Query]) Inline() *TextFilterConcrete[T, Query] {
 	tfc.InlineBool = true
 	return tfc
 }
 
-func (tfc *TextFilterConcrete[T]) SingleValue(value string) *TextFilterConcrete[T] {
+func (tfc *TextFilterConcrete[T, Query]) SingleValue(value string) *TextFilterConcrete[T, Query] {
 	tfc.TextStr = value
 	return tfc
 }
 
-func (tfc *TextFilterConcrete[T]) NumericStep(step int) *TextFilterConcrete[T] {
+func (tfc *TextFilterConcrete[T, Query]) NumericStep(step int) *TextFilterConcrete[T, Query] {
 	tfc.NumericStepInt = step
 	return tfc
 }
 
-func (tfc *TextFilterConcrete[T]) AutoComplete() *TextFilterConcrete[T] {
+func (tfc *TextFilterConcrete[T, Query]) AutoComplete() *TextFilterConcrete[T, Query] {
 	tfc.AutoCompleteBool = true
 	return tfc
 }
 
-func (tfc *TextFilterConcrete[T]) Disabled() *TextFilterConcrete[T] {
+func (tfc *TextFilterConcrete[T, Query]) Disabled() *TextFilterConcrete[T, Query] {
 	tfc.DisabledBool = true
 	return tfc
 }
 
-func (tfc *TextFilterConcrete[T]) PrefixIcon(ic *icon.Icon) *TextFilterConcrete[T] {
+func (tfc *TextFilterConcrete[T, Query]) PrefixIcon(ic *icon.Icon) *TextFilterConcrete[T, Query] {
 	tfc.PrefixIconObj = ic
 	return tfc
 }
 
-func (tfc *TextFilterConcrete[T]) PostfixIcon(ic *icon.Icon) *TextFilterConcrete[T] {
+func (tfc *TextFilterConcrete[T, Query]) PostfixIcon(ic *icon.Icon) *TextFilterConcrete[T, Query] {
 	tfc.PostfixIconObj = ic
 	return tfc
 }
 
 // View Interfaces
 
-func (tfc *TextFilterConcrete[T]) GetPrefixIcon() *icon.Icon {
+func (tfc *TextFilterConcrete[T, Query]) GetPrefixIcon() *icon.Icon {
 	return tfc.PrefixIconObj
 }
 
-func (tfc *TextFilterConcrete[T]) GetPostfixIcon() *icon.Icon {
+func (tfc *TextFilterConcrete[T, Query]) GetPostfixIcon() *icon.Icon {
 	return tfc.PostfixIconObj
 }
 
-func (tfc *TextFilterConcrete[T]) GetType() string {
+func (tfc *TextFilterConcrete[T, Query]) GetType() string {
 	return tfc.TypeStr
 }
 
-func (tfc *TextFilterConcrete[T]) GetMode() string {
+func (tfc *TextFilterConcrete[T, Query]) GetMode() string {
 	return tfc.ModeStr
 }
 
-func (tfc *TextFilterConcrete[T]) GetName() string {
+func (tfc *TextFilterConcrete[T, Query]) GetName() string {
 	return tfc.Key
 }
 
-func (tfc *TextFilterConcrete[T]) GetLabel() string {
+func (tfc *TextFilterConcrete[T, Query]) GetLabel() string {
 	return tfc.LabelStr
 }
 
-func (tfc *TextFilterConcrete[T]) GetSingleValue() string {
+func (tfc *TextFilterConcrete[T, Query]) GetSingleValue() string {
 	return ""
 }
 
-func (tfc *TextFilterConcrete[T]) GetDescription() string {
+func (tfc *TextFilterConcrete[T, Query]) GetDescription() string {
 	return tfc.DescriptionStr
 }
 
-func (tfc *TextFilterConcrete[T]) GetInline() bool {
+func (tfc *TextFilterConcrete[T, Query]) GetInline() bool {
 	return tfc.InlineBool
 }
 
-func (tfc *TextFilterConcrete[T]) GetNumericStep() int {
+func (tfc *TextFilterConcrete[T, Query]) GetNumericStep() int {
 	return tfc.NumericStepInt
 }
 
-func (tfc *TextFilterConcrete[T]) IsAutoCompleted() bool {
+func (tfc *TextFilterConcrete[T, Query]) IsAutoCompleted() bool {
 	return tfc.AutoCompleteBool
 }
 
-func (tfc *TextFilterConcrete[T]) IsDisabled() bool {
+func (tfc *TextFilterConcrete[T, Query]) IsDisabled() bool {
 	return tfc.DisabledBool
 }
 
-func (tfc *TextFilterConcrete[T]) GetAttributes() templ.Attributes {
+func (tfc *TextFilterConcrete[T, Query]) GetAttributes() templ.Attributes {
 	return tfc.AttributesMap
 }
 
-func (tfc *TextFilterConcrete[T]) Component() templ.Component {
+func (tfc *TextFilterConcrete[T, Query]) Component() templ.Component {
 	tfc.AttributesMap = map[string]any{
 		"@input.debounce": "setFilter('" + tfc.Key + "', $event.target.value)",
 	}
@@ -154,27 +152,18 @@ func (tfc *TextFilterConcrete[T]) Component() templ.Component {
 // Generated by: go run tools/generate_builders/main.go
 // To regenerate: go generate ./...
 
-func (swc *TextFilterConcrete[T]) Pinned() *TextFilterConcrete[T] {
+func (swc *TextFilterConcrete[T, Query]) Pinned() *TextFilterConcrete[T, Query] {
 	swc.PinnedBool = true
 	return swc
 }
 
-func (swc *TextFilterConcrete[T]) AboveTable() *TextFilterConcrete[T] {
+func (swc *TextFilterConcrete[T, Query]) AboveTable() *TextFilterConcrete[T, Query] {
 	swc.AboveTableBool = true
 	return swc
 }
 
-func (swc *TextFilterConcrete[T]) GormQuery(fn func(query *gorm.DB, ctx context.FilterQueryContext)) *TextFilterConcrete[T] {
-	swc.GormQueryFn = fn
-	return swc
-}
-func (swc *TextFilterConcrete[T]) ArrayQuery(fn func(data []T, ctx context.FilterQueryContext) []T) *TextFilterConcrete[T] {
-	swc.ArrayQueryFn = fn
-	return swc
-}
-
-func (swc *TextFilterConcrete[T]) ApiQuery(fn func(params map[string]string, ctx context.FilterQueryContext)) *TextFilterConcrete[T] {
-	swc.ApiQueryFn = fn
+func (swc *TextFilterConcrete[T, Query]) Query(query Query) *TextFilterConcrete[T, Query] {
+	swc.QueryCallback = query
 	return swc
 }
 

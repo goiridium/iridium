@@ -25,7 +25,6 @@ import (
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/table/action"
 	"github.com/iridiumgo/iridium/core/table/column/components/config"
-	"github.com/iridiumgo/iridium/core/table/filter"
 )
 
 func NewUserResource() UserResource {
@@ -160,37 +159,37 @@ func UserResourceTable() *UserTable {
 				}),
 		).
 		Filters(
-			filter.NewSwitchFilterConcrete[models.User]("hello").
-				Pinned().
-				GormQuery(
-					func(query *gorm.DB, ctx context.FilterQueryContext) {
-						query.Where("name LIKE ?", "%Jane%")
-					},
-				),
-			filter.NewTextFilterConcrete[models.User]("hi_there").
-				Label("Joe Smith").
-				GormQuery(func(query *gorm.DB, ctx context.FilterQueryContext) {
-					query.Where("name LIKE ?", "%"+ctx.Value+"%")
-				}),
-			filter.NewTabFilterConcrete[models.User]("tabs").
-				AboveTable().
-				Tabs(collections.NewOrderedMapFromPairs[string, string](
-					[]collections.Pair[string, string]{
-						{Key: "jane", Value: "Jane"},
-						{Key: "joe", Value: "Joe"},
-						{Key: "larry", Value: "Larry"},
-					},
-				)).
-				GormQuery(func(query *gorm.DB, ctx context.FilterQueryContext) {
-					query.Where("name LIKE ?", "%"+ctx.Value+"%")
-
-				}),
-			filter.NewDateFilterConcrete[models.User]("created_before").
-				Label("Created Before").
-				Placeholder("Select a date").
-				GormQuery(func(query *gorm.DB, ctx context.FilterQueryContext) {
-					query.Where("created_at >= ?", ctx.Value)
-				}),
+		//filter.NewSwitchFilterConcrete[models.User]("hello").
+		//	Pinned().
+		//	GormQuery(
+		//		func(query *gorm.DB, ctx context.FilterQueryContext) {
+		//			query.Where("name LIKE ?", "%Jane%")
+		//		},
+		//	),
+		//filter.NewTextFilterConcrete[models.User]("hi_there").
+		//	Label("Joe Smith").
+		//	GormQuery(func(query *gorm.DB, ctx context.FilterQueryContext) {
+		//		query.Where("name LIKE ?", "%"+ctx.Value+"%")
+		//	}),
+		//filter.NewTabFilterConcrete[models.User]("tabs").
+		//	AboveTable().
+		//	Tabs(collections.NewOrderedMapFromPairs[string, string](
+		//		[]collections.Pair[string, string]{
+		//			{Key: "jane", Value: "Jane"},
+		//			{Key: "joe", Value: "Joe"},
+		//			{Key: "larry", Value: "Larry"},
+		//		},
+		//	)).
+		//	GormQuery(func(query *gorm.DB, ctx context.FilterQueryContext) {
+		//		query.Where("name LIKE ?", "%"+ctx.Value+"%")
+		//
+		//	}),
+		//filter.NewDateFilterConcrete[models.User]("created_before").
+		//	Label("Created Before").
+		//	Placeholder("Select a date").
+		//	GormQuery(func(query *gorm.DB, ctx context.FilterQueryContext) {
+		//		query.Where("created_at >= ?", ctx.Value)
+		//	}),
 		).
 		RowActions(
 			action.NewRowActionResolvable[models.User]("aaa").

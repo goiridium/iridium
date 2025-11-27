@@ -2,7 +2,6 @@ package drivers
 
 import (
 	"fmt"
-	"net/url"
 	"reflect"
 	"strconv"
 	"strings"
@@ -16,8 +15,9 @@ import (
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/logger"
-	"github.com/iridiumgo/iridium/core/util"
 )
+
+type GormQuery[T core.Model] = func(query *gorm.DB, ctx *context.FilterQueryContext)
 
 type GormDriver[T core.Model] struct {
 	db   *gorm.DB
@@ -156,19 +156,6 @@ func (d *GormDriver[T]) FindByID(id string) (*T, error) {
 		return nil, err
 	}
 	return &result, nil
-}
-
-func (d *GormDriver[T]) FindByIDRaw(id string) (map[string][]string, error) {
-	model, err := d.FindByID(id)
-	if err != nil {
-		return nil, err
-	}
-	var value url.Values
-	value, err = util.StructToURLValues[T](*model)
-	if err != nil {
-		return nil, err
-	}
-	return value, nil
 }
 
 func (d *GormDriver[T]) Create(v *T) (*T, error) {
@@ -382,18 +369,15 @@ func (d *GormDriver[T]) QueryBuilder(columns []driver.IDriverColumn[T], filterMa
 			continue
 		}
 
-		filterContext := context.FilterQueryContext{
+		filterContext := &context.FilterQueryContext{
 			Name:  filterData.Name,
 			Value: filterData.Value,
 		}
 
 		// Try to use GORM-specific filter
-		if gormFilter, ok := f.(driver.IGormFilters[T]); ok {
-			if filterQuery := gormFilter.GetGormQuery(); filterQuery != nil {
-				filterQuery(dataQuery, filterContext)
-				filterQuery(countQuery, filterContext)
-			}
-		}
+		fx := f.GetQueryCallback().(GormQuery[T])
+		fx(dataQuery, filterContext)
+		fx(countQuery, filterContext)
 	}
 
 	// Apply Search

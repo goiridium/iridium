@@ -19,6 +19,8 @@ type ArrayDriver[T core.Model] struct {
 	nextID uint
 }
 
+type ArrayQuery[T core.Model] = func(data []T, ctx *context.FilterQueryContext) []T
+
 func NewArrayDriver[T core.Model](data *[]T) *ArrayDriver[T] {
 	var maxID uint = 0
 
@@ -110,10 +112,6 @@ func (d *ArrayDriver[T]) FindByID(id string) (*T, error) {
 		}
 	}
 	return nil, fmt.Errorf("item with ID %s not found", id)
-}
-
-func (d *ArrayDriver[T]) FindByIDRaw(id string) (map[string][]string, error) {
-	return nil, fmt.Errorf("not implemented for array driver")
 }
 
 func (d *ArrayDriver[T]) Create(v *T) (*T, error) {
@@ -324,8 +322,8 @@ func (d *ArrayDriver[T]) applyFilters(data []T, filters []driver.IDriverFilter[T
 				continue
 			}
 
-			fx := f.(driver.IArrayFilters[T])
-			filtered = fx.GetArrayQuery()(data, context.FilterQueryContext{
+			fx := f.GetQueryCallback().(ArrayQuery[T])
+			filtered = fx(data, &context.FilterQueryContext{
 				Context: ctx.Context,
 				Name:    f.GetKey(),
 				Value:   filterValue,
