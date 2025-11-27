@@ -17,7 +17,6 @@ import (
 	table3 "github.com/iridiumgo/iridium/core/table"
 	action2 "github.com/iridiumgo/iridium/core/table/action"
 	"github.com/iridiumgo/iridium/core/table/column"
-	components2 "github.com/iridiumgo/iridium/core/table/column/components"
 	"github.com/iridiumgo/iridium/core/widget"
 	"github.com/iridiumgo/iridium/core/widget/chart"
 	"github.com/iridiumgo/iridium/core/widget/stats"
@@ -68,12 +67,6 @@ func RegisterUserType[T core.Model]() {
 			column.RegisterColumnCellResolvers[T]()
 
 			// Columns
-			column.RegisterColumnResolvers[T]()
-			components2.RegisterTextColumnResolvers[T]()
-			components2.RegisterIconColumnResolvers[T]()
-			components2.RegisterBadgeColumnResolvers[T]()
-			components2.RegisterImageColumnResolvers[T]()
-			components2.RegisterCustomColumnResolvers[T]()
 
 			// Table Actions
 			action2.RegisterRowActions[T]()

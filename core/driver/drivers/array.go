@@ -11,6 +11,8 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/enum"
+	"github.com/iridiumgo/iridium/core/table/column"
+	components2 "github.com/iridiumgo/iridium/core/table/column/components"
 )
 
 type ArrayDriver[T core.Model] struct {
@@ -24,6 +26,13 @@ type ArraySearchQuery[T core.Model] = func(data []T, ctx *context.ColumnSearchQu
 type ArraySortQuery[T core.Model] = func(data []T, ctx *context.ColumnSortQueryContext) []T
 
 func NewArrayDriver[T core.Model](data *[]T) *ArrayDriver[T] {
+	column.RegisterColumnResolvers[T, ArraySearchQuery[T], ArraySortQuery[T]]()
+	components2.RegisterTextColumnResolvers[T, ArraySearchQuery[T], ArraySortQuery[T]]()
+	components2.RegisterIconColumnResolvers[T, ArraySearchQuery[T], ArraySortQuery[T]]()
+	components2.RegisterBadgeColumnResolvers[T, ArraySearchQuery[T], ArraySortQuery[T]]()
+	components2.RegisterImageColumnResolvers[T, ArraySearchQuery[T], ArraySortQuery[T]]()
+	components2.RegisterCustomColumnResolvers[T, ArraySearchQuery[T], ArraySortQuery[T]]()
+
 	var maxID uint = 0
 
 	if data != nil {

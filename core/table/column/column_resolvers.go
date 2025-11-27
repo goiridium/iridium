@@ -7,11 +7,11 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 )
 
-func RegisterColumnResolvers[T core.Model]() {
+func RegisterColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
 	// Resolvable -> Concrete
-	bootstrap.RegisterContextResolver[*ColumnResolvable[T, any, any], *ColumConcrete[T], *context.ColumnContext](
+	bootstrap.RegisterContextResolver[*ColumnResolvable[T, SearchQuery, SortQuery], *ColumConcrete[T], *context.ColumnContext](
 		resolvers.BaseColumnResolver,
-		func(ctx *context.ColumnContext, rc *ColumnResolvable[T, any, any]) (*ColumConcrete[T], error) {
+		func(ctx *context.ColumnContext, rc *ColumnResolvable[T, SearchQuery, SortQuery]) (*ColumConcrete[T], error) {
 			return &ColumConcrete[T]{
 				ColumnCellResolvable: rc.ColumnCellResolvable,
 				Key:                  rc.Key,

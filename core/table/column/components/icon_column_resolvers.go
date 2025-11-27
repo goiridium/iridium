@@ -7,11 +7,11 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 )
 
-func RegisterIconColumnResolvers[T core.Model]() {
+func RegisterIconColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
 	// Resolvable -> Concrete
-	bootstrap.RegisterContextResolver[*IconColumnResolvable[T, any, any], *IconColumnConcrete[T], *context.ColumnContext](
+	bootstrap.RegisterContextResolver[*IconColumnResolvable[T, SearchQuery, SortQuery], *IconColumnConcrete[T], *context.ColumnContext](
 		resolvers.IconColumnResolver,
-		func(ctx *context.ColumnContext, v *IconColumnResolvable[T, any, any]) (*IconColumnConcrete[T], error) {
+		func(ctx *context.ColumnContext, v *IconColumnResolvable[T, SearchQuery, SortQuery]) (*IconColumnConcrete[T], error) {
 			return &IconColumnConcrete[T]{
 				ColumConcrete:            *v.ColumnResolvable.Resolve(ctx),
 				IconColumnCellResolvable: v.IconColumnCellResolvable,

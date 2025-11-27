@@ -7,12 +7,12 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 )
 
-func RegisterImageColumnResolvers[T core.Model]() {
+func RegisterImageColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
 
 	// Resolvable -> Concrete
-	bootstrap.RegisterContextResolver[*ImageColumnResolvable[T, any, any], *ImageColumnConcrete[T], *context.ColumnContext](
+	bootstrap.RegisterContextResolver[*ImageColumnResolvable[T, SearchQuery, SortQuery], *ImageColumnConcrete[T], *context.ColumnContext](
 		resolvers.ImageColumnResolver,
-		func(ctx *context.ColumnContext, v *ImageColumnResolvable[T, any, any]) (*ImageColumnConcrete[T], error) {
+		func(ctx *context.ColumnContext, v *ImageColumnResolvable[T, SearchQuery, SortQuery]) (*ImageColumnConcrete[T], error) {
 			return &ImageColumnConcrete[T]{
 				ColumConcrete:             *v.ColumnResolvable.Resolve(ctx),
 				ImageColumnCellResolvable: v.ImageColumnCellResolvable,
