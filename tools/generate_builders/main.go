@@ -29,6 +29,7 @@ var templateMap = map[string]*template.Template{
 	TemplateResolvableFormLayouts:  template.Must(template.New("resolvable_form_layouts").Parse(templates.ResolvableFormLayoutsTemplate)),
 	TemplateResolvableTableColumns: template.Must(template.New("resolvable_table_columns").Parse(templates.ResolvableTableColumnsTemplate)),
 	TemplatePanelPages:             template.Must(template.New("template_panel_pages").Parse(templates.PanelPages)),
+	TemplateTableFilters:           template.Must(template.New("template_table_filters").Parse(templates.TableFilters)),
 }
 
 const (
@@ -37,6 +38,7 @@ const (
 	TemplateResolvableFormLayouts  = "resolvable_form_layouts"  // Example for grid-specific methods
 	TemplateResolvableTableColumns = "resolvable_table_columns" // Example for column-specific methods
 	TemplatePanelPages             = "template_panel_pages"
+	TemplateTableFilters           = "template_table_filters"
 )
 
 const (
@@ -79,11 +81,17 @@ func main() {
 		{Name: "CustomColumn", FilePath: "core/table/column/components/custom_column_resolvable.go", TemplateType: TemplateResolvableTableColumns},
 		{Name: "BadgeColumn", FilePath: "core/table/column/components/badge_column_resolvable.go", TemplateType: TemplateResolvableTableColumns},
 
-		//Pages
+		// Pages
 		{Name: "CustomPanelPage", FilePath: "core/page/panel/custom_panel_page.go", TemplateType: TemplatePanelPages, Option1: "*context.PanelPageContext"},
 		{Name: "PanelTablePage[T]", FilePath: "core/page/panel/panel_table_page.go", TemplateType: TemplatePanelPages, Option1: "*context.PanelPageContext"},
 		{Name: "PanelFormPage[T]", FilePath: "core/page/panel/panel_form_page.go", TemplateType: TemplatePanelPages, Option1: "*context.PanelPageContext"},
 		{Name: "PanelFormRecordPage[T]", FilePath: "core/page/panel/panel_form_record_page.go", TemplateType: TemplatePanelPages, Option1: "*context.PanelPageRecordContext[T]"},
+
+		// Filters
+		{Name: "SelectFilter", FilePath: "core/table/filter/select_filter_concrete.go", TemplateType: TemplateTableFilters},
+		{Name: "SwitchFilter", FilePath: "core/table/filter/switch_filter_concrete.go", TemplateType: TemplateTableFilters},
+		{Name: "TabFilter", FilePath: "core/table/filter/switch_filter_concrete.go", TemplateType: TemplateTableFilters},
+		{Name: "TextFilter", FilePath: "core/table/filter/text_filter_concrete.go", TemplateType: TemplateTableFilters},
 	}
 
 	for _, cfg := range configs {

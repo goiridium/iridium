@@ -8,7 +8,6 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/driver"
 )
 
 type SwitchFilterConcrete[T core.Model] struct {
@@ -35,34 +34,6 @@ func NewSwitchFilterConcrete[T core.Model](name string) *SwitchFilterConcrete[T]
 
 // Local
 
-func (swc *SwitchFilterConcrete[T]) GetName() string {
-	return swc.Key
-}
-
-func (swc *SwitchFilterConcrete[T]) GetLabel() string {
-	return swc.LabelStr
-}
-
-func (swc *SwitchFilterConcrete[T]) GetValueArr() []string {
-	return []string{}
-}
-
-func (swc *SwitchFilterConcrete[T]) IsCheckBox() bool {
-	return swc.IsCheckbox
-}
-
-func (swc *SwitchFilterConcrete[T]) IsDisabled() bool {
-	return swc.Disabled
-}
-
-func (swc *SwitchFilterConcrete[T]) GetAttributes() templ.Attributes {
-	return swc.AttributesMap
-}
-
-func (swc *SwitchFilterConcrete[T]) GetDriverFilter() driver.IDriverFilter[T] {
-	return &swc.UniversalFilter
-}
-
 // Inherited
 func (swc *SwitchFilterConcrete[T]) Pinned() *SwitchFilterConcrete[T] {
 	swc.PinnedBool = true
@@ -76,6 +47,16 @@ func (swc *SwitchFilterConcrete[T]) AboveTable() *SwitchFilterConcrete[T] {
 
 func (swc *SwitchFilterConcrete[T]) GormQuery(fn func(query *gorm.DB, ctx context.FilterQueryContext)) *SwitchFilterConcrete[T] {
 	swc.GormQueryFn = fn
+	return swc
+}
+
+func (swc *SwitchFilterConcrete[T]) ArrayQuery(fn func(data []T, ctx context.FilterQueryContext) []T) *SwitchFilterConcrete[T] {
+	swc.ArrayQueryFn = fn
+	return swc
+}
+
+func (swc *SwitchFilterConcrete[T]) ApiQuery(fn func(params map[string]string, ctx context.FilterQueryContext)) *SwitchFilterConcrete[T] {
+	swc.ApiQueryFn = fn
 	return swc
 }
 
