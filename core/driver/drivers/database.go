@@ -409,10 +409,14 @@ func (d *GormDriver[T]) QueryBuilder(columns []driver.IDriverColumn[T], filterMa
 
 					// Use GORM-specific query
 					var fx GormSearchQuery[T]
+					var ok bool
 					if c.GetSearchQuery() != nil {
 						fx = DefaultSearchQuery
 					} else {
-						fx = c.GetSearchQuery().(GormSearchQuery[T])
+						fx, ok = c.GetSearchQuery().(GormSearchQuery[T])
+						if !ok {
+							return nil, fmt.Errorf("could not type cast gorm search query!", c.GetKey())
+						}
 					}
 					if first {
 						fx(orQuery, searchContext)
