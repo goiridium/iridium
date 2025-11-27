@@ -2,8 +2,6 @@ package components
 
 import (
 	"github.com/a-h/templ"
-	"gorm.io/gorm"
-
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
@@ -12,51 +10,51 @@ import (
 	"github.com/iridiumgo/iridium/core/util"
 )
 
-type ImageColumnResolvable[T core.Model] struct {
-	column.ColumnResolvable[T]
+type ImageColumnResolvable[T core.Model, SearchQuery any, SortQuery any] struct {
+	column.ColumnResolvable[T, SearchQuery, SortQuery]
 	ImageColumnCellResolvable[T]
 }
 
-func NewImageColumnResolvable[T core.Model](name string) *ImageColumnResolvable[T] {
-	return &ImageColumnResolvable[T]{
-		ColumnResolvable: *column.NewResolvableColumn[T](name),
+func NewImageColumnResolvable[T core.Model, SearchQuery any, SortQuery any](name string) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
+	return &ImageColumnResolvable[T, SearchQuery, SortQuery]{
+		ColumnResolvable: *column.NewResolvableColumn[T, SearchQuery, SortQuery](name),
 	}
 }
 
 // Local Setters
 
-func (icr *ImageColumnResolvable[T]) Path(path string) *ImageColumnResolvable[T] {
+func (icr *ImageColumnResolvable[T, SearchQuery, SortQuery]) Path(path string) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&icr.PathStr, path)
 	return icr
 }
 
-func (icr *ImageColumnResolvable[T]) PathFn(fn func(ctx *context.TableCellContext[T]) string) *ImageColumnResolvable[T] {
+func (icr *ImageColumnResolvable[T, SearchQuery, SortQuery]) PathFn(fn func(ctx *context.TableCellContext[T]) string) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&icr.PathStr, fn)
 	return icr
 }
 
-func (icr *ImageColumnResolvable[T]) AltPath(path string) *ImageColumnResolvable[T] {
+func (icr *ImageColumnResolvable[T, SearchQuery, SortQuery]) AltPath(path string) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&icr.AltPathStr, path)
 	return icr
 }
 
-func (icr *ImageColumnResolvable[T]) AltPathFn(fn func(ctx *context.TableCellContext[T]) string) *ImageColumnResolvable[T] {
+func (icr *ImageColumnResolvable[T, SearchQuery, SortQuery]) AltPathFn(fn func(ctx *context.TableCellContext[T]) string) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&icr.AltPathStr, fn)
 	return icr
 }
 
-func (icr *ImageColumnResolvable[T]) Rounded() *ImageColumnResolvable[T] {
+func (icr *ImageColumnResolvable[T, SearchQuery, SortQuery]) Rounded() *ImageColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&icr.RoundedBool, true)
 	return icr
 }
 
-func (icr *ImageColumnResolvable[T]) RoundedFn(fn func(ctx *context.TableCellContext[T]) bool) *ImageColumnResolvable[T] {
+func (icr *ImageColumnResolvable[T, SearchQuery, SortQuery]) RoundedFn(fn func(ctx *context.TableCellContext[T]) bool) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&icr.RoundedBool, fn)
 	return icr
 }
 
-func (tcr *ImageColumnResolvable[T]) Resolve(ctx *context.ColumnContext) column.IColumnConcrete[T] {
-	return bootstrap.MustResolveConcreteWithContext[*ImageColumnResolvable[T], *ImageColumnConcrete[T], *context.ColumnContext](
+func (tcr *ImageColumnResolvable[T, SearchQuery, SortQuery]) Resolve(ctx *context.ColumnContext) column.IColumnConcrete[T] {
+	return bootstrap.MustResolveConcreteWithContext[*ImageColumnResolvable[T, SearchQuery, SortQuery], *ImageColumnConcrete[T], *context.ColumnContext](
 		ctx, resolvers.ImageColumnResolver, tcr,
 	)
 }
@@ -66,7 +64,7 @@ func (tcr *ImageColumnResolvable[T]) Resolve(ctx *context.ColumnContext) column.
 // To regenerate: go generate ./...
 
 // State will apply the following string value to all cells in this column. For dynamic values, use StateFn.
-func (tcr *ImageColumnResolvable[T]) State(value string) *ImageColumnResolvable[T] {
+func (tcr *ImageColumnResolvable[T, SearchQuery, SortQuery]) State(value string) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
 	tcr.StateCallbackFn = func(val string, ctx *context.TableCellContext[T]) string {
 		return value
 	}
@@ -75,101 +73,73 @@ func (tcr *ImageColumnResolvable[T]) State(value string) *ImageColumnResolvable[
 
 // StateFn allows you to modify the original state of this column's cell's value.
 // For example, you can use this to apply a dynamic value based on the current request, or the current model instance for this row.
-func (tcr *ImageColumnResolvable[T]) StateFn(fn func(value string, ctx *context.TableCellContext[T]) string) *ImageColumnResolvable[T] {
+func (tcr *ImageColumnResolvable[T, SearchQuery, SortQuery]) StateFn(fn func(value string, ctx *context.TableCellContext[T]) string) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
 	tcr.StateCallbackFn = fn
 	return tcr
 }
 
 // CellAttributes will apply the following attributes to all cells in this column.
-func (tcr *ImageColumnResolvable[T]) CellAttributes(attrs templ.Attributes) *ImageColumnResolvable[T] {
+func (tcr *ImageColumnResolvable[T, SearchQuery, SortQuery]) CellAttributes(attrs templ.Attributes) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.CellAttributesMap, attrs)
 	return tcr
 }
 
 // CellAttributesFn allows you to modify the original attributes of this column's cell. This can be done on a cell-by-cell basis for this column.
 // For example, you can use this to apply a dynamic class based on the current request, or the current model instance for this row.
-func (tcr *ImageColumnResolvable[T]) CellAttributesFn(fn func(ctx *context.TableCellContext[T]) templ.Attributes) *ImageColumnResolvable[T] {
+func (tcr *ImageColumnResolvable[T, SearchQuery, SortQuery]) CellAttributesFn(fn func(ctx *context.TableCellContext[T]) templ.Attributes) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.CellAttributesMap, fn)
 	return tcr
 }
 
 // Label allows you to provide a label for this column.
-func (tcr *ImageColumnResolvable[T]) Label(label string) *ImageColumnResolvable[T] {
+func (tcr *ImageColumnResolvable[T, SearchQuery, SortQuery]) Label(label string) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.LabelStr, label)
 	return tcr
 }
 
 // LabelFn is a callback wrapper for Label
-func (tcr *ImageColumnResolvable[T]) LabelFn(fn func(ctx *context.ColumnContext) string) *ImageColumnResolvable[T] {
+func (tcr *ImageColumnResolvable[T, SearchQuery, SortQuery]) LabelFn(fn func(ctx *context.ColumnContext) string) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.LabelStr, fn)
 	return tcr
 }
 
 // Sortable allows you to make this column sortable. Iridium's drivers provide default sorting for most columns. See any of the
 // GormSortable, ArraySortable, or ApiSortable methods for more information on defining how your sort query is performed.
-func (tcr *ImageColumnResolvable[T]) Sortable() *ImageColumnResolvable[T] {
+func (tcr *ImageColumnResolvable[T, SearchQuery, SortQuery]) Sortable() *ImageColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.SortableBool, true)
 	return tcr
 }
 
 // SortableFn is a callback wrapper for Sortable. You can dynamically make this column sortable based on the current request, or the current model instance for this row for example.
-func (tcr *ImageColumnResolvable[T]) SortableFn(fn func(ctx *context.ColumnContext) bool) *ImageColumnResolvable[T] {
+func (tcr *ImageColumnResolvable[T, SearchQuery, SortQuery]) SortableFn(fn func(ctx *context.ColumnContext) bool) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.SortableBool, fn)
 	return tcr
 }
 
 // Searchable allows you to make this column searchable. Iridium's drivers provide default searching for most columns. See any of the
 // GormSearchable, ArraySearchable, or ApiSearchable methods for more information on defining how your search query is performed.
-func (tcr *ImageColumnResolvable[T]) Searchable() *ImageColumnResolvable[T] {
+func (tcr *ImageColumnResolvable[T, SearchQuery, SortQuery]) Searchable() *ImageColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.SearchableBool, true)
 	return tcr
 }
 
 // SearchableFn is a callback wrapper for Searchable. You can dynamically make this column searchable based on the current request, or the current model instance for this row for example.
-func (tcr *ImageColumnResolvable[T]) SearchableFn(fn func(ctx *context.ColumnContext) bool) *ImageColumnResolvable[T] {
+func (tcr *ImageColumnResolvable[T, SearchQuery, SortQuery]) SearchableFn(fn func(ctx *context.ColumnContext) bool) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.SearchableBool, fn)
 	return tcr
 }
 
 // GormSortQuery injects the current gorm query into a callback method so you can define how your sort query is performed.
 // Please note: This only runs when using the Gorm driver is in use for this table.
-func (tcr *ImageColumnResolvable[T]) GormSortQuery(fn func(query *gorm.DB, ctx *context.ColumnSortQueryContext)) *ImageColumnResolvable[T] {
-	tcr.GormSortQueryFn = fn
+func (tcr *ImageColumnResolvable[T, SearchQuery, SortQuery]) SortQueryUsing(fn SortQuery) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
+	tcr.SortQueryFn = fn
 	return tcr
 }
 
 // GormSearchQuery injects the current gorm query into a callback method so you can define how your search query is performed.
 // Please note: This only runs when using the Gorm driver is in use for this table.
-func (tcr *ImageColumnResolvable[T]) GormSearchQuery(fn func(query *gorm.DB, ctx *context.ColumnSearchQueryContext)) *ImageColumnResolvable[T] {
-	tcr.GormSearchQueryFn = fn
-	return tcr
-}
-
-// ArraySortQuery injects the current array into a callback method so you can define how your sort query is performed.
-// Please note: This only runs when using the Array driver is in use for this table.
-func (tcr *ImageColumnResolvable[T]) ArraySortQuery(fn func(items []T, ctx *context.ColumnSortQueryContext) []T) *ImageColumnResolvable[T] {
-	tcr.ArraySortQueryFn = fn
-	return tcr
-}
-
-// ArraySearchQuery injects the current array into a callback method so you can define how your search query is performed.
-// Please note: This only runs when using the Array driver is in use for this table.
-func (tcr *ImageColumnResolvable[T]) ArraySearchQuery(fn func(items []T, ctx *context.ColumnSearchQueryContext) []T) *ImageColumnResolvable[T] {
-	tcr.ArraySearchQueryFn = fn
-	return tcr
-}
-
-// ApiSortQuery injects the current request parameters into a callback method so you can define how your sort query is performed.
-// Please note: This only runs when using the Api driver is in use for this table.
-func (tcr *ImageColumnResolvable[T]) ApiSortQuery(fn func(params map[string]string, ctx *context.ColumnSortQueryContext)) *ImageColumnResolvable[T] {
-	tcr.ApiSortQueryFn = fn
-	return tcr
-}
-
-// ApiSearchQuery injects the current request parameters into a callback method so you can define how your search query is performed.
-// Please note: This only runs when using the Api driver is in use for this table.
-func (tcr *ImageColumnResolvable[T]) ApiSearchQuery(fn func(params map[string]string, ctx *context.ColumnSearchQueryContext)) *ImageColumnResolvable[T] {
-	tcr.ApiSearchQueryFn = fn
+func (tcr *ImageColumnResolvable[T, SearchQuery, SortQuery]) SearchQueryUsing(fn SearchQuery) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
+	tcr.SearchQueryFn = fn
 	return tcr
 }
 

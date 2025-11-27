@@ -44,6 +44,9 @@ func GetJobTable() *table2.TableDefinition[models.Job] {
 			TextColumn("Name").
 				Label("Name").
 				Sortable().
+				SearchQueryUsing(func(data []models.Job, ctx *context.ColumnSearchQueryContext) []models.Job {
+					return data
+				}).
 				Searchable(),
 			BadgeColumn("Role"),
 			TextColumn("YearsOfService").Sortable(),

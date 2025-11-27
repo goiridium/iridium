@@ -6,7 +6,7 @@ var ResolvableTableColumnsTemplate = `
 // To regenerate: go generate ./...
 
 // State will apply the following string value to all cells in this column. For dynamic values, use StateFn.
-func (tcr *{{.Name}}Resolvable[T]) State(value string) *{{.Name}}Resolvable[T] {
+func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) State(value string) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
 	tcr.StateCallbackFn = func(val string, ctx *context.TableCellContext[T]) string {
 		return value
 	}
@@ -15,101 +15,73 @@ func (tcr *{{.Name}}Resolvable[T]) State(value string) *{{.Name}}Resolvable[T] {
 
 // StateFn allows you to modify the original state of this column's cell's value. 
 // For example, you can use this to apply a dynamic value based on the current request, or the current model instance for this row.
-func (tcr *{{.Name}}Resolvable[T]) StateFn(fn func(value string, ctx *context.TableCellContext[T]) string) *{{.Name}}Resolvable[T] {
+func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) StateFn(fn func(value string, ctx *context.TableCellContext[T]) string) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
 	tcr.StateCallbackFn = fn
 	return tcr
 }
 
 // CellAttributes will apply the following attributes to all cells in this column.
-func (tcr *{{.Name}}Resolvable[T]) CellAttributes(attrs templ.Attributes) *{{.Name}}Resolvable[T] {
+func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) CellAttributes(attrs templ.Attributes) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.CellAttributesMap, attrs)
 	return tcr
 }
 
 // CellAttributesFn allows you to modify the original attributes of this column's cell. This can be done on a cell-by-cell basis for this column.
 // For example, you can use this to apply a dynamic class based on the current request, or the current model instance for this row.
-func (tcr *{{.Name}}Resolvable[T]) CellAttributesFn(fn func(ctx *context.TableCellContext[T]) templ.Attributes) *{{.Name}}Resolvable[T] {
+func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) CellAttributesFn(fn func(ctx *context.TableCellContext[T]) templ.Attributes) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.CellAttributesMap, fn)
 	return tcr
 }
 
 // Label allows you to provide a label for this column.
-func (tcr *{{.Name}}Resolvable[T]) Label(label string) *{{.Name}}Resolvable[T] {
+func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) Label(label string) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.LabelStr, label)
 	return tcr
 }
 
 // LabelFn is a callback wrapper for Label
-func (tcr *{{.Name}}Resolvable[T]) LabelFn(fn func(ctx *context.ColumnContext) string) *{{.Name}}Resolvable[T] {
+func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) LabelFn(fn func(ctx *context.ColumnContext) string) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.LabelStr, fn)
 	return tcr
 }
 
 // Sortable allows you to make this column sortable. Iridium's drivers provide default sorting for most columns. See any of the 
 // GormSortable, ArraySortable, or ApiSortable methods for more information on defining how your sort query is performed.
-func (tcr *{{.Name}}Resolvable[T]) Sortable() *{{.Name}}Resolvable[T] {
+func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) Sortable() *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.SortableBool, true)
 	return tcr
 }
 
 // SortableFn is a callback wrapper for Sortable. You can dynamically make this column sortable based on the current request, or the current model instance for this row for example.
-func (tcr *{{.Name}}Resolvable[T]) SortableFn(fn func(ctx *context.ColumnContext) bool) *{{.Name}}Resolvable[T] {
+func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) SortableFn(fn func(ctx *context.ColumnContext) bool) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.SortableBool, fn)
 	return tcr
 }
 
 // Searchable allows you to make this column searchable. Iridium's drivers provide default searching for most columns. See any of the
 // GormSearchable, ArraySearchable, or ApiSearchable methods for more information on defining how your search query is performed.
-func (tcr *{{.Name}}Resolvable[T]) Searchable() *{{.Name}}Resolvable[T] {
+func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) Searchable() *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.SearchableBool, true)
 	return tcr
 }
 
 // SearchableFn is a callback wrapper for Searchable. You can dynamically make this column searchable based on the current request, or the current model instance for this row for example.
-func (tcr *{{.Name}}Resolvable[T]) SearchableFn(fn func(ctx *context.ColumnContext) bool) *{{.Name}}Resolvable[T] {
+func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) SearchableFn(fn func(ctx *context.ColumnContext) bool) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.SearchableBool, fn)
 	return tcr
 }
 
 // GormSortQuery injects the current gorm query into a callback method so you can define how your sort query is performed.
 // Please note: This only runs when using the Gorm driver is in use for this table.
-func (tcr *{{.Name}}Resolvable[T]) GormSortQuery(fn func(query *gorm.DB, ctx *context.ColumnSortQueryContext)) *{{.Name}}Resolvable[T] {
-	tcr.GormSortQueryFn = fn
+func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) SortQueryUsing(fn SortQuery) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
+	tcr.SortQueryFn = fn
 	return tcr
 }
 
 // GormSearchQuery injects the current gorm query into a callback method so you can define how your search query is performed.
 // Please note: This only runs when using the Gorm driver is in use for this table.
-func (tcr *{{.Name}}Resolvable[T]) GormSearchQuery(fn func(query *gorm.DB, ctx *context.ColumnSearchQueryContext)) *{{.Name}}Resolvable[T] {
-	tcr.GormSearchQueryFn = fn
-	return tcr
-}
-
-// ArraySortQuery injects the current array into a callback method so you can define how your sort query is performed.
-// Please note: This only runs when using the Array driver is in use for this table.
-func (tcr *{{.Name}}Resolvable[T]) ArraySortQuery(fn func(items []T, ctx *context.ColumnSortQueryContext) []T) *{{.Name}}Resolvable[T] {
-	tcr.ArraySortQueryFn = fn
-	return tcr
-}
-
-// ArraySearchQuery injects the current array into a callback method so you can define how your search query is performed.
-// Please note: This only runs when using the Array driver is in use for this table.
-func (tcr *{{.Name}}Resolvable[T]) ArraySearchQuery(fn func(items []T, ctx *context.ColumnSearchQueryContext) []T) *{{.Name}}Resolvable[T] {
-	tcr.ArraySearchQueryFn = fn
-	return tcr
-}
-
-// ApiSortQuery injects the current request parameters into a callback method so you can define how your sort query is performed.
-// Please note: This only runs when using the Api driver is in use for this table.
-func (tcr *{{.Name}}Resolvable[T]) ApiSortQuery(fn func(params map[string]string, ctx *context.ColumnSortQueryContext)) *{{.Name}}Resolvable[T] {
-	tcr.ApiSortQueryFn = fn
-	return tcr
-}
-
-// ApiSearchQuery injects the current request parameters into a callback method so you can define how your search query is performed.
-// Please note: This only runs when using the Api driver is in use for this table.
-func (tcr *{{.Name}}Resolvable[T]) ApiSearchQuery(fn func(params map[string]string, ctx *context.ColumnSearchQueryContext)) *{{.Name}}Resolvable[T] {
-	tcr.ApiSearchQueryFn = fn
+func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) SearchQueryUsing(fn SearchQuery) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
+	tcr.SearchQueryFn = fn
 	return tcr
 }
 

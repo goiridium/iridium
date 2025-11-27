@@ -10,66 +10,65 @@ import (
 	"github.com/iridiumgo/iridium/core/table/column"
 	"github.com/iridiumgo/iridium/core/table/column/components/config"
 	"github.com/iridiumgo/iridium/core/util"
-	"gorm.io/gorm"
 )
 
-type BadgeColumnResolvable[T core.Model] struct {
-	column.ColumnResolvable[T]
+type BadgeColumnResolvable[T core.Model, SearchQuery any, SortQuery any] struct {
+	column.ColumnResolvable[T, SearchQuery, SortQuery]
 	BadgeColumnCellResolvable[T]
 }
 
-func NewBadgeColumnResolvable[T core.Model](name string) *BadgeColumnResolvable[T] {
-	return &BadgeColumnResolvable[T]{
-		ColumnResolvable: *column.NewResolvableColumn[T](name),
+func NewBadgeColumnResolvable[T core.Model, SearchQuery any, SortQuery any](name string) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
+	return &BadgeColumnResolvable[T, SearchQuery, SortQuery]{
+		ColumnResolvable: *column.NewResolvableColumn[T, SearchQuery, SortQuery](name),
 	}
 }
 
 // Local
 
-func (bcr *BadgeColumnResolvable[T]) PrefixIcon(i *icon.Icon) *BadgeColumnResolvable[T] {
+func (bcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) PrefixIcon(i *icon.Icon) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&bcr.PrefixIconObj, i)
 	return bcr
 }
 
-func (bcr *BadgeColumnResolvable[T]) PrefixIconFn(fn func(ctx *context.TableCellContext[T]) *icon.Icon) *BadgeColumnResolvable[T] {
+func (bcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) PrefixIconFn(fn func(ctx *context.TableCellContext[T]) *icon.Icon) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&bcr.PrefixIconObj, fn)
 	return bcr
 }
 
-func (bcr *BadgeColumnResolvable[T]) PostfixIcon(i *icon.Icon) *BadgeColumnResolvable[T] {
+func (bcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) PostfixIcon(i *icon.Icon) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&bcr.PostfixIconObj, i)
 	return bcr
 }
 
-func (bcr *BadgeColumnResolvable[T]) PostfixIconFn(fn func(ctx *context.TableCellContext[T]) *icon.Icon) *BadgeColumnResolvable[T] {
+func (bcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) PostfixIconFn(fn func(ctx *context.TableCellContext[T]) *icon.Icon) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&bcr.PostfixIconObj, fn)
 	return bcr
 }
 
-func (bcr *BadgeColumnResolvable[T]) Variant(variant config.BadgeVariant) *BadgeColumnResolvable[T] {
+func (bcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) Variant(variant config.BadgeVariant) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&bcr.VariantStr, variant)
 	return bcr
 }
 
-func (bcr *BadgeColumnResolvable[T]) VariantFn(fn func(ctx *context.TableCellContext[T]) config.BadgeVariant) *BadgeColumnResolvable[T] {
+func (bcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) VariantFn(fn func(ctx *context.TableCellContext[T]) config.BadgeVariant) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&bcr.VariantStr, fn)
 	return bcr
 }
 
 // CustomColor allows full CSS customization
 // Example: "background-color: #ff0000; color: white; border-color: #cc0000;"
-func (bcr *BadgeColumnResolvable[T]) CustomColor(style string) *BadgeColumnResolvable[T] {
+func (bcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) CustomColor(style string) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&bcr.CustomColorStr, style)
 	return bcr
 }
 
-func (bcr *BadgeColumnResolvable[T]) CustomColorFn(fn func(ctx *context.TableCellContext[T]) string) *BadgeColumnResolvable[T] {
+func (bcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) CustomColorFn(fn func(ctx *context.TableCellContext[T]) string) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&bcr.CustomColorStr, fn)
 	return bcr
 }
 
-func (tcr *BadgeColumnResolvable[T]) Resolve(ctx *context.ColumnContext) column.IColumnConcrete[T] {
-	return bootstrap.MustResolveConcreteWithContext[*BadgeColumnResolvable[T], *BadgeColumnConcrete[T], *context.ColumnContext](
+func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) Resolve(ctx *context.ColumnContext) column.IColumnConcrete[T] {
+	return bootstrap.MustResolveConcreteWithContext[*BadgeColumnResolvable[T, SearchQuery, SortQuery], *BadgeColumnConcrete[T], *context.ColumnContext](
 		ctx, resolvers.BadgeColumnResolver, tcr,
 	)
 }
@@ -79,7 +78,7 @@ func (tcr *BadgeColumnResolvable[T]) Resolve(ctx *context.ColumnContext) column.
 // To regenerate: go generate ./...
 
 // State will apply the following string value to all cells in this column. For dynamic values, use StateFn.
-func (tcr *BadgeColumnResolvable[T]) State(value string) *BadgeColumnResolvable[T] {
+func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) State(value string) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
 	tcr.StateCallbackFn = func(val string, ctx *context.TableCellContext[T]) string {
 		return value
 	}
@@ -88,101 +87,73 @@ func (tcr *BadgeColumnResolvable[T]) State(value string) *BadgeColumnResolvable[
 
 // StateFn allows you to modify the original state of this column's cell's value.
 // For example, you can use this to apply a dynamic value based on the current request, or the current model instance for this row.
-func (tcr *BadgeColumnResolvable[T]) StateFn(fn func(value string, ctx *context.TableCellContext[T]) string) *BadgeColumnResolvable[T] {
+func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) StateFn(fn func(value string, ctx *context.TableCellContext[T]) string) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
 	tcr.StateCallbackFn = fn
 	return tcr
 }
 
 // CellAttributes will apply the following attributes to all cells in this column.
-func (tcr *BadgeColumnResolvable[T]) CellAttributes(attrs templ.Attributes) *BadgeColumnResolvable[T] {
+func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) CellAttributes(attrs templ.Attributes) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.CellAttributesMap, attrs)
 	return tcr
 }
 
 // CellAttributesFn allows you to modify the original attributes of this column's cell. This can be done on a cell-by-cell basis for this column.
 // For example, you can use this to apply a dynamic class based on the current request, or the current model instance for this row.
-func (tcr *BadgeColumnResolvable[T]) CellAttributesFn(fn func(ctx *context.TableCellContext[T]) templ.Attributes) *BadgeColumnResolvable[T] {
+func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) CellAttributesFn(fn func(ctx *context.TableCellContext[T]) templ.Attributes) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.CellAttributesMap, fn)
 	return tcr
 }
 
 // Label allows you to provide a label for this column.
-func (tcr *BadgeColumnResolvable[T]) Label(label string) *BadgeColumnResolvable[T] {
+func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) Label(label string) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.LabelStr, label)
 	return tcr
 }
 
 // LabelFn is a callback wrapper for Label
-func (tcr *BadgeColumnResolvable[T]) LabelFn(fn func(ctx *context.ColumnContext) string) *BadgeColumnResolvable[T] {
+func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) LabelFn(fn func(ctx *context.ColumnContext) string) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.LabelStr, fn)
 	return tcr
 }
 
 // Sortable allows you to make this column sortable. Iridium's drivers provide default sorting for most columns. See any of the
 // GormSortable, ArraySortable, or ApiSortable methods for more information on defining how your sort query is performed.
-func (tcr *BadgeColumnResolvable[T]) Sortable() *BadgeColumnResolvable[T] {
+func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) Sortable() *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.SortableBool, true)
 	return tcr
 }
 
 // SortableFn is a callback wrapper for Sortable. You can dynamically make this column sortable based on the current request, or the current model instance for this row for example.
-func (tcr *BadgeColumnResolvable[T]) SortableFn(fn func(ctx *context.ColumnContext) bool) *BadgeColumnResolvable[T] {
+func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) SortableFn(fn func(ctx *context.ColumnContext) bool) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.SortableBool, fn)
 	return tcr
 }
 
 // Searchable allows you to make this column searchable. Iridium's drivers provide default searching for most columns. See any of the
 // GormSearchable, ArraySearchable, or ApiSearchable methods for more information on defining how your search query is performed.
-func (tcr *BadgeColumnResolvable[T]) Searchable() *BadgeColumnResolvable[T] {
+func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) Searchable() *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.SearchableBool, true)
 	return tcr
 }
 
 // SearchableFn is a callback wrapper for Searchable. You can dynamically make this column searchable based on the current request, or the current model instance for this row for example.
-func (tcr *BadgeColumnResolvable[T]) SearchableFn(fn func(ctx *context.ColumnContext) bool) *BadgeColumnResolvable[T] {
+func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) SearchableFn(fn func(ctx *context.ColumnContext) bool) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.SearchableBool, fn)
 	return tcr
 }
 
 // GormSortQuery injects the current gorm query into a callback method so you can define how your sort query is performed.
 // Please note: This only runs when using the Gorm driver is in use for this table.
-func (tcr *BadgeColumnResolvable[T]) GormSortQuery(fn func(query *gorm.DB, ctx *context.ColumnSortQueryContext)) *BadgeColumnResolvable[T] {
-	tcr.GormSortQueryFn = fn
+func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) SortQueryUsing(fn SortQuery) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
+	tcr.SortQueryFn = fn
 	return tcr
 }
 
 // GormSearchQuery injects the current gorm query into a callback method so you can define how your search query is performed.
 // Please note: This only runs when using the Gorm driver is in use for this table.
-func (tcr *BadgeColumnResolvable[T]) GormSearchQuery(fn func(query *gorm.DB, ctx *context.ColumnSearchQueryContext)) *BadgeColumnResolvable[T] {
-	tcr.GormSearchQueryFn = fn
-	return tcr
-}
-
-// ArraySortQuery injects the current array into a callback method so you can define how your sort query is performed.
-// Please note: This only runs when using the Array driver is in use for this table.
-func (tcr *BadgeColumnResolvable[T]) ArraySortQuery(fn func(items []T, ctx *context.ColumnSortQueryContext) []T) *BadgeColumnResolvable[T] {
-	tcr.ArraySortQueryFn = fn
-	return tcr
-}
-
-// ArraySearchQuery injects the current array into a callback method so you can define how your search query is performed.
-// Please note: This only runs when using the Array driver is in use for this table.
-func (tcr *BadgeColumnResolvable[T]) ArraySearchQuery(fn func(items []T, ctx *context.ColumnSearchQueryContext) []T) *BadgeColumnResolvable[T] {
-	tcr.ArraySearchQueryFn = fn
-	return tcr
-}
-
-// ApiSortQuery injects the current request parameters into a callback method so you can define how your sort query is performed.
-// Please note: This only runs when using the Api driver is in use for this table.
-func (tcr *BadgeColumnResolvable[T]) ApiSortQuery(fn func(params map[string]string, ctx *context.ColumnSortQueryContext)) *BadgeColumnResolvable[T] {
-	tcr.ApiSortQueryFn = fn
-	return tcr
-}
-
-// ApiSearchQuery injects the current request parameters into a callback method so you can define how your search query is performed.
-// Please note: This only runs when using the Api driver is in use for this table.
-func (tcr *BadgeColumnResolvable[T]) ApiSearchQuery(fn func(params map[string]string, ctx *context.ColumnSearchQueryContext)) *BadgeColumnResolvable[T] {
-	tcr.ApiSearchQueryFn = fn
+func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) SearchQueryUsing(fn SearchQuery) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
+	tcr.SearchQueryFn = fn
 	return tcr
 }
 

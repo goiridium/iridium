@@ -20,6 +20,8 @@ type ArrayDriver[T core.Model] struct {
 }
 
 type ArrayQuery[T core.Model] = func(data []T, ctx *context.FilterQueryContext) []T
+type ArraySearchQuery[T core.Model] = func(data []T, ctx *context.ColumnSearchQueryContext) []T
+type ArraySortQuery[T core.Model] = func(data []T, ctx *context.ColumnSortQueryContext) []T
 
 func NewArrayDriver[T core.Model](data *[]T) *ArrayDriver[T] {
 	var maxID uint = 0

@@ -10,9 +10,9 @@ import (
 func RegisterImageColumnResolvers[T core.Model]() {
 
 	// Resolvable -> Concrete
-	bootstrap.RegisterContextResolver[*ImageColumnResolvable[T], *ImageColumnConcrete[T], *context.ColumnContext](
+	bootstrap.RegisterContextResolver[*ImageColumnResolvable[T, any, any], *ImageColumnConcrete[T], *context.ColumnContext](
 		resolvers.ImageColumnResolver,
-		func(ctx *context.ColumnContext, v *ImageColumnResolvable[T]) (*ImageColumnConcrete[T], error) {
+		func(ctx *context.ColumnContext, v *ImageColumnResolvable[T, any, any]) (*ImageColumnConcrete[T], error) {
 			return &ImageColumnConcrete[T]{
 				ColumConcrete:             *v.ColumnResolvable.Resolve(ctx),
 				ImageColumnCellResolvable: v.ImageColumnCellResolvable,
@@ -21,10 +21,10 @@ func RegisterImageColumnResolvers[T core.Model]() {
 	)
 
 	// Concrete -> Instance - Used for cell level resolution
-	bootstrap.RegisterContextResolver[*ImageColumnConcrete[T], *ImageColumnInstance[T], *context.TableCellContext[T]](
+	bootstrap.RegisterContextResolver[*ImageColumnConcrete[T], *ImageColumnInstance[T, any, any], *context.TableCellContext[T]](
 		resolvers.ImageColumnResolver,
-		func(ctx *context.TableCellContext[T], v *ImageColumnConcrete[T]) (*ImageColumnInstance[T], error) {
-			return &ImageColumnInstance[T]{
+		func(ctx *context.TableCellContext[T], v *ImageColumnConcrete[T]) (*ImageColumnInstance[T, any, any], error) {
+			return &ImageColumnInstance[T, any, any]{
 				ColumnInstance:          *v.ColumConcrete.Resolve(ctx),
 				ImageColumnCellConcrete: *v.ImageColumnCellResolvable.Resolve(ctx),
 			}, nil

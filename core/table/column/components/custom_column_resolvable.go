@@ -2,8 +2,6 @@ package components
 
 import (
 	"github.com/a-h/templ"
-	"gorm.io/gorm"
-
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
@@ -12,31 +10,31 @@ import (
 	"github.com/iridiumgo/iridium/core/util"
 )
 
-type CustomColumnResolvable[T core.Model] struct {
-	column.ColumnResolvable[T]
+type CustomColumnResolvable[T core.Model, SearchQuery any, SortQuery any] struct {
+	column.ColumnResolvable[T, SearchQuery, SortQuery]
 	CustomColumnCellResolvable[T]
 }
 
-func NewCustomColumnResolvable[T core.Model](name string) *CustomColumnResolvable[T] {
-	return &CustomColumnResolvable[T]{
-		ColumnResolvable: *column.NewResolvableColumn[T](name),
+func NewCustomColumnResolvable[T core.Model, SearchQuery any, SortQuery any](name string) *CustomColumnResolvable[T, SearchQuery, SortQuery] {
+	return &CustomColumnResolvable[T, SearchQuery, SortQuery]{
+		ColumnResolvable: *column.NewResolvableColumn[T, SearchQuery, SortQuery](name),
 	}
 }
 
 // Local
 
-func (cc *CustomColumnResolvable[T]) Component(component templ.Component) *CustomColumnResolvable[T] {
+func (cc *CustomColumnResolvable[T, SearchQuery, SortQuery]) Component(component templ.Component) *CustomColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&cc.TemplComponent, component)
 	return cc
 }
 
-func (cc *CustomColumnResolvable[T]) ComponentFn(fn func(ctx *context.TableCellContext[T]) templ.Component) *CustomColumnResolvable[T] {
+func (cc *CustomColumnResolvable[T, SearchQuery, SortQuery]) ComponentFn(fn func(ctx *context.TableCellContext[T]) templ.Component) *CustomColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&cc.TemplComponent, fn)
 	return cc
 }
 
-func (tcr *CustomColumnResolvable[T]) Resolve(ctx *context.ColumnContext) column.IColumnConcrete[T] {
-	return bootstrap.MustResolveConcreteWithContext[*CustomColumnResolvable[T], *CustomColumnConcrete[T], *context.ColumnContext](
+func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) Resolve(ctx *context.ColumnContext) column.IColumnConcrete[T] {
+	return bootstrap.MustResolveConcreteWithContext[*CustomColumnResolvable[T, SearchQuery, SortQuery], *CustomColumnConcrete[T], *context.ColumnContext](
 		ctx, resolvers.CustomColumnResolver, tcr,
 	)
 }
@@ -46,7 +44,7 @@ func (tcr *CustomColumnResolvable[T]) Resolve(ctx *context.ColumnContext) column
 // To regenerate: go generate ./...
 
 // State will apply the following string value to all cells in this column. For dynamic values, use StateFn.
-func (tcr *CustomColumnResolvable[T]) State(value string) *CustomColumnResolvable[T] {
+func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) State(value string) *CustomColumnResolvable[T, SearchQuery, SortQuery] {
 	tcr.StateCallbackFn = func(val string, ctx *context.TableCellContext[T]) string {
 		return value
 	}
@@ -55,101 +53,73 @@ func (tcr *CustomColumnResolvable[T]) State(value string) *CustomColumnResolvabl
 
 // StateFn allows you to modify the original state of this column's cell's value.
 // For example, you can use this to apply a dynamic value based on the current request, or the current model instance for this row.
-func (tcr *CustomColumnResolvable[T]) StateFn(fn func(value string, ctx *context.TableCellContext[T]) string) *CustomColumnResolvable[T] {
+func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) StateFn(fn func(value string, ctx *context.TableCellContext[T]) string) *CustomColumnResolvable[T, SearchQuery, SortQuery] {
 	tcr.StateCallbackFn = fn
 	return tcr
 }
 
 // CellAttributes will apply the following attributes to all cells in this column.
-func (tcr *CustomColumnResolvable[T]) CellAttributes(attrs templ.Attributes) *CustomColumnResolvable[T] {
+func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) CellAttributes(attrs templ.Attributes) *CustomColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.CellAttributesMap, attrs)
 	return tcr
 }
 
 // CellAttributesFn allows you to modify the original attributes of this column's cell. This can be done on a cell-by-cell basis for this column.
 // For example, you can use this to apply a dynamic class based on the current request, or the current model instance for this row.
-func (tcr *CustomColumnResolvable[T]) CellAttributesFn(fn func(ctx *context.TableCellContext[T]) templ.Attributes) *CustomColumnResolvable[T] {
+func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) CellAttributesFn(fn func(ctx *context.TableCellContext[T]) templ.Attributes) *CustomColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.CellAttributesMap, fn)
 	return tcr
 }
 
 // Label allows you to provide a label for this column.
-func (tcr *CustomColumnResolvable[T]) Label(label string) *CustomColumnResolvable[T] {
+func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) Label(label string) *CustomColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.LabelStr, label)
 	return tcr
 }
 
 // LabelFn is a callback wrapper for Label
-func (tcr *CustomColumnResolvable[T]) LabelFn(fn func(ctx *context.ColumnContext) string) *CustomColumnResolvable[T] {
+func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) LabelFn(fn func(ctx *context.ColumnContext) string) *CustomColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.LabelStr, fn)
 	return tcr
 }
 
 // Sortable allows you to make this column sortable. Iridium's drivers provide default sorting for most columns. See any of the
 // GormSortable, ArraySortable, or ApiSortable methods for more information on defining how your sort query is performed.
-func (tcr *CustomColumnResolvable[T]) Sortable() *CustomColumnResolvable[T] {
+func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) Sortable() *CustomColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.SortableBool, true)
 	return tcr
 }
 
 // SortableFn is a callback wrapper for Sortable. You can dynamically make this column sortable based on the current request, or the current model instance for this row for example.
-func (tcr *CustomColumnResolvable[T]) SortableFn(fn func(ctx *context.ColumnContext) bool) *CustomColumnResolvable[T] {
+func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) SortableFn(fn func(ctx *context.ColumnContext) bool) *CustomColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.SortableBool, fn)
 	return tcr
 }
 
 // Searchable allows you to make this column searchable. Iridium's drivers provide default searching for most columns. See any of the
 // GormSearchable, ArraySearchable, or ApiSearchable methods for more information on defining how your search query is performed.
-func (tcr *CustomColumnResolvable[T]) Searchable() *CustomColumnResolvable[T] {
+func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) Searchable() *CustomColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.SearchableBool, true)
 	return tcr
 }
 
 // SearchableFn is a callback wrapper for Searchable. You can dynamically make this column searchable based on the current request, or the current model instance for this row for example.
-func (tcr *CustomColumnResolvable[T]) SearchableFn(fn func(ctx *context.ColumnContext) bool) *CustomColumnResolvable[T] {
+func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) SearchableFn(fn func(ctx *context.ColumnContext) bool) *CustomColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.SearchableBool, fn)
 	return tcr
 }
 
 // GormSortQuery injects the current gorm query into a callback method so you can define how your sort query is performed.
 // Please note: This only runs when using the Gorm driver is in use for this table.
-func (tcr *CustomColumnResolvable[T]) GormSortQuery(fn func(query *gorm.DB, ctx *context.ColumnSortQueryContext)) *CustomColumnResolvable[T] {
-	tcr.GormSortQueryFn = fn
+func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) SortQueryUsing(fn SortQuery) *CustomColumnResolvable[T, SearchQuery, SortQuery] {
+	tcr.SortQueryFn = fn
 	return tcr
 }
 
 // GormSearchQuery injects the current gorm query into a callback method so you can define how your search query is performed.
 // Please note: This only runs when using the Gorm driver is in use for this table.
-func (tcr *CustomColumnResolvable[T]) GormSearchQuery(fn func(query *gorm.DB, ctx *context.ColumnSearchQueryContext)) *CustomColumnResolvable[T] {
-	tcr.GormSearchQueryFn = fn
-	return tcr
-}
-
-// ArraySortQuery injects the current array into a callback method so you can define how your sort query is performed.
-// Please note: This only runs when using the Array driver is in use for this table.
-func (tcr *CustomColumnResolvable[T]) ArraySortQuery(fn func(items []T, ctx *context.ColumnSortQueryContext) []T) *CustomColumnResolvable[T] {
-	tcr.ArraySortQueryFn = fn
-	return tcr
-}
-
-// ArraySearchQuery injects the current array into a callback method so you can define how your search query is performed.
-// Please note: This only runs when using the Array driver is in use for this table.
-func (tcr *CustomColumnResolvable[T]) ArraySearchQuery(fn func(items []T, ctx *context.ColumnSearchQueryContext) []T) *CustomColumnResolvable[T] {
-	tcr.ArraySearchQueryFn = fn
-	return tcr
-}
-
-// ApiSortQuery injects the current request parameters into a callback method so you can define how your sort query is performed.
-// Please note: This only runs when using the Api driver is in use for this table.
-func (tcr *CustomColumnResolvable[T]) ApiSortQuery(fn func(params map[string]string, ctx *context.ColumnSortQueryContext)) *CustomColumnResolvable[T] {
-	tcr.ApiSortQueryFn = fn
-	return tcr
-}
-
-// ApiSearchQuery injects the current request parameters into a callback method so you can define how your search query is performed.
-// Please note: This only runs when using the Api driver is in use for this table.
-func (tcr *CustomColumnResolvable[T]) ApiSearchQuery(fn func(params map[string]string, ctx *context.ColumnSearchQueryContext)) *CustomColumnResolvable[T] {
-	tcr.ApiSearchQueryFn = fn
+func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) SearchQueryUsing(fn SearchQuery) *CustomColumnResolvable[T, SearchQuery, SortQuery] {
+	tcr.SearchQueryFn = fn
 	return tcr
 }
 

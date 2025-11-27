@@ -9,9 +9,9 @@ import (
 
 func RegisterIconColumnResolvers[T core.Model]() {
 	// Resolvable -> Concrete
-	bootstrap.RegisterContextResolver[*IconColumnResolvable[T], *IconColumnConcrete[T], *context.ColumnContext](
+	bootstrap.RegisterContextResolver[*IconColumnResolvable[T, any, any], *IconColumnConcrete[T], *context.ColumnContext](
 		resolvers.IconColumnResolver,
-		func(ctx *context.ColumnContext, v *IconColumnResolvable[T]) (*IconColumnConcrete[T], error) {
+		func(ctx *context.ColumnContext, v *IconColumnResolvable[T, any, any]) (*IconColumnConcrete[T], error) {
 			return &IconColumnConcrete[T]{
 				ColumConcrete:            *v.ColumnResolvable.Resolve(ctx),
 				IconColumnCellResolvable: v.IconColumnCellResolvable,
