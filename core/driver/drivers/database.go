@@ -23,6 +23,10 @@ type GormFilterQuery[T core.Model] = func(query *gorm.DB, ctx *context.FilterQue
 type GormSortQuery[T core.Model] = func(query *gorm.DB, ctx *context.ColumnSortQueryContext)
 type GormSearchQuery[T core.Model] = func(query *gorm.DB, ctx *context.ColumnSearchQueryContext)
 
+var DefaultSearchQuery = func(query *gorm.DB, ctx *context.ColumnSearchQueryContext) {
+	query.Or(query.Where(ctx.Name+" LIKE ?", "%"+ctx.Value+"%"))
+}
+
 type GormDriver[T core.Model] struct {
 	db   *gorm.DB
 	name string
@@ -404,7 +408,12 @@ func (d *GormDriver[T]) QueryBuilder(columns []driver.IDriverColumn[T], filterMa
 					}
 
 					// Use GORM-specific query
-					fx := c.GetSearchQuery().(GormSearchQuery[T])
+					var fx GormSearchQuery[T]
+					if c.GetSearchQuery() != nil {
+						fx = DefaultSearchQuery
+					} else {
+						fx = c.GetSearchQuery().(GormSearchQuery[T])
+					}
 					if first {
 						fx(orQuery, searchContext)
 						first = false
