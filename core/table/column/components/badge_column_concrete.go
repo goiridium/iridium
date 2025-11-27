@@ -9,7 +9,7 @@ import (
 )
 
 type BadgeColumnConcrete[T core.Model] struct {
-	column.ColumConcrete[T, any, any]
+	column.ColumConcrete[T]
 	BadgeColumnCellResolvable[T]
 }
 

@@ -42,19 +42,19 @@ func (d *ApiDriver[T]) ListQuery(columns collections.OrderedMap[string, column.I
 		if filterData.Value == "" {
 			continue
 		}
-		f, ok := filters.Get(filterData.Name)
-		if !ok {
-			continue
-		}
+		//f, ok := filters.Get(filterData.Name)
+		//if !ok {
+		//	continue
+		//}
 
 		// Type assert to API filter
-		if apiFilter, ok := f.(driver.IApiFilters[T]); ok {
-			filterContext := context.FilterQueryContext{
-				Name:  filterData.Name,
-				Value: filterData.Value,
-			}
-			apiFilter.GetApiQuery()(apiParams, filterContext)
-		}
+		//if apiFilter, ok := f.(driver.IApiFilters[T]); ok {
+		//	filterContext := context.FilterQueryContext{
+		//		Name:  filterData.Name,
+		//		Value: filterData.Value,
+		//	}
+		//	apiFilter.GetApiQuery()(apiParams, filterContext)
+		//}
 	}
 
 	// Add api params to URL

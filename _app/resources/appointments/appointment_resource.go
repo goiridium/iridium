@@ -82,7 +82,7 @@ func GetAppointmentTable() *table2.TableDefinition[models.Appointment] {
 		).Filters(
 	//TextFilter("title"),
 	//filter.NewTabFilterConcrete[models.Appointment]("status").
-	//	GormQuery(func(query *gorm.DB, ctx context.FilterQueryContext) {
+	//	GormFilterQuery(func(query *gorm.DB, ctx context.FilterQueryContext) {
 	//		query.Where("status = ?", ctx.Value)
 	//	}).Tabs(collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{
 	//	{"scheduled", "Scheduled"},
@@ -92,7 +92,7 @@ func GetAppointmentTable() *table2.TableDefinition[models.Appointment] {
 	//filter.NewDateFilterConcrete[models.Appointment]("start_date").
 	//	Label("Start Date Above").
 	//	Placeholder("Select a date").
-	//	GormQuery(func(query *gorm.DB, ctx context.FilterQueryContext) {
+	//	GormFilterQuery(func(query *gorm.DB, ctx context.FilterQueryContext) {
 	//		query.Where("start_time >= ?", ctx.Value)
 	//	}),
 	).RowActions(

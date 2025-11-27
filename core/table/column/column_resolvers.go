@@ -9,10 +9,10 @@ import (
 
 func RegisterColumnResolvers[T core.Model]() {
 	// Resolvable -> Concrete
-	bootstrap.RegisterContextResolver[*ColumnResolvable[T, any, any], *ColumConcrete[T, any, any], *context.ColumnContext](
+	bootstrap.RegisterContextResolver[*ColumnResolvable[T, any, any], *ColumConcrete[T], *context.ColumnContext](
 		resolvers.BaseColumnResolver,
-		func(ctx *context.ColumnContext, rc *ColumnResolvable[T, any, any]) (*ColumConcrete[T, any, any], error) {
-			return &ColumConcrete[T, any, any]{
+		func(ctx *context.ColumnContext, rc *ColumnResolvable[T, any, any]) (*ColumConcrete[T], error) {
+			return &ColumConcrete[T]{
 				ColumnCellResolvable: rc.ColumnCellResolvable,
 				Key:                  rc.Key,
 				LabelStr:             rc.LabelStr.Get(ctx),
@@ -24,14 +24,14 @@ func RegisterColumnResolvers[T core.Model]() {
 	)
 
 	// Concrete -> Instance - Used when resolving individual cells. See embedded cell struct
-	bootstrap.RegisterContextResolver[*ColumConcrete[T, any, any], *ColumnInstance[T, any, any], *context.TableCellContext[T]](
+	bootstrap.RegisterContextResolver[*ColumConcrete[T], *ColumnInstance[T], *context.TableCellContext[T]](
 		resolvers.BaseColumnResolver,
-		func(ctx *context.TableCellContext[T], v *ColumConcrete[T, any, any]) (*ColumnInstance[T, any, any], error) {
+		func(ctx *context.TableCellContext[T], v *ColumConcrete[T]) (*ColumnInstance[T], error) {
 			cellValue := ctx.Value
 			if v.StateCallbackFn != nil {
 				cellValue = v.StateCallbackFn(cellValue, ctx)
 			}
-			return &ColumnInstance[T, any, any]{
+			return &ColumnInstance[T]{
 				ColumConcrete:      *v,
 				ColumnCellConcrete: *v.ColumnCellResolvable.Resolve(ctx),
 				ValueStr:           cellValue,

@@ -17,7 +17,9 @@ import (
 	"github.com/iridiumgo/iridium/core/logger"
 )
 
-type GormQuery[T core.Model] = func(query *gorm.DB, ctx *context.FilterQueryContext)
+type GormFilterQuery[T core.Model] = func(query *gorm.DB, ctx *context.FilterQueryContext)
+type GormSortQuery[T core.Model] = func(query *gorm.DB, ctx *context.ColumnSortQueryContext)
+type GormSearchQuery[T core.Model] = func(query *gorm.DB, ctx *context.ColumnSearchQueryContext)
 
 type GormDriver[T core.Model] struct {
 	db   *gorm.DB
@@ -375,7 +377,7 @@ func (d *GormDriver[T]) QueryBuilder(columns []driver.IDriverColumn[T], filterMa
 		}
 
 		// Try to use GORM-specific filter
-		fx := f.GetQueryCallback().(GormQuery[T])
+		fx := f.GetQueryCallback().(GormFilterQuery[T])
 		fx(dataQuery, filterContext)
 		fx(countQuery, filterContext)
 	}
@@ -394,16 +396,16 @@ func (d *GormDriver[T]) QueryBuilder(columns []driver.IDriverColumn[T], filterMa
 					}
 
 					// Use GORM-specific query
-					if gormQuery := c.GetGormSearchQuery(); gormQuery != nil {
-						if first {
-							gormQuery(orQuery, searchContext)
-							first = false
-						} else {
-							tempQuery := d.db.Model(modelType)
-							gormQuery(tempQuery, searchContext)
-							orQuery = orQuery.Or(tempQuery)
-						}
+					fx := c.GetSearchQuery().(GormSearchQuery[T])
+					if first {
+						fx(orQuery, searchContext)
+						first = false
+					} else {
+						tempQuery := d.db.Model(modelType)
+						fx(tempQuery, searchContext)
+						orQuery = orQuery.Or(tempQuery)
 					}
+
 				}
 			}
 
@@ -438,9 +440,8 @@ func (d *GormDriver[T]) QueryBuilder(columns []driver.IDriverColumn[T], filterMa
 			Value: sortData.Direction,
 		}
 		// Use GORM-specific query
-		if sortQuery := sort.GetGormSortQuery(); sortQuery != nil {
-			sortQuery(dataQuery, sortContext)
-		}
+		fx := sort.GetSortQuery().(GormSortQuery[T])
+		fx(dataQuery, sortContext)
 	}
 
 	var totalCount int64

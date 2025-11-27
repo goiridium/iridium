@@ -10,7 +10,7 @@ import (
 )
 
 type IconColumnInstance[T core.Model] struct {
-	column.ColumnInstance[T, any, any]
+	column.ColumnInstance[T]
 	IconColumnCellConcrete
 }
 

@@ -2,6 +2,7 @@ package filter
 
 import (
 	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/driver"
 )
 
 type UniversalFilter[T core.Model, Query any] struct {
@@ -27,6 +28,10 @@ func (f *UniversalFilter[T, Query]) GetKey() string {
 
 func (f *UniversalFilter[T, Query]) GetDriverType() string {
 	return f.DriverType
+}
+
+func (tfc *UniversalFilter[T, Query]) GetDriverFilter() driver.IDriverFilter[T] {
+	return tfc
 }
 
 // Gorm query method
