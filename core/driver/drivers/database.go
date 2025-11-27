@@ -309,11 +309,6 @@ func (d *GormDriver[T]) GetSchema() map[string]driver.FieldDefinition {
 	return schema
 }
 
-func (d *GormDriver[T]) ValidateData(data map[string]interface{}) error {
-	// Implement validation logic based on your needs
-	return nil
-}
-
 func (d *GormDriver[T]) GetName() string {
 	return d.name
 }
