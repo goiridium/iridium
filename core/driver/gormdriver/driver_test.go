@@ -1,10 +1,10 @@
-package drivers_test
+package gormdriver_test
 
 import (
 	"testing"
 
 	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/driver/drivers"
+	"github.com/iridiumgo/iridium/core/driver/gormdriver"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/network/request"
 	"gopkg.in/go-playground/assert.v1"
@@ -22,7 +22,8 @@ func TestDBConnection(t *testing.T) {
 
 func TestCreate(t *testing.T) {
 	sqlDb := CreateTempSqlDB()
-	d := drivers.NewGormDriver[BasicGormModel](sqlDb)
+	gormdriver.SetGlobalDB(sqlDb)
+	d := gormdriver.Get[BasicGormModel]()
 	create, err := d.Create(&BasicGormModel{
 		Name: "Joe",
 		Age:  30,
@@ -40,7 +41,8 @@ func TestCreate(t *testing.T) {
 
 func TestUpdate(t *testing.T) {
 	sqlDb := CreateTempSqlDB()
-	d := drivers.NewGormDriver[BasicGormModel](sqlDb)
+	gormdriver.SetGlobalDB(sqlDb)
+	d := gormdriver.Get[BasicGormModel]()
 
 	beforeUpdate := BasicGormModel{
 		Name: "Joe",
@@ -83,7 +85,8 @@ func TestUpdate(t *testing.T) {
 
 func TestDelete(t *testing.T) {
 	sqlDb := CreateTempSqlDB()
-	d := drivers.NewGormDriver[BasicGormModel](sqlDb)
+	gormdriver.SetGlobalDB(sqlDb)
+	d := gormdriver.Get[BasicGormModel]()
 
 	beforeDelete := BasicGormModel{
 		Name: "Joe",
@@ -110,7 +113,8 @@ func TestDelete(t *testing.T) {
 
 func TestBulkDelete(t *testing.T) {
 	sqlDb := CreateTempSqlDB()
-	d := drivers.NewGormDriver[BasicGormModel](sqlDb)
+	gormdriver.SetGlobalDB(sqlDb)
+	d := gormdriver.Get[BasicGormModel]()
 
 	// create 3 models
 	items := []BasicGormModel{
@@ -136,9 +140,9 @@ func TestBulkDelete(t *testing.T) {
 }
 
 func TestListQuery(t *testing.T) {
-	// setup items
 	sqlDb := CreateTempSqlDB()
-	d := drivers.NewGormDriver[BasicGormModel](sqlDb)
+	gormdriver.SetGlobalDB(sqlDb)
+	d := gormdriver.Get[BasicGormModel]()
 
 	// create 3 models
 	items := []BasicGormModel{
