@@ -110,7 +110,7 @@ func (bc *ColumConcrete[T]) GetSearchQuery() any {
 }
 
 func (bc *ColumConcrete[T]) GetSortQuery() any {
-	return bc.SearchableBool
+	return bc.SortQueryFn
 }
 
 // Resolver
