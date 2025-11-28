@@ -410,8 +410,7 @@ func (d *JobArrayDriver) getRawColumns(columns []driver.IDriverColumn[Job]) ([]s
 	return rawColumns, idColumnExists
 }
 
-func (d *JobArrayDriver) GetName() string            { return d.name }
-func (d *JobArrayDriver) GetType() driver.DriverType { return driver.ArrayDriver }
-func (d *JobArrayDriver) SupportsFiltering() bool    { return true }
-func (d *JobArrayDriver) SupportsSearching() bool    { return true }
-func (d *JobArrayDriver) SupportsSorting() bool      { return true }
+func (d *JobArrayDriver) GetName() string         { return d.name }
+func (d *JobArrayDriver) SupportsFiltering() bool { return true }
+func (d *JobArrayDriver) SupportsSearching() bool { return true }
+func (d *JobArrayDriver) SupportsSorting() bool   { return true }

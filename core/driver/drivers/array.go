@@ -568,8 +568,7 @@ func (d *ArrayDriver[T]) getRawColumns(columns []driver.IDriverColumn[T]) ([]str
 	return rawColumns, idColumnExists
 }
 
-func (d *ArrayDriver[T]) GetName() string            { return d.name }
-func (d *ArrayDriver[T]) GetType() driver.DriverType { return driver.ArrayDriver }
-func (d *ArrayDriver[T]) SupportsFiltering() bool    { return true }
-func (d *ArrayDriver[T]) SupportsSearching() bool    { return true }
-func (d *ArrayDriver[T]) SupportsSorting() bool      { return true }
+func (d *ArrayDriver[T]) GetName() string         { return d.name }
+func (d *ArrayDriver[T]) SupportsFiltering() bool { return true }
+func (d *ArrayDriver[T]) SupportsSearching() bool { return true }
+func (d *ArrayDriver[T]) SupportsSorting() bool   { return true }

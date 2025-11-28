@@ -34,25 +34,6 @@ type IQueryableDriver[T core.Model] interface {
 	ApplySort(column string, direction string, ctx *context.ColumnContext) error
 }
 
-type DriverType string
-
-const (
-	DatabaseDriver DriverType = "database"
-	ArrayDriver    DriverType = "array"
-	APIDriver      DriverType = "api"
-	CustomDriver   DriverType = "custom"
-)
-
-type FieldDefinition struct {
-	Name         string
-	Type         string
-	Required     bool
-	Searchable   bool
-	Sortable     bool
-	Filterable   bool
-	DefaultValue interface{}
-}
-
 type ListQueryResult[T core.Model] struct {
 	Columns []string
 	Rows    []ListQueryResultRow[T]
