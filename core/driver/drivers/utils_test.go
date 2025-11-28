@@ -1,0 +1,79 @@
+package drivers_test
+
+import (
+	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/network/request"
+)
+
+type TestColumn[T core.Model] struct {
+	Name                       string
+	IsSearchableBool           bool
+	IsSortableBool             bool
+	GetSearchQueryFn           any
+	GetSortQueryFn             any
+	UsingCustomSearchQueryBool bool
+	UsingCustomSortQueryBool   bool
+}
+
+func (t *TestColumn[T]) GetKey() string {
+	return t.Name
+}
+
+func (t *TestColumn[T]) IsSearchable() bool {
+	return t.IsSearchableBool
+}
+
+func (t *TestColumn[T]) IsSortable() bool {
+	return t.IsSortableBool
+}
+
+func (t *TestColumn[T]) GetSearchQuery() any {
+	return t.GetSearchQueryFn
+}
+
+func (t *TestColumn[T]) GetSortQuery() any {
+	return t.GetSortQueryFn
+}
+
+func (t *TestColumn[T]) UsingCustomSearchQuery() bool {
+	return t.UsingCustomSearchQueryBool
+}
+
+func (t *TestColumn[T]) UsingCustomSortQuery() bool {
+	return t.UsingCustomSortQueryBool
+}
+
+func ToDriverColumns[T core.Model](t []TestColumn[T]) []driver.IDriverColumn[T] {
+	var columns []driver.IDriverColumn[T]
+	for _, c := range t {
+		columns = append(columns, &c)
+	}
+	return columns
+}
+
+type TestFilter[T core.Model] struct {
+	Name          string
+	DriverName    string
+	QueryCallback any
+}
+
+func (t *TestFilter[T]) GetKey() string {
+	return t.Name
+}
+
+func (t *TestFilter[T]) GetDriverName() string {
+	return t.DriverName
+}
+
+func (t *TestFilter[T]) GetQueryCallback() any {
+	return t.QueryCallback
+}
+
+func NewColumnContext(request request.TableRequest) *context.ColumnContext {
+	return &context.ColumnContext{
+		Context:      context.NewContext(nil, nil),
+		TableRequest: request,
+	}
+}

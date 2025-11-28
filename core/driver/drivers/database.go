@@ -152,15 +152,6 @@ func (d *GormDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []d
 	return queryResult, nil
 }
 
-func (d *GormDriver[T]) GetModelId(model *T) (string, error) {
-	if model == nil {
-		return "", fmt.Errorf("model is nil")
-	}
-	// Dereference the pointer to call the interface method on T
-	val := *model
-	return strconv.FormatUint(uint64(val.GetId()), 10), nil
-}
-
 func (d *GormDriver[T]) FindByID(id string) (*T, error) {
 	// _, err := strconv.Atoi(id)
 	// if err == nil {
@@ -185,10 +176,15 @@ func (d *GormDriver[T]) Create(v *T) (*T, error) {
 }
 
 func (d *GormDriver[T]) Update(v *T) (*T, error) {
-	result := d.db.Model(v).Updates(v)
-
+	// 1. Perform the update
+	result := d.db.Model(v).Where("id = ?", (*v).GetId()).Updates(v)
 	if result.Error != nil {
 		return nil, result.Error
+	}
+
+	// reload V
+	if err := d.db.First(v, (*v).GetId()).Error; err != nil {
+		return nil, err
 	}
 
 	return v, nil
@@ -203,121 +199,24 @@ func (d *GormDriver[T]) Upsert(v *T) (*T, error) {
 		return nil, err
 	}
 
+	// Reload V
+	if err := d.db.First(v, (*v).GetId()).Error; err != nil {
+		return nil, err
+	}
+
 	return v, nil
 }
 
 func (d *GormDriver[T]) Delete(v *T) error {
-	return d.db.Delete(&v).Error
+	return d.db.Delete(v).Error
 }
 
 func (d *GormDriver[T]) BulkDelete(vs []T) error {
-	d.db.Delete(&vs)
-	return nil
-}
-
-func (d *GormDriver[T]) FieldQuery(selectRows []string, id string) (map[string]string, error) {
-	modelFields := d.GetDBFields()
-	var selected []string
-
-	for _, field := range selectRows {
-		if modelFields[field] {
-			selected = append(selected, field)
-		}
-	}
-
-	var zero T
-	modelType := reflect.TypeOf(zero)
-	result := reflect.New(modelType).Interface()
-
-	relationships := d.GetRelationships(selectRows)
-	dbQuery := d.db.Select(selected).Where("id = ?", id)
-
-	// Preload each relationship
-	for rel := range relationships {
-		dbQuery = dbQuery.Preload(rel)
-	}
-
-	dbResult := dbQuery.First(result)
-	if dbResult.Error != nil {
-		return nil, dbResult.Error
-	}
-
-	if dbResult.Error != nil {
-		return nil, dbResult.Error
-	}
-
-	// Populate the form fields with the database values
-	data := make(map[string]string)
-	for _, field := range selectRows {
-		parts := strings.Split(field, ".")
-		value := reflect.ValueOf(result).Elem()
-
-		for _, part := range parts {
-			if value.Kind() == reflect.Ptr {
-				value = value.Elem()
-			}
-			value = value.FieldByName(part)
-			if !value.IsValid() {
-				break
-			}
-		}
-
-		if value.IsValid() {
-			data[field] = fmt.Sprintf("%v", value.Interface())
-		}
-	}
-	return data, nil
-}
-
-func (d *GormDriver[T]) GetSchema() map[string]driver.FieldDefinition {
-	var zero T
-	t := reflect.TypeOf(zero)
-	if t.Kind() == reflect.Ptr {
-		t = t.Elem()
-	}
-
-	schema := make(map[string]driver.FieldDefinition)
-	for i := 0; i < t.NumField(); i++ {
-		field := t.Field(i)
-
-		// Skip ignored fields
-		if field.PkgPath != "" { // unexported
-			continue
-		}
-
-		name := field.Name // default to field name
-		tag := field.Tag.Get("gorm")
-
-		// If custom column name is set
-		if strings.Contains(tag, "column:") {
-			parts := strings.Split(tag, ";")
-			for _, part := range parts {
-				if strings.HasPrefix(part, "column:") {
-					name = strings.TrimPrefix(part, "column:")
-					break
-				}
-			}
-		}
-
-		schema[name] = driver.FieldDefinition{
-			Name:       name,
-			Type:       field.Type.String(),
-			Required:   strings.Contains(tag, "not null"),
-			Searchable: true,
-			Sortable:   true,
-			Filterable: true,
-		}
-	}
-
-	return schema
+	return d.db.Delete(&vs).Error
 }
 
 func (d *GormDriver[T]) GetName() string {
 	return d.name
-}
-
-func (d *GormDriver[T]) GetType() driver.DriverType {
-	return driver.DatabaseDriver
 }
 
 func (d *GormDriver[T]) getRawColumns(columns []driver.IDriverColumn[T]) ([]string, bool) {
@@ -413,7 +312,7 @@ func (d *GormDriver[T]) QueryBuilder(columns []driver.IDriverColumn[T], filterMa
 					} else {
 						fx, ok = c.GetSearchQuery().(GormSearchQuery[T])
 						if !ok {
-							return nil, fmt.Errorf("could not type cast gorm search query!", c.GetKey())
+							return nil, fmt.Errorf("could not type cast gorm search query! %s", c.GetKey())
 						}
 					}
 					if first {
@@ -465,6 +364,7 @@ func (d *GormDriver[T]) QueryBuilder(columns []driver.IDriverColumn[T], filterMa
 		} else {
 			fx, ok = sort.GetSortQuery().(GormSortQuery[T])
 			if !ok {
+				logger.Assert("You've misconfigured your sort query callback! Falling back to default sort query implementation. Your callback must EXACTLY match your definition")
 				fx = DefaultSortQuery
 			}
 		}
