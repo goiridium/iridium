@@ -1,7 +1,9 @@
 package action
 
 import (
+	"errors"
 	"net/http"
+	"strconv"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
@@ -36,12 +38,13 @@ func RegisterRowActions[T core.Model]() {
 	bootstrap.RegisterContextResolver[*RowActionResolvable[T], *RowActionConcrete[T], *context.TableRowActionContext[T]](
 		resolvers.TableRowAction,
 		func(ctx *context.TableRowActionContext[T], v *RowActionResolvable[T]) (*RowActionConcrete[T], error) {
-			panelPath := ctx.GetPanelPath()
-			modelId, err := v.Driver.GetModelId(ctx.Model)
-			if err != nil {
-				logger.Assert("Could not get model id for Row Action")
-				return nil, err
+			if ctx.Model == nil {
+				return nil, errors.New("Model not found in Row Action Context")
 			}
+			dm := *ctx.Model
+			panelPath := ctx.GetPanelPath()
+
+			modelId := strconv.FormatUint(uint64(dm.GetId()), 10)
 
 			rac := &RowActionConcrete[T]{
 				ActionConcrete: *v.ActionResolvable.Resolve(ctx),

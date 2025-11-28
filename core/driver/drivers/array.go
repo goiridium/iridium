@@ -446,10 +446,8 @@ func (d *ArrayDriver[T]) applyPagination(data []T, ctx *context.ColumnContext) [
 }
 
 // Required interface methods stubbed
-func (d *ArrayDriver[T]) GetSchema() map[string]driver.FieldDefinition   { return nil }
-func (d *ArrayDriver[T]) ValidateData(data map[string]interface{}) error { return nil }
-func (d *ArrayDriver[T]) GetName() string                                { return d.name }
-func (d *ArrayDriver[T]) GetType() driver.DriverType                     { return driver.ArrayDriver }
-func (d *ArrayDriver[T]) SupportsFiltering() bool                        { return true }
-func (d *ArrayDriver[T]) SupportsSearching() bool                        { return true }
-func (d *ArrayDriver[T]) SupportsSorting() bool                          { return true }
+func (d *ArrayDriver[T]) GetName() string            { return d.name }
+func (d *ArrayDriver[T]) GetType() driver.DriverType { return driver.ArrayDriver }
+func (d *ArrayDriver[T]) SupportsFiltering() bool    { return true }
+func (d *ArrayDriver[T]) SupportsSearching() bool    { return true }
+func (d *ArrayDriver[T]) SupportsSorting() bool      { return true }

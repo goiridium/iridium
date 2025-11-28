@@ -26,6 +26,9 @@ type GormSearchQuery[T core.Model] = func(query *gorm.DB, ctx *context.ColumnSea
 var DefaultSearchQuery = func(query *gorm.DB, ctx *context.ColumnSearchQueryContext) {
 	query.Or(query.Where(ctx.Name+" LIKE ?", "%"+ctx.Value+"%"))
 }
+var DefaultSortQuery = func(query *gorm.DB, ctx *context.ColumnSortQueryContext) {
+	query.Order(ctx.Name + " " + ctx.Value.String())
+}
 
 type GormDriver[T core.Model] struct {
 	db   *gorm.DB
@@ -456,7 +459,12 @@ func (d *GormDriver[T]) QueryBuilder(columns []driver.IDriverColumn[T], filterMa
 			Value: sortData.Direction,
 		}
 		// Use GORM-specific query
-		fx := sort.GetSortQuery().(GormSortQuery[T])
+		var fx GormSortQuery[T]
+		if sort.GetSortQuery() == nil {
+			fx = DefaultSortQuery
+		} else {
+			fx = sort.GetSortQuery().(GormSortQuery[T])
+		}
 		fx(dataQuery, sortContext)
 	}
 
@@ -522,23 +530,3 @@ func (d *GormDriver[T]) SupportsSorting() bool {
 func (d *GormDriver[T]) SupportsSearching() bool {
 	return true
 }
-
-// Handle the GORM driver
-//func init() {
-//	driver.RegisterDriver(
-//		"gorm", func(config map[string]interface{}) (interface{}, error) {
-//			db, ok := config["db"].(*gorm.DB)
-//			if !ok {
-//				return nil, fmt.Errorf("gorm driver requires 'db' config parameter")
-//			}
-//
-//			// Return a factory function that creates the actual typed driver
-//			return func() interface{} {
-//				return &GormDriver[interface{}]{
-//					db:   db,
-//					name: "gorm",
-//				}
-//			}, nil
-//		},
-//	)
-//}
