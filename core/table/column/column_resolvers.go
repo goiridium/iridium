@@ -13,14 +13,16 @@ func RegisterColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
 		resolvers.BaseColumnResolver,
 		func(ctx *context.ColumnContext, rc *ColumnResolvable[T, SearchQuery, SortQuery]) (*ColumConcrete[T], error) {
 			return &ColumConcrete[T]{
-				ColumnCellResolvable: rc.ColumnCellResolvable,
-				Key:                  rc.Key,
-				LabelStr:             rc.LabelStr.Get(ctx),
-				SortableBool:         rc.SortableBool.Get(ctx),
-				SearchableBool:       rc.SearchableBool.Get(ctx),
-				SearchQueryFn:        rc.SearchQueryFn,
-				SortQueryFn:          rc.SortQueryFn,
-				WidthStr:             "w-4",
+				ColumnCellResolvable:       rc.ColumnCellResolvable,
+				Key:                        rc.Key,
+				LabelStr:                   rc.LabelStr.Get(ctx),
+				SortableBool:               rc.SortableBool.Get(ctx),
+				SearchableBool:             rc.SearchableBool.Get(ctx),
+				SearchQueryFn:              rc.SearchQueryFn,
+				SortQueryFn:                rc.SortQueryFn,
+				UsingCustomSearchQueryBool: rc.UsingCustomSearchQueryBool,
+				UsingCustomSortQueryBool:   rc.UsingCustomSortQueryBool,
+				WidthStr:                   "w-4",
 			}, nil
 		},
 	)

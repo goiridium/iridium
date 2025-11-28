@@ -18,8 +18,10 @@ type ColumnResolvable[T core.Model, SearchQuery any, SortQuery any] struct {
 	SearchableBool util.Resolvable[*context.ColumnContext, bool]
 
 	// Driver-specific query functions
-	SearchQueryFn SearchQuery
-	SortQueryFn   SortQuery
+	SearchQueryFn              SearchQuery
+	UsingCustomSearchQueryBool bool
+	SortQueryFn                SortQuery
+	UsingCustomSortQueryBool   bool
 }
 
 func NewResolvableColumn[T core.Model, SearchQuery any, SortQuery any](key string) *ColumnResolvable[T, SearchQuery, SortQuery] {

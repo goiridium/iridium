@@ -17,12 +17,12 @@ import (
 	table2 "github.com/iridiumgo/iridium/core/table"
 )
 
-var jobs []*models.Job
+var jobs []models.Job
 
 func init() {
 	for i := range 10_000_000 {
 		x := uint(i)
-		jobs = append(jobs, &models.Job{
+		jobs = append(jobs, models.Job{
 			Id:             x,
 			Name:           fmt.Sprintf("Job %d", i),
 			Role:           fmt.Sprintf("Role %d", i),
@@ -33,7 +33,7 @@ func init() {
 
 func GetJobResource() JobResource {
 
-	arrayDriver := drivers.NewArrayDriver[models.Job](&jobs)
+	arrayDriver := drivers.NewArrayDriver[models.Job](jobs)
 	return Resource("Jobs").
 		Driver(arrayDriver).
 		Icon(icons.Briefcase).
@@ -47,7 +47,7 @@ func GetJobResource() JobResource {
 
 func GetJobTable() *table2.TableDefinition[models.Job] {
 	return Table("jobs").
-		Driver(drivers.NewArrayDriver[models.Job](&jobs)).
+		Driver(drivers.NewArrayDriver[models.Job](jobs)).
 		ClickUrlFn(func(ctx *context.TableRowContext[models.Job]) string {
 			return "/admin/jobs/" + fmt.Sprint(ctx.Model.Id) + "/view"
 		}).
@@ -55,7 +55,7 @@ func GetJobTable() *table2.TableDefinition[models.Job] {
 			TextColumn("Name").
 				Label("Name").
 				Sortable().
-				SortQueryUsing(func(data []*models.Job, ctx *context.ColumnSortQueryContext) []*models.Job {
+				SortQueryUsing(func(data []models.Job, ctx *context.ColumnSortQueryContext) []models.Job {
 					sort.Slice(data, func(i, j int) bool {
 						return data[i].Name < data[j].Name
 					})
@@ -66,7 +66,7 @@ func GetJobTable() *table2.TableDefinition[models.Job] {
 			TextColumn("YearsOfService").Sortable(),
 		).Filters(
 		TextFilter("title").
-			Query(func(data []*models.Job, ctx *context.FilterQueryContext) []*models.Job {
+			Query(func(data []models.Job, ctx *context.FilterQueryContext) []models.Job {
 				return data
 			}),
 		//filter.NewTabFilterConcrete[models.Job]("job").
@@ -102,7 +102,7 @@ func GetJobTable() *table2.TableDefinition[models.Job] {
 
 func GetJobForm() *form.FormDefinition[models.Job] {
 	return Form("").
-		Driver(drivers.NewArrayDriver[models.Job](&jobs)).
+		Driver(drivers.NewArrayDriver[models.Job](jobs)).
 		Schema(
 			FormInput("Name").ModeText().Text(),
 			FormInput("Role").
@@ -139,5 +139,5 @@ func NewCreatePage() page.IPanelPage {
 }
 
 func NewViewPage() page.IPanelPage {
-	return panel.NewPanelFormRecordPage[models.Job]("view", "/{id}/view", GetJobForm(), drivers.NewArrayDriver[models.Job](&jobs))
+	return panel.NewPanelFormRecordPage[models.Job]("view", "/{id}/view", GetJobForm(), drivers.NewArrayDriver[models.Job](jobs))
 }

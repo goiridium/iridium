@@ -18,8 +18,10 @@ type ColumConcrete[T core.Model] struct {
 	AttributesMap  templ.Attributes
 
 	// Driver-specific query functions
-	SortQueryFn   any
-	SearchQueryFn any
+	SortQueryFn                any
+	SearchQueryFn              any
+	UsingCustomSearchQueryBool bool
+	UsingCustomSortQueryBool   bool
 }
 
 func NewColumn[T core.Model](key string) *ColumConcrete[T] {
@@ -111,6 +113,14 @@ func (bc *ColumConcrete[T]) GetSearchQuery() any {
 
 func (bc *ColumConcrete[T]) GetSortQuery() any {
 	return bc.SortQueryFn
+}
+
+func (bc *ColumConcrete[T]) UsingCustomSearchQuery() bool {
+	return bc.UsingCustomSearchQueryBool
+}
+
+func (bc *ColumConcrete[T]) UsingCustomSortQuery() bool {
+	return bc.UsingCustomSortQueryBool
 }
 
 // Resolver

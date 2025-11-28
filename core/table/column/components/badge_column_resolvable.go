@@ -147,6 +147,7 @@ func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) SearchableFn(fn fun
 // Please note: This only runs when using the Gorm driver is in use for this table.
 func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) SortQueryUsing(fn SortQuery) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
 	tcr.SortQueryFn = fn
+	tcr.UsingCustomSortQueryBool = true
 	return tcr
 }
 
@@ -154,6 +155,7 @@ func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) SortQueryUsing(fn S
 // Please note: This only runs when using the Gorm driver is in use for this table.
 func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) SearchQueryUsing(fn SearchQuery) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
 	tcr.SearchQueryFn = fn
+	tcr.UsingCustomSearchQueryBool = true
 	return tcr
 }
 
