@@ -253,30 +253,33 @@ func (d *GormDriver[T]) GetRelationships(columns []string) collections.Set[strin
 func (d *GormDriver[T]) QueryBuilder(columns []driver.IDriverColumn[T], filterMap []driver.IDriverFilter[T], ctx *context.ColumnContext) (*QueryResult[T], error) {
 	requestData := ctx.TableRequest
 	var zero T
-	modelType := reflect.TypeOf(zero)
 
-	// Result models
-	models := make([]T, 0)
+	// Base query will be used for data fetching and counting.
+	query := d.db.Model(&zero)
 
-	dataQuery := d.db.Model(&zero)
-	countQuery := d.db.Model(&zero)
+	// TODO - this could possible be done from the start rather than here.
+	fMap := make(map[string]driver.IDriverFilter[T], len(filterMap))
+	for _, f := range filterMap {
+		fMap[f.GetKey()] = f
+	}
 
-	// Apply filters
+	colMap := make(map[string]driver.IDriverColumn[T], len(columns))
+	for _, c := range columns {
+		colMap[c.GetKey()] = c
+	}
+
+	// Apply filtering
 	for _, filterData := range requestData.Filters {
 		if filterData.Value == "" {
 			continue
 		}
-		// TODO - don't loop
-		var f driver.IDriverFilter[T]
-		var ok bool
-		for _, filter := range filterMap {
-			if filter.GetKey() == filterData.Name {
-				f = filter
-				ok = true
-				break
-			}
+
+		f, exists := fMap[filterData.Name]
+		if !exists {
+			continue
 		}
-		if !ok {
+		// If a custom query callback wasn't requested, skip this column
+		if f.UsingCustomQueryCallback() == false {
 			continue
 		}
 
@@ -285,99 +288,103 @@ func (d *GormDriver[T]) QueryBuilder(columns []driver.IDriverColumn[T], filterMa
 			Value: filterData.Value,
 		}
 
-		// Try to use GORM-specific filter
-		fx := f.GetQueryCallback().(GormFilterQuery[T])
-		fx(dataQuery, filterContext)
-		fx(countQuery, filterContext)
+		// Apply directly to the single query instance
+
+		fx, ok := f.GetQueryCallback().(GormFilterQuery[T])
+		if !ok {
+			logger.Assert("You've misconfigured your filter query callback! Your callback must EXACTLY match your definition.")
+			continue
+		}
+		fx(query, filterContext)
 	}
 
-	// Apply Search
-	if requestData.Search != "" {
-		if len(columns) > 0 {
-			orQuery := d.db.Model(modelType)
+	// Apply searching
+	if requestData.Search != "" && len(columns) > 0 {
+		// Create a standalone group for the OR conditions
+		searchGroup := d.db.Model(&zero)
+		isFirst := true
 
-			first := true
-			for _, c := range columns {
-				if c.IsSearchable() {
-					searchContext := &context.ColumnSearchQueryContext{
-						Name:  c.GetKey(),
-						Value: requestData.Search,
-					}
+		for _, c := range columns {
+			if !c.IsSearchable() {
+				continue
+			}
 
-					// Use GORM-specific query
-					var fx GormSearchQuery[T]
-					var ok bool
-					if c.UsingCustomSearchQuery() == false {
-						fx = DefaultSearchQuery
-					} else {
-						fx, ok = c.GetSearchQuery().(GormSearchQuery[T])
-						if !ok {
-							return nil, fmt.Errorf("could not type cast gorm search query! %s", c.GetKey())
-						}
-					}
-					if first {
-						fx(orQuery, searchContext)
-						first = false
-					} else {
-						tempQuery := d.db.Model(modelType)
-						fx(tempQuery, searchContext)
-						orQuery = orQuery.Or(tempQuery)
-					}
+			searchContext := &context.ColumnSearchQueryContext{
+				Name:  c.GetKey(),
+				Value: requestData.Search,
+			}
 
+			var fx GormSearchQuery[T]
+			if c.UsingCustomSearchQuery() {
+				var ok bool
+				fx, ok = c.GetSearchQuery().(GormSearchQuery[T])
+				if !ok {
+					fx = DefaultSearchQuery
+					logger.Assert("You've misconfigured your search query callback! Falling back to default search query implementation. Your callback must EXACTLY match your definition")
 				}
+			} else {
+				fx = DefaultSearchQuery
 			}
 
-			if !first {
-				dataQuery.Where(orQuery)
-				countQuery.Where(orQuery)
+			// Build an or chain
+			if isFirst {
+				fx(searchGroup, searchContext)
+				isFirst = false
+			} else {
+				// We need a fresh DB instance for the .Or() to avoid pollution
+				tempQuery := d.db.Model(&zero)
+				fx(tempQuery, searchContext)
+				searchGroup = searchGroup.Or(tempQuery)
 			}
+		}
+		// Merge the Search Group into the main query
+		if !isFirst {
+			query.Where(searchGroup)
 		}
 	}
 
-	// Apply Sorting
+	// Apply sorting
 	for _, sortData := range requestData.Sort {
 		if sortData.Direction == enum.SORTNONE {
 			continue
 		}
-		var sort driver.IDriverColumn[T]
-		var ok bool
-		// Todo - could create a map
-		for _, c := range columns {
-			if c.GetKey() == sortData.Column {
-				sort = c
-				ok = true
-				break
-			}
-		}
 
-		if !ok {
+		sortCol, exists := colMap[sortData.Column]
+		if !exists {
 			continue
 		}
+
 		sortContext := &context.ColumnSortQueryContext{
 			Name:  sortData.Column,
 			Value: sortData.Direction,
 		}
-		// Use GORM-specific query
+
 		var fx GormSortQuery[T]
-		if sort.UsingCustomSortQuery() == false {
-			fx = DefaultSortQuery
-		} else {
-			fx, ok = sort.GetSortQuery().(GormSortQuery[T])
+		if sortCol.UsingCustomSortQuery() {
+			var ok bool
+			fx, ok = sortCol.GetSortQuery().(GormSortQuery[T])
 			if !ok {
 				logger.Assert("You've misconfigured your sort query callback! Falling back to default sort query implementation. Your callback must EXACTLY match your definition")
 				fx = DefaultSortQuery
 			}
+		} else {
+			fx = DefaultSortQuery
 		}
-		fx(dataQuery, sortContext)
+		fx(query, sortContext)
 	}
 
+	// get the count
 	var totalCount int64
-	countQuery.Count(&totalCount)
+	if err := query.Count(&totalCount).Error; err != nil {
+		return nil, err
+	}
 
+	// get the actual data
+	models := make([]T, 0)
 	offset := requestData.PerPage * (requestData.Page - 1)
-	limit := requestData.PerPage
 
-	if err := dataQuery.Offset(offset).Limit(limit).Find(&models).Error; err != nil {
+	err := query.Offset(offset).Limit(requestData.PerPage).Find(&models).Error
+	if err != nil {
 		return nil, fmt.Errorf("failed to execute query: %w", err)
 	}
 
@@ -386,7 +393,6 @@ func (d *GormDriver[T]) QueryBuilder(columns []driver.IDriverColumn[T], filterMa
 		Count:  totalCount,
 	}, nil
 }
-
 func (d *GormDriver[T]) GetDBFields() map[string]bool {
 	var zero T
 	t := reflect.TypeOf(zero)

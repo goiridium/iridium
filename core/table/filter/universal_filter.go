@@ -6,12 +6,13 @@ import (
 )
 
 type UniversalFilter[T core.Model, Query any] struct {
-	Key            string
-	QueryCallback  Query
-	PinnedBool     bool
-	AboveTableBool bool
-	InFilterModal  bool
-	DriverName     string // "gorm", "array", "api", "all"
+	Key                          string
+	QueryCallback                Query
+	UsingCustomQueryCallbackBool bool
+	PinnedBool                   bool
+	AboveTableBool               bool
+	InFilterModal                bool
+	DriverName                   string
 }
 
 func NewUniversalFilter[T core.Model, Query any](name string) *UniversalFilter[T, Query] {
@@ -41,6 +42,10 @@ func (f *UniversalFilter[T, Query]) Query(query Query) {
 
 func (f *UniversalFilter[T, Query]) GetQueryCallback() any {
 	return f.QueryCallback
+}
+
+func (f *UniversalFilter[T, Query]) UsingCustomQueryCallback() bool {
+	return f.UsingCustomQueryCallbackBool
 }
 
 func (f *UniversalFilter[T, Query]) Pinned() *UniversalFilter[T, Query] {

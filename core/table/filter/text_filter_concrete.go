@@ -164,6 +164,7 @@ func (swc *TextFilterConcrete[T, Query]) AboveTable() *TextFilterConcrete[T, Que
 
 func (swc *TextFilterConcrete[T, Query]) Query(fn Query) *TextFilterConcrete[T, Query] {
 	swc.QueryCallback = fn
+	swc.UsingCustomQueryCallbackBool = true
 	return swc
 }
 

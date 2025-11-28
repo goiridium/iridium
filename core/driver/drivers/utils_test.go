@@ -54,9 +54,18 @@ func ToDriverColumns[T core.Model](t []TestColumn[T]) []driver.IDriverColumn[T] 
 }
 
 type TestFilter[T core.Model] struct {
-	Name          string
-	DriverName    string
-	QueryCallback any
+	Name                         string
+	DriverName                   string
+	QueryCallback                any
+	UsingCustomQueryCallbackBool bool
+}
+
+func ToDriverFilters[T core.Model](t []TestFilter[T]) []driver.IDriverFilter[T] {
+	var filters []driver.IDriverFilter[T]
+	for _, f := range t {
+		filters = append(filters, &f)
+	}
+	return filters
 }
 
 func (t *TestFilter[T]) GetKey() string {
@@ -69,6 +78,10 @@ func (t *TestFilter[T]) GetDriverName() string {
 
 func (t *TestFilter[T]) GetQueryCallback() any {
 	return t.QueryCallback
+}
+
+func (t *TestFilter[T]) UsingCustomQueryCallback() bool {
+	return t.UsingCustomQueryCallbackBool
 }
 
 func NewColumnContext(request request.TableRequest) *context.ColumnContext {

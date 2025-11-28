@@ -17,6 +17,7 @@ func (swc *{{.Name}}Concrete[T, Query]) AboveTable() *{{.Name}}Concrete[T, Query
 
 func (swc *{{.Name}}Concrete[T, Query]) Query(fn Query) *{{.Name}}Concrete[T, Query] {
 	swc.QueryCallback = fn
+	swc.UsingCustomQueryCallbackBool = true
 	return swc
 }
 // END GENERATED METHODS
