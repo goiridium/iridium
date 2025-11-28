@@ -9,5 +9,8 @@ import (
 type ITableFilter[T core.Model] interface {
 	driver.IDriverFilter[T]
 	GetDriverFilter() driver.IDriverFilter[T]
+	IsPinned() bool
+	IsAboveTable() bool
+	IsInFilterModal() bool
 	Component() templ.Component
 }

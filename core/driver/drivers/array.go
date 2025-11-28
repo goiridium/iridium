@@ -51,14 +51,6 @@ func NewArrayDriver[T core.Model](data *[]T) *ArrayDriver[T] {
 	}
 }
 
-func (d *ArrayDriver[T]) GetModelId(model *T) (string, error) {
-	if model == nil {
-		return "", fmt.Errorf("model is nil")
-	}
-	val := *model
-	return strconv.FormatUint(uint64(val.GetId()), 10), nil
-}
-
 func (d *ArrayDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []driver.IDriverFilter[T], ctx *context.ColumnContext) (*driver.ListQueryResult[T], error) {
 	if d.data == nil {
 		return nil, fmt.Errorf("no data source initialized")

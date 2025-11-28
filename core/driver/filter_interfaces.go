@@ -6,9 +6,6 @@ import (
 
 type IDriverFilter[T core.Model] interface {
 	GetKey() string
-	IsPinned() bool
-	IsAboveTable() bool
-	IsInFilterModal() bool
-	GetDriverType() string // "gorm", "array", "api", "all"
+	GetDriverName() string // "gorm", "array", "api", "all"
 	GetQueryCallback() any
 }

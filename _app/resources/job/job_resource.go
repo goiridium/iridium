@@ -16,12 +16,19 @@ import (
 	table2 "github.com/iridiumgo/iridium/core/table"
 )
 
-var jobs []models.Job = []models.Job{
-	{Id: 1, Name: "Job 1", Role: "Developer", YearsOfService: 2},
-	{Id: 2, Name: "Job 2", Role: "Developer", YearsOfService: 3},
-}
+var jobs []models.Job
 
 func GetJobResource() JobResource {
+	for i := range 10_000_000 {
+		x := uint(i)
+		jobs = append(jobs, models.Job{
+			Id:             x,
+			Name:           fmt.Sprintf("Job %d", i),
+			Role:           fmt.Sprintf("Role %d", i),
+			YearsOfService: i,
+		})
+	}
+
 	arrayDriver := drivers.NewArrayDriver[models.Job](&jobs)
 	return Resource("Jobs").
 		Driver(arrayDriver).
