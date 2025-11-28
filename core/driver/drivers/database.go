@@ -5,6 +5,7 @@ import (
 	"reflect"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/table/column"
@@ -35,17 +36,78 @@ type GormDriver[T core.Model] struct {
 	name string
 }
 
-func NewGormDriver[T core.Model](db *gorm.DB) *GormDriver[T] {
+type DriverRegistry struct {
+	db      *gorm.DB
+	drivers map[reflect.Type]any // Stores *GormDriver[T] hidden as 'any'
+	mu      sync.RWMutex
+}
+
+// Global singleton instance
+var (
+	GlobalRegistry *DriverRegistry
+	once           sync.Once
+)
+
+// 2. Initialize the Registry (call this in main.go)
+func SetGlobalDB(db *gorm.DB) {
+	once.Do(func() {
+		GlobalRegistry = &DriverRegistry{
+			db:      db,
+			drivers: make(map[reflect.Type]any),
+		}
+	})
+}
+
+// 3. Get (The Singleton Fetcher)
+// Usage: driver := drivers.Get[models.User]()
+func Get[T any]() *GormDriver[T] {
+	if GlobalRegistry == nil || GlobalRegistry.db == nil {
+		panic("GlobalRegistry is not initialized. Call SetGlobalDB() first.")
+	}
+
+	modelType := reflect.TypeOf((*T)(nil)).Elem()
+
+	// A. Try to read (Read Lock)
+	GlobalRegistry.mu.RLock()
+	if driver, ok := GlobalRegistry.drivers[modelType]; ok {
+		GlobalRegistry.mu.RUnlock()
+		return driver.(*GormDriver[T])
+	}
+	GlobalRegistry.mu.RUnlock()
+
+	// B. Create if missing (Write Lock)
+	GlobalRegistry.mu.Lock()
+	defer GlobalRegistry.mu.Unlock()
+
+	// Double-check locking to prevent race conditions
+	if driver, ok := GlobalRegistry.drivers[modelType]; ok {
+		return driver.(*GormDriver[T])
+	}
+
+	// Create the standard GormDriver for this type
+	newDriver := NewGormDriver[T](GlobalRegistry.db)
+	GlobalRegistry.drivers[modelType] = newDriver
+
 	column.RegisterColumnResolvers[T, GormSearchQuery[T], GormSortQuery[T]]()
 	components2.RegisterTextColumnResolvers[T, GormSearchQuery[T], GormSortQuery[T]]()
 	components2.RegisterIconColumnResolvers[T, GormSearchQuery[T], GormSortQuery[T]]()
 	components2.RegisterBadgeColumnResolvers[T, GormSearchQuery[T], GormSortQuery[T]]()
 	components2.RegisterImageColumnResolvers[T, GormSearchQuery[T], GormSortQuery[T]]()
 	components2.RegisterCustomColumnResolvers[T, GormSearchQuery[T], GormSortQuery[T]]()
-	return &GormDriver[T]{
-		db:   db,
-		name: "gorm",
+
+	return newDriver
+}
+
+func NewGormDriver[T core.Model](db *gorm.DB) *GormDriver[T] {
+
+	if gd != nil {
+		gd = &GormDriver[T]{
+			db:   db,
+			name: "gorm",
+		}
+		return gd
 	}
+
 }
 
 func (d *GormDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []driver.IDriverFilter[T], ctx *context.ColumnContext) (*driver.ListQueryResult[T], error) {
