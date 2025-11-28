@@ -17,16 +17,16 @@ import (
 )
 
 type ArrayDriver[T core.Model] struct {
-	data   *[]*T
+	data   []T
 	name   string
 	nextID uint
 }
 
-type ArrayQuery[T core.Model] = func(data []*T, ctx *context.FilterQueryContext) []*T
-type ArraySearchQuery[T core.Model] = func(data []*T, ctx *context.ColumnSearchQueryContext) []*T
-type ArraySortQuery[T core.Model] = func(data []*T, ctx *context.ColumnSortQueryContext) []*T
+type ArrayQuery[T core.Model] = func(data []T, ctx *context.FilterQueryContext) []T
+type ArraySearchQuery[T core.Model] = func(data []T, ctx *context.ColumnSearchQueryContext) []T
+type ArraySortQuery[T core.Model] = func(data []T, ctx *context.ColumnSortQueryContext) []T
 
-func NewArrayDriver[T core.Model](data *[]*T) *ArrayDriver[T] {
+func NewArrayDriver[T core.Model](data []T) *ArrayDriver[T] {
 	column.RegisterColumnResolvers[T, ArraySearchQuery[T], ArraySortQuery[T]]()
 	components2.RegisterTextColumnResolvers[T, ArraySearchQuery[T], ArraySortQuery[T]]()
 	components2.RegisterIconColumnResolvers[T, ArraySearchQuery[T], ArraySortQuery[T]]()
@@ -38,9 +38,9 @@ func NewArrayDriver[T core.Model](data *[]*T) *ArrayDriver[T] {
 
 	if data != nil {
 		// Optimization: Use index loop to avoid value copying
-		d := *data
+		d := data
 		for i := range d {
-			if id := (*d[i]).GetId(); id > maxID {
+			if id := (d[i]).GetId(); id > maxID {
 				maxID = id
 			}
 		}
@@ -101,11 +101,11 @@ func (d *ArrayDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []
 	}
 
 	// 1. Snapshot Data (Pointer copy only)
-	data := *d.data
+	data := d.data
 
 	// 2. Pre-allocate pipeline slice
 	// We make a shallow copy for processing so we don't mutate the storage order
-	pipelineData := make([]*T, len(data))
+	pipelineData := make([]T, len(data))
 	copy(pipelineData, data)
 
 	rawColumns, idColumnExists := d.getRawColumns(columns)
@@ -126,7 +126,7 @@ func (d *ArrayDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []
 	rows := make([]driver.ListQueryResultRow[T], 0, len(paginatedData))
 	for i := range paginatedData {
 		// Pass by reference or index to convertToRow to avoid copy
-		rows = append(rows, d.convertToRow(paginatedData[i], rawColumns, idColumnExists, fieldMap))
+		rows = append(rows, d.convertToRow(&paginatedData[i], rawColumns, idColumnExists, fieldMap))
 	}
 
 	return &driver.ListQueryResult[T]{
@@ -150,11 +150,11 @@ func (d *ArrayDriver[T]) FindByID(id string) (*T, error) {
 		return nil, fmt.Errorf("invalid ID format: %v", err)
 	}
 
-	data := *d.data
+	data := d.data
 	// Optimization: Index loop
 	for i := range data {
-		if uint64((*data[i]).GetId()) == targetID {
-			return data[i], nil
+		if uint64((data[i]).GetId()) == targetID {
+			return &data[i], nil
 		}
 	}
 	return nil, fmt.Errorf("item with ID %s not found", id)
@@ -190,7 +190,7 @@ func (d *ArrayDriver[T]) Create(v *T) (*T, error) {
 		}
 	}
 
-	*d.data = append(*d.data, v)
+	d.data = append(d.data, *v)
 	return v, nil
 }
 
@@ -200,12 +200,12 @@ func (d *ArrayDriver[T]) Update(v *T) (*T, error) {
 	}
 
 	id := (*v).GetId()
-	data := *d.data
+	data := d.data
 
 	// Optimization: Index loop
 	for i := range data {
-		if (*data[i]).GetId() == id {
-			(*d.data)[i] = v
+		if (data[i]).GetId() == id {
+			(d.data)[i] = *v
 			return v, nil
 		}
 	}
@@ -233,13 +233,13 @@ func (d *ArrayDriver[T]) Delete(v *T) error {
 	}
 
 	id := (*v).GetId()
-	data := *d.data
+	data := d.data
 
 	// Optimization: Standard delete with index loop
 	for i := range data {
-		if (*data[i]).GetId() == id {
+		if (data[i]).GetId() == id {
 			// standard delete preserving order
-			*d.data = append(data[:i], data[i+1:]...)
+			d.data = append(data[:i], data[i+1:]...)
 			return nil
 		}
 	}
@@ -258,19 +258,19 @@ func (d *ArrayDriver[T]) BulkDelete(vs []T) error {
 		toDelete[uint64(vs[i].GetId())] = struct{}{}
 	}
 
-	data := *d.data
+	data := d.data
 	// In-place filtering using "two-pointer" technique to avoid allocating new slice
 	// This is the most efficient way to filter a slice in Go
 	n := 0
 	for _, item := range data {
-		if _, found := toDelete[uint64((*item).GetId())]; !found {
+		if _, found := toDelete[uint64((item).GetId())]; !found {
 			data[n] = item
 			n++
 		}
 	}
 
 	// Reslice to new length and update pointer
-	*d.data = data[:n]
+	d.data = data[:n]
 	return nil
 }
 
@@ -315,13 +315,13 @@ func (d *ArrayDriver[T]) convertToRow(item *T, rawColumns []string, idColumnExis
 	}
 }
 
-func (d *ArrayDriver[T]) applyFilters(data []*T, filters []driver.IDriverFilter[T], ctx *context.ColumnContext) []*T {
+func (d *ArrayDriver[T]) applyFilters(data []T, filters []driver.IDriverFilter[T], ctx *context.ColumnContext) []T {
 	if len(ctx.TableRequest.Filters) == 0 {
 		return data
 	}
 
 	// Optimization: Pre-allocate with 0 len but capacity of original
-	filtered := make([]*T, 0, len(data))
+	filtered := make([]T, 0, len(data))
 
 	// Pre-fetch field indices for filters to avoid repeated lookups
 	filterIndices := make(map[string]fieldCache)
@@ -416,12 +416,12 @@ func (d *ArrayDriver[T]) applyFilters(data []*T, filters []driver.IDriverFilter[
 	return filtered
 }
 
-func (d *ArrayDriver[T]) applySearch(data []*T, columns []driver.IDriverColumn[T], ctx *context.ColumnContext, fieldMap map[string]fieldCache) []*T {
+func (d *ArrayDriver[T]) applySearch(data []T, columns []driver.IDriverColumn[T], ctx *context.ColumnContext, fieldMap map[string]fieldCache) []T {
 	if ctx.TableRequest.Search == "" {
 		return data
 	}
 
-	filtered := make([]*T, 0, len(data))
+	filtered := make([]T, 0, len(data))
 	searchTerm := strings.ToLower(ctx.TableRequest.Search)
 
 	// Identify which columns are searchable to avoid iterating all columns per row
@@ -458,13 +458,13 @@ func (d *ArrayDriver[T]) applySearch(data []*T, columns []driver.IDriverColumn[T
 	return filtered
 }
 
-func (d *ArrayDriver[T]) applySorting(data []*T, columns []driver.IDriverColumn[T], ctx *context.ColumnContext, fieldMap map[string]fieldCache) []*T {
+func (d *ArrayDriver[T]) applySorting(data []T, columns []driver.IDriverColumn[T], ctx *context.ColumnContext, fieldMap map[string]fieldCache) []T {
 	if len(ctx.TableRequest.Sort) == 0 {
 		return data
 	}
 
 	// Optimization: Don't copy unless we actually sort
-	sorted := make([]*T, len(data))
+	sorted := make([]T, len(data))
 	copy(sorted, data)
 
 	for _, sortData := range ctx.TableRequest.Sort {
@@ -539,10 +539,10 @@ func (d *ArrayDriver[T]) applySorting(data []*T, columns []driver.IDriverColumn[
 }
 
 // ... applyPagination, getRawColumns, SupportsX methods remain same ...
-func (d *ArrayDriver[T]) applyPagination(data []*T, ctx *context.ColumnContext) []*T {
+func (d *ArrayDriver[T]) applyPagination(data []T, ctx *context.ColumnContext) []T {
 	offset := ctx.TableRequest.PerPage * (ctx.TableRequest.Page - 1)
 	if offset >= len(data) {
-		return []*T{}
+		return []T{}
 	}
 
 	end := offset + ctx.TableRequest.PerPage

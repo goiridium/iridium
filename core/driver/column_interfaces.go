@@ -11,4 +11,6 @@ type IDriverColumn[T core.Model] interface {
 
 	GetSearchQuery() any
 	GetSortQuery() any
+	UsingCustomSearchQuery() bool
+	UsingCustomSortQuery() bool
 }

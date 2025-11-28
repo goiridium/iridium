@@ -48,13 +48,13 @@ func initDB() {
 	database.DB.Model(&models.User{}).Count(&count)
 	passwordHash, _ := bcrypt.GenerateFromPassword([]byte("password"), bcrypt.DefaultCost)
 	passwordHashStr := string(passwordHash)
-	if count < 450_000 {
+	if count < 10_000_000 {
 		// Clear existing records if any
 		database.DB.Where("1 = 1").Delete(&models.User{})
 
 		// Generate 100,000 unique users
 		batchSize := 1000
-		totalRecords := 500_000
+		totalRecords := 10_000_000
 
 		for batch := 0; batch < totalRecords/batchSize; batch++ {
 			users := make([]*models.User, batchSize)

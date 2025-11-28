@@ -75,6 +75,7 @@ func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) SearchableFn(fn func(
 // Please note: This only runs when using the Gorm driver is in use for this table.
 func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) SortQueryUsing(fn SortQuery) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
 	tcr.SortQueryFn = fn
+	tcr.UsingCustomSortQueryBool = true
 	return tcr
 }
 
@@ -82,6 +83,7 @@ func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) SortQueryUsing(fn Sor
 // Please note: This only runs when using the Gorm driver is in use for this table.
 func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) SearchQueryUsing(fn SearchQuery) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
 	tcr.SearchQueryFn = fn
+	tcr.UsingCustomSearchQueryBool = true
 	return tcr
 }
 

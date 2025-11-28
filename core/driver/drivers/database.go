@@ -408,7 +408,7 @@ func (d *GormDriver[T]) QueryBuilder(columns []driver.IDriverColumn[T], filterMa
 					// Use GORM-specific query
 					var fx GormSearchQuery[T]
 					var ok bool
-					if c.GetSearchQuery() != nil {
+					if c.UsingCustomSearchQuery() == false {
 						fx = DefaultSearchQuery
 					} else {
 						fx, ok = c.GetSearchQuery().(GormSearchQuery[T])
@@ -460,10 +460,13 @@ func (d *GormDriver[T]) QueryBuilder(columns []driver.IDriverColumn[T], filterMa
 		}
 		// Use GORM-specific query
 		var fx GormSortQuery[T]
-		if sort.GetSortQuery() == nil {
+		if sort.UsingCustomSortQuery() == false {
 			fx = DefaultSortQuery
 		} else {
-			fx = sort.GetSortQuery().(GormSortQuery[T])
+			fx, ok = sort.GetSortQuery().(GormSortQuery[T])
+			if !ok {
+				fx = DefaultSortQuery
+			}
 		}
 		fx(dataQuery, sortContext)
 	}

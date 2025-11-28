@@ -82,9 +82,9 @@ func GetForm[T auth.IUser]() *form.FormDefinition[T] {
 		).
 		ActionCallback(func(model *T, ctx *context.FormSubmitContext[T]) error {
 			logger.Info("Login form submitted!")
-			m := *model
-			// TODO - figure this out... The binding here is wrong
-			_, err := auth2.LoginUser(ctx.Writer, ctx.Request, m.GetEmail(), m.GetPasswordHash())
+			//m := *model
+			// TODO - figure this out... The binding here is wrong. SHould get from model
+			_, err := auth2.LoginUser(ctx.Writer, ctx.Request, ctx.Request.Form.Get("email"), ctx.Request.Form.Get("password"))
 			if err != nil {
 				notification.NewNotification("Could not login").
 					Type(notification.Danger).

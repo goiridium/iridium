@@ -9,18 +9,22 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/core/layout/menu"
-
 	"github.com/iridiumgo/iridium/_app/models"
 	"github.com/iridiumgo/iridium/bootstrap/batch"
+	"github.com/iridiumgo/iridium/core/action/actions"
 	config2 "github.com/iridiumgo/iridium/core/blocks/config"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver/database"
 	"github.com/iridiumgo/iridium/core/driver/drivers"
+	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/field/components"
+	"github.com/iridiumgo/iridium/core/layout/menu"
 	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/core/page"
+	"github.com/iridiumgo/iridium/core/page/panel"
 	"github.com/iridiumgo/iridium/core/table/action"
+	"github.com/iridiumgo/iridium/core/widget/chart"
 )
 
 func NewUserResource() UserResource {
@@ -32,8 +36,9 @@ func NewUserResource() UserResource {
 		Icon(icons.Users).
 		//Table(*UserResourceTable()).
 		//Form(*userResourceForm()).
-		NavGroup("Resources")
-	r.Pages(
+		NavGroup("Resources").
+		Pages(NewListPage())
+
 	//r.NewListPage().
 	//	SubNavigable().
 	//	Icon(icons.Hand).
@@ -49,82 +54,91 @@ func NewUserResource() UserResource {
 	//	HeaderActions(),
 	//r.NewCreatePage().Icon(icons.Atom).SubNavigable(),
 	//r.NewEditPage(),
-	)
 
 	return r
+}
+
+func NewListPage() page.IPanelPage {
+
+	return panel.NewPanelTablePage[models.User]("view", "", UserResourceTable()).
+		Title("Appointments").
+		Description("List of appointments").
+		HeaderWidgets(chart.NewResolvableChartWidget[*context.WidgetContext]("joe")).
+		HeaderActions(
+			actions.NewActionResolvable[*context.PanelPageContext]("create").
+				Label("Create Appointments").
+				Icon(icons.Hammer).
+				Callback(func(ctx *context.PanelPageContext) {
+					ctx.HXRedirect("/appointments/create")
+				}),
+		).ContentSize(enum.PageSize6Xl)
 }
 
 func UserResourceTable() *UserTable {
 	return Table("users").
 		Driver(drivers.NewGormDriver[models.User](database.DB)).
 		Columns(
-		//TextColumn("Name").
-		//	Sortable().
-		//	Searchable().
-		//	GormSortQuery(
-		//		func(query *gorm.DB, ctx *context.ColumnSortQueryContext) {
-		//			logger.Warn("In here!")
-		//			query.Order("name " + ctx.Value.String())
-		//		},
-		//	).
-		//	CellAttributesFn(
-		//		func(ctx *context.TableCellContext[models.User]) templ.Attributes {
-		//			if strings.Contains(ctx.Model.Name, "Jane") {
-		//				return templ.Attributes{
-		//					"style": "color:red",
-		//				}
-		//			}
-		//			return templ.Attributes{
-		//				"style": "color:green",
-		//			}
-		//		},
-		//	).
-		//	StateFn(
-		//		func(value string, ctx *context.TableCellContext[models.User]) string {
-		//			return strings.ToUpper(value)
-		//		},
-		//	),
-		//IconColumn("Icon").
-		//	IconFn(
-		//		func(ctx *context.TableCellContext[models.User]) *icon.Icon {
-		//			if strings.Contains(ctx.Model.Name, "Jane") {
-		//				return icons.Album
-		//			}
-		//			return icons.User
-		//		},
-		//	),
-		//BadgeColumn("Email").
-		//	PrefixIcon(icons.Atom.Copy().SetStroke("#F0F0F0")).
-		//	Variant(config.BadgeDestructive),
-		//ImageColumn("Image").
-		//	Rounded().
-		//	PathFn(
-		//		func(ctx *context.TableCellContext[models.User]) string {
-		//			if strings.Contains(ctx.Model.Name, "Jane") {
-		//				return "https://avatars.githubusercontent.com/u/57464533?v=4&size=40"
-		//			}
-		//			return "https://picsum.photos/200/300"
-		//		},
-		//	),
-		//CustomColumn("Custom").
-		//	ComponentFn(
-		//		func(ctx *context.TableCellContext[models.User]) templ.Component {
-		//			return templ.ComponentFunc(
-		//				func(netContext netContext.Context, w io.Writer) error {
-		//					_, err := io.WriteString(
-		//						w, fmt.Sprintf(
-		//							`
-		//						<td class="px-4 py-2 text-sm" @click.stop >
-		//							<span @click="alert('hello')" class="btn btn-destructive">%s</span>
-		//						</td>
-		//					`, ctx.Model.Name,
-		//						),
-		//					)
-		//					return err
-		//				},
-		//			)
-		//		},
-		//	),
+			TextColumn("Name").
+				Sortable().
+				Searchable().
+				CellAttributesFn(
+					func(ctx *context.TableCellContext[models.User]) templ.Attributes {
+						if strings.Contains(ctx.Model.Name, "Jane") {
+							return templ.Attributes{
+								"style": "color:red",
+							}
+						}
+						return templ.Attributes{
+							"style": "color:green",
+						}
+					},
+				).
+				StateFn(
+					func(value string, ctx *context.TableCellContext[models.User]) string {
+						return strings.ToUpper(value)
+					},
+				),
+			//IconColumn("Icon").
+			//	IconFn(
+			//		func(ctx *context.TableCellContext[models.User]) *icon.Icon {
+			//			if strings.Contains(ctx.Model.Name, "Jane") {
+			//				return icons.Album
+			//			}
+			//			return icons.User
+			//		},
+			//	),
+			//BadgeColumn("Email").
+			//	PrefixIcon(icons.Atom.Copy().SetStroke("#F0F0F0")).
+			//	Variant(config.BadgeDestructive),
+			//ImageColumn("Image").
+			//	Rounded().
+			//	PathFn(
+			//		func(ctx *context.TableCellContext[models.User]) string {
+			//			if strings.Contains(ctx.Model.Name, "Jane") {
+			//				return "https://avatars.githubusercontent.com/u/57464533?v=4&size=40"
+			//			}
+			//			return "https://picsum.photos/200/300"
+			//		},
+			//	),
+			//CustomColumn("Custom").
+			//	ComponentFn(
+			//		func(ctx *context.TableCellContext[models.User]) templ.Component {
+			//			return templ.ComponentFunc(
+			//				func(netContext netContext.Context, w io.Writer) error {
+			//					_, err := io.WriteString(
+			//						w, fmt.Sprintf(
+			//							`
+			//						<td class="px-4 py-2 text-sm" @click.stop >
+			//							<span @click="alert('hello')" class="btn btn-destructive">%s</span>
+			//						</td>
+			//					`, ctx.Model.Name,
+			//						),
+			//					)
+			//					return err
+			//				},
+			//			)
+			//		},
+			//	),
 		).
 		ClickUrlFn(
 			func(ctx *context.TableRowContext[models.User]) string {
