@@ -1,4 +1,4 @@
-package drivers_test
+package gormdriver_test
 
 import (
 	"github.com/iridiumgo/iridium/core"
