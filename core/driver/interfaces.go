@@ -19,7 +19,6 @@ type IDriver[T core.Model] interface {
 
 	// Driver metadata
 	GetName() string
-	GetType() DriverType
 
 	// Query capabilities
 	SupportsFiltering() bool

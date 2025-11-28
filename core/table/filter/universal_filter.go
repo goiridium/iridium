@@ -11,13 +11,13 @@ type UniversalFilter[T core.Model, Query any] struct {
 	PinnedBool     bool
 	AboveTableBool bool
 	InFilterModal  bool
-	DriverType     string // "gorm", "array", "api", "all"
+	DriverName     string // "gorm", "array", "api", "all"
 }
 
 func NewUniversalFilter[T core.Model, Query any](name string) *UniversalFilter[T, Query] {
 	return &UniversalFilter[T, Query]{
 		Key:           name,
-		DriverType:    "all",
+		DriverName:    "all",
 		InFilterModal: true,
 	}
 }
@@ -26,8 +26,8 @@ func (f *UniversalFilter[T, Query]) GetKey() string {
 	return f.Key
 }
 
-func (f *UniversalFilter[T, Query]) GetDriverType() string {
-	return f.DriverType
+func (f *UniversalFilter[T, Query]) GetDriverName() string {
+	return f.DriverName
 }
 
 func (tfc *UniversalFilter[T, Query]) GetDriverFilter() driver.IDriverFilter[T] {
