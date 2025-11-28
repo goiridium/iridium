@@ -200,7 +200,7 @@ func TestListQuery(t *testing.T) {
 			assert.Equal(t, err, nil)
 			assert.Equal(t, results.Count, int64(1))
 			if !results.Rows[0].Model.Compare(&items[0]) {
-				assert.Equal(t, results.Rows[0].Model.Compare(&items[1]), true)
+				assert.Equal(t, results.Rows[0].Model.Compare(&items[2]), true)
 			}
 		})
 		t.Run("Default search is a partial match", func(t *testing.T) {
@@ -216,7 +216,7 @@ func TestListQuery(t *testing.T) {
 			assert.Equal(t, err, nil)
 			assert.Equal(t, results.Count, int64(1))
 			if !results.Rows[0].Model.Compare(&items[0]) {
-				assert.Equal(t, results.Rows[0].Model.Compare(&items[1]), true)
+				assert.Equal(t, results.Rows[0].Model.Compare(&items[2]), true)
 			}
 		})
 		t.Run("Default search checks multiple columns and requires both to match", func(t *testing.T) {
@@ -374,7 +374,7 @@ func TestListQuery(t *testing.T) {
 				t.Fatal(err)
 			}
 			if len(results.Rows) != 0 {
-				t.Errorf("Expected no results, got %d", results.Count)
+				t.Fatalf("Expected no results, got %d", results.Count)
 			}
 			if !executedCallback {
 				t.Error("Expected custom sort callback to be executed")
@@ -412,7 +412,7 @@ func TestListQuery(t *testing.T) {
 				t.Fatal(err)
 			}
 			if len(results.Rows) == 0 {
-				t.Errorf("Expected results, got %d", results.Count)
+				t.Fatalf("Expected results, got %d", results.Count)
 			}
 			if executedCallback {
 				t.Error("Expected custom sort callback to be NOT be executed")
@@ -450,7 +450,7 @@ func TestListQuery(t *testing.T) {
 				t.Fatal(err)
 			}
 			if len(results.Rows) == 0 {
-				t.Errorf("Expected results, got %d", results.Count)
+				t.Fatalf("Expected results, got %d", results.Count)
 			}
 			if executedCallback {
 				t.Error("Expected custom sort callback to be NOT be executed")
@@ -478,6 +478,75 @@ func TestListQuery(t *testing.T) {
 			assert.PanicMatches(t, func() {
 				_, _ = d.ListQuery(sortColumns, nil, ctx)
 			}, "[ASSERT FAILED] You've misconfigured your sort query callback! Falling back to default sort query implementation. Your callback must EXACTLY match your definition")
+		})
+	})
+
+	t.Run("Filters", func(t *testing.T) {
+		t.Run("Basic Filter callback", func(t *testing.T) {
+			filters := ToDriverFilters([]TestFilter[BasicGormModel]{
+				{Name: "Name", UsingCustomQueryCallbackBool: true, QueryCallback: func(query *gorm.DB, ctx *context.FilterQueryContext) {
+					query.Where("name = ?", ctx.Value)
+				}},
+			})
+
+			ctx := NewColumnContext(request.TableRequest{
+				Filters: []request.TableFilter{
+					{Name: "Name", Value: "Larry"},
+				},
+				Sort:    make([]request.TableSort, 0),
+				Page:    1,
+				PerPage: 10,
+				Search:  "",
+			})
+			results, err := d.ListQuery(defaultColumns, filters, ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(results.Rows) != 1 {
+				t.Fatalf("Expected 1 result, got %d", len(results.Rows))
+			}
+			if !results.Rows[0].Model.Compare(&items[0]) {
+				t.Errorf("Expected Larry, got %s", results.Rows[0].Model.Name)
+			}
+		})
+		t.Run("Multiple filters run sequentially", func(t *testing.T) {
+			var runs int = 0
+			filters := ToDriverFilters([]TestFilter[BasicGormModel]{
+				{Name: "Name", UsingCustomQueryCallbackBool: true, QueryCallback: func(query *gorm.DB, ctx *context.FilterQueryContext) {
+					query.Where("name = ?", ctx.Value)
+					runs += 1
+				}},
+				{Name: "Age", UsingCustomQueryCallbackBool: true, QueryCallback: func(query *gorm.DB, ctx *context.FilterQueryContext) {
+					query.Where("age = ?", ctx.Value)
+					runs += 1
+				}},
+			})
+
+			ctx := NewColumnContext(request.TableRequest{
+				Filters: []request.TableFilter{
+					{Name: "Name", Value: "Larry"},
+					{Name: "Age", Value: "20"},
+				},
+				Sort:    make([]request.TableSort, 0),
+				Page:    1,
+				PerPage: 10,
+				Search:  "",
+			})
+			results, err := d.ListQuery(defaultColumns, filters, ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(results.Rows) != 1 {
+				t.Fatalf("Expected 1 result, got %d", len(results.Rows))
+			}
+			if !results.Rows[0].Model.Compare(&items[0]) {
+				t.Errorf("Expected Larry, got %s", results.Rows[0].Model.Name)
+			}
+
+			// We expect them to run twice each because they also need to run for the parrallel count query!
+			if runs != 2 {
+				t.Errorf("Expected 2 filter callbacks to run, got %d", runs)
+			}
 		})
 	})
 }
