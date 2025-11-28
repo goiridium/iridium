@@ -509,7 +509,59 @@ func TestListQuery(t *testing.T) {
 				t.Errorf("Expected Larry, got %s", results.Rows[0].Model.Name)
 			}
 		})
-		t.Run("Multiple filters run sequentially", func(t *testing.T) {
+		t.Run("Multiple filters run sequentially based on filter list ordering from request", func(t *testing.T) {
+			var order string = ""
+			filters := ToDriverFilters([]TestFilter[BasicGormModel]{
+				{Name: "Name", UsingCustomQueryCallbackBool: true, QueryCallback: func(query *gorm.DB, ctx *context.FilterQueryContext) {
+					query.Where("name = ?", ctx.Value)
+					order += "n"
+				}},
+				{Name: "Age", UsingCustomQueryCallbackBool: true, QueryCallback: func(query *gorm.DB, ctx *context.FilterQueryContext) {
+					query.Where("age = ?", ctx.Value)
+					order += "a"
+				}},
+			})
+
+			// test first order
+			ctx := NewColumnContext(request.TableRequest{
+				Filters: []request.TableFilter{
+					{Name: "Name", Value: "Larry"},
+					{Name: "Age", Value: "20"},
+				},
+				Sort:    make([]request.TableSort, 0),
+				Page:    1,
+				PerPage: 10,
+				Search:  "",
+			})
+			_, err := d.ListQuery(defaultColumns, filters, ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if order != "na" {
+				t.Errorf("Expected filter callbacks in order")
+			}
+
+			// test second order
+			order = ""
+			ctx = NewColumnContext(request.TableRequest{
+				Filters: []request.TableFilter{
+					{Name: "Age", Value: "20"},
+					{Name: "Name", Value: "Larry"},
+				},
+				Sort:    make([]request.TableSort, 0),
+				Page:    1,
+				PerPage: 10,
+				Search:  "",
+			})
+			_, err = d.ListQuery(defaultColumns, filters, ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if order != "an" {
+				t.Errorf("Expected filter callbacks in order")
+			}
+		})
+		t.Run("Filters are skipped on empty values", func(t *testing.T) {
 			var runs int = 0
 			filters := ToDriverFilters([]TestFilter[BasicGormModel]{
 				{Name: "Name", UsingCustomQueryCallbackBool: true, QueryCallback: func(query *gorm.DB, ctx *context.FilterQueryContext) {
@@ -524,8 +576,8 @@ func TestListQuery(t *testing.T) {
 
 			ctx := NewColumnContext(request.TableRequest{
 				Filters: []request.TableFilter{
-					{Name: "Name", Value: "Larry"},
-					{Name: "Age", Value: "20"},
+					{Name: "Name", Value: ""},
+					{Name: "Age", Value: ""},
 				},
 				Sort:    make([]request.TableSort, 0),
 				Page:    1,
@@ -536,17 +588,31 @@ func TestListQuery(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if len(results.Rows) != 1 {
-				t.Fatalf("Expected 1 result, got %d", len(results.Rows))
+			if len(results.Rows) != 3 {
+				t.Fatalf("Expected 3 results, got %d", len(results.Rows))
 			}
-			if !results.Rows[0].Model.Compare(&items[0]) {
-				t.Errorf("Expected Larry, got %s", results.Rows[0].Model.Name)
+			if runs != 0 {
+				t.Errorf("Expected 0 filter callbacks to run, got %d", runs)
 			}
+		})
 
-			// We expect them to run twice each because they also need to run for the parrallel count query!
-			if runs != 2 {
-				t.Errorf("Expected 2 filter callbacks to run, got %d", runs)
-			}
+		t.Run("Invalid filter callback issues warning", func(t *testing.T) {
+			filters := ToDriverFilters([]TestFilter[BasicGormModel]{
+				{Name: "Name", UsingCustomQueryCallbackBool: true, QueryCallback: func() {}}, // Misconfigured!
+			})
+
+			ctx := NewColumnContext(request.TableRequest{
+				Filters: []request.TableFilter{
+					{Name: "Name", Value: "Larry"},
+				},
+				Sort:    make([]request.TableSort, 0),
+				Page:    1,
+				PerPage: 10,
+				Search:  "",
+			})
+			assert.PanicMatches(t, func() {
+				_, _ = d.ListQuery(defaultColumns, filters, ctx)
+			}, "[ASSERT FAILED] You've misconfigured your filter query callback! Your callback must EXACTLY match your definition.")
 		})
 	})
 }
