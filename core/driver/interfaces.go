@@ -9,7 +9,6 @@ type IDriver[T core.Model] interface {
 	// Query operations
 	ListQuery(columns []IDriverColumn[T], filters []IDriverFilter[T], ctx *context.ColumnContext) (*ListQueryResult[T], error)
 	FindByID(id string) (*T, error)
-	GetModelId(model *T) (string, error)
 
 	// CRUD operations
 	Create(v *T) (*T, error)
