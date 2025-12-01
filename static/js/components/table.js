@@ -10,6 +10,9 @@ export default (pollInterval = 0) => ({
     pollInterval,
     pollTimer: null,
     isPolling: false,
+    loading: false,
+    loadingDelayMs: 200,
+    loadingTimer : null,
 
     init() {
         const urlParams = new URLSearchParams(window.location.search);
@@ -46,7 +49,7 @@ export default (pollInterval = 0) => ({
             this.startPolling();
     },
 
-    pollingDisabled() { return this.pollInterval == 0; },
+    pollingDisabled() { return this.pollInterval === 0; },
 
     startPolling() {
         if (this.pollingDisabled() || this.isPolling) return;
@@ -194,12 +197,30 @@ export default (pollInterval = 0) => ({
                 ? base + 'table/data'
                 : base + '/table/data';
 
-            htmx.ajax('GET', endpoint, {
+            const targetEl = document.getElementById('table-content');
+
+            htmx.ajax('get', endpoint, {
                 target: '#table-content',
-                swap: 'innerHTML',
+                swap: 'morph',
+                source: '#table-content',
                 values: this.getURLParams()
             });
         });
+    },
+
+    // Loading
+    startLoading() {
+        if (this.loadingTimer) clearTimeout(this.loadingTimer);
+
+        // Set a timer after which apply the loading screen
+        this.loadingTimer = setTimeout(() => {
+            this.loading = true;
+        }, this.loadingDelayMs);
+    },
+    stopLoading() {
+        // Cancel the loading timer.
+        if (this.loadingTimer) clearTimeout(this.loadingTimer);
+        this.loading = false;
     },
 
     getHxVals() {
