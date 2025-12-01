@@ -12,6 +12,7 @@ import (
 	"github.com/iridiumgo/iridium/core/blocks"
 	"github.com/iridiumgo/iridium/core/blocks/config"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/util"
 	"github.com/iridiumgo/iridium/network/wrapper"
@@ -23,16 +24,18 @@ type ActionResolvable[RoutingContext context.CustomContext, ButtonContext contex
 	ButtonObj    blocks.ButtonResolvable[ButtonContext]
 	routeprefix  string
 	SlugResolver routes.SlugResolverConfig
+	ModelDriver  *driver.IDriver[core.Model] // TODO - need to handle the model driver properly!
 }
 
 func NewActionResolvable[Context context.CustomContext](name string) *ActionResolvable[Context, Context] {
 	return NewActionResolvableDisparate[Context, Context](name)
 }
 
-func NewRecordActionResolvable[T core.Model](name string) *ActionResolvable[*context.PanelPageRecordContext[T], *context.PanelPageRecordContext[T]] {
+func NewRecordActionResolvable[T core.Model](name string, driver driver.IDriver[T]) *ActionResolvable[*context.PanelPageRecordContext[T], *context.PanelPageRecordContext[T]] {
 	RegisterActionResolver[*context.PanelPageRecordContext[T]]()
-	return NewActionResolvableDisparate[*context.PanelPageRecordContext[T], *context.PanelPageRecordContext[T]](name).
+	a := NewActionResolvableDisparate[*context.PanelPageRecordContext[T], *context.PanelPageRecordContext[T]](name).
 		SetSlugResolver(routes.IdSlugResolver)
+	return a
 }
 
 func NewActionResolvableDisparate[RoutingContext context.CustomContext, ButtonContext context.CustomContext](name string) *ActionResolvable[RoutingContext, ButtonContext] {

@@ -18,7 +18,7 @@ func NewViewPage() page.IPanelPage {
 			return "View Appointment #" + ctx.Model.Title
 		}).
 		HeaderActions(
-			actions.NewRecordActionResolvable[models.Appointment]("hello").
+			actions.NewRecordActionResolvable[models.Appointment]("hello", d).
 				LabelFn(func(ctx *context.PanelPageRecordContext[models.Appointment]) string {
 					return "Action for " + ctx.Model.Title
 				}).

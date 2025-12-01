@@ -1,4 +1,4 @@
-//go:generate go run github.com/iridiumgo/iridium/cmd/alias -group=resource -type=User -source=./_app/models/user.go
+//go:generate go run github.com/iridiumgo/iridium/cmd/alias -group=resource -type=User -source=./_app/models/user.go -driver=gorm
 package user
 
 import (
@@ -73,8 +73,7 @@ func NewListPage() page.IPanelPage {
 }
 
 func UserResourceTable() *UserTable {
-	return Table("users").
-		Driver(gormdriver.Get[models.User]()).
+	return Table("users", gormdriver.Get[models.User]()).
 		Columns(
 			TextColumn("Name").
 				Sortable().
@@ -254,7 +253,7 @@ func userResourceForm() *UserForm {
 		"hi", "hi",
 	)
 
-	return Form("users").
+	return Form("users", gormdriver.Get[models.User]()).
 		FixedColumn(4).
 		Driver(gormdriver.Get[models.User]()).
 		Schema(

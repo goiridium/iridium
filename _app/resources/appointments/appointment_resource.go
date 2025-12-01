@@ -17,6 +17,7 @@ import (
 	table2 "github.com/iridiumgo/iridium/core/table"
 	"github.com/iridiumgo/iridium/core/table/action"
 	"github.com/iridiumgo/iridium/core/table/column/components/config"
+	"gorm.io/gorm"
 )
 
 func GetAppointmentResource() AppointmentResource {
@@ -58,6 +59,9 @@ func GetAppointmentTable() *table2.TableDefinition[models.Appointment] {
 				}).
 				Searchable(),
 			TextColumn("StartTime").
+				SortQueryUsing(func(query *gorm.DB, ctx *context.ColumnSortQueryContext) {
+
+				}).
 				StateFn(func(value string, ctx *context.TableCellContext[models.Appointment]) string {
 					return value[:10]
 				}),

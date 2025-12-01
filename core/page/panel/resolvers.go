@@ -9,8 +9,6 @@ import (
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/driver/database"
-	"github.com/iridiumgo/iridium/core/driver/drivers"
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/widget"
 )
@@ -146,13 +144,15 @@ func RegisterPageResolvers[T core.Model]() {
 
 		bootstrap.RegisterActionContextFactoryAllRoutes[*actions.ActionResolvable[*context.PanelPageRecordContext[T], *context.PanelPageRecordContext[T]], *context.PanelPageRecordContext[T]](
 			func(w http.ResponseWriter, r *http.Request, v *actions.ActionResolvable[*context.PanelPageRecordContext[T], *context.PanelPageRecordContext[T]]) (*context.PanelPageRecordContext[T], error) {
-				model, _, err := driver.GetModelFromRequest[T](r, drivers.NewGormDriver[T](database.DB))
-				if err != nil {
-					return nil, err
-				}
+				//model, _, err := driver.GetModelFromRequest[T](r, v.ModelDriver)
+				//model := nil
+				//if err != nil {
+				//	return nil, err
+				//}
+				// TODO - handle model call back and drivers properly. Probably need two strucsts. One for action & one for action with record
 				return &context.PanelPageRecordContext[T]{
 					PanelPageContext: context.NewPanelPageContext(r, w),
-					Model:            model,
+					Model:            nil,
 				}, nil
 			},
 		)
