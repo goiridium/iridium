@@ -4,9 +4,9 @@ import (
 	"fmt"
 
 	"github.com/iridiumgo/iridium-icons/icon/icons"
+	"github.com/iridiumgo/iridium/_app/database"
 
 	"github.com/iridiumgo/iridium/_app/models"
-	"github.com/iridiumgo/iridium/core/driver/database"
 	"github.com/iridiumgo/iridium/core/widget/stats"
 )
 

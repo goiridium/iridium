@@ -24,7 +24,7 @@ type TableWidgetResolvable[M core.Model] struct {
 func NewResolvableTableWidget[M core.Model](slug string) *TableWidgetResolvable[M] {
 	return &TableWidgetResolvable[M]{
 		WidgetResolvable: *widget.NewResolvableWidget[*context.WidgetContext](slug),
-		Table:            *table.NewResolvableTable[M](slug, table.NewTable[M]()),
+		//Table:            *table.NewResolvableTable[M](slug, table.NewTable[M]()),
 	}
 }
 

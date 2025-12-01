@@ -1,4 +1,4 @@
-package drivers
+package arraydriver
 
 import (
 	"fmt"
@@ -7,13 +7,12 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/logger"
-	"github.com/iridiumgo/iridium/core/table/column"
-	components2 "github.com/iridiumgo/iridium/core/table/column/components"
 )
 
 type ArrayDriver[T core.Model] struct {
@@ -22,18 +21,12 @@ type ArrayDriver[T core.Model] struct {
 	nextID uint
 }
 
-type ArrayQuery[T core.Model] = func(data []T, ctx *context.FilterQueryContext) []T
+type ArrayFilterQuery[T core.Model] = func(data []T, ctx *context.FilterQueryContext) []T
 type ArraySearchQuery[T core.Model] = func(data []T, ctx *context.ColumnSearchQueryContext) []T
 type ArraySortQuery[T core.Model] = func(data []T, ctx *context.ColumnSortQueryContext) []T
 
 func NewArrayDriver[T core.Model](data []T) *ArrayDriver[T] {
-	column.RegisterColumnResolvers[T, ArraySearchQuery[T], ArraySortQuery[T]]()
-	components2.RegisterTextColumnResolvers[T, ArraySearchQuery[T], ArraySortQuery[T]]()
-	components2.RegisterIconColumnResolvers[T, ArraySearchQuery[T], ArraySortQuery[T]]()
-	components2.RegisterBadgeColumnResolvers[T, ArraySearchQuery[T], ArraySortQuery[T]]()
-	components2.RegisterImageColumnResolvers[T, ArraySearchQuery[T], ArraySortQuery[T]]()
-	components2.RegisterCustomColumnResolvers[T, ArraySearchQuery[T], ArraySortQuery[T]]()
-
+	batch.RegisterTypesForDriver[T, ArraySearchQuery[T], ArraySortQuery[T], ArrayFilterQuery[T]]()
 	var maxID uint = 0
 
 	if data != nil {
@@ -374,7 +367,7 @@ func (d *ArrayDriver[T]) applyFilters(data []T, filters []driver.IDriverFilter[T
 				// and rely on the Fallback logic for standard fields.
 
 				// If you need strict adherence to the interface for SINGLE items,
-				// the design of ArrayQuery=func([]T)[]T implies it filters the WHOLE list.
+				// the design of ArrayFilterQuery=func([]T)[]T implies it filters the WHOLE list.
 				// So custom filters should effectively run AFTER or BEFORE this loop.
 				// For now, we handle Standard Field Matching here.
 			}
@@ -396,13 +389,13 @@ func (d *ArrayDriver[T]) applyFilters(data []T, filters []driver.IDriverFilter[T
 		}
 	}
 
-	// Post-processing: If there are Custom Filters (ArrayQuery), they expect the full list.
+	// Post-processing: If there are Custom Filters (ArrayFilterQuery), they expect the full list.
 	// We run them now on the already-filtered data.
 	for _, req := range ctx.TableRequest.Filters {
 		for _, def := range filters {
 			if def.GetKey() == req.Name {
 				// It's a custom filter
-				fn := def.GetQueryCallback().(ArrayQuery[T])
+				fn := def.GetQueryCallback().(ArrayFilterQuery[T])
 				// Pass the current filtered set to the custom filter
 				filtered = fn(filtered, &context.FilterQueryContext{
 					Context: ctx.Context,

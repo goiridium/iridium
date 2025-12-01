@@ -28,6 +28,7 @@ func NewForm[T core.Model](name string, driver driver.IDriver[T]) *FormDefinitio
 		FieldsMap:    make(map[string]field.IFormFieldResolvable[T]),
 		Actionable:   traits2.NewActionable(),
 		FormHooksArr: NewFormLifecycleHooks[T](driver),
+		ModelDriver:  driver,
 	}
 }
 

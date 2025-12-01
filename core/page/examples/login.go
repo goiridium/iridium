@@ -1,4 +1,4 @@
-//go:generate go run github.com/iridiumgo/iridium/cmd/alias -templates=form,rule -type=User -source=./_app/models/user.go
+//go:generate go run github.com/iridiumgo/iridium/cmd/alias -templates=form,rule -type=User -source=./_app/models/user.go -driver=gorm
 package examples
 
 import (
@@ -13,8 +13,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/driver/database"
-	"github.com/iridiumgo/iridium/core/driver/drivers"
+	"github.com/iridiumgo/iridium/core/driver/gormdriver"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/logger"
@@ -63,9 +62,8 @@ func NewLoginPage[T auth.IUser]() *ResolvableLoginPage[T] {
 
 func GetForm[T auth.IUser]() *form.FormDefinition[T] {
 	batch.RegisterUserType[T]()
-	driver := drivers.NewGormDriver[T](database.DB)
-	return form.NewForm[T]("login").
-		Driver(driver).
+	driver := gormdriver.Get[T]()
+	return form.NewForm[T]("login", driver).
 		Schema(
 			components.NewInputResolvable[T]("email").
 				Live().
