@@ -4,9 +4,8 @@ import (
 	"reflect"
 	"sync"
 
+	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/table/column"
-	components2 "github.com/iridiumgo/iridium/core/table/column/components"
 	"gorm.io/gorm"
 )
 
@@ -59,12 +58,8 @@ func Get[T core.Model]() *GormDriver[T] {
 	newDriver := NewGormDriver[T](GlobalRegistry.db)
 	GlobalRegistry.drivers[modelType] = newDriver
 
-	column.RegisterColumnResolvers[T, GormSearchQuery[T], GormSortQuery[T]]()
-	components2.RegisterTextColumnResolvers[T, GormSearchQuery[T], GormSortQuery[T]]()
-	components2.RegisterIconColumnResolvers[T, GormSearchQuery[T], GormSortQuery[T]]()
-	components2.RegisterBadgeColumnResolvers[T, GormSearchQuery[T], GormSortQuery[T]]()
-	components2.RegisterImageColumnResolvers[T, GormSearchQuery[T], GormSortQuery[T]]()
-	components2.RegisterCustomColumnResolvers[T, GormSearchQuery[T], GormSortQuery[T]]()
+	// Register driver with Iridium
+	batch.RegisterTypesForDriver[T, GormSearchQuery[T], GormSortQuery[T], GormFilterQuery[T]]()
 
 	return newDriver
 }

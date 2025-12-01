@@ -3,7 +3,7 @@ package templates
 type TemplateConfig struct {
 	Name     string
 	Template string
-	Imports  []string // Change from *collections.Set[string] to []string
+	Imports  []string
 }
 
 var AllTemplates = map[string]*TemplateConfig{

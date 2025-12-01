@@ -35,8 +35,8 @@ type IridiumConfig struct {
 	// defined TimeZone for your database as well.
 	TimeZone string
 
-	// InternalDebuggerLevel sets the logging level for the internal debugger. Valid levels are: "debug", "info", "warn", "error".
-	InternalDebuggerLevel string
+	// InternalLogLevel sets the logging level for the internal logger. Valid levels are: "debug", "info", "warn", "error".
+	InternalLogLevel string
 
 	// DefaultScreenSize determines the default page width for Iridium's internal pages
 	DefaultScreenSize enum.PageSize
@@ -46,11 +46,11 @@ type IridiumConfig struct {
 	// extra data in temporary files.
 	MultiPartFormSizeBytes int64
 
-	// EnableInternalAsserts configures whether or not Iridium will panic internally when certain conditions aren't met or just log an error.
-	// For example, if you pass incorrect types into iridium's bootstrap module. These are errors you want to panic on
-	// since they are fundamental and need to be addressed by developers prior to shipping.
+	// EnableInternalAsserts configures whether or not Iridium will panic internally when certain conditions are met. When set to `false` Iridium logs the error instead.
+	// For example, if you pass incorrect types into iridium's bootstrap module, this will cause a panic. These are errors you want to panic on
+	// since they are fundamental and need to be addressed by developers prior to shipping. They are not safely recoverable and are developer mis-configurations.
 	// However, EnableInternalAsserts should be set to false in production to attempt to keep the application running.
-	// By default, Iridium checks if your app env is "production" or "prod" and auto disables this for you.
+	// By default, Iridium checks if your AppEnv is "production" or "prod" and sets this to false.
 	EnableInternalAsserts bool
 
 	// HTMXPreload enables HTMX's preload extension for your application on all links. This allows HTMX to
@@ -60,7 +60,7 @@ type IridiumConfig struct {
 	// https://htmx.org/extensions/preload/
 	HTMXPreload bool
 
-	// ShowStartupBanner will display the Iridium banner when the application is launched using Iridium's internal serve method.
+	// ShowStartupBanner will display the Iridium banner in the terminal when the application is launched. Only applies if using Iridium's internal serve method.
 	ShowStartupBanner bool
 }
 
@@ -73,7 +73,7 @@ func NewIridiumConfig() *IridiumConfig {
 		AppEnv:                 "development",
 		AppHost:                "localhost",
 		AppPort:                "3333",
-		InternalDebuggerLevel:  "debug",
+		InternalLogLevel:       "debug",
 		DefaultScreenSize:      enum.PageSize8Xl,
 		TimeZone:               "UTC",
 		MultiPartFormSizeBytes: 32 << 20, // 32MB

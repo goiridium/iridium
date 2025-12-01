@@ -419,3 +419,16 @@ func (d *GormDriver[T]) SupportsSorting() bool {
 func (d *GormDriver[T]) SupportsSearching() bool {
 	return true
 }
+
+func (d *GormDriver[T]) GetDriverImportPath() string {
+	return "github.com/iridiumgo/iridium/core/driver/gormdriver"
+}
+func (d *GormDriver[T]) GetDriverSearchQueryName() string {
+	return "GormFilterQuery"
+}
+func (d *GormDriver[T]) GetDriverSortQueryName() string {
+	return "GormSortQuery"
+}
+func (d *GormDriver[T]) GetDriverFilterQueryName() string {
+	return "GormFilterQuery"
+}
