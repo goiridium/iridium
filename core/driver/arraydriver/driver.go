@@ -131,8 +131,6 @@ func (d *ArrayDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []
 	}, nil
 }
 
-// ... Create, Update, FindByID remain similar (ensure index loops are used) ...
-
 func (d *ArrayDriver[T]) FindByID(id string) (*T, error) {
 	if d.data == nil {
 		return nil, fmt.Errorf("no data source")
