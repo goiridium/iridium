@@ -1,0 +1,20 @@
+{
+  "templates": {
+    "drivers": [
+      {
+        "name": "gorm",
+        "import_path": "github.com/iridiumgo/iridium/core/driver/gormdriver",
+        "search_query_name": "GormSearchQuery",
+        "sort_query_name": "GormSortQuery",
+        "filter_query_name": "GormFilterQuery"
+      },
+      {
+        "name": "array",
+        "import_path": "github.com/iridiumgo/iridium/core/driver/arraydriver",
+        "searchQueryName":  "ArraySearchQuery",
+        "sortQueryName": "ArraySearchQuery",
+        "filterQueryName": "ArraySearchQuery"
+      }
+    ]
+  }
+}

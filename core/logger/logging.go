@@ -92,5 +92,5 @@ func Assert(msg string, args ...any) {
 }
 
 func init() {
-	SetLevel(LevelFromString(config.Config.InternalDebuggerLevel))
+	SetLevel(LevelFromString(config.Config.InternalLogLevel))
 }

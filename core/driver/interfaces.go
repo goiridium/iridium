@@ -6,6 +6,7 @@ import (
 )
 
 type IDriver[T core.Model] interface {
+	IDriverTemplate
 	// Query operations
 	ListQuery(columns []IDriverColumn[T], filters []IDriverFilter[T], ctx *context.ColumnContext) (*ListQueryResult[T], error)
 	FindByID(id string) (*T, error)
@@ -17,13 +18,18 @@ type IDriver[T core.Model] interface {
 	Delete(v *T) error
 	BulkDelete(vs []T) error
 
-	// Driver metadata
-	GetName() string
-
 	// Query capabilities
 	SupportsFiltering() bool
 	SupportsSearching() bool
 	SupportsSorting() bool
+}
+
+type IDriverTemplate interface {
+	GetName() string
+	GetDriverImportPath() string
+	GetDriverSearchQueryName() string
+	GetDriverSortQueryName() string
+	GetDriverFilterQueryName() string
 }
 
 // Query builder interface for drivers that support custom queries
