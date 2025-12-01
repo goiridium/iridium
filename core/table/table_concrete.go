@@ -48,6 +48,7 @@ type TableConcrete[T core.Model] struct {
 	BulkActionPositionStr   config.BulkActionsPosition
 	ActiveFilterPositionStr config.ActiveFilterPosition
 	PollMsInt               int
+	SearchDebounceMsInt     int
 }
 
 type Sort struct {

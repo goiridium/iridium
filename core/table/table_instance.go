@@ -20,6 +20,7 @@ type TableInstance[T core.Model] struct {
 	TableRowInstances       []TableRowInstance[T]
 	TableFooter             TableFooterConcrete
 	Searchable              bool
+	SearchDebounceMs        int
 	BulkActionPositionStr   config.BulkActionsPosition
 	ActiveFilterPositionStr config.ActiveFilterPosition
 	PollMs                  int

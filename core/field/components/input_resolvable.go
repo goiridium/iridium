@@ -9,7 +9,6 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components/config"
-	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/util"
 )
@@ -21,7 +20,6 @@ type InputResolvable[T core.Model] struct {
 	NumericStepInt   util.Resolvable[*context.FieldContext[T], int]
 	AutoCompleteBool util.Resolvable[*context.FieldContext[T], bool]
 	TextStr          util.Resolvable[*context.FieldContext[T], string]
-	ActionFn         util.Resolvable[*context.FieldContext[T], func()]
 	DescriptionStr   util.Resolvable[*context.FieldContext[T], string]
 	PostfixIconObj   util.Resolvable[*context.FieldContext[T], *icon.Icon]
 	PrefixIconObj    util.Resolvable[*context.FieldContext[T], *icon.Icon]
@@ -30,11 +28,8 @@ type InputResolvable[T core.Model] struct {
 func NewInputResolvable[T core.Model](name string) *InputResolvable[T] {
 	return &InputResolvable[T]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
-		ActionFn: util.Resolvable[*context.FieldContext[T], func()]{StaticValue: func() {
-			logger.Assert("ActionFN not implemented for InputConcrete. This is a bug. Please report it.")
-		}, IsStatic: true},
-		TypeStr: util.Resolvable[*context.FieldContext[T], string]{StaticValue: config.TextInputType.String(), IsStatic: true},
-		ModeStr: util.Resolvable[*context.FieldContext[T], string]{StaticValue: config.NoneInputMode.String(), IsStatic: true},
+		TypeStr:                 util.Resolvable[*context.FieldContext[T], string]{StaticValue: config.TextInputType.String(), IsStatic: true},
+		ModeStr:                 util.Resolvable[*context.FieldContext[T], string]{StaticValue: config.NoneInputMode.String(), IsStatic: true},
 	}
 }
 
@@ -171,7 +166,6 @@ func (ir *InputResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 	return &InputResolvable[T]{
 		BaseFormFieldResolvable: ir.BaseFormFieldResolvable.Copy(),
 		TextStr:                 ir.TextStr,
-		ActionFn:                ir.ActionFn,
 		DescriptionStr:          ir.DescriptionStr,
 		PostfixIconObj:          ir.PostfixIconObj,
 		PrefixIconObj:           ir.PrefixIconObj,

@@ -15,7 +15,6 @@ func RegisterInput[T core.Model]() {
 			inputConcrete := &InputConcrete{
 				BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(ctx),
 				TextStr:               i.TextStr.Get(ctx),
-				ActionFn:              i.ActionFn.Get(ctx),
 				DescriptionStr:        i.DescriptionStr.Get(ctx),
 				InlineBool:            i.InlineBool.Get(ctx),
 				PostfixIconObj:        i.PostfixIconObj.Get(ctx),
