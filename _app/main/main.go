@@ -5,24 +5,26 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/iridiumgo/iridium/_app/database"
 	iridium2 "github.com/iridiumgo/iridium/_app/iridium"
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/config"
+	"github.com/iridiumgo/iridium/core/driver/gormdriver"
 	"github.com/iridiumgo/iridium/core/iridium"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 
 	"github.com/iridiumgo/iridium/_app/models"
-	"github.com/iridiumgo/iridium/core/driver/database"
 )
 
 func main() {
-	initDB()
-
+	db := initDB()
+	database.DB = db
 	mux := http.NewServeMux()
 
 	auth.SetUserResolver[*models.User]()
+	gormdriver.SetGlobalDB(db)
 	iridium.NewIridiumApp().
 		RegisterPanels(
 			iridium2.NewAdminPanel(mux),
@@ -34,23 +36,22 @@ func main() {
 		Serve(mux)
 }
 
-func initDB() {
+func initDB() *gorm.DB {
 	db, err := gorm.Open(sqlite.Open("gorm.db"), &gorm.Config{})
 	if err != nil {
 		panic("failed to connect database")
 	}
 
-	database.SetDB(db)
-	database.DB.AutoMigrate(&models.User{}, &models.Appointment{})
+	db.AutoMigrate(&models.User{}, &models.Appointment{})
 
 	// Check if we already have records to avoid duplicates
 	var count int64
-	database.DB.Model(&models.User{}).Count(&count)
+	db.Model(&models.User{}).Count(&count)
 	passwordHash, _ := bcrypt.GenerateFromPassword([]byte("password"), bcrypt.DefaultCost)
 	passwordHashStr := string(passwordHash)
 	if count < 10_000_000 {
 		// Clear existing records if any
-		database.DB.Where("1 = 1").Delete(&models.User{})
+		db.Where("1 = 1").Delete(&models.User{})
 
 		// Generate 100,000 unique users
 		batchSize := 1000
@@ -71,10 +72,10 @@ func initDB() {
 			}
 
 			// Batch insert for better performance
-			database.DB.CreateInBatches(users, batchSize)
+			db.CreateInBatches(users, batchSize)
 		}
 		// Create default user
-		database.DB.Create(&models.User{
+		db.Create(&models.User{
 			Name:         "August",
 			Email:        "august@sosick.ca",
 			PasswordHash: passwordHashStr,
@@ -82,7 +83,7 @@ func initDB() {
 		})
 	}
 
-	database.DB.Model(&models.Appointment{}).Count(&count)
+	db.Model(&models.Appointment{}).Count(&count)
 	if count < 1 {
 		now := time.Now()
 		appointments := []models.Appointment{
@@ -122,6 +123,7 @@ func initDB() {
 			panic("Error seeding appointments")
 		}
 	}
+	return db
 }
 
 // generateName creates unique names

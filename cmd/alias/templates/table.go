@@ -11,8 +11,8 @@ var TableAliasTemplate = `
 type {{.TypeName}}Table = table.TableDefinition[{{.QualifiedTypeName}}]
 type TableCellContext = *context.TableCellContext[{{.QualifiedTypeName}}]
 
-func Table(route string) *table.TableDefinition[{{.QualifiedTypeName}}] {
-	return table.NewTable[{{.QualifiedTypeName}}]()
+func Table(route string, driver drivers.IDriver[{{.QualifiedTypeName}}]) *table.TableDefinition[{{.QualifiedTypeName}}] {
+	return table.NewTable[{{.QualifiedTypeName}}](driver)
 }
 
 

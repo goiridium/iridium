@@ -31,7 +31,7 @@ type TableDefinition[M core.Model] struct {
 	PollMsInt               util.Resolvable[*context.ColumnContext, int]
 }
 
-func NewTable[M core.Model]() *TableDefinition[M] {
+func NewTable[M core.Model](driver driver.IDriver[M]) *TableDefinition[M] {
 	return &TableDefinition[M]{
 		Actionable:              action2.NewActionable(),
 		ColumnsMap:              collections.NewOrderedMap[string, IColumnResolvable[M]](),
@@ -41,6 +41,7 @@ func NewTable[M core.Model]() *TableDefinition[M] {
 		Sort:                    make([]Sort, 0),
 		BulkActionPositionStr:   util.Resolvable[*context.ColumnContext, config.BulkActionsPosition]{IsStatic: true, StaticValue: config.BulkActionsHeader},
 		ActiveFilterPositionStr: util.Resolvable[*context.ColumnContext, config.ActiveFilterPosition]{IsStatic: true, StaticValue: config.ActiveFilterHeader},
+		ModelDriver:             driver,
 	}
 }
 

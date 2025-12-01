@@ -15,8 +15,7 @@ import (
 	config2 "github.com/iridiumgo/iridium/core/blocks/config"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/driver/database"
-	"github.com/iridiumgo/iridium/core/driver/drivers"
+	"github.com/iridiumgo/iridium/core/driver/gormdriver"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/layout/menu"
@@ -30,9 +29,8 @@ import (
 func NewUserResource() UserResource {
 	batch.RegisterUserType[models.User]()
 
-	gormDriver := drivers.NewGormDriver[models.User](database.DB)
 	r := Resource("Users").
-		Driver(gormDriver).
+		Driver(gormdriver.Get[models.User]()).
 		Icon(icons.Users).
 		//Table(*UserResourceTable()).
 		//Form(*userResourceForm()).
@@ -76,7 +74,7 @@ func NewListPage() page.IPanelPage {
 
 func UserResourceTable() *UserTable {
 	return Table("users").
-		Driver(drivers.NewGormDriver[models.User](database.DB)).
+		Driver(gormdriver.Get[models.User]()).
 		Columns(
 			TextColumn("Name").
 				Sortable().
@@ -258,6 +256,7 @@ func userResourceForm() *UserForm {
 
 	return Form("users").
 		FixedColumn(4).
+		Driver(gormdriver.Get[models.User]()).
 		Schema(
 			FormFileUpload("hello").Multiple().ColumnSpanFixed(2),
 			FormCustom("see yah!").Component(
