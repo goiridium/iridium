@@ -1,4 +1,4 @@
-//go:generate go run github.com/iridiumgo/iridium/cmd/alias -group=resource -type=Appointment -source=./_app/models/appointment.go
+//go:generate go run github.com/iridiumgo/iridium/cmd/alias -group=resource -type=Appointment -source=./_app/models/appointment.go -driver=gorm
 package appointments
 
 import (
@@ -21,7 +21,6 @@ import (
 
 func GetAppointmentResource() AppointmentResource {
 	policy.RegisterPolicy(&models.Appointment{}, &AppointmentPolicy{})
-
 	return Resource("Appointments").
 		Driver(gormdriver.Get[models.Appointment]()).
 		Icon(icons.Calendar).
@@ -43,8 +42,7 @@ so that our methods can still return nil, instead of have to return a zero type 
 */
 
 func GetAppointmentTable() *table2.TableDefinition[models.Appointment] {
-	return Table("appointments").
-		Driver(gormdriver.Get[models.Appointment]()).
+	return Table("appointments", gormdriver.Get[models.Appointment]()).
 		ClickUrlFn(func(ctx *context.TableRowContext[models.Appointment]) string {
 			return "/admin/appointments/" + fmt.Sprint(ctx.Model.ID) + "/view"
 		}).
@@ -105,8 +103,7 @@ func GetAppointmentTable() *table2.TableDefinition[models.Appointment] {
 }
 
 func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
-	return Form("").
-		Driver(gormdriver.Get[models.Appointment]()).
+	return Form("", gormdriver.Get[models.Appointment]()).
 		Schema(
 			FormSelect("MultiStatus").
 				DefaultValue("1").

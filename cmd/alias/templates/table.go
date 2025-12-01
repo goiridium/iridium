@@ -5,13 +5,14 @@ var TableAliasImportTemplate = []string{
 	"github.com/iridiumgo/iridium/core/table",
 	`tableComponents "github.com/iridiumgo/iridium/core/table/column/components"`,
 	"github.com/iridiumgo/iridium/core/table/action",
+	"github.com/iridiumgo/iridium/core/driver",
 }
 
 var TableAliasTemplate = `
 type {{.TypeName}}Table = table.TableDefinition[{{.QualifiedTypeName}}]
 type TableCellContext = *context.TableCellContext[{{.QualifiedTypeName}}]
 
-func Table(route string, driver drivers.IDriver[{{.QualifiedTypeName}}]) *table.TableDefinition[{{.QualifiedTypeName}}] {
+func Table(route string, driver driver.IDriver[{{.QualifiedTypeName}}]) *table.TableDefinition[{{.QualifiedTypeName}}] {
 	return table.NewTable[{{.QualifiedTypeName}}](driver)
 }
 

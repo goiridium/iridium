@@ -6,13 +6,14 @@ var FormAliasImportTemplate = []string{
 	"github.com/iridiumgo/iridium/core/field/layout",
 	"github.com/iridiumgo/iridium/core/field/layout/tabs",
 	"github.com/iridiumgo/iridium/core/form",
+	"github.com/iridiumgo/iridium/core/driver",
 }
 
 var FormAliasTemplate = `
 type {{.TypeName}}Form = form.FormDefinition[{{.QualifiedTypeName}}]
 type FieldContext = *context.FieldContext[{{.QualifiedTypeName}}]
 
-func Form(value string, driver drivers.IDriver[{{.QualifiedTypeName}}]) *form.FormDefinition[{{.QualifiedTypeName}}] {
+func Form(value string, driver driver.IDriver[{{.QualifiedTypeName}}]) *form.FormDefinition[{{.QualifiedTypeName}}] {
 	return form.NewForm[{{.QualifiedTypeName}}](value, driver)
 }
 
