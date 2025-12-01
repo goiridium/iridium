@@ -13,6 +13,7 @@ type DriverTemplateConfig struct {
 	SearchQueryName string `json:"search_query_name"`
 	SortQueryName   string `json:"sort_query_name"`
 	FilterQueryName string `json:"filter_query_name"`
+	Generic         bool   `json:"generic"`
 }
 
 // internal wrappers to match the JSON hierarchy
@@ -53,6 +54,7 @@ func GetDefaultTemplateConfig(name string) *DriverTemplateConfig {
 			SearchQueryName: "gormdriver.GormSearchQuery",
 			SortQueryName:   "gormdriver.GormSortQuery",
 			FilterQueryName: "gormdriver.GormFilterQuery",
+			Generic:         true,
 		},
 		"array": {
 			Name:            "array",
@@ -60,6 +62,7 @@ func GetDefaultTemplateConfig(name string) *DriverTemplateConfig {
 			SearchQueryName: "arraydriver.ArraySearchQuery",
 			SortQueryName:   "arraydriver.ArraySortQuery",
 			FilterQueryName: "arraydriver.ArrayFilterQuery",
+			Generic:         true,
 		},
 	}
 	c, ok := config[name]

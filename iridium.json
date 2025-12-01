@@ -4,16 +4,26 @@
       {
         "name": "gorm",
         "import_path": "github.com/iridiumgo/iridium/core/driver/gormdriver",
-        "search_query_name": "GormSearchQuery",
-        "sort_query_name": "GormSortQuery",
-        "filter_query_name": "GormFilterQuery"
+        "search_query_name": "gormdriver.GormSearchQuery",
+        "sort_query_name": "gormdriver.GormSortQuery",
+        "filter_query_name": "gormdriver.GormFilterQuery",
+        "generic": true
       },
       {
         "name": "array",
         "import_path": "github.com/iridiumgo/iridium/core/driver/arraydriver",
-        "searchQueryName":  "ArraySearchQuery",
-        "sortQueryName": "ArraySearchQuery",
-        "filterQueryName": "ArraySearchQuery"
+        "search_query_name":  "arraydriver.ArraySearchQuery",
+        "sort_query_name": "arraydriver.ArraySearchQuery",
+        "filter_query_name": "arraydriver.ArraySearchQuery",
+        "generic": true
+      },
+      {
+        "name": "jobs",
+        "import_path": "github.com/iridiumgo/iridium/core/driver/jobdriver",
+        "search_query_name":  "jobdriver.JobSearchQuery",
+        "sort_query_name": "jobdriver.JobSortQuery",
+        "filter_query_name": "jobdriver.JobFilterQuery",
+        "generic": false
       }
     ]
   }
