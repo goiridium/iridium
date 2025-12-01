@@ -11,6 +11,13 @@ import (
 	"gorm.io/gorm"
 )
 
+func NewDb() (*gorm.DB, *gormdriver.GormDriver[BasicGormModel]) {
+	sqlDb := CreateTempSqlDB()
+	gormdriver.SetGlobalDB(sqlDb)
+	d := gormdriver.NewGormDriver[BasicGormModel](sqlDb)
+	return sqlDb, d
+}
+
 func TestDBConnection(t *testing.T) {
 	sqlDb := CreateTempSqlDB()
 	model := BasicGormModel{}
@@ -21,9 +28,8 @@ func TestDBConnection(t *testing.T) {
 }
 
 func TestCreate(t *testing.T) {
-	sqlDb := CreateTempSqlDB()
-	gormdriver.SetGlobalDB(sqlDb)
-	d := gormdriver.Get[BasicGormModel]()
+	sqlDb, d := NewDb()
+
 	create, err := d.Create(&BasicGormModel{
 		Name: "Joe",
 		Age:  30,
@@ -40,9 +46,7 @@ func TestCreate(t *testing.T) {
 }
 
 func TestUpdate(t *testing.T) {
-	sqlDb := CreateTempSqlDB()
-	gormdriver.SetGlobalDB(sqlDb)
-	d := gormdriver.Get[BasicGormModel]()
+	sqlDb, d := NewDb()
 
 	beforeUpdate := BasicGormModel{
 		Name: "Joe",
@@ -84,9 +88,7 @@ func TestUpdate(t *testing.T) {
 }
 
 func TestDelete(t *testing.T) {
-	sqlDb := CreateTempSqlDB()
-	gormdriver.SetGlobalDB(sqlDb)
-	d := gormdriver.Get[BasicGormModel]()
+	sqlDb, d := NewDb()
 
 	beforeDelete := BasicGormModel{
 		Name: "Joe",
@@ -112,9 +114,7 @@ func TestDelete(t *testing.T) {
 }
 
 func TestBulkDelete(t *testing.T) {
-	sqlDb := CreateTempSqlDB()
-	gormdriver.SetGlobalDB(sqlDb)
-	d := gormdriver.Get[BasicGormModel]()
+	sqlDb, d := NewDb()
 
 	// create 3 models
 	items := []BasicGormModel{
@@ -140,9 +140,7 @@ func TestBulkDelete(t *testing.T) {
 }
 
 func TestListQuery(t *testing.T) {
-	sqlDb := CreateTempSqlDB()
-	gormdriver.SetGlobalDB(sqlDb)
-	d := gormdriver.Get[BasicGormModel]()
+	sqlDb, d := NewDb()
 
 	// create 3 models
 	items := []BasicGormModel{
