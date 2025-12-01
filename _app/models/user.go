@@ -3,8 +3,8 @@ package models
 import (
 	"errors"
 
+	"github.com/iridiumgo/iridium/_app/database"
 	"github.com/iridiumgo/iridium/bootstrap/auth"
-	"github.com/iridiumgo/iridium/core/driver/database"
 	"gorm.io/gorm"
 )
 

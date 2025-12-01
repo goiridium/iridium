@@ -4,8 +4,7 @@ import (
 	"github.com/iridiumgo/iridium/_app/models"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/driver/database"
-	"github.com/iridiumgo/iridium/core/driver/drivers"
+	"github.com/iridiumgo/iridium/core/driver/gormdriver"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/page"
@@ -13,7 +12,7 @@ import (
 )
 
 func NewViewPage() page.IPanelPage {
-	d := drivers.NewGormDriver[models.Appointment](database.DB)
+	d := gormdriver.Get[models.Appointment]()
 	return panel.NewPanelFormRecordPage[models.Appointment]("view", "/{id}/view", GetAppointmentForm(), d).
 		TitleFn(func(ctx *context.PanelPageRecordContext[models.Appointment]) string {
 			return "View Appointment #" + ctx.Model.Title

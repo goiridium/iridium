@@ -7,8 +7,6 @@ import (
 	traits2 "github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/driver/database"
-	"github.com/iridiumgo/iridium/core/driver/drivers"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/util"
 	util2 "github.com/iridiumgo/iridium/core/util"
@@ -24,13 +22,12 @@ type FormDefinition[T core.Model] struct {
 	ModelDriver    driver.IDriver[T]
 }
 
-func NewForm[T core.Model](name string) *FormDefinition[T] {
-	d := drivers.NewGormDriver[T](database.DB)
+func NewForm[T core.Model](name string, driver driver.IDriver[T]) *FormDefinition[T] {
 	return &FormDefinition[T]{
 		FieldsArr:    make([]field.IFormFieldResolvable[T], 0),
 		FieldsMap:    make(map[string]field.IFormFieldResolvable[T]),
 		Actionable:   traits2.NewActionable(),
-		FormHooksArr: NewFormLifecycleHooks[T](d),
+		FormHooksArr: NewFormLifecycleHooks[T](driver),
 	}
 }
 

@@ -10,8 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/auth/policy"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/driver/database"
-	"github.com/iridiumgo/iridium/core/driver/drivers"
+	"github.com/iridiumgo/iridium/core/driver/gormdriver"
 	"github.com/iridiumgo/iridium/core/files"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/logger"
@@ -22,9 +21,9 @@ import (
 
 func GetAppointmentResource() AppointmentResource {
 	policy.RegisterPolicy(&models.Appointment{}, &AppointmentPolicy{})
-	gormDriver := drivers.NewGormDriver[models.Appointment](database.DB)
+
 	return Resource("Appointments").
-		Driver(gormDriver).
+		Driver(gormdriver.Get[models.Appointment]()).
 		Icon(icons.Calendar).
 		NavGroup("Resources").
 		Pages(
@@ -45,7 +44,7 @@ so that our methods can still return nil, instead of have to return a zero type 
 
 func GetAppointmentTable() *table2.TableDefinition[models.Appointment] {
 	return Table("appointments").
-		Driver(drivers.NewGormDriver[models.Appointment](database.DB)).
+		Driver(gormdriver.Get[models.Appointment]()).
 		ClickUrlFn(func(ctx *context.TableRowContext[models.Appointment]) string {
 			return "/admin/appointments/" + fmt.Sprint(ctx.Model.ID) + "/view"
 		}).
@@ -107,7 +106,7 @@ func GetAppointmentTable() *table2.TableDefinition[models.Appointment] {
 
 func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 	return Form("").
-		Driver(drivers.NewGormDriver[models.Appointment](database.DB)).
+		Driver(gormdriver.Get[models.Appointment]()).
 		Schema(
 			FormSelect("MultiStatus").
 				DefaultValue("1").

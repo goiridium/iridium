@@ -12,8 +12,8 @@ var FormAliasTemplate = `
 type {{.TypeName}}Form = form.FormDefinition[{{.QualifiedTypeName}}]
 type FieldContext = *context.FieldContext[{{.QualifiedTypeName}}]
 
-func Form(value string) *form.FormDefinition[{{.QualifiedTypeName}}] {
-	return form.NewForm[{{.QualifiedTypeName}}](value)
+func Form(value string, driver drivers.IDriver[{{.QualifiedTypeName}}]) *form.FormDefinition[{{.QualifiedTypeName}}] {
+	return form.NewForm[{{.QualifiedTypeName}}](value, driver)
 }
 
 // Form Fields
