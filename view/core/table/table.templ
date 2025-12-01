@@ -167,7 +167,6 @@ templ (c *Table[T]) TableContent() {
 }
 
 templ (c *Table[T]) TableBody() {
-    // Hide the real body when loading
     <tbody>
         @c.TableRows()
         if c.IsInfinitelyScrolling {

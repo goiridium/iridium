@@ -57,6 +57,12 @@ func GetAppointmentTable() *table2.TableDefinition[models.Appointment] {
 					}
 					return "Title (hidden)"
 				}).
+				StateFn(func(value string, ctx *context.TableCellContext[models.Appointment]) string {
+					if len(value) > 10 {
+						return value[:10] + "..."
+					}
+					return value
+				}).
 				Searchable(),
 			TextColumn("StartTime").
 				SortQueryUsing(func(query *gorm.DB, ctx *context.ColumnSortQueryContext) {
