@@ -126,21 +126,37 @@ templ (c *Table[T]) ActiveFilters() {
 templ (c *Table[T]) TableContent() {
     <div id="table-content"
         class={ c.getTableStyles() }
-        x-data="{loading:false}"
+        @htmx:before-request="startLoading()"
+        @htmx:after-swap="stopLoading()"
+        @htmx:response-error="stopLoading()"
     >
         if c.BulkActionPositionStr.String() == "header" {
             @c.BulkActionSection()
         }
        <div class="table-content-wrapper" x-init="clearRowIds();">
           <div class="table-scroll-wrapper">
-              <table class="table">
+              <table class="table w-full">
                  @c.TableHeader()
-                 @c.TableBody()
+
+                 // Render BOTH the skeleton and the real body
+                 <template x-if="loading">
+                     @c.TableSkeleton()
+                 </template>
+                 <template x-if="!loading">
+                      @c.TableBody()
+                 </template>
               </table>
           </div>
           @c.BelowContent()
        </div>
     </div>
+}
+
+templ (c *Table[T]) TableBody() {
+    // Hide the real body when loading
+    <tbody>
+        @c.TableRows()
+    </tbody>
 }
 
 templ (c *Table[T]) TableHeader() {
@@ -242,9 +258,49 @@ templ (c *Table[T]) FilterPopover() {
 	}
 }
 
-templ (c *Table[T]) TableBody() {
-    <tbody>
-        @c.TableRows()
+templ (c *Table[T]) TableSkeleton() {
+    {{
+        // Calculate total columns to ensure skeleton spans full width
+        columnCount := len(c.Columns)
+        if c.HasBulkActions() {
+            columnCount += 1
+        }
+        if c.HasRowActions() {
+            columnCount += 1
+        }
+    }}
+    <tbody class="animate-pulse">
+        for i := 0; i < int(c.TableFooter.Paginator.PerPage); i++ {
+            <tr class="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
+                // Checkbox Column Skeleton
+                if c.HasBulkActions() {
+                    <td>
+                        <div class="h-4 w-4 rounded bg-muted"></div>
+                    </td>
+                }
+
+                // Data Columns Skeleton
+                for _ = range c.Columns {
+                    <td>
+                        // Randomize widths slightly for a natural feel
+                        if i % 2 == 0 {
+                            <div class="h-4 w-[80%] rounded bg-muted"></div>
+                        } else {
+                            <div class="h-4 w-[60%] rounded bg-muted"></div>
+                        }
+                    </td>
+                }
+
+                // Actions Column Skeleton
+                if c.HasRowActions() {
+                    <td class="">
+                        <div class="flex justify-end gap-2">
+                             <div class="h-8 w-8 rounded bg-muted"></div>
+                        </div>
+                    </td>
+                }
+            </tr>
+        }
     </tbody>
 }
 
