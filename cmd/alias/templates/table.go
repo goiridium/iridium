@@ -19,24 +19,24 @@ func Table(route string, driver driver.IDriver[{{.QualifiedTypeName}}]) *table.T
 
 // Columns
 
-func TextColumn(name string) *tableComponents.TextColumnResolvable[{{.QualifiedTypeName}}, {{.Option1}}[{{.QualifiedTypeName}}], {{.Option2}}[{{.QualifiedTypeName}}] ]{
-	return tableComponents.NewTextColumnResolvable[{{.QualifiedTypeName}}, {{.Option1}}[{{.QualifiedTypeName}}], {{.Option2}}[{{.QualifiedTypeName}}] ](name)
+func TextColumn(name string) *tableComponents.TextColumnResolvable[{{.QualifiedTypeName}}, {{.Option1}}, {{.Option2}} ]{
+	return tableComponents.NewTextColumnResolvable[{{.QualifiedTypeName}}, {{.Option1}}, {{.Option2}} ](name)
 }
 
-func BadgeColumn(name string) *tableComponents.BadgeColumnResolvable[{{.QualifiedTypeName}}, {{.Option1}}[{{.QualifiedTypeName}}], {{.Option2}}[{{.QualifiedTypeName}}] ]{
-	return tableComponents.NewBadgeColumnResolvable[{{.QualifiedTypeName}}, {{.Option1}}[{{.QualifiedTypeName}}], {{.Option2}}[{{.QualifiedTypeName}}] ](name)
+func BadgeColumn(name string) *tableComponents.BadgeColumnResolvable[{{.QualifiedTypeName}}, {{.Option1}}, {{.Option2}} ]{
+	return tableComponents.NewBadgeColumnResolvable[{{.QualifiedTypeName}}, {{.Option1}}, {{.Option2}} ](name)
 }
 
-func ImageColumn(name string) *tableComponents.ImageColumnResolvable[{{.QualifiedTypeName}}, {{.Option1}}[{{.QualifiedTypeName}}], {{.Option2}}[{{.QualifiedTypeName}}] ]{
-	return tableComponents.NewImageColumnResolvable[{{.QualifiedTypeName}}, {{.Option1}}[{{.QualifiedTypeName}}], {{.Option2}}[{{.QualifiedTypeName}}] ](name)
+func ImageColumn(name string) *tableComponents.ImageColumnResolvable[{{.QualifiedTypeName}}, {{.Option1}}, {{.Option2}} ]{
+	return tableComponents.NewImageColumnResolvable[{{.QualifiedTypeName}}, {{.Option1}}, {{.Option2}} ](name)
 }
 
-func IconColumn(name string) *tableComponents.IconColumnResolvable[{{.QualifiedTypeName}}, {{.Option1}}[{{.QualifiedTypeName}}], {{.Option2}}[{{.QualifiedTypeName}}] ]{
-	return tableComponents.NewIconColumnResolvable[{{.QualifiedTypeName}}, {{.Option1}}[{{.QualifiedTypeName}}], {{.Option2}}[{{.QualifiedTypeName}}] ](name)
+func IconColumn(name string) *tableComponents.IconColumnResolvable[{{.QualifiedTypeName}}, {{.Option1}}, {{.Option2}} ]{
+	return tableComponents.NewIconColumnResolvable[{{.QualifiedTypeName}}, {{.Option1}}, {{.Option2}} ](name)
 }
 
-func CustomColumn(name string) *tableComponents.CustomColumnResolvable[{{.QualifiedTypeName}}, {{.Option1}}[{{.QualifiedTypeName}}], {{.Option2}}[{{.QualifiedTypeName}}] ]{
-	return tableComponents.NewCustomColumnResolvable[{{.QualifiedTypeName}}, {{.Option1}}[{{.QualifiedTypeName}}], {{.Option2}}[{{.QualifiedTypeName}}] ](name)
+func CustomColumn(name string) *tableComponents.CustomColumnResolvable[{{.QualifiedTypeName}}, {{.Option1}}, {{.Option2}} ]{
+	return tableComponents.NewCustomColumnResolvable[{{.QualifiedTypeName}}, {{.Option1}}, {{.Option2}} ](name)
 }
 
 // Table Actions

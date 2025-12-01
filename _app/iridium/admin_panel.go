@@ -7,6 +7,7 @@ import (
 	"github.com/iridiumgo/iridium/_app/models"
 	"github.com/iridiumgo/iridium/_app/resources/appointments"
 	"github.com/iridiumgo/iridium/_app/resources/job"
+	"github.com/iridiumgo/iridium/_app/resources/job_exact"
 	"github.com/iridiumgo/iridium/_app/resources/user"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/layout/menu"
@@ -24,6 +25,7 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 			user.NewUserResource(),
 			appointments.GetAppointmentResource(),
 			job.GetJobResource(),
+			job_exact.GetJobResource(),
 			// app.NewAppointmentResource(),
 		).
 		Pages(

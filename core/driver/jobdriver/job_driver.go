@@ -1,4 +1,4 @@
-package drivers
+package jobdriver
 
 import (
 	"fmt"
@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/enum"
@@ -25,29 +26,49 @@ func (j Job) GetId() uint {
 	return j.Id
 }
 
+// Function types specifically for Job (removed generics from aliases)
+type JobFilterQuery func(data []Job, ctx *context.FilterQueryContext) []Job
+type JobSearchQuery func(data []Job, ctx *context.ColumnSearchQueryContext) []Job
+type JobSortQuery func(data []Job, ctx *context.ColumnSortQueryContext) []Job
+
 // --- 2. The Specialized Driver ---
 
-// JobArrayDriver is a highly specialized, non-generic driver for the Job struct.
+// JobArrayDriver is now a concrete struct. No type parameters here.
 type JobArrayDriver struct {
 	data   *[]Job
 	name   string
 	nextID uint
 }
 
-func NewJobArrayDriver(data *[]Job) *JobArrayDriver {
-	var maxID uint = 0
+// Compile-time check to ensure JobArrayDriver implements IDriver[Job]
+var _ driver.IDriver[Job] = (*JobArrayDriver)(nil)
 
-	if data != nil {
-		d := *data
-		for i := range d {
-			if id := d[i].GetId(); id > maxID {
+func NewJobArrayDriver() *JobArrayDriver {
+	batch.RegisterTypesForDriver[Job, JobSearchQuery, JobSortQuery, JobFilterQuery]()
+
+	// Initialize with dummy data
+	jobs := make([]Job, 0, 10_000_000)
+	for i := range 10_000_000 {
+		x := uint(i)
+		jobs = append(jobs, Job{
+			Id:             x,
+			Name:           fmt.Sprintf("Job %d", i),
+			Role:           fmt.Sprintf("Role %d", i),
+			YearsOfService: i,
+		})
+	}
+
+	var maxID uint = 0
+	if len(jobs) > 0 {
+		for i := range jobs {
+			if id := jobs[i].GetId(); id > maxID {
 				maxID = id
 			}
 		}
 	}
 
 	return &JobArrayDriver{
-		data:   data,
+		data:   &jobs,
 		name:   "job-array-optimized",
 		nextID: maxID + 1,
 	}
@@ -55,7 +76,8 @@ func NewJobArrayDriver(data *[]Job) *JobArrayDriver {
 
 // --- 3. High-Performance Query Pipeline ---
 
-// ListQuery is the main entry point for data retrieval.
+// ListQuery implements IDriver[Job].ListQuery
+// Note: columns is now []driver.IDriverColumn[Job], not [T]
 func (d *JobArrayDriver) ListQuery(columns []driver.IDriverColumn[Job], filters []driver.IDriverFilter[Job], ctx *context.ColumnContext) (*driver.ListQueryResult[Job], error) {
 	if d.data == nil {
 		return nil, fmt.Errorf("no data source initialized")
@@ -70,7 +92,7 @@ func (d *JobArrayDriver) ListQuery(columns []driver.IDriverColumn[Job], filters 
 
 	rawColumns, idColumnExists := d.getRawColumns(columns)
 
-	// 2. Apply filters to indices (minimal copying of int)
+	// 2. Apply filters to indices
 	filteredIndices := d.applyFilters(indices, ctx)
 
 	// 3. Apply search to indices
@@ -92,9 +114,8 @@ func (d *JobArrayDriver) ListQuery(columns []driver.IDriverColumn[Job], filters 
 		Limit:   ctx.TableRequest.PerPage,
 	}
 
-	// 6. Final conversion (only for the paginated rows)
+	// 6. Final conversion
 	for _, index := range paginatedIndices {
-		// Use the index to pull the model from the master data slice
 		row := d.convertToRow(&(*d.data)[index], rawColumns, idColumnExists)
 		result.Rows = append(result.Rows, row)
 	}
@@ -127,16 +148,12 @@ func (d *JobArrayDriver) applyFilters(indices []int, ctx *context.ColumnContext)
 				fieldStr = item.Name
 			case "Role":
 				fieldStr = item.Role
-			// ID filter is usually handled by a dedicated method or a range filter,
-			// but we include it here for generic case handling
 			case "Id":
 				fieldStr = strconv.FormatUint(uint64(item.Id), 10)
 			default:
-				// Skip unknown fields
 				continue
 			}
 
-			// Apply simple case-insensitive substring match
 			if !strings.Contains(strings.ToLower(fieldStr), strings.ToLower(filterData.Value)) {
 				matchesAllFilters = false
 				break
@@ -164,8 +181,6 @@ func (d *JobArrayDriver) applySearch(indices []int, ctx *context.ColumnContext) 
 		item := data[index]
 		matchesSearch := false
 
-		// Check all searchable string fields directly (no reflection)
-		// We assume Name and Role are searchable
 		if strings.Contains(strings.ToLower(item.Name), searchTerm) {
 			matchesSearch = true
 		} else if strings.Contains(strings.ToLower(item.Role), searchTerm) {
@@ -185,7 +200,6 @@ func (d *JobArrayDriver) applySorting(indices []int, ctx *context.ColumnContext)
 		return indices
 	}
 
-	// Copy indices, not models
 	sortedIndices := make([]int, len(indices))
 	copy(sortedIndices, indices)
 
@@ -197,11 +211,9 @@ func (d *JobArrayDriver) applySorting(indices []int, ctx *context.ColumnContext)
 		}
 
 		sort.Slice(sortedIndices, func(i, j int) bool {
-			// Get the actual model values using the sorted indices
 			itemI := data[sortedIndices[i]]
 			itemJ := data[sortedIndices[j]]
 
-			// Use a switch on the column name for direct, type-safe comparison
 			switch sortData.Column {
 			case "Name":
 				if sortData.Direction == enum.SORTASCENDING {
@@ -224,17 +236,15 @@ func (d *JobArrayDriver) applySorting(indices []int, ctx *context.ColumnContext)
 				}
 				return itemI.Id > itemJ.Id
 			default:
-				// If column is unknown, assume no change
 				return false
 			}
 		})
-		break // Only apply first sort
+		break
 	}
 
 	return sortedIndices
 }
 
-// applyPagination uses index slicing (FAST)
 func (d *JobArrayDriver) applyPagination(indices []int, ctx *context.ColumnContext) []int {
 	offset := ctx.TableRequest.PerPage * (ctx.TableRequest.Page - 1)
 	if offset >= len(indices) {
@@ -249,10 +259,8 @@ func (d *JobArrayDriver) applyPagination(indices []int, ctx *context.ColumnConte
 	return indices[offset:end]
 }
 
-// convertToRow is now specialized and fast
 func (d *JobArrayDriver) convertToRow(item *Job, rawColumns []string, idColumnExists bool) driver.ListQueryResultRow[Job] {
 	rowID := strconv.FormatUint(uint64(item.Id), 10)
-
 	rowData := make([]string, 0, len(rawColumns))
 
 	for _, colName := range rawColumns {
@@ -271,7 +279,7 @@ func (d *JobArrayDriver) convertToRow(item *Job, rawColumns []string, idColumnEx
 		case "YearsOfService":
 			strValue = strconv.Itoa(item.YearsOfService)
 		default:
-			strValue = "" // Unknown column
+			strValue = ""
 		}
 		rowData = append(rowData, strValue)
 	}
@@ -283,7 +291,7 @@ func (d *JobArrayDriver) convertToRow(item *Job, rawColumns []string, idColumnEx
 	}
 }
 
-// --- 4. CRUD Operations (Adapted for Job) ---
+// --- 4. CRUD Operations (Concrete *Job implementation) ---
 
 func (d *JobArrayDriver) FindByID(id string) (*Job, error) {
 	if d.data == nil {
@@ -370,6 +378,7 @@ func (d *JobArrayDriver) Delete(v *Job) error {
 	return fmt.Errorf("item with ID %d not found", id)
 }
 
+// BulkDelete accepts []Job, not []T
 func (d *JobArrayDriver) BulkDelete(vs []Job) error {
 	if d.data == nil || len(vs) == 0 {
 		return nil
@@ -395,6 +404,7 @@ func (d *JobArrayDriver) BulkDelete(vs []Job) error {
 
 // --- 5. Required Framework Methods ---
 
+// Note: Input columns is []driver.IDriverColumn[Job]
 func (d *JobArrayDriver) getRawColumns(columns []driver.IDriverColumn[Job]) ([]string, bool) {
 	var rawColumns []string
 	idColumnExists := false
@@ -414,3 +424,8 @@ func (d *JobArrayDriver) GetName() string         { return d.name }
 func (d *JobArrayDriver) SupportsFiltering() bool { return true }
 func (d *JobArrayDriver) SupportsSearching() bool { return true }
 func (d *JobArrayDriver) SupportsSorting() bool   { return true }
+
+func init() {
+	// Registered with concrete functional types
+	batch.RegisterTypesForDriver[Job, JobSearchQuery, JobSortQuery, JobFilterQuery]()
+}

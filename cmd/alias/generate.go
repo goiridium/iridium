@@ -27,6 +27,8 @@ func main() {
 	var configPath = flag.String("config", "", "Path to the template config file")
 	flag.Parse()
 
+	root, _ := findProjectRoot()
+
 	// Todo add checking for the flags and prevent bad runs
 
 	if *typeName == "" {
@@ -48,7 +50,7 @@ func main() {
 	if configPath == nil || *configPath == "" {
 		driverConfig = config.GetDefaultTemplateConfig(*driverFlag)
 	} else {
-		driverConfig = readTemplateConfigFile(*driverFlag, *configPath)
+		driverConfig = readTemplateConfigFile(*driverFlag, filepath.Join(root, *configPath))
 	}
 
 	if err := processFile(filename, *typeName, *sourceFile, *templatesFlag, *groupFlag, driverConfig); err != nil {
@@ -331,18 +333,30 @@ func generateResourceAliases(w *strings.Builder, localTypeName, qualifiedTypeNam
 			return fmt.Errorf("failed to parse %s template: %v", tmplName, err)
 		}
 
-		data := struct {
+		type DataConfig struct {
 			TypeName          string
 			QualifiedTypeName string
 			Option1           string
 			Option2           string
 			Option3           string
-		}{
-			TypeName:          localTypeName,
-			QualifiedTypeName: qualifiedTypeName,
-			Option1:           driverConfig.SearchQueryName,
-			Option2:           driverConfig.SortQueryName,
-			Option3:           driverConfig.FilterQueryName,
+		}
+		var data DataConfig
+		if driverConfig.Generic {
+			data = DataConfig{
+				TypeName:          localTypeName,
+				QualifiedTypeName: qualifiedTypeName,
+				Option1:           fmt.Sprintf("%s[%s]", driverConfig.SearchQueryName, qualifiedTypeName),
+				Option2:           fmt.Sprintf("%s[%s]", driverConfig.SortQueryName, qualifiedTypeName),
+				Option3:           fmt.Sprintf("%s[%s]", driverConfig.FilterQueryName, qualifiedTypeName),
+			}
+		} else {
+			data = DataConfig{
+				TypeName:          localTypeName,
+				QualifiedTypeName: qualifiedTypeName,
+				Option1:           fmt.Sprintf("%s", driverConfig.SearchQueryName),
+				Option2:           fmt.Sprintf("%s", driverConfig.SortQueryName),
+				Option3:           fmt.Sprintf("%s", driverConfig.FilterQueryName),
+			}
 		}
 
 		if err := tmpl.Execute(w, data); err != nil {
