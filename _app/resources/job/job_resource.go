@@ -50,6 +50,7 @@ func GetJobTable() *table2.TableDefinition[models.Job] {
 		ClickUrlFn(func(ctx *context.TableRowContext[models.Job]) string {
 			return "/admin/jobs/" + fmt.Sprint(ctx.Model.Id) + "/view"
 		}).
+		InfiniteScroll().
 		Columns(
 			TextColumn("Name").
 				Label("Name").

@@ -29,6 +29,7 @@ type TableDefinition[M core.Model] struct {
 	BulkActionPositionStr   util.Resolvable[*context.ColumnContext, config.BulkActionsPosition]
 	ActiveFilterPositionStr util.Resolvable[*context.ColumnContext, config.ActiveFilterPosition]
 	PollMsInt               util.Resolvable[*context.ColumnContext, int]
+	SearchDebounceMsInt     util.Resolvable[*context.ColumnContext, int]
 }
 
 func NewTable[M core.Model](driver driver.IDriver[M]) *TableDefinition[M] {
@@ -42,6 +43,7 @@ func NewTable[M core.Model](driver driver.IDriver[M]) *TableDefinition[M] {
 		BulkActionPositionStr:   util.Resolvable[*context.ColumnContext, config.BulkActionsPosition]{IsStatic: true, StaticValue: config.BulkActionsHeader},
 		ActiveFilterPositionStr: util.Resolvable[*context.ColumnContext, config.ActiveFilterPosition]{IsStatic: true, StaticValue: config.ActiveFilterHeader},
 		ModelDriver:             driver,
+		SearchDebounceMsInt:     util.Resolvable[*context.ColumnContext, int]{IsStatic: true, StaticValue: 500},
 	}
 }
 
@@ -114,6 +116,16 @@ func (rt *TableDefinition[M]) ClickUrl(url string) *TableDefinition[M] {
 func (rt *TableDefinition[M]) ClickUrlFn(fn func(ctx *context.TableRowContext[M]) string) *TableDefinition[M] {
 	util.SetFieldValue(&rt.ClickUrlStr, fn)
 	return rt
+}
+
+func (tr *TableDefinition[M]) SearchDebounceMs(ms int) *TableDefinition[M] {
+	util.SetFieldValue(&tr.SearchDebounceMsInt, ms)
+	return tr
+}
+
+func (tr *TableDefinition[M]) SearchDebounceMsFn(fn func(ctx *context.ColumnContext) int) *TableDefinition[M] {
+	util.SetFieldValue(&tr.SearchDebounceMsInt, fn)
+	return tr
 }
 
 func (tr *TableDefinition[M]) BulkActionPosition(position config.BulkActionsPosition) *TableDefinition[M] {

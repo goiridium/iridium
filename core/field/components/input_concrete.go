@@ -8,7 +8,6 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/field"
-	"github.com/iridiumgo/iridium/core/logger"
 )
 
 type InputConcrete struct {
@@ -18,7 +17,6 @@ type InputConcrete struct {
 	NumericStepInt   int
 	AutoCompleteBool bool
 	TextStr          string
-	ActionFn         func()
 	DescriptionStr   string
 	InlineBool       bool
 	PostfixIconObj   *icon.Icon
@@ -28,20 +26,12 @@ type InputConcrete struct {
 func NewInputConcrete(name string) *InputConcrete {
 	return &InputConcrete{
 		BaseFormFieldConcrete: field.NewBaseFormFieldConcrete(name),
-		ActionFn: func() {
-			logger.Assert("ActionFN not implemented for InputConcrete. This is a bug. Please report it.")
-		},
-		TypeStr: "text",
+		TypeStr:               "text",
 	}
 }
 
 func (i *InputConcrete) Text(t string) *InputConcrete {
 	i.TextStr = t
-	return i
-}
-
-func (i *InputConcrete) Action(action func()) *InputConcrete {
-	i.ActionFn = action
 	return i
 }
 

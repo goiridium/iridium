@@ -57,12 +57,22 @@ templ (c *Table[T]) TopBar() {
                 }
             </div>
             if c.Searchable {
+                {{
+                    alpineInput := "@input"
+                    if c.SearchDebounceMs > 0 {
+                        alpineInput = alpineInput + ".debounce." + strconv.Itoa(c.SearchDebounceMs) + "ms"
+                    }
+                    alpineModel := "x-model"
+                    if c.SearchDebounceMs > 0 {
+                        alpineModel = alpineModel + ".debounce." + strconv.Itoa(c.SearchDebounceMs) + "ms"
+                    }
+                }}
                 @components.NewInputConcrete("Search").
                     SetPrefixIcon(icons.Search).
                     SetInline(true).
                     SetAttributes(map[string]any{
-                        "x-model": "search",
-                        "@input":  "setSearch($event.target.value)",
+                        alpineModel: "search",
+                        alpineInput:  "setSearch($event.target.value)",
                     }).
                     Component()
             }
@@ -139,12 +149,16 @@ templ (c *Table[T]) TableContent() {
                  @c.TableHeader()
 
                  // Render BOTH the skeleton and the real body
-                 <template x-if="loading">
-                     @c.TableSkeleton()
-                 </template>
-                 <template x-if="!loading">
-                      @c.TableBody()
-                 </template>
+                 if c.IsInfinitelyScrolling {
+                    @c.TableBody()
+                 } else {
+                     <template x-if="loading">
+                         @c.TableSkeleton()
+                     </template>
+                     <template x-if="!loading">
+                          @c.TableBody()
+                     </template>
+                 }
               </table>
           </div>
           @c.BelowContent()
@@ -156,6 +170,23 @@ templ (c *Table[T]) TableBody() {
     // Hide the real body when loading
     <tbody>
         @c.TableRows()
+        if c.IsInfinitelyScrolling {
+            {{
+                columnCount := len(c.Columns)
+                if c.HasBulkActions() {
+                    columnCount += 1
+                }
+                if c.HasRowActions() {
+                    columnCount += 1
+                }
+            }}
+            <tr x-show="loading" class="animate-pulse text-center">
+                <td colspan={fmt.Sprintf("%d", columnCount)} class="py-4">
+                    Loading more...
+                </td>
+            </tr>
+        }
+
     </tbody>
 }
 
@@ -306,23 +337,10 @@ templ (c *Table[T]) TableSkeleton() {
 
 // Seperated because it needs to be a fragment with <tbody> parent for HTMX to swap correctly
 templ (c *Table[T]) TableRows() {
-    {{
-        columnCount := len(c.Columns)
-        if c.HasBulkActions() {
-            columnCount += 1
-        }
-        if c.HasRowActions() {
-            columnCount += 1
-        }
-    }}
     for _, tableRow := range c.TableRowInstances {
         @tableRow.Component()
     }
-    <tr x-show="loading" class="animate-pulse text-center">
-        <td colspan={fmt.Sprintf("%d", columnCount)} class="py-4">
-            Loading more...
-        </td>
-    </tr>
+
 }
 
 templ (c *Table[T]) BelowContent() {

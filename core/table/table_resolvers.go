@@ -33,6 +33,7 @@ func RegisterTableResolvers[T core.Model]() {
 				BulkActionPositionStr:   rt.TableDefinition.BulkActionPositionStr.Get(ctx),
 				ActiveFilterPositionStr: rt.TableDefinition.ActiveFilterPositionStr.Get(ctx),
 				PollMsInt:               rt.TableDefinition.PollMsInt.Get(ctx),
+				SearchDebounceMsInt:     rt.TableDefinition.SearchDebounceMsInt.Get(ctx),
 			}, nil
 		},
 	)
@@ -134,6 +135,7 @@ func RegisterTableResolvers[T core.Model]() {
 				ActiveFilterPositionStr: concreteTable.ActiveFilterPositionStr,
 				PollMs:                  concreteTable.PollMsInt,
 				TableContentUrl:         panelPath + concreteTable.Slug + "/table/data",
+				SearchDebounceMs:        concreteTable.SearchDebounceMsInt,
 			}, nil
 		},
 	)
