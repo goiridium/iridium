@@ -69,6 +69,13 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 		}))
 	}
 
+	var concreteMenu *menu.MenuConcrete
+	if a.UserMenuObj != nil {
+		concreteMenu = a.UserMenuObj.ResolveToConcrete(&context.PanelMenuContext{
+			Context: context.NewContext(r, w),
+		})
+	}
+
 	return &PanelConcrete{
 		id:                    a.id,
 		path:                  a.path,
@@ -83,9 +90,7 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 		PanelMux:              a.PanelMux,
 		HeaderActionsArr:      concreteActions,
 		HeaderTemplComponents: a.HeaderTemplComponents,
-		UserMenuObj: a.UserMenuObj.ResolveToConcrete(&context.PanelMenuContext{
-			Context: context.NewContext(r, w),
-		}),
+		UserMenuObj:           concreteMenu,
 	}
 }
 

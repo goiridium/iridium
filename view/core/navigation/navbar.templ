@@ -52,7 +52,9 @@ templ NavBar(nav *coreNav.NavBar) {
 			</template>
 			<div data-sidebar-footer x-show="sideBarInitSide === 'left' || (sideBarInitSide === 'top' && $store.pageDim.isMobile())" x-cloak>
 				<footer>
-                    @nav.UserMenuObj.Component()
+                    if nav.UserMenuObj != nil {
+                        @nav.UserMenuObj.Component()
+                    }
                 </footer>
 			</div>
 			<!-- Topbar (default is top AND not mobile) -->
@@ -76,7 +78,9 @@ templ NavBar(nav *coreNav.NavBar) {
             		for _, a := range nav.HeaderTemplComponents {
             		    @a
             		}
-                    @nav.UserMenuObj.Component()
+            		if nav.UserMenuObj != nil {
+                        @nav.UserMenuObj.Component()
+            		}
             	</footer>
 			</div>
 		</nav>
