@@ -11,7 +11,7 @@ import (
 	"github.com/iridiumgo/iridium/test/integration/app/config"
 )
 
-func TestAllRoutes(t *testing.T) {
+func TestAllGeneralRoutes(t *testing.T) {
 	mux := http.NewServeMux()
 
 	_ = config.Run(mux)
@@ -25,7 +25,7 @@ func TestAllRoutes(t *testing.T) {
 		// Company
 		{
 			name:           "Company Page",
-			path:           "/test/company/",
+			path:           "/test/company",
 			expectedStatus: http.StatusOK,
 			expectedText:   []string{"Companies", "List of companies", "</table>"},
 		},
@@ -36,10 +36,22 @@ func TestAllRoutes(t *testing.T) {
 			expectedText:   []string{"Viewing #1 Company", "View a company", "</form>"},
 		},
 		{
+			name:           "Company View Form",
+			path:           "/test/company/1/view/form",
+			expectedStatus: http.StatusOK,
+			expectedText:   []string{"</form>"},
+		},
+		{
 			name:           "Company Create Page",
 			path:           "/test/company/create",
 			expectedStatus: http.StatusOK,
 			expectedText:   []string{"Create Company", "Create a new company", "</form>"},
+		},
+		{
+			name:           "Company Create Form",
+			path:           "/test/company/create/form",
+			expectedStatus: http.StatusOK,
+			expectedText:   []string{"</form>"},
 		},
 		{
 			name:           "Company Edit Page",
@@ -47,11 +59,17 @@ func TestAllRoutes(t *testing.T) {
 			expectedStatus: http.StatusOK,
 			expectedText:   []string{"Editing #1 Company", "Edit a company", "</form>"},
 		},
+		{
+			name:           "Company Edit Form",
+			path:           "/test/company/1/edit/form",
+			expectedStatus: http.StatusOK,
+			expectedText:   []string{"</form>"},
+		},
 
 		// City
 		{
 			name:           "City List Page",
-			path:           "/test/city/",
+			path:           "/test/city",
 			expectedStatus: http.StatusOK,
 			expectedText:   []string{"Cities", "List of cities", "</table>"},
 		},
@@ -62,16 +80,34 @@ func TestAllRoutes(t *testing.T) {
 			expectedText:   []string{"Viewing #1 City", "Viewing a city", "</form>"},
 		},
 		{
+			name:           "City View Form",
+			path:           "/test/company/1/view/form",
+			expectedStatus: http.StatusOK,
+			expectedText:   []string{"</form>"},
+		},
+		{
 			name:           "City Create Page",
 			path:           "/test/city/create",
 			expectedStatus: http.StatusOK,
 			expectedText:   []string{"Create City", "Create a new city", "</form>"},
 		},
 		{
+			name:           "City Create Form",
+			path:           "/test/company/create/form",
+			expectedStatus: http.StatusOK,
+			expectedText:   []string{"</form>"},
+		},
+		{
 			name:           "City Edit Page",
 			path:           "/test/city/1/edit",
 			expectedStatus: http.StatusOK,
 			expectedText:   []string{"Editing #1 City", "Editing a city", "</form>"},
+		},
+		{
+			name:           "City Edit Form",
+			path:           "/test/company/1/edit/form",
+			expectedStatus: http.StatusOK,
+			expectedText:   []string{"</form>"},
 		},
 
 		// Errors

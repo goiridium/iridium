@@ -52,6 +52,7 @@ func RunLiveCallback[T core.Model](cf *form.FormResolvable[T], view ...string) h
 		}
 		err = comp.Render(r.Context(), w)
 		if err != nil {
+			logger.Assert(err.Error())
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			return
 		}
