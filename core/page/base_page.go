@@ -6,6 +6,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/layout/navigation"
+	"github.com/iridiumgo/iridium/core/util"
 	"github.com/iridiumgo/iridium/core/widget"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
@@ -35,6 +36,7 @@ type BasePage struct {
 }
 
 func NewBasePage(name string, slug string) BasePage {
+	slug = util.AddForwardSlash(slug)
 	return BasePage{
 		NameStr: name,
 		SlugStr: slug,

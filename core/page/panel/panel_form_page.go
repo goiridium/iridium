@@ -32,7 +32,7 @@ type PanelFormPage[T core.Model] struct {
 }
 
 func NewPanelFormPage[T core.Model](name string, slug string, f *form.FormDefinition[T]) *PanelFormPage[T] {
-
+	slug = util.AddForwardSlash(slug)
 	return &PanelFormPage[T]{
 		FormPage:            NewFormPage[T](name, slug, f),
 		PanelPageResolvable: NewPanelPage[panelFormPageContext](name, slug, f.Actionable),

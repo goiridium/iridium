@@ -8,6 +8,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/table"
+	"github.com/iridiumgo/iridium/core/util"
 	networkTable "github.com/iridiumgo/iridium/network/core/table"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
@@ -18,6 +19,7 @@ type TablePage[T core.Model] struct {
 }
 
 func NewTablePage[T core.Model](name string, slug string, t *table.TableDefinition[T]) *TablePage[T] {
+	slug = util.AddForwardSlash(slug)
 	resolvableTable := table.NewResolvableTable[T](slug, t)
 	tp := &TablePage[T]{
 		BasePage:        page.NewBasePage(name, slug),

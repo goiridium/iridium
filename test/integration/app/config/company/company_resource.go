@@ -47,23 +47,23 @@ func GetCompanyForm() *CompanyForm {
 func NewListPage() page.IPanelPage {
 	return panel.NewPanelTablePage[Company]("", "", GetCompanyTable()).
 		Title("Appointments").
-		Description("List of appointments")
+		Description("List of companies")
 }
 
 func NewCreatePage() page.IPanelPage {
 	return panel.NewPanelFormPage[Company]("create", "create", GetCompanyForm()).
 		Title("Create City").
-		Description("Create a new city")
+		Description("Create a new company")
 }
 
 func NewEditPage() page.IPanelPage {
 	return panel.NewPanelFormPage[Company]("edit", "edit", GetCompanyForm()).
 		Title("Create City").
-		Description("Create a new city")
+		Description("Edit a company")
 }
 
 func NewViewPage() page.IPanelPage {
 	return panel.NewPanelFormPage[Company]("view", "view", GetCompanyForm()).
 		Title("Create City").
-		Description("Create a new city")
+		Description("View a company")
 }

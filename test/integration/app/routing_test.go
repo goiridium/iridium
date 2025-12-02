@@ -1,11 +1,13 @@
 package app
 
 import (
+	"html"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
+	"github.com/iridiumgo/iridium/i18n/translations"
 	"github.com/iridiumgo/iridium/test/integration/app/config"
 )
 
@@ -20,23 +22,72 @@ func TestAllRoutes(t *testing.T) {
 		expectedStatus int
 		expectedText   []string
 	}{
+		// Company
 		{
 			name:           "Company Page",
 			path:           "/test/company",
 			expectedStatus: http.StatusOK,
-			expectedText:   []string{"Company", "Details", "Table"},
+			expectedText:   []string{"List of companies"},
 		},
 		{
-			name:           "Dashboard",
-			path:           "/admin/dashboard",
+			name:           "Company View Page",
+			path:           "/test/company/1/view",
 			expectedStatus: http.StatusOK,
-			expectedText:   []string{"Welcome", "Stats"},
+			expectedText:   []string{"List of companies"},
 		},
 		{
+			name:           "Company Create Page",
+			path:           "/test/company/create",
+			expectedStatus: http.StatusOK,
+			expectedText:   []string{"List of companies"},
+		},
+		{
+			name:           "Company Edit Page",
+			path:           "/test/company/1/edit",
+			expectedStatus: http.StatusOK,
+			expectedText:   []string{"List of companies"},
+		},
+
+		// City
+		{
+			name:           "City List Page",
+			path:           "/test/city/",
+			expectedStatus: http.StatusOK,
+			expectedText:   []string{"Cities", "List of cities", "</table>"},
+		},
+		{
+			name:           "City View Page",
+			path:           "/test/city/1/view",
+			expectedStatus: http.StatusOK,
+			expectedText:   []string{"Viewing #1 City", "Viewing a city", "</form>"},
+		},
+		{
+			name:           "City Create Page",
+			path:           "/test/city/create",
+			expectedStatus: http.StatusOK,
+			expectedText:   []string{"Create City", "Create a new city", "</form>"},
+		},
+		{
+			name:           "City Edit Page",
+			path:           "/test/city/1/edit",
+			expectedStatus: http.StatusOK,
+			expectedText:   []string{"Editing #1 City", "Editing a city", "</form>"},
+		},
+
+		// Errors
+		{
+			// A missing route outside a panel should return go's default 404
 			name:           "Missing Page",
 			path:           "/this-route-does-not-exist",
 			expectedStatus: http.StatusNotFound,
-			expectedText:   []string{"404", "Not Found"},
+			expectedText:   []string{"404 page not found"},
+		},
+		{
+			// A missing route inside a panel should return our error page with language
+			name:           "Missing Page",
+			path:           "/test/this-route-does-not-exist",
+			expectedStatus: http.StatusNotFound,
+			expectedText:   []string{"<title>Iridium</title>", "404", translations.En["errors.not_found"], translations.En["errors.page.not_found_desc"]},
 		},
 	}
 
@@ -53,12 +104,14 @@ func TestAllRoutes(t *testing.T) {
 				t.Errorf("Path %s: Expected status %d, got %d", tc.path, tc.expectedStatus, w.Code)
 			}
 
-			// Check Body Content
-			body := w.Body.String()
+			rawBody := w.Body.String()
+
+			cleanBody := html.UnescapeString(rawBody)
+
 			for _, text := range tc.expectedText {
-				if !strings.Contains(body, text) {
-					t.Errorf("Path %s: Expected body to contain %q, but it didn't.\nResponse Body Preview: %s",
-						tc.path, text, body[:min(len(body), 100)])
+				if !strings.Contains(cleanBody, text) {
+					t.Errorf("Path %s: Expected body to contain %q.\nPreview: %s",
+						tc.path, text, cleanBody[:min(len(cleanBody), 100)])
 				}
 			}
 		})

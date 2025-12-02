@@ -11,6 +11,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/page"
+	"github.com/iridiumgo/iridium/core/util"
 	networkForm "github.com/iridiumgo/iridium/network/core/form"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
@@ -21,6 +22,7 @@ type FormPage[T core.Model] struct {
 }
 
 func NewFormPage[T core.Model](name string, slug string, f *form.FormDefinition[T]) *FormPage[T] {
+	slug = util.AddForwardSlash(slug)
 	resolvableForm := form.NewResolvableForm[T](slug, f)
 
 	return &FormPage[T]{
