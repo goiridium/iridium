@@ -122,8 +122,8 @@ func RegisterTableResolvers[T core.Model]() {
 				rowInstances = append(rowInstances, tr)
 			}
 
-			logger.Debug("Resolved TableInstance %s", len(concreteTable.BulkActionsArr))
 			return &TableInstance[T]{
+				BaseSlug:                v.RootSlug,
 				Columns:                 concreteTable.ColumnsMap.Values(),
 				BulkActions:             concreteTable.BulkActionsArr,
 				Filters:                 concreteTable.FiltersMap.Values(),

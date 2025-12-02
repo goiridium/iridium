@@ -49,6 +49,9 @@ func (ppr *PanelPageResolvable[PageContext]) GetCarrier() *traits.Actionable {
 func (ppr *PanelPageResolvable[PageContext]) RegisterRoutes(mux wrapper.IMux) {
 	// Register any nested actions apart of this page that were carried up via the Actionable trait
 	ppr.Carrier.Execute(mux)
+	for _, w := range ppr.HeaderWidgetsArr {
+		w.RegisterRoutes(mux)
+	}
 }
 
 func (cpp *PanelPageResolvable[PageContext]) GetSubPages() []page.IPanelPage {

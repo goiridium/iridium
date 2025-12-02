@@ -13,6 +13,7 @@ import (
 )
 
 type TableInstance[T core.Model] struct {
+	BaseSlug                string
 	Columns                 []column.IColumnConcrete[T]
 	BulkActions             []*action.BulkActionConcrete[T]
 	Filters                 []filter.ITableFilter[T]
@@ -45,6 +46,7 @@ func (tc *TableInstance[T]) HasOneModalFilter() bool {
 			return true
 		}
 	}
+
 	return false
 }
 

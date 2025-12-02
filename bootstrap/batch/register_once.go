@@ -100,6 +100,7 @@ func RegisterUserType[T core.Model]() {
 			typed.ColumnViews[T]()
 			typed.FilterViews[T]()
 			typed.TableViews[T]()
+			typed.WidgetViews[T]()
 
 			// Other
 			menu.RegisterMenuResolvers()
