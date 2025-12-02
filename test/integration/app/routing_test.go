@@ -25,27 +25,27 @@ func TestAllRoutes(t *testing.T) {
 		// Company
 		{
 			name:           "Company Page",
-			path:           "/test/company",
+			path:           "/test/company/",
 			expectedStatus: http.StatusOK,
-			expectedText:   []string{"List of companies"},
+			expectedText:   []string{"Companies", "List of companies", "</table>"},
 		},
 		{
 			name:           "Company View Page",
 			path:           "/test/company/1/view",
 			expectedStatus: http.StatusOK,
-			expectedText:   []string{"List of companies"},
+			expectedText:   []string{"Viewing #1 Company", "View a company", "</form>"},
 		},
 		{
 			name:           "Company Create Page",
 			path:           "/test/company/create",
 			expectedStatus: http.StatusOK,
-			expectedText:   []string{"List of companies"},
+			expectedText:   []string{"Create Company", "Create a new company", "</form>"},
 		},
 		{
 			name:           "Company Edit Page",
 			path:           "/test/company/1/edit",
 			expectedStatus: http.StatusOK,
-			expectedText:   []string{"List of companies"},
+			expectedText:   []string{"Editing #1 Company", "Edit a company", "</form>"},
 		},
 
 		// City
