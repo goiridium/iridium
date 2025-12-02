@@ -12,3 +12,7 @@ type City struct {
 	Founded    time.Time
 	Population uint
 }
+
+func (c City) GetId() uint {
+	return c.ID
+}

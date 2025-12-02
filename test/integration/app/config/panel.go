@@ -5,13 +5,15 @@ import (
 
 	"github.com/iridiumgo/iridium/core/panel"
 	"github.com/iridiumgo/iridium/network/middleware"
+	"github.com/iridiumgo/iridium/test/integration/app/config/city"
+	"github.com/iridiumgo/iridium/test/integration/app/config/company"
 )
 
 func NewTestPanel(mux *http.ServeMux) *panel.Panel {
 	return panel.NewPanel(mux).
 		ID("test").
 		Path("test").
-		Resources().
+		Resources(city.NewCityResource(), company.NewCompanyResource()).
 		Pages().
 		RootMiddleware(
 			middleware.SetPanel,
