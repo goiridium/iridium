@@ -22,7 +22,7 @@ type FormPage[T core.Model] struct {
 }
 
 func NewFormPage[T core.Model](name string, slug string, f *form.FormDefinition[T]) *FormPage[T] {
-	slug = util.AddForwardSlash(slug)
+	slug = util.CleanSlug(slug)
 	resolvableForm := form.NewResolvableForm[T](slug, f)
 
 	return &FormPage[T]{

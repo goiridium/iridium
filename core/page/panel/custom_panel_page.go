@@ -29,7 +29,7 @@ type CustomPanelPage struct {
 }
 
 func NewCustomPanelPage(name string, slug string) *CustomPanelPage {
-	slug = util.AddForwardSlash(slug)
+	slug = util.CleanSlug(slug)
 	return &CustomPanelPage{
 		BasePage:            page.NewBasePage(name, slug),
 		PanelPageResolvable: NewPanelPage[customPanelPageContext](name, slug, &traits.Actionable{}),

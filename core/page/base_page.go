@@ -36,7 +36,7 @@ type BasePage struct {
 }
 
 func NewBasePage(name string, slug string) BasePage {
-	slug = util.AddForwardSlash(slug)
+	slug = util.CleanSlug(slug)
 	return BasePage{
 		NameStr: name,
 		SlugStr: slug,
