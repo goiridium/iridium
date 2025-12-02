@@ -11,8 +11,8 @@ import (
 )
 
 type TableWidgetInstance[T core.Model] struct {
-	ConcreteWidget widget.WidgetConcrete
-	Table          table.TableInstance[T]
+	*widget.WidgetConcrete
+	Table *table.TableInstance[T]
 }
 
 func (rw *TableWidgetInstance[T]) Component() templ.Component {

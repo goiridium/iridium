@@ -52,7 +52,7 @@ var _ driver.IDriver[Job] = (*JobArrayDriver)(nil)
 var indicesPool = sync.Pool{
 	New: func() interface{} {
 		// Pre-allocate for 10M to avoid resizing
-		s := make([]int, 0, 10_000_000)
+		s := make([]int, 0, 100)
 		return &s
 	},
 }
@@ -61,7 +61,7 @@ func NewJobArrayDriver() *JobArrayDriver {
 	batch.RegisterTypesForDriver[Job, JobSearchQuery, JobSortQuery, JobFilterQuery]()
 
 	// Create dummy data
-	count := 10_000_000
+	count := 100
 	jobs := make([]Job, 0, count)
 
 	fmt.Println("Generating 10M records... please wait.")

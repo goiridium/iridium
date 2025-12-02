@@ -26,13 +26,13 @@ func RegisterTableWidgetResolvers[T core.Model]() {
 		resolvers.TableWidgetResolver,
 		func(ctx *iridiumContext.WidgetContext, v *TableWidgetResolvable[T]) (*TableWidgetInstance[T], error) {
 			// Resolve table instance via registry (uses ColumnContext from table resolver factory)
-			comp := bootstrap.MustResolveConcreteWithRequest[coreTable.TableResolvable[T], coreTable.TableInstance[T], *iridiumContext.ColumnContext](
+			comp := bootstrap.MustResolveConcreteWithRequest[*coreTable.TableResolvable[T], *coreTable.TableInstance[T], *iridiumContext.ColumnContext](
 				ctx.Writer, ctx.Request,
 				resolvers.TableResolverList, v.Table,
 			)
 
 			return &TableWidgetInstance[T]{
-				ConcreteWidget: *v.Resolve(ctx),
+				WidgetConcrete: v.WidgetResolvable.Resolve(ctx),
 				Table:          comp,
 			}, nil
 		},

@@ -20,7 +20,7 @@ import (
 var jobs []models.Job
 
 func init() {
-	for i := range 10_000_000 {
+	for i := range 100 {
 		x := uint(i)
 		jobs = append(jobs, models.Job{
 			Id:             x,

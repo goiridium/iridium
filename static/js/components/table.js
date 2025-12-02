@@ -1,4 +1,4 @@
-export default (pollInterval = 0) => ({
+export default (pollInterval = 0, basePath = "") => ({
     selectedRows: [],
     rowIds: [],
     filters: {},
@@ -13,8 +13,16 @@ export default (pollInterval = 0) => ({
     loading: false,
     loadingDelayMs: 200,
     loadingTimer : null,
+    basePath,
 
     init() {
+        // Setup base path
+        if (this.basePath === "") {
+            this.basePath = window.location.pathname;
+        } else if (!this.basePath.endsWith('/')) {
+            this.basePath += '/';
+        }
+
         const urlParams = new URLSearchParams(window.location.search);
 
         this.search = urlParams.get('search') || '';
@@ -191,13 +199,7 @@ export default (pollInterval = 0) => ({
 
     triggerTableUpdate() {
         this.$nextTick(() => {
-            const base = window.location.pathname;
-
-            const endpoint = base.endsWith('/')
-                ? base + 'table/data'
-                : base + '/table/data';
-
-            const targetEl = document.getElementById('table-content');
+            const endpoint = this.basePath +  'table/data';
 
             htmx.ajax('get', endpoint, {
                 target: '#table-content',
