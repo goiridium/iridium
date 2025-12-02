@@ -20,7 +20,8 @@ type MenuResolvable[Context context.CustomContext] struct {
 
 func NewMenuResolvable[Context context.CustomContext]() *MenuResolvable[Context] {
 	return &MenuResolvable[Context]{
-		Actionable: traits.NewActionable(),
+		Actionable:  traits.NewActionable(),
+		MenuActions: make([]*MenuActionResolvable[Context], 0),
 	}
 }
 

@@ -8,26 +8,25 @@ import (
 	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/driver/gormdriver"
 	"github.com/iridiumgo/iridium/core/iridium"
-	"github.com/iridiumgo/iridium/test/intergration/app/config/city"
+	"github.com/iridiumgo/iridium/test/integration/app/config/city"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 )
 
-func run() {
+func Run(mux *http.ServeMux) *iridium.IridiumApp {
 	db := initDB()
 	database.DB = db
-	mux := http.NewServeMux()
 
 	gormdriver.SetGlobalDB(db)
-	iridium.NewIridiumApp().
+	return iridium.NewIridiumApp().
 		RegisterPanels(
 			NewTestPanel(mux),
 		).
 		RegisterConfig(
 			config.NewIridiumConfig(),
 		).
-		Initialize(mux).
-		Serve(mux)
+		Initialize(mux)
+
 }
 
 func initDB() *gorm.DB {
