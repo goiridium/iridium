@@ -30,7 +30,7 @@ type PanelTablePage[T core.Model] struct {
 }
 
 func NewPanelTablePage[T core.Model](name string, slug string, t *table2.TableDefinition[T]) *PanelTablePage[T] {
-	slug = util.AddForwardSlash(slug)
+	slug = util.CleanSlug(slug)
 	ptp := &PanelTablePage[T]{
 		TablePage:           NewTablePage[T](name, slug, t),
 		PanelPageResolvable: NewPanelPage[panelTablePageContext](name, slug, t.Actionable),

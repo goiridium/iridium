@@ -2,7 +2,8 @@ package util
 
 import "strings"
 
-func AddForwardSlash(s string) string {
+func CleanSlug(s string) string {
+	s = strings.ReplaceAll(s, " ", "")
 	if !strings.HasPrefix(s, "/") && s != "" {
 		return "/" + s
 	}

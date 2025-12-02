@@ -29,7 +29,7 @@ type PanelPageResolvable[PageContext iridiumContext.CustomContext] struct {
 }
 
 func NewPanelPage[PageContext iridiumContext.CustomContext](name string, slug string, actionable *traits.Actionable) *PanelPageResolvable[PageContext] {
-	slug = util.AddForwardSlash(slug)
+	slug = util.CleanSlug(slug)
 	a := traits.NewActionable()
 	a.PrefixedSubActionable(slug, actionable)
 	return &PanelPageResolvable[PageContext]{
