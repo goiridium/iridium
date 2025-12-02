@@ -109,6 +109,24 @@ func processFile(filename, typeName, sourceFile, templatesSelection, group strin
 		return fmt.Errorf("no valid templates specified")
 	}
 
+	// Check if source and output are in the same directory
+	var isSamePackage bool
+	if sourceFile != "" {
+		absSource, err := filepath.Abs(checkFile)
+		if err != nil {
+			return fmt.Errorf("failed to get abs path of source: %v", err)
+		}
+		absOutput, err := filepath.Abs(filename)
+		if err != nil {
+			return fmt.Errorf("failed to get abs path of output: %v", err)
+		}
+		// If the directories are the same, we are in the same package
+		isSamePackage = filepath.Dir(absSource) == filepath.Dir(absOutput)
+	} else {
+		// If no source file is specified, we are parsing the file we are writing next to
+		isSamePackage = true
+	}
+
 	// Get the package info for the output file
 	var outputPackageName string
 	var sourcePackageImport, sourcePackageName string
@@ -162,7 +180,8 @@ func processFile(filename, typeName, sourceFile, templatesSelection, group strin
 	// Add imports
 	result.WriteString("import (\n")
 
-	if sourceFile != "" {
+	// Only import the source model package if it is NOT the same package
+	if sourceFile != "" && !isSamePackage {
 		result.WriteString(fmt.Sprintf("\t\"%s\"\n", sourcePackageImport))
 	}
 
@@ -186,7 +205,9 @@ func processFile(filename, typeName, sourceFile, templatesSelection, group strin
 
 	// Generate aliases
 	var qualifiedTypeName string
-	if sourceFile != "" {
+
+	// Only prepend package name if it is NOT the same package
+	if sourceFile != "" && !isSamePackage {
 		qualifiedTypeName = sourcePackageName + "." + typeName
 	} else {
 		qualifiedTypeName = typeName
