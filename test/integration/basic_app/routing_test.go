@@ -1,4 +1,4 @@
-package app
+package basic_app_test
 
 import (
 	"html"
@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/iridiumgo/iridium/i18n/translations"
-	"github.com/iridiumgo/iridium/test/integration/app/config"
+	"github.com/iridiumgo/iridium/test/integration/basic_app/config"
 )
 
 func TestAllGeneralRoutes(t *testing.T) {
