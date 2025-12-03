@@ -18,7 +18,7 @@ func RegisterRangeResolvers[T core.Model]() {
 				MinFloat:              i.MinFloat.Get(ctx),
 				StepFloat:             i.StepFloat.Get(ctx),
 			}
-			concreteRange.AttributesMap = attributes.GenerateLiveFieldAttributes(i.BaseFormFieldResolvable, ctx)
+			concreteRange.AttributesMap = attributes.GenerateLiveFieldAttributes(concreteRange.BaseFormFieldConcrete, ctx)
 			return concreteRange, nil
 		},
 	)

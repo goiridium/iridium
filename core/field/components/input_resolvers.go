@@ -24,7 +24,7 @@ func RegisterInput[T core.Model]() {
 				AutoCompleteBool:      i.AutoCompleteBool.Get(ctx),
 				NumericStepInt:        i.NumericStepInt.Get(ctx),
 			}
-			inputConcrete.AttributesMap = attributes.GenerateLiveFieldAttributes(i.BaseFormFieldResolvable, ctx)
+			inputConcrete.AttributesMap = attributes.GenerateLiveFieldAttributes(inputConcrete.BaseFormFieldConcrete, ctx)
 			return inputConcrete, nil
 		},
 	)

@@ -127,13 +127,13 @@ func (r *{{.Name}}Resolvable[T]) ColumnSpanFull() *{{.Name}}Resolvable[T] {
 }
 
 // Attributes allows you to provide custom attributes applied inline to your field's <input/> element.
-func (r *{{.Name}}Resolvable[T]) Attributes(attributes map[string]any) *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T]) Attributes(attributes templ.Attributes) *{{.Name}}Resolvable[T] {
 	util.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (r *{{.Name}}Resolvable[T]) AttributesFn(attributes func(ctx *context.FieldContext[T]) map[string]any) *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T]) AttributesFn(attributes func(ctx *context.FieldContext[T]) templ.Attributes) *{{.Name}}Resolvable[T] {
 	util.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }

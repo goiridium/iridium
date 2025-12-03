@@ -228,13 +228,13 @@ func (r *RadioResolvable[T]) ColumnSpanFull() *RadioResolvable[T] {
 }
 
 // Attributes allows you to provide custom attributes applied inline to your field's <input/> element.
-func (r *RadioResolvable[T]) Attributes(attributes map[string]any) *RadioResolvable[T] {
+func (r *RadioResolvable[T]) Attributes(attributes templ.Attributes) *RadioResolvable[T] {
 	util.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (r *RadioResolvable[T]) AttributesFn(attributes func(ctx *context.FieldContext[T]) map[string]any) *RadioResolvable[T] {
+func (r *RadioResolvable[T]) AttributesFn(attributes func(ctx *context.FieldContext[T]) templ.Attributes) *RadioResolvable[T] {
 	util.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }

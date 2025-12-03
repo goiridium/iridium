@@ -1,6 +1,7 @@
 package components
 
 import (
+	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
@@ -189,13 +190,13 @@ func (r *TextAreaResolvable[T]) ColumnSpanFull() *TextAreaResolvable[T] {
 }
 
 // Attributes allows you to provide custom attributes applied inline to your field's <input/> element.
-func (r *TextAreaResolvable[T]) Attributes(attributes map[string]any) *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T]) Attributes(attributes templ.Attributes) *TextAreaResolvable[T] {
 	util.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (r *TextAreaResolvable[T]) AttributesFn(attributes func(ctx *context.FieldContext[T]) map[string]any) *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T]) AttributesFn(attributes func(ctx *context.FieldContext[T]) templ.Attributes) *TextAreaResolvable[T] {
 	util.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }

@@ -4,6 +4,7 @@ package appointments
 import (
 	"fmt"
 
+	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/_app/models"
 	"github.com/iridiumgo/iridium/bootstrap/auth/gate"
@@ -218,6 +219,10 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 			//	ModeDecimal().
 			//	Live().
 			FormInput("Title").
+				Attributes(templ.Attributes{
+					"Hello": "World",
+				}).
+				Live().
 				MutateStateBeforeValidate(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
 					if len(state) == 0 {
 						return state, nil
