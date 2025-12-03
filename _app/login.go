@@ -24,9 +24,9 @@ package _app
 // 	//		rules.Required[LoginInfo](),
 // 	//		rules.Email[LoginInfo](),
 // 	//		rules.In[LoginInfo]([]string{"joe@gmail.com"}),
-// 	//	).CLive(func(context *context.FieldContext[LoginInfo]) bool {
+// 	//	).LiveBool(func(context *context.FieldContext[LoginInfo]) bool {
 // 	//		return true
-// 	//	}).CDebounce("500"),
+// 	//	}).DebounceMsInt("500"),
 // 	//	fields.NewFormInput[LoginInfo]("Password").Rules(
 // 	//		rules.Required[LoginInfo](),
 // 	//	).DefaultValueArr(func(ctx *context.FieldContext[LoginInfo]) string {

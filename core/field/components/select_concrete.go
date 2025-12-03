@@ -50,10 +50,6 @@ func (i *SelectConcrete) OptionsRandom(options map[string]string) *SelectConcret
 	return i
 }
 
-func (i *SelectConcrete) GetDebounceRate() string {
-	return i.BaseFormFieldConcrete.CDebounce
-}
-
 func (i *SelectConcrete) SearchesRemote() bool {
 	return i.RemoteSearchUrl != "" && i.SearchableBool && i.SearchesRemoteBool
 }

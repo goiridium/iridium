@@ -91,14 +91,14 @@ func (r *RangeResolvable[T]) LiveFn(value func(ctx *context.FieldContext[T]) boo
 }
 
 // Debounce will apply a debounce rate to your field to prevent excessive server requests.
-func (r *RangeResolvable[T]) Debounce(debounce string) *RangeResolvable[T] {
-	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceStr, debounce)
+func (r *RangeResolvable[T]) Debounce(debounce uint) *RangeResolvable[T] {
+	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
 	return r
 }
 
 // DebounceFn is a callback wrapper for Debounce
-func (r *RangeResolvable[T]) DebounceFn(debounce func(ctx *context.FieldContext[T]) string) *RangeResolvable[T] {
-	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceStr, debounce)
+func (r *RangeResolvable[T]) DebounceFn(debounce func(ctx *context.FieldContext[T]) uint) *RangeResolvable[T] {
+	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
 	return r
 }
 

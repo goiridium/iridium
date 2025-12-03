@@ -118,7 +118,7 @@ func generateSectionAttributes[T core.Model](bf *SelectResolvable[T], context *i
 		}
 		url := panelStr + path + "/form/live"
 
-		att = util.MergeMaps(att, attributes.LiveSelectFieldAttributes(url, bf.DebounceStr.Get(context)))
+		att = util.MergeMaps(att, attributes.LiveSelectFieldAttributes(url, bf.DebounceMsInt.Get(context)))
 	}
 	return att
 }

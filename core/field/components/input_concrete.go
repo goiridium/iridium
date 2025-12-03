@@ -77,10 +77,6 @@ func (i *InputConcrete) SetLabel(label string) *InputConcrete {
 	return i
 }
 
-func (i *InputConcrete) GetDebounceRate() string {
-	return i.BaseFormFieldConcrete.CDebounce
-}
-
 func (i *InputConcrete) Component() templ.Component {
 	return bootstrap.MustResolveTypedView(views.Input, i)
 }
