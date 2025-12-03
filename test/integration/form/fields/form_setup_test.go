@@ -1,4 +1,4 @@
-package form_test
+package fields_test
 
 import (
 	"net/http"

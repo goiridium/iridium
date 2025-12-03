@@ -1,4 +1,4 @@
-package form_test
+package fields_test
 
 import (
 	"net/http"
@@ -44,8 +44,6 @@ func TestFormConfiguration(t *testing.T) {
 			name: "Standard Input Render",
 			form: Form("name", d).Schema(
 				FormInput("Input"),
-				FormSelect("Select"),
-				FormRadio("Radio"),
 			),
 			checks: []ElementCheck{
 				{
