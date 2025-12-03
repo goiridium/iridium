@@ -31,6 +31,7 @@ func NewBaseFormFieldResolvable[T core.Model](name string) *BaseFormFieldResolva
 		},
 		Actionable:    traits.NewActionable(),
 		ActionRouting: *actions.NewActionRouting[*context.FieldContext[T]](name),
+		DebounceMsInt: util.Resolvable[*context.FieldContext[T], uint]{IsStatic: true, StaticValue: 500},
 	}
 }
 

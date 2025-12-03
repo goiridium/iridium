@@ -94,6 +94,24 @@ func TestFormConfiguration(t *testing.T) {
 				},
 			},
 		},
+		{
+			name: "User attributes override built-in attributes",
+			form: Form("name", d).Schema(
+				FormInput("Name").Live().Attributes(templ.Attributes{
+					"hx-post": "random-url",
+				}),
+			),
+			checks: []ElementCheck{
+				{
+					Selector: "input[name='Name']",
+					Attributes: map[string]string{
+						"id":      "Name",
+						"name":    "Name",
+						"hx-post": "random-url",
+					},
+				},
+			},
+		},
 	}
 
 	for _, tt := range tests {

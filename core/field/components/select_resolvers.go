@@ -7,12 +7,10 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/attributes"
 	"github.com/iridiumgo/iridium/core/collections"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/context/ctxkeys"
+	attributes2 "github.com/iridiumgo/iridium/core/field/attributes"
 	"github.com/iridiumgo/iridium/core/logger"
-	"github.com/iridiumgo/iridium/core/util"
 )
 
 func RegisterSelectResolvers[T core.Model]() {
@@ -54,7 +52,10 @@ func RegisterSelectResolvers[T core.Model]() {
 			// Generate the alpine keys and labels.
 			sc.AlpineKeys, sc.AlpineLabels = getAlpineOptions(sc.ValueArr, options, i, ctx)
 
-			sc.AttributesMap = generateSectionAttributes(i, ctx)
+			sc.AttributesMap, err = attributes2.GenerateLiveToggleFieldAttributes(sc.BaseFormFieldConcrete, ctx)
+			if err != nil {
+				return nil, err
+			}
 			return sc, nil
 		},
 	)
@@ -96,31 +97,6 @@ func RegisterSelectResolvers[T core.Model]() {
 			}
 		},
 	)
-}
-
-func generateSectionAttributes[T core.Model](bf *SelectResolvable[T], context *iridiumContext.FieldContext[T]) map[string]any {
-	var att = map[string]any{}
-	if bf.LiveBool.Get(context) == true {
-		panel := context.Request.Context().Value(ctxkeys.PanelPath)
-		if panel == nil {
-			panel = ""
-		}
-		panelStr := panel.(string)
-		if context.Request == nil {
-			logger.Assert("Request is nil")
-		}
-		if bf.SlugResolver == nil {
-			logger.Assert("SlugResolver is nil")
-		}
-		path, err := bf.SlugResolver(context.Request)
-		if err != nil {
-			logger.Error("Error generating form route: %s", err.Error())
-		}
-		url := panelStr + path + "/form/live"
-
-		att = util.MergeMaps(att, attributes.LiveSelectFieldAttributes(url, bf.DebounceMsInt.Get(context)))
-	}
-	return att
 }
 
 func getAlpineOptions[T core.Model](currentKeys []string,

@@ -2,12 +2,12 @@ package attributes
 
 import (
 	"errors"
+	"maps"
 
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/attributes"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field"
-	"github.com/iridiumgo/iridium/core/util"
 	"github.com/iridiumgo/iridium/network/routes"
 )
 
@@ -37,7 +37,7 @@ func generateLiveRouteAttributes[T core.Model](field *field.BaseFormFieldConcret
 			return nil, err
 		}
 		url := panelStr + route + routes.FormLiveRoute
-		att = util.MergeMaps(att, attrFn(url))
+		maps.Copy(attrFn(url), att)
 	}
 	return att, nil
 }
