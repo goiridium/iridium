@@ -127,3 +127,11 @@ func (bf *BaseFieldConcrete) GetSingleValue() string {
 	}
 	return ""
 }
+
+func (bf *BaseFieldConcrete) IsRequired() bool {
+	return bf.RequiredBool
+}
+
+func (bf *BaseFieldConcrete) IsLabelInline() bool {
+	return bf.InlineBool
+}

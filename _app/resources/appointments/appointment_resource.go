@@ -227,7 +227,7 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 				Live(),
 			FormRange("a"),
 			FormRadio("b"),
-			FormSwitch("c"),
+			FormSwitch("c").DefaultValue("on"),
 			//MutateStateBeforeValidate(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
 			//	if len(state) == 0 {
 			//		return state, nil

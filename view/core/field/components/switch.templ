@@ -1,24 +1,15 @@
 package components
+import "github.com/iridiumgo/iridium/core/field/components"
+import "github.com/iridiumgo/iridium/view/core/field/components/util"
 
-type ISwitchView interface {
-    GetId() string
-    GetName() string
-    GetFormName() string
-    GetLabel() string
-    GetValueArr() []string
-    IsCheckBox() bool
-    IsDisabled() bool
-    GetAttributes() templ.Attributes
-
-}
 
 type Switch struct{
-    ISwitchView
+    *components.SwitchConcrete
 }
 
-func NewSwitch(u ISwitchView) *Switch {
+func NewSwitch(u *components.SwitchConcrete) *Switch {
     return &Switch{
-        ISwitchView: u,
+        SwitchConcrete: u,
     }
 }
 
@@ -30,16 +21,19 @@ templ (s *Switch) Component() {
         }
     }}
 
-
-	if s.IsCheckBox() == true {
-		<label class="label gap-3">
-			<input type="checkbox" class="input" id={s.GetId()} checked?={checked} name={s.GetFormName()}  disabled?={ s.IsDisabled() } { s.GetAttributes()... }/>
-			{ s.GetLabel() }
-		</label>
-	} else {
-		<label class="label">
-			<input type="checkbox" id={s.GetId()} name={s.GetFormName()} checked?={checked} role="switch" class="input"  disabled?={ s.IsDisabled() } { s.GetAttributes()... }/>
-			{ s.GetLabel() }
-		</label>
-	}
+    @util.FieldWrapper(s) {
+        <input type="checkbox"
+                class="input"
+                id={s.GetId()}
+                name={s.GetFormName()}
+                checked?={checked}
+                readonly?={s.ReadOnlyBool}
+                disabled?={ s.IsDisabled() }
+                required?={ s.RequiredBool }
+                if !s.IsCheckBox() {
+                    role="switch"
+                }
+                { s.GetAttributes()... }
+            />
+    }
 }
