@@ -109,10 +109,10 @@ func generateSectionAttributes[T core.Model](bf *SelectResolvable[T], context *i
 		if context.Request == nil {
 			logger.Assert("Request is nil")
 		}
-		if bf.FormRouteFn == nil {
-			logger.Assert("FormRouteFn is nil")
+		if bf.SlugResolver == nil {
+			logger.Assert("SlugResolver is nil")
 		}
-		path, err := bf.FormRouteFn(context.Request)
+		path, err := bf.SlugResolver(context.Request)
 		if err != nil {
 			logger.Error("Error generating form route: %s", err.Error())
 		}

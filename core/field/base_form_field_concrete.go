@@ -1,9 +1,12 @@
 package field
 
+import "github.com/iridiumgo/iridium/core/routes"
+
 type BaseFormFieldConcrete struct {
 	*BaseFieldConcrete
-	CLive     bool
-	CDebounce string
+	CLive        bool
+	CDebounce    string
+	SlugResolver routes.SlugResolver
 }
 
 func NewBaseFormFieldConcrete(name string) *BaseFormFieldConcrete {

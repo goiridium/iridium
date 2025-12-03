@@ -24,7 +24,11 @@ func RegisterInput[T core.Model]() {
 				AutoCompleteBool:      i.AutoCompleteBool.Get(ctx),
 				NumericStepInt:        i.NumericStepInt.Get(ctx),
 			}
-			inputConcrete.AttributesMap = attributes.GenerateLiveFieldAttributes(inputConcrete.BaseFormFieldConcrete, ctx)
+			var err error
+			inputConcrete.AttributesMap, err = attributes.GenerateLiveFieldAttributes(inputConcrete.BaseFormFieldConcrete, ctx)
+			if err != nil {
+				return nil, err
+			}
 			return inputConcrete, nil
 		},
 	)

@@ -16,8 +16,9 @@ func RegisterBaseFormField[T core.Model]() {
 				BaseFieldConcrete: bootstrap.MustResolveConcreteWithContext[*BaseFieldResolvable[T], *BaseFieldConcrete, *iridiumContext.FieldContext[T]](
 					ctx, resolvers.BaseFieldResolver, bf.BaseFieldResolvable,
 				),
-				CLive:     bf.LiveBool.Get(ctx),
-				CDebounce: bf.DebounceStr.Get(ctx),
+				CLive:        bf.LiveBool.Get(ctx),
+				CDebounce:    bf.DebounceStr.Get(ctx),
+				SlugResolver: bf.SlugResolver,
 			}
 			return bcff, nil
 		},

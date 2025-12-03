@@ -18,15 +18,15 @@ type BaseFormFieldResolvable[T core.Model] struct {
 	*BaseFieldResolvable[T]
 	*traits.Actionable
 	actions.ActionRouting[*context.FieldContext[T]]
-	FormRouteFn routes.SlugResolver
-	LiveBool    util.Resolvable[*context.FieldContext[T], bool]
-	DebounceStr util.Resolvable[*context.FieldContext[T], string]
+	SlugResolver routes.SlugResolver
+	LiveBool     util.Resolvable[*context.FieldContext[T], bool]
+	DebounceStr  util.Resolvable[*context.FieldContext[T], string]
 }
 
 func NewBaseFormFieldResolvable[T core.Model](name string) *BaseFormFieldResolvable[T] {
 	return &BaseFormFieldResolvable[T]{
 		BaseFieldResolvable: NewBaseFieldResolvable[T](name),
-		FormRouteFn: func(r *http.Request) (string, error) {
+		SlugResolver: func(r *http.Request) (string, error) {
 			return "", errors.New("form route callback not implemented")
 		},
 		Actionable:    traits.NewActionable(),
@@ -45,7 +45,7 @@ func (bf *BaseFormFieldResolvable[T]) Resolve(ctx *context.FieldContext[T]) *Bas
 }
 
 func (bf *BaseFormFieldResolvable[T]) ISetFormRoute(fn func(r *http.Request) (string, error)) {
-	bf.FormRouteFn = fn
+	bf.SlugResolver = fn
 }
 
 // CanRunLiveCallback checks to see if the field is able to run a live callback
@@ -61,7 +61,7 @@ func (bf *BaseFormFieldResolvable[T]) CanRunLiveCallback(ctx *context.FieldConte
 func (bf *BaseFormFieldResolvable[T]) Copy() *BaseFormFieldResolvable[T] {
 	return &BaseFormFieldResolvable[T]{
 		BaseFieldResolvable: bf.BaseFieldResolvable.Copy(),
-		FormRouteFn:         bf.FormRouteFn,
+		SlugResolver:        bf.SlugResolver,
 		LiveBool:            bf.LiveBool,
 		DebounceStr:         bf.DebounceStr,
 		// This needs to be manually copied in your component of choice
