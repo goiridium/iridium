@@ -20,7 +20,11 @@ func RegisterTextArea[T core.Model]() {
 				MinLengthInt:          i.MinLengthInt.Get(ctx),
 				SpellCheckBool:        i.SpellCheckBool.Get(ctx),
 			}
-			textAreaConcrete.AttributesMap = attributes.GenerateLiveFieldAttributes(textAreaConcrete.BaseFormFieldConcrete, ctx)
+			var err error
+			textAreaConcrete.AttributesMap, err = attributes.GenerateLiveFieldAttributes(textAreaConcrete.BaseFormFieldConcrete, ctx)
+			if err != nil {
+				return nil, err
+			}
 			return textAreaConcrete, nil
 		},
 	)
