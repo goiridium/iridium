@@ -1,6 +1,7 @@
 package components
 
 import "github.com/iridiumgo/iridium/core/field/components"
+import "github.com/iridiumgo/iridium/view/core/field/components/util"
 import "fmt"
 
 
@@ -26,29 +27,28 @@ templ (r *Range) Component() {
 			value = fmt.Sprintf("%f", r.MinFloat)
 		}
     }}
-    <div
-        x-data={"{ val: " + value + " }"}
-        class="ir-range "
-        data-label-pos={r.LabelPosition}
-    >
-        <label for={r.IDStr}>
-            {r.LabelStr}
-        </label>
-        <input
-            type="range"
-            id={r.IDStr}
-            name={r.FormPathNameStr}
-            class=""
-            disabled?={r.IsDisabled()}
-            min={r.MinFloat}
-            max={r.MaxFloat}
-            step={r.StepFloat}
-            x-model="val"
-            value={value}
-            {r.AttributesMap...}
+    @util.FieldWrapper(r) {
+        <div
+            x-data={"{ val: " + value + " }"}
+            class="ir-range "
+            data-label-pos={r.LabelPosition}
         >
-        <div class="text-center text-sm text-muted-foreground mt-1">
-            <span x-text="val"></span>
+            <input
+                type="range"
+                id={r.IDStr}
+                name={r.FormPathNameStr}
+                class=""
+                disabled?={r.IsDisabled()}
+                min={r.MinFloat}
+                max={r.MaxFloat}
+                step={r.StepFloat}
+                x-model="val"
+                value={value}
+                {r.AttributesMap...}
+            >
+            <div class="text-center text-sm text-muted-foreground mt-1">
+                <span x-text="val"></span>
+            </div>
         </div>
-    </div>
+    }
 }

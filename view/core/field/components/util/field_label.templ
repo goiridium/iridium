@@ -1,0 +1,38 @@
+package util
+
+
+type ViewFormField interface {
+    GetId() string
+    GetLabel() string
+    IsRequired() bool
+    IsLabelInline() bool
+    GetValidationMessage() string
+}
+
+
+templ Label(field ViewFormField) {
+    if field.IsRequired() {
+        <label class="block" for={field.GetId()}></label>
+    } else {
+        <label class="block" for={field.GetId()}>
+            <span class="inline-flex items-center gap-1">
+                { field.GetLabel() }
+                @RequiredIcon()
+            </span>
+        </label>
+    }
+}
+
+templ ValidationMessage(field ViewFormField) {
+    if field.GetValidationMessage() != "" {
+        <p class="mt-1 text-sm text-red-600">
+            { field.GetValidationMessage() }
+        </p>
+    }
+}
+
+templ FieldWrapper(field ViewFormField) {
+    @Label(field)
+    {children...}
+    @ValidationMessage(field)
+}

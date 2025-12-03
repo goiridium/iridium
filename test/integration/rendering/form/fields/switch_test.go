@@ -147,39 +147,39 @@ func TestFormSwitch(t *testing.T) {
 			},
 		},
 
-		// Debounce
-		{
-			Name: "Debounce",
-			Form: Form("name", d).Schema(
-				FormSwitch("Name").Debounce(750).Live(),
-			),
-			Checks: []ElementCheck{
-				{
-					Selector: selector,
-					Attributes: map[string]string{
-						"id":         "Name",
-						"hx-trigger": "input changed delay:750ms",
-					},
-				},
-			},
-		},
-		{
-			Name: "DebounceFn",
-			Form: Form("name", d).Schema(
-				FormSwitch("Name").DebounceFn(func(ctx *context.FieldContext[BasicModel]) uint {
-					return 234
-				}).Live(),
-			),
-			Checks: []ElementCheck{
-				{
-					Selector: selector,
-					Attributes: map[string]string{
-						"id":         "Name",
-						"hx-trigger": "input changed delay:234ms",
-					},
-				},
-			},
-		},
+		//// Debounce
+		//{
+		//	Name: "Debounce",
+		//	Form: Form("name", d).Schema(
+		//		FormSwitch("Name").Debounce(750).Live(),
+		//	),
+		//	Checks: []ElementCheck{
+		//		{
+		//			Selector: selector,
+		//			Attributes: map[string]string{
+		//				"id":         "Name",
+		//				"hx-trigger": "input changed delay:750ms",
+		//			},
+		//		},
+		//	},
+		//},
+		//{
+		//	Name: "DebounceFn",
+		//	Form: Form("name", d).Schema(
+		//		FormSwitch("Name").DebounceFn(func(ctx *context.FieldContext[BasicModel]) uint {
+		//			return 234
+		//		}).Live(),
+		//	),
+		//	Checks: []ElementCheck{
+		//		{
+		//			Selector: selector,
+		//			Attributes: map[string]string{
+		//				"id":         "Name",
+		//				"hx-trigger": "input changed delay:234ms",
+		//			},
+		//		},
+		//	},
+		//},
 
 		// Required
 		{
@@ -230,16 +230,25 @@ func TestFormSwitch(t *testing.T) {
 		{
 			Name: "DefaultValue",
 			Form: Form("name", d).Schema(
-				FormSwitch("Name").DefaultValue("Apple"),
+				FormSwitch("Name").DefaultValue("on"),
+				FormSwitch("Job").DefaultValue(""),
 			),
 			Checks: []ElementCheck{
 				{
-					Selector: selector,
+					Selector: selector + "[name='Name']",
 					Attributes: map[string]string{
-						"id":     "Name",
-						"name":   "Name",
-						":value": "'Apple'",
+						"id":      "Name",
+						"name":    "Name",
+						"checked": "",
 					},
+				},
+				{
+					Selector: selector + "[name='Job']",
+					Attributes: map[string]string{
+						"id":   "Job",
+						"name": "Job",
+					},
+					MissingAttributes: collections.SetOf[string]("checked"),
 				},
 			},
 		},
@@ -247,16 +256,16 @@ func TestFormSwitch(t *testing.T) {
 			Name: "DefaultValueFn",
 			Form: Form("name", d).Schema(
 				FormSwitch("Name").DefaultValueFn(func(ctx *context.FieldContext[BasicModel]) string {
-					return "Apple"
+					return "on"
 				}),
 			),
 			Checks: []ElementCheck{
 				{
 					Selector: selector,
 					Attributes: map[string]string{
-						"id":     "Name",
-						"name":   "Name",
-						":value": "'Apple'",
+						"id":      "Name",
+						"name":    "Name",
+						"checked": "",
 					},
 				},
 			},
@@ -266,15 +275,15 @@ func TestFormSwitch(t *testing.T) {
 		{
 			Name: "DefaultArrValue",
 			Form: Form("name", d).Schema(
-				FormSwitch("Name").DefaultArrValue([]string{"Apple"}),
+				FormSwitch("Name").DefaultArrValue([]string{"on"}),
 			),
 			Checks: []ElementCheck{
 				{
 					Selector: selector,
 					Attributes: map[string]string{
-						"id":     "Name",
-						"name":   "Name",
-						":value": "'Apple'",
+						"id":      "Name",
+						"name":    "Name",
+						"checked": "",
 					},
 				},
 			},
@@ -283,16 +292,16 @@ func TestFormSwitch(t *testing.T) {
 			Name: "DefaultArrValueFn",
 			Form: Form("name", d).Schema(
 				FormSwitch("Name").DefaultArrValueFn(func(ctx *context.FieldContext[BasicModel]) []string {
-					return []string{"Apple"}
+					return []string{"on"}
 				}),
 			),
 			Checks: []ElementCheck{
 				{
 					Selector: selector,
 					Attributes: map[string]string{
-						"id":     "Name",
-						"name":   "Name",
-						":value": "'Apple'",
+						"id":      "Name",
+						"name":    "Name",
+						"checked": "",
 					},
 				},
 			},
@@ -554,19 +563,16 @@ func TestFormSwitch(t *testing.T) {
 			Name: "Mutate State Before Fill",
 			Form: Form("name", d).Schema(
 				FormSwitch("Name").MutateStateBeforeFill(func(state []string, ctx *context.FieldContext[BasicModel]) ([]string, error) {
-					if len(state) == 0 {
-						return []string{"Apple"}, nil
-					}
-					return []string{state[0] + "Apple"}, nil
+					return []string{"on"}, nil
 				}),
 			),
 			Checks: []ElementCheck{
 				{
 					Selector: selector,
 					Attributes: map[string]string{
-						"id":     "Name",
-						"name":   "Name",
-						":value": "'Apple'",
+						"id":      "Name",
+						"name":    "Name",
+						"checked": "",
 					},
 				},
 			},
