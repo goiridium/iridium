@@ -26,7 +26,6 @@ func TestFormSwitch(t *testing.T) {
 					Selector: selector,
 					Attributes: map[string]string{
 						"id":   "Name",
-						"type": "text",
 						"name": "Name",
 					},
 				},
@@ -44,9 +43,8 @@ func TestFormSwitch(t *testing.T) {
 					Selector: selector,
 					Attributes: map[string]string{
 						"id":         "Name",
-						"type":       "text",
 						"hx-post":    "/create/form/live",
-						"hx-trigger": "input changed delay:500ms",
+						"hx-trigger": "change",
 						"hx-swap":    "morph",
 						"hx-ext":     "alpine-morph",
 						"hx-target":  "form",
@@ -66,9 +64,8 @@ func TestFormSwitch(t *testing.T) {
 					Selector: selector,
 					Attributes: map[string]string{
 						"id":         "Name",
-						"type":       "text",
 						"hx-post":    "/create/form/live",
-						"hx-trigger": "input changed delay:500ms",
+						"hx-trigger": "change",
 						"hx-swap":    "morph",
 						"hx-ext":     "alpine-morph",
 						"hx-target":  "form",
@@ -87,8 +84,7 @@ func TestFormSwitch(t *testing.T) {
 				{
 					Selector: selector,
 					Attributes: map[string]string{
-						"id":   "Name",
-						"type": "text",
+						"id": "Name",
 					},
 					MissingAttributes: collections.SetOf[string]("hx-post", "hx-trigger", "hx-swap", "hx-ext", "hx-target"),
 				},
@@ -109,7 +105,7 @@ func TestFormSwitch(t *testing.T) {
 					Selector: selector,
 					Attributes: map[string]string{
 						"id":     "Name",
-						"type":   "text",
+						"name":   "Name",
 						"hello":  "world",
 						"@click": "console.log('clicked')",
 					},
@@ -241,7 +237,7 @@ func TestFormSwitch(t *testing.T) {
 					Selector: selector,
 					Attributes: map[string]string{
 						"id":     "Name",
-						"type":   "text",
+						"name":   "Name",
 						":value": "'Apple'",
 					},
 				},
@@ -259,7 +255,7 @@ func TestFormSwitch(t *testing.T) {
 					Selector: selector,
 					Attributes: map[string]string{
 						"id":     "Name",
-						"type":   "text",
+						"name":   "Name",
 						":value": "'Apple'",
 					},
 				},
@@ -277,7 +273,7 @@ func TestFormSwitch(t *testing.T) {
 					Selector: selector,
 					Attributes: map[string]string{
 						"id":     "Name",
-						"type":   "text",
+						"name":   "Name",
 						":value": "'Apple'",
 					},
 				},
@@ -295,7 +291,7 @@ func TestFormSwitch(t *testing.T) {
 					Selector: selector,
 					Attributes: map[string]string{
 						"id":     "Name",
-						"type":   "text",
+						"name":   "Name",
 						":value": "'Apple'",
 					},
 				},
@@ -569,7 +565,7 @@ func TestFormSwitch(t *testing.T) {
 					Selector: selector,
 					Attributes: map[string]string{
 						"id":     "Name",
-						"type":   "text",
+						"name":   "Name",
 						":value": "'Apple'",
 					},
 				},
