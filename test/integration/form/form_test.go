@@ -41,9 +41,11 @@ func TestFormConfiguration(t *testing.T) {
 		checks []ElementCheck
 	}{
 		{
-			name: "Standard Text Input",
+			name: "Standard Input Render",
 			form: Form("name", d).Schema(
-				FormInput("Name"),
+				FormInput("Input"),
+				FormSelect("Select"),
+				FormRadio("Radio"),
 			),
 			checks: []ElementCheck{
 				{
