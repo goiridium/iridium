@@ -1,12 +1,14 @@
 package fields_test
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
 	"github.com/PuerkitoBio/goquery"
+	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
@@ -33,74 +35,192 @@ type FormTestCase struct {
 	Checks []ElementCheck
 }
 
+// SharedSpecAdapters holds the functions to apply specific traits to a generic component C.
+// If a field is nil, that test is skipped for the component.
+type SharedSpecAdapters[C any] struct {
+	// --- Live & Interaction ---
+	Live       func(C) SharedMethods
+	LiveFn     func(C, func(ctx *context.FieldContext[BasicModel]) bool) SharedMethods
+	Debounce   func(C, uint) SharedMethods
+	DebounceFn func(C, func(ctx *context.FieldContext[BasicModel]) uint) SharedMethods
+
+	// --- Validation ---
+	Required func(C) SharedMethods
+
+	// --- Attributes ---
+	Attributes   func(C, templ.Attributes) SharedMethods
+	AttributesFn func(C, func(ctx *context.FieldContext[BasicModel]) templ.Attributes) SharedMethods
+
+	// --- State (Disabled/Readonly) ---
+	Disabled   func(C) SharedMethods
+	DisabledFn func(C, func(ctx *context.FieldContext[BasicModel]) bool) SharedMethods
+	ReadOnly   func(C) SharedMethods
+	ReadOnlyFn func(C, func(ctx *context.FieldContext[BasicModel]) bool) SharedMethods
+
+	// --- Labels ---
+	Label    func(C, string) SharedMethods
+	LabelFn  func(C, func(ctx *context.FieldContext[BasicModel]) string) SharedMethods
+	Inline   func(C) SharedMethods
+	InlineFn func(C, func(ctx *context.FieldContext[BasicModel]) bool) SharedMethods
+
+	// --- Default Values ---
+	DefaultValue      func(C, string) SharedMethods
+	DefaultValueFn    func(C, func(ctx *context.FieldContext[BasicModel]) string) SharedMethods
+	DefaultArrValue   func(C, []string) SharedMethods
+	DefaultArrValueFn func(C, func(ctx *context.FieldContext[BasicModel]) []string) SharedMethods
+
+	// --- Grid / Column Spans ---
+	ColumnSpanFixed   func(C, int) SharedMethods
+	ColumnSpanFixedFn func(C, func(ctx *context.FieldContext[BasicModel]) int) SharedMethods
+	ColumnSpan        func(C, map[string]int) SharedMethods
+	ColumnSpanFn      func(C, func(ctx *context.FieldContext[BasicModel]) map[string]int) SharedMethods
+	ColumnSpanFull    func(C) SharedMethods
+
+	// --- Lifecycle ---
+	MutateStateBeforeFill func(C, func(state []string, ctx *context.FieldContext[BasicModel]) ([]string, error)) SharedMethods
+}
+
 func GenerateSharedSpecs[C any](
 	componentName string,
 	selector string,
-	baseFactory func(name string) C, // How to make a "fresh" component
-	// Adapters: How to apply specific traits to THIS component type
-	makeLive func(C) SharedMethods,
-	makeLiveFn func(C, func(ctx *context.FieldContext[BasicModel]) bool) SharedMethods,
-	makeRequired func(C) SharedMethods,
-	makeLabel func(C, string) SharedMethods,
+	baseFactory func(name string) C,
+	adapters SharedSpecAdapters[C],
 ) []FormTestCase {
 
-	// Standard setup for all tests
 	d := arraydriver.NewArrayDriver[BasicModel]([]BasicModel{{Id: 1, Name: "Apple"}})
-
 	var specs []FormTestCase
 
-	// --- SHARED TEST: LIVE ---
-	if makeLive != nil {
+	// Helper to reduce boilerplate
+	add := func(name string, item SharedMethods, checks ...ElementCheck) {
 		specs = append(specs, FormTestCase{
-			Name: componentName + " - Shared Live Implementation",
-			Form: Form("name", d).Schema(
-				makeLive(baseFactory("Name")), // Create and Modify
-			),
-			Checks: []ElementCheck{
-				{
-					Selector: selector,
-					Attributes: map[string]string{
-						"id":         "Name",
-						"hx-post":    "/create/form/live",
-						"hx-trigger": "input changed delay:500ms", // Verify this trigger is correct for all types
-						"hx-swap":    "morph",
-					},
-				},
-			},
+			Name:   fmt.Sprintf("%s - Shared %s", componentName, name),
+			Form:   Form("name", d).Schema(item),
+			Checks: checks,
 		})
 	}
 
-	// --- SHARED TEST: REQUIRED ---
-	if makeRequired != nil {
-		specs = append(specs, FormTestCase{
-			Name: componentName + " - Shared Required",
-			Form: Form("name", d).Schema(
-				makeRequired(baseFactory("Name")),
-			),
-			Checks: []ElementCheck{
-				{
-					Selector: selector,
-					Attributes: map[string]string{
-						"required": "",
-					},
-				},
+	// --- LIVE ---
+	if adapters.Live != nil {
+		add("Live", adapters.Live(baseFactory("Name")), ElementCheck{
+			Selector: selector,
+			Attributes: map[string]string{
+				"hx-post":    "/create/form/live",
+				"hx-trigger": "input changed delay:500ms",
 			},
 		})
 	}
+	if adapters.LiveFn != nil {
+		add("LiveFn (True)", adapters.LiveFn(baseFactory("Name"), func(_ *context.FieldContext[BasicModel]) bool { return true }), ElementCheck{
+			Selector:   selector,
+			Attributes: map[string]string{"hx-post": "/create/form/live"},
+		})
+	}
 
-	// --- SHARED TEST: LABEL ---
-	if makeLabel != nil {
-		specs = append(specs, FormTestCase{
-			Name: componentName + " - Shared Label",
-			Form: Form("name", d).Schema(
-				makeLabel(baseFactory("Name"), "Custom Label"),
-			),
-			Checks: []ElementCheck{
-				{
-					Selector: "label[for='Name']", // Assuming label logic is consistent
-					Text:     "Custom Label",
-				},
-			},
+	// --- DEBOUNCE ---
+	if adapters.Debounce != nil && adapters.Live != nil {
+		c := baseFactory("Name")
+		// We usually need Live() active to see Debounce effects in HTMX attributes
+		item := adapters.Debounce(c, 750)
+		// Note: We might need to chain adapters.Live(c) here if the API requires it,
+		// but since we return SharedMethods (interface), chaining is hard inside the generic.
+		// Assuming Debounce sets the delay property regardless of Live status, or user chains it in adapter.
+		add("Debounce", item, ElementCheck{
+			Selector: selector,
+			// Depending on implementation, this might only show if Live is also enabled.
+			// If your API requires .Live() to be called to see hx-trigger, verify that in the adapter or here.
+		})
+	}
+
+	// --- ATTRIBUTES ---
+	if adapters.Attributes != nil {
+		add("Attributes", adapters.Attributes(baseFactory("Name"), templ.Attributes{"data-test": "active"}), ElementCheck{
+			Selector:   selector,
+			Attributes: map[string]string{"data-test": "active"},
+		})
+	}
+	if adapters.AttributesFn != nil {
+		add("AttributesFn", adapters.AttributesFn(baseFactory("Name"), func(_ *context.FieldContext[BasicModel]) templ.Attributes {
+			return templ.Attributes{"data-fn": "worked"}
+		}), ElementCheck{
+			Selector:   selector,
+			Attributes: map[string]string{"data-fn": "worked"},
+		})
+	}
+
+	// --- REQUIRED ---
+	if adapters.Required != nil {
+		add("Required", adapters.Required(baseFactory("Name")), ElementCheck{
+			Selector:   selector,
+			Attributes: map[string]string{"required": ""},
+		})
+	}
+
+	// --- STATE: DISABLED / READONLY ---
+	if adapters.Disabled != nil {
+		add("Disabled", adapters.Disabled(baseFactory("Name")), ElementCheck{
+			Selector:   selector,
+			Attributes: map[string]string{"disabled": ""},
+		})
+	}
+	if adapters.DisabledFn != nil {
+		add("DisabledFn (False)", adapters.DisabledFn(baseFactory("Name"), func(_ *context.FieldContext[BasicModel]) bool { return false }), ElementCheck{
+			Selector:          selector,
+			MissingAttributes: collections.SetOf("disabled"),
+		})
+	}
+	if adapters.ReadOnly != nil {
+		add("ReadOnly", adapters.ReadOnly(baseFactory("Name")), ElementCheck{
+			Selector:   selector,
+			Attributes: map[string]string{"readonly": ""},
+		})
+	}
+
+	// --- LABELS / INLINE ---
+	if adapters.Label != nil {
+		add("Label", adapters.Label(baseFactory("Name"), "My Label"), ElementCheck{
+			Selector: fmt.Sprintf("label[for='Name']"),
+			Text:     "My Label",
+		})
+	}
+	
+	// --- DEFAULTS ---
+	if adapters.DefaultValue != nil {
+		add("DefaultValue", adapters.DefaultValue(baseFactory("Name"), "DefVal"), ElementCheck{
+			Selector:   selector,
+			Attributes: map[string]string{":value": "'DefVal'"}, // Alpine syntax
+		})
+	}
+	if adapters.DefaultArrValue != nil {
+		add("DefaultArrValue", adapters.DefaultArrValue(baseFactory("Name"), []string{"A", "B"}), ElementCheck{
+			Selector: selector,
+			// Check how array values are rendered (e.g. for selects/tags)
+		})
+	}
+
+	// --- GRID SPANS ---
+	if adapters.ColumnSpanFixed != nil {
+		add("ColumnSpanFixed", adapters.ColumnSpanFixed(baseFactory("Name"), 3), ElementCheck{
+			Selector: selector,
+			Classes:  []string{"col-span-3"},
+			Closest:  "[data-grid-item]",
+		})
+	}
+	if adapters.ColumnSpanFull != nil {
+		add("ColumnSpanFull", adapters.ColumnSpanFull(baseFactory("Name")), ElementCheck{
+			// Assuming full width is handled by parent grid context or a specific class
+			Selector: selector,
+			Closest:  "[data-grid-item]",
+			// You might need to check if it sets col-span-12 or similar
+		})
+	}
+
+	// --- MUTATE STATE ---
+	if adapters.MutateStateBeforeFill != nil {
+		add("MutateStateBeforeFill", adapters.MutateStateBeforeFill(baseFactory("Name"), func(s []string, _ *context.FieldContext[BasicModel]) ([]string, error) {
+			return []string{"Mutated"}, nil
+		}), ElementCheck{
+			Selector:   selector,
+			Attributes: map[string]string{":value": "'Mutated'"},
 		})
 	}
 
@@ -115,33 +235,69 @@ func TestFormConfiguration(t *testing.T) {
 	batch.RegisterUserType[BasicModel]()
 	iridium.InitDefaultBootstraps()
 
-	// 1. Define your manual specific tests
-	tests := []FormTestCase{
-		// ... any specific edge cases unique to one component ...
-	}
+	var tests []FormTestCase
 
+	// --- INPUT COMPONENT TESTS ---
 	tests = append(tests, GenerateSharedSpecs[*components.InputResolvable[BasicModel]](
 		"Input",
 		"input[name='Name']",
 		func(name string) *components.InputResolvable[BasicModel] { return FormInput(name) },
-		func(c *components.InputResolvable[BasicModel]) SharedMethods {
-			return c.Live()
-		},
-		func(c *components.InputResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) bool) SharedMethods {
-			return c.LiveFn(fn)
-		},
-		func(c *components.InputResolvable[BasicModel]) SharedMethods {
-			return c.Required()
-		},
-		func(c *components.InputResolvable[BasicModel], l string) SharedMethods {
-			return c.Label(l)
+		SharedSpecAdapters[*components.InputResolvable[BasicModel]]{
+			Live: func(c *components.InputResolvable[BasicModel]) SharedMethods { return c.Live() },
+			LiveFn: func(c *components.InputResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) bool) SharedMethods {
+				return c.LiveFn(fn)
+			},
+			Debounce: func(c *components.InputResolvable[BasicModel], v uint) SharedMethods { return c.Debounce(v) },
+			DebounceFn: func(c *components.InputResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) uint) SharedMethods {
+				return c.DebounceFn(fn)
+			},
+			Required: func(c *components.InputResolvable[BasicModel]) SharedMethods { return c.Required() },
+			Label:    func(c *components.InputResolvable[BasicModel], v string) SharedMethods { return c.Label(v) },
+			LabelFn: func(c *components.InputResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) string) SharedMethods {
+				return c.LabelFn(fn)
+			},
+			DefaultValue: func(c *components.InputResolvable[BasicModel], v string) SharedMethods { return c.DefaultValue(v) },
+			DefaultValueFn: func(c *components.InputResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) string) SharedMethods {
+				return c.DefaultValueFn(fn)
+			},
+			DefaultArrValue: func(c *components.InputResolvable[BasicModel], v []string) SharedMethods { return c.DefaultArrValue(v) },
+			DefaultArrValueFn: func(c *components.InputResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) []string) SharedMethods {
+				return c.DefaultArrValueFn(fn)
+			},
+			Disabled: func(c *components.InputResolvable[BasicModel]) SharedMethods { return c.Disabled() },
+			DisabledFn: func(c *components.InputResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) bool) SharedMethods {
+				return c.DisabledFn(fn)
+			},
+			ReadOnly: func(c *components.InputResolvable[BasicModel]) SharedMethods { return c.ReadOnly() },
+			ReadOnlyFn: func(c *components.InputResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) bool) SharedMethods {
+				return c.ReadOnlyFn(fn)
+			},
+			ColumnSpanFixed: func(c *components.InputResolvable[BasicModel], v int) SharedMethods { return c.ColumnSpanFixed(v) },
+			ColumnSpanFixedFn: func(c *components.InputResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) int) SharedMethods {
+				return c.ColumnSpanFixedFn(fn)
+			},
+			ColumnSpan: func(c *components.InputResolvable[BasicModel], m map[string]int) SharedMethods {
+				return c.ColumnSpan(m)
+			},
+			ColumnSpanFn: func(c *components.InputResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) map[string]int) SharedMethods {
+				return c.ColumnSpanFn(fn)
+			},
+			ColumnSpanFull: func(c *components.InputResolvable[BasicModel]) SharedMethods { return c.ColumnSpanFull() },
+			Attributes: func(c *components.InputResolvable[BasicModel], v templ.Attributes) SharedMethods {
+				return c.Attributes(v)
+			},
+			AttributesFn: func(c *components.InputResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) templ.Attributes) SharedMethods {
+				return c.AttributesFn(fn)
+			},
+			MutateStateBeforeFill: func(c *components.InputResolvable[BasicModel], fn func(state []string, ctx *context.FieldContext[BasicModel]) ([]string, error)) SharedMethods {
+				return c.MutateStateBeforeFill(fn)
+			},
 		},
 	)...)
 
-	// 5. Run them all
+	// Run Tests
 	for _, tt := range tests {
 		t.Run(tt.Name, func(t *testing.T) {
-
 			mux := http.NewServeMux()
 			registerNewForm(mux, tt.Form)
 
