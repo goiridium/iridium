@@ -164,6 +164,20 @@ func (r *RadioResolvable[T]) DefaultValue(value string) *RadioResolvable[T] {
 
 // DefaultValueFn is a callback wrapper for DefaultValue
 func (r *RadioResolvable[T]) DefaultValueFn(value func(ctx *context.FieldContext[T]) string) *RadioResolvable[T] {
+	util.SetFieldValue(&r.DefaultValueArr, func(ctx *context.FieldContext[T]) []string {
+		return []string{value(ctx)}
+	})
+	return r
+}
+
+// DefaultArrValue allows you to set a default value for your field. This is for multi-value fields like checkboxes and selects.
+func (r *RadioResolvable[T]) DefaultArrValue(value []string) *RadioResolvable[T] {
+	util.SetFieldValue(&r.DefaultValueArr, value)
+	return r
+}
+
+// DefaultArrValueFn is a callback wrapper for DefaultArrValue
+func (r *RadioResolvable[T]) DefaultArrValueFn(value func(ctx *context.FieldContext[T]) []string) *RadioResolvable[T] {
 	util.SetFieldValue(&r.DefaultValueArr, value)
 	return r
 }

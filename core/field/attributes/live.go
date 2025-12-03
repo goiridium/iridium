@@ -37,7 +37,10 @@ func generateLiveRouteAttributes[T core.Model](field *field.BaseFormFieldConcret
 			return nil, err
 		}
 		url := panelStr + route + routes.FormLiveRoute
-		maps.Copy(attrFn(url), att)
+		var result map[string]any
+		result = attrFn(url)
+		maps.Copy(result, att)
+		return result, nil
 	}
 	return att, nil
 }
