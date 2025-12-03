@@ -480,6 +480,234 @@ func TestFormConfiguration(t *testing.T) {
 			},
 		},
 	)...)
+	tests = append(tests, GenerateSharedSpecs[*components.RadioResolvable[BasicModel]](
+		"Radio",
+		"input[type='radio'][name='Name']", // Targets the radio inputs
+		func(name string) *components.RadioResolvable[BasicModel] { return FormRadio(name) },
+		SharedSpecAdapters[*components.RadioResolvable[BasicModel]]{
+			Live: func(c *components.RadioResolvable[BasicModel]) SharedMethods { return c.Live() },
+			LiveFn: func(c *components.RadioResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) bool) SharedMethods {
+				return c.LiveFn(fn)
+			},
+			Debounce: func(c *components.RadioResolvable[BasicModel], v uint) SharedMethods { return c.Debounce(v) },
+			DebounceFn: func(c *components.RadioResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) uint) SharedMethods {
+				return c.DebounceFn(fn)
+			},
+			Required: func(c *components.RadioResolvable[BasicModel]) SharedMethods { return c.Required() },
+			Label:    func(c *components.RadioResolvable[BasicModel], v string) SharedMethods { return c.Label(v) },
+			LabelFn: func(c *components.RadioResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) string) SharedMethods {
+				return c.LabelFn(fn)
+			},
+			DefaultValue: func(c *components.RadioResolvable[BasicModel], v string) SharedMethods { return c.DefaultValue(v) },
+			DefaultValueFn: func(c *components.RadioResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) string) SharedMethods {
+				return c.DefaultValueFn(fn)
+			},
+			DefaultArrValue: func(c *components.RadioResolvable[BasicModel], v []string) SharedMethods { return c.DefaultArrValue(v) },
+			DefaultArrValueFn: func(c *components.RadioResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) []string) SharedMethods {
+				return c.DefaultArrValueFn(fn)
+			},
+			Disabled: func(c *components.RadioResolvable[BasicModel]) SharedMethods { return c.Disabled() },
+			DisabledFn: func(c *components.RadioResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) bool) SharedMethods {
+				return c.DisabledFn(fn)
+			},
+			ReadOnly: func(c *components.RadioResolvable[BasicModel]) SharedMethods { return c.ReadOnly() },
+			ReadOnlyFn: func(c *components.RadioResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) bool) SharedMethods {
+				return c.ReadOnlyFn(fn)
+			},
+			ColumnSpanFixed: func(c *components.RadioResolvable[BasicModel], v int) SharedMethods { return c.ColumnSpanFixed(v) },
+			ColumnSpanFixedFn: func(c *components.RadioResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) int) SharedMethods {
+				return c.ColumnSpanFixedFn(fn)
+			},
+			ColumnSpan: func(c *components.RadioResolvable[BasicModel], m map[string]int) SharedMethods {
+				return c.ColumnSpan(m)
+			},
+			ColumnSpanFn: func(c *components.RadioResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) map[string]int) SharedMethods {
+				return c.ColumnSpanFn(fn)
+			},
+			ColumnSpanFull: func(c *components.RadioResolvable[BasicModel]) SharedMethods { return c.ColumnSpanFull() },
+			Attributes: func(c *components.RadioResolvable[BasicModel], v templ.Attributes) SharedMethods {
+				return c.Attributes(v)
+			},
+			AttributesFn: func(c *components.RadioResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) templ.Attributes) SharedMethods {
+				return c.AttributesFn(fn)
+			},
+			MutateStateBeforeFill: func(c *components.RadioResolvable[BasicModel], fn func(state []string, ctx *context.FieldContext[BasicModel]) ([]string, error)) SharedMethods {
+				return c.MutateStateBeforeFill(fn)
+			},
+		},
+	)...)
+	tests = append(tests, GenerateSharedSpecs[*components.TextAreaResolvable[BasicModel]](
+		"TextArea",
+		"textarea[name='Name']", // Targets the <textarea>
+		func(name string) *components.TextAreaResolvable[BasicModel] { return FormTextArea(name) },
+		SharedSpecAdapters[*components.TextAreaResolvable[BasicModel]]{
+			Live: func(c *components.TextAreaResolvable[BasicModel]) SharedMethods { return c.Live() },
+			LiveFn: func(c *components.TextAreaResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) bool) SharedMethods {
+				return c.LiveFn(fn)
+			},
+			Debounce: func(c *components.TextAreaResolvable[BasicModel], v uint) SharedMethods { return c.Debounce(v) },
+			DebounceFn: func(c *components.TextAreaResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) uint) SharedMethods {
+				return c.DebounceFn(fn)
+			},
+			Required: func(c *components.TextAreaResolvable[BasicModel]) SharedMethods { return c.Required() },
+			Label:    func(c *components.TextAreaResolvable[BasicModel], v string) SharedMethods { return c.Label(v) },
+			LabelFn: func(c *components.TextAreaResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) string) SharedMethods {
+				return c.LabelFn(fn)
+			},
+			DefaultValue: func(c *components.TextAreaResolvable[BasicModel], v string) SharedMethods { return c.DefaultValue(v) },
+			DefaultValueFn: func(c *components.TextAreaResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) string) SharedMethods {
+				return c.DefaultValueFn(fn)
+			},
+			DefaultArrValue: func(c *components.TextAreaResolvable[BasicModel], v []string) SharedMethods {
+				return c.DefaultArrValue(v)
+			},
+			DefaultArrValueFn: func(c *components.TextAreaResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) []string) SharedMethods {
+				return c.DefaultArrValueFn(fn)
+			},
+			Disabled: func(c *components.TextAreaResolvable[BasicModel]) SharedMethods { return c.Disabled() },
+			DisabledFn: func(c *components.TextAreaResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) bool) SharedMethods {
+				return c.DisabledFn(fn)
+			},
+			ReadOnly: func(c *components.TextAreaResolvable[BasicModel]) SharedMethods { return c.ReadOnly() },
+			ReadOnlyFn: func(c *components.TextAreaResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) bool) SharedMethods {
+				return c.ReadOnlyFn(fn)
+			},
+			ColumnSpanFixed: func(c *components.TextAreaResolvable[BasicModel], v int) SharedMethods { return c.ColumnSpanFixed(v) },
+			ColumnSpanFixedFn: func(c *components.TextAreaResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) int) SharedMethods {
+				return c.ColumnSpanFixedFn(fn)
+			},
+			ColumnSpan: func(c *components.TextAreaResolvable[BasicModel], m map[string]int) SharedMethods {
+				return c.ColumnSpan(m)
+			},
+			ColumnSpanFn: func(c *components.TextAreaResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) map[string]int) SharedMethods {
+				return c.ColumnSpanFn(fn)
+			},
+			ColumnSpanFull: func(c *components.TextAreaResolvable[BasicModel]) SharedMethods { return c.ColumnSpanFull() },
+			Attributes: func(c *components.TextAreaResolvable[BasicModel], v templ.Attributes) SharedMethods {
+				return c.Attributes(v)
+			},
+			AttributesFn: func(c *components.TextAreaResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) templ.Attributes) SharedMethods {
+				return c.AttributesFn(fn)
+			},
+			MutateStateBeforeFill: func(c *components.TextAreaResolvable[BasicModel], fn func(state []string, ctx *context.FieldContext[BasicModel]) ([]string, error)) SharedMethods {
+				return c.MutateStateBeforeFill(fn)
+			},
+		},
+	)...)
+	tests = append(tests, GenerateSharedSpecs[*components.SwitchResolvable[BasicModel]](
+		"Switch",
+		"[name='Name']", // Targets whatever input or button holds the Name attribute
+		func(name string) *components.SwitchResolvable[BasicModel] { return FormSwitch(name) },
+		SharedSpecAdapters[*components.SwitchResolvable[BasicModel]]{
+			Live: func(c *components.SwitchResolvable[BasicModel]) SharedMethods { return c.Live() },
+			LiveFn: func(c *components.SwitchResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) bool) SharedMethods {
+				return c.LiveFn(fn)
+			},
+			Debounce: func(c *components.SwitchResolvable[BasicModel], v uint) SharedMethods { return c.Debounce(v) },
+			DebounceFn: func(c *components.SwitchResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) uint) SharedMethods {
+				return c.DebounceFn(fn)
+			},
+			Required: func(c *components.SwitchResolvable[BasicModel]) SharedMethods { return c.Required() },
+			Label:    func(c *components.SwitchResolvable[BasicModel], v string) SharedMethods { return c.Label(v) },
+			LabelFn: func(c *components.SwitchResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) string) SharedMethods {
+				return c.LabelFn(fn)
+			},
+			DefaultValue: func(c *components.SwitchResolvable[BasicModel], v string) SharedMethods { return c.DefaultValue(v) },
+			DefaultValueFn: func(c *components.SwitchResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) string) SharedMethods {
+				return c.DefaultValueFn(fn)
+			},
+			DefaultArrValue: func(c *components.SwitchResolvable[BasicModel], v []string) SharedMethods {
+				return c.DefaultArrValue(v)
+			},
+			DefaultArrValueFn: func(c *components.SwitchResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) []string) SharedMethods {
+				return c.DefaultArrValueFn(fn)
+			},
+			Disabled: func(c *components.SwitchResolvable[BasicModel]) SharedMethods { return c.Disabled() },
+			DisabledFn: func(c *components.SwitchResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) bool) SharedMethods {
+				return c.DisabledFn(fn)
+			},
+			ReadOnly: func(c *components.SwitchResolvable[BasicModel]) SharedMethods { return c.ReadOnly() },
+			ReadOnlyFn: func(c *components.SwitchResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) bool) SharedMethods {
+				return c.ReadOnlyFn(fn)
+			},
+			ColumnSpanFixed: func(c *components.SwitchResolvable[BasicModel], v int) SharedMethods { return c.ColumnSpanFixed(v) },
+			ColumnSpanFixedFn: func(c *components.SwitchResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) int) SharedMethods {
+				return c.ColumnSpanFixedFn(fn)
+			},
+			ColumnSpan: func(c *components.SwitchResolvable[BasicModel], m map[string]int) SharedMethods {
+				return c.ColumnSpan(m)
+			},
+			ColumnSpanFn: func(c *components.SwitchResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) map[string]int) SharedMethods {
+				return c.ColumnSpanFn(fn)
+			},
+			ColumnSpanFull: func(c *components.SwitchResolvable[BasicModel]) SharedMethods { return c.ColumnSpanFull() },
+			Attributes: func(c *components.SwitchResolvable[BasicModel], v templ.Attributes) SharedMethods {
+				return c.Attributes(v)
+			},
+			AttributesFn: func(c *components.SwitchResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) templ.Attributes) SharedMethods {
+				return c.AttributesFn(fn)
+			},
+			MutateStateBeforeFill: func(c *components.SwitchResolvable[BasicModel], fn func(state []string, ctx *context.FieldContext[BasicModel]) ([]string, error)) SharedMethods {
+				return c.MutateStateBeforeFill(fn)
+			},
+		},
+	)...)
+	tests = append(tests, GenerateSharedSpecs[*components.RangeResolvable[BasicModel]](
+		"Range",
+		"input[type='range']",
+		func(name string) *components.RangeResolvable[BasicModel] { return FormRange(name) },
+		SharedSpecAdapters[*components.RangeResolvable[BasicModel]]{
+			Live: func(c *components.RangeResolvable[BasicModel]) SharedMethods { return c.Live() },
+			LiveFn: func(c *components.RangeResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) bool) SharedMethods {
+				return c.LiveFn(fn)
+			},
+			Debounce: func(c *components.RangeResolvable[BasicModel], v uint) SharedMethods { return c.Debounce(v) },
+			DebounceFn: func(c *components.RangeResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) uint) SharedMethods {
+				return c.DebounceFn(fn)
+			},
+			Required: func(c *components.RangeResolvable[BasicModel]) SharedMethods { return c.Required() },
+			Label:    func(c *components.RangeResolvable[BasicModel], v string) SharedMethods { return c.Label(v) },
+			LabelFn: func(c *components.RangeResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) string) SharedMethods {
+				return c.LabelFn(fn)
+			},
+			DefaultValue: func(c *components.RangeResolvable[BasicModel], v string) SharedMethods { return c.DefaultValue(v) },
+			DefaultValueFn: func(c *components.RangeResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) string) SharedMethods {
+				return c.DefaultValueFn(fn)
+			},
+			DefaultArrValue: func(c *components.RangeResolvable[BasicModel], v []string) SharedMethods { return c.DefaultArrValue(v) },
+			DefaultArrValueFn: func(c *components.RangeResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) []string) SharedMethods {
+				return c.DefaultArrValueFn(fn)
+			},
+			Disabled: func(c *components.RangeResolvable[BasicModel]) SharedMethods { return c.Disabled() },
+			DisabledFn: func(c *components.RangeResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) bool) SharedMethods {
+				return c.DisabledFn(fn)
+			},
+			ReadOnly: func(c *components.RangeResolvable[BasicModel]) SharedMethods { return c.ReadOnly() },
+			ReadOnlyFn: func(c *components.RangeResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) bool) SharedMethods {
+				return c.ReadOnlyFn(fn)
+			},
+			ColumnSpanFixed: func(c *components.RangeResolvable[BasicModel], v int) SharedMethods { return c.ColumnSpanFixed(v) },
+			ColumnSpanFixedFn: func(c *components.RangeResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) int) SharedMethods {
+				return c.ColumnSpanFixedFn(fn)
+			},
+			ColumnSpan: func(c *components.RangeResolvable[BasicModel], m map[string]int) SharedMethods {
+				return c.ColumnSpan(m)
+			},
+			ColumnSpanFn: func(c *components.RangeResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) map[string]int) SharedMethods {
+				return c.ColumnSpanFn(fn)
+			},
+			ColumnSpanFull: func(c *components.RangeResolvable[BasicModel]) SharedMethods { return c.ColumnSpanFull() },
+			Attributes: func(c *components.RangeResolvable[BasicModel], v templ.Attributes) SharedMethods {
+				return c.Attributes(v)
+			},
+			AttributesFn: func(c *components.RangeResolvable[BasicModel], fn func(ctx *context.FieldContext[BasicModel]) templ.Attributes) SharedMethods {
+				return c.AttributesFn(fn)
+			},
+			MutateStateBeforeFill: func(c *components.RangeResolvable[BasicModel], fn func(state []string, ctx *context.FieldContext[BasicModel]) ([]string, error)) SharedMethods {
+				return c.MutateStateBeforeFill(fn)
+			},
+		},
+	)...)
 
 	// Run Tests
 	for _, tt := range tests {
