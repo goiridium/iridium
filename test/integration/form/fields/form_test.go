@@ -90,64 +90,124 @@ func GenerateSharedSpecs[C any](
 	d := arraydriver.NewArrayDriver[BasicModel]([]BasicModel{{Id: 1, Name: "Apple"}})
 	var specs []FormTestCase
 
-	// Helper to reduce boilerplate
-	add := func(name string, item SharedMethods, checks ...ElementCheck) {
+	// 1. Define Helper Types
+	type FormMod func(f *form.FormDefinition[BasicModel])
+
+	// 2. Define Helpers
+	// addWithForm allows mutating the parent form (essential for Grid/Column tests)
+	addWithForm := func(name string, mod FormMod, item SharedMethods, checks ...ElementCheck) {
+		f := Form("name", d)
+		if mod != nil {
+			mod(f)
+		}
+		f.Schema(item)
+
 		specs = append(specs, FormTestCase{
 			Name:   fmt.Sprintf("%s - Shared %s", componentName, name),
-			Form:   Form("name", d).Schema(item),
+			Form:   f,
 			Checks: checks,
 		})
 	}
 
-	// --- LIVE ---
+	// add is the simple version for standard component tests
+	add := func(name string, item SharedMethods, checks ...ElementCheck) {
+		addWithForm(name, nil, item, checks...)
+	}
+
+	// =========================================================================
+	// INTERACTION (Live, Debounce)
+	// =========================================================================
+
 	if adapters.Live != nil {
 		add("Live", adapters.Live(baseFactory("Name")), ElementCheck{
 			Selector: selector,
 			Attributes: map[string]string{
 				"hx-post":    "/create/form/live",
 				"hx-trigger": "input changed delay:500ms",
+				"hx-swap":    "morph",
 			},
 		})
 	}
+
 	if adapters.LiveFn != nil {
+		// True Case
 		add("LiveFn (True)", adapters.LiveFn(baseFactory("Name"), func(_ *context.FieldContext[BasicModel]) bool { return true }), ElementCheck{
 			Selector:   selector,
 			Attributes: map[string]string{"hx-post": "/create/form/live"},
 		})
+
+		// False Case (Negative assertion)
+		add("LiveFn (False)", adapters.LiveFn(baseFactory("Name"), func(_ *context.FieldContext[BasicModel]) bool { return false }), ElementCheck{
+			Selector:          selector,
+			MissingAttributes: collections.SetOf("hx-post", "hx-trigger", "hx-swap", "hx-ext", "hx-target"),
+		})
 	}
 
-	// --- DEBOUNCE ---
 	if adapters.Debounce != nil && adapters.Live != nil {
+		// Note: We are assuming Debounce attaches validation attributes.
+		// If your component requires .Live() to be chained to see the trigger, verify that here.
+		// For this test, we assume the component factory handles the stacking or Debounce works independently.
 		c := baseFactory("Name")
-		// We usually need Live() active to see Debounce effects in HTMX attributes
-		item := adapters.Debounce(c, 750)
-		// Note: We might need to chain adapters.Live(c) here if the API requires it,
-		// but since we return SharedMethods (interface), chaining is hard inside the generic.
-		// Assuming Debounce sets the delay property regardless of Live status, or user chains it in adapter.
-		add("Debounce", item, ElementCheck{
+		adapters.Live(c) // Chain Live if needed for the trigger to appear
+		add("Debounce", adapters.Debounce(c, 750), ElementCheck{
 			Selector: selector,
-			// Depending on implementation, this might only show if Live is also enabled.
-			// If your API requires .Live() to be called to see hx-trigger, verify that in the adapter or here.
+			Attributes: map[string]string{
+				"hx-trigger": "input changed delay:750ms",
+			},
 		})
 	}
 
-	// --- ATTRIBUTES ---
-	if adapters.Attributes != nil {
-		add("Attributes", adapters.Attributes(baseFactory("Name"), templ.Attributes{"data-test": "active"}), ElementCheck{
-			Selector:   selector,
-			Attributes: map[string]string{"data-test": "active"},
+	if adapters.DebounceFn != nil && adapters.Live != nil {
+		c := baseFactory("Name")
+		adapters.Live(c)
+		add("DebounceFn", adapters.DebounceFn(c, func(_ *context.FieldContext[BasicModel]) uint { return 234 }), ElementCheck{
+			Selector: selector,
+			Attributes: map[string]string{
+				"hx-trigger": "input changed delay:234ms",
+			},
 		})
 	}
+
+	// =========================================================================
+	// ATTRIBUTES & LABELS
+	// =========================================================================
+
+	if adapters.Attributes != nil {
+		add("Attributes", adapters.Attributes(baseFactory("Name"), templ.Attributes{"data-test": "active", "@click": "console.log"}), ElementCheck{
+			Selector:   selector,
+			Attributes: map[string]string{"data-test": "active", "@click": "console.log"},
+		})
+	}
+
 	if adapters.AttributesFn != nil {
 		add("AttributesFn", adapters.AttributesFn(baseFactory("Name"), func(_ *context.FieldContext[BasicModel]) templ.Attributes {
-			return templ.Attributes{"data-fn": "worked"}
+			return templ.Attributes{"hx-post": "random-url"}
 		}), ElementCheck{
 			Selector:   selector,
-			Attributes: map[string]string{"data-fn": "worked"},
+			Attributes: map[string]string{"hx-post": "random-url"},
 		})
 	}
 
-	// --- REQUIRED ---
+	if adapters.Label != nil {
+		add("Label", adapters.Label(baseFactory("Name"), "Static Label"), ElementCheck{
+			Selector: fmt.Sprintf("label[for='Name']"),
+			Text:     "Static Label",
+		})
+	}
+
+	if adapters.LabelFn != nil {
+		add("LabelFn", adapters.LabelFn(baseFactory("Name"), func(_ *context.FieldContext[BasicModel]) string {
+			return "Dynamic Label"
+		}), ElementCheck{
+			Selector: fmt.Sprintf("label[for='Name']"),
+			Text:     "Dynamic Label",
+		})
+	}
+
+	// =========================================================================
+	// STATE (Required, Disabled, ReadOnly)
+	// =========================================================================
+
 	if adapters.Required != nil {
 		add("Required", adapters.Required(baseFactory("Name")), ElementCheck{
 			Selector:   selector,
@@ -155,19 +215,24 @@ func GenerateSharedSpecs[C any](
 		})
 	}
 
-	// --- STATE: DISABLED / READONLY ---
 	if adapters.Disabled != nil {
 		add("Disabled", adapters.Disabled(baseFactory("Name")), ElementCheck{
 			Selector:   selector,
 			Attributes: map[string]string{"disabled": ""},
 		})
 	}
+
 	if adapters.DisabledFn != nil {
+		add("DisabledFn (True)", adapters.DisabledFn(baseFactory("Name"), func(_ *context.FieldContext[BasicModel]) bool { return true }), ElementCheck{
+			Selector:   selector,
+			Attributes: map[string]string{"disabled": ""},
+		})
 		add("DisabledFn (False)", adapters.DisabledFn(baseFactory("Name"), func(_ *context.FieldContext[BasicModel]) bool { return false }), ElementCheck{
 			Selector:          selector,
 			MissingAttributes: collections.SetOf("disabled"),
 		})
 	}
+
 	if adapters.ReadOnly != nil {
 		add("ReadOnly", adapters.ReadOnly(baseFactory("Name")), ElementCheck{
 			Selector:   selector,
@@ -175,52 +240,173 @@ func GenerateSharedSpecs[C any](
 		})
 	}
 
-	// --- LABELS / INLINE ---
-	if adapters.Label != nil {
-		add("Label", adapters.Label(baseFactory("Name"), "My Label"), ElementCheck{
-			Selector: fmt.Sprintf("label[for='Name']"),
-			Text:     "My Label",
-		})
-	}
-	
-	// --- DEFAULTS ---
-	if adapters.DefaultValue != nil {
-		add("DefaultValue", adapters.DefaultValue(baseFactory("Name"), "DefVal"), ElementCheck{
+	if adapters.ReadOnlyFn != nil {
+		add("ReadOnlyFn (True)", adapters.ReadOnlyFn(baseFactory("Name"), func(_ *context.FieldContext[BasicModel]) bool { return true }), ElementCheck{
 			Selector:   selector,
-			Attributes: map[string]string{":value": "'DefVal'"}, // Alpine syntax
+			Attributes: map[string]string{"readonly": ""},
+		})
+		add("ReadOnlyFn (False)", adapters.ReadOnlyFn(baseFactory("Name"), func(_ *context.FieldContext[BasicModel]) bool { return false }), ElementCheck{
+			Selector:          selector,
+			MissingAttributes: collections.SetOf("readonly"),
 		})
 	}
+
+	// =========================================================================
+	// DEFAULTS
+	// =========================================================================
+
+	if adapters.DefaultValue != nil {
+		add("DefaultValue", adapters.DefaultValue(baseFactory("Name"), "Apple"), ElementCheck{
+			Selector:   selector,
+			Attributes: map[string]string{":value": "'Apple'"},
+		})
+	}
+
+	if adapters.DefaultValueFn != nil {
+		add("DefaultValueFn", adapters.DefaultValueFn(baseFactory("Name"), func(_ *context.FieldContext[BasicModel]) string { return "Apple" }), ElementCheck{
+			Selector:   selector,
+			Attributes: map[string]string{":value": "'Apple'"},
+		})
+	}
+
 	if adapters.DefaultArrValue != nil {
-		add("DefaultArrValue", adapters.DefaultArrValue(baseFactory("Name"), []string{"A", "B"}), ElementCheck{
-			Selector: selector,
-			// Check how array values are rendered (e.g. for selects/tags)
+		add("DefaultArrValue", adapters.DefaultArrValue(baseFactory("Name"), []string{"Apple"}), ElementCheck{
+			Selector:   selector,
+			Attributes: map[string]string{":value": "'Apple'"}, // Verify how your array serialization looks in HTML
 		})
 	}
 
-	// --- GRID SPANS ---
+	if adapters.DefaultArrValueFn != nil {
+		add("DefaultArrValueFn", adapters.DefaultArrValueFn(baseFactory("Name"), func(_ *context.FieldContext[BasicModel]) []string { return []string{"Apple"} }), ElementCheck{
+			Selector:   selector,
+			Attributes: map[string]string{":value": "'Apple'"},
+		})
+	}
+
+	// =========================================================================
+	// GRID & COLUMNS (Complex Form Mutation Tests)
+	// =========================================================================
+
+	// 1. Fixed Columns
 	if adapters.ColumnSpanFixed != nil {
-		add("ColumnSpanFixed", adapters.ColumnSpanFixed(baseFactory("Name"), 3), ElementCheck{
-			Selector: selector,
-			Classes:  []string{"col-span-3"},
-			Closest:  "[data-grid-item]",
-		})
-	}
-	if adapters.ColumnSpanFull != nil {
-		add("ColumnSpanFull", adapters.ColumnSpanFull(baseFactory("Name")), ElementCheck{
-			// Assuming full width is handled by parent grid context or a specific class
-			Selector: selector,
-			Closest:  "[data-grid-item]",
-			// You might need to check if it sets col-span-12 or similar
-		})
+		// Basic Fixed
+		addWithForm("ColumnSpanFixed",
+			func(f *form.FormDefinition[BasicModel]) { f.FixedColumns(2) },
+			adapters.ColumnSpanFixed(baseFactory("Name"), 2),
+			ElementCheck{
+				Selector: selector,
+				Classes:  []string{"col-span-2"},
+				Closest:  "[data-grid-item]",
+			},
+		)
+
+		// Upper Bound Check (Requested > Form Limit)
+		addWithForm("ColumnSpanFixed - Upper Bounded",
+			func(f *form.FormDefinition[BasicModel]) { f.FixedColumns(2) },
+			adapters.ColumnSpanFixed(baseFactory("Name"), 3),
+			ElementCheck{
+				Selector: selector,
+				Classes:  []string{"col-span-2"}, // Should clamp to 2
+				Closest:  "[data-grid-item]",
+			},
+		)
+
+		// Lower Bound Check (Negative)
+		addWithForm("ColumnSpanFixed - Lower Bounded",
+			func(f *form.FormDefinition[BasicModel]) { f.FixedColumns(2) },
+			adapters.ColumnSpanFixed(baseFactory("Name"), -1),
+			ElementCheck{
+				Selector: selector,
+				Classes:  []string{"col-span-1"}, // Should clamp to 1
+				Closest:  "[data-grid-item]",
+			},
+		)
 	}
 
-	// --- MUTATE STATE ---
+	if adapters.ColumnSpanFixedFn != nil {
+		addWithForm("ColumnSpanFixedFn",
+			func(f *form.FormDefinition[BasicModel]) { f.FixedColumns(2) },
+			adapters.ColumnSpanFixedFn(baseFactory("Name"), func(_ *context.FieldContext[BasicModel]) int { return 2 }),
+			ElementCheck{
+				Selector: selector,
+				Classes:  []string{"col-span-2"},
+				Closest:  "[data-grid-item]",
+			},
+		)
+	}
+
+	// 2. Dynamic Columns
+	if adapters.ColumnSpan != nil {
+		// Standard Dynamic
+		addWithForm("ColumnSpan",
+			func(f *form.FormDefinition[BasicModel]) { f.FixedColumns(10) },
+			adapters.ColumnSpan(baseFactory("Name"), map[string]int{"xs": 2, "md": 5, "lg": 8}),
+			ElementCheck{
+				Selector: selector,
+				Classes:  []string{"col-span-2", "md:col-span-5", "lg:col-span-8"},
+				Closest:  "[data-grid-item]",
+			},
+		)
+	}
+
+	if adapters.ColumnSpanFn != nil {
+		// Bounded by Form Columns (Complex)
+		addWithForm("ColumnSpanFn - Bounded by Form Config",
+			func(f *form.FormDefinition[BasicModel]) {
+				f.Columns(map[string]int{"xs": 1, "md": 6, "lg": 7}) // Form limits
+			},
+			adapters.ColumnSpanFn(baseFactory("Name"), func(_ *context.FieldContext[BasicModel]) map[string]int {
+				return map[string]int{"xs": 2, "md": 5, "lg": 8} // Requesting 2, 5, 8
+			}),
+			ElementCheck{
+				Selector: selector,
+				// Expecting: xs:1 (clamped from 2), md:5 (ok), lg:7 (clamped from 8)
+				Classes: []string{"col-span-1", "md:col-span-5", "lg:col-span-7"},
+				Closest: "[data-grid-item]",
+			},
+		)
+	}
+
+	// 3. Full Span
+	if adapters.ColumnSpanFull != nil {
+		// With Dynamic Columns
+		addWithForm("ColumnSpanFull - Dynamic",
+			func(f *form.FormDefinition[BasicModel]) {
+				f.Columns(map[string]int{"xs": 1, "md": 6, "lg": 7})
+			},
+			adapters.ColumnSpanFull(baseFactory("Name")),
+			ElementCheck{
+				Selector: selector,
+				Classes:  []string{"col-span-1", "md:col-span-6", "lg:col-span-7"},
+				Closest:  "[data-grid-item]",
+			},
+		)
+
+		// With Fixed Columns
+		addWithForm("ColumnSpanFull - Fixed",
+			func(f *form.FormDefinition[BasicModel]) { f.FixedColumns(2) },
+			adapters.ColumnSpanFull(baseFactory("Name")),
+			ElementCheck{
+				Selector: selector,
+				Classes:  []string{"col-span-2"},
+				Closest:  "[data-grid-item]",
+			},
+		)
+	}
+
+	// =========================================================================
+	// LIFECYCLE MUTATIONS
+	// =========================================================================
+
 	if adapters.MutateStateBeforeFill != nil {
-		add("MutateStateBeforeFill", adapters.MutateStateBeforeFill(baseFactory("Name"), func(s []string, _ *context.FieldContext[BasicModel]) ([]string, error) {
-			return []string{"Mutated"}, nil
+		add("MutateStateBeforeFill", adapters.MutateStateBeforeFill(baseFactory("Name"), func(state []string, _ *context.FieldContext[BasicModel]) ([]string, error) {
+			if len(state) == 0 {
+				return []string{"Apple"}, nil
+			}
+			return []string{state[0] + "Apple"}, nil
 		}), ElementCheck{
 			Selector:   selector,
-			Attributes: map[string]string{":value": "'Mutated'"},
+			Attributes: map[string]string{":value": "'Apple'"},
 		})
 	}
 
