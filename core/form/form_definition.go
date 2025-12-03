@@ -53,7 +53,7 @@ func (fd *FormDefinition[T]) Columns(columns map[string]int) *FormDefinition[T] 
 	return fd
 }
 
-func (fd *FormDefinition[T]) FixedColumn(column int) *FormDefinition[T] {
+func (fd *FormDefinition[T]) FixedColumns(column int) *FormDefinition[T] {
 	fd.GridColumnsMap = util.ColumnSpanFixed(column)
 	return fd
 }

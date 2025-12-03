@@ -254,7 +254,7 @@ func userResourceForm() *UserForm {
 	)
 
 	return Form("users", gormdriver.Get[models.User]()).
-		FixedColumn(4).
+		FixedColumns(4).
 		Driver(gormdriver.Get[models.User]()).
 		Schema(
 			FormFileUpload("hello").Multiple().ColumnSpanFixed(2),

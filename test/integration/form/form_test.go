@@ -22,7 +22,8 @@ type ElementCheck struct {
 	Attributes        map[string]string // Exact match for attributes (e.g., hx-post)
 	MissingAttributes collections.Set[string]
 	Classes           []string // specific Tailwind classes that must exist (order agnostic)
-	Text              string   // Optional inner text check
+	Closest           string
+	Text              string // Optional inner text check
 }
 
 func TestFormConfiguration(t *testing.T) {
@@ -430,16 +431,171 @@ func TestFormConfiguration(t *testing.T) {
 		// Column Span Fixed
 		{
 			name: "ColumnSpanFixed",
-			form: Form("name", d).Schema(
+			form: Form("name", d).FixedColumns(2).Schema(
 				FormInput("Name").ColumnSpanFixed(2),
 			),
 			checks: []ElementCheck{
 				{
 					Selector: "input[name='Name']",
+					Classes:  []string{"col-span-2"},
+					Closest:  "[data-grid-item]",
+				},
+			},
+		},
+		{
+			name: "ColumnSpanFixedFn",
+			form: Form("name", d).FixedColumns(2).Schema(
+				FormInput("Name").ColumnSpanFixedFn(func(ctx *context.FieldContext[BasicModel]) int {
+					return 2
+				}),
+			),
+			checks: []ElementCheck{
+				{
+					Selector: "input[name='Name']",
+					Classes:  []string{"col-span-2"},
+					Closest:  "[data-grid-item]",
+				},
+			},
+		},
+		{
+			name: "ColumnSpanFixed Is Upper Bounded by Form Columns",
+			form: Form("name", d).FixedColumns(2).Schema(
+				FormInput("Name").ColumnSpanFixed(3),
+			),
+			checks: []ElementCheck{
+				{
+					Selector: "input[name='Name']",
+					Classes:  []string{"col-span-2"},
+					Closest:  "[data-grid-item]",
+				},
+			},
+		},
+		{
+			name: "ColumnSpanFixed Is Lower Bounded by Form Columns",
+			form: Form("name", d).FixedColumns(2).Schema(
+				FormInput("Name").ColumnSpanFixed(-1),
+			),
+			checks: []ElementCheck{
+				{
+					Selector: "input[name='Name']",
+					Classes:  []string{"col-span-1"},
+					Closest:  "[data-grid-item]",
+				},
+			},
+		},
+
+		// Column Span Dynamic
+		{
+			name: "ColumnSpan",
+			form: Form("name", d).FixedColumns(10).Schema(
+				FormInput("Name").ColumnSpan(map[string]int{
+					"xs": 2,
+					"md": 5,
+					"lg": 8,
+				}),
+			),
+			checks: []ElementCheck{
+				{
+					Selector: "input[name='Name']",
+					Classes:  []string{"col-span-2", "md:col-span-5", "lg:col-span-8"},
+					Closest:  "[data-grid-item]",
+				},
+			},
+		},
+		{
+			name: "ColumnSpanFn",
+			form: Form("name", d).FixedColumns(10).Schema(
+				FormInput("Name").ColumnSpanFn(func(ctx *context.FieldContext[BasicModel]) map[string]int {
+					return map[string]int{
+						"xs": 2,
+						"md": 5,
+						"lg": 8,
+					}
+				}),
+			),
+			checks: []ElementCheck{
+				{
+					Selector: "input[name='Name']",
+					Classes:  []string{"col-span-2", "md:col-span-5", "lg:col-span-8"},
+					Closest:  "[data-grid-item]",
+				},
+			},
+		},
+		{
+			name: "ColumnSpan Bounded by form columns",
+			form: Form("name", d).Columns(map[string]int{
+				"xs": 1,
+				"md": 6,
+				"lg": 7,
+			}).Schema(
+				FormInput("Name").ColumnSpanFn(func(ctx *context.FieldContext[BasicModel]) map[string]int {
+					return map[string]int{
+						"xs": 2,
+						"md": 5,
+						"lg": 8,
+					}
+				}),
+			),
+			checks: []ElementCheck{
+				{
+					Selector: "input[name='Name']",
+					Classes:  []string{"col-span-1", "md:col-span-5", "lg:col-span-7"},
+					Closest:  "[data-grid-item]",
+				},
+			},
+		},
+
+		// Column Span Full
+		{
+			name: "ColumnSpanFull with dynamic columns",
+			form: Form("name", d).Columns(map[string]int{
+				"xs": 1,
+				"md": 6,
+				"lg": 7,
+			}).Schema(
+				FormInput("Name").ColumnSpanFull(),
+			),
+			checks: []ElementCheck{
+				{
+					Selector: "input[name='Name']",
+					Classes:  []string{"col-span-1", "md:col-span-6", "lg:col-span-7"},
+					Closest:  "[data-grid-item]",
+				},
+			},
+		},
+		{
+			name: "ColumnSpanFull with fixed columns",
+			form: Form("name", d).FixedColumns(2).Schema(
+				FormInput("Name").ColumnSpanFull(),
+			),
+			checks: []ElementCheck{
+				{
+					Selector: "input[name='Name']",
+					Classes:  []string{"col-span-2"},
+					Closest:  "[data-grid-item]",
+				},
+			},
+		},
+
+		// Mutate State Before Fill
+		{
+			name: "Mutate State Before Fill",
+			form: Form("name", d).Schema(
+				FormInput("Name").MutateStateBeforeFill(func(state []string, ctx *context.FieldContext[BasicModel]) ([]string, error) {
+					if len(state) == 0 {
+						return []string{"Apple"}, nil
+					}
+					return []string{state[0] + "Apple"}, nil
+				}),
+			),
+			checks: []ElementCheck{
+				{
+					Selector: "input[name='Name']",
 					Attributes: map[string]string{
-						"id":       "Name",
+						"id":     "Name",
+						"type":   "text",
+						":value": "'Apple'",
 					},
-					Selector:
 				},
 			},
 		},
@@ -479,6 +635,15 @@ func verifyHTML(t *testing.T, htmlBody string, checks []ElementCheck) {
 		if selection.Length() == 0 {
 			t.Errorf("FAIL: Selector %q not found in HTML", check.Selector)
 			continue
+		}
+
+		if check.Closest != "" {
+			parent := selection.Closest(check.Closest)
+			if parent.Length() == 0 {
+				t.Errorf("[%s] Could not find ancestor matching %q", check.Selector, check.Closest)
+				continue
+			}
+			selection = parent
 		}
 
 		// 2. Check Attributes (Exact Match)
