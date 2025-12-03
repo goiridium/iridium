@@ -17,9 +17,13 @@ func RegisterDateTime[T core.Model]() {
 				ModeConst:             i.ModeConst.Get(ctx),
 				CustomConfigMap:       i.CustomConfigMap.Get(ctx),
 			}
-			dateTimeConcrete.AttributesMap = attributes.GenerateLiveToggleFieldAttributes(
-				i.BaseFormFieldResolvable, ctx,
+			var err error
+			dateTimeConcrete.AttributesMap, err = attributes.GenerateLiveToggleFieldAttributes(
+				dateTimeConcrete.BaseFormFieldConcrete, ctx,
 			)
+			if err != nil {
+				return nil, err
+			}
 			return dateTimeConcrete, nil
 		},
 	)
