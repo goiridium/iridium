@@ -93,6 +93,7 @@ templ inputField(i *Input) {
                 "input" }
 			disabled?={ i.DisabledBool }
 			readonly?={ i.ReadOnlyBool }
+			required?={ i.RequiredBool }
 			{ i.AttributesMap... }
 		/>
 		// Suffix icon

@@ -9,6 +9,8 @@ import (
 	"github.com/PuerkitoBio/goquery"
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap/batch"
+	"github.com/iridiumgo/iridium/core/collections"
+	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver/arraydriver"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/iridium"
@@ -16,10 +18,11 @@ import (
 
 // ElementCheck defines expectations for the rendered HTML
 type ElementCheck struct {
-	Selector   string
-	Attributes map[string]string // Exact match for attributes (e.g., hx-post)
-	Classes    []string          // specific Tailwind classes that must exist (order agnostic)
-	Text       string            // Optional inner text check
+	Selector          string
+	Attributes        map[string]string // Exact match for attributes (e.g., hx-post)
+	MissingAttributes collections.Set[string]
+	Classes           []string // specific Tailwind classes that must exist (order agnostic)
+	Text              string   // Optional inner text check
 }
 
 func TestFormConfiguration(t *testing.T) {
@@ -52,8 +55,10 @@ func TestFormConfiguration(t *testing.T) {
 				},
 			},
 		},
+
+		// Live
 		{
-			name: "Live HTMX Input",
+			name: "Live",
 			form: Form("name", d).Schema(
 				FormInput("Name").Live(),
 			),
@@ -62,7 +67,6 @@ func TestFormConfiguration(t *testing.T) {
 					Selector: "input[name='Name']",
 					Attributes: map[string]string{
 						"id":         "Name",
-						"name":       "Name",
 						"type":       "text",
 						"hx-post":    "/create/form/live",
 						"hx-trigger": "input changed delay:500ms",
@@ -73,6 +77,48 @@ func TestFormConfiguration(t *testing.T) {
 				},
 			},
 		},
+		{
+			name: "LiveFn True",
+			form: Form("name", d).Schema(
+				FormInput("Name").LiveFn(func(ctx *context.FieldContext[BasicModel]) bool {
+					return true
+				}),
+			),
+			checks: []ElementCheck{
+				{
+					Selector: "input[name='Name']",
+					Attributes: map[string]string{
+						"id":         "Name",
+						"type":       "text",
+						"hx-post":    "/create/form/live",
+						"hx-trigger": "input changed delay:500ms",
+						"hx-swap":    "morph",
+						"hx-ext":     "alpine-morph",
+						"hx-target":  "form",
+					},
+				},
+			},
+		},
+		{
+			name: "LiveFn False",
+			form: Form("name", d).Schema(
+				FormInput("Name").LiveFn(func(ctx *context.FieldContext[BasicModel]) bool {
+					return false
+				}),
+			),
+			checks: []ElementCheck{
+				{
+					Selector: "input[name='Name']",
+					Attributes: map[string]string{
+						"id":   "Name",
+						"type": "text",
+					},
+					MissingAttributes: collections.SetOf[string]("hx-post", "hx-trigger", "hx-swap", "hx-ext", "hx-target"),
+				},
+			},
+		},
+
+		// Attributes
 		{
 			name: "Adding attributes to the input",
 			form: Form("name", d).Schema(
@@ -86,7 +132,6 @@ func TestFormConfiguration(t *testing.T) {
 					Selector: "input[name='Name']",
 					Attributes: map[string]string{
 						"id":     "Name",
-						"name":   "Name",
 						"type":   "text",
 						"hello":  "world",
 						"@click": "console.log('clicked')",
@@ -106,9 +151,295 @@ func TestFormConfiguration(t *testing.T) {
 					Selector: "input[name='Name']",
 					Attributes: map[string]string{
 						"id":      "Name",
-						"name":    "Name",
 						"hx-post": "random-url",
 					},
+				},
+			},
+		},
+		{
+			name: "AttributeFn",
+			form: Form("name", d).Schema(
+				FormInput("Name").AttributesFn(func(ctx *context.FieldContext[BasicModel]) templ.Attributes {
+					return templ.Attributes{"hx-post": "random-url"}
+				}),
+			),
+			checks: []ElementCheck{
+				{
+					Selector: "input[name='Name']",
+					Attributes: map[string]string{
+						"id":      "Name",
+						"hx-post": "random-url",
+					},
+				},
+			},
+		},
+
+		// Debounce
+		{
+			name: "Debounce",
+			form: Form("name", d).Schema(
+				FormInput("Name").Debounce(750).Live(),
+			),
+			checks: []ElementCheck{
+				{
+					Selector: "input[name='Name']",
+					Attributes: map[string]string{
+						"id":         "Name",
+						"hx-trigger": "input changed delay:750ms",
+					},
+				},
+			},
+		},
+		{
+			name: "DebounceFn",
+			form: Form("name", d).Schema(
+				FormInput("Name").DebounceFn(func(ctx *context.FieldContext[BasicModel]) uint {
+					return 234
+				}).Live(),
+			),
+			checks: []ElementCheck{
+				{
+					Selector: "input[name='Name']",
+					Attributes: map[string]string{
+						"id":         "Name",
+						"hx-trigger": "input changed delay:234ms",
+					},
+				},
+			},
+		},
+
+		// Required
+		{
+			name: "Required",
+			form: Form("name", d).Schema(
+				FormInput("Name").Required(),
+			),
+			checks: []ElementCheck{
+				{
+					Selector: "input[name='Name']",
+					Attributes: map[string]string{
+						"id":       "Name",
+						"required": "",
+					},
+				},
+			},
+		},
+
+		// Label
+		{
+			name: "Label",
+			form: Form("name", d).Schema(
+				FormInput("Name").Label("Name"),
+			),
+			checks: []ElementCheck{
+				{
+					Selector: "label[for='Name']",
+					Text:     "Name",
+				},
+			},
+		},
+		{
+			name: "LabelFn",
+			form: Form("name", d).Schema(
+				FormInput("Name").LabelFn(func(ctx *context.FieldContext[BasicModel]) string {
+					return "What is good!"
+				}),
+			),
+			checks: []ElementCheck{
+				{
+					Selector: "label[for='Name']",
+					Text:     "What is good!",
+				},
+			},
+		},
+
+		// Default Value
+		{
+			name: "DefaultValue",
+			form: Form("name", d).Schema(
+				FormInput("Name").DefaultValue("Apple"),
+			),
+			checks: []ElementCheck{
+				{
+					Selector: "input[name='Name']",
+					Attributes: map[string]string{
+						"id":     "Name",
+						"type":   "text",
+						":value": "'Apple'",
+					},
+				},
+			},
+		},
+		{
+			name: "DefaultValueFn",
+			form: Form("name", d).Schema(
+				FormInput("Name").DefaultValueFn(func(ctx *context.FieldContext[BasicModel]) string {
+					return "Apple"
+				}),
+			),
+			checks: []ElementCheck{
+				{
+					Selector: "input[name='Name']",
+					Attributes: map[string]string{
+						"id":     "Name",
+						"type":   "text",
+						":value": "'Apple'",
+					},
+				},
+			},
+		},
+
+		// Default Value Arr
+		{
+			name: "DefaultArrValue",
+			form: Form("name", d).Schema(
+				FormInput("Name").DefaultArrValue([]string{"Apple"}),
+			),
+			checks: []ElementCheck{
+				{
+					Selector: "input[name='Name']",
+					Attributes: map[string]string{
+						"id":     "Name",
+						"type":   "text",
+						":value": "'Apple'",
+					},
+				},
+			},
+		},
+		{
+			name: "DefaultArrValueFn",
+			form: Form("name", d).Schema(
+				FormInput("Name").DefaultArrValueFn(func(ctx *context.FieldContext[BasicModel]) []string {
+					return []string{"Apple"}
+				}),
+			),
+			checks: []ElementCheck{
+				{
+					Selector: "input[name='Name']",
+					Attributes: map[string]string{
+						"id":     "Name",
+						"type":   "text",
+						":value": "'Apple'",
+					},
+				},
+			},
+		},
+
+		// Disabled
+		{
+			name: "Disabled",
+			form: Form("name", d).Schema(
+				FormInput("Name").Disabled(),
+			),
+			checks: []ElementCheck{
+				{
+					Selector: "input[name='Name']",
+					Attributes: map[string]string{
+						"id":       "Name",
+						"disabled": "",
+					},
+				},
+			},
+		},
+		{
+			name: "DisabledFn True",
+			form: Form("name", d).Schema(
+				FormInput("Name").DisabledFn(func(ctx *context.FieldContext[BasicModel]) bool {
+					return true
+				}),
+			),
+			checks: []ElementCheck{
+				{
+					Selector: "input[name='Name']",
+					Attributes: map[string]string{
+						"id":       "Name",
+						"disabled": "",
+					},
+				},
+			},
+		},
+		{
+			name: "DisabledFn False",
+			form: Form("name", d).Schema(
+				FormInput("Name").DisabledFn(func(ctx *context.FieldContext[BasicModel]) bool {
+					return false
+				}),
+			),
+			checks: []ElementCheck{
+				{
+					Selector: "input[name='Name']",
+					Attributes: map[string]string{
+						"id": "Name",
+					},
+					MissingAttributes: collections.SetOf[string]("disabled"),
+				},
+			},
+		},
+
+		// Readonly
+		{
+			name: "Readonly",
+			form: Form("name", d).Schema(
+				FormInput("Name").ReadOnly(),
+			),
+			checks: []ElementCheck{
+				{
+					Selector: "input[name='Name']",
+					Attributes: map[string]string{
+						"id":       "Name",
+						"readonly": "",
+					},
+				},
+			},
+		},
+		{
+			name: "ReadonlyFn True",
+			form: Form("name", d).Schema(
+				FormInput("Name").ReadOnlyFn(func(ctx *context.FieldContext[BasicModel]) bool {
+					return true
+				}),
+			),
+			checks: []ElementCheck{
+				{
+					Selector: "input[name='Name']",
+					Attributes: map[string]string{
+						"id":       "Name",
+						"readonly": "",
+					},
+				},
+			},
+		},
+		{
+			name: "ReadonlyFn False",
+			form: Form("name", d).Schema(
+				FormInput("Name").ReadOnlyFn(func(ctx *context.FieldContext[BasicModel]) bool {
+					return false
+				}),
+			),
+			checks: []ElementCheck{
+				{
+					Selector: "input[name='Name']",
+					Attributes: map[string]string{
+						"id": "Name",
+					},
+					MissingAttributes: collections.SetOf[string]("readonly"),
+				},
+			},
+		},
+
+		// Column Span Fixed
+		{
+			name: "ColumnSpanFixed",
+			form: Form("name", d).Schema(
+				FormInput("Name").ColumnSpanFixed(2),
+			),
+			checks: []ElementCheck{
+				{
+					Selector: "input[name='Name']",
+					Attributes: map[string]string{
+						"id":       "Name",
+					},
+					Selector:
 				},
 			},
 		},
@@ -152,12 +483,21 @@ func verifyHTML(t *testing.T, htmlBody string, checks []ElementCheck) {
 
 		// 2. Check Attributes (Exact Match)
 		for key, expectedVal := range check.Attributes {
+			// Check attributes are present
 			actualVal, exists := selection.Attr(key)
 			if !exists {
 				t.Errorf("[%s] Missing attribute: %s", check.Selector, key)
 			} else if actualVal != expectedVal {
 				t.Errorf("[%s] Attribute %s mismatch.\nExpected: %q\nGot:      %q",
 					check.Selector, key, expectedVal, actualVal)
+			}
+		}
+
+		// Check certain attributes aren't present
+		for _, missingAttr := range check.MissingAttributes.ToSlice() {
+			_, exists := selection.Attr(missingAttr)
+			if exists {
+				t.Errorf("[%s] Unexpected attribute: %s", check.Selector, missingAttr)
 			}
 		}
 

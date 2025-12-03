@@ -288,6 +288,20 @@ func (r *FileUploadResolvable[T]) DefaultValue(value string) *FileUploadResolvab
 
 // DefaultValueFn is a callback wrapper for DefaultValue
 func (r *FileUploadResolvable[T]) DefaultValueFn(value func(ctx *context.FieldContext[T]) string) *FileUploadResolvable[T] {
+	util.SetFieldValue(&r.DefaultValueArr, func(ctx *context.FieldContext[T]) []string {
+		return []string{value(ctx)}
+	})
+	return r
+}
+
+// DefaultArrValue allows you to set a default value for your field. This is for multi-value fields like checkboxes and selects.
+func (r *FileUploadResolvable[T]) DefaultArrValue(value []string) *FileUploadResolvable[T] {
+	util.SetFieldValue(&r.DefaultValueArr, value)
+	return r
+}
+
+// DefaultArrValueFn is a callback wrapper for DefaultArrValue
+func (r *FileUploadResolvable[T]) DefaultArrValueFn(value func(ctx *context.FieldContext[T]) []string) *FileUploadResolvable[T] {
 	util.SetFieldValue(&r.DefaultValueArr, value)
 	return r
 }

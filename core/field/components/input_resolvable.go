@@ -238,6 +238,20 @@ func (r *InputResolvable[T]) DefaultValue(value string) *InputResolvable[T] {
 
 // DefaultValueFn is a callback wrapper for DefaultValue
 func (r *InputResolvable[T]) DefaultValueFn(value func(ctx *context.FieldContext[T]) string) *InputResolvable[T] {
+	util.SetFieldValue(&r.DefaultValueArr, func(ctx *context.FieldContext[T]) []string {
+		return []string{value(ctx)}
+	})
+	return r
+}
+
+// DefaultArrValue allows you to set a default value for your field. This is for multi-value fields like checkboxes and selects.
+func (r *InputResolvable[T]) DefaultArrValue(value []string) *InputResolvable[T] {
+	util.SetFieldValue(&r.DefaultValueArr, value)
+	return r
+}
+
+// DefaultArrValueFn is a callback wrapper for DefaultArrValue
+func (r *InputResolvable[T]) DefaultArrValueFn(value func(ctx *context.FieldContext[T]) []string) *InputResolvable[T] {
 	util.SetFieldValue(&r.DefaultValueArr, value)
 	return r
 }

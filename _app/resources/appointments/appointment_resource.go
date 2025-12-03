@@ -219,24 +219,26 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 			//	ModeDecimal().
 			//	Live().
 			FormInput("Title").
+				Required().
+				DefaultValue("Whatever").
 				Attributes(templ.Attributes{
 					"Hello": "World",
 				}).
-				Live().
-				MutateStateBeforeValidate(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
-					if len(state) == 0 {
-						return state, nil
-					}
-					logger.Warn("In mutate state before validate! VALUE %v", state)
-					return []string{state[0] + "-validate"}, nil
-				}).
-				MutateStateBeforeFill(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
-					if len(state) == 0 {
-						return state, nil
-					}
-					logger.Warn("In mutate state before fill! VALUE %v", state)
-					return []string{state[0] + "-fill"}, nil
-				}),
+				Live(),
+			//MutateStateBeforeValidate(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
+			//	if len(state) == 0 {
+			//		return state, nil
+			//	}
+			//	logger.Warn("In mutate state before validate! VALUE %v", state)
+			//	return []string{state[0] + "-validate"}, nil
+			//}).
+			//MutateStateBeforeFill(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
+			//	if len(state) == 0 {
+			//		return state, nil
+			//	}
+			//	logger.Warn("In mutate state before fill! VALUE %v", state)
+			//	return []string{state[0] + "-fill"}, nil
+			//}),
 			FormInput("User.Name").
 				Live().
 				AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
