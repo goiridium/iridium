@@ -37,6 +37,7 @@ templ (cf *Form) Component() {
       for _, component := range cf.FieldsArr {
         <div
           class={ util.BuildColumnSpanAttrs(component.GetColumnSpan()) }
+          data-grid-item
         >
           @component.Component()
         </div>
