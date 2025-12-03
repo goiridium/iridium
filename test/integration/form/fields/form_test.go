@@ -93,7 +93,7 @@ func GenerateSharedSpecs[C any](
 	// 1. Define Helper Types
 	type FormMod func(f *form.FormDefinition[BasicModel])
 
-	// 2. Define Helpers
+	// 2. Define Helper
 	// addWithForm allows mutating the parent form (essential for Grid/Column tests)
 	addWithForm := func(name string, mod FormMod, item SharedMethods, checks ...ElementCheck) {
 		f := Form("name", d)
