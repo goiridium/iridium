@@ -8,7 +8,7 @@ import (
 	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/driver/gormdriver"
 	"github.com/iridiumgo/iridium/core/iridium"
-	"github.com/iridiumgo/iridium/test/integration/app/config/city"
+	"github.com/iridiumgo/iridium/test/integration/basic_app/config/city"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 )

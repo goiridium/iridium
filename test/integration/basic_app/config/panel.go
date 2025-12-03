@@ -5,8 +5,8 @@ import (
 
 	"github.com/iridiumgo/iridium/core/panel"
 	"github.com/iridiumgo/iridium/network/middleware"
-	"github.com/iridiumgo/iridium/test/integration/app/config/city"
-	"github.com/iridiumgo/iridium/test/integration/app/config/company"
+	"github.com/iridiumgo/iridium/test/integration/basic_app/config/city"
+	"github.com/iridiumgo/iridium/test/integration/basic_app/config/company"
 )
 
 func NewTestPanel(mux *http.ServeMux) *panel.Panel {
