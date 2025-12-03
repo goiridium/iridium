@@ -46,10 +46,6 @@ func (g *GridConcrete) SetColumns(columns map[string]int) *GridConcrete {
 	return g
 }
 
-func (g *GridConcrete) GetDebounceRate() string {
-	return g.BaseFormFieldLayoutConcrete.CDebounce
-}
-
 func (g *GridConcrete) Component() templ.Component {
 	return bootstrap.MustResolveViewFromConcrete(views.Grid, g)
 }

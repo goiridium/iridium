@@ -44,10 +44,6 @@ func (cr *SwitchConcrete) Attributes(attributes map[string]any) *SwitchConcrete 
 
 // Inherited Getters
 
-func (cr *SwitchConcrete) GetDebounceRate() string {
-	return cr.CDebounce
-}
-
 func (cr *SwitchConcrete) Component() templ.Component {
 	return bootstrap.MustResolveTypedView(views.Switch, cr)
 }

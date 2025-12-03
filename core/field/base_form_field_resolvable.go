@@ -18,9 +18,9 @@ type BaseFormFieldResolvable[T core.Model] struct {
 	*BaseFieldResolvable[T]
 	*traits.Actionable
 	actions.ActionRouting[*context.FieldContext[T]]
-	SlugResolver routes.SlugResolver
-	LiveBool     util.Resolvable[*context.FieldContext[T], bool]
-	DebounceStr  util.Resolvable[*context.FieldContext[T], string]
+	SlugResolver  routes.SlugResolver
+	LiveBool      util.Resolvable[*context.FieldContext[T], bool]
+	DebounceMsInt util.Resolvable[*context.FieldContext[T], uint]
 }
 
 func NewBaseFormFieldResolvable[T core.Model](name string) *BaseFormFieldResolvable[T] {
@@ -63,7 +63,7 @@ func (bf *BaseFormFieldResolvable[T]) Copy() *BaseFormFieldResolvable[T] {
 		BaseFieldResolvable: bf.BaseFieldResolvable.Copy(),
 		SlugResolver:        bf.SlugResolver,
 		LiveBool:            bf.LiveBool,
-		DebounceStr:         bf.DebounceStr,
+		DebounceMsInt:       bf.DebounceMsInt,
 		// This needs to be manually copied in your component of choice
 		// That way the reference in the callback can be updated properly. Can't just copy the method since
 		// it refers to the previous ptr

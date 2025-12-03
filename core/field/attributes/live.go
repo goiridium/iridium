@@ -13,7 +13,7 @@ import (
 
 func GenerateLiveFieldAttributes[T core.Model](field *field.BaseFormFieldConcrete, ctx *context.FieldContext[T]) (map[string]any, error) {
 	return generateLiveRouteAttributes(field, ctx, func(route string) map[string]any {
-		return attributes.LiveFieldAttributes(route, field.CDebounce)
+		return attributes.LiveFieldAttributes(route, field.DebounceMsInt)
 	})
 }
 
@@ -25,7 +25,7 @@ func GenerateLiveToggleFieldAttributes[T core.Model](field *field.BaseFormFieldC
 
 func generateLiveRouteAttributes[T core.Model](field *field.BaseFormFieldConcrete, ctx *context.FieldContext[T], attrFn func(route string) map[string]any) (map[string]any, error) {
 	var att = field.AttributesMap
-	if field.CLive == true {
+	if field.LiveBool == true {
 		panelStr := ctx.GetPanelPath()
 		if ctx.Request == nil {
 			return nil, errors.New("request is nil when attempting to generate live field attributes")

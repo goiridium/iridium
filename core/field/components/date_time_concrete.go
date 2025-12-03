@@ -18,10 +18,6 @@ type DateTimeConcrete struct {
 	CustomConfigMap map[string]any
 }
 
-func (cr *DateTimeConcrete) GetDebounceRate() string {
-	return cr.CDebounce
-}
-
 func NewDateTimeConcrete(name string) *DateTimeConcrete {
 	return &DateTimeConcrete{
 		BaseFormFieldConcrete: field.NewBaseFormFieldConcrete(name),

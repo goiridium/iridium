@@ -200,12 +200,12 @@ func (s *SelectResolvable[T]) OptionLabelFromValue(fn func(ctx *context.FieldCon
 }
 
 func (s *SelectResolvable[T]) SearchDebounce(debounce string) *SelectResolvable[T] {
-	util.SetFieldValue(&s.DebounceStr, debounce)
+	util.SetFieldValue(&s.DebounceMsInt, debounce)
 	return s
 }
 
 func (s *SelectResolvable[T]) SearchDebounceFn(fn func(ctx *context.FieldContext[T]) string) *SelectResolvable[T] {
-	util.SetFieldValue(&s.DebounceStr, fn)
+	util.SetFieldValue(&s.DebounceMsInt, fn)
 	return s
 }
 
@@ -261,14 +261,14 @@ func (r *SelectResolvable[T]) LiveFn(value func(ctx *context.FieldContext[T]) bo
 }
 
 // Debounce will apply a debounce rate to your field to prevent excessive server requests.
-func (r *SelectResolvable[T]) Debounce(debounce string) *SelectResolvable[T] {
-	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceStr, debounce)
+func (r *SelectResolvable[T]) Debounce(debounce uint) *SelectResolvable[T] {
+	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
 	return r
 }
 
 // DebounceFn is a callback wrapper for Debounce
-func (r *SelectResolvable[T]) DebounceFn(debounce func(ctx *context.FieldContext[T]) string) *SelectResolvable[T] {
-	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceStr, debounce)
+func (r *SelectResolvable[T]) DebounceFn(debounce func(ctx *context.FieldContext[T]) uint) *SelectResolvable[T] {
+	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
 	return r
 }
 

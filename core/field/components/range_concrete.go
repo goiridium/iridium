@@ -15,10 +15,6 @@ type RangeConcrete struct {
 	StepFloat float32
 }
 
-func (r *RangeConcrete) GetDebounceRate() string {
-	return r.CDebounce
-}
-
 func NewRangeConcrete(name string) *RangeConcrete {
 	return &RangeConcrete{
 		BaseFormFieldConcrete: field.NewBaseFormFieldConcrete(name),

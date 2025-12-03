@@ -17,10 +17,6 @@ type TextAreaConcrete struct {
 	SpellCheckBool bool
 }
 
-func (cr *TextAreaConcrete) GetDebounceRate() string {
-	return cr.CDebounce
-}
-
 func NewTextAreaConcrete(name string) *TextAreaConcrete {
 	return &TextAreaConcrete{
 		BaseFormFieldConcrete: field.NewBaseFormFieldConcrete(name),

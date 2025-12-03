@@ -121,10 +121,6 @@ func (g *CardConcrete) GetSpanClasses(field field.IField) string {
 	return strings.Join(classes, " ")
 }
 
-func (g *CardConcrete) GetDebounceRate() string {
-	return g.BaseFormFieldLayoutConcrete.CDebounce
-}
-
 func (g *CardConcrete) Component() templ.Component {
 	return bootstrap.MustResolveViewFromConcrete(views.Card, g)
 }
