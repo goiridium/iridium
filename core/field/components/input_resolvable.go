@@ -1,6 +1,7 @@
 package components
 
 import (
+	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
 
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -301,13 +302,13 @@ func (r *InputResolvable[T]) ColumnSpanFull() *InputResolvable[T] {
 }
 
 // Attributes allows you to provide custom attributes applied inline to your field's <input/> element.
-func (r *InputResolvable[T]) Attributes(attributes map[string]any) *InputResolvable[T] {
+func (r *InputResolvable[T]) Attributes(attributes templ.Attributes) *InputResolvable[T] {
 	util.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (r *InputResolvable[T]) AttributesFn(attributes func(ctx *context.FieldContext[T]) map[string]any) *InputResolvable[T] {
+func (r *InputResolvable[T]) AttributesFn(attributes func(ctx *context.FieldContext[T]) templ.Attributes) *InputResolvable[T] {
 	util.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }

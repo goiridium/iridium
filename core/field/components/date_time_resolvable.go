@@ -1,6 +1,7 @@
 package components
 
 import (
+	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
@@ -207,13 +208,13 @@ func (r *DateTimeResolvable[T]) ColumnSpanFull() *DateTimeResolvable[T] {
 }
 
 // Attributes allows you to provide custom attributes applied inline to your field's <input/> element.
-func (r *DateTimeResolvable[T]) Attributes(attributes map[string]any) *DateTimeResolvable[T] {
+func (r *DateTimeResolvable[T]) Attributes(attributes templ.Attributes) *DateTimeResolvable[T] {
 	util.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (r *DateTimeResolvable[T]) AttributesFn(attributes func(ctx *context.FieldContext[T]) map[string]any) *DateTimeResolvable[T] {
+func (r *DateTimeResolvable[T]) AttributesFn(attributes func(ctx *context.FieldContext[T]) templ.Attributes) *DateTimeResolvable[T] {
 	util.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }

@@ -10,6 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
@@ -17,7 +18,7 @@ type BaseFormFieldResolvable[T core.Model] struct {
 	*BaseFieldResolvable[T]
 	*traits.Actionable
 	actions.ActionRouting[*context.FieldContext[T]]
-	FormRouteFn func(r *http.Request) (string, error)
+	FormRouteFn routes.SlugResolver
 	LiveBool    util.Resolvable[*context.FieldContext[T], bool]
 	DebounceStr util.Resolvable[*context.FieldContext[T], string]
 }

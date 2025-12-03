@@ -10,28 +10,16 @@ import (
 	"github.com/iridiumgo/iridium/core/util"
 )
 
-func GenerateLiveFieldAttributes[T core.Model](field *field.BaseFormFieldResolvable[T], ctx *context.FieldContext[T]) map[string]any {
-	var att = map[string]any{}
-	if field.LiveBool.Get(ctx) == true {
-		panel := ctx.Request.Context().Value(ctxkeys.PanelPath)
-		if panel == nil {
-			panel = ""
-		}
-		panelStr := panel.(string)
+func GenerateLiveFieldAttributes[T core.Model](field *field.BaseFormFieldConcrete, ctx *context.FieldContext[T]) map[string]any {
+	var att = field.AttributesMap
+	if field.CLive == true {
+		panelStr := ctx.GetPanelPath()
 		if ctx.Request == nil {
 			logger.Assert("Request is nil")
 		}
-		if field.FormRouteFn == nil {
-			logger.Assert("FormRouteFn is nil")
-		}
-		path, err := field.FormRouteFn(ctx.Request)
-		if err != nil {
-			logger.Error("Error generating form route: %s", err.Error())
-		}
-		logger.Debug("Path: ", path)
-		url := panelStr + path + "/form/live"
+		url := panelStr + field.FormPathNameStr + "/form/live"
 
-		att = util.MergeMaps(att, attributes.LiveFieldAttributes(url, field.DebounceStr.Get(ctx)))
+		att = util.MergeMaps(att, attributes.LiveFieldAttributes(url, field.CDebounce))
 	}
 	return att
 }

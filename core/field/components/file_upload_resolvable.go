@@ -1,6 +1,7 @@
 package components
 
 import (
+	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
@@ -351,13 +352,13 @@ func (r *FileUploadResolvable[T]) ColumnSpanFull() *FileUploadResolvable[T] {
 }
 
 // Attributes allows you to provide custom attributes applied inline to your field's <input/> element.
-func (r *FileUploadResolvable[T]) Attributes(attributes map[string]any) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) Attributes(attributes templ.Attributes) *FileUploadResolvable[T] {
 	util.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (r *FileUploadResolvable[T]) AttributesFn(attributes func(ctx *context.FieldContext[T]) map[string]any) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) AttributesFn(attributes func(ctx *context.FieldContext[T]) templ.Attributes) *FileUploadResolvable[T] {
 	util.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }

@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/PuerkitoBio/goquery"
+	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/core/driver/arraydriver"
 	"github.com/iridiumgo/iridium/core/form"
@@ -44,8 +45,9 @@ func TestFormConfiguration(t *testing.T) {
 				{
 					Selector: "input[name='Name']",
 					Attributes: map[string]string{
-						"type": "text",
 						"id":   "Name",
+						"type": "text",
+						"name": "Name",
 					},
 				},
 			},
@@ -59,8 +61,35 @@ func TestFormConfiguration(t *testing.T) {
 				{
 					Selector: "input[name='Name']",
 					Attributes: map[string]string{
+						"id":         "Name",
+						"name":       "Name",
+						"type":       "text",
+						"hx-post":    "/create/form/live",
 						"hx-trigger": "input changed delay:500ms",
 						"hx-swap":    "morph",
+						"hx-ext":     "alpine-morph",
+						"hx-target":  "form",
+					},
+				},
+			},
+		},
+		{
+			name: "Adding attributes to the input",
+			form: Form("name", d).Schema(
+				FormInput("Name").Attributes(templ.Attributes{
+					"hello":  "world",
+					"@click": "console.log('clicked')",
+				}),
+			),
+			checks: []ElementCheck{
+				{
+					Selector: "input[name='Name']",
+					Attributes: map[string]string{
+						"id":     "Name",
+						"name":   "Name",
+						"type":   "text",
+						"hello":  "world",
+						"@click": "console.log('clicked')",
 					},
 				},
 			},
