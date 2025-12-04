@@ -12,7 +12,7 @@ type ViewFormField interface {
 
 templ Label(field ViewFormField) {
     if !field.IsRequired() {
-        <label class="block" for={field.GetId()}></label>
+        <label class="block" for={field.GetId()}>{ field.GetLabel() }</label>
     } else {
         <label class="block" for={field.GetId()}>
             <span class="inline-flex items-center gap-1">

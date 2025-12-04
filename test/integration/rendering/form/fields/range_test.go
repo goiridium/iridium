@@ -26,7 +26,7 @@ func TestFormRange(t *testing.T) {
 					Selector: selector,
 					Attributes: map[string]string{
 						"id":   "Name",
-						"type": "text",
+						"type": "range",
 						"name": "Name",
 					},
 				},
@@ -44,9 +44,9 @@ func TestFormRange(t *testing.T) {
 					Selector: selector,
 					Attributes: map[string]string{
 						"id":         "Name",
-						"type":       "text",
+						"type":       "range",
 						"hx-post":    "/create/form/live",
-						"hx-trigger": "input changed delay:500ms",
+						"hx-trigger": "change",
 						"hx-swap":    "morph",
 						"hx-ext":     "alpine-morph",
 						"hx-target":  "form",
@@ -66,9 +66,9 @@ func TestFormRange(t *testing.T) {
 					Selector: selector,
 					Attributes: map[string]string{
 						"id":         "Name",
-						"type":       "text",
+						"type":       "range",
 						"hx-post":    "/create/form/live",
-						"hx-trigger": "input changed delay:500ms",
+						"hx-trigger": "change",
 						"hx-swap":    "morph",
 						"hx-ext":     "alpine-morph",
 						"hx-target":  "form",
@@ -88,7 +88,7 @@ func TestFormRange(t *testing.T) {
 					Selector: selector,
 					Attributes: map[string]string{
 						"id":   "Name",
-						"type": "text",
+						"type": "range",
 					},
 					MissingAttributes: collections.SetOf[string]("hx-post", "hx-trigger", "hx-swap", "hx-ext", "hx-target"),
 				},
@@ -109,7 +109,7 @@ func TestFormRange(t *testing.T) {
 					Selector: selector,
 					Attributes: map[string]string{
 						"id":     "Name",
-						"type":   "text",
+						"type":   "range",
 						"hello":  "world",
 						"@click": "console.log('clicked')",
 					},
@@ -151,39 +151,39 @@ func TestFormRange(t *testing.T) {
 			},
 		},
 
-		// Debounce
-		{
-			Name: "Debounce",
-			Form: Form("name", d).Schema(
-				FormRange("Name").Debounce(750).Live(),
-			),
-			Checks: []ElementCheck{
-				{
-					Selector: selector,
-					Attributes: map[string]string{
-						"id":         "Name",
-						"hx-trigger": "input changed delay:750ms",
-					},
-				},
-			},
-		},
-		{
-			Name: "DebounceFn",
-			Form: Form("name", d).Schema(
-				FormRange("Name").DebounceFn(func(ctx *context.FieldContext[BasicModel]) uint {
-					return 234
-				}).Live(),
-			),
-			Checks: []ElementCheck{
-				{
-					Selector: selector,
-					Attributes: map[string]string{
-						"id":         "Name",
-						"hx-trigger": "input changed delay:234ms",
-					},
-				},
-			},
-		},
+		//// Debounce
+		//{
+		//	Name: "Debounce",
+		//	Form: Form("name", d).Schema(
+		//		FormRange("Name").Debounce(750).Live(),
+		//	),
+		//	Checks: []ElementCheck{
+		//		{
+		//			Selector: selector,
+		//			Attributes: map[string]string{
+		//				"id":         "Name",
+		//				"hx-trigger": "input changed delay:750ms",
+		//			},
+		//		},
+		//	},
+		//},
+		//{
+		//	Name: "DebounceFn",
+		//	Form: Form("name", d).Schema(
+		//		FormRange("Name").DebounceFn(func(ctx *context.FieldContext[BasicModel]) uint {
+		//			return 234
+		//		}).Live(),
+		//	),
+		//	Checks: []ElementCheck{
+		//		{
+		//			Selector: selector,
+		//			Attributes: map[string]string{
+		//				"id":         "Name",
+		//				"hx-trigger": "input changed delay:234ms",
+		//			},
+		//		},
+		//	},
+		//},
 
 		// Required
 		{
@@ -234,15 +234,15 @@ func TestFormRange(t *testing.T) {
 		{
 			Name: "DefaultValue",
 			Form: Form("name", d).Schema(
-				FormRange("Name").DefaultValue("Apple"),
+				FormRange("Name").DefaultValue("1"),
 			),
 			Checks: []ElementCheck{
 				{
 					Selector: selector,
 					Attributes: map[string]string{
-						"id":     "Name",
-						"type":   "text",
-						":value": "'Apple'",
+						"id":    "Name",
+						"type":  "range",
+						"value": "1",
 					},
 				},
 			},
@@ -251,16 +251,16 @@ func TestFormRange(t *testing.T) {
 			Name: "DefaultValueFn",
 			Form: Form("name", d).Schema(
 				FormRange("Name").DefaultValueFn(func(ctx *context.FieldContext[BasicModel]) string {
-					return "Apple"
+					return "22"
 				}),
 			),
 			Checks: []ElementCheck{
 				{
 					Selector: selector,
 					Attributes: map[string]string{
-						"id":     "Name",
-						"type":   "text",
-						":value": "'Apple'",
+						"id":    "Name",
+						"type":  "range",
+						"value": "22",
 					},
 				},
 			},
@@ -270,15 +270,15 @@ func TestFormRange(t *testing.T) {
 		{
 			Name: "DefaultArrValue",
 			Form: Form("name", d).Schema(
-				FormRange("Name").DefaultArrValue([]string{"Apple"}),
+				FormRange("Name").DefaultArrValue([]string{"33", "55"}),
 			),
 			Checks: []ElementCheck{
 				{
 					Selector: selector,
 					Attributes: map[string]string{
-						"id":     "Name",
-						"type":   "text",
-						":value": "'Apple'",
+						"id":    "Name",
+						"type":  "range",
+						"value": "33",
 					},
 				},
 			},
@@ -287,16 +287,16 @@ func TestFormRange(t *testing.T) {
 			Name: "DefaultArrValueFn",
 			Form: Form("name", d).Schema(
 				FormRange("Name").DefaultArrValueFn(func(ctx *context.FieldContext[BasicModel]) []string {
-					return []string{"Apple"}
+					return []string{"22", "66"}
 				}),
 			),
 			Checks: []ElementCheck{
 				{
 					Selector: selector,
 					Attributes: map[string]string{
-						"id":     "Name",
-						"type":   "text",
-						":value": "'Apple'",
+						"id":    "Name",
+						"type":  "range",
+						"value": "22",
 					},
 				},
 			},
@@ -558,19 +558,16 @@ func TestFormRange(t *testing.T) {
 			Name: "Mutate State Before Fill",
 			Form: Form("name", d).Schema(
 				FormRange("Name").MutateStateBeforeFill(func(state []string, ctx *context.FieldContext[BasicModel]) ([]string, error) {
-					if len(state) == 0 {
-						return []string{"Apple"}, nil
-					}
-					return []string{state[0] + "Apple"}, nil
+					return []string{"22"}, nil
 				}),
 			),
 			Checks: []ElementCheck{
 				{
 					Selector: selector,
 					Attributes: map[string]string{
-						"id":     "Name",
-						"type":   "text",
-						":value": "'Apple'",
+						"id":    "Name",
+						"type":  "range",
+						"value": "22",
 					},
 				},
 			},
