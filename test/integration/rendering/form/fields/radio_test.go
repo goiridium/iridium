@@ -614,19 +614,19 @@ func TestFormRadio(t *testing.T) {
 			Name: "Mutate State Before Fill",
 			Form: Form("name", d).Schema(
 				FormRadio("Name").MutateStateBeforeFill(func(state []string, ctx *context.FieldContext[BasicModel]) ([]string, error) {
-					if len(state) == 0 {
-						return []string{"Apple"}, nil
-					}
-					return []string{state[0] + "Apple"}, nil
+					return []string{"Apple"}, nil
+				}).OptionsRandom(map[string]string{
+					"Apple":  "Apple",
+					"Orange": "Orange",
 				}),
 			),
 			Checks: []ElementCheck{
 				{
-					Selector: selector,
+					Selector: "input[value='Apple']",
 					Attributes: map[string]string{
-						"id": "Name",
-
-						":value": "'Apple'",
+						"name":     "Name",
+						"checked":  "",
+						":checked": "true",
 					},
 				},
 			},
