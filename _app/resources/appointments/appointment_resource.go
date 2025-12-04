@@ -88,21 +88,21 @@ func GetAppointmentTable() *table2.TableDefinition[models.Appointment] {
 					return config.BadgeDefault
 				}),
 		).Filters(
-	//TextFilter("title"),
-	//filter.NewTabFilterConcrete[models.Appointment]("status").
-	//	GormFilterQuery(func(query *gorm.DB, ctx context.FilterQueryContext) {
-	//		query.Where("status = ?", ctx.Value)
-	//	}).Tabs(collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{
-	//	{"scheduled", "Scheduled"},
-	//	{"completed", "Completed"},
-	//	{"cancelled", "Cancelled"},
-	//})).AboveTable(),
-	//filter.NewDateFilterConcrete[models.Appointment]("start_date").
-	//	Label("Start Date Above").
-	//	Placeholder("Select a date").
-	//	GormFilterQuery(func(query *gorm.DB, ctx context.FilterQueryContext) {
-	//		query.Where("start_time >= ?", ctx.Value)
-	//	}),
+		//TextFilter("title"),
+		//filter.NewTabFilterConcrete[models.Appointment]("status").
+		//	GormFilterQuery(func(query *gorm.DB, ctx context.FilterQueryContext) {
+		//		query.Where("status = ?", ctx.Value)
+		//	}).Tabs(collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{
+		//	{"scheduled", "Scheduled"},
+		//	{"completed", "Completed"},
+		//	{"cancelled", "Cancelled"},
+		//})).AboveTable(),
+		//filter.NewDateFilterConcrete[models.Appointment]("start_date").
+		//	Label("Start Date Above").
+		//	Placeholder("Select a date").
+		//	GormFilterQuery(func(query *gorm.DB, ctx context.FilterQueryContext) {
+		//		query.Where("start_time >= ?", ctx.Value)
+		//	}),
 	).RowActions(
 		RowAction("hello").Callback(func(ctx *context.TableRowActionContext[models.Appointment]) {
 			logger.Warn("In row action!")
@@ -119,6 +119,7 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 			FormSelect("MultiStatus").
 				DefaultValue("1").
 				Label("User").
+				Required().
 				Live().
 				Searchable().
 				Nullable().
@@ -225,9 +226,9 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 					"Hello": "World",
 				}).
 				Live(),
-			FormRange("a"),
-			FormRadio("b"),
-			FormSwitch("c").DefaultValue("on"),
+			FormRange("a").Required(),
+			FormRadio("b").Required(),
+			FormSwitch("c").DefaultValue("on").Required(),
 			//MutateStateBeforeValidate(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
 			//	if len(state) == 0 {
 			//		return state, nil
@@ -244,6 +245,7 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 			//}),
 			FormInput("User.Name").
 				Live().
+				Required().
 				AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
 					ctx.Set("dates/testing/Title", state[0])
 					err := ctx.Set("options/status/Status", "scheduled")
@@ -263,25 +265,25 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 				Label("Dates").
 				Description("Set the dates for your appointment").
 				Schema(
-					FormDateTime("StartTime").Label("Start Time").ColumnSpanFixed(1),
-					FormDateTime("EndTime").Label("End Time").ColumnSpanFixed(1),
-					FormDateTime("aaa").Label("End Time").ColumnSpanFull(),
-					FormDateTime("aaa").Label("End Time").ColumnSpanFixed(1),
+					FormDateTime("StartTime").Label("Start Time").Required().ColumnSpanFixed(1),
+					FormDateTime("EndTime").Label("End Time").Required().ColumnSpanFixed(1),
+					FormDateTime("aaa").Label("End Time").Required().ColumnSpanFull(),
+					FormDateTime("aaa").Label("End Time").Required().ColumnSpanFixed(1),
 					FormGrid("testing").
 						Schema(
-						//FormInput("Title").
-						//	Live().
-						//	Rules(
-						//		RuleRequired(),
-						//	).
-						//	ColumnSpanFixed(1).
-						//	AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
-						//		if len(state) == 0 {
-						//			return state, nil
-						//		}
-						//		ctx.Set("../../Description", "Title updated to: "+state[0])
-						//		return state, nil
-						//	}),
+							//FormInput("Title").
+							//	Live().
+							//	Rules(
+							//		RuleRequired(),
+							//	).
+							//	ColumnSpanFixed(1).
+							//	AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
+							//		if len(state) == 0 {
+							//			return state, nil
+							//		}
+							//		ctx.Set("../../Description", "Title updated to: "+state[0])
+							//		return state, nil
+							//	}),
 						),
 				).
 				SchemaColumnsFixed(2),
@@ -299,6 +301,7 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 						PrefixIcon(icons.SquaresExclude).
 						Schema(
 							FormRadio("Status").
+								Required().
 								Live().
 								AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
 									ctx.Set("../../dates/testing/Title", state[0])
@@ -321,12 +324,12 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 					FormTab("files").
 						PrefixText("24").
 						Schema(
-						//FormFileUpload("related_files").
-						//	Multiple().
-						//	Accept([]string{"image/png", "image/jpeg", "image/jpg"}).
-						//	StoreUsing(files.StoreFilesUsing[models.Appointment]("test_files")).
-						//	FindFilesUsing(files.FindFilesUsing[models.Appointment]("test_files")).
-						//	DeleteFilesUsing(files.DeleteFilesUsing[models.Appointment]("test_files")),
+							//FormFileUpload("related_files").
+							//	Multiple().
+							//	Accept([]string{"image/png", "image/jpeg", "image/jpg"}).
+							//	StoreUsing(files.StoreFilesUsing[models.Appointment]("test_files")).
+							//	FindFilesUsing(files.FindFilesUsing[models.Appointment]("test_files")).
+							//	DeleteFilesUsing(files.DeleteFilesUsing[models.Appointment]("test_files")),
 						),
 				),
 		)

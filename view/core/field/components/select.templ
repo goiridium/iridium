@@ -5,6 +5,7 @@ import "github.com/iridiumgo/iridium/core/field/components/config"
 import "fmt"
 import "github.com/iridiumgo/iridium-icons/icon/icons"
 import "github.com/iridiumgo/iridium/core/collections"
+import "github.com/iridiumgo/iridium/view/core/field/components/util"
 
 type Select struct {
     *components.SelectConcrete
@@ -114,35 +115,36 @@ templ staticSelect(s *Select) {
       @keydown.escape.window="open=false"
       @click.outside="open=false"
     >
-        <label for={id+"-trigger"}>{s.LabelStr}</label>
-        @s.HiddenInput()
-        @s.SelectButton()
-        <div
-            id={ id + "-popover" }
-            data-popover
-            data-scrollable
-            x-cloak
-            x-transition.opacity
-            x-anchor.bottom-start="$refs.trigger"
-            role="dialog"
-            :aria-hidden="!open"
-        >
-            if s.SearchableBool {
-                 <header>
-                    @icons.Search.Component()
-                    <label for={ id + "-search" } class="sr-only">Search</label>
-                    @s.SearchBox()
-                </header>
-            }
+        @util.FieldWrapper(s) {
+            @s.HiddenInput()
+            @s.SelectButton()
             <div
-                role="listbox"
-                id={ id + "-listbox" }
-                aria-orientation="vertical"
-                data-no-results={s.NoResultsStr}
+                id={ id + "-popover" }
+                data-popover
+                data-scrollable
+                x-cloak
+                x-transition.opacity
+                x-anchor.bottom-start="$refs.trigger"
+                role="dialog"
+                :aria-hidden="!open"
             >
-               @SelectOptions(s.OptionsArr)
+                if s.SearchableBool {
+                     <header>
+                        @icons.Search.Component()
+                        <label for={ id + "-search" } class="sr-only">Search</label>
+                        @s.SearchBox()
+                    </header>
+                }
+                <div
+                    role="listbox"
+                    id={ id + "-listbox" }
+                    aria-orientation="vertical"
+                    data-no-results={s.NoResultsStr}
+                >
+                   @SelectOptions(s.OptionsArr)
+                </div>
             </div>
-        </div>
+        }
     </div>
 }
 
@@ -241,7 +243,7 @@ templ (s *Select) HiddenInput() {
     if s.MultipleBool {
         <input
             hidden
-            id={id }
+            id={id}
             name={ s.FormPathNameStr }
             :value="keys[0]"
             x-ref="hiddenInput"

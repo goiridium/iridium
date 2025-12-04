@@ -1,6 +1,7 @@
 package components
 
 import "github.com/iridiumgo/iridium/core/field/components"
+import "github.com/iridiumgo/iridium/view/core/field/components/util"
 import "fmt"
 
 type Radio struct {
@@ -18,7 +19,14 @@ templ (r *Radio) Component() {
 	}}
 	<div class="radio-field">
 		<fieldset class="radio-fieldset" disabled?={ r.IsDisabled() } id={ r.IDStr } name={ r.FormPathNameStr } { r.AttributesMap... }>
-            <legend class="radio-field-label">{ r.LabelStr }</legend>
+		    if r.IsRequired() {
+		        <span class="inline-flex items-center gap-1">
+                    <legend class="radio-field-label">{ r.LabelStr }</legend>
+                    @util.RequiredIcon()
+                </span>
+		    } else {
+                <legend class="radio-field-label">{ r.LabelStr }</legend>
+		    }
 
 			for _, option := range r.OptionsArr.Items() {
                 {{ optionID := fmt.Sprintf("%s-%s", r.IDStr, option.Key) }}
@@ -66,6 +74,9 @@ templ (r *Radio) Component() {
 				}
 			}
 		</fieldset>
+		if r.ValidationMessageStr != "" {
+            @util.ValidationMessage(r.ValidationMessageStr)
+        }
 	</div>
 }
 
