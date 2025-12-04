@@ -114,6 +114,7 @@ func GetAppointmentTable() *table2.TableDefinition[models.Appointment] {
 }
 
 func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
+
 	return Form("", gormdriver.Get[models.Appointment]()).
 		Schema(
 			FormSelect("MultiStatus").
@@ -222,13 +223,14 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 			FormInput("Title").
 				Required().
 				DefaultValue("Whatever").
+				Rules(RuleCountBetween(10, 24)).
 				Attributes(templ.Attributes{
 					"Hello": "World",
 				}).
 				Live(),
 			FormRange("a").Required(),
-			FormRadio("b").Required(),
-			FormSwitch("c").DefaultValue("on").Required(),
+			FormRadio("b"),
+			FormSwitch("c").DefaultValue("on"),
 			//MutateStateBeforeValidate(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
 			//	if len(state) == 0 {
 			//		return state, nil
