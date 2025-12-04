@@ -26,7 +26,6 @@ func TestTextArea(t *testing.T) {
 					Selector: selector,
 					Attributes: map[string]string{
 						"id":   "Name",
-						"type": "text",
 						"name": "Name",
 					},
 				},
@@ -44,7 +43,6 @@ func TestTextArea(t *testing.T) {
 					Selector: selector,
 					Attributes: map[string]string{
 						"id":         "Name",
-						"type":       "text",
 						"hx-post":    "/create/form/live",
 						"hx-trigger": "input changed delay:500ms",
 						"hx-swap":    "morph",
@@ -66,7 +64,6 @@ func TestTextArea(t *testing.T) {
 					Selector: selector,
 					Attributes: map[string]string{
 						"id":         "Name",
-						"type":       "text",
 						"hx-post":    "/create/form/live",
 						"hx-trigger": "input changed delay:500ms",
 						"hx-swap":    "morph",
@@ -87,8 +84,7 @@ func TestTextArea(t *testing.T) {
 				{
 					Selector: selector,
 					Attributes: map[string]string{
-						"id":   "Name",
-						"type": "text",
+						"id": "Name",
 					},
 					MissingAttributes: collections.SetOf[string]("hx-post", "hx-trigger", "hx-swap", "hx-ext", "hx-target"),
 				},
@@ -109,7 +105,6 @@ func TestTextArea(t *testing.T) {
 					Selector: selector,
 					Attributes: map[string]string{
 						"id":     "Name",
-						"type":   "text",
 						"hello":  "world",
 						"@click": "console.log('clicked')",
 					},
@@ -240,10 +235,9 @@ func TestTextArea(t *testing.T) {
 				{
 					Selector: selector,
 					Attributes: map[string]string{
-						"id":     "Name",
-						"type":   "text",
-						":value": "'Apple'",
+						"id": "Name",
 					},
+					Text: "Apple",
 				},
 			},
 		},
@@ -258,10 +252,9 @@ func TestTextArea(t *testing.T) {
 				{
 					Selector: selector,
 					Attributes: map[string]string{
-						"id":     "Name",
-						"type":   "text",
-						":value": "'Apple'",
+						"id": "Name",
 					},
+					Text: "Apple",
 				},
 			},
 		},
@@ -276,10 +269,9 @@ func TestTextArea(t *testing.T) {
 				{
 					Selector: selector,
 					Attributes: map[string]string{
-						"id":     "Name",
-						"type":   "text",
-						":value": "'Apple'",
+						"id": "Name",
 					},
+					Text: "Apple",
 				},
 			},
 		},
@@ -294,10 +286,9 @@ func TestTextArea(t *testing.T) {
 				{
 					Selector: selector,
 					Attributes: map[string]string{
-						"id":     "Name",
-						"type":   "text",
-						":value": "'Apple'",
+						"id": "Name",
 					},
+					Text: "Apple",
 				},
 			},
 		},
@@ -568,10 +559,9 @@ func TestTextArea(t *testing.T) {
 				{
 					Selector: selector,
 					Attributes: map[string]string{
-						"id":     "Name",
-						"type":   "text",
-						":value": "'Apple'",
+						"id": "Name",
 					},
+					Text: "Apple",
 				},
 			},
 		},
