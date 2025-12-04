@@ -38,8 +38,9 @@ templ (r *Range) Component() {
                 type="range"
                 id={r.IDStr}
                 name={r.FormPathNameStr}
-                class=""
                 disabled?={r.IsDisabled()}
+                required?={r.RequiredBool}
+                readonly?={r.ReadOnlyBool}
                 min={r.MinFloat}
                 max={r.MaxFloat}
                 step={r.StepFloat}
