@@ -90,34 +90,94 @@ window.filePondUpload = function() {
 
             //Server configuration - adjust these URLs to match your backend
             options.server = {
+                // 1. UPLOAD (POST)
+                // FilePond handles the FormData construction here internally using 'ondata'
                 process: {
-                    url: '/admin/appointments/create/form/action',
+                    url: '/filepond',
                     method: 'POST',
-                    // This hook lets us add the parent form data
                     ondata: (formData) => {
-                        // Use the reference captured in init()
                         if (parentForm) {
-                            // Get fresh data from the form at the moment of upload
-                            const currentFormData = new FormData(parentForm);
-
-                            // Append parent data to FilePond's formData
-                            for (const [key, value] of currentFormData.entries()) {
-                                // Avoid duplicating the file input itself or internal FilePond fields
+                            const currentData = new FormData(parentForm);
+                            for (const [key, value] of currentData.entries()) {
                                 if (key !== config.name && key !== 'filepond') {
                                     formData.append(key, value);
                                 }
                             }
-                        } else {
-                            console.warn('FilePond: Could not find parent form to attach data.');
                         }
-
                         return formData;
                     }
                 },
-                // revert: '/admin/appointments/create/form/action',
-                // restore: '/admin/appointments/create/form/action',
-                // load: '/admin/appointments/create/form/action',
-                // fetch: '/admin/appointments/create/form/action'
+
+                // 2. REVERT/DELETE (DELETE)
+                // We manually build FormData here to send parent data + file ID in the body
+                revert: (uniqueFileId, load, error) => {
+                    const formData = new FormData();
+
+                    // Add Parent Data
+                    if (parentForm) {
+                        const currentData = new FormData(parentForm);
+                        for (const [key, value] of currentData.entries()) {
+                            if (key !== config.name && key !== 'filepond') {
+                                formData.append(key, value);
+                            }
+                        }
+                    }
+
+                    // Add the FilePond ID
+                    formData.append('id', uniqueFileId);
+
+                    fetch('/filepond', {
+                        method: 'DELETE',
+                        body: formData, // Fetch auto-sets Content-Type: multipart/form-data
+                    })
+                        .then(res => {
+                            if (res.ok) load();
+                            else error('Server error');
+                        })
+                        .catch(error);
+                },
+
+                // 3. LOAD (GET)
+                // GET requests cannot have a Multipart body. We must use Query Params.
+                load: (source, load, error, progress, abort, headers) => {
+                    const url = new URL('/filepond', window.location.origin);
+                    url.searchParams.append('id', source);
+
+                    if (parentForm) {
+                        const currentData = new FormData(parentForm);
+                        for (const [key, value] of currentData.entries()) {
+                            // Skip large fields if possible, URLs have length limits
+                            if (key !== config.name && key !== 'filepond') {
+                                url.searchParams.append(key, value);
+                            }
+                        }
+                    }
+
+                    fetch(url)
+                        .then(res => {
+                            if (!res.ok) throw new Error(res.statusText);
+                            return res.blob();
+                        })
+                        .then(blob => load(blob))
+                        .catch(error);
+                },
+
+                // 4. RESTORE (GET)
+                restore: (uniqueFileId, load, error) => {
+                    const url = new URL('/filepond', window.location.origin);
+                    url.searchParams.append('id', uniqueFileId);
+
+                    if (parentForm) {
+                        const currentData = new FormData(parentForm);
+                        for (const [key, value] of currentData.entries()) {
+                            if (key !== config.name && key !== 'filepond') {
+                                url.searchParams.append(key, value);
+                            }
+                        }
+                    }
+
+                    fetch(url).then(res => res.blob()).then(load).catch(error);
+                }
             };
 
 

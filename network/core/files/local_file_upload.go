@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/iridiumgo/iridium/core"
@@ -26,41 +27,6 @@ func NewLocalFileUploader[T core.Model](tempStoragePath string, storagePath stri
 		StoragePath:     storagePath,
 		LoadCorsEnabled: loadCorsEnabled,
 	}
-}
-
-func (l *LocalFileUploader[T]) HandleServerRequest(formUploaderName string, ctx *context.FieldContext[T], files map[string][]*multipart.FileHeader) error {
-	r, w := ctx.Request, ctx.Writer
-	switch r.Method {
-	case http.MethodPost:
-		process, err := l.process(formUploaderName, files)
-		if err != nil {
-			return err
-		}
-		w.WriteHeader(http.StatusOK)
-		w.Header().Set("Content-Type", "text/plain")
-		_, err = w.Write([]byte(process))
-		if err != nil {
-			return err
-		}
-		return nil
-
-	case http.MethodGet:
-		fileUid := r.URL.Query().Get("load")
-
-		// If your routing handles the ID as a path param, adjust accordingly.
-		if fileUid == "" {
-			http.Error(w, "File ID missing", http.StatusBadRequest)
-			return nil
-		}
-
-		// 2. Call the load method
-		return l.load(ctx, fileUid)
-
-	case http.MethodDelete:
-		fileUid := r.URL.Query().Get("revert")
-		return l.revert(fileUid)
-	}
-	return nil
 }
 
 func (l *LocalFileUploader[T]) process(formUploaderName string, files map[string][]*multipart.FileHeader) (string, error) {
@@ -112,7 +78,54 @@ func (l *LocalFileUploader[T]) process(formUploaderName string, files map[string
 	// Return the UUID as the reference ID
 	return uid.String(), nil
 }
+func (l *LocalFileUploader[T]) HandleServerRequest(formUploaderName string, ctx *context.FieldContext[T], files map[string][]*multipart.FileHeader) error {
+	r, w := ctx.Request, ctx.Writer
+	switch r.Method {
+	case http.MethodPost:
+		process, err := l.process(formUploaderName, files)
+		if err != nil {
+			return err
+		}
+		w.WriteHeader(http.StatusOK)
+		w.Header().Set("Content-Type", "text/plain")
+		_, err = w.Write([]byte(process))
+		if err != nil {
+			return err
+		}
+		return nil
 
+	case http.MethodGet:
+		bodyBytes, err := io.ReadAll(r.Body)
+		if err != nil {
+			return fmt.Errorf("failed to read request body: %w", err)
+		}
+
+		fileUid := strings.TrimSpace(string(bodyBytes))
+
+		if fileUid == "" {
+			http.Error(w, "File ID missing", http.StatusBadRequest)
+			return nil
+		}
+
+		// 2. Call the load method
+		return l.load(ctx, fileUid)
+
+	case http.MethodDelete:
+		bodyBytes, err := io.ReadAll(r.Body)
+		if err != nil {
+			return fmt.Errorf("failed to read request body: %w", err)
+		}
+
+		fileUid := strings.TrimSpace(string(bodyBytes))
+		fmt.Println(fileUid)
+		if fileUid == "" {
+			http.Error(w, "File ID missing", http.StatusBadRequest)
+			return nil
+		}
+		return l.revert(fileUid)
+	}
+	return nil
+}
 func (l *LocalFileUploader[T]) moveProcessed(fileUid string) error {
 	sourcePath := filepath.Join(l.TempStoragePath, fileUid)
 	targetPath := filepath.Join(l.StoragePath, fileUid)
