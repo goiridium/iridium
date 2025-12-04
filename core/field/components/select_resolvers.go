@@ -62,10 +62,16 @@ func RegisterSelectResolvers[T core.Model]() {
 	// native select
 	bootstrap.RegisterContextResolver[*SelectResolvable[T], *SelectNativeConcrete, *iridiumContext.FieldContext[T]](
 		resolvers.SelectNativeResolver, func(ctx *iridiumContext.FieldContext[T], v *SelectResolvable[T]) (*SelectNativeConcrete, error) {
-			return &SelectNativeConcrete{
+			snc := &SelectNativeConcrete{
 				BaseFormFieldConcrete: v.BaseFormFieldResolvable.Resolve(ctx),
 				OptionsArr:            v.OptionsArr.Get(ctx),
-			}, nil
+			}
+			var err error
+			snc.AttributesMap, err = attributes2.GenerateLiveToggleFieldAttributes(snc.BaseFormFieldConcrete, ctx)
+			if err != nil {
+				return nil, err
+			}
+			return snc, nil
 		},
 	)
 

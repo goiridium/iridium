@@ -75,10 +75,6 @@ func (i *SelectConcrete) NullableSingleStr() string {
 	return strconv.FormatBool(i.NullableSingleBool)
 }
 
-func (i *SelectConcrete) GetId() string {
-	return i.IDStr
-}
-
 func (i *SelectConcrete) GetAlpineOptions() (keys []string, labels []string) {
 	return i.AlpineKeys, i.AlpineLabels
 }
