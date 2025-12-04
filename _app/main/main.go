@@ -9,8 +9,10 @@ import (
 	iridium2 "github.com/iridiumgo/iridium/_app/iridium"
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/config"
+	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver/gormdriver"
 	"github.com/iridiumgo/iridium/core/iridium"
+	"github.com/iridiumgo/iridium/network/core/files"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
@@ -25,15 +27,35 @@ func main() {
 
 	auth.SetUserResolver[*models.User]()
 	gormdriver.SetGlobalDB(db)
-	iridium.NewIridiumApp().
+	app := iridium.NewIridiumApp().
 		RegisterPanels(
 			iridium2.NewAdminPanel(mux),
 		).
 		RegisterConfig(
 			config.NewIridiumConfig(),
 		).
-		Initialize(mux).
-		Serve(mux)
+		Initialize(mux)
+
+	mux.HandleFunc("/filepond", func(w http.ResponseWriter, r *http.Request) {
+		uploader := files.NewLocalFileUploader[*models.Appointment](
+			"test_files/tmp", "test_files/final", false,
+		)
+		err := r.ParseMultipartForm(32 << 20)
+		if err != nil {
+			return
+		}
+		err = uploader.HandleServerRequest("test_files", &context.FieldContext[*models.Appointment]{
+			FormSubmitContext: context.FormSubmitContext[*models.Appointment]{
+				Context: context.NewContext(r, w),
+			},
+		}, r.MultipartForm.File)
+		if err != nil {
+			fmt.Println(err)
+		}
+	})
+
+	app.Serve(mux)
+
 }
 
 func initDB() *gorm.DB {

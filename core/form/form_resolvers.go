@@ -10,10 +10,8 @@ import (
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/enum"
-	field2 "github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/util"
 	"github.com/iridiumgo/iridium/core/form/options"
-	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/network/helpers"
 )
 
@@ -133,8 +131,6 @@ func RegisterFormResolver[T core.Model]() {
 
 	// Action submit
 	// TODO - this should be changed. It doesn't really match this workflow
-
-	// TODO - need validation for file detelting and creating etc...
 	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *iridiumContext.FormSubmitContext[T]](
 		resolvers.FormResolverAction,
 		func(ctx *iridiumContext.FormSubmitContext[T], v *FormResolvable[T]) (*FormConcrete, error) {
@@ -174,60 +170,60 @@ func RegisterFormResolver[T core.Model]() {
 				return concrete, nil
 			}
 
-			// If all validation passed, we'll also save the users files if they included them in the form...
-			for key, files := range data.Files {
-				field, ok := v.FormDefinition.FieldsMap[key]
-				if !ok {
-					logger.Error("Could not find field to apply file upload callback: %s", key)
-					return nil, nil
-				}
-				var uploadField field2.IFieldFileUpload[T]
-				if uploadField, ok = field.(field2.IFieldFileUpload[T]); !ok {
-					logger.Error("While attempting to get the file upload handler, Iridium was pointed to a field that is not a file uploader... Please check your field names. Affected: %s", field.GetName())
-				}
-				uploadHandler := uploadField.GetUploadHandler()
-				if uploadHandler == nil {
-					logger.Error("While attempting to save uploaded file to field %s, no upload handler was defined. Please check your field definitions.", field.GetName())
-					return nil, nil
-				}
-				// Get the resolved form field by name
-				var resolvedField field2.IFormField
-				resolvedField, ok = results.FieldsMap[field.GetName()]
-				if !ok {
-					logger.Error("Could not find the resolved varient of the following field: %s", field.GetName())
-					return nil, nil
-				}
-				// cast it to a concrete file upload layout
-				var concreteFileUpload field2.IFieldFileUploadConcrete
-				concreteFileUpload, ok = resolvedField.(field2.IFieldFileUploadConcrete)
-				if !ok {
-					logger.Error("Could not cast resolved field to a concrete file upload... Field: %s", field.GetName())
-					return nil, nil
-				}
-
-				err = uploadHandler(ctx, files, concreteFileUpload.GetUploadConfig())
-				if err != nil {
-					logger.Error("Error while attempting to save uploaded file to field %s. %s", field.GetName(), err)
-					return nil, err
-				}
-			}
-			// Now we'll delete any files the user no longer wants
-			for _, f := range v.FormDefinition.FieldsMap {
-				if uploadField, ok := f.(field2.IFieldFileUpload[T]); ok {
-
-					deleteHandler := uploadField.GetDeleteFilesHandler()
-					if deleteHandler == nil {
-						logger.Error("While attempting to delete uploaded file from field %s, no delete handler was defined. Please check your field definitions.", f.GetName())
-						return &FormConcrete{}, nil
-					}
-					fieldsToDelete := data.Values[f.GetName()+"_remove"]
-					err := deleteHandler(ctx, fieldsToDelete)
-					if err != nil {
-						logger.Error("Error while attempting to delete uploaded file from field %s. %s", f.GetName(), err)
-						return &FormConcrete{}, err
-					}
-				}
-			}
+			//// If all validation passed, we'll also save the users files if they included them in the form...
+			//for key, files := range data.Files {
+			//	field, ok := v.FormDefinition.FieldsMap[key]
+			//	if !ok {
+			//		logger.Error("Could not find field to apply file upload callback: %s", key)
+			//		return nil, nil
+			//	}
+			//	var uploadField field2.IFieldFileUpload[T]
+			//	if uploadField, ok = field.(field2.IFieldFileUpload[T]); !ok {
+			//		logger.Error("While attempting to get the file upload handler, Iridium was pointed to a field that is not a file uploader... Please check your field names. Affected: %s", field.GetName())
+			//	}
+			//	uploadHandler := uploadField.GetUploadHandler()
+			//	if uploadHandler == nil {
+			//		logger.Error("While attempting to save uploaded file to field %s, no upload handler was defined. Please check your field definitions.", field.GetName())
+			//		return nil, nil
+			//	}
+			//	// Get the resolved form field by name
+			//	var resolvedField field2.IFormField
+			//	resolvedField, ok = results.FieldsMap[field.GetName()]
+			//	if !ok {
+			//		logger.Error("Could not find the resolved varient of the following field: %s", field.GetName())
+			//		return nil, nil
+			//	}
+			//	// cast it to a concrete file upload layout
+			//	var concreteFileUpload field2.IFieldFileUploadConcrete
+			//	concreteFileUpload, ok = resolvedField.(field2.IFieldFileUploadConcrete)
+			//	if !ok {
+			//		logger.Error("Could not cast resolved field to a concrete file upload... Field: %s", field.GetName())
+			//		return nil, nil
+			//	}
+			//
+			//	err = uploadHandler(ctx, files, concreteFileUpload.GetUploadConfig())
+			//	if err != nil {
+			//		logger.Error("Error while attempting to save uploaded file to field %s. %s", field.GetName(), err)
+			//		return nil, err
+			//	}
+			//}
+			//// Now we'll delete any files the user no longer wants
+			//for _, f := range v.FormDefinition.FieldsMap {
+			//	if uploadField, ok := f.(field2.IFieldFileUpload[T]); ok {
+			//
+			//		deleteHandler := uploadField.GetDeleteFilesHandler()
+			//		if deleteHandler == nil {
+			//			logger.Error("While attempting to delete uploaded file from field %s, no delete handler was defined. Please check your field definitions.", f.GetName())
+			//			return &FormConcrete{}, nil
+			//		}
+			//		fieldsToDelete := data.Values[f.GetName()+"_remove"]
+			//		err := deleteHandler(ctx, fieldsToDelete)
+			//		if err != nil {
+			//			logger.Error("Error while attempting to delete uploaded file from field %s. %s", f.GetName(), err)
+			//			return &FormConcrete{}, err
+			//		}
+			//	}
+			//}
 
 			return &FormConcrete{}, nil
 		},
