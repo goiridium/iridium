@@ -20,6 +20,14 @@ type LocalFileUploader[T core.Model] struct {
 	LoadCorsEnabled bool
 }
 
+func NewLocalFileUploader[T core.Model](tempStoragePath string, storagePath string, loadCorsEnabled bool) *LocalFileUploader[T] {
+	return &LocalFileUploader[T]{
+		TempStoragePath: tempStoragePath,
+		StoragePath:     storagePath,
+		LoadCorsEnabled: loadCorsEnabled,
+	}
+}
+
 func (l *LocalFileUploader[T]) HandleServerRequest(formUploaderName string, ctx *context.FieldContext[T], files map[string][]*multipart.FileHeader) error {
 	r, w := ctx.Request, ctx.Writer
 	switch r.Method {

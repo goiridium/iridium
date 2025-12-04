@@ -7,9 +7,9 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field"
-	"github.com/iridiumgo/iridium/core/files"
 	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/util"
+	files2 "github.com/iridiumgo/iridium/network/core/files"
 )
 
 type FileUploadResolvable[T core.Model] struct {
@@ -25,14 +25,13 @@ type FileUploadResolvable[T core.Model] struct {
 	MaxFilenameLengthInt util.Resolvable[*context.FieldContext[T], int]
 	DraggableBool        util.Resolvable[*context.FieldContext[T], bool]
 	DeletableBool        util.Resolvable[*context.FieldContext[T], bool]
-	StoreHandler         files.FileUploadStoreHandler[T]
-	FileFindHandler      files.FileFindFilesHandler[T]
-	FileDeleteHandler    files.FileDeleteFilesHandler[T]
+	FilePondDriver       files2.FilePondDriver[T]
 }
 
 func NewFileUploadResolvable[T core.Model](name string) *FileUploadResolvable[T] {
 	return &FileUploadResolvable[T]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
+		FilePondDriver:          files2.NewLocalFileUploader[T]("./temp", "./storage", false),
 	}
 }
 
@@ -168,34 +167,8 @@ func (i *FileUploadResolvable[T]) AllowedExtensionsFn(extensions func(ctx *conte
 //	return i
 //}
 
-// StoreUsing is a callback that passes using a []*multipart.FileHeader where users can then save their files themselves.
-func (i *FileUploadResolvable[T]) StoreUsing(store files.FileUploadStoreHandler[T]) *FileUploadResolvable[T] {
-	i.StoreHandler = store
-	return i
-}
-
-// FindFilesUsing is a callback that allows users to define where to find their files
-func (i *FileUploadResolvable[T]) FindFilesUsing(handler files.FileFindFilesHandler[T]) *FileUploadResolvable[T] {
-	i.FileFindHandler = handler
-	return i
-}
-
-// DeleteFilesUsing is a callback that allows users to define how their files are deleted
-func (i *FileUploadResolvable[T]) DeleteFilesUsing(handler files.FileDeleteFilesHandler[T]) *FileUploadResolvable[T] {
-	i.FileDeleteHandler = handler
-	return i
-}
-
-func (i *FileUploadResolvable[T]) GetUploadHandler() files.FileUploadStoreHandler[T] {
-	return i.StoreHandler
-}
-
-func (i *FileUploadResolvable[T]) GetFindFilesHandler() files.FileFindFilesHandler[T] {
-	return i.FileFindHandler
-}
-
-func (i *FileUploadResolvable[T]) GetDeleteFilesHandler() files.FileDeleteFilesHandler[T] {
-	return i.FileDeleteHandler
+func (i *FileUploadResolvable[T]) GetFilePondDriver() files2.FilePondDriver[T] {
+	return i.FilePondDriver
 }
 
 //func (i FileUploadResolvable[T])
@@ -221,9 +194,6 @@ func (i *FileUploadResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 		MaxFileSizeBytesInt:     i.MaxFileSizeBytesInt,
 		MaxFilesCountInt:        i.MaxFilesCountInt,
 		DraggableBool:           i.DraggableBool,
-		StoreHandler:            i.StoreHandler,
-		FileFindHandler:         i.FileFindHandler,
-		FileDeleteHandler:       i.FileDeleteHandler,
 	}
 }
 
