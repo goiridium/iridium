@@ -16,9 +16,19 @@ func NewRadio(u *components.RadioConcrete) *Radio {
 templ (r *Radio) Component() {
 	{{
     currentValue := r.GetSingleValue()
+    readOnlyAttrs := templ.Attributes{}
+    if r.ReadOnlyBool {
+        readOnlyAttrs["data-readonly"] = "true"
+        readOnlyAttrs["tabindex"] = "-1"
+    }
 	}}
 	<div class="radio-field">
-		<fieldset class="radio-fieldset" disabled?={ r.IsDisabled() } id={ r.IDStr } name={ r.FormPathNameStr } { r.AttributesMap... }>
+		<fieldset class="radio-fieldset"
+		    disabled?={ r.IsDisabled() }
+		    id={ r.IDStr }
+		    name={ r.FormPathNameStr }
+		    { r.AttributesMap... }
+        >
 		    if r.IsRequired() {
 		        <span class="inline-flex items-center gap-1">
                     <legend class="radio-field-label">{ r.LabelStr }</legend>
@@ -29,19 +39,19 @@ templ (r *Radio) Component() {
 		    }
 
 			for _, option := range r.OptionsArr.Items() {
-                {{ optionID := fmt.Sprintf("%s-%s", r.IDStr, option.Key) }}
                 {{ isChecked := option.Key == currentValue }}
 				if r.GroupedBool {
 					<div class="radio-group-item">
 						<label class="radio-row">
 							<input
-							    id={optionID}
 								type="radio"
 								name={ r.FormPathNameStr }
 								value={ option.Key }
                                 checked?={ isChecked }
-								x-bind:checked={ fmt.Sprintf("%v", isChecked) }
+								:checked={ fmt.Sprintf("%v", isChecked) }
+								required?={ r.IsRequired()}
 								{ r.getOptionAttribute(option.Key)... }
+								{ readOnlyAttrs... }
 							/>
 							<span class="radio-text">
 								<span class="radio-label-text">{ option.Value }</span>
@@ -55,13 +65,14 @@ templ (r *Radio) Component() {
 				} else {
 					<label class="radio-row">
 						<input
-                            id={optionID}
 							type="radio"
 							name={ r.FormPathNameStr }
 							value={ option.Key }
                             checked?={ isChecked }
-                            x-bind:checked={ fmt.Sprintf("%v", isChecked) }
+                            :checked={ fmt.Sprintf("%v", isChecked) }
+                            required?={ r.IsRequired()}
 							{ r.getOptionAttribute(option.Key)... }
+							{ readOnlyAttrs... }
 						/>
 						<span class="radio-text">
 							<span class="radio-label-text">{ option.Value }</span>
