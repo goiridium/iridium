@@ -14,6 +14,7 @@ import (
 )
 
 func RegisterSelectResolvers[T core.Model]() {
+	// iridium select
 	bootstrap.RegisterContextResolver[*SelectResolvable[T], *SelectConcrete, *iridiumContext.FieldContext[T]](
 		resolvers.SelectResolver,
 		func(ctx *iridiumContext.FieldContext[T], i *SelectResolvable[T]) (*SelectConcrete, error) {
@@ -43,9 +44,7 @@ func RegisterSelectResolvers[T core.Model]() {
 
 				OptionsArr:                options,
 				GroupedOptionsArr:         i.GroupedOptionsArr.Get(ctx),
-				NativeBool:                i.NativeBool.Get(ctx),
 				RemoteSearchDebounceMsInt: i.RemoteSearchDebounceMsInt.Get(ctx),
-				Type:                      i.typeConst,
 				RemoteSearchUrl:           ctx.GetPanelPath() + i.ActionRouting.SlugStr,
 				SearchesRemoteBool:        i.SearchesRemoteBool,
 			}
@@ -57,6 +56,16 @@ func RegisterSelectResolvers[T core.Model]() {
 				return nil, err
 			}
 			return sc, nil
+		},
+	)
+
+	// native select
+	bootstrap.RegisterContextResolver[*SelectResolvable[T], *SelectNativeConcrete, *iridiumContext.FieldContext[T]](
+		resolvers.SelectNativeResolver, func(ctx *iridiumContext.FieldContext[T], v *SelectResolvable[T]) (*SelectNativeConcrete, error) {
+			return &SelectNativeConcrete{
+				BaseFormFieldConcrete: v.BaseFormFieldResolvable.Resolve(ctx),
+				OptionsArr:            v.OptionsArr.Get(ctx),
+			}, nil
 		},
 	)
 

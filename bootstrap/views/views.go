@@ -64,6 +64,7 @@ const (
 	Radio          = "field::view:radio"
 	Range          = "field::view:range"
 	Select         = "field::view:select"
+	SelectNative   = "field::view:selectnative"
 	Switch         = "field::view:switch"
 	DateTimePicker = "field::view:datetime-picker"
 	TextArea       = "field::view:textarea"

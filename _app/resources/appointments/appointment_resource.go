@@ -231,6 +231,10 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 				ctx.Set("Description", "Title updated to: "+state[0])
 				return state, nil
 			}),
+			FormSelect("joe").Options(collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{
+				{"joe", "Joe"},
+				{"harry", "Larry"},
+			})).Native(),
 			FormRange("a").Label("Whatever").Live(),
 			FormRadio("b").OptionsRandom(map[string]string{
 				"apple":  "Apple",

@@ -5,8 +5,6 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core/field/components/config"
-
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/collections"
@@ -29,7 +27,6 @@ type SelectConcrete struct {
 	RemoteSearchDebounceMsInt uint
 
 	DefaultLabelStr    string
-	Type               config.SelectType
 	RemoteSearchUrl    string
 	SearchesRemoteBool bool
 }

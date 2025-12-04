@@ -1,0 +1,26 @@
+package components
+
+import "github.com/iridiumgo/iridium/core/field/components"
+import "github.com/iridiumgo/iridium/view/core/field/components/util"
+
+type SelectNative struct {
+    *components.SelectNativeConcrete
+}
+
+func NewSelectNative(u *components.SelectNativeConcrete) *SelectNative {
+    return &SelectNative{
+        SelectNativeConcrete: u,
+    }
+}
+
+templ (s *SelectNative) Component() {
+    @util.FieldWrapper(s) {
+        <select class="select" id={s.GetId()} name={ s.FormPathNameStr } disabled?={ s.IsDisabled() } {s.AttributesMap...}>
+            <optgroup label={ s.FormPathNameStr }>
+                for _, pair := range s.OptionsArr.Items() {
+                    <option value={ pair.Key }>{ pair.Value }</option>
+                }
+            </optgroup>
+        </select>
+    }
+}
