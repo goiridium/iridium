@@ -13,10 +13,6 @@ func RegisterFileUploadResolvers[T core.Model]() {
 	bootstrap.RegisterContextResolver[*FileUploadResolvable[T], *FileUploadConcrete, *context.FieldContext[T]](
 		resolvers.FileUploadResolver,
 		func(ctx *context.FieldContext[T], v *FileUploadResolvable[T]) (*FileUploadConcrete, error) {
-			exisitingFiles, err := v.FileFindHandler(ctx)
-			if err != nil {
-				return nil, err
-			}
 			logger.Debug("max bytes", v.MaxFileSizeBytesInt.Get(ctx))
 			return &FileUploadConcrete{
 				BaseFormFieldConcrete: v.BaseFormFieldResolvable.Resolve(ctx),
@@ -32,7 +28,6 @@ func RegisterFileUploadResolvers[T core.Model]() {
 				},
 				DraggableBool: v.DraggableBool.Get(ctx),
 				CaptureBool:   v.CaptureBool.Get(ctx),
-				InitialFiles:  exisitingFiles,
 			}, nil
 		},
 	)

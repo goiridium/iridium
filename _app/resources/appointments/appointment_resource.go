@@ -12,7 +12,6 @@ import (
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver/gormdriver"
-	"github.com/iridiumgo/iridium/core/files"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/logger"
 	table2 "github.com/iridiumgo/iridium/core/table"
@@ -301,10 +300,7 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 				SchemaColumnsFixed(2),
 			FormFileUpload("related_files").
 				Multiple().
-				MaxSizeBytes(561926187).
-				StoreUsing(files.StoreFilesUsing[models.Appointment]("test_files")).
-				FindFilesUsing(files.FindFilesUsing[models.Appointment]("test_files")).
-				DeleteFilesUsing(files.DeleteFilesUsing[models.Appointment]("test_files")),
+				MaxSizeBytes(561926187),
 			FormTabs("options").
 				Aside().
 				Schema(

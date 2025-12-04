@@ -20,6 +20,18 @@ import (
 	"github.com/iridiumgo/iridium/_app/models"
 )
 
+/*
+Question: Form mutations? Or in general page mutations in callbacks?
+I am mutating state, but in theory if a user uploads a file, like a csv, it would be amazing
+to load it into memory in an array driver (for file driver) and then update the screen instantely with a table widget
+allowing them to control the file's content and then re-download it... That's probably possible if I allow callbacks to change
+other field's permissions and the entire form's schema. I should be able to make that work, though perhaps its a V2 thingy?
+
+Would allow for previewing files and open up even deeper levels of customization for users...
+
+
+*/
+
 func main() {
 	db := initDB()
 	database.DB = db
@@ -37,14 +49,16 @@ func main() {
 		Initialize(mux)
 
 	mux.HandleFunc("/filepond", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Println("WHATS UP!")
 		uploader := files.NewLocalFileUploader[*models.Appointment](
 			"test_files/tmp", "test_files/final", false,
 		)
 		err := r.ParseMultipartForm(32 << 20)
 		if err != nil {
+			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
-		err = uploader.HandleServerRequest("test_files", &context.FieldContext[*models.Appointment]{
+		err = uploader.HandleServerRequest("related_files", &context.FieldContext[*models.Appointment]{
 			FormSubmitContext: context.FormSubmitContext[*models.Appointment]{
 				Context: context.NewContext(r, w),
 			},
@@ -53,9 +67,7 @@ func main() {
 			fmt.Println(err)
 		}
 	})
-
-	app.Serve(mux)
-
+	http.ListenAndServe(app.Config.AppHost+":"+app.Config.AppPort, mux)
 }
 
 func initDB() *gorm.DB {
