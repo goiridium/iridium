@@ -43,8 +43,10 @@ func NewSelectResolvable[T core.Model](name string) *SelectResolvable[T] {
 		OptionLabelFromValueCallback: func(ctx *context.FieldContext[T], value string) (string, error) {
 			return value, nil
 		},
-		PlaceholderStr: util.Resolvable[*context.FieldContext[T], string]{StaticValue: "Please make your selection...", IsStatic: true},
-		NoResultsStr:   util.Resolvable[*context.FieldContext[T], string]{StaticValue: "No results found", IsStatic: true},
+		OptionsArr:        util.Resolvable[*context.FieldContext[T], collections.IOrderedMap[string, string]]{StaticValue: collections.NewOrderedMap[string, string](), IsStatic: true},
+		GroupedOptionsArr: util.Resolvable[*context.FieldContext[T], collections.IOrderedMap[string, map[string]string]]{StaticValue: collections.NewOrderedMap[string, map[string]string](), IsStatic: true},
+		PlaceholderStr:    util.Resolvable[*context.FieldContext[T], string]{StaticValue: "Please make your selection...", IsStatic: true},
+		NoResultsStr:      util.Resolvable[*context.FieldContext[T], string]{StaticValue: "No results found", IsStatic: true},
 	}
 }
 
