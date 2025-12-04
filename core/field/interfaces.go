@@ -6,6 +6,7 @@ import (
 	"github.com/a-h/templ"
 	traits2 "github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/files"
+	files2 "github.com/iridiumgo/iridium/network/core/files"
 
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
@@ -64,9 +65,7 @@ type IField interface {
 
 type IFieldFileUpload[T core.Model] interface {
 	IFormFieldResolvable[T]
-	GetUploadHandler() files.FileUploadStoreHandler[T]
-	GetFindFilesHandler() files.FileFindFilesHandler[T]
-	GetDeleteFilesHandler() files.FileDeleteFilesHandler[T]
+	GetFilePondDriver() files2.FilePondDriver[T]
 }
 
 type IFieldFileUploadConcrete interface {
