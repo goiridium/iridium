@@ -24,7 +24,7 @@ func (l *LocalFileUploader[T]) HandleServerRequest(formUploaderName string, ctx 
 	r, w := ctx.Request, ctx.Writer
 	switch r.Method {
 	case http.MethodPost:
-		process, err := l.process("name", files)
+		process, err := l.process(formUploaderName, files)
 		if err != nil {
 			return err
 		}
@@ -46,13 +46,13 @@ func (l *LocalFileUploader[T]) HandleServerRequest(formUploaderName string, ctx 
 		}
 
 		// 2. Call the load method
-		return l.load(w, r, fileUid)
+		return l.load(ctx, fileUid)
 		break
 
 	case http.MethodDelete:
 		break
 	}
-
+	return nil
 }
 
 func (l *LocalFileUploader[T]) process(formUploaderName string, files map[string][]*multipart.FileHeader) (string, error) {
@@ -119,7 +119,8 @@ func (l *LocalFileUploader[T]) revert(fileUid string) error {
 	return os.RemoveAll(filepath.Join(l.TempStoragePath, fileUid))
 }
 
-func (l *LocalFileUploader[T]) load(w http.ResponseWriter, r *http.Request, fileUid string) error {
+func (l *LocalFileUploader[T]) load(ctx *context.FieldContext[T], fileUid string) error {
+	r, w := ctx.Request, ctx.Writer
 	dirPath := filepath.Join(l.StoragePath, fileUid)
 
 	// Can assume a single file is inside dir here
