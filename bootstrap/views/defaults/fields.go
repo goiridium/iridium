@@ -28,6 +28,11 @@ func fieldViews() {
 			return viewComponents.NewSelect(u).Component(), nil
 		},
 	)
+	bootstrap.RegisterNamedView[*components.SelectNativeConcrete](
+		views.SelectNative, func(u *components.SelectNativeConcrete) (templ.Component, error) {
+			return viewComponents.NewSelectNative(u).Component(), nil
+		},
+	)
 	bootstrap.RegisterNamedView[*components.SwitchConcrete](
 		views.Switch, func(u *components.SwitchConcrete) (templ.Component, error) {
 			return viewComponents.NewSwitch(u).Component(), nil

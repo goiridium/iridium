@@ -1,7 +1,6 @@
 package components
 
 import "github.com/iridiumgo/iridium/core/field/components"
-import "github.com/iridiumgo/iridium/core/field/components/config"
 import "fmt"
 import "github.com/iridiumgo/iridium-icons/icon/icons"
 import "github.com/iridiumgo/iridium/core/collections"
@@ -19,26 +18,6 @@ func NewSelect(u *components.SelectConcrete) *Select {
 
 
 templ (s *Select) Component() {
-    switch s.SelectConcrete.Type {
-        case config.SelectTypeNative:
-            @nativeSelect(s)
-        default:
-            @staticSelect(s)
-    }
-}
-
-templ nativeSelect(s *Select) {
-    <label for={s.GetId()}>{s.LabelStr}</label>
-    <select class="select" id={s.GetId()} name={ s.NameStr } disabled?={ s.IsDisabled() } {s.AttributesMap...}>
-        <optgroup label={ s.NameStr }>
-            for _, pair := range s.OptionsArr.Items() {
-                <option value={ pair.Key }>{ pair.Value }</option>
-            }
-        </optgroup>
-    </select>
-}
-
-templ staticSelect(s *Select) {
     {{
         currentKeys, currentLabels := s.GetAlpineOptionsStr()
         id := s.GetId()

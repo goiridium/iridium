@@ -12,7 +12,6 @@ import (
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field"
-	"github.com/iridiumgo/iridium/core/field/components/config"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/util"
@@ -26,7 +25,7 @@ type SelectResolvable[T core.Model] struct {
 	MultipleBool                 util.Resolvable[*context.FieldContext[T], bool]
 	OptionsArr                   util.Resolvable[*context.FieldContext[T], collections.IOrderedMap[string, string]]
 	GroupedOptionsArr            util.Resolvable[*context.FieldContext[T], collections.IOrderedMap[string, map[string]string]]
-	NativeBool                   util.Resolvable[*context.FieldContext[T], bool]
+	NativeBool                   bool
 	RemoteSearchDebounceMsInt    util.Resolvable[*context.FieldContext[T], uint]
 	PlaceholderStr               util.Resolvable[*context.FieldContext[T], string]
 	NoResultsStr                 util.Resolvable[*context.FieldContext[T], string]
@@ -34,14 +33,12 @@ type SelectResolvable[T core.Model] struct {
 	SearchResultsCallback        func(ctx *context.SelectSearchContext) (collections.IOrderedMap[string, string], error)
 	GroupedSearchResultsCallback func(ctx *context.SelectSearchContext) (collections.IOrderedMap[string, map[string]string], error)
 	OptionLabelFromValueCallback func(ctx *context.FieldContext[T], value string) (string, error)
-	typeConst                    config.SelectType
 	SearchesRemoteBool           bool
 }
 
 func NewSelectResolvable[T core.Model](name string) *SelectResolvable[T] {
 	return &SelectResolvable[T]{
 		BaseFormFieldResolvable:   field.NewBaseFormFieldResolvable[T](name),
-		typeConst:                 config.SelectTypeStatic,
 		RemoteSearchDebounceMsInt: util.Resolvable[*context.FieldContext[T], uint]{StaticValue: 500, IsStatic: true},
 		OptionLabelFromValueCallback: func(ctx *context.FieldContext[T], value string) (string, error) {
 			return value, nil
@@ -154,7 +151,6 @@ func (s *SelectResolvable[T]) OptionsRandomFn(fn func(ctx *context.FieldContext[
 
 func (s *SelectResolvable[T]) SearchResultsUsing(fn func(ctx *context.SelectSearchContext) (collections.IOrderedMap[string, string], error)) *SelectResolvable[T] {
 	s.SearchesRemoteBool = true
-	s.typeConst = config.SelectTypeSearch
 	// TODO - I am sure there are better ways than jumping off the nested actions for a nested route that returns content. This seems sloppy.
 	s.Actionable.Register(
 		"search/"+s.Name,
@@ -188,9 +184,8 @@ func (s *SelectResolvable[T]) SearchResultsUsing(fn func(ctx *context.SelectSear
 // Grouping
 
 func (s *SelectResolvable[T]) Native() *SelectResolvable[T] {
-	s.typeConst = config.SelectTypeNative
 	s.Actionable.ClearActions()
-	util.SetFieldValue(&s.NativeBool, true)
+	s.NativeBool = true
 	return s
 }
 
@@ -210,9 +205,15 @@ func (s *SelectResolvable[T]) SearchDebounceFn(fn func(ctx *context.FieldContext
 }
 
 func (s *SelectResolvable[T]) Resolve(ctx *context.FieldContext[T]) field.IFormField {
-	return bootstrap.MustResolveConcreteWithContext[*SelectResolvable[T], *SelectConcrete, *context.FieldContext[T]](
-		ctx, resolvers.SelectResolver, s,
-	)
+	if s.NativeBool {
+		return bootstrap.MustResolveConcreteWithContext[*SelectResolvable[T], *SelectNativeConcrete, *context.FieldContext[T]](
+			ctx, resolvers.SelectNativeResolver, s,
+		)
+	} else {
+		return bootstrap.MustResolveConcreteWithContext[*SelectResolvable[T], *SelectConcrete, *context.FieldContext[T]](
+			ctx, resolvers.SelectResolver, s,
+		)
+	}
 }
 
 func (i *SelectResolvable[T]) Copy() field.IFormFieldResolvable[T] {
@@ -228,7 +229,6 @@ func (i *SelectResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 		GroupedOptionsArr:            i.GroupedOptionsArr,
 		NativeBool:                   i.NativeBool,
 		RemoteSearchDebounceMsInt:    i.RemoteSearchDebounceMsInt,
-		typeConst:                    i.typeConst,
 		SearchResultsCallback:        i.SearchResultsCallback,
 		GroupedSearchResultsCallback: i.GroupedSearchResultsCallback,
 		OptionLabelFromValueCallback: i.OptionLabelFromValueCallback,
