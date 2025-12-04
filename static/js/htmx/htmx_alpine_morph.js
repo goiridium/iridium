@@ -1,4 +1,5 @@
 // LICENSE for morph extension: https://github.com/bigskysoftware/htmx-extensions/blob/main/src/alpine-morph/LICENSE
+// Adapted for IridiumGo
 export function RegisterHtmxAlpineMorph() {
     htmx.defineExtension('alpine-morph', {
         isInlineSwap: function(swapStyle) {
