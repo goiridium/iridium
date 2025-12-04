@@ -11,22 +11,24 @@ type ViewFormField interface {
 
 
 templ Label(field ViewFormField) {
-    if field.IsRequired() {
+    if !field.IsRequired() {
         <label class="block" for={field.GetId()}></label>
     } else {
         <label class="block" for={field.GetId()}>
             <span class="inline-flex items-center gap-1">
                 { field.GetLabel() }
-                @RequiredIcon()
+                if field.IsRequired() {
+                    @RequiredIcon()
+                }
             </span>
         </label>
     }
 }
 
-templ ValidationMessage(field ViewFormField) {
-    if field.GetValidationMessage() != "" {
+templ ValidationMessage(msg string) {
+    if msg != "" {
         <p class="mt-1 text-sm text-red-600">
-            { field.GetValidationMessage() }
+            { msg }
         </p>
     }
 }
@@ -34,5 +36,5 @@ templ ValidationMessage(field ViewFormField) {
 templ FieldWrapper(field ViewFormField) {
     @Label(field)
     {children...}
-    @ValidationMessage(field)
+    @ValidationMessage(field.GetValidationMessage())
 }
