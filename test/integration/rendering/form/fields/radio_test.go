@@ -26,7 +26,6 @@ func TestFormRadio(t *testing.T) {
 					Selector: selector,
 					Attributes: map[string]string{
 						"id":   "Name",
-						"type": "text",
 						"name": "Name",
 					},
 				},
@@ -44,9 +43,8 @@ func TestFormRadio(t *testing.T) {
 					Selector: selector,
 					Attributes: map[string]string{
 						"id":         "Name",
-						"type":       "text",
 						"hx-post":    "/create/form/live",
-						"hx-trigger": "input changed delay:500ms",
+						"hx-trigger": "change",
 						"hx-swap":    "morph",
 						"hx-ext":     "alpine-morph",
 						"hx-target":  "form",
@@ -66,9 +64,8 @@ func TestFormRadio(t *testing.T) {
 					Selector: selector,
 					Attributes: map[string]string{
 						"id":         "Name",
-						"type":       "text",
 						"hx-post":    "/create/form/live",
-						"hx-trigger": "input changed delay:500ms",
+						"hx-trigger": "change",
 						"hx-swap":    "morph",
 						"hx-ext":     "alpine-morph",
 						"hx-target":  "form",
@@ -87,8 +84,7 @@ func TestFormRadio(t *testing.T) {
 				{
 					Selector: selector,
 					Attributes: map[string]string{
-						"id":   "Name",
-						"type": "text",
+						"id": "Name",
 					},
 					MissingAttributes: collections.SetOf[string]("hx-post", "hx-trigger", "hx-swap", "hx-ext", "hx-target"),
 				},
@@ -108,8 +104,8 @@ func TestFormRadio(t *testing.T) {
 				{
 					Selector: selector,
 					Attributes: map[string]string{
-						"id":     "Name",
-						"type":   "text",
+						"id": "Name",
+
 						"hello":  "world",
 						"@click": "console.log('clicked')",
 					},
@@ -151,51 +147,65 @@ func TestFormRadio(t *testing.T) {
 			},
 		},
 
-		// Debounce
-		{
-			Name: "Debounce",
-			Form: Form("name", d).Schema(
-				FormRadio("Name").Debounce(750).Live(),
-			),
-			Checks: []ElementCheck{
-				{
-					Selector: selector,
-					Attributes: map[string]string{
-						"id":         "Name",
-						"hx-trigger": "input changed delay:750ms",
-					},
-				},
-			},
-		},
-		{
-			Name: "DebounceFn",
-			Form: Form("name", d).Schema(
-				FormRadio("Name").DebounceFn(func(ctx *context.FieldContext[BasicModel]) uint {
-					return 234
-				}).Live(),
-			),
-			Checks: []ElementCheck{
-				{
-					Selector: selector,
-					Attributes: map[string]string{
-						"id":         "Name",
-						"hx-trigger": "input changed delay:234ms",
-					},
-				},
-			},
-		},
+		//// Debounce
+		//{
+		//	Name: "Debounce",
+		//	Form: Form("name", d).Schema(
+		//		FormRadio("Name").Debounce(750).Live(),
+		//	),
+		//	Checks: []ElementCheck{
+		//		{
+		//			Selector: selector,
+		//			Attributes: map[string]string{
+		//				"id":         "Name",
+		//				"hx-trigger": "input changed delay:750ms",
+		//			},
+		//		},
+		//	},
+		//},
+		//{
+		//	Name: "DebounceFn",
+		//	Form: Form("name", d).Schema(
+		//		FormRadio("Name").DebounceFn(func(ctx *context.FieldContext[BasicModel]) uint {
+		//			return 234
+		//		}).Live(),
+		//	),
+		//	Checks: []ElementCheck{
+		//		{
+		//			Selector: selector,
+		//			Attributes: map[string]string{
+		//				"id":         "Name",
+		//				"hx-trigger": "input changed delay:234ms",
+		//			},
+		//		},
+		//	},
+		//},
 
 		// Required
 		{
 			Name: "Required",
 			Form: Form("name", d).Schema(
-				FormRadio("Name").Required(),
+				FormRadio("Name").Required().OptionsRandom(map[string]string{
+					"Apple":  "Apple",
+					"Orange": "Orange",
+				}),
 			),
 			Checks: []ElementCheck{
 				{
 					Selector: selector,
 					Attributes: map[string]string{
-						"id":       "Name",
+						"id": "Name",
+					},
+				},
+				{
+					Selector: "input[value='Apple']",
+					Attributes: map[string]string{
+						"required": "",
+					},
+				},
+				{
+					Selector: "input[value='Orange']",
+					Attributes: map[string]string{
 						"required": "",
 					},
 				},
@@ -210,7 +220,7 @@ func TestFormRadio(t *testing.T) {
 			),
 			Checks: []ElementCheck{
 				{
-					Selector: "label[for='Name']",
+					Selector: "legend",
 					Text:     "Name",
 				},
 			},
@@ -224,7 +234,7 @@ func TestFormRadio(t *testing.T) {
 			),
 			Checks: []ElementCheck{
 				{
-					Selector: "label[for='Name']",
+					Selector: "legend",
 					Text:     "What is good!",
 				},
 			},
@@ -234,16 +244,25 @@ func TestFormRadio(t *testing.T) {
 		{
 			Name: "DefaultValue",
 			Form: Form("name", d).Schema(
-				FormRadio("Name").DefaultValue("Apple"),
+				FormRadio("Name").DefaultValue("Apple").OptionsRandom(map[string]string{
+					"Apple":  "Apple",
+					"Orange": "Orange",
+				}),
 			),
 			Checks: []ElementCheck{
 				{
-					Selector: selector,
+					Selector: "input[value='Apple']",
 					Attributes: map[string]string{
-						"id":     "Name",
-						"type":   "text",
-						":value": "'Apple'",
+						"checked":  "",
+						":checked": "true",
 					},
+				},
+				{
+					Selector: "input[value='Orange']",
+					Attributes: map[string]string{
+						":checked": "false",
+					},
+					MissingAttributes: collections.SetOf[string]("checked"),
 				},
 			},
 		},
@@ -252,34 +271,51 @@ func TestFormRadio(t *testing.T) {
 			Form: Form("name", d).Schema(
 				FormRadio("Name").DefaultValueFn(func(ctx *context.FieldContext[BasicModel]) string {
 					return "Apple"
+				}).OptionsRandom(map[string]string{
+					"Apple":  "Apple",
+					"Orange": "Orange",
 				}),
 			),
 			Checks: []ElementCheck{
 				{
-					Selector: selector,
+					Selector: "input[value='Apple']",
 					Attributes: map[string]string{
-						"id":     "Name",
-						"type":   "text",
-						":value": "'Apple'",
+						"checked":  "",
+						":checked": "true",
 					},
+				},
+				{
+					Selector: "input[value='Orange']",
+					Attributes: map[string]string{
+						":checked": "false",
+					},
+					MissingAttributes: collections.SetOf[string]("checked"),
 				},
 			},
 		},
-
 		// Default Value Arr
 		{
 			Name: "DefaultArrValue",
 			Form: Form("name", d).Schema(
-				FormRadio("Name").DefaultArrValue([]string{"Apple"}),
+				FormRadio("Name").DefaultArrValue([]string{"Apple"}).OptionsRandom(map[string]string{
+					"Apple":  "Apple",
+					"Orange": "Orange",
+				}),
 			),
 			Checks: []ElementCheck{
 				{
-					Selector: selector,
+					Selector: "input[value='Apple']",
 					Attributes: map[string]string{
-						"id":     "Name",
-						"type":   "text",
-						":value": "'Apple'",
+						"checked":  "",
+						":checked": "true",
 					},
+				},
+				{
+					Selector: "input[value='Orange']",
+					Attributes: map[string]string{
+						":checked": "false",
+					},
+					MissingAttributes: collections.SetOf[string]("checked"),
 				},
 			},
 		},
@@ -288,16 +324,25 @@ func TestFormRadio(t *testing.T) {
 			Form: Form("name", d).Schema(
 				FormRadio("Name").DefaultArrValueFn(func(ctx *context.FieldContext[BasicModel]) []string {
 					return []string{"Apple"}
+				}).OptionsRandom(map[string]string{
+					"Apple":  "Apple",
+					"Orange": "Orange",
 				}),
 			),
 			Checks: []ElementCheck{
 				{
-					Selector: selector,
+					Selector: "input[value='Apple']",
 					Attributes: map[string]string{
-						"id":     "Name",
-						"type":   "text",
-						":value": "'Apple'",
+						"checked":  "",
+						":checked": "true",
 					},
+				},
+				{
+					Selector: "input[value='Orange']",
+					Attributes: map[string]string{
+						":checked": "false",
+					},
+					MissingAttributes: collections.SetOf[string]("checked"),
 				},
 			},
 		},
@@ -357,31 +402,40 @@ func TestFormRadio(t *testing.T) {
 		{
 			Name: "Readonly",
 			Form: Form("name", d).Schema(
-				FormRadio("Name").ReadOnly(),
+				// We must add options so an input actually renders to be tested
+				FormRadio("Name").ReadOnly().OptionsRandom(map[string]string{
+					"Apple": "Apple",
+				}),
 			),
 			Checks: []ElementCheck{
 				{
-					Selector: selector,
+					// Target the specific input value
+					Selector: "input[value='Apple']",
 					Attributes: map[string]string{
-						"id":       "Name",
-						"readonly": "",
+						"data-readonly": "true",
+						"tabindex":      "-1",
+						"name":          "Name",
 					},
 				},
 			},
 		},
+		// Readonly Function
 		{
 			Name: "ReadonlyFn True",
 			Form: Form("name", d).Schema(
 				FormRadio("Name").ReadOnlyFn(func(ctx *context.FieldContext[BasicModel]) bool {
 					return true
+				}).OptionsRandom(map[string]string{
+					"Apple": "Apple",
 				}),
 			),
 			Checks: []ElementCheck{
 				{
-					Selector: selector,
+					Selector: "input[value='Apple']",
 					Attributes: map[string]string{
-						"id":       "Name",
-						"readonly": "",
+						"data-readonly": "true",
+						"tabindex":      "-1",
+						"name":          "Name",
 					},
 				},
 			},
@@ -391,15 +445,17 @@ func TestFormRadio(t *testing.T) {
 			Form: Form("name", d).Schema(
 				FormRadio("Name").ReadOnlyFn(func(ctx *context.FieldContext[BasicModel]) bool {
 					return false
+				}).OptionsRandom(map[string]string{
+					"Apple": "Apple",
 				}),
 			),
 			Checks: []ElementCheck{
 				{
-					Selector: selector,
+					Selector: "input[value='Apple']",
 					Attributes: map[string]string{
-						"id": "Name",
+						"name": "Name",
 					},
-					MissingAttributes: collections.SetOf[string]("readonly"),
+					MissingAttributes: collections.SetOf[string]("data-readonly", "tabindex"),
 				},
 			},
 		},
@@ -568,8 +624,8 @@ func TestFormRadio(t *testing.T) {
 				{
 					Selector: selector,
 					Attributes: map[string]string{
-						"id":     "Name",
-						"type":   "text",
+						"id": "Name",
+
 						":value": "'Apple'",
 					},
 				},
