@@ -55,10 +55,10 @@ func (l *LocalFileUploader[T]) HandleServerRequest(formUploaderName string, ctx 
 
 		// 2. Call the load method
 		return l.load(ctx, fileUid)
-		break
 
 	case http.MethodDelete:
-		break
+		fileUid := r.URL.Query().Get("revert")
+		return l.revert(fileUid)
 	}
 	return nil
 }
