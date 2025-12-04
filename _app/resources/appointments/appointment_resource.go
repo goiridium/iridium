@@ -228,11 +228,11 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 					"Hello": "World",
 				}).
 				Live(),
-			FormRange("a").Required(),
+			FormRange("a").Required().Live(),
 			FormRadio("b").OptionsRandom(map[string]string{
 				"apple":  "Apple",
 				"orange": "Orange",
-			}).ReadOnly().DefaultValue("orange"),
+			}).ReadOnly().DefaultValue("orange").Grouped(),
 			FormSwitch("c").DefaultValue("on"),
 			//MutateStateBeforeValidate(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
 			//	if len(state) == 0 {

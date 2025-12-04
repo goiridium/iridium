@@ -29,6 +29,7 @@ templ (r *Range) Component() {
     }}
     @util.FieldWrapper(r) {
         <div
+            data-no-morph
             x-data={"{ val: " + value + " }"}
             class="ir-range "
             data-label-pos={r.LabelPosition}
