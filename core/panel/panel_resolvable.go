@@ -270,6 +270,10 @@ func (a *Panel) Auth() *Panel {
 // SSE enables server-sent events for this panel.
 // SSE includes allowing tables to ~instantly~ refresh and enables sending notifications in real-time to clients.
 func (a *Panel) SSE() *Panel {
+	if a.IsAuthenticated == false {
+		logger.Assert("SSE is not supported for unauthenticated panels currently. This is coming soon!.")
+	}
+
 	if a.SSEBroker != nil {
 		logger.Warn("SSE already registered. Please register it only once per panel :)")
 		return a
