@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"github.com/google/uuid"
 	"github.com/iridiumgo/iridium/core"
@@ -95,13 +94,7 @@ func (l *LocalFileUploader[T]) HandleServerRequest(formUploaderName string, ctx 
 		return nil
 
 	case http.MethodGet:
-		bodyBytes, err := io.ReadAll(r.Body)
-		if err != nil {
-			return fmt.Errorf("failed to read request body: %w", err)
-		}
-
-		fileUid := strings.TrimSpace(string(bodyBytes))
-
+		fileUid := r.URL.Query().Get("id")
 		if fileUid == "" {
 			http.Error(w, "File ID missing", http.StatusBadRequest)
 			return nil
@@ -111,13 +104,7 @@ func (l *LocalFileUploader[T]) HandleServerRequest(formUploaderName string, ctx 
 		return l.load(ctx, fileUid)
 
 	case http.MethodDelete:
-		bodyBytes, err := io.ReadAll(r.Body)
-		if err != nil {
-			return fmt.Errorf("failed to read request body: %w", err)
-		}
-
-		fileUid := strings.TrimSpace(string(bodyBytes))
-		fmt.Println(fileUid)
+		fileUid := r.URL.Query().Get("id")
 		if fileUid == "" {
 			http.Error(w, "File ID missing", http.StatusBadRequest)
 			return nil
