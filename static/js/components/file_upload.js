@@ -137,7 +137,7 @@ window.filePondUpload = function() {
                 // 3. LOAD (GET)
                 // GET requests cannot have a Multipart body. We must use Query Params.
                 load: (source, load, error, progress, abort, headers) => {
-                    const url = new URL('/filepond', window.location.origin);
+                    const url = new URL(`/filepond?id=0eeb7840-d1f2-11f0-92bc-7626a8d3b871`, window.location.origin);
                     url.searchParams.append('id', source);
 
                     if (parentForm) {
