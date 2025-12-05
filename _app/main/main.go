@@ -49,7 +49,9 @@ func main() {
 		Initialize(mux)
 
 	mux.HandleFunc("/filepond", func(w http.ResponseWriter, r *http.Request) {
-		fmt.Println("WHATS UP!")
+		if r.Method == "POST" && r.URL.Query().Get("_method") == "DELETE" {
+			r.Method = "DELETE"
+		}
 		uploader := files.NewLocalFileUploader[*models.Appointment](
 			"test_files/tmp", "test_files/final", false,
 		)

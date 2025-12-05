@@ -123,11 +123,8 @@ window.filePondUpload = function() {
                         }
                     }
 
-                    // Add the FilePond ID
-                    formData.append('id', uniqueFileId);
-
-                    fetch('/filepond', {
-                        method: 'DELETE',
+                    fetch(`/filepond?id=${uniqueFileId}&_method=DELETE`, {
+                        method: 'POST',
                         body: formData, // Fetch auto-sets Content-Type: multipart/form-data
                     })
                         .then(res => {
