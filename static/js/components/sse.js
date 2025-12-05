@@ -33,10 +33,9 @@ export default (endpoint = '/events') => ({
                     return;
                 }
 
-
-                    window.dispatchEvent(new CustomEvent(data.type, {
-                        detail: data.payload || {}
-                    }));
+                window.dispatchEvent(new CustomEvent(data.type, {
+                    detail: data.payload || {}
+                }));
 
 
             } catch (e) {

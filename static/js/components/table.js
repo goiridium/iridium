@@ -1,4 +1,4 @@
-export default (pollInterval = 0, basePath = "") => ({
+export default (pollInterval = 0, basePath = "", feId = "") => ({
     selectedRows: [],
     rowIds: [],
     filters: {},
@@ -14,6 +14,7 @@ export default (pollInterval = 0, basePath = "") => ({
     loadingDelayMs: 200,
     loadingTimer : null,
     basePath,
+    feId,
 
     init() {
         // Setup base path
@@ -52,6 +53,13 @@ export default (pollInterval = 0, basePath = "") => ({
         this.$watch('perPage', () => this.updateAndRefresh());
         this.$watch('filters', () => this.updateAndRefresh());
         this.$watch('sorts', () => this.updateAndRefresh());
+
+        // A global trigger to refresh this page.
+        this.$nextTick(() => {
+            window.addEventListener(`iridium-${this.feId}`, () => {
+                this.updateAndRefresh();
+            });
+        });
 
         if (!this.pollingDisabled())
             this.startPolling();

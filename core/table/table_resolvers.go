@@ -123,6 +123,7 @@ func RegisterTableResolvers[T core.Model]() {
 			}
 
 			return &TableInstance[T]{
+				FEIdable:                v.TableDefinition.FEIdable,
 				BaseSlug:                v.RootSlug,
 				Columns:                 concreteTable.ColumnsMap.Values(),
 				BulkActions:             concreteTable.BulkActionsArr,

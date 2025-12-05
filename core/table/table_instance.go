@@ -2,6 +2,7 @@ package table
 
 import (
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/iridium/id"
 	"github.com/iridiumgo/iridium/core/table/action"
 	"github.com/iridiumgo/iridium/core/table/config"
 
@@ -13,6 +14,7 @@ import (
 )
 
 type TableInstance[T core.Model] struct {
+	*id.FEIdable
 	BaseSlug                string
 	Columns                 []column.IColumnConcrete[T]
 	BulkActions             []*action.BulkActionConcrete[T]
