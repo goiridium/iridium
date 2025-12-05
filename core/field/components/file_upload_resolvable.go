@@ -35,7 +35,7 @@ type FileUploadResolvable[T core.Model] struct {
 func NewFileUploadResolvable[T core.Model](name string) *FileUploadResolvable[T] {
 	u := &FileUploadResolvable[T]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
-		FilePondDriver:          files2.NewLocalFileUploader[T]("./files/temp", "./files/storage", false),
+		FilePondDriver:          files2.NewLocalFileUploader[T]("./test_files/tmp", "./test_files/storage", false),
 	}
 	u.setUploadActions()
 	return u
@@ -223,6 +223,7 @@ func (i *FileUploadResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 		MaxFileSizeBytesInt:     i.MaxFileSizeBytesInt,
 		MaxFilesCountInt:        i.MaxFilesCountInt,
 		DraggableBool:           i.DraggableBool,
+		FilePondDriver:          i.FilePondDriver,
 	}
 }
 

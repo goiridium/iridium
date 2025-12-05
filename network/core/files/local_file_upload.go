@@ -28,7 +28,7 @@ func NewLocalFileUploader[T core.Model](tempStoragePath string, storagePath stri
 	}
 }
 
-func (l *LocalFileUploader[T]) process(formUploaderName string, files map[string][]*multipart.FileHeader) (string, error) {
+func (l *LocalFileUploader[T]) Process(formUploaderName string, files map[string][]*multipart.FileHeader) (string, error) {
 	parsedFiles, found := files[formUploaderName]
 	if !found {
 		return "", fmt.Errorf("file not found")
@@ -81,7 +81,7 @@ func (l *LocalFileUploader[T]) HandleServerRequest(formUploaderName string, ctx 
 	r, w := ctx.Request, ctx.Writer
 	switch r.Method {
 	case http.MethodPost:
-		process, err := l.process(formUploaderName, files)
+		process, err := l.Process(formUploaderName, files)
 		if err != nil {
 			return err
 		}
@@ -101,7 +101,7 @@ func (l *LocalFileUploader[T]) HandleServerRequest(formUploaderName string, ctx 
 		}
 
 		// 2. Call the load method
-		return l.load(ctx, fileUid)
+		return l.Load(ctx, fileUid)
 
 	case http.MethodDelete:
 		fileUid := r.URL.Query().Get("id")
@@ -109,25 +109,40 @@ func (l *LocalFileUploader[T]) HandleServerRequest(formUploaderName string, ctx 
 			http.Error(w, "File ID missing", http.StatusBadRequest)
 			return nil
 		}
-		return l.revert(fileUid)
+		return l.Revert(fileUid)
 	}
 	return nil
 }
-func (l *LocalFileUploader[T]) moveProcessed(fileUid string) error {
+func (l *LocalFileUploader[T]) MoveProcessed(fileUid string) error {
 	sourcePath := filepath.Join(l.TempStoragePath, fileUid)
 	targetPath := filepath.Join(l.StoragePath, fileUid)
+
+	if _, err := os.Stat(l.TempStoragePath); os.IsNotExist(err) {
+		return fmt.Errorf("temp directory does not exist: %s", l.TempStoragePath)
+	}
+
+	if _, err := os.Stat(sourcePath); os.IsNotExist(err) {
+		return fmt.Errorf("source file does not exist: %s", sourcePath)
+	}
+
+	if _, err := os.Stat(l.StoragePath); os.IsNotExist(err) {
+		if err := os.MkdirAll(l.StoragePath, 0755); err != nil {
+			return fmt.Errorf("failed to create target directory: %w", err)
+		}
+	}
+
 	return os.Rename(sourcePath, targetPath)
 }
 
-func (l *LocalFileUploader[T]) remove(fileUid string) error {
+func (l *LocalFileUploader[T]) Remove(fileUid string) error {
 	return os.RemoveAll(filepath.Join(l.StoragePath, fileUid))
 }
 
-func (l *LocalFileUploader[T]) revert(fileUid string) error {
+func (l *LocalFileUploader[T]) Revert(fileUid string) error {
 	return os.RemoveAll(filepath.Join(l.TempStoragePath, fileUid))
 }
 
-func (l *LocalFileUploader[T]) load(ctx *context.FieldContext[T], fileUid string) error {
+func (l *LocalFileUploader[T]) Load(ctx *context.FieldContext[T], fileUid string) error {
 	r, w := ctx.Request, ctx.Writer
 	dirPath := filepath.Join(l.StoragePath, fileUid)
 

@@ -222,7 +222,6 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 			FormInput("Title").
 				Required().
 				DefaultValue("Whatever").
-				Rules(RuleCountBetween(10, 24)).
 				Attributes(templ.Attributes{
 					"Hello": "World",
 				}).
@@ -309,7 +308,6 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 						PrefixIcon(icons.SquaresExclude).
 						Schema(
 							FormRadio("Status").
-								Required().
 								Live().
 								AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
 									ctx.Set("../../dates/testing/Title", state[0])
