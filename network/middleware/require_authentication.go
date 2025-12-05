@@ -16,8 +16,8 @@ func RequireAuthMiddleware(next http.Handler) http.Handler {
 
 		panelPath := r.Context().Value(ctxkeys.PanelPath)
 		if panelPath == nil {
-			logger.Debug("[Auth] No panel path found in context — skipping auth middleware.")
-			next.ServeHTTP(w, r)
+			logger.Debug("[Auth] No panel path found in context — rejecting request.")
+			http.Error(w, "Internal Server Error", http.StatusForbidden)
 			return
 		}
 

@@ -6,6 +6,7 @@ import (
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/iridium/id"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/table/action"
 	"github.com/iridiumgo/iridium/core/table/config"
@@ -17,6 +18,7 @@ import (
 // They require a dedicated Driver to source the data for the table prior to rendering.
 type TableDefinition[M core.Model] struct {
 	*action2.Actionable
+	*id.FEIdable
 	ColumnsMap              *collections.OrderedMap[string, IColumnResolvable[M]]
 	BulkActionsArr          []*action.BulkActionResolvable[M]
 	ActionsArr              []*action.RowActionResolvable[M]
@@ -37,6 +39,7 @@ type TableDefinition[M core.Model] struct {
 
 func NewTable[M core.Model](driver driver.IDriver[M]) *TableDefinition[M] {
 	return &TableDefinition[M]{
+		FEIdable:                id.NewFEIdable(),
 		Actionable:              action2.NewActionable(),
 		ColumnsMap:              collections.NewOrderedMap[string, IColumnResolvable[M]](),
 		BulkActionsArr:          make([]*action.BulkActionResolvable[M], 0),

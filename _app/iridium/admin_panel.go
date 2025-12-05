@@ -84,7 +84,7 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 		).
 		Auth().
 		SSE([]func(next http.Handler) http.Handler{
-			middleware.RequireAuthMiddleware,
 			middleware.SetPanel,
+			middleware.RequireAuthMiddleware,
 		})
 }
