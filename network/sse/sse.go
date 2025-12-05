@@ -34,6 +34,9 @@ type Broker struct {
 	Clients map[chan string]uint
 
 	GetUserID func(r *http.Request) (uint, error)
+
+	// RequiresAuth determines whether the broker should respect authorization
+	RequiresAuth bool
 }
 
 type clientConnection struct {
@@ -49,6 +52,7 @@ func NewBroker() *Broker {
 		NewClients:     make(chan clientConnection),
 		ClosingClients: make(chan chan string),
 		Clients:        make(map[chan string]uint),
+		RequiresAuth:   true,
 	}
 
 	// Default GetUserID implementation using Iridium Auth
@@ -68,9 +72,15 @@ func NewBroker() *Broker {
 	return GlobalBroker
 }
 
+func (b *Broker) NoAuth() *Broker {
+	b.RequiresAuth = false
+	return b
+}
+
 // Start runs the broker loop in a goroutine. Needs to be called at startup
-func (b *Broker) Start() {
+func (b *Broker) Start() *Broker {
 	go b.listen()
+	return b
 }
 
 func (b *Broker) listen() {
@@ -152,17 +162,22 @@ func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// Broadcast sends an event to ALL connected clients
+// Broadcast sends an event to ALL connected clients. This works in an authenticated and non-authenticated broker
 func (b *Broker) Broadcast(eventName string, payload any) {
 	b.send(0, eventName, payload)
 }
 
-// SendToUser sends an event to the specified user ID
+// SendToUser sends an event to the specified user ID. Your broker must be setup for authentication mode (default). Otherwise use Send
 func (b *Broker) SendToUser(userID uint, eventName string, payload any) {
 	if userID == 0 {
 		return
 	}
 	b.send(userID, eventName, payload)
+}
+
+// Send sends an event to the current user.
+func (b *Broker) Send(eventName string, payload any) {
+	//b.Broadcast(eventName, payload)
 }
 
 // send accepts a target id, event name, and a payload. Payload is automatically marshalled into json before being sent.

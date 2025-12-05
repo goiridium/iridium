@@ -8,10 +8,12 @@ import (
 	"github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/layout/menu"
+	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/resource"
 	"github.com/iridiumgo/iridium/core/widget"
 	"github.com/iridiumgo/iridium/network/routes"
+	"github.com/iridiumgo/iridium/network/sse"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
@@ -45,6 +47,7 @@ type Panel struct {
 	UserMenuObj           *menu.MenuResolvable[*context.PanelMenuContext]
 	HeaderActionsArr      []*actions.ActionResolvable[*context.ActionContext, *context.ActionContext]
 	HeaderTemplComponents []templ.Component
+	SSEBroker             *sse.Broker
 }
 
 func NewPanel(mux *http.ServeMux) *Panel {
@@ -254,4 +257,16 @@ func (a *Panel) RegisterLoginPage() {
 
 func (a *Panel) GetPanelMux() wrapper.IMux {
 	return a.generatePanelMux()
+}
+
+func (a *Panel) SSE() *Panel {
+	if a.SSEBroker != nil {
+		logger.Warn("SSE already registered. Please register it only once per panel :)")
+		return a
+	}
+	a.SSEBroker = sse.NewBroker().Start()
+	a.Actionable.Register("/iridium-events", func(route string, mux wrapper.IMux) {
+		mux.HandleFunc(route, a.SSEBroker.ServeHTTP)
+	})
+	return a
 }
