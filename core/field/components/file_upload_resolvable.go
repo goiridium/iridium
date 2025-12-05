@@ -1,6 +1,9 @@
 package components
 
 import (
+	"fmt"
+	"net/http"
+
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
@@ -10,6 +13,7 @@ import (
 	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/util"
 	files2 "github.com/iridiumgo/iridium/network/core/files"
+	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 type FileUploadResolvable[T core.Model] struct {
@@ -29,10 +33,12 @@ type FileUploadResolvable[T core.Model] struct {
 }
 
 func NewFileUploadResolvable[T core.Model](name string) *FileUploadResolvable[T] {
-	return &FileUploadResolvable[T]{
+	u := &FileUploadResolvable[T]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
-		FilePondDriver:          files2.NewLocalFileUploader[T]("./temp", "./storage", false),
+		FilePondDriver:          files2.NewLocalFileUploader[T]("./files/temp", "./files/storage", false),
 	}
+	u.setUploadActions()
+	return u
 }
 
 func (i *FileUploadResolvable[T]) Draggable() *FileUploadResolvable[T] {
@@ -169,6 +175,29 @@ func (i *FileUploadResolvable[T]) AllowedExtensionsFn(extensions func(ctx *conte
 
 func (i *FileUploadResolvable[T]) GetFilePondDriver() files2.FilePondDriver[T] {
 	return i.FilePondDriver
+}
+
+func (i *FileUploadResolvable[T]) setUploadActions() {
+	i.Actionable.Register(i.NameStr, func(route string, mux wrapper.IMux) {
+		mux.HandleFunc(route+"/filepond", func(w http.ResponseWriter, r *http.Request) {
+			if r.Method == "POST" && r.URL.Query().Get("_method") == "DELETE" {
+				r.Method = "DELETE"
+			}
+			err := r.ParseMultipartForm(32 << 20)
+			if err != nil {
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+			err = i.FilePondDriver.HandleServerRequest("related_files", &context.FieldContext[T]{
+				FormSubmitContext: context.FormSubmitContext[T]{
+					Context: context.NewContext(r, w),
+				},
+			}, r.MultipartForm.File)
+			if err != nil {
+				fmt.Println(err)
+			}
+		})
+	})
 }
 
 //func (i FileUploadResolvable[T])
