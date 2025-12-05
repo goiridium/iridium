@@ -24,8 +24,6 @@ export default (endpoint = '/events') => ({
             console.debug(`[Iridium] SSE Connected to ${endpoint}`);
         };
 
-        // Generic Message Handler
-        // We use onmessage (default) so the server can dictate the event type via JSON
         this.source.onmessage = (event) => {
             try {
                 const data = JSON.parse(event.data);
@@ -35,14 +33,11 @@ export default (endpoint = '/events') => ({
                     return;
                 }
 
-                // switch (data.type) {
-                // case 'notify':
+
                     window.dispatchEvent(new CustomEvent(data.type, {
                         detail: data.payload || {}
                     }));
-                    // return;
 
-                // }
 
             } catch (e) {
                 console.error('[Iridium] Failed to parse SSE message', e);
@@ -54,8 +49,7 @@ export default (endpoint = '/events') => ({
             this.connected = false;
             this.source.close();
 
-            // Native EventSource reconnects automatically, but specific error handling
-            // or manual backoff can be added here if needed.
+            // todo - manual back off?
         };
     },
 

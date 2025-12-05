@@ -7,6 +7,7 @@ import (
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/layout/menu"
 	"github.com/iridiumgo/iridium/core/page"
+	"github.com/iridiumgo/iridium/network/routes"
 
 	"github.com/iridiumgo/iridium/core/resource"
 	"github.com/iridiumgo/iridium/core/widget"
@@ -28,6 +29,17 @@ type PanelConcrete struct {
 	HeaderActionsArr      []*actions.ActionConcrete
 	UserMenuObj           *menu.MenuConcrete
 	HeaderTemplComponents []templ.Component
+}
+
+func (p *PanelConcrete) GetID() string {
+	return p.id
+}
+func (p *PanelConcrete) GetPath() string {
+	return p.path
+}
+
+func (p *PanelConcrete) GetSSERoute() string {
+	return p.path + routes.SSERoute
 }
 
 func (p *PanelConcrete) GetNavStyle() string {

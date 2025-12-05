@@ -13,4 +13,6 @@ const (
 	FormActions     string = "/actions/"
 
 	DefaultIDRouteParam string = "{id}"
+
+	SSERoute string = "/ir/sse"
 )

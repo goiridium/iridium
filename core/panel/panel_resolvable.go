@@ -12,6 +12,7 @@ import (
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/resource"
 	"github.com/iridiumgo/iridium/core/widget"
+	"github.com/iridiumgo/iridium/network/middleware/util"
 	"github.com/iridiumgo/iridium/network/routes"
 	"github.com/iridiumgo/iridium/network/sse"
 	"github.com/iridiumgo/iridium/network/wrapper"
@@ -269,7 +270,7 @@ func (a *Panel) Auth() *Panel {
 
 // SSE enables server-sent events for this panel.
 // SSE includes allowing tables to ~instantly~ refresh and enables sending notifications in real-time to clients.
-func (a *Panel) SSE() *Panel {
+func (a *Panel) SSE(middleware []func(http.Handler) http.Handler) *Panel {
 	if a.IsAuthenticated == false {
 		logger.Assert("SSE is not supported for unauthenticated panels currently. This is coming soon!.")
 	}
@@ -279,8 +280,8 @@ func (a *Panel) SSE() *Panel {
 		return a
 	}
 	a.SSEBroker = sse.NewBroker().Start()
-	a.Actionable.Register("/iridium-events", func(route string, mux wrapper.IMux) {
-		mux.HandleFunc(route, a.SSEBroker.ServeHTTP)
-	})
+
+	finalHandler := util.ChainHandlers(a.SSEBroker, middleware...)
+	a.baseMux.Handle(a.path+routes.SSERoute, finalHandler)
 	return a
 }
