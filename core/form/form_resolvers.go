@@ -10,6 +10,7 @@ import (
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/enum"
+	field2 "github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/util"
 	"github.com/iridiumgo/iridium/core/form/options"
 	"github.com/iridiumgo/iridium/network/helpers"
@@ -168,6 +169,16 @@ func RegisterFormResolver[T core.Model]() {
 					GridColumnsMap:    v.FormDefinition.GridColumnsMap,
 				}
 				return concrete, nil
+			}
+
+			for _, field := range v.FormDefinition.FieldsArr {
+				if uploader, ok := field.(field2.IFieldFileUpload[T]); ok {
+					id, ok := data.Values[field.GetFormPathNameStr()]
+					if !ok || len(id) < 1 {
+						continue
+					}
+					uploader.GetFilePondDriver().MoveProcessed(id[0])
+				}
 			}
 
 			//// If all validation passed, we'll also save the users files if they included them in the form...
