@@ -21,7 +21,7 @@ type StreamMessage struct {
 // internalMessage wraps the content with a target for the dispatcher
 type internalMessage struct {
 	Content  string // The JSON string to send
-	TargetID uint   // 0 = Broadcast, >0 = Specific User
+	TargetID *uint  // 0 = broadcast, nil = current client (used when events are auth-less), >0 = Specific User by their ID
 }
 
 type Broker struct {
