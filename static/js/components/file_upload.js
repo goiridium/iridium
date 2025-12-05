@@ -87,6 +87,17 @@ window.filePondUpload = function() {
                     }
                 }));
             }
+            options.files = [{
+                source: "0eeb7840-d1f2-11f0-92bc-7626a8d3b871",
+                options: {
+                    type: 'local',
+                    file: {
+                        name: "test",
+                        size: 1000,
+                        type: "png",
+                    }
+                }
+            }]
 
             //Server configuration - adjust these URLs to match your backend
             options.server = {
