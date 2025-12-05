@@ -6,6 +6,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/auth/gate"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/session"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/page/panel"
@@ -26,7 +27,9 @@ func NewListPage() page.IPanelPage {
 				Label("Create Appointments").
 				Icon(icons.Hammer).
 				Callback(func(ctx *context.PanelPageContext) {
-					ctx.HXRedirect("/appointments/create")
+					vars := session.FromCtx(ctx)
+					broker, _ := vars.SSEBroker()
+					broker.Send("table-sync", GetAppointmentTable().FeId)
 				}),
 		).
 		CanAccess(func(ctx *context.PanelPageContext) bool {
