@@ -32,6 +32,7 @@ func (a *Context) GetWriter() http.ResponseWriter {
 	return a.Writer
 }
 
+// TOOD - remove since this is duplicated by FromCtx in sessions
 func (a *Context) User() (auth.IUser, bool) {
 	session, err := auth.Store.Get(a.GetRequest(), "iridium-session")
 	if err != nil {
@@ -53,34 +54,6 @@ func (a *Context) UserPtr() auth.IUser {
 	user, _ := a.User()
 	return user
 }
-
-//func (a *Context) CurrentPanel() (*panel.Panel, error) {
-//	val := a.Request.Context().Value(ctxkeys.Panel)
-//	if val == nil {
-//		return nil, errors.New("Could not find panel in context")
-//	}
-//	p, ok := val.(*panel.Panel)
-//	if !ok {
-//		return nil, errors.New("panel in context is not *panel.Panel! Check your middleware...")
-//	}
-//	return p, nil
-//}
-
-//func (a *Context) SSEBroker() (*sse.Broker, error) {
-//	p, err := a.CurrentPanel()
-//	if err != nil {
-//		return nil, err
-//	}
-//	if p.SSEBroker == nil {
-//		return nil, errors.New("panel does not have an SSEBroker attached to it")
-//	}
-//	return p.SSEBroker, nil
-//}
-//
-//func (a *Context) CurrentPanelPtr() *panel.Panel {
-//	panel, _ := a.CurrentPanel()
-//	return panel
-//}
 
 // GetPanelPath attempts to get your current panel's path form your request context for you
 // this should be set via middleware attached to your panel.
