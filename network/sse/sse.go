@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/iridiumgo/iridium/bootstrap/auth"
+	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/logger"
 )
 
@@ -21,7 +21,7 @@ type StreamMessage struct {
 // internalMessage wraps the content with a target for the dispatcher
 type internalMessage struct {
 	Content  string // The JSON string to send
-	TargetID *uint  // 0 = broadcast, nil = current client (used when events are auth-less), >0 = Specific User by their ID
+	TargetID *uint  // 0 = broadcast, nil = current client (used when events are auth-less) , >0 = Specific User
 }
 
 type Broker struct {
@@ -32,9 +32,6 @@ type Broker struct {
 
 	// Clients maps clients to their user id
 	Clients map[chan string]uint
-
-	GetUserID func(r *http.Request) (uint, error)
-
 	// RequiresAuth determines whether the broker should respect authorization
 	RequiresAuth bool
 }
@@ -53,20 +50,6 @@ func NewBroker() *Broker {
 		ClosingClients: make(chan chan string),
 		Clients:        make(map[chan string]uint),
 		RequiresAuth:   true,
-	}
-
-	// Default GetUserID implementation using Iridium Auth
-	GlobalBroker.GetUserID = func(r *http.Request) (uint, error) {
-		session, err := auth.Store.Get(r, "iridium-session")
-		if err != nil {
-			return 0, err
-		}
-
-		userID, ok := session.Values["user_id"].(uint)
-		if !ok || userID == 0 {
-			return 0, fmt.Errorf("no valid user_id in session")
-		}
-		return userID, nil
 	}
 
 	return GlobalBroker
@@ -96,13 +79,25 @@ func (b *Broker) listen() {
 
 		case msg := <-b.Notifier:
 			for clientChan, userID := range b.Clients {
-				// 1. If TargetID is 0, it's a broadcast -> Send to all
-				// 2. If TargetID > 0, check if it matches the client's UserID
-				if msg.TargetID == 0 || msg.TargetID == userID {
+				shouldSend := false
+
+				if msg.TargetID == nil {
+					// nil means send to current client - but we can't determine "current" in broker
+					// So skip nil messages in the broker (they shouldn't happen)
+					continue
+				} else if *msg.TargetID == 0 {
+					// Broadcast to all
+					shouldSend = true
+				} else if *msg.TargetID == userID {
+					// Specific user match
+					shouldSend = true
+				}
+
+				if shouldSend {
 					select {
 					case clientChan <- msg.Content:
 					default:
-						// Skip if client buffer is full to prevent blocking the whole broker
+						// Skip if client buffer is full
 					}
 				}
 			}
@@ -113,11 +108,8 @@ func (b *Broker) listen() {
 // ServeHTTP handles the long-running SSE connection
 func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// Authenticate the current users
-	userID, err := b.GetUserID(r)
-	if err != nil {
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
-		return
-	}
+	ctx := context.NewContext(r, w)
+	userID := ctx.UserPtr().GetId()
 
 	flusher, ok := w.(http.Flusher)
 	if !ok {
@@ -128,8 +120,12 @@ func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("Connection", "keep-alive")
-	w.Header().Set("Access-Control-Allow-Origin", "*")
-	w.Header().Set("X-Accel-Buffering", "no") // Stops nginx issue
+	w.Header().Set("Access-Control-Allow-Origin", "*") // TODO - update
+	w.Header().Set("X-Accel-Buffering", "no")          // Stops nginx issue
+
+	fmt.Fprintf(w, ": connection established\n\n")
+	flusher.Flush()
+	logger.Debug("[SSE] Connection response flushed.")
 
 	// Register client
 	messageChan := make(chan string)
@@ -195,6 +191,6 @@ func (b *Broker) send(targetID uint, eventName string, payload any) {
 
 	b.Notifier <- internalMessage{
 		Content:  string(jsonBytes),
-		TargetID: targetID,
+		TargetID: &targetID,
 	}
 }

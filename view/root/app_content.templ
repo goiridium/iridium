@@ -14,7 +14,7 @@ templ AppRoot(p *panel.PanelConcrete, content templ.Component) {
 			x-cloak
 		>
 			@p.CreateNavBar().Component()
-			<main data-main x-data="global_sse">
+			<main data-main x-data={"global_sse('" + p.GetSSERoute() +"')"}>
 				<template x-if="sidebarSide === 'left' || sidebarSide === 'right' || (sidebarSide === 'top' && $store.pageDim.isMobile())">
 					@SideBarHeader(){
 					    for _, c := range p.HeaderActionsArr {
