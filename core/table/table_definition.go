@@ -13,6 +13,8 @@ import (
 	"github.com/iridiumgo/iridium/core/util"
 )
 
+// TableDefinition is a structure that contains the required options to render out a data table in Iridium.
+// They require a dedicated Driver to source the data for the table prior to rendering.
 type TableDefinition[M core.Model] struct {
 	*action2.Actionable
 	ColumnsMap              *collections.OrderedMap[string, IColumnResolvable[M]]
@@ -30,6 +32,7 @@ type TableDefinition[M core.Model] struct {
 	ActiveFilterPositionStr util.Resolvable[*context.ColumnContext, config.ActiveFilterPosition]
 	PollMsInt               util.Resolvable[*context.ColumnContext, int]
 	SearchDebounceMsInt     util.Resolvable[*context.ColumnContext, int]
+	PersistBool             util.Resolvable[*context.ColumnContext, bool]
 }
 
 func NewTable[M core.Model](driver driver.IDriver[M]) *TableDefinition[M] {
@@ -49,11 +52,14 @@ func NewTable[M core.Model](driver driver.IDriver[M]) *TableDefinition[M] {
 
 // Setters
 
+// Driver accepts an Iridium driver to define where to source the table's data from
 func (rt *TableDefinition[T]) Driver(driver driver.IDriver[T]) *TableDefinition[T] {
 	rt.ModelDriver = driver
 	return rt
 }
 
+// Columns accepts a list of column types. The name of each column should exactly match the name of the field apart
+// of the underlying struct for the table.
 func (rt *TableDefinition[M]) Columns(columns ...IColumnResolvable[M]) *TableDefinition[M] {
 	for _, c := range columns {
 		rt.ColumnsMap.Set(c.GetKey(), c)
@@ -61,6 +67,7 @@ func (rt *TableDefinition[M]) Columns(columns ...IColumnResolvable[M]) *TableDef
 	return rt
 }
 
+// BulkActions accepts a list of bulk actions (actions that operate over 1 or more) rows as a group.
 func (rt *TableDefinition[M]) BulkActions(actions ...*action.BulkActionResolvable[M]) *TableDefinition[M] {
 	for _, a := range actions {
 		if rt.ModelDriver == nil {
@@ -73,6 +80,7 @@ func (rt *TableDefinition[M]) BulkActions(actions ...*action.BulkActionResolvabl
 	return rt
 }
 
+// GroupedActions accepts a list of grouped actions. Unlike RowActions that are rendered in the row, these are placed inside a dropdown.
 func (rt *TableDefinition[M]) GroupedActions(a *action.RowGroupedActionsResolvable[M]) *TableDefinition[M] {
 	rt.GroupedAction = a
 	for _, subActions := range a.Menu.MenuActions {
@@ -84,6 +92,7 @@ func (rt *TableDefinition[M]) GroupedActions(a *action.RowGroupedActionsResolvab
 	return rt
 }
 
+// RowActions accepts a list of actions to render inline in your row. These actions accept callbacks to allow the user to run server side actions.
 func (rt *TableDefinition[M]) RowActions(actions ...*action.RowActionResolvable[M]) *TableDefinition[M] {
 	for _, a := range actions {
 		if rt.ModelDriver == nil {
@@ -96,11 +105,13 @@ func (rt *TableDefinition[M]) RowActions(actions ...*action.RowActionResolvable[
 	return rt
 }
 
+// InfiniteScroll toggles infinite scrolling for the table. It removes the footer that contains traditional pagination options
 func (rt *TableDefinition[M]) InfiniteScroll() *TableDefinition[M] {
 	util.SetFieldValue(&rt.InfiniteScrollBool, true)
 	return rt
 }
 
+// Filters accepts a list of user defined table filters. Filters are displayed in the order they are provided in.
 func (rt *TableDefinition[M]) Filters(filters ...filter.ITableFilter[M]) *TableDefinition[M] {
 	for _, f := range filters {
 		rt.FiltersMap.Set(f.GetKey(), f)
@@ -108,51 +119,67 @@ func (rt *TableDefinition[M]) Filters(filters ...filter.ITableFilter[M]) *TableD
 	return rt
 }
 
+// ClickUrl specifies a URL to navigate to when a row is clicked.
 func (rt *TableDefinition[M]) ClickUrl(url string) *TableDefinition[M] {
 	util.SetFieldValue(&rt.ClickUrlStr, url)
 	return rt
 }
 
+// ClickUrlFn is a callback alias for ClickUrl
 func (rt *TableDefinition[M]) ClickUrlFn(fn func(ctx *context.TableRowContext[M]) string) *TableDefinition[M] {
 	util.SetFieldValue(&rt.ClickUrlStr, fn)
 	return rt
 }
 
+func (rt *TableDefinition[M]) ClickAction(action *action.RowActionResolvable[M]) *TableDefinition[M] {
+	rt.Actionable.PrefixedSubActionable("/click-actions/", action.Actionable)
+	rt.ActionsArr = append(rt.ActionsArr, action)
+	return rt
+}
+
+// SearchDebounceMs specifies the debounce time in miliseconds for the table's search input
 func (tr *TableDefinition[M]) SearchDebounceMs(ms int) *TableDefinition[M] {
 	util.SetFieldValue(&tr.SearchDebounceMsInt, ms)
 	return tr
 }
 
+// SearchDebounceMsFn is a callback alias for SearchDebounceMs
 func (tr *TableDefinition[M]) SearchDebounceMsFn(fn func(ctx *context.ColumnContext) int) *TableDefinition[M] {
 	util.SetFieldValue(&tr.SearchDebounceMsInt, fn)
 	return tr
 }
 
+// BulkActionPosition sets the position of bulk actions in the table
 func (tr *TableDefinition[M]) BulkActionPosition(position config.BulkActionsPosition) *TableDefinition[M] {
 	util.SetFieldValue(&tr.BulkActionPositionStr, position)
 	return tr
 }
 
+// BulkActionPositionFn is a callback alias for BulkActionPosition
 func (tr *TableDefinition[M]) BulkActionPositionFn(fn func(ctx *context.ColumnContext) config.BulkActionsPosition) *TableDefinition[M] {
 	util.SetFieldValue(&tr.BulkActionPositionStr, fn)
 	return tr
 }
 
+// ActiveFilterPosition sets the position of the active filters on the table
 func (tr *TableDefinition[M]) ActiveFilterPosition(position config.ActiveFilterPosition) *TableDefinition[M] {
 	util.SetFieldValue(&tr.ActiveFilterPositionStr, position)
 	return tr
 }
 
+// ActiveFilterPositionFn is a callback alias for ActiveFilterPosition
 func (tr *TableDefinition[M]) ActiveFilterPositionFn(fn func(ctx *context.ColumnContext) config.ActiveFilterPosition) *TableDefinition[M] {
 	util.SetFieldValue(&tr.ActiveFilterPositionStr, fn)
 	return tr
 }
 
+// Poll turns on polling for your table a the default rate of DefaultPollRateMs
 func (tr *TableDefinition[T]) Poll() *TableDefinition[T] {
 	util.SetFieldValue(&tr.PollMsInt, DefaultPollRateMs)
 	return tr
 }
 
+// PollFn is a callback alias used to toggle polling on and off
 func (tr *TableDefinition[T]) PollFn(fn func(ctx *context.ColumnContext) bool) *TableDefinition[T] {
 	util.SetFieldValue(&tr.PollMsInt, func(ctx *context.ColumnContext) int {
 		val := fn(ctx)
@@ -164,11 +191,13 @@ func (tr *TableDefinition[T]) PollFn(fn func(ctx *context.ColumnContext) bool) *
 	return tr
 }
 
+// PollMs sets the poll rate in miliseconds for the table.
 func (tr *TableDefinition[M]) PollMs(ms int) *TableDefinition[M] {
 	util.SetFieldValue(&tr.PollMsInt, ms)
 	return tr
 }
 
+// PollMsFn is a callback alias for PollMs
 func (tr *TableDefinition[M]) PollMsFn(fn func(ctx *context.ColumnContext) int) *TableDefinition[M] {
 	util.SetFieldValue(&tr.PollMsInt, fn)
 	return tr
@@ -184,4 +213,11 @@ func (rt *TableDefinition[T]) GetFilterList() []filter.ITableFilter[T] {
 
 func (rt *TableDefinition[T]) GetDriver() driver.IDriver[T] {
 	return rt.ModelDriver
+}
+
+// Persist enables alpine.js's persist plugin on your table, which saves state like
+// filters, searches, page numbers, etc.
+func (rt *TableDefinition[T]) Persist() *TableDefinition[T] {
+	util.SetFieldValue(&rt.PersistBool, true)
+	return rt
 }

@@ -29,32 +29,38 @@ func NewRadioResolvable[T core.Model](name string) *RadioResolvable[T] {
 	}
 }
 
-// Setters
+// Grouped applies a visual grouping to each radio option (places it inside a bordered area). It is a purely cosmetic change.
 func (r *RadioResolvable[T]) Grouped() *RadioResolvable[T] {
-	r.GroupedBool = util.Resolvable[*context.FieldContext[T], bool]{StaticValue: true}
+	util.SetFieldValue(&r.GroupedBool, true)
 	return r
 }
 
+// GroupedFn is a callback alias for Grouped
 func (r *RadioResolvable[T]) GroupedFn(fn func(ctx *context.FieldContext[T]) bool) *RadioResolvable[T] {
 	util.SetFieldValue(&r.GroupedBool, fn)
 	return r
 }
 
+// Descriptions accepts a string -> string map used to provide per-option descriptions for each radio option. The key of the map
+// must match the key of the option.
 func (r *RadioResolvable[T]) Descriptions(descriptions map[string]string) *RadioResolvable[T] {
 	util.SetFieldValue(&r.DescriptionsArr, descriptions)
 	return r
 }
 
+// DescriptionsFn is a callback alias for Description
 func (r *RadioResolvable[T]) DescriptionsFn(fn func(ctx *context.FieldContext[T]) map[string]string) *RadioResolvable[T] {
 	util.SetFieldValue(&r.OptionAttributes, fn)
 	return r
 }
 
+// Options accepts an ordered map of string -> string, to both specify the options for the radio input and their order.
 func (r *RadioResolvable[T]) Options(options collections.IOrderedMap[string, string]) *RadioResolvable[T] {
 	util.SetFieldValue(&r.OptionsArr, options)
 	return r
 }
 
+// OptionsFn is a callback alias for Options
 func (r *RadioResolvable[T]) OptionsFn(fn func(ctx *context.FieldContext[T]) collections.IOrderedMap[string, string]) *RadioResolvable[T] {
 	util.SetFieldValue(&r.OptionsArr, fn)
 	return r

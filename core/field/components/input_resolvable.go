@@ -34,129 +34,151 @@ func NewInputResolvable[T core.Model](name string) *InputResolvable[T] {
 	}
 }
 
-// Setters
-
-func (ir *InputResolvable[T]) PostfixIcon(icon any) *InputResolvable[T] {
+// PostfixIcon accepts a *icon.Icon to be rendered before the text within a text input.
+func (ir *InputResolvable[T]) PostfixIcon(icon *icon.Icon) *InputResolvable[T] {
 	util.SetFieldValue(&ir.PostfixIconObj, icon)
 	return ir
 }
 
-func (ir *InputResolvable[T]) SuffixIconFn(icon func(ctx *context.FieldContext[T]) string) *InputResolvable[T] {
+// PostfixIconFn is a callback alias for PostfixIcon
+func (ir *InputResolvable[T]) PostfixIconFn(icon func(ctx *context.FieldContext[T]) string) *InputResolvable[T] {
 	util.SetFieldValue(&ir.PostfixIconObj, icon)
 	return ir
 }
 
-func (ir *InputResolvable[T]) PrefixIcon(icon any) *InputResolvable[T] {
+// PrefixIcon accepts a *icon.Icon to be rendered after the text within a text input.
+func (ir *InputResolvable[T]) PrefixIcon(icon *icon.Icon) *InputResolvable[T] {
 	util.SetFieldValue(&ir.PrefixIconObj, icon)
 	return ir
 }
 
+// PrefixIconFn is a callback alias for PrefixIcon
 func (ir *InputResolvable[T]) PrefixIconFn(icon func(ctx *context.FieldContext[T]) string) *InputResolvable[T] {
 	util.SetFieldValue(&ir.PrefixIconObj, icon)
 	return ir
 }
 
+// Email sets the html input type to 'email'
 func (ir *InputResolvable[T]) Email() *InputResolvable[T] {
 	util.SetFieldValue(&ir.TypeStr, config.EmailInputType.String())
 	return ir
 }
 
+// Password sets the html input type to 'password'. It also adds an eye icon that allows the password to be revealed by users.
 func (ir *InputResolvable[T]) Password() *InputResolvable[T] {
 	util.SetFieldValue(&ir.TypeStr, config.PasswordInputType.String())
 	return ir
 }
 
+// Text set the html input type to 'text'. This is the default input type.
 func (ir *InputResolvable[T]) Text() *InputResolvable[T] {
 	util.SetFieldValue(&ir.TypeStr, config.TextInputType.String())
 	return ir
 }
 
+// Number sets the html input type to 'number'.
 func (ir *InputResolvable[T]) Number() *InputResolvable[T] {
 	util.SetFieldValue(&ir.TypeStr, config.NumberInputType.String())
 	return ir
 }
 
+// NumericStep sets the step attribute on numeric type inputs. You should apply Number when in use as well.
 func (ir *InputResolvable[T]) NumericStep(step int) *InputResolvable[T] {
 	util.SetFieldValue(&ir.NumericStepInt, step)
 	return ir
 }
 
+// NumbericStepFn is a callback alias for NumericStep
 func (ir *InputResolvable[T]) NumericStepFn(step func(ctx *context.FieldContext[T]) int) *InputResolvable[T] {
 	util.SetFieldValue(&ir.NumericStepInt, step)
 	return ir
 }
 
+// AutoComplete includes the html 'autocomplete' attribute to the input element.
 func (ir *InputResolvable[T]) AutoComplete() *InputResolvable[T] {
 	util.SetFieldValue(&ir.AutoCompleteBool, true)
 	return ir
 }
 
+// AutoCompleteFn is a callback alias for AutoComplete
 func (ir *InputResolvable[T]) AutoCompleteFn(value func(ctx *context.FieldContext[T]) bool) *InputResolvable[T] {
 	util.SetFieldValue(&ir.AutoCompleteBool, value)
 	return ir
 }
 
+// Telephone sets the html input type to 'tel'
 func (ir *InputResolvable[T]) Telephone() *InputResolvable[T] {
 	util.SetFieldValue(&ir.TypeStr, config.TelephoneInputType.String())
 	return ir
 }
 
+// URL sets the html input type to 'url'
 func (ir *InputResolvable[T]) URL() *InputResolvable[T] {
 	util.SetFieldValue(&ir.TypeStr, config.URLInputType.String())
 	return ir
 }
 
+// TypeFn is a callback that allows you to programtically set the html input's type. It accepts any string, but it should match a valid type option for your input.
+// This method overides any of the preset type methods like Email(), Password(), Text(), Number(), Telephone(), and URL().
 func (ir *InputResolvable[T]) TypeFn(fn func(ctx *context.FieldContext[T]) string) *InputResolvable[T] {
 	util.SetFieldValue(&ir.TypeStr, fn)
 	return ir
 }
 
+// ModeNone sets the html input type's mode to 'none'
 func (ir *InputResolvable[T]) ModeNone() *InputResolvable[T] {
 	util.SetFieldValue(&ir.ModeStr, config.NoneInputMode.String())
 	return ir
 }
 
+// ModeText sets the html input type's mode to 'text'
 func (ir *InputResolvable[T]) ModeText() *InputResolvable[T] {
 	util.SetFieldValue(&ir.ModeStr, config.TextInputMode.String())
 	return ir
 }
 
+// ModeDecimal sets the html input type's mode to 'decimal'
 func (ir *InputResolvable[T]) ModeDecimal() *InputResolvable[T] {
 	util.SetFieldValue(&ir.ModeStr, config.DecimalInputMode.String())
 	return ir
 }
 
+// ModeNumeric sets the html input type's mode to 'numeric'
 func (ir *InputResolvable[T]) ModeNumeric() *InputResolvable[T] {
 	util.SetFieldValue(&ir.ModeStr, config.NumericInputMode.String())
 	return ir
 }
 
+// ModeTelephone sets the html input type's mode to 'tel'
 func (ir *InputResolvable[T]) ModeTelephone() *InputResolvable[T] {
 	util.SetFieldValue(&ir.ModeStr, config.TelephoneInputMode.String())
 	return ir
 }
 
+// ModeSearch sets the html input type's mode to 'search'
 func (ir *InputResolvable[T]) ModeSearch() *InputResolvable[T] {
 	util.SetFieldValue(&ir.ModeStr, config.SearchInputMode.String())
 	return ir
 }
 
+// ModeEmail sets the html input type's mode to 'email'
 func (ir *InputResolvable[T]) ModeEmail() *InputResolvable[T] {
 	util.SetFieldValue(&ir.ModeStr, config.EmailInputMode.String())
 	return ir
 }
 
+// ModeURL sets the html input type's mode to 'url'
 func (ir *InputResolvable[T]) ModeURL() *InputResolvable[T] {
 	util.SetFieldValue(&ir.ModeStr, config.URLInputMode.String())
 	return ir
 }
 
+// ModeFn is a callback that allows the developer to set any string value as the mode attribute for their input.
 func (ir *InputResolvable[T]) ModeFn(fn func(ctx *context.FieldContext[T]) string) *InputResolvable[T] {
 	util.SetFieldValue(&ir.ModeStr, fn)
 	return ir
 }
 
-// Copy
 func (ir *InputResolvable[T]) Resolve(ctx *context.FieldContext[T]) field.IFormField {
 	return bootstrap.MustResolveConcreteWithContext[*InputResolvable[T], *InputConcrete, *context.FieldContext[T]](
 		ctx, resolvers.InputResolver, ir,
