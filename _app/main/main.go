@@ -13,7 +13,6 @@ import (
 	"github.com/iridiumgo/iridium/core/driver/gormdriver"
 	"github.com/iridiumgo/iridium/core/iridium"
 	"github.com/iridiumgo/iridium/network/core/files"
-	"github.com/iridiumgo/iridium/network/sse"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
@@ -49,9 +48,9 @@ func main() {
 		).
 		Initialize(mux)
 
-	b := sse.NewBroker()
-	b.Start()
-	mux.HandleFunc("/events", b.ServeHTTP)
+	//b := sse.NewBroker()
+	//b.Start()
+	//mux.HandleFunc("/events", b.ServeHTTP)
 
 	// For testing filepond uploads
 	mux.HandleFunc("/filepond", func(w http.ResponseWriter, r *http.Request) {
