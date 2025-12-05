@@ -88,7 +88,7 @@ func GetForm[T auth.IUser]() *form.FormDefinition[T] {
 					Type(notification.Danger).
 					Position(notification.TopRight).
 					Description("Your information was incorrect. Please try again.").
-					Send(ctx.Writer)
+					Send(ctx)
 				return err
 			}
 			ctx.GetWriter().Header().Set("HX-Redirect", "/admin")

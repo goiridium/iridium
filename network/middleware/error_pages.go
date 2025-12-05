@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
+	context2 "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/i18n"
 
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -140,14 +141,12 @@ func handleErrorPage(w http.ResponseWriter, r *http.Request, statusCode int, err
 		title := i18n.T(titleKey)
 		desc := i18n.T(descKey, statusCode)
 
-		notification.Notify(
-			w,
-			notification.NewNotification(title).
-				Description(desc).
-				Position(notification.TopRight).
-				Type(notification.Danger),
-		)
-
+		ctx := context2.NewContext(r, w)
+		notification.NewNotification(title).
+			Description(desc).
+			Position(notification.TopRight).
+			Type(notification.Danger).Send(&ctx)
+		
 		w.WriteHeader(statusCode)
 		return
 	}

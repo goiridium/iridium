@@ -6,7 +6,6 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
-	"github.com/iridiumgo/iridium/core/notification"
 )
 
 type Context struct {
@@ -139,16 +138,16 @@ func (a *Context) HardReload() {
 
 // TODO - handle multiple values in HX-Trigger. The notification overwrites the clear trigger
 func (a *Context) LogoutUser() {
-	errorNotification := func() {
-		notification.NewNotification("Could not logout").
-			Description("We could not log you out, please try again later.").
-			Type(notification.Danger).
-			Send(a.Writer)
-	}
+	//errorNotification := func() {
+	//	notification.NewNotification("Could not logout").
+	//		Description("We could not log you out, please try again later.").
+	//		Type(notification.Danger).
+	//		Send(a.Writer)
+	//}
 
 	session, err := auth.Store.Get(a.Request, "iridium-session")
 	if err != nil {
-		errorNotification()
+		//errorNotification()
 		return
 	}
 
@@ -161,10 +160,10 @@ func (a *Context) LogoutUser() {
 	// Save the session back to the client
 	err = session.Save(a.Request, a.Writer)
 	if err != nil {
-		errorNotification()
+		//errorNotification()
 		return
 	}
 	// Force a reload
 	a.HardReload()
-	notification.NewNotification("Logging you out!").Send(a.Writer)
+	//notification.NewNotification("Logging you out!").Send(a.Writer)
 }

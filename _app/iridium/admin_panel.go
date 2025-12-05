@@ -12,6 +12,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/layout/menu"
 	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/core/notification"
 	"github.com/iridiumgo/iridium/core/page/examples"
 	"github.com/iridiumgo/iridium/core/panel"
 	"github.com/iridiumgo/iridium/network/middleware"
@@ -35,6 +36,9 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 		).
 		HeaderActions(
 			panel.NewHeaderAction("test").Callback(func(ctx *context.ActionContext) {
+				notification.NewNotification("Pourriez-vous s'il vous plaît me donner cette paille, que je puisse construire une maison?").Send(ctx)
+				ctx.Writer.WriteHeader(http.StatusOK)
+				ctx.Writer.Header().Set("Content-Type", "none")
 				logger.Warn("In here!")
 			}),
 		).

@@ -1,8 +1,8 @@
 package notification
 
 import (
-	"encoding/json"
-	"net/http"
+	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/network/sse"
 )
 
 type Notification struct {
@@ -19,9 +19,8 @@ type notificationAction struct {
 	URL   string `json:"url"`
 }
 
-func Notify(w http.ResponseWriter, notification *Notification) {
-	jsonPayload, _ := json.Marshal(notification)
-	w.Header().Set("HX-Trigger", `{"notify": `+string(jsonPayload)+`}`)
+func Notify(ctx context.CustomContext, notification *Notification) {
+	sse.GlobalBroker.SendToUser(ctx.UserPtr().GetId(), "notify", notification)
 }
 
 func NewNotification(title string) *Notification {
@@ -51,6 +50,6 @@ func (n *Notification) Position(position NotificationPosition) *Notification {
 	return n
 }
 
-func (n *Notification) Send(w http.ResponseWriter) {
-	Notify(w, n)
+func (n *Notification) Send(ctx context.CustomContext) {
+	Notify(ctx, n)
 }

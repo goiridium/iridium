@@ -94,7 +94,7 @@ window.filePondUpload = function() {
                     file: {
                         name: "test",
                         size: 1000,
-                        type: "png",
+                        type: "local",
                     }
                 }
             }]
