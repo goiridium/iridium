@@ -27,17 +27,19 @@ func NewRangeResolvable[T core.Model](name string) *RangeResolvable[T] {
 	}
 }
 
-// Local Setters
+// Max specifics the maximum value of the range in float32
 func (rf *RangeResolvable[T]) Max(max float32) *RangeResolvable[T] {
-	util.SetFieldValue(&rf.MaxFloat, max)
+	util.SetFieldValue(&rf.MaxFloat, max) // Todo - figure out if we should auto apply backend rules as well. My hunch is yes we should... Maybe with an 'ignoreImplicitRules' method to remove them if the user doesnt want them. Then again how do we handle Fn methods?
 	return rf
 }
 
+// MaxFn is a callback alias for Max
 func (rf *RangeResolvable[T]) MaxFn(fn func(fieldContext *context.FieldContext[T]) float32) *RangeResolvable[T] {
 	util.SetFieldValue(&rf.MaxFloat, fn)
 	return rf
 }
 
+// Min specifics the minimum value of the range in float32.
 func (rf *RangeResolvable[T]) Min(min float32) *RangeResolvable[T] {
 	util.SetFieldValue(&rf.MinFloat, min)
 	return rf

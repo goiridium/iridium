@@ -235,7 +235,7 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 				{"harry", "Larry"},
 			})).Native().ReadOnly().DefaultValue("joe"),
 			FormRange("a").Label("Whatever").Live(),
-			FormRadio("b").OptionsRandom(map[string]string{
+			FormRadio("b").OptionsUnordered(map[string]string{
 				"apple":  "Apple",
 				"orange": "Orange",
 			}).ReadOnly().DefaultValue("orange").Grouped(),

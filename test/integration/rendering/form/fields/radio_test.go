@@ -185,7 +185,7 @@ func TestFormRadio(t *testing.T) {
 		{
 			Name: "Required",
 			Form: Form("name", d).Schema(
-				FormRadio("Name").Required().OptionsRandom(map[string]string{
+				FormRadio("Name").Required().OptionsUnordered(map[string]string{
 					"Apple":  "Apple",
 					"Orange": "Orange",
 				}),
@@ -244,7 +244,7 @@ func TestFormRadio(t *testing.T) {
 		{
 			Name: "DefaultValue",
 			Form: Form("name", d).Schema(
-				FormRadio("Name").DefaultValue("Apple").OptionsRandom(map[string]string{
+				FormRadio("Name").DefaultValue("Apple").OptionsUnordered(map[string]string{
 					"Apple":  "Apple",
 					"Orange": "Orange",
 				}),
@@ -271,7 +271,7 @@ func TestFormRadio(t *testing.T) {
 			Form: Form("name", d).Schema(
 				FormRadio("Name").DefaultValueFn(func(ctx *context.FieldContext[BasicModel]) string {
 					return "Apple"
-				}).OptionsRandom(map[string]string{
+				}).OptionsUnordered(map[string]string{
 					"Apple":  "Apple",
 					"Orange": "Orange",
 				}),
@@ -297,7 +297,7 @@ func TestFormRadio(t *testing.T) {
 		{
 			Name: "DefaultArrValue",
 			Form: Form("name", d).Schema(
-				FormRadio("Name").DefaultArrValue([]string{"Apple"}).OptionsRandom(map[string]string{
+				FormRadio("Name").DefaultArrValue([]string{"Apple"}).OptionsUnordered(map[string]string{
 					"Apple":  "Apple",
 					"Orange": "Orange",
 				}),
@@ -324,7 +324,7 @@ func TestFormRadio(t *testing.T) {
 			Form: Form("name", d).Schema(
 				FormRadio("Name").DefaultArrValueFn(func(ctx *context.FieldContext[BasicModel]) []string {
 					return []string{"Apple"}
-				}).OptionsRandom(map[string]string{
+				}).OptionsUnordered(map[string]string{
 					"Apple":  "Apple",
 					"Orange": "Orange",
 				}),
@@ -403,7 +403,7 @@ func TestFormRadio(t *testing.T) {
 			Name: "Readonly",
 			Form: Form("name", d).Schema(
 				// We must add options so an input actually renders to be tested
-				FormRadio("Name").ReadOnly().OptionsRandom(map[string]string{
+				FormRadio("Name").ReadOnly().OptionsUnordered(map[string]string{
 					"Apple": "Apple",
 				}),
 			),
@@ -425,7 +425,7 @@ func TestFormRadio(t *testing.T) {
 			Form: Form("name", d).Schema(
 				FormRadio("Name").ReadOnlyFn(func(ctx *context.FieldContext[BasicModel]) bool {
 					return true
-				}).OptionsRandom(map[string]string{
+				}).OptionsUnordered(map[string]string{
 					"Apple": "Apple",
 				}),
 			),
@@ -445,7 +445,7 @@ func TestFormRadio(t *testing.T) {
 			Form: Form("name", d).Schema(
 				FormRadio("Name").ReadOnlyFn(func(ctx *context.FieldContext[BasicModel]) bool {
 					return false
-				}).OptionsRandom(map[string]string{
+				}).OptionsUnordered(map[string]string{
 					"Apple": "Apple",
 				}),
 			),
@@ -615,7 +615,7 @@ func TestFormRadio(t *testing.T) {
 			Form: Form("name", d).Schema(
 				FormRadio("Name").MutateStateBeforeFill(func(state []string, ctx *context.FieldContext[BasicModel]) ([]string, error) {
 					return []string{"Apple"}, nil
-				}).OptionsRandom(map[string]string{
+				}).OptionsUnordered(map[string]string{
 					"Apple":  "Apple",
 					"Orange": "Orange",
 				}),
