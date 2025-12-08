@@ -177,7 +177,7 @@ func (b *Broker) Send(eventName string, payload any) {
 }
 
 func (b *Broker) UpdateTable(feId string) {
-	b.Broadcast("sync-"+feId, feId)
+	b.Broadcast("sync-"+feId, nil)
 }
 
 // send accepts a target id, event name, and a payload. Payload is automatically marshalled into json before being sent.
