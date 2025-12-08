@@ -124,6 +124,8 @@ func RegisterTableResolvers[T core.Model]() {
 
 			return &TableInstance[T]{
 				Title:                   v.TableDefinition.TitleStr.Get(ctx),
+				TitleIcon:               v.TableDefinition.TitleIconObj.Get(ctx),
+				TitleDescription:        v.TableDefinition.TitleDescriptionStr.Get(ctx),
 				FEIdable:                v.TableDefinition.FEIdable,
 				BaseSlug:                v.RootSlug,
 				Columns:                 concreteTable.ColumnsMap.Values(),

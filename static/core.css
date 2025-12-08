@@ -1969,13 +1969,17 @@
 
     /* Table Title */
     .table-title-header {
-        @apply px-4 py-3 border-b flex items-center justify-between;
+        @apply px-4 py-3 border-b flex items-center justify-between gap-4; /* gap-4 handles spacing on small screens if text gets long */
     }
 
     .table-title-text {
-        @apply font-semibold text-sm tracking-tight;
+        @apply font-semibold text-sm tracking-tight flex items-center gap-2; /* gap-2 separates icon and text */
     }
 
+    .table-title-description {
+        @apply text-sm text-muted-foreground text-right font-normal;
+    }
+    
     /* UPDATED: Table Topbar */
     .table-topbar {
         @apply flex flex-col gap-3 px-4 py-3 border-b sm:flex-row sm:justify-between sm:items-center;
