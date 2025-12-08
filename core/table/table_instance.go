@@ -15,6 +15,7 @@ import (
 
 type TableInstance[T core.Model] struct {
 	*id.FEIdable
+	Title                   string
 	BaseSlug                string
 	Columns                 []column.IColumnConcrete[T]
 	BulkActions             []*action.BulkActionConcrete[T]

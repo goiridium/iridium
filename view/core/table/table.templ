@@ -5,6 +5,7 @@ import "github.com/iridiumgo/iridium/core/field/components"
 import	"github.com/iridiumgo/iridium/core/table"
 import "fmt"
 import "strconv"
+import "github.com/iridiumgo/iridium/core/table/filter"
 import 	"github.com/iridiumgo/iridium/core"
 import 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 
@@ -38,20 +39,41 @@ templ (c *Table[T]) Component() {
             x-on:mouseenter="stopPolling()"
             x-on:mouseleave="startPolling()"
             class="table-container">
+            @c.TitleHeader()
             @c.TopBar()
             @c.TableContent()
         </div>
     </div>
 }
 
+templ (c *Table[T]) TitleHeader() {
+    if c.Title != "" {
+        <div class="table-title-header">
+            <h3 class="table-title-text">
+                { c.Title }
+            </h3>
+            // If you ever want actions specifically aligned with the title (like a "Close" button), add them here.
+        </div>
+    }
+}
+
 templ (c *Table[T]) PinnedFilters() {
-    <div class="table-pinned-filters">
+    {{
+        var aboveTableFilters = make([]filter.ITableFilter[T],0)
         for _, filter := range c.Filters {
             if filter.IsAboveTable() {
-               @filter.Component()
+               aboveTableFilters = append(aboveTableFilters, filter)
             }
         }
-    </div>
+    }}
+
+    if len(aboveTableFilters) != 0 {
+        <div class="table-pinned-filters">
+            for _, filter := range aboveTableFilters {
+               @filter.Component()
+            }
+        </div>
+    }
 }
 
 templ (c *Table[T]) TopBar() {
@@ -66,26 +88,32 @@ templ (c *Table[T]) TopBar() {
                     }
                 }
             </div>
-            if c.Searchable {
-                {{
-                    alpineInput := "@input"
-                    if c.SearchDebounceMs > 0 {
-                        alpineInput = alpineInput + ".debounce." + strconv.Itoa(c.SearchDebounceMs) + "ms"
-                    }
-                    alpineModel := "x-model"
-                    if c.SearchDebounceMs > 0 {
-                        alpineModel = alpineModel + ".debounce." + strconv.Itoa(c.SearchDebounceMs) + "ms"
-                    }
-                }}
-                @components.NewInputConcrete("Search").
-                    SetPrefixIcon(icons.Search).
-                    SetInline(true).
-                    SetAttributes(map[string]any{
-                        alpineModel: "search",
-                        alpineInput:  "setSearch($event.target.value)",
-                    }).
-                    Component()
-            }
+            <div class="table-topbar-actions">
+                <div class="table-header-actions-slot">
+                    // Inject header actions here...
+                </div>
+
+                if c.Searchable {
+                    {{
+                        alpineInput := "@input"
+                        if c.SearchDebounceMs > 0 {
+                            alpineInput = alpineInput + ".debounce." + strconv.Itoa(c.SearchDebounceMs) + "ms"
+                        }
+                        alpineModel := "x-model"
+                        if c.SearchDebounceMs > 0 {
+                            alpineModel = alpineModel + ".debounce." + strconv.Itoa(c.SearchDebounceMs) + "ms"
+                        }
+                    }}
+                    @components.NewInputConcrete("Search").
+                        SetPrefixIcon(icons.Search).
+                        SetInline(true).
+                        SetAttributes(map[string]any{
+                            alpineModel: "search",
+                            alpineInput:  "setSearch($event.target.value)",
+                        }).
+                        Component()
+                }
+            </div>
         </div>
         <!-- Active Filters Row -->
         if c.ActiveFilterPositionStr.String() == "header" {
