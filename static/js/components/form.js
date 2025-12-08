@@ -5,14 +5,12 @@
 export default () => ({
     touched: [], // Tracks names of fields user has interacted with.
     markTouched(name) {
-        console.log("markTouched: ", name, " touched: ", this.touched, "")
         if (!name) return;
         if (!this.touched.includes(name)) {
             this.touched.push(name);
         }
     },
     init() {
-        // true = use capture phase (same as .capture)
         this.$el.addEventListener('focusout', (e) => {
             this.markTouched(e.target.name);
         }, true);
