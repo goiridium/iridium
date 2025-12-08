@@ -81,7 +81,7 @@ func (cf *Form) Component() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "\" hx-target=\"form\" hx-ext=\"alpine-morph\" hx-swap=\"morph\" hx-indicator=\"#htmx-indicator\" enctype=\"multipart/form-data\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "\" hx-target=\"form\" hx-ext=\"alpine-morph\" hx-swap=\"morph\" hx-indicator=\"#htmx-indicator\" enctype=\"multipart/form-data\" x-data=\"global_form\"><input type=\"hidden\" name=\"_touched\" :value=\"touched.join(',')\"> ")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

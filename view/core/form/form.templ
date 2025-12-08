@@ -33,7 +33,9 @@ templ (cf *Form) Component() {
       hx-swap="morph"
       hx-indicator="#htmx-indicator"
       enctype="multipart/form-data"
+      x-data="global_form"
     >
+      <input type="hidden" name="_touched" :value="touched.join(',')" />
       for _, component := range cf.FieldsArr {
         <div
           class={ util.BuildColumnSpanAttrs(component.GetColumnSpan()) }
