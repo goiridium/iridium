@@ -81,6 +81,9 @@ func (i *SelectConcrete) GetAlpineOptions() (keys []string, labels []string) {
 
 func (i *SelectConcrete) GetAlpineOptionsStr() (string, string) {
 	keys, labels := i.GetAlpineOptions()
+	if keys == nil || len(keys) == 0 || keys[0] == "" {
+		return "[]", "[]"
+	}
 	return "['" + strings.Join(keys, "','") + "']", "['" + strings.Join(labels, "','") + "']"
 }
 
