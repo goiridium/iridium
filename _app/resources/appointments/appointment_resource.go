@@ -21,6 +21,7 @@ import (
 )
 
 func GetAppointmentResource() AppointmentResource {
+	appointmentTable = GetAppointmentTable()
 	policy.RegisterPolicy(&models.Appointment{}, &AppointmentPolicy{})
 	return Resource("Appointments").
 		Driver(gormdriver.Get[models.Appointment]()).
@@ -41,6 +42,8 @@ so that our methods can still return nil, instead of have to return a zero type 
 
 
 */
+
+var appointmentTable *table2.TableDefinition[models.Appointment]
 
 func GetAppointmentTable() *table2.TableDefinition[models.Appointment] {
 	return Table("appointments", gormdriver.Get[models.Appointment]()).
