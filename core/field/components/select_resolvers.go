@@ -143,15 +143,18 @@ func getAlpineOptions[T core.Model](currentKeys []string,
 
 	if len(currentKeys) == 0 {
 		defaultVal := i.DefaultValueArr.Get(ctx)
+		if defaultVal == nil || len(defaultVal) == 0 {
+			return nil, nil
+		}
 		for _, key := range defaultVal {
 			alpineKeys = append(alpineKeys, key)
 			alpineLabels = append(alpineLabels, findLabel(key))
 		}
+	} else {
+		for _, key := range currentKeys {
+			alpineKeys = append(alpineKeys, key)
+			alpineLabels = append(alpineLabels, findLabel(key))
+		}
 	}
-	for _, key := range currentKeys {
-		alpineKeys = append(alpineKeys, key)
-		alpineLabels = append(alpineLabels, findLabel(key))
-	}
-
 	return
 }

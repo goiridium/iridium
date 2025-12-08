@@ -22,10 +22,10 @@ templ (s *Select) Component() {
         currentKeys, currentLabels := s.GetAlpineOptionsStr()
         id := s.GetId()
     }}
-
     <div
       id={ id + "-container" }
       class="select"
+      data-no-morph
      x-data={`{
          open: false,
          keys: ` + currentKeys + `,
@@ -34,49 +34,40 @@ templ (s *Select) Component() {
          searchingRemote: `+ s.SearchesRemoteStr() + `,
          nullableSingle: ` + s.NullableSingleStr() + `,
          search: '',
+         init() {
+             this.$watch('keys', (value) => {
+                 this.$nextTick(() => {
+                     this.triggerLiveSearch();
+                 });
+             });
+         },
          selectOption(key, value) {
              if (this.multiple) {
-                 // Check if already selected
                  if (!this.keys.includes(key)) {
                      this.keys.push(key);
                      this.values.push(value);
                  }
              } else {
-                // Allow de-selecting elements
-                if (this.nullableSingle && this.keys.length === 1 && this.keys[0] === key) {
-                    this.removeOption(key)
-                 } else {
-                     this.keys = [key];
-                     this.values = [value];
-                 }
+                 this.keys = [key];
+                 this.values = [value];
              }
              this.open = false;
-             // Trigger HTMX on the hidden input
-              this.triggerLiveSearch()
          },
          optionSelected(key) {
              return this.keys.includes(key);
          },
          optionHidden(key, value) {
-             if (this.multiple) {
-                 return this.optionSelected(key);
-             }
-             if (this.searchingRemote) {
-                 return false;
-             }
-             // if not multiple or searching remote, then do a local search
-             return !(value.toLowerCase().includes(this.search.toLowerCase()) || this.search == '');
+             return !(value.toLowerCase().includes(this.search.toLowerCase()) || this.search == '') || this.optionSelected(key);
          },
          removeOption(key) {
-             // Find index of the key
              const index = this.keys.indexOf(key);
              if (index > -1) {
-                 // Remove from keys and values at the same index
                  this.keys.splice(index, 1);
                  this.values.splice(index, 1);
-
-                 // Trigger change event after removal
-                 this.triggerLiveSearch()
+             }
+             if (this.keys.length === 0) {
+                 this.keys = [];
+                 this.values = [];
              }
          },
          removeAllOptions() {
@@ -84,11 +75,10 @@ templ (s *Select) Component() {
             this.values = [];
          },
          triggerLiveSearch() {
-            this.$nextTick(() => {
-                 if (this.$refs.hiddenInput) {
-                     htmx.trigger(this.$refs.hiddenInput, 'change');
-                 }
-             });
+             if (this.$refs.hiddenInput) {
+                 console.log('HTMX Triggering on:', this.keys);
+                 htmx.trigger(this.$refs.hiddenInput, 'change');
+             }
          },
      }`}
       @keydown.escape.window="open=false"
@@ -126,14 +116,13 @@ templ (s *Select) Component() {
         }
     </div>
 }
-
 templ (s *Select) SelectButton() {
     {{ id := s.GetId() }}
 
     if s.MultipleBool {
         <button
             type="button"
-            class="btn-outline flex-wrap gap-1.5 min-h-9 h-auto py-1.5"
+            class="btn-outline flex items-center justify-between min-h-9 h-auto py-1.5"
             id={ id + "-trigger" }
             aria-haspopup="listbox"
             :aria-expanded="open"
@@ -142,25 +131,30 @@ templ (s *Select) SelectButton() {
             @click.stop="open = !open"
             x-ref="trigger"
         >
-            if !s.DisabledBool {
-                <template x-if="values.length === 0">
-                    <span class="text-small text-muted-foreground">{s.PlaceholderStr}</span>
+            <div class="flex flex-wrap gap-1.5 flex-1 text-left">
+                if !s.DisabledBool {
+                    <template x-if="values.length === 0">
+                        <span class="text-small text-muted-foreground">{s.PlaceholderStr}</span>
+                    </template>
+                }
+                <template x-for="(value, index) in values" :key="index">
+                    <span class="badge-secondary" @click.shift.stop="removeOption(keys[index])">
+                        <span x-text="value"></span>
+                        if !s.IsDisabled() {
+                            <button
+                                type="button"
+                                @click.stop="removeOption(keys[index])"
+                                class="inline-flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 rounded-sm transition-colors -mr-1"
+                                :aria-label="'Remove ' + value"
+                            >
+                                @icons.X.Component()
+                            </button>
+                        }
+                    </span>
                 </template>
-            }
-            <template x-for="(value, index) in values" :key="index">
-                <span class="badge-secondary" @click.shift.stop="removeOption(keys[index])">
-                    <span x-text="value"></span>
-                    if !s.IsDisabled() {
-                        <button
-                            type="button"
-                            @click.stop="removeOption(keys[index])"
-                            class="inline-flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 rounded-sm transition-colors -mr-1"
-                            :aria-label="'Remove ' + value"
-                        >
-                            @icons.X.Component()
-                        </button>
-                    }
-                </span>
+            </div>
+
+            <div class="flex items-center gap-1 shrink-0 ml-2">
                 if !s.DisabledBool {
                     <template x-if="values.length > 0">
                         <button
@@ -173,8 +167,8 @@ templ (s *Select) SelectButton() {
                         </button>
                     </template>
                 }
-            </template>
-            @icons.ChevronsUpDown.Component()
+                @icons.ChevronsUpDown.Component()
+            </div>
         </button>
 
     } else {
@@ -217,38 +211,26 @@ templ (s *Select) HiddenInput() {
     {{
         id := s.GetId()
     }}
+    <input
+        hidden
+        id={id}
+        name={ s.FormPathNameStr }
+        :value="keys[0] || ''"
+        x-ref="hiddenInput"
+       {s.AttributesMap...}
 
-
+    />
     if s.MultipleBool {
-        <input
-            hidden
-            id={id}
-            name={ s.FormPathNameStr }
-            :value="keys[0]"
-            x-ref="hiddenInput"
-           {s.AttributesMap...}
-
-        />
         <template x-for="(key,index) in keys">
             <template x-if="index > 0">
                 <input
                     hidden
                     :id={"'" + id + "' + index"}
-                    name={ s.NameStr }
+                    name={ s.FormPathNameStr }
                     :value="key"
                 />
             </template>
         </template>
-
-    } else {
-        <input
-            hidden
-            id={id}
-            name={ s.FormPathNameStr }
-            :value="keys[0]"
-            x-ref="hiddenInput"
-           {s.AttributesMap...}
-        />
     }
 }
 
