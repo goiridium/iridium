@@ -173,7 +173,11 @@ func (b *Broker) SendToUser(userID uint, eventName string, payload any) {
 
 // Send sends an event to the current user.
 func (b *Broker) Send(eventName string, payload any) {
-	//b.Broadcast(eventName, payload)
+	b.Broadcast(eventName, payload)
+}
+
+func (b *Broker) UpdateTable(feId string) {
+	b.Broadcast("sync-"+feId, feId)
 }
 
 // send accepts a target id, event name, and a payload. Payload is automatically marshalled into json before being sent.

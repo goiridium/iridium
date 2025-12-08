@@ -32,7 +32,7 @@ export default (endpoint = '/events') => ({
                     console.warn('[Iridium] Received SSE without "type" property', data);
                     return;
                 }
-
+                console.log(`[Iridium] Received SSE ${data.type}`, data);
                 window.dispatchEvent(new CustomEvent(data.type, {
                     detail: data.payload || {}
                 }));

@@ -56,7 +56,7 @@ export default (pollInterval = 0, basePath = "", feId = "") => ({
 
         // A global trigger to refresh this page.
         this.$nextTick(() => {
-            window.addEventListener(`iridium-${this.feId}`, () => {
+            window.addEventListener(`sync-${this.feId}`, () => {
                 this.updateAndRefresh();
             });
         });

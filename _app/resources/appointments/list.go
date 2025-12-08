@@ -18,7 +18,7 @@ func NewListPage() page.IPanelPage {
 		return true
 	})
 
-	return panel.NewPanelTablePage[models.Appointment]("view", "", GetAppointmentTable()).
+	return panel.NewPanelTablePage[models.Appointment]("view", "", appointmentTable).
 		Title("Appointments").
 		Description("List of appointments").
 		HeaderWidgets(chart.NewResolvableChartWidget[*context.WidgetContext]("joe")).
@@ -29,7 +29,7 @@ func NewListPage() page.IPanelPage {
 				Callback(func(ctx *context.PanelPageContext) {
 					vars := session.FromCtx(ctx)
 					broker, _ := vars.SSEBroker()
-					broker.Send("table-sync", GetAppointmentTable().FeId)
+					broker.UpdateTable(appointmentTable.FeId)
 				}),
 		).
 		CanAccess(func(ctx *context.PanelPageContext) bool {
