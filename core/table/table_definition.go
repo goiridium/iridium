@@ -64,27 +64,12 @@ func (rt *TableDefinition[T]) Title(title string) *TableDefinition[T] {
 	return rt
 }
 
-func (rt *TableDefinition[T]) TitleFn(title func(ctx *context.ColumnContext) string) *TableDefinition[T] {
-	util.SetFieldValue(&rt.TitleStr, title)
-	return rt
-}
-
 func (rt *TableDefinition[T]) TitleDescription(description string) *TableDefinition[T] {
 	util.SetFieldValue(&rt.TitleDescriptionStr, description)
 	return rt
 }
 
-func (rt *TableDefinition[T]) TitleDescriptionFn(description func(ctx *context.ColumnContext) string) *TableDefinition[T] {
-	util.SetFieldValue(&rt.TitleDescriptionStr, description)
-	return rt
-}
-
 func (rt *TableDefinition[T]) TitleIcon(icon *icon.Icon) *TableDefinition[T] {
-	util.SetFieldValue(&rt.TitleIconObj, icon)
-	return rt
-}
-
-func (rt *TableDefinition[T]) TitleIconFn(icon func(ctx *context.ColumnContext) *icon.Icon) *TableDefinition[T] {
 	util.SetFieldValue(&rt.TitleIconObj, icon)
 	return rt
 }
