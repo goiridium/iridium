@@ -128,11 +128,20 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 				Live().
 				Searchable().
 				Nullable().
-				Options(collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{
-					{"1", "Hello"},
-					{"world", "World"},
-				})),
-
+				SearchResultsUsing(func(ctx *context.SelectSearchContext) (collections.IOrderedMap[string, string], error) {
+					if ctx.Search == "Joe" {
+						return collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{
+							{"joe", "Joe"},
+						}), nil
+					}
+					return collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{
+						{"harry", "Barry"},
+						{"jerry", "Smith"},
+					}), nil
+				}).
+				OptionLabelFromValue(func(ctx *context.FieldContext[models.Appointment], value string) (string, error) {
+					return value, nil
+				}),
 			FormSelect("MultiStatus").
 				DefaultValue("1").
 				Label("User").
