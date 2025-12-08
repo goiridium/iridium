@@ -98,7 +98,7 @@ func RegisterFormResolver[T core.Model]() {
 			}
 
 			lifecycleManager := NewFormLifecycleManager(
-				v.FormDefinition, data.Values, ctx, options.NewCustomFieldValidation(changedFieldName),
+				v.FormDefinition, data.Values, ctx, options.NewCustomFieldValidation(data.GetFieldsToValidate(changedFieldName)...),
 			)
 
 			results, err := lifecycleManager.RunLiveLifecycle(changedFieldName)

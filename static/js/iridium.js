@@ -9,6 +9,7 @@ import morph from '@alpinejs/morph'
 import "./components/utils"
 import "./components/file_upload"
 import "./components/security"
+import form from "./components/form"
 import {RegisterHtmxAlpineMorph} from "./htmx/htmx_alpine_morph.js"
 import sse from "./components/sse.js"
 
@@ -36,6 +37,7 @@ Alpine.data('global_notifications', notifications);
 Alpine.data('global_sidebar', sidebar);
 Alpine.data('global_confirm_dialog', confirmDialog);
 Alpine.data('global_sse', sse);
+Alpine.data('global_form', form);
 Alpine.store('tableDrag', {
     active: false,
     start() { this.active = true; },
