@@ -218,6 +218,11 @@ func (rt *TableDefinition[T]) GetDriver() driver.IDriver[T] {
 	return rt.ModelDriver
 }
 
+func (rt *TableDefinition[T]) FEId(id string) *TableDefinition[T] {
+	rt.FEIdable.FeId = id
+	return rt
+}
+
 // Persist enables alpine.js's persist plugin on your table, which saves state like
 // filters, searches, page numbers, etc.
 func (rt *TableDefinition[T]) Persist() *TableDefinition[T] {

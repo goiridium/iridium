@@ -29,7 +29,7 @@ func NewListPage() page.IPanelPage {
 				Callback(func(ctx *context.PanelPageContext) {
 					vars := session.FromCtx(ctx)
 					broker, _ := vars.SSEBroker()
-					broker.UpdateTable(appointmentTable.FeId)
+					broker.UpdateTable("whatever-man!")
 				}),
 		).
 		CanAccess(func(ctx *context.PanelPageContext) bool {
