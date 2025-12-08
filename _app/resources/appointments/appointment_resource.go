@@ -22,6 +22,10 @@ import (
 
 func GetAppointmentResource() AppointmentResource {
 	appointmentTable = GetAppointmentTable()
+	driver := gormdriver.Get[models.Appointment]()
+	driver.AfterSaveCallback = func(model *models.Appointment) {
+		logger.Info("After save callback for Appointment ID: %v", model.ID)
+	}
 	policy.RegisterPolicy(&models.Appointment{}, &AppointmentPolicy{})
 	return Resource("Appointments").
 		Driver(gormdriver.Get[models.Appointment]()).
