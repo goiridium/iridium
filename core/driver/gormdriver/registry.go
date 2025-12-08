@@ -10,8 +10,9 @@ import (
 )
 
 type GormDriver[T core.Model] struct {
-	db   *gorm.DB
-	name string
+	db                *gorm.DB
+	name              string
+	AfterSaveCallback func(model *T)
 }
 
 type DriverRegistry struct {
