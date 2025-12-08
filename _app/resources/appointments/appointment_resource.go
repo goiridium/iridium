@@ -51,6 +51,7 @@ var appointmentTable *table2.TableDefinition[models.Appointment]
 
 func GetAppointmentTable() *table2.TableDefinition[models.Appointment] {
 	return Table("appointments", gormdriver.Get[models.Appointment]()).
+		Title("Appointments").
 		ClickUrlFn(func(ctx *context.TableRowContext[models.Appointment]) string {
 			return "/admin/appointments/" + fmt.Sprint(ctx.Model.ID) + "/view"
 		}).

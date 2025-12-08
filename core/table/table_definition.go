@@ -19,6 +19,7 @@ import (
 type TableDefinition[M core.Model] struct {
 	*action2.Actionable
 	*id.FEIdable
+	TitleStr                util.Resolvable[*context.ColumnContext, string]
 	ColumnsMap              *collections.OrderedMap[string, IColumnResolvable[M]]
 	BulkActionsArr          []*action.BulkActionResolvable[M]
 	ActionsArr              []*action.RowActionResolvable[M]
@@ -54,6 +55,16 @@ func NewTable[M core.Model](driver driver.IDriver[M]) *TableDefinition[M] {
 }
 
 // Setters
+
+func (rt *TableDefinition[T]) Title(title string) *TableDefinition[T] {
+	util.SetFieldValue(&rt.TitleStr, title)
+	return rt
+}
+
+func (rt *TableDefinition[T]) TitleFn(title func(ctx *context.ColumnContext) string) *TableDefinition[T] {
+	util.SetFieldValue(&rt.TitleStr, title)
+	return rt
+}
 
 // Driver accepts an Iridium driver to define where to source the table's data from
 func (rt *TableDefinition[T]) Driver(driver driver.IDriver[T]) *TableDefinition[T] {

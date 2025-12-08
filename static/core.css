@@ -1909,7 +1909,7 @@
 /* Tables */
 @layer components {
     .table-container {
-        @apply text-card-foreground flex flex-col rounded-xl border shadow-sm;
+        @apply text-card-foreground flex flex-col rounded-xl border shadow-sm bg-card;
     }
 
     .table-container-infinite {
@@ -1967,13 +1967,30 @@
         @apply flex items-center gap-2 mb-1;
     }
 
-    /* Table Topbar */
+    /* Table Title */
+    .table-title-header {
+        @apply px-4 py-3 border-b flex items-center justify-between;
+    }
+
+    .table-title-text {
+        @apply font-semibold text-sm tracking-tight;
+    }
+
+    /* UPDATED: Table Topbar */
     .table-topbar {
-        @apply flex flex-col gap-3 px-2 py-2 border-b sm:flex-row sm:justify-between sm:items-center;
+        @apply flex flex-col gap-3 px-4 py-3 border-b sm:flex-row sm:justify-between sm:items-center;
     }
 
     .table-topbar-filters {
-        @apply flex items-center gap-2 flex-wrap;
+        @apply flex items-center gap-2 flex-wrap flex-1;
+    }
+
+    .table-topbar-actions {
+        @apply flex items-center gap-2 shrink-0;
+    }
+
+    .table-header-actions-slot {
+        @apply flex items-center gap-2;
     }
 
     /* Active Filters */
