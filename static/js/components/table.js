@@ -37,6 +37,8 @@ export default (pollInterval = 0, basePath = "", feId = "") => ({
     loading: false,
     loadingDelayMs: 200,
     loadingTimer: null,
+    // For drag selecting rows
+    isDragging: false,
     basePath,
     feId,
 
@@ -47,7 +49,7 @@ export default (pollInterval = 0, basePath = "", feId = "") => ({
         this.hydrateFromURL();
 
         // Add all watchers
-        const watchList = ['search', 'page', 'perPage', 'filters', 'sorts', 'selectedRows'];
+        const watchList = ['search', 'page', 'perPage', 'filters', 'sorts'];
         watchList.forEach(key => this.$watch(key, () => this.updateAndRefresh()));
 
         // Allow sse events (or any client side event) to force refresh the table.
@@ -271,8 +273,8 @@ export default (pollInterval = 0, basePath = "", feId = "") => ({
     },
 
     // Drag & Drop
-    startDrag(id) { this.$store.tableDrag.start(); this.toggleRowSelection(id); },
+    startDrag(id) { this.isDragging = true; this.toggleRowSelection(id); },
     getSelectedRowsJSON() { return JSON.stringify({ ids: this.selectedRows }); },
-    handleDragEnter(id) { if (this.$store.tableDrag.active) { this.toggleRowSelection(id); } },
-    stopDrag() { this.$store.tableDrag.stop(); }
+    handleDragEnter(id) { if (this.isDragging) { this.toggleRowSelection(id); } },
+    stopDrag() { this.isDragging = false }
 });
