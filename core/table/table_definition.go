@@ -1,6 +1,7 @@
 package table
 
 import (
+	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/core"
 	action2 "github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/collections"
@@ -20,6 +21,8 @@ type TableDefinition[M core.Model] struct {
 	*action2.Actionable
 	*id.FEIdable
 	TitleStr                util.Resolvable[*context.ColumnContext, string]
+	TitleIconObj            util.Resolvable[*context.ColumnContext, *icon.Icon]
+	TitleDescriptionStr     util.Resolvable[*context.ColumnContext, string]
 	ColumnsMap              *collections.OrderedMap[string, IColumnResolvable[M]]
 	BulkActionsArr          []*action.BulkActionResolvable[M]
 	ActionsArr              []*action.RowActionResolvable[M]
@@ -63,6 +66,26 @@ func (rt *TableDefinition[T]) Title(title string) *TableDefinition[T] {
 
 func (rt *TableDefinition[T]) TitleFn(title func(ctx *context.ColumnContext) string) *TableDefinition[T] {
 	util.SetFieldValue(&rt.TitleStr, title)
+	return rt
+}
+
+func (rt *TableDefinition[T]) TitleDescription(description string) *TableDefinition[T] {
+	util.SetFieldValue(&rt.TitleDescriptionStr, description)
+	return rt
+}
+
+func (rt *TableDefinition[T]) TitleDescriptionFn(description func(ctx *context.ColumnContext) string) *TableDefinition[T] {
+	util.SetFieldValue(&rt.TitleDescriptionStr, description)
+	return rt
+}
+
+func (rt *TableDefinition[T]) TitleIcon(icon *icon.Icon) *TableDefinition[T] {
+	util.SetFieldValue(&rt.TitleIconObj, icon)
+	return rt
+}
+
+func (rt *TableDefinition[T]) TitleIconFn(icon func(ctx *context.ColumnContext) *icon.Icon) *TableDefinition[T] {
+	util.SetFieldValue(&rt.TitleIconObj, icon)
 	return rt
 }
 

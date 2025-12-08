@@ -50,13 +50,20 @@ templ (c *Table[T]) TitleHeader() {
     if c.Title != "" {
         <div class="table-title-header">
             <h3 class="table-title-text">
+                if c.TitleIcon != nil {
+                    @c.TitleIcon.Component()
+                }
                 { c.Title }
             </h3>
-            // If you ever want actions specifically aligned with the title (like a "Close" button), add them here.
+
+            if c.TitleDescription != "" {
+                <div class="table-title-description">
+                    { c.TitleDescription }
+                </div>
+            }
         </div>
     }
 }
-
 templ (c *Table[T]) PinnedFilters() {
     {{
         var aboveTableFilters = make([]filter.ITableFilter[T],0)
