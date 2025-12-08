@@ -74,7 +74,8 @@ func main() {
 			fmt.Println(err)
 		}
 	})
-	http.ListenAndServe(app.Config.AppHost+":"+app.Config.AppPort, mux)
+	app.Serve(mux)
+	//http.ListenAndServe(app.Config.AppHost+":"+app.Config.AppPort, mux)
 }
 
 func initDB() *gorm.DB {

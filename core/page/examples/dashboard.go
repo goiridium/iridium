@@ -46,6 +46,7 @@ func NewDashboard() *panel.CustomPanelPage {
 			widget.NewStatWidget(),
 			widget.NewChart(),
 			table.NewResolvableTableWidget[models.Appointment]("a", appointments.GetAppointmentTable()),
+			table.NewResolvableTableWidget[models.Appointment]("abb", appointments.GetAppointmentTable().FEId("awdahwd")),
 		)
 
 }

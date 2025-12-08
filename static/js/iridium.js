@@ -6,6 +6,7 @@ import anchor from '@alpinejs/anchor'
 import collapse from '@alpinejs/collapse'
 import focus from '@alpinejs/focus'
 import morph from '@alpinejs/morph'
+import persist from '@alpinejs/persist'
 import "./components/utils"
 import "./components/file_upload"
 import "./components/security"
@@ -28,6 +29,7 @@ Alpine.plugin(resize)
 Alpine.plugin(collapse)
 Alpine.plugin(focus)
 Alpine.plugin(morph)
+Alpine.plugin(persist)
 
 RegisterHtmxAlpineMorph();
 

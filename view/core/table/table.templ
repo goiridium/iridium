@@ -144,7 +144,7 @@ templ (c *Table[T]) ActiveFilters() {
 
 
 templ (c *Table[T]) TableContent() {
-    <div id="table-content"
+    <div id={"table-content-" + c.GetFEId()}
         class={ c.getTableStyles() }
         @htmx:before-request="startLoading()"
         @htmx:after-swap="stopLoading()"
