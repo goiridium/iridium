@@ -17,10 +17,10 @@ type TableFooterConcrete struct {
 	Paginator PaginationConcrete
 }
 
-func NewTableFooterConcrete[T core.Model](request *request.TableRequest, data *driver.ListQueryResult[T]) *TableFooterConcrete {
+func NewTableFooterConcrete[T core.Model](request *request.TableRequest, data *driver.ListQueryResult[T], perPageOptions []uint) *TableFooterConcrete {
 	return &TableFooterConcrete{
 		LeftText:  strconv.FormatInt(data.Count, 10),
-		Paginator: *NewPaginationInfo(int64(request.Page), data.Count, int64(request.PerPage)),
+		Paginator: *NewPaginationInfo(int64(request.Page), data.Count, int64(request.PerPage), perPageOptions),
 	}
 }
 
