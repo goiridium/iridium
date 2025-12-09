@@ -3,8 +3,7 @@ package table
 import "fmt"
 import "github.com/iridiumgo/iridium/core/field/components"
 import "github.com/iridiumgo/iridium/core/table"
-import 	"github.com/iridiumgo/iridium/core"
-
+import  "github.com/iridiumgo/iridium/core"
 
 type TableRow[T core.Model] struct {
     *table.TableRowInstance[T]
@@ -29,32 +28,20 @@ templ (row *TableRow[T]) Component() {
             class="table-row"
             x-init={ fmt.Sprintf(`
                 addRowId('%s');
-
-                // Store the next page number
                 const nextPage = %d;
-
-                // Set up intersection observer manually to ensure fresh params
                 const observer = new IntersectionObserver((entries) => {
                     entries.forEach(entry => {
                         if (entry.isIntersecting) {
                             observer.disconnect();
                             loading = true;
-
-                            // Get fresh params at intersection time
                             const url = '%s' + getInfiniteScrollParams(nextPage);
-
                             htmx.ajax('GET', url, {
                                 target: $el,
                                 swap: 'afterend'
-                            }).then(() => {
-                                loading = false;
-                            }).catch(() => {
-                                loading = false;
-                            });
+                            }).then(() => { loading = false; }).catch(() => { loading = false; });
                         }
                     });
                 }, { threshold: 0.1 });
-
                 observer.observe($el);
             `, row.ID, row.InfiniteTriggerNextPage, row.InfiniteTriggerUrl) }
                 if row.IsSelectable {
@@ -102,14 +89,16 @@ templ (row *TableRow[T]) Component() {
 templ (row *TableRow[T]) TableRowContent() {
     if row.IsSelectable {
        <td @click.stop class="table-row-checkbox-cell">
-          @components.NewSwitchConcrete("switch").
-             Label("").
-             CheckBox().
-             Attributes(map[string]any{
-                ":checked": "isRowSelected('" + row.ID + "')",
-                "@change":  "toggleRowSelection('" + row.ID + "')",
-             }).
-             Component()
+          <div class="table-row-checkbox-wrapper">
+              @components.NewSwitchConcrete("switch").
+                 Label("").
+                 CheckBox().
+                 Attributes(map[string]any{
+                    ":checked": "isRowSelected('" + row.ID + "')",
+                    "@change":  "toggleRowSelection('" + row.ID + "')",
+                 }).
+                 Component()
+          </div>
        </td>
     }
     for _, column := range row.Columns {
