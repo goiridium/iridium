@@ -14,7 +14,6 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver/gormdriver"
 	"github.com/iridiumgo/iridium/core/form"
-	"github.com/iridiumgo/iridium/core/layout/menu"
 	"github.com/iridiumgo/iridium/core/logger"
 	table2 "github.com/iridiumgo/iridium/core/table"
 	"github.com/iridiumgo/iridium/core/table/action"
@@ -124,13 +123,6 @@ func GetAppointmentTable() *table2.TableDefinition[models.Appointment] {
 	).BulkActions(
 		action.NewBulkActionResolvable[models.Appointment]("Hello").
 			Label("hello"),
-	).GroupedActions(
-		action.NewRowGroupedActionsResolvable[models.Appointment]().
-			MenuActions(
-				menu.NewResolvableMenuAction[*context.TableRowActionContext[models.Appointment]]("hello").Callback(func(ctx *context.TableRowActionContext[models.Appointment]) {
-					logger.Warn("In row action!")
-				}),
-			),
 	)
 }
 
@@ -326,19 +318,19 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 					FormDateTime("aaa").Label("End Time").Required().ColumnSpanFixed(1),
 					FormGrid("testing").
 						Schema(
-							//FormInput("Title").
-							//	Live().
-							//	Rules(
-							//		RuleRequired(),
-							//	).
-							//	ColumnSpanFixed(1).
-							//	AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
-							//		if len(state) == 0 {
-							//			return state, nil
-							//		}
-							//		ctx.Set("../../Description", "Title updated to: "+state[0])
-							//		return state, nil
-							//	}),
+						//FormInput("Title").
+						//	Live().
+						//	Rules(
+						//		RuleRequired(),
+						//	).
+						//	ColumnSpanFixed(1).
+						//	AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
+						//		if len(state) == 0 {
+						//			return state, nil
+						//		}
+						//		ctx.Set("../../Description", "Title updated to: "+state[0])
+						//		return state, nil
+						//	}),
 						),
 				).
 				SchemaColumnsFixed(2),
@@ -375,12 +367,12 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 					FormTab("files").
 						PrefixText("24").
 						Schema(
-							//FormFileUpload("related_files").
-							//	Multiple().
-							//	Accept([]string{"image/png", "image/jpeg", "image/jpg"}).
-							//	StoreUsing(files.StoreFilesUsing[models.Appointment]("test_files")).
-							//	FindFilesUsing(files.FindFilesUsing[models.Appointment]("test_files")).
-							//	DeleteFilesUsing(files.DeleteFilesUsing[models.Appointment]("test_files")),
+						//FormFileUpload("related_files").
+						//	Multiple().
+						//	Accept([]string{"image/png", "image/jpeg", "image/jpg"}).
+						//	StoreUsing(files.StoreFilesUsing[models.Appointment]("test_files")).
+						//	FindFilesUsing(files.FindFilesUsing[models.Appointment]("test_files")).
+						//	DeleteFilesUsing(files.DeleteFilesUsing[models.Appointment]("test_files")),
 						),
 				),
 		)

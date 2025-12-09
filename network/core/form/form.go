@@ -91,7 +91,7 @@ func RegisterRoutes[T core.Model](fp *form.FormResolvable[T], mux wrapper.IMux) 
 }
 
 func RegisterRoutesWithView[T core.Model](fp *form.FormResolvable[T], mux wrapper.IMux, viewName string) {
-	if fp.OperationConst != enum.FormOperationView {
+	if fp.FormDefinition.DisabledBool == false {
 		mux.Handle(fp.FormRoute, RunRoute(fp, viewName))
 		mux.Handle(fp.LiveRoute, RunLiveCallback(fp, viewName))
 		mux.Handle(fp.ActionRoute, RunActionCallback(fp, viewName))

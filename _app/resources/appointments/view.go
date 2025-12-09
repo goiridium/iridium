@@ -13,7 +13,7 @@ import (
 
 func NewViewPage() page.IPanelPage {
 	d := gormdriver.Get[models.Appointment]()
-	return panel.NewPanelFormRecordPage[models.Appointment]("view", "/{id}/view", GetAppointmentForm(), d).
+	return panel.NewPanelFormRecordPage[models.Appointment]("view", "/{id}/view", GetAppointmentForm().Disabled(), d).
 		TitleFn(func(ctx *context.PanelPageRecordContext[models.Appointment]) string {
 			return "View Appointment #" + ctx.Model.Title
 		}).
