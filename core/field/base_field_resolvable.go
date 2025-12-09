@@ -84,6 +84,10 @@ func (r *BaseFieldResolvable[T]) ISetPrefixKey(prefix string) {
 	r.FormPathNameStr = prefix + "+" + r.FormPathNameStr
 }
 
+func (r *BaseFieldResolvable[T]) IDisable() {
+	util.SetFieldValue(&r.DisabledBool, true)
+}
+
 // GetAfterStateUpdated returns your AfterStateUpdated callback method.
 func (r *BaseFieldResolvable[T]) GetAfterStateUpdated() func(state []string, ctx *context.FieldContext[T]) ([]string, error) {
 	return r.AfterStateUpdatedFn

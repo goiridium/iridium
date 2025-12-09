@@ -128,17 +128,18 @@ func (rt *TableDefinition[M]) BulkActions(actions ...*action.BulkActionResolvabl
 	return rt
 }
 
+// To implement...
 // GroupedActions accepts a list of grouped actions. Unlike RowActions that are rendered in the row, these are placed inside a dropdown.
-func (rt *TableDefinition[M]) GroupedActions(a *action.RowGroupedActionsResolvable[M]) *TableDefinition[M] {
-	rt.GroupedAction = a
-	for _, subActions := range a.Menu.MenuActions {
-		if rt.ModelDriver == nil {
-			logger.Assert("CAN NOT SET ACTIONS WITHOUT DRIVER")
-		}
-		rt.Actionable.PrefixedSubActionable("/grouped-actions/", subActions.Actionable)
-	}
-	return rt
-}
+//func (rt *TableDefinition[M]) GroupedActions(a *action.RowGroupedActionsResolvable[M]) *TableDefinition[M] {
+//	rt.GroupedAction = a
+//	for _, subActions := range a.Menu.MenuActions {
+//		if rt.ModelDriver == nil {
+//			logger.Assert("CAN NOT SET ACTIONS WITHOUT DRIVER")
+//		}
+//		rt.Actionable.PrefixedSubActionable("/grouped-actions/", subActions.Actionable)
+//	}
+//	return rt
+//}
 
 // RowActions accepts a list of actions to render inline in your row. These actions accept callbacks to allow the user to run server side actions.
 func (rt *TableDefinition[M]) RowActions(actions ...*action.RowActionResolvable[M]) *TableDefinition[M] {

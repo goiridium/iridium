@@ -20,6 +20,7 @@ type FormDefinition[T core.Model] struct {
 	GridColumnsMap map[string]int
 	FormHooksArr   FormLifecycleHooks[T]
 	ModelDriver    driver.IDriver[T]
+	DisabledBool   bool
 }
 
 func NewForm[T core.Model](name string, driver driver.IDriver[T]) *FormDefinition[T] {
@@ -106,6 +107,14 @@ func (fd *FormDefinition[T]) BeforeAction(fn func(model *T, ctx *context.FormSub
 
 func (fd *FormDefinition[T]) AfterAction(fn func(model *T, ctx *context.FormSubmitContext[T]) error) *FormDefinition[T] {
 	fd.FormHooksArr.AfterAction = fn
+	return fd
+}
+
+func (fd *FormDefinition[T]) Disabled() *FormDefinition[T] {
+	fd.DisabledBool = true
+	for _, f := range fd.FieldsMap {
+		f.IDisable()
+	}
 	return fd
 }
 
