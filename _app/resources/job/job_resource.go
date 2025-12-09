@@ -42,6 +42,7 @@ func GetJobResource() JobResource {
 			NewListPage(),
 			NewCreatePage(),
 			NewViewPage(),
+			NewEditPage(),
 		)
 }
 
@@ -135,6 +136,18 @@ func NewCreatePage() page.IPanelPage {
 	return panel.NewPanelFormPage[models.Job]("Create", "/create", GetJobForm()).
 		Title("Create Job").
 		Description("Define a new jov and save it to your interal array.")
+}
+
+func NewEditPage() page.IPanelPage {
+	return panel.NewPanelFormRecordPage[models.Job]("Create", "/{id}/edit", GetJobForm(), arraydriver.NewArrayDriver[models.Job](&jobs)).
+		Title("Edit Job").
+		Description("Define a new jov and save it to your interal array.").
+		ActionCallback(func(model *models.Job, ctx *context.FormSubmitContext[models.Job]) error {
+			driver := arraydriver.NewArrayDriver[models.Job](&jobs)
+			driver.Update(model)
+			return nil
+		})
+
 }
 
 func NewViewPage() page.IPanelPage {

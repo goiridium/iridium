@@ -89,7 +89,7 @@ func RegisterFormResolver[T core.Model]() {
 		resolvers.FormResolverLive,
 		func(ctx *iridiumContext.FormSubmitContext[T], v *FormResolvable[T]) (*FormConcrete, error) {
 			data, err := helpers.GetFormData(ctx.Request)
-			data.Values.Set("ID", ctx.TargetId)
+			data.Values.Set("ID", ctx.TargetId) // TODO - fix this! We're not mapping the ID correclt yhwich breaks our updates!
 			if err != nil {
 				return &FormConcrete{}, err
 			}

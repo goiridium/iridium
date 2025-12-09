@@ -26,6 +26,7 @@ type ArrayFilterQuery[T core.Model] = func(data *T, ctx *context.FilterQueryCont
 type ArraySearchQuery[T core.Model] = func(data *T, ctx *context.ColumnSearchQueryContext) bool
 type ArraySortQuery[T core.Model] = func(a, b *T, ctx *context.ColumnSortQueryContext) bool
 
+// TODO - need a registry to avoid multiple mu locks per instantiation breaking things.
 func NewArrayDriver[T core.Model](data *[]T) *ArrayDriver[T] {
 	batch.RegisterTypesForDriver[T, ArraySearchQuery[T], ArraySortQuery[T], ArrayFilterQuery[T]]()
 	var maxID uint = 0
@@ -196,6 +197,9 @@ func (d *ArrayDriver[T]) Update(v *T) (*T, error) {
 	}
 
 	id := (*v).GetId()
+	if id == 0 {
+		return nil, fmt.Errorf("item does not have an ID field")
+	}
 	data := *d.data
 
 	for i := range data {
