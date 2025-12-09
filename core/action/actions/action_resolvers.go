@@ -32,9 +32,14 @@ func RegisterActionResolverDisparate[RoutingContext context.CustomContext, Butto
 			if err != nil {
 				return nil, errors.New(fmt.Sprint("Failed to resolve slug: ", err))
 			}
-			att := attributes.ActionAttributes(slug, requiresConfirmation,
-				confirmationMessage, confirmationTitle, ctx.GetPanelPath(),
-			)
+
+			var att map[string]any
+			if ar.CallbackFn != nil {
+				att = attributes.ActionAttributes(slug, requiresConfirmation,
+					confirmationMessage, confirmationTitle, ctx.GetPanelPath(),
+				)
+			}
+
 			// Merge with user's attributes
 			if ac.ButtonObj.AttributesMap == nil {
 				ac.ButtonObj.AttributesMap = make(templ.Attributes)
