@@ -1679,7 +1679,6 @@
 }
 
 /* Notifications */
-/* Notifications */
 @layer components {
     /* Container */
     .toast-container {
@@ -1909,7 +1908,7 @@
 /* Tables */
 @layer components {
     .table-container {
-        @apply text-card-foreground flex flex-col rounded-xl border shadow-sm bg-card;
+        @apply text-card-foreground flex flex-col rounded-xl shadow-md bg-card;
     }
 
     .table-container-infinite {
