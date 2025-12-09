@@ -16,7 +16,7 @@ import (
 )
 
 type ArrayDriver[T core.Model] struct {
-	data   []T
+	data   *[]T
 	name   string
 	nextID uint
 }
@@ -25,13 +25,13 @@ type ArrayFilterQuery[T core.Model] = func(data []T, ctx *context.FilterQueryCon
 type ArraySearchQuery[T core.Model] = func(data []T, ctx *context.ColumnSearchQueryContext) []T
 type ArraySortQuery[T core.Model] = func(data []T, ctx *context.ColumnSortQueryContext) []T
 
-func NewArrayDriver[T core.Model](data []T) *ArrayDriver[T] {
+func NewArrayDriver[T core.Model](data *[]T) *ArrayDriver[T] {
 	batch.RegisterTypesForDriver[T, ArraySearchQuery[T], ArraySortQuery[T], ArrayFilterQuery[T]]()
 	var maxID uint = 0
 
 	if data != nil {
-		// Optimization: Use index loop to avoid value copying
-		d := data
+		// CHANGE 3: Dereference the pointer to read data
+		d := *data
 		for i := range d {
 			if id := (d[i]).GetId(); id > maxID {
 				maxID = id
@@ -93,21 +93,22 @@ func (d *ArrayDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []
 		return nil, fmt.Errorf("no data source initialized")
 	}
 
-	// 1. Snapshot Data (Pointer copy only)
-	data := d.data
+	// CHANGE 4: Dereference for reading
+	data := *d.data
 
-	// 2. Pre-allocate pipeline slice
-	// We make a shallow copy for processing so we don't mutate the storage order
 	pipelineData := make([]T, len(data))
 	copy(pipelineData, data)
 
-	rawColumns, idColumnExists := d.getRawColumns(columns)
+	// ... (rest of ListQuery logic remains identical) ...
+	// (Ensure you pass `pipelineData` to your apply functions, not d.data)
 
-	// Optimization: Pre-calculate field indices for all columns involved
-	// This prevents calling FieldByName inside loops
+	// Quick Fix for context: helper functions below need to be clean.
+	// Let's assume the rest of this function is the same as your code,
+	// just starting with `data := *d.data`
+
+	rawColumns, idColumnExists := d.getRawColumns(columns)
 	fieldMap := getFieldIndices[T](rawColumns)
 
-	// Pipeline: Filter -> Search -> Sort -> Pagination
 	pipelineData = d.applyFilters(pipelineData, filters, ctx)
 	pipelineData = d.applySearch(pipelineData, columns, ctx, fieldMap)
 	pipelineData = d.applySorting(pipelineData, columns, ctx, fieldMap)
@@ -115,10 +116,8 @@ func (d *ArrayDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []
 	totalCount := len(pipelineData)
 	paginatedData := d.applyPagination(pipelineData, ctx)
 
-	// Result Construction
 	rows := make([]driver.ListQueryResultRow[T], 0, len(paginatedData))
 	for i := range paginatedData {
-		// Pass by reference or index to convertToRow to avoid copy
 		rows = append(rows, d.convertToRow(&paginatedData[i], rawColumns, idColumnExists, fieldMap))
 	}
 
@@ -141,10 +140,11 @@ func (d *ArrayDriver[T]) FindByID(id string) (*T, error) {
 		return nil, fmt.Errorf("invalid ID format: %v", err)
 	}
 
-	data := d.data
-	// Optimization: Index loop
+	// CHANGE: Dereference
+	data := *d.data
 	for i := range data {
 		if uint64((data[i]).GetId()) == targetID {
+			// Return pointer to element inside the actual slice
 			return &data[i], nil
 		}
 	}
@@ -156,17 +156,14 @@ func (d *ArrayDriver[T]) Create(v *T) (*T, error) {
 		return nil, fmt.Errorf("invalid args")
 	}
 
-	// Auto-increment logic
 	if (*v).GetId() == 0 {
-		// ... (ID setting logic remains the same, it only runs once per create so reflection is fine here)
+		// ... (ID reflection logic remains exactly the same) ...
 		val := reflect.ValueOf(v).Elem()
 		idField := val.FieldByName("ID")
 		if !idField.IsValid() {
 			idField = val.FieldByName("Id")
 		}
-
 		if idField.IsValid() && idField.CanSet() {
-			// Simple type switch for ID setting
 			switch idField.Kind() {
 			case reflect.Uint, reflect.Uint64, reflect.Uint32:
 				idField.SetUint(uint64(d.nextID))
@@ -181,7 +178,9 @@ func (d *ArrayDriver[T]) Create(v *T) (*T, error) {
 		}
 	}
 
-	d.data = append(d.data, *v)
+	// CRITICAL CHANGE: Update the pointer target
+	*d.data = append(*d.data, *v)
+
 	return v, nil
 }
 
@@ -191,12 +190,14 @@ func (d *ArrayDriver[T]) Update(v *T) (*T, error) {
 	}
 
 	id := (*v).GetId()
-	data := d.data
 
-	// Optimization: Index loop
+	// CHANGE: Dereference
+	data := *d.data
+
 	for i := range data {
 		if (data[i]).GetId() == id {
-			(d.data)[i] = *v
+			// Update the actual slice via the pointer
+			(*d.data)[i] = *v
 			return v, nil
 		}
 	}
@@ -224,13 +225,12 @@ func (d *ArrayDriver[T]) Delete(v *T) error {
 	}
 
 	id := (*v).GetId()
-	data := d.data
+	data := *d.data // Read current data
 
-	// Optimization: Standard delete with index loop
 	for i := range data {
 		if (data[i]).GetId() == id {
-			// standard delete preserving order
-			d.data = append(data[:i], data[i+1:]...)
+			// CRITICAL CHANGE: Update the slice header stored at the pointer
+			*d.data = append(data[:i], data[i+1:]...)
 			return nil
 		}
 	}
@@ -242,16 +242,13 @@ func (d *ArrayDriver[T]) BulkDelete(vs []T) error {
 		return nil
 	}
 
-	// Optimization: Use a Map for O(1) lookups instead of O(N) scan per item
-	// Complexity drops from O(N*M) to O(N + M)
 	toDelete := make(map[uint64]struct{}, len(vs))
 	for i := range vs {
 		toDelete[uint64(vs[i].GetId())] = struct{}{}
 	}
 
-	data := d.data
-	// In-place filtering using "two-pointer" technique to avoid allocating new slice
-	// This is the most efficient way to filter a slice in Go
+	// CHANGE: Dereference to modify original
+	data := *d.data
 	n := 0
 	for _, item := range data {
 		if _, found := toDelete[uint64((item).GetId())]; !found {
@@ -260,8 +257,8 @@ func (d *ArrayDriver[T]) BulkDelete(vs []T) error {
 		}
 	}
 
-	// Reslice to new length and update pointer
-	d.data = data[:n]
+	// Update the pointer target
+	*d.data = data[:n]
 	return nil
 }
 

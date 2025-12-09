@@ -33,7 +33,7 @@ func init() {
 
 func GetJobResource() JobResource {
 
-	arrayDriver := arraydriver.NewArrayDriver[models.Job](jobs)
+	arrayDriver := arraydriver.NewArrayDriver[models.Job](&jobs)
 	return Resource("Jobs").
 		Driver(arrayDriver).
 		Icon(icons.Briefcase).
@@ -46,7 +46,7 @@ func GetJobResource() JobResource {
 }
 
 func GetJobTable() *table2.TableDefinition[models.Job] {
-	return Table("jobs", arraydriver.NewArrayDriver[models.Job](jobs)).
+	return Table("jobs", arraydriver.NewArrayDriver[models.Job](&jobs)).
 		ClickUrlFn(func(ctx *context.TableRowContext[models.Job]) string {
 			return "/admin/jobs/" + fmt.Sprint(ctx.Model.Id) + "/view"
 		}).
@@ -101,7 +101,7 @@ func GetJobTable() *table2.TableDefinition[models.Job] {
 }
 
 func GetJobForm() *form.FormDefinition[models.Job] {
-	return Form("", arraydriver.NewArrayDriver[models.Job](jobs)).
+	return Form("", arraydriver.NewArrayDriver[models.Job](&jobs)).
 		Schema(
 			FormInput("Name").ModeText().Text(),
 			FormInput("Role").
@@ -138,5 +138,5 @@ func NewCreatePage() page.IPanelPage {
 }
 
 func NewViewPage() page.IPanelPage {
-	return panel.NewPanelFormRecordPage[models.Job]("view", "/{id}/view", GetJobForm(), arraydriver.NewArrayDriver[models.Job](jobs))
+	return panel.NewPanelFormRecordPage[models.Job]("view", "/{id}/view", GetJobForm(), arraydriver.NewArrayDriver[models.Job](&jobs))
 }
