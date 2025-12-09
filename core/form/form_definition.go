@@ -110,8 +110,11 @@ func (fd *FormDefinition[T]) AfterAction(fn func(model *T, ctx *context.FormSubm
 	return fd
 }
 
+// Disabled will set all fields to Disabled and prevent any actions associated with this form or any of it's components from being
+// registered.
 func (fd *FormDefinition[T]) Disabled() *FormDefinition[T] {
 	fd.DisabledBool = true
+	fd.Actionable = traits2.NewActionable()
 	for _, f := range fd.FieldsMap {
 		f.IDisable()
 	}
