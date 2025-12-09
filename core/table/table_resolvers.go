@@ -21,6 +21,7 @@ func RegisterTableResolvers[T core.Model]() {
 			return &TableConcrete[T]{
 				Slug:                    rt.RootSlug,
 				ColumnsMap:              rt.ResolveColumns(ctx),
+				HeaderActionsArr:        rt.ResolveHeaderActions(ctx),
 				BulkActionsArr:          rt.ResolveBulkActions(ctx),
 				ActionsArr:              rt.TableDefinition.ActionsArr,
 				GroupedActions:          rt.TableDefinition.GroupedAction,
@@ -129,6 +130,7 @@ func RegisterTableResolvers[T core.Model]() {
 				FEIdable:                v.TableDefinition.FEIdable,
 				BaseSlug:                v.RootSlug,
 				Columns:                 concreteTable.ColumnsMap.Values(),
+				HeaderActions:           concreteTable.HeaderActionsArr,
 				BulkActions:             concreteTable.BulkActionsArr,
 				Filters:                 concreteTable.FiltersMap.Values(),
 				IsInfinitelyScrolling:   concreteTable.InfiniteScrollBool,
@@ -181,6 +183,18 @@ func (rt *TableResolvable[T]) ResolveBulkActions(ctx *context.ColumnContext) []*
 	}
 	for _, a := range rt.TableDefinition.BulkActionsArr {
 		actions = append(actions, a.Resolve(bulkActionCtx))
+	}
+	return actions
+}
+
+func (rt *TableResolvable[T]) ResolveHeaderActions(ctx *context.ColumnContext) []*action.HeaderActionConcrete[T] {
+	var actions = make([]*action.HeaderActionConcrete[T], 0)
+	headerActionCtx := &context.TableContext[T]{
+		Context:      ctx.Context,
+		TableRequest: ctx.TableRequest,
+	}
+	for _, a := range rt.TableDefinition.HeaderActionsArr {
+		actions = append(actions, a.Resolve(headerActionCtx))
 	}
 	return actions
 }

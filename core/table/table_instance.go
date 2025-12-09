@@ -22,6 +22,7 @@ type TableInstance[T core.Model] struct {
 	PaginationPerPage       []uint
 	BaseSlug                string
 	Columns                 []column.IColumnConcrete[T]
+	HeaderActions           []*action.HeaderActionConcrete[T]
 	BulkActions             []*action.BulkActionConcrete[T]
 	Filters                 []filter.ITableFilter[T]
 	IsInfinitelyScrolling   bool

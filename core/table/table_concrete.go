@@ -36,6 +36,7 @@ type ITable[T core.Model] interface {
 type TableConcrete[T core.Model] struct {
 	Slug                    string
 	ColumnsMap              *collections.OrderedMap[string, column.IColumnConcrete[T]]
+	HeaderActionsArr        []*action.HeaderActionConcrete[T]
 	BulkActionsArr          []*action.BulkActionConcrete[T]
 	ActionsArr              []*action.RowActionResolvable[T]
 	GroupedActions          *action.RowGroupedActionsResolvable[T]

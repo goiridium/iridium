@@ -27,6 +27,7 @@ const (
 
 	//Table Actions
 	TableRowAction         = "table::resolver:action"
+	TableHeaderAction      = "table::resolver:header-action"
 	BulkActionResolver     = "table::resolver:bulk-action"
 	GroupedActionResolver  = "table::resolver:grouped-action"
 	RowContextMenuResolver = "table::resolver:row:context-menu"

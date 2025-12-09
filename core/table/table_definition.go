@@ -13,6 +13,7 @@ import (
 	"github.com/iridiumgo/iridium/core/table/config"
 	"github.com/iridiumgo/iridium/core/table/filter"
 	"github.com/iridiumgo/iridium/core/util"
+	routes2 "github.com/iridiumgo/iridium/network/routes"
 )
 
 // TableDefinition is a structure that contains the required options to render out a data table in Iridium.
@@ -24,6 +25,7 @@ type TableDefinition[M core.Model] struct {
 	TitleIconObj            util.Resolvable[*context.ColumnContext, *icon.Icon]
 	TitleDescriptionStr     util.Resolvable[*context.ColumnContext, string]
 	ColumnsMap              *collections.OrderedMap[string, IColumnResolvable[M]]
+	HeaderActionsArr        []*action.HeaderActionResolvable[M]
 	BulkActionsArr          []*action.BulkActionResolvable[M]
 	ActionsArr              []*action.RowActionResolvable[M]
 	GroupedAction           *action.RowGroupedActionsResolvable[M]
@@ -47,6 +49,7 @@ func NewTable[M core.Model](driver driver.IDriver[M]) *TableDefinition[M] {
 		PaginationPerPageArr:    util.Resolvable[*context.ColumnContext, []uint]{IsStatic: true, StaticValue: []uint{10, 25, 50}},
 		Actionable:              action2.NewActionable(),
 		ColumnsMap:              collections.NewOrderedMap[string, IColumnResolvable[M]](),
+		HeaderActionsArr:        make([]*action.HeaderActionResolvable[M], 0),
 		BulkActionsArr:          make([]*action.BulkActionResolvable[M], 0),
 		ActionsArr:              make([]*action.RowActionResolvable[M], 0),
 		FiltersMap:              collections.NewOrderedMap[string, filter.ITableFilter[M]](),
@@ -88,6 +91,18 @@ func (rt *TableDefinition[M]) PerPageFn(fn func(ctx *context.TableRowContext[M])
 // Driver accepts an Iridium driver to define where to source the table's data from
 func (rt *TableDefinition[T]) Driver(driver driver.IDriver[T]) *TableDefinition[T] {
 	rt.ModelDriver = driver
+	return rt
+}
+
+func (rt *TableDefinition[T]) HeaderActions(actions ...*action.HeaderActionResolvable[T]) *TableDefinition[T] {
+	for _, a := range actions {
+		if rt.ModelDriver == nil {
+			logger.Assert("CAN NOT SET ACTIONS WITHOUT DRIVER")
+		}
+		a.SetDriver(rt.ModelDriver)
+		rt.Actionable.PrefixedSubActionable(routes2.DefaultHeaderActionsPrefix, a.Actionable)
+	}
+	rt.HeaderActionsArr = actions
 	return rt
 }
 

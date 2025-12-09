@@ -36,6 +36,7 @@ const (
 	TableFooter     = "table::view:footer"
 
 	// Table Acitons
+	TableHeaderAction   = "table::view:header:action"
 	TableRowAction      = "table::view:row:action"
 	TableBulkAction     = "table::view:bulk:action"
 	TableGroupedActions = "table::view:grouped:actions"
