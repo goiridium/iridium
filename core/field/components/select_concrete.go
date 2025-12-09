@@ -9,6 +9,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/field"
+	"github.com/iridiumgo/iridium/core/logger"
 )
 
 type SelectConcrete struct {
@@ -23,7 +24,6 @@ type SelectConcrete struct {
 	GroupedOptionsArr         collections.IOrderedMap[string, map[string]string]
 	AlpineKeys                []string
 	AlpineLabels              []string
-	NativeBool                bool
 	RemoteSearchDebounceMsInt uint
 
 	DefaultLabelStr    string
@@ -85,6 +85,25 @@ func (i *SelectConcrete) GetAlpineOptionsStr() (string, string) {
 		return "[]", "[]"
 	}
 	return "['" + strings.Join(keys, "','") + "']", "['" + strings.Join(labels, "','") + "']"
+}
+
+func (i *SelectConcrete) Attributes(attr map[string]any) *SelectConcrete {
+	i.AttributesMap = attr
+	return i
+}
+
+func (i *SelectConcrete) DefaultValue(value string) *SelectConcrete {
+	i.AlpineKeys = []string{value}
+	// try to get label
+	if i.OptionsArr == nil {
+		logger.Assert("The concrete select variant requires the options method call to precede the default value. You likely have them reversed!")
+	}
+	label, ok := i.OptionsArr.Get(value)
+	if !ok {
+		label = value
+	}
+	i.AlpineLabels = []string{label}
+	return i
 }
 
 // Other

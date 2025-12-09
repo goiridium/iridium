@@ -19,6 +19,7 @@ type TableInstance[T core.Model] struct {
 	Title                   string
 	TitleIcon               *icon.Icon
 	TitleDescription        string
+	PaginationPerPage       []uint
 	BaseSlug                string
 	Columns                 []column.IColumnConcrete[T]
 	BulkActions             []*action.BulkActionConcrete[T]

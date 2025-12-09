@@ -29,7 +29,7 @@ type TableDefinition[M core.Model] struct {
 	GroupedAction           *action.RowGroupedActionsResolvable[M]
 	Sort                    []Sort
 	FiltersMap              *collections.OrderedMap[string, filter.ITableFilter[M]]
-	PaginationOptions       PaginationOptions
+	PaginationPerPageArr    util.Resolvable[*context.ColumnContext, []uint]
 	PaginateBool            bool
 	InfiniteScrollBool      util.Resolvable[*context.ColumnContext, bool]
 	ClickUrlStr             util.Resolvable[*context.TableRowContext[M], string]
@@ -44,6 +44,7 @@ type TableDefinition[M core.Model] struct {
 func NewTable[M core.Model](driver driver.IDriver[M]) *TableDefinition[M] {
 	return &TableDefinition[M]{
 		FEIdable:                id.NewFEIdable(),
+		PaginationPerPageArr:    util.Resolvable[*context.ColumnContext, []uint]{IsStatic: true, StaticValue: []uint{10, 25, 50}},
 		Actionable:              action2.NewActionable(),
 		ColumnsMap:              collections.NewOrderedMap[string, IColumnResolvable[M]](),
 		BulkActionsArr:          make([]*action.BulkActionResolvable[M], 0),
@@ -71,6 +72,16 @@ func (rt *TableDefinition[T]) TitleDescription(description string) *TableDefinit
 
 func (rt *TableDefinition[T]) TitleIcon(icon *icon.Icon) *TableDefinition[T] {
 	util.SetFieldValue(&rt.TitleIconObj, icon)
+	return rt
+}
+
+func (rt *TableDefinition[M]) PerPage(perPage []uint) *TableDefinition[M] {
+	util.SetFieldValue(&rt.PaginationPerPageArr, perPage)
+	return rt
+}
+
+func (rt *TableDefinition[M]) PerPageFn(fn func(ctx *context.TableRowContext[M]) []uint) *TableDefinition[M] {
+	util.SetFieldValue(&rt.PaginationPerPageArr, fn)
 	return rt
 }
 

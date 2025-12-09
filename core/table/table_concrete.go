@@ -41,7 +41,7 @@ type TableConcrete[T core.Model] struct {
 	GroupedActions          *action.RowGroupedActionsResolvable[T]
 	SortArr                 []Sort
 	FiltersMap              *collections.OrderedMap[string, filter.ITableFilter[T]]
-	PaginationOptions       PaginationOptions
+	PaginationPerPageArr    []uint
 	PaginateBool            bool
 	InfiniteScrollBool      bool
 	ClickUrlStr             util.Resolvable[*context.TableRowContext[T], string]
@@ -63,6 +63,7 @@ type PaginationOptions struct {
 
 func NewConcreteTable[T core.Model](schema ...column.IColumnConcrete[T]) *TableConcrete[T] {
 	bt := &TableConcrete[T]{
+		PaginationPerPageArr:    []uint{10, 25, 50},
 		ColumnsMap:              collections.NewOrderedMap[string, column.IColumnConcrete[T]](),
 		BulkActionsArr:          make([]*action.BulkActionConcrete[T], 0),
 		ActionsArr:              make([]*action.RowActionResolvable[T], 0),
@@ -101,15 +102,6 @@ func (t *TableConcrete[T]) SetBulkActions(actions ...*action.BulkActionConcrete[
 
 func (t *TableConcrete[T]) IsPaginated() bool {
 	return t.PaginateBool
-}
-
-func (t *TableConcrete[T]) SetPaginationOptions(options PaginationOptions) *TableConcrete[T] {
-	t.PaginationOptions = options
-	return t
-}
-
-func (t *TableConcrete[T]) GetPaginationOptions() PaginationOptions {
-	return t.PaginationOptions
 }
 
 func (t *TableConcrete[T]) SetPaginate(paginate bool) *TableConcrete[T] {

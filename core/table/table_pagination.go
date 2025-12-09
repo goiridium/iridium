@@ -1,7 +1,10 @@
 package table
 
 import (
+	"strconv"
+
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/collections"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
@@ -17,7 +20,8 @@ type PaginationConcrete struct {
 	StartRecord  int64 // Starting record number for current page
 	EndRecord    int64 // Ending record number for current page
 	// For generating page links efficiently
-	PageNumbers []PageLink // Slice of page numbers to display
+	PageNumbers    []PageLink // Slice of page numbers to display
+	PerPageOptions []uint
 }
 
 // PageLink represents a single page link
@@ -27,7 +31,7 @@ type PageLink struct {
 }
 
 // NewPaginationInfo creates a new pagination info struct
-func NewPaginationInfo(currentPage, totalRecords int64, perPage int64) *PaginationConcrete {
+func NewPaginationInfo(currentPage, totalRecords int64, perPage int64, perPageOptions []uint) *PaginationConcrete {
 	if currentPage < 1 {
 		currentPage = 1
 	}
@@ -52,14 +56,15 @@ func NewPaginationInfo(currentPage, totalRecords int64, perPage int64) *Paginati
 	}
 
 	p := &PaginationConcrete{
-		CurrentPage:  currentPage,
-		TotalPages:   totalPages,
-		TotalRecords: totalRecords,
-		PerPage:      perPage,
-		HasPrevious:  currentPage > 1,
-		HasNext:      currentPage < totalPages,
-		StartRecord:  startRecord,
-		EndRecord:    endRecord,
+		PerPageOptions: perPageOptions,
+		CurrentPage:    currentPage,
+		TotalPages:     totalPages,
+		TotalRecords:   totalRecords,
+		PerPage:        perPage,
+		HasPrevious:    currentPage > 1,
+		HasNext:        currentPage < totalPages,
+		StartRecord:    startRecord,
+		EndRecord:      endRecord,
 	}
 
 	p.PageNumbers = p.generatePageNumbers()
@@ -150,6 +155,15 @@ func (p *PaginationConcrete) generatePageNumbers() []PageLink {
 	return pageNumbers
 }
 
+func (p *PaginationConcrete) GetPaginationOptions() *collections.OrderedMap[string, string] {
+	options := collections.NewOrderedMap[string, string]()
+	for _, v := range p.PerPageOptions {
+		vStr := strconv.Itoa(int(v))
+		options.Set(vStr, vStr)
+	}
+	return options
+}
+
 // Helper functions
 func minInt64(a, b int64) int64 {
 	if a < b {
@@ -167,5 +181,4 @@ func maxInt64(a, b int64) int64 {
 
 func (p *PaginationConcrete) Component() templ.Component {
 	return bootstrap.MustResolveTypedView(views.TablePagination, p)
-
 }
