@@ -405,7 +405,6 @@ templ (c *Table[T]) BelowContent() {
 func (c *Table[T]) getTableStyles() string {
 	if c.IsInfinitelyScrolling {
 		return "table-container-infinite"
-	} else {
-		return "table-container"
 	}
+	return ""
 }
