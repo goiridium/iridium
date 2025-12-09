@@ -1908,7 +1908,7 @@
 /* Tables */
 @layer components {
     .table-container {
-        @apply text-card-foreground flex flex-col rounded-xl shadow-md bg-card;
+        @apply text-card-foreground flex flex-col rounded-xl border border-border bg-card;
     }
 
     .table-container-infinite {

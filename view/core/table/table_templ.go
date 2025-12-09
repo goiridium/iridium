@@ -985,9 +985,8 @@ func (c *Table[T]) BelowContent() templ.Component {
 func (c *Table[T]) getTableStyles() string {
 	if c.IsInfinitelyScrolling {
 		return "table-container-infinite"
-	} else {
-		return "table-container"
 	}
+	return ""
 }
 
 var _ = templruntime.GeneratedTemplate
