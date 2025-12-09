@@ -128,11 +128,14 @@ func (fd *FormDefinition[T]) Copy() *FormDefinition[T] {
 	for index, f := range fd.FieldsArr {
 		copiedField := f.Copy()
 		fields[index] = copiedField
-		actionable.PrefixedSubActionable(routes2.FormActions, copiedField.GetActionable())
+		if !fd.DisabledBool {
+			actionable.PrefixedSubActionable(routes2.FormActions, copiedField.GetActionable())
+		}
 	}
 
 	return &FormDefinition[T]{
 		Actionable:     actionable,
+		DisabledBool:   fd.DisabledBool,
 		FieldsArr:      fields,
 		FormHooksArr:   fd.FormHooksArr,
 		GridColumnsMap: fd.GridColumnsMap,

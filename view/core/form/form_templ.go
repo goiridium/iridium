@@ -140,7 +140,7 @@ func (cf *Form) Component() templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			if cf.SubmitVisibleBool {
+			if !cf.DisabledBool {
 				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "<button type=\"submit\" class=\"btn-primary\">Submit")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err

@@ -8,7 +8,6 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/network/wrapper"
@@ -83,7 +82,7 @@ func RunActionCallback[T core.Model](cf *form.FormResolvable[T], view ...string)
 }
 
 func RegisterRoutes[T core.Model](fp *form.FormResolvable[T], mux wrapper.IMux) {
-	if fp.OperationConst != enum.FormOperationView {
+	if fp.FormDefinition.DisabledBool == false {
 		mux.Handle(fp.FormRoute, RunRoute(fp))
 		mux.Handle(fp.LiveRoute, RunLiveCallback(fp))
 		mux.Handle(fp.ActionRoute, RunActionCallback(fp))

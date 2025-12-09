@@ -6,31 +6,31 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/enum"
-	"github.com/iridiumgo/iridium/core/logger"
 )
 
 type ArrayDriver[T core.Model] struct {
 	data   *[]T
+	mu     sync.RWMutex // Mutex to protect data and nextID
 	name   string
 	nextID uint
 }
 
-type ArrayFilterQuery[T core.Model] = func(data []T, ctx *context.FilterQueryContext) []T
-type ArraySearchQuery[T core.Model] = func(data []T, ctx *context.ColumnSearchQueryContext) []T
-type ArraySortQuery[T core.Model] = func(data []T, ctx *context.ColumnSortQueryContext) []T
+type ArrayFilterQuery[T core.Model] = func(data *T, ctx *context.FilterQueryContext) bool
+type ArraySearchQuery[T core.Model] = func(data *T, ctx *context.ColumnSearchQueryContext) bool
+type ArraySortQuery[T core.Model] = func(a, b *T, ctx *context.ColumnSortQueryContext) bool
 
 func NewArrayDriver[T core.Model](data *[]T) *ArrayDriver[T] {
 	batch.RegisterTypesForDriver[T, ArraySearchQuery[T], ArraySortQuery[T], ArrayFilterQuery[T]]()
 	var maxID uint = 0
 
 	if data != nil {
-		// CHANGE 3: Dereference the pointer to read data
 		d := *data
 		for i := range d {
 			if id := (d[i]).GetId(); id > maxID {
@@ -52,7 +52,6 @@ type fieldCache struct {
 	valid bool
 }
 
-// getFieldIndices pre-calculates reflection data for columns
 func getFieldIndices[T any](columns []string) map[string]fieldCache {
 	cache := make(map[string]fieldCache, len(columns))
 	typ := reflect.TypeFor[T]()
@@ -70,7 +69,6 @@ func getFieldIndices[T any](columns []string) map[string]fieldCache {
 	return cache
 }
 
-// fastToString avoids the heavy overhead of fmt.Sprintf for common types
 func fastToString(v reflect.Value) string {
 	switch v.Kind() {
 	case reflect.String:
@@ -89,40 +87,54 @@ func fastToString(v reflect.Value) string {
 }
 
 func (d *ArrayDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []driver.IDriverFilter[T], ctx *context.ColumnContext) (*driver.ListQueryResult[T], error) {
+	// Read lock: Allows concurrent ListQuery calls, but blocks Create/Update
+	d.mu.RLock()
+	defer d.mu.RUnlock()
+
 	if d.data == nil {
 		return nil, fmt.Errorf("no data source initialized")
 	}
 
+	// Access the raw data slice
 	data := *d.data
+	totalLen := len(data)
 
-	pipelineData := make([]T, len(data))
-	copy(pipelineData, data) // Todo - we likely only need a id reference to return a new slice of filtered values rather than copying everyhin
+	resultIndices := make([]int, totalLen)
+	for i := 0; i < totalLen; i++ {
+		resultIndices[i] = i
+	}
 
 	rawColumns, idColumnExists := d.getRawColumns(columns)
 	fieldMap := getFieldIndices[T](rawColumns)
 
-	pipelineData = d.applyFilters(pipelineData, filters, ctx)
-	pipelineData = d.applySearch(pipelineData, columns, ctx, fieldMap)
-	pipelineData = d.applySorting(pipelineData, columns, ctx, fieldMap)
+	// Filters -> search -> sorting
+	resultIndices = d.applyFilters(data, resultIndices, filters, ctx, fieldMap)
+	resultIndices = d.applySearch(data, resultIndices, columns, ctx, fieldMap)
+	d.applySorting(data, resultIndices, columns, ctx, fieldMap)
 
-	totalCount := len(pipelineData)
-	paginatedData := d.applyPagination(pipelineData, ctx)
+	// Pagination
+	totalCount := int64(len(resultIndices))
+	resultIndices = d.applyPagination(resultIndices, ctx)
 
-	rows := make([]driver.ListQueryResultRow[T], 0, len(paginatedData))
-	for i := range paginatedData {
-		rows = append(rows, d.convertToRow(&paginatedData[i], rawColumns, idColumnExists, fieldMap))
+	// Lock and convert filtered ids into actual types for consumption elsewhere (like in column callbacks)
+	rows := make([]driver.ListQueryResultRow[T], 0, len(resultIndices))
+	for _, idx := range resultIndices {
+		rows = append(rows, d.convertToRow(&data[idx], rawColumns, idColumnExists, fieldMap))
 	}
 
 	return &driver.ListQueryResult[T]{
 		Columns: rawColumns,
 		Rows:    rows,
-		Count:   int64(totalCount),
+		Count:   totalCount,
 		Page:    int64(ctx.TableRequest.Page),
 		Limit:   ctx.TableRequest.PerPage,
 	}, nil
 }
 
 func (d *ArrayDriver[T]) FindByID(id string) (*T, error) {
+	d.mu.RLock()
+	defer d.mu.RUnlock()
+
 	if d.data == nil {
 		return nil, fmt.Errorf("no data source")
 	}
@@ -132,11 +144,9 @@ func (d *ArrayDriver[T]) FindByID(id string) (*T, error) {
 		return nil, fmt.Errorf("invalid ID format: %v", err)
 	}
 
-	// CHANGE: Dereference
 	data := *d.data
 	for i := range data {
 		if uint64((data[i]).GetId()) == targetID {
-			// Return pointer to element inside the actual slice
 			return &data[i], nil
 		}
 	}
@@ -144,12 +154,14 @@ func (d *ArrayDriver[T]) FindByID(id string) (*T, error) {
 }
 
 func (d *ArrayDriver[T]) Create(v *T) (*T, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
 	if v == nil || d.data == nil {
 		return nil, fmt.Errorf("invalid args")
 	}
 
 	if (*v).GetId() == 0 {
-		// ... (ID reflection logic remains exactly the same) ...
 		val := reflect.ValueOf(v).Elem()
 		idField := val.FieldByName("ID")
 		if !idField.IsValid() {
@@ -170,25 +182,24 @@ func (d *ArrayDriver[T]) Create(v *T) (*T, error) {
 		}
 	}
 
-	// CRITICAL CHANGE: Update the pointer target
 	*d.data = append(*d.data, *v)
 
 	return v, nil
 }
 
 func (d *ArrayDriver[T]) Update(v *T) (*T, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
 	if v == nil || d.data == nil {
 		return nil, fmt.Errorf("invalid args")
 	}
 
 	id := (*v).GetId()
-
-	// CHANGE: Dereference
 	data := *d.data
 
 	for i := range data {
 		if (data[i]).GetId() == id {
-			// Update the actual slice via the pointer
 			(*d.data)[i] = *v
 			return v, nil
 		}
@@ -197,31 +208,71 @@ func (d *ArrayDriver[T]) Update(v *T) (*T, error) {
 }
 
 func (d *ArrayDriver[T]) Upsert(v *T) (*T, error) {
-	// Same as your implementation
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
 	if v == nil {
 		return nil, fmt.Errorf("model is nil")
 	}
-	if (*v).GetId() == 0 {
-		return d.Create(v)
-	}
-	_, err := d.Update(v)
-	if err == nil {
+
+	id := (*v).GetId()
+	if id == 0 {
+		// Setting ID...
+		val := reflect.ValueOf(v).Elem()
+		idField := val.FieldByName("ID")
+		if !idField.IsValid() {
+			idField = val.FieldByName("Id")
+			if !idField.IsValid() {
+				idField = val.FieldByName("id")
+				if !idField.IsValid() {
+					return nil, fmt.Errorf("model does not have an ID field")
+				}
+			}
+		}
+		if idField.IsValid() && idField.CanSet() {
+			switch idField.Kind() {
+			case reflect.Uint, reflect.Uint64, reflect.Uint32:
+				idField.SetUint(uint64(d.nextID))
+			case reflect.Int, reflect.Int64, reflect.Int32:
+				idField.SetInt(int64(d.nextID))
+			}
+		}
+		d.nextID++
+		*d.data = append(*d.data, *v)
 		return v, nil
 	}
-	return d.Create(v)
+
+	// Update Logic
+	data := *d.data
+	for i := range data {
+		if (data[i]).GetId() == id {
+			(*d.data)[i] = *v
+			return v, nil
+		}
+	}
+
+	// If ID exists but not found (rare), or provided ID needs creation
+	*d.data = append(*d.data, *v)
+	// Update nextID if we manually inserted a high ID
+	if id >= d.nextID {
+		d.nextID = id + 1
+	}
+	return v, nil
 }
 
 func (d *ArrayDriver[T]) Delete(v *T) error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
 	if v == nil || d.data == nil {
 		return fmt.Errorf("invalid args")
 	}
 
 	id := (*v).GetId()
-	data := *d.data // Read current data
+	data := *d.data
 
 	for i := range data {
 		if (data[i]).GetId() == id {
-			// CRITICAL CHANGE: Update the slice header stored at the pointer
 			*d.data = append(data[:i], data[i+1:]...)
 			return nil
 		}
@@ -230,6 +281,9 @@ func (d *ArrayDriver[T]) Delete(v *T) error {
 }
 
 func (d *ArrayDriver[T]) BulkDelete(vs []T) error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
 	if d.data == nil || len(vs) == 0 {
 		return nil
 	}
@@ -239,7 +293,6 @@ func (d *ArrayDriver[T]) BulkDelete(vs []T) error {
 		toDelete[uint64(vs[i].GetId())] = struct{}{}
 	}
 
-	// CHANGE: Dereference to modify original
 	data := *d.data
 	n := 0
 	for _, item := range data {
@@ -249,12 +302,9 @@ func (d *ArrayDriver[T]) BulkDelete(vs []T) error {
 		}
 	}
 
-	// Update the pointer target
 	*d.data = data[:n]
 	return nil
 }
-
-// --- Helpers ---
 
 func (d *ArrayDriver[T]) convertToRow(item *T, rawColumns []string, idColumnExists bool, fieldMap map[string]fieldCache) driver.ListQueryResultRow[T] {
 	rowID := strconv.FormatUint(uint64((*item).GetId()), 10)
@@ -272,10 +322,8 @@ func (d *ArrayDriver[T]) convertToRow(item *T, rawColumns []string, idColumnExis
 			continue
 		}
 
-		// Optimization: Use Cached Index
 		var strValue string
 		if info, ok := fieldMap[colName]; ok && info.valid {
-			// Direct field access via index (Fast)
 			fieldValue := itemValue.FieldByIndex(info.index)
 			strValue = fastToString(fieldValue)
 		} else {
@@ -295,159 +343,236 @@ func (d *ArrayDriver[T]) convertToRow(item *T, rawColumns []string, idColumnExis
 	}
 }
 
-func (d *ArrayDriver[T]) applyFilters(data []T, filters []driver.IDriverFilter[T], ctx *context.ColumnContext) []T {
+func (d *ArrayDriver[T]) applyFilters(data []T, indices []int, filters []driver.IDriverFilter[T], ctx *context.ColumnContext, fieldMap map[string]fieldCache) []int {
 	if len(ctx.TableRequest.Filters) == 0 {
-		return data
+		return indices
 	}
 
-	for _, req := range ctx.TableRequest.Filters {
-		for _, def := range filters {
-			if def.GetKey() == req.Name {
-				fn, ok := def.GetQueryCallback().(ArrayFilterQuery[T])
-				if !ok {
-					logger.Assert("Attempted to filter on a column with a malformed filter query callback")
+	n := 0
+	for _, idx := range indices {
+		item := &data[idx]
+
+		matchesAll := true
+
+		for _, req := range ctx.TableRequest.Filters {
+			// Check for custom filters first
+			var customDef driver.IDriverFilter[T]
+			for _, def := range filters {
+				if def.GetKey() == req.Name {
+					customDef = def
 					break
 				}
-				data = fn(data, &context.FilterQueryContext{
+			}
+
+			if customDef != nil && customDef.GetQueryCallback() != nil {
+				fn := customDef.GetQueryCallback().(ArrayFilterQuery[T])
+				if !fn(item, &context.FilterQueryContext{
 					Context: ctx.Context,
-					Name:    def.GetKey(),
+					Name:    req.Name,
 					Value:   req.Value,
-				})
+				}) {
+					matchesAll = false
+					break
+				}
+				// If custom filter passed, continue to next filter req
+				continue
+			}
+
+			// Fallback to  Reflection Filter
+			if req.Value == "" {
+				continue
+			}
+
+			itemValue := reflect.ValueOf(*item) // Reflection still needs value, unavoidable for generic access
+			if itemValue.Kind() == reflect.Ptr {
+				itemValue = itemValue.Elem()
+			}
+
+			if info, ok := fieldMap[req.Name]; ok && info.valid {
+				field := itemValue.FieldByIndex(info.index)
+				valStr := fastToString(field)
+				if !strings.Contains(strings.ToLower(valStr), strings.ToLower(req.Value)) {
+					matchesAll = false
+					break
+				}
 			}
 		}
+
+		if matchesAll {
+			indices[n] = idx
+			n++
+		}
 	}
-	return data
+	return indices[:n]
 }
 
-func (d *ArrayDriver[T]) applySearch(data []T, columns []driver.IDriverColumn[T], ctx *context.ColumnContext, fieldMap map[string]fieldCache) []T {
+func (d *ArrayDriver[T]) applySorting(data []T, indices []int, columns []driver.IDriverColumn[T], ctx *context.ColumnContext, fieldMap map[string]fieldCache) {
+	if len(ctx.TableRequest.Sort) == 0 {
+		return
+	}
+	sortData := ctx.TableRequest.Sort[0]
+	if sortData.Direction == enum.SORTNONE {
+		return
+	}
+
+	// Check for Custom Sort
+	var customCol driver.IDriverColumn[T]
+	for _, col := range columns {
+		if col.GetKey() == sortData.Column {
+			customCol = col
+			break
+		}
+	}
+
+	// Prepare Custom Sort Function if it exists
+	var customSortFn ArraySortQuery[T]
+	if customCol != nil && customCol.UsingCustomSortQuery() {
+		customSortFn = customCol.GetSortQuery().(ArraySortQuery[T])
+	}
+
+	// Prepare Standard Index info if needed
+	colIndex, hasIndex := fieldMap[sortData.Column]
+
+	sort.Slice(indices, func(i, j int) bool {
+		// Zero Copy Pointers
+		itemA := &data[indices[i]]
+		itemB := &data[indices[j]]
+
+		// Use Custom Logic
+		if customSortFn != nil {
+			// User is expected to handle asc, desc, etc.
+			return customSortFn(itemA, itemB, &context.ColumnSortQueryContext{
+				Name:  sortData.Column,
+				Value: sortData.Direction,
+			})
+
+		}
+
+		// Standard Logic
+		if !hasIndex || !colIndex.valid {
+			return false
+		}
+
+		// Fallback to using reflection logic
+		valA := reflect.ValueOf(*itemA).FieldByIndex(colIndex.index)
+		valB := reflect.ValueOf(*itemB).FieldByIndex(colIndex.index)
+
+		strA := fastToString(valA)
+		strB := fastToString(valB)
+
+		if sortData.Direction == enum.SORTASCENDING {
+			return strA < strB
+		}
+		return strA > strB
+	})
+}
+func (d *ArrayDriver[T]) applySearch(data []T, indices []int, columns []driver.IDriverColumn[T], ctx *context.ColumnContext, fieldMap map[string]fieldCache) []int {
 	if ctx.TableRequest.Search == "" {
-		return data
+		return indices
 	}
 
 	searchTerm := strings.ToLower(ctx.TableRequest.Search)
 
+	type searchColInfo struct {
+		col      driver.IDriverColumn[T]
+		isCustom bool
+		customFn ArraySearchQuery[T]
+	}
+
+	searchableCols := make([]searchColInfo, 0)
 	for _, col := range columns {
 		if col.IsSearchable() {
+			info := searchColInfo{col: col}
 			if col.UsingCustomSortQuery() {
-				fx, ok := col.GetSortQuery().(ArraySearchQuery[T])
-				if !ok {
-					logger.Assert("Attempted to search on a column with a malformed search query callback")
-					break
+				if fn, ok := col.GetSortQuery().(ArraySearchQuery[T]); ok {
+					info.isCustom = true
+					info.customFn = fn
 				}
-				fx(data, &context.ColumnSearchQueryContext{
-					Name:  col.GetKey(),
+			}
+			searchableCols = append(searchableCols, info)
+		}
+	}
+
+	if len(searchableCols) == 0 {
+		return indices
+	}
+
+	n := 0
+	for _, idx := range indices {
+		item := &data[idx]
+
+		var itemValue reflect.Value
+		itemValueInitialized := false
+
+		matches := false
+
+		// Check every searchable column
+		for _, info := range searchableCols {
+
+			// Custom search query handling
+			if info.isCustom && info.customFn != nil {
+				if info.customFn(item, &context.ColumnSearchQueryContext{
+					Name:  info.col.GetKey(),
 					Value: searchTerm,
-				})
-			} else {
-				if info, ok := fieldMap[col.GetKey()]; ok && info.valid {
-					// TOdo - apply a default search by converting field values to strings and then comparing
-					valStr := strings.ToLower(fastToString(itemValue.FieldByIndex(info.index)))
-					if strings.Contains(valStr, searchTerm) {
-						matches = true
-						break
-					}
+				}) {
+					matches = true
+					break // Found a match, stop checking other columns
 				}
+				continue
 			}
 
+			// No custom - fallback to reflection
+			if !itemValueInitialized {
+				itemValue = reflect.ValueOf(*item)
+				if itemValue.Kind() == reflect.Ptr {
+					itemValue = itemValue.Elem()
+				}
+				itemValueInitialized = true
+			}
+
+			if fieldInfo, ok := fieldMap[info.col.GetKey()]; ok && fieldInfo.valid {
+				valStr := strings.ToLower(fastToString(itemValue.FieldByIndex(fieldInfo.index)))
+				if strings.Contains(valStr, searchTerm) {
+					matches = true
+					break // Found a match, stop checking other columns
+				}
+			}
+		}
+
+		if matches {
+			indices[n] = idx
+			n++
 		}
 	}
 
-	return data
+	return indices[:n]
 }
 
-func (d *ArrayDriver[T]) applySorting(data []T, columns []driver.IDriverColumn[T], ctx *context.ColumnContext, fieldMap map[string]fieldCache) []T {
-	if len(ctx.TableRequest.Sort) == 0 {
-		return data
+func (d *ArrayDriver[T]) applyPagination(indices []int, ctx *context.ColumnContext) []int {
+	page := ctx.TableRequest.Page
+	if page < 1 {
+		page = 1
 	}
 
-	// Optimization: Don't copy unless we actually sort
-	sorted := make([]T, len(data))
-	copy(sorted, data)
-
-	for _, sortData := range ctx.TableRequest.Sort {
-		if sortData.Direction == enum.SORTNONE {
-			continue
-		}
-
-		// Look up the field index needed for sorting ONCE
-		colIndex, ok := fieldMap[sortData.Column]
-		if !ok || !colIndex.valid {
-			continue
-		}
-
-		// find field
-		var cc driver.IDriverColumn[T]
-		for _, col := range columns {
-			if col.GetKey() == sortData.Column {
-				cc = col
-				break
-			}
-		}
-		if cc == nil {
-			logger.Error("Attempted to sort on a column that does not exist")
-			break
-		}
-
-		// use user defined sort
-		if cc.UsingCustomSortQuery() {
-			fx, ok := cc.GetSortQuery().(ArraySortQuery[T])
-			if !ok {
-				logger.Error("Attempted to sort on a column with a malformed sort query callback")
-				break
-			}
-			fx(sorted, &context.ColumnSortQueryContext{
-				Name:  sortData.Column,
-				Value: sortData.Direction,
-			})
-		} else {
-			sort.Slice(sorted, func(i, j int) bool {
-				// Access via index to avoid copy
-				// Optimization: Reflection logic minimized
-				itemI := reflect.ValueOf(sorted[i])
-				if itemI.Kind() == reflect.Ptr {
-					itemI = itemI.Elem()
-				}
-
-				itemJ := reflect.ValueOf(sorted[j])
-				if itemJ.Kind() == reflect.Ptr {
-					itemJ = itemJ.Elem()
-				}
-
-				// Optimization: Direct Index Access
-				valI := itemI.FieldByIndex(colIndex.index)
-				valJ := itemJ.FieldByIndex(colIndex.index)
-
-				// Basic String comparison (Simplest for generic sort)
-				// For extreme optimization, you could switch on Kind() here too
-				// but fastToString is usually sufficient.
-				strI := fastToString(valI)
-				strJ := fastToString(valJ)
-
-				if sortData.Direction == enum.SORTASCENDING {
-					return strI < strJ
-				}
-				return strI > strJ
-			})
-		}
-		break // Only supporting single column sort based on original logic
+	perPage := ctx.TableRequest.PerPage
+	if perPage < 1 {
+		perPage = 10
 	}
 
-	return sorted
-}
+	total := len(indices)
+	offset := perPage * (page - 1)
 
-// ... applyPagination, getRawColumns, SupportsX methods remain same ...
-func (d *ArrayDriver[T]) applyPagination(data []T, ctx *context.ColumnContext) []T {
-	offset := ctx.TableRequest.PerPage * (ctx.TableRequest.Page - 1)
-	if offset >= len(data) {
-		return []T{}
+	if offset >= total {
+		// Requesting a page beyond the data limit -> Return empty
+		return []int{}
 	}
 
-	end := offset + ctx.TableRequest.PerPage
-	if end > len(data) {
-		end = len(data)
+	end := offset + perPage
+	if end > total {
+		end = total
 	}
 
-	return data[offset:end]
+	return indices[offset:end]
 }
 
 func (d *ArrayDriver[T]) getRawColumns(columns []driver.IDriverColumn[T]) ([]string, bool) {
