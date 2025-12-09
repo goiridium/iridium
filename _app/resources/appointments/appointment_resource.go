@@ -63,7 +63,7 @@ func GetAppointmentTable() *table2.TableDefinition[models.Appointment] {
 				Style(config2.ButtonStyleGhost).
 				Icon(icons.Calendar).
 				Attributes(map[string]any{
-					"@click": "search='hello'",
+					"@click": "search= search == '' ? 'hello' : ''",
 				}),
 		).
 		FEId("whatever-man").
