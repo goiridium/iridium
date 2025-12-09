@@ -97,7 +97,9 @@ templ (c *Table[T]) TopBar() {
             </div>
             <div class="table-topbar-actions">
                 <div class="table-header-actions-slot">
-                    // Inject header actions here...
+                    for _, a := range c.HeaderActions {
+                        @a.Component()
+                    }
                 </div>
 
                 if c.Searchable {

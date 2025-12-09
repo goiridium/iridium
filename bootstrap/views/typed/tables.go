@@ -52,4 +52,9 @@ func TableViews[T core.Model]() {
 			return blocks.NewButton(&u.ButtonObj).Component(), nil
 		},
 	)
+	bootstrap.RegisterNamedView(
+		views.TableHeaderAction, func(u *action.HeaderActionConcrete[T]) (templ.Component, error) {
+			return blocks.NewButton(&u.ButtonObj).Component(), nil
+		},
+	)
 }

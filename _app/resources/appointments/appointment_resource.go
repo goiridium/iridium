@@ -57,6 +57,12 @@ func GetAppointmentTable() *table2.TableDefinition[models.Appointment] {
 		ClickUrlFn(func(ctx *context.TableRowContext[models.Appointment]) string {
 			return "/admin/appointments/" + fmt.Sprint(ctx.Model.ID) + "/view"
 		}).
+		HeaderActions(
+			action.NewHeaderActionResolvable[models.Appointment]("hello").
+				Callback(func(ctx *context.TableContext[models.Appointment]) {
+					logger.Warn("In header action!")
+				}),
+		).
 		FEId("whatever-man").
 		Columns(
 			TextColumn("Title").
