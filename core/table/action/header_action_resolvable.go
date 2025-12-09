@@ -128,6 +128,11 @@ func (br *HeaderActionResolvable[T]) DisabledFn(disabled func(ctx *context.Table
 	return br
 }
 
+func (br *HeaderActionResolvable[T]) Attributes(attr map[string]any) *HeaderActionResolvable[T] {
+	util.SetFieldValue(&br.ButtonObj.AttributesMap, attr)
+	return br
+}
+
 // Inherited
 
 func (rar *HeaderActionResolvable[T]) Callback(fn func(ctx *context.TableContext[T])) *HeaderActionResolvable[T] {

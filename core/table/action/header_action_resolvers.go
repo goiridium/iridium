@@ -9,6 +9,7 @@ import (
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/attributes"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/util"
 	"github.com/iridiumgo/iridium/network/request"
 )
 
@@ -37,12 +38,17 @@ func RegisterHeaderActions[T core.Model]() {
 				ActionConcrete: *v.ActionResolvable.Resolve(ctx),
 				HiddenBool:     v.HiddenBool.Get(ctx),
 			}
-			att := attributes.ActionAttributes(
-				v.GetPostPath(), rac.ActionConcrete.ButtonObj.RequiresConfirmationBool,
-				rac.ActionConcrete.ButtonObj.ConfirmationMessageStr, rac.ActionConcrete.ButtonObj.ConfirmationTitleStr,
-				panelPath,
-			)
-			rac.ButtonObj.AttributesMap = att
+
+			var att map[string]any
+			if v.CallbackFn != nil {
+				att = attributes.ActionAttributes(
+					v.GetPostPath(), rac.ActionConcrete.ButtonObj.RequiresConfirmationBool,
+					rac.ActionConcrete.ButtonObj.ConfirmationMessageStr, rac.ActionConcrete.ButtonObj.ConfirmationTitleStr,
+					panelPath,
+				)
+			}
+
+			rac.ButtonObj.AttributesMap = util.MergeMaps(rac.ButtonObj.AttributesMap, att)
 			return rac, nil
 		},
 	)

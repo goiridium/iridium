@@ -54,7 +54,7 @@ func NewActionRouting[Context context.CustomContext](name string) *ActionRouting
 			// TODO - slug was added here. Make sure this isn't break other things
 			SlugStr: slug,
 		},
-		CallbackFn: func(ctx Context) {},
+		CallbackFn: nil,
 	}
 }
 

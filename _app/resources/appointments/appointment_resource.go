@@ -9,6 +9,7 @@ import (
 	"github.com/iridiumgo/iridium/_app/models"
 	"github.com/iridiumgo/iridium/bootstrap/auth/gate"
 	"github.com/iridiumgo/iridium/bootstrap/auth/policy"
+	config2 "github.com/iridiumgo/iridium/core/blocks/config"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver/gormdriver"
@@ -59,8 +60,10 @@ func GetAppointmentTable() *table2.TableDefinition[models.Appointment] {
 		}).
 		HeaderActions(
 			action.NewHeaderActionResolvable[models.Appointment]("hello").
-				Callback(func(ctx *context.TableContext[models.Appointment]) {
-					logger.Warn("In header action!")
+				Style(config2.ButtonStyleGhost).
+				Icon(icons.Calendar).
+				Attributes(map[string]any{
+					"@click": "search='hello'",
 				}),
 		).
 		FEId("whatever-man").
@@ -315,19 +318,19 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 					FormDateTime("aaa").Label("End Time").Required().ColumnSpanFixed(1),
 					FormGrid("testing").
 						Schema(
-						//FormInput("Title").
-						//	Live().
-						//	Rules(
-						//		RuleRequired(),
-						//	).
-						//	ColumnSpanFixed(1).
-						//	AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
-						//		if len(state) == 0 {
-						//			return state, nil
-						//		}
-						//		ctx.Set("../../Description", "Title updated to: "+state[0])
-						//		return state, nil
-						//	}),
+							//FormInput("Title").
+							//	Live().
+							//	Rules(
+							//		RuleRequired(),
+							//	).
+							//	ColumnSpanFixed(1).
+							//	AfterStateUpdated(func(state []string, ctx *context.FieldContext[models.Appointment]) ([]string, error) {
+							//		if len(state) == 0 {
+							//			return state, nil
+							//		}
+							//		ctx.Set("../../Description", "Title updated to: "+state[0])
+							//		return state, nil
+							//	}),
 						),
 				).
 				SchemaColumnsFixed(2),
@@ -364,12 +367,12 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 					FormTab("files").
 						PrefixText("24").
 						Schema(
-						//FormFileUpload("related_files").
-						//	Multiple().
-						//	Accept([]string{"image/png", "image/jpeg", "image/jpg"}).
-						//	StoreUsing(files.StoreFilesUsing[models.Appointment]("test_files")).
-						//	FindFilesUsing(files.FindFilesUsing[models.Appointment]("test_files")).
-						//	DeleteFilesUsing(files.DeleteFilesUsing[models.Appointment]("test_files")),
+							//FormFileUpload("related_files").
+							//	Multiple().
+							//	Accept([]string{"image/png", "image/jpeg", "image/jpg"}).
+							//	StoreUsing(files.StoreFilesUsing[models.Appointment]("test_files")).
+							//	FindFilesUsing(files.FindFilesUsing[models.Appointment]("test_files")).
+							//	DeleteFilesUsing(files.DeleteFilesUsing[models.Appointment]("test_files")),
 						),
 				),
 		)
