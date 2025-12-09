@@ -79,6 +79,7 @@ func RegisterFormResolver[T core.Model]() {
 				SubmitRouteStr:    submitRoute,
 				SubmitVisibleBool: submitVisible,
 				GridColumnsMap:    v.FormDefinition.GridColumnsMap,
+				DisabledBool:      v.FormDefinition.DisabledBool,
 			}, nil
 		},
 	)
@@ -126,6 +127,7 @@ func RegisterFormResolver[T core.Model]() {
 				SubmitRouteStr:    submitRoute,
 				SubmitVisibleBool: submitVisible,
 				GridColumnsMap:    v.FormDefinition.GridColumnsMap,
+				DisabledBool:      v.FormDefinition.DisabledBool,
 			}, nil
 		},
 	)
@@ -167,6 +169,7 @@ func RegisterFormResolver[T core.Model]() {
 					SubmitRouteStr:    submitRoute,
 					SubmitVisibleBool: submitVisible,
 					GridColumnsMap:    v.FormDefinition.GridColumnsMap,
+					DisabledBool:      v.FormDefinition.DisabledBool,
 				}
 				return concrete, nil
 			}

@@ -16,6 +16,7 @@ type FormConcrete struct {
 	GridColumnsMap    map[string]int
 	SubmitRouteStr    string
 	SubmitVisibleBool bool
+	DisabledBool      bool
 }
 
 func (fi *FormConcrete) Component() templ.Component {

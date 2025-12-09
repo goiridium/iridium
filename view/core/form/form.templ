@@ -58,7 +58,7 @@ templ (cf *Form) Component() {
 
                   <!-- Right-aligned actions (primary submit, save, etc.) -->
                   <div data-form-footer-action-group>
-                      if cf.SubmitVisibleBool {
+                      if !cf.DisabledBool {
                           <button type="submit" class="btn-primary">
                               Submit
                               @icons.LoaderCircle.
