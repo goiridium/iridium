@@ -1807,7 +1807,7 @@
        Menu component
        ================ */
     .menu {
-        @apply relative w-full;
+        @apply relative w-full z-99999;
     }
 
     .menu-button {
@@ -2041,6 +2041,7 @@
         @apply text-sm text-muted-foreground;
     }
 }
+
 /* Table Row */
 @layer components {
     .table-row {
@@ -2048,7 +2049,11 @@
     }
 
     .table-row-checkbox-cell {
-        /* Inherits from table th/td styles, no additional needed */
+        @apply w-10 px-2;
+    }
+
+    .table-row-checkbox-wrapper {
+        @apply flex items-center justify-center w-full h-full;
     }
 
     .table-row-actions-cell {
@@ -2056,7 +2061,11 @@
     }
 
     .table-row-actions {
-        @apply flex justify-end gap-2 flex-wrap;
+        @apply flex justify-end items-center gap-2 flex-nowrap;
+
+        .menu {
+            width: auto;
+        }
     }
 }
 
