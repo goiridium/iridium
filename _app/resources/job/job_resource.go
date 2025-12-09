@@ -61,13 +61,21 @@ func GetJobTable() *table2.TableDefinition[models.Job] {
 					})
 					return data
 				}).
-				Searchable(),
+				SearchQueryUsing(func(data []models.Job, ctx *context.ColumnSearchQueryContext) []models.Job {
+
+				}),
 			BadgeColumn("Role"),
 			TextColumn("YearsOfService").Sortable(),
 		).Filters(
 		TextFilter("title").
 			Query(func(data []models.Job, ctx *context.FilterQueryContext) []models.Job {
-				return data
+				var results []models.Job
+				for i := range data {
+					if data[i].Name == ctx.Value {
+						results = append(results, data[i])
+					}
+				}
+				return results
 			}),
 		//filter.NewTabFilterConcrete[models.Job]("job").
 		//	Tabs(collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{
@@ -91,12 +99,12 @@ func GetJobTable() *table2.TableDefinition[models.Job] {
 		//		return data
 		//	}),
 	).RowActions(
-	//RowAction("hello").Callback(func(ctx *context.TableRowActionContext[models.Appointment]) {
-	//	logger.Warn("In row action!")
-	//}),
+		//RowAction("hello").Callback(func(ctx *context.TableRowActionContext[models.Appointment]) {
+		//	logger.Warn("In row action!")
+		//}),
 	).BulkActions(
-	//action.NewBulkActionResolvable[models.Appointment]("Hello").
-	//	Label("hello"),
+		//action.NewBulkActionResolvable[models.Appointment]("Hello").
+		//	Label("hello"),
 	)
 }
 

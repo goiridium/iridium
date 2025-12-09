@@ -93,18 +93,10 @@ func (d *ArrayDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []
 		return nil, fmt.Errorf("no data source initialized")
 	}
 
-	// CHANGE 4: Dereference for reading
 	data := *d.data
 
 	pipelineData := make([]T, len(data))
-	copy(pipelineData, data)
-
-	// ... (rest of ListQuery logic remains identical) ...
-	// (Ensure you pass `pipelineData` to your apply functions, not d.data)
-
-	// Quick Fix for context: helper functions below need to be clean.
-	// Let's assume the rest of this function is the same as your code,
-	// just starting with `data := *d.data`
+	copy(pipelineData, data) // Todo - we likely only need a id reference to return a new slice of filtered values rather than copying everyhin
 
 	rawColumns, idColumnExists := d.getRawColumns(columns)
 	fieldMap := getFieldIndices[T](rawColumns)
@@ -308,91 +300,15 @@ func (d *ArrayDriver[T]) applyFilters(data []T, filters []driver.IDriverFilter[T
 		return data
 	}
 
-	// Optimization: Pre-allocate with 0 len but capacity of original
-	filtered := make([]T, 0, len(data))
-
-	// Pre-fetch field indices for filters to avoid repeated lookups
-	filterIndices := make(map[string]fieldCache)
-	typ := reflect.TypeFor[T]()
-	if typ.Kind() == reflect.Ptr {
-		typ = typ.Elem()
-	}
-
-	for _, fd := range ctx.TableRequest.Filters {
-		if f, ok := typ.FieldByName(fd.Name); ok {
-			filterIndices[fd.Name] = fieldCache{index: f.Index, valid: true}
-		}
-	}
-
-	for i := range data {
-		// Use pointer to element in slice
-		item := &data[i]
-
-		// Reflection setup
-		itemValue := reflect.ValueOf(*item)
-		if itemValue.Kind() == reflect.Ptr {
-			itemValue = itemValue.Elem()
-		}
-
-		matchesAll := true
-
-		for _, req := range ctx.TableRequest.Filters {
-			if req.Value == "" {
-				continue
-			}
-
-			// Check custom resolvers first
-			// (Optimization: In a real high-perf scenario, map these outside the loop too)
-			var customFilter driver.IDriverFilter[T]
-			for _, def := range filters {
-				if def.GetKey() == req.Name {
-					customFilter = def
-					break
-				}
-			}
-
-			if customFilter != nil {
-				// If custom filter exists, we must delegate.
-				// Note: This is still inefficient if the custom filter iterates the whole list.
-				// Ideally, custom filters should accept a single item, but the interface expects []T.
-				// We run this differently: pass current result to filter.
-				// Since the interface is func([]T) []T, we can't easily optimize this inside this loop
-				// without breaking API. We assume custom filters are handled separately or rarely mixed.
-				// For this implementation, we skip complex custom logic inside this granular loop
-				// and rely on the Fallback logic for standard fields.
-
-				// If you need strict adherence to the interface for SINGLE items,
-				// the design of ArrayFilterQuery=func([]T)[]T implies it filters the WHOLE list.
-				// So custom filters should effectively run AFTER or BEFORE this loop.
-				// For now, we handle Standard Field Matching here.
-			}
-
-			// Fallback: Standard Field Match
-			// Optimization: Use cached index
-			if info, ok := filterIndices[req.Name]; ok && info.valid {
-				field := itemValue.FieldByIndex(info.index)
-				valStr := fastToString(field)
-				if !strings.Contains(strings.ToLower(valStr), strings.ToLower(req.Value)) {
-					matchesAll = false
-					break
-				}
-			}
-		}
-
-		if matchesAll {
-			filtered = append(filtered, *item)
-		}
-	}
-
-	// Post-processing: If there are Custom Filters (ArrayFilterQuery), they expect the full list.
-	// We run them now on the already-filtered data.
 	for _, req := range ctx.TableRequest.Filters {
 		for _, def := range filters {
 			if def.GetKey() == req.Name {
-				// It's a custom filter
-				fn := def.GetQueryCallback().(ArrayFilterQuery[T])
-				// Pass the current filtered set to the custom filter
-				filtered = fn(filtered, &context.FilterQueryContext{
+				fn, ok := def.GetQueryCallback().(ArrayFilterQuery[T])
+				if !ok {
+					logger.Assert("Attempted to filter on a column with a malformed filter query callback")
+					break
+				}
+				data = fn(data, &context.FilterQueryContext{
 					Context: ctx.Context,
 					Name:    def.GetKey(),
 					Value:   req.Value,
@@ -400,8 +316,7 @@ func (d *ArrayDriver[T]) applyFilters(data []T, filters []driver.IDriverFilter[T
 			}
 		}
 	}
-
-	return filtered
+	return data
 }
 
 func (d *ArrayDriver[T]) applySearch(data []T, columns []driver.IDriverColumn[T], ctx *context.ColumnContext, fieldMap map[string]fieldCache) []T {
@@ -409,41 +324,35 @@ func (d *ArrayDriver[T]) applySearch(data []T, columns []driver.IDriverColumn[T]
 		return data
 	}
 
-	filtered := make([]T, 0, len(data))
 	searchTerm := strings.ToLower(ctx.TableRequest.Search)
 
-	// Identify which columns are searchable to avoid iterating all columns per row
-	searchableCols := make([]string, 0)
 	for _, col := range columns {
 		if col.IsSearchable() {
-			searchableCols = append(searchableCols, col.GetKey())
-		}
-	}
-
-	for i := range data {
-		item := &data[i]
-		itemValue := reflect.ValueOf(*item)
-		if itemValue.Kind() == reflect.Ptr {
-			itemValue = itemValue.Elem()
-		}
-
-		matches := false
-		for _, colKey := range searchableCols {
-			// Optimization: Cached Index lookup
-			if info, ok := fieldMap[colKey]; ok && info.valid {
-				valStr := strings.ToLower(fastToString(itemValue.FieldByIndex(info.index)))
-				if strings.Contains(valStr, searchTerm) {
-					matches = true
+			if col.UsingCustomSortQuery() {
+				fx, ok := col.GetSortQuery().(ArraySearchQuery[T])
+				if !ok {
+					logger.Assert("Attempted to search on a column with a malformed search query callback")
 					break
 				}
+				fx(data, &context.ColumnSearchQueryContext{
+					Name:  col.GetKey(),
+					Value: searchTerm,
+				})
+			} else {
+				if info, ok := fieldMap[col.GetKey()]; ok && info.valid {
+					// TOdo - apply a default search by converting field values to strings and then comparing
+					valStr := strings.ToLower(fastToString(itemValue.FieldByIndex(info.index)))
+					if strings.Contains(valStr, searchTerm) {
+						matches = true
+						break
+					}
+				}
 			}
-		}
 
-		if matches {
-			filtered = append(filtered, *item)
 		}
 	}
-	return filtered
+
+	return data
 }
 
 func (d *ArrayDriver[T]) applySorting(data []T, columns []driver.IDriverColumn[T], ctx *context.ColumnContext, fieldMap map[string]fieldCache) []T {
@@ -480,7 +389,7 @@ func (d *ArrayDriver[T]) applySorting(data []T, columns []driver.IDriverColumn[T
 		}
 
 		// use user defined sort
-		if cc.GetSortQuery() != nil {
+		if cc.UsingCustomSortQuery() {
 			fx, ok := cc.GetSortQuery().(ArraySortQuery[T])
 			if !ok {
 				logger.Error("Attempted to sort on a column with a malformed sort query callback")
