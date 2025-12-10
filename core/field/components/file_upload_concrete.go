@@ -14,7 +14,7 @@ type FileUploadConcrete struct {
 	*nested.FileUploadConfigConcrete
 	CaptureBool   bool
 	DraggableBool bool
-	//InitialFiles  []files.IFileUploadFile
+	InitialFiles  []string // TODO - update so we can load in files from storage
 }
 
 func (fuc *FileUploadConcrete) GetDebounceRate() string {
