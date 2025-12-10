@@ -2,7 +2,7 @@
 package appointments
 
 import (
-	"example.com/my-app/models"
+	"github.com/iridiumgo/iridium/_app/models"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/driver/gormdriver"
