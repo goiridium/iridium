@@ -78,7 +78,7 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 			middleware.Spa,
 			middleware.ErrorPages,
 		).
-		//SetThemePath("/static/theme.css").
+		SetThemePath("/static/assets/style.css").
 		AuthMiddleware(
 			middleware.RequireAuthMiddleware,
 		).

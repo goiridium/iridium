@@ -3,14 +3,17 @@ package form_test
 import (
 	"testing"
 
+	"github.com/iridiumgo/iridium/core/driver/arraydriver"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/field/layout"
 	"github.com/iridiumgo/iridium/core/form"
 )
 
+var nodeDriver *arraydriver.ArrayDriver[NodeTestStruct]
+
 func TestPopulate(t *testing.T) {
 	t.Run("test form tree population", func(t *testing.T) {
-		f := form.NewForm[NodeTestStruct]("test").
+		f := form.NewForm[NodeTestStruct]("test", nodeDriver).
 			Schema(
 				components.NewInputResolvable[NodeTestStruct]("joe"),
 				components.NewInputResolvable[NodeTestStruct]("mary"),
@@ -64,7 +67,7 @@ func TestPopulate(t *testing.T) {
 	})
 
 	t.Run("ensure empty form doesn't throw error", func(t *testing.T) {
-		f := form.NewForm[NodeTestStruct]("test")
+		f := form.NewForm[NodeTestStruct]("test", nodeDriver)
 		_ = form.NewFormTree[NodeTestStruct](f.FieldsArr)
 	})
 }

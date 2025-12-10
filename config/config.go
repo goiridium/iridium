@@ -73,7 +73,7 @@ func NewIridiumConfig() *IridiumConfig {
 		AppEnv:                 "development",
 		AppHost:                "localhost",
 		AppPort:                "3333",
-		InternalLogLevel:       "debug",
+		InternalLogLevel:       "error",
 		DefaultScreenSize:      enum.PageSize8Xl,
 		TimeZone:               "UTC",
 		MultiPartFormSizeBytes: 32 << 20, // 32MB

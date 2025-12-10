@@ -35,7 +35,7 @@ func setup() {
 }
 
 func getDriver() *arraydriver.ArrayDriver[BasicModel] {
-	return arraydriver.NewArrayDriver[BasicModel]([]BasicModel{
+	return arraydriver.NewArrayDriver[BasicModel](&[]BasicModel{
 		{Id: 1, Name: "Apple"},
 	})
 }
