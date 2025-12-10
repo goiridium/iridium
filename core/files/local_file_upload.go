@@ -73,42 +73,7 @@ func (l *LocalFileUploader[T]) Process(fileHeaders []*FileMetadata) (string, err
 	// Return the UUID as the reference ID
 	return uid.String(), nil
 }
-func (l *LocalFileUploader[T]) HandleServerRequest(formUploaderName string, ctx *context.FieldContext[T], files map[string][]*multipart.FileHeader) error {
-	r, w := ctx.Request, ctx.Writer
-	switch r.Method {
-	case http.MethodPost:
-		////process, err := l.Process(files)
-		//if err != nil {
-		//	return err
-		//}
-		//w.WriteHeader(http.StatusOK)
-		//w.Header().Set("Content-Type", "text/plain")
-		//_, err = w.Write([]byte(process))
-		//if err != nil {
-		//	return err
-		//}
-		//return nil
 
-	case http.MethodGet:
-		fileUid := r.URL.Query().Get("id")
-		if fileUid == "" {
-			http.Error(w, "File ID missing", http.StatusBadRequest)
-			return nil
-		}
-
-		// 2. Call the load method
-		return l.Load(ctx, fileUid)
-
-	case http.MethodDelete:
-		fileUid := r.URL.Query().Get("id")
-		if fileUid == "" {
-			http.Error(w, "File ID missing", http.StatusBadRequest)
-			return nil
-		}
-		return l.Revert(fileUid)
-	}
-	return nil
-}
 func (l *LocalFileUploader[T]) MoveProcessed(fileUid string) error {
 	sourcePath := filepath.Join(l.TempStoragePath, fileUid)
 	targetPath := filepath.Join(l.StoragePath, fileUid)
@@ -187,8 +152,10 @@ func (l *LocalFileUploader[T]) ListFiles(path string) (map[string]FileReadData, 
 	targetDir := filepath.Join(l.StoragePath, path)
 
 	entries, err := os.ReadDir(targetDir)
+
+	// Early return if directory doesn't exist. It will be created if a user actually saves a file
 	if err != nil {
-		return nil, fmt.Errorf("could not read directory %s: %w", targetDir, err)
+		return map[string]FileReadData{}, nil
 	}
 
 	results := make(map[string]FileReadData)
