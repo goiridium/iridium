@@ -39,6 +39,19 @@ func NewFileUploadConfigResolvable[T core.Model]() *FileUploadConfigResolvable[T
 	}
 }
 
+func (i *FileUploadConfigResolvable[T]) Copy() *FileUploadConfigResolvable[T] {
+	return &FileUploadConfigResolvable[T]{
+		MultipleBool:         i.MultipleBool,
+		MaxFilenameLengthInt: i.MaxFilenameLengthInt,
+		MaxFileSizeBytesInt:  i.MaxFileSizeBytesInt,
+		MaxFileCountInt:      i.MaxFileCountInt,
+		MinFileCountInt:      i.MinFileCountInt,
+		AllowedMimeTypesArr:  i.AllowedMimeTypesArr,
+		BlockedExtensionsArr: i.BlockedExtensionsArr,
+		AllowedExtensionsArr: i.AllowedExtensionsArr,
+	}
+}
+
 func (i *FileUploadConfigResolvable[T]) Resolve(ctx *context.FieldContext[T]) *FileUploadConfigConcrete {
 	return bootstrap.MustResolveConcreteWithContext[*FileUploadConfigResolvable[T], *FileUploadConfigConcrete, *context.FieldContext[T]](
 		ctx, resolvers.FileUploadConfigResolver, i,
