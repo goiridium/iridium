@@ -28,15 +28,11 @@ func NewLocalFileUploader[T core.Model](tempStoragePath string, storagePath stri
 	}
 }
 
-func (l *LocalFileUploader[T]) Process(formUploaderName string, files map[string][]*multipart.FileHeader) (string, error) {
-	parsedFiles, found := files[formUploaderName]
-	if !found {
-		return "", fmt.Errorf("file not found")
+func (l *LocalFileUploader[T]) Process(fileHeaders []*FileMetadata) (string, error) {
+	if len(fileHeaders) != 1 {
+		return "", fmt.Errorf("expected at least one file header, got 0")
 	}
-	if len(files) != 1 {
-		return "", fmt.Errorf("expected 1 file, got %d", len(files))
-	}
-	targetFile := parsedFiles[0]
+	targetFile := fileHeaders[0]
 
 	uid, err := uuid.NewUUID()
 	if err != nil {
@@ -48,7 +44,7 @@ func (l *LocalFileUploader[T]) Process(formUploaderName string, files map[string
 		return "", fmt.Errorf("failed to create directory: %w", err)
 	}
 
-	filePath := filepath.Join(folderPath, targetFile.Filename)
+	filePath := filepath.Join(folderPath, targetFile.FileNameUnSafe)
 
 	dst, err := os.Create(filePath)
 	if err != nil {
@@ -57,16 +53,16 @@ func (l *LocalFileUploader[T]) Process(formUploaderName string, files map[string
 	defer func(dst *os.File) {
 		err := dst.Close()
 		if err != nil {
-			logger.Assert("failed to close file: %v", targetFile.Filename)
+			logger.Assert("failed to close file: %v", targetFile.FileNameUnSafe)
 		}
 	}(dst)
 
 	// Open the targeted file
-	of, err := targetFile.Open()
+	of, err := targetFile.FileHeader.Open()
 	defer func(of multipart.File) {
 		err := of.Close()
 		if err != nil {
-			logger.Assert("failed to close file: %v", targetFile.Filename)
+			logger.Assert("failed to close file: %v", targetFile.FileNameUnSafe)
 		}
 	}(of)
 
@@ -81,17 +77,17 @@ func (l *LocalFileUploader[T]) HandleServerRequest(formUploaderName string, ctx 
 	r, w := ctx.Request, ctx.Writer
 	switch r.Method {
 	case http.MethodPost:
-		process, err := l.Process(formUploaderName, files)
-		if err != nil {
-			return err
-		}
-		w.WriteHeader(http.StatusOK)
-		w.Header().Set("Content-Type", "text/plain")
-		_, err = w.Write([]byte(process))
-		if err != nil {
-			return err
-		}
-		return nil
+		////process, err := l.Process(files)
+		//if err != nil {
+		//	return err
+		//}
+		//w.WriteHeader(http.StatusOK)
+		//w.Header().Set("Content-Type", "text/plain")
+		//_, err = w.Write([]byte(process))
+		//if err != nil {
+		//	return err
+		//}
+		//return nil
 
 	case http.MethodGet:
 		fileUid := r.URL.Query().Get("id")

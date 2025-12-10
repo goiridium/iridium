@@ -92,18 +92,20 @@ func RunFileUploadCallback[T core.Model](v *form.FormResolvable[T]) http.Handler
 
 		data, err := helpers.GetFormData(ctx.Request)
 		data.Values.Set(core.GetIDFieldName[T](), ctx.TargetId)
-		changedFieldName := ctx.Request.Header.Get("HX-Trigger-Name")
+		changedFieldName := ctx.Request.Header.Get("Upload-File-Name")
 
 		lifecycleManager := form.NewFormLifecycleManager(
 			v.FormDefinition, data.Values, ctx, options.NewCustomFieldValidation(data.GetFieldsToValidate(changedFieldName)...),
 		)
 
-		err = lifecycleManager.RunFileUploadLifecycle(changedFieldName, data.Files)
-
+		uuid, err := lifecycleManager.RunFileUploadLifecycle(changedFieldName, data.Files)
 		if err != nil {
+			logger.Error(err.Error())
 			w.WriteHeader(http.StatusInternalServerError)
 		}
 		w.WriteHeader(http.StatusOK)
+		w.Write([]byte(uuid))
+		w.Header().Set("Content-Type", "text/plain")
 	}
 }
 

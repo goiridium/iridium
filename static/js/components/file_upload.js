@@ -24,6 +24,7 @@ window.filePondUpload = function() {
                 acceptedTypes: this.parseJSON(root.dataset.acceptedTypes, []),
                 blockedExtensions: this.parseJSON(root.dataset.blockedExtensions, []),
                 initialFiles: this.parseJSON(root.dataset.initialFiles, []),
+                endpoint: root.dataset.endpoint || null,
                 draggable: root.dataset.draggable === 'true',
                 capture: root.dataset.capture === 'true'
             };
@@ -100,12 +101,16 @@ window.filePondUpload = function() {
             }]
 
             //Server configuration - adjust these URLs to match your backend
+            // Server configuration
             options.server = {
                 // 1. UPLOAD (POST)
-                // FilePond handles the FormData construction here internally using 'ondata'
+                // Uses FilePond's internal configuration
                 process: {
-                    url: '/filepond',
+                    url: config.endpoint,
                     method: 'POST',
+                    headers: {
+                        'Upload-File-Name': config.name
+                    },
                     ondata: (formData) => {
                         if (parentForm) {
                             const currentData = new FormData(parentForm);
@@ -120,11 +125,10 @@ window.filePondUpload = function() {
                 },
 
                 // 2. REVERT/DELETE (DELETE)
-                // We manually build FormData here to send parent data + file ID in the body
+                // Uses manual fetch -> Add headers to the fetch options
                 revert: (uniqueFileId, load, error) => {
                     const formData = new FormData();
 
-                    // Add Parent Data
                     if (parentForm) {
                         const currentData = new FormData(parentForm);
                         for (const [key, value] of currentData.entries()) {
@@ -134,9 +138,12 @@ window.filePondUpload = function() {
                         }
                     }
 
-                    fetch(`/filepond?id=${uniqueFileId}&_method=DELETE`, {
+                    fetch(`${config.endpoint}?id=${uniqueFileId}&_method=DELETE`, {
                         method: 'POST',
-                        body: formData, // Fetch auto-sets Content-Type: multipart/form-data
+                        headers: {
+                            'Upload-File-Name': config.name
+                        },
+                        body: formData,
                     })
                         .then(res => {
                             if (res.ok) load();
@@ -146,22 +153,25 @@ window.filePondUpload = function() {
                 },
 
                 // 3. LOAD (GET)
-                // GET requests cannot have a Multipart body. We must use Query Params.
+                // Uses manual fetch -> Add headers to the fetch options
                 load: (source, load, error, progress, abort, headers) => {
-                    const url = new URL(`/filepond?id=0eeb7840-d1f2-11f0-92bc-7626a8d3b871`, window.location.origin);
+                    const url = new URL(`/${config.endpoint}?id=0eeb7840-d1f2-11f0-92bc-7626a8d3b871`, window.location.origin);
                     url.searchParams.append('id', source);
 
                     if (parentForm) {
                         const currentData = new FormData(parentForm);
                         for (const [key, value] of currentData.entries()) {
-                            // Skip large fields if possible, URLs have length limits
                             if (key !== config.name && key !== 'filepond') {
                                 url.searchParams.append(key, value);
                             }
                         }
                     }
 
-                    fetch(url)
+                    fetch(url, {
+                        headers: {
+                            'Upload-File-Name': config.name
+                        }
+                    })
                         .then(res => {
                             if (!res.ok) throw new Error(res.statusText);
                             return res.blob();
@@ -171,8 +181,9 @@ window.filePondUpload = function() {
                 },
 
                 // 4. RESTORE (GET)
+                // Uses manual fetch -> Add headers to the fetch options
                 restore: (uniqueFileId, load, error) => {
-                    const url = new URL('/filepond', window.location.origin);
+                    const url = new URL(`/${config.endpoint}`, window.location.origin);
                     url.searchParams.append('id', uniqueFileId);
 
                     if (parentForm) {
@@ -184,10 +195,16 @@ window.filePondUpload = function() {
                         }
                     }
 
-                    fetch(url).then(res => res.blob()).then(load).catch(error);
+                    fetch(url, {
+                        headers: {
+                            'Upload-File-Name': config.name
+                        }
+                    })
+                        .then(res => res.blob())
+                        .then(load)
+                        .catch(error);
                 }
             };
-
 
             // Labels
             options.labelIdle = config.draggable
