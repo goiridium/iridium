@@ -3,6 +3,7 @@ package components
 import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/field/components/nested"
+	"github.com/iridiumgo/iridium/core/files"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
@@ -12,10 +13,11 @@ import (
 type FileUploadConcrete struct {
 	*field.BaseFormFieldConcrete
 	*nested.FileUploadConfigConcrete
+	StoragePathStr    string
 	UploadEndpointStr string
 	CaptureBool       bool
 	DraggableBool     bool
-	InitialFiles      []string // TODO - update so we can load in files from storage
+	InitialFiles      map[string]files.FileReadData
 }
 
 func (fuc *FileUploadConcrete) GetDebounceRate() string {

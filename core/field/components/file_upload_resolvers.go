@@ -16,13 +16,23 @@ func RegisterFileUploadResolvers[T core.Model]() {
 		func(ctx *context.FieldContext[T], v *FileUploadResolvable[T]) (*FileUploadConcrete, error) {
 			slug, _ := v.SlugResolver(ctx.Request)
 			slug = ctx.GetPanelPath() + slug + routes2.FormFileUploadRoute
-			return &FileUploadConcrete{
+
+			fup := &FileUploadConcrete{
 				BaseFormFieldConcrete:    v.BaseFormFieldResolvable.Resolve(ctx),
+				StoragePathStr:           v.StoragePathStr.Get(ctx),
 				UploadEndpointStr:        slug,
 				FileUploadConfigConcrete: v.FileUploadConfigResolvable.Resolve(ctx),
 				DraggableBool:            v.DraggableBool.Get(ctx),
 				CaptureBool:              v.CaptureBool.Get(ctx),
-			}, nil
+			}
+
+			// Get inital files data
+			data, err := v.GetFilePondDriver().ListFiles(fup.StoragePathStr)
+			if err != nil {
+				return nil, err
+			}
+			fup.InitialFiles = data
+			return fup, nil
 		},
 	)
 }
