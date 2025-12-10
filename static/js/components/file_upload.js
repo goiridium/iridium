@@ -75,30 +75,18 @@ window.filePondUpload = function() {
             }
 
             // Load existing files
-            if (config.initialFiles && config.initialFiles.length > 0) {
-                options.files = config.initialFiles.map(file => ({
-                    source: file.id,
+            if (config.initialFiles) {
+                options.files = Object.entries(config.initialFiles).map(([uid, fileData]) => ({
+                    source: uid,
                     options: {
                         type: 'local',
                         file: {
-                            name: file.name,
-                            size: file.size,
-                            type: file.type
+                            name: fileData.Name,
+                            size: fileData.Size
                         }
                     }
                 }));
             }
-            options.files = [{
-                source: "0eeb7840-d1f2-11f0-92bc-7626a8d3b871",
-                options: {
-                    type: 'local',
-                    file: {
-                        name: "test",
-                        size: 1000,
-                        type: "local",
-                    }
-                }
-            }]
 
             //Server configuration - adjust these URLs to match your backend
             // Server configuration

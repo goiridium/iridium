@@ -18,6 +18,12 @@ import (
 type FileUploadResolvable[T core.Model] struct {
 	*field.BaseFormFieldResolvable[T]
 	*nested.FileUploadConfigResolvable[T]
+	// StoragePath is the storage path to save and read files from.
+	// Please note: This is not the absolute path on disk, but the path used by your FilePondDriver implementation.
+	// For example, if you are using the LocalFileUploader and set the base storage path to "./storage",
+	// and set the StoragePath to "uploads", the files will be stored in "./storage/uploads".
+	// The location of temporary files is not affected by this field.
+	StoragePathStr        util.Resolvable[*context.FieldContext[T], string]
 	FileValidationRules   []rules.FileValidationCallback[T]
 	CaptureBool           util.Resolvable[*context.FieldContext[T], bool]
 	DraggableBool         util.Resolvable[*context.FieldContext[T], bool]
@@ -33,6 +39,16 @@ func NewFileUploadResolvable[T core.Model](name string) *FileUploadResolvable[T]
 		FilePondDriver:             files.NewLocalFileUploader[T]("./test_files/tmp", "./test_files/storage", false),
 	}
 	return u
+}
+
+func (i *FileUploadResolvable[T]) StoragePath(path string) *FileUploadResolvable[T] {
+	util.SetFieldValue(&i.StoragePathStr, path)
+	return i
+}
+
+func (i *FileUploadResolvable[T]) StoragePathFn(fn func(ctx *context.FieldContext[T]) string) *FileUploadResolvable[T] {
+	util.SetFieldValue(&i.StoragePathStr, fn)
+	return i
 }
 
 func (i *FileUploadResolvable[T]) Draggable() *FileUploadResolvable[T] {
