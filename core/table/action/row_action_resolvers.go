@@ -41,10 +41,10 @@ func RegisterRowActions[T core.Model]() {
 			if ctx.Model == nil {
 				return nil, errors.New("Model not found in Row Action Context")
 			}
-			dm := *ctx.Model
+			dm := ctx.Model
 			panelPath := ctx.GetPanelPath()
 
-			modelId := strconv.FormatUint(uint64(dm.GetId()), 10)
+			modelId := strconv.FormatUint(uint64(core.GetID[T](dm)), 10)
 
 			rac := &RowActionConcrete[T]{
 				ActionConcrete: *v.ActionResolvable.Resolve(ctx),
