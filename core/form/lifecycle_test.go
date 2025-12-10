@@ -8,6 +8,7 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/driver/arraydriver"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components"
@@ -22,12 +23,15 @@ type TestForm struct {
 	Age  int
 }
 
+var driver *arraydriver.ArrayDriver[TestForm]
+
 func (t TestForm) GetId() uint { return t.Id }
 
 func TestRunLoad(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
+
 	t.Run("test happy path fill cycle", func(t *testing.T) {
-		f := form.NewForm[TestForm]("test").
+		f := form.NewForm[TestForm]("test", driver).
 			Schema(
 				components.NewInputResolvable[TestForm]("name"),
 				components.NewInputResolvable[TestForm]("age"),
@@ -51,7 +55,7 @@ func TestRunLoad(t *testing.T) {
 
 	t.Run("mutate form data before fill", func(t *testing.T) {
 		t.Run("test mutate form data before fill", func(t *testing.T) {
-			f := form.NewForm[TestForm]("test").
+			f := form.NewForm[TestForm]("test", driver).
 				Schema(
 					components.NewInputResolvable[TestForm]("name"),
 					components.NewInputResolvable[TestForm]("age"),
@@ -78,7 +82,7 @@ func TestRunLoad(t *testing.T) {
 		})
 
 		t.Run("test returns error if mutate form data before fill has issue", func(t *testing.T) {
-			f := form.NewForm[TestForm]("test").
+			f := form.NewForm[TestForm]("test", driver).
 				Schema(
 					components.NewInputResolvable[TestForm]("name"),
 					components.NewInputResolvable[TestForm]("age"),
@@ -105,7 +109,7 @@ func TestRunLoad(t *testing.T) {
 
 	t.Run("test MutateStateBeforeFill", func(t *testing.T) {
 		t.Run("happy path", func(t *testing.T) {
-			f := form.NewForm[TestForm]("test").
+			f := form.NewForm[TestForm]("test", driver).
 				Schema(
 					components.NewInputResolvable[TestForm]("name").
 						MutateStateBeforeFill(func(state []string, ctx *context.FieldContext[TestForm]) ([]string, error) {
@@ -134,7 +138,7 @@ func TestRunLoad(t *testing.T) {
 		})
 
 		t.Run("test returning multiple values", func(t *testing.T) {
-			f := form.NewForm[TestForm]("test").
+			f := form.NewForm[TestForm]("test", driver).
 				Schema(
 					components.NewInputResolvable[TestForm]("name").
 						MutateStateBeforeFill(func(state []string, ctx *context.FieldContext[TestForm]) ([]string, error) {
@@ -156,7 +160,7 @@ func TestRunLoad(t *testing.T) {
 		})
 
 		t.Run("test returning value and err", func(t *testing.T) {
-			f := form.NewForm[TestForm]("test").
+			f := form.NewForm[TestForm]("test", driver).
 				Schema(
 					components.NewInputResolvable[TestForm]("name").
 						MutateStateBeforeFill(func(state []string, ctx *context.FieldContext[TestForm]) ([]string, error) {
@@ -178,7 +182,7 @@ func TestRunLoad(t *testing.T) {
 		})
 
 		t.Run("test nested method", func(t *testing.T) {
-			f := form.NewForm[TestForm]("test").
+			f := form.NewForm[TestForm]("test", driver).
 				Schema(
 					layout.NewCardResolvable[TestForm]("card-1").
 						Schema(
@@ -218,7 +222,7 @@ func TestRunLoad(t *testing.T) {
 	t.Run("test after fill", func(t *testing.T) {
 		t.Run("happy path", func(t *testing.T) {
 			var x = 1
-			f := form.NewForm[TestForm]("test").
+			f := form.NewForm[TestForm]("test", driver).
 				Schema().
 				AfterFill(func(ctx *context.FormSubmitContext[TestForm]) error {
 					x += 1
@@ -240,7 +244,7 @@ func TestRunLoad(t *testing.T) {
 			}
 		})
 		t.Run("failure exits", func(t *testing.T) {
-			f := form.NewForm[TestForm]("test").
+			f := form.NewForm[TestForm]("test", driver).
 				Schema().
 				AfterFill(func(ctx *context.FormSubmitContext[TestForm]) error {
 					return errors.New("New error")
@@ -267,7 +271,7 @@ func TestRunValidationLifecycle(t *testing.T) {
 	// We use IgnoreAllFieldValidation to focus purely on the flow, not verification itself.
 	t.Run("MutateFormDataBeforeValidation", func(t *testing.T) {
 		t.Run("modifies data before validation", func(t *testing.T) {
-			f := form.NewForm[TestForm]("test").
+			f := form.NewForm[TestForm]("test", driver).
 				Schema(
 					components.NewInputResolvable[TestForm]("name"),
 				).
@@ -291,7 +295,7 @@ func TestRunValidationLifecycle(t *testing.T) {
 		})
 
 		t.Run("returns error stops execution", func(t *testing.T) {
-			f := form.NewForm[TestForm]("test").
+			f := form.NewForm[TestForm]("test", driver).
 				Schema(components.NewInputResolvable[TestForm]("name")).
 				MutateFormDataBeforeValidation(func(data url.Values, ctx *context.FormSubmitContext[TestForm]) error {
 					return errors.New("block validation")
@@ -314,7 +318,7 @@ func TestRunValidationLifecycle(t *testing.T) {
 
 	t.Run("test mutate form level state before validation", func(t *testing.T) {
 		t.Run("simple mutation", func(t *testing.T) {
-			f := form.NewForm[TestForm]("test").
+			f := form.NewForm[TestForm]("test", driver).
 				Schema(
 					components.NewInputResolvable[TestForm]("name").
 						MutateStateBeforeValidate(func(state []string, ctx *context.FieldContext[TestForm]) ([]string, error) {
@@ -335,7 +339,7 @@ func TestRunValidationLifecycle(t *testing.T) {
 		})
 
 		t.Run("failure in mutation stops process", func(t *testing.T) {
-			f := form.NewForm[TestForm]("test").
+			f := form.NewForm[TestForm]("test", driver).
 				Schema(
 					components.NewInputResolvable[TestForm]("name").
 						MutateStateBeforeValidate(func(state []string, ctx *context.FieldContext[TestForm]) ([]string, error) {
@@ -355,7 +359,7 @@ func TestRunValidationLifecycle(t *testing.T) {
 		})
 
 		t.Run("ensure that mutating state before validation allows rules to pass", func(t *testing.T) {
-			f := form.NewForm[TestForm]("test").
+			f := form.NewForm[TestForm]("test", driver).
 				Schema(
 					components.NewInputResolvable[TestForm]("name").
 						Required().
@@ -375,7 +379,7 @@ func TestRunValidationLifecycle(t *testing.T) {
 			}
 		})
 		t.Run("ensure that mutating state before validation allows rules to fail", func(t *testing.T) {
-			f := form.NewForm[TestForm]("test").
+			f := form.NewForm[TestForm]("test", driver).
 				Schema(
 					components.NewInputResolvable[TestForm]("name").
 						Required().
@@ -399,7 +403,7 @@ func TestRunValidationLifecycle(t *testing.T) {
 	t.Run("Test Actions", func(t *testing.T) {
 		t.Run("all action callbacks can fire", func(t *testing.T) {
 			var runCount = 0
-			f := form.NewForm[TestForm]("test").
+			f := form.NewForm[TestForm]("test", driver).
 				Schema(
 					components.NewInputResolvable[TestForm]("name"),
 				).ActionCallback(func(model *TestForm, ctx *context.FormSubmitContext[TestForm]) error {
@@ -425,7 +429,7 @@ func TestRunValidationLifecycle(t *testing.T) {
 		})
 		t.Run("Ensure failure in before action callback prevents action", func(t *testing.T) {
 			var actionRan = false
-			f := form.NewForm[TestForm]("test").
+			f := form.NewForm[TestForm]("test", driver).
 				Schema(
 					components.NewInputResolvable[TestForm]("name"),
 				).
@@ -450,7 +454,7 @@ func TestRunValidationLifecycle(t *testing.T) {
 		})
 		t.Run("Ensure validation failures prevent action from running", func(t *testing.T) {
 			var actionRan = false
-			f := form.NewForm[TestForm]("test").
+			f := form.NewForm[TestForm]("test", driver).
 				Schema(
 					components.NewInputResolvable[TestForm]("name").
 						Required(),
@@ -476,7 +480,7 @@ func TestRunValidationLifecycle(t *testing.T) {
 		})
 
 		t.Run("Ensure that after action callback can modify the model", func(t *testing.T) {
-			f := form.NewForm[TestForm]("test").
+			f := form.NewForm[TestForm]("test", driver).
 				Schema(
 					components.NewInputResolvable[TestForm]("Name"),
 				).BeforeAction(func(model *TestForm, ctx *context.FormSubmitContext[TestForm]) error {
@@ -506,7 +510,7 @@ func TestRunValidationLifecycle(t *testing.T) {
 
 		t.Run("Ensure parsing error stops action", func(t *testing.T) {
 			var actionRan bool
-			f := form.NewForm[TestForm]("test").
+			f := form.NewForm[TestForm]("test", driver).
 				Schema(
 					components.NewInputResolvable[TestForm]("Age"),
 				).ActionCallback(func(model *TestForm, ctx *context.FormSubmitContext[TestForm]) error {
@@ -529,7 +533,7 @@ func TestRunValidationLifecycle(t *testing.T) {
 		})
 
 		t.Run("Ensure errors in actions early exists", func(t *testing.T) {
-			f := form.NewForm[TestForm]("test").
+			f := form.NewForm[TestForm]("test", driver).
 				Schema(
 					components.NewInputResolvable[TestForm]("Age"),
 				).ActionCallback(func(model *TestForm, ctx *context.FormSubmitContext[TestForm]) error {
@@ -547,7 +551,7 @@ func TestRunValidationLifecycle(t *testing.T) {
 			}
 		})
 		t.Run("Ensure errors in after actions early exists", func(t *testing.T) {
-			f := form.NewForm[TestForm]("test").
+			f := form.NewForm[TestForm]("test", driver).
 				Schema(
 					components.NewInputResolvable[TestForm]("Age"),
 				).AfterAction(func(model *TestForm, ctx *context.FormSubmitContext[TestForm]) error {
@@ -571,7 +575,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
 	t.Run("test simple internal state mutation", func(t *testing.T) {
-		f := form.NewForm[TestForm]("test").
+		f := form.NewForm[TestForm]("test", driver).
 			Schema(
 				components.NewInputResolvable[TestForm]("Age").
 					Live().
@@ -591,7 +595,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 		})
 	})
 	t.Run("returning an error exits the request", func(t *testing.T) {
-		f := form.NewForm[TestForm]("test").
+		f := form.NewForm[TestForm]("test", driver).
 			Schema(
 				components.NewInputResolvable[TestForm]("Age").
 					Live().
@@ -611,7 +615,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 		}
 	})
 	t.Run("Not found target field results in error", func(t *testing.T) {
-		f := form.NewForm[TestForm]("test").
+		f := form.NewForm[TestForm]("test", driver).
 			Schema().ActionCallback(func(model *TestForm, ctx *context.FormSubmitContext[TestForm]) error { return nil })
 		ctx := basicEmptyCtx()
 		data := map[string][]string{}
@@ -628,7 +632,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 	// Mutation via Set
 	t.Run("Set mutation", func(t *testing.T) {
 		t.Run("simple mutation", func(t *testing.T) {
-			f := form.NewForm[TestForm]("test").
+			f := form.NewForm[TestForm]("test", driver).
 				Schema(
 					components.NewInputResolvable[TestForm]("Name"),
 					components.NewInputResolvable[TestForm]("Age").
@@ -652,7 +656,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 		})
 		t.Run("wrong set target results in error at user's discretion", func(t *testing.T) {
 			var internalError error
-			f := form.NewForm[TestForm]("test").
+			f := form.NewForm[TestForm]("test", driver).
 				Schema(
 					components.NewInputResolvable[TestForm]("Name"),
 					components.NewInputResolvable[TestForm]("Age").
@@ -678,7 +682,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 			})
 		})
 		t.Run("mutation chain", func(t *testing.T) {
-			f := form.NewForm[TestForm]("test").
+			f := form.NewForm[TestForm]("test", driver).
 				Schema(
 					components.NewInputResolvable[TestForm]("Name").
 						AfterStateUpdated(func(state []string, ctx *context.FieldContext[TestForm]) ([]string, error) {
@@ -705,7 +709,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 		})
 		t.Run("mutation chain errors are handled by originator", func(t *testing.T) {
 			var propagatedError error
-			f := form.NewForm[TestForm]("test").
+			f := form.NewForm[TestForm]("test", driver).
 				Schema(
 					components.NewInputResolvable[TestForm]("Name").
 						AfterStateUpdated(func(state []string, ctx *context.FieldContext[TestForm]) ([]string, error) {
@@ -735,7 +739,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 		})
 
 		t.Run("Mutation will also validate local field", func(t *testing.T) {
-			f := form.NewForm[TestForm]("test").
+			f := form.NewForm[TestForm]("test", driver).
 				Schema(
 					components.NewInputResolvable[TestForm]("Name").
 						Required(),
@@ -764,7 +768,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 		})
 
 		t.Run("Mutation will validate all fields in AfterStateUpdated chain", func(t *testing.T) {
-			f := form.NewForm[TestForm]("test").
+			f := form.NewForm[TestForm]("test", driver).
 				Schema(
 					components.NewInputResolvable[TestForm]("Name").
 						Required(),
@@ -796,7 +800,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 
 	t.Run("Get mutation", func(t *testing.T) {
 		t.Run("Simple get request", func(t *testing.T) {
-			f := form.NewForm[TestForm]("test").
+			f := form.NewForm[TestForm]("test", driver).
 				Schema(
 					components.NewInputResolvable[TestForm]("DrinkingAge"),
 					components.NewInputResolvable[TestForm]("Age").
@@ -820,7 +824,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 		})
 		t.Run("Wrong path results in error", func(t *testing.T) {
 			var propogatedError error
-			f := form.NewForm[TestForm]("test").
+			f := form.NewForm[TestForm]("test", driver).
 				Schema(
 					components.NewInputResolvable[TestForm]("Age").
 						Live().
@@ -846,7 +850,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 			})
 		})
 		t.Run("Get a value from a field that has no value", func(t *testing.T) {
-			f := form.NewForm[TestForm]("test").
+			f := form.NewForm[TestForm]("test", driver).
 				Schema(
 					components.NewInputResolvable[TestForm]("Job"),
 					components.NewInputResolvable[TestForm]("Age").
@@ -875,7 +879,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 
 	// relative pathing
 	t.Run("relative pathing", func(t *testing.T) {
-		f := form.NewForm[TestForm]("test").
+		f := form.NewForm[TestForm]("test", driver).
 			Schema(
 				layout.NewCardResolvable[TestForm]("card").
 					Schema(
@@ -915,7 +919,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 
 	// multi use
 	t.Run("multiple set and get calls work in order", func(t *testing.T) {
-		f := form.NewForm[TestForm]("test").
+		f := form.NewForm[TestForm]("test", driver).
 			Schema(
 				components.NewInputResolvable[TestForm]("Age"),
 				components.NewInputResolvable[TestForm]("DrinkingAge").
@@ -951,7 +955,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 
 	//validation
 	t.Run("AfterStateUpdated has its validation run after internal state mutated", func(t *testing.T) {
-		f := form.NewForm[TestForm]("test").
+		f := form.NewForm[TestForm]("test", driver).
 			Schema(
 				components.NewInputResolvable[TestForm]("Age").
 					Live().
@@ -975,7 +979,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 
 	// Return values
 	t.Run("AfterStateUpdated returns null we expect an empty array for its value", func(t *testing.T) {
-		f := form.NewForm[TestForm]("test").
+		f := form.NewForm[TestForm]("test", driver).
 			Schema(
 				components.NewInputResolvable[TestForm]("Age").
 					Live().
@@ -995,7 +999,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 		})
 	})
 	t.Run("AfterStateUpdated returns empty array we expect an empty array", func(t *testing.T) {
-		f := form.NewForm[TestForm]("test").
+		f := form.NewForm[TestForm]("test", driver).
 			Schema(
 				components.NewInputResolvable[TestForm]("Age").
 					Live().
@@ -1017,7 +1021,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 
 	// Cannot Run live tests
 	t.Run("cannot run a live lifecycle on a field not marked live", func(t *testing.T) {
-		f := form.NewForm[TestForm]("test").
+		f := form.NewForm[TestForm]("test", driver).
 			Schema(
 				components.NewInputResolvable[TestForm]("Age").
 					AfterStateUpdated(func(state []string, ctx *context.FieldContext[TestForm]) ([]string, error) {
@@ -1036,7 +1040,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 		}
 	})
 	t.Run("cannot run a live lifecycle on a field marked disabled", func(t *testing.T) {
-		f := form.NewForm[TestForm]("test").
+		f := form.NewForm[TestForm]("test", driver).
 			Schema(
 				components.NewInputResolvable[TestForm]("Age").
 					Live().
@@ -1057,7 +1061,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 		}
 	})
 	t.Run("cannot run a live lifecycle on a field marked readonly", func(t *testing.T) {
-		f := form.NewForm[TestForm]("test").
+		f := form.NewForm[TestForm]("test", driver).
 			Schema(
 				components.NewInputResolvable[TestForm]("Age").
 					Live().
