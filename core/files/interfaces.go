@@ -31,4 +31,6 @@ type FilePondDriver[T core.Model] interface {
 
 	// Remove will remove any files stored in permanent storage. For removing temp files, see Revert
 	Remove(fileUid string) error
+
+	ListFiles(path string) (map[string]FileReadData, error)
 }

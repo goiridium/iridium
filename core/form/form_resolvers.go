@@ -133,7 +133,6 @@ func RegisterFormResolver[T core.Model]() {
 	)
 
 	// Action submit
-	// TODO - this should be changed. It doesn't really match this workflow
 	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *iridiumContext.FormSubmitContext[T]](
 		resolvers.FormResolverAction,
 		func(ctx *iridiumContext.FormSubmitContext[T], v *FormResolvable[T]) (*FormConcrete, error) {
