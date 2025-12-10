@@ -41,10 +41,17 @@ type IridiumConfig struct {
 	// DefaultScreenSize determines the default page width for Iridium's internal pages
 	DefaultScreenSize enum.PageSize
 
-	// MultiPartFormSizeBytes is the default maximum allowed size of a multi-part form parsed using `ParseMultipartForm`.
-	// This happens when Iridium decodes your forms for you. If your form exceeds this, `ParseMultipartForm` stores that
-	// extra data in temporary files.
+	// MultiPartFormSizeBytes is the default maximum allowed size in system memory of multi-part form parsed using `ParseMultipartForm`.
+	// If your form exceeds this, `ParseMultipartForm` stores that extra data in temporary files to avoid consuming too much system memory.
+	// If your form exceeds MaxMultiPartFormSizeBytes it's rejected entirely as a hard backstop against DDOS attempts.
 	MultiPartFormSizeBytes int64
+
+	// MaxMultiPartFormSizeBytes is a hard stop for the size of forms (including the size of files) that Iridium will attempt to parse.
+	// Unlike MultiPartFormSizeBytes which only specifies how much of the form will be placed in memory (rest is in temporary files)
+	// if the form's size exceeds this value, Iridium will entirely reject the request. It's highly recommended to set a value for this
+	// to avoid opening your application up to unwanted DDOS attacks by users injecting massive files / forms. Iridium sets its value to the same
+	// as MultiPartFormSizeBytes by default.
+	MaxMultiPartFormSizeBytes int64
 
 	// EnableInternalAsserts configures whether or not Iridium will panic internally when certain conditions are met. When set to `false` Iridium logs the error instead.
 	// For example, if you pass incorrect types into iridium's bootstrap module, this will cause a panic. These are errors you want to panic on
@@ -66,20 +73,21 @@ type IridiumConfig struct {
 
 func NewIridiumConfig() *IridiumConfig {
 	return &IridiumConfig{
-		AppName:                "Iridium",
-		AppKey:                 "dawdaw",
-		AppIcon:                *icons.Anvil,
-		AppLocale:              "en",
-		AppEnv:                 "development",
-		AppHost:                "localhost",
-		AppPort:                "3333",
-		InternalLogLevel:       "error",
-		DefaultScreenSize:      enum.PageSize8Xl,
-		TimeZone:               "UTC",
-		MultiPartFormSizeBytes: 32 << 20, // 32MB
-		EnableInternalAsserts:  true,
-		HTMXPreload:            false,
-		ShowStartupBanner:      true,
+		AppName:                   "Iridium",
+		AppKey:                    "dawdaw",
+		AppIcon:                   *icons.Anvil,
+		AppLocale:                 "en",
+		AppEnv:                    "development",
+		AppHost:                   "localhost",
+		AppPort:                   "3333",
+		InternalLogLevel:          "error",
+		DefaultScreenSize:         enum.PageSize8Xl,
+		TimeZone:                  "UTC",
+		MultiPartFormSizeBytes:    32 << 20, // 32MB
+		MaxMultiPartFormSizeBytes: 32 << 20,
+		EnableInternalAsserts:     true,
+		HTMXPreload:               false,
+		ShowStartupBanner:         true,
 	}
 }
 
