@@ -10,7 +10,6 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/field"
-	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/files"
 	"github.com/iridiumgo/iridium/core/form/options"
 	"github.com/iridiumgo/iridium/core/notification"
@@ -101,7 +100,6 @@ func NewFormLifecycleManager[T core.Model](
 		FlatForm:          f.FlattenNodes(),
 		FormHooks:         definition.FormHooksArr,
 		Data:              data,
-		Files:             files,
 		FormCtx:           formSubmitContext,
 		ValidationOptions: validationOptions,
 	}
@@ -230,9 +228,10 @@ func (flm *FormLifecycleManager[T]) RunFileUploadLifecycle(changedFieldPath stri
 		return errors.New("field not found")
 	}
 
-	var fileUploader components.FileUploadResolvable[T]
+	var fileUploader field.IFieldFileUpload[T]
 	var ok bool
-	if fileUploader, ok = node.ResolvableField.(components.FileUploadResolvable[T]); !ok {
+	resolvableField := node.ResolvableField
+	if fileUploader, ok = resolvableField.(field.IFieldFileUpload[T]); !ok {
 		return errors.New("Targeted field is not a file uploader... " + changedFieldPath)
 	}
 

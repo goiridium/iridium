@@ -66,6 +66,7 @@ type IField interface {
 type IFieldFileUpload[T core.Model] interface {
 	IFormFieldResolvable[T]
 	GetFilePondDriver() files.FilePondDriver[T]
+	Validate(ctx *context.FieldContext[T], files []*files.FileMetadata) (bool, error)
 }
 
 type IFormField interface {

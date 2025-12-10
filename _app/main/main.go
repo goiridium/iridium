@@ -9,10 +9,8 @@ import (
 	iridium2 "github.com/iridiumgo/iridium/_app/iridium"
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver/gormdriver"
 	"github.com/iridiumgo/iridium/core/iridium"
-	"github.com/iridiumgo/iridium/network/core/files"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
@@ -48,34 +46,7 @@ func main() {
 		).
 		Initialize(mux)
 
-	//b := sse.NewBroker()
-	//b.Start()
-	//mux.HandleFunc("/events", b.ServeHTTP)
-
-	// For testing filepond uploads
-	mux.HandleFunc("/filepond", func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == "POST" && r.URL.Query().Get("_method") == "DELETE" {
-			r.Method = "DELETE"
-		}
-		uploader := files.NewLocalFileUploader[*models.Appointment](
-			"test_files/tmp", "test_files/final", false,
-		)
-		err := r.ParseMultipartForm(32 << 20)
-		if err != nil {
-			w.WriteHeader(http.StatusBadRequest)
-			return
-		}
-		err = uploader.HandleServerRequest("related_files", &context.FieldContext[*models.Appointment]{
-			FormSubmitContext: context.FormSubmitContext[*models.Appointment]{
-				Context: context.NewContext(r, w),
-			},
-		}, r.MultipartForm.File)
-		if err != nil {
-			fmt.Println(err)
-		}
-	})
 	app.Serve(mux)
-	//http.ListenAndServe(app.Config.AppHost+":"+app.Config.AppPort, mux)
 }
 
 func initDB() *gorm.DB {
