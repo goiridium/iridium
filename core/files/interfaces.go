@@ -1,8 +1,6 @@
 package files
 
 import (
-	"mime/multipart"
-
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 )
@@ -14,13 +12,13 @@ import (
 // https://pqina.nl/filepond/docs/api/server/
 type FilePondDriver[T core.Model] interface {
 	// HandleServerRequest is the director for all subsequent methods. Filepond uses CRUD operations to differentiate what should happen. This is your entry point.
-	HandleServerRequest(formUploaderName string, ctx *context.FieldContext[T], files map[string][]*multipart.FileHeader) error
+	//HandleServerRequest(formUploaderName string, ctx *context.FieldContext[T], files map[string][]*multipart.FileHeader) error
 
 	// Process handles uploading a file asynchronously to a temporary directory and supplying a unique for the form to reference.
 	// Although process expects a map of fileheaders, filepond actually does singluar request even if the user uploads multiple files at once.
 	// Meaning we should only ever expect one file in thie multi-part file header map when processing. We run this once for each file upload individually, essentially.
 	// Additionally, filepond recommends in their docs that the folder name be the uuid returned to the user: ./storage/tmp/{uuid}/{filename}
-	Process(formUploaderName string, files map[string][]*multipart.FileHeader) (string, error)
+	Process(files []*FileMetadata) (string, error)
 
 	// MoveProcessed is called after a form is submitted. It will move files in a tmp directory used by Process, into their final storage location
 	MoveProcessed(fileUid string) error

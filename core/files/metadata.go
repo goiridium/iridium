@@ -31,7 +31,7 @@ type FileMetadata struct {
 // and then our file drivers). While it's unfortunate we need to scan every file server-side because we are provided meta-data in the request,
 // you really should never trust request metadata about files. Way too easy for an attacker to manipulate :/
 func ExtractMetadata(files []*multipart.FileHeader) ([]*FileMetadata, error) {
-	metaArr := make([]*FileMetadata, len(files))
+	metaArr := make([]*FileMetadata, 0)
 
 	for _, fh := range files {
 		file, err := fh.Open()

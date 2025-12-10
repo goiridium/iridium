@@ -67,6 +67,7 @@ templ (fp *FileUpload) Component() {
         data-initial-files={ jsonString }
         data-draggable={ fmt.Sprintf("%t", fp.DraggableBool) }
         data-capture={ fmt.Sprintf("%t", fp.CaptureBool) }
+        data-endpoint={fp.UploadEndpointStr}
     >
         <input
             type="file"

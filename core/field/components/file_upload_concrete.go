@@ -12,9 +12,10 @@ import (
 type FileUploadConcrete struct {
 	*field.BaseFormFieldConcrete
 	*nested.FileUploadConfigConcrete
-	CaptureBool   bool
-	DraggableBool bool
-	InitialFiles  []string // TODO - update so we can load in files from storage
+	UploadEndpointStr string
+	CaptureBool       bool
+	DraggableBool     bool
+	InitialFiles      []string // TODO - update so we can load in files from storage
 }
 
 func (fuc *FileUploadConcrete) GetDebounceRate() string {

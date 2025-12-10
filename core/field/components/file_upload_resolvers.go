@@ -6,7 +6,7 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field/components/nested"
-	"github.com/iridiumgo/iridium/core/logger"
+	routes2 "github.com/iridiumgo/iridium/network/routes"
 )
 
 func RegisterFileUploadResolvers[T core.Model]() {
@@ -14,9 +14,11 @@ func RegisterFileUploadResolvers[T core.Model]() {
 	bootstrap.RegisterContextResolver[*FileUploadResolvable[T], *FileUploadConcrete, *context.FieldContext[T]](
 		resolvers.FileUploadResolver,
 		func(ctx *context.FieldContext[T], v *FileUploadResolvable[T]) (*FileUploadConcrete, error) {
-			logger.Debug("max bytes", v.MaxFileSizeBytesInt.Get(ctx))
+			slug, _ := v.SlugResolver(ctx.Request)
+			slug = ctx.GetPanelPath() + slug + routes2.FormFileUploadRoute
 			return &FileUploadConcrete{
 				BaseFormFieldConcrete:    v.BaseFormFieldResolvable.Resolve(ctx),
+				UploadEndpointStr:        slug,
 				FileUploadConfigConcrete: v.FileUploadConfigResolvable.Resolve(ctx),
 				DraggableBool:            v.DraggableBool.Get(ctx),
 				CaptureBool:              v.CaptureBool.Get(ctx),
