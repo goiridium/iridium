@@ -221,18 +221,13 @@ func (flm *FormLifecycleManager[T]) RunLiveLifecycle(changedFieldPath string) (*
 	return results, nil
 }
 
-func (flm *FormLifecycleManager[T]) RunFileUploadLifecycle(changedFieldPath string, fileHeaders map[string][]*multipart.FileHeader) (uuid string, err error) {
-	// check if field is actually a file uploader
-	node, exists := flm.FlatForm[changedFieldPath]
-	if !exists {
-		return "", errors.New("field not found")
-	}
-
-	var fileUploader field.IFieldFileUpload[T]
+func (flm *FormLifecycleManager[T]) RunFileUploadLifecycle(fileUploader field.IFieldFileUpload[T], fileHeaders map[string][]*multipart.FileHeader) (uuid string, err error) {
+	// find node in tree
+	changedFieldPath := fileUploader.GetFormPathNameStr()
+	var node *FormNode[T]
 	var ok bool
-	resolvableField := node.ResolvableField
-	if fileUploader, ok = resolvableField.(field.IFieldFileUpload[T]); !ok {
-		return "", errors.New("Targeted field is not a file uploader... " + changedFieldPath)
+	if node, ok = flm.FlatForm[fileUploader.GetFormPathNameStr()]; !ok {
+		return "", errors.New("No field found for file upload: " + changedFieldPath)
 	}
 
 	// Get the files from the file header map that match the field name
@@ -263,6 +258,16 @@ func (flm *FormLifecycleManager[T]) RunFileUploadLifecycle(changedFieldPath stri
 	}
 
 	return uuid, nil
+}
+
+func (flm *FormLifecycleManager[T]) RunFileLoadLifecycle(fileUploader field.IFieldFileUpload[T], uuid string) (err error) {
+	changedFieldPath := fileUploader.GetFormPathNameStr()
+	var node *FormNode[T]
+	var ok bool
+	if node, ok = flm.FlatForm[fileUploader.GetFormPathNameStr()]; !ok {
+		return errors.New("No field found for file upload: " + changedFieldPath)
+	}
+	return fileUploader.GetFilePondDriver().Load(flm.createFieldLevelContext(node), uuid)
 }
 
 // ResolveTarget allows the form to resolve a single targeted field. This is useful for working with targeted parts of your form
