@@ -64,6 +64,8 @@ func Spa(next http.Handler) http.Handler {
 	)
 }
 
+// WrapContent will only wrap the content that is marked text/html that was not requested by HTMX
+// Everything else is passed through with modification
 func WrapContent(next http.Handler, w http.ResponseWriter, r *http.Request, p *panel.Panel) {
 	captured := &responseWriter{
 		ResponseWriter: w,
@@ -71,12 +73,20 @@ func WrapContent(next http.Handler, w http.ResponseWriter, r *http.Request, p *p
 		status:         http.StatusOK,
 	}
 
+	// Execute the handler into our buffer
 	next.ServeHTTP(captured, r)
-	if captured.status == http.StatusOK {
-		if w.Header().Get("Content-Type") != "text/html; charset=utf-8" {
-			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		}
 
+	// Check the Content-Type set by the handler.
+	contentType := w.Header().Get("Content-Type")
+
+	if !strings.Contains(contentType, "text/html") {
+		w.WriteHeader(captured.status)
+		_, _ = w.Write(captured.body.Bytes())
+		return
+	}
+
+	// IF it IS HTML, wrap it in the SPA shell
+	if captured.status == http.StatusOK {
 		contentComponent := templ.ComponentFunc(
 			func(ctx context.Context, w io.Writer) error {
 				_, err := w.Write(captured.body.Bytes())
@@ -91,6 +101,7 @@ func WrapContent(next http.Handler, w http.ResponseWriter, r *http.Request, p *p
 			return
 		}
 	} else {
+		// If the status was not OK (e.g., 404, 500), pass through the error page/text
 		w.WriteHeader(captured.status)
 		if _, err := w.Write(captured.body.Bytes()); err != nil {
 			http.Error(w, "Failed to write response", http.StatusInternalServerError)
