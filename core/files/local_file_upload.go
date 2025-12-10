@@ -182,3 +182,52 @@ func (l *LocalFileUploader[T]) Load(ctx *context.FieldContext[T], fileUid string
 
 	return nil
 }
+
+func (l *LocalFileUploader[T]) ListFiles(path string) (map[string]FileReadData, error) {
+	targetDir := filepath.Join(l.StoragePath, path)
+
+	entries, err := os.ReadDir(targetDir)
+	if err != nil {
+		return nil, fmt.Errorf("could not read directory %s: %w", targetDir, err)
+	}
+
+	results := make(map[string]FileReadData)
+
+	for _, entry := range entries {
+		if !entry.IsDir() {
+			continue
+		}
+
+		uuidKey := entry.Name()
+		uuidPath := filepath.Join(targetDir, uuidKey)
+
+		// Read the content of the UUID folder
+		filesInUUIDDir, err := os.ReadDir(uuidPath)
+		if err != nil {
+			logger.Assert("Failed to read uuid directory: %s", uuidPath)
+			continue
+		}
+
+		// Ensure there is at least one file as specified by filepond
+		if len(filesInUUIDDir) == 0 {
+			continue
+		}
+
+		// Get the first file
+		targetFile := filesInUUIDDir[0]
+
+		// Get file info
+		info, err := targetFile.Info()
+		if err != nil {
+			logger.Assert("Failed to stat file: %s", targetFile.Name())
+			continue
+		}
+
+		results[uuidKey] = FileReadData{
+			Name: targetFile.Name(),
+			Size: info.Size(),
+		}
+	}
+
+	return results, nil
+}
