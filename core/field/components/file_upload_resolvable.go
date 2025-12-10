@@ -1,16 +1,11 @@
 package components
 
 import (
-	"fmt"
-	"mime/multipart"
-	"net/http"
-	"path/filepath"
-	"strings"
+	"errors"
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
-	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field"
@@ -18,17 +13,17 @@ import (
 	"github.com/iridiumgo/iridium/core/files"
 	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/util"
-	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 type FileUploadResolvable[T core.Model] struct {
 	*field.BaseFormFieldResolvable[T]
 	*nested.FileUploadConfigResolvable[T]
-	FileValidationRules []rules.FileValidationCallback[T]
-	CaptureBool         util.Resolvable[*context.FieldContext[T], bool]
-	DraggableBool       util.Resolvable[*context.FieldContext[T], bool]
-	DeletableBool       util.Resolvable[*context.FieldContext[T], bool]
-	FilePondDriver      files.FilePondDriver[T]
+	FileValidationRules   []rules.FileValidationCallback[T]
+	CaptureBool           util.Resolvable[*context.FieldContext[T], bool]
+	DraggableBool         util.Resolvable[*context.FieldContext[T], bool]
+	DeletableBool         util.Resolvable[*context.FieldContext[T], bool]
+	FilePondDriver        files.FilePondDriver[T]
+	FileValidationRulesFn []rules.FileValidationCallback[T]
 }
 
 func NewFileUploadResolvable[T core.Model](name string) *FileUploadResolvable[T] {
@@ -37,7 +32,6 @@ func NewFileUploadResolvable[T core.Model](name string) *FileUploadResolvable[T]
 		FileUploadConfigResolvable: nested.NewFileUploadConfigResolvable[T](),
 		FilePondDriver:             files.NewLocalFileUploader[T]("./test_files/tmp", "./test_files/storage", false),
 	}
-	u.setUploadActions()
 	return u
 }
 
@@ -189,96 +183,14 @@ func (i *FileUploadResolvable[T]) GetFilePondDriver() files.FilePondDriver[T] {
 	return i.FilePondDriver
 }
 
-func (i *FileUploadResolvable[T]) setUploadActions() {
-	i.Actionable.Register(i.NameStr, func(route string, mux wrapper.IMux) {
-		mux.HandleFunc(route+"/filepond", func(w http.ResponseWriter, r *http.Request) {
-			if r.Method == "POST" && r.URL.Query().Get("_method") == "DELETE" {
-				r.Method = "DELETE"
-			}
-
-			err := r.ParseMultipartForm(config.Config.MultiPartFormSizeBytes)
-			if err != nil {
-				w.WriteHeader(http.StatusBadRequest)
-				w.Write([]byte("File too large or invalid form"))
-				return
-			}
-
-			// 2. Validate Files
-			if err := i.validateFiles(r.MultipartForm.File); err != nil {
-				w.WriteHeader(http.StatusBadRequest)
-				w.Write([]byte(err.Error()))
-				return
-			}
-
-			err = i.FilePondDriver.HandleServerRequest("related_files", &context.FieldContext[T]{
-				FormSubmitContext: context.FormSubmitContext[T]{
-					Context: context.NewContext(r, w),
-				},
-			}, r.MultipartForm.File)
-			if err != nil {
-				fmt.Println(err)
-				w.WriteHeader(http.StatusInternalServerError)
-				w.Write([]byte(err.Error()))
-			}
-		})
-	})
-}
-
-func (i *FileUploadResolvable[T]) validateFiles(files map[string][]*multipart.FileHeader) error {
-	for _, fileHeaders := range files {
-		for _, fh := range fileHeaders {
-			// Check path traversal
-			if strings.Contains(fh.Filename, "..") || strings.Contains(fh.Filename, "/") || strings.Contains(fh.Filename, "\\") {
-				return fmt.Errorf("invalid filename: path traversal detected")
-			}
-
-			if fh.Size == 0 {
-				return fmt.Errorf("file is empty")
-			}
-
-			// Check MIME type
-			if i.AllowedMimeTypesArr.IsStatic && len(i.AllowedMimeTypesArr.StaticValue) > 0 {
-				mimeType := fh.Header.Get("Content-Type")
-				allowed := false
-				for _, allowedType := range i.AllowedMimeTypesArr.StaticValue {
-					if mimeType == allowedType || strings.HasPrefix(mimeType, allowedType) {
-						allowed = true
-						break
-					}
-				}
-				if !allowed {
-					return fmt.Errorf("file type not allowed: %s", mimeType)
-				}
-			}
-
-			// Check extensions
-			ext := strings.ToLower(filepath.Ext(fh.Filename))
-
-			// Blocked extensions
-			if i.BlockedExtensionsArr.IsStatic && len(i.BlockedExtensionsArr.StaticValue) > 0 {
-				for _, blocked := range i.BlockedExtensionsArr.StaticValue {
-					if ext == strings.ToLower(blocked) {
-						return fmt.Errorf("file extension not allowed: %s", ext)
-					}
-				}
-			}
-
-			// Allowed extensions
-			if i.AllowedExtensionsArr.IsStatic && len(i.AllowedExtensionsArr.StaticValue) > 0 {
-				allowed := false
-				for _, allowedExt := range i.AllowedExtensionsArr.StaticValue {
-					if ext == strings.ToLower(allowedExt) {
-						allowed = true
-						break
-					}
-				}
-				if !allowed {
-					return fmt.Errorf("file extension not allowed: %s", ext)
-				}
-			}
+func (r *FileUploadResolvable[T]) Validate(ctx *context.FieldContext[T], files []*files.FileMetadata) (bool, error) {
+	for _, rule := range r.FileValidationRules {
+		rulePassed, validationMsg := rule(ctx, files)
+		if !rulePassed {
+			return false, errors.New(validationMsg)
 		}
 	}
-	return nil
+	return true, nil
 }
 
 //func (i FileUploadResolvable[T])

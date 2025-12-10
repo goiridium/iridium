@@ -3,12 +3,15 @@ package form
 import (
 	"errors"
 	"fmt"
+	"mime/multipart"
 	"net/url"
 
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/field"
+	"github.com/iridiumgo/iridium/core/field/components"
+	"github.com/iridiumgo/iridium/core/files"
 	"github.com/iridiumgo/iridium/core/form/options"
 	"github.com/iridiumgo/iridium/core/notification"
 	"github.com/iridiumgo/iridium/core/util"
@@ -98,6 +101,7 @@ func NewFormLifecycleManager[T core.Model](
 		FlatForm:          f.FlattenNodes(),
 		FormHooks:         definition.FormHooksArr,
 		Data:              data,
+		Files:             files,
 		FormCtx:           formSubmitContext,
 		ValidationOptions: validationOptions,
 	}
@@ -217,6 +221,42 @@ func (flm *FormLifecycleManager[T]) RunLiveLifecycle(changedFieldPath string) (*
 	results := flm.resolveForm()
 
 	return results, nil
+}
+
+func (flm *FormLifecycleManager[T]) RunFileUploadLifecycle(changedFieldPath string, fileHeaders map[string][]*multipart.FileHeader) error {
+	// check if field is actually a file uploader
+	node, exists := flm.FlatForm[changedFieldPath]
+	if !exists {
+		return errors.New("field not found")
+	}
+
+	var fileUploader components.FileUploadResolvable[T]
+	var ok bool
+	if fileUploader, ok = node.ResolvableField.(components.FileUploadResolvable[T]); !ok {
+		return errors.New("Targeted field is not a file uploader... " + changedFieldPath)
+	}
+
+	// Get the files from the file header map that match the field name
+	fs, ok := fileHeaders[node.FullPath]
+	if !ok {
+		return errors.New("No files found for field: " + changedFieldPath)
+	}
+
+	// Extract metadata from files
+	metaFiles, err := files.ExtractMetadata(fs)
+	if err != nil {
+		return err
+	}
+
+	// Run validation hooks
+	passed, err := fileUploader.Validate(flm.createFieldLevelContext(node), metaFiles)
+	if err != nil {
+		return err
+	}
+	if !passed {
+		return errors.New("File validation failed for field: " + changedFieldPath)
+	}
+	return nil
 }
 
 // ResolveTarget allows the form to resolve a single targeted field. This is useful for working with targeted parts of your form

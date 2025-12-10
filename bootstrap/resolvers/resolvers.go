@@ -60,11 +60,12 @@ const (
 	FormPageResolverNew    = "page::resolver:new:form"
 
 	// Form
-	FormTreeRootResolver = "form::resolver:tree:root"
-	FormResolverFill     = "form::resolver:form"
-	FormValidator        = "form::resolver:validator"
-	FormResolverLive     = "form::resolver:live"
-	FormResolverAction   = "form::resolver:action"
+	FormTreeRootResolver   = "form::resolver:tree:root"
+	FormResolverFill       = "form::resolver:form"
+	FormValidator          = "form::resolver:validator"
+	FormResolverLive       = "form::resolver:live"
+	FormResolverAction     = "form::resolver:action"
+	FormFileUploadResolver = "form::resolver:file-upload"
 
 	// FormLifeCycleManager
 	FormLifecycleResolverNormal = "form::resolver:normal"
