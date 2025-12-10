@@ -6,7 +6,6 @@ require (
 	github.com/a-h/templ v0.3.960
 	github.com/go-playground/form v3.1.4+incompatible
 	github.com/gorilla/sessions v1.4.0
-	github.com/iridiumgo/iridium-icons v1.0.3
 	github.com/spf13/cobra v1.10.1
 	gorm.io/gorm v1.31.1
 )

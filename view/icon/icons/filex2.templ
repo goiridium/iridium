@@ -1,0 +1,25 @@
+package icons
+
+import "github.com/iridiumgo/iridium/view/icon"
+
+var FileX2 = icon.NewIcon(FileX2Component)
+
+templ FileX2Component(i *icon.Icon) {
+	<svg
+		xmlns="http://www.w3.org/2000/svg"
+		width={ i.Width }
+		height={ i.Height }
+		viewBox={ i.ViewBox }
+		fill={ i.Fill }
+		stroke={ i.Stroke }
+		stroke-width={ i.StrokeWidth }
+		stroke-linecap={ i.StrokeLineCap }
+		stroke-linejoin={ i.StrokeLineJoin }
+		{ i.Attributes... }
+	>
+		<path d="M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v4"></path>
+		<path d="M14 2v4a2 2 0 0 0 2 2h4"></path>
+		<path d="m8 12.5-5 5"></path>
+		<path d="m3 12.5 5 5"></path>
+	</svg>
+}

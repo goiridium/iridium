@@ -1,0 +1,23 @@
+package icons
+
+import "github.com/iridiumgo/iridium/view/icon"
+
+var SquareChevronUp = icon.NewIcon(SquareChevronUpComponent)
+
+templ SquareChevronUpComponent(i *icon.Icon) {
+	<svg
+		xmlns="http://www.w3.org/2000/svg"
+		width={ i.Width }
+		height={ i.Height }
+		viewBox={ i.ViewBox }
+		fill={ i.Fill }
+		stroke={ i.Stroke }
+		stroke-width={ i.StrokeWidth }
+		stroke-linecap={ i.StrokeLineCap }
+		stroke-linejoin={ i.StrokeLineJoin }
+		{ i.Attributes... }
+	>
+		<rect width="18" height="18" x="3" y="3" rx="2"></rect>
+		<path d="m8 14 4-4 4 4"></path>
+	</svg>
+}

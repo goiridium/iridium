@@ -10,7 +10,7 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import "github.com/iridiumgo/iridium/core/field/components"
 import "github.com/iridiumgo/iridium/view/core/field/components/util"
-import "github.com/iridiumgo/iridium-icons/icon/icons"
+import "github.com/iridiumgo/iridium/view/icon/icons"
 
 type Input struct {
 	*components.InputConcrete

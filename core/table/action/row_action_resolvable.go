@@ -3,9 +3,9 @@ package action
 import (
 	"net/http"
 
-	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/network/routes"
 	"github.com/iridiumgo/iridium/network/wrapper"
+	"github.com/iridiumgo/iridium/view/icon"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"

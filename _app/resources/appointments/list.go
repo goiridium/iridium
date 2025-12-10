@@ -1,7 +1,6 @@
 package appointments
 
 import (
-	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/_app/models"
 	"github.com/iridiumgo/iridium/bootstrap/auth/gate"
 	"github.com/iridiumgo/iridium/core/action/actions"
@@ -11,6 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/page/panel"
 	"github.com/iridiumgo/iridium/core/widget/chart"
+	"github.com/iridiumgo/iridium/view/icon/icons"
 )
 
 func NewListPage() page.IPanelPage {

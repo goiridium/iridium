@@ -1,0 +1,26 @@
+package icons
+
+import "github.com/iridiumgo/iridium/view/icon"
+
+var BatteryFull = icon.NewIcon(BatteryFullComponent)
+
+templ BatteryFullComponent(i *icon.Icon) {
+	<svg
+		xmlns="http://www.w3.org/2000/svg"
+		width={ i.Width }
+		height={ i.Height }
+		viewBox={ i.ViewBox }
+		fill={ i.Fill }
+		stroke={ i.Stroke }
+		stroke-width={ i.StrokeWidth }
+		stroke-linecap={ i.StrokeLineCap }
+		stroke-linejoin={ i.StrokeLineJoin }
+		{ i.Attributes... }
+	>
+		<path d="M10 10v4"></path>
+		<path d="M14 10v4"></path>
+		<path d="M22 14v-4"></path>
+		<path d="M6 10v4"></path>
+		<rect x="2" y="6" width="16" height="12" rx="2"></rect>
+	</svg>
+}

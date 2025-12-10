@@ -3,7 +3,6 @@ package iridium
 import (
 	"net/http"
 
-	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/_app/models"
 	"github.com/iridiumgo/iridium/_app/resources/appointments"
 	"github.com/iridiumgo/iridium/_app/resources/job"
@@ -16,6 +15,7 @@ import (
 	"github.com/iridiumgo/iridium/core/page/examples"
 	"github.com/iridiumgo/iridium/core/panel"
 	"github.com/iridiumgo/iridium/network/middleware"
+	"github.com/iridiumgo/iridium/view/icon/icons"
 )
 
 func NewAdminPanel(mux *http.ServeMux) *panel.Panel {

@@ -1,7 +1,6 @@
 package table
 
 import (
-	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/core"
 	action2 "github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/collections"
@@ -14,6 +13,7 @@ import (
 	"github.com/iridiumgo/iridium/core/table/filter"
 	"github.com/iridiumgo/iridium/core/util"
 	routes2 "github.com/iridiumgo/iridium/network/routes"
+	"github.com/iridiumgo/iridium/view/icon"
 )
 
 // TableDefinition is a structure that contains the required options to render out a data table in Iridium.

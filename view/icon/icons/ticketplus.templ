@@ -1,0 +1,24 @@
+package icons
+
+import "github.com/iridiumgo/iridium/view/icon"
+
+var TicketPlus = icon.NewIcon(TicketPlusComponent)
+
+templ TicketPlusComponent(i *icon.Icon) {
+	<svg
+		xmlns="http://www.w3.org/2000/svg"
+		width={ i.Width }
+		height={ i.Height }
+		viewBox={ i.ViewBox }
+		fill={ i.Fill }
+		stroke={ i.Stroke }
+		stroke-width={ i.StrokeWidth }
+		stroke-linecap={ i.StrokeLineCap }
+		stroke-linejoin={ i.StrokeLineJoin }
+		{ i.Attributes... }
+	>
+		<path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path>
+		<path d="M9 12h6"></path>
+		<path d="M12 9v6"></path>
+	</svg>
+}

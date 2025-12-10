@@ -1,0 +1,24 @@
+package icons
+
+import "github.com/iridiumgo/iridium/view/icon"
+
+var Target = icon.NewIcon(TargetComponent)
+
+templ TargetComponent(i *icon.Icon) {
+	<svg
+		xmlns="http://www.w3.org/2000/svg"
+		width={ i.Width }
+		height={ i.Height }
+		viewBox={ i.ViewBox }
+		fill={ i.Fill }
+		stroke={ i.Stroke }
+		stroke-width={ i.StrokeWidth }
+		stroke-linecap={ i.StrokeLineCap }
+		stroke-linejoin={ i.StrokeLineJoin }
+		{ i.Attributes... }
+	>
+		<circle cx="12" cy="12" r="10"></circle>
+		<circle cx="12" cy="12" r="6"></circle>
+		<circle cx="12" cy="12" r="2"></circle>
+	</svg>
+}

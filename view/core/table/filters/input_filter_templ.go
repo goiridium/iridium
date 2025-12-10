@@ -8,7 +8,7 @@ package filters
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/iridiumgo/iridium-icons/icon"
+import "github.com/iridiumgo/iridium/view/icon"
 
 type IViewFilterInput interface {
 	GetPrefixIcon() *icon.Icon

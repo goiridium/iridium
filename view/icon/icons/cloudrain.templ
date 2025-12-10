@@ -1,0 +1,25 @@
+package icons
+
+import "github.com/iridiumgo/iridium/view/icon"
+
+var CloudRain = icon.NewIcon(CloudRainComponent)
+
+templ CloudRainComponent(i *icon.Icon) {
+	<svg
+		xmlns="http://www.w3.org/2000/svg"
+		width={ i.Width }
+		height={ i.Height }
+		viewBox={ i.ViewBox }
+		fill={ i.Fill }
+		stroke={ i.Stroke }
+		stroke-width={ i.StrokeWidth }
+		stroke-linecap={ i.StrokeLineCap }
+		stroke-linejoin={ i.StrokeLineJoin }
+		{ i.Attributes... }
+	>
+		<path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"></path>
+		<path d="M16 14v6"></path>
+		<path d="M8 14v6"></path>
+		<path d="M12 16v6"></path>
+	</svg>
+}

@@ -1,13 +1,13 @@
 package menu
 
 import (
-	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/attributes/shortcuts"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/util"
 	"github.com/iridiumgo/iridium/network/wrapper"
+	"github.com/iridiumgo/iridium/view/icon"
 )
 
 type MenuActionResolvable[Context context.CustomContext] struct {
