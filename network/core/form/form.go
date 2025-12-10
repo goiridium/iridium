@@ -9,12 +9,31 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/form/options"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/network/helpers"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
+
+func RegisterRoutes[T core.Model](fp *form.FormResolvable[T], mux wrapper.IMux) {
+	if fp.FormDefinition.DisabledBool == false {
+		mux.Handle(fp.FormRoute, RunRoute(fp))
+		mux.Handle(fp.LiveRoute, RunLiveCallback(fp))
+		mux.Handle(fp.ActionRoute, RunActionCallback(fp))
+		mux.Handle(fp.FileUploadRoute, RunFileUploadCallback(fp))
+	}
+}
+
+func RegisterRoutesWithView[T core.Model](fp *form.FormResolvable[T], mux wrapper.IMux, viewName string) {
+	if fp.FormDefinition.DisabledBool == false {
+		mux.Handle(fp.FormRoute, RunRoute(fp, viewName))
+		mux.Handle(fp.LiveRoute, RunLiveCallback(fp, viewName))
+		mux.Handle(fp.ActionRoute, RunActionCallback(fp, viewName))
+		mux.Handle(fp.FileUploadRoute, RunFileUploadCallback(fp))
+	}
+}
 
 func RunRoute[T core.Model](cf *form.FormResolvable[T], view ...string) http.HandlerFunc {
 	var viewName = views.FormViewBase
@@ -86,43 +105,82 @@ func RunActionCallback[T core.Model](cf *form.FormResolvable[T], view ...string)
 
 func RunFileUploadCallback[T core.Model](v *form.FormResolvable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		// get context
+		// Properly mark the method - delete requested required to be marked POST to retain form content across network.
+		if r.Method == "POST" && r.URL.Query().Get("_method") == "DELETE" {
+			r.Method = "DELETE"
+		}
+
+		// create context
 		model, targetId, _ := driver.GetModelFromRequest(r, v.FormDefinition.ModelDriver)
 		ctx := context.NewFormSubmitContextWithTargetId[T](r, w, model, v.OperationConst, targetId)
 
+		// Get the targeted filed
+		uploadFieldName := ctx.Request.Header.Get("Upload-File-Name")
+
+		var ut field.IFormFieldResolvable[T]
+		var ok bool
+		if ut, ok = v.FormDefinition.FieldsMap[uploadFieldName]; !ok {
+			http.Error(w, "File field not found", http.StatusBadRequest)
+			return
+		}
+
+		// convert to a file uploader type
+		var fileUploader field.IFieldFileUpload[T]
+		if fileUploader, ok = ut.(field.IFieldFileUpload[T]); !ok {
+			http.Error(w, "Targeted field is not a file uploader... "+uploadFieldName, http.StatusBadRequest)
+			return
+		}
+
+		// Create lifecycle manager
 		data, err := helpers.GetFormData(ctx.Request)
 		data.Values.Set(core.GetIDFieldName[T](), ctx.TargetId)
-		changedFieldName := ctx.Request.Header.Get("Upload-File-Name")
+		changedFieldName := fileUploader.GetFormPathNameStr()
 
 		lifecycleManager := form.NewFormLifecycleManager(
 			v.FormDefinition, data.Values, ctx, options.NewCustomFieldValidation(data.GetFieldsToValidate(changedFieldName)...),
 		)
 
-		uuid, err := lifecycleManager.RunFileUploadLifecycle(changedFieldName, data.Files)
-		if err != nil {
-			logger.Error(err.Error())
-			w.WriteHeader(http.StatusInternalServerError)
+		switch r.Method {
+		case http.MethodPost:
+			uuid, err := lifecycleManager.RunFileUploadLifecycle(fileUploader, data.Files)
+			if err != nil {
+				logger.Error(err.Error())
+				w.WriteHeader(http.StatusInternalServerError)
+			}
+			w.WriteHeader(http.StatusOK)
+			w.Write([]byte(uuid))
+			w.Header().Set("Content-Type", "text/plain")
+			return
+
+		case http.MethodGet:
+			fileUid := r.URL.Query().Get("id")
+			if fileUid == "" {
+				http.Error(w, "File ID missing", http.StatusBadRequest)
+				return
+			}
+
+			// 2. Call the load method
+			err = lifecycleManager.RunFileLoadLifecycle(fileUploader, fileUid)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			} else {
+				w.WriteHeader(http.StatusOK)
+			}
+
+		case http.MethodDelete:
+			fileUid := r.URL.Query().Get("id")
+			if fileUid == "" {
+				http.Error(w, "File ID missing", http.StatusBadRequest)
+				return
+			}
+			err := fileUploader.GetFilePondDriver().Revert(fileUid)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			} else {
+				w.WriteHeader(http.StatusOK)
+			}
 		}
-		w.WriteHeader(http.StatusOK)
-		w.Write([]byte(uuid))
-		w.Header().Set("Content-Type", "text/plain")
-	}
-}
-
-func RegisterRoutes[T core.Model](fp *form.FormResolvable[T], mux wrapper.IMux) {
-	if fp.FormDefinition.DisabledBool == false {
-		mux.Handle(fp.FormRoute, RunRoute(fp))
-		mux.Handle(fp.LiveRoute, RunLiveCallback(fp))
-		mux.Handle(fp.ActionRoute, RunActionCallback(fp))
-		mux.Handle(fp.FileUploadRoute, RunFileUploadCallback(fp))
-	}
-}
-
-func RegisterRoutesWithView[T core.Model](fp *form.FormResolvable[T], mux wrapper.IMux, viewName string) {
-	if fp.FormDefinition.DisabledBool == false {
-		mux.Handle(fp.FormRoute, RunRoute(fp, viewName))
-		mux.Handle(fp.LiveRoute, RunLiveCallback(fp, viewName))
-		mux.Handle(fp.ActionRoute, RunActionCallback(fp, viewName))
-		mux.Handle(fp.FileUploadRoute, RunFileUploadCallback(fp))
 	}
 }
