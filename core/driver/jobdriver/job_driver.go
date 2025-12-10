@@ -64,8 +64,6 @@ func NewJobArrayDriver() *JobArrayDriver {
 	count := 100
 	jobs := make([]Job, 0, count)
 
-	fmt.Println("Generating 10M records... please wait.")
-
 	for i := range count {
 		x := uint(i)
 		name := fmt.Sprintf("Job %d", i)

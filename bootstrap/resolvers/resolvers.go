@@ -16,6 +16,7 @@ const (
 	SelectSearchResolver        = "field::resolver:select:search"
 	SelectNativeResolver        = "field::resolver:select:native"
 	FileUploadResolver          = "field::resolver:file-upload"
+	FileUploadConfigResolver    = "field::resolver:file-upload:config"
 	CustomResolver              = "field::resolver:custom"
 
 	// Actions

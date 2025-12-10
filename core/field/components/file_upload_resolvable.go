@@ -2,7 +2,10 @@ package components
 
 import (
 	"fmt"
+	"mime/multipart"
 	"net/http"
+	"path/filepath"
+	"strings"
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -10,6 +13,7 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field"
+	"github.com/iridiumgo/iridium/core/field/components/nested"
 	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/util"
 	files2 "github.com/iridiumgo/iridium/network/core/files"
@@ -18,18 +22,11 @@ import (
 
 type FileUploadResolvable[T core.Model] struct {
 	*field.BaseFormFieldResolvable[T]
-	MultipleBool         util.Resolvable[*context.FieldContext[T], bool]
-	AllowedMimeTypesArr  util.Resolvable[*context.FieldContext[T], []string]
-	BlockedExtensionsArr util.Resolvable[*context.FieldContext[T], []string]
-	AllowedExtensionsArr util.Resolvable[*context.FieldContext[T], []string]
-	CaptureBool          util.Resolvable[*context.FieldContext[T], bool]
-	MaxFileSizeBytesInt  util.Resolvable[*context.FieldContext[T], int64]
-	MaxFilesCountInt     util.Resolvable[*context.FieldContext[T], int]
-	MinFilesCountInt     util.Resolvable[*context.FieldContext[T], int]
-	MaxFilenameLengthInt util.Resolvable[*context.FieldContext[T], int]
-	DraggableBool        util.Resolvable[*context.FieldContext[T], bool]
-	DeletableBool        util.Resolvable[*context.FieldContext[T], bool]
-	FilePondDriver       files2.FilePondDriver[T]
+	*nested.FileUploadConfigResolvable[T]
+	CaptureBool    util.Resolvable[*context.FieldContext[T], bool]
+	DraggableBool  util.Resolvable[*context.FieldContext[T], bool]
+	DeletableBool  util.Resolvable[*context.FieldContext[T], bool]
+	FilePondDriver files2.FilePondDriver[T]
 }
 
 func NewFileUploadResolvable[T core.Model](name string) *FileUploadResolvable[T] {
@@ -88,8 +85,32 @@ func (i *FileUploadResolvable[T]) CaptureFn(capture func(ctx *context.FieldConte
 	return i
 }
 
+func (i *FileUploadResolvable[T]) Deletable() *FileUploadResolvable[T] {
+	util.SetFieldValue(&i.DeletableBool, true)
+	return i
+}
+
+func (i *FileUploadResolvable[T]) DeletableFn(fn func(ctx *context.FieldContext[T]) bool) *FileUploadResolvable[T] {
+	util.SetFieldValue(&i.DeletableBool, fn)
+	return i
+}
+
+//// Async determines if the file upload should be done asynchronously. Meaning it will upload immediately after being selected instead of with the form submission.
+//func (i *FileUploadResolvable[T]) Async() *FileUploadResolvable[T] {
+//	util.SetFieldValue(&i.AsyncBool, true)
+//	return i
+//}
+//
+//// AsyncFn is a callback to determine the state of Async
+//func (i *FileUploadResolvable[T]) AsyncFn(async func(ctx *context.FieldContext[T]) bool) *FileUploadResolvable[T] {
+//	util.SetFieldValue(&i.AsyncBool, async)
+//	return i
+//}
+
+// File Upload config setters
+
 // MaxSizeBytes determines the maximum size of the file in bytes. Rule applies to all files if Multiple is enabled.
-func (i *FileUploadResolvable[T]) MaxSizeBytes(size int64) *FileUploadResolvable[T] {
+func (i *FileUploadResolvable[T]) MaxSizeBytes(size uint64) *FileUploadResolvable[T] {
 	util.SetFieldValue(&i.MaxFileSizeBytesInt, size)
 	return i
 }
@@ -101,44 +122,34 @@ func (i *FileUploadResolvable[T]) MaxSizeBytesFn(size func(ctx *context.FieldCon
 }
 
 // MaxFiles determines the maximum number of files that can be uploaded.
-func (i *FileUploadResolvable[T]) MaxFiles(files int) *FileUploadResolvable[T] {
-	util.SetFieldValue(&i.MaxFilesCountInt, files)
+func (i *FileUploadResolvable[T]) MaxFiles(files uint) *FileUploadResolvable[T] {
+	util.SetFieldValue(&i.MaxFileCountInt, files)
 	return i
 }
 
 // MaxFilesFn is a callback to determine the state of MaxFiles
-func (i *FileUploadResolvable[T]) MaxFilesFn(files func(ctx *context.FieldContext[T]) int) *FileUploadResolvable[T] {
-	util.SetFieldValue(&i.MaxFilesCountInt, files)
+func (i *FileUploadResolvable[T]) MaxFilesFn(files func(ctx *context.FieldContext[T]) uint) *FileUploadResolvable[T] {
+	util.SetFieldValue(&i.MaxFileCountInt, files)
 	return i
 }
 
-func (i *FileUploadResolvable[T]) MinFiles(files int) *FileUploadResolvable[T] {
-	util.SetFieldValue(&i.MinFilesCountInt, files)
+func (i *FileUploadResolvable[T]) MinFiles(files uint) *FileUploadResolvable[T] {
+	util.SetFieldValue(&i.MinFileCountInt, files)
 	return i
 }
 
-func (i *FileUploadResolvable[T]) MinFilesFn(files func(ctx *context.FieldContext[T]) int) *FileUploadResolvable[T] {
-	util.SetFieldValue(&i.MinFilesCountInt, files)
+func (i *FileUploadResolvable[T]) MinFilesFn(files func(ctx *context.FieldContext[T]) uint) *FileUploadResolvable[T] {
+	util.SetFieldValue(&i.MinFileCountInt, files)
 	return i
 }
 
-func (i *FileUploadResolvable[T]) MaxFilenameLength(length int) *FileUploadResolvable[T] {
+func (i *FileUploadResolvable[T]) MaxFilenameLength(length uint) *FileUploadResolvable[T] {
 	util.SetFieldValue(&i.MaxFilenameLengthInt, length)
 	return i
 }
 
-func (i *FileUploadResolvable[T]) MaxFilenameLengthFn(length func(ctx *context.FieldContext[T]) int) *FileUploadResolvable[T] {
+func (i *FileUploadResolvable[T]) MaxFilenameLengthFn(length func(ctx *context.FieldContext[T]) uint) *FileUploadResolvable[T] {
 	util.SetFieldValue(&i.MaxFilenameLengthInt, length)
-	return i
-}
-
-func (i *FileUploadResolvable[T]) Deletable() *FileUploadResolvable[T] {
-	util.SetFieldValue(&i.DeletableBool, true)
-	return i
-}
-
-func (i *FileUploadResolvable[T]) DeletableFn(fn func(ctx *context.FieldContext[T]) bool) *FileUploadResolvable[T] {
-	util.SetFieldValue(&i.DeletableBool, fn)
 	return i
 }
 
@@ -161,17 +172,15 @@ func (i *FileUploadResolvable[T]) AllowedExtensionsFn(extensions func(ctx *conte
 	return i
 }
 
-//// Async determines if the file upload should be done asynchronously. Meaning it will upload immediately after being selected instead of with the form submission.
-//func (i *FileUploadResolvable[T]) Async() *FileUploadResolvable[T] {
-//	util.SetFieldValue(&i.AsyncBool, true)
-//	return i
-//}
-//
-//// AsyncFn is a callback to determine the state of Async
-//func (i *FileUploadResolvable[T]) AsyncFn(async func(ctx *context.FieldContext[T]) bool) *FileUploadResolvable[T] {
-//	util.SetFieldValue(&i.AsyncBool, async)
-//	return i
-//}
+func (i *FileUploadResolvable[T]) AllowedMimeTypes(mimeTypes []string) *FileUploadResolvable[T] {
+	util.SetFieldValue(&i.AllowedMimeTypesArr, mimeTypes)
+	return i
+}
+
+func (i *FileUploadResolvable[T]) AllowedMimeTypesFn(mimeTypes func(ctx *context.FieldContext[T]) []string) *FileUploadResolvable[T] {
+	util.SetFieldValue(&i.AllowedMimeTypesArr, mimeTypes)
+	return i
+}
 
 func (i *FileUploadResolvable[T]) GetFilePondDriver() files2.FilePondDriver[T] {
 	return i.FilePondDriver
@@ -183,11 +192,27 @@ func (i *FileUploadResolvable[T]) setUploadActions() {
 			if r.Method == "POST" && r.URL.Query().Get("_method") == "DELETE" {
 				r.Method = "DELETE"
 			}
+
+			// 1. Enforce Max Size (DoS Protection) if set
+			// This is a rough check on the whole body, individual file checks happen later
+			if i.MaxFileSizeBytesInt.IsStatic && i.MaxFileSizeBytesInt.StaticValue > 0 {
+				r.Body = http.MaxBytesReader(w, r.Body, i.MaxFileSizeBytesInt.StaticValue*10) // Allow some overhead
+			}
+
 			err := r.ParseMultipartForm(32 << 20)
 			if err != nil {
 				w.WriteHeader(http.StatusBadRequest)
+				w.Write([]byte("File too large or invalid form"))
 				return
 			}
+
+			// 2. Validate Files
+			if err := i.validateFiles(r.MultipartForm.File); err != nil {
+				w.WriteHeader(http.StatusBadRequest)
+				w.Write([]byte(err.Error()))
+				return
+			}
+
 			err = i.FilePondDriver.HandleServerRequest("related_files", &context.FieldContext[T]{
 				FormSubmitContext: context.FormSubmitContext[T]{
 					Context: context.NewContext(r, w),
@@ -195,9 +220,75 @@ func (i *FileUploadResolvable[T]) setUploadActions() {
 			}, r.MultipartForm.File)
 			if err != nil {
 				fmt.Println(err)
+				w.WriteHeader(http.StatusInternalServerError)
+				w.Write([]byte(err.Error()))
 			}
 		})
 	})
+}
+
+func (i *FileUploadResolvable[T]) validateFiles(files map[string][]*multipart.FileHeader) error {
+	for _, fileHeaders := range files {
+		for _, fh := range fileHeaders {
+			// Check path traversal
+			if strings.Contains(fh.Filename, "..") || strings.Contains(fh.Filename, "/") || strings.Contains(fh.Filename, "\\") {
+				return fmt.Errorf("invalid filename: path traversal detected")
+			}
+
+			// Check file size
+			if i.MaxFileSizeBytesInt.IsStatic && i.MaxFileSizeBytesInt.StaticValue > 0 {
+				if fh.Size > i.MaxFileSizeBytesInt.StaticValue {
+					return fmt.Errorf("file too large: %d bytes (max: %d)", fh.Size, i.MaxFileSizeBytesInt.StaticValue)
+				}
+			}
+
+			if fh.Size == 0 {
+				return fmt.Errorf("file is empty")
+			}
+
+			// Check MIME type
+			if i.AllowedMimeTypesArr.IsStatic && len(i.AllowedMimeTypesArr.StaticValue) > 0 {
+				mimeType := fh.Header.Get("Content-Type")
+				allowed := false
+				for _, allowedType := range i.AllowedMimeTypesArr.StaticValue {
+					if mimeType == allowedType || strings.HasPrefix(mimeType, allowedType) {
+						allowed = true
+						break
+					}
+				}
+				if !allowed {
+					return fmt.Errorf("file type not allowed: %s", mimeType)
+				}
+			}
+
+			// Check extensions
+			ext := strings.ToLower(filepath.Ext(fh.Filename))
+
+			// Blocked extensions
+			if i.BlockedExtensionsArr.IsStatic && len(i.BlockedExtensionsArr.StaticValue) > 0 {
+				for _, blocked := range i.BlockedExtensionsArr.StaticValue {
+					if ext == strings.ToLower(blocked) {
+						return fmt.Errorf("file extension not allowed: %s", ext)
+					}
+				}
+			}
+
+			// Allowed extensions
+			if i.AllowedExtensionsArr.IsStatic && len(i.AllowedExtensionsArr.StaticValue) > 0 {
+				allowed := false
+				for _, allowedExt := range i.AllowedExtensionsArr.StaticValue {
+					if ext == strings.ToLower(allowedExt) {
+						allowed = true
+						break
+					}
+				}
+				if !allowed {
+					return fmt.Errorf("file extension not allowed: %s", ext)
+				}
+			}
+		}
+	}
+	return nil
 }
 
 //func (i FileUploadResolvable[T])
