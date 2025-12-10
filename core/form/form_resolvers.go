@@ -89,7 +89,7 @@ func RegisterFormResolver[T core.Model]() {
 		resolvers.FormResolverLive,
 		func(ctx *iridiumContext.FormSubmitContext[T], v *FormResolvable[T]) (*FormConcrete, error) {
 			data, err := helpers.GetFormData(ctx.Request)
-			data.Values.Set("ID", ctx.TargetId) // TODO - fix this! We're not mapping the ID correclt yhwich breaks our updates!
+			data.Values.Set(core.GetIDFieldName[T](), ctx.TargetId)
 			if err != nil {
 				return &FormConcrete{}, err
 			}
@@ -138,7 +138,7 @@ func RegisterFormResolver[T core.Model]() {
 		resolvers.FormResolverAction,
 		func(ctx *iridiumContext.FormSubmitContext[T], v *FormResolvable[T]) (*FormConcrete, error) {
 			data, err := helpers.GetFormData(ctx.Request)
-			data.Values.Set("ID", ctx.TargetId)
+			data.Values.Set(core.GetIDFieldName[T](), ctx.TargetId)
 			if err != nil {
 				http.Error(ctx.Writer, "Could not get form data", 500)
 				return nil, err

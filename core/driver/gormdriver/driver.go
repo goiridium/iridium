@@ -157,13 +157,13 @@ func (d *GormDriver[T]) Create(v *T) (*T, error) {
 
 func (d *GormDriver[T]) Update(v *T) (*T, error) {
 	// 1. Perform the update
-	result := d.db.Model(v).Where("id = ?", (*v).GetId()).Updates(v)
+	result := d.db.Model(v).Where("id = ?", core.GetID(v)).Updates(v)
 	if result.Error != nil {
 		return nil, result.Error
 	}
 
 	// reload V
-	if err := d.db.First(v, (*v).GetId()).Error; err != nil {
+	if err := d.db.First(v, core.GetID(v)).Error; err != nil {
 		return nil, err
 	}
 
@@ -180,7 +180,7 @@ func (d *GormDriver[T]) Upsert(v *T) (*T, error) {
 	}
 
 	// Reload V
-	if err := d.db.First(v, (*v).GetId()).Error; err != nil {
+	if err := d.db.First(v, core.GetID(v)).Error; err != nil {
 		return nil, err
 	}
 
