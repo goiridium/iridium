@@ -20,8 +20,7 @@ func RegisterFormResolver[T core.Model]() {
 	bootstrap.RegisterContextFactory[*FormResolvable[T], *iridiumContext.FormSubmitContext[T]](
 		resolvers.FormResolverFill,
 		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*iridiumContext.FormSubmitContext[T], error) {
-			model, targetId, _ := driver.GetModelFromRequest(r, v.FormDefinition.ModelDriver)
-			return iridiumContext.NewFormSubmitContextWithTargetId[T](r, w, model, v.OperationConst, targetId), nil
+
 		},
 	)
 	bootstrap.RegisterContextFactory[*FormResolvable[T], *iridiumContext.FormSubmitContext[T]](
@@ -191,31 +190,4 @@ func RegisterFormResolver[T core.Model]() {
 			return &FormConcrete{}, nil
 		},
 	)
-
-	// File uploader endpoint
-	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *iridiumContext.FormSubmitContext[T]](
-		resolvers.FormFileUploadResolver, func(ctx *iridiumContext.FormSubmitContext[T], v *FormResolvable[T]) (*FormConcrete, error) {
-			data, err := helpers.GetFormData(ctx.Request)
-			data.Values.Set(core.GetIDFieldName[T](), ctx.TargetId)
-			if err != nil {
-				return &FormConcrete{}, err
-			}
-			changedFieldName := ctx.Request.Header.Get("HX-Trigger-Name")
-			if changedFieldName == "" {
-				return &FormConcrete{}, fmt.Errorf("missing HX-Trigger header")
-			}
-
-			lifecycleManager := NewFormLifecycleManager(
-				v.FormDefinition, data.Values, ctx, options.NewCustomFieldValidation(data.GetFieldsToValidate(changedFieldName)...),
-			)
-
-			err = lifecycleManager.RunFileUploadLifecycle(changedFieldName, data.Files)
-
-			if err != nil {
-				return nil, err
-			}
-
-		},
-	)
-
 }

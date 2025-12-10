@@ -8,10 +8,11 @@ const (
 	DefaultTableHeaderActionsPrefix string = "/table/header-actions/"
 	DefaultTableBulkActionPrefix    string = "/table/bulk-actions/"
 
-	FormActionRoute string = "/form/action"
-	FormLiveRoute   string = "/form/live"
-	FormRoute       string = "/form"
-	FormActions     string = "/actions/"
+	FormFileUploadRoute string = "/form/upload"
+	FormActionRoute     string = "/form/action"
+	FormLiveRoute       string = "/form/live"
+	FormRoute           string = "/form"
+	FormActions         string = "/actions/"
 
 	DefaultIDRouteParam string = "{id}"
 
