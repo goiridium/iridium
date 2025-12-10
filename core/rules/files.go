@@ -1,150 +1,100 @@
 package rules
 
 import (
+	"mime/multipart"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
 )
 
-// TODO - update when file support in application
+type FileValidationCallback[T core.Model] = func(ctx *context.FieldContext[T], files map[string][]*multipart.FileHeader) (bool, string)
 
-// Go
-type FileMeta struct {
-	Size   int64
-	Name   string
-	Mime   string
-	Width  int
-	Height int
+func MaxFileSize[T core.Model](max uint64) FileValidationCallback[T] {
+	return func(ctx *context.FieldContext[T], files map[string][]*multipart.FileHeader) (bool, string) {
+		for _, fileHeaders := range files {
+			for _, fh := range fileHeaders {
+				if uint64(fh.Size) > max {
+					return false, "File size must not exceed " + strconv.FormatUint(max, 10) + " bytes"
+				}
+			}
+		}
+		return true, ""
+	}
 }
-type GetFiles[M core.Model] func(ctx *context.FieldContext[M], field string) ([]FileMeta, bool)
 
-func FileBetween[M core.Model](min, max int64, field string, files GetFiles[M]) ValidationCallback[M] {
-	return func(ctx *context.FieldContext[M], _ []string) (bool, string) {
-		fs, ok := files(ctx, field)
-		if !ok {
-			return true, ""
-		}
-		var total int64
-		for _, f := range fs {
-			total += f.Size
-		}
-		if total < min || total > max {
-			return false, "File size must be between limits"
-		}
-		return true, ""
-	}
-}
-func Dimensions[M core.Model](field string, files GetFiles[M], maxW, maxH int) ValidationCallback[M] {
-	return func(ctx *context.FieldContext[M], _ []string) (bool, string) {
-		fs, ok := files(ctx, field)
-		if !ok {
-			return true, ""
-		}
-		for _, f := range fs {
-			if f.Width > maxW || f.Height > maxH {
-				return false, "Image dimensions too large"
+func MinFileSize[T core.Model](min uint64) FileValidationCallback[T] {
+	return func(ctx *context.FieldContext[T], files map[string][]*multipart.FileHeader) (bool, string) {
+		for _, fileHeaders := range files {
+			for _, fh := range fileHeaders {
+				if uint64(fh.Size) < min {
+					return false, "File size must not exceed " + strconv.FormatUint(min, 10) + " bytes"
+				}
 			}
 		}
 		return true, ""
 	}
 }
-func Extensions[M core.Model](field string, files GetFiles[M], exts ...string) ValidationCallback[M] {
-	allow := collections.SetOf(exts...)
-	return func(ctx *context.FieldContext[M], _ []string) (bool, string) {
-		fs, ok := files(ctx, field)
-		if !ok {
-			return true, ""
-		}
-		for _, f := range fs {
-			_, ok := allow[strings.ToLower(f.Mime)]
 
-			if !ok {
-				return false, "Invalid extension"
+func BlockedExtensions[T core.Model](extensions ...string) FileValidationCallback[T] {
+	return func(ctx *context.FieldContext[T], files map[string][]*multipart.FileHeader) (bool, string) {
+		for _, fileHeaders := range files {
+			for _, fh := range fileHeaders {
+				ext := strings.ToLower(filepath.Ext(fh.Filename))
+
+				for _, blocked := range extensions {
+					if ext == strings.ToLower(blocked) {
+						return false, "File extension must be one of: " + strings.Join(extensions, ", ") + ""
+					}
+				}
 			}
 		}
 		return true, ""
 	}
 }
-func FileRule[M core.Model](field string, files GetFiles[M]) ValidationCallback[M] {
-	return func(ctx *context.FieldContext[M], _ []string) (bool, string) {
-		_, ok := files(ctx, field)
-		if !ok {
-			return false, "File is required"
-		}
-		return true, ""
-	}
-}
-func ImageRule[M core.Model](field string, files GetFiles[M]) ValidationCallback[M] { // mime starts with image/
-	return func(ctx *context.FieldContext[M], _ []string) (bool, string) {
-		fs, ok := files(ctx, field)
-		if !ok {
-			return true, ""
-		}
-		for _, f := range fs {
-			if !strings.HasPrefix(f.Mime, "image/") {
-				return false, "Must be an image"
+
+func AllowedExtensions[T core.Model](extensions ...string) FileValidationCallback[T] {
+	return func(ctx *context.FieldContext[T], files map[string][]*multipart.FileHeader) (bool, string) {
+		for _, fileHeaders := range files {
+			for _, fh := range fileHeaders {
+				ext := strings.ToLower(filepath.Ext(fh.Filename))
+				allowed := false
+				for _, allowedExt := range extensions {
+					if ext == strings.ToLower(allowedExt) {
+						allowed = true
+						break
+					}
+				}
+				if !allowed {
+					return false, "File extension must be one of: " + strings.Join(extensions, ", ") + ""
+				}
 			}
 		}
 		return true, ""
 	}
 }
-func FileMax[M core.Model](max int64, field string, files GetFiles[M]) ValidationCallback[M] {
-	return func(ctx *context.FieldContext[M], _ []string) (bool, string) {
-		fs, ok := files(ctx, field)
-		if !ok {
-			return true, ""
-		}
-		for _, f := range fs {
-			if f.Size > max {
-				return false, "File too large"
+
+func FileMimeTypes[T core.Model](mimeTypes ...string) FileValidationCallback[T] {
+	return func(ctx *context.FieldContext[T], files map[string][]*multipart.FileHeader) (bool, string) {
+		for _, fileHeaders := range files {
+			for _, fh := range fileHeaders {
+				for _, blocked := range mimeTypes {
+					if fh.Header.Get("Content-Type") == blocked {
+						return false, "File mime type must be one of: " + strings.Join(mimeTypes, ", ") + ""
+					}
+				}
 			}
 		}
 		return true, ""
 	}
 }
-func MimeTypes[M core.Model](field string, files GetFiles[M], mimes ...string) ValidationCallback[M] {
-	allow := collections.SetOf(mimes...)
-	return func(ctx *context.FieldContext[M], _ []string) (bool, string) {
-		fs, ok := files(ctx, field)
-		if !ok {
-			return true, ""
-		}
-		for _, f := range fs {
-			_, ok := allow[strings.ToLower(f.Mime)]
-			if !ok {
-				return false, "Invalid mime type"
-			}
-		}
-		return true, ""
-	}
-}
-func MimeTypeByExtension[M core.Model](field string, files GetFiles[M], mapExtToMime map[string]string) ValidationCallback[M] {
-	return func(ctx *context.FieldContext[M], _ []string) (bool, string) {
-		fs, ok := files(ctx, field)
-		if !ok {
-			return true, ""
-		}
-		for _, f := range fs {
-			if mapExtToMime[strings.ToLower(filepath.Ext(f.Name))] != strings.ToLower(f.Mime) {
-				return false, "Mime does not match extension"
-			}
-		}
-		return true, ""
-	}
-}
-func FileSize[M core.Model](exact int64, field string, files GetFiles[M]) ValidationCallback[M] {
-	return func(ctx *context.FieldContext[M], _ []string) (bool, string) {
-		fs, ok := files(ctx, field)
-		if !ok {
-			return true, ""
-		}
-		for _, f := range fs {
-			if f.Size != exact {
-				return false, "Invalid file size"
-			}
+
+func FileCount[T core.Model](count int) FileValidationCallback[T] {
+	return func(ctx *context.FieldContext[T], files map[string][]*multipart.FileHeader) (bool, string) {
+		if len(files) != count {
+			return false, "Must have exactly " + strconv.Itoa(count) + " files"
 		}
 		return true, ""
 	}

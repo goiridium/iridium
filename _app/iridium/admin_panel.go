@@ -73,6 +73,7 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 		NavStyle(panel.NavTop).
 		RootMiddleware(
 			middleware.SetPanel,
+			middleware.MaxRequestBodySize,
 		).
 		PanelMiddleware(
 			middleware.Spa,

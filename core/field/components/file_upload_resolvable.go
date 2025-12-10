@@ -23,16 +23,18 @@ import (
 type FileUploadResolvable[T core.Model] struct {
 	*field.BaseFormFieldResolvable[T]
 	*nested.FileUploadConfigResolvable[T]
-	CaptureBool    util.Resolvable[*context.FieldContext[T], bool]
-	DraggableBool  util.Resolvable[*context.FieldContext[T], bool]
-	DeletableBool  util.Resolvable[*context.FieldContext[T], bool]
-	FilePondDriver files2.FilePondDriver[T]
+	FileValidationRules []rules.FileValidationCallback[T]
+	CaptureBool         util.Resolvable[*context.FieldContext[T], bool]
+	DraggableBool       util.Resolvable[*context.FieldContext[T], bool]
+	DeletableBool       util.Resolvable[*context.FieldContext[T], bool]
+	FilePondDriver      files2.FilePondDriver[T]
 }
 
 func NewFileUploadResolvable[T core.Model](name string) *FileUploadResolvable[T] {
 	u := &FileUploadResolvable[T]{
-		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
-		FilePondDriver:          files2.NewLocalFileUploader[T]("./test_files/tmp", "./test_files/storage", false),
+		BaseFormFieldResolvable:    field.NewBaseFormFieldResolvable[T](name),
+		FileUploadConfigResolvable: nested.NewFileUploadConfigResolvable[T](),
+		FilePondDriver:             files2.NewLocalFileUploader[T]("./test_files/tmp", "./test_files/storage", false),
 	}
 	u.setUploadActions()
 	return u
@@ -193,12 +195,6 @@ func (i *FileUploadResolvable[T]) setUploadActions() {
 				r.Method = "DELETE"
 			}
 
-			// 1. Enforce Max Size (DoS Protection) if set
-			// This is a rough check on the whole body, individual file checks happen later
-			if i.MaxFileSizeBytesInt.IsStatic && i.MaxFileSizeBytesInt.StaticValue > 0 {
-				r.Body = http.MaxBytesReader(w, r.Body, i.MaxFileSizeBytesInt.StaticValue*10) // Allow some overhead
-			}
-
 			err := r.ParseMultipartForm(32 << 20)
 			if err != nil {
 				w.WriteHeader(http.StatusBadRequest)
@@ -233,13 +229,6 @@ func (i *FileUploadResolvable[T]) validateFiles(files map[string][]*multipart.Fi
 			// Check path traversal
 			if strings.Contains(fh.Filename, "..") || strings.Contains(fh.Filename, "/") || strings.Contains(fh.Filename, "\\") {
 				return fmt.Errorf("invalid filename: path traversal detected")
-			}
-
-			// Check file size
-			if i.MaxFileSizeBytesInt.IsStatic && i.MaxFileSizeBytesInt.StaticValue > 0 {
-				if fh.Size > i.MaxFileSizeBytesInt.StaticValue {
-					return fmt.Errorf("file too large: %d bytes (max: %d)", fh.Size, i.MaxFileSizeBytesInt.StaticValue)
-				}
 			}
 
 			if fh.Size == 0 {

@@ -16,10 +16,10 @@ func RegisterFileUploadResolvers[T core.Model]() {
 		func(ctx *context.FieldContext[T], v *FileUploadResolvable[T]) (*FileUploadConcrete, error) {
 			logger.Debug("max bytes", v.MaxFileSizeBytesInt.Get(ctx))
 			return &FileUploadConcrete{
-				BaseFormFieldConcrete: v.BaseFormFieldResolvable.Resolve(ctx),
-
-				DraggableBool: v.DraggableBool.Get(ctx),
-				CaptureBool:   v.CaptureBool.Get(ctx),
+				BaseFormFieldConcrete:    v.BaseFormFieldResolvable.Resolve(ctx),
+				FileUploadConfigConcrete: v.FileUploadConfigResolvable.Resolve(ctx),
+				DraggableBool:            v.DraggableBool.Get(ctx),
+				CaptureBool:              v.CaptureBool.Get(ctx),
 			}, nil
 		},
 	)
