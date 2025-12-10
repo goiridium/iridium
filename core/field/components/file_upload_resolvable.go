@@ -10,13 +10,14 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components/nested"
+	"github.com/iridiumgo/iridium/core/files"
 	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/util"
-	files2 "github.com/iridiumgo/iridium/network/core/files"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
@@ -27,14 +28,14 @@ type FileUploadResolvable[T core.Model] struct {
 	CaptureBool         util.Resolvable[*context.FieldContext[T], bool]
 	DraggableBool       util.Resolvable[*context.FieldContext[T], bool]
 	DeletableBool       util.Resolvable[*context.FieldContext[T], bool]
-	FilePondDriver      files2.FilePondDriver[T]
+	FilePondDriver      files.FilePondDriver[T]
 }
 
 func NewFileUploadResolvable[T core.Model](name string) *FileUploadResolvable[T] {
 	u := &FileUploadResolvable[T]{
 		BaseFormFieldResolvable:    field.NewBaseFormFieldResolvable[T](name),
 		FileUploadConfigResolvable: nested.NewFileUploadConfigResolvable[T](),
-		FilePondDriver:             files2.NewLocalFileUploader[T]("./test_files/tmp", "./test_files/storage", false),
+		FilePondDriver:             files.NewLocalFileUploader[T]("./test_files/tmp", "./test_files/storage", false),
 	}
 	u.setUploadActions()
 	return u
@@ -184,7 +185,7 @@ func (i *FileUploadResolvable[T]) AllowedMimeTypesFn(mimeTypes func(ctx *context
 	return i
 }
 
-func (i *FileUploadResolvable[T]) GetFilePondDriver() files2.FilePondDriver[T] {
+func (i *FileUploadResolvable[T]) GetFilePondDriver() files.FilePondDriver[T] {
 	return i.FilePondDriver
 }
 
@@ -195,7 +196,7 @@ func (i *FileUploadResolvable[T]) setUploadActions() {
 				r.Method = "DELETE"
 			}
 
-			err := r.ParseMultipartForm(32 << 20)
+			err := r.ParseMultipartForm(config.Config.MultiPartFormSizeBytes)
 			if err != nil {
 				w.WriteHeader(http.StatusBadRequest)
 				w.Write([]byte("File too large or invalid form"))
@@ -291,19 +292,12 @@ func (fup *FileUploadResolvable[T]) Resolve(ctx *context.FieldContext[T]) field.
 
 func (i *FileUploadResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 	return &FileUploadResolvable[T]{
-		BaseFormFieldResolvable: i.BaseFormFieldResolvable.Copy(),
-		MultipleBool:            i.MultipleBool,
-		AllowedMimeTypesArr:     i.AllowedMimeTypesArr,
-		DeletableBool:           i.DeletableBool,
-		BlockedExtensionsArr:    i.BlockedExtensionsArr,
-		AllowedExtensionsArr:    i.AllowedExtensionsArr,
-		MinFilesCountInt:        i.MinFilesCountInt,
-		MaxFilenameLengthInt:    i.MaxFilenameLengthInt,
-		CaptureBool:             i.CaptureBool,
-		MaxFileSizeBytesInt:     i.MaxFileSizeBytesInt,
-		MaxFilesCountInt:        i.MaxFilesCountInt,
-		DraggableBool:           i.DraggableBool,
-		FilePondDriver:          i.FilePondDriver,
+		BaseFormFieldResolvable:    i.BaseFormFieldResolvable.Copy(),
+		FileUploadConfigResolvable: i.FileUploadConfigResolvable.Copy(),
+		DeletableBool:              i.DeletableBool,
+		CaptureBool:                i.CaptureBool,
+		DraggableBool:              i.DraggableBool,
+		FilePondDriver:             i.FilePondDriver,
 	}
 }
 

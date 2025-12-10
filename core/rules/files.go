@@ -12,6 +12,23 @@ import (
 
 type FileValidationCallback[T core.Model] = func(ctx *context.FieldContext[T], files map[string][]*multipart.FileHeader) (bool, string)
 
+var PathTraversalRejections = []string{"..", "/", "\\"}
+
+func RejectFilePaths[T core.Model]() FileValidationCallback[T] {
+	return func(ctx *context.FieldContext[T], files map[string][]*multipart.FileHeader) (bool, string) {
+		for _, fileHeaders := range files {
+			for _, fh := range fileHeaders {
+				for _, path := range PathTraversalRejections {
+					if strings.Contains(fh.Filename, path) {
+						return false, "invalid filename"
+					}
+				}
+			}
+		}
+		return true, ""
+	}
+}
+
 func MaxFileSize[T core.Model](max uint64) FileValidationCallback[T] {
 	return func(ctx *context.FieldContext[T], files map[string][]*multipart.FileHeader) (bool, string) {
 		for _, fileHeaders := range files {
