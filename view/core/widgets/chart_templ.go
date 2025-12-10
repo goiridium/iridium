@@ -85,7 +85,7 @@ func (c *Chart) Component() templ.Component {
 			height,
 			chartType,
 		)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<script type=\"module\" src=\"/static/assets/js/charts.js\"></script><div class=\"card\" data-slim><header><h2>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<script type=\"module\" src=\"/static/assets/js/charts.js\"></script><div class=\"card\" data-slim><header class=\"border-b\"><h2>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
