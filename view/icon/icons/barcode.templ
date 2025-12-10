@@ -1,0 +1,26 @@
+package icons
+
+import "github.com/iridiumgo/iridium/view/icon"
+
+var Barcode = icon.NewIcon(BarcodeComponent)
+
+templ BarcodeComponent(i *icon.Icon) {
+	<svg
+		xmlns="http://www.w3.org/2000/svg"
+		width={ i.Width }
+		height={ i.Height }
+		viewBox={ i.ViewBox }
+		fill={ i.Fill }
+		stroke={ i.Stroke }
+		stroke-width={ i.StrokeWidth }
+		stroke-linecap={ i.StrokeLineCap }
+		stroke-linejoin={ i.StrokeLineJoin }
+		{ i.Attributes... }
+	>
+		<path d="M3 5v14"></path>
+		<path d="M8 5v14"></path>
+		<path d="M12 5v14"></path>
+		<path d="M17 5v14"></path>
+		<path d="M21 5v14"></path>
+	</svg>
+}

@@ -5,8 +5,6 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium-icons/icon"
-	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/bootstrap/batch"
@@ -25,6 +23,8 @@ import (
 	networkForm "github.com/iridiumgo/iridium/network/core/form"
 	"github.com/iridiumgo/iridium/network/middleware"
 	"github.com/iridiumgo/iridium/network/wrapper"
+	"github.com/iridiumgo/iridium/view/icon"
+	"github.com/iridiumgo/iridium/view/icon/icons"
 )
 
 type LoginPageConfig struct {

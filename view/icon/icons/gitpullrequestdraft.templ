@@ -1,0 +1,26 @@
+package icons
+
+import "github.com/iridiumgo/iridium/view/icon"
+
+var GitPullRequestDraft = icon.NewIcon(GitPullRequestDraftComponent)
+
+templ GitPullRequestDraftComponent(i *icon.Icon) {
+	<svg
+		xmlns="http://www.w3.org/2000/svg"
+		width={ i.Width }
+		height={ i.Height }
+		viewBox={ i.ViewBox }
+		fill={ i.Fill }
+		stroke={ i.Stroke }
+		stroke-width={ i.StrokeWidth }
+		stroke-linecap={ i.StrokeLineCap }
+		stroke-linejoin={ i.StrokeLineJoin }
+		{ i.Attributes... }
+	>
+		<circle cx="18" cy="18" r="3"></circle>
+		<circle cx="6" cy="6" r="3"></circle>
+		<path d="M18 6V5"></path>
+		<path d="M18 11v-1"></path>
+		<line x1="6" x2="6" y1="9" y2="21"></line>
+	</svg>
+}

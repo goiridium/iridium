@@ -1,8 +1,8 @@
 package enum
 
 import (
-	"github.com/iridiumgo/iridium-icons/icon"
-	"github.com/iridiumgo/iridium-icons/icon/icons"
+	"github.com/iridiumgo/iridium/view/icon"
+	"github.com/iridiumgo/iridium/view/icon/icons"
 )
 
 type SortIconDirection string

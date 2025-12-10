@@ -1,8 +1,8 @@
 package tabs
 
 import (
-	"github.com/iridiumgo/iridium-icons/icon"
 	util2 "github.com/iridiumgo/iridium/core/field/util"
+	"github.com/iridiumgo/iridium/view/icon"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"

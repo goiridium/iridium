@@ -1,0 +1,23 @@
+package icons
+
+import "github.com/iridiumgo/iridium/view/icon"
+
+var GlassWater = icon.NewIcon(GlassWaterComponent)
+
+templ GlassWaterComponent(i *icon.Icon) {
+	<svg
+		xmlns="http://www.w3.org/2000/svg"
+		width={ i.Width }
+		height={ i.Height }
+		viewBox={ i.ViewBox }
+		fill={ i.Fill }
+		stroke={ i.Stroke }
+		stroke-width={ i.StrokeWidth }
+		stroke-linecap={ i.StrokeLineCap }
+		stroke-linejoin={ i.StrokeLineJoin }
+		{ i.Attributes... }
+	>
+		<path d="M5.116 4.104A1 1 0 0 1 6.11 3h11.78a1 1 0 0 1 .994 1.105L17.19 20.21A2 2 0 0 1 15.2 22H8.8a2 2 0 0 1-2-1.79z"></path>
+		<path d="M6 12a5 5 0 0 1 6 0 5 5 0 0 0 6 0"></path>
+	</svg>
+}

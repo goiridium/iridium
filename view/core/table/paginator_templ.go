@@ -10,7 +10,7 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import "strconv"
 import "github.com/iridiumgo/iridium/core/table"
-import "github.com/iridiumgo/iridium-icons/icon/icons"
+import "github.com/iridiumgo/iridium/view/icon/icons"
 
 type Paginator struct {
 	*table.PaginationConcrete

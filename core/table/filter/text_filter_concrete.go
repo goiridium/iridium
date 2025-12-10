@@ -2,10 +2,10 @@ package filter
 
 import (
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/view/icon"
 )
 
 type TextFilterConcrete[T core.Model, Query any] struct {

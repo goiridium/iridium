@@ -3,8 +3,8 @@ package page
 import (
 	"hash/fnv"
 
-	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/core/page/util"
+	"github.com/iridiumgo/iridium/view/icon"
 )
 
 type Navigable struct {

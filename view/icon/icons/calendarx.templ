@@ -1,0 +1,27 @@
+package icons
+
+import "github.com/iridiumgo/iridium/view/icon"
+
+var CalendarX = icon.NewIcon(CalendarXComponent)
+
+templ CalendarXComponent(i *icon.Icon) {
+	<svg
+		xmlns="http://www.w3.org/2000/svg"
+		width={ i.Width }
+		height={ i.Height }
+		viewBox={ i.ViewBox }
+		fill={ i.Fill }
+		stroke={ i.Stroke }
+		stroke-width={ i.StrokeWidth }
+		stroke-linecap={ i.StrokeLineCap }
+		stroke-linejoin={ i.StrokeLineJoin }
+		{ i.Attributes... }
+	>
+		<path d="M8 2v4"></path>
+		<path d="M16 2v4"></path>
+		<rect width="18" height="18" x="3" y="4" rx="2"></rect>
+		<path d="M3 10h18"></path>
+		<path d="m14 14-4 4"></path>
+		<path d="m10 14 4 4"></path>
+	</svg>
+}

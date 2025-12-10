@@ -1,0 +1,24 @@
+package icons
+
+import "github.com/iridiumgo/iridium/view/icon"
+
+var SquareArrowUpRight = icon.NewIcon(SquareArrowUpRightComponent)
+
+templ SquareArrowUpRightComponent(i *icon.Icon) {
+	<svg
+		xmlns="http://www.w3.org/2000/svg"
+		width={ i.Width }
+		height={ i.Height }
+		viewBox={ i.ViewBox }
+		fill={ i.Fill }
+		stroke={ i.Stroke }
+		stroke-width={ i.StrokeWidth }
+		stroke-linecap={ i.StrokeLineCap }
+		stroke-linejoin={ i.StrokeLineJoin }
+		{ i.Attributes... }
+	>
+		<rect width="18" height="18" x="3" y="3" rx="2"></rect>
+		<path d="M8 8h8v8"></path>
+		<path d="m8 16 8-8"></path>
+	</svg>
+}

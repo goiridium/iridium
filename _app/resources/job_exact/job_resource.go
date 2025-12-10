@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"sort"
 
-	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver/jobdriver"
@@ -14,6 +13,7 @@ import (
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/page/panel"
 	table2 "github.com/iridiumgo/iridium/core/table"
+	"github.com/iridiumgo/iridium/view/icon/icons"
 )
 
 var driver = jobdriver.NewJobArrayDriver()

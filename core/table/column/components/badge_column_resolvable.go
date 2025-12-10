@@ -2,7 +2,6 @@ package components
 
 import (
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
@@ -10,6 +9,7 @@ import (
 	"github.com/iridiumgo/iridium/core/table/column"
 	"github.com/iridiumgo/iridium/core/table/column/components/config"
 	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/view/icon"
 )
 
 type BadgeColumnResolvable[T core.Model, SearchQuery any, SortQuery any] struct {
