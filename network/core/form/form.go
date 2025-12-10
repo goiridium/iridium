@@ -8,8 +8,11 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/form"
+	"github.com/iridiumgo/iridium/core/form/options"
 	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/network/helpers"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
@@ -81,11 +84,35 @@ func RunActionCallback[T core.Model](cf *form.FormResolvable[T], view ...string)
 	}
 }
 
+func RunFileUploadCallback[T core.Model](v *form.FormResolvable[T]) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		// get context
+		model, targetId, _ := driver.GetModelFromRequest(r, v.FormDefinition.ModelDriver)
+		ctx := context.NewFormSubmitContextWithTargetId[T](r, w, model, v.OperationConst, targetId)
+
+		data, err := helpers.GetFormData(ctx.Request)
+		data.Values.Set(core.GetIDFieldName[T](), ctx.TargetId)
+		changedFieldName := ctx.Request.Header.Get("HX-Trigger-Name")
+
+		lifecycleManager := form.NewFormLifecycleManager(
+			v.FormDefinition, data.Values, ctx, options.NewCustomFieldValidation(data.GetFieldsToValidate(changedFieldName)...),
+		)
+
+		err = lifecycleManager.RunFileUploadLifecycle(changedFieldName, data.Files)
+
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+		}
+		w.WriteHeader(http.StatusOK)
+	}
+}
+
 func RegisterRoutes[T core.Model](fp *form.FormResolvable[T], mux wrapper.IMux) {
 	if fp.FormDefinition.DisabledBool == false {
 		mux.Handle(fp.FormRoute, RunRoute(fp))
 		mux.Handle(fp.LiveRoute, RunLiveCallback(fp))
 		mux.Handle(fp.ActionRoute, RunActionCallback(fp))
+		mux.Handle(fp.FileUploadRoute, RunFileUploadCallback(fp))
 	}
 }
 
@@ -94,5 +121,6 @@ func RegisterRoutesWithView[T core.Model](fp *form.FormResolvable[T], mux wrappe
 		mux.Handle(fp.FormRoute, RunRoute(fp, viewName))
 		mux.Handle(fp.LiveRoute, RunLiveCallback(fp, viewName))
 		mux.Handle(fp.ActionRoute, RunActionCallback(fp, viewName))
+		mux.Handle(fp.FileUploadRoute, RunFileUploadCallback(fp))
 	}
 }

@@ -17,13 +17,14 @@ import (
 )
 
 type FormResolvable[T core.Model] struct {
-	Slug           string
-	FormDefinition *FormDefinition[T]
-	OperationConst enum.FormOperation
-	FormRoute      string
-	LiveRoute      string
-	ActionRoute    string
-	SlugResolverFn routes.SlugResolver
+	Slug            string
+	FormDefinition  *FormDefinition[T]
+	OperationConst  enum.FormOperation
+	FormRoute       string
+	LiveRoute       string
+	ActionRoute     string
+	FileUploadRoute string
+	SlugResolverFn  routes.SlugResolver
 }
 
 func NewResolvableForm[T core.Model](slugPrefix string, formDefinition *FormDefinition[T]) *FormResolvable[T] {
@@ -47,12 +48,13 @@ func NewResolvableForm[T core.Model](slugPrefix string, formDefinition *FormDefi
 	}
 
 	return &FormResolvable[T]{
-		Slug:           formName,
-		FormDefinition: formDefinition,
-		FormRoute:      formName + routes2.FormRoute,
-		LiveRoute:      formName + routes2.FormLiveRoute,
-		ActionRoute:    formName + routes2.FormActionRoute,
-		SlugResolverFn: defaultFormActionSlugResolver, // Apply default slug resolver to form (needed for form submission route in HTML)
+		Slug:            formName,
+		FormDefinition:  formDefinition,
+		FormRoute:       formName + routes2.FormRoute,
+		LiveRoute:       formName + routes2.FormLiveRoute,
+		ActionRoute:     formName + routes2.FormActionRoute,
+		FileUploadRoute: formName + routes2.FormFileUploadRoute,
+		SlugResolverFn:  defaultFormActionSlugResolver, // Apply default slug resolver to form (needed for form submission route in HTML)
 	}
 }
 
@@ -88,6 +90,7 @@ func (cf *FormResolvable[T]) SetSlug(slug string) *FormResolvable[T] {
 	cf.FormRoute = slug + routes2.FormRoute
 	cf.LiveRoute = slug + routes2.FormLiveRoute
 	cf.ActionRoute = slug + routes2.FormActionRoute
+	cf.FileUploadRoute = slug + routes2.FormFileUploadRoute
 	cf.SlugResolverFn = defaultFormActionSlugResolver
 	return cf
 }
