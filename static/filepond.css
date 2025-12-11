@@ -5,6 +5,7 @@
 
  * Modified for use in Iridium.
  */
+@import 'filepond-plugin-get-file/dist/filepond-plugin-get-file.min.css';
 
 .filepond--assistant {
     position: absolute;

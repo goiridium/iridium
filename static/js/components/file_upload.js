@@ -1,4 +1,6 @@
 import * as FilePond from 'filepond';
+import FilePondPluginGetFile from 'filepond-plugin-get-file';
+FilePond.registerPlugin(FilePondPluginGetFile);
 window.filePondUpload = function() {
     return {
         pond: null,
@@ -80,19 +82,14 @@ window.filePondUpload = function() {
                     source: uid,
                     options: {
                         type: 'local',
-                        file: {
-                            name: fileData.Name,
-                            size: fileData.Size
-                        }
-                    }
+
+                    },
+
                 }));
             }
 
-            //Server configuration - adjust these URLs to match your backend
-            // Server configuration
             options.server = {
-                // 1. UPLOAD (POST)
-                // Uses FilePond's internal configuration
+                // Upload
                 process: {
                     url: config.endpoint,
                     method: 'POST',
@@ -171,28 +168,33 @@ window.filePondUpload = function() {
                 // 3. LOAD (GET)
                 // Uses manual fetch -> Add headers to the fetch options
                 load: (source, load, error, progress, abort, headers) => {
-                    const url = new URL(`/${config.endpoint}?id=0eeb7840-d1f2-11f0-92bc-7626a8d3b871`, window.location.origin);
-                    url.searchParams.append('id', source);
+                    const formData = new FormData();
+                    console.log("loading")
+                    console.log(source)
 
                     if (parentForm) {
                         const currentData = new FormData(parentForm);
                         for (const [key, value] of currentData.entries()) {
                             if (key !== config.name && key !== 'filepond') {
-                                url.searchParams.append(key, value);
+                                formData.append(key, value);
                             }
                         }
                     }
 
-                    fetch(url, {
+                    fetch(`${config.endpoint}?id=${source}`, {
                         headers: {
                             'Upload-File-Name': config.name
-                        }
+                        },
+                        // body: formData,
                     })
                         .then(res => {
                             if (!res.ok) throw new Error(res.statusText);
                             return res.blob();
                         })
-                        .then(blob => load(blob))
+                        .then(blob => {
+                            progress(true, 0, 1024);
+                            load(blob)
+                        })
                         .catch(error);
                 },
 
@@ -250,6 +252,7 @@ window.filePondUpload = function() {
                 options.labelMaxFiles = 'Maximum of ' + config.maxFiles + ' files allowed';
             }
 
+            FilePond.registerPlugin(FilePondPluginGetFile);
             // Create FilePond instance
             this.pond = FilePond.create(input, options);
         },
