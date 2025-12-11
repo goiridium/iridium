@@ -4,13 +4,13 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/iridiumgo/iridium/_app/database"
 	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/driver/gormdriver"
 	"github.com/iridiumgo/iridium/core/iridium"
 	"github.com/iridiumgo/iridium/test/integration/basic_app/config/city"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
+	"iridium_app/iridium/database"
 )
 
 func Run(mux *http.ServeMux) *iridium.IridiumApp {

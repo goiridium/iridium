@@ -5,8 +5,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/iridiumgo/iridium/_app/database"
-	iridium2 "github.com/iridiumgo/iridium/_app/iridium"
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/driver/gormdriver"
@@ -14,8 +12,10 @@ import (
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
+	"iridium_app/iridium/database"
+	iridium2 "iridium_app/iridium/iridium"
 
-	"github.com/iridiumgo/iridium/_app/models"
+	"iridium_app/iridium/models"
 )
 
 /*

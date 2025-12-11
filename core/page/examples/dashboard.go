@@ -5,15 +5,15 @@ import (
 	"io"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/_app/models"
-	"github.com/iridiumgo/iridium/_app/resources/appointments"
-	"github.com/iridiumgo/iridium/_app/widget"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/blocks/config"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/page/panel"
 	"github.com/iridiumgo/iridium/core/widget/table"
 	"github.com/iridiumgo/iridium/view/icon/icons"
+	"iridium_app/iridium/models"
+	"iridium_app/iridium/resources/appointments"
+	"iridium_app/iridium/widget"
 )
 
 func NewDashboard() *panel.CustomPanelPage {

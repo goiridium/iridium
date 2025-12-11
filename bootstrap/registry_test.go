@@ -13,9 +13,9 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/_app/models"
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/core/util"
+	"iridium_app/iridium/models"
 )
 
 // --- Mocks & Stubs ---
