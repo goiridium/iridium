@@ -10,12 +10,12 @@ import (
 	"github.com/iridiumgo/iridium/test/integration/basic_app/config/city"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
-	"iridium_app/iridium/database"
+	//"iridium_app/iridium/database"
 )
 
 func Run(mux *http.ServeMux) *iridium.IridiumApp {
 	db := initDB()
-	database.DB = db
+	//database.DB = db
 
 	gormdriver.SetGlobalDB(db)
 	return iridium.NewIridiumApp().

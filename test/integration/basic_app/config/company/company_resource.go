@@ -15,7 +15,7 @@ import (
 var companyDriver driver.IDriver[Company]
 
 func NewCompanyResource() CompanyResource {
-	companyDriver = arraydriver.NewArrayDriver[Company]([]Company{
+	companyDriver = arraydriver.NewArrayDriver[Company](&[]Company{
 		{Id: 1, Name: "Apple"},
 		{Id: 2, Name: "Google"},
 	})
