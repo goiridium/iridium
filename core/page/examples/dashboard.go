@@ -11,9 +11,9 @@ import (
 	"github.com/iridiumgo/iridium/core/page/panel"
 	"github.com/iridiumgo/iridium/core/widget/table"
 	"github.com/iridiumgo/iridium/view/icon/icons"
-	"iridium_app/iridium/models"
-	"iridium_app/iridium/resources/appointments"
-	"iridium_app/iridium/widget"
+	"iridium_forge/iridium/models"
+	"iridium_forge/iridium/resources/appointments"
+	"iridium_forge/iridium/widget"
 )
 
 func NewDashboard() *panel.CustomPanelPage {
