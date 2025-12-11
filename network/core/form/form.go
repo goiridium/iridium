@@ -10,6 +10,8 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/field"
+	"github.com/iridiumgo/iridium/core/field/components"
+	"github.com/iridiumgo/iridium/core/files/util"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/form/options"
 	"github.com/iridiumgo/iridium/core/logger"
@@ -140,6 +142,22 @@ func RunFileUploadCallback[T core.Model](v *form.FormResolvable[T]) http.Handler
 			v.FormDefinition, data.Values, ctx, options.NewCustomFieldValidation(data.GetFieldsToValidate(changedFieldName)...),
 		)
 
+		// Resolve concrete file uploader
+		ff, err := lifecycleManager.ResolveTarget(changedFieldName)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+
+		var concreteFileUploader *components.FileUploadConcrete
+		if concreteFileUploader, ok = ff.(*components.FileUploadConcrete); !ok {
+			http.Error(w, "Targeted field is not a file uploader... "+changedFieldName, http.StatusBadRequest)
+			return
+		}
+
+		// get storage page
+		targetedPath := concreteFileUploader.StoragePathStr
+
 		switch r.Method {
 		case http.MethodPost:
 			uuid, err := lifecycleManager.RunFileUploadLifecycle(fileUploader, data.Files)
@@ -154,13 +172,18 @@ func RunFileUploadCallback[T core.Model](v *form.FormResolvable[T]) http.Handler
 
 		case http.MethodGet:
 			fileUid := r.URL.Query().Get("id")
+
+			if !util.ValidateFileNameOnly(fileUid) {
+				http.Error(w, "Invalid file path", http.StatusBadRequest)
+				return
+			}
 			if fileUid == "" {
 				http.Error(w, "File ID missing", http.StatusBadRequest)
 				return
 			}
 
 			// 2. Call the load method
-			err = lifecycleManager.RunFileLoadLifecycle(fileUploader, fileUid)
+			err = lifecycleManager.RunFileLoadLifecycle(fileUploader, fileUid, targetedPath)
 			if err != nil {
 				http.Error(w, err.Error(), http.StatusInternalServerError)
 				return
@@ -170,11 +193,15 @@ func RunFileUploadCallback[T core.Model](v *form.FormResolvable[T]) http.Handler
 
 		case http.MethodDelete:
 			fileUid := r.URL.Query().Get("id")
+			if !util.ValidateFileNameOnly(fileUid) {
+				http.Error(w, "Invalid file path", http.StatusBadRequest)
+				return
+			}
 			if fileUid == "" {
 				http.Error(w, "File ID missing", http.StatusBadRequest)
 				return
 			}
-			err := fileUploader.GetFilePondDriver().Revert(fileUid)
+			err := fileUploader.GetFilePondDriver().Remove(fileUid, targetedPath)
 			if err != nil {
 				http.Error(w, err.Error(), http.StatusInternalServerError)
 				return

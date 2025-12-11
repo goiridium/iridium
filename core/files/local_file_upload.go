@@ -74,38 +74,39 @@ func (l *LocalFileUploader[T]) Process(fileHeaders []*FileMetadata) (string, err
 	return uid.String(), nil
 }
 
-func (l *LocalFileUploader[T]) MoveProcessed(fileUid string) error {
+func (l *LocalFileUploader[T]) MoveProcessed(fileUid string, targetedPath string) error {
 	sourcePath := filepath.Join(l.TempStoragePath, fileUid)
-	targetPath := filepath.Join(l.StoragePath, fileUid)
-
-	if _, err := os.Stat(l.TempStoragePath); os.IsNotExist(err) {
-		return fmt.Errorf("temp directory does not exist: %s", l.TempStoragePath)
-	}
+	targetPath := filepath.Join(l.StoragePath, targetedPath, fileUid)
 
 	if _, err := os.Stat(sourcePath); os.IsNotExist(err) {
 		return fmt.Errorf("source file does not exist: %s", sourcePath)
 	}
 
-	if _, err := os.Stat(l.StoragePath); os.IsNotExist(err) {
-		if err := os.MkdirAll(l.StoragePath, 0755); err != nil {
-			return fmt.Errorf("failed to create target directory: %w", err)
-		}
+	targetDir := filepath.Dir(targetPath)
+	if err := os.MkdirAll(targetDir, 0755); err != nil {
+		return fmt.Errorf("failed to create target directory: %w", err)
 	}
 
 	return os.Rename(sourcePath, targetPath)
 }
 
-func (l *LocalFileUploader[T]) Remove(fileUid string) error {
-	return os.RemoveAll(filepath.Join(l.StoragePath, fileUid))
+func (l *LocalFileUploader[T]) Remove(fileUid string, targetedPath string) error {
+	return os.RemoveAll(filepath.Join(l.StoragePath, targetedPath, fileUid))
 }
 
 func (l *LocalFileUploader[T]) Revert(fileUid string) error {
 	return os.RemoveAll(filepath.Join(l.TempStoragePath, fileUid))
 }
 
-func (l *LocalFileUploader[T]) Load(ctx *context.FieldContext[T], fileUid string) error {
+func (l *LocalFileUploader[T]) Load(ctx *context.FieldContext[T], fileUid string, targetedPath string) error {
 	r, w := ctx.Request, ctx.Writer
-	dirPath := filepath.Join(l.StoragePath, fileUid)
+	// Validate UUID to prevent path traversal
+	if _, err := uuid.Parse(fileUid); err != nil {
+		http.Error(w, "Invalid File ID", http.StatusBadRequest)
+		return fmt.Errorf("invalid file uid format: %s", fileUid)
+	}
+
+	dirPath := filepath.Join(l.StoragePath, targetedPath, fileUid)
 
 	// Can assume a single file is inside dir here
 	entries, err := os.ReadDir(dirPath)
@@ -148,8 +149,8 @@ func (l *LocalFileUploader[T]) Load(ctx *context.FieldContext[T], fileUid string
 	return nil
 }
 
-func (l *LocalFileUploader[T]) ListFiles(path string) (map[string]FileReadData, error) {
-	targetDir := filepath.Join(l.StoragePath, path)
+func (l *LocalFileUploader[T]) ListFiles(targetedPath string) (map[string]FileReadData, error) {
+	targetDir := filepath.Join(l.StoragePath, targetedPath)
 
 	entries, err := os.ReadDir(targetDir)
 

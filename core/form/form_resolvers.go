@@ -1,6 +1,7 @@
 package form
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -11,6 +12,7 @@ import (
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/enum"
 	field2 "github.com/iridiumgo/iridium/core/field"
+	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/field/util"
 	"github.com/iridiumgo/iridium/core/form/options"
 	"github.com/iridiumgo/iridium/network/helpers"
@@ -180,7 +182,19 @@ func RegisterFormResolver[T core.Model]() {
 					if !ok || len(id) < 1 {
 						continue
 					}
-					err := uploader.GetFilePondDriver().MoveProcessed(id[0])
+
+					// Get concrete file uploader for path
+					var ff field2.IFormField
+					if ff, ok = results.FieldsMap[field.GetFormPathNameStr()]; !ok {
+						return &FormConcrete{}, errors.New("Could not find field: " + field.GetFormPathNameStr())
+					}
+					// convert to concrete file uploader
+					var concreteFileUploader *components.FileUploadConcrete
+					if concreteFileUploader, ok = ff.(*components.FileUploadConcrete); !ok {
+						return &FormConcrete{}, errors.New("Field is not a file uploader: " + field.GetFormPathNameStr())
+					}
+
+					err := uploader.GetFilePondDriver().MoveProcessed(id[0], concreteFileUploader.StoragePathStr)
 					if err != nil {
 						return nil, err
 					}

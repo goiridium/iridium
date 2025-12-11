@@ -260,14 +260,14 @@ func (flm *FormLifecycleManager[T]) RunFileUploadLifecycle(fileUploader field.IF
 	return uuid, nil
 }
 
-func (flm *FormLifecycleManager[T]) RunFileLoadLifecycle(fileUploader field.IFieldFileUpload[T], uuid string) (err error) {
+func (flm *FormLifecycleManager[T]) RunFileLoadLifecycle(fileUploader field.IFieldFileUpload[T], uuid string, targetedPath string) (err error) {
 	changedFieldPath := fileUploader.GetFormPathNameStr()
 	var node *FormNode[T]
 	var ok bool
 	if node, ok = flm.FlatForm[fileUploader.GetFormPathNameStr()]; !ok {
 		return errors.New("No field found for file upload: " + changedFieldPath)
 	}
-	return fileUploader.GetFilePondDriver().Load(flm.createFieldLevelContext(node), uuid)
+	return fileUploader.GetFilePondDriver().Load(flm.createFieldLevelContext(node), uuid, targetedPath)
 }
 
 // ResolveTarget allows the form to resolve a single targeted field. This is useful for working with targeted parts of your form
