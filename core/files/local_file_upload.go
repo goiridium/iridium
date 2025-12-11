@@ -120,6 +120,14 @@ func (l *LocalFileUploader[T]) Load(ctx *context.FieldContext[T], fileUid string
 	filename := fileInfo.Name()
 	fullPath := filepath.Join(dirPath, filename)
 
+	// get the extension
+	ext := filepath.Ext(filename)
+	newFileName := fileUid
+	// get new file name
+	if ext != "" {
+		newFileName = newFileName + ext
+	}
+
 	// Open the file
 	file, err := os.Open(fullPath)
 	if err != nil {
@@ -135,7 +143,7 @@ func (l *LocalFileUploader[T]) Load(ctx *context.FieldContext[T], fileUid string
 
 	// Set header expected by filepond.
 	// This tells FilePond the name of the file.
-	w.Header().Set("Content-Disposition", fmt.Sprintf("inline; filename=\"%s\"", filename))
+	w.Header().Set("Content-Disposition", fmt.Sprintf("inline; filename=\"%s\"", newFileName))
 
 	// Optional: CORS header if your frontend is on a different domain/port
 	if l.LoadCorsEnabled {

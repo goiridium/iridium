@@ -30,6 +30,7 @@ type FileUploadResolvable[T core.Model] struct {
 	DeletableBool         util.Resolvable[*context.FieldContext[T], bool]
 	FilePondDriver        files.FilePondDriver[T]
 	FileValidationRulesFn []rules.FileValidationCallback[T]
+	VisibilityFn          func(ctx *context.FieldContext[T], fileUid string) bool
 }
 
 func NewFileUploadResolvable[T core.Model](name string) *FileUploadResolvable[T] {
@@ -197,6 +198,12 @@ func (i *FileUploadResolvable[T]) AllowedMimeTypesFn(mimeTypes func(ctx *context
 
 func (i *FileUploadResolvable[T]) GetFilePondDriver() files.FilePondDriver[T] {
 	return i.FilePondDriver
+}
+
+// Visibility allows you to define a callback to determine if a user can view/download a file.
+func (r *FileUploadResolvable[T]) Visibility(fn func(ctx *context.FieldContext[T], fileUid string) bool) *FileUploadResolvable[T] {
+	r.VisibilityFn = fn
+	return r
 }
 
 func (r *FileUploadResolvable[T]) Validate(ctx *context.FieldContext[T], files []*files.FileMetadata) (bool, error) {

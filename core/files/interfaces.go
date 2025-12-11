@@ -11,9 +11,6 @@ import (
 // those being: Fetch, ProcessChunks, & Restore
 // https://pqina.nl/filepond/docs/api/server/
 type FilePondDriver[T core.Model] interface {
-	// HandleServerRequest is the director for all subsequent methods. Filepond uses CRUD operations to differentiate what should happen. This is your entry point.
-	//HandleServerRequest(formUploaderName string, ctx *context.FieldContext[T], files map[string][]*multipart.FileHeader) error
-
 	// Process handles uploading a file asynchronously to a temporary directory and supplying a unique for the form to reference.
 	// Although process expects a map of fileheaders, filepond actually does singluar request even if the user uploads multiple files at once.
 	// Meaning we should only ever expect one file in thie multi-part file header map when processing. We run this once for each file upload individually, essentially.
