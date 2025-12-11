@@ -21,16 +21,16 @@ type FilePondDriver[T core.Model] interface {
 	Process(files []*FileMetadata) (string, error)
 
 	// MoveProcessed is called after a form is submitted. It will move files in a tmp directory used by Process, into their final storage location
-	MoveProcessed(fileUid string) error
+	MoveProcessed(fileUid string, targetedPath string) error
 
 	// Revert will temporary files. When Process places them in a tmp directory, the user can ask to remove them before submitting their form
 	Revert(fileUid string) error
 
 	// Load will serve up a stored file back to the front-end so users can edit it.
-	Load(ctx *context.FieldContext[T], fileUid string) error
+	Load(ctx *context.FieldContext[T], fileUid string, targetedPath string) error
 
 	// Remove will remove any files stored in permanent storage. For removing temp files, see Revert
-	Remove(fileUid string) error
+	Remove(fileUid string, targetedPath string) error
 
-	ListFiles(path string) (map[string]FileReadData, error)
+	ListFiles(targetedPath string) (map[string]FileReadData, error)
 }

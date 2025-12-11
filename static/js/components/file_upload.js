@@ -112,6 +112,33 @@ window.filePondUpload = function() {
                     }
                 },
 
+                remove: (uniqueFileId, load, error) => {
+                    // Exact same logic as revert
+                    const formData = new FormData();
+
+                    if (parentForm) {
+                        const currentData = new FormData(parentForm);
+                        for (const [key, value] of currentData.entries()) {
+                            if (key !== config.name && key !== 'filepond') {
+                                formData.append(key, value);
+                            }
+                        }
+                    }
+
+                    fetch(`${config.endpoint}?id=${uniqueFileId}&_method=DELETE`, {
+                        method: 'POST',
+                        headers: {
+                            'Upload-File-Name': config.name
+                        },
+                        body: formData,
+                    })
+                        .then(res => {
+                            if (res.ok) load();
+                            else error('Server error');
+                        })
+                        .catch(error);
+                },
+
                 // 2. REVERT/DELETE (DELETE)
                 // Uses manual fetch -> Add headers to the fetch options
                 revert: (uniqueFileId, load, error) => {
