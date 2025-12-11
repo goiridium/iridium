@@ -52,3 +52,32 @@ window.addEventListener('popstate', function(evt) {
 });
 
 Alpine.start();
+
+
+// HTMX Errors
+document.body.addEventListener('htmx:responseError', function(evt) {
+    let errorMessage = "An error occurred while processing your request.";
+
+    if (evt.detail.xhr.responseText) {
+        errorMessage = evt.detail.xhr.responseText;
+    }
+
+    // Dispatch event to Alpine
+    window.dispatchEvent(new CustomEvent('notify', {
+        detail: {
+            type: 'error',
+            description: errorMessage,
+            title: "Server Error"
+        }
+    }));
+});
+
+document.body.addEventListener('htmx:sendError', function(evt) {
+    window.dispatchEvent(new CustomEvent('notify', {
+        detail: {
+            type: 'error',
+            description: "Network error. Please check your connection.",
+            title: "Connection Failed"
+        }
+    }));
+});

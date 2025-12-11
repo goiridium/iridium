@@ -90,24 +90,48 @@ window.filePondUpload = function() {
 
             options.server = {
                 // Upload
-                process: {
-                    url: config.endpoint,
-                    method: 'POST',
-                    headers: {
-                        'Upload-File-Name': config.name
-                    },
-                    ondata: (formData) => {
-                        if (parentForm) {
-                            const currentData = new FormData(parentForm);
-                            for (const [key, value] of currentData.entries()) {
-                                if (key !== config.name && key !== 'filepond') {
-                                    formData.append(key, value);
-                                }
+                process: (fieldName, file, metadata, load, error, progress, abort, transfer, options) => {
+                    const formData = new FormData();
+                    formData.append(fieldName, file, file.name);
+
+                    if (parentForm) {
+                        const currentData = new FormData(parentForm);
+                        for (const [key, value] of currentData.entries()) {
+                            if (key !== config.name && key !== 'filepond') {
+                                formData.append(key, value);
                             }
                         }
-                        return formData;
                     }
+
+                    const request = new XMLHttpRequest();
+                    request.open('POST', config.endpoint);
+
+                    request.setRequestHeader("Upload-File-Name", fieldName)
+
+                    request.upload.onprogress = (e) => {
+                        progress(e.lengthComputable, e.loaded, e.total);
+                    };
+
+
+                    request.onload = function () {
+                        if (request.status >= 200 && request.status < 300) {
+                            load(request.responseText);
+                        } else {
+                            error('oh no');
+                        }
+                    };
+
+                    request.send(formData);
+
+                    return {
+                        abort: () => {
+                            request.abort();
+
+                            abort();
+                        },
+                    };
                 },
+
 
                 remove: (uniqueFileId, load, error) => {
                     // Exact same logic as revert
