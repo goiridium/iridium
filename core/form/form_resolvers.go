@@ -178,6 +178,7 @@ func RegisterFormResolver[T core.Model]() {
 			// Handle file pond files
 			for _, field := range v.FormDefinition.FieldsArr {
 				if uploader, ok := field.(field2.IFieldFileUpload[T]); ok {
+					// TODO - validate the id here to prevent attacks...
 					id, ok := data.Values[field.GetFormPathNameStr()]
 					if !ok || len(id) < 1 {
 						continue
@@ -196,6 +197,9 @@ func RegisterFormResolver[T core.Model]() {
 
 					// Move processed files
 					for _, fileId := range id {
+						if fileId == "" {
+							continue
+						}
 						err := uploader.GetFilePondDriver().MoveProcessed(fileId, concreteFileUploader.StoragePathStr)
 						if err != nil {
 							return nil, err

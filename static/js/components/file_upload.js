@@ -168,34 +168,57 @@ window.filePondUpload = function() {
                 // 3. LOAD (GET)
                 // Uses manual fetch -> Add headers to the fetch options
                 load: (source, load, error, progress, abort, headers) => {
-                    const formData = new FormData();
-                    console.log("loading")
-                    console.log(source)
-
-                    if (parentForm) {
-                        const currentData = new FormData(parentForm);
-                        for (const [key, value] of currentData.entries()) {
-                            if (key !== config.name && key !== 'filepond') {
-                                formData.append(key, value);
-                            }
-                        }
-                    }
+                    const controller = new AbortController();
+                    const signal = controller.signal;
 
                     fetch(`${config.endpoint}?id=${source}`, {
+                        method: 'GET',
                         headers: {
                             'Upload-File-Name': config.name
                         },
-                        // body: formData,
+                        signal: signal
                     })
                         .then(res => {
                             if (!res.ok) throw new Error(res.statusText);
-                            return res.blob();
+
+                            let headerString = '';
+                            res.headers.forEach((value, key) => {
+                                headerString += `${key}: ${value}\r\n`;
+                            });
+                            headers(headerString);
+
+                            const disposition = res.headers.get('Content-Disposition');
+                            let filename = source;
+
+                            if (disposition && disposition.indexOf('filename=') !== -1) {
+                                const matches = /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/.exec(disposition);
+                                if (matches != null && matches[1]) {
+                                    filename = matches[1].replace(/['"]/g, '');
+                                }
+                            }
+
+                            // 3. Return both blob and filename to the next .then()
+                            return Promise.all([res.blob(), filename]);
                         })
-                        .then(blob => {
-                            progress(true, 0, 1024);
-                            load(blob)
+                        .then(([blob, filename]) => {
+                            progress(true, blob.size, blob.size);
+
+                            const file = new File([blob], filename, { type: blob.type });
+
+                            load(file);
                         })
-                        .catch(error);
+                        .catch(err => {
+                            if (err.name !== 'AbortError') {
+                                error(err.message);
+                            }
+                        });
+
+                    return {
+                        abort: () => {
+                            controller.abort();
+                            abort();
+                        },
+                    };
                 },
             };
 
