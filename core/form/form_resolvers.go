@@ -14,6 +14,7 @@ import (
 	field2 "github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/field/util"
+	util2 "github.com/iridiumgo/iridium/core/files/util"
 	"github.com/iridiumgo/iridium/core/form/options"
 	"github.com/iridiumgo/iridium/network/helpers"
 )
@@ -178,7 +179,6 @@ func RegisterFormResolver[T core.Model]() {
 			// Handle file pond files
 			for _, field := range v.FormDefinition.FieldsArr {
 				if uploader, ok := field.(field2.IFieldFileUpload[T]); ok {
-					// TODO - validate the id here to prevent attacks...
 					id, ok := data.Values[field.GetFormPathNameStr()]
 					if !ok || len(id) < 1 {
 						continue
@@ -199,6 +199,10 @@ func RegisterFormResolver[T core.Model]() {
 					for _, fileId := range id {
 						if fileId == "" {
 							continue
+						}
+						// validate the id here to prevent attacks...
+						if !util2.ValidateFileNameOnly(fileId) {
+							return &FormConcrete{}, errors.New("Invalid file path")
 						}
 						err := uploader.GetFilePondDriver().MoveProcessed(fileId, concreteFileUploader.StoragePathStr)
 						if err != nil {
