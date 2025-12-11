@@ -10,6 +10,14 @@ import (
 // This applies to every request to be strict. You can remove or adjust this middleware as required.
 func MaxRequestBodySize(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// This check is only for honest users (or non-chunked requests)
+		if r.ContentLength > config.Config.MaxMultiPartFormSizeBytes {
+			http.Error(w, "Request Entity Too Large", http.StatusRequestEntityTooLarge)
+			return
+		}
+
+		// Hard limit the body. When parsing a form, if it's too large, you'll get an error.
+		// Naughty users are prevented from lying to you.
 		r.Body = http.MaxBytesReader(w, r.Body, config.Config.MaxMultiPartFormSizeBytes)
 		next.ServeHTTP(w, r)
 	})
