@@ -68,6 +68,8 @@ templ (fp *FileUpload) Component() {
         data-draggable={ fmt.Sprintf("%t", fp.DraggableBool) }
         data-capture={ fmt.Sprintf("%t", fp.CaptureBool) }
         data-endpoint={fp.UploadEndpointStr}
+        hx-preserve="true"
+        data-no-morph
     >
         <input
             type="file"

@@ -34,6 +34,7 @@ window.filePondUpload = function() {
             // Build FilePond options
             const options = {
                 allowMultiple: config.allowMultiple,
+                allowDownloadByUrl: true,
             };
 
             if (config.maxFiles > 0) {
@@ -82,7 +83,14 @@ window.filePondUpload = function() {
                     source: uid,
                     options: {
                         type: 'local',
-
+                        file: {
+                            name: fileData.Name,
+                            size: fileData.Size,
+                            type: 'image/png',
+                        },
+                        metadata: {
+                            url:`${config.endpoint}?id=${uid}`,
+                        },
                     },
 
                 }));
