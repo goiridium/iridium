@@ -194,10 +194,14 @@ func RegisterFormResolver[T core.Model]() {
 						return &FormConcrete{}, errors.New("Field is not a file uploader: " + field.GetFormPathNameStr())
 					}
 
-					err := uploader.GetFilePondDriver().MoveProcessed(id[0], concreteFileUploader.StoragePathStr)
-					if err != nil {
-						return nil, err
+					// Move processed files
+					for _, fileId := range id {
+						err := uploader.GetFilePondDriver().MoveProcessed(fileId, concreteFileUploader.StoragePathStr)
+						if err != nil {
+							return nil, err
+						}
 					}
+
 				}
 			}
 
