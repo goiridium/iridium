@@ -335,9 +335,6 @@ func GetAppointmentForm() *form.FormDefinition[models.Appointment] {
 				).
 				SchemaColumnsFixed(2),
 			FormFileUpload("related_files").
-				StoragePathFn(func(ctx *context.FieldContext[models.Appointment]) string {
-					return "uploads/appointments/" + fmt.Sprint(ctx.Model.ID)
-				}).
 				Multiple().
 				MaxFiles(10).
 				MaxSizeBytes(561926187),
