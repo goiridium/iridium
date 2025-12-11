@@ -197,31 +197,6 @@ window.filePondUpload = function() {
                         })
                         .catch(error);
                 },
-
-                // 4. RESTORE (GET)
-                // Uses manual fetch -> Add headers to the fetch options
-                restore: (uniqueFileId, load, error) => {
-                    const url = new URL(`/${config.endpoint}`, window.location.origin);
-                    url.searchParams.append('id', uniqueFileId);
-
-                    if (parentForm) {
-                        const currentData = new FormData(parentForm);
-                        for (const [key, value] of currentData.entries()) {
-                            if (key !== config.name && key !== 'filepond') {
-                                url.searchParams.append(key, value);
-                            }
-                        }
-                    }
-
-                    fetch(url, {
-                        headers: {
-                            'Upload-File-Name': config.name
-                        }
-                    })
-                        .then(res => res.blob())
-                        .then(load)
-                        .catch(error);
-                }
             };
 
             // Labels
