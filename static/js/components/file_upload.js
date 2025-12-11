@@ -115,6 +115,7 @@ window.filePondUpload = function() {
                 // 2. REVERT/DELETE (DELETE)
                 // Uses manual fetch -> Add headers to the fetch options
                 revert: (uniqueFileId, load, error) => {
+                    console.log("reverting")
                     const formData = new FormData();
 
                     if (parentForm) {
