@@ -86,6 +86,7 @@ const (
 	// Blocks
 	Menu       = "block::view:menu"
 	MenuAction = "block::view:menu:action"
+	InputBlock = "block::view:input"
 
 	// Actions
 	ActionView = "action::view:base"

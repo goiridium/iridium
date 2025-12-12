@@ -44,9 +44,9 @@ templ inputStacked(i *Input) {
 
 templ inputLabel(i *Input) {
 	if i.GetLabel() != "" {
-		<label class="block" for={i.GetId())}>
+		<label class="block" for={i.GetId()}>
 			<span class="inline-flex items-center gap-1">
-				{ i.GetLabel()) }
+				{ i.GetLabel() }
 				if i.GetRequired() {
 					@util.RequiredIcon()
 				}
@@ -68,7 +68,7 @@ templ inputField(i *Input) {
 		    if i.GetType() == "password" {
                 x-bind:type={ "show ? 'text' : '"+i.GetType()+"'" }
 		    } else {
-		        type={ i.GetType()) }
+		        type={ i.GetType() }
 		    }
 			inputmode={ i.GetMode() }
 			name={ i.GetName() }

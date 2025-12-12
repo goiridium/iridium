@@ -1,18 +1,2 @@
 package filters
 
-import "github.com/iridiumgo/iridium/core/table/filter"
-
-
-type InputFilter struct {
-	*filter.TextFilterConcrete
-}
-
-func NewInputFilter(i *filter.TextFilterConcrete) *InputFilter {
-	return &InputFilter{
-		TextFilterConcrete: i,
-	}
-}
-
-templ (i *InputFilter) Component() {
-    @i.TextInputBlock.Component()
-}
