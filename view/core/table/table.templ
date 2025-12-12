@@ -255,6 +255,7 @@ templ (c *Table[T]) TableHeader() {
                 <th class={ templ.KV("table-header-cell-sortable", column.IsSortable()) }>
                     if column.IsSortable() {
                         <div class="table-header-sort-icon" @click={ "toggleSort('" + column.GetLabel() + "')" }>
+                            { column.GetLabel() }
                             <span>
                                 <span x-show={ "getSortDirection('" + column.GetLabel() + "') === 'asc'" }>
                                     @icons.ChevronUp.Component()
@@ -266,7 +267,6 @@ templ (c *Table[T]) TableHeader() {
                                     @icons.ChevronsUpDown.Component()
                                 </span>
                             </span>
-                            { column.GetLabel() }
                         </div>
                     } else {
                         { column.GetLabel() }
