@@ -14,7 +14,7 @@ func NewInput(i *components.InputConcrete) *Input {
 
 templ (i *Input) Component() {
 	<div>
-		@i.TextInputBlock.Component()
+		@i.TextInputBlock.BlockComponent(i)
 		if i.FailedValidationBool == true {
 			@inputValidationMessage(i)
 		}
