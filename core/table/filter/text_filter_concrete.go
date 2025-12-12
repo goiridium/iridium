@@ -5,29 +5,20 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/blocks/field"
 	"github.com/iridiumgo/iridium/view/icon"
 )
 
 type TextFilterConcrete[T core.Model, Query any] struct {
 	*UniversalFilter[T, Query]
-	LabelStr         string
-	TextStr          string
-	TypeStr          string
-	ModeStr          string
-	NumericStepInt   int
-	AutoCompleteBool bool
-	DescriptionStr   string
-	InlineBool       bool
-	DisabledBool     bool
-	PrefixIconObj    *icon.Icon
-	PostfixIconObj   *icon.Icon
-	AttributesMap    templ.Attributes
+	*FilterField
+	*field.TextInputBlock
 }
 
 func NewTextFilterConcrete[T core.Model, Query any](name string) *TextFilterConcrete[T, Query] {
 	return &TextFilterConcrete[T, Query]{
 		UniversalFilter: NewUniversalFilter[T, Query](name),
-		TypeStr:         "text",
+		//TypeStr:         "text",
 	}
 }
 
@@ -54,11 +45,6 @@ func (tfc *TextFilterConcrete[T, Query]) Description(descriptionStr string) *Tex
 
 func (tfc *TextFilterConcrete[T, Query]) Inline() *TextFilterConcrete[T, Query] {
 	tfc.InlineBool = true
-	return tfc
-}
-
-func (tfc *TextFilterConcrete[T, Query]) SingleValue(value string) *TextFilterConcrete[T, Query] {
-	tfc.TextStr = value
 	return tfc
 }
 
@@ -135,10 +121,6 @@ func (tfc *TextFilterConcrete[T, Query]) IsAutoCompleted() bool {
 
 func (tfc *TextFilterConcrete[T, Query]) IsDisabled() bool {
 	return tfc.DisabledBool
-}
-
-func (tfc *TextFilterConcrete[T, Query]) GetAttributes() templ.Attributes {
-	return tfc.AttributesMap
 }
 
 func (tfc *TextFilterConcrete[T, Query]) Component() templ.Component {

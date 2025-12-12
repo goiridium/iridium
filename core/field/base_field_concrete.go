@@ -70,16 +70,16 @@ func (bf *BaseFieldConcrete) GetId() string {
 	return bf.IDStr
 }
 
+func (bf *BaseFieldConcrete) GetValue() []string {
+	return bf.ValueArr
+}
+
 func (bf *BaseFieldConcrete) GetName() string {
 	return bf.NameStr
 }
 
 func (bf *BaseFieldConcrete) GetFormName() string {
 	return bf.FormPathNameStr
-}
-
-func (bf *BaseFieldConcrete) GetValue() []string {
-	return bf.ValueArr
 }
 
 func (bf *BaseFieldConcrete) SetValue(value []string) {
@@ -130,6 +130,10 @@ func (bf *BaseFieldConcrete) GetSingleValue() string {
 
 func (bf *BaseFieldConcrete) IsRequired() bool {
 	return bf.RequiredBool
+}
+
+func (bf *BaseFieldConcrete) IsReadOnly() bool {
+	return bf.ReadOnlyBool
 }
 
 func (bf *BaseFieldConcrete) IsLabelInline() bool {
