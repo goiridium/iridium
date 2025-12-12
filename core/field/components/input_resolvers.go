@@ -16,14 +16,18 @@ func RegisterInput[T core.Model]() {
 			inputConcrete := &InputConcrete{
 				BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(ctx),
 				TextInputBlock: &field.TextInputBlock{
-					DescriptionStr:   i.DescriptionStr.Get(ctx),
-					InlineBool:       i.InlineBool.Get(ctx),
-					PostfixIconObj:   i.PostfixIconObj.Get(ctx),
-					PrefixIconObj:    i.PrefixIconObj.Get(ctx),
 					TypeStr:          i.TypeStr.Get(ctx),
 					ModeStr:          i.ModeStr.Get(ctx),
-					AutoCompleteBool: i.AutoCompleteBool.Get(ctx),
+					DescriptionStr:   i.DescriptionStr.Get(ctx),
 					NumericStepInt:   i.NumericStepInt.Get(ctx),
+					AutoCompleteBool: i.AutoCompleteBool.Get(ctx),
+					DisabledBool:     i.DisabledBool.Get(ctx),
+					InlineBool:       i.InlineBool.Get(ctx),
+					LabelStr:         i.LabelStr.Get(ctx),
+					//PlaceholderStr:
+					PrefixIconObj:  i.PrefixIconObj.Get(ctx),
+					PostfixIconObj: i.PostfixIconObj.Get(ctx),
+					AttributesMap:  i.AttributesMap.Get(ctx),
 				},
 			}
 			var err error

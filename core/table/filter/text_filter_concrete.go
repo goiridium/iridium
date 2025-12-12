@@ -16,6 +16,8 @@ type TextFilterConcrete[T core.Model, Query any] struct {
 func NewTextFilterConcrete[T core.Model, Query any](name string) *TextFilterConcrete[T, Query] {
 	return &TextFilterConcrete[T, Query]{
 		UniversalFilter: NewUniversalFilter[T, Query](name),
+		FilterField:     &FilterField{},
+		TextInputBlock:  field.NewTextInputBlock(name),
 		//TypeStr:         "text",
 	}
 }

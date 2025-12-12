@@ -26,6 +26,7 @@ type ITextInputBlock interface {
 	GetPostfixIcon() *icon.Icon
 	GetAttributes() templ.Attributes
 	BlockComponent(block ITextInputBlock) templ.Component
+	GetValidationMessage() string
 }
 
 type TextInputBlock struct {
@@ -43,7 +44,7 @@ type TextInputBlock struct {
 	AttributesMap    map[string]any
 }
 
-func NewTextInputBlock() *TextInputBlock {
+func NewTextInputBlock(name string) *TextInputBlock {
 	return &TextInputBlock{
 		TypeStr:          "text",
 		ModeStr:          "default",
@@ -52,6 +53,7 @@ func NewTextInputBlock() *TextInputBlock {
 		AutoCompleteBool: false,
 		DisabledBool:     false,
 		InlineBool:       false,
+		LabelStr:         name,
 	}
 }
 
@@ -100,5 +102,5 @@ func (tib *TextInputBlock) GetAttributes() templ.Attributes {
 }
 
 func (tib *TextInputBlock) BlockComponent(block ITextInputBlock) templ.Component {
-	return bootstrap.MustResolveTypedView(views.Input, block)
+	return bootstrap.MustResolveTypedView(views.InputBlock, block)
 }

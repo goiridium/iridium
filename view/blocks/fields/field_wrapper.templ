@@ -1,0 +1,47 @@
+package fields
+
+import "github.com/iridiumgo/iridium/view/icon/icons"
+
+type ViewFormField interface {
+    GetId() string
+    GetLabel() string
+    IsRequired() bool
+    IsInline() bool
+    GetValidationMessage() string
+}
+
+
+templ Label(field ViewFormField) {
+    if !field.IsRequired() {
+        <label class="block text-sm" for={field.GetId()}>{ field.GetLabel() }</label>
+    } else {
+        <label class="block" for={field.GetId()}>
+            <span class="inline-flex items-center gap-1 text-sm">
+                { field.GetLabel() }
+                if field.IsRequired() {
+                    @RequiredIcon()
+                }
+            </span>
+        </label>
+    }
+}
+
+templ ValidationMessage(msg string) {
+    if msg != "" {
+        <p class="mt-1 text-sm text-red-600">
+            { msg }
+        </p>
+    }
+}
+
+templ FieldWrapper(field ViewFormField) {
+    @Label(field)
+    {children...}
+    @ValidationMessage(field.GetValidationMessage())
+}
+
+templ RequiredIcon() {
+	<span class="inline-flex items-center text-red-500" aria-label="Required">
+		@icons.Asterisk.Copy().SetSize("xs").Component()
+	</span>
+}

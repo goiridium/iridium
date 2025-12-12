@@ -13,25 +13,5 @@ func NewInput(i *components.InputConcrete) *Input {
 }
 
 templ (i *Input) Component() {
-	<div>
-		@i.TextInputBlock.BlockComponent(i)
-		if i.FailedValidationBool == true {
-			@inputValidationMessage(i)
-		}
-		if i.DescriptionStr != "" {
-			@inputDescription(i)
-		}
-	</div>
-}
-
-templ inputDescription(i *Input) {
-	<p class="mt-2 text-sm">
-		{ i.DescriptionStr }
-	</p>
-}
-
-templ inputValidationMessage(i *Input) {
-	<p class="mt-2 text-sm text-red-600">
-		{ i.ValidationMessageStr }
-	</p>
+    @i.TextInputBlock.BlockComponent(i)
 }
