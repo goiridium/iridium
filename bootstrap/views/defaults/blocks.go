@@ -2,6 +2,7 @@ package defaults
 
 import (
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/blocks/field"
 	"github.com/iridiumgo/iridium/core/layout/menu"
 	"github.com/iridiumgo/iridium/view/core/field/layout"
 
@@ -9,6 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/blocks"
 	blocksView "github.com/iridiumgo/iridium/view/blocks"
+	fieldBlocks "github.com/iridiumgo/iridium/view/blocks/fields"
 )
 
 func blockViews() {
@@ -27,6 +29,12 @@ func blockViews() {
 	bootstrap.RegisterNamedView[*menu.MenuActionConcrete](
 		views.MenuAction, func(u *menu.MenuActionConcrete) (templ.Component, error) {
 			return layout.NewMenuAction(&u.ButtonObj).Component(), nil
+		},
+	)
+
+	bootstrap.RegisterNamedView[field.ITextInputBlock](
+		views.InputBlock, func(u field.ITextInputBlock) (templ.Component, error) {
+			return fieldBlocks.NewInput(u).Component(), nil
 		},
 	)
 }

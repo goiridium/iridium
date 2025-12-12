@@ -127,7 +127,7 @@ func (tfc *TextFilterConcrete[T, Query]) Component() templ.Component {
 	tfc.AttributesMap = map[string]any{
 		"@input.debounce": "setFilter('" + tfc.Key + "', $event.target.value)",
 	}
-	return bootstrap.MustResolveTypedView(views.TableInputFilter, tfc)
+	return bootstrap.MustResolveTypedView(views.InputBlock, tfc)
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY
