@@ -241,14 +241,16 @@ templ (c *Table[T]) TableHeader() {
         <tr>
             if c.HasBulkActions() {
                 <th @click.stop class="table-header-checkbox-cell">
-                    @components.NewSwitchConcrete("id").
-                        Label("").
-                        CheckBox().
-                        Attributes(map[string]any{
-                            "@change":  "toggleSelectAllVisibleRows()",
-                            ":checked": "isAllVisibleRowsSelected()",
-                        }).
-                        Component()
+                    <div class="table-header-checkbox-wrapper">
+                        @components.NewSwitchConcrete("id").
+                            Label("").
+                            CheckBox().
+                            Attributes(map[string]any{
+                                "@change":  "toggleSelectAllVisibleRows()",
+                                ":checked": "isAllVisibleRowsSelected()",
+                            }).
+                            Component()
+                    </div>
                 </th>
             }
             for _, column := range c.Columns {
@@ -279,7 +281,6 @@ templ (c *Table[T]) TableHeader() {
         </tr>
     </thead>
 }
-
 templ (c *Table[T]) FilterPopover() {
     if c.HasOneModalFilter() {
         <div x-data="{ popoverOpen: false, activeFilters: 0, isModalFilterOpen:false }" class="filter-popover">
@@ -337,7 +338,6 @@ templ (c *Table[T]) FilterPopover() {
 
 templ (c *Table[T]) TableSkeleton() {
     {{
-        // Calculate total columns to ensure skeleton spans full width
         columnCount := len(c.Columns)
         if c.HasBulkActions() {
             columnCount += 1
@@ -351,15 +351,16 @@ templ (c *Table[T]) TableSkeleton() {
             <tr class="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
                 // Checkbox Column Skeleton
                 if c.HasBulkActions() {
-                    <td>
-                        <div class="h-4 w-4 rounded bg-muted"></div>
+                    <td class="table-row-checkbox-cell">
+                        <div class="table-row-checkbox-wrapper">
+                            <div class="h-4 w-4 rounded bg-muted"></div>
+                        </div>
                     </td>
                 }
 
                 // Data Columns Skeleton
                 for _ = range c.Columns {
                     <td>
-                        // Randomize widths slightly for a natural feel
                         if i % 2 == 0 {
                             <div class="h-4 w-[80%] rounded bg-muted"></div>
                         } else {
@@ -370,7 +371,7 @@ templ (c *Table[T]) TableSkeleton() {
 
                 // Actions Column Skeleton
                 if c.HasRowActions() {
-                    <td class="">
+                    <td class="table-row-actions-cell">
                         <div class="flex justify-end gap-2">
                              <div class="h-8 w-8 rounded bg-muted"></div>
                         </div>
