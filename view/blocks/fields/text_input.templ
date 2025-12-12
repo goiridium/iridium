@@ -1,6 +1,5 @@
 package fields
 
-import "github.com/iridiumgo/iridium/core/field/components"
 import "github.com/iridiumgo/iridium/core/blocks/field"
 import "github.com/iridiumgo/iridium/view/core/field/components/util"
 import "github.com/iridiumgo/iridium/view/icon/icons"
@@ -29,7 +28,6 @@ templ inputInline(i *Input) {
 	<div class="flex items-center space-x-2">
 		@inputLabel(i)
 		@inputField(i)
-		//@inputButton(i)
 	</div>
 }
 
@@ -38,7 +36,6 @@ templ inputStacked(i *Input) {
     @inputLabel(i)
     <div class="space-y-2">
         @inputField(i)
-        //@inputButton(i)
     </div>
 }
 
@@ -47,7 +44,7 @@ templ inputLabel(i *Input) {
 		<label class="block" for={i.GetId()}>
 			<span class="inline-flex items-center gap-1">
 				{ i.GetLabel() }
-				if i.GetRequired() {
+				if i.IsRequired() {
 					@util.RequiredIcon()
 				}
 			</span>
@@ -89,7 +86,7 @@ templ inputField(i *Input) {
 			disabled?={ i.IsDisabled() }
 			readonly?={ i.IsReadOnly() }
 			required?={ i.IsRequired() }
-			{ i.AttributesMap... }
+			{ i.GetAttributes()... }
 		/>
 		// Suffix icon
 		if i.GetType() == "password" {
@@ -112,20 +109,4 @@ templ inputField(i *Input) {
         }
 
 	</div>
-}
-
-templ inputButton(i *Input) {
-
-}
-
-templ inputDescription(i *Input) {
-	<p class="mt-2 text-sm">
-		//{ i.DescriptionStr }
-	</p>
-}
-
-templ inputValidationMessage(i *Input) {
-	<p class="mt-2 text-sm text-red-600">
-		//{ i.ValidationMessageStr }
-	</p>
 }
