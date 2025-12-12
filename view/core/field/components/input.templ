@@ -1,8 +1,6 @@
 package components
 
 import "github.com/iridiumgo/iridium/core/field/components"
-import "github.com/iridiumgo/iridium/view/core/field/components/util"
-import "github.com/iridiumgo/iridium/view/icon/icons"
 
 type Input struct {
 	*components.InputConcrete
@@ -16,11 +14,7 @@ func NewInput(i *components.InputConcrete) *Input {
 
 templ (i *Input) Component() {
 	<div>
-		if i.InlineBool {
-			@inputInline(i)
-		} else {
-			@inputStacked(i)
-		}
+		@i.TextInputBlock.Component()
 		if i.FailedValidationBool == true {
 			@inputValidationMessage(i)
 		}
@@ -28,99 +22,6 @@ templ (i *Input) Component() {
 			@inputDescription(i)
 		}
 	</div>
-}
-
-templ inputInline(i *Input) {
-	<div class="flex items-center space-x-2">
-		@inputLabel(i)
-		@inputField(i)
-		//@inputButton(i)
-	</div>
-}
-
-// Stacked layout: label above input
-templ inputStacked(i *Input) {
-    @inputLabel(i)
-    <div class="space-y-2">
-        @inputField(i)
-        //@inputButton(i)
-    </div>
-}
-
-templ inputLabel(i *Input) {
-	if i.LabelStr != "" {
-		<label class="block" for={i.IDStr}>
-			<span class="inline-flex items-center gap-1">
-				{ i.LabelStr }
-				if i.RequiredBool {
-					@util.RequiredIcon()
-				}
-			</span>
-		</label>
-	}
-}
-
-templ inputField(i *Input) {
-	<div class="relative" x-data="{ show: false }">
-		// Prefix icon
-		if i.PrefixIconObj != nil {
-			<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-				@i.PrefixIconObj.Component()
-			</div>
-		}
-		// ResolvedInput field with dynamic padding based on icons
-		<input
-		    if i.TypeStr == "password" {
-                x-bind:type={ "show ? 'text' : '"+i.TypeStr+"'" }
-		    } else {
-		        type={ i.TypeStr }
-		    }
-			inputmode={ i.ModeStr }
-			name={ i.FormPathNameStr }
-			id={ i.IDStr }
-			if i.GetSingleValue() !="" {
-                :value={ "'" + i.GetSingleValue() + "'" }
-			}
-			if i.ModeStr == "numeric" {
-			    if i.NumericStepInt != 0 {
-			        step = {i.NumericStepInt}
-			    }
-            }
-            autocomplete?={ i.AutoCompleteBool }
-			class={ templ.KV("pl-10", i.PrefixIconObj != nil),
-                templ.KV("pr-10", i.PostfixIconObj != nil),
-                templ.KV("px-3", i.PrefixIconObj == nil && i.PostfixIconObj == nil),
-                "input" }
-			disabled?={ i.DisabledBool }
-			readonly?={ i.ReadOnlyBool }
-			required?={ i.RequiredBool }
-			{ i.AttributesMap... }
-		/>
-		// Suffix icon
-		if i.TypeStr == "password" {
-            <button
-                type="button"
-                class="absolute inset-y-0 right-0 pr-3 flex items-center text-muted-foreground hover:text-foreground focus:outline-none"
-                x-on:click="show = !show"
-            >
-                <template x-if="show">
-                    @icons.EyeOff.Component()
-                </template>
-                <template x-if="!show">
-                    @icons.Eye.Component()
-                </template>
-            </button>
-        } else if i.PostfixIconObj != nil {
-            <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
-                @i.PostfixIconObj.Component()
-            </div>
-        }
-
-	</div>
-}
-
-templ inputButton(i *Input) {
-
 }
 
 templ inputDescription(i *Input) {
