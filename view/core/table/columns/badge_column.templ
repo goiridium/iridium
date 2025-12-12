@@ -16,7 +16,7 @@ func NewBadgeColumn[T core.Model](u components.BadgeColumnInstance[T]) *BadgeCol
 }
 
 templ (bc *BadgeColumn[T]) Component() {
-    <td class="px-4 py-2 text-sm" { bc.AttributesMap... }>
+    <td { bc.AttributesMap... }>
         if bc.ValueStr != "" {
             <span
                 class={ bc.GetBadgeClasses() }
