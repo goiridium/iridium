@@ -49,9 +49,9 @@ export default (pollInterval = 0, basePath = "", feId = "") => ({
         this.hydrateFromURL();
 
         // Add all watchers
-        const watchList = ['search', 'page', 'perPage', 'filters', 'sorts'];
+        const watchList = ['search', 'page', 'filters', 'sorts'];
         watchList.forEach(key => this.$watch(key, () => this.updateAndRefresh()));
-
+        this.$watch('perPage', () => this.page = 1 && this.updateAndRefresh());
         // Allow sse events (or any client side event) to force refresh the table.
         this.$nextTick(() => {
             window.addEventListener(`sync-${this.feId}`, () => this.updateAndRefresh());
