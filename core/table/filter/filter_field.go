@@ -1,11 +1,12 @@
 package filter
 
 type FilterField struct {
-	Id           string
-	Name         string
-	Value        []string
-	Required     bool
-	ReadOnlyBool bool
+	Id                string
+	Name              string
+	Value             []string
+	Required          bool
+	ReadOnlyBool      bool
+	ValidationMessage string
 }
 
 func (ff *FilterField) GetId() string {
@@ -33,4 +34,8 @@ func (ff *FilterField) GetSingleValue() string {
 
 func (ff *FilterField) IsReadOnly() bool {
 	return ff.ReadOnlyBool
+}
+
+func (ff *FilterField) GetValidationMessage() string {
+	return ff.ValidationMessage
 }
