@@ -1934,7 +1934,12 @@
             @apply hover:bg-muted/50 border-b transition-colors text-left px-2;
         }
         th {
-            @apply text-foreground h-10 px-2 text-left align-middle font-medium whitespace-nowrap [&:has([role=checkbox])]:pr-0 ;
+            @apply text-foreground h-10 px-2 align-middle font-medium whitespace-nowrap;
+
+            /* Ensure the cell itself doesn't have extra padding when holding a checkbox */
+            &:has([role=checkbox]), &:has(input[type=checkbox]) {
+                @apply p-0;
+            }
         }
         td {
             @apply p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0;
@@ -2029,10 +2034,9 @@
     }
 
     .table-header-checkbox-cell {
-        @apply w-12;
+        @apply w-12 flex items-center justify-center h-10 mx-auto;
     }
 
-    /* Footer */
     .table-footer {
         @apply grid grid-cols-[1fr_auto_1fr] items-center px-2 py-2 border-t gap-2;
     }
@@ -2057,7 +2061,7 @@
     }
 
     .table-row-checkbox-cell {
-        @apply w-10 px-2;
+        @apply w-12 p-0;
     }
 
     .table-row-checkbox-wrapper {

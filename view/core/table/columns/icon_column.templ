@@ -15,7 +15,7 @@ func NewIconColumn[T core.Model](u components.IconColumnInstance[T]) *IconColumn
 }
 
 templ (ic *IconColumn[T]) Component() {
-	<td class="px-4 py-2 text-sm" { ic.AttributesMap... }>
+	<td { ic.AttributesMap... }>
         @ic.IconObj.Component()
 	</td>
 }
