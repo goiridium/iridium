@@ -24,8 +24,8 @@ type ITextInputBlock interface {
 	IsInline() bool
 	GetPrefixIcon() *icon.Icon
 	GetPostfixIcon() *icon.Icon
-	GetAttributes() map[string]any
-	Component() templ.Component
+	GetAttributes() templ.Attributes
+	BlockComponent(block ITextInputBlock) templ.Component
 }
 
 type TextInputBlock struct {
@@ -95,10 +95,10 @@ func (tib *TextInputBlock) GetPostfixIcon() *icon.Icon {
 	return tib.PostfixIconObj
 }
 
-func (tib *TextInputBlock) GetAttributes() map[string]any {
+func (tib *TextInputBlock) GetAttributes() templ.Attributes {
 	return tib.AttributesMap
 }
 
-func (tib *TextInputBlock) Component() templ.Component {
-	return bootstrap.MustResolveTypedView(views.Input, tib)
+func (tib *TextInputBlock) BlockComponent(block ITextInputBlock) templ.Component {
+	return bootstrap.MustResolveTypedView(views.Input, block)
 }

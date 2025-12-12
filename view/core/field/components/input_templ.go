@@ -45,7 +45,7 @@ func (i *Input) Component() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = i.TextInputBlock.Component().Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = i.TextInputBlock.BlockComponent(i).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

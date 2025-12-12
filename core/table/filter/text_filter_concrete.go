@@ -2,8 +2,6 @@ package filter
 
 import (
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/blocks/field"
 	"github.com/iridiumgo/iridium/view/icon"
@@ -127,7 +125,7 @@ func (tfc *TextFilterConcrete[T, Query]) Component() templ.Component {
 	tfc.AttributesMap = map[string]any{
 		"@input.debounce": "setFilter('" + tfc.Key + "', $event.target.value)",
 	}
-	return bootstrap.MustResolveTypedView(views.InputBlock, tfc)
+	return tfc.TextInputBlock.BlockComponent(tfc)
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY
