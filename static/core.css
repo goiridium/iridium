@@ -1936,7 +1936,6 @@
         th {
             @apply text-foreground h-10 px-2 align-middle font-medium whitespace-nowrap;
 
-            /* Ensure the cell itself doesn't have extra padding when holding a checkbox */
             &:has([role=checkbox]), &:has(input[type=checkbox]) {
                 @apply p-0;
             }
