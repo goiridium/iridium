@@ -11,6 +11,7 @@ import (
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
 	attributes2 "github.com/iridiumgo/iridium/core/field/attributes"
 	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/core/util"
 )
 
 func RegisterSelectResolvers[T core.Model]() {
@@ -51,10 +52,11 @@ func RegisterSelectResolvers[T core.Model]() {
 			// Generate the alpine keys and labels.
 			sc.AlpineKeys, sc.AlpineLabels = getAlpineOptions(sc.ValueArr, options, i, ctx)
 
-			sc.AttributesMap, err = attributes2.GenerateLiveToggleFieldAttributes(sc.BaseFormFieldConcrete, ctx)
+			liveAttrs, err := attributes2.GenerateLiveToggleFieldAttributes(sc.BaseFormFieldConcrete, ctx)
 			if err != nil {
 				return nil, err
 			}
+			sc.AttributesMap = util.MergeMaps(liveAttrs, sc.AttributesMap)
 			return sc, nil
 		},
 	)

@@ -2034,11 +2034,19 @@
 
     /* Footer */
     .table-footer {
-        @apply flex justify-between items-center px-2 py-2 border-t;
+        @apply grid grid-cols-[1fr_auto_1fr] items-center px-2 py-2 border-t gap-2;
     }
 
     .table-footer-info {
-        @apply text-sm text-muted-foreground;
+        @apply text-sm text-muted-foreground justify-self-start whitespace-nowrap;
+    }
+
+    .table-footer-center {
+        @apply justify-self-center;
+    }
+
+    .table-footer-right {
+        @apply justify-self-end flex items-center justify-end;
     }
 }
 

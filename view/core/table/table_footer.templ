@@ -2,6 +2,7 @@ package table
 
 import "github.com/iridiumgo/iridium/core/table"
 import "github.com/iridiumgo/iridium/core/field/components"
+import "fmt"
 
 type Footer struct {
     *table.TableFooterConcrete
@@ -16,22 +17,26 @@ func NewTableFooter(u *table.TableFooterConcrete) *Footer {
 templ (f *Footer) Component() {
     {{
         paginationOptions := f.Paginator.GetPaginationOptions()
-        firstOption := "10"
-        if paginationOptions.Len() > 0 {
-            firstOption = paginationOptions.Values()[0]
-        }
+        firstOption := fmt.Sprintf("%d", f.Paginator.PerPage)
     }}
     <div class="table-footer">
         <div class="table-footer-info">
-            Total: { f.LeftText } records
+            if f.LeftText != "" {
+                Total: { f.LeftText } records
+            }
         </div>
-        <div>
+
+        <div class="table-footer-center">
             @components.NewSelectConcrete("pagination").
                 Options(paginationOptions).
                 DefaultValue(firstOption).
+                Attributes(map[string]any{
+                    "x-init": "$watch('keys', value => perPage = value[0]);",
+                }).
                 Component()
         </div>
-        <div>
+
+        <div class="table-footer-right">
             @f.Paginator.Component()
         </div>
     </div>
