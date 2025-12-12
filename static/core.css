@@ -1922,7 +1922,7 @@
     .table {
         @apply w-full caption-bottom text-sm;
         thead {
-            @apply [&_tr]:border-b bg-secondary ;
+            @apply [&_tr]:border-b bg-secondary;
         }
         tbody {
             @apply [&_tr:last-child]:border-0;
@@ -1934,11 +1934,8 @@
             @apply hover:bg-muted/50 border-b transition-colors text-left px-2;
         }
         th {
-            @apply text-foreground h-10 px-2 align-middle font-medium whitespace-nowrap;
+            @apply text-foreground h-10 px-2 align-middle font-medium whitespace-nowrap text-left;
 
-            &:has([role=checkbox]), &:has(input[type=checkbox]) {
-                @apply p-0;
-            }
         }
         td {
             @apply p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0;
@@ -1947,7 +1944,6 @@
             @apply text-muted-foreground mt-4 text-sm;
         }
     }
-
     .table-scroll-wrapper {
         @apply overflow-auto h-full w-full;
     }
@@ -2029,12 +2025,17 @@
     }
 
     .table-header-sort-icon {
-        @apply flex items-center gap-1;
+        @apply flex items-center justify-start gap-1;
     }
 
     .table-header-checkbox-cell {
-        @apply w-12 flex items-center justify-center h-10 mx-auto;
+        @apply w-12 text-center;
     }
+
+    .table-header-checkbox-wrapper {
+        @apply flex items-center justify-center w-full;
+    }
+
 
     .table-footer {
         @apply grid grid-cols-[1fr_auto_1fr] items-center px-2 py-2 border-t gap-2;
