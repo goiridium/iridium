@@ -109,5 +109,5 @@ func (i *SelectConcrete) DefaultValue(value string) *SelectConcrete {
 // Other
 
 func (i *SelectConcrete) Component() templ.Component {
-	return bootstrap.MustResolveTypedView(views.Select, i)
+	return bootstrap.MustResolveTypedView(views.FormSelect, i)
 }

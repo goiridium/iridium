@@ -45,5 +45,5 @@ func (cr *RadioConcrete) SetOptionAttributes(attributes map[string]templ.Attribu
 }
 
 func (cr *RadioConcrete) Component() templ.Component {
-	return bootstrap.MustResolveTypedView(views.Radio, cr)
+	return bootstrap.MustResolveTypedView(views.FormRadio, cr)
 }

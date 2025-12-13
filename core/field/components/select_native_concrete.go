@@ -25,5 +25,5 @@ func (i *SelectNativeConcrete) Options(options collections.IOrderedMap[string, s
 }
 
 func (i *SelectNativeConcrete) Component() templ.Component {
-	return bootstrap.MustResolveTypedView(views.SelectNative, i)
+	return bootstrap.MustResolveTypedView(views.FormSelectNative, i)
 }

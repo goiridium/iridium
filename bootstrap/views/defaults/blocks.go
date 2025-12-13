@@ -14,6 +14,12 @@ import (
 )
 
 func blockViews() {
+	bootstrap.RegisterNamedView[*blocks.ButtonConcrete](
+		views.Button, func(u *blocks.ButtonConcrete) (templ.Component, error) {
+			return blocksView.NewButton(u).Component(), nil
+		},
+	)
+
 	bootstrap.RegisterNamedView[*blocks.TabButtonsConcrete](
 		views.TabButtons,
 		func(u *blocks.TabButtonsConcrete) (templ.Component, error) {

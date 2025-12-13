@@ -58,5 +58,5 @@ func (dt *DateTimeConcrete) GetConfig() map[string]interface{} {
 }
 
 func (cr *DateTimeConcrete) Component() templ.Component {
-	return bootstrap.MustResolveTypedView(views.DateTimePicker, cr)
+	return bootstrap.MustResolveTypedView(views.FormDateTimePicker, cr)
 }

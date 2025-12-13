@@ -60,16 +60,15 @@ const (
 	TableWidget = "widget::view:table"
 
 	// Fields
-	Button         = "field::view:button"
-	Input          = "field::view:input"
-	Radio          = "field::view:radio"
-	Range          = "field::view:range"
-	Select         = "field::view:select"
-	SelectNative   = "field::view:selectnative"
-	Switch         = "field::view:switch"
-	DateTimePicker = "field::view:datetime-picker"
-	TextArea       = "field::view:textarea"
-	FileUpload     = "field::view:file-upload"
+	FormInput          = "form::field:input"
+	FormRadio          = "form::field:radio"
+	FormRange          = "form::field:range"
+	FormSelect         = "form::field:select"
+	FormSelectNative   = "form::field:selectnative"
+	FormSwitch         = "form::field:switch"
+	FormDateTimePicker = "form::field:datetime-picker"
+	FormTextArea       = "form::field:textarea"
+	FormFileUpload     = "form::field:file-upload"
 
 	// Fields Other
 	SelectSearch = "field::view:select:search"
@@ -84,11 +83,18 @@ const (
 	Tab          = "layout::view:tab"
 
 	// Blocks
-	Menu        = "block::view:menu"
-	MenuAction  = "block::view:menu:action"
-	InputBlock  = "block::view:input"
-	SwitchBlock = "block::view:switch"
-	RangeBlock  = "block::view:range"
+	Button              = "block::view:button"
+	Menu                = "block::view:menu"
+	MenuAction          = "block::view:menu:action"
+	InputBlock          = "block::view:input"
+	SwitchBlock         = "block::view:switch"
+	RangeBlock          = "block::view:range"
+	RadioBlock          = "block::view:radio"
+	SelectBlock         = "block::view:select"
+	SelectNativeBlock   = "block::view:select:native"
+	DateTimePickerBlock = "block::view:datetime-picker"
+	FileUploadBlock     = "block::view:file-upload"
+	TextAreaBlock       = "block::view:textarea"
 
 	// Actions
 	ActionView = "action::view:base"

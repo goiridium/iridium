@@ -71,5 +71,5 @@ func (i *InputConcrete) SetLabel(label string) *InputConcrete {
 }
 
 func (i *InputConcrete) Component() templ.Component {
-	return bootstrap.MustResolveTypedView(views.Input, i)
+	return bootstrap.MustResolveTypedView(views.FormInput, i)
 }
