@@ -24,5 +24,5 @@ func NewTextAreaConcrete(name string) *TextAreaConcrete {
 }
 
 func (cr *TextAreaConcrete) Component() templ.Component {
-	return bootstrap.MustResolveTypedView(views.TextArea, cr)
+	return bootstrap.MustResolveTypedView(views.FormTextArea, cr)
 }

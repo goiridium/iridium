@@ -3,6 +3,7 @@ package field
 import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/views"
 )
 
 type IRangeBlock interface {
@@ -39,6 +40,6 @@ func (rb *RangeBlock) GetStepFloat() float32 {
 	return rb.StepFloat
 }
 
-func (rb *RangeBlock) BlockComponent(block IRangeBlock) {
+func (rb *RangeBlock) BlockComponent(block IRangeBlock) templ.Component {
 	return bootstrap.MustResolveTypedView(views.RangeBlock, block)
 }
