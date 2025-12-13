@@ -19,7 +19,7 @@ type InputConcrete struct {
 func NewInputConcrete(name string) *InputConcrete {
 	return &InputConcrete{
 		BaseFormFieldConcrete: field.NewBaseFormFieldConcrete(name),
-		TextInputBlock:        field2.NewTextInputBlock(name),
+		TextInputBlock:        field2.NewTextInputBlock(),
 	}
 }
 

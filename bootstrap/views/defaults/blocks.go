@@ -37,4 +37,10 @@ func blockViews() {
 			return fieldBlocks.NewInput(u).Component(), nil
 		},
 	)
+
+	bootstrap.RegisterNamedView[field.ISwitchBlock](
+		views.SwitchBlock, func(u field.ISwitchBlock) (templ.Component, error) {
+			return fieldBlocks.NewSwitch(u).Component(), nil
+		},
+	)
 }

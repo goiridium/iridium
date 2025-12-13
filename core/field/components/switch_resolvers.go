@@ -4,6 +4,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/blocks/field"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field/attributes"
 )
@@ -14,7 +15,9 @@ func RegisterSwitch[T core.Model]() {
 		func(ctx *iridiumContext.FieldContext[T], i *SwitchResolvable[T]) (*SwitchConcrete, error) {
 			switchConcrete := &SwitchConcrete{
 				BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(ctx),
-				CheckBoxBool:          i.CheckBoxBool.Get(ctx),
+				SwitchBlock: &field.SwitchBlock{
+					CheckBoxBool: i.CheckBoxBool.Get(ctx),
+				},
 			}
 			var err error
 			switchConcrete.AttributesMap, err = attributes.GenerateLiveToggleFieldAttributes(switchConcrete.BaseFormFieldConcrete, ctx)
