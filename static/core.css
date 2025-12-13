@@ -1979,7 +1979,7 @@
         @apply text-sm text-muted-foreground text-right font-normal;
     }
     
-    /* UPDATED: Table Topbar */
+    /* Table Topbar */
     .table-topbar {
         @apply flex flex-col gap-3 px-4 py-3 border-b sm:flex-row sm:justify-between sm:items-center;
     }
@@ -2034,11 +2034,21 @@
 
     /* Footer */
     .table-footer {
-        @apply flex justify-between items-center px-2 py-2 border-t;
+        /* Changed from flex to grid to guarantee center alignment */
+        @apply grid grid-cols-[1fr_auto_1fr] items-center px-2 py-2 border-t gap-2;
     }
 
     .table-footer-info {
-        @apply text-sm text-muted-foreground;
+        @apply text-sm text-muted-foreground justify-self-start whitespace-nowrap;
+    }
+
+    .table-footer-center {
+        @apply justify-self-center;
+    }
+
+    .table-footer-right {
+        /* Ensures this column exists and pulls content to the right, even if empty */
+        @apply justify-self-end flex items-center justify-end;
     }
 }
 
