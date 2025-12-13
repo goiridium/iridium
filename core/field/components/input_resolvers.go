@@ -21,13 +21,9 @@ func RegisterInput[T core.Model]() {
 					DescriptionStr:   i.DescriptionStr.Get(ctx),
 					NumericStepInt:   i.NumericStepInt.Get(ctx),
 					AutoCompleteBool: i.AutoCompleteBool.Get(ctx),
-					DisabledBool:     i.DisabledBool.Get(ctx),
-					InlineBool:       i.InlineBool.Get(ctx),
-					LabelStr:         i.LabelStr.Get(ctx),
 					//PlaceholderStr:
 					PrefixIconObj:  i.PrefixIconObj.Get(ctx),
 					PostfixIconObj: i.PostfixIconObj.Get(ctx),
-					AttributesMap:  i.AttributesMap.Get(ctx),
 				},
 			}
 			var err error

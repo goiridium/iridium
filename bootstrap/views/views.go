@@ -84,9 +84,10 @@ const (
 	Tab          = "layout::view:tab"
 
 	// Blocks
-	Menu       = "block::view:menu"
-	MenuAction = "block::view:menu:action"
-	InputBlock = "block::view:input"
+	Menu        = "block::view:menu"
+	MenuAction  = "block::view:menu:action"
+	InputBlock  = "block::view:input"
+	SwitchBlock = "block::view:switch"
 
 	// Actions
 	ActionView = "action::view:base"

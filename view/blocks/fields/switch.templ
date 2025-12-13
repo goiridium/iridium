@@ -1,0 +1,34 @@
+package fields
+
+import "github.com/iridiumgo/iridium/core/blocks/field"
+
+type Switch struct {
+    field.ISwitchBlock
+}
+
+func NewSwitch(i field.ISwitchBlock) *Switch {
+    return &Switch{
+        ISwitchBlock: i,
+    }
+}
+
+templ (s *Switch) Component() {
+    {{
+        checked := s.IsSwitched()
+    }}
+    @FieldWrapper(s) {
+        <input type="checkbox"
+                class="input"
+                id={s.GetId()}
+                name={s.GetName()}
+                checked?={checked}
+                readonly?={s.IsReadOnly()}
+                disabled?={ s.IsDisabled() }
+                required?={ s.IsRequired() }
+                if !s.IsCheckBox() {
+                    role="switch"
+                }
+                { s.GetAttributes()... }
+            />
+    }
+}

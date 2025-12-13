@@ -136,6 +136,6 @@ func (bf *BaseFieldConcrete) IsReadOnly() bool {
 	return bf.ReadOnlyBool
 }
 
-func (bf *BaseFieldConcrete) IsLabelInline() bool {
+func (bf *BaseFieldConcrete) IsInline() bool {
 	return bf.InlineBool
 }

@@ -1,6 +1,5 @@
 package components
 import "github.com/iridiumgo/iridium/core/field/components"
-import "github.com/iridiumgo/iridium/view/core/field/components/util"
 
 
 type Switch struct{
@@ -14,26 +13,5 @@ func NewSwitch(u *components.SwitchConcrete) *Switch {
 }
 
 templ (s *Switch) Component() {
-    {{
-        var checked bool
-        if len(s.GetValueArr()) > 0 && s.GetValueArr()[0] == "on" {
-            checked = true
-        }
-    }}
-
-    @util.FieldWrapper(s) {
-        <input type="checkbox"
-                class="input"
-                id={s.GetId()}
-                name={s.GetFormName()}
-                checked?={checked}
-                readonly?={s.ReadOnlyBool}
-                disabled?={ s.IsDisabled() }
-                required?={ s.RequiredBool }
-                if !s.IsCheckBox() {
-                    role="switch"
-                }
-                { s.GetAttributes()... }
-            />
-    }
+    @s.SwitchConcrete.SwitchBlock.BlockComponent(s)
 }
