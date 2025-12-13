@@ -88,6 +88,7 @@ const (
 	MenuAction  = "block::view:menu:action"
 	InputBlock  = "block::view:input"
 	SwitchBlock = "block::view:switch"
+	RangeBlock  = "block::view:range"
 
 	// Actions
 	ActionView = "action::view:base"
