@@ -126,6 +126,7 @@ func (tfc *TextFilterConcrete[T, Query]) IsDisabled() bool {
 func (tfc *TextFilterConcrete[T, Query]) Component() templ.Component {
 	tfc.AttributesMap = map[string]any{
 		"@input.debounce": "setFilter('" + tfc.Key + "', $event.target.value)",
+		"x-model":         "filters." + tfc.Key,
 	}
 	return tfc.TextInputBlock.BlockComponent(tfc)
 }
