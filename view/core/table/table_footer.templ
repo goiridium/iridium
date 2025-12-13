@@ -25,13 +25,15 @@ templ (f *Footer) Component() {
         <div class="table-footer-info">
             Total: { f.LeftText } records
         </div>
-        <div>
+
+        <div class="table-footer-center">
             @components.NewSelectConcrete("pagination").
                 Options(paginationOptions).
                 DefaultValue(firstOption).
                 Component()
         </div>
-        <div>
+
+        <div class="table-footer-right">
             @f.Paginator.Component()
         </div>
     </div>
