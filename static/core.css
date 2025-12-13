@@ -2034,7 +2034,6 @@
 
     /* Footer */
     .table-footer {
-        /* Changed from flex to grid to guarantee center alignment */
         @apply grid grid-cols-[1fr_auto_1fr] items-center px-2 py-2 border-t gap-2;
     }
 
@@ -2047,7 +2046,6 @@
     }
 
     .table-footer-right {
-        /* Ensures this column exists and pulls content to the right, even if empty */
         @apply justify-self-end flex items-center justify-end;
     }
 }
