@@ -5,6 +5,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/collections"
+	"github.com/iridiumgo/iridium/core/table/config"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
@@ -20,8 +21,9 @@ type PaginationConcrete struct {
 	StartRecord  int64 // Starting record number for current page
 	EndRecord    int64 // Ending record number for current page
 	// For generating page links efficiently
-	PageNumbers    []PageLink // Slice of page numbers to display
-	PerPageOptions []uint
+	PageNumbers     []PageLink // Slice of page numbers to display
+	PerPageOptions  []uint
+	PaginationStyle config.PaginationStyle
 }
 
 // PageLink represents a single page link
@@ -31,7 +33,7 @@ type PageLink struct {
 }
 
 // NewPaginationInfo creates a new pagination info struct
-func NewPaginationInfo(currentPage, totalRecords int64, perPage int64, perPageOptions []uint) *PaginationConcrete {
+func NewPaginationInfo(currentPage, totalRecords int64, perPage int64, perPageOptions []uint, paginationStyle config.PaginationStyle) *PaginationConcrete {
 	if currentPage < 1 {
 		currentPage = 1
 	}
@@ -56,15 +58,16 @@ func NewPaginationInfo(currentPage, totalRecords int64, perPage int64, perPageOp
 	}
 
 	p := &PaginationConcrete{
-		PerPageOptions: perPageOptions,
-		CurrentPage:    currentPage,
-		TotalPages:     totalPages,
-		TotalRecords:   totalRecords,
-		PerPage:        perPage,
-		HasPrevious:    currentPage > 1,
-		HasNext:        currentPage < totalPages,
-		StartRecord:    startRecord,
-		EndRecord:      endRecord,
+		PaginationStyle: paginationStyle,
+		PerPageOptions:  perPageOptions,
+		CurrentPage:     currentPage,
+		TotalPages:      totalPages,
+		TotalRecords:    totalRecords,
+		PerPage:         perPage,
+		HasPrevious:     currentPage > 1,
+		HasNext:         currentPage < totalPages,
+		StartRecord:     startRecord,
+		EndRecord:       endRecord,
 	}
 
 	p.PageNumbers = p.generatePageNumbers()
