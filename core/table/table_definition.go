@@ -33,6 +33,7 @@ type TableDefinition[M core.Model] struct {
 	FiltersMap              *collections.OrderedMap[string, filter.ITableFilter[M]]
 	PaginationPerPageArr    util.Resolvable[*context.ColumnContext, []uint]
 	PaginateBool            bool
+	PaginationStyleStr      util.Resolvable[*context.ColumnContext, config.PaginationStyle]
 	InfiniteScrollBool      util.Resolvable[*context.ColumnContext, bool]
 	ClickUrlStr             util.Resolvable[*context.TableRowContext[M], string]
 	ModelDriver             driver.IDriver[M]
@@ -58,6 +59,7 @@ func NewTable[M core.Model](driver driver.IDriver[M]) *TableDefinition[M] {
 		ActiveFilterPositionStr: util.Resolvable[*context.ColumnContext, config.ActiveFilterPosition]{IsStatic: true, StaticValue: config.ActiveFilterHeader},
 		ModelDriver:             driver,
 		SearchDebounceMsInt:     util.Resolvable[*context.ColumnContext, int]{IsStatic: true, StaticValue: 500},
+		PaginationStyleStr:      util.Resolvable[*context.ColumnContext, config.PaginationStyle]{IsStatic: true, StaticValue: config.PaginationStyleFull},
 	}
 }
 
@@ -85,6 +87,16 @@ func (rt *TableDefinition[M]) PerPage(perPage []uint) *TableDefinition[M] {
 
 func (rt *TableDefinition[M]) PerPageFn(fn func(ctx *context.TableRowContext[M]) []uint) *TableDefinition[M] {
 	util.SetFieldValue(&rt.PaginationPerPageArr, fn)
+	return rt
+}
+
+func (rt *TableDefinition[M]) PaginationStyle(style config.PaginationStyle) *TableDefinition[M] {
+	util.SetFieldValue(&rt.PaginationStyleStr, style)
+	return rt
+}
+
+func (rt *TableDefinition[M]) PaginationStyleFn(fn func(ctx *context.TableRowContext[M]) config.PaginationStyle) *TableDefinition[M] {
+	util.SetFieldValue(&rt.PaginationStyleStr, fn)
 	return rt
 }
 

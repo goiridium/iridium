@@ -4,6 +4,7 @@ import (
 	"strconv"
 
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/table/config"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
@@ -17,10 +18,10 @@ type TableFooterConcrete struct {
 	Paginator PaginationConcrete
 }
 
-func NewTableFooterConcrete[T core.Model](request *request.TableRequest, data *driver.ListQueryResult[T], perPageOptions []uint) *TableFooterConcrete {
+func NewTableFooterConcrete[T core.Model](request *request.TableRequest, data *driver.ListQueryResult[T], perPageOptions []uint, paginationStyle config.PaginationStyle) *TableFooterConcrete {
 	return &TableFooterConcrete{
 		LeftText:  strconv.FormatInt(data.Count, 10),
-		Paginator: *NewPaginationInfo(int64(request.Page), data.Count, int64(request.PerPage), perPageOptions),
+		Paginator: *NewPaginationInfo(int64(request.Page), data.Count, int64(request.PerPage), perPageOptions, paginationStyle),
 	}
 }
 

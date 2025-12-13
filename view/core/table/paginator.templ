@@ -2,6 +2,7 @@ package table
 
 import "strconv"
 import "github.com/iridiumgo/iridium/core/table"
+import "github.com/iridiumgo/iridium/core/table/config"
 import	"github.com/iridiumgo/iridium/view/icon/icons"
 
 
@@ -17,7 +18,7 @@ func NewPaginator(u *table.PaginationConcrete) *Paginator {
 
 
 templ (p *Paginator) Component() {
-	if p.TotalPages > 1 {
+	if p.TotalPages > 1 && p.PaginationStyle != config.PaginationStyleNone {
 		<nav role="navigation" aria-label="pagination" class="paginator-nav">
 			<ul class="paginator-list">
 				// Previous button
@@ -34,25 +35,27 @@ templ (p *Paginator) Component() {
 						</button>
 					}
 				</li>
-				// Page numbers
-				for _, pageLink := range p.PageNumbers {
-					<li class="paginator-page-item">
-						if pageLink.Page == -1 {
-							// Ellipsis
-							<div class="paginator-ellipsis">
-								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="paginator-ellipsis-icon">
-									<circle cx="12" cy="12" r="1"></circle>
-									<circle cx="19" cy="12" r="1"></circle>
-									<circle cx="5" cy="12" r="1"></circle>
-								</svg>
-							</div>
-						} else if pageLink.IsCurrent {
-							<span class="paginator-page-current">{ strconv.Itoa(int(pageLink.Page)) }</span>
-						} else {
-							<button @click={ "setPage(" + strconv.Itoa(int(pageLink.Page)) + ")" } class="paginator-page-btn">{ strconv.Itoa(int(pageLink.Page)) }</button>
-						}
-					</li>
-				}
+                if p.PaginationStyle == config.PaginationStyleFull {
+                    // Page numbers
+                    for _, pageLink := range p.PageNumbers {
+                        <li class="paginator-page-item">
+                            if pageLink.Page == -1 {
+                                // Ellipsis
+                                <div class="paginator-ellipsis">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="paginator-ellipsis-icon">
+                                        <circle cx="12" cy="12" r="1"></circle>
+                                        <circle cx="19" cy="12" r="1"></circle>
+                                        <circle cx="5" cy="12" r="1"></circle>
+                                    </svg>
+                                </div>
+                            } else if pageLink.IsCurrent {
+                                <span class="paginator-page-current">{ strconv.Itoa(int(pageLink.Page)) }</span>
+                            } else {
+                                <button @click={ "setPage(" + strconv.Itoa(int(pageLink.Page)) + ")" } class="paginator-page-btn">{ strconv.Itoa(int(pageLink.Page)) }</button>
+                            }
+                        </li>
+                    }
+                }
 				// Next button
 				<li>
 					if p.HasNext {
