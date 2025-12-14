@@ -57,6 +57,12 @@ func (bf *BaseFieldConcrete) ColumnSpan(spans interface{}) *BaseFieldConcrete {
 func (bf *BaseFieldConcrete) GetDefaultValue() []string {
 	return bf.DefaultValueArr
 }
+func (bf *BaseFieldConcrete) GetSingleDefaultValue() string {
+	if len(bf.DefaultValueArr) > 0 {
+		return bf.DefaultValueArr[0]
+	}
+	return ""
+}
 
 func (bf *BaseFieldConcrete) IsDisabled() bool {
 	return bf.DisabledBool

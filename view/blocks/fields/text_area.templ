@@ -23,7 +23,7 @@ templ (ta *TextArea) Component() {
             required?={ta.IsRequired()}
             class="textarea"
             placeholder={ta.GetPlaceholder()}
-            spellcheck="false"
+            spellcheck?={ta.IsSpellChecked()}
             if ta.GetMaxLength() > 0 {
                 maxlength={ta.GetMaxLength()}
             }

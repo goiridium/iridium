@@ -42,7 +42,11 @@ func (ff *FilterField) GetName() string {
 	return ff.NameStr
 }
 
-func (ff *FilterField) GetDefaultValue() string {
+func (ff *FilterField) GetDefaultValue() []string {
+	return ff.DefaultValueArr
+}
+
+func (ff *FilterField) GetSingleDefaultValue() string {
 	if len(ff.DefaultValueArr) == 0 {
 		return ""
 	}

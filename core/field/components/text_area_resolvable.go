@@ -15,8 +15,8 @@ type TextAreaResolvable[T core.Model] struct {
 	*field.BaseFormFieldResolvable[T]
 	PlaceholderStr util.Resolvable[*context.FieldContext[T], string]
 	ResizeableBool util.Resolvable[*context.FieldContext[T], bool]
-	MaxLengthInt   util.Resolvable[*context.FieldContext[T], int]
-	MinLengthInt   util.Resolvable[*context.FieldContext[T], int]
+	MaxLengthInt   util.Resolvable[*context.FieldContext[T], uint]
+	MinLengthInt   util.Resolvable[*context.FieldContext[T], uint]
 	SpellCheckBool util.Resolvable[*context.FieldContext[T], bool]
 }
 
@@ -44,6 +44,36 @@ func (i *TextAreaResolvable[T]) Resizeable() *TextAreaResolvable[T] {
 
 func (i *TextAreaResolvable[T]) ResizeableFn(fn func(fieldContext *context.FieldContext[T]) bool) *TextAreaResolvable[T] {
 	util.SetFieldValue(&i.ResizeableBool, fn)
+	return i
+}
+
+func (i *TextAreaResolvable[T]) MaxLength(maxLength uint) *TextAreaResolvable[T] {
+	util.SetFieldValue(&i.MaxLengthInt, maxLength)
+	return i
+}
+
+func (i *TextAreaResolvable[T]) MaxLengthFn(fn func(fieldContext *context.FieldContext[T]) uint) *TextAreaResolvable[T] {
+	util.SetFieldValue(&i.MaxLengthInt, fn)
+	return i
+}
+
+func (i *TextAreaResolvable[T]) MinLength(minLength uint) *TextAreaResolvable[T] {
+	util.SetFieldValue(&i.MinLengthInt, minLength)
+	return i
+}
+
+func (i *TextAreaResolvable[T]) MinLengthFn(fn func(fieldContext *context.FieldContext[T]) uint) *TextAreaResolvable[T] {
+	util.SetFieldValue(&i.MinLengthInt, fn)
+	return i
+}
+
+func (i *TextAreaResolvable[T]) SpellCheck() *TextAreaResolvable[T] {
+	util.SetFieldValue(&i.SpellCheckBool, true)
+	return i
+}
+
+func (i *TextAreaResolvable[T]) SpellCheckFn(fn func(fieldContext *context.FieldContext[T]) bool) *TextAreaResolvable[T] {
+	util.SetFieldValue(&i.SpellCheckBool, fn)
 	return i
 }
 
