@@ -6,6 +6,7 @@ type FilterField struct {
 	Id                string
 	NameStr           string
 	ValueArr          []string
+	DefaultValueArr   []string
 	LabelStr          string
 	RequiredBool      bool
 	ReadOnlyBool      bool
@@ -39,6 +40,13 @@ func (ff *FilterField) GetId() string {
 
 func (ff *FilterField) GetName() string {
 	return ff.NameStr
+}
+
+func (ff *FilterField) GetDefaultValue() string {
+	if len(ff.DefaultValueArr) == 0 {
+		return ""
+	}
+	return ff.DefaultValueArr[0]
 }
 
 func (ff *FilterField) GetValue() []string {

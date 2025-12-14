@@ -1,6 +1,8 @@
 package field
 
 import (
+	"strings"
+
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
@@ -19,6 +21,7 @@ type ISelectBlock interface {
 	GetAlpineKeys() []string
 	GetAlpineLabels() []string
 	GetAlpineOptions() (keys []string, labels []string)
+	GetAlpineOptionsStr() (keysStr, labelsStr string)
 	GetRemoteSearchDebounceMs() uint
 	GetDefaultLabel() string
 	GetRemoteSearchUrl() string
@@ -111,6 +114,14 @@ func (sb *SelectBlock) IsSearchingRemote() bool {
 
 func (sb *SelectBlock) IsSingleNullable() bool {
 	return sb.MultipleBool == false && sb.NullableSingleBool
+}
+
+func (sb *SelectBlock) GetAlpineOptionsStr() (keysStr, labelsStr string) {
+	keys, labels := sb.GetAlpineOptions()
+	if keys == nil || len(keys) == 0 || keys[0] == "" {
+		return "[]", "[]"
+	}
+	return "['" + strings.Join(keys, "','") + "']", "['" + strings.Join(labels, "','") + "']"
 }
 
 func (sb *SelectBlock) BlockComponent(block ISelectBlock) templ.Component {

@@ -4,6 +4,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/blocks/field"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field/attributes"
 )
@@ -14,8 +15,10 @@ func RegisterDateTime[T core.Model]() {
 		func(ctx *iridiumContext.FieldContext[T], i *DateTimeResolvable[T]) (*DateTimeConcrete, error) {
 			dateTimeConcrete := &DateTimeConcrete{
 				BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(ctx),
-				ModeConst:             i.ModeConst.Get(ctx),
-				CustomConfigMap:       i.CustomConfigMap.Get(ctx),
+				DateTimeBlock: &field.DateTimeBlock{
+					ModeConst:       i.ModeConst.Get(ctx),
+					CustomConfigMap: i.CustomConfigMap.Get(ctx),
+				},
 			}
 			var err error
 			dateTimeConcrete.AttributesMap, err = attributes.GenerateLiveToggleFieldAttributes(
