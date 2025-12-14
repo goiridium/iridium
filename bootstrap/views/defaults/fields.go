@@ -2,8 +2,6 @@ package defaults
 
 import (
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core/collections"
-
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/field/components"
@@ -55,13 +53,6 @@ func fieldViews() {
 	bootstrap.RegisterNamedView[*components.FileUploadConcrete](
 		views.FormFileUpload, func(u *components.FileUploadConcrete) (templ.Component, error) {
 			return viewComponents.NewFileUpload(u).Component(), nil
-		},
-	)
-
-	// Handle Select search results
-	bootstrap.RegisterNamedView[collections.IOrderedMap[string, string]](
-		views.SelectSearch, func(u collections.IOrderedMap[string, string]) (templ.Component, error) {
-			return viewComponents.SelectOptions(u), nil
 		},
 	)
 }

@@ -3,6 +3,7 @@ package defaults
 import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/blocks/field"
+	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/layout/menu"
 	"github.com/iridiumgo/iridium/view/core/field/layout"
 
@@ -70,6 +71,11 @@ func blockViews() {
 	bootstrap.RegisterNamedView[field.ISelectBlock](
 		views.SelectBlock, func(u field.ISelectBlock) (templ.Component, error) {
 			return fieldBlocks.NewSelect(u).Component(), nil
+		},
+	)
+	bootstrap.RegisterNamedView[collections.IOrderedMap[string, string]](
+		views.SelectSearch, func(u collections.IOrderedMap[string, string]) (templ.Component, error) {
+			return fieldBlocks.SelectOptions(u), nil
 		},
 	)
 	bootstrap.RegisterNamedView[field.ITextAreaBlock](
