@@ -70,10 +70,6 @@ func (f *UniversalFilter[T, Query]) IsInFilterModal() bool {
 	return f.InFilterModal
 }
 
-func (swc *UniversalFilter[T, Query]) GetName() string {
-	return swc.Key
-}
-
 func (swc *UniversalFilter[T, Query]) GetValueArr() []string {
 	return []string{}
 }
