@@ -24,7 +24,7 @@ type SelectResolvable[T core.Model] struct {
 	ScrollableBool               util.Resolvable[*context.FieldContext[T], bool]
 	MultipleBool                 util.Resolvable[*context.FieldContext[T], bool]
 	OptionsArr                   util.Resolvable[*context.FieldContext[T], collections.IOrderedMap[string, string]]
-	GroupedOptionsArr            util.Resolvable[*context.FieldContext[T], collections.IOrderedMap[string, map[string]string]]
+	GroupedOptionsArr            util.Resolvable[*context.FieldContext[T], collections.IOrderedMap[string, collections.IOrderedMap[string, string]]]
 	NativeBool                   bool
 	RemoteSearchDebounceMsInt    util.Resolvable[*context.FieldContext[T], uint]
 	PlaceholderStr               util.Resolvable[*context.FieldContext[T], string]
@@ -44,7 +44,7 @@ func NewSelectResolvable[T core.Model](name string) *SelectResolvable[T] {
 			return value, nil
 		},
 		OptionsArr:        util.Resolvable[*context.FieldContext[T], collections.IOrderedMap[string, string]]{StaticValue: collections.NewOrderedMap[string, string](), IsStatic: true},
-		GroupedOptionsArr: util.Resolvable[*context.FieldContext[T], collections.IOrderedMap[string, map[string]string]]{StaticValue: collections.NewOrderedMap[string, map[string]string](), IsStatic: true},
+		GroupedOptionsArr: util.Resolvable[*context.FieldContext[T], collections.IOrderedMap[string, collections.IOrderedMap[string, string]]]{StaticValue: collections.NewOrderedMap[string, collections.IOrderedMap[string, string]](), IsStatic: true},
 		PlaceholderStr:    util.Resolvable[*context.FieldContext[T], string]{StaticValue: "Please make your selection...", IsStatic: true},
 		NoResultsStr:      util.Resolvable[*context.FieldContext[T], string]{StaticValue: "No results found", IsStatic: true},
 	}

@@ -49,4 +49,10 @@ func blockViews() {
 			return fieldBlocks.NewSwitch(u).Component(), nil
 		},
 	)
+
+	bootstrap.RegisterNamedView[field.IRangeBlock](
+		views.RangeBlock, func(u field.IRangeBlock) (templ.Component, error) {
+			return fieldBlocks.NewRange(u).Component(), nil
+		},
+	)
 }

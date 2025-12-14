@@ -4,6 +4,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/blocks/field"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field/attributes"
 )
@@ -14,9 +15,11 @@ func RegisterRangeResolvers[T core.Model]() {
 		func(ctx *iridiumContext.FieldContext[T], i *RangeResolvable[T]) (*RangeConcrete, error) {
 			concreteRange := &RangeConcrete{
 				BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(ctx),
-				MaxFloat:              i.MaxFloat.Get(ctx),
-				MinFloat:              i.MinFloat.Get(ctx),
-				StepFloat:             i.StepFloat.Get(ctx),
+				RangeBlock: &field.RangeBlock{
+					MaxFloat:  i.MaxFloat.Get(ctx),
+					MinFloat:  i.MinFloat.Get(ctx),
+					StepFloat: i.StepFloat.Get(ctx),
+				},
 			}
 			var err error
 			concreteRange.AttributesMap, err = attributes.GenerateLiveToggleFieldAttributes(concreteRange.BaseFormFieldConcrete, ctx)
