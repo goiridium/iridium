@@ -55,4 +55,27 @@ func blockViews() {
 			return fieldBlocks.NewRange(u).Component(), nil
 		},
 	)
+
+	//bootstrap.RegisterNamedView[field.IRadioBlock](
+	//	views.RadioBlock, func(u field.IRadioBlock) (templ.Component, error) {
+	//		return fieldBlocks.NewRadio(u).Component(), nil
+	//	},
+	//)
+
+	bootstrap.RegisterNamedView[field.ISelectNativeBlock](
+		views.SelectNativeBlock, func(u field.ISelectNativeBlock) (templ.Component, error) {
+			return fieldBlocks.NewSelectNative(u).Component(), nil
+		},
+	)
+	bootstrap.RegisterNamedView[field.ISelectBlock](
+		views.SelectBlock, func(u field.ISelectBlock) (templ.Component, error) {
+			return fieldBlocks.NewSelect(u).Component(), nil
+		},
+	)
+	bootstrap.RegisterNamedView[field.ITextAreaBlock](
+		views.TextAreaBlock, func(u field.ITextAreaBlock) (templ.Component, error) {
+			return fieldBlocks.NewTextArea(u).Component(), nil
+		},
+	)
+
 }

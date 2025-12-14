@@ -19,7 +19,7 @@ func NewSelect(u field.ISelectBlock) *Select {
 
 templ (s *Select) Component() {
     {{
-        currentKeys, currentLabels := s.GetAlpineOptions()
+        currentKeys, currentLabels := s.GetAlpineOptionsStr()
         id := s.GetId()
         isMultiple := strconv.FormatBool(s.IsMultiple())
         searchingRemote := strconv.FormatBool(s.IsSearchingRemote())
@@ -111,7 +111,7 @@ templ (s *Select) Component() {
                     role="listbox"
                     id={ id + "-listbox" }
                     aria-orientation="vertical"
-                    data-no-results={s.NoResultsStr}
+                    data-no-results={s.GetNoResultsText()}
                 >
                    @SelectOptions(s.GetOptions())
                 </div>

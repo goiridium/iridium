@@ -10,8 +10,8 @@ type ITextAreaBlock interface {
 	IFieldBlock
 	GetPlaceholder() string
 	IsResizeable() bool
-	MaxLength() uint
-	MinLength() uint
+	GetMaxLength() uint
+	GetMinLength() uint
 	BlockComponent(block ITextAreaBlock) templ.Component
 }
 
@@ -36,11 +36,11 @@ func (tib *TextAreaBlock) IsResizeable() bool {
 	return tib.ResizeableBool
 }
 
-func (tib *TextAreaBlock) MaxLength() uint {
+func (tib *TextAreaBlock) GetMaxLength() uint {
 	return tib.MaxLengthInt
 }
 
-func (tib *TextAreaBlock) MinLength() uint {
+func (tib *TextAreaBlock) GetMinLength() uint {
 	return tib.MinLengthInt
 }
 

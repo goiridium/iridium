@@ -46,7 +46,7 @@ func (s *Select) Component() templ.Component {
 		}
 		ctx = templ.ClearChildren(ctx)
 
-		currentKeys, currentLabels := s.GetAlpineOptions()
+		currentKeys, currentLabels := s.GetAlpineOptionsStr()
 		id := s.GetId()
 		isMultiple := strconv.FormatBool(s.IsMultiple())
 		searchingRemote := strconv.FormatBool(s.IsSearchingRemote())
@@ -229,9 +229,9 @@ func (s *Select) Component() templ.Component {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var8 string
-			templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinStringErrs(s.NoResultsStr)
+			templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinStringErrs(s.GetNoResultsText())
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/blocks/fields/select.templ`, Line: 114, Col: 51}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/blocks/fields/select.templ`, Line: 114, Col: 57}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var8))
 			if templ_7745c5c3_Err != nil {

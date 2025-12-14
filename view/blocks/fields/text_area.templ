@@ -2,35 +2,38 @@ package fields
 
 import "github.com/iridiumgo/iridium/core/blocks/field"
 
-type TextArea struct {
 
+type TextArea struct {
+    field.ITextAreaBlock
 }
 
-func NewTextArea() {
-
+func NewTextArea(u field.ITextAreaBlock) *TextArea {
+    return &TextArea{
+        ITextAreaBlock: u,
+    }
 }
 
 templ (ta *TextArea) Component() {
     @FieldWrapper(ta) {
-        <textarea id={ta.GetID()}
-            name={ta.FormPathNameStr}
-            data-resizable={ta.ResizeableBool}
+        <textarea id={ta.GetId()}
+            name={ta.GetName()}
+            data-resizable={ta.IsResizeable()}
             disabled?={ ta.IsDisabled() }
-            readonly?={ ta.ReadOnlyBool }
-            required?={ta.RequiredBool}
+            readonly?={ ta.IsReadOnly() }
+            required?={ta.IsRequired()}
             class="textarea"
-            placeholder={ta.PlaceholderStr}
-            spellcheck?={ta.SpellCheckBool}
-            if ta.MaxLengthInt > 0 {
-                maxlength={ta.MaxLengthInt}
+            placeholder={ta.GetPlaceholder()}
+            spellcheck="false"
+            if ta.GetMaxLength() > 0 {
+                maxlength={ta.GetMaxLength()}
             }
-            if ta.MinLengthInt > 0 {
-                minlength={ta.MinLengthInt}
+            if ta.GetMinLength() > 0 {
+                minlength={ta.GetMinLength()}
             }
-            {ta.AttributesMap...}
+            {ta.GetAttributes()...}
         >
-            if len(ta.ValueArr) > 0 {
-                {ta.ValueArr[0]}
+            if len(ta.GetSingleValue()) > 0 {
+                {ta.GetSingleValue()}
             }
         </textarea>
     }
