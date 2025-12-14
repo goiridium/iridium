@@ -7,6 +7,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/blocks/field"
 	"github.com/iridiumgo/iridium/core/collections"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
 	attributes2 "github.com/iridiumgo/iridium/core/field/attributes"
@@ -35,22 +36,23 @@ func RegisterSelectResolvers[T core.Model]() {
 
 			sc := &SelectConcrete{
 				BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(ctx),
-				SearchableBool:        i.SearchableBool.Get(ctx),
-				ScrollableBool:        i.ScrollableBool.Get(ctx),
-				MultipleBool:          i.MultipleBool.Get(ctx),
-				PlaceholderStr:        i.PlaceholderStr.Get(ctx),
-				NoResultsStr:          i.NoResultsStr.Get(ctx),
-				NullableSingleBool:    i.NullableSingleBool.Get(ctx),
+				SelectBlock: &field.SelectBlock{
+					SearchableBool:     i.SearchableBool.Get(ctx),
+					ScrollableBool:     i.ScrollableBool.Get(ctx),
+					MultipleBool:       i.MultipleBool.Get(ctx),
+					PlaceholderStr:     i.PlaceholderStr.Get(ctx),
+					NoResultsTextStr:   i.NoResultsStr.Get(ctx),
+					NullableSingleBool: i.NullableSingleBool.Get(ctx),
 
-				OptionsArr:                options,
-				GroupedOptionsArr:         i.GroupedOptionsArr.Get(ctx),
-				RemoteSearchDebounceMsInt: i.RemoteSearchDebounceMsInt.Get(ctx),
-				RemoteSearchUrl:           ctx.GetPanelPath() + i.ActionRouting.SlugStr,
-				SearchesRemoteBool:        i.SearchesRemoteBool,
+					OptionsMap:             options,
+					GroupedOptionsMap:      i.GroupedOptionsArr.Get(ctx),
+					RemoteSearchDebounceMs: i.RemoteSearchDebounceMsInt.Get(ctx),
+					RemoteSearchUrlStr:     ctx.GetPanelPath() + i.ActionRouting.SlugStr,
+					SearchesRemoteBool:     i.SearchesRemoteBool,
+				},
 			}
 			// Generate the alpine keys and labels.
-			sc.AlpineKeys, sc.AlpineLabels = getAlpineOptions(sc.ValueArr, options, i, ctx)
-
+			sc.AlpineKeysArr, sc.AlpineLabelsArr = getAlpineOptions(sc.ValueArr, options, i, ctx)
 			sc.AttributesMap, err = attributes2.GenerateLiveToggleFieldAttributes(sc.BaseFormFieldConcrete, ctx)
 			if err != nil {
 				return nil, err
@@ -64,7 +66,9 @@ func RegisterSelectResolvers[T core.Model]() {
 		resolvers.SelectNativeResolver, func(ctx *iridiumContext.FieldContext[T], v *SelectResolvable[T]) (*SelectNativeConcrete, error) {
 			snc := &SelectNativeConcrete{
 				BaseFormFieldConcrete: v.BaseFormFieldResolvable.Resolve(ctx),
-				OptionsArr:            v.OptionsArr.Get(ctx),
+				SelectNativeBlock: &field.SelectNativeBlock{
+					OptionsArr: v.OptionsArr.Get(ctx),
+				},
 			}
 			var err error
 			snc.AttributesMap, err = attributes2.GenerateLiveToggleFieldAttributes(snc.BaseFormFieldConcrete, ctx)

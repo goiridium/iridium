@@ -2,6 +2,7 @@ package components
 
 import (
 	"github.com/a-h/templ"
+	field2 "github.com/iridiumgo/iridium/core/blocks/field"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
@@ -11,18 +12,13 @@ import (
 
 type DateTimeConcrete struct {
 	*field.BaseFormFieldConcrete
-	ModeConst config.FlatpickrMode
-	// CustomConfigMap allows you to pass a raw map of flatpickr options for full control.
-	// OptionsUnordered here will override the defaults set by the Mode shorthand.
-	// See https://flatpickr.js.org/options/ for all available options.
-	CustomConfigMap map[string]any
+	*field2.DateTimeBlock
 }
 
 func NewDateTimeConcrete(name string) *DateTimeConcrete {
 	return &DateTimeConcrete{
 		BaseFormFieldConcrete: field.NewBaseFormFieldConcrete(name),
-		ModeConst:             config.ModeSingle,
-		CustomConfigMap:       make(map[string]any),
+		DateTimeBlock:         field2.NewDateTimeBlock(),
 	}
 }
 

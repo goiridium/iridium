@@ -2,6 +2,7 @@ package components
 
 import (
 	"github.com/a-h/templ"
+	field2 "github.com/iridiumgo/iridium/core/blocks/field"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
@@ -10,14 +11,13 @@ import (
 
 type RangeConcrete struct {
 	*field.BaseFormFieldConcrete
-	MaxFloat  float32
-	MinFloat  float32
-	StepFloat float32
+	*field2.RangeBlock
 }
 
 func NewRangeConcrete(name string) *RangeConcrete {
 	return &RangeConcrete{
 		BaseFormFieldConcrete: field.NewBaseFormFieldConcrete(name),
+		RangeBlock:            field2.NewRangeBlock(),
 	}
 }
 
