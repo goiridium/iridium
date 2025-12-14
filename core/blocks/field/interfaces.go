@@ -7,7 +7,8 @@ type IFieldBlock interface {
 	GetName() string
 	GetValue() []string
 	GetSingleValue() string
-	GetDefaultValue() string
+	GetDefaultValue() []string
+	GetSingleDefaultValue() string
 	GetLabel() string
 	GetValidationMessage() string
 	IsRequired() bool
