@@ -92,7 +92,7 @@ func main() {
 		{Name: "SwitchFilter", FilePath: "core/table/filter/switch_filter_concrete.go", TemplateType: TemplateTableFilters},
 		//{Name: "TabFilter", FilePath: "core/table/filter/tab_filter_concrete.go", TemplateType: TemplateTableFilters},
 		{Name: "TextFilter", FilePath: "core/table/filter/text_filter_concrete.go", TemplateType: TemplateTableFilters},
-		//{Name: "DateFilter", FilePath: "core/table/filter/date_filter_concrete.go", TemplateType: TemplateTableFilters},
+		{Name: "DateFilter", FilePath: "core/table/filter/date_filter_concrete.go", TemplateType: TemplateTableFilters},
 	}
 
 	for _, cfg := range configs {

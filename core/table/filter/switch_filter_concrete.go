@@ -4,8 +4,6 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/blocks/field"
 )
@@ -30,7 +28,7 @@ func (swc *SwitchFilterConcrete[T, Query]) Component() templ.Component {
 		"@change":  "setFilter('" + swc.Key + "', $event.target.checked == true ? 'true' : '')",
 	}
 
-	return bootstrap.MustResolveTypedView(views.TableSwitchFilter, swc)
+	return swc.SwitchBlock.BlockComponent(swc)
 }
 
 func (swc *SwitchFilterConcrete[T, Query]) IsSwitched() bool {

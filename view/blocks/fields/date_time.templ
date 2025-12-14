@@ -1,0 +1,73 @@
+package fields
+
+import (
+    "log"
+    "fmt"
+    "github.com/iridiumgo/iridium/core/blocks/field"
+    "encoding/json"
+)
+
+type DateTime struct {
+    field.IDateTimeBlock
+}
+
+var scriptHandle = templ.NewOnceHandle()
+
+
+func NewDateTime(u field.DateTimeBlock) *DateTime {
+    return &DateTime{
+        IDateTimeBlock: u,
+    }
+}
+
+templ (dt *DateTime) Component() {
+    {{
+            configMap := dt.GetCustomConfig()
+            configJSONBytes, err := json.Marshal(configMap)
+            if err != nil {
+                log.Printf("Error marshalling flatpickr config: %v", err)
+                configJSONBytes = []byte("{}")
+            }
+            configJSON := string(configJSONBytes)
+
+            var defaultDateJSON string
+            if val, ok := configMap["mode"]; ok && (val == "multiple" || val == "range") {
+                jsonBytes, _ := json.Marshal(dt.GetValue())
+                defaultDateJSON = string(jsonBytes)
+            } else {
+                singleValue := dt.GetSingleValue()
+                jsonBytes, _ := json.Marshal(singleValue)
+                defaultDateJSON = string(jsonBytes)
+            }
+
+            dataCall := fmt.Sprintf(
+                "global_date_picker(%s, %s)",
+                configJSON,
+                defaultDateJSON,
+            )
+        }}
+
+        @scriptHandle.Once() {
+            <script type="module" src="/static/assets/js/date_picker.js"></script>
+        }
+
+        <div
+            x-ignore
+            data-form-date-picker-pending
+            x-data={ dataCall }
+            x-ref="container"
+        >
+            @util.FieldWrapper(dt) {
+                <input
+                    id={dt.GetId()}
+                    type="text"
+                    x-ref="input"
+                    disabled?={dt.IsDisabled()}
+                    data-name={ dt.GetName() }
+                    placeholder="Select Date..."
+                    class="form-control"
+                    @click.prevent
+                />
+            }
+        </div>
+}
