@@ -14,7 +14,7 @@ type DateTime struct {
 var scriptHandle = templ.NewOnceHandle()
 
 
-func NewDateTime(u field.DateTimeBlock) *DateTime {
+func NewDateTime(u field.IDateTimeBlock) *DateTime {
     return &DateTime{
         IDateTimeBlock: u,
     }
@@ -57,7 +57,7 @@ templ (dt *DateTime) Component() {
             x-data={ dataCall }
             x-ref="container"
         >
-            @util.FieldWrapper(dt) {
+            @FieldWrapper(dt) {
                 <input
                     id={dt.GetId()}
                     type="text"
@@ -67,6 +67,7 @@ templ (dt *DateTime) Component() {
                     placeholder="Select Date..."
                     class="form-control"
                     @click.prevent
+                    {dt.GetAttributes()...}
                 />
             }
         </div>
