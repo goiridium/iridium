@@ -4,6 +4,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/blocks/field"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field/attributes"
 )
@@ -14,10 +15,12 @@ func RegisterRadio[T core.Model]() {
 		func(ctx *iridiumContext.FieldContext[T], i *RadioResolvable[T]) (*RadioConcrete, error) {
 			radioConcrete := &RadioConcrete{
 				BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(ctx),
-				OptionsArr:            i.OptionsArr.Get(ctx),
-				OptionAttributes:      i.OptionAttributes.Get(ctx),
-				DescriptionsArr:       i.DescriptionsArr.Get(ctx),
-				GroupedBool:           i.GroupedBool.Get(ctx),
+				RadioBlock: &field.RadioBlock{
+					OptionsMap:          i.OptionsArr.Get(ctx),
+					OptionAttributesMap: i.OptionAttributes.Get(ctx),
+					DescriptionsMap:     i.DescriptionsArr.Get(ctx),
+					GroupedBool:         i.GroupedBool.Get(ctx),
+				},
 			}
 			if !radioConcrete.DisabledBool && !radioConcrete.ReadOnlyBool {
 				var err error

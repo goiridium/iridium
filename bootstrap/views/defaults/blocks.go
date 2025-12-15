@@ -89,4 +89,9 @@ func blockViews() {
 		},
 	)
 
+	bootstrap.RegisterNamedView[field.IRadioBlock](
+		views.RadioBlock, func(u field.IRadioBlock) (templ.Component, error) {
+			return fieldBlocks.NewRadio(u).Component(), nil
+		},
+	)
 }

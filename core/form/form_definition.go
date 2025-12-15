@@ -23,7 +23,7 @@ type FormDefinition[T core.Model] struct {
 	DisabledBool   bool
 }
 
-func NewForm[T core.Model](name string, driver driver.IDriver[T]) *FormDefinition[T] {
+func NewForm[T core.Model](driver driver.IDriver[T]) *FormDefinition[T] {
 	return &FormDefinition[T]{
 		FieldsArr:    make([]field.IFormFieldResolvable[T], 0),
 		FieldsMap:    make(map[string]field.IFormFieldResolvable[T]),
