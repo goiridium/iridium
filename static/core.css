@@ -774,21 +774,17 @@
     }
 
     /* Input icons */
-    .input-left-icon {
-        @apply absolute inset-y-0 left-0 pl-3 flex items-center;
+    .input-icon {
+        @apply absolute inset-y-0  flex items-center;
+        &[data-icon-left] {
+            @apply left-0 pl-3;
+        }
+        &[data-icon-right] {
+            @apply right-0 pr-3;
+        }
 
         &[data-clickable] {
-            @apply cursor-pointer;
-        }
-        &:not([data-clickable]){
-            @apply pointer-events-none;
-        }
-    }
-    .input-right-icon {
-        @apply absolute inset-y-0 right-0 pr-3 flex items-center;
-
-        &[data-clickable] {
-            @apply cursor-pointer;
+            @apply cursor-pointer hover:text-primary;
         }
         &:not([data-clickable]){
             @apply pointer-events-none;

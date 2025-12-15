@@ -23,7 +23,7 @@ templ inputField(i *Input) {
 	<div class="relative" x-data="{ show: false }">
 		// Prefix icon
 		if i.GetPrefixIcon() != nil {
-            <div class="input-left-icon" data-clickable?={len(i.GetPrefixIcon().Attributes) != 0}>
+            <div class="input-icon" data-icon-left data-clickable?={len(i.GetPrefixIcon().Attributes) != 0}>
 				@i.GetPrefixIcon().Component()
 			</div>
 		}
@@ -69,7 +69,8 @@ templ inputField(i *Input) {
                 </template>
             </button>
         } else if i.GetPostfixIcon() != nil {
-            <div class="input-right-icon"
+            <div class="input-icon"
+                data-icon-right
                 data-clickable?={len(i.GetPostfixIcon().Attributes) != 0}>
                 @i.GetPostfixIcon().Component()
             </div>
