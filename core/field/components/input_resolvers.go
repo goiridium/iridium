@@ -26,10 +26,12 @@ func RegisterInput[T core.Model]() {
 					PostfixIconObj: i.PostfixIconObj.Get(ctx),
 				},
 			}
-			var err error
-			inputConcrete.AttributesMap, err = attributes.GenerateLiveFieldAttributes(inputConcrete.BaseFormFieldConcrete, ctx)
-			if err != nil {
-				return nil, err
+			if !inputConcrete.DisabledBool && !inputConcrete.ReadOnlyBool {
+				var err error
+				inputConcrete.AttributesMap, err = attributes.GenerateLiveFieldAttributes(inputConcrete.BaseFormFieldConcrete, ctx)
+				if err != nil {
+					return nil, err
+				}
 			}
 			return inputConcrete, nil
 		},

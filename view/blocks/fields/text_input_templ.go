@@ -268,7 +268,7 @@ func inputField(i *Input) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		if i.IsReadOnly() {
+		if i.IsReadOnly() && !i.IsDisabled() {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, " readonly")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err

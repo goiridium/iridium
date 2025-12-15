@@ -51,7 +51,7 @@ templ inputField(i *Input) {
                 templ.KV("px-3", i.GetPrefixIcon() == nil && i.GetPostfixIcon() == nil),
                 "input" }
 			disabled?={ i.IsDisabled() }
-			readonly?={ i.IsReadOnly() }
+			readonly?={ i.IsReadOnly() && !i.IsDisabled() }
 			required?={ i.IsRequired() }
 			{ i.GetAttributes()... }
 		/>

@@ -21,10 +21,12 @@ func RegisterRangeResolvers[T core.Model]() {
 					StepFloat: i.StepFloat.Get(ctx),
 				},
 			}
-			var err error
-			concreteRange.AttributesMap, err = attributes.GenerateLiveToggleFieldAttributes(concreteRange.BaseFormFieldConcrete, ctx)
-			if err != nil {
-				return nil, err
+			if !concreteRange.DisabledBool && !concreteRange.ReadOnlyBool {
+				var err error
+				concreteRange.AttributesMap, err = attributes.GenerateLiveToggleFieldAttributes(concreteRange.BaseFormFieldConcrete, ctx)
+				if err != nil {
+					return nil, err
+				}
 			}
 			return concreteRange, nil
 		},

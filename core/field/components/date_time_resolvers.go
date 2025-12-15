@@ -20,12 +20,14 @@ func RegisterDateTime[T core.Model]() {
 					CustomConfigMap: i.CustomConfigMap.Get(ctx),
 				},
 			}
-			var err error
-			dateTimeConcrete.AttributesMap, err = attributes.GenerateLiveToggleFieldAttributes(
-				dateTimeConcrete.BaseFormFieldConcrete, ctx,
-			)
-			if err != nil {
-				return nil, err
+			if !dateTimeConcrete.DisabledBool && !dateTimeConcrete.ReadOnlyBool {
+				var err error
+				dateTimeConcrete.AttributesMap, err = attributes.GenerateLiveToggleFieldAttributes(
+					dateTimeConcrete.BaseFormFieldConcrete, ctx,
+				)
+				if err != nil {
+					return nil, err
+				}
 			}
 			return dateTimeConcrete, nil
 		},

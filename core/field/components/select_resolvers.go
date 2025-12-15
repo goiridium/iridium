@@ -53,7 +53,9 @@ func RegisterSelectResolvers[T core.Model]() {
 			}
 			// Generate the alpine keys and labels.
 			sc.AlpineKeysArr, sc.AlpineLabelsArr = getAlpineOptions(sc.ValueArr, options, i, ctx)
-			sc.AttributesMap, err = attributes2.GenerateLiveToggleFieldAttributes(sc.BaseFormFieldConcrete, ctx)
+			if !sc.DisabledBool && !sc.ReadOnlyBool {
+				sc.AttributesMap, err = attributes2.GenerateLiveToggleFieldAttributes(sc.BaseFormFieldConcrete, ctx)
+			}
 			if err != nil {
 				return nil, err
 			}
@@ -70,10 +72,12 @@ func RegisterSelectResolvers[T core.Model]() {
 					OptionsArr: v.OptionsArr.Get(ctx),
 				},
 			}
-			var err error
-			snc.AttributesMap, err = attributes2.GenerateLiveToggleFieldAttributes(snc.BaseFormFieldConcrete, ctx)
-			if err != nil {
-				return nil, err
+			if !snc.DisabledBool && !snc.ReadOnlyBool {
+				var err error
+				snc.AttributesMap, err = attributes2.GenerateLiveToggleFieldAttributes(snc.BaseFormFieldConcrete, ctx)
+				if err != nil {
+					return nil, err
+				}
 			}
 			return snc, nil
 		},
