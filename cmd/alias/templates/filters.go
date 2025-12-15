@@ -11,15 +11,19 @@ func TextFilter(name string) *filter.TextFilterConcrete[{{.QualifiedTypeName}}, 
 	return filter.NewTextFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}](name)
 }
 
-//func DateFilter(name string) *filter.DateFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}] {
-//	return filter.NewDateFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}](name)
-//}
-//
+func DateTimeFilter(name string) *filter.DateFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}] {
+	return filter.NewDateFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}](name)
+}
+
 //func TabFilter(name string) *filter.TabFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}] {
 //	return filter.NewTabFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}]("status")
 //}
-//
-//func SwitchFilter(name string) *filter.SwitchFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}] {
-//	return filter.NewSwitchFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}](name)
-//}
+
+func SwitchFilter(name string) *filter.SwitchFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}] {
+	return filter.NewSwitchFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}](name)
+}
+
+func SelectFilter(name string) *filter.SelectFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}] {
+	return filter.NewSelectFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}](name)
+}
 `
