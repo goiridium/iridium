@@ -18,6 +18,8 @@ func RegisterDateTime[T core.Model]() {
 				DateTimeBlock: &field.DateTimeBlock{
 					ModeConst:       i.ModeConst.Get(ctx),
 					CustomConfigMap: i.CustomConfigMap.Get(ctx),
+					PrefixIconObj:   i.PrefixIconObj.Get(ctx),
+					PostfixIconObj:  i.PostfixIconObj.Get(ctx),
 				},
 			}
 			if !dateTimeConcrete.DisabledBool && !dateTimeConcrete.ReadOnlyBool {

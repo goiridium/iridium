@@ -23,7 +23,7 @@ templ inputField(i *Input) {
 	<div class="relative" x-data="{ show: false }">
 		// Prefix icon
 		if i.GetPrefixIcon() != nil {
-			<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+            <div class="input-left-icon" data-clickable?={len(i.GetPrefixIcon().Attributes) != 0}>
 				@i.GetPrefixIcon().Component()
 			</div>
 		}
@@ -46,10 +46,9 @@ templ inputField(i *Input) {
 			    }
             }
             autocomplete?={ i.IsAutoComplete() }
-			class={ templ.KV("pl-10", i.GetPrefixIcon() != nil),
-                templ.KV("pr-10", i.GetPostfixIcon() != nil),
-                templ.KV("px-3", i.GetPrefixIcon() == nil && i.GetPostfixIcon() == nil),
-                "input" }
+			data-icon-left?={i.GetPrefixIcon() != nil}
+            data-icon-right?={i.GetPostfixIcon() != nil}
+            class="input"
 			disabled?={ i.IsDisabled() }
 			readonly?={ i.IsReadOnly() && !i.IsDisabled() }
 			required?={ i.IsRequired() }
@@ -59,7 +58,7 @@ templ inputField(i *Input) {
 		if i.GetType() == "password" {
             <button
                 type="button"
-                class="absolute inset-y-0 right-0 pr-3 flex items-center text-muted-foreground hover:text-foreground focus:outline-none"
+                class="input-password-visibility"
                 x-on:click="show = !show"
             >
                 <template x-if="show">
@@ -70,7 +69,8 @@ templ inputField(i *Input) {
                 </template>
             </button>
         } else if i.GetPostfixIcon() != nil {
-            <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+            <div class="input-right-icon"
+                data-clickable?={len(i.GetPostfixIcon().Attributes) != 0}>
                 @i.GetPostfixIcon().Component()
             </div>
         }
