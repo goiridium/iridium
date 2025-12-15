@@ -2,24 +2,24 @@ package filter
 
 import (
 	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/table/filter/config"
 )
 
 type UniversalFilter[T core.Model, Query any] struct {
 	Key                          string
 	QueryCallback                Query
 	UsingCustomQueryCallbackBool bool
-	PinnedBool                   bool
-	AboveTableBool               bool
-	InFilterModal                bool
+	PositionSet                  collections.Set[config.FilterPosition]
 	DriverName                   string
 }
 
 func NewUniversalFilter[T core.Model, Query any](name string) *UniversalFilter[T, Query] {
 	return &UniversalFilter[T, Query]{
-		Key:           name,
-		DriverName:    "all",
-		InFilterModal: true,
+		Key:         name,
+		DriverName:  "all",
+		PositionSet: collections.SetOf[config.FilterPosition](),
 	}
 }
 
@@ -48,26 +48,16 @@ func (f *UniversalFilter[T, Query]) UsingCustomQueryCallback() bool {
 	return f.UsingCustomQueryCallbackBool
 }
 
-func (f *UniversalFilter[T, Query]) Pinned() *UniversalFilter[T, Query] {
-	f.PinnedBool = true
-	return f
-}
-
 func (f *UniversalFilter[T, Query]) IsPinned() bool {
-	return f.PinnedBool
-}
-
-func (f *UniversalFilter[T, Query]) AboveTable() *UniversalFilter[T, Query] {
-	f.AboveTableBool = true
-	return f
+	return f.PositionSet.Contains(config.Pinned)
 }
 
 func (f *UniversalFilter[T, Query]) IsAboveTable() bool {
-	return f.AboveTableBool
+	return f.PositionSet.Contains(config.AboveTable)
 }
 
 func (f *UniversalFilter[T, Query]) IsInFilterModal() bool {
-	return f.InFilterModal
+	return f.PositionSet.Contains(config.Modal)
 }
 
 func (swc *UniversalFilter[T, Query]) GetValueArr() []string {

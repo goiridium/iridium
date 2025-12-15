@@ -10,12 +10,16 @@ import (
 	"github.com/iridiumgo/iridium/core/field/components/config"
 	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/view/icon"
+	"github.com/iridiumgo/iridium/view/icon/icons"
 )
 
 type DateTimeResolvable[T core.Model] struct {
 	*field.BaseFormFieldResolvable[T]
 	ModeConst       util.Resolvable[*context.FieldContext[T], config.FlatpickrMode]
 	CustomConfigMap util.Resolvable[*context.FieldContext[T], map[string]any]
+	PrefixIconObj   util.Resolvable[*context.FieldContext[T], *icon.Icon]
+	PostfixIconObj  util.Resolvable[*context.FieldContext[T], *icon.Icon]
 }
 
 func NewDateTimeResolvable[T core.Model](name string) *DateTimeResolvable[T] {
@@ -23,6 +27,7 @@ func NewDateTimeResolvable[T core.Model](name string) *DateTimeResolvable[T] {
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
 		ModeConst:               util.Resolvable[*context.FieldContext[T], config.FlatpickrMode]{IsStatic: true, StaticValue: config.ModeSingle},
 		CustomConfigMap:         util.Resolvable[*context.FieldContext[T], map[string]any]{IsStatic: true, StaticValue: make(map[string]any)},
+		PrefixIconObj:           util.Resolvable[*context.FieldContext[T], *icon.Icon]{IsStatic: true, StaticValue: icons.Calendar},
 	}
 	return dtr
 }
@@ -68,6 +73,26 @@ func (i *DateTimeResolvable[T]) CustomConfigFn(fn func(fieldContext *context.Fie
 	return i
 }
 
+func (i *DateTimeResolvable[T]) PrefixIcon(icon *icon.Icon) *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.PrefixIconObj, icon)
+	return i
+}
+
+func (i *DateTimeResolvable[T]) PrefixIconFn(fn func(fieldContext *context.FieldContext[T]) *icon.Icon) *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.PrefixIconObj, fn)
+	return i
+}
+
+func (i *DateTimeResolvable[T]) PostfixIcon(icon *icon.Icon) *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.PostfixIconObj, icon)
+	return i
+}
+
+func (i *DateTimeResolvable[T]) PostfixIconFn(fn func(fieldContext *context.FieldContext[T]) *icon.Icon) *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.PostfixIconObj, fn)
+	return i
+}
+
 // Other
 func (i *DateTimeResolvable[T]) Resolve(ctx *context.FieldContext[T]) field.IFormField {
 	return bootstrap.MustResolveConcreteWithContext[*DateTimeResolvable[T], *DateTimeConcrete, *context.FieldContext[T]](
@@ -80,6 +105,8 @@ func (i *DateTimeResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 		BaseFormFieldResolvable: i.BaseFormFieldResolvable.Copy(),
 		ModeConst:               i.ModeConst,
 		CustomConfigMap:         i.CustomConfigMap,
+		PrefixIconObj:           i.PrefixIconObj,
+		PostfixIconObj:          i.PostfixIconObj,
 	}
 }
 
