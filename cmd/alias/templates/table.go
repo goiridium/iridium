@@ -12,6 +12,7 @@ var TableAliasTemplate = `
 type {{.TypeName}}Table = table.TableDefinition[{{.QualifiedTypeName}}]
 type TableCellContext = *context.TableCellContext[{{.QualifiedTypeName}}]
 
+// Table returns a new table definition instance. You can use this to customize your new table.
 func Table(route string, driver driver.IDriver[{{.QualifiedTypeName}}]) *table.TableDefinition[{{.QualifiedTypeName}}] {
 	return table.NewTable[{{.QualifiedTypeName}}](driver)
 }
@@ -19,36 +20,55 @@ func Table(route string, driver driver.IDriver[{{.QualifiedTypeName}}]) *table.T
 
 // Columns
 
+// TextColumn will render a new text column in your table. It will retrieve the associated field in your chosen struct by your provided name to populate its data.
 func TextColumn(name string) *tableComponents.TextColumnResolvable[{{.QualifiedTypeName}}, {{.Option1}}, {{.Option2}} ]{
 	return tableComponents.NewTextColumnResolvable[{{.QualifiedTypeName}}, {{.Option1}}, {{.Option2}} ](name)
 }
 
+// BadgeColumn will render a new badge column in your table. It will retrieve the associated field in your chosen struct by your provided name to populate its data.
 func BadgeColumn(name string) *tableComponents.BadgeColumnResolvable[{{.QualifiedTypeName}}, {{.Option1}}, {{.Option2}} ]{
 	return tableComponents.NewBadgeColumnResolvable[{{.QualifiedTypeName}}, {{.Option1}}, {{.Option2}} ](name)
 }
 
+// ImageColumn will render a new image column in your table. It will retrieve the associated field in your chosen struct by your provided name to insert into it's href tag.
+// Be sure to make sure your application is serving that image content to have it be displayed properly.
 func ImageColumn(name string) *tableComponents.ImageColumnResolvable[{{.QualifiedTypeName}}, {{.Option1}}, {{.Option2}} ]{
 	return tableComponents.NewImageColumnResolvable[{{.QualifiedTypeName}}, {{.Option1}}, {{.Option2}} ](name)
 }
 
+// BadgeColumn will render a new icon column in your table.
+// BadgeColumn requires you to use the Icon/IconFn callbacks to set the icon based on your row's data.
+// We do not pull data from your associated struct here.
 func IconColumn(name string) *tableComponents.IconColumnResolvable[{{.QualifiedTypeName}}, {{.Option1}}, {{.Option2}} ]{
 	return tableComponents.NewIconColumnResolvable[{{.QualifiedTypeName}}, {{.Option1}}, {{.Option2}} ](name)
 }
 
+// CustomColumn accepts a templ component to render in a new column apart of your table.
 func CustomColumn(name string) *tableComponents.CustomColumnResolvable[{{.QualifiedTypeName}}, {{.Option1}}, {{.Option2}} ]{
 	return tableComponents.NewCustomColumnResolvable[{{.QualifiedTypeName}}, {{.Option1}}, {{.Option2}} ](name)
 }
 
 // Table Actions
+
+// BulkAction is an action that operates over a set of rows. These actions only appear to your user
+// if they have selected at least one row in your table.
 func BulkAction(name string) *action.BulkActionResolvable[{{.QualifiedTypeName}}] {
 	return action.NewBulkActionResolvable[{{.QualifiedTypeName}}](name)
 }
 
+// RowAction is an action placed within a table row.
 func RowAction(name string) *action.RowActionResolvable[{{.QualifiedTypeName}}] {
 	return action.NewRowActionResolvable[{{.QualifiedTypeName}}](name)
 } 
 
+// GroupedActions allows you to specify a menu of actions apart of a table row.
 func GroupedActions() *action.RowGroupedActionsResolvable[{{.QualifiedTypeName}}] {
 	return action.NewRowGroupedActionsResolvable[{{.QualifiedTypeName}}]()
+}
+
+// HeaderAction is an action placed within the table header.
+// It will receive the current table's state in it's action callback.
+func HeaderAction(name string) *action.HeaderActionResolvable[{{.QualifiedTypeName}}] {
+	return action.NewHeaderActionResolvable[{{.QualifiedTypeName}}](name)
 }
 `
