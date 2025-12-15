@@ -94,7 +94,7 @@ func inputField(i *Input) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if i.GetPrefixIcon() != nil {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<div class=\"input-left-icon\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<div class=\"input-icon\" data-icon-left")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -311,7 +311,7 @@ func inputField(i *Input) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		} else if i.GetPostfixIcon() != nil {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "<div class=\"input-right-icon\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "<div class=\"input-icon\" data-icon-right")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
