@@ -23,10 +23,12 @@ func RegisterTextArea[T core.Model]() {
 					SpellCheckBool: i.SpellCheckBool.Get(ctx),
 				},
 			}
-			var err error
-			textAreaConcrete.AttributesMap, err = attributes.GenerateLiveFieldAttributes(textAreaConcrete.BaseFormFieldConcrete, ctx)
-			if err != nil {
-				return nil, err
+			if !textAreaConcrete.DisabledBool && !textAreaConcrete.ReadOnlyBool {
+				var err error
+				textAreaConcrete.AttributesMap, err = attributes.GenerateLiveFieldAttributes(textAreaConcrete.BaseFormFieldConcrete, ctx)
+				if err != nil {
+					return nil, err
+				}
 			}
 			return textAreaConcrete, nil
 		},

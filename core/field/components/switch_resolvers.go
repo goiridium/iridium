@@ -19,10 +19,12 @@ func RegisterSwitch[T core.Model]() {
 					CheckBoxBool: i.CheckBoxBool.Get(ctx),
 				},
 			}
-			var err error
-			switchConcrete.AttributesMap, err = attributes.GenerateLiveToggleFieldAttributes(switchConcrete.BaseFormFieldConcrete, ctx)
-			if err != nil {
-				return nil, err
+			if !switchConcrete.DisabledBool && !switchConcrete.ReadOnlyBool {
+				var err error
+				switchConcrete.AttributesMap, err = attributes.GenerateLiveToggleFieldAttributes(switchConcrete.BaseFormFieldConcrete, ctx)
+				if err != nil {
+					return nil, err
+				}
 			}
 			return switchConcrete, nil
 		},

@@ -19,10 +19,12 @@ func RegisterRadio[T core.Model]() {
 				DescriptionsArr:       i.DescriptionsArr.Get(ctx),
 				GroupedBool:           i.GroupedBool.Get(ctx),
 			}
-			var err error
-			radioConcrete.AttributesMap, err = attributes.GenerateLiveToggleFieldAttributes(radioConcrete.BaseFormFieldConcrete, ctx)
-			if err != nil {
-				return nil, err
+			if !radioConcrete.DisabledBool && !radioConcrete.ReadOnlyBool {
+				var err error
+				radioConcrete.AttributesMap, err = attributes.GenerateLiveToggleFieldAttributes(radioConcrete.BaseFormFieldConcrete, ctx)
+				if err != nil {
+					return nil, err
+				}
 			}
 			return radioConcrete, nil
 		},
