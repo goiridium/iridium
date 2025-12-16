@@ -25,6 +25,7 @@ templ (s *Select) Component() {
         searchingRemote := strconv.FormatBool(s.IsSearchingRemote())
         isSingleNullable := strconv.FormatBool(s.IsSingleNullable())
     }}
+            @FieldWrapper(s) {
     <div
       id={ id + "-container" }
       class="select"
@@ -87,7 +88,6 @@ templ (s *Select) Component() {
       @keydown.escape.window="open=false"
       @click.outside="open=false"
     >
-        @FieldWrapper(s) {
             @s.HiddenInput()
             @s.SelectButton()
             <div
@@ -116,8 +116,9 @@ templ (s *Select) Component() {
                    @SelectOptions(s.GetOptions())
                 </div>
             </div>
-        }
+
     </div>
+    }
 }
 templ (s *Select) SelectButton() {
     {{
