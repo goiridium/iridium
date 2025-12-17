@@ -26,105 +26,108 @@ templ (s *Select) Component() {
         isSingleNullable := strconv.FormatBool(s.IsSingleNullable())
     }}
     @FieldWrapper(s) {
+    // This outer wrapper is morphed by HTMX/Alpine Morph.
+    // It preserves the 'open' state because it is NOT marked with data-no-morph.
     <div
-      id={ id + "-container" }
-      class="select"
-      data-no-morph
-      x-data={`{
-         open: false,
-         keys: ` + currentKeys + `,
-         values: ` + currentLabels + `,
-         multiple: ` + isMultiple + `,
-         searchingRemote: `+ searchingRemote + `,
-         nullableSingle: ` + isSingleNullable + `,
-         search: '',
-         init() {
-             this.$watch('keys', (value) => {
-                 this.$nextTick(() => {
-                     this.triggerLiveSearch();
-                 });
-             });
-         },
-         selectOption(key, value) {
-            if (this.optionSelected(key)) {
-                this.removeOption(key)
-                return
-            }
-
-             if (this.multiple) {
-                 if (!this.keys.includes(key)) {
-                     this.keys.push(key);
-                     this.values.push(value);
-                 }
-             } else {
-                 this.keys = [key];
-                 this.values = [value];
-                 this.open = false;
-             }
-         },
-         optionSelected(key) {
-             return this.keys.includes(key);
-         },
-         optionHidden(key, value) {
-             return !(value.toLowerCase().includes(this.search.toLowerCase()) || this.search == '') ;
-         },
-         removeOption(key) {
-             const index = this.keys.indexOf(key);
-             if (index > -1) {
-                 this.keys.splice(index, 1);
-                 this.values.splice(index, 1);
-             }
-             if (this.keys.length === 0) {
-                 this.keys = [];
-                 this.values = [];
-             }
-         },
-         removeAllOptions() {
-            this.keys = [];
-            this.values = [];
-         },
-         triggerLiveSearch() {
-             if (this.$refs.hiddenInput) {
-                 htmx.trigger(this.$refs.hiddenInput, 'change');
-             }
-         },
-     }`}
-      @keydown.escape.window="open=false"
-      @click.outside="open=false"
+        id={ id + "-wrapper" }
+        x-data="{ open: false }"
+        @keydown.escape.window="open = false"
+        @click.outside="open = false"
     >
-            @s.HiddenInput()
-            @s.SelectButton()
-            <div
-                id={ id + "-popover" }
-                data-popover
-                data-scrollable
-                x-cloak
-                x-transition.opacity
-                x-anchor.bottom-start="$refs.trigger"
-                role="dialog"
-                :aria-hidden="!open"
-                class="border-sidebar-border mx-2 w-auto"
-            >
-                if s.IsSearchable() {
-                     <header>
-                        @icons.Search.Component()
-                        <label for={ id + "-search" } class="sr-only">Search</label>
-                        @s.SearchBox()
-                    </header>
-                }
-                <div
-                    role="listbox"
-                    id={ id + "-listbox" }
-                    aria-orientation="vertical"
-                    data-no-results={s.GetNoResultsText()}
-                >
-                   @SelectOptions(s.GetOptions())
-                </div>
-            </div>
+        <div
+            id={ id + "-container" }
+            class="select"
+            data-no-morph
+            x-data={`{
+                keys: ` + currentKeys + `,
+                values: ` + currentLabels + `,
+                multiple: ` + isMultiple + `,
+                searchingRemote: `+ searchingRemote + `,
+                nullableSingle: ` + isSingleNullable + `,
+                search: '',
+                init() {
+                    this.$watch('keys', (value) => {
+                        this.$nextTick(() => {
+                            this.triggerLiveSearch();
+                        });
+                    });
+                },
+                selectOption(key, value) {
+                    if (this.optionSelected(key)) {
+                        this.removeOption(key)
+                        return
+                    }
 
+                    if (this.multiple) {
+                        if (!this.keys.includes(key)) {
+                            this.keys.push(key);
+                            this.values.push(value);
+                        }
+                    } else {
+                        this.keys = [key];
+                        this.values = [value];
+                        this.open = false;
+                    }
+                },
+                optionSelected(key) {
+                    return this.keys.includes(key);
+                },
+                optionHidden(key, value) {
+                    return !(value.toLowerCase().includes(this.search.toLowerCase()) || this.search == '') ;
+                },
+                removeOption(key) {
+                    const index = this.keys.indexOf(key);
+                    if (index > -1) {
+                        this.keys.splice(index, 1);
+                        this.values.splice(index, 1);
+                    }
+                },
+                removeAllOptions() {
+                    this.keys = [];
+                    this.values = [];
+                },
+                triggerLiveSearch() {
+                    if (this.$refs.hiddenInput) {
+                        htmx.trigger(this.$refs.hiddenInput, 'change');
+                    }
+                },
+            }`}
+        >
+                @s.HiddenInput()
+                @s.SelectButton()
+
+                <div
+                    id={ id + "-popover" }
+                    data-popover
+                    data-scrollable
+                    x-cloak
+                    x-transition.opacity
+                    x-anchor.bottom-start="$refs.trigger"
+                    role="dialog"
+                    :aria-hidden="!open"
+                    class="border-sidebar-border mx-2 w-auto"
+                >
+                    if s.IsSearchable() {
+                        <header>
+                            @icons.Search.Component()
+                            <label for={ id + "-search" } class="sr-only">Search</label>
+                            @s.SearchBox()
+                        </header>
+                    }
+                    <div
+                        role="listbox"
+                        id={ id + "-listbox" }
+                        aria-orientation="vertical"
+                        data-no-results={s.GetNoResultsText()}
+                    >
+                        @SelectOptions(s.GetOptions())
+                    </div>
+                </div>
+        </div>
     </div>
     }
 }
+
 templ (s *Select) SelectButton() {
     {{
         id := s.GetId()
