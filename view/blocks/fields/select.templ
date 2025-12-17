@@ -46,6 +46,11 @@ templ (s *Select) Component() {
              });
          },
          selectOption(key, value) {
+            if (this.optionSelected(key)) {
+                this.removeOption(key)
+                return
+            }
+
              if (this.multiple) {
                  if (!this.keys.includes(key)) {
                      this.keys.push(key);
@@ -54,14 +59,14 @@ templ (s *Select) Component() {
              } else {
                  this.keys = [key];
                  this.values = [value];
+                 this.open = false;
              }
-             this.open = false;
          },
          optionSelected(key) {
              return this.keys.includes(key);
          },
          optionHidden(key, value) {
-             return !(value.toLowerCase().includes(this.search.toLowerCase()) || this.search == '') || this.optionSelected(key);
+             return !(value.toLowerCase().includes(this.search.toLowerCase()) || this.search == '') ;
          },
          removeOption(key) {
              const index = this.keys.indexOf(key);
@@ -80,7 +85,6 @@ templ (s *Select) Component() {
          },
          triggerLiveSearch() {
              if (this.$refs.hiddenInput) {
-                 console.log('HTMX Triggering on:', this.keys);
                  htmx.trigger(this.$refs.hiddenInput, 'change');
              }
          },
@@ -99,6 +103,7 @@ templ (s *Select) Component() {
                 x-anchor.bottom-start="$refs.trigger"
                 role="dialog"
                 :aria-hidden="!open"
+                class="border-sidebar-border mx-2 w-auto"
             >
                 if s.IsSearchable() {
                      <header>
@@ -266,23 +271,31 @@ templ (s *Select) SearchBox() {
         } else {
             x-model="search"
         }
-        @keydown.enter.prevent="open=false"
+        @keydown.enter.prevent="open = false"
         @keydown.down.prevent="$focus.wrap().next()"
         @keydown.up.prevent="$focus.wrap().previous()"
     />
 }
 
 templ SelectOptions(o collections.IOrderedMap[string, string]) {
-    for _, o := range o.Items() {
+    for _, item := range o.Items() {
         <div
             role="option"
-            data-value={ o.Key }
-            :aria-hidden={ fmt.Sprintf("optionHidden('%s', '%s')", o.Key, o.Value) }
-            :class={fmt.Sprintf("{ 'bg-accent': optionSelected('%s') }", o.Key)}
-            @click={fmt.Sprintf("selectOption('%s', '%s')", o.Key, o.Value)}
+            data-value={ item.Key }
+            :aria-hidden={ fmt.Sprintf("optionHidden('%s', '%s')", item.Key, item.Value) }
+            :aria-selected={ fmt.Sprintf("optionSelected('%s')", item.Key) }
+            @click.stop={ fmt.Sprintf("selectOption('%s', '%s')", item.Key, item.Value) }
+            @keydown.enter.stop={ fmt.Sprintf("selectOption('%s', '%s')", item.Key, item.Value) }
             tabindex="0"
+            class="cursor-pointer"
         >
-        {o.Value}
+            <span class="truncate">{ item.Value }</span>
+
+            <template x-if={ fmt.Sprintf("optionSelected('%s')", item.Key) }>
+                <span class="flex shrink-0 items-center justify-center">
+                    @icons.Check.Component()
+                </span>
+            </template>
         </div>
     }
 }
