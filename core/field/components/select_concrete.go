@@ -24,6 +24,10 @@ func NewSelectConcrete(name string) *SelectConcrete {
 	}
 }
 
+func (i *SelectConcrete) GetName() string {
+	return i.FormPathNameStr
+}
+
 // Setters
 
 func (i *SelectConcrete) Options(options collections.IOrderedMap[string, string]) *SelectConcrete {

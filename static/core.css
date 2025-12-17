@@ -1060,7 +1060,7 @@
         }
 
         [data-popover] {
-            @apply p-1 !w-60 max-w-60;
+            @apply p-1 z-50 min-w-[8rem] overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-md outline-none;
             min-width: 8rem !important;
 
             &[data-scrollable] [role='listbox'] {
@@ -1094,8 +1094,7 @@
                     @apply size-4 shrink-0 opacity-50;
                 }
                 input[role='combobox'] {
-                    @apply placeholder:text-muted-foreground border-none flex h-10 flex-1 w-full rounded-md bg-transparent py-3 shadow-none text-sm outline-hidden disabled:cursor-not-allowed disabled:opacity-50 min-w-0;
-                }
+                    @apply placeholder:text-muted-foreground flex h-10 flex-1 w-full rounded-md bg-transparent py-3 text-sm border-none shadow-none outline-none ring-0 focus:ring-0 focus:ring-offset-0 focus-visible:ring-0 disabled:cursor-not-allowed disabled:opacity-50 min-w-0;                }
             }
             [role='listbox']:not(:has([data-value]:not([aria-hidden='true'])))::before {
                 @apply flex items-center justify-center p-6 text-sm truncate;
