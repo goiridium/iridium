@@ -22,7 +22,7 @@ func NewDateTimeConcrete(name string) *DateTimeConcrete {
 	}
 }
 
-func (dt *DateTimeConcrete) GetConfig() map[string]interface{} {
+func (dt *DateTimeConcrete) GetCustomConfig() map[string]interface{} {
 	configMap := make(map[string]interface{})
 
 	switch dt.ModeConst {

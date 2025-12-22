@@ -2,6 +2,7 @@ package components
 
 import (
 	"github.com/a-h/templ"
+	"github.com/go-playground/form"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
@@ -20,6 +21,7 @@ type DateTimeResolvable[T core.Model] struct {
 	CustomConfigMap util.Resolvable[*context.FieldContext[T], map[string]any]
 	PrefixIconObj   util.Resolvable[*context.FieldContext[T], *icon.Icon]
 	PostfixIconObj  util.Resolvable[*context.FieldContext[T], *icon.Icon]
+	dateDecoder     form.TagNameFunc
 }
 
 func NewDateTimeResolvable[T core.Model](name string) *DateTimeResolvable[T] {
@@ -60,6 +62,11 @@ func (i *DateTimeResolvable[T]) Mode(mode config.FlatpickrMode) *DateTimeResolva
 
 func (i *DateTimeResolvable[T]) ModeFn(fn func(fieldContext *context.FieldContext[T]) config.FlatpickrMode) *DateTimeResolvable[T] {
 	util.SetFieldValue(&i.ModeConst, fn)
+	return i
+}
+
+func (i *DateTimeResolvable[T]) Decoder(decoder form.TagNameFunc) *DateTimeResolvable[T] {
+	i.dateDecoder = decoder
 	return i
 }
 
