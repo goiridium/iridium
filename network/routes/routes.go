@@ -5,6 +5,7 @@ const (
 	DefaultNamePrefixAdmin          string = "admin"
 	DefaultHeaderActionsPrefix      string = "/header-actions/"
 	DefaultTableRowActionsPrefix    string = "/table/actions/{id}/"
+	DefaultTableRowClickAction      string = "/table/row/click/{id}/"
 	DefaultTableHeaderActionsPrefix string = "/table/header-actions/"
 	DefaultTableBulkActionPrefix    string = "/table/bulk-actions/"
 

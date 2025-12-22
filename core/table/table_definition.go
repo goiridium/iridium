@@ -42,6 +42,7 @@ type TableDefinition[M core.Model] struct {
 	PollMsInt               util.Resolvable[*context.ColumnContext, int]
 	SearchDebounceMsInt     util.Resolvable[*context.ColumnContext, int]
 	PersistBool             util.Resolvable[*context.ColumnContext, bool]
+	hasClickAction          bool
 }
 
 func NewTable[M core.Model](driver driver.IDriver[M]) *TableDefinition[M] {
@@ -189,12 +190,6 @@ func (rt *TableDefinition[M]) ClickUrl(url string) *TableDefinition[M] {
 // ClickUrlFn is a callback alias for ClickUrl
 func (rt *TableDefinition[M]) ClickUrlFn(fn func(ctx *context.TableRowContext[M]) string) *TableDefinition[M] {
 	util.SetFieldValue(&rt.ClickUrlStr, fn)
-	return rt
-}
-
-func (rt *TableDefinition[M]) ClickAction(action *action.RowActionResolvable[M]) *TableDefinition[M] {
-	rt.Actionable.PrefixedSubActionable("/click-actions/", action.Actionable)
-	rt.ActionsArr = append(rt.ActionsArr, action)
 	return rt
 }
 
