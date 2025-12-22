@@ -68,7 +68,7 @@ func (r *RadioResolvable[T]) OptionsFn(fn func(ctx *context.FieldContext[T]) col
 
 // OptionsUnordered accepts a string -> string map of options for the radio input. The order of options is not guaranteed since the insertion order is not preserved in go maps.
 func (r *RadioResolvable[T]) OptionsUnordered(options map[string]string) *RadioResolvable[T] {
-	util.SetFieldValue(&r.OptionsArr, collections.NewRandomOrderedMap(options))
+	util.SetFieldValue(&r.OptionsArr, collections.NewUnorderedMap(options))
 	return r
 }
 
@@ -76,7 +76,7 @@ func (r *RadioResolvable[T]) OptionsUnordered(options map[string]string) *RadioR
 func (r *RadioResolvable[T]) OptionsUnorderedFn(fn func(ctx *context.FieldContext[T]) map[string]string) *RadioResolvable[T] {
 	util.SetFieldValue(
 		&r.OptionsArr, func(ctx *context.FieldContext[T]) collections.IOrderedMap[string, string] {
-			return collections.NewRandomOrderedMap(fn(ctx))
+			return collections.NewUnorderedMap(fn(ctx))
 		},
 	)
 	return r

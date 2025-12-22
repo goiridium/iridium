@@ -34,7 +34,7 @@ func (cr *RadioConcrete) Options(options collections.IOrderedMap[string, string]
 }
 
 func (cr *RadioConcrete) OptionsRandom(options map[string]string) *RadioConcrete {
-	cr.OptionsMap = collections.NewRandomOrderedMap(options)
+	cr.OptionsMap = collections.NewUnorderedMap(options)
 	return cr
 }
 
