@@ -36,7 +36,7 @@ func (i *SelectConcrete) Options(options collections.IOrderedMap[string, string]
 }
 
 func (i *SelectConcrete) OptionsRandom(options map[string]string) *SelectConcrete {
-	i.OptionsMap = collections.NewRandomOrderedMap(options)
+	i.OptionsMap = collections.NewUnorderedMap(options)
 	return i
 }
 

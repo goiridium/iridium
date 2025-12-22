@@ -127,25 +127,28 @@ func (s *SelectResolvable[T]) RemoteSearchDebounceMsFn(fn func(ctx *context.Fiel
 
 // No Grouping
 
-func (s *SelectResolvable[T]) Options(options collections.IOrderedMap[string, string]) *SelectResolvable[T] {
-	util.SetFieldValue(&s.OptionsArr, options)
+func (s *SelectResolvable[T]) Options(options []collections.Pair[string, string]) *SelectResolvable[T] {
+	col := collections.NewOrderedMapFromPairs(options)
+	util.SetFieldValue(&s.OptionsArr, col)
 	return s
 }
 
-func (s *SelectResolvable[T]) OptionsFn(fn func(ctx *context.FieldContext[T]) collections.IOrderedMap[string, string]) *SelectResolvable[T] {
-	util.SetFieldValue(&s.OptionsArr, fn)
+func (s *SelectResolvable[T]) OptionsFn(fn func(ctx *context.FieldContext[T]) []collections.Pair[string, string]) *SelectResolvable[T] {
+	util.SetFieldValue(&s.OptionsArr, func(ctx *context.FieldContext[T]) collections.IOrderedMap[string, string] {
+		return collections.NewOrderedMapFromPairs(fn(ctx))
+	})
 	return s
 }
 
 func (s *SelectResolvable[T]) OptionsRandom(options map[string]string) *SelectResolvable[T] {
-	util.SetFieldValue(&s.OptionsArr, collections.NewRandomOrderedMap(options))
+	util.SetFieldValue(&s.OptionsArr, collections.NewUnorderedMap(options))
 	return s
 }
 
 func (s *SelectResolvable[T]) OptionsRandomFn(fn func(ctx *context.FieldContext[T]) map[string]string) *SelectResolvable[T] {
 	util.SetFieldValue(
 		&s.OptionsArr, func(ctx *context.FieldContext[T]) collections.IOrderedMap[string, string] {
-			return collections.NewRandomOrderedMap(fn(ctx))
+			return collections.NewUnorderedMap(fn(ctx))
 		},
 	)
 	return s
