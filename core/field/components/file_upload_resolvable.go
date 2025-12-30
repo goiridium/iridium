@@ -23,14 +23,14 @@ type FileUploadResolvable[T core.Model] struct {
 	// For example, if you are using the LocalFileUploader and set the base storage path to "./storage",
 	// and set the StoragePath to "uploads", the files will be stored in "./storage/uploads".
 	// The location of temporary files is not affected by this field.
-	StoragePathStr        util.Resolvable[*page.FieldContext[T], string]
+	StoragePathStr        util.Resolvable[*ctxPage.FieldContext[T], string]
 	FileValidationRules   []rules.FileValidationCallback[T]
-	CaptureBool           util.Resolvable[*page.FieldContext[T], bool]
-	DraggableBool         util.Resolvable[*page.FieldContext[T], bool]
-	DeletableBool         util.Resolvable[*page.FieldContext[T], bool]
+	CaptureBool           util.Resolvable[*ctxPage.FieldContext[T], bool]
+	DraggableBool         util.Resolvable[*ctxPage.FieldContext[T], bool]
+	DeletableBool         util.Resolvable[*ctxPage.FieldContext[T], bool]
 	FilePondDriver        files.FilePondDriver[T]
 	FileValidationRulesFn []rules.FileValidationCallback[T]
-	VisibilityFn          func(ctx *page.FieldContext[T], fileUid string) bool
+	VisibilityFn          func(ctx *ctxPage.FieldContext[T], fileUid string) bool
 }
 
 func NewFileUploadResolvable[T core.Model](name string) *FileUploadResolvable[T] {
@@ -47,7 +47,7 @@ func (i *FileUploadResolvable[T]) StoragePath(path string) *FileUploadResolvable
 	return i
 }
 
-func (i *FileUploadResolvable[T]) StoragePathFn(fn func(ctx *page.FieldContext[T]) string) *FileUploadResolvable[T] {
+func (i *FileUploadResolvable[T]) StoragePathFn(fn func(ctx *ctxPage.FieldContext[T]) string) *FileUploadResolvable[T] {
 	util.SetFieldValue(&i.StoragePathStr, fn)
 	return i
 }
@@ -57,7 +57,7 @@ func (i *FileUploadResolvable[T]) Draggable() *FileUploadResolvable[T] {
 	return i
 }
 
-func (i *FileUploadResolvable[T]) DraggableFn(fn func(ctx *page.FieldContext[T]) bool) *FileUploadResolvable[T] {
+func (i *FileUploadResolvable[T]) DraggableFn(fn func(ctx *ctxPage.FieldContext[T]) bool) *FileUploadResolvable[T] {
 	util.SetFieldValue(&i.DraggableBool, fn)
 	return i
 }
@@ -69,7 +69,7 @@ func (i *FileUploadResolvable[T]) Multiple() *FileUploadResolvable[T] {
 }
 
 // MultipleFn is a callback to determine the state of Multiple
-func (i *FileUploadResolvable[T]) MultipleFn(fn func(ctx *page.FieldContext[T]) bool) *FileUploadResolvable[T] {
+func (i *FileUploadResolvable[T]) MultipleFn(fn func(ctx *ctxPage.FieldContext[T]) bool) *FileUploadResolvable[T] {
 	util.SetFieldValue(&i.MultipleBool, fn)
 	return i
 }
@@ -81,7 +81,7 @@ func (i *FileUploadResolvable[T]) Accept(accept []string) *FileUploadResolvable[
 }
 
 // AcceptFn is a callback to determine the state of Accept
-func (i *FileUploadResolvable[T]) AcceptFn(accept func(ctx *page.FieldContext[T]) []string) *FileUploadResolvable[T] {
+func (i *FileUploadResolvable[T]) AcceptFn(accept func(ctx *ctxPage.FieldContext[T]) []string) *FileUploadResolvable[T] {
 	util.SetFieldValue(&i.AllowedMimeTypesArr, accept)
 	return i
 }
@@ -94,7 +94,7 @@ func (i *FileUploadResolvable[T]) NoCapture() *FileUploadResolvable[T] {
 }
 
 // CaptureFn is a callback to determine the state of NoCapture
-func (i *FileUploadResolvable[T]) CaptureFn(capture func(ctx *page.FieldContext[T]) bool) *FileUploadResolvable[T] {
+func (i *FileUploadResolvable[T]) CaptureFn(capture func(ctx *ctxPage.FieldContext[T]) bool) *FileUploadResolvable[T] {
 	util.SetFieldValue(&i.CaptureBool, capture)
 	return i
 }
@@ -104,7 +104,7 @@ func (i *FileUploadResolvable[T]) Deletable() *FileUploadResolvable[T] {
 	return i
 }
 
-func (i *FileUploadResolvable[T]) DeletableFn(fn func(ctx *page.FieldContext[T]) bool) *FileUploadResolvable[T] {
+func (i *FileUploadResolvable[T]) DeletableFn(fn func(ctx *ctxPage.FieldContext[T]) bool) *FileUploadResolvable[T] {
 	util.SetFieldValue(&i.DeletableBool, fn)
 	return i
 }
@@ -130,7 +130,7 @@ func (i *FileUploadResolvable[T]) MaxSizeBytes(size uint64) *FileUploadResolvabl
 }
 
 // MaxSizeBytesFn is a callback to determine the state of MaxSizeBytes
-func (i *FileUploadResolvable[T]) MaxSizeBytesFn(size func(ctx *page.FieldContext[T]) int) *FileUploadResolvable[T] {
+func (i *FileUploadResolvable[T]) MaxSizeBytesFn(size func(ctx *ctxPage.FieldContext[T]) int) *FileUploadResolvable[T] {
 	util.SetFieldValue(&i.MaxFileSizeBytesInt, size)
 	return i
 }
@@ -142,7 +142,7 @@ func (i *FileUploadResolvable[T]) MaxFiles(files uint) *FileUploadResolvable[T] 
 }
 
 // MaxFilesFn is a callback to determine the state of MaxFiles
-func (i *FileUploadResolvable[T]) MaxFilesFn(files func(ctx *page.FieldContext[T]) uint) *FileUploadResolvable[T] {
+func (i *FileUploadResolvable[T]) MaxFilesFn(files func(ctx *ctxPage.FieldContext[T]) uint) *FileUploadResolvable[T] {
 	util.SetFieldValue(&i.MaxFileCountInt, files)
 	return i
 }
@@ -152,7 +152,7 @@ func (i *FileUploadResolvable[T]) MinFiles(files uint) *FileUploadResolvable[T] 
 	return i
 }
 
-func (i *FileUploadResolvable[T]) MinFilesFn(files func(ctx *page.FieldContext[T]) uint) *FileUploadResolvable[T] {
+func (i *FileUploadResolvable[T]) MinFilesFn(files func(ctx *ctxPage.FieldContext[T]) uint) *FileUploadResolvable[T] {
 	util.SetFieldValue(&i.MinFileCountInt, files)
 	return i
 }
@@ -162,7 +162,7 @@ func (i *FileUploadResolvable[T]) MaxFilenameLength(length uint) *FileUploadReso
 	return i
 }
 
-func (i *FileUploadResolvable[T]) MaxFilenameLengthFn(length func(ctx *page.FieldContext[T]) uint) *FileUploadResolvable[T] {
+func (i *FileUploadResolvable[T]) MaxFilenameLengthFn(length func(ctx *ctxPage.FieldContext[T]) uint) *FileUploadResolvable[T] {
 	util.SetFieldValue(&i.MaxFilenameLengthInt, length)
 	return i
 }
@@ -172,7 +172,7 @@ func (i *FileUploadResolvable[T]) BlockedExtensions(extensions []string) *FileUp
 	return i
 }
 
-func (i *FileUploadResolvable[T]) BlockedExtensionsFn(extensions func(ctx *page.FieldContext[T]) []string) *FileUploadResolvable[T] {
+func (i *FileUploadResolvable[T]) BlockedExtensionsFn(extensions func(ctx *ctxPage.FieldContext[T]) []string) *FileUploadResolvable[T] {
 	util.SetFieldValue(&i.BlockedExtensionsArr, extensions)
 	return i
 }
@@ -181,7 +181,7 @@ func (i *FileUploadResolvable[T]) AllowedExtensions(extensions []string) *FileUp
 	util.SetFieldValue(&i.AllowedExtensionsArr, extensions)
 	return i
 }
-func (i *FileUploadResolvable[T]) AllowedExtensionsFn(extensions func(ctx *page.FieldContext[T]) []string) *FileUploadResolvable[T] {
+func (i *FileUploadResolvable[T]) AllowedExtensionsFn(extensions func(ctx *ctxPage.FieldContext[T]) []string) *FileUploadResolvable[T] {
 	util.SetFieldValue(&i.AllowedExtensionsArr, extensions)
 	return i
 }
@@ -191,7 +191,7 @@ func (i *FileUploadResolvable[T]) AllowedMimeTypes(mimeTypes []string) *FileUplo
 	return i
 }
 
-func (i *FileUploadResolvable[T]) AllowedMimeTypesFn(mimeTypes func(ctx *page.FieldContext[T]) []string) *FileUploadResolvable[T] {
+func (i *FileUploadResolvable[T]) AllowedMimeTypesFn(mimeTypes func(ctx *ctxPage.FieldContext[T]) []string) *FileUploadResolvable[T] {
 	util.SetFieldValue(&i.AllowedMimeTypesArr, mimeTypes)
 	return i
 }
@@ -201,12 +201,12 @@ func (i *FileUploadResolvable[T]) GetFilePondDriver() files.FilePondDriver[T] {
 }
 
 // Visibility allows you to define a callback to determine if a user can view/download a file.
-func (r *FileUploadResolvable[T]) Visibility(fn func(ctx *page.FieldContext[T], fileUid string) bool) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) Visibility(fn func(ctx *ctxPage.FieldContext[T], fileUid string) bool) *FileUploadResolvable[T] {
 	r.VisibilityFn = fn
 	return r
 }
 
-func (r *FileUploadResolvable[T]) Validate(ctx *page.FieldContext[T], files []*files.FileMetadata) (bool, error) {
+func (r *FileUploadResolvable[T]) Validate(ctx *ctxPage.FieldContext[T], files []*files.FileMetadata) (bool, error) {
 	for _, rule := range r.FileValidationRules {
 		rulePassed, validationMsg := rule(ctx, files)
 		if !rulePassed {
@@ -219,8 +219,8 @@ func (r *FileUploadResolvable[T]) Validate(ctx *page.FieldContext[T], files []*f
 //func (i FileUploadResolvable[T])
 
 // Other
-func (fup *FileUploadResolvable[T]) Resolve(ctx *page.FieldContext[T]) field.IFormField {
-	return bootstrap.MustResolveConcreteWithContext[*FileUploadResolvable[T], *FileUploadConcrete, *page.FieldContext[T]](
+func (fup *FileUploadResolvable[T]) Resolve(ctx *ctxPage.FieldContext[T]) field.IFormField {
+	return bootstrap.MustResolveConcreteWithContext[*FileUploadResolvable[T], *FileUploadConcrete, *ctxPage.FieldContext[T]](
 		ctx, resolvers.FileUploadResolver, fup,
 	)
 }
@@ -247,7 +247,7 @@ func (r *FileUploadResolvable[T]) Live() *FileUploadResolvable[T] {
 }
 
 // LiveFn is a callback wrapper for Live
-func (r *FileUploadResolvable[T]) LiveFn(value func(ctx *page.FieldContext[T]) bool) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) LiveFn(value func(ctx *ctxPage.FieldContext[T]) bool) *FileUploadResolvable[T] {
 	util.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, value)
 	return r
 }
@@ -259,14 +259,14 @@ func (r *FileUploadResolvable[T]) Debounce(debounce uint) *FileUploadResolvable[
 }
 
 // DebounceFn is a callback wrapper for Debounce
-func (r *FileUploadResolvable[T]) DebounceFn(debounce func(ctx *page.FieldContext[T]) uint) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) DebounceFn(debounce func(ctx *ctxPage.FieldContext[T]) uint) *FileUploadResolvable[T] {
 	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
 	return r
 }
 
 // Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
 func (r *FileUploadResolvable[T]) Required() *FileUploadResolvable[T] {
-	r.RequiredBool = util.Resolvable[*page.FieldContext[T], bool]{StaticValue: true, IsStatic: true}
+	r.RequiredBool = util.Resolvable[*ctxPage.FieldContext[T], bool]{StaticValue: true, IsStatic: true}
 	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Required[T]())
 	return r
 }
@@ -284,7 +284,7 @@ func (r *FileUploadResolvable[T]) Label(label string) *FileUploadResolvable[T] {
 }
 
 // LabelFn is a callback wrapper for Label
-func (r *FileUploadResolvable[T]) LabelFn(label func(ctx *page.FieldContext[T]) string) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) LabelFn(label func(ctx *ctxPage.FieldContext[T]) string) *FileUploadResolvable[T] {
 	util.SetFieldValue(&r.LabelStr, label)
 	return r
 }
@@ -296,8 +296,8 @@ func (r *FileUploadResolvable[T]) DefaultValue(value string) *FileUploadResolvab
 }
 
 // DefaultValueFn is a callback wrapper for DefaultValue
-func (r *FileUploadResolvable[T]) DefaultValueFn(value func(ctx *page.FieldContext[T]) string) *FileUploadResolvable[T] {
-	util.SetFieldValue(&r.DefaultValueArr, func(ctx *page.FieldContext[T]) []string {
+func (r *FileUploadResolvable[T]) DefaultValueFn(value func(ctx *ctxPage.FieldContext[T]) string) *FileUploadResolvable[T] {
+	util.SetFieldValue(&r.DefaultValueArr, func(ctx *ctxPage.FieldContext[T]) []string {
 		return []string{value(ctx)}
 	})
 	return r
@@ -310,7 +310,7 @@ func (r *FileUploadResolvable[T]) DefaultArrValue(value []string) *FileUploadRes
 }
 
 // DefaultArrValueFn is a callback wrapper for DefaultArrValue
-func (r *FileUploadResolvable[T]) DefaultArrValueFn(value func(ctx *page.FieldContext[T]) []string) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) DefaultArrValueFn(value func(ctx *ctxPage.FieldContext[T]) []string) *FileUploadResolvable[T] {
 	util.SetFieldValue(&r.DefaultValueArr, value)
 	return r
 }
@@ -323,7 +323,7 @@ func (r *FileUploadResolvable[T]) Disabled() *FileUploadResolvable[T] {
 }
 
 // DisabledFn is a callback wrapper for Disabled
-func (r *FileUploadResolvable[T]) DisabledFn(value func(ctx *page.FieldContext[T]) bool) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) DisabledFn(value func(ctx *ctxPage.FieldContext[T]) bool) *FileUploadResolvable[T] {
 	util.SetFieldValue(&r.DisabledBool, value)
 	return r
 }
@@ -336,7 +336,7 @@ func (r *FileUploadResolvable[T]) ReadOnly() *FileUploadResolvable[T] {
 }
 
 // ReadOnlyFn is a callback wrapper for ReadOnly
-func (r *FileUploadResolvable[T]) ReadOnlyFn(value func(ctx *page.FieldContext[T]) bool) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) ReadOnlyFn(value func(ctx *ctxPage.FieldContext[T]) bool) *FileUploadResolvable[T] {
 	util.SetFieldValue(&r.ReadOnlyBool, value)
 	return r
 }
@@ -348,8 +348,8 @@ func (r *FileUploadResolvable[T]) ColumnSpanFixed(spans int) *FileUploadResolvab
 }
 
 // ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
-func (i *FileUploadResolvable[T]) ColumnSpanFixedFn(spans func(ctx *page.FieldContext[T]) int) *FileUploadResolvable[T] {
-	util.SetFieldValue(&i.ColumnSpanMap, func(ctx *page.FieldContext[T]) map[string]int {
+func (i *FileUploadResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxPage.FieldContext[T]) int) *FileUploadResolvable[T] {
+	util.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxPage.FieldContext[T]) map[string]int {
 		return map[string]int{"xs": spans(ctx)}
 	})
 	return i
@@ -363,7 +363,7 @@ func (r *FileUploadResolvable[T]) ColumnSpan(spans map[string]int) *FileUploadRe
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
-func (r *FileUploadResolvable[T]) ColumnSpanFn(spans func(ctx *page.FieldContext[T]) map[string]int) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) ColumnSpanFn(spans func(ctx *ctxPage.FieldContext[T]) map[string]int) *FileUploadResolvable[T] {
 	util.SetFieldValue(&r.ColumnSpanMap, spans)
 	return r
 }
@@ -381,19 +381,19 @@ func (r *FileUploadResolvable[T]) Attributes(attributes templ.Attributes) *FileU
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (r *FileUploadResolvable[T]) AttributesFn(attributes func(ctx *page.FieldContext[T]) templ.Attributes) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) AttributesFn(attributes func(ctx *ctxPage.FieldContext[T]) templ.Attributes) *FileUploadResolvable[T] {
 	util.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
 
 // MutateStateBeforeFill is a callback that allows you to change your fields value before it is filled from the current request.
-func (r *FileUploadResolvable[T]) MutateStateBeforeFill(fn func(state []string, ctx *page.FieldContext[T]) ([]string, error)) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) MutateStateBeforeFill(fn func(state []string, ctx *ctxPage.FieldContext[T]) ([]string, error)) *FileUploadResolvable[T] {
 	r.MutateStateBeforeFillFn = fn
 	return r
 }
 
 // MutateStateBeforeValidate is a callback that allows you to change your fields value before it is validated.
-func (r *FileUploadResolvable[T]) MutateStateBeforeValidate(fn func(state []string, ctx *page.FieldContext[T]) ([]string, error)) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) MutateStateBeforeValidate(fn func(state []string, ctx *ctxPage.FieldContext[T]) ([]string, error)) *FileUploadResolvable[T] {
 	r.MutateStateBeforeValidateFn = fn
 	return r
 }
@@ -401,7 +401,7 @@ func (r *FileUploadResolvable[T]) MutateStateBeforeValidate(fn func(state []stri
 // AfterStateUpdated is a callback that runs after the field's state has been updated. This will run directly if a user
 // changes the field value if you applied the Live callback. Updating another field's value using the field context's ctx.Set() or
 // ctx.SetArr() methods will run the updated fields AfterStateUpdated callback. This can chain infinitely (please be cautious).
-func (r *FileUploadResolvable[T]) AfterStateUpdated(fn func(state []string, ctx *page.FieldContext[T]) ([]string, error)) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) AfterStateUpdated(fn func(state []string, ctx *ctxPage.FieldContext[T]) ([]string, error)) *FileUploadResolvable[T] {
 	r.AfterStateUpdatedFn = fn
 	return r
 }
@@ -413,7 +413,7 @@ func (ir *FileUploadResolvable[T]) Inline() *FileUploadResolvable[T] {
 }
 
 // InlineFn is a callback wrapper for Inline
-func (ir *FileUploadResolvable[T]) InlineFn(value func(ctx *page.FieldContext[T]) bool) *FileUploadResolvable[T] {
+func (ir *FileUploadResolvable[T]) InlineFn(value func(ctx *ctxPage.FieldContext[T]) bool) *FileUploadResolvable[T] {
 	util.SetFieldValue(&ir.InlineBool, value)
 	return ir
 }

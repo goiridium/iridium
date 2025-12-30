@@ -62,7 +62,7 @@ export default (pollInterval = 0, basePath = "", feId = "") => ({
 
     // Browser URL managerment
 
-    // Helper: "page" -> "users_page"
+    // Helper: "ctxPage" -> "users_page"
     paramKey(key) {
         return this.feId ? `${this.feId}_${key}` : key;
     },
@@ -145,7 +145,7 @@ export default (pollInterval = 0, basePath = "", feId = "") => ({
         return p;
     },
 
-    // Returns String: "search=foo&page=1" as an example
+    // Returns String: "search=foo&ctxPage=1" as an example
     getServerQueryString() {
         return new URLSearchParams(this.getServerParams()).toString();
     },
@@ -163,10 +163,10 @@ export default (pollInterval = 0, basePath = "", feId = "") => ({
     // Infinite Scroll
 
     // Used by the infinite scroll trigger element
-    // MUST use Clean params, but override the page number
+    // MUST use Clean params, but override the ctxPage number
     getInfiniteScrollParams(pageNumber) {
         const params = this.getServerParams();
-        params.page = pageNumber; // Override page
+        params.page = pageNumber; // Override ctxPage
 
         const qs = new URLSearchParams(params).toString();
         return '?' + qs;

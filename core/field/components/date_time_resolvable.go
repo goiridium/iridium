@@ -18,32 +18,32 @@ import (
 
 type DateTimeResolvable[T core.Model] struct {
 	*field.BaseFormFieldResolvable[T]
-	ModeConst          util.Resolvable[*page.FieldContext[T], config.FlatpickrMode]
-	CustomConfigMap    util.Resolvable[*page.FieldContext[T], map[string]any]
-	PrefixIconObj      util.Resolvable[*page.FieldContext[T], *icon.Icon]
-	PostfixIconObj     util.Resolvable[*page.FieldContext[T], *icon.Icon]
-	DisplayFormatStr   util.Resolvable[*page.FieldContext[T], string]
-	Time24HrBool       util.Resolvable[*page.FieldContext[T], bool]
-	HasSecondsBool     util.Resolvable[*page.FieldContext[T], bool]
-	WeekNumbersBool    util.Resolvable[*page.FieldContext[T], bool]
-	HasTimeBool        util.Resolvable[*page.FieldContext[T], bool]
-	DefaultHourInt     util.Resolvable[*page.FieldContext[T], uint]
-	DefaultMinuteInt   util.Resolvable[*page.FieldContext[T], uint]
-	AllowInputBool     util.Resolvable[*page.FieldContext[T], bool]
-	HideCalendarBool   util.Resolvable[*page.FieldContext[T], bool]
-	MaxDateT           util.Resolvable[*page.FieldContext[T], *time.Time]
-	MinDateT           util.Resolvable[*page.FieldContext[T], *time.Time]
-	DisableMobileBool  util.Resolvable[*page.FieldContext[T], bool]
-	HourIncrementInt   util.Resolvable[*page.FieldContext[T], uint]
-	MinuteIncrementInt util.Resolvable[*page.FieldContext[T], uint]
+	ModeConst          util.Resolvable[*ctxPage.FieldContext[T], config.FlatpickrMode]
+	CustomConfigMap    util.Resolvable[*ctxPage.FieldContext[T], map[string]any]
+	PrefixIconObj      util.Resolvable[*ctxPage.FieldContext[T], *icon.Icon]
+	PostfixIconObj     util.Resolvable[*ctxPage.FieldContext[T], *icon.Icon]
+	DisplayFormatStr   util.Resolvable[*ctxPage.FieldContext[T], string]
+	Time24HrBool       util.Resolvable[*ctxPage.FieldContext[T], bool]
+	HasSecondsBool     util.Resolvable[*ctxPage.FieldContext[T], bool]
+	WeekNumbersBool    util.Resolvable[*ctxPage.FieldContext[T], bool]
+	HasTimeBool        util.Resolvable[*ctxPage.FieldContext[T], bool]
+	DefaultHourInt     util.Resolvable[*ctxPage.FieldContext[T], uint]
+	DefaultMinuteInt   util.Resolvable[*ctxPage.FieldContext[T], uint]
+	AllowInputBool     util.Resolvable[*ctxPage.FieldContext[T], bool]
+	HideCalendarBool   util.Resolvable[*ctxPage.FieldContext[T], bool]
+	MaxDateT           util.Resolvable[*ctxPage.FieldContext[T], *time.Time]
+	MinDateT           util.Resolvable[*ctxPage.FieldContext[T], *time.Time]
+	DisableMobileBool  util.Resolvable[*ctxPage.FieldContext[T], bool]
+	HourIncrementInt   util.Resolvable[*ctxPage.FieldContext[T], uint]
+	MinuteIncrementInt util.Resolvable[*ctxPage.FieldContext[T], uint]
 }
 
 func NewDateTimeResolvable[T core.Model](name string) *DateTimeResolvable[T] {
 	dtr := &DateTimeResolvable[T]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
-		ModeConst:               util.Resolvable[*page.FieldContext[T], config.FlatpickrMode]{IsStatic: true, StaticValue: config.ModeSingle},
-		CustomConfigMap:         util.Resolvable[*page.FieldContext[T], map[string]any]{IsStatic: true, StaticValue: make(map[string]any)},
-		PrefixIconObj:           util.Resolvable[*page.FieldContext[T], *icon.Icon]{IsStatic: true, StaticValue: icons.Calendar},
+		ModeConst:               util.Resolvable[*ctxPage.FieldContext[T], config.FlatpickrMode]{IsStatic: true, StaticValue: config.ModeSingle},
+		CustomConfigMap:         util.Resolvable[*ctxPage.FieldContext[T], map[string]any]{IsStatic: true, StaticValue: make(map[string]any)},
+		PrefixIconObj:           util.Resolvable[*ctxPage.FieldContext[T], *icon.Icon]{IsStatic: true, StaticValue: icons.Calendar},
 	}
 	return dtr
 }
@@ -69,7 +69,7 @@ func (i *DateTimeResolvable[T]) Mode(mode config.FlatpickrMode) *DateTimeResolva
 	return i
 }
 
-func (i *DateTimeResolvable[T]) ModeFn(fn func(fieldContext *page.FieldContext[T]) config.FlatpickrMode) *DateTimeResolvable[T] {
+func (i *DateTimeResolvable[T]) ModeFn(fn func(fieldContext *ctxPage.FieldContext[T]) config.FlatpickrMode) *DateTimeResolvable[T] {
 	util.SetFieldValue(&i.ModeConst, fn)
 	return i
 }
@@ -79,7 +79,7 @@ func (i *DateTimeResolvable[T]) CustomConfig(config map[string]any) *DateTimeRes
 	return i
 }
 
-func (i *DateTimeResolvable[T]) CustomConfigFn(fn func(fieldContext *page.FieldContext[T]) map[string]any) *DateTimeResolvable[T] {
+func (i *DateTimeResolvable[T]) CustomConfigFn(fn func(fieldContext *ctxPage.FieldContext[T]) map[string]any) *DateTimeResolvable[T] {
 	util.SetFieldValue(&i.ModeConst, fn)
 	return i
 }
@@ -89,7 +89,7 @@ func (i *DateTimeResolvable[T]) DisplayFormat(format string) *DateTimeResolvable
 	return i
 }
 
-func (i *DateTimeResolvable[T]) DisplayFormatFn(fn func(fieldContext *page.FieldContext[T]) string) *DateTimeResolvable[T] {
+func (i *DateTimeResolvable[T]) DisplayFormatFn(fn func(fieldContext *ctxPage.FieldContext[T]) string) *DateTimeResolvable[T] {
 	util.SetFieldValue(&i.DisplayFormatStr, fn)
 	return i
 }
@@ -99,7 +99,7 @@ func (i *DateTimeResolvable[T]) Time24Hr() *DateTimeResolvable[T] {
 	return i
 }
 
-func (i *DateTimeResolvable[T]) Time24HrFn(fn func(fieldContext *page.FieldContext[T]) bool) *DateTimeResolvable[T] {
+func (i *DateTimeResolvable[T]) Time24HrFn(fn func(fieldContext *ctxPage.FieldContext[T]) bool) *DateTimeResolvable[T] {
 	util.SetFieldValue(&i.Time24HrBool, fn)
 	return i
 }
@@ -109,7 +109,7 @@ func (i *DateTimeResolvable[T]) HideCalendar() *DateTimeResolvable[T] {
 	return i
 }
 
-func (i *DateTimeResolvable[T]) HideCalendarFn(fn func(fieldContext *page.FieldContext[T]) bool) *DateTimeResolvable[T] {
+func (i *DateTimeResolvable[T]) HideCalendarFn(fn func(fieldContext *ctxPage.FieldContext[T]) bool) *DateTimeResolvable[T] {
 	util.SetFieldValue(&i.HideCalendarBool, fn)
 	return i
 }
@@ -119,7 +119,7 @@ func (i *DateTimeResolvable[T]) DisableMobile() *DateTimeResolvable[T] {
 	return i
 }
 
-func (i *DateTimeResolvable[T]) DisableMobileFn(fn func(fieldContext *page.FieldContext[T]) bool) *DateTimeResolvable[T] {
+func (i *DateTimeResolvable[T]) DisableMobileFn(fn func(fieldContext *ctxPage.FieldContext[T]) bool) *DateTimeResolvable[T] {
 	util.SetFieldValue(&i.DisableMobileBool, fn)
 	return i
 }
@@ -129,7 +129,7 @@ func (i *DateTimeResolvable[T]) HourIncrement(increment uint) *DateTimeResolvabl
 	return i
 }
 
-func (i *DateTimeResolvable[T]) HourIncrementFn(fn func(fieldContext *page.FieldContext[T]) uint) *DateTimeResolvable[T] {
+func (i *DateTimeResolvable[T]) HourIncrementFn(fn func(fieldContext *ctxPage.FieldContext[T]) uint) *DateTimeResolvable[T] {
 	util.SetFieldValue(&i.HourIncrementInt, fn)
 	return i
 }
@@ -139,7 +139,7 @@ func (i *DateTimeResolvable[T]) MinuteIncrement(increment uint) *DateTimeResolva
 	return i
 }
 
-func (i *DateTimeResolvable[T]) MinuteIncrementFn(fn func(fieldContext *page.FieldContext[T]) uint) *DateTimeResolvable[T] {
+func (i *DateTimeResolvable[T]) MinuteIncrementFn(fn func(fieldContext *ctxPage.FieldContext[T]) uint) *DateTimeResolvable[T] {
 	util.SetFieldValue(&i.MinuteIncrementInt, fn)
 	return i
 }
@@ -149,7 +149,7 @@ func (i *DateTimeResolvable[T]) HasSeconds() *DateTimeResolvable[T] {
 	return i
 }
 
-func (i *DateTimeResolvable[T]) HasSecondsFn(fn func(fieldContext *page.FieldContext[T]) bool) *DateTimeResolvable[T] {
+func (i *DateTimeResolvable[T]) HasSecondsFn(fn func(fieldContext *ctxPage.FieldContext[T]) bool) *DateTimeResolvable[T] {
 	util.SetFieldValue(&i.HasSecondsBool, fn)
 	return i
 }
@@ -159,7 +159,7 @@ func (i *DateTimeResolvable[T]) WeekNumbers() *DateTimeResolvable[T] {
 	return i
 }
 
-func (i *DateTimeResolvable[T]) WeekNumbersFn(fn func(fieldContext *page.FieldContext[T]) bool) *DateTimeResolvable[T] {
+func (i *DateTimeResolvable[T]) WeekNumbersFn(fn func(fieldContext *ctxPage.FieldContext[T]) bool) *DateTimeResolvable[T] {
 	util.SetFieldValue(&i.WeekNumbersBool, fn)
 	return i
 }
@@ -169,7 +169,7 @@ func (i *DateTimeResolvable[T]) HasTime() *DateTimeResolvable[T] {
 	return i
 }
 
-func (i *DateTimeResolvable[T]) HasTimeFn(fn func(fieldContext *page.FieldContext[T]) bool) *DateTimeResolvable[T] {
+func (i *DateTimeResolvable[T]) HasTimeFn(fn func(fieldContext *ctxPage.FieldContext[T]) bool) *DateTimeResolvable[T] {
 	util.SetFieldValue(&i.HasTimeBool, fn)
 	return i
 }
@@ -179,7 +179,7 @@ func (i *DateTimeResolvable[T]) DefaultHour(hour uint) *DateTimeResolvable[T] {
 	return i
 }
 
-func (i *DateTimeResolvable[T]) DefaultHourFn(fn func(fieldContext *page.FieldContext[T]) uint) *DateTimeResolvable[T] {
+func (i *DateTimeResolvable[T]) DefaultHourFn(fn func(fieldContext *ctxPage.FieldContext[T]) uint) *DateTimeResolvable[T] {
 	util.SetFieldValue(&i.DefaultHourInt, fn)
 	return i
 }
@@ -189,7 +189,7 @@ func (i *DateTimeResolvable[T]) DefaultMinute(minute uint) *DateTimeResolvable[T
 	return i
 }
 
-func (i *DateTimeResolvable[T]) DefaultMinuteFn(fn func(fieldContext *page.FieldContext[T]) uint) *DateTimeResolvable[T] {
+func (i *DateTimeResolvable[T]) DefaultMinuteFn(fn func(fieldContext *ctxPage.FieldContext[T]) uint) *DateTimeResolvable[T] {
 	util.SetFieldValue(&i.DefaultMinuteInt, fn)
 	return i
 }
@@ -199,7 +199,7 @@ func (i *DateTimeResolvable[T]) AllowInput() *DateTimeResolvable[T] {
 	return i
 }
 
-func (i *DateTimeResolvable[T]) AllowInputFn(fn func(fieldContext *page.FieldContext[T]) bool) *DateTimeResolvable[T] {
+func (i *DateTimeResolvable[T]) AllowInputFn(fn func(fieldContext *ctxPage.FieldContext[T]) bool) *DateTimeResolvable[T] {
 	util.SetFieldValue(&i.AllowInputBool, fn)
 	return i
 }
@@ -209,7 +209,7 @@ func (i *DateTimeResolvable[T]) MaxDate(date time.Time) *DateTimeResolvable[T] {
 	return i
 }
 
-func (i *DateTimeResolvable[T]) MaxDateFn(fn func(fieldContext *page.FieldContext[T]) *time.Time) *DateTimeResolvable[T] {
+func (i *DateTimeResolvable[T]) MaxDateFn(fn func(fieldContext *ctxPage.FieldContext[T]) *time.Time) *DateTimeResolvable[T] {
 	util.SetFieldValue(&i.MaxDateT, fn)
 	return i
 }
@@ -219,7 +219,7 @@ func (i *DateTimeResolvable[T]) MinDate(date time.Time) *DateTimeResolvable[T] {
 	return i
 }
 
-func (i *DateTimeResolvable[T]) MinDateFn(fn func(fieldContext *page.FieldContext[T]) *time.Time) *DateTimeResolvable[T] {
+func (i *DateTimeResolvable[T]) MinDateFn(fn func(fieldContext *ctxPage.FieldContext[T]) *time.Time) *DateTimeResolvable[T] {
 	util.SetFieldValue(&i.MinDateT, fn)
 	return i
 }
@@ -229,7 +229,7 @@ func (i *DateTimeResolvable[T]) PrefixIcon(icon *icon.Icon) *DateTimeResolvable[
 	return i
 }
 
-func (i *DateTimeResolvable[T]) PrefixIconFn(fn func(fieldContext *page.FieldContext[T]) *icon.Icon) *DateTimeResolvable[T] {
+func (i *DateTimeResolvable[T]) PrefixIconFn(fn func(fieldContext *ctxPage.FieldContext[T]) *icon.Icon) *DateTimeResolvable[T] {
 	util.SetFieldValue(&i.PrefixIconObj, fn)
 	return i
 }
@@ -239,14 +239,14 @@ func (i *DateTimeResolvable[T]) PostfixIcon(icon *icon.Icon) *DateTimeResolvable
 	return i
 }
 
-func (i *DateTimeResolvable[T]) PostfixIconFn(fn func(fieldContext *page.FieldContext[T]) *icon.Icon) *DateTimeResolvable[T] {
+func (i *DateTimeResolvable[T]) PostfixIconFn(fn func(fieldContext *ctxPage.FieldContext[T]) *icon.Icon) *DateTimeResolvable[T] {
 	util.SetFieldValue(&i.PostfixIconObj, fn)
 	return i
 }
 
 // Other
-func (i *DateTimeResolvable[T]) Resolve(ctx *page.FieldContext[T]) field.IFormField {
-	return bootstrap.MustResolveConcreteWithContext[*DateTimeResolvable[T], *DateTimeConcrete, *page.FieldContext[T]](
+func (i *DateTimeResolvable[T]) Resolve(ctx *ctxPage.FieldContext[T]) field.IFormField {
+	return bootstrap.MustResolveConcreteWithContext[*DateTimeResolvable[T], *DateTimeConcrete, *ctxPage.FieldContext[T]](
 		ctx, resolvers.DateSelectorResolver, i,
 	)
 }
@@ -286,7 +286,7 @@ func (r *DateTimeResolvable[T]) Live() *DateTimeResolvable[T] {
 }
 
 // LiveFn is a callback wrapper for Live
-func (r *DateTimeResolvable[T]) LiveFn(value func(ctx *page.FieldContext[T]) bool) *DateTimeResolvable[T] {
+func (r *DateTimeResolvable[T]) LiveFn(value func(ctx *ctxPage.FieldContext[T]) bool) *DateTimeResolvable[T] {
 	util.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, value)
 	return r
 }
@@ -298,14 +298,14 @@ func (r *DateTimeResolvable[T]) Debounce(debounce uint) *DateTimeResolvable[T] {
 }
 
 // DebounceFn is a callback wrapper for Debounce
-func (r *DateTimeResolvable[T]) DebounceFn(debounce func(ctx *page.FieldContext[T]) uint) *DateTimeResolvable[T] {
+func (r *DateTimeResolvable[T]) DebounceFn(debounce func(ctx *ctxPage.FieldContext[T]) uint) *DateTimeResolvable[T] {
 	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
 	return r
 }
 
 // Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
 func (r *DateTimeResolvable[T]) Required() *DateTimeResolvable[T] {
-	r.RequiredBool = util.Resolvable[*page.FieldContext[T], bool]{StaticValue: true, IsStatic: true}
+	r.RequiredBool = util.Resolvable[*ctxPage.FieldContext[T], bool]{StaticValue: true, IsStatic: true}
 	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Required[T]())
 	return r
 }
@@ -323,7 +323,7 @@ func (r *DateTimeResolvable[T]) Label(label string) *DateTimeResolvable[T] {
 }
 
 // LabelFn is a callback wrapper for Label
-func (r *DateTimeResolvable[T]) LabelFn(label func(ctx *page.FieldContext[T]) string) *DateTimeResolvable[T] {
+func (r *DateTimeResolvable[T]) LabelFn(label func(ctx *ctxPage.FieldContext[T]) string) *DateTimeResolvable[T] {
 	util.SetFieldValue(&r.LabelStr, label)
 	return r
 }
@@ -335,8 +335,8 @@ func (r *DateTimeResolvable[T]) DefaultValue(value string) *DateTimeResolvable[T
 }
 
 // DefaultValueFn is a callback wrapper for DefaultValue
-func (r *DateTimeResolvable[T]) DefaultValueFn(value func(ctx *page.FieldContext[T]) string) *DateTimeResolvable[T] {
-	util.SetFieldValue(&r.DefaultValueArr, func(ctx *page.FieldContext[T]) []string {
+func (r *DateTimeResolvable[T]) DefaultValueFn(value func(ctx *ctxPage.FieldContext[T]) string) *DateTimeResolvable[T] {
+	util.SetFieldValue(&r.DefaultValueArr, func(ctx *ctxPage.FieldContext[T]) []string {
 		return []string{value(ctx)}
 	})
 	return r
@@ -349,7 +349,7 @@ func (r *DateTimeResolvable[T]) DefaultArrValue(value []string) *DateTimeResolva
 }
 
 // DefaultArrValueFn is a callback wrapper for DefaultArrValue
-func (r *DateTimeResolvable[T]) DefaultArrValueFn(value func(ctx *page.FieldContext[T]) []string) *DateTimeResolvable[T] {
+func (r *DateTimeResolvable[T]) DefaultArrValueFn(value func(ctx *ctxPage.FieldContext[T]) []string) *DateTimeResolvable[T] {
 	util.SetFieldValue(&r.DefaultValueArr, value)
 	return r
 }
@@ -362,7 +362,7 @@ func (r *DateTimeResolvable[T]) Disabled() *DateTimeResolvable[T] {
 }
 
 // DisabledFn is a callback wrapper for Disabled
-func (r *DateTimeResolvable[T]) DisabledFn(value func(ctx *page.FieldContext[T]) bool) *DateTimeResolvable[T] {
+func (r *DateTimeResolvable[T]) DisabledFn(value func(ctx *ctxPage.FieldContext[T]) bool) *DateTimeResolvable[T] {
 	util.SetFieldValue(&r.DisabledBool, value)
 	return r
 }
@@ -375,7 +375,7 @@ func (r *DateTimeResolvable[T]) ReadOnly() *DateTimeResolvable[T] {
 }
 
 // ReadOnlyFn is a callback wrapper for ReadOnly
-func (r *DateTimeResolvable[T]) ReadOnlyFn(value func(ctx *page.FieldContext[T]) bool) *DateTimeResolvable[T] {
+func (r *DateTimeResolvable[T]) ReadOnlyFn(value func(ctx *ctxPage.FieldContext[T]) bool) *DateTimeResolvable[T] {
 	util.SetFieldValue(&r.ReadOnlyBool, value)
 	return r
 }
@@ -387,8 +387,8 @@ func (r *DateTimeResolvable[T]) ColumnSpanFixed(spans int) *DateTimeResolvable[T
 }
 
 // ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
-func (i *DateTimeResolvable[T]) ColumnSpanFixedFn(spans func(ctx *page.FieldContext[T]) int) *DateTimeResolvable[T] {
-	util.SetFieldValue(&i.ColumnSpanMap, func(ctx *page.FieldContext[T]) map[string]int {
+func (i *DateTimeResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxPage.FieldContext[T]) int) *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxPage.FieldContext[T]) map[string]int {
 		return map[string]int{"xs": spans(ctx)}
 	})
 	return i
@@ -402,7 +402,7 @@ func (r *DateTimeResolvable[T]) ColumnSpan(spans map[string]int) *DateTimeResolv
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
-func (r *DateTimeResolvable[T]) ColumnSpanFn(spans func(ctx *page.FieldContext[T]) map[string]int) *DateTimeResolvable[T] {
+func (r *DateTimeResolvable[T]) ColumnSpanFn(spans func(ctx *ctxPage.FieldContext[T]) map[string]int) *DateTimeResolvable[T] {
 	util.SetFieldValue(&r.ColumnSpanMap, spans)
 	return r
 }
@@ -420,19 +420,19 @@ func (r *DateTimeResolvable[T]) Attributes(attributes templ.Attributes) *DateTim
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (r *DateTimeResolvable[T]) AttributesFn(attributes func(ctx *page.FieldContext[T]) templ.Attributes) *DateTimeResolvable[T] {
+func (r *DateTimeResolvable[T]) AttributesFn(attributes func(ctx *ctxPage.FieldContext[T]) templ.Attributes) *DateTimeResolvable[T] {
 	util.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
 
 // MutateStateBeforeFill is a callback that allows you to change your fields value before it is filled from the current request.
-func (r *DateTimeResolvable[T]) MutateStateBeforeFill(fn func(state []string, ctx *page.FieldContext[T]) ([]string, error)) *DateTimeResolvable[T] {
+func (r *DateTimeResolvable[T]) MutateStateBeforeFill(fn func(state []string, ctx *ctxPage.FieldContext[T]) ([]string, error)) *DateTimeResolvable[T] {
 	r.MutateStateBeforeFillFn = fn
 	return r
 }
 
 // MutateStateBeforeValidate is a callback that allows you to change your fields value before it is validated.
-func (r *DateTimeResolvable[T]) MutateStateBeforeValidate(fn func(state []string, ctx *page.FieldContext[T]) ([]string, error)) *DateTimeResolvable[T] {
+func (r *DateTimeResolvable[T]) MutateStateBeforeValidate(fn func(state []string, ctx *ctxPage.FieldContext[T]) ([]string, error)) *DateTimeResolvable[T] {
 	r.MutateStateBeforeValidateFn = fn
 	return r
 }
@@ -440,7 +440,7 @@ func (r *DateTimeResolvable[T]) MutateStateBeforeValidate(fn func(state []string
 // AfterStateUpdated is a callback that runs after the field's state has been updated. This will run directly if a user
 // changes the field value if you applied the Live callback. Updating another field's value using the field context's ctx.Set() or
 // ctx.SetArr() methods will run the updated fields AfterStateUpdated callback. This can chain infinitely (please be cautious).
-func (r *DateTimeResolvable[T]) AfterStateUpdated(fn func(state []string, ctx *page.FieldContext[T]) ([]string, error)) *DateTimeResolvable[T] {
+func (r *DateTimeResolvable[T]) AfterStateUpdated(fn func(state []string, ctx *ctxPage.FieldContext[T]) ([]string, error)) *DateTimeResolvable[T] {
 	r.AfterStateUpdatedFn = fn
 	return r
 }
@@ -452,7 +452,7 @@ func (ir *DateTimeResolvable[T]) Inline() *DateTimeResolvable[T] {
 }
 
 // InlineFn is a callback wrapper for Inline
-func (ir *DateTimeResolvable[T]) InlineFn(value func(ctx *page.FieldContext[T]) bool) *DateTimeResolvable[T] {
+func (ir *DateTimeResolvable[T]) InlineFn(value func(ctx *ctxPage.FieldContext[T]) bool) *DateTimeResolvable[T] {
 	util.SetFieldValue(&ir.InlineBool, value)
 	return ir
 }

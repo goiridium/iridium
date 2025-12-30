@@ -28,9 +28,9 @@ func RegisterChartResolvers[T core.Model]() {
 	)
 
 	// For widgets on form pages that need access to the form context. (ex: widget dependent on a current form value for its query)
-	bootstrap.RegisterContextResolver[*ChartWidgetResolvable[*page.FieldContext[T]], *ChartWidgetConcrete, *page.FieldContext[T]](
+	bootstrap.RegisterContextResolver[*ChartWidgetResolvable[*ctxPage.FieldContext[T]], *ChartWidgetConcrete, *ctxPage.FieldContext[T]](
 		resolvers.ChartWidgetResolver,
-		func(ctx *page.FieldContext[T], v *ChartWidgetResolvable[*page.FieldContext[T]]) (*ChartWidgetConcrete, error) {
+		func(ctx *ctxPage.FieldContext[T], v *ChartWidgetResolvable[*ctxPage.FieldContext[T]]) (*ChartWidgetConcrete, error) {
 
 			return &ChartWidgetConcrete{
 				WidgetConcrete: *v.WidgetResolvable.Resolve(ctx),

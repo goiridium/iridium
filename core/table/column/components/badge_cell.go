@@ -19,8 +19,8 @@ type BadgeColumnCellResolvable[T core.Model] struct {
 	CustomColorStr util.Resolvable[*ctxDriver.TableCellContext[T], string]
 }
 
-func (bccr *BadgeColumnCellResolvable[T]) Resolve(ctx *page.FieldContext[T]) *BadgeColumnCellConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*BadgeColumnCellResolvable[T], *BadgeColumnCellConcrete, *page.FieldContext[T]](
+func (bccr *BadgeColumnCellResolvable[T]) Resolve(ctx *ctxPage.FieldContext[T]) *BadgeColumnCellConcrete {
+	return bootstrap.MustResolveConcreteWithContext[*BadgeColumnCellResolvable[T], *BadgeColumnCellConcrete, *ctxPage.FieldContext[T]](
 		ctx, resolvers.BadgeColumnResolver, bccr,
 	)
 }
