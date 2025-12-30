@@ -10,9 +10,9 @@ import (
 )
 
 func RegisterDateTime[T core.Model]() {
-	bootstrap.RegisterContextResolver[*DateTimeResolvable[T], *DateTimeConcrete, *page.FieldContext[T]](
+	bootstrap.RegisterContextResolver[*DateTimeResolvable[T], *DateTimeConcrete, *ctxPage.FieldContext[T]](
 		resolvers.DateSelectorResolver,
-		func(ctx *page.FieldContext[T], i *DateTimeResolvable[T]) (*DateTimeConcrete, error) {
+		func(ctx *ctxPage.FieldContext[T], i *DateTimeResolvable[T]) (*DateTimeConcrete, error) {
 			dateTimeConcrete := &DateTimeConcrete{
 				BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(ctx),
 				DateTimeBlock: &field.DateTimeBlock{

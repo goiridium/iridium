@@ -17,9 +17,9 @@ import (
 
 func RegisterSelectResolvers[T core.Model]() {
 	// iridium select
-	bootstrap.RegisterContextResolver[*SelectResolvable[T], *SelectConcrete, *page.FieldContext[T]](
+	bootstrap.RegisterContextResolver[*SelectResolvable[T], *SelectConcrete, *ctxPage.FieldContext[T]](
 		resolvers.SelectResolver,
-		func(ctx *page.FieldContext[T], i *SelectResolvable[T]) (*SelectConcrete, error) {
+		func(ctx *ctxPage.FieldContext[T], i *SelectResolvable[T]) (*SelectConcrete, error) {
 			var options collections.IOrderedMap[string, string]
 			var err error
 			if i.SearchResultsCallback != nil {
@@ -65,8 +65,8 @@ func RegisterSelectResolvers[T core.Model]() {
 	)
 
 	// native select
-	bootstrap.RegisterContextResolver[*SelectResolvable[T], *SelectNativeConcrete, *page.FieldContext[T]](
-		resolvers.SelectNativeResolver, func(ctx *page.FieldContext[T], v *SelectResolvable[T]) (*SelectNativeConcrete, error) {
+	bootstrap.RegisterContextResolver[*SelectResolvable[T], *SelectNativeConcrete, *ctxPage.FieldContext[T]](
+		resolvers.SelectNativeResolver, func(ctx *ctxPage.FieldContext[T], v *SelectResolvable[T]) (*SelectNativeConcrete, error) {
 			snc := &SelectNativeConcrete{
 				BaseFormFieldConcrete: v.BaseFormFieldResolvable.Resolve(ctx),
 				SelectNativeBlock: &field.SelectNativeBlock{
@@ -85,11 +85,11 @@ func RegisterSelectResolvers[T core.Model]() {
 	)
 
 	// Search Resolver Context Factory
-	bootstrap.RegisterActionContextFactoryAllRoutes[*SelectResolvable[T], *page.FieldContext[T]](
-		func(w http.ResponseWriter, r *http.Request, v *SelectResolvable[T]) (*page.FieldContext[T], error) {
+	bootstrap.RegisterActionContextFactoryAllRoutes[*SelectResolvable[T], *ctxPage.FieldContext[T]](
+		func(w http.ResponseWriter, r *http.Request, v *SelectResolvable[T]) (*ctxPage.FieldContext[T], error) {
 			// TODO - update to take the forms context
-			return &page.FieldContext[T]{
-				FormSubmitContext: page.FormSubmitContext[T]{
+			return &ctxPage.FieldContext[T]{
+				FormSubmitContext: ctxPage.FormSubmitContext[T]{
 					Context: iridiumContext.NewContext(r, w),
 				},
 			}, nil
@@ -126,7 +126,7 @@ func RegisterSelectResolvers[T core.Model]() {
 func getAlpineOptions[T core.Model](currentKeys []string,
 	options collections.IOrderedMap[string, string],
 	i *SelectResolvable[T],
-	ctx *page.FieldContext[T],
+	ctx *ctxPage.FieldContext[T],
 ) (alpineKeys []string, alpineLabels []string) {
 	// Find the default label by key. We check the provided options first to see if a key matches, if not and there
 	// is a callback for fetching the label, well use that. If error, or no callback and no default matching

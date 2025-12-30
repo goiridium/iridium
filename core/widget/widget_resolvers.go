@@ -30,9 +30,9 @@ func RegisterWidgetResolvers[T core.Model]() {
 	)
 
 	// For field context pages - say its on a an edit page and needs access to form values
-	bootstrap.RegisterContextResolver[*WidgetResolvable[*page.FieldContext[T]], *WidgetConcrete, *page.FieldContext[T]](
+	bootstrap.RegisterContextResolver[*WidgetResolvable[*ctxPage.FieldContext[T]], *WidgetConcrete, *ctxPage.FieldContext[T]](
 		resolvers.WidgetResolver,
-		func(ctx *page.FieldContext[T], v *WidgetResolvable[*page.FieldContext[T]]) (*WidgetConcrete, error) {
+		func(ctx *ctxPage.FieldContext[T], v *WidgetResolvable[*ctxPage.FieldContext[T]]) (*WidgetConcrete, error) {
 			return &WidgetConcrete{
 				Slug:     v.Slug,
 				Name:     v.GetName(ctx),

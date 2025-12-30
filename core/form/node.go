@@ -28,7 +28,7 @@ func NewRootNode[T core.Model]() *FormNode[T] {
 	}
 }
 
-func (fn *FormNode[T]) Resolve(context *page.FieldContext[T]) (field.IFormField, bool) {
+func (fn *FormNode[T]) Resolve(context *ctxPage.FieldContext[T]) (field.IFormField, bool) {
 	field := fn.ResolvableField.Resolve(context)
 	failedValidation := field.HasFailedValidation()
 	return field, failedValidation

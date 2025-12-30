@@ -9,11 +9,11 @@ import (
 
 func RegisterBaseFormField[T core.Model]() {
 
-	bootstrap.RegisterContextResolver[*BaseFormFieldResolvable[T], *BaseFormFieldConcrete, *page.FieldContext[T]](
+	bootstrap.RegisterContextResolver[*BaseFormFieldResolvable[T], *BaseFormFieldConcrete, *ctxPage.FieldContext[T]](
 		resolvers.BaseFormFieldResolver,
-		func(ctx *page.FieldContext[T], bf *BaseFormFieldResolvable[T]) (*BaseFormFieldConcrete, error) {
+		func(ctx *ctxPage.FieldContext[T], bf *BaseFormFieldResolvable[T]) (*BaseFormFieldConcrete, error) {
 			bcff := &BaseFormFieldConcrete{
-				BaseFieldConcrete: bootstrap.MustResolveConcreteWithContext[*BaseFieldResolvable[T], *BaseFieldConcrete, *page.FieldContext[T]](
+				BaseFieldConcrete: bootstrap.MustResolveConcreteWithContext[*BaseFieldResolvable[T], *BaseFieldConcrete, *ctxPage.FieldContext[T]](
 					ctx, resolvers.BaseFieldResolver, bf.BaseFieldResolvable,
 				),
 				LiveBool:      bf.LiveBool.Get(ctx),

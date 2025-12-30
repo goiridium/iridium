@@ -12,7 +12,7 @@ import (
 // Empty values are skipped (treated as not provided).
 func Accepted[M core.Model]() ValidationCallback[M] {
 	accepted := map[string]bool{"yes": true, "on": true, "1": true, "true": true}
-	return func(ctx *page.FieldContext[M], v []string) (bool, string) {
+	return func(ctx *ctxPage.FieldContext[M], v []string) (bool, string) {
 		for _, s := range v {
 			if s == "" {
 				continue
@@ -28,7 +28,7 @@ func Accepted[M core.Model]() ValidationCallback[M] {
 // AcceptedIf requires Accepted to pass only if another field equals a specific value.
 // If the condition is not met, this rule does nothing (passes).
 func AcceptedIf[M core.Model](field string, equals string) ValidationCallback[M] {
-	return func(ctx *page.FieldContext[M], v []string) (bool, string) {
+	return func(ctx *ctxPage.FieldContext[M], v []string) (bool, string) {
 		if other, err := ctx.GetArr(field); err == nil && len(other) > 0 && other[0] == equals {
 			return Accepted[M]()(ctx, v)
 		}
@@ -45,7 +45,7 @@ func Boolean[M core.Model]() ValidationCallback[M] {
 		"on": true, "off": true,
 		"yes": true, "no": true,
 	}
-	return func(ctx *page.FieldContext[M], v []string) (bool, string) {
+	return func(ctx *ctxPage.FieldContext[M], v []string) (bool, string) {
 		for _, s := range v {
 			if s == "" {
 				continue
@@ -63,7 +63,7 @@ func Boolean[M core.Model]() ValidationCallback[M] {
 // Empty values are skipped (treated as not provided).
 func Declined[M core.Model]() ValidationCallback[M] {
 	declined := map[string]bool{"no": true, "off": true, "0": true, "false": true}
-	return func(ctx *page.FieldContext[M], v []string) (bool, string) {
+	return func(ctx *ctxPage.FieldContext[M], v []string) (bool, string) {
 		for _, s := range v {
 			if s == "" {
 				continue
@@ -79,7 +79,7 @@ func Declined[M core.Model]() ValidationCallback[M] {
 // DeclinedIf requires Declined to pass only if another field equals a specific value.
 // If the condition is not met, this rule does nothing (passes).
 func DeclinedIf[M core.Model](field, equals string) ValidationCallback[M] {
-	return func(ctx *page.FieldContext[M], v []string) (bool, string) {
+	return func(ctx *ctxPage.FieldContext[M], v []string) (bool, string) {
 		if other, err := ctx.GetArr(field); err == nil && len(other) > 0 && other[0] == equals {
 			return Declined[M]()(ctx, v)
 		}

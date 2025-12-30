@@ -6,14 +6,31 @@ var PageAliasImportTemplate = []string{
 
 var PageAliasTemplate = `
 
-func EditPage() *panel.PanelFormRecordPage[{{.QualifiedTypeName}}] {
-	return FormRecordPage("Create", "/{id}/edit", GetJobForm(), arraydriver.NewArrayDriver[models.Job](&jobs)).
-		Title("Edit Job").
-		Description("Define a new jov and save it to your interal array.").
-		ActionCallback(func(model *models.Job, ctx *context.FormSubmitContext[models.Job]) error {
-			driver := arraydriver.NewArrayDriver[models.Job](&jobs)
-			driver.Update(model)
-			return nil
+func ListPage(l *table2.TableDefinition[{{.QualifiedTypeName}}]) *page.IPanelPage {
+
+}
+
+func ViewPage() page.IPanelPage {
+	return panel.NewPanelFormRecordPage[models.Job]("view", "/{id}/view", GetJobForm().Disabled(), arraydriver.NewArrayDriver[models.Job](&jobs))
+}
+
+func CreatePage(f *form.FormDefinition[{{.QualifiedTypeName}}]) page.IPanelPage {
+	return panel.NewPanelFormPage[models.Job]("Create", "/create", f).
+		Title("Create {{.QualifiedTypeName}}").
+		Description("Define a new {{.QualifiedTypeName}} and commit it to storage.").
+		ActionCallback(func(model *models.Job, ctx *page.FormSubmitContext[models.Job]) error {
+			_, err := ctx.Driver.Create(model)
+			return err
+		})
+}
+
+func EditPage(f *form.FormDefinition[{{.QualifiedTypeName}}]) page.IPanelPage {
+	return FormRecordPage("Create", "/{id}/edit", f, arraydriver.NewArrayDriver[models.Job](&jobs)).
+		Title("Edit {{.QualifiedTypeName}}").
+		Description("Editing a {{.QualifiedTypeName}}.").
+		ActionCallback(func(model *models.Job, ctx *page.FormSubmitContext[models.Job]) error {
+			_, err := ctx.Driver.Update(model)
+			return err
 		})
 }
 

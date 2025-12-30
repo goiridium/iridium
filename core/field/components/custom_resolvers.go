@@ -9,8 +9,8 @@ import (
 
 func RegisterCustomResolvers[T core.Model]() {
 	// Resolvable -> Concrete
-	bootstrap.RegisterContextResolver[*CustomResolvable[T], *CustomConcrete, *page.FieldContext[T]](
-		resolvers.CustomResolver, func(ctx *page.FieldContext[T], v *CustomResolvable[T]) (*CustomConcrete, error) {
+	bootstrap.RegisterContextResolver[*CustomResolvable[T], *CustomConcrete, *ctxPage.FieldContext[T]](
+		resolvers.CustomResolver, func(ctx *ctxPage.FieldContext[T], v *CustomResolvable[T]) (*CustomConcrete, error) {
 			return &CustomConcrete{
 				BaseFormFieldConcrete: v.BaseFormFieldResolvable.Resolve(ctx),
 				TemplComponent:        v.TemplComponent.Get(ctx),

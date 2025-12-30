@@ -64,12 +64,12 @@ func (fp *FormPage[T]) CanAccess(fn func(ctx *context.PanelPageContext) bool) *F
 	return fp
 }
 
-func (fp *FormPage[T]) DataCallback(fn func(ctx *page2.FormSubmitContext[T]) (url.Values, error)) *FormPage[T] {
+func (fp *FormPage[T]) DataCallback(fn func(ctx *ctxPage.FormSubmitContext[T]) (url.Values, error)) *FormPage[T] {
 	fp.Form.DataCallback(fn)
 	return fp
 }
 
-func (fp *FormPage[T]) ActionCallback(fn func(model *T, ctx *page2.FormSubmitContext[T]) error) *FormPage[T] {
+func (fp *FormPage[T]) ActionCallback(fn func(model *T, ctx *ctxPage.FormSubmitContext[T]) error) *FormPage[T] {
 	fp.Form.ActionCallback(fn)
 	return fp
 }

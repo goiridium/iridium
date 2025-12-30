@@ -1231,7 +1231,7 @@
        BASE LAYOUT & TRANSITIONS
        ==================== */
     [data-main] {
-        transition: none; /* default no transition on page load */
+        transition: none; /* default no transition on ctxPage load */
     }
 
     /* prevent selecting a text */

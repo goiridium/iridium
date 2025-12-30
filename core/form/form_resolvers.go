@@ -20,41 +20,41 @@ import (
 )
 
 func RegisterFormResolver[T core.Model]() {
-	bootstrap.RegisterContextFactory[*FormResolvable[T], *page.FormSubmitContext[T]](
+	bootstrap.RegisterContextFactory[*FormResolvable[T], *ctxPage.FormSubmitContext[T]](
 		resolvers.FormResolverFill,
-		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*page.FormSubmitContext[T], error) {
+		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*ctxPage.FormSubmitContext[T], error) {
 			dr := v.FormDefinition.ModelDriver
 			model, targetId, _ := driver.GetModelFromRequest(r, dr)
-			return page.NewFormSubmitContextWithTargetId[T](r, w, model, v.OperationConst, targetId, dr), nil
+			return ctxPage.NewFormSubmitContextWithTargetId[T](r, w, model, v.OperationConst, targetId, dr), nil
 		},
 	)
-	bootstrap.RegisterContextFactory[*FormResolvable[T], *page.FormSubmitContext[T]](
+	bootstrap.RegisterContextFactory[*FormResolvable[T], *ctxPage.FormSubmitContext[T]](
 		resolvers.FormResolverLive,
-		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*page.FormSubmitContext[T], error) {
+		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*ctxPage.FormSubmitContext[T], error) {
 			dr := v.FormDefinition.ModelDriver
 			model, targetId, err := driver.GetModelFromRequest(r, dr)
 			if err != nil {
 				return nil, err
 			}
-			return page.NewFormSubmitContextWithTargetId[T](r, w, model, v.OperationConst, targetId, dr), nil
+			return ctxPage.NewFormSubmitContextWithTargetId[T](r, w, model, v.OperationConst, targetId, dr), nil
 		},
 	)
-	bootstrap.RegisterContextFactory[*FormResolvable[T], *page.FormSubmitContext[T]](
+	bootstrap.RegisterContextFactory[*FormResolvable[T], *ctxPage.FormSubmitContext[T]](
 		resolvers.FormResolverAction,
-		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*page.FormSubmitContext[T], error) {
+		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*ctxPage.FormSubmitContext[T], error) {
 			dr := v.FormDefinition.ModelDriver
 			model, targetId, err := driver.GetModelFromRequest(r, dr)
 			if err != nil {
 				return nil, err
 			}
-			return page.NewFormSubmitContextWithTargetId[T](r, w, model, v.OperationConst, targetId, dr), nil
+			return ctxPage.NewFormSubmitContextWithTargetId[T](r, w, model, v.OperationConst, targetId, dr), nil
 		},
 	)
 
 	// Main form render
-	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *page.FormSubmitContext[T]](
+	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxPage.FormSubmitContext[T]](
 		resolvers.FormResolverFill,
-		func(ctx *page.FormSubmitContext[T], v *FormResolvable[T]) (*FormConcrete, error) {
+		func(ctx *ctxPage.FormSubmitContext[T], v *FormResolvable[T]) (*FormConcrete, error) {
 			data, err := v.FormDefinition.FormHooksArr.DataSource(ctx)
 			lifecycleManager := NewFormLifecycleManager(
 				v.FormDefinition, data, ctx, options.NewIgnoreAllFieldValidation(),
@@ -91,9 +91,9 @@ func RegisterFormResolver[T core.Model]() {
 	)
 
 	// Live handler
-	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *page.FormSubmitContext[T]](
+	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxPage.FormSubmitContext[T]](
 		resolvers.FormResolverLive,
-		func(ctx *page.FormSubmitContext[T], v *FormResolvable[T]) (*FormConcrete, error) {
+		func(ctx *ctxPage.FormSubmitContext[T], v *FormResolvable[T]) (*FormConcrete, error) {
 			data, err := helpers.GetFormData(ctx.Request)
 			data.Values.Set(core.GetIDFieldName[T](), ctx.TargetId)
 			if err != nil {
@@ -139,9 +139,9 @@ func RegisterFormResolver[T core.Model]() {
 	)
 
 	// Action submit
-	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *page.FormSubmitContext[T]](
+	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxPage.FormSubmitContext[T]](
 		resolvers.FormResolverAction,
-		func(ctx *page.FormSubmitContext[T], v *FormResolvable[T]) (*FormConcrete, error) {
+		func(ctx *ctxPage.FormSubmitContext[T], v *FormResolvable[T]) (*FormConcrete, error) {
 			data, err := helpers.GetFormData(ctx.Request)
 			data.Values.Set(core.GetIDFieldName[T](), ctx.TargetId)
 			if err != nil {

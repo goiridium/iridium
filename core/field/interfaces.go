@@ -24,17 +24,17 @@ type IFormFieldResolvable[T core.Model] interface {
 	ICopiableField[T]
 	IFieldResolvable[T]
 	GetActionable() *traits2.Actionable
-	Resolve(context *page.FieldContext[T]) IFormField
+	Resolve(context *ctxPage.FieldContext[T]) IFormField
 	ISetFormRoute(fn func(r *http.Request) (string, error))
 	ISetPrefixKey(prefix string)
 	IDisable()
-	CanRunLiveCallback(context *page.FieldContext[T]) bool
+	CanRunLiveCallback(context *ctxPage.FieldContext[T]) bool
 }
 
 type IFormFieldHooksResolvable[T core.Model] interface {
-	GetMutateStateBeforeValidate() func(state []string, ctx *page.FieldContext[T]) ([]string, error)
-	GetMutateStateBeforeFill() func(state []string, ctx *page.FieldContext[T]) ([]string, error)
-	GetAfterStateUpdated() func(state []string, ctx *page.FieldContext[T]) ([]string, error)
+	GetMutateStateBeforeValidate() func(state []string, ctx *ctxPage.FieldContext[T]) ([]string, error)
+	GetMutateStateBeforeFill() func(state []string, ctx *ctxPage.FieldContext[T]) ([]string, error)
+	GetAfterStateUpdated() func(state []string, ctx *ctxPage.FieldContext[T]) ([]string, error)
 }
 
 type IFormFieldLayoutResolvable[T core.Model] interface {
@@ -66,7 +66,7 @@ type IField interface {
 type IFieldFileUpload[T core.Model] interface {
 	IFormFieldResolvable[T]
 	GetFilePondDriver() files.FilePondDriver[T]
-	Validate(ctx *page.FieldContext[T], files []*files.FileMetadata) (bool, error)
+	Validate(ctx *ctxPage.FieldContext[T], files []*files.FileMetadata) (bool, error)
 }
 
 type IFormField interface {

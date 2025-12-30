@@ -20,9 +20,9 @@ type ValidationResult struct {
 // RegisterBaseFieldResolver wires default resolvers for base fields and validation.
 func RegisterBaseFieldResolver[T core.Model]() {
 	// Base field -> concrete (context-aware, typed)
-	bootstrap.RegisterContextResolver[*BaseFieldResolvable[T], *BaseFieldConcrete, *page.FieldContext[T]](
+	bootstrap.RegisterContextResolver[*BaseFieldResolvable[T], *BaseFieldConcrete, *ctxPage.FieldContext[T]](
 		resolvers.BaseFieldResolver,
-		func(ctx *page.FieldContext[T], bf *BaseFieldResolvable[T]) (*BaseFieldConcrete, error) {
+		func(ctx *ctxPage.FieldContext[T], bf *BaseFieldResolvable[T]) (*BaseFieldConcrete, error) {
 			// Either check the value provided by the model
 			currentValue, ok := ctx.Data[bf.GetName()]
 

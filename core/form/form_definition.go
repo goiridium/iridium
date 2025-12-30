@@ -65,12 +65,12 @@ func (fd *FormDefinition[T]) Driver(driver driver.IDriver[T]) *FormDefinition[T]
 	return fd
 }
 
-func (fd *FormDefinition[T]) ActionCallback(fn func(model *T, ctx *page.FormSubmitContext[T]) error) *FormDefinition[T] {
+func (fd *FormDefinition[T]) ActionCallback(fn func(model *T, ctx *ctxPage.FormSubmitContext[T]) error) *FormDefinition[T] {
 	fd.FormHooksArr.Action = fn
 	return fd
 }
 
-func (fd *FormDefinition[T]) DataCallback(fn func(ctx *page.FormSubmitContext[T]) (url.Values, error)) *FormDefinition[T] {
+func (fd *FormDefinition[T]) DataCallback(fn func(ctx *ctxPage.FormSubmitContext[T]) (url.Values, error)) *FormDefinition[T] {
 	fd.FormHooksArr.DataSource = fn
 	return fd
 }
@@ -80,32 +80,32 @@ func (fd *FormDefinition[T]) GetModelDriver() driver.IDriver[T] {
 }
 
 // Lifecycle Manger Hooks
-func (fd *FormDefinition[T]) MutateFormDataBeforeFill(fn func(data url.Values, ctx *page.FormSubmitContext[T]) error) *FormDefinition[T] {
+func (fd *FormDefinition[T]) MutateFormDataBeforeFill(fn func(data url.Values, ctx *ctxPage.FormSubmitContext[T]) error) *FormDefinition[T] {
 	fd.FormHooksArr.MutateFormDataBeforeFill = fn
 	return fd
 }
 
-func (fd *FormDefinition[T]) AfterFill(fn func(ctx *page.FormSubmitContext[T]) error) *FormDefinition[T] {
+func (fd *FormDefinition[T]) AfterFill(fn func(ctx *ctxPage.FormSubmitContext[T]) error) *FormDefinition[T] {
 	fd.FormHooksArr.AfterFill = fn
 	return fd
 }
 
-func (fd *FormDefinition[T]) MutateFormDataBeforeValidation(fn func(data url.Values, ctx *page.FormSubmitContext[T]) error) *FormDefinition[T] {
+func (fd *FormDefinition[T]) MutateFormDataBeforeValidation(fn func(data url.Values, ctx *ctxPage.FormSubmitContext[T]) error) *FormDefinition[T] {
 	fd.FormHooksArr.MutateFormDataBeforeValidation = fn
 	return fd
 }
 
-func (fd *FormDefinition[T]) AfterValidation(fn func(isValid bool, ctx *page.FormSubmitContext[T]) error) *FormDefinition[T] {
+func (fd *FormDefinition[T]) AfterValidation(fn func(isValid bool, ctx *ctxPage.FormSubmitContext[T]) error) *FormDefinition[T] {
 	fd.FormHooksArr.AfterValidation = fn
 	return fd
 }
 
-func (fd *FormDefinition[T]) BeforeAction(fn func(model *T, ctx *page.FormSubmitContext[T]) error) *FormDefinition[T] {
+func (fd *FormDefinition[T]) BeforeAction(fn func(model *T, ctx *ctxPage.FormSubmitContext[T]) error) *FormDefinition[T] {
 	fd.FormHooksArr.BeforeAction = fn
 	return fd
 }
 
-func (fd *FormDefinition[T]) AfterAction(fn func(model *T, ctx *page.FormSubmitContext[T]) error) *FormDefinition[T] {
+func (fd *FormDefinition[T]) AfterAction(fn func(model *T, ctx *ctxPage.FormSubmitContext[T]) error) *FormDefinition[T] {
 	fd.FormHooksArr.AfterAction = fn
 	return fd
 }
