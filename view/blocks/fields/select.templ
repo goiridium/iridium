@@ -1,0 +1,304 @@
+package fields
+
+import "github.com/iridiumgo/iridium/core/blocks/field"
+import "strconv"
+import "fmt"
+import "github.com/iridiumgo/iridium/view/icon/icons"
+import "github.com/iridiumgo/iridium/core/collections"
+
+
+type Select struct{
+    field.ISelectBlock
+}
+
+func NewSelect(u field.ISelectBlock) *Select {
+    return &Select{
+        ISelectBlock: u,
+    }
+}
+
+templ (s *Select) Component() {
+    {{
+        currentKeys, currentLabels := s.GetAlpineOptionsStr()
+        id := s.GetId()
+        isMultiple := strconv.FormatBool(s.IsMultiple())
+        searchingRemote := strconv.FormatBool(s.IsSearchingRemote())
+        isSingleNullable := strconv.FormatBool(s.IsSingleNullable())
+    }}
+    @FieldWrapper(s) {
+    // This outer wrapper is morphed by HTMX/Alpine Morph.
+    // It preserves the 'open' state because it is NOT marked with data-no-morph.
+    <div
+        id={ id + "-wrapper" }
+        x-data="{ open: false }"
+        @keydown.escape.window="open = false"
+        @click.outside="open = false"
+    >
+        <div
+            id={ id + "-container" }
+            class="select"
+            data-no-morph
+            x-data={`{
+                keys: ` + currentKeys + `,
+                values: ` + currentLabels + `,
+                multiple: ` + isMultiple + `,
+                searchingRemote: `+ searchingRemote + `,
+                nullableSingle: ` + isSingleNullable + `,
+                search: '',
+                init() {
+                    this.$watch('keys', (value) => {
+                        this.$nextTick(() => {
+                            this.triggerLiveSearch();
+                        });
+                    });
+                },
+                selectOption(key, value) {
+                    if (this.optionSelected(key)) {
+                        this.removeOption(key)
+                        return
+                    }
+
+                    if (this.multiple) {
+                        if (!this.keys.includes(key)) {
+                            this.keys.push(key);
+                            this.values.push(value);
+                        }
+                    } else {
+                        this.keys = [key];
+                        this.values = [value];
+                        this.open = false;
+                    }
+                },
+                optionSelected(key) {
+                    return this.keys.includes(key);
+                },
+                optionHidden(key, value) {
+                    return !(value.toLowerCase().includes(this.search.toLowerCase()) || this.search == '') ;
+                },
+                removeOption(key) {
+                    const index = this.keys.indexOf(key);
+                    if (index > -1) {
+                        this.keys.splice(index, 1);
+                        this.values.splice(index, 1);
+                    }
+                },
+                removeAllOptions() {
+                    this.keys = [];
+                    this.values = [];
+                },
+                triggerLiveSearch() {
+                    if (this.$refs.hiddenInput) {
+                        htmx.trigger(this.$refs.hiddenInput, 'change');
+                    }
+                },
+            }`}
+        >
+                @s.HiddenInput()
+                @s.SelectButton()
+
+                <div
+                    id={ id + "-popover" }
+                    data-popover
+                    data-scrollable
+                    x-cloak
+                    x-transition.opacity
+                    x-anchor.bottom-start="$refs.trigger"
+                    role="dialog"
+                    :aria-hidden="!open"
+                    class="border-sidebar-border mx-2 w-auto"
+                >
+                    if s.IsSearchable() {
+                        <header>
+                            @icons.Search.Component()
+                            <label for={ id + "-search" } class="sr-only">Search</label>
+                            @s.SearchBox()
+                        </header>
+                    }
+                    <div
+                        role="listbox"
+                        id={ id + "-listbox" }
+                        aria-orientation="vertical"
+                        data-no-results={s.GetNoResultsText()}
+                    >
+                        @SelectOptions(s.GetOptions())
+                    </div>
+                </div>
+        </div>
+    </div>
+    }
+}
+
+templ (s *Select) SelectButton() {
+    {{
+        id := s.GetId()
+    }}
+
+    if s.IsMultiple() {
+        <button
+            type="button"
+            class="btn-outline flex items-center justify-between min-h-9 h-auto py-1.5"
+            id={ id + "-trigger" }
+            aria-haspopup="listbox"
+            :aria-expanded="open"
+            aria-controls={ id + "-listbox" }
+            disabled?={ s.IsDisabled() }
+            @click.stop="open = !open"
+            x-ref="trigger"
+        >
+            <div class="flex flex-wrap gap-1.5 flex-1 text-left">
+                if !s.IsDisabled() {
+                    <template x-if="values.length === 0">
+                        <span class="text-small text-muted-foreground">{s.GetPlaceholder()}</span>
+                    </template>
+                }
+                <template x-for="(value, index) in values" :key="index">
+                    <span class="badge-secondary" @click.shift.stop="removeOption(keys[index])">
+                        <span x-text="value"></span>
+                        if !s.IsDisabled() {
+                            <button
+                                type="button"
+                                @click.stop="removeOption(keys[index])"
+                                class="inline-flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 rounded-sm transition-colors -mr-1"
+                                :aria-label="'Remove ' + value"
+                            >
+                                @icons.X.Component()
+                            </button>
+                        }
+                    </span>
+                </template>
+            </div>
+
+            <div class="flex items-center gap-1 shrink-0 ml-2">
+                if !s.IsDisabled() {
+                    <template x-if="values.length > 0">
+                        <button
+                            type="button"
+                            @click.stop="removeAllOptions()"
+                            class="inline-flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 rounded-sm transition-colors shrink-0"
+                            aria-label="Clear all selections"
+                        >
+                            @icons.X.Component()
+                        </button>
+                    </template>
+                }
+                @icons.ChevronsUpDown.Component()
+            </div>
+        </button>
+
+    } else {
+        <button
+            type="button"
+            class="btn-outline"
+            id={ id + "-trigger" }
+            aria-haspopup="listbox"
+            :aria-expanded="open"
+            aria-controls={ id + "-listbox" }
+            disabled?={ s.IsDisabled() }
+            @click.stop="open = !open"
+            x-ref="trigger"
+        >
+            if !s.IsDisabled() {
+                <template x-if="values.length === 0">
+                    <span class="text-small text-muted-foreground" x-transition.opacity>{s.GetPlaceholder()}</span>
+                </template>
+            }
+            <template x-if="values.length > 0">
+                <span class="truncate" x-text="values[0]"></span>
+            </template>
+            if s.IsSingleNullable() && !s.IsDisabled() {
+                <template x-if="values.length > 0">
+                    <button
+                        type="button"
+                        @click.stop="removeOption(keys[0])"
+                        class="inline-flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 rounded-sm transition-colors shrink-0"
+                        aria-label="Clear selection"
+                    >
+                        @icons.X.Component()
+                    </button>
+                </template>
+            }
+            @icons.ChevronsUpDown.Component()
+        </button>
+    }
+}
+templ (s *Select) HiddenInput() {
+    {{
+        id := s.GetId()
+    }}
+    <input
+        hidden
+        id={id}
+        name={ s.GetName() }
+        :value="keys[0] || ''"
+        x-ref="hiddenInput"
+       {s.GetAttributes()...}
+
+    />
+    if s.IsMultiple() {
+        <template x-for="(key,index) in keys">
+            <template x-if="index > 0">
+                <input
+                    hidden
+                    :id={"'" + id + "' + index"}
+                    name={ s.GetName() }
+                    :value="key"
+                />
+            </template>
+        </template>
+    }
+}
+
+
+templ (s *Select) SearchBox() {
+    {{ id := s.GetId() }}
+    if s.IsDisabled() {
+        {{return}}
+    }
+    <input
+        type="text"
+        id={ id + "-search" }
+        name="q"
+        placeholder="Search..."
+        autocomplete="off"
+        autocorrect="off"
+        spellcheck="false"
+        role="combobox"
+        disabled?={ s.IsDisabled() }
+        :aria-expanded="open"
+        if s.IsSearchingRemote() {
+            hx-get={ s.GetRemoteSearchUrl() }
+            hx-trigger={fmt.Sprintf("input changed delay:%vms", s.GetRemoteSearchDebounceMs())}
+            hx-swap="innerHTML"
+            hx-target={ "#" + id + "-listbox" }
+            hx-push-url="false"
+        } else {
+            x-model="search"
+        }
+        @keydown.enter.prevent="open = false"
+        @keydown.down.prevent="$focus.wrap().next()"
+        @keydown.up.prevent="$focus.wrap().previous()"
+    />
+}
+
+templ SelectOptions(o collections.IOrderedMap[string, string]) {
+    for _, item := range o.Items() {
+        <div
+            role="option"
+            data-value={ item.Key }
+            :aria-hidden={ fmt.Sprintf("optionHidden('%s', '%s')", item.Key, item.Value) }
+            :aria-selected={ fmt.Sprintf("optionSelected('%s')", item.Key) }
+            @click.stop={ fmt.Sprintf("selectOption('%s', '%s')", item.Key, item.Value) }
+            @keydown.enter.stop={ fmt.Sprintf("selectOption('%s', '%s')", item.Key, item.Value) }
+            tabindex="0"
+            class="cursor-pointer"
+        >
+            <span class="truncate">{ item.Value }</span>
+
+            <template x-if={ fmt.Sprintf("optionSelected('%s')", item.Key) }>
+                <span class="flex shrink-0 items-center justify-center">
+                    @icons.Check.Component()
+                </span>
+            </template>
+        </div>
+    }
+}

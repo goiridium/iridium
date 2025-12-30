@@ -9,6 +9,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/util"
@@ -63,12 +64,12 @@ func (fp *FormPage[T]) CanAccess(fn func(ctx *context.PanelPageContext) bool) *F
 	return fp
 }
 
-func (fp *FormPage[T]) DataCallback(fn func(ctx *context.FormSubmitContext[T]) (url.Values, error)) *FormPage[T] {
+func (fp *FormPage[T]) DataCallback(fn func(ctx *ctxPage.FormSubmitContext[T]) (url.Values, error)) *FormPage[T] {
 	fp.Form.DataCallback(fn)
 	return fp
 }
 
-func (fp *FormPage[T]) ActionCallback(fn func(model *T, ctx *context.FormSubmitContext[T]) error) *FormPage[T] {
+func (fp *FormPage[T]) ActionCallback(fn func(model *T, ctx *ctxPage.FormSubmitContext[T]) error) *FormPage[T] {
 	fp.Form.ActionCallback(fn)
 	return fp
 }

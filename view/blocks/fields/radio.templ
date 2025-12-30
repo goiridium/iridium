@@ -1,0 +1,100 @@
+package fields
+
+import "github.com/iridiumgo/iridium/core/blocks/field"
+import "fmt"
+
+type Radio struct {
+    field.IRadioBlock
+}
+
+func NewRadio(u field.IRadioBlock) *Radio {
+    return &Radio{
+        IRadioBlock: u,
+    }
+}
+
+templ (r *Radio) Component() {
+    {{
+        currentValue := r.GetSingleValue()
+        readOnlyAttrs := templ.Attributes{}
+        if r.IsReadOnly() {
+            readOnlyAttrs["data-readonly"] = "true"
+            readOnlyAttrs["tabindex"] = "-1"
+        }
+	}}
+	<div class="radio-field">
+		<fieldset class="radio-fieldset"
+		    disabled?={ r.IsDisabled() }
+		    id={ r.GetId() }
+		    name={ r.GetName() }
+		    { r.GetAttributes()... }
+        >
+		    if r.IsRequired() {
+		        <span class="inline-flex items-center gap-1">
+                    <legend class="radio-field-label">{ r.GetLabel() }</legend>
+                    @RequiredIcon()
+                </span>
+		    } else {
+                <legend class="radio-field-label">{ r.GetLabel() }</legend>
+		    }
+
+			for _, option := range r.GetOptions().Items() {
+                {{ isChecked := option.Key == currentValue }}
+				if r.IsGrouped() {
+					<div class="radio-group-item">
+						<label class="radio-row">
+							<input
+								type="radio"
+								name={ r.GetName() }
+								value={ option.Key }
+                                checked?={ isChecked }
+								:checked={ fmt.Sprintf("%v", isChecked) }
+								required?={ r.IsRequired()}
+								{ r.getOptionAttribute(option.Key)... }
+								{ readOnlyAttrs... }
+							/>
+							<span class="radio-text">
+								<span class="radio-label-text">{ option.Value }</span>
+								{{ val, found := r.GetDescriptions()[option.Key] }}
+								if found {
+									<span class="radio-description">{ val }</span>
+								}
+							</span>
+						</label>
+					</div>
+				} else {
+					<label class="radio-row">
+						<input
+							type="radio"
+							name={ r.GetName() }
+							value={ option.Key }
+                            checked?={ isChecked }
+                            :checked={ fmt.Sprintf("%v", isChecked) }
+                            required?={ r.IsRequired()}
+							{ r.getOptionAttribute(option.Key)... }
+							{ readOnlyAttrs... }
+						/>
+						<span class="radio-text">
+							<span class="radio-label-text">{ option.Value }</span>
+							{{ val, found := r.GetDescriptions()[option.Key] }}
+							if found {
+								<span class="radio-description">{ val }</span>
+							}
+						</span>
+					</label>
+				}
+			}
+		</fieldset>
+		if r.GetValidationMessage() != "" {
+            @ValidationMessage(r.GetValidationMessage())
+        }
+	</div>
+}
+
+func (r *Radio) getOptionAttribute(key string) templ.Attributes {
+	value, ok := r.GetOptionAttributes()[key]
+	if !ok {
+		return map[string]any{}
+	}
+	return value
+}

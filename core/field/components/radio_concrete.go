@@ -2,6 +2,7 @@ package components
 
 import (
 	"github.com/a-h/templ"
+	field2 "github.com/iridiumgo/iridium/core/blocks/field"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
@@ -11,10 +12,7 @@ import (
 
 type RadioConcrete struct {
 	*field.BaseFormFieldConcrete
-	OptionsArr       collections.IOrderedMap[string, string]
-	OptionAttributes map[string]templ.Attributes
-	DescriptionsArr  map[string]string
-	GroupedBool      bool
+	*field2.RadioBlock
 }
 
 func (cr *RadioConcrete) GetDebounceRate() string {
@@ -25,25 +23,26 @@ func (cr *RadioConcrete) GetDebounceRate() string {
 func NewRadioConcrete(name string) *RadioConcrete {
 	return &RadioConcrete{
 		BaseFormFieldConcrete: field.NewBaseFormFieldConcrete(name),
+		RadioBlock:            field2.NewRadioBlock(),
 	}
 }
 
 // Setters
 func (cr *RadioConcrete) Options(options collections.IOrderedMap[string, string]) *RadioConcrete {
-	cr.OptionsArr = options
+	cr.OptionsMap = options
 	return cr
 }
 
 func (cr *RadioConcrete) OptionsRandom(options map[string]string) *RadioConcrete {
-	cr.OptionsArr = collections.NewRandomOrderedMap(options)
+	cr.OptionsMap = collections.NewUnorderedMap(options)
 	return cr
 }
 
 func (cr *RadioConcrete) SetOptionAttributes(attributes map[string]templ.Attributes) *RadioConcrete {
-	cr.OptionAttributes = attributes
+	cr.OptionAttributesMap = attributes
 	return cr
 }
 
 func (cr *RadioConcrete) Component() templ.Component {
-	return bootstrap.MustResolveTypedView(views.Radio, cr)
+	return bootstrap.MustResolveTypedView(views.FormRadio, cr)
 }

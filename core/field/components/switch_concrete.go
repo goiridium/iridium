@@ -1,7 +1,10 @@
 package components
 
 import (
+	"strings"
+
 	"github.com/a-h/templ"
+	field2 "github.com/iridiumgo/iridium/core/blocks/field"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
@@ -10,12 +13,13 @@ import (
 
 type SwitchConcrete struct {
 	*field.BaseFormFieldConcrete
-	CheckBoxBool bool
+	*field2.SwitchBlock
 }
 
 func NewSwitchConcrete(name string) *SwitchConcrete {
 	return &SwitchConcrete{
 		BaseFormFieldConcrete: field.NewBaseFormFieldConcrete(name),
+		SwitchBlock:           field2.NewSwitchBlock(),
 	}
 }
 
@@ -26,8 +30,16 @@ func (cr *SwitchConcrete) CheckBox() *SwitchConcrete {
 	return cr
 }
 
-func (cr *SwitchConcrete) IsCheckBox() bool {
-	return cr.CheckBoxBool
+func (swc *SwitchConcrete) IsSwitched() bool {
+	val := swc.GetSingleValue()
+	if val == "" {
+		return false
+	}
+	val = strings.ToLower(val)
+	if val == "true" || val == "1" || val == "yes" || val == "on" {
+		return true
+	}
+	return false
 }
 
 // Inherited Setters
@@ -45,5 +57,5 @@ func (cr *SwitchConcrete) Attributes(attributes map[string]any) *SwitchConcrete 
 // Inherited Getters
 
 func (cr *SwitchConcrete) Component() templ.Component {
-	return bootstrap.MustResolveTypedView(views.Switch, cr)
+	return bootstrap.MustResolveTypedView(views.FormSwitch, cr)
 }

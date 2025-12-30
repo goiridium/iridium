@@ -4,30 +4,34 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
-	iridiumContext "github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/blocks/field"
+	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	"github.com/iridiumgo/iridium/core/field/attributes"
 )
 
 func RegisterInput[T core.Model]() {
-	bootstrap.RegisterContextResolver[*InputResolvable[T], *InputConcrete, *iridiumContext.FieldContext[T]](
+	bootstrap.RegisterContextResolver[*InputResolvable[T], *InputConcrete, *ctxPage.FieldContext[T]](
 		resolvers.InputResolver,
-		func(ctx *iridiumContext.FieldContext[T], i *InputResolvable[T]) (*InputConcrete, error) {
+		func(ctx *ctxPage.FieldContext[T], i *InputResolvable[T]) (*InputConcrete, error) {
 			inputConcrete := &InputConcrete{
 				BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(ctx),
-				TextStr:               i.TextStr.Get(ctx),
-				DescriptionStr:        i.DescriptionStr.Get(ctx),
-				InlineBool:            i.InlineBool.Get(ctx),
-				PostfixIconObj:        i.PostfixIconObj.Get(ctx),
-				PrefixIconObj:         i.PrefixIconObj.Get(ctx),
-				TypeStr:               i.TypeStr.Get(ctx),
-				ModeStr:               i.ModeStr.Get(ctx),
-				AutoCompleteBool:      i.AutoCompleteBool.Get(ctx),
-				NumericStepInt:        i.NumericStepInt.Get(ctx),
+				TextInputBlock: &field.TextInputBlock{
+					TypeStr:          i.TypeStr.Get(ctx),
+					ModeStr:          i.ModeStr.Get(ctx),
+					DescriptionStr:   i.DescriptionStr.Get(ctx),
+					NumericStepInt:   i.NumericStepInt.Get(ctx),
+					AutoCompleteBool: i.AutoCompleteBool.Get(ctx),
+					//PlaceholderStr:
+					PrefixIconObj:  i.PrefixIconObj.Get(ctx),
+					PostfixIconObj: i.PostfixIconObj.Get(ctx),
+				},
 			}
-			var err error
-			inputConcrete.AttributesMap, err = attributes.GenerateLiveFieldAttributes(inputConcrete.BaseFormFieldConcrete, ctx)
-			if err != nil {
-				return nil, err
+			if !inputConcrete.DisabledBool && !inputConcrete.ReadOnlyBool {
+				var err error
+				inputConcrete.AttributesMap, err = attributes.GenerateLiveFieldAttributes(inputConcrete.BaseFormFieldConcrete, ctx)
+				if err != nil {
+					return nil, err
+				}
 			}
 			return inputConcrete, nil
 		},

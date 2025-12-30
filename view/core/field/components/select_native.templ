@@ -1,7 +1,6 @@
 package components
 
 import "github.com/iridiumgo/iridium/core/field/components"
-import "github.com/iridiumgo/iridium/view/core/field/components/util"
 
 type SelectNative struct {
     *components.SelectNativeConcrete
@@ -14,29 +13,5 @@ func NewSelectNative(u *components.SelectNativeConcrete) *SelectNative {
 }
 
 templ (s *SelectNative) Component() {
-	{{
-    currentValue := s.GetSingleValue()
-	}}
-	 @util.FieldWrapper(s) {
-        if s.ReadOnlyBool {
-            <input type="text" readonly name={ s.FormPathNameStr } value={ currentValue } />
-        } else {
-            <select
-                class="select"
-                id={s.GetId()}
-                name={ s.FormPathNameStr }
-                disabled?={ s.IsDisabled() }
-                required?={ s.IsRequired() }
-                {s.AttributesMap...}
-            >
-                for _, pair := range s.OptionsArr.Items() {
-                    <option value={ pair.Key }
-                        selected?={currentValue == pair.Key}
-                    >
-                        { pair.Value }
-                    </option>
-                }
-            </select>
-        }
-    }
+	@s.SelectNativeBlock.BlockComponent(s)
 }

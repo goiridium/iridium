@@ -126,7 +126,7 @@ const initPendingCharts = () => {
     });
 };
 
-// 3. Initialize charts on page load
+// 3. Initialize charts on ctxPage load
 initPendingCharts();
 
 // 4. Reinitialize charts after HTMX content swaps

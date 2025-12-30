@@ -1,7 +1,6 @@
 package components
 
 import "github.com/iridiumgo/iridium/core/field/components"
-import "github.com/iridiumgo/iridium/view/core/field/components/util"
 
 type TextArea struct {
 	*components.TextAreaConcrete
@@ -14,28 +13,5 @@ func NewTextArea(c *components.TextAreaConcrete) *TextArea {
 }
 
 templ (ta *TextArea) Component() {
-    @util.FieldWrapper(ta) {
-        <textarea id={ta.IDStr}
-            name={ta.FormPathNameStr}
-            data-resizable={ta.ResizeableBool}
-            disabled?={ ta.IsDisabled() }
-            readonly?={ ta.ReadOnlyBool }
-            required?={ta.RequiredBool}
-            class="textarea"
-            placeholder={ta.PlaceholderStr}
-            spellcheck?={ta.SpellCheckBool}
-            if ta.MaxLengthInt > 0 {
-                maxlength={ta.MaxLengthInt}
-            }
-            if ta.MinLengthInt > 0 {
-                minlength={ta.MinLengthInt}
-            }
-            {ta.AttributesMap...}
-        >
-            if len(ta.ValueArr) > 0 {
-                {ta.ValueArr[0]}
-            }
-        </textarea>
-    }
-
+   @ta.TextAreaBlock.BlockComponent(ta)
 }

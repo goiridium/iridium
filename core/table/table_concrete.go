@@ -4,7 +4,7 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/table/action"
@@ -44,8 +44,9 @@ type TableConcrete[T core.Model] struct {
 	FiltersMap              *collections.OrderedMap[string, filter.ITableFilter[T]]
 	PaginationPerPageArr    []uint
 	PaginateBool            bool
+	PaginationStyleStr      config.PaginationStyle
 	InfiniteScrollBool      bool
-	ClickUrlStr             util.Resolvable[*context.TableRowContext[T], string]
+	ClickUrlStr             util.Resolvable[*ctxDriver.TableRowContext[T], string]
 	BulkActionPositionStr   config.BulkActionsPosition
 	ActiveFilterPositionStr config.ActiveFilterPosition
 	PollMsInt               int

@@ -2,6 +2,7 @@ package root
 
 import "github.com/iridiumgo/iridium/core/panel"
 import "github.com/iridiumgo/iridium/view/core/modal"
+//import mm "github.com/iridiumgo/iridium/view/blocks/modal"
 
 templ AppRoot(p *panel.PanelConcrete, content templ.Component) {
 	@Root() {
@@ -27,6 +28,7 @@ templ AppRoot(p *panel.PanelConcrete, content templ.Component) {
 				</template>
 				<div id="content" data-content>
                     @content
+                    		//@mm.Modal()
 				</div>
 			</main>
 		</div>

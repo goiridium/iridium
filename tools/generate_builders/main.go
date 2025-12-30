@@ -88,11 +88,11 @@ func main() {
 		{Name: "PanelFormRecordPage[T]", FilePath: "core/page/panel/panel_form_record_page.go", TemplateType: TemplatePanelPages, Option1: "*context.PanelPageRecordContext[T]"},
 
 		// Filters
-		//{Name: "SelectFilter", FilePath: "core/table/filter/select_filter_concrete.go", TemplateType: TemplateTableFilters},
-		//{Name: "SwitchFilter", FilePath: "core/table/filter/switch_filter_concrete.go", TemplateType: TemplateTableFilters},
+		{Name: "SelectFilter", FilePath: "core/table/filter/select_filter_concrete.go", TemplateType: TemplateTableFilters},
+		{Name: "SwitchFilter", FilePath: "core/table/filter/switch_filter_concrete.go", TemplateType: TemplateTableFilters},
 		//{Name: "TabFilter", FilePath: "core/table/filter/tab_filter_concrete.go", TemplateType: TemplateTableFilters},
 		{Name: "TextFilter", FilePath: "core/table/filter/text_filter_concrete.go", TemplateType: TemplateTableFilters},
-		//{Name: "DateFilter", FilePath: "core/table/filter/date_filter_concrete.go", TemplateType: TemplateTableFilters},
+		{Name: "DateFilter", FilePath: "core/table/filter/date_filter_concrete.go", TemplateType: TemplateTableFilters},
 	}
 
 	for _, cfg := range configs {

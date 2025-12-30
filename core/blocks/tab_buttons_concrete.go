@@ -24,7 +24,7 @@ func (tc *TabButtonsConcrete) Options(options collections.IOrderedMap[string, st
 }
 
 func (tc *TabButtonsConcrete) OptionsRandom(options map[string]string) *TabButtonsConcrete {
-	tc.OptionsMap = collections.NewRandomOrderedMap(options)
+	tc.OptionsMap = collections.NewUnorderedMap(options)
 	return tc
 }
 

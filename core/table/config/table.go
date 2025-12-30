@@ -29,3 +29,15 @@ const (
 func (bap BulkActionsPosition) String() string {
 	return string(bap)
 }
+
+type PaginationStyle string
+
+const (
+	PaginationStyleSimple PaginationStyle = "simple"
+	PaginationStyleFull   PaginationStyle = "full"
+	PaginationStyleNone   PaginationStyle = "none"
+)
+
+func (ps PaginationStyle) String() string {
+	return string(ps)
+}

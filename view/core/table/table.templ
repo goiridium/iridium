@@ -312,6 +312,8 @@ templ (c *Table[T]) FilterPopover() {
                 x-anchor.bottom.flip.shift.offset.8="$refs.popoverButton"
                 class="filter-popover-content"
                 x-cloak
+                x-transition:enter.duration.300ms
+                x-transition:leave.duration.200ms
             >
                 <div class="filter-popover-inner">
                     <div class="filter-popover-header">

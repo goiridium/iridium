@@ -28,8 +28,8 @@ func NewOrderedMapFromVPairs[K comparable, V any](pairs ...Pair[K, V]) *OrderedM
 	return NewOrderedMapFromPairs[K, V](pairs)
 }
 
-// NewRandomOrderedMap creates an OrderedMap based on a provided map with randomized order.
-func NewRandomOrderedMap[K comparable, V any](m map[K]V) *OrderedMap[K, V] {
+// NewUnorderedMap creates an OrderedMap based on a provided map with randomized order.
+func NewUnorderedMap[K comparable, V any](m map[K]V) *OrderedMap[K, V] {
 	orderedMap := NewOrderedMap[K, V]()
 	for k, v := range m {
 		orderedMap.Set(k, v)

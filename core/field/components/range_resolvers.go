@@ -4,24 +4,29 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
-	iridiumContext "github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/blocks/field"
+	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	"github.com/iridiumgo/iridium/core/field/attributes"
 )
 
 func RegisterRangeResolvers[T core.Model]() {
-	bootstrap.RegisterContextResolver[*RangeResolvable[T], *RangeConcrete, *iridiumContext.FieldContext[T]](
+	bootstrap.RegisterContextResolver[*RangeResolvable[T], *RangeConcrete, *ctxPage.FieldContext[T]](
 		resolvers.RangeResolver,
-		func(ctx *iridiumContext.FieldContext[T], i *RangeResolvable[T]) (*RangeConcrete, error) {
+		func(ctx *ctxPage.FieldContext[T], i *RangeResolvable[T]) (*RangeConcrete, error) {
 			concreteRange := &RangeConcrete{
 				BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(ctx),
-				MaxFloat:              i.MaxFloat.Get(ctx),
-				MinFloat:              i.MinFloat.Get(ctx),
-				StepFloat:             i.StepFloat.Get(ctx),
+				RangeBlock: &field.RangeBlock{
+					MaxFloat:  i.MaxFloat.Get(ctx),
+					MinFloat:  i.MinFloat.Get(ctx),
+					StepFloat: i.StepFloat.Get(ctx),
+				},
 			}
-			var err error
-			concreteRange.AttributesMap, err = attributes.GenerateLiveToggleFieldAttributes(concreteRange.BaseFormFieldConcrete, ctx)
-			if err != nil {
-				return nil, err
+			if !concreteRange.DisabledBool && !concreteRange.ReadOnlyBool {
+				var err error
+				concreteRange.AttributesMap, err = attributes.GenerateLiveToggleFieldAttributes(concreteRange.BaseFormFieldConcrete, ctx)
+				if err != nil {
+					return nil, err
+				}
 			}
 			return concreteRange, nil
 		},

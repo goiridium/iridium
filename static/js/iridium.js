@@ -42,7 +42,7 @@ Alpine.data('global_sse', sse);
 Alpine.data('global_form', form);
 
 // Config
-// hx-history is unfortunately disabled. And we're forcing full page reloads on back and forward buttons...
+// hx-history is unfortunately disabled. And we're forcing full ctxPage reloads on back and forward buttons...
 // There is likely a more elegant way to do this, but it probably requires cleaning up all alpine.js components
 // prior to saving them which seems like a lot of trouble. This is an improvement for the future.
 // https://htmx.org/essays/the-fetchening/

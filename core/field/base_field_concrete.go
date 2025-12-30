@@ -57,6 +57,12 @@ func (bf *BaseFieldConcrete) ColumnSpan(spans interface{}) *BaseFieldConcrete {
 func (bf *BaseFieldConcrete) GetDefaultValue() []string {
 	return bf.DefaultValueArr
 }
+func (bf *BaseFieldConcrete) GetSingleDefaultValue() string {
+	if len(bf.DefaultValueArr) > 0 {
+		return bf.DefaultValueArr[0]
+	}
+	return ""
+}
 
 func (bf *BaseFieldConcrete) IsDisabled() bool {
 	return bf.DisabledBool
@@ -70,16 +76,16 @@ func (bf *BaseFieldConcrete) GetId() string {
 	return bf.IDStr
 }
 
+func (bf *BaseFieldConcrete) GetValue() []string {
+	return bf.ValueArr
+}
+
 func (bf *BaseFieldConcrete) GetName() string {
 	return bf.NameStr
 }
 
 func (bf *BaseFieldConcrete) GetFormName() string {
 	return bf.FormPathNameStr
-}
-
-func (bf *BaseFieldConcrete) GetValue() []string {
-	return bf.ValueArr
 }
 
 func (bf *BaseFieldConcrete) SetValue(value []string) {
@@ -132,6 +138,10 @@ func (bf *BaseFieldConcrete) IsRequired() bool {
 	return bf.RequiredBool
 }
 
-func (bf *BaseFieldConcrete) IsLabelInline() bool {
+func (bf *BaseFieldConcrete) IsReadOnly() bool {
+	return bf.ReadOnlyBool
+}
+
+func (bf *BaseFieldConcrete) IsInline() bool {
 	return bf.InlineBool
 }

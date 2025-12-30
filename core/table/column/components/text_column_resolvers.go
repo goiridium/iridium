@@ -4,14 +4,14 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 )
 
 func RegisterTextColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
 	// Resolvable -> Concrete
-	bootstrap.RegisterContextResolver[*TextColumnResolvable[T, SearchQuery, SortQuery], *TextColumnConcrete[T], *context.ColumnContext](
+	bootstrap.RegisterContextResolver[*TextColumnResolvable[T, SearchQuery, SortQuery], *TextColumnConcrete[T], *ctxDriver.ColumnContext](
 		resolvers.TextColumnResolver,
-		func(ctx *context.ColumnContext, v *TextColumnResolvable[T, SearchQuery, SortQuery]) (*TextColumnConcrete[T], error) {
+		func(ctx *ctxDriver.ColumnContext, v *TextColumnResolvable[T, SearchQuery, SortQuery]) (*TextColumnConcrete[T], error) {
 			return &TextColumnConcrete[T]{
 				ColumConcrete:            *v.ColumnResolvable.Resolve(ctx),
 				TextColumnCellResolvable: v.TextColumnCellResolvable,
@@ -20,9 +20,9 @@ func RegisterTextColumnResolvers[T core.Model, SearchQuery any, SortQuery any]()
 	)
 
 	// Concrete -> Instance - Used when resolving individual cells. See embedded cell struct
-	bootstrap.RegisterContextResolver[*TextColumnConcrete[T], *TextColumnInstance[T], *context.TableCellContext[T]](
+	bootstrap.RegisterContextResolver[*TextColumnConcrete[T], *TextColumnInstance[T], *ctxDriver.TableCellContext[T]](
 		resolvers.TextColumnResolver,
-		func(ctx *context.TableCellContext[T], v *TextColumnConcrete[T]) (*TextColumnInstance[T], error) {
+		func(ctx *ctxDriver.TableCellContext[T], v *TextColumnConcrete[T]) (*TextColumnInstance[T], error) {
 			return &TextColumnInstance[T]{
 				ColumnInstance:         *v.ColumConcrete.Resolve(ctx),
 				TextColumnCellConcrete: *v.TextColumnCellResolvable.Resolve(ctx),
@@ -31,9 +31,9 @@ func RegisterTextColumnResolvers[T core.Model, SearchQuery any, SortQuery any]()
 	)
 
 	// Cell Resolvers
-	bootstrap.RegisterContextResolver[*TextColumnCellResolvable[T], *TextColumnCellConcrete, *context.TableCellContext[T]](
+	bootstrap.RegisterContextResolver[*TextColumnCellResolvable[T], *TextColumnCellConcrete, *ctxDriver.TableCellContext[T]](
 		resolvers.TextColumnResolver,
-		func(ctx *context.TableCellContext[T], v *TextColumnCellResolvable[T]) (*TextColumnCellConcrete, error) {
+		func(ctx *ctxDriver.TableCellContext[T], v *TextColumnCellResolvable[T]) (*TextColumnCellConcrete, error) {
 			return &TextColumnCellConcrete{}, nil
 		},
 	)
