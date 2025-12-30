@@ -6,7 +6,7 @@ import (
 
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/page"
 	"github.com/iridiumgo/iridium/core/field"
 )
 
@@ -28,7 +28,7 @@ func NewRootNode[T core.Model]() *FormNode[T] {
 	}
 }
 
-func (fn *FormNode[T]) Resolve(context *context.FieldContext[T]) (field.IFormField, bool) {
+func (fn *FormNode[T]) Resolve(context *page.FieldContext[T]) (field.IFormField, bool) {
 	field := fn.ResolvableField.Resolve(context)
 	failedValidation := field.HasFailedValidation()
 	return field, failedValidation

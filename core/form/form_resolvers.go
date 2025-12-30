@@ -8,7 +8,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
-	iridiumContext "github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/page"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/enum"
 	field2 "github.com/iridiumgo/iridium/core/field"
@@ -20,38 +20,41 @@ import (
 )
 
 func RegisterFormResolver[T core.Model]() {
-	bootstrap.RegisterContextFactory[*FormResolvable[T], *iridiumContext.FormSubmitContext[T]](
+	bootstrap.RegisterContextFactory[*FormResolvable[T], *page.FormSubmitContext[T]](
 		resolvers.FormResolverFill,
-		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*iridiumContext.FormSubmitContext[T], error) {
-			model, targetId, _ := driver.GetModelFromRequest(r, v.FormDefinition.ModelDriver)
-			return iridiumContext.NewFormSubmitContextWithTargetId[T](r, w, model, v.OperationConst, targetId), nil
+		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*page.FormSubmitContext[T], error) {
+			dr := v.FormDefinition.ModelDriver
+			model, targetId, _ := driver.GetModelFromRequest(r, dr)
+			return page.NewFormSubmitContextWithTargetId[T](r, w, model, v.OperationConst, targetId, dr), nil
 		},
 	)
-	bootstrap.RegisterContextFactory[*FormResolvable[T], *iridiumContext.FormSubmitContext[T]](
+	bootstrap.RegisterContextFactory[*FormResolvable[T], *page.FormSubmitContext[T]](
 		resolvers.FormResolverLive,
-		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*iridiumContext.FormSubmitContext[T], error) {
-			model, targetId, err := driver.GetModelFromRequest(r, v.FormDefinition.ModelDriver)
+		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*page.FormSubmitContext[T], error) {
+			dr := v.FormDefinition.ModelDriver
+			model, targetId, err := driver.GetModelFromRequest(r, dr)
 			if err != nil {
 				return nil, err
 			}
-			return iridiumContext.NewFormSubmitContextWithTargetId[T](r, w, model, v.OperationConst, targetId), nil
+			return page.NewFormSubmitContextWithTargetId[T](r, w, model, v.OperationConst, targetId, dr), nil
 		},
 	)
-	bootstrap.RegisterContextFactory[*FormResolvable[T], *iridiumContext.FormSubmitContext[T]](
+	bootstrap.RegisterContextFactory[*FormResolvable[T], *page.FormSubmitContext[T]](
 		resolvers.FormResolverAction,
-		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*iridiumContext.FormSubmitContext[T], error) {
-			model, targetId, err := driver.GetModelFromRequest(r, v.FormDefinition.ModelDriver)
+		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*page.FormSubmitContext[T], error) {
+			dr := v.FormDefinition.ModelDriver
+			model, targetId, err := driver.GetModelFromRequest(r, dr)
 			if err != nil {
 				return nil, err
 			}
-			return iridiumContext.NewFormSubmitContextWithTargetId[T](r, w, model, v.OperationConst, targetId), nil
+			return page.NewFormSubmitContextWithTargetId[T](r, w, model, v.OperationConst, targetId, dr), nil
 		},
 	)
 
 	// Main form render
-	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *iridiumContext.FormSubmitContext[T]](
+	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *page.FormSubmitContext[T]](
 		resolvers.FormResolverFill,
-		func(ctx *iridiumContext.FormSubmitContext[T], v *FormResolvable[T]) (*FormConcrete, error) {
+		func(ctx *page.FormSubmitContext[T], v *FormResolvable[T]) (*FormConcrete, error) {
 			data, err := v.FormDefinition.FormHooksArr.DataSource(ctx)
 			lifecycleManager := NewFormLifecycleManager(
 				v.FormDefinition, data, ctx, options.NewIgnoreAllFieldValidation(),
@@ -88,9 +91,9 @@ func RegisterFormResolver[T core.Model]() {
 	)
 
 	// Live handler
-	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *iridiumContext.FormSubmitContext[T]](
+	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *page.FormSubmitContext[T]](
 		resolvers.FormResolverLive,
-		func(ctx *iridiumContext.FormSubmitContext[T], v *FormResolvable[T]) (*FormConcrete, error) {
+		func(ctx *page.FormSubmitContext[T], v *FormResolvable[T]) (*FormConcrete, error) {
 			data, err := helpers.GetFormData(ctx.Request)
 			data.Values.Set(core.GetIDFieldName[T](), ctx.TargetId)
 			if err != nil {
@@ -136,9 +139,9 @@ func RegisterFormResolver[T core.Model]() {
 	)
 
 	// Action submit
-	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *iridiumContext.FormSubmitContext[T]](
+	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *page.FormSubmitContext[T]](
 		resolvers.FormResolverAction,
-		func(ctx *iridiumContext.FormSubmitContext[T], v *FormResolvable[T]) (*FormConcrete, error) {
+		func(ctx *page.FormSubmitContext[T], v *FormResolvable[T]) (*FormConcrete, error) {
 			data, err := helpers.GetFormData(ctx.Request)
 			data.Values.Set(core.GetIDFieldName[T](), ctx.TargetId)
 			if err != nil {

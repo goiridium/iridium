@@ -1,17 +1,17 @@
 package templates
 
 var FormAliasImportTemplate = []string{
-	"github.com/iridiumgo/iridium/core/context",
 	"github.com/iridiumgo/iridium/core/field/components",
 	"github.com/iridiumgo/iridium/core/field/layout",
 	"github.com/iridiumgo/iridium/core/field/layout/tabs",
+	"github.com/iridiumgo/iridium/core/context/page",
 	"github.com/iridiumgo/iridium/core/form",
 	"github.com/iridiumgo/iridium/core/driver",
 }
 
 var FormAliasTemplate = `
 type {{.TypeName}}Form = form.FormDefinition[{{.QualifiedTypeName}}]
-type FieldContext = *context.FieldContext[{{.QualifiedTypeName}}]
+type FieldContext = *page.FieldContext[{{.QualifiedTypeName}}]
 
 func Form(driver driver.IDriver[{{.QualifiedTypeName}}]) *form.FormDefinition[{{.QualifiedTypeName}}] {
 	return form.NewForm[{{.QualifiedTypeName}}](driver)

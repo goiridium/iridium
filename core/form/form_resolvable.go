@@ -10,7 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/page"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/routes"
 	routes2 "github.com/iridiumgo/iridium/network/routes"
@@ -58,12 +58,12 @@ func NewResolvableForm[T core.Model](slugPrefix string, formDefinition *FormDefi
 	}
 }
 
-func (cf *FormResolvable[T]) ActionCallback(fn func(model *T, ctx *context.FormSubmitContext[T]) error) *FormResolvable[T] {
+func (cf *FormResolvable[T]) ActionCallback(fn func(model *T, ctx *page.FormSubmitContext[T]) error) *FormResolvable[T] {
 	cf.FormDefinition.FormHooksArr.Action = fn
 	return cf
 }
 
-func (cf *FormResolvable[T]) DataCallback(fn func(ctx *context.FormSubmitContext[T]) (url.Values, error)) *FormResolvable[T] {
+func (cf *FormResolvable[T]) DataCallback(fn func(ctx *page.FormSubmitContext[T]) (url.Values, error)) *FormResolvable[T] {
 	cf.FormDefinition.FormHooksArr.DataSource = fn
 	return cf
 }
@@ -118,26 +118,26 @@ func (cf *FormResolvable[T]) Operation(operation enum.FormOperation) *FormResolv
 // Resolvers
 
 func (cf *FormResolvable[T]) ResolveComponentRaw(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
-	comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*FormResolvable[T], *FormConcrete, *context.FormSubmitContext[T]](
+	comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*FormResolvable[T], *FormConcrete, *page.FormSubmitContext[T]](
 		w, r, resolvers.FormResolverFill, views.FormViewBase, cf,
 	)
 	return comp, err
 }
 
-func (cf *FormResolvable[T]) ResolveBase(ctx *context.FormSubmitContext[T]) *FormConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*FormResolvable[T], *FormConcrete, *context.FormSubmitContext[T]](
+func (cf *FormResolvable[T]) ResolveBase(ctx *page.FormSubmitContext[T]) *FormConcrete {
+	return bootstrap.MustResolveConcreteWithContext[*FormResolvable[T], *FormConcrete, *page.FormSubmitContext[T]](
 		ctx, resolvers.FormResolverFill, cf,
 	)
 }
 
-func (cf *FormResolvable[T]) ResolveLive(ctx *context.FormSubmitContext[T]) *FormConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*FormResolvable[T], *FormConcrete, *context.FormSubmitContext[T]](
+func (cf *FormResolvable[T]) ResolveLive(ctx *page.FormSubmitContext[T]) *FormConcrete {
+	return bootstrap.MustResolveConcreteWithContext[*FormResolvable[T], *FormConcrete, *page.FormSubmitContext[T]](
 		ctx, resolvers.FormResolverLive, cf,
 	)
 }
 
-func (cf *FormResolvable[T]) ResolveAction(ctx *context.FormSubmitContext[T]) *templ.Component {
-	return bootstrap.MustResolveConcreteWithContext[*FormResolvable[T], *templ.Component, *context.FormSubmitContext[T]](
+func (cf *FormResolvable[T]) ResolveAction(ctx *page.FormSubmitContext[T]) *templ.Component {
+	return bootstrap.MustResolveConcreteWithContext[*FormResolvable[T], *templ.Component, *page.FormSubmitContext[T]](
 		ctx, resolvers.FormResolverAction, cf,
 	)
 }

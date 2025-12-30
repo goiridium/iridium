@@ -4,14 +4,14 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 )
 
 func RegisterColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
 	// Resolvable -> Concrete
-	bootstrap.RegisterContextResolver[*ColumnResolvable[T, SearchQuery, SortQuery], *ColumConcrete[T], *context.ColumnContext](
+	bootstrap.RegisterContextResolver[*ColumnResolvable[T, SearchQuery, SortQuery], *ColumConcrete[T], *ctxDriver.ColumnContext](
 		resolvers.BaseColumnResolver,
-		func(ctx *context.ColumnContext, rc *ColumnResolvable[T, SearchQuery, SortQuery]) (*ColumConcrete[T], error) {
+		func(ctx *ctxDriver.ColumnContext, rc *ColumnResolvable[T, SearchQuery, SortQuery]) (*ColumConcrete[T], error) {
 			return &ColumConcrete[T]{
 				ColumnCellResolvable:       rc.ColumnCellResolvable,
 				Key:                        rc.Key,
@@ -28,9 +28,9 @@ func RegisterColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
 	)
 
 	// Concrete -> Instance - Used when resolving individual cells. See embedded cell struct
-	bootstrap.RegisterContextResolver[*ColumConcrete[T], *ColumnInstance[T], *context.TableCellContext[T]](
+	bootstrap.RegisterContextResolver[*ColumConcrete[T], *ColumnInstance[T], *ctxDriver.TableCellContext[T]](
 		resolvers.BaseColumnResolver,
-		func(ctx *context.TableCellContext[T], v *ColumConcrete[T]) (*ColumnInstance[T], error) {
+		func(ctx *ctxDriver.TableCellContext[T], v *ColumConcrete[T]) (*ColumnInstance[T], error) {
 			cellValue := ctx.Value
 			if v.StateCallbackFn != nil {
 				cellValue = v.StateCallbackFn(cellValue, ctx)

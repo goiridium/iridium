@@ -4,7 +4,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/page"
 	"github.com/iridiumgo/iridium/core/field"
 	util2 "github.com/iridiumgo/iridium/core/field/util"
 	"github.com/iridiumgo/iridium/core/util"
@@ -26,8 +26,8 @@ func (rg *GridResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 	}
 }
 
-func (rg *GridResolvable[T]) Resolve(ctx *context.FieldContext[T]) field.IFormField {
-	return bootstrap.MustResolveConcreteWithContext[*GridResolvable[T], *GridConcrete, *context.FieldContext[T]](
+func (rg *GridResolvable[T]) Resolve(ctx *page.FieldContext[T]) field.IFormField {
+	return bootstrap.MustResolveConcreteWithContext[*GridResolvable[T], *GridConcrete, *page.FieldContext[T]](
 		ctx, resolvers.GridResolver, rg,
 	)
 }
@@ -56,8 +56,8 @@ func (rg *GridResolvable[T]) SchemaColumnsFixed(columns int) *GridResolvable[T] 
 }
 
 // SchemaColumnsFixedFn is a callback wrapper for SchemaColumnsFixed
-func (rg *GridResolvable[T]) SchemaColumnsFixedFn(spans func(ctx *context.FieldContext[T]) int) {
-	util.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, func(ctx *context.FieldContext[T]) map[string]int {
+func (rg *GridResolvable[T]) SchemaColumnsFixedFn(spans func(ctx *page.FieldContext[T]) int) {
+	util.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, func(ctx *page.FieldContext[T]) map[string]int {
 		return util2.ColumnSpanFixed(spans(ctx))
 	})
 }
@@ -70,7 +70,7 @@ func (rg *GridResolvable[T]) SchemaColumns(spans map[string]int) *GridResolvable
 }
 
 // SchemaColumnsFn is a callback wrapper for SchemaColumns
-func (rg *GridResolvable[T]) SchemaColumnsFn(spans func(ctx *context.FieldContext[T]) map[string]int) *GridResolvable[T] {
+func (rg *GridResolvable[T]) SchemaColumnsFn(spans func(ctx *page.FieldContext[T]) map[string]int) *GridResolvable[T] {
 	util.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, spans)
 	return rg
 }
@@ -83,8 +83,8 @@ func (rg *GridResolvable[T]) ColumnsFixed(columns int) *GridResolvable[T] {
 }
 
 // ColumnsFixedFn is a callback wrapper for ColumnsFixed
-func (rg *GridResolvable[T]) ColumnsFixedFn(spans func(ctx *context.FieldContext[T]) int) {
-	util.SetFieldValue(&rg.ColumnSpanMap, func(ctx *context.FieldContext[T]) map[string]int {
+func (rg *GridResolvable[T]) ColumnsFixedFn(spans func(ctx *page.FieldContext[T]) int) {
+	util.SetFieldValue(&rg.ColumnSpanMap, func(ctx *page.FieldContext[T]) map[string]int {
 		return util2.ColumnSpanFixed(spans(ctx))
 	})
 }
@@ -98,7 +98,7 @@ func (rg *GridResolvable[T]) ColumnSpan(spans map[string]int) *GridResolvable[T]
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
-func (rg *GridResolvable[T]) ColumnSpanFn(spans func(ctx *context.FieldContext[T]) map[string]int) *GridResolvable[T] {
+func (rg *GridResolvable[T]) ColumnSpanFn(spans func(ctx *page.FieldContext[T]) map[string]int) *GridResolvable[T] {
 	util.SetFieldValue(&rg.ColumnSpanMap, spans)
 	return rg
 }
@@ -117,7 +117,7 @@ func (rg *GridResolvable[T]) Attributes(attributes map[string]any) *GridResolvab
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (rg *GridResolvable[T]) AttributesFn(attributes func(ctx *context.FieldContext[T]) map[string]any) *GridResolvable[T] {
+func (rg *GridResolvable[T]) AttributesFn(attributes func(ctx *page.FieldContext[T]) map[string]any) *GridResolvable[T] {
 	util.SetFieldValue(&rg.AttributesMap, attributes)
 	return rg
 }

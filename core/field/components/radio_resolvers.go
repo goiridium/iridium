@@ -5,14 +5,14 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/blocks/field"
-	iridiumContext "github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/page"
 	"github.com/iridiumgo/iridium/core/field/attributes"
 )
 
 func RegisterRadio[T core.Model]() {
-	bootstrap.RegisterContextResolver[*RadioResolvable[T], *RadioConcrete, *iridiumContext.FieldContext[T]](
+	bootstrap.RegisterContextResolver[*RadioResolvable[T], *RadioConcrete, *page.FieldContext[T]](
 		resolvers.RadioResolver,
-		func(ctx *iridiumContext.FieldContext[T], i *RadioResolvable[T]) (*RadioConcrete, error) {
+		func(ctx *page.FieldContext[T], i *RadioResolvable[T]) (*RadioConcrete, error) {
 			radioConcrete := &RadioConcrete{
 				BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(ctx),
 				RadioBlock: &field.RadioBlock{

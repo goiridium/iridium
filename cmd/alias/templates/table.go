@@ -1,16 +1,16 @@
 package templates
 
 var TableAliasImportTemplate = []string{
-	"github.com/iridiumgo/iridium/core/context",
 	"github.com/iridiumgo/iridium/core/table",
 	`tableComponents "github.com/iridiumgo/iridium/core/table/column/components"`,
 	"github.com/iridiumgo/iridium/core/table/action",
 	"github.com/iridiumgo/iridium/core/driver",
+	"github.com/iridiumgo/iridium/core/context/ctxDriver",
 }
 
 var TableAliasTemplate = `
 type {{.TypeName}}Table = table.TableDefinition[{{.QualifiedTypeName}}]
-type TableCellContext = *context.TableCellContext[{{.QualifiedTypeName}}]
+type TableCellContext = *ctxDriver.TableCellContext[{{.QualifiedTypeName}}]
 
 // Table returns a new table definition instance. You can use this to customize your new table.
 func Table(route string, driver driver.IDriver[{{.QualifiedTypeName}}]) *table.TableDefinition[{{.QualifiedTypeName}}] {

@@ -84,7 +84,7 @@ func (t *TestFilter[T]) UsingCustomQueryCallback() bool {
 	return t.UsingCustomQueryCallbackBool
 }
 
-func NewColumnContext(request request.TableRequest) *context.ColumnContext {
+func NewColumnContext(request request.TableRequest) *driver.ColumnContext {
 	return &context.ColumnContext{
 		Context:      context.NewContext(nil, nil),
 		TableRequest: request,

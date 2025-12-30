@@ -11,6 +11,7 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context"
+	page2 "github.com/iridiumgo/iridium/core/context/page"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/page"
@@ -67,12 +68,12 @@ func (fp *PanelFormPage[T]) CanAccess(fn func(ctx *context.PanelPageContext) boo
 	return fp
 }
 
-func (fp *PanelFormPage[T]) DataCallback(fn func(ctx *context.FormSubmitContext[T]) (url.Values, error)) *PanelFormPage[T] {
+func (fp *PanelFormPage[T]) DataCallback(fn func(ctx *page2.FormSubmitContext[T]) (url.Values, error)) *PanelFormPage[T] {
 	fp.Form.DataCallback(fn)
 	return fp
 }
 
-func (fp *PanelFormPage[T]) ActionCallback(fn func(model *T, ctx *context.FormSubmitContext[T]) error) *PanelFormPage[T] {
+func (fp *PanelFormPage[T]) ActionCallback(fn func(model *T, ctx *page2.FormSubmitContext[T]) error) *PanelFormPage[T] {
 	fp.Form.ActionCallback(fn)
 	return fp
 }

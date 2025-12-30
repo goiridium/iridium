@@ -7,7 +7,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/page"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components"
@@ -43,7 +43,7 @@ func RunRoute[T core.Model](cf *form.FormResolvable[T], view ...string) http.Han
 		viewName = view[0]
 	}
 	return func(w http.ResponseWriter, r *http.Request) {
-		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*form.FormResolvable[T], *form.FormConcrete, *context.FormSubmitContext[T]](
+		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*form.FormResolvable[T], *form.FormConcrete, *page.FormSubmitContext[T]](
 			w, r, resolvers.FormResolverFill, viewName, cf,
 		)
 		if comp == nil {
@@ -65,7 +65,7 @@ func RunLiveCallback[T core.Model](cf *form.FormResolvable[T], view ...string) h
 		viewName = view[0]
 	}
 	return func(w http.ResponseWriter, r *http.Request) {
-		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*form.FormResolvable[T], *form.FormConcrete, *context.FormSubmitContext[T]](
+		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*form.FormResolvable[T], *form.FormConcrete, *page.FormSubmitContext[T]](
 			w, r, resolvers.FormResolverLive, viewName, cf,
 		)
 		if comp == nil {
@@ -88,7 +88,7 @@ func RunActionCallback[T core.Model](cf *form.FormResolvable[T], view ...string)
 		viewName = view[0]
 	}
 	return func(w http.ResponseWriter, r *http.Request) {
-		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*form.FormResolvable[T], *form.FormConcrete, *context.FormSubmitContext[T]](
+		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*form.FormResolvable[T], *form.FormConcrete, *page.FormSubmitContext[T]](
 			w, r, resolvers.FormResolverAction, viewName, cf,
 		)
 		if err != nil {
@@ -114,7 +114,7 @@ func RunFileUploadCallback[T core.Model](v *form.FormResolvable[T]) http.Handler
 
 		// create context
 		model, targetId, _ := driver.GetModelFromRequest(r, v.FormDefinition.ModelDriver)
-		ctx := context.NewFormSubmitContextWithTargetId[T](r, w, model, v.OperationConst, targetId)
+		ctx := page.NewFormSubmitContextWithTargetId[T](r, w, model, v.OperationConst, targetId, v.FormDefinition.ModelDriver)
 
 		// Get the targeted filed
 		uploadFieldName := ctx.Request.Header.Get("Upload-File-Name")

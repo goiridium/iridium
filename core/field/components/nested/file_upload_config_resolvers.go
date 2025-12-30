@@ -4,12 +4,12 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/page"
 )
 
 func RegisterFileUploadConfigResolvers[T core.Model]() {
-	bootstrap.RegisterContextResolver[*FileUploadConfigResolvable[T], *FileUploadConfigConcrete, *context.FieldContext[T]](
-		resolvers.FileUploadConfigResolver, func(ctx *context.FieldContext[T], v *FileUploadConfigResolvable[T]) (*FileUploadConfigConcrete, error) {
+	bootstrap.RegisterContextResolver[*FileUploadConfigResolvable[T], *FileUploadConfigConcrete, *page.FieldContext[T]](
+		resolvers.FileUploadConfigResolver, func(ctx *page.FieldContext[T], v *FileUploadConfigResolvable[T]) (*FileUploadConfigConcrete, error) {
 			return &FileUploadConfigConcrete{
 				MultipleBool:         v.MultipleBool.Get(ctx),
 				MaxFilenameLengthInt: v.MaxFilenameLengthInt.Get(ctx),

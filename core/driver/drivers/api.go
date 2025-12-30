@@ -30,7 +30,7 @@ func NewApiDriver[T core.Model](baseURL string) *ApiDriver[T] {
 	}
 }
 
-func (d *ApiDriver[T]) ListQuery(columns collections.OrderedMap[string, column.IColumnConcrete[T]], filters collections.OrderedMap[string, driver.IDriverFilter[T]], ctx *context.ColumnContext) (*driver.ListQueryResult[T], error) {
+func (d *ApiDriver[T]) ListQuery(columns collections.OrderedMap[string, column.IColumnConcrete[T]], filters collections.OrderedMap[string, driver.IDriverFilter[T]], ctx *driver.ColumnContext) (*driver.ListQueryResult[T], error) {
 	// Build query parameters
 	params := url.Values{}
 	params.Set("page", strconv.Itoa(ctx.TableRequest.Page))

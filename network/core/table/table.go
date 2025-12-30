@@ -4,12 +4,12 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/table"
 	"github.com/iridiumgo/iridium/network/wrapper"
@@ -19,7 +19,7 @@ func HandleTableRows[T core.Model](t *table.TableResolvable[T]) http.HandlerFunc
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
-		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*table.TableResolvable[T], *table.TableInstance[T], *context.ColumnContext](
+		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*table.TableResolvable[T], *table.TableInstance[T], *ctxDriver.ColumnContext](
 			w, r, resolvers.TableResolverList, views.TableRow, t,
 		)
 		err = comp.Render(r.Context(), w)
@@ -33,7 +33,7 @@ func HandleTableRows[T core.Model](t *table.TableResolvable[T]) http.HandlerFunc
 func HandleTableData[T core.Model](t *table.TableResolvable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*table.TableResolvable[T], *table.TableInstance[T], *context.ColumnContext](
+		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*table.TableResolvable[T], *table.TableInstance[T], *ctxDriver.ColumnContext](
 			w, r, resolvers.TableResolverList, views.TableViewData, t,
 		)
 		if err != nil {
@@ -53,7 +53,7 @@ func HandleTable[T core.Model](t *table.TableResolvable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
-		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*table.TableResolvable[T], templ.Component, *context.ColumnContext](
+		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*table.TableResolvable[T], templ.Component, *ctxDriver.ColumnContext](
 			w, r, resolvers.TableResolverList, views.TableViewBase, t,
 		)
 		err = comp.Render(r.Context(), w)

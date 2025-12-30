@@ -7,6 +7,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/page"
 )
 
 func RegisterWidgetResolvers[T core.Model]() {
@@ -29,9 +30,9 @@ func RegisterWidgetResolvers[T core.Model]() {
 	)
 
 	// For field context pages - say its on a an edit page and needs access to form values
-	bootstrap.RegisterContextResolver[*WidgetResolvable[*context.FieldContext[T]], *WidgetConcrete, *context.FieldContext[T]](
+	bootstrap.RegisterContextResolver[*WidgetResolvable[*page.FieldContext[T]], *WidgetConcrete, *page.FieldContext[T]](
 		resolvers.WidgetResolver,
-		func(ctx *context.FieldContext[T], v *WidgetResolvable[*context.FieldContext[T]]) (*WidgetConcrete, error) {
+		func(ctx *page.FieldContext[T], v *WidgetResolvable[*page.FieldContext[T]]) (*WidgetConcrete, error) {
 			return &WidgetConcrete{
 				Slug:     v.Slug,
 				Name:     v.GetName(ctx),
