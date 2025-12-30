@@ -2,6 +2,7 @@ package config
 
 import (
 	"slices"
+	"time"
 
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/view/icon"
@@ -33,7 +34,7 @@ type IridiumConfig struct {
 
 	// TimeZone sets the internal timezone for the application. It can be a good idea to make sure this matches your
 	// defined TimeZone for your database as well.
-	TimeZone string
+	TimeZone *time.Location
 
 	// InternalLogLevel sets the logging level for the internal logger. Valid levels are: "debug", "info", "warn", "error".
 	InternalLogLevel string
@@ -71,6 +72,13 @@ type IridiumConfig struct {
 	ShowStartupBanner bool
 }
 
+func (c *IridiumConfig) GetLocation() *time.Location {
+	if c.TimeZone == nil {
+		return time.Local
+	}
+	return c.TimeZone
+}
+
 func NewIridiumConfig() *IridiumConfig {
 	return &IridiumConfig{
 		AppName:                   "Iridium",
@@ -82,7 +90,7 @@ func NewIridiumConfig() *IridiumConfig {
 		AppPort:                   "3333",
 		InternalLogLevel:          "debug",
 		DefaultScreenSize:         enum.PageSize8Xl,
-		TimeZone:                  "UTC",
+		TimeZone:                  time.UTC,
 		MultiPartFormSizeBytes:    32 << 20, // 32MB
 		MaxMultiPartFormSizeBytes: 32 << 20,
 		EnableInternalAsserts:     true,
