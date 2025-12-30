@@ -5,7 +5,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 )
 
 type ColumConcrete[T core.Model] struct {
@@ -34,7 +34,7 @@ func NewColumn[T core.Model](key string) *ColumConcrete[T] {
 	}
 
 	//// Set default GORM queries
-	//col.GormSortQueryFn = func(query *gorm.DB, ctx *context.ColumnSortQueryContext) {
+	//col.GormSortQueryFn = func(query *gorm.DB, ctx *ctxDriver.ColumnSortQueryContext) {
 	//	query.Order(ctx.Name + " " + ctx.Value.String())
 	//}
 	//col.GormSearchQueryFn = func(query *gorm.DB, ctx *context.ColumnSearchQueryContext) {
@@ -64,7 +64,7 @@ func NewColumn[T core.Model](key string) *ColumConcrete[T] {
 	//	return filtered
 	//}
 	//
-	//col.ArraySortQueryFn = func(items []T, ctx *context.ColumnSortQueryContext) []T {
+	//col.ArraySortQueryFn = func(items []T, ctx *ctxDriver.ColumnSortQueryContext) []T {
 	//	// Return as-is, let the driver handle sorting
 	//	return items
 	//}
@@ -74,7 +74,7 @@ func NewColumn[T core.Model](key string) *ColumConcrete[T] {
 	//	params[ctx.Name+"_search"] = ctx.Value
 	//}
 	//
-	//col.ApiSortQueryFn = func(params map[string]string, ctx *context.ColumnSortQueryContext) {
+	//col.ApiSortQueryFn = func(params map[string]string, ctx *ctxDriver.ColumnSortQueryContext) {
 	//	params["sort"] = ctx.Name
 	//	params["order"] = ctx.Value.String()
 	//}
@@ -125,8 +125,8 @@ func (bc *ColumConcrete[T]) UsingCustomSortQuery() bool {
 
 // Resolver
 
-func (bc *ColumConcrete[T]) Resolve(ctx *context.TableCellContext[T]) *ColumnInstance[T] {
-	return bootstrap.MustResolveConcreteWithContext[*ColumConcrete[T], *ColumnInstance[T], *context.TableCellContext[T]](
+func (bc *ColumConcrete[T]) Resolve(ctx *ctxDriver.TableCellContext[T]) *ColumnInstance[T] {
+	return bootstrap.MustResolveConcreteWithContext[*ColumConcrete[T], *ColumnInstance[T], *ctxDriver.TableCellContext[T]](
 		ctx, resolvers.BaseColumnResolver, bc,
 	)
 }

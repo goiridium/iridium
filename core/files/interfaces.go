@@ -2,7 +2,7 @@ package files
 
 import (
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/page"
 )
 
 // FilePondDriver specifies the functions required to interface with filepond and allows users to customize
@@ -24,7 +24,7 @@ type FilePondDriver[T core.Model] interface {
 	Revert(fileUid string) error
 
 	// Load will serve up a stored file back to the front-end so users can edit it.
-	Load(ctx *context.FieldContext[T], fileUid string, targetedPath string) error
+	Load(ctx *page.FieldContext[T], fileUid string, targetedPath string) error
 
 	// Remove will remove any files stored in permanent storage. For removing temp files, see Revert
 	Remove(fileUid string, targetedPath string) error

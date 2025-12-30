@@ -11,6 +11,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/enum"
 )
@@ -23,8 +24,8 @@ type ArrayDriver[T core.Model] struct {
 }
 
 type ArrayFilterQuery[T core.Model] = func(data *T, ctx *context.FilterQueryContext) bool
-type ArraySearchQuery[T core.Model] = func(data *T, ctx *context.ColumnSearchQueryContext) bool
-type ArraySortQuery[T core.Model] = func(a, b *T, ctx *context.ColumnSortQueryContext) bool
+type ArraySearchQuery[T core.Model] = func(data *T, ctx *ctxDriver.ColumnSearchQueryContext) bool
+type ArraySortQuery[T core.Model] = func(a, b *T, ctx *ctxDriver.ColumnSortQueryContext) bool
 
 func NewArrayDriver[T core.Model](data *[]T) *ArrayDriver[T] {
 	batch.RegisterTypesForDriver[T, ArraySearchQuery[T], ArraySortQuery[T], ArrayFilterQuery[T]]()
@@ -89,7 +90,7 @@ func fastToString(v reflect.Value) string {
 	}
 }
 
-func (d *ArrayDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []driver.IDriverFilter[T], ctx *context.ColumnContext) (*driver.ListQueryResult[T], error) {
+func (d *ArrayDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []driver.IDriverFilter[T], ctx *ctxDriver.ColumnContext) (*driver.ListQueryResult[T], error) {
 	d.mu.RLock()
 	defer d.mu.RUnlock()
 
@@ -339,7 +340,7 @@ func (d *ArrayDriver[T]) convertToRow(item *T, rawColumns []string, idColumnExis
 	}
 }
 
-func (d *ArrayDriver[T]) applyFilters(data []T, indices []int, filters []driver.IDriverFilter[T], ctx *context.ColumnContext, fieldMap map[string]fieldCache) []int {
+func (d *ArrayDriver[T]) applyFilters(data []T, indices []int, filters []driver.IDriverFilter[T], ctx *ctxDriver.ColumnContext, fieldMap map[string]fieldCache) []int {
 	if len(ctx.TableRequest.Filters) == 0 {
 		return indices
 	}
@@ -405,7 +406,7 @@ func (d *ArrayDriver[T]) applyFilters(data []T, indices []int, filters []driver.
 	return indices[:n]
 }
 
-func (d *ArrayDriver[T]) applySorting(data []T, indices []int, columns []driver.IDriverColumn[T], ctx *context.ColumnContext, fieldMap map[string]fieldCache) {
+func (d *ArrayDriver[T]) applySorting(data []T, indices []int, columns []driver.IDriverColumn[T], ctx *ctxDriver.ColumnContext, fieldMap map[string]fieldCache) {
 	if len(ctx.TableRequest.Sort) == 0 {
 		return
 	}
@@ -438,7 +439,7 @@ func (d *ArrayDriver[T]) applySorting(data []T, indices []int, columns []driver.
 		itemB := &data[indices[j]]
 
 		if customSortFn != nil {
-			return customSortFn(itemA, itemB, &context.ColumnSortQueryContext{
+			return customSortFn(itemA, itemB, &ctxDriver.ColumnSortQueryContext{
 				Name:  sortData.Column,
 				Value: sortData.Direction,
 			})
@@ -465,7 +466,7 @@ func (d *ArrayDriver[T]) applySorting(data []T, indices []int, columns []driver.
 	})
 }
 
-func (d *ArrayDriver[T]) applySearch(data []T, indices []int, columns []driver.IDriverColumn[T], ctx *context.ColumnContext, fieldMap map[string]fieldCache) []int {
+func (d *ArrayDriver[T]) applySearch(data []T, indices []int, columns []driver.IDriverColumn[T], ctx *ctxDriver.ColumnContext, fieldMap map[string]fieldCache) []int {
 	if ctx.TableRequest.Search == "" {
 		return indices
 	}
@@ -508,7 +509,7 @@ func (d *ArrayDriver[T]) applySearch(data []T, indices []int, columns []driver.I
 
 		for _, info := range searchableCols {
 			if info.isCustom && info.customFn != nil {
-				if info.customFn(item, &context.ColumnSearchQueryContext{
+				if info.customFn(item, &ctxDriver.ColumnSearchQueryContext{
 					Name:  info.col.GetKey(),
 					Value: searchTerm,
 				}) {
@@ -545,7 +546,7 @@ func (d *ArrayDriver[T]) applySearch(data []T, indices []int, columns []driver.I
 	return indices[:n]
 }
 
-func (d *ArrayDriver[T]) applyPagination(indices []int, ctx *context.ColumnContext) []int {
+func (d *ArrayDriver[T]) applyPagination(indices []int, ctx *ctxDriver.ColumnContext) []int {
 	page := ctx.TableRequest.Page
 	if page < 1 {
 		page = 1

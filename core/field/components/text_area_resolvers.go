@@ -5,14 +5,14 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/blocks/field"
-	iridiumContext "github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/page"
 	"github.com/iridiumgo/iridium/core/field/attributes"
 )
 
 func RegisterTextArea[T core.Model]() {
-	bootstrap.RegisterContextResolver[*TextAreaResolvable[T], *TextAreaConcrete, *iridiumContext.FieldContext[T]](
+	bootstrap.RegisterContextResolver[*TextAreaResolvable[T], *TextAreaConcrete, *page.FieldContext[T]](
 		resolvers.TextAreaResolver,
-		func(ctx *iridiumContext.FieldContext[T], i *TextAreaResolvable[T]) (*TextAreaConcrete, error) {
+		func(ctx *page.FieldContext[T], i *TextAreaResolvable[T]) (*TextAreaConcrete, error) {
 			textAreaConcrete := &TextAreaConcrete{
 				BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(ctx),
 				TextAreaBlock: &field.TextAreaBlock{

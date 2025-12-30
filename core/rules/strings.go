@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/page"
 )
 
 // Alpha validates that each non-empty value consists only of A–Z or a–z letters.
@@ -34,7 +34,7 @@ func In[M core.Model](allowed []string) ValidationCallback[M] {
 	for _, a := range allowed {
 		set[a] = struct{}{}
 	}
-	return func(ctx *context.FieldContext[M], value []string) (bool, string) {
+	return func(ctx *page.FieldContext[M], value []string) (bool, string) {
 		for _, v := range value {
 			if _, ok := set[v]; !ok {
 				return false, "All values must be one of: " + strings.Join(allowed, ", ")
@@ -50,7 +50,7 @@ func NotIn[M core.Model](forbidden []string) ValidationCallback[M] {
 	for _, a := range forbidden {
 		set[a] = struct{}{}
 	}
-	return func(ctx *context.FieldContext[M], value []string) (bool, string) {
+	return func(ctx *page.FieldContext[M], value []string) (bool, string) {
 		for _, v := range value {
 			if _, ok := set[v]; ok {
 				return false, "This value is not allowed"
@@ -64,7 +64,7 @@ func NotIn[M core.Model](forbidden []string) ValidationCallback[M] {
 // If msg is empty, "Invalid format" is used on failure.
 func Matches[M core.Model](pattern string, msg string) ValidationCallback[M] {
 	rx := regexp.MustCompile(pattern)
-	return func(ctx *context.FieldContext[M], value []string) (bool, string) {
+	return func(ctx *page.FieldContext[M], value []string) (bool, string) {
 		for _, v := range value {
 			if v == "" {
 				continue
@@ -83,7 +83,7 @@ func Matches[M core.Model](pattern string, msg string) ValidationCallback[M] {
 // URL validates that each non-empty value starts with http(s):// and has a host component.
 func URL[M core.Model]() ValidationCallback[M] {
 	rx := regexp.MustCompile(`^https?://`)
-	return func(ctx *context.FieldContext[M], value []string) (bool, string) {
+	return func(ctx *page.FieldContext[M], value []string) (bool, string) {
 		for _, v := range value {
 			if v == "" {
 				continue
@@ -109,7 +109,7 @@ func UUID[M core.Model]() ValidationCallback[M] {
 // ActiveURL validates a basic active-style URL: requires http(s):// scheme and a host.
 func ActiveURL[M core.Model]() ValidationCallback[M] { // basic URL + host
 	re := regexp.MustCompile(`^https?://`)
-	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
+	return func(ctx *page.FieldContext[M], v []string) (bool, string) {
 		for _, s := range v {
 			if s == "" {
 				continue
@@ -140,7 +140,7 @@ func Ascii[M core.Model]() ValidationCallback[M] {
 
 // Confirmed validates that each non-empty value equals the first value of another field (e.g., password confirmation).
 func Confirmed[M core.Model](other string) ValidationCallback[M] {
-	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
+	return func(ctx *page.FieldContext[M], v []string) (bool, string) {
 		ov, err := ctx.GetArr(other)
 		if err != nil {
 			return true, ""
@@ -162,7 +162,7 @@ func Confirmed[M core.Model](other string) ValidationCallback[M] {
 //
 // // CurrentPassword validates that each non-empty value passes the provided PasswordChecker.
 // func CurrentPassword[M core.Model](check PasswordChecker) ValidationCallback[M] {
-// 	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
+// 	return func(ctx *page.FieldContext[M], v []string) (bool, string) {
 // 		panic("NOT IMPLEMENTED: CurrentPassword")
 // 		for _, s := range v {
 // 			if s == "" {
@@ -178,7 +178,7 @@ func Confirmed[M core.Model](other string) ValidationCallback[M] {
 
 // DifferentField validates that each non-empty value differs from the first value of another field (string compare).
 func DifferentField[M core.Model](other string) ValidationCallback[M] {
-	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
+	return func(ctx *page.FieldContext[M], v []string) (bool, string) {
 		ov, _ := ctx.GetArr(other)
 		ref := ""
 		if len(ov) > 0 {
@@ -198,7 +198,7 @@ func DifferentField[M core.Model](other string) ValidationCallback[M] {
 
 // DoesntStartWith validates that none of the non-empty values start with any of the given prefixes.
 func DoesntStartWith[M core.Model](prefixes ...string) ValidationCallback[M] {
-	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
+	return func(ctx *page.FieldContext[M], v []string) (bool, string) {
 		for _, s := range v {
 			if s == "" {
 				continue
@@ -215,7 +215,7 @@ func DoesntStartWith[M core.Model](prefixes ...string) ValidationCallback[M] {
 
 // DoesntEndWith validates that none of the non-empty values end with any of the given suffixes.
 func DoesntEndWith[M core.Model](suffixes ...string) ValidationCallback[M] {
-	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
+	return func(ctx *page.FieldContext[M], v []string) (bool, string) {
 		for _, s := range v {
 			if s == "" {
 				continue
@@ -232,7 +232,7 @@ func DoesntEndWith[M core.Model](suffixes ...string) ValidationCallback[M] {
 
 // EndsWith validates that each non-empty value ends with at least one of the provided suffixes.
 func EndsWith[M core.Model](suffixes ...string) ValidationCallback[M] {
-	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
+	return func(ctx *page.FieldContext[M], v []string) (bool, string) {
 		for _, s := range v {
 			if s == "" {
 				continue
@@ -262,7 +262,7 @@ func HexColor[M core.Model]() ValidationCallback[M] {
 func IPAddress[M core.Model]() ValidationCallback[M] {
 	ip4 := regexp.MustCompile(`^((25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)\.){3}(25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)$`)
 	ip6 := regexp.MustCompile(`^([0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4}$`)
-	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
+	return func(ctx *page.FieldContext[M], v []string) (bool, string) {
 		for _, s := range v {
 			if s == "" {
 				continue
@@ -277,7 +277,7 @@ func IPAddress[M core.Model]() ValidationCallback[M] {
 
 // Json validates that each non-empty value is valid JSON (any JSON type).
 func Json[M core.Model]() ValidationCallback[M] {
-	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
+	return func(ctx *page.FieldContext[M], v []string) (bool, string) {
 		for _, s := range v {
 			if s == "" {
 				continue
@@ -293,7 +293,7 @@ func Json[M core.Model]() ValidationCallback[M] {
 
 // Lowercase validates that each non-empty value equals its lowercase version.
 func Lowercase[M core.Model]() ValidationCallback[M] {
-	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
+	return func(ctx *page.FieldContext[M], v []string) (bool, string) {
 		for _, s := range v {
 			if s == "" {
 				continue
@@ -315,7 +315,7 @@ func MACAddress[M core.Model]() ValidationCallback[M] {
 // NotRegexRule validates that each non-empty value does NOT match the provided regex pattern.
 func NotRegexRule[M core.Model](pattern string, msg string) ValidationCallback[M] {
 	rx := regexp.MustCompile(pattern)
-	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
+	return func(ctx *page.FieldContext[M], v []string) (bool, string) {
 		for _, s := range v {
 			if s == "" {
 				continue
@@ -330,7 +330,7 @@ func NotRegexRule[M core.Model](pattern string, msg string) ValidationCallback[M
 
 // SameField validates that each non-empty value equals the first value of another field (string compare).
 func SameField[M core.Model](other string) ValidationCallback[M] {
-	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
+	return func(ctx *page.FieldContext[M], v []string) (bool, string) {
 		ov, _ := ctx.GetArr(other)
 		ref := ""
 		if len(ov) > 0 {
@@ -350,7 +350,7 @@ func SameField[M core.Model](other string) ValidationCallback[M] {
 
 // StartsWithRule validates that each non-empty value starts with at least one of the provided prefixes.
 func StartsWithRule[M core.Model](prefixes ...string) ValidationCallback[M] {
-	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
+	return func(ctx *page.FieldContext[M], v []string) (bool, string) {
 		for _, s := range v {
 			if s == "" {
 				continue
@@ -372,7 +372,7 @@ func StartsWithRule[M core.Model](prefixes ...string) ValidationCallback[M] {
 
 // Uppercase validates that each non-empty value equals its uppercase version.
 func Uppercase[M core.Model]() ValidationCallback[M] {
-	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
+	return func(ctx *page.FieldContext[M], v []string) (bool, string) {
 		for _, s := range v {
 			if s == "" {
 				continue

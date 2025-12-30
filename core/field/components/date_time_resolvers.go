@@ -5,14 +5,14 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/blocks/field"
-	iridiumContext "github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/page"
 	"github.com/iridiumgo/iridium/core/field/attributes"
 )
 
 func RegisterDateTime[T core.Model]() {
-	bootstrap.RegisterContextResolver[*DateTimeResolvable[T], *DateTimeConcrete, *iridiumContext.FieldContext[T]](
+	bootstrap.RegisterContextResolver[*DateTimeResolvable[T], *DateTimeConcrete, *page.FieldContext[T]](
 		resolvers.DateSelectorResolver,
-		func(ctx *iridiumContext.FieldContext[T], i *DateTimeResolvable[T]) (*DateTimeConcrete, error) {
+		func(ctx *page.FieldContext[T], i *DateTimeResolvable[T]) (*DateTimeConcrete, error) {
 			dateTimeConcrete := &DateTimeConcrete{
 				BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(ctx),
 				DateTimeBlock: &field.DateTimeBlock{

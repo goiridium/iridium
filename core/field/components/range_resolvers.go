@@ -5,14 +5,14 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/blocks/field"
-	iridiumContext "github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/page"
 	"github.com/iridiumgo/iridium/core/field/attributes"
 )
 
 func RegisterRangeResolvers[T core.Model]() {
-	bootstrap.RegisterContextResolver[*RangeResolvable[T], *RangeConcrete, *iridiumContext.FieldContext[T]](
+	bootstrap.RegisterContextResolver[*RangeResolvable[T], *RangeConcrete, *page.FieldContext[T]](
 		resolvers.RangeResolver,
-		func(ctx *iridiumContext.FieldContext[T], i *RangeResolvable[T]) (*RangeConcrete, error) {
+		func(ctx *page.FieldContext[T], i *RangeResolvable[T]) (*RangeConcrete, error) {
 			concreteRange := &RangeConcrete{
 				BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(ctx),
 				RangeBlock: &field.RangeBlock{

@@ -4,7 +4,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
-	iridiumContext "github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/page"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/logger"
 )
@@ -20,9 +20,9 @@ type ValidationResult struct {
 // RegisterBaseFieldResolver wires default resolvers for base fields and validation.
 func RegisterBaseFieldResolver[T core.Model]() {
 	// Base field -> concrete (context-aware, typed)
-	bootstrap.RegisterContextResolver[*BaseFieldResolvable[T], *BaseFieldConcrete, *iridiumContext.FieldContext[T]](
+	bootstrap.RegisterContextResolver[*BaseFieldResolvable[T], *BaseFieldConcrete, *page.FieldContext[T]](
 		resolvers.BaseFieldResolver,
-		func(ctx *iridiumContext.FieldContext[T], bf *BaseFieldResolvable[T]) (*BaseFieldConcrete, error) {
+		func(ctx *page.FieldContext[T], bf *BaseFieldResolvable[T]) (*BaseFieldConcrete, error) {
 			// Either check the value provided by the model
 			currentValue, ok := ctx.Data[bf.GetName()]
 

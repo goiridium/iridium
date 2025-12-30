@@ -4,16 +4,16 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/page"
 	"github.com/iridiumgo/iridium/core/field/components/nested"
 	routes2 "github.com/iridiumgo/iridium/network/routes"
 )
 
 func RegisterFileUploadResolvers[T core.Model]() {
 	nested.RegisterFileUploadConfigResolvers[T]()
-	bootstrap.RegisterContextResolver[*FileUploadResolvable[T], *FileUploadConcrete, *context.FieldContext[T]](
+	bootstrap.RegisterContextResolver[*FileUploadResolvable[T], *FileUploadConcrete, *page.FieldContext[T]](
 		resolvers.FileUploadResolver,
-		func(ctx *context.FieldContext[T], v *FileUploadResolvable[T]) (*FileUploadConcrete, error) {
+		func(ctx *page.FieldContext[T], v *FileUploadResolvable[T]) (*FileUploadConcrete, error) {
 			slug, _ := v.SlugResolver(ctx.Request)
 			slug = ctx.GetPanelPath() + slug + routes2.FormFileUploadRoute
 

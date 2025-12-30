@@ -4,7 +4,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/page"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
@@ -16,26 +16,26 @@ const (
 )
 
 type FileUploadConfigResolvable[T core.Model] struct {
-	MultipleBool         util.Resolvable[*context.FieldContext[T], bool]
-	MaxFilenameLengthInt util.Resolvable[*context.FieldContext[T], uint]
-	MaxFileSizeBytesInt  util.Resolvable[*context.FieldContext[T], uint64]
-	MaxFileCountInt      util.Resolvable[*context.FieldContext[T], uint]
-	MinFileCountInt      util.Resolvable[*context.FieldContext[T], uint]
-	AllowedMimeTypesArr  util.Resolvable[*context.FieldContext[T], []string]
-	BlockedExtensionsArr util.Resolvable[*context.FieldContext[T], []string]
-	AllowedExtensionsArr util.Resolvable[*context.FieldContext[T], []string]
+	MultipleBool         util.Resolvable[*page.FieldContext[T], bool]
+	MaxFilenameLengthInt util.Resolvable[*page.FieldContext[T], uint]
+	MaxFileSizeBytesInt  util.Resolvable[*page.FieldContext[T], uint64]
+	MaxFileCountInt      util.Resolvable[*page.FieldContext[T], uint]
+	MinFileCountInt      util.Resolvable[*page.FieldContext[T], uint]
+	AllowedMimeTypesArr  util.Resolvable[*page.FieldContext[T], []string]
+	BlockedExtensionsArr util.Resolvable[*page.FieldContext[T], []string]
+	AllowedExtensionsArr util.Resolvable[*page.FieldContext[T], []string]
 }
 
 func NewFileUploadConfigResolvable[T core.Model]() *FileUploadConfigResolvable[T] {
 	return &FileUploadConfigResolvable[T]{
-		MultipleBool:         util.Resolvable[*context.FieldContext[T], bool]{StaticValue: false, IsStatic: true},
-		MaxFilenameLengthInt: util.Resolvable[*context.FieldContext[T], uint]{StaticValue: MaxFilenameLength, IsStatic: true},
-		MaxFileSizeBytesInt:  util.Resolvable[*context.FieldContext[T], uint64]{StaticValue: MaxFileSizeBytes, IsStatic: true},
-		MaxFileCountInt:      util.Resolvable[*context.FieldContext[T], uint]{StaticValue: MaxFileCount, IsStatic: true},
-		MinFileCountInt:      util.Resolvable[*context.FieldContext[T], uint]{StaticValue: MinFileCount, IsStatic: true},
-		AllowedMimeTypesArr:  util.Resolvable[*context.FieldContext[T], []string]{StaticValue: []string{}, IsStatic: true},
-		BlockedExtensionsArr: util.Resolvable[*context.FieldContext[T], []string]{StaticValue: []string{}, IsStatic: true},
-		AllowedExtensionsArr: util.Resolvable[*context.FieldContext[T], []string]{StaticValue: []string{}, IsStatic: true},
+		MultipleBool:         util.Resolvable[*page.FieldContext[T], bool]{StaticValue: false, IsStatic: true},
+		MaxFilenameLengthInt: util.Resolvable[*page.FieldContext[T], uint]{StaticValue: MaxFilenameLength, IsStatic: true},
+		MaxFileSizeBytesInt:  util.Resolvable[*page.FieldContext[T], uint64]{StaticValue: MaxFileSizeBytes, IsStatic: true},
+		MaxFileCountInt:      util.Resolvable[*page.FieldContext[T], uint]{StaticValue: MaxFileCount, IsStatic: true},
+		MinFileCountInt:      util.Resolvable[*page.FieldContext[T], uint]{StaticValue: MinFileCount, IsStatic: true},
+		AllowedMimeTypesArr:  util.Resolvable[*page.FieldContext[T], []string]{StaticValue: []string{}, IsStatic: true},
+		BlockedExtensionsArr: util.Resolvable[*page.FieldContext[T], []string]{StaticValue: []string{}, IsStatic: true},
+		AllowedExtensionsArr: util.Resolvable[*page.FieldContext[T], []string]{StaticValue: []string{}, IsStatic: true},
 	}
 }
 
@@ -52,8 +52,8 @@ func (i *FileUploadConfigResolvable[T]) Copy() *FileUploadConfigResolvable[T] {
 	}
 }
 
-func (i *FileUploadConfigResolvable[T]) Resolve(ctx *context.FieldContext[T]) *FileUploadConfigConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*FileUploadConfigResolvable[T], *FileUploadConfigConcrete, *context.FieldContext[T]](
+func (i *FileUploadConfigResolvable[T]) Resolve(ctx *page.FieldContext[T]) *FileUploadConfigConcrete {
+	return bootstrap.MustResolveConcreteWithContext[*FileUploadConfigResolvable[T], *FileUploadConfigConcrete, *page.FieldContext[T]](
 		ctx, resolvers.FileUploadConfigResolver, i,
 	)
 }

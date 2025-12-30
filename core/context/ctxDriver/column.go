@@ -1,6 +1,7 @@
-package context
+package ctxDriver
 
 import (
+	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/network/request"
 
@@ -8,13 +9,13 @@ import (
 )
 
 type ColumnContext struct {
-	Context
+	context.Context
 	TableRequest request.TableRequest
 }
 
 func NewColumnContext(request *http.Request, writer http.ResponseWriter, tableRequest request.TableRequest) *ColumnContext {
 	return &ColumnContext{
-		Context:      NewContext(request, writer),
+		Context:      context.NewContext(request, writer),
 		TableRequest: tableRequest,
 	}
 }

@@ -10,6 +10,7 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/enum"
 )
@@ -35,8 +36,8 @@ func (j Job) GetId() uint {
 
 // Function types
 type JobFilterQuery func(data []Job, ctx *context.FilterQueryContext) []Job
-type JobSearchQuery func(data []Job, ctx *context.ColumnSearchQueryContext) []Job
-type JobSortQuery func(data []Job, ctx *context.ColumnSortQueryContext) []Job
+type JobSearchQuery func(data []Job, ctx *ctxDriver.ColumnSearchQueryContext) []Job
+type JobSortQuery func(data []Job, ctx *ctxDriver.ColumnSortQueryContext) []Job
 
 // --- 2. The Specialized Driver ---
 
@@ -89,7 +90,7 @@ func NewJobArrayDriver() *JobArrayDriver {
 
 // --- 3. High-Performance Query Pipeline ---
 
-func (d *JobArrayDriver) ListQuery(columns []driver.IDriverColumn[Job], filters []driver.IDriverFilter[Job], ctx *context.ColumnContext) (*driver.ListQueryResult[Job], error) {
+func (d *JobArrayDriver) ListQuery(columns []driver.IDriverColumn[Job], filters []driver.IDriverFilter[Job], ctx *ctxDriver.ColumnContext) (*driver.ListQueryResult[Job], error) {
 	if d.data == nil {
 		return nil, fmt.Errorf("no data source initialized")
 	}
@@ -143,7 +144,7 @@ func (d *JobArrayDriver) ListQuery(columns []driver.IDriverColumn[Job], filters 
 }
 
 // applySortingParallel replaces the standard single-threaded sort
-func (d *JobArrayDriver) applySortingParallel(indices []int, ctx *context.ColumnContext) {
+func (d *JobArrayDriver) applySortingParallel(indices []int, ctx *ctxDriver.ColumnContext) {
 	if len(ctx.TableRequest.Sort) == 0 || ctx.TableRequest.Sort[0].Direction == enum.SORTNONE {
 		return
 	}
@@ -249,7 +250,7 @@ func (d *JobArrayDriver) merge(indices []int, mid int, cmp func(a, b int) int) {
 }
 
 // applySearchParallel splits the workload across CPU cores
-func (d *JobArrayDriver) applySearchParallel(indices []int, ctx *context.ColumnContext) []int {
+func (d *JobArrayDriver) applySearchParallel(indices []int, ctx *ctxDriver.ColumnContext) []int {
 	if ctx.TableRequest.Search == "" {
 		return indices
 	}
@@ -319,7 +320,7 @@ func (d *JobArrayDriver) applySearchParallel(indices []int, ctx *context.ColumnC
 	return merged
 }
 
-func (d *JobArrayDriver) applySearchSerial(indices []int, ctx *context.ColumnContext) []int {
+func (d *JobArrayDriver) applySearchSerial(indices []int, ctx *ctxDriver.ColumnContext) []int {
 	searchTerm := strings.ToLower(ctx.TableRequest.Search)
 	data := *d.data
 	n := 0
@@ -334,7 +335,7 @@ func (d *JobArrayDriver) applySearchSerial(indices []int, ctx *context.ColumnCon
 	return indices[:n]
 }
 
-func (d *JobArrayDriver) applyFilters(indices []int, ctx *context.ColumnContext) []int {
+func (d *JobArrayDriver) applyFilters(indices []int, ctx *ctxDriver.ColumnContext) []int {
 	if len(ctx.TableRequest.Filters) == 0 {
 		return indices
 	}
@@ -380,7 +381,7 @@ func (d *JobArrayDriver) applyFilters(indices []int, ctx *context.ColumnContext)
 	return indices[:n]
 }
 
-func (d *JobArrayDriver) applySorting(indices []int, ctx *context.ColumnContext) {
+func (d *JobArrayDriver) applySorting(indices []int, ctx *ctxDriver.ColumnContext) {
 	if len(ctx.TableRequest.Sort) == 0 || ctx.TableRequest.Sort[0].Direction == enum.SORTNONE {
 		return
 	}
@@ -420,7 +421,7 @@ func direction(asc bool) int {
 	return -1
 }
 
-func (d *JobArrayDriver) applyPagination(indices []int, ctx *context.ColumnContext) []int {
+func (d *JobArrayDriver) applyPagination(indices []int, ctx *ctxDriver.ColumnContext) []int {
 	offset := ctx.TableRequest.PerPage * (ctx.TableRequest.Page - 1)
 	if offset >= len(indices) {
 		return []int{}

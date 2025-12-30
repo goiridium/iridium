@@ -4,13 +4,13 @@ import (
 	"time"
 
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/page"
 )
 
 // DateFormat validates that each non-empty value parses using the provided time layout.
 // Example layout for YEAR-MONTH-DATE: "2006-01-02".
 func DateFormat[M core.Model](layout string) ValidationCallback[M] {
-	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
+	return func(ctx *page.FieldContext[M], v []string) (bool, string) {
 		for _, s := range v {
 			if s == "" {
 				continue
@@ -26,7 +26,7 @@ func DateFormat[M core.Model](layout string) ValidationCallback[M] {
 // After validates that each non-empty value parses and is strictly after the given min date (parsed with layout).
 func After[M core.Model](layout, min string) ValidationCallback[M] {
 	tm, _ := time.Parse(layout, min)
-	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
+	return func(ctx *page.FieldContext[M], v []string) (bool, string) {
 		for _, s := range v {
 			if s == "" {
 				continue
@@ -43,7 +43,7 @@ func After[M core.Model](layout, min string) ValidationCallback[M] {
 // AfterOrEqual validates that each non-empty value parses and is >= the given min date (parsed with layout).
 func AfterOrEqual[M core.Model](layout, min string) ValidationCallback[M] {
 	tm, _ := time.Parse(layout, min)
-	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
+	return func(ctx *page.FieldContext[M], v []string) (bool, string) {
 		for _, s := range v {
 			if s == "" {
 				continue
@@ -60,7 +60,7 @@ func AfterOrEqual[M core.Model](layout, min string) ValidationCallback[M] {
 // Before validates that each non-empty value parses and is strictly before the given max date (parsed with layout).
 func Before[M core.Model](layout, max string) ValidationCallback[M] {
 	tm, _ := time.Parse(layout, max)
-	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
+	return func(ctx *page.FieldContext[M], v []string) (bool, string) {
 		for _, s := range v {
 			if s == "" {
 				continue
@@ -77,7 +77,7 @@ func Before[M core.Model](layout, max string) ValidationCallback[M] {
 // BeforeOrEqual validates that each non-empty value parses and is <= the given max date (parsed with layout).
 func BeforeOrEqual[M core.Model](layout, max string) ValidationCallback[M] {
 	tm, _ := time.Parse(layout, max)
-	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
+	return func(ctx *page.FieldContext[M], v []string) (bool, string) {
 		for _, s := range v {
 			if s == "" {
 				continue
@@ -94,7 +94,7 @@ func BeforeOrEqual[M core.Model](layout, max string) ValidationCallback[M] {
 // DateEquals validates that each non-empty value parses and equals the given exact date (parsed with layout).
 func DateEquals[M core.Model](layout, exact string) ValidationCallback[M] {
 	tm, _ := time.Parse(layout, exact)
-	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
+	return func(ctx *page.FieldContext[M], v []string) (bool, string) {
 		for _, s := range v {
 			if s == "" {
 				continue
@@ -111,7 +111,7 @@ func DateEquals[M core.Model](layout, exact string) ValidationCallback[M] {
 // DifferentDateField validates that each non-empty value parses and is not equal to the date in another field.
 // The other field's first value is parsed using the same layout.
 func DifferentDateField[M core.Model](other string, layout string) ValidationCallback[M] {
-	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
+	return func(ctx *page.FieldContext[M], v []string) (bool, string) {
 		ov, _ := ctx.GetArr(other)
 		ref := time.Time{}
 		if len(ov) > 0 {
@@ -132,7 +132,7 @@ func DifferentDateField[M core.Model](other string, layout string) ValidationCal
 
 // Timezone validates that each non-empty value is a valid IANA time zone name (loadable via time.LoadLocation).
 func Timezone[M core.Model]() ValidationCallback[M] {
-	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
+	return func(ctx *page.FieldContext[M], v []string) (bool, string) {
 		for _, s := range v {
 			if s == "" {
 				continue

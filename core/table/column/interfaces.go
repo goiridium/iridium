@@ -2,9 +2,9 @@ package column
 
 import (
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
 )
 
@@ -15,7 +15,7 @@ type IColumnInstance[T core.Model] interface {
 
 type IColumnConcrete[T core.Model] interface {
 	IColumn[T]
-	Resolve(ctx *context.TableCellContext[T]) IColumnInstance[T]
+	Resolve(ctx *ctxDriver.TableCellContext[T]) IColumnInstance[T]
 }
 
 type IColumn[T core.Model] interface {
