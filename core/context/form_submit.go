@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/enum"
 )
 
@@ -15,6 +16,7 @@ type FormSubmitContext[M core.Model] struct {
 	Model     *M
 	Operation enum.FormOperation
 	TargetId  string
+	Driver    *driver.IDriver[M]
 }
 
 func NewFormSubmitContext[M core.Model](request *http.Request, writer http.ResponseWriter, model *M, operation enum.FormOperation) *FormSubmitContext[M] {
