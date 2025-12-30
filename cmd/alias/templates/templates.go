@@ -37,8 +37,13 @@ var AllTemplates = map[string]*TemplateConfig{
 		Template: ResourceAliasTemplate,
 		Imports:  ResourceAliasImportTemplate,
 	},
+	"page": {
+		Name:     "page",
+		Template: PageAliasTemplate,
+		Imports:  PageAliasImportTemplate,
+	},
 }
 
 var TemplateGroups = map[string][]string{
-	"resource": {"form", "table", "action", "filter", "resource", "rule"},
+	"resource": {"form", "table", "action", "filter", "resource", "rule", "page"},
 }

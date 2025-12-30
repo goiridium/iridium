@@ -7,12 +7,12 @@ import (
 	"unicode/utf8"
 
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxPage"
 )
 
 // Go
 func regexAll[M core.Model](rx *regexp.Regexp, msg string) ValidationCallback[M] {
-	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
+	return func(ctx *ctxPage.FieldContext[M], v []string) (bool, string) {
 		for _, s := range v {
 			if s == "" {
 				continue
@@ -25,7 +25,7 @@ func regexAll[M core.Model](rx *regexp.Regexp, msg string) ValidationCallback[M]
 	}
 }
 func printableSet[M core.Model](fn func(r rune), asciiOnly, printableOnly bool) ValidationCallback[M] {
-	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
+	return func(ctx *ctxPage.FieldContext[M], v []string) (bool, string) {
 		for _, s := range v {
 			for _, r := range s {
 				if asciiOnly && r > 127 {
@@ -41,7 +41,7 @@ func printableSet[M core.Model](fn func(r rune), asciiOnly, printableOnly bool) 
 	}
 }
 func cmpFloatAll[M core.Model](okFn func(float64) bool, msg string) ValidationCallback[M] {
-	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
+	return func(ctx *ctxPage.FieldContext[M], v []string) (bool, string) {
 		for _, s := range v {
 			if s == "" {
 				continue
@@ -62,7 +62,7 @@ func fmtFloat(f float64) string {
 }
 
 func MinLength[M core.Model](min int) ValidationCallback[M] {
-	return func(ctx *context.FieldContext[M], value []string) (bool, string) {
+	return func(ctx *ctxPage.FieldContext[M], value []string) (bool, string) {
 		for _, v := range value {
 			if v == "" {
 				continue
@@ -76,7 +76,7 @@ func MinLength[M core.Model](min int) ValidationCallback[M] {
 }
 
 func MaxLength[M core.Model](max int) ValidationCallback[M] {
-	return func(ctx *context.FieldContext[M], value []string) (bool, string) {
+	return func(ctx *ctxPage.FieldContext[M], value []string) (bool, string) {
 		for _, v := range value {
 			if utf8.RuneCountInString(v) > max {
 				return false, "All values must be no more than " + strconv.Itoa(max) + " characters long"
@@ -87,7 +87,7 @@ func MaxLength[M core.Model](max int) ValidationCallback[M] {
 }
 
 func Length[M core.Model](exact int) ValidationCallback[M] {
-	return func(ctx *context.FieldContext[M], value []string) (bool, string) {
+	return func(ctx *ctxPage.FieldContext[M], value []string) (bool, string) {
 		for _, v := range value {
 			if v == "" {
 				continue

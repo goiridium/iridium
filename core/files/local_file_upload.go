@@ -10,7 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	"github.com/iridiumgo/iridium/core/logger"
 )
 
@@ -98,7 +98,7 @@ func (l *LocalFileUploader[T]) Revert(fileUid string) error {
 	return os.RemoveAll(filepath.Join(l.TempStoragePath, fileUid))
 }
 
-func (l *LocalFileUploader[T]) Load(ctx *context.FieldContext[T], fileUid string, targetedPath string) error {
+func (l *LocalFileUploader[T]) Load(ctx *ctxPage.FieldContext[T], fileUid string, targetedPath string) error {
 	r, w := ctx.Request, ctx.Writer
 	// Validate UUID to prevent path traversal
 	if _, err := uuid.Parse(fileUid); err != nil {

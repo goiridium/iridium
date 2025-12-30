@@ -7,13 +7,13 @@ import (
 	"strconv"
 
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxPage"
 )
 
 // Numeric validates that each non-empty value contains only digits (0-9).
 func Numeric[M core.Model]() ValidationCallback[M] {
 	rx := regexp.MustCompile(`^[0-9]+$`)
-	return func(ctx *context.FieldContext[M], value []string) (bool, string) {
+	return func(ctx *ctxPage.FieldContext[M], value []string) (bool, string) {
 		for _, v := range value {
 			if v == "" {
 				continue
@@ -42,7 +42,7 @@ func IntegerRule[M core.Model]() ValidationCallback[M] {
 // BetweenNumber validates that each non-empty string parses as float64
 // and lies within [min, max] inclusive.
 func BetweenNumber[M core.Model](min, max float64) ValidationCallback[M] {
-	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
+	return func(ctx *ctxPage.FieldContext[M], v []string) (bool, string) {
 		for _, s := range v {
 			if s == "" {
 				continue
@@ -59,7 +59,7 @@ func BetweenNumber[M core.Model](min, max float64) ValidationCallback[M] {
 // DifferentNumberField validates that each non-empty value is different from another field's first value.
 // Comparison is string-based; if you need numeric comparison, parse both sides before comparing.
 func DifferentNumberField[M core.Model](other string) ValidationCallback[M] {
-	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
+	return func(ctx *ctxPage.FieldContext[M], v []string) (bool, string) {
 		ov, _ := ctx.GetArr(other)
 		ref := ""
 		if len(ov) > 0 {
@@ -141,7 +141,7 @@ func MinDigits[M core.Model](n int) ValidationCallback[M] {
 
 // MultipleOf validates that each non-empty numeric value is an exact multiple of k.
 func MultipleOf[M core.Model](k float64) ValidationCallback[M] {
-	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
+	return func(ctx *ctxPage.FieldContext[M], v []string) (bool, string) {
 		for _, s := range v {
 			if s == "" {
 				continue
@@ -157,7 +157,7 @@ func MultipleOf[M core.Model](k float64) ValidationCallback[M] {
 
 // SizeNumber validates that each non-empty numeric value equals an exact number (float comparison).
 func SizeNumber[M core.Model](exact float64) ValidationCallback[M] {
-	return func(ctx *context.FieldContext[M], v []string) (bool, string) {
+	return func(ctx *ctxPage.FieldContext[M], v []string) (bool, string) {
 		for _, s := range v {
 			if s == "" {
 				continue

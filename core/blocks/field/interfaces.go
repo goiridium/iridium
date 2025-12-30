@@ -1,0 +1,19 @@
+package field
+
+import "github.com/a-h/templ"
+
+type IFieldBlock interface {
+	GetId() string
+	GetName() string
+	GetValue() []string
+	GetSingleValue() string
+	GetDefaultValue() []string
+	GetSingleDefaultValue() string
+	GetLabel() string
+	GetValidationMessage() string
+	IsRequired() bool
+	IsReadOnly() bool
+	IsDisabled() bool
+	IsInline() bool
+	GetAttributes() templ.Attributes
+}

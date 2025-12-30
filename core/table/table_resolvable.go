@@ -7,7 +7,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/routes"
 )
 
@@ -42,14 +42,14 @@ func (rt *TableResolvable[M]) Slug(slug string) *TableResolvable[M] {
 
 // Resolvers
 
-func (rt *TableResolvable[M]) Resolve(ctx *context.ColumnContext) *TableConcrete[M] {
-	return bootstrap.MustResolveConcreteWithContext[*TableResolvable[M], *TableConcrete[M], *context.ColumnContext](
+func (rt *TableResolvable[M]) Resolve(ctx *ctxDriver.ColumnContext) *TableConcrete[M] {
+	return bootstrap.MustResolveConcreteWithContext[*TableResolvable[M], *TableConcrete[M], *ctxDriver.ColumnContext](
 		ctx, resolvers.TableResolver, rt,
 	)
 }
 
 func (rt *TableResolvable[M]) ResolveRaw(httpWriter http.ResponseWriter, httpRequest *http.Request) templ.Component {
-	tableInstance := bootstrap.MustResolveConcreteWithRequest[*TableResolvable[M], *TableInstance[M], *context.ColumnContext](
+	tableInstance := bootstrap.MustResolveConcreteWithRequest[*TableResolvable[M], *TableInstance[M], *ctxDriver.ColumnContext](
 		httpWriter, httpRequest, resolvers.TableResolverList, rt,
 	)
 	return tableInstance.Component()

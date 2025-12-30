@@ -1,0 +1,80 @@
+package fields
+
+import "github.com/iridiumgo/iridium/core/blocks/field"
+import "github.com/iridiumgo/iridium/view/icon/icons"
+
+type Input struct {
+	field.ITextInputBlock
+}
+
+func NewInput(i field.ITextInputBlock) *Input {
+	return &Input{
+		ITextInputBlock: i,
+	}
+}
+
+templ (i *Input) Component() {
+	@FieldWrapper(i) {
+	    @inputField(i)
+	}
+}
+
+templ inputField(i *Input) {
+	<div class="relative" x-data="{ show: false }">
+		// Prefix icon
+		if i.GetPrefixIcon() != nil {
+            <div class="input-icon" data-icon-left data-clickable?={len(i.GetPrefixIcon().Attributes) != 0}>
+				@i.GetPrefixIcon().Component()
+			</div>
+		}
+		// ResolvedInput field with dynamic padding based on icons
+		<input
+		    if i.GetType() == "password" {
+                x-bind:type={ "show ? 'text' : '"+i.GetType()+"'" }
+		    } else {
+		        type={ i.GetType() }
+		    }
+			inputmode={ i.GetMode() }
+			name={ i.GetName() }
+			id={ i.GetId() }
+			if i.GetSingleValue() !="" {
+                :value={ "'" + i.GetSingleValue() + "'" }
+			}
+			if i.GetMode() == "numeric" {
+			    if i.GetNumericStep() != 0 {
+			        step = {i.GetNumericStep()}
+			    }
+            }
+            autocomplete?={ i.IsAutoComplete() }
+			data-icon-left?={i.GetPrefixIcon() != nil}
+            data-icon-right?={i.GetPostfixIcon() != nil}
+            class="input"
+			disabled?={ i.IsDisabled() }
+			readonly?={ i.IsReadOnly() && !i.IsDisabled() }
+			required?={ i.IsRequired() }
+			{ i.GetAttributes()... }
+		/>
+		// Suffix icon
+		if i.GetType() == "password" {
+            <button
+                type="button"
+                class="input-password-visibility"
+                x-on:click="show = !show"
+            >
+                <template x-if="show">
+                    @icons.EyeOff.Component()
+                </template>
+                <template x-if="!show">
+                    @icons.Eye.Component()
+                </template>
+            </button>
+        } else if i.GetPostfixIcon() != nil {
+            <div class="input-icon"
+                data-icon-right
+                data-clickable?={len(i.GetPostfixIcon().Attributes) != 0}>
+                @i.GetPostfixIcon().Component()
+            </div>
+        }
+
+	</div>
+}

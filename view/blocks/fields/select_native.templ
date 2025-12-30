@@ -1,0 +1,42 @@
+package fields
+
+import "github.com/iridiumgo/iridium/core/blocks/field"
+
+
+type SelectNative struct{
+    field.ISelectNativeBlock
+}
+
+func NewSelectNative(u field.ISelectNativeBlock) *SelectNative {
+    return &SelectNative{
+        ISelectNativeBlock: u,
+    }
+}
+
+templ (s *SelectNative) Component() {
+    {{
+        currentValue := s.GetSingleValue()
+    	}}
+    	 @FieldWrapper(s) {
+            if s.IsReadOnly() {
+                <input type="text" readonly name={ s.GetName() } value={ currentValue } />
+            } else {
+                <select
+                    class="select"
+                    id={s.GetId()}
+                    name={ s.GetName() }
+                    disabled?={ s.IsDisabled() }
+                    required?={ s.IsRequired() }
+                    {s.GetAttributes()...}
+                >
+                    for _, pair := range s.GetOptions().Items() {
+                        <option value={ pair.Key }
+                            selected?={currentValue == pair.Key}
+                        >
+                            { pair.Value }
+                        </option>
+                    }
+                </select>
+            }
+        }
+}

@@ -1,0 +1,108 @@
+package fields
+
+import (
+    "fmt"
+    "time"
+    "github.com/iridiumgo/iridium/core/blocks/field"
+    "encoding/json"
+)
+
+type DateTime struct {
+    field.IDateTimeBlock
+}
+
+var scriptHandle = templ.NewOnceHandle()
+
+
+func NewDateTime(u field.IDateTimeBlock) *DateTime {
+    return &DateTime{
+        IDateTimeBlock: u,
+    }
+}
+
+templ (dt *DateTime) Component() {
+    {{
+        configMap := dt.GetCustomConfig()
+        configJSONBytes, _ := json.Marshal(configMap)
+        configJSON := string(configJSONBytes)
+
+        // Helper to sanitize incoming strings for the frontend
+        sanitizeWallClock := func(val string) string {
+            if val == "" { return "" }
+
+            // Try standard RFC3339 first (has Z or offset)
+            t, err := time.Parse(time.RFC3339, val)
+            if err == nil {
+                return t.Format("2006-01-02T15:04:05.000")
+            }
+
+            // If it's already a Wall Clock string, just return it
+            return val
+        }
+
+        var defaultDateJSON string
+        if val, ok := configMap["mode"]; ok && (val == "multiple" || val == "range") {
+            // dt.GetValue() returns []string
+            vals := dt.GetValue()
+            sanitized := make([]string, len(vals))
+            for i, v := range vals {
+                sanitized[i] = sanitizeWallClock(v)
+            }
+            jsonBytes, _ := json.Marshal(sanitized)
+            defaultDateJSON = string(jsonBytes)
+        } else {
+            // dt.GetSingleValue() returns string
+            singleVal := dt.GetSingleValue()
+            jsonBytes, _ := json.Marshal(sanitizeWallClock(singleVal))
+            defaultDateJSON = string(jsonBytes)
+        }
+
+        dataCall := fmt.Sprintf(
+            "global_date_picker(%s, %s)",
+            configJSON,
+            defaultDateJSON,
+        )
+    }}
+
+    @scriptHandle.Once() {
+        <script type="module" src="/static/assets/js/date_picker.js"></script>
+    }
+
+    <div
+        x-ignore
+        data-form-date-picker-pending
+        x-data={ dataCall }
+        x-ref="container"
+    >
+        @FieldWrapper(dt) {
+            <div class="relative">
+                if dt.GetPrefixIcon() != nil {
+                    <div class="input-icon" data-icon-left data-clickable?={len(dt.GetPrefixIcon().Attributes) != 0}>
+                        @dt.GetPrefixIcon().Component()
+                    </div>
+                }
+                <input
+                    id={dt.GetId()}
+                    type="text"
+                    x-ref="input"
+                    disabled?={dt.IsDisabled()}
+                    readonly?={dt.IsReadOnly()}
+                    data-name={ dt.GetName() }
+                    placeholder="Select Date..."
+                    data-icon-left?={dt.GetPrefixIcon() != nil}
+                    data-icon-right?={dt.GetPostfixIcon() != nil}
+                    class="input"
+                    @click.prevent
+                    {dt.GetAttributes()...}
+                />
+                if dt.GetPostfixIcon() != nil {
+                    <div class="input-icon"
+                        data-icon-right
+                        data-clickable?={len(dt.GetPostfixIcon().Attributes) != 0}>
+                        @dt.GetPostfixIcon().Component()
+                    </div>
+                }
+            </div>
+        }
+    </div>
+}

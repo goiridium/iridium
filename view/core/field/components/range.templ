@@ -1,56 +1,18 @@
 package components
 
 import "github.com/iridiumgo/iridium/core/field/components"
-import "github.com/iridiumgo/iridium/view/core/field/components/util"
-import "fmt"
 
 
 type Range struct {
     *components.RangeConcrete
-    LabelPosition string // "above", "left", "right"
 }
 
 func NewRange(u *components.RangeConcrete) *Range {
     return &Range{
         RangeConcrete: u,
-        LabelPosition: "top",
     }
 }
 
 templ (r *Range) Component() {
-	{{
-		var value string
-		if len(r.ValueArr) > 0 {
-			value = r.GetSingleValue()
-
-		} else {
-			value = fmt.Sprintf("%f", r.MinFloat)
-		}
-    }}
-    @util.FieldWrapper(r) {
-        <div
-            data-no-morph
-            x-data={"{ val: " + value + " }"}
-            class="ir-range "
-            data-label-pos={r.LabelPosition}
-        >
-            <input
-                type="range"
-                id={r.IDStr}
-                name={r.FormPathNameStr}
-                disabled?={r.IsDisabled()}
-                required?={r.RequiredBool}
-                readonly?={r.ReadOnlyBool}
-                min={r.MinFloat}
-                max={r.MaxFloat}
-                step={r.StepFloat}
-                x-model="val"
-                value={value}
-                {r.AttributesMap...}
-            >
-            <div class="text-center text-sm text-muted-foreground">
-                <span x-text="val"></span>
-            </div>
-        </div>
-    }
+	@r.RangeBlock.BlockComponent(r)
 }

@@ -10,7 +10,7 @@ export default (endpoint = '/events') => ({
         if (!endpoint) return;
         this.connect();
 
-        // Cleanup on page navigation
+        // Cleanup on ctxPage navigation
         window.addEventListener('beforeunload', () => this.disconnect());
     },
 

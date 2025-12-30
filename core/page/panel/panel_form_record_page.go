@@ -3,6 +3,7 @@ package panel
 import (
 	"net/http"
 	"net/url"
+	"strings"
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -11,6 +12,7 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/form"
@@ -34,12 +36,19 @@ type PanelFormRecordPage[T core.Model] struct {
 	Driver driver.IDriver[T]
 }
 
-func NewPanelFormRecordPage[T core.Model](name string, slug string, f *form.FormDefinition[T], driver driver.IDriver[T]) *PanelFormRecordPage[T] {
+func NewPanelFormRecordPage[T core.Model](name string, slug string, f *form.FormDefinition[T]) *PanelFormRecordPage[T] {
 	slug = util.CleanSlug(slug)
+	dd := f.ModelDriver
+	if dd == nil {
+		logger.Assert("You can not create a new panel form record page without a model driver attached to the form.")
+	}
+	if !strings.Contains(slug, "{id}") {
+		logger.Assert("You can not create a new panel form record page without a {id} route parameter. Did you mean FormPage instead?.")
+	}
 	pfrp := &PanelFormRecordPage[T]{
 		FormPage:            NewFormPage[T](name, slug, f),
 		PanelPageResolvable: NewPanelPage[*context.PanelPageRecordContext[T]](name, slug, f.Actionable),
-		Driver:              driver,
+		Driver:              dd,
 	}
 	pfrp.FormPage.Form.SlugResolver(routes.IdSlugResolver)
 	return pfrp
@@ -78,12 +87,12 @@ func (fp *PanelFormRecordPage[T]) CanAccess(fn func(ctx *context.PanelPageRecord
 	return fp
 }
 
-func (fp *PanelFormRecordPage[T]) DataCallback(fn func(ctx *context.FormSubmitContext[T]) (url.Values, error)) *PanelFormRecordPage[T] {
+func (fp *PanelFormRecordPage[T]) DataCallback(fn func(ctx *ctxPage.FormSubmitContext[T]) (url.Values, error)) *PanelFormRecordPage[T] {
 	fp.Form.DataCallback(fn)
 	return fp
 }
 
-func (fp *PanelFormRecordPage[T]) ActionCallback(fn func(model *T, ctx *context.FormSubmitContext[T]) error) *PanelFormRecordPage[T] {
+func (fp *PanelFormRecordPage[T]) ActionCallback(fn func(model *T, ctx *ctxPage.FormSubmitContext[T]) error) *PanelFormRecordPage[T] {
 	fp.Form.ActionCallback(fn)
 	return fp
 }

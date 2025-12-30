@@ -2,6 +2,7 @@ package components
 
 import (
 	"github.com/a-h/templ"
+	field2 "github.com/iridiumgo/iridium/core/blocks/field"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
@@ -10,19 +11,16 @@ import (
 
 type TextAreaConcrete struct {
 	*field.BaseFormFieldConcrete
-	PlaceholderStr string
-	ResizeableBool bool
-	MaxLengthInt   int
-	MinLengthInt   int
-	SpellCheckBool bool
+	*field2.TextAreaBlock
 }
 
 func NewTextAreaConcrete(name string) *TextAreaConcrete {
 	return &TextAreaConcrete{
 		BaseFormFieldConcrete: field.NewBaseFormFieldConcrete(name),
+		TextAreaBlock:         field2.NewTextAreaBlock(),
 	}
 }
 
 func (cr *TextAreaConcrete) Component() templ.Component {
-	return bootstrap.MustResolveTypedView(views.TextArea, cr)
+	return bootstrap.MustResolveTypedView(views.FormTextArea, cr)
 }

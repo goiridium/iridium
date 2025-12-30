@@ -6,7 +6,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
@@ -14,7 +14,7 @@ type BaseFormFieldLayoutResolvable[T core.Model] struct {
 	*BaseFormFieldResolvable[T]
 	SchemaArr        []IFormFieldResolvable[T]
 	SchemaMap        map[string]IFormFieldResolvable[T]
-	SchemaColumnsArr util.Resolvable[*context.FieldContext[T], map[string]int]
+	SchemaColumnsArr util.Resolvable[*ctxPage.FieldContext[T], map[string]int]
 }
 
 func NewBaseFormFieldLayoutResolvable[T core.Model](name string) *BaseFormFieldLayoutResolvable[T] {
@@ -22,7 +22,7 @@ func NewBaseFormFieldLayoutResolvable[T core.Model](name string) *BaseFormFieldL
 		BaseFormFieldResolvable: NewBaseFormFieldResolvable[T](name),
 		SchemaArr:               make([]IFormFieldResolvable[T], 0),
 		SchemaMap:               make(map[string]IFormFieldResolvable[T]),
-		SchemaColumnsArr:        util.Resolvable[*context.FieldContext[T], map[string]int]{StaticValue: map[string]int{}, IsStatic: true},
+		SchemaColumnsArr:        util.Resolvable[*ctxPage.FieldContext[T], map[string]int]{StaticValue: map[string]int{}, IsStatic: true},
 	}
 }
 
@@ -40,8 +40,8 @@ func (brfl *BaseFormFieldLayoutResolvable[T]) ISetPrefixKey(prefix string) {
 	}
 }
 
-func (brfl *BaseFormFieldLayoutResolvable[T]) Resolve(ctx *context.FieldContext[T]) *BaseFormFieldLayoutConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*BaseFormFieldLayoutResolvable[T], *BaseFormFieldLayoutConcrete, *context.FieldContext[T]](
+func (brfl *BaseFormFieldLayoutResolvable[T]) Resolve(ctx *ctxPage.FieldContext[T]) *BaseFormFieldLayoutConcrete {
+	return bootstrap.MustResolveConcreteWithContext[*BaseFormFieldLayoutResolvable[T], *BaseFormFieldLayoutConcrete, *ctxPage.FieldContext[T]](
 		ctx, resolvers.BaseFormFieldLayoutResolver, brfl,
 	)
 }
@@ -59,7 +59,7 @@ func (brfl *BaseFormFieldLayoutResolvable[T]) Copy() *BaseFormFieldLayoutResolva
 		fields = append(fields, field.Copy())
 	}
 
-	var newColumns util.Resolvable[*context.FieldContext[T], map[string]int]
+	var newColumns util.Resolvable[*ctxPage.FieldContext[T], map[string]int]
 	if brfl.SchemaColumnsArr.IsStatic {
 		// Deep copy the map if it exists
 		if brfl.SchemaColumnsArr.StaticValue != nil {
@@ -67,16 +67,16 @@ func (brfl *BaseFormFieldLayoutResolvable[T]) Copy() *BaseFormFieldLayoutResolva
 			for k, v := range brfl.SchemaColumnsArr.StaticValue {
 				newMap[k] = v
 			}
-			newColumns = util.Resolvable[*context.FieldContext[T], map[string]int]{
+			newColumns = util.Resolvable[*ctxPage.FieldContext[T], map[string]int]{
 				StaticValue: newMap,
 				IsStatic:    true,
 			}
 		} else {
-			newColumns = util.Resolvable[*context.FieldContext[T], map[string]int]{IsStatic: true}
+			newColumns = util.Resolvable[*ctxPage.FieldContext[T], map[string]int]{IsStatic: true}
 		}
 	} else {
 		// Reuse resolver function
-		newColumns = util.Resolvable[*context.FieldContext[T], map[string]int]{
+		newColumns = util.Resolvable[*ctxPage.FieldContext[T], map[string]int]{
 			Resolver: brfl.SchemaColumnsArr.Resolver,
 			IsStatic: false,
 		}

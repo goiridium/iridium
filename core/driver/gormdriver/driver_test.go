@@ -356,7 +356,7 @@ func TestListQuery(t *testing.T) {
 					Name:                     "Name",
 					IsSortableBool:           true,
 					UsingCustomSortQueryBool: true,
-					GetSortQueryFn: func(query *gorm.DB, ctx *context.ColumnSortQueryContext) {
+					GetSortQueryFn: func(query *gorm.DB, ctx *ctxDriver.ColumnSortQueryContext) {
 						query.Where("1 = 0") // kill all results.
 						executedCallback = true
 					},
@@ -394,7 +394,7 @@ func TestListQuery(t *testing.T) {
 					Name:                     "Name",
 					IsSortableBool:           true,
 					UsingCustomSortQueryBool: true,
-					GetSortQueryFn: func(query *gorm.DB, ctx *context.ColumnSortQueryContext) {
+					GetSortQueryFn: func(query *gorm.DB, ctx *ctxDriver.ColumnSortQueryContext) {
 						query.Where("1 = 0") // kill all results.
 						executedCallback = true
 					},
@@ -432,7 +432,7 @@ func TestListQuery(t *testing.T) {
 					Name:                     "Name",
 					IsSortableBool:           true,
 					UsingCustomSortQueryBool: false,
-					GetSortQueryFn: func(query *gorm.DB, ctx *context.ColumnSortQueryContext) {
+					GetSortQueryFn: func(query *gorm.DB, ctx *ctxDriver.ColumnSortQueryContext) {
 						query.Where("1 = 0") // kill all results.
 						executedCallback = true
 					},

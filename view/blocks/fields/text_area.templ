@@ -1,0 +1,41 @@
+package fields
+
+import "github.com/iridiumgo/iridium/core/blocks/field"
+
+
+type TextArea struct {
+    field.ITextAreaBlock
+}
+
+func NewTextArea(u field.ITextAreaBlock) *TextArea {
+    return &TextArea{
+        ITextAreaBlock: u,
+    }
+}
+
+templ (ta *TextArea) Component() {
+    @FieldWrapper(ta) {
+        <textarea id={ta.GetId()}
+            name={ta.GetName()}
+            data-resizable={ta.IsResizeable()}
+            disabled?={ ta.IsDisabled() }
+            readonly?={ ta.IsReadOnly() }
+            required?={ta.IsRequired()}
+            class="textarea"
+            placeholder={ta.GetPlaceholder()}
+            spellcheck?={ta.IsSpellChecked()}
+            if ta.GetMaxLength() > 0 {
+                maxlength={ta.GetMaxLength()}
+            }
+            if ta.GetMinLength() > 0 {
+                minlength={ta.GetMinLength()}
+            }
+            {ta.GetAttributes()...}
+        >
+            if len(ta.GetSingleValue()) > 0 {
+                {ta.GetSingleValue()}
+            }
+        </textarea>
+    }
+
+}

@@ -1,0 +1,85 @@
+package filter
+
+import "github.com/a-h/templ"
+
+type FilterField struct {
+	Id                string
+	NameStr           string
+	ValueArr          []string
+	DefaultValueArr   []string
+	LabelStr          string
+	RequiredBool      bool
+	ReadOnlyBool      bool
+	DisabledBool      bool
+	InlineBool        bool
+	AttributesMap     map[string]any
+	ValidationMessage string
+}
+
+func NewFilterField(name string) *FilterField {
+	return &FilterField{
+		Id:            "filter-" + name,
+		NameStr:       name,
+		ValueArr:      []string{},
+		LabelStr:      name,
+		AttributesMap: make(map[string]any),
+	}
+}
+
+func (ff *FilterField) GetLabel() string {
+	return ff.LabelStr
+}
+
+func (ff *FilterField) IsInline() bool {
+	return ff.InlineBool
+}
+
+func (ff *FilterField) GetId() string {
+	return ff.Id
+}
+
+func (ff *FilterField) GetName() string {
+	return ff.NameStr
+}
+
+func (ff *FilterField) GetDefaultValue() []string {
+	return ff.DefaultValueArr
+}
+
+func (ff *FilterField) GetSingleDefaultValue() string {
+	if len(ff.DefaultValueArr) == 0 {
+		return ""
+	}
+	return ff.DefaultValueArr[0]
+}
+
+func (ff *FilterField) GetValue() []string {
+	return ff.ValueArr
+}
+
+func (ff *FilterField) IsRequired() bool {
+	return ff.RequiredBool
+}
+
+func (ff *FilterField) GetSingleValue() string {
+	if len(ff.ValueArr) == 0 {
+		return ""
+	}
+	return ff.ValueArr[0]
+}
+
+func (ff *FilterField) IsReadOnly() bool {
+	return ff.ReadOnlyBool
+}
+
+func (ff *FilterField) IsDisabled() bool {
+	return ff.DisabledBool
+}
+
+func (ff *FilterField) GetAttributes() templ.Attributes {
+	return ff.AttributesMap
+}
+
+func (ff *FilterField) GetValidationMessage() string {
+	return ff.ValidationMessage
+}

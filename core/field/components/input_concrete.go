@@ -2,6 +2,7 @@ package components
 
 import (
 	"github.com/a-h/templ"
+	field2 "github.com/iridiumgo/iridium/core/blocks/field"
 
 	"github.com/iridiumgo/iridium/view/icon"
 
@@ -12,28 +13,20 @@ import (
 
 type InputConcrete struct {
 	*field.BaseFormFieldConcrete
-	TypeStr          string
-	ModeStr          string
-	NumericStepInt   int
-	AutoCompleteBool bool
-	TextStr          string
-	DescriptionStr   string
-	InlineBool       bool
-	PostfixIconObj   *icon.Icon
-	PrefixIconObj    *icon.Icon
+	*field2.TextInputBlock
 }
 
 func NewInputConcrete(name string) *InputConcrete {
 	return &InputConcrete{
 		BaseFormFieldConcrete: field.NewBaseFormFieldConcrete(name),
-		TypeStr:               "text",
+		TextInputBlock:        field2.NewTextInputBlock(),
 	}
 }
 
-func (i *InputConcrete) Text(t string) *InputConcrete {
-	i.TextStr = t
-	return i
-}
+//func (i *InputConcrete) Text(t string) *InputConcrete {
+//	i.TextStr = t
+//	return i
+//}
 
 func (i *InputConcrete) Description(description string) *InputConcrete {
 	i.DescriptionStr = description
@@ -78,5 +71,5 @@ func (i *InputConcrete) SetLabel(label string) *InputConcrete {
 }
 
 func (i *InputConcrete) Component() templ.Component {
-	return bootstrap.MustResolveTypedView(views.Input, i)
+	return bootstrap.MustResolveTypedView(views.FormInput, i)
 }
