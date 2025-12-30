@@ -10,14 +10,14 @@ import (
 	"github.com/iridiumgo/iridium/core"
 )
 
-var encoder *form.Encoder
-var decoder *form.Decoder
+var Encoder *form.Encoder
+var Decoder *form.Decoder
 
 // RFC3339MilliNoZ is the layout for ISO strings without the 'Z' suffix. Clients don't send TZ info, just their wall clocks
 const RFC3339MilliNoZ = "2006-01-02T15:04:05.000"
 
 func init() {
-	decoder = form.NewDecoder()
+	Decoder = form.NewDecoder()
 
 	// Decoder
 	parseFunc := func(vals []string) (time.Time, error) {
@@ -27,11 +27,11 @@ func init() {
 		return time.ParseInLocation(RFC3339MilliNoZ, vals[0], config.Config.GetLocation())
 	}
 
-	decoder.RegisterCustomTypeFunc(func(vals []string) (interface{}, error) {
+	Decoder.RegisterCustomTypeFunc(func(vals []string) (interface{}, error) {
 		return parseFunc(vals)
 	}, time.Time{})
 
-	decoder.RegisterCustomTypeFunc(func(vals []string) (interface{}, error) {
+	Decoder.RegisterCustomTypeFunc(func(vals []string) (interface{}, error) {
 		t, err := parseFunc(vals)
 		if err != nil {
 			return nil, err
@@ -39,7 +39,7 @@ func init() {
 		return &t, nil
 	}, &time.Time{})
 
-	decoder.RegisterCustomTypeFunc(func(vals []string) (interface{}, error) {
+	Decoder.RegisterCustomTypeFunc(func(vals []string) (interface{}, error) {
 		if len(vals) == 0 || vals[0] == "" {
 			return []time.Time{}, nil
 		}
@@ -54,7 +54,7 @@ func init() {
 		return results, nil
 	}, []time.Time{})
 
-	decoder.RegisterCustomTypeFunc(func(vals []string) (interface{}, error) {
+	Decoder.RegisterCustomTypeFunc(func(vals []string) (interface{}, error) {
 		if len(vals) == 0 || vals[0] == "" {
 			return []*time.Time{}, nil
 		}
@@ -70,7 +70,7 @@ func init() {
 	}, []*time.Time{})
 
 	// Encoder
-	encoder = form.NewEncoder()
+	Encoder = form.NewEncoder()
 
 	// Helper to format time into the zone-less string
 	formatFunc := func(t time.Time) string {
@@ -81,11 +81,11 @@ func init() {
 		return t.In(config.Config.GetLocation()).Format(RFC3339MilliNoZ)
 	}
 
-	encoder.RegisterCustomTypeFunc(func(x interface{}) ([]string, error) {
+	Encoder.RegisterCustomTypeFunc(func(x interface{}) ([]string, error) {
 		return []string{formatFunc(x.(time.Time))}, nil
 	}, time.Time{})
 
-	encoder.RegisterCustomTypeFunc(func(x interface{}) ([]string, error) {
+	Encoder.RegisterCustomTypeFunc(func(x interface{}) ([]string, error) {
 		t := x.(*time.Time)
 		if t == nil {
 			return []string{""}, nil
@@ -93,7 +93,7 @@ func init() {
 		return []string{formatFunc(*t)}, nil
 	}, &time.Time{})
 
-	encoder.RegisterCustomTypeFunc(func(x interface{}) ([]string, error) {
+	Encoder.RegisterCustomTypeFunc(func(x interface{}) ([]string, error) {
 		times := x.([]time.Time)
 		results := make([]string, len(times))
 		for i, t := range times {
@@ -102,7 +102,7 @@ func init() {
 		return results, nil
 	}, []time.Time{})
 
-	encoder.RegisterCustomTypeFunc(func(x interface{}) ([]string, error) {
+	Encoder.RegisterCustomTypeFunc(func(x interface{}) ([]string, error) {
 		times := x.([]*time.Time)
 		results := make([]string, len(times))
 		for i, t := range times {
@@ -130,10 +130,10 @@ func ParseFormToGorilla(values url.Values) url.Values {
 
 func FormValuesToType[T core.Model](values url.Values) (*T, error) {
 	var typ T
-	err := decoder.Decode(&typ, values)
+	err := Decoder.Decode(&typ, values)
 	return &typ, err
 }
 
 func ParseTypeToValues[T core.Model](typ *T) (url.Values, error) {
-	return encoder.Encode(typ)
+	return Encoder.Encode(typ)
 }
