@@ -12,16 +12,11 @@ export const date_picker = (config, defaultDate) => ({
             ...config,
             defaultDate: defaultDate,
             onChange: (selectedDates, _dateStr, instance) => {
-                selectedDates.forEach(d => d.setMinutes(d.getMinutes() - d.getTimezoneOffset()))
                 this.updateHiddenInputs(selectedDates, instance);
             },
             onReady: (selectedDates, _dateStr, instance) => {
                 this.updateHiddenInputs(selectedDates, instance);
             },
-            enableTime: true,
-            enableSeconds: true,
-            time_24hr: true,
-            dateFormat: "Y-m-d\\TH:i:S",
         });
     },
 
@@ -44,14 +39,14 @@ export const date_picker = (config, defaultDate) => ({
                 const input = document.createElement('input');
                 input.type = 'hidden';
                 input.name = this.$refs.input.dataset.name;
-                input.value = date.toISOString(); // ✅ RFC3339
+                input.value = date.toISOString();
                 container.appendChild(input);
             });
         } else {
             const input = document.createElement('input');
             input.type = 'hidden';
             input.name = this.$refs.input.dataset.name;
-            input.value = selectedDates[0].toISOString(); // ✅ RFC3339
+            input.value = selectedDates[0].toISOString();
             container.appendChild(input);
         }
     },

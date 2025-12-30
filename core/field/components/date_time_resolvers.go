@@ -16,10 +16,20 @@ func RegisterDateTime[T core.Model]() {
 			dateTimeConcrete := &DateTimeConcrete{
 				BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(ctx),
 				DateTimeBlock: &field.DateTimeBlock{
-					ModeConst:       i.ModeConst.Get(ctx),
-					CustomConfigMap: i.CustomConfigMap.Get(ctx),
-					PrefixIconObj:   i.PrefixIconObj.Get(ctx),
-					PostfixIconObj:  i.PostfixIconObj.Get(ctx),
+					ModeConst:        i.ModeConst.Get(ctx),
+					CustomConfigMap:  i.CustomConfigMap.Get(ctx),
+					DisplayFormatStr: i.DisplayFormatStr.Get(ctx),
+					PrefixIconObj:    i.PrefixIconObj.Get(ctx),
+					PostfixIconObj:   i.PostfixIconObj.Get(ctx),
+					Time24HrBool:     i.Time24HrBool.Get(ctx),
+					HasSecondsBool:   i.HasSecondsBool.Get(ctx),
+					WeekNumbersBool:  i.WeekNumbersBool.Get(ctx),
+					HasTimeBool:      i.HasTimeBool.Get(ctx),
+					DefaultHourInt:   i.DefaultHourInt.Get(ctx),
+					DefaultMinuteInt: i.DefaultMinuteInt.Get(ctx),
+					AllowInputBool:   i.AllowInputBool.Get(ctx),
+					MaxDateT:         i.MaxDateT.Get(ctx),
+					MinDateT:         i.MinDateT.Get(ctx),
 				},
 			}
 			if !dateTimeConcrete.DisabledBool && !dateTimeConcrete.ReadOnlyBool {
