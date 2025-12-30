@@ -1,8 +1,9 @@
 package components
 
 import (
+	"time"
+
 	"github.com/a-h/templ"
-	"github.com/go-playground/form"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
@@ -17,11 +18,20 @@ import (
 
 type DateTimeResolvable[T core.Model] struct {
 	*field.BaseFormFieldResolvable[T]
-	ModeConst       util.Resolvable[*context.FieldContext[T], config.FlatpickrMode]
-	CustomConfigMap util.Resolvable[*context.FieldContext[T], map[string]any]
-	PrefixIconObj   util.Resolvable[*context.FieldContext[T], *icon.Icon]
-	PostfixIconObj  util.Resolvable[*context.FieldContext[T], *icon.Icon]
-	dateDecoder     form.TagNameFunc
+	ModeConst        util.Resolvable[*context.FieldContext[T], config.FlatpickrMode]
+	CustomConfigMap  util.Resolvable[*context.FieldContext[T], map[string]any]
+	PrefixIconObj    util.Resolvable[*context.FieldContext[T], *icon.Icon]
+	PostfixIconObj   util.Resolvable[*context.FieldContext[T], *icon.Icon]
+	DisplayFormatStr util.Resolvable[*context.FieldContext[T], string]
+	Time24HrBool     util.Resolvable[*context.FieldContext[T], bool]
+	HasSecondsBool   util.Resolvable[*context.FieldContext[T], bool]
+	WeekNumbersBool  util.Resolvable[*context.FieldContext[T], bool]
+	HasTimeBool      util.Resolvable[*context.FieldContext[T], bool]
+	DefaultHourInt   util.Resolvable[*context.FieldContext[T], uint]
+	DefaultMinuteInt util.Resolvable[*context.FieldContext[T], uint]
+	AllowInputBool   util.Resolvable[*context.FieldContext[T], bool]
+	MaxDateT         util.Resolvable[*context.FieldContext[T], *time.Time]
+	MinDateT         util.Resolvable[*context.FieldContext[T], *time.Time]
 }
 
 func NewDateTimeResolvable[T core.Model](name string) *DateTimeResolvable[T] {
@@ -50,11 +60,6 @@ func (i *DateTimeResolvable[T]) Range() *DateTimeResolvable[T] {
 	return i
 }
 
-func (i *DateTimeResolvable[T]) DateTime() *DateTimeResolvable[T] {
-	util.SetFieldValue(&i.ModeConst, config.ModeDateTime)
-	return i
-}
-
 func (i *DateTimeResolvable[T]) Mode(mode config.FlatpickrMode) *DateTimeResolvable[T] {
 	util.SetFieldValue(&i.ModeConst, mode)
 	return i
@@ -65,11 +70,6 @@ func (i *DateTimeResolvable[T]) ModeFn(fn func(fieldContext *context.FieldContex
 	return i
 }
 
-func (i *DateTimeResolvable[T]) Decoder(decoder form.TagNameFunc) *DateTimeResolvable[T] {
-	i.dateDecoder = decoder
-	return i
-}
-
 func (i *DateTimeResolvable[T]) CustomConfig(config map[string]any) *DateTimeResolvable[T] {
 	util.SetFieldValue(&i.ModeConst, config)
 	return i
@@ -77,6 +77,106 @@ func (i *DateTimeResolvable[T]) CustomConfig(config map[string]any) *DateTimeRes
 
 func (i *DateTimeResolvable[T]) CustomConfigFn(fn func(fieldContext *context.FieldContext[T]) map[string]any) *DateTimeResolvable[T] {
 	util.SetFieldValue(&i.ModeConst, fn)
+	return i
+}
+
+func (i *DateTimeResolvable[T]) DisplayFormat(format string) *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.DisplayFormatStr, format)
+	return i
+}
+
+func (i *DateTimeResolvable[T]) DisplayFormatFn(fn func(fieldContext *context.FieldContext[T]) string) *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.DisplayFormatStr, fn)
+	return i
+}
+
+func (i *DateTimeResolvable[T]) Time24Hr() *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.Time24HrBool, true)
+	return i
+}
+
+func (i *DateTimeResolvable[T]) Time24HrFn(fn func(fieldContext *context.FieldContext[T]) bool) *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.Time24HrBool, fn)
+	return i
+}
+
+func (i *DateTimeResolvable[T]) HasSeconds() *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.HasSecondsBool, true)
+	return i
+}
+
+func (i *DateTimeResolvable[T]) HasSecondsFn(fn func(fieldContext *context.FieldContext[T]) bool) *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.HasSecondsBool, fn)
+	return i
+}
+
+func (i *DateTimeResolvable[T]) WeekNumbers() *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.WeekNumbersBool, true)
+	return i
+}
+
+func (i *DateTimeResolvable[T]) WeekNumbersFn(fn func(fieldContext *context.FieldContext[T]) bool) *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.WeekNumbersBool, fn)
+	return i
+}
+
+func (i *DateTimeResolvable[T]) HasTime() *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.HasTimeBool, true)
+	return i
+}
+
+func (i *DateTimeResolvable[T]) HasTimeFn(fn func(fieldContext *context.FieldContext[T]) bool) *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.HasTimeBool, fn)
+	return i
+}
+
+func (i *DateTimeResolvable[T]) DefaultHour(hour uint) *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.DefaultHourInt, hour)
+	return i
+}
+
+func (i *DateTimeResolvable[T]) DefaultHourFn(fn func(fieldContext *context.FieldContext[T]) uint) *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.DefaultHourInt, fn)
+	return i
+}
+
+func (i *DateTimeResolvable[T]) DefaultMinute(minute uint) *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.DefaultMinuteInt, minute)
+	return i
+}
+
+func (i *DateTimeResolvable[T]) DefaultMinuteFn(fn func(fieldContext *context.FieldContext[T]) uint) *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.DefaultMinuteInt, fn)
+	return i
+}
+
+func (i *DateTimeResolvable[T]) AllowInput() *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.AllowInputBool, true)
+	return i
+}
+
+func (i *DateTimeResolvable[T]) AllowInputFn(fn func(fieldContext *context.FieldContext[T]) bool) *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.AllowInputBool, fn)
+	return i
+}
+
+func (i *DateTimeResolvable[T]) MaxDate(date time.Time) *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.MaxDateT, &date)
+	return i
+}
+
+func (i *DateTimeResolvable[T]) MaxDateFn(fn func(fieldContext *context.FieldContext[T]) *time.Time) *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.MaxDateT, fn)
+	return i
+}
+
+func (i *DateTimeResolvable[T]) MinDate(date time.Time) *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.MinDateT, &date)
+	return i
+}
+
+func (i *DateTimeResolvable[T]) MinDateFn(fn func(fieldContext *context.FieldContext[T]) *time.Time) *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.MinDateT, fn)
 	return i
 }
 
@@ -114,6 +214,16 @@ func (i *DateTimeResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 		CustomConfigMap:         i.CustomConfigMap,
 		PrefixIconObj:           i.PrefixIconObj,
 		PostfixIconObj:          i.PostfixIconObj,
+		DisplayFormatStr:        i.DisplayFormatStr,
+		Time24HrBool:            i.Time24HrBool,
+		HasSecondsBool:          i.HasSecondsBool,
+		WeekNumbersBool:         i.WeekNumbersBool,
+		HasTimeBool:             i.HasTimeBool,
+		DefaultHourInt:          i.DefaultHourInt,
+		DefaultMinuteInt:        i.DefaultMinuteInt,
+		AllowInputBool:          i.AllowInputBool,
+		MaxDateT:                i.MaxDateT,
+		MinDateT:                i.MinDateT,
 	}
 }
 
