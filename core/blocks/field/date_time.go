@@ -21,20 +21,24 @@ type IDateTimeBlock interface {
 }
 
 type DateTimeBlock struct {
-	ModeConst        config.FlatpickrMode
-	CustomConfigMap  map[string]any
-	DisplayFormatStr string
-	PrefixIconObj    *icon.Icon
-	PostfixIconObj   *icon.Icon
-	Time24HrBool     bool
-	HasSecondsBool   bool
-	WeekNumbersBool  bool
-	HasTimeBool      bool
-	DefaultHourInt   uint
-	DefaultMinuteInt uint
-	AllowInputBool   bool
-	MaxDateT         *time.Time
-	MinDateT         *time.Time
+	ModeConst          config.FlatpickrMode
+	CustomConfigMap    map[string]any
+	DisplayFormatStr   string
+	PrefixIconObj      *icon.Icon
+	PostfixIconObj     *icon.Icon
+	Time24HrBool       bool
+	HasSecondsBool     bool
+	WeekNumbersBool    bool
+	HasTimeBool        bool
+	DefaultHourInt     uint
+	DefaultMinuteInt   uint
+	AllowInputBool     bool
+	MaxDateT           *time.Time
+	MinDateT           *time.Time
+	HideCalendarBool   bool
+	DisableMobileBool  bool
+	HourIncrementInt   uint
+	MinuteIncrementInt uint
 }
 
 func NewDateTimeBlock() *DateTimeBlock {
@@ -73,11 +77,20 @@ func (dtb *DateTimeBlock) GetCustomConfig() map[string]any {
 			configMap["time_24hr"] = true
 		}
 
-		if dtb.HasSecondsBool {
-			configMap["enableSeconds"] = true
-			configMap["dateFormat"] = "Y-m-d H:i:s"
+		if dtb.HideCalendarBool {
+			if dtb.HasSecondsBool {
+				configMap["enableSeconds"] = true
+				configMap["dateFormat"] = "H:i:s"
+			} else {
+				configMap["dateFormat"] = "H:i"
+			}
 		} else {
-			configMap["dateFormat"] = "Y-m-d H:i"
+			if dtb.HasSecondsBool {
+				configMap["enableSeconds"] = true
+				configMap["dateFormat"] = "Y-m-d H:i:s"
+			} else {
+				configMap["dateFormat"] = "Y-m-d H:i"
+			}
 		}
 	}
 
@@ -98,6 +111,19 @@ func (dtb *DateTimeBlock) GetCustomConfig() map[string]any {
 	}
 	if dtb.WeekNumbersBool {
 		configMap["showWeekNumbers"] = true
+	}
+
+	if dtb.HideCalendarBool {
+		configMap["noCalendar"] = true
+	}
+	if dtb.DisableMobileBool {
+		configMap["disableMobile"] = true
+	}
+	if dtb.HourIncrementInt != 0 {
+		configMap["hourIncrement"] = dtb.HourIncrementInt
+	}
+	if dtb.MinuteIncrementInt != 0 {
+		configMap["minuteIncrement"] = dtb.MinuteIncrementInt
 	}
 
 	// Final override if user specified their own display format

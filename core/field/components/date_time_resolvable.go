@@ -18,20 +18,24 @@ import (
 
 type DateTimeResolvable[T core.Model] struct {
 	*field.BaseFormFieldResolvable[T]
-	ModeConst        util.Resolvable[*context.FieldContext[T], config.FlatpickrMode]
-	CustomConfigMap  util.Resolvable[*context.FieldContext[T], map[string]any]
-	PrefixIconObj    util.Resolvable[*context.FieldContext[T], *icon.Icon]
-	PostfixIconObj   util.Resolvable[*context.FieldContext[T], *icon.Icon]
-	DisplayFormatStr util.Resolvable[*context.FieldContext[T], string]
-	Time24HrBool     util.Resolvable[*context.FieldContext[T], bool]
-	HasSecondsBool   util.Resolvable[*context.FieldContext[T], bool]
-	WeekNumbersBool  util.Resolvable[*context.FieldContext[T], bool]
-	HasTimeBool      util.Resolvable[*context.FieldContext[T], bool]
-	DefaultHourInt   util.Resolvable[*context.FieldContext[T], uint]
-	DefaultMinuteInt util.Resolvable[*context.FieldContext[T], uint]
-	AllowInputBool   util.Resolvable[*context.FieldContext[T], bool]
-	MaxDateT         util.Resolvable[*context.FieldContext[T], *time.Time]
-	MinDateT         util.Resolvable[*context.FieldContext[T], *time.Time]
+	ModeConst          util.Resolvable[*context.FieldContext[T], config.FlatpickrMode]
+	CustomConfigMap    util.Resolvable[*context.FieldContext[T], map[string]any]
+	PrefixIconObj      util.Resolvable[*context.FieldContext[T], *icon.Icon]
+	PostfixIconObj     util.Resolvable[*context.FieldContext[T], *icon.Icon]
+	DisplayFormatStr   util.Resolvable[*context.FieldContext[T], string]
+	Time24HrBool       util.Resolvable[*context.FieldContext[T], bool]
+	HasSecondsBool     util.Resolvable[*context.FieldContext[T], bool]
+	WeekNumbersBool    util.Resolvable[*context.FieldContext[T], bool]
+	HasTimeBool        util.Resolvable[*context.FieldContext[T], bool]
+	DefaultHourInt     util.Resolvable[*context.FieldContext[T], uint]
+	DefaultMinuteInt   util.Resolvable[*context.FieldContext[T], uint]
+	AllowInputBool     util.Resolvable[*context.FieldContext[T], bool]
+	HideCalendarBool   util.Resolvable[*context.FieldContext[T], bool]
+	MaxDateT           util.Resolvable[*context.FieldContext[T], *time.Time]
+	MinDateT           util.Resolvable[*context.FieldContext[T], *time.Time]
+	DisableMobileBool  util.Resolvable[*context.FieldContext[T], bool]
+	HourIncrementInt   util.Resolvable[*context.FieldContext[T], uint]
+	MinuteIncrementInt util.Resolvable[*context.FieldContext[T], uint]
 }
 
 func NewDateTimeResolvable[T core.Model](name string) *DateTimeResolvable[T] {
@@ -97,6 +101,46 @@ func (i *DateTimeResolvable[T]) Time24Hr() *DateTimeResolvable[T] {
 
 func (i *DateTimeResolvable[T]) Time24HrFn(fn func(fieldContext *context.FieldContext[T]) bool) *DateTimeResolvable[T] {
 	util.SetFieldValue(&i.Time24HrBool, fn)
+	return i
+}
+
+func (i *DateTimeResolvable[T]) HideCalendar() *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.HideCalendarBool, true)
+	return i
+}
+
+func (i *DateTimeResolvable[T]) HideCalendarFn(fn func(fieldContext *context.FieldContext[T]) bool) *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.HideCalendarBool, fn)
+	return i
+}
+
+func (i *DateTimeResolvable[T]) DisableMobile() *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.DisableMobileBool, true)
+	return i
+}
+
+func (i *DateTimeResolvable[T]) DisableMobileFn(fn func(fieldContext *context.FieldContext[T]) bool) *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.DisableMobileBool, fn)
+	return i
+}
+
+func (i *DateTimeResolvable[T]) HourIncrement(increment uint) *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.HourIncrementInt, increment)
+	return i
+}
+
+func (i *DateTimeResolvable[T]) HourIncrementFn(fn func(fieldContext *context.FieldContext[T]) uint) *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.HourIncrementInt, fn)
+	return i
+}
+
+func (i *DateTimeResolvable[T]) MinuteIncrement(increment uint) *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.MinuteIncrementInt, increment)
+	return i
+}
+
+func (i *DateTimeResolvable[T]) MinuteIncrementFn(fn func(fieldContext *context.FieldContext[T]) uint) *DateTimeResolvable[T] {
+	util.SetFieldValue(&i.MinuteIncrementInt, fn)
 	return i
 }
 
@@ -224,6 +268,10 @@ func (i *DateTimeResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 		AllowInputBool:          i.AllowInputBool,
 		MaxDateT:                i.MaxDateT,
 		MinDateT:                i.MinDateT,
+		HourIncrementInt:        i.HourIncrementInt,
+		MinuteIncrementInt:      i.MinuteIncrementInt,
+		DisableMobileBool:       i.DisableMobileBool,
+		HideCalendarBool:        i.HideCalendarBool,
 	}
 }
 
