@@ -5,7 +5,7 @@ import (
 
 	"github.com/a-h/templ"
 	traits2 "github.com/iridiumgo/iridium/core/action/traits"
-	"github.com/iridiumgo/iridium/core/context/page"
+	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	"github.com/iridiumgo/iridium/core/files"
 
 	"github.com/iridiumgo/iridium/core"

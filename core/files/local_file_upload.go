@@ -10,7 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/page"
+	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	"github.com/iridiumgo/iridium/core/logger"
 )
 

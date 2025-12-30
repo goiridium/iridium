@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/page"
+	"github.com/iridiumgo/iridium/core/context/ctxPage"
 )
 
 // Alpha validates that each non-empty value consists only of A–Z or a–z letters.

@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/page"
+	"github.com/iridiumgo/iridium/core/context/ctxPage"
 )
 
 // Custom allows you to use your own validation function. The value and context are passed as arguments.

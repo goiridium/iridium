@@ -7,7 +7,7 @@ import (
 	"strconv"
 
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/page"
+	"github.com/iridiumgo/iridium/core/context/ctxPage"
 )
 
 // Numeric validates that each non-empty value contains only digits (0-9).

@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/page"
+	"github.com/iridiumgo/iridium/core/context/ctxPage"
 )
 
 // Accepted passes when every non-empty value represents an explicit user “yes/accept”.
