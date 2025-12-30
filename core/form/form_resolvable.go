@@ -10,7 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/page"
+	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/routes"
 	routes2 "github.com/iridiumgo/iridium/network/routes"

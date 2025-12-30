@@ -7,7 +7,7 @@ import (
 	"net/url"
 
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/page"
+	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/files"

@@ -10,7 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/core/blocks/field"
 	"github.com/iridiumgo/iridium/core/collections"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/context/page"
+	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	attributes2 "github.com/iridiumgo/iridium/core/field/attributes"
 	"github.com/iridiumgo/iridium/core/logger"
 )

@@ -2,7 +2,7 @@ package files
 
 import (
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/page"
+	"github.com/iridiumgo/iridium/core/context/ctxPage"
 )
 
 // FilePondDriver specifies the functions required to interface with filepond and allows users to customize

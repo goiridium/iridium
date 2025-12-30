@@ -1,7 +1,7 @@
 package rules
 
 import (
-	"github.com/iridiumgo/iridium/core/context/page"
+	"github.com/iridiumgo/iridium/core/context/ctxPage"
 )
 import "github.com/iridiumgo/iridium/core"
 

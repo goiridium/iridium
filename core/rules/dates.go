@@ -4,7 +4,7 @@ import (
 	"time"
 
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/page"
+	"github.com/iridiumgo/iridium/core/context/ctxPage"
 )
 
 // DateFormat validates that each non-empty value parses using the provided time layout.

@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/page"
+	"github.com/iridiumgo/iridium/core/context/ctxPage"
 )
 
 // ArrayBetween ensures the number of non-empty items in the []string is within [min, max].
