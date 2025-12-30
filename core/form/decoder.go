@@ -3,7 +3,6 @@ package form
 import (
 	"net/url"
 	"strings"
-	"time"
 
 	"github.com/go-playground/form"
 	"github.com/iridiumgo/iridium/core"
@@ -14,19 +13,20 @@ var decoder *form.Decoder
 
 func init() {
 	decoder = form.NewDecoder()
-	decoder.RegisterCustomTypeFunc(func(vals []string) (interface{}, error) {
-		if len(vals) == 0 {
-			return time.Time{}, nil
-		}
 
-		if vals[0] == "" {
-			return time.Time{}, nil
-		}
-		if strings.Contains(vals[0], ":") {
-			return time.Parse("2006-01-02 15:04:05", vals[0])
-		}
-		return time.Parse("2006-01-02", vals[0])
-	}, time.Time{})
+	//decoder.RegisterCustomTypeFunc(func(vals []string) (interface{}, error) {
+	//	if len(vals) == 0 {
+	//		return time.Time{}, nil
+	//	}
+	//
+	//	if vals[0] == "" {
+	//		return time.Time{}, nil
+	//	}
+	//	if strings.Contains(vals[0], ":") {
+	//		return time.Parse("2006-01-02 15:04:05", vals[0])
+	//	}
+	//	return time.Parse("2006-01-02", vals[0])
+	//}, time.Time{})
 
 	encoder = form.NewEncoder()
 }
