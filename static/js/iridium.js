@@ -7,6 +7,7 @@ import collapse from '@alpinejs/collapse'
 import focus from '@alpinejs/focus'
 import morph from '@alpinejs/morph'
 import persist from '@alpinejs/persist'
+import sort from '@alpinejs/sort'
 import "./components/utils"
 import "./components/file_upload"
 import "./components/security"
@@ -30,6 +31,7 @@ Alpine.plugin(collapse)
 Alpine.plugin(focus)
 Alpine.plugin(morph)
 Alpine.plugin(persist)
+Alpine.plugin(sort)
 
 RegisterHtmxAlpineMorph();
 

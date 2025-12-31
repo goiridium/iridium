@@ -1,7 +1,11 @@
 package layout
 
-import "github.com/iridiumgo/iridium/core/field/layout"
-import "github.com/iridiumgo/iridium/core/field/util"
+import (
+	"fmt"
+	"github.com/iridiumgo/iridium/core/field/util"
+	"github.com/iridiumgo/iridium/view/icon/icons"
+	"github.com/iridiumgo/iridium/core/field/layout"
+)
 
 type Repeater struct {
     *layout.RepeaterConcrete
@@ -14,17 +18,97 @@ func NewRepeater(u *layout.RepeaterConcrete) *Repeater {
 }
 
 templ (r *Repeater) Component() {
-    <div
-    	  data-grid
-          class={ util.BuildGridColsClass(g.GridColumnMap)}
-    	>
-    		for _, field := range g.GetSchema() {
-    			<div
-                  class={ util.BuildColumnSpanAttrs(field.GetColumnSpan()) }
-                  data-grid-item
-    			>
-    				@field.Component()
-    			</div>
-    		}
-    	</div>
+	<div
+		data-field-repeater
+		x-data={ fmt.Sprintf(`{
+			items: [ { id: Date.now(), collapsed: false } ],
+			addItem() { this.items.push({ id: Date.now(), collapsed: false }) },
+			removeItem(index) { this.items.splice(index, 1) },
+			duplicateItem(index) {
+				const clone = JSON.parse(JSON.stringify(this.items[index]));
+				clone.id = Date.now();
+				this.items.splice(index + 1, 0, clone);
+			}
+		}`) }
+		class="space-y-3"
+	>
+		if r.LabelStr != "" {
+			<label class="text-sm font-medium leading-none tracking-tight px-1">
+				{ r.LabelStr }
+			</label>
+		}
+
+		<div
+			class="repeater-container"
+			if r.ReorderableBool {
+				x-sort=" (from, to) => { items.splice(to, 0, items.splice(from, 1)[0]) } "
+			}
+		>
+			<template x-for="(item, index) in items" :key="item.id">
+				<div class="repeater-item" x-sort:item>
+					<div data-repeater-toolbar>
+						<div class="flex items-center gap-2">
+							if r.ReorderableBool {
+								<button type="button" x-sort:handle class="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground">
+									@icons.GripVertical.Copy().SetSize("sm").Component()
+								</button>
+							}
+							<span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70" x-text="index + 1"></span>
+						</div>
+
+						<div class="flex items-center gap-1">
+							if r.CollapsableBool {
+								<button type="button" @click="item.collapsed = !item.collapsed" class="p-1 hover:bg-muted rounded text-muted-foreground">
+									<template x-if="item.collapsed">
+										@icons.ChevronDown.Copy().SetSize("sm").Component()
+									</template>
+									<template x-if="!item.collapsed">
+										@icons.ChevronUp.Copy().SetSize("sm").Component()
+									</template>
+								</button>
+							}
+							if r.DuplicateableBool {
+								<button type="button" @click="duplicateItem(index)" title="Duplicate" class="p-1 hover:bg-muted rounded text-muted-foreground">
+									@icons.Copy.Copy().SetSize("sm").Component()
+								</button>
+							}
+							if r.DeleteableBool {
+								<button type="button" @click="removeItem(index)" title="Delete" class="p-1 hover:bg-muted rounded text-destructive hover:bg-destructive/10">
+									@icons.Trash2.Copy().SetSize("sm").Component()
+								</button>
+							}
+						</div>
+					</div>
+
+					<div
+						data-repeater-content
+						class={ util.BuildGridColsClass(r.GridColumnMap) }
+						x-show="!item.collapsed"
+						x-collapse
+					>
+						for _, field := range r.GetSchema() {
+							<div class={ util.BuildColumnSpanAttrs(field.GetColumnSpan()) }>
+								@field.Component()
+							</div>
+						}
+					</div>
+				</div>
+			</template>
+
+			<template x-if="items.length === 0">
+				<div class="text-center py-4 text-sm text-muted-foreground">
+					No items added yet.
+				</div>
+			</template>
+		</div>
+
+		<button
+			type="button"
+			@click="addItem()"
+			class="repeater-add-button"
+		>
+			@icons.Plus.Copy().SetSize("sm").Component()
+			<span>Add { r.LabelStr }</span>
+		</button>
+	</div>
 }
