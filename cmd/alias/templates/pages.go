@@ -15,19 +15,21 @@ var PageAliasTemplate = `
 
 func ListPage(t *table.TableDefinition[{{.QualifiedTypeName}}]) *panel.PanelTablePage[{{.QualifiedTypeName}}] {
 	return TablePage("view", "", t).
-		Title("{{.QualifiedTypeName}}").
+		Title("{{.TypeName}}").
+		Description("List of {{.TypeName}}s").
 		ContentSize(enum.PageSize6Xl)
 }
 
 func ViewPage(f *form.FormDefinition[{{.QualifiedTypeName}}]) *panel.PanelFormRecordPage[{{.QualifiedTypeName}}] {
 	return FormRecordPage("view", "/{id}/view", f.Disabled()).
-		Title("{{.QualifiedTypeName}}")
+		Title("{{.TypeName}}").
+		Description("View {{.TypeName}} details.")
 }
 
 func CreatePage(f *form.FormDefinition[{{.QualifiedTypeName}}]) *panel.PanelFormPage[{{.QualifiedTypeName}}] {
 	return FormPage("Create", "/create", f).
-		Title("Create {{.QualifiedTypeName}}").
-		Description("Define a new {{.QualifiedTypeName}} and commit it to storage.").
+		Title("Create {{.TypeName}}").
+		Description("Define a new {{.TypeName}}.").
 		ActionCallback(func(model *models.Job, ctx *ctxPage.FormSubmitContext[models.Job]) error {
 			_, err := ctx.Driver.Create(model)
 			return err
@@ -36,8 +38,8 @@ func CreatePage(f *form.FormDefinition[{{.QualifiedTypeName}}]) *panel.PanelForm
 
 func EditPage(f *form.FormDefinition[{{.QualifiedTypeName}}]) *panel.PanelFormRecordPage[{{.QualifiedTypeName}}] {
 	return FormRecordPage("Create", "/{id}/edit", f).
-		Title("Edit {{.QualifiedTypeName}}").
-		Description("Editing a {{.QualifiedTypeName}}.").
+		Title("Edit {{.TypeName}}").
+		Description("Editing a {{.TypeName}}.").
 		ActionCallback(func(model *models.Job, ctx *ctxPage.FormSubmitContext[models.Job]) error {
 			_, err := ctx.Driver.Update(model)
 			return err

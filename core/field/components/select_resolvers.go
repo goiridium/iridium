@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
@@ -54,9 +55,10 @@ func RegisterSelectResolvers[T core.Model]() {
 				},
 			}
 			// Generate the alpine keys and labels.
+			var liveAttrs templ.Attributes
 			sc.AlpineKeysArr, sc.AlpineLabelsArr = getAlpineOptions(sc.ValueArr, options, i, ctx)
 			if !sc.DisabledBool && !sc.ReadOnlyBool {
-				sc.AttributesMap, err = attributes2.GenerateLiveToggleFieldAttributes(sc.BaseFormFieldConcrete, ctx)
+				liveAttrs, err = attributes2.GenerateLiveToggleFieldAttributes(sc.BaseFormFieldConcrete, ctx)
 			}
 			if err != nil {
 				return nil, err
