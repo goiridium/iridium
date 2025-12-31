@@ -23,7 +23,7 @@ type CardConcrete struct {
 	HeaderPositionStr     string
 }
 
-func NewSectionConcrete(name string) *CardConcrete {
+func NewCardConcrete(name string) *CardConcrete {
 	return &CardConcrete{
 		BaseFormFieldLayoutConcrete: field.NewBaseFormFieldLayoutConcrete(name),
 		CollapseDurationMsInt:       500,

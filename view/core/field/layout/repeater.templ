@@ -1,0 +1,30 @@
+package layout
+
+import "github.com/iridiumgo/iridium/core/field/layout"
+import "github.com/iridiumgo/iridium/core/field/util"
+
+type Repeater struct {
+    *layout.RepeaterConcrete
+}
+
+func NewRepeater(u *layout.RepeaterConcrete) *Repeater {
+    return &Repeater{
+        RepeaterConcrete: u,
+    }
+}
+
+templ (r *Repeater) Component() {
+    <div
+    	  data-grid
+          class={ util.BuildGridColsClass(g.GridColumnMap)}
+    	>
+    		for _, field := range g.GetSchema() {
+    			<div
+                  class={ util.BuildColumnSpanAttrs(field.GetColumnSpan()) }
+                  data-grid-item
+    			>
+    				@field.Component()
+    			</div>
+    		}
+    	</div>
+}

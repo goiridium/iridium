@@ -44,6 +44,7 @@ const (
 	// Layout
 	GridResolver         = "layout::resolver:grid"
 	CardResolver         = "layout::resolver:card"
+	RepeaterResolver     = "layout::resolver:repeater"
 	TabContainerResolver = "layout::resolver:tab-container"
 	TabResolver          = "layout::resolver:tab"
 
