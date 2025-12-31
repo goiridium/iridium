@@ -26,7 +26,8 @@ type IFormFieldResolvable[T core.Model] interface {
 	GetActionable() *traits2.Actionable
 	Resolve(context *ctxPage.FieldContext[T]) IFormField
 	ISetFormRoute(fn func(r *http.Request) (string, error))
-	ISetPrefixKey(prefix string)
+	ISetNestedPrefixKey(prefix string)
+	ISetRelationshipPrefixKey(prefix string)
 	IDisable()
 	CanRunLiveCallback(context *ctxPage.FieldContext[T]) bool
 }

@@ -80,8 +80,12 @@ func (bf *BaseFieldResolvable[T]) Copy() *BaseFieldResolvable[T] {
 	}
 }
 
-func (r *BaseFieldResolvable[T]) ISetPrefixKey(prefix string) {
+func (r *BaseFieldResolvable[T]) ISetNestedPrefixKey(prefix string) {
 	r.FormPathNameStr = prefix + "+" + r.FormPathNameStr
+}
+
+func (r *BaseFieldResolvable[T]) ISetRelationshipPrefixKey(prefix string) {
+	r.FormPathNameStr = prefix + "." + r.FormPathNameStr
 }
 
 func (r *BaseFieldResolvable[T]) IDisable() {
