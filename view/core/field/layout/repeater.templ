@@ -22,35 +22,42 @@ templ (r *Repeater) Component() {
 		data-field-repeater
 		x-data={ fmt.Sprintf(`{
 			name: '%s',
-			items: (%s || []).map(v => ({
-				id: Math.random(),
-				collapsed: false,
-				data: v
-			})),
+			items: (%s || []).map(v => ({ id: Math.random(), collapsed: false, data: v })),
 			addItem() {
 				this.items.push({ id: Math.random(), collapsed: false, data: {} });
-				this.$nextTick(() => { window.dispatchEvent(new CustomEvent('iridium:init-plugins')); });
 			},
-			removeItem(index) { this.items.splice(index, 1) },
+			removeItem(index) {
+				this.items.splice(index, 1);
+				this.reindex();
+			},
 			duplicateItem(index) {
 				const clone = JSON.parse(JSON.stringify(this.items[index]));
 				clone.id = Math.random();
 				this.items.splice(index + 1, 0, clone);
-				this.$nextTick(() => { window.dispatchEvent(new CustomEvent('iridium:init-plugins')); });
+				this.reindex();
+			},
+			reindex() {
+				this.$nextTick(() => {
+					this.$el.querySelectorAll('.repeater-item').forEach((itemEl, idx) => {
+						itemEl.querySelectorAll('input[data-name], select[data-name], textarea[data-name]').forEach(el => {
+							const baseName = el.getAttribute('data-name');
+							const newName = this.name + '[' + idx + '].' + baseName;
+							el.setAttribute('name', newName);
+						});
+					});
+				});
 			}
 		}`, r.GetName(), r.ResolvedJson) }
 		class="space-y-3"
 	>
 		if r.LabelStr != "" {
-			<label class="text-sm font-medium leading-none tracking-tight px-1">
-				{ r.LabelStr }
-			</label>
+			<label class="text-sm font-medium leading-none tracking-tight px-1">{ r.LabelStr }</label>
 		}
 
 		<div
 			class="repeater-container"
 			if r.ReorderableBool {
-				x-sort=" (from, to) => { items.splice(to, 0, items.splice(from, 1)[0]) } "
+				x-sort="(from, to) => { items.splice(to, 0, items.splice(from, 1)[0]); reindex(); }"
 			}
 		>
 			<template x-for="(item, index) in items" :key="item.id">
@@ -69,68 +76,63 @@ templ (r *Repeater) Component() {
 						<div class="flex items-center gap-1">
 							if r.CollapsableBool {
 								<button type="button" @click="item.collapsed = !item.collapsed" class="p-1 hover:bg-muted rounded text-muted-foreground">
-									<template x-if="item.collapsed">
-										@icons.ChevronDown.Copy().SetSize("sm").Component()
-									</template>
-									<template x-if="!item.collapsed">
-										@icons.ChevronUp.Copy().SetSize("sm").Component()
-									</template>
+									<template x-if="item.collapsed">@icons.ChevronDown.Copy().SetSize("sm").Component()</template>
+									<template x-if="!item.collapsed">@icons.ChevronUp.Copy().SetSize("sm").Component()</template>
 								</button>
 							}
 							if r.DuplicateableBool {
-								<button type="button" @click="duplicateItem(index)" title="Duplicate" class="p-1 hover:bg-muted rounded text-muted-foreground">
+								<button type="button" @click="duplicateItem(index)" class="p-1 hover:bg-muted rounded text-muted-foreground">
 									@icons.Copy.Copy().SetSize("sm").Component()
 								</button>
 							}
 							if r.DeleteableBool {
-								<button type="button" @click="removeItem(index)" title="Delete" class="p-1 hover:bg-muted rounded text-destructive hover:bg-destructive/10">
+								<button type="button" @click="removeItem(index)" class="p-1 hover:bg-muted rounded text-destructive hover:bg-destructive/10">
 									@icons.Trash2.Copy().SetSize("sm").Component()
 								</button>
 							}
 						</div>
 					</div>
 
-					<div
-						data-repeater-content
-						class={ util.BuildGridColsClass(r.GridColumnMap) }
-						x-show="!item.collapsed"
-						x-collapse
-					>
-						for _, f := range r.GetSchema() {
-							<div class={ util.BuildColumnSpanAttrs(f.GetColumnSpan()) }>
-								<div
-									x-init={ fmt.Sprintf(`
-										$el.querySelectorAll('input, select, textarea').forEach(el => {
-											const fieldName = el.getAttribute('data-name') || '%s';
-											el.setAttribute(':name', name + '[' + index + '].' + fieldName);
+					<div data-repeater-content x-show="!item.collapsed" x-collapse>
+						<div class={ util.BuildGridColsClass(r.GridColumnMap) }>
+							for _, f := range r.GetSchema() {
+								<div class={ util.BuildColumnSpanAttrs(f.GetColumnSpan()) }>
+									<div
+										x-init={ fmt.Sprintf(`
+											$nextTick(() => {
+												$el.querySelectorAll('input, select, textarea').forEach(el => {
+													const baseName = el.getAttribute('data-name') || '%s';
+													const indexedName = name + '[' + index + '].' + baseName;
 
-											// Hydrate from data object if exists
-											if (item.data && item.data[fieldName] !== undefined) {
-												el.value = item.data[fieldName];
-											}
-										})`, f.GetName()) }
-								>
-									@f.Component()
+													el.setAttribute('name', indexedName);
+													el.dataset.name = baseName; // Store raw name for reindexing
+
+													if (item.data && item.data[baseName] !== undefined) {
+														el.value = item.data[baseName];
+														el.dispatchEvent(new Event('input', { bubbles: true }));
+														el.dispatchEvent(new Event('change', { bubbles: true }));
+													}
+												});
+											})`, f.GetName()) }
+									>
+										@f.Component()
+									</div>
 								</div>
-							</div>
-						}
+							}
+						</div>
 					</div>
 				</div>
 			</template>
 
 			<template x-if="items.length === 0">
-				<div class="text-center py-8 text-sm text-muted-foreground">
+				<div class="text-center py-8 border-2 border-dashed rounded-xl text-sm text-muted-foreground">
 					No items added yet.
 				</div>
 			</template>
 		</div>
 
 		<div class="flex justify-center mt-4">
-			<button
-				type="button"
-				@click="addItem()"
-				class="repeater-add-button-centered"
-			>
+			<button type="button" @click="addItem()" class="repeater-add-button-centered">
 				@icons.Plus.Copy().SetSize("sm").Component()
 				<span>Add { r.LabelStr }</span>
 			</button>

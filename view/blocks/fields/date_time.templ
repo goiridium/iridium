@@ -57,11 +57,7 @@ templ (dt *DateTime) Component() {
             defaultDateJSON = string(jsonBytes)
         }
 
-        dataCall := fmt.Sprintf(
-            "global_date_picker(%s, %s)",
-            configJSON,
-            defaultDateJSON,
-        )
+        dataCall := fmt.Sprintf("iridium_boot('global_date_picker', %s, %s)", configJSON, defaultDateJSON)
     }}
 
     @scriptHandle.Once() {
@@ -69,8 +65,6 @@ templ (dt *DateTime) Component() {
     }
 
     <div
-        x-ignore
-        data-form-date-picker-pending
         x-data={ dataCall }
         x-ref="container"
     >

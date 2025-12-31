@@ -4,37 +4,25 @@ export const date_picker = (config, defaultDate) => ({
 
     init() {
         this.setup();
-        window.addEventListener('iridium:init-plugins', () => {
-            if (!this.instance) this.setup();
-        });
     },
 
     setup() {
         this.isMultiple = config.mode === 'multiple' || config.mode === 'range';
 
-        // 1. Manually insert the hidden input immediately
-        // This ensures the form has data even if Flatpickr fails to init
         this.handleInitialValue(defaultDate);
 
-        // 2. Initialize Flatpickr on the next tick
-        window.Alpine.nextTick(() => {
-            const inputEl = this.$refs.input;
-            if (!inputEl) return;
+        const inputEl = this.$refs.input;
+        if (!inputEl) return;
 
-            // Transform defaultDate for Flatpickr
-            const flatpickrDefault = this.transformDefaultDate(defaultDate);
+        if (this.fp) this.fp.destroy();
 
-            this.fp = flatpickr(inputEl, {
-                ...config,
-                defaultDate: flatpickrDefault, // Use transformed date
-                // If the input is disabled, don't let the user open the picker,
-                // but the hidden input already exists from step 1.
-                clickOpens: !inputEl.disabled,
-                onChange: (selectedDates) => this.updateHiddenInputs(selectedDates),
-                onReady: (selectedDates) => this.updateHiddenInputs(selectedDates),
-            });
+        this.fp = window.flatpickr(inputEl, {
+            ...config,
+            defaultDate: this.transformDefaultDate(defaultDate),
+            clickOpens: !inputEl.disabled,
+            onChange: (selectedDates) => this.updateHiddenInputs(selectedDates),
+            onReady: (selectedDates) => this.updateHiddenInputs(selectedDates),
         });
-
     },
 
     transformDefaultDate(defaultDate) {
@@ -148,25 +136,6 @@ export const date_picker = (config, defaultDate) => ({
         if (this.fp) this.fp.destroy();
     }
 });
-window.Alpine.data('global_date_picker', date_picker);
 
-function initPendingDatePickers() {
-    document.querySelectorAll('[data-form-date-picker-pending]').forEach(wrapper => {
-        // Remove x-ignore attribute
-        wrapper.removeAttribute('x-ignore');
-        wrapper.removeAttribute('data-form-date-picker-pending');
-
-        // Initialize Alpine on this element
-        queueMicrotask(() => window.Alpine.initTree(wrapper));
-    });
-}
-initPendingDatePickers();
-// Fires after new content is swapped in
-document.body.addEventListener('htmx:afterSwap', (e) => {
-    initPendingDatePickers();
-});
-
-// Fires when navigating back/forward
-document.body.addEventListener('htmx:historyRestore', (e) => {
-    initPendingDatePickers();
-});
+console.log("YO")
+window.Alpine.data("global_date_picker", date_picker);

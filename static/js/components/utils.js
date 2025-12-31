@@ -115,3 +115,46 @@ Alpine.directive('shortcut', (el, { expression }, { evaluateLater, cleanup }) =>
     window.addEventListener('keydown', handler);
     cleanup(() => window.removeEventListener('keydown', handler));
 });
+
+/**
+ * Generic Alpine Bootloader
+ * @param {string} componentName - The name the component was registered with via Alpine.data().
+ * @param {...any} args - Arguments to pass to the component factory.
+ */
+window.iridium_boot = (componentName, ...args) => ({
+    init() {
+        let attempts = 0;
+        const maxAttempts = 100;
+
+        const check = () => {
+            // 1. Try to get it from Alpine's internal data registry
+            let component = window.Alpine?.data ? window.Alpine.data(componentName) : null;
+
+            // 2. Fallback: If not in registry, check if it's exported globally
+            // (Handy if registration is slightly delayed)
+            if (!component && window[componentName]) {
+                component = window[componentName];
+            }
+
+            if (typeof component === 'function') {
+                const instance = component(...args);
+                Object.assign(this, instance);
+
+                // Call the component's init, but guard against recursing on this iridium_boot init
+                if (typeof this.init === 'function' && this.init !== window.iridium_boot().init) {
+                    this.init();
+                }
+                return;
+            }
+
+            attempts++;
+            if (attempts < maxAttempts) {
+                setTimeout(check, 10);
+            } else {
+                console.error(`Iridium: Timeout - Component [${componentName}] not found.`);
+            }
+        };
+
+        check();
+    }
+});
