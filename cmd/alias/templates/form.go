@@ -66,6 +66,10 @@ func FormCard(name string) *layout.CardResolvable[{{.QualifiedTypeName}}] {
 	return layout.NewCardResolvable[{{.QualifiedTypeName}}](name)
 }
 
+func FormRepeater(name string) *layout.RepeaterResolvable[{{.QualifiedTypeName}}] {
+	return layout.NewRepeaterResolvable[{{.QualifiedTypeName}}](name)
+}
+
 func FormTabs(name string) *tabs.TabContainerResolvable[{{.QualifiedTypeName}}] {
 	return tabs.NewTabContainerResolvable[{{.QualifiedTypeName}}](name)
 }

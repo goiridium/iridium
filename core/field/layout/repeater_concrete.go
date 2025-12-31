@@ -21,6 +21,14 @@ func NewRepeaterConcrete(name string) *RepeaterConcrete {
 	}
 }
 
+func (g *RepeaterConcrete) GetFields() []field.IFormField {
+	return g.Fields
+}
+
+func (g *RepeaterConcrete) GetSchema() []field.IFormField {
+	return g.Fields
+}
+
 func (r *RepeaterConcrete) Component() templ.Component {
 	return bootstrap.MustResolveViewFromConcrete(views.Repeater, r)
 }

@@ -7,7 +7,7 @@ var ResolvableTableColumnsTemplate = `
 
 // State will apply the following string value to all cells in this column. For dynamic values, use StateFn.
 func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) State(value string) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
-	tcr.StateCallbackFn = func(val string, ctx *context.TableCellContext[T]) string {
+	tcr.StateCallbackFn = func(val string, ctx *ctxDriver.TableCellContext[T]) string {
 		return value
 	}
 	return tcr
@@ -15,7 +15,7 @@ func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) State(value string) *
 
 // StateFn allows you to modify the original state of this column's cell's value. 
 // For example, you can use this to apply a dynamic value based on the current request, or the current model instance for this row.
-func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) StateFn(fn func(value string, ctx *context.TableCellContext[T]) string) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
+func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) StateFn(fn func(value string, ctx *ctxDriver.TableCellContext[T]) string) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
 	tcr.StateCallbackFn = fn
 	return tcr
 }
@@ -28,7 +28,7 @@ func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) CellAttributes(attrs 
 
 // CellAttributesFn allows you to modify the original attributes of this column's cell. This can be done on a cell-by-cell basis for this column.
 // For example, you can use this to apply a dynamic class based on the current request, or the current model instance for this row.
-func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) CellAttributesFn(fn func(ctx *context.TableCellContext[T]) templ.Attributes) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
+func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) CellAttributesFn(fn func(ctx *ctxDriver.TableCellContext[T]) templ.Attributes) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.CellAttributesMap, fn)
 	return tcr
 }
@@ -40,7 +40,7 @@ func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) Label(label string) *
 }
 
 // LabelFn is a callback wrapper for Label
-func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) LabelFn(fn func(ctx *driver.ColumnContext) string) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
+func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) LabelFn(fn func(ctx *ctxDriver.ColumnContext) string) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.LabelStr, fn)
 	return tcr
 }
@@ -53,7 +53,7 @@ func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) Sortable() *{{.Name}}
 }
 
 // SortableFn is a callback wrapper for Sortable. You can dynamically make this column sortable based on the current request, or the current model instance for this row for example.
-func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) SortableFn(fn func(ctx *driver.ColumnContext) bool) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
+func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) SortableFn(fn func(ctx *ctxDriver.ColumnContext) bool) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.SortableBool, fn)
 	return tcr
 }
@@ -66,7 +66,7 @@ func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) Searchable() *{{.Name
 }
 
 // SearchableFn is a callback wrapper for Searchable. You can dynamically make this column searchable based on the current request, or the current model instance for this row for example.
-func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) SearchableFn(fn func(ctx *driver.ColumnContext) bool) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
+func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) SearchableFn(fn func(ctx *ctxDriver.ColumnContext) bool) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.SearchableBool, fn)
 	return tcr
 }
