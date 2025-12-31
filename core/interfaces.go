@@ -142,6 +142,7 @@ func analyzeModel(t reflect.Type) *modelInfo {
 		info.idFieldIndex = field.Index
 		info.idKind = field.Type.Kind()
 		info.valid = true
+		info.fieldName = field.Name
 		return info
 	}
 
@@ -149,6 +150,7 @@ func analyzeModel(t reflect.Type) *modelInfo {
 		info.idFieldIndex = field.Index
 		info.idKind = field.Type.Kind()
 		info.valid = true
+		info.fieldName = field.Name
 		return info
 	}
 
