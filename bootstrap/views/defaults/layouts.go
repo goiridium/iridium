@@ -21,6 +21,11 @@ func layoutViews() {
 			return viewLayout.NewCard(u).Component(), nil
 		},
 	)
+	bootstrap.RegisterNamedView[*layout2.RepeaterConcrete](
+		views.Repeater, func(u *layout2.RepeaterConcrete) (templ.Component, error) {
+			return viewLayout.NewRepeater(u).Component(), nil
+		},
+	)
 	bootstrap.RegisterNamedView[*tabs.TabContainerConcrete](
 		views.TabContainer, func(u *tabs.TabContainerConcrete) (templ.Component, error) {
 			return viewLayout.NewTabContainer(u).Component(), nil

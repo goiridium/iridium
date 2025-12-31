@@ -85,6 +85,7 @@ func RegisterUserType[T core.Model]() {
 			// Layouts
 			layout.RegisterCardResolvers[T]()
 			layout.RegisterGridResolvers[T]()
+			layout.RegisterRepeaterResolvers[T]()
 
 			// Forms
 			panel.RegisterPageResolvers[T]()

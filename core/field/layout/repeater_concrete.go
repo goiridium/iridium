@@ -1,0 +1,26 @@
+package layout
+
+import (
+	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core/field"
+)
+
+type RepeaterConcrete struct {
+	*field.BaseFormFieldLayoutConcrete
+	ReorderableBool   bool
+	DeleteableBool    bool
+	DuplicateableBool bool
+	CollapsableBool   bool
+}
+
+func NewRepeaterConcrete(name string) *RepeaterConcrete {
+	return &RepeaterConcrete{
+		BaseFormFieldLayoutConcrete: field.NewBaseFormFieldLayoutConcrete(name),
+	}
+}
+
+func (r *RepeaterConcrete) Component() templ.Component {
+	return bootstrap.MustResolveViewFromConcrete(views.Repeater, r)
+}
