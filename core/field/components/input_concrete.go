@@ -28,6 +28,10 @@ func NewInputConcrete(name string) *InputConcrete {
 //	return i
 //}
 
+func (i *InputConcrete) GetName() string {
+	return i.FormPathNameStr
+}
+
 func (i *InputConcrete) Description(description string) *InputConcrete {
 	i.DescriptionStr = description
 	return i

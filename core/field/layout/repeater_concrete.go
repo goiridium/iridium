@@ -13,6 +13,7 @@ type RepeaterConcrete struct {
 	DeleteableBool    bool
 	DuplicateableBool bool
 	CollapsableBool   bool
+	ResolvedJson      string
 }
 
 func NewRepeaterConcrete(name string) *RepeaterConcrete {
