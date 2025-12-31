@@ -3,6 +3,13 @@ export const date_picker = (config, defaultDate) => ({
     isMultiple: false,
 
     init() {
+        this.setup();
+        window.addEventListener('iridium:init-plugins', () => {
+            if (!this.instance) this.setup();
+        });
+    },
+
+    setup() {
         this.isMultiple = config.mode === 'multiple' || config.mode === 'range';
 
         // 1. Manually insert the hidden input immediately
@@ -27,6 +34,7 @@ export const date_picker = (config, defaultDate) => ({
                 onReady: (selectedDates) => this.updateHiddenInputs(selectedDates),
             });
         });
+
     },
 
     transformDefaultDate(defaultDate) {
