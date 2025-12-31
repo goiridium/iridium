@@ -9,7 +9,7 @@ var ResolvableFormLayoutsTemplate = `
 func (rg *{{.Name}}Resolvable[T]) Schema(fields ...field.IFormFieldResolvable[T]) *{{.Name}}Resolvable[T] {
 	rg.SchemaArr = fields
 	for _, f := range fields {
-		f.ISetPrefixKey(rg.FormPathNameStr)
+		f.ISetNestedPrefixKey(rg.FormPathNameStr)
 		rg.SchemaMap[f.GetName()] = f // TODO- name here is fine so long as all field names are unique
 		if layout, ok := f.(field.IFormFieldLayoutResolvable[T]); ok {
 			rg.SchemaMap = util.MergeMaps(rg.SchemaMap, layout.GetFieldMap())

@@ -33,10 +33,17 @@ func (brfl *BaseFormFieldLayoutResolvable[T]) GetFieldMap() map[string]IFormFiel
 	return brfl.SchemaMap
 }
 
-func (brfl *BaseFormFieldLayoutResolvable[T]) ISetPrefixKey(prefix string) {
-	brfl.BaseFormFieldResolvable.ISetPrefixKey(prefix)
+func (brfl *BaseFormFieldLayoutResolvable[T]) ISetNestedPrefixKey(prefix string) {
+	brfl.BaseFormFieldResolvable.ISetNestedPrefixKey(prefix)
 	for _, field := range brfl.SchemaArr {
-		field.ISetPrefixKey(prefix)
+		field.ISetNestedPrefixKey(prefix)
+	}
+}
+
+func (brfl *BaseFormFieldLayoutResolvable[T]) ISetRelationshipPrefixKey(prefix string) {
+	brfl.BaseFormFieldResolvable.ISetRelationshipPrefixKey(prefix)
+	for _, field := range brfl.SchemaArr {
+		field.ISetRelationshipPrefixKey(prefix)
 	}
 }
 

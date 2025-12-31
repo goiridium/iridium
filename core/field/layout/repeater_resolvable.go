@@ -88,7 +88,7 @@ func (rg *RepeaterResolvable[T]) Resolve(ctx *ctxPage.FieldContext[T]) field.IFo
 func (rg *RepeaterResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T]) *RepeaterResolvable[T] {
 	rg.SchemaArr = fields
 	for _, f := range fields {
-		f.ISetPrefixKey(rg.FormPathNameStr)
+		f.ISetRelationshipPrefixKey(rg.FormPathNameStr + "[]")
 		rg.SchemaMap[f.GetName()] = f // TODO- name here is fine so long as all field names are unique
 		if layout, ok := f.(field.IFormFieldLayoutResolvable[T]); ok {
 			rg.SchemaMap = util.MergeMaps(rg.SchemaMap, layout.GetFieldMap())
