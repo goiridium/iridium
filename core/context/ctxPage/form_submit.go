@@ -2,6 +2,7 @@ package ctxPage
 
 import (
 	"net/http"
+	"net/url"
 
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
@@ -18,6 +19,7 @@ type FormSubmitContext[M core.Model] struct {
 	Operation enum.FormOperation
 	TargetId  string
 	Driver    driver.IDriver[M]
+	Data      url.Values
 }
 
 func NewFormSubmitContext[M core.Model](request *http.Request, writer http.ResponseWriter, model *M, operation enum.FormOperation, dr driver.IDriver[M]) *FormSubmitContext[M] {

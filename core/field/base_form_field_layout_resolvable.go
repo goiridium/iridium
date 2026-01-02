@@ -12,39 +12,73 @@ import (
 
 type BaseFormFieldLayoutResolvable[T core.Model] struct {
 	*BaseFormFieldResolvable[T]
-	SchemaArr        []IFormFieldResolvable[T]
-	SchemaMap        map[string]IFormFieldResolvable[T]
-	SchemaColumnsArr util.Resolvable[*ctxPage.FieldContext[T], map[string]int]
+	SchemaArr                    util.Resolvable[*ctxPage.FormSubmitContext[T], []IFormFieldResolvable[T]]
+	SchemaMap                    util.Resolvable[*ctxPage.FormSubmitContext[T], map[string]IFormFieldResolvable[T]]
+	SchemaArrResolutionMutations []func(resolvable IFormFieldResolvable[T]) IFormFieldResolvable[T]
+	SchemaColumnsArr             util.Resolvable[*ctxPage.FieldContext[T], map[string]int]
 }
 
 func NewBaseFormFieldLayoutResolvable[T core.Model](name string) *BaseFormFieldLayoutResolvable[T] {
-	return &BaseFormFieldLayoutResolvable[T]{
-		BaseFormFieldResolvable: NewBaseFormFieldResolvable[T](name),
-		SchemaArr:               make([]IFormFieldResolvable[T], 0),
-		SchemaMap:               make(map[string]IFormFieldResolvable[T]),
-		SchemaColumnsArr:        util.Resolvable[*ctxPage.FieldContext[T], map[string]int]{StaticValue: map[string]int{}, IsStatic: true},
+	bffr := &BaseFormFieldLayoutResolvable[T]{
+		BaseFormFieldResolvable:      NewBaseFormFieldResolvable[T](name),
+		SchemaArr:                    util.Resolvable[*ctxPage.FormSubmitContext[T], []IFormFieldResolvable[T]]{StaticValue: []IFormFieldResolvable[T]{}},
+		SchemaMap:                    util.Resolvable[*ctxPage.FormSubmitContext[T], map[string]IFormFieldResolvable[T]]{StaticValue: map[string]IFormFieldResolvable[T]{}},
+		SchemaArrResolutionMutations: make([]func(resolvable IFormFieldResolvable[T]) IFormFieldResolvable[T], 0),
+		SchemaColumnsArr:             util.Resolvable[*ctxPage.FieldContext[T], map[string]int]{StaticValue: map[string]int{}, IsStatic: true},
 	}
+	return bffr
 }
 
-func (brfl *BaseFormFieldLayoutResolvable[T]) GetFields() []IFormFieldResolvable[T] {
-	return brfl.SchemaArr
+// SetSchemaArr will wrap the chosen schema for a form field layout inside a resolvable
+// Most layouts don't need to resolve their fields at runtime, like a grid, since what you see is what you get
+// However, for a component like a repeater, we do have to resolve the fields at runtime based on the current count
+// of repeater elements.
+func (brfl *BaseFormFieldLayoutResolvable[T]) SetSchemaArr(arr []IFormFieldResolvable[T]) {
+	util.SetFieldValue(&brfl.SchemaArr, func(ctx *ctxPage.FormSubmitContext[T]) []IFormFieldResolvable[T] {
+		for _, f := range arr {
+			for _, x := range brfl.SchemaArrResolutionMutations {
+				f = x(f)
+			}
+		}
+		return arr
+	})
 }
-func (brfl *BaseFormFieldLayoutResolvable[T]) GetFieldMap() map[string]IFormFieldResolvable[T] {
-	return brfl.SchemaMap
+func (brfl *BaseFormFieldLayoutResolvable[T]) SetSchemaMap() {
+	util.SetFieldValue(&brfl.SchemaMap, func(ctx *ctxPage.FormSubmitContext[T]) map[string]IFormFieldResolvable[T] {
+		var schemaMap = make(map[string]IFormFieldResolvable[T], 0)
+		for _, f := range brfl.SchemaMap.Get(ctx) {
+			f.ISetRelationshipPrefixKey(brfl.FormPathNameStr)
+			schemaMap[f.GetName()] = f // TODO- name here is fine so long as all field names are unique
+			if layout, ok := f.(IFormFieldLayoutResolvable[T]); ok {
+				schemaMap = util.MergeMaps(schemaMap, layout.GetFieldMap(ctx))
+			}
+		}
+		return schemaMap
+	})
+}
+
+func (brfl *BaseFormFieldLayoutResolvable[T]) GetFields(ctx *ctxPage.FormSubmitContext[T]) []IFormFieldResolvable[T] {
+	return brfl.SchemaArr.Get(ctx)
+}
+func (brfl *BaseFormFieldLayoutResolvable[T]) GetFieldMap(ctx *ctxPage.FormSubmitContext[T]) map[string]IFormFieldResolvable[T] {
+	return brfl.SchemaMap.Get(ctx)
+
 }
 
 func (brfl *BaseFormFieldLayoutResolvable[T]) ISetNestedPrefixKey(prefix string) {
 	brfl.BaseFormFieldResolvable.ISetNestedPrefixKey(prefix)
-	for _, field := range brfl.SchemaArr {
-		field.ISetNestedPrefixKey(prefix)
-	}
+	brfl.SchemaArrResolutionMutations = append(brfl.SchemaArrResolutionMutations, func(resolvable IFormFieldResolvable[T]) IFormFieldResolvable[T] {
+		resolvable.ISetNestedPrefixKey(prefix)
+		return resolvable
+	})
 }
 
 func (brfl *BaseFormFieldLayoutResolvable[T]) ISetRelationshipPrefixKey(prefix string) {
 	brfl.BaseFormFieldResolvable.ISetRelationshipPrefixKey(prefix)
-	for _, field := range brfl.SchemaArr {
-		field.ISetRelationshipPrefixKey(prefix)
-	}
+	brfl.SchemaArrResolutionMutations = append(brfl.SchemaArrResolutionMutations, func(resolvable IFormFieldResolvable[T]) IFormFieldResolvable[T] {
+		resolvable.ISetRelationshipPrefixKey(prefix)
+		return resolvable
+	})
 }
 
 func (brfl *BaseFormFieldLayoutResolvable[T]) Resolve(ctx *ctxPage.FieldContext[T]) *BaseFormFieldLayoutConcrete {
@@ -54,45 +88,19 @@ func (brfl *BaseFormFieldLayoutResolvable[T]) Resolve(ctx *ctxPage.FieldContext[
 }
 
 func (bf *BaseFormFieldLayoutResolvable[T]) ISetFormRoute(fn func(r *http.Request) (string, error)) {
-	for _, field := range bf.SchemaArr {
-		field.ISetFormRoute(fn)
-	}
+	bf.SchemaArrResolutionMutations = append(bf.SchemaArrResolutionMutations, func(resolvable IFormFieldResolvable[T]) IFormFieldResolvable[T] {
+		resolvable.ISetFormRoute(fn)
+		return resolvable
+	})
 }
 
 func (brfl *BaseFormFieldLayoutResolvable[T]) Copy() *BaseFormFieldLayoutResolvable[T] {
-	var fields = make([]IFormFieldResolvable[T], 0)
-
-	for _, field := range brfl.SchemaArr {
-		fields = append(fields, field.Copy())
-	}
-
-	var newColumns util.Resolvable[*ctxPage.FieldContext[T], map[string]int]
-	if brfl.SchemaColumnsArr.IsStatic {
-		// Deep copy the map if it exists
-		if brfl.SchemaColumnsArr.StaticValue != nil {
-			newMap := make(map[string]int, len(brfl.SchemaColumnsArr.StaticValue))
-			for k, v := range brfl.SchemaColumnsArr.StaticValue {
-				newMap[k] = v
-			}
-			newColumns = util.Resolvable[*ctxPage.FieldContext[T], map[string]int]{
-				StaticValue: newMap,
-				IsStatic:    true,
-			}
-		} else {
-			newColumns = util.Resolvable[*ctxPage.FieldContext[T], map[string]int]{IsStatic: true}
-		}
-	} else {
-		// Reuse resolver function
-		newColumns = util.Resolvable[*ctxPage.FieldContext[T], map[string]int]{
-			Resolver: brfl.SchemaColumnsArr.Resolver,
-			IsStatic: false,
-		}
-	}
 
 	return &BaseFormFieldLayoutResolvable[T]{
-		BaseFormFieldResolvable: brfl.BaseFormFieldResolvable.Copy(),
-		SchemaArr:               fields,
-		SchemaColumnsArr:        newColumns,
-		SchemaMap:               brfl.SchemaMap,
+		BaseFormFieldResolvable:      brfl.BaseFormFieldResolvable.Copy(),
+		SchemaArr:                    brfl.SchemaArr,
+		SchemaColumnsArr:             brfl.SchemaColumnsArr,
+		SchemaArrResolutionMutations: brfl.SchemaArrResolutionMutations,
+		SchemaMap:                    brfl.SchemaMap,
 	}
 }

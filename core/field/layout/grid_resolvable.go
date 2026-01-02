@@ -38,14 +38,7 @@ func (rg *GridResolvable[T]) Resolve(ctx *ctxPage.FieldContext[T]) field.IFormFi
 
 // Schema defines the fields that will be rendered in this layout.
 func (rg *GridResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T]) *GridResolvable[T] {
-	rg.SchemaArr = fields
-	for _, f := range fields {
-		f.ISetNestedPrefixKey(rg.FormPathNameStr)
-		rg.SchemaMap[f.GetName()] = f // TODO- name here is fine so long as all field names are unique
-		if layout, ok := f.(field.IFormFieldLayoutResolvable[T]); ok {
-			rg.SchemaMap = util.MergeMaps(rg.SchemaMap, layout.GetFieldMap())
-		}
-	}
+	rg.SetSchemaArr(fields)
 	return rg
 }
 

@@ -15,8 +15,8 @@ import (
 
 type FormDefinition[T core.Model] struct {
 	*traits2.Actionable
-	FieldsArr      []field.IFormFieldResolvable[T]
-	FieldsMap      map[string]field.IFormFieldResolvable[T]
+	FieldsArr      util2.Resolvable[*ctxPage.FormSubmitContext[T], []field.IFormFieldResolvable[T]]
+	FieldsMap      util2.Resolvable[*ctxPage.FormSubmitContext[T], map[string]field.IFormFieldResolvable[T]]
 	GridColumnsMap map[string]int
 	FormHooksArr   FormLifecycleHooks[T]
 	ModelDriver    driver.IDriver[T]
@@ -25,8 +25,8 @@ type FormDefinition[T core.Model] struct {
 
 func NewForm[T core.Model](driver driver.IDriver[T]) *FormDefinition[T] {
 	return &FormDefinition[T]{
-		FieldsArr:    make([]field.IFormFieldResolvable[T], 0),
-		FieldsMap:    make(map[string]field.IFormFieldResolvable[T]),
+		FieldsArr:    util2.Resolvable[*ctxPage.FormSubmitContext[T], []field.IFormFieldResolvable[T]]{IsStatic: true, StaticValue: []field.IFormFieldResolvable[T]{}},
+		FieldsMap:    util2.Resolvable[*ctxPage.FormSubmitContext[T], map[string]field.IFormFieldResolvable[T]]{IsStatic: true, StaticValue: map[string]field.IFormFieldResolvable[T]{}},
 		Actionable:   traits2.NewActionable(),
 		FormHooksArr: NewFormLifecycleHooks[T](driver),
 		ModelDriver:  driver,
@@ -38,14 +38,21 @@ func (fd *FormDefinition[T]) GetFields() []field.IFormFieldResolvable[T] {
 }
 
 func (fd *FormDefinition[T]) Schema(fields ...field.IFormFieldResolvable[T]) *FormDefinition[T] {
-	fd.FieldsArr = fields
-	for _, f := range fields {
-		fd.FieldsMap[f.GetFormPathNameStr()] = f
-		if layout, ok := f.(field.IFormFieldLayoutResolvable[T]); ok {
-			fd.FieldsMap = util2.MergeMaps(fd.FieldsMap, layout.GetFieldMap())
+	util2.SetFieldValue(&fd.FieldsArr, func(ctx *ctxPage.FormSubmitContext[T]) []field.IFormFieldResolvable[T] {
+		return fields
+
+	})
+	util2.SetFieldValue(&fd.FieldsMap, func(ctx *ctxPage.FormSubmitContext[T]) map[string]field.IFormFieldResolvable[T] {
+		var fieldMap = make(map[string]field.IFormFieldResolvable[T], 0)
+		for _, f := range fields {
+			fieldMap[f.GetFormPathNameStr()] = f
+			if layout, ok := f.(field.IFormFieldLayoutResolvable[T]); ok {
+				fieldMap = util2.MergeMaps(fieldMap, layout.GetFieldMap(ctx))
+			}
+			fd.Actionable.PrefixedSubActionable(routes2.FormActions, f.GetActionable())
 		}
-		fd.Actionable.PrefixedSubActionable(routes2.FormActions, f.GetActionable())
-	}
+		return fieldMap
+	})
 	return fd
 }
 

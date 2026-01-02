@@ -40,8 +40,13 @@ type IFormFieldHooksResolvable[T core.Model] interface {
 
 type IFormFieldLayoutResolvable[T core.Model] interface {
 	IFormFieldResolvable[T]
-	GetFields() []IFormFieldResolvable[T]
-	GetFieldMap() map[string]IFormFieldResolvable[T]
+	GetFields(ctx *ctxPage.FormSubmitContext[T]) []IFormFieldResolvable[T]
+	GetFieldMap(ctx *ctxPage.FormSubmitContext[T]) map[string]IFormFieldResolvable[T]
+}
+
+type IFormFieldRepeaterResolvable[T core.Model] interface {
+	IFormFieldResolvable[T]
+	GetCount() int
 }
 
 // Concrete
