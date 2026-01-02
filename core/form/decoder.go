@@ -123,7 +123,11 @@ func ParseFormToGorilla(values url.Values) url.Values {
 		}
 		parts := strings.Split(k, "+")
 		last := parts[len(parts)-1]
-		parsed[last] = v
+		if existing, ok := parsed[last]; ok {
+			parsed[last] = append(existing, v...)
+		} else {
+			parsed[last] = v
+		}
 	}
 	return parsed
 }
