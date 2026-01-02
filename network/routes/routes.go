@@ -15,6 +15,8 @@ const (
 	FormRoute           string = "/form"
 	FormActions         string = "/actions/"
 
+	RepeaterAdd string = "/add"
+
 	DefaultIDRouteParam string = "{id}"
 
 	SSERoute string = "/ir/sse"
