@@ -35,7 +35,7 @@ func NewRepeaterResolvable[T core.Model](name string) *RepeaterResolvable[T] {
 	}
 	util.SetFieldValue(&rr.gridCount, func(ctx *ctxPage.FormSubmitContext[T]) int {
 		// Find the count of the data from the values
-		maxCount := 1
+		maxCount := 0
 		for key, _ := range ctx.Data {
 			// This is a bit kludgey admittedly. Perhaps the decoder can include some sizing information.. Don't know how easy that is however.
 			if strings.Contains(key, name) && key != name {
