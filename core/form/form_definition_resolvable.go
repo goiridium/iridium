@@ -146,13 +146,14 @@ func (fd *FormDefinitionResolvable[T]) Copy() *FormDefinitionResolvable[T] {
 	//}
 
 	return &FormDefinitionResolvable[T]{
-		Actionable:     fd.Actionable,
-		DisabledBool:   fd.DisabledBool,
-		FieldsArr:      fd.FieldsArr,
-		FieldsMap:      fd.FieldsMap,
-		FormHooksArr:   fd.FormHooksArr,
-		GridColumnsMap: fd.GridColumnsMap,
-		ModelDriver:    fd.ModelDriver,
+		Actionable:                  fd.Actionable,
+		DisabledBool:                fd.DisabledBool,
+		FieldsArr:                   fd.FieldsArr,
+		FieldsMap:                   fd.FieldsMap,
+		FieldArrResolutionMutations: fd.FieldArrResolutionMutations,
+		FormHooksArr:                fd.FormHooksArr,
+		GridColumnsMap:              fd.GridColumnsMap,
+		ModelDriver:                 fd.ModelDriver,
 	}
 }
 

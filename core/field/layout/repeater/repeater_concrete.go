@@ -14,6 +14,7 @@ type RepeaterConcrete struct {
 	DuplicateableBool bool
 	CollapsableBool   bool
 	ResolvedJson      string
+	AddRequestRoute   string
 }
 
 func NewRepeaterConcrete(name string) *RepeaterConcrete {

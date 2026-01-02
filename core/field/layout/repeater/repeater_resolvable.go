@@ -2,6 +2,7 @@ package repeater
 
 import (
 	"fmt"
+	"net/http"
 	"strconv"
 	"strings"
 
@@ -12,6 +13,7 @@ import (
 	"github.com/iridiumgo/iridium/core/field"
 	util2 "github.com/iridiumgo/iridium/core/field/util"
 	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 /*
@@ -48,6 +50,19 @@ func NewRepeaterResolvable[T core.Model](name string) *RepeaterResolvable[T] {
 			}
 		}
 		return maxCount + 1
+	})
+
+	// Setup add method
+	rr.Actionable.Register(name+"/add", func(route string, mux wrapper.IMux) {
+		mux.HandleFunc(route, func(w http.ResponseWriter, r *http.Request) {
+			comp := NewRepeaterCardConcrete("Hello").Component()
+			w.Header().Set("Content-Type", "text/html")
+			err := comp.Render(r.Context(), w)
+			if err != nil {
+				http.Error(w, "Could not render component", http.StatusInternalServerError)
+				return
+			}
+		})
 	})
 	return rr
 }
@@ -138,6 +153,7 @@ func (rg *RepeaterResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T])
 		}
 		return finalFields
 	})
+	rg.SetSchemaMap()
 	return rg
 }
 

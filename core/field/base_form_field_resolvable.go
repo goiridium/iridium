@@ -1,7 +1,6 @@
 package field
 
 import (
-	"errors"
 	"net/http"
 
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -26,12 +25,10 @@ type BaseFormFieldResolvable[T core.Model] struct {
 func NewBaseFormFieldResolvable[T core.Model](name string) *BaseFormFieldResolvable[T] {
 	return &BaseFormFieldResolvable[T]{
 		BaseFieldResolvable: NewBaseFieldResolvable[T](name),
-		SlugResolver: func(r *http.Request) (string, error) {
-			return "", errors.New("form route callback not implemented")
-		},
-		Actionable:    traits.NewActionable(),
-		ActionRouting: *actions.NewActionRouting[*ctxPage.FieldContext[T]](name),
-		DebounceMsInt: util.Resolvable[*ctxPage.FieldContext[T], uint]{IsStatic: true, StaticValue: 500},
+		SlugResolver:        routes.DefaultSlugResolver(name),
+		Actionable:          traits.NewActionable(),
+		ActionRouting:       *actions.NewActionRouting[*ctxPage.FieldContext[T]](name),
+		DebounceMsInt:       util.Resolvable[*ctxPage.FieldContext[T], uint]{IsStatic: true, StaticValue: 500},
 	}
 }
 
