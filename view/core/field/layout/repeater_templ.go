@@ -52,35 +52,34 @@ func (r *Repeater) Component() templ.Component {
 		}
 		var templ_7745c5c3_Var2 string
 		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(fmt.Sprintf(`{
-			name: '%s',
-			items: (%s || []).map(v => ({ id: Math.random(), collapsed: false, data: v })),
-			addItem() {
-				this.items.push({ id: Math.random(), collapsed: false, data: {} });
-			},
-			removeItem(index) {
-				this.items.splice(index, 1);
-				this.reindex();
-			},
-			duplicateItem(index) {
-				const clone = JSON.parse(JSON.stringify(this.items[index]));
-				clone.id = Math.random();
-				this.items.splice(index + 1, 0, clone);
-				this.reindex();
-			},
-			reindex() {
-				this.$nextTick(() => {
-					this.$el.querySelectorAll('.repeater-item').forEach((itemEl, idx) => {
-						itemEl.querySelectorAll('input[data-name], select[data-name], textarea[data-name]').forEach(el => {
-							const baseName = el.getAttribute('data-name');
-							const newName = this.name + '[' + idx + '].' + baseName;
-							el.setAttribute('name', newName);
-						});
-					});
-				});
-			}
-		}`, r.GetName(), r.ResolvedJson))
+          name: '%s',
+          items: (%s || []).map(v => ({ id: Math.random(), collapsed: false, data: v })),
+          addItem() {
+             this.items.push({ id: Math.random(), collapsed: false, data: {} });
+          },
+          removeItem(index) {
+             this.items.splice(index, 1);
+             this.reindex();
+          },
+          duplicateItem(index) {
+             const clone = JSON.parse(JSON.stringify(this.items[index]));
+             clone.id = Math.random();
+             this.items.splice(index + 1, 0, clone);
+             this.reindex();
+          },
+          reindex() {
+             this.$nextTick(() => {
+                this.$el.querySelectorAll('.repeater-item').forEach((itemEl, idx) => {
+                   itemEl.querySelectorAll('input[data-name], select[data-name], textarea[data-name]').forEach(el => {
+                      const baseName = el.getAttribute('data-name');
+                      el.setAttribute('name', this.name + '[' + idx + '].' + baseName);
+                   });
+                });
+             });
+          }
+       }`, r.GetName(), r.ResolvedJson))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `iridium-core/view/core/field/layout/repeater.templ`, Line: 50, Col: 34}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `iridium-core/view/core/field/layout/repeater.templ`, Line: 49, Col: 39}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 		if templ_7745c5c3_Err != nil {
@@ -98,7 +97,7 @@ func (r *Repeater) Component() templ.Component {
 			var templ_7745c5c3_Var3 string
 			templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(r.LabelStr)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `iridium-core/view/core/field/layout/repeater.templ`, Line: 54, Col: 83}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `iridium-core/view/core/field/layout/repeater.templ`, Line: 53, Col: 90}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
 			if templ_7745c5c3_Err != nil {
@@ -242,23 +241,29 @@ func (r *Repeater) Component() templ.Component {
 			}
 			var templ_7745c5c3_Var8 string
 			templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinStringErrs(fmt.Sprintf(`
-											$nextTick(() => {
-												$el.querySelectorAll('input, select, textarea').forEach(el => {
-													const baseName = el.getAttribute('data-name') || '%s';
-													const indexedName = name + '[' + index + '].' + baseName;
+                                  $nextTick(() => {
+                                     $el.querySelectorAll('input, select, textarea').forEach(el => {
+                                        // 1. Get the short name (Whatever) vs full name (Nested.Whatever)
+                                        let rawName = '%s';
+                                        let fieldName = rawName.split('.').pop();
 
-													el.setAttribute('name', indexedName);
-													el.dataset.name = baseName; // Store raw name for reindexing
+                                        // 2. Set Attributes
+                                        el.setAttribute('name', name + '[' + index + '].' + fieldName);
+                                        el.dataset.name = fieldName;
 
-													if (item.data && item.data[baseName] !== undefined) {
-														el.value = item.data[baseName];
-														el.dispatchEvent(new Event('input', { bubbles: true }));
-														el.dispatchEvent(new Event('change', { bubbles: true }));
-													}
-												});
-											})`, f.GetName()))
+                                        // 3. Populate Value
+                                        if (item.data) {
+                                           let val = item.data[fieldName] !== undefined ? item.data[fieldName] : item.data[rawName];
+                                           if (val !== undefined) {
+                                               el.value = val;
+                                               el.dispatchEvent(new Event('input', { bubbles: true }));
+                                               el.dispatchEvent(new Event('change', { bubbles: true }));
+                                           }
+                                        }
+                                     });
+                                  })`, f.GetName()))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `iridium-core/view/core/field/layout/repeater.templ`, Line: 116, Col: 28}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `iridium-core/view/core/field/layout/repeater.templ`, Line: 119, Col: 51}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var8))
 			if templ_7745c5c3_Err != nil {
@@ -277,7 +282,7 @@ func (r *Repeater) Component() templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "</div></div></div></template><template x-if=\"items.length === 0\"><div class=\"text-center py-8 border-2 border-dashed rounded-xl text-sm text-muted-foreground\">No items added yet.</div></template></div><div class=\"flex justify-center mt-4\"><button type=\"button\" @click=\"addItem()\" class=\"repeater-add-button-centered\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "</div></div></div></template></div><div class=\"flex justify-center mt-4\"><button type=\"button\" @click=\"addItem()\" class=\"repeater-add-button-centered\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -292,7 +297,7 @@ func (r *Repeater) Component() templ.Component {
 		var templ_7745c5c3_Var9 string
 		templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(r.LabelStr)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `iridium-core/view/core/field/layout/repeater.templ`, Line: 137, Col: 26}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `iridium-core/view/core/field/layout/repeater.templ`, Line: 134, Col: 35}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var9))
 		if templ_7745c5c3_Err != nil {
