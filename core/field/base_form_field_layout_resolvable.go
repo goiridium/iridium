@@ -42,11 +42,12 @@ func (brfl *BaseFormFieldLayoutResolvable[T]) SetSchemaArr(arr []IFormFieldResol
 		}
 		return arr
 	})
+	brfl.SetSchemaMap()
 }
 func (brfl *BaseFormFieldLayoutResolvable[T]) SetSchemaMap() {
 	util.SetFieldValue(&brfl.SchemaMap, func(ctx *ctxPage.FormSubmitContext[T]) map[string]IFormFieldResolvable[T] {
 		var schemaMap = make(map[string]IFormFieldResolvable[T], 0)
-		for _, f := range brfl.SchemaMap.Get(ctx) {
+		for _, f := range brfl.SchemaArr.Get(ctx) {
 			f.ISetRelationshipPrefixKey(brfl.FormPathNameStr)
 			schemaMap[f.GetName()] = f // TODO- name here is fine so long as all field names are unique
 			if layout, ok := f.(IFormFieldLayoutResolvable[T]); ok {

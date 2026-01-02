@@ -13,6 +13,11 @@ import (
 func RegisterRepeaterResolvers[T core.Model]() {
 	bootstrap.RegisterContextResolver[*RepeaterResolvable[T], *RepeaterConcrete, *ctxPage.FieldContext[T]](
 		resolvers.RepeaterResolver, func(ctx *ctxPage.FieldContext[T], v *RepeaterResolvable[T]) (*RepeaterConcrete, error) {
+			route, err := v.SlugResolver(ctx.Request)
+			if err != nil {
+				return nil, err
+			}
+
 			rc := &RepeaterConcrete{
 				BaseFormFieldLayoutConcrete: v.BaseFormFieldLayoutResolvable.Resolve(ctx),
 				DuplicateableBool:           v.DuplicateableBool.Get(ctx),
@@ -20,6 +25,7 @@ func RegisterRepeaterResolvers[T core.Model]() {
 				CollapsableBool:             v.CollapsableBool.Get(ctx),
 				ReorderableBool:             v.ReorderableBool.Get(ctx),
 				ResolvedJson:                "[]",
+				AddRequestRoute:             route + "/add",
 			}
 			if ctx.Model != nil {
 				val := reflect.ValueOf(ctx.Model)

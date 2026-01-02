@@ -62,13 +62,13 @@ templ (r *Repeater) Component() {
 			<div class="flex justify-center mt-4">
 				<button
 					type="button"
-					hx-post={ fmt.Sprintf("/admin/repeater/%s/add", baseName) }
+					hx-post={ r.AddRequestRoute }
 					hx-target="closest [data-field-repeater] .repeater-container"
 					hx-swap="beforeend"
 					class="repeater-add-button-centered"
 				>
 					@icons.Plus.Copy().SetSize("sm").Component()
-					<span>Add { r.LabelStr }</span>
+					<span>Add</span>
 				</button>
 			</div>
 		}
