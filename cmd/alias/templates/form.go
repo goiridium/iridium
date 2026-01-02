@@ -3,6 +3,7 @@ package templates
 var FormAliasImportTemplate = []string{
 	"github.com/iridiumgo/iridium/core/field/components",
 	"github.com/iridiumgo/iridium/core/field/layout",
+	"github.com/iridiumgo/iridium/core/field/layout/repeater",
 	"github.com/iridiumgo/iridium/core/field/layout/tabs",
 	"github.com/iridiumgo/iridium/core/context/ctxPage",
 	"github.com/iridiumgo/iridium/core/form",
@@ -66,8 +67,8 @@ func FormCard(name string) *layout.CardResolvable[{{.QualifiedTypeName}}] {
 	return layout.NewCardResolvable[{{.QualifiedTypeName}}](name)
 }
 
-func FormRepeater(name string) *layout.RepeaterResolvable[{{.QualifiedTypeName}}] {
-	return layout.NewRepeaterResolvable[{{.QualifiedTypeName}}](name)
+func FormRepeater(name string) *repeater.RepeaterResolvable[{{.QualifiedTypeName}}] {
+	return repeater.NewRepeaterResolvable[{{.QualifiedTypeName}}](name)
 }
 
 func FormTabs(name string) *tabs.TabContainerResolvable[{{.QualifiedTypeName}}] {
