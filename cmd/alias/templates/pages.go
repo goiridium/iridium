@@ -20,13 +20,13 @@ func ListPage(t *table.TableDefinition[{{.QualifiedTypeName}}]) *panel.PanelTabl
 		ContentSize(enum.PageSize6Xl)
 }
 
-func ViewPage(f *form.FormDefinition[{{.QualifiedTypeName}}]) *panel.PanelFormRecordPage[{{.QualifiedTypeName}}] {
+func ViewPage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.PanelFormRecordPage[{{.QualifiedTypeName}}] {
 	return FormRecordPage("view", "/{id}/view", f.Disabled()).
 		Title("{{.TypeName}}").
 		Description("View {{.TypeName}} details.")
 }
 
-func CreatePage(f *form.FormDefinition[{{.QualifiedTypeName}}]) *panel.PanelFormPage[{{.QualifiedTypeName}}] {
+func CreatePage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.PanelFormPage[{{.QualifiedTypeName}}] {
 	return FormPage("Create", "/create", f).
 		Title("Create {{.TypeName}}").
 		Description("Define a new {{.TypeName}}.").
@@ -36,7 +36,7 @@ func CreatePage(f *form.FormDefinition[{{.QualifiedTypeName}}]) *panel.PanelForm
 		})
 }
 
-func EditPage(f *form.FormDefinition[{{.QualifiedTypeName}}]) *panel.PanelFormRecordPage[{{.QualifiedTypeName}}] {
+func EditPage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.PanelFormRecordPage[{{.QualifiedTypeName}}] {
 	return FormRecordPage("Create", "/{id}/edit", f).
 		Title("Edit {{.TypeName}}").
 		Description("Editing a {{.TypeName}}.").
@@ -50,11 +50,11 @@ func TablePage(name string, slug string, t *table.TableDefinition[{{.QualifiedTy
 	return panel.NewPanelTablePage[models.Job](name, slug, t)
 }
 
-func FormPage(name string, slug string, f *form.FormDefinition[{{.QualifiedTypeName}}]) *panel.PanelFormPage[{{.QualifiedTypeName}}] {
+func FormPage(name string, slug string, f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.PanelFormPage[{{.QualifiedTypeName}}] {
 	return panel.NewPanelFormPage[{{.QualifiedTypeName}}](name, slug, f)
 }
 
-func FormRecordPage(name string, slug string, f *form.FormDefinition[{{.QualifiedTypeName}}]) *panel.PanelFormRecordPage[{{.QualifiedTypeName}}] {
+func FormRecordPage(name string, slug string, f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.PanelFormRecordPage[{{.QualifiedTypeName}}] {
 	return panel.NewPanelFormRecordPage[{{.QualifiedTypeName}}](name, slug, f)
 }
 `

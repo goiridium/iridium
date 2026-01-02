@@ -7,7 +7,7 @@ import (
 )
 
 type FormPageDefinition[T core.Model] struct {
-	FormDefinition[T]
+	FormDefinitionResolvable[T]
 	HeaderActionsArr []actions.ActionResolvable[*context.RecordActionContext[T], *context.RecordActionContext[T]]
 }
 

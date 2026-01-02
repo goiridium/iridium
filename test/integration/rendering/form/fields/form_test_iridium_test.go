@@ -11,10 +11,10 @@ import (
 
 // BasicModel resource type aliases
 
-type BasicModelForm = form.FormDefinition[BasicModel]
+type BasicModelForm = form.FormDefinitionResolvable[BasicModel]
 type FieldContext = *context.FieldContext[BasicModel]
 
-func Form(value string, driver driver.IDriver[BasicModel]) *form.FormDefinition[BasicModel] {
+func Form(value string, driver driver.IDriver[BasicModel]) *form.FormDefinitionResolvable[BasicModel] {
 	return form.NewForm[BasicModel](value, driver)
 }
 

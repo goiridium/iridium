@@ -116,12 +116,15 @@ func RunFileUploadCallback[T core.Model](v *form.FormResolvable[T]) http.Handler
 		model, targetId, _ := driver.GetModelFromRequest(r, v.FormDefinition.ModelDriver)
 		ctx := ctxPage.NewFormSubmitContextWithTargetId[T](r, w, model, v.OperationConst, targetId, v.FormDefinition.ModelDriver)
 
+		// Resolve form
+		formDefinition := v.FormDefinition.Resolve(ctx)
+
 		// Get the targeted filed
 		uploadFieldName := ctx.Request.Header.Get("Upload-File-Name")
 
 		var ut field.IFormFieldResolvable[T]
 		var ok bool
-		if ut, ok = v.FormDefinition.FieldsMap[uploadFieldName]; !ok {
+		if ut, ok = formDefinition.FieldsMap[uploadFieldName]; !ok {
 			http.Error(w, "File field not found", http.StatusBadRequest)
 			return
 		}
@@ -139,7 +142,7 @@ func RunFileUploadCallback[T core.Model](v *form.FormResolvable[T]) http.Handler
 		changedFieldName := fileUploader.GetFormPathNameStr()
 
 		lifecycleManager := form.NewFormLifecycleManager(
-			v.FormDefinition, data.Values, ctx, options.NewCustomFieldValidation(data.GetFieldsToValidate(changedFieldName)...),
+			formDefinition, data.Values, ctx, options.NewCustomFieldValidation(data.GetFieldsToValidate(changedFieldName)...),
 		)
 
 		// Resolve concrete file uploader

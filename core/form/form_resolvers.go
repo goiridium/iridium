@@ -60,8 +60,12 @@ func RegisterFormResolver[T core.Model]() {
 				return nil, err
 			}
 			ctx.Data = data
+
+			// Resolve form instance
+			formDefinition := v.FormDefinition.Resolve(ctx)
+
 			lifecycleManager := NewFormLifecycleManager(
-				v.FormDefinition, data, ctx, options.NewIgnoreAllFieldValidation(),
+				formDefinition, data, ctx, options.NewIgnoreAllFieldValidation(),
 			)
 
 			result, err := lifecycleManager.RunLoadLifecycle()
@@ -81,15 +85,15 @@ func RegisterFormResolver[T core.Model]() {
 
 			// Bound the field's columns to the grid's max columns
 			for _, field := range result.Fields {
-				util.ConstrainColumnSpans(v.FormDefinition.GridColumnsMap, field)
+				util.ConstrainColumnSpans(formDefinition.GridColumnsMap, field)
 			}
 
 			return &FormConcrete{
 				FieldsArr:         result.Fields,
 				SubmitRouteStr:    submitRoute,
 				SubmitVisibleBool: submitVisible,
-				GridColumnsMap:    v.FormDefinition.GridColumnsMap,
-				DisabledBool:      v.FormDefinition.DisabledBool,
+				GridColumnsMap:    formDefinition.GridColumnsMap,
+				DisabledBool:      formDefinition.DisabledBool,
 			}, nil
 		},
 	)
@@ -104,6 +108,10 @@ func RegisterFormResolver[T core.Model]() {
 			}
 			ctx.Data = data.Values
 			data.Values.Set(core.GetIDFieldName[T](), ctx.TargetId)
+
+			// Resolve form instance
+			formDefinition := v.FormDefinition.Resolve(ctx)
+
 			if err != nil {
 				return &FormConcrete{}, err
 			}
@@ -113,7 +121,7 @@ func RegisterFormResolver[T core.Model]() {
 			}
 
 			lifecycleManager := NewFormLifecycleManager(
-				v.FormDefinition, data.Values, ctx, options.NewCustomFieldValidation(data.GetFieldsToValidate(changedFieldName)...),
+				formDefinition, data.Values, ctx, options.NewCustomFieldValidation(data.GetFieldsToValidate(changedFieldName)...),
 			)
 
 			results, err := lifecycleManager.RunLiveLifecycle(changedFieldName)
@@ -133,15 +141,15 @@ func RegisterFormResolver[T core.Model]() {
 
 			// Bound the field's columns to the grid's max columns
 			for _, field := range results.Fields {
-				util.ConstrainColumnSpans(v.FormDefinition.GridColumnsMap, field)
+				util.ConstrainColumnSpans(formDefinition.GridColumnsMap, field)
 			}
 
 			return &FormConcrete{
 				FieldsArr:         results.Fields,
 				SubmitRouteStr:    submitRoute,
 				SubmitVisibleBool: submitVisible,
-				GridColumnsMap:    v.FormDefinition.GridColumnsMap,
-				DisabledBool:      v.FormDefinition.DisabledBool,
+				GridColumnsMap:    formDefinition.GridColumnsMap,
+				DisabledBool:      formDefinition.DisabledBool,
 			}, nil
 		},
 	)
@@ -161,8 +169,11 @@ func RegisterFormResolver[T core.Model]() {
 				return nil, err
 			}
 
+			// Resolve form instance
+			formDefinition := v.FormDefinition.Resolve(ctx)
+
 			lifecycleManager := NewFormLifecycleManager(
-				v.FormDefinition, data.Values, ctx, options.NewIncludeAllFieldValidation(),
+				formDefinition, data.Values, ctx, options.NewIncludeAllFieldValidation(),
 			)
 
 			results, err := lifecycleManager.RunActionLifecycle()
@@ -172,7 +183,7 @@ func RegisterFormResolver[T core.Model]() {
 			}
 			// Bound the field's columns to the grid's max columns
 			for _, field := range results.Fields {
-				util.ConstrainColumnSpans(v.FormDefinition.GridColumnsMap, field)
+				util.ConstrainColumnSpans(formDefinition.GridColumnsMap, field)
 			}
 
 			if !results.AllValidationPassed {
@@ -185,14 +196,14 @@ func RegisterFormResolver[T core.Model]() {
 					FieldsArr:         results.Fields,
 					SubmitRouteStr:    submitRoute,
 					SubmitVisibleBool: submitVisible,
-					GridColumnsMap:    v.FormDefinition.GridColumnsMap,
-					DisabledBool:      v.FormDefinition.DisabledBool,
+					GridColumnsMap:    formDefinition.GridColumnsMap,
+					DisabledBool:      formDefinition.DisabledBool,
 				}
 				return concrete, nil
 			}
 
 			// Handle file pond files
-			for _, field := range v.FormDefinition.FieldsArr {
+			for _, field := range formDefinition.FieldsArr {
 				if uploader, ok := field.(field2.IFieldFileUpload[T]); ok {
 					id, ok := data.Values[field.GetFormPathNameStr()]
 					if !ok || len(id) < 1 {
@@ -229,6 +240,28 @@ func RegisterFormResolver[T core.Model]() {
 			}
 
 			return &FormConcrete{}, nil
+		},
+	)
+
+	bootstrap.RegisterContextResolver[*FormDefinitionResolvable[T], *FormDefinitonConcrete[T], *ctxPage.FormSubmitContext[T]](
+		resolvers.FormDefinitionResolver, func(ctx *ctxPage.FormSubmitContext[T], v *FormDefinitionResolvable[T]) (*FormDefinitonConcrete[T], error) {
+			r := &FormDefinitonConcrete[T]{
+				Actionable:     v.Actionable,
+				FieldsArr:      v.FieldsArr.Get(ctx),
+				FieldsMap:      v.FieldsMap.Get(ctx),
+				GridColumnsMap: v.GridColumnsMap,
+				FormHooksArr:   v.FormHooksArr,
+				ModelDriver:    v.ModelDriver,
+				DisabledBool:   v.DisabledBool,
+			}
+			// Disable all fields if form is disabled
+			if r.DisabledBool {
+				for _, f := range r.FieldsMap {
+					f.IDisable()
+				}
+			}
+
+			return r, nil
 		},
 	)
 }

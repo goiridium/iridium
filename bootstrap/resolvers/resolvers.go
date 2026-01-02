@@ -61,6 +61,7 @@ const (
 	FormPageResolverNew    = "page::resolver:new:form"
 
 	// Form
+	FormDefinitionResolver = "form::resolver:definition"
 	FormTreeRootResolver   = "form::resolver:tree:root"
 	FormResolverFill       = "form::resolver:form"
 	FormValidator          = "form::resolver:validator"
