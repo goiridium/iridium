@@ -1,232 +1,76 @@
 package layout
 
 import (
-	"encoding/json"
 	"fmt"
 	"strings"
-	"github.com/iridiumgo/iridium/core/field/layout"
-	"github.com/iridiumgo/iridium/core/field/util"
+	"github.com/iridiumgo/iridium/core/field/layout/repeater"
 	"github.com/iridiumgo/iridium/view/icon/icons"
 )
 
 type Repeater struct {
-	*layout.RepeaterConcrete
+	*repeater.RepeaterConcrete
 }
 
-func NewRepeater(u *layout.RepeaterConcrete) *Repeater {
-	return &Repeater{
-		RepeaterConcrete: u,
-	}
+func NewRepeater(u *repeater.RepeaterConcrete) *Repeater {
+	return &Repeater{RepeaterConcrete: u}
 }
 
-func toStringSlice(v any) []string {
-	if v == nil {
-		return []string{}
-	}
-	switch t := v.(type) {
-	case []string:
-		return t
-	case []any:
-		res := make([]string, len(t))
-		for i, val := range t {
-			res[i] = fmt.Sprintf("%v", val)
-		}
-		return res
-	case string:
-		return []string{t}
-	default:
-		return []string{fmt.Sprintf("%v", t)}
-	}
-}
-
-func (r *Repeater) getExistingData() []map[string]any {
-	var data []map[string]any
-	if r.ResolvedJson == "" || r.ResolvedJson == "null" {
-		return data
-	}
-	_ = json.Unmarshal([]byte(r.ResolvedJson), &data)
-	return data
-}
 
 templ (r *Repeater) Component() {
-	{{
-		baseName := strings.TrimSuffix(r.GetName(), "[]")
-		existingData := r.getExistingData()
-		ssrCount := len(existingData)
-	}}
+	{{ baseName := strings.TrimSuffix(r.GetName(), "[]") }}
 	<div
 		data-field-repeater
 		x-data={ fmt.Sprintf(`{
-          baseName: '%s',
-          ssrCount: %d,
-          items: [],
-          addItem() {
-             this.items.push({ id: Math.random(), collapsed: false, data: {} });
-             this.reindex();
-          },
-          duplicateItem(index, isSSR) {
-             let sourceData = {};
-
-             sourceData = JSON.parse(JSON.stringify(this.items[index]?.data || {}));
-             this.items.push({ id: Math.random(), collapsed: false, data: sourceData });
-             this.reindex();
-          },
-          removeItem(index, isSSR) {
-             if (isSSR) {
-                this.$el.querySelectorAll('.repeater-item')[index].remove();
-                this.ssrCount--;
-             } else {
-                this.items.splice(index, 1);
-             }
-             this.reindex();
-          },
-          reindex() {
-             this.$nextTick(() => {
-                const items = this.$el.querySelectorAll('.repeater-item');
-                items.forEach((itemEl, idx) => {
-                   itemEl.querySelectorAll('input, select, textarea').forEach(el => {
-                      const source = el.hasAttribute('data-name') ? el : el.closest('[data-name]');
-                      if (source) {
-                         const fieldKey = source.getAttribute('data-name');
-                         el.setAttribute('name', this.baseName + '[' + idx + '].' + fieldKey);
-                      }
-                   });
+            baseName: '%s',
+            reindex() {
+                this.$nextTick(() => {
+                    this.$el.querySelectorAll('.repeater-item').forEach((itemEl, idx) => {
+                        itemEl.querySelectorAll('input, select, textarea').forEach(el => {
+                            // Find the data-name provided by the server to reconstruct the indexed name
+                            const source = el.hasAttribute('data-name') ? el : el.closest('[data-name]');
+                            if (source) {
+                                const fieldKey = source.getAttribute('data-name');
+                                el.setAttribute('name', this.baseName + '[' + idx + '].' + fieldKey);
+                            }
+                        });
+                        // Update visual label
+                        const label = itemEl.querySelector('[data-repeater-index]');
+                        if (label) label.innerText = idx + 1;
+                    });
                 });
-             });
-          }
-       }`, baseName, ssrCount) }
-		class="space-y-3"
-		x-init="reindex()"
+            }
+        }`, baseName) }
+		class="space-y-4"
 	>
-		<div class="repeater-container" if r.ReorderableBool { x-sort="(from, to) => { reindex(); }" }>
-			for idx, rowData := range existingData {
-				<div class="repeater-item" x-sort:item x-data="{ collapsed: false }">
-					@r.renderToolbar(idx, true)
-					<div data-repeater-content x-show="!collapsed" x-collapse>
-						<div class={ util.BuildGridColsClass(r.GridColumnMap) }>
-							for _, f := range r.GetSchema() {
-								<div class={ util.BuildColumnSpanAttrs(f.GetColumnSpan()) }>
-									{{
-										shortName := strings.Split(f.GetName(), ".")[len(strings.Split(f.GetName(), "."))-1]
-										if val, ok := rowData[shortName]; ok {
-											f.SetValue(toStringSlice(val))
-										}
-									}}
-									<div data-name={ shortName }>
-										@f.Component()
-									</div>
-								</div>
-							}
-						</div>
-					</div>
-				</div>
+		if r.LabelStr != "" {
+			<label class="text-sm font-medium px-1">{ r.LabelStr }</label>
+		}
+
+		<div
+			class="repeater-container"
+			if r.ReorderableBool {
+				x-sort="(from, to) => { reindex(); }"
 			}
-
-			<template x-for="(item, index) in items" :key="item.id">
-				<div class="repeater-item" x-sort:item>
-					<div data-repeater-toolbar>
-						<div class="flex items-center gap-2">
-							if r.ReorderableBool && !r.DisabledBool {
-								<button type="button" x-sort:handle class="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground">
-									@icons.GripVertical.Copy().SetSize("sm").Component()
-								</button>
-							}
-							<span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70" x-text="ssrCount + index + 1"></span>
-						</div>
-						<div class="flex items-center gap-1">
-							if r.CollapsableBool {
-								<button type="button" @click="item.collapsed = !item.collapsed" class="p-1 hover:bg-muted rounded text-muted-foreground">
-									<template x-if="item.collapsed">@icons.ChevronDown.Copy().SetSize("sm").Component()</template>
-									<template x-if="!item.collapsed">@icons.ChevronUp.Copy().SetSize("sm").Component()</template>
-								</button>
-							}
-							if r.DuplicateableBool && !r.DisabledBool {
-								<button type="button" @click="duplicateItem(index, false)" class="p-1 hover:bg-muted rounded text-muted-foreground">
-									@icons.Copy.Copy().SetSize("sm").Component()
-								</button>
-							}
-							if r.DeleteableBool && !r.DisabledBool {
-								<button type="button" @click="removeItem(index, false)" class="p-1 hover:bg-muted rounded text-destructive">
-									@icons.Trash2.Copy().SetSize("sm").Component()
-								</button>
-							}
-						</div>
-					</div>
-
-					<div data-repeater-content x-show="!item.collapsed" x-collapse>
-						<div class={ util.BuildGridColsClass(r.GridColumnMap) }>
-							for _, f := range r.GetSchema() {
-								<div class={ util.BuildColumnSpanAttrs(f.GetColumnSpan()) }>
-									{{ shortName := strings.Split(f.GetName(), ".")[len(strings.Split(f.GetName(), "."))-1] }}
-									<div
-										data-name={ shortName }
-										x-init={ fmt.Sprintf(`$nextTick(() => {
-                                    const input = $el.querySelector('input, select, textarea');
-                                    if (input) {
-                                        input.setAttribute(':name', "baseName + '[' + (ssrCount + index) + '].%s'");
-                                    }
-                                })`, shortName) }
-									>
-										@f.Component()
-									</div>
-								</div>
-							}
-						</div>
-					</div>
-				</div>
-			</template>
+            @htmx:after-swap.grow="reindex()"
+		>
+			for _, f := range r.Fields {
+			    @f.Component()
+			}
 		</div>
 
 		if !r.DisabledBool {
 			<div class="flex justify-center mt-4">
-				<button type="button" @click="addItem()" class="repeater-add-button-centered">
+				<button
+					type="button"
+					hx-post={ fmt.Sprintf("/admin/repeater/%s/add", baseName) }
+					hx-target="closest [data-field-repeater] .repeater-container"
+					hx-swap="beforeend"
+					class="repeater-add-button-centered"
+				>
 					@icons.Plus.Copy().SetSize("sm").Component()
-					<span>Add</span>
+					<span>Add { r.LabelStr }</span>
 				</button>
 			</div>
 		}
 	</div>
-}
-
-templ (r *Repeater) renderToolbar(idx int, isSSR bool) {
-	<div data-repeater-toolbar>
-		<div class="flex items-center gap-2">
-			if r.ReorderableBool && !r.DisabledBool {
-				<button type="button" x-sort:handle class="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground">
-					@icons.GripVertical.Copy().SetSize("sm").Component()
-				</button>
-			}
-			<span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70">
-				if isSSR {
-					{ fmt.Sprintf("%d", idx + 1) }
-				} else {
-					<span x-text="index + 1"></span>
-				}
-			</span>
-		</div>
-		<div class="flex items-center gap-1">
-			if r.CollapsableBool {
-				<button type="button" @click={ r.getToggleClick(isSSR) } class="p-1 hover:bg-muted rounded text-muted-foreground">
-					@icons.ChevronDown.Copy().SetSize("sm").Component()
-				</button>
-			}
-			if r.DuplicateableBool && !r.DisabledBool {
-				<button type="button" @click={ fmt.Sprintf("duplicateItem(%d, %t)", idx, isSSR) } class="p-1 hover:bg-muted rounded text-muted-foreground">
-					@icons.Copy.Copy().SetSize("sm").Component()
-				</button>
-			}
-			if r.DeleteableBool && !r.DisabledBool {
-				<button type="button" @click={ fmt.Sprintf("removeItem(%d, %t)", idx, isSSR) } class="p-1 hover:bg-muted rounded text-destructive">
-					@icons.Trash2.Copy().SetSize("sm").Component()
-				</button>
-			}
-		</div>
-	</div>
-}
-
-func (r *Repeater) getToggleClick(isSSR bool) string {
-	if isSSR {
-		return "collapsed = !collapsed"
-	}
-	return "item.collapsed = !item.collapsed"
 }
