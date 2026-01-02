@@ -15,7 +15,7 @@ func RegisterBaseFormFieldLayoutResolvers[T core.Model]() {
 		func(ctx *ctxPage.FieldContext[T], brfl *BaseFormFieldLayoutResolvable[T]) (*BaseFormFieldLayoutConcrete, error) {
 			var fields = make([]IFormField, 0)
 			var fieldMap = make(map[string]IFormField)
-			for _, field := range brfl.SchemaArr {
+			for _, field := range brfl.SchemaArr.Get(&ctx.FormSubmitContext) {
 				cpy := field.Copy()
 
 				ff := cpy.Resolve(ctx)

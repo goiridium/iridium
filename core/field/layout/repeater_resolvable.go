@@ -1,6 +1,10 @@
 package layout
 
 import (
+	"fmt"
+	"strconv"
+	"strings"
+
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
@@ -10,18 +14,41 @@ import (
 	"github.com/iridiumgo/iridium/core/util"
 )
 
+/*
+TODO - need to move the repeaters logic server side. Adding and duplicating components should be done server side.
+We'll insert a new row as an endpoint. We can just create a /add with an option id to duplicate a row and then only return
+the row's id.
+*/
+
 type RepeaterResolvable[T core.Model] struct {
 	*field.BaseFormFieldLayoutResolvable[T]
 	ReorderableBool   util.Resolvable[*ctxPage.FieldContext[T], bool]
 	DeleteableBool    util.Resolvable[*ctxPage.FieldContext[T], bool]
 	DuplicateableBool util.Resolvable[*ctxPage.FieldContext[T], bool]
 	CollapsableBool   util.Resolvable[*ctxPage.FieldContext[T], bool]
+	gridCount         util.Resolvable[*ctxPage.FormSubmitContext[T], int]
 }
 
 func NewRepeaterResolvable[T core.Model](name string) *RepeaterResolvable[T] {
-	return &RepeaterResolvable[T]{
+	rr := &RepeaterResolvable[T]{
 		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),
 	}
+	util.SetFieldValue(&rr.gridCount, func(ctx *ctxPage.FormSubmitContext[T]) int {
+		// Find the count of the data from the values
+		maxCount := 1
+		for key, _ := range ctx.Data {
+			if strings.Contains(key, name) && key != name {
+				idx := strings.Index(key, "[")
+				num, err := strconv.Atoi(key[idx+1 : idx+2])
+				if err != nil {
+					num = 0
+				}
+				maxCount = max(maxCount, num)
+			}
+		}
+		return maxCount + 1
+	})
+	return rr
 }
 
 func (rg *RepeaterResolvable[T]) Reorderable() *RepeaterResolvable[T] {
@@ -86,14 +113,21 @@ func (rg *RepeaterResolvable[T]) Resolve(ctx *ctxPage.FieldContext[T]) field.IFo
 
 // Schema defines the fields that will be rendered in this layout.
 func (rg *RepeaterResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T]) *RepeaterResolvable[T] {
-	rg.SchemaArr = fields
-	for _, f := range fields {
-		f.ISetRelationshipPrefixKey(rg.FormPathNameStr + "[]")
-		rg.SchemaMap[f.GetName()] = f // TODO- name here is fine so long as all field names are unique
-		if layout, ok := f.(field.IFormFieldLayoutResolvable[T]); ok {
-			rg.SchemaMap = util.MergeMaps(rg.SchemaMap, layout.GetFieldMap())
+	util.SetFieldValue(&rg.SchemaArr, func(ctx *ctxPage.FormSubmitContext[T]) []field.IFormFieldResolvable[T] {
+		initalFields := fields
+		finalFields := make([]field.IFormFieldResolvable[T], 0)
+		for i := range rg.gridCount.Get(ctx) {
+			for _, f := range initalFields {
+				newField := f.Copy()
+				newField.ISetRelationshipPrefixKey(fmt.Sprintf("%s[%d]", rg.FormPathNameStr, i))
+				finalFields = append(
+					finalFields,
+					newField,
+				)
+			}
 		}
-	}
+		return finalFields
+	})
 	return rg
 }
 

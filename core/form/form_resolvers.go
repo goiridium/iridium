@@ -56,6 +56,10 @@ func RegisterFormResolver[T core.Model]() {
 		resolvers.FormResolverFill,
 		func(ctx *ctxPage.FormSubmitContext[T], v *FormResolvable[T]) (*FormConcrete, error) {
 			data, err := v.FormDefinition.FormHooksArr.DataSource(ctx)
+			if err != nil {
+				return nil, err
+			}
+			ctx.Data = data
 			lifecycleManager := NewFormLifecycleManager(
 				v.FormDefinition, data, ctx, options.NewIgnoreAllFieldValidation(),
 			)
@@ -95,6 +99,10 @@ func RegisterFormResolver[T core.Model]() {
 		resolvers.FormResolverLive,
 		func(ctx *ctxPage.FormSubmitContext[T], v *FormResolvable[T]) (*FormConcrete, error) {
 			data, err := helpers.GetFormData(ctx.Request)
+			if err != nil {
+				return nil, err
+			}
+			ctx.Data = data.Values
 			data.Values.Set(core.GetIDFieldName[T](), ctx.TargetId)
 			if err != nil {
 				return &FormConcrete{}, err
@@ -143,6 +151,10 @@ func RegisterFormResolver[T core.Model]() {
 		resolvers.FormResolverAction,
 		func(ctx *ctxPage.FormSubmitContext[T], v *FormResolvable[T]) (*FormConcrete, error) {
 			data, err := helpers.GetFormData(ctx.Request)
+			if err != nil {
+				return nil, err
+			}
+			ctx.Data = data.Values
 			data.Values.Set(core.GetIDFieldName[T](), ctx.TargetId)
 			if err != nil {
 				http.Error(ctx.Writer, "Could not get form data", 500)
