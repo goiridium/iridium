@@ -56,14 +56,12 @@ func (r *Repeater) Component() templ.Component {
                 this.$nextTick(() => {
                     this.$el.querySelectorAll('.repeater-item').forEach((itemEl, idx) => {
                         itemEl.querySelectorAll('input, select, textarea').forEach(el => {
-                            // Find the data-name provided by the server to reconstruct the indexed name
                             const source = el.hasAttribute('data-name') ? el : el.closest('[data-name]');
                             if (source) {
                                 const fieldKey = source.getAttribute('data-name');
                                 el.setAttribute('name', this.baseName + '[' + idx + '].' + fieldKey);
                             }
                         });
-                        // Update visual label
                         const label = itemEl.querySelector('[data-repeater-index]');
                         if (label) label.innerText = idx + 1;
                     });
@@ -71,7 +69,7 @@ func (r *Repeater) Component() templ.Component {
             }
         }`, baseName))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `iridium-core/view/core/field/layout/repeater.templ`, Line: 42, Col: 21}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `iridium-core/view/core/field/layout/repeater.templ`, Line: 40, Col: 21}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 		if templ_7745c5c3_Err != nil {
@@ -89,7 +87,7 @@ func (r *Repeater) Component() templ.Component {
 			var templ_7745c5c3_Var3 string
 			templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(r.LabelStr)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `iridium-core/view/core/field/layout/repeater.templ`, Line: 46, Col: 55}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `iridium-core/view/core/field/layout/repeater.templ`, Line: 44, Col: 62}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
 			if templ_7745c5c3_Err != nil {
@@ -132,13 +130,13 @@ func (r *Repeater) Component() templ.Component {
 			var templ_7745c5c3_Var4 string
 			templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(r.AddRequestRoute)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `iridium-core/view/core/field/layout/repeater.templ`, Line: 65, Col: 32}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `iridium-core/view/core/field/layout/repeater.templ`, Line: 63, Col: 43}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "\" hx-target=\"closest [data-field-repeater] .repeater-container\" hx-swap=\"beforeend\" class=\"repeater-add-button-centered\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "\" hx-target=\"previous .repeater-container\" hx-swap=\"beforeend\" class=\"repeater-add-button-centered\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

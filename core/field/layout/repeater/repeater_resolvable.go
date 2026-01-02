@@ -13,6 +13,7 @@ import (
 	"github.com/iridiumgo/iridium/core/field"
 	util2 "github.com/iridiumgo/iridium/core/field/util"
 	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/network/routes"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
@@ -29,6 +30,7 @@ type RepeaterResolvable[T core.Model] struct {
 	DuplicateableBool util.Resolvable[*ctxPage.FieldContext[T], bool]
 	CollapsableBool   util.Resolvable[*ctxPage.FieldContext[T], bool]
 	gridCount         util.Resolvable[*ctxPage.FormSubmitContext[T], int]
+	AddRoute          string
 }
 
 func NewRepeaterResolvable[T core.Model](name string) *RepeaterResolvable[T] {
@@ -53,7 +55,8 @@ func NewRepeaterResolvable[T core.Model](name string) *RepeaterResolvable[T] {
 	})
 
 	// Setup add method
-	rr.Actionable.Register(name+"/add", func(route string, mux wrapper.IMux) {
+	rr.Actionable.Register(name+routes.RepeaterAdd, func(route string, mux wrapper.IMux) {
+		rr.AddRoute = route
 		mux.HandleFunc(route, func(w http.ResponseWriter, r *http.Request) {
 			comp := NewRepeaterCardConcrete("Hello").Component()
 			w.Header().Set("Content-Type", "text/html")

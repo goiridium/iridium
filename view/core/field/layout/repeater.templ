@@ -17,60 +17,58 @@ func NewRepeater(u *repeater.RepeaterConcrete) *Repeater {
 
 
 templ (r *Repeater) Component() {
-	{{ baseName := strings.TrimSuffix(r.GetName(), "[]") }}
-	<div
-		data-field-repeater
-		x-data={ fmt.Sprintf(`{
+    {{ baseName := strings.TrimSuffix(r.GetName(), "[]") }}
+    <div
+       data-field-repeater
+       x-data={ fmt.Sprintf(`{
             baseName: '%s',
             reindex() {
                 this.$nextTick(() => {
                     this.$el.querySelectorAll('.repeater-item').forEach((itemEl, idx) => {
                         itemEl.querySelectorAll('input, select, textarea').forEach(el => {
-                            // Find the data-name provided by the server to reconstruct the indexed name
                             const source = el.hasAttribute('data-name') ? el : el.closest('[data-name]');
                             if (source) {
                                 const fieldKey = source.getAttribute('data-name');
                                 el.setAttribute('name', this.baseName + '[' + idx + '].' + fieldKey);
                             }
                         });
-                        // Update visual label
                         const label = itemEl.querySelector('[data-repeater-index]');
                         if (label) label.innerText = idx + 1;
                     });
                 });
             }
         }`, baseName) }
-		class="space-y-4"
-	>
-		if r.LabelStr != "" {
-			<label class="text-sm font-medium px-1">{ r.LabelStr }</label>
-		}
+       class="space-y-4"
+    >
+       if r.LabelStr != "" {
+          <label class="text-sm font-medium px-1">{ r.LabelStr }</label>
+       }
 
-		<div
-			class="repeater-container"
-			if r.ReorderableBool {
-				x-sort="(from, to) => { reindex(); }"
-			}
-            @htmx:after-swap.grow="reindex()"
-		>
-			for _, f := range r.Fields {
-			    @f.Component()
-			}
-		</div>
+       <div
+          class="repeater-container"
+          if r.ReorderableBool {
+             x-sort="(from, to) => { reindex(); }"
+          }
+          @htmx:after-swap.grow="reindex()"
+       >
+          for _, f := range r.Fields {
+              @f.Component()
+          }
+       </div>
 
-		if !r.DisabledBool {
-			<div class="flex justify-center mt-4">
-				<button
-					type="button"
-					hx-post={ r.AddRequestRoute }
-					hx-target="closest [data-field-repeater] .repeater-container"
-					hx-swap="beforeend"
-					class="repeater-add-button-centered"
-				>
-					@icons.Plus.Copy().SetSize("sm").Component()
-					<span>Add</span>
-				</button>
-			</div>
-		}
-	</div>
+       if !r.DisabledBool {
+          <div class="flex justify-center mt-4">
+             <button
+                type="button"
+                hx-post={ r.AddRequestRoute }
+                hx-target="previous .repeater-container"
+                hx-swap="beforeend"
+                class="repeater-add-button-centered"
+             >
+                @icons.Plus.Copy().SetSize("sm").Component()
+                <span>Add</span>
+             </button>
+          </div>
+       }
+    </div>
 }
