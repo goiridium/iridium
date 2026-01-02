@@ -603,7 +603,7 @@
     }
 
     .repeater-item {
-        @apply bg-card text-card-foreground rounded-xl border shadow-sm transition-all;
+        @apply bg-card text-card-foreground rounded-xl border shadow-sm transition-all relative mb-4;
 
         /* Sortable ghost state */
         &.sortable-ghost {
@@ -627,10 +627,6 @@
         @apply inline-flex items-center justify-center gap-2 rounded-md border
         bg-background px-4 py-2 text-sm font-medium shadow-sm transition-colors
         hover:bg-accent hover:text-accent-foreground w-auto mx-auto;
-    }
-
-    .repeater-item {
-        @apply relative mb-4;
     }
 }
 

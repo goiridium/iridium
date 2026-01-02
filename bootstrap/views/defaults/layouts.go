@@ -29,7 +29,7 @@ func layoutViews() {
 	)
 	bootstrap.RegisterNamedView[*repeater.RepeaterCardConcrete](
 		views.RepeaterCard, func(u *repeater.RepeaterCardConcrete) (templ.Component, error) {
-			return viewLayout.NewRepeater(u).Component(), nil
+			return viewLayout.NewRepeaterCard(u).Component(), nil
 		},
 	)
 

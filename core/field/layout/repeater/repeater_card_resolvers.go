@@ -18,6 +18,7 @@ func RegisterRepeaterCardResolvers[T core.Model]() {
 				DeleteableBool:              v.DeleteableBool.Get(ctx),
 				DuplicateableBool:           v.DuplicateableBool.Get(ctx),
 				CollapsableBool:             v.CollapsableBool.Get(ctx),
+				Index:                       v.Index,
 			}, nil
 		},
 	)

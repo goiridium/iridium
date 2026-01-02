@@ -15,6 +15,7 @@ type RepeaterCardResolvable[T any] struct {
 	DeleteableBool    util.Resolvable[*ctxPage.FieldContext[T], bool]
 	DuplicateableBool util.Resolvable[*ctxPage.FieldContext[T], bool]
 	CollapsableBool   util.Resolvable[*ctxPage.FieldContext[T], bool]
+	Index             int
 }
 
 func NewRepeaterCardResolvable[T any](name string) *RepeaterCardResolvable[T] {
@@ -34,7 +35,7 @@ func (rcr *RepeaterCardResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 }
 
 func (rcr *RepeaterCardResolvable[T]) Resolve(ctx *ctxPage.FieldContext[T]) field.IFormField {
-	return bootstrap.MustResolveConcreteWithContext[*RepeaterCardResolvable[T], *RepeaterConcrete, *ctxPage.FieldContext[T]](
+	return bootstrap.MustResolveConcreteWithContext[*RepeaterCardResolvable[T], *RepeaterCardConcrete, *ctxPage.FieldContext[T]](
 		ctx, resolvers.RepeaterCardResolver, rcr,
 	)
 }
