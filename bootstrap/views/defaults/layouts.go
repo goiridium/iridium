@@ -2,6 +2,7 @@ package defaults
 
 import (
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/field/layout/repeater"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
@@ -21,11 +22,17 @@ func layoutViews() {
 			return viewLayout.NewCard(u).Component(), nil
 		},
 	)
-	bootstrap.RegisterNamedView[*layout2.RepeaterConcrete](
-		views.Repeater, func(u *layout2.RepeaterConcrete) (templ.Component, error) {
+	bootstrap.RegisterNamedView[*repeater.RepeaterConcrete](
+		views.Repeater, func(u *repeater.RepeaterConcrete) (templ.Component, error) {
 			return viewLayout.NewRepeater(u).Component(), nil
 		},
 	)
+	bootstrap.RegisterNamedView[*repeater.RepeaterCardConcrete](
+		views.RepeaterCard, func(u *repeater.RepeaterCardConcrete) (templ.Component, error) {
+			return viewLayout.NewRepeater(u).Component(), nil
+		},
+	)
+
 	bootstrap.RegisterNamedView[*tabs.TabContainerConcrete](
 		views.TabContainer, func(u *tabs.TabContainerConcrete) (templ.Component, error) {
 			return viewLayout.NewTabContainer(u).Component(), nil

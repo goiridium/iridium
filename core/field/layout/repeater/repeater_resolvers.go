@@ -41,4 +41,5 @@ func RegisterRepeaterResolvers[T core.Model]() {
 			return rc, nil
 		},
 	)
+	RegisterRepeaterCardResolvers[T]()
 }
