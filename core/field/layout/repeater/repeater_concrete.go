@@ -1,4 +1,4 @@
-package layout
+package repeater
 
 import (
 	"github.com/a-h/templ"
