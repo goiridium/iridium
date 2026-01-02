@@ -80,6 +80,7 @@ const (
 	Grid         = "layout::view:grid"
 	Card         = "layout::view:card"
 	Repeater     = "layout::view:repeater"
+	RepeaterCard = "layout::view:repeater-card"
 	TabContainer = "layout::view:tab-container"
 	Tab          = "layout::view:tab"
 

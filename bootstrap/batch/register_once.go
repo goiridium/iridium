@@ -10,6 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/field/layout"
+	"github.com/iridiumgo/iridium/core/field/layout/repeater"
 	"github.com/iridiumgo/iridium/core/field/layout/tabs"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/layout/menu"
@@ -85,7 +86,7 @@ func RegisterUserType[T core.Model]() {
 			// Layouts
 			layout.RegisterCardResolvers[T]()
 			layout.RegisterGridResolvers[T]()
-			layout.RegisterRepeaterResolvers[T]()
+			repeater.RegisterRepeaterResolvers[T]()
 
 			// Forms
 			panel.RegisterPageResolvers[T]()
