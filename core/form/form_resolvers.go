@@ -56,9 +56,6 @@ func RegisterFormResolver[T core.Model]() {
 		resolvers.FormResolverFill,
 		func(ctx *ctxPage.FormSubmitContext[T], v *FormResolvable[T]) (*FormConcrete, error) {
 			data, err := v.FormDefinition.FormHooksArr.DataSource(ctx)
-			if err != nil {
-				return nil, err
-			}
 			ctx.Data = data
 
 			// Resolve form instance
