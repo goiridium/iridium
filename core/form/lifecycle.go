@@ -89,12 +89,12 @@ type FormLifecycleManager[T core.Model] struct {
 }
 
 func NewFormLifecycleManager[T core.Model](
-	definition *FormDefinition[T],
+	definition *FormDefinitonConcrete[T],
 	data url.Values,
 	formSubmitContext *ctxPage.FormSubmitContext[T],
 	validationOptions *options.FieldValidation,
 ) *FormLifecycleManager[T] {
-	f := NewFormTree[T](definition.FieldsArr)
+	f := NewFormTree[T](definition.FieldsArr, formSubmitContext)
 	return &FormLifecycleManager[T]{
 		Form:              f,
 		FlatForm:          f.FlattenNodes(),

@@ -25,7 +25,7 @@ type ElementCheck struct {
 
 type FormTestCase struct {
 	Name   string
-	Form   *form.FormDefinition[BasicModel]
+	Form   *form.FormDefinitionResolvable[BasicModel]
 	Checks []ElementCheck
 }
 

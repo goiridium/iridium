@@ -32,7 +32,7 @@ type PanelFormPage[T core.Model] struct {
 	*PanelPageResolvable[panelFormPageContext]
 }
 
-func NewPanelFormPage[T core.Model](name string, slug string, f *form.FormDefinition[T]) *PanelFormPage[T] {
+func NewPanelFormPage[T core.Model](name string, slug string, f *form.FormDefinitionResolvable[T]) *PanelFormPage[T] {
 	slug = util.CleanSlug(slug)
 	return &PanelFormPage[T]{
 		FormPage:            NewFormPage[T](name, slug, f),

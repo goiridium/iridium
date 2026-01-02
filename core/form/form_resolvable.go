@@ -12,13 +12,14 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	"github.com/iridiumgo/iridium/core/enum"
+	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/routes"
 	routes2 "github.com/iridiumgo/iridium/network/routes"
 )
 
 type FormResolvable[T core.Model] struct {
 	Slug            string
-	FormDefinition  *FormDefinition[T]
+	FormDefinition  *FormDefinitionResolvable[T]
 	OperationConst  enum.FormOperation
 	FormRoute       string
 	LiveRoute       string
@@ -27,7 +28,7 @@ type FormResolvable[T core.Model] struct {
 	SlugResolverFn  routes.SlugResolver
 }
 
-func NewResolvableForm[T core.Model](slugPrefix string, formDefinition *FormDefinition[T]) *FormResolvable[T] {
+func NewResolvableForm[T core.Model](slugPrefix string, formDefinition *FormDefinitionResolvable[T]) *FormResolvable[T] {
 	formName := slugPrefix
 	if !strings.HasPrefix(formName, "/") {
 		formName = "/" + formName
@@ -42,12 +43,7 @@ func NewResolvableForm[T core.Model](slugPrefix string, formDefinition *FormDefi
 		defaultFormActionSlugResolver = routes.IdSlugResolver(formName + routes2.FormActionRoute)
 	}
 
-	// Apply the default slug resolver to all fields
-	for _, f := range formDefinition.FieldsArr {
-		f.ISetFormRoute(defaultFieldSlugResolver)
-	}
-
-	return &FormResolvable[T]{
+	x := &FormResolvable[T]{
 		Slug:            formName,
 		FormDefinition:  formDefinition,
 		FormRoute:       formName + routes2.FormRoute,
@@ -56,6 +52,13 @@ func NewResolvableForm[T core.Model](slugPrefix string, formDefinition *FormDefi
 		FileUploadRoute: formName + routes2.FormFileUploadRoute,
 		SlugResolverFn:  defaultFormActionSlugResolver, // Apply default slug resolver to form (needed for form submission route in HTML)
 	}
+
+	// Apply the default slug resolver to all fields
+	x.FormDefinition.FieldArrResolutionMutations = append(x.FormDefinition.FieldArrResolutionMutations, func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T] {
+		resolvable.ISetFormRoute(defaultFieldSlugResolver)
+		return resolvable
+	})
+	return x
 }
 
 func (cf *FormResolvable[T]) ActionCallback(fn func(model *T, ctx *ctxPage.FormSubmitContext[T]) error) *FormResolvable[T] {
@@ -82,16 +85,15 @@ func (cf *FormResolvable[T]) SetSlug(slug string) *FormResolvable[T] {
 		defaultFormActionSlugResolver = routes.IdSlugResolver(slug + routes2.FormActionRoute)
 	}
 
-	// Apply the default slug resolver to all fields
-	for _, f := range cf.FormDefinition.FieldsArr {
-		f.ISetFormRoute(defaultFieldSlugResolver)
-	}
-
 	cf.FormRoute = slug + routes2.FormRoute
 	cf.LiveRoute = slug + routes2.FormLiveRoute
 	cf.ActionRoute = slug + routes2.FormActionRoute
 	cf.FileUploadRoute = slug + routes2.FormFileUploadRoute
 	cf.SlugResolverFn = defaultFormActionSlugResolver
+	cf.FormDefinition.FieldArrResolutionMutations = append(cf.FormDefinition.FieldArrResolutionMutations, func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T] {
+		resolvable.ISetFormRoute(defaultFieldSlugResolver)
+		return resolvable
+	})
 	return cf
 }
 
@@ -103,9 +105,10 @@ func (cf *FormResolvable[T]) SetSlug(slug string) *FormResolvable[T] {
 // /admin/user/create does not yet have an id.
 func (cf *FormResolvable[T]) SlugResolver(fn routes.SlugResolverConfig) *FormResolvable[T] {
 	slugResolver := fn(cf.Slug)
-	for _, f := range cf.FormDefinition.FieldsArr {
-		f.ISetFormRoute(slugResolver)
-	}
+	cf.FormDefinition.FieldArrResolutionMutations = append(cf.FormDefinition.FieldArrResolutionMutations, func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T] {
+		resolvable.ISetFormRoute(slugResolver)
+		return resolvable
+	})
 	cf.SlugResolverFn = slugResolver
 	return cf
 }

@@ -23,7 +23,7 @@ type BaseResource[T core.Model] struct {
 	slug   string
 	icon   *icon.Icon
 	table  table.TableResolvable[T]
-	form   form.FormDefinition[T]
+	form   form.FormDefinitionResolvable[T]
 	pages  []page2.IPanelPage
 	driver driver.IDriver[T]
 }
@@ -54,11 +54,11 @@ func (r *BaseResource[T]) GetSubPages() []page2.IPanelPage {
 	return r.pages
 }
 
-func (r *BaseResource[T]) GetName() string                    { return r.name }
-func (r *BaseResource[T]) GetSlug() string                    { return r.slug }
-func (r *BaseResource[T]) GetIcon() *icon.Icon                { return r.icon }
-func (r *BaseResource[T]) GetTable() table.TableResolvable[T] { return r.table }
-func (r *BaseResource[T]) GetForm() form.FormDefinition[T]    { return r.form }
+func (r *BaseResource[T]) GetName() string                           { return r.name }
+func (r *BaseResource[T]) GetSlug() string                           { return r.slug }
+func (r *BaseResource[T]) GetIcon() *icon.Icon                       { return r.icon }
+func (r *BaseResource[T]) GetTable() table.TableResolvable[T]        { return r.table }
+func (r *BaseResource[T]) GetForm() form.FormDefinitionResolvable[T] { return r.form }
 
 func (r *BaseResource[T]) Icon(icon *icon.Icon) *BaseResource[T] {
 	r.icon = icon

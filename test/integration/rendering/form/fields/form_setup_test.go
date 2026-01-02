@@ -16,11 +16,11 @@ func (b BasicModel) GetId() uint {
 	return b.Id
 }
 
-func registerNewForm(mux *http.ServeMux, def *form.FormDefinition[BasicModel]) {
+func registerNewForm(mux *http.ServeMux, def *form.FormDefinitionResolvable[BasicModel]) {
 	p := panel.NewFormPage[BasicModel]("create", "create", def)
 	p.RegisterRoutes(mux)
 }
 
-func generateNewForm(def *form.FormDefinition[BasicModel]) *form.FormResolvable[BasicModel] {
+func generateNewForm(def *form.FormDefinitionResolvable[BasicModel]) *form.FormResolvable[BasicModel] {
 	return form.NewResolvableForm[BasicModel]("test", def)
 }

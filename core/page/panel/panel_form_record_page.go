@@ -36,7 +36,7 @@ type PanelFormRecordPage[T core.Model] struct {
 	Driver driver.IDriver[T]
 }
 
-func NewPanelFormRecordPage[T core.Model](name string, slug string, f *form.FormDefinition[T]) *PanelFormRecordPage[T] {
+func NewPanelFormRecordPage[T core.Model](name string, slug string, f *form.FormDefinitionResolvable[T]) *PanelFormRecordPage[T] {
 	slug = util.CleanSlug(slug)
 	dd := f.ModelDriver
 	if dd == nil {
