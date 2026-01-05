@@ -620,6 +620,14 @@
 
         > [data-repeater-content] {
             @apply p-6;
+
+            &[class*="grid-cols-"] {
+                @apply grid gap-6;
+            }
+
+            &:not([class*="grid-cols-"]) {
+                @apply flex flex-col gap-6;
+            }
         }
     }
 
