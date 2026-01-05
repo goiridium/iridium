@@ -64,7 +64,7 @@ func NewRepeaterResolvable[T core.Model](name string) *RepeaterResolvable[T] {
 				count = max(count, num)
 			}
 		}
-		return count
+		return count + 1
 	})
 
 	// Setup add method
