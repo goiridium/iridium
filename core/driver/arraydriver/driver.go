@@ -21,10 +21,10 @@ type ArrayDriver[T core.Model] struct {
 	mu            sync.RWMutex
 	name          string
 	nextID        uint
-	prefixQueryFn ArrayPrefixQuery[T]
+	globalQueryFn ArrayGlobalQuery[T]
 }
 
-type ArrayPrefixQuery[T core.Model] = func(db []T) []T
+type ArrayGlobalQuery[T core.Model] = func(db []T) []T
 type ArrayFilterQuery[T core.Model] = func(data *T, ctx *context.FilterQueryContext) bool
 type ArraySearchQuery[T core.Model] = func(data *T, ctx *ctxDriver.ColumnSearchQueryContext) bool
 type ArraySortQuery[T core.Model] = func(a, b *T, ctx *ctxDriver.ColumnSortQueryContext) bool
@@ -50,8 +50,8 @@ func NewArrayDriver[T core.Model](data *[]T) *ArrayDriver[T] {
 	}
 }
 
-func (ad *ArrayDriver[T]) PrefixQuery(fn ArrayPrefixQuery[T]) *ArrayDriver[T] {
-	ad.prefixQueryFn = fn
+func (ad *ArrayDriver[T]) GlobalQuery(fn ArrayGlobalQuery[T]) *ArrayDriver[T] {
+	ad.globalQueryFn = fn
 	return ad
 }
 
@@ -107,8 +107,8 @@ func (d *ArrayDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []
 
 	// 1. Snapshot Data (Pointer copy only)
 	data := *d.data
-	if d.prefixQueryFn != nil {
-		data = d.prefixQueryFn(data)
+	if d.globalQueryFn != nil {
+		data = d.globalQueryFn(data)
 	}
 	totalLen := len(data)
 
@@ -147,7 +147,7 @@ func (d *ArrayDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []
 	}, nil
 }
 
-func (d *ArrayDriver[T]) FindByID(id string) (*T, error) {
+func (d *ArrayDriver[T]) FindByID(id string, _ ...string) (*T, error) {
 	d.mu.RLock()
 	defer d.mu.RUnlock()
 

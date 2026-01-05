@@ -7,12 +7,14 @@ import (
 	"github.com/iridiumgo/iridium/core/logger"
 )
 
-func GetModelFromRequest[T core.Model](r *http.Request, driver IDriver[T]) (*T, string, error) {
+// TODO - there could be usages of there where we are not providing relationships and need to...
+// Or need to instruct users to do a preload/join manually.
+func GetModelFromRequest[T core.Model](r *http.Request, driver IDriver[T], relationships ...string) (*T, string, error) {
 	id := r.PathValue("id")
 	if id == "" {
 		logger.Warn("id not found in query params")
 		return nil, id, nil
 	}
-	t, err := driver.FindByID(id)
+	t, err := driver.FindByID(id, relationships...)
 	return t, id, err
 }

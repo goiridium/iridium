@@ -12,7 +12,7 @@ import (
 type GormDriver[T core.Model] struct {
 	db                *gorm.DB
 	name              string
-	prefixQueryFn     GormPrefixQuery[T]
+	globalQueryFn     GormGlobalQuery[T]
 	AfterSaveCallback func(model *T)
 }
 

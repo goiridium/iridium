@@ -24,7 +24,7 @@ func RegisterFormResolver[T core.Model]() {
 		resolvers.FormResolverFill,
 		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*ctxPage.FormSubmitContext[T], error) {
 			dr := v.FormDefinition.ModelDriver
-			model, targetId, _ := driver.GetModelFromRequest(r, dr)
+			model, targetId, _ := driver.GetModelFromRequest(r, dr, v.FormDefinition.FieldRelationships...)
 			return ctxPage.NewFormSubmitContextWithTargetId[T](r, w, model, v.OperationConst, targetId, dr), nil
 		},
 	)
@@ -32,7 +32,7 @@ func RegisterFormResolver[T core.Model]() {
 		resolvers.FormResolverLive,
 		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*ctxPage.FormSubmitContext[T], error) {
 			dr := v.FormDefinition.ModelDriver
-			model, targetId, err := driver.GetModelFromRequest(r, dr)
+			model, targetId, err := driver.GetModelFromRequest(r, dr, v.FormDefinition.FieldRelationships...)
 			if err != nil {
 				return nil, err
 			}
@@ -43,7 +43,7 @@ func RegisterFormResolver[T core.Model]() {
 		resolvers.FormResolverAction,
 		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*ctxPage.FormSubmitContext[T], error) {
 			dr := v.FormDefinition.ModelDriver
-			model, targetId, err := driver.GetModelFromRequest(r, dr)
+			model, targetId, err := driver.GetModelFromRequest(r, dr, v.FormDefinition.FieldRelationships...)
 			if err != nil {
 				return nil, err
 			}

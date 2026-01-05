@@ -9,7 +9,7 @@ type IDriver[T core.Model] interface {
 	GetName() string
 	// Query operations
 	ListQuery(columns []IDriverColumn[T], filters []IDriverFilter[T], ctx *ctxDriver.ColumnContext) (*ListQueryResult[T], error)
-	FindByID(id string) (*T, error)
+	FindByID(id string, relations ...string) (*T, error)
 
 	// CRUD operations
 	Create(v *T) (*T, error)
