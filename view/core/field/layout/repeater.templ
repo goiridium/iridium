@@ -5,6 +5,7 @@ import (
 	"strings"
 	"github.com/iridiumgo/iridium/core/field/layout/repeater"
 	"github.com/iridiumgo/iridium/view/icon/icons"
+	"github.com/iridiumgo/iridium/view/blocks/fields"
 )
 
 type Repeater struct {
@@ -18,64 +19,64 @@ func NewRepeater(u *repeater.RepeaterConcrete) *Repeater {
 
 templ (r *Repeater) Component() {
     {{ baseName := strings.TrimSuffix(r.GetName(), "[]") }}
-    <div
-       data-field-repeater
-       x-data={ fmt.Sprintf(`{
-            baseName: '%s',
-            order: [],
-            repeaterCount: 0,
-            syncOrder() {
-                this.$nextTick(() => {
-                    this.order = Array.from(this.$el.querySelectorAll('.repeater-item'))
-                        .map(el => el.getAttribute('data-id'))
-                        .filter(id => id !== null);
-                    this.repeaterCount = this.order.length;
-                    this.refreshLabels();
-                });
-            },
-            refreshLabels() {
-                this.$el.querySelectorAll('[data-repeater-index]').forEach((el, i) => {
-                    el.innerText = i + 1;
-                });
-            }
-        }`, baseName) }
-       x-init="syncOrder()"
-       class="space-y-4"
-    >
-       <template x-for="id in order">
-          <input type="hidden" :name="baseName + '.Order[]'" :value="id" />
-       </template>
-       <input type="hidden" name={ fmt.Sprintf("%s._Count", baseName) } :value="repeaterCount" />
+    @fields.FieldWrapper(r) {
+        <div
+           data-field-repeater
+           x-data={ fmt.Sprintf(`{
+                baseName: '%s',
+                order: [],
+                repeaterCount: 0,
+                syncOrder() {
+                    this.$nextTick(() => {
+                        this.order = Array.from(this.$el.querySelectorAll('.repeater-item'))
+                            .map(el => el.getAttribute('data-id'))
+                            .filter(id => id !== null);
+                        this.repeaterCount = this.order.length;
+                        this.refreshLabels();
+                    });
+                },
+                refreshLabels() {
+                    this.$el.querySelectorAll('[data-repeater-index]').forEach((el, i) => {
+                        el.innerText = i + 1;
+                    });
+                }
+            }`, baseName) }
+           x-init="syncOrder()"
+           class="space-y-4"
+        >
+           <template x-for="id in order">
+              <input type="hidden" :name="baseName + '.Order[]'" :value="id" />
+           </template>
+           <input type="hidden" name={ fmt.Sprintf("%s._Count", baseName) } :value="repeaterCount" />
 
-       if r.LabelStr != "" {
-          <label class="text-sm font-medium px-1">{ r.LabelStr }</label>
-       }
 
-       <div
-          class="repeater-container"
-          if r.ReorderableBool {
-             x-sort="() => { syncOrder(); }"
-          }
-          @htmx:after-swap="syncOrder()"
-       >
-          for _, card := range r.Fields {
-              @card.Component()
-          }
-       </div>
 
-       if !r.DisabledBool {
-          <div class="flex justify-center mt-4">
-             <button
-                type="button"
-                hx-post={ r.AddRequestRoute }
-                hx-target="previous .repeater-container"
-                hx-swap="beforeend"
-                class="repeater-add-button-centered"
-             >
-                @icons.Plus.Copy().SetSize("sm").Component()
-                <span>Add Item</span>
-             </button>
-          </div>
-       }
-    </div>
+           <div
+              class="repeater-container"
+              if r.ReorderableBool {
+                 x-sort="() => { syncOrder(); }"
+              }
+              @htmx:after-swap="syncOrder()"
+           >
+              for _, card := range r.Fields {
+                  @card.Component()
+              }
+           </div>
+
+           if !r.DisabledBool {
+              <div class="flex justify-center mt-4">
+                 <button
+                    type="button"
+                    hx-post={ r.AddRequestRoute }
+                    hx-target="previous .repeater-container"
+                    hx-swap="beforeend"
+                    class="repeater-add-button-centered"
+                 >
+                    @icons.Plus.Copy().SetSize("sm").Component()
+                    <span>Add Item</span>
+                 </button>
+              </div>
+           }
+        </div>
+    }
 }

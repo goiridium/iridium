@@ -96,15 +96,15 @@ func NewRepeaterResolvable[T core.Model](name string) *RepeaterResolvable[T] {
 	return rr
 }
 
-func (rg *RepeaterResolvable[T]) Reorderable() *RepeaterResolvable[T] {
-	util.SetFieldValue(&rg.ReorderableBool, true)
-	return rg
-}
-
-func (rg *RepeaterResolvable[T]) ReorderableFn(reorderable func(ctx *ctxPage.FieldContext[T]) bool) *RepeaterResolvable[T] {
-	util.SetFieldValue(&rg.ReorderableBool, reorderable)
-	return rg
-}
+//func (rg *RepeaterResolvable[T]) Reorderable() *RepeaterResolvable[T] {
+//	util.SetFieldValue(&rg.ReorderableBool, true)
+//	return rg
+//}
+//
+//func (rg *RepeaterResolvable[T]) ReorderableFn(reorderable func(ctx *ctxPage.FieldContext[T]) bool) *RepeaterResolvable[T] {
+//	util.SetFieldValue(&rg.ReorderableBool, reorderable)
+//	return rg
+//}
 
 func (rg *RepeaterResolvable[T]) Deleteable() *RepeaterResolvable[T] {
 	util.SetFieldValue(&rg.DeleteableBool, true)
@@ -116,15 +116,16 @@ func (rg *RepeaterResolvable[T]) DeleteableFn(deleteable func(ctx *ctxPage.Field
 	return rg
 }
 
-func (rg *RepeaterResolvable[T]) Duplicateable() *RepeaterResolvable[T] {
-	util.SetFieldValue(&rg.DuplicateableBool, true)
-	return rg
-}
-
-func (rg *RepeaterResolvable[T]) DuplicateableFn(duplicateable func(ctx *ctxPage.FieldContext[T]) bool) *RepeaterResolvable[T] {
-	util.SetFieldValue(&rg.DuplicateableBool, duplicateable)
-	return rg
-}
+//
+//func (rg *RepeaterResolvable[T]) Duplicateable() *RepeaterResolvable[T] {
+//	util.SetFieldValue(&rg.DuplicateableBool, true)
+//	return rg
+//}
+//
+//func (rg *RepeaterResolvable[T]) DuplicateableFn(duplicateable func(ctx *ctxPage.FieldContext[T]) bool) *RepeaterResolvable[T] {
+//	util.SetFieldValue(&rg.DuplicateableBool, duplicateable)
+//	return rg
+//}
 
 func (rg *RepeaterResolvable[T]) Collapsable() *RepeaterResolvable[T] {
 	util.SetFieldValue(&rg.CollapsableBool, true)
@@ -189,6 +190,7 @@ func (rg *RepeaterResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T])
 
 func (rg *RepeaterResolvable[T]) generateRepeaterCard(index int) *RepeaterCardResolvable[T] {
 	card := NewRepeaterCardResolvable[T](fmt.Sprintf("%s[%d]Card", rg.FormPathNameStr, index))
+	card.SchemaColumnsArr = rg.SchemaColumnsArr
 	card.Index = index
 	card.ReorderableBool = rg.ReorderableBool
 	card.DeleteableBool = rg.DeleteableBool
