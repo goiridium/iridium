@@ -57,15 +57,28 @@ func NewRepeaterResolvable[T core.Model](name string) *RepeaterResolvable[T] {
 	// Setup add method
 	rr.Actionable.Register(name+routes.RepeaterAdd, func(route string, mux wrapper.IMux) {
 		rr.AddRoute = route
-		mux.HandleFunc(route, func(w http.ResponseWriter, r *http.Request) {
-			comp := NewRepeaterCardConcrete("Hello").Component()
-			w.Header().Set("Content-Type", "text/html")
-			err := comp.Render(r.Context(), w)
-			if err != nil {
-				http.Error(w, "Could not render component", http.StatusInternalServerError)
-				return
-			}
-		})
+		bootstrap.RegisterAction[*RepeaterResolvable[T], *ctxPage.FormSubmitContext[T]](
+			route, func(ctx *ctxPage.FormSubmitContext[T]) {
+				r, w := ctx.Request, ctx.Writer
+
+				schemas := rr.SchemaArr.Get(ctx)
+				firstRepeater, ok := schemas[0].(*RepeaterCardResolvable[T])
+				if !ok {
+					http.Error(w, "Could not find first repeater", http.StatusInternalServerError)
+					return
+				}
+				rcc := firstRepeater.Resolve(&ctxPage.FieldContext[T]{
+					FormSubmitContext: *ctx,
+				})
+				comp := rcc.Component()
+				w.Header().Set("Content-Type", "text/html")
+				err := comp.Render(r.Context(), w)
+				if err != nil {
+					http.Error(w, "Could not render component", http.StatusInternalServerError)
+					return
+				}
+			}, rr, mux,
+		)
 	})
 	return rr
 }

@@ -6,6 +6,7 @@ import (
 	"github.com/a-h/templ"
 	traits2 "github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/files"
 
 	"github.com/iridiumgo/iridium/core"
@@ -29,6 +30,7 @@ type IFormFieldResolvable[T core.Model] interface {
 	ISetNestedPrefixKey(prefix string)
 	ISetRelationshipPrefixKey(prefix string)
 	IDisable()
+	ISetModelDriver(driver driver.IDriver[T])
 	CanRunLiveCallback(context *ctxPage.FieldContext[T]) bool
 }
 
