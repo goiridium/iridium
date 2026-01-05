@@ -14,6 +14,10 @@ type TextAreaConcrete struct {
 	*field2.TextAreaBlock
 }
 
+func (i *TextAreaConcrete) GetName() string {
+	return i.FormPathNameStr
+}
+
 func NewTextAreaConcrete(name string) *TextAreaConcrete {
 	return &TextAreaConcrete{
 		BaseFormFieldConcrete: field.NewBaseFormFieldConcrete(name),

@@ -136,6 +136,3 @@ export const date_picker = (config, defaultDate) => ({
         if (this.fp) this.fp.destroy();
     }
 });
-
-console.log("YO")
-window.Alpine.data("global_date_picker", date_picker);

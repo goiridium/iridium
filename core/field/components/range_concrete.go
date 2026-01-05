@@ -21,6 +21,10 @@ func NewRangeConcrete(name string) *RangeConcrete {
 	}
 }
 
+func (i *RangeConcrete) GetName() string {
+	return i.FormPathNameStr
+}
+
 func (r *RangeConcrete) Component() templ.Component {
 	return bootstrap.MustResolveTypedView(views.FormRange, r)
 }

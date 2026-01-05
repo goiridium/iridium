@@ -27,6 +27,10 @@ func NewRadioConcrete(name string) *RadioConcrete {
 	}
 }
 
+func (i *RadioConcrete) GetName() string {
+	return i.FormPathNameStr
+}
+
 // Setters
 func (cr *RadioConcrete) Options(options collections.IOrderedMap[string, string]) *RadioConcrete {
 	cr.OptionsMap = options

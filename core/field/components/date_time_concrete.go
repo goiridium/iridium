@@ -14,6 +14,10 @@ type DateTimeConcrete struct {
 	*field2.DateTimeBlock
 }
 
+func (i *DateTimeConcrete) GetName() string {
+	return i.FormPathNameStr
+}
+
 func NewDateTimeConcrete(name string) *DateTimeConcrete {
 	return &DateTimeConcrete{
 		BaseFormFieldConcrete: field.NewBaseFormFieldConcrete(name),
