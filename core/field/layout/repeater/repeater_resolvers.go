@@ -2,12 +2,14 @@ package repeater
 
 import (
 	"encoding/json"
+	"net/http"
 	"reflect"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/driver"
 )
 
 func RegisterRepeaterResolvers[T core.Model]() {
@@ -46,4 +48,12 @@ func RegisterRepeaterResolvers[T core.Model]() {
 		},
 	)
 	RegisterRepeaterCardResolvers[T]()
+
+	bootstrap.RegisterActionContextFactoryAllRoutes[*RepeaterResolvable[T], *ctxPage.FormSubmitContext[T]](
+		func(w http.ResponseWriter, r *http.Request, v *RepeaterResolvable[T]) (*ctxPage.FormSubmitContext[T], error) {
+			dr := v.ModelDriver
+			model, targetId, _ := driver.GetModelFromRequest(r, dr)
+			return ctxPage.NewFormSubmitContextWithTargetId[T](r, w, model, "", targetId, dr), nil
+		},
+	)
 }

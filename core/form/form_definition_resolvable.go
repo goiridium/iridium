@@ -57,6 +57,12 @@ func (fd *FormDefinitionResolvable[T]) Schema(fields ...field.IFormFieldResolvab
 		}
 		return fieldMap
 	})
+	// Apply the model driver to all fields
+	fd.FieldArrResolutionMutations = append(fd.FieldArrResolutionMutations, func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T] {
+		resolvable.ISetModelDriver(fd.ModelDriver)
+		return resolvable
+	})
+
 	// Add in all sub actions - may need to be moved if field duplcation via repeater introduces new fields! TODO
 	for _, f := range fields {
 		fd.Actionable.PrefixedSubActionable(routes2.FormActions, f.GetActionable())
