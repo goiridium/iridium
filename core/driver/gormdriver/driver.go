@@ -18,6 +18,7 @@ import (
 	"github.com/iridiumgo/iridium/core/logger"
 )
 
+type GormPrefixQuery[T core.Model] = func(query *gorm.DB)
 type GormFilterQuery[T core.Model] = func(query *gorm.DB, ctx *context.FilterQueryContext)
 type GormSortQuery[T core.Model] = func(query *gorm.DB, ctx *ctxDriver.ColumnSortQueryContext)
 type GormSearchQuery[T core.Model] = func(query *gorm.DB, ctx *ctxDriver.ColumnSearchQueryContext)
@@ -27,6 +28,11 @@ var DefaultSearchQuery = func(query *gorm.DB, ctx *ctxDriver.ColumnSearchQueryCo
 }
 var DefaultSortQuery = func(query *gorm.DB, ctx *ctxDriver.ColumnSortQueryContext) {
 	query.Order(ctx.Name + " " + ctx.Value.String())
+}
+
+func (d *GormDriver[T]) PrefixQuery(fn GormPrefixQuery[T]) *GormDriver[T] {
+	d.prefixQueryFn = fn
+	return d
 }
 
 func (d *GormDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []driver.IDriverFilter[T], ctx *ctxDriver.ColumnContext) (*driver.ListQueryResult[T], error) {
@@ -86,22 +92,18 @@ func (d *GormDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []d
 				continue
 			}
 
-			fieldValue := modelValue.FieldByName(colName)
+			fieldValue := d.getNestedFieldValue(modelValue, colName)
 			var strValue string
 
 			if fieldValue.IsValid() && fieldValue.CanInterface() {
-				// Apply state callback if it exists for this column
-				// if _, ok := columns.Get(colName); ok {
-				// callback := c.GetProcessValue()
-				// if callback != nil {
-				// 	processedValue := callback(model, fieldValue.Interface(), *ctx)
-				// 	strValue = fmt.Sprintf("%v", processedValue)
-				// } else {
-				strValue = fmt.Sprintf("%v", fieldValue.Interface())
-				// }
-				// } else {
-				// 	strValue = fmt.Sprintf("%v", fieldValue.Interface())
-				// }
+				// TODO - apply state callback here...
+				// Standard GORM models often use pointers for relationships
+				val := fieldValue.Interface()
+				if fieldValue.Kind() == reflect.Ptr && !fieldValue.IsNil() {
+					val = fieldValue.Elem().Interface()
+				}
+
+				strValue = fmt.Sprintf("%v", val)
 			} else {
 				strValue = ""
 			}
@@ -224,7 +226,7 @@ type QueryResult[T core.Model] struct {
 func (d *GormDriver[T]) GetRelationships(columns []string) collections.Set[string] {
 	relations := collections.SetOf[string]()
 	for _, c := range columns {
-		if strings.Contains(".", c) {
+		if strings.Contains(c, ".") {
 			relations.Add(strings.Split(c, ".")[0])
 		}
 	}
@@ -237,6 +239,22 @@ func (d *GormDriver[T]) QueryBuilder(columns []driver.IDriverColumn[T], filterMa
 
 	// Base query will be used for data fetching and counting.
 	query := d.db.Model(&zero)
+
+	columnKeys := make([]string, len(columns))
+	for i, col := range columns {
+		columnKeys[i] = col.GetKey()
+	}
+
+	relations := d.GetRelationships(columnKeys)
+	for _, relation := range relations.ToSlice() {
+		// Preload is safer than Join because it handles O(1) fetching
+		// without column name collisions.
+		query = query.Joins(relation)
+	}
+
+	if d.prefixQueryFn != nil {
+		d.prefixQueryFn(query)
+	}
 
 	// TODO - this could possible be done from the start rather than here.
 	fMap := make(map[string]driver.IDriverFilter[T], len(filterMap))
@@ -374,6 +392,31 @@ func (d *GormDriver[T]) QueryBuilder(columns []driver.IDriverColumn[T], filterMa
 		Count:  totalCount,
 	}, nil
 }
+
+func (d *GormDriver[T]) getNestedFieldValue(modelValue reflect.Value, colName string) reflect.Value {
+	parts := strings.Split(colName, ".")
+	current := modelValue
+
+	for _, part := range parts {
+		if current.Kind() == reflect.Ptr {
+			if current.IsNil() {
+				return reflect.Value{}
+			}
+			current = current.Elem()
+		}
+
+		if current.Kind() != reflect.Struct {
+			return reflect.Value{}
+		}
+
+		current = current.FieldByName(part)
+		if !current.IsValid() {
+			return reflect.Value{}
+		}
+	}
+	return current
+}
+
 func (d *GormDriver[T]) GetDBFields() map[string]bool {
 	var zero T
 	t := reflect.TypeOf(zero)

@@ -12,6 +12,7 @@ import (
 type GormDriver[T core.Model] struct {
 	db                *gorm.DB
 	name              string
+	prefixQueryFn     GormPrefixQuery[T]
 	AfterSaveCallback func(model *T)
 }
 
