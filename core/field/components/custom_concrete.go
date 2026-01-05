@@ -11,6 +11,10 @@ type CustomConcrete struct {
 	TemplComponent templ.Component
 }
 
+func (i *CustomConcrete) GetName() string {
+	return i.FormPathNameStr
+}
+
 func NewCustomConcrete(name string) *CustomConcrete {
 	return &CustomConcrete{
 		BaseFormFieldConcrete: field.NewBaseFormFieldConcrete(name),

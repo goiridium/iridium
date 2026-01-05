@@ -26,23 +26,17 @@ templ (dt *DateTime) Component() {
         configJSONBytes, _ := json.Marshal(configMap)
         configJSON := string(configJSONBytes)
 
-        // Helper to sanitize incoming strings for the frontend
         sanitizeWallClock := func(val string) string {
             if val == "" { return "" }
-
-            // Try standard RFC3339 first (has Z or offset)
             t, err := time.Parse(time.RFC3339, val)
             if err == nil {
                 return t.Format("2006-01-02T15:04:05.000")
             }
-
-            // If it's already a Wall Clock string, just return it
             return val
         }
 
         var defaultDateJSON string
         if val, ok := configMap["mode"]; ok && (val == "multiple" || val == "range") {
-            // dt.GetValue() returns []string
             vals := dt.GetValue()
             sanitized := make([]string, len(vals))
             for i, v := range vals {
@@ -51,22 +45,16 @@ templ (dt *DateTime) Component() {
             jsonBytes, _ := json.Marshal(sanitized)
             defaultDateJSON = string(jsonBytes)
         } else {
-            // dt.GetSingleValue() returns string
             singleVal := dt.GetSingleValue()
             jsonBytes, _ := json.Marshal(sanitizeWallClock(singleVal))
             defaultDateJSON = string(jsonBytes)
         }
-
-        dataCall := fmt.Sprintf("iridium_boot('global_date_picker', %s, %s)", configJSON, defaultDateJSON)
     }}
 
-    @scriptHandle.Once() {
-        <script type="module" src="/static/assets/js/date_picker.js"></script>
-    }
+
 
     <div
-        x-data={ dataCall }
-        x-ref="container"
+        x-data={ fmt.Sprintf("global_date_picker(%s, %s)", configJSON, defaultDateJSON) }
     >
         @FieldWrapper(dt) {
             <div class="relative">
@@ -77,6 +65,7 @@ templ (dt *DateTime) Component() {
                 }
                 <input
                     id={dt.GetId()}
+                    name={dt.GetName()}
                     type="text"
                     x-ref="input"
                     disabled?={dt.IsDisabled()}

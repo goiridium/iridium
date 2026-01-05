@@ -14,6 +14,9 @@ import "./components/security"
 import form from "./components/form"
 import {RegisterHtmxAlpineMorph} from "./htmx/htmx_alpine_morph.js"
 import sse from "./components/sse.js"
+import flatpickr from "flatpickr";
+import {date_picker} from "./components/date_picker"
+import {date_picker_filter} from "./components/date_picker_filter.js";
 
 import table from "./components/table.js"
 import notifications from "./components/notifications.js"
@@ -22,6 +25,7 @@ import confirmDialog from "./components/confirm_dialog.js"
 
 // HTMX
 window.htmx = htmx;
+window.flatpickr = flatpickr;
 
 // Alpine
 window.Alpine = Alpine;
@@ -37,6 +41,8 @@ RegisterHtmxAlpineMorph();
 
 // Alpine Data Loaders
 Alpine.data('global_table', table);
+Alpine.data('global_date_picker', date_picker);
+Alpine.data('global_date_picker_filter', date_picker_filter);
 Alpine.data('global_notifications', notifications);
 Alpine.data('global_sidebar', sidebar);
 Alpine.data('global_confirm_dialog', confirmDialog);

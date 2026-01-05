@@ -20,6 +20,10 @@ type FileUploadConcrete struct {
 	InitialFiles      map[string]files.FileReadData
 }
 
+func (i *FileUploadConcrete) GetName() string {
+	return i.FormPathNameStr
+}
+
 func (fuc *FileUploadConcrete) GetDebounceRate() string {
 	return ""
 }

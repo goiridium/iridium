@@ -23,6 +23,10 @@ func NewSwitchConcrete(name string) *SwitchConcrete {
 	}
 }
 
+func (i *SwitchConcrete) GetName() string {
+	return i.FormPathNameStr
+}
+
 // Local Setters
 
 func (cr *SwitchConcrete) CheckBox() *SwitchConcrete {
