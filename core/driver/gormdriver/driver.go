@@ -18,7 +18,7 @@ import (
 	"github.com/iridiumgo/iridium/core/logger"
 )
 
-type GormPrefixQuery[T core.Model] = func(query *gorm.DB)
+type GormGlobalQuery[T core.Model] = func(query *gorm.DB)
 type GormFilterQuery[T core.Model] = func(query *gorm.DB, ctx *context.FilterQueryContext)
 type GormSortQuery[T core.Model] = func(query *gorm.DB, ctx *ctxDriver.ColumnSortQueryContext)
 type GormSearchQuery[T core.Model] = func(query *gorm.DB, ctx *ctxDriver.ColumnSearchQueryContext)
@@ -30,8 +30,8 @@ var DefaultSortQuery = func(query *gorm.DB, ctx *ctxDriver.ColumnSortQueryContex
 	query.Order(ctx.Name + " " + ctx.Value.String())
 }
 
-func (d *GormDriver[T]) PrefixQuery(fn GormPrefixQuery[T]) *GormDriver[T] {
-	d.prefixQueryFn = fn
+func (d *GormDriver[T]) GlobalQuery(fn GormGlobalQuery[T]) *GormDriver[T] {
+	d.globalQueryFn = fn
 	return d
 }
 
@@ -135,19 +135,38 @@ func (d *GormDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []d
 	return queryResult, nil
 }
 
-func (d *GormDriver[T]) FindByID(id string) (*T, error) {
+func (d *GormDriver[T]) FindByID(id string, relations ...string) (*T, error) {
 	// _, err := strconv.Atoi(id)
 	// if err == nil {
 	//	return nil, err
 	// }
 	var result T
-	// TODO - need .Preload("User") or any other model to allow for relationships
 	query := d.db.Model(&result)
-	if d.prefixQueryFn != nil {
-		d.prefixQueryFn(query)
+	if d.globalQueryFn != nil {
+		d.globalQueryFn(query)
 	}
 
-	err := query.Where("id = ?", id).First(&result).Error
+	if len(relations) > 0 {
+		for _, rel := range relations {
+			// Check if the developer already handled this in GlobalQuery
+			_, isPreloaded := query.Statement.Preloads[rel]
+			var isJoined bool
+			for _, i := range query.Statement.Joins {
+				if i.Name == rel {
+					isJoined = true
+					break
+				}
+			}
+
+			// Only auto-preload if it's not already there
+			if !isPreloaded && !isJoined {
+				query = query.Preload(rel)
+			}
+		}
+	}
+
+	tableName := d.db.NamingStrategy.TableName(reflect.TypeOf(result).Name())
+	err := query.Where(fmt.Sprintf("%s.id = ?", tableName), id).First(&result).Error
 	if err != nil {
 		return nil, err
 	}
@@ -155,7 +174,12 @@ func (d *GormDriver[T]) FindByID(id string) (*T, error) {
 }
 
 func (d *GormDriver[T]) Create(v *T) (*T, error) {
-	err := d.db.Create(v).Error
+	var zero T
+	query := d.db.Model(&zero)
+	if d.globalQueryFn != nil {
+		d.globalQueryFn(query)
+	}
+	err := query.Create(v).Error
 	if err != nil {
 		return nil, err
 	}
@@ -164,14 +188,20 @@ func (d *GormDriver[T]) Create(v *T) (*T, error) {
 }
 
 func (d *GormDriver[T]) Update(v *T) (*T, error) {
-	// 1. Perform the update
-	result := d.db.Model(v).Where("id = ?", core.GetID(v)).Updates(v)
+	// Perform the update
+	var zero T
+	query := d.db.Model(&zero)
+	if d.globalQueryFn != nil {
+		d.globalQueryFn(query)
+	}
+	tableName := query.NamingStrategy.TableName(reflect.TypeOf(zero).Name())
+	result := query.Where(fmt.Sprintf("%s.id = ?", tableName), core.GetID(v)).Updates(v)
 	if result.Error != nil {
 		return nil, result.Error
 	}
 
 	// reload V
-	if err := d.db.First(v, core.GetID(v)).Error; err != nil {
+	if err := query.First(v, core.GetID(v)).Error; err != nil {
 		return nil, err
 	}
 
@@ -179,7 +209,12 @@ func (d *GormDriver[T]) Update(v *T) (*T, error) {
 }
 
 func (d *GormDriver[T]) Upsert(v *T) (*T, error) {
-	err := d.db.Clauses(clause.OnConflict{
+	var zero T
+	query := d.db.Model(&zero)
+	if d.globalQueryFn != nil {
+		d.globalQueryFn(query)
+	}
+	err := query.Clauses(clause.OnConflict{
 		UpdateAll: true,
 	}).Create(v).Error
 
@@ -188,7 +223,7 @@ func (d *GormDriver[T]) Upsert(v *T) (*T, error) {
 	}
 
 	// Reload V
-	if err := d.db.First(v, core.GetID(v)).Error; err != nil {
+	if err := query.First(v, core.GetID(v)).Error; err != nil {
 		return nil, err
 	}
 
@@ -196,11 +231,21 @@ func (d *GormDriver[T]) Upsert(v *T) (*T, error) {
 }
 
 func (d *GormDriver[T]) Delete(v *T) error {
-	return d.db.Delete(v).Error
+	var zero T
+	query := d.db.Model(&zero)
+	if d.globalQueryFn != nil {
+		d.globalQueryFn(query)
+	}
+	return query.Delete(v).Error
 }
 
 func (d *GormDriver[T]) BulkDelete(vs []T) error {
-	return d.db.Delete(&vs).Error
+	var zero T
+	query := d.db.Model(&zero)
+	if d.globalQueryFn != nil {
+		d.globalQueryFn(query)
+	}
+	return query.Delete(&vs).Error
 }
 
 func (d *GormDriver[T]) GetName() string {
@@ -250,13 +295,29 @@ func (d *GormDriver[T]) QueryBuilder(columns []driver.IDriverColumn[T], filterMa
 		columnKeys[i] = col.GetKey()
 	}
 
-	relations := d.GetRelationships(columnKeys)
-	for _, relation := range relations.ToSlice() {
-		query = query.Preload(relation)
+	if d.globalQueryFn != nil {
+		d.globalQueryFn(query)
 	}
 
-	if d.prefixQueryFn != nil {
-		d.prefixQueryFn(query)
+	// Preload any relationships based on the request columns
+	// We want to allow devs who specify a preload or join to be able to override our auto-magical joins however.
+	// It's their responsibility then to be aware of null/default values.
+	relations := d.GetRelationships(columnKeys)
+	for _, rel := range relations.ToSlice() {
+		// Check if the developer already handled this in GlobalQuery
+		_, isPreloaded := query.Statement.Preloads[rel]
+		var isJoined bool
+		for _, i := range query.Statement.Joins {
+			if i.Name == rel {
+				isJoined = true
+				break
+			}
+		}
+
+		// Only auto-preload if it's not already there
+		if !isPreloaded && !isJoined {
+			query = query.Preload(rel)
+		}
 	}
 
 	// TODO - this could possible be done from the start rather than here.

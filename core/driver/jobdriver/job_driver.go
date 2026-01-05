@@ -473,7 +473,7 @@ func (d *JobArrayDriver) populateSearchFields(v *Job) {
 
 // --- 4. CRUD Operations (Concrete *Job implementation) ---
 
-func (d *JobArrayDriver) FindByID(id string) (*Job, error) {
+func (d *JobArrayDriver) FindByID(id string, _ ...string) (*Job, error) {
 	if d.data == nil {
 		return nil, fmt.Errorf("no data source")
 	}

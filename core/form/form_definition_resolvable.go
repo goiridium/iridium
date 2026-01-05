@@ -2,6 +2,7 @@ package form
 
 import (
 	"net/url"
+	"strings"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
@@ -19,6 +20,7 @@ type FormDefinitionResolvable[T core.Model] struct {
 	*traits2.Actionable
 	FieldsArr                   util2.Resolvable[*ctxPage.FormSubmitContext[T], []field.IFormFieldResolvable[T]]
 	FieldsMap                   util2.Resolvable[*ctxPage.FormSubmitContext[T], map[string]field.IFormFieldResolvable[T]]
+	FieldRelationships          []string
 	FieldArrResolutionMutations []func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T]
 	GridColumnsMap              util2.Resolvable[*ctxPage.FormSubmitContext[T], map[string]int]
 	FormHooksArr                FormLifecycleHooks[T]
@@ -31,6 +33,7 @@ func NewForm[T core.Model](driver driver.IDriver[T]) *FormDefinitionResolvable[T
 		FieldsArr:                   util2.Resolvable[*ctxPage.FormSubmitContext[T], []field.IFormFieldResolvable[T]]{IsStatic: true, StaticValue: []field.IFormFieldResolvable[T]{}},
 		FieldsMap:                   util2.Resolvable[*ctxPage.FormSubmitContext[T], map[string]field.IFormFieldResolvable[T]]{IsStatic: true, StaticValue: map[string]field.IFormFieldResolvable[T]{}},
 		FieldArrResolutionMutations: make([]func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T], 0),
+		FieldRelationships:          []string{},
 		Actionable:                  traits2.NewActionable(),
 		FormHooksArr:                NewFormLifecycleHooks[T](driver),
 		ModelDriver:                 driver,
@@ -66,6 +69,11 @@ func (fd *FormDefinitionResolvable[T]) Schema(fields ...field.IFormFieldResolvab
 	// Add in all sub actions - may need to be moved if field duplcation via repeater introduces new fields! TODO
 	for _, f := range fields {
 		fd.Actionable.PrefixedSubActionable(routes2.FormActions, f.GetActionable())
+
+		// Add relationships
+		if strings.Contains(f.GetName(), ".") {
+			fd.FieldRelationships = append(fd.FieldRelationships, strings.Split(f.GetName(), ".")[0])
+		}
 	}
 	return fd
 }
@@ -176,6 +184,7 @@ func (fd *FormDefinitionResolvable[T]) Copy() *FormDefinitionResolvable[T] {
 		DisabledBool:                fd.DisabledBool,
 		FieldsArr:                   fd.FieldsArr,
 		FieldsMap:                   fd.FieldsMap,
+		FieldRelationships:          fd.FieldRelationships,
 		FieldArrResolutionMutations: fd.FieldArrResolutionMutations,
 		FormHooksArr:                fd.FormHooksArr,
 		GridColumnsMap:              fd.GridColumnsMap,
