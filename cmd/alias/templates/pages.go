@@ -30,7 +30,7 @@ func CreatePage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel
 	return FormPage("Create", "/create", f).
 		Title("Create {{.TypeName}}").
 		Description("Define a new {{.TypeName}}.").
-		ActionCallback(func(model *models.Job, ctx *ctxPage.FormSubmitContext[models.Job]) error {
+		ActionCallback(func(model *{{.QualifiedTypeName}}, ctx *ctxPage.FormSubmitContext[{{.QualifiedTypeName}}]) error {
 			_, err := ctx.Driver.Create(model)
 			return err
 		})
@@ -40,14 +40,14 @@ func EditPage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.P
 	return FormRecordPage("Create", "/{id}/edit", f).
 		Title("Edit {{.TypeName}}").
 		Description("Editing a {{.TypeName}}.").
-		ActionCallback(func(model *models.Job, ctx *ctxPage.FormSubmitContext[models.Job]) error {
+		ActionCallback(func(model *{{.QualifiedTypeName}}, ctx *ctxPage.FormSubmitContext[{{.QualifiedTypeName}}]) error {
 			_, err := ctx.Driver.Update(model)
 			return err
 		})
 }
 
 func TablePage(name string, slug string, t *table.TableDefinition[{{.QualifiedTypeName}}]) *panel.PanelTablePage[{{.QualifiedTypeName}}] {
-	return panel.NewPanelTablePage[models.Job](name, slug, t)
+	return panel.NewPanelTablePage[{{.QualifiedTypeName}}](name, slug, t)
 }
 
 func FormPage(name string, slug string, f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.PanelFormPage[{{.QualifiedTypeName}}] {
