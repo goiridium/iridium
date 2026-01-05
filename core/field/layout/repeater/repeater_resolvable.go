@@ -1,6 +1,7 @@
 package repeater
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -42,16 +43,16 @@ func NewRepeaterResolvable[T core.Model](name string) *RepeaterResolvable[T] {
 		// Check to see if we recieved a count (from front-end)
 		for key, val := range ctx.Data {
 			if strings.Contains(key, name+"._Count") && len(val) > 0 {
-				maxCount, err := strconv.Atoi(val[0])
-				if err != nil {
-					maxCount = 0
+				count, err := strconv.Atoi(val[0])
+				if err != nil || count < 0 {
+					count = 0
 				}
-				return maxCount + 1
+				return count
 			}
 		}
 
 		// If no count, we're probably sourcing the data from the server. We should try to determine the count based off the keys
-		maxCount := 0
+		count := 0
 		for key, _ := range ctx.Data {
 			// This is a bit kludgey admittedly. Perhaps the decoder can include some sizing information.. Don't know how easy that is however.
 			if strings.Contains(key, name) && key != name {
@@ -60,10 +61,10 @@ func NewRepeaterResolvable[T core.Model](name string) *RepeaterResolvable[T] {
 				if err != nil {
 					num = 0
 				}
-				maxCount = max(maxCount, num)
+				count = max(count, num)
 			}
 		}
-		return maxCount + 1
+		return count
 	})
 
 	// Setup add method
@@ -72,6 +73,8 @@ func NewRepeaterResolvable[T core.Model](name string) *RepeaterResolvable[T] {
 		bootstrap.RegisterAction[*RepeaterResolvable[T], *ctxPage.FormSubmitContext[T]](
 			route, func(ctx *ctxPage.FormSubmitContext[T]) {
 				r, w := ctx.Request, ctx.Writer
+				c := context.WithValue(r.Context(), "adding_repeater", true)
+				ctx.Request = r.WithContext(c)
 
 				schemas := rr.SchemaArr.Get(ctx)
 				firstRepeater, ok := schemas[len(schemas)-1].(*RepeaterCardResolvable[T])
@@ -163,7 +166,11 @@ func (rg *RepeaterResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T])
 	util.SetFieldValue(&rg.SchemaArr, func(ctx *ctxPage.FormSubmitContext[T]) []field.IFormFieldResolvable[T] {
 
 		finalFields := make([]field.IFormFieldResolvable[T], 0)
-		for i := range rg.gridCount.Get(ctx) {
+		currentRepeaterCardCount := rg.gridCount.Get(ctx)
+		if ctx.Request.Context().Value("adding_repeater") != nil {
+			currentRepeaterCardCount++
+		}
+		for i := range currentRepeaterCardCount {
 			logger.Debug("Creating new repeater card for index %d", i)
 			// Copy the inital fields
 			var newFields []field.IFormFieldResolvable[T]
@@ -189,7 +196,7 @@ func (rg *RepeaterResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T])
 }
 
 func (rg *RepeaterResolvable[T]) generateRepeaterCard(index int) *RepeaterCardResolvable[T] {
-	card := NewRepeaterCardResolvable[T](fmt.Sprintf("%s[%d]Card", rg.FormPathNameStr, index))
+	card := NewRepeaterCardResolvable[T](fmt.Sprintf("%d", index))
 	card.SchemaColumnsArr = rg.SchemaColumnsArr
 	card.Index = index
 	card.ReorderableBool = rg.ReorderableBool
