@@ -142,7 +142,12 @@ func (d *GormDriver[T]) FindByID(id string) (*T, error) {
 	// }
 	var result T
 	// TODO - need .Preload("User") or any other model to allow for relationships
-	err := d.db.Where("id = ?", id).First(&result).Error
+	query := d.db.Model(&result)
+	if d.prefixQueryFn != nil {
+		d.prefixQueryFn(query)
+	}
+
+	err := query.Where("id = ?", id).First(&result).Error
 	if err != nil {
 		return nil, err
 	}
@@ -247,9 +252,7 @@ func (d *GormDriver[T]) QueryBuilder(columns []driver.IDriverColumn[T], filterMa
 
 	relations := d.GetRelationships(columnKeys)
 	for _, relation := range relations.ToSlice() {
-		// Preload is safer than Join because it handles O(1) fetching
-		// without column name collisions.
-		query = query.Joins(relation)
+		query = query.Preload(relation)
 	}
 
 	if d.prefixQueryFn != nil {
