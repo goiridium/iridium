@@ -31,6 +31,7 @@ func (rcr *RepeaterCardResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 		DeleteableBool:                rcr.DeleteableBool,
 		DuplicateableBool:             rcr.DuplicateableBool,
 		CollapsableBool:               rcr.CollapsableBool,
+		Index:                         rcr.Index,
 	}
 }
 

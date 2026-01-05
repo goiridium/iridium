@@ -18,7 +18,12 @@ func NewRepeaterCard(u *repeater.RepeaterCardConcrete) *RepeaterCard {
 
 
 templ (r *RepeaterCard) Component() {
-    <div class="repeater-item" x-sort:item>
+    {{ baseName := strings.TrimSuffix(r.GetName(), "[]") }}
+    <div
+        class="repeater-item"
+        x-sort:item
+        data-id={ r.GetId() }
+    >
        <div data-repeater-toolbar>
           <div class="flex items-center gap-2">
              if r.ReorderableBool && !r.DisabledBool {
@@ -35,7 +40,7 @@ templ (r *RepeaterCard) Component() {
              if r.DuplicateableBool && !r.DisabledBool {
                 <button
                    type="button"
-                   hx-post={ fmt.Sprintf("/admin/repeater/%s/duplicate", strings.TrimSuffix(r.GetName(), "[]")) }
+                   hx-post={ fmt.Sprintf("/admin/repeater/%s/duplicate", baseName) }
                    hx-include="closest .repeater-item"
                    hx-target="closest .repeater-container"
                    hx-swap="beforeend"
@@ -47,7 +52,7 @@ templ (r *RepeaterCard) Component() {
              if r.DeleteableBool && !r.DisabledBool {
                 <button
                    type="button"
-                   @click="const item = $el.closest('.repeater-item'); item.remove(); reindex();"
+                   @click="$el.closest('.repeater-item').remove(); syncOrder();"
                    class="p-1 hover:bg-muted rounded text-destructive"
                 >
                    @icons.Trash2.Copy().SetSize("sm").Component()
@@ -59,10 +64,9 @@ templ (r *RepeaterCard) Component() {
        <div data-repeater-content class={ util.BuildGridColsClass(r.GridColumnMap) }>
           for _, f := range r.GetFields() {
              <div class={ util.BuildColumnSpanAttrs(f.GetColumnSpan()) }>
-                    {{ shortName := strings.Split(f.GetName(), ".")[len(strings.Split(f.GetName(), "."))-1] }}
-                    <div data-name={ shortName }>
-                        @f.Component()
-                    </div>
+                <div data-field-key={ strings.Split(f.GetName(), ".")[len(strings.Split(f.GetName(), "."))-1] }>
+                    @f.Component()
+                </div>
              </div>
           }
        </div>

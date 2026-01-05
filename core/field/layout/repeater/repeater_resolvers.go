@@ -10,6 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/network/helpers"
 )
 
 func RegisterRepeaterResolvers[T core.Model]() {
@@ -53,7 +54,14 @@ func RegisterRepeaterResolvers[T core.Model]() {
 		func(w http.ResponseWriter, r *http.Request, v *RepeaterResolvable[T]) (*ctxPage.FormSubmitContext[T], error) {
 			dr := v.ModelDriver
 			model, targetId, _ := driver.GetModelFromRequest(r, dr)
-			return ctxPage.NewFormSubmitContextWithTargetId[T](r, w, model, "", targetId, dr), nil
+			data, err := helpers.GetFormData(r)
+			if err != nil {
+				return nil, err
+			}
+
+			ctx := ctxPage.NewFormSubmitContextWithTargetId[T](r, w, model, "", targetId, dr)
+			ctx.Data = data.Values
+			return ctx, nil
 		},
 	)
 }
