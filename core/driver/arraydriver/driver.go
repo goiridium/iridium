@@ -17,12 +17,14 @@ import (
 )
 
 type ArrayDriver[T core.Model] struct {
-	data   *[]T
-	mu     sync.RWMutex
-	name   string
-	nextID uint
+	data          *[]T
+	mu            sync.RWMutex
+	name          string
+	nextID        uint
+	prefixQueryFn ArrayPrefixQuery[T]
 }
 
+type ArrayPrefixQuery[T core.Model] = func(db []T) []T
 type ArrayFilterQuery[T core.Model] = func(data *T, ctx *context.FilterQueryContext) bool
 type ArraySearchQuery[T core.Model] = func(data *T, ctx *ctxDriver.ColumnSearchQueryContext) bool
 type ArraySortQuery[T core.Model] = func(a, b *T, ctx *ctxDriver.ColumnSortQueryContext) bool
@@ -46,6 +48,11 @@ func NewArrayDriver[T core.Model](data *[]T) *ArrayDriver[T] {
 		name:   "array",
 		nextID: maxID + 1,
 	}
+}
+
+func (ad *ArrayDriver[T]) PrefixQuery(fn ArrayPrefixQuery[T]) *ArrayDriver[T] {
+	ad.prefixQueryFn = fn
+	return ad
 }
 
 // fieldCache stores the index path for a field to avoid name lookups in loops
@@ -100,6 +107,9 @@ func (d *ArrayDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []
 
 	// 1. Snapshot Data (Pointer copy only)
 	data := *d.data
+	if d.prefixQueryFn != nil {
+		data = d.prefixQueryFn(data)
+	}
 	totalLen := len(data)
 
 	// 2. Pre-allocate pipeline slice
