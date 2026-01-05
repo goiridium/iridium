@@ -246,10 +246,10 @@ func RegisterFormResolver[T core.Model]() {
 				Actionable:     v.Actionable,
 				FieldsArr:      v.FieldsArr.Get(ctx),
 				FieldsMap:      v.FieldsMap.Get(ctx),
-				GridColumnsMap: v.GridColumnsMap,
+				GridColumnsMap: v.GridColumnsMap.Get(ctx),
 				FormHooksArr:   v.FormHooksArr,
 				ModelDriver:    v.ModelDriver,
-				DisabledBool:   v.DisabledBool,
+				DisabledBool:   v.DisabledBool.Get(ctx),
 			}
 			// Disable all fields if form is disabled
 			if r.DisabledBool {
