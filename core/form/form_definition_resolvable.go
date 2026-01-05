@@ -20,10 +20,10 @@ type FormDefinitionResolvable[T core.Model] struct {
 	FieldsArr                   util2.Resolvable[*ctxPage.FormSubmitContext[T], []field.IFormFieldResolvable[T]]
 	FieldsMap                   util2.Resolvable[*ctxPage.FormSubmitContext[T], map[string]field.IFormFieldResolvable[T]]
 	FieldArrResolutionMutations []func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T]
-	GridColumnsMap              map[string]int
+	GridColumnsMap              util2.Resolvable[*ctxPage.FormSubmitContext[T], map[string]int]
 	FormHooksArr                FormLifecycleHooks[T]
 	ModelDriver                 driver.IDriver[T]
-	DisabledBool                bool
+	DisabledBool                util2.Resolvable[*ctxPage.FormSubmitContext[T], bool]
 }
 
 func NewForm[T core.Model](driver driver.IDriver[T]) *FormDefinitionResolvable[T] {
@@ -71,12 +71,26 @@ func (fd *FormDefinitionResolvable[T]) Schema(fields ...field.IFormFieldResolvab
 }
 
 func (fd *FormDefinitionResolvable[T]) Columns(columns map[string]int) *FormDefinitionResolvable[T] {
-	fd.GridColumnsMap = columns
+	util2.SetFieldValue(&fd.GridColumnsMap, columns)
+	return fd
+}
+
+func (fd *FormDefinitionResolvable[T]) ColumnsFn(fn func(ctx *ctxPage.FormSubmitContext[T]) map[string]int) *FormDefinitionResolvable[T] {
+	util2.SetFieldValue(&fd.GridColumnsMap, fn)
 	return fd
 }
 
 func (fd *FormDefinitionResolvable[T]) FixedColumns(column int) *FormDefinitionResolvable[T] {
-	fd.GridColumnsMap = util.ColumnSpanFixed(column)
+	util2.SetFieldValue(&fd.GridColumnsMap, func(ctx *ctxPage.FormSubmitContext[T]) map[string]int {
+		return util.ColumnSpanFixed(column)
+	})
+	return fd
+}
+
+func (fd *FormDefinitionResolvable[T]) FixedColumnsFn(fn func(ctx *ctxPage.FormSubmitContext[T]) int) *FormDefinitionResolvable[T] {
+	util2.SetFieldValue(&fd.GridColumnsMap, func(ctx *ctxPage.FormSubmitContext[T]) map[string]int {
+		return util.ColumnSpanFixed(fn(ctx))
+	})
 	return fd
 }
 
@@ -134,7 +148,13 @@ func (fd *FormDefinitionResolvable[T]) AfterAction(fn func(model *T, ctx *ctxPag
 // Disabled will set all fields to Disabled and prevent any actions associated with this form or any of it's components from being
 // registered.
 func (fd *FormDefinitionResolvable[T]) Disabled() *FormDefinitionResolvable[T] {
-	fd.DisabledBool = true
+	util2.SetFieldValue(&fd.DisabledBool, true)
+	fd.Actionable = traits2.NewActionable()
+	return fd
+}
+
+func (fd *FormDefinitionResolvable[T]) DisabledFn(disabled func(ctx *ctxPage.FormSubmitContext[T]) bool) *FormDefinitionResolvable[T] {
+	util2.SetFieldValue(&fd.DisabledBool, disabled)
 	fd.Actionable = traits2.NewActionable()
 	return fd
 }
