@@ -3,36 +3,40 @@ package form_test
 import (
 	"testing"
 
+	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/core/driver/arraydriver"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/field/layout"
 	"github.com/iridiumgo/iridium/core/form"
 )
 
-var nodeDriver *arraydriver.ArrayDriver[NodeTestStruct]
+var nodeDriver *arraydriver.ArrayDriver[TestForm]
 
 func TestPopulate(t *testing.T) {
+	batch.RegisterUserType[TestForm]()
+
 	t.Run("test form tree population", func(t *testing.T) {
-		f := form.NewForm[NodeTestStruct]("test", nodeDriver).
+		f := form.NewForm[TestForm](nodeDriver).
 			Schema(
-				components.NewInputResolvable[NodeTestStruct]("joe"),
-				components.NewInputResolvable[NodeTestStruct]("mary"),
-				layout.NewGridResolvable[NodeTestStruct]("grid").
+				components.NewInputResolvable[TestForm]("joe"),
+				components.NewInputResolvable[TestForm]("mary"),
+				layout.NewGridResolvable[TestForm]("grid").
 					Schema(
-						components.NewInputResolvable[NodeTestStruct]("barry"),
-						components.NewSelectResolvable[NodeTestStruct]("jerry"),
-						layout.NewGridResolvable[NodeTestStruct]("nested-grid").
+						components.NewInputResolvable[TestForm]("barry"),
+						components.NewSelectResolvable[TestForm]("jerry"),
+						layout.NewGridResolvable[TestForm]("nested-grid").
 							Schema(
-								components.NewInputResolvable[NodeTestStruct]("gerry"),
+								components.NewInputResolvable[TestForm]("gerry"),
 							),
 					),
-				layout.NewCardResolvable[NodeTestStruct]("card").
+				layout.NewCardResolvable[TestForm]("card").
 					Schema(
-						components.NewInputResolvable[NodeTestStruct]("larry"),
+						components.NewInputResolvable[TestForm]("larry"),
 					),
 			)
 
-		root := form.NewFormTree[NodeTestStruct](f.FieldsArr)
+		ctx := basicEmptyCtx()
+		root := form.NewFormTree[TestForm](f.Resolve(ctx).FieldsArr, ctx)
 		nodes := root.FlattenNodes()
 
 		// Check count
@@ -67,7 +71,8 @@ func TestPopulate(t *testing.T) {
 	})
 
 	t.Run("ensure empty form doesn't throw error", func(t *testing.T) {
-		f := form.NewForm[NodeTestStruct]("test", nodeDriver)
-		_ = form.NewFormTree[NodeTestStruct](f.FieldsArr)
+		f := form.NewForm[TestForm](nodeDriver)
+		ctx := basicEmptyCtx()
+		_ = form.NewFormTree[TestForm](f.Resolve(ctx).FieldsArr, ctx)
 	})
 }
