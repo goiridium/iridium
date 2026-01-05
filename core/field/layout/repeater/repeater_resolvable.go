@@ -12,6 +12,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	"github.com/iridiumgo/iridium/core/field"
 	util2 "github.com/iridiumgo/iridium/core/field/util"
+	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/util"
 	"github.com/iridiumgo/iridium/network/routes"
 	"github.com/iridiumgo/iridium/network/wrapper"
@@ -38,7 +39,18 @@ func NewRepeaterResolvable[T core.Model](name string) *RepeaterResolvable[T] {
 		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),
 	}
 	util.SetFieldValue(&rr.gridCount, func(ctx *ctxPage.FormSubmitContext[T]) int {
-		// Find the count of the data from the values
+		// Check to see if we recieved a count (from front-end)
+		for key, val := range ctx.Data {
+			if strings.Contains(key, name+"._Count") && len(val) > 0 {
+				maxCount, err := strconv.Atoi(val[0])
+				if err != nil {
+					maxCount = 0
+				}
+				return maxCount + 1
+			}
+		}
+
+		// If no count, we're probably sourcing the data from the server. We should try to determine the count based off the keys
 		maxCount := 0
 		for key, _ := range ctx.Data {
 			// This is a bit kludgey admittedly. Perhaps the decoder can include some sizing information.. Don't know how easy that is however.
@@ -62,13 +74,14 @@ func NewRepeaterResolvable[T core.Model](name string) *RepeaterResolvable[T] {
 				r, w := ctx.Request, ctx.Writer
 
 				schemas := rr.SchemaArr.Get(ctx)
-				firstRepeater, ok := schemas[0].(*RepeaterCardResolvable[T])
+				firstRepeater, ok := schemas[len(schemas)-1].(*RepeaterCardResolvable[T])
 				if !ok {
 					http.Error(w, "Could not find first repeater", http.StatusInternalServerError)
 					return
 				}
 				rcc := firstRepeater.Resolve(&ctxPage.FieldContext[T]{
 					FormSubmitContext: *ctx,
+					Data:              ctx.Data,
 				})
 				comp := rcc.Component()
 				w.Header().Set("Content-Type", "text/html")
@@ -150,6 +163,7 @@ func (rg *RepeaterResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T])
 
 		finalFields := make([]field.IFormFieldResolvable[T], 0)
 		for i := range rg.gridCount.Get(ctx) {
+			logger.Debug("Creating new repeater card for index %d", i)
 			// Copy the inital fields
 			var newFields []field.IFormFieldResolvable[T]
 			for _, f := range fields {
