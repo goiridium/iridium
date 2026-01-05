@@ -109,6 +109,10 @@ func RegisterFormResolver[T core.Model]() {
 			// Resolve form instance
 			formDefinition := v.FormDefinition.Resolve(ctx)
 
+			if formDefinition.DisabledBool {
+				return nil, errors.New("Form is disabled")
+			}
+
 			if err != nil {
 				return &FormConcrete{}, err
 			}
@@ -168,6 +172,10 @@ func RegisterFormResolver[T core.Model]() {
 
 			// Resolve form instance
 			formDefinition := v.FormDefinition.Resolve(ctx)
+
+			if formDefinition.DisabledBool {
+				return nil, errors.New("Form is disabled")
+			}
 
 			lifecycleManager := NewFormLifecycleManager(
 				formDefinition, data.Values, ctx, options.NewIncludeAllFieldValidation(),

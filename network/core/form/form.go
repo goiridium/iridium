@@ -20,21 +20,19 @@ import (
 )
 
 func RegisterRoutes[T core.Model](fp *form.FormResolvable[T], mux wrapper.IMux) {
-	if fp.FormDefinition.DisabledBool == false {
-		mux.Handle(fp.FormRoute, RunRoute(fp))
-		mux.Handle(fp.LiveRoute, RunLiveCallback(fp))
-		mux.Handle(fp.ActionRoute, RunActionCallback(fp))
-		mux.Handle(fp.FileUploadRoute, RunFileUploadCallback(fp))
-	}
+	mux.Handle(fp.FormRoute, RunRoute(fp))
+	mux.Handle(fp.LiveRoute, RunLiveCallback(fp))
+	mux.Handle(fp.ActionRoute, RunActionCallback(fp))
+	mux.Handle(fp.FileUploadRoute, RunFileUploadCallback(fp))
+
 }
 
 func RegisterRoutesWithView[T core.Model](fp *form.FormResolvable[T], mux wrapper.IMux, viewName string) {
-	if fp.FormDefinition.DisabledBool == false {
-		mux.Handle(fp.FormRoute, RunRoute(fp, viewName))
-		mux.Handle(fp.LiveRoute, RunLiveCallback(fp, viewName))
-		mux.Handle(fp.ActionRoute, RunActionCallback(fp, viewName))
-		mux.Handle(fp.FileUploadRoute, RunFileUploadCallback(fp))
-	}
+	mux.Handle(fp.FormRoute, RunRoute(fp, viewName))
+	mux.Handle(fp.LiveRoute, RunLiveCallback(fp, viewName))
+	mux.Handle(fp.ActionRoute, RunActionCallback(fp, viewName))
+	mux.Handle(fp.FileUploadRoute, RunFileUploadCallback(fp))
+
 }
 
 func RunRoute[T core.Model](cf *form.FormResolvable[T], view ...string) http.HandlerFunc {
@@ -118,6 +116,11 @@ func RunFileUploadCallback[T core.Model](v *form.FormResolvable[T]) http.Handler
 
 		// Resolve form
 		formDefinition := v.FormDefinition.Resolve(ctx)
+
+		if formDefinition.DisabledBool {
+			http.Error(w, "Form is disabled", http.StatusBadRequest)
+			return
+		}
 
 		// Get the targeted filed
 		uploadFieldName := ctx.Request.Header.Get("Upload-File-Name")

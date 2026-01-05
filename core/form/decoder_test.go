@@ -55,7 +55,7 @@ func TestFormValuesToType(t *testing.T) {
 		input := url.Values{
 			"Name":      []string{"Alice"},
 			"Age":       []string{"25"},
-			"BirthDate": []string{"2023-10-25"},
+			"BirthDate": []string{"2023-10-25T00:00:00.000"},
 		}
 
 		result, err := form.FormValuesToType[TestStruct](input)
