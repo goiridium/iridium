@@ -159,7 +159,7 @@ func (rg *RepeaterResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T])
 				newFields = append(newFields, newField)
 			}
 			// Create new repeater card to house newly created fields
-			rcr := NewRepeaterCardResolvable[T](fmt.Sprintf("%s[%d]Card", rg.FormPathNameStr, i))
+			rcr := rg.generateRepeaterCard(i)
 			rcr.SetSchemaArr(newFields)
 			rcr.Index = i
 			finalFields = append(
@@ -171,6 +171,17 @@ func (rg *RepeaterResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T])
 	})
 	rg.SetSchemaMap()
 	return rg
+}
+
+func (rg *RepeaterResolvable[T]) generateRepeaterCard(index int) *RepeaterCardResolvable[T] {
+	card := NewRepeaterCardResolvable[T](fmt.Sprintf("%s[%d]Card", rg.FormPathNameStr, index))
+	card.Index = index
+	card.ReorderableBool = rg.ReorderableBool
+	card.DeleteableBool = rg.DeleteableBool
+	card.DuplicateableBool = rg.DuplicateableBool
+	card.CollapsableBool = rg.CollapsableBool
+	card.DisabledBool = rg.DisabledBool
+	return card
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY
