@@ -1,0 +1,21 @@
+package components
+
+import (
+    "github.com/iridiumgo/iridium/core/field/components"
+)
+
+type TimePicker struct {
+    *components.TimeConcrete
+}
+
+func NewTimePicker(d *components.TimeConcrete) *TimePicker {
+    return &TimePicker{
+        TimeConcrete: d,
+    }
+}
+
+
+
+templ (dt *TimePicker) Component() {
+    @dt.TimeBlock.BlockComponent(dt)
+}

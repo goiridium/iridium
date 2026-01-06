@@ -9,22 +9,22 @@ import (
 	"github.com/iridiumgo/iridium/core/field"
 )
 
-type DateTimeConcrete struct {
+type TimeConcrete struct {
 	*field.BaseFormFieldConcrete
-	*field2.DateTimeBlock
+	*field2.TimeBlock
 }
 
-func (i *DateTimeConcrete) GetName() string {
+func (i *TimeConcrete) GetName() string {
 	return i.FormPathNameStr
 }
 
-func NewDateTimeConcrete(name string) *DateTimeConcrete {
-	return &DateTimeConcrete{
+func NewTimeConcrete(name string) *TimeConcrete {
+	return &TimeConcrete{
 		BaseFormFieldConcrete: field.NewBaseFormFieldConcrete(name),
-		DateTimeBlock:         field2.NewDateTimeBlock(),
+		TimeBlock:             field2.NewTimeBlock(),
 	}
 }
 
-func (cr *DateTimeConcrete) Component() templ.Component {
-	return bootstrap.MustResolveTypedView(views.FormDateTimePicker, cr)
+func (cr *TimeConcrete) Component() templ.Component {
+	return bootstrap.MustResolveTypedView(views.FormTimePicker, cr)
 }

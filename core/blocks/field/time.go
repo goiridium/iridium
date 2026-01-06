@@ -11,16 +11,16 @@ import (
 	"github.com/iridiumgo/iridium/view/icon/icons"
 )
 
-type IDateTimeBlock interface {
+type ITimeBlock interface {
 	IFieldBlock
 	GetMode() config.FlatpickrMode
 	GetCustomConfig() map[string]any
 	GetPrefixIcon() *icon.Icon
 	GetPostfixIcon() *icon.Icon
-	BlockComponent(block IDateTimeBlock) templ.Component
+	BlockComponent(block ITimeBlock) templ.Component
 }
 
-type DateTimeBlock struct {
+type TimeBlock struct {
 	ModeConst          config.FlatpickrMode
 	CustomConfigMap    map[string]any
 	DisplayFormatStr   string
@@ -41,19 +41,19 @@ type DateTimeBlock struct {
 	MinuteIncrementInt uint
 }
 
-func NewDateTimeBlock() *DateTimeBlock {
-	return &DateTimeBlock{
+func NewTimeBlock() *TimeBlock {
+	return &TimeBlock{
 		ModeConst:       config.ModeSingle,
 		CustomConfigMap: make(map[string]any),
 		PrefixIconObj:   icons.Calendar,
 	}
 }
 
-func (dtb *DateTimeBlock) GetMode() config.FlatpickrMode {
+func (dtb *TimeBlock) GetMode() config.FlatpickrMode {
 	return dtb.ModeConst
 }
 
-func (dtb *DateTimeBlock) GetCustomConfig() map[string]any {
+func (dtb *TimeBlock) GetCustomConfig() map[string]any {
 	if dtb.CustomConfigMap != nil && len(dtb.CustomConfigMap) > 0 {
 		return dtb.CustomConfigMap
 	}
@@ -134,14 +134,14 @@ func (dtb *DateTimeBlock) GetCustomConfig() map[string]any {
 	return configMap
 }
 
-func (dtb *DateTimeBlock) GetPrefixIcon() *icon.Icon {
+func (dtb *TimeBlock) GetPrefixIcon() *icon.Icon {
 	return dtb.PrefixIconObj
 }
 
-func (dtb *DateTimeBlock) GetPostfixIcon() *icon.Icon {
+func (dtb *TimeBlock) GetPostfixIcon() *icon.Icon {
 	return dtb.PostfixIconObj
 }
 
-func (dtb *DateTimeBlock) BlockComponent(block IDateTimeBlock) templ.Component {
-	return bootstrap.MustResolveTypedView(views.DateTimePickerBlock, block)
+func (dtb *TimeBlock) BlockComponent(block ITimeBlock) templ.Component {
+	return bootstrap.MustResolveTypedView(views.TimePickerBlock, block)
 }

@@ -13,7 +13,7 @@ type {{.TypeName}}Table = table.TableDefinition[{{.QualifiedTypeName}}]
 type TableCellContext = *ctxDriver.TableCellContext[{{.QualifiedTypeName}}]
 
 // Table returns a new table definition instance. You can use this to customize your new table.
-func Table(route string, driver driver.IDriver[{{.QualifiedTypeName}}]) *table.TableDefinition[{{.QualifiedTypeName}}] {
+func Table(driver driver.IDriver[{{.QualifiedTypeName}}]) *table.TableDefinition[{{.QualifiedTypeName}}] {
 	return table.NewTable[{{.QualifiedTypeName}}](driver)
 }
 
