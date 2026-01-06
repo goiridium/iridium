@@ -12,7 +12,7 @@ func TextFilter(name string) *filter.TextFilterConcrete[{{.QualifiedTypeName}}, 
 }
 
 func DateTimeFilter(name string) *filter.DateFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}] {
-	return filter.NewDateFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}](name)
+	return filter.NewDateTimeFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}](name)
 }
 
 //func TabFilter(name string) *filter.TabFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}] {
