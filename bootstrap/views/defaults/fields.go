@@ -40,9 +40,9 @@ func fieldViews() {
 			return viewComponents.NewRange(u).Component(), nil
 		},
 	)
-	bootstrap.RegisterNamedView[*components.DateTimeConcrete](
-		views.FormDateTimePicker, func(u *components.DateTimeConcrete) (templ.Component, error) {
-			return viewComponents.NewDateTimePicker(u).Component(), nil
+	bootstrap.RegisterNamedView[*components.TimeConcrete](
+		views.FormTimePicker, func(u *components.TimeConcrete) (templ.Component, error) {
+			return viewComponents.NewTimePicker(u).Component(), nil
 		},
 	)
 	bootstrap.RegisterNamedView[*components.TextAreaConcrete](

@@ -83,9 +83,9 @@ func blockViews() {
 			return fieldBlocks.NewTextArea(u).Component(), nil
 		},
 	)
-	bootstrap.RegisterNamedView[field.IDateTimeBlock](
-		views.DateTimePickerBlock, func(u field.IDateTimeBlock) (templ.Component, error) {
-			return fieldBlocks.NewDateTime(u).Component(), nil
+	bootstrap.RegisterNamedView[field.ITimeBlock](
+		views.TimePickerBlock, func(u field.ITimeBlock) (templ.Component, error) {
+			return fieldBlocks.NewTime(u).Component(), nil
 		},
 	)
 

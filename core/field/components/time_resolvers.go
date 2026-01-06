@@ -10,12 +10,12 @@ import (
 )
 
 func RegisterDateTime[T core.Model]() {
-	bootstrap.RegisterContextResolver[*DateTimeResolvable[T], *DateTimeConcrete, *ctxPage.FieldContext[T]](
-		resolvers.DateSelectorResolver,
-		func(ctx *ctxPage.FieldContext[T], i *DateTimeResolvable[T]) (*DateTimeConcrete, error) {
-			dateTimeConcrete := &DateTimeConcrete{
+	bootstrap.RegisterContextResolver[*TimeResolvable[T], *TimeConcrete, *ctxPage.FieldContext[T]](
+		resolvers.TimeResolver,
+		func(ctx *ctxPage.FieldContext[T], i *TimeResolvable[T]) (*TimeConcrete, error) {
+			dateTimeConcrete := &TimeConcrete{
 				BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(ctx),
-				DateTimeBlock: &field.DateTimeBlock{
+				TimeBlock: &field.TimeBlock{
 					ModeConst:          i.ModeConst.Get(ctx),
 					CustomConfigMap:    i.CustomConfigMap.Get(ctx),
 					DisplayFormatStr:   i.DisplayFormatStr.Get(ctx),

@@ -11,8 +11,8 @@ func TextFilter(name string) *filter.TextFilterConcrete[{{.QualifiedTypeName}}, 
 	return filter.NewTextFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}](name)
 }
 
-func DateTimeFilter(name string) *filter.DateFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}] {
-	return filter.NewDateTimeFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}](name)
+func TimeFilter(name string) *filter.TimeFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}] {
+	return filter.NewTimeFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}](name)
 }
 
 //func TabFilter(name string) *filter.TabFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}] {

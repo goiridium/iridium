@@ -40,8 +40,8 @@ func FormSwitch(name string) *components.SwitchResolvable[{{.QualifiedTypeName}}
 	return components.NewSwitchResolvable[{{.QualifiedTypeName}}](name)
 }
 
-func FormDateTime(name string) *components.DateTimeResolvable[{{.QualifiedTypeName}}] {
-	return components.NewDateTimeResolvable[{{.QualifiedTypeName}}](name)
+func FormTime(name string) *components.TimeResolvable[{{.QualifiedTypeName}}] {
+	return components.NewTimeResolvable[{{.QualifiedTypeName}}](name)
 }
 
 func FormRange(name string) *components.RangeResolvable[{{.QualifiedTypeName}}] {

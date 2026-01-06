@@ -7,20 +7,20 @@ import (
     "encoding/json"
 )
 
-type DateTime struct {
-    field.IDateTimeBlock
+type Time struct {
+    field.ITimeBlock
 }
 
 var scriptHandle = templ.NewOnceHandle()
 
 
-func NewDateTime(u field.IDateTimeBlock) *DateTime {
-    return &DateTime{
-        IDateTimeBlock: u,
+func NewTime(u field.ITimeBlock) *Time {
+    return &Time{
+        ITimeBlock: u,
     }
 }
 
-templ (dt *DateTime) Component() {
+templ (dt *Time) Component() {
     {{
         configMap := dt.GetCustomConfig()
         configJSONBytes, _ := json.Marshal(configMap)

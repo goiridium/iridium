@@ -11,7 +11,7 @@ const (
 	RadioResolver               = "field::resolver:radio"
 	TextAreaResolver            = "field::resolver:text-area"
 	SwitchResolver              = "field::resolver:switch"
-	DateSelectorResolver        = "field::resolver:data-selector"
+	TimeResolver                = "field::resolver:data-selector"
 	SelectResolver              = "field::resolver:select"
 	SelectSearchResolver        = "field::resolver:select:search"
 	SelectNativeResolver        = "field::resolver:select:native"
