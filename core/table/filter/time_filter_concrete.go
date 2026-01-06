@@ -1,9 +1,12 @@
 package filter
 
 import (
+	"time"
+
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/blocks/field"
+	config2 "github.com/iridiumgo/iridium/core/field/components/config"
 	"github.com/iridiumgo/iridium/core/table/filter/config"
 	"github.com/iridiumgo/iridium/view/icon"
 )
@@ -20,6 +23,101 @@ func NewTimeFilterConcrete[T core.Model, Query any](name string) *TimeFilterConc
 		FilterField:     NewFilterField(name),
 		TimeBlock:       field.NewTimeBlock(),
 	}
+}
+
+func (dtf *TimeFilterConcrete[T, Query]) Single() *TimeFilterConcrete[T, Query] {
+	dtf.ModeConst = config2.ModeSingle
+	return dtf
+}
+
+func (dtf *TimeFilterConcrete[T, Query]) Multiple() *TimeFilterConcrete[T, Query] {
+	dtf.ModeConst = config2.ModeMultiple
+	return dtf
+}
+
+func (dtf *TimeFilterConcrete[T, Query]) Range() *TimeFilterConcrete[T, Query] {
+	dtf.ModeConst = config2.ModeRange
+	return dtf
+}
+
+func (dtf *TimeFilterConcrete[T, Query]) Mode(mode config2.FlatpickrMode) *TimeFilterConcrete[T, Query] {
+	dtf.ModeConst = mode
+	return dtf
+}
+
+func (dtf *TimeFilterConcrete[T, Query]) CustomConfig(config map[string]any) *TimeFilterConcrete[T, Query] {
+	dtf.CustomConfigMap = config
+	return dtf
+}
+
+func (dtf *TimeFilterConcrete[T, Query]) DisplayFormat(format string) *TimeFilterConcrete[T, Query] {
+	dtf.DisplayFormatStr = format
+	return dtf
+}
+
+func (dtf *TimeFilterConcrete[T, Query]) Time24Hr() *TimeFilterConcrete[T, Query] {
+	dtf.Time24HrBool = true
+	return dtf
+}
+
+func (dtf *TimeFilterConcrete[T, Query]) HideCalendar() *TimeFilterConcrete[T, Query] {
+	dtf.HideCalendarBool = true
+	return dtf
+}
+
+func (dtf *TimeFilterConcrete[T, Query]) DisableMobile() *TimeFilterConcrete[T, Query] {
+	dtf.DisableMobileBool = true
+	return dtf
+}
+
+func (dtf *TimeFilterConcrete[T, Query]) HourIncrement(increment uint) *TimeFilterConcrete[T, Query] {
+	dtf.HourIncrementInt = increment
+	return dtf
+}
+
+func (dtf *TimeFilterConcrete[T, Query]) MinuteIncrement(increment uint) *TimeFilterConcrete[T, Query] {
+	dtf.MinuteIncrementInt = increment
+	return dtf
+}
+
+func (dtf *TimeFilterConcrete[T, Query]) HasSeconds() *TimeFilterConcrete[T, Query] {
+	dtf.HasSecondsBool = true
+	return dtf
+}
+
+func (dtf *TimeFilterConcrete[T, Query]) WeekNumbers() *TimeFilterConcrete[T, Query] {
+	dtf.WeekNumbersBool = true
+	return dtf
+}
+
+func (dtf *TimeFilterConcrete[T, Query]) HasTime() *TimeFilterConcrete[T, Query] {
+	dtf.HasTimeBool = true
+	return dtf
+}
+
+func (dtf *TimeFilterConcrete[T, Query]) DefaultHour(hour uint) *TimeFilterConcrete[T, Query] {
+	dtf.DefaultHourInt = hour
+	return dtf
+}
+
+func (dtf *TimeFilterConcrete[T, Query]) DefaultMinute(minute uint) *TimeFilterConcrete[T, Query] {
+	dtf.DefaultMinuteInt = minute
+	return dtf
+}
+
+func (dtf *TimeFilterConcrete[T, Query]) AllowInput() *TimeFilterConcrete[T, Query] {
+	dtf.AllowInputBool = true
+	return dtf
+}
+
+func (dtf *TimeFilterConcrete[T, Query]) MaxDate(date time.Time) *TimeFilterConcrete[T, Query] {
+	dtf.MaxDateT = &date
+	return dtf
+}
+
+func (dtf *TimeFilterConcrete[T, Query]) MinDate(date time.Time) *TimeFilterConcrete[T, Query] {
+	dtf.MinDateT = &date
+	return dtf
 }
 
 func (dtf *TimeFilterConcrete[T, Query]) PrefixIcon(icon *icon.Icon) *TimeFilterConcrete[T, Query] {
