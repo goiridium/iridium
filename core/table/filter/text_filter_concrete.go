@@ -4,6 +4,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/blocks/field"
+	config2 "github.com/iridiumgo/iridium/core/field/components/config"
 	"github.com/iridiumgo/iridium/core/table/filter/config"
 	"github.com/iridiumgo/iridium/view/icon"
 )
@@ -28,8 +29,78 @@ func (tfc *TextFilterConcrete[T, Query]) Type(typeStr string) *TextFilterConcret
 	return tfc
 }
 
+func (tfc *TextFilterConcrete[T, Query]) Email() *TextFilterConcrete[T, Query] {
+	tfc.TypeStr = config2.EmailInputType.String()
+	return tfc
+}
+
+func (tfc *TextFilterConcrete[T, Query]) Password() *TextFilterConcrete[T, Query] {
+	tfc.TypeStr = config2.PasswordInputType.String()
+	return tfc
+}
+
+func (tfc *TextFilterConcrete[T, Query]) Number() *TextFilterConcrete[T, Query] {
+	tfc.TypeStr = config2.NumberInputType.String()
+	return tfc
+}
+
+func (tfc *TextFilterConcrete[T, Query]) Text() *TextFilterConcrete[T, Query] {
+	tfc.TypeStr = config2.TextInputType.String()
+	return tfc
+}
+
+func (tfc *TextFilterConcrete[T, Query]) URL() *TextFilterConcrete[T, Query] {
+	tfc.TypeStr = config2.URLInputType.String()
+	return tfc
+}
+
+func (tfc *TextFilterConcrete[T, Query]) Telephone() *TextFilterConcrete[T, Query] {
+	tfc.TypeStr = config2.TelephoneInputType.String()
+	return tfc
+}
+
 func (tfc *TextFilterConcrete[T, Query]) Mode(modeStr string) *TextFilterConcrete[T, Query] {
 	tfc.ModeStr = modeStr
+	return tfc
+}
+
+func (tfc *TextFilterConcrete[T, Query]) ModeNone() *TextFilterConcrete[T, Query] {
+	tfc.TypeStr = config2.NoneInputMode.String()
+	return tfc
+}
+
+func (tfc *TextFilterConcrete[T, Query]) ModeText() *TextFilterConcrete[T, Query] {
+	tfc.TypeStr = config2.TextInputMode.String()
+	return tfc
+}
+
+func (tfc *TextFilterConcrete[T, Query]) ModeDecimal() *TextFilterConcrete[T, Query] {
+	tfc.TypeStr = config2.DecimalInputMode.String()
+	return tfc
+}
+
+func (tfc *TextFilterConcrete[T, Query]) ModeNumeric() *TextFilterConcrete[T, Query] {
+	tfc.TypeStr = config2.NumericInputMode.String()
+	return tfc
+}
+
+func (tfc *TextFilterConcrete[T, Query]) ModeTelephone() *TextFilterConcrete[T, Query] {
+	tfc.TypeStr = config2.TelephoneInputMode.String()
+	return tfc
+}
+
+func (tfc *TextFilterConcrete[T, Query]) ModeSearch() *TextFilterConcrete[T, Query] {
+	tfc.TypeStr = config2.SearchInputMode.String()
+	return tfc
+}
+
+func (tfc *TextFilterConcrete[T, Query]) ModeEmail() *TextFilterConcrete[T, Query] {
+	tfc.TypeStr = config2.EmailInputMode.String()
+	return tfc
+}
+
+func (tfc *TextFilterConcrete[T, Query]) ModeURL() *TextFilterConcrete[T, Query] {
+	tfc.TypeStr = config2.URLInputMode.String()
 	return tfc
 }
 

@@ -22,8 +22,39 @@ func NewSelectFilterConcrete[T core.Model, Query any](name string) *SelectFilter
 	}
 }
 
-func (swc *SelectFilterConcrete[T, Query]) Options(options collections.IOrderedMap[string, string]) *SelectFilterConcrete[T, Query] {
-	swc.OptionsMap = options
+func (swc *SelectFilterConcrete[T, Query]) Options(options []collections.Pair[string, string]) *SelectFilterConcrete[T, Query] {
+	col := collections.NewOrderedMapFromPairs(options)
+	swc.OptionsMap = col
+	return swc
+}
+
+func (swc *SelectFilterConcrete[T, Query]) OptionsUnordered(options map[string]string) *SelectFilterConcrete[T, Query] {
+	swc.OptionsMap = collections.NewUnorderedMap(options)
+	return swc
+}
+
+func (swc *SelectFilterConcrete[T, Query]) Placeholder(placeholder string) *SelectFilterConcrete[T, Query] {
+	swc.PlaceholderStr = placeholder
+	return swc
+}
+
+func (swc *SelectFilterConcrete[T, Query]) NoResults(noResults string) *SelectFilterConcrete[T, Query] {
+	swc.NoResultsTextStr = noResults
+	return swc
+}
+
+func (swc *SelectFilterConcrete[T, Query]) Scrollable() *SelectFilterConcrete[T, Query] {
+	swc.ScrollableBool = true
+	return swc
+}
+
+func (swc *SelectFilterConcrete[T, Query]) NoScroll() *SelectFilterConcrete[T, Query] {
+	swc.ScrollableBool = false
+	return swc
+}
+
+func (swc *SelectFilterConcrete[T, Query]) Multiple() *SelectFilterConcrete[T, Query] {
+	swc.MultipleBool = true
 	return swc
 }
 
