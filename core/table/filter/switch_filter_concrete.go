@@ -23,6 +23,11 @@ func NewSwitchFilterConcrete[T core.Model, Query any](name string) *SwitchFilter
 	}
 }
 
+func (swc *SwitchFilterConcrete[T, Query]) Checkbox() *SwitchFilterConcrete[T, Query] {
+	swc.CheckBoxBool = true
+	return swc
+}
+
 func (swc *SwitchFilterConcrete[T, Query]) Component() templ.Component {
 	swc.AttributesMap = map[string]any{
 		":checked": "filters." + swc.Key + " || false",
