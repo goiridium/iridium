@@ -52,14 +52,16 @@ func CustomColumn(name string) *tableComponents.CustomColumnResolvable[{{.Qualif
 
 // BulkAction is an action that operates over a set of rows. These actions only appear to your user
 // if they have selected at least one row in your table.
-func BulkAction(name string) *action.BulkActionResolvable[{{.QualifiedTypeName}}] {
-	return action.NewBulkActionResolvable[{{.QualifiedTypeName}}](name)
+func BulkAction(name string) *actions.ActionResolvable[*context.TableBulkAction[{{.QualifiedTypeName}}], *context.Table[{{.QualifiedTypeName}}], {{.QualifiedTypeName}}] { 
+	// Driver is set to null here. Will be provided when passing into the table itself. This is a QOL tradeoff
+	return action.NewBulkActionResolvable[{{.QualifiedTypeName}}](name, nil)
 }
 
 // RowAction is an action placed within a table row.
-func RowAction(name string) *action.RowActionResolvable[{{.QualifiedTypeName}}] {
-	return action.NewRowActionResolvable[{{.QualifiedTypeName}}](name)
-} 
+func RowAction(name string) *actions.ActionResolvable[*context.TableRowAction[{{.QualifiedTypeName}}], *context.TableRowAction[{{.QualifiedTypeName}}], {{.QualifiedTypeName}}] {
+	// Driver is set to null here. Will be provided when passing into the table itself. This is a QOL tradeoff
+	return action.NewRowActionResolvable[{{.QualifiedTypeName}}](name, nil)
+}
 
 // GroupedActions allows you to specify a menu of actions apart of a table row.
 func GroupedActions() *action.RowGroupedActionsResolvable[{{.QualifiedTypeName}}] {
@@ -68,7 +70,7 @@ func GroupedActions() *action.RowGroupedActionsResolvable[{{.QualifiedTypeName}}
 
 // HeaderAction is an action placed within the table header.
 // It will receive the current table's state in it's action callback.
-func HeaderAction(name string) *action.HeaderActionResolvable[{{.QualifiedTypeName}}] {
+func HeaderAction(name string) *actions.ActionResolvable[*context.Table[{{.QualifiedTypeName}}], *context.Table[{{.QualifiedTypeName}}], {{.QualifiedTypeName}}] {
 	return action.NewHeaderActionResolvable[{{.QualifiedTypeName}}](name)
 }
 `

@@ -30,7 +30,7 @@ var templateMap = map[string]*template.Template{
 	TemplateResolvableTableColumns: template.Must(template.New("resolvable_table_columns").Parse(templates.ResolvableTableColumnsTemplate)),
 	TemplatePanelPages:             template.Must(template.New("template_panel_pages").Parse(templates.PanelPages)),
 	TemplateTableFilters:           template.Must(template.New("template_table_filters").Parse(templates.TableFilters)),
-	TemplateActions:                template.Must(template.New("template_actions").Parse(templates.Actions)),
+	//TemplateActions:                template.Must(template.New("template_actions").Parse(templates.Actions)),
 }
 
 const (
@@ -40,7 +40,7 @@ const (
 	TemplateResolvableTableColumns = "resolvable_table_columns" // Example for column-specific methods
 	TemplatePanelPages             = "template_panel_pages"
 	TemplateTableFilters           = "template_table_filters"
-	TemplateActions                = "template_actions"
+	//TemplateActions                = "template_actions"
 )
 
 const (
@@ -99,9 +99,9 @@ func main() {
 		{Name: "TimeFilter", FilePath: "core/table/filter/time_filter_concrete.go", TemplateType: TemplateTableFilters},
 
 		// Actions
-		{Name: "RowAction", FilePath: "core/table/action/row_action_resolvable.go", TemplateType: TemplateActions},
-		{Name: "BulkAction", FilePath: "core/table/action/bulk_action_resolvable.go", TemplateType: TemplateActions},
-		{Name: "HeaderAction", FilePath: "core/table/action/header_action_resolvable.go", TemplateType: TemplateActions},
+		//{Name: "RowAction", FilePath: "core/table/action/row_action_resolvable.go", TemplateType: TemplateActions},
+		//{Name: "BulkAction", FilePath: "core/table/action/bulk_action_resolvable.go", TemplateType: TemplateActions},
+		//{Name: "HeaderAction", FilePath: "core/table/action/header_action_resolvable.go", TemplateType: TemplateActions},
 	}
 
 	for _, cfg := range configs {

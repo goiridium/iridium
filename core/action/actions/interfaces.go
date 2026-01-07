@@ -4,20 +4,22 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/action/traits"
+	driver2 "github.com/iridiumgo/iridium/core/driver"
 
 	"github.com/iridiumgo/iridium/core/context"
 )
 
-type IActionResolvable[Context context.CustomContext] interface {
-	IAction[Context]
+type IActionResolvable[T core.Model] interface {
+	IAction
+	ISetDriver(d driver2.IDriver[T])
+	GetActionable() *traits.Actionable
 	ResolveRaw(httpWriter http.ResponseWriter, httpRequest *http.Request) IActionConcrete
+	Resolve(ctx context.CustomContext) IActionConcrete
 }
 
 type IActionConcrete interface {
 	GetName() string
-	Resolve(ctx context.Action) IActionInstance
-}
-
-type IActionInstance interface {
 	Component() templ.Component
 }

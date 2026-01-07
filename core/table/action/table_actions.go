@@ -9,8 +9,8 @@ import (
 	"github.com/iridiumgo/iridium/network/routes"
 )
 
-func NewBulkActionResolvable[T core.Model](name string) *actions.ActionResolvable[*context.TableBulkAction[T], *context.Table[T], T] {
-	return actions.NewActionResolvableDisparate[*context.TableBulkAction[T], *context.Table[T], T](name, resolvers.BulkActionResolver, routes.DefaultTableBulkActionPrefix)
+func NewBulkActionResolvable[T core.Model](name string, d driver.IDriver[T]) *actions.ActionResolvable[*context.TableBulkAction[T], *context.Table[T], T] {
+	return actions.NewRecordActionResolvableDisparate[*context.TableBulkAction[T], *context.Table[T], T](name, resolvers.BulkActionResolver, routes.DefaultTableBulkActionPrefix, d)
 }
 
 func NewRowActionResolvable[T core.Model](name string, d driver.IDriver[T]) *actions.ActionResolvable[*context.TableRowAction[T], *context.TableRowAction[T], T] {
