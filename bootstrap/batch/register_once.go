@@ -6,6 +6,7 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap/views/typed"
 	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/blocks"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components"
@@ -16,7 +17,6 @@ import (
 	"github.com/iridiumgo/iridium/core/layout/menu"
 	"github.com/iridiumgo/iridium/core/page/panel"
 	table3 "github.com/iridiumgo/iridium/core/table"
-	action2 "github.com/iridiumgo/iridium/core/table/action"
 	"github.com/iridiumgo/iridium/core/table/column"
 	"github.com/iridiumgo/iridium/core/widget"
 	"github.com/iridiumgo/iridium/core/widget/chart"
@@ -69,12 +69,8 @@ func RegisterUserType[T core.Model]() {
 
 			// Columns
 
-			// Table Actions
-			action2.RegisterRowActions[T]()
-			action2.RegisterBulkActionResolvers[T]()
-			action2.RegisterGroupedRowActions[T]()
-			action2.RegisterRowContextMenuResolvers[T]()
-			action2.RegisterHeaderActions[T]()
+			// Actions
+			actions.RegisterActionResolvers[T]()
 
 			// Other
 			field.RegisterBaseFormFieldLayoutResolvers[T]()
