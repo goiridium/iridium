@@ -178,8 +178,8 @@ func (rg *CardResolvable[T]) SchemaColumnsFixed(columns int) *CardResolvable[T] 
 }
 
 // SchemaColumnsFixedFn is a callback wrapper for SchemaColumnsFixed
-func (rg *CardResolvable[T]) SchemaColumnsFixedFn(spans func(ctx *ctxPage.Field[T]) int) {
-	util.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, func(ctx *ctxPage.Field[T]) map[string]int {
+func (rg *CardResolvable[T]) SchemaColumnsFixedFn(spans func(ctx *ctxPage.FieldContext[T]) int) {
+	util.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, func(ctx *ctxPage.FieldContext[T]) map[string]int {
 		return util2.ColumnSpanFixed(spans(ctx))
 	})
 }
@@ -192,7 +192,7 @@ func (rg *CardResolvable[T]) SchemaColumns(spans map[string]int) *CardResolvable
 }
 
 // SchemaColumnsFn is a callback wrapper for SchemaColumns
-func (rg *CardResolvable[T]) SchemaColumnsFn(spans func(ctx *ctxPage.Field[T]) map[string]int) *CardResolvable[T] {
+func (rg *CardResolvable[T]) SchemaColumnsFn(spans func(ctx *ctxPage.FieldContext[T]) map[string]int) *CardResolvable[T] {
 	util.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, spans)
 	return rg
 }
@@ -205,8 +205,8 @@ func (rg *CardResolvable[T]) ColumnsFixed(columns int) *CardResolvable[T] {
 }
 
 // ColumnsFixedFn is a callback wrapper for ColumnsFixed
-func (rg *CardResolvable[T]) ColumnsFixedFn(spans func(ctx *ctxPage.Field[T]) int) {
-	util.SetFieldValue(&rg.ColumnSpanMap, func(ctx *ctxPage.Field[T]) map[string]int {
+func (rg *CardResolvable[T]) ColumnsFixedFn(spans func(ctx *ctxPage.FieldContext[T]) int) {
+	util.SetFieldValue(&rg.ColumnSpanMap, func(ctx *ctxPage.FieldContext[T]) map[string]int {
 		return util2.ColumnSpanFixed(spans(ctx))
 	})
 }
@@ -220,7 +220,7 @@ func (rg *CardResolvable[T]) ColumnSpan(spans map[string]int) *CardResolvable[T]
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
-func (rg *CardResolvable[T]) ColumnSpanFn(spans func(ctx *ctxPage.Field[T]) map[string]int) *CardResolvable[T] {
+func (rg *CardResolvable[T]) ColumnSpanFn(spans func(ctx *ctxPage.FieldContext[T]) map[string]int) *CardResolvable[T] {
 	util.SetFieldValue(&rg.ColumnSpanMap, spans)
 	return rg
 }
@@ -239,7 +239,7 @@ func (rg *CardResolvable[T]) Attributes(attributes map[string]any) *CardResolvab
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (rg *CardResolvable[T]) AttributesFn(attributes func(ctx *ctxPage.Field[T]) map[string]any) *CardResolvable[T] {
+func (rg *CardResolvable[T]) AttributesFn(attributes func(ctx *ctxPage.FieldContext[T]) map[string]any) *CardResolvable[T] {
 	util.SetFieldValue(&rg.AttributesMap, attributes)
 	return rg
 }

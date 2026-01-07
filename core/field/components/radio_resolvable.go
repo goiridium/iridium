@@ -122,7 +122,7 @@ func (r *RadioResolvable[T]) Live() *RadioResolvable[T] {
 }
 
 // LiveFn is a callback wrapper for Live
-func (r *RadioResolvable[T]) LiveFn(value func(ctx *ctxPage.Field[T]) bool) *RadioResolvable[T] {
+func (r *RadioResolvable[T]) LiveFn(value func(ctx *ctxPage.FieldContext[T]) bool) *RadioResolvable[T] {
 	util.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, value)
 	return r
 }
@@ -134,14 +134,14 @@ func (r *RadioResolvable[T]) Debounce(debounce uint) *RadioResolvable[T] {
 }
 
 // DebounceFn is a callback wrapper for Debounce
-func (r *RadioResolvable[T]) DebounceFn(debounce func(ctx *ctxPage.Field[T]) uint) *RadioResolvable[T] {
+func (r *RadioResolvable[T]) DebounceFn(debounce func(ctx *ctxPage.FieldContext[T]) uint) *RadioResolvable[T] {
 	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
 	return r
 }
 
 // Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
 func (r *RadioResolvable[T]) Required() *RadioResolvable[T] {
-	r.RequiredBool = util.Resolvable[*ctxPage.Field[T], bool]{StaticValue: true, IsStatic: true}
+	r.RequiredBool = util.Resolvable[*ctxPage.FieldContext[T], bool]{StaticValue: true, IsStatic: true}
 	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Required[T]())
 	return r
 }
@@ -159,7 +159,7 @@ func (r *RadioResolvable[T]) Label(label string) *RadioResolvable[T] {
 }
 
 // LabelFn is a callback wrapper for Label
-func (r *RadioResolvable[T]) LabelFn(label func(ctx *ctxPage.Field[T]) string) *RadioResolvable[T] {
+func (r *RadioResolvable[T]) LabelFn(label func(ctx *ctxPage.FieldContext[T]) string) *RadioResolvable[T] {
 	util.SetFieldValue(&r.LabelStr, label)
 	return r
 }
@@ -171,8 +171,8 @@ func (r *RadioResolvable[T]) DefaultValue(value string) *RadioResolvable[T] {
 }
 
 // DefaultValueFn is a callback wrapper for DefaultValue
-func (r *RadioResolvable[T]) DefaultValueFn(value func(ctx *ctxPage.Field[T]) string) *RadioResolvable[T] {
-	util.SetFieldValue(&r.DefaultValueArr, func(ctx *ctxPage.Field[T]) []string {
+func (r *RadioResolvable[T]) DefaultValueFn(value func(ctx *ctxPage.FieldContext[T]) string) *RadioResolvable[T] {
+	util.SetFieldValue(&r.DefaultValueArr, func(ctx *ctxPage.FieldContext[T]) []string {
 		return []string{value(ctx)}
 	})
 	return r
@@ -185,7 +185,7 @@ func (r *RadioResolvable[T]) DefaultArrValue(value []string) *RadioResolvable[T]
 }
 
 // DefaultArrValueFn is a callback wrapper for DefaultArrValue
-func (r *RadioResolvable[T]) DefaultArrValueFn(value func(ctx *ctxPage.Field[T]) []string) *RadioResolvable[T] {
+func (r *RadioResolvable[T]) DefaultArrValueFn(value func(ctx *ctxPage.FieldContext[T]) []string) *RadioResolvable[T] {
 	util.SetFieldValue(&r.DefaultValueArr, value)
 	return r
 }
@@ -198,7 +198,7 @@ func (r *RadioResolvable[T]) Disabled() *RadioResolvable[T] {
 }
 
 // DisabledFn is a callback wrapper for Disabled
-func (r *RadioResolvable[T]) DisabledFn(value func(ctx *ctxPage.Field[T]) bool) *RadioResolvable[T] {
+func (r *RadioResolvable[T]) DisabledFn(value func(ctx *ctxPage.FieldContext[T]) bool) *RadioResolvable[T] {
 	util.SetFieldValue(&r.DisabledBool, value)
 	return r
 }
@@ -211,7 +211,7 @@ func (r *RadioResolvable[T]) ReadOnly() *RadioResolvable[T] {
 }
 
 // ReadOnlyFn is a callback wrapper for ReadOnly
-func (r *RadioResolvable[T]) ReadOnlyFn(value func(ctx *ctxPage.Field[T]) bool) *RadioResolvable[T] {
+func (r *RadioResolvable[T]) ReadOnlyFn(value func(ctx *ctxPage.FieldContext[T]) bool) *RadioResolvable[T] {
 	util.SetFieldValue(&r.ReadOnlyBool, value)
 	return r
 }
@@ -223,8 +223,8 @@ func (r *RadioResolvable[T]) ColumnSpanFixed(spans int) *RadioResolvable[T] {
 }
 
 // ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
-func (i *RadioResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxPage.Field[T]) int) *RadioResolvable[T] {
-	util.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxPage.Field[T]) map[string]int {
+func (i *RadioResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxPage.FieldContext[T]) int) *RadioResolvable[T] {
+	util.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxPage.FieldContext[T]) map[string]int {
 		return map[string]int{"xs": spans(ctx)}
 	})
 	return i
@@ -238,7 +238,7 @@ func (r *RadioResolvable[T]) ColumnSpan(spans map[string]int) *RadioResolvable[T
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
-func (r *RadioResolvable[T]) ColumnSpanFn(spans func(ctx *ctxPage.Field[T]) map[string]int) *RadioResolvable[T] {
+func (r *RadioResolvable[T]) ColumnSpanFn(spans func(ctx *ctxPage.FieldContext[T]) map[string]int) *RadioResolvable[T] {
 	util.SetFieldValue(&r.ColumnSpanMap, spans)
 	return r
 }
@@ -256,19 +256,19 @@ func (r *RadioResolvable[T]) Attributes(attributes templ.Attributes) *RadioResol
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (r *RadioResolvable[T]) AttributesFn(attributes func(ctx *ctxPage.Field[T]) templ.Attributes) *RadioResolvable[T] {
+func (r *RadioResolvable[T]) AttributesFn(attributes func(ctx *ctxPage.FieldContext[T]) templ.Attributes) *RadioResolvable[T] {
 	util.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
 
 // MutateStateBeforeFill is a callback that allows you to change your fields value before it is filled from the current request.
-func (r *RadioResolvable[T]) MutateStateBeforeFill(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *RadioResolvable[T] {
+func (r *RadioResolvable[T]) MutateStateBeforeFill(fn func(state []string, ctx *ctxPage.FieldContext[T]) ([]string, error)) *RadioResolvable[T] {
 	r.MutateStateBeforeFillFn = fn
 	return r
 }
 
 // MutateStateBeforeValidate is a callback that allows you to change your fields value before it is validated.
-func (r *RadioResolvable[T]) MutateStateBeforeValidate(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *RadioResolvable[T] {
+func (r *RadioResolvable[T]) MutateStateBeforeValidate(fn func(state []string, ctx *ctxPage.FieldContext[T]) ([]string, error)) *RadioResolvable[T] {
 	r.MutateStateBeforeValidateFn = fn
 	return r
 }
@@ -276,7 +276,7 @@ func (r *RadioResolvable[T]) MutateStateBeforeValidate(fn func(state []string, c
 // AfterStateUpdated is a callback that runs after the field's state has been updated. This will run directly if a user
 // changes the field value if you applied the Live callback. Updating another field's value using the field context's ctx.Set() or
 // ctx.SetArr() methods will run the updated fields AfterStateUpdated callback. This can chain infinitely (please be cautious).
-func (r *RadioResolvable[T]) AfterStateUpdated(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *RadioResolvable[T] {
+func (r *RadioResolvable[T]) AfterStateUpdated(fn func(state []string, ctx *ctxPage.FieldContext[T]) ([]string, error)) *RadioResolvable[T] {
 	r.AfterStateUpdatedFn = fn
 	return r
 }
@@ -288,7 +288,7 @@ func (ir *RadioResolvable[T]) Inline() *RadioResolvable[T] {
 }
 
 // InlineFn is a callback wrapper for Inline
-func (ir *RadioResolvable[T]) InlineFn(value func(ctx *ctxPage.Field[T]) bool) *RadioResolvable[T] {
+func (ir *RadioResolvable[T]) InlineFn(value func(ctx *ctxPage.FieldContext[T]) bool) *RadioResolvable[T] {
 	util.SetFieldValue(&ir.InlineBool, value)
 	return ir
 }

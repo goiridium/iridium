@@ -25,7 +25,7 @@ type ActionResolvable[RoutingContext context.CustomContext, ButtonContext contex
 	ButtonObj    blocks.ButtonResolvable[ButtonContext]
 	routeprefix  string
 	SlugResolver routes.SlugResolverConfig
-	ModelDriver  *driver.IDriver[core.Model] // TODO - need to handle the model driver properly!
+	ModelDriver  driver.IDriver[core.Model] // TODO - need to handle the model driver properly!
 }
 
 func NewActionResolvable[Context context.CustomContext](name string) *ActionResolvable[Context, Context] {
@@ -74,6 +74,18 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext]) SetSlugResolver(reso
 func (mar *ActionResolvable[RoutingContext, ButtonContext]) SetRoutePrefix(prefix string) *ActionResolvable[RoutingContext, ButtonContext] {
 	mar.routeprefix = prefix
 	return mar
+}
+
+func (ar *ActionResolvable[RoutingContext, ButtonContext]) Resolve(ctx ButtonContext) *ActionConcrete {
+	return bootstrap.MustResolveConcreteWithContext[*ActionResolvable[RoutingContext, ButtonContext], *ActionConcrete, ButtonContext](
+		ctx, resolvers.BaseActionResolver, ar,
+	)
+}
+
+func (ar *ActionResolvable[RoutingContext, ButtonContext]) ResolveRaw(httpWriter http.ResponseWriter, httpRequest *http.Request) *ActionConcrete {
+	return bootstrap.MustResolveConcreteWithRequest[*ActionResolvable[RoutingContext, ButtonContext], *ActionConcrete, ButtonContext](
+		httpWriter, httpRequest, resolvers.BaseActionResolver, ar,
+	)
 }
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext]) Label(label string) *ActionResolvable[RoutingContext, ButtonContext] {
@@ -187,16 +199,4 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext]) ConfirmationTitle(ti
 func (mar *ActionResolvable[RoutingContext, ButtonContext]) ConfirmationTitleFn(title func(ctx ButtonContext) string) *ActionResolvable[RoutingContext, ButtonContext] {
 	util.SetFieldValue(&mar.ButtonObj.ConfirmationTitleStr, title)
 	return mar
-}
-
-func (ar *ActionResolvable[RoutingContext, ButtonContext]) Resolve(ctx ButtonContext) *ActionConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*ActionResolvable[RoutingContext, ButtonContext], *ActionConcrete, ButtonContext](
-		ctx, resolvers.BaseActionResolver, ar,
-	)
-}
-
-func (ar *ActionResolvable[RoutingContext, ButtonContext]) ResolveRaw(httpWriter http.ResponseWriter, httpRequest *http.Request) *ActionConcrete {
-	return bootstrap.MustResolveConcreteWithRequest[*ActionResolvable[RoutingContext, ButtonContext], *ActionConcrete, ButtonContext](
-		httpWriter, httpRequest, resolvers.BaseActionResolver, ar,
-	)
 }

@@ -16,6 +16,7 @@ type ButtonConcrete struct {
 	StyleStr                 config.ButtonStyle
 	SizeStr                  config.ButtonSize
 	DisabledBool             bool
+	HiddenBool               bool
 	IconObj                  *icon.Icon
 	ShortcutObj              *shortcuts.Shortcut
 	HideShortCutBool         bool
@@ -55,6 +56,10 @@ func (b *ButtonConcrete) GetIcon() *icon.Icon {
 
 func (b *ButtonConcrete) IsDisabled() bool {
 	return b.DisabledBool
+}
+
+func (b *ButtonConcrete) IsHidden() bool {
+	return b.HiddenBool
 }
 
 func (b *ButtonConcrete) IsShortcutHidden() bool {
