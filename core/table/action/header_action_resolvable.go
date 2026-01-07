@@ -17,14 +17,14 @@ import (
 )
 
 type HeaderActionResolvable[T core.Model] struct {
-	actions.ActionResolvable[*context.TableContext[T], *context.TableContext[T]]
-	HiddenBool util.Resolvable[*context.TableContext[T], bool]
+	actions.ActionResolvable[*context.Table[T], *context.Table[T]]
+	HiddenBool util.Resolvable[*context.Table[T], bool]
 	Driver     driver.IDriver[T]
 }
 
 func NewHeaderActionResolvable[T core.Model](name string) *HeaderActionResolvable[T] {
 	return &HeaderActionResolvable[T]{
-		ActionResolvable: *actions.NewActionResolvable[*context.TableContext[T]](name),
+		ActionResolvable: *actions.NewActionResolvable[*context.Table[T]](name),
 	}
 }
 
@@ -41,7 +41,7 @@ func (br *HeaderActionResolvable[T]) Hidden(hidden bool) *HeaderActionResolvable
 	return br
 }
 
-func (br *HeaderActionResolvable[T]) HiddenFn(hidden func(ctx *context.TableContext[T]) bool) *HeaderActionResolvable[T] {
+func (br *HeaderActionResolvable[T]) HiddenFn(hidden func(ctx *context.Table[T]) bool) *HeaderActionResolvable[T] {
 	util.SetFieldValue(&br.HiddenBool, hidden)
 	return br
 }
@@ -53,7 +53,7 @@ func (br *HeaderActionResolvable[T]) RequiresConfirmation() *HeaderActionResolva
 	return br
 }
 
-func (br *HeaderActionResolvable[T]) RequiresConfirmationFn(requiresConfirmation func(ctx *context.TableContext[T]) bool) *HeaderActionResolvable[T] {
+func (br *HeaderActionResolvable[T]) RequiresConfirmationFn(requiresConfirmation func(ctx *context.Table[T]) bool) *HeaderActionResolvable[T] {
 	util.SetFieldValue(&br.ButtonObj.RequiresConfirmationBool, requiresConfirmation)
 	return br
 }
@@ -63,7 +63,7 @@ func (br *HeaderActionResolvable[T]) ConfirmationMessage(message string) *Header
 	return br
 }
 
-func (br *HeaderActionResolvable[T]) ConfirmationMessageFn(message func(ctx *context.TableContext[T]) string) *HeaderActionResolvable[T] {
+func (br *HeaderActionResolvable[T]) ConfirmationMessageFn(message func(ctx *context.Table[T]) string) *HeaderActionResolvable[T] {
 	util.SetFieldValue(&br.ButtonObj.ConfirmationTitleStr, message)
 	return br
 }
@@ -73,7 +73,7 @@ func (br *HeaderActionResolvable[T]) ConfirmationTitle(title string) *HeaderActi
 	return br
 }
 
-func (br *HeaderActionResolvable[T]) ConfirmationTitleFn(title func(ctx *context.TableContext[T]) string) *HeaderActionResolvable[T] {
+func (br *HeaderActionResolvable[T]) ConfirmationTitleFn(title func(ctx *context.Table[T]) string) *HeaderActionResolvable[T] {
 	util.SetFieldValue(&br.ButtonObj.ConfirmationTitleStr, title)
 	return br
 }
@@ -123,7 +123,7 @@ func (br *HeaderActionResolvable[T]) Disabled() *HeaderActionResolvable[T] {
 	return br
 }
 
-func (br *HeaderActionResolvable[T]) DisabledFn(disabled func(ctx *context.TableContext[T]) bool) *HeaderActionResolvable[T] {
+func (br *HeaderActionResolvable[T]) DisabledFn(disabled func(ctx *context.Table[T]) bool) *HeaderActionResolvable[T] {
 	util.SetFieldValue(&br.ButtonObj.DisabledBool, disabled)
 	return br
 }
@@ -135,23 +135,23 @@ func (br *HeaderActionResolvable[T]) Attributes(attr map[string]any) *HeaderActi
 
 // Inherited
 
-func (rar *HeaderActionResolvable[T]) Callback(fn func(ctx *context.TableContext[T])) *HeaderActionResolvable[T] {
+func (rar *HeaderActionResolvable[T]) Callback(fn func(ctx *context.Table[T])) *HeaderActionResolvable[T] {
 	rar.CallbackFn = fn
 	rar.Actionable.Register(
 		rar.GetSlug(),
 		func(route string, mux wrapper.IMux) {
 			rar.ActionRouting.SlugStr = route
-			bootstrap.RegisterAction[*HeaderActionResolvable[T], *context.TableContext[T]](
+			bootstrap.RegisterAction[*HeaderActionResolvable[T], *context.Table[T]](
 				route,
 				rar.CallbackFn,
 				rar,
 				mux,
 			)
-			bootstrap.RegisterActionContextFactory[*HeaderActionResolvable[T], *context.TableContext[T]](
+			bootstrap.RegisterActionContextFactory[*HeaderActionResolvable[T], *context.Table[T]](
 				route,
-				func(w http.ResponseWriter, r *http.Request, v *HeaderActionResolvable[T]) (*context.TableContext[T], error) {
+				func(w http.ResponseWriter, r *http.Request, v *HeaderActionResolvable[T]) (*context.Table[T], error) {
 					tableRequest := request.NewTableRequest(r)
-					return &context.TableContext[T]{
+					return &context.Table[T]{
 						Context:      context.NewContext(r, w),
 						TableRequest: tableRequest,
 					}, nil
@@ -164,14 +164,14 @@ func (rar *HeaderActionResolvable[T]) Callback(fn func(ctx *context.TableContext
 
 // Resolvers
 
-func (rar *HeaderActionResolvable[T]) Resolve(ctx *context.TableContext[T]) *HeaderActionConcrete[T] {
-	return bootstrap.MustResolveConcreteWithContext[*HeaderActionResolvable[T], *HeaderActionConcrete[T], *context.TableContext[T]](
+func (rar *HeaderActionResolvable[T]) Resolve(ctx *context.Table[T]) *HeaderActionConcrete[T] {
+	return bootstrap.MustResolveConcreteWithContext[*HeaderActionResolvable[T], *HeaderActionConcrete[T], *context.Table[T]](
 		ctx, resolvers.TableHeaderAction, rar,
 	)
 }
 
 func (rar *HeaderActionResolvable[T]) ResolveRaw(httpWriter http.ResponseWriter, httpRequest *http.Request) *HeaderActionConcrete[T] {
-	return bootstrap.MustResolveConcreteWithRequest[*HeaderActionResolvable[T], *HeaderActionConcrete[T], *context.TableContext[T]](
+	return bootstrap.MustResolveConcreteWithRequest[*HeaderActionResolvable[T], *HeaderActionConcrete[T], *context.Table[T]](
 		httpWriter, httpRequest, resolvers.TableHeaderAction, rar,
 	)
 }

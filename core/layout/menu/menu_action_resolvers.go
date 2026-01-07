@@ -9,11 +9,11 @@ import (
 )
 
 func RegisterMenuResolvers() {
-	actions.RegisterActionResolver[*context.PanelMenuContext]()
+	actions.RegisterActionResolver[*context.PanelMenu]()
 	// Register default context creation method for panel menu
-	bootstrap.RegisterActionContextFactoryAllRoutes[*MenuActionResolvable[*context.PanelMenuContext], *context.PanelMenuContext](
-		func(w http.ResponseWriter, r *http.Request, v *MenuActionResolvable[*context.PanelMenuContext]) (*context.PanelMenuContext, error) {
-			return &context.PanelMenuContext{
+	bootstrap.RegisterActionContextFactoryAllRoutes[*MenuActionResolvable[*context.PanelMenu], *context.PanelMenu](
+		func(w http.ResponseWriter, r *http.Request, v *MenuActionResolvable[*context.PanelMenu]) (*context.PanelMenu, error) {
+			return &context.PanelMenu{
 				Context: context.NewContext(r, w),
 			}, nil
 		},

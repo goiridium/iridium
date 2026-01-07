@@ -13,22 +13,22 @@ import (
 
 type CardResolvable[T core.Model] struct {
 	*field.BaseFormFieldLayoutResolvable[T]
-	DescriptionStr        util.Resolvable[*ctxPage.FieldContext[T], string]
-	InlineBool            util.Resolvable[*ctxPage.FieldContext[T], bool]
-	AsideBool             util.Resolvable[*ctxPage.FieldContext[T], bool]
-	CollapsableBool       util.Resolvable[*ctxPage.FieldContext[T], bool]
-	StartCollapsedBool    util.Resolvable[*ctxPage.FieldContext[T], bool]
-	CollapseDurationMsInt util.Resolvable[*ctxPage.FieldContext[T], int]
-	CollapseMinPxInt      util.Resolvable[*ctxPage.FieldContext[T], int]
-	NoHeaderBool          util.Resolvable[*ctxPage.FieldContext[T], bool]
-	HeaderPositionStr     util.Resolvable[*ctxPage.FieldContext[T], string]
+	DescriptionStr        util.Resolvable[*ctxPage.Field[T], string]
+	InlineBool            util.Resolvable[*ctxPage.Field[T], bool]
+	AsideBool             util.Resolvable[*ctxPage.Field[T], bool]
+	CollapsableBool       util.Resolvable[*ctxPage.Field[T], bool]
+	StartCollapsedBool    util.Resolvable[*ctxPage.Field[T], bool]
+	CollapseDurationMsInt util.Resolvable[*ctxPage.Field[T], int]
+	CollapseMinPxInt      util.Resolvable[*ctxPage.Field[T], int]
+	NoHeaderBool          util.Resolvable[*ctxPage.Field[T], bool]
+	HeaderPositionStr     util.Resolvable[*ctxPage.Field[T], string]
 }
 
 func NewCardResolvable[T core.Model](name string) *CardResolvable[T] {
 	return &CardResolvable[T]{
 		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),
-		CollapseDurationMsInt:         util.Resolvable[*ctxPage.FieldContext[T], int]{IsStatic: true, StaticValue: 500},
-		CollapseMinPxInt:              util.Resolvable[*ctxPage.FieldContext[T], int]{IsStatic: true, StaticValue: 0},
+		CollapseDurationMsInt:         util.Resolvable[*ctxPage.Field[T], int]{IsStatic: true, StaticValue: 500},
+		CollapseMinPxInt:              util.Resolvable[*ctxPage.Field[T], int]{IsStatic: true, StaticValue: 0},
 	}
 }
 
@@ -47,8 +47,8 @@ func (rg *CardResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 	}
 }
 
-func (rg *CardResolvable[T]) Resolve(ctx *ctxPage.FieldContext[T]) field.IFormField {
-	return bootstrap.MustResolveConcreteWithContext[*CardResolvable[T], *CardConcrete, *ctxPage.FieldContext[T]](
+func (rg *CardResolvable[T]) Resolve(ctx *ctxPage.Field[T]) field.IFormField {
+	return bootstrap.MustResolveConcreteWithContext[*CardResolvable[T], *CardConcrete, *ctxPage.Field[T]](
 		ctx, resolvers.CardResolver, rg,
 	)
 }
@@ -58,7 +58,7 @@ func (rg *CardResolvable[T]) Label(value string) *CardResolvable[T] {
 	return rg
 }
 
-func (rg *CardResolvable[T]) LabelFn(value func(ctx *ctxPage.FieldContext[T]) string) *CardResolvable[T] {
+func (rg *CardResolvable[T]) LabelFn(value func(ctx *ctxPage.Field[T]) string) *CardResolvable[T] {
 	util.SetFieldValue(&rg.LabelStr, value)
 	return rg
 }
@@ -68,7 +68,7 @@ func (rg *CardResolvable[T]) Description(value string) *CardResolvable[T] {
 	return rg
 }
 
-func (rg *CardResolvable[T]) DescriptionFn(value func(ctx *ctxPage.FieldContext[T]) string) *CardResolvable[T] {
+func (rg *CardResolvable[T]) DescriptionFn(value func(ctx *ctxPage.Field[T]) string) *CardResolvable[T] {
 	util.SetFieldValue(&rg.DescriptionStr, value)
 	return rg
 }
@@ -78,7 +78,7 @@ func (rg *CardResolvable[T]) Inline() *CardResolvable[T] {
 	return rg
 }
 
-func (rg *CardResolvable[T]) InlineFn(value func(ctx *ctxPage.FieldContext[T]) bool) *CardResolvable[T] {
+func (rg *CardResolvable[T]) InlineFn(value func(ctx *ctxPage.Field[T]) bool) *CardResolvable[T] {
 	util.SetFieldValue(&rg.InlineBool, value)
 	return rg
 }
@@ -88,7 +88,7 @@ func (rg *CardResolvable[T]) Aside() *CardResolvable[T] {
 	return rg
 }
 
-func (rg *CardResolvable[T]) AsideFn(value func(ctx *ctxPage.FieldContext[T]) bool) *CardResolvable[T] {
+func (rg *CardResolvable[T]) AsideFn(value func(ctx *ctxPage.Field[T]) bool) *CardResolvable[T] {
 	util.SetFieldValue(&rg.AsideBool, value)
 	return rg
 }
@@ -105,7 +105,7 @@ func (rg *CardResolvable[T]) LeftHeader() *CardResolvable[T] {
 
 // HeaderPositionFn allows for dynamically changing any of the lateral varients' header position. Should provide either
 // `left` or `right` as an option.
-func (rg *CardResolvable[T]) HeaderPositionFn(value func(ctx *ctxPage.FieldContext[T]) string) *CardResolvable[T] {
+func (rg *CardResolvable[T]) HeaderPositionFn(value func(ctx *ctxPage.Field[T]) string) *CardResolvable[T] {
 	util.SetFieldValue(&rg.HeaderPositionStr, value)
 	return rg
 }
@@ -115,7 +115,7 @@ func (rg *CardResolvable[T]) Collapsable() *CardResolvable[T] {
 	return rg
 }
 
-func (rg *CardResolvable[T]) CollapsableFn(value func(ctx *ctxPage.FieldContext[T]) bool) *CardResolvable[T] {
+func (rg *CardResolvable[T]) CollapsableFn(value func(ctx *ctxPage.Field[T]) bool) *CardResolvable[T] {
 	util.SetFieldValue(&rg.CollapsableBool, value)
 	return rg
 }
@@ -125,7 +125,7 @@ func (rg *CardResolvable[T]) StartCollapsed() *CardResolvable[T] {
 	return rg
 }
 
-func (rg *CardResolvable[T]) StartCollapsedFn(value func(ctx *ctxPage.FieldContext[T]) bool) *CardResolvable[T] {
+func (rg *CardResolvable[T]) StartCollapsedFn(value func(ctx *ctxPage.Field[T]) bool) *CardResolvable[T] {
 	util.SetFieldValue(&rg.StartCollapsedBool, value)
 	return rg
 }
@@ -135,7 +135,7 @@ func (rg *CardResolvable[T]) CollapseDurationMs(value int) *CardResolvable[T] {
 	return rg
 }
 
-func (rg *CardResolvable[T]) CollapseDurationMsFn(value func(ctx *ctxPage.FieldContext[T]) int) *CardResolvable[T] {
+func (rg *CardResolvable[T]) CollapseDurationMsFn(value func(ctx *ctxPage.Field[T]) int) *CardResolvable[T] {
 	util.SetFieldValue(&rg.CollapseDurationMsInt, value)
 	return rg
 }
@@ -145,7 +145,7 @@ func (rg *CardResolvable[T]) CollapseMinPx(value int) *CardResolvable[T] {
 	return rg
 }
 
-func (rg *CardResolvable[T]) CollapseMinPxFn(value func(ctx *ctxPage.FieldContext[T]) int) *CardResolvable[T] {
+func (rg *CardResolvable[T]) CollapseMinPxFn(value func(ctx *ctxPage.Field[T]) int) *CardResolvable[T] {
 	util.SetFieldValue(&rg.CollapseMinPxInt, value)
 	return rg
 }
@@ -155,7 +155,7 @@ func (rg *CardResolvable[T]) NoHeader() *CardResolvable[T] {
 	return rg
 }
 
-func (rg *CardResolvable[T]) NoHeaderFn(value func(ctx *ctxPage.FieldContext[T]) bool) *CardResolvable[T] {
+func (rg *CardResolvable[T]) NoHeaderFn(value func(ctx *ctxPage.Field[T]) bool) *CardResolvable[T] {
 	util.SetFieldValue(&rg.NoHeaderBool, value)
 	return rg
 }
@@ -178,8 +178,8 @@ func (rg *CardResolvable[T]) SchemaColumnsFixed(columns int) *CardResolvable[T] 
 }
 
 // SchemaColumnsFixedFn is a callback wrapper for SchemaColumnsFixed
-func (rg *CardResolvable[T]) SchemaColumnsFixedFn(spans func(ctx *ctxPage.FieldContext[T]) int) {
-	util.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, func(ctx *ctxPage.FieldContext[T]) map[string]int {
+func (rg *CardResolvable[T]) SchemaColumnsFixedFn(spans func(ctx *ctxPage.Field[T]) int) {
+	util.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, func(ctx *ctxPage.Field[T]) map[string]int {
 		return util2.ColumnSpanFixed(spans(ctx))
 	})
 }
@@ -192,7 +192,7 @@ func (rg *CardResolvable[T]) SchemaColumns(spans map[string]int) *CardResolvable
 }
 
 // SchemaColumnsFn is a callback wrapper for SchemaColumns
-func (rg *CardResolvable[T]) SchemaColumnsFn(spans func(ctx *ctxPage.FieldContext[T]) map[string]int) *CardResolvable[T] {
+func (rg *CardResolvable[T]) SchemaColumnsFn(spans func(ctx *ctxPage.Field[T]) map[string]int) *CardResolvable[T] {
 	util.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, spans)
 	return rg
 }
@@ -205,8 +205,8 @@ func (rg *CardResolvable[T]) ColumnsFixed(columns int) *CardResolvable[T] {
 }
 
 // ColumnsFixedFn is a callback wrapper for ColumnsFixed
-func (rg *CardResolvable[T]) ColumnsFixedFn(spans func(ctx *ctxPage.FieldContext[T]) int) {
-	util.SetFieldValue(&rg.ColumnSpanMap, func(ctx *ctxPage.FieldContext[T]) map[string]int {
+func (rg *CardResolvable[T]) ColumnsFixedFn(spans func(ctx *ctxPage.Field[T]) int) {
+	util.SetFieldValue(&rg.ColumnSpanMap, func(ctx *ctxPage.Field[T]) map[string]int {
 		return util2.ColumnSpanFixed(spans(ctx))
 	})
 }
@@ -220,7 +220,7 @@ func (rg *CardResolvable[T]) ColumnSpan(spans map[string]int) *CardResolvable[T]
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
-func (rg *CardResolvable[T]) ColumnSpanFn(spans func(ctx *ctxPage.FieldContext[T]) map[string]int) *CardResolvable[T] {
+func (rg *CardResolvable[T]) ColumnSpanFn(spans func(ctx *ctxPage.Field[T]) map[string]int) *CardResolvable[T] {
 	util.SetFieldValue(&rg.ColumnSpanMap, spans)
 	return rg
 }
@@ -239,7 +239,7 @@ func (rg *CardResolvable[T]) Attributes(attributes map[string]any) *CardResolvab
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (rg *CardResolvable[T]) AttributesFn(attributes func(ctx *ctxPage.FieldContext[T]) map[string]any) *CardResolvable[T] {
+func (rg *CardResolvable[T]) AttributesFn(attributes func(ctx *ctxPage.Field[T]) map[string]any) *CardResolvable[T] {
 	util.SetFieldValue(&rg.AttributesMap, attributes)
 	return rg
 }

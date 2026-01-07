@@ -17,8 +17,8 @@ import (
 )
 
 func RegisterTableResolvers[T core.Model]() {
-	bootstrap.RegisterContextResolver[*TableResolvable[T], *TableConcrete[T], *ctxDriver.ColumnContext](
-		resolvers.TableResolver, func(ctx *ctxDriver.ColumnContext, rt *TableResolvable[T]) (*TableConcrete[T], error) {
+	bootstrap.RegisterContextResolver[*TableResolvable[T], *TableConcrete[T], *ctxDriver.Column](
+		resolvers.TableResolver, func(ctx *ctxDriver.Column, rt *TableResolvable[T]) (*TableConcrete[T], error) {
 			return &TableConcrete[T]{
 				Slug:                    rt.RootSlug,
 				ColumnsMap:              rt.ResolveColumns(ctx),
@@ -41,18 +41,18 @@ func RegisterTableResolvers[T core.Model]() {
 		},
 	)
 
-	bootstrap.RegisterContextFactory[*TableResolvable[T], *ctxDriver.ColumnContext](
+	bootstrap.RegisterContextFactory[*TableResolvable[T], *ctxDriver.Column](
 		resolvers.TableResolverList,
-		func(w http.ResponseWriter, r *http.Request, _ *TableResolvable[T]) (*ctxDriver.ColumnContext, error) {
+		func(w http.ResponseWriter, r *http.Request, _ *TableResolvable[T]) (*ctxDriver.Column, error) {
 			tableRequest := request.NewTableRequest(r)
 			return ctxDriver.NewColumnContext(r, w, tableRequest), nil
 		},
 	)
 
 	// Resolve TableResolvable[T] -> TableInstance using the column context
-	bootstrap.RegisterContextResolver[*TableResolvable[T], *TableInstance[T], *ctxDriver.ColumnContext](
+	bootstrap.RegisterContextResolver[*TableResolvable[T], *TableInstance[T], *ctxDriver.Column](
 		resolvers.TableResolverList,
-		func(ctx *ctxDriver.ColumnContext, v *TableResolvable[T]) (*TableInstance[T], error) {
+		func(ctx *ctxDriver.Column, v *TableResolvable[T]) (*TableInstance[T], error) {
 			panelPath := ctx.GetPanelPath()
 			concreteTable := *v.Resolve(ctx)
 			if v.TableDefinition.ModelDriver == nil {
@@ -78,10 +78,10 @@ func RegisterTableResolvers[T core.Model]() {
 
 				// Resolve Columns
 				for i, cellData := range rowResult.Data {
-					tableCellContext := &ctxDriver.TableCellContext[T]{
-						ColumnContext: ctx,
-						Value:         cellData,
-						Model:         &rowResult.Model,
+					tableCellContext := &ctxDriver.TableCell[T]{
+						Column: ctx,
+						Value:  cellData,
+						Model:  &rowResult.Model,
 					}
 					columnInstances = append(
 						columnInstances,
@@ -89,7 +89,7 @@ func RegisterTableResolvers[T core.Model]() {
 					)
 				}
 
-				tableRowActionContext := &context.TableRowActionContext[T]{
+				tableRowActionContext := &context.TableRowAction[T]{
 					Context:  context.NewContext(ctx.Request, ctx.Writer),
 					Model:    &rowResult.Model,
 					RowIndex: index,
@@ -100,9 +100,9 @@ func RegisterTableResolvers[T core.Model]() {
 				}
 
 				// Get Row Specific Values
-				rowContext := &ctxDriver.TableRowContext[T]{
-					ColumnContext: *ctx,
-					Model:         &rowResult.Model,
+				rowContext := &ctxDriver.TableRow[T]{
+					Column: *ctx,
+					Model:  &rowResult.Model,
 				}
 
 				var concreteGroupedActions *action.RowGroupedActionsConcrete
@@ -149,7 +149,7 @@ func RegisterTableResolvers[T core.Model]() {
 	)
 }
 
-// func (rt *TableResolvable[M]) resolveBulkActions(c *driver.ColumnContext) *collections.OrderedMap[string, actions.IActionConcrete] {
+// func (rt *TableResolvable[M]) resolveBulkActions(c *driver.Column) *collections.OrderedMap[string, actions.IActionConcrete] {
 // 	var actions = collections.NewOrderedMap[string, actions.IActionConcrete]()
 // 	for _, a := range rt.BulkActionsArr {
 // 		resolvedAction := bootstrap.ResolveConcreteWithRequest()
@@ -158,7 +158,7 @@ func RegisterTableResolvers[T core.Model]() {
 // 	return actions
 // }
 
-func (rt *TableResolvable[M]) resolveActions(c *ctxDriver.ColumnContext) *collections.OrderedMap[string, *action.RowActionConcrete[M]] {
+func (rt *TableResolvable[M]) resolveActions(c *ctxDriver.Column) *collections.OrderedMap[string, *action.RowActionConcrete[M]] {
 	var actions = collections.NewOrderedMap[string, *action.RowActionConcrete[M]]()
 	for _, a := range rt.TableDefinition.ActionsArr {
 		actions.Set(a.GetName(), a.ResolveRaw(c.Writer, c.Request))
@@ -166,7 +166,7 @@ func (rt *TableResolvable[M]) resolveActions(c *ctxDriver.ColumnContext) *collec
 	return actions
 }
 
-func (rt *TableResolvable[T]) ResolveColumns(ctx *ctxDriver.ColumnContext) *collections.OrderedMap[string, column.IColumnConcrete[T]] {
+func (rt *TableResolvable[T]) ResolveColumns(ctx *ctxDriver.Column) *collections.OrderedMap[string, column.IColumnConcrete[T]] {
 	var columns = collections.NewOrderedMap[string, column.IColumnConcrete[T]]()
 	for _, pair := range rt.TableDefinition.ColumnsMap.Items() {
 		if pair.Value.IsHidden() {
@@ -177,9 +177,9 @@ func (rt *TableResolvable[T]) ResolveColumns(ctx *ctxDriver.ColumnContext) *coll
 	return columns
 }
 
-func (rt *TableResolvable[T]) ResolveBulkActions(ctx *ctxDriver.ColumnContext) []*action.BulkActionConcrete[T] {
+func (rt *TableResolvable[T]) ResolveBulkActions(ctx *ctxDriver.Column) []*action.BulkActionConcrete[T] {
 	var actions = make([]*action.BulkActionConcrete[T], 0)
-	bulkActionCtx := &context.TableContext[T]{
+	bulkActionCtx := &context.Table[T]{
 		Context:      ctx.Context,
 		TableRequest: ctx.TableRequest,
 	}
@@ -189,9 +189,9 @@ func (rt *TableResolvable[T]) ResolveBulkActions(ctx *ctxDriver.ColumnContext) [
 	return actions
 }
 
-func (rt *TableResolvable[T]) ResolveHeaderActions(ctx *ctxDriver.ColumnContext) []*action.HeaderActionConcrete[T] {
+func (rt *TableResolvable[T]) ResolveHeaderActions(ctx *ctxDriver.Column) []*action.HeaderActionConcrete[T] {
 	var actions = make([]*action.HeaderActionConcrete[T], 0)
-	headerActionCtx := &context.TableContext[T]{
+	headerActionCtx := &context.Table[T]{
 		Context:      ctx.Context,
 		TableRequest: ctx.TableRequest,
 	}

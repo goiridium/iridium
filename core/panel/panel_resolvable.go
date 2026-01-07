@@ -44,8 +44,8 @@ type Panel struct {
 	baseMux               *http.ServeMux
 	PanelMux              wrapper.IMux
 	LoginMux              wrapper.IMux
-	UserMenuObj           *menu.MenuResolvable[*context.PanelMenuContext]
-	HeaderActionsArr      []*actions.ActionResolvable[*context.ActionContext, *context.ActionContext]
+	UserMenuObj           *menu.MenuResolvable[*context.PanelMenu]
+	HeaderActionsArr      []*actions.ActionResolvable[*context.Action, *context.Action]
 	HeaderTemplComponents []templ.Component
 	SSEBroker             *sse.Broker
 	IsAuthenticated       bool
@@ -64,18 +64,18 @@ func NewPanel(mux *http.ServeMux) *Panel {
 }
 
 func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
-	actions.RegisterActionResolver[*context.ActionContext]()
+	actions.RegisterActionResolver[*context.Action]()
 
 	var concreteActions []*actions.ActionConcrete
 	for _, act := range a.HeaderActionsArr {
-		concreteActions = append(concreteActions, act.Resolve(&context.ActionContext{
+		concreteActions = append(concreteActions, act.Resolve(&context.Action{
 			Context: context.NewContext(r, w),
 		}))
 	}
 
 	var concreteMenu *menu.MenuConcrete
 	if a.UserMenuObj != nil {
-		concreteMenu = a.UserMenuObj.ResolveToConcrete(&context.PanelMenuContext{
+		concreteMenu = a.UserMenuObj.ResolveToConcrete(&context.PanelMenu{
 			Context: context.NewContext(r, w),
 		})
 	}
@@ -161,13 +161,13 @@ func (a *Panel) Widgets(widget ...widget.IWidgetResolvable) *Panel {
 	return a
 }
 
-func (a *Panel) UserMenu(menu *menu.MenuResolvable[*context.PanelMenuContext]) *Panel {
+func (a *Panel) UserMenu(menu *menu.MenuResolvable[*context.PanelMenu]) *Panel {
 	a.UserMenuObj = menu
 	a.Actionable.SubActionable(menu.Actionable)
 	return a
 }
 
-func (a *Panel) HeaderActions(actions ...*actions.ActionResolvable[*context.ActionContext, *context.ActionContext]) *Panel {
+func (a *Panel) HeaderActions(actions ...*actions.ActionResolvable[*context.Action, *context.Action]) *Panel {
 	for _, act := range actions {
 		a.Actionable.SubActionable(act.Actionable)
 	}

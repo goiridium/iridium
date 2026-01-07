@@ -16,10 +16,10 @@ func RegisterButtonResolvers[T core.Model]() {
 		},
 	)
 
-	// Generic action context: ButtonResolvable[*ActionContext] -> *ButtonConcrete
-	bootstrap.RegisterContextResolver[*ButtonResolvable[*irctx.ActionContext], *ButtonConcrete, *irctx.ActionContext](
+	// Generic action context: ButtonResolvable[*Action] -> *ButtonConcrete
+	bootstrap.RegisterContextResolver[*ButtonResolvable[*irctx.Action], *ButtonConcrete, *irctx.Action](
 		resolvers.ButtonResolver,
-		func(ctx *irctx.ActionContext, v *ButtonResolvable[*irctx.ActionContext]) (*ButtonConcrete, error) {
+		func(ctx *irctx.Action, v *ButtonResolvable[*irctx.Action]) (*ButtonConcrete, error) {
 			return resolveButton(ctx, v), nil
 		},
 	)

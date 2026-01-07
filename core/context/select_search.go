@@ -1,6 +1,6 @@
 package context
 
-type SelectSearchContext struct {
+type SelectSearch struct {
 	Context
 	Search string
 }

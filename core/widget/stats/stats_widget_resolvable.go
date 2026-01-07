@@ -15,13 +15,13 @@ import (
 type StatsWidgetResolvable struct {
 	// TODO - for now restricting just to widget context. Though this should be adapted to allow for other contexts in when
 	// widgets are revisited in the future. (Do this by adding a Context generic var obviously)
-	widget.WidgetResolvable[*context.WidgetContext]
+	widget.WidgetResolvable[*context.Widget]
 	Stats []StatResolvable
 }
 
 func NewStatsWidgetResolvable(slug string) *StatsWidgetResolvable {
 	return &StatsWidgetResolvable{
-		WidgetResolvable: *widget.NewResolvableWidget[*context.WidgetContext](slug),
+		WidgetResolvable: *widget.NewResolvableWidget[*context.Widget](slug),
 	}
 }
 
@@ -31,13 +31,13 @@ func (rsw *StatsWidgetResolvable) SetStats(stats ...StatResolvable) *StatsWidget
 }
 
 func (rsw *StatsWidgetResolvable) ResolveViaRequest(r *http.Request, w http.ResponseWriter) widget.IWidgetConcrete {
-	return bootstrap.MustResolveConcreteWithRequest[*StatsWidgetResolvable, *StatsWidgetConcrete, *context.WidgetContext](
+	return bootstrap.MustResolveConcreteWithRequest[*StatsWidgetResolvable, *StatsWidgetConcrete, *context.Widget](
 		w, r, resolvers.StatsWidgetResolver, rsw,
 	)
 }
 
-func (rsw *StatsWidgetResolvable) Resolve(ctx *context.WidgetContext) widget.IWidgetConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*StatsWidgetResolvable, *StatsWidgetConcrete, *context.WidgetContext](
+func (rsw *StatsWidgetResolvable) Resolve(ctx *context.Widget) widget.IWidgetConcrete {
+	return bootstrap.MustResolveConcreteWithContext[*StatsWidgetResolvable, *StatsWidgetConcrete, *context.Widget](
 		ctx, resolvers.StatsWidgetResolver, rsw,
 	)
 }

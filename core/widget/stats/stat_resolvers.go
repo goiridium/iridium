@@ -7,8 +7,8 @@ import (
 )
 
 func RegisterStatResolvers() {
-	bootstrap.RegisterContextResolver[*StatResolvable, *StatConcrete, *context.WidgetContext](
-		resolvers.StatResolver, func(ctx *context.WidgetContext, v *StatResolvable) (*StatConcrete, error) {
+	bootstrap.RegisterContextResolver[*StatResolvable, *StatConcrete, *context.Widget](
+		resolvers.StatResolver, func(ctx *context.Widget, v *StatResolvable) (*StatConcrete, error) {
 			return &StatConcrete{
 				Name:        v.Name,
 				Title:       v.Title.Get(ctx),

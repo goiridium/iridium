@@ -8,7 +8,7 @@ import (
 type IDriver[T core.Model] interface {
 	GetName() string
 	// Query operations
-	ListQuery(columns []IDriverColumn[T], filters []IDriverFilter[T], ctx *ctxDriver.ColumnContext) (*ListQueryResult[T], error)
+	ListQuery(columns []IDriverColumn[T], filters []IDriverFilter[T], ctx *ctxDriver.Column) (*ListQueryResult[T], error)
 	FindByID(id string, relations ...string) (*T, error)
 
 	// CRUD operations
@@ -27,9 +27,9 @@ type IDriver[T core.Model] interface {
 // Query builder interface for drivers that support custom queries
 type IQueryableDriver[T core.Model] interface {
 	IDriver[T]
-	ApplyFilter(filterName string, value string, ctx *ctxDriver.ColumnContext) error
-	ApplySearch(searchTerm string, ctx *ctxDriver.ColumnContext) error
-	ApplySort(column string, direction string, ctx *ctxDriver.ColumnContext) error
+	ApplyFilter(filterName string, value string, ctx *ctxDriver.Column) error
+	ApplySearch(searchTerm string, ctx *ctxDriver.Column) error
+	ApplySort(column string, direction string, ctx *ctxDriver.Column) error
 }
 
 type ListQueryResult[T core.Model] struct {

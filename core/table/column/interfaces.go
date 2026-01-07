@@ -15,7 +15,7 @@ type IColumnInstance[T core.Model] interface {
 
 type IColumnConcrete[T core.Model] interface {
 	IColumn[T]
-	Resolve(ctx *ctxDriver.TableCellContext[T]) IColumnInstance[T]
+	Resolve(ctx *ctxDriver.TableCell[T]) IColumnInstance[T]
 }
 
 type IColumn[T core.Model] interface {

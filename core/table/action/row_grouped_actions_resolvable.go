@@ -16,19 +16,19 @@ import (
 )
 
 type RowGroupedActionsResolvable[T core.Model] struct {
-	Menu    menu.MenuResolvable[*context.TableRowActionContext[T]]
-	Trigger blocks.ButtonResolvable[*context.TableRowActionContext[T]]
+	Menu    menu.MenuResolvable[*context.TableRowAction[T]]
+	Trigger blocks.ButtonResolvable[*context.TableRowAction[T]]
 	Driver  driver.IDriver[T]
 }
 
 func NewRowGroupedActionsResolvable[T core.Model]() *RowGroupedActionsResolvable[T] {
-	trigger := *blocks.NewButtonResolvable[*context.TableRowActionContext[T]]("Actions")
+	trigger := *blocks.NewButtonResolvable[*context.TableRowAction[T]]("Actions")
 	trigger.Icon(icons.EllipsisVertical).
 		Label("").
 		Style(config.ButtonStyleGhost)
 
 	rgar := &RowGroupedActionsResolvable[T]{
-		Menu:    *menu.NewMenuResolvable[*context.TableRowActionContext[T]](),
+		Menu:    *menu.NewMenuResolvable[*context.TableRowAction[T]](),
 		Trigger: trigger,
 	}
 	return rgar
@@ -41,12 +41,12 @@ func (rgar *RowGroupedActionsResolvable[T]) MenuTitle(title string) *RowGroupedA
 	return rgar
 }
 
-func (rgar *RowGroupedActionsResolvable[T]) MenuTitleFn(title func(ctx *context.TableRowActionContext[T]) string) *RowGroupedActionsResolvable[T] {
+func (rgar *RowGroupedActionsResolvable[T]) MenuTitleFn(title func(ctx *context.TableRowAction[T]) string) *RowGroupedActionsResolvable[T] {
 	util.SetFieldValue(&rgar.Menu.TitleStr, title)
 	return rgar
 }
 
-func (rgar *RowGroupedActionsResolvable[T]) MenuActions(acts ...*menu.MenuActionResolvable[*context.TableRowActionContext[T]]) *RowGroupedActionsResolvable[T] {
+func (rgar *RowGroupedActionsResolvable[T]) MenuActions(acts ...*menu.MenuActionResolvable[*context.TableRowAction[T]]) *RowGroupedActionsResolvable[T] {
 	rgar.Menu.Actions(acts...)
 	return rgar
 }
@@ -56,7 +56,7 @@ func (rgar *RowGroupedActionsResolvable[T]) TriggerLabel(text string) *RowGroupe
 	return rgar
 }
 
-func (rgar *RowGroupedActionsResolvable[T]) TriggerLabelFn(text func(ctx *context.TableRowActionContext[T]) string) *RowGroupedActionsResolvable[T] {
+func (rgar *RowGroupedActionsResolvable[T]) TriggerLabelFn(text func(ctx *context.TableRowAction[T]) string) *RowGroupedActionsResolvable[T] {
 	util.SetFieldValue(&rgar.Trigger.LabelStr, text)
 	return rgar
 }
@@ -66,7 +66,7 @@ func (rgar *RowGroupedActionsResolvable[T]) TriggerIcon(icon *icon.Icon) *RowGro
 	return rgar
 }
 
-func (rgar *RowGroupedActionsResolvable[T]) TriggerIconFn(icon func(ctx *context.TableRowActionContext[T]) *icon.Icon) *RowGroupedActionsResolvable[T] {
+func (rgar *RowGroupedActionsResolvable[T]) TriggerIconFn(icon func(ctx *context.TableRowAction[T]) *icon.Icon) *RowGroupedActionsResolvable[T] {
 	util.SetFieldValue(&rgar.Trigger.IconObj, icon)
 	return rgar
 }
@@ -76,7 +76,7 @@ func (rgar *RowGroupedActionsResolvable[T]) TriggerStyle(style config.ButtonStyl
 	return rgar
 }
 
-func (rgar *RowGroupedActionsResolvable[T]) TriggerStyleFn(style func(ctx *context.TableRowActionContext[T]) config.ButtonStyle) *RowGroupedActionsResolvable[T] {
+func (rgar *RowGroupedActionsResolvable[T]) TriggerStyleFn(style func(ctx *context.TableRowAction[T]) config.ButtonStyle) *RowGroupedActionsResolvable[T] {
 	util.SetFieldValue(&rgar.Trigger.StyleStr, style)
 	return rgar
 }
@@ -86,7 +86,7 @@ func (rgar *RowGroupedActionsResolvable[T]) TriggerSize(size config.ButtonSize) 
 	return rgar
 }
 
-func (rgar *RowGroupedActionsResolvable[T]) TriggerSizeFn(size func(ctx *context.TableRowActionContext[T]) config.ButtonSize) *RowGroupedActionsResolvable[T] {
+func (rgar *RowGroupedActionsResolvable[T]) TriggerSizeFn(size func(ctx *context.TableRowAction[T]) config.ButtonSize) *RowGroupedActionsResolvable[T] {
 	util.SetFieldValue(&rgar.Trigger.SizeStr, size)
 	return rgar
 }
@@ -96,7 +96,7 @@ func (rgar *RowGroupedActionsResolvable[T]) TriggerDisabled(disabled bool) *RowG
 	return rgar
 }
 
-func (rgar *RowGroupedActionsResolvable[T]) TriggerDisabledFn(disabled func(ctx *context.TableRowActionContext[T]) bool) *RowGroupedActionsResolvable[T] {
+func (rgar *RowGroupedActionsResolvable[T]) TriggerDisabledFn(disabled func(ctx *context.TableRowAction[T]) bool) *RowGroupedActionsResolvable[T] {
 	util.SetFieldValue(&rgar.Trigger.DisabledBool, disabled)
 	return rgar
 }
@@ -107,8 +107,8 @@ func (rgar *RowGroupedActionsResolvable[T]) Shortcut(shortcut string) *RowGroupe
 	return rgar
 }
 
-func (rgar *RowGroupedActionsResolvable[T]) ShortcutFn(shortcut func(ctx *context.TableRowActionContext[T]) string) *RowGroupedActionsResolvable[T] {
-	util.SetFieldValue(&rgar.Trigger.ShortcutObj, func(ctx *context.TableRowActionContext[T]) *shortcuts.Shortcut {
+func (rgar *RowGroupedActionsResolvable[T]) ShortcutFn(shortcut func(ctx *context.TableRowAction[T]) string) *RowGroupedActionsResolvable[T] {
+	util.SetFieldValue(&rgar.Trigger.ShortcutObj, func(ctx *context.TableRowAction[T]) *shortcuts.Shortcut {
 		str := shortcut(ctx)
 		s := shortcuts.NewShortcut(str)
 		return s
@@ -121,7 +121,7 @@ func (rgar *RowGroupedActionsResolvable[T]) HideShortcut() *RowGroupedActionsRes
 	return rgar
 }
 
-func (rgar *RowGroupedActionsResolvable[T]) HideShortcutFn(hideShortcut func(ctx *context.TableRowActionContext[T]) bool) *RowGroupedActionsResolvable[T] {
+func (rgar *RowGroupedActionsResolvable[T]) HideShortcutFn(hideShortcut func(ctx *context.TableRowAction[T]) bool) *RowGroupedActionsResolvable[T] {
 	util.SetFieldValue(&rgar.Trigger.HideShortCutBool, hideShortcut)
 	return rgar
 }
@@ -133,8 +133,8 @@ func (rgar *RowGroupedActionsResolvable[T]) SetDriver(driver driver.IDriver[T]) 
 
 // Other
 
-func (rgar *RowGroupedActionsResolvable[T]) Resolve(ctx *context.TableRowActionContext[T]) *RowGroupedActionsConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*RowGroupedActionsResolvable[T], *RowGroupedActionsConcrete, *context.TableRowActionContext[T]](
+func (rgar *RowGroupedActionsResolvable[T]) Resolve(ctx *context.TableRowAction[T]) *RowGroupedActionsConcrete {
+	return bootstrap.MustResolveConcreteWithContext[*RowGroupedActionsResolvable[T], *RowGroupedActionsConcrete, *context.TableRowAction[T]](
 		ctx, resolvers.GroupedActionResolver, rgar,
 	)
 }

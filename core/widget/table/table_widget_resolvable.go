@@ -18,19 +18,19 @@ import (
 )
 
 type TableWidgetResolvable[M core.Model] struct {
-	// Todo - we may need additional resolution options for the table widget. May or may not... Leaving hardcoded to WidgetContext for now.
-	widget.WidgetResolvable[*context.WidgetContext]
+	// Todo - we may need additional resolution options for the table widget. May or may not... Leaving hardcoded to Widget for now.
+	widget.WidgetResolvable[*context.Widget]
 	Table *table.TableResolvable[M]
 }
 
-func (rw *TableWidgetResolvable[M]) Resolve(ctx *context.WidgetContext) widget.IWidgetConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*TableWidgetResolvable[M], *TableWidgetInstance[M], *context.WidgetContext](
+func (rw *TableWidgetResolvable[M]) Resolve(ctx *context.Widget) widget.IWidgetConcrete {
+	return bootstrap.MustResolveConcreteWithContext[*TableWidgetResolvable[M], *TableWidgetInstance[M], *context.Widget](
 		ctx, resolvers.TableWidgetResolver, rw,
 	)
 }
 
 func (rw *TableWidgetResolvable[M]) ResolveViaRequest(r *http.Request, w http.ResponseWriter) widget.IWidgetConcrete {
-	return bootstrap.MustResolveConcreteWithRequest[*TableWidgetResolvable[M], *TableWidgetInstance[M], *context.WidgetContext](
+	return bootstrap.MustResolveConcreteWithRequest[*TableWidgetResolvable[M], *TableWidgetInstance[M], *context.Widget](
 		w, r, resolvers.TableWidgetResolver, rw,
 	)
 }
@@ -40,13 +40,13 @@ func NewResolvableTableWidget[M core.Model](slug string, definition *table.Table
 		slug = "/" + slug
 	}
 	return &TableWidgetResolvable[M]{
-		WidgetResolvable: *widget.NewResolvableWidget[*context.WidgetContext](slug),
+		WidgetResolvable: *widget.NewResolvableWidget[*context.Widget](slug),
 		Table:            table.NewResolvableTable[M](slug, definition),
 	}
 }
 
 func (rw *TableWidgetResolvable[M]) Component(w http.ResponseWriter, r *http.Request) templ.Component {
-	return bootstrap.MustResolveComponentFromResolvableWithRequest[*TableWidgetResolvable[M], *TableWidgetInstance[M], *context.WidgetContext](
+	return bootstrap.MustResolveComponentFromResolvableWithRequest[*TableWidgetResolvable[M], *TableWidgetInstance[M], *context.Widget](
 		w, r, resolvers.TableWidgetResolver, views.TableWidget, rw,
 	)
 }

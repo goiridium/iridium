@@ -10,9 +10,9 @@ import (
 )
 
 func RegisterRangeResolvers[T core.Model]() {
-	bootstrap.RegisterContextResolver[*RangeResolvable[T], *RangeConcrete, *ctxPage.FieldContext[T]](
+	bootstrap.RegisterContextResolver[*RangeResolvable[T], *RangeConcrete, *ctxPage.Field[T]](
 		resolvers.RangeResolver,
-		func(ctx *ctxPage.FieldContext[T], i *RangeResolvable[T]) (*RangeConcrete, error) {
+		func(ctx *ctxPage.Field[T], i *RangeResolvable[T]) (*RangeConcrete, error) {
 			concreteRange := &RangeConcrete{
 				BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(ctx),
 				RangeBlock: &field.RangeBlock{

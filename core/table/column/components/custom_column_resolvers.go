@@ -9,9 +9,9 @@ import (
 
 func RegisterCustomColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
 	// Resolvable -> Concrete
-	bootstrap.RegisterContextResolver[*CustomColumnResolvable[T, SearchQuery, SortQuery], *CustomColumnConcrete[T], *ctxDriver.ColumnContext](
+	bootstrap.RegisterContextResolver[*CustomColumnResolvable[T, SearchQuery, SortQuery], *CustomColumnConcrete[T], *ctxDriver.Column](
 		resolvers.CustomColumnResolver,
-		func(ctx *ctxDriver.ColumnContext, v *CustomColumnResolvable[T, SearchQuery, SortQuery]) (*CustomColumnConcrete[T], error) {
+		func(ctx *ctxDriver.Column, v *CustomColumnResolvable[T, SearchQuery, SortQuery]) (*CustomColumnConcrete[T], error) {
 			return &CustomColumnConcrete[T]{
 				ColumConcrete:              *v.ColumnResolvable.Resolve(ctx),
 				CustomColumnCellResolvable: v.CustomColumnCellResolvable,
@@ -19,9 +19,9 @@ func RegisterCustomColumnResolvers[T core.Model, SearchQuery any, SortQuery any]
 		},
 	)
 	// Concrete -> Instance - For cell level resolution
-	bootstrap.RegisterContextResolver[*CustomColumnConcrete[T], *CustomColumnInstance[T], *ctxDriver.TableCellContext[T]](
+	bootstrap.RegisterContextResolver[*CustomColumnConcrete[T], *CustomColumnInstance[T], *ctxDriver.TableCell[T]](
 		resolvers.CustomColumnResolver,
-		func(ctx *ctxDriver.TableCellContext[T], v *CustomColumnConcrete[T]) (*CustomColumnInstance[T], error) {
+		func(ctx *ctxDriver.TableCell[T], v *CustomColumnConcrete[T]) (*CustomColumnInstance[T], error) {
 			return &CustomColumnInstance[T]{
 				ColumnInstance:           *v.ColumConcrete.Resolve(ctx),
 				CustomColumnCellConcrete: *v.CustomColumnCellResolvable.Resolve(ctx),
@@ -30,9 +30,9 @@ func RegisterCustomColumnResolvers[T core.Model, SearchQuery any, SortQuery any]
 	)
 
 	// Cell Resolvers
-	bootstrap.RegisterContextResolver[*CustomColumnCellResolvable[T], *CustomColumnCellConcrete, *ctxDriver.TableCellContext[T]](
+	bootstrap.RegisterContextResolver[*CustomColumnCellResolvable[T], *CustomColumnCellConcrete, *ctxDriver.TableCell[T]](
 		resolvers.CustomColumnResolver,
-		func(ctx *ctxDriver.TableCellContext[T], v *CustomColumnCellResolvable[T]) (*CustomColumnCellConcrete, error) {
+		func(ctx *ctxDriver.TableCell[T], v *CustomColumnCellResolvable[T]) (*CustomColumnCellConcrete, error) {
 			return &CustomColumnCellConcrete{
 				TemplComponent: v.TemplComponent.Get(ctx),
 			}, nil

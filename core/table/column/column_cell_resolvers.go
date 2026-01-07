@@ -8,9 +8,9 @@ import (
 )
 
 func RegisterColumnCellResolvers[T core.Model]() {
-	bootstrap.RegisterContextResolver[*ColumnCellResolvable[T], *ColumnCellConcrete[T], *ctxDriver.TableCellContext[T]](
+	bootstrap.RegisterContextResolver[*ColumnCellResolvable[T], *ColumnCellConcrete[T], *ctxDriver.TableCell[T]](
 		resolvers.TableCellResolver,
-		func(ctx *ctxDriver.TableCellContext[T], v *ColumnCellResolvable[T]) (*ColumnCellConcrete[T], error) {
+		func(ctx *ctxDriver.TableCell[T], v *ColumnCellResolvable[T]) (*ColumnCellConcrete[T], error) {
 			return &ColumnCellConcrete[T]{
 				StateFn:           v.StateCallbackFn,
 				CellAttributesMap: v.CellAttributesMap.Get(ctx),

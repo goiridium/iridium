@@ -9,11 +9,11 @@ import (
 )
 
 func RegisterTabsResolvers[T core.Model]() {
-	bootstrap.RegisterContextResolver[*TabContainerResolvable[T], *TabContainerConcrete, *ctxPage.FieldContext[T]](
+	bootstrap.RegisterContextResolver[*TabContainerResolvable[T], *TabContainerConcrete, *ctxPage.Field[T]](
 		resolvers.TabContainerResolver,
-		func(ctx *ctxPage.FieldContext[T], v *TabContainerResolvable[T]) (*TabContainerConcrete, error) {
+		func(ctx *ctxPage.Field[T], v *TabContainerResolvable[T]) (*TabContainerConcrete, error) {
 			return &TabContainerConcrete{
-				BaseFormFieldLayoutConcrete: bootstrap.MustResolveConcreteWithContext[*field.BaseFormFieldLayoutResolvable[T], *field.BaseFormFieldLayoutConcrete, *ctxPage.FieldContext[T]](
+				BaseFormFieldLayoutConcrete: bootstrap.MustResolveConcreteWithContext[*field.BaseFormFieldLayoutResolvable[T], *field.BaseFormFieldLayoutConcrete, *ctxPage.Field[T]](
 					ctx, resolvers.BaseFormFieldLayoutResolver, v.BaseFormFieldLayoutResolvable,
 				),
 				DefaultTabStr: v.DefaultTabStr.Get(ctx),

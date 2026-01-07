@@ -10,10 +10,10 @@ import (
 	"github.com/iridiumgo/iridium/core/enum"
 )
 
-// FormSubmitContext is the context for a form submission.
+// FormSubmit is the context for a form submission.
 // On certain pages, namely edit, or view it can retrieve the current record and inject it into *M based on the forms model driver.
 // This does not occur on the create page (for example), as the model is not yet created, and hence a null check is required by the end user.
-type FormSubmitContext[M core.Model] struct {
+type FormSubmit[M core.Model] struct {
 	context.Context
 	Model     *M
 	Operation enum.FormOperation
@@ -22,16 +22,16 @@ type FormSubmitContext[M core.Model] struct {
 	Data      url.Values
 }
 
-func NewFormSubmitContext[M core.Model](request *http.Request, writer http.ResponseWriter, model *M, operation enum.FormOperation, dr driver.IDriver[M]) *FormSubmitContext[M] {
-	return &FormSubmitContext[M]{
+func NewFormSubmitContext[M core.Model](request *http.Request, writer http.ResponseWriter, model *M, operation enum.FormOperation, dr driver.IDriver[M]) *FormSubmit[M] {
+	return &FormSubmit[M]{
 		Context:   context.NewContext(request, writer),
 		Model:     model,
 		Operation: operation,
 		Driver:    dr,
 	}
 }
-func NewFormSubmitContextWithTargetId[M core.Model](request *http.Request, writer http.ResponseWriter, model *M, operation enum.FormOperation, targetId string, dr driver.IDriver[M]) *FormSubmitContext[M] {
-	return &FormSubmitContext[M]{
+func NewFormSubmitContextWithTargetId[M core.Model](request *http.Request, writer http.ResponseWriter, model *M, operation enum.FormOperation, targetId string, dr driver.IDriver[M]) *FormSubmit[M] {
+	return &FormSubmit[M]{
 		Context:   context.NewContext(request, writer),
 		Model:     model,
 		Operation: operation,

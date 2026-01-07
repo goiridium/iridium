@@ -9,11 +9,11 @@ import (
 )
 
 func RegisterCardResolvers[T core.Model]() {
-	bootstrap.RegisterContextResolver[*CardResolvable[T], *CardConcrete, *ctxPage.FieldContext[T]](
+	bootstrap.RegisterContextResolver[*CardResolvable[T], *CardConcrete, *ctxPage.Field[T]](
 		resolvers.CardResolver,
-		func(ctx *ctxPage.FieldContext[T], v *CardResolvable[T]) (*CardConcrete, error) {
+		func(ctx *ctxPage.Field[T], v *CardResolvable[T]) (*CardConcrete, error) {
 			return &CardConcrete{
-				BaseFormFieldLayoutConcrete: bootstrap.MustResolveConcreteWithContext[*field.BaseFormFieldLayoutResolvable[T], *field.BaseFormFieldLayoutConcrete, *ctxPage.FieldContext[T]](
+				BaseFormFieldLayoutConcrete: bootstrap.MustResolveConcreteWithContext[*field.BaseFormFieldLayoutResolvable[T], *field.BaseFormFieldLayoutConcrete, *ctxPage.Field[T]](
 					ctx, resolvers.BaseFormFieldLayoutResolver, v.BaseFormFieldLayoutResolvable,
 				),
 				DescriptionStr:        v.DescriptionStr.Get(ctx),

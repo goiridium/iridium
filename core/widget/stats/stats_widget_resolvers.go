@@ -9,16 +9,16 @@ import (
 )
 
 func RegisterStatsWidgetResolvable() {
-	bootstrap.RegisterContextFactory[*StatsWidgetResolvable, *context.WidgetContext](
+	bootstrap.RegisterContextFactory[*StatsWidgetResolvable, *context.Widget](
 		resolvers.StatsWidgetResolver,
-		func(w http.ResponseWriter, r *http.Request, v *StatsWidgetResolvable) (*context.WidgetContext, error) {
+		func(w http.ResponseWriter, r *http.Request, v *StatsWidgetResolvable) (*context.Widget, error) {
 			return context.NewWidgetContext(r, w), nil
 		},
 	)
 
-	bootstrap.RegisterContextResolver[*StatsWidgetResolvable, *StatsWidgetConcrete, *context.WidgetContext](
+	bootstrap.RegisterContextResolver[*StatsWidgetResolvable, *StatsWidgetConcrete, *context.Widget](
 		resolvers.StatsWidgetResolver,
-		func(ctx *context.WidgetContext, v *StatsWidgetResolvable) (*StatsWidgetConcrete, error) {
+		func(ctx *context.Widget, v *StatsWidgetResolvable) (*StatsWidgetConcrete, error) {
 			var stats = make([]StatConcrete, 0)
 			for _, stat := range v.Stats {
 				stats = append(stats, *stat.Resolve(ctx))

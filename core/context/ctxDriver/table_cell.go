@@ -7,16 +7,16 @@ import (
 	"github.com/iridiumgo/iridium/network/request"
 )
 
-type TableCellContext[M core.Model] struct {
-	*ColumnContext
+type TableCell[M core.Model] struct {
+	*Column
 	Model *M
 	Value string
 }
 
-func NewTableCellContext[M core.Model](r *http.Request, w http.ResponseWriter, tableRequest request.TableRequest, model *M, value string) *TableCellContext[M] {
-	return &TableCellContext[M]{
-		ColumnContext: NewColumnContext(r, w, tableRequest),
-		Model:         model,
-		Value:         value,
+func NewTableCellContext[M core.Model](r *http.Request, w http.ResponseWriter, tableRequest request.TableRequest, model *M, value string) *TableCell[M] {
+	return &TableCell[M]{
+		Column: NewColumnContext(r, w, tableRequest),
+		Model:  model,
+		Value:  value,
 	}
 }

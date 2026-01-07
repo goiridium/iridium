@@ -14,7 +14,7 @@ import (
 	"github.com/iridiumgo/iridium/core/table/column"
 )
 
-type ApiQuery[T core.Model] = func(params map[string]string, ctx *context.FilterQueryContext)
+type ApiQuery[T core.Model] = func(params map[string]string, ctx *context.FilterQuery)
 
 type ApiDriver[T core.Model] struct {
 	baseURL    string
@@ -49,7 +49,7 @@ func (d *ApiDriver[T]) ListQuery(columns collections.OrderedMap[string, column.I
 
 		// Type assert to API filter
 		//if apiFilter, ok := f.(driver.IApiFilters[T]); ok {
-		//	filterContext := context.FilterQueryContext{
+		//	filterContext := context.FilterQuery{
 		//		Name:  filterData.Name,
 		//		Value: filterData.Value,
 		//	}

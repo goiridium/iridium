@@ -18,7 +18,7 @@ type IWidgetConcrete interface {
 type IWidgetResolvable interface {
 	GetSlug() string
 	RegisterRoutes(wrapper.IMux)
-	Resolve(ctx *context.WidgetContext) IWidgetConcrete
+	Resolve(ctx *context.Widget) IWidgetConcrete
 	ResolveViaRequest(r *http.Request, w http.ResponseWriter) IWidgetConcrete
 	Component(w http.ResponseWriter, r *http.Request) templ.Component
 }

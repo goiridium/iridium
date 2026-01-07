@@ -16,21 +16,21 @@ import (
 
 type InputResolvable[T core.Model] struct {
 	*field.BaseFormFieldResolvable[T]
-	TypeStr          util.Resolvable[*ctxPage.FieldContext[T], string]
-	ModeStr          util.Resolvable[*ctxPage.FieldContext[T], string]
-	NumericStepInt   util.Resolvable[*ctxPage.FieldContext[T], int]
-	AutoCompleteBool util.Resolvable[*ctxPage.FieldContext[T], bool]
-	TextStr          util.Resolvable[*ctxPage.FieldContext[T], string]
-	DescriptionStr   util.Resolvable[*ctxPage.FieldContext[T], string]
-	PostfixIconObj   util.Resolvable[*ctxPage.FieldContext[T], *icon.Icon]
-	PrefixIconObj    util.Resolvable[*ctxPage.FieldContext[T], *icon.Icon]
+	TypeStr          util.Resolvable[*ctxPage.Field[T], string]
+	ModeStr          util.Resolvable[*ctxPage.Field[T], string]
+	NumericStepInt   util.Resolvable[*ctxPage.Field[T], int]
+	AutoCompleteBool util.Resolvable[*ctxPage.Field[T], bool]
+	TextStr          util.Resolvable[*ctxPage.Field[T], string]
+	DescriptionStr   util.Resolvable[*ctxPage.Field[T], string]
+	PostfixIconObj   util.Resolvable[*ctxPage.Field[T], *icon.Icon]
+	PrefixIconObj    util.Resolvable[*ctxPage.Field[T], *icon.Icon]
 }
 
 func NewInputResolvable[T core.Model](name string) *InputResolvable[T] {
 	return &InputResolvable[T]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
-		TypeStr:                 util.Resolvable[*ctxPage.FieldContext[T], string]{StaticValue: config.TextInputType.String(), IsStatic: true},
-		ModeStr:                 util.Resolvable[*ctxPage.FieldContext[T], string]{StaticValue: config.NoneInputMode.String(), IsStatic: true},
+		TypeStr:                 util.Resolvable[*ctxPage.Field[T], string]{StaticValue: config.TextInputType.String(), IsStatic: true},
+		ModeStr:                 util.Resolvable[*ctxPage.Field[T], string]{StaticValue: config.NoneInputMode.String(), IsStatic: true},
 	}
 }
 
@@ -41,7 +41,7 @@ func (ir *InputResolvable[T]) PostfixIcon(icon *icon.Icon) *InputResolvable[T] {
 }
 
 // PostfixIconFn is a callback alias for PostfixIcon
-func (ir *InputResolvable[T]) PostfixIconFn(icon func(ctx *ctxPage.FieldContext[T]) string) *InputResolvable[T] {
+func (ir *InputResolvable[T]) PostfixIconFn(icon func(ctx *ctxPage.Field[T]) string) *InputResolvable[T] {
 	util.SetFieldValue(&ir.PostfixIconObj, icon)
 	return ir
 }
@@ -53,7 +53,7 @@ func (ir *InputResolvable[T]) PrefixIcon(icon *icon.Icon) *InputResolvable[T] {
 }
 
 // PrefixIconFn is a callback alias for PrefixIcon
-func (ir *InputResolvable[T]) PrefixIconFn(icon func(ctx *ctxPage.FieldContext[T]) string) *InputResolvable[T] {
+func (ir *InputResolvable[T]) PrefixIconFn(icon func(ctx *ctxPage.Field[T]) string) *InputResolvable[T] {
 	util.SetFieldValue(&ir.PrefixIconObj, icon)
 	return ir
 }
@@ -89,7 +89,7 @@ func (ir *InputResolvable[T]) NumericStep(step int) *InputResolvable[T] {
 }
 
 // NumbericStepFn is a callback alias for NumericStep
-func (ir *InputResolvable[T]) NumericStepFn(step func(ctx *ctxPage.FieldContext[T]) int) *InputResolvable[T] {
+func (ir *InputResolvable[T]) NumericStepFn(step func(ctx *ctxPage.Field[T]) int) *InputResolvable[T] {
 	util.SetFieldValue(&ir.NumericStepInt, step)
 	return ir
 }
@@ -101,7 +101,7 @@ func (ir *InputResolvable[T]) AutoComplete() *InputResolvable[T] {
 }
 
 // AutoCompleteFn is a callback alias for AutoComplete
-func (ir *InputResolvable[T]) AutoCompleteFn(value func(ctx *ctxPage.FieldContext[T]) bool) *InputResolvable[T] {
+func (ir *InputResolvable[T]) AutoCompleteFn(value func(ctx *ctxPage.Field[T]) bool) *InputResolvable[T] {
 	util.SetFieldValue(&ir.AutoCompleteBool, value)
 	return ir
 }
@@ -120,7 +120,7 @@ func (ir *InputResolvable[T]) URL() *InputResolvable[T] {
 
 // TypeFn is a callback that allows you to programtically set the html input's type. It accepts any string, but it should match a valid type option for your input.
 // This method overides any of the preset type methods like Email(), Password(), Text(), Number(), Telephone(), and URL().
-func (ir *InputResolvable[T]) TypeFn(fn func(ctx *ctxPage.FieldContext[T]) string) *InputResolvable[T] {
+func (ir *InputResolvable[T]) TypeFn(fn func(ctx *ctxPage.Field[T]) string) *InputResolvable[T] {
 	util.SetFieldValue(&ir.TypeStr, fn)
 	return ir
 }
@@ -174,13 +174,13 @@ func (ir *InputResolvable[T]) ModeURL() *InputResolvable[T] {
 }
 
 // ModeFn is a callback that allows the developer to set any string value as the mode attribute for their input.
-func (ir *InputResolvable[T]) ModeFn(fn func(ctx *ctxPage.FieldContext[T]) string) *InputResolvable[T] {
+func (ir *InputResolvable[T]) ModeFn(fn func(ctx *ctxPage.Field[T]) string) *InputResolvable[T] {
 	util.SetFieldValue(&ir.ModeStr, fn)
 	return ir
 }
 
-func (ir *InputResolvable[T]) Resolve(ctx *ctxPage.FieldContext[T]) field.IFormField {
-	return bootstrap.MustResolveConcreteWithContext[*InputResolvable[T], *InputConcrete, *ctxPage.FieldContext[T]](
+func (ir *InputResolvable[T]) Resolve(ctx *ctxPage.Field[T]) field.IFormField {
+	return bootstrap.MustResolveConcreteWithContext[*InputResolvable[T], *InputConcrete, *ctxPage.Field[T]](
 		ctx, resolvers.InputResolver, ir,
 	)
 }
@@ -210,7 +210,7 @@ func (r *InputResolvable[T]) Live() *InputResolvable[T] {
 }
 
 // LiveFn is a callback wrapper for Live
-func (r *InputResolvable[T]) LiveFn(value func(ctx *ctxPage.FieldContext[T]) bool) *InputResolvable[T] {
+func (r *InputResolvable[T]) LiveFn(value func(ctx *ctxPage.Field[T]) bool) *InputResolvable[T] {
 	util.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, value)
 	return r
 }
@@ -222,14 +222,14 @@ func (r *InputResolvable[T]) Debounce(debounce uint) *InputResolvable[T] {
 }
 
 // DebounceFn is a callback wrapper for Debounce
-func (r *InputResolvable[T]) DebounceFn(debounce func(ctx *ctxPage.FieldContext[T]) uint) *InputResolvable[T] {
+func (r *InputResolvable[T]) DebounceFn(debounce func(ctx *ctxPage.Field[T]) uint) *InputResolvable[T] {
 	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
 	return r
 }
 
 // Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
 func (r *InputResolvable[T]) Required() *InputResolvable[T] {
-	r.RequiredBool = util.Resolvable[*ctxPage.FieldContext[T], bool]{StaticValue: true, IsStatic: true}
+	r.RequiredBool = util.Resolvable[*ctxPage.Field[T], bool]{StaticValue: true, IsStatic: true}
 	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Required[T]())
 	return r
 }
@@ -247,7 +247,7 @@ func (r *InputResolvable[T]) Label(label string) *InputResolvable[T] {
 }
 
 // LabelFn is a callback wrapper for Label
-func (r *InputResolvable[T]) LabelFn(label func(ctx *ctxPage.FieldContext[T]) string) *InputResolvable[T] {
+func (r *InputResolvable[T]) LabelFn(label func(ctx *ctxPage.Field[T]) string) *InputResolvable[T] {
 	util.SetFieldValue(&r.LabelStr, label)
 	return r
 }
@@ -259,8 +259,8 @@ func (r *InputResolvable[T]) DefaultValue(value string) *InputResolvable[T] {
 }
 
 // DefaultValueFn is a callback wrapper for DefaultValue
-func (r *InputResolvable[T]) DefaultValueFn(value func(ctx *ctxPage.FieldContext[T]) string) *InputResolvable[T] {
-	util.SetFieldValue(&r.DefaultValueArr, func(ctx *ctxPage.FieldContext[T]) []string {
+func (r *InputResolvable[T]) DefaultValueFn(value func(ctx *ctxPage.Field[T]) string) *InputResolvable[T] {
+	util.SetFieldValue(&r.DefaultValueArr, func(ctx *ctxPage.Field[T]) []string {
 		return []string{value(ctx)}
 	})
 	return r
@@ -273,7 +273,7 @@ func (r *InputResolvable[T]) DefaultArrValue(value []string) *InputResolvable[T]
 }
 
 // DefaultArrValueFn is a callback wrapper for DefaultArrValue
-func (r *InputResolvable[T]) DefaultArrValueFn(value func(ctx *ctxPage.FieldContext[T]) []string) *InputResolvable[T] {
+func (r *InputResolvable[T]) DefaultArrValueFn(value func(ctx *ctxPage.Field[T]) []string) *InputResolvable[T] {
 	util.SetFieldValue(&r.DefaultValueArr, value)
 	return r
 }
@@ -286,7 +286,7 @@ func (r *InputResolvable[T]) Disabled() *InputResolvable[T] {
 }
 
 // DisabledFn is a callback wrapper for Disabled
-func (r *InputResolvable[T]) DisabledFn(value func(ctx *ctxPage.FieldContext[T]) bool) *InputResolvable[T] {
+func (r *InputResolvable[T]) DisabledFn(value func(ctx *ctxPage.Field[T]) bool) *InputResolvable[T] {
 	util.SetFieldValue(&r.DisabledBool, value)
 	return r
 }
@@ -299,7 +299,7 @@ func (r *InputResolvable[T]) ReadOnly() *InputResolvable[T] {
 }
 
 // ReadOnlyFn is a callback wrapper for ReadOnly
-func (r *InputResolvable[T]) ReadOnlyFn(value func(ctx *ctxPage.FieldContext[T]) bool) *InputResolvable[T] {
+func (r *InputResolvable[T]) ReadOnlyFn(value func(ctx *ctxPage.Field[T]) bool) *InputResolvable[T] {
 	util.SetFieldValue(&r.ReadOnlyBool, value)
 	return r
 }
@@ -311,8 +311,8 @@ func (r *InputResolvable[T]) ColumnSpanFixed(spans int) *InputResolvable[T] {
 }
 
 // ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
-func (i *InputResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxPage.FieldContext[T]) int) *InputResolvable[T] {
-	util.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxPage.FieldContext[T]) map[string]int {
+func (i *InputResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxPage.Field[T]) int) *InputResolvable[T] {
+	util.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxPage.Field[T]) map[string]int {
 		return map[string]int{"xs": spans(ctx)}
 	})
 	return i
@@ -326,7 +326,7 @@ func (r *InputResolvable[T]) ColumnSpan(spans map[string]int) *InputResolvable[T
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
-func (r *InputResolvable[T]) ColumnSpanFn(spans func(ctx *ctxPage.FieldContext[T]) map[string]int) *InputResolvable[T] {
+func (r *InputResolvable[T]) ColumnSpanFn(spans func(ctx *ctxPage.Field[T]) map[string]int) *InputResolvable[T] {
 	util.SetFieldValue(&r.ColumnSpanMap, spans)
 	return r
 }
@@ -344,19 +344,19 @@ func (r *InputResolvable[T]) Attributes(attributes templ.Attributes) *InputResol
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (r *InputResolvable[T]) AttributesFn(attributes func(ctx *ctxPage.FieldContext[T]) templ.Attributes) *InputResolvable[T] {
+func (r *InputResolvable[T]) AttributesFn(attributes func(ctx *ctxPage.Field[T]) templ.Attributes) *InputResolvable[T] {
 	util.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
 
 // MutateStateBeforeFill is a callback that allows you to change your fields value before it is filled from the current request.
-func (r *InputResolvable[T]) MutateStateBeforeFill(fn func(state []string, ctx *ctxPage.FieldContext[T]) ([]string, error)) *InputResolvable[T] {
+func (r *InputResolvable[T]) MutateStateBeforeFill(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *InputResolvable[T] {
 	r.MutateStateBeforeFillFn = fn
 	return r
 }
 
 // MutateStateBeforeValidate is a callback that allows you to change your fields value before it is validated.
-func (r *InputResolvable[T]) MutateStateBeforeValidate(fn func(state []string, ctx *ctxPage.FieldContext[T]) ([]string, error)) *InputResolvable[T] {
+func (r *InputResolvable[T]) MutateStateBeforeValidate(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *InputResolvable[T] {
 	r.MutateStateBeforeValidateFn = fn
 	return r
 }
@@ -364,7 +364,7 @@ func (r *InputResolvable[T]) MutateStateBeforeValidate(fn func(state []string, c
 // AfterStateUpdated is a callback that runs after the field's state has been updated. This will run directly if a user
 // changes the field value if you applied the Live callback. Updating another field's value using the field context's ctx.Set() or
 // ctx.SetArr() methods will run the updated fields AfterStateUpdated callback. This can chain infinitely (please be cautious).
-func (r *InputResolvable[T]) AfterStateUpdated(fn func(state []string, ctx *ctxPage.FieldContext[T]) ([]string, error)) *InputResolvable[T] {
+func (r *InputResolvable[T]) AfterStateUpdated(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *InputResolvable[T] {
 	r.AfterStateUpdatedFn = fn
 	return r
 }
@@ -376,7 +376,7 @@ func (ir *InputResolvable[T]) Inline() *InputResolvable[T] {
 }
 
 // InlineFn is a callback wrapper for Inline
-func (ir *InputResolvable[T]) InlineFn(value func(ctx *ctxPage.FieldContext[T]) bool) *InputResolvable[T] {
+func (ir *InputResolvable[T]) InlineFn(value func(ctx *ctxPage.Field[T]) bool) *InputResolvable[T] {
 	util.SetFieldValue(&ir.InlineBool, value)
 	return ir
 }

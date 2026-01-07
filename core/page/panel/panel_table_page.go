@@ -22,7 +22,7 @@ import (
 	"github.com/iridiumgo/iridium/view/icon"
 )
 
-type panelTablePageContext = *context.PanelPageContext
+type panelTablePageContext = *context.PanelPage
 
 type PanelTablePage[T core.Model] struct {
 	*PanelPageResolvable[panelTablePageContext]
@@ -45,18 +45,18 @@ func (ptp *PanelTablePage[T]) RegisterRoutes(mux wrapper.IMux) {
 }
 
 func (pfp *PanelTablePage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
-	return bootstrap.ResolveComponentFromResolvableWithRequest[*PanelTablePage[T], *PanelPageInstance, *context.PanelPageContext](
+	return bootstrap.ResolveComponentFromResolvableWithRequest[*PanelTablePage[T], *PanelPageInstance, *context.PanelPage](
 		w, r, resolvers.TablePanelPageResolver, views.PanelPage, pfp,
 	)
 }
 
 // CanAccess determine whether the currently logged in user can access this page.
 // True => user can view the page, False => user cannot view the page and receives a notification.
-func (pfp *PanelTablePage[T]) CanAccess(fn func(ctx *context.PanelPageContext) bool) *PanelTablePage[T] {
+func (pfp *PanelTablePage[T]) CanAccess(fn func(ctx *context.PanelPage) bool) *PanelTablePage[T] {
 	pfp.AuthMiddleware(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(
 			func(w http.ResponseWriter, r *http.Request) {
-				if fn(&context.PanelPageContext{
+				if fn(&context.PanelPage{
 					Context: context.NewContext(r, w),
 				}) {
 					next.ServeHTTP(w, r)
@@ -85,7 +85,7 @@ func (cpp *PanelTablePage[T]) Title(value string) *PanelTablePage[T] {
 }
 
 // TitleFn is a callback alias for Title.
-func (cpp *PanelTablePage[T]) TitleFn(fn func(ctx *context.PanelPageContext) string) *PanelTablePage[T] {
+func (cpp *PanelTablePage[T]) TitleFn(fn func(ctx *context.PanelPage) string) *PanelTablePage[T] {
 	util.SetFieldValue(&cpp.PanelPageResolvable.TitleStr, fn)
 	return cpp
 }
@@ -97,7 +97,7 @@ func (cpp *PanelTablePage[T]) Description(value string) *PanelTablePage[T] {
 }
 
 // DescriptionFn is a callback alias for Description.
-func (cpp *PanelTablePage[T]) DescriptionFn(fn func(ctx *context.PanelPageContext) string) *PanelTablePage[T] {
+func (cpp *PanelTablePage[T]) DescriptionFn(fn func(ctx *context.PanelPage) string) *PanelTablePage[T] {
 	util.SetFieldValue(&cpp.PanelPageResolvable.DescriptionStr, fn)
 	return cpp
 }
@@ -109,7 +109,7 @@ func (cpp *PanelTablePage[T]) HasBreadCrumbs() *PanelTablePage[T] {
 }
 
 // HasBreadCrumbsFn is a callback alias for HasBreadCrumbs.
-func (cpp *PanelTablePage[T]) HasBreadCrumbsFn(fn func(ctx *context.PanelPageContext) bool) *PanelTablePage[T] {
+func (cpp *PanelTablePage[T]) HasBreadCrumbsFn(fn func(ctx *context.PanelPage) bool) *PanelTablePage[T] {
 	util.SetFieldValue(&cpp.PanelPageResolvable.HasBreadCrumbsBool, fn)
 	return cpp
 }
@@ -121,7 +121,7 @@ func (cpp *PanelTablePage[T]) HeaderWidgets(widgets ...widget.IWidgetResolvable)
 }
 
 // HeaderActions accepts a list of actions to be displayed on the right side of the header of the page.
-func (cpp *PanelTablePage[T]) HeaderActions(actions ...*actions.ActionResolvable[*context.PanelPageContext, *context.PanelPageContext]) *PanelTablePage[T] {
+func (cpp *PanelTablePage[T]) HeaderActions(actions ...*actions.ActionResolvable[*context.PanelPage, *context.PanelPage]) *PanelTablePage[T] {
 	for _, a := range actions {
 		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr)+routes2.DefaultHeaderActionsPrefix, a.Actionable)
 	}
@@ -180,12 +180,12 @@ func (cpp *PanelTablePage[T]) ContentSize(value enum.PageSize) *PanelTablePage[T
 	return cpp
 }
 
-func (cpp *PanelTablePage[T]) ContentSizeFn(fn func(ctx *context.PanelPageContext) enum.PageSize) *PanelTablePage[T] {
+func (cpp *PanelTablePage[T]) ContentSizeFn(fn func(ctx *context.PanelPage) enum.PageSize) *PanelTablePage[T] {
 	util.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, fn)
 	return cpp
 }
 
-func (cpp *PanelTablePage[T]) SubNavigable(fn func(ctx *context.PanelPageContext) enum.PageSize) *PanelTablePage[T] {
+func (cpp *PanelTablePage[T]) SubNavigable(fn func(ctx *context.PanelPage) enum.PageSize) *PanelTablePage[T] {
 	util.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, fn)
 	return cpp
 }

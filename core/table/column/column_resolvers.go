@@ -9,9 +9,9 @@ import (
 
 func RegisterColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
 	// Resolvable -> Concrete
-	bootstrap.RegisterContextResolver[*ColumnResolvable[T, SearchQuery, SortQuery], *ColumConcrete[T], *ctxDriver.ColumnContext](
+	bootstrap.RegisterContextResolver[*ColumnResolvable[T, SearchQuery, SortQuery], *ColumConcrete[T], *ctxDriver.Column](
 		resolvers.BaseColumnResolver,
-		func(ctx *ctxDriver.ColumnContext, rc *ColumnResolvable[T, SearchQuery, SortQuery]) (*ColumConcrete[T], error) {
+		func(ctx *ctxDriver.Column, rc *ColumnResolvable[T, SearchQuery, SortQuery]) (*ColumConcrete[T], error) {
 			return &ColumConcrete[T]{
 				ColumnCellResolvable:       rc.ColumnCellResolvable,
 				Key:                        rc.Key,
@@ -28,9 +28,9 @@ func RegisterColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
 	)
 
 	// Concrete -> Instance - Used when resolving individual cells. See embedded cell struct
-	bootstrap.RegisterContextResolver[*ColumConcrete[T], *ColumnInstance[T], *ctxDriver.TableCellContext[T]](
+	bootstrap.RegisterContextResolver[*ColumConcrete[T], *ColumnInstance[T], *ctxDriver.TableCell[T]](
 		resolvers.BaseColumnResolver,
-		func(ctx *ctxDriver.TableCellContext[T], v *ColumConcrete[T]) (*ColumnInstance[T], error) {
+		func(ctx *ctxDriver.TableCell[T], v *ColumConcrete[T]) (*ColumnInstance[T], error) {
 			cellValue := ctx.Value
 			if v.StateCallbackFn != nil {
 				cellValue = v.StateCallbackFn(cellValue, ctx)

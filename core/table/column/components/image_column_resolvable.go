@@ -28,7 +28,7 @@ func (icr *ImageColumnResolvable[T, SearchQuery, SortQuery]) Path(path string) *
 	return icr
 }
 
-func (icr *ImageColumnResolvable[T, SearchQuery, SortQuery]) PathFn(fn func(ctx *ctxDriver.TableCellContext[T]) string) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
+func (icr *ImageColumnResolvable[T, SearchQuery, SortQuery]) PathFn(fn func(ctx *ctxDriver.TableCell[T]) string) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&icr.PathStr, fn)
 	return icr
 }
@@ -38,7 +38,7 @@ func (icr *ImageColumnResolvable[T, SearchQuery, SortQuery]) AltPath(path string
 	return icr
 }
 
-func (icr *ImageColumnResolvable[T, SearchQuery, SortQuery]) AltPathFn(fn func(ctx *ctxDriver.TableCellContext[T]) string) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
+func (icr *ImageColumnResolvable[T, SearchQuery, SortQuery]) AltPathFn(fn func(ctx *ctxDriver.TableCell[T]) string) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&icr.AltPathStr, fn)
 	return icr
 }
@@ -48,13 +48,13 @@ func (icr *ImageColumnResolvable[T, SearchQuery, SortQuery]) Rounded() *ImageCol
 	return icr
 }
 
-func (icr *ImageColumnResolvable[T, SearchQuery, SortQuery]) RoundedFn(fn func(ctx *ctxDriver.TableCellContext[T]) bool) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
+func (icr *ImageColumnResolvable[T, SearchQuery, SortQuery]) RoundedFn(fn func(ctx *ctxDriver.TableCell[T]) bool) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&icr.RoundedBool, fn)
 	return icr
 }
 
-func (tcr *ImageColumnResolvable[T, SearchQuery, SortQuery]) Resolve(ctx *ctxDriver.ColumnContext) column.IColumnConcrete[T] {
-	return bootstrap.MustResolveConcreteWithContext[*ImageColumnResolvable[T, SearchQuery, SortQuery], *ImageColumnConcrete[T], *ctxDriver.ColumnContext](
+func (tcr *ImageColumnResolvable[T, SearchQuery, SortQuery]) Resolve(ctx *ctxDriver.Column) column.IColumnConcrete[T] {
+	return bootstrap.MustResolveConcreteWithContext[*ImageColumnResolvable[T, SearchQuery, SortQuery], *ImageColumnConcrete[T], *ctxDriver.Column](
 		ctx, resolvers.ImageColumnResolver, tcr,
 	)
 }
@@ -65,7 +65,7 @@ func (tcr *ImageColumnResolvable[T, SearchQuery, SortQuery]) Resolve(ctx *ctxDri
 
 // State will apply the following string value to all cells in this column. For dynamic values, use StateFn.
 func (tcr *ImageColumnResolvable[T, SearchQuery, SortQuery]) State(value string) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
-	tcr.StateCallbackFn = func(val string, ctx *ctxDriver.TableCellContext[T]) string {
+	tcr.StateCallbackFn = func(val string, ctx *ctxDriver.TableCell[T]) string {
 		return value
 	}
 	return tcr
@@ -73,7 +73,7 @@ func (tcr *ImageColumnResolvable[T, SearchQuery, SortQuery]) State(value string)
 
 // StateFn allows you to modify the original state of this column's cell's value.
 // For example, you can use this to apply a dynamic value based on the current request, or the current model instance for this row.
-func (tcr *ImageColumnResolvable[T, SearchQuery, SortQuery]) StateFn(fn func(value string, ctx *ctxDriver.TableCellContext[T]) string) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
+func (tcr *ImageColumnResolvable[T, SearchQuery, SortQuery]) StateFn(fn func(value string, ctx *ctxDriver.TableCell[T]) string) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
 	tcr.StateCallbackFn = fn
 	return tcr
 }
@@ -86,7 +86,7 @@ func (tcr *ImageColumnResolvable[T, SearchQuery, SortQuery]) CellAttributes(attr
 
 // CellAttributesFn allows you to modify the original attributes of this column's cell. This can be done on a cell-by-cell basis for this column.
 // For example, you can use this to apply a dynamic class based on the current request, or the current model instance for this row.
-func (tcr *ImageColumnResolvable[T, SearchQuery, SortQuery]) CellAttributesFn(fn func(ctx *ctxDriver.TableCellContext[T]) templ.Attributes) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
+func (tcr *ImageColumnResolvable[T, SearchQuery, SortQuery]) CellAttributesFn(fn func(ctx *ctxDriver.TableCell[T]) templ.Attributes) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.CellAttributesMap, fn)
 	return tcr
 }
@@ -98,7 +98,7 @@ func (tcr *ImageColumnResolvable[T, SearchQuery, SortQuery]) Label(label string)
 }
 
 // LabelFn is a callback wrapper for Label
-func (tcr *ImageColumnResolvable[T, SearchQuery, SortQuery]) LabelFn(fn func(ctx *ctxDriver.ColumnContext) string) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
+func (tcr *ImageColumnResolvable[T, SearchQuery, SortQuery]) LabelFn(fn func(ctx *ctxDriver.Column) string) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.LabelStr, fn)
 	return tcr
 }
@@ -111,7 +111,7 @@ func (tcr *ImageColumnResolvable[T, SearchQuery, SortQuery]) Sortable() *ImageCo
 }
 
 // SortableFn is a callback wrapper for Sortable. You can dynamically make this column sortable based on the current request, or the current model instance for this row for example.
-func (tcr *ImageColumnResolvable[T, SearchQuery, SortQuery]) SortableFn(fn func(ctx *ctxDriver.ColumnContext) bool) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
+func (tcr *ImageColumnResolvable[T, SearchQuery, SortQuery]) SortableFn(fn func(ctx *ctxDriver.Column) bool) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.SortableBool, fn)
 	return tcr
 }
@@ -124,7 +124,7 @@ func (tcr *ImageColumnResolvable[T, SearchQuery, SortQuery]) Searchable() *Image
 }
 
 // SearchableFn is a callback wrapper for Searchable. You can dynamically make this column searchable based on the current request, or the current model instance for this row for example.
-func (tcr *ImageColumnResolvable[T, SearchQuery, SortQuery]) SearchableFn(fn func(ctx *ctxDriver.ColumnContext) bool) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
+func (tcr *ImageColumnResolvable[T, SearchQuery, SortQuery]) SearchableFn(fn func(ctx *ctxDriver.Column) bool) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.SearchableBool, fn)
 	return tcr
 }

@@ -10,9 +10,9 @@ import (
 )
 
 func RegisterInput[T core.Model]() {
-	bootstrap.RegisterContextResolver[*InputResolvable[T], *InputConcrete, *ctxPage.FieldContext[T]](
+	bootstrap.RegisterContextResolver[*InputResolvable[T], *InputConcrete, *ctxPage.Field[T]](
 		resolvers.InputResolver,
-		func(ctx *ctxPage.FieldContext[T], i *InputResolvable[T]) (*InputConcrete, error) {
+		func(ctx *ctxPage.Field[T], i *InputResolvable[T]) (*InputConcrete, error) {
 			inputConcrete := &InputConcrete{
 				BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(ctx),
 				TextInputBlock: &field.TextInputBlock{

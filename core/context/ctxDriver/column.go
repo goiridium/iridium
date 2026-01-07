@@ -8,13 +8,13 @@ import (
 	"net/http"
 )
 
-type ColumnContext struct {
+type Column struct {
 	context.Context
 	TableRequest request.TableRequest
 }
 
-func NewColumnContext(request *http.Request, writer http.ResponseWriter, tableRequest request.TableRequest) *ColumnContext {
-	return &ColumnContext{
+func NewColumnContext(request *http.Request, writer http.ResponseWriter, tableRequest request.TableRequest) *Column {
+	return &Column{
 		Context:      context.NewContext(request, writer),
 		TableRequest: tableRequest,
 	}

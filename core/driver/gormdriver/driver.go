@@ -19,7 +19,7 @@ import (
 )
 
 type GormGlobalQuery[T core.Model] = func(query *gorm.DB)
-type GormFilterQuery[T core.Model] = func(query *gorm.DB, ctx *context.FilterQueryContext)
+type GormFilterQuery[T core.Model] = func(query *gorm.DB, ctx *context.FilterQuery)
 type GormSortQuery[T core.Model] = func(query *gorm.DB, ctx *ctxDriver.ColumnSortQueryContext)
 type GormSearchQuery[T core.Model] = func(query *gorm.DB, ctx *ctxDriver.ColumnSearchQueryContext)
 
@@ -35,7 +35,7 @@ func (d *GormDriver[T]) GlobalQuery(fn GormGlobalQuery[T]) *GormDriver[T] {
 	return d
 }
 
-func (d *GormDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []driver.IDriverFilter[T], ctx *ctxDriver.ColumnContext) (*driver.ListQueryResult[T], error) {
+func (d *GormDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []driver.IDriverFilter[T], ctx *ctxDriver.Column) (*driver.ListQueryResult[T], error) {
 	rawColumns, idColumnExists := d.getRawColumns(columns)
 
 	// QueryFn the database
@@ -111,8 +111,8 @@ func (d *GormDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []d
 
 			// // Resolve the column instance
 			// currentConcreteColumn, _ := columns.Get(colName)
-			// tableCellContext := &context.TableCellContext[T]{
-			// 	ColumnContext: *ctx,
+			// tableCellContext := &context.TableCell[T]{
+			// 	Column: *ctx,
 			// 	Value:         strValue,
 			// 	Model:         &model,
 			// }
@@ -283,7 +283,7 @@ func (d *GormDriver[T]) GetRelationships(columns []string) collections.Set[strin
 	return relations
 }
 
-func (d *GormDriver[T]) QueryBuilder(columns []driver.IDriverColumn[T], filterMap []driver.IDriverFilter[T], ctx *ctxDriver.ColumnContext) (*QueryResult[T], error) {
+func (d *GormDriver[T]) QueryBuilder(columns []driver.IDriverColumn[T], filterMap []driver.IDriverFilter[T], ctx *ctxDriver.Column) (*QueryResult[T], error) {
 	requestData := ctx.TableRequest
 	var zero T
 
@@ -346,7 +346,7 @@ func (d *GormDriver[T]) QueryBuilder(columns []driver.IDriverColumn[T], filterMa
 			continue
 		}
 
-		filterContext := &context.FilterQueryContext{
+		filterContext := &context.FilterQuery{
 			Name:  filterData.Name,
 			Value: filterData.Value,
 		}

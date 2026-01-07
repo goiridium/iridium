@@ -12,7 +12,7 @@ var FormAliasImportTemplate = []string{
 
 var FormAliasTemplate = `
 type {{.TypeName}}Form = form.FormDefinitionResolvable[{{.QualifiedTypeName}}]
-type FieldContext = *ctxPage.FieldContext[{{.QualifiedTypeName}}]
+type FieldContext = *ctxPage.Field[{{.QualifiedTypeName}}]
 
 func Form(driver driver.IDriver[{{.QualifiedTypeName}}]) *form.FormDefinitionResolvable[{{.QualifiedTypeName}}] {
 	return form.NewForm[{{.QualifiedTypeName}}](driver)

@@ -11,14 +11,14 @@ import (
 
 func RegisterBulkActionResolvers[T core.Model]() {
 	// Register base action resolver for bulk action context.
-	actions.RegisterActionResolver[*context.TableContext[T]]()
+	actions.RegisterActionResolver[*context.Table[T]]()
 
-	actions.RegisterActionResolverDisparate[*context.TableBulkActionContext[T], *context.TableContext[T]]()
+	actions.RegisterActionResolverDisparate[*context.TableBulkAction[T], *context.Table[T]]()
 
 	// Resolvable -> Concrete
-	bootstrap.RegisterContextResolver[*BulkActionResolvable[T], *BulkActionConcrete[T], *context.TableContext[T]](
+	bootstrap.RegisterContextResolver[*BulkActionResolvable[T], *BulkActionConcrete[T], *context.Table[T]](
 		resolvers.BulkActionResolver,
-		func(ctx *context.TableContext[T], v *BulkActionResolvable[T]) (*BulkActionConcrete[T], error) {
+		func(ctx *context.Table[T], v *BulkActionResolvable[T]) (*BulkActionConcrete[T], error) {
 			panelPath := ctx.GetPanelPath()
 			bac := &BulkActionConcrete[T]{
 				ActionRoute: v.ActionRoute,

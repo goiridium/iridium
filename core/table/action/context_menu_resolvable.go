@@ -9,17 +9,17 @@ import (
 )
 
 type RowContextMenuResolvable[T core.Model] struct {
-	Menu menu.MenuResolvable[*context.TableRowActionContext[T]]
+	Menu menu.MenuResolvable[*context.TableRowAction[T]]
 }
 
 func NewRowContextMenuResolvable[T core.Model]() *RowContextMenuResolvable[T] {
 	return &RowContextMenuResolvable[T]{
-		Menu: *menu.NewMenuResolvable[*context.TableRowActionContext[T]](),
+		Menu: *menu.NewMenuResolvable[*context.TableRowAction[T]](),
 	}
 }
 
-func (rcmr *RowContextMenuResolvable[T]) Resolve(ctx *context.TableRowActionContext[T]) *RowContextMenuConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*RowContextMenuResolvable[T], *RowContextMenuConcrete, *context.TableRowActionContext[T]](
+func (rcmr *RowContextMenuResolvable[T]) Resolve(ctx *context.TableRowAction[T]) *RowContextMenuConcrete {
+	return bootstrap.MustResolveConcreteWithContext[*RowContextMenuResolvable[T], *RowContextMenuConcrete, *context.TableRowAction[T]](
 		ctx, resolvers.RowContextMenuResolver, rcmr,
 	)
 }

@@ -25,7 +25,7 @@ import (
 	"github.com/iridiumgo/iridium/view/icon"
 )
 
-type panelFormPageContext = *context.PanelPageContext
+type panelFormPageContext = *context.PanelPage
 
 type PanelFormPage[T core.Model] struct {
 	*FormPage[T]
@@ -46,16 +46,16 @@ func (ptp *PanelFormPage[T]) RegisterRoutes(mux wrapper.IMux) {
 }
 
 func (pfp *PanelFormPage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
-	return bootstrap.ResolveComponentFromResolvableWithRequest[*PanelFormPage[T], *PanelPageInstance, *context.PanelPageContext](
+	return bootstrap.ResolveComponentFromResolvableWithRequest[*PanelFormPage[T], *PanelPageInstance, *context.PanelPage](
 		w, r, resolvers.FormPanelPageResolver, views.PanelPage, pfp,
 	)
 }
 
-func (fp *PanelFormPage[T]) CanAccess(fn func(ctx *context.PanelPageContext) bool) *PanelFormPage[T] {
+func (fp *PanelFormPage[T]) CanAccess(fn func(ctx *context.PanelPage) bool) *PanelFormPage[T] {
 	fp.AuthMiddleware(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(
 			func(w http.ResponseWriter, r *http.Request) {
-				if fn(&context.PanelPageContext{
+				if fn(&context.PanelPage{
 					Context: context.NewContext(r, w),
 				}) {
 					next.ServeHTTP(w, r)
@@ -68,12 +68,12 @@ func (fp *PanelFormPage[T]) CanAccess(fn func(ctx *context.PanelPageContext) boo
 	return fp
 }
 
-func (fp *PanelFormPage[T]) DataCallback(fn func(ctx *ctxPage.FormSubmitContext[T]) (url.Values, error)) *PanelFormPage[T] {
+func (fp *PanelFormPage[T]) DataCallback(fn func(ctx *ctxPage.FormSubmit[T]) (url.Values, error)) *PanelFormPage[T] {
 	fp.Form.DataCallback(fn)
 	return fp
 }
 
-func (fp *PanelFormPage[T]) ActionCallback(fn func(model *T, ctx *ctxPage.FormSubmitContext[T]) error) *PanelFormPage[T] {
+func (fp *PanelFormPage[T]) ActionCallback(fn func(model *T, ctx *ctxPage.FormSubmit[T]) error) *PanelFormPage[T] {
 	fp.Form.ActionCallback(fn)
 	return fp
 }
@@ -106,7 +106,7 @@ func (cpp *PanelFormPage[T]) Title(value string) *PanelFormPage[T] {
 }
 
 // TitleFn is a callback alias for Title.
-func (cpp *PanelFormPage[T]) TitleFn(fn func(ctx *context.PanelPageContext) string) *PanelFormPage[T] {
+func (cpp *PanelFormPage[T]) TitleFn(fn func(ctx *context.PanelPage) string) *PanelFormPage[T] {
 	util.SetFieldValue(&cpp.PanelPageResolvable.TitleStr, fn)
 	return cpp
 }
@@ -118,7 +118,7 @@ func (cpp *PanelFormPage[T]) Description(value string) *PanelFormPage[T] {
 }
 
 // DescriptionFn is a callback alias for Description.
-func (cpp *PanelFormPage[T]) DescriptionFn(fn func(ctx *context.PanelPageContext) string) *PanelFormPage[T] {
+func (cpp *PanelFormPage[T]) DescriptionFn(fn func(ctx *context.PanelPage) string) *PanelFormPage[T] {
 	util.SetFieldValue(&cpp.PanelPageResolvable.DescriptionStr, fn)
 	return cpp
 }
@@ -130,7 +130,7 @@ func (cpp *PanelFormPage[T]) HasBreadCrumbs() *PanelFormPage[T] {
 }
 
 // HasBreadCrumbsFn is a callback alias for HasBreadCrumbs.
-func (cpp *PanelFormPage[T]) HasBreadCrumbsFn(fn func(ctx *context.PanelPageContext) bool) *PanelFormPage[T] {
+func (cpp *PanelFormPage[T]) HasBreadCrumbsFn(fn func(ctx *context.PanelPage) bool) *PanelFormPage[T] {
 	util.SetFieldValue(&cpp.PanelPageResolvable.HasBreadCrumbsBool, fn)
 	return cpp
 }
@@ -142,7 +142,7 @@ func (cpp *PanelFormPage[T]) HeaderWidgets(widgets ...widget.IWidgetResolvable) 
 }
 
 // HeaderActions accepts a list of actions to be displayed on the right side of the header of the page.
-func (cpp *PanelFormPage[T]) HeaderActions(actions ...*actions.ActionResolvable[*context.PanelPageContext, *context.PanelPageContext]) *PanelFormPage[T] {
+func (cpp *PanelFormPage[T]) HeaderActions(actions ...*actions.ActionResolvable[*context.PanelPage, *context.PanelPage]) *PanelFormPage[T] {
 	for _, a := range actions {
 		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr)+routes2.DefaultHeaderActionsPrefix, a.Actionable)
 	}
@@ -201,12 +201,12 @@ func (cpp *PanelFormPage[T]) ContentSize(value enum.PageSize) *PanelFormPage[T] 
 	return cpp
 }
 
-func (cpp *PanelFormPage[T]) ContentSizeFn(fn func(ctx *context.PanelPageContext) enum.PageSize) *PanelFormPage[T] {
+func (cpp *PanelFormPage[T]) ContentSizeFn(fn func(ctx *context.PanelPage) enum.PageSize) *PanelFormPage[T] {
 	util.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, fn)
 	return cpp
 }
 
-func (cpp *PanelFormPage[T]) SubNavigable(fn func(ctx *context.PanelPageContext) enum.PageSize) *PanelFormPage[T] {
+func (cpp *PanelFormPage[T]) SubNavigable(fn func(ctx *context.PanelPage) enum.PageSize) *PanelFormPage[T] {
 	util.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, fn)
 	return cpp
 }

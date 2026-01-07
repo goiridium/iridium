@@ -7,15 +7,15 @@ import (
 	"github.com/iridiumgo/iridium/network/routes"
 )
 
-func NewUserMenu() *menu.MenuResolvable[*context.PanelMenuContext] {
-	return menu.NewMenuResolvable[*context.PanelMenuContext]()
+func NewUserMenu() *menu.MenuResolvable[*context.PanelMenu] {
+	return menu.NewMenuResolvable[*context.PanelMenu]()
 }
 
-func NewMenuAction(name string) *menu.MenuActionResolvable[*context.PanelMenuContext] {
-	return menu.NewResolvableMenuAction[*context.PanelMenuContext](name)
+func NewMenuAction(name string) *menu.MenuActionResolvable[*context.PanelMenu] {
+	return menu.NewResolvableMenuAction[*context.PanelMenu](name)
 }
 
-func NewHeaderAction(name string) *actions.ActionResolvable[*context.ActionContext, *context.ActionContext] {
-	a := actions.NewActionResolvableDisparate[*context.ActionContext, *context.ActionContext](name)
+func NewHeaderAction(name string) *actions.ActionResolvable[*context.Action, *context.Action] {
+	a := actions.NewActionResolvableDisparate[*context.Action, *context.Action](name)
 	return a.SetRoutePrefix(routes.DefaultHeaderActionsPrefix)
 }

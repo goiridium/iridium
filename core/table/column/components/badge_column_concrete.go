@@ -13,8 +13,8 @@ type BadgeColumnConcrete[T core.Model] struct {
 	BadgeColumnCellResolvable[T]
 }
 
-func (bcc *BadgeColumnConcrete[T]) Resolve(ctx *ctxDriver.TableCellContext[T]) column.IColumnInstance[T] {
-	return bootstrap.MustResolveConcreteWithContext[*BadgeColumnConcrete[T], *BadgeColumnInstance[T], *ctxDriver.TableCellContext[T]](
+func (bcc *BadgeColumnConcrete[T]) Resolve(ctx *ctxDriver.TableCell[T]) column.IColumnInstance[T] {
+	return bootstrap.MustResolveConcreteWithContext[*BadgeColumnConcrete[T], *BadgeColumnInstance[T], *ctxDriver.TableCell[T]](
 		ctx, resolvers.BadgeColumnResolver, bcc,
 	)
 }

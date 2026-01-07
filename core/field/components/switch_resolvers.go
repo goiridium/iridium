@@ -10,9 +10,9 @@ import (
 )
 
 func RegisterSwitch[T core.Model]() {
-	bootstrap.RegisterContextResolver[*SwitchResolvable[T], *SwitchConcrete, *ctxPage.FieldContext[T]](
+	bootstrap.RegisterContextResolver[*SwitchResolvable[T], *SwitchConcrete, *ctxPage.Field[T]](
 		resolvers.SwitchResolver,
-		func(ctx *ctxPage.FieldContext[T], i *SwitchResolvable[T]) (*SwitchConcrete, error) {
+		func(ctx *ctxPage.Field[T], i *SwitchResolvable[T]) (*SwitchConcrete, error) {
 			switchConcrete := &SwitchConcrete{
 				BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(ctx),
 				SwitchBlock: &field.SwitchBlock{

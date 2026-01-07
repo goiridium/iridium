@@ -1,6 +1,6 @@
 package context
 
-type FilterQueryContext struct {
+type FilterQuery struct {
 	Context
 	Name  string
 	Value string

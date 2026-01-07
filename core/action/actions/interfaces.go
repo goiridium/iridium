@@ -15,7 +15,7 @@ type IActionResolvable[Context context.CustomContext] interface {
 
 type IActionConcrete interface {
 	GetName() string
-	Resolve(ctx context.ActionContext) IActionInstance
+	Resolve(ctx context.Action) IActionInstance
 }
 
 type IActionInstance interface {

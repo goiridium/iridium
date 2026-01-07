@@ -11,11 +11,11 @@ import (
 )
 
 type IconColumnCellResolvable[T core.Model] struct {
-	IconObj util.Resolvable[*ctxDriver.TableCellContext[T], *icon.Icon]
+	IconObj util.Resolvable[*ctxDriver.TableCell[T], *icon.Icon]
 }
 
-func (iccr *IconColumnCellResolvable[T]) Resolve(ctx *ctxDriver.TableCellContext[T]) *IconColumnCellConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*IconColumnCellResolvable[T], *IconColumnCellConcrete, *ctxDriver.TableCellContext[T]](
+func (iccr *IconColumnCellResolvable[T]) Resolve(ctx *ctxDriver.TableCell[T]) *IconColumnCellConcrete {
+	return bootstrap.MustResolveConcreteWithContext[*IconColumnCellResolvable[T], *IconColumnCellConcrete, *ctxDriver.TableCell[T]](
 		ctx, resolvers.IconColumnResolver, iccr,
 	)
 }

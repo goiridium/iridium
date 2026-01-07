@@ -11,11 +11,11 @@ import (
 )
 
 type CustomColumnCellResolvable[T core.Model] struct {
-	TemplComponent util.Resolvable[*ctxDriver.TableCellContext[T], templ.Component]
+	TemplComponent util.Resolvable[*ctxDriver.TableCell[T], templ.Component]
 }
 
-func (ccr *CustomColumnCellResolvable[T]) Resolve(ctx *ctxDriver.TableCellContext[T]) *CustomColumnCellConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*CustomColumnCellResolvable[T], *CustomColumnCellConcrete, *ctxDriver.TableCellContext[T]](
+func (ccr *CustomColumnCellResolvable[T]) Resolve(ctx *ctxDriver.TableCell[T]) *CustomColumnCellConcrete {
+	return bootstrap.MustResolveConcreteWithContext[*CustomColumnCellResolvable[T], *CustomColumnCellConcrete, *ctxDriver.TableCell[T]](
 		ctx, resolvers.CustomColumnResolver, ccr,
 	)
 }

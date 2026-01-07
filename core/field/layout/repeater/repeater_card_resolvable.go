@@ -11,10 +11,10 @@ import (
 
 type RepeaterCardResolvable[T any] struct {
 	*field.BaseFormFieldLayoutResolvable[T]
-	ReorderableBool   util.Resolvable[*ctxPage.FieldContext[T], bool]
-	DeleteableBool    util.Resolvable[*ctxPage.FieldContext[T], bool]
-	DuplicateableBool util.Resolvable[*ctxPage.FieldContext[T], bool]
-	CollapsableBool   util.Resolvable[*ctxPage.FieldContext[T], bool]
+	ReorderableBool   util.Resolvable[*ctxPage.Field[T], bool]
+	DeleteableBool    util.Resolvable[*ctxPage.Field[T], bool]
+	DuplicateableBool util.Resolvable[*ctxPage.Field[T], bool]
+	CollapsableBool   util.Resolvable[*ctxPage.Field[T], bool]
 	Index             int
 }
 
@@ -35,8 +35,8 @@ func (rcr *RepeaterCardResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 	}
 }
 
-func (rcr *RepeaterCardResolvable[T]) Resolve(ctx *ctxPage.FieldContext[T]) field.IFormField {
-	return bootstrap.MustResolveConcreteWithContext[*RepeaterCardResolvable[T], *RepeaterCardConcrete, *ctxPage.FieldContext[T]](
+func (rcr *RepeaterCardResolvable[T]) Resolve(ctx *ctxPage.Field[T]) field.IFormField {
+	return bootstrap.MustResolveConcreteWithContext[*RepeaterCardResolvable[T], *RepeaterCardConcrete, *ctxPage.Field[T]](
 		ctx, resolvers.RepeaterCardResolver, rcr,
 	)
 }
@@ -57,8 +57,8 @@ func (rg *RepeaterCardResolvable[T]) SchemaColumnsFixed(columns int) *RepeaterCa
 }
 
 // SchemaColumnsFixedFn is a callback wrapper for SchemaColumnsFixed
-func (rg *RepeaterCardResolvable[T]) SchemaColumnsFixedFn(spans func(ctx *ctxPage.FieldContext[T]) int) {
-	util.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, func(ctx *ctxPage.FieldContext[T]) map[string]int {
+func (rg *RepeaterCardResolvable[T]) SchemaColumnsFixedFn(spans func(ctx *ctxPage.Field[T]) int) {
+	util.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, func(ctx *ctxPage.Field[T]) map[string]int {
 		return util2.ColumnSpanFixed(spans(ctx))
 	})
 }
@@ -71,7 +71,7 @@ func (rg *RepeaterCardResolvable[T]) SchemaColumns(spans map[string]int) *Repeat
 }
 
 // SchemaColumnsFn is a callback wrapper for SchemaColumns
-func (rg *RepeaterCardResolvable[T]) SchemaColumnsFn(spans func(ctx *ctxPage.FieldContext[T]) map[string]int) *RepeaterCardResolvable[T] {
+func (rg *RepeaterCardResolvable[T]) SchemaColumnsFn(spans func(ctx *ctxPage.Field[T]) map[string]int) *RepeaterCardResolvable[T] {
 	util.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, spans)
 	return rg
 }
@@ -84,8 +84,8 @@ func (rg *RepeaterCardResolvable[T]) ColumnsFixed(columns int) *RepeaterCardReso
 }
 
 // ColumnsFixedFn is a callback wrapper for ColumnsFixed
-func (rg *RepeaterCardResolvable[T]) ColumnsFixedFn(spans func(ctx *ctxPage.FieldContext[T]) int) {
-	util.SetFieldValue(&rg.ColumnSpanMap, func(ctx *ctxPage.FieldContext[T]) map[string]int {
+func (rg *RepeaterCardResolvable[T]) ColumnsFixedFn(spans func(ctx *ctxPage.Field[T]) int) {
+	util.SetFieldValue(&rg.ColumnSpanMap, func(ctx *ctxPage.Field[T]) map[string]int {
 		return util2.ColumnSpanFixed(spans(ctx))
 	})
 }
@@ -99,7 +99,7 @@ func (rg *RepeaterCardResolvable[T]) ColumnSpan(spans map[string]int) *RepeaterC
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
-func (rg *RepeaterCardResolvable[T]) ColumnSpanFn(spans func(ctx *ctxPage.FieldContext[T]) map[string]int) *RepeaterCardResolvable[T] {
+func (rg *RepeaterCardResolvable[T]) ColumnSpanFn(spans func(ctx *ctxPage.Field[T]) map[string]int) *RepeaterCardResolvable[T] {
 	util.SetFieldValue(&rg.ColumnSpanMap, spans)
 	return rg
 }
@@ -118,7 +118,7 @@ func (rg *RepeaterCardResolvable[T]) Attributes(attributes map[string]any) *Repe
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (rg *RepeaterCardResolvable[T]) AttributesFn(attributes func(ctx *ctxPage.FieldContext[T]) map[string]any) *RepeaterCardResolvable[T] {
+func (rg *RepeaterCardResolvable[T]) AttributesFn(attributes func(ctx *ctxPage.Field[T]) map[string]any) *RepeaterCardResolvable[T] {
 	util.SetFieldValue(&rg.AttributesMap, attributes)
 	return rg
 }

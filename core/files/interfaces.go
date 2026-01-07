@@ -24,7 +24,7 @@ type FilePondDriver[T core.Model] interface {
 	Revert(fileUid string) error
 
 	// Load will serve up a stored file back to the front-end so users can edit it.
-	Load(ctx *ctxPage.FieldContext[T], fileUid string, targetedPath string) error
+	Load(ctx *ctxPage.Field[T], fileUid string, targetedPath string) error
 
 	// Remove will remove any files stored in permanent storage. For removing temp files, see Revert
 	Remove(fileUid string, targetedPath string) error

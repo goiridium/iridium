@@ -9,9 +9,9 @@ import (
 
 func RegisterIconColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
 	// Resolvable -> Concrete
-	bootstrap.RegisterContextResolver[*IconColumnResolvable[T, SearchQuery, SortQuery], *IconColumnConcrete[T], *ctxDriver.ColumnContext](
+	bootstrap.RegisterContextResolver[*IconColumnResolvable[T, SearchQuery, SortQuery], *IconColumnConcrete[T], *ctxDriver.Column](
 		resolvers.IconColumnResolver,
-		func(ctx *ctxDriver.ColumnContext, v *IconColumnResolvable[T, SearchQuery, SortQuery]) (*IconColumnConcrete[T], error) {
+		func(ctx *ctxDriver.Column, v *IconColumnResolvable[T, SearchQuery, SortQuery]) (*IconColumnConcrete[T], error) {
 			return &IconColumnConcrete[T]{
 				ColumConcrete:            *v.ColumnResolvable.Resolve(ctx),
 				IconColumnCellResolvable: v.IconColumnCellResolvable,
@@ -20,9 +20,9 @@ func RegisterIconColumnResolvers[T core.Model, SearchQuery any, SortQuery any]()
 	)
 
 	// Concrete -> Instance - for cell level resolution
-	bootstrap.RegisterContextResolver[*IconColumnConcrete[T], *IconColumnInstance[T], *ctxDriver.TableCellContext[T]](
+	bootstrap.RegisterContextResolver[*IconColumnConcrete[T], *IconColumnInstance[T], *ctxDriver.TableCell[T]](
 		resolvers.IconColumnResolver,
-		func(ctx *ctxDriver.TableCellContext[T], v *IconColumnConcrete[T]) (*IconColumnInstance[T], error) {
+		func(ctx *ctxDriver.TableCell[T], v *IconColumnConcrete[T]) (*IconColumnInstance[T], error) {
 			return &IconColumnInstance[T]{
 				ColumnInstance:         *v.ColumConcrete.Resolve(ctx),
 				IconColumnCellConcrete: *v.IconColumnCellResolvable.Resolve(ctx),
@@ -31,9 +31,9 @@ func RegisterIconColumnResolvers[T core.Model, SearchQuery any, SortQuery any]()
 	)
 
 	// Cell Resolvers
-	bootstrap.RegisterContextResolver[*IconColumnCellResolvable[T], *IconColumnCellConcrete, *ctxDriver.TableCellContext[T]](
+	bootstrap.RegisterContextResolver[*IconColumnCellResolvable[T], *IconColumnCellConcrete, *ctxDriver.TableCell[T]](
 		resolvers.IconColumnResolver,
-		func(ctx *ctxDriver.TableCellContext[T], v *IconColumnCellResolvable[T]) (*IconColumnCellConcrete, error) {
+		func(ctx *ctxDriver.TableCell[T], v *IconColumnCellResolvable[T]) (*IconColumnCellConcrete, error) {
 			return &IconColumnCellConcrete{
 				IconObj: v.IconObj.Get(ctx),
 			}, nil
