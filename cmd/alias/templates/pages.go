@@ -4,6 +4,7 @@ var PageAliasImportTemplate = []string{
 	"github.com/iridiumgo/iridium/core/resource",
 	"github.com/iridiumgo/iridium/core/table",
 	"github.com/iridiumgo/iridium/core/page/panel",
+	"github.com/iridiumgo/iridium/core/page",
 	"github.com/iridiumgo/iridium/core/context/ctxPage",
 	"github.com/iridiumgo/iridium/core/form",
 	"github.com/iridiumgo/iridium/core/context/ctxDriver",
@@ -14,12 +15,13 @@ var PageAliasImportTemplate = []string{
 }
 
 var PageAliasTemplate = `
-func Action(name string) *actions.ActionResolvable[*context.PanelPage, *context.PanelPage] {
-	return actions.NewActionResolvable[*context.PanelPage](name)
+func Action(name string) *actions.ActionResolvable[*context.PanelPage, *context.PanelPage, any] {
+	return page.NewHeaderActionResolvable[any](name)
 }
 
-func RecordAction(name string, driver driver.IDriver[{{.QualifiedTypeName}}]) *actions.ActionResolvable[*context.PanelPageRecordContext[{{.QualifiedTypeName}}], *context.PanelPageRecordContext[{{.QualifiedTypeName}}]] {
-	return actions.NewRecordActionResolvable[{{.QualifiedTypeName}}]("hello", driver)
+func RecordAction(name string) *actions.ActionResolvable[*context.PanelPageRecordContext[{{.QualifiedTypeName}}], *context.PanelPageRecordContext[{{.QualifiedTypeName}}], {{.QualifiedTypeName}}] {
+	// Driver is set to nil. This will be set by the pages required driver.
+	return page.NewHeaderRecordActionResolvable[{{.QualifiedTypeName}}](name, nil)
 }
 
 func ListPage(t *table.TableDefinition[{{.QualifiedTypeName}}]) *panel.PanelTablePage[{{.QualifiedTypeName}}] {

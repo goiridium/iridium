@@ -8,7 +8,7 @@ import (
 )
 
 type MenuActionConcrete struct {
-	actions.ActionConcrete
+	actions.IActionConcrete
 	TopSeparatorBool    bool
 	BottomSeparatorBool bool
 }

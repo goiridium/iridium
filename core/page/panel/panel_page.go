@@ -4,6 +4,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/config"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/action/traits"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
@@ -16,14 +17,14 @@ import (
 	"github.com/iridiumgo/iridium/view/icon"
 )
 
-type PanelPageResolvable[PageContext iridiumContext.CustomContext] struct {
+type PanelPageResolvable[PageContext iridiumContext.CustomContext, T core.Model] struct {
 	*page.Navigable
 	Carrier            *traits.Actionable
 	TitleStr           util.Resolvable[PageContext, string]
 	SubPagesArr        []page.IPanelPage
 	DescriptionStr     util.Resolvable[PageContext, string]
 	HasBreadCrumbsBool util.Resolvable[PageContext, bool]
-	HeaderActionsArr   []*actions.ActionResolvable[PageContext, PageContext, any]
+	HeaderActionsArr   []actions.IActionResolvable[T]
 	HeaderWidgetsArr   []widget.IWidgetResolvable
 	ContentSizeEnum    util.Resolvable[PageContext, enum.PageSize]
 }
@@ -81,7 +82,7 @@ type PanelPageConcrete struct {
 	SubPagesArr        []PanelPageConcrete
 	DescriptionStr     string
 	HasBreadCrumbsBool bool
-	HeaderActionsArr   []*actions.ActionConcrete
+	HeaderActionsArr   []actions.IActionConcrete
 	IconObj            *icon.Icon
 	HeaderWidgetsArr   []widget.IWidgetConcrete
 	ContentSizeEnum    enum.PageSize

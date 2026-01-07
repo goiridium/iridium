@@ -26,7 +26,7 @@ type PanelConcrete struct {
 	authMiddleware        []func(next http.Handler) http.Handler
 	baseMux               *http.ServeMux
 	PanelMux              wrapper.IMux
-	HeaderActionsArr      []*actions.ActionConcrete
+	HeaderActionsArr      []actions.IActionConcrete
 	UserMenuObj           *menu.MenuConcrete
 	HeaderTemplComponents []templ.Component
 }
