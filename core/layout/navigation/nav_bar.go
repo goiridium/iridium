@@ -17,10 +17,10 @@ type NavBar struct {
 	Links                 []*NavLinkGroup
 	UserMenuObj           *menu.MenuConcrete
 	HeaderTemplComponents []templ.Component
-	HeaderActionsArr      []*actions.ActionConcrete
+	HeaderActionsArr      []actions.IActionConcrete
 }
 
-func NewNavBar(prefix string, navElements []INavigationGroup, userMenu *menu.MenuConcrete, actions []*actions.ActionConcrete, templComponents []templ.Component) *NavBar {
+func NewNavBar(prefix string, navElements []INavigationGroup, userMenu *menu.MenuConcrete, actions []actions.IActionConcrete, templComponents []templ.Component) *NavBar {
 	links := make([]*NavLinkGroup, 0)
 	for _, navEle := range navElements {
 		links = append(links, NewNavLinkGroup(prefix, navEle))

@@ -140,7 +140,7 @@ func (mar *MenuActionResolvable[Context]) ConfirmationMessageFn(message func(ctx
 
 func (rma *MenuActionResolvable[Context]) Resolve(ctx Context) *MenuActionConcrete {
 	return &MenuActionConcrete{
-		ActionConcrete:      *rma.ActionResolvable.Resolve(ctx),
+		IActionConcrete:     rma.ActionResolvable.Resolve(ctx),
 		TopSeparatorBool:    rma.TopSeparatorBool.Get(ctx),
 		BottomSeparatorBool: rma.BottomSeparatorBool.Get(ctx),
 	}

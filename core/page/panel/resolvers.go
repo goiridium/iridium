@@ -140,7 +140,7 @@ func RegisterPageResolvers[T core.Model]() {
 }
 
 func resolveBasePanelPage[Context context.CustomContext](ctx Context, v *PanelPageResolvable[Context]) (*PanelPageConcrete, error) {
-	var headerActions = make([]*actions.ActionConcrete, 0, len(v.HeaderActionsArr))
+	var headerActions = make([]actions.IActionConcrete, 0, len(v.HeaderActionsArr))
 	for _, a := range v.HeaderActionsArr {
 		headerActions = append(headerActions, a.Resolve(ctx))
 	}

@@ -32,7 +32,7 @@ type panelFormRecordPageContext[T core.Model] = *context.PanelPageRecordContext[
 
 type PanelFormRecordPage[T core.Model] struct {
 	*FormPage[T]
-	*PanelPageResolvable[panelFormRecordPageContext[T]]
+	*PanelPageResolvable[panelFormRecordPageContext[T], T]
 	Driver driver.IDriver[T]
 }
 
@@ -47,7 +47,7 @@ func NewPanelFormRecordPage[T core.Model](name string, slug string, f *form.Form
 	}
 	pfrp := &PanelFormRecordPage[T]{
 		FormPage:            NewFormPage[T](name, slug, f),
-		PanelPageResolvable: NewPanelPage[*context.PanelPageRecordContext[T]](name, slug, f.Actionable),
+		PanelPageResolvable: NewPanelPage[*context.PanelPageRecordContext[T], T](name, slug, f.Actionable),
 		Driver:              dd,
 	}
 	pfrp.FormPage.Form.SlugResolver(routes.IdSlugResolver)
@@ -149,9 +149,9 @@ func (cpp *PanelFormRecordPage[T]) HeaderWidgets(widgets ...widget.IWidgetResolv
 }
 
 // HeaderActions accepts a list of actions to be displayed on the right side of the header of the page.
-func (cpp *PanelFormRecordPage[T]) HeaderActions(actions ...*actions.ActionResolvable[*context.PanelPageRecordContext[T], *context.PanelPageRecordContext[T], any]) *PanelFormRecordPage[T] {
+func (cpp *PanelFormRecordPage[T]) HeaderActions(actions ...actions.IActionResolvable[T]) *PanelFormRecordPage[T] {
 	for _, a := range actions {
-		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr)+routes2.DefaultHeaderActionsPrefix, a.Actionable)
+		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr)+routes2.DefaultHeaderActionsPrefix, a.GetActionable())
 	}
 
 	cpp.PanelPageResolvable.HeaderActionsArr = actions

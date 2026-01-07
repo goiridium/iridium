@@ -45,7 +45,7 @@ type Panel struct {
 	PanelMux              wrapper.IMux
 	LoginMux              wrapper.IMux
 	UserMenuObj           *menu.MenuResolvable[*context.PanelMenu]
-	HeaderActionsArr      []*actions.ActionResolvable[*context.Action, *context.Action]
+	HeaderActionsArr      []*actions.ActionResolvable[*context.Action, *context.Action, any]
 	HeaderTemplComponents []templ.Component
 	SSEBroker             *sse.Broker
 	IsAuthenticated       bool
@@ -64,9 +64,8 @@ func NewPanel(mux *http.ServeMux) *Panel {
 }
 
 func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
-	actions.RegisterActionResolver[*context.Action]()
 
-	var concreteActions []*actions.ActionConcrete
+	var concreteActions []actions.IActionConcrete
 	for _, act := range a.HeaderActionsArr {
 		concreteActions = append(concreteActions, act.Resolve(&context.Action{
 			Context: context.NewContext(r, w),
@@ -167,7 +166,7 @@ func (a *Panel) UserMenu(menu *menu.MenuResolvable[*context.PanelMenu]) *Panel {
 	return a
 }
 
-func (a *Panel) HeaderActions(actions ...*actions.ActionResolvable[*context.Action, *context.Action]) *Panel {
+func (a *Panel) HeaderActions(actions ...*actions.ActionResolvable[*context.Action, *context.Action, any]) *Panel {
 	for _, act := range actions {
 		a.Actionable.SubActionable(act.Actionable)
 	}
