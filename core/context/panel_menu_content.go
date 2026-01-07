@@ -1,5 +1,5 @@
 package context
 
-type PanelMenuContext struct {
+type PanelMenu struct {
 	Context
 }

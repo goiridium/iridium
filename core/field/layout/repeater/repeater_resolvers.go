@@ -14,8 +14,8 @@ import (
 )
 
 func RegisterRepeaterResolvers[T core.Model]() {
-	bootstrap.RegisterContextResolver[*RepeaterResolvable[T], *RepeaterConcrete, *ctxPage.FieldContext[T]](
-		resolvers.RepeaterResolver, func(ctx *ctxPage.FieldContext[T], v *RepeaterResolvable[T]) (*RepeaterConcrete, error) {
+	bootstrap.RegisterContextResolver[*RepeaterResolvable[T], *RepeaterConcrete, *ctxPage.Field[T]](
+		resolvers.RepeaterResolver, func(ctx *ctxPage.Field[T], v *RepeaterResolvable[T]) (*RepeaterConcrete, error) {
 			slug, _ := v.SlugResolver(ctx.Request)
 			slug = ctx.GetPanelPath() + v.AddRoute
 
@@ -50,8 +50,8 @@ func RegisterRepeaterResolvers[T core.Model]() {
 	)
 	RegisterRepeaterCardResolvers[T]()
 
-	bootstrap.RegisterActionContextFactoryAllRoutes[*RepeaterResolvable[T], *ctxPage.FormSubmitContext[T]](
-		func(w http.ResponseWriter, r *http.Request, v *RepeaterResolvable[T]) (*ctxPage.FormSubmitContext[T], error) {
+	bootstrap.RegisterActionContextFactoryAllRoutes[*RepeaterResolvable[T], *ctxPage.FormSubmit[T]](
+		func(w http.ResponseWriter, r *http.Request, v *RepeaterResolvable[T]) (*ctxPage.FormSubmit[T], error) {
 			dr := v.ModelDriver
 			model, targetId, _ := driver.GetModelFromRequest(r, dr)
 			data, err := helpers.GetFormData(r)

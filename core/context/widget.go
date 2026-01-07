@@ -2,12 +2,12 @@ package context
 
 import "net/http"
 
-type WidgetContext struct {
+type Widget struct {
 	Context
 }
 
-func NewWidgetContext(request *http.Request, writer http.ResponseWriter) *WidgetContext {
-	return &WidgetContext{
+func NewWidgetContext(request *http.Request, writer http.ResponseWriter) *Widget {
+	return &Widget{
 		Context: NewContext(request, writer),
 	}
 }

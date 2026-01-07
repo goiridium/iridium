@@ -10,8 +10,8 @@ import (
 func RegisterRepeaterCardResolvers[T core.Model]() {
 
 	// Can easily convert this into having the option to specify each of these on a per card basis. Future improvment.
-	bootstrap.RegisterContextResolver[*RepeaterCardResolvable[T], *RepeaterCardConcrete, *ctxPage.FieldContext[T]](
-		resolvers.RepeaterCardResolver, func(ctx *ctxPage.FieldContext[T], v *RepeaterCardResolvable[T]) (*RepeaterCardConcrete, error) {
+	bootstrap.RegisterContextResolver[*RepeaterCardResolvable[T], *RepeaterCardConcrete, *ctxPage.Field[T]](
+		resolvers.RepeaterCardResolver, func(ctx *ctxPage.Field[T], v *RepeaterCardResolvable[T]) (*RepeaterCardConcrete, error) {
 			return &RepeaterCardConcrete{
 				BaseFormFieldLayoutConcrete: v.BaseFormFieldLayoutResolvable.Resolve(ctx),
 				ReorderableBool:             v.ReorderableBool.Get(ctx),

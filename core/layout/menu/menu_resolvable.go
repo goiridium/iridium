@@ -30,7 +30,7 @@ func (rm *MenuResolvable[Context]) Title(title string) *MenuResolvable[Context] 
 	return rm
 }
 
-func (rm *MenuResolvable[Context]) TitleFn(fn func(ctx *context.ActionContext) string) *MenuResolvable[Context] {
+func (rm *MenuResolvable[Context]) TitleFn(fn func(ctx *context.Action) string) *MenuResolvable[Context] {
 	util.SetFieldValue(&rm.TitleStr, fn)
 	return rm
 }

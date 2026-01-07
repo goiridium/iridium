@@ -30,7 +30,7 @@ func (bcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) PrefixIcon(i *icon.
 	return bcr
 }
 
-func (bcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) PrefixIconFn(fn func(ctx *ctxDriver.TableCellContext[T]) *icon.Icon) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
+func (bcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) PrefixIconFn(fn func(ctx *ctxDriver.TableCell[T]) *icon.Icon) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&bcr.PrefixIconObj, fn)
 	return bcr
 }
@@ -40,7 +40,7 @@ func (bcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) PostfixIcon(i *icon
 	return bcr
 }
 
-func (bcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) PostfixIconFn(fn func(ctx *ctxDriver.TableCellContext[T]) *icon.Icon) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
+func (bcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) PostfixIconFn(fn func(ctx *ctxDriver.TableCell[T]) *icon.Icon) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&bcr.PostfixIconObj, fn)
 	return bcr
 }
@@ -50,7 +50,7 @@ func (bcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) Variant(variant con
 	return bcr
 }
 
-func (bcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) VariantFn(fn func(ctx *ctxDriver.TableCellContext[T]) config.BadgeVariant) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
+func (bcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) VariantFn(fn func(ctx *ctxDriver.TableCell[T]) config.BadgeVariant) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&bcr.VariantStr, fn)
 	return bcr
 }
@@ -62,13 +62,13 @@ func (bcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) CustomColor(style s
 	return bcr
 }
 
-func (bcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) CustomColorFn(fn func(ctx *ctxDriver.TableCellContext[T]) string) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
+func (bcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) CustomColorFn(fn func(ctx *ctxDriver.TableCell[T]) string) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&bcr.CustomColorStr, fn)
 	return bcr
 }
 
-func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) Resolve(ctx *ctxDriver.ColumnContext) column.IColumnConcrete[T] {
-	return bootstrap.MustResolveConcreteWithContext[*BadgeColumnResolvable[T, SearchQuery, SortQuery], *BadgeColumnConcrete[T], *ctxDriver.ColumnContext](
+func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) Resolve(ctx *ctxDriver.Column) column.IColumnConcrete[T] {
+	return bootstrap.MustResolveConcreteWithContext[*BadgeColumnResolvable[T, SearchQuery, SortQuery], *BadgeColumnConcrete[T], *ctxDriver.Column](
 		ctx, resolvers.BadgeColumnResolver, tcr,
 	)
 }
@@ -79,7 +79,7 @@ func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) Resolve(ctx *ctxDri
 
 // State will apply the following string value to all cells in this column. For dynamic values, use StateFn.
 func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) State(value string) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
-	tcr.StateCallbackFn = func(val string, ctx *ctxDriver.TableCellContext[T]) string {
+	tcr.StateCallbackFn = func(val string, ctx *ctxDriver.TableCell[T]) string {
 		return value
 	}
 	return tcr
@@ -87,7 +87,7 @@ func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) State(value string)
 
 // StateFn allows you to modify the original state of this column's cell's value.
 // For example, you can use this to apply a dynamic value based on the current request, or the current model instance for this row.
-func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) StateFn(fn func(value string, ctx *ctxDriver.TableCellContext[T]) string) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
+func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) StateFn(fn func(value string, ctx *ctxDriver.TableCell[T]) string) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
 	tcr.StateCallbackFn = fn
 	return tcr
 }
@@ -100,7 +100,7 @@ func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) CellAttributes(attr
 
 // CellAttributesFn allows you to modify the original attributes of this column's cell. This can be done on a cell-by-cell basis for this column.
 // For example, you can use this to apply a dynamic class based on the current request, or the current model instance for this row.
-func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) CellAttributesFn(fn func(ctx *ctxDriver.TableCellContext[T]) templ.Attributes) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
+func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) CellAttributesFn(fn func(ctx *ctxDriver.TableCell[T]) templ.Attributes) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.CellAttributesMap, fn)
 	return tcr
 }
@@ -112,7 +112,7 @@ func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) Label(label string)
 }
 
 // LabelFn is a callback wrapper for Label
-func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) LabelFn(fn func(ctx *ctxDriver.ColumnContext) string) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
+func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) LabelFn(fn func(ctx *ctxDriver.Column) string) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.LabelStr, fn)
 	return tcr
 }
@@ -125,7 +125,7 @@ func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) Sortable() *BadgeCo
 }
 
 // SortableFn is a callback wrapper for Sortable. You can dynamically make this column sortable based on the current request, or the current model instance for this row for example.
-func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) SortableFn(fn func(ctx *ctxDriver.ColumnContext) bool) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
+func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) SortableFn(fn func(ctx *ctxDriver.Column) bool) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.SortableBool, fn)
 	return tcr
 }
@@ -138,7 +138,7 @@ func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) Searchable() *Badge
 }
 
 // SearchableFn is a callback wrapper for Searchable. You can dynamically make this column searchable based on the current request, or the current model instance for this row for example.
-func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) SearchableFn(fn func(ctx *ctxDriver.ColumnContext) bool) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
+func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) SearchableFn(fn func(ctx *ctxDriver.Column) bool) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.SearchableBool, fn)
 	return tcr
 }

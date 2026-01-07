@@ -47,11 +47,11 @@ func (fp *FormPage[T]) RegisterRoutes(mux wrapper.IMux) {
 	fp.BasePage.RegisterRoutes(mux, fp.GetComponent)
 }
 
-func (fp *FormPage[T]) CanAccess(fn func(ctx *context.PanelPageContext) bool) *FormPage[T] {
+func (fp *FormPage[T]) CanAccess(fn func(ctx *context.PanelPage) bool) *FormPage[T] {
 	fp.AuthMiddleware(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(
 			func(w http.ResponseWriter, r *http.Request) {
-				if fn(&context.PanelPageContext{
+				if fn(&context.PanelPage{
 					Context: context.NewContext(r, w),
 				}) {
 					next.ServeHTTP(w, r)
@@ -64,12 +64,12 @@ func (fp *FormPage[T]) CanAccess(fn func(ctx *context.PanelPageContext) bool) *F
 	return fp
 }
 
-func (fp *FormPage[T]) DataCallback(fn func(ctx *ctxPage.FormSubmitContext[T]) (url.Values, error)) *FormPage[T] {
+func (fp *FormPage[T]) DataCallback(fn func(ctx *ctxPage.FormSubmit[T]) (url.Values, error)) *FormPage[T] {
 	fp.Form.DataCallback(fn)
 	return fp
 }
 
-func (fp *FormPage[T]) ActionCallback(fn func(model *T, ctx *ctxPage.FormSubmitContext[T]) error) *FormPage[T] {
+func (fp *FormPage[T]) ActionCallback(fn func(model *T, ctx *ctxPage.FormSubmit[T]) error) *FormPage[T] {
 	fp.Form.ActionCallback(fn)
 	return fp
 }

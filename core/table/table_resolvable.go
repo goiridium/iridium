@@ -42,14 +42,14 @@ func (rt *TableResolvable[M]) Slug(slug string) *TableResolvable[M] {
 
 // Resolvers
 
-func (rt *TableResolvable[M]) Resolve(ctx *ctxDriver.ColumnContext) *TableConcrete[M] {
-	return bootstrap.MustResolveConcreteWithContext[*TableResolvable[M], *TableConcrete[M], *ctxDriver.ColumnContext](
+func (rt *TableResolvable[M]) Resolve(ctx *ctxDriver.Column) *TableConcrete[M] {
+	return bootstrap.MustResolveConcreteWithContext[*TableResolvable[M], *TableConcrete[M], *ctxDriver.Column](
 		ctx, resolvers.TableResolver, rt,
 	)
 }
 
 func (rt *TableResolvable[M]) ResolveRaw(httpWriter http.ResponseWriter, httpRequest *http.Request) templ.Component {
-	tableInstance := bootstrap.MustResolveConcreteWithRequest[*TableResolvable[M], *TableInstance[M], *ctxDriver.ColumnContext](
+	tableInstance := bootstrap.MustResolveConcreteWithRequest[*TableResolvable[M], *TableInstance[M], *ctxDriver.Column](
 		httpWriter, httpRequest, resolvers.TableResolverList, rt,
 	)
 	return tableInstance.Component()

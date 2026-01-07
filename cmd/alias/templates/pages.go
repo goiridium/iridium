@@ -14,12 +14,12 @@ var PageAliasImportTemplate = []string{
 }
 
 var PageAliasTemplate = `
-func Action(name string) *actions.ActionResolvable[*context.PanelPageContext, *context.PanelPageContext] {
-	return actions.NewActionResolvable[*context.PanelPageContext](name)
+func Action(name string) *actions.ActionResolvable[*context.PanelPage, *context.PanelPage] {
+	return actions.NewActionResolvable[*context.PanelPage](name)
 }
 
 func RecordAction(name string, driver driver.IDriver[{{.QualifiedTypeName}}]) *actions.ActionResolvable[*context.PanelPageRecordContext[{{.QualifiedTypeName}}], *context.PanelPageRecordContext[{{.QualifiedTypeName}}]] {
-	return actions.NewRecordActionResolvable[{{.QualifiedTypeName}}]("hello", d)
+	return actions.NewRecordActionResolvable[{{.QualifiedTypeName}}]("hello", driver)
 }
 
 func ListPage(t *table.TableDefinition[{{.QualifiedTypeName}}]) *panel.PanelTablePage[{{.QualifiedTypeName}}] {
@@ -39,7 +39,7 @@ func CreatePage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel
 	return FormPage("Create", "/create", f).
 		Title("Create {{.TypeName}}").
 		Description("Define a new {{.TypeName}}.").
-		ActionCallback(func(model *{{.QualifiedTypeName}}, ctx *ctxPage.FormSubmitContext[{{.QualifiedTypeName}}]) error {
+		ActionCallback(func(model *{{.QualifiedTypeName}}, ctx *ctxPage.FormSubmit[{{.QualifiedTypeName}}]) error {
 			_, err := ctx.Driver.Create(model)
 			return err
 		})
@@ -49,7 +49,7 @@ func EditPage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.P
 	return FormRecordPage("Create", "/{id}/edit", f).
 		Title("Edit {{.TypeName}}").
 		Description("Editing a {{.TypeName}}.").
-		ActionCallback(func(model *{{.QualifiedTypeName}}, ctx *ctxPage.FormSubmitContext[{{.QualifiedTypeName}}]) error {
+		ActionCallback(func(model *{{.QualifiedTypeName}}, ctx *ctxPage.FormSubmit[{{.QualifiedTypeName}}]) error {
 			_, err := ctx.Driver.Update(model)
 			return err
 		})

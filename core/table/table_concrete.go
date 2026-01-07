@@ -46,7 +46,7 @@ type TableConcrete[T core.Model] struct {
 	PaginateBool            bool
 	PaginationStyleStr      config.PaginationStyle
 	InfiniteScrollBool      bool
-	ClickUrlStr             util.Resolvable[*ctxDriver.TableRowContext[T], string]
+	ClickUrlStr             util.Resolvable[*ctxDriver.TableRow[T], string]
 	BulkActionPositionStr   config.BulkActionsPosition
 	ActiveFilterPositionStr config.ActiveFilterPosition
 	PollMsInt               int

@@ -11,19 +11,19 @@ import (
 	"github.com/iridiumgo/iridium/network/routes"
 )
 
-func GenerateLiveFieldAttributes[T core.Model](field *field.BaseFormFieldConcrete, ctx *ctxPage.FieldContext[T]) (map[string]any, error) {
+func GenerateLiveFieldAttributes[T core.Model](field *field.BaseFormFieldConcrete, ctx *ctxPage.Field[T]) (map[string]any, error) {
 	return generateLiveRouteAttributes(field, ctx, func(route string) map[string]any {
 		return attributes.LiveFieldAttributes(route, field.DebounceMsInt)
 	})
 }
 
-func GenerateLiveToggleFieldAttributes[T core.Model](field *field.BaseFormFieldConcrete, ctx *ctxPage.FieldContext[T]) (map[string]any, error) {
+func GenerateLiveToggleFieldAttributes[T core.Model](field *field.BaseFormFieldConcrete, ctx *ctxPage.Field[T]) (map[string]any, error) {
 	return generateLiveRouteAttributes(field, ctx, func(route string) map[string]any {
 		return attributes.LiveToggleFieldAttributes(route)
 	})
 }
 
-func generateLiveRouteAttributes[T core.Model](field *field.BaseFormFieldConcrete, ctx *ctxPage.FieldContext[T], attrFn func(route string) map[string]any) (map[string]any, error) {
+func generateLiveRouteAttributes[T core.Model](field *field.BaseFormFieldConcrete, ctx *ctxPage.Field[T], attrFn func(route string) map[string]any) (map[string]any, error) {
 	var att = field.AttributesMap
 	if field.LiveBool == true {
 		panelStr := ctx.GetPanelPath()

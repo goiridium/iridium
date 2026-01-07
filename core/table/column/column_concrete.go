@@ -125,8 +125,8 @@ func (bc *ColumConcrete[T]) UsingCustomSortQuery() bool {
 
 // Resolver
 
-func (bc *ColumConcrete[T]) Resolve(ctx *ctxDriver.TableCellContext[T]) *ColumnInstance[T] {
-	return bootstrap.MustResolveConcreteWithContext[*ColumConcrete[T], *ColumnInstance[T], *ctxDriver.TableCellContext[T]](
+func (bc *ColumConcrete[T]) Resolve(ctx *ctxDriver.TableCell[T]) *ColumnInstance[T] {
+	return bootstrap.MustResolveConcreteWithContext[*ColumConcrete[T], *ColumnInstance[T], *ctxDriver.TableCell[T]](
 		ctx, resolvers.BaseColumnResolver, bc,
 	)
 }

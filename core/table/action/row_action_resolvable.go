@@ -19,14 +19,14 @@ import (
 )
 
 type RowActionResolvable[T core.Model] struct {
-	actions.ActionResolvable[*context.TableRowActionContext[T], *context.TableRowActionContext[T]]
-	HiddenBool util.Resolvable[*context.TableRowActionContext[T], bool]
+	actions.ActionResolvable[*context.TableRowAction[T], *context.TableRowAction[T]]
+	HiddenBool util.Resolvable[*context.TableRowAction[T], bool]
 	Driver     driver.IDriver[T]
 }
 
 func NewRowActionResolvable[T core.Model](name string) *RowActionResolvable[T] {
 	return &RowActionResolvable[T]{
-		ActionResolvable: *actions.NewActionResolvable[*context.TableRowActionContext[T]](name),
+		ActionResolvable: *actions.NewActionResolvable[*context.TableRowAction[T]](name),
 	}
 }
 
@@ -43,7 +43,7 @@ func (br *RowActionResolvable[T]) Hidden(hidden bool) *RowActionResolvable[T] {
 	return br
 }
 
-func (br *RowActionResolvable[T]) HiddenFn(hidden func(ctx *context.TableRowActionContext[T]) bool) *RowActionResolvable[T] {
+func (br *RowActionResolvable[T]) HiddenFn(hidden func(ctx *context.TableRowAction[T]) bool) *RowActionResolvable[T] {
 	util.SetFieldValue(&br.HiddenBool, hidden)
 	return br
 }
@@ -55,7 +55,7 @@ func (br *RowActionResolvable[T]) RequiresConfirmation() *RowActionResolvable[T]
 	return br
 }
 
-func (br *RowActionResolvable[T]) RequiresConfirmationFn(requiresConfirmation func(ctx *context.TableRowActionContext[T]) bool) *RowActionResolvable[T] {
+func (br *RowActionResolvable[T]) RequiresConfirmationFn(requiresConfirmation func(ctx *context.TableRowAction[T]) bool) *RowActionResolvable[T] {
 	util.SetFieldValue(&br.ButtonObj.RequiresConfirmationBool, requiresConfirmation)
 	return br
 }
@@ -65,7 +65,7 @@ func (br *RowActionResolvable[T]) ConfirmationMessage(message string) *RowAction
 	return br
 }
 
-func (br *RowActionResolvable[T]) ConfirmationMessageFn(message func(ctx *context.TableRowActionContext[T]) string) *RowActionResolvable[T] {
+func (br *RowActionResolvable[T]) ConfirmationMessageFn(message func(ctx *context.TableRowAction[T]) string) *RowActionResolvable[T] {
 	util.SetFieldValue(&br.ButtonObj.ConfirmationTitleStr, message)
 	return br
 }
@@ -75,7 +75,7 @@ func (br *RowActionResolvable[T]) ConfirmationTitle(title string) *RowActionReso
 	return br
 }
 
-func (br *RowActionResolvable[T]) ConfirmationTitleFn(title func(ctx *context.TableRowActionContext[T]) string) *RowActionResolvable[T] {
+func (br *RowActionResolvable[T]) ConfirmationTitleFn(title func(ctx *context.TableRowAction[T]) string) *RowActionResolvable[T] {
 	util.SetFieldValue(&br.ButtonObj.ConfirmationTitleStr, title)
 	return br
 }
@@ -125,28 +125,28 @@ func (br *RowActionResolvable[T]) Disabled() *RowActionResolvable[T] {
 	return br
 }
 
-func (br *RowActionResolvable[T]) DisabledFn(disabled func(ctx *context.TableRowActionContext[T]) bool) *RowActionResolvable[T] {
+func (br *RowActionResolvable[T]) DisabledFn(disabled func(ctx *context.TableRowAction[T]) bool) *RowActionResolvable[T] {
 	util.SetFieldValue(&br.ButtonObj.DisabledBool, disabled)
 	return br
 }
 
 // Inherited
 
-func (rar *RowActionResolvable[T]) Callback(fn func(ctx *context.TableRowActionContext[T])) *RowActionResolvable[T] {
+func (rar *RowActionResolvable[T]) Callback(fn func(ctx *context.TableRowAction[T])) *RowActionResolvable[T] {
 	rar.CallbackFn = fn
 	rar.Actionable.Register(
 		routes.DefaultTableRowActionsPrefix+rar.GetName(),
 		func(route string, mux wrapper.IMux) {
 			rar.ActionRouting.SlugStr = route
-			bootstrap.RegisterAction[*RowActionResolvable[T], *context.TableRowActionContext[T]](
+			bootstrap.RegisterAction[*RowActionResolvable[T], *context.TableRowAction[T]](
 				route,
 				rar.CallbackFn,
 				rar,
 				mux,
 			)
-			bootstrap.RegisterActionContextFactory[*RowActionResolvable[T], *context.TableRowActionContext[T]](
+			bootstrap.RegisterActionContextFactory[*RowActionResolvable[T], *context.TableRowAction[T]](
 				route,
-				func(w http.ResponseWriter, r *http.Request, v *RowActionResolvable[T]) (*context.TableRowActionContext[T], error) {
+				func(w http.ResponseWriter, r *http.Request, v *RowActionResolvable[T]) (*context.TableRowAction[T], error) {
 					if v.Driver == nil {
 						logger.Assert("Driver not set for Row Action")
 						return nil, nil
@@ -156,7 +156,7 @@ func (rar *RowActionResolvable[T]) Callback(fn func(ctx *context.TableRowActionC
 						logger.Assert("Could not bind model from request for Row Action")
 						return nil, err
 					}
-					return &context.TableRowActionContext[T]{
+					return &context.TableRowAction[T]{
 						Context: context.NewContext(r, w),
 						Model:   model,
 					}, nil
@@ -169,14 +169,14 @@ func (rar *RowActionResolvable[T]) Callback(fn func(ctx *context.TableRowActionC
 
 // Resolvers
 
-func (rar *RowActionResolvable[T]) Resolve(ctx *context.TableRowActionContext[T]) *RowActionConcrete[T] {
-	return bootstrap.MustResolveConcreteWithContext[*RowActionResolvable[T], *RowActionConcrete[T], *context.TableRowActionContext[T]](
+func (rar *RowActionResolvable[T]) Resolve(ctx *context.TableRowAction[T]) *RowActionConcrete[T] {
+	return bootstrap.MustResolveConcreteWithContext[*RowActionResolvable[T], *RowActionConcrete[T], *context.TableRowAction[T]](
 		ctx, resolvers.TableRowAction, rar,
 	)
 }
 
 func (rar *RowActionResolvable[T]) ResolveRaw(httpWriter http.ResponseWriter, httpRequest *http.Request) *RowActionConcrete[T] {
-	return bootstrap.MustResolveConcreteWithRequest[*RowActionResolvable[T], *RowActionConcrete[T], *context.TableRowActionContext[T]](
+	return bootstrap.MustResolveConcreteWithRequest[*RowActionResolvable[T], *RowActionConcrete[T], *context.TableRowAction[T]](
 		httpWriter, httpRequest, resolvers.TableRowAction, rar,
 	)
 }

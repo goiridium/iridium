@@ -486,7 +486,7 @@ func TestListQuery(t *testing.T) {
 	t.Run("Filters", func(t *testing.T) {
 		t.Run("Basic Filter callback", func(t *testing.T) {
 			filters := ToDriverFilters([]TestFilter[BasicGormModel]{
-				{Name: "Name", UsingCustomQueryCallbackBool: true, QueryCallback: func(query *gorm.DB, ctx *context.FilterQueryContext) {
+				{Name: "Name", UsingCustomQueryCallbackBool: true, QueryCallback: func(query *gorm.DB, ctx *context.FilterQuery) {
 					query.Where("name = ?", ctx.Value)
 				}},
 			})
@@ -514,11 +514,11 @@ func TestListQuery(t *testing.T) {
 		t.Run("Multiple filters run sequentially based on filter list ordering from request", func(t *testing.T) {
 			var order string = ""
 			filters := ToDriverFilters([]TestFilter[BasicGormModel]{
-				{Name: "Name", UsingCustomQueryCallbackBool: true, QueryCallback: func(query *gorm.DB, ctx *context.FilterQueryContext) {
+				{Name: "Name", UsingCustomQueryCallbackBool: true, QueryCallback: func(query *gorm.DB, ctx *context.FilterQuery) {
 					query.Where("name = ?", ctx.Value)
 					order += "n"
 				}},
-				{Name: "Age", UsingCustomQueryCallbackBool: true, QueryCallback: func(query *gorm.DB, ctx *context.FilterQueryContext) {
+				{Name: "Age", UsingCustomQueryCallbackBool: true, QueryCallback: func(query *gorm.DB, ctx *context.FilterQuery) {
 					query.Where("age = ?", ctx.Value)
 					order += "a"
 				}},
@@ -566,11 +566,11 @@ func TestListQuery(t *testing.T) {
 		t.Run("Filters are skipped on empty values", func(t *testing.T) {
 			var runs int = 0
 			filters := ToDriverFilters([]TestFilter[BasicGormModel]{
-				{Name: "Name", UsingCustomQueryCallbackBool: true, QueryCallback: func(query *gorm.DB, ctx *context.FilterQueryContext) {
+				{Name: "Name", UsingCustomQueryCallbackBool: true, QueryCallback: func(query *gorm.DB, ctx *context.FilterQuery) {
 					query.Where("name = ?", ctx.Value)
 					runs += 1
 				}},
-				{Name: "Age", UsingCustomQueryCallbackBool: true, QueryCallback: func(query *gorm.DB, ctx *context.FilterQueryContext) {
+				{Name: "Age", UsingCustomQueryCallbackBool: true, QueryCallback: func(query *gorm.DB, ctx *context.FilterQuery) {
 					query.Where("age = ?", ctx.Value)
 					runs += 1
 				}},

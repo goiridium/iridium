@@ -10,9 +10,9 @@ import (
 )
 
 func RegisterTextArea[T core.Model]() {
-	bootstrap.RegisterContextResolver[*TextAreaResolvable[T], *TextAreaConcrete, *ctxPage.FieldContext[T]](
+	bootstrap.RegisterContextResolver[*TextAreaResolvable[T], *TextAreaConcrete, *ctxPage.Field[T]](
 		resolvers.TextAreaResolver,
-		func(ctx *ctxPage.FieldContext[T], i *TextAreaResolvable[T]) (*TextAreaConcrete, error) {
+		func(ctx *ctxPage.Field[T], i *TextAreaResolvable[T]) (*TextAreaConcrete, error) {
 			textAreaConcrete := &TextAreaConcrete{
 				BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(ctx),
 				TextAreaBlock: &field.TextAreaBlock{

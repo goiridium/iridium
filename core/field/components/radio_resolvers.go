@@ -10,9 +10,9 @@ import (
 )
 
 func RegisterRadio[T core.Model]() {
-	bootstrap.RegisterContextResolver[*RadioResolvable[T], *RadioConcrete, *ctxPage.FieldContext[T]](
+	bootstrap.RegisterContextResolver[*RadioResolvable[T], *RadioConcrete, *ctxPage.Field[T]](
 		resolvers.RadioResolver,
-		func(ctx *ctxPage.FieldContext[T], i *RadioResolvable[T]) (*RadioConcrete, error) {
+		func(ctx *ctxPage.Field[T], i *RadioResolvable[T]) (*RadioConcrete, error) {
 			radioConcrete := &RadioConcrete{
 				BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(ctx),
 				RadioBlock: &field.RadioBlock{

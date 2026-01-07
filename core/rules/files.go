@@ -9,12 +9,12 @@ import (
 	"github.com/iridiumgo/iridium/core/files"
 )
 
-type FileValidationCallback[T core.Model] = func(ctx *ctxPage.FieldContext[T], files []*files.FileMetadata) (bool, string)
+type FileValidationCallback[T core.Model] = func(ctx *ctxPage.Field[T], files []*files.FileMetadata) (bool, string)
 
 var PathTraversalRejections = []string{"..", "/", "\\"}
 
 func RejectFilePaths[T core.Model]() FileValidationCallback[T] {
-	return func(ctx *ctxPage.FieldContext[T], files []*files.FileMetadata) (bool, string) {
+	return func(ctx *ctxPage.Field[T], files []*files.FileMetadata) (bool, string) {
 		for _, fh := range files {
 			for _, path := range PathTraversalRejections {
 				if strings.Contains(fh.FileHeader.Filename, path) {
@@ -27,7 +27,7 @@ func RejectFilePaths[T core.Model]() FileValidationCallback[T] {
 }
 
 func MaxFileSize[T core.Model](max uint64) FileValidationCallback[T] {
-	return func(ctx *ctxPage.FieldContext[T], files []*files.FileMetadata) (bool, string) {
+	return func(ctx *ctxPage.Field[T], files []*files.FileMetadata) (bool, string) {
 		for _, fh := range files {
 			if uint64(fh.SizeBytes) > max {
 				return false, "File size must not exceed " + strconv.FormatUint(max, 10) + " bytes"
@@ -39,7 +39,7 @@ func MaxFileSize[T core.Model](max uint64) FileValidationCallback[T] {
 }
 
 func MinFileSize[T core.Model](min uint64) FileValidationCallback[T] {
-	return func(ctx *ctxPage.FieldContext[T], files []*files.FileMetadata) (bool, string) {
+	return func(ctx *ctxPage.Field[T], files []*files.FileMetadata) (bool, string) {
 		for _, fh := range files {
 			if uint64(fh.SizeBytes) < min {
 				return false, "File size must not exceed " + strconv.FormatUint(min, 10) + " bytes"
@@ -51,7 +51,7 @@ func MinFileSize[T core.Model](min uint64) FileValidationCallback[T] {
 }
 
 func UnSafeBlockedExtensions[T core.Model](extensions ...string) FileValidationCallback[T] {
-	return func(ctx *ctxPage.FieldContext[T], files []*files.FileMetadata) (bool, string) {
+	return func(ctx *ctxPage.Field[T], files []*files.FileMetadata) (bool, string) {
 		for _, fh := range files {
 			ext := strings.ToLower(fh.ExtensionUnSafe)
 
@@ -67,7 +67,7 @@ func UnSafeBlockedExtensions[T core.Model](extensions ...string) FileValidationC
 }
 
 func UnSafeAllowedExtensions[T core.Model](extensions ...string) FileValidationCallback[T] {
-	return func(ctx *ctxPage.FieldContext[T], files []*files.FileMetadata) (bool, string) {
+	return func(ctx *ctxPage.Field[T], files []*files.FileMetadata) (bool, string) {
 		for _, fh := range files {
 			ext := strings.ToLower(fh.ExtensionUnSafe)
 			allowed := false
@@ -87,7 +87,7 @@ func UnSafeAllowedExtensions[T core.Model](extensions ...string) FileValidationC
 }
 
 func FileMimeTypes[T core.Model](mimeTypes ...string) FileValidationCallback[T] {
-	return func(ctx *ctxPage.FieldContext[T], files []*files.FileMetadata) (bool, string) {
+	return func(ctx *ctxPage.Field[T], files []*files.FileMetadata) (bool, string) {
 		for _, fh := range files {
 			for _, blocked := range mimeTypes {
 				if fh.MimeType == blocked {
@@ -101,7 +101,7 @@ func FileMimeTypes[T core.Model](mimeTypes ...string) FileValidationCallback[T] 
 }
 
 func FileCount[T core.Model](count int) FileValidationCallback[T] {
-	return func(ctx *ctxPage.FieldContext[T], files []*files.FileMetadata) (bool, string) {
+	return func(ctx *ctxPage.Field[T], files []*files.FileMetadata) (bool, string) {
 		if len(files) != count {
 			return false, "Must have exactly " + strconv.Itoa(count) + " files"
 		}

@@ -13,8 +13,8 @@ type TextColumnConcrete[T core.Model] struct {
 	TextColumnCellResolvable[T]
 }
 
-func (tcc *TextColumnConcrete[T]) Resolve(ctx *ctxDriver.TableCellContext[T]) column.IColumnInstance[T] {
-	return bootstrap.MustResolveConcreteWithContext[*TextColumnConcrete[T], *TextColumnInstance[T], *ctxDriver.TableCellContext[T]](
+func (tcc *TextColumnConcrete[T]) Resolve(ctx *ctxDriver.TableCell[T]) column.IColumnInstance[T] {
+	return bootstrap.MustResolveConcreteWithContext[*TextColumnConcrete[T], *TextColumnInstance[T], *ctxDriver.TableCell[T]](
 		ctx, resolvers.TextColumnResolver, tcc,
 	)
 }

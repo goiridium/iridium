@@ -6,12 +6,12 @@ import (
 	"github.com/iridiumgo/iridium/core"
 )
 
-type ActionContext struct {
+type Action struct {
 	Context
 }
 
-func NewActionContext(request *http.Request, writer http.ResponseWriter) *ActionContext {
-	return &ActionContext{
+func NewActionContext(request *http.Request, writer http.ResponseWriter) *Action {
+	return &Action{
 		Context: NewContext(request, writer),
 	}
 }

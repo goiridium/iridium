@@ -25,25 +25,25 @@ type IFormFieldResolvable[T core.Model] interface {
 	ICopiableField[T]
 	IFieldResolvable[T]
 	GetActionable() *traits2.Actionable
-	Resolve(context *ctxPage.FieldContext[T]) IFormField
+	Resolve(context *ctxPage.Field[T]) IFormField
 	ISetFormRoute(fn func(r *http.Request) (string, error))
 	ISetNestedPrefixKey(prefix string)
 	ISetRelationshipPrefixKey(prefix string)
 	IDisable()
 	ISetModelDriver(driver driver.IDriver[T])
-	CanRunLiveCallback(context *ctxPage.FieldContext[T]) bool
+	CanRunLiveCallback(context *ctxPage.Field[T]) bool
 }
 
 type IFormFieldHooksResolvable[T core.Model] interface {
-	GetMutateStateBeforeValidate() func(state []string, ctx *ctxPage.FieldContext[T]) ([]string, error)
-	GetMutateStateBeforeFill() func(state []string, ctx *ctxPage.FieldContext[T]) ([]string, error)
-	GetAfterStateUpdated() func(state []string, ctx *ctxPage.FieldContext[T]) ([]string, error)
+	GetMutateStateBeforeValidate() func(state []string, ctx *ctxPage.Field[T]) ([]string, error)
+	GetMutateStateBeforeFill() func(state []string, ctx *ctxPage.Field[T]) ([]string, error)
+	GetAfterStateUpdated() func(state []string, ctx *ctxPage.Field[T]) ([]string, error)
 }
 
 type IFormFieldLayoutResolvable[T core.Model] interface {
 	IFormFieldResolvable[T]
-	GetFields(ctx *ctxPage.FormSubmitContext[T]) []IFormFieldResolvable[T]
-	GetFieldMap(ctx *ctxPage.FormSubmitContext[T]) map[string]IFormFieldResolvable[T]
+	GetFields(ctx *ctxPage.FormSubmit[T]) []IFormFieldResolvable[T]
+	GetFieldMap(ctx *ctxPage.FormSubmit[T]) map[string]IFormFieldResolvable[T]
 }
 
 type IFormFieldRepeaterResolvable[T core.Model] interface {
@@ -74,7 +74,7 @@ type IField interface {
 type IFieldFileUpload[T core.Model] interface {
 	IFormFieldResolvable[T]
 	GetFilePondDriver() files.FilePondDriver[T]
-	Validate(ctx *ctxPage.FieldContext[T], files []*files.FileMetadata) (bool, error)
+	Validate(ctx *ctxPage.Field[T], files []*files.FileMetadata) (bool, error)
 }
 
 type IFormField interface {

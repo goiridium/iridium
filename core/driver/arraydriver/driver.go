@@ -25,7 +25,7 @@ type ArrayDriver[T core.Model] struct {
 }
 
 type ArrayGlobalQuery[T core.Model] = func(db []T) []T
-type ArrayFilterQuery[T core.Model] = func(data *T, ctx *context.FilterQueryContext) bool
+type ArrayFilterQuery[T core.Model] = func(data *T, ctx *context.FilterQuery) bool
 type ArraySearchQuery[T core.Model] = func(data *T, ctx *ctxDriver.ColumnSearchQueryContext) bool
 type ArraySortQuery[T core.Model] = func(a, b *T, ctx *ctxDriver.ColumnSortQueryContext) bool
 
@@ -97,7 +97,7 @@ func fastToString(v reflect.Value) string {
 	}
 }
 
-func (d *ArrayDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []driver.IDriverFilter[T], ctx *ctxDriver.ColumnContext) (*driver.ListQueryResult[T], error) {
+func (d *ArrayDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []driver.IDriverFilter[T], ctx *ctxDriver.Column) (*driver.ListQueryResult[T], error) {
 	d.mu.RLock()
 	defer d.mu.RUnlock()
 
@@ -350,7 +350,7 @@ func (d *ArrayDriver[T]) convertToRow(item *T, rawColumns []string, idColumnExis
 	}
 }
 
-func (d *ArrayDriver[T]) applyFilters(data []T, indices []int, filters []driver.IDriverFilter[T], ctx *ctxDriver.ColumnContext, fieldMap map[string]fieldCache) []int {
+func (d *ArrayDriver[T]) applyFilters(data []T, indices []int, filters []driver.IDriverFilter[T], ctx *ctxDriver.Column, fieldMap map[string]fieldCache) []int {
 	if len(ctx.TableRequest.Filters) == 0 {
 		return indices
 	}
@@ -375,7 +375,7 @@ func (d *ArrayDriver[T]) applyFilters(data []T, indices []int, filters []driver.
 
 			if customDef != nil && customDef.GetQueryCallback() != nil {
 				fn := customDef.GetQueryCallback().(ArrayFilterQuery[T])
-				if !fn(item, &context.FilterQueryContext{
+				if !fn(item, &context.FilterQuery{
 					Context: ctx.Context,
 					Name:    req.Name,
 					Value:   req.Value,
@@ -416,7 +416,7 @@ func (d *ArrayDriver[T]) applyFilters(data []T, indices []int, filters []driver.
 	return indices[:n]
 }
 
-func (d *ArrayDriver[T]) applySorting(data []T, indices []int, columns []driver.IDriverColumn[T], ctx *ctxDriver.ColumnContext, fieldMap map[string]fieldCache) {
+func (d *ArrayDriver[T]) applySorting(data []T, indices []int, columns []driver.IDriverColumn[T], ctx *ctxDriver.Column, fieldMap map[string]fieldCache) {
 	if len(ctx.TableRequest.Sort) == 0 {
 		return
 	}
@@ -476,7 +476,7 @@ func (d *ArrayDriver[T]) applySorting(data []T, indices []int, columns []driver.
 	})
 }
 
-func (d *ArrayDriver[T]) applySearch(data []T, indices []int, columns []driver.IDriverColumn[T], ctx *ctxDriver.ColumnContext, fieldMap map[string]fieldCache) []int {
+func (d *ArrayDriver[T]) applySearch(data []T, indices []int, columns []driver.IDriverColumn[T], ctx *ctxDriver.Column, fieldMap map[string]fieldCache) []int {
 	if ctx.TableRequest.Search == "" {
 		return indices
 	}
@@ -556,7 +556,7 @@ func (d *ArrayDriver[T]) applySearch(data []T, indices []int, columns []driver.I
 	return indices[:n]
 }
 
-func (d *ArrayDriver[T]) applyPagination(indices []int, ctx *ctxDriver.ColumnContext) []int {
+func (d *ArrayDriver[T]) applyPagination(indices []int, ctx *ctxDriver.Column) []int {
 	page := ctx.TableRequest.Page
 	if page < 1 {
 		page = 1

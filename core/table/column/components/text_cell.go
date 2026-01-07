@@ -10,8 +10,8 @@ import (
 type TextColumnCellResolvable[T core.Model] struct {
 }
 
-func (tccr *TextColumnCellResolvable[T]) Resolve(ctx *ctxDriver.TableCellContext[T]) *TextColumnCellConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*TextColumnCellResolvable[T], *TextColumnCellConcrete, *ctxDriver.TableCellContext[T]](
+func (tccr *TextColumnCellResolvable[T]) Resolve(ctx *ctxDriver.TableCell[T]) *TextColumnCellConcrete {
+	return bootstrap.MustResolveConcreteWithContext[*TextColumnCellResolvable[T], *TextColumnCellConcrete, *ctxDriver.TableCell[T]](
 		ctx, resolvers.TextColumnResolver, tccr,
 	)
 }

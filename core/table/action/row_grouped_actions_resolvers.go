@@ -14,17 +14,17 @@ import (
 
 func RegisterGroupedRowActions[T core.Model]() {
 	// Register Base Row Action Context for context
-	actions.RegisterActionResolver[*context.TableRowActionContext[T]]()
+	actions.RegisterActionResolver[*context.TableRowAction[T]]()
 
-	bootstrap.RegisterContextFactory[*RowGroupedActionsResolvable[T], *context.TableRowActionContext[T]](
+	bootstrap.RegisterContextFactory[*RowGroupedActionsResolvable[T], *context.TableRowAction[T]](
 		resolvers.GroupedActionResolver,
-		func(w http.ResponseWriter, r *http.Request, v *RowGroupedActionsResolvable[T]) (*context.TableRowActionContext[T], error) {
+		func(w http.ResponseWriter, r *http.Request, v *RowGroupedActionsResolvable[T]) (*context.TableRowAction[T], error) {
 			model, _, err := driver.GetModelFromRequest[T](r, v.Driver)
 			if err != nil {
 				logger.Assert("Could not bind model from request for Row Action")
 				return nil, err
 			}
-			return &context.TableRowActionContext[T]{
+			return &context.TableRowAction[T]{
 				Context: context.NewContext(r, w),
 				Model:   model,
 			}, nil
@@ -32,9 +32,9 @@ func RegisterGroupedRowActions[T core.Model]() {
 	)
 
 	// Resolvable -> Concrete
-	bootstrap.RegisterContextResolver[*RowGroupedActionsResolvable[T], *RowGroupedActionsConcrete, *context.TableRowActionContext[T]](
+	bootstrap.RegisterContextResolver[*RowGroupedActionsResolvable[T], *RowGroupedActionsConcrete, *context.TableRowAction[T]](
 		resolvers.GroupedActionResolver,
-		func(ctx *context.TableRowActionContext[T], v *RowGroupedActionsResolvable[T]) (*RowGroupedActionsConcrete, error) {
+		func(ctx *context.TableRowAction[T], v *RowGroupedActionsResolvable[T]) (*RowGroupedActionsConcrete, error) {
 
 			rac := &RowGroupedActionsConcrete{
 				Menu:    *v.Menu.ResolveToConcrete(ctx),

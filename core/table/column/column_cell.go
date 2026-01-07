@@ -11,17 +11,17 @@ import (
 )
 
 type ColumnCellResolvable[T core.Model] struct {
-	StateCallbackFn   func(val string, ctx *ctxDriver.TableCellContext[T]) string
-	CellAttributesMap util.Resolvable[*ctxDriver.TableCellContext[T], templ.Attributes]
+	StateCallbackFn   func(val string, ctx *ctxDriver.TableCell[T]) string
+	CellAttributesMap util.Resolvable[*ctxDriver.TableCell[T], templ.Attributes]
 }
 
-func (ccr *ColumnCellResolvable[T]) Resolve(ctx *ctxDriver.TableCellContext[T]) *ColumnCellConcrete[T] {
-	return bootstrap.MustResolveConcreteWithContext[*ColumnCellResolvable[T], *ColumnCellConcrete[T], *ctxDriver.TableCellContext[T]](
+func (ccr *ColumnCellResolvable[T]) Resolve(ctx *ctxDriver.TableCell[T]) *ColumnCellConcrete[T] {
+	return bootstrap.MustResolveConcreteWithContext[*ColumnCellResolvable[T], *ColumnCellConcrete[T], *ctxDriver.TableCell[T]](
 		ctx, resolvers.TableCellResolver, ccr,
 	)
 }
 
 type ColumnCellConcrete[T core.Model] struct {
-	StateFn           func(val string, ctx *ctxDriver.TableCellContext[T]) string
+	StateFn           func(val string, ctx *ctxDriver.TableCell[T]) string
 	CellAttributesMap templ.Attributes
 }

@@ -21,33 +21,33 @@ import (
 
 type SelectResolvable[T core.Model] struct {
 	*field.BaseFormFieldResolvable[T]
-	SearchableBool               util.Resolvable[*ctxPage.FieldContext[T], bool]
-	ScrollableBool               util.Resolvable[*ctxPage.FieldContext[T], bool]
-	MultipleBool                 util.Resolvable[*ctxPage.FieldContext[T], bool]
-	OptionsArr                   util.Resolvable[*ctxPage.FieldContext[T], collections.IOrderedMap[string, string]]
-	GroupedOptionsArr            util.Resolvable[*ctxPage.FieldContext[T], collections.IOrderedMap[string, collections.IOrderedMap[string, string]]]
+	SearchableBool               util.Resolvable[*ctxPage.Field[T], bool]
+	ScrollableBool               util.Resolvable[*ctxPage.Field[T], bool]
+	MultipleBool                 util.Resolvable[*ctxPage.Field[T], bool]
+	OptionsArr                   util.Resolvable[*ctxPage.Field[T], collections.IOrderedMap[string, string]]
+	GroupedOptionsArr            util.Resolvable[*ctxPage.Field[T], collections.IOrderedMap[string, collections.IOrderedMap[string, string]]]
 	NativeBool                   bool
-	RemoteSearchDebounceMsInt    util.Resolvable[*ctxPage.FieldContext[T], uint]
-	PlaceholderStr               util.Resolvable[*ctxPage.FieldContext[T], string]
-	NoResultsStr                 util.Resolvable[*ctxPage.FieldContext[T], string]
-	NullableSingleBool           util.Resolvable[*ctxPage.FieldContext[T], bool]
-	SearchResultsCallback        func(ctx *context.SelectSearchContext) (collections.IOrderedMap[string, string], error)
-	GroupedSearchResultsCallback func(ctx *context.SelectSearchContext) (collections.IOrderedMap[string, map[string]string], error)
-	OptionLabelFromValueCallback func(ctx *ctxPage.FieldContext[T], value string) (string, error)
+	RemoteSearchDebounceMsInt    util.Resolvable[*ctxPage.Field[T], uint]
+	PlaceholderStr               util.Resolvable[*ctxPage.Field[T], string]
+	NoResultsStr                 util.Resolvable[*ctxPage.Field[T], string]
+	NullableSingleBool           util.Resolvable[*ctxPage.Field[T], bool]
+	SearchResultsCallback        func(ctx *context.SelectSearch) (collections.IOrderedMap[string, string], error)
+	GroupedSearchResultsCallback func(ctx *context.SelectSearch) (collections.IOrderedMap[string, map[string]string], error)
+	OptionLabelFromValueCallback func(ctx *ctxPage.Field[T], value string) (string, error)
 	SearchesRemoteBool           bool
 }
 
 func NewSelectResolvable[T core.Model](name string) *SelectResolvable[T] {
 	return &SelectResolvable[T]{
 		BaseFormFieldResolvable:   field.NewBaseFormFieldResolvable[T](name),
-		RemoteSearchDebounceMsInt: util.Resolvable[*ctxPage.FieldContext[T], uint]{StaticValue: 500, IsStatic: true},
-		OptionLabelFromValueCallback: func(ctx *ctxPage.FieldContext[T], value string) (string, error) {
+		RemoteSearchDebounceMsInt: util.Resolvable[*ctxPage.Field[T], uint]{StaticValue: 500, IsStatic: true},
+		OptionLabelFromValueCallback: func(ctx *ctxPage.Field[T], value string) (string, error) {
 			return value, nil
 		},
-		OptionsArr:        util.Resolvable[*ctxPage.FieldContext[T], collections.IOrderedMap[string, string]]{StaticValue: collections.NewOrderedMap[string, string](), IsStatic: true},
-		GroupedOptionsArr: util.Resolvable[*ctxPage.FieldContext[T], collections.IOrderedMap[string, collections.IOrderedMap[string, string]]]{StaticValue: collections.NewOrderedMap[string, collections.IOrderedMap[string, string]](), IsStatic: true},
-		PlaceholderStr:    util.Resolvable[*ctxPage.FieldContext[T], string]{StaticValue: "Please make your selection...", IsStatic: true},
-		NoResultsStr:      util.Resolvable[*ctxPage.FieldContext[T], string]{StaticValue: "No results found", IsStatic: true},
+		OptionsArr:        util.Resolvable[*ctxPage.Field[T], collections.IOrderedMap[string, string]]{StaticValue: collections.NewOrderedMap[string, string](), IsStatic: true},
+		GroupedOptionsArr: util.Resolvable[*ctxPage.Field[T], collections.IOrderedMap[string, collections.IOrderedMap[string, string]]]{StaticValue: collections.NewOrderedMap[string, collections.IOrderedMap[string, string]](), IsStatic: true},
+		PlaceholderStr:    util.Resolvable[*ctxPage.Field[T], string]{StaticValue: "Please make your selection...", IsStatic: true},
+		NoResultsStr:      util.Resolvable[*ctxPage.Field[T], string]{StaticValue: "No results found", IsStatic: true},
 	}
 }
 
@@ -58,7 +58,7 @@ func (s *SelectResolvable[T]) Placeholder(placeholder string) *SelectResolvable[
 	return s
 }
 
-func (s *SelectResolvable[T]) PlaceholderFn(fn func(ctx *ctxPage.FieldContext[T]) string) *SelectResolvable[T] {
+func (s *SelectResolvable[T]) PlaceholderFn(fn func(ctx *ctxPage.Field[T]) string) *SelectResolvable[T] {
 	util.SetFieldValue(&s.PlaceholderStr, fn)
 	return s
 }
@@ -68,7 +68,7 @@ func (s *SelectResolvable[T]) NoResults(noResults string) *SelectResolvable[T] {
 	return s
 }
 
-func (s *SelectResolvable[T]) NoResultsFn(fn func(ctx *ctxPage.FieldContext[T]) string) *SelectResolvable[T] {
+func (s *SelectResolvable[T]) NoResultsFn(fn func(ctx *ctxPage.Field[T]) string) *SelectResolvable[T] {
 	util.SetFieldValue(&s.NoResultsStr, fn)
 	return s
 }
@@ -78,7 +78,7 @@ func (s *SelectResolvable[T]) Nullable() *SelectResolvable[T] {
 	return s
 }
 
-func (s *SelectResolvable[T]) NullableFn(fn func(ctx *ctxPage.FieldContext[T]) bool) *SelectResolvable[T] {
+func (s *SelectResolvable[T]) NullableFn(fn func(ctx *ctxPage.Field[T]) bool) *SelectResolvable[T] {
 	util.SetFieldValue(&s.NullableSingleBool, fn)
 	return s
 }
@@ -88,7 +88,7 @@ func (s *SelectResolvable[T]) Searchable() *SelectResolvable[T] {
 	return s
 }
 
-func (s *SelectResolvable[T]) SearchableFn(fn func(ctx *ctxPage.FieldContext[T]) bool) *SelectResolvable[T] {
+func (s *SelectResolvable[T]) SearchableFn(fn func(ctx *ctxPage.Field[T]) bool) *SelectResolvable[T] {
 	util.SetFieldValue(&s.SearchableBool, fn)
 	return s
 }
@@ -98,7 +98,7 @@ func (s *SelectResolvable[T]) Scrollable() *SelectResolvable[T] {
 	return s
 }
 
-func (s *SelectResolvable[T]) ScrollableFn(fn func(ctx *ctxPage.FieldContext[T]) bool) *SelectResolvable[T] {
+func (s *SelectResolvable[T]) ScrollableFn(fn func(ctx *ctxPage.Field[T]) bool) *SelectResolvable[T] {
 	util.SetFieldValue(&s.ScrollableBool, fn)
 	return s
 }
@@ -111,7 +111,7 @@ func (s *SelectResolvable[T]) Multiple() *SelectResolvable[T] {
 	return s
 }
 
-func (s *SelectResolvable[T]) MultipleFn(fn func(ctx *ctxPage.FieldContext[T]) bool) *SelectResolvable[T] {
+func (s *SelectResolvable[T]) MultipleFn(fn func(ctx *ctxPage.Field[T]) bool) *SelectResolvable[T] {
 	util.SetFieldValue(&s.MultipleBool, fn)
 	return s
 }
@@ -121,7 +121,7 @@ func (s *SelectResolvable[T]) RemoteSearchDebounceMs(debounce uint) *SelectResol
 	return s
 }
 
-func (s *SelectResolvable[T]) RemoteSearchDebounceMsFn(fn func(ctx *ctxPage.FieldContext[T]) uint) *SelectResolvable[T] {
+func (s *SelectResolvable[T]) RemoteSearchDebounceMsFn(fn func(ctx *ctxPage.Field[T]) uint) *SelectResolvable[T] {
 	util.SetFieldValue(&s.RemoteSearchDebounceMsInt, fn)
 	return s
 }
@@ -134,8 +134,8 @@ func (s *SelectResolvable[T]) Options(options []collections.Pair[string, string]
 	return s
 }
 
-func (s *SelectResolvable[T]) OptionsFn(fn func(ctx *ctxPage.FieldContext[T]) []collections.Pair[string, string]) *SelectResolvable[T] {
-	util.SetFieldValue(&s.OptionsArr, func(ctx *ctxPage.FieldContext[T]) collections.IOrderedMap[string, string] {
+func (s *SelectResolvable[T]) OptionsFn(fn func(ctx *ctxPage.Field[T]) []collections.Pair[string, string]) *SelectResolvable[T] {
+	util.SetFieldValue(&s.OptionsArr, func(ctx *ctxPage.Field[T]) collections.IOrderedMap[string, string] {
 		return collections.NewOrderedMapFromPairs(fn(ctx))
 	})
 	return s
@@ -146,26 +146,26 @@ func (s *SelectResolvable[T]) OptionsRandom(options map[string]string) *SelectRe
 	return s
 }
 
-func (s *SelectResolvable[T]) OptionsRandomFn(fn func(ctx *ctxPage.FieldContext[T]) map[string]string) *SelectResolvable[T] {
+func (s *SelectResolvable[T]) OptionsRandomFn(fn func(ctx *ctxPage.Field[T]) map[string]string) *SelectResolvable[T] {
 	util.SetFieldValue(
-		&s.OptionsArr, func(ctx *ctxPage.FieldContext[T]) collections.IOrderedMap[string, string] {
+		&s.OptionsArr, func(ctx *ctxPage.Field[T]) collections.IOrderedMap[string, string] {
 			return collections.NewUnorderedMap(fn(ctx))
 		},
 	)
 	return s
 }
 
-func (s *SelectResolvable[T]) SearchResultsUsing(fn func(ctx *context.SelectSearchContext) (collections.IOrderedMap[string, string], error)) *SelectResolvable[T] {
+func (s *SelectResolvable[T]) SearchResultsUsing(fn func(ctx *context.SelectSearch) (collections.IOrderedMap[string, string], error)) *SelectResolvable[T] {
 	s.SearchesRemoteBool = true
 	// TODO - I am sure there are better ways than jumping off the nested actions for a nested route that returns content. This seems sloppy.
 	s.Actionable.Register(
 		"search/"+s.Name,
 		func(route string, mux wrapper.IMux) {
 			s.ActionRouting.SlugStr = route
-			bootstrap.RegisterAction[*SelectResolvable[T], *context.SelectSearchContext](
+			bootstrap.RegisterAction[*SelectResolvable[T], *context.SelectSearch](
 				route,
-				func(ctx *context.SelectSearchContext) {
-					comp, err := bootstrap.ResolveComponentFromResolvableWithContext[*SelectResolvable[T], collections.IOrderedMap[string, string], *context.SelectSearchContext](
+				func(ctx *context.SelectSearch) {
+					comp, err := bootstrap.ResolveComponentFromResolvableWithContext[*SelectResolvable[T], collections.IOrderedMap[string, string], *context.SelectSearch](
 						ctx, resolvers.SelectSearchResolver, views.SelectSearch, s,
 					)
 					if err != nil {
@@ -195,7 +195,7 @@ func (s *SelectResolvable[T]) Native() *SelectResolvable[T] {
 	return s
 }
 
-func (s *SelectResolvable[T]) OptionLabelFromValue(fn func(ctx *ctxPage.FieldContext[T], value string) (string, error)) *SelectResolvable[T] {
+func (s *SelectResolvable[T]) OptionLabelFromValue(fn func(ctx *ctxPage.Field[T], value string) (string, error)) *SelectResolvable[T] {
 	s.OptionLabelFromValueCallback = fn
 	return s
 }
@@ -205,18 +205,18 @@ func (s *SelectResolvable[T]) SearchDebounce(debounce string) *SelectResolvable[
 	return s
 }
 
-func (s *SelectResolvable[T]) SearchDebounceFn(fn func(ctx *ctxPage.FieldContext[T]) string) *SelectResolvable[T] {
+func (s *SelectResolvable[T]) SearchDebounceFn(fn func(ctx *ctxPage.Field[T]) string) *SelectResolvable[T] {
 	util.SetFieldValue(&s.DebounceMsInt, fn)
 	return s
 }
 
-func (s *SelectResolvable[T]) Resolve(ctx *ctxPage.FieldContext[T]) field.IFormField {
+func (s *SelectResolvable[T]) Resolve(ctx *ctxPage.Field[T]) field.IFormField {
 	if s.NativeBool {
-		return bootstrap.MustResolveConcreteWithContext[*SelectResolvable[T], *SelectNativeConcrete, *ctxPage.FieldContext[T]](
+		return bootstrap.MustResolveConcreteWithContext[*SelectResolvable[T], *SelectNativeConcrete, *ctxPage.Field[T]](
 			ctx, resolvers.SelectNativeResolver, s,
 		)
 	} else {
-		return bootstrap.MustResolveConcreteWithContext[*SelectResolvable[T], *SelectConcrete, *ctxPage.FieldContext[T]](
+		return bootstrap.MustResolveConcreteWithContext[*SelectResolvable[T], *SelectConcrete, *ctxPage.Field[T]](
 			ctx, resolvers.SelectResolver, s,
 		)
 	}
@@ -261,7 +261,7 @@ func (r *SelectResolvable[T]) Live() *SelectResolvable[T] {
 }
 
 // LiveFn is a callback wrapper for Live
-func (r *SelectResolvable[T]) LiveFn(value func(ctx *ctxPage.FieldContext[T]) bool) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) LiveFn(value func(ctx *ctxPage.Field[T]) bool) *SelectResolvable[T] {
 	util.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, value)
 	return r
 }
@@ -273,14 +273,14 @@ func (r *SelectResolvable[T]) Debounce(debounce uint) *SelectResolvable[T] {
 }
 
 // DebounceFn is a callback wrapper for Debounce
-func (r *SelectResolvable[T]) DebounceFn(debounce func(ctx *ctxPage.FieldContext[T]) uint) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) DebounceFn(debounce func(ctx *ctxPage.Field[T]) uint) *SelectResolvable[T] {
 	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
 	return r
 }
 
 // Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
 func (r *SelectResolvable[T]) Required() *SelectResolvable[T] {
-	r.RequiredBool = util.Resolvable[*ctxPage.FieldContext[T], bool]{StaticValue: true, IsStatic: true}
+	r.RequiredBool = util.Resolvable[*ctxPage.Field[T], bool]{StaticValue: true, IsStatic: true}
 	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Required[T]())
 	return r
 }
@@ -298,7 +298,7 @@ func (r *SelectResolvable[T]) Label(label string) *SelectResolvable[T] {
 }
 
 // LabelFn is a callback wrapper for Label
-func (r *SelectResolvable[T]) LabelFn(label func(ctx *ctxPage.FieldContext[T]) string) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) LabelFn(label func(ctx *ctxPage.Field[T]) string) *SelectResolvable[T] {
 	util.SetFieldValue(&r.LabelStr, label)
 	return r
 }
@@ -310,8 +310,8 @@ func (r *SelectResolvable[T]) DefaultValue(value string) *SelectResolvable[T] {
 }
 
 // DefaultValueFn is a callback wrapper for DefaultValue
-func (r *SelectResolvable[T]) DefaultValueFn(value func(ctx *ctxPage.FieldContext[T]) string) *SelectResolvable[T] {
-	util.SetFieldValue(&r.DefaultValueArr, func(ctx *ctxPage.FieldContext[T]) []string {
+func (r *SelectResolvable[T]) DefaultValueFn(value func(ctx *ctxPage.Field[T]) string) *SelectResolvable[T] {
+	util.SetFieldValue(&r.DefaultValueArr, func(ctx *ctxPage.Field[T]) []string {
 		return []string{value(ctx)}
 	})
 	return r
@@ -324,7 +324,7 @@ func (r *SelectResolvable[T]) DefaultArrValue(value []string) *SelectResolvable[
 }
 
 // DefaultArrValueFn is a callback wrapper for DefaultArrValue
-func (r *SelectResolvable[T]) DefaultArrValueFn(value func(ctx *ctxPage.FieldContext[T]) []string) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) DefaultArrValueFn(value func(ctx *ctxPage.Field[T]) []string) *SelectResolvable[T] {
 	util.SetFieldValue(&r.DefaultValueArr, value)
 	return r
 }
@@ -337,7 +337,7 @@ func (r *SelectResolvable[T]) Disabled() *SelectResolvable[T] {
 }
 
 // DisabledFn is a callback wrapper for Disabled
-func (r *SelectResolvable[T]) DisabledFn(value func(ctx *ctxPage.FieldContext[T]) bool) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) DisabledFn(value func(ctx *ctxPage.Field[T]) bool) *SelectResolvable[T] {
 	util.SetFieldValue(&r.DisabledBool, value)
 	return r
 }
@@ -350,7 +350,7 @@ func (r *SelectResolvable[T]) ReadOnly() *SelectResolvable[T] {
 }
 
 // ReadOnlyFn is a callback wrapper for ReadOnly
-func (r *SelectResolvable[T]) ReadOnlyFn(value func(ctx *ctxPage.FieldContext[T]) bool) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) ReadOnlyFn(value func(ctx *ctxPage.Field[T]) bool) *SelectResolvable[T] {
 	util.SetFieldValue(&r.ReadOnlyBool, value)
 	return r
 }
@@ -362,8 +362,8 @@ func (r *SelectResolvable[T]) ColumnSpanFixed(spans int) *SelectResolvable[T] {
 }
 
 // ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
-func (i *SelectResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxPage.FieldContext[T]) int) *SelectResolvable[T] {
-	util.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxPage.FieldContext[T]) map[string]int {
+func (i *SelectResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxPage.Field[T]) int) *SelectResolvable[T] {
+	util.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxPage.Field[T]) map[string]int {
 		return map[string]int{"xs": spans(ctx)}
 	})
 	return i
@@ -377,7 +377,7 @@ func (r *SelectResolvable[T]) ColumnSpan(spans map[string]int) *SelectResolvable
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
-func (r *SelectResolvable[T]) ColumnSpanFn(spans func(ctx *ctxPage.FieldContext[T]) map[string]int) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) ColumnSpanFn(spans func(ctx *ctxPage.Field[T]) map[string]int) *SelectResolvable[T] {
 	util.SetFieldValue(&r.ColumnSpanMap, spans)
 	return r
 }
@@ -395,19 +395,19 @@ func (r *SelectResolvable[T]) Attributes(attributes templ.Attributes) *SelectRes
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (r *SelectResolvable[T]) AttributesFn(attributes func(ctx *ctxPage.FieldContext[T]) templ.Attributes) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) AttributesFn(attributes func(ctx *ctxPage.Field[T]) templ.Attributes) *SelectResolvable[T] {
 	util.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
 
 // MutateStateBeforeFill is a callback that allows you to change your fields value before it is filled from the current request.
-func (r *SelectResolvable[T]) MutateStateBeforeFill(fn func(state []string, ctx *ctxPage.FieldContext[T]) ([]string, error)) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) MutateStateBeforeFill(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *SelectResolvable[T] {
 	r.MutateStateBeforeFillFn = fn
 	return r
 }
 
 // MutateStateBeforeValidate is a callback that allows you to change your fields value before it is validated.
-func (r *SelectResolvable[T]) MutateStateBeforeValidate(fn func(state []string, ctx *ctxPage.FieldContext[T]) ([]string, error)) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) MutateStateBeforeValidate(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *SelectResolvable[T] {
 	r.MutateStateBeforeValidateFn = fn
 	return r
 }
@@ -415,7 +415,7 @@ func (r *SelectResolvable[T]) MutateStateBeforeValidate(fn func(state []string, 
 // AfterStateUpdated is a callback that runs after the field's state has been updated. This will run directly if a user
 // changes the field value if you applied the Live callback. Updating another field's value using the field context's ctx.Set() or
 // ctx.SetArr() methods will run the updated fields AfterStateUpdated callback. This can chain infinitely (please be cautious).
-func (r *SelectResolvable[T]) AfterStateUpdated(fn func(state []string, ctx *ctxPage.FieldContext[T]) ([]string, error)) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) AfterStateUpdated(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *SelectResolvable[T] {
 	r.AfterStateUpdatedFn = fn
 	return r
 }
@@ -427,7 +427,7 @@ func (ir *SelectResolvable[T]) Inline() *SelectResolvable[T] {
 }
 
 // InlineFn is a callback wrapper for Inline
-func (ir *SelectResolvable[T]) InlineFn(value func(ctx *ctxPage.FieldContext[T]) bool) *SelectResolvable[T] {
+func (ir *SelectResolvable[T]) InlineFn(value func(ctx *ctxPage.Field[T]) bool) *SelectResolvable[T] {
 	util.SetFieldValue(&ir.InlineBool, value)
 	return ir
 }

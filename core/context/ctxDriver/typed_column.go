@@ -2,7 +2,7 @@ package ctxDriver
 
 import "github.com/iridiumgo/iridium/core"
 
-type TypedColumnContext[M core.Model] struct {
-	ColumnContext
+type TypedColumn[M core.Model] struct {
+	Column
 	Model *M
 }

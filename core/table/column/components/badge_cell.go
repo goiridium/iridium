@@ -13,14 +13,14 @@ import (
 )
 
 type BadgeColumnCellResolvable[T core.Model] struct {
-	PrefixIconObj  util.Resolvable[*ctxDriver.TableCellContext[T], *icon.Icon]
-	PostfixIconObj util.Resolvable[*ctxDriver.TableCellContext[T], *icon.Icon]
-	VariantStr     util.Resolvable[*ctxDriver.TableCellContext[T], config.BadgeVariant]
-	CustomColorStr util.Resolvable[*ctxDriver.TableCellContext[T], string]
+	PrefixIconObj  util.Resolvable[*ctxDriver.TableCell[T], *icon.Icon]
+	PostfixIconObj util.Resolvable[*ctxDriver.TableCell[T], *icon.Icon]
+	VariantStr     util.Resolvable[*ctxDriver.TableCell[T], config.BadgeVariant]
+	CustomColorStr util.Resolvable[*ctxDriver.TableCell[T], string]
 }
 
-func (bccr *BadgeColumnCellResolvable[T]) Resolve(ctx *ctxPage.FieldContext[T]) *BadgeColumnCellConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*BadgeColumnCellResolvable[T], *BadgeColumnCellConcrete, *ctxPage.FieldContext[T]](
+func (bccr *BadgeColumnCellResolvable[T]) Resolve(ctx *ctxPage.Field[T]) *BadgeColumnCellConcrete {
+	return bootstrap.MustResolveConcreteWithContext[*BadgeColumnCellResolvable[T], *BadgeColumnCellConcrete, *ctxPage.Field[T]](
 		ctx, resolvers.BadgeColumnResolver, bccr,
 	)
 }

@@ -21,8 +21,8 @@ func NewTextColumnResolvable[T core.Model, SearchQuery any, SortQuery any](name 
 	}
 }
 
-func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) Resolve(ctx *ctxDriver.ColumnContext) column.IColumnConcrete[T] {
-	return bootstrap.MustResolveConcreteWithContext[*TextColumnResolvable[T, SearchQuery, SortQuery], *TextColumnConcrete[T], *ctxDriver.ColumnContext](
+func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) Resolve(ctx *ctxDriver.Column) column.IColumnConcrete[T] {
+	return bootstrap.MustResolveConcreteWithContext[*TextColumnResolvable[T, SearchQuery, SortQuery], *TextColumnConcrete[T], *ctxDriver.Column](
 		ctx, resolvers.TextColumnResolver, tcr,
 	)
 }
@@ -33,7 +33,7 @@ func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) Resolve(ctx *ctxDriv
 
 // State will apply the following string value to all cells in this column. For dynamic values, use StateFn.
 func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) State(value string) *TextColumnResolvable[T, SearchQuery, SortQuery] {
-	tcr.StateCallbackFn = func(val string, ctx *ctxDriver.TableCellContext[T]) string {
+	tcr.StateCallbackFn = func(val string, ctx *ctxDriver.TableCell[T]) string {
 		return value
 	}
 	return tcr
@@ -41,7 +41,7 @@ func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) State(value string) 
 
 // StateFn allows you to modify the original state of this column's cell's value.
 // For example, you can use this to apply a dynamic value based on the current request, or the current model instance for this row.
-func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) StateFn(fn func(value string, ctx *ctxDriver.TableCellContext[T]) string) *TextColumnResolvable[T, SearchQuery, SortQuery] {
+func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) StateFn(fn func(value string, ctx *ctxDriver.TableCell[T]) string) *TextColumnResolvable[T, SearchQuery, SortQuery] {
 	tcr.StateCallbackFn = fn
 	return tcr
 }
@@ -54,7 +54,7 @@ func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) CellAttributes(attrs
 
 // CellAttributesFn allows you to modify the original attributes of this column's cell. This can be done on a cell-by-cell basis for this column.
 // For example, you can use this to apply a dynamic class based on the current request, or the current model instance for this row.
-func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) CellAttributesFn(fn func(ctx *ctxDriver.TableCellContext[T]) templ.Attributes) *TextColumnResolvable[T, SearchQuery, SortQuery] {
+func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) CellAttributesFn(fn func(ctx *ctxDriver.TableCell[T]) templ.Attributes) *TextColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.CellAttributesMap, fn)
 	return tcr
 }
@@ -66,7 +66,7 @@ func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) Label(label string) 
 }
 
 // LabelFn is a callback wrapper for Label
-func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) LabelFn(fn func(ctx *ctxDriver.ColumnContext) string) *TextColumnResolvable[T, SearchQuery, SortQuery] {
+func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) LabelFn(fn func(ctx *ctxDriver.Column) string) *TextColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.LabelStr, fn)
 	return tcr
 }
@@ -79,7 +79,7 @@ func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) Sortable() *TextColu
 }
 
 // SortableFn is a callback wrapper for Sortable. You can dynamically make this column sortable based on the current request, or the current model instance for this row for example.
-func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) SortableFn(fn func(ctx *ctxDriver.ColumnContext) bool) *TextColumnResolvable[T, SearchQuery, SortQuery] {
+func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) SortableFn(fn func(ctx *ctxDriver.Column) bool) *TextColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.SortableBool, fn)
 	return tcr
 }
@@ -92,7 +92,7 @@ func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) Searchable() *TextCo
 }
 
 // SearchableFn is a callback wrapper for Searchable. You can dynamically make this column searchable based on the current request, or the current model instance for this row for example.
-func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) SearchableFn(fn func(ctx *ctxDriver.ColumnContext) bool) *TextColumnResolvable[T, SearchQuery, SortQuery] {
+func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) SearchableFn(fn func(ctx *ctxDriver.Column) bool) *TextColumnResolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.SearchableBool, fn)
 	return tcr
 }

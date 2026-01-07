@@ -15,13 +15,13 @@ import (
 
 func RegisterHeaderActions[T core.Model]() {
 	// Register Base Row Action Context for context
-	actions.RegisterActionResolver[*context.TableContext[T]]()
+	actions.RegisterActionResolver[*context.Table[T]]()
 
-	bootstrap.RegisterContextFactory[*HeaderActionResolvable[T], *context.TableContext[T]](
+	bootstrap.RegisterContextFactory[*HeaderActionResolvable[T], *context.Table[T]](
 		resolvers.TableHeaderAction,
-		func(w http.ResponseWriter, r *http.Request, v *HeaderActionResolvable[T]) (*context.TableContext[T], error) {
+		func(w http.ResponseWriter, r *http.Request, v *HeaderActionResolvable[T]) (*context.Table[T], error) {
 			tableRequest := request.NewTableRequest(r)
-			return &context.TableContext[T]{
+			return &context.Table[T]{
 				Context:      context.NewContext(r, w),
 				TableRequest: tableRequest,
 			}, nil
@@ -29,9 +29,9 @@ func RegisterHeaderActions[T core.Model]() {
 	)
 
 	// Resolvable -> Concrete
-	bootstrap.RegisterContextResolver[*HeaderActionResolvable[T], *HeaderActionConcrete[T], *context.TableContext[T]](
+	bootstrap.RegisterContextResolver[*HeaderActionResolvable[T], *HeaderActionConcrete[T], *context.Table[T]](
 		resolvers.TableHeaderAction,
-		func(ctx *context.TableContext[T], v *HeaderActionResolvable[T]) (*HeaderActionConcrete[T], error) {
+		func(ctx *context.Table[T], v *HeaderActionResolvable[T]) (*HeaderActionConcrete[T], error) {
 			panelPath := ctx.GetPanelPath()
 
 			rac := &HeaderActionConcrete[T]{

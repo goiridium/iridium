@@ -15,19 +15,19 @@ func RegisterTableWidgetResolvers[T core.Model]() {
 	// TODO register the table widget. This is also going to require changes to the table itself to be able
 	// to handle multiple tables on the same page. I believe the aplinejs code uses urls params and hence
 	// does not support multiple tables on the same page.
-	bootstrap.RegisterContextFactory[*TableWidgetResolvable[T], *iridiumContext.WidgetContext](
+	bootstrap.RegisterContextFactory[*TableWidgetResolvable[T], *iridiumContext.Widget](
 		resolvers.TableWidgetResolver,
-		func(w http.ResponseWriter, r *http.Request, _ *TableWidgetResolvable[T]) (*iridiumContext.WidgetContext, error) {
+		func(w http.ResponseWriter, r *http.Request, _ *TableWidgetResolvable[T]) (*iridiumContext.Widget, error) {
 			return iridiumContext.NewWidgetContext(r, w), nil
 		},
 	)
 
 	// Resolve TableWidget -> TableWidgetInstance using the widget context
-	bootstrap.RegisterContextResolver[*TableWidgetResolvable[T], *TableWidgetInstance[T], *iridiumContext.WidgetContext](
+	bootstrap.RegisterContextResolver[*TableWidgetResolvable[T], *TableWidgetInstance[T], *iridiumContext.Widget](
 		resolvers.TableWidgetResolver,
-		func(ctx *iridiumContext.WidgetContext, v *TableWidgetResolvable[T]) (*TableWidgetInstance[T], error) {
-			// Resolve table instance via registry (uses ColumnContext from table resolver factory)
-			comp := bootstrap.MustResolveConcreteWithRequest[*coreTable.TableResolvable[T], *coreTable.TableInstance[T], *ctxDriver.ColumnContext](
+		func(ctx *iridiumContext.Widget, v *TableWidgetResolvable[T]) (*TableWidgetInstance[T], error) {
+			// Resolve table instance via registry (uses Column from table resolver factory)
+			comp := bootstrap.MustResolveConcreteWithRequest[*coreTable.TableResolvable[T], *coreTable.TableInstance[T], *ctxDriver.Column](
 				ctx.Writer, ctx.Request,
 				resolvers.TableResolverList, v.Table,
 			)

@@ -9,13 +9,13 @@ import (
 )
 
 type ImageColumnCellResolvable[T core.Model] struct {
-	PathStr     util.Resolvable[*ctxDriver.TableCellContext[T], string]
-	AltPathStr  util.Resolvable[*ctxDriver.TableCellContext[T], string]
-	RoundedBool util.Resolvable[*ctxDriver.TableCellContext[T], bool]
+	PathStr     util.Resolvable[*ctxDriver.TableCell[T], string]
+	AltPathStr  util.Resolvable[*ctxDriver.TableCell[T], string]
+	RoundedBool util.Resolvable[*ctxDriver.TableCell[T], bool]
 }
 
-func (iccr *ImageColumnCellResolvable[T]) Resolve(ctx *ctxDriver.TableCellContext[T]) *ImageColumnCellConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*ImageColumnCellResolvable[T], *ImageColumnCellConcrete, *ctxDriver.TableCellContext[T]](
+func (iccr *ImageColumnCellResolvable[T]) Resolve(ctx *ctxDriver.TableCell[T]) *ImageColumnCellConcrete {
+	return bootstrap.MustResolveConcreteWithContext[*ImageColumnCellResolvable[T], *ImageColumnCellConcrete, *ctxDriver.TableCell[T]](
 		ctx, resolvers.ImageColumnResolver, iccr,
 	)
 }

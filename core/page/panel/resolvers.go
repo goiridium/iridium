@@ -23,7 +23,7 @@ func RegisterPageResolvers[T core.Model]() {
 					return nil, err
 				}
 				return &context.PanelPageRecordContext[T]{
-					PanelPageContext: &context.PanelPageContext{
+					PanelPage: &context.PanelPage{
 						Context: context.NewContext(r, w),
 					},
 					Model: model,
@@ -50,16 +50,16 @@ func RegisterPageResolvers[T core.Model]() {
 
 	// Panel Form Page
 	{
-		bootstrap.RegisterContextFactory[*PanelFormPage[T], *context.PanelPageContext](
-			resolvers.FormPanelPageResolver, func(w http.ResponseWriter, r *http.Request, v *PanelFormPage[T]) (*context.PanelPageContext, error) {
-				return &context.PanelPageContext{
+		bootstrap.RegisterContextFactory[*PanelFormPage[T], *context.PanelPage](
+			resolvers.FormPanelPageResolver, func(w http.ResponseWriter, r *http.Request, v *PanelFormPage[T]) (*context.PanelPage, error) {
+				return &context.PanelPage{
 					Context: context.NewContext(r, w),
 				}, nil
 			},
 		)
 
-		bootstrap.RegisterContextResolver[*PanelFormPage[T], *PanelPageInstance, *context.PanelPageContext](
-			resolvers.FormPanelPageResolver, func(ctx *context.PanelPageContext, v *PanelFormPage[T]) (*PanelPageInstance, error) {
+		bootstrap.RegisterContextResolver[*PanelFormPage[T], *PanelPageInstance, *context.PanelPage](
+			resolvers.FormPanelPageResolver, func(ctx *context.PanelPage, v *PanelFormPage[T]) (*PanelPageInstance, error) {
 				comp, _ := v.FormPage.Form.ResolveComponentRaw(ctx.GetWriter(), ctx.GetRequest())
 				return &PanelPageInstance{
 					PanelPageConcrete: v.PanelPageResolvable.Resolve(ctx),
@@ -75,16 +75,16 @@ func RegisterPageResolvers[T core.Model]() {
 
 	// Custom Panel Page
 	{
-		bootstrap.RegisterContextFactory[*CustomPanelPage, *context.PanelPageContext](
-			resolvers.CustomPanelPageResolver, func(w http.ResponseWriter, r *http.Request, v *CustomPanelPage) (*context.PanelPageContext, error) {
-				return &context.PanelPageContext{
+		bootstrap.RegisterContextFactory[*CustomPanelPage, *context.PanelPage](
+			resolvers.CustomPanelPageResolver, func(w http.ResponseWriter, r *http.Request, v *CustomPanelPage) (*context.PanelPage, error) {
+				return &context.PanelPage{
 					Context: context.NewContext(r, w),
 				}, nil
 			},
 		)
 
-		bootstrap.RegisterContextResolver[*CustomPanelPage, *PanelPageInstance, *context.PanelPageContext](
-			resolvers.CustomPanelPageResolver, func(ctx *context.PanelPageContext, v *CustomPanelPage) (*PanelPageInstance, error) {
+		bootstrap.RegisterContextResolver[*CustomPanelPage, *PanelPageInstance, *context.PanelPage](
+			resolvers.CustomPanelPageResolver, func(ctx *context.PanelPage, v *CustomPanelPage) (*PanelPageInstance, error) {
 				return &PanelPageInstance{
 					PanelPageConcrete: v.PanelPageResolvable.Resolve(ctx),
 					BasePageInstance: &page.BasePageInstance{
@@ -99,16 +99,16 @@ func RegisterPageResolvers[T core.Model]() {
 
 	// Table Panel Page
 	{
-		bootstrap.RegisterContextFactory[*PanelTablePage[T], *context.PanelPageContext](
-			resolvers.TablePanelPageResolver, func(w http.ResponseWriter, r *http.Request, v *PanelTablePage[T]) (*context.PanelPageContext, error) {
-				return &context.PanelPageContext{
+		bootstrap.RegisterContextFactory[*PanelTablePage[T], *context.PanelPage](
+			resolvers.TablePanelPageResolver, func(w http.ResponseWriter, r *http.Request, v *PanelTablePage[T]) (*context.PanelPage, error) {
+				return &context.PanelPage{
 					Context: context.NewContext(r, w),
 				}, nil
 			},
 		)
 
-		bootstrap.RegisterContextResolver[*PanelTablePage[T], *PanelPageInstance, *context.PanelPageContext](
-			resolvers.TablePanelPageResolver, func(ctx *context.PanelPageContext, v *PanelTablePage[T]) (*PanelPageInstance, error) {
+		bootstrap.RegisterContextResolver[*PanelTablePage[T], *PanelPageInstance, *context.PanelPage](
+			resolvers.TablePanelPageResolver, func(ctx *context.PanelPage, v *PanelTablePage[T]) (*PanelPageInstance, error) {
 				formPageContent := v.TablePage.TableResolvable.ResolveRaw(ctx.GetWriter(), ctx.GetRequest())
 				return &PanelPageInstance{
 					PanelPageConcrete: v.PanelPageResolvable.Resolve(ctx),
@@ -124,9 +124,9 @@ func RegisterPageResolvers[T core.Model]() {
 
 	// Panel Page Resolvers
 	{
-		bootstrap.RegisterContextResolver[*PanelPageResolvable[*context.PanelPageContext], *PanelPageConcrete, *context.PanelPageContext](
-			resolvers.BasePanelPageResolver, func(ctx *context.PanelPageContext, v *PanelPageResolvable[*context.PanelPageContext]) (*PanelPageConcrete, error) {
-				return resolveBasePanelPage[*context.PanelPageContext](ctx, v)
+		bootstrap.RegisterContextResolver[*PanelPageResolvable[*context.PanelPage], *PanelPageConcrete, *context.PanelPage](
+			resolvers.BasePanelPageResolver, func(ctx *context.PanelPage, v *PanelPageResolvable[*context.PanelPage]) (*PanelPageConcrete, error) {
+				return resolveBasePanelPage[*context.PanelPage](ctx, v)
 			},
 		)
 
@@ -139,7 +139,7 @@ func RegisterPageResolvers[T core.Model]() {
 
 	// Page Action Resolvers
 	{
-		actions.RegisterActionResolver[*context.PanelPageContext]()
+		actions.RegisterActionResolver[*context.PanelPage]()
 		actions.RegisterActionResolver[*context.PanelPageRecordContext[T]]()
 
 		bootstrap.RegisterActionContextFactoryAllRoutes[*actions.ActionResolvable[*context.PanelPageRecordContext[T], *context.PanelPageRecordContext[T]], *context.PanelPageRecordContext[T]](
@@ -151,8 +151,8 @@ func RegisterPageResolvers[T core.Model]() {
 				//}
 				// TODO - handle model call back and drivers properly. Probably need two strucsts. One for action & one for action with record
 				return &context.PanelPageRecordContext[T]{
-					PanelPageContext: context.NewPanelPageContext(r, w),
-					Model:            nil,
+					PanelPage: context.NewPanelPageContext(r, w),
+					Model:     nil,
 				}, nil
 			},
 		)

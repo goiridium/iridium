@@ -40,7 +40,7 @@ func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) Label(label string) *
 }
 
 // LabelFn is a callback wrapper for Label
-func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) LabelFn(fn func(ctx *ctxDriver.ColumnContext) string) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
+func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) LabelFn(fn func(ctx *ctxDriver.Column) string) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.LabelStr, fn)
 	return tcr
 }
@@ -53,7 +53,7 @@ func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) Sortable() *{{.Name}}
 }
 
 // SortableFn is a callback wrapper for Sortable. You can dynamically make this column sortable based on the current request, or the current model instance for this row for example.
-func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) SortableFn(fn func(ctx *ctxDriver.ColumnContext) bool) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
+func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) SortableFn(fn func(ctx *ctxDriver.Column) bool) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.SortableBool, fn)
 	return tcr
 }
@@ -66,7 +66,7 @@ func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) Searchable() *{{.Name
 }
 
 // SearchableFn is a callback wrapper for Searchable. You can dynamically make this column searchable based on the current request, or the current model instance for this row for example.
-func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) SearchableFn(fn func(ctx *ctxDriver.ColumnContext) bool) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
+func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) SearchableFn(fn func(ctx *ctxDriver.Column) bool) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.SearchableBool, fn)
 	return tcr
 }

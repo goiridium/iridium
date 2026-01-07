@@ -11,9 +11,9 @@ import (
 
 type StatResolvable struct {
 	Name        string
-	Title       util.Resolvable[*context.WidgetContext, string]
-	Description util.Resolvable[*context.WidgetContext, string]
-	Icon        util.Resolvable[*context.WidgetContext, *icon.Icon]
+	Title       util.Resolvable[*context.Widget, string]
+	Description util.Resolvable[*context.Widget, string]
+	Icon        util.Resolvable[*context.Widget, *icon.Icon]
 }
 
 func NewStatResolvable(name string) *StatResolvable {
@@ -37,8 +37,8 @@ func (rs *StatResolvable) SetIcon(icon any) *StatResolvable {
 	return rs
 }
 
-func (rs *StatResolvable) Resolve(ctx *context.WidgetContext) *StatConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*StatResolvable, *StatConcrete, *context.WidgetContext](
+func (rs *StatResolvable) Resolve(ctx *context.Widget) *StatConcrete {
+	return bootstrap.MustResolveConcreteWithContext[*StatResolvable, *StatConcrete, *context.Widget](
 		ctx, resolvers.StatResolver, rs,
 	)
 }

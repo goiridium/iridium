@@ -18,14 +18,14 @@ import (
 )
 
 type BulkActionResolvable[T core.Model] struct {
-	actions.ActionResolvable[*context.TableBulkActionContext[T], *context.TableContext[T]]
-	HiddenBool util.Resolvable[*context.TableContext[T], bool]
+	actions.ActionResolvable[*context.TableBulkAction[T], *context.Table[T]]
+	HiddenBool util.Resolvable[*context.Table[T], bool]
 	Driver     driver.IDriver[T]
 }
 
 func NewBulkActionResolvable[T core.Model](name string) *BulkActionResolvable[T] {
 	bar := &BulkActionResolvable[T]{
-		ActionResolvable: *actions.NewActionResolvableDisparate[*context.TableBulkActionContext[T], *context.TableContext[T]](name),
+		ActionResolvable: *actions.NewActionResolvableDisparate[*context.TableBulkAction[T], *context.Table[T]](name),
 	}
 	return bar
 }
@@ -44,7 +44,7 @@ func (br *BulkActionResolvable[T]) RequiresConfirmation() *BulkActionResolvable[
 	return br
 }
 
-func (br *BulkActionResolvable[T]) RequiresConfirmationFn(requiresConfirmation func(ctx *context.TableContext[T]) bool) *BulkActionResolvable[T] {
+func (br *BulkActionResolvable[T]) RequiresConfirmationFn(requiresConfirmation func(ctx *context.Table[T]) bool) *BulkActionResolvable[T] {
 	util.SetFieldValue(&br.ButtonObj.RequiresConfirmationBool, requiresConfirmation)
 	return br
 }
@@ -54,7 +54,7 @@ func (br *BulkActionResolvable[T]) ConfirmationMessage(message string) *BulkActi
 	return br
 }
 
-func (br *BulkActionResolvable[T]) ConfirmationMessageFn(message func(ctx *context.TableContext[T]) string) *BulkActionResolvable[T] {
+func (br *BulkActionResolvable[T]) ConfirmationMessageFn(message func(ctx *context.Table[T]) string) *BulkActionResolvable[T] {
 	util.SetFieldValue(&br.ButtonObj.ConfirmationTitleStr, message)
 	return br
 }
@@ -64,7 +64,7 @@ func (br *BulkActionResolvable[T]) ConfirmationTitle(title string) *BulkActionRe
 	return br
 }
 
-func (br *BulkActionResolvable[T]) ConfirmationTitleFn(title func(ctx *context.TableContext[T]) string) *BulkActionResolvable[T] {
+func (br *BulkActionResolvable[T]) ConfirmationTitleFn(title func(ctx *context.Table[T]) string) *BulkActionResolvable[T] {
 	util.SetFieldValue(&br.ButtonObj.ConfirmationTitleStr, title)
 	return br
 }
@@ -74,7 +74,7 @@ func (br *BulkActionResolvable[T]) Label(label string) *BulkActionResolvable[T] 
 	return br
 }
 
-func (br *BulkActionResolvable[T]) LabelFn(label func(ctx *context.TableContext[T]) string) *BulkActionResolvable[T] {
+func (br *BulkActionResolvable[T]) LabelFn(label func(ctx *context.Table[T]) string) *BulkActionResolvable[T] {
 	util.SetFieldValue(&br.ButtonObj.LabelStr, label)
 	return br
 }
@@ -84,7 +84,7 @@ func (br *BulkActionResolvable[T]) Icon(icon *icon.Icon) *BulkActionResolvable[T
 	return br
 }
 
-func (br *BulkActionResolvable[T]) IconFn(icon func(ctx *context.TableContext[T]) *icon.Icon) *BulkActionResolvable[T] {
+func (br *BulkActionResolvable[T]) IconFn(icon func(ctx *context.Table[T]) *icon.Icon) *BulkActionResolvable[T] {
 	util.SetFieldValue(&br.ButtonObj.IconObj, icon)
 	return br
 }
@@ -94,7 +94,7 @@ func (br *BulkActionResolvable[T]) Style(style config.ButtonStyle) *BulkActionRe
 	return br
 }
 
-func (br *BulkActionResolvable[T]) StyleFn(style func(ctx *context.TableContext[T]) config.ButtonStyle) *BulkActionResolvable[T] {
+func (br *BulkActionResolvable[T]) StyleFn(style func(ctx *context.Table[T]) config.ButtonStyle) *BulkActionResolvable[T] {
 	util.SetFieldValue(&br.ButtonObj.StyleStr, style)
 	return br
 }
@@ -104,7 +104,7 @@ func (br *BulkActionResolvable[T]) Size(size config.ButtonSize) *BulkActionResol
 	return br
 }
 
-func (br *BulkActionResolvable[T]) SizeFn(size func(ctx *context.TableContext[T]) config.ButtonSize) *BulkActionResolvable[T] {
+func (br *BulkActionResolvable[T]) SizeFn(size func(ctx *context.Table[T]) config.ButtonSize) *BulkActionResolvable[T] {
 	util.SetFieldValue(&br.ButtonObj.SizeStr, size)
 	return br
 }
@@ -114,7 +114,7 @@ func (br *BulkActionResolvable[T]) Disabled() *BulkActionResolvable[T] {
 	return br
 }
 
-func (br *BulkActionResolvable[T]) DisabledFn(disabled func(ctx *context.TableContext[T]) bool) *BulkActionResolvable[T] {
+func (br *BulkActionResolvable[T]) DisabledFn(disabled func(ctx *context.Table[T]) bool) *BulkActionResolvable[T] {
 	util.SetFieldValue(&br.ButtonObj.DisabledBool, disabled)
 	return br
 }
@@ -124,28 +124,28 @@ func (br *BulkActionResolvable[T]) Hidden() *BulkActionResolvable[T] {
 	return br
 }
 
-func (br *BulkActionResolvable[T]) HiddenFn(hidden func(ctx *context.TableContext[T]) bool) *BulkActionResolvable[T] {
+func (br *BulkActionResolvable[T]) HiddenFn(hidden func(ctx *context.Table[T]) bool) *BulkActionResolvable[T] {
 	util.SetFieldValue(&br.HiddenBool, hidden)
 	return br
 }
 
 // Inherited
 
-func (rar *BulkActionResolvable[T]) Callback(fn func(ctx *context.TableBulkActionContext[T])) *BulkActionResolvable[T] {
+func (rar *BulkActionResolvable[T]) Callback(fn func(ctx *context.TableBulkAction[T])) *BulkActionResolvable[T] {
 	rar.CallbackFn = fn
 	rar.Actionable.Register(
 		routes.DefaultTableBulkActionPrefix+rar.GetName(),
 		func(route string, mux wrapper.IMux) {
 			rar.SlugStr = route
-			bootstrap.RegisterAction[*BulkActionResolvable[T], *context.TableBulkActionContext[T]](
+			bootstrap.RegisterAction[*BulkActionResolvable[T], *context.TableBulkAction[T]](
 				route,
 				rar.CallbackFn,
 				rar,
 				mux,
 			)
-			bootstrap.RegisterActionContextFactory[*BulkActionResolvable[T], *context.TableBulkActionContext[T]](
+			bootstrap.RegisterActionContextFactory[*BulkActionResolvable[T], *context.TableBulkAction[T]](
 				route,
-				func(w http.ResponseWriter, r *http.Request, v *BulkActionResolvable[T]) (*context.TableBulkActionContext[T], error) {
+				func(w http.ResponseWriter, r *http.Request, v *BulkActionResolvable[T]) (*context.TableBulkAction[T], error) {
 					if v.Driver == nil {
 						logger.Assert("Driver not set for Row Action")
 						return nil, nil
@@ -171,7 +171,7 @@ func (rar *BulkActionResolvable[T]) Callback(fn func(ctx *context.TableBulkActio
 					//	logger.Assert("Could not bind model from request for Row Action")
 					//	return nil, err
 					//}
-					return &context.TableBulkActionContext[T]{
+					return &context.TableBulkAction[T]{
 						Context: context.NewContext(r, w),
 						Models:  models,
 					}, nil
@@ -182,14 +182,14 @@ func (rar *BulkActionResolvable[T]) Callback(fn func(ctx *context.TableBulkActio
 	return rar
 }
 
-func (rar *BulkActionResolvable[T]) Resolve(ctx *context.TableContext[T]) *BulkActionConcrete[T] {
-	return bootstrap.MustResolveConcreteWithContext[*BulkActionResolvable[T], *BulkActionConcrete[T], *context.TableContext[T]](
+func (rar *BulkActionResolvable[T]) Resolve(ctx *context.Table[T]) *BulkActionConcrete[T] {
+	return bootstrap.MustResolveConcreteWithContext[*BulkActionResolvable[T], *BulkActionConcrete[T], *context.Table[T]](
 		ctx, resolvers.BulkActionResolver, rar,
 	)
 }
 
 func (rar *BulkActionResolvable[T]) ResolveRaw(httpWriter http.ResponseWriter, httpRequest *http.Request) *BulkActionConcrete[T] {
-	return bootstrap.MustResolveConcreteWithRequest[*BulkActionResolvable[T], *BulkActionConcrete[T], *context.TableContext[T]](
+	return bootstrap.MustResolveConcreteWithRequest[*BulkActionResolvable[T], *BulkActionConcrete[T], *context.Table[T]](
 		httpWriter, httpRequest, resolvers.BulkActionResolver, rar,
 	)
 }

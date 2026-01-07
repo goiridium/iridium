@@ -9,9 +9,9 @@ import (
 
 func RegisterBadgeColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
 	// Resolvable -> Concrete
-	bootstrap.RegisterContextResolver[*BadgeColumnResolvable[T, SearchQuery, SortQuery], *BadgeColumnConcrete[T], *ctxDriver.ColumnContext](
+	bootstrap.RegisterContextResolver[*BadgeColumnResolvable[T, SearchQuery, SortQuery], *BadgeColumnConcrete[T], *ctxDriver.Column](
 		resolvers.BadgeColumnResolver,
-		func(ctx *ctxDriver.ColumnContext, v *BadgeColumnResolvable[T, SearchQuery, SortQuery]) (*BadgeColumnConcrete[T], error) {
+		func(ctx *ctxDriver.Column, v *BadgeColumnResolvable[T, SearchQuery, SortQuery]) (*BadgeColumnConcrete[T], error) {
 			return &BadgeColumnConcrete[T]{
 				ColumConcrete:             *v.ColumnResolvable.Resolve(ctx),
 				BadgeColumnCellResolvable: v.BadgeColumnCellResolvable,
@@ -20,9 +20,9 @@ func RegisterBadgeColumnResolvers[T core.Model, SearchQuery any, SortQuery any](
 	)
 
 	// Concrete -> Instance - for cell level resolution
-	bootstrap.RegisterContextResolver[*BadgeColumnConcrete[T], *BadgeColumnInstance[T], *ctxDriver.TableCellContext[T]](
+	bootstrap.RegisterContextResolver[*BadgeColumnConcrete[T], *BadgeColumnInstance[T], *ctxDriver.TableCell[T]](
 		resolvers.BadgeColumnResolver,
-		func(ctx *ctxDriver.TableCellContext[T], v *BadgeColumnConcrete[T]) (*BadgeColumnInstance[T], error) {
+		func(ctx *ctxDriver.TableCell[T], v *BadgeColumnConcrete[T]) (*BadgeColumnInstance[T], error) {
 			return &BadgeColumnInstance[T]{
 				ColumnInstance: *v.ColumConcrete.Resolve(ctx),
 			}, nil
@@ -30,9 +30,9 @@ func RegisterBadgeColumnResolvers[T core.Model, SearchQuery any, SortQuery any](
 	)
 
 	// Cell Resolvers
-	bootstrap.RegisterContextResolver[*BadgeColumnCellResolvable[T], *BadgeColumnCellConcrete, *ctxDriver.TableCellContext[T]](
+	bootstrap.RegisterContextResolver[*BadgeColumnCellResolvable[T], *BadgeColumnCellConcrete, *ctxDriver.TableCell[T]](
 		resolvers.BadgeColumnResolver,
-		func(ctx *ctxDriver.TableCellContext[T], v *BadgeColumnCellResolvable[T]) (*BadgeColumnCellConcrete, error) {
+		func(ctx *ctxDriver.TableCell[T], v *BadgeColumnCellResolvable[T]) (*BadgeColumnCellConcrete, error) {
 			return &BadgeColumnCellConcrete{
 				PrefixIconObj:  v.PrefixIconObj.Get(ctx),
 				PostfixIconObj: v.PostfixIconObj.Get(ctx),

@@ -17,17 +17,17 @@ import (
 
 func RegisterRowActions[T core.Model]() {
 	// Register Base Row Action Context for context
-	actions.RegisterActionResolver[*context.TableRowActionContext[T]]()
+	actions.RegisterActionResolver[*context.TableRowAction[T]]()
 
-	bootstrap.RegisterContextFactory[*RowActionResolvable[T], *context.TableRowActionContext[T]](
+	bootstrap.RegisterContextFactory[*RowActionResolvable[T], *context.TableRowAction[T]](
 		resolvers.TableRowAction,
-		func(w http.ResponseWriter, r *http.Request, v *RowActionResolvable[T]) (*context.TableRowActionContext[T], error) {
+		func(w http.ResponseWriter, r *http.Request, v *RowActionResolvable[T]) (*context.TableRowAction[T], error) {
 			model, _, err := driver.GetModelFromRequest[T](r, v.Driver)
 			if err != nil {
 				logger.Assert("Could not bind model from request for Row Action")
 				return nil, err
 			}
-			return &context.TableRowActionContext[T]{
+			return &context.TableRowAction[T]{
 				Context: context.NewContext(r, w),
 				Model:   model,
 			}, nil
@@ -35,9 +35,9 @@ func RegisterRowActions[T core.Model]() {
 	)
 
 	// Resolvable -> Concrete
-	bootstrap.RegisterContextResolver[*RowActionResolvable[T], *RowActionConcrete[T], *context.TableRowActionContext[T]](
+	bootstrap.RegisterContextResolver[*RowActionResolvable[T], *RowActionConcrete[T], *context.TableRowAction[T]](
 		resolvers.TableRowAction,
-		func(ctx *context.TableRowActionContext[T], v *RowActionResolvable[T]) (*RowActionConcrete[T], error) {
+		func(ctx *context.TableRowAction[T], v *RowActionResolvable[T]) (*RowActionConcrete[T], error) {
 			if ctx.Model == nil {
 				return nil, errors.New("Model not found in Row Action Context")
 			}

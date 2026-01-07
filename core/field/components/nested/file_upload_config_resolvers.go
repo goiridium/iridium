@@ -8,8 +8,8 @@ import (
 )
 
 func RegisterFileUploadConfigResolvers[T core.Model]() {
-	bootstrap.RegisterContextResolver[*FileUploadConfigResolvable[T], *FileUploadConfigConcrete, *ctxPage.FieldContext[T]](
-		resolvers.FileUploadConfigResolver, func(ctx *ctxPage.FieldContext[T], v *FileUploadConfigResolvable[T]) (*FileUploadConfigConcrete, error) {
+	bootstrap.RegisterContextResolver[*FileUploadConfigResolvable[T], *FileUploadConfigConcrete, *ctxPage.Field[T]](
+		resolvers.FileUploadConfigResolver, func(ctx *ctxPage.Field[T], v *FileUploadConfigResolvable[T]) (*FileUploadConfigConcrete, error) {
 			return &FileUploadConfigConcrete{
 				MultipleBool:         v.MultipleBool.Get(ctx),
 				MaxFilenameLengthInt: v.MaxFilenameLengthInt.Get(ctx),

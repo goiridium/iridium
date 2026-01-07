@@ -2,7 +2,7 @@ package context
 
 import "github.com/iridiumgo/iridium/core"
 
-type TableRowActionContext[T core.Model] struct {
+type TableRowAction[T core.Model] struct {
 	Context
 	//Model is your underlying model. Note: Can be null! Please check.
 	Model *T

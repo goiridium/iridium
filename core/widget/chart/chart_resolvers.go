@@ -11,15 +11,15 @@ import (
 )
 
 func RegisterChartResolvers[T core.Model]() {
-	bootstrap.RegisterContextFactory[*ChartWidgetResolvable[*context.WidgetContext], *context.WidgetContext](
+	bootstrap.RegisterContextFactory[*ChartWidgetResolvable[*context.Widget], *context.Widget](
 		resolvers.ChartWidgetResolver,
-		func(w http.ResponseWriter, r *http.Request, v *ChartWidgetResolvable[*context.WidgetContext]) (*context.WidgetContext, error) {
+		func(w http.ResponseWriter, r *http.Request, v *ChartWidgetResolvable[*context.Widget]) (*context.Widget, error) {
 			return context.NewWidgetContext(r, w), nil
 		},
 	)
-	bootstrap.RegisterContextResolver[*ChartWidgetResolvable[*context.WidgetContext], *ChartWidgetConcrete, *context.WidgetContext](
+	bootstrap.RegisterContextResolver[*ChartWidgetResolvable[*context.Widget], *ChartWidgetConcrete, *context.Widget](
 		resolvers.ChartWidgetResolver,
-		func(ctx *context.WidgetContext, v *ChartWidgetResolvable[*context.WidgetContext]) (*ChartWidgetConcrete, error) {
+		func(ctx *context.Widget, v *ChartWidgetResolvable[*context.Widget]) (*ChartWidgetConcrete, error) {
 			return &ChartWidgetConcrete{
 				WidgetConcrete: *v.WidgetResolvable.Resolve(ctx),
 				Data:           v.GetData(ctx),
@@ -28,9 +28,9 @@ func RegisterChartResolvers[T core.Model]() {
 	)
 
 	// For widgets on form pages that need access to the form context. (ex: widget dependent on a current form value for its query)
-	bootstrap.RegisterContextResolver[*ChartWidgetResolvable[*ctxPage.FieldContext[T]], *ChartWidgetConcrete, *ctxPage.FieldContext[T]](
+	bootstrap.RegisterContextResolver[*ChartWidgetResolvable[*ctxPage.Field[T]], *ChartWidgetConcrete, *ctxPage.Field[T]](
 		resolvers.ChartWidgetResolver,
-		func(ctx *ctxPage.FieldContext[T], v *ChartWidgetResolvable[*ctxPage.FieldContext[T]]) (*ChartWidgetConcrete, error) {
+		func(ctx *ctxPage.Field[T], v *ChartWidgetResolvable[*ctxPage.Field[T]]) (*ChartWidgetConcrete, error) {
 
 			return &ChartWidgetConcrete{
 				WidgetConcrete: *v.WidgetResolvable.Resolve(ctx),

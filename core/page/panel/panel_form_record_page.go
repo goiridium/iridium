@@ -87,12 +87,12 @@ func (fp *PanelFormRecordPage[T]) CanAccess(fn func(ctx *context.PanelPageRecord
 	return fp
 }
 
-func (fp *PanelFormRecordPage[T]) DataCallback(fn func(ctx *ctxPage.FormSubmitContext[T]) (url.Values, error)) *PanelFormRecordPage[T] {
+func (fp *PanelFormRecordPage[T]) DataCallback(fn func(ctx *ctxPage.FormSubmit[T]) (url.Values, error)) *PanelFormRecordPage[T] {
 	fp.Form.DataCallback(fn)
 	return fp
 }
 
-func (fp *PanelFormRecordPage[T]) ActionCallback(fn func(model *T, ctx *ctxPage.FormSubmitContext[T]) error) *PanelFormRecordPage[T] {
+func (fp *PanelFormRecordPage[T]) ActionCallback(fn func(model *T, ctx *ctxPage.FormSubmit[T]) error) *PanelFormRecordPage[T] {
 	fp.Form.ActionCallback(fn)
 	return fp
 }

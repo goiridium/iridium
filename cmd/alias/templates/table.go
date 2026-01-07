@@ -10,7 +10,7 @@ var TableAliasImportTemplate = []string{
 
 var TableAliasTemplate = `
 type {{.TypeName}}Table = table.TableDefinition[{{.QualifiedTypeName}}]
-type TableCellContext = *ctxDriver.TableCellContext[{{.QualifiedTypeName}}]
+type TableCellContext = *ctxDriver.TableCell[{{.QualifiedTypeName}}]
 
 // Table returns a new table definition instance. You can use this to customize your new table.
 func Table(driver driver.IDriver[{{.QualifiedTypeName}}]) *table.TableDefinition[{{.QualifiedTypeName}}] {

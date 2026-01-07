@@ -18,20 +18,20 @@ import (
 
 type FormDefinitionResolvable[T core.Model] struct {
 	*traits2.Actionable
-	FieldsArr                   util2.Resolvable[*ctxPage.FormSubmitContext[T], []field.IFormFieldResolvable[T]]
-	FieldsMap                   util2.Resolvable[*ctxPage.FormSubmitContext[T], map[string]field.IFormFieldResolvable[T]]
+	FieldsArr                   util2.Resolvable[*ctxPage.FormSubmit[T], []field.IFormFieldResolvable[T]]
+	FieldsMap                   util2.Resolvable[*ctxPage.FormSubmit[T], map[string]field.IFormFieldResolvable[T]]
 	FieldRelationships          []string
 	FieldArrResolutionMutations []func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T]
-	GridColumnsMap              util2.Resolvable[*ctxPage.FormSubmitContext[T], map[string]int]
+	GridColumnsMap              util2.Resolvable[*ctxPage.FormSubmit[T], map[string]int]
 	FormHooksArr                FormLifecycleHooks[T]
 	ModelDriver                 driver.IDriver[T]
-	DisabledBool                util2.Resolvable[*ctxPage.FormSubmitContext[T], bool]
+	DisabledBool                util2.Resolvable[*ctxPage.FormSubmit[T], bool]
 }
 
 func NewForm[T core.Model](driver driver.IDriver[T]) *FormDefinitionResolvable[T] {
 	return &FormDefinitionResolvable[T]{
-		FieldsArr:                   util2.Resolvable[*ctxPage.FormSubmitContext[T], []field.IFormFieldResolvable[T]]{IsStatic: true, StaticValue: []field.IFormFieldResolvable[T]{}},
-		FieldsMap:                   util2.Resolvable[*ctxPage.FormSubmitContext[T], map[string]field.IFormFieldResolvable[T]]{IsStatic: true, StaticValue: map[string]field.IFormFieldResolvable[T]{}},
+		FieldsArr:                   util2.Resolvable[*ctxPage.FormSubmit[T], []field.IFormFieldResolvable[T]]{IsStatic: true, StaticValue: []field.IFormFieldResolvable[T]{}},
+		FieldsMap:                   util2.Resolvable[*ctxPage.FormSubmit[T], map[string]field.IFormFieldResolvable[T]]{IsStatic: true, StaticValue: map[string]field.IFormFieldResolvable[T]{}},
 		FieldArrResolutionMutations: make([]func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T], 0),
 		FieldRelationships:          []string{},
 		Actionable:                  traits2.NewActionable(),
@@ -41,7 +41,7 @@ func NewForm[T core.Model](driver driver.IDriver[T]) *FormDefinitionResolvable[T
 }
 
 func (fd *FormDefinitionResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T]) *FormDefinitionResolvable[T] {
-	util2.SetFieldValue(&fd.FieldsArr, func(ctx *ctxPage.FormSubmitContext[T]) []field.IFormFieldResolvable[T] {
+	util2.SetFieldValue(&fd.FieldsArr, func(ctx *ctxPage.FormSubmit[T]) []field.IFormFieldResolvable[T] {
 		for _, f := range fields {
 			for _, x := range fd.FieldArrResolutionMutations {
 				f = x(f)
@@ -50,7 +50,7 @@ func (fd *FormDefinitionResolvable[T]) Schema(fields ...field.IFormFieldResolvab
 		return fields
 
 	})
-	util2.SetFieldValue(&fd.FieldsMap, func(ctx *ctxPage.FormSubmitContext[T]) map[string]field.IFormFieldResolvable[T] {
+	util2.SetFieldValue(&fd.FieldsMap, func(ctx *ctxPage.FormSubmit[T]) map[string]field.IFormFieldResolvable[T] {
 		var fieldMap = make(map[string]field.IFormFieldResolvable[T], 0)
 		for _, f := range fields {
 			fieldMap[f.GetFormPathNameStr()] = f
@@ -83,20 +83,20 @@ func (fd *FormDefinitionResolvable[T]) Columns(columns map[string]int) *FormDefi
 	return fd
 }
 
-func (fd *FormDefinitionResolvable[T]) ColumnsFn(fn func(ctx *ctxPage.FormSubmitContext[T]) map[string]int) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) ColumnsFn(fn func(ctx *ctxPage.FormSubmit[T]) map[string]int) *FormDefinitionResolvable[T] {
 	util2.SetFieldValue(&fd.GridColumnsMap, fn)
 	return fd
 }
 
 func (fd *FormDefinitionResolvable[T]) FixedColumns(column int) *FormDefinitionResolvable[T] {
-	util2.SetFieldValue(&fd.GridColumnsMap, func(ctx *ctxPage.FormSubmitContext[T]) map[string]int {
+	util2.SetFieldValue(&fd.GridColumnsMap, func(ctx *ctxPage.FormSubmit[T]) map[string]int {
 		return util.ColumnSpanFixed(column)
 	})
 	return fd
 }
 
-func (fd *FormDefinitionResolvable[T]) FixedColumnsFn(fn func(ctx *ctxPage.FormSubmitContext[T]) int) *FormDefinitionResolvable[T] {
-	util2.SetFieldValue(&fd.GridColumnsMap, func(ctx *ctxPage.FormSubmitContext[T]) map[string]int {
+func (fd *FormDefinitionResolvable[T]) FixedColumnsFn(fn func(ctx *ctxPage.FormSubmit[T]) int) *FormDefinitionResolvable[T] {
+	util2.SetFieldValue(&fd.GridColumnsMap, func(ctx *ctxPage.FormSubmit[T]) map[string]int {
 		return util.ColumnSpanFixed(fn(ctx))
 	})
 	return fd
@@ -108,12 +108,12 @@ func (fd *FormDefinitionResolvable[T]) Driver(driver driver.IDriver[T]) *FormDef
 	return fd
 }
 
-func (fd *FormDefinitionResolvable[T]) ActionCallback(fn func(model *T, ctx *ctxPage.FormSubmitContext[T]) error) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) ActionCallback(fn func(model *T, ctx *ctxPage.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
 	fd.FormHooksArr.Action = fn
 	return fd
 }
 
-func (fd *FormDefinitionResolvable[T]) DataCallback(fn func(ctx *ctxPage.FormSubmitContext[T]) (url.Values, error)) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) DataCallback(fn func(ctx *ctxPage.FormSubmit[T]) (url.Values, error)) *FormDefinitionResolvable[T] {
 	fd.FormHooksArr.DataSource = fn
 	return fd
 }
@@ -123,32 +123,32 @@ func (fd *FormDefinitionResolvable[T]) GetModelDriver() driver.IDriver[T] {
 }
 
 // Lifecycle Manger Hooks
-func (fd *FormDefinitionResolvable[T]) MutateFormDataBeforeFill(fn func(data url.Values, ctx *ctxPage.FormSubmitContext[T]) error) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) MutateFormDataBeforeFill(fn func(data url.Values, ctx *ctxPage.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
 	fd.FormHooksArr.MutateFormDataBeforeFill = fn
 	return fd
 }
 
-func (fd *FormDefinitionResolvable[T]) AfterFill(fn func(ctx *ctxPage.FormSubmitContext[T]) error) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) AfterFill(fn func(ctx *ctxPage.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
 	fd.FormHooksArr.AfterFill = fn
 	return fd
 }
 
-func (fd *FormDefinitionResolvable[T]) MutateFormDataBeforeValidation(fn func(data url.Values, ctx *ctxPage.FormSubmitContext[T]) error) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) MutateFormDataBeforeValidation(fn func(data url.Values, ctx *ctxPage.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
 	fd.FormHooksArr.MutateFormDataBeforeValidation = fn
 	return fd
 }
 
-func (fd *FormDefinitionResolvable[T]) AfterValidation(fn func(isValid bool, ctx *ctxPage.FormSubmitContext[T]) error) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) AfterValidation(fn func(isValid bool, ctx *ctxPage.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
 	fd.FormHooksArr.AfterValidation = fn
 	return fd
 }
 
-func (fd *FormDefinitionResolvable[T]) BeforeAction(fn func(model *T, ctx *ctxPage.FormSubmitContext[T]) error) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) BeforeAction(fn func(model *T, ctx *ctxPage.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
 	fd.FormHooksArr.BeforeAction = fn
 	return fd
 }
 
-func (fd *FormDefinitionResolvable[T]) AfterAction(fn func(model *T, ctx *ctxPage.FormSubmitContext[T]) error) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) AfterAction(fn func(model *T, ctx *ctxPage.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
 	fd.FormHooksArr.AfterAction = fn
 	return fd
 }
@@ -161,7 +161,7 @@ func (fd *FormDefinitionResolvable[T]) Disabled() *FormDefinitionResolvable[T] {
 	return fd
 }
 
-func (fd *FormDefinitionResolvable[T]) DisabledFn(disabled func(ctx *ctxPage.FormSubmitContext[T]) bool) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) DisabledFn(disabled func(ctx *ctxPage.FormSubmit[T]) bool) *FormDefinitionResolvable[T] {
 	util2.SetFieldValue(&fd.DisabledBool, disabled)
 	fd.Actionable = traits2.NewActionable()
 	return fd
@@ -192,8 +192,8 @@ func (fd *FormDefinitionResolvable[T]) Copy() *FormDefinitionResolvable[T] {
 	}
 }
 
-func (fd *FormDefinitionResolvable[T]) Resolve(ctx *ctxPage.FormSubmitContext[T]) *FormDefinitonConcrete[T] {
-	return bootstrap.MustResolveConcreteWithContext[*FormDefinitionResolvable[T], *FormDefinitonConcrete[T], *ctxPage.FormSubmitContext[T]](
+func (fd *FormDefinitionResolvable[T]) Resolve(ctx *ctxPage.FormSubmit[T]) *FormDefinitonConcrete[T] {
+	return bootstrap.MustResolveConcreteWithContext[*FormDefinitionResolvable[T], *FormDefinitonConcrete[T], *ctxPage.FormSubmit[T]](
 		ctx, resolvers.FormDefinitionResolver, fd,
 	)
 }

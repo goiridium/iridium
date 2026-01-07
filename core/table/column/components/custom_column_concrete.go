@@ -13,8 +13,8 @@ type CustomColumnConcrete[T core.Model] struct {
 	CustomColumnCellResolvable[T]
 }
 
-func (ccc *CustomColumnConcrete[T]) Resolve(ctx *ctxDriver.TableCellContext[T]) column.IColumnInstance[T] {
-	return bootstrap.MustResolveConcreteWithContext[*CustomColumnConcrete[T], *CustomColumnInstance[T], *ctxDriver.TableCellContext[T]](
+func (ccc *CustomColumnConcrete[T]) Resolve(ctx *ctxDriver.TableCell[T]) column.IColumnInstance[T] {
+	return bootstrap.MustResolveConcreteWithContext[*CustomColumnConcrete[T], *CustomColumnInstance[T], *ctxDriver.TableCell[T]](
 		ctx, resolvers.CustomColumnResolver, ccc,
 	)
 }
