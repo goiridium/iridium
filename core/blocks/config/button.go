@@ -17,8 +17,9 @@ func (style ButtonStyle) String() string {
 type ButtonSize string
 
 const (
-	ButtonSizeSmall ButtonSize = "sm"
-	ButtonSizeLarge ButtonSize = "lg"
+	ButtonSizeSmall  ButtonSize = "sm"
+	ButtonSizeMedium ButtonSize = ""
+	ButtonSizeLarge  ButtonSize = "lg"
 )
 
 func (size ButtonSize) String() string {

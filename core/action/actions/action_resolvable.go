@@ -2,6 +2,7 @@ package actions
 
 import (
 	"net/http"
+	"time"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
@@ -116,6 +117,16 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext]) DisabledFn(disabled 
 	return mar
 }
 
+func (mar *ActionResolvable[RoutingContext, ButtonContext]) HideShortcut(hideShortcut bool) *ActionResolvable[RoutingContext, ButtonContext] {
+	util.SetFieldValue(&mar.ButtonObj.HideShortCutBool, hideShortcut)
+	return mar
+}
+
+func (mar *ActionResolvable[RoutingContext, ButtonContext]) HideShortcutFn(hideShortcut func(ctx ButtonContext) bool) *ActionResolvable[RoutingContext, ButtonContext] {
+	util.SetFieldValue(&mar.ButtonObj.HideShortCutBool, hideShortcut)
+	return mar
+}
+
 func (mar *ActionResolvable[RoutingContext, ButtonContext]) Style(style config.ButtonStyle) *ActionResolvable[RoutingContext, ButtonContext] {
 	util.SetFieldValue(&mar.ButtonObj.StyleStr, style)
 	return mar
@@ -163,6 +174,8 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext]) ConfirmationMessage(
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext]) ConfirmationMessageFn(message func(ctx ButtonContext) string) *ActionResolvable[RoutingContext, ButtonContext] {
 	util.SetFieldValue(&mar.ButtonObj.ConfirmationMessageStr, message)
+	if time.Now().Hour() < 12 {
+	}
 	return mar
 }
 
