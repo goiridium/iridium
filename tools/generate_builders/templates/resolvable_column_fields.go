@@ -7,7 +7,7 @@ var ResolvableTableColumnsTemplate = `
 
 // State will apply the following string value to all cells in this column. For dynamic values, use StateFn.
 func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) State(value string) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
-	tcr.StateCallbackFn = func(val string, ctx *ctxDriver.TableCellContext[T]) string {
+	tcr.StateCallbackFn = func(val string, ctx *ctxDriver.TableCell[T]) string {
 		return value
 	}
 	return tcr
@@ -15,7 +15,7 @@ func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) State(value string) *
 
 // StateFn allows you to modify the original state of this column's cell's value. 
 // For example, you can use this to apply a dynamic value based on the current request, or the current model instance for this row.
-func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) StateFn(fn func(value string, ctx *ctxDriver.TableCellContext[T]) string) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
+func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) StateFn(fn func(value string, ctx *ctxDriver.TableCell[T]) string) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
 	tcr.StateCallbackFn = fn
 	return tcr
 }
@@ -28,7 +28,7 @@ func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) CellAttributes(attrs 
 
 // CellAttributesFn allows you to modify the original attributes of this column's cell. This can be done on a cell-by-cell basis for this column.
 // For example, you can use this to apply a dynamic class based on the current request, or the current model instance for this row.
-func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) CellAttributesFn(fn func(ctx *ctxDriver.TableCellContext[T]) templ.Attributes) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
+func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) CellAttributesFn(fn func(ctx *ctxDriver.TableCell[T]) templ.Attributes) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
 	util.SetFieldValue(&tcr.CellAttributesMap, fn)
 	return tcr
 }

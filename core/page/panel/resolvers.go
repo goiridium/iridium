@@ -137,26 +137,6 @@ func RegisterPageResolvers[T core.Model]() {
 		)
 	}
 
-	// Page Action Resolvers
-	{
-		actions.RegisterActionResolver[*context.PanelPage]()
-		actions.RegisterActionResolver[*context.PanelPageRecordContext[T]]()
-
-		bootstrap.RegisterActionContextFactoryAllRoutes[*actions.ActionResolvable[*context.PanelPageRecordContext[T], *context.PanelPageRecordContext[T]], *context.PanelPageRecordContext[T]](
-			func(w http.ResponseWriter, r *http.Request, v *actions.ActionResolvable[*context.PanelPageRecordContext[T], *context.PanelPageRecordContext[T]]) (*context.PanelPageRecordContext[T], error) {
-				//model, _, err := driver.GetModelFromRequest[T](r, v.ModelDriver)
-				//model := nil
-				//if err != nil {
-				//	return nil, err
-				//}
-				// TODO - handle model call back and drivers properly. Probably need two strucsts. One for action & one for action with record
-				return &context.PanelPageRecordContext[T]{
-					PanelPage: context.NewPanelPageContext(r, w),
-					Model:     nil,
-				}, nil
-			},
-		)
-	}
 }
 
 func resolveBasePanelPage[Context context.CustomContext](ctx Context, v *PanelPageResolvable[Context]) (*PanelPageConcrete, error) {

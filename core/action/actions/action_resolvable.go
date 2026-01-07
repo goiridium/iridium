@@ -41,7 +41,6 @@ func NewActionResolvableDisparate[RoutingContext context.CustomContext, ButtonCo
 	resolver string,
 	routeprefix string,
 ) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	RegisterActionResolver[*context.PanelPageRecordContext[T]]() // Registering to many times - TODO
 	return &ActionResolvable[RoutingContext, ButtonContext, T]{
 		ActionRouting: *NewActionRouting[RoutingContext](name),
 		ButtonObj:     *blocks.NewButtonResolvable[ButtonContext](name),
@@ -142,6 +141,16 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Disabled(disabled
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) DisabledFn(disabled func(ctx ButtonContext) bool) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	util.SetFieldValue(&mar.ButtonObj.DisabledBool, disabled)
+	return mar
+}
+
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Hidden(hidden bool) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	util.SetFieldValue(&mar.ButtonObj.HiddenBool, hidden)
+	return mar
+}
+
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) HiddenFn(fn func(ctx ButtonContext) bool) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	util.SetFieldValue(&mar.ButtonObj.HiddenBool, fn)
 	return mar
 }
 

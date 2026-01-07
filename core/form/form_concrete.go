@@ -11,7 +11,7 @@ import (
 
 type FormConcrete struct {
 	FieldsArr         []field.IField
-	FooterActions     []actions.IActionResolvable
+	FooterActions     []actions.IActionConcrete
 	GridColumnsMap    map[string]int
 	SubmitRouteStr    string
 	SubmitVisibleBool bool
