@@ -30,6 +30,7 @@ var templateMap = map[string]*template.Template{
 	TemplateResolvableTableColumns: template.Must(template.New("resolvable_table_columns").Parse(templates.ResolvableTableColumnsTemplate)),
 	TemplatePanelPages:             template.Must(template.New("template_panel_pages").Parse(templates.PanelPages)),
 	TemplateTableFilters:           template.Must(template.New("template_table_filters").Parse(templates.TableFilters)),
+	TemplateActions:                template.Must(template.New("template_actions").Parse(templates.Actions)),
 }
 
 const (
@@ -39,6 +40,7 @@ const (
 	TemplateResolvableTableColumns = "resolvable_table_columns" // Example for column-specific methods
 	TemplatePanelPages             = "template_panel_pages"
 	TemplateTableFilters           = "template_table_filters"
+	TemplateActions                = "template_actions"
 )
 
 const (
@@ -60,7 +62,7 @@ func main() {
 	configs := []FieldConfig{
 		// Resolvable field types
 		{Name: "Input", FilePath: "core/field/components/input_resolvable.go", TemplateType: TemplateResolvableFormFields},
-		{Name: "DateTime", FilePath: "core/field/components/date_time_resolvable.go", TemplateType: TemplateResolvableFormFields},
+		{Name: "DateTime", FilePath: "core/field/components/time_resolvable.go", TemplateType: TemplateResolvableFormFields},
 		{Name: "FileUpload", FilePath: "core/field/components/file_upload_resolvable.go", TemplateType: TemplateResolvableFormFields},
 		{Name: "Radio", FilePath: "core/field/components/radio_resolvable.go", TemplateType: TemplateResolvableFormFields},
 		{Name: "Range", FilePath: "core/field/components/range_resolvable.go", TemplateType: TemplateResolvableFormFields},
@@ -94,7 +96,12 @@ func main() {
 		{Name: "SwitchFilter", FilePath: "core/table/filter/switch_filter_concrete.go", TemplateType: TemplateTableFilters},
 		//{Name: "TabFilter", FilePath: "core/table/filter/tab_filter_concrete.go", TemplateType: TemplateTableFilters},
 		{Name: "TextFilter", FilePath: "core/table/filter/text_filter_concrete.go", TemplateType: TemplateTableFilters},
-		{Name: "DateFilter", FilePath: "core/table/filter/date_filter_concrete.go", TemplateType: TemplateTableFilters},
+		{Name: "TimeFilter", FilePath: "core/table/filter/time_filter_concrete.go", TemplateType: TemplateTableFilters},
+
+		// Actions
+		{Name: "RowAction", FilePath: "core/table/action/row_action_resolvable.go", TemplateType: TemplateActions},
+		{Name: "BulkAction", FilePath: "core/table/action/bulk_action_resolvable.go", TemplateType: TemplateActions},
+		{Name: "HeaderAction", FilePath: "core/table/action/header_action_resolvable.go", TemplateType: TemplateActions},
 	}
 
 	for _, cfg := range configs {

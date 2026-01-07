@@ -218,8 +218,8 @@ func (rg *RepeaterResolvable[T]) SchemaColumnsFixed(columns int) *RepeaterResolv
 }
 
 // SchemaColumnsFixedFn is a callback wrapper for SchemaColumnsFixed
-func (rg *RepeaterResolvable[T]) SchemaColumnsFixedFn(spans func(ctx *ctxPage.Field[T]) int) {
-	util.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, func(ctx *ctxPage.Field[T]) map[string]int {
+func (rg *RepeaterResolvable[T]) SchemaColumnsFixedFn(spans func(ctx *ctxPage.FieldContext[T]) int) {
+	util.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, func(ctx *ctxPage.FieldContext[T]) map[string]int {
 		return util2.ColumnSpanFixed(spans(ctx))
 	})
 }
@@ -232,7 +232,7 @@ func (rg *RepeaterResolvable[T]) SchemaColumns(spans map[string]int) *RepeaterRe
 }
 
 // SchemaColumnsFn is a callback wrapper for SchemaColumns
-func (rg *RepeaterResolvable[T]) SchemaColumnsFn(spans func(ctx *ctxPage.Field[T]) map[string]int) *RepeaterResolvable[T] {
+func (rg *RepeaterResolvable[T]) SchemaColumnsFn(spans func(ctx *ctxPage.FieldContext[T]) map[string]int) *RepeaterResolvable[T] {
 	util.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, spans)
 	return rg
 }
@@ -245,8 +245,8 @@ func (rg *RepeaterResolvable[T]) ColumnsFixed(columns int) *RepeaterResolvable[T
 }
 
 // ColumnsFixedFn is a callback wrapper for ColumnsFixed
-func (rg *RepeaterResolvable[T]) ColumnsFixedFn(spans func(ctx *ctxPage.Field[T]) int) {
-	util.SetFieldValue(&rg.ColumnSpanMap, func(ctx *ctxPage.Field[T]) map[string]int {
+func (rg *RepeaterResolvable[T]) ColumnsFixedFn(spans func(ctx *ctxPage.FieldContext[T]) int) {
+	util.SetFieldValue(&rg.ColumnSpanMap, func(ctx *ctxPage.FieldContext[T]) map[string]int {
 		return util2.ColumnSpanFixed(spans(ctx))
 	})
 }
@@ -260,7 +260,7 @@ func (rg *RepeaterResolvable[T]) ColumnSpan(spans map[string]int) *RepeaterResol
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
-func (rg *RepeaterResolvable[T]) ColumnSpanFn(spans func(ctx *ctxPage.Field[T]) map[string]int) *RepeaterResolvable[T] {
+func (rg *RepeaterResolvable[T]) ColumnSpanFn(spans func(ctx *ctxPage.FieldContext[T]) map[string]int) *RepeaterResolvable[T] {
 	util.SetFieldValue(&rg.ColumnSpanMap, spans)
 	return rg
 }
@@ -279,7 +279,7 @@ func (rg *RepeaterResolvable[T]) Attributes(attributes map[string]any) *Repeater
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (rg *RepeaterResolvable[T]) AttributesFn(attributes func(ctx *ctxPage.Field[T]) map[string]any) *RepeaterResolvable[T] {
+func (rg *RepeaterResolvable[T]) AttributesFn(attributes func(ctx *ctxPage.FieldContext[T]) map[string]any) *RepeaterResolvable[T] {
 	util.SetFieldValue(&rg.AttributesMap, attributes)
 	return rg
 }

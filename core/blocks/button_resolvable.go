@@ -20,6 +20,7 @@ type ButtonResolvable[Context context.CustomContext] struct {
 	StyleStr                 util.Resolvable[Context, config.ButtonStyle]
 	SizeStr                  util.Resolvable[Context, config.ButtonSize]
 	DisabledBool             util.Resolvable[Context, bool]
+	HiddenBool               util.Resolvable[Context, bool]
 	ShortcutObj              util.Resolvable[Context, *shortcuts.Shortcut]
 	HideShortCutBool         util.Resolvable[Context, bool]
 	RequiresConfirmationBool util.Resolvable[Context, bool]
@@ -84,6 +85,16 @@ func (br *ButtonResolvable[Context]) Disabled(disabled bool) *ButtonResolvable[C
 
 func (br *ButtonResolvable[Context]) DisabledFn(disabled func(ctx Context) bool) *ButtonResolvable[Context] {
 	util.SetFieldValue(&br.DisabledBool, disabled)
+	return br
+}
+
+func (br *ButtonResolvable[Context]) Hidden(hidden bool) *ButtonResolvable[Context] {
+	util.SetFieldValue(&br.HiddenBool, hidden)
+	return br
+}
+
+func (br *ButtonResolvable[Context]) HiddenFn(fn func(ctx Context) bool) *ButtonResolvable[Context] {
+	util.SetFieldValue(&br.HiddenBool, fn)
 	return br
 }
 

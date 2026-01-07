@@ -13,6 +13,7 @@ type IViewButton interface{
     GetAttributes() templ.Attributes
     GetIcon() *icon.Icon
     IsDisabled() bool
+    IsHidden() bool
     GetShortcut() *shortcuts.Shortcut
     IsShortcutHidden() bool
     Component() templ.Component
@@ -29,6 +30,9 @@ func NewButton(b IViewButton) *Button {
 }
 
 templ (b *Button) Component() {
+    if b.IsHidden() {
+        {{return}}
+    }
 	<button class={ b.GetCSSStyle() } name={ b.GetName() } disabled?={b.IsDisabled()} { b.GetAttributes()... }>
 		if b.GetIcon() != nil {
 			@b.GetIcon().Component()
