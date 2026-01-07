@@ -58,7 +58,7 @@ func NewRecordActionResolvableDisparate[RoutingContext context.CustomContext, Bu
 	routeprefix string,
 	d driver.IDriver[T],
 ) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	x := NewActionResolvableDisparate[RoutingContext, ButtonContext, T](name, routeprefix, resolver)
+	x := NewActionResolvableDisparate[RoutingContext, ButtonContext, T](name, resolver, routeprefix)
 	x.SlugResolver = routes.IdSlugResolver
 	x.ModelDriver = d
 	return x
@@ -113,6 +113,11 @@ func (ar *ActionResolvable[RoutingContext, ButtonContext, T]) ResolveRaw(httpWri
 }
 
 // Setters
+
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Driver(d driver.IDriver[T]) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	mar.ModelDriver = d
+	return mar
+}
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Label(label string) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	util.SetFieldValue(&mar.ButtonObj.LabelStr, label)
