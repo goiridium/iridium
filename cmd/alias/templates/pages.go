@@ -9,9 +9,18 @@ var PageAliasImportTemplate = []string{
 	"github.com/iridiumgo/iridium/core/context/ctxDriver",
 	"github.com/iridiumgo/iridium/core/table",
 	"github.com/iridiumgo/iridium/core/enum",
+	"github.com/iridiumgo/iridium/core/action/actions",
+	"github.com/iridiumgo/iridium/core/context",
 }
 
 var PageAliasTemplate = `
+func Action(name string) *actions.ActionResolvable[*context.PanelPageContext, *context.PanelPageContext] {
+	return actions.NewActionResolvable[*context.PanelPageContext](name)
+}
+
+func RecordAction(name string, driver driver.IDriver[{{.QualifiedTypeName}}]) *actions.ActionResolvable[*context.PanelPageRecordContext[{{.QualifiedTypeName}}], *context.PanelPageRecordContext[{{.QualifiedTypeName}}]] {
+	return actions.NewRecordActionResolvable[{{.QualifiedTypeName}}]("hello", d)
+}
 
 func ListPage(t *table.TableDefinition[{{.QualifiedTypeName}}]) *panel.PanelTablePage[{{.QualifiedTypeName}}] {
 	return TablePage("view", "", t).
