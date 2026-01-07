@@ -12,6 +12,7 @@ var PageAliasImportTemplate = []string{
 	"github.com/iridiumgo/iridium/core/enum",
 	"github.com/iridiumgo/iridium/core/action/actions",
 	"github.com/iridiumgo/iridium/core/context",
+	"github.com/iridiumgo/iridium/core/driver",
 }
 
 var PageAliasTemplate = `
@@ -19,9 +20,9 @@ func Action(name string) *actions.ActionResolvable[*context.PanelPage, *context.
 	return page.NewHeaderActionResolvable[{{.QualifiedTypeName}}](name)
 }
 
-func RecordAction(name string) *actions.ActionResolvable[*context.PanelPageRecordContext[{{.QualifiedTypeName}}], *context.PanelPageRecordContext[{{.QualifiedTypeName}}], {{.QualifiedTypeName}}] {
+func RecordAction(name string, d driver.IDriver[{{.QualifiedTypeName}}]) *actions.ActionResolvable[*context.PanelPageRecordContext[{{.QualifiedTypeName}}], *context.PanelPageRecordContext[{{.QualifiedTypeName}}], {{.QualifiedTypeName}}] {
 	// Driver is set to nil. This will be set by the pages required driver.
-	return page.NewHeaderRecordActionResolvable[{{.QualifiedTypeName}}](name, nil)
+	return page.NewHeaderRecordActionResolvable[{{.QualifiedTypeName}}](name, d)
 }
 
 func ListPage(t *table.TableDefinition[{{.QualifiedTypeName}}]) *panel.PanelTablePage[{{.QualifiedTypeName}}] {
