@@ -81,6 +81,20 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Callback(fn func(
 	return mar
 }
 
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ISetDriver(d driver.IDriver[T]) {
+	mar.ModelDriver = d
+}
+
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Resolve(ctx context.CustomContext) IActionConcrete {
+	return bootstrap.MustResolveConcreteWithContext[*ActionResolvable[RoutingContext, ButtonContext, T], *ActionConcrete, ButtonContext](
+		ctx.(ButtonContext), mar.Resolver, mar,
+	)
+}
+
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) GetActionable() *traits.Actionable {
+	return mar.Actionable
+}
+
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) SetSlugResolver(resolver routes.SlugResolverConfig) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	mar.SlugResolver = resolver
 	return mar
@@ -91,17 +105,13 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) SetRoutePrefix(pr
 	return mar
 }
 
-func (ar *ActionResolvable[RoutingContext, ButtonContext, T]) Resolve(ctx ButtonContext) *ActionConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*ActionResolvable[RoutingContext, ButtonContext, T], *ActionConcrete, ButtonContext](
-		ctx, ar.Resolver, ar,
-	)
-}
-
-func (ar *ActionResolvable[RoutingContext, ButtonContext, T]) ResolveRaw(httpWriter http.ResponseWriter, httpRequest *http.Request) *ActionConcrete {
+func (ar *ActionResolvable[RoutingContext, ButtonContext, T]) ResolveRaw(httpWriter http.ResponseWriter, httpRequest *http.Request) IActionConcrete {
 	return bootstrap.MustResolveConcreteWithRequest[*ActionResolvable[RoutingContext, ButtonContext, T], *ActionConcrete, ButtonContext](
 		httpWriter, httpRequest, ar.Resolver, ar,
 	)
 }
+
+// Setters
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Label(label string) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	util.SetFieldValue(&mar.ButtonObj.LabelStr, label)
