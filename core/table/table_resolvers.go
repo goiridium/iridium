@@ -6,6 +6,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
+	actions2 "github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
@@ -74,7 +75,7 @@ func RegisterTableResolvers[T core.Model]() {
 			var rowInstances = make([]TableRowInstance[T], 0)
 			for index, rowResult := range data.Rows {
 				var columnInstances []column.IColumnInstance[T]
-				var concreteActions []*action.RowActionConcrete[T]
+				var concreteActions []actions2.IActionConcrete
 
 				// Resolve Columns
 				for i, cellData := range rowResult.Data {
@@ -158,8 +159,8 @@ func RegisterTableResolvers[T core.Model]() {
 // 	return actions
 // }
 
-func (rt *TableResolvable[M]) resolveActions(c *ctxDriver.Column) *collections.OrderedMap[string, *action.RowActionConcrete[M]] {
-	var actions = collections.NewOrderedMap[string, *action.RowActionConcrete[M]]()
+func (rt *TableResolvable[M]) resolveActions(c *ctxDriver.Column) *collections.OrderedMap[string, actions2.IActionConcrete] {
+	var actions = collections.NewOrderedMap[string, actions2.IActionConcrete]()
 	for _, a := range rt.TableDefinition.ActionsArr {
 		actions.Set(a.GetName(), a.ResolveRaw(c.Writer, c.Request))
 	}
@@ -177,8 +178,8 @@ func (rt *TableResolvable[T]) ResolveColumns(ctx *ctxDriver.Column) *collections
 	return columns
 }
 
-func (rt *TableResolvable[T]) ResolveBulkActions(ctx *ctxDriver.Column) []*action.BulkActionConcrete[T] {
-	var actions = make([]*action.BulkActionConcrete[T], 0)
+func (rt *TableResolvable[T]) ResolveBulkActions(ctx *ctxDriver.Column) []actions2.IActionConcrete {
+	var actions = make([]actions2.IActionConcrete, 0)
 	bulkActionCtx := &context.Table[T]{
 		Context:      ctx.Context,
 		TableRequest: ctx.TableRequest,
@@ -189,8 +190,8 @@ func (rt *TableResolvable[T]) ResolveBulkActions(ctx *ctxDriver.Column) []*actio
 	return actions
 }
 
-func (rt *TableResolvable[T]) ResolveHeaderActions(ctx *ctxDriver.Column) []*action.HeaderActionConcrete[T] {
-	var actions = make([]*action.HeaderActionConcrete[T], 0)
+func (rt *TableResolvable[T]) ResolveHeaderActions(ctx *ctxDriver.Column) []actions2.IActionConcrete {
+	var actions = make([]actions2.IActionConcrete, 0)
 	headerActionCtx := &context.Table[T]{
 		Context:      ctx.Context,
 		TableRequest: ctx.TableRequest,

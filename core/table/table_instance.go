@@ -2,8 +2,8 @@ package table
 
 import (
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/iridium/id"
-	"github.com/iridiumgo/iridium/core/table/action"
 	"github.com/iridiumgo/iridium/core/table/config"
 	"github.com/iridiumgo/iridium/view/icon"
 
@@ -22,8 +22,8 @@ type TableInstance[T core.Model] struct {
 	PaginationPerPage       []uint
 	BaseSlug                string
 	Columns                 []column.IColumnConcrete[T]
-	HeaderActions           []*action.HeaderActionConcrete[T]
-	BulkActions             []*action.BulkActionConcrete[T]
+	HeaderActions           []actions.IActionConcrete
+	BulkActions             []actions.IActionConcrete
 	Filters                 []filter.ITableFilter[T]
 	IsInfinitelyScrolling   bool
 	TableRowInstances       []TableRowInstance[T]

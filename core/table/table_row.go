@@ -2,6 +2,7 @@ package table
 
 import (
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/action/actions"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
@@ -14,7 +15,7 @@ type TableRowInstance[T core.Model] struct {
 	ID                      string
 	Model                   T
 	Columns                 []column.IColumnInstance[T]
-	Actions                 []*action.RowActionConcrete[T]
+	Actions                 []actions.IActionConcrete
 	GroupedActions          *action.RowGroupedActionsConcrete
 	IsSelectable            bool
 	ClickUrl                string // panelPath + t.Schema.GetSlug() + "/" + row.ID + "/view"

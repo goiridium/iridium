@@ -13,9 +13,8 @@ type IActionRoute interface {
 	GetPostPath(vars ...string) string
 }
 
-type IAction[Context context.CustomContext] interface {
+type IAction interface {
 	IActionRoute
-	GetCallbackFn() func(ctx Context)
 }
 
 type ActionRoute struct {
@@ -90,10 +89,6 @@ func (a *ActionRoute) GetPostPath(vars ...string) string {
 	}
 
 	return path
-}
-
-func (a *ActionRouting[Context]) GetCallbackFn() func(ctx Context) {
-	return a.CallbackFn
 }
 
 // DeepCopy creates a deep copy of ActionRouting[Context].

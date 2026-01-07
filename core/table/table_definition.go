@@ -2,6 +2,7 @@ package table
 
 import (
 	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/action/actions"
 	action2 "github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
@@ -25,9 +26,9 @@ type TableDefinition[M core.Model] struct {
 	TitleIconObj            util.Resolvable[*ctxDriver.Column, *icon.Icon]
 	TitleDescriptionStr     util.Resolvable[*ctxDriver.Column, string]
 	ColumnsMap              *collections.OrderedMap[string, IColumnResolvable[M]]
-	HeaderActionsArr        []*action.HeaderActionResolvable[M]
-	BulkActionsArr          []*action.BulkActionResolvable[M]
-	ActionsArr              []*action.RowActionResolvable[M]
+	HeaderActionsArr        []actions.IActionResolvable[M]
+	BulkActionsArr          []actions.IActionResolvable[M]
+	ActionsArr              []actions.IActionResolvable[M]
 	GroupedAction           *action.RowGroupedActionsResolvable[M]
 	Sort                    []Sort
 	FiltersMap              *collections.OrderedMap[string, filter.ITableFilter[M]]
@@ -51,9 +52,9 @@ func NewTable[M core.Model](driver driver.IDriver[M]) *TableDefinition[M] {
 		PaginationPerPageArr:    util.Resolvable[*ctxDriver.Column, []uint]{IsStatic: true, StaticValue: []uint{10, 25, 50}},
 		Actionable:              action2.NewActionable(),
 		ColumnsMap:              collections.NewOrderedMap[string, IColumnResolvable[M]](),
-		HeaderActionsArr:        make([]*action.HeaderActionResolvable[M], 0),
-		BulkActionsArr:          make([]*action.BulkActionResolvable[M], 0),
-		ActionsArr:              make([]*action.RowActionResolvable[M], 0),
+		HeaderActionsArr:        make([]actions.IActionResolvable[M], 0),
+		BulkActionsArr:          make([]actions.IActionResolvable[M], 0),
+		ActionsArr:              make([]actions.IActionResolvable[M], 0),
 		FiltersMap:              collections.NewOrderedMap[string, filter.ITableFilter[M]](),
 		Sort:                    make([]Sort, 0),
 		BulkActionPositionStr:   util.Resolvable[*ctxDriver.Column, config.BulkActionsPosition]{IsStatic: true, StaticValue: config.BulkActionsHeader},
@@ -107,13 +108,13 @@ func (rt *TableDefinition[T]) Driver(driver driver.IDriver[T]) *TableDefinition[
 	return rt
 }
 
-func (rt *TableDefinition[T]) HeaderActions(actions ...*action.HeaderActionResolvable[T]) *TableDefinition[T] {
+func (rt *TableDefinition[T]) HeaderActions(actions ...actions.IActionResolvable[T]) *TableDefinition[T] {
 	for _, a := range actions {
 		if rt.ModelDriver == nil {
 			logger.Assert("CAN NOT SET ACTIONS WITHOUT DRIVER")
 		}
-		a.SetDriver(rt.ModelDriver)
-		rt.Actionable.PrefixedSubActionable(routes2.DefaultHeaderActionsPrefix, a.Actionable)
+		a.ISetDriver(rt.ModelDriver)
+		rt.Actionable.PrefixedSubActionable(routes2.DefaultHeaderActionsPrefix, a.GetActionable())
 	}
 	rt.HeaderActionsArr = actions
 	return rt
@@ -129,13 +130,13 @@ func (rt *TableDefinition[M]) Columns(columns ...IColumnResolvable[M]) *TableDef
 }
 
 // BulkActions accepts a list of bulk actions (actions that operate over 1 or more) rows as a group.
-func (rt *TableDefinition[M]) BulkActions(actions ...*action.BulkActionResolvable[M]) *TableDefinition[M] {
+func (rt *TableDefinition[M]) BulkActions(actions ...actions.IActionResolvable[M]) *TableDefinition[M] {
 	for _, a := range actions {
 		if rt.ModelDriver == nil {
 			logger.Assert("CAN NOT SET ACTIONS WITHOUT DRIVER")
 		}
-		a.SetDriver(rt.ModelDriver)
-		rt.Actionable.PrefixedSubActionable("/bulk-actions/", a.Actionable)
+		a.ISetDriver(rt.ModelDriver)
+		rt.Actionable.PrefixedSubActionable("/bulk-actions/", a.GetActionable())
 	}
 	rt.BulkActionsArr = actions
 	return rt
@@ -155,13 +156,13 @@ func (rt *TableDefinition[M]) BulkActions(actions ...*action.BulkActionResolvabl
 //}
 
 // RowActions accepts a list of actions to render inline in your row. These actions accept callbacks to allow the user to run server side actions.
-func (rt *TableDefinition[M]) RowActions(actions ...*action.RowActionResolvable[M]) *TableDefinition[M] {
+func (rt *TableDefinition[M]) RowActions(actions ...actions.IActionResolvable[M]) *TableDefinition[M] {
 	for _, a := range actions {
 		if rt.ModelDriver == nil {
 			logger.Assert("CAN NOT SET ACTIONS WITHOUT DRIVER")
 		}
-		a.SetDriver(rt.ModelDriver)
-		rt.Actionable.PrefixedSubActionable("/actions/", a.Actionable)
+		a.ISetDriver(rt.ModelDriver)
+		rt.Actionable.PrefixedSubActionable("/actions/", a.GetActionable())
 	}
 	rt.ActionsArr = actions
 	return rt
@@ -259,7 +260,7 @@ func (tr *TableDefinition[M]) PollMsFn(fn func(ctx *ctxDriver.Column) int) *Tabl
 	return tr
 }
 
-func (rt *TableDefinition[T]) GetBulkActions() []*action.BulkActionResolvable[T] {
+func (rt *TableDefinition[T]) GetBulkActions() []actions.IActionResolvable[T] {
 	return rt.BulkActionsArr
 }
 
