@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/attributes/shortcuts"
@@ -46,7 +47,7 @@ func NewActionResolvableDisparate[RoutingContext context.CustomContext, ButtonCo
 		ButtonObj:     *blocks.NewButtonResolvable[ButtonContext](name),
 		Actionable:    traits.NewActionable(),
 		SlugResolver:  routes.DefaultSlugResolver,
-		Resolver:      resolver,
+		Resolver:      resolvers.BaseActionResolver,
 		routeprefix:   routeprefix,
 	}
 }

@@ -29,26 +29,26 @@ type PanelPageResolvable[PageContext iridiumContext.CustomContext, T core.Model]
 	ContentSizeEnum    util.Resolvable[PageContext, enum.PageSize]
 }
 
-func NewPanelPage[PageContext iridiumContext.CustomContext](name string, slug string, actionable *traits.Actionable) *PanelPageResolvable[PageContext] {
+func NewPanelPage[PageContext iridiumContext.CustomContext, T core.Model](name string, slug string, actionable *traits.Actionable) *PanelPageResolvable[PageContext, T] {
 	slug = util.CleanSlug(slug)
 	a := traits.NewActionable()
 	a.PrefixedSubActionable(slug, actionable)
-	return &PanelPageResolvable[PageContext]{
+	return &PanelPageResolvable[PageContext, T]{
 		Navigable:       page.NewNavigable(name, slug),
 		Carrier:         a,
 		ContentSizeEnum: util.Resolvable[PageContext, enum.PageSize]{IsStatic: true, StaticValue: config.Config.DefaultScreenSize},
 	}
 }
 
-func (ppr *PanelPageResolvable[PageContext]) GetHeaderWidgets() []widget.IWidgetResolvable {
+func (ppr *PanelPageResolvable[PageContext, T]) GetHeaderWidgets() []widget.IWidgetResolvable {
 	return ppr.HeaderWidgetsArr
 }
 
-func (ppr *PanelPageResolvable[PageContext]) GetCarrier() *traits.Actionable {
+func (ppr *PanelPageResolvable[PageContext, T]) GetCarrier() *traits.Actionable {
 	return ppr.Carrier
 }
 
-func (ppr *PanelPageResolvable[PageContext]) RegisterRoutes(mux wrapper.IMux) {
+func (ppr *PanelPageResolvable[PageContext, T]) RegisterRoutes(mux wrapper.IMux) {
 	// Register any nested actions apart of this page that were carried up via the Actionable trait
 	ppr.Carrier.Execute(mux)
 	for _, w := range ppr.HeaderWidgetsArr {
@@ -56,11 +56,11 @@ func (ppr *PanelPageResolvable[PageContext]) RegisterRoutes(mux wrapper.IMux) {
 	}
 }
 
-func (cpp *PanelPageResolvable[PageContext]) GetSubPages() []page.IPanelPage {
+func (cpp *PanelPageResolvable[PageContext, T]) GetSubPages() []page.IPanelPage {
 	return cpp.SubPagesArr
 }
 
-func (cpp *PanelPageResolvable[PageContext]) GetNavSubPages() []navigation.INavigationElement {
+func (cpp *PanelPageResolvable[PageContext, T]) GetNavSubPages() []navigation.INavigationElement {
 	var navSubPages = make([]navigation.INavigationElement, len(cpp.SubPagesArr))
 	for i, sp := range cpp.SubPagesArr {
 		navSubPages[i] = sp
@@ -69,8 +69,8 @@ func (cpp *PanelPageResolvable[PageContext]) GetNavSubPages() []navigation.INavi
 }
 
 // Resolve will resolve the panelpageresolvable to its concrete form including all resolvable components like widgets and actions.
-func (ppr *PanelPageResolvable[PageContext]) Resolve(ctx PageContext) *PanelPageConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*PanelPageResolvable[PageContext], *PanelPageConcrete, PageContext](
+func (ppr *PanelPageResolvable[PageContext, T]) Resolve(ctx PageContext) *PanelPageConcrete {
+	return bootstrap.MustResolveConcreteWithContext[*PanelPageResolvable[PageContext, T], *PanelPageConcrete, PageContext](
 		ctx, resolvers.BasePanelPageResolver, ppr,
 	)
 }

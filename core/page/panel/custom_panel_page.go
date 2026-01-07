@@ -24,7 +24,7 @@ type customPanelPageContext = *context.PanelPage
 
 type CustomPanelPage struct {
 	page.BasePage
-	*PanelPageResolvable[customPanelPageContext]
+	*PanelPageResolvable[customPanelPageContext, any]
 	Content templ.Component
 }
 
@@ -32,7 +32,7 @@ func NewCustomPanelPage(name string, slug string) *CustomPanelPage {
 	slug = util.CleanSlug(slug)
 	return &CustomPanelPage{
 		BasePage:            page.NewBasePage(name, slug),
-		PanelPageResolvable: NewPanelPage[customPanelPageContext](name, slug, &traits.Actionable{}),
+		PanelPageResolvable: NewPanelPage[customPanelPageContext, any](name, slug, &traits.Actionable{}),
 		Content:             templ.NopComponent,
 	}
 }
@@ -123,12 +123,12 @@ func (cpp *CustomPanelPage) HeaderWidgets(widgets ...widget.IWidgetResolvable) *
 }
 
 // HeaderActions accepts a list of actions to be displayed on the right side of the header of the page.
-func (cpp *CustomPanelPage) HeaderActions(actions ...*actions.ActionResolvable[*context.PanelPage, *context.PanelPage, any]) *CustomPanelPage {
-	for _, a := range actions {
-		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr)+routes2.DefaultHeaderActionsPrefix, a.Actionable)
+func (cpp *CustomPanelPage) HeaderActions(acts ...actions.IActionResolvable[any]) *CustomPanelPage {
+	for _, a := range acts {
+		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr)+routes2.DefaultHeaderActionsPrefix, a.GetActionable())
 	}
 
-	cpp.PanelPageResolvable.HeaderActionsArr = actions
+	cpp.PanelPageResolvable.HeaderActionsArr = acts
 	return cpp
 }
 

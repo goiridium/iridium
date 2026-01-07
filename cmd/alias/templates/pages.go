@@ -15,8 +15,8 @@ var PageAliasImportTemplate = []string{
 }
 
 var PageAliasTemplate = `
-func Action(name string) *actions.ActionResolvable[*context.PanelPage, *context.PanelPage, any] {
-	return page.NewHeaderActionResolvable[any](name)
+func Action(name string) *actions.ActionResolvable[*context.PanelPage, *context.PanelPage, {{.QualifiedTypeName}}] {
+	return page.NewHeaderActionResolvable[{{.QualifiedTypeName}}](name)
 }
 
 func RecordAction(name string) *actions.ActionResolvable[*context.PanelPageRecordContext[{{.QualifiedTypeName}}], *context.PanelPageRecordContext[{{.QualifiedTypeName}}], {{.QualifiedTypeName}}] {

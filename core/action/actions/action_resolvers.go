@@ -20,6 +20,12 @@ import (
 type AttributeStrategy[RoutingContext context.CustomContext, ButtonContext context.CustomContext, T core.Model] = func(slug string, panel string, actionConcrete *ActionConcrete, ar *ActionResolvable[RoutingContext, ButtonContext, T]) map[string]any
 
 func RegisterActionResolvers[T core.Model]() {
+	// General
+	registerGeneralAction()
+
+	// Menu
+	registerPanelMenuAction[T]()
+
 	// Pages
 	registerPageHeaderAction[T]()
 	registerPageHeaderRecordAction[T]()
@@ -30,6 +36,28 @@ func RegisterActionResolvers[T core.Model]() {
 	registerTableHeaderAction[T]()
 }
 
+func registerGeneralAction() {
+	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*context.Action, *context.Action, any], *context.Action](
+		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*context.Action, *context.Action, any]) (*context.Action, error) {
+			return &context.Action{
+				Context: context.NewContext(r, w),
+			}, nil
+		},
+	)
+	registerConcreteResolver[*context.Action, *context.Action, any](nil)
+}
+
+func registerPanelMenuAction[T core.Model]() {
+	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*context.PanelMenu, *context.PanelMenu, any], *context.PanelMenu](
+		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*context.PanelMenu, *context.PanelMenu, any]) (*context.PanelMenu, error) {
+			return &context.PanelMenu{
+				Context: context.NewContext(r, w),
+			}, nil
+		},
+	)
+	registerConcreteResolver[*context.PanelMenu, *context.PanelMenu, any](nil)
+}
+
 func registerPageHeaderAction[T core.Model]() {
 	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*context.PanelPage, *context.PanelPage, T], *context.PanelPage](
 		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*context.PanelPage, *context.PanelPage, T]) (*context.PanelPage, error) {
@@ -38,7 +66,7 @@ func registerPageHeaderAction[T core.Model]() {
 			}, nil
 		},
 	)
-	registerConcreteResolver[*context.TableRowAction[T], *context.TableRowAction[T], T](nil)
+	registerConcreteResolver[*context.PanelPage, *context.PanelPage, T](nil)
 }
 
 func registerPageHeaderRecordAction[T core.Model]() {
@@ -59,7 +87,7 @@ func registerPageHeaderRecordAction[T core.Model]() {
 			}, nil
 		},
 	)
-	registerConcreteResolver[*context.TableRowAction[T], *context.TableRowAction[T], T](nil)
+	registerConcreteResolver[*context.PanelPageRecordContext[T], *context.PanelPageRecordContext[T], T](nil)
 }
 
 func registerTableHeaderAction[T core.Model]() {
@@ -72,7 +100,7 @@ func registerTableHeaderAction[T core.Model]() {
 			}, nil
 		},
 	)
-	registerConcreteResolver[*context.TableRowAction[T], *context.TableRowAction[T], T](nil)
+	registerConcreteResolver[*context.Table[T], *context.Table[T], T](nil)
 }
 
 func registerTableRowAction[T core.Model]() {

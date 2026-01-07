@@ -124,22 +124,22 @@ func RegisterPageResolvers[T core.Model]() {
 
 	// Panel Page Resolvers
 	{
-		bootstrap.RegisterContextResolver[*PanelPageResolvable[*context.PanelPage], *PanelPageConcrete, *context.PanelPage](
-			resolvers.BasePanelPageResolver, func(ctx *context.PanelPage, v *PanelPageResolvable[*context.PanelPage]) (*PanelPageConcrete, error) {
-				return resolveBasePanelPage[*context.PanelPage](ctx, v)
+		bootstrap.RegisterContextResolver[*PanelPageResolvable[*context.PanelPage, T], *PanelPageConcrete, *context.PanelPage](
+			resolvers.BasePanelPageResolver, func(ctx *context.PanelPage, v *PanelPageResolvable[*context.PanelPage, T]) (*PanelPageConcrete, error) {
+				return resolveBasePanelPage[*context.PanelPage, T](ctx, v)
 			},
 		)
 
-		bootstrap.RegisterContextResolver[*PanelPageResolvable[*context.PanelPageRecordContext[T]], *PanelPageConcrete, *context.PanelPageRecordContext[T]](
-			resolvers.BasePanelPageResolver, func(ctx *context.PanelPageRecordContext[T], v *PanelPageResolvable[*context.PanelPageRecordContext[T]]) (*PanelPageConcrete, error) {
-				return resolveBasePanelPage[*context.PanelPageRecordContext[T]](ctx, v)
+		bootstrap.RegisterContextResolver[*PanelPageResolvable[*context.PanelPageRecordContext[T], T], *PanelPageConcrete, *context.PanelPageRecordContext[T]](
+			resolvers.BasePanelPageResolver, func(ctx *context.PanelPageRecordContext[T], v *PanelPageResolvable[*context.PanelPageRecordContext[T], T]) (*PanelPageConcrete, error) {
+				return resolveBasePanelPage[*context.PanelPageRecordContext[T], T](ctx, v)
 			},
 		)
 	}
 
 }
 
-func resolveBasePanelPage[Context context.CustomContext](ctx Context, v *PanelPageResolvable[Context]) (*PanelPageConcrete, error) {
+func resolveBasePanelPage[Context context.CustomContext, T core.Model](ctx Context, v *PanelPageResolvable[Context, T]) (*PanelPageConcrete, error) {
 	var headerActions = make([]actions.IActionConcrete, 0, len(v.HeaderActionsArr))
 	for _, a := range v.HeaderActionsArr {
 		headerActions = append(headerActions, a.Resolve(ctx))
