@@ -68,7 +68,7 @@ func NewConcreteTable[T core.Model](schema ...column.IColumnConcrete[T]) *TableC
 		PaginationPerPageArr:    []uint{10, 25, 50},
 		ColumnsMap:              collections.NewOrderedMap[string, column.IColumnConcrete[T]](),
 		BulkActionsArr:          make([]actions.IActionConcrete, 0),
-		ActionsArr:              make([]actions.IActionConcrete, 0),
+		ActionsArr:              make([]actions.IActionResolvable[T], 0),
 		FiltersMap:              collections.NewOrderedMap[string, filter.ITableFilter[T]](),
 		SortArr:                 make([]Sort, 0),
 		BulkActionPositionStr:   config.BulkActionsHeader,
@@ -147,7 +147,7 @@ func (t *TableConcrete[T]) HasOneSearchableField() bool {
 	return false
 }
 
-func (t *TableConcrete[T]) GetActions() []actions.IActionConcrete {
+func (t *TableConcrete[T]) GetActions() []actions.IActionResolvable[T] {
 	return t.ActionsArr
 }
 

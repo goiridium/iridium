@@ -261,7 +261,7 @@ func (r *SelectResolvable[T]) Live() *SelectResolvable[T] {
 }
 
 // LiveFn is a callback wrapper for Live
-func (r *SelectResolvable[T]) LiveFn(value func(ctx *ctxPage.FieldContext[T]) bool) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) LiveFn(value func(ctx *ctxPage.Field[T]) bool) *SelectResolvable[T] {
 	util.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, value)
 	return r
 }
@@ -273,14 +273,14 @@ func (r *SelectResolvable[T]) Debounce(debounce uint) *SelectResolvable[T] {
 }
 
 // DebounceFn is a callback wrapper for Debounce
-func (r *SelectResolvable[T]) DebounceFn(debounce func(ctx *ctxPage.FieldContext[T]) uint) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) DebounceFn(debounce func(ctx *ctxPage.Field[T]) uint) *SelectResolvable[T] {
 	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
 	return r
 }
 
 // Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
 func (r *SelectResolvable[T]) Required() *SelectResolvable[T] {
-	r.RequiredBool = util.Resolvable[*ctxPage.FieldContext[T], bool]{StaticValue: true, IsStatic: true}
+	r.RequiredBool = util.Resolvable[*ctxPage.Field[T], bool]{StaticValue: true, IsStatic: true}
 	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Required[T]())
 	return r
 }
@@ -298,7 +298,7 @@ func (r *SelectResolvable[T]) Label(label string) *SelectResolvable[T] {
 }
 
 // LabelFn is a callback wrapper for Label
-func (r *SelectResolvable[T]) LabelFn(label func(ctx *ctxPage.FieldContext[T]) string) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) LabelFn(label func(ctx *ctxPage.Field[T]) string) *SelectResolvable[T] {
 	util.SetFieldValue(&r.LabelStr, label)
 	return r
 }
@@ -310,8 +310,8 @@ func (r *SelectResolvable[T]) DefaultValue(value string) *SelectResolvable[T] {
 }
 
 // DefaultValueFn is a callback wrapper for DefaultValue
-func (r *SelectResolvable[T]) DefaultValueFn(value func(ctx *ctxPage.FieldContext[T]) string) *SelectResolvable[T] {
-	util.SetFieldValue(&r.DefaultValueArr, func(ctx *ctxPage.FieldContext[T]) []string {
+func (r *SelectResolvable[T]) DefaultValueFn(value func(ctx *ctxPage.Field[T]) string) *SelectResolvable[T] {
+	util.SetFieldValue(&r.DefaultValueArr, func(ctx *ctxPage.Field[T]) []string {
 		return []string{value(ctx)}
 	})
 	return r
@@ -324,7 +324,7 @@ func (r *SelectResolvable[T]) DefaultArrValue(value []string) *SelectResolvable[
 }
 
 // DefaultArrValueFn is a callback wrapper for DefaultArrValue
-func (r *SelectResolvable[T]) DefaultArrValueFn(value func(ctx *ctxPage.FieldContext[T]) []string) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) DefaultArrValueFn(value func(ctx *ctxPage.Field[T]) []string) *SelectResolvable[T] {
 	util.SetFieldValue(&r.DefaultValueArr, value)
 	return r
 }
@@ -337,7 +337,7 @@ func (r *SelectResolvable[T]) Disabled() *SelectResolvable[T] {
 }
 
 // DisabledFn is a callback wrapper for Disabled
-func (r *SelectResolvable[T]) DisabledFn(value func(ctx *ctxPage.FieldContext[T]) bool) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) DisabledFn(value func(ctx *ctxPage.Field[T]) bool) *SelectResolvable[T] {
 	util.SetFieldValue(&r.DisabledBool, value)
 	return r
 }
@@ -350,7 +350,7 @@ func (r *SelectResolvable[T]) ReadOnly() *SelectResolvable[T] {
 }
 
 // ReadOnlyFn is a callback wrapper for ReadOnly
-func (r *SelectResolvable[T]) ReadOnlyFn(value func(ctx *ctxPage.FieldContext[T]) bool) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) ReadOnlyFn(value func(ctx *ctxPage.Field[T]) bool) *SelectResolvable[T] {
 	util.SetFieldValue(&r.ReadOnlyBool, value)
 	return r
 }
@@ -362,8 +362,8 @@ func (r *SelectResolvable[T]) ColumnSpanFixed(spans int) *SelectResolvable[T] {
 }
 
 // ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
-func (i *SelectResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxPage.FieldContext[T]) int) *SelectResolvable[T] {
-	util.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxPage.FieldContext[T]) map[string]int {
+func (i *SelectResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxPage.Field[T]) int) *SelectResolvable[T] {
+	util.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxPage.Field[T]) map[string]int {
 		return map[string]int{"xs": spans(ctx)}
 	})
 	return i
@@ -377,7 +377,7 @@ func (r *SelectResolvable[T]) ColumnSpan(spans map[string]int) *SelectResolvable
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
-func (r *SelectResolvable[T]) ColumnSpanFn(spans func(ctx *ctxPage.FieldContext[T]) map[string]int) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) ColumnSpanFn(spans func(ctx *ctxPage.Field[T]) map[string]int) *SelectResolvable[T] {
 	util.SetFieldValue(&r.ColumnSpanMap, spans)
 	return r
 }
@@ -395,19 +395,19 @@ func (r *SelectResolvable[T]) Attributes(attributes templ.Attributes) *SelectRes
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (r *SelectResolvable[T]) AttributesFn(attributes func(ctx *ctxPage.FieldContext[T]) templ.Attributes) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) AttributesFn(attributes func(ctx *ctxPage.Field[T]) templ.Attributes) *SelectResolvable[T] {
 	util.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
 
 // MutateStateBeforeFill is a callback that allows you to change your fields value before it is filled from the current request.
-func (r *SelectResolvable[T]) MutateStateBeforeFill(fn func(state []string, ctx *ctxPage.FieldContext[T]) ([]string, error)) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) MutateStateBeforeFill(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *SelectResolvable[T] {
 	r.MutateStateBeforeFillFn = fn
 	return r
 }
 
 // MutateStateBeforeValidate is a callback that allows you to change your fields value before it is validated.
-func (r *SelectResolvable[T]) MutateStateBeforeValidate(fn func(state []string, ctx *ctxPage.FieldContext[T]) ([]string, error)) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) MutateStateBeforeValidate(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *SelectResolvable[T] {
 	r.MutateStateBeforeValidateFn = fn
 	return r
 }
@@ -415,7 +415,7 @@ func (r *SelectResolvable[T]) MutateStateBeforeValidate(fn func(state []string, 
 // AfterStateUpdated is a callback that runs after the field's state has been updated. This will run directly if a user
 // changes the field value if you applied the Live callback. Updating another field's value using the field context's ctx.Set() or
 // ctx.SetArr() methods will run the updated fields AfterStateUpdated callback. This can chain infinitely (please be cautious).
-func (r *SelectResolvable[T]) AfterStateUpdated(fn func(state []string, ctx *ctxPage.FieldContext[T]) ([]string, error)) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) AfterStateUpdated(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *SelectResolvable[T] {
 	r.AfterStateUpdatedFn = fn
 	return r
 }
@@ -427,7 +427,7 @@ func (ir *SelectResolvable[T]) Inline() *SelectResolvable[T] {
 }
 
 // InlineFn is a callback wrapper for Inline
-func (ir *SelectResolvable[T]) InlineFn(value func(ctx *ctxPage.FieldContext[T]) bool) *SelectResolvable[T] {
+func (ir *SelectResolvable[T]) InlineFn(value func(ctx *ctxPage.Field[T]) bool) *SelectResolvable[T] {
 	util.SetFieldValue(&ir.InlineBool, value)
 	return ir
 }

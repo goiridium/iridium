@@ -6,8 +6,6 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/table"
-	"github.com/iridiumgo/iridium/core/table/action"
-	"github.com/iridiumgo/iridium/view/blocks"
 	tableView "github.com/iridiumgo/iridium/view/core/table"
 )
 
@@ -42,19 +40,5 @@ func TableViews[T core.Model]() {
 			return tableView.NewPaginator(u).Component(), nil
 		},
 	)
-	bootstrap.RegisterNamedView(
-		views.TableRowAction, func(u *action.RowActionConcrete[T]) (templ.Component, error) {
-			return blocks.NewButton(&u.ButtonObj).Component(), nil
-		},
-	)
-	bootstrap.RegisterNamedView(
-		views.TableBulkAction, func(u *action.BulkActionConcrete[T]) (templ.Component, error) {
-			return blocks.NewButton(&u.ButtonObj).Component(), nil
-		},
-	)
-	bootstrap.RegisterNamedView(
-		views.TableHeaderAction, func(u *action.HeaderActionConcrete[T]) (templ.Component, error) {
-			return blocks.NewButton(&u.ButtonObj).Component(), nil
-		},
-	)
+
 }

@@ -12,8 +12,8 @@ func (rg *{{.Name}}Resolvable[T]) SchemaColumnsFixed(columns int) *{{.Name}}Reso
 }
 
 // SchemaColumnsFixedFn is a callback wrapper for SchemaColumnsFixed
-func (rg *{{.Name}}Resolvable[T]) SchemaColumnsFixedFn(spans func(ctx *ctxPage.FieldContext[T]) int) {
-	util.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, func(ctx *ctxPage.FieldContext[T]) map[string]int {
+func (rg *{{.Name}}Resolvable[T]) SchemaColumnsFixedFn(spans func(ctx *ctxPage.Field[T]) int) {
+	util.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, func(ctx *ctxPage.Field[T]) map[string]int {
 		return util2.ColumnSpanFixed(spans(ctx))
 	})
 }
@@ -26,7 +26,7 @@ func (rg *{{.Name}}Resolvable[T]) SchemaColumns(spans map[string]int) *{{.Name}}
 }
 
 // SchemaColumnsFn is a callback wrapper for SchemaColumns
-func (rg *{{.Name}}Resolvable[T]) SchemaColumnsFn(spans func(ctx *ctxPage.FieldContext[T]) map[string]int) *{{.Name}}Resolvable[T] {
+func (rg *{{.Name}}Resolvable[T]) SchemaColumnsFn(spans func(ctx *ctxPage.Field[T]) map[string]int) *{{.Name}}Resolvable[T] {
 	util.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, spans)
 	return rg
 }
@@ -39,8 +39,8 @@ func (rg *{{.Name}}Resolvable[T]) ColumnsFixed(columns int) *{{.Name}}Resolvable
 }
 
 // ColumnsFixedFn is a callback wrapper for ColumnsFixed
-func (rg *{{.Name}}Resolvable[T]) ColumnsFixedFn(spans func(ctx *ctxPage.FieldContext[T]) int) {
-	util.SetFieldValue(&rg.ColumnSpanMap, func(ctx *ctxPage.FieldContext[T]) map[string]int {
+func (rg *{{.Name}}Resolvable[T]) ColumnsFixedFn(spans func(ctx *ctxPage.Field[T]) int) {
+	util.SetFieldValue(&rg.ColumnSpanMap, func(ctx *ctxPage.Field[T]) map[string]int {
 		return util2.ColumnSpanFixed(spans(ctx))
 	})
 }
@@ -54,7 +54,7 @@ func (rg *{{.Name}}Resolvable[T]) ColumnSpan(spans map[string]int) *{{.Name}}Res
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
-func (rg *{{.Name}}Resolvable[T]) ColumnSpanFn(spans func(ctx *ctxPage.FieldContext[T]) map[string]int) *{{.Name}}Resolvable[T] {
+func (rg *{{.Name}}Resolvable[T]) ColumnSpanFn(spans func(ctx *ctxPage.Field[T]) map[string]int) *{{.Name}}Resolvable[T] {
 	util.SetFieldValue(&rg.ColumnSpanMap, spans)
 	return rg
 }
@@ -73,7 +73,7 @@ func (rg *{{.Name}}Resolvable[T]) Attributes(attributes map[string]any) *{{.Name
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (rg *{{.Name}}Resolvable[T]) AttributesFn(attributes func(ctx *ctxPage.FieldContext[T]) map[string]any) *{{.Name}}Resolvable[T] {
+func (rg *{{.Name}}Resolvable[T]) AttributesFn(attributes func(ctx *ctxPage.Field[T]) map[string]any) *{{.Name}}Resolvable[T] {
 	util.SetFieldValue(&rg.AttributesMap, attributes)
 	return rg
 }

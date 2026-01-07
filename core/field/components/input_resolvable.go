@@ -210,7 +210,7 @@ func (r *InputResolvable[T]) Live() *InputResolvable[T] {
 }
 
 // LiveFn is a callback wrapper for Live
-func (r *InputResolvable[T]) LiveFn(value func(ctx *ctxPage.FieldContext[T]) bool) *InputResolvable[T] {
+func (r *InputResolvable[T]) LiveFn(value func(ctx *ctxPage.Field[T]) bool) *InputResolvable[T] {
 	util.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, value)
 	return r
 }
@@ -222,14 +222,14 @@ func (r *InputResolvable[T]) Debounce(debounce uint) *InputResolvable[T] {
 }
 
 // DebounceFn is a callback wrapper for Debounce
-func (r *InputResolvable[T]) DebounceFn(debounce func(ctx *ctxPage.FieldContext[T]) uint) *InputResolvable[T] {
+func (r *InputResolvable[T]) DebounceFn(debounce func(ctx *ctxPage.Field[T]) uint) *InputResolvable[T] {
 	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
 	return r
 }
 
 // Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
 func (r *InputResolvable[T]) Required() *InputResolvable[T] {
-	r.RequiredBool = util.Resolvable[*ctxPage.FieldContext[T], bool]{StaticValue: true, IsStatic: true}
+	r.RequiredBool = util.Resolvable[*ctxPage.Field[T], bool]{StaticValue: true, IsStatic: true}
 	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Required[T]())
 	return r
 }
@@ -247,7 +247,7 @@ func (r *InputResolvable[T]) Label(label string) *InputResolvable[T] {
 }
 
 // LabelFn is a callback wrapper for Label
-func (r *InputResolvable[T]) LabelFn(label func(ctx *ctxPage.FieldContext[T]) string) *InputResolvable[T] {
+func (r *InputResolvable[T]) LabelFn(label func(ctx *ctxPage.Field[T]) string) *InputResolvable[T] {
 	util.SetFieldValue(&r.LabelStr, label)
 	return r
 }
@@ -259,8 +259,8 @@ func (r *InputResolvable[T]) DefaultValue(value string) *InputResolvable[T] {
 }
 
 // DefaultValueFn is a callback wrapper for DefaultValue
-func (r *InputResolvable[T]) DefaultValueFn(value func(ctx *ctxPage.FieldContext[T]) string) *InputResolvable[T] {
-	util.SetFieldValue(&r.DefaultValueArr, func(ctx *ctxPage.FieldContext[T]) []string {
+func (r *InputResolvable[T]) DefaultValueFn(value func(ctx *ctxPage.Field[T]) string) *InputResolvable[T] {
+	util.SetFieldValue(&r.DefaultValueArr, func(ctx *ctxPage.Field[T]) []string {
 		return []string{value(ctx)}
 	})
 	return r
@@ -273,7 +273,7 @@ func (r *InputResolvable[T]) DefaultArrValue(value []string) *InputResolvable[T]
 }
 
 // DefaultArrValueFn is a callback wrapper for DefaultArrValue
-func (r *InputResolvable[T]) DefaultArrValueFn(value func(ctx *ctxPage.FieldContext[T]) []string) *InputResolvable[T] {
+func (r *InputResolvable[T]) DefaultArrValueFn(value func(ctx *ctxPage.Field[T]) []string) *InputResolvable[T] {
 	util.SetFieldValue(&r.DefaultValueArr, value)
 	return r
 }
@@ -286,7 +286,7 @@ func (r *InputResolvable[T]) Disabled() *InputResolvable[T] {
 }
 
 // DisabledFn is a callback wrapper for Disabled
-func (r *InputResolvable[T]) DisabledFn(value func(ctx *ctxPage.FieldContext[T]) bool) *InputResolvable[T] {
+func (r *InputResolvable[T]) DisabledFn(value func(ctx *ctxPage.Field[T]) bool) *InputResolvable[T] {
 	util.SetFieldValue(&r.DisabledBool, value)
 	return r
 }
@@ -299,7 +299,7 @@ func (r *InputResolvable[T]) ReadOnly() *InputResolvable[T] {
 }
 
 // ReadOnlyFn is a callback wrapper for ReadOnly
-func (r *InputResolvable[T]) ReadOnlyFn(value func(ctx *ctxPage.FieldContext[T]) bool) *InputResolvable[T] {
+func (r *InputResolvable[T]) ReadOnlyFn(value func(ctx *ctxPage.Field[T]) bool) *InputResolvable[T] {
 	util.SetFieldValue(&r.ReadOnlyBool, value)
 	return r
 }
@@ -311,8 +311,8 @@ func (r *InputResolvable[T]) ColumnSpanFixed(spans int) *InputResolvable[T] {
 }
 
 // ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
-func (i *InputResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxPage.FieldContext[T]) int) *InputResolvable[T] {
-	util.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxPage.FieldContext[T]) map[string]int {
+func (i *InputResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxPage.Field[T]) int) *InputResolvable[T] {
+	util.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxPage.Field[T]) map[string]int {
 		return map[string]int{"xs": spans(ctx)}
 	})
 	return i
@@ -326,7 +326,7 @@ func (r *InputResolvable[T]) ColumnSpan(spans map[string]int) *InputResolvable[T
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
-func (r *InputResolvable[T]) ColumnSpanFn(spans func(ctx *ctxPage.FieldContext[T]) map[string]int) *InputResolvable[T] {
+func (r *InputResolvable[T]) ColumnSpanFn(spans func(ctx *ctxPage.Field[T]) map[string]int) *InputResolvable[T] {
 	util.SetFieldValue(&r.ColumnSpanMap, spans)
 	return r
 }
@@ -344,19 +344,19 @@ func (r *InputResolvable[T]) Attributes(attributes templ.Attributes) *InputResol
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (r *InputResolvable[T]) AttributesFn(attributes func(ctx *ctxPage.FieldContext[T]) templ.Attributes) *InputResolvable[T] {
+func (r *InputResolvable[T]) AttributesFn(attributes func(ctx *ctxPage.Field[T]) templ.Attributes) *InputResolvable[T] {
 	util.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
 
 // MutateStateBeforeFill is a callback that allows you to change your fields value before it is filled from the current request.
-func (r *InputResolvable[T]) MutateStateBeforeFill(fn func(state []string, ctx *ctxPage.FieldContext[T]) ([]string, error)) *InputResolvable[T] {
+func (r *InputResolvable[T]) MutateStateBeforeFill(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *InputResolvable[T] {
 	r.MutateStateBeforeFillFn = fn
 	return r
 }
 
 // MutateStateBeforeValidate is a callback that allows you to change your fields value before it is validated.
-func (r *InputResolvable[T]) MutateStateBeforeValidate(fn func(state []string, ctx *ctxPage.FieldContext[T]) ([]string, error)) *InputResolvable[T] {
+func (r *InputResolvable[T]) MutateStateBeforeValidate(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *InputResolvable[T] {
 	r.MutateStateBeforeValidateFn = fn
 	return r
 }
@@ -364,7 +364,7 @@ func (r *InputResolvable[T]) MutateStateBeforeValidate(fn func(state []string, c
 // AfterStateUpdated is a callback that runs after the field's state has been updated. This will run directly if a user
 // changes the field value if you applied the Live callback. Updating another field's value using the field context's ctx.Set() or
 // ctx.SetArr() methods will run the updated fields AfterStateUpdated callback. This can chain infinitely (please be cautious).
-func (r *InputResolvable[T]) AfterStateUpdated(fn func(state []string, ctx *ctxPage.FieldContext[T]) ([]string, error)) *InputResolvable[T] {
+func (r *InputResolvable[T]) AfterStateUpdated(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *InputResolvable[T] {
 	r.AfterStateUpdatedFn = fn
 	return r
 }
@@ -376,7 +376,7 @@ func (ir *InputResolvable[T]) Inline() *InputResolvable[T] {
 }
 
 // InlineFn is a callback wrapper for Inline
-func (ir *InputResolvable[T]) InlineFn(value func(ctx *ctxPage.FieldContext[T]) bool) *InputResolvable[T] {
+func (ir *InputResolvable[T]) InlineFn(value func(ctx *ctxPage.Field[T]) bool) *InputResolvable[T] {
 	util.SetFieldValue(&ir.InlineBool, value)
 	return ir
 }

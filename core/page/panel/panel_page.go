@@ -23,7 +23,7 @@ type PanelPageResolvable[PageContext iridiumContext.CustomContext] struct {
 	SubPagesArr        []page.IPanelPage
 	DescriptionStr     util.Resolvable[PageContext, string]
 	HasBreadCrumbsBool util.Resolvable[PageContext, bool]
-	HeaderActionsArr   []*actions.ActionResolvable[PageContext, PageContext]
+	HeaderActionsArr   []*actions.ActionResolvable[PageContext, PageContext, any]
 	HeaderWidgetsArr   []widget.IWidgetResolvable
 	ContentSizeEnum    util.Resolvable[PageContext, enum.PageSize]
 }

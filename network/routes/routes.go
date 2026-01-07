@@ -9,6 +9,8 @@ const (
 	DefaultTableHeaderActionsPrefix string = "/table/header-actions/"
 	DefaultTableBulkActionPrefix    string = "/table/bulk-actions/"
 
+	DefaultMenuActionPrefix string = "/menu-actions/"
+
 	FormFileUploadRoute string = "/form/upload"
 	FormActionRoute     string = "/form/action"
 	FormLiveRoute       string = "/form/live"

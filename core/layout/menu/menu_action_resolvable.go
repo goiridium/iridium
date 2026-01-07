@@ -2,23 +2,25 @@ package menu
 
 import (
 	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/attributes/shortcuts"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/network/routes"
 	"github.com/iridiumgo/iridium/network/wrapper"
 	"github.com/iridiumgo/iridium/view/icon"
 )
 
 type MenuActionResolvable[Context context.CustomContext] struct {
-	actions.ActionResolvable[Context, Context]
-	TopSeparatorBool    util.Resolvable[Context, bool]
-	BottomSeparatorBool util.Resolvable[Context, bool]
+	actions.ActionResolvable[Context, Context, any] // TODO - update any
+	TopSeparatorBool                                util.Resolvable[Context, bool]
+	BottomSeparatorBool                             util.Resolvable[Context, bool]
 }
 
 func NewResolvableMenuAction[Context context.CustomContext](name string) *MenuActionResolvable[Context] {
 	return &MenuActionResolvable[Context]{
-		ActionResolvable: *actions.NewActionResolvable[Context](name),
+		ActionResolvable: *actions.NewActionResolvable[Context, any](name, resolvers.MenuResolver, routes.DefaultMenuActionPrefix),
 	}
 }
 
