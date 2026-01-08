@@ -67,7 +67,7 @@ func (cf *FormResolvable[T]) ActionCallback(fn func(model *T, ctx *ctxPage.FormS
 }
 
 func (cf *FormResolvable[T]) DataCallback(fn func(ctx *ctxPage.FormSubmit[T]) (url.Values, error)) *FormResolvable[T] {
-	cf.FormDefinition.FormHooksArr.DataSource = fn
+	cf.FormDefinition.FormHooksArr.Fill = fn
 	return cf
 }
 

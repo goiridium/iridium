@@ -11,7 +11,7 @@ type FormDefinitonConcrete[T any] struct {
 	FieldsArr      []field.IFormFieldResolvable[T]
 	FieldsMap      map[string]field.IFormFieldResolvable[T]
 	GridColumnsMap map[string]int
-	FormHooksArr   FormLifecycleHooks[T]
+	FormHooksArr   *FormLifecycleHooks[T]
 	ModelDriver    driver.IDriver[T]
 	DisabledBool   bool
 }

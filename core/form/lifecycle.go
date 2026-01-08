@@ -22,10 +22,11 @@ import (
 // instead just running the Fill & Validation hooks.
 type FormLifecycleHooks[T core.Model] struct {
 	// Data Hooks //
-	// DataSource is an optional callback that will provide an inital source of values for the form parsing.
+	// Fill is an optional callback that will provide an inital source of values for the form parsing.
 	// For example, when on an edit page, we need to provide some values to populate the values of our form by reading a model via a driver.
 	// On a create page, we'd end up setting this to an empty set of url.Values since all fields should be null (baring any defaults the user set which is handled elsewhere)
-	DataSource func(ctx *ctxPage.FormSubmit[T]) (url.Values, error)
+	Fill      func(ctx *ctxPage.FormSubmit[T]) (url.Values, error)
+	FillModel func(ctx *ctxPage.FormSubmit[T]) (*T, error)
 
 	// Validation Hooks //
 	// MutateFormDataBeforeValidation allows users to change the current values apart of the form's submission before they are validated
@@ -49,18 +50,8 @@ type FormLifecycleHooks[T core.Model] struct {
 	AfterAction func(model *T, ctx *ctxPage.FormSubmit[T]) error
 }
 
-func NewFormLifecycleHooks[T core.Model](driver driver.IDriver[T]) FormLifecycleHooks[T] {
-	return FormLifecycleHooks[T]{
-		DataSource: func(ctx *ctxPage.FormSubmit[T]) (url.Values, error) {
-			if ctx.Model == nil {
-				return url.Values{}, errors.New("model is nil")
-			}
-			data, err := ParseTypeToValues[T](ctx.Model)
-			if err != nil {
-				return url.Values{}, err
-			}
-			return data, nil
-		},
+func NewFormLifecycleHooks[T core.Model](driver driver.IDriver[T]) *FormLifecycleHooks[T] {
+	xs := &FormLifecycleHooks[T]{
 		Action: func(model *T, ctx *ctxPage.FormSubmit[T]) error {
 			_, err := driver.Upsert(model)
 			if err != nil {
@@ -76,13 +67,32 @@ func NewFormLifecycleHooks[T core.Model](driver driver.IDriver[T]) FormLifecycle
 			return nil
 		},
 	}
+	xs.Fill = func(ctx *ctxPage.FormSubmit[T]) (url.Values, error) {
+		var err error
+		targetModel := ctx.Model
+		if targetModel == nil {
+			if xs.FillModel == nil {
+				return url.Values{}, errors.New("model is nil")
+			}
+			targetModel, err = xs.FillModel(ctx)
+			if err != nil || targetModel == nil {
+				return url.Values{}, errors.New("model is nil after using FillModelCallback callback. Check your custom method")
+			}
+		}
+		data, err := ParseTypeToValues[T](targetModel)
+		if err != nil {
+			return url.Values{}, err
+		}
+		return data, nil
+	}
+	return xs
 }
 
 // FormLifecycleManager orchestrates the entire form lifecycle
 type FormLifecycleManager[T core.Model] struct {
 	Form              *FormRoot[T]
 	FlatForm          map[string]*FormNode[T]
-	FormHooks         FormLifecycleHooks[T]
+	FormHooks         *FormLifecycleHooks[T]
 	Data              url.Values
 	ValidationOptions *options.FieldValidation
 	FormCtx           *ctxPage.FormSubmit[T]
