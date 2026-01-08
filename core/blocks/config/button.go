@@ -8,6 +8,7 @@ const (
 	ButtonStyleDestructive ButtonStyle = "destructive"
 	ButtonStyleOutline     ButtonStyle = "outline"
 	ButtonStyleGhost       ButtonStyle = "ghost"
+	ButtonStyleLink        ButtonStyle = "link"
 )
 
 func (style ButtonStyle) String() string {

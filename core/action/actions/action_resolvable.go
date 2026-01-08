@@ -180,6 +180,36 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) HideShortcutFn(hi
 	return mar
 }
 
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Primary() *ActionResolvable[RoutingContext, ButtonContext, T] {
+	util.SetFieldValue(&mar.ButtonObj.StyleStr, config.ButtonStylePrimary)
+	return mar
+}
+
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Secondary() *ActionResolvable[RoutingContext, ButtonContext, T] {
+	util.SetFieldValue(&mar.ButtonObj.StyleStr, config.ButtonStyleSecondary)
+	return mar
+}
+
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Destructive() *ActionResolvable[RoutingContext, ButtonContext, T] {
+	util.SetFieldValue(&mar.ButtonObj.StyleStr, config.ButtonStyleDestructive)
+	return mar
+}
+
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Outline() *ActionResolvable[RoutingContext, ButtonContext, T] {
+	util.SetFieldValue(&mar.ButtonObj.StyleStr, config.ButtonStyleOutline)
+	return mar
+}
+
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Ghost() *ActionResolvable[RoutingContext, ButtonContext, T] {
+	util.SetFieldValue(&mar.ButtonObj.StyleStr, config.ButtonStyleGhost)
+	return mar
+}
+
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Link() *ActionResolvable[RoutingContext, ButtonContext, T] {
+	util.SetFieldValue(&mar.ButtonObj.StyleStr, config.ButtonStyleLink)
+	return mar
+}
+
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Style(style config.ButtonStyle) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	util.SetFieldValue(&mar.ButtonObj.StyleStr, style)
 	return mar
@@ -187,6 +217,21 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Style(style confi
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) StyleFn(style func(ctx ButtonContext) config.ButtonStyle) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	util.SetFieldValue(&mar.ButtonObj.StyleStr, style)
+	return mar
+}
+
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Small() *ActionResolvable[RoutingContext, ButtonContext, T] {
+	util.SetFieldValue(&mar.ButtonObj.SizeStr, config.ButtonSizeSmall)
+	return mar
+}
+
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Medium() *ActionResolvable[RoutingContext, ButtonContext, T] {
+	util.SetFieldValue(&mar.ButtonObj.SizeStr, config.ButtonSizeMedium)
+	return mar
+}
+
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Large() *ActionResolvable[RoutingContext, ButtonContext, T] {
+	util.SetFieldValue(&mar.ButtonObj.SizeStr, config.ButtonSizeLarge)
 	return mar
 }
 
