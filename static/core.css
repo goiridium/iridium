@@ -456,10 +456,15 @@
     .btn-icon-outline,
     .btn-sm-icon-outline,
     .btn-lg-icon-outline {
-        @apply border bg-background shadow-xs dark:bg-input/30 dark:border-input;
+        @apply text-primary underline-offset-4 shadow-none bg-transparent;
+
         &:hover,
         &[aria-pressed='true'] {
-            @apply bg-accent text-accent-foreground dark:bg-accent/50;
+            @apply underline bg-transparent text-primary/80;
+        }
+
+        &.btn, &.btn-sm, &.btn-lg {
+            @apply bg-transparent border-transparent shadow-none;
         }
     }
     .btn-ghost,
