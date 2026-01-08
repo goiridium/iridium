@@ -10,6 +10,10 @@ type ActionConcrete struct {
 	ButtonObj blocks.ButtonConcrete
 }
 
+func (ac *ActionConcrete) GetButtonBlock() *blocks.ButtonConcrete {
+	return &ac.ButtonObj
+}
+
 func (ac *ActionConcrete) Component() templ.Component {
 	return ac.ButtonObj.Component()
 }

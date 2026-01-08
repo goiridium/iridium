@@ -17,6 +17,5 @@ func NewMenuAction(name string) *menu.MenuActionResolvable[*context.PanelMenu] {
 }
 
 func NewHeaderAction(name string) *actions.ActionResolvable[*context.Action, *context.Action, any] {
-	a := actions.NewActionResolvableDisparate[*context.Action, *context.Action, any](name, resolvers.ActionResolver, routes.DefaultHeaderActionsPrefix) // TODO - double check that resolver!
-	return a.SetRoutePrefix(routes.DefaultHeaderActionsPrefix)
+	return actions.NewActionResolvableDisparate[*context.Action, *context.Action, any](name, resolvers.ActionResolver, routes.DefaultHeaderActionsPrefix) // TODO - double check that resolver!
 }
