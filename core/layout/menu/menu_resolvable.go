@@ -22,6 +22,7 @@ func NewMenuResolvable[Context context.CustomContext]() *MenuResolvable[Context]
 	return &MenuResolvable[Context]{
 		Actionable:  traits.NewActionable(),
 		MenuActions: make([]*MenuActionResolvable[Context], 0),
+		PositionStr: util.Resolvable[Context, MenuOffSet]{IsStatic: true, StaticValue: MenuOffSetBottom},
 	}
 }
 
