@@ -14,8 +14,14 @@ var FormAliasTemplate = `
 type {{.TypeName}}Form = form.FormDefinitionResolvable[{{.QualifiedTypeName}}]
 type FieldContext = *ctxPage.Field[{{.QualifiedTypeName}}]
 
-func Form(driver driver.IDriver[{{.QualifiedTypeName}}]) *form.FormDefinitionResolvable[{{.QualifiedTypeName}}] {
-	return form.NewForm[{{.QualifiedTypeName}}](driver)
+func Form(driver ...driver.IDriver[{{.QualifiedTypeName}}]) *form.FormDefinitionResolvable[{{.QualifiedTypeName}}] {
+	if len(driver) == 0 {
+		return form.NewForm[{{.QualifiedTypeName}}](nil)
+	} else if len(driver) == 1 {
+		return form.NewForm[{{.QualifiedTypeName}}](driver[0])
+	} else {
+		panic("Form function accepts at most one driver argument")
+	}
 }
 
 // Form Fields
