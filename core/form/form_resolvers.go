@@ -55,7 +55,7 @@ func RegisterFormResolver[T core.Model]() {
 	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxPage.FormSubmit[T]](
 		resolvers.FormResolverFill,
 		func(ctx *ctxPage.FormSubmit[T], v *FormResolvable[T]) (*FormConcrete, error) {
-			data, err := v.FormDefinition.FormHooksArr.DataSource(ctx)
+			data, err := v.FormDefinition.FormHooksArr.Fill(ctx)
 			ctx.Data = data
 
 			// Resolve form instance
