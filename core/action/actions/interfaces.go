@@ -6,6 +6,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/action/traits"
+	"github.com/iridiumgo/iridium/core/blocks"
 	driver2 "github.com/iridiumgo/iridium/core/driver"
 
 	"github.com/iridiumgo/iridium/core/context"
@@ -21,5 +22,6 @@ type IActionResolvable[T core.Model] interface {
 
 type IActionConcrete interface {
 	GetName() string
+	GetButtonBlock() *blocks.ButtonConcrete
 	Component() templ.Component
 }
