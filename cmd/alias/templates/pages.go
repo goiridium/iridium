@@ -42,7 +42,7 @@ func CreatePage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel
 	return FormPage("Create", "/create", f).
 		Title("Create {{.TypeName}}").
 		Description("Define a new {{.TypeName}}.").
-		ActionCallback(func(model *{{.QualifiedTypeName}}, ctx *ctxPage.FormSubmit[{{.QualifiedTypeName}}]) error {
+		Action(func(model *{{.QualifiedTypeName}}, ctx *ctxPage.FormSubmit[{{.QualifiedTypeName}}]) error {
 			_, err := ctx.Driver.Create(model)
 			return err
 		})
@@ -52,7 +52,7 @@ func EditPage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.P
 	return FormRecordPage("Create", "/{id}/edit", f).
 		Title("Edit {{.TypeName}}").
 		Description("Editing a {{.TypeName}}.").
-		ActionCallback(func(model *{{.QualifiedTypeName}}, ctx *ctxPage.FormSubmit[{{.QualifiedTypeName}}]) error {
+		Action(func(model *{{.QualifiedTypeName}}, ctx *ctxPage.FormSubmit[{{.QualifiedTypeName}}]) error {
 			_, err := ctx.Driver.Update(model)
 			return err
 		})

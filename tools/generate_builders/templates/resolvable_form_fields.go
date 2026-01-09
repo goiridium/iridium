@@ -18,14 +18,14 @@ func (r *{{.Name}}Resolvable[T]) LiveFn(value func(ctx *ctxPage.Field[T]) bool) 
 	return r
 }
 
-// Debounce will apply a debounce rate to your field to prevent excessive server requests.
-func (r *{{.Name}}Resolvable[T]) Debounce(debounce uint) *{{.Name}}Resolvable[T] {
+// DebounceMs will apply a millisecond debounce rate to your field to prevent excessive server requests.
+func (r *{{.Name}}Resolvable[T]) DebounceMs(debounce uint) *{{.Name}}Resolvable[T] {
 	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
 	return r
 }
 
-// DebounceFn is a callback wrapper for Debounce
-func (r *{{.Name}}Resolvable[T]) DebounceFn(debounce func(ctx *ctxPage.Field[T]) uint) *{{.Name}}Resolvable[T] {
+// DebounceMsFn is a callback wrapper for DebounceMs
+func (r *{{.Name}}Resolvable[T]) DebounceMsFn(debounce func(ctx *ctxPage.Field[T]) uint) *{{.Name}}Resolvable[T] {
 	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
 	return r
 }

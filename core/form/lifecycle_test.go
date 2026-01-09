@@ -278,7 +278,7 @@ func TestRunValidationLifecycle(t *testing.T) {
 				MutateFormDataBeforeValidation(func(data url.Values, ctx *ctxPage.FormSubmit[TestForm]) error {
 					data.Set("name", "ModifiedName")
 					return nil
-				}).ActionCallback(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil }).AfterAction(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
+				}).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil }).AfterAction(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
 
 			data := map[string][]string{"name": {"Original"}}
 			ctx := basicEmptyCtx()
@@ -324,7 +324,7 @@ func TestRunValidationLifecycle(t *testing.T) {
 						MutateStateBeforeValidate(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
 							return []string{state[0] + "-mutated"}, nil
 						}),
-				).ActionCallback(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
+				).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
 			ctx := basicEmptyCtx()
 			data := map[string][]string{"name": {"larry"}}
 			manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
@@ -345,7 +345,7 @@ func TestRunValidationLifecycle(t *testing.T) {
 						MutateStateBeforeValidate(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
 							return []string{state[0] + "-mutated"}, errors.New("error")
 						}),
-				).ActionCallback(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
+				).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
 			ctx := basicEmptyCtx()
 			data := map[string][]string{"name": {"larry"}}
 			manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
@@ -366,7 +366,7 @@ func TestRunValidationLifecycle(t *testing.T) {
 						MutateStateBeforeValidate(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
 							return []string{"Now can pass required"}, nil
 						}),
-				).ActionCallback(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
+				).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
 			ctx := basicEmptyCtx()
 			data := map[string][]string{"name": {""}} // Empty data should fail the required rule
 			manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewIncludeAllFieldValidation())
@@ -386,7 +386,7 @@ func TestRunValidationLifecycle(t *testing.T) {
 						MutateStateBeforeValidate(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
 							return []string{""}, nil
 						}),
-				).ActionCallback(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
+				).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
 			ctx := basicEmptyCtx()
 			data := map[string][]string{"name": {"This is required"}} // This should pass, but we'll mutate it and expect failure
 			manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewIncludeAllFieldValidation())
@@ -406,7 +406,7 @@ func TestRunValidationLifecycle(t *testing.T) {
 			f := form.NewForm[TestForm](driver).
 				Schema(
 					components.NewInputResolvable[TestForm]("name"),
-				).ActionCallback(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error {
+				).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error {
 				runCount += 1
 				return nil
 			}).BeforeAction(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error {
@@ -436,7 +436,7 @@ func TestRunValidationLifecycle(t *testing.T) {
 				BeforeAction(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error {
 					return errors.New("error")
 				}).
-				ActionCallback(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error {
+				Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error {
 					actionRan = true
 					return nil
 				})
@@ -459,7 +459,7 @@ func TestRunValidationLifecycle(t *testing.T) {
 					components.NewInputResolvable[TestForm]("name").
 						Required(),
 				).
-				ActionCallback(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error {
+				Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error {
 					actionRan = true
 					return nil
 				})
@@ -487,7 +487,7 @@ func TestRunValidationLifecycle(t *testing.T) {
 				model.Name += "-before"
 				return nil
 			}).
-				ActionCallback(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error {
+				Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error {
 					if model.Name != "Name-before" {
 						t.Errorf("Expected model to be modified by before action callback")
 					}
@@ -513,7 +513,7 @@ func TestRunValidationLifecycle(t *testing.T) {
 			f := form.NewForm[TestForm](driver).
 				Schema(
 					components.NewInputResolvable[TestForm]("Age"),
-				).ActionCallback(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error {
+				).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error {
 				actionRan = true
 				return nil
 			})
@@ -536,7 +536,7 @@ func TestRunValidationLifecycle(t *testing.T) {
 			f := form.NewForm[TestForm](driver).
 				Schema(
 					components.NewInputResolvable[TestForm]("Age"),
-				).ActionCallback(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error {
+				).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error {
 				return errors.New("error")
 			})
 			ctx := basicEmptyCtx()
@@ -582,7 +582,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 					AfterStateUpdated(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
 						return []string{"2"}, nil
 					}),
-			).ActionCallback(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
+			).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
 		ctx := basicEmptyCtx()
 		data := map[string][]string{"Age": {"1"}}
 		manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
@@ -602,7 +602,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 					AfterStateUpdated(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
 						return []string{"2"}, errors.New("error")
 					}),
-			).ActionCallback(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
+			).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
 		ctx := basicEmptyCtx()
 		data := map[string][]string{"Age": {"1"}}
 		manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
@@ -616,7 +616,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 	})
 	t.Run("Not found target field results in error", func(t *testing.T) {
 		f := form.NewForm[TestForm](driver).
-			Schema().ActionCallback(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
+			Schema().Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
 		ctx := basicEmptyCtx()
 		data := map[string][]string{}
 		manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
@@ -641,7 +641,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 							ctx.Set("Name", "Larry")
 							return []string{"2"}, nil
 						}),
-				).ActionCallback(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
+				).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
 			ctx := basicEmptyCtx()
 			data := map[string][]string{"Name": {"Harry"}, "Age": {"1"}}
 			manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
@@ -665,7 +665,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 							internalError = ctx.Set("Doesnt exist!", "Larry")
 							return []string{"2"}, nil
 						}),
-				).ActionCallback(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
+				).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
 			ctx := basicEmptyCtx()
 			data := map[string][]string{"Name": {"Harry"}, "Age": {"1"}}
 			manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
@@ -694,7 +694,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 							ctx.Set("Name", "Larry")
 							return []string{"2"}, nil
 						}),
-				).ActionCallback(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
+				).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
 			ctx := basicEmptyCtx()
 			data := map[string][]string{"Name": {"Harry"}, "Age": {"1"}}
 			manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
@@ -721,7 +721,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 							propagatedError = ctx.Set("Name", "Larry")
 							return []string{"2"}, nil
 						}),
-				).ActionCallback(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
+				).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
 			ctx := basicEmptyCtx()
 			data := map[string][]string{"Name": {"Harry"}, "Age": {"1"}}
 			manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
@@ -749,7 +749,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 						AfterStateUpdated(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
 							return []string{""}, nil
 						}),
-				).ActionCallback(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
+				).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
 			ctx := basicEmptyCtx()
 			data := map[string][]string{"Name": {""}, "Age": {"1"}}
 			manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewCustomFieldValidation("Age"))
@@ -779,7 +779,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 							ctx.Set("Name", "")
 							return []string{""}, nil
 						}),
-				).ActionCallback(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
+				).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
 			ctx := basicEmptyCtx()
 			data := map[string][]string{"Name": {""}, "Age": {"1"}}
 			manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewCustomFieldValidation("Age"))
@@ -809,7 +809,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 							value, _ := ctx.GetArr("DrinkingAge") // Make our user always the drinking age🍻
 							return value, nil
 						}),
-				).ActionCallback(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
+				).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
 			ctx := basicEmptyCtx()
 			data := map[string][]string{"DrinkingAge": {"18"}, "Age": {"15"}}
 			manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
@@ -833,7 +833,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 							value, propogatedError = ctx.GetArr("DoesntExist")
 							return value, nil
 						}),
-				).ActionCallback(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
+				).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
 			ctx := basicEmptyCtx()
 			data := map[string][]string{"DrinkingAge": {"18"}, "Age": {"15"}}
 			manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
@@ -862,7 +862,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 							}
 							return value, nil
 						}),
-				).ActionCallback(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
+				).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
 			ctx := basicEmptyCtx()
 			data := map[string][]string{"Age": {"15"}}
 			manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
@@ -963,7 +963,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 					AfterStateUpdated(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
 						return []string{""}, nil // Change it to a value that doesn't pass required, even though original value does
 					}),
-			).ActionCallback(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
+			).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
 		ctx := basicEmptyCtx()
 		data := map[string][]string{"Age": {"1"}} // Should pass by default, but well change it to not pass
 		manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewCustomFieldValidation("Age"))
@@ -986,7 +986,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 					AfterStateUpdated(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
 						return nil, nil
 					}),
-			).ActionCallback(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
+			).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
 		ctx := basicEmptyCtx()
 		data := map[string][]string{"Age": {"1"}}
 		manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
@@ -1006,7 +1006,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 					AfterStateUpdated(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
 						return []string{}, nil
 					}),
-			).ActionCallback(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
+			).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
 		ctx := basicEmptyCtx()
 		data := map[string][]string{"Age": {"1"}}
 		manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
@@ -1027,7 +1027,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 					AfterStateUpdated(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
 						return []string{"2"}, nil
 					}),
-			).ActionCallback(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
+			).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
 		ctx := basicEmptyCtx()
 		data := map[string][]string{"Age": {"1"}}
 		manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
@@ -1048,7 +1048,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 					AfterStateUpdated(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
 						return []string{"2"}, nil
 					}),
-			).ActionCallback(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
+			).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
 		ctx := basicEmptyCtx()
 		data := map[string][]string{"Age": {"1"}}
 		manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
@@ -1069,7 +1069,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 					AfterStateUpdated(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
 						return []string{"2"}, nil
 					}),
-			).ActionCallback(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
+			).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
 		ctx := basicEmptyCtx()
 		data := map[string][]string{"Age": {"1"}}
 		manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
