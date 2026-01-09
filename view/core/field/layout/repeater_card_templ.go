@@ -10,8 +10,8 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import (
 	"fmt"
+	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/field/layout/repeater"
-	"github.com/iridiumgo/iridium/core/field/util"
 	"github.com/iridiumgo/iridium/view/icon/icons"
 	"strings"
 )
@@ -139,7 +139,7 @@ func (r *RepeaterCard) Component() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var5 = []any{util.BuildGridColsClass(r.GridColumnMap)}
+		var templ_7745c5c3_Var5 = []any{fieldUtil.BuildGridColsClass(r.GridColumnMap)}
 		templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var5...)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
@@ -162,7 +162,7 @@ func (r *RepeaterCard) Component() templ.Component {
 			return templ_7745c5c3_Err
 		}
 		for _, f := range r.GetFields() {
-			var templ_7745c5c3_Var7 = []any{util.BuildColumnSpanAttrs(f.GetColumnSpan())}
+			var templ_7745c5c3_Var7 = []any{fieldUtil.BuildColumnSpanAttrs(f.GetColumnSpan())}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var7...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err

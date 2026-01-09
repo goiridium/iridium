@@ -6,7 +6,7 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	"github.com/iridiumgo/iridium/core/field"
-	util2 "github.com/iridiumgo/iridium/core/field/util"
+	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
@@ -71,14 +71,14 @@ func (rg *TabContainerResolvable[T]) Schema(fields ...field.IFormFieldResolvable
 
 // SchemaColumnsFixed allows you to set a fixed column span for your layout's grid (which contains your fields).
 func (rg *TabContainerResolvable[T]) SchemaColumnsFixed(columns int) *TabContainerResolvable[T] {
-	util.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, util2.ColumnSpanFixed(columns))
+	util.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, fieldUtil.ColumnSpanFixed(columns))
 	return rg
 }
 
 // SchemaColumnsFixedFn is a callback wrapper for SchemaColumnsFixed
 func (rg *TabContainerResolvable[T]) SchemaColumnsFixedFn(spans func(ctx *ctxPage.Field[T]) int) {
 	util.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, func(ctx *ctxPage.Field[T]) map[string]int {
-		return util2.ColumnSpanFixed(spans(ctx))
+		return fieldUtil.ColumnSpanFixed(spans(ctx))
 	})
 }
 
@@ -98,14 +98,14 @@ func (rg *TabContainerResolvable[T]) SchemaColumnsFn(spans func(ctx *ctxPage.Fie
 // ColumnsFixed allows you to set a fixed column span for your layout. This is for the grid/form that contains your layout.
 // For controlling the column span of the fields inside your layout, use the SchemaColumns methods.
 func (rg *TabContainerResolvable[T]) ColumnsFixed(columns int) *TabContainerResolvable[T] {
-	util.SetFieldValue(&rg.ColumnSpanMap, util2.ColumnSpanFixed(columns))
+	util.SetFieldValue(&rg.ColumnSpanMap, fieldUtil.ColumnSpanFixed(columns))
 	return rg
 }
 
 // ColumnsFixedFn is a callback wrapper for ColumnsFixed
 func (rg *TabContainerResolvable[T]) ColumnsFixedFn(spans func(ctx *ctxPage.Field[T]) int) {
 	util.SetFieldValue(&rg.ColumnSpanMap, func(ctx *ctxPage.Field[T]) map[string]int {
-		return util2.ColumnSpanFixed(spans(ctx))
+		return fieldUtil.ColumnSpanFixed(spans(ctx))
 	})
 }
 

@@ -7,14 +7,14 @@ var ResolvableFormLayoutsTemplate = `
 
 // SchemaColumnsFixed allows you to set a fixed column span for your layout's grid (which contains your fields).
 func (rg *{{.Name}}Resolvable[T]) SchemaColumnsFixed(columns int) *{{.Name}}Resolvable[T] {
-	util.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, util2.ColumnSpanFixed(columns))
+	util.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, fieldUtil.ColumnSpanFixed(columns))
 	return rg
 }
 
 // SchemaColumnsFixedFn is a callback wrapper for SchemaColumnsFixed
 func (rg *{{.Name}}Resolvable[T]) SchemaColumnsFixedFn(spans func(ctx *ctxPage.Field[T]) int) {
 	util.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, func(ctx *ctxPage.Field[T]) map[string]int {
-		return util2.ColumnSpanFixed(spans(ctx))
+		return fieldUtil.ColumnSpanFixed(spans(ctx))
 	})
 }
 
@@ -34,14 +34,14 @@ func (rg *{{.Name}}Resolvable[T]) SchemaColumnsFn(spans func(ctx *ctxPage.Field[
 // ColumnsFixed allows you to set a fixed column span for your layout. This is for the grid/form that contains your layout.
 // For controlling the column span of the fields inside your layout, use the SchemaColumns methods.
 func (rg *{{.Name}}Resolvable[T]) ColumnsFixed(columns int) *{{.Name}}Resolvable[T] {
-	util.SetFieldValue(&rg.ColumnSpanMap, util2.ColumnSpanFixed(columns))
+	util.SetFieldValue(&rg.ColumnSpanMap, fieldUtil.ColumnSpanFixed(columns))
 	return rg
 }
 
 // ColumnsFixedFn is a callback wrapper for ColumnsFixed
 func (rg *{{.Name}}Resolvable[T]) ColumnsFixedFn(spans func(ctx *ctxPage.Field[T]) int) {
 	util.SetFieldValue(&rg.ColumnSpanMap, func(ctx *ctxPage.Field[T]) map[string]int {
-		return util2.ColumnSpanFixed(spans(ctx))
+		return fieldUtil.ColumnSpanFixed(spans(ctx))
 	})
 }
 

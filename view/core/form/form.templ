@@ -1,7 +1,7 @@
 package form
 
 import "github.com/iridiumgo/iridium/core/context/ctxkeys"
-import "github.com/iridiumgo/iridium/core/field/util"
+import "github.com/iridiumgo/iridium/core/field/fieldUtil"
 import	"github.com/iridiumgo/iridium/core/form"
 import "fmt"
 import "github.com/iridiumgo/iridium/view/icon/icons"
@@ -26,7 +26,7 @@ templ (cf *Form) Component() {
 
     }}
     <form
-      class={ fmt.Sprintf("form %s", util.BuildGridColsClass(cf.GridColumnsMap)) }
+      class={ fmt.Sprintf("form %s", fieldUtil.BuildGridColsClass(cf.GridColumnsMap)) }
       hx-post={ panelPath + cf.SubmitRouteStr  }
       hx-target="form"
       hx-ext="alpine-morph"
@@ -38,7 +38,7 @@ templ (cf *Form) Component() {
       <input type="hidden" name="_touched" :value="touched.join(',')" />
       for _, component := range cf.FieldsArr {
         <div
-          class={ util.BuildColumnSpanAttrs(component.GetColumnSpan()) }
+          class={ fieldUtil.BuildColumnSpanAttrs(component.GetColumnSpan()) }
           data-grid-item
         >
           @component.Component()
@@ -48,7 +48,7 @@ templ (cf *Form) Component() {
       if cf.SubmitVisibleBool || len(cf.FooterActions) > 0 {
           <div
             data-form-footer
-            class={util.BuildColumnSpanAttrs(cf.GridColumnsMap)}
+            class={fieldUtil.BuildColumnSpanAttrs(cf.GridColumnsMap)}
           >
               <div data-form-footer-actions>
                   <!-- Left-aligned actions (secondary actions, links, etc.) -->

@@ -61,12 +61,12 @@ func NewResolvableForm[T core.Model](slugPrefix string, formDefinition *FormDefi
 	return x
 }
 
-func (cf *FormResolvable[T]) ActionCallback(fn func(model *T, ctx *ctxPage.FormSubmit[T]) error) *FormResolvable[T] {
+func (cf *FormResolvable[T]) Action(fn func(model *T, ctx *ctxPage.FormSubmit[T]) error) *FormResolvable[T] {
 	cf.FormDefinition.FormHooksArr.Action = fn
 	return cf
 }
 
-func (cf *FormResolvable[T]) DataCallback(fn func(ctx *ctxPage.FormSubmit[T]) (url.Values, error)) *FormResolvable[T] {
+func (cf *FormResolvable[T]) Fill(fn func(ctx *ctxPage.FormSubmit[T]) (url.Values, error)) *FormResolvable[T] {
 	cf.FormDefinition.FormHooksArr.Fill = fn
 	return cf
 }

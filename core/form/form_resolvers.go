@@ -13,7 +13,7 @@ import (
 	"github.com/iridiumgo/iridium/core/enum"
 	field2 "github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components"
-	"github.com/iridiumgo/iridium/core/field/util"
+	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	util2 "github.com/iridiumgo/iridium/core/files/util"
 	"github.com/iridiumgo/iridium/core/form/options"
 	"github.com/iridiumgo/iridium/network/helpers"
@@ -82,7 +82,7 @@ func RegisterFormResolver[T core.Model]() {
 
 			// Bound the field's columns to the grid's max columns
 			for _, field := range result.Fields {
-				util.ConstrainColumnSpans(formDefinition.GridColumnsMap, field)
+				fieldUtil.ConstrainColumnSpans(formDefinition.GridColumnsMap, field)
 			}
 
 			return &FormConcrete{
@@ -142,7 +142,7 @@ func RegisterFormResolver[T core.Model]() {
 
 			// Bound the field's columns to the grid's max columns
 			for _, field := range results.Fields {
-				util.ConstrainColumnSpans(formDefinition.GridColumnsMap, field)
+				fieldUtil.ConstrainColumnSpans(formDefinition.GridColumnsMap, field)
 			}
 
 			return &FormConcrete{
@@ -188,7 +188,7 @@ func RegisterFormResolver[T core.Model]() {
 			}
 			// Bound the field's columns to the grid's max columns
 			for _, field := range results.Fields {
-				util.ConstrainColumnSpans(formDefinition.GridColumnsMap, field)
+				fieldUtil.ConstrainColumnSpans(formDefinition.GridColumnsMap, field)
 			}
 
 			if !results.AllValidationPassed {

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 	"github.com/iridiumgo/iridium/core/field/layout/repeater"
-	"github.com/iridiumgo/iridium/core/field/util"
+	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/view/icon/icons"
 )
 
@@ -61,9 +61,9 @@ templ (r *RepeaterCard) Component() {
           </div>
        </div>
 
-       <div data-repeater-content class={ util.BuildGridColsClass(r.GridColumnMap) }>
+       <div data-repeater-content class={ fieldUtil.BuildGridColsClass(r.GridColumnMap) }>
           for _, f := range r.GetFields() {
-             <div class={ util.BuildColumnSpanAttrs(f.GetColumnSpan()) }>
+             <div class={ fieldUtil.BuildColumnSpanAttrs(f.GetColumnSpan()) }>
                 <div data-field-key={ strings.Split(f.GetName(), ".")[len(strings.Split(f.GetName(), "."))-1] }>
                     @f.Component()
                 </div>

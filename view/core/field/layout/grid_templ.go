@@ -9,7 +9,7 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 import "github.com/iridiumgo/iridium/core/field/layout"
-import "github.com/iridiumgo/iridium/core/field/util"
+import "github.com/iridiumgo/iridium/core/field/fieldUtil"
 
 type Grid struct {
 	*layout.GridConcrete
@@ -42,7 +42,7 @@ func (g *Grid) Component() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		var templ_7745c5c3_Var2 = []any{util.BuildGridColsClass(g.GridColumnMap)}
+		var templ_7745c5c3_Var2 = []any{fieldUtil.BuildGridColsClass(g.GridColumnMap)}
 		templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var2...)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
@@ -65,7 +65,7 @@ func (g *Grid) Component() templ.Component {
 			return templ_7745c5c3_Err
 		}
 		for _, field := range g.GetSchema() {
-			var templ_7745c5c3_Var4 = []any{util.BuildColumnSpanAttrs(field.GetColumnSpan())}
+			var templ_7745c5c3_Var4 = []any{fieldUtil.BuildColumnSpanAttrs(field.GetColumnSpan())}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var4...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err

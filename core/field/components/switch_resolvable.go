@@ -7,6 +7,7 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	"github.com/iridiumgo/iridium/core/field"
+	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/util"
 )
@@ -61,14 +62,14 @@ func (r *SwitchResolvable[T]) LiveFn(value func(ctx *ctxPage.Field[T]) bool) *Sw
 	return r
 }
 
-// Debounce will apply a debounce rate to your field to prevent excessive server requests.
-func (r *SwitchResolvable[T]) Debounce(debounce uint) *SwitchResolvable[T] {
+// DebounceMs will apply a millisecond debounce rate to your field to prevent excessive server requests.
+func (r *SwitchResolvable[T]) DebounceMs(debounce uint) *SwitchResolvable[T] {
 	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
 	return r
 }
 
-// DebounceFn is a callback wrapper for Debounce
-func (r *SwitchResolvable[T]) DebounceFn(debounce func(ctx *ctxPage.Field[T]) uint) *SwitchResolvable[T] {
+// DebounceMsFn is a callback wrapper for DebounceMs
+func (r *SwitchResolvable[T]) DebounceMsFn(debounce func(ctx *ctxPage.Field[T]) uint) *SwitchResolvable[T] {
 	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
 	return r
 }
@@ -195,22 +196,40 @@ func (r *SwitchResolvable[T]) AttributesFn(attributes func(ctx *ctxPage.Field[T]
 	return r
 }
 
-// MutateStateBeforeFill is a callback that allows you to change your fields value before it is filled from the current request.
-func (r *SwitchResolvable[T]) MutateStateBeforeFill(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *SwitchResolvable[T] {
+// MutateStateBeforeValidate is a convenience wrapper for MutateStateBeforeFillArr for using with single value fields like text inputs or switches.
+func (r *SwitchResolvable[T]) MutateStateBeforeFill(fn func(state string, ctx *ctxPage.Field[T]) (string, error)) *SwitchResolvable[T] {
+	r.MutateStateBeforeFillFn = fieldUtil.LiftFirstString(fn)
+	return r
+}
+
+// MutateStateBeforeFillArr is a callback that allows you to change your fields value before it is filled from the current request.
+func (r *SwitchResolvable[T]) MutateStateBeforeFillArr(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *SwitchResolvable[T] {
 	r.MutateStateBeforeFillFn = fn
 	return r
 }
 
-// MutateStateBeforeValidate is a callback that allows you to change your fields value before it is validated.
-func (r *SwitchResolvable[T]) MutateStateBeforeValidate(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *SwitchResolvable[T] {
+// MutateStateBeforeValidate is a convenience wrapper for MutateStateBeforeValidateArr for using with single value fields like text inputs or switches.
+func (r *SwitchResolvable[T]) MutateStateBeforeValidate(fn func(state string, ctx *ctxPage.Field[T]) (string, error)) *SwitchResolvable[T] {
+	r.MutateStateBeforeValidateFn = fieldUtil.LiftFirstString(fn)
+	return r
+}
+
+// MutateStateBeforeValidateArr is a callback that allows you to change your fields value before it is validated.
+func (r *SwitchResolvable[T]) MutateStateBeforeValidateArr(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *SwitchResolvable[T] {
 	r.MutateStateBeforeValidateFn = fn
 	return r
 }
 
-// AfterStateUpdated is a callback that runs after the field's state has been updated. This will run directly if a user
+// AfterStateUpdated is a convenience wrapper for AfterStateUpdatedArr for using with single value fields like text inputs or switches.
+func (r *SwitchResolvable[T]) AfterStateUpdated(fn func(state string, ctx *ctxPage.Field[T]) (string, error)) *SwitchResolvable[T] {
+	r.AfterStateUpdatedFn = fieldUtil.LiftFirstString(fn)
+	return r
+}
+
+// AfterStateUpdatedArr is a callback that runs after the field's state has been updated. This will run directly if a user
 // changes the field value if you applied the Live callback. Updating another field's value using the field context's ctx.Set() or
 // ctx.SetArr() methods will run the updated fields AfterStateUpdated callback. This can chain infinitely (please be cautious).
-func (r *SwitchResolvable[T]) AfterStateUpdated(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *SwitchResolvable[T] {
+func (r *SwitchResolvable[T]) AfterStateUpdatedArr(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *SwitchResolvable[T] {
 	r.AfterStateUpdatedFn = fn
 	return r
 }

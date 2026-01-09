@@ -1,7 +1,7 @@
 package layout
 
 import "github.com/iridiumgo/iridium/core/field/layout"
-import "github.com/iridiumgo/iridium/core/field/util"
+import "github.com/iridiumgo/iridium/core/field/fieldUtil"
 import "fmt"
 import "github.com/iridiumgo/iridium/view/icon/icons"
 
@@ -72,13 +72,13 @@ templ (s *Card) Component() {
         }
        <section
            data-form-card-content
-            class={ fmt.Sprintf("%s", util.BuildGridColsClass(s.GridColumnMap)) }
+            class={ fmt.Sprintf("%s", fieldUtil.BuildGridColsClass(s.GridColumnMap)) }
             x-show="expanded"
            { s.GetXCollapseAttr() }
         >
           for _, field := range s.GetSchema() {
               <div
-                  class={ util.BuildColumnSpanAttrs(field.GetColumnSpan()) }
+                  class={ fieldUtil.BuildColumnSpanAttrs(field.GetColumnSpan()) }
                 >
                  @field.Component()
                 </div>

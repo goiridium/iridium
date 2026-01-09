@@ -1,7 +1,7 @@
 package layout
 
 import "github.com/iridiumgo/iridium/core/field/layout"
-import "github.com/iridiumgo/iridium/core/field/util"
+import "github.com/iridiumgo/iridium/core/field/fieldUtil"
 
 type Grid struct {
 	*layout.GridConcrete
@@ -16,11 +16,11 @@ func NewGrid(u *layout.GridConcrete) *Grid {
 templ (g *Grid) Component() {
 	<div
 	  data-grid
-      class={ util.BuildGridColsClass(g.GridColumnMap)}
+      class={ fieldUtil.BuildGridColsClass(g.GridColumnMap)}
 	>
 		for _, field := range g.GetSchema() {
 			<div
-              class={ util.BuildColumnSpanAttrs(field.GetColumnSpan()) }
+              class={ fieldUtil.BuildColumnSpanAttrs(field.GetColumnSpan()) }
               data-grid-item
 			>
 				@field.Component()
