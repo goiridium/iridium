@@ -31,8 +31,6 @@ type FormLifecycleHooks[T core.Model] struct {
 	// Validation Hooks //
 	// MutateFormDataBeforeValidation allows users to change the current values apart of the form's submission before they are validated
 	MutateFormDataBeforeValidation func(data url.Values, ctx *ctxPage.FormSubmit[T]) error
-	// AfterValidation is a hook that allows users to take an action after validating their form. It also passes a bool indicating if all fields' validation passed
-	AfterValidation func(isValid bool, ctx *ctxPage.FormSubmit[T]) error
 
 	// Fill Hooks //
 	// MutateFormDataBeforeFill allows users to change the current values apart of the form submission prior to validation & hydrating each field's values
@@ -76,7 +74,7 @@ func NewFormLifecycleHooks[T core.Model](driver driver.IDriver[T]) *FormLifecycl
 			}
 			targetModel, err = xs.FillModel(ctx)
 			if err != nil || targetModel == nil {
-				return url.Values{}, errors.New("model is nil after using FillModelCallback callback. Check your custom method")
+				return url.Values{}, errors.New("model is nil after using FillModel callback. Check your custom method")
 			}
 		}
 		data, err := ParseTypeToValues[T](targetModel)

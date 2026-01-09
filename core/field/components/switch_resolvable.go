@@ -28,7 +28,7 @@ func (i *SwitchResolvable[T]) CheckBox() *SwitchResolvable[T] {
 	return i
 }
 
-func (i *SwitchResolvable[T]) CheckBoxFn(fn func(fieldContext *ctxPage.Field[T]) bool) *SwitchResolvable[T] {
+func (i *SwitchResolvable[T]) CheckBoxFn(fn func(ctx *ctxPage.Field[T]) bool) *SwitchResolvable[T] {
 	util.SetFieldValue(&i.CheckBoxBool, fn)
 	return i
 }

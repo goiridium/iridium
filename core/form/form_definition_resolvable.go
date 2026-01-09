@@ -108,28 +108,28 @@ func (fd *FormDefinitionResolvable[T]) Driver(driver driver.IDriver[T]) *FormDef
 	return fd
 }
 
-// ActionCallback is a callback that will be called when the form is submitted. This is where you should use your driver
+// Action is a callback that will be called when the form is submitted. This is where you should use your driver
 // to save the provided model, or update it, etc. You can do anything you want with the model data however, it does not need
 // to be committed.
-func (fd *FormDefinitionResolvable[T]) ActionCallback(fn func(model *T, ctx *ctxPage.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) Action(fn func(model *T, ctx *ctxPage.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
 	fd.FormHooksArr.Action = fn
 	return fd
 }
 
-// FillCallback is a callback that will be called to fill the form with data. It is not called during live or action requests.
-// It will determine an initial model based on the context, or set by the FillModelCallback to convert
+// Fill is a callback that will be called to fill the form with data. It is not called during live or action requests.
+// It will determine an initial model based on the context, or set by the FillModel to convert
 // into url.Values in order to fill your form elements. Overriding this method gives you full control over where you get your inital model
 // and how it's converted.
-// Consider passing your default Model via FillModelCallback instead of FillCallback to let Iridium handle the model -> url.Values conversion.
-func (fd *FormDefinitionResolvable[T]) FillCallback(fn func(ctx *ctxPage.FormSubmit[T]) (url.Values, error)) *FormDefinitionResolvable[T] {
+// Consider passing your default Model via FillModel instead of Fill to let Iridium handle the model -> url.Values conversion.
+func (fd *FormDefinitionResolvable[T]) Fill(fn func(ctx *ctxPage.FormSubmit[T]) (url.Values, error)) *FormDefinitionResolvable[T] {
 	fd.FormHooksArr.Fill = fn
 	return fd
 }
 
-// FillModelCallback is a more convenient option instead of calling FillCallback.
+// FillModel is a more convenient option instead of calling Fill.
 // If you do not need full control over how a model is parsed into url.Values, and are happy just to provide the default model (T)
-// to fill your initial values, you should use this method rather than FillCallback
-func (fd *FormDefinitionResolvable[T]) FillModelCallback(fn func(ctx *ctxPage.FormSubmit[T]) (*T, error)) *FormDefinitionResolvable[T] {
+// to fill your initial values, you should use this method rather than Fill
+func (fd *FormDefinitionResolvable[T]) FillModel(fn func(ctx *ctxPage.FormSubmit[T]) (*T, error)) *FormDefinitionResolvable[T] {
 	fd.FormHooksArr.FillModel = fn
 	return fd
 }
@@ -151,11 +151,6 @@ func (fd *FormDefinitionResolvable[T]) AfterFill(fn func(ctx *ctxPage.FormSubmit
 
 func (fd *FormDefinitionResolvable[T]) MutateFormDataBeforeValidation(fn func(data url.Values, ctx *ctxPage.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
 	fd.FormHooksArr.MutateFormDataBeforeValidation = fn
-	return fd
-}
-
-func (fd *FormDefinitionResolvable[T]) AfterValidation(fn func(isValid bool, ctx *ctxPage.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
-	fd.FormHooksArr.AfterValidation = fn
 	return fd
 }
 

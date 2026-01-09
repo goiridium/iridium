@@ -376,8 +376,8 @@ func (ir *InputResolvable[T]) Inline() *InputResolvable[T] {
 }
 
 // InlineFn is a callback wrapper for Inline
-func (ir *InputResolvable[T]) InlineFn(value func(ctx *ctxPage.Field[T]) bool) *InputResolvable[T] {
-	util.SetFieldValue(&ir.InlineBool, value)
+func (ir *InputResolvable[T]) InlineFn(fn func(ctx *ctxPage.Field[T]) bool) *InputResolvable[T] {
+	util.SetFieldValue(&ir.InlineBool, fn)
 	return ir
 }
 
