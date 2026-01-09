@@ -39,23 +39,24 @@ func ViewPage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.P
 }
 
 func CreatePage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.PanelFormPage[{{.QualifiedTypeName}}] {
-	return FormPage("Create", "/create", f).
-		Title("Create {{.TypeName}}").
-		Description("Define a new {{.TypeName}}.").
+	return FormPage("Create", "/create", f.
 		Action(func(model *{{.QualifiedTypeName}}, ctx *ctxPage.FormSubmit[{{.QualifiedTypeName}}]) error {
 			_, err := ctx.Driver.Create(model)
 			return err
-		})
+		})).
+		Title("Create {{.TypeName}}").
+		Description("Define a new {{.TypeName}}.")
+		
 }
 
 func EditPage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.PanelFormRecordPage[{{.QualifiedTypeName}}] {
-	return FormRecordPage("Create", "/{id}/edit", f).
-		Title("Edit {{.TypeName}}").
-		Description("Editing a {{.TypeName}}.").
+	return FormRecordPage("Create", "/{id}/edit", f.
 		Action(func(model *{{.QualifiedTypeName}}, ctx *ctxPage.FormSubmit[{{.QualifiedTypeName}}]) error {
 			_, err := ctx.Driver.Update(model)
 			return err
-		})
+		})).
+		Title("Edit {{.TypeName}}").
+		Description("Editing a {{.TypeName}}.")
 }
 
 func TablePage(name string, slug string, t *table.TableDefinition[{{.QualifiedTypeName}}]) *panel.PanelTablePage[{{.QualifiedTypeName}}] {

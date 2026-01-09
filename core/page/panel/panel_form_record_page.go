@@ -2,7 +2,6 @@ package panel
 
 import (
 	"net/http"
-	"net/url"
 	"strings"
 
 	"github.com/a-h/templ"
@@ -12,7 +11,6 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/form"
@@ -84,16 +82,6 @@ func (fp *PanelFormRecordPage[T]) CanAccess(fn func(ctx *context.PanelPageRecord
 			},
 		)
 	})
-	return fp
-}
-
-func (fp *PanelFormRecordPage[T]) DataCallback(fn func(ctx *ctxPage.FormSubmit[T]) (url.Values, error)) *PanelFormRecordPage[T] {
-	fp.Form.Fill(fn)
-	return fp
-}
-
-func (fp *PanelFormRecordPage[T]) ActionCallback(fn func(model *T, ctx *ctxPage.FormSubmit[T]) error) *PanelFormRecordPage[T] {
-	fp.Form.Action(fn)
 	return fp
 }
 
