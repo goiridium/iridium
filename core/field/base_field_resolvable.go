@@ -3,7 +3,7 @@ package field
 import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
-	util2 "github.com/iridiumgo/iridium/core/field/util"
+	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/rules"
@@ -30,7 +30,7 @@ type BaseFieldResolvable[T core.Model] struct {
 
 func NewBaseFieldResolvable[T core.Model](name string) *BaseFieldResolvable[T] {
 	return &BaseFieldResolvable[T]{
-		IDStr:                       util2.SanitizeNameToId(name),
+		IDStr:                       fieldUtil.SanitizeNameToId(name),
 		Name:                        name,
 		FormPathNameStr:             name,
 		LabelStr:                    util.Resolvable[*ctxPage.Field[T], string]{StaticValue: name, IsStatic: true},

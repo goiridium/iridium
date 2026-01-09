@@ -11,7 +11,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/field"
-	"github.com/iridiumgo/iridium/core/field/util"
+	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	util2 "github.com/iridiumgo/iridium/core/util"
 	routes2 "github.com/iridiumgo/iridium/network/routes"
 )
@@ -90,14 +90,14 @@ func (fd *FormDefinitionResolvable[T]) ColumnsFn(fn func(ctx *ctxPage.FormSubmit
 
 func (fd *FormDefinitionResolvable[T]) FixedColumns(column int) *FormDefinitionResolvable[T] {
 	util2.SetFieldValue(&fd.GridColumnsMap, func(ctx *ctxPage.FormSubmit[T]) map[string]int {
-		return util.ColumnSpanFixed(column)
+		return fieldUtil.ColumnSpanFixed(column)
 	})
 	return fd
 }
 
 func (fd *FormDefinitionResolvable[T]) FixedColumnsFn(fn func(ctx *ctxPage.FormSubmit[T]) int) *FormDefinitionResolvable[T] {
 	util2.SetFieldValue(&fd.GridColumnsMap, func(ctx *ctxPage.FormSubmit[T]) map[string]int {
-		return util.ColumnSpanFixed(fn(ctx))
+		return fieldUtil.ColumnSpanFixed(fn(ctx))
 	})
 	return fd
 }

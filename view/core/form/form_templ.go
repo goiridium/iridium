@@ -9,7 +9,7 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 import "github.com/iridiumgo/iridium/core/context/ctxkeys"
-import "github.com/iridiumgo/iridium/core/field/util"
+import "github.com/iridiumgo/iridium/core/field/fieldUtil"
 import "github.com/iridiumgo/iridium/core/form"
 import "fmt"
 import "github.com/iridiumgo/iridium/view/icon/icons"
@@ -50,7 +50,7 @@ func (cf *Form) Component() templ.Component {
 		if ctx.Value(ctxkeys.PanelPath) != nil {
 			panelPath = ctx.Value(ctxkeys.PanelPath).(string)
 		}
-		var templ_7745c5c3_Var2 = []any{fmt.Sprintf("form %s", util.BuildGridColsClass(cf.GridColumnsMap))}
+		var templ_7745c5c3_Var2 = []any{fmt.Sprintf("form %s", fieldUtil.BuildGridColsClass(cf.GridColumnsMap))}
 		templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var2...)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
@@ -86,7 +86,7 @@ func (cf *Form) Component() templ.Component {
 			return templ_7745c5c3_Err
 		}
 		for _, component := range cf.FieldsArr {
-			var templ_7745c5c3_Var5 = []any{util.BuildColumnSpanAttrs(component.GetColumnSpan())}
+			var templ_7745c5c3_Var5 = []any{fieldUtil.BuildColumnSpanAttrs(component.GetColumnSpan())}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var5...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -118,7 +118,7 @@ func (cf *Form) Component() templ.Component {
 			}
 		}
 		if cf.SubmitVisibleBool || len(cf.FooterActions) > 0 {
-			var templ_7745c5c3_Var7 = []any{util.BuildColumnSpanAttrs(cf.GridColumnsMap)}
+			var templ_7745c5c3_Var7 = []any{fieldUtil.BuildColumnSpanAttrs(cf.GridColumnsMap)}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var7...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err

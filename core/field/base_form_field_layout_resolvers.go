@@ -5,7 +5,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
-	"github.com/iridiumgo/iridium/core/field/util"
+	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	util2 "github.com/iridiumgo/iridium/core/util"
 )
 
@@ -29,7 +29,7 @@ func RegisterBaseFormFieldLayoutResolvers[T core.Model]() {
 			// Limit column spans for fields to their grid's span maximum
 			gridColumnMap := brfl.SchemaColumnsArr.Get(ctx)
 			for _, field := range fields {
-				util.ConstrainColumnSpans(gridColumnMap, field)
+				fieldUtil.ConstrainColumnSpans(gridColumnMap, field)
 			}
 
 			return &BaseFormFieldLayoutConcrete{

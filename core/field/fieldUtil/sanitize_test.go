@@ -1,4 +1,4 @@
-package util_test
+package fieldUtil_test
 
 import (
 	"testing"
@@ -23,7 +23,7 @@ func TestSanitizeNameToId(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := util.SanitizeNameToId(tt.input)
+			got := fieldUtil.SanitizeNameToId(tt.input)
 			if got != tt.expected {
 				t.Errorf("SanitizeNameToId(%q) = %q; want %q", tt.input, got, tt.expected)
 			}
