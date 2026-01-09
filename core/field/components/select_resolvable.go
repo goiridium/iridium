@@ -13,6 +13,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	"github.com/iridiumgo/iridium/core/field"
+	util2 "github.com/iridiumgo/iridium/core/field/util"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/util"
@@ -415,7 +416,12 @@ func (r *SelectResolvable[T]) MutateStateBeforeValidate(fn func(state []string, 
 // AfterStateUpdated is a callback that runs after the field's state has been updated. This will run directly if a user
 // changes the field value if you applied the Live callback. Updating another field's value using the field context's ctx.Set() or
 // ctx.SetArr() methods will run the updated fields AfterStateUpdated callback. This can chain infinitely (please be cautious).
-func (r *SelectResolvable[T]) AfterStateUpdated(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) AfterStateUpdated(fn func(state string, ctx *ctxPage.Field[T]) (string, error)) *SelectResolvable[T] {
+	r.AfterStateUpdatedFn = util2.LiftFirstString(fn)
+	return r
+}
+
+func (r *SelectResolvable[T]) AfterStateUpdatedArr(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *SelectResolvable[T] {
 	r.AfterStateUpdatedFn = fn
 	return r
 }
