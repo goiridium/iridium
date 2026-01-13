@@ -50,10 +50,10 @@ templ (s *Card) Component() {
                     >
                         <span data-form-card-toggle-icon>
                             <template x-if="expanded">
-                                @icons.ChevronUp.Copy().SetSize("lg").Component()
+                                @icons.ChevronUp.Size("lg").Component()
                             </template>
                             <template x-if="!expanded">
-                                @icons.ChevronDown.Copy().SetSize("lg").Component()
+                                @icons.ChevronDown.Size("lg").Component()
                             </template>
                         </span>
                     </button>

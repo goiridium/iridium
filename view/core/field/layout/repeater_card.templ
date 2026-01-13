@@ -28,7 +28,7 @@ templ (r *RepeaterCard) Component() {
           <div class="flex items-center gap-2">
              if r.ReorderableBool && !r.DisabledBool {
                 <button type="button" x-sort:handle class="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground">
-                   @icons.GripVertical.Copy().SetSize("sm").Component()
+                   @icons.GripVertical.Size("sm").Component()
                 </button>
              }
              <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70" data-repeater-index>
@@ -46,7 +46,7 @@ templ (r *RepeaterCard) Component() {
                    hx-swap="beforeend"
                    class="p-1 hover:bg-muted rounded text-muted-foreground"
                 >
-                   @icons.Copy.Copy().SetSize("sm").Component()
+                   @icons.Copy.Size("sm").Component()
                 </button>
              }
              if r.DeleteableBool && !r.DisabledBool {
@@ -55,7 +55,7 @@ templ (r *RepeaterCard) Component() {
                    @click="$el.closest('.repeater-item').remove(); syncOrder();"
                    class="p-1 hover:bg-muted rounded text-destructive"
                 >
-                   @icons.Trash2.Copy().SetSize("sm").Component()
+                   @icons.Trash2.Size("sm").Component()
                 </button>
              }
           </div>
