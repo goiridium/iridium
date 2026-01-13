@@ -68,7 +68,7 @@ func (r *RepeaterCard) Component() templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = icons.GripVertical.Copy().SetSize("sm").Component().Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = icons.GripVertical.Size("sm").Component().Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -112,7 +112,7 @@ func (r *RepeaterCard) Component() templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = icons.Copy.Copy().SetSize("sm").Component().Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = icons.Copy.Size("sm").Component().Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -126,7 +126,7 @@ func (r *RepeaterCard) Component() templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = icons.Trash2.Copy().SetSize("sm").Component().Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = icons.Trash2.Size("sm").Component().Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
