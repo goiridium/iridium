@@ -116,7 +116,7 @@ func (dt *Time) Component() templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				if len(dt.GetPrefixIcon().Attributes) != 0 {
+				if len(dt.GetPrefixIcon().AttributesMap) != 0 {
 					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, " data-clickable")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
@@ -210,7 +210,7 @@ func (dt *Time) Component() templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				if len(dt.GetPostfixIcon().Attributes) != 0 {
+				if len(dt.GetPostfixIcon().AttributesMap) != 0 {
 					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, " data-clickable")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err

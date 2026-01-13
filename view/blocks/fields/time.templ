@@ -59,7 +59,7 @@ templ (dt *Time) Component() {
         @FieldWrapper(dt) {
             <div class="relative">
                 if dt.GetPrefixIcon() != nil {
-                    <div class="input-icon" data-icon-left data-clickable?={len(dt.GetPrefixIcon().Attributes) != 0}>
+                    <div class="input-icon" data-icon-left data-clickable?={len(dt.GetPrefixIcon().AttributesMap) != 0}>
                         @dt.GetPrefixIcon().Component()
                     </div>
                 }
@@ -80,7 +80,7 @@ templ (dt *Time) Component() {
                 if dt.GetPostfixIcon() != nil {
                     <div class="input-icon"
                         data-icon-right
-                        data-clickable?={len(dt.GetPostfixIcon().Attributes) != 0}>
+                        data-clickable?={len(dt.GetPostfixIcon().AttributesMap) != 0}>
                         @dt.GetPostfixIcon().Component()
                     </div>
                 }

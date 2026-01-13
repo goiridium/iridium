@@ -146,8 +146,7 @@ func (cf *Form) Component() templ.Component {
 					return templ_7745c5c3_Err
 				}
 				templ_7745c5c3_Err = icons.LoaderCircle.
-					Copy().
-					SetAttributes(map[string]any{
+					Attributes(map[string]any{
 						"class": "htmx-indicator",
 						"id":    "htmx-indicator",
 					}).
