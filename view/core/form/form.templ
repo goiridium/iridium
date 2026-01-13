@@ -62,8 +62,7 @@ templ (cf *Form) Component() {
                           <button type="submit" class="btn-primary">
                               Submit
                               @icons.LoaderCircle.
-                                Copy().
-                                SetAttributes(map[string]any{
+                                Attributes(map[string]any{
                                     "class": "htmx-indicator",
                                     "id":"htmx-indicator",
                                 }).
