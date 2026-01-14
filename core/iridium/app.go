@@ -20,13 +20,20 @@ type IridiumApp struct {
 	initialized   bool
 }
 
-func NewIridiumApp() *IridiumApp {
-	InitDefaultBootstraps()
+func NewIridiumApp(cfgs ...*config.IridiumConfig) *IridiumApp {
+	var cfg *config.IridiumConfig
+	if len(cfgs) > 0 {
+		cfg = cfgs[0]
+	} else {
+		cfg = config.NewIridiumConfig()
+	}
 	App = &IridiumApp{
 		Panels:        make([]*panel.Panel, 0),
 		ExternalPages: make([]page.IPage, 0),
-		Config:        config.NewIridiumConfig(),
 	}
+	App.setConfig(cfg)
+	InitDefaultBootstraps()
+
 	return App
 }
 
@@ -37,11 +44,6 @@ func (app *IridiumApp) RegisterPanels(panels ...*panel.Panel) *IridiumApp {
 
 func (app *IridiumApp) RegisterExternalPages(pages ...page.IPage) *IridiumApp {
 	app.ExternalPages = append(app.ExternalPages, pages...)
-	return app
-}
-
-func (app *IridiumApp) RegisterConfig(cfg *config.IridiumConfig) *IridiumApp {
-	config.SetIridiumConfig(cfg)
 	return app
 }
 
@@ -59,6 +61,12 @@ func (app *IridiumApp) Serve(mux *http.ServeMux) {
 		app.Initialize(mux)
 	}
 	Serve(mux, app)
+}
+
+func (app *IridiumApp) setConfig(cfg *config.IridiumConfig) *IridiumApp {
+	config.SetIridiumConfig(cfg)
+	app.Config = cfg
+	return app
 }
 
 // Getters
