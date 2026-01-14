@@ -70,6 +70,10 @@ type IridiumConfig struct {
 
 	// ShowStartupBanner will display the Iridium banner in the terminal when the application is launched. Only applies if using Iridium's internal serve method.
 	ShowStartupBanner bool
+
+	// RootTags allows you to add custom attributes to the <head/> tag in your application's root HTML file.
+	// This is a good location to call out to additional JS scripts, inject meta-data information, styles, etc.
+	RootTags []string
 }
 
 func (c *IridiumConfig) GetLocation() *time.Location {

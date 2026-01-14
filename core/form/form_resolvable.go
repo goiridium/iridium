@@ -126,6 +126,12 @@ func (cf *FormResolvable[T]) ResolveComponentRaw(w http.ResponseWriter, r *http.
 	)
 	return comp, err
 }
+func (cf *FormResolvable[T]) ResolveConcreteRaw(w http.ResponseWriter, r *http.Request) (*FormConcrete, error) {
+	comp, err := bootstrap.ResolveConcreteWithRequest[*FormResolvable[T], *FormConcrete, *ctxPage.FormSubmit[T]](
+		w, r, resolvers.FormResolverFill, cf,
+	)
+	return comp, err
+}
 
 func (cf *FormResolvable[T]) ResolveBase(ctx *ctxPage.FormSubmit[T]) *FormConcrete {
 	return bootstrap.MustResolveConcreteWithContext[*FormResolvable[T], *FormConcrete, *ctxPage.FormSubmit[T]](
