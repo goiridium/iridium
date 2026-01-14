@@ -19,7 +19,8 @@ import (
 
 type FormPage[T core.Model] struct {
 	page.BasePage
-	Form *form.FormResolvable[T]
+	Form           *form.FormResolvable[T]
+	viewResolverFn func(w http.ResponseWriter, r *http.Request, form *form.FormConcrete) (templ.Component, error)
 }
 
 func NewFormPage[T core.Model](name string, slug string, f *form.FormDefinitionResolvable[T]) *FormPage[T] {
@@ -29,17 +30,28 @@ func NewFormPage[T core.Model](name string, slug string, f *form.FormDefinitionR
 	return &FormPage[T]{
 		BasePage: page.NewBasePage(name, slug),
 		Form:     resolvableForm,
+		viewResolverFn: func(w http.ResponseWriter, r *http.Request, f *form.FormConcrete) (templ.Component, error) {
+			PageInstance := &page.BasePageInstance{
+				Name:    name,
+				Slug:    slug,
+				Content: f.Component(),
+			}
+			return bootstrap.ResolveTypedView(views.BasePage, PageInstance)
+		},
 	}
 }
 
+func (fp *FormPage[T]) View(fn func(w http.ResponseWriter, r *http.Request, f *form.FormConcrete) (templ.Component, error)) *FormPage[T] {
+	fp.viewResolverFn = fn
+	return fp
+}
+
 func (fp *FormPage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
-	comp, _ := fp.Form.ResolveComponentRaw(w, r)
-	PageInstance := &page.BasePageInstance{
-		Name:    fp.NameStr,
-		Slug:    fp.SlugStr,
-		Content: comp,
+	f, err := fp.Form.ResolveConcreteRaw(w, r)
+	if err != nil {
+		return nil, err
 	}
-	return bootstrap.ResolveTypedView(views.BasePage, PageInstance)
+	return fp.viewResolverFn(w, r, f)
 }
 
 func (fp *FormPage[T]) RegisterRoutes(mux wrapper.IMux) {

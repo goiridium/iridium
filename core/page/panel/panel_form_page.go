@@ -4,9 +4,6 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/resolvers"
-	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context"
@@ -44,9 +41,16 @@ func (ptp *PanelFormPage[T]) RegisterRoutes(mux wrapper.IMux) {
 }
 
 func (pfp *PanelFormPage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
-	return bootstrap.ResolveComponentFromResolvableWithRequest[*PanelFormPage[T], *PanelPageInstance, *context.PanelPage](
-		w, r, resolvers.FormPanelPageResolver, views.PanelPage, pfp,
-	)
+	f, err := pfp.Form.ResolveConcreteRaw(w, r)
+	if err != nil {
+		return nil, err
+	}
+	return pfp.viewResolverFn(w, r, f)
+}
+
+func (fp *PanelFormPage[T]) View(fn func(w http.ResponseWriter, r *http.Request, f *form.FormConcrete) (templ.Component, error)) *PanelFormPage[T] {
+	fp.viewResolverFn = fn
+	return fp
 }
 
 func (fp *PanelFormPage[T]) CanAccess(fn func(ctx *context.PanelPage) bool) *PanelFormPage[T] {

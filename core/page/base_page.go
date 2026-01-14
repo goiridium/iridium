@@ -6,6 +6,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/layout/navigation"
+	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/util"
 	"github.com/iridiumgo/iridium/core/widget"
 	"github.com/iridiumgo/iridium/network/wrapper"
@@ -50,12 +51,14 @@ func (p *BasePage) RegisterRoutes(
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		comp, err := getComponent(w, r)
 		if err != nil {
+			logger.Error(err.Error())
 			http.Error(w, "Could not view page", http.StatusInternalServerError)
 			return
 		}
 		w.Header().Set("Content-Type", "text/html")
 		err = comp.Render(r.Context(), w)
 		if err != nil {
+			logger.Error(err.Error())
 			http.Error(w, "Could not view page", http.StatusInternalServerError)
 			return
 		}

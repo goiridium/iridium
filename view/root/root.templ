@@ -15,6 +15,9 @@ templ Root() {
 			<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 			<script type="module" src="/static/assets/js/iridium.js"></script>
 			<link rel="stylesheet" href="/static/assets/css/core.css"/>
+			for _, tag := range config.Config.RootTags {
+				{tag}
+			}
 		</head>
 		<body
 		    x-data="{ loaded: false }"
