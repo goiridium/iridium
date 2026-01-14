@@ -10,6 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/core/layout/menu"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/page"
+	"github.com/iridiumgo/iridium/core/page/example"
 	"github.com/iridiumgo/iridium/core/resource"
 	"github.com/iridiumgo/iridium/core/widget"
 	"github.com/iridiumgo/iridium/network/middleware/util"
@@ -35,6 +36,7 @@ type Panel struct {
 	loginPage             page.IPage
 	registrationPage      page.IPage
 	passwordResetPage     page.IPage
+	dashboardPage         page.IPage
 	widgets               []widget.IWidgetResolvable
 	themePath             string
 	navStyle              NavigationStyle
@@ -60,6 +62,7 @@ func NewPanel(mux *http.ServeMux) *Panel {
 		baseMux:               mux,
 		Actionable:            traits.NewActionable(),
 		HeaderTemplComponents: GetDefaultHeaderTemplComponents(),
+		dashboardPage:         example.GetDefaultDashboard(),
 	}
 }
 
@@ -135,6 +138,11 @@ func (a *Panel) LoginPage(page page.IPage) *Panel {
 	return a
 }
 
+func (a *Panel) DashboardPage(page page.IPanelPage) *Panel {
+	a.dashboardPage = page
+	return a
+}
+
 func (a *Panel) PanelMiddleware(middleware ...func(next http.Handler) http.Handler) *Panel {
 	a.panelMiddleware = middleware
 	return a
@@ -205,6 +213,10 @@ func (a *Panel) RegisterPages() {
 	}
 }
 
+func (a *Panel) RegisterDashboardPage() {
+	a.dashboardPage.RegisterRoutes(a.generatePanelMux())
+}
+
 func (a *Panel) RegisterResources() {
 	for _, r := range a.resources {
 		r.RegisterRoutes(a.generatePanelMux())
@@ -241,6 +253,7 @@ func (a *Panel) generatePanelMux() wrapper.IMux {
 func (a *Panel) RegisterRoutes() {
 	a.generatePanelMux()
 	a.RegisterLoginPage()
+	a.RegisterDashboardPage()
 	a.RegisterPages()
 	a.RegisterResources()
 	a.RegisterWidgets()

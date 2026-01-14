@@ -29,6 +29,7 @@ type CustomPanelPage struct {
 }
 
 func NewCustomPanelPage(name string, slug string) *CustomPanelPage {
+	RegisterPageResolvers[any]()
 	slug = util.CleanSlug(slug)
 	return &CustomPanelPage{
 		BasePage:            page.NewBasePage(name, slug),
