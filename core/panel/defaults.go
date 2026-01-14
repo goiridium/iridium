@@ -9,7 +9,7 @@ import (
 func GetDefaultHeaderTemplComponents() []templ.Component {
 	return []templ.Component{
 		bootstrap.MustResolveStaticView(views.ThemeSwitcher),
-		bootstrap.MustResolveStaticView(views.DatabaseNotificationTrigger),
+		//bootstrap.MustResolveStaticView(views.DatabaseNotificationTrigger),
 		bootstrap.MustResolveStaticView(views.SidebarSwitcher),
 	}
 }
