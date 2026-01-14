@@ -73,7 +73,12 @@ type IridiumConfig struct {
 
 	// RootTags allows you to add custom attributes to the <head/> tag in your application's root HTML file.
 	// This is a good location to call out to additional JS scripts, inject meta-data information, styles, etc.
+	// CAUTION: This is rendered through templ.Raw. There is no content escaping here. Make sure what you're putting
+	// here is safe. Do not allow this to be set from content sourced from your users! XSS attack vector.
 	RootTags []string
+
+	// LocalAssetsPath allows you to override the default location of your application's static assets.
+	LocalAssetsPath string
 }
 
 func (c *IridiumConfig) GetLocation() *time.Location {
@@ -94,12 +99,13 @@ func NewIridiumConfig() *IridiumConfig {
 		AppPort:                   "3333",
 		InternalLogLevel:          "debug",
 		DefaultScreenSize:         enum.PageSize8Xl,
-		TimeZone:                  time.UTC,
+		TimeZone:                  time.Local,
 		MultiPartFormSizeBytes:    32 << 20, // 32MB
 		MaxMultiPartFormSizeBytes: 32 << 20,
 		EnableInternalAsserts:     true,
 		HTMXPreload:               false,
 		ShowStartupBanner:         true,
+		LocalAssetsPath:           "/static/assets",
 	}
 }
 

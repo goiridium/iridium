@@ -16,7 +16,7 @@ templ Root() {
 			<script type="module" src="/static/assets/js/iridium.js"></script>
 			<link rel="stylesheet" href="/static/assets/css/core.css"/>
 			for _, tag := range config.Config.RootTags {
-				{tag}
+                @templ.Raw(tag)
 			}
 		</head>
 		<body
