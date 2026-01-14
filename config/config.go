@@ -14,8 +14,10 @@ var Config *IridiumConfig
 type IridiumConfig struct {
 	// AppName specifies the name of your application. This is often used for your login page or your navigation header.
 	AppName string
+	// AppDescription specified the description used in your navigation header.
+	AppDescription string
 	// AppIcon specifies the icon for your application. If you don't provide a an image, Iridium will fallback to your icon.
-	AppIcon icon.Icon
+	AppIcon *icon.Icon
 	// AppKey determines the session key used by gorilla/sessions.
 	AppKey string
 	// AppLocale determines the language used by Iridium.
@@ -91,8 +93,9 @@ func (c *IridiumConfig) GetLocation() *time.Location {
 func NewIridiumConfig() *IridiumConfig {
 	return &IridiumConfig{
 		AppName:                   "Iridium",
+		AppDescription:            "v0.1.0",
 		AppKey:                    "dawdaw",
-		AppIcon:                   *icons.Anvil,
+		AppIcon:                   icons.Anvil,
 		AppLocale:                 "en",
 		AppEnv:                    "development",
 		AppHost:                   "localhost",
