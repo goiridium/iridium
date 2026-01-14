@@ -41,7 +41,7 @@ func (app *IridiumApp) RegisterExternalPages(pages ...page.IPage) *IridiumApp {
 }
 
 func (app *IridiumApp) RegisterConfig(cfg *config.IridiumConfig) *IridiumApp {
-	app.Config = cfg
+	config.SetIridiumConfig(cfg)
 	return app
 }
 

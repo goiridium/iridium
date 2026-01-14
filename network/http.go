@@ -14,21 +14,19 @@ import (
 	"github.com/iridiumgo/iridium/static"
 )
 
-var LocalAssetsPath = "./static/assets"
-
 func GeneralRoutes(mux *http.ServeMux) {
 	var fileSystem http.FileSystem
 	if config.Config.AppEnv == "production" {
 		embedded, err := fs.Sub(static.FS, "assets")
 		if err != nil {
 			logger.Assert("failed to init embedded FS, falling back to disk: " + err.Error())
-			fileSystem = http.Dir(LocalAssetsPath)
+			fileSystem = http.Dir(config.Config.LocalAssetsPath)
 		} else {
 			fileSystem = http.FS(embedded)
 		}
 	} else {
 		// if not prod, load files from disk.
-		fileSystem = http.Dir(LocalAssetsPath)
+		fileSystem = http.Dir(config.Config.LocalAssetsPath)
 	}
 
 	mux.Handle(
