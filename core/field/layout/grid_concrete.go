@@ -23,11 +23,6 @@ func (g *GridConcrete) Schema(fields ...field.IFormField) *GridConcrete {
 	return g
 }
 
-func (g *GridConcrete) SetFields(schema []field.IFormField) *GridConcrete {
-	g.Fields = schema
-	return g
-}
-
 func (g *GridConcrete) GetFields() []field.IFormField {
 	return g.Fields
 }

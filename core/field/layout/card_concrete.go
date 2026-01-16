@@ -36,11 +36,6 @@ func (g *CardConcrete) Schema(fields ...field.IFormField) *CardConcrete {
 	return g
 }
 
-func (g *CardConcrete) SetFields(schema []field.IFormField) *CardConcrete {
-	g.Fields = schema
-	return g
-}
-
 func (g *CardConcrete) GetFields() []field.IFormField {
 	return g.Fields
 }
