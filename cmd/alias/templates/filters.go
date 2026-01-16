@@ -5,8 +5,9 @@ var FilterAliasImportTemplate = []string{
 }
 
 var FilterAliasTemplate = `
-// Filters
-
+/*###########*/
+/*# Filters #*/
+/*###########*/
 func TextFilter(name string) *filter.TextFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}] {
 	return filter.NewTextFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}](name)
 }

@@ -5,6 +5,9 @@ var RuleAliasImportTemplate = []string{
 }
 
 var RuleAliasTemplate = `
+/*#########*/
+/*# Rules #*/
+/*#########*/
 func Custom(fn rules.CustomValidationCallback[{{.QualifiedTypeName}}]) rules.CustomRule[{{.QualifiedTypeName}}] {
 	return rules.Custom(fn)
 }

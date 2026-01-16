@@ -9,6 +9,9 @@ var TableAliasImportTemplate = []string{
 }
 
 var TableAliasTemplate = `
+/*#########*/
+/*# Table #*/
+/*#########*/
 type {{.TypeName}}Table = table.TableDefinition[{{.QualifiedTypeName}}]
 type TableCellContext = *ctxDriver.TableCell[{{.QualifiedTypeName}}]
 

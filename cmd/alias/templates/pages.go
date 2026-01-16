@@ -16,6 +16,9 @@ var PageAliasImportTemplate = []string{
 }
 
 var PageAliasTemplate = `
+/*#########*/
+/*# Pages #*/
+/*#########*/
 func Action(name string) *actions.ActionResolvable[*context.PanelPage, *context.PanelPage, {{.QualifiedTypeName}}] {
 	return page.NewHeaderActionResolvable[{{.QualifiedTypeName}}](name)
 }
