@@ -34,6 +34,11 @@ func NewBaseFormFieldLayoutResolvable[T core.Model](name string) *BaseFormFieldL
 // However, for a component like a repeater, we do have to resolve the fields at runtime based on the current count
 // of repeater elements.
 func (brfl *BaseFormFieldLayoutResolvable[T]) SetSchemaArr(arr []IFormFieldResolvable[T]) {
+	// Apply a custom resolution callback to each form field apart of this layout.
+	for _, f := range arr {
+		f.ISetNestedPrefixKey(brfl.FormPathNameStr)
+	}
+
 	util.SetFieldValue(&brfl.SchemaArr, func(ctx *ctxPage.FormSubmit[T]) []IFormFieldResolvable[T] {
 		for _, f := range arr {
 			for _, x := range brfl.SchemaArrResolutionMutations {
@@ -46,9 +51,8 @@ func (brfl *BaseFormFieldLayoutResolvable[T]) SetSchemaArr(arr []IFormFieldResol
 }
 func (brfl *BaseFormFieldLayoutResolvable[T]) SetSchemaMap() {
 	util.SetFieldValue(&brfl.SchemaMap, func(ctx *ctxPage.FormSubmit[T]) map[string]IFormFieldResolvable[T] {
-		var schemaMap = make(map[string]IFormFieldResolvable[T], 0)
+		var schemaMap = make(map[string]IFormFieldResolvable[T])
 		for _, f := range brfl.SchemaArr.Get(ctx) {
-			f.ISetNestedPrefixKey(brfl.FormPathNameStr)
 			schemaMap[f.GetName()] = f // TODO- name here is fine so long as all field names are unique
 			if layout, ok := f.(IFormFieldLayoutResolvable[T]); ok {
 				schemaMap = util.MergeMaps(schemaMap, layout.GetFieldMap(ctx))
