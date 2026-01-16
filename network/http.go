@@ -14,9 +14,19 @@ import (
 	"github.com/iridiumgo/iridium/static"
 )
 
+// DebugLocalFiles is used internally.
+// When set to true, it forces the server to load static files from the local filesystem
+// instead of the embedded filesystem. This allows for hot-reloading when developping our css/js files.
+// When installed apart of another system, these files are pre-compiled so users don't need access to them
+// from the local file system.
+var DebugLocalFiles bool
+
 func GeneralRoutes(mux *http.ServeMux) {
 	var fileSystem http.FileSystem
-	if config.Config.AppEnv == "production" {
+	if DebugLocalFiles {
+		fileSystem = http.Dir(config.Config.LocalAssetsPath)
+
+	} else {
 		embedded, err := fs.Sub(static.FS, "assets")
 		if err != nil {
 			logger.Assert("failed to init embedded FS, falling back to disk: " + err.Error())
@@ -24,9 +34,6 @@ func GeneralRoutes(mux *http.ServeMux) {
 		} else {
 			fileSystem = http.FS(embedded)
 		}
-	} else {
-		// if not prod, load files from disk.
-		fileSystem = http.Dir(config.Config.LocalAssetsPath)
 	}
 
 	mux.Handle(
