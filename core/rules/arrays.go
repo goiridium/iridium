@@ -9,8 +9,12 @@ import (
 )
 
 // ArrayBetween ensures the number of non-empty items in the []string is within [min, max].
-func ArrayBetween[M core.Model](min, max int) ValidationCallback[M] {
-	return CountBetween[M](min, max)
+
+func ArrayBetween[M core.Model](min, max int) *Rule[M] {
+	return &Rule[M]{
+		DeterminesRequiredState: false,
+		ValidationCallback:      CountBetween[M](min, max),
+	}
 }
 
 // ArrayContains passes if the []string contains the exact needle at least once.
