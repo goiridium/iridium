@@ -10,8 +10,8 @@ import (
 )
 
 // ArrayContains passes if the []string contains the exact needle at least once.
-func ArrayContains[M core.Model](needle string) *Rule[M] {
-	return &Rule[M]{
+func ArrayContains[M core.Model](needle string) Rule[M] {
+	return Rule[M]{
 		DeterminesRequiredState: false,
 		ValidationCallback: func(ctx *ctxPage.Field[M], v []string) (bool, string) {
 			for _, s := range v {
@@ -25,8 +25,8 @@ func ArrayContains[M core.Model](needle string) *Rule[M] {
 }
 
 // ArrayDoesntContain fails if the []string contains the exact needle anywhere.
-func ArrayDoesntContain[M core.Model](needle string) *Rule[M] {
-	return &Rule[M]{
+func ArrayDoesntContain[M core.Model](needle string) Rule[M] {
+	return Rule[M]{
 		DeterminesRequiredState: false,
 		ValidationCallback: func(ctx *ctxPage.Field[M], v []string) (bool, string) {
 			for _, s := range v {
@@ -40,8 +40,8 @@ func ArrayDoesntContain[M core.Model](needle string) *Rule[M] {
 }
 
 // Distinct ensures all non-empty items in the []string are unique.
-func ArrayDistinct[M core.Model]() *Rule[M] {
-	return &Rule[M]{
+func ArrayDistinct[M core.Model]() Rule[M] {
+	return Rule[M]{
 		DeterminesRequiredState: false,
 		ValidationCallback: func(ctx *ctxPage.Field[M], value []string) (bool, string) {
 			seen := make(map[string]struct{}, len(value))
@@ -61,8 +61,8 @@ func ArrayDistinct[M core.Model]() *Rule[M] {
 }
 
 // MinCount requires at least min non-empty items in the []string.
-func ArrayMinCount[M core.Model](min int) *Rule[M] {
-	return &Rule[M]{
+func ArrayMinCount[M core.Model](min int) Rule[M] {
+	return Rule[M]{
 		DeterminesRequiredState: min > 0,
 		ValidationCallback: func(ctx *ctxPage.Field[M], value []string) (bool, string) {
 			count := 0
@@ -80,8 +80,8 @@ func ArrayMinCount[M core.Model](min int) *Rule[M] {
 }
 
 // MaxCount requires no more than max non-empty items in the []string.
-func ArrayMaxCount[M core.Model](max int) *Rule[M] {
-	return &Rule[M]{
+func ArrayMaxCount[M core.Model](max int) Rule[M] {
+	return Rule[M]{
 		DeterminesRequiredState: false,
 		ValidationCallback: func(ctx *ctxPage.Field[M], value []string) (bool, string) {
 			count := 0
@@ -99,8 +99,8 @@ func ArrayMaxCount[M core.Model](max int) *Rule[M] {
 }
 
 // CountBetween requires the number of non-empty items to be within [min, max].
-func ArrayCountBetween[M core.Model](min int, max int) *Rule[M] {
-	return &Rule[M]{
+func ArrayCountBetween[M core.Model](min int, max int) Rule[M] {
+	return Rule[M]{
 		DeterminesRequiredState: min > 0,
 		ValidationCallback: func(ctx *ctxPage.Field[M], value []string) (bool, string) {
 			count := 0

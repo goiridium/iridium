@@ -21,7 +21,7 @@ type BaseFieldResolvable[T core.Model] struct {
 	DefaultValueArr             util.Resolvable[*ctxPage.Field[T], []string]
 	DisabledBool                util.Resolvable[*ctxPage.Field[T], bool]
 	ReadOnlyBool                util.Resolvable[*ctxPage.Field[T], bool]
-	ValidationRulesFn           []rules.ValidationCallback[T]
+	ValidationRulesFn           []rules.Rule[T]
 	AttributesMap               util.Resolvable[*ctxPage.Field[T], templ.Attributes]
 	MutateStateBeforeValidateFn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)
 	MutateStateBeforeFillFn     func(state []string, ctx *ctxPage.Field[T]) ([]string, error)
@@ -36,7 +36,7 @@ func NewBaseFieldResolvable[T core.Model](name string) *BaseFieldResolvable[T] {
 		LabelStr:                    util.Resolvable[*ctxPage.Field[T], string]{StaticValue: name, IsStatic: true},
 		ColumnSpanMap:               util.Resolvable[*ctxPage.Field[T], map[string]int]{StaticValue: map[string]int{}, IsStatic: true},
 		DefaultValueArr:             util.Resolvable[*ctxPage.Field[T], []string]{StaticValue: []string{}, IsStatic: true},
-		ValidationRulesFn:           []rules.ValidationCallback[T]{},
+		ValidationRulesFn:           []rules.Rule[T]{},
 		AttributesMap:               util.Resolvable[*ctxPage.Field[T], templ.Attributes]{StaticValue: templ.Attributes{}, IsStatic: true},
 		MutateStateBeforeValidateFn: func(state []string, ctx *ctxPage.Field[T]) ([]string, error) { return state, nil },
 		MutateStateBeforeFillFn:     func(state []string, ctx *ctxPage.Field[T]) ([]string, error) { return state, nil },

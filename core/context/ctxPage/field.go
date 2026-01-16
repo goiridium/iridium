@@ -21,7 +21,7 @@ type Field[M core.Model] struct {
 	SetArr func(target string, value []string) error
 
 	// Get retrieves the string value corresponding to the specified field by its relative path
-	Get func(path string) (string, error)
+	get func(path string) (string, error)
 
 	// GetArr retrieves an array of strings for multi-value form fields.
 	GetArr func(path string) ([]string, error)
