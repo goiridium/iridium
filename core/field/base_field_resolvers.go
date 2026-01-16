@@ -72,6 +72,11 @@ func RegisterBaseFieldResolver[T core.Model]() {
 						validationMessage = msg
 						break
 					}
+
+					// check if field was mutated by the rule itself
+					if rule.CurrentlyRequired {
+						bcf.RequiredBool = true
+					}
 				}
 				// Run any custom rules (if any)
 				for _, custom := range bf.CustomValidationRulesFn {
@@ -80,6 +85,10 @@ func RegisterBaseFieldResolver[T core.Model]() {
 						passed = false
 						validationMessage = msg
 						break
+					}
+					// check if field was mutated by the rule itself
+					if custom.CurrentlyRequired {
+						bcf.RequiredBool = true
 					}
 				}
 

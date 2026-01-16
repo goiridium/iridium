@@ -11,7 +11,7 @@ import (
 // ArrayContains passes if the []string contains the exact needle at least once.
 func ArrayContains(needle string) Rule {
 	return Rule{
-		DeterminesRequiredState: false,
+		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			for _, s := range value {
 				if s == needle {
@@ -26,7 +26,7 @@ func ArrayContains(needle string) Rule {
 // ArrayDoesntContain fails if the []string contains the exact needle anywhere.
 func ArrayDoesntContain(needle string) Rule {
 	return Rule{
-		DeterminesRequiredState: false,
+		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			for _, s := range value {
 				if s == needle {
@@ -41,7 +41,7 @@ func ArrayDoesntContain(needle string) Rule {
 // Distinct ensures all non-empty items in the []string are unique.
 func ArrayDistinct() Rule {
 	return Rule{
-		DeterminesRequiredState: false,
+		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			seen := make(map[string]struct{}, len(value))
 			for _, v := range value {
@@ -62,7 +62,7 @@ func ArrayDistinct() Rule {
 // MinCount requires at least min non-empty items in the []string.
 func ArrayMinCount(min int) Rule {
 	return Rule{
-		DeterminesRequiredState: min > 0,
+		CurrentlyRequired: min > 0,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			count := 0
 			for _, v := range value {
@@ -81,7 +81,7 @@ func ArrayMinCount(min int) Rule {
 // MaxCount requires no more than max non-empty items in the []string.
 func ArrayMaxCount(max int) Rule {
 	return Rule{
-		DeterminesRequiredState: false,
+		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			count := 0
 			for _, v := range value {
@@ -100,7 +100,7 @@ func ArrayMaxCount(max int) Rule {
 // CountBetween requires the number of non-empty items to be within [min, max].
 func ArrayCountBetween(min int, max int) Rule {
 	return Rule{
-		DeterminesRequiredState: min > 0,
+		CurrentlyRequired: min > 0,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			count := 0
 			for _, v := range value {

@@ -9,7 +9,7 @@ import (
 
 func regexAll(rx *regexp.Regexp, msg string) Rule {
 	return Rule{
-		DeterminesRequiredState: false,
+		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			for _, v := range value {
 				if v == "" {
@@ -26,7 +26,7 @@ func regexAll(rx *regexp.Regexp, msg string) Rule {
 
 func cmpFloatAll(cmp func(float64) bool, msg string) Rule {
 	return Rule{
-		DeterminesRequiredState: false,
+		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			for _, s := range value {
 				if s == "" {
