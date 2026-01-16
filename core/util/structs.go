@@ -43,7 +43,7 @@ func structToURLValuesRecursive(v reflect.Value, t reflect.Type, prefix string, 
 			continue
 		}
 
-		// Get field name from form tag or use struct field name
+		// get field name from form tag or use struct field name
 		fieldName := getFieldName(field)
 		if fieldName == "-" {
 			continue // Skip fields marked with form:"-"
@@ -202,7 +202,7 @@ func StructToSlice(s interface{}) ([]string, error) {
 	return result, nil
 }
 
-// New utility: Get field names in order (useful for table headers)
+// New utility: get field names in order (useful for table headers)
 func StructFieldNames(s interface{}) ([]string, error) {
 	t := reflect.TypeOf(s)
 

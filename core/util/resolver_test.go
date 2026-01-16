@@ -29,7 +29,7 @@ func TestSetFieldValue_Static(t *testing.T) {
 		t.Fatalf("expected static value 42, got %v", v)
 	}
 	if v := r.Get(dummyCtx{}); v != 42 {
-		t.Fatalf("expected Get() to return static value 42, got %v", v)
+		t.Fatalf("expected get() to return static value 42, got %v", v)
 	}
 }
 

@@ -20,17 +20,25 @@ type Field[M core.Model] struct {
 	// SetArr sets the values of a multi-value input
 	SetArr func(target string, value []string) error
 
-	// Get retrieves the string value corresponding to the specified field by its relative path
+	// get retrieves the string value corresponding to the specified field by its relative path
 	get func(path string) (string, error)
 
-	// GetArr retrieves an array of strings for multi-value form fields.
-	GetArr func(path string) ([]string, error)
+	// getArr retrieves an array of strings for multi-value form fields.
+	getArr func(path string) ([]string, error)
 
 	// Data holds form field values as key-value pairs, of the field's name `string`, to its value `[]string`
 	Data url.Values
 
 	// WillValidate indicates whether the field will be validated during form submission.
 	WillValidate bool
+}
+
+func (ctx *Field[M]) Get(target string) (string, error) {
+	return ctx.get(target)
+}
+
+func (ctx *Field[M]) GetArr(target string) ([]string, error) {
+	return ctx.getArr(target)
 }
 
 func (ctx *Field[M]) HasModel() bool {

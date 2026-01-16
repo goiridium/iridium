@@ -6,34 +6,33 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/context/ctxRules"
 	"github.com/iridiumgo/iridium/i18n"
 )
 
 // Alpha validates that each non-empty value consists only of letters.
-func Alpha[M core.Model]() Rule[M] {
+func Alpha() Rule {
 	rx := regexp.MustCompile(`^[A-Za-z]+$`)
-	return regexAll[M](rx, i18n.T("validation.alpha"))
+	return regexAll(rx, i18n.T("validation.alpha"))
 }
 
 // AlphaNumeric validates that each non-empty value consists only of letters and digits.
-func AlphaNumeric[M core.Model]() Rule[M] {
+func AlphaNumeric() Rule {
 	rx := regexp.MustCompile(`^[A-Za-z0-9]+$`)
-	return regexAll[M](rx, i18n.T("validation.alpha_numeric"))
+	return regexAll(rx, i18n.T("validation.alpha_numeric"))
 }
 
 // AlphaDash validates that values contain only letters, hyphens, or underscores.
-func AlphaDash[M core.Model]() Rule[M] {
+func AlphaDash() Rule {
 	rx := regexp.MustCompile(`^[A-Za-z\-_]+$`)
-	return regexAll[M](rx, i18n.T("validation.alpha_dash"))
+	return regexAll(rx, i18n.T("validation.alpha_dash"))
 }
 
 // Ascii validates that each rune is ASCII and printable.
-func Ascii[M core.Model]() Rule[M] {
-	return Rule[M]{
-		ValidationCallback: func(ctx *ctxPage.Field[M], v []string) (bool, string) {
-			for _, s := range v {
+func Ascii() Rule {
+	return Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+			for _, s := range value {
 				for _, r := range s {
 					if r > unicode.MaxASCII || !unicode.IsPrint(r) {
 						return false, i18n.T("validation.ascii")
@@ -46,10 +45,10 @@ func Ascii[M core.Model]() Rule[M] {
 }
 
 // DoesntEndWith validates that values do not end with any of the given suffixes.
-func DoesntEndWith[M core.Model](suffixes ...string) Rule[M] {
-	return Rule[M]{
-		ValidationCallback: func(ctx *ctxPage.Field[M], v []string) (bool, string) {
-			for _, s := range v {
+func DoesntEndWith(suffixes ...string) Rule {
+	return Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+			for _, s := range value {
 				if s == "" {
 					continue
 				}
@@ -65,10 +64,10 @@ func DoesntEndWith[M core.Model](suffixes ...string) Rule[M] {
 }
 
 // EndsWith validates that each non-empty value ends with at least one of the provided suffixes.
-func EndsWith[M core.Model](suffixes ...string) Rule[M] {
-	return Rule[M]{
-		ValidationCallback: func(ctx *ctxPage.Field[M], v []string) (bool, string) {
-			for _, s := range v {
+func EndsWith(suffixes ...string) Rule {
+	return Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+			for _, s := range value {
 				if s == "" {
 					continue
 				}
@@ -89,10 +88,10 @@ func EndsWith[M core.Model](suffixes ...string) Rule[M] {
 }
 
 // Lowercase validates that values are entirely lowercase.
-func Lowercase[M core.Model]() Rule[M] {
-	return Rule[M]{
-		ValidationCallback: func(ctx *ctxPage.Field[M], v []string) (bool, string) {
-			for _, s := range v {
+func Lowercase() Rule {
+	return Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+			for _, s := range value {
 				if s != strings.ToLower(s) {
 					return false, i18n.T("validation.lowercase")
 				}
@@ -103,10 +102,10 @@ func Lowercase[M core.Model]() Rule[M] {
 }
 
 // Uppercase validates that values are entirely uppercase.
-func Uppercase[M core.Model]() Rule[M] {
-	return Rule[M]{
-		ValidationCallback: func(ctx *ctxPage.Field[M], v []string) (bool, string) {
-			for _, s := range v {
+func Uppercase() Rule {
+	return Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+			for _, s := range value {
 				if s != strings.ToUpper(s) {
 					return false, i18n.T("validation.uppercase")
 				}
@@ -117,15 +116,15 @@ func Uppercase[M core.Model]() Rule[M] {
 }
 
 // SameField validates that value equals another field's value.
-func SameField[M core.Model](other string) Rule[M] {
-	return Rule[M]{
-		ValidationCallback: func(ctx *ctxPage.Field[M], v []string) (bool, string) {
+func SameField(other string) Rule {
+	return Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			ov, _ := ctx.GetArr(other)
 			ref := ""
 			if len(ov) > 0 {
 				ref = ov[0]
 			}
-			for _, s := range v {
+			for _, s := range value {
 				if s != ref {
 					return false, i18n.T("validation.same", other)
 				}
@@ -136,10 +135,10 @@ func SameField[M core.Model](other string) Rule[M] {
 }
 
 // StartsWith validates that each non-empty value starts with at least one prefix.
-func StartsWith[M core.Model](prefixes ...string) Rule[M] {
-	return Rule[M]{
-		ValidationCallback: func(ctx *ctxPage.Field[M], v []string) (bool, string) {
-			for _, s := range v {
+func StartsWith(prefixes ...string) Rule {
+	return Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+			for _, s := range value {
 				if s == "" {
 					continue
 				}
@@ -160,19 +159,19 @@ func StartsWith[M core.Model](prefixes ...string) Rule[M] {
 }
 
 // Email validates that each non-empty value matches a basic email pattern.
-func Email[M core.Model]() Rule[M] {
+func Email() Rule {
 	rx := regexp.MustCompile(`^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$`)
-	return regexAll[M](rx, i18n.T("validation.email"))
+	return regexAll(rx, i18n.T("validation.email"))
 }
 
 // In validates that every value appears in the allowed set.
-func In[M core.Model](allowed []string) Rule[M] {
+func In(allowed []string) Rule {
 	set := make(map[string]struct{}, len(allowed))
 	for _, a := range allowed {
 		set[a] = struct{}{}
 	}
-	return Rule[M]{
-		ValidationCallback: func(ctx *ctxPage.Field[M], value []string) (bool, string) {
+	return Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			for _, v := range value {
 				if _, ok := set[v]; !ok {
 					return false, i18n.T("validation.in", strings.Join(allowed, ", "))
@@ -184,14 +183,14 @@ func In[M core.Model](allowed []string) Rule[M] {
 }
 
 // Confirmed validates that value matches the first value of another field (e.g. password_confirmation).
-func Confirmed[M core.Model](other string) Rule[M] {
-	return Rule[M]{
-		ValidationCallback: func(ctx *ctxPage.Field[M], v []string) (bool, string) {
+func Confirmed(other string) Rule {
+	return Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			ov, err := ctx.GetArr(other)
 			if err != nil {
 				return true, ""
 			}
-			for _, s := range v {
+			for _, s := range value {
 				if s == "" {
 					continue
 				}
@@ -205,10 +204,10 @@ func Confirmed[M core.Model](other string) Rule[M] {
 }
 
 // DoesntStartWith validates that value does not start with any given prefixes.
-func DoesntStartWith[M core.Model](prefixes ...string) Rule[M] {
-	return Rule[M]{
-		ValidationCallback: func(ctx *ctxPage.Field[M], v []string) (bool, string) {
-			for _, s := range v {
+func DoesntStartWith(prefixes ...string) Rule {
+	return Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+			for _, s := range value {
 				if s == "" {
 					continue
 				}
@@ -224,12 +223,12 @@ func DoesntStartWith[M core.Model](prefixes ...string) Rule[M] {
 }
 
 // IPAddress validates that each non-empty value is a valid IPv4 or IPv6 address.
-func IPAddress[M core.Model]() Rule[M] {
+func IPAddress() Rule {
 	ip4 := regexp.MustCompile(`^((25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)\.){3}(25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)$`)
 	ip6 := regexp.MustCompile(`^([0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4}$`)
-	return Rule[M]{
-		ValidationCallback: func(ctx *ctxPage.Field[M], v []string) (bool, string) {
-			for _, s := range v {
+	return Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+			for _, s := range value {
 				if s == "" {
 					continue
 				}
@@ -243,10 +242,10 @@ func IPAddress[M core.Model]() Rule[M] {
 }
 
 // Json validates that each non-empty value is valid JSON.
-func Json[M core.Model]() Rule[M] {
-	return Rule[M]{
-		ValidationCallback: func(ctx *ctxPage.Field[M], v []string) (bool, string) {
-			for _, s := range v {
+func Json() Rule {
+	return Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+			for _, s := range value {
 				if s == "" {
 					continue
 				}

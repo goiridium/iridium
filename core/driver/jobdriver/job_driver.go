@@ -95,7 +95,7 @@ func (d *JobArrayDriver) ListQuery(columns []driver.IDriverColumn[Job], filters 
 		return nil, fmt.Errorf("no data source initialized")
 	}
 
-	// 1. Get reusable slice from pool
+	// 1. get reusable slice from pool
 	ptr := indicesPool.Get().(*[]int)
 	indices := (*ptr)[:0]
 	defer func() {

@@ -66,7 +66,7 @@ func RegisterBaseFieldResolver[T core.Model]() {
 
 				// Run registered rules (if any)
 				for _, rule := range bf.ValidationRulesFn {
-					ok, msg := rule(ctx, currentValue)
+					ok, msg := rule.ValidationCallback(ctx, currentValue)
 					if !ok {
 						passed = false
 						validationMessage = msg

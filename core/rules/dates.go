@@ -3,18 +3,17 @@ package rules
 import (
 	"time"
 
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/context/ctxRules"
 	"github.com/iridiumgo/iridium/i18n"
 )
 
 // After validates that each non-empty value parses and is strictly after the given min date.
-func DateAfter[M core.Model](layout, min string) Rule[M] {
+func DateAfter(layout, min string) Rule {
 	tm, _ := time.Parse(layout, min)
-	return Rule[M]{
+	return Rule{
 		DeterminesRequiredState: false,
-		ValidationCallback: func(ctx *ctxPage.Field[M], v []string) (bool, string) {
-			for _, s := range v {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+			for _, s := range value {
 				if s == "" {
 					continue
 				}
@@ -29,12 +28,12 @@ func DateAfter[M core.Model](layout, min string) Rule[M] {
 }
 
 // AfterOrEqual validates that each non-empty value parses and is >= the given min date.
-func DateAfterOrEqual[M core.Model](layout, min string) Rule[M] {
+func DateAfterOrEqual(layout, min string) Rule {
 	tm, _ := time.Parse(layout, min)
-	return Rule[M]{
+	return Rule{
 		DeterminesRequiredState: false,
-		ValidationCallback: func(ctx *ctxPage.Field[M], v []string) (bool, string) {
-			for _, s := range v {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+			for _, s := range value {
 				if s == "" {
 					continue
 				}
@@ -49,12 +48,12 @@ func DateAfterOrEqual[M core.Model](layout, min string) Rule[M] {
 }
 
 // Before validates that each non-empty value parses and is strictly before the given max date.
-func DateBefore[M core.Model](layout, max string) Rule[M] {
+func DateBefore(layout, max string) Rule {
 	tm, _ := time.Parse(layout, max)
-	return Rule[M]{
+	return Rule{
 		DeterminesRequiredState: false,
-		ValidationCallback: func(ctx *ctxPage.Field[M], v []string) (bool, string) {
-			for _, s := range v {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+			for _, s := range value {
 				if s == "" {
 					continue
 				}
@@ -69,12 +68,12 @@ func DateBefore[M core.Model](layout, max string) Rule[M] {
 }
 
 // BeforeOrEqual validates that each non-empty value parses and is <= the given max date.
-func DateBeforeOrEqual[M core.Model](layout, max string) Rule[M] {
+func DateBeforeOrEqual(layout, max string) Rule {
 	tm, _ := time.Parse(layout, max)
-	return Rule[M]{
+	return Rule{
 		DeterminesRequiredState: false,
-		ValidationCallback: func(ctx *ctxPage.Field[M], v []string) (bool, string) {
-			for _, s := range v {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+			for _, s := range value {
 				if s == "" {
 					continue
 				}
@@ -89,12 +88,12 @@ func DateBeforeOrEqual[M core.Model](layout, max string) Rule[M] {
 }
 
 // DateEquals validates that each non-empty value parses and equals the given exact date.
-func DateEquals[M core.Model](layout, exact string) Rule[M] {
+func DateEquals(layout, exact string) Rule {
 	tm, _ := time.Parse(layout, exact)
-	return Rule[M]{
+	return Rule{
 		DeterminesRequiredState: false,
-		ValidationCallback: func(ctx *ctxPage.Field[M], v []string) (bool, string) {
-			for _, s := range v {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+			for _, s := range value {
 				if s == "" {
 					continue
 				}

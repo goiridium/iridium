@@ -59,7 +59,7 @@ func (d *GormDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []d
 		var rowData []string
 		var rowID string
 
-		// Get reflection value of the model
+		// get reflection value of the model
 		modelValue := reflect.ValueOf(model)
 
 		// Handle pointer types
@@ -70,7 +70,7 @@ func (d *GormDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []d
 			modelValue = modelValue.Elem()
 		}
 
-		// Get the ID
+		// get the ID
 		idField := modelValue.FieldByName("ID")
 		if idField.IsValid() && idField.CanInterface() {
 			if id, ok := idField.Interface().(uint); ok {
@@ -85,7 +85,7 @@ func (d *GormDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []d
 			}
 		}
 
-		// Get data for other columns in the order they were queried
+		// get data for other columns in the order they were queried
 		// var columnInstances = make([]column.IColumnInstance[T], 0)
 		for _, colName := range rawColumns {
 			if colName == "ID" && !idColumnExists {
@@ -110,7 +110,7 @@ func (d *GormDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []d
 			rowData = append(rowData, strValue)
 
 			// // Resolve the column instance
-			// currentConcreteColumn, _ := columns.Get(colName)
+			// currentConcreteColumn, _ := columns.get(colName)
 			// tableCellContext := &context.TableCell[T]{
 			// 	Column: *ctx,
 			// 	Value:         strValue,

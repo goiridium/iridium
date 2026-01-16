@@ -127,7 +127,7 @@ func processFile(filename, typeName, sourceFile, templatesSelection, group strin
 		isSamePackage = true
 	}
 
-	// Get the package info for the output file
+	// get the package info for the output file
 	var outputPackageName string
 	var sourcePackageImport, sourcePackageName string
 

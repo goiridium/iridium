@@ -10,7 +10,7 @@ import (
 
 func LoginPageMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Get the session
+		// get the session
 		session, err := auth.Store.Get(r, "iridium-session")
 		if err != nil {
 			logger.Error("[LoginPage] Failed to get session: %v", err)

@@ -202,7 +202,7 @@ func (flm *FormLifecycleManager[T]) RunActionLifecycle() (*field.FormResolutionR
 }
 
 func (flm *FormLifecycleManager[T]) RunLiveLifecycle(changedFieldPath string) (*field.FormResolutionResult, error) {
-	// Get the node being updated
+	// get the node being updated
 	node, exists := flm.FlatForm[changedFieldPath]
 	if !exists {
 		return nil, errors.New("field not found")
@@ -238,7 +238,7 @@ func (flm *FormLifecycleManager[T]) RunFileUploadLifecycle(fileUploader field.IF
 		return "", errors.New("No field found for file upload: " + changedFieldPath)
 	}
 
-	// Get the files from the file header map that match the field name
+	// get the files from the file header map that match the field name
 	fs, ok := fileHeaders[node.FullPath]
 	if !ok {
 		return "", errors.New("No files found for field: " + changedFieldPath)
@@ -298,7 +298,7 @@ func (flm *FormLifecycleManager[T]) ResolveTarget(name string) (field.IFormField
 func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *ctxPage.Field[T] {
 	requiresValidation := flm.ValidationOptions.RequiresValidation(node.FullPath)
 
-	// Get field value implementation
+	// get field value implementation
 	getArrFn := func(path string) ([]string, error) {
 		targetNode, err := node.GetNode(path)
 		if err != nil {
@@ -344,7 +344,7 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 			return setArrFn(path, []string{value})
 		},
 		SetArr: setArrFn,
-		Get: func(path string) (string, error) {
+		get: func(path string) (string, error) {
 			val, err := getArrFn(path)
 			if err != nil {
 				return "", err
@@ -354,7 +354,7 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 			}
 			return "", errors.New("Could not find value or default value for field at path: " + path)
 		},
-		GetArr:       getArrFn,
+		getArr:       getArrFn,
 		Data:         flm.Data,
 		WillValidate: requiresValidation,
 	}

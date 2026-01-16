@@ -798,7 +798,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 		})
 	})
 
-	t.Run("Get mutation", func(t *testing.T) {
+	t.Run("get mutation", func(t *testing.T) {
 		t.Run("Simple get request", func(t *testing.T) {
 			f := form.NewForm[TestForm](driver).
 				Schema(
@@ -849,7 +849,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 				"Age": {Name: "Age", Value: []string{}, Length: 0},
 			})
 		})
-		t.Run("Get a value from a field that has no value", func(t *testing.T) {
+		t.Run("get a value from a field that has no value", func(t *testing.T) {
 			f := form.NewForm[TestForm](driver).
 				Schema(
 					components.NewInputResolvable[TestForm]("Job"),
@@ -929,7 +929,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 						if err != nil {
 							t.Errorf("Expected no error, got %v", err)
 						}
-						value, err := ctx.Get("Age")
+						value, err := ctx.get("Age")
 						if err != nil {
 							t.Errorf("Expected no error, got %v", err)
 						}

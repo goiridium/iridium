@@ -2,13 +2,20 @@ package rules
 
 import (
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/context/ctxRules"
 )
 import "github.com/iridiumgo/iridium/core"
 
 // ValidationCallback represents the function signature for field validation
-type ValidationCallback[M core.Model] func(ctx *ctxPage.Field[M], value []string) (bool, string)
+type ValidationCallback func(ctx ctxRules.ICtxRule, value []string) (bool, string)
+type CustomValidationCallback[M core.Model] func(ctx *ctxPage.Field[M], value []string) (bool, string)
 
-type Rule[M core.Model] struct {
-	ValidationCallback[M]
+type Rule struct {
+	ValidationCallback      ValidationCallback
+	DeterminesRequiredState bool
+}
+
+type CustomRule[M core.Model] struct {
+	ValidationCallback      CustomValidationCallback[M]
 	DeterminesRequiredState bool
 }
