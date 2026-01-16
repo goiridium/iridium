@@ -13,7 +13,6 @@ import (
 	"github.com/iridiumgo/iridium/core/files"
 	"github.com/iridiumgo/iridium/core/form/options"
 	"github.com/iridiumgo/iridium/core/notification"
-	"github.com/iridiumgo/iridium/core/util"
 )
 
 // FormLifecycleHooks defines all form-level lifecycle hooks. These hooks run sequentially and failures short-circuit the lifecycle.
@@ -362,27 +361,49 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 }
 
 // resolveForm resolves a form. It will return all resolved fields and a status result struct
+// resolveForm becomes the entry point
 func (flm *FormLifecycleManager[T]) resolveForm() *field.FormResolutionResult {
-	var resolvedFields []field.IField
-	var fieldsMap = make(map[string]field.IFormField)
-	allPassedValidation := true
-	for _, childNode := range flm.Form.Root.SubFields.Values() {
-		fctx := flm.createFieldLevelContext(childNode)
-		resolved, failedValidation := childNode.Resolve(fctx)
-		resolvedFields = append(resolvedFields, resolved)
-		allPassedValidation = allPassedValidation && !failedValidation
+	fieldsMap := make(map[string]field.IFormField)
+	allPassed := true
 
-		// Make the field map contain the entire path
-		fieldsMap[childNode.FullPath] = resolved
-		if layout, ok := resolved.(field.IFormLayout); ok {
-			fieldsMap = util.MergeMaps(fieldsMap, layout.GetFieldMap())
-		}
+	// We delegate the heavy lifting to a recursive function
+	resolvedFields := flm.resolveNodes(flm.Form.Root.SubFields.Values(), &fieldsMap, &allPassed)
 
-	}
-	result := &field.FormResolutionResult{
+	return &field.FormResolutionResult{
 		Fields:              resolvedFields,
 		FieldsMap:           fieldsMap,
-		AllValidationPassed: allPassedValidation,
+		AllValidationPassed: allPassed,
 	}
-	return result
+}
+
+// resolveNodes handles the recursive step for any slice of fields
+func (flm *FormLifecycleManager[T]) resolveNodes(nodes []*FormNode[T], fieldsMap *map[string]field.IFormField, allPassed *bool) []field.IField {
+	var resolved []field.IField
+
+	for _, node := range nodes {
+		fctx := flm.createFieldLevelContext(node)
+		resolvedNode, failedValidation := node.Resolve(fctx)
+
+		if failedValidation {
+			*allPassed = false
+		}
+
+		// If it's a layout, resolve its children recursively
+		if layout, ok := resolvedNode.(field.IFormLayout); ok {
+			// Resolve children of this specific layout
+			childResolved := flm.resolveNodes(node.SubFields.Values(), fieldsMap, allPassed)
+			// TODO - remove useless cast.
+			var casted []field.IFormField
+			for _, child := range childResolved {
+				casted = append(casted, child)
+			}
+			layout.SetFields(casted)
+		}
+
+		// Track the resolved node
+		(*fieldsMap)[node.FullPath] = resolvedNode
+		resolved = append(resolved, resolvedNode)
+	}
+
+	return resolved
 }

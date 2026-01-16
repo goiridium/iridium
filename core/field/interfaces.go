@@ -85,6 +85,8 @@ type IFormLayout interface {
 	IField
 	GetFields() []IFormField
 	GetFieldMap() map[string]IFormField
+	SetFields(fields []IFormField)
+	SetFieldMap(fieldsMap map[string]IFormField)
 }
 
 // Other
