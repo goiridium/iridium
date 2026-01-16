@@ -6,144 +6,113 @@ import (
 
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/i18n"
 )
 
-// ArrayBetween ensures the number of non-empty items in the []string is within [min, max].
-
-func ArrayBetween[M core.Model](min, max int) *Rule[M] {
+// ArrayContains passes if the []string contains the exact needle at least once.
+func ArrayContains[M core.Model](needle string) *Rule[M] {
 	return &Rule[M]{
 		DeterminesRequiredState: false,
-		ValidationCallback:      CountBetween[M](min, max),
-	}
-}
-
-// ArrayContains passes if the []string contains the exact needle at least once.
-func ArrayContains[M core.Model](needle string) ValidationCallback[M] {
-	return func(ctx *ctxPage.Field[M], v []string) (bool, string) {
-		for _, s := range v {
-			if s == needle {
-				return true, ""
+		ValidationCallback: func(ctx *ctxPage.Field[M], v []string) (bool, string) {
+			for _, s := range v {
+				if s == needle {
+					return true, ""
+				}
 			}
-		}
-		return false, "Array must contain " + needle
+			return false, i18n.T("validation.array_contains", needle)
+		},
 	}
 }
 
 // ArrayDoesntContain fails if the []string contains the exact needle anywhere.
-func ArrayDoesntContain[M core.Model](needle string) ValidationCallback[M] {
-	return func(ctx *ctxPage.Field[M], v []string) (bool, string) {
-		for _, s := range v {
-			if s == needle {
-				return false, "Array must not contain " + needle
+func ArrayDoesntContain[M core.Model](needle string) *Rule[M] {
+	return &Rule[M]{
+		DeterminesRequiredState: false,
+		ValidationCallback: func(ctx *ctxPage.Field[M], v []string) (bool, string) {
+			for _, s := range v {
+				if s == needle {
+					return false, i18n.T("validation.array_doesnt_contain", needle)
+				}
 			}
-		}
-		return true, ""
+			return true, ""
+		},
 	}
 }
 
-// Distinct ensures all non-empty items in the []string are unique (case and space-sensitive except leading/trailing trim).
-func Distinct[M core.Model]() ValidationCallback[M] {
-	return func(ctx *ctxPage.Field[M], value []string) (bool, string) {
-		seen := make(map[string]struct{}, len(value))
-		for _, v := range value {
-			k := strings.TrimSpace(v)
-			if k == "" {
-				continue
+// Distinct ensures all non-empty items in the []string are unique.
+func ArrayDistinct[M core.Model]() *Rule[M] {
+	return &Rule[M]{
+		DeterminesRequiredState: false,
+		ValidationCallback: func(ctx *ctxPage.Field[M], value []string) (bool, string) {
+			seen := make(map[string]struct{}, len(value))
+			for _, v := range value {
+				k := strings.TrimSpace(v)
+				if k == "" {
+					continue
+				}
+				if _, exists := seen[k]; exists {
+					return false, i18n.T("validation.distinct")
+				}
+				seen[k] = struct{}{}
 			}
-			if _, exists := seen[k]; exists {
-				return false, "Values must be unique"
-			}
-			seen[k] = struct{}{}
-		}
-		return true, ""
-	}
-}
-
-// InArray checks that every non-empty value appears in another field's values.
-// Useful when selected values must come from a provided list in "other".
-func InArray[M core.Model](other string) ValidationCallback[M] {
-	return func(ctx *ctxPage.Field[M], v []string) (bool, string) {
-		ov, _ := ctx.GetArr(other)
-		set := map[string]struct{}{}
-		for _, s := range ov {
-			set[s] = struct{}{}
-		}
-		for _, s := range v {
-			if s == "" {
-				continue
-			}
-			if _, ok := set[s]; !ok {
-				return false, "Must be in " + other
-			}
-		}
-		return true, ""
+			return true, ""
+		},
 	}
 }
 
 // MinCount requires at least min non-empty items in the []string.
-func MinCount[M core.Model](min int) ValidationCallback[M] {
-	return func(ctx *ctxPage.Field[M], value []string) (bool, string) {
-		count := 0
-		for _, v := range value {
-			if strings.TrimSpace(v) != "" {
-				count++
+func ArrayMinCount[M core.Model](min int) *Rule[M] {
+	return &Rule[M]{
+		DeterminesRequiredState: min > 0,
+		ValidationCallback: func(ctx *ctxPage.Field[M], value []string) (bool, string) {
+			count := 0
+			for _, v := range value {
+				if strings.TrimSpace(v) != "" {
+					count++
+				}
 			}
-		}
-		if count < min {
-			return false, "Please select at least " + strconv.Itoa(min) + " option(s)"
-		}
-		return true, ""
+			if count < min {
+				return false, i18n.T("validation.min_count", strconv.Itoa(min))
+			}
+			return true, ""
+		},
 	}
 }
 
 // MaxCount requires no more than max non-empty items in the []string.
-func MaxCount[M core.Model](max int) ValidationCallback[M] {
-	return func(ctx *ctxPage.Field[M], value []string) (bool, string) {
-		count := 0
-		for _, v := range value {
-			if strings.TrimSpace(v) != "" {
-				count++
+func ArrayMaxCount[M core.Model](max int) *Rule[M] {
+	return &Rule[M]{
+		DeterminesRequiredState: false,
+		ValidationCallback: func(ctx *ctxPage.Field[M], value []string) (bool, string) {
+			count := 0
+			for _, v := range value {
+				if strings.TrimSpace(v) != "" {
+					count++
+				}
 			}
-		}
-		if count > max {
-			return false, "Please select no more than " + strconv.Itoa(max) + " option(s)"
-		}
-		return true, ""
+			if count > max {
+				return false, i18n.T("validation.max_count", strconv.Itoa(max))
+			}
+			return true, ""
+		},
 	}
 }
 
 // CountBetween requires the number of non-empty items to be within [min, max].
-func CountBetween[M core.Model](min int, max int) ValidationCallback[M] {
-	return func(ctx *ctxPage.Field[M], value []string) (bool, string) {
-		count := 0
-		for _, v := range value {
-			if strings.TrimSpace(v) != "" {
-				count++
+func ArrayCountBetween[M core.Model](min int, max int) *Rule[M] {
+	return &Rule[M]{
+		DeterminesRequiredState: min > 0,
+		ValidationCallback: func(ctx *ctxPage.Field[M], value []string) (bool, string) {
+			count := 0
+			for _, v := range value {
+				if strings.TrimSpace(v) != "" {
+					count++
+				}
 			}
-		}
-		if count < min || count > max {
-			return false, "Please select between " + strconv.Itoa(min) + " and " + strconv.Itoa(max) + " option(s)"
-		}
-		return true, ""
+			if count < min || count > max {
+				return false, i18n.T("validation.count_between", strconv.Itoa(min), strconv.Itoa(max))
+			}
+			return true, ""
+		},
 	}
-}
-
-// ArrayMax convenience alias for MaxCount.
-func ArrayMax[M core.Model](max int) ValidationCallback[M] {
-	return MaxCount[M](max)
-}
-
-// ArrayMin convenience alias for MinCount.
-func ArrayMin[M core.Model](min int) ValidationCallback[M] {
-	return MinCount[M](min)
-}
-
-// ArraySize requires exactly 'exact' non-empty items (CountBetween with same bounds).
-func ArraySize[M core.Model](exact int) ValidationCallback[M] {
-	return CountBetween[M](exact, exact)
-}
-
-// ArrayDistinct convenience alias for Distinct.
-func ArrayDistinct[M core.Model]() ValidationCallback[M] {
-	return Distinct[M]()
 }

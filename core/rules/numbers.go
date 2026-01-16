@@ -8,165 +8,165 @@ import (
 
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/i18n"
 )
 
-// Numeric validates that each non-empty value contains only digits (0-9).
-func Numeric[M core.Model]() ValidationCallback[M] {
-	rx := regexp.MustCompile(`^[0-9]+$`)
-	return func(ctx *ctxPage.Field[M], value []string) (bool, string) {
-		for _, v := range value {
-			if v == "" {
-				continue
+const EPSILON = 1e-9
+
+// Numeric validates that each non-empty value is a valid number (integer or decimal).
+// Uses strconv.ParseFloat to handle both whole numbers and decimals.
+// Skips empty values.
+func Numeric[M core.Model]() *Rule[M] {
+	return &Rule[M]{
+		DeterminesRequiredState: false,
+		ValidationCallback: func(ctx *ctxPage.Field[M], v []string) (bool, string) {
+			for _, s := range v {
+				if s == "" {
+					continue
+				}
+				if _, err := strconv.ParseFloat(s, 64); err != nil {
+					return false, i18n.T("validation.numeric")
+				}
 			}
-			if !rx.MatchString(v) {
-				return false, "All values must contain only numbers"
-			}
-		}
-		return true, ""
+			return true, ""
+		},
 	}
 }
 
-// Decimal validates that each non-empty value matches a decimal format with
-// up to maxDecimalPlaces digits after the decimal point.
-func Decimal[M core.Model](maxDecimalPlaces int) ValidationCallback[M] {
+// Decimal validates decimal format with max decimal places using REGEX.
+func Decimals[M core.Model](maxDecimalPlaces int) *Rule[M] {
 	rx := regexp.MustCompile(fmt.Sprintf(`^[+-]?\d+(?:\.(\d{1,%d}))?$`, maxDecimalPlaces))
-	return regexAll[M](rx, "Invalid decimal format")
+	return regexAll[M](rx, i18n.T("validation.decimal", strconv.Itoa(maxDecimalPlaces)))
 }
 
-// IntegerRule validates that each non-empty value is an integer string (optional +/-, digits only).
-func IntegerRule[M core.Model]() ValidationCallback[M] {
-	rx := regexp.MustCompile(`^[+-]?\d+$`)
-	return regexAll[M](rx, "Must be an integer")
-}
-
-// BetweenNumber validates that each non-empty string parses as float64
-// and lies within [min, max] inclusive.
-func BetweenNumber[M core.Model](min, max float64) ValidationCallback[M] {
-	return func(ctx *ctxPage.Field[M], v []string) (bool, string) {
-		for _, s := range v {
-			if s == "" {
-				continue
+// Integer validates that each non-empty value is a valid whole number using strconv.ParseInt
+func Integer[M core.Model]() *Rule[M] {
+	return &Rule[M]{
+		DeterminesRequiredState: false,
+		ValidationCallback: func(ctx *ctxPage.Field[M], v []string) (bool, string) {
+			for _, s := range v {
+				if s == "" {
+					continue
+				}
+				if _, err := strconv.ParseInt(s, 10, 64); err != nil {
+					return false, i18n.T("validation.integer")
+				}
 			}
-			n, err := strconv.ParseFloat(s, 64)
-			if err != nil || n < min || n > max {
-				return false, "Must be between " + fmtFloat(min) + " and " + fmtFloat(max)
-			}
-		}
-		return true, ""
+			return true, ""
+		},
 	}
 }
 
-// DifferentNumberField validates that each non-empty value is different from another field's first value.
-// Comparison is string-based; if you need numeric comparison, parse both sides before comparing.
-func DifferentNumberField[M core.Model](other string) ValidationCallback[M] {
-	return func(ctx *ctxPage.Field[M], v []string) (bool, string) {
-		ov, _ := ctx.GetArr(other)
-		ref := ""
-		if len(ov) > 0 {
-			ref = ov[0]
-		}
-		for _, s := range v {
-			if s == "" {
-				continue
+// BetweenNumber validates that each value lies within [min, max] inclusive.
+// Skips empty values.
+func BetweenNumber[M core.Model](min, max float64) *Rule[M] {
+	return &Rule[M]{
+		DeterminesRequiredState: false,
+		ValidationCallback: func(ctx *ctxPage.Field[M], v []string) (bool, string) {
+			for _, s := range v {
+				if s == "" {
+					continue
+				}
+				n, err := strconv.ParseFloat(s, 64)
+				if err != nil || n < min || n > max {
+					return false, i18n.T("validation.between_number", fmtFloat(min), fmtFloat(max))
+				}
 			}
-			if s == ref {
-				return false, "Must be different from " + other
-			}
-		}
-		return true, ""
+			return true, ""
+		},
 	}
 }
 
-// Digits validates that each non-empty value is exactly n numeric digits (0-9).
-func Digits[M core.Model](n int) ValidationCallback[M] {
+// Digits validates that each value is exactly n numeric digits.
+// Example: Digits(3) will validate that each value is exactly 3 digits long.
+func Digits[M core.Model](n int) *Rule[M] {
 	rx := regexp.MustCompile(fmt.Sprintf(`^\d{%d}$`, n))
-	return regexAll[M](rx, fmt.Sprintf("Must be exactly %d digits", n))
+	return regexAll[M](rx, i18n.T("validation.digits", strconv.Itoa(n)))
 }
 
-// DigitsBetween validates that each non-empty value has a digit length within [min, max].
-func DigitsBetween[M core.Model](min, max int) ValidationCallback[M] {
-	rx := regexp.MustCompile(fmt.Sprintf(`^\d{%d,%d}$`, min, max))
-	return regexAll[M](rx, fmt.Sprintf("Must be %d to %d digits", min, max))
-}
-
-// GreaterThan validates that each non-empty numeric value is strictly greater than threshold.
-func GreaterThan[M core.Model](threshold float64) ValidationCallback[M] {
-	return cmpFloatAll[M](
-		func(n float64) bool { return n > threshold }, fmt.Sprintf("Must be greater than %s", fmtFloat(threshold)),
-	)
-}
-
-// GreaterThanOrEqual validates that each non-empty numeric value is >= threshold.
-func GreaterThanOrEqual[M core.Model](threshold float64) ValidationCallback[M] {
-	return cmpFloatAll[M](
-		func(n float64) bool { return n >= threshold }, fmt.Sprintf("Must be at least %s", fmtFloat(threshold)),
-	)
-}
-
-// LessThan validates that each non-empty numeric value is strictly less than threshold.
-func LessThan[M core.Model](threshold float64) ValidationCallback[M] {
-	return cmpFloatAll[M](
-		func(n float64) bool { return n < threshold }, fmt.Sprintf("Must be less than %s", fmtFloat(threshold)),
-	)
-}
-
-// LessThanOrEqual validates that each non-empty numeric value is <= threshold.
-func LessThanOrEqual[M core.Model](threshold float64) ValidationCallback[M] {
-	return cmpFloatAll[M](
-		func(n float64) bool { return n <= threshold }, fmt.Sprintf("Must be at most %s", fmtFloat(threshold)),
-	)
-}
-
-// MaxNumber convenience comparator for <= max.
-func MaxNumber[M core.Model](max float64) ValidationCallback[M] {
-	return LessThanOrEqual[M](max)
-}
-
-// MaxDigits validates that each non-empty value contains at most n digits (0-9).
-func MaxDigits[M core.Model](n int) ValidationCallback[M] {
-	rx := regexp.MustCompile(fmt.Sprintf(`^\d{0,%d}$`, n))
-	return regexAll[M](rx, fmt.Sprintf("Must have at most %d digits", n))
-}
-
-// MinNumber convenience comparator for >= min.
-func MinNumber[M core.Model](min float64) ValidationCallback[M] {
-	return GreaterThanOrEqual[M](min)
-}
-
-// MinDigits validates that each non-empty value contains at least n digits (0-9).
-func MinDigits[M core.Model](n int) ValidationCallback[M] {
-	rx := regexp.MustCompile(fmt.Sprintf(`^\d{%d,}$`, n))
-	return regexAll[M](rx, fmt.Sprintf("Must have at least %d digits", n))
-}
-
-// MultipleOf validates that each non-empty numeric value is an exact multiple of k.
-func MultipleOf[M core.Model](k float64) ValidationCallback[M] {
-	return func(ctx *ctxPage.Field[M], v []string) (bool, string) {
-		for _, s := range v {
-			if s == "" {
-				continue
+// EqualsInteger validates that all non-empty values are exactly equal to target.
+// Uses ParseInt for exact integer matching.
+// Skips empty values.
+func EqualsInteger[M core.Model](target int64) *Rule[M] {
+	return &Rule[M]{
+		DeterminesRequiredState: false,
+		ValidationCallback: func(ctx *ctxPage.Field[M], v []string) (bool, string) {
+			for _, s := range v {
+				if s == "" {
+					continue
+				}
+				n, err := strconv.ParseInt(s, 10, 64)
+				if err != nil || n != target {
+					return false, i18n.T("validation.equals_integer", strconv.FormatInt(target, 10))
+				}
 			}
-			n, err := strconv.ParseFloat(s, 64)
-			if err != nil || math.Mod(n, k) != 0 {
-				return false, fmt.Sprintf("Must be a multiple of %s", fmtFloat(k))
-			}
-		}
-		return true, ""
+			return true, ""
+		},
 	}
 }
 
-// SizeNumber validates that each non-empty numeric value equals an exact number (float comparison).
-func SizeNumber[M core.Model](exact float64) ValidationCallback[M] {
-	return func(ctx *ctxPage.Field[M], v []string) (bool, string) {
-		for _, s := range v {
-			if s == "" {
-				continue
-			}
-			n, err := strconv.ParseFloat(s, 64)
-			if err != nil || n != exact {
-				return false, fmt.Sprintf("Must be %s", fmtFloat(exact))
-			}
-		}
-		return true, ""
+// Equals validates that all non-empty float values are equal to target within epsilon tolerance.
+// Skips empty values. Accepts an optional epsilon with default of EPSILON.
+func Equals[M core.Model](target float64, epsilon ...float64) *Rule[M] {
+	e := EPSILON
+	if len(epsilon) > 0 {
+		e = epsilon[0]
 	}
+	return cmpFloatAll[M](
+		func(n float64) bool {
+			return math.Abs(n-target) <= e
+		},
+		i18n.T("validation.equals_float", fmtFloat(target)),
+	)
+}
+
+// GreaterThan validates that all non-empty float values are strictly greater than threshold.
+// Skips empty values.
+func GreaterThan[M core.Model](threshold float64) *Rule[M] {
+	return cmpFloatAll[M](
+		func(n float64) bool { return n > threshold },
+		i18n.T("validation.greater_than", fmtFloat(threshold)),
+	)
+}
+
+// GreaterThanOrEqual validates that all non-empty float values are >= threshold.
+// Uses epsilon tolerance to handle floating-point precision (checks if n > threshold OR nearly equal).
+// Skips empty values. Accepts an optional epsilon with default of EPSILON.
+func GreaterThanOrEqual[M core.Model](threshold float64, epsilon ...float64) *Rule[M] {
+	e := EPSILON
+	if len(epsilon) > 0 {
+		e = epsilon[0]
+	}
+	return cmpFloatAll[M](
+		func(n float64) bool {
+			// Check if n > threshold OR nearly equal to threshold
+			return n > threshold || math.Abs(n-threshold) <= e
+		},
+		i18n.T("validation.greater_than_or_equal", fmtFloat(threshold)),
+	)
+}
+
+// LessThan validates that all non-empty float values are strictly less than threshold.
+// Skips empty values.
+func LessThan[M core.Model](threshold float64) *Rule[M] {
+	return cmpFloatAll[M](
+		func(n float64) bool { return n < threshold },
+		i18n.T("validation.less_than", fmtFloat(threshold)),
+	)
+}
+
+// LessThanOrEqual validates that all non-empty float values are <= threshold.
+// Uses epsilon tolerance to handle floating-point precision (checks if n < threshold OR nearly equal).
+// Skips empty values. Accepts an optional epsilon with default of EPSILON.
+func LessThanOrEqual[M core.Model](threshold float64, epsilon ...float64) *Rule[M] {
+	e := EPSILON
+	if len(epsilon) > 0 {
+		e = epsilon[0]
+	}
+	return cmpFloatAll[M](
+		func(n float64) bool {
+			return n < threshold || math.Abs(n-threshold) <= e
+		},
+		i18n.T("validation.less_than_or_equal", fmtFloat(threshold)),
+	)
 }
