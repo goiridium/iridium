@@ -143,14 +143,19 @@ func (r *RadioResolvable[T]) DebounceMsFn(debounce func(ctx *ctxPage.Field[T]) u
 // Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
 func (r *RadioResolvable[T]) Required() *RadioResolvable[T] {
 	r.RequiredBool = util.Resolvable[*ctxPage.Field[T], bool]{StaticValue: true, IsStatic: true}
-	r.ValidationRulesFn = append(r.ValidationRulesFn, *rules.Required[T]())
+	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Required[T]())
 	return r
 }
 
 // Rules allows you to provide a list of validation rules to run on your field.
-func (r *RadioResolvable[T]) Rules(fns ...rules.Rule[T]) *RadioResolvable[T] {
+func (r *RadioResolvable[T]) Rules(fns ...rules.Rule) *RadioResolvable[T] {
 	r.ValidationRulesFn = fns
 	return r
+}
+
+func (ir *RadioResolvable[T]) CustomRules(rs ...rules.CustomRule[T]) *RadioResolvable[T] {
+	ir.CustomValidationRulesFn = rs
+	return ir
 }
 
 // Label allows you to set a custom label for your field.

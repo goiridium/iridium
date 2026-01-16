@@ -9,28 +9,6 @@ import (
 	"github.com/iridiumgo/iridium/i18n"
 )
 
-// CustomArr allows you to use your own validation function for a multi-value field.
-func CustomArr[M core.Model](validationFunc func(ctx *ctxPage.Field[M], value []string) (bool, string)) CustomRule[M] {
-	return CustomRule[M]{
-		DeterminesRequiredState: false,
-		ValidationCallback:      validationFunc,
-	}
-}
-
-// Custom allows you to use your own validation function for a single-value field.
-func Custom[M core.Model](validationFunc func(ctx *ctxPage.Field[M], value string) (bool, string)) CustomRule[M] {
-	return CustomRule[M]{
-		DeterminesRequiredState: false,
-		ValidationCallback: func(ctx *ctxPage.Field[M], value []string) (bool, string) {
-			var v = ""
-			if len(value) > 0 {
-				v = value[0]
-			}
-			return validationFunc(ctx, v)
-		},
-	}
-}
-
 // Required checks if a field has at least one non-empty value.
 func Required() Rule {
 	return Rule{

@@ -268,14 +268,19 @@ func (r *FileUploadResolvable[T]) DebounceMsFn(debounce func(ctx *ctxPage.Field[
 // Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
 func (r *FileUploadResolvable[T]) Required() *FileUploadResolvable[T] {
 	r.RequiredBool = util.Resolvable[*ctxPage.Field[T], bool]{StaticValue: true, IsStatic: true}
-	r.ValidationRulesFn = append(r.ValidationRulesFn, *rules.Required[T]())
+	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Required[T]())
 	return r
 }
 
 // Rules allows you to provide a list of validation rules to run on your field.
-func (r *FileUploadResolvable[T]) Rules(fns ...rules.Rule[T]) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) Rules(fns ...rules.Rule) *FileUploadResolvable[T] {
 	r.ValidationRulesFn = fns
 	return r
+}
+
+func (ir *FileUploadResolvable[T]) CustomRules(rs ...rules.CustomRule[T]) *FileUploadResolvable[T] {
+	ir.CustomValidationRulesFn = rs
+	return ir
 }
 
 // Label allows you to set a custom label for your field.

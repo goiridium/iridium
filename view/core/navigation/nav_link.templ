@@ -32,7 +32,7 @@ templ NavLinkGroup(menu *coreNav.NavLinkGroup) {
 
 				>
 					<a
-                        hx-get={ menu.Link.URL }
+                        hx-GetFn={ menu.Link.URL }
                         hx-boost="true"
                         hx-push-url="true"
                         hx-target="#content"
@@ -80,7 +80,7 @@ templ NavLink(config *coreNav.NavLink) {
 		<a
 			data-sidebar-link
 			class="flex items-center"
-			hx-get={ config.URL }
+			hx-GetFn={ config.URL }
             hx-boost="true"
 			hx-push-url="true"
 			hx-target="#content"

@@ -127,14 +127,19 @@ func (r *TextAreaResolvable[T]) DebounceMsFn(debounce func(ctx *ctxPage.Field[T]
 // Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
 func (r *TextAreaResolvable[T]) Required() *TextAreaResolvable[T] {
 	r.RequiredBool = util.Resolvable[*ctxPage.Field[T], bool]{StaticValue: true, IsStatic: true}
-	r.ValidationRulesFn = append(r.ValidationRulesFn, *rules.Required[T]())
+	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Required[T]())
 	return r
 }
 
 // Rules allows you to provide a list of validation rules to run on your field.
-func (r *TextAreaResolvable[T]) Rules(fns ...rules.Rule[T]) *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T]) Rules(fns ...rules.Rule) *TextAreaResolvable[T] {
 	r.ValidationRulesFn = fns
 	return r
+}
+
+func (ir *TextAreaResolvable[T]) CustomRules(rs ...rules.CustomRule[T]) *TextAreaResolvable[T] {
+	ir.CustomValidationRulesFn = rs
+	return ir
 }
 
 // Label allows you to set a custom label for your field.
