@@ -4,14 +4,13 @@ import (
 	"regexp"
 	"strconv"
 
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/context/ctxRules"
 )
 
-func regexAll[M core.Model](rx *regexp.Regexp, msg string) Rule[M] {
-	return Rule[M]{
+func regexAll(rx *regexp.Regexp, msg string) Rule {
+	return Rule{
 		DeterminesRequiredState: false,
-		ValidationCallback: func(ctx *ctxPage.Field[M], value []string) (bool, string) {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			for _, v := range value {
 				if v == "" {
 					continue
@@ -25,11 +24,11 @@ func regexAll[M core.Model](rx *regexp.Regexp, msg string) Rule[M] {
 	}
 }
 
-func cmpFloatAll[M core.Model](cmp func(float64) bool, msg string) Rule[M] {
-	return Rule[M]{
+func cmpFloatAll(cmp func(float64) bool, msg string) Rule {
+	return Rule{
 		DeterminesRequiredState: false,
-		ValidationCallback: func(ctx *ctxPage.Field[M], v []string) (bool, string) {
-			for _, s := range v {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+			for _, s := range value {
 				if s == "" {
 					continue
 				}

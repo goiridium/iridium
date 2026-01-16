@@ -4,17 +4,16 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/context/ctxRules"
 	"github.com/iridiumgo/iridium/i18n"
 )
 
 // ArrayContains passes if the []string contains the exact needle at least once.
-func ArrayContains[M core.Model](needle string) Rule[M] {
-	return Rule[M]{
+func ArrayContains(needle string) Rule {
+	return Rule{
 		DeterminesRequiredState: false,
-		ValidationCallback: func(ctx *ctxPage.Field[M], v []string) (bool, string) {
-			for _, s := range v {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+			for _, s := range value {
 				if s == needle {
 					return true, ""
 				}
@@ -25,11 +24,11 @@ func ArrayContains[M core.Model](needle string) Rule[M] {
 }
 
 // ArrayDoesntContain fails if the []string contains the exact needle anywhere.
-func ArrayDoesntContain[M core.Model](needle string) Rule[M] {
-	return Rule[M]{
+func ArrayDoesntContain(needle string) Rule {
+	return Rule{
 		DeterminesRequiredState: false,
-		ValidationCallback: func(ctx *ctxPage.Field[M], v []string) (bool, string) {
-			for _, s := range v {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+			for _, s := range value {
 				if s == needle {
 					return false, i18n.T("validation.array_doesnt_contain", needle)
 				}
@@ -40,10 +39,10 @@ func ArrayDoesntContain[M core.Model](needle string) Rule[M] {
 }
 
 // Distinct ensures all non-empty items in the []string are unique.
-func ArrayDistinct[M core.Model]() Rule[M] {
-	return Rule[M]{
+func ArrayDistinct() Rule {
+	return Rule{
 		DeterminesRequiredState: false,
-		ValidationCallback: func(ctx *ctxPage.Field[M], value []string) (bool, string) {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			seen := make(map[string]struct{}, len(value))
 			for _, v := range value {
 				k := strings.TrimSpace(v)
@@ -61,10 +60,10 @@ func ArrayDistinct[M core.Model]() Rule[M] {
 }
 
 // MinCount requires at least min non-empty items in the []string.
-func ArrayMinCount[M core.Model](min int) Rule[M] {
-	return Rule[M]{
+func ArrayMinCount(min int) Rule {
+	return Rule{
 		DeterminesRequiredState: min > 0,
-		ValidationCallback: func(ctx *ctxPage.Field[M], value []string) (bool, string) {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			count := 0
 			for _, v := range value {
 				if strings.TrimSpace(v) != "" {
@@ -80,10 +79,10 @@ func ArrayMinCount[M core.Model](min int) Rule[M] {
 }
 
 // MaxCount requires no more than max non-empty items in the []string.
-func ArrayMaxCount[M core.Model](max int) Rule[M] {
-	return Rule[M]{
+func ArrayMaxCount(max int) Rule {
+	return Rule{
 		DeterminesRequiredState: false,
-		ValidationCallback: func(ctx *ctxPage.Field[M], value []string) (bool, string) {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			count := 0
 			for _, v := range value {
 				if strings.TrimSpace(v) != "" {
@@ -99,10 +98,10 @@ func ArrayMaxCount[M core.Model](max int) Rule[M] {
 }
 
 // CountBetween requires the number of non-empty items to be within [min, max].
-func ArrayCountBetween[M core.Model](min int, max int) Rule[M] {
-	return Rule[M]{
+func ArrayCountBetween(min int, max int) Rule {
+	return Rule{
 		DeterminesRequiredState: min > 0,
-		ValidationCallback: func(ctx *ctxPage.Field[M], value []string) (bool, string) {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			count := 0
 			for _, v := range value {
 				if strings.TrimSpace(v) != "" {

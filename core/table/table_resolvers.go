@@ -100,7 +100,7 @@ func RegisterTableResolvers[T core.Model]() {
 					concreteActions = append(concreteActions, action.Resolve(tableRowActionContext))
 				}
 
-				// Get Row Specific Values
+				// get Row Specific Values
 				rowContext := &ctxDriver.TableRow[T]{
 					Column: *ctx,
 					Model:  &rowResult.Model,

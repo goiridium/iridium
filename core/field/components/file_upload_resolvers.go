@@ -26,7 +26,7 @@ func RegisterFileUploadResolvers[T core.Model]() {
 				CaptureBool:              v.CaptureBool.Get(ctx),
 			}
 
-			// Get inital files data
+			// get inital files data
 			data, err := v.GetFilePondDriver().ListFiles(fup.StoragePathStr)
 			if err != nil {
 				return nil, err

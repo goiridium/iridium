@@ -67,7 +67,7 @@ package filter
 //	if tfc.TabsMap == nil {
 //		return ""
 //	}
-//	if _, present := tfc.TabsMap.Get(tfc.DefaultTabKey); !present || tfc.DefaultTabKey == "" {
+//	if _, present := tfc.TabsMap.get(tfc.DefaultTabKey); !present || tfc.DefaultTabKey == "" {
 //		return ""
 //	}
 //	return tfc.DefaultTabKey

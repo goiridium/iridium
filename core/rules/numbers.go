@@ -6,8 +6,7 @@ import (
 	"regexp"
 	"strconv"
 
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/context/ctxRules"
 	"github.com/iridiumgo/iridium/i18n"
 )
 
@@ -16,11 +15,11 @@ const EPSILON = 1e-9
 // Numeric validates that each non-empty value is a valid number (integer or decimal).
 // Uses strconv.ParseFloat to handle both whole numbers and decimals.
 // Skips empty values.
-func Numeric[M core.Model]() Rule[M] {
-	return Rule[M]{
+func Numeric() Rule {
+	return Rule{
 		DeterminesRequiredState: false,
-		ValidationCallback: func(ctx *ctxPage.Field[M], v []string) (bool, string) {
-			for _, s := range v {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+			for _, s := range value {
 				if s == "" {
 					continue
 				}
@@ -34,17 +33,17 @@ func Numeric[M core.Model]() Rule[M] {
 }
 
 // Decimal validates decimal format with max decimal places using REGEX.
-func Decimals[M core.Model](maxDecimalPlaces int) Rule[M] {
+func Decimals(maxDecimalPlaces int) Rule {
 	rx := regexp.MustCompile(fmt.Sprintf(`^[+-]?\d+(?:\.(\d{1,%d}))?$`, maxDecimalPlaces))
-	return regexAll[M](rx, i18n.T("validation.decimal", strconv.Itoa(maxDecimalPlaces)))
+	return regexAll(rx, i18n.T("validation.decimal", strconv.Itoa(maxDecimalPlaces)))
 }
 
 // Integer validates that each non-empty value is a valid whole number using strconv.ParseInt
-func Integer[M core.Model]() Rule[M] {
-	return Rule[M]{
+func Integer() Rule {
+	return Rule{
 		DeterminesRequiredState: false,
-		ValidationCallback: func(ctx *ctxPage.Field[M], v []string) (bool, string) {
-			for _, s := range v {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+			for _, s := range value {
 				if s == "" {
 					continue
 				}
@@ -59,11 +58,11 @@ func Integer[M core.Model]() Rule[M] {
 
 // BetweenNumber validates that each value lies within [min, max] inclusive.
 // Skips empty values.
-func BetweenNumber[M core.Model](min, max float64) Rule[M] {
-	return Rule[M]{
+func BetweenNumber(min, max float64) Rule {
+	return Rule{
 		DeterminesRequiredState: false,
-		ValidationCallback: func(ctx *ctxPage.Field[M], v []string) (bool, string) {
-			for _, s := range v {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+			for _, s := range value {
 				if s == "" {
 					continue
 				}
@@ -79,19 +78,19 @@ func BetweenNumber[M core.Model](min, max float64) Rule[M] {
 
 // Digits validates that each value is exactly n numeric digits.
 // Example: Digits(3) will validate that each value is exactly 3 digits long.
-func Digits[M core.Model](n int) Rule[M] {
+func Digits(n int) Rule {
 	rx := regexp.MustCompile(fmt.Sprintf(`^\d{%d}$`, n))
-	return regexAll[M](rx, i18n.T("validation.digits", strconv.Itoa(n)))
+	return regexAll(rx, i18n.T("validation.digits", strconv.Itoa(n)))
 }
 
 // EqualsInteger validates that all non-empty values are exactly equal to target.
 // Uses ParseInt for exact integer matching.
 // Skips empty values.
-func EqualsInteger[M core.Model](target int64) Rule[M] {
-	return Rule[M]{
+func EqualsInteger(target int64) Rule {
+	return Rule{
 		DeterminesRequiredState: false,
-		ValidationCallback: func(ctx *ctxPage.Field[M], v []string) (bool, string) {
-			for _, s := range v {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+			for _, s := range value {
 				if s == "" {
 					continue
 				}
@@ -107,12 +106,12 @@ func EqualsInteger[M core.Model](target int64) Rule[M] {
 
 // Equals validates that all non-empty float values are equal to target within epsilon tolerance.
 // Skips empty values. Accepts an optional epsilon with default of EPSILON.
-func Equals[M core.Model](target float64, epsilon ...float64) Rule[M] {
+func Equals(target float64, epsilon ...float64) Rule {
 	e := EPSILON
 	if len(epsilon) > 0 {
 		e = epsilon[0]
 	}
-	return cmpFloatAll[M](
+	return cmpFloatAll(
 		func(n float64) bool {
 			return math.Abs(n-target) <= e
 		},
@@ -122,8 +121,8 @@ func Equals[M core.Model](target float64, epsilon ...float64) Rule[M] {
 
 // GreaterThan validates that all non-empty float values are strictly greater than threshold.
 // Skips empty values.
-func GreaterThan[M core.Model](threshold float64) Rule[M] {
-	return cmpFloatAll[M](
+func GreaterThan(threshold float64) Rule {
+	return cmpFloatAll(
 		func(n float64) bool { return n > threshold },
 		i18n.T("validation.greater_than", fmtFloat(threshold)),
 	)
@@ -132,12 +131,12 @@ func GreaterThan[M core.Model](threshold float64) Rule[M] {
 // GreaterThanOrEqual validates that all non-empty float values are >= threshold.
 // Uses epsilon tolerance to handle floating-point precision (checks if n > threshold OR nearly equal).
 // Skips empty values. Accepts an optional epsilon with default of EPSILON.
-func GreaterThanOrEqual[M core.Model](threshold float64, epsilon ...float64) Rule[M] {
+func GreaterThanOrEqual(threshold float64, epsilon ...float64) Rule {
 	e := EPSILON
 	if len(epsilon) > 0 {
 		e = epsilon[0]
 	}
-	return cmpFloatAll[M](
+	return cmpFloatAll(
 		func(n float64) bool {
 			// Check if n > threshold OR nearly equal to threshold
 			return n > threshold || math.Abs(n-threshold) <= e
@@ -148,8 +147,8 @@ func GreaterThanOrEqual[M core.Model](threshold float64, epsilon ...float64) Rul
 
 // LessThan validates that all non-empty float values are strictly less than threshold.
 // Skips empty values.
-func LessThan[M core.Model](threshold float64) Rule[M] {
-	return cmpFloatAll[M](
+func LessThan(threshold float64) Rule {
+	return cmpFloatAll(
 		func(n float64) bool { return n < threshold },
 		i18n.T("validation.less_than", fmtFloat(threshold)),
 	)
@@ -158,12 +157,12 @@ func LessThan[M core.Model](threshold float64) Rule[M] {
 // LessThanOrEqual validates that all non-empty float values are <= threshold.
 // Uses epsilon tolerance to handle floating-point precision (checks if n < threshold OR nearly equal).
 // Skips empty values. Accepts an optional epsilon with default of EPSILON.
-func LessThanOrEqual[M core.Model](threshold float64, epsilon ...float64) Rule[M] {
+func LessThanOrEqual(threshold float64, epsilon ...float64) Rule {
 	e := EPSILON
 	if len(epsilon) > 0 {
 		e = epsilon[0]
 	}
-	return cmpFloatAll[M](
+	return cmpFloatAll(
 		func(n float64) bool {
 			return n < threshold || math.Abs(n-threshold) <= e
 		},

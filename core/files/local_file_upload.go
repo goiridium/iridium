@@ -115,7 +115,7 @@ func (l *LocalFileUploader[T]) Load(ctx *ctxPage.Field[T], fileUid string, targe
 		return fmt.Errorf("file not found for uid %s: %w", fileUid, err)
 	}
 
-	// Get the file info
+	// get the file info
 	fileInfo := entries[0]
 	filename := fileInfo.Name()
 	fullPath := filepath.Join(dirPath, filename)
@@ -189,10 +189,10 @@ func (l *LocalFileUploader[T]) ListFiles(targetedPath string) (map[string]FileRe
 			continue
 		}
 
-		// Get the first file
+		// get the first file
 		targetFile := filesInUUIDDir[0]
 
-		// Get file info
+		// get file info
 		info, err := targetFile.Info()
 		if err != nil {
 			logger.Assert("Failed to stat file: %s", targetFile.Name())

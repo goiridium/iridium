@@ -122,7 +122,7 @@ func RunFileUploadCallback[T core.Model](v *form.FormResolvable[T]) http.Handler
 			return
 		}
 
-		// Get the targeted filed
+		// get the targeted filed
 		uploadFieldName := ctx.Request.Header.Get("Upload-File-Name")
 
 		var ut field.IFormFieldResolvable[T]

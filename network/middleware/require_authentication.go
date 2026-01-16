@@ -30,7 +30,7 @@ func RequireAuthMiddleware(next http.Handler) http.Handler {
 			return
 		}
 
-		// Get the session
+		// get the session
 		session, err := auth.Store.Get(r, "iridium-session")
 		if err != nil {
 			logger.Error("[Auth] Failed to get session: %v", err)
