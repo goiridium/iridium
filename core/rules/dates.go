@@ -11,7 +11,7 @@ import (
 func DateAfter(layout, min string) Rule {
 	tm, _ := time.Parse(layout, min)
 	return Rule{
-		DeterminesRequiredState: false,
+		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			for _, s := range value {
 				if s == "" {
@@ -31,7 +31,7 @@ func DateAfter(layout, min string) Rule {
 func DateAfterOrEqual(layout, min string) Rule {
 	tm, _ := time.Parse(layout, min)
 	return Rule{
-		DeterminesRequiredState: false,
+		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			for _, s := range value {
 				if s == "" {
@@ -51,7 +51,7 @@ func DateAfterOrEqual(layout, min string) Rule {
 func DateBefore(layout, max string) Rule {
 	tm, _ := time.Parse(layout, max)
 	return Rule{
-		DeterminesRequiredState: false,
+		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			for _, s := range value {
 				if s == "" {
@@ -71,7 +71,7 @@ func DateBefore(layout, max string) Rule {
 func DateBeforeOrEqual(layout, max string) Rule {
 	tm, _ := time.Parse(layout, max)
 	return Rule{
-		DeterminesRequiredState: false,
+		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			for _, s := range value {
 				if s == "" {
@@ -91,7 +91,7 @@ func DateBeforeOrEqual(layout, max string) Rule {
 func DateEquals(layout, exact string) Rule {
 	tm, _ := time.Parse(layout, exact)
 	return Rule{
-		DeterminesRequiredState: false,
+		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			for _, s := range value {
 				if s == "" {

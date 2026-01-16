@@ -11,7 +11,7 @@ import (
 func Accepted() Rule {
 	acceptedMap := map[string]bool{"yes": true, "on": true, "1": true, "true": true}
 	return Rule{
-		DeterminesRequiredState: true, // Usually, if you check "Accepted", you require the user to say yes.
+		CurrentlyRequired: true, // Usually, if you check "Accepted", you require the user to say yes.
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			for _, s := range value {
 				if s == "" {
@@ -29,7 +29,7 @@ func Accepted() Rule {
 // AcceptedIf requires Accepted to pass only if another field equals a specific value.
 func AcceptedIf(field string, equals string) Rule {
 	return Rule{
-		DeterminesRequiredState: false, // Requirement is conditional, hard to mark static UI asterisk
+		CurrentlyRequired: false, // Requirement is conditional, hard to mark static UI asterisk
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			if other, err := ctx.GetArr(field); err == nil && len(other) > 0 && other[0] == equals {
 				return Accepted().ValidationCallback(ctx, value)
@@ -48,7 +48,7 @@ func Boolean() Rule {
 		"yes": true, "no": true,
 	}
 	return Rule{
-		DeterminesRequiredState: false,
+		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			for _, s := range value {
 				if s == "" {
@@ -67,7 +67,7 @@ func Boolean() Rule {
 func Declined() Rule {
 	declinedMap := map[string]bool{"no": true, "off": true, "0": true, "false": true}
 	return Rule{
-		DeterminesRequiredState: true,
+		CurrentlyRequired: true,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			for _, s := range value {
 				if s == "" {
@@ -85,7 +85,7 @@ func Declined() Rule {
 // DeclinedIf requires Declined to pass only if another field equals a specific value.
 func DeclinedIf(field, equals string) Rule {
 	return Rule{
-		DeterminesRequiredState: false,
+		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			if other, err := ctx.GetArr(field); err == nil && len(other) > 0 && other[0] == equals {
 				return Declined().ValidationCallback(ctx, value)

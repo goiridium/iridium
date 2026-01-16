@@ -12,11 +12,16 @@ type CustomValidationCallback[M core.Model] func(ctx *ctxPage.Field[M], value st
 type CustomArrValidationCallback[M core.Model] func(ctx *ctxPage.Field[M], value []string) (bool, string)
 
 type Rule struct {
-	ValidationCallback      ValidationCallback
-	DeterminesRequiredState bool
+	ValidationCallback ValidationCallback
+
+	// CurrentlyRequired is a flag set by the validation rule itself. Certain rules and determine whether the field is required or not when run
+	// This is used in the fields resolution layer to force set the field as required as determined by the current rule.
+	CurrentlyRequired bool
 }
 
 type CustomRule[M core.Model] struct {
-	ValidationCallback      CustomArrValidationCallback[M]
-	DeterminesRequiredState bool
+	ValidationCallback CustomArrValidationCallback[M]
+	// CurrentlyRequired is a flag set by the validation rule itself. Certain rules and determine whether the field is required or not when run
+	// This is used in the fields resolution layer to force set the field as required as determined by the current rule.
+	CurrentlyRequired bool
 }

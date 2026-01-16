@@ -17,7 +17,7 @@ const EPSILON = 1e-9
 // Skips empty values.
 func Numeric() Rule {
 	return Rule{
-		DeterminesRequiredState: false,
+		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			for _, s := range value {
 				if s == "" {
@@ -41,7 +41,7 @@ func Decimals(maxDecimalPlaces int) Rule {
 // Integer validates that each non-empty value is a valid whole number using strconv.ParseInt
 func Integer() Rule {
 	return Rule{
-		DeterminesRequiredState: false,
+		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			for _, s := range value {
 				if s == "" {
@@ -60,7 +60,7 @@ func Integer() Rule {
 // Skips empty values.
 func BetweenNumber(min, max float64) Rule {
 	return Rule{
-		DeterminesRequiredState: false,
+		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			for _, s := range value {
 				if s == "" {
@@ -88,7 +88,7 @@ func Digits(n int) Rule {
 // Skips empty values.
 func EqualsInteger(target int64) Rule {
 	return Rule{
-		DeterminesRequiredState: false,
+		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			for _, s := range value {
 				if s == "" {

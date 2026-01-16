@@ -17,6 +17,7 @@ type Field[M core.Model] struct {
 	// Set is a function used to set a string value for a specified target.
 	Set func(target string, value string) error
 
+	// TODO - update to be consistent with GET. Add comments for get too.
 	// SetArr sets the values of a multi-value input
 	SetArr func(target string, value []string) error
 
