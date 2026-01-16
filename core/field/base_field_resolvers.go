@@ -73,6 +73,16 @@ func RegisterBaseFieldResolver[T core.Model]() {
 						break
 					}
 				}
+				// Run any custom rules (if any)
+				for _, custom := range bf.CustomValidationRulesFn {
+					ok, msg := custom.ValidationCallback(ctx, currentValue)
+					if !ok {
+						passed = false
+						validationMessage = msg
+						break
+					}
+				}
+
 				bcf.ValidationMessageStr = validationMessage
 				bcf.FailedValidationBool = !passed
 				logger.Debug("Failed Validation result inside: ", bcf.FailedValidationBool)

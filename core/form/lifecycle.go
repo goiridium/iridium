@@ -344,7 +344,7 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 			return setArrFn(path, []string{value})
 		},
 		SetArr: setArrFn,
-		get: func(path string) (string, error) {
+		GetFn: func(path string) (string, error) {
 			val, err := getArrFn(path)
 			if err != nil {
 				return "", err
@@ -354,7 +354,7 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 			}
 			return "", errors.New("Could not find value or default value for field at path: " + path)
 		},
-		getArr:       getArrFn,
+		GetArrFn:     getArrFn,
 		Data:         flm.Data,
 		WillValidate: requiresValidation,
 	}

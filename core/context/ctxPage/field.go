@@ -20,11 +20,11 @@ type Field[M core.Model] struct {
 	// SetArr sets the values of a multi-value input
 	SetArr func(target string, value []string) error
 
-	// get retrieves the string value corresponding to the specified field by its relative path
-	get func(path string) (string, error)
+	// GetFn retrieves the string value corresponding to the specified field by its relative path
+	GetFn func(path string) (string, error)
 
-	// getArr retrieves an array of strings for multi-value form fields.
-	getArr func(path string) ([]string, error)
+	// GetArrFn retrieves an array of strings for multi-value form fields.
+	GetArrFn func(path string) ([]string, error)
 
 	// Data holds form field values as key-value pairs, of the field's name `string`, to its value `[]string`
 	Data url.Values
@@ -34,11 +34,11 @@ type Field[M core.Model] struct {
 }
 
 func (ctx *Field[M]) Get(target string) (string, error) {
-	return ctx.get(target)
+	return ctx.GetFn(target)
 }
 
 func (ctx *Field[M]) GetArr(target string) ([]string, error) {
-	return ctx.getArr(target)
+	return ctx.GetArrFn(target)
 }
 
 func (ctx *Field[M]) HasModel() bool {
