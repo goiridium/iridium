@@ -76,8 +76,7 @@ func (r *SwitchResolvable[T]) DebounceMsFn(debounce func(ctx *ctxPage.Field[T]) 
 
 // Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
 func (r *SwitchResolvable[T]) Required() *SwitchResolvable[T] {
-	r.RequiredBool = util.Resolvable[*ctxPage.Field[T], bool]{StaticValue: true, IsStatic: true}
-	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Required[T]())
+	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Required())
 	return r
 }
 

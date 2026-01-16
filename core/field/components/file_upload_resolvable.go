@@ -1,8 +1,6 @@
 package components
 
 import (
-	"errors"
-
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
@@ -24,14 +22,12 @@ type FileUploadResolvable[T core.Model] struct {
 	// For example, if you are using the LocalFileUploader and set the base storage path to "./storage",
 	// and set the StoragePath to "uploads", the files will be stored in "./storage/uploads".
 	// The location of temporary files is not affected by this field.
-	StoragePathStr        util.Resolvable[*ctxPage.Field[T], string]
-	FileValidationRules   []rules.FileValidationCallback[T]
-	CaptureBool           util.Resolvable[*ctxPage.Field[T], bool]
-	DraggableBool         util.Resolvable[*ctxPage.Field[T], bool]
-	DeletableBool         util.Resolvable[*ctxPage.Field[T], bool]
-	FilePondDriver        files.FilePondDriver[T]
-	FileValidationRulesFn []rules.FileValidationCallback[T]
-	VisibilityFn          func(ctx *ctxPage.Field[T], fileUid string) bool
+	StoragePathStr util.Resolvable[*ctxPage.Field[T], string]
+	CaptureBool    util.Resolvable[*ctxPage.Field[T], bool]
+	DraggableBool  util.Resolvable[*ctxPage.Field[T], bool]
+	DeletableBool  util.Resolvable[*ctxPage.Field[T], bool]
+	FilePondDriver files.FilePondDriver[T]
+	VisibilityFn   func(ctx *ctxPage.Field[T], fileUid string) bool
 }
 
 func NewFileUploadResolvable[T core.Model](name string) *FileUploadResolvable[T] {
@@ -207,16 +203,6 @@ func (r *FileUploadResolvable[T]) Visibility(fn func(ctx *ctxPage.Field[T], file
 	return r
 }
 
-func (r *FileUploadResolvable[T]) Validate(ctx *ctxPage.Field[T], files []*files.FileMetadata) (bool, error) {
-	for _, rule := range r.FileValidationRules {
-		rulePassed, validationMsg := rule(ctx, files)
-		if !rulePassed {
-			return false, errors.New(validationMsg)
-		}
-	}
-	return true, nil
-}
-
 //func (i FileUploadResolvable[T])
 
 // Other
@@ -267,8 +253,7 @@ func (r *FileUploadResolvable[T]) DebounceMsFn(debounce func(ctx *ctxPage.Field[
 
 // Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
 func (r *FileUploadResolvable[T]) Required() *FileUploadResolvable[T] {
-	r.RequiredBool = util.Resolvable[*ctxPage.Field[T], bool]{StaticValue: true, IsStatic: true}
-	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Required[T]())
+	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Required())
 	return r
 }
 

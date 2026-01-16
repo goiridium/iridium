@@ -11,6 +11,10 @@ var FormAliasImportTemplate = []string{
 }
 
 var FormAliasTemplate = `
+/*########*/
+/*# Form #*/
+/*########*/
+
 type {{.TypeName}}Form = form.FormDefinitionResolvable[{{.QualifiedTypeName}}]
 type FieldContext = *ctxPage.Field[{{.QualifiedTypeName}}]
 
