@@ -20,7 +20,7 @@ templ (row *TableRow[T]) Component() {
         <tr
             if row.ClickUrl != "" {
                 hx-trigger="click[!shiftKey]"
-                hx-GetFn={ row.ClickUrl }
+                hx-get={ row.ClickUrl }
                 hx-push-url="true"
                 hx-target="#content"
                 hx-swap="innerHTML"
@@ -68,7 +68,7 @@ templ (row *TableRow[T]) Component() {
         } else {
             <tr
                 hx-trigger="click[!shiftKey]"
-                hx-GetFn={ row.ClickUrl }
+                hx-get={ row.ClickUrl }
                 hx-push-url="true"
                 hx-target="#content"
                 hx-swap="innerHTML"

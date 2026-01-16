@@ -266,7 +266,7 @@ templ (s *Select) SearchBox() {
         disabled?={ s.IsDisabled() }
         :aria-expanded="open"
         if s.IsSearchingRemote() {
-            hx-GetFn={ s.GetRemoteSearchUrl() }
+            hx-get={ s.GetRemoteSearchUrl() }
             hx-trigger={fmt.Sprintf("input changed delay:%vms", s.GetRemoteSearchDebounceMs())}
             hx-swap="innerHTML"
             hx-target={ "#" + id + "-listbox" }
