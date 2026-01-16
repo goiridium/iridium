@@ -32,7 +32,7 @@ templ NavLinkGroup(menu *coreNav.NavLinkGroup) {
 
 				>
 					<a
-                        hx-GetFn={ menu.Link.URL }
+                        hx-get={ menu.Link.URL }
                         hx-boost="true"
                         hx-push-url="true"
                         hx-target="#content"
