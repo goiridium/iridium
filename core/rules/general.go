@@ -9,16 +9,16 @@ import (
 )
 
 // CustomArr allows you to use your own validation function for a multi-value field.
-func CustomArr[M core.Model](validationFunc func(ctx *ctxPage.Field[M], value []string) (bool, string)) *Rule[M] {
-	return &Rule[M]{
+func CustomArr[M core.Model](validationFunc func(ctx *ctxPage.Field[M], value []string) (bool, string)) Rule[M] {
+	return Rule[M]{
 		DeterminesRequiredState: false,
 		ValidationCallback:      validationFunc,
 	}
 }
 
 // Custom allows you to use your own validation function for a single-value field.
-func Custom[M core.Model](validationFunc func(ctx *ctxPage.Field[M], value string) (bool, string)) *Rule[M] {
-	return &Rule[M]{
+func Custom[M core.Model](validationFunc func(ctx *ctxPage.Field[M], value string) (bool, string)) Rule[M] {
+	return Rule[M]{
 		DeterminesRequiredState: false,
 		ValidationCallback: func(ctx *ctxPage.Field[M], value []string) (bool, string) {
 			var v = ""
@@ -31,8 +31,8 @@ func Custom[M core.Model](validationFunc func(ctx *ctxPage.Field[M], value strin
 }
 
 // Required checks if a field has at least one non-empty value.
-func Required[M core.Model]() *Rule[M] {
-	return &Rule[M]{
+func Required[M core.Model]() Rule[M] {
+	return Rule[M]{
 		DeterminesRequiredState: true,
 		ValidationCallback: func(ctx *ctxPage.Field[M], value []string) (bool, string) {
 			if len(value) == 0 {
@@ -49,8 +49,8 @@ func Required[M core.Model]() *Rule[M] {
 }
 
 // RequiredIf requires this field when another field equals a specific value.
-func RequiredIf[M core.Model](field, equals string) *Rule[M] {
-	return &Rule[M]{
+func RequiredIf[M core.Model](field, equals string) Rule[M] {
+	return Rule[M]{
 		DeterminesRequiredState: true,
 		ValidationCallback: func(ctx *ctxPage.Field[M], v []string) (bool, string) {
 			if ov, err := ctx.GetArr(field); err == nil && len(ov) > 0 && ov[0] == equals {
@@ -62,8 +62,8 @@ func RequiredIf[M core.Model](field, equals string) *Rule[M] {
 }
 
 // RequiredWith requires this field when any of the listed fields are present.
-func RequiredWith[M core.Model](fields []string) *Rule[M] {
-	return &Rule[M]{
+func RequiredWith[M core.Model](fields []string) Rule[M] {
+	return Rule[M]{
 		DeterminesRequiredState: true,
 		ValidationCallback: func(ctx *ctxPage.Field[M], v []string) (bool, string) {
 			for _, f := range fields {
@@ -77,8 +77,8 @@ func RequiredWith[M core.Model](fields []string) *Rule[M] {
 }
 
 // Filled passes if at least one item is non-empty.
-func Filled[M core.Model]() *Rule[M] {
-	return &Rule[M]{
+func Filled[M core.Model]() Rule[M] {
+	return Rule[M]{
 		DeterminesRequiredState: true,
 		ValidationCallback: func(ctx *ctxPage.Field[M], v []string) (bool, string) {
 			for _, s := range v {
@@ -92,8 +92,8 @@ func Filled[M core.Model]() *Rule[M] {
 }
 
 // Prohibited fails if any non-empty value is provided.
-func Prohibited[M core.Model]() *Rule[M] {
-	return &Rule[M]{
+func Prohibited[M core.Model]() Rule[M] {
+	return Rule[M]{
 		DeterminesRequiredState: false,
 		ValidationCallback: func(ctx *ctxPage.Field[M], v []string) (bool, string) {
 			if len(v) > 0 {
@@ -109,8 +109,8 @@ func Prohibited[M core.Model]() *Rule[M] {
 }
 
 // Prohibits fails if this field is present and the other field is also present.
-func Prohibits[M core.Model](other string) *Rule[M] {
-	return &Rule[M]{
+func Prohibits[M core.Model](other string) Rule[M] {
+	return Rule[M]{
 		DeterminesRequiredState: false,
 		ValidationCallback: func(ctx *ctxPage.Field[M], v []string) (bool, string) {
 			thisPresent := false

@@ -8,8 +8,8 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
 )
 
-func regexAll[M core.Model](rx *regexp.Regexp, msg string) *Rule[M] {
-	return &Rule[M]{
+func regexAll[M core.Model](rx *regexp.Regexp, msg string) Rule[M] {
+	return Rule[M]{
 		DeterminesRequiredState: false,
 		ValidationCallback: func(ctx *ctxPage.Field[M], value []string) (bool, string) {
 			for _, v := range value {
@@ -25,8 +25,8 @@ func regexAll[M core.Model](rx *regexp.Regexp, msg string) *Rule[M] {
 	}
 }
 
-func cmpFloatAll[M core.Model](cmp func(float64) bool, msg string) *Rule[M] {
-	return &Rule[M]{
+func cmpFloatAll[M core.Model](cmp func(float64) bool, msg string) Rule[M] {
+	return Rule[M]{
 		DeterminesRequiredState: false,
 		ValidationCallback: func(ctx *ctxPage.Field[M], v []string) (bool, string) {
 			for _, s := range v {

@@ -9,278 +9,278 @@ var RuleAliasTemplate = `
 /// Rules ///
 /////////////
 // General
-func RuleRequired() rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleRequired() rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.Required[{{.QualifiedTypeName}}]()
 }
-func RuleRequiredIf(field, equals string) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleRequiredIf(field, equals string) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.RequiredIf[{{.QualifiedTypeName}}](field, equals)
 }
-func RuleRequiredUnless(field, equals string) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleRequiredUnless(field, equals string) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.RequiredUnless[{{.QualifiedTypeName}}](field, equals)
 }
-func RuleRequiredWith(fields []string) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleRequiredWith(fields []string) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.RequiredWith[{{.QualifiedTypeName}}](fields)
 }
-func RuleRequiredWithAll(fields []string) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleRequiredWithAll(fields []string) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.RequiredWithAll[{{.QualifiedTypeName}}](fields)
 }
-func RuleRequiredWithout(fields []string) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleRequiredWithout(fields []string) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.RequiredWithout[{{.QualifiedTypeName}}](fields)
 }
-func RuleRequiredWithoutAll(fields []string) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleRequiredWithoutAll(fields []string) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.RequiredWithoutAll[{{.QualifiedTypeName}}](fields)
 }
-func RuleSometimes(inner rules.ValidationCallback[{{.QualifiedTypeName}}]) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleSometimes(inner rules.Rule[{{.QualifiedTypeName}}]) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.Sometimes[{{.QualifiedTypeName}}](inner)
 }
-func RuleAnyOf(r ...rules.ValidationCallback[{{.QualifiedTypeName}}]) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleAnyOf(r ...rules.Rule[{{.QualifiedTypeName}}]) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.AnyOf[{{.QualifiedTypeName}}](r...)
 }
-func RuleBail(r ...rules.ValidationCallback[{{.QualifiedTypeName}}]) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleBail(r ...rules.Rule[{{.QualifiedTypeName}}]) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.Bail[{{.QualifiedTypeName}}](r...)
 }
-func RuleFilled() rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleFilled() rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.Filled[{{.QualifiedTypeName}}]()
 }
-func RuleMissing() rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleMissing() rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.Missing[{{.QualifiedTypeName}}]()
 }
-func RuleMissingIf(field, equals string) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleMissingIf(field, equals string) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.MissingIf[{{.QualifiedTypeName}}](field, equals)
 }
-func RuleMissingUnless(field, equals string) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleMissingUnless(field, equals string) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.MissingUnless[{{.QualifiedTypeName}}](field, equals)
 }
-func RuleMissingWith(fields []string) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleMissingWith(fields []string) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.MissingWith[{{.QualifiedTypeName}}](fields)
 }
-func RuleMissingWithAll(fields []string) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleMissingWithAll(fields []string) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.MissingWithAll[{{.QualifiedTypeName}}](fields)
 }
-func RuleProhibited() rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleProhibited() rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.Prohibited[{{.QualifiedTypeName}}]()
 }
-func RuleProhibitedIf(field, equals string) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleProhibitedIf(field, equals string) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.ProhibitedIf[{{.QualifiedTypeName}}](field, equals)
 }
-func RuleProhibitedUnless(field, equals string) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleProhibitedUnless(field, equals string) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.ProhibitedUnless[{{.QualifiedTypeName}}](field, equals)
 }
-func RuleProhibits(other string) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleProhibits(other string) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.Prohibits[{{.QualifiedTypeName}}](other)
 }
 
 // Arrays
-func RuleArrayBetween(min, max int) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleArrayBetween(min, max int) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.ArrayBetween[{{.QualifiedTypeName}}](min, max)
 }
-func RuleArrayContains(needle string) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleArrayContains(needle string) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.ArrayContains[{{.QualifiedTypeName}}](needle)
 }
-func RuleArrayDoesntContain(needle string) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleArrayDoesntContain(needle string) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.ArrayDoesntContain[{{.QualifiedTypeName}}](needle)
 }
-func RuleDistinct() rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleDistinct() rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.Distinct[{{.QualifiedTypeName}}]()
 }
-func RuleInArray(other string) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleInArray(other string) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.InArray[{{.QualifiedTypeName}}](other)
 }
-func RuleMinCount(min int) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleMinCount(min int) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.MinCount[{{.QualifiedTypeName}}](min)
 }
-func RuleMaxCount(max int) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleMaxCount(max int) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.MaxCount[{{.QualifiedTypeName}}](max)
 }
-func RuleCountBetween(min, max int) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleCountBetween(min, max int) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.CountBetween[{{.QualifiedTypeName}}](min, max)
 }
-func RuleArrayMax(max int) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleArrayMax(max int) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.ArrayMax[{{.QualifiedTypeName}}](max)
 }
-func RuleArrayMin(min int) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleArrayMin(min int) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.ArrayMin[{{.QualifiedTypeName}}](min)
 }
-func RuleArraySize(exact int) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleArraySize(exact int) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.ArraySize[{{.QualifiedTypeName}}](exact)
 }
-func RuleArrayDistinct() rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleArrayDistinct() rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.ArrayDistinct[{{.QualifiedTypeName}}]()
 }
 
 // Booleans
-func RuleAccepted() rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleAccepted() rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.Accepted[{{.QualifiedTypeName}}]()
 }
-func RuleAcceptedIf(field, equals string) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleAcceptedIf(field, equals string) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.AcceptedIf[{{.QualifiedTypeName}}](field, equals)
 }
-func RuleBoolean() rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleBoolean() rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.Boolean[{{.QualifiedTypeName}}]()
 }
-func RuleDeclined() rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleDeclined() rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.Declined[{{.QualifiedTypeName}}]()
 }
-func RuleDeclinedIf(field, equals string) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleDeclinedIf(field, equals string) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.DeclinedIf[{{.QualifiedTypeName}}](field, equals)
 }
 
 // Dates
-func RuleDateFormat(layout string) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleDateFormat(layout string) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.DateFormat[{{.QualifiedTypeName}}](layout)
 }
-func RuleAfter(layout, min string) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleAfter(layout, min string) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.After[{{.QualifiedTypeName}}](layout, min)
 }
-func RuleAfterOrEqual(layout, min string) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleAfterOrEqual(layout, min string) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.AfterOrEqual[{{.QualifiedTypeName}}](layout, min)
 }
-func RuleBefore(layout, max string) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleBefore(layout, max string) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.Before[{{.QualifiedTypeName}}](layout, max)
 }
-func RuleBeforeOrEqual(layout, max string) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleBeforeOrEqual(layout, max string) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.BeforeOrEqual[{{.QualifiedTypeName}}](layout, max)
 }
-func RuleDateEquals(layout, exact string) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleDateEquals(layout, exact string) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.DateEquals[{{.QualifiedTypeName}}](layout, exact)
 }
-func RuleDifferentDateField(other, layout string) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleDifferentDateField(other, layout string) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.DifferentDateField[{{.QualifiedTypeName}}](other, layout)
 }
-func RuleTimezone() rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleTimezone() rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.Timezone[{{.QualifiedTypeName}}]()
 }
 
 // Numbers
-func RuleNumeric() rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleNumeric() rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.Numeric[{{.QualifiedTypeName}}]()
 }
-func RuleDecimal(maxDecimalPlaces int) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleDecimal(maxDecimalPlaces int) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.Decimal[{{.QualifiedTypeName}}](maxDecimalPlaces)
 }
-func RuleInteger() rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleInteger() rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.IntegerRule[{{.QualifiedTypeName}}]()
 }
-func RuleBetweenNumber(min, max float64) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleBetweenNumber(min, max float64) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.BetweenNumber[{{.QualifiedTypeName}}](min, max)
 }
-func RuleDifferentNumberField(other string) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleDifferentNumberField(other string) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.DifferentNumberField[{{.QualifiedTypeName}}](other)
 }
-func RuleDigits(n int) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleDigits(n int) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.Digits[{{.QualifiedTypeName}}](n)
 }
-func RuleDigitsBetween(min, max int) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleDigitsBetween(min, max int) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.DigitsBetween[{{.QualifiedTypeName}}](min, max)
 }
-func RuleGreaterThan(threshold float64) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleGreaterThan(threshold float64) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.GreaterThan[{{.QualifiedTypeName}}](threshold)
 }
-func RuleGreaterThanOrEqual(threshold float64) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleGreaterThanOrEqual(threshold float64) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.GreaterThanOrEqual[{{.QualifiedTypeName}}](threshold)
 }
-func RuleLessThan(threshold float64) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleLessThan(threshold float64) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.LessThan[{{.QualifiedTypeName}}](threshold)
 }
-func RuleLessThanOrEqual(threshold float64) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleLessThanOrEqual(threshold float64) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.LessThanOrEqual[{{.QualifiedTypeName}}](threshold)
 }
-func RuleMaxNumber(max float64) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleMaxNumber(max float64) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.MaxNumber[{{.QualifiedTypeName}}](max)
 }
-func RuleMaxDigits(n int) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleMaxDigits(n int) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.MaxDigits[{{.QualifiedTypeName}}](n)
 }
-func RuleMinNumber(min float64) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleMinNumber(min float64) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.MinNumber[{{.QualifiedTypeName}}](min)
 }
-func RuleMinDigits(n int) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleMinDigits(n int) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.MinDigits[{{.QualifiedTypeName}}](n)
 }
-func RuleMultipleOf(k float64) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleMultipleOf(k float64) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.MultipleOf[{{.QualifiedTypeName}}](k)
 }
-func RuleSizeNumber(exact float64) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleSizeNumber(exact float64) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.SizeNumber[{{.QualifiedTypeName}}](exact)
 }
 
 // Strings
-func RuleAlpha() rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleAlpha() rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.Alpha[{{.QualifiedTypeName}}]()
 }
-func RuleAlphaNumeric() rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleAlphaNumeric() rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.AlphaNumeric[{{.QualifiedTypeName}}]()
 }
-func RuleEmail() rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleEmail() rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.Email[{{.QualifiedTypeName}}]()
 }
-func RuleIn(allowed []string) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleIn(allowed []string) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.In[{{.QualifiedTypeName}}](allowed)
 }
-func RuleNotIn(forbidden []string) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleNotIn(forbidden []string) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.NotIn[{{.QualifiedTypeName}}](forbidden)
 }
-func RuleMatches(pattern, msg string) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleMatches(pattern, msg string) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.Matches[{{.QualifiedTypeName}}](pattern, msg)
 }
-func RuleURL() rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleURL() rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.URL[{{.QualifiedTypeName}}]()
 }
-func RuleUUID() rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleUUID() rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.UUID[{{.QualifiedTypeName}}]()
 }
-func RuleActiveURL() rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleActiveURL() rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.ActiveURL[{{.QualifiedTypeName}}]()
 }
-func RuleAlphaDash() rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleAlphaDash() rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.AlphaDash[{{.QualifiedTypeName}}]()
 }
-func RuleAscii() rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleAscii() rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.Ascii[{{.QualifiedTypeName}}]()
 }
-func RuleConfirmed(other string) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleConfirmed(other string) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.Confirmed[{{.QualifiedTypeName}}](other)
 }
-func RuleDifferentField(other string) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleDifferentField(other string) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.DifferentField[{{.QualifiedTypeName}}](other)
 }
-func RuleDoesntStartWith(prefixes ...string) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleDoesntStartWith(prefixes ...string) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.DoesntStartWith[{{.QualifiedTypeName}}](prefixes...)
 }
-func RuleDoesntEndWith(suffixes ...string) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleDoesntEndWith(suffixes ...string) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.DoesntEndWith[{{.QualifiedTypeName}}](suffixes...)
 }
-func RuleEndsWith(suffixes ...string) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleEndsWith(suffixes ...string) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.EndsWith[{{.QualifiedTypeName}}](suffixes...)
 }
-func RuleHexColor() rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleHexColor() rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.HexColor[{{.QualifiedTypeName}}]()
 }
-func RuleIPAddress() rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleIPAddress() rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.IPAddress[{{.QualifiedTypeName}}]()
 }
-func RuleJson() rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleJson() rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.Json[{{.QualifiedTypeName}}]()
 }
-func RuleLowercase() rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleLowercase() rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.Lowercase[{{.QualifiedTypeName}}]()
 }
-func RuleMACAddress() rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleMACAddress() rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.MACAddress[{{.QualifiedTypeName}}]()
 }
-func RuleNotRegex(pattern, msg string) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleNotRegex(pattern, msg string) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.NotRegexRule[{{.QualifiedTypeName}}](pattern, msg)
 }
-func RuleSameField(other string) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleSameField(other string) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.SameField[{{.QualifiedTypeName}}](other)
 }
-func RuleStartsWith(prefixes ...string) rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleStartsWith(prefixes ...string) rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.StartsWithRule[{{.QualifiedTypeName}}](prefixes...)
 }
-func RuleUppercase() rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleUppercase() rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.Uppercase[{{.QualifiedTypeName}}]()
 }
-func RuleULID() rules.ValidationCallback[{{.QualifiedTypeName}}] {
+func RuleULID() rules.Rule[{{.QualifiedTypeName}}] {
 	return rules.ULID[{{.QualifiedTypeName}}]()
 }
 `

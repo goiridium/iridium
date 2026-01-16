@@ -9,9 +9,9 @@ import (
 )
 
 // After validates that each non-empty value parses and is strictly after the given min date.
-func DateAfter[M core.Model](layout, min string) *Rule[M] {
+func DateAfter[M core.Model](layout, min string) Rule[M] {
 	tm, _ := time.Parse(layout, min)
-	return &Rule[M]{
+	return Rule[M]{
 		DeterminesRequiredState: false,
 		ValidationCallback: func(ctx *ctxPage.Field[M], v []string) (bool, string) {
 			for _, s := range v {
@@ -29,9 +29,9 @@ func DateAfter[M core.Model](layout, min string) *Rule[M] {
 }
 
 // AfterOrEqual validates that each non-empty value parses and is >= the given min date.
-func DateAfterOrEqual[M core.Model](layout, min string) *Rule[M] {
+func DateAfterOrEqual[M core.Model](layout, min string) Rule[M] {
 	tm, _ := time.Parse(layout, min)
-	return &Rule[M]{
+	return Rule[M]{
 		DeterminesRequiredState: false,
 		ValidationCallback: func(ctx *ctxPage.Field[M], v []string) (bool, string) {
 			for _, s := range v {
@@ -49,9 +49,9 @@ func DateAfterOrEqual[M core.Model](layout, min string) *Rule[M] {
 }
 
 // Before validates that each non-empty value parses and is strictly before the given max date.
-func DateBefore[M core.Model](layout, max string) *Rule[M] {
+func DateBefore[M core.Model](layout, max string) Rule[M] {
 	tm, _ := time.Parse(layout, max)
-	return &Rule[M]{
+	return Rule[M]{
 		DeterminesRequiredState: false,
 		ValidationCallback: func(ctx *ctxPage.Field[M], v []string) (bool, string) {
 			for _, s := range v {
@@ -69,9 +69,9 @@ func DateBefore[M core.Model](layout, max string) *Rule[M] {
 }
 
 // BeforeOrEqual validates that each non-empty value parses and is <= the given max date.
-func DateBeforeOrEqual[M core.Model](layout, max string) *Rule[M] {
+func DateBeforeOrEqual[M core.Model](layout, max string) Rule[M] {
 	tm, _ := time.Parse(layout, max)
-	return &Rule[M]{
+	return Rule[M]{
 		DeterminesRequiredState: false,
 		ValidationCallback: func(ctx *ctxPage.Field[M], v []string) (bool, string) {
 			for _, s := range v {
@@ -89,9 +89,9 @@ func DateBeforeOrEqual[M core.Model](layout, max string) *Rule[M] {
 }
 
 // DateEquals validates that each non-empty value parses and equals the given exact date.
-func DateEquals[M core.Model](layout, exact string) *Rule[M] {
+func DateEquals[M core.Model](layout, exact string) Rule[M] {
 	tm, _ := time.Parse(layout, exact)
-	return &Rule[M]{
+	return Rule[M]{
 		DeterminesRequiredState: false,
 		ValidationCallback: func(ctx *ctxPage.Field[M], v []string) (bool, string) {
 			for _, s := range v {
