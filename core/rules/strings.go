@@ -115,8 +115,8 @@ func Uppercase() Rule {
 	}
 }
 
-// SameField validates that value equals another field's value.
-func SameField(other string) Rule {
+// Same validates that value equals another field's value.
+func Same(other string) Rule {
 	return Rule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			ov, _ := ctx.GetArr(other)
@@ -175,27 +175,6 @@ func In(allowed []string) Rule {
 			for _, v := range value {
 				if _, ok := set[v]; !ok {
 					return false, i18n.T("validation.in", strings.Join(allowed, ", "))
-				}
-			}
-			return true, ""
-		},
-	}
-}
-
-// Confirmed validates that value matches the first value of another field (e.g. password_confirmation).
-func Confirmed(other string) Rule {
-	return Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
-			ov, err := ctx.GetArr(other)
-			if err != nil {
-				return true, ""
-			}
-			for _, s := range value {
-				if s == "" {
-					continue
-				}
-				if len(ov) == 0 || s != ov[0] {
-					return false, i18n.T("validation.confirmed")
 				}
 			}
 			return true, ""

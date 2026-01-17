@@ -25,3 +25,9 @@ type CustomRule[M core.Model] struct {
 	// This is used in the fields resolution layer to force set the field as required as determined by the current rule.
 	CurrentlyRequired bool
 }
+
+func NewCustomRule[M core.Model](fn CustomArrValidationCallback[M]) CustomRule[M] {
+	return CustomRule[M]{
+		ValidationCallback: fn,
+	}
+}

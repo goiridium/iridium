@@ -228,23 +228,6 @@ func (r *InputResolvable[T]) DebounceMsFn(debounce func(ctx *ctxPage.Field[T]) u
 	return r
 }
 
-// Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
-func (r *InputResolvable[T]) Required() *InputResolvable[T] {
-	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Required())
-	return r
-}
-
-// Rules allows you to provide a list of validation rules to run on your field.
-func (r *InputResolvable[T]) Rules(fns ...rules.Rule) *InputResolvable[T] {
-	r.ValidationRulesFn = fns
-	return r
-}
-
-func (ir *InputResolvable[T]) CustomRules(rs ...rules.CustomRule[T]) *InputResolvable[T] {
-	ir.CustomValidationRulesFn = rs
-	return ir
-}
-
 // Label allows you to set a custom label for your field.
 func (r *InputResolvable[T]) Label(label string) *InputResolvable[T] {
 	util.SetFieldValue(&r.LabelStr, label)
@@ -401,6 +384,226 @@ func (ir *InputResolvable[T]) Inline() *InputResolvable[T] {
 // InlineFn is a callback wrapper for Inline
 func (ir *InputResolvable[T]) InlineFn(value func(ctx *ctxPage.Field[T]) bool) *InputResolvable[T] {
 	util.SetFieldValue(&ir.InlineBool, value)
+	return ir
+}
+
+// Rules allows you to provide a list of validation rules to run on your field.
+func (r *InputResolvable[T]) Rules(fns ...rules.Rule) *InputResolvable[T] {
+	r.ValidationRulesFn = fns
+	return r
+}
+
+func (ir *InputResolvable[T]) CustomRules(rs ...rules.CustomArrValidationCallback[T]) *InputResolvable[T] {
+	var customRules []rules.CustomRule[T]
+	for _, r := range rs {
+		customRules = append(customRules, rules.NewCustomRule[T](r))
+	}
+	ir.CustomValidationRulesFn = customRules
+	return ir
+}
+
+// Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
+func (r *InputResolvable[T]) Required() *InputResolvable[T] {
+	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Required())
+	return r
+}
+
+func (r *InputResolvable[T]) RequiredIf(field, equals string) *InputResolvable[T] {
+	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.RequiredIf(field, equals))
+	return r
+}
+
+func (r *InputResolvable[T]) RequiredWith(fields ...string) *InputResolvable[T] {
+	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.RequiredWith(fields))
+	return r
+}
+
+func (r *InputResolvable[T]) Filled() *InputResolvable[T] {
+	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Filled())
+	return r
+}
+
+func (r *InputResolvable[T]) Prohibited() *InputResolvable[T] {
+	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Prohibited())
+	return r
+}
+
+func (r *InputResolvable[T]) Prohibits(other string) *InputResolvable[T] {
+	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Prohibits(other))
+	return r
+}
+
+func (ir *InputResolvable[T]) ArrayContains(needle string) *InputResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.ArrayContains(needle))
+	return ir
+}
+func (ir *InputResolvable[T]) ArrayDoesntContain(needle string) *InputResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.ArrayDoesntContain(needle))
+	return ir
+}
+func (ir *InputResolvable[T]) ArrayDistinct() *InputResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.ArrayDistinct())
+	return ir
+}
+func (ir *InputResolvable[T]) ArrayMinCount(min int) *InputResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.ArrayMinCount(min))
+	return ir
+}
+func (ir *InputResolvable[T]) ArrayMaxCount(max int) *InputResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.ArrayMaxCount(max))
+	return ir
+}
+func (ir *InputResolvable[T]) ArrayCountBetween(min, max int) *InputResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.ArrayCountBetween(min, max))
+	return ir
+}
+
+func (ir *InputResolvable[T]) Accepted() *InputResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Accepted())
+	return ir
+}
+func (ir *InputResolvable[T]) AcceptedIf(field string, equals string) *InputResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.AcceptedIf(field, equals))
+	return ir
+}
+func (ir *InputResolvable[T]) Boolean() *InputResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Boolean())
+	return ir
+}
+func (ir *InputResolvable[T]) Declined() *InputResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Declined())
+	return ir
+}
+func (ir *InputResolvable[T]) DeclinedIf(field string, equals string) *InputResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DeclinedIf(field, equals))
+	return ir
+}
+
+func (ir *InputResolvable[T]) DateAfter(layout string, min string) *InputResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DateAfter(layout, min))
+	return ir
+}
+func (ir *InputResolvable[T]) DateAfterOrEqual(layout string, min string) *InputResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DateAfterOrEqual(layout, min))
+	return ir
+}
+func (ir *InputResolvable[T]) DateBefore(layout string, max string) *InputResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DateBefore(layout, max))
+	return ir
+}
+func (ir *InputResolvable[T]) DateBeforeOrEqual(layout string, max string) *InputResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DateBeforeOrEqual(layout, max))
+	return ir
+}
+func (ir *InputResolvable[T]) DateEquals(layout string, exact string) *InputResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DateEquals(layout, exact))
+	return ir
+}
+
+func (ir *InputResolvable[T]) Numeric() *InputResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Numeric())
+	return ir
+}
+func (ir *InputResolvable[T]) Decimals(maxPlaces int) *InputResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Decimals(maxPlaces))
+	return ir
+}
+func (ir *InputResolvable[T]) Integer() *InputResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Integer())
+	return ir
+}
+func (ir *InputResolvable[T]) BetweenNumber(min, max float64) *InputResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.BetweenNumber(min, max))
+	return ir
+}
+func (ir *InputResolvable[T]) Digits(length int) *InputResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Digits(length))
+	return ir
+}
+func (ir *InputResolvable[T]) EqualsInteger(target int64) *InputResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.EqualsInteger(target))
+	return ir
+}
+func (ir *InputResolvable[T]) Equals(target float64, epsilon ...float64) *InputResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Equals(target, epsilon...))
+	return ir
+}
+func (ir *InputResolvable[T]) GreaterThan(target float64) *InputResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.GreaterThan(target))
+	return ir
+}
+func (ir *InputResolvable[T]) GreaterThanOrEqual(target float64, epsilon ...float64) *InputResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.GreaterThanOrEqual(target, epsilon...))
+	return ir
+}
+func (ir *InputResolvable[T]) LessThan(target float64) *InputResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.LessThan(target))
+	return ir
+}
+func (ir *InputResolvable[T]) LessThanOrEqual(target float64, epsilon ...float64) *InputResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.LessThanOrEqual(target, epsilon...))
+	return ir
+}
+
+func (ir *InputResolvable[T]) Alpha() *InputResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Alpha())
+	return ir
+}
+func (ir *InputResolvable[T]) AlphaNumeric() *InputResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.AlphaNumeric())
+	return ir
+}
+func (ir *InputResolvable[T]) AlphaDash() *InputResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.AlphaDash())
+	return ir
+}
+func (ir *InputResolvable[T]) Ascii() *InputResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Ascii())
+	return ir
+}
+func (ir *InputResolvable[T]) DoesntEndWith(suffixes ...string) *InputResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DoesntEndWith(suffixes...))
+	return ir
+}
+func (ir *InputResolvable[T]) EndsWith(suffixes ...string) *InputResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.EndsWith(suffixes...))
+	return ir
+}
+func (ir *InputResolvable[T]) Lowercase() *InputResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Lowercase())
+	return ir
+}
+func (ir *InputResolvable[T]) Uppercase() *InputResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Uppercase())
+	return ir
+}
+func (ir *InputResolvable[T]) Same(other string) *InputResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Same(other))
+	return ir
+}
+func (ir *InputResolvable[T]) StartsWith(prefixes ...string) *InputResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.StartsWith(prefixes...))
+	return ir
+}
+func (ir *InputResolvable[T]) Email() *InputResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Email())
+	return ir
+}
+func (ir *InputResolvable[T]) In(allowed ...string) *InputResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.In(allowed))
+	return ir
+}
+func (ir *InputResolvable[T]) IPAddress() *InputResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.IPAddress())
+	return ir
+}
+func (ir *InputResolvable[T]) Json() *InputResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Json())
+	return ir
+}
+
+func (ir *InputResolvable[T]) NoImplicitRules() *InputResolvable[T] {
+	ir.ImplicitValidationRulesBool = false
 	return ir
 }
 
