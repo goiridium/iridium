@@ -387,16 +387,25 @@ func (ir *InputResolvable[T]) InlineFn(value func(ctx *ctxPage.Field[T]) bool) *
 	return ir
 }
 
+// Rules //
 // Rules allows you to provide a list of validation rules to run on your field.
 func (r *InputResolvable[T]) Rules(fns ...rules.Rule) *InputResolvable[T] {
 	r.ValidationRulesFn = fns
 	return r
 }
 
-func (ir *InputResolvable[T]) CustomRules(rs ...rules.CustomArrValidationCallback[T]) *InputResolvable[T] {
+func (ir *InputResolvable[T]) CustomRules(rs ...rules.CustomValidationCallback[T]) *InputResolvable[T] {
 	var customRules []rules.CustomRule[T]
 	for _, r := range rs {
-		customRules = append(customRules, rules.NewCustomRule[T](r))
+		customRules = append(customRules, rules.Custom[T](r))
+	}
+	ir.CustomValidationRulesFn = customRules
+	return ir
+}
+func (ir *InputResolvable[T]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *InputResolvable[T] {
+	var customRules []rules.CustomRule[T]
+	for _, r := range rs {
+		customRules = append(customRules, rules.CustomArr[T](r))
 	}
 	ir.CustomValidationRulesFn = customRules
 	return ir

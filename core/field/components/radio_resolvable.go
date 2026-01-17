@@ -140,23 +140,6 @@ func (r *RadioResolvable[T]) DebounceMsFn(debounce func(ctx *ctxPage.Field[T]) u
 	return r
 }
 
-// Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
-func (r *RadioResolvable[T]) Required() *RadioResolvable[T] {
-	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Required())
-	return r
-}
-
-// Rules allows you to provide a list of validation rules to run on your field.
-func (r *RadioResolvable[T]) Rules(fns ...rules.Rule) *RadioResolvable[T] {
-	r.ValidationRulesFn = fns
-	return r
-}
-
-func (ir *RadioResolvable[T]) CustomRules(rs ...rules.CustomRule[T]) *RadioResolvable[T] {
-	ir.CustomValidationRulesFn = rs
-	return ir
-}
-
 // Label allows you to set a custom label for your field.
 func (r *RadioResolvable[T]) Label(label string) *RadioResolvable[T] {
 	util.SetFieldValue(&r.LabelStr, label)
@@ -313,6 +296,235 @@ func (ir *RadioResolvable[T]) Inline() *RadioResolvable[T] {
 // InlineFn is a callback wrapper for Inline
 func (ir *RadioResolvable[T]) InlineFn(value func(ctx *ctxPage.Field[T]) bool) *RadioResolvable[T] {
 	util.SetFieldValue(&ir.InlineBool, value)
+	return ir
+}
+
+// Rules //
+// Rules allows you to provide a list of validation rules to run on your field.
+func (r *RadioResolvable[T]) Rules(fns ...rules.Rule) *RadioResolvable[T] {
+	r.ValidationRulesFn = fns
+	return r
+}
+
+func (ir *RadioResolvable[T]) CustomRules(rs ...rules.CustomValidationCallback[T]) *RadioResolvable[T] {
+	var customRules []rules.CustomRule[T]
+	for _, r := range rs {
+		customRules = append(customRules, rules.Custom[T](r))
+	}
+	ir.CustomValidationRulesFn = customRules
+	return ir
+}
+func (ir *RadioResolvable[T]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *RadioResolvable[T] {
+	var customRules []rules.CustomRule[T]
+	for _, r := range rs {
+		customRules = append(customRules, rules.CustomArr[T](r))
+	}
+	ir.CustomValidationRulesFn = customRules
+	return ir
+}
+
+// Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
+func (r *RadioResolvable[T]) Required() *RadioResolvable[T] {
+	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Required())
+	return r
+}
+
+func (r *RadioResolvable[T]) RequiredIf(field, equals string) *RadioResolvable[T] {
+	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.RequiredIf(field, equals))
+	return r
+}
+
+func (r *RadioResolvable[T]) RequiredWith(fields ...string) *RadioResolvable[T] {
+	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.RequiredWith(fields))
+	return r
+}
+
+func (r *RadioResolvable[T]) Filled() *RadioResolvable[T] {
+	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Filled())
+	return r
+}
+
+func (r *RadioResolvable[T]) Prohibited() *RadioResolvable[T] {
+	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Prohibited())
+	return r
+}
+
+func (r *RadioResolvable[T]) Prohibits(other string) *RadioResolvable[T] {
+	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Prohibits(other))
+	return r
+}
+
+func (ir *RadioResolvable[T]) ArrayContains(needle string) *RadioResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.ArrayContains(needle))
+	return ir
+}
+func (ir *RadioResolvable[T]) ArrayDoesntContain(needle string) *RadioResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.ArrayDoesntContain(needle))
+	return ir
+}
+func (ir *RadioResolvable[T]) ArrayDistinct() *RadioResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.ArrayDistinct())
+	return ir
+}
+func (ir *RadioResolvable[T]) ArrayMinCount(min int) *RadioResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.ArrayMinCount(min))
+	return ir
+}
+func (ir *RadioResolvable[T]) ArrayMaxCount(max int) *RadioResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.ArrayMaxCount(max))
+	return ir
+}
+func (ir *RadioResolvable[T]) ArrayCountBetween(min, max int) *RadioResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.ArrayCountBetween(min, max))
+	return ir
+}
+
+func (ir *RadioResolvable[T]) Accepted() *RadioResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Accepted())
+	return ir
+}
+func (ir *RadioResolvable[T]) AcceptedIf(field string, equals string) *RadioResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.AcceptedIf(field, equals))
+	return ir
+}
+func (ir *RadioResolvable[T]) Boolean() *RadioResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Boolean())
+	return ir
+}
+func (ir *RadioResolvable[T]) Declined() *RadioResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Declined())
+	return ir
+}
+func (ir *RadioResolvable[T]) DeclinedIf(field string, equals string) *RadioResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DeclinedIf(field, equals))
+	return ir
+}
+
+func (ir *RadioResolvable[T]) DateAfter(layout string, min string) *RadioResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DateAfter(layout, min))
+	return ir
+}
+func (ir *RadioResolvable[T]) DateAfterOrEqual(layout string, min string) *RadioResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DateAfterOrEqual(layout, min))
+	return ir
+}
+func (ir *RadioResolvable[T]) DateBefore(layout string, max string) *RadioResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DateBefore(layout, max))
+	return ir
+}
+func (ir *RadioResolvable[T]) DateBeforeOrEqual(layout string, max string) *RadioResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DateBeforeOrEqual(layout, max))
+	return ir
+}
+func (ir *RadioResolvable[T]) DateEquals(layout string, exact string) *RadioResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DateEquals(layout, exact))
+	return ir
+}
+
+func (ir *RadioResolvable[T]) Numeric() *RadioResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Numeric())
+	return ir
+}
+func (ir *RadioResolvable[T]) Decimals(maxPlaces int) *RadioResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Decimals(maxPlaces))
+	return ir
+}
+func (ir *RadioResolvable[T]) Integer() *RadioResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Integer())
+	return ir
+}
+func (ir *RadioResolvable[T]) BetweenNumber(min, max float64) *RadioResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.BetweenNumber(min, max))
+	return ir
+}
+func (ir *RadioResolvable[T]) Digits(length int) *RadioResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Digits(length))
+	return ir
+}
+func (ir *RadioResolvable[T]) EqualsInteger(target int64) *RadioResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.EqualsInteger(target))
+	return ir
+}
+func (ir *RadioResolvable[T]) Equals(target float64, epsilon ...float64) *RadioResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Equals(target, epsilon...))
+	return ir
+}
+func (ir *RadioResolvable[T]) GreaterThan(target float64) *RadioResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.GreaterThan(target))
+	return ir
+}
+func (ir *RadioResolvable[T]) GreaterThanOrEqual(target float64, epsilon ...float64) *RadioResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.GreaterThanOrEqual(target, epsilon...))
+	return ir
+}
+func (ir *RadioResolvable[T]) LessThan(target float64) *RadioResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.LessThan(target))
+	return ir
+}
+func (ir *RadioResolvable[T]) LessThanOrEqual(target float64, epsilon ...float64) *RadioResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.LessThanOrEqual(target, epsilon...))
+	return ir
+}
+
+func (ir *RadioResolvable[T]) Alpha() *RadioResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Alpha())
+	return ir
+}
+func (ir *RadioResolvable[T]) AlphaNumeric() *RadioResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.AlphaNumeric())
+	return ir
+}
+func (ir *RadioResolvable[T]) AlphaDash() *RadioResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.AlphaDash())
+	return ir
+}
+func (ir *RadioResolvable[T]) Ascii() *RadioResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Ascii())
+	return ir
+}
+func (ir *RadioResolvable[T]) DoesntEndWith(suffixes ...string) *RadioResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DoesntEndWith(suffixes...))
+	return ir
+}
+func (ir *RadioResolvable[T]) EndsWith(suffixes ...string) *RadioResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.EndsWith(suffixes...))
+	return ir
+}
+func (ir *RadioResolvable[T]) Lowercase() *RadioResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Lowercase())
+	return ir
+}
+func (ir *RadioResolvable[T]) Uppercase() *RadioResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Uppercase())
+	return ir
+}
+func (ir *RadioResolvable[T]) Same(other string) *RadioResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Same(other))
+	return ir
+}
+func (ir *RadioResolvable[T]) StartsWith(prefixes ...string) *RadioResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.StartsWith(prefixes...))
+	return ir
+}
+func (ir *RadioResolvable[T]) Email() *RadioResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Email())
+	return ir
+}
+func (ir *RadioResolvable[T]) In(allowed ...string) *RadioResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.In(allowed))
+	return ir
+}
+func (ir *RadioResolvable[T]) IPAddress() *RadioResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.IPAddress())
+	return ir
+}
+func (ir *RadioResolvable[T]) Json() *RadioResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Json())
+	return ir
+}
+
+func (ir *RadioResolvable[T]) NoImplicitRules() *RadioResolvable[T] {
+	ir.ImplicitValidationRulesBool = false
 	return ir
 }
 
