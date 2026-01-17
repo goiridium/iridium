@@ -30,22 +30,6 @@ func (r *{{.Name}}Resolvable[T]) DebounceMsFn(debounce func(ctx *ctxPage.Field[T
 	return r
 }
 
-// Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
-func (r *{{.Name}}Resolvable[T]) Required() *{{.Name}}Resolvable[T] {
-	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Required())
-	return r
-}
-
-// Rules allows you to provide a list of validation rules to run on your field.
-func (r *{{.Name}}Resolvable[T]) Rules(fns ...rules.Rule) *{{.Name}}Resolvable[T] {
-	r.ValidationRulesFn = fns
-	return r
-}
-
-func (ir *{{.Name}}Resolvable[T]) CustomRules(rs ...rules.CustomRule[T]) *{{.Name}}Resolvable[T] {
-	ir.CustomValidationRulesFn = rs
-	return ir
-}
 
 
 // Label allows you to set a custom label for your field.
@@ -208,5 +192,230 @@ func (ir *{{.Name}}Resolvable[T]) InlineFn(value func(ctx *ctxPage.Field[T]) boo
 	util.SetFieldValue(&ir.InlineBool, value)
 	return ir
 }
+
+
+// Rules //
+// Rules allows you to provide a list of validation rules to run on your field.
+func (r *{{.Name}}Resolvable[T]) Rules(fns ...rules.Rule) *{{.Name}}Resolvable[T] {
+	r.ValidationRulesFn = fns
+	return r
+}
+
+func (ir *{{.Name}}Resolvable[T]) CustomRules(rs ...rules.CustomArrValidationCallback[T]) *{{.Name}}Resolvable[T] {
+	var customRules  []rules.CustomRule[T]
+	for _, r := range rs {
+		customRules = append(customRules, rules.NewCustomRule[T](r))
+	}
+	ir.CustomValidationRulesFn = customRules
+	return ir
+}
+
+// Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
+func (r *{{.Name}}Resolvable[T]) Required() *{{.Name}}Resolvable[T] {
+	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Required())
+	return r
+}
+
+func (r *{{.Name}}Resolvable[T]) RequiredIf(field, equals string) *{{.Name}}Resolvable[T] {
+	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.RequiredIf(field, equals))
+	return r
+}
+
+func (r *{{.Name}}Resolvable[T]) RequiredWith(fields ...string) *{{.Name}}Resolvable[T] {
+	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.RequiredWith(fields))
+	return r
+}
+
+func (r *{{.Name}}Resolvable[T]) Filled() *{{.Name}}Resolvable[T] {
+	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Filled())
+	return r
+}
+
+func (r *{{.Name}}Resolvable[T]) Prohibited() *{{.Name}}Resolvable[T] {
+	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Prohibited())
+	return r
+}
+
+func (r *{{.Name}}Resolvable[T]) Prohibits(other string) *{{.Name}}Resolvable[T] {
+	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Prohibits(other))
+	return r
+}
+
+func (ir *{{.Name}}Resolvable[T]) ArrayContains(needle string) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.ArrayContains(needle))
+	return ir
+}
+func (ir *{{.Name}}Resolvable[T]) ArrayDoesntContain(needle string) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.ArrayDoesntContain(needle))
+	return ir
+}
+func (ir *{{.Name}}Resolvable[T]) ArrayDistinct() *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.ArrayDistinct())
+	return ir
+}
+func (ir *{{.Name}}Resolvable[T]) ArrayMinCount(min int) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.ArrayMinCount(min))
+	return ir
+}
+func (ir *{{.Name}}Resolvable[T]) ArrayMaxCount(max int) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.ArrayMaxCount(max))
+	return ir
+}
+func (ir *{{.Name}}Resolvable[T]) ArrayCountBetween(min, max int) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.ArrayCountBetween(min, max))
+	return ir
+}
+
+func (ir *{{.Name}}Resolvable[T]) Accepted() *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Accepted())
+	return ir
+}
+func (ir *{{.Name}}Resolvable[T]) AcceptedIf(field string, equals string) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.AcceptedIf(field, equals))
+	return ir
+}
+func (ir *{{.Name}}Resolvable[T]) Boolean() *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Boolean())
+	return ir
+}
+func (ir *{{.Name}}Resolvable[T]) Declined() *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Declined())
+	return ir
+}
+func (ir *{{.Name}}Resolvable[T]) DeclinedIf(field string, equals string) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DeclinedIf(field, equals))
+	return ir
+}
+
+func (ir *{{.Name}}Resolvable[T]) DateAfter(layout string, min string) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DateAfter(layout, min))
+	return ir
+}
+func (ir *{{.Name}}Resolvable[T]) DateAfterOrEqual(layout string, min string) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DateAfterOrEqual(layout, min))
+	return ir
+}
+func (ir *{{.Name}}Resolvable[T]) DateBefore(layout string, max string) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DateBefore(layout, max))
+	return ir
+}
+func (ir *{{.Name}}Resolvable[T]) DateBeforeOrEqual(layout string, max string) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DateBeforeOrEqual(layout, max))
+	return ir
+}
+func (ir *{{.Name}}Resolvable[T]) DateEquals(layout string, exact string) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DateEquals(layout, exact))
+	return ir
+}
+
+func (ir *{{.Name}}Resolvable[T]) Numeric() *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Numeric())
+	return ir
+}
+func (ir *{{.Name}}Resolvable[T]) Decimals(maxPlaces int) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Decimals(maxPlaces))
+	return ir
+}
+func (ir *{{.Name}}Resolvable[T]) Integer() *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Integer())
+	return ir
+}
+func (ir *{{.Name}}Resolvable[T]) BetweenNumber(min, max float64) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.BetweenNumber(min, max))
+	return ir
+}
+func (ir *{{.Name}}Resolvable[T]) Digits(length int) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Digits(length))
+	return ir
+}
+func (ir *{{.Name}}Resolvable[T]) EqualsInteger(target int64) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.EqualsInteger(target))
+	return ir
+}
+func (ir *{{.Name}}Resolvable[T]) Equals(target float64, epsilon ...float64) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Equals(target, epsilon...))
+	return ir
+}
+func (ir *{{.Name}}Resolvable[T]) GreaterThan(target float64) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.GreaterThan(target))
+	return ir
+}
+func (ir *{{.Name}}Resolvable[T]) GreaterThanOrEqual(target float64, epsilon ...float64) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.GreaterThanOrEqual(target, epsilon...))
+	return ir
+}
+func (ir *{{.Name}}Resolvable[T]) LessThan(target float64) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.LessThan(target))
+	return ir
+}
+func (ir *{{.Name}}Resolvable[T]) LessThanOrEqual(target float64, epsilon ...float64) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.LessThanOrEqual(target, epsilon...))
+	return ir
+}
+
+func (ir *{{.Name}}Resolvable[T]) Alpha() *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Alpha())
+	return ir
+}
+func (ir *{{.Name}}Resolvable[T]) AlphaNumeric() *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.AlphaNumeric())
+	return ir
+}
+func (ir *{{.Name}}Resolvable[T]) AlphaDash() *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.AlphaDash())
+	return ir
+}
+func (ir *{{.Name}}Resolvable[T]) Ascii() *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Ascii())
+	return ir
+}
+func (ir *{{.Name}}Resolvable[T]) DoesntEndWith(suffixes ...string) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DoesntEndWith(suffixes...))
+	return ir
+}
+func (ir *{{.Name}}Resolvable[T]) EndsWith(suffixes ...string) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.EndsWith(suffixes...))
+	return ir
+}
+func (ir *{{.Name}}Resolvable[T]) Lowercase() *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Lowercase())
+	return ir
+}
+func (ir *{{.Name}}Resolvable[T]) Uppercase() *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Uppercase())
+	return ir
+}
+func (ir *{{.Name}}Resolvable[T]) Same(other string) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Same(other))
+	return ir
+}
+func (ir *{{.Name}}Resolvable[T]) StartsWith(prefixes ...string) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.StartsWith(prefixes...))
+	return ir
+}
+func (ir *{{.Name}}Resolvable[T]) Email() *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Email())
+	return ir
+}
+func (ir *{{.Name}}Resolvable[T]) In(allowed ...string) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.In(allowed))
+	return ir
+}
+func (ir *{{.Name}}Resolvable[T]) IPAddress() *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.IPAddress())
+	return ir
+}
+func (ir *{{.Name}}Resolvable[T]) Json() *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Json())
+	return ir
+}
+
+func (ir *{{.Name}}Resolvable[T]) NoImplicitRules() *{{.Name}}Resolvable[T] {
+	ir.ImplicitValidationRulesBool = false
+	return ir
+}
+
+
+
 // END GENERATED METHODS
 `
