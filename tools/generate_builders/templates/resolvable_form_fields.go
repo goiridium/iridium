@@ -201,10 +201,18 @@ func (r *{{.Name}}Resolvable[T]) Rules(fns ...rules.Rule) *{{.Name}}Resolvable[T
 	return r
 }
 
-func (ir *{{.Name}}Resolvable[T]) CustomRules(rs ...rules.CustomArrValidationCallback[T]) *{{.Name}}Resolvable[T] {
-	var customRules  []rules.CustomRule[T]
+func (ir *{{.Name}}Resolvable[T]) CustomRules(rs ...rules.CustomValidationCallback[T]) *{{.Name}}Resolvable[T] {
+	var customRules []rules.CustomRule[T]
 	for _, r := range rs {
-		customRules = append(customRules, rules.NewCustomRule[T](r))
+		customRules = append(customRules, rules.Custom[T](r))
+	}
+	ir.CustomValidationRulesFn = customRules
+	return ir
+}
+func (ir *{{.Name}}Resolvable[T]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *{{.Name}}Resolvable[T] {
+	var customRules []rules.CustomRule[T]
+	for _, r := range rs {
+		customRules = append(customRules, rules.CustomArr[T](r))
 	}
 	ir.CustomValidationRulesFn = customRules
 	return ir

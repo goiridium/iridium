@@ -304,23 +304,6 @@ func (r *TimeResolvable[T]) DebounceMsFn(debounce func(ctx *ctxPage.Field[T]) ui
 	return r
 }
 
-// Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
-func (r *TimeResolvable[T]) Required() *TimeResolvable[T] {
-	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Required())
-	return r
-}
-
-// Rules allows you to provide a list of validation rules to run on your field.
-func (r *TimeResolvable[T]) Rules(fns ...rules.Rule) *TimeResolvable[T] {
-	r.ValidationRulesFn = fns
-	return r
-}
-
-func (ir *TimeResolvable[T]) CustomRules(rs ...rules.CustomRule[T]) *TimeResolvable[T] {
-	ir.CustomValidationRulesFn = rs
-	return ir
-}
-
 // Label allows you to set a custom label for your field.
 func (r *TimeResolvable[T]) Label(label string) *TimeResolvable[T] {
 	util.SetFieldValue(&r.LabelStr, label)
@@ -477,6 +460,235 @@ func (ir *TimeResolvable[T]) Inline() *TimeResolvable[T] {
 // InlineFn is a callback wrapper for Inline
 func (ir *TimeResolvable[T]) InlineFn(value func(ctx *ctxPage.Field[T]) bool) *TimeResolvable[T] {
 	util.SetFieldValue(&ir.InlineBool, value)
+	return ir
+}
+
+// Rules //
+// Rules allows you to provide a list of validation rules to run on your field.
+func (r *TimeResolvable[T]) Rules(fns ...rules.Rule) *TimeResolvable[T] {
+	r.ValidationRulesFn = fns
+	return r
+}
+
+func (ir *TimeResolvable[T]) CustomRules(rs ...rules.CustomValidationCallback[T]) *TimeResolvable[T] {
+	var customRules []rules.CustomRule[T]
+	for _, r := range rs {
+		customRules = append(customRules, rules.Custom[T](r))
+	}
+	ir.CustomValidationRulesFn = customRules
+	return ir
+}
+func (ir *TimeResolvable[T]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *TimeResolvable[T] {
+	var customRules []rules.CustomRule[T]
+	for _, r := range rs {
+		customRules = append(customRules, rules.CustomArr[T](r))
+	}
+	ir.CustomValidationRulesFn = customRules
+	return ir
+}
+
+// Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
+func (r *TimeResolvable[T]) Required() *TimeResolvable[T] {
+	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Required())
+	return r
+}
+
+func (r *TimeResolvable[T]) RequiredIf(field, equals string) *TimeResolvable[T] {
+	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.RequiredIf(field, equals))
+	return r
+}
+
+func (r *TimeResolvable[T]) RequiredWith(fields ...string) *TimeResolvable[T] {
+	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.RequiredWith(fields))
+	return r
+}
+
+func (r *TimeResolvable[T]) Filled() *TimeResolvable[T] {
+	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Filled())
+	return r
+}
+
+func (r *TimeResolvable[T]) Prohibited() *TimeResolvable[T] {
+	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Prohibited())
+	return r
+}
+
+func (r *TimeResolvable[T]) Prohibits(other string) *TimeResolvable[T] {
+	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Prohibits(other))
+	return r
+}
+
+func (ir *TimeResolvable[T]) ArrayContains(needle string) *TimeResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.ArrayContains(needle))
+	return ir
+}
+func (ir *TimeResolvable[T]) ArrayDoesntContain(needle string) *TimeResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.ArrayDoesntContain(needle))
+	return ir
+}
+func (ir *TimeResolvable[T]) ArrayDistinct() *TimeResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.ArrayDistinct())
+	return ir
+}
+func (ir *TimeResolvable[T]) ArrayMinCount(min int) *TimeResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.ArrayMinCount(min))
+	return ir
+}
+func (ir *TimeResolvable[T]) ArrayMaxCount(max int) *TimeResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.ArrayMaxCount(max))
+	return ir
+}
+func (ir *TimeResolvable[T]) ArrayCountBetween(min, max int) *TimeResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.ArrayCountBetween(min, max))
+	return ir
+}
+
+func (ir *TimeResolvable[T]) Accepted() *TimeResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Accepted())
+	return ir
+}
+func (ir *TimeResolvable[T]) AcceptedIf(field string, equals string) *TimeResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.AcceptedIf(field, equals))
+	return ir
+}
+func (ir *TimeResolvable[T]) Boolean() *TimeResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Boolean())
+	return ir
+}
+func (ir *TimeResolvable[T]) Declined() *TimeResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Declined())
+	return ir
+}
+func (ir *TimeResolvable[T]) DeclinedIf(field string, equals string) *TimeResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DeclinedIf(field, equals))
+	return ir
+}
+
+func (ir *TimeResolvable[T]) DateAfter(layout string, min string) *TimeResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DateAfter(layout, min))
+	return ir
+}
+func (ir *TimeResolvable[T]) DateAfterOrEqual(layout string, min string) *TimeResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DateAfterOrEqual(layout, min))
+	return ir
+}
+func (ir *TimeResolvable[T]) DateBefore(layout string, max string) *TimeResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DateBefore(layout, max))
+	return ir
+}
+func (ir *TimeResolvable[T]) DateBeforeOrEqual(layout string, max string) *TimeResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DateBeforeOrEqual(layout, max))
+	return ir
+}
+func (ir *TimeResolvable[T]) DateEquals(layout string, exact string) *TimeResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DateEquals(layout, exact))
+	return ir
+}
+
+func (ir *TimeResolvable[T]) Numeric() *TimeResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Numeric())
+	return ir
+}
+func (ir *TimeResolvable[T]) Decimals(maxPlaces int) *TimeResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Decimals(maxPlaces))
+	return ir
+}
+func (ir *TimeResolvable[T]) Integer() *TimeResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Integer())
+	return ir
+}
+func (ir *TimeResolvable[T]) BetweenNumber(min, max float64) *TimeResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.BetweenNumber(min, max))
+	return ir
+}
+func (ir *TimeResolvable[T]) Digits(length int) *TimeResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Digits(length))
+	return ir
+}
+func (ir *TimeResolvable[T]) EqualsInteger(target int64) *TimeResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.EqualsInteger(target))
+	return ir
+}
+func (ir *TimeResolvable[T]) Equals(target float64, epsilon ...float64) *TimeResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Equals(target, epsilon...))
+	return ir
+}
+func (ir *TimeResolvable[T]) GreaterThan(target float64) *TimeResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.GreaterThan(target))
+	return ir
+}
+func (ir *TimeResolvable[T]) GreaterThanOrEqual(target float64, epsilon ...float64) *TimeResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.GreaterThanOrEqual(target, epsilon...))
+	return ir
+}
+func (ir *TimeResolvable[T]) LessThan(target float64) *TimeResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.LessThan(target))
+	return ir
+}
+func (ir *TimeResolvable[T]) LessThanOrEqual(target float64, epsilon ...float64) *TimeResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.LessThanOrEqual(target, epsilon...))
+	return ir
+}
+
+func (ir *TimeResolvable[T]) Alpha() *TimeResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Alpha())
+	return ir
+}
+func (ir *TimeResolvable[T]) AlphaNumeric() *TimeResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.AlphaNumeric())
+	return ir
+}
+func (ir *TimeResolvable[T]) AlphaDash() *TimeResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.AlphaDash())
+	return ir
+}
+func (ir *TimeResolvable[T]) Ascii() *TimeResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Ascii())
+	return ir
+}
+func (ir *TimeResolvable[T]) DoesntEndWith(suffixes ...string) *TimeResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DoesntEndWith(suffixes...))
+	return ir
+}
+func (ir *TimeResolvable[T]) EndsWith(suffixes ...string) *TimeResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.EndsWith(suffixes...))
+	return ir
+}
+func (ir *TimeResolvable[T]) Lowercase() *TimeResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Lowercase())
+	return ir
+}
+func (ir *TimeResolvable[T]) Uppercase() *TimeResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Uppercase())
+	return ir
+}
+func (ir *TimeResolvable[T]) Same(other string) *TimeResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Same(other))
+	return ir
+}
+func (ir *TimeResolvable[T]) StartsWith(prefixes ...string) *TimeResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.StartsWith(prefixes...))
+	return ir
+}
+func (ir *TimeResolvable[T]) Email() *TimeResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Email())
+	return ir
+}
+func (ir *TimeResolvable[T]) In(allowed ...string) *TimeResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.In(allowed))
+	return ir
+}
+func (ir *TimeResolvable[T]) IPAddress() *TimeResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.IPAddress())
+	return ir
+}
+func (ir *TimeResolvable[T]) Json() *TimeResolvable[T] {
+	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Json())
+	return ir
+}
+
+func (ir *TimeResolvable[T]) NoImplicitRules() *TimeResolvable[T] {
+	ir.ImplicitValidationRulesBool = false
 	return ir
 }
 
