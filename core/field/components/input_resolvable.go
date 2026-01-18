@@ -62,6 +62,9 @@ func (ir *InputResolvable[T]) PrefixIconFn(icon func(ctx *ctxPage.Field[T]) stri
 // Email sets the html input type to 'email'
 func (ir *InputResolvable[T]) Email() *InputResolvable[T] {
 	util.SetFieldValue(&ir.TypeStr, config.EmailInputType.String())
+	if ir.ImplicitRulesBool {
+		ir.AddRule(rules.Email())
+	}
 	return ir
 }
 
@@ -80,6 +83,9 @@ func (ir *InputResolvable[T]) Text() *InputResolvable[T] {
 // Number sets the html input type to 'number'.
 func (ir *InputResolvable[T]) Number() *InputResolvable[T] {
 	util.SetFieldValue(&ir.TypeStr, config.NumberInputType.String())
+	if ir.ImplicitRulesBool {
+		ir.AddRule(rules.Numeric())
+	}
 	return ir
 }
 
@@ -594,10 +600,7 @@ func (ir *InputResolvable[T]) StartsWith(prefixes ...string) *InputResolvable[T]
 	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.StartsWith(prefixes...))
 	return ir
 }
-func (ir *InputResolvable[T]) Email() *InputResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Email())
-	return ir
-}
+
 func (ir *InputResolvable[T]) In(allowed ...string) *InputResolvable[T] {
 	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.In(allowed))
 	return ir
@@ -612,7 +615,7 @@ func (ir *InputResolvable[T]) Json() *InputResolvable[T] {
 }
 
 func (ir *InputResolvable[T]) NoImplicitRules() *InputResolvable[T] {
-	ir.ImplicitValidationRulesBool = false
+	ir.ImplicitRulesBool = false
 	return ir
 }
 

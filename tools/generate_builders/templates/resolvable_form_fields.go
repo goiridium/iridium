@@ -419,7 +419,7 @@ func (ir *{{.Name}}Resolvable[T]) Json() *{{.Name}}Resolvable[T] {
 }
 
 func (ir *{{.Name}}Resolvable[T]) NoImplicitRules() *{{.Name}}Resolvable[T] {
-	ir.ImplicitValidationRulesBool = false
+	ir.ImplicitRulesBool = false
 	return ir
 }
 

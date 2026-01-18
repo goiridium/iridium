@@ -458,7 +458,7 @@ func (ir *SwitchResolvable[T]) Json() *SwitchResolvable[T] {
 }
 
 func (ir *SwitchResolvable[T]) NoImplicitRules() *SwitchResolvable[T] {
-	ir.ImplicitValidationRulesBool = false
+	ir.ImplicitRulesBool = false
 	return ir
 }
 
