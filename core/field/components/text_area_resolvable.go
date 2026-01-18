@@ -508,7 +508,7 @@ func (ir *TextAreaResolvable[T]) Json() *TextAreaResolvable[T] {
 }
 
 func (ir *TextAreaResolvable[T]) NoImplicitRules() *TextAreaResolvable[T] {
-	ir.ImplicitValidationRulesBool = false
+	ir.ImplicitRulesBool = false
 	return ir
 }
 

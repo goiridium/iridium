@@ -635,7 +635,7 @@ func (ir *FileUploadResolvable[T]) Json() *FileUploadResolvable[T] {
 }
 
 func (ir *FileUploadResolvable[T]) NoImplicitRules() *FileUploadResolvable[T] {
-	ir.ImplicitValidationRulesBool = false
+	ir.ImplicitRulesBool = false
 	return ir
 }
 

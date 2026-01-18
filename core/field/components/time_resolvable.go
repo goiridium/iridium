@@ -688,7 +688,7 @@ func (ir *TimeResolvable[T]) Json() *TimeResolvable[T] {
 }
 
 func (ir *TimeResolvable[T]) NoImplicitRules() *TimeResolvable[T] {
-	ir.ImplicitValidationRulesBool = false
+	ir.ImplicitRulesBool = false
 	return ir
 }
 

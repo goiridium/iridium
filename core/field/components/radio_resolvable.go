@@ -524,7 +524,7 @@ func (ir *RadioResolvable[T]) Json() *RadioResolvable[T] {
 }
 
 func (ir *RadioResolvable[T]) NoImplicitRules() *RadioResolvable[T] {
-	ir.ImplicitValidationRulesBool = false
+	ir.ImplicitRulesBool = false
 	return ir
 }
 

@@ -489,7 +489,7 @@ func (ir *RangeResolvable[T]) Json() *RangeResolvable[T] {
 }
 
 func (ir *RangeResolvable[T]) NoImplicitRules() *RangeResolvable[T] {
-	ir.ImplicitValidationRulesBool = false
+	ir.ImplicitRulesBool = false
 	return ir
 }
 

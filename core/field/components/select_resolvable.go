@@ -663,7 +663,7 @@ func (ir *SelectResolvable[T]) Json() *SelectResolvable[T] {
 }
 
 func (ir *SelectResolvable[T]) NoImplicitRules() *SelectResolvable[T] {
-	ir.ImplicitValidationRulesBool = false
+	ir.ImplicitRulesBool = false
 	return ir
 }
 
