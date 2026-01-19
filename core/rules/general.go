@@ -69,6 +69,8 @@ func Filled() Rule {
 	}
 }
 
+const RuleFilled string = "Filled"
+
 // Prohibited fails if any non-empty value is provided.
 func Prohibited() Rule {
 	return Rule{

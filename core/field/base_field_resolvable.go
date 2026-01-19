@@ -4,13 +4,14 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
+	"github.com/iridiumgo/iridium/core/rules"
 
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
 type BaseFieldResolvable[T core.Model] struct {
+	*BaseFieldRules[T]
 	IDStr                       string
 	Name                        string
 	FormPathNameStr             string
@@ -21,9 +22,6 @@ type BaseFieldResolvable[T core.Model] struct {
 	DefaultValueArr             util.Resolvable[*ctxPage.Field[T], []string]
 	DisabledBool                util.Resolvable[*ctxPage.Field[T], bool]
 	ReadOnlyBool                util.Resolvable[*ctxPage.Field[T], bool]
-	ValidationRulesFn           []rules.Rule
-	CustomValidationRulesFn     []rules.CustomRule[T]
-	ImplicitRulesBool           bool
 	AttributesMap               util.Resolvable[*ctxPage.Field[T], templ.Attributes]
 	MutateStateBeforeValidateFn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)
 	MutateStateBeforeFillFn     func(state []string, ctx *ctxPage.Field[T]) ([]string, error)
@@ -38,9 +36,7 @@ func NewBaseFieldResolvable[T core.Model](name string) *BaseFieldResolvable[T] {
 		LabelStr:                    util.Resolvable[*ctxPage.Field[T], string]{StaticValue: name, IsStatic: true},
 		ColumnSpanMap:               util.Resolvable[*ctxPage.Field[T], map[string]int]{StaticValue: map[string]int{}, IsStatic: true},
 		DefaultValueArr:             util.Resolvable[*ctxPage.Field[T], []string]{StaticValue: []string{}, IsStatic: true},
-		ValidationRulesFn:           []rules.Rule{},
-		CustomValidationRulesFn:     []rules.CustomRule[T]{},
-		ImplicitRulesBool:           true,
+		BaseFieldRules:              NewBaseFieldRules[T](),
 		AttributesMap:               util.Resolvable[*ctxPage.Field[T], templ.Attributes]{StaticValue: templ.Attributes{}, IsStatic: true},
 		MutateStateBeforeValidateFn: func(state []string, ctx *ctxPage.Field[T]) ([]string, error) { return state, nil },
 		MutateStateBeforeFillFn:     func(state []string, ctx *ctxPage.Field[T]) ([]string, error) { return state, nil },
@@ -64,10 +60,6 @@ func (bf *BaseFieldResolvable[T]) IGetDefaultValue() []string {
 	return []string{}
 }
 
-func (bf *BaseFieldResolvable[T]) AddRule(rules ...rules.Rule) {
-	bf.ValidationRulesFn = append(bf.ValidationRulesFn, rules...)
-}
-
 func (bf *BaseFieldResolvable[T]) Copy() *BaseFieldResolvable[T] {
 	return &BaseFieldResolvable[T]{
 		IDStr:                       bf.IDStr,
@@ -79,9 +71,7 @@ func (bf *BaseFieldResolvable[T]) Copy() *BaseFieldResolvable[T] {
 		DefaultValueArr:             bf.DefaultValueArr,
 		DisabledBool:                bf.DisabledBool,
 		ReadOnlyBool:                bf.ReadOnlyBool,
-		ValidationRulesFn:           bf.ValidationRulesFn,
-		CustomValidationRulesFn:     bf.CustomValidationRulesFn,
-		ImplicitRulesBool:           bf.ImplicitRulesBool,
+		BaseFieldRules:              bf.BaseFieldRules,
 		AttributesMap:               bf.AttributesMap,
 		MutateStateBeforeValidateFn: bf.MutateStateBeforeFillFn,
 		MutateStateBeforeFillFn:     bf.MutateStateBeforeFillFn,
@@ -119,4 +109,15 @@ func (ir *BaseFieldResolvable[T]) GetMutateStateBeforeFill() func(state []string
 
 func (rg *BaseFieldResolvable[T]) GetFormPathNameStr() string {
 	return rg.FormPathNameStr
+}
+
+func (rg *BaseFieldResolvable[T]) GenerateImplicitRules() []rules.IRule {
+	var outRules []rules.IRule
+	if rg.IsRequired() {
+		outRules = append(outRules, rules.Required())
+	}
+	if rg.DisabledBool || rg.ReadOnlyBool {
+		outRules = append(outRules, rules.Prohibited())
+		return outRules
+	}
 }

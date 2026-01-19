@@ -7,6 +7,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/core/rules"
 )
 
 // ValidationResult models the outcome of per-field validation.
@@ -100,4 +101,45 @@ func RegisterBaseFieldResolver[T core.Model]() {
 			return bcf, nil
 		},
 	)
+}
+
+func (bf *BaseFieldResolvable[T]) RunValidationRules(ctx *ctxPage.Field[T], implicitRules ...rules.Rule) (bool, string) {
+	if !ctx.WillValidate {
+		return true, ""
+	}
+	passed := true
+	validationMessage := ""
+
+	// Run registered rules (if any)
+	for _, rule := range bf.ValidationRulesFn {
+		ok, msg := rule.ValidationCallback(ctx, currentValue)
+		if !ok {
+			passed = false
+			validationMessage = msg
+			break
+		}
+
+		// check if field was mutated by the rule itself
+		if rule.CurrentlyRequired {
+			bcf.RequiredBool = true
+		}
+	}
+	// Run any custom rules (if any)
+	for _, custom := range bf.CustomValidationRulesFn {
+		ok, msg := custom.ValidationCallback(ctx, currentValue)
+		if !ok {
+			passed = false
+			validationMessage = msg
+			break
+		}
+		// check if field was mutated by the rule itself
+		if custom.CurrentlyRequired {
+			bcf.RequiredBool = true
+		}
+	}
+
+	bcf.ValidationMessageStr = validationMessage
+	bcf.FailedValidationBool = !passed
+	logger.Debug("Failed Validation result inside: ", bcf.FailedValidationBool)
+
 }

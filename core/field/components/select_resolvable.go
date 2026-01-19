@@ -39,7 +39,7 @@ type SelectResolvable[T core.Model] struct {
 }
 
 func NewSelectResolvable[T core.Model](name string) *SelectResolvable[T] {
-	return &SelectResolvable[T]{
+	sr := &SelectResolvable[T]{
 		BaseFormFieldResolvable:   field.NewBaseFormFieldResolvable[T](name),
 		RemoteSearchDebounceMsInt: util.Resolvable[*ctxPage.Field[T], uint]{StaticValue: 500, IsStatic: true},
 		OptionLabelFromValueCallback: func(ctx *ctxPage.Field[T], value string) (string, error) {
@@ -50,6 +50,11 @@ func NewSelectResolvable[T core.Model](name string) *SelectResolvable[T] {
 		PlaceholderStr:    util.Resolvable[*ctxPage.Field[T], string]{StaticValue: "Please make your selection...", IsStatic: true},
 		NoResultsStr:      util.Resolvable[*ctxPage.Field[T], string]{StaticValue: "No results found", IsStatic: true},
 	}
+	sr.AddImplicitRules(map[string]rules.Rule{
+		rules.RuleFilled:     rules.Filled(),
+		rules.RuleArrayCount: rules.ArrayCount(1),
+	})
+	return sr
 }
 
 // Local
@@ -76,6 +81,7 @@ func (s *SelectResolvable[T]) NoResultsFn(fn func(ctx *ctxPage.Field[T]) string)
 
 func (s *SelectResolvable[T]) Nullable() *SelectResolvable[T] {
 	util.SetFieldValue(&s.NullableSingleBool, true)
+	s.RemoveImplicitRule(rules.RuleFilled, rules.RuleArrayCount)
 	return s
 }
 
@@ -132,25 +138,39 @@ func (s *SelectResolvable[T]) RemoteSearchDebounceMsFn(fn func(ctx *ctxPage.Fiel
 func (s *SelectResolvable[T]) Options(options []collections.Pair[string, string]) *SelectResolvable[T] {
 	col := collections.NewOrderedMapFromPairs(options)
 	util.SetFieldValue(&s.OptionsArr, col)
+	s.AddImplicitRule(rules.RuleIn, rules.In(col.Keys()))
 	return s
 }
 
 func (s *SelectResolvable[T]) OptionsFn(fn func(ctx *ctxPage.Field[T]) []collections.Pair[string, string]) *SelectResolvable[T] {
 	util.SetFieldValue(&s.OptionsArr, func(ctx *ctxPage.Field[T]) collections.IOrderedMap[string, string] {
-		return collections.NewOrderedMapFromPairs(fn(ctx))
+		options := collections.NewOrderedMapFromPairs(fn(ctx))
+		s.AddImplicitRule(rules.RuleIn, rules.In(options.Keys()))
+		return options
 	})
 	return s
 }
 
 func (s *SelectResolvable[T]) OptionsRandom(options map[string]string) *SelectResolvable[T] {
 	util.SetFieldValue(&s.OptionsArr, collections.NewUnorderedMap(options))
+	if s.ImplicitRulesBool {
+		var keys = make([]string, 0, len(options))
+		for k, _ := range options {
+			keys = append(keys, k)
+		}
+		s.AddRule(rules.In(keys))
+	}
 	return s
 }
 
 func (s *SelectResolvable[T]) OptionsRandomFn(fn func(ctx *ctxPage.Field[T]) map[string]string) *SelectResolvable[T] {
 	util.SetFieldValue(
 		&s.OptionsArr, func(ctx *ctxPage.Field[T]) collections.IOrderedMap[string, string] {
-			return collections.NewUnorderedMap(fn(ctx))
+			options := collections.NewUnorderedMap(fn(ctx))
+			if s.ImplicitRulesBool {
+				s.AddRule(rules.In(options.Keys()))
+			}
+			return options
 		},
 	)
 	return s
