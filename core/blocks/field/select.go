@@ -45,8 +45,8 @@ type SelectBlock struct {
 	RemoteSearchUrlStr     string
 	SearchesRemoteBool     bool
 	NullableSingleBool     bool
-	MaxCountInt            uint
-	MinCountInt            uint
+	MaxCountInt            int
+	MinCountInt            int
 }
 
 func NewSelectBlock() *SelectBlock {

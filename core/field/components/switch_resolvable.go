@@ -308,7 +308,7 @@ func (ir *SwitchResolvable[T]) ArrayMaxCount(max int) *SwitchResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayMaxCount(max))
 	return ir
 }
-func (ir *SwitchResolvable[T]) ArrayCountBetween(min, max uint) *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T]) ArrayCountBetween(min, max int) *SwitchResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayCountBetween(min, max))
 	return ir
 }
@@ -367,8 +367,8 @@ func (ir *SwitchResolvable[T]) Integer() *SwitchResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Integer())
 	return ir
 }
-func (ir *SwitchResolvable[T]) BetweenNumber(min, max float64) *SwitchResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.BetweenNumber(min, max))
+func (ir *SwitchResolvable[T]) NumberBetween(min, max float64) *SwitchResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NumberBetween(min, max))
 	return ir
 }
 func (ir *SwitchResolvable[T]) Digits(length int) *SwitchResolvable[T] {

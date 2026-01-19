@@ -1,6 +1,8 @@
 package components
 
 import (
+	"math"
+
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
@@ -36,6 +38,10 @@ func NewInputResolvable[T core.Model](name string) *InputResolvable[T] {
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
 		TypeStr:                 util.Resolvable[*ctxPage.Field[T], string]{StaticValue: config.TextInputType.String(), IsStatic: true},
 		ModeStr:                 util.Resolvable[*ctxPage.Field[T], string]{StaticValue: config.NoneInputMode.String(), IsStatic: true},
+		MaxLengthInt:            util.Resolvable[*ctxPage.Field[T], int]{StaticValue: 100, IsStatic: true},
+		MinLengthInt:            util.Resolvable[*ctxPage.Field[T], int]{StaticValue: 0, IsStatic: true},
+		MaxValueFlt:             util.Resolvable[*ctxPage.Field[T], float64]{StaticValue: math.MaxFloat64, IsStatic: true},
+		MinValueFlt:             util.Resolvable[*ctxPage.Field[T], float64]{StaticValue: -math.MaxFloat64, IsStatic: true},
 	}
 }
 
@@ -94,7 +100,7 @@ func (ir *InputResolvable[T]) Number() *InputResolvable[T] {
 }
 
 // NumericStep sets the step attribute on numeric type inputs. You should apply Number when in use as well.
-func (ir *InputResolvable[T]) NumericStep(step int) *InputResolvable[T] {
+func (ir *InputResolvable[T]) NumericStep(step float64) *InputResolvable[T] {
 	util.SetFieldValue(&ir.NumericStepInt, step)
 	return ir
 }
@@ -528,7 +534,7 @@ func (ir *InputResolvable[T]) ArrayMaxCount(max int) *InputResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayMaxCount(max))
 	return ir
 }
-func (ir *InputResolvable[T]) ArrayCountBetween(min, max uint) *InputResolvable[T] {
+func (ir *InputResolvable[T]) ArrayCountBetween(min, max int) *InputResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayCountBetween(min, max))
 	return ir
 }
@@ -587,8 +593,8 @@ func (ir *InputResolvable[T]) Integer() *InputResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Integer())
 	return ir
 }
-func (ir *InputResolvable[T]) BetweenNumber(min, max float64) *InputResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.BetweenNumber(min, max))
+func (ir *InputResolvable[T]) NumberBetween(min, max float64) *InputResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NumberBetween(min, max))
 	return ir
 }
 func (ir *InputResolvable[T]) Digits(length int) *InputResolvable[T] {
@@ -660,10 +666,7 @@ func (ir *InputResolvable[T]) StartsWith(prefixes ...string) *InputResolvable[T]
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.StartsWith(prefixes...))
 	return ir
 }
-func (ir *InputResolvable[T]) Email() *InputResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Email())
-	return ir
-}
+
 func (ir *InputResolvable[T]) In(allowed ...string) *InputResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
 	return ir

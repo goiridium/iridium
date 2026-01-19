@@ -36,8 +36,8 @@ type SelectResolvable[T core.Model] struct {
 	GroupedSearchResultsCallback func(ctx *context.SelectSearch) (collections.IOrderedMap[string, map[string]string], error)
 	OptionLabelFromValueCallback func(ctx *ctxPage.Field[T], value string) (string, error)
 	SearchesRemoteBool           bool
-	MaxCountInt                  util.Resolvable[*ctxPage.Field[T], uint]
-	MinCountInt                  util.Resolvable[*ctxPage.Field[T], uint]
+	MaxCountInt                  util.Resolvable[*ctxPage.Field[T], int]
+	MinCountInt                  util.Resolvable[*ctxPage.Field[T], int]
 }
 
 func NewSelectResolvable[T core.Model](name string) *SelectResolvable[T] {
@@ -51,8 +51,8 @@ func NewSelectResolvable[T core.Model](name string) *SelectResolvable[T] {
 		GroupedOptionsArr: util.Resolvable[*ctxPage.Field[T], collections.IOrderedMap[string, collections.IOrderedMap[string, string]]]{StaticValue: collections.NewOrderedMap[string, collections.IOrderedMap[string, string]](), IsStatic: true},
 		PlaceholderStr:    util.Resolvable[*ctxPage.Field[T], string]{StaticValue: "Please make your selection...", IsStatic: true},
 		NoResultsStr:      util.Resolvable[*ctxPage.Field[T], string]{StaticValue: "No results found", IsStatic: true},
-		MaxCountInt:       util.Resolvable[*ctxPage.Field[T], uint]{StaticValue: 1, IsStatic: true},
-		MinCountInt:       util.Resolvable[*ctxPage.Field[T], uint]{StaticValue: 1, IsStatic: true},
+		MaxCountInt:       util.Resolvable[*ctxPage.Field[T], int]{StaticValue: 1, IsStatic: true},
+		MinCountInt:       util.Resolvable[*ctxPage.Field[T], int]{StaticValue: 1, IsStatic: true},
 	}
 	return sr
 }
@@ -216,22 +216,22 @@ func (s *SelectResolvable[T]) SearchDebounceFn(fn func(ctx *ctxPage.Field[T]) st
 	return s
 }
 
-func (s *SelectResolvable[T]) Max(max uint) *SelectResolvable[T] {
+func (s *SelectResolvable[T]) Max(max int) *SelectResolvable[T] {
 	util.SetFieldValue(&s.MaxCountInt, max)
 	return s
 }
 
-func (s *SelectResolvable[T]) MaxFn(fn func(ctx *ctxPage.Field[T]) uint) *SelectResolvable[T] {
+func (s *SelectResolvable[T]) MaxFn(fn func(ctx *ctxPage.Field[T]) int) *SelectResolvable[T] {
 	util.SetFieldValue(&s.MaxCountInt, fn)
 	return s
 }
 
-func (s *SelectResolvable[T]) Min(min uint) *SelectResolvable[T] {
+func (s *SelectResolvable[T]) Min(min int) *SelectResolvable[T] {
 	util.SetFieldValue(&s.MinCountInt, min)
 	return s
 }
 
-func (s *SelectResolvable[T]) MinFn(fn func(ctx *ctxPage.Field[T]) uint) *SelectResolvable[T] {
+func (s *SelectResolvable[T]) MinFn(fn func(ctx *ctxPage.Field[T]) int) *SelectResolvable[T] {
 	util.SetFieldValue(&s.MinCountInt, fn)
 	return s
 }
@@ -540,7 +540,7 @@ func (ir *SelectResolvable[T]) ArrayMaxCount(max int) *SelectResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayMaxCount(max))
 	return ir
 }
-func (ir *SelectResolvable[T]) ArrayCountBetween(min, max uint) *SelectResolvable[T] {
+func (ir *SelectResolvable[T]) ArrayCountBetween(min, max int) *SelectResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayCountBetween(min, max))
 	return ir
 }
@@ -599,8 +599,8 @@ func (ir *SelectResolvable[T]) Integer() *SelectResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Integer())
 	return ir
 }
-func (ir *SelectResolvable[T]) BetweenNumber(min, max float64) *SelectResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.BetweenNumber(min, max))
+func (ir *SelectResolvable[T]) NumberBetween(min, max float64) *SelectResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NumberBetween(min, max))
 	return ir
 }
 func (ir *SelectResolvable[T]) Digits(length int) *SelectResolvable[T] {

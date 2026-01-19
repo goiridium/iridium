@@ -8,11 +8,5 @@ var RuleAliasTemplate = `
 /*#########*/
 /*# Rules #*/
 /*#########*/
-func Custom(fn rules.CustomValidationCallback[{{.QualifiedTypeName}}]) rules.CustomRule[{{.QualifiedTypeName}}] {
-	return rules.Custom(fn)
-}
 
-func CustomArr(fn rules.CustomArrValidationCallback[{{.QualifiedTypeName}}]) rules.CustomRule[{{.QualifiedTypeName}}] {
-	return rules.CustomArr(fn)
-}
 `
