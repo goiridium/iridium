@@ -7,39 +7,41 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxRules"
 )
 
-func regexAll(rx *regexp.Regexp, msg string) Rule {
-	return Rule{
-		CurrentlyRequired: false,
+func regexAll(rx *regexp.Regexp, msg string) *Rule {
+	return &Rule{
+CurrentlyRequired:
+	false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
-			for _, v := range value {
-				if v == "" {
-					continue
-				}
-				if !rx.MatchString(v) {
-					return false, msg
-				}
+		for _, v := range value {
+			if v == "" {
+				continue
 			}
-			return true, ""
-		},
-	}
+			if !rx.MatchString(v) {
+				return false, msg
+			}
+		}
+		return true, ""
+	},
+}
 }
 
-func cmpFloatAll(cmp func(float64) bool, msg string) Rule {
-	return Rule{
-		CurrentlyRequired: false,
+func cmpFloatAll(cmp func(float64) bool, msg string) *Rule {
+	return &Rule{
+CurrentlyRequired:
+	false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
-			for _, s := range value {
-				if s == "" {
-					continue
-				}
-				n, err := strconv.ParseFloat(s, 64)
-				if err != nil || !cmp(n) {
-					return false, msg
-				}
+		for _, s := range value {
+			if s == "" {
+				continue
 			}
-			return true, ""
-		},
-	}
+			n, err := strconv.ParseFloat(s, 64)
+			if err != nil || !cmp(n) {
+				return false, msg
+			}
+		}
+		return true, ""
+	},
+}
 }
 
 func fmtFloat(f float64) string {

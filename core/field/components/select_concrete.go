@@ -73,19 +73,19 @@ func (i *SelectConcrete) DefaultValue(value string) *SelectConcrete {
 // Other
 
 func (i *SelectConcrete) GenerateImplicitRules() []rules.IRule {
-	var outRules []rules.IRule
+	outRules := i.BaseFormFieldConcrete.GenerateImplicitRules()
 
-	if i.IsRequired() {
-		outRules = append(outRules, rules.Required())
-	}
-	if i.DisabledBool || i.ReadOnlyBool {
-		outRules = append(outRules, rules.Prohibited())
-		return outRules
-	}
 	if i.OptionsMap.Len() != 0 {
 		outRules = append(outRules, rules.In(i.OptionsMap.Keys()))
 	}
 
+	if i.NullableSingleBool {
+		outRules = append(outRules, rules.ArrayCountBetween(0, i.MaxCountInt))
+	} else {
+		outRules = append(outRules, rules.ArrayCountBetween(i.MinCountInt, i.MaxCountInt))
+	}
+
+	return outRules
 }
 
 func (i *SelectConcrete) Component() templ.Component {

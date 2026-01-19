@@ -45,6 +45,8 @@ type SelectBlock struct {
 	RemoteSearchUrlStr     string
 	SearchesRemoteBool     bool
 	NullableSingleBool     bool
+	MaxCountInt            uint
+	MinCountInt            uint
 }
 
 func NewSelectBlock() *SelectBlock {
@@ -53,6 +55,8 @@ func NewSelectBlock() *SelectBlock {
 		GroupedOptionsMap: collections.NewOrderedMap[string, collections.IOrderedMap[string, string]](),
 		AlpineKeysArr:     []string{},
 		AlpineLabelsArr:   []string{},
+		MaxCountInt:       1,
+		MinCountInt:       1,
 	}
 }
 

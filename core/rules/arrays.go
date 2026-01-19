@@ -9,8 +9,8 @@ import (
 )
 
 // ArrayContains passes if the []string contains the exact needle at least once.
-func ArrayContains(needle string) Rule {
-	return Rule{
+func ArrayContains(needle string) *Rule {
+	return &Rule{
 		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			for _, s := range value {
@@ -24,8 +24,8 @@ func ArrayContains(needle string) Rule {
 }
 
 // ArrayDoesntContain fails if the []string contains the exact needle anywhere.
-func ArrayDoesntContain(needle string) Rule {
-	return Rule{
+func ArrayDoesntContain(needle string) *Rule {
+	return &Rule{
 		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			for _, s := range value {
@@ -39,8 +39,8 @@ func ArrayDoesntContain(needle string) Rule {
 }
 
 // Distinct ensures all non-empty items in the []string are unique.
-func ArrayDistinct() Rule {
-	return Rule{
+func ArrayDistinct() *Rule {
+	return &Rule{
 		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			seen := make(map[string]struct{}, len(value))
@@ -60,8 +60,8 @@ func ArrayDistinct() Rule {
 }
 
 // ArrayCount requires exactly count non-empty items in the []string.
-func ArrayCount(count int) Rule {
-	return Rule{
+func ArrayCount(count int) *Rule {
+	return &Rule{
 		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			if len(value) != count {
@@ -75,8 +75,8 @@ func ArrayCount(count int) Rule {
 const RuleArrayCount string = "Count"
 
 // MinCount requires at least min non-empty items in the []string.
-func ArrayMinCount(min int) Rule {
-	return Rule{
+func ArrayMinCount(min int) *Rule {
+	return &Rule{
 		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			count := 0
@@ -94,8 +94,8 @@ func ArrayMinCount(min int) Rule {
 }
 
 // MaxCount requires no more than max non-empty items in the []string.
-func ArrayMaxCount(max int) Rule {
-	return Rule{
+func ArrayMaxCount(max int) *Rule {
+	return &Rule{
 		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			count := 0
@@ -113,11 +113,11 @@ func ArrayMaxCount(max int) Rule {
 }
 
 // CountBetween requires the number of non-empty items to be within [min, max].
-func ArrayCountBetween(min int, max int) Rule {
-	return Rule{
+func ArrayCountBetween(min uint, max uint) *Rule {
+	return &Rule{
 		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
-			count := 0
+			var count uint = 0
 			for _, v := range value {
 				if strings.TrimSpace(v) != "" {
 					count++
