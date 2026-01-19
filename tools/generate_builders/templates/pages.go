@@ -51,7 +51,7 @@ func (cpp *{{.Name}}) HeaderWidgets(widgets ...widget.IWidgetResolvable) *{{.Nam
 // TODO - update generate builders method for type here
 func (cpp *{{.Name}}) HeaderActions(actions ...actions.IActionResolvable[{{.Option1}}]) *{{.Name}} {
 	for _, a := range actions {
-		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr) + routes2.DefaultHeaderActionsPrefix, a.Actionable)
+		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr) + routes2.DefaultHeaderActionsPrefix, a.GetActionable())
 	}
 
 	cpp.PanelPageResolvable.HeaderActionsArr = actions

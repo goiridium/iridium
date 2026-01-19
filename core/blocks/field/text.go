@@ -1,6 +1,8 @@
 package field
 
 import (
+	"math"
+
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
@@ -19,8 +21,8 @@ type ITextInputBlock interface {
 	BlockComponent(block ITextInputBlock) templ.Component
 	GetMaxValueFlt() float64
 	GetMinValueFlt() float64
-	GetMaxLengthInt() uint
-	GetMinLengthInt() uint
+	GetMaxLengthInt() int
+	GetMinLengthInt() int
 }
 
 type TextInputBlock struct {
@@ -45,6 +47,10 @@ func NewTextInputBlock() *TextInputBlock {
 		DescriptionStr:   "",
 		NumericStepInt:   1,
 		AutoCompleteBool: false,
+		MinValueFlt:      -math.MaxFloat64,
+		MaxValueFlt:      math.MaxFloat64,
+		MinLengthInt:     0,
+		MaxLengthInt:     100,
 	}
 }
 

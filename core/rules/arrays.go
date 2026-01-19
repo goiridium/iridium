@@ -113,11 +113,11 @@ func ArrayMaxCount(max int) *Rule {
 }
 
 // CountBetween requires the number of non-empty items to be within [min, max].
-func ArrayCountBetween(min uint, max uint) *Rule {
+func ArrayCountBetween(min int, max int) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
-			var count uint = 0
+			var count int = 0
 			for _, v := range value {
 				if strings.TrimSpace(v) != "" {
 					count++

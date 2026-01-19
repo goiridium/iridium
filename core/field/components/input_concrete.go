@@ -86,12 +86,11 @@ func (i *InputConcrete) GenerateImplicitRules() []rules.IRule {
 	switch i.TypeStr {
 	case config.NumberInputType.String():
 		outRules = append(outRules, rules.Numeric())
+		outRules = append(outRules, rules.NumberBetween(i.MinValueFlt, i.MaxValueFlt))
 	default:
-
+		outRules = append(outRules, rules.LengthBetween(i.MinLengthInt, i.MaxLengthInt))
 	}
 
-	outRules = append(outRules, rules.NumberBetween(i.MinValueFlt, i.MaxValueFlt))
-	outRules = append(outRules, rules.LengthBetween(i.MinLengthInt, i.MaxLengthInt))
 	return outRules
 }
 

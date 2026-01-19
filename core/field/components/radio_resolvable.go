@@ -374,7 +374,7 @@ func (ir *RadioResolvable[T]) ArrayMaxCount(max int) *RadioResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayMaxCount(max))
 	return ir
 }
-func (ir *RadioResolvable[T]) ArrayCountBetween(min, max uint) *RadioResolvable[T] {
+func (ir *RadioResolvable[T]) ArrayCountBetween(min, max int) *RadioResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayCountBetween(min, max))
 	return ir
 }
@@ -433,8 +433,8 @@ func (ir *RadioResolvable[T]) Integer() *RadioResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Integer())
 	return ir
 }
-func (ir *RadioResolvable[T]) BetweenNumber(min, max float64) *RadioResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.BetweenNumber(min, max))
+func (ir *RadioResolvable[T]) NumberBetween(min, max float64) *RadioResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NumberBetween(min, max))
 	return ir
 }
 func (ir *RadioResolvable[T]) Digits(length int) *RadioResolvable[T] {

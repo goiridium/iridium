@@ -339,7 +339,7 @@ func (ir *RangeResolvable[T]) ArrayMaxCount(max int) *RangeResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayMaxCount(max))
 	return ir
 }
-func (ir *RangeResolvable[T]) ArrayCountBetween(min, max uint) *RangeResolvable[T] {
+func (ir *RangeResolvable[T]) ArrayCountBetween(min, max int) *RangeResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayCountBetween(min, max))
 	return ir
 }
@@ -398,8 +398,8 @@ func (ir *RangeResolvable[T]) Integer() *RangeResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Integer())
 	return ir
 }
-func (ir *RangeResolvable[T]) BetweenNumber(min, max float64) *RangeResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.BetweenNumber(min, max))
+func (ir *RangeResolvable[T]) NumberBetween(min, max float64) *RangeResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NumberBetween(min, max))
 	return ir
 }
 func (ir *RangeResolvable[T]) Digits(length int) *RangeResolvable[T] {
