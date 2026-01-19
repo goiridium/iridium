@@ -182,6 +182,8 @@ func In(allowed []string) Rule {
 	}
 }
 
+const RuleIn string = "In"
+
 // DoesntStartWith validates that value does not start with any given prefixes.
 func DoesntStartWith(prefixes ...string) Rule {
 	return Rule{

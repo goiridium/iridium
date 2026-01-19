@@ -3,6 +3,7 @@ package field
 import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
+	"github.com/iridiumgo/iridium/core/logger"
 )
 
 type BaseFieldConcrete struct {
@@ -144,4 +145,41 @@ func (bf *BaseFieldConcrete) IsReadOnly() bool {
 
 func (bf *BaseFieldConcrete) IsInline() bool {
 	return bf.InlineBool
+}
+
+func (bf *BaseFieldConcrete) RunValidation(value string) {
+	passed := true
+	validationMessage := ""
+
+	// Run registered rules (if any)
+	for _, rule := range bf.ValidationRulesFn {
+		ok, msg := rule.ValidationCallback(ctx, currentValue)
+		if !ok {
+			passed = false
+			validationMessage = msg
+			break
+		}
+
+		// check if field was mutated by the rule itself
+		if rule.CurrentlyRequired {
+			bcf.RequiredBool = true
+		}
+	}
+	// Run any custom rules (if any)
+	for _, custom := range bf.CustomValidationRulesFn {
+		ok, msg := custom.ValidationCallback(ctx, currentValue)
+		if !ok {
+			passed = false
+			validationMessage = msg
+			break
+		}
+		// check if field was mutated by the rule itself
+		if custom.CurrentlyRequired {
+			bcf.RequiredBool = true
+		}
+	}
+
+	bcf.ValidationMessageStr = validationMessage
+	bcf.FailedValidationBool = !passed
+	logger.Debug("Failed Validation result inside: ", bcf.FailedValidationBool)
 }

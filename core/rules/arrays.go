@@ -59,10 +59,25 @@ func ArrayDistinct() Rule {
 	}
 }
 
+// ArrayCount requires exactly count non-empty items in the []string.
+func ArrayCount(count int) Rule {
+	return Rule{
+		CurrentlyRequired: false,
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+			if len(value) != count {
+				return false, i18n.T("validation.count", strconv.Itoa(count))
+			}
+			return true, ""
+		},
+	}
+}
+
+const RuleArrayCount string = "Count"
+
 // MinCount requires at least min non-empty items in the []string.
 func ArrayMinCount(min int) Rule {
 	return Rule{
-		CurrentlyRequired: min > 0,
+		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			count := 0
 			for _, v := range value {
@@ -100,7 +115,7 @@ func ArrayMaxCount(max int) Rule {
 // CountBetween requires the number of non-empty items to be within [min, max].
 func ArrayCountBetween(min int, max int) Rule {
 	return Rule{
-		CurrentlyRequired: min > 0,
+		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			count := 0
 			for _, v := range value {

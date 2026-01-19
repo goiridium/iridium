@@ -10,6 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/core/rules"
 )
 
 type SelectConcrete struct {
@@ -70,6 +71,22 @@ func (i *SelectConcrete) DefaultValue(value string) *SelectConcrete {
 }
 
 // Other
+
+func (i *SelectConcrete) GenerateImplicitRules() []rules.IRule {
+	var outRules []rules.IRule
+
+	if i.IsRequired() {
+		outRules = append(outRules, rules.Required())
+	}
+	if i.DisabledBool || i.ReadOnlyBool {
+		outRules = append(outRules, rules.Prohibited())
+		return outRules
+	}
+	if i.OptionsMap.Len() != 0 {
+		outRules = append(outRules, rules.In(i.OptionsMap.Keys()))
+	}
+
+}
 
 func (i *SelectConcrete) Component() templ.Component {
 	return bootstrap.MustResolveTypedView(views.FormSelect, i)

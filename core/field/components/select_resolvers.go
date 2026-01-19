@@ -12,6 +12,7 @@ import (
 	"github.com/iridiumgo/iridium/core/collections"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	field2 "github.com/iridiumgo/iridium/core/field"
 	attributes2 "github.com/iridiumgo/iridium/core/field/attributes"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/util"
@@ -24,6 +25,7 @@ func RegisterSelectResolvers[T core.Model]() {
 		func(ctx *ctxPage.Field[T], i *SelectResolvable[T]) (*SelectConcrete, error) {
 			var options collections.IOrderedMap[string, string]
 			var err error
+			// TODO - we may no longer need this search results callback here. Should come from elsewhere...
 			if i.SearchResultsCallback != nil {
 				options, err = i.SearchResultsCallback(&iridiumContext.SelectSearch{
 					Context: ctx.Context,
@@ -54,6 +56,9 @@ func RegisterSelectResolvers[T core.Model]() {
 					SearchesRemoteBool:     i.SearchesRemoteBool,
 				},
 			}
+			sc.FailedValidationBool, sc.ValidationMessageStr = field2.RunFieldValidation(ctx, sc.ValueArr, i.BaseFieldRules.GetRuleList(), sc.GenerateImplicitRules())
+			// Generate and check implicit rules
+
 			// Generate the alpine keys and labels.
 			var liveAttrs templ.Attributes
 			sc.AlpineKeysArr, sc.AlpineLabelsArr = getAlpineOptions(sc.ValueArr, options, i, ctx)

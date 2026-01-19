@@ -49,6 +49,7 @@ var En = map[string]string{
 	"validation.in_array":              "Must be in %s",
 	"validation.min_count":             "Please select at least %s option(s)",
 	"validation.max_count":             "Please select no more than %s option(s)",
+	"validation.count":                 "Please select exactly %s option(s)",
 	"validation.count_between":         "Please select between %s and %s option(s)",
 	"validation.date_format":           "Invalid date format",
 	"validation.after":                 "Must be after %s",
