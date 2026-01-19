@@ -6,6 +6,7 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/blocks/field"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	field2 "github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/attributes"
 )
 
@@ -26,6 +27,8 @@ func RegisterInput[T core.Model]() {
 					PostfixIconObj: i.PostfixIconObj.Get(ctx),
 				},
 			}
+			inputConcrete.FailedValidationBool, inputConcrete.ValidationMessageStr = field2.RunFieldValidation(ctx, inputConcrete.ValueArr, i.UserDefinedRules.GetRuleList(), inputConcrete.GenerateImplicitRules())
+
 			if !inputConcrete.DisabledBool && !inputConcrete.ReadOnlyBool {
 				var err error
 				inputConcrete.AttributesMap, err = attributes.GenerateLiveFieldAttributes(inputConcrete.BaseFormFieldConcrete, ctx)

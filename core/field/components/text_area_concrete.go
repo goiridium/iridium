@@ -3,6 +3,7 @@ package components
 import (
 	"github.com/a-h/templ"
 	field2 "github.com/iridiumgo/iridium/core/blocks/field"
+	"github.com/iridiumgo/iridium/core/rules"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
@@ -23,6 +24,15 @@ func NewTextAreaConcrete(name string) *TextAreaConcrete {
 		BaseFormFieldConcrete: field.NewBaseFormFieldConcrete(name),
 		TextAreaBlock:         field2.NewTextAreaBlock(),
 	}
+}
+
+func (i *TextAreaConcrete) GenerateImplicitRules() []rules.IRule {
+	if i.ImplicitRulesBool == false {
+		return []rules.IRule{}
+	}
+	outRules := i.BaseFormFieldConcrete.GenerateImplicitRules()
+
+	return outRules
 }
 
 func (cr *TextAreaConcrete) Component() templ.Component {

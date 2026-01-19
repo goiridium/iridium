@@ -2,6 +2,7 @@ package components
 
 import (
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/rules"
 
 	"github.com/iridiumgo/iridium/core/field"
 )
@@ -26,4 +27,11 @@ func (cc *CustomConcrete) Component() templ.Component {
 		return templ.NopComponent
 	}
 	return cc.TemplComponent
+}
+
+func (cc *CustomConcrete) GenerateImplicitRules() []rules.IRule {
+	if cc.ImplicitRulesBool == false {
+		return []rules.IRule{}
+	}
+	return cc.BaseFormFieldConcrete.GenerateImplicitRules()
 }

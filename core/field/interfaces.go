@@ -8,6 +8,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/files"
+	"github.com/iridiumgo/iridium/core/rules"
 
 	"github.com/iridiumgo/iridium/core"
 )
@@ -69,6 +70,7 @@ type IField interface {
 	HasFailedValidation() bool
 	GetValidationMessage() string
 	GetAttributes() templ.Attributes
+	GenerateImplicitRules() []rules.IRule
 }
 
 type IFieldFileUpload[T core.Model] interface {

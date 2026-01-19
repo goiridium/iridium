@@ -5,6 +5,7 @@ import (
 
 	"github.com/a-h/templ"
 	field2 "github.com/iridiumgo/iridium/core/blocks/field"
+	"github.com/iridiumgo/iridium/core/rules"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
@@ -56,6 +57,13 @@ func (cr *SwitchConcrete) Label(label string) *SwitchConcrete {
 func (cr *SwitchConcrete) Attributes(attributes map[string]any) *SwitchConcrete {
 	cr.AttributesMap = attributes
 	return cr
+}
+
+func (cr *SwitchConcrete) GenerateImplicitRules() []rules.IRule {
+	if cr.ImplicitRulesBool == false {
+		return []rules.IRule{}
+	}
+	return cr.BaseFormFieldConcrete.GenerateImplicitRules()
 }
 
 // Inherited Getters

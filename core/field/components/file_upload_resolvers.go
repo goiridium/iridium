@@ -5,6 +5,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	field2 "github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components/nested"
 	routes2 "github.com/iridiumgo/iridium/network/routes"
 )
@@ -25,6 +26,7 @@ func RegisterFileUploadResolvers[T core.Model]() {
 				DraggableBool:            v.DraggableBool.Get(ctx),
 				CaptureBool:              v.CaptureBool.Get(ctx),
 			}
+			fup.FailedValidationBool, fup.ValidationMessageStr = field2.RunFieldValidation(ctx, fup.ValueArr, v.UserDefinedRules.GetRuleList(), fup.GenerateImplicitRules())
 
 			// get inital files data
 			data, err := v.GetFilePondDriver().ListFiles(fup.StoragePathStr)

@@ -340,10 +340,10 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 	// 3. Return the Context using the closures above
 	return &ctxPage.Field[T]{
 		FormSubmit: *flm.FormCtx,
-		Set: func(path string, value string) error {
+		SetFn: func(path string, value string) error {
 			return setArrFn(path, []string{value})
 		},
-		SetArr: setArrFn,
+		SetArrFn: setArrFn,
 		GetFn: func(path string) (string, error) {
 			val, err := getArrFn(path)
 			if err != nil {
@@ -354,9 +354,9 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 			}
 			return "", errors.New("Could not find value or default value for field at path: " + path)
 		},
-		GetArrFn:     getArrFn,
-		Data:         flm.Data,
-		WillValidate: requiresValidation,
+		GetArrFn:         getArrFn,
+		Data:             flm.Data,
+		WillValidateBool: requiresValidation,
 	}
 }
 

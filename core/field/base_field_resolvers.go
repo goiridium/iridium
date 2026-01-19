@@ -8,14 +8,6 @@ import (
 	"github.com/iridiumgo/iridium/core/enum"
 )
 
-// ValidationResult models the outcome of per-field validation.
-type ValidationResult struct {
-	Passed    bool
-	Value     any
-	Message   string
-	FieldName string
-}
-
 // RegisterBaseFieldResolver wires default resolvers for base fields and validation.
 func RegisterBaseFieldResolver[T core.Model]() {
 	// Base field -> concrete (context-aware, typed)
@@ -47,6 +39,7 @@ func RegisterBaseFieldResolver[T core.Model]() {
 				IDStr:                bf.IDStr,
 				NameStr:              bf.Name,
 				FormPathNameStr:      bf.FormPathNameStr,
+				ImplicitRulesBool:    bf.ImplicitRulesBool,
 				RequiredBool:         bf.RequiredBool.Get(ctx),
 				ValidationMessageStr: "",
 				FailedValidationBool: false,

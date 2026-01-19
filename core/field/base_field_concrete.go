@@ -20,6 +20,7 @@ type BaseFieldConcrete struct {
 	DefaultValueArr      []string
 	DisabledBool         bool
 	ReadOnlyBool         bool
+	ImplicitRulesBool    bool
 	AttributesMap        templ.Attributes
 }
 

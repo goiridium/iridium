@@ -638,7 +638,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 					components.NewInputResolvable[TestForm]("Age").
 						Live().
 						AfterStateUpdated(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
-							ctx.Set("Name", "Larry")
+							ctx.SetFn("Name", "Larry")
 							return []string{"2"}, nil
 						}),
 				).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
@@ -662,7 +662,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 					components.NewInputResolvable[TestForm]("Age").
 						Live().
 						AfterStateUpdated(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
-							internalError = ctx.Set("Doesnt exist!", "Larry")
+							internalError = ctx.SetFn("Doesnt exist!", "Larry")
 							return []string{"2"}, nil
 						}),
 				).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
@@ -691,7 +691,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 					components.NewInputResolvable[TestForm]("Age").
 						Live().
 						AfterStateUpdated(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
-							ctx.Set("Name", "Larry")
+							ctx.SetFn("Name", "Larry")
 							return []string{"2"}, nil
 						}),
 				).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
@@ -718,7 +718,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 					components.NewInputResolvable[TestForm]("Age").
 						Live().
 						AfterStateUpdated(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
-							propagatedError = ctx.Set("Name", "Larry")
+							propagatedError = ctx.SetFn("Name", "Larry")
 							return []string{"2"}, nil
 						}),
 				).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
@@ -776,7 +776,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 						Live().
 						Required().
 						AfterStateUpdated(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
-							ctx.Set("Name", "")
+							ctx.SetFn("Name", "")
 							return []string{""}, nil
 						}),
 				).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
@@ -893,7 +893,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 				components.NewInputResolvable[TestForm]("A").
 					Live().
 					AfterStateUpdated(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
-						ctx.Set("./card/B", "q")
+						ctx.SetFn("./card/B", "q")
 						return []string{"q"}, nil
 					}),
 			)
@@ -925,11 +925,11 @@ func TestRunLiveLifecycle(t *testing.T) {
 				components.NewInputResolvable[TestForm]("DrinkingAge").
 					Live().
 					AfterStateUpdated(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
-						err := ctx.Set("Age", "2")
+						err := ctx.SetFn("Age", "2")
 						if err != nil {
 							t.Errorf("Expected no error, got %v", err)
 						}
-						value, err := ctx.get("Age")
+						value, err := ctx.Get("Age")
 						if err != nil {
 							t.Errorf("Expected no error, got %v", err)
 						}
