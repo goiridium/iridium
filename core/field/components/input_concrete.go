@@ -3,6 +3,7 @@ package components
 import (
 	"github.com/a-h/templ"
 	field2 "github.com/iridiumgo/iridium/core/blocks/field"
+	"github.com/iridiumgo/iridium/core/field/components/config"
 	"github.com/iridiumgo/iridium/core/rules"
 
 	"github.com/iridiumgo/iridium/view/icon"
@@ -79,7 +80,19 @@ func (i *InputConcrete) GenerateImplicitRules() []rules.IRule {
 	if i.ImplicitRulesBool == false {
 		return []rules.IRule{}
 	}
-	return i.BaseFormFieldConcrete.GenerateImplicitRules()
+	outRules := i.BaseFormFieldConcrete.GenerateImplicitRules()
+
+	// TODO - ensure Numeric type allows for decimal values
+	switch i.TypeStr {
+	case config.NumberInputType.String():
+		outRules = append(outRules, rules.Numeric())
+	default:
+
+	}
+
+	outRules = append(outRules, rules.NumberBetween(i.MinValueFlt, i.MaxValueFlt))
+	outRules = append(outRules, rules.LengthBetween(i.MinLengthInt, i.MaxLengthInt))
+	return outRules
 }
 
 func (i *InputConcrete) Component() templ.Component {

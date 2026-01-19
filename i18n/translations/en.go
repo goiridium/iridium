@@ -40,6 +40,11 @@ var En = map[string]string{
 	"errors.page.default_desc": "Something went wrong (error %d).",
 
 	/* Validation */
+	"validaiton.max_length":            "Maximum length is %d characters",
+	"validation.min_length":            "Minimum length is %d characters",
+	"validation.exact_length":          "Must be exactly %d characters",
+	"validation.between_length":        "Must be between %d and %d characters",
+	"validation.single":                "Please select one option",
 	"validation.accepted":              "Must be accepted",
 	"validation.boolean":               "Must be a valid boolean",
 	"validation.declined":              "Must be declined",

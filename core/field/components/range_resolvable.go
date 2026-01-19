@@ -399,7 +399,7 @@ func (ir *RangeResolvable[T]) Integer() *RangeResolvable[T] {
 	return ir
 }
 func (ir *RangeResolvable[T]) BetweenNumber(min, max float64) *RangeResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.BetweenNumber(min, max))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NumberBetween(min, max))
 	return ir
 }
 func (ir *RangeResolvable[T]) Digits(length int) *RangeResolvable[T] {

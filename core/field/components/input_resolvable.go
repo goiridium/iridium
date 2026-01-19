@@ -25,6 +25,10 @@ type InputResolvable[T core.Model] struct {
 	DescriptionStr   util.Resolvable[*ctxPage.Field[T], string]
 	PostfixIconObj   util.Resolvable[*ctxPage.Field[T], *icon.Icon]
 	PrefixIconObj    util.Resolvable[*ctxPage.Field[T], *icon.Icon]
+	MaxValueFlt      util.Resolvable[*ctxPage.Field[T], float64]
+	MinValueFlt      util.Resolvable[*ctxPage.Field[T], float64]
+	MinLengthInt     util.Resolvable[*ctxPage.Field[T], int]
+	MaxLengthInt     util.Resolvable[*ctxPage.Field[T], int]
 }
 
 func NewInputResolvable[T core.Model](name string) *InputResolvable[T] {
@@ -186,6 +190,58 @@ func (ir *InputResolvable[T]) ModeFn(fn func(ctx *ctxPage.Field[T]) string) *Inp
 	return ir
 }
 
+func (ir *InputResolvable[T]) MaxValue(val float64) *InputResolvable[T] {
+	util.SetFieldValue(&ir.MaxValueFlt, val)
+	return ir
+}
+
+func (ir *InputResolvable[T]) MaxValueFn(val func(ctx *ctxPage.Field[T]) float64) *InputResolvable[T] {
+	util.SetFieldValue(&ir.MaxValueFlt, val)
+	return ir
+}
+
+func (ir *InputResolvable[T]) MinValue(val float64) *InputResolvable[T] {
+	util.SetFieldValue(&ir.MinValueFlt, val)
+	return ir
+}
+
+func (ir *InputResolvable[T]) MinValueFn(val func(ctx *ctxPage.Field[T]) float64) *InputResolvable[T] {
+	util.SetFieldValue(&ir.MinValueFlt, val)
+	return ir
+}
+
+func (ir *InputResolvable[T]) Length(length int) *InputResolvable[T] {
+	util.SetFieldValue(&ir.MaxLengthInt, length)
+	util.SetFieldValue(&ir.MinLengthInt, length)
+	return ir
+}
+
+func (ir *InputResolvable[T]) LengthFn(length func(ctx *ctxPage.Field[T]) int) *InputResolvable[T] {
+	util.SetFieldValue(&ir.MaxLengthInt, length)
+	util.SetFieldValue(&ir.MinLengthInt, length)
+	return ir
+}
+
+func (ir *InputResolvable[T]) MinLength(length int) *InputResolvable[T] {
+	util.SetFieldValue(&ir.MinLengthInt, length)
+	return ir
+}
+
+func (ir *InputResolvable[T]) MinLengthFn(length func(ctx *ctxPage.Field[T]) int) *InputResolvable[T] {
+	util.SetFieldValue(&ir.MinLengthInt, length)
+	return ir
+}
+
+func (ir *InputResolvable[T]) MaxLength(length int) *InputResolvable[T] {
+	util.SetFieldValue(&ir.MaxLengthInt, length)
+	return ir
+}
+
+func (ir *InputResolvable[T]) MaxLengthFn(length func(ctx *ctxPage.Field[T]) int) *InputResolvable[T] {
+	util.SetFieldValue(&ir.MaxLengthInt, length)
+	return ir
+}
+
 func (ir *InputResolvable[T]) Resolve(ctx *ctxPage.Field[T]) field.IFormField {
 	return bootstrap.MustResolveConcreteWithContext[*InputResolvable[T], *InputConcrete, *ctxPage.Field[T]](
 		ctx, resolvers.InputResolver, ir,
@@ -203,6 +259,10 @@ func (ir *InputResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 		ModeStr:                 ir.ModeStr,
 		NumericStepInt:          ir.NumericStepInt,
 		AutoCompleteBool:        ir.AutoCompleteBool,
+		MaxValueFlt:             ir.MaxValueFlt,
+		MinValueFlt:             ir.MinValueFlt,
+		MaxLengthInt:            ir.MaxLengthInt,
+		MinLengthInt:            ir.MinLengthInt,
 	}
 }
 
@@ -528,7 +588,7 @@ func (ir *InputResolvable[T]) Integer() *InputResolvable[T] {
 	return ir
 }
 func (ir *InputResolvable[T]) BetweenNumber(min, max float64) *InputResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.BetweenNumber(min, max))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NumberBetween(min, max))
 	return ir
 }
 func (ir *InputResolvable[T]) Digits(length int) *InputResolvable[T] {

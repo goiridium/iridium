@@ -545,7 +545,7 @@ func (ir *FileUploadResolvable[T]) Integer() *FileUploadResolvable[T] {
 	return ir
 }
 func (ir *FileUploadResolvable[T]) BetweenNumber(min, max float64) *FileUploadResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.BetweenNumber(min, max))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NumberBetween(min, max))
 	return ir
 }
 func (ir *FileUploadResolvable[T]) Digits(length int) *FileUploadResolvable[T] {

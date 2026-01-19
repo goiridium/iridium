@@ -17,6 +17,10 @@ type ITextInputBlock interface {
 	GetPrefixIcon() *icon.Icon
 	GetPostfixIcon() *icon.Icon
 	BlockComponent(block ITextInputBlock) templ.Component
+	GetMaxValueFlt() float64
+	GetMinValueFlt() float64
+	GetMaxLengthInt() uint
+	GetMinLengthInt() uint
 }
 
 type TextInputBlock struct {
@@ -28,6 +32,10 @@ type TextInputBlock struct {
 	PlaceholderStr   string
 	PrefixIconObj    *icon.Icon
 	PostfixIconObj   *icon.Icon
+	MaxValueFlt      float64
+	MinValueFlt      float64
+	MaxLengthInt     int
+	MinLengthInt     int
 }
 
 func NewTextInputBlock() *TextInputBlock {
@@ -70,4 +78,17 @@ func (tib *TextInputBlock) GetPostfixIcon() *icon.Icon {
 
 func (tib *TextInputBlock) BlockComponent(block ITextInputBlock) templ.Component {
 	return bootstrap.MustResolveTypedView(views.InputBlock, block)
+}
+
+func (tib *TextInputBlock) GetMaxValueFlt() float64 {
+	return tib.MaxValueFlt
+}
+func (tib *TextInputBlock) GetMinValueFlt() float64 {
+	return tib.MinValueFlt
+}
+func (tib *TextInputBlock) GetMaxLengthInt() int {
+	return tib.MaxLengthInt
+}
+func (tib *TextInputBlock) GetMinLengthInt() int {
+	return tib.MinLengthInt
 }

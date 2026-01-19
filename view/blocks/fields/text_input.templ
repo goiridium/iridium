@@ -40,7 +40,11 @@ templ inputField(i *Input) {
 			if i.GetSingleValue() !="" {
                 :value={ "'" + i.GetSingleValue() + "'" }
 			}
+			maxlength={i.GetMaxLengthInt()}
+			minlength={i.GetMinLengthInt()}
 			if i.GetMode() == "numeric" {
+                min={ i.GetMinValueFlt() }
+                max={ i.GetMaxValueFlt() }
 			    if i.GetNumericStep() != 0 {
 			        step = {i.GetNumericStep()}
 			    }

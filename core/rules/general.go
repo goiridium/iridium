@@ -7,6 +7,18 @@ import (
 	"github.com/iridiumgo/iridium/i18n"
 )
 
+func Single() *Rule {
+	return &Rule{
+		CurrentlyRequired: true,
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+			if len(value) > 1 {
+				return false, i18n.T("validation.single")
+			}
+			return true, ""
+		},
+	}
+}
+
 // Required checks if a field has at least one non-empty value.
 func Required() *Rule {
 	return &Rule{
@@ -109,6 +121,58 @@ func Prohibits(other string) *Rule {
 					if strings.TrimSpace(s) != "" {
 						return false, i18n.T("validation.prohibits", other)
 					}
+				}
+			}
+			return true, ""
+		},
+	}
+}
+
+func MaxLength(length int) *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+			for _, s := range value {
+				if len(s) > length {
+					return false, i18n.T("validation.max_length", length)
+				}
+			}
+			return true, ""
+		},
+	}
+}
+
+func MinLength(length int) *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+			for _, s := range value {
+				if len(s) < length {
+					return false, i18n.T("validation.min_length", length)
+				}
+			}
+			return true, ""
+		},
+	}
+}
+
+func ExactLength(length int) *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+			for _, s := range value {
+				if len(s) != length {
+					return false, i18n.T("validation.exact_length", length)
+				}
+			}
+			return true, ""
+		},
+	}
+}
+
+func LengthBetween(min, max int) *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+			for _, s := range value {
+				if len(s) < min || len(s) > max {
+					return false, i18n.T("validation.length_between", min, max)
 				}
 			}
 			return true, ""
