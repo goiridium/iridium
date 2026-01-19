@@ -3,6 +3,7 @@ package components
 import (
 	"github.com/a-h/templ"
 	field2 "github.com/iridiumgo/iridium/core/blocks/field"
+	"github.com/iridiumgo/iridium/core/rules"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
@@ -45,6 +46,13 @@ func (cr *RadioConcrete) OptionsRandom(options map[string]string) *RadioConcrete
 func (cr *RadioConcrete) SetOptionAttributes(attributes map[string]templ.Attributes) *RadioConcrete {
 	cr.OptionAttributesMap = attributes
 	return cr
+}
+
+func (cr *RadioConcrete) GenerateImplicitRules() []rules.IRule {
+	if cr.ImplicitRulesBool == false {
+		return []rules.IRule{}
+	}
+	return cr.BaseFormFieldConcrete.GenerateImplicitRules()
 }
 
 func (cr *RadioConcrete) Component() templ.Component {

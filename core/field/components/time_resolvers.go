@@ -6,6 +6,7 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/blocks/field"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	field2 "github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/attributes"
 )
 
@@ -36,6 +37,8 @@ func RegisterDateTime[T core.Model]() {
 					MinuteIncrementInt: i.MinuteIncrementInt.Get(ctx),
 				},
 			}
+			dateTimeConcrete.FailedValidationBool, dateTimeConcrete.ValidationMessageStr = field2.RunFieldValidation(ctx, dateTimeConcrete.ValueArr, i.UserDefinedRules.GetRuleList(), dateTimeConcrete.GenerateImplicitRules())
+
 			if !dateTimeConcrete.DisabledBool && !dateTimeConcrete.ReadOnlyBool {
 				var err error
 				dateTimeConcrete.AttributesMap, err = attributes.GenerateLiveToggleFieldAttributes(

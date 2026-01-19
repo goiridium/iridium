@@ -15,11 +15,11 @@ type Field[M core.Model] struct {
 	FormSubmit[M]
 
 	// Set is a function used to set a string value for a specified target.
-	Set func(target string, value string) error
+	SetFn func(target string, value string) error
 
 	// TODO - update to be consistent with GET. Add comments for get too.
 	// SetArr sets the values of a multi-value input
-	SetArr func(target string, value []string) error
+	SetArrFn func(target string, value []string) error
 
 	// GetFn retrieves the string value corresponding to the specified field by its relative path
 	GetFn func(path string) (string, error)
@@ -31,7 +31,7 @@ type Field[M core.Model] struct {
 	Data url.Values
 
 	// WillValidate indicates whether the field will be validated during form submission.
-	WillValidate bool
+	WillValidateBool bool
 }
 
 func (ctx *Field[M]) Get(target string) (string, error) {
@@ -42,6 +42,15 @@ func (ctx *Field[M]) GetArr(target string) ([]string, error) {
 	return ctx.GetArrFn(target)
 }
 
+func (ctx *Field[M]) Set(target string, value string) error {
+	return ctx.SetFn(target, value)
+}
+func (ctx *Field[M]) SetArr(target string, value []string) error {
+	return ctx.SetArrFn(target, value)
+}
+func (ctx *Field[M]) WillValidate() bool {
+	return ctx.WillValidateBool
+}
 func (ctx *Field[M]) HasModel() bool {
 	return ctx.Model != nil
 }

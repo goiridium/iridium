@@ -6,6 +6,7 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/blocks/field"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	field2 "github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/attributes"
 )
 
@@ -22,6 +23,8 @@ func RegisterRadio[T core.Model]() {
 					GroupedBool:         i.GroupedBool.Get(ctx),
 				},
 			}
+			radioConcrete.FailedValidationBool, radioConcrete.ValidationMessageStr = field2.RunFieldValidation(ctx, radioConcrete.ValueArr, i.UserDefinedRules.GetRuleList(), radioConcrete.GenerateImplicitRules())
+
 			if !radioConcrete.DisabledBool && !radioConcrete.ReadOnlyBool {
 				var err error
 				radioConcrete.AttributesMap, err = attributes.GenerateLiveToggleFieldAttributes(radioConcrete.BaseFormFieldConcrete, ctx)

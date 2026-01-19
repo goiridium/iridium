@@ -4,6 +4,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/field/components/nested"
 	"github.com/iridiumgo/iridium/core/files"
+	"github.com/iridiumgo/iridium/core/rules"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
@@ -34,6 +35,9 @@ func (i *FileUploadConcrete) Component() templ.Component {
 	return bootstrap.MustResolveTypedView(views.FormFileUpload, i)
 }
 
-//func (i *FileUploadConcrete) GetUploadConfig() *files.FileUploadConfig {
-//	return i.FileUploadConfig
-//}
+func (i *FileUploadConcrete) GenerateImplicitRules() []rules.IRule {
+	if i.ImplicitRulesBool == false {
+		return []rules.IRule{}
+	}
+	return i.BaseFormFieldConcrete.GenerateImplicitRules()
+}

@@ -6,6 +6,7 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/blocks/field"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	field2 "github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/attributes"
 )
 
@@ -23,6 +24,8 @@ func RegisterTextArea[T core.Model]() {
 					SpellCheckBool: i.SpellCheckBool.Get(ctx),
 				},
 			}
+			textAreaConcrete.FailedValidationBool, textAreaConcrete.ValidationMessageStr = field2.RunFieldValidation(ctx, textAreaConcrete.ValueArr, i.UserDefinedRules.GetRuleList(), textAreaConcrete.GenerateImplicitRules())
+
 			if !textAreaConcrete.DisabledBool && !textAreaConcrete.ReadOnlyBool {
 				var err error
 				textAreaConcrete.AttributesMap, err = attributes.GenerateLiveFieldAttributes(textAreaConcrete.BaseFormFieldConcrete, ctx)

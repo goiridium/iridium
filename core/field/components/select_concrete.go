@@ -73,6 +73,9 @@ func (i *SelectConcrete) DefaultValue(value string) *SelectConcrete {
 // Other
 
 func (i *SelectConcrete) GenerateImplicitRules() []rules.IRule {
+	if i.ImplicitRulesBool == false {
+		return []rules.IRule{}
+	}
 	outRules := i.BaseFormFieldConcrete.GenerateImplicitRules()
 
 	if i.OptionsMap.Len() != 0 {

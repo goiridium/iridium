@@ -3,6 +3,7 @@ package components
 import (
 	"github.com/a-h/templ"
 	field2 "github.com/iridiumgo/iridium/core/blocks/field"
+	"github.com/iridiumgo/iridium/core/rules"
 
 	"github.com/iridiumgo/iridium/view/icon"
 
@@ -72,6 +73,13 @@ func (i *InputConcrete) SetAttributes(attributes map[string]any) *InputConcrete 
 func (i *InputConcrete) SetLabel(label string) *InputConcrete {
 	i.LabelStr = label
 	return i
+}
+
+func (i *InputConcrete) GenerateImplicitRules() []rules.IRule {
+	if i.ImplicitRulesBool == false {
+		return []rules.IRule{}
+	}
+	return i.BaseFormFieldConcrete.GenerateImplicitRules()
 }
 
 func (i *InputConcrete) Component() templ.Component {

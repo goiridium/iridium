@@ -6,6 +6,7 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/blocks/field"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	field2 "github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/attributes"
 )
 
@@ -21,6 +22,8 @@ func RegisterRangeResolvers[T core.Model]() {
 					StepFloat: i.StepFloat.Get(ctx),
 				},
 			}
+			concreteRange.FailedValidationBool, concreteRange.ValidationMessageStr = field2.RunFieldValidation(ctx, concreteRange.ValueArr, i.UserDefinedRules.GetRuleList(), concreteRange.GenerateImplicitRules())
+
 			if !concreteRange.DisabledBool && !concreteRange.ReadOnlyBool {
 				var err error
 				concreteRange.AttributesMap, err = attributes.GenerateLiveToggleFieldAttributes(concreteRange.BaseFormFieldConcrete, ctx)
