@@ -54,10 +54,14 @@ func RegisterSelectResolvers[T core.Model]() {
 					RemoteSearchDebounceMs: i.RemoteSearchDebounceMsInt.Get(ctx),
 					RemoteSearchUrlStr:     ctx.GetPanelPath() + i.ActionRouting.SlugStr,
 					SearchesRemoteBool:     i.SearchesRemoteBool,
+					MaxCountInt:            i.MaxCountInt.Get(ctx),
+					MinCountInt:            i.MinCountInt.Get(ctx),
 				},
 			}
-			sc.FailedValidationBool, sc.ValidationMessageStr = field2.RunFieldValidation(ctx, sc.ValueArr, i.BaseFieldRules.GetRuleList(), sc.GenerateImplicitRules())
-			// Generate and check implicit rules
+			// Run field level validation if context dictates so.
+			if ctx.WillValidate {
+				sc.FailedValidationBool, sc.ValidationMessageStr = field2.RunFieldValidation(ctx, sc.ValueArr, i.UserDefinedRules.GetRuleList(), sc.GenerateImplicitRules())
+			}
 
 			// Generate the alpine keys and labels.
 			var liveAttrs templ.Attributes

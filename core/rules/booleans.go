@@ -8,10 +8,10 @@ import (
 )
 
 // Accepted passes when every non-empty value represents an explicit user “yes/accept”.
-func Accepted() Rule {
+func Accepted() *Rule {
 	acceptedMap := map[string]bool{"yes": true, "on": true, "1": true, "true": true}
-	return Rule{
-		CurrentlyRequired: true, // Usually, if you check "Accepted", you require the user to say yes.
+	return &Rule{
+		CurrentlyRequired: true,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			for _, s := range value {
 				if s == "" {
@@ -27,9 +27,9 @@ func Accepted() Rule {
 }
 
 // AcceptedIf requires Accepted to pass only if another field equals a specific value.
-func AcceptedIf(field string, equals string) Rule {
-	return Rule{
-		CurrentlyRequired: false, // Requirement is conditional, hard to mark static UI asterisk
+func AcceptedIf(field string, equals string) *Rule {
+	return &Rule{
+		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			if other, err := ctx.GetArr(field); err == nil && len(other) > 0 && other[0] == equals {
 				return Accepted().ValidationCallback(ctx, value)
@@ -40,14 +40,14 @@ func AcceptedIf(field string, equals string) Rule {
 }
 
 // Boolean passes when every non-empty value is a valid boolean representation.
-func Boolean() Rule {
+func Boolean() *Rule {
 	valid := map[string]bool{
 		"true": true, "false": true,
 		"1": true, "0": true,
 		"on": true, "off": true,
 		"yes": true, "no": true,
 	}
-	return Rule{
+	return &Rule{
 		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			for _, s := range value {
@@ -64,9 +64,9 @@ func Boolean() Rule {
 }
 
 // Declined passes when every non-empty value represents an explicit user “no/decline”.
-func Declined() Rule {
+func Declined() *Rule {
 	declinedMap := map[string]bool{"no": true, "off": true, "0": true, "false": true}
-	return Rule{
+	return &Rule{
 		CurrentlyRequired: true,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			for _, s := range value {
@@ -83,8 +83,8 @@ func Declined() Rule {
 }
 
 // DeclinedIf requires Declined to pass only if another field equals a specific value.
-func DeclinedIf(field, equals string) Rule {
-	return Rule{
+func DeclinedIf(field, equals string) *Rule {
+	return &Rule{
 		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			if other, err := ctx.GetArr(field); err == nil && len(other) > 0 && other[0] == equals {

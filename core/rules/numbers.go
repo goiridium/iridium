@@ -15,8 +15,8 @@ const EPSILON = 1e-9
 // Numeric validates that each non-empty value is a valid number (integer or decimal).
 // Uses strconv.ParseFloat to handle both whole numbers and decimals.
 // Skips empty values.
-func Numeric() Rule {
-	return Rule{
+func Numeric() *Rule {
+	return &Rule{
 		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			for _, s := range value {
@@ -33,14 +33,14 @@ func Numeric() Rule {
 }
 
 // Decimal validates decimal format with max decimal places using REGEX.
-func Decimals(maxDecimalPlaces int) Rule {
+func Decimals(maxDecimalPlaces int) *Rule {
 	rx := regexp.MustCompile(fmt.Sprintf(`^[+-]?\d+(?:\.(\d{1,%d}))?$`, maxDecimalPlaces))
 	return regexAll(rx, i18n.T("validation.decimal", strconv.Itoa(maxDecimalPlaces)))
 }
 
 // Integer validates that each non-empty value is a valid whole number using strconv.ParseInt
-func Integer() Rule {
-	return Rule{
+func Integer() *Rule {
+	return &Rule{
 		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			for _, s := range value {
@@ -58,8 +58,8 @@ func Integer() Rule {
 
 // BetweenNumber validates that each value lies within [min, max] inclusive.
 // Skips empty values.
-func BetweenNumber(min, max float64) Rule {
-	return Rule{
+func BetweenNumber(min, max float64) *Rule {
+	return &Rule{
 		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			for _, s := range value {
@@ -78,7 +78,7 @@ func BetweenNumber(min, max float64) Rule {
 
 // Digits validates that each value is exactly n numeric digits.
 // Example: Digits(3) will validate that each value is exactly 3 digits long.
-func Digits(n int) Rule {
+func Digits(n int) *Rule {
 	rx := regexp.MustCompile(fmt.Sprintf(`^\d{%d}$`, n))
 	return regexAll(rx, i18n.T("validation.digits", strconv.Itoa(n)))
 }
@@ -86,8 +86,8 @@ func Digits(n int) Rule {
 // EqualsInteger validates that all non-empty values are exactly equal to target.
 // Uses ParseInt for exact integer matching.
 // Skips empty values.
-func EqualsInteger(target int64) Rule {
-	return Rule{
+func EqualsInteger(target int64) *Rule {
+	return &Rule{
 		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			for _, s := range value {
@@ -106,7 +106,7 @@ func EqualsInteger(target int64) Rule {
 
 // Equals validates that all non-empty float values are equal to target within epsilon tolerance.
 // Skips empty values. Accepts an optional epsilon with default of EPSILON.
-func Equals(target float64, epsilon ...float64) Rule {
+func Equals(target float64, epsilon ...float64) *Rule {
 	e := EPSILON
 	if len(epsilon) > 0 {
 		e = epsilon[0]
@@ -121,7 +121,7 @@ func Equals(target float64, epsilon ...float64) Rule {
 
 // GreaterThan validates that all non-empty float values are strictly greater than threshold.
 // Skips empty values.
-func GreaterThan(threshold float64) Rule {
+func GreaterThan(threshold float64) *Rule {
 	return cmpFloatAll(
 		func(n float64) bool { return n > threshold },
 		i18n.T("validation.greater_than", fmtFloat(threshold)),
@@ -131,7 +131,7 @@ func GreaterThan(threshold float64) Rule {
 // GreaterThanOrEqual validates that all non-empty float values are >= threshold.
 // Uses epsilon tolerance to handle floating-point precision (checks if n > threshold OR nearly equal).
 // Skips empty values. Accepts an optional epsilon with default of EPSILON.
-func GreaterThanOrEqual(threshold float64, epsilon ...float64) Rule {
+func GreaterThanOrEqual(threshold float64, epsilon ...float64) *Rule {
 	e := EPSILON
 	if len(epsilon) > 0 {
 		e = epsilon[0]
@@ -147,7 +147,7 @@ func GreaterThanOrEqual(threshold float64, epsilon ...float64) Rule {
 
 // LessThan validates that all non-empty float values are strictly less than threshold.
 // Skips empty values.
-func LessThan(threshold float64) Rule {
+func LessThan(threshold float64) *Rule {
 	return cmpFloatAll(
 		func(n float64) bool { return n < threshold },
 		i18n.T("validation.less_than", fmtFloat(threshold)),
@@ -157,7 +157,7 @@ func LessThan(threshold float64) Rule {
 // LessThanOrEqual validates that all non-empty float values are <= threshold.
 // Uses epsilon tolerance to handle floating-point precision (checks if n < threshold OR nearly equal).
 // Skips empty values. Accepts an optional epsilon with default of EPSILON.
-func LessThanOrEqual(threshold float64, epsilon ...float64) Rule {
+func LessThanOrEqual(threshold float64, epsilon ...float64) *Rule {
 	e := EPSILON
 	if len(epsilon) > 0 {
 		e = epsilon[0]

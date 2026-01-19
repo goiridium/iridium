@@ -8,8 +8,8 @@ import (
 )
 
 // Required checks if a field has at least one non-empty value.
-func Required() Rule {
-	return Rule{
+func Required() *Rule {
+	return &Rule{
 		CurrentlyRequired: true,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			if len(value) == 0 {
@@ -27,8 +27,8 @@ func Required() Rule {
 
 // RequiredIf requires this field when another field equals a specific value.
 // TODO - for ths currently required mutation i think we need to return a pointer?
-func RequiredIf(field, equals string) Rule {
-	r := Rule{}
+func RequiredIf(field, equals string) *Rule {
+	r := &Rule{}
 	r.ValidationCallback = func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 		if ov, err := ctx.GetArr(field); err == nil && len(ov) > 0 && ov[0] == equals {
 			r.CurrentlyRequired = true
@@ -40,8 +40,8 @@ func RequiredIf(field, equals string) Rule {
 }
 
 // RequiredWith requires this field when any of the listed fields are present.
-func RequiredWith(fields []string) Rule {
-	return Rule{
+func RequiredWith(fields []string) *Rule {
+	return &Rule{
 		CurrentlyRequired: true,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			for _, f := range fields {
@@ -55,8 +55,8 @@ func RequiredWith(fields []string) Rule {
 }
 
 // Filled passes if at least one item is non-empty.
-func Filled() Rule {
-	return Rule{
+func Filled() *Rule {
+	return &Rule{
 		CurrentlyRequired: true,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			for _, s := range value {
@@ -72,8 +72,8 @@ func Filled() Rule {
 const RuleFilled string = "Filled"
 
 // Prohibited fails if any non-empty value is provided.
-func Prohibited() Rule {
-	return Rule{
+func Prohibited() *Rule {
+	return &Rule{
 		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			if len(value) > 0 {
@@ -89,8 +89,8 @@ func Prohibited() Rule {
 }
 
 // Prohibits fails if this field is present and the other field is also present.
-func Prohibits(other string) Rule {
-	return Rule{
+func Prohibits(other string) *Rule {
+	return &Rule{
 		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
 			thisPresent := false

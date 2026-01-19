@@ -6,16 +6,16 @@ import (
 )
 
 // CustomArr allows you to use your own validation function for a multi-value field.
-func CustomArr[M core.Model](fn CustomArrValidationCallback[M]) CustomRule[M] {
-	return CustomRule[M]{
+func CustomArr[M core.Model](fn CustomArrValidationCallback[M]) *CustomRule[M] {
+	return &CustomRule[M]{
 		CurrentlyRequired:  false,
 		ValidationCallback: fn,
 	}
 }
 
 // Custom allows you to use your own validation function for a single-value field.
-func Custom[M core.Model](fn CustomValidationCallback[M]) CustomRule[M] {
-	return CustomRule[M]{
+func Custom[M core.Model](fn CustomValidationCallback[M]) *CustomRule[M] {
+	return &CustomRule[M]{
 		CurrentlyRequired: false,
 		ValidationCallback: func(ctx *ctxPage.Field[M], value []string) (bool, string) {
 			var v = ""

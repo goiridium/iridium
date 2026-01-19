@@ -286,7 +286,7 @@ func (ir *TextAreaResolvable[T]) InlineFn(value func(ctx *ctxPage.Field[T]) bool
 // Rules //
 // Rules allows you to provide a list of validation rules to run on your field.
 func (r *TextAreaResolvable[T]) Rules(fns ...rules.Rule) *TextAreaResolvable[T] {
-	r.ValidationRulesFn = fns
+	r.ValidationRulesArr = fns
 	return r
 }
 
@@ -295,7 +295,7 @@ func (ir *TextAreaResolvable[T]) CustomRules(rs ...rules.CustomValidationCallbac
 	for _, r := range rs {
 		customRules = append(customRules, rules.Custom[T](r))
 	}
-	ir.CustomValidationRulesFn = customRules
+	ir.CustomValidationRulesArr = customRules
 	return ir
 }
 func (ir *TextAreaResolvable[T]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *TextAreaResolvable[T] {
@@ -303,207 +303,207 @@ func (ir *TextAreaResolvable[T]) CustomArrRules(rs ...rules.CustomArrValidationC
 	for _, r := range rs {
 		customRules = append(customRules, rules.CustomArr[T](r))
 	}
-	ir.CustomValidationRulesFn = customRules
+	ir.CustomValidationRulesArr = customRules
 	return ir
 }
 
 // Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
 func (r *TextAreaResolvable[T]) Required() *TextAreaResolvable[T] {
-	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Required())
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
 	return r
 }
 
 func (r *TextAreaResolvable[T]) RequiredIf(field, equals string) *TextAreaResolvable[T] {
-	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.RequiredIf(field, equals))
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
 	return r
 }
 
 func (r *TextAreaResolvable[T]) RequiredWith(fields ...string) *TextAreaResolvable[T] {
-	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.RequiredWith(fields))
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
 	return r
 }
 
 func (r *TextAreaResolvable[T]) Filled() *TextAreaResolvable[T] {
-	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Filled())
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Filled())
 	return r
 }
 
 func (r *TextAreaResolvable[T]) Prohibited() *TextAreaResolvable[T] {
-	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Prohibited())
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
 	return r
 }
 
 func (r *TextAreaResolvable[T]) Prohibits(other string) *TextAreaResolvable[T] {
-	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Prohibits(other))
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
 	return r
 }
 
 func (ir *TextAreaResolvable[T]) ArrayContains(needle string) *TextAreaResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.ArrayContains(needle))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayContains(needle))
 	return ir
 }
 func (ir *TextAreaResolvable[T]) ArrayDoesntContain(needle string) *TextAreaResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.ArrayDoesntContain(needle))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayDoesntContain(needle))
 	return ir
 }
 func (ir *TextAreaResolvable[T]) ArrayDistinct() *TextAreaResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.ArrayDistinct())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayDistinct())
 	return ir
 }
 func (ir *TextAreaResolvable[T]) ArrayMinCount(min int) *TextAreaResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.ArrayMinCount(min))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayMinCount(min))
 	return ir
 }
 func (ir *TextAreaResolvable[T]) ArrayMaxCount(max int) *TextAreaResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.ArrayMaxCount(max))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayMaxCount(max))
 	return ir
 }
 func (ir *TextAreaResolvable[T]) ArrayCountBetween(min, max int) *TextAreaResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.ArrayCountBetween(min, max))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayCountBetween(min, max))
 	return ir
 }
 
 func (ir *TextAreaResolvable[T]) Accepted() *TextAreaResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Accepted())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Accepted())
 	return ir
 }
 func (ir *TextAreaResolvable[T]) AcceptedIf(field string, equals string) *TextAreaResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.AcceptedIf(field, equals))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AcceptedIf(field, equals))
 	return ir
 }
 func (ir *TextAreaResolvable[T]) Boolean() *TextAreaResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Boolean())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Boolean())
 	return ir
 }
 func (ir *TextAreaResolvable[T]) Declined() *TextAreaResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Declined())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Declined())
 	return ir
 }
 func (ir *TextAreaResolvable[T]) DeclinedIf(field string, equals string) *TextAreaResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DeclinedIf(field, equals))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DeclinedIf(field, equals))
 	return ir
 }
 
 func (ir *TextAreaResolvable[T]) DateAfter(layout string, min string) *TextAreaResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DateAfter(layout, min))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateAfter(layout, min))
 	return ir
 }
 func (ir *TextAreaResolvable[T]) DateAfterOrEqual(layout string, min string) *TextAreaResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DateAfterOrEqual(layout, min))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateAfterOrEqual(layout, min))
 	return ir
 }
 func (ir *TextAreaResolvable[T]) DateBefore(layout string, max string) *TextAreaResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DateBefore(layout, max))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateBefore(layout, max))
 	return ir
 }
 func (ir *TextAreaResolvable[T]) DateBeforeOrEqual(layout string, max string) *TextAreaResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DateBeforeOrEqual(layout, max))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateBeforeOrEqual(layout, max))
 	return ir
 }
 func (ir *TextAreaResolvable[T]) DateEquals(layout string, exact string) *TextAreaResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DateEquals(layout, exact))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateEquals(layout, exact))
 	return ir
 }
 
 func (ir *TextAreaResolvable[T]) Numeric() *TextAreaResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Numeric())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Numeric())
 	return ir
 }
 func (ir *TextAreaResolvable[T]) Decimals(maxPlaces int) *TextAreaResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Decimals(maxPlaces))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Decimals(maxPlaces))
 	return ir
 }
 func (ir *TextAreaResolvable[T]) Integer() *TextAreaResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Integer())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Integer())
 	return ir
 }
 func (ir *TextAreaResolvable[T]) BetweenNumber(min, max float64) *TextAreaResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.BetweenNumber(min, max))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.BetweenNumber(min, max))
 	return ir
 }
 func (ir *TextAreaResolvable[T]) Digits(length int) *TextAreaResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Digits(length))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Digits(length))
 	return ir
 }
 func (ir *TextAreaResolvable[T]) EqualsInteger(target int64) *TextAreaResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.EqualsInteger(target))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EqualsInteger(target))
 	return ir
 }
 func (ir *TextAreaResolvable[T]) Equals(target float64, epsilon ...float64) *TextAreaResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Equals(target, epsilon...))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Equals(target, epsilon...))
 	return ir
 }
 func (ir *TextAreaResolvable[T]) GreaterThan(target float64) *TextAreaResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.GreaterThan(target))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.GreaterThan(target))
 	return ir
 }
 func (ir *TextAreaResolvable[T]) GreaterThanOrEqual(target float64, epsilon ...float64) *TextAreaResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.GreaterThanOrEqual(target, epsilon...))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.GreaterThanOrEqual(target, epsilon...))
 	return ir
 }
 func (ir *TextAreaResolvable[T]) LessThan(target float64) *TextAreaResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.LessThan(target))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LessThan(target))
 	return ir
 }
 func (ir *TextAreaResolvable[T]) LessThanOrEqual(target float64, epsilon ...float64) *TextAreaResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.LessThanOrEqual(target, epsilon...))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LessThanOrEqual(target, epsilon...))
 	return ir
 }
 
 func (ir *TextAreaResolvable[T]) Alpha() *TextAreaResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Alpha())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Alpha())
 	return ir
 }
 func (ir *TextAreaResolvable[T]) AlphaNumeric() *TextAreaResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.AlphaNumeric())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AlphaNumeric())
 	return ir
 }
 func (ir *TextAreaResolvable[T]) AlphaDash() *TextAreaResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.AlphaDash())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AlphaDash())
 	return ir
 }
 func (ir *TextAreaResolvable[T]) Ascii() *TextAreaResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Ascii())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Ascii())
 	return ir
 }
 func (ir *TextAreaResolvable[T]) DoesntEndWith(suffixes ...string) *TextAreaResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DoesntEndWith(suffixes...))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntEndWith(suffixes...))
 	return ir
 }
 func (ir *TextAreaResolvable[T]) EndsWith(suffixes ...string) *TextAreaResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.EndsWith(suffixes...))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EndsWith(suffixes...))
 	return ir
 }
 func (ir *TextAreaResolvable[T]) Lowercase() *TextAreaResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Lowercase())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Lowercase())
 	return ir
 }
 func (ir *TextAreaResolvable[T]) Uppercase() *TextAreaResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Uppercase())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Uppercase())
 	return ir
 }
 func (ir *TextAreaResolvable[T]) Same(other string) *TextAreaResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Same(other))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
 	return ir
 }
 func (ir *TextAreaResolvable[T]) StartsWith(prefixes ...string) *TextAreaResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.StartsWith(prefixes...))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.StartsWith(prefixes...))
 	return ir
 }
 func (ir *TextAreaResolvable[T]) Email() *TextAreaResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Email())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Email())
 	return ir
 }
 func (ir *TextAreaResolvable[T]) In(allowed ...string) *TextAreaResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.In(allowed))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
 	return ir
 }
 func (ir *TextAreaResolvable[T]) IPAddress() *TextAreaResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.IPAddress())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IPAddress())
 	return ir
 }
 func (ir *TextAreaResolvable[T]) Json() *TextAreaResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Json())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Json())
 	return ir
 }
 

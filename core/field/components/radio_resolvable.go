@@ -302,7 +302,7 @@ func (ir *RadioResolvable[T]) InlineFn(value func(ctx *ctxPage.Field[T]) bool) *
 // Rules //
 // Rules allows you to provide a list of validation rules to run on your field.
 func (r *RadioResolvable[T]) Rules(fns ...rules.Rule) *RadioResolvable[T] {
-	r.ValidationRulesFn = fns
+	r.ValidationRulesArr = fns
 	return r
 }
 
@@ -311,7 +311,7 @@ func (ir *RadioResolvable[T]) CustomRules(rs ...rules.CustomValidationCallback[T
 	for _, r := range rs {
 		customRules = append(customRules, rules.Custom[T](r))
 	}
-	ir.CustomValidationRulesFn = customRules
+	ir.CustomValidationRulesArr = customRules
 	return ir
 }
 func (ir *RadioResolvable[T]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *RadioResolvable[T] {
@@ -319,207 +319,207 @@ func (ir *RadioResolvable[T]) CustomArrRules(rs ...rules.CustomArrValidationCall
 	for _, r := range rs {
 		customRules = append(customRules, rules.CustomArr[T](r))
 	}
-	ir.CustomValidationRulesFn = customRules
+	ir.CustomValidationRulesArr = customRules
 	return ir
 }
 
 // Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
 func (r *RadioResolvable[T]) Required() *RadioResolvable[T] {
-	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Required())
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
 	return r
 }
 
 func (r *RadioResolvable[T]) RequiredIf(field, equals string) *RadioResolvable[T] {
-	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.RequiredIf(field, equals))
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
 	return r
 }
 
 func (r *RadioResolvable[T]) RequiredWith(fields ...string) *RadioResolvable[T] {
-	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.RequiredWith(fields))
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
 	return r
 }
 
 func (r *RadioResolvable[T]) Filled() *RadioResolvable[T] {
-	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Filled())
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Filled())
 	return r
 }
 
 func (r *RadioResolvable[T]) Prohibited() *RadioResolvable[T] {
-	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Prohibited())
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
 	return r
 }
 
 func (r *RadioResolvable[T]) Prohibits(other string) *RadioResolvable[T] {
-	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Prohibits(other))
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
 	return r
 }
 
 func (ir *RadioResolvable[T]) ArrayContains(needle string) *RadioResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.ArrayContains(needle))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayContains(needle))
 	return ir
 }
 func (ir *RadioResolvable[T]) ArrayDoesntContain(needle string) *RadioResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.ArrayDoesntContain(needle))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayDoesntContain(needle))
 	return ir
 }
 func (ir *RadioResolvable[T]) ArrayDistinct() *RadioResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.ArrayDistinct())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayDistinct())
 	return ir
 }
 func (ir *RadioResolvable[T]) ArrayMinCount(min int) *RadioResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.ArrayMinCount(min))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayMinCount(min))
 	return ir
 }
 func (ir *RadioResolvable[T]) ArrayMaxCount(max int) *RadioResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.ArrayMaxCount(max))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayMaxCount(max))
 	return ir
 }
 func (ir *RadioResolvable[T]) ArrayCountBetween(min, max int) *RadioResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.ArrayCountBetween(min, max))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayCountBetween(min, max))
 	return ir
 }
 
 func (ir *RadioResolvable[T]) Accepted() *RadioResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Accepted())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Accepted())
 	return ir
 }
 func (ir *RadioResolvable[T]) AcceptedIf(field string, equals string) *RadioResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.AcceptedIf(field, equals))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AcceptedIf(field, equals))
 	return ir
 }
 func (ir *RadioResolvable[T]) Boolean() *RadioResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Boolean())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Boolean())
 	return ir
 }
 func (ir *RadioResolvable[T]) Declined() *RadioResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Declined())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Declined())
 	return ir
 }
 func (ir *RadioResolvable[T]) DeclinedIf(field string, equals string) *RadioResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DeclinedIf(field, equals))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DeclinedIf(field, equals))
 	return ir
 }
 
 func (ir *RadioResolvable[T]) DateAfter(layout string, min string) *RadioResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DateAfter(layout, min))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateAfter(layout, min))
 	return ir
 }
 func (ir *RadioResolvable[T]) DateAfterOrEqual(layout string, min string) *RadioResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DateAfterOrEqual(layout, min))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateAfterOrEqual(layout, min))
 	return ir
 }
 func (ir *RadioResolvable[T]) DateBefore(layout string, max string) *RadioResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DateBefore(layout, max))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateBefore(layout, max))
 	return ir
 }
 func (ir *RadioResolvable[T]) DateBeforeOrEqual(layout string, max string) *RadioResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DateBeforeOrEqual(layout, max))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateBeforeOrEqual(layout, max))
 	return ir
 }
 func (ir *RadioResolvable[T]) DateEquals(layout string, exact string) *RadioResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DateEquals(layout, exact))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateEquals(layout, exact))
 	return ir
 }
 
 func (ir *RadioResolvable[T]) Numeric() *RadioResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Numeric())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Numeric())
 	return ir
 }
 func (ir *RadioResolvable[T]) Decimals(maxPlaces int) *RadioResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Decimals(maxPlaces))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Decimals(maxPlaces))
 	return ir
 }
 func (ir *RadioResolvable[T]) Integer() *RadioResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Integer())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Integer())
 	return ir
 }
 func (ir *RadioResolvable[T]) BetweenNumber(min, max float64) *RadioResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.BetweenNumber(min, max))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.BetweenNumber(min, max))
 	return ir
 }
 func (ir *RadioResolvable[T]) Digits(length int) *RadioResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Digits(length))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Digits(length))
 	return ir
 }
 func (ir *RadioResolvable[T]) EqualsInteger(target int64) *RadioResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.EqualsInteger(target))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EqualsInteger(target))
 	return ir
 }
 func (ir *RadioResolvable[T]) Equals(target float64, epsilon ...float64) *RadioResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Equals(target, epsilon...))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Equals(target, epsilon...))
 	return ir
 }
 func (ir *RadioResolvable[T]) GreaterThan(target float64) *RadioResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.GreaterThan(target))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.GreaterThan(target))
 	return ir
 }
 func (ir *RadioResolvable[T]) GreaterThanOrEqual(target float64, epsilon ...float64) *RadioResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.GreaterThanOrEqual(target, epsilon...))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.GreaterThanOrEqual(target, epsilon...))
 	return ir
 }
 func (ir *RadioResolvable[T]) LessThan(target float64) *RadioResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.LessThan(target))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LessThan(target))
 	return ir
 }
 func (ir *RadioResolvable[T]) LessThanOrEqual(target float64, epsilon ...float64) *RadioResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.LessThanOrEqual(target, epsilon...))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LessThanOrEqual(target, epsilon...))
 	return ir
 }
 
 func (ir *RadioResolvable[T]) Alpha() *RadioResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Alpha())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Alpha())
 	return ir
 }
 func (ir *RadioResolvable[T]) AlphaNumeric() *RadioResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.AlphaNumeric())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AlphaNumeric())
 	return ir
 }
 func (ir *RadioResolvable[T]) AlphaDash() *RadioResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.AlphaDash())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AlphaDash())
 	return ir
 }
 func (ir *RadioResolvable[T]) Ascii() *RadioResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Ascii())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Ascii())
 	return ir
 }
 func (ir *RadioResolvable[T]) DoesntEndWith(suffixes ...string) *RadioResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DoesntEndWith(suffixes...))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntEndWith(suffixes...))
 	return ir
 }
 func (ir *RadioResolvable[T]) EndsWith(suffixes ...string) *RadioResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.EndsWith(suffixes...))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EndsWith(suffixes...))
 	return ir
 }
 func (ir *RadioResolvable[T]) Lowercase() *RadioResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Lowercase())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Lowercase())
 	return ir
 }
 func (ir *RadioResolvable[T]) Uppercase() *RadioResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Uppercase())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Uppercase())
 	return ir
 }
 func (ir *RadioResolvable[T]) Same(other string) *RadioResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Same(other))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
 	return ir
 }
 func (ir *RadioResolvable[T]) StartsWith(prefixes ...string) *RadioResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.StartsWith(prefixes...))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.StartsWith(prefixes...))
 	return ir
 }
 func (ir *RadioResolvable[T]) Email() *RadioResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Email())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Email())
 	return ir
 }
 func (ir *RadioResolvable[T]) In(allowed ...string) *RadioResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.In(allowed))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
 	return ir
 }
 func (ir *RadioResolvable[T]) IPAddress() *RadioResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.IPAddress())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IPAddress())
 	return ir
 }
 func (ir *RadioResolvable[T]) Json() *RadioResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Json())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Json())
 	return ir
 }
 

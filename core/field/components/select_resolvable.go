@@ -36,6 +36,8 @@ type SelectResolvable[T core.Model] struct {
 	GroupedSearchResultsCallback func(ctx *context.SelectSearch) (collections.IOrderedMap[string, map[string]string], error)
 	OptionLabelFromValueCallback func(ctx *ctxPage.Field[T], value string) (string, error)
 	SearchesRemoteBool           bool
+	MaxCountInt                  util.Resolvable[*ctxPage.Field[T], uint]
+	MinCountInt                  util.Resolvable[*ctxPage.Field[T], uint]
 }
 
 func NewSelectResolvable[T core.Model](name string) *SelectResolvable[T] {
@@ -49,11 +51,9 @@ func NewSelectResolvable[T core.Model](name string) *SelectResolvable[T] {
 		GroupedOptionsArr: util.Resolvable[*ctxPage.Field[T], collections.IOrderedMap[string, collections.IOrderedMap[string, string]]]{StaticValue: collections.NewOrderedMap[string, collections.IOrderedMap[string, string]](), IsStatic: true},
 		PlaceholderStr:    util.Resolvable[*ctxPage.Field[T], string]{StaticValue: "Please make your selection...", IsStatic: true},
 		NoResultsStr:      util.Resolvable[*ctxPage.Field[T], string]{StaticValue: "No results found", IsStatic: true},
+		MaxCountInt:       util.Resolvable[*ctxPage.Field[T], uint]{StaticValue: 1, IsStatic: true},
+		MinCountInt:       util.Resolvable[*ctxPage.Field[T], uint]{StaticValue: 1, IsStatic: true},
 	}
-	sr.AddImplicitRules(map[string]rules.Rule{
-		rules.RuleFilled:     rules.Filled(),
-		rules.RuleArrayCount: rules.ArrayCount(1),
-	})
 	return sr
 }
 
@@ -81,7 +81,6 @@ func (s *SelectResolvable[T]) NoResultsFn(fn func(ctx *ctxPage.Field[T]) string)
 
 func (s *SelectResolvable[T]) Nullable() *SelectResolvable[T] {
 	util.SetFieldValue(&s.NullableSingleBool, true)
-	s.RemoveImplicitRule(rules.RuleFilled, rules.RuleArrayCount)
 	return s
 }
 
@@ -138,39 +137,25 @@ func (s *SelectResolvable[T]) RemoteSearchDebounceMsFn(fn func(ctx *ctxPage.Fiel
 func (s *SelectResolvable[T]) Options(options []collections.Pair[string, string]) *SelectResolvable[T] {
 	col := collections.NewOrderedMapFromPairs(options)
 	util.SetFieldValue(&s.OptionsArr, col)
-	s.AddImplicitRule(rules.RuleIn, rules.In(col.Keys()))
 	return s
 }
 
 func (s *SelectResolvable[T]) OptionsFn(fn func(ctx *ctxPage.Field[T]) []collections.Pair[string, string]) *SelectResolvable[T] {
 	util.SetFieldValue(&s.OptionsArr, func(ctx *ctxPage.Field[T]) collections.IOrderedMap[string, string] {
-		options := collections.NewOrderedMapFromPairs(fn(ctx))
-		s.AddImplicitRule(rules.RuleIn, rules.In(options.Keys()))
-		return options
+		return collections.NewOrderedMapFromPairs(fn(ctx))
 	})
 	return s
 }
 
 func (s *SelectResolvable[T]) OptionsRandom(options map[string]string) *SelectResolvable[T] {
 	util.SetFieldValue(&s.OptionsArr, collections.NewUnorderedMap(options))
-	if s.ImplicitRulesBool {
-		var keys = make([]string, 0, len(options))
-		for k, _ := range options {
-			keys = append(keys, k)
-		}
-		s.AddRule(rules.In(keys))
-	}
 	return s
 }
 
 func (s *SelectResolvable[T]) OptionsRandomFn(fn func(ctx *ctxPage.Field[T]) map[string]string) *SelectResolvable[T] {
 	util.SetFieldValue(
 		&s.OptionsArr, func(ctx *ctxPage.Field[T]) collections.IOrderedMap[string, string] {
-			options := collections.NewUnorderedMap(fn(ctx))
-			if s.ImplicitRulesBool {
-				s.AddRule(rules.In(options.Keys()))
-			}
-			return options
+			return collections.NewUnorderedMap(fn(ctx))
 		},
 	)
 	return s
@@ -231,6 +216,26 @@ func (s *SelectResolvable[T]) SearchDebounceFn(fn func(ctx *ctxPage.Field[T]) st
 	return s
 }
 
+func (s *SelectResolvable[T]) Max(max uint) *SelectResolvable[T] {
+	util.SetFieldValue(&s.MaxCountInt, max)
+	return s
+}
+
+func (s *SelectResolvable[T]) MaxFn(fn func(ctx *ctxPage.Field[T]) uint) *SelectResolvable[T] {
+	util.SetFieldValue(&s.MaxCountInt, fn)
+	return s
+}
+
+func (s *SelectResolvable[T]) Min(min uint) *SelectResolvable[T] {
+	util.SetFieldValue(&s.MinCountInt, min)
+	return s
+}
+
+func (s *SelectResolvable[T]) MinFn(fn func(ctx *ctxPage.Field[T]) uint) *SelectResolvable[T] {
+	util.SetFieldValue(&s.MinCountInt, fn)
+	return s
+}
+
 func (s *SelectResolvable[T]) Resolve(ctx *ctxPage.Field[T]) field.IFormField {
 	if s.NativeBool {
 		return bootstrap.MustResolveConcreteWithContext[*SelectResolvable[T], *SelectNativeConcrete, *ctxPage.Field[T]](
@@ -259,6 +264,8 @@ func (i *SelectResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 		SearchResultsCallback:        i.SearchResultsCallback,
 		GroupedSearchResultsCallback: i.GroupedSearchResultsCallback,
 		OptionLabelFromValueCallback: i.OptionLabelFromValueCallback,
+		MaxCountInt:                  i.MaxCountInt,
+		MinCountInt:                  i.MinCountInt,
 	}
 	return copied.reregisterActions()
 }
@@ -460,225 +467,225 @@ func (ir *SelectResolvable[T]) InlineFn(value func(ctx *ctxPage.Field[T]) bool) 
 
 // Rules //
 // Rules allows you to provide a list of validation rules to run on your field.
-func (r *SelectResolvable[T]) Rules(fns ...rules.Rule) *SelectResolvable[T] {
-	r.ValidationRulesFn = fns
+func (r *SelectResolvable[T]) Rules(fns ...*rules.Rule) *SelectResolvable[T] {
+	r.ValidationRulesArr = fns
 	return r
 }
 
 func (ir *SelectResolvable[T]) CustomRules(rs ...rules.CustomValidationCallback[T]) *SelectResolvable[T] {
-	var customRules []rules.CustomRule[T]
+	var customRules []*rules.CustomRule[T]
 	for _, r := range rs {
 		customRules = append(customRules, rules.Custom[T](r))
 	}
-	ir.CustomValidationRulesFn = customRules
+	ir.CustomValidationRulesArr = customRules
 	return ir
 }
 func (ir *SelectResolvable[T]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *SelectResolvable[T] {
-	var customRules []rules.CustomRule[T]
+	var customRules []*rules.CustomRule[T]
 	for _, r := range rs {
 		customRules = append(customRules, rules.CustomArr[T](r))
 	}
-	ir.CustomValidationRulesFn = customRules
+	ir.CustomValidationRulesArr = customRules
 	return ir
 }
 
 // Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
 func (r *SelectResolvable[T]) Required() *SelectResolvable[T] {
-	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Required())
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
 	return r
 }
 
 func (r *SelectResolvable[T]) RequiredIf(field, equals string) *SelectResolvable[T] {
-	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.RequiredIf(field, equals))
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
 	return r
 }
 
 func (r *SelectResolvable[T]) RequiredWith(fields ...string) *SelectResolvable[T] {
-	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.RequiredWith(fields))
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
 	return r
 }
 
 func (r *SelectResolvable[T]) Filled() *SelectResolvable[T] {
-	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Filled())
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Filled())
 	return r
 }
 
 func (r *SelectResolvable[T]) Prohibited() *SelectResolvable[T] {
-	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Prohibited())
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
 	return r
 }
 
 func (r *SelectResolvable[T]) Prohibits(other string) *SelectResolvable[T] {
-	r.ValidationRulesFn = append(r.ValidationRulesFn, rules.Prohibits(other))
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
 	return r
 }
 
 func (ir *SelectResolvable[T]) ArrayContains(needle string) *SelectResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.ArrayContains(needle))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayContains(needle))
 	return ir
 }
 func (ir *SelectResolvable[T]) ArrayDoesntContain(needle string) *SelectResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.ArrayDoesntContain(needle))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayDoesntContain(needle))
 	return ir
 }
 func (ir *SelectResolvable[T]) ArrayDistinct() *SelectResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.ArrayDistinct())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayDistinct())
 	return ir
 }
 func (ir *SelectResolvable[T]) ArrayMinCount(min int) *SelectResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.ArrayMinCount(min))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayMinCount(min))
 	return ir
 }
 func (ir *SelectResolvable[T]) ArrayMaxCount(max int) *SelectResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.ArrayMaxCount(max))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayMaxCount(max))
 	return ir
 }
-func (ir *SelectResolvable[T]) ArrayCountBetween(min, max int) *SelectResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.ArrayCountBetween(min, max))
+func (ir *SelectResolvable[T]) ArrayCountBetween(min, max uint) *SelectResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayCountBetween(min, max))
 	return ir
 }
 
 func (ir *SelectResolvable[T]) Accepted() *SelectResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Accepted())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Accepted())
 	return ir
 }
 func (ir *SelectResolvable[T]) AcceptedIf(field string, equals string) *SelectResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.AcceptedIf(field, equals))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AcceptedIf(field, equals))
 	return ir
 }
 func (ir *SelectResolvable[T]) Boolean() *SelectResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Boolean())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Boolean())
 	return ir
 }
 func (ir *SelectResolvable[T]) Declined() *SelectResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Declined())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Declined())
 	return ir
 }
 func (ir *SelectResolvable[T]) DeclinedIf(field string, equals string) *SelectResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DeclinedIf(field, equals))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DeclinedIf(field, equals))
 	return ir
 }
 
 func (ir *SelectResolvable[T]) DateAfter(layout string, min string) *SelectResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DateAfter(layout, min))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateAfter(layout, min))
 	return ir
 }
 func (ir *SelectResolvable[T]) DateAfterOrEqual(layout string, min string) *SelectResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DateAfterOrEqual(layout, min))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateAfterOrEqual(layout, min))
 	return ir
 }
 func (ir *SelectResolvable[T]) DateBefore(layout string, max string) *SelectResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DateBefore(layout, max))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateBefore(layout, max))
 	return ir
 }
 func (ir *SelectResolvable[T]) DateBeforeOrEqual(layout string, max string) *SelectResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DateBeforeOrEqual(layout, max))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateBeforeOrEqual(layout, max))
 	return ir
 }
 func (ir *SelectResolvable[T]) DateEquals(layout string, exact string) *SelectResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DateEquals(layout, exact))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateEquals(layout, exact))
 	return ir
 }
 
 func (ir *SelectResolvable[T]) Numeric() *SelectResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Numeric())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Numeric())
 	return ir
 }
 func (ir *SelectResolvable[T]) Decimals(maxPlaces int) *SelectResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Decimals(maxPlaces))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Decimals(maxPlaces))
 	return ir
 }
 func (ir *SelectResolvable[T]) Integer() *SelectResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Integer())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Integer())
 	return ir
 }
 func (ir *SelectResolvable[T]) BetweenNumber(min, max float64) *SelectResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.BetweenNumber(min, max))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.BetweenNumber(min, max))
 	return ir
 }
 func (ir *SelectResolvable[T]) Digits(length int) *SelectResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Digits(length))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Digits(length))
 	return ir
 }
 func (ir *SelectResolvable[T]) EqualsInteger(target int64) *SelectResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.EqualsInteger(target))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EqualsInteger(target))
 	return ir
 }
 func (ir *SelectResolvable[T]) Equals(target float64, epsilon ...float64) *SelectResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Equals(target, epsilon...))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Equals(target, epsilon...))
 	return ir
 }
 func (ir *SelectResolvable[T]) GreaterThan(target float64) *SelectResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.GreaterThan(target))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.GreaterThan(target))
 	return ir
 }
 func (ir *SelectResolvable[T]) GreaterThanOrEqual(target float64, epsilon ...float64) *SelectResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.GreaterThanOrEqual(target, epsilon...))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.GreaterThanOrEqual(target, epsilon...))
 	return ir
 }
 func (ir *SelectResolvable[T]) LessThan(target float64) *SelectResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.LessThan(target))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LessThan(target))
 	return ir
 }
 func (ir *SelectResolvable[T]) LessThanOrEqual(target float64, epsilon ...float64) *SelectResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.LessThanOrEqual(target, epsilon...))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LessThanOrEqual(target, epsilon...))
 	return ir
 }
 
 func (ir *SelectResolvable[T]) Alpha() *SelectResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Alpha())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Alpha())
 	return ir
 }
 func (ir *SelectResolvable[T]) AlphaNumeric() *SelectResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.AlphaNumeric())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AlphaNumeric())
 	return ir
 }
 func (ir *SelectResolvable[T]) AlphaDash() *SelectResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.AlphaDash())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AlphaDash())
 	return ir
 }
 func (ir *SelectResolvable[T]) Ascii() *SelectResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Ascii())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Ascii())
 	return ir
 }
 func (ir *SelectResolvable[T]) DoesntEndWith(suffixes ...string) *SelectResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.DoesntEndWith(suffixes...))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntEndWith(suffixes...))
 	return ir
 }
 func (ir *SelectResolvable[T]) EndsWith(suffixes ...string) *SelectResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.EndsWith(suffixes...))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EndsWith(suffixes...))
 	return ir
 }
 func (ir *SelectResolvable[T]) Lowercase() *SelectResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Lowercase())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Lowercase())
 	return ir
 }
 func (ir *SelectResolvable[T]) Uppercase() *SelectResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Uppercase())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Uppercase())
 	return ir
 }
 func (ir *SelectResolvable[T]) Same(other string) *SelectResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Same(other))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
 	return ir
 }
 func (ir *SelectResolvable[T]) StartsWith(prefixes ...string) *SelectResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.StartsWith(prefixes...))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.StartsWith(prefixes...))
 	return ir
 }
 func (ir *SelectResolvable[T]) Email() *SelectResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Email())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Email())
 	return ir
 }
 func (ir *SelectResolvable[T]) In(allowed ...string) *SelectResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.In(allowed))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
 	return ir
 }
 func (ir *SelectResolvable[T]) IPAddress() *SelectResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.IPAddress())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IPAddress())
 	return ir
 }
 func (ir *SelectResolvable[T]) Json() *SelectResolvable[T] {
-	ir.ValidationRulesFn = append(ir.ValidationRulesFn, rules.Json())
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Json())
 	return ir
 }
 
