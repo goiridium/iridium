@@ -301,13 +301,13 @@ func (ir *RadioResolvable[T]) InlineFn(value func(ctx *ctxPage.Field[T]) bool) *
 
 // Rules //
 // Rules allows you to provide a list of validation rules to run on your field.
-func (r *RadioResolvable[T]) Rules(fns ...rules.Rule) *RadioResolvable[T] {
+func (r *RadioResolvable[T]) Rules(fns ...*rules.Rule) *RadioResolvable[T] {
 	r.ValidationRulesArr = fns
 	return r
 }
 
 func (ir *RadioResolvable[T]) CustomRules(rs ...rules.CustomValidationCallback[T]) *RadioResolvable[T] {
-	var customRules []rules.CustomRule[T]
+	var customRules []*rules.CustomRule[T]
 	for _, r := range rs {
 		customRules = append(customRules, rules.Custom[T](r))
 	}
@@ -315,7 +315,7 @@ func (ir *RadioResolvable[T]) CustomRules(rs ...rules.CustomValidationCallback[T
 	return ir
 }
 func (ir *RadioResolvable[T]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *RadioResolvable[T] {
-	var customRules []rules.CustomRule[T]
+	var customRules []*rules.CustomRule[T]
 	for _, r := range rs {
 		customRules = append(customRules, rules.CustomArr[T](r))
 	}
@@ -374,7 +374,7 @@ func (ir *RadioResolvable[T]) ArrayMaxCount(max int) *RadioResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayMaxCount(max))
 	return ir
 }
-func (ir *RadioResolvable[T]) ArrayCountBetween(min, max int) *RadioResolvable[T] {
+func (ir *RadioResolvable[T]) ArrayCountBetween(min, max uint) *RadioResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayCountBetween(min, max))
 	return ir
 }
@@ -434,7 +434,7 @@ func (ir *RadioResolvable[T]) Integer() *RadioResolvable[T] {
 	return ir
 }
 func (ir *RadioResolvable[T]) BetweenNumber(min, max float64) *RadioResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NumberBetween(min, max))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.BetweenNumber(min, max))
 	return ir
 }
 func (ir *RadioResolvable[T]) Digits(length int) *RadioResolvable[T] {

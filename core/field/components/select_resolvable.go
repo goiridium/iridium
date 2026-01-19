@@ -600,7 +600,7 @@ func (ir *SelectResolvable[T]) Integer() *SelectResolvable[T] {
 	return ir
 }
 func (ir *SelectResolvable[T]) BetweenNumber(min, max float64) *SelectResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NumberBetween(min, max))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.BetweenNumber(min, max))
 	return ir
 }
 func (ir *SelectResolvable[T]) Digits(length int) *SelectResolvable[T] {

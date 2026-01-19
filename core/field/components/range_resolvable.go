@@ -266,13 +266,13 @@ func (ir *RangeResolvable[T]) InlineFn(value func(ctx *ctxPage.Field[T]) bool) *
 
 // Rules //
 // Rules allows you to provide a list of validation rules to run on your field.
-func (r *RangeResolvable[T]) Rules(fns ...rules.Rule) *RangeResolvable[T] {
+func (r *RangeResolvable[T]) Rules(fns ...*rules.Rule) *RangeResolvable[T] {
 	r.ValidationRulesArr = fns
 	return r
 }
 
 func (ir *RangeResolvable[T]) CustomRules(rs ...rules.CustomValidationCallback[T]) *RangeResolvable[T] {
-	var customRules []rules.CustomRule[T]
+	var customRules []*rules.CustomRule[T]
 	for _, r := range rs {
 		customRules = append(customRules, rules.Custom[T](r))
 	}
@@ -280,7 +280,7 @@ func (ir *RangeResolvable[T]) CustomRules(rs ...rules.CustomValidationCallback[T
 	return ir
 }
 func (ir *RangeResolvable[T]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *RangeResolvable[T] {
-	var customRules []rules.CustomRule[T]
+	var customRules []*rules.CustomRule[T]
 	for _, r := range rs {
 		customRules = append(customRules, rules.CustomArr[T](r))
 	}
@@ -339,7 +339,7 @@ func (ir *RangeResolvable[T]) ArrayMaxCount(max int) *RangeResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayMaxCount(max))
 	return ir
 }
-func (ir *RangeResolvable[T]) ArrayCountBetween(min, max int) *RangeResolvable[T] {
+func (ir *RangeResolvable[T]) ArrayCountBetween(min, max uint) *RangeResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayCountBetween(min, max))
 	return ir
 }
@@ -399,7 +399,7 @@ func (ir *RangeResolvable[T]) Integer() *RangeResolvable[T] {
 	return ir
 }
 func (ir *RangeResolvable[T]) BetweenNumber(min, max float64) *RangeResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NumberBetween(min, max))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.BetweenNumber(min, max))
 	return ir
 }
 func (ir *RangeResolvable[T]) Digits(length int) *RangeResolvable[T] {
