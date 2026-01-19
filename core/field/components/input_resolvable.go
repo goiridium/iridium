@@ -455,13 +455,13 @@ func (ir *InputResolvable[T]) InlineFn(value func(ctx *ctxPage.Field[T]) bool) *
 
 // Rules //
 // Rules allows you to provide a list of validation rules to run on your field.
-func (r *InputResolvable[T]) Rules(fns ...rules.Rule) *InputResolvable[T] {
+func (r *InputResolvable[T]) Rules(fns ...*rules.Rule) *InputResolvable[T] {
 	r.ValidationRulesArr = fns
 	return r
 }
 
 func (ir *InputResolvable[T]) CustomRules(rs ...rules.CustomValidationCallback[T]) *InputResolvable[T] {
-	var customRules []rules.CustomRule[T]
+	var customRules []*rules.CustomRule[T]
 	for _, r := range rs {
 		customRules = append(customRules, rules.Custom[T](r))
 	}
@@ -469,7 +469,7 @@ func (ir *InputResolvable[T]) CustomRules(rs ...rules.CustomValidationCallback[T
 	return ir
 }
 func (ir *InputResolvable[T]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *InputResolvable[T] {
-	var customRules []rules.CustomRule[T]
+	var customRules []*rules.CustomRule[T]
 	for _, r := range rs {
 		customRules = append(customRules, rules.CustomArr[T](r))
 	}
@@ -528,7 +528,7 @@ func (ir *InputResolvable[T]) ArrayMaxCount(max int) *InputResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayMaxCount(max))
 	return ir
 }
-func (ir *InputResolvable[T]) ArrayCountBetween(min, max int) *InputResolvable[T] {
+func (ir *InputResolvable[T]) ArrayCountBetween(min, max uint) *InputResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayCountBetween(min, max))
 	return ir
 }
@@ -588,7 +588,7 @@ func (ir *InputResolvable[T]) Integer() *InputResolvable[T] {
 	return ir
 }
 func (ir *InputResolvable[T]) BetweenNumber(min, max float64) *InputResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NumberBetween(min, max))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.BetweenNumber(min, max))
 	return ir
 }
 func (ir *InputResolvable[T]) Digits(length int) *InputResolvable[T] {
@@ -660,7 +660,10 @@ func (ir *InputResolvable[T]) StartsWith(prefixes ...string) *InputResolvable[T]
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.StartsWith(prefixes...))
 	return ir
 }
-
+func (ir *InputResolvable[T]) Email() *InputResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Email())
+	return ir
+}
 func (ir *InputResolvable[T]) In(allowed ...string) *InputResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
 	return ir

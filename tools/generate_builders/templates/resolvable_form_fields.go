@@ -196,7 +196,7 @@ func (ir *{{.Name}}Resolvable[T]) InlineFn(value func(ctx *ctxPage.Field[T]) boo
 
 // Rules //
 // Rules allows you to provide a list of validation rules to run on your field.
-func (r *{{.Name}}Resolvable[T]) Rules(fns ...rules.Rule) *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T]) Rules(fns ...*rules.Rule) *{{.Name}}Resolvable[T] {
 	r.ValidationRulesArr = fns
 	return r
 }

@@ -412,13 +412,13 @@ func (ir *FileUploadResolvable[T]) InlineFn(value func(ctx *ctxPage.Field[T]) bo
 
 // Rules //
 // Rules allows you to provide a list of validation rules to run on your field.
-func (r *FileUploadResolvable[T]) Rules(fns ...rules.Rule) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) Rules(fns ...*rules.Rule) *FileUploadResolvable[T] {
 	r.ValidationRulesArr = fns
 	return r
 }
 
 func (ir *FileUploadResolvable[T]) CustomRules(rs ...rules.CustomValidationCallback[T]) *FileUploadResolvable[T] {
-	var customRules []rules.CustomRule[T]
+	var customRules []*rules.CustomRule[T]
 	for _, r := range rs {
 		customRules = append(customRules, rules.Custom[T](r))
 	}
@@ -426,7 +426,7 @@ func (ir *FileUploadResolvable[T]) CustomRules(rs ...rules.CustomValidationCallb
 	return ir
 }
 func (ir *FileUploadResolvable[T]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *FileUploadResolvable[T] {
-	var customRules []rules.CustomRule[T]
+	var customRules []*rules.CustomRule[T]
 	for _, r := range rs {
 		customRules = append(customRules, rules.CustomArr[T](r))
 	}
@@ -485,7 +485,7 @@ func (ir *FileUploadResolvable[T]) ArrayMaxCount(max int) *FileUploadResolvable[
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayMaxCount(max))
 	return ir
 }
-func (ir *FileUploadResolvable[T]) ArrayCountBetween(min, max int) *FileUploadResolvable[T] {
+func (ir *FileUploadResolvable[T]) ArrayCountBetween(min, max uint) *FileUploadResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayCountBetween(min, max))
 	return ir
 }
@@ -545,7 +545,7 @@ func (ir *FileUploadResolvable[T]) Integer() *FileUploadResolvable[T] {
 	return ir
 }
 func (ir *FileUploadResolvable[T]) BetweenNumber(min, max float64) *FileUploadResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NumberBetween(min, max))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.BetweenNumber(min, max))
 	return ir
 }
 func (ir *FileUploadResolvable[T]) Digits(length int) *FileUploadResolvable[T] {
