@@ -7,7 +7,7 @@ import (
 func TestBetweenNumberAndDecimal(t *testing.T) {
 	ctx := NewFieldContext()
 
-	if ok, _ := BetweenNumber[TestStruct](1.5, 3.5)(ctx, []string{"2"}); !ok {
+	if ok, _ := NumberBetween[TestStruct](1.5, 3.5)(ctx, []string{"2"}); !ok {
 		t.Fatal("between number pass")
 	}
 	if ok, _ := Decimal[TestStruct](2)(ctx, []string{"1.23"}); !ok {
@@ -147,7 +147,7 @@ func TestIntegerRule(t *testing.T) {
 
 func TestBetweenNumber(t *testing.T) {
 	ctx := NewFieldContext()
-	cb := BetweenNumber[TestStruct](1.5, 3.5)
+	cb := NumberBetween[TestStruct](1.5, 3.5)
 
 	// Should pass - within range
 	if ok, _ := cb(ctx, []string{"2"}); !ok {

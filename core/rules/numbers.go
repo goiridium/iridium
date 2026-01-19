@@ -56,9 +56,9 @@ func Integer() *Rule {
 	}
 }
 
-// BetweenNumber validates that each value lies within [min, max] inclusive.
+// NumberBetween validates that each value lies within [min, max] inclusive.
 // Skips empty values.
-func BetweenNumber(min, max float64) *Rule {
+func NumberBetween(min, max float64) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {

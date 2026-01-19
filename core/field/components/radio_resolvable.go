@@ -434,7 +434,7 @@ func (ir *RadioResolvable[T]) Integer() *RadioResolvable[T] {
 	return ir
 }
 func (ir *RadioResolvable[T]) BetweenNumber(min, max float64) *RadioResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.BetweenNumber(min, max))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NumberBetween(min, max))
 	return ir
 }
 func (ir *RadioResolvable[T]) Digits(length int) *RadioResolvable[T] {

@@ -418,7 +418,7 @@ func (ir *TextAreaResolvable[T]) Integer() *TextAreaResolvable[T] {
 	return ir
 }
 func (ir *TextAreaResolvable[T]) BetweenNumber(min, max float64) *TextAreaResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.BetweenNumber(min, max))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NumberBetween(min, max))
 	return ir
 }
 func (ir *TextAreaResolvable[T]) Digits(length int) *TextAreaResolvable[T] {

@@ -368,7 +368,7 @@ func (ir *SwitchResolvable[T]) Integer() *SwitchResolvable[T] {
 	return ir
 }
 func (ir *SwitchResolvable[T]) BetweenNumber(min, max float64) *SwitchResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.BetweenNumber(min, max))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NumberBetween(min, max))
 	return ir
 }
 func (ir *SwitchResolvable[T]) Digits(length int) *SwitchResolvable[T] {

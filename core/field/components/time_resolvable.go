@@ -598,7 +598,7 @@ func (ir *TimeResolvable[T]) Integer() *TimeResolvable[T] {
 	return ir
 }
 func (ir *TimeResolvable[T]) BetweenNumber(min, max float64) *TimeResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.BetweenNumber(min, max))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NumberBetween(min, max))
 	return ir
 }
 func (ir *TimeResolvable[T]) Digits(length int) *TimeResolvable[T] {
