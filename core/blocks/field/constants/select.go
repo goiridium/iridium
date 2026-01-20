@@ -3,7 +3,7 @@ package constants
 import "github.com/iridiumgo/iridium/i18n"
 
 const (
-	SelectMaxCount int = 1
+	SelectMaxCount int = 10
 	SelectMinCount int = 1
 )
 

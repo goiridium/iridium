@@ -74,6 +74,7 @@ templ (dt *Time) Component() {
                     data-icon-left?={dt.GetPrefixIcon() != nil}
                     data-icon-right?={dt.GetPostfixIcon() != nil}
                     class="input"
+                    autocomplete="off"
                     @click.prevent
                     {dt.GetAttributes()...}
                 />
