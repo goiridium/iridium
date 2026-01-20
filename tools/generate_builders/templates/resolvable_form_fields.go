@@ -296,24 +296,24 @@ func (ir *{{.Name}}Resolvable[T]) DeclinedIf(field string, equals string) *{{.Na
 	return ir
 }
 
-func (ir *{{.Name}}Resolvable[T]) DateAfter(layout string, min string) *{{.Name}}Resolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateAfter(layout, min))
+func (ir *{{.Name}}Resolvable[T]) DateAfter(min time.Time) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateAfter(min))
 	return ir
 }
-func (ir *{{.Name}}Resolvable[T]) DateAfterOrEqual(layout string, min string) *{{.Name}}Resolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateAfterOrEqual(layout, min))
+func (ir *{{.Name}}Resolvable[T]) DateAfterOrEqual(min time.Time) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateAfterOrEqual(min))
 	return ir
 }
-func (ir *{{.Name}}Resolvable[T]) DateBefore(layout string, max string) *{{.Name}}Resolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateBefore(layout, max))
+func (ir *{{.Name}}Resolvable[T]) DateBefore(max time.Time) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateBefore(max))
 	return ir
 }
-func (ir *{{.Name}}Resolvable[T]) DateBeforeOrEqual(layout string, max string) *{{.Name}}Resolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateBeforeOrEqual(layout, max))
+func (ir *{{.Name}}Resolvable[T]) DateBeforeOrEqual(max time.Time) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateBeforeOrEqual(max))
 	return ir
 }
-func (ir *{{.Name}}Resolvable[T]) DateEquals(layout string, exact string) *{{.Name}}Resolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateEquals(layout, exact))
+func (ir *{{.Name}}Resolvable[T]) DateEquals(exact time.Time) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateEquals(exact))
 	return ir
 }
 

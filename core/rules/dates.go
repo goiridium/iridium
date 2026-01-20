@@ -12,6 +12,9 @@ func DateTime() *Rule {
 	return &Rule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			for _, s := range value {
+				if s == "" {
+					continue
+				}
 				if _, err := time.Parse(globals.RFC3339MilliNoZ, s); err != nil {
 					return false, w(i18n.T("validation.datetime"))
 				}
@@ -25,6 +28,9 @@ func Date() *Rule {
 	return &Rule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			for _, s := range value {
+				if s == "" {
+					continue
+				}
 				if _, err := time.Parse("2006-01-02", s); err != nil {
 					return false, w(i18n.T("validation.date"))
 				}
@@ -38,6 +44,9 @@ func Time() *Rule {
 	return &Rule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			for _, s := range value {
+				if s == "" {
+					continue
+				}
 				if _, err := time.Parse("15:04:05", s); err != nil {
 					return false, w(i18n.T("validation.time"))
 				}

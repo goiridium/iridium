@@ -3,6 +3,7 @@ package components
 import (
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -18,7 +19,6 @@ import (
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/util"
-	"github.com/iridiumgo/iridium/i18n"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
@@ -568,24 +568,24 @@ func (ir *SelectResolvable[T]) DeclinedIf(field string, equals string) *SelectRe
 	return ir
 }
 
-func (ir *SelectResolvable[T]) DateAfter(layout string, min string) *SelectResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateAfter(layout, min))
+func (ir *SelectResolvable[T]) DateAfter(min time.Time) *SelectResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateAfter(min))
 	return ir
 }
-func (ir *SelectResolvable[T]) DateAfterOrEqual(layout string, min string) *SelectResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateAfterOrEqual(layout, min))
+func (ir *SelectResolvable[T]) DateAfterOrEqual(min time.Time) *SelectResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateAfterOrEqual(min))
 	return ir
 }
-func (ir *SelectResolvable[T]) DateBefore(layout string, max string) *SelectResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateBefore(layout, max))
+func (ir *SelectResolvable[T]) DateBefore(max time.Time) *SelectResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateBefore(max))
 	return ir
 }
-func (ir *SelectResolvable[T]) DateBeforeOrEqual(layout string, max string) *SelectResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateBeforeOrEqual(layout, max))
+func (ir *SelectResolvable[T]) DateBeforeOrEqual(max time.Time) *SelectResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateBeforeOrEqual(max))
 	return ir
 }
-func (ir *SelectResolvable[T]) DateEquals(layout string, exact string) *SelectResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateEquals(layout, exact))
+func (ir *SelectResolvable[T]) DateEquals(exact time.Time) *SelectResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateEquals(exact))
 	return ir
 }
 
