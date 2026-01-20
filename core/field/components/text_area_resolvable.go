@@ -24,6 +24,8 @@ type TextAreaResolvable[T core.Model] struct {
 func NewTextAreaResolvable[T core.Model](name string) *TextAreaResolvable[T] {
 	return &TextAreaResolvable[T]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
+		MaxLengthInt:            util.Resolvable[*ctxPage.Field[T], uint]{IsStatic: true, StaticValue: 5000},
+		MinLengthInt:            util.Resolvable[*ctxPage.Field[T], uint]{IsStatic: true, StaticValue: 0},
 	}
 }
 

@@ -8,13 +8,11 @@ import (
 	"github.com/go-playground/form"
 	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/globals"
 )
 
 var Encoder *form.Encoder
 var Decoder *form.Decoder
-
-// RFC3339MilliNoZ is the layout for ISO strings without the 'Z' suffix. Clients don't send TZ info, just their wall clocks
-const RFC3339MilliNoZ = "2006-01-02T15:04:05.000"
 
 func init() {
 	Decoder = form.NewDecoder()
@@ -24,7 +22,7 @@ func init() {
 		if len(vals) == 0 || vals[0] == "" {
 			return time.Time{}, nil
 		}
-		return time.ParseInLocation(RFC3339MilliNoZ, vals[0], config.Config.GetLocation())
+		return time.ParseInLocation(globals.RFC3339MilliNoZ, vals[0], config.Config.GetLocation())
 	}
 
 	Decoder.RegisterCustomTypeFunc(func(vals []string) (interface{}, error) {
@@ -45,7 +43,7 @@ func init() {
 		}
 		results := make([]time.Time, 0)
 		for _, v := range vals {
-			t, err := time.ParseInLocation(RFC3339MilliNoZ, v, config.Config.GetLocation())
+			t, err := time.ParseInLocation(globals.RFC3339MilliNoZ, v, config.Config.GetLocation())
 			if err != nil {
 				return nil, err
 			}
@@ -60,7 +58,7 @@ func init() {
 		}
 		results := make([]*time.Time, 0)
 		for _, v := range vals {
-			t, err := time.ParseInLocation(RFC3339MilliNoZ, v, config.Config.GetLocation())
+			t, err := time.ParseInLocation(globals.RFC3339MilliNoZ, v, config.Config.GetLocation())
 			if err != nil {
 				return nil, err
 			}
@@ -78,7 +76,7 @@ func init() {
 			return ""
 		}
 		// Use the server's location to get the wall clock numbers
-		return t.In(config.Config.GetLocation()).Format(RFC3339MilliNoZ)
+		return t.In(config.Config.GetLocation()).Format(globals.RFC3339MilliNoZ)
 	}
 
 	Encoder.RegisterCustomTypeFunc(func(x interface{}) ([]string, error) {

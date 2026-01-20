@@ -63,7 +63,11 @@ func (cr *SwitchConcrete) GenerateImplicitRules() []rules.IRule {
 	if cr.ImplicitRulesBool == false {
 		return []rules.IRule{}
 	}
-	return cr.BaseFormFieldConcrete.GenerateImplicitRules()
+
+	outRules := cr.BaseFormFieldConcrete.GenerateImplicitRules()
+	outRules = append(outRules, rules.Single())
+	outRules = append(outRules, rules.Boolean())
+	return outRules
 }
 
 // Inherited Getters

@@ -30,7 +30,11 @@ func (i *RangeConcrete) GenerateImplicitRules() []rules.IRule {
 	if i.ImplicitRulesBool == false {
 		return []rules.IRule{}
 	}
-	return i.BaseFormFieldConcrete.GenerateImplicitRules()
+	outRules := i.BaseFormFieldConcrete.GenerateImplicitRules()
+	outRules = append(outRules, rules.Single())
+	outRules = append(outRules, rules.NumberBetween(float64(i.MinFloat), float64(i.MaxFloat)))
+	outRules = append(outRules, rules.Step(float64(i.StepFloat)))
+	return outRules
 }
 
 func (r *RangeConcrete) Component() templ.Component {

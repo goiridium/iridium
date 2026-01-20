@@ -33,6 +33,7 @@ func (i *TextAreaConcrete) GenerateImplicitRules() []rules.IRule {
 	outRules := i.BaseFormFieldConcrete.GenerateImplicitRules()
 
 	outRules = append(outRules, rules.LengthBetween(int(i.MinLengthInt), int(i.MaxLengthInt)))
+	outRules = append(outRules, rules.Single())
 	return outRules
 }
 

@@ -3,6 +3,7 @@ package components
 import (
 	"github.com/a-h/templ"
 	field2 "github.com/iridiumgo/iridium/core/blocks/field"
+	"github.com/iridiumgo/iridium/core/field/components/config"
 	"github.com/iridiumgo/iridium/core/rules"
 
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -30,7 +31,32 @@ func (i *TimeConcrete) GenerateImplicitRules() []rules.IRule {
 	if i.ImplicitRulesBool == false {
 		return []rules.IRule{}
 	}
+
 	outRules := i.BaseFormFieldConcrete.GenerateImplicitRules()
+
+	outRules = append(outRules, rules.DateTime())
+
+	switch i.ModeConst {
+	case config.ModeSingle:
+		outRules = append(outRules, rules.Single())
+
+	case config.ModeMultiple:
+
+	case config.ModeRange:
+	}
+
+	if i.MaxDateT != nil {
+		outRules = append(outRules, rules.DateBeforeOrEqual(*i.MaxDateT))
+	}
+	if i.MinDateT != nil {
+		outRules = append(outRules, rules.DateAfterOrEqual(*i.MinDateT))
+	}
+	if i.HourIncrementInt != 0 {
+		outRules = append(outRules, rules.HourIncrement(i.HourIncrementInt))
+	}
+	if i.MinuteIncrementInt != 0 {
+		outRules = append(outRules, rules.MinuteIncrement(i.MinuteIncrementInt))
+	}
 
 	return outRules
 }
