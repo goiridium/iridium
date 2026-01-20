@@ -86,7 +86,11 @@ func (i *SelectConcrete) GenerateImplicitRules() []rules.IRule {
 		if i.NullableSingleBool {
 			min = 0
 		}
-		outRules = append(outRules, rules.ArrayCountBetween(min, i.MaxCountInt))
+		max := i.OptionsMap.Len()
+		if i.MaxCountInt > 0 {
+			max = i.MaxCountInt
+		}
+		outRules = append(outRules, rules.ArrayCountBetween(min, max))
 	} else {
 		outRules = append(outRules, rules.Single())
 	}
