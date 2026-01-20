@@ -169,3 +169,33 @@ func LessThanOrEqual(threshold float64, epsilon ...float64) *Rule {
 		i18n.T("validation.less_than_or_equal", fmtFloat(threshold)),
 	)
 }
+
+// Step validates that each non-empty value is a multiple of the given step.
+func Step(step float64, epsilon ...float64) *Rule {
+	e := EPSILON
+	if len(epsilon) > 0 {
+		e = epsilon[0]
+	}
+	return &Rule{
+		CurrentlyRequired: false,
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+			for _, s := range value {
+				if s == "" {
+					continue
+				}
+				n, err := strconv.ParseFloat(s, 64)
+				if err != nil {
+					return false, i18n.T("validation.numeric")
+				}
+
+				// Check if the number is a multiple of the step.
+				remainder := math.Abs(math.Remainder(n, step))
+
+				if remainder > e && math.Abs(remainder-step) > e {
+					return false, i18n.T("validation.step", fmtFloat(step))
+				}
+			}
+			return true, ""
+		},
+	}
+}

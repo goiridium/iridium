@@ -7,15 +7,15 @@ import (
 
 func RunFieldValidation(ctx ctxRules.ICtxRule, value []string, baseFieldRules []rules.IRule, implicit []rules.IRule) (bool, string) {
 	if !ctx.WillValidate() {
-		return true, ""
+		return false, ""
 	}
 	// Run registered rules (if any)
 	r := append(baseFieldRules, implicit...)
 	for _, rule := range r {
 		ok, msg := rule.Validate(ctx, value)
 		if !ok {
-			return false, msg
+			return true, msg
 		}
 	}
-	return true, ""
+	return false, ""
 }

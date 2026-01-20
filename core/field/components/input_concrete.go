@@ -87,6 +87,12 @@ func (i *InputConcrete) GenerateImplicitRules() []rules.IRule {
 	case config.NumberInputType.String():
 		outRules = append(outRules, rules.Numeric())
 		outRules = append(outRules, rules.NumberBetween(i.MinValueFlt, i.MaxValueFlt))
+		if i.NumericStepFlt > 0 {
+			outRules = append(outRules, rules.Step(i.NumericStepFlt))
+
+			precision := rules.GetDecimalPlaces(i.NumericStepFlt)
+			outRules = append(outRules, rules.Decimals(precision))
+		}
 	default:
 		outRules = append(outRules, rules.LengthBetween(i.MinLengthInt, i.MaxLengthInt))
 	}

@@ -20,7 +20,7 @@ func RegisterInput[T core.Model]() {
 					TypeStr:          i.TypeStr.Get(ctx),
 					ModeStr:          i.ModeStr.Get(ctx),
 					DescriptionStr:   i.DescriptionStr.Get(ctx),
-					NumericStepInt:   i.NumericStepInt.Get(ctx),
+					NumericStepFlt:   i.NumericStepFlt.Get(ctx),
 					AutoCompleteBool: i.AutoCompleteBool.Get(ctx),
 					//PlaceholderStr:
 					PrefixIconObj:  i.PrefixIconObj.Get(ctx),

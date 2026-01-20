@@ -21,7 +21,7 @@ type InputResolvable[T core.Model] struct {
 	*field.BaseFormFieldResolvable[T]
 	TypeStr          util.Resolvable[*ctxPage.Field[T], string]
 	ModeStr          util.Resolvable[*ctxPage.Field[T], string]
-	NumericStepInt   util.Resolvable[*ctxPage.Field[T], int]
+	NumericStepFlt   util.Resolvable[*ctxPage.Field[T], float64]
 	AutoCompleteBool util.Resolvable[*ctxPage.Field[T], bool]
 	TextStr          util.Resolvable[*ctxPage.Field[T], string]
 	DescriptionStr   util.Resolvable[*ctxPage.Field[T], string]
@@ -36,6 +36,7 @@ type InputResolvable[T core.Model] struct {
 func NewInputResolvable[T core.Model](name string) *InputResolvable[T] {
 	return &InputResolvable[T]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
+		NumericStepFlt:          util.Resolvable[*ctxPage.Field[T], float64]{StaticValue: 0.01, IsStatic: true},
 		TypeStr:                 util.Resolvable[*ctxPage.Field[T], string]{StaticValue: config.TextInputType.String(), IsStatic: true},
 		ModeStr:                 util.Resolvable[*ctxPage.Field[T], string]{StaticValue: config.NoneInputMode.String(), IsStatic: true},
 		MaxLengthInt:            util.Resolvable[*ctxPage.Field[T], int]{StaticValue: 100, IsStatic: true},
@@ -101,13 +102,13 @@ func (ir *InputResolvable[T]) Number() *InputResolvable[T] {
 
 // NumericStep sets the step attribute on numeric type inputs. You should apply Number when in use as well.
 func (ir *InputResolvable[T]) NumericStep(step float64) *InputResolvable[T] {
-	util.SetFieldValue(&ir.NumericStepInt, step)
+	util.SetFieldValue(&ir.NumericStepFlt, step)
 	return ir
 }
 
 // NumbericStepFn is a callback alias for NumericStep
 func (ir *InputResolvable[T]) NumericStepFn(step func(ctx *ctxPage.Field[T]) int) *InputResolvable[T] {
-	util.SetFieldValue(&ir.NumericStepInt, step)
+	util.SetFieldValue(&ir.NumericStepFlt, step)
 	return ir
 }
 
@@ -263,7 +264,7 @@ func (ir *InputResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 		PrefixIconObj:           ir.PrefixIconObj,
 		TypeStr:                 ir.TypeStr,
 		ModeStr:                 ir.ModeStr,
-		NumericStepInt:          ir.NumericStepInt,
+		NumericStepFlt:          ir.NumericStepFlt,
 		AutoCompleteBool:        ir.AutoCompleteBool,
 		MaxValueFlt:             ir.MaxValueFlt,
 		MinValueFlt:             ir.MinValueFlt,
