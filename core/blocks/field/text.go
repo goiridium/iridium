@@ -23,6 +23,7 @@ type ITextInputBlock interface {
 	GetMinValueFlt() float64
 	GetMaxLengthInt() int
 	GetMinLengthInt() int
+	GetPlaceholderStr() string
 }
 
 type TextInputBlock struct {
@@ -97,4 +98,7 @@ func (tib *TextInputBlock) GetMaxLengthInt() int {
 }
 func (tib *TextInputBlock) GetMinLengthInt() int {
 	return tib.MinLengthInt
+}
+func (tib *TextInputBlock) GetPlaceholderStr() string {
+	return tib.PlaceholderStr
 }

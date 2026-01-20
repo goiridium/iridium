@@ -49,6 +49,9 @@ templ inputField(i *Input) {
                 maxlength={i.GetMaxLengthInt()}
                 minlength={i.GetMinLengthInt()}
             }
+            if i.GetPlaceholderStr() != "" {
+                placeholder={i.GetPlaceholderStr()}
+            }
             autocomplete?={ i.IsAutoComplete() }
 			data-icon-left?={i.GetPrefixIcon() != nil}
             data-icon-right?={i.GetPostfixIcon() != nil}

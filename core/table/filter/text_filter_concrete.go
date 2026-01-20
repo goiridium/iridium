@@ -178,6 +178,9 @@ func (tfc *TextFilterConcrete[T, Query]) IsAutoCompleted() bool {
 func (tfc *TextFilterConcrete[T, Query]) IsDisabled() bool {
 	return tfc.DisabledBool
 }
+func (tfc *TextFilterConcrete[T, Query]) GetPlaceholderStr() string {
+	return tfc.PlaceholderStr
+}
 
 func (tfc *TextFilterConcrete[T, Query]) Component() templ.Component {
 	tfc.AttributesMap = map[string]any{

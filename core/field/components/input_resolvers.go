@@ -22,13 +22,13 @@ func RegisterInput[T core.Model]() {
 					DescriptionStr:   i.DescriptionStr.Get(ctx),
 					NumericStepFlt:   i.NumericStepFlt.Get(ctx),
 					AutoCompleteBool: i.AutoCompleteBool.Get(ctx),
-					//PlaceholderStr:
-					PrefixIconObj:  i.PrefixIconObj.Get(ctx),
-					PostfixIconObj: i.PostfixIconObj.Get(ctx),
-					MaxValueFlt:    i.MaxValueFlt.Get(ctx),
-					MinValueFlt:    i.MinValueFlt.Get(ctx),
-					MaxLengthInt:   i.MaxLengthInt.Get(ctx),
-					MinLengthInt:   i.MinLengthInt.Get(ctx),
+					PlaceholderStr:   i.PlaceholderStr.Get(ctx),
+					PrefixIconObj:    i.PrefixIconObj.Get(ctx),
+					PostfixIconObj:   i.PostfixIconObj.Get(ctx),
+					MaxValueFlt:      i.MaxValueFlt.Get(ctx),
+					MinValueFlt:      i.MinValueFlt.Get(ctx),
+					MaxLengthInt:     i.MaxLengthInt.Get(ctx),
+					MinLengthInt:     i.MinLengthInt.Get(ctx),
 				},
 			}
 			inputConcrete.FailedValidationBool, inputConcrete.ValidationMessageArr = field2.RunFieldValidation(ctx, inputConcrete.ValueArr, i.UserDefinedRules.GetRuleList(), inputConcrete.GenerateImplicitRules())
