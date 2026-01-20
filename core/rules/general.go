@@ -81,8 +81,6 @@ func Filled() *Rule {
 	}
 }
 
-const RuleFilled string = "Filled"
-
 // Prohibited fails if any non-empty value is provided.
 func Prohibited() *Rule {
 	return &Rule{
@@ -176,6 +174,21 @@ func LengthBetween(min, max int) *Rule {
 				}
 			}
 			return true, ""
+		},
+	}
+}
+
+func Bail(rulesList ...Rule) *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+			var failed = false
+			for _, r := range rulesList {
+				if ok, msg := r.ValidationCallback(ctx, value); !ok {
+					failed = true
+					return false, msg
+				}
+			}
+			return !failed, ""
 		},
 	}
 }
