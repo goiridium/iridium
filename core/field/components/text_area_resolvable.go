@@ -5,6 +5,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/blocks/field/constants"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
@@ -24,8 +25,8 @@ type TextAreaResolvable[T core.Model] struct {
 func NewTextAreaResolvable[T core.Model](name string) *TextAreaResolvable[T] {
 	return &TextAreaResolvable[T]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
-		MaxLengthInt:            util.Resolvable[*ctxPage.Field[T], uint]{IsStatic: true, StaticValue: 5000},
-		MinLengthInt:            util.Resolvable[*ctxPage.Field[T], uint]{IsStatic: true, StaticValue: 0},
+		MaxLengthInt:            util.Resolvable[*ctxPage.Field[T], uint]{IsStatic: true, StaticValue: constants.TextAreaMaxLength},
+		MinLengthInt:            util.Resolvable[*ctxPage.Field[T], uint]{IsStatic: true, StaticValue: constants.TextAreaMinLength},
 	}
 }
 

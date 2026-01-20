@@ -4,6 +4,7 @@ import (
 	"math"
 
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/blocks/field/constants"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/view/icon"
@@ -37,13 +38,13 @@ type InputResolvable[T core.Model] struct {
 func NewInputResolvable[T core.Model](name string) *InputResolvable[T] {
 	return &InputResolvable[T]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
-		NumericStepFlt:          util.Resolvable[*ctxPage.Field[T], float64]{StaticValue: 0.01, IsStatic: true},
-		TypeStr:                 util.Resolvable[*ctxPage.Field[T], string]{StaticValue: config.TextInputType.String(), IsStatic: true},
+		NumericStepFlt:          util.Resolvable[*ctxPage.Field[T], float64]{StaticValue: constants.TextNumericStep, IsStatic: true},
+		TypeStr:                 util.Resolvable[*ctxPage.Field[T], string]{StaticValue: constants.TextType, IsStatic: true},
 		ModeStr:                 util.Resolvable[*ctxPage.Field[T], string]{StaticValue: config.NoneInputMode.String(), IsStatic: true},
-		MaxLengthInt:            util.Resolvable[*ctxPage.Field[T], int]{StaticValue: 100, IsStatic: true},
-		MinLengthInt:            util.Resolvable[*ctxPage.Field[T], int]{StaticValue: 0, IsStatic: true},
-		MaxValueFlt:             util.Resolvable[*ctxPage.Field[T], float64]{StaticValue: math.MaxFloat64, IsStatic: true},
-		MinValueFlt:             util.Resolvable[*ctxPage.Field[T], float64]{StaticValue: -math.MaxFloat64, IsStatic: true},
+		MaxLengthInt:            util.Resolvable[*ctxPage.Field[T], int]{StaticValue: constants.TextMaxLength, IsStatic: true},
+		MinLengthInt:            util.Resolvable[*ctxPage.Field[T], int]{StaticValue: constants.TextMinLength, IsStatic: true},
+		MaxValueFlt:             util.Resolvable[*ctxPage.Field[T], float64]{StaticValue: constants.TextMaxValue, IsStatic: true},
+		MinValueFlt:             util.Resolvable[*ctxPage.Field[T], float64]{StaticValue: constants.TextMinValue, IsStatic: true},
 	}
 }
 

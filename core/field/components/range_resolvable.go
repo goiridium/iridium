@@ -5,6 +5,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/blocks/field/constants"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
@@ -22,9 +23,9 @@ type RangeResolvable[T core.Model] struct {
 func NewRangeResolvable[T core.Model](name string) *RangeResolvable[T] {
 	return &RangeResolvable[T]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
-		MaxFloat:                util.Resolvable[*ctxPage.Field[T], float32]{IsStatic: true, StaticValue: 100},
-		MinFloat:                util.Resolvable[*ctxPage.Field[T], float32]{IsStatic: true, StaticValue: 0},
-		StepFloat:               util.Resolvable[*ctxPage.Field[T], float32]{IsStatic: true, StaticValue: 1},
+		MaxFloat:                util.Resolvable[*ctxPage.Field[T], float32]{IsStatic: true, StaticValue: constants.RangeMax},
+		MinFloat:                util.Resolvable[*ctxPage.Field[T], float32]{IsStatic: true, StaticValue: constants.RangeMin},
+		StepFloat:               util.Resolvable[*ctxPage.Field[T], float32]{IsStatic: true, StaticValue: constants.RangeNumericStep},
 	}
 }
 

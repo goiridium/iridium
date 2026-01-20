@@ -4,7 +4,6 @@ import (
 	"time"
 
 	"github.com/iridiumgo/iridium/core/context/ctxRules"
-	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/globals"
 	"github.com/iridiumgo/iridium/i18n"
 )

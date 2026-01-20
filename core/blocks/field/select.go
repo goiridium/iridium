@@ -6,6 +6,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core/blocks/field/constants"
 	"github.com/iridiumgo/iridium/core/collections"
 )
 
@@ -55,8 +56,10 @@ func NewSelectBlock() *SelectBlock {
 		GroupedOptionsMap: collections.NewOrderedMap[string, collections.IOrderedMap[string, string]](),
 		AlpineKeysArr:     []string{},
 		AlpineLabelsArr:   []string{},
-		MaxCountInt:       1,
-		MinCountInt:       1,
+		PlaceholderStr:    constants.SelectPlaceholder,
+		NoResultsTextStr:  constants.SelectNoResults,
+		MaxCountInt:       constants.SelectMaxCount,
+		MinCountInt:       constants.SelectMinCount,
 	}
 }
 

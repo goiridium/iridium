@@ -6,9 +6,9 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core/blocks/field/constants"
 	"github.com/iridiumgo/iridium/core/field/components/config"
 	"github.com/iridiumgo/iridium/view/icon"
-	"github.com/iridiumgo/iridium/view/icon/icons"
 )
 
 type ITimeBlock interface {
@@ -43,9 +43,9 @@ type TimeBlock struct {
 
 func NewTimeBlock() *TimeBlock {
 	return &TimeBlock{
-		ModeConst:       config.ModeSingle,
+		ModeConst:       constants.TimeMode,
 		CustomConfigMap: make(map[string]any),
-		PrefixIconObj:   icons.Calendar,
+		PrefixIconObj:   constants.TimePrefixIcon,
 	}
 }
 
