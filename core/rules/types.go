@@ -7,9 +7,9 @@ import (
 import "github.com/iridiumgo/iridium/core"
 
 // ValidationCallback represents the function signature for field validation
-type ValidationCallback func(ctx ctxRules.ICtxRule, value []string) (bool, string)
-type CustomValidationCallback[M core.Model] func(ctx *ctxPage.Field[M], value string) (bool, string)
-type CustomArrValidationCallback[M core.Model] func(ctx *ctxPage.Field[M], value []string) (bool, string)
+type ValidationCallback func(ctx ctxRules.ICtxRule, value []string) (bool, []string)
+type CustomValidationCallback[M core.Model] func(ctx *ctxPage.Field[M], value string) (bool, []string)
+type CustomArrValidationCallback[M core.Model] func(ctx *ctxPage.Field[M], value []string) (bool, []string)
 
 type Rule struct {
 	ValidationCallback ValidationCallback
@@ -19,7 +19,7 @@ type Rule struct {
 	CurrentlyRequired bool
 }
 
-func (r *Rule) Validate(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+func (r *Rule) Validate(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 	return r.ValidationCallback(ctx, value)
 }
 
@@ -30,10 +30,10 @@ type CustomRule[M core.Model] struct {
 	CurrentlyRequired bool
 }
 
-func (cr *CustomRule[M]) Validate(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+func (cr *CustomRule[M]) Validate(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 	return cr.ValidationCallback(ctx.(*ctxPage.Field[M]), value)
 }
 
 type IRule interface {
-	Validate(ctx ctxRules.ICtxRule, value []string) (bool, string)
+	Validate(ctx ctxRules.ICtxRule, value []string) (bool, []string)
 }

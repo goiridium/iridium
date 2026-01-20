@@ -12,7 +12,7 @@ package rules
 //		return func(_ *testCtx, _ []string) (bool, string) { return false, msg }
 //	}
 //	pass := func() rules.ValidationCallback[*testCtx] {
-//		return func(_ *testCtx, _ []string) (bool, string) { return true, "" }
+//		return func(_ *testCtx, _ []string) (bool, string) { return true, []string{} }
 //	}
 //
 //	if ok, _ := rules.AnyOf[*testCtx](fail("x"), pass())(&testCtx{}, []string{"a"}); !ok {
@@ -100,7 +100,7 @@ package rules
 //func TestSometimes(t *testing.T) {
 //	inner := func(_ *testCtx, v []string) (bool, string) {
 //		if len(v) > 0 && v[0] == "ok" {
-//			return true, ""
+//			return true, []string{}
 //		}
 //		return false, "bad"
 //	}

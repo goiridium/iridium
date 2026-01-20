@@ -12,13 +12,13 @@ import (
 func ArrayContains(needle string) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			for _, s := range value {
 				if s == needle {
-					return true, ""
+					return true, []string{}
 				}
 			}
-			return false, i18n.T("validation.array_contains", needle)
+			return false, w(i18n.T("validation.array_contains", needle))
 		},
 	}
 }
@@ -27,13 +27,13 @@ func ArrayContains(needle string) *Rule {
 func ArrayDoesntContain(needle string) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			for _, s := range value {
 				if s == needle {
-					return false, i18n.T("validation.array_doesnt_contain", needle)
+					return false, w(i18n.T("validation.array_doesnt_contain", needle))
 				}
 			}
-			return true, ""
+			return true, []string{}
 		},
 	}
 }
@@ -42,7 +42,7 @@ func ArrayDoesntContain(needle string) *Rule {
 func ArrayDistinct() *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			seen := make(map[string]struct{}, len(value))
 			for _, v := range value {
 				k := strings.TrimSpace(v)
@@ -50,11 +50,11 @@ func ArrayDistinct() *Rule {
 					continue
 				}
 				if _, exists := seen[k]; exists {
-					return false, i18n.T("validation.distinct")
+					return false, w(i18n.T("validation.distinct"))
 				}
 				seen[k] = struct{}{}
 			}
-			return true, ""
+			return true, []string{}
 		},
 	}
 }
@@ -63,11 +63,11 @@ func ArrayDistinct() *Rule {
 func ArrayCount(count int) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			if len(value) != count {
-				return false, i18n.T("validation.count", strconv.Itoa(count))
+				return false, w(i18n.T("validation.count", strconv.Itoa(count)))
 			}
-			return true, ""
+			return true, []string{}
 		},
 	}
 }
@@ -78,7 +78,7 @@ const RuleArrayCount string = "Count"
 func ArrayMinCount(min int) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			count := 0
 			for _, v := range value {
 				if strings.TrimSpace(v) != "" {
@@ -86,9 +86,9 @@ func ArrayMinCount(min int) *Rule {
 				}
 			}
 			if count < min {
-				return false, i18n.T("validation.min_count", strconv.Itoa(min))
+				return false, w(i18n.T("validation.min_count", strconv.Itoa(min)))
 			}
-			return true, ""
+			return true, []string{}
 		},
 	}
 }
@@ -97,7 +97,7 @@ func ArrayMinCount(min int) *Rule {
 func ArrayMaxCount(max int) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			count := 0
 			for _, v := range value {
 				if strings.TrimSpace(v) != "" {
@@ -105,9 +105,9 @@ func ArrayMaxCount(max int) *Rule {
 				}
 			}
 			if count > max {
-				return false, i18n.T("validation.max_count", strconv.Itoa(max))
+				return false, w(i18n.T("validation.max_count", strconv.Itoa(max)))
 			}
-			return true, ""
+			return true, []string{}
 		},
 	}
 }
@@ -116,7 +116,7 @@ func ArrayMaxCount(max int) *Rule {
 func ArrayCountBetween(min int, max int) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			var count int = 0
 			for _, v := range value {
 				if strings.TrimSpace(v) != "" {
@@ -124,9 +124,9 @@ func ArrayCountBetween(min int, max int) *Rule {
 				}
 			}
 			if count < min || count > max {
-				return false, i18n.T("validation.count_between", strconv.Itoa(min), strconv.Itoa(max))
+				return false, w(i18n.T("validation.count_between", strconv.Itoa(min), strconv.Itoa(max)))
 			}
-			return true, ""
+			return true, []string{}
 		},
 	}
 }

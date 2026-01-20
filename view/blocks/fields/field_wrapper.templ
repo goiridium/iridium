@@ -3,6 +3,7 @@ package fields
 import (
     "github.com/iridiumgo/iridium/view/icon/icons"
     "fmt"
+	"github.com/iridiumgo/iridium/i18n"
 )
 
 type ViewFormField interface {
@@ -67,7 +68,7 @@ templ ValidationMessages(errors []string) {
                         <div class="validation-popover-content">
                             <div class="validation-popover-header">
                                 <span class="validation-popover-title">
-                                    All Errors ({ fmt.Sprint(len(errors)) })
+                                    {i18n.T("validation.all_errors")} ({ fmt.Sprint(len(errors)) })
                                 </span>
                             </div>
 
