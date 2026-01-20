@@ -292,6 +292,61 @@
     }
 }
 
+/* Validation Message */
+@layer components {
+    .validation-message {
+        @apply mt-2 flex items-center gap-2;
+    }
+
+    .validation-message-primary {
+        @apply text-sm font-semibold text-destructive leading-none;
+    }
+
+    .validation-popover-wrapper {
+        @apply relative inline-flex items-center;
+    }
+
+    .validation-badge {
+        @apply border-transparent bg-destructive text-white rounded-full px-1.5 py-0.5 text-[10px] cursor-help transition-transform hover:scale-110 active:scale-95 hover:bg-destructive/90 dark:bg-destructive/60 inline-flex items-center justify-center font-medium;
+    }
+
+    .validation-popover {
+        @apply w-96 z-50;
+    }
+
+    .validation-popover-content {
+        @apply rounded-md border border-border shadow-2xl overflow-hidden bg-popover text-popover-foreground;
+    }
+
+    .validation-popover-header {
+        @apply px-2.5 py-1.5 border-b border-border bg-muted/50;
+    }
+
+    .validation-popover-title {
+        @apply text-[10px] font-black uppercase tracking-widest text-muted-foreground;
+    }
+
+    .validation-popover-body {
+        @apply p-3;
+    }
+
+    .validation-error-list {
+        @apply space-y-2;
+    }
+
+    .validation-error-item {
+        @apply text-xs leading-relaxed flex items-start gap-2 text-popover-foreground;
+    }
+
+    .validation-error-icon {
+        @apply mt-0.5 flex-shrink-0 text-destructive;
+    }
+
+    .validation-error-text {
+        @apply font-medium truncate;
+    }
+}
+
 /* Alert */
 @layer components {
     .alert,

@@ -1,6 +1,9 @@
 package fields
 
-import "github.com/iridiumgo/iridium/view/icon/icons"
+import (
+    "github.com/iridiumgo/iridium/view/icon/icons"
+    "fmt"
+)
 
 type ViewFormField interface {
     GetId() string
@@ -26,11 +29,66 @@ templ Label(field ViewFormField) {
     }
 }
 
+
 templ ValidationMessage(msg string) {
-    if msg != "" {
-        <p class="mt-1 text-sm text-red-600">
-            { msg }
-        </p>
+    {{ errors := []string{"Numeric step must be 0.0001", "Value is too high", "Fix the formatting"} }}
+    if len(errors) > 0 {
+        <div class="validation-message">
+            <p class="validation-message-primary">
+                { errors[0] }
+            </p>
+
+            if len(errors) > 1 {
+                <div
+                    class="validation-popover-wrapper"
+                    x-data="{ open: false }"
+                >
+                    <button
+                        type="button"
+                        class="validation-badge"
+                        @mouseenter="open = true"
+                        @mouseleave="open = false"
+                        x-ref="trigger"
+                    >
+                        +{ fmt.Sprint(len(errors) - 1) }
+                    </button>
+
+                    <div
+                        x-anchor.bottom-center.offset.8="$refs.trigger"
+                        x-show="open"
+                        x-cloak
+                        x-transition:enter="transition ease-out duration-200"
+                        x-transition:enter-start="opacity-0 scale-95"
+                        x-transition:enter-end="opacity-100 scale-100"
+                        x-transition:leave="transition ease-in duration-150"
+                        x-transition:leave-start="opacity-100 scale-100"
+                        x-transition:leave-end="opacity-0 scale-95"
+                        class="validation-popover"
+                    >
+                        <div class="validation-popover-content">
+                            <div class="validation-popover-header">
+                                <span class="validation-popover-title">
+                                    All Errors ({ fmt.Sprint(len(errors)) })
+                                </span>
+                            </div>
+
+                            <div class="validation-popover-body">
+                                <ul class="validation-error-list">
+                                    for _, err := range errors {
+                                        <li class="validation-error-item">
+                                            <span class="validation-error-icon">
+                                                @icons.X.Size("xs").Component()
+                                            </span>
+                                            <span class="validation-error-text">{ err }</span>
+                                        </li>
+                                    }
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
     }
 }
 
