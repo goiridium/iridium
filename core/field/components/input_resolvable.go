@@ -1,7 +1,7 @@
 package components
 
 import (
-	"math"
+	"time"
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/blocks/field/constants"
@@ -574,24 +574,24 @@ func (ir *InputResolvable[T]) DeclinedIf(field string, equals string) *InputReso
 	return ir
 }
 
-func (ir *InputResolvable[T]) DateAfter(layout string, min string) *InputResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateAfter(layout, min))
+func (ir *InputResolvable[T]) DateAfter(min time.Time) *InputResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateAfter(min))
 	return ir
 }
-func (ir *InputResolvable[T]) DateAfterOrEqual(layout string, min string) *InputResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateAfterOrEqual(layout, min))
+func (ir *InputResolvable[T]) DateAfterOrEqual(min time.Time) *InputResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateAfterOrEqual(min))
 	return ir
 }
-func (ir *InputResolvable[T]) DateBefore(layout string, max string) *InputResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateBefore(layout, max))
+func (ir *InputResolvable[T]) DateBefore(max time.Time) *InputResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateBefore(max))
 	return ir
 }
-func (ir *InputResolvable[T]) DateBeforeOrEqual(layout string, max string) *InputResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateBeforeOrEqual(layout, max))
+func (ir *InputResolvable[T]) DateBeforeOrEqual(max time.Time) *InputResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateBeforeOrEqual(max))
 	return ir
 }
-func (ir *InputResolvable[T]) DateEquals(layout string, exact string) *InputResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateEquals(layout, exact))
+func (ir *InputResolvable[T]) DateEquals(exact time.Time) *InputResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateEquals(exact))
 	return ir
 }
 
@@ -680,7 +680,6 @@ func (ir *InputResolvable[T]) StartsWith(prefixes ...string) *InputResolvable[T]
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.StartsWith(prefixes...))
 	return ir
 }
-
 func (ir *InputResolvable[T]) In(allowed ...string) *InputResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
 	return ir

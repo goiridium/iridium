@@ -15,7 +15,6 @@ import (
 	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/util"
 	"github.com/iridiumgo/iridium/view/icon"
-	"github.com/iridiumgo/iridium/view/icon/icons"
 )
 
 type TimeResolvable[T core.Model] struct {
@@ -565,24 +564,24 @@ func (ir *TimeResolvable[T]) DeclinedIf(field string, equals string) *TimeResolv
 	return ir
 }
 
-func (ir *TimeResolvable[T]) DateAfter(layout string, min string) *TimeResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateAfter(layout, min))
+func (ir *TimeResolvable[T]) DateAfter(min time.Time) *TimeResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateAfter(min))
 	return ir
 }
-func (ir *TimeResolvable[T]) DateAfterOrEqual(layout string, min string) *TimeResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateAfterOrEqual(layout, min))
+func (ir *TimeResolvable[T]) DateAfterOrEqual(min time.Time) *TimeResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateAfterOrEqual(min))
 	return ir
 }
-func (ir *TimeResolvable[T]) DateBefore(layout string, max string) *TimeResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateBefore(layout, max))
+func (ir *TimeResolvable[T]) DateBefore(max time.Time) *TimeResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateBefore(max))
 	return ir
 }
-func (ir *TimeResolvable[T]) DateBeforeOrEqual(layout string, max string) *TimeResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateBeforeOrEqual(layout, max))
+func (ir *TimeResolvable[T]) DateBeforeOrEqual(max time.Time) *TimeResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateBeforeOrEqual(max))
 	return ir
 }
-func (ir *TimeResolvable[T]) DateEquals(layout string, exact string) *TimeResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateEquals(layout, exact))
+func (ir *TimeResolvable[T]) DateEquals(exact time.Time) *TimeResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateEquals(exact))
 	return ir
 }
 

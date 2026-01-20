@@ -1,6 +1,8 @@
 package components
 
 import (
+	"time"
+
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
@@ -400,24 +402,24 @@ func (ir *RadioResolvable[T]) DeclinedIf(field string, equals string) *RadioReso
 	return ir
 }
 
-func (ir *RadioResolvable[T]) DateAfter(layout string, min string) *RadioResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateAfter(layout, min))
+func (ir *RadioResolvable[T]) DateAfter(min time.Time) *RadioResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateAfter(min))
 	return ir
 }
-func (ir *RadioResolvable[T]) DateAfterOrEqual(layout string, min string) *RadioResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateAfterOrEqual(layout, min))
+func (ir *RadioResolvable[T]) DateAfterOrEqual(min time.Time) *RadioResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateAfterOrEqual(min))
 	return ir
 }
-func (ir *RadioResolvable[T]) DateBefore(layout string, max string) *RadioResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateBefore(layout, max))
+func (ir *RadioResolvable[T]) DateBefore(max time.Time) *RadioResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateBefore(max))
 	return ir
 }
-func (ir *RadioResolvable[T]) DateBeforeOrEqual(layout string, max string) *RadioResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateBeforeOrEqual(layout, max))
+func (ir *RadioResolvable[T]) DateBeforeOrEqual(max time.Time) *RadioResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateBeforeOrEqual(max))
 	return ir
 }
-func (ir *RadioResolvable[T]) DateEquals(layout string, exact string) *RadioResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateEquals(layout, exact))
+func (ir *RadioResolvable[T]) DateEquals(exact time.Time) *RadioResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateEquals(exact))
 	return ir
 }
 
