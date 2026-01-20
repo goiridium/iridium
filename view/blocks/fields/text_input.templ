@@ -40,14 +40,14 @@ templ inputField(i *Input) {
 			if i.GetSingleValue() !="" {
                 :value={ "'" + i.GetSingleValue() + "'" }
 			}
-			maxlength={i.GetMaxLengthInt()}
-			minlength={i.GetMinLengthInt()}
-			if i.GetMode() == "numeric" {
+
+			if i.GetType() == "number" {
                 min={ i.GetMinValueFlt() }
                 max={ i.GetMaxValueFlt() }
-			    if i.GetNumericStep() != 0 {
-			        step = {i.GetNumericStep()}
-			    }
+                step = {i.GetNumericStep()}
+            }else {
+                maxlength={i.GetMaxLengthInt()}
+                minlength={i.GetMinLengthInt()}
             }
             autocomplete?={ i.IsAutoComplete() }
 			data-icon-left?={i.GetPrefixIcon() != nil}

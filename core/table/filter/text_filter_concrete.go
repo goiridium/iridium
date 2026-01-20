@@ -109,8 +109,8 @@ func (tfc *TextFilterConcrete[T, Query]) Description(descriptionStr string) *Tex
 	return tfc
 }
 
-func (tfc *TextFilterConcrete[T, Query]) NumericStep(step int) *TextFilterConcrete[T, Query] {
-	tfc.NumericStepInt = step
+func (tfc *TextFilterConcrete[T, Query]) NumericStep(step float64) *TextFilterConcrete[T, Query] {
+	tfc.NumericStepFlt = step
 	return tfc
 }
 
@@ -167,8 +167,8 @@ func (tfc *TextFilterConcrete[T, Query]) GetInline() bool {
 	return tfc.InlineBool
 }
 
-func (tfc *TextFilterConcrete[T, Query]) GetNumericStep() int {
-	return tfc.NumericStepInt
+func (tfc *TextFilterConcrete[T, Query]) GetNumericStep() float64 {
+	return tfc.NumericStepFlt
 }
 
 func (tfc *TextFilterConcrete[T, Query]) IsAutoCompleted() bool {

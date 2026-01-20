@@ -152,7 +152,6 @@ func (rg *BaseFieldConcrete) GenerateImplicitRules() []rules.IRule {
 	var outRules []rules.IRule
 	if rg.DisabledBool || rg.ReadOnlyBool {
 		outRules = append(outRules, rules.Prohibited())
-		return outRules
 	}
 	if rg.RequiredBool {
 		outRules = append(outRules, rules.Required())

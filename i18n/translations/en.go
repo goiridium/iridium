@@ -44,6 +44,7 @@ var En = map[string]string{
 	"validation.min_length":            "Minimum length is %d characters",
 	"validation.exact_length":          "Must be exactly %d characters",
 	"validation.between_length":        "Must be between %d and %d characters",
+	"validation.step":                  "Must be a multiple of %s",
 	"validation.single":                "Please select one option",
 	"validation.accepted":              "Must be accepted",
 	"validation.boolean":               "Must be a valid boolean",
