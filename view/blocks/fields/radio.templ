@@ -85,9 +85,8 @@ templ (r *Radio) Component() {
 				}
 			}
 		</fieldset>
-		if r.GetValidationMessage() != "" {
-            @ValidationMessage(r.GetValidationMessage())
-        }
+        @ValidationMessages(r.GetValidationMessages())
+
 	</div>
 }
 

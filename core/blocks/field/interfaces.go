@@ -10,7 +10,7 @@ type IFieldBlock interface {
 	GetDefaultValue() []string
 	GetSingleDefaultValue() string
 	GetLabel() string
-	GetValidationMessage() string
+	GetValidationMessages() []string
 	IsRequired() bool
 	IsReadOnly() bool
 	IsDisabled() bool

@@ -50,12 +50,12 @@ func (c *{{.Name}}Concrete) HasFailedValidation() bool {
 	return c.FailedValidationBool
 }
 
-func (c *{{.Name}}Concrete) GetValidationMessage() string {
-	return c.ValidationMessageStr
+func (c *{{.Name}}Concrete) GetValidationMessages() string {
+	return c.ValidationMessageArr
 }
 
 func (c *{{.Name}}Concrete) SetValidationMessage(message string) {
-	c.ValidationMessageStr = message
+	c.ValidationMessageArr = message
 }
 
 func (c *{{.Name}}Concrete) SetFailedValidation(failed bool) {

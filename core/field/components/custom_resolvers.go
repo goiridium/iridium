@@ -16,7 +16,7 @@ func RegisterCustomResolvers[T core.Model]() {
 				BaseFormFieldConcrete: v.BaseFormFieldResolvable.Resolve(ctx),
 				TemplComponent:        v.TemplComponent.Get(ctx),
 			}
-			cc.FailedValidationBool, cc.ValidationMessageStr = field2.RunFieldValidation(ctx, cc.ValueArr, v.UserDefinedRules.GetRuleList(), cc.GenerateImplicitRules())
+			cc.FailedValidationBool, cc.ValidationMessageArr = field2.RunFieldValidation(ctx, cc.ValueArr, v.UserDefinedRules.GetRuleList(), cc.GenerateImplicitRules())
 			return cc, nil
 		},
 	)

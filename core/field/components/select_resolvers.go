@@ -59,7 +59,7 @@ func RegisterSelectResolvers[T core.Model]() {
 				},
 			}
 			// Run validation & update concrete form
-			sc.FailedValidationBool, sc.ValidationMessageStr = field2.RunFieldValidation(ctx, sc.ValueArr, i.UserDefinedRules.GetRuleList(), sc.GenerateImplicitRules())
+			sc.FailedValidationBool, sc.ValidationMessageArr = field2.RunFieldValidation(ctx, sc.ValueArr, i.UserDefinedRules.GetRuleList(), sc.GenerateImplicitRules())
 
 			// Generate the alpine keys and labels.
 			var liveAttrs templ.Attributes

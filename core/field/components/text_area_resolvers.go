@@ -24,7 +24,7 @@ func RegisterTextArea[T core.Model]() {
 					SpellCheckBool: i.SpellCheckBool.Get(ctx),
 				},
 			}
-			textAreaConcrete.FailedValidationBool, textAreaConcrete.ValidationMessageStr = field2.RunFieldValidation(ctx, textAreaConcrete.ValueArr, i.UserDefinedRules.GetRuleList(), textAreaConcrete.GenerateImplicitRules())
+			textAreaConcrete.FailedValidationBool, textAreaConcrete.ValidationMessageArr = field2.RunFieldValidation(ctx, textAreaConcrete.ValueArr, i.UserDefinedRules.GetRuleList(), textAreaConcrete.GenerateImplicitRules())
 
 			if !textAreaConcrete.DisabledBool && !textAreaConcrete.ReadOnlyBool {
 				var err error

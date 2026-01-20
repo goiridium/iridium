@@ -3,26 +3,27 @@ package filter
 import "github.com/a-h/templ"
 
 type FilterField struct {
-	Id                string
-	NameStr           string
-	ValueArr          []string
-	DefaultValueArr   []string
-	LabelStr          string
-	RequiredBool      bool
-	ReadOnlyBool      bool
-	DisabledBool      bool
-	InlineBool        bool
-	AttributesMap     map[string]any
-	ValidationMessage string
+	Id                 string
+	NameStr            string
+	ValueArr           []string
+	DefaultValueArr    []string
+	LabelStr           string
+	RequiredBool       bool
+	ReadOnlyBool       bool
+	DisabledBool       bool
+	InlineBool         bool
+	AttributesMap      map[string]any
+	ValidationMessages []string
 }
 
 func NewFilterField(name string) *FilterField {
 	return &FilterField{
-		Id:            "filter-" + name,
-		NameStr:       name,
-		ValueArr:      []string{},
-		LabelStr:      name,
-		AttributesMap: make(map[string]any),
+		Id:                 "filter-" + name,
+		NameStr:            name,
+		ValueArr:           []string{},
+		ValidationMessages: []string{},
+		LabelStr:           name,
+		AttributesMap:      make(map[string]any),
 	}
 }
 
@@ -80,6 +81,6 @@ func (ff *FilterField) GetAttributes() templ.Attributes {
 	return ff.AttributesMap
 }
 
-func (ff *FilterField) GetValidationMessage() string {
-	return ff.ValidationMessage
+func (ff *FilterField) GetValidationMessages() []string {
+	return ff.ValidationMessages
 }

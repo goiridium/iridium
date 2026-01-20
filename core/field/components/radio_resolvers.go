@@ -23,7 +23,7 @@ func RegisterRadio[T core.Model]() {
 					GroupedBool:         i.GroupedBool.Get(ctx),
 				},
 			}
-			radioConcrete.FailedValidationBool, radioConcrete.ValidationMessageStr = field2.RunFieldValidation(ctx, radioConcrete.ValueArr, i.UserDefinedRules.GetRuleList(), radioConcrete.GenerateImplicitRules())
+			radioConcrete.FailedValidationBool, radioConcrete.ValidationMessageArr = field2.RunFieldValidation(ctx, radioConcrete.ValueArr, i.UserDefinedRules.GetRuleList(), radioConcrete.GenerateImplicitRules())
 
 			if !radioConcrete.DisabledBool && !radioConcrete.ReadOnlyBool {
 				var err error

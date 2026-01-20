@@ -41,7 +41,7 @@ func RegisterBaseFieldResolver[T core.Model]() {
 				FormPathNameStr:      bf.FormPathNameStr,
 				ImplicitRulesBool:    bf.ImplicitRulesBool,
 				RequiredBool:         bf.RequiredBool.Get(ctx),
-				ValidationMessageStr: "",
+				ValidationMessageArr: []string{},
 				FailedValidationBool: false,
 				ValueArr:             currentValue,
 				LabelStr:             bf.LabelStr.Get(ctx),

@@ -31,7 +31,7 @@ func RegisterInput[T core.Model]() {
 					MinLengthInt:   i.MinLengthInt.Get(ctx),
 				},
 			}
-			inputConcrete.FailedValidationBool, inputConcrete.ValidationMessageStr = field2.RunFieldValidation(ctx, inputConcrete.ValueArr, i.UserDefinedRules.GetRuleList(), inputConcrete.GenerateImplicitRules())
+			inputConcrete.FailedValidationBool, inputConcrete.ValidationMessageArr = field2.RunFieldValidation(ctx, inputConcrete.ValueArr, i.UserDefinedRules.GetRuleList(), inputConcrete.GenerateImplicitRules())
 
 			if !inputConcrete.DisabledBool && !inputConcrete.ReadOnlyBool {
 				var err error

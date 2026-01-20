@@ -20,7 +20,7 @@ func RegisterSwitch[T core.Model]() {
 					CheckBoxBool: i.CheckBoxBool.Get(ctx),
 				},
 			}
-			switchConcrete.FailedValidationBool, switchConcrete.ValidationMessageStr = field2.RunFieldValidation(ctx, switchConcrete.ValueArr, i.UserDefinedRules.GetRuleList(), switchConcrete.GenerateImplicitRules())
+			switchConcrete.FailedValidationBool, switchConcrete.ValidationMessageArr = field2.RunFieldValidation(ctx, switchConcrete.ValueArr, i.UserDefinedRules.GetRuleList(), switchConcrete.GenerateImplicitRules())
 			if !switchConcrete.DisabledBool && !switchConcrete.ReadOnlyBool {
 				var err error
 				switchConcrete.AttributesMap, err = attributes.GenerateLiveToggleFieldAttributes(switchConcrete.BaseFormFieldConcrete, ctx)

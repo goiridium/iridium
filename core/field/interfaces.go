@@ -68,7 +68,7 @@ type IField interface {
 	GetFormName() string
 	SetValue(value []string)
 	HasFailedValidation() bool
-	GetValidationMessage() string
+	GetValidationMessages() []string
 	GetAttributes() templ.Attributes
 	GenerateImplicitRules() []rules.IRule
 }
