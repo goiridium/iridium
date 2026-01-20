@@ -14,3 +14,7 @@ func GetDecimalPlaces(f float64) int {
 	}
 	return len(s) - i - 1
 }
+
+func w(x string) []string {
+	return []string{x}
+}

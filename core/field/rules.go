@@ -17,7 +17,7 @@ func RunFieldValidation(ctx ctxRules.ICtxRule, value []string, baseFieldRules []
 		ok, msg := rule.Validate(ctx, value)
 		if !ok {
 			failed = true
-			validationMsgs = append(validationMsgs, msg)
+			validationMsgs = append(validationMsgs, msg...)
 		}
 	}
 	return failed, validationMsgs

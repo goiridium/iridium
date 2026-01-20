@@ -18,16 +18,16 @@ const EPSILON = 1e-9
 func Numeric() *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			for _, s := range value {
 				if s == "" {
 					continue
 				}
 				if _, err := strconv.ParseFloat(s, 64); err != nil {
-					return false, i18n.T("validation.numeric")
+					return false, w(i18n.T("validation.numeric"))
 				}
 			}
-			return true, ""
+			return true, []string{}
 		},
 	}
 }
@@ -42,16 +42,16 @@ func Decimals(maxDecimalPlaces int) *Rule {
 func Integer() *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			for _, s := range value {
 				if s == "" {
 					continue
 				}
 				if _, err := strconv.ParseInt(s, 10, 64); err != nil {
-					return false, i18n.T("validation.integer")
+					return false, w(i18n.T("validation.integer"))
 				}
 			}
-			return true, ""
+			return true, []string{}
 		},
 	}
 }
@@ -61,17 +61,17 @@ func Integer() *Rule {
 func NumberBetween(min, max float64) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			for _, s := range value {
 				if s == "" {
 					continue
 				}
 				n, err := strconv.ParseFloat(s, 64)
 				if err != nil || n < min || n > max {
-					return false, i18n.T("validation.between_number", fmtFloat(min), fmtFloat(max))
+					return false, w(i18n.T("validation.between_number", fmtFloat(min), fmtFloat(max)))
 				}
 			}
-			return true, ""
+			return true, []string{}
 		},
 	}
 }
@@ -89,17 +89,17 @@ func Digits(n int) *Rule {
 func EqualsInteger(target int64) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			for _, s := range value {
 				if s == "" {
 					continue
 				}
 				n, err := strconv.ParseInt(s, 10, 64)
 				if err != nil || n != target {
-					return false, i18n.T("validation.equals_integer", strconv.FormatInt(target, 10))
+					return false, w(i18n.T("validation.equals_integer", strconv.FormatInt(target, 10)))
 				}
 			}
-			return true, ""
+			return true, []string{}
 		},
 	}
 }
@@ -178,24 +178,24 @@ func Step(step float64, epsilon ...float64) *Rule {
 	}
 	return &Rule{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			for _, s := range value {
 				if s == "" {
 					continue
 				}
 				n, err := strconv.ParseFloat(s, 64)
 				if err != nil {
-					return false, i18n.T("validation.numeric")
+					return false, w(i18n.T("validation.numeric"))
 				}
 
 				// Check if the number is a multiple of the step.
 				remainder := math.Abs(math.Remainder(n, step))
 
 				if remainder > e && math.Abs(remainder-step) > e {
-					return false, i18n.T("validation.step", fmtFloat(step))
+					return false, w(i18n.T("validation.step", fmtFloat(step)))
 				}
 			}
-			return true, ""
+			return true, []string{}
 		},
 	}
 }

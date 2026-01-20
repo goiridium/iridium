@@ -10,11 +10,11 @@ import (
 func Single() *Rule {
 	return &Rule{
 		CurrentlyRequired: true,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			if len(value) > 1 {
-				return false, i18n.T("validation.single")
+				return false, w(i18n.T("validation.single"))
 			}
-			return true, ""
+			return true, []string{}
 		},
 	}
 }
@@ -23,16 +23,16 @@ func Single() *Rule {
 func Required() *Rule {
 	return &Rule{
 		CurrentlyRequired: true,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			if len(value) == 0 {
-				return false, i18n.T("validation.required")
+				return false, w(i18n.T("validation.required"))
 			}
 			for _, v := range value {
 				if strings.TrimSpace(v) != "" {
-					return true, ""
+					return true, []string{}
 				}
 			}
-			return false, i18n.T("validation.required")
+			return false, w(i18n.T("validation.required"))
 		},
 	}
 }
@@ -41,12 +41,12 @@ func Required() *Rule {
 // TODO - for ths currently required mutation i think we need to return a pointer?
 func RequiredIf(field, equals string) *Rule {
 	r := &Rule{}
-	r.ValidationCallback = func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+	r.ValidationCallback = func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 		if ov, err := ctx.GetArr(field); err == nil && len(ov) > 0 && ov[0] == equals {
 			r.CurrentlyRequired = true
 			return Required().ValidationCallback(ctx, value) // TODO - check if value in here
 		}
-		return true, ""
+		return true, []string{}
 	}
 	return r
 }
@@ -55,13 +55,13 @@ func RequiredIf(field, equals string) *Rule {
 func RequiredWith(fields []string) *Rule {
 	return &Rule{
 		CurrentlyRequired: true,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			for _, f := range fields {
 				if ov, err := ctx.GetArr(f); err == nil && len(ov) > 0 && strings.TrimSpace(ov[0]) != "" {
 					return Required().ValidationCallback(ctx, value) // TODO - check if value in here
 				}
 			}
-			return true, ""
+			return true, []string{}
 		},
 	}
 }
@@ -70,13 +70,13 @@ func RequiredWith(fields []string) *Rule {
 func Filled() *Rule {
 	return &Rule{
 		CurrentlyRequired: true,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			for _, s := range value {
 				if strings.TrimSpace(s) != "" {
-					return true, ""
+					return true, []string{}
 				}
 			}
-			return false, i18n.T("validation.filled")
+			return false, w(i18n.T("validation.filled"))
 		},
 	}
 }
@@ -85,15 +85,15 @@ func Filled() *Rule {
 func Prohibited() *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			if len(value) > 0 {
 				for _, s := range value {
 					if strings.TrimSpace(s) != "" {
-						return false, i18n.T("validation.prohibited")
+						return false, w(i18n.T("validation.prohibited"))
 					}
 				}
 			}
-			return true, ""
+			return true, []string{}
 		},
 	}
 }
@@ -102,7 +102,7 @@ func Prohibited() *Rule {
 func Prohibits(other string) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			thisPresent := false
 			for _, s := range value {
 				if strings.TrimSpace(s) != "" {
@@ -111,76 +111,76 @@ func Prohibits(other string) *Rule {
 				}
 			}
 			if !thisPresent {
-				return true, ""
+				return true, []string{}
 			}
 
 			if ov, err := ctx.GetArr(other); err == nil {
 				for _, s := range ov {
 					if strings.TrimSpace(s) != "" {
-						return false, i18n.T("validation.prohibits", other)
+						return false, w(i18n.T("validation.prohibits", other))
 					}
 				}
 			}
-			return true, ""
+			return true, []string{}
 		},
 	}
 }
 
 func MaxLength(length int) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			for _, s := range value {
 				if len(s) > length {
-					return false, i18n.T("validation.max_length", length)
+					return false, w(i18n.T("validation.max_length", length))
 				}
 			}
-			return true, ""
+			return true, []string{}
 		},
 	}
 }
 
 func MinLength(length int) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			for _, s := range value {
 				if len(s) < length {
-					return false, i18n.T("validation.min_length", length)
+					return false, w(i18n.T("validation.min_length", length))
 				}
 			}
-			return true, ""
+			return true, []string{}
 		},
 	}
 }
 
 func ExactLength(length int) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			for _, s := range value {
 				if len(s) != length {
-					return false, i18n.T("validation.exact_length", length)
+					return false, w(i18n.T("validation.exact_length", length))
 				}
 			}
-			return true, ""
+			return true, []string{}
 		},
 	}
 }
 
 func LengthBetween(min, max int) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			for _, s := range value {
 				if len(s) < min || len(s) > max {
-					return false, i18n.T("validation.length_between", min, max)
+					return false, w(i18n.T("validation.length_between", min, max))
 				}
 			}
-			return true, ""
+			return true, []string{}
 		},
 	}
 }
 
 func Bail(rulesList ...Rule) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			var failed = false
 			for _, r := range rulesList {
 				if ok, msg := r.ValidationCallback(ctx, value); !ok {
@@ -188,7 +188,7 @@ func Bail(rulesList ...Rule) *Rule {
 					return false, msg
 				}
 			}
-			return !failed, ""
+			return !failed, []string{}
 		},
 	}
 }

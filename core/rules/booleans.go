@@ -12,16 +12,16 @@ func Accepted() *Rule {
 	acceptedMap := map[string]bool{"yes": true, "on": true, "1": true, "true": true}
 	return &Rule{
 		CurrentlyRequired: true,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			for _, s := range value {
 				if s == "" {
 					continue
 				}
 				if !acceptedMap[strings.ToLower(strings.TrimSpace(s))] {
-					return false, i18n.T("validation.accepted")
+					return false, w(i18n.T("validation.accepted"))
 				}
 			}
-			return true, ""
+			return true, []string{}
 		},
 	}
 }
@@ -30,11 +30,11 @@ func Accepted() *Rule {
 func AcceptedIf(field string, equals string) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			if other, err := ctx.GetArr(field); err == nil && len(other) > 0 && other[0] == equals {
 				return Accepted().ValidationCallback(ctx, value)
 			}
-			return true, ""
+			return true, []string{}
 		},
 	}
 }
@@ -49,16 +49,16 @@ func Boolean() *Rule {
 	}
 	return &Rule{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			for _, s := range value {
 				if s == "" {
 					continue
 				}
 				if !valid[strings.ToLower(strings.TrimSpace(s))] {
-					return false, i18n.T("validation.boolean")
+					return false, w(i18n.T("validation.boolean"))
 				}
 			}
-			return true, ""
+			return true, []string{}
 		},
 	}
 }
@@ -68,16 +68,16 @@ func Declined() *Rule {
 	declinedMap := map[string]bool{"no": true, "off": true, "0": true, "false": true}
 	return &Rule{
 		CurrentlyRequired: true,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			for _, s := range value {
 				if s == "" {
 					continue
 				}
 				if !declinedMap[strings.ToLower(strings.TrimSpace(s))] {
-					return false, i18n.T("validation.declined")
+					return false, w(i18n.T("validation.declined"))
 				}
 			}
-			return true, ""
+			return true, []string{}
 		},
 	}
 }
@@ -86,11 +86,11 @@ func Declined() *Rule {
 func DeclinedIf(field, equals string) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, string) {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			if other, err := ctx.GetArr(field); err == nil && len(other) > 0 && other[0] == equals {
 				return Declined().ValidationCallback(ctx, value)
 			}
-			return true, ""
+			return true, []string{}
 		},
 	}
 }
