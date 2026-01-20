@@ -151,8 +151,11 @@ func (bf *BaseFieldConcrete) IsInline() bool {
 
 func (rg *BaseFieldConcrete) GenerateImplicitRules() []rules.IRule {
 	var outRules []rules.IRule
-	if rg.DisabledBool || rg.ReadOnlyBool {
+	if rg.DisabledBool {
 		outRules = append(outRules, rules.Prohibited())
+	}
+	if rg.ReadOnlyBool {
+		outRules = append(outRules, rules.ExactMatch(rg.DefaultValueArr))
 	}
 	if rg.RequiredBool {
 		outRules = append(outRules, rules.Required())

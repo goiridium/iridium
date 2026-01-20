@@ -173,6 +173,9 @@ func In(allowed []string) *Rule {
 	return &Rule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			for _, v := range value {
+				if v == "" {
+					continue
+				}
 				if _, ok := set[v]; !ok {
 					return false, w(i18n.T("validation.in", strings.Join(allowed, ", ")))
 				}
@@ -181,8 +184,6 @@ func In(allowed []string) *Rule {
 		},
 	}
 }
-
-const RuleIn string = "In"
 
 // DoesntStartWith validates that value does not start with any given prefixes.
 func DoesntStartWith(prefixes ...string) *Rule {

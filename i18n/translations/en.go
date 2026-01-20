@@ -40,6 +40,7 @@ var En = map[string]string{
 	"errors.page.default_desc": "Something went wrong (error %d).",
 
 	/* Validation */
+	"validation.readonly_modified":     "This field cannot be modified",
 	"validation.all_errors":            "All errors",
 	"validaiton.max_length":            "Maximum length is %d characters",
 	"validation.min_length":            "Minimum length is %d characters",

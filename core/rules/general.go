@@ -193,3 +193,28 @@ func Bail(rulesList ...Rule) *Rule {
 		},
 	}
 }
+
+func ExactMatch(expected []string) *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			// Check lengths first
+			if len(value) != len(expected) {
+				return false, w(i18n.T("validation.readonly_modified"))
+			}
+
+			// Create a map for order-independent comparison (typical for multi-selects)
+			expectedMap := make(map[string]struct{})
+			for _, v := range expected {
+				expectedMap[v] = struct{}{}
+			}
+
+			for _, v := range value {
+				if _, ok := expectedMap[v]; !ok {
+					return false, w(i18n.T("validation.readonly_modified"))
+				}
+			}
+
+			return true, []string{}
+		},
+	}
+}
