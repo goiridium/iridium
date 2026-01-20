@@ -52,7 +52,11 @@ templ inputField(i *Input) {
             if i.GetPlaceholderStr() != "" {
                 placeholder={i.GetPlaceholderStr()}
             }
-            autocomplete?={ i.IsAutoComplete() }
+            if i.IsAutoComplete() {
+                autocomplete="on"
+            } else {
+                autocomplete="off"
+            }
 			data-icon-left?={i.GetPrefixIcon() != nil}
             data-icon-right?={i.GetPostfixIcon() != nil}
             class="input"
