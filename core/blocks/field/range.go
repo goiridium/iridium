@@ -4,6 +4,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core/blocks/field/constants"
 )
 
 type IRangeBlock interface {
@@ -22,9 +23,9 @@ type RangeBlock struct {
 
 func NewRangeBlock() *RangeBlock {
 	return &RangeBlock{
-		MinFloat:  0,
-		MaxFloat:  100,
-		StepFloat: 1,
+		MinFloat:  constants.RangeMin,
+		MaxFloat:  constants.RangeMax,
+		StepFloat: constants.RangeNumericStep,
 	}
 }
 

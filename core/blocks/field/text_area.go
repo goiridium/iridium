@@ -4,6 +4,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core/blocks/field/constants"
 )
 
 type ITextAreaBlock interface {
@@ -26,7 +27,8 @@ type TextAreaBlock struct {
 
 func NewTextAreaBlock() *TextAreaBlock {
 	return &TextAreaBlock{
-		MaxLengthInt: 10000,
+		MaxLengthInt: constants.TextAreaMaxLength,
+		MinLengthInt: constants.TextAreaMinLength,
 	}
 }
 

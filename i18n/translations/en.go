@@ -106,4 +106,9 @@ var En = map[string]string{
 	"validation.same":                  "Must match the field %s",
 	"validation.starts_with":           "Must start with one of: %s",
 	"validation.ulid":                  "Invalid ULID",
+
+	/* Fields */
+	// Select
+	"fields.select.placeholder": "Make a selection",
+	"fields.select.no_options":  "No results found",
 }

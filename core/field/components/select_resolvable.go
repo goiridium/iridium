@@ -9,6 +9,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/blocks/field/constants"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
@@ -17,6 +18,7 @@ import (
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/i18n"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
@@ -49,10 +51,10 @@ func NewSelectResolvable[T core.Model](name string) *SelectResolvable[T] {
 		},
 		OptionsArr:        util.Resolvable[*ctxPage.Field[T], collections.IOrderedMap[string, string]]{StaticValue: collections.NewOrderedMap[string, string](), IsStatic: true},
 		GroupedOptionsArr: util.Resolvable[*ctxPage.Field[T], collections.IOrderedMap[string, collections.IOrderedMap[string, string]]]{StaticValue: collections.NewOrderedMap[string, collections.IOrderedMap[string, string]](), IsStatic: true},
-		PlaceholderStr:    util.Resolvable[*ctxPage.Field[T], string]{StaticValue: "Please make your selection...", IsStatic: true},
-		NoResultsStr:      util.Resolvable[*ctxPage.Field[T], string]{StaticValue: "No results found", IsStatic: true},
-		MaxCountInt:       util.Resolvable[*ctxPage.Field[T], int]{StaticValue: 1, IsStatic: true},
-		MinCountInt:       util.Resolvable[*ctxPage.Field[T], int]{StaticValue: 1, IsStatic: true},
+		PlaceholderStr:    util.Resolvable[*ctxPage.Field[T], string]{StaticValue: constants.SelectPlaceholder, IsStatic: true},
+		NoResultsStr:      util.Resolvable[*ctxPage.Field[T], string]{StaticValue: constants.SelectNoResults, IsStatic: true},
+		MaxCountInt:       util.Resolvable[*ctxPage.Field[T], int]{StaticValue: constants.SelectMaxCount, IsStatic: true},
+		MinCountInt:       util.Resolvable[*ctxPage.Field[T], int]{StaticValue: constants.SelectMinCount, IsStatic: true},
 	}
 	return sr
 }

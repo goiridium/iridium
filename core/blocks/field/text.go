@@ -1,11 +1,10 @@
 package field
 
 import (
-	"math"
-
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core/blocks/field/constants"
 	"github.com/iridiumgo/iridium/view/icon"
 )
 
@@ -43,15 +42,13 @@ type TextInputBlock struct {
 
 func NewTextInputBlock() *TextInputBlock {
 	return &TextInputBlock{
-		TypeStr:          "text",
-		ModeStr:          "default",
-		DescriptionStr:   "",
-		NumericStepFlt:   0.01,
-		AutoCompleteBool: false,
-		MinValueFlt:      -math.MaxFloat64,
-		MaxValueFlt:      math.MaxFloat64,
-		MinLengthInt:     0,
-		MaxLengthInt:     100,
+		TypeStr:        constants.TextType,
+		ModeStr:        "default",
+		NumericStepFlt: constants.TextNumericStep,
+		MinValueFlt:    constants.TextMinValue,
+		MaxValueFlt:    constants.TextMaxValue,
+		MinLengthInt:   constants.TextMinLength,
+		MaxLengthInt:   constants.TextMaxLength,
 	}
 }
 
