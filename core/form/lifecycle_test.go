@@ -759,10 +759,10 @@ func TestRunLiveLifecycle(t *testing.T) {
 			}
 
 			// Check age was validated but name was not
-			if result.FieldsMap["Name"].GetValidationMessage() != "" {
+			if result.FieldsMap["Name"].GetValidationMessages() != "" {
 				t.Errorf("Expected Name field to not be validated, got %v", result.FieldsMap["Name"].GetValidationMessage())
 			}
-			if result.FieldsMap["Age"].GetValidationMessage() == "" {
+			if result.FieldsMap["Age"].GetValidationMessages() == "" {
 				t.Errorf("Expected Age field to be validated, got %v", result.FieldsMap["Age"].GetValidationMessage())
 			}
 		})

@@ -37,7 +37,7 @@ func RegisterDateTime[T core.Model]() {
 					MinuteIncrementInt: i.MinuteIncrementInt.Get(ctx),
 				},
 			}
-			dateTimeConcrete.FailedValidationBool, dateTimeConcrete.ValidationMessageStr = field2.RunFieldValidation(ctx, dateTimeConcrete.ValueArr, i.UserDefinedRules.GetRuleList(), dateTimeConcrete.GenerateImplicitRules())
+			dateTimeConcrete.FailedValidationBool, dateTimeConcrete.ValidationMessageArr = field2.RunFieldValidation(ctx, dateTimeConcrete.ValueArr, i.UserDefinedRules.GetRuleList(), dateTimeConcrete.GenerateImplicitRules())
 
 			if !dateTimeConcrete.DisabledBool && !dateTimeConcrete.ReadOnlyBool {
 				var err error

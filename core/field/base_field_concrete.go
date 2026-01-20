@@ -15,7 +15,7 @@ type BaseFieldConcrete struct {
 	ValueArr             []string
 	LabelStr             string
 	FailedValidationBool bool
-	ValidationMessageStr string
+	ValidationMessageArr []string
 	ColumnSpanMap        map[string]int
 	DefaultValueArr      []string
 	DisabledBool         bool
@@ -26,12 +26,13 @@ type BaseFieldConcrete struct {
 
 func NewBaseFieldConcrete(name string) *BaseFieldConcrete {
 	return &BaseFieldConcrete{
-		IDStr:           fieldUtil.SanitizeNameToId(name),
-		NameStr:         name,
-		ValueArr:        []string{},
-		DefaultValueArr: []string{},
-		ColumnSpanMap:   map[string]int{},
-		AttributesMap:   templ.Attributes{},
+		IDStr:                fieldUtil.SanitizeNameToId(name),
+		NameStr:              name,
+		ValueArr:             []string{},
+		ValidationMessageArr: []string{},
+		DefaultValueArr:      []string{},
+		ColumnSpanMap:        map[string]int{},
+		AttributesMap:        templ.Attributes{},
 	}
 }
 
@@ -125,8 +126,8 @@ func (bf *BaseFieldConcrete) HasFailedValidation() bool {
 	return bf.FailedValidationBool
 }
 
-func (bf *BaseFieldConcrete) GetValidationMessage() string {
-	return bf.ValidationMessageStr
+func (bf *BaseFieldConcrete) GetValidationMessages() []string {
+	return bf.ValidationMessageArr
 }
 
 func (bf *BaseFieldConcrete) GetSingleValue() string {

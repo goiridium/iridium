@@ -10,7 +10,7 @@ type ViewFormField interface {
     GetLabel() string
     IsRequired() bool
     IsInline() bool
-    GetValidationMessage() string
+    GetValidationMessages() []string
 }
 
 
@@ -30,8 +30,7 @@ templ Label(field ViewFormField) {
 }
 
 
-templ ValidationMessage(msg string) {
-    {{ errors := []string{"Numeric step must be 0.0001", "Value is too high", "Fix the formatting"} }}
+templ ValidationMessages(errors []string) {
     if len(errors) > 0 {
         <div class="validation-message">
             <p class="validation-message-primary">
@@ -95,7 +94,7 @@ templ ValidationMessage(msg string) {
 templ FieldWrapper(field ViewFormField) {
     @Label(field)
     {children...}
-    @ValidationMessage(field.GetValidationMessage())
+    @ValidationMessages(field.GetValidationMessages())
 }
 
 templ RequiredIcon() {

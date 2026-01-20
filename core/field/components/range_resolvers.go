@@ -22,7 +22,7 @@ func RegisterRangeResolvers[T core.Model]() {
 					StepFloat: i.StepFloat.Get(ctx),
 				},
 			}
-			concreteRange.FailedValidationBool, concreteRange.ValidationMessageStr = field2.RunFieldValidation(ctx, concreteRange.ValueArr, i.UserDefinedRules.GetRuleList(), concreteRange.GenerateImplicitRules())
+			concreteRange.FailedValidationBool, concreteRange.ValidationMessageArr = field2.RunFieldValidation(ctx, concreteRange.ValueArr, i.UserDefinedRules.GetRuleList(), concreteRange.GenerateImplicitRules())
 
 			if !concreteRange.DisabledBool && !concreteRange.ReadOnlyBool {
 				var err error
