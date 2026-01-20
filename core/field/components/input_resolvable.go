@@ -31,6 +31,7 @@ type InputResolvable[T core.Model] struct {
 	MinValueFlt      util.Resolvable[*ctxPage.Field[T], float64]
 	MinLengthInt     util.Resolvable[*ctxPage.Field[T], int]
 	MaxLengthInt     util.Resolvable[*ctxPage.Field[T], int]
+	PlaceholderStr   util.Resolvable[*ctxPage.Field[T], string]
 }
 
 func NewInputResolvable[T core.Model](name string) *InputResolvable[T] {
@@ -249,6 +250,16 @@ func (ir *InputResolvable[T]) MaxLengthFn(length func(ctx *ctxPage.Field[T]) int
 	return ir
 }
 
+func (ir *InputResolvable[T]) Placeholder(placeholder string) *InputResolvable[T] {
+	util.SetFieldValue(&ir.PlaceholderStr, placeholder)
+	return ir
+}
+
+func (ir *InputResolvable[T]) PlaceholderFn(placeholder func(ctx *ctxPage.Field[T]) string) *InputResolvable[T] {
+	util.SetFieldValue(&ir.PlaceholderStr, placeholder)
+	return ir
+}
+
 func (ir *InputResolvable[T]) Resolve(ctx *ctxPage.Field[T]) field.IFormField {
 	return bootstrap.MustResolveConcreteWithContext[*InputResolvable[T], *InputConcrete, *ctxPage.Field[T]](
 		ctx, resolvers.InputResolver, ir,
@@ -270,6 +281,7 @@ func (ir *InputResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 		MinValueFlt:             ir.MinValueFlt,
 		MaxLengthInt:            ir.MaxLengthInt,
 		MinLengthInt:            ir.MinLengthInt,
+		PlaceholderStr:          ir.PlaceholderStr,
 	}
 }
 
