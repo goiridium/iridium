@@ -78,14 +78,16 @@ func (i *SelectConcrete) GenerateImplicitRules() []rules.IRule {
 	}
 	outRules := i.BaseFormFieldConcrete.GenerateImplicitRules()
 
-	if i.OptionsMap.Len() != 0 {
-		outRules = append(outRules, rules.In(i.OptionsMap.Keys()))
-	}
+	outRules = append(outRules, rules.In(i.OptionsMap.Keys()))
 
 	if i.NullableSingleBool {
 		outRules = append(outRules, rules.ArrayCountBetween(0, i.MaxCountInt))
 	} else {
 		outRules = append(outRules, rules.ArrayCountBetween(i.MinCountInt, i.MaxCountInt))
+	}
+
+	if !i.MultipleBool {
+		outRules = append(outRules, rules.Single())
 	}
 
 	return outRules

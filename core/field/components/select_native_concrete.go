@@ -7,6 +7,7 @@ import (
 	field2 "github.com/iridiumgo/iridium/core/blocks/field"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/field"
+	"github.com/iridiumgo/iridium/core/rules"
 )
 
 type SelectNativeConcrete struct {
@@ -24,6 +25,18 @@ func NewSelectNativeConcrete(name string) *SelectNativeConcrete {
 func (i *SelectNativeConcrete) Options(options collections.IOrderedMap[string, string]) *SelectNativeConcrete {
 	i.OptionsArr = options
 	return i
+}
+
+func (i *SelectNativeConcrete) GenerateImplicitRules() []rules.IRule {
+	if i.ImplicitRulesBool == false {
+		return []rules.IRule{}
+	}
+	outRules := i.BaseFormFieldConcrete.GenerateImplicitRules()
+
+	outRules = append(outRules, rules.In(i.OptionsArr.Keys()))
+	outRules = append(outRules, rules.Single())
+
+	return outRules
 }
 
 func (i *SelectNativeConcrete) Component() templ.Component {

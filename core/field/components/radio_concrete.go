@@ -52,7 +52,11 @@ func (cr *RadioConcrete) GenerateImplicitRules() []rules.IRule {
 	if cr.ImplicitRulesBool == false {
 		return []rules.IRule{}
 	}
-	return cr.BaseFormFieldConcrete.GenerateImplicitRules()
+	outRules := cr.BaseFormFieldConcrete.GenerateImplicitRules()
+	outRules = append(outRules, rules.Single())
+	outRules = append(outRules, rules.In(cr.OptionsMap.Keys()))
+
+	return outRules
 }
 
 func (cr *RadioConcrete) Component() templ.Component {
