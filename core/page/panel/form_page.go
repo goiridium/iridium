@@ -12,7 +12,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/page"
-	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/core/routes"
 	networkForm "github.com/iridiumgo/iridium/network/core/form"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )

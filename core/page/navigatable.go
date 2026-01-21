@@ -3,7 +3,7 @@ package page
 import (
 	"hash/fnv"
 
-	"github.com/iridiumgo/iridium/core/page/util"
+	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/view/icon"
 )
 
@@ -29,7 +29,7 @@ func (n Navigable) GetNavName() string {
 }
 
 func (n Navigable) GetNavSlug() string {
-	return slug.Slugify(n.NavSlug)
+	return routes.Slugify(n.NavSlug)
 }
 
 func (n Navigable) GetNavOrder() int {
