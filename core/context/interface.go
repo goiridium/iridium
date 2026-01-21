@@ -13,3 +13,8 @@ type CustomContext interface {
 	User() (auth.IUser, bool)
 	UserPtr() auth.IUser
 }
+
+type CustomSlugContext interface {
+	CustomContext
+	GetSlugId() string
+}

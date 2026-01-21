@@ -1,13 +1,12 @@
 package field
 
 import (
-	"net/http"
-
 	"github.com/a-h/templ"
 	traits2 "github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/files"
+	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/rules"
 
 	"github.com/iridiumgo/iridium/core"
@@ -27,7 +26,7 @@ type IFormFieldResolvable[T core.Model] interface {
 	IFieldResolvable[T]
 	GetActionable() *traits2.Actionable
 	Resolve(context *ctxPage.Field[T]) IFormField
-	ISetFormRoute(fn func(r *http.Request) (string, error))
+	ISetFormRoute(fn routes.SlugResolver)
 	ISetNestedPrefixKey(prefix string)
 	ISetRelationshipPrefixKey(prefix string)
 	IDisable()

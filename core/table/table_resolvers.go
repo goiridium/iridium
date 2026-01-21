@@ -74,8 +74,8 @@ func RegisterTableResolvers[T core.Model]() {
 			// Take the result data and instantiate columns for rendering
 			var rowInstances = make([]TableRowInstance[T], 0)
 			for index, rowResult := range data.Rows {
-				var columnInstances []column.IColumnInstance[T]
-				var concreteActions []actions2.IActionConcrete
+				var columnInstances = make([]column.IColumnInstance[T], 0)
+				var concreteActions = make([]actions2.IActionConcrete, 0)
 
 				// Resolve Columns
 				for i, cellData := range rowResult.Data {
@@ -95,9 +95,9 @@ func RegisterTableResolvers[T core.Model]() {
 					Model:    &rowResult.Model,
 					RowIndex: index,
 				}
-				// Resolve Actions - Need to provide the row ID to resolve each action's instance.
-				for _, action := range concreteTable.ActionsArr {
-					concreteActions = append(concreteActions, action.Resolve(tableRowActionContext))
+				for _, a := range concreteTable.ActionsArr {
+					resolved := a.Copy().Resolve(tableRowActionContext)
+					concreteActions = append(concreteActions, resolved)
 				}
 
 				// get Row Specific Values
@@ -107,6 +107,7 @@ func RegisterTableResolvers[T core.Model]() {
 				}
 
 				var concreteGroupedActions *action.RowGroupedActionsConcrete
+				// TODO implement copy for actions
 				if concreteTable.GroupedActions != nil {
 					concreteGroupedActions = concreteTable.GroupedActions.Resolve(tableRowActionContext)
 				}

@@ -164,3 +164,33 @@ func (br *ButtonResolvable[Context]) ResolveToComponent(ctx Context) templ.Compo
 func (br *ButtonResolvable[Context]) ISetAttributes(attributes map[string]any) {
 	util.SetFieldValue(&br.AttributesMap, attributes)
 }
+
+func (br *ButtonResolvable[Context]) Copy() *ButtonResolvable[Context] {
+	// Deep copy the attributes map
+	copiedAttrs := make(map[string]any)
+	if br.AttributesMap.StaticValue != nil {
+		for k, v := range br.AttributesMap.StaticValue {
+			copiedAttrs[k] = v
+		}
+	}
+
+	return &ButtonResolvable[Context]{
+		NameStr:                  br.NameStr,
+		LabelStr:                 br.LabelStr,
+		IconObj:                  br.IconObj,
+		StyleStr:                 br.StyleStr,
+		SizeStr:                  br.SizeStr,
+		DisabledBool:             br.DisabledBool,
+		HiddenBool:               br.HiddenBool,
+		ShortcutObj:              br.ShortcutObj,
+		HideShortCutBool:         br.HideShortCutBool,
+		RequiresConfirmationBool: br.RequiresConfirmationBool,
+		ConfirmationMessageStr:   br.ConfirmationMessageStr,
+		ConfirmationTitleStr:     br.ConfirmationTitleStr,
+		AttributesMap: util.Resolvable[Context, map[string]any]{
+			StaticValue: copiedAttrs,
+			IsStatic:    br.AttributesMap.IsStatic,
+			Resolver:    br.AttributesMap.Resolver,
+		},
+	}
+}

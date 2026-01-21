@@ -1,6 +1,10 @@
 package context
 
-import "github.com/iridiumgo/iridium/core"
+import (
+	"strconv"
+
+	"github.com/iridiumgo/iridium/core"
+)
 
 type TableRowAction[T core.Model] struct {
 	Context
@@ -8,4 +12,8 @@ type TableRowAction[T core.Model] struct {
 	Model *T
 	// RowIndex is the index of the row in the table's data slice shown to the user
 	RowIndex int
+}
+
+func (a *TableRowAction[T]) GetSlugId() string {
+	return strconv.Itoa(int(core.GetID[T](a.Model)))
 }

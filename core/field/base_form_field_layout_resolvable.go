@@ -1,12 +1,11 @@
 package field
 
 import (
-	"net/http"
-
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
@@ -92,7 +91,7 @@ func (brfl *BaseFormFieldLayoutResolvable[T]) Resolve(ctx *ctxPage.Field[T]) *Ba
 	)
 }
 
-func (bf *BaseFormFieldLayoutResolvable[T]) ISetFormRoute(fn func(r *http.Request) (string, error)) {
+func (bf *BaseFormFieldLayoutResolvable[T]) ISetFormRoute(fn routes.SlugResolver) {
 	bf.SchemaArrResolutionMutations = append(bf.SchemaArrResolutionMutations, func(resolvable IFormFieldResolvable[T]) IFormFieldResolvable[T] {
 		resolvable.ISetFormRoute(fn)
 		return resolvable

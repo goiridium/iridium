@@ -16,7 +16,7 @@ import (
 func RegisterRepeaterResolvers[T core.Model]() {
 	bootstrap.RegisterContextResolver[*RepeaterResolvable[T], *RepeaterConcrete, *ctxPage.Field[T]](
 		resolvers.RepeaterResolver, func(ctx *ctxPage.Field[T], v *RepeaterResolvable[T]) (*RepeaterConcrete, error) {
-			slug, _ := v.SlugResolver(ctx.Request)
+			slug, _ := v.SlugResolver(ctx)
 			slug = ctx.GetPanelPath() + v.AddRoute
 
 			rc := &RepeaterConcrete{

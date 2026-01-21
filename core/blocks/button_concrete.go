@@ -107,3 +107,29 @@ func (b *ButtonConcrete) GetAttributes() templ.Attributes {
 func (b *ButtonConcrete) Component() templ.Component {
 	return bootstrap.MustResolveTypedView(views.Button, b)
 }
+
+func (br *ButtonConcrete) Copy() *ButtonConcrete {
+	// Deep copy the attributes map
+	copiedAttrs := make(map[string]any)
+	if br.AttributesMap != nil {
+		for k, v := range br.AttributesMap {
+			copiedAttrs[k] = v
+		}
+	}
+
+	return &ButtonConcrete{
+		NameStr:                  br.NameStr,
+		LabelStr:                 br.LabelStr,
+		IconObj:                  br.IconObj,
+		StyleStr:                 br.StyleStr,
+		SizeStr:                  br.SizeStr,
+		DisabledBool:             br.DisabledBool,
+		HiddenBool:               br.HiddenBool,
+		ShortcutObj:              br.ShortcutObj,
+		HideShortCutBool:         br.HideShortCutBool,
+		RequiresConfirmationBool: br.RequiresConfirmationBool,
+		ConfirmationMessageStr:   br.ConfirmationMessageStr,
+		ConfirmationTitleStr:     br.ConfirmationTitleStr,
+		AttributesMap:            copiedAttrs,
+	}
+}

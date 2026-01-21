@@ -1,8 +1,6 @@
 package field
 
 import (
-	"net/http"
-
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
@@ -44,7 +42,7 @@ func (bf *BaseFormFieldResolvable[T]) Resolve(ctx *ctxPage.Field[T]) *BaseFormFi
 	)
 }
 
-func (bf *BaseFormFieldResolvable[T]) ISetFormRoute(fn func(r *http.Request) (string, error)) {
+func (bf *BaseFormFieldResolvable[T]) ISetFormRoute(fn routes.SlugResolver) {
 	bf.SlugResolver = fn
 }
 
