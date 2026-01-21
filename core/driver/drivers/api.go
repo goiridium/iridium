@@ -9,12 +9,12 @@ import (
 
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/table/column"
 )
 
-type ApiQuery[T core.Model] = func(params map[string]string, ctx *context.FilterQuery)
+type ApiQuery[T core.Model] = func(params map[string]string, ctx *ctxTable.FilterQuery)
 
 type ApiDriver[T core.Model] struct {
 	baseURL    string

@@ -10,8 +10,8 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
+	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/enum"
 )
@@ -25,7 +25,7 @@ type ArrayDriver[T core.Model] struct {
 }
 
 type ArrayGlobalQuery[T core.Model] = func(db []T) []T
-type ArrayFilterQuery[T core.Model] = func(data *T, ctx *context.FilterQuery) bool
+type ArrayFilterQuery[T core.Model] = func(data *T, ctx *ctxTable.FilterQuery) bool
 type ArraySearchQuery[T core.Model] = func(data *T, ctx *ctxDriver.ColumnSearchQueryContext) bool
 type ArraySortQuery[T core.Model] = func(a, b *T, ctx *ctxDriver.ColumnSortQueryContext) bool
 
@@ -375,7 +375,7 @@ func (d *ArrayDriver[T]) applyFilters(data []T, indices []int, filters []driver.
 
 			if customDef != nil && customDef.GetQueryCallback() != nil {
 				fn := customDef.GetQueryCallback().(ArrayFilterQuery[T])
-				if !fn(item, &context.FilterQuery{
+				if !fn(item, &ctxTable.FilterQuery{
 					Context: ctx.Context,
 					Name:    req.Name,
 					Value:   req.Value,

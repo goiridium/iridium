@@ -1,9 +1,12 @@
-package context
+package ctxTable
 
-import "github.com/iridiumgo/iridium/core"
+import (
+	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/context"
+)
 
 type TableBulkAction[T core.Model] struct {
-	Context
+	context.Context
 	Models []T
 }
 

@@ -8,18 +8,18 @@ import (
 
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
+	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/logger"
 )
 
 type GormGlobalQuery[T core.Model] = func(query *gorm.DB)
-type GormFilterQuery[T core.Model] = func(query *gorm.DB, ctx *context.FilterQuery)
+type GormFilterQuery[T core.Model] = func(query *gorm.DB, ctx *ctxTable.FilterQuery)
 type GormSortQuery[T core.Model] = func(query *gorm.DB, ctx *ctxDriver.ColumnSortQueryContext)
 type GormSearchQuery[T core.Model] = func(query *gorm.DB, ctx *ctxDriver.ColumnSearchQueryContext)
 
@@ -346,7 +346,7 @@ func (d *GormDriver[T]) QueryBuilder(columns []driver.IDriverColumn[T], filterMa
 			continue
 		}
 
-		filterContext := &context.FilterQuery{
+		filterContext := &ctxTable.FilterQuery{
 			Name:  filterData.Name,
 			Value: filterData.Value,
 		}

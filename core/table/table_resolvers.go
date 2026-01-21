@@ -10,6 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
+	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/table/action"
@@ -90,7 +91,7 @@ func RegisterTableResolvers[T core.Model]() {
 					)
 				}
 
-				tableRowActionContext := &context.TableRowAction[T]{
+				tableRowActionContext := &ctxTable.TableRowAction[T]{
 					Context:  context.NewContext(ctx.Request, ctx.Writer),
 					Model:    &rowResult.Model,
 					RowIndex: index,
@@ -181,7 +182,7 @@ func (rt *TableResolvable[T]) ResolveColumns(ctx *ctxDriver.Column) *collections
 
 func (rt *TableResolvable[T]) ResolveBulkActions(ctx *ctxDriver.Column) []actions2.IActionConcrete {
 	var actions = make([]actions2.IActionConcrete, 0)
-	bulkActionCtx := &context.Table[T]{
+	bulkActionCtx := &ctxTable.Table[T]{
 		Context:      ctx.Context,
 		TableRequest: ctx.TableRequest,
 	}
@@ -193,7 +194,7 @@ func (rt *TableResolvable[T]) ResolveBulkActions(ctx *ctxDriver.Column) []action
 
 func (rt *TableResolvable[T]) ResolveHeaderActions(ctx *ctxDriver.Column) []actions2.IActionConcrete {
 	var actions = make([]actions2.IActionConcrete, 0)
-	headerActionCtx := &context.Table[T]{
+	headerActionCtx := &ctxTable.Table[T]{
 		Context:      ctx.Context,
 		TableRequest: ctx.TableRequest,
 	}

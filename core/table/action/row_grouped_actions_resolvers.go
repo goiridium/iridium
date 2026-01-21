@@ -7,6 +7,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/logger"
 )
@@ -15,15 +16,15 @@ func RegisterGroupedRowActions[T core.Model]() {
 	// Register Base Row Action Context for context
 	//actions.RegisterActionResolver[*context.TableRowAction[T]]()
 
-	bootstrap.RegisterContextFactory[*RowGroupedActionsResolvable[T], *context.TableRowAction[T]](
+	bootstrap.RegisterContextFactory[*RowGroupedActionsResolvable[T], *ctxTable.TableRowAction[T]](
 		resolvers.GroupedActionResolver,
-		func(w http.ResponseWriter, r *http.Request, v *RowGroupedActionsResolvable[T]) (*context.TableRowAction[T], error) {
+		func(w http.ResponseWriter, r *http.Request, v *RowGroupedActionsResolvable[T]) (*ctxTable.TableRowAction[T], error) {
 			model, _, err := driver.GetModelFromRequest[T](r, v.Driver)
 			if err != nil {
 				logger.Assert("Could not bind model from request for Row Action")
 				return nil, err
 			}
-			return &context.TableRowAction[T]{
+			return &ctxTable.TableRowAction[T]{
 				Context: context.NewContext(r, w),
 				Model:   model,
 			}, nil
@@ -31,9 +32,9 @@ func RegisterGroupedRowActions[T core.Model]() {
 	)
 
 	// Resolvable -> Concrete
-	bootstrap.RegisterContextResolver[*RowGroupedActionsResolvable[T], *RowGroupedActionsConcrete, *context.TableRowAction[T]](
+	bootstrap.RegisterContextResolver[*RowGroupedActionsResolvable[T], *RowGroupedActionsConcrete, *ctxTable.TableRowAction[T]](
 		resolvers.GroupedActionResolver,
-		func(ctx *context.TableRowAction[T], v *RowGroupedActionsResolvable[T]) (*RowGroupedActionsConcrete, error) {
+		func(ctx *ctxTable.TableRowAction[T], v *RowGroupedActionsResolvable[T]) (*RowGroupedActionsConcrete, error) {
 
 			rac := &RowGroupedActionsConcrete{
 				Menu:    *v.Menu.ResolveToConcrete(ctx),
