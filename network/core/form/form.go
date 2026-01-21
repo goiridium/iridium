@@ -44,6 +44,7 @@ func RunRoute[T core.Model](cf *form.FormResolvable[T], view ...string) http.Han
 		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*form.FormResolvable[T], *form.FormConcrete, *ctxPage.FormSubmit[T]](
 			w, r, resolvers.FormResolverFill, viewName, cf,
 		)
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		if comp == nil {
 			logger.Assert(err.Error())
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
@@ -66,6 +67,7 @@ func RunLiveCallback[T core.Model](cf *form.FormResolvable[T], view ...string) h
 		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*form.FormResolvable[T], *form.FormConcrete, *ctxPage.FormSubmit[T]](
 			w, r, resolvers.FormResolverLive, viewName, cf,
 		)
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		if comp == nil {
 			logger.Assert(err.Error())
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
@@ -89,6 +91,7 @@ func RunActionCallback[T core.Model](cf *form.FormResolvable[T], view ...string)
 		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*form.FormResolvable[T], *form.FormConcrete, *ctxPage.FormSubmit[T]](
 			w, r, resolvers.FormResolverAction, viewName, cf,
 		)
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		if err != nil {
 			logger.Assert(err.Error())
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)

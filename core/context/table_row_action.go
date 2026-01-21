@@ -17,3 +17,7 @@ type TableRowAction[T core.Model] struct {
 func (a *TableRowAction[T]) GetSlugId() string {
 	return strconv.Itoa(int(core.GetID[T](a.Model)))
 }
+
+func (a *TableRowAction[T]) RefreshTable() {
+	a.Writer.Header().Set("HX-Trigger", "refresh-table")
+}

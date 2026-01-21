@@ -37,7 +37,7 @@ export default (pollInterval = 0, basePath = "", feId = "") => ({
     loading: false,
     loadingDelayMs: 200,
     loadingTimer: null,
-    // For drag selecting rows
+    shouldShowSkeleton: false,
     isDragging: false,
     basePath,
     feId,
@@ -55,6 +55,41 @@ export default (pollInterval = 0, basePath = "", feId = "") => ({
         // Allow sse events (or any client side event) to force refresh the table.
         this.$nextTick(() => {
             window.addEventListener(`sync-${this.feId}`, () => this.updateAndRefresh());
+        });
+
+        this.$nextTick(() => {
+            window.addEventListener(`sync-${this.feId}`, () => this.updateAndRefresh());
+
+            // Listen to HTMX events to detect trigger source
+            const tableEl = document.getElementById(`table-content-${this.feId}`);
+            if (tableEl) {
+                tableEl.addEventListener('htmx:beforeRequest', (e) => {
+                    const trigger = e.detail.elt;
+
+                    // Check if this is a table-level reload (pagination, filter, search, sort)
+                    // vs a row-level action (button inside a row) to enable the skeleton
+                    const isTableReload =
+                        trigger.id === `table-content-${this.feId}` ||
+                        trigger.hasAttribute('data-table-reload') ||
+                        trigger.closest('[data-pagination]') ||
+                        trigger.closest('.table-topbar') ||
+                        trigger.closest('.table-header') ||
+                        trigger.closest('.table-footer');
+
+                    if (isTableReload) {
+                        this.shouldShowSkeleton = true;
+                    }
+                    this.startLoading();
+                });
+
+                tableEl.addEventListener('htmx:afterSwap', () => {
+                    this.stopLoading();
+                });
+
+                tableEl.addEventListener('htmx:responseError', () => {
+                    this.stopLoading();
+                });
+            }
         });
 
         if (this.pollInterval > 0) this.startPolling();
@@ -270,6 +305,7 @@ export default (pollInterval = 0, basePath = "", feId = "") => ({
     stopLoading() {
         if (this.loadingTimer) clearTimeout(this.loadingTimer);
         this.loading = false;
+        this.shouldShowSkeleton = false;
     },
 
     // Drag & Drop
