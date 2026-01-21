@@ -35,7 +35,7 @@ type PanelFormRecordPage[T core.Model] struct {
 }
 
 func NewPanelFormRecordPage[T core.Model](name string, slug string, f *form.FormDefinitionResolvable[T]) *PanelFormRecordPage[T] {
-	slug = util.CleanSlug(slug)
+	slug = routes.Slugify(slug)
 	dd := f.ModelDriver
 	if dd == nil {
 		logger.Assert("You can not create a new panel form record page without a model driver attached to the form.")

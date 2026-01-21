@@ -30,7 +30,7 @@ type CustomPanelPage struct {
 
 func NewCustomPanelPage(name string, slug string) *CustomPanelPage {
 	RegisterPageResolvers[any]()
-	slug = util.CleanSlug(slug)
+	slug = routes.Slugify(slug)
 	return &CustomPanelPage{
 		BasePage:            page.NewBasePage(name, slug),
 		PanelPageResolvable: NewPanelPage[customPanelPageContext, any](name, slug, &traits.Actionable{}),

@@ -29,7 +29,7 @@ func (n Navigable) GetNavName() string {
 }
 
 func (n Navigable) GetNavSlug() string {
-	return util.CleanSlug(n.NavSlug)
+	return slug.Slugify(n.NavSlug)
 }
 
 func (n Navigable) GetNavOrder() int {
