@@ -37,7 +37,7 @@ type BasePage struct {
 }
 
 func NewBasePage(name string, slug string) BasePage {
-	slug = util.CleanSlug(slug)
+	slug = routes.Slugify(slug)
 	return BasePage{
 		NameStr: name,
 		SlugStr: slug,

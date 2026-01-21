@@ -31,7 +31,7 @@ type PanelPageResolvable[PageContext iridiumContext.CustomContext, T core.Model]
 
 func NewPanelPage[PageContext iridiumContext.CustomContext, T core.Model](name string, slug string, actionable *traits.Actionable) *PanelPageResolvable[PageContext, T] {
 	RegisterPageResolvers[T]()
-	slug = util.CleanSlug(slug)
+	slug = routes.Slugify(slug)
 	a := traits.NewActionable()
 	a.PrefixedSubActionable(slug, actionable)
 	return &PanelPageResolvable[PageContext, T]{

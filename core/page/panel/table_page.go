@@ -19,7 +19,7 @@ type TablePage[T core.Model] struct {
 }
 
 func NewTablePage[T core.Model](name string, slug string, t *table.TableDefinition[T]) *TablePage[T] {
-	slug = util.CleanSlug(slug)
+	slug = routes.Slugify(slug)
 	resolvableTable := table.NewResolvableTable[T](slug, t)
 	tp := &TablePage[T]{
 		BasePage:        page.NewBasePage(name, slug),

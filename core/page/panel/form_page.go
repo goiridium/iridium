@@ -24,7 +24,7 @@ type FormPage[T core.Model] struct {
 }
 
 func NewFormPage[T core.Model](name string, slug string, f *form.FormDefinitionResolvable[T]) *FormPage[T] {
-	slug = util.CleanSlug(slug)
+	slug = routes.Slugify(slug)
 	resolvableForm := form.NewResolvableForm[T](slug, f)
 
 	return &FormPage[T]{

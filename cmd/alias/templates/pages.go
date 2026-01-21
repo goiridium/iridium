@@ -29,20 +29,20 @@ func RecordAction(name string, d driver.IDriver[{{.QualifiedTypeName}}]) *action
 }
 
 func ListPage(t *table.TableDefinition[{{.QualifiedTypeName}}]) *panel.PanelTablePage[{{.QualifiedTypeName}}] {
-	return TablePage("view", "", t).
+	return TablePage("List", t).
 		Title("{{.TypeName}}").
 		Description("List of {{.TypeName}}s").
 		ContentSize(enum.PageSize6Xl)
 }
 
 func ViewPage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.PanelFormRecordPage[{{.QualifiedTypeName}}] {
-	return FormRecordPage("view", "/{id}/view", f.Disabled()).
+	return FormRecordPage("View",  f.Disabled()).
 		Title("{{.TypeName}}").
 		Description("View {{.TypeName}} details.")
 }
 
 func CreatePage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.PanelFormPage[{{.QualifiedTypeName}}] {
-	return FormPage("Create", "/create", f.
+	return FormPage("Create",  f.
 		Action(func(model *{{.QualifiedTypeName}}, ctx *ctxPage.FormSubmit[{{.QualifiedTypeName}}]) error {
 			_, err := ctx.Driver.Create(model)
 			return err
@@ -53,7 +53,7 @@ func CreatePage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel
 }
 
 func EditPage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.PanelFormRecordPage[{{.QualifiedTypeName}}] {
-	return FormRecordPage("Create", "/{id}/edit", f.
+	return FormRecordPage("Edit", f.
 		Action(func(model *{{.QualifiedTypeName}}, ctx *ctxPage.FormSubmit[{{.QualifiedTypeName}}]) error {
 			_, err := ctx.Driver.Update(model)
 			return err
@@ -62,15 +62,15 @@ func EditPage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.P
 		Description("Editing a {{.TypeName}}.")
 }
 
-func TablePage(name string, slug string, t *table.TableDefinition[{{.QualifiedTypeName}}]) *panel.PanelTablePage[{{.QualifiedTypeName}}] {
-	return panel.NewPanelTablePage[{{.QualifiedTypeName}}](name, slug, t)
+func TablePage(name string, t *table.TableDefinition[{{.QualifiedTypeName}}]) *panel.PanelTablePage[{{.QualifiedTypeName}}] {
+	return panel.NewPanelTablePage[{{.QualifiedTypeName}}](name, name, t)
 }
 
-func FormPage(name string, slug string, f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.PanelFormPage[{{.QualifiedTypeName}}] {
-	return panel.NewPanelFormPage[{{.QualifiedTypeName}}](name, slug, f)
+func FormPage(name string, f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.PanelFormPage[{{.QualifiedTypeName}}] {
+	return panel.NewPanelFormPage[{{.QualifiedTypeName}}](name, name, f)
 }
 
-func FormRecordPage(name string, slug string, f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.PanelFormRecordPage[{{.QualifiedTypeName}}] {
-	return panel.NewPanelFormRecordPage[{{.QualifiedTypeName}}](name, slug, f)
+func FormRecordPage(name string, f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.PanelFormRecordPage[{{.QualifiedTypeName}}] {
+	return panel.NewPanelFormRecordPage[{{.QualifiedTypeName}}](name, "/{id}/" + name, f)
 }
 `

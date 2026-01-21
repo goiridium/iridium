@@ -1,8 +1,6 @@
 package templates
 
-var RuleAliasImportTemplate = []string{
-	"github.com/iridiumgo/iridium/core/rules",
-}
+var RuleAliasImportTemplate = []string{}
 
 var RuleAliasTemplate = `
 /*#########*/
