@@ -197,10 +197,10 @@ templ (c *Table[T]) TableContent() {
                  if c.IsInfinitelyScrolling {
                     @c.TableBody()
                  } else {
-                     <template x-if="loading">
+                     <template x-if="shouldShowSkeleton">
                          @c.TableSkeleton()
                      </template>
-                     <template x-if="!loading">
+                     <template x-if="!shouldShowSkeleton">
                           @c.TableBody()
                      </template>
                  }
