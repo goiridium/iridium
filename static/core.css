@@ -1158,7 +1158,7 @@
     }
 
     .select-popover {
-        @apply transition-[opacity,transform,visibility];
+        @apply transition-[visibility];
 
         @apply p-1 z-50 min-w-[8rem] mx-2 w-auto overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-md outline-none;
         min-width: 8rem !important;
