@@ -74,11 +74,13 @@ func (pm *PanelMux) SubMux() *http.ServeMux {
 }
 
 func (pm *PanelMux) Handle(path string, handler http.Handler) {
+	path = validatePath(path)
 	logger.Debug("Registering route: %s", pm.routePrefix+path)
 	pm.subMux.Handle(path, handler)
 }
 
 func (pm *PanelMux) HandleFunc(path string, fn func(http.ResponseWriter, *http.Request)) {
+	path = validatePath(path)
 	logger.Debug("Registering route: %s", pm.routePrefix+path)
 	pm.subMux.HandleFunc(path, fn)
 }
@@ -88,4 +90,30 @@ func wrapWithMiddleware(h http.Handler, middleware ...func(http.Handler) http.Ha
 		h = middleware[i](h)
 	}
 	return h
+}
+
+// TODO - It'd be better to wrap all route construction in a type with a string builder to always build
+// correct strings rather than relying on a final cleanup. This can come in the future.
+func validatePath(path string) string {
+	if path == "" {
+		panic("Route path cannot be empty")
+	}
+
+	if path[0] != '/' {
+		path = "/" + path
+	}
+
+	// Fix multiple consecutive slashes
+	for strings.Contains(path, "//") {
+		path = strings.ReplaceAll(path, "//", "/")
+		logger.Warn("Fixed multiple slashes in route path: %s", path)
+	}
+
+	// Remove trailing slash unless it's root
+	if len(path) > 1 && path[len(path)-1] == '/' {
+		path = path[:len(path)-1]
+		logger.Warn("Removed trailing slash from route path: %s", path)
+	}
+
+	return path
 }

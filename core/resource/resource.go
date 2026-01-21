@@ -83,6 +83,11 @@ func (r *BaseResource[T]) Pages(pages ...page2.IPanelPage) *BaseResource[T] {
 		r.Actionable.PrefixedSubActionable(r.slug, p.GetCarrier())
 	}
 	r.pages = pages
+
+	// Set default to first page
+	if len(pages) > 0 {
+		r.Navigable = page2.NewNavigable(pages[0].GetName(), pages[0].GetSlug())
+	}
 	return r
 }
 
