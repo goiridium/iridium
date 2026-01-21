@@ -4,22 +4,22 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/layout/menu"
 )
 
 type RowContextMenuResolvable[T core.Model] struct {
-	Menu menu.MenuResolvable[*context.TableRowAction[T]]
+	Menu menu.MenuResolvable[*ctxTable.TableRowAction[T]]
 }
 
 func NewRowContextMenuResolvable[T core.Model]() *RowContextMenuResolvable[T] {
 	return &RowContextMenuResolvable[T]{
-		Menu: *menu.NewMenuResolvable[*context.TableRowAction[T]](),
+		Menu: *menu.NewMenuResolvable[*ctxTable.TableRowAction[T]](),
 	}
 }
 
-func (rcmr *RowContextMenuResolvable[T]) Resolve(ctx *context.TableRowAction[T]) *RowContextMenuConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*RowContextMenuResolvable[T], *RowContextMenuConcrete, *context.TableRowAction[T]](
+func (rcmr *RowContextMenuResolvable[T]) Resolve(ctx *ctxTable.TableRowAction[T]) *RowContextMenuConcrete {
+	return bootstrap.MustResolveConcreteWithContext[*RowContextMenuResolvable[T], *RowContextMenuConcrete, *ctxTable.TableRowAction[T]](
 		ctx, resolvers.RowContextMenuResolver, rcmr,
 	)
 }

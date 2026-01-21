@@ -3,7 +3,7 @@ package gormdriver_test
 import (
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/driver/gormdriver"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/network/request"
@@ -486,7 +486,7 @@ func TestListQuery(t *testing.T) {
 	t.Run("Filters", func(t *testing.T) {
 		t.Run("Basic Filter callback", func(t *testing.T) {
 			filters := ToDriverFilters([]TestFilter[BasicGormModel]{
-				{Name: "Name", UsingCustomQueryCallbackBool: true, QueryCallback: func(query *gorm.DB, ctx *context.FilterQuery) {
+				{Name: "Name", UsingCustomQueryCallbackBool: true, QueryCallback: func(query *gorm.DB, ctx *ctxTable.FilterQuery) {
 					query.Where("name = ?", ctx.Value)
 				}},
 			})
@@ -514,11 +514,11 @@ func TestListQuery(t *testing.T) {
 		t.Run("Multiple filters run sequentially based on filter list ordering from request", func(t *testing.T) {
 			var order string = ""
 			filters := ToDriverFilters([]TestFilter[BasicGormModel]{
-				{Name: "Name", UsingCustomQueryCallbackBool: true, QueryCallback: func(query *gorm.DB, ctx *context.FilterQuery) {
+				{Name: "Name", UsingCustomQueryCallbackBool: true, QueryCallback: func(query *gorm.DB, ctx *ctxTable.FilterQuery) {
 					query.Where("name = ?", ctx.Value)
 					order += "n"
 				}},
-				{Name: "Age", UsingCustomQueryCallbackBool: true, QueryCallback: func(query *gorm.DB, ctx *context.FilterQuery) {
+				{Name: "Age", UsingCustomQueryCallbackBool: true, QueryCallback: func(query *gorm.DB, ctx *ctxTable.FilterQuery) {
 					query.Where("age = ?", ctx.Value)
 					order += "a"
 				}},
@@ -566,11 +566,11 @@ func TestListQuery(t *testing.T) {
 		t.Run("Filters are skipped on empty values", func(t *testing.T) {
 			var runs int = 0
 			filters := ToDriverFilters([]TestFilter[BasicGormModel]{
-				{Name: "Name", UsingCustomQueryCallbackBool: true, QueryCallback: func(query *gorm.DB, ctx *context.FilterQuery) {
+				{Name: "Name", UsingCustomQueryCallbackBool: true, QueryCallback: func(query *gorm.DB, ctx *ctxTable.FilterQuery) {
 					query.Where("name = ?", ctx.Value)
 					runs += 1
 				}},
-				{Name: "Age", UsingCustomQueryCallbackBool: true, QueryCallback: func(query *gorm.DB, ctx *context.FilterQuery) {
+				{Name: "Age", UsingCustomQueryCallbackBool: true, QueryCallback: func(query *gorm.DB, ctx *ctxTable.FilterQuery) {
 					query.Where("age = ?", ctx.Value)
 					runs += 1
 				}},

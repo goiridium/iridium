@@ -12,6 +12,7 @@ import (
 	"github.com/iridiumgo/iridium/core/attributes"
 	"github.com/iridiumgo/iridium/core/blocks"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/network/request"
@@ -91,21 +92,21 @@ func registerPageHeaderRecordAction[T core.Model]() {
 }
 
 func registerTableHeaderAction[T core.Model]() {
-	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*context.Table[T], *context.Table[T], T], *context.Table[T]](
-		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*context.Table[T], *context.Table[T], T]) (*context.Table[T], error) {
+	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxTable.Table[T], *ctxTable.Table[T], T], *ctxTable.Table[T]](
+		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxTable.Table[T], *ctxTable.Table[T], T]) (*ctxTable.Table[T], error) {
 			tableRequest := request.NewTableRequest(r)
-			return &context.Table[T]{
+			return &ctxTable.Table[T]{
 				Context:      context.NewContext(r, w),
 				TableRequest: tableRequest,
 			}, nil
 		},
 	)
-	registerConcreteResolver[*context.Table[T], *context.Table[T], T](nil)
+	registerConcreteResolver[*ctxTable.Table[T], *ctxTable.Table[T], T](nil)
 }
 
 func registerTableRowAction[T core.Model]() {
-	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*context.TableRowAction[T], *context.TableRowAction[T], T], *context.TableRowAction[T]](
-		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*context.TableRowAction[T], *context.TableRowAction[T], T]) (*context.TableRowAction[T], error) {
+	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T], *ctxTable.TableRowAction[T]](
+		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T]) (*ctxTable.TableRowAction[T], error) {
 			if v.ModelDriver == nil {
 				logger.Assert("Driver not set for Row Action")
 				return nil, nil
@@ -115,18 +116,18 @@ func registerTableRowAction[T core.Model]() {
 				logger.Assert("Could not bind model from request for Row Action")
 				return nil, err
 			}
-			return &context.TableRowAction[T]{
+			return &ctxTable.TableRowAction[T]{
 				Context: context.NewContext(r, w),
 				Model:   model,
 			}, nil
 		},
 	)
-	registerConcreteResolver[*context.TableRowAction[T], *context.TableRowAction[T], T](nil)
+	registerConcreteResolver[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T](nil)
 }
 
 func registerTableBulkAction[T core.Model]() {
-	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*context.TableBulkAction[T], *context.Table[T], T], *context.TableBulkAction[T]](
-		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*context.TableBulkAction[T], *context.Table[T], T]) (*context.TableBulkAction[T], error) {
+	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxTable.TableBulkAction[T], *ctxTable.Table[T], T], *ctxTable.TableBulkAction[T]](
+		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxTable.TableBulkAction[T], *ctxTable.Table[T], T]) (*ctxTable.TableBulkAction[T], error) {
 			if v.ModelDriver == nil {
 				logger.Assert("Driver not set for Row Action")
 				return nil, nil
@@ -148,14 +149,14 @@ func registerTableBulkAction[T core.Model]() {
 				models = append(models, *model)
 			}
 
-			return &context.TableBulkAction[T]{
+			return &ctxTable.TableBulkAction[T]{
 				Context: context.NewContext(r, w),
 				Models:  models,
 			}, nil
 		},
 	)
-	registerConcreteResolver[*context.TableBulkAction[T], *context.Table[T], T](
-		func(slug string, panel string, actionConcrete *ActionConcrete, ar *ActionResolvable[*context.TableBulkAction[T], *context.Table[T], T]) map[string]any {
+	registerConcreteResolver[*ctxTable.TableBulkAction[T], *ctxTable.Table[T], T](
+		func(slug string, panel string, actionConcrete *ActionConcrete, ar *ActionResolvable[*ctxTable.TableBulkAction[T], *ctxTable.Table[T], T]) map[string]any {
 			return attributes.BulkActionAttributes(ar.GetPostPath(""), panel)
 		},
 	)

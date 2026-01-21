@@ -9,8 +9,8 @@ import (
 	"sync"
 
 	"github.com/iridiumgo/iridium/bootstrap/batch"
-	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
+	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/enum"
 )
@@ -35,7 +35,7 @@ func (j Job) GetId() uint {
 }
 
 // Function types
-type JobFilterQuery func(data []Job, ctx *context.FilterQuery) []Job
+type JobFilterQuery func(data []Job, ctx *ctxTable.FilterQuery) []Job
 type JobSearchQuery func(data []Job, ctx *ctxDriver.ColumnSearchQueryContext) []Job
 type JobSortQuery func(data []Job, ctx *ctxDriver.ColumnSortQueryContext) []Job
 
