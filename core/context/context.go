@@ -168,3 +168,7 @@ func (a *Context) LogoutUser() {
 	a.HardReload()
 	//notification.NewNotification("Logging you out!").Send(a.Writer)
 }
+
+func (a *Context) GetSlugId() string {
+	return "0"
+}

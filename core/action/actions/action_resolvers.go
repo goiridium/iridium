@@ -78,7 +78,7 @@ func registerPageHeaderRecordAction[T core.Model]() {
 			}
 			model, _, err := driver.GetModelFromRequest[T](r, v.ModelDriver)
 			if err != nil {
-				logger.Assert("Could not bind model from request for Row Action")
+				logger.Assert("Could not bind model from request for Header Record Action")
 				return nil, err
 			}
 			return &context.PanelPageRecordContext[T]{
@@ -161,7 +161,7 @@ func registerTableBulkAction[T core.Model]() {
 	)
 }
 
-func registerConcreteResolver[RoutingContext context.CustomContext, ButtonContext context.CustomContext, T core.Model](
+func registerConcreteResolver[RoutingContext context.CustomSlugContext, ButtonContext context.CustomSlugContext, T core.Model](
 	attrStrat AttributeStrategy[RoutingContext, ButtonContext, T],
 ) {
 	blocks.RegisterButtonResolversWithContext[ButtonContext]()
@@ -169,7 +169,7 @@ func registerConcreteResolver[RoutingContext context.CustomContext, ButtonContex
 	bootstrap.RegisterContextResolver[*ActionResolvable[RoutingContext, ButtonContext, T], *ActionConcrete, ButtonContext](
 		resolvers.BaseActionResolver, func(ctx ButtonContext, ar *ActionResolvable[RoutingContext, ButtonContext, T]) (*ActionConcrete, error) {
 			ac := &ActionConcrete{
-				ButtonObj:   *ar.ButtonObj.ResolveToConcrete(ctx),
+				ButtonObj:   ar.ButtonObj.ResolveToConcrete(ctx),
 				ActionRoute: ar.ActionRoute,
 			}
 			requiresConfirmation := ac.ButtonObj.RequiresConfirmationBool
@@ -177,7 +177,7 @@ func registerConcreteResolver[RoutingContext context.CustomContext, ButtonContex
 			confirmationTitle := ac.ButtonObj.ConfirmationTitleStr
 
 			resolver := ar.SlugResolver
-			slug, err := resolver(ac.SlugStr)(ctx.GetRequest())
+			slug, err := resolver(ac.SlugStr)(ctx)
 			if err != nil {
 				return nil, errors.New(fmt.Sprint("Failed to resolve slug: ", err))
 			}

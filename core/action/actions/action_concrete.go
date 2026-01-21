@@ -7,13 +7,20 @@ import (
 
 type ActionConcrete struct {
 	ActionRoute
-	ButtonObj blocks.ButtonConcrete
+	ButtonObj *blocks.ButtonConcrete
 }
 
 func (ac *ActionConcrete) GetButtonBlock() *blocks.ButtonConcrete {
-	return &ac.ButtonObj
+	return ac.ButtonObj
 }
 
 func (ac *ActionConcrete) Component() templ.Component {
 	return ac.ButtonObj.Component()
+}
+
+func (ac *ActionConcrete) Copy() *ActionConcrete {
+	return &ActionConcrete{
+		ActionRoute: *ac.ActionRoute.DeepCopy(),
+		ButtonObj:   ac.ButtonObj.Copy(),
+	}
 }

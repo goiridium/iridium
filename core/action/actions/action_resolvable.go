@@ -286,3 +286,15 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ConfirmationTitle
 	util.SetFieldValue(&mar.ButtonObj.ConfirmationTitleStr, title)
 	return mar
 }
+
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Copy() IActionResolvable[T] {
+	return &ActionResolvable[RoutingContext, ButtonContext, T]{
+		Actionable:    mar.Actionable.DeepCopy(),
+		ActionRouting: *mar.ActionRouting.DeepCopy(),
+		ButtonObj:     *mar.ButtonObj.Copy(),
+		routeprefix:   mar.routeprefix,
+		SlugResolver:  mar.SlugResolver,
+		ModelDriver:   mar.ModelDriver,
+		Resolver:      mar.Resolver,
+	}
+}

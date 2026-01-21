@@ -71,7 +71,7 @@ func RegisterFormResolver[T core.Model]() {
 				return nil, err
 			}
 
-			submitRoute, err := v.SlugResolverFn(ctx.Request)
+			submitRoute, err := v.SlugResolverFn(ctx)
 			submitVisible := v.OperationConst != enum.FormOperationView
 			if err != nil && submitVisible {
 				return &FormConcrete{}, err
@@ -131,7 +131,7 @@ func RegisterFormResolver[T core.Model]() {
 				return nil, err
 			}
 
-			submitRoute, err := v.SlugResolverFn(ctx.Request)
+			submitRoute, err := v.SlugResolverFn(ctx)
 			submitVisible := v.OperationConst != enum.FormOperationView
 			if err != nil && submitVisible {
 				return &FormConcrete{}, err
@@ -192,7 +192,7 @@ func RegisterFormResolver[T core.Model]() {
 			}
 
 			if !results.AllValidationPassed {
-				submitRoute, err := v.SlugResolverFn(ctx.Request)
+				submitRoute, err := v.SlugResolverFn(ctx)
 				if err != nil {
 					return nil, err
 				}

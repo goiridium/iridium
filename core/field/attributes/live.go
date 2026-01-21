@@ -32,7 +32,7 @@ func generateLiveRouteAttributes[T core.Model](field *field.BaseFormFieldConcret
 		}
 
 		// get the form's slug
-		route, err := field.SlugResolver(ctx.Request)
+		route, err := field.SlugResolver(ctx)
 		if err != nil {
 			return nil, err
 		}

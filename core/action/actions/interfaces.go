@@ -18,6 +18,7 @@ type IActionResolvable[T core.Model] interface {
 	GetActionable() *traits.Actionable
 	ResolveRaw(httpWriter http.ResponseWriter, httpRequest *http.Request) IActionConcrete
 	Resolve(ctx context.CustomContext) IActionConcrete
+	Copy() IActionResolvable[T]
 }
 
 type IActionConcrete interface {
