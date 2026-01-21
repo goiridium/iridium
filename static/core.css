@@ -511,15 +511,10 @@
     .btn-icon-outline,
     .btn-sm-icon-outline,
     .btn-lg-icon-outline {
-        @apply text-primary underline-offset-4 shadow-none bg-transparent;
-
+        @apply border bg-background shadow-xs dark:bg-input/30 dark:border-input;
         &:hover,
         &[aria-pressed='true'] {
-            @apply underline bg-transparent text-primary/80;
-        }
-
-        &.btn, &.btn-sm, &.btn-lg {
-            @apply bg-transparent border-transparent shadow-none;
+            @apply bg-accent text-accent-foreground dark:bg-accent/50;
         }
     }
     .btn-ghost,
