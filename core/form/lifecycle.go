@@ -50,6 +50,9 @@ type FormLifecycleHooks[T core.Model] struct {
 func NewFormLifecycleHooks[T core.Model](driver driver.IDriver[T]) *FormLifecycleHooks[T] {
 	xs := &FormLifecycleHooks[T]{
 		Action: func(model *T, ctx *ctxPage.FormSubmit[T]) error {
+			if driver == nil {
+				return errors.New("driver is nil. Did you forget to register a driver or write a callback for your form?")
+			}
 			_, err := driver.Upsert(model)
 			if err != nil {
 				return err
