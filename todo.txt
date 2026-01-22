@@ -4,3 +4,8 @@
 * Ensure that we can not be loggged in and still setup the SSE notifications + events.
 * Figure out the event duplication
 * Fix issue where table filters are out of sync when removed.
+* Relationships don't work for the table? Like StructA.Field2 for rendering content. To build off this, maybe think about keeping true types for table in the state callback to handle maps??
+* We should allow the panel itself to set the name and icon for the nav bar not the entire app
+* We need a way to switch between panels.
+* ColumnSpanFull doesn't work inside a container that has a specific set schema column array. I think i commented out code in the form resolver that handled this...
+* Introduce a hard rediect option on the context to swap between panels using something like: 					http.Redirect(ctx.Writer, ctx.Request, "/client", http.StatusFound)
