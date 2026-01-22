@@ -64,14 +64,41 @@ type fieldCache struct {
 // getFieldIndices pre-calculates reflection data for columns
 func getFieldIndices[T any](columns []string) map[string]fieldCache {
 	cache := make(map[string]fieldCache, len(columns))
-	typ := reflect.TypeFor[T]()
-	if typ.Kind() == reflect.Ptr {
-		typ = typ.Elem()
+	baseType := reflect.TypeFor[T]()
+	if baseType.Kind() == reflect.Ptr {
+		baseType = baseType.Elem()
 	}
 
 	for _, colName := range columns {
-		if field, ok := typ.FieldByName(colName); ok {
-			cache[colName] = fieldCache{index: field.Index, valid: true}
+		parts := strings.Split(colName, ".")
+		var finalIndex []int
+		currentType := baseType
+		isValid := true
+
+		for _, part := range parts {
+			// Handle pointers in the chain
+			if currentType.Kind() == reflect.Ptr {
+				currentType = currentType.Elem()
+			}
+
+			if currentType.Kind() != reflect.Struct {
+				isValid = false
+				break
+			}
+
+			field, ok := currentType.FieldByName(part)
+			if !ok {
+				isValid = false
+				break
+			}
+
+			// Append the index for this level
+			finalIndex = append(finalIndex, field.Index...)
+			currentType = field.Type
+		}
+
+		if isValid {
+			cache[colName] = fieldCache{index: finalIndex, valid: true}
 		} else {
 			cache[colName] = fieldCache{valid: false}
 		}
