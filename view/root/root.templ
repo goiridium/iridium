@@ -27,9 +27,10 @@ templ Root() {
 		    }
         >
 			{ children... }
+			@onceHandle.Once() {
+                @notification.NotificationCentre()
+            }
 		</body>
-		@onceHandle.Once() {
-            @notification.NotificationCentre()
-		}
+
 	</html>
 }
