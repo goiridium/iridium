@@ -9,3 +9,4 @@
 * We need a way to switch between panels.
 * ColumnSpanFull doesn't work inside a container that has a specific set schema column array. I think i commented out code in the form resolver that handled this...
 * Introduce a hard rediect option on the context to swap between panels using something like: 					http.Redirect(ctx.Writer, ctx.Request, "/client", http.StatusFound)
+* Allow the form radio to accept a spread of pairs rather than a collection.
