@@ -1,8 +1,11 @@
 package context
 
 import (
+	"encoding/hex"
 	"encoding/json"
+	"math/rand"
 	"net/http"
+	"time"
 
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
@@ -182,4 +185,36 @@ func (a *Context) LogoutUser() {
 
 func (a *Context) GetSlugId() string {
 	return "0"
+}
+
+// GetOrSetSessionID returns the anonymous session ID (UUID/Random String).
+// If one does not exist, it creates it and sets the cookie on the response.
+func (a *Context) GetOrSetSessionID() string {
+	const cookieName = "iridium-anon-id"
+
+	// 1. Try to get existing cookie
+	if cookie, err := a.Request.Cookie(cookieName); err == nil && cookie.Value != "" {
+		return cookie.Value
+	}
+
+	// 2. Generate new random ID (Simple Hex implementation to avoid external UUID deps)
+	bytes := make([]byte, 16)
+	if _, err := rand.Read(bytes); err != nil {
+		// Fallback in catastrophic failure
+		return "anon-fallback-" + time.Now().String()
+	}
+	newID := hex.EncodeToString(bytes)
+
+	// 3. Set Cookie
+	http.SetCookie(a.Writer, &http.Cookie{
+		Name:     cookieName,
+		Value:    newID,
+		Path:     "/",
+		HttpOnly: true,
+		Secure:   false, // Ensure you are using HTTPS or set to false for local dev
+		SameSite: http.SameSiteStrictMode,
+		Expires:  time.Now().Add(24 * time.Hour * 30), // 30 Days
+	})
+
+	return newID
 }

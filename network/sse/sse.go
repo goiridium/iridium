@@ -20,8 +20,9 @@ type StreamMessage struct {
 
 // internalMessage wraps the content with a target for the dispatcher
 type internalMessage struct {
-	Content  string // The JSON string to send
-	TargetID *uint  // 0 = broadcast, nil = current client (used when events are auth-less) , >0 = Specific User
+	Content         string  // The JSON string to send
+	TargetUserID    *uint   // Target specific Logged In User
+	TargetSessionID *string // Target specific Anonymous Session
 }
 
 type Broker struct {
@@ -31,14 +32,15 @@ type Broker struct {
 	ClosingClients chan chan string
 
 	// Clients maps clients to their user id
-	Clients map[chan string]uint
+	Clients map[chan string]clientConnection
 	// RequiresAuth determines whether the broker should respect authorization
 	RequiresAuth bool
 }
 
 type clientConnection struct {
-	Channel chan string
-	UserID  uint
+	Channel   chan string
+	UserID    uint
+	SessionID string // NEW: Store the string ID
 }
 
 var GlobalBroker *Broker
@@ -48,7 +50,7 @@ func NewBroker() *Broker {
 		Notifier:       make(chan internalMessage, 10), // Buffered to prevent blocking
 		NewClients:     make(chan clientConnection),
 		ClosingClients: make(chan chan string),
-		Clients:        make(map[chan string]uint),
+		Clients:        make(map[chan string]clientConnection),
 		RequiresAuth:   true,
 	}
 
@@ -70,26 +72,25 @@ func (b *Broker) listen() {
 	for {
 		select {
 		case s := <-b.NewClients:
-			b.Clients[s.Channel] = s.UserID
-			logger.Debug("[SSE] New client connection")
+			b.Clients[s.Channel] = s
+			logger.Debug(fmt.Sprintf("[SSE] New client (User: %d, Session: %s)", s.UserID, s.SessionID))
 
 		case s := <-b.ClosingClients:
 			delete(b.Clients, s)
 			logger.Debug("[SSE] Closing client connection")
 
 		case msg := <-b.Notifier:
-			for clientChan, userID := range b.Clients {
+			for clientChan, clientInfo := range b.Clients {
 				shouldSend := false
 
-				if msg.TargetID == nil {
-					// nil means send to current client - but we can't determine "current" in broker
-					// So skip nil messages in the broker (they shouldn't happen)
-					continue
-				} else if *msg.TargetID == 0 {
-					// Broadcast to all
+				if msg.TargetUserID == nil && msg.TargetSessionID == nil {
+					// 1. Broadcast (No specific targets)
 					shouldSend = true
-				} else if *msg.TargetID == userID {
-					// Specific user match
+				} else if msg.TargetUserID != nil && *msg.TargetUserID != 0 && *msg.TargetUserID == clientInfo.UserID {
+					// 2. User Match (Logged in user)
+					shouldSend = true
+				} else if msg.TargetSessionID != nil && *msg.TargetSessionID == clientInfo.SessionID {
+					// 3. Session Match (Anonymous user)
 					shouldSend = true
 				}
 
@@ -97,7 +98,6 @@ func (b *Broker) listen() {
 					select {
 					case clientChan <- msg.Content:
 					default:
-						// Skip if client buffer is full
 					}
 				}
 			}
@@ -109,7 +109,11 @@ func (b *Broker) listen() {
 func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// Authenticate the current users
 	ctx := context.NewContext(r, w)
-	userID := ctx.UserPtr().GetId()
+	var userID uint
+	if user := ctx.UserPtr(); user != nil {
+		userID = user.GetId()
+	}
+	sessionID := ctx.GetOrSetSessionID()
 
 	flusher, ok := w.(http.Flusher)
 	if !ok {
@@ -130,8 +134,9 @@ func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// Register client
 	messageChan := make(chan string)
 	b.NewClients <- clientConnection{
-		Channel: messageChan,
-		UserID:  userID,
+		Channel:   messageChan,
+		UserID:    userID,
+		SessionID: sessionID,
 	}
 
 	defer func() {
@@ -158,17 +163,25 @@ func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// Broadcast sends an event to ALL connected clients. This works in an authenticated and non-authenticated broker
-func (b *Broker) Broadcast(eventName string, payload any) {
-	b.send(0, eventName, payload)
+// SendToSession targets a specific anonymous session
+func (b *Broker) SendToSession(sessionID string, eventName string, payload any) {
+	if sessionID == "" {
+		return
+	}
+	b.send(0, &sessionID, eventName, payload)
 }
 
-// SendToUser sends an event to the specified user ID. Your broker must be setup for authentication mode (default). Otherwise use Send
+// SendToUser targets a specific user ID
 func (b *Broker) SendToUser(userID uint, eventName string, payload any) {
 	if userID == 0 {
 		return
 	}
-	b.send(userID, eventName, payload)
+	b.send(userID, nil, eventName, payload)
+}
+
+// Broadcast sends to everyone
+func (b *Broker) Broadcast(eventName string, payload any) {
+	b.send(0, nil, eventName, payload)
 }
 
 // Send sends an event to the current user.
@@ -181,7 +194,7 @@ func (b *Broker) UpdateTable(feId string) {
 }
 
 // send accepts a target id, event name, and a payload. Payload is automatically marshalled into json before being sent.
-func (b *Broker) send(targetID uint, eventName string, payload any) {
+func (b *Broker) send(targetUserID uint, targetSessionID *string, eventName string, payload any) {
 	msg := StreamMessage{
 		Type:    eventName,
 		Payload: payload,
@@ -193,8 +206,17 @@ func (b *Broker) send(targetID uint, eventName string, payload any) {
 		return
 	}
 
-	b.Notifier <- internalMessage{
-		Content:  string(jsonBytes),
-		TargetID: &targetID,
+	internalMsg := internalMessage{
+		Content: string(jsonBytes),
 	}
+
+	// Determine routing
+	if targetUserID != 0 {
+		internalMsg.TargetUserID = &targetUserID
+	}
+	if targetSessionID != nil {
+		internalMsg.TargetSessionID = targetSessionID
+	}
+
+	b.Notifier <- internalMsg
 }
