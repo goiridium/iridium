@@ -53,3 +53,7 @@ func (n *Notification) Position(position NotificationPosition) *Notification {
 func (n *Notification) Send(ctx context.CustomContext) {
 	Notify(ctx, n)
 }
+
+func (n *Notification) Broadcast() {
+	sse.GlobalBroker.Broadcast("notify", n)
+}
