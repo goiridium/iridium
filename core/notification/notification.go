@@ -20,7 +20,17 @@ type notificationAction struct {
 }
 
 func Notify(ctx context.CustomContext, notification *Notification) {
-	sse.GlobalBroker.SendToUser(ctx.UserPtr().GetId(), "notify", notification)
+	// 1. Try to send to Authenticated User
+	user := ctx.UserPtr()
+	if user != nil && user.GetId() != 0 {
+		sse.GlobalBroker.SendToUser(user.GetId(), "notify", notification)
+		return
+	}
+
+	// 2. Fallback: Send to Anonymous Session
+	// This uses the helper we made in Step 1 to get the cookie value
+	sessionID := ctx.GetOrSetSessionID()
+	sse.GlobalBroker.SendToSession(sessionID, "notify", notification)
 }
 
 func NewNotification(title string) *Notification {
@@ -52,8 +62,4 @@ func (n *Notification) Position(position NotificationPosition) *Notification {
 
 func (n *Notification) Send(ctx context.CustomContext) {
 	Notify(ctx, n)
-}
-
-func (n *Notification) Broadcast() {
-	sse.GlobalBroker.Broadcast("notify", n)
 }
