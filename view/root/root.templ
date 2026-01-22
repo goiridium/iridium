@@ -3,7 +3,6 @@ package root
 import "github.com/iridiumgo/iridium/view/core/notification"
 import "github.com/iridiumgo/iridium/config"
 
-var onceHandle = templ.NewOnceHandle()
 
 
 templ Root() {
@@ -27,9 +26,8 @@ templ Root() {
 		    }
         >
 			{ children... }
-			@onceHandle.Once() {
-                @notification.NotificationCentre()
-            }
+            @notification.NotificationCentre()
+
 		</body>
 
 	</html>
