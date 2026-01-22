@@ -45,6 +45,9 @@ func (a *Context) User() (auth.IUser, bool) {
 	if userId = session.Values["user_id"]; userId == nil {
 		return nil, false
 	}
+	if auth.UserFactory == nil {
+		return nil, false
+	}
 	userType := auth.UserFactory()
 	user, err := userType.GetById(userId.(uint))
 	if err != nil {
