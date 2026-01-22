@@ -137,6 +137,17 @@ func (a *Context) HardReload() {
 	}
 }
 
+// HardReload issues a full page reload to a new url.
+func (a *Context) HardReloadTo(url string) {
+	if a.Request.Header.Get("HX-Request") == "true" {
+		a.Writer.Header().Set("HX-Redirect", url)
+		a.Writer.WriteHeader(http.StatusOK)
+		return
+	}
+
+	http.Redirect(a.Writer, a.Request, url, http.StatusSeeOther)
+}
+
 // TODO - handle multiple values in HX-Trigger. The notification overwrites the clear trigger
 func (a *Context) LogoutUser() {
 	//errorNotification := func() {
