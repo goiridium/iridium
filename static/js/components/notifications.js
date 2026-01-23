@@ -50,38 +50,13 @@ export default () => ({
         });
     },
 
-    burnToast(id){
-        const burnToast = this.getToastWithId(id);
-        if(!burnToast) return; // Guard clause if toast already removed
-
-        const burnToastElement = document.getElementById(id);
-        if(!burnToastElement) return; // Guard clause if element doesn't exist
-
-        const burnToastContent = burnToastElement.firstElementChild;
-        if(!burnToastContent) return; // Guard clause for content element
-
-        if(this.toasts.length === 1){
-            if(this.layout === 'default'){
-                this.expanded = false;
-            }
-            burnToastContent.classList.remove('translate-y-0');
-            if(this.position.includes('bottom')){
-                burnToastContent.classList.add('translate-y-full');
-            } else {
-                burnToastContent.classList.add('-translate-y-full');
-            }
-        }
-
-        burnToastContent.classList.remove('opacity-100');
-        burnToastContent.classList.add('opacity-0');
-        console.log("toast removing classes");
-        // Use a single timeout and ensure element still exists
-        setTimeout(() => {
-            if(document.getElementById(id)) {
-                this.deleteToastWithId(id);
-            }
-        }, 300);
-        this.stackToasts()
+    resetElementStyles(el) {
+        if (!el) return;
+        el.style.top = '';
+        el.style.bottom = '';
+        el.style.scale = '';
+        el.style.transform = '';
+        el.style.zIndex = '';
     },
 
     getToastWithId(id){
@@ -103,118 +78,101 @@ export default () => ({
         }, 300);
     },
 
-    positionToasts(){
-        if(this.toasts.length === 0) return;
+    burnToast(id) {
+        const toast = this.getToastWithId(id);
+        if (!toast || toast.isRemoving) return;
 
-        const topToast = document.getElementById(this.toasts[0].id);
-        if(!topToast) return; // Guard clause
+        // Mark as removing immediately so positionToasts ignores it
+        toast.isRemoving = true;
 
-        topToast.style.zIndex = 100;
-
-        if(this.expanded){
-            if(this.position.includes('bottom')){
-                topToast.style.top = 'auto';
-                topToast.style.bottom = '0px';
-            } else {
-                topToast.style.top = '0px';
+        const el = document.getElementById(id);
+        if (el && el.firstElementChild) {
+            el.firstElementChild.classList.replace('opacity-100', 'opacity-0');
+            if (this.toasts.length === 1 && !this.toastsHovered) {
+                const shift = this.position.includes('bottom') ? 'translate-y-full' : '-translate-y-full';
+                el.firstElementChild.classList.add(shift);
             }
         }
 
-        if(this.toasts.length === 1) return;
+        // Recalculate layout immediately so others slide into place smoothly
+        this.stackToasts();
 
-        const middleToast = document.getElementById(this.toasts[1].id);
-        if(!middleToast) return;
-
-        middleToast.style.zIndex = 90;
-
-        if(this.expanded){
-            const middleToastPosition = topToast.getBoundingClientRect().height + this.paddingBetweenToasts + 'px';
-            if(this.position.includes('bottom')){
-                middleToast.style.top = 'auto';
-                middleToast.style.bottom = middleToastPosition;
-            } else {
-                middleToast.style.top = middleToastPosition;
-            }
-            middleToast.style.scale = '100%';
-            middleToast.style.transform = 'translateY(0px)';
-        } else {
-            middleToast.style.scale = '94%';
-            if(this.position.includes('bottom')){
-                middleToast.style.transform = 'translateY(-16px)';
-            } else {
-                this.alignBottom(topToast, middleToast);
-                middleToast.style.transform = 'translateY(16px)';
-            }
-        }
-
-        if(this.toasts.length === 2) return;
-
-        const bottomToast = document.getElementById(this.toasts[2].id);
-        if(!bottomToast) return;
-
-        bottomToast.style.zIndex = 80;
-
-        if(this.expanded){
-            const bottomToastPosition = topToast.getBoundingClientRect().height + this.paddingBetweenToasts + middleToast.getBoundingClientRect().height + this.paddingBetweenToasts + 'px';
-            if(this.position.includes('bottom')){
-                bottomToast.style.top = 'auto';
-                bottomToast.style.bottom = bottomToastPosition;
-            } else {
-                bottomToast.style.top = bottomToastPosition;
-            }
-            bottomToast.style.scale = '100%';
-            bottomToast.style.transform = 'translateY(0px)';
-        } else {
-            bottomToast.style.scale = '88%';
-            if(this.position.includes('bottom')){
-                bottomToast.style.transform = 'translateY(-32px)';
-            } else {
-                this.alignBottom(topToast, bottomToast);
-                bottomToast.style.transform = 'translateY(32px)';
-            }
-        }
-
-        if(this.toasts.length === 3) return;
-
-        const burnToast = document.getElementById(this.toasts[3].id);
-        if(!burnToast) return;
-
-        burnToast.style.zIndex = 70;
-
-        if(this.expanded){
-            const burnToastPosition = topToast.getBoundingClientRect().height + this.paddingBetweenToasts + middleToast.getBoundingClientRect().height + this.paddingBetweenToasts + bottomToast.getBoundingClientRect().height + this.paddingBetweenToasts + 'px';
-            if(this.position.includes('bottom')){
-                burnToast.style.top = 'auto';
-                burnToast.style.bottom = burnToastPosition;
-            } else {
-                burnToast.style.top = burnToastPosition;
-            }
-            burnToast.style.scale = '100%';
-            burnToast.style.transform = 'translateY(0px)';
-        } else {
-            burnToast.style.scale = '82%';
-            this.alignBottom(topToast, burnToast);
-            burnToast.style.transform = 'translateY(48px)';
-        }
-
-        const burnToastContent = burnToast.firstElementChild;
-        if(burnToastContent) {
-            burnToastContent.classList.remove('opacity-100');
-            burnToastContent.classList.add('opacity-0');
-        }
-
-        // Burn 🔥 (remove) last toast
         setTimeout(() => {
-            if(this.toasts.length > 3) {
-                this.toasts.pop();
-            }
+            this.deleteToastWithId(id);
         }, 300);
-
-        if(this.position.includes('bottom')){
-            middleToast.style.top = 'auto';
-        }
     },
 
+    positionToasts() {
+        if (this.toasts.length === 0) return;
+
+        let cumulativeHeight = 0;
+        // Only calculate positions for toasts that aren't being removed
+        const activeToasts = this.toasts.filter(t => !t.isRemoving);
+
+        this.toasts.forEach((toast) => {
+            const el = document.getElementById(toast.id);
+            if (!el) return;
+
+            if (toast.isRemoving) {
+                // Let it stay where it was but fade it out
+                el.style.zIndex = 0;
+                el.style.pointerEvents = 'none';
+                return;
+            }
+
+            // Find the index relative to active toasts only
+            const activeIndex = activeToasts.indexOf(toast);
+            this.resetElementStyles(el);
+            el.style.zIndex = 100 - activeIndex;
+
+            if (this.expanded) {
+                el.style.opacity = '1';
+                el.style.scale = '1';
+
+                if (this.position.includes('bottom')) {
+                    el.style.bottom = `${cumulativeHeight}px`;
+                } else {
+                    el.style.top = `${cumulativeHeight}px`;
+                }
+                cumulativeHeight += el.getBoundingClientRect().height + this.paddingBetweenToasts;
+            } else {
+                const visualIndex = Math.min(activeIndex, 3);
+                el.style.scale = 1 - (visualIndex * 0.05);
+                el.style.opacity = activeIndex > 2 ? '0' : '1';
+
+                const offset = visualIndex * 12;
+                if (this.position.includes('bottom')) {
+                    el.style.bottom = '0px';
+                    el.style.transform = `translateY(-${offset}px)`;
+                } else {
+                    el.style.top = '0px';
+                    el.style.transform = `translateY(${offset}px)`;
+                }
+            }
+        });
+    },
+
+    calculateHeightOfToastsContainer() {
+        this.$nextTick(() => {
+            const activeToasts = this.toasts.filter(t => !t.isRemoving);
+            if (activeToasts.length === 0) {
+                this.$el.style.height = '0px';
+                return;
+            }
+
+            if (this.expanded) {
+                let totalHeight = 0;
+                activeToasts.forEach(t => {
+                    const el = document.getElementById(t.id);
+                    if (el) totalHeight += el.offsetHeight + this.paddingBetweenToasts;
+                });
+                this.$el.style.height = `${totalHeight}px`;
+            } else {
+                const firstEl = document.getElementById(activeToasts[0].id);
+                this.$el.style.height = firstEl ? `${firstEl.offsetHeight}px` : '0px';
+            }
+        });
+    },
     alignBottom(element1, element2) {
         let top1 = element1.offsetTop;
         let height1 = element1.offsetHeight;
@@ -240,32 +198,4 @@ export default () => ({
             }
         }
     },
-
-    calculateHeightOfToastsContainer(){
-        if(this.toasts.length === 0){
-            this.$el.style.height = '0px';
-            return;
-        }
-
-        const lastToast = this.toasts[this.toasts.length - 1];
-        const firstToast = this.toasts[0];
-
-        const lastToastElement = document.getElementById(lastToast.id);
-        const firstToastElement = document.getElementById(firstToast.id);
-
-        if(!lastToastElement || !firstToastElement) return;
-
-        const lastToastRectangle = lastToastElement.getBoundingClientRect();
-        const firstToastRectangle = firstToastElement.getBoundingClientRect();
-
-        if(this.toastsHovered){
-            if(this.position.includes('bottom')){
-                this.$el.style.height = ((firstToastRectangle.top + firstToastRectangle.height) - lastToastRectangle.top) + 'px';
-            } else {
-                this.$el.style.height = ((lastToastRectangle.top + lastToastRectangle.height) - firstToastRectangle.top) + 'px';
-            }
-        } else {
-            this.$el.style.height = firstToastRectangle.height + 'px';
-        }
-    }
 });
