@@ -68,7 +68,6 @@ export default (endpoint = '/events') => ({
                         type: 'warning',
                         message: 'Connection Lost',
                         description: 'Attempting to reconnect to the server...',
-                        mustBeDismissed: true, // Don't let it auto-timer out
                         dismissable: false,    // Hide the 'X' button
                     });
                 }
@@ -84,7 +83,7 @@ export default (endpoint = '/events') => ({
                     type: 'error',
                     message: 'Connection Failed',
                     description: 'Could not reconnect after multiple attempts. Please refresh the page.',
-                    mustBeDismissed: true
+                    dismissable: false,
                 });
             }
         };
@@ -99,9 +98,9 @@ export default (endpoint = '/events') => ({
                         position: payload.position,
                         html: payload.html,
                         timeout: payload.timeoutMs || 5000,
-                        dismissable: payload.dismissable ?? true,
-                        mustBeDismissed: payload.mustBeDismissed ?? false,
-                        padHtml: payload.padHtml ?? true,
+                        dismissable: payload.dismissable ,
+                        mustBeDismissed: payload.mustBeDismissed ,
+                        padHtml: payload.padHtml,
                         type: payload.type
                     }
                 }));

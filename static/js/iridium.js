@@ -76,7 +76,6 @@ document.body.addEventListener('htmx:responseError', function(evt) {
             type: 'error',
             description: errorMessage,
             message: "Request Error",
-            mustBeDismissed: true,
         }
     }));
 });
@@ -87,7 +86,6 @@ document.body.addEventListener('htmx:sendError', function(evt) {
             type: 'error',
             description: "Network error. Please check your connection.",
             message: "Request Failed",
-            mustBeDismissed: true,
         }
     }));
 });
