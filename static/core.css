@@ -1958,6 +1958,16 @@
         .toast-close-icon {
             @apply w-3 h-3;
         }
+
+        .clear-all-btn {
+            @apply flex items-center space-x-1 px-2.5 py-1 rounded-full border bg-background/80 backdrop-blur-sm shadow-sm;
+            @apply text-[10px] font-bold uppercase tracking-wider text-muted-foreground transition-all;
+            @apply hover:bg-accent hover:text-accent-foreground hover:border-accent-foreground/20;
+        }
+
+        .clear-all-btn svg {
+            @apply w-3 h-3;
+        }
     }
 }
 

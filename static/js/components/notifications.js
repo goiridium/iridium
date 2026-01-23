@@ -102,25 +102,34 @@ export default () => ({
         }, 300);
     },
 
+    dismissAll() {
+        // Reverse loop to avoid index shifting issues during the burn process
+        [...this.toasts].forEach(t => {
+            if (!t.isRemoving) this.burnToast(t.id);
+        });
+    },
+
     positionToasts() {
         if (this.toasts.length === 0) return;
 
         let cumulativeHeight = 0;
-        // Only calculate positions for toasts that aren't being removed
         const activeToasts = this.toasts.filter(t => !t.isRemoving);
+
+        // If we show the "Clear all" button, we need to offset the first toast
+        const showClearAll = this.toastsHovered && activeToasts.length > 1;
+        if (showClearAll && this.expanded) {
+            cumulativeHeight += 24; // Height of the "Clear all" header area
+        }
 
         this.toasts.forEach((toast) => {
             const el = document.getElementById(toast.id);
             if (!el) return;
 
             if (toast.isRemoving) {
-                // Let it stay where it was but fade it out
                 el.style.zIndex = 0;
-                el.style.pointerEvents = 'none';
                 return;
             }
 
-            // Find the index relative to active toasts only
             const activeIndex = activeToasts.indexOf(toast);
             this.resetElementStyles(el);
             el.style.zIndex = 100 - activeIndex;
@@ -134,13 +143,17 @@ export default () => ({
                 } else {
                     el.style.top = `${cumulativeHeight}px`;
                 }
-                cumulativeHeight += el.getBoundingClientRect().height + this.paddingBetweenToasts;
+
+                // FIX: Use offsetHeight to get the real layout height
+                // ignoring any CSS transitions/transforms currently in progress.
+                cumulativeHeight += el.offsetHeight + this.paddingBetweenToasts;
             } else {
+                // ... collapsed logic (same as before) ...
                 const visualIndex = Math.min(activeIndex, 3);
                 el.style.scale = 1 - (visualIndex * 0.05);
                 el.style.opacity = activeIndex > 2 ? '0' : '1';
-
                 const offset = visualIndex * 12;
+
                 if (this.position.includes('bottom')) {
                     el.style.bottom = '0px';
                     el.style.transform = `translateY(-${offset}px)`;
@@ -150,6 +163,17 @@ export default () => ({
                 }
             }
         });
+    },
+
+    positionClasses() {
+        return {
+            'right-0 top-0 sm:mt-6 sm:mr-6': this.position=='top-right',
+            'left-0 top-0 sm:mt-6 sm:ml-6': this.position=='top-left',
+            'left-1/2 -translate-x-1/2 top-0 sm:mt-6': this.position.includes('top-center'),
+            'right-0 bottom-0 sm:mr-6 sm:mb-6': this.position=='bottom-right',
+            'left-0 bottom-0 sm:ml-6 sm:mb-6': this.position=='bottom-left',
+            'left-1/2 -translate-x-1/2 bottom-0 sm:mb-6': this.position.includes('bottom-center')
+        };
     },
 
     calculateHeightOfToastsContainer() {
