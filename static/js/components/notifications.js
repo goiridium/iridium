@@ -44,6 +44,7 @@ export default () => ({
                 break;
             }
         }
+        this.$nextTick(() => this.stackToasts());
     },
     burnToast(id){
         const burnToast = this.getToastWithId(id);
