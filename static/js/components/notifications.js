@@ -90,9 +90,13 @@ export default () => ({
     },
 
     dismissAll() {
-        // Reverse loop to avoid index shifting issues during the burn process
-        [...this.toasts].forEach(t => {
-            if (!t.isRemoving) this.burnToast(t.id);
+        // Filter out ones already leaving
+        const activeToasts = this.toasts.filter(t => !t.isRemoving);
+
+        activeToasts.reverse().forEach((toast, index) => {
+            setTimeout(() => {
+                this.burnToast(toast.id);
+            }, index * 50);
         });
     },
 
