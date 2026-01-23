@@ -1,81 +1,126 @@
-
-// SSE.js handles a single sse connection with the Iridium client for dynamic updates
-// Right now this supports streaming notifications & immediant updates for tables (indicate they should refresh, not their content)
 export default (endpoint = '/events') => ({
     source: null,
     reconnectTimeout: null,
     connected: false,
 
+    // Backoff State
+    reconnectAttempts: 0,
+    maxReconnectAttempts: 7,
+    baseDelay: 1000,
+    maxDelay: 30000,
+
     init() {
         if (!endpoint) return;
         this.connect();
-
-        // Cleanup on ctxPage navigation
         window.addEventListener('beforeunload', () => this.disconnect());
     },
 
     connect() {
+        if (this.reconnectTimeout) clearTimeout(this.reconnectTimeout);
         if (this.source) this.disconnect();
 
         this.source = new EventSource(endpoint);
 
         this.source.onopen = () => {
+            // Only notify "Restored" if we were actually trying to reconnect
+            if (this.reconnectAttempts > 0) {
+                this.notifyUser({
+                    type: 'success',
+                    message: 'Connection Restored',
+                    description: 'Live updates are back online.',
+                    timeoutMs: 3000
+                });
+            }
+
             this.connected = true;
-            console.debug(`[Iridium] SSE Connected to ${endpoint}`);
+            this.reconnectAttempts = 0;
+            console.debug(`[Iridium] SSE Connected`);
         };
 
         this.source.onmessage = (event) => {
             try {
                 const data = JSON.parse(event.data);
-
-                if (!data.type) {
-                    console.warn('[Iridium] Received SSE without "type" property', data);
-                    return;
-                }
-                console.log(`[Iridium] Received SSE ${data.type}`, data);
-                switch (data.type) {
-                    case 'notify':
-                        const payload = data.payload;
-                        window.dispatchEvent(new CustomEvent('toast-show', {
-                            detail: {
-                                position: payload.position,
-                                html: payload.html,
-                                timeout: payload.timeoutMs || 5000,
-                                dismissable: payload.dismissable !== undefined ? payload.dismissable : true,
-                                mustBeDismissed: payload.mustBeDismissed !== undefined ? payload.mustBeDismissed : false,
-                                padHtml: payload.padHtml !== undefined ? payload.padHtml : true,
-                                type: payload.type
-                            }
-                        }));
-                        break
-                    default:
-                        window.dispatchEvent(new CustomEvent(data.type, {
-                            detail: data.payload || {}
-                        }));
-                }
+                if (!data.type) throw new Error('Missing type');
+                this.handleSseMessage(data);
             } catch (e) {
-                console.error('[Iridium] Failed to parse SSE message', e);
+                console.error('[Iridium] SSE Parse Error', e);
             }
         };
 
         this.source.onerror = (err) => {
-            console.error('[Iridium] SSE Connection Lost', err);
             this.connected = false;
             this.source.close();
+            this.reconnectAttempts++;
 
-            // todo - manual back off?
+            if (this.reconnectAttempts <= this.maxReconnectAttempts) {
+                const delay = Math.min(this.baseDelay * Math.pow(2, this.reconnectAttempts - 1), this.maxDelay);
+
+                // Notify user on the FIRST failure
+                if (this.reconnectAttempts === 1) {
+                    this.notifyUser({
+                        type: 'warning',
+                        message: 'Connection Lost',
+                        description: 'Attempting to reconnect to the server...',
+                        mustBeDismissed: false,
+                        timeoutMs: 5000
+                    });
+                }
+
+                console.warn(`[Iridium] Connection lost. Retry ${this.reconnectAttempts}/${this.maxReconnectAttempts} in ${delay}ms`);
+                this.reconnectTimeout = setTimeout(() => this.connect(), delay);
+            } else {
+                // Final Failure
+                this.notifyUser({
+                    type: 'error',
+                    message: 'Connection Failed',
+                    description: 'Could not reconnect after multiple attempts. Please refresh the page.',
+                    mustBeDismissed: true
+                });
+            }
         };
     },
 
-    disconnect() {
-        if (this.source) {
-            this.source.close();
-            this.source = null;
-            this.connected = false;
+    handleSseMessage(data) {
+        const payload = data.payload || {};
+        switch (data.type) {
+            case 'notify':
+                window.dispatchEvent(new CustomEvent('toast-show', {
+                    detail: {
+                        position: payload.position,
+                        html: payload.html,
+                        timeout: payload.timeoutMs || 5000,
+                        dismissable: payload.dismissable ?? true,
+                        mustBeDismissed: payload.mustBeDismissed ?? false,
+                        padHtml: payload.padHtml ?? true,
+                        type: payload.type
+                    }
+                }));
+                break;
+            default:
+                window.dispatchEvent(new CustomEvent(data.type, { detail: payload }));
         }
     },
 
-    destroy() {
-        this.disconnect();
+    // Helper to send standard notifications
+    notifyUser({ type, message, description, mustBeDismissed = false, timeoutMs = 5000 }) {
+        window.dispatchEvent(new CustomEvent('notify', {
+            detail: {
+                type: type,
+                message: message,
+                position: 'top',
+                description: description,
+                mustBeDismissed: mustBeDismissed,
+                timeout: timeoutMs
+            }
+        }));
+    },
+
+    disconnect() {
+        if (this.reconnectTimeout) clearTimeout(this.reconnectTimeout);
+        if (this.source) {
+            this.source.close();
+            this.source = null;
+        }
+        this.connected = false;
     }
 });

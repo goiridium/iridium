@@ -15,27 +15,28 @@ templ NotificationCentre() {
                 stackToasts();
             "
 		@toast-show.window="
+            if(event.detail.position) { position = event.detail.position; }
+
             toasts.unshift({
                 id: 'toast-' + Math.random().toString(16).slice(2),
                 html: event.detail.html,
+                message: event.detail.message,
+                description: event.detail.description,
                 timeout: event.detail.timeout || 5000,
-                dismissable: event.detail.dismissable,
-                mustBeDismissed: event.detail.mustBeDismissed,
-                type: event.detail.type,
-                padHtml: event.detail.padHtml,
+                dismissable: event.detail.dismissable !== undefined ? event.detail.dismissable : true,
+                mustBeDismissed: event.detail.mustBeDismissed || false,
+                type: event.detail.type || 'default',
+                padHtml: event.detail.padHtml !== undefined ? event.detail.padHtml : true,
             });
+            
+            $nextTick(() => { stackToasts(); });
         "
-		@notify.window="
-                const notification = event.detail;
-                window.dispatchEvent(new CustomEvent('toast-show', {
-                    detail: {
-                        type: notification.type || 'default',
-                        message: notification.title,
-                        description: notification.description,
-                        position: notification.position || position
-                    }
-                }));
-            "
+        @notify.window="
+            // Simply forward the event to toast-show
+            window.dispatchEvent(new CustomEvent('toast-show', {
+                detail: event.detail
+            }));
+        "
 		@mouseenter="toastsHovered=true"
 		@mouseleave="toastsHovered=false"
        class="toast-container"
