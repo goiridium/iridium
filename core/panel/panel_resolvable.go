@@ -17,6 +17,7 @@ import (
 	"github.com/iridiumgo/iridium/network/routes"
 	"github.com/iridiumgo/iridium/network/sse"
 	"github.com/iridiumgo/iridium/network/wrapper"
+	"github.com/iridiumgo/iridium/view/icon"
 )
 
 type NavigationStyle string
@@ -51,6 +52,8 @@ type Panel struct {
 	HeaderTemplComponents []templ.Component
 	SSEBroker             *sse.Broker
 	IsAuthenticated       bool
+	HeaderTitleStr        string
+	HeaderIconStr         *icon.Icon
 }
 
 func NewPanel(mux *http.ServeMux) *Panel {

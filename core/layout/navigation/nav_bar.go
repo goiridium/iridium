@@ -4,12 +4,12 @@ import (
 	"sort"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core/action/actions"
-	"github.com/iridiumgo/iridium/core/layout/menu"
-
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/collections"
+	"github.com/iridiumgo/iridium/core/layout/menu"
+	"github.com/iridiumgo/iridium/view/icon"
 )
 
 type NavBar struct {
@@ -18,9 +18,16 @@ type NavBar struct {
 	UserMenuObj           *menu.MenuConcrete
 	HeaderTemplComponents []templ.Component
 	HeaderActionsArr      []actions.IActionConcrete
+	HeaderTitle           string
+	HeaderIcon            *icon.Icon
 }
 
-func NewNavBar(prefix string, navElements []INavigationGroup, userMenu *menu.MenuConcrete, actions []actions.IActionConcrete, templComponents []templ.Component) *NavBar {
+func NewNavBar(prefix string,
+	navElements []INavigationGroup,
+	userMenu *menu.MenuConcrete,
+	actions []actions.IActionConcrete,
+	templComponents []templ.Component,
+) *NavBar {
 	links := make([]*NavLinkGroup, 0)
 	for _, navEle := range navElements {
 		links = append(links, NewNavLinkGroup(prefix, navEle))
