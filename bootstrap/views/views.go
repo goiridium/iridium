@@ -121,4 +121,7 @@ const (
 	SidebarSwitcher             = "static::view:sidebar-switcher"
 	SidebarCollapser            = "static::view:sidebar-collapser"
 	DatabaseNotificationTrigger = "static::view:database-notification-trigger"
+
+	// Notifications
+	Notification = "notification::view:base"
 )

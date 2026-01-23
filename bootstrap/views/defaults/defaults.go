@@ -13,4 +13,5 @@ func RegisterDefaultViews() {
 	tableViews()
 	pageViews()
 	exampleViews()
+	notificationViews()
 }
