@@ -57,15 +57,18 @@ func (r *RadioResolvable[T]) DescriptionsFn(fn func(ctx *ctxPage.Field[T]) map[s
 	return r
 }
 
-// Options accepts an ordered map of string -> string, to both specify the options for the radio input and their order.
-func (r *RadioResolvable[T]) Options(options collections.IOrderedMap[string, string]) *RadioResolvable[T] {
+// Options accepts a list of pairs string -> string, to both specify the options for the radio input and their order.
+func (r *RadioResolvable[T]) Options(options []collections.Pair[string, string]) *RadioResolvable[T] {
+	col := collections.NewOrderedMapFromPairs(options)
 	util.SetFieldValue(&r.OptionsArr, options)
 	return r
 }
 
 // OptionsFn is a callback alias for Options
-func (r *RadioResolvable[T]) OptionsFn(fn func(ctx *ctxPage.Field[T]) collections.IOrderedMap[string, string]) *RadioResolvable[T] {
-	util.SetFieldValue(&r.OptionsArr, fn)
+func (r *RadioResolvable[T]) OptionsFn(fn func(ctx *ctxPage.Field[T]) []collections.Pair[string, string]) *RadioResolvable[T] {
+	util.SetFieldValue(&r.OptionsArr, func(ctx *ctxPage.Field[T]) collections.IOrderedMap[string, string] {
+		return collections.NewOrderedMapFromPairs(fn(ctx))
+	})
 	return r
 }
 

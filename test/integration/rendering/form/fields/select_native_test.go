@@ -235,7 +235,7 @@ func TestFormSelectNative(t *testing.T) {
 			Name: "DefaultValue",
 			Form: Form("name", d).Schema(
 				// 1. Ensure you have Options defined so the value "on" can actually be matched
-				formSelect().DefaultValue("on").OptionsRandom(map[string]string{
+				formSelect().DefaultValue("on").OptionsUnordered(map[string]string{
 					"on":  "On Label",
 					"off": "Off Label",
 				}),
@@ -257,7 +257,7 @@ func TestFormSelectNative(t *testing.T) {
 			Form: Form("name", d).Schema(
 				formSelect().DefaultValueFn(func(ctx *context.FieldContext[BasicModel]) string {
 					return "on"
-				}).OptionsRandom(map[string]string{
+				}).OptionsUnordered(map[string]string{
 					"on":  "On Label",
 					"off": "Off Label",
 				}),
@@ -278,7 +278,7 @@ func TestFormSelectNative(t *testing.T) {
 		{
 			Name: "DefaultArrValue",
 			Form: Form("name", d).Schema(
-				formSelect().DefaultArrValue([]string{"on", "extra is ignored!"}).OptionsRandom(map[string]string{
+				formSelect().DefaultArrValue([]string{"on", "extra is ignored!"}).OptionsUnordered(map[string]string{
 					"on":  "On Label",
 					"off": "Off Label",
 				}),
@@ -299,7 +299,7 @@ func TestFormSelectNative(t *testing.T) {
 			Form: Form("name", d).Schema(
 				formSelect().DefaultArrValueFn(func(ctx *context.FieldContext[BasicModel]) []string {
 					return []string{"on", "extra is ignored!"}
-				}).OptionsRandom(map[string]string{
+				}).OptionsUnordered(map[string]string{
 					"on":  "On Label",
 					"off": "Off Label",
 				}),
@@ -413,7 +413,7 @@ func TestFormSelectNative(t *testing.T) {
 		{
 			Name: "Readonly includes default value",
 			Form: Form("name", d).Schema(
-				formSelect().ReadOnly().DefaultValue("apple").OptionsRandom(map[string]string{
+				formSelect().ReadOnly().DefaultValue("apple").OptionsUnordered(map[string]string{
 					"apple":  "Apple",
 					"banana": "Banana",
 				}),
@@ -583,7 +583,7 @@ func TestFormSelectNative(t *testing.T) {
 			Form: Form("name", d).Schema(
 				formSelect().MutateStateBeforeFill(func(state []string, ctx *context.FieldContext[BasicModel]) ([]string, error) {
 					return []string{"on"}, nil
-				}).OptionsRandom(map[string]string{
+				}).OptionsUnordered(map[string]string{
 					"on":  "On Label",
 					"off": "Off Label",
 				}),
