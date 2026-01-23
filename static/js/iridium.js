@@ -75,7 +75,7 @@ document.body.addEventListener('htmx:responseError', function(evt) {
         detail: {
             type: 'error',
             description: errorMessage,
-            message: "Server Error",
+            message: "Request Error",
             mustBeDismissed: true,
         }
     }));
@@ -86,7 +86,7 @@ document.body.addEventListener('htmx:sendError', function(evt) {
         detail: {
             type: 'error',
             description: "Network error. Please check your connection.",
-            message: "Connection Failed",
+            message: "Request Failed",
             mustBeDismissed: true,
         }
     }));
