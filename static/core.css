@@ -1843,26 +1843,6 @@
         /* Ensures the gap is hoverable */
         background-color: transparent;
 
-        /* Position variants */
-        &[data-toast-position="top-right"] {
-            @apply right-0 top-0 sm:mt-6 sm:mr-6;
-        }
-        &[data-toast-position="top-left"] {
-            @apply left-0 top-0 sm:mt-6 sm:ml-6;
-        }
-        &[data-toast-position="top-center"] {
-            @apply left-1/2 -translate-x-1/2 top-0 sm:mt-6;
-        }
-        &[data-toast-position="bottom-right"] {
-            @apply right-0 bottom-0 sm:mr-6 sm:mb-6;
-        }
-        &[data-toast-position="bottom-left"] {
-            @apply left-0 bottom-0 sm:ml-6 sm:mb-6;
-        }
-        &[data-toast-position="bottom-center"] {
-            @apply left-1/2 -translate-x-1/2 bottom-0 sm:mb-6;
-        }
-
         .toast-item {
             /* Adding top/bottom to transition-all for smooth sliding */
             @apply absolute w-full transition-all duration-300 ease-in-out select-none sm:max-w-xs;
