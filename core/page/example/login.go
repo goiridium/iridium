@@ -7,10 +7,8 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/bootstrap/batch"
-	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/logger"
@@ -19,15 +17,11 @@ import (
 	auth2 "github.com/iridiumgo/iridium/network/auth"
 )
 
-func UserLoginPage[T auth.IUser](d driver.IDriver[T]) page.IPanelPage {
+func UserLoginPage[T auth.IUser](d driver.IDriver[T]) page.IPage {
 	panel.RegisterPageResolvers[T]()
 	form.RegisterFormResolver[T]()
 	batch.RegisterUserType[T]()
-	return panel.NewPanelFormPage[T]("login", "/login", GetLoginForm[T](d)).
-		TitleFn(func(ctx *context.PanelPage) string {
-			return "Your Settings"
-		}).
-		ContentSize(enum.PageSize12Xl).
+	return panel.NewFormPage[T]("login", "/login", GetLoginForm[T](d)).
 		View(func(w http.ResponseWriter, r *http.Request, f *form.FormConcrete) (templ.Component, error) {
 			return NewLogin(f).Component(), nil
 		})

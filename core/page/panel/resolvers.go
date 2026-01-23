@@ -3,6 +3,7 @@ package panel
 import (
 	"net/http"
 
+	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
@@ -60,7 +61,18 @@ func RegisterPageResolvers[T core.Model]() {
 
 		bootstrap.RegisterContextResolver[*PanelFormPage[T], *PanelPageInstance, *context.PanelPage](
 			resolvers.FormPanelPageResolver, func(ctx *context.PanelPage, v *PanelFormPage[T]) (*PanelPageInstance, error) {
-				comp, _ := v.FormPage.Form.ResolveComponentRaw(ctx.GetWriter(), ctx.GetRequest())
+				formConcrete, _ := v.FormPage.Form.ResolveConcreteRaw(ctx.GetWriter(), ctx.GetRequest())
+
+				var comp templ.Component
+				var err error
+				if v.viewResolverFn != nil {
+					comp, err = v.viewResolverFn(ctx.Writer, ctx.Request, formConcrete)
+					if err != nil {
+						return nil, err
+					}
+				} else {
+					comp = formConcrete.Component()
+				}
 				return &PanelPageInstance{
 					PanelPageConcrete: v.PanelPageResolvable.Resolve(ctx),
 					BasePageInstance: &page.BasePageInstance{

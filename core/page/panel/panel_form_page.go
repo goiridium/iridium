@@ -4,6 +4,9 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context"
@@ -25,6 +28,7 @@ type panelFormPageContext = *context.PanelPage
 type PanelFormPage[T core.Model] struct {
 	*FormPage[T]
 	*PanelPageResolvable[panelFormPageContext, T]
+	viewResolverFn func(w http.ResponseWriter, r *http.Request, form *form.FormConcrete) (templ.Component, error)
 }
 
 func NewPanelFormPage[T core.Model](name string, slug string, f *form.FormDefinitionResolvable[T]) *PanelFormPage[T] {
@@ -41,16 +45,14 @@ func (ptp *PanelFormPage[T]) RegisterRoutes(mux wrapper.IMux) {
 }
 
 func (pfp *PanelFormPage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
-	f, err := pfp.Form.ResolveConcreteRaw(w, r)
-	if err != nil {
-		return nil, err
-	}
-	return pfp.viewResolverFn(w, r, f)
+	return bootstrap.ResolveComponentFromResolvableWithRequest[*PanelFormPage[T], *PanelPageInstance, *context.PanelPage](
+		w, r, resolvers.FormPanelPageResolver, views.PanelPage, pfp,
+	)
 }
 
-func (fp *PanelFormPage[T]) View(fn func(w http.ResponseWriter, r *http.Request, f *form.FormConcrete) (templ.Component, error)) *PanelFormPage[T] {
-	fp.viewResolverFn = fn
-	return fp
+func (pfp *PanelFormPage[T]) View(fn func(w http.ResponseWriter, r *http.Request, f *form.FormConcrete) (templ.Component, error)) *PanelFormPage[T] {
+	pfp.viewResolverFn = fn
+	return pfp
 }
 
 func (fp *PanelFormPage[T]) CanAccess(fn func(ctx *context.PanelPage) bool) *PanelFormPage[T] {
