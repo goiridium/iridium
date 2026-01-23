@@ -3,8 +3,10 @@ package iridium
 import (
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"os"
+	"strconv"
 
 	defaults2 "github.com/iridiumgo/iridium/bootstrap/defaults"
 	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
@@ -12,6 +14,8 @@ import (
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/network"
 )
+
+const maxPortAttempts = 10
 
 func InitDefaultBootstraps() {
 	defaults.RegisterDefaultViews()
@@ -29,19 +33,53 @@ func InitRoutes(mux *http.ServeMux, registry *IridiumApp) {
 }
 
 func Serve(mux *http.ServeMux, app *IridiumApp) {
-	if app.Config.ShowStartupBanner {
-		printStartupBanner()
+	host := app.Config.AppHost
+	startPort, err := strconv.Atoi(app.Config.AppPort)
+	if err != nil {
+		logger.Error("invalid port: %s\n", app.Config.AppPort)
+		os.Exit(1)
 	}
-	err := http.ListenAndServe(app.Config.AppHost+":"+app.Config.AppPort, mux)
-	if errors.Is(err, http.ErrServerClosed) {
-		logger.Debug("server closed\n")
-	} else if err != nil {
+
+	var (
+		ln   net.Listener
+		port = startPort
+	)
+
+	for i := 0; i < maxPortAttempts; i++ {
+		addr := fmt.Sprintf("%s:%d", host, port)
+		ln, err = net.Listen("tcp", addr)
+		if err == nil {
+			break
+		}
+		port++
+	}
+
+	if ln == nil {
+		logger.Error(
+			"no available ports in range %d–%d\n",
+			startPort,
+			startPort+maxPortAttempts-1,
+		)
+		os.Exit(1)
+	}
+
+	server := &http.Server{Handler: mux}
+	app.Config.AppPort = strconv.Itoa(port)
+
+	if app.Config.ShowStartupBanner {
+		if port != startPort {
+			printStartupBanner(fmt.Sprintf(" due to port %d not being available", startPort))
+		} else {
+			printStartupBanner("")
+		}
+	}
+	if err := server.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		logger.Error("error starting server: %s\n", err)
 		os.Exit(1)
 	}
 }
 
-func printStartupBanner() {
+func printStartupBanner(additionalMsg string) {
 	const (
 		Reset  = "\033[0m"
 		Bold   = "\033[1m"
@@ -60,7 +98,7 @@ func printStartupBanner() {
 ██║██║  ██║██║██████╔╝██║╚██████╔╝██║ ╚═╝ ██║
 ╚═╝╚═╝  ╚═╝╚═╝╚═════╝ ╚═╝ ╚═════╝ ╚═╝     ╚═╝
 ` + Reset + Purple + `                                    v0.0.1` + Reset + `
-` + Blue + `📍 Starting server on ` + config.Config.AppHost + `:` + config.Config.AppPort + `...` + Reset
+` + Blue + `📍 Starting server on ` + config.Config.AppHost + `:` + config.Config.AppPort + additionalMsg + `...` + Reset
 
 	fmt.Println(banner)
 }
