@@ -16,9 +16,11 @@ templ NavTopMenu(topMenu *navigation.NavTopMenu) {
 		 aria-current="page"
 		 {topMenu.Attributes...}
 		 >
-			<div class="bg-primary text-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
-				@topMenu.IconObj.Component()
-			</div>
+		    if topMenu.IconObj != nil {
+		         <div class="bg-primary text-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
+                    @topMenu.IconObj.Component()
+                </div>
+		    }
 			<div class="grid flex-1 text-left text-sm leading-tight">
 				<span class="truncate font-medium">{topMenu.TitleStr}</span>
 				<span class="truncate text-xs">{topMenu.DescriptionStr}</span>
