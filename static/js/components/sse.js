@@ -69,6 +69,7 @@ export default (endpoint = '/events') => ({
                         message: 'Connection Lost',
                         description: 'Attempting to reconnect to the server...',
                         dismissable: false,    // Hide the 'X' button
+                        mustBeDismissed: true,
                     });
                 }
 
@@ -84,6 +85,7 @@ export default (endpoint = '/events') => ({
                     message: 'Connection Failed',
                     description: 'Could not reconnect after multiple attempts. Please refresh the page.',
                     dismissable: false,
+                    mustBeDismissed: true,
                 });
             }
         };
