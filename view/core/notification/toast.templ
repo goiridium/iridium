@@ -6,7 +6,7 @@ templ Toast(n *notification.Notification) {
 <div class="toast-body">
   <div class="toast-header">
     if n.IconObj != nil {
-        <div class="toast-icon" :data-toast-type={n.TypeStr}>
+        <div class="toast-icon" data-toast-type={n.TypeStr}>
            <div>@n.IconObj.Component()</div>
         </div>
     }
