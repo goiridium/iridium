@@ -45,6 +45,22 @@ func (n *Notification) Description(description string) *Notification {
 	return n
 }
 
+func (n *Notification) Success() *Notification {
+	return n.Type(Success)
+}
+
+func (n *Notification) Danger() *Notification {
+	return n.Type(Danger)
+}
+
+func (n *Notification) Warning() *Notification {
+	return n.Type(Warning)
+}
+
+func (n *Notification) Info() *Notification {
+	return n.Type(Info)
+}
+
 func (n *Notification) Type(type_ NotificationType) *Notification {
 	n.TypeStr = type_.String()
 	return n
@@ -53,6 +69,25 @@ func (n *Notification) Type(type_ NotificationType) *Notification {
 func (n *Notification) Icon(icon string) *Notification {
 	n.IconStr = icon
 	return n
+}
+
+func (n *Notification) TopLeft() *Notification {
+	return n.Position(TopLeft)
+}
+func (n *Notification) TopRight() *Notification {
+	return n.Position(TopRight)
+}
+func (n *Notification) BottomLeft() *Notification {
+	return n.Position(BottomLeft)
+}
+func (n *Notification) BottomRight() *Notification {
+	return n.Position(BottomRight)
+}
+func (n *Notification) Top() *Notification {
+	return n.Position(Top)
+}
+func (n *Notification) Bottom() *Notification {
+	return n.Position(Bottom)
 }
 
 func (n *Notification) Position(position NotificationPosition) *Notification {
