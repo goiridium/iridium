@@ -149,12 +149,12 @@ func (s *SelectResolvable[T]) OptionsFn(fn func(ctx *ctxPage.Field[T]) []collect
 	return s
 }
 
-func (s *SelectResolvable[T]) OptionsRandom(options map[string]string) *SelectResolvable[T] {
+func (s *SelectResolvable[T]) OptionsUnordered(options map[string]string) *SelectResolvable[T] {
 	util.SetFieldValue(&s.OptionsArr, collections.NewUnorderedMap(options))
 	return s
 }
 
-func (s *SelectResolvable[T]) OptionsRandomFn(fn func(ctx *ctxPage.Field[T]) map[string]string) *SelectResolvable[T] {
+func (s *SelectResolvable[T]) OptionsUnorderedFn(fn func(ctx *ctxPage.Field[T]) map[string]string) *SelectResolvable[T] {
 	util.SetFieldValue(
 		&s.OptionsArr, func(ctx *ctxPage.Field[T]) collections.IOrderedMap[string, string] {
 			return collections.NewUnorderedMap(fn(ctx))
