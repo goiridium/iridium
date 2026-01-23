@@ -33,11 +33,26 @@ export default (endpoint = '/events') => ({
                     return;
                 }
                 console.log(`[Iridium] Received SSE ${data.type}`, data);
-                window.dispatchEvent(new CustomEvent(data.type, {
-                    detail: data.payload || {}
-                }));
-
-
+                switch (data.type) {
+                    case 'notify':
+                        const payload = data.payload;
+                        window.dispatchEvent(new CustomEvent('toast-show', {
+                            detail: {
+                                position: payload.position,
+                                html: payload.html,
+                                timeout: payload.timeoutMs || 5000,
+                                dismissable: payload.dismissable !== undefined ? payload.dismissable : true,
+                                mustBeDismissed: payload.mustBeDismissed !== undefined ? payload.mustBeDismissed : false,
+                                padHtml: payload.padHtml !== undefined ? payload.padHtml : true,
+                                type: payload.type
+                            }
+                        }));
+                        break
+                    default:
+                        window.dispatchEvent(new CustomEvent(data.type, {
+                            detail: data.payload || {}
+                        }));
+                }
             } catch (e) {
                 console.error('[Iridium] Failed to parse SSE message', e);
             }

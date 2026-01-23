@@ -7,7 +7,6 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/network/sse"
 	"github.com/iridiumgo/iridium/view/icon"
-	"github.com/iridiumgo/iridium/view/utils"
 )
 
 type Notification struct {
@@ -45,15 +44,16 @@ func (n *Notification) Send(ctx context.CustomContext) {
 func Notify(ctx context.CustomContext, notification *Notification) {
 	// Try to send to Authenticated User
 	user := ctx.UserPtr()
-	templStr, _ := utils.TemplString(notification.Component())
+	cmd := GenerateNotifyCmd(notification)
+
 	if user != nil && user.GetId() != 0 {
-		sse.GlobalBroker.SendToUser(user.GetId(), "notify", templStr)
+		sse.GlobalBroker.SendToUser(user.GetId(), "notify", cmd)
 		return
 	}
 
 	// Fallback to session ID. This is used if the panel is unauthenticated.
 	sessionID := ctx.GetOrSetSessionID()
-	sse.GlobalBroker.SendToSession(sessionID, "notify", templStr)
+	sse.GlobalBroker.SendToSession(sessionID, "notify", cmd)
 }
 
 func (n *Notification) Component() templ.Component {
