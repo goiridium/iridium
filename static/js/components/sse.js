@@ -61,7 +61,8 @@ export default (endpoint = '/events') => ({
 
                 // Notify user on the FIRST failure
                 if (this.reconnectAttempts === 1) {
-                    this.networkFailureToastId = 'net-error-' + Date.now(); // Stable ID
+                    this.networkFailureToastId = 'toast-' + Date.now() + '-' + Math.random().toString(16).slice(2),
+                    console.log("ID TO BURN" + this.networkFailureToastId)
                     this.notifyUser({
                         id: this.networkFailureToastId,
                         type: 'warning',
@@ -111,9 +112,10 @@ export default (endpoint = '/events') => ({
     },
 
     // Helper to send standard notifications
-    notifyUser({ type, message, description, mustBeDismissed = false, timeoutMs = 5000 }) {
+    notifyUser({id, type, message, description, mustBeDismissed = false, timeoutMs = 5000 }) {
         window.dispatchEvent(new CustomEvent('notify', {
             detail: {
+                id: id,
                 type: type,
                 message: message,
                 position: 'top',
