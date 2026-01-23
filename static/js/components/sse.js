@@ -2,6 +2,7 @@ export default (endpoint = '/events') => ({
     source: null,
     reconnectTimeout: null,
     connected: false,
+    networkFailureToastId: null,
 
     // Backoff State
     reconnectAttempts: 0,
@@ -22,8 +23,11 @@ export default (endpoint = '/events') => ({
         this.source = new EventSource(endpoint);
 
         this.source.onopen = () => {
-            // Only notify "Restored" if we were actually trying to reconnect
+            // Send a successful reconnection message if we've been attempting, not on boot.
             if (this.reconnectAttempts > 0) {
+                if (this.networkFailureToastId) {
+                    window.dispatchEvent(new CustomEvent('toast-burn', { detail: { id: this.networkFailureToastId } }));
+                }
                 this.notifyUser({
                     type: 'success',
                     message: 'Connection Restored',
@@ -57,12 +61,14 @@ export default (endpoint = '/events') => ({
 
                 // Notify user on the FIRST failure
                 if (this.reconnectAttempts === 1) {
+                    this.networkFailureToastId = 'net-error-' + Date.now(); // Stable ID
                     this.notifyUser({
+                        id: this.networkFailureToastId,
                         type: 'warning',
                         message: 'Connection Lost',
                         description: 'Attempting to reconnect to the server...',
-                        mustBeDismissed: false,
-                        timeoutMs: 5000
+                        mustBeDismissed: true, // Don't let it auto-timer out
+                        dismissable: false,    // Hide the 'X' button
                     });
                 }
 
@@ -70,6 +76,9 @@ export default (endpoint = '/events') => ({
                 this.reconnectTimeout = setTimeout(() => this.connect(), delay);
             } else {
                 // Final Failure
+                if (this.networkFailureToastId) {
+                    window.dispatchEvent(new CustomEvent('toast-burn', { detail: { id: this.networkFailureToastId } }));
+                }
                 this.notifyUser({
                     type: 'error',
                     message: 'Connection Failed',

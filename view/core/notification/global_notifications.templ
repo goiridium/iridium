@@ -14,11 +14,13 @@ templ NotificationCentre() {
                 }
                 stackToasts();
             "
+        @toast-burn.window="burnToast(event.detail.id)"
 		@toast-show.window="
-            if(event.detail.position) { position = event.detail.position; }
-
+		    pos = 'top-right';
+            if(event.detail.position) { pos = event.detail.position; }
+            position = pos;
             toasts.unshift({
-                id: 'toast-' + Math.random().toString(16).slice(2),
+                id: event.detail.id || 'toast-' + Math.random().toString(16).slice(2),
                 html: event.detail.html,
                 message: event.detail.message,
                 description: event.detail.description,
@@ -27,8 +29,9 @@ templ NotificationCentre() {
                 mustBeDismissed: event.detail.mustBeDismissed || false,
                 type: event.detail.type || 'default',
                 padHtml: event.detail.padHtml !== undefined ? event.detail.padHtml : true,
+                position: pos,
             });
-            
+
             $nextTick(() => { stackToasts(); });
         "
         @notify.window="
@@ -127,13 +130,15 @@ templ NotificationCentre() {
                 <template x-if="toast.html">
                    <div x-html="toast.html"></div>
                 </template>
-                <span
-                   @click="burnToast(toast.id)"
-                   class="toast-close"
-                   :class="{ 'toast-close-centered' : !toast.description && toast.padHtml, 'toast-close-top' : (toast.description || !toast.padHtml), 'opacity-100' : toastHovered, 'opacity-0' : !toastHovered }"
-                >
-                   <svg class="toast-close-icon" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"></path></svg>
-                </span>
+                <template x-if="toast.dismissable">
+                    <span
+                       @click="burnToast(toast.id)"
+                       class="toast-close"
+                       :class="{ 'toast-close-centered' : !toast.description && toast.padHtml, 'toast-close-top' : (toast.description || !toast.padHtml), 'opacity-100' : toastHovered, 'opacity-0' : !toastHovered }"
+                    >
+                       <svg class="toast-close-icon" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"></path></svg>
+                    </span>
+                </template>
              </span>
           </li>
        </template>
