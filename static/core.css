@@ -1835,7 +1835,13 @@
 @layer components {
     /* Container */
     .toast-container {
-        @apply fixed block w-full z-[99] sm:max-w-xs;
+        @apply fixed z-[99] w-full sm:max-w-xs transition-[height] duration-300 ease-in-out;
+        /* FIX: pointer-events-auto makes the container 'solid' for the mouse.
+           Since we use sm:max-w-xs, it won't block clicks on the rest of the page.
+        */
+        pointer-events: auto;
+        /* Ensures the gap is hoverable */
+        background-color: transparent;
 
         /* Position variants */
         &[data-toast-position="top-right"] {
@@ -1858,8 +1864,9 @@
         }
 
         .toast-item {
-            /* Keep absolute positioning, Alpine manages its top/bottom/transform/scale */
-            @apply absolute w-full duration-300 ease-out select-none sm:max-w-xs;
+            /* Adding top/bottom to transition-all for smooth sliding */
+            @apply absolute w-full transition-all duration-300 ease-in-out select-none sm:max-w-xs;
+            will-change: transform, scale, opacity, top, bottom;
         }
 
         /* Toast content */
