@@ -1,17 +1,25 @@
 package notification
 
 import (
+	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/network/sse"
+	"github.com/iridiumgo/iridium/view/icon"
+	"github.com/iridiumgo/iridium/view/utils"
 )
 
 type Notification struct {
-	TitleStr       string               `json:"title"`
-	DescriptionStr string               `json:"description,omitempty"`
-	TypeStr        string               `json:"type"`
-	IconStr        string               `json:"icon,omitempty"`
-	PositionStr    string               `json:"position,omitempty"`
-	ActionsArr     []notificationAction `json:"actions,omitempty"`
+	TitleStr            string
+	DescriptionStr      string
+	TypeStr             string
+	IconObj             *icon.Icon
+	TimeoutMsInt        int
+	DismissableBool     bool
+	MustBeDismissedBool bool
+	PositionStr         string
+	ActionsArr          []notificationAction
 }
 
 type notificationAction struct {
@@ -19,25 +27,37 @@ type notificationAction struct {
 	URL   string `json:"url"`
 }
 
+func NewNotification(title string) *Notification {
+	return &Notification{
+		TitleStr:            title,
+		TypeStr:             Info.String(),
+		TimeoutMsInt:        5000,
+		PositionStr:         TopRight.String(),
+		DismissableBool:     true,
+		MustBeDismissedBool: false,
+	}
+}
+
+func (n *Notification) Send(ctx context.CustomContext) {
+	Notify(ctx, n)
+}
+
 func Notify(ctx context.CustomContext, notification *Notification) {
-	// 1. Try to send to Authenticated User
+	// Try to send to Authenticated User
 	user := ctx.UserPtr()
+	templStr, _ := utils.TemplString(notification.Component())
 	if user != nil && user.GetId() != 0 {
-		sse.GlobalBroker.SendToUser(user.GetId(), "notify", notification)
+		sse.GlobalBroker.SendToUser(user.GetId(), "notify", templStr)
 		return
 	}
 
-	// 2. Fallback: Send to Anonymous Session
-	// This uses the helper we made in Step 1 to get the cookie value
+	// Fallback to session ID. This is used if the panel is unauthenticated.
 	sessionID := ctx.GetOrSetSessionID()
-	sse.GlobalBroker.SendToSession(sessionID, "notify", notification)
+	sse.GlobalBroker.SendToSession(sessionID, "notify", templStr)
 }
 
-func NewNotification(title string) *Notification {
-	return &Notification{
-		TitleStr: title,
-		TypeStr:  "info",
-	}
+func (n *Notification) Component() templ.Component {
+	return bootstrap.MustResolveTypedView(views.Notification, n)
 }
 
 func (n *Notification) Description(description string) *Notification {
@@ -66,8 +86,8 @@ func (n *Notification) Type(type_ NotificationType) *Notification {
 	return n
 }
 
-func (n *Notification) Icon(icon string) *Notification {
-	n.IconStr = icon
+func (n *Notification) Icon(icon *icon.Icon) *Notification {
+	n.IconObj = icon
 	return n
 }
 
@@ -95,6 +115,17 @@ func (n *Notification) Position(position NotificationPosition) *Notification {
 	return n
 }
 
-func (n *Notification) Send(ctx context.CustomContext) {
-	Notify(ctx, n)
+func (n *Notification) TimeoutMs(timeout int) *Notification {
+	n.TimeoutMsInt = timeout
+	return n
+}
+
+func (n *Notification) NotDismissable() *Notification {
+	n.DismissableBool = false
+	return n
+}
+
+func (n *Notification) MustBeDismissed() *Notification {
+	n.MustBeDismissedBool = true
+	return n
 }

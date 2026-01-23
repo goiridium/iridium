@@ -1,0 +1,27 @@
+package notification
+
+import "github.com/iridiumgo/iridium/core/notification"
+
+templ Toast(n *notification.Notification) {
+<div class="toast-body">
+  <div class="toast-header">
+    if n.IconObj != nil {
+        <div class="toast-icon" :data-toast-type={n.TypeStr}>
+           <div>@n.IconObj.Component()</div>
+        </div>
+    }
+
+    <p class="toast-message">
+        {n.TitleStr}
+    </p>
+  </div>
+  if n.DescriptionStr != "" {
+  //:class="{ 'pl-5' : toast.type!='default' }"
+    <p
+         class="toast-description"
+      >
+        {n.DescriptionStr}
+      </p>
+  }
+</div>
+}
