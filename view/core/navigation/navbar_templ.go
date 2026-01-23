@@ -8,9 +8,6 @@ package navigation
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/iridiumgo/iridium/bootstrap"
-import "github.com/iridiumgo/iridium/bootstrap/views"
-
 import coreNav "github.com/iridiumgo/iridium/core/layout/navigation"
 
 func NavBar(nav *coreNav.NavBar) templ.Component {
@@ -38,9 +35,11 @@ func NavBar(nav *coreNav.NavBar) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = bootstrap.MustResolveStaticView(views.NavHeader).Render(ctx, templ_7745c5c3_Buffer)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
+		if !nav.NavTopMenu.HiddenBool {
+			templ_7745c5c3_Err = nav.NavTopMenu.Component().Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
 		}
 		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<!-- Sidebar groups (default is sidebar OR top-on-mobile) --><template x-if=\"sideBarInitSide === 'left' || (sideBarInitSide === 'top' && $store.pageDim.isMobile())\"><section data-sidebar-section>")
 		if templ_7745c5c3_Err != nil {

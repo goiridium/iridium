@@ -8,6 +8,7 @@ import (
 	"github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/layout/menu"
+	"github.com/iridiumgo/iridium/core/layout/navigation"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/page/example"
@@ -52,8 +53,7 @@ type Panel struct {
 	HeaderTemplComponents []templ.Component
 	SSEBroker             *sse.Broker
 	IsAuthenticated       bool
-	HeaderTitleStr        string
-	HeaderIconStr         *icon.Icon
+	NavTopMenu            navigation.NavTopMenu
 }
 
 func NewPanel(mux *http.ServeMux) *Panel {
@@ -66,6 +66,7 @@ func NewPanel(mux *http.ServeMux) *Panel {
 		Actionable:            traits.NewActionable(),
 		HeaderTemplComponents: GetDefaultHeaderTemplComponents(),
 		dashboardPage:         example.GetDefaultDashboard(),
+		NavTopMenu:            *navigation.NewNavTopMenu(),
 	}
 }
 
@@ -100,6 +101,7 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 		HeaderActionsArr:      concreteActions,
 		HeaderTemplComponents: a.HeaderTemplComponents,
 		UserMenuObj:           concreteMenu,
+		NavTopMenu:            a.NavTopMenu,
 	}
 }
 
@@ -286,5 +288,36 @@ func (a *Panel) SSE(middleware []func(http.Handler) http.Handler) *Panel {
 
 	finalHandler := util.ChainHandlers(a.SSEBroker, middleware...)
 	a.baseMux.Handle(a.path+routes.SSERoute, finalHandler)
+	return a
+}
+
+// Top Menu
+
+func (a *Panel) NavTopTitle(title string) *Panel {
+	a.NavTopMenu.TitleStr = title
+	return a
+}
+
+func (a *Panel) NavTopDescription(description string) *Panel {
+	a.NavTopMenu.DescriptionStr = description
+	return a
+}
+
+func (a *Panel) NavTopIcon(icon *icon.Icon) *Panel {
+	a.NavTopMenu.IconObj = icon
+	return a
+}
+
+func (a *Panel) NavTopLink(link string) *Panel {
+	a.NavTopMenu.LinkStr = link
+	return a
+}
+
+func (a *Panel) NavTopAttributes(attributes templ.Attributes) *Panel {
+	a.NavTopMenu.Attributes = attributes
+	return a
+}
+func (a *Panel) NavTopHidden() *Panel {
+	a.NavTopMenu.HiddenBool = true
 	return a
 }

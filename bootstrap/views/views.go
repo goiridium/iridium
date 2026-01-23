@@ -23,7 +23,7 @@ const (
 	NavBar           = "nav::view:bar"
 	NavLinkGroup     = "nav::view:link-group"
 	NavLink          = "nav::view:link"
-	NavHeader        = "nav::view:header"
+	NavTopMenu       = "nav::view:top:menu"
 	NavSideBarFooter = "nav::view:side:footer"
 	NavTopBarFooter  = "nav::view:top:footer"
 
