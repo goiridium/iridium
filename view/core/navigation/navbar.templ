@@ -1,7 +1,5 @@
 package navigation
 
-import "github.com/iridiumgo/iridium/bootstrap"
-import "github.com/iridiumgo/iridium/bootstrap/views"
 
 import coreNav "github.com/iridiumgo/iridium/core/layout/navigation"
 
@@ -32,7 +30,9 @@ templ NavBar(nav *coreNav.NavBar) {
         document.body.addEventListener('htmx:afterRequest', updatePath)
       "
 		>
-			@bootstrap.MustResolveStaticView(views.NavHeader)
+		    if !nav.NavTopMenu.HiddenBool {
+                @nav.NavTopMenu.Component()
+		    }
 			<!-- Sidebar groups (default is sidebar OR top-on-mobile) -->
 			<template x-if="sideBarInitSide === 'left' || (sideBarInitSide === 'top' && $store.pageDim.isMobile())">
 				<section data-sidebar-section>

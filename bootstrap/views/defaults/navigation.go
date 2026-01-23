@@ -26,7 +26,11 @@ func navigationViews() {
 			return viewNav.NavLink(u), nil
 		},
 	)
-	bootstrap.RegisterStaticView(views.NavHeader, viewNav.NavigationHeader())
+	bootstrap.RegisterNamedView[*navigation2.NavTopMenu](
+		views.NavTopMenu, func(u *navigation2.NavTopMenu) (templ.Component, error) {
+			return viewNav.NavTopMenu(u), nil
+		},
+	)
 	bootstrap.RegisterStaticView(views.NavSideBarFooter, viewNav.NavSideBarFooter())
 	bootstrap.RegisterStaticView(views.NavTopBarFooter, viewNav.NavTopBarFooter())
 

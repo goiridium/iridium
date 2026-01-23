@@ -6,6 +6,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/layout/menu"
+	"github.com/iridiumgo/iridium/core/layout/navigation"
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/network/routes"
 
@@ -29,6 +30,7 @@ type PanelConcrete struct {
 	HeaderActionsArr      []actions.IActionConcrete
 	UserMenuObj           *menu.MenuConcrete
 	HeaderTemplComponents []templ.Component
+	NavTopMenu            navigation.NavTopMenu
 }
 
 func (p *PanelConcrete) GetID() string {

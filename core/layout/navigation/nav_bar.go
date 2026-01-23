@@ -9,7 +9,6 @@ import (
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/layout/menu"
-	"github.com/iridiumgo/iridium/view/icon"
 )
 
 type NavBar struct {
@@ -18,8 +17,7 @@ type NavBar struct {
 	UserMenuObj           *menu.MenuConcrete
 	HeaderTemplComponents []templ.Component
 	HeaderActionsArr      []actions.IActionConcrete
-	HeaderTitle           string
-	HeaderIcon            *icon.Icon
+	NavTopMenu            NavTopMenu
 }
 
 func NewNavBar(prefix string,
@@ -27,6 +25,7 @@ func NewNavBar(prefix string,
 	userMenu *menu.MenuConcrete,
 	actions []actions.IActionConcrete,
 	templComponents []templ.Component,
+	navTopMenu NavTopMenu,
 ) *NavBar {
 	links := make([]*NavLinkGroup, 0)
 	for _, navEle := range navElements {
@@ -39,6 +38,7 @@ func NewNavBar(prefix string,
 		UserMenuObj:           userMenu,
 		HeaderTemplComponents: templComponents,
 		HeaderActionsArr:      actions,
+		NavTopMenu:            navTopMenu,
 	}
 	navBar.Sort()
 	return navBar

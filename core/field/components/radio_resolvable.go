@@ -60,7 +60,7 @@ func (r *RadioResolvable[T]) DescriptionsFn(fn func(ctx *ctxPage.Field[T]) map[s
 // Options accepts a list of pairs string -> string, to both specify the options for the radio input and their order.
 func (r *RadioResolvable[T]) Options(options []collections.Pair[string, string]) *RadioResolvable[T] {
 	col := collections.NewOrderedMapFromPairs(options)
-	util.SetFieldValue(&r.OptionsArr, options)
+	util.SetFieldValue(&r.OptionsArr, col)
 	return r
 }
 

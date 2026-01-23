@@ -1,0 +1,28 @@
+package navigation
+
+import "github.com/iridiumgo/iridium/core/context/helper"
+import "github.com/iridiumgo/iridium/core/layout/navigation"
+
+templ NavTopMenu(topMenu *navigation.NavTopMenu) {
+	{{
+	linkPath := helper.GetPanelPath(ctx) + "/"
+	if topMenu.LinkStr != "" {
+	    linkPath = topMenu.LinkStr
+	}
+	}}
+	<header data-sidebar-header>
+		<a href={linkPath}
+		 class="btn-ghost p-2 h-12 w-full justify-start"
+		 aria-current="page"
+		 {topMenu.Attributes...}
+		 >
+			<div class="bg-primary text-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
+				@topMenu.IconObj.Component()
+			</div>
+			<div class="grid flex-1 text-left text-sm leading-tight">
+				<span class="truncate font-medium">{topMenu.TitleStr}</span>
+				<span class="truncate text-xs">{topMenu.DescriptionStr}</span>
+			</div>
+		</a>
+	</header>
+}
