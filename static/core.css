@@ -1329,7 +1329,7 @@
     }
 
     .nav-top-link {
-        @apply btn-ghost p-2 h-12 w-full justify-start flex items-center gap-2 no-underline;
+        @apply p-2 h-12 w-full justify-start flex items-center gap-2 no-underline;
     }
 
     .nav-top-icon-box {
@@ -1932,7 +1932,7 @@
             @apply text-[13px] font-medium leading-none tracking-tight;
         }
 
-        .toast-content[data-has-description="true"] .toast-description {
+        .toast-content .toast-description {
             @apply mt-1.5 text-xs leading-relaxed text-muted-foreground;
         }
 
