@@ -65,6 +65,7 @@ templ NotificationCentre() {
        <template x-for="(toast, index) in toasts" :key="toast.id">
           <li
              :id="toast.id"
+             x-show="!toast.isRemoving"
              x-data="{ toastHovered: false }"
              x-init="
                         if(position.includes('bottom')){
@@ -102,6 +103,11 @@ templ NotificationCentre() {
                 :data-toast-type="toast.type"
                 :data-toast-padding="toast.padHtml ? 'padded' : 'no-padding'"
                 :data-has-description="!!toast.description"
+                @click.shift="
+                    if(toast.dismissable){
+                        burnToast(toast.id);
+                    }
+                "
              >
                 <template x-if="!toast.html">
                    <div class="toast-body">
