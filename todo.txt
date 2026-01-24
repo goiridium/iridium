@@ -6,9 +6,12 @@
 * Fix issue where table filters are out of sync when removed.
 * Relationships don't work for the table? Like StructA.Field2 for rendering content. To build off this, maybe think about keeping true types for table in the state callback to handle maps??
 * - We should allow the panel itself to set the name and icon for the nav bar not the entire app
-* We need a way to switch between panels.
+* _ We need a way to switch between panels.
 * ColumnSpanFull doesn't work inside a container that has a specific set schema column array. I think i commented out code in the form resolver that handled this...
 * - Introduce a hard rediect option on the context to swap between panels using something like: 					http.Redirect(ctx.Writer, ctx.Request, "/client", http.StatusFound)
 * - Allow the form radio to accept a spread of pairs rather than a collection.
 
 * Go into the form resolvers and clean up a bit of the routing. Its a bit messy. Like the /form or /data routes. Also applying the slug resolver to each field can be named better.
+
+* Routing + Navigation has bugs and needs to be cleaned up. The IPanelNav interface is fine, but the struct defining that should be apart of the base page for the name and slug instead of duplicted.
+    * The entire pages section could be cleaned up to be honest.
