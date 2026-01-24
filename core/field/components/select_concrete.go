@@ -99,5 +99,8 @@ func (i *SelectConcrete) GenerateImplicitRules() []rules.IRule {
 }
 
 func (i *SelectConcrete) Component() templ.Component {
+	if i.HiddenBool {
+		return templ.NopComponent
+	}
 	return bootstrap.MustResolveTypedView(views.FormSelect, i)
 }

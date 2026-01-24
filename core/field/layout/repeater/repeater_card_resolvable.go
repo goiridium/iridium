@@ -123,4 +123,16 @@ func (rg *RepeaterCardResolvable[T]) AttributesFn(attributes func(ctx *ctxPage.F
 	return rg
 }
 
+// Hidden hides the field from the form. When enabled, no content will be rendered for this field.
+func (ir *RepeaterCardResolvable[T]) Hidden() *RepeaterCardResolvable[T] {
+	util.SetFieldValue(&ir.HiddenBool, true)
+	return ir
+}
+
+// HiddenFn is a callback wrapper for Hidden
+func (ir *RepeaterCardResolvable[T]) HiddenFn(value func(ctx *ctxPage.Field[T]) bool) *RepeaterCardResolvable[T] {
+	util.SetFieldValue(&ir.HiddenBool, value)
+	return ir
+}
+
 // END GENERATED METHODS

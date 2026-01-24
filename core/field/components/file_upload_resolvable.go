@@ -412,6 +412,18 @@ func (ir *FileUploadResolvable[T]) InlineFn(value func(ctx *ctxPage.Field[T]) bo
 	return ir
 }
 
+// Hidden hides the field from the form. When enabled, no content will be rendered for this field.
+func (ir *FileUploadResolvable[T]) Hidden() *FileUploadResolvable[T] {
+	util.SetFieldValue(&ir.HiddenBool, true)
+	return ir
+}
+
+// HiddenFn is a callback wrapper for Hidden
+func (ir *FileUploadResolvable[T]) HiddenFn(value func(ctx *ctxPage.Field[T]) bool) *FileUploadResolvable[T] {
+	util.SetFieldValue(&ir.HiddenBool, value)
+	return ir
+}
+
 // Rules //
 // Rules allows you to provide a list of validation rules to run on your field.
 func (r *FileUploadResolvable[T]) Rules(fns ...*rules.Rule) *FileUploadResolvable[T] {

@@ -62,5 +62,8 @@ func (i *TimeConcrete) GenerateImplicitRules() []rules.IRule {
 }
 
 func (cr *TimeConcrete) Component() templ.Component {
+	if cr.HiddenBool {
+		return templ.NopComponent
+	}
 	return bootstrap.MustResolveTypedView(views.FormTimePicker, cr)
 }

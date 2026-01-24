@@ -183,6 +183,9 @@ func (tfc *TextFilterConcrete[T, Query]) GetPlaceholderStr() string {
 }
 
 func (tfc *TextFilterConcrete[T, Query]) Component() templ.Component {
+	if tfc.HiddenBool {
+		return templ.NopComponent
+	}
 	tfc.AttributesMap = map[string]any{
 		"@input.debounce": "setFilter('" + tfc.Key + "', $event.target.value)",
 		"x-model":         "filters." + tfc.Key,

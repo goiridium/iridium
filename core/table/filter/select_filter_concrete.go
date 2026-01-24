@@ -59,6 +59,9 @@ func (swc *SelectFilterConcrete[T, Query]) Multiple() *SelectFilterConcrete[T, Q
 }
 
 func (swc *SelectFilterConcrete[T, Query]) Component() templ.Component {
+	if swc.HiddenBool {
+		return templ.NopComponent
+	}
 	swc.AttributesMap = map[string]any{
 		"@change": "setFilter('" + swc.Key + "', $event.target.value)",
 		"x-model": "filters." + swc.Key,

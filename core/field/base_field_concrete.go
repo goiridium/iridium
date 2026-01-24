@@ -12,6 +12,7 @@ type BaseFieldConcrete struct {
 	FormPathNameStr      string
 	InlineBool           bool
 	RequiredBool         bool
+	HiddenBool           bool
 	ValueArr             []string
 	LabelStr             string
 	FailedValidationBool bool
@@ -147,6 +148,10 @@ func (bf *BaseFieldConcrete) IsReadOnly() bool {
 
 func (bf *BaseFieldConcrete) IsInline() bool {
 	return bf.InlineBool
+}
+
+func (bf *BaseFieldConcrete) IsHidden() bool {
+	return bf.HiddenBool
 }
 
 func (rg *BaseFieldConcrete) GenerateImplicitRules() []rules.IRule {

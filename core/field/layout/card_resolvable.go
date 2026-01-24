@@ -244,4 +244,16 @@ func (rg *CardResolvable[T]) AttributesFn(attributes func(ctx *ctxPage.Field[T])
 	return rg
 }
 
+// Hidden hides the field from the form. When enabled, no content will be rendered for this field.
+func (ir *CardResolvable[T]) Hidden() *CardResolvable[T] {
+	util.SetFieldValue(&ir.HiddenBool, true)
+	return ir
+}
+
+// HiddenFn is a callback wrapper for Hidden
+func (ir *CardResolvable[T]) HiddenFn(value func(ctx *ctxPage.Field[T]) bool) *CardResolvable[T] {
+	util.SetFieldValue(&ir.HiddenBool, value)
+	return ir
+}
+
 // END GENERATED METHODS

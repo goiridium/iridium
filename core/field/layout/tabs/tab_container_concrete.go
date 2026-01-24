@@ -23,8 +23,10 @@ func NewTabContainerConcrete() *TabContainerConcrete {
 	}
 }
 
-// Component converts the concrete tab container to it's templ.Component representation
 func (tcc *TabContainerConcrete) Component() templ.Component {
+	if tcc.HiddenBool {
+		return templ.NopComponent
+	}
 	return bootstrap.MustResolveTypedView(views.TabContainer, tcc)
 }
 

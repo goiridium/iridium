@@ -29,6 +29,9 @@ func (swc *SwitchFilterConcrete[T, Query]) Checkbox() *SwitchFilterConcrete[T, Q
 }
 
 func (swc *SwitchFilterConcrete[T, Query]) Component() templ.Component {
+	if swc.HiddenBool {
+		return templ.NopComponent
+	}
 	swc.AttributesMap = map[string]any{
 		":checked": "filters." + swc.Key + " || false",
 		"@change":  "setFilter('" + swc.Key + "', $event.target.checked == true ? 'true' : '')",

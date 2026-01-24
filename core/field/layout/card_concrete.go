@@ -117,5 +117,8 @@ func (g *CardConcrete) GetSpanClasses(field field.IField) string {
 }
 
 func (g *CardConcrete) Component() templ.Component {
+	if g.HiddenBool {
+		return templ.NopComponent
+	}
 	return bootstrap.MustResolveViewFromConcrete(views.Card, g)
 }

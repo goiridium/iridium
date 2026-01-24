@@ -32,6 +32,9 @@ func (fuc *FileUploadConcrete) GetDebounceRate() string {
 // Other
 
 func (i *FileUploadConcrete) Component() templ.Component {
+	if i.HiddenBool {
+		return templ.NopComponent
+	}
 	return bootstrap.MustResolveTypedView(views.FormFileUpload, i)
 }
 

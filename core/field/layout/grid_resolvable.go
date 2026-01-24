@@ -115,4 +115,16 @@ func (rg *GridResolvable[T]) AttributesFn(attributes func(ctx *ctxPage.Field[T])
 	return rg
 }
 
+// Hidden hides the field from the form. When enabled, no content will be rendered for this field.
+func (ir *GridResolvable[T]) Hidden() *GridResolvable[T] {
+	util.SetFieldValue(&ir.HiddenBool, true)
+	return ir
+}
+
+// HiddenFn is a callback wrapper for Hidden
+func (ir *GridResolvable[T]) HiddenFn(value func(ctx *ctxPage.Field[T]) bool) *GridResolvable[T] {
+	util.SetFieldValue(&ir.HiddenBool, value)
+	return ir
+}
+
 // END GENERATED METHODS

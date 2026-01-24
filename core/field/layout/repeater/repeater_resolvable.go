@@ -284,4 +284,16 @@ func (rg *RepeaterResolvable[T]) AttributesFn(attributes func(ctx *ctxPage.Field
 	return rg
 }
 
+// Hidden hides the field from the form. When enabled, no content will be rendered for this field.
+func (ir *RepeaterResolvable[T]) Hidden() *RepeaterResolvable[T] {
+	util.SetFieldValue(&ir.HiddenBool, true)
+	return ir
+}
+
+// HiddenFn is a callback wrapper for Hidden
+func (ir *RepeaterResolvable[T]) HiddenFn(value func(ctx *ctxPage.Field[T]) bool) *RepeaterResolvable[T] {
+	util.SetFieldValue(&ir.HiddenBool, value)
+	return ir
+}
+
 // END GENERATED METHODS

@@ -12,5 +12,6 @@ type ITableFilter[T core.Model] interface {
 	IsPinned() bool
 	IsAboveTable() bool
 	IsInFilterModal() bool
+	IsHidden() bool
 	Component() templ.Component
 }

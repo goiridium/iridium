@@ -13,6 +13,7 @@ type BaseFieldResolvable[T core.Model] struct {
 	IDStr                       string
 	Name                        string
 	FormPathNameStr             string
+	HiddenBool                  util.Resolvable[*ctxPage.Field[T], bool]
 	RequiredBool                util.Resolvable[*ctxPage.Field[T], bool]
 	LabelStr                    util.Resolvable[*ctxPage.Field[T], string]
 	InlineBool                  util.Resolvable[*ctxPage.Field[T], bool]
@@ -31,6 +32,7 @@ func NewBaseFieldResolvable[T core.Model](name string) *BaseFieldResolvable[T] {
 		IDStr:                       fieldUtil.SanitizeNameToId(name),
 		Name:                        name,
 		FormPathNameStr:             name,
+		HiddenBool:                  util.Resolvable[*ctxPage.Field[T], bool]{StaticValue: false, IsStatic: true},
 		LabelStr:                    util.Resolvable[*ctxPage.Field[T], string]{StaticValue: name, IsStatic: true},
 		ColumnSpanMap:               util.Resolvable[*ctxPage.Field[T], map[string]int]{StaticValue: map[string]int{}, IsStatic: true},
 		DefaultValueArr:             util.Resolvable[*ctxPage.Field[T], []string]{StaticValue: []string{}, IsStatic: true},
