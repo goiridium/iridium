@@ -38,12 +38,12 @@ func GetCityForm() *CityForm {
 		)
 }
 
-func NewListPage() page.IPanelPage {
+func NewListPage() IPanel.IPanelPage {
 	return panel.NewPanelTablePage[City]("", "", GetCityTable()).
 		Title("Cities").
 		Description("List of cities")
 }
-func NewViewPage() page.IPanelPage {
+func NewViewPage() IPanel.IPanelPage {
 	return panel.NewPanelFormRecordPage[City]("view", "{id}/view", GetCityForm(), gormdriver.Get[City]()).
 		TitleFn(func(ctx *context.PanelPageRecordContext[City]) string {
 			return "Viewing #" + strconv.FormatUint(uint64(ctx.Model.ID), 10) + " City"
@@ -51,13 +51,13 @@ func NewViewPage() page.IPanelPage {
 		Description("Viewing a city")
 }
 
-func NewCreatePage() page.IPanelPage {
+func NewCreatePage() IPanel.IPanelPage {
 	return panel.NewPanelFormPage[City]("create", "create", GetCityForm()).
 		Title("Create City").
 		Description("Create a new city")
 }
 
-func NewEditPage() page.IPanelPage {
+func NewEditPage() IPanel.IPanelPage {
 	return panel.NewPanelFormRecordPage[City]("edit", "{id}/edit", GetCityForm(), gormdriver.Get[City]()).
 		TitleFn(func(ctx *context.PanelPageRecordContext[City]) string {
 			return "Editing #" + strconv.FormatUint(uint64(ctx.Model.ID), 10) + " City"

@@ -47,13 +47,13 @@ func GetCompanyForm() *CompanyForm {
 		)
 }
 
-func NewListPage() page.IPanelPage {
+func NewListPage() IPanel.IPanelPage {
 	return panel.NewPanelTablePage[Company]("", "", GetCompanyTable()).
 		Title("Companies").
 		Description("List of companies")
 }
 
-func NewViewPage() page.IPanelPage {
+func NewViewPage() IPanel.IPanelPage {
 	return panel.NewPanelFormRecordPage[Company]("view", "{id}/view", GetCompanyForm(), companyDriver).
 		TitleFn(func(ctx *context.PanelPageRecordContext[Company]) string {
 			return "Viewing #" + strconv.FormatUint(uint64(ctx.Model.Id), 10) + " Company"
@@ -61,13 +61,13 @@ func NewViewPage() page.IPanelPage {
 		Description("View a company")
 }
 
-func NewCreatePage() page.IPanelPage {
+func NewCreatePage() IPanel.IPanelPage {
 	return panel.NewPanelFormPage[Company]("create", "create", GetCompanyForm()).
 		Title("Create Company").
 		Description("Create a new company")
 }
 
-func NewEditPage() page.IPanelPage {
+func NewEditPage() IPanel.IPanelPage {
 	return panel.NewPanelFormRecordPage[Company]("edit", "{id}/edit", GetCompanyForm(), companyDriver).
 		TitleFn(func(ctx *context.PanelPageRecordContext[Company]) string {
 			return "Editing #" + strconv.FormatUint(uint64(ctx.Model.Id), 10) + " Company"

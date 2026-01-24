@@ -11,7 +11,7 @@ import (
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/enum"
-	"github.com/iridiumgo/iridium/core/page"
+	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 	util2 "github.com/iridiumgo/iridium/core/page/util"
 	"github.com/iridiumgo/iridium/core/routes"
 	table2 "github.com/iridiumgo/iridium/core/table"
@@ -134,34 +134,34 @@ func (cpp *PanelTablePage[T]) HeaderActions(actions ...actions.IActionResolvable
 
 // NavigationName sets the name of the page in the navigation bar.
 func (cpp *PanelTablePage[T]) NavigationName(value string) *PanelTablePage[T] {
-	cpp.PanelPageResolvable.Navigable.NavName = value
+	cpp.PanelPageResolvable.PanelNavElement.NavName = value
 	return cpp
 }
 
 // NavigationGroup sets the group of the page in the navigation bar.
 func (cpp *PanelTablePage[T]) NavigationGroup(value string) *PanelTablePage[T] {
-	cpp.PanelPageResolvable.Navigable.NavGroupStr = value
+	cpp.PanelPageResolvable.PanelNavElement.NavGroupStr = value
 	return cpp
 }
 
 // NavigationIcon sets the icon of the page in the navigation bar.
 func (cpp *PanelTablePage[T]) NavigationIcon(value *icon.Icon) *PanelTablePage[T] {
-	cpp.PanelPageResolvable.Navigable.NavIcon = value
+	cpp.PanelPageResolvable.PanelNavElement.NavIcon = value
 	return cpp
 }
 
 // NavigationOrder sets the order of the page in the navigation bar. This is relative to other pages in the same group.
 func (cpp *PanelTablePage[T]) NavigationOrder(value int) *PanelTablePage[T] {
-	cpp.PanelPageResolvable.Navigable.NavOrderInt = value
+	cpp.PanelPageResolvable.PanelNavElement.NavOrderInt = value
 	return cpp
 }
 
 // SubPages accepts a list of sub pages to be displayed in the page.
-func (cpp *PanelTablePage[T]) SubPages(pages ...page.IPanelPage) *PanelTablePage[T] {
+func (cpp *PanelTablePage[T]) SubPages(pages ...IPanel.IPanelPage) *PanelTablePage[T] {
 	for _, p := range pages {
 		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr), p.GetCarrier())
 	}
-	cpp.PanelPageResolvable.SubPagesArr = pages
+	cpp.PanelPageResolvable.SubPages = pages
 	return cpp
 }
 

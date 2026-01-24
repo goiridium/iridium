@@ -8,23 +8,20 @@ import (
 	"github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/form"
-	"github.com/iridiumgo/iridium/core/layout/navigation"
-	"github.com/iridiumgo/iridium/core/page"
-	page2 "github.com/iridiumgo/iridium/core/page"
+	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 	"github.com/iridiumgo/iridium/core/table"
 	"github.com/iridiumgo/iridium/network/wrapper"
 	"github.com/iridiumgo/iridium/view/icon"
 )
 
 type BaseResource[T core.Model] struct {
-	*page.Navigable
+	*IPanel.PanelNavElement
 	*traits.Actionable
 	name   string
 	slug   string
 	icon   *icon.Icon
 	table  table.TableResolvable[T]
 	form   form.FormDefinitionResolvable[T]
-	pages  []page2.IPanelPage
 	driver driver.IDriver[T]
 }
 
@@ -33,25 +30,24 @@ func NewResource[T core.Model](name string) *BaseResource[T] {
 	slug := "/" + strings.ToLower(strings.ReplaceAll(name, " ", "-"))
 
 	return &BaseResource[T]{
-		name:       name,
-		slug:       slug,
-		Navigable:  page.NewNavigable(name, slug),
-		pages:      make([]page2.IPanelPage, 0),
-		Actionable: traits.NewActionable(),
+		name:            name,
+		slug:            slug,
+		PanelNavElement: IPanel.NewPanelNavElement(name, slug),
+		Actionable:      traits.NewActionable(),
 	}
 }
 
-func (r *BaseResource[T]) GetNavSubPages() []navigation.INavigationElement {
-	navigationElements := make([]navigation.INavigationElement, 0)
-	for _, p := range r.pages {
+func (r *BaseResource[T]) GetNavSubPages() []IPanel.IPanelNavElement {
+	navigationElements := make([]IPanel.IPanelNavElement, 0)
+	for _, p := range r.SubPages {
 		if p.IsVisible() {
 			navigationElements = append(navigationElements, p)
 		}
 	}
 	return navigationElements
 }
-func (r *BaseResource[T]) GetSubPages() []page2.IPanelPage {
-	return r.pages
+func (r *BaseResource[T]) GetSubPages() []IPanel.IPanelPage {
+	return r.SubPages
 }
 
 func (r *BaseResource[T]) GetName() string                           { return r.name }
@@ -62,12 +58,12 @@ func (r *BaseResource[T]) GetForm() form.FormDefinitionResolvable[T] { return r.
 
 func (r *BaseResource[T]) Icon(icon *icon.Icon) *BaseResource[T] {
 	r.icon = icon
-	r.Navigable.NavIcon = icon
+	r.PanelNavElement.NavIcon = icon
 	return r
 }
 
 func (r *BaseResource[T]) NavGroup(group string) *BaseResource[T] {
-	r.Navigable.NavGroupStr = group
+	r.PanelNavElement.NavGroupStr = group
 	return r
 }
 
@@ -76,18 +72,18 @@ func (r *BaseResource[T]) HasOneSearchableField() bool {
 	return true
 }
 
-func (r *BaseResource[T]) Pages(pages ...page2.IPanelPage) *BaseResource[T] {
+func (r *BaseResource[T]) Pages(pages ...IPanel.IPanelPage) *BaseResource[T] {
 	// Register sub pages with prefixed slugs
 	for _, p := range pages {
 		p.Slug(r.slug + p.GetSlug())
 		r.Actionable.PrefixedSubActionable(r.slug, p.GetCarrier())
 	}
-	r.pages = pages
+	r.SubPages = pages
 
 	// Set default to first page
-	if len(pages) > 0 {
-		r.Navigable = page2.NewNavigable(pages[0].GetName(), pages[0].GetSlug())
-	}
+	//if len(pages) > 0 {
+	//	r.PanelNavElement = IPanel.NewPanelNavElement(pages[0].GetName(), pages[0].GetSlug())
+	//}
 	return r
 }
 

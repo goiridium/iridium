@@ -4,73 +4,74 @@ import coreNav "github.com/iridiumgo/iridium/core/layout/navigation"
 
 templ NavLinkGroup(menu *coreNav.NavLinkGroup) {
 	if menu.HasSubLinks() {
-		<li
-			data-sidebar-item
-			data-has-submenu
-			x-data={ "{ normalize(s){ return (s || '').replace(/\\/+$/, '') }, parentUrl: '" + menu.Link.URL + "', subUrls: [" +
-        (func() string {
-          out := ""
-          for i, l := range menu.SubLinks {
-            if i > 0 {
-              out += ","
-            }
-            out += "'" + l.URL + "'"
-          }
-          return out
-        })() +
-        "], isActive(url){ return this.normalize(this.$store.nav?.path || window.location.pathname) === this.normalize(url) }, hasActiveChild(){ const cur = this.normalize(this.$store.nav?.path || window.location.pathname); return this.subUrls.map(this.normalize).includes(cur) } }" }
-			@mouseenter={ "clearTimeout(closeTimer); openFlyout = '" + menu.Link.Name + "'" }
-			@mouseleave="closeTimer = setTimeout(() => { openFlyout = null }, 200)"
-		>
-			<details data-sidebar-collapsible>
-				<summary
-					data-sidebar-link
-					data-has-chevron
-					class="flex items-center"
-					:data-has-active-child="hasActiveChild() ? 'true' : null"
-                    :aria-current={ "($store.nav?.path || window.location.pathname).replace(/\\/+$/,'') === '" + menu.Link.URL + "'.replace(/\\/+$/,'') ? 'page' : null" }
+	    if menu.HasOneVisibleSubLink() {
+	        <li
+                data-sidebar-item
+                data-has-submenu
+                x-data={ "{ normalize(s){ return (s || '').replace(/\\/+$/, '') }, parentUrl: '" + menu.Link.URL + "', subUrls: [" +
+            (func() string {
+              out := ""
+              for i, l := range menu.SubLinks {
+                if i > 0 {
+                  out += ","
+                }
+                out += "'" + l.URL + "'"
+              }
+              return out
+            })() +
+            "], isActive(url){ return this.normalize(this.$store.nav?.path || window.location.pathname) === this.normalize(url) }, hasActiveChild(){ const cur = this.normalize(this.$store.nav?.path || window.location.pathname); return this.subUrls.map(this.normalize).includes(cur) } }" }
+                @mouseenter={ "clearTimeout(closeTimer); openFlyout = '" + menu.Link.Name + "'" }
+                @mouseleave="closeTimer = setTimeout(() => { openFlyout = null }, 200)"
+            >
+                <details data-sidebar-collapsible>
+                    <summary
+                        data-sidebar-link
+                        data-has-chevron
+                        class="flex items-center"
+                        :data-has-active-child="hasActiveChild() ? 'true' : null"
+                        :aria-current={ "($store.nav?.path || window.location.pathname).replace(/\\/+$/,'') === '" + menu.Link.URL + "'.replace(/\\/+$/,'') ? 'page' : null" }
 
-				>
-					<a
-                        hx-get={ menu.Link.URL }
-                        hx-push-url="true"
-                        hx-target="#content"
-                        hx-swap="innerHTML"
-
-                        class="flex items-center w-full gap-2"
-                        @click="
-                            Alpine.store('nav').path = '{{ menu.Link.URL }}';
-                            if (window.isMobileView()) { sidebarState = 'hidden' }
-                            if (sidebarState === 'mini') { openFlyout = null; }
-                        "
                     >
-                        if menu.Link.Icon != nil {
-                            @menu.Link.Icon.Component()
+                        <div
+                            class="flex items-center w-full gap-2"
+                            @click="
+                                Alpine.store('nav').path = '{{ menu.Link.URL }}';
+                                if (window.isMobileView()) { sidebarState = 'hidden' }
+                                if (sidebarState === 'mini') { openFlyout = null; }
+                            "
+                        >
+                            if menu.Link.Icon != nil {
+                                @menu.Link.Icon.Component()
+                            }
+                            <span data-sidebar-label>{ menu.Link.Name }</span>
+                        </div>
+                    </summary>
+                    <ul data-sidebar-sublist>
+                        for _, link := range menu.SubLinks {
+                            if link.Visible {
+                                @link.Component()
+                             }
                         }
-                        <span data-sidebar-label>{ menu.Link.Name }</span>
-                    </a>
-				</summary>
-				<ul data-sidebar-sublist>
-					for _, link := range menu.SubLinks {
-						@link.Component()
-					}
-				</ul>
-			</details>
-			<div
-				data-flyout
-				:class={ "{ 'opacity-100 visible pointer-events-auto': openFlyout === '" + menu.Link.Name + "' }" }
-				@mouseenter="clearTimeout(closeTimer)"
-				@mouseleave="openFlyout = null"
-			>
-				<ul data-flyout-list>
-					for _, link := range menu.SubLinks {
-						@link.Component()
-					}
-				</ul>
-			</div>
-		</li>
+                    </ul>
+                </details>
+                <div
+                    data-flyout
+                    :class={ "{ 'opacity-100 visible pointer-events-auto': openFlyout === '" + menu.Link.Name + "' }" }
+                    @mouseenter="clearTimeout(closeTimer)"
+                    @mouseleave="openFlyout = null"
+                >
+                    <ul data-flyout-list>
+                        for _, link := range menu.SubLinks {
+                            @link.Component()
+                        }
+                    </ul>
+                </div>
+            </li>
+	    }
 	} else {
-		@menu.Link.Component()
+	    if menu.Link.Visible {
+            @menu.Link.Component()
+	    }
 	}
 }
 

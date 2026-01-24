@@ -9,8 +9,7 @@ import (
 	"github.com/iridiumgo/iridium/core/action/traits"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/enum"
-	"github.com/iridiumgo/iridium/core/layout/navigation"
-	"github.com/iridiumgo/iridium/core/page"
+	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/util"
 	"github.com/iridiumgo/iridium/core/widget"
@@ -19,15 +18,22 @@ import (
 )
 
 type PanelPageResolvable[PageContext iridiumContext.CustomContext, T core.Model] struct {
-	*page.Navigable
+	*IPanel.PanelNavElement
 	Carrier            *traits.Actionable
 	TitleStr           util.Resolvable[PageContext, string]
-	SubPagesArr        []page.IPanelPage
 	DescriptionStr     util.Resolvable[PageContext, string]
 	HasBreadCrumbsBool util.Resolvable[PageContext, bool]
 	HeaderActionsArr   []actions.IActionResolvable[T]
 	HeaderWidgetsArr   []widget.IWidgetResolvable
 	ContentSizeEnum    util.Resolvable[PageContext, enum.PageSize]
+}
+
+func (ppr *PanelPageResolvable[PageContext, T]) GetName() string {
+	return ppr.NavName
+}
+
+func (ppr *PanelPageResolvable[PageContext, T]) GetSlug() string {
+	return ppr.NavSlug
 }
 
 func NewPanelPage[PageContext iridiumContext.CustomContext, T core.Model](name string, slug string, actionable *traits.Actionable) *PanelPageResolvable[PageContext, T] {
@@ -36,7 +42,7 @@ func NewPanelPage[PageContext iridiumContext.CustomContext, T core.Model](name s
 	a := traits.NewActionable()
 	a.PrefixedSubActionable(slug, actionable)
 	return &PanelPageResolvable[PageContext, T]{
-		Navigable:       page.NewNavigable(name, slug),
+		PanelNavElement: IPanel.NewPanelNavElement(name, slug),
 		Carrier:         a,
 		ContentSizeEnum: util.Resolvable[PageContext, enum.PageSize]{IsStatic: true, StaticValue: config.Config.DefaultScreenSize},
 	}
@@ -58,13 +64,13 @@ func (ppr *PanelPageResolvable[PageContext, T]) RegisterRoutes(mux wrapper.IMux)
 	}
 }
 
-func (cpp *PanelPageResolvable[PageContext, T]) GetSubPages() []page.IPanelPage {
-	return cpp.SubPagesArr
+func (cpp *PanelPageResolvable[PageContext, T]) GetSubPages() []IPanel.IPanelPage {
+	return cpp.SubPages
 }
 
-func (cpp *PanelPageResolvable[PageContext, T]) GetNavSubPages() []navigation.INavigationElement {
-	var navSubPages = make([]navigation.INavigationElement, len(cpp.SubPagesArr))
-	for i, sp := range cpp.SubPagesArr {
+func (cpp *PanelPageResolvable[PageContext, T]) GetNavSubPages() []IPanel.IPanelNavElement {
+	var navSubPages = make([]IPanel.IPanelNavElement, len(cpp.SubPages))
+	for i, sp := range cpp.SubPages {
 		navSubPages[i] = sp
 	}
 	return navSubPages
@@ -78,7 +84,7 @@ func (ppr *PanelPageResolvable[PageContext, T]) Resolve(ctx PageContext) *PanelP
 }
 
 type PanelPageConcrete struct {
-	*page.Navigable
+	*IPanel.PanelNavElement
 	TitleStr           string
 	NavigationIcon     *icon.Icon
 	SubPagesArr        []PanelPageConcrete

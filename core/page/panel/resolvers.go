@@ -168,7 +168,7 @@ func resolveBasePanelPage[Context context.CustomContext, T core.Model](ctx Conte
 	//}
 
 	return &PanelPageConcrete{
-		Navigable: v.Navigable,
+		PanelNavElement: v.PanelNavElement,
 		//Carrier: ppr.Carrier,
 		TitleStr: v.TitleStr.Get(ctx),
 		//SubPagesArr:        subPages,

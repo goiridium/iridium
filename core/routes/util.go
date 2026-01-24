@@ -12,6 +12,10 @@ import (
 func Slugify(input string) string {
 	input = strings.TrimSpace(strings.ToLower(input))
 
+	if input == "" {
+		return ""
+	}
+
 	var out strings.Builder
 	out.Grow(len(input))
 
