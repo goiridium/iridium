@@ -26,8 +26,9 @@ templ (cf *Form) Component() {
 
     }}
     <form
+      id={cf.FeId}
       class={ fmt.Sprintf("form %s", fieldUtil.BuildGridColsClass(cf.GridColumnsMap)) }
-      hx-post={ panelPath + cf.SubmitRouteStr  }
+      hx-post={ panelPath + cf.ActionRouteStr  }
       hx-target="form"
       hx-ext="alpine-morph"
       hx-swap="morph"
@@ -35,6 +36,15 @@ templ (cf *Form) Component() {
       enctype="multipart/form-data"
       x-data="global_form"
     >
+        <!-- SSE Sync handler -->
+        <div
+          hx-post={ panelPath + cf.DataRouteStr }
+          hx-trigger={"sync-" + cf.FeId + " from:body"}
+          hx-target={"#" + cf.FeId}
+          hx-swap="morph"
+          hx-indicator="#htmx-indicator"
+          hidden
+        ></div>
       <input type="hidden" name="_touched" :value="touched.join(',')" />
       for _, component := range cf.FieldsArr {
         if !component.IsHidden() {

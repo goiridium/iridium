@@ -189,7 +189,7 @@ func (b *Broker) Send(eventName string, payload any) {
 	b.Broadcast(eventName, payload)
 }
 
-func (b *Broker) UpdateTable(feId string) {
+func (b *Broker) UpdateByFeID(feId string) {
 	b.Broadcast("sync-"+feId, nil)
 }
 

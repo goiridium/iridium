@@ -71,23 +71,25 @@ func RegisterFormResolver[T core.Model]() {
 				return nil, err
 			}
 
-			submitRoute, err := v.SlugResolverFn(ctx)
 			submitVisible := v.OperationConst != enum.FormOperationView
 			if err != nil && submitVisible {
 				return &FormConcrete{}, err
 			}
-			if err != nil {
-				submitRoute = v.FormRoute
-			}
+
+			actionRoute, liveRoute, dataRoute := v.ResolveSlugs(ctx)
+
+			// Get Slugs
 
 			// Bound the field's columns to the grid's max columns
 			for _, field := range result.Fields {
 				fieldUtil.ConstrainColumnSpans(formDefinition.GridColumnsMap, field)
 			}
-
 			return &FormConcrete{
+				FEIdable:          v.FEIdable,
 				FieldsArr:         result.Fields,
-				SubmitRouteStr:    submitRoute,
+				ActionRouteStr:    actionRoute,
+				LiveRouteStr:      liveRoute,
+				DataRouteStr:      dataRoute,
 				SubmitVisibleBool: submitVisible,
 				GridColumnsMap:    formDefinition.GridColumnsMap,
 				DisabledBool:      formDefinition.DisabledBool,
@@ -131,14 +133,12 @@ func RegisterFormResolver[T core.Model]() {
 				return nil, err
 			}
 
-			submitRoute, err := v.SlugResolverFn(ctx)
 			submitVisible := v.OperationConst != enum.FormOperationView
 			if err != nil && submitVisible {
 				return &FormConcrete{}, err
 			}
-			if err != nil {
-				submitRoute = v.FormRoute
-			}
+
+			actionRoute, liveRoute, dataRoute := v.ResolveSlugs(ctx)
 
 			// Bound the field's columns to the grid's max columns
 			for _, field := range results.Fields {
@@ -146,8 +146,11 @@ func RegisterFormResolver[T core.Model]() {
 			}
 
 			return &FormConcrete{
+				FEIdable:          v.FEIdable,
 				FieldsArr:         results.Fields,
-				SubmitRouteStr:    submitRoute,
+				ActionRouteStr:    actionRoute,
+				LiveRouteStr:      liveRoute,
+				DataRouteStr:      dataRoute,
 				SubmitVisibleBool: submitVisible,
 				GridColumnsMap:    formDefinition.GridColumnsMap,
 				DisabledBool:      formDefinition.DisabledBool,
@@ -192,14 +195,18 @@ func RegisterFormResolver[T core.Model]() {
 			}
 
 			if !results.AllValidationPassed {
-				submitRoute, err := v.SlugResolverFn(ctx)
+				actionRoute, liveRoute, dataRoute := v.ResolveSlugs(ctx)
+
 				if err != nil {
 					return nil, err
 				}
 				submitVisible := v.OperationConst != enum.FormOperationView
 				concrete := &FormConcrete{
+					FEIdable:          v.FEIdable,
 					FieldsArr:         results.Fields,
-					SubmitRouteStr:    submitRoute,
+					ActionRouteStr:    actionRoute,
+					LiveRouteStr:      liveRoute,
+					DataRouteStr:      dataRoute,
 					SubmitVisibleBool: submitVisible,
 					GridColumnsMap:    formDefinition.GridColumnsMap,
 					DisabledBool:      formDefinition.DisabledBool,

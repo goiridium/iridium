@@ -2,6 +2,7 @@ package form
 
 import (
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/iridium/id"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
@@ -10,10 +11,13 @@ import (
 )
 
 type FormConcrete struct {
+	*id.FEIdable
 	FieldsArr         []field.IField
 	FooterActions     []actions.IActionConcrete
 	GridColumnsMap    map[string]int
-	SubmitRouteStr    string
+	ActionRouteStr    string
+	LiveRouteStr      string
+	DataRouteStr      string
 	SubmitVisibleBool bool
 	DisabledBool      bool
 }

@@ -18,5 +18,5 @@ export default () => ({
         this.$el.addEventListener('change', (e) => {
             this.markTouched(e.target.name);
         }, true);
-    }
+    },
 })

@@ -48,7 +48,7 @@ templ (cf *Login) Form() {
     }}
     <form
         class="form"
-        hx-post={ panelPath + cf.SubmitRouteStr }
+        hx-post={ panelPath + cf.ActionRouteStr }
         hx-target="form"
         hx-swap="outerHTML"
         enctype="multipart/form-data"
