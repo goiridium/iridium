@@ -10,22 +10,27 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/field"
+	"github.com/iridiumgo/iridium/core/iridium/id"
 	"github.com/iridiumgo/iridium/core/routes"
 	routes2 "github.com/iridiumgo/iridium/network/routes"
 )
 
 type FormResolvable[T core.Model] struct {
-	Slug            string
-	FormDefinition  *FormDefinitionResolvable[T]
-	OperationConst  enum.FormOperation
-	FormRoute       string
-	LiveRoute       string
-	ActionRoute     string
-	FileUploadRoute string
-	SlugResolverFn  routes.SlugResolver
+	*id.FEIdable
+	Slug                   string
+	FormDefinition         *FormDefinitionResolvable[T]
+	OperationConst         enum.FormOperation
+	FormRoute              string
+	LiveRoute              string
+	ActionRoute            string
+	FileUploadRoute        string
+	ActionSlugResolverFn   routes.SlugResolver
+	LiveSlugResolverFn     routes.SlugResolver
+	FormDataSlugResolverFn routes.SlugResolver
 }
 
 func NewResolvableForm[T core.Model](slugPrefix string, formDefinition *FormDefinitionResolvable[T]) *FormResolvable[T] {
@@ -38,19 +43,26 @@ func NewResolvableForm[T core.Model](slugPrefix string, formDefinition *FormDefi
 	// otherwise just return this provided slug. This is overridable.
 	defaultFieldSlugResolver := routes.DefaultSlugResolver(formName)
 	defaultFormActionSlugResolver := routes.DefaultSlugResolver(formName + routes2.FormActionRoute)
+	defaultFormLiveSlugResolver := routes.DefaultSlugResolver(formName + routes2.FormLiveRoute)
+	defaultFormSlugResolver := routes.DefaultSlugResolver(formName)
 	if strings.Contains(formName, routes2.DefaultIDRouteParam) {
 		defaultFieldSlugResolver = routes.IdSlugResolver(formName)
+		defaultFormLiveSlugResolver = routes.IdSlugResolver(formName + routes2.FormLiveRoute)
+		defaultFormSlugResolver = routes.IdSlugResolver(formName)
 		defaultFormActionSlugResolver = routes.IdSlugResolver(formName + routes2.FormActionRoute)
 	}
 
 	x := &FormResolvable[T]{
-		Slug:            formName,
-		FormDefinition:  formDefinition,
-		FormRoute:       formName + routes2.FormRoute,
-		LiveRoute:       formName + routes2.FormLiveRoute,
-		ActionRoute:     formName + routes2.FormActionRoute,
-		FileUploadRoute: formName + routes2.FormFileUploadRoute,
-		SlugResolverFn:  defaultFormActionSlugResolver, // Apply default slug resolver to form (needed for form submission route in HTML)
+		FEIdable:               formDefinition.FEIdable,
+		Slug:                   formName,
+		FormDefinition:         formDefinition,
+		FormRoute:              formName + routes2.FormRoute,
+		LiveRoute:              formName + routes2.FormLiveRoute,
+		ActionRoute:            formName + routes2.FormActionRoute,
+		FileUploadRoute:        formName + routes2.FormFileUploadRoute,
+		ActionSlugResolverFn:   defaultFormActionSlugResolver,
+		LiveSlugResolverFn:     defaultFormLiveSlugResolver,
+		FormDataSlugResolverFn: defaultFormSlugResolver,
 	}
 
 	// Apply the default slug resolver to all fields
@@ -80,16 +92,22 @@ func (cf *FormResolvable[T]) SetSlug(slug string) *FormResolvable[T] {
 	// otherwise just return this provided slug. This is overridable.
 	defaultFieldSlugResolver := routes.DefaultSlugResolver(slug)
 	defaultFormActionSlugResolver := routes.DefaultSlugResolver(slug + routes2.FormActionRoute)
+	defaultFormLiveSlugResolver := routes.DefaultSlugResolver(slug + routes2.FormLiveRoute)
+	defaultFormDataSlugResolver := routes.DefaultSlugResolver(slug + routes2.FormRoute)
 	if strings.Contains(slug, routes2.DefaultIDRouteParam) {
 		defaultFieldSlugResolver = routes.IdSlugResolver(slug)
 		defaultFormActionSlugResolver = routes.IdSlugResolver(slug + routes2.FormActionRoute)
+		defaultFormLiveSlugResolver = routes.IdSlugResolver(slug + routes2.FormLiveRoute)
+		defaultFormDataSlugResolver = routes.IdSlugResolver(slug + routes2.FormRoute)
 	}
 
 	cf.FormRoute = slug + routes2.FormRoute
 	cf.LiveRoute = slug + routes2.FormLiveRoute
 	cf.ActionRoute = slug + routes2.FormActionRoute
 	cf.FileUploadRoute = slug + routes2.FormFileUploadRoute
-	cf.SlugResolverFn = defaultFormActionSlugResolver
+	cf.ActionSlugResolverFn = defaultFormActionSlugResolver
+	cf.LiveSlugResolverFn = defaultFormLiveSlugResolver
+	cf.FormDataSlugResolverFn = defaultFormDataSlugResolver
 	cf.FormDefinition.FieldArrResolutionMutations = append(cf.FormDefinition.FieldArrResolutionMutations, func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T] {
 		resolvable.ISetFormRoute(defaultFieldSlugResolver)
 		return resolvable
@@ -109,13 +127,29 @@ func (cf *FormResolvable[T]) SlugResolver(fn routes.SlugResolverConfig) *FormRes
 		resolvable.ISetFormRoute(slugResolver)
 		return resolvable
 	})
-	cf.SlugResolverFn = slugResolver
+	cf.ActionSlugResolverFn = slugResolver
 	return cf
 }
 
 func (cf *FormResolvable[T]) Operation(operation enum.FormOperation) *FormResolvable[T] {
 	cf.OperationConst = operation
 	return cf
+}
+
+func (cf *FormResolvable[T]) ResolveSlugs(ctx context.CustomSlugContext) (actionRoute string, liveRoute string, dataRoute string) {
+	actionRoute, err := cf.ActionSlugResolverFn(ctx)
+	if err != nil {
+		return "", "", ""
+	}
+	liveRoute, err = cf.LiveSlugResolverFn(ctx)
+	if err != nil {
+		return "", "", ""
+	}
+	dataRoute, err = cf.FormDataSlugResolverFn(ctx)
+	if err != nil {
+		return "", "", ""
+	}
+	return
 }
 
 // Resolvers

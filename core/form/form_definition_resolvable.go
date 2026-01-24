@@ -12,12 +12,14 @@ import (
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
+	"github.com/iridiumgo/iridium/core/iridium/id"
 	util2 "github.com/iridiumgo/iridium/core/util"
 	routes2 "github.com/iridiumgo/iridium/network/routes"
 )
 
 type FormDefinitionResolvable[T core.Model] struct {
 	*traits2.Actionable
+	*id.FEIdable
 	FieldsArr                   util2.Resolvable[*ctxPage.FormSubmit[T], []field.IFormFieldResolvable[T]]
 	FieldsMap                   util2.Resolvable[*ctxPage.FormSubmit[T], map[string]field.IFormFieldResolvable[T]]
 	FieldRelationships          []string
@@ -30,6 +32,7 @@ type FormDefinitionResolvable[T core.Model] struct {
 
 func NewForm[T core.Model](driver driver.IDriver[T]) *FormDefinitionResolvable[T] {
 	return &FormDefinitionResolvable[T]{
+		FEIdable:                    id.NewFEIdable(),
 		FieldsArr:                   util2.Resolvable[*ctxPage.FormSubmit[T], []field.IFormFieldResolvable[T]]{IsStatic: true, StaticValue: []field.IFormFieldResolvable[T]{}},
 		FieldsMap:                   util2.Resolvable[*ctxPage.FormSubmit[T], map[string]field.IFormFieldResolvable[T]]{IsStatic: true, StaticValue: map[string]field.IFormFieldResolvable[T]{}},
 		FieldArrResolutionMutations: make([]func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T], 0),
@@ -99,6 +102,11 @@ func (fd *FormDefinitionResolvable[T]) FixedColumnsFn(fn func(ctx *ctxPage.FormS
 	util2.SetFieldValue(&fd.GridColumnsMap, func(ctx *ctxPage.FormSubmit[T]) map[string]int {
 		return fieldUtil.ColumnSpanFixed(fn(ctx))
 	})
+	return fd
+}
+
+func (fd *FormDefinitionResolvable[T]) FeId(id string) *FormDefinitionResolvable[T] {
+	fd.FEIdable.FeId = id
 	return fd
 }
 
@@ -191,6 +199,7 @@ func (fd *FormDefinitionResolvable[T]) Copy() *FormDefinitionResolvable[T] {
 	//}
 
 	return &FormDefinitionResolvable[T]{
+		FEIdable:                    fd.FEIdable,
 		Actionable:                  fd.Actionable,
 		DisabledBool:                fd.DisabledBool,
 		FieldsArr:                   fd.FieldsArr,

@@ -108,7 +108,11 @@ export default (endpoint = '/events') => ({
                 }));
                 break;
             default:
-                window.dispatchEvent(new CustomEvent(data.type, { detail: payload }));
+                document.body.dispatchEvent(new CustomEvent(data.type, {
+                    bubbles: true,
+                    composed: true,
+                    detail: { sse: true }
+                }));
         }
     },
 
