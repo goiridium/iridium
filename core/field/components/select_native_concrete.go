@@ -40,5 +40,8 @@ func (i *SelectNativeConcrete) GenerateImplicitRules() []rules.IRule {
 }
 
 func (i *SelectNativeConcrete) Component() templ.Component {
+	if i.HiddenBool {
+		return templ.NopComponent
+	}
 	return bootstrap.MustResolveTypedView(views.FormSelectNative, i)
 }

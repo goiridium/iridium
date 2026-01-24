@@ -304,6 +304,18 @@ func (ir *RadioResolvable[T]) InlineFn(value func(ctx *ctxPage.Field[T]) bool) *
 	return ir
 }
 
+// Hidden hides the field from the form. When enabled, no content will be rendered for this field.
+func (ir *RadioResolvable[T]) Hidden() *RadioResolvable[T] {
+	util.SetFieldValue(&ir.HiddenBool, true)
+	return ir
+}
+
+// HiddenFn is a callback wrapper for Hidden
+func (ir *RadioResolvable[T]) HiddenFn(value func(ctx *ctxPage.Field[T]) bool) *RadioResolvable[T] {
+	util.SetFieldValue(&ir.HiddenBool, value)
+	return ir
+}
+
 // Rules //
 // Rules allows you to provide a list of validation rules to run on your field.
 func (r *RadioResolvable[T]) Rules(fns ...*rules.Rule) *RadioResolvable[T] {

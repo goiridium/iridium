@@ -78,5 +78,17 @@ func (rg *{{.Name}}Resolvable[T]) AttributesFn(attributes func(ctx *ctxPage.Fiel
 	return rg
 }
 
+// Hidden hides the field from the form. When enabled, no content will be rendered for this field.
+func (ir *{{.Name}}Resolvable[T]) Hidden() *{{.Name}}Resolvable[T] {
+	util.SetFieldValue(&ir.HiddenBool, true)
+	return ir
+}
+
+// HiddenFn is a callback wrapper for Hidden
+func (ir *{{.Name}}Resolvable[T]) HiddenFn(value func(ctx *ctxPage.Field[T]) bool) *{{.Name}}Resolvable[T] {
+	util.SetFieldValue(&ir.HiddenBool, value)
+	return ir
+}
+
 // END GENERATED METHODS
 `

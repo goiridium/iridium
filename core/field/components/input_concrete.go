@@ -101,5 +101,8 @@ func (i *InputConcrete) GenerateImplicitRules() []rules.IRule {
 }
 
 func (i *InputConcrete) Component() templ.Component {
+	if i.HiddenBool {
+		return templ.NopComponent
+	}
 	return bootstrap.MustResolveTypedView(views.FormInput, i)
 }

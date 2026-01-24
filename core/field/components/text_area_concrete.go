@@ -38,5 +38,8 @@ func (i *TextAreaConcrete) GenerateImplicitRules() []rules.IRule {
 }
 
 func (cr *TextAreaConcrete) Component() templ.Component {
+	if cr.HiddenBool {
+		return templ.NopComponent
+	}
 	return bootstrap.MustResolveTypedView(views.FormTextArea, cr)
 }

@@ -473,6 +473,18 @@ func (ir *InputResolvable[T]) InlineFn(value func(ctx *ctxPage.Field[T]) bool) *
 	return ir
 }
 
+// Hidden hides the field from the form. When enabled, no content will be rendered for this field.
+func (ir *InputResolvable[T]) Hidden() *InputResolvable[T] {
+	util.SetFieldValue(&ir.HiddenBool, true)
+	return ir
+}
+
+// HiddenFn is a callback wrapper for Hidden
+func (ir *InputResolvable[T]) HiddenFn(value func(ctx *ctxPage.Field[T]) bool) *InputResolvable[T] {
+	util.SetFieldValue(&ir.HiddenBool, value)
+	return ir
+}
+
 // Rules //
 // Rules allows you to provide a list of validation rules to run on your field.
 func (r *InputResolvable[T]) Rules(fns ...*rules.Rule) *InputResolvable[T] {
@@ -680,7 +692,6 @@ func (ir *InputResolvable[T]) StartsWith(prefixes ...string) *InputResolvable[T]
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.StartsWith(prefixes...))
 	return ir
 }
-
 func (ir *InputResolvable[T]) In(allowed ...string) *InputResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
 	return ir

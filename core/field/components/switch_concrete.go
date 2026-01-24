@@ -73,5 +73,8 @@ func (cr *SwitchConcrete) GenerateImplicitRules() []rules.IRule {
 // Inherited Getters
 
 func (cr *SwitchConcrete) Component() templ.Component {
+	if cr.HiddenBool {
+		return templ.NopComponent
+	}
 	return bootstrap.MustResolveTypedView(views.FormSwitch, cr)
 }

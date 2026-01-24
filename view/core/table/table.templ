@@ -68,8 +68,10 @@ templ (c *Table[T]) PinnedFilters() {
     {{
         var aboveTableFilters = make([]filter.ITableFilter[T],0)
         for _, filter := range c.Filters {
-            if filter.IsAboveTable() {
-               aboveTableFilters = append(aboveTableFilters, filter)
+            if !filter.IsHidden() {
+                if filter.IsAboveTable() {
+                   aboveTableFilters = append(aboveTableFilters, filter)
+                }
             }
         }
     }}
@@ -77,7 +79,9 @@ templ (c *Table[T]) PinnedFilters() {
     if len(aboveTableFilters) != 0 {
         <div class="table-pinned-filters">
             for _, filter := range aboveTableFilters {
-               @filter.Component()
+                if !filter.IsHidden() {
+                   @filter.Component()
+            	}
             }
         </div>
     }
@@ -90,8 +94,10 @@ templ (c *Table[T]) TopBar() {
             <div class="table-topbar-filters">
                 @c.FilterPopover()
                 for _, filter := range c.Filters {
-                    if filter.IsPinned() {
-                        @filter.Component()
+                    if !filter.IsHidden() {
+                        if filter.IsPinned() {
+                            @filter.Component()
+                        }
                     }
                 }
             </div>

@@ -37,12 +37,14 @@ templ (cf *Form) Component() {
     >
       <input type="hidden" name="_touched" :value="touched.join(',')" />
       for _, component := range cf.FieldsArr {
-        <div
-          class={ fieldUtil.BuildColumnSpanAttrs(component.GetColumnSpan()) }
-          data-grid-item
-        >
-          @component.Component()
-        </div>
+        if !component.IsHidden() {
+            <div
+              class={ fieldUtil.BuildColumnSpanAttrs(component.GetColumnSpan()) }
+              data-grid-item
+            >
+              @component.Component()
+            </div>
+        }
       }
 
       if cf.SubmitVisibleBool || len(cf.FooterActions) > 0 {

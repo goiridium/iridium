@@ -42,5 +42,8 @@ func (g *GridConcrete) SetColumns(columns map[string]int) *GridConcrete {
 }
 
 func (g *GridConcrete) Component() templ.Component {
+	if g.HiddenBool {
+		return templ.NopComponent
+	}
 	return bootstrap.MustResolveViewFromConcrete(views.Grid, g)
 }

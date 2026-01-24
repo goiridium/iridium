@@ -19,12 +19,14 @@ templ (g *Grid) Component() {
       class={ fieldUtil.BuildGridColsClass(g.GridColumnMap)}
 	>
 		for _, field := range g.GetSchema() {
-			<div
-              class={ fieldUtil.BuildColumnSpanAttrs(field.GetColumnSpan()) }
-              data-grid-item
-			>
-				@field.Component()
-			</div>
+            if !field.IsHidden() {
+                <div
+                  class={ fieldUtil.BuildColumnSpanAttrs(field.GetColumnSpan()) }
+                  data-grid-item
+                >
+                    @field.Component()
+                </div>
+			}
 		}
 	</div>
 }

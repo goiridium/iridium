@@ -131,7 +131,9 @@ func (dtf *TimeFilterConcrete[T, Query]) PostfixIcon(icon *icon.Icon) *TimeFilte
 }
 
 func (dfc *TimeFilterConcrete[T, Query]) Component() templ.Component {
-
+	if dfc.HiddenBool {
+		return templ.NopComponent
+	}
 	dfc.AttributesMap = map[string]any{
 		"@change": "setFilter('" + dfc.Key + "', $event.target.value)",
 		"x-model": "filters." + dfc.Key,

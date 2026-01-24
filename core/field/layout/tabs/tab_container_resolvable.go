@@ -142,4 +142,16 @@ func (rg *TabContainerResolvable[T]) AttributesFn(attributes func(ctx *ctxPage.F
 	return rg
 }
 
+// Hidden hides the field from the form. When enabled, no content will be rendered for this field.
+func (ir *TabContainerResolvable[T]) Hidden() *TabContainerResolvable[T] {
+	util.SetFieldValue(&ir.HiddenBool, true)
+	return ir
+}
+
+// HiddenFn is a callback wrapper for Hidden
+func (ir *TabContainerResolvable[T]) HiddenFn(value func(ctx *ctxPage.Field[T]) bool) *TabContainerResolvable[T] {
+	util.SetFieldValue(&ir.HiddenBool, value)
+	return ir
+}
+
 // END GENERATED METHODS

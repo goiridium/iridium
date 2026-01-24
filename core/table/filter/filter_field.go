@@ -14,6 +14,7 @@ type FilterField struct {
 	InlineBool         bool
 	AttributesMap      map[string]any
 	ValidationMessages []string
+	HiddenBool         bool
 }
 
 func NewFilterField(name string) *FilterField {
@@ -83,4 +84,8 @@ func (ff *FilterField) GetAttributes() templ.Attributes {
 
 func (ff *FilterField) GetValidationMessages() []string {
 	return ff.ValidationMessages
+}
+
+func (ff *FilterField) IsHidden() bool {
+	return ff.HiddenBool
 }

@@ -60,5 +60,8 @@ func (cr *RadioConcrete) GenerateImplicitRules() []rules.IRule {
 }
 
 func (cr *RadioConcrete) Component() templ.Component {
+	if cr.HiddenBool {
+		return templ.NopComponent
+	}
 	return bootstrap.MustResolveTypedView(views.FormRadio, cr)
 }

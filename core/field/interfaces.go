@@ -70,6 +70,7 @@ type IField interface {
 	GetValidationMessages() []string
 	GetAttributes() templ.Attributes
 	GenerateImplicitRules() []rules.IRule
+	IsHidden() bool
 }
 
 type IFieldFileUpload[T core.Model] interface {

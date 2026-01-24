@@ -63,11 +63,13 @@ templ (r *RepeaterCard) Component() {
 
        <div data-repeater-content class={ fieldUtil.BuildGridColsClass(r.GridColumnMap) }>
           for _, f := range r.GetFields() {
-             <div class={ fieldUtil.BuildColumnSpanAttrs(f.GetColumnSpan()) }>
-                <div data-field-key={ strings.Split(f.GetName(), ".")[len(strings.Split(f.GetName(), "."))-1] }>
-                    @f.Component()
-                </div>
-             </div>
+            if !f.IsHidden() {
+                 <div class={ fieldUtil.BuildColumnSpanAttrs(f.GetColumnSpan()) }>
+                    <div data-field-key={ strings.Split(f.GetName(), ".")[len(strings.Split(f.GetName(), "."))-1] }>
+                        @f.Component()
+                    </div>
+                 </div>
+             }
           }
        </div>
     </div>

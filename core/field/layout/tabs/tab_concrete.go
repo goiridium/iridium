@@ -26,5 +26,8 @@ func NewTabConcrete() *TabConcrete {
 
 // Component converts the tab to it's templ.Component representation
 func (t *TabConcrete) Component() templ.Component {
+	if t.HiddenBool {
+		return templ.NopComponent
+	}
 	return bootstrap.MustResolveTypedView(views.Tab, t)
 }

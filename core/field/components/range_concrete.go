@@ -38,5 +38,8 @@ func (i *RangeConcrete) GenerateImplicitRules() []rules.IRule {
 }
 
 func (r *RangeConcrete) Component() templ.Component {
+	if r.HiddenBool {
+		return templ.NopComponent
+	}
 	return bootstrap.MustResolveTypedView(views.FormRange, r)
 }
