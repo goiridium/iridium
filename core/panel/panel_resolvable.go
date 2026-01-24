@@ -12,6 +12,7 @@ import (
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/page/example"
+	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 	"github.com/iridiumgo/iridium/core/resource"
 	"github.com/iridiumgo/iridium/core/widget"
 	"github.com/iridiumgo/iridium/network/middleware/util"
@@ -34,7 +35,7 @@ type Panel struct {
 	id                    string
 	path                  string
 	resources             map[string]resource.INavigableResource
-	pages                 map[string]page.IPanelPage
+	pages                 map[string]IPanel.IPanelPage
 	loginPage             page.IPage
 	registrationPage      page.IPage
 	passwordResetPage     page.IPage
@@ -59,7 +60,7 @@ type Panel struct {
 func NewPanel(mux *http.ServeMux) *Panel {
 	return &Panel{
 		resources:             make(map[string]resource.INavigableResource),
-		pages:                 make(map[string]page.IPanelPage),
+		pages:                 make(map[string]IPanel.IPanelPage),
 		path:                  routes.DefaultRoutePrefixAdmin,
 		id:                    routes.DefaultNamePrefixAdmin,
 		baseMux:               mux,
@@ -120,15 +121,15 @@ func (a *Panel) Path(path string) *Panel {
 
 func (a *Panel) Resources(resource ...resource.INavigableResource) *Panel {
 	for _, r := range resource {
-		a.resources[r.GetNavSlug()] = r
+		a.resources[r.GetSlug()] = r
 
 	}
 	return a
 }
 
-func (a *Panel) Pages(page ...page.IPanelPage) *Panel {
+func (a *Panel) Pages(page ...IPanel.IPanelPage) *Panel {
 	for _, p := range page {
-		a.pages[p.GetNavSlug()] = p
+		a.pages[p.GetSlug()] = p
 	}
 	return a
 }
@@ -143,7 +144,7 @@ func (a *Panel) LoginPage(page page.IPage) *Panel {
 	return a
 }
 
-func (a *Panel) DashboardPage(page page.IPanelPage) *Panel {
+func (a *Panel) DashboardPage(page IPanel.IPanelPage) *Panel {
 	a.dashboardPage = page
 	return a
 }
@@ -204,8 +205,8 @@ func (a *Panel) GetResources() []resource.INavigableResource {
 	return resourceCallBack
 }
 
-func (a *Panel) GetPages() []page.IPanelPage {
-	var pages []page.IPanelPage
+func (a *Panel) GetPages() []IPanel.IPanelPage {
+	var pages []IPanel.IPanelPage
 	for _, p := range a.pages {
 		pages = append(pages, p)
 	}

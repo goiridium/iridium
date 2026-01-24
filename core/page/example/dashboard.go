@@ -1,11 +1,11 @@
 package example
 
 import (
-	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/page/panel"
+	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 )
 
-func GetDefaultDashboard() page.IPage {
+func GetDefaultDashboard() IPanel.IPanelPage {
 	return panel.NewCustomPanelPage("Dashboard", "/").
 		SetContent(Dashboard())
 }

@@ -2,6 +2,7 @@ package navigation
 
 import (
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 	"github.com/iridiumgo/iridium/view/icon"
 
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -9,18 +10,20 @@ import (
 )
 
 type NavLink struct {
-	Order int
-	Name  string
-	URL   string
-	Icon  *icon.Icon
+	Order   int
+	Name    string
+	URL     string
+	Icon    *icon.Icon
+	Visible bool
 }
 
-func NewNavLink(prefix string, navEle INavigationElement) *NavLink {
+func NewNavLink(prefix string, navEle IPanel.IPanelNavElement) *NavLink {
 	return &NavLink{
-		Order: navEle.GetNavOrder(),
-		Name:  navEle.GetNavName(),
-		URL:   prefix + navEle.GetNavSlug(),
-		Icon:  navEle.GetNavIcon(),
+		Order:   navEle.GetNavOrder(),
+		Name:    navEle.GetName(),
+		URL:     prefix + navEle.GetSlug(),
+		Icon:    navEle.GetNavIcon(),
+		Visible: navEle.IsVisible(),
 	}
 }
 

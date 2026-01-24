@@ -1,11 +1,14 @@
 package panel
 
-import "github.com/iridiumgo/iridium/core/layout/navigation"
+import (
+	"github.com/iridiumgo/iridium/core/layout/navigation"
+	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
+)
 
 func (a *PanelConcrete) CreateNavBar() *navigation.NavBar {
 	panelPrefix := a.path
 
-	var navigationElements []navigation.INavigationGroup
+	var navigationElements []IPanel.IPanelNavElement
 	for _, pg := range a.pages {
 		navigationElements = append(navigationElements, pg)
 	}

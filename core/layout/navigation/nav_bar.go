@@ -9,6 +9,7 @@ import (
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/layout/menu"
+	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 )
 
 type NavBar struct {
@@ -21,7 +22,7 @@ type NavBar struct {
 }
 
 func NewNavBar(prefix string,
-	navElements []INavigationGroup,
+	navElements []IPanel.IPanelNavElement,
 	userMenu *menu.MenuConcrete,
 	actions []actions.IActionConcrete,
 	templComponents []templ.Component,
@@ -29,7 +30,9 @@ func NewNavBar(prefix string,
 ) *NavBar {
 	links := make([]*NavLinkGroup, 0)
 	for _, navEle := range navElements {
-		links = append(links, NewNavLinkGroup(prefix, navEle))
+		if navEle != nil {
+			links = append(links, NewNavLinkGroup(prefix, navEle))
+		}
 	}
 
 	navBar := &NavBar{

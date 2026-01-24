@@ -4,29 +4,16 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core/action/traits"
-	"github.com/iridiumgo/iridium/core/layout/navigation"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/routes"
-	"github.com/iridiumgo/iridium/core/widget"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 type IPage interface {
-	GetName() string
-	GetSlug() string
 	Slug(string)
 	GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	RegisterRoutes(mux wrapper.IMux)
 	GetCustomMiddleware() []func(http.Handler) http.Handler
-}
-
-type IPanelPage interface {
-	IPage
-	navigation.INavigationGroup
-	GetHeaderWidgets() []widget.IWidgetResolvable
-	GetCarrier() *traits.Actionable
-	GetSubPages() []IPanelPage
 }
 
 type BasePage struct {
@@ -99,14 +86,6 @@ func (p *BasePage) AppendCustomMiddleware(middleware ...func(next http.Handler) 
 func (p *BasePage) AuthMiddleware(middleware ...func(next http.Handler) http.Handler) *BasePage {
 	p.AuthMiddlewareArr = middleware
 	return p
-}
-
-func (p *BasePage) GetName() string {
-	return p.NameStr
-}
-
-func (p *BasePage) GetSlug() string {
-	return p.SlugStr
 }
 
 func (p *BasePage) GetCustomMiddleware() []func(http.Handler) http.Handler {

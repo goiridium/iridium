@@ -4,13 +4,13 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/form"
-	"github.com/iridiumgo/iridium/core/layout/navigation"
+	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 	"github.com/iridiumgo/iridium/core/table"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 type INavigableResource interface {
-	navigation.INavigationGroup
+	IPanel.IPanelNavElement
 	RegisterRoutes(mux wrapper.IMux)
 }
 

@@ -83,7 +83,7 @@ func (cpp *{{.Name}}) NavigationOrder(value int) *{{.Name}} {
 }
 
 // SubPages accepts a list of sub pages to be displayed in the page.
-func (cpp *{{.Name}}) SubPages(pages ...page.IPanelPage) *{{.Name}} {
+func (cpp *{{.Name}}) SubPages(pages ...IPanel.IPanelPage) *{{.Name}} {
 	for _, p := range pages {
 		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr), p.GetCarrier())
 	}
