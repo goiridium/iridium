@@ -43,6 +43,8 @@ type clientConnection struct {
 	SessionID string // NEW: Store the string ID
 }
 
+const ClientMessageBufferSize = 20
+
 var GlobalBroker *Broker
 
 func NewBroker() *Broker {
@@ -132,7 +134,7 @@ func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	logger.Debug("[SSE] Connection response flushed.")
 
 	// Register client
-	messageChan := make(chan string)
+	messageChan := make(chan string, ClientMessageBufferSize)
 	b.NewClients <- clientConnection{
 		Channel:   messageChan,
 		UserID:    userID,
