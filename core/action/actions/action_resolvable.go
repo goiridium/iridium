@@ -160,8 +160,8 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) DisabledFn(disabl
 	return mar
 }
 
-func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Hidden(hidden bool) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	util.SetFieldValue(&mar.ButtonObj.HiddenBool, hidden)
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Hidden() *ActionResolvable[RoutingContext, ButtonContext, T] {
+	util.SetFieldValue(&mar.ButtonObj.HiddenBool, true)
 	return mar
 }
 
