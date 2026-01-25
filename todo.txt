@@ -15,3 +15,6 @@
 
 * Routing + Navigation has bugs and needs to be cleaned up. The IPanelNav interface is fine, but the struct defining that should be apart of the base page for the name and slug instead of duplicted.
     * The entire pages section could be cleaned up to be honest.
+
+
+* The global sse broker does not when there are multiple panels. Either need one global SSE port + tracker, or have a per panel SSE tracker.

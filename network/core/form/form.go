@@ -97,11 +97,13 @@ func RunActionCallback[T core.Model](cf *form.FormResolvable[T], view ...string)
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			return
 		}
-		err = comp.Render(r.Context(), w)
-		if err != nil {
-			logger.Assert(err.Error())
-			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-			return
+		if comp != nil {
+			err = comp.Render(r.Context(), w)
+			if err != nil {
+				logger.Assert(err.Error())
+				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+				return
+			}
 		}
 	}
 }
