@@ -251,7 +251,10 @@ func RegisterFormResolver[T core.Model]() {
 				}
 			}
 
-			return &FormConcrete{}, nil
+			// TODO - this needs to be placed into an action callback not a resolver.
+			return &FormConcrete{
+				FEIdable: v.FEIdable,
+			}, nil
 		},
 	)
 
