@@ -18,3 +18,5 @@
 
 
 * The global sse broker does not when there are multiple panels. Either need one global SSE port + tracker, or have a per panel SSE tracker.
+
+* Show a message when the table has no records.
