@@ -1,4 +1,4 @@
-<img width="2000" height="2000" alt="og_file" src="https://github.com/user-attachments/assets/11d3f1ab-a133-4d7b-89e7-d47657d839e4" />
+<img width="2000" height="2000" alt="og_file" src="https://github.com/user-attachments/assets/754c8ad8-eff7-4781-afdf-d75ca37fbd18" />
 
 ## About
 
