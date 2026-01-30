@@ -12,7 +12,7 @@
 
 **Iridium is an admin panel UI-framework that allows you to build full-stack web applications entirely in Go!**
 
-Create dashboards, CRUD panels, APIs, and custom tooling with a developer-friendly, extensible architecture inspired by modern frameworks.
+Create dashboards, CRUD panels, and data tables with a developer-friendly, extensible architecture inspired by modern frameworks.
 
 ---
 
