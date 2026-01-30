@@ -33,4 +33,4 @@ This project would not be possible without the work of other talented developers
 * [ShadCN](https://ui.shadcn.com/) - Visual style and design  
 
 ### Contact
-Want to get in touched? Reach us at [mail@iridiumgo.dev](mailto:mail@iridiumgo.dev) or on our [discord](https://discord.gg/838688888).
+Want to get in touch? Reach us at [mail@iridiumgo.dev](mailto:mail@iridiumgo.dev) or on our [discord](https://discord.gg/838688888).
