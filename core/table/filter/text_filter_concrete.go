@@ -252,3 +252,6 @@ func (swc *TextFilterConcrete[T, Query]) InFilterModal() *TextFilterConcrete[T, 
 }
 
 // END GENERATED METHODS
+
+// END GENERATED METHODS
+// END GENERATED METHODS

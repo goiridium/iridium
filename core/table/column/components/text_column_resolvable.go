@@ -114,3 +114,6 @@ func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) SearchQueryUsing(fn 
 }
 
 // END GENERATED METHODS
+
+// END GENERATED METHODS
+// END GENERATED METHODS

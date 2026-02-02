@@ -197,3 +197,6 @@ func (cpp *CustomPanelPage) SubNavigable(fn func(ctx *context.PanelPage) enum.Pa
 }
 
 // END GENERATED METHODS
+
+// END GENERATED METHODS
+// END GENERATED METHODS

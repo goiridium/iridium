@@ -128,3 +128,6 @@ func (ir *GridResolvable[T]) HiddenFn(value func(ctx *ctxPage.Field[T]) bool) *G
 }
 
 // END GENERATED METHODS
+
+// END GENERATED METHODS
+// END GENERATED METHODS

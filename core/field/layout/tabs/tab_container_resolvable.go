@@ -155,3 +155,6 @@ func (ir *TabContainerResolvable[T]) HiddenFn(value func(ctx *ctxPage.Field[T]) 
 }
 
 // END GENERATED METHODS
+
+// END GENERATED METHODS
+// END GENERATED METHODS

@@ -297,3 +297,6 @@ func (ir *RepeaterResolvable[T]) HiddenFn(value func(ctx *ctxPage.Field[T]) bool
 }
 
 // END GENERATED METHODS
+
+// END GENERATED METHODS
+// END GENERATED METHODS

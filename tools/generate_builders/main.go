@@ -64,7 +64,7 @@ func main() {
 	// Configure all your field types here
 	configs := []FieldConfig{
 		// Resolvable field types
-		{Name: "Input", FilePath: "core/field/components/input_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "string", "number"}},
+		{Name: "Input", FilePath: "core/field/components/input_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "string", "number"}, ExcludeRules: []string{"Email", "Integer"}},
 		{Name: "Time", FilePath: "core/field/components/time_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "date"}},
 		{Name: "FileUpload", FilePath: "core/field/components/file_upload_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general"}},
 		{Name: "Radio", FilePath: "core/field/components/radio_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "array"}},
@@ -190,24 +190,26 @@ func generateRuleMethods(cfg FieldConfig) string {
 }
 
 func replaceOrInsertGenerated(content, generated string) string {
+	// 1. Strip markers from 'generated' to ensure we never double-wrap
+	clean := strings.ReplaceAll(generated, startMarker, "")
+	clean = strings.ReplaceAll(clean, endMarker, "")
+	clean = strings.TrimSpace(clean)
+
+	newBlock := fmt.Sprintf("%s\n%s\n%s", startMarker, clean, endMarker)
+
 	startIdx := strings.Index(content, startMarker)
 	endIdx := strings.Index(content, endMarker)
 
 	if startIdx != -1 && endIdx != -1 && endIdx > startIdx {
-		// Replace existing generated section
-		before := content[:startIdx]
-		after := content[endIdx+len(endMarker):]
-		return before + generated + after
+		// Slice everything BEFORE the first marker and AFTER the second
+		before := strings.TrimRight(content[:startIdx], "\n")
+		after := strings.TrimLeft(content[endIdx+len(endMarker):], "\n")
+		return before + "\n\n" + newBlock + "\n\n" + after
 	}
 
-	// No markers found, append to end of file
-	// Add a newline for separation if file doesn't end with one
-	if !strings.HasSuffix(content, "\n") {
-		return content + "\n\n" + generated
-	}
-	return content + "\n" + generated
+	// 2. Append if not found
+	return strings.TrimRight(content, "\n") + "\n\n" + newBlock + "\n"
 }
-
 func init() {
 	// Create tools directory if it doesn't exist
 	if err := os.MkdirAll("tools/generate_builders", 0755); err != nil {

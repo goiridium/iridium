@@ -399,7 +399,21 @@ func (ir *FileUploadResolvable[T, Val]) HiddenFn(value func(ctx *ctxPage.Field[T
 	return ir
 }
 
-// END GENERATED METHODS
+func (r *FileUploadResolvable[T, Val]) Prohibits(other string) *FileUploadResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
+	return r
+}
+
+// TODO - update with typing conversions!
+func (ir *FileUploadResolvable[T, Val]) In(allowed ...string) *FileUploadResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
+	return ir
+}
+
+func (ir *FileUploadResolvable[T, Val]) NoImplicitRules() *FileUploadResolvable[T, Val] {
+	ir.ImplicitRulesBool = false
+	return ir
+}
 
 // Rules //
 // Rules allows you to provide a list of validation rules to run on your field.
@@ -408,10 +422,10 @@ func (r *FileUploadResolvable[T, Val]) Rules(fns ...*rules.Rule) *FileUploadReso
 	return r
 }
 
-func (ir *FileUploadResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *FileUploadResolvable[T, Val] {
+func (ir *FileUploadResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *FileUploadResolvable[T, Val] {
 	var customRules []*rules.CustomRule[T]
 	for _, r := range rs {
-		customRules = append(customRules, rules.Custom[T](r))
+		customRules = append(customRules, rules.CustomArr[T](r))
 	}
 	ir.CustomValidationRulesArr = customRules
 	return ir
@@ -427,16 +441,10 @@ func (ir *FileUploadResolvable[T, Val]) Same(other string) *FileUploadResolvable
 	return ir
 }
 
-// TODO - update with typing conversions!
-func (ir *FileUploadResolvable[T, Val]) In(allowed ...string) *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
-	return ir
-}
-
-func (ir *FileUploadResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *FileUploadResolvable[T, Val] {
+func (ir *FileUploadResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *FileUploadResolvable[T, Val] {
 	var customRules []*rules.CustomRule[T]
 	for _, r := range rs {
-		customRules = append(customRules, rules.CustomArr[T](r))
+		customRules = append(customRules, rules.Custom[T](r))
 	}
 	ir.CustomValidationRulesArr = customRules
 	return ir
@@ -463,12 +471,4 @@ func (r *FileUploadResolvable[T, Val]) Prohibited() *FileUploadResolvable[T, Val
 	return r
 }
 
-func (r *FileUploadResolvable[T, Val]) Prohibits(other string) *FileUploadResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
-	return r
-}
-
-func (ir *FileUploadResolvable[T, Val]) NoImplicitRules() *FileUploadResolvable[T, Val] {
-	ir.ImplicitRulesBool = false
-	return ir
-}
+// END GENERATED METHODS
