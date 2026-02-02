@@ -45,31 +45,16 @@ func (r *{{.Name}}Resolvable[T]) LabelFn(label func(ctx *ctxPage.Field[T]) strin
 }
 
 // DefaultValue allows you to set a default value for your field.
-func (r *{{.Name}}Resolvable[T]) DefaultValue(value string) *{{.Name}}Resolvable[T] {
-	util.SetFieldValue(&r.DefaultValueArr, []string{value})
+func (r *{{.Name}}Resolvable[T, Val]) DefaultValue(value Val) *{{.Name}}Resolvable[T, Val] {
+	util.SetFieldValue(&r.DefaultValueArr, types.ToStringArr(value))
 	return r
 }
 
 // DefaultValueFn is a callback wrapper for DefaultValue
-func (r *{{.Name}}Resolvable[T]) DefaultValueFn(value func(ctx *ctxPage.Field[T]) string) *{{.Name}}Resolvable[T] {
-	util.SetFieldValue(&r.DefaultValueArr, func(ctx *ctxPage.Field[T]) []string {
-		return []string{value(ctx)}
-	})
+func (r *{{.Name}}Resolvable[T, Val]) DefaultValueFn(fn func(ctx *ctxPage.Field[T]) string) *{{.Name}}Resolvable[T, Val] {
+	util.SetFieldValue(&r.DefaultValueArr, fieldUtil.DefaultValueFnTypeConverter(fn))
 	return r
 }
-
-// DefaultArrValue allows you to set a default value for your field. This is for multi-value fields like checkboxes and selects.
-func (r *{{.Name}}Resolvable[T]) DefaultArrValue(value []string) *{{.Name}}Resolvable[T] {
-	util.SetFieldValue(&r.DefaultValueArr, value)
-	return r
-}
-
-// DefaultArrValueFn is a callback wrapper for DefaultArrValue
-func (r *{{.Name}}Resolvable[T]) DefaultArrValueFn(value func(ctx *ctxPage.Field[T]) []string) *{{.Name}}Resolvable[T] {
-	util.SetFieldValue(&r.DefaultValueArr, value)
-	return r
-}
-
 // Disabled allows you to disable your field. When a field is disabled, users can not interact with it and it will not be submitted with the form.
 // If you want to disable users from interacting with a field but still include it as part of the form submission, use the ReadOnly method instead.
 func (r *{{.Name}}Resolvable[T]) Disabled() *{{.Name}}Resolvable[T] {
@@ -142,36 +127,23 @@ func (r *{{.Name}}Resolvable[T]) AttributesFn(attributes func(ctx *ctxPage.Field
 }
 
 // MutateStateBeforeValidate is a convenience wrapper for MutateStateBeforeFillArr for using with single value fields like text inputs or switches.
-func (r *{{.Name}}Resolvable[T]) MutateStateBeforeFill(fn func(state string, ctx *ctxPage.Field[T]) (string, error)) *{{.Name}}Resolvable[T] {
-	r.MutateStateBeforeFillFn = fieldUtil.LiftFirstString(fn)
+func (r *{{.Name}}Resolvable[T, Val]) MutateStateBeforeFill(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error)) *{{.Name}}Resolvable[T, Val] {
+	r.MutateStateBeforeFillFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
-
-
-// MutateStateBeforeFillArr is a callback that allows you to change your fields value before it is filled from the current request.
-func (r *{{.Name}}Resolvable[T]) MutateStateBeforeFillArr(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *{{.Name}}Resolvable[T] {
-	r.MutateStateBeforeFillFn = fn
-	return r
-}
-
 
 // MutateStateBeforeValidate is a convenience wrapper for MutateStateBeforeValidateArr for using with single value fields like text inputs or switches.
-func (r *{{.Name}}Resolvable[T]) MutateStateBeforeValidate(fn func(state string, ctx *ctxPage.Field[T]) (string, error)) *{{.Name}}Resolvable[T] {
-	r.MutateStateBeforeValidateFn = fieldUtil.LiftFirstString(fn)
-	return r
-}
-
-// MutateStateBeforeValidateArr is a callback that allows you to change your fields value before it is validated.
-func (r *{{.Name}}Resolvable[T]) MutateStateBeforeValidateArr(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *{{.Name}}Resolvable[T] {
-	r.MutateStateBeforeValidateFn = fn
+func (r *{{.Name}}Resolvable[T, Val]) MutateStateBeforeValidate(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error)) *{{.Name}}Resolvable[T, Val] {
+	r.MutateStateBeforeValidateFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 
 // AfterStateUpdated is a convenience wrapper for AfterStateUpdatedArr for using with single value fields like text inputs or switches.
-func (r *{{.Name}}Resolvable[T]) AfterStateUpdated(fn func(state string, ctx *ctxPage.Field[T]) (string, error)) *{{.Name}}Resolvable[T] {
-	r.AfterStateUpdatedFn = fieldUtil.LiftFirstString(fn)
+func (r *{{.Name}}Resolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error)) *{{.Name}}Resolvable[T, Val] {
+	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
+
 
 // AfterStateUpdatedArr is a callback that runs after the field's state has been updated. This will run directly if a user
 // changes the field value if you applied the Live callback. Updating another field's value using the field context's ctx.Set() or 

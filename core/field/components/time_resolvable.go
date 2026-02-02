@@ -1,7 +1,6 @@
 package components
 
 import (
-	"fmt"
 	"time"
 
 	"github.com/a-h/templ"
@@ -13,7 +12,6 @@ import (
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components/config"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
-	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/types"
 	"github.com/iridiumgo/iridium/core/util"
@@ -63,9 +61,9 @@ func (i *TimeResolvable[T, Val]) Multiple() *TimeResolvable[T, []time.Time] {
 	return cloneTimeResolvable[T, Val, []time.Time](i)
 }
 
-func (i *TimeResolvable[T, Val]) Range() *TimeResolvable[T, Val] {
+func (i *TimeResolvable[T, Val]) Range() *TimeResolvable[T, []time.Time] {
 	util.SetFieldValue(&i.ModeConst, config.ModeRange)
-	return i
+	return cloneTimeResolvable[T, Val, []time.Time](i)
 }
 
 func (i *TimeResolvable[T, Val]) Mode(mode config.FlatpickrMode) *TimeResolvable[T, Val] {
@@ -325,29 +323,13 @@ func (r *TimeResolvable[T, Val]) LabelFn(label func(ctx *ctxPage.Field[T]) strin
 
 // DefaultValue allows you to set a default value for your field.
 func (r *TimeResolvable[T, Val]) DefaultValue(value Val) *TimeResolvable[T, Val] {
-	logger.Debug("%v", types.Flatten(value))
-	x := types.Flatten(value)
-	util.SetFieldValue(&r.DefaultValueArr, x)
-	return r
-}
-
-// DefaultValueFn is a callback wrapper for DefaultValue
-func (r *TimeResolvable[T, Val]) DefaultValueFn(value func(ctx *ctxPage.Field[T]) string) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&r.DefaultValueArr, func(ctx *ctxPage.Field[T]) []string {
-		return []string{value(ctx)}
-	})
-	return r
-}
-
-// DefaultArrValue allows you to set a default value for your field. This is for multi-value fields like checkboxes and selects.
-func (r *TimeResolvable[T, Val]) DefaultArrValue(value []time.Time) *TimeResolvable[T, Val] {
 	util.SetFieldValue(&r.DefaultValueArr, types.ToStringArr(value))
 	return r
 }
 
-// DefaultArrValueFn is a callback wrapper for DefaultArrValue
-func (r *TimeResolvable[T, Val]) DefaultArrValueFn(value func(ctx *ctxPage.Field[T]) []string) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&r.DefaultValueArr, value)
+// DefaultValueFn is a callback wrapper for DefaultValue
+func (r *TimeResolvable[T, Val]) DefaultValueFn(fn func(ctx *ctxPage.Field[T]) string) *TimeResolvable[T, Val] {
+	util.SetFieldValue(&r.DefaultValueArr, fieldUtil.DefaultValueFnTypeConverter(fn))
 	return r
 }
 
@@ -423,57 +405,20 @@ func (r *TimeResolvable[T, Val]) AttributesFn(attributes func(ctx *ctxPage.Field
 }
 
 // MutateStateBeforeValidate is a convenience wrapper for MutateStateBeforeFillArr for using with single value fields like text inputs or switches.
-func (r *TimeResolvable[T, Val]) MutateStateBeforeFill(fn func(state string, ctx *ctxPage.Field[T]) (string, error)) *TimeResolvable[T, Val] {
-	r.MutateStateBeforeFillFn = fieldUtil.LiftFirstString(fn)
-	return r
-}
-
-// MutateStateBeforeFillArr is a callback that allows you to change your fields value before it is filled from the current request.
-func (r *TimeResolvable[T, Val]) MutateStateBeforeFillArr(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *TimeResolvable[T, Val] {
-	r.MutateStateBeforeFillFn = fn
+func (r *TimeResolvable[T, Val]) MutateStateBeforeFill(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error)) *TimeResolvable[T, Val] {
+	r.MutateStateBeforeFillFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 
 // MutateStateBeforeValidate is a convenience wrapper for MutateStateBeforeValidateArr for using with single value fields like text inputs or switches.
-func (r *TimeResolvable[T, Val]) MutateStateBeforeValidate(fn func(state string, ctx *ctxPage.Field[T]) (string, error)) *TimeResolvable[T, Val] {
-	r.MutateStateBeforeValidateFn = fieldUtil.LiftFirstString(fn)
-	return r
-}
-
-// MutateStateBeforeValidateArr is a callback that allows you to change your fields value before it is validated.
-func (r *TimeResolvable[T, Val]) MutateStateBeforeValidateArr(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *TimeResolvable[T, Val] {
-	r.MutateStateBeforeValidateFn = fn
+func (r *TimeResolvable[T, Val]) MutateStateBeforeValidate(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error)) *TimeResolvable[T, Val] {
+	r.MutateStateBeforeValidateFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 
 // AfterStateUpdated is a convenience wrapper for AfterStateUpdatedArr for using with single value fields like text inputs or switches.
 func (r *TimeResolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error)) *TimeResolvable[T, Val] {
-	r.AfterStateUpdatedFn = func(state []string, ctx *ctxPage.Field[T]) ([]string, error) {
-		// 1. Convert internal []string -> User's Typed Val
-		// We use the Parse method we just created.
-		typedInput, err := types.Parse[Val](state)
-		if err != nil {
-			return nil, fmt.Errorf("failed to parse state: %w", err)
-		}
-
-		// 2. Call the user's typed function
-		typedOutput, err := fn(typedInput, ctx)
-		if err != nil {
-			return nil, err
-		}
-
-		// 3. Convert User's Typed Val -> internal []string
-		// We use the ToStringArr method to serialize it back.
-		return types.ToStringArr(typedOutput), nil
-	}
-	return r
-}
-
-// AfterStateUpdatedArr is a callback that runs after the field's state has been updated. This will run directly if a user
-// changes the field value if you applied the Live callback. Updating another field's value using the field context's ctx.Set() or
-// ctx.SetArr() methods will run the updated fields AfterStateUpdated callback. This can chain infinitely (please be cautious).
-func (r *TimeResolvable[T, Val]) AfterStateUpdatedArr(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *TimeResolvable[T, Val] {
-	r.AfterStateUpdatedFn = fn
+	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 
