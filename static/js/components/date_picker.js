@@ -99,22 +99,25 @@ export const date_picker = (config, defaultDate) => ({
         }
 
         selectedDates.forEach(date => {
-            const y = date.getFullYear();
-            const m = date.getMonth() + 1;
-            const d = date.getDate();
-            const hh = date.getHours();
-            const mm = date.getMinutes();
-            const ss = date.getSeconds();
+            // Extract components
+            const y = this.padYear(date.getFullYear());
+            const m = this.pad(date.getMonth() + 1);
+            const d = this.pad(date.getDate());
+            const hh = this.pad(date.getHours());
+            const mm = this.pad(date.getMinutes());
+            const ss = this.pad(date.getSeconds());
 
             let finalStr;
 
-            // Manual construction to prevent JS "Year 1" LMT bugs
             if (config.noCalendar) {
-                finalStr = `0001-01-01T${this.pad(hh)}:${this.pad(mm)}:${this.pad(ss)}.000`;
+                // Time Picker only: Force Year 1
+                finalStr = `0001-01-01T${hh}:${mm}:${ss}.000`;
             } else if (!config.enableTime) {
-                finalStr = `${this.padYear(y)}-${this.pad(m)}-${this.pad(d)}T00:00:00.000`;
+                // Date Picker only: Force Midnight
+                finalStr = `${y}-${m}-${d}T00:00:00.000`;
             } else {
-                finalStr = `${this.padYear(y)}-${this.pad(m)}-${this.pad(d)}T${this.pad(hh)}:${this.pad(mm)}:${this.pad(ss)}.000`;
+                // Full DateTime
+                finalStr = `${y}-${m}-${d}T${hh}:${mm}:${ss}.000`;
             }
 
             this.addHiddenInput(finalStr);
