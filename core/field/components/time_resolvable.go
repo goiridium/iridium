@@ -38,6 +38,7 @@ type TimeResolvable[T core.Model, val types.Value] struct {
 	DisableMobileBool  util.Resolvable[*ctxPage.Field[T], bool]
 	HourIncrementInt   util.Resolvable[*ctxPage.Field[T], uint]
 	MinuteIncrementInt util.Resolvable[*ctxPage.Field[T], uint]
+	setMode            bool
 }
 
 func NewTimeResolvable[T core.Model](name string) *TimeResolvable[T, time.Time] {
@@ -53,27 +54,32 @@ func NewTimeResolvable[T core.Model](name string) *TimeResolvable[T, time.Time] 
 // Local Setters
 func (i *TimeResolvable[T, Val]) Single() *TimeResolvable[T, Val] {
 	util.SetFieldValue(&i.ModeConst, config.ModeSingle)
+	if !i.setMode {
+		i.setMode = true
+	} else {
+		panic("Cannot set mode more than once")
+	}
 	return i
 }
 
 func (i *TimeResolvable[T, Val]) Multiple() *TimeResolvable[T, []time.Time] {
 	util.SetFieldValue(&i.ModeConst, config.ModeMultiple)
+	if !i.setMode {
+		i.setMode = true
+	} else {
+		panic("Cannot set mode more than once")
+	}
 	return cloneTimeResolvable[T, Val, []time.Time](i)
 }
 
 func (i *TimeResolvable[T, Val]) Range() *TimeResolvable[T, []time.Time] {
 	util.SetFieldValue(&i.ModeConst, config.ModeRange)
+	if !i.setMode {
+		i.setMode = true
+	} else {
+		panic("Cannot set mode more than once")
+	}
 	return cloneTimeResolvable[T, Val, []time.Time](i)
-}
-
-func (i *TimeResolvable[T, Val]) Mode(mode config.FlatpickrMode) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&i.ModeConst, mode)
-	return i
-}
-
-func (i *TimeResolvable[T, Val]) ModeFn(fn func(fieldContext *ctxPage.Field[T]) config.FlatpickrMode) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&i.ModeConst, fn)
-	return i
 }
 
 func (i *TimeResolvable[T, Val]) CustomConfig(config map[string]any) *TimeResolvable[T, Val] {
@@ -278,6 +284,7 @@ func cloneTimeResolvable[T core.Model, From, To types.Value](i *TimeResolvable[T
 		MinuteIncrementInt:      i.MinuteIncrementInt,
 		DisableMobileBool:       i.DisableMobileBool,
 		HideCalendarBool:        i.HideCalendarBool,
+		setMode:                 i.setMode,
 	}
 }
 
@@ -419,6 +426,14 @@ func (r *TimeResolvable[T, Val]) MutateStateBeforeValidate(fn func(state Val, ct
 // AfterStateUpdated is a convenience wrapper for AfterStateUpdatedArr for using with single value fields like text inputs or switches.
 func (r *TimeResolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error)) *TimeResolvable[T, Val] {
 	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn)
+	return r
+}
+
+// AfterStateUpdatedArr is a callback that runs after the field's state has been updated. This will run directly if a user
+// changes the field value if you applied the Live callback. Updating another field's value using the field context's ctx.Set() or
+// ctx.SetArr() methods will run the updated fields AfterStateUpdated callback. This can chain infinitely (please be cautious).
+func (r *TimeResolvable[T, Val]) AfterStateUpdatedArr(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *TimeResolvable[T, Val] {
+	r.AfterStateUpdatedFn = fn
 	return r
 }
 

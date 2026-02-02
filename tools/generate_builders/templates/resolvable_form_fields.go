@@ -7,25 +7,25 @@ var ResolvableFormFieldsTemplate = `
 
 
 // Live make changes to this field trigger a server request to run your field's validation and AfterStateUpdated functions.
-func (r *{{.Name}}Resolvable[T]) Live() *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T,Val]) Live() *{{.Name}}Resolvable[T,Val] {
 	util.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, true)
 	return r
 }
 
 // LiveFn is a callback wrapper for Live
-func (r *{{.Name}}Resolvable[T]) LiveFn(value func(ctx *ctxPage.Field[T]) bool) *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T,Val]) LiveFn(value func(ctx *ctxPage.Field[T]) bool) *{{.Name}}Resolvable[T,Val] {
 	util.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, value)
 	return r
 }
 
 // DebounceMs will apply a millisecond debounce rate to your field to prevent excessive server requests.
-func (r *{{.Name}}Resolvable[T]) DebounceMs(debounce uint) *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T,Val]) DebounceMs(debounce uint) *{{.Name}}Resolvable[T,Val] {
 	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
 	return r
 }
 
 // DebounceMsFn is a callback wrapper for DebounceMs
-func (r *{{.Name}}Resolvable[T]) DebounceMsFn(debounce func(ctx *ctxPage.Field[T]) uint) *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T,Val]) DebounceMsFn(debounce func(ctx *ctxPage.Field[T]) uint) *{{.Name}}Resolvable[T,Val] {
 	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
 	return r
 }
@@ -33,13 +33,13 @@ func (r *{{.Name}}Resolvable[T]) DebounceMsFn(debounce func(ctx *ctxPage.Field[T
 
 
 // Label allows you to set a custom label for your field.
-func (r *{{.Name}}Resolvable[T]) Label(label string) *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T,Val]) Label(label string) *{{.Name}}Resolvable[T,Val] {
 	util.SetFieldValue(&r.LabelStr, label)
 	return r
 }
 
 // LabelFn is a callback wrapper for Label
-func (r *{{.Name}}Resolvable[T]) LabelFn(label func(ctx *ctxPage.Field[T]) string) *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T,Val]) LabelFn(label func(ctx *ctxPage.Field[T]) string) *{{.Name}}Resolvable[T,Val] {
 	util.SetFieldValue(&r.LabelStr, label)
 	return r
 }
@@ -57,38 +57,38 @@ func (r *{{.Name}}Resolvable[T, Val]) DefaultValueFn(fn func(ctx *ctxPage.Field[
 }
 // Disabled allows you to disable your field. When a field is disabled, users can not interact with it and it will not be submitted with the form.
 // If you want to disable users from interacting with a field but still include it as part of the form submission, use the ReadOnly method instead.
-func (r *{{.Name}}Resolvable[T]) Disabled() *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T,Val]) Disabled() *{{.Name}}Resolvable[T,Val] {
 	util.SetFieldValue(&r.DisabledBool, true)
 	return r
 }
 
 // DisabledFn is a callback wrapper for Disabled
-func (r *{{.Name}}Resolvable[T]) DisabledFn(value func(ctx *ctxPage.Field[T]) bool) *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T,Val]) DisabledFn(value func(ctx *ctxPage.Field[T]) bool) *{{.Name}}Resolvable[T,Val] {
 	util.SetFieldValue(&r.DisabledBool, value)
 	return r
 }
 
 // ReadOnly allows you to make your field read only. When a field is read only, users can not interact with it but it will be submitted with the form.
 // If you want to disable a field and not include it apart of the form submission, use the Disabled method instead.
-func (r *{{.Name}}Resolvable[T]) ReadOnly() *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T,Val]) ReadOnly() *{{.Name}}Resolvable[T,Val] {
 	util.SetFieldValue(&r.ReadOnlyBool, true)
 	return r
 }
 
 // ReadOnlyFn is a callback wrapper for ReadOnly
-func (r *{{.Name}}Resolvable[T]) ReadOnlyFn(value func(ctx *ctxPage.Field[T]) bool) *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T,Val]) ReadOnlyFn(value func(ctx *ctxPage.Field[T]) bool) *{{.Name}}Resolvable[T,Val] {
 	util.SetFieldValue(&r.ReadOnlyBool, value)
 	return r
 }
 
 // ColumnSpanFixed allows you to set a fixed column span for your field independent of the screen size.
-func (r *{{.Name}}Resolvable[T]) ColumnSpanFixed(spans int) *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T,Val]) ColumnSpanFixed(spans int) *{{.Name}}Resolvable[T,Val] {
 	util.SetFieldValue(&r.ColumnSpanMap, map[string]int{"xs":spans})
 	return r
 }
 
 // ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
-func (i *{{.Name}}Resolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxPage.Field[T]) int) *{{.Name}}Resolvable[T] {
+func (i *{{.Name}}Resolvable[T,Val]) ColumnSpanFixedFn(spans func(ctx *ctxPage.Field[T]) int) *{{.Name}}Resolvable[T,Val] {
 	util.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxPage.Field[T]) map[string]int {
 		return map[string]int{"xs": spans(ctx)}
 	})
@@ -97,31 +97,31 @@ func (i *{{.Name}}Resolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxPage.Field
 
 // ColumnSpan allows you to provide a map of column spans for different screen sizes. This is based on tailwind breakpoints.
 // Example: ColumnSpan(map[string]int{"xs": 2, "sm": 4, "md": 6 "lg": 8, "xl": 10})
-func (r *{{.Name}}Resolvable[T]) ColumnSpan(spans map[string]int) *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T,Val]) ColumnSpan(spans map[string]int) *{{.Name}}Resolvable[T,Val] {
 	util.SetFieldValue(&r.ColumnSpanMap, spans)
 	return r
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
-func (r *{{.Name}}Resolvable[T]) ColumnSpanFn(spans func(ctx *ctxPage.Field[T]) map[string]int) *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T,Val]) ColumnSpanFn(spans func(ctx *ctxPage.Field[T]) map[string]int) *{{.Name}}Resolvable[T,Val] {
 	util.SetFieldValue(&r.ColumnSpanMap, spans)
 	return r
 }
 
 // ColumnSpanFull will set this field's column span to the maximum allowed by the surrounding grid / form.
-func (r *{{.Name}}Resolvable[T]) ColumnSpanFull() *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T,Val]) ColumnSpanFull() *{{.Name}}Resolvable[T,Val] {
 	util.SetFieldValue(&r.ColumnSpanMap, map[string]int{})
 	return r
 }
 
 // Attributes allows you to provide custom attributes applied inline to your field's <input/> element.
-func (r *{{.Name}}Resolvable[T]) Attributes(attributes templ.Attributes) *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T,Val]) Attributes(attributes templ.Attributes) *{{.Name}}Resolvable[T,Val] {
 	util.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (r *{{.Name}}Resolvable[T]) AttributesFn(attributes func(ctx *ctxPage.Field[T]) templ.Attributes) *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T,Val]) AttributesFn(attributes func(ctx *ctxPage.Field[T]) templ.Attributes) *{{.Name}}Resolvable[T,Val] {
 	util.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
@@ -148,31 +148,31 @@ func (r *{{.Name}}Resolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *
 // AfterStateUpdatedArr is a callback that runs after the field's state has been updated. This will run directly if a user
 // changes the field value if you applied the Live callback. Updating another field's value using the field context's ctx.Set() or 
 // ctx.SetArr() methods will run the updated fields AfterStateUpdated callback. This can chain infinitely (please be cautious).
-func (r *{{.Name}}Resolvable[T]) AfterStateUpdatedArr(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T,Val]) AfterStateUpdatedArr(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *{{.Name}}Resolvable[T,Val] {
 	r.AfterStateUpdatedFn = fn
 	return r
 }
 
 // Inline will make your label sit inline with the field input instead of above it.
-func (ir *{{.Name}}Resolvable[T]) Inline() *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) Inline() *{{.Name}}Resolvable[T,Val] {
 	util.SetFieldValue(&ir.InlineBool, true)
 	return ir
 }
 
 // InlineFn is a callback wrapper for Inline
-func (ir *{{.Name}}Resolvable[T]) InlineFn(value func(ctx *ctxPage.Field[T]) bool) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) InlineFn(value func(ctx *ctxPage.Field[T]) bool) *{{.Name}}Resolvable[T,Val] {
 	util.SetFieldValue(&ir.InlineBool, value)
 	return ir
 }
 
 // Hidden hides the field from the form. When enabled, no content will be rendered for this field.
-func (ir *{{.Name}}Resolvable[T]) Hidden() *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) Hidden() *{{.Name}}Resolvable[T,Val] {
 	util.SetFieldValue(&ir.HiddenBool, true)
 	return ir
 }
 
 // HiddenFn is a callback wrapper for Hidden
-func (ir *{{.Name}}Resolvable[T]) HiddenFn(value func(ctx *ctxPage.Field[T]) bool) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) HiddenFn(value func(ctx *ctxPage.Field[T]) bool) *{{.Name}}Resolvable[T,Val] {
 	util.SetFieldValue(&ir.HiddenBool, value)
 	return ir
 }
@@ -180,12 +180,12 @@ func (ir *{{.Name}}Resolvable[T]) HiddenFn(value func(ctx *ctxPage.Field[T]) boo
 
 // Rules //
 // Rules allows you to provide a list of validation rules to run on your field.
-func (r *{{.Name}}Resolvable[T]) Rules(fns ...*rules.Rule) *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T,Val]) Rules(fns ...*rules.Rule) *{{.Name}}Resolvable[T,Val] {
 	r.ValidationRulesArr = fns
 	return r
 }
 
-func (ir *{{.Name}}Resolvable[T]) CustomRules(rs ...rules.CustomValidationCallback[T]) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *{{.Name}}Resolvable[T,Val] {
 	var customRules []*rules.CustomRule[T]
 	for _, r := range rs {
 		customRules = append(customRules, rules.Custom[T](r))
@@ -193,7 +193,7 @@ func (ir *{{.Name}}Resolvable[T]) CustomRules(rs ...rules.CustomValidationCallba
 	ir.CustomValidationRulesArr = customRules
 	return ir
 }
-func (ir *{{.Name}}Resolvable[T]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *{{.Name}}Resolvable[T,Val] {
 	var customRules []*rules.CustomRule[T]
 	for _, r := range rs {
 		customRules = append(customRules, rules.CustomArr[T](r))
@@ -204,206 +204,206 @@ func (ir *{{.Name}}Resolvable[T]) CustomArrRules(rs ...rules.CustomArrValidation
 
 
 // Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
-func (r *{{.Name}}Resolvable[T]) Required() *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T,Val]) Required() *{{.Name}}Resolvable[T,Val] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
 	return r
 }
 
-func (r *{{.Name}}Resolvable[T]) RequiredIf(field, equals string) *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T,Val]) RequiredIf(field, equals string) *{{.Name}}Resolvable[T,Val] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
 	return r
 }
 
-func (r *{{.Name}}Resolvable[T]) RequiredWith(fields ...string) *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T,Val]) RequiredWith(fields ...string) *{{.Name}}Resolvable[T,Val] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
 	return r
 }
 
-func (r *{{.Name}}Resolvable[T]) Filled() *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T,Val]) Filled() *{{.Name}}Resolvable[T,Val] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Filled())
 	return r
 }
 
-func (r *{{.Name}}Resolvable[T]) Prohibited() *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T,Val]) Prohibited() *{{.Name}}Resolvable[T,Val] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
 	return r
 }
 
-func (r *{{.Name}}Resolvable[T]) Prohibits(other string) *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T,Val]) Prohibits(other string) *{{.Name}}Resolvable[T,Val] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
 	return r
 }
 
-func (ir *{{.Name}}Resolvable[T]) ArrayContains(needle string) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) ArrayContains(needle string) *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayContains(needle))
 	return ir
 }
-func (ir *{{.Name}}Resolvable[T]) ArrayDoesntContain(needle string) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) ArrayDoesntContain(needle string) *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayDoesntContain(needle))
 	return ir
 }
-func (ir *{{.Name}}Resolvable[T]) ArrayDistinct() *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) ArrayDistinct() *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayDistinct())
 	return ir
 }
-func (ir *{{.Name}}Resolvable[T]) ArrayMinCount(min int) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) ArrayMinCount(min int) *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayMinCount(min))
 	return ir
 }
-func (ir *{{.Name}}Resolvable[T]) ArrayMaxCount(max int) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) ArrayMaxCount(max int) *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayMaxCount(max))
 	return ir
 }
-func (ir *{{.Name}}Resolvable[T]) ArrayCountBetween(min, max int) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) ArrayCountBetween(min, max int) *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayCountBetween(min, max))
 	return ir
 }
 
-func (ir *{{.Name}}Resolvable[T]) Accepted() *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) Accepted() *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Accepted())
 	return ir
 }
-func (ir *{{.Name}}Resolvable[T]) AcceptedIf(field string, equals string) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) AcceptedIf(field string, equals string) *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AcceptedIf(field, equals))
 	return ir
 }
-func (ir *{{.Name}}Resolvable[T]) Boolean() *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) Boolean() *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Boolean())
 	return ir
 }
-func (ir *{{.Name}}Resolvable[T]) Declined() *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) Declined() *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Declined())
 	return ir
 }
-func (ir *{{.Name}}Resolvable[T]) DeclinedIf(field string, equals string) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) DeclinedIf(field string, equals string) *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DeclinedIf(field, equals))
 	return ir
 }
 
-func (ir *{{.Name}}Resolvable[T]) DateAfter(min time.Time) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) DateAfter(min time.Time) *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateAfter(min))
 	return ir
 }
-func (ir *{{.Name}}Resolvable[T]) DateAfterOrEqual(min time.Time) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) DateAfterOrEqual(min time.Time) *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateAfterOrEqual(min))
 	return ir
 }
-func (ir *{{.Name}}Resolvable[T]) DateBefore(max time.Time) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) DateBefore(max time.Time) *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateBefore(max))
 	return ir
 }
-func (ir *{{.Name}}Resolvable[T]) DateBeforeOrEqual(max time.Time) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) DateBeforeOrEqual(max time.Time) *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateBeforeOrEqual(max))
 	return ir
 }
-func (ir *{{.Name}}Resolvable[T]) DateEquals(exact time.Time) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) DateEquals(exact time.Time) *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateEquals(exact))
 	return ir
 }
 
-func (ir *{{.Name}}Resolvable[T]) Numeric() *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) Numeric() *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Numeric())
 	return ir
 }
-func (ir *{{.Name}}Resolvable[T]) Decimals(maxPlaces int) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) Decimals(maxPlaces int) *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Decimals(maxPlaces))
 	return ir
 }
-func (ir *{{.Name}}Resolvable[T]) Integer() *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) Integer() *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Integer())
 	return ir
 }
-func (ir *{{.Name}}Resolvable[T]) NumberBetween(min, max float64) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) NumberBetween(min, max float64) *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NumberBetween(min, max))
 	return ir
 }
-func (ir *{{.Name}}Resolvable[T]) Digits(length int) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) Digits(length int) *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Digits(length))
 	return ir
 }
-func (ir *{{.Name}}Resolvable[T]) EqualsInteger(target int64) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) EqualsInteger(target int64) *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EqualsInteger(target))
 	return ir
 }
-func (ir *{{.Name}}Resolvable[T]) Equals(target float64, epsilon ...float64) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) Equals(target float64, epsilon ...float64) *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Equals(target, epsilon...))
 	return ir
 }
-func (ir *{{.Name}}Resolvable[T]) GreaterThan(target float64) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) GreaterThan(target float64) *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.GreaterThan(target))
 	return ir
 }
-func (ir *{{.Name}}Resolvable[T]) GreaterThanOrEqual(target float64, epsilon ...float64) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) GreaterThanOrEqual(target float64, epsilon ...float64) *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.GreaterThanOrEqual(target, epsilon...))
 	return ir
 }
-func (ir *{{.Name}}Resolvable[T]) LessThan(target float64) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) LessThan(target float64) *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LessThan(target))
 	return ir
 }
-func (ir *{{.Name}}Resolvable[T]) LessThanOrEqual(target float64, epsilon ...float64) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) LessThanOrEqual(target float64, epsilon ...float64) *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LessThanOrEqual(target, epsilon...))
 	return ir
 }
 
-func (ir *{{.Name}}Resolvable[T]) Alpha() *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) Alpha() *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Alpha())
 	return ir
 }
-func (ir *{{.Name}}Resolvable[T]) AlphaNumeric() *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) AlphaNumeric() *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AlphaNumeric())
 	return ir
 }
-func (ir *{{.Name}}Resolvable[T]) AlphaDash() *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) AlphaDash() *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AlphaDash())
 	return ir
 }
-func (ir *{{.Name}}Resolvable[T]) Ascii() *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) Ascii() *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Ascii())
 	return ir
 }
-func (ir *{{.Name}}Resolvable[T]) DoesntEndWith(suffixes ...string) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) DoesntEndWith(suffixes ...string) *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntEndWith(suffixes...))
 	return ir
 }
-func (ir *{{.Name}}Resolvable[T]) EndsWith(suffixes ...string) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) EndsWith(suffixes ...string) *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EndsWith(suffixes...))
 	return ir
 }
-func (ir *{{.Name}}Resolvable[T]) Lowercase() *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) Lowercase() *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Lowercase())
 	return ir
 }
-func (ir *{{.Name}}Resolvable[T]) Uppercase() *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) Uppercase() *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Uppercase())
 	return ir
 }
-func (ir *{{.Name}}Resolvable[T]) Same(other string) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) Same(other string) *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
 	return ir
 }
-func (ir *{{.Name}}Resolvable[T]) StartsWith(prefixes ...string) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) StartsWith(prefixes ...string) *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.StartsWith(prefixes...))
 	return ir
 }
-func (ir *{{.Name}}Resolvable[T]) Email() *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) Email() *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Email())
 	return ir
 }
-func (ir *{{.Name}}Resolvable[T]) In(allowed ...string) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) In(allowed ...string) *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
 	return ir
 }
-func (ir *{{.Name}}Resolvable[T]) IPAddress() *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) IPAddress() *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IPAddress())
 	return ir
 }
-func (ir *{{.Name}}Resolvable[T]) Json() *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) Json() *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Json())
 	return ir
 }
 
-func (ir *{{.Name}}Resolvable[T]) NoImplicitRules() *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T,Val]) NoImplicitRules() *{{.Name}}Resolvable[T,Val] {
 	ir.ImplicitRulesBool = false
 	return ir
 }

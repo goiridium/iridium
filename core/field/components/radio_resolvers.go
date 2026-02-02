@@ -8,12 +8,17 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	field2 "github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/attributes"
+	"github.com/iridiumgo/iridium/core/types"
 )
 
 func RegisterRadio[T core.Model]() {
-	bootstrap.RegisterContextResolver[*RadioResolvable[T], *RadioConcrete, *ctxPage.Field[T]](
+	registerRadio[T, string]()
+}
+
+func registerRadio[T core.Model, Val types.Value]() {
+	bootstrap.RegisterContextResolver[*RadioResolvable[T, Val], *RadioConcrete, *ctxPage.Field[T]](
 		resolvers.RadioResolver,
-		func(ctx *ctxPage.Field[T], i *RadioResolvable[T]) (*RadioConcrete, error) {
+		func(ctx *ctxPage.Field[T], i *RadioResolvable[T, Val]) (*RadioConcrete, error) {
 			radioConcrete := &RadioConcrete{
 				BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(ctx),
 				RadioBlock: &field.RadioBlock{

@@ -8,12 +8,19 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	field2 "github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/attributes"
+	"github.com/iridiumgo/iridium/core/types"
 )
 
 func RegisterInput[T core.Model]() {
-	bootstrap.RegisterContextResolver[*InputResolvable[T], *InputConcrete, *ctxPage.Field[T]](
+	registerInput[T, string]()
+	registerInput[T, int]()
+	registerInput[T, float64]()
+}
+
+func registerInput[T core.Model, Val types.Value]() {
+	bootstrap.RegisterContextResolver[*InputResolvable[T, Val], *InputConcrete, *ctxPage.Field[T]](
 		resolvers.InputResolver,
-		func(ctx *ctxPage.Field[T], i *InputResolvable[T]) (*InputConcrete, error) {
+		func(ctx *ctxPage.Field[T], i *InputResolvable[T, Val]) (*InputConcrete, error) {
 			inputConcrete := &InputConcrete{
 				BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(ctx),
 				TextInputBlock: &field.TextInputBlock{
