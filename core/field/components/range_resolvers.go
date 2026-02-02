@@ -8,12 +8,17 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	field2 "github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/attributes"
+	"github.com/iridiumgo/iridium/core/types"
 )
 
 func RegisterRangeResolvers[T core.Model]() {
-	bootstrap.RegisterContextResolver[*RangeResolvable[T], *RangeConcrete, *ctxPage.Field[T]](
+	registerRangeResolvers[T, float64]()
+}
+
+func registerRangeResolvers[T core.Model, Val types.Value]() {
+	bootstrap.RegisterContextResolver[*RangeResolvable[T, Val], *RangeConcrete, *ctxPage.Field[T]](
 		resolvers.RangeResolver,
-		func(ctx *ctxPage.Field[T], i *RangeResolvable[T]) (*RangeConcrete, error) {
+		func(ctx *ctxPage.Field[T], i *RangeResolvable[T, Val]) (*RangeConcrete, error) {
 			concreteRange := &RangeConcrete{
 				BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(ctx),
 				RangeBlock: &field.RangeBlock{

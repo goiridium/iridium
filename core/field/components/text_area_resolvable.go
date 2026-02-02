@@ -12,10 +12,11 @@ import (
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/rules"
+	"github.com/iridiumgo/iridium/core/types"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
-type TextAreaResolvable[T core.Model] struct {
+type TextAreaResolvable[T core.Model, Val types.Value] struct {
 	*field.BaseFormFieldResolvable[T]
 	PlaceholderStr util.Resolvable[*ctxPage.Field[T], string]
 	ResizeableBool util.Resolvable[*ctxPage.Field[T], bool]
@@ -24,8 +25,8 @@ type TextAreaResolvable[T core.Model] struct {
 	SpellCheckBool util.Resolvable[*ctxPage.Field[T], bool]
 }
 
-func NewTextAreaResolvable[T core.Model](name string) *TextAreaResolvable[T] {
-	return &TextAreaResolvable[T]{
+func NewTextAreaResolvable[T core.Model](name string) *TextAreaResolvable[T, string] {
+	return &TextAreaResolvable[T, string]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
 		MaxLengthInt:            util.Resolvable[*ctxPage.Field[T], uint]{IsStatic: true, StaticValue: constants.TextAreaMaxLength},
 		MinLengthInt:            util.Resolvable[*ctxPage.Field[T], uint]{IsStatic: true, StaticValue: constants.TextAreaMinLength},
@@ -33,65 +34,65 @@ func NewTextAreaResolvable[T core.Model](name string) *TextAreaResolvable[T] {
 }
 
 // Local Setters
-func (i *TextAreaResolvable[T]) Placeholder(placeholder string) *TextAreaResolvable[T] {
+func (i *TextAreaResolvable[T, Val]) Placeholder(placeholder string) *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&i.PlaceholderStr, placeholder)
 	return i
 }
 
-func (i *TextAreaResolvable[T]) PlaceholderFn(fn func(fieldContext *ctxPage.Field[T]) string) *TextAreaResolvable[T] {
+func (i *TextAreaResolvable[T, Val]) PlaceholderFn(fn func(fieldContext *ctxPage.Field[T]) string) *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&i.PlaceholderStr, fn)
 	return i
 }
 
-func (i *TextAreaResolvable[T]) Resizeable() *TextAreaResolvable[T] {
+func (i *TextAreaResolvable[T, Val]) Resizeable() *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&i.ResizeableBool, true)
 	return i
 }
 
-func (i *TextAreaResolvable[T]) ResizeableFn(fn func(fieldContext *ctxPage.Field[T]) bool) *TextAreaResolvable[T] {
+func (i *TextAreaResolvable[T, Val]) ResizeableFn(fn func(fieldContext *ctxPage.Field[T]) bool) *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&i.ResizeableBool, fn)
 	return i
 }
 
-func (i *TextAreaResolvable[T]) MaxLength(maxLength uint) *TextAreaResolvable[T] {
+func (i *TextAreaResolvable[T, Val]) MaxLength(maxLength uint) *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&i.MaxLengthInt, maxLength)
 	return i
 }
 
-func (i *TextAreaResolvable[T]) MaxLengthFn(fn func(fieldContext *ctxPage.Field[T]) uint) *TextAreaResolvable[T] {
+func (i *TextAreaResolvable[T, Val]) MaxLengthFn(fn func(fieldContext *ctxPage.Field[T]) uint) *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&i.MaxLengthInt, fn)
 	return i
 }
 
-func (i *TextAreaResolvable[T]) MinLength(minLength uint) *TextAreaResolvable[T] {
+func (i *TextAreaResolvable[T, Val]) MinLength(minLength uint) *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&i.MinLengthInt, minLength)
 	return i
 }
 
-func (i *TextAreaResolvable[T]) MinLengthFn(fn func(fieldContext *ctxPage.Field[T]) uint) *TextAreaResolvable[T] {
+func (i *TextAreaResolvable[T, Val]) MinLengthFn(fn func(fieldContext *ctxPage.Field[T]) uint) *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&i.MinLengthInt, fn)
 	return i
 }
 
-func (i *TextAreaResolvable[T]) SpellCheck() *TextAreaResolvable[T] {
+func (i *TextAreaResolvable[T, Val]) SpellCheck() *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&i.SpellCheckBool, true)
 	return i
 }
 
-func (i *TextAreaResolvable[T]) SpellCheckFn(fn func(fieldContext *ctxPage.Field[T]) bool) *TextAreaResolvable[T] {
+func (i *TextAreaResolvable[T, Val]) SpellCheckFn(fn func(fieldContext *ctxPage.Field[T]) bool) *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&i.SpellCheckBool, fn)
 	return i
 }
 
 // Copy
-func (i *TextAreaResolvable[T]) Resolve(ctx *ctxPage.Field[T]) field.IFormField {
-	return bootstrap.MustResolveConcreteWithContext[*TextAreaResolvable[T], *TextAreaConcrete, *ctxPage.Field[T]](
+func (i *TextAreaResolvable[T, Val]) Resolve(ctx *ctxPage.Field[T]) field.IFormField {
+	return bootstrap.MustResolveConcreteWithContext[*TextAreaResolvable[T, Val], *TextAreaConcrete, *ctxPage.Field[T]](
 		ctx, resolvers.TextAreaResolver, i,
 	)
 }
 
-func (i *TextAreaResolvable[T]) Copy() field.IFormFieldResolvable[T] {
-	return &TextAreaResolvable[T]{
+func (i *TextAreaResolvable[T, Val]) Copy() field.IFormFieldResolvable[T] {
+	return &TextAreaResolvable[T, Val]{
 		BaseFormFieldResolvable: i.BaseFormFieldResolvable.Copy(),
 		PlaceholderStr:          i.PlaceholderStr,
 		ResizeableBool:          i.ResizeableBool,
@@ -106,101 +107,87 @@ func (i *TextAreaResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 // To regenerate: go generate ./...
 
 // Live make changes to this field trigger a server request to run your field's validation and AfterStateUpdated functions.
-func (r *TextAreaResolvable[T]) Live() *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T, Val]) Live() *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, true)
 	return r
 }
 
 // LiveFn is a callback wrapper for Live
-func (r *TextAreaResolvable[T]) LiveFn(value func(ctx *ctxPage.Field[T]) bool) *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T, Val]) LiveFn(value func(ctx *ctxPage.Field[T]) bool) *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, value)
 	return r
 }
 
 // DebounceMs will apply a millisecond debounce rate to your field to prevent excessive server requests.
-func (r *TextAreaResolvable[T]) DebounceMs(debounce uint) *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T, Val]) DebounceMs(debounce uint) *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
 	return r
 }
 
 // DebounceMsFn is a callback wrapper for DebounceMs
-func (r *TextAreaResolvable[T]) DebounceMsFn(debounce func(ctx *ctxPage.Field[T]) uint) *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T, Val]) DebounceMsFn(debounce func(ctx *ctxPage.Field[T]) uint) *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
 	return r
 }
 
 // Label allows you to set a custom label for your field.
-func (r *TextAreaResolvable[T]) Label(label string) *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T, Val]) Label(label string) *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&r.LabelStr, label)
 	return r
 }
 
 // LabelFn is a callback wrapper for Label
-func (r *TextAreaResolvable[T]) LabelFn(label func(ctx *ctxPage.Field[T]) string) *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T, Val]) LabelFn(label func(ctx *ctxPage.Field[T]) string) *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&r.LabelStr, label)
 	return r
 }
 
 // DefaultValue allows you to set a default value for your field.
-func (r *TextAreaResolvable[T]) DefaultValue(value string) *TextAreaResolvable[T] {
-	util.SetFieldValue(&r.DefaultValueArr, []string{value})
+func (r *TextAreaResolvable[T, Val]) DefaultValue(value Val) *TextAreaResolvable[T, Val] {
+	util.SetFieldValue(&r.DefaultValueArr, types.ToStringArr(value))
 	return r
 }
 
 // DefaultValueFn is a callback wrapper for DefaultValue
-func (r *TextAreaResolvable[T]) DefaultValueFn(value func(ctx *ctxPage.Field[T]) string) *TextAreaResolvable[T] {
-	util.SetFieldValue(&r.DefaultValueArr, func(ctx *ctxPage.Field[T]) []string {
-		return []string{value(ctx)}
-	})
-	return r
-}
-
-// DefaultArrValue allows you to set a default value for your field. This is for multi-value fields like checkboxes and selects.
-func (r *TextAreaResolvable[T]) DefaultArrValue(value []string) *TextAreaResolvable[T] {
-	util.SetFieldValue(&r.DefaultValueArr, value)
-	return r
-}
-
-// DefaultArrValueFn is a callback wrapper for DefaultArrValue
-func (r *TextAreaResolvable[T]) DefaultArrValueFn(value func(ctx *ctxPage.Field[T]) []string) *TextAreaResolvable[T] {
-	util.SetFieldValue(&r.DefaultValueArr, value)
+func (r *TextAreaResolvable[T, Val]) DefaultValueFn(fn func(ctx *ctxPage.Field[T]) string) *TextAreaResolvable[T, Val] {
+	util.SetFieldValue(&r.DefaultValueArr, fieldUtil.DefaultValueFnTypeConverter(fn))
 	return r
 }
 
 // Disabled allows you to disable your field. When a field is disabled, users can not interact with it and it will not be submitted with the form.
 // If you want to disable users from interacting with a field but still include it as part of the form submission, use the ReadOnly method instead.
-func (r *TextAreaResolvable[T]) Disabled() *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T, Val]) Disabled() *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&r.DisabledBool, true)
 	return r
 }
 
 // DisabledFn is a callback wrapper for Disabled
-func (r *TextAreaResolvable[T]) DisabledFn(value func(ctx *ctxPage.Field[T]) bool) *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T, Val]) DisabledFn(value func(ctx *ctxPage.Field[T]) bool) *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&r.DisabledBool, value)
 	return r
 }
 
 // ReadOnly allows you to make your field read only. When a field is read only, users can not interact with it but it will be submitted with the form.
 // If you want to disable a field and not include it apart of the form submission, use the Disabled method instead.
-func (r *TextAreaResolvable[T]) ReadOnly() *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T, Val]) ReadOnly() *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&r.ReadOnlyBool, true)
 	return r
 }
 
 // ReadOnlyFn is a callback wrapper for ReadOnly
-func (r *TextAreaResolvable[T]) ReadOnlyFn(value func(ctx *ctxPage.Field[T]) bool) *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T, Val]) ReadOnlyFn(value func(ctx *ctxPage.Field[T]) bool) *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&r.ReadOnlyBool, value)
 	return r
 }
 
 // ColumnSpanFixed allows you to set a fixed column span for your field independent of the screen size.
-func (r *TextAreaResolvable[T]) ColumnSpanFixed(spans int) *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T, Val]) ColumnSpanFixed(spans int) *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&r.ColumnSpanMap, map[string]int{"xs": spans})
 	return r
 }
 
 // ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
-func (i *TextAreaResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxPage.Field[T]) int) *TextAreaResolvable[T] {
+func (i *TextAreaResolvable[T, Val]) ColumnSpanFixedFn(spans func(ctx *ctxPage.Field[T]) int) *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxPage.Field[T]) map[string]int {
 		return map[string]int{"xs": spans(ctx)}
 	})
@@ -209,105 +196,93 @@ func (i *TextAreaResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxPage.Field[
 
 // ColumnSpan allows you to provide a map of column spans for different screen sizes. This is based on tailwind breakpoints.
 // Example: ColumnSpan(map[string]int{"xs": 2, "sm": 4, "md": 6 "lg": 8, "xl": 10})
-func (r *TextAreaResolvable[T]) ColumnSpan(spans map[string]int) *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T, Val]) ColumnSpan(spans map[string]int) *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&r.ColumnSpanMap, spans)
 	return r
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
-func (r *TextAreaResolvable[T]) ColumnSpanFn(spans func(ctx *ctxPage.Field[T]) map[string]int) *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T, Val]) ColumnSpanFn(spans func(ctx *ctxPage.Field[T]) map[string]int) *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&r.ColumnSpanMap, spans)
 	return r
 }
 
 // ColumnSpanFull will set this field's column span to the maximum allowed by the surrounding grid / form.
-func (r *TextAreaResolvable[T]) ColumnSpanFull() *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T, Val]) ColumnSpanFull() *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&r.ColumnSpanMap, map[string]int{})
 	return r
 }
 
 // Attributes allows you to provide custom attributes applied inline to your field's <input/> element.
-func (r *TextAreaResolvable[T]) Attributes(attributes templ.Attributes) *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T, Val]) Attributes(attributes templ.Attributes) *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (r *TextAreaResolvable[T]) AttributesFn(attributes func(ctx *ctxPage.Field[T]) templ.Attributes) *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T, Val]) AttributesFn(attributes func(ctx *ctxPage.Field[T]) templ.Attributes) *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
 
 // MutateStateBeforeValidate is a convenience wrapper for MutateStateBeforeFillArr for using with single value fields like text inputs or switches.
-func (r *TextAreaResolvable[T]) MutateStateBeforeFill(fn func(state string, ctx *ctxPage.Field[T]) (string, error)) *TextAreaResolvable[T] {
-	r.MutateStateBeforeFillFn = fieldUtil.LiftFirstString(fn)
-	return r
-}
-
-// MutateStateBeforeFillArr is a callback that allows you to change your fields value before it is filled from the current request.
-func (r *TextAreaResolvable[T]) MutateStateBeforeFillArr(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *TextAreaResolvable[T] {
-	r.MutateStateBeforeFillFn = fn
+func (r *TextAreaResolvable[T, Val]) MutateStateBeforeFill(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error)) *TextAreaResolvable[T, Val] {
+	r.MutateStateBeforeFillFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 
 // MutateStateBeforeValidate is a convenience wrapper for MutateStateBeforeValidateArr for using with single value fields like text inputs or switches.
-func (r *TextAreaResolvable[T]) MutateStateBeforeValidate(fn func(state string, ctx *ctxPage.Field[T]) (string, error)) *TextAreaResolvable[T] {
-	r.MutateStateBeforeValidateFn = fieldUtil.LiftFirstString(fn)
-	return r
-}
-
-// MutateStateBeforeValidateArr is a callback that allows you to change your fields value before it is validated.
-func (r *TextAreaResolvable[T]) MutateStateBeforeValidateArr(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *TextAreaResolvable[T] {
-	r.MutateStateBeforeValidateFn = fn
+func (r *TextAreaResolvable[T, Val]) MutateStateBeforeValidate(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error)) *TextAreaResolvable[T, Val] {
+	r.MutateStateBeforeValidateFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 
 // AfterStateUpdated is a convenience wrapper for AfterStateUpdatedArr for using with single value fields like text inputs or switches.
-func (r *TextAreaResolvable[T]) AfterStateUpdated(fn func(state string, ctx *ctxPage.Field[T]) (string, error)) *TextAreaResolvable[T] {
-	r.AfterStateUpdatedFn = fieldUtil.LiftFirstString(fn)
+func (r *TextAreaResolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error)) *TextAreaResolvable[T, Val] {
+	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 
 // AfterStateUpdatedArr is a callback that runs after the field's state has been updated. This will run directly if a user
 // changes the field value if you applied the Live callback. Updating another field's value using the field context's ctx.Set() or
 // ctx.SetArr() methods will run the updated fields AfterStateUpdated callback. This can chain infinitely (please be cautious).
-func (r *TextAreaResolvable[T]) AfterStateUpdatedArr(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T, Val]) AfterStateUpdatedArr(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *TextAreaResolvable[T, Val] {
 	r.AfterStateUpdatedFn = fn
 	return r
 }
 
 // Inline will make your label sit inline with the field input instead of above it.
-func (ir *TextAreaResolvable[T]) Inline() *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) Inline() *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&ir.InlineBool, true)
 	return ir
 }
 
 // InlineFn is a callback wrapper for Inline
-func (ir *TextAreaResolvable[T]) InlineFn(value func(ctx *ctxPage.Field[T]) bool) *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) InlineFn(value func(ctx *ctxPage.Field[T]) bool) *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&ir.InlineBool, value)
 	return ir
 }
 
 // Hidden hides the field from the form. When enabled, no content will be rendered for this field.
-func (ir *TextAreaResolvable[T]) Hidden() *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) Hidden() *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&ir.HiddenBool, true)
 	return ir
 }
 
 // HiddenFn is a callback wrapper for Hidden
-func (ir *TextAreaResolvable[T]) HiddenFn(value func(ctx *ctxPage.Field[T]) bool) *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) HiddenFn(value func(ctx *ctxPage.Field[T]) bool) *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&ir.HiddenBool, value)
 	return ir
 }
 
 // Rules //
 // Rules allows you to provide a list of validation rules to run on your field.
-func (r *TextAreaResolvable[T]) Rules(fns ...*rules.Rule) *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T, Val]) Rules(fns ...*rules.Rule) *TextAreaResolvable[T, Val] {
 	r.ValidationRulesArr = fns
 	return r
 }
 
-func (ir *TextAreaResolvable[T]) CustomRules(rs ...rules.CustomValidationCallback[T]) *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *TextAreaResolvable[T, Val] {
 	var customRules []*rules.CustomRule[T]
 	for _, r := range rs {
 		customRules = append(customRules, rules.Custom[T](r))
@@ -315,7 +290,7 @@ func (ir *TextAreaResolvable[T]) CustomRules(rs ...rules.CustomValidationCallbac
 	ir.CustomValidationRulesArr = customRules
 	return ir
 }
-func (ir *TextAreaResolvable[T]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *TextAreaResolvable[T, Val] {
 	var customRules []*rules.CustomRule[T]
 	for _, r := range rs {
 		customRules = append(customRules, rules.CustomArr[T](r))
@@ -325,206 +300,206 @@ func (ir *TextAreaResolvable[T]) CustomArrRules(rs ...rules.CustomArrValidationC
 }
 
 // Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
-func (r *TextAreaResolvable[T]) Required() *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T, Val]) Required() *TextAreaResolvable[T, Val] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
 	return r
 }
 
-func (r *TextAreaResolvable[T]) RequiredIf(field, equals string) *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T, Val]) RequiredIf(field, equals string) *TextAreaResolvable[T, Val] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
 	return r
 }
 
-func (r *TextAreaResolvable[T]) RequiredWith(fields ...string) *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T, Val]) RequiredWith(fields ...string) *TextAreaResolvable[T, Val] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
 	return r
 }
 
-func (r *TextAreaResolvable[T]) Filled() *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T, Val]) Filled() *TextAreaResolvable[T, Val] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Filled())
 	return r
 }
 
-func (r *TextAreaResolvable[T]) Prohibited() *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T, Val]) Prohibited() *TextAreaResolvable[T, Val] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
 	return r
 }
 
-func (r *TextAreaResolvable[T]) Prohibits(other string) *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T, Val]) Prohibits(other string) *TextAreaResolvable[T, Val] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
 	return r
 }
 
-func (ir *TextAreaResolvable[T]) ArrayContains(needle string) *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) ArrayContains(needle string) *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayContains(needle))
 	return ir
 }
-func (ir *TextAreaResolvable[T]) ArrayDoesntContain(needle string) *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) ArrayDoesntContain(needle string) *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayDoesntContain(needle))
 	return ir
 }
-func (ir *TextAreaResolvable[T]) ArrayDistinct() *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) ArrayDistinct() *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayDistinct())
 	return ir
 }
-func (ir *TextAreaResolvable[T]) ArrayMinCount(min int) *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) ArrayMinCount(min int) *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayMinCount(min))
 	return ir
 }
-func (ir *TextAreaResolvable[T]) ArrayMaxCount(max int) *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) ArrayMaxCount(max int) *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayMaxCount(max))
 	return ir
 }
-func (ir *TextAreaResolvable[T]) ArrayCountBetween(min, max int) *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) ArrayCountBetween(min, max int) *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayCountBetween(min, max))
 	return ir
 }
 
-func (ir *TextAreaResolvable[T]) Accepted() *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) Accepted() *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Accepted())
 	return ir
 }
-func (ir *TextAreaResolvable[T]) AcceptedIf(field string, equals string) *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) AcceptedIf(field string, equals string) *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AcceptedIf(field, equals))
 	return ir
 }
-func (ir *TextAreaResolvable[T]) Boolean() *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) Boolean() *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Boolean())
 	return ir
 }
-func (ir *TextAreaResolvable[T]) Declined() *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) Declined() *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Declined())
 	return ir
 }
-func (ir *TextAreaResolvable[T]) DeclinedIf(field string, equals string) *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) DeclinedIf(field string, equals string) *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DeclinedIf(field, equals))
 	return ir
 }
 
-func (ir *TextAreaResolvable[T]) DateAfter(min time.Time) *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) DateAfter(min time.Time) *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateAfter(min))
 	return ir
 }
-func (ir *TextAreaResolvable[T]) DateAfterOrEqual(min time.Time) *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) DateAfterOrEqual(min time.Time) *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateAfterOrEqual(min))
 	return ir
 }
-func (ir *TextAreaResolvable[T]) DateBefore(max time.Time) *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) DateBefore(max time.Time) *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateBefore(max))
 	return ir
 }
-func (ir *TextAreaResolvable[T]) DateBeforeOrEqual(max time.Time) *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) DateBeforeOrEqual(max time.Time) *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateBeforeOrEqual(max))
 	return ir
 }
-func (ir *TextAreaResolvable[T]) DateEquals(exact time.Time) *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) DateEquals(exact time.Time) *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateEquals(exact))
 	return ir
 }
 
-func (ir *TextAreaResolvable[T]) Numeric() *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) Numeric() *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Numeric())
 	return ir
 }
-func (ir *TextAreaResolvable[T]) Decimals(maxPlaces int) *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) Decimals(maxPlaces int) *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Decimals(maxPlaces))
 	return ir
 }
-func (ir *TextAreaResolvable[T]) Integer() *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) Integer() *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Integer())
 	return ir
 }
-func (ir *TextAreaResolvable[T]) NumberBetween(min, max float64) *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) NumberBetween(min, max float64) *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NumberBetween(min, max))
 	return ir
 }
-func (ir *TextAreaResolvable[T]) Digits(length int) *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) Digits(length int) *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Digits(length))
 	return ir
 }
-func (ir *TextAreaResolvable[T]) EqualsInteger(target int64) *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) EqualsInteger(target int64) *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EqualsInteger(target))
 	return ir
 }
-func (ir *TextAreaResolvable[T]) Equals(target float64, epsilon ...float64) *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) Equals(target float64, epsilon ...float64) *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Equals(target, epsilon...))
 	return ir
 }
-func (ir *TextAreaResolvable[T]) GreaterThan(target float64) *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) GreaterThan(target float64) *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.GreaterThan(target))
 	return ir
 }
-func (ir *TextAreaResolvable[T]) GreaterThanOrEqual(target float64, epsilon ...float64) *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) GreaterThanOrEqual(target float64, epsilon ...float64) *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.GreaterThanOrEqual(target, epsilon...))
 	return ir
 }
-func (ir *TextAreaResolvable[T]) LessThan(target float64) *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) LessThan(target float64) *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LessThan(target))
 	return ir
 }
-func (ir *TextAreaResolvable[T]) LessThanOrEqual(target float64, epsilon ...float64) *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) LessThanOrEqual(target float64, epsilon ...float64) *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LessThanOrEqual(target, epsilon...))
 	return ir
 }
 
-func (ir *TextAreaResolvable[T]) Alpha() *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) Alpha() *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Alpha())
 	return ir
 }
-func (ir *TextAreaResolvable[T]) AlphaNumeric() *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) AlphaNumeric() *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AlphaNumeric())
 	return ir
 }
-func (ir *TextAreaResolvable[T]) AlphaDash() *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) AlphaDash() *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AlphaDash())
 	return ir
 }
-func (ir *TextAreaResolvable[T]) Ascii() *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) Ascii() *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Ascii())
 	return ir
 }
-func (ir *TextAreaResolvable[T]) DoesntEndWith(suffixes ...string) *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) DoesntEndWith(suffixes ...string) *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntEndWith(suffixes...))
 	return ir
 }
-func (ir *TextAreaResolvable[T]) EndsWith(suffixes ...string) *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) EndsWith(suffixes ...string) *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EndsWith(suffixes...))
 	return ir
 }
-func (ir *TextAreaResolvable[T]) Lowercase() *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) Lowercase() *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Lowercase())
 	return ir
 }
-func (ir *TextAreaResolvable[T]) Uppercase() *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) Uppercase() *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Uppercase())
 	return ir
 }
-func (ir *TextAreaResolvable[T]) Same(other string) *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) Same(other string) *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
 	return ir
 }
-func (ir *TextAreaResolvable[T]) StartsWith(prefixes ...string) *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) StartsWith(prefixes ...string) *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.StartsWith(prefixes...))
 	return ir
 }
-func (ir *TextAreaResolvable[T]) Email() *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) Email() *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Email())
 	return ir
 }
-func (ir *TextAreaResolvable[T]) In(allowed ...string) *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) In(allowed ...string) *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
 	return ir
 }
-func (ir *TextAreaResolvable[T]) IPAddress() *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) IPAddress() *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IPAddress())
 	return ir
 }
-func (ir *TextAreaResolvable[T]) Json() *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) Json() *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Json())
 	return ir
 }
 
-func (ir *TextAreaResolvable[T]) NoImplicitRules() *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T, Val]) NoImplicitRules() *TextAreaResolvable[T, Val] {
 	ir.ImplicitRulesBool = false
 	return ir
 }

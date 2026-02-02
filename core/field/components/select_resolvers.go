@@ -15,14 +15,20 @@ import (
 	field2 "github.com/iridiumgo/iridium/core/field"
 	attributes2 "github.com/iridiumgo/iridium/core/field/attributes"
 	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/core/types"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
 func RegisterSelectResolvers[T core.Model]() {
+	registerSelectResolvers[T, []string]()
+	registerSelectResolvers[T, string]()
+}
+
+func registerSelectResolvers[T core.Model, Val types.Value]() {
 	// iridium select
-	bootstrap.RegisterContextResolver[*SelectResolvable[T], *SelectConcrete, *ctxPage.Field[T]](
+	bootstrap.RegisterContextResolver[*SelectResolvable[T, Val], *SelectConcrete, *ctxPage.Field[T]](
 		resolvers.SelectResolver,
-		func(ctx *ctxPage.Field[T], i *SelectResolvable[T]) (*SelectConcrete, error) {
+		func(ctx *ctxPage.Field[T], i *SelectResolvable[T, Val]) (*SelectConcrete, error) {
 			var options collections.IOrderedMap[string, string]
 			var err error
 			// TODO - we may no longer need this search results callback here. Should come from elsewhere...
@@ -76,8 +82,8 @@ func RegisterSelectResolvers[T core.Model]() {
 	)
 
 	// native select
-	bootstrap.RegisterContextResolver[*SelectResolvable[T], *SelectNativeConcrete, *ctxPage.Field[T]](
-		resolvers.SelectNativeResolver, func(ctx *ctxPage.Field[T], v *SelectResolvable[T]) (*SelectNativeConcrete, error) {
+	bootstrap.RegisterContextResolver[*SelectResolvable[T, Val], *SelectNativeConcrete, *ctxPage.Field[T]](
+		resolvers.SelectNativeResolver, func(ctx *ctxPage.Field[T], v *SelectResolvable[T, Val]) (*SelectNativeConcrete, error) {
 			snc := &SelectNativeConcrete{
 				BaseFormFieldConcrete: v.BaseFormFieldResolvable.Resolve(ctx),
 				SelectNativeBlock: &field.SelectNativeBlock{
@@ -96,8 +102,8 @@ func RegisterSelectResolvers[T core.Model]() {
 	)
 
 	// Search Resolver Context Factory
-	bootstrap.RegisterActionContextFactoryAllRoutes[*SelectResolvable[T], *ctxPage.Field[T]](
-		func(w http.ResponseWriter, r *http.Request, v *SelectResolvable[T]) (*ctxPage.Field[T], error) {
+	bootstrap.RegisterActionContextFactoryAllRoutes[*SelectResolvable[T, Val], *ctxPage.Field[T]](
+		func(w http.ResponseWriter, r *http.Request, v *SelectResolvable[T, Val]) (*ctxPage.Field[T], error) {
 			// TODO - update to take the forms context
 			return &ctxPage.Field[T]{
 				FormSubmit: ctxPage.FormSubmit[T]{
@@ -108,8 +114,8 @@ func RegisterSelectResolvers[T core.Model]() {
 	)
 
 	// Register Remote Search Resolver. This does not have support for form context right now. We could add that in the future.
-	bootstrap.RegisterActionContextFactoryAllRoutes[*SelectResolvable[T], *iridiumContext.SelectSearch](
-		func(w http.ResponseWriter, r *http.Request, v *SelectResolvable[T]) (*iridiumContext.SelectSearch, error) {
+	bootstrap.RegisterActionContextFactoryAllRoutes[*SelectResolvable[T, Val], *iridiumContext.SelectSearch](
+		func(w http.ResponseWriter, r *http.Request, v *SelectResolvable[T, Val]) (*iridiumContext.SelectSearch, error) {
 			search := r.URL.Query().Get("q")
 			return &iridiumContext.SelectSearch{
 				Context: iridiumContext.NewContext(r, w),
@@ -117,8 +123,8 @@ func RegisterSelectResolvers[T core.Model]() {
 			}, nil
 		},
 	)
-	bootstrap.RegisterContextResolver[*SelectResolvable[T], collections.IOrderedMap[string, string], *iridiumContext.SelectSearch](
-		resolvers.SelectSearchResolver, func(ctx *iridiumContext.SelectSearch, v *SelectResolvable[T]) (collections.IOrderedMap[string, string], error) {
+	bootstrap.RegisterContextResolver[*SelectResolvable[T, Val], collections.IOrderedMap[string, string], *iridiumContext.SelectSearch](
+		resolvers.SelectSearchResolver, func(ctx *iridiumContext.SelectSearch, v *SelectResolvable[T, Val]) (collections.IOrderedMap[string, string], error) {
 			if v.SearchResultsCallback != nil {
 				options, err := v.SearchResultsCallback(ctx)
 				if err != nil {
@@ -134,9 +140,9 @@ func RegisterSelectResolvers[T core.Model]() {
 	)
 }
 
-func getAlpineOptions[T core.Model](currentKeys []string,
+func getAlpineOptions[T core.Model, Val types.Value](currentKeys []string,
 	options collections.IOrderedMap[string, string],
-	i *SelectResolvable[T],
+	i *SelectResolvable[T, Val],
 	ctx *ctxPage.Field[T],
 ) (alpineKeys []string, alpineLabels []string) {
 	// Find the default label by key. We check the provided options first to see if a key matches, if not and there

@@ -11,39 +11,40 @@ import (
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/rules"
+	"github.com/iridiumgo/iridium/core/types"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
-type SwitchResolvable[T core.Model] struct {
+type SwitchResolvable[T core.Model, Val types.Value] struct {
 	*field.BaseFormFieldResolvable[T]
 	CheckBoxBool util.Resolvable[*ctxPage.Field[T], bool]
 }
 
-func NewSwitchResolvable[T core.Model](name string) *SwitchResolvable[T] {
-	return &SwitchResolvable[T]{
+func NewSwitchResolvable[T core.Model](name string) *SwitchResolvable[T, bool] {
+	return &SwitchResolvable[T, bool]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
 	}
 }
 
 // Local Setters
-func (i *SwitchResolvable[T]) CheckBox() *SwitchResolvable[T] {
+func (i *SwitchResolvable[T, Val]) CheckBox() *SwitchResolvable[T, Val] {
 	util.SetFieldValue(&i.CheckBoxBool, true)
 	return i
 }
 
-func (i *SwitchResolvable[T]) CheckBoxFn(fn func(ctx *ctxPage.Field[T]) bool) *SwitchResolvable[T] {
+func (i *SwitchResolvable[T, Val]) CheckBoxFn(fn func(ctx *ctxPage.Field[T]) bool) *SwitchResolvable[T, Val] {
 	util.SetFieldValue(&i.CheckBoxBool, fn)
 	return i
 }
 
-func (i *SwitchResolvable[T]) Resolve(ctx *ctxPage.Field[T]) field.IFormField {
-	return bootstrap.MustResolveConcreteWithContext[*SwitchResolvable[T], *SwitchConcrete, *ctxPage.Field[T]](
+func (i *SwitchResolvable[T, Val]) Resolve(ctx *ctxPage.Field[T]) field.IFormField {
+	return bootstrap.MustResolveConcreteWithContext[*SwitchResolvable[T, Val], *SwitchConcrete, *ctxPage.Field[T]](
 		ctx, resolvers.SwitchResolver, i,
 	)
 }
 
-func (i *SwitchResolvable[T]) Copy() field.IFormFieldResolvable[T] {
-	return &SwitchResolvable[T]{
+func (i *SwitchResolvable[T, Val]) Copy() field.IFormFieldResolvable[T] {
+	return &SwitchResolvable[T, Val]{
 		BaseFormFieldResolvable: i.BaseFormFieldResolvable.Copy(),
 	}
 }
@@ -53,101 +54,87 @@ func (i *SwitchResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 // To regenerate: go generate ./...
 
 // Live make changes to this field trigger a server request to run your field's validation and AfterStateUpdated functions.
-func (r *SwitchResolvable[T]) Live() *SwitchResolvable[T] {
+func (r *SwitchResolvable[T, Val]) Live() *SwitchResolvable[T, Val] {
 	util.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, true)
 	return r
 }
 
 // LiveFn is a callback wrapper for Live
-func (r *SwitchResolvable[T]) LiveFn(value func(ctx *ctxPage.Field[T]) bool) *SwitchResolvable[T] {
+func (r *SwitchResolvable[T, Val]) LiveFn(value func(ctx *ctxPage.Field[T]) bool) *SwitchResolvable[T, Val] {
 	util.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, value)
 	return r
 }
 
 // DebounceMs will apply a millisecond debounce rate to your field to prevent excessive server requests.
-func (r *SwitchResolvable[T]) DebounceMs(debounce uint) *SwitchResolvable[T] {
+func (r *SwitchResolvable[T, Val]) DebounceMs(debounce uint) *SwitchResolvable[T, Val] {
 	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
 	return r
 }
 
 // DebounceMsFn is a callback wrapper for DebounceMs
-func (r *SwitchResolvable[T]) DebounceMsFn(debounce func(ctx *ctxPage.Field[T]) uint) *SwitchResolvable[T] {
+func (r *SwitchResolvable[T, Val]) DebounceMsFn(debounce func(ctx *ctxPage.Field[T]) uint) *SwitchResolvable[T, Val] {
 	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
 	return r
 }
 
 // Label allows you to set a custom label for your field.
-func (r *SwitchResolvable[T]) Label(label string) *SwitchResolvable[T] {
+func (r *SwitchResolvable[T, Val]) Label(label string) *SwitchResolvable[T, Val] {
 	util.SetFieldValue(&r.LabelStr, label)
 	return r
 }
 
 // LabelFn is a callback wrapper for Label
-func (r *SwitchResolvable[T]) LabelFn(label func(ctx *ctxPage.Field[T]) string) *SwitchResolvable[T] {
+func (r *SwitchResolvable[T, Val]) LabelFn(label func(ctx *ctxPage.Field[T]) string) *SwitchResolvable[T, Val] {
 	util.SetFieldValue(&r.LabelStr, label)
 	return r
 }
 
 // DefaultValue allows you to set a default value for your field.
-func (r *SwitchResolvable[T]) DefaultValue(value string) *SwitchResolvable[T] {
-	util.SetFieldValue(&r.DefaultValueArr, []string{value})
+func (r *SwitchResolvable[T, Val]) DefaultValue(value Val) *SwitchResolvable[T, Val] {
+	util.SetFieldValue(&r.DefaultValueArr, types.ToStringArr(value))
 	return r
 }
 
 // DefaultValueFn is a callback wrapper for DefaultValue
-func (r *SwitchResolvable[T]) DefaultValueFn(value func(ctx *ctxPage.Field[T]) string) *SwitchResolvable[T] {
-	util.SetFieldValue(&r.DefaultValueArr, func(ctx *ctxPage.Field[T]) []string {
-		return []string{value(ctx)}
-	})
-	return r
-}
-
-// DefaultArrValue allows you to set a default value for your field. This is for multi-value fields like checkboxes and selects.
-func (r *SwitchResolvable[T]) DefaultArrValue(value []string) *SwitchResolvable[T] {
-	util.SetFieldValue(&r.DefaultValueArr, value)
-	return r
-}
-
-// DefaultArrValueFn is a callback wrapper for DefaultArrValue
-func (r *SwitchResolvable[T]) DefaultArrValueFn(value func(ctx *ctxPage.Field[T]) []string) *SwitchResolvable[T] {
-	util.SetFieldValue(&r.DefaultValueArr, value)
+func (r *SwitchResolvable[T, Val]) DefaultValueFn(fn func(ctx *ctxPage.Field[T]) string) *SwitchResolvable[T, Val] {
+	util.SetFieldValue(&r.DefaultValueArr, fieldUtil.DefaultValueFnTypeConverter(fn))
 	return r
 }
 
 // Disabled allows you to disable your field. When a field is disabled, users can not interact with it and it will not be submitted with the form.
 // If you want to disable users from interacting with a field but still include it as part of the form submission, use the ReadOnly method instead.
-func (r *SwitchResolvable[T]) Disabled() *SwitchResolvable[T] {
+func (r *SwitchResolvable[T, Val]) Disabled() *SwitchResolvable[T, Val] {
 	util.SetFieldValue(&r.DisabledBool, true)
 	return r
 }
 
 // DisabledFn is a callback wrapper for Disabled
-func (r *SwitchResolvable[T]) DisabledFn(value func(ctx *ctxPage.Field[T]) bool) *SwitchResolvable[T] {
+func (r *SwitchResolvable[T, Val]) DisabledFn(value func(ctx *ctxPage.Field[T]) bool) *SwitchResolvable[T, Val] {
 	util.SetFieldValue(&r.DisabledBool, value)
 	return r
 }
 
 // ReadOnly allows you to make your field read only. When a field is read only, users can not interact with it but it will be submitted with the form.
 // If you want to disable a field and not include it apart of the form submission, use the Disabled method instead.
-func (r *SwitchResolvable[T]) ReadOnly() *SwitchResolvable[T] {
+func (r *SwitchResolvable[T, Val]) ReadOnly() *SwitchResolvable[T, Val] {
 	util.SetFieldValue(&r.ReadOnlyBool, true)
 	return r
 }
 
 // ReadOnlyFn is a callback wrapper for ReadOnly
-func (r *SwitchResolvable[T]) ReadOnlyFn(value func(ctx *ctxPage.Field[T]) bool) *SwitchResolvable[T] {
+func (r *SwitchResolvable[T, Val]) ReadOnlyFn(value func(ctx *ctxPage.Field[T]) bool) *SwitchResolvable[T, Val] {
 	util.SetFieldValue(&r.ReadOnlyBool, value)
 	return r
 }
 
 // ColumnSpanFixed allows you to set a fixed column span for your field independent of the screen size.
-func (r *SwitchResolvable[T]) ColumnSpanFixed(spans int) *SwitchResolvable[T] {
+func (r *SwitchResolvable[T, Val]) ColumnSpanFixed(spans int) *SwitchResolvable[T, Val] {
 	util.SetFieldValue(&r.ColumnSpanMap, map[string]int{"xs": spans})
 	return r
 }
 
 // ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
-func (i *SwitchResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxPage.Field[T]) int) *SwitchResolvable[T] {
+func (i *SwitchResolvable[T, Val]) ColumnSpanFixedFn(spans func(ctx *ctxPage.Field[T]) int) *SwitchResolvable[T, Val] {
 	util.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxPage.Field[T]) map[string]int {
 		return map[string]int{"xs": spans(ctx)}
 	})
@@ -156,105 +143,93 @@ func (i *SwitchResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxPage.Field[T]
 
 // ColumnSpan allows you to provide a map of column spans for different screen sizes. This is based on tailwind breakpoints.
 // Example: ColumnSpan(map[string]int{"xs": 2, "sm": 4, "md": 6 "lg": 8, "xl": 10})
-func (r *SwitchResolvable[T]) ColumnSpan(spans map[string]int) *SwitchResolvable[T] {
+func (r *SwitchResolvable[T, Val]) ColumnSpan(spans map[string]int) *SwitchResolvable[T, Val] {
 	util.SetFieldValue(&r.ColumnSpanMap, spans)
 	return r
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
-func (r *SwitchResolvable[T]) ColumnSpanFn(spans func(ctx *ctxPage.Field[T]) map[string]int) *SwitchResolvable[T] {
+func (r *SwitchResolvable[T, Val]) ColumnSpanFn(spans func(ctx *ctxPage.Field[T]) map[string]int) *SwitchResolvable[T, Val] {
 	util.SetFieldValue(&r.ColumnSpanMap, spans)
 	return r
 }
 
 // ColumnSpanFull will set this field's column span to the maximum allowed by the surrounding grid / form.
-func (r *SwitchResolvable[T]) ColumnSpanFull() *SwitchResolvable[T] {
+func (r *SwitchResolvable[T, Val]) ColumnSpanFull() *SwitchResolvable[T, Val] {
 	util.SetFieldValue(&r.ColumnSpanMap, map[string]int{})
 	return r
 }
 
 // Attributes allows you to provide custom attributes applied inline to your field's <input/> element.
-func (r *SwitchResolvable[T]) Attributes(attributes templ.Attributes) *SwitchResolvable[T] {
+func (r *SwitchResolvable[T, Val]) Attributes(attributes templ.Attributes) *SwitchResolvable[T, Val] {
 	util.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (r *SwitchResolvable[T]) AttributesFn(attributes func(ctx *ctxPage.Field[T]) templ.Attributes) *SwitchResolvable[T] {
+func (r *SwitchResolvable[T, Val]) AttributesFn(attributes func(ctx *ctxPage.Field[T]) templ.Attributes) *SwitchResolvable[T, Val] {
 	util.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
 
 // MutateStateBeforeValidate is a convenience wrapper for MutateStateBeforeFillArr for using with single value fields like text inputs or switches.
-func (r *SwitchResolvable[T]) MutateStateBeforeFill(fn func(state string, ctx *ctxPage.Field[T]) (string, error)) *SwitchResolvable[T] {
-	r.MutateStateBeforeFillFn = fieldUtil.LiftFirstString(fn)
-	return r
-}
-
-// MutateStateBeforeFillArr is a callback that allows you to change your fields value before it is filled from the current request.
-func (r *SwitchResolvable[T]) MutateStateBeforeFillArr(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *SwitchResolvable[T] {
-	r.MutateStateBeforeFillFn = fn
+func (r *SwitchResolvable[T, Val]) MutateStateBeforeFill(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error)) *SwitchResolvable[T, Val] {
+	r.MutateStateBeforeFillFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 
 // MutateStateBeforeValidate is a convenience wrapper for MutateStateBeforeValidateArr for using with single value fields like text inputs or switches.
-func (r *SwitchResolvable[T]) MutateStateBeforeValidate(fn func(state string, ctx *ctxPage.Field[T]) (string, error)) *SwitchResolvable[T] {
-	r.MutateStateBeforeValidateFn = fieldUtil.LiftFirstString(fn)
-	return r
-}
-
-// MutateStateBeforeValidateArr is a callback that allows you to change your fields value before it is validated.
-func (r *SwitchResolvable[T]) MutateStateBeforeValidateArr(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *SwitchResolvable[T] {
-	r.MutateStateBeforeValidateFn = fn
+func (r *SwitchResolvable[T, Val]) MutateStateBeforeValidate(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error)) *SwitchResolvable[T, Val] {
+	r.MutateStateBeforeValidateFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 
 // AfterStateUpdated is a convenience wrapper for AfterStateUpdatedArr for using with single value fields like text inputs or switches.
-func (r *SwitchResolvable[T]) AfterStateUpdated(fn func(state string, ctx *ctxPage.Field[T]) (string, error)) *SwitchResolvable[T] {
-	r.AfterStateUpdatedFn = fieldUtil.LiftFirstString(fn)
+func (r *SwitchResolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error)) *SwitchResolvable[T, Val] {
+	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 
 // AfterStateUpdatedArr is a callback that runs after the field's state has been updated. This will run directly if a user
 // changes the field value if you applied the Live callback. Updating another field's value using the field context's ctx.Set() or
 // ctx.SetArr() methods will run the updated fields AfterStateUpdated callback. This can chain infinitely (please be cautious).
-func (r *SwitchResolvable[T]) AfterStateUpdatedArr(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *SwitchResolvable[T] {
+func (r *SwitchResolvable[T, Val]) AfterStateUpdatedArr(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *SwitchResolvable[T, Val] {
 	r.AfterStateUpdatedFn = fn
 	return r
 }
 
 // Inline will make your label sit inline with the field input instead of above it.
-func (ir *SwitchResolvable[T]) Inline() *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) Inline() *SwitchResolvable[T, Val] {
 	util.SetFieldValue(&ir.InlineBool, true)
 	return ir
 }
 
 // InlineFn is a callback wrapper for Inline
-func (ir *SwitchResolvable[T]) InlineFn(value func(ctx *ctxPage.Field[T]) bool) *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) InlineFn(value func(ctx *ctxPage.Field[T]) bool) *SwitchResolvable[T, Val] {
 	util.SetFieldValue(&ir.InlineBool, value)
 	return ir
 }
 
 // Hidden hides the field from the form. When enabled, no content will be rendered for this field.
-func (ir *SwitchResolvable[T]) Hidden() *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) Hidden() *SwitchResolvable[T, Val] {
 	util.SetFieldValue(&ir.HiddenBool, true)
 	return ir
 }
 
 // HiddenFn is a callback wrapper for Hidden
-func (ir *SwitchResolvable[T]) HiddenFn(value func(ctx *ctxPage.Field[T]) bool) *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) HiddenFn(value func(ctx *ctxPage.Field[T]) bool) *SwitchResolvable[T, Val] {
 	util.SetFieldValue(&ir.HiddenBool, value)
 	return ir
 }
 
 // Rules //
 // Rules allows you to provide a list of validation rules to run on your field.
-func (r *SwitchResolvable[T]) Rules(fns ...*rules.Rule) *SwitchResolvable[T] {
+func (r *SwitchResolvable[T, Val]) Rules(fns ...*rules.Rule) *SwitchResolvable[T, Val] {
 	r.ValidationRulesArr = fns
 	return r
 }
 
-func (ir *SwitchResolvable[T]) CustomRules(rs ...rules.CustomValidationCallback[T]) *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *SwitchResolvable[T, Val] {
 	var customRules []*rules.CustomRule[T]
 	for _, r := range rs {
 		customRules = append(customRules, rules.Custom[T](r))
@@ -262,7 +237,7 @@ func (ir *SwitchResolvable[T]) CustomRules(rs ...rules.CustomValidationCallback[
 	ir.CustomValidationRulesArr = customRules
 	return ir
 }
-func (ir *SwitchResolvable[T]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *SwitchResolvable[T, Val] {
 	var customRules []*rules.CustomRule[T]
 	for _, r := range rs {
 		customRules = append(customRules, rules.CustomArr[T](r))
@@ -272,206 +247,206 @@ func (ir *SwitchResolvable[T]) CustomArrRules(rs ...rules.CustomArrValidationCal
 }
 
 // Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
-func (r *SwitchResolvable[T]) Required() *SwitchResolvable[T] {
+func (r *SwitchResolvable[T, Val]) Required() *SwitchResolvable[T, Val] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
 	return r
 }
 
-func (r *SwitchResolvable[T]) RequiredIf(field, equals string) *SwitchResolvable[T] {
+func (r *SwitchResolvable[T, Val]) RequiredIf(field, equals string) *SwitchResolvable[T, Val] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
 	return r
 }
 
-func (r *SwitchResolvable[T]) RequiredWith(fields ...string) *SwitchResolvable[T] {
+func (r *SwitchResolvable[T, Val]) RequiredWith(fields ...string) *SwitchResolvable[T, Val] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
 	return r
 }
 
-func (r *SwitchResolvable[T]) Filled() *SwitchResolvable[T] {
+func (r *SwitchResolvable[T, Val]) Filled() *SwitchResolvable[T, Val] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Filled())
 	return r
 }
 
-func (r *SwitchResolvable[T]) Prohibited() *SwitchResolvable[T] {
+func (r *SwitchResolvable[T, Val]) Prohibited() *SwitchResolvable[T, Val] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
 	return r
 }
 
-func (r *SwitchResolvable[T]) Prohibits(other string) *SwitchResolvable[T] {
+func (r *SwitchResolvable[T, Val]) Prohibits(other string) *SwitchResolvable[T, Val] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
 	return r
 }
 
-func (ir *SwitchResolvable[T]) ArrayContains(needle string) *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) ArrayContains(needle string) *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayContains(needle))
 	return ir
 }
-func (ir *SwitchResolvable[T]) ArrayDoesntContain(needle string) *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) ArrayDoesntContain(needle string) *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayDoesntContain(needle))
 	return ir
 }
-func (ir *SwitchResolvable[T]) ArrayDistinct() *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) ArrayDistinct() *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayDistinct())
 	return ir
 }
-func (ir *SwitchResolvable[T]) ArrayMinCount(min int) *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) ArrayMinCount(min int) *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayMinCount(min))
 	return ir
 }
-func (ir *SwitchResolvable[T]) ArrayMaxCount(max int) *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) ArrayMaxCount(max int) *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayMaxCount(max))
 	return ir
 }
-func (ir *SwitchResolvable[T]) ArrayCountBetween(min, max int) *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) ArrayCountBetween(min, max int) *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayCountBetween(min, max))
 	return ir
 }
 
-func (ir *SwitchResolvable[T]) Accepted() *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) Accepted() *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Accepted())
 	return ir
 }
-func (ir *SwitchResolvable[T]) AcceptedIf(field string, equals string) *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) AcceptedIf(field string, equals string) *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AcceptedIf(field, equals))
 	return ir
 }
-func (ir *SwitchResolvable[T]) Boolean() *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) Boolean() *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Boolean())
 	return ir
 }
-func (ir *SwitchResolvable[T]) Declined() *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) Declined() *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Declined())
 	return ir
 }
-func (ir *SwitchResolvable[T]) DeclinedIf(field string, equals string) *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) DeclinedIf(field string, equals string) *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DeclinedIf(field, equals))
 	return ir
 }
 
-func (ir *SwitchResolvable[T]) DateAfter(min time.Time) *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) DateAfter(min time.Time) *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateAfter(min))
 	return ir
 }
-func (ir *SwitchResolvable[T]) DateAfterOrEqual(min time.Time) *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) DateAfterOrEqual(min time.Time) *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateAfterOrEqual(min))
 	return ir
 }
-func (ir *SwitchResolvable[T]) DateBefore(max time.Time) *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) DateBefore(max time.Time) *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateBefore(max))
 	return ir
 }
-func (ir *SwitchResolvable[T]) DateBeforeOrEqual(max time.Time) *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) DateBeforeOrEqual(max time.Time) *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateBeforeOrEqual(max))
 	return ir
 }
-func (ir *SwitchResolvable[T]) DateEquals(exact time.Time) *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) DateEquals(exact time.Time) *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateEquals(exact))
 	return ir
 }
 
-func (ir *SwitchResolvable[T]) Numeric() *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) Numeric() *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Numeric())
 	return ir
 }
-func (ir *SwitchResolvable[T]) Decimals(maxPlaces int) *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) Decimals(maxPlaces int) *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Decimals(maxPlaces))
 	return ir
 }
-func (ir *SwitchResolvable[T]) Integer() *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) Integer() *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Integer())
 	return ir
 }
-func (ir *SwitchResolvable[T]) NumberBetween(min, max float64) *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) NumberBetween(min, max float64) *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NumberBetween(min, max))
 	return ir
 }
-func (ir *SwitchResolvable[T]) Digits(length int) *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) Digits(length int) *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Digits(length))
 	return ir
 }
-func (ir *SwitchResolvable[T]) EqualsInteger(target int64) *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) EqualsInteger(target int64) *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EqualsInteger(target))
 	return ir
 }
-func (ir *SwitchResolvable[T]) Equals(target float64, epsilon ...float64) *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) Equals(target float64, epsilon ...float64) *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Equals(target, epsilon...))
 	return ir
 }
-func (ir *SwitchResolvable[T]) GreaterThan(target float64) *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) GreaterThan(target float64) *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.GreaterThan(target))
 	return ir
 }
-func (ir *SwitchResolvable[T]) GreaterThanOrEqual(target float64, epsilon ...float64) *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) GreaterThanOrEqual(target float64, epsilon ...float64) *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.GreaterThanOrEqual(target, epsilon...))
 	return ir
 }
-func (ir *SwitchResolvable[T]) LessThan(target float64) *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) LessThan(target float64) *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LessThan(target))
 	return ir
 }
-func (ir *SwitchResolvable[T]) LessThanOrEqual(target float64, epsilon ...float64) *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) LessThanOrEqual(target float64, epsilon ...float64) *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LessThanOrEqual(target, epsilon...))
 	return ir
 }
 
-func (ir *SwitchResolvable[T]) Alpha() *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) Alpha() *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Alpha())
 	return ir
 }
-func (ir *SwitchResolvable[T]) AlphaNumeric() *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) AlphaNumeric() *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AlphaNumeric())
 	return ir
 }
-func (ir *SwitchResolvable[T]) AlphaDash() *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) AlphaDash() *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AlphaDash())
 	return ir
 }
-func (ir *SwitchResolvable[T]) Ascii() *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) Ascii() *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Ascii())
 	return ir
 }
-func (ir *SwitchResolvable[T]) DoesntEndWith(suffixes ...string) *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) DoesntEndWith(suffixes ...string) *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntEndWith(suffixes...))
 	return ir
 }
-func (ir *SwitchResolvable[T]) EndsWith(suffixes ...string) *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) EndsWith(suffixes ...string) *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EndsWith(suffixes...))
 	return ir
 }
-func (ir *SwitchResolvable[T]) Lowercase() *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) Lowercase() *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Lowercase())
 	return ir
 }
-func (ir *SwitchResolvable[T]) Uppercase() *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) Uppercase() *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Uppercase())
 	return ir
 }
-func (ir *SwitchResolvable[T]) Same(other string) *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) Same(other string) *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
 	return ir
 }
-func (ir *SwitchResolvable[T]) StartsWith(prefixes ...string) *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) StartsWith(prefixes ...string) *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.StartsWith(prefixes...))
 	return ir
 }
-func (ir *SwitchResolvable[T]) Email() *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) Email() *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Email())
 	return ir
 }
-func (ir *SwitchResolvable[T]) In(allowed ...string) *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) In(allowed ...string) *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
 	return ir
 }
-func (ir *SwitchResolvable[T]) IPAddress() *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) IPAddress() *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IPAddress())
 	return ir
 }
-func (ir *SwitchResolvable[T]) Json() *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) Json() *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Json())
 	return ir
 }
 
-func (ir *SwitchResolvable[T]) NoImplicitRules() *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T, Val]) NoImplicitRules() *SwitchResolvable[T, Val] {
 	ir.ImplicitRulesBool = false
 	return ir
 }
