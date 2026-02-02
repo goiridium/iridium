@@ -23,8 +23,8 @@ type RangeResolvable[T core.Model, Val types.Value] struct {
 	StepFloat util.Resolvable[*ctxPage.Field[T], float32]
 }
 
-func NewRangeResolvable[T core.Model](name string) *RangeResolvable[T, float32] {
-	return &RangeResolvable[T, float32]{
+func NewRangeResolvable[T core.Model, Val types.Value](name string) *RangeResolvable[T, Val] {
+	return &RangeResolvable[T, Val]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
 		MaxFloat:                util.Resolvable[*ctxPage.Field[T], float32]{IsStatic: true, StaticValue: constants.RangeMax},
 		MinFloat:                util.Resolvable[*ctxPage.Field[T], float32]{IsStatic: true, StaticValue: constants.RangeMin},
@@ -254,21 +254,24 @@ func (ir *RangeResolvable[T, Val]) HiddenFn(value func(ctx *ctxPage.Field[T]) bo
 	return ir
 }
 
-// Rules //
-// Rules allows you to provide a list of validation rules to run on your field.
-func (r *RangeResolvable[T, Val]) Rules(fns ...*rules.Rule) *RangeResolvable[T, Val] {
-	r.ValidationRulesArr = fns
+// END GENERATED METHODS
+
+func (r *RangeResolvable[T, Val]) RequiredIf(field, equals string) *RangeResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
 	return r
 }
 
-func (ir *RangeResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *RangeResolvable[T, Val] {
-	var customRules []*rules.CustomRule[T]
-	for _, r := range rs {
-		customRules = append(customRules, rules.Custom[T](r))
-	}
-	ir.CustomValidationRulesArr = customRules
+func (ir *RangeResolvable[T, Val]) Same(other string) *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
 	return ir
 }
+
+// TODO - update with typing conversions!
+func (ir *RangeResolvable[T, Val]) In(allowed ...string) *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
+	return ir
+}
+
 func (ir *RangeResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *RangeResolvable[T, Val] {
 	var customRules []*rules.CustomRule[T]
 	for _, r := range rs {
@@ -281,11 +284,6 @@ func (ir *RangeResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidatio
 // Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
 func (r *RangeResolvable[T, Val]) Required() *RangeResolvable[T, Val] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
-	return r
-}
-
-func (r *RangeResolvable[T, Val]) RequiredIf(field, equals string) *RangeResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
 	return r
 }
 
@@ -309,70 +307,68 @@ func (r *RangeResolvable[T, Val]) Prohibits(other string) *RangeResolvable[T, Va
 	return r
 }
 
-func (ir *RangeResolvable[T, Val]) ArrayContains(needle string) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayContains(needle))
-	return ir
-}
-func (ir *RangeResolvable[T, Val]) ArrayDoesntContain(needle string) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayDoesntContain(needle))
-	return ir
-}
-func (ir *RangeResolvable[T, Val]) ArrayDistinct() *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayDistinct())
-	return ir
-}
-func (ir *RangeResolvable[T, Val]) ArrayMinCount(min int) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayMinCount(min))
-	return ir
-}
-func (ir *RangeResolvable[T, Val]) ArrayMaxCount(max int) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayMaxCount(max))
-	return ir
-}
-func (ir *RangeResolvable[T, Val]) ArrayCountBetween(min, max int) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayCountBetween(min, max))
+func (ir *RangeResolvable[T, Val]) NoImplicitRules() *RangeResolvable[T, Val] {
+	ir.ImplicitRulesBool = false
 	return ir
 }
 
-func (ir *RangeResolvable[T, Val]) Accepted() *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Accepted())
-	return ir
+// Rules //
+// Rules allows you to provide a list of validation rules to run on your field.
+func (r *RangeResolvable[T, Val]) Rules(fns ...*rules.Rule) *RangeResolvable[T, Val] {
+	r.ValidationRulesArr = fns
+	return r
 }
-func (ir *RangeResolvable[T, Val]) AcceptedIf(field string, equals string) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AcceptedIf(field, equals))
-	return ir
-}
-func (ir *RangeResolvable[T, Val]) Boolean() *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Boolean())
-	return ir
-}
-func (ir *RangeResolvable[T, Val]) Declined() *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Declined())
-	return ir
-}
-func (ir *RangeResolvable[T, Val]) DeclinedIf(field string, equals string) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DeclinedIf(field, equals))
+
+func (ir *RangeResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *RangeResolvable[T, Val] {
+	var customRules []*rules.CustomRule[T]
+	for _, r := range rs {
+		customRules = append(customRules, rules.Custom[T](r))
+	}
+	ir.CustomValidationRulesArr = customRules
 	return ir
 }
 
-func (ir *RangeResolvable[T, Val]) DateAfter(min time.Time) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateAfter(min))
+func (ir *RangeResolvable[T, Val]) LessThanOrEqual(target float64, epsilon ...float64) *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LessThanOrEqual(target, epsilon...))
+}
+
+func (ir *RangeResolvable[T, Val]) Decimals(maxPlaces int) *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Decimals(maxPlaces))
 	return ir
 }
-func (ir *RangeResolvable[T, Val]) DateAfterOrEqual(min time.Time) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateAfterOrEqual(min))
+
+func (ir *RangeResolvable[T, Val]) Integer() *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Integer())
 	return ir
 }
-func (ir *RangeResolvable[T, Val]) DateBefore(max time.Time) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateBefore(max))
+
+func (ir *RangeResolvable[T, Val]) NumberBetween(min, max float64) *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NumberBetween(min, max))
 	return ir
 }
-func (ir *RangeResolvable[T, Val]) DateBeforeOrEqual(max time.Time) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateBeforeOrEqual(max))
+
+func (ir *RangeResolvable[T, Val]) Digits(length int) *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Digits(length))
 	return ir
 }
-func (ir *RangeResolvable[T, Val]) DateEquals(exact time.Time) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateEquals(exact))
+
+func (ir *RangeResolvable[T, Val]) EqualsInteger(target int64) *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EqualsInteger(target))
+	return ir
+}
+
+func (ir *RangeResolvable[T, Val]) Equals(target float64, epsilon ...float64) *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Equals(target, epsilon...))
+	return ir
+}
+
+func (ir *RangeResolvable[T, Val]) GreaterThanOrEqual(target float64, epsilon ...float64) *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.GreaterThanOrEqual(target, epsilon...))
+	return ir
+}
+
+func (ir *RangeResolvable[T, Val]) LessThan(target float64) *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LessThan(target))
 	return ir
 }
 
@@ -380,107 +376,8 @@ func (ir *RangeResolvable[T, Val]) Numeric() *RangeResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Numeric())
 	return ir
 }
-func (ir *RangeResolvable[T, Val]) Decimals(maxPlaces int) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Decimals(maxPlaces))
-	return ir
-}
-func (ir *RangeResolvable[T, Val]) Integer() *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Integer())
-	return ir
-}
-func (ir *RangeResolvable[T, Val]) NumberBetween(min, max float64) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NumberBetween(min, max))
-	return ir
-}
-func (ir *RangeResolvable[T, Val]) Digits(length int) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Digits(length))
-	return ir
-}
-func (ir *RangeResolvable[T, Val]) EqualsInteger(target int64) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EqualsInteger(target))
-	return ir
-}
-func (ir *RangeResolvable[T, Val]) Equals(target float64, epsilon ...float64) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Equals(target, epsilon...))
-	return ir
-}
+
 func (ir *RangeResolvable[T, Val]) GreaterThan(target float64) *RangeResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.GreaterThan(target))
 	return ir
 }
-func (ir *RangeResolvable[T, Val]) GreaterThanOrEqual(target float64, epsilon ...float64) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.GreaterThanOrEqual(target, epsilon...))
-	return ir
-}
-func (ir *RangeResolvable[T, Val]) LessThan(target float64) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LessThan(target))
-	return ir
-}
-func (ir *RangeResolvable[T, Val]) LessThanOrEqual(target float64, epsilon ...float64) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LessThanOrEqual(target, epsilon...))
-	return ir
-}
-
-func (ir *RangeResolvable[T, Val]) Alpha() *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Alpha())
-	return ir
-}
-func (ir *RangeResolvable[T, Val]) AlphaNumeric() *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AlphaNumeric())
-	return ir
-}
-func (ir *RangeResolvable[T, Val]) AlphaDash() *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AlphaDash())
-	return ir
-}
-func (ir *RangeResolvable[T, Val]) Ascii() *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Ascii())
-	return ir
-}
-func (ir *RangeResolvable[T, Val]) DoesntEndWith(suffixes ...string) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntEndWith(suffixes...))
-	return ir
-}
-func (ir *RangeResolvable[T, Val]) EndsWith(suffixes ...string) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EndsWith(suffixes...))
-	return ir
-}
-func (ir *RangeResolvable[T, Val]) Lowercase() *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Lowercase())
-	return ir
-}
-func (ir *RangeResolvable[T, Val]) Uppercase() *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Uppercase())
-	return ir
-}
-func (ir *RangeResolvable[T, Val]) Same(other string) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
-	return ir
-}
-func (ir *RangeResolvable[T, Val]) StartsWith(prefixes ...string) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.StartsWith(prefixes...))
-	return ir
-}
-func (ir *RangeResolvable[T, Val]) Email() *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Email())
-	return ir
-}
-func (ir *RangeResolvable[T, Val]) In(allowed ...string) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
-	return ir
-}
-func (ir *RangeResolvable[T, Val]) IPAddress() *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IPAddress())
-	return ir
-}
-func (ir *RangeResolvable[T, Val]) Json() *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Json())
-	return ir
-}
-
-func (ir *RangeResolvable[T, Val]) NoImplicitRules() *RangeResolvable[T, Val] {
-	ir.ImplicitRulesBool = false
-	return ir
-}
-
-// END GENERATED METHODS

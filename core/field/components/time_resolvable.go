@@ -41,8 +41,8 @@ type TimeResolvable[T core.Model, val types.Value] struct {
 	setMode            bool
 }
 
-func NewTimeResolvable[T core.Model](name string) *TimeResolvable[T, time.Time] {
-	dtr := &TimeResolvable[T, time.Time]{
+func NewTimeResolvable[T core.Model, Val types.Value](name string) *TimeResolvable[T, Val] {
+	dtr := &TimeResolvable[T, Val]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
 		ModeConst:               util.Resolvable[*ctxPage.Field[T], config.FlatpickrMode]{IsStatic: true, StaticValue: constants.TimeMode},
 		CustomConfigMap:         util.Resolvable[*ctxPage.Field[T], map[string]any]{IsStatic: true, StaticValue: make(map[string]any)},
@@ -461,6 +461,13 @@ func (ir *TimeResolvable[T, Val]) HiddenFn(value func(ctx *ctxPage.Field[T]) boo
 	return ir
 }
 
+// END GENERATED METHODS
+
+func (ir *TimeResolvable[T, Val]) NoImplicitRules() *TimeResolvable[T, Val] {
+	ir.ImplicitRulesBool = false
+	return ir
+}
+
 // Rules //
 // Rules allows you to provide a list of validation rules to run on your field.
 func (r *TimeResolvable[T, Val]) Rules(fns ...*rules.Rule) *TimeResolvable[T, Val] {
@@ -476,6 +483,23 @@ func (ir *TimeResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallba
 	ir.CustomValidationRulesArr = customRules
 	return ir
 }
+
+func (r *TimeResolvable[T, Val]) RequiredIf(field, equals string) *TimeResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
+	return r
+}
+
+func (ir *TimeResolvable[T, Val]) Same(other string) *TimeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
+	return ir
+}
+
+// TODO - update with typing conversions!
+func (ir *TimeResolvable[T, Val]) In(allowed ...string) *TimeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
+	return ir
+}
+
 func (ir *TimeResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *TimeResolvable[T, Val] {
 	var customRules []*rules.CustomRule[T]
 	for _, r := range rs {
@@ -488,11 +512,6 @@ func (ir *TimeResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidation
 // Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
 func (r *TimeResolvable[T, Val]) Required() *TimeResolvable[T, Val] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
-	return r
-}
-
-func (r *TimeResolvable[T, Val]) RequiredIf(field, equals string) *TimeResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
 	return r
 }
 
@@ -516,49 +535,18 @@ func (r *TimeResolvable[T, Val]) Prohibits(other string) *TimeResolvable[T, Val]
 	return r
 }
 
-func (ir *TimeResolvable[T, Val]) ArrayContains(needle string) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayContains(needle))
-	return ir
-}
-func (ir *TimeResolvable[T, Val]) ArrayDoesntContain(needle string) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayDoesntContain(needle))
-	return ir
-}
-func (ir *TimeResolvable[T, Val]) ArrayDistinct() *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayDistinct())
-	return ir
-}
-func (ir *TimeResolvable[T, Val]) ArrayMinCount(min int) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayMinCount(min))
-	return ir
-}
-func (ir *TimeResolvable[T, Val]) ArrayMaxCount(max int) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayMaxCount(max))
-	return ir
-}
-func (ir *TimeResolvable[T, Val]) ArrayCountBetween(min, max int) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayCountBetween(min, max))
+func (ir *TimeResolvable[T, Val]) DateBefore(max time.Time) *TimeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateBefore(max))
 	return ir
 }
 
-func (ir *TimeResolvable[T, Val]) Accepted() *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Accepted())
+func (ir *TimeResolvable[T, Val]) DateBeforeOrEqual(max time.Time) *TimeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateBeforeOrEqual(max))
 	return ir
 }
-func (ir *TimeResolvable[T, Val]) AcceptedIf(field string, equals string) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AcceptedIf(field, equals))
-	return ir
-}
-func (ir *TimeResolvable[T, Val]) Boolean() *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Boolean())
-	return ir
-}
-func (ir *TimeResolvable[T, Val]) Declined() *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Declined())
-	return ir
-}
-func (ir *TimeResolvable[T, Val]) DeclinedIf(field string, equals string) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DeclinedIf(field, equals))
+
+func (ir *TimeResolvable[T, Val]) DateEquals(exact time.Time) *TimeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateEquals(exact))
 	return ir
 }
 
@@ -566,128 +554,8 @@ func (ir *TimeResolvable[T, Val]) DateAfter(min time.Time) *TimeResolvable[T, Va
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateAfter(min))
 	return ir
 }
+
 func (ir *TimeResolvable[T, Val]) DateAfterOrEqual(min time.Time) *TimeResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateAfterOrEqual(min))
 	return ir
 }
-func (ir *TimeResolvable[T, Val]) DateBefore(max time.Time) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateBefore(max))
-	return ir
-}
-func (ir *TimeResolvable[T, Val]) DateBeforeOrEqual(max time.Time) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateBeforeOrEqual(max))
-	return ir
-}
-func (ir *TimeResolvable[T, Val]) DateEquals(exact time.Time) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateEquals(exact))
-	return ir
-}
-
-func (ir *TimeResolvable[T, Val]) Numeric() *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Numeric())
-	return ir
-}
-func (ir *TimeResolvable[T, Val]) Decimals(maxPlaces int) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Decimals(maxPlaces))
-	return ir
-}
-func (ir *TimeResolvable[T, Val]) Integer() *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Integer())
-	return ir
-}
-func (ir *TimeResolvable[T, Val]) NumberBetween(min, max float64) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NumberBetween(min, max))
-	return ir
-}
-func (ir *TimeResolvable[T, Val]) Digits(length int) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Digits(length))
-	return ir
-}
-func (ir *TimeResolvable[T, Val]) EqualsInteger(target int64) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EqualsInteger(target))
-	return ir
-}
-func (ir *TimeResolvable[T, Val]) Equals(target float64, epsilon ...float64) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Equals(target, epsilon...))
-	return ir
-}
-func (ir *TimeResolvable[T, Val]) GreaterThan(target float64) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.GreaterThan(target))
-	return ir
-}
-func (ir *TimeResolvable[T, Val]) GreaterThanOrEqual(target float64, epsilon ...float64) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.GreaterThanOrEqual(target, epsilon...))
-	return ir
-}
-func (ir *TimeResolvable[T, Val]) LessThan(target float64) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LessThan(target))
-	return ir
-}
-func (ir *TimeResolvable[T, Val]) LessThanOrEqual(target float64, epsilon ...float64) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LessThanOrEqual(target, epsilon...))
-	return ir
-}
-
-func (ir *TimeResolvable[T, Val]) Alpha() *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Alpha())
-	return ir
-}
-func (ir *TimeResolvable[T, Val]) AlphaNumeric() *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AlphaNumeric())
-	return ir
-}
-func (ir *TimeResolvable[T, Val]) AlphaDash() *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AlphaDash())
-	return ir
-}
-func (ir *TimeResolvable[T, Val]) Ascii() *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Ascii())
-	return ir
-}
-func (ir *TimeResolvable[T, Val]) DoesntEndWith(suffixes ...string) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntEndWith(suffixes...))
-	return ir
-}
-func (ir *TimeResolvable[T, Val]) EndsWith(suffixes ...string) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EndsWith(suffixes...))
-	return ir
-}
-func (ir *TimeResolvable[T, Val]) Lowercase() *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Lowercase())
-	return ir
-}
-func (ir *TimeResolvable[T, Val]) Uppercase() *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Uppercase())
-	return ir
-}
-func (ir *TimeResolvable[T, Val]) Same(other string) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
-	return ir
-}
-func (ir *TimeResolvable[T, Val]) StartsWith(prefixes ...string) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.StartsWith(prefixes...))
-	return ir
-}
-func (ir *TimeResolvable[T, Val]) Email() *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Email())
-	return ir
-}
-func (ir *TimeResolvable[T, Val]) In(allowed ...string) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
-	return ir
-}
-func (ir *TimeResolvable[T, Val]) IPAddress() *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IPAddress())
-	return ir
-}
-func (ir *TimeResolvable[T, Val]) Json() *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Json())
-	return ir
-}
-
-func (ir *TimeResolvable[T, Val]) NoImplicitRules() *TimeResolvable[T, Val] {
-	ir.ImplicitRulesBool = false
-	return ir
-}
-
-// END GENERATED METHODS

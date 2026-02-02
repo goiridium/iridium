@@ -33,8 +33,8 @@ type FileUploadResolvable[T core.Model, Val types.Value] struct {
 	VisibilityFn   func(ctx *ctxPage.Field[T], fileUid string) bool
 }
 
-func NewFileUploadResolvable[T core.Model](name string) *FileUploadResolvable[T, any] {
-	u := &FileUploadResolvable[T, any]{
+func NewFileUploadResolvable[T core.Model](name string) *FileUploadResolvable[T, string] {
+	u := &FileUploadResolvable[T, string]{
 		BaseFormFieldResolvable:    field.NewBaseFormFieldResolvable[T](name),
 		FileUploadConfigResolvable: nested.NewFileUploadConfigResolvable[T](),
 		FilePondDriver:             files.NewLocalFileUploader[T]("./test_files/tmp", "./test_files/storage", false),
@@ -399,6 +399,8 @@ func (ir *FileUploadResolvable[T, Val]) HiddenFn(value func(ctx *ctxPage.Field[T
 	return ir
 }
 
+// END GENERATED METHODS
+
 // Rules //
 // Rules allows you to provide a list of validation rules to run on your field.
 func (r *FileUploadResolvable[T, Val]) Rules(fns ...*rules.Rule) *FileUploadResolvable[T, Val] {
@@ -414,6 +416,23 @@ func (ir *FileUploadResolvable[T, Val]) CustomRules(rs ...rules.CustomValidation
 	ir.CustomValidationRulesArr = customRules
 	return ir
 }
+
+func (r *FileUploadResolvable[T, Val]) RequiredIf(field, equals string) *FileUploadResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
+	return r
+}
+
+func (ir *FileUploadResolvable[T, Val]) Same(other string) *FileUploadResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
+	return ir
+}
+
+// TODO - update with typing conversions!
+func (ir *FileUploadResolvable[T, Val]) In(allowed ...string) *FileUploadResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
+	return ir
+}
+
 func (ir *FileUploadResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *FileUploadResolvable[T, Val] {
 	var customRules []*rules.CustomRule[T]
 	for _, r := range rs {
@@ -426,11 +445,6 @@ func (ir *FileUploadResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrVali
 // Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
 func (r *FileUploadResolvable[T, Val]) Required() *FileUploadResolvable[T, Val] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
-	return r
-}
-
-func (r *FileUploadResolvable[T, Val]) RequiredIf(field, equals string) *FileUploadResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
 	return r
 }
 
@@ -454,178 +468,7 @@ func (r *FileUploadResolvable[T, Val]) Prohibits(other string) *FileUploadResolv
 	return r
 }
 
-func (ir *FileUploadResolvable[T, Val]) ArrayContains(needle string) *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayContains(needle))
-	return ir
-}
-func (ir *FileUploadResolvable[T, Val]) ArrayDoesntContain(needle string) *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayDoesntContain(needle))
-	return ir
-}
-func (ir *FileUploadResolvable[T, Val]) ArrayDistinct() *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayDistinct())
-	return ir
-}
-func (ir *FileUploadResolvable[T, Val]) ArrayMinCount(min int) *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayMinCount(min))
-	return ir
-}
-func (ir *FileUploadResolvable[T, Val]) ArrayMaxCount(max int) *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayMaxCount(max))
-	return ir
-}
-func (ir *FileUploadResolvable[T, Val]) ArrayCountBetween(min, max int) *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayCountBetween(min, max))
-	return ir
-}
-
-func (ir *FileUploadResolvable[T, Val]) Accepted() *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Accepted())
-	return ir
-}
-func (ir *FileUploadResolvable[T, Val]) AcceptedIf(field string, equals string) *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AcceptedIf(field, equals))
-	return ir
-}
-func (ir *FileUploadResolvable[T, Val]) Boolean() *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Boolean())
-	return ir
-}
-func (ir *FileUploadResolvable[T, Val]) Declined() *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Declined())
-	return ir
-}
-func (ir *FileUploadResolvable[T, Val]) DeclinedIf(field string, equals string) *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DeclinedIf(field, equals))
-	return ir
-}
-
-func (ir *FileUploadResolvable[T, Val]) DateAfter(min time.Time) *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateAfter(min))
-	return ir
-}
-func (ir *FileUploadResolvable[T, Val]) DateAfterOrEqual(min time.Time) *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateAfterOrEqual(min))
-	return ir
-}
-func (ir *FileUploadResolvable[T, Val]) DateBefore(max time.Time) *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateBefore(max))
-	return ir
-}
-func (ir *FileUploadResolvable[T, Val]) DateBeforeOrEqual(max time.Time) *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateBeforeOrEqual(max))
-	return ir
-}
-func (ir *FileUploadResolvable[T, Val]) DateEquals(exact time.Time) *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateEquals(exact))
-	return ir
-}
-
-func (ir *FileUploadResolvable[T, Val]) Numeric() *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Numeric())
-	return ir
-}
-func (ir *FileUploadResolvable[T, Val]) Decimals(maxPlaces int) *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Decimals(maxPlaces))
-	return ir
-}
-func (ir *FileUploadResolvable[T, Val]) Integer() *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Integer())
-	return ir
-}
-func (ir *FileUploadResolvable[T, Val]) NumberBetween(min, max float64) *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NumberBetween(min, max))
-	return ir
-}
-func (ir *FileUploadResolvable[T, Val]) Digits(length int) *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Digits(length))
-	return ir
-}
-func (ir *FileUploadResolvable[T, Val]) EqualsInteger(target int64) *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EqualsInteger(target))
-	return ir
-}
-func (ir *FileUploadResolvable[T, Val]) Equals(target float64, epsilon ...float64) *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Equals(target, epsilon...))
-	return ir
-}
-func (ir *FileUploadResolvable[T, Val]) GreaterThan(target float64) *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.GreaterThan(target))
-	return ir
-}
-func (ir *FileUploadResolvable[T, Val]) GreaterThanOrEqual(target float64, epsilon ...float64) *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.GreaterThanOrEqual(target, epsilon...))
-	return ir
-}
-func (ir *FileUploadResolvable[T, Val]) LessThan(target float64) *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LessThan(target))
-	return ir
-}
-func (ir *FileUploadResolvable[T, Val]) LessThanOrEqual(target float64, epsilon ...float64) *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LessThanOrEqual(target, epsilon...))
-	return ir
-}
-
-func (ir *FileUploadResolvable[T, Val]) Alpha() *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Alpha())
-	return ir
-}
-func (ir *FileUploadResolvable[T, Val]) AlphaNumeric() *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AlphaNumeric())
-	return ir
-}
-func (ir *FileUploadResolvable[T, Val]) AlphaDash() *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AlphaDash())
-	return ir
-}
-func (ir *FileUploadResolvable[T, Val]) Ascii() *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Ascii())
-	return ir
-}
-func (ir *FileUploadResolvable[T, Val]) DoesntEndWith(suffixes ...string) *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntEndWith(suffixes...))
-	return ir
-}
-func (ir *FileUploadResolvable[T, Val]) EndsWith(suffixes ...string) *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EndsWith(suffixes...))
-	return ir
-}
-func (ir *FileUploadResolvable[T, Val]) Lowercase() *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Lowercase())
-	return ir
-}
-func (ir *FileUploadResolvable[T, Val]) Uppercase() *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Uppercase())
-	return ir
-}
-func (ir *FileUploadResolvable[T, Val]) Same(other string) *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
-	return ir
-}
-func (ir *FileUploadResolvable[T, Val]) StartsWith(prefixes ...string) *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.StartsWith(prefixes...))
-	return ir
-}
-func (ir *FileUploadResolvable[T, Val]) Email() *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Email())
-	return ir
-}
-func (ir *FileUploadResolvable[T, Val]) In(allowed ...string) *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
-	return ir
-}
-func (ir *FileUploadResolvable[T, Val]) IPAddress() *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IPAddress())
-	return ir
-}
-func (ir *FileUploadResolvable[T, Val]) Json() *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Json())
-	return ir
-}
-
 func (ir *FileUploadResolvable[T, Val]) NoImplicitRules() *FileUploadResolvable[T, Val] {
 	ir.ImplicitRulesBool = false
 	return ir
 }
-
-// END GENERATED METHODS

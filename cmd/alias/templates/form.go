@@ -32,35 +32,35 @@ func Form(driver ...driver.IDriver[{{.QualifiedTypeName}}]) *form.FormDefinition
 
 // Form Fields
 
-func FormInput(name string) *components.InputResolvable[{{.QualifiedTypeName}}] {
-	return components.NewInputResolvable[{{.QualifiedTypeName}}](name)
+func FormInput(name string) *components.InputResolvable[{{.QualifiedTypeName}}, string] {
+	return components.NewInputResolvable[{{.QualifiedTypeName}}, string](name)
 }
 
-func FormRadio(name string) *components.RadioResolvable[{{.QualifiedTypeName}}] {
-	return components.NewRadioResolvable[{{.QualifiedTypeName}}](name)
+func FormRadio(name string) *components.RadioResolvable[{{.QualifiedTypeName}}, string] {
+	return components.NewRadioResolvable[{{.QualifiedTypeName}}, string](name)
 }
 
-func FormSelect(name string) *components.SelectResolvable[{{.QualifiedTypeName}}] {
-	return components.NewSelectResolvable[{{.QualifiedTypeName}}](name)
+func FormSelect(name string) *components.SelectResolvable[{{.QualifiedTypeName}}, string] {
+	return components.NewSelectResolvable[{{.QualifiedTypeName}},string](name)
 }
 
-func FormTextArea(name string) *components.TextAreaResolvable[{{.QualifiedTypeName}}] {
-	return components.NewTextAreaResolvable[{{.QualifiedTypeName}}](name)
+func FormTextArea(name string) *components.TextAreaResolvable[{{.QualifiedTypeName}},string] {
+	return components.NewTextAreaResolvable[{{.QualifiedTypeName}},string](name)
 }
 
-func FormSwitch(name string) *components.SwitchResolvable[{{.QualifiedTypeName}}] {
-	return components.NewSwitchResolvable[{{.QualifiedTypeName}}](name)
+func FormSwitch(name string) *components.SwitchResolvable[{{.QualifiedTypeName}},bool] {
+	return components.NewSwitchResolvable[{{.QualifiedTypeName}},bool](name)
 }
 
 func FormTime(name string) *components.TimeResolvable[{{.QualifiedTypeName}}, time.Time] {
-	return components.NewTimeResolvable[{{.QualifiedTypeName}}](name)
+	return components.NewTimeResolvable[{{.QualifiedTypeName}}, time.Time](name)
 }
 
-func FormRange(name string) *components.RangeResolvable[{{.QualifiedTypeName}}] {
-	return components.NewRangeResolvable[{{.QualifiedTypeName}}](name)
+func FormRange(name string) *components.RangeResolvable[{{.QualifiedTypeName}}, int] {
+	return components.NewRangeResolvable[{{.QualifiedTypeName}},int](name)
 }
 
-func FormFileUpload(name string) *components.FileUploadResolvable[{{.QualifiedTypeName}}] {
+func FormFileUpload(name string) *components.FileUploadResolvable[{{.QualifiedTypeName}},string] {
 	return components.NewFileUploadResolvable[{{.QualifiedTypeName}}](name)
 }
 

@@ -10,6 +10,7 @@ import (
 	"text/template"
 
 	"github.com/iridiumgo/iridium/tools/generate_builders/templates"
+	"github.com/iridiumgo/iridium/tools/generate_builders/templates/rules"
 )
 
 // Config for each field type that needs generated methods
@@ -20,6 +21,8 @@ type FieldConfig struct {
 	Option1      string
 	Option2      string
 	Option3      string
+	RuleGroups   []string // e.g., []string{"general", "bool"}
+	ExcludeRules []string // e.g., []string{"AcceptedIf"}
 }
 
 // templates map holds all parsed templates, keyed by their constant.
@@ -61,14 +64,14 @@ func main() {
 	// Configure all your field types here
 	configs := []FieldConfig{
 		// Resolvable field types
-		{Name: "Input", FilePath: "core/field/components/input_resolvable.go", TemplateType: TemplateResolvableFormFields},
-		{Name: "Time", FilePath: "core/field/components/time_resolvable.go", TemplateType: TemplateResolvableFormFields},
-		{Name: "FileUpload", FilePath: "core/field/components/file_upload_resolvable.go", TemplateType: TemplateResolvableFormFields},
-		{Name: "Radio", FilePath: "core/field/components/radio_resolvable.go", TemplateType: TemplateResolvableFormFields},
-		{Name: "Range", FilePath: "core/field/components/range_resolvable.go", TemplateType: TemplateResolvableFormFields},
-		{Name: "Select", FilePath: "core/field/components/select_resolvable.go", TemplateType: TemplateResolvableFormFields},
-		{Name: "Switch", FilePath: "core/field/components/switch_resolvable.go", TemplateType: TemplateResolvableFormFields},
-		{Name: "TextArea", FilePath: "core/field/components/text_area_resolvable.go", TemplateType: TemplateResolvableFormFields},
+		{Name: "Input", FilePath: "core/field/components/input_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "string", "number"}},
+		{Name: "Time", FilePath: "core/field/components/time_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "date"}},
+		{Name: "FileUpload", FilePath: "core/field/components/file_upload_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general"}},
+		{Name: "Radio", FilePath: "core/field/components/radio_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "array"}},
+		{Name: "Range", FilePath: "core/field/components/range_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "number"}},
+		{Name: "Select", FilePath: "core/field/components/select_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "array", "string"}},
+		{Name: "Switch", FilePath: "core/field/components/switch_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "bool"}},
+		{Name: "TextArea", FilePath: "core/field/components/text_area_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "string"}},
 
 		// Resolvable Layouts
 		{Name: "Grid", FilePath: "core/field/layout/grid_resolvable.go", TemplateType: TemplateResolvableFormLayouts},
@@ -115,24 +118,25 @@ func main() {
 }
 
 func processFile(cfg FieldConfig, dryRun bool) error {
-	// Read the file
 	content, err := os.ReadFile(cfg.FilePath)
 	if err != nil {
-		return fmt.Errorf("reading file: %w", err)
+		return err
 	}
 
-	// *** UPDATED: Select template from map ***
+	// 1. Get base template
 	tmpl, ok := templateMap[cfg.TemplateType]
 	if !ok {
-		return fmt.Errorf("no template found for type: %q", cfg.TemplateType)
+		return fmt.Errorf("no template: %q", cfg.TemplateType)
 	}
 
 	var buf bytes.Buffer
 	if err := tmpl.Execute(&buf, cfg); err != nil {
-		return fmt.Errorf("executing template: %w", err)
+		return err
 	}
-	generatedMethods := buf.String()
 
+	// 2. Generate and append validation rules
+	ruleMethods := generateRuleMethods(cfg)
+	generatedMethods := buf.String() + ruleMethods
 	// Replace or insert the generated methods
 	newContent := replaceOrInsertGenerated(string(content), generatedMethods)
 
@@ -156,6 +160,33 @@ func processFile(cfg FieldConfig, dryRun bool) error {
 
 	fmt.Printf("✓ Updated %s\n", cfg.FilePath)
 	return nil
+}
+
+func generateRuleMethods(cfg FieldConfig) string {
+	var sb strings.Builder
+	excluded := make(map[string]bool)
+	for _, e := range cfg.ExcludeRules {
+		excluded[e] = true
+	}
+
+	for _, groupName := range cfg.RuleGroups {
+		group, ok := rules.RuleRegistry[groupName]
+		if !ok {
+			continue
+		}
+
+		for ruleName, ruleTemplate := range group {
+			if excluded[ruleName] {
+				continue
+			}
+
+			t := template.Must(template.New(ruleName).Parse(ruleTemplate))
+			var buf bytes.Buffer
+			t.Execute(&buf, cfg)
+			sb.WriteString(buf.String())
+		}
+	}
+	return sb.String()
 }
 
 func replaceOrInsertGenerated(content, generated string) string {
