@@ -8,6 +8,8 @@ var FormAliasImportTemplate = []string{
 	"github.com/iridiumgo/iridium/core/context/ctxPage",
 	"github.com/iridiumgo/iridium/core/form",
 	"github.com/iridiumgo/iridium/core/driver",
+	"github.com/iridiumgo/iridium/core/types",
+	"time",
 }
 
 var FormAliasTemplate = `
@@ -50,7 +52,7 @@ func FormSwitch(name string) *components.SwitchResolvable[{{.QualifiedTypeName}}
 	return components.NewSwitchResolvable[{{.QualifiedTypeName}}](name)
 }
 
-func FormTime(name string) *components.TimeResolvable[{{.QualifiedTypeName}}] {
+func FormTime(name string) *components.TimeResolvable[{{.QualifiedTypeName}}, time.Time] {
 	return components.NewTimeResolvable[{{.QualifiedTypeName}}](name)
 }
 
@@ -88,5 +90,22 @@ func FormTabs(name string) *tabs.TabContainerResolvable[{{.QualifiedTypeName}}] 
 func FormTab(name string) *tabs.TabResolvable[{{.QualifiedTypeName}}] {
 	return tabs.NewTabResolvable[{{.QualifiedTypeName}}](name)
 }
+
+func Set[T types.Value](ctx *ctxPage.Field[{{.QualifiedTypeName}}], path string, values T) error {
+	return ctx.SetArr(path, types.ToStringArr[T](values))
+}
+func Get[T types.Value](ctx *ctxPage.Field[{{.QualifiedTypeName}}], path string) (T, error) {
+	var zero T
+	x, err := ctx.GetArr(path)
+	if err != nil {
+		return zero, err
+	}
+	parsed, err := types.Parse[T](x)
+	if err != nil {
+		return zero, err
+	}
+	return parsed, nil
+}
+
 
 `
