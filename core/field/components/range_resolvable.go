@@ -128,7 +128,7 @@ func (r *RangeResolvable[T, Val]) DefaultValue(value Val) *RangeResolvable[T, Va
 }
 
 // DefaultValueFn is a callback wrapper for DefaultValue
-func (r *RangeResolvable[T, Val]) DefaultValueFn(fn func(ctx *ctxPage.Field[T]) string) *RangeResolvable[T, Val] {
+func (r *RangeResolvable[T, Val]) DefaultValueFn(fn func(ctx *ctxPage.Field[T]) Val) *RangeResolvable[T, Val] {
 	util.SetFieldValue(&r.DefaultValueArr, fieldUtil.DefaultValueFnTypeConverter(fn))
 	return r
 }

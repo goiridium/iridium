@@ -51,7 +51,7 @@ func (r *{{.Name}}Resolvable[T, Val]) DefaultValue(value Val) *{{.Name}}Resolvab
 }
 
 // DefaultValueFn is a callback wrapper for DefaultValue
-func (r *{{.Name}}Resolvable[T, Val]) DefaultValueFn(fn func(ctx *ctxPage.Field[T]) string) *{{.Name}}Resolvable[T, Val] {
+func (r *{{.Name}}Resolvable[T, Val]) DefaultValueFn(fn func(ctx *ctxPage.Field[T]) Val) *{{.Name}}Resolvable[T, Val] {
 	util.SetFieldValue(&r.DefaultValueArr, fieldUtil.DefaultValueFnTypeConverter(fn))
 	return r
 }

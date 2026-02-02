@@ -335,7 +335,7 @@ func (r *TimeResolvable[T, Val]) DefaultValue(value Val) *TimeResolvable[T, Val]
 }
 
 // DefaultValueFn is a callback wrapper for DefaultValue
-func (r *TimeResolvable[T, Val]) DefaultValueFn(fn func(ctx *ctxPage.Field[T]) string) *TimeResolvable[T, Val] {
+func (r *TimeResolvable[T, Val]) DefaultValueFn(fn func(ctx *ctxPage.Field[T]) Val) *TimeResolvable[T, Val] {
 	util.SetFieldValue(&r.DefaultValueArr, fieldUtil.DefaultValueFnTypeConverter(fn))
 	return r
 }
