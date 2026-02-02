@@ -273,23 +273,6 @@ func (ir *TextAreaResolvable[T, Val]) HiddenFn(value func(ctx *ctxPage.Field[T])
 	return ir
 }
 
-// END GENERATED METHODS
-
-func (ir *TextAreaResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *TextAreaResolvable[T, Val] {
-	var customRules []*rules.CustomRule[T]
-	for _, r := range rs {
-		customRules = append(customRules, rules.CustomArr[T](r))
-	}
-	ir.CustomValidationRulesArr = customRules
-	return ir
-}
-
-// Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
-func (r *TextAreaResolvable[T, Val]) Required() *TextAreaResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
-	return r
-}
-
 func (r *TextAreaResolvable[T, Val]) RequiredWith(fields ...string) *TextAreaResolvable[T, Val] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
 	return r
@@ -310,6 +293,12 @@ func (r *TextAreaResolvable[T, Val]) Prohibits(other string) *TextAreaResolvable
 	return r
 }
 
+// TODO - update with typing conversions!
+func (ir *TextAreaResolvable[T, Val]) In(allowed ...string) *TextAreaResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
+	return ir
+}
+
 func (ir *TextAreaResolvable[T, Val]) NoImplicitRules() *TextAreaResolvable[T, Val] {
 	ir.ImplicitRulesBool = false
 	return ir
@@ -322,10 +311,10 @@ func (r *TextAreaResolvable[T, Val]) Rules(fns ...*rules.Rule) *TextAreaResolvab
 	return r
 }
 
-func (ir *TextAreaResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *TextAreaResolvable[T, Val] {
+func (ir *TextAreaResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *TextAreaResolvable[T, Val] {
 	var customRules []*rules.CustomRule[T]
 	for _, r := range rs {
-		customRules = append(customRules, rules.Custom[T](r))
+		customRules = append(customRules, rules.CustomArr[T](r))
 	}
 	ir.CustomValidationRulesArr = customRules
 	return ir
@@ -341,9 +330,23 @@ func (ir *TextAreaResolvable[T, Val]) Same(other string) *TextAreaResolvable[T, 
 	return ir
 }
 
-// TODO - update with typing conversions!
-func (ir *TextAreaResolvable[T, Val]) In(allowed ...string) *TextAreaResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
+func (ir *TextAreaResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *TextAreaResolvable[T, Val] {
+	var customRules []*rules.CustomRule[T]
+	for _, r := range rs {
+		customRules = append(customRules, rules.Custom[T](r))
+	}
+	ir.CustomValidationRulesArr = customRules
+	return ir
+}
+
+// Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
+func (r *TextAreaResolvable[T, Val]) Required() *TextAreaResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
+	return r
+}
+
+func (ir *TextAreaResolvable[T, Val]) AlphaNumeric() *TextAreaResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AlphaNumeric())
 	return ir
 }
 
@@ -352,18 +355,13 @@ func (ir *TextAreaResolvable[T, Val]) AlphaDash() *TextAreaResolvable[T, Val] {
 	return ir
 }
 
-func (ir *TextAreaResolvable[T, Val]) EndsWith(suffixes ...string) *TextAreaResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EndsWith(suffixes...))
-	return ir
-}
-
-func (ir *TextAreaResolvable[T, Val]) Lowercase() *TextAreaResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Lowercase())
-	return ir
-}
-
 func (ir *TextAreaResolvable[T, Val]) Uppercase() *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Uppercase())
+	return ir
+}
+
+func (ir *TextAreaResolvable[T, Val]) StartsWith(prefixes ...string) *TextAreaResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.StartsWith(prefixes...))
 	return ir
 }
 
@@ -372,18 +370,8 @@ func (ir *TextAreaResolvable[T, Val]) Email() *TextAreaResolvable[T, Val] {
 	return ir
 }
 
-func (ir *TextAreaResolvable[T, Val]) Json() *TextAreaResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Json())
-	return ir
-}
-
-func (ir *TextAreaResolvable[T, Val]) Alpha() *TextAreaResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Alpha())
-	return ir
-}
-
-func (ir *TextAreaResolvable[T, Val]) AlphaNumeric() *TextAreaResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AlphaNumeric())
+func (ir *TextAreaResolvable[T, Val]) IPAddress() *TextAreaResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IPAddress())
 	return ir
 }
 
@@ -397,12 +385,24 @@ func (ir *TextAreaResolvable[T, Val]) DoesntEndWith(suffixes ...string) *TextAre
 	return ir
 }
 
-func (ir *TextAreaResolvable[T, Val]) StartsWith(prefixes ...string) *TextAreaResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.StartsWith(prefixes...))
+func (ir *TextAreaResolvable[T, Val]) EndsWith(suffixes ...string) *TextAreaResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EndsWith(suffixes...))
 	return ir
 }
 
-func (ir *TextAreaResolvable[T, Val]) IPAddress() *TextAreaResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IPAddress())
+func (ir *TextAreaResolvable[T, Val]) Lowercase() *TextAreaResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Lowercase())
 	return ir
 }
+
+func (ir *TextAreaResolvable[T, Val]) Json() *TextAreaResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Json())
+	return ir
+}
+
+func (ir *TextAreaResolvable[T, Val]) Alpha() *TextAreaResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Alpha())
+	return ir
+}
+
+// END GENERATED METHODS

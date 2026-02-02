@@ -257,3 +257,6 @@ func (ir *CardResolvable[T]) HiddenFn(value func(ctx *ctxPage.Field[T]) bool) *C
 }
 
 // END GENERATED METHODS
+
+// END GENERATED METHODS
+// END GENERATED METHODS

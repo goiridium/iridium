@@ -128,3 +128,6 @@ func (swc *SelectFilterConcrete[T, Query]) InFilterModal() *SelectFilterConcrete
 }
 
 // END GENERATED METHODS
+
+// END GENERATED METHODS
+// END GENERATED METHODS
