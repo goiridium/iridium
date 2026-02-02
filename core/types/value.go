@@ -9,11 +9,13 @@ import (
 	"github.com/iridiumgo/iridium/core/globals"
 )
 
+type Number interface {
+	float64 | float32 | int | int8 | int16 | int32 | int64 | uint | uint8 | uint16 | uint32 | uint64
+}
+
 // SingleValue represents the primitive scalar types.
 type SingleValue interface {
-	float64 | float32 |
-		int | int8 | int16 | int32 | int64 |
-		uint | uint8 | uint16 | uint32 | uint64 |
+	Number |
 		string | bool | time.Time
 }
 
@@ -48,7 +50,6 @@ func ToStringArr[V Value](val V) []string {
 		}
 		return out
 	}
-
 	// Handle Scalars
 	return []string{toRawString(val)}
 }

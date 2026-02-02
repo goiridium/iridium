@@ -328,7 +328,7 @@ func (r *SelectResolvable[T, Val]) DefaultValue(value Val) *SelectResolvable[T, 
 }
 
 // DefaultValueFn is a callback wrapper for DefaultValue
-func (r *SelectResolvable[T, Val]) DefaultValueFn(fn func(ctx *ctxPage.Field[T]) string) *SelectResolvable[T, Val] {
+func (r *SelectResolvable[T, Val]) DefaultValueFn(fn func(ctx *ctxPage.Field[T]) Val) *SelectResolvable[T, Val] {
 	util.SetFieldValue(&r.DefaultValueArr, fieldUtil.DefaultValueFnTypeConverter(fn))
 	return r
 }

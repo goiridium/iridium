@@ -95,12 +95,28 @@ func (ir *InputResolvable[T, Val]) Text() *InputResolvable[T, Val] {
 }
 
 // Number sets the html input type to 'number'.
-func (ir *InputResolvable[T, Val]) Number() *InputResolvable[T, Val] {
+func (ir *InputResolvable[T, Val]) Number() *InputResolvable[T, int] {
 	util.SetFieldValue(&ir.TypeStr, config.NumberInputType.String())
 	if ir.ImplicitRulesBool {
 		ir.AddRule(rules.Numeric())
 	}
-	return ir
+	return cloneInputResolvable[T, Val, int](ir)
+}
+
+func (ir *InputResolvable[T, Val]) Integer() *InputResolvable[T, int] {
+	util.SetFieldValue(&ir.TypeStr, config.NumberInputType.String())
+	if ir.ImplicitRulesBool {
+		ir.AddRule(rules.Numeric(), rules.Integer())
+	}
+	return cloneInputResolvable[T, Val, int](ir)
+}
+
+func (ir *InputResolvable[T, Val]) Float() *InputResolvable[T, float32] {
+	util.SetFieldValue(&ir.TypeStr, config.NumberInputType.String())
+	if ir.ImplicitRulesBool {
+		ir.AddRule(rules.Numeric(), rules.Integer())
+	}
+	return cloneInputResolvable[T, Val, float32](ir)
 }
 
 // NumericStep sets the step attribute on numeric type inputs. You should apply Number when in use as well.
@@ -269,7 +285,11 @@ func (ir *InputResolvable[T, Val]) Resolve(ctx *ctxPage.Field[T]) field.IFormFie
 }
 
 func (ir *InputResolvable[T, Val]) Copy() field.IFormFieldResolvable[T] {
-	return &InputResolvable[T, Val]{
+	return cloneInputResolvable[T, Val, Val](ir)
+}
+
+func cloneInputResolvable[T core.Model, From types.Value, To types.Value](ir *InputResolvable[T, From]) *InputResolvable[T, To] {
+	return &InputResolvable[T, To]{
 		BaseFormFieldResolvable: ir.BaseFormFieldResolvable.Copy(),
 		TextStr:                 ir.TextStr,
 		DescriptionStr:          ir.DescriptionStr,
@@ -334,7 +354,7 @@ func (r *InputResolvable[T, Val]) DefaultValue(value Val) *InputResolvable[T, Va
 }
 
 // DefaultValueFn is a callback wrapper for DefaultValue
-func (r *InputResolvable[T, Val]) DefaultValueFn(fn func(ctx *ctxPage.Field[T]) string) *InputResolvable[T, Val] {
+func (r *InputResolvable[T, Val]) DefaultValueFn(fn func(ctx *ctxPage.Field[T]) Val) *InputResolvable[T, Val] {
 	util.SetFieldValue(&r.DefaultValueArr, fieldUtil.DefaultValueFnTypeConverter(fn))
 	return r
 }

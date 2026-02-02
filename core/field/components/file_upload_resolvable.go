@@ -273,7 +273,7 @@ func (r *FileUploadResolvable[T, Val]) DefaultValue(value Val) *FileUploadResolv
 }
 
 // DefaultValueFn is a callback wrapper for DefaultValue
-func (r *FileUploadResolvable[T, Val]) DefaultValueFn(fn func(ctx *ctxPage.Field[T]) string) *FileUploadResolvable[T, Val] {
+func (r *FileUploadResolvable[T, Val]) DefaultValueFn(fn func(ctx *ctxPage.Field[T]) Val) *FileUploadResolvable[T, Val] {
 	util.SetFieldValue(&r.DefaultValueArr, fieldUtil.DefaultValueFnTypeConverter(fn))
 	return r
 }

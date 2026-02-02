@@ -165,7 +165,7 @@ func (r *RadioResolvable[T, Val]) DefaultValue(value Val) *RadioResolvable[T, Va
 }
 
 // DefaultValueFn is a callback wrapper for DefaultValue
-func (r *RadioResolvable[T, Val]) DefaultValueFn(fn func(ctx *ctxPage.Field[T]) string) *RadioResolvable[T, Val] {
+func (r *RadioResolvable[T, Val]) DefaultValueFn(fn func(ctx *ctxPage.Field[T]) Val) *RadioResolvable[T, Val] {
 	util.SetFieldValue(&r.DefaultValueArr, fieldUtil.DefaultValueFnTypeConverter(fn))
 	return r
 }

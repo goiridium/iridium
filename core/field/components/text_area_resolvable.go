@@ -149,7 +149,7 @@ func (r *TextAreaResolvable[T, Val]) DefaultValue(value Val) *TextAreaResolvable
 }
 
 // DefaultValueFn is a callback wrapper for DefaultValue
-func (r *TextAreaResolvable[T, Val]) DefaultValueFn(fn func(ctx *ctxPage.Field[T]) string) *TextAreaResolvable[T, Val] {
+func (r *TextAreaResolvable[T, Val]) DefaultValueFn(fn func(ctx *ctxPage.Field[T]) Val) *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&r.DefaultValueArr, fieldUtil.DefaultValueFnTypeConverter(fn))
 	return r
 }
