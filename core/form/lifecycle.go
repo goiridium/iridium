@@ -16,6 +16,8 @@ import (
 	"github.com/iridiumgo/iridium/core/notification"
 )
 
+// MAX_SET_CHAIN_DEPTH is the maximum number of AfterStateUpdated callbacks that can be chained together.
+// This is a safety mechanism.
 const MAX_SET_CHAIN_DEPTH = 20
 
 // FormLifecycleHooks defines all form-level lifecycle hooks. These hooks run sequentially and failures short-circuit the lifecycle.
@@ -330,7 +332,7 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 
 		// Check for recursion/cycles
 		if flm.activeSets.Contains(targetNode.FullPath) {
-			return fmt.Errorf("circular dependency detected: field %s is already being updated in this chain. Aborting the loop...", targetNode.FullPath)
+			return fmt.Errorf("circular dependency detected! Field %s is already being updated in this chain. Aborting the loop...", targetNode.FullPath)
 		}
 
 		// Check for max depth
