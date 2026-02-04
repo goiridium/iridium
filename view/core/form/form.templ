@@ -39,7 +39,7 @@ templ (cf *Form) Component() {
       hx-swap="morph"
       hx-indicator="#htmx-indicator"
       enctype="multipart/form-data"
-
+      x-data={ fmt.Sprintf("global_form(%s)", touchedFieldsList) }
     >
         <!-- SSE Sync handler -->
         <div
@@ -50,7 +50,6 @@ templ (cf *Form) Component() {
           hx-indicator="#htmx-indicator"
           hidden
         ></div>
-        <div x-data={ fmt.Sprintf("global_form(%s)", touchedFieldsList) }>
               <input data-no-morph type="hidden" name="_touched"  :value="Array.from(touched).join(',')" />
  for _, component := range cf.FieldsArr {
         if !component.IsHidden() {
@@ -91,7 +90,6 @@ templ (cf *Form) Component() {
               </div>
           </div>
       }
-        </div>
 
     </form>
 }
