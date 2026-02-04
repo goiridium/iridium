@@ -54,10 +54,11 @@ templ (dt *Time) Component() {
 
 
     <div
+    data-no-morph
         x-data={ fmt.Sprintf("global_date_picker(%s, %s)", configJSON, defaultDateJSON) }
     >
         @FieldWrapper(dt) {
-            <div class="relative">
+            <div class="relative" >
                 if dt.GetPrefixIcon() != nil {
                     <div class="input-icon" data-icon-left data-clickable?={len(dt.GetPrefixIcon().AttributesMap) != 0}>
                         @dt.GetPrefixIcon().Component()

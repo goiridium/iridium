@@ -3,6 +3,7 @@ export const date_picker = (config, defaultDate) => ({
     isMultiple: false,
     isMultipleOrRange: false,
     isRange: false,
+    inputElement: null,
 
     init() {
         this.setup();
@@ -17,6 +18,7 @@ export const date_picker = (config, defaultDate) => ({
 
         const inputEl = this.$refs.input;
         if (!inputEl) return;
+        this.inputElement = inputEl;
 
         if (this.fp) this.fp.destroy();
 
@@ -34,6 +36,7 @@ export const date_picker = (config, defaultDate) => ({
                     this.updateHiddenInputs(selectedDates);
                 } else {
                     this.updateHiddenInputs(selectedDates);
+                    this.triggerTouched();
                     this.triggerHtmx();
                 }
             },
@@ -43,10 +46,13 @@ export const date_picker = (config, defaultDate) => ({
             onClose: (selectedDates) => {
                 this.updateHiddenInputs(selectedDates);
 
+                this.triggerTouched();
                 // Manually trigger event if is multiple and input is closed
-                if (this.isMultipleOrRange) {
+                if (this.isMultiple || (this.isRange && selectedDates.length === 2)) {
                     this.triggerHtmx();
                 }
+
+
             }
         });
 
@@ -93,15 +99,23 @@ export const date_picker = (config, defaultDate) => ({
         // Dispatch a change event with a special detail flag
         // that our listener above will allow to pass through.
         this.$nextTick(() => {
-            const inputEl = this.$refs.input;
-            if (!inputEl) return;
             const event = new CustomEvent('change', {
                 bubbles: true,
                 cancelable: true,
                 detail: { finalized: true }
             });
-            inputEl.dispatchEvent(event);
+            this.inputElement.dispatchEvent(event);
         });
+    },
+
+    // triggerTouched adds this input to the form's list of touched inputs
+    triggerTouched() {
+        const event = new CustomEvent('touched', {
+            bubbles: true,
+            cancelable: true,
+            detail: {name: this.inputElement.dataset.name },
+        });
+        this.inputElement.dispatchEvent(event);
     },
 
     handleInitialValue(defaultDate) {
