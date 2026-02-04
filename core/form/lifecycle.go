@@ -7,6 +7,7 @@ import (
 	"net/url"
 
 	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/field"
@@ -14,6 +15,8 @@ import (
 	"github.com/iridiumgo/iridium/core/form/options"
 	"github.com/iridiumgo/iridium/core/notification"
 )
+
+const MAX_SET_CHAIN_DEPTH = 20
 
 // FormLifecycleHooks defines all form-level lifecycle hooks. These hooks run sequentially and failures short-circuit the lifecycle.
 // For example, your form's Action hook will never run if validation failed or any prior hooks returned errors.
@@ -97,6 +100,9 @@ type FormLifecycleManager[T core.Model] struct {
 	Data              url.Values
 	ValidationOptions *options.FieldValidation
 	FormCtx           *ctxPage.FormSubmit[T]
+	// activeSets tracks the stack of fields currently being "Set" in a single AfterStateUpdated chain.
+	// This is to prevent stack overflows from circular dependencies.
+	activeSets collections.Set[string]
 }
 
 func NewFormLifecycleManager[T core.Model](
@@ -113,6 +119,7 @@ func NewFormLifecycleManager[T core.Model](
 		Data:              data,
 		FormCtx:           formSubmitContext,
 		ValidationOptions: validationOptions,
+		activeSets:        collections.SetOf[string](),
 	}
 }
 
@@ -320,6 +327,21 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 		if err != nil {
 			return err
 		}
+
+		// Check for recursion/cycles
+		if flm.activeSets.Contains(targetNode.FullPath) {
+			return fmt.Errorf("circular dependency detected: field %s is already being updated in this chain. Aborting the loop...", targetNode.FullPath)
+		}
+
+		// Check for max depth
+		if len(flm.activeSets) >= MAX_SET_CHAIN_DEPTH {
+			return fmt.Errorf("max set chain depth of %d reached at field %s. You've chained too many methods together!", MAX_SET_CHAIN_DEPTH, targetNode.FullPath)
+		}
+
+		flm.activeSets.Add(targetNode.FullPath)
+		defer func() {
+			flm.activeSets.Remove(targetNode.FullPath)
+		}()
 
 		flm.Data[targetNode.FullPath] = value
 
