@@ -1,6 +1,7 @@
 export const date_picker = (config, defaultDate) => ({
     fp: null,
     isMultiple: false,
+    isMultipleOrRange: false,
     isRange: false,
 
     init() {
@@ -8,8 +9,9 @@ export const date_picker = (config, defaultDate) => ({
     },
 
     setup() {
-        this.isMultiple = config.mode === 'multiple' || config.mode === 'range';
+        this.isMultiple = config.mode === 'multiple';
         this.isRange = config.mode === 'range';
+        this.isMultipleOrRange = this.isMultiple || this.isRange;
 
         this.handleInitialValue(defaultDate);
 
@@ -21,25 +23,36 @@ export const date_picker = (config, defaultDate) => ({
         this.fp = window.flatpickr(inputEl, {
             ...config,
             defaultDate: this.transformDefaultDate(defaultDate),
+            closeOnSelect: !this.isMultipleOrRange,
             clickOpens: !inputEl.disabled,
             onChange: (selectedDates) => {
-                if (this.isRange && selectedDates.length === 1) {
-                    return;
+                if (this.isRange) {
+                    if (selectedDates.length === 2) {
+                        this.updateHiddenInputs(selectedDates);
+                    }
+                } else if (this.isMultiple) {
+                    this.updateHiddenInputs(selectedDates);
+                } else {
+                    this.updateHiddenInputs(selectedDates);
+                    this.triggerHtmx();
                 }
-                this.updateHiddenInputs(selectedDates);
             },
             onReady: (selectedDates) => this.updateHiddenInputs(selectedDates),
             onClose: (selectedDates) => {
                 this.updateHiddenInputs(selectedDates);
+
+                // Manually trigger event if is multiple and input is closed
+                if (this.isMultipleOrRange) {
+                    this.triggerHtmx();
+                }
             }
         });
 
-        // Prevent change event propogation on certain conditions,
-        // like when in range mode and only one date is selected.
-        inputEl.addEventListener('change', (e) => {
-            if (this.isRange && this.fp.selectedDates.length === 1) {
+        // Prevent internal flatpickr change event from bubbling. We have full control.
+        this.$el.addEventListener('change', (e) => {
+            // If the event wasn't dispatched by our triggerHtmx method, kill it.
+            if (!e.detail || !e.detail.finalized) {
                 e.stopPropagation();
-                e.preventDefault();
             }
         }, { capture: true });
     },
@@ -71,7 +84,22 @@ export const date_picker = (config, defaultDate) => ({
         });
 
         // Return single date or array based on input
-        return this.isMultiple ? transformed : transformed[0];
+        return this.isMultipleOrRange ? transformed : transformed[0];
+    },
+
+    triggerHtmx() {
+        // Dispatch a change event with a special detail flag
+        // that our listener above will allow to pass through.
+        this.$nextTick(() => {
+            const inputEl = this.$refs.input;
+            if (!inputEl) return;
+            const event = new CustomEvent('change', {
+                bubbles: true,
+                cancelable: true,
+                detail: { finalized: true }
+            });
+            inputEl.dispatchEvent(event);
+        });
     },
 
     handleInitialValue(defaultDate) {
@@ -108,11 +136,6 @@ export const date_picker = (config, defaultDate) => ({
     updateHiddenInputs(selectedDates) {
         const container = this.$el;
         if (!container || !this.$refs.input) return;
-
-        // Skip updating if this is a range and only one date was selected.
-        if (this.isRange && selectedDates.length === 1) {
-            return;
-        }
 
         // Only remove hidden inputs that we created (matching our data-name)
         container.querySelectorAll(`input[type=hidden][name="${this.$refs.input.dataset.name}"]`).forEach(el => el.remove());
