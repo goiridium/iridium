@@ -3,6 +3,7 @@ package form
 import "github.com/iridiumgo/iridium/core/context/ctxkeys"
 import "github.com/iridiumgo/iridium/core/field/fieldUtil"
 import	"github.com/iridiumgo/iridium/core/form"
+import "strings"
 import "fmt"
 import "github.com/iridiumgo/iridium/view/icon/icons"
 
@@ -23,6 +24,10 @@ templ (cf *Form) Component() {
         if ctx.Value(ctxkeys.PanelPath) != nil {
            panelPath = ctx.Value(ctxkeys.PanelPath).(string)
         }
+        touchedFieldsList := ""
+        if cf.TouchedFields != nil && len(cf.TouchedFields) != 0 {
+            touchedFieldsList = "['" + strings.Join(cf.TouchedFields,"','") + "']"
+        }
 
     }}
     <form
@@ -34,7 +39,7 @@ templ (cf *Form) Component() {
       hx-swap="morph"
       hx-indicator="#htmx-indicator"
       enctype="multipart/form-data"
-      x-data="global_form"
+
     >
         <!-- SSE Sync handler -->
         <div
@@ -45,8 +50,9 @@ templ (cf *Form) Component() {
           hx-indicator="#htmx-indicator"
           hidden
         ></div>
-      <input type="hidden" name="_touched" :value="Array.from(touched).join(',')" />
-      for _, component := range cf.FieldsArr {
+        <div x-data={ fmt.Sprintf("global_form(%s)", touchedFieldsList) }>
+              <input data-no-morph type="hidden" name="_touched"  :value="Array.from(touched).join(',')" />
+ for _, component := range cf.FieldsArr {
         if !component.IsHidden() {
             <div
               class={ fieldUtil.BuildColumnSpanAttrs(component.GetColumnSpan()) }
@@ -85,5 +91,7 @@ templ (cf *Form) Component() {
               </div>
           </div>
       }
+        </div>
+
     </form>
 }
