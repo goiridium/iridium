@@ -3,6 +3,7 @@ package field
 import (
 	"github.com/a-h/templ"
 	traits2 "github.com/iridiumgo/iridium/core/action/traits"
+	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/files"
@@ -100,4 +101,8 @@ type FormResolutionResult struct {
 	Fields              []IField
 	FieldsMap           map[string]IFormField
 	AllValidationPassed bool
+	// TouchedFields keeps track of which fields where touched during the form resolution by
+	// Iridium itself. Meaning fields along an AfterStateUpdated chain that were not directly interacted with by the user.
+	// These then must be added to the list of touched fields by the user and Iridium before rendering out the final form.
+	TouchedFields collections.Set[string]
 }

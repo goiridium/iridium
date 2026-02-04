@@ -104,7 +104,8 @@ type FormLifecycleManager[T core.Model] struct {
 	FormCtx           *ctxPage.FormSubmit[T]
 	// activeSets tracks the stack of fields currently being "Set" in a single AfterStateUpdated chain.
 	// This is to prevent stack overflows from circular dependencies.
-	activeSets collections.Set[string]
+	activeSets    collections.Set[string]
+	touchedFields collections.Set[string]
 }
 
 func NewFormLifecycleManager[T core.Model](
@@ -122,6 +123,7 @@ func NewFormLifecycleManager[T core.Model](
 		FormCtx:           formSubmitContext,
 		ValidationOptions: validationOptions,
 		activeSets:        collections.SetOf[string](),
+		touchedFields:     collections.SetOf[string](),
 	}
 }
 
@@ -167,7 +169,12 @@ func (flm *FormLifecycleManager[T]) RunActionLifecycle() (*field.FormResolutionR
 		}
 	}
 
+	// keep a list of _touched fields. During an action request, all fields must be marked as touched,
+	// and therefore will revalidate after every request here-after.
+	touched := collections.SetOf[string]()
+
 	for path, node := range flm.FlatForm {
+		touched.Add(path)
 		if fn := node.ResolvableField.GetMutateStateBeforeValidate(); fn != nil {
 			fieldCtx := flm.createFieldLevelContext(node)
 			newState, err := fn(flm.Data[path], fieldCtx)
@@ -210,6 +217,9 @@ func (flm *FormLifecycleManager[T]) RunActionLifecycle() (*field.FormResolutionR
 		}
 	}
 
+	// Attach a list of all fields, so that all are marked touched, and hence all must be validated now.
+	results.TouchedFields = touched
+
 	return results, nil
 }
 
@@ -225,6 +235,8 @@ func (flm *FormLifecycleManager[T]) RunLiveLifecycle(changedFieldPath string) (*
 
 	// Run After State Updated hook
 	if hook := node.ResolvableField.GetAfterStateUpdated(); hook != nil {
+		flm.touchedFields.Add(changedFieldPath)
+		flm.activeSets.Add(changedFieldPath)
 		fieldCtx := flm.createFieldLevelContext(node)
 		currentState := flm.Data[changedFieldPath]
 
@@ -237,6 +249,11 @@ func (flm *FormLifecycleManager[T]) RunLiveLifecycle(changedFieldPath string) (*
 
 	// Resolve the final form post modification from AfterStateUpdated hooks
 	results := flm.resolveForm()
+
+	// Make the touched fields = to the activeSets list of fields, so we can keep track of which fields where touched
+	// in the afterStateUpdated chain and thus needed to be validated, and thus need to be apart of the form's
+	// _touched fields list.
+	results.TouchedFields = flm.touchedFields
 
 	return results, nil
 }
@@ -329,6 +346,9 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 		if err != nil {
 			return err
 		}
+
+		// Add target node to list of touched fields
+		flm.touchedFields.Add(targetNode.FullPath)
 
 		// Check for recursion/cycles
 		if flm.activeSets.Contains(targetNode.FullPath) {

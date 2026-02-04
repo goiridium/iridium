@@ -148,6 +148,9 @@ func RegisterFormResolver[T core.Model]() {
 				fieldUtil.ConstrainColumnSpans(formDefinition.GridColumnsMap, field)
 			}
 
+			// Combine the user's touched fields and any touched fields from the resolution set
+			touched := results.TouchedFields.Union(data.TouchedFields)
+
 			return &FormConcrete{
 				FEIdable:          v.FEIdable,
 				FieldsArr:         results.Fields,
@@ -157,6 +160,7 @@ func RegisterFormResolver[T core.Model]() {
 				SubmitVisibleBool: submitVisible,
 				GridColumnsMap:    formDefinition.GridColumnsMap,
 				DisabledBool:      formDefinition.DisabledBool,
+				TouchedFields:     touched.ToSlice(),
 			}, nil
 		},
 	)
@@ -213,6 +217,7 @@ func RegisterFormResolver[T core.Model]() {
 					SubmitVisibleBool: submitVisible,
 					GridColumnsMap:    formDefinition.GridColumnsMap,
 					DisabledBool:      formDefinition.DisabledBool,
+					TouchedFields:     data.TouchedFields.ToSlice(),
 				}
 				return concrete, nil
 			}

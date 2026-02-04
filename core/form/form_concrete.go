@@ -20,6 +20,7 @@ type FormConcrete struct {
 	DataRouteStr      string
 	SubmitVisibleBool bool
 	DisabledBool      bool
+	TouchedFields     []string
 }
 
 func (fi *FormConcrete) Component() templ.Component {
