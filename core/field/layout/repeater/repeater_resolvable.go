@@ -176,8 +176,8 @@ func (rg *RepeaterResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T])
 			var newFields []field.IFormFieldResolvable[T]
 			for _, f := range fields {
 				newField := f.Copy()
-				fieldNamePrefix := fmt.Sprintf("%s[%d]", rg.FormPathNameStr, i)
-				newField.ISetRelationshipPrefixKey(fieldNamePrefix)
+				//fieldNamePrefix := fmt.Sprintf("%s[%d]", rg.FormPathNameStr, i)
+				//newField.ISetRelationshipPrefixKey(fieldNamePrefix)
 				newFields = append(newFields, newField)
 			}
 			// Create new repeater card to house newly created fields
@@ -196,6 +196,7 @@ func (rg *RepeaterResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T])
 }
 
 func (rg *RepeaterResolvable[T]) generateRepeaterCard(index int) *RepeaterCardResolvable[T] {
+	//card := NewRepeaterCardResolvable[T](fmt.Sprintf("%d", index))
 	card := NewRepeaterCardResolvable[T](fmt.Sprintf("%d", index))
 	card.SchemaColumnsArr = rg.SchemaColumnsArr
 	card.Index = index
