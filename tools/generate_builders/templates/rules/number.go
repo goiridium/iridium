@@ -87,5 +87,6 @@ func (ir *{{.Name}}Resolvable[T,Val]) LessThan(target float64) *{{.Name}}Resolva
 var LessThanOrEqual = `
 func (ir *{{.Name}}Resolvable[T,Val]) LessThanOrEqual(target float64, epsilon ...float64) *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LessThanOrEqual(target, epsilon...))
+	return ir
 }
 `

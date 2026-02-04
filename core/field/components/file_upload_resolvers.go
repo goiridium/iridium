@@ -12,9 +12,9 @@ import (
 
 func RegisterFileUploadResolvers[T core.Model]() {
 	nested.RegisterFileUploadConfigResolvers[T]()
-	bootstrap.RegisterContextResolver[*FileUploadResolvable[T], *FileUploadConcrete, *ctxPage.Field[T]](
+	bootstrap.RegisterContextResolver[*FileUploadResolvable[T, string], *FileUploadConcrete, *ctxPage.Field[T]](
 		resolvers.FileUploadResolver,
-		func(ctx *ctxPage.Field[T], v *FileUploadResolvable[T]) (*FileUploadConcrete, error) {
+		func(ctx *ctxPage.Field[T], v *FileUploadResolvable[T, string]) (*FileUploadConcrete, error) {
 			slug, _ := v.SlugResolver(ctx)
 			slug = ctx.GetPanelPath() + slug + routes2.FormFileUploadRoute
 

@@ -1,8 +1,6 @@
 package components
 
 import (
-	"time"
-
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
@@ -306,8 +304,8 @@ func (r *RadioResolvable[T, Val]) Required() *RadioResolvable[T, Val] {
 	return r
 }
 
-func (r *RadioResolvable[T, Val]) RequiredWith(fields ...string) *RadioResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
+func (r *RadioResolvable[T, Val]) RequiredIf(field, equals string) *RadioResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
 	return r
 }
 
@@ -318,11 +316,6 @@ func (r *RadioResolvable[T, Val]) Filled() *RadioResolvable[T, Val] {
 
 func (r *RadioResolvable[T, Val]) Prohibited() *RadioResolvable[T, Val] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
-	return r
-}
-
-func (r *RadioResolvable[T, Val]) Prohibits(other string) *RadioResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
 	return r
 }
 
@@ -353,8 +346,13 @@ func (ir *RadioResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidatio
 	return ir
 }
 
-func (r *RadioResolvable[T, Val]) RequiredIf(field, equals string) *RadioResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
+func (r *RadioResolvable[T, Val]) RequiredWith(fields ...string) *RadioResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
+	return r
+}
+
+func (r *RadioResolvable[T, Val]) Prohibits(other string) *RadioResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
 	return r
 }
 
