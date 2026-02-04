@@ -1,8 +1,6 @@
 package components
 
 import (
-	"time"
-
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
@@ -399,29 +397,6 @@ func (ir *FileUploadResolvable[T, Val]) HiddenFn(value func(ctx *ctxPage.Field[T
 	return ir
 }
 
-func (r *FileUploadResolvable[T, Val]) Prohibits(other string) *FileUploadResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
-	return r
-}
-
-// TODO - update with typing conversions!
-func (ir *FileUploadResolvable[T, Val]) In(allowed ...string) *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
-	return ir
-}
-
-func (ir *FileUploadResolvable[T, Val]) NoImplicitRules() *FileUploadResolvable[T, Val] {
-	ir.ImplicitRulesBool = false
-	return ir
-}
-
-// Rules //
-// Rules allows you to provide a list of validation rules to run on your field.
-func (r *FileUploadResolvable[T, Val]) Rules(fns ...*rules.Rule) *FileUploadResolvable[T, Val] {
-	r.ValidationRulesArr = fns
-	return r
-}
-
 func (ir *FileUploadResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *FileUploadResolvable[T, Val] {
 	var customRules []*rules.CustomRule[T]
 	for _, r := range rs {
@@ -431,8 +406,13 @@ func (ir *FileUploadResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrVali
 	return ir
 }
 
-func (r *FileUploadResolvable[T, Val]) RequiredIf(field, equals string) *FileUploadResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
+func (r *FileUploadResolvable[T, Val]) RequiredWith(fields ...string) *FileUploadResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
+	return r
+}
+
+func (r *FileUploadResolvable[T, Val]) Prohibits(other string) *FileUploadResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
 	return r
 }
 
@@ -456,8 +436,8 @@ func (r *FileUploadResolvable[T, Val]) Required() *FileUploadResolvable[T, Val] 
 	return r
 }
 
-func (r *FileUploadResolvable[T, Val]) RequiredWith(fields ...string) *FileUploadResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
+func (r *FileUploadResolvable[T, Val]) RequiredIf(field, equals string) *FileUploadResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
 	return r
 }
 
@@ -468,6 +448,24 @@ func (r *FileUploadResolvable[T, Val]) Filled() *FileUploadResolvable[T, Val] {
 
 func (r *FileUploadResolvable[T, Val]) Prohibited() *FileUploadResolvable[T, Val] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
+	return r
+}
+
+// TODO - update with typing conversions!
+func (ir *FileUploadResolvable[T, Val]) In(allowed ...string) *FileUploadResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
+	return ir
+}
+
+func (ir *FileUploadResolvable[T, Val]) NoImplicitRules() *FileUploadResolvable[T, Val] {
+	ir.ImplicitRulesBool = false
+	return ir
+}
+
+// Rules //
+// Rules allows you to provide a list of validation rules to run on your field.
+func (r *FileUploadResolvable[T, Val]) Rules(fns ...*rules.Rule) *FileUploadResolvable[T, Val] {
+	r.ValidationRulesArr = fns
 	return r
 }
 

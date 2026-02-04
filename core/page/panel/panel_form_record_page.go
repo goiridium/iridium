@@ -151,25 +151,25 @@ func (cpp *PanelFormRecordPage[T]) HeaderActions(actions ...actions.IActionResol
 
 // NavigationName sets the name of the page in the navigation bar.
 func (cpp *PanelFormRecordPage[T]) NavigationName(value string) *PanelFormRecordPage[T] {
-	cpp.PanelPageResolvable.Navigable.NavName = value
+	cpp.PanelPageResolvable.NavName = value
 	return cpp
 }
 
 // NavigationGroup sets the group of the page in the navigation bar.
 func (cpp *PanelFormRecordPage[T]) NavigationGroup(value string) *PanelFormRecordPage[T] {
-	cpp.PanelPageResolvable.Navigable.NavGroupStr = value
+	cpp.PanelPageResolvable.NavGroupStr = value
 	return cpp
 }
 
 // NavigationIcon sets the icon of the page in the navigation bar.
 func (cpp *PanelFormRecordPage[T]) NavigationIcon(value *icon.Icon) *PanelFormRecordPage[T] {
-	cpp.PanelPageResolvable.Navigable.NavIcon = value
+	cpp.PanelPageResolvable.NavIcon = value
 	return cpp
 }
 
 // NavigationOrder sets the order of the page in the navigation bar. This is relative to other pages in the same group.
 func (cpp *PanelFormRecordPage[T]) NavigationOrder(value int) *PanelFormRecordPage[T] {
-	cpp.PanelPageResolvable.Navigable.NavOrderInt = value
+	cpp.PanelPageResolvable.NavOrderInt = value
 	return cpp
 }
 
@@ -178,7 +178,7 @@ func (cpp *PanelFormRecordPage[T]) SubPages(pages ...IPanel.IPanelPage) *PanelFo
 	for _, p := range pages {
 		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr), p.GetCarrier())
 	}
-	cpp.PanelPageResolvable.SubPagesArr = pages
+	cpp.PanelPageResolvable.SubPages = pages
 	return cpp
 }
 
