@@ -12,20 +12,37 @@ func FieldStateTypeConverter[T core.Model, Val types.Value](
 	fn func(state Val, ctx *ctxPage.Field[T]) (Val, error),
 ) func(state []string, ctx *ctxPage.Field[T]) ([]string, error) {
 	return func(state []string, ctx *ctxPage.Field[T]) ([]string, error) {
-		// 1. Convert internal []string -> User's Typed Val
-		// We use the Parse method we just created.
-		typedInput, err := types.Parse[Val](state)
-		if err != nil {
-			return nil, fmt.Errorf("failed to parse state: %w", err)
+		isEmpty := len(state) == 0
+		if !isEmpty {
+			allEmpty := true
+			for _, s := range state {
+				if s != "" {
+					allEmpty = false
+					break
+				}
+			}
+			isEmpty = allEmpty
 		}
 
-		// 2. Call the user's typed function
+		// If empty, use zero value of type Val
+		var typedInput Val
+		var err error
+
+		// Convert internal []string -> User's Typed Val
+		if !isEmpty {
+			typedInput, err = types.Parse[Val](state)
+			if err != nil {
+				return nil, fmt.Errorf("failed to parse state: %w", err)
+			}
+		}
+
+		// Call the user's typed function
 		typedOutput, err := fn(typedInput, ctx)
 		if err != nil {
 			return nil, err
 		}
 
-		// 3. Convert User's Typed Val -> internal []string
+		// Convert User's Typed Val -> internal []string
 		// We use the ToStringArr method to serialize it back.
 		return types.ToStringArr(typedOutput), nil
 	}

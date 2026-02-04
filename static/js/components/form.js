@@ -3,20 +3,31 @@
 // If a user fails another field, then goes elsewhere to update another field, that validation error
 // will disappear on the original field. This implicitly indicates there is no longer an error with that field, which is untrue.
 export default () => ({
-    touched: [], // Tracks names of fields user has interacted with.
+    touched: new Set(),
+
     markTouched(name) {
         if (!name) return;
-        if (!this.touched.includes(name)) {
-            this.touched.push(name);
-        }
+        this.touched.add(name);
     },
+
+    isTouched(name) {
+        return this.touched.has(name);
+    },
+
     init() {
         this.$el.addEventListener('focusout', (e) => {
-            this.markTouched(e.target.name);
+            const name = e.target.dataset?.name || e.target.name;
+            this.markTouched(name);
         }, true);
 
         this.$el.addEventListener('change', (e) => {
-            this.markTouched(e.target.name);
+            const name = e.target.dataset?.name || e.target.name;
+            this.markTouched(name);
+        }, true);
+
+        // Listen for custom touched events (for components like date picker)
+        this.$el.addEventListener('touched', (e) => {
+            this.markTouched(e.detail?.name);
         }, true);
     },
 })

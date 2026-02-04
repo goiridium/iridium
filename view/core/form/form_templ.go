@@ -132,7 +132,7 @@ func (cf *Form) Component() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "\" hx-swap=\"morph\" hx-indicator=\"#htmx-indicator\" hidden></div><input type=\"hidden\" name=\"_touched\" :value=\"touched.join(',')\"> ")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "\" hx-swap=\"morph\" hx-indicator=\"#htmx-indicator\" hidden></div><input type=\"hidden\" name=\"_touched\" :value=\"Array.from(touched).join(',')\"> ")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
