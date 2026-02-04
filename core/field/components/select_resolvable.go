@@ -42,8 +42,8 @@ type SelectResolvable[T core.Model, Val types.Value] struct {
 	MinCountInt                  util.Resolvable[*ctxPage.Field[T], int]
 }
 
-func NewSelectResolvable[T core.Model](name string) *SelectResolvable[T, string] {
-	sr := &SelectResolvable[T, string]{
+func NewSelectResolvable[T core.Model, Val types.Value](name string) *SelectResolvable[T, Val] {
+	sr := &SelectResolvable[T, Val]{
 		BaseFormFieldResolvable:   field.NewBaseFormFieldResolvable[T](name),
 		RemoteSearchDebounceMsInt: util.Resolvable[*ctxPage.Field[T], uint]{StaticValue: 500, IsStatic: true},
 		OptionLabelFromValueCallback: func(ctx *ctxPage.Field[T], value string) (string, error) {

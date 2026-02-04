@@ -18,8 +18,8 @@ type SwitchResolvable[T core.Model, Val types.Value] struct {
 	CheckBoxBool util.Resolvable[*ctxPage.Field[T], bool]
 }
 
-func NewSwitchResolvable[T core.Model](name string) *SwitchResolvable[T, bool] {
-	return &SwitchResolvable[T, bool]{
+func NewSwitchResolvable[T core.Model, Val types.Value](name string) *SwitchResolvable[T, Val] {
+	return &SwitchResolvable[T, Val]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
 	}
 }

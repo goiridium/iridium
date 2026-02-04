@@ -13,6 +13,7 @@ import (
 
 func RegisterRangeResolvers[T core.Model]() {
 	registerRangeResolvers[T, float64]()
+	registerRangeResolvers[T, int]()
 }
 
 func registerRangeResolvers[T core.Model, Val types.Value]() {

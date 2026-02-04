@@ -23,8 +23,8 @@ type RadioResolvable[T core.Model, Val types.Value] struct {
 	GroupedBool      util.Resolvable[*ctxPage.Field[T], bool]
 }
 
-func NewRadioResolvable[T core.Model](name string) *RadioResolvable[T, string] {
-	return &RadioResolvable[T, string]{
+func NewRadioResolvable[T core.Model, Val types.Value](name string) *RadioResolvable[T, Val] {
+	return &RadioResolvable[T, Val]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
 		OptionsArr:              util.Resolvable[*ctxPage.Field[T], collections.IOrderedMap[string, string]]{StaticValue: collections.NewOrderedMap[string, string]()},
 		OptionAttributes:        util.Resolvable[*ctxPage.Field[T], map[string]templ.Attributes]{},

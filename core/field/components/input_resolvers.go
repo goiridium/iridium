@@ -15,6 +15,7 @@ func RegisterInput[T core.Model]() {
 	registerInput[T, string]()
 	registerInput[T, int]()
 	registerInput[T, float64]()
+	registerInput[T, float32]()
 }
 
 func registerInput[T core.Model, Val types.Value]() {
