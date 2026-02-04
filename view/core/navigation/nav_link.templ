@@ -62,7 +62,9 @@ templ NavLinkGroup(menu *coreNav.NavLinkGroup) {
                 >
                     <ul data-flyout-list>
                         for _, link := range menu.SubLinks {
-                            @link.Component()
+                            if link.Visible {
+                                @link.Component()
+                            }
                         }
                     </ul>
                 </div>

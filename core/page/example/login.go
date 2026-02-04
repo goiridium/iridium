@@ -30,13 +30,13 @@ func UserLoginPage[T auth.IUser](d driver.IDriver[T]) page.IPage {
 func GetLoginForm[T auth.IUser](d driver.IDriver[T]) *form.FormDefinitionResolvable[T] {
 	return form.NewForm[T](d).
 		Schema(
-			components.NewInputResolvable[T]("Email").
+			components.NewInputResolvable[T, string]("Email").
 				Live().
 				AfterStateUpdated(func(state string, ctx *ctxPage.Field[T]) (string, error) {
 					logger.Info("Email changed to %s", state)
 					return state, nil
 				}),
-			components.NewInputResolvable[T]("Password").
+			components.NewInputResolvable[T, string]("Password").
 				Password(),
 		).Action(func(model *T, ctx *ctxPage.FormSubmit[T]) error {
 		_, err := auth2.LoginUser(ctx.Writer, ctx.Request, ctx.Data["Email"][0], ctx.Data["Password"][0])

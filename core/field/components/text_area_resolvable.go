@@ -23,8 +23,8 @@ type TextAreaResolvable[T core.Model, Val types.Value] struct {
 	SpellCheckBool util.Resolvable[*ctxPage.Field[T], bool]
 }
 
-func NewTextAreaResolvable[T core.Model](name string) *TextAreaResolvable[T, string] {
-	return &TextAreaResolvable[T, string]{
+func NewTextAreaResolvable[T core.Model, Val types.Value](name string) *TextAreaResolvable[T, Val] {
+	return &TextAreaResolvable[T, Val]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
 		MaxLengthInt:            util.Resolvable[*ctxPage.Field[T], uint]{IsStatic: true, StaticValue: constants.TextAreaMaxLength},
 		MinLengthInt:            util.Resolvable[*ctxPage.Field[T], uint]{IsStatic: true, StaticValue: constants.TextAreaMinLength},
