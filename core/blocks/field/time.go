@@ -80,14 +80,14 @@ func (dtb *TimeBlock) GetCustomConfig() map[string]any {
 		if dtb.HideCalendarBool {
 			if dtb.HasSecondsBool {
 				configMap["enableSeconds"] = true
-				configMap["dateFormat"] = "H:i:s"
+				configMap["dateFormat"] = "H:i:S"
 			} else {
 				configMap["dateFormat"] = "H:i"
 			}
 		} else {
 			if dtb.HasSecondsBool {
 				configMap["enableSeconds"] = true
-				configMap["dateFormat"] = "Y-m-d H:i:s"
+				configMap["dateFormat"] = "Y-m-d H:i:S"
 			} else {
 				configMap["dateFormat"] = "Y-m-d H:i"
 			}

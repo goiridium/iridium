@@ -37,7 +37,9 @@ export const date_picker = (config, defaultDate) => ({
                     this.triggerHtmx();
                 }
             },
-            onReady: (selectedDates) => this.updateHiddenInputs(selectedDates),
+            onReady: (selectedDates) => {
+                this.updateHiddenInputs(selectedDates)
+            },
             onClose: (selectedDates) => {
                 this.updateHiddenInputs(selectedDates);
 
