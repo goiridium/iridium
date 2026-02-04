@@ -1,6 +1,7 @@
 export const date_picker = (config, defaultDate) => ({
     fp: null,
     isMultiple: false,
+    isRange: false,
 
     init() {
         this.setup();
@@ -8,6 +9,7 @@ export const date_picker = (config, defaultDate) => ({
 
     setup() {
         this.isMultiple = config.mode === 'multiple' || config.mode === 'range';
+        this.isRange = config.mode === 'range';
 
         this.handleInitialValue(defaultDate);
 
@@ -20,9 +22,26 @@ export const date_picker = (config, defaultDate) => ({
             ...config,
             defaultDate: this.transformDefaultDate(defaultDate),
             clickOpens: !inputEl.disabled,
-            onChange: (selectedDates) => this.updateHiddenInputs(selectedDates),
+            onChange: (selectedDates) => {
+                if (this.isRange && selectedDates.length === 1) {
+                    return;
+                }
+                this.updateHiddenInputs(selectedDates);
+            },
             onReady: (selectedDates) => this.updateHiddenInputs(selectedDates),
+            onClose: (selectedDates) => {
+                this.updateHiddenInputs(selectedDates);
+            }
         });
+
+        // Prevent change event propogation on certain conditions,
+        // like when in range mode and only one date is selected.
+        inputEl.addEventListener('change', (e) => {
+            if (this.isRange && this.fp.selectedDates.length === 1) {
+                e.stopPropagation();
+                e.preventDefault();
+            }
+        }, { capture: true });
     },
 
     transformDefaultDate(defaultDate) {
@@ -90,6 +109,11 @@ export const date_picker = (config, defaultDate) => ({
         const container = this.$el;
         if (!container || !this.$refs.input) return;
 
+        // Skip updating if this is a range and only one date was selected.
+        if (this.isRange && selectedDates.length === 1) {
+            return;
+        }
+
         // Only remove hidden inputs that we created (matching our data-name)
         container.querySelectorAll(`input[type=hidden][name="${this.$refs.input.dataset.name}"]`).forEach(el => el.remove());
 
@@ -119,7 +143,6 @@ export const date_picker = (config, defaultDate) => ({
                 // Full DateTime
                 finalStr = `${y}-${m}-${d}T${hh}:${mm}:${ss}.000`;
             }
-
             this.addHiddenInput(finalStr);
         });
     },

@@ -83,7 +83,7 @@ func NavLinkGroup(menu *coreNav.NavLinkGroup) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "\"><div class=\"flex items-center w-full gap-2\" @click=\"\n                                Alpine.store('nav').path = '{{ menu.Link.URL }}';\n                                if (window.isMobileView()) { sidebarState = 'hidden' }\n                                if (sidebarState === 'mini') { openFlyout = null; }\n                            \">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "\"><div class=\"flex items-center gap-2\" @click=\"\n                                Alpine.store('nav').path = '{{ menu.Link.URL }}';\n                                if (window.isMobileView()) { sidebarState = 'hidden' }\n                                if (sidebarState === 'mini') { openFlyout = null; }\n                            \">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
