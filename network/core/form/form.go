@@ -182,6 +182,11 @@ func RunFileUploadCallback[T core.Model](v *form.FormResolvable[T]) http.Handler
 			return
 
 		case http.MethodGet:
+			// The problem with the download button is that it doesnt include
+			// the form in the request, which means you never get here since it
+			// fails to find the driver located above!
+			// We need to fork the download gitub project, and insert our own button that is
+			// similar to the download button, include the form, and headers, etc.
 			fileUid := r.URL.Query().Get("id")
 
 			if !util.ValidateFileNameOnly(fileUid) {

@@ -10,6 +10,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/core/panel"
+	"github.com/iridiumgo/iridium/network/routes"
 	"github.com/iridiumgo/iridium/view/root/app"
 )
 
@@ -35,7 +36,7 @@ func Spa(next http.Handler) http.Handler {
 			w.Header().Add("Vary", "HX-Request")
 
 			// Serve static files normally
-			if strings.Contains(r.URL.Path, ".") {
+			if strings.Contains(r.URL.Path, ".") || strings.HasSuffix(r.URL.Path, routes.FormFileUploadRoute) {
 				next.ServeHTTP(w, r)
 				return
 			}
