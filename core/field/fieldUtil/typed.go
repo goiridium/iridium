@@ -2,6 +2,7 @@ package fieldUtil
 
 import (
 	"fmt"
+	"reflect"
 
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
@@ -10,7 +11,25 @@ import (
 
 func FieldStateTypeConverter[T core.Model, Val types.Value](
 	fn func(state Val, ctx *ctxPage.Field[T]) (Val, error),
+	skipEmptyValues ...bool,
 ) func(state []string, ctx *ctxPage.Field[T]) ([]string, error) {
+	shouldSkipEmptyValues := true
+	var userRequestedASkip *bool
+	if len(skipEmptyValues) > 0 {
+		userRequestedASkip = &skipEmptyValues[0]
+	}
+
+	if userRequestedASkip != nil && *userRequestedASkip {
+		shouldSkipEmptyValues = true
+	} else {
+		rv := reflect.TypeOf((*Val)(nil)).Elem()
+
+		// If Val is a string or ANY slice, we never skip empty values.
+		if rv.Kind() == reflect.String || rv.Kind() == reflect.Slice {
+			shouldSkipEmptyValues = false
+		}
+	}
+
 	return func(state []string, ctx *ctxPage.Field[T]) ([]string, error) {
 		isEmpty := len(state) == 0
 		if !isEmpty {
@@ -24,9 +43,13 @@ func FieldStateTypeConverter[T core.Model, Val types.Value](
 			isEmpty = allEmpty
 		}
 
-		// If empty, use zero value of type Val
 		var typedInput Val
 		var err error
+
+		// User has opted to skip this callback if provided value is empty
+		if isEmpty && shouldSkipEmptyValues {
+			return state, nil
+		}
 
 		// Convert internal []string -> User's Typed Val
 		if !isEmpty {
