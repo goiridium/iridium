@@ -1,6 +1,9 @@
 package components
 
 import (
+	"errors"
+	"strings"
+
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
@@ -29,6 +32,7 @@ type FileUploadResolvable[T core.Model, Val types.Value] struct {
 	DeletableBool  util.Resolvable[*ctxPage.Field[T], bool]
 	FilePondDriver files.FilePondDriver[T]
 	VisibilityFn   func(ctx *ctxPage.Field[T], fileUid string) bool
+	RulesArr       []*rules.FileRule
 }
 
 func NewFileUploadResolvable[T core.Model](name string) *FileUploadResolvable[T, string] {
@@ -36,6 +40,7 @@ func NewFileUploadResolvable[T core.Model](name string) *FileUploadResolvable[T,
 		BaseFormFieldResolvable:    field.NewBaseFormFieldResolvable[T](name),
 		FileUploadConfigResolvable: nested.NewFileUploadConfigResolvable[T](),
 		FilePondDriver:             files.NewLocalFileUploader[T]("./test_files/tmp", "./test_files/storage", false),
+		RulesArr:                   []*rules.FileRule{},
 	}
 	return u
 }
@@ -194,6 +199,11 @@ func (i *FileUploadResolvable[T, Val]) AllowedMimeTypesFn(mimeTypes func(ctx *ct
 	return i
 }
 
+func (i *FileUploadResolvable[T, Val]) Rules(rules ...*rules.FileRule) *FileUploadResolvable[T, Val] {
+	i.RulesArr = rules
+	return i
+}
+
 func (i *FileUploadResolvable[T, Val]) GetFilePondDriver() files.FilePondDriver[T] {
 	return i.FilePondDriver
 }
@@ -205,6 +215,12 @@ func (r *FileUploadResolvable[T, Val]) Visibility(fn func(ctx *ctxPage.Field[T],
 }
 
 func (r *FileUploadResolvable[T, Val]) Validate(ctx *ctxPage.Field[T], files []*files.FileMetadata) (bool, error) {
+	for _, rule := range r.RulesArr {
+		passed, msg := rule.ValidationCallback(ctx, files)
+		if !passed {
+			return false, errors.New(strings.Join(msg, ", "))
+		}
+	}
 	return true, nil
 }
 
@@ -417,78 +433,6 @@ func (ir *FileUploadResolvable[T, Val]) VisibleFn(value func(ctx *ctxPage.Field[
 		return !value(ctx)
 	})
 	return ir
-}
-
-func (r *FileUploadResolvable[T, Val]) Filled() *FileUploadResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Filled())
-	return r
-}
-
-func (r *FileUploadResolvable[T, Val]) Prohibited() *FileUploadResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
-	return r
-}
-
-func (r *FileUploadResolvable[T, Val]) Prohibits(other string) *FileUploadResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
-	return r
-}
-
-func (ir *FileUploadResolvable[T, Val]) Same(other string) *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
-	return ir
-}
-
-func (ir *FileUploadResolvable[T, Val]) NoImplicitRules() *FileUploadResolvable[T, Val] {
-	ir.ImplicitRulesBool = false
-	return ir
-}
-
-func (ir *FileUploadResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *FileUploadResolvable[T, Val] {
-	var customRules []*rules.CustomRule[T]
-	for _, r := range rs {
-		customRules = append(customRules, rules.Custom[T](r))
-	}
-	ir.CustomValidationRulesArr = customRules
-	return ir
-}
-
-// Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
-func (r *FileUploadResolvable[T, Val]) Required() *FileUploadResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
-	return r
-}
-
-func (r *FileUploadResolvable[T, Val]) RequiredIf(field, equals string) *FileUploadResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
-	return r
-}
-
-// TODO - update with typing conversions!
-func (ir *FileUploadResolvable[T, Val]) In(allowed ...string) *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
-	return ir
-}
-
-// Rules //
-// Rules allows you to provide a list of validation rules to run on your field.
-func (r *FileUploadResolvable[T, Val]) Rules(fns ...*rules.Rule) *FileUploadResolvable[T, Val] {
-	r.ValidationRulesArr = fns
-	return r
-}
-
-func (ir *FileUploadResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *FileUploadResolvable[T, Val] {
-	var customRules []*rules.CustomRule[T]
-	for _, r := range rs {
-		customRules = append(customRules, rules.CustomArr[T](r))
-	}
-	ir.CustomValidationRulesArr = customRules
-	return ir
-}
-
-func (r *FileUploadResolvable[T, Val]) RequiredWith(fields ...string) *FileUploadResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
-	return r
 }
 
 // END GENERATED METHODS

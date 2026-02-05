@@ -30,11 +30,15 @@ window.filePondUpload = function() {
                 draggable: root.dataset.draggable === 'true',
                 capture: root.dataset.capture === 'true'
             };
+            console.log(config.name)
 
             // Build FilePond options
             const options = {
                 allowMultiple: config.allowMultiple,
                 allowDownloadByUrl: true,
+                labelFileProcessingError: function(serverError) {
+                    return serverError.body;
+                }
             };
 
             if (config.maxFiles > 0) {
@@ -100,7 +104,7 @@ window.filePondUpload = function() {
                 // Upload
                 process: (fieldName, file, metadata, load, error, progress, abort, transfer, options) => {
                     const formData = new FormData();
-                    formData.append(fieldName, file, file.name);
+                    formData.append(config.name, file, file.name);
 
                     if (parentForm) {
                         const currentData = new FormData(parentForm);
@@ -114,20 +118,24 @@ window.filePondUpload = function() {
                     const request = new XMLHttpRequest();
                     request.open('POST', config.endpoint);
 
-                    request.setRequestHeader("Upload-File-Name", fieldName)
+                    request.setRequestHeader("Upload-File-Name", config.name)
                     request.setRequestHeader("Wrap", "false")
 
                     request.upload.onprogress = (e) => {
                         progress(e.lengthComputable, e.loaded, e.total);
                     };
 
-
-                    request.onload = function () {
+                    request.onload = () => {
                         if (request.status >= 200 && request.status < 300) {
                             load(request.responseText);
                         } else {
-                            error('oh no');
+                            console.error(request.responseText)
+                            error(request.responseText || "Upload failed");
                         }
+                    };
+
+                    request.onerror = () => {
+                        error("Network error occurred");
                     };
 
                     request.send(formData);
@@ -263,13 +271,13 @@ window.filePondUpload = function() {
                 ? 'Drag & Drop your files or <span class="filepond--label-action">Browse</span>'
                 : 'Click to <span class="filepond--label-action">Browse</span>';
 
-            options.labelFileProcessing = 'Uploading';
-            options.labelFileProcessingComplete = 'Upload complete';
-            options.labelFileProcessingAborted = 'Upload cancelled';
-            options.labelFileProcessingError = 'Error during upload';
-            options.labelTapToCancel = 'tap to cancel';
-            options.labelTapToRetry = 'tap to retry';
-            options.labelTapToUndo = 'tap to undo';
+            // options.labelFileProcessing = 'Uploading';
+            // options.labelFileProcessingComplete = 'Upload complete';
+            // options.labelFileProcessingAborted = 'Upload cancelled';
+            // options.labelFileProcessingError = 'Error during upload';
+            // options.labelTapToCancel = 'tap to cancel';
+            // options.labelTapToRetry = 'tap to retry';
+            // options.labelTapToUndo = 'tap to undo';
 
 
             // options.storeAsFile=true;

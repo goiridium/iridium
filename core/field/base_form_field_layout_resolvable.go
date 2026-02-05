@@ -52,7 +52,7 @@ func (brfl *BaseFormFieldLayoutResolvable[T]) SetSchemaMap() {
 	util.SetFieldValue(&brfl.SchemaMap, func(ctx *ctxPage.FormSubmit[T]) map[string]IFormFieldResolvable[T] {
 		var schemaMap = make(map[string]IFormFieldResolvable[T])
 		for _, f := range brfl.SchemaArr.Get(ctx) {
-			schemaMap[f.GetName()] = f // TODO- name here is fine so long as all field names are unique
+			schemaMap[f.GetFormPathNameStr()] = f // TODO- name here is fine so long as all field names are unique
 			if layout, ok := f.(IFormFieldLayoutResolvable[T]); ok {
 				schemaMap = util.MergeMaps(schemaMap, layout.GetFieldMap(ctx))
 			}
