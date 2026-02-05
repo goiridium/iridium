@@ -55,11 +55,10 @@ export default (pollInterval = 0, basePath = "", feId = "") => ({
         // Allow sse events (or any client side event) to force refresh the table.
         this.$nextTick(() => {
             window.addEventListener(`sync-${this.feId}`, () => this.updateAndRefresh());
+            window.addEventListener(`refresh-table`, () => this.updateAndRefresh());
         });
 
         this.$nextTick(() => {
-            window.addEventListener(`sync-${this.feId}`, () => this.updateAndRefresh());
-
             // Listen to HTMX events to detect trigger source
             const tableEl = document.getElementById(`table-content-${this.feId}`);
             if (tableEl) {
@@ -95,7 +94,6 @@ export default (pollInterval = 0, basePath = "", feId = "") => ({
         if (this.pollInterval > 0) this.startPolling();
     },
 
-    // Browser URL managerment
 
     // Helper: "ctxPage" -> "users_page"
     paramKey(key) {
@@ -190,12 +188,12 @@ export default (pollInterval = 0, basePath = "", feId = "") => ({
             htmx.ajax('get', this.basePath + 'table/data', {
                 target: '#table-content-' + this.feId,
                 swap: 'morph',
-                values: this.getServerParams() // Use CLEAN params
+                values: this.getServerParams()
             });
         });
     },
 
-    // Infinite Scroll
+    // Infinite Scroll //
 
     // Used by the infinite scroll trigger element
     // MUST use Clean params, but override the ctxPage number

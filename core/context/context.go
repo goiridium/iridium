@@ -154,6 +154,30 @@ func (a *Context) HardReloadTo(url string) {
 	http.Redirect(a.Writer, a.Request, url, http.StatusSeeOther)
 }
 
+// AppendHXTrigger appends a trigger to the HX-Trigger header.
+func (a *Context) AppendHXTrigger(key string, value any) {
+	header := a.Writer.Header()
+
+	var triggers map[string]any
+
+	if existing := header.Get("HX-Trigger"); existing != "" {
+		_ = json.Unmarshal([]byte(existing), &triggers)
+	}
+
+	if triggers == nil {
+		triggers = make(map[string]any)
+	}
+
+	triggers[key] = value
+
+	data, err := json.Marshal(triggers)
+	if err != nil {
+		return
+	}
+
+	header.Set("HX-Trigger", string(data))
+}
+
 // TODO - handle multiple values in HX-Trigger. The notification overwrites the clear trigger
 func (a *Context) LogoutUser() {
 	//errorNotification := func() {
@@ -173,7 +197,7 @@ func (a *Context) LogoutUser() {
 	session.Values = make(map[interface{}]interface{})
 
 	// Clear HTMX History cache + other vals
-	a.Writer.Header().Set("HX-Trigger", "ClearHTMXSession")
+	a.AppendHXTrigger("HX-Trigger", "ClearHTMXSession")
 
 	// Save the session back to the client
 	err = session.Save(a.Request, a.Writer)
