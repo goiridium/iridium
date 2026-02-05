@@ -276,6 +276,7 @@ templ (s *Select) SearchBox() {
         } else {
             x-model="search"
         }
+        @click.stop=""
         @keydown.enter.prevent="open = false"
         @keydown.down.prevent="$focus.wrap().next()"
         @keydown.up.prevent="$focus.wrap().previous()"

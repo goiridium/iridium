@@ -441,8 +441,8 @@ func (r *InputResolvable[T, Val]) MutateStateBeforeValidate(fn func(state Val, c
 }
 
 // AfterStateUpdated is a convenience wrapper for AfterStateUpdatedArr for using with single value fields like text inputs or switches.
-func (r *InputResolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error)) *InputResolvable[T, Val] {
-	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn)
+func (r *InputResolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error), skipEmptyValues ...bool) *InputResolvable[T, Val] {
+	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn, skipEmptyValues...)
 	return r
 }
 
@@ -478,16 +478,6 @@ func (ir *InputResolvable[T, Val]) HiddenFn(value func(ctx *ctxPage.Field[T]) bo
 	return ir
 }
 
-func (r *InputResolvable[T, Val]) Prohibits(other string) *InputResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
-	return r
-}
-
-func (ir *InputResolvable[T, Val]) Same(other string) *InputResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
-	return ir
-}
-
 func (ir *InputResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *InputResolvable[T, Val] {
 	var customRules []*rules.CustomRule[T]
 	for _, r := range rs {
@@ -497,10 +487,13 @@ func (ir *InputResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallb
 	return ir
 }
 
-// Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
-func (r *InputResolvable[T, Val]) Required() *InputResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
-	return r
+func (ir *InputResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *InputResolvable[T, Val] {
+	var customRules []*rules.CustomRule[T]
+	for _, r := range rs {
+		customRules = append(customRules, rules.CustomArr[T](r))
+	}
+	ir.CustomValidationRulesArr = customRules
+	return ir
 }
 
 func (r *InputResolvable[T, Val]) RequiredIf(field, equals string) *InputResolvable[T, Val] {
@@ -513,19 +506,14 @@ func (r *InputResolvable[T, Val]) Filled() *InputResolvable[T, Val] {
 	return r
 }
 
-func (r *InputResolvable[T, Val]) Prohibited() *InputResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
-	return r
+func (ir *InputResolvable[T, Val]) Same(other string) *InputResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
+	return ir
 }
 
 // TODO - update with typing conversions!
 func (ir *InputResolvable[T, Val]) In(allowed ...string) *InputResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
-	return ir
-}
-
-func (ir *InputResolvable[T, Val]) NoImplicitRules() *InputResolvable[T, Val] {
-	ir.ImplicitRulesBool = false
 	return ir
 }
 
@@ -536,18 +524,65 @@ func (r *InputResolvable[T, Val]) Rules(fns ...*rules.Rule) *InputResolvable[T, 
 	return r
 }
 
-func (ir *InputResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *InputResolvable[T, Val] {
-	var customRules []*rules.CustomRule[T]
-	for _, r := range rs {
-		customRules = append(customRules, rules.CustomArr[T](r))
-	}
-	ir.CustomValidationRulesArr = customRules
-	return ir
+// Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
+func (r *InputResolvable[T, Val]) Required() *InputResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
+	return r
 }
 
 func (r *InputResolvable[T, Val]) RequiredWith(fields ...string) *InputResolvable[T, Val] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
 	return r
+}
+
+func (r *InputResolvable[T, Val]) Prohibited() *InputResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
+	return r
+}
+
+func (r *InputResolvable[T, Val]) Prohibits(other string) *InputResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
+	return r
+}
+
+func (ir *InputResolvable[T, Val]) NoImplicitRules() *InputResolvable[T, Val] {
+	ir.ImplicitRulesBool = false
+	return ir
+}
+
+func (ir *InputResolvable[T, Val]) AlphaNumeric() *InputResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AlphaNumeric())
+	return ir
+}
+
+func (ir *InputResolvable[T, Val]) IPAddress() *InputResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IPAddress())
+	return ir
+}
+
+func (ir *InputResolvable[T, Val]) Json() *InputResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Json())
+	return ir
+}
+
+func (ir *InputResolvable[T, Val]) Alpha() *InputResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Alpha())
+	return ir
+}
+
+func (ir *InputResolvable[T, Val]) AlphaDash() *InputResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AlphaDash())
+	return ir
+}
+
+func (ir *InputResolvable[T, Val]) Ascii() *InputResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Ascii())
+	return ir
+}
+
+func (ir *InputResolvable[T, Val]) DoesntEndWith(suffixes ...string) *InputResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntEndWith(suffixes...))
+	return ir
 }
 
 func (ir *InputResolvable[T, Val]) EndsWith(suffixes ...string) *InputResolvable[T, Val] {
@@ -565,43 +600,13 @@ func (ir *InputResolvable[T, Val]) Uppercase() *InputResolvable[T, Val] {
 	return ir
 }
 
-func (ir *InputResolvable[T, Val]) IPAddress() *InputResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IPAddress())
-	return ir
-}
-
-func (ir *InputResolvable[T, Val]) Json() *InputResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Json())
-	return ir
-}
-
-func (ir *InputResolvable[T, Val]) AlphaNumeric() *InputResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AlphaNumeric())
-	return ir
-}
-
-func (ir *InputResolvable[T, Val]) AlphaDash() *InputResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AlphaDash())
-	return ir
-}
-
 func (ir *InputResolvable[T, Val]) StartsWith(prefixes ...string) *InputResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.StartsWith(prefixes...))
 	return ir
 }
 
-func (ir *InputResolvable[T, Val]) Alpha() *InputResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Alpha())
-	return ir
-}
-
-func (ir *InputResolvable[T, Val]) Ascii() *InputResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Ascii())
-	return ir
-}
-
-func (ir *InputResolvable[T, Val]) DoesntEndWith(suffixes ...string) *InputResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntEndWith(suffixes...))
+func (ir *InputResolvable[T, Val]) Digits(length int) *InputResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Digits(length))
 	return ir
 }
 
@@ -610,23 +615,13 @@ func (ir *InputResolvable[T, Val]) GreaterThanOrEqual(target float64, epsilon ..
 	return ir
 }
 
-func (ir *InputResolvable[T, Val]) LessThan(target float64) *InputResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LessThan(target))
-	return ir
-}
-
-func (ir *InputResolvable[T, Val]) Decimals(maxPlaces int) *InputResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Decimals(maxPlaces))
+func (ir *InputResolvable[T, Val]) Numeric() *InputResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Numeric())
 	return ir
 }
 
 func (ir *InputResolvable[T, Val]) NumberBetween(min, max float64) *InputResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NumberBetween(min, max))
-	return ir
-}
-
-func (ir *InputResolvable[T, Val]) Digits(length int) *InputResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Digits(length))
 	return ir
 }
 
@@ -645,13 +640,18 @@ func (ir *InputResolvable[T, Val]) GreaterThan(target float64) *InputResolvable[
 	return ir
 }
 
+func (ir *InputResolvable[T, Val]) LessThan(target float64) *InputResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LessThan(target))
+	return ir
+}
+
 func (ir *InputResolvable[T, Val]) LessThanOrEqual(target float64, epsilon ...float64) *InputResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LessThanOrEqual(target, epsilon...))
 	return ir
 }
 
-func (ir *InputResolvable[T, Val]) Numeric() *InputResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Numeric())
+func (ir *InputResolvable[T, Val]) Decimals(maxPlaces int) *InputResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Decimals(maxPlaces))
 	return ir
 }
 

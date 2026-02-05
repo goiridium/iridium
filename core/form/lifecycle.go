@@ -104,7 +104,10 @@ type FormLifecycleManager[T core.Model] struct {
 	FormCtx           *ctxPage.FormSubmit[T]
 	// activeSets tracks the stack of fields currently being "Set" in a single AfterStateUpdated chain.
 	// This is to prevent stack overflows from circular dependencies.
-	activeSets    collections.Set[string]
+	activeSets collections.Set[string]
+	// touchedFields tracks the list of fields that have been touched in an AfterStateUpdated chain.
+	// This is different to activeSets. activeSets tracks the fields in the current chain and is consistently popped.
+	// touchedFields tracks ALL fields across all chains. This is used in the form's _touched hidden field.
 	touchedFields collections.Set[string]
 }
 

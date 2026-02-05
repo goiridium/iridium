@@ -424,8 +424,8 @@ func (r *TimeResolvable[T, Val]) MutateStateBeforeValidate(fn func(state Val, ct
 }
 
 // AfterStateUpdated is a convenience wrapper for AfterStateUpdatedArr for using with single value fields like text inputs or switches.
-func (r *TimeResolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error)) *TimeResolvable[T, Val] {
-	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn)
+func (r *TimeResolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error), skipEmptyValues ...bool) *TimeResolvable[T, Val] {
+	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn, skipEmptyValues...)
 	return r
 }
 
@@ -461,8 +461,19 @@ func (ir *TimeResolvable[T, Val]) HiddenFn(value func(ctx *ctxPage.Field[T]) boo
 	return ir
 }
 
+// Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
+func (r *TimeResolvable[T, Val]) Required() *TimeResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
+	return r
+}
+
 func (r *TimeResolvable[T, Val]) RequiredWith(fields ...string) *TimeResolvable[T, Val] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
+	return r
+}
+
+func (r *TimeResolvable[T, Val]) Prohibited() *TimeResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
 	return r
 }
 
@@ -471,8 +482,8 @@ func (r *TimeResolvable[T, Val]) Prohibits(other string) *TimeResolvable[T, Val]
 	return r
 }
 
-func (ir *TimeResolvable[T, Val]) Same(other string) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
+func (ir *TimeResolvable[T, Val]) NoImplicitRules() *TimeResolvable[T, Val] {
+	ir.ImplicitRulesBool = false
 	return ir
 }
 
@@ -485,10 +496,13 @@ func (ir *TimeResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallba
 	return ir
 }
 
-// Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
-func (r *TimeResolvable[T, Val]) Required() *TimeResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
-	return r
+func (ir *TimeResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *TimeResolvable[T, Val] {
+	var customRules []*rules.CustomRule[T]
+	for _, r := range rs {
+		customRules = append(customRules, rules.CustomArr[T](r))
+	}
+	ir.CustomValidationRulesArr = customRules
+	return ir
 }
 
 func (r *TimeResolvable[T, Val]) RequiredIf(field, equals string) *TimeResolvable[T, Val] {
@@ -501,9 +515,9 @@ func (r *TimeResolvable[T, Val]) Filled() *TimeResolvable[T, Val] {
 	return r
 }
 
-func (r *TimeResolvable[T, Val]) Prohibited() *TimeResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
-	return r
+func (ir *TimeResolvable[T, Val]) Same(other string) *TimeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
+	return ir
 }
 
 // TODO - update with typing conversions!
@@ -512,25 +526,11 @@ func (ir *TimeResolvable[T, Val]) In(allowed ...string) *TimeResolvable[T, Val] 
 	return ir
 }
 
-func (ir *TimeResolvable[T, Val]) NoImplicitRules() *TimeResolvable[T, Val] {
-	ir.ImplicitRulesBool = false
-	return ir
-}
-
 // Rules //
 // Rules allows you to provide a list of validation rules to run on your field.
 func (r *TimeResolvable[T, Val]) Rules(fns ...*rules.Rule) *TimeResolvable[T, Val] {
 	r.ValidationRulesArr = fns
 	return r
-}
-
-func (ir *TimeResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *TimeResolvable[T, Val] {
-	var customRules []*rules.CustomRule[T]
-	for _, r := range rs {
-		customRules = append(customRules, rules.CustomArr[T](r))
-	}
-	ir.CustomValidationRulesArr = customRules
-	return ir
 }
 
 func (ir *TimeResolvable[T, Val]) DateAfter(min time.Time) *TimeResolvable[T, Val] {

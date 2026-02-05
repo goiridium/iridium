@@ -360,8 +360,8 @@ func (r *FileUploadResolvable[T, Val]) MutateStateBeforeValidate(fn func(state V
 }
 
 // AfterStateUpdated is a convenience wrapper for AfterStateUpdatedArr for using with single value fields like text inputs or switches.
-func (r *FileUploadResolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error)) *FileUploadResolvable[T, Val] {
-	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn)
+func (r *FileUploadResolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error), skipEmptyValues ...bool) *FileUploadResolvable[T, Val] {
+	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn, skipEmptyValues...)
 	return r
 }
 
@@ -397,30 +397,6 @@ func (ir *FileUploadResolvable[T, Val]) HiddenFn(value func(ctx *ctxPage.Field[T
 	return ir
 }
 
-func (ir *FileUploadResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *FileUploadResolvable[T, Val] {
-	var customRules []*rules.CustomRule[T]
-	for _, r := range rs {
-		customRules = append(customRules, rules.CustomArr[T](r))
-	}
-	ir.CustomValidationRulesArr = customRules
-	return ir
-}
-
-func (r *FileUploadResolvable[T, Val]) RequiredWith(fields ...string) *FileUploadResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
-	return r
-}
-
-func (r *FileUploadResolvable[T, Val]) Prohibits(other string) *FileUploadResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
-	return r
-}
-
-func (ir *FileUploadResolvable[T, Val]) Same(other string) *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
-	return ir
-}
-
 func (ir *FileUploadResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *FileUploadResolvable[T, Val] {
 	var customRules []*rules.CustomRule[T]
 	for _, r := range rs {
@@ -430,10 +406,13 @@ func (ir *FileUploadResolvable[T, Val]) CustomRules(rs ...rules.CustomValidation
 	return ir
 }
 
-// Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
-func (r *FileUploadResolvable[T, Val]) Required() *FileUploadResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
-	return r
+func (ir *FileUploadResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *FileUploadResolvable[T, Val] {
+	var customRules []*rules.CustomRule[T]
+	for _, r := range rs {
+		customRules = append(customRules, rules.CustomArr[T](r))
+	}
+	ir.CustomValidationRulesArr = customRules
+	return ir
 }
 
 func (r *FileUploadResolvable[T, Val]) RequiredIf(field, equals string) *FileUploadResolvable[T, Val] {
@@ -446,9 +425,9 @@ func (r *FileUploadResolvable[T, Val]) Filled() *FileUploadResolvable[T, Val] {
 	return r
 }
 
-func (r *FileUploadResolvable[T, Val]) Prohibited() *FileUploadResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
-	return r
+func (ir *FileUploadResolvable[T, Val]) Same(other string) *FileUploadResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
+	return ir
 }
 
 // TODO - update with typing conversions!
@@ -457,16 +436,37 @@ func (ir *FileUploadResolvable[T, Val]) In(allowed ...string) *FileUploadResolva
 	return ir
 }
 
-func (ir *FileUploadResolvable[T, Val]) NoImplicitRules() *FileUploadResolvable[T, Val] {
-	ir.ImplicitRulesBool = false
-	return ir
-}
-
 // Rules //
 // Rules allows you to provide a list of validation rules to run on your field.
 func (r *FileUploadResolvable[T, Val]) Rules(fns ...*rules.Rule) *FileUploadResolvable[T, Val] {
 	r.ValidationRulesArr = fns
 	return r
+}
+
+// Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
+func (r *FileUploadResolvable[T, Val]) Required() *FileUploadResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
+	return r
+}
+
+func (r *FileUploadResolvable[T, Val]) RequiredWith(fields ...string) *FileUploadResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
+	return r
+}
+
+func (r *FileUploadResolvable[T, Val]) Prohibited() *FileUploadResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
+	return r
+}
+
+func (r *FileUploadResolvable[T, Val]) Prohibits(other string) *FileUploadResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
+	return r
+}
+
+func (ir *FileUploadResolvable[T, Val]) NoImplicitRules() *FileUploadResolvable[T, Val] {
+	ir.ImplicitRulesBool = false
+	return ir
 }
 
 // END GENERATED METHODS
