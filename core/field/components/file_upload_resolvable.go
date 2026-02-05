@@ -204,6 +204,10 @@ func (r *FileUploadResolvable[T, Val]) Visibility(fn func(ctx *ctxPage.Field[T],
 	return r
 }
 
+func (r *FileUploadResolvable[T, Val]) Validate(ctx *ctxPage.Field[T], files []*files.FileMetadata) (bool, error) {
+	return true, nil
+}
+
 //func (i FileUploadResolvable[T,Val])
 
 // Other

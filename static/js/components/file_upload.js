@@ -115,6 +115,7 @@ window.filePondUpload = function() {
                     request.open('POST', config.endpoint);
 
                     request.setRequestHeader("Upload-File-Name", fieldName)
+                    request.setRequestHeader("Wrap", "false")
 
                     request.upload.onprogress = (e) => {
                         progress(e.lengthComputable, e.loaded, e.total);

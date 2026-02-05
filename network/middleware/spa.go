@@ -47,6 +47,10 @@ func Spa(next http.Handler) http.Handler {
 			}
 			p := panelValue.(*panel.Panel)
 
+			if r.Header.Get("Wrap") == "false" {
+				next.ServeHTTP(w, r)
+				return
+			}
 			if r.Header.Get("HX-Request") == "true" {
 				next.ServeHTTP(w, r)
 				return
