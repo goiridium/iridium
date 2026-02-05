@@ -213,6 +213,7 @@ func RunFileUploadCallback[T core.Model](v *form.FormResolvable[T]) http.Handler
 				return
 			}
 			err := fileUploader.GetFilePondDriver().Remove(fileUid, targetedPath)
+			err = fileUploader.GetFilePondDriver().Revert(fileUid)
 			if err != nil {
 				http.Error(w, err.Error(), http.StatusInternalServerError)
 				return
