@@ -207,7 +207,21 @@ func (ir *TabResolvable[T]) HiddenFn(value func(ctx *ctxPage.Field[T]) bool) *Ta
 	return ir
 }
 
-// END GENERATED METHODS
+// Visible makes the layout visible. By default, all layouts are visible. See Hidden for the inverse.
+func (ir *TabResolvable[T]) Visible(con ...bool) *TabResolvable[T] {
+	if len(con) > 0 {
+		util.SetFieldValue(&ir.HiddenBool, !con[0])
+	}
+	util.SetFieldValue(&ir.HiddenBool, true)
+	return ir
+}
 
-// END GENERATED METHODS
+// VisibleFn is a callback wrapper for Visible
+func (ir *TabResolvable[T]) VisibleFn(value func(ctx *ctxPage.Field[T]) bool) *TabResolvable[T] {
+	util.SetFieldValue(&ir.HiddenBool, func(ctx *ctxPage.Field[T]) bool {
+		return !value(ctx)
+	})
+	return ir
+}
+
 // END GENERATED METHODS

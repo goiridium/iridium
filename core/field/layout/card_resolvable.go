@@ -256,7 +256,21 @@ func (ir *CardResolvable[T]) HiddenFn(value func(ctx *ctxPage.Field[T]) bool) *C
 	return ir
 }
 
-// END GENERATED METHODS
+// Visible makes the layout visible. By default, all layouts are visible. See Hidden for the inverse.
+func (ir *CardResolvable[T]) Visible(con ...bool) *CardResolvable[T] {
+	if len(con) > 0 {
+		util.SetFieldValue(&ir.HiddenBool, !con[0])
+	}
+	util.SetFieldValue(&ir.HiddenBool, true)
+	return ir
+}
 
-// END GENERATED METHODS
+// VisibleFn is a callback wrapper for Visible
+func (ir *CardResolvable[T]) VisibleFn(value func(ctx *ctxPage.Field[T]) bool) *CardResolvable[T] {
+	util.SetFieldValue(&ir.HiddenBool, func(ctx *ctxPage.Field[T]) bool {
+		return !value(ctx)
+	})
+	return ir
+}
+
 // END GENERATED METHODS
