@@ -165,7 +165,7 @@ func (ir *{{.Name}}Resolvable[T,Val]) InlineFn(value func(ctx *ctxPage.Field[T])
 	return ir
 }
 
-// Hidden hides the field from the form. When enabled, no content will be rendered for this field.
+// Hidden hides the field from the form. When enabled, no content will be rendered for this field. See Visible for the inverse.
 func (ir *{{.Name}}Resolvable[T,Val]) Hidden() *{{.Name}}Resolvable[T,Val] {
 	util.SetFieldValue(&ir.HiddenBool, true)
 	return ir
@@ -174,6 +174,23 @@ func (ir *{{.Name}}Resolvable[T,Val]) Hidden() *{{.Name}}Resolvable[T,Val] {
 // HiddenFn is a callback wrapper for Hidden
 func (ir *{{.Name}}Resolvable[T,Val]) HiddenFn(value func(ctx *ctxPage.Field[T]) bool) *{{.Name}}Resolvable[T,Val] {
 	util.SetFieldValue(&ir.HiddenBool, value)
+	return ir
+}
+
+// Visible makes the field visible. By default, all fields are visible. See Hidden for the inverse.
+func (ir *{{.Name}}Resolvable[T, Val]) Visible(con ...bool) *{{.Name}}Resolvable[T, Val] {
+	if len(con) > 0 {
+		util.SetFieldValue(&ir.HiddenBool, !con[0])
+	}
+	util.SetFieldValue(&ir.HiddenBool, true)
+	return ir
+}
+
+// VisibleFn is a callback wrapper for Visible
+func (ir *{{.Name}}Resolvable[T, Val]) VisibleFn(value func(ctx *ctxPage.Field[T]) bool) *{{.Name}}Resolvable[T, Val] {
+	util.SetFieldValue(&ir.HiddenBool, func (ctx *ctxPage.Field[T]) bool {
+		return !value(ctx)
+	})
 	return ir
 }
 // END GENERATED METHODS
