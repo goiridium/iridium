@@ -389,7 +389,7 @@ func (ir *FileUploadResolvable[T, Val]) InlineFn(value func(ctx *ctxPage.Field[T
 	return ir
 }
 
-// Hidden hides the field from the form. When enabled, no content will be rendered for this field.
+// Hidden hides the field from the form. When enabled, no content will be rendered for this field. See Visible for the inverse.
 func (ir *FileUploadResolvable[T, Val]) Hidden() *FileUploadResolvable[T, Val] {
 	util.SetFieldValue(&ir.HiddenBool, true)
 	return ir
@@ -398,6 +398,29 @@ func (ir *FileUploadResolvable[T, Val]) Hidden() *FileUploadResolvable[T, Val] {
 // HiddenFn is a callback wrapper for Hidden
 func (ir *FileUploadResolvable[T, Val]) HiddenFn(value func(ctx *ctxPage.Field[T]) bool) *FileUploadResolvable[T, Val] {
 	util.SetFieldValue(&ir.HiddenBool, value)
+	return ir
+}
+
+// Visible makes the field visible. By default, all fields are visible. See Hidden for the inverse.
+func (ir *FileUploadResolvable[T, Val]) Visible(con ...bool) *FileUploadResolvable[T, Val] {
+	if len(con) > 0 {
+		util.SetFieldValue(&ir.HiddenBool, !con[0])
+	}
+	util.SetFieldValue(&ir.HiddenBool, true)
+	return ir
+}
+
+// VisibleFn is a callback wrapper for Visible
+func (ir *FileUploadResolvable[T, Val]) VisibleFn(value func(ctx *ctxPage.Field[T]) bool) *FileUploadResolvable[T, Val] {
+	util.SetFieldValue(&ir.HiddenBool, func(ctx *ctxPage.Field[T]) bool {
+		return !value(ctx)
+	})
+	return ir
+}
+
+// TODO - update with typing conversions!
+func (ir *FileUploadResolvable[T, Val]) In(allowed ...string) *FileUploadResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
 	return ir
 }
 
@@ -419,24 +442,13 @@ func (ir *FileUploadResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrVali
 	return ir
 }
 
-func (r *FileUploadResolvable[T, Val]) RequiredIf(field, equals string) *FileUploadResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
-	return r
-}
-
-func (r *FileUploadResolvable[T, Val]) Filled() *FileUploadResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Filled())
-	return r
-}
-
 func (ir *FileUploadResolvable[T, Val]) Same(other string) *FileUploadResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
 	return ir
 }
 
-// TODO - update with typing conversions!
-func (ir *FileUploadResolvable[T, Val]) In(allowed ...string) *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
+func (ir *FileUploadResolvable[T, Val]) NoImplicitRules() *FileUploadResolvable[T, Val] {
+	ir.ImplicitRulesBool = false
 	return ir
 }
 
@@ -453,8 +465,18 @@ func (r *FileUploadResolvable[T, Val]) Required() *FileUploadResolvable[T, Val] 
 	return r
 }
 
+func (r *FileUploadResolvable[T, Val]) RequiredIf(field, equals string) *FileUploadResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
+	return r
+}
+
 func (r *FileUploadResolvable[T, Val]) RequiredWith(fields ...string) *FileUploadResolvable[T, Val] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
+	return r
+}
+
+func (r *FileUploadResolvable[T, Val]) Filled() *FileUploadResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Filled())
 	return r
 }
 
@@ -466,11 +488,6 @@ func (r *FileUploadResolvable[T, Val]) Prohibited() *FileUploadResolvable[T, Val
 func (r *FileUploadResolvable[T, Val]) Prohibits(other string) *FileUploadResolvable[T, Val] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
 	return r
-}
-
-func (ir *FileUploadResolvable[T, Val]) NoImplicitRules() *FileUploadResolvable[T, Val] {
-	ir.ImplicitRulesBool = false
-	return ir
 }
 
 // END GENERATED METHODS

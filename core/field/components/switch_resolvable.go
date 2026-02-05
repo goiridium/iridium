@@ -208,7 +208,7 @@ func (ir *SwitchResolvable[T, Val]) InlineFn(value func(ctx *ctxPage.Field[T]) b
 	return ir
 }
 
-// Hidden hides the field from the form. When enabled, no content will be rendered for this field.
+// Hidden hides the field from the form. When enabled, no content will be rendered for this field. See Visible for the inverse.
 func (ir *SwitchResolvable[T, Val]) Hidden() *SwitchResolvable[T, Val] {
 	util.SetFieldValue(&ir.HiddenBool, true)
 	return ir
@@ -218,6 +218,51 @@ func (ir *SwitchResolvable[T, Val]) Hidden() *SwitchResolvable[T, Val] {
 func (ir *SwitchResolvable[T, Val]) HiddenFn(value func(ctx *ctxPage.Field[T]) bool) *SwitchResolvable[T, Val] {
 	util.SetFieldValue(&ir.HiddenBool, value)
 	return ir
+}
+
+// Visible makes the field visible. By default, all fields are visible. See Hidden for the inverse.
+func (ir *SwitchResolvable[T, Val]) Visible(con ...bool) *SwitchResolvable[T, Val] {
+	if len(con) > 0 {
+		util.SetFieldValue(&ir.HiddenBool, !con[0])
+	}
+	util.SetFieldValue(&ir.HiddenBool, true)
+	return ir
+}
+
+// VisibleFn is a callback wrapper for Visible
+func (ir *SwitchResolvable[T, Val]) VisibleFn(value func(ctx *ctxPage.Field[T]) bool) *SwitchResolvable[T, Val] {
+	util.SetFieldValue(&ir.HiddenBool, func(ctx *ctxPage.Field[T]) bool {
+		return !value(ctx)
+	})
+	return ir
+}
+
+// Rules //
+// Rules allows you to provide a list of validation rules to run on your field.
+func (r *SwitchResolvable[T, Val]) Rules(fns ...*rules.Rule) *SwitchResolvable[T, Val] {
+	r.ValidationRulesArr = fns
+	return r
+}
+
+// Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
+func (r *SwitchResolvable[T, Val]) Required() *SwitchResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
+	return r
+}
+
+func (r *SwitchResolvable[T, Val]) RequiredIf(field, equals string) *SwitchResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
+	return r
+}
+
+func (r *SwitchResolvable[T, Val]) RequiredWith(fields ...string) *SwitchResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
+	return r
+}
+
+func (r *SwitchResolvable[T, Val]) Filled() *SwitchResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Filled())
+	return r
 }
 
 func (r *SwitchResolvable[T, Val]) Prohibited() *SwitchResolvable[T, Val] {
@@ -230,8 +275,9 @@ func (r *SwitchResolvable[T, Val]) Prohibits(other string) *SwitchResolvable[T, 
 	return r
 }
 
-func (ir *SwitchResolvable[T, Val]) NoImplicitRules() *SwitchResolvable[T, Val] {
-	ir.ImplicitRulesBool = false
+// TODO - update with typing conversions!
+func (ir *SwitchResolvable[T, Val]) In(allowed ...string) *SwitchResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
 	return ir
 }
 
@@ -253,47 +299,13 @@ func (ir *SwitchResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidati
 	return ir
 }
 
-func (r *SwitchResolvable[T, Val]) RequiredIf(field, equals string) *SwitchResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
-	return r
-}
-
-func (r *SwitchResolvable[T, Val]) Filled() *SwitchResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Filled())
-	return r
-}
-
 func (ir *SwitchResolvable[T, Val]) Same(other string) *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
 	return ir
 }
 
-// TODO - update with typing conversions!
-func (ir *SwitchResolvable[T, Val]) In(allowed ...string) *SwitchResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
-	return ir
-}
-
-// Rules //
-// Rules allows you to provide a list of validation rules to run on your field.
-func (r *SwitchResolvable[T, Val]) Rules(fns ...*rules.Rule) *SwitchResolvable[T, Val] {
-	r.ValidationRulesArr = fns
-	return r
-}
-
-// Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
-func (r *SwitchResolvable[T, Val]) Required() *SwitchResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
-	return r
-}
-
-func (r *SwitchResolvable[T, Val]) RequiredWith(fields ...string) *SwitchResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
-	return r
-}
-
-func (ir *SwitchResolvable[T, Val]) DeclinedIf(field string, equals string) *SwitchResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DeclinedIf(field, equals))
+func (ir *SwitchResolvable[T, Val]) NoImplicitRules() *SwitchResolvable[T, Val] {
+	ir.ImplicitRulesBool = false
 	return ir
 }
 
@@ -314,6 +326,11 @@ func (ir *SwitchResolvable[T, Val]) Boolean() *SwitchResolvable[T, Val] {
 
 func (ir *SwitchResolvable[T, Val]) Declined() *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Declined())
+	return ir
+}
+
+func (ir *SwitchResolvable[T, Val]) DeclinedIf(field string, equals string) *SwitchResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DeclinedIf(field, equals))
 	return ir
 }
 
