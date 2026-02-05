@@ -20,5 +20,5 @@ func (a *TableRowAction[T]) GetSlugId() string {
 }
 
 func (a *TableRowAction[T]) RefreshTable() {
-	a.Writer.Header().Set("HX-Trigger", "refresh-table")
+	a.AppendHXTrigger("refresh-table", nil)
 }
