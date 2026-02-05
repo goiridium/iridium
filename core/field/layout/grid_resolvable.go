@@ -127,7 +127,21 @@ func (ir *GridResolvable[T]) HiddenFn(value func(ctx *ctxPage.Field[T]) bool) *G
 	return ir
 }
 
-// END GENERATED METHODS
+// Visible makes the layout visible. By default, all layouts are visible. See Hidden for the inverse.
+func (ir *GridResolvable[T]) Visible(con ...bool) *GridResolvable[T] {
+	if len(con) > 0 {
+		util.SetFieldValue(&ir.HiddenBool, !con[0])
+	}
+	util.SetFieldValue(&ir.HiddenBool, true)
+	return ir
+}
 
-// END GENERATED METHODS
+// VisibleFn is a callback wrapper for Visible
+func (ir *GridResolvable[T]) VisibleFn(value func(ctx *ctxPage.Field[T]) bool) *GridResolvable[T] {
+	util.SetFieldValue(&ir.HiddenBool, func(ctx *ctxPage.Field[T]) bool {
+		return !value(ctx)
+	})
+	return ir
+}
+
 // END GENERATED METHODS

@@ -403,27 +403,28 @@ func (r *SelectResolvable[T, Val]) AttributesFn(attributes func(ctx *ctxPage.Fie
 	return r
 }
 
-// MutateStateBeforeValidate is a convenience wrapper for MutateStateBeforeFillArr for using with single value fields like text inputs or switches.
-func (r *SelectResolvable[T, Val]) MutateStateBeforeFill(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error)) *SelectResolvable[T, Val] {
-	r.MutateStateBeforeFillFn = fieldUtil.FieldStateTypeConverter(fn)
+// MutateStateBeforeValidate allows you to modify the field's state on inital form load.
+func (r *SelectResolvable[T, Val]) MutateStateBeforeFill(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error), skipEmptyValues ...bool) *SelectResolvable[T, Val] {
+	r.MutateStateBeforeFillFn = fieldUtil.FieldStateTypeConverter(fn, skipEmptyValues...)
 	return r
 }
 
-// MutateStateBeforeValidate is a convenience wrapper for MutateStateBeforeValidateArr for using with single value fields like text inputs or switches.
-func (r *SelectResolvable[T, Val]) MutateStateBeforeValidate(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error)) *SelectResolvable[T, Val] {
-	r.MutateStateBeforeValidateFn = fieldUtil.FieldStateTypeConverter(fn)
+// MutateStateBeforeValidate allows you to modify the field's state prior to running validation Rules.
+func (r *SelectResolvable[T, Val]) MutateStateBeforeValidate(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error), skipEmptyValues ...bool) *SelectResolvable[T, Val] {
+	r.MutateStateBeforeValidateFn = fieldUtil.FieldStateTypeConverter(fn, skipEmptyValues...)
 	return r
 }
 
-// AfterStateUpdated is a convenience wrapper for AfterStateUpdatedArr for using with single value fields like text inputs or switches.
+// AfterStateUpdated is a callback that runs after the field's state has been updated. This will run directly if a user
+// changes the field value if you applied the Live callback. Updating another field's value using the field 'Set'
+// method will run the updated fields AfterStateUpdated callback.
 func (r *SelectResolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error), skipEmptyValues ...bool) *SelectResolvable[T, Val] {
 	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn, skipEmptyValues...)
 	return r
 }
 
-// AfterStateUpdatedArr is a callback that runs after the field's state has been updated. This will run directly if a user
-// changes the field value if you applied the Live callback. Updating another field's value using the field context's ctx.Set() or
-// ctx.SetArr() methods will run the updated fields AfterStateUpdated callback. This can chain infinitely (please be cautious).
+// AfterStateUpdatedArr functions the same as AfterStateUpdated it does NO type casting on your behalf. You handle the underlying
+// value of the field directly.
 func (r *SelectResolvable[T, Val]) AfterStateUpdatedArr(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *SelectResolvable[T, Val] {
 	r.AfterStateUpdatedFn = fn
 	return r
@@ -470,6 +471,22 @@ func (ir *SelectResolvable[T, Val]) VisibleFn(value func(ctx *ctxPage.Field[T]) 
 	return ir
 }
 
+// Rules //
+// Rules allows you to provide a list of validation rules to run on your field.
+func (r *SelectResolvable[T, Val]) Rules(fns ...*rules.Rule) *SelectResolvable[T, Val] {
+	r.ValidationRulesArr = fns
+	return r
+}
+
+func (ir *SelectResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *SelectResolvable[T, Val] {
+	var customRules []*rules.CustomRule[T]
+	for _, r := range rs {
+		customRules = append(customRules, rules.CustomArr[T](r))
+	}
+	ir.CustomValidationRulesArr = customRules
+	return ir
+}
+
 func (r *SelectResolvable[T, Val]) RequiredWith(fields ...string) *SelectResolvable[T, Val] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
 	return r
@@ -490,30 +507,6 @@ func (r *SelectResolvable[T, Val]) Prohibits(other string) *SelectResolvable[T, 
 	return r
 }
 
-// TODO - update with typing conversions!
-func (ir *SelectResolvable[T, Val]) In(allowed ...string) *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
-	return ir
-}
-
-func (ir *SelectResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *SelectResolvable[T, Val] {
-	var customRules []*rules.CustomRule[T]
-	for _, r := range rs {
-		customRules = append(customRules, rules.Custom[T](r))
-	}
-	ir.CustomValidationRulesArr = customRules
-	return ir
-}
-
-func (ir *SelectResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *SelectResolvable[T, Val] {
-	var customRules []*rules.CustomRule[T]
-	for _, r := range rs {
-		customRules = append(customRules, rules.CustomArr[T](r))
-	}
-	ir.CustomValidationRulesArr = customRules
-	return ir
-}
-
 func (ir *SelectResolvable[T, Val]) Same(other string) *SelectResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
 	return ir
@@ -524,11 +517,13 @@ func (ir *SelectResolvable[T, Val]) NoImplicitRules() *SelectResolvable[T, Val] 
 	return ir
 }
 
-// Rules //
-// Rules allows you to provide a list of validation rules to run on your field.
-func (r *SelectResolvable[T, Val]) Rules(fns ...*rules.Rule) *SelectResolvable[T, Val] {
-	r.ValidationRulesArr = fns
-	return r
+func (ir *SelectResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *SelectResolvable[T, Val] {
+	var customRules []*rules.CustomRule[T]
+	for _, r := range rs {
+		customRules = append(customRules, rules.Custom[T](r))
+	}
+	ir.CustomValidationRulesArr = customRules
+	return ir
 }
 
 // Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
@@ -542,13 +537,9 @@ func (r *SelectResolvable[T, Val]) RequiredIf(field, equals string) *SelectResol
 	return r
 }
 
-func (ir *SelectResolvable[T, Val]) ArrayDoesntContain(needle string) *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayDoesntContain(needle))
-	return ir
-}
-
-func (ir *SelectResolvable[T, Val]) ArrayDistinct() *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayDistinct())
+// TODO - update with typing conversions!
+func (ir *SelectResolvable[T, Val]) In(allowed ...string) *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
 	return ir
 }
 
@@ -572,23 +563,28 @@ func (ir *SelectResolvable[T, Val]) ArrayContains(needle string) *SelectResolvab
 	return ir
 }
 
-func (ir *SelectResolvable[T, Val]) Lowercase() *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Lowercase())
+func (ir *SelectResolvable[T, Val]) ArrayDoesntContain(needle string) *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayDoesntContain(needle))
 	return ir
 }
 
-func (ir *SelectResolvable[T, Val]) Email() *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Email())
+func (ir *SelectResolvable[T, Val]) ArrayDistinct() *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayDistinct())
 	return ir
 }
 
-func (ir *SelectResolvable[T, Val]) IPAddress() *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IPAddress())
+func (ir *SelectResolvable[T, Val]) Json() *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Json())
 	return ir
 }
 
 func (ir *SelectResolvable[T, Val]) Alpha() *SelectResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Alpha())
+	return ir
+}
+
+func (ir *SelectResolvable[T, Val]) Ascii() *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Ascii())
 	return ir
 }
 
@@ -602,18 +598,8 @@ func (ir *SelectResolvable[T, Val]) EndsWith(suffixes ...string) *SelectResolvab
 	return ir
 }
 
-func (ir *SelectResolvable[T, Val]) Uppercase() *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Uppercase())
-	return ir
-}
-
-func (ir *SelectResolvable[T, Val]) StartsWith(prefixes ...string) *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.StartsWith(prefixes...))
-	return ir
-}
-
-func (ir *SelectResolvable[T, Val]) Json() *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Json())
+func (ir *SelectResolvable[T, Val]) Lowercase() *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Lowercase())
 	return ir
 }
 
@@ -627,8 +613,23 @@ func (ir *SelectResolvable[T, Val]) AlphaDash() *SelectResolvable[T, Val] {
 	return ir
 }
 
-func (ir *SelectResolvable[T, Val]) Ascii() *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Ascii())
+func (ir *SelectResolvable[T, Val]) Uppercase() *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Uppercase())
+	return ir
+}
+
+func (ir *SelectResolvable[T, Val]) StartsWith(prefixes ...string) *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.StartsWith(prefixes...))
+	return ir
+}
+
+func (ir *SelectResolvable[T, Val]) Email() *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Email())
+	return ir
+}
+
+func (ir *SelectResolvable[T, Val]) IPAddress() *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IPAddress())
 	return ir
 }
 

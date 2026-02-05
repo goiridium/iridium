@@ -351,27 +351,28 @@ func (r *FileUploadResolvable[T, Val]) AttributesFn(attributes func(ctx *ctxPage
 	return r
 }
 
-// MutateStateBeforeValidate is a convenience wrapper for MutateStateBeforeFillArr for using with single value fields like text inputs or switches.
-func (r *FileUploadResolvable[T, Val]) MutateStateBeforeFill(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error)) *FileUploadResolvable[T, Val] {
-	r.MutateStateBeforeFillFn = fieldUtil.FieldStateTypeConverter(fn)
+// MutateStateBeforeValidate allows you to modify the field's state on inital form load.
+func (r *FileUploadResolvable[T, Val]) MutateStateBeforeFill(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error), skipEmptyValues ...bool) *FileUploadResolvable[T, Val] {
+	r.MutateStateBeforeFillFn = fieldUtil.FieldStateTypeConverter(fn, skipEmptyValues...)
 	return r
 }
 
-// MutateStateBeforeValidate is a convenience wrapper for MutateStateBeforeValidateArr for using with single value fields like text inputs or switches.
-func (r *FileUploadResolvable[T, Val]) MutateStateBeforeValidate(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error)) *FileUploadResolvable[T, Val] {
-	r.MutateStateBeforeValidateFn = fieldUtil.FieldStateTypeConverter(fn)
+// MutateStateBeforeValidate allows you to modify the field's state prior to running validation Rules.
+func (r *FileUploadResolvable[T, Val]) MutateStateBeforeValidate(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error), skipEmptyValues ...bool) *FileUploadResolvable[T, Val] {
+	r.MutateStateBeforeValidateFn = fieldUtil.FieldStateTypeConverter(fn, skipEmptyValues...)
 	return r
 }
 
-// AfterStateUpdated is a convenience wrapper for AfterStateUpdatedArr for using with single value fields like text inputs or switches.
+// AfterStateUpdated is a callback that runs after the field's state has been updated. This will run directly if a user
+// changes the field value if you applied the Live callback. Updating another field's value using the field 'Set'
+// method will run the updated fields AfterStateUpdated callback.
 func (r *FileUploadResolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error), skipEmptyValues ...bool) *FileUploadResolvable[T, Val] {
 	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn, skipEmptyValues...)
 	return r
 }
 
-// AfterStateUpdatedArr is a callback that runs after the field's state has been updated. This will run directly if a user
-// changes the field value if you applied the Live callback. Updating another field's value using the field context's ctx.Set() or
-// ctx.SetArr() methods will run the updated fields AfterStateUpdated callback. This can chain infinitely (please be cautious).
+// AfterStateUpdatedArr functions the same as AfterStateUpdated it does NO type casting on your behalf. You handle the underlying
+// value of the field directly.
 func (r *FileUploadResolvable[T, Val]) AfterStateUpdatedArr(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *FileUploadResolvable[T, Val] {
 	r.AfterStateUpdatedFn = fn
 	return r
@@ -418,28 +419,19 @@ func (ir *FileUploadResolvable[T, Val]) VisibleFn(value func(ctx *ctxPage.Field[
 	return ir
 }
 
-// TODO - update with typing conversions!
-func (ir *FileUploadResolvable[T, Val]) In(allowed ...string) *FileUploadResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
-	return ir
+func (r *FileUploadResolvable[T, Val]) Filled() *FileUploadResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Filled())
+	return r
 }
 
-func (ir *FileUploadResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *FileUploadResolvable[T, Val] {
-	var customRules []*rules.CustomRule[T]
-	for _, r := range rs {
-		customRules = append(customRules, rules.Custom[T](r))
-	}
-	ir.CustomValidationRulesArr = customRules
-	return ir
+func (r *FileUploadResolvable[T, Val]) Prohibited() *FileUploadResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
+	return r
 }
 
-func (ir *FileUploadResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *FileUploadResolvable[T, Val] {
-	var customRules []*rules.CustomRule[T]
-	for _, r := range rs {
-		customRules = append(customRules, rules.CustomArr[T](r))
-	}
-	ir.CustomValidationRulesArr = customRules
-	return ir
+func (r *FileUploadResolvable[T, Val]) Prohibits(other string) *FileUploadResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
+	return r
 }
 
 func (ir *FileUploadResolvable[T, Val]) Same(other string) *FileUploadResolvable[T, Val] {
@@ -452,11 +444,13 @@ func (ir *FileUploadResolvable[T, Val]) NoImplicitRules() *FileUploadResolvable[
 	return ir
 }
 
-// Rules //
-// Rules allows you to provide a list of validation rules to run on your field.
-func (r *FileUploadResolvable[T, Val]) Rules(fns ...*rules.Rule) *FileUploadResolvable[T, Val] {
-	r.ValidationRulesArr = fns
-	return r
+func (ir *FileUploadResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *FileUploadResolvable[T, Val] {
+	var customRules []*rules.CustomRule[T]
+	for _, r := range rs {
+		customRules = append(customRules, rules.Custom[T](r))
+	}
+	ir.CustomValidationRulesArr = customRules
+	return ir
 }
 
 // Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
@@ -470,23 +464,30 @@ func (r *FileUploadResolvable[T, Val]) RequiredIf(field, equals string) *FileUpl
 	return r
 }
 
+// TODO - update with typing conversions!
+func (ir *FileUploadResolvable[T, Val]) In(allowed ...string) *FileUploadResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
+	return ir
+}
+
+// Rules //
+// Rules allows you to provide a list of validation rules to run on your field.
+func (r *FileUploadResolvable[T, Val]) Rules(fns ...*rules.Rule) *FileUploadResolvable[T, Val] {
+	r.ValidationRulesArr = fns
+	return r
+}
+
+func (ir *FileUploadResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *FileUploadResolvable[T, Val] {
+	var customRules []*rules.CustomRule[T]
+	for _, r := range rs {
+		customRules = append(customRules, rules.CustomArr[T](r))
+	}
+	ir.CustomValidationRulesArr = customRules
+	return ir
+}
+
 func (r *FileUploadResolvable[T, Val]) RequiredWith(fields ...string) *FileUploadResolvable[T, Val] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
-	return r
-}
-
-func (r *FileUploadResolvable[T, Val]) Filled() *FileUploadResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Filled())
-	return r
-}
-
-func (r *FileUploadResolvable[T, Val]) Prohibited() *FileUploadResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
-	return r
-}
-
-func (r *FileUploadResolvable[T, Val]) Prohibits(other string) *FileUploadResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
 	return r
 }
 

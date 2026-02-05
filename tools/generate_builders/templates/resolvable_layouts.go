@@ -90,5 +90,21 @@ func (ir *{{.Name}}Resolvable[T]) HiddenFn(value func(ctx *ctxPage.Field[T]) boo
 	return ir
 }
 
+// Visible makes the layout visible. By default, all layouts are visible. See Hidden for the inverse.
+func (ir *{{.Name}}Resolvable[T]) Visible(con ...bool) *{{.Name}}Resolvable[T] {
+	if len(con) > 0 {
+		util.SetFieldValue(&ir.HiddenBool, !con[0])
+	}
+	util.SetFieldValue(&ir.HiddenBool, true)
+	return ir
+}
+
+// VisibleFn is a callback wrapper for Visible
+func (ir *{{.Name}}Resolvable[T]) VisibleFn(value func(ctx *ctxPage.Field[T]) bool) *{{.Name}}Resolvable[T] {
+	util.SetFieldValue(&ir.HiddenBool, func (ctx *ctxPage.Field[T]) bool {
+		return !value(ctx)
+	})
+	return ir
+}
 // END GENERATED METHODS
 `

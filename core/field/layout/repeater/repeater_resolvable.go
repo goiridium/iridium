@@ -297,6 +297,23 @@ func (ir *RepeaterResolvable[T]) HiddenFn(value func(ctx *ctxPage.Field[T]) bool
 	return ir
 }
 
+// Visible makes the layout visible. By default, all layouts are visible. See Hidden for the inverse.
+func (ir *RepeaterResolvable[T]) Visible(con ...bool) *RepeaterResolvable[T] {
+	if len(con) > 0 {
+		util.SetFieldValue(&ir.HiddenBool, !con[0])
+	}
+	util.SetFieldValue(&ir.HiddenBool, true)
+	return ir
+}
+
+// VisibleFn is a callback wrapper for Visible
+func (ir *RepeaterResolvable[T]) VisibleFn(value func(ctx *ctxPage.Field[T]) bool) *RepeaterResolvable[T] {
+	util.SetFieldValue(&ir.HiddenBool, func(ctx *ctxPage.Field[T]) bool {
+		return !value(ctx)
+	})
+	return ir
+}
+
 // END GENERATED METHODS
 
 // END GENERATED METHODS
