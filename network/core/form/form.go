@@ -127,7 +127,8 @@ func RunFileUploadCallback[T core.Model](v *form.FormResolvable[T]) http.Handler
 			return
 		}
 
-		// get the targeted filed
+		// get the targeted field
+		// TODO - this should be renmaed to Upload-FIELD-Name
 		uploadFieldName := ctx.Request.Header.Get("Upload-File-Name")
 
 		var ut field.IFormFieldResolvable[T]
@@ -173,8 +174,9 @@ func RunFileUploadCallback[T core.Model](v *form.FormResolvable[T]) http.Handler
 		case http.MethodPost:
 			uuid, err := lifecycleManager.RunFileUploadLifecycle(fileUploader, data.Files)
 			if err != nil {
-				logger.Error(err.Error())
-				w.WriteHeader(http.StatusInternalServerError)
+				w.WriteHeader(http.StatusBadRequest)
+				w.Write([]byte(err.Error()))
+				return
 			}
 			w.WriteHeader(http.StatusOK)
 			w.Write([]byte(uuid))

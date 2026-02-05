@@ -66,7 +66,7 @@ func main() {
 		// Resolvable field types
 		{Name: "Input", FilePath: "core/field/components/input_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "string", "number"}, ExcludeRules: []string{"Email", "Integer"}},
 		{Name: "Time", FilePath: "core/field/components/time_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "date"}},
-		{Name: "FileUpload", FilePath: "core/field/components/file_upload_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general"}},
+		{Name: "FileUpload", FilePath: "core/field/components/file_upload_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{""}},
 		{Name: "Radio", FilePath: "core/field/components/radio_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "array"}},
 		{Name: "Range", FilePath: "core/field/components/range_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "number"}},
 		{Name: "Select", FilePath: "core/field/components/select_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "array", "string"}},

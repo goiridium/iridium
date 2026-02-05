@@ -19,6 +19,11 @@ import (
 func ErrorPages(next http.Handler) http.Handler {
 	return http.HandlerFunc(
 		func(w http.ResponseWriter, r *http.Request) {
+			if r.Header.Get("Wrap") == "false" {
+				next.ServeHTTP(w, r)
+				return
+			}
+
 			// Capture the response
 			captured := &responseCapture{
 				ResponseWriter: w,

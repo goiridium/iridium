@@ -5,8 +5,6 @@ import (
 	"net/http"
 	"path/filepath"
 	"strings"
-
-	"github.com/iridiumgo/iridium/core/logger"
 )
 
 // FileMetadata contains a FileHeader pointing to a file a user is attempting to upload and additional meta fields.
@@ -47,7 +45,6 @@ func ExtractMetadata(files []*multipart.FileHeader) ([]*FileMetadata, error) {
 		}
 		err = file.Close()
 		if err != nil {
-			logger.Assert("Failed to close file pointer for file...")
 			return nil, err
 		}
 
