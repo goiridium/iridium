@@ -158,7 +158,8 @@ window.filePondUpload = function() {
                     fetch(`${config.endpoint}?id=${uniqueFileId}&_method=DELETE`, {
                         method: 'POST',
                         headers: {
-                            'Upload-File-Name': config.name
+                            'Upload-File-Name': config.name,
+                            'Wrap': 'false'
                         },
                         body: formData,
                     })
@@ -187,7 +188,8 @@ window.filePondUpload = function() {
                     fetch(`${config.endpoint}?id=${uniqueFileId}&_method=DELETE`, {
                         method: 'POST',
                         headers: {
-                            'Upload-File-Name': config.name
+                            'Upload-File-Name': config.name,
+                            'Wrap': 'false',
                         },
                         body: formData,
                     })
@@ -207,7 +209,8 @@ window.filePondUpload = function() {
                     fetch(`${config.endpoint}?id=${source}`, {
                         method: 'GET',
                         headers: {
-                            'Upload-File-Name': config.name
+                            'Upload-File-Name': config.name,
+                            'Wrap': 'false'
                         },
                         signal: signal
                     })
@@ -283,7 +286,7 @@ window.filePondUpload = function() {
                 options.labelMaxFiles = 'Maximum of ' + config.maxFiles + ' files allowed';
             }
 
-            FilePond.registerPlugin(FilePondPluginGetFile);
+            //FilePond.registerPlugin(FilePondPluginGetFile);
             // Create FilePond instance
             this.pond = FilePond.create(input, options);
         },

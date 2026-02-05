@@ -51,6 +51,7 @@ templ (fp *FileUpload) Component() {
 }}
 
     <div
+        id={ fp.FormPathNameStr + "-upload-container" }
         x-data="filePondUpload()"
         data-name={ fp.FormPathNameStr }
         data-allow-multiple={ fmt.Sprintf("%t", fp.MultipleBool) }
