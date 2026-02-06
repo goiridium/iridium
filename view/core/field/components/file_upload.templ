@@ -4,6 +4,7 @@ import "github.com/iridiumgo/iridium/core/field/components"
 import "encoding/json"
 import "strings"
 import "fmt"
+import "github.com/iridiumgo/iridium/view/core/field/components/util"
 
 type FileUpload struct {
     *components.FileUploadConcrete
@@ -51,7 +52,7 @@ templ (fp *FileUpload) Component() {
 }}
 
     <div
-        id={ fp.FormPathNameStr + "-upload-container" }
+        id={ util.HashString( fp.FormPathNameStr + "-upload-container") }
         x-data="filePondUpload()"
         data-name={ fp.FormPathNameStr }
         data-allow-multiple={ fmt.Sprintf("%t", fp.MultipleBool) }
