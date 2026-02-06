@@ -11,10 +11,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
-	"github.com/iridiumgo/iridium/core/logger"
 )
 
-const UUID_DELIMITER = "uuid_"
+const UUID_DELIMITER = "_"
 
 type LocalFileUploader[T core.Model] struct {
 	TempStoragePath string
@@ -32,7 +31,7 @@ func NewLocalFileUploader[T core.Model](tempStoragePath string, storagePath stri
 
 func (l *LocalFileUploader[T]) UUIDPrefix() (uid string, prefix string) {
 	uid = uuid.New().String()
-	prefix = uuid.New().String() + UUID_DELIMITER
+	prefix = uid + UUID_DELIMITER
 	return
 }
 
@@ -60,6 +59,9 @@ func (l *LocalFileUploader[T]) Process(fileHeaders []*FileMetadata, tmpDirectory
 
 	// Open the targeted file
 	of, err := targetFile.FileHeader.Open()
+	if err != nil {
+		return "", fmt.Errorf("failed to open source: %w", err)
+	}
 	defer of.Close()
 
 	if _, err := io.Copy(dst, of); err != nil {
@@ -71,75 +73,49 @@ func (l *LocalFileUploader[T]) Process(fileHeaders []*FileMetadata, tmpDirectory
 }
 
 func (l *LocalFileUploader[T]) MoveProcessed(fileUid string, dir string) error {
-	if err := l.AssertUUID(fileUid); err != nil {
-		return err
-	}
-
 	tmpDirectory := filepath.Join(l.TempStoragePath, dir)
 	targetDirectory := filepath.Join(l.StoragePath, dir)
+
 	sourcePath, fileName, err := l.FindFilePathByUUID(fileUid, tmpDirectory)
 	if err != nil {
 		return err
 	}
 
-	targetPath := filepath.Join(targetDirectory, fileName)
-
-	if _, err := os.Stat(sourcePath); os.IsNotExist(err) {
-		return fmt.Errorf("source file does not exist: %s", sourcePath)
-	}
-
-	targetDir := filepath.Dir(targetPath)
-	if err := os.MkdirAll(targetDir, 0755); err != nil {
+	if err := os.MkdirAll(targetDirectory, 0755); err != nil {
 		return fmt.Errorf("failed to create target directory: %w", err)
 	}
 
+	targetPath := filepath.Join(targetDirectory, fileName)
 	return os.Rename(sourcePath, targetPath)
 }
 
-func (l *LocalFileUploader[T]) FindFilePathByUUID(fileUid string, targetDir string) (fullPath string, fileName string, err error) {
+func (l *LocalFileUploader[T]) FindFilePathByUUID(fileUid string, searchDir string) (fullPath string, fileName string, err error) {
 	if err = l.AssertUUID(fileUid); err != nil {
 		return "", "", err
 	}
 
-	uuidDir := filepath.Join(l.StoragePath, targetDir)
-
-	entries, err := os.ReadDir(uuidDir)
+	entries, err := os.ReadDir(searchDir)
 	if err != nil {
-		return "", "", fmt.Errorf("failed to read uuid directory %s: %w", uuidDir, err)
+		return "", "", fmt.Errorf("failed to read directory %s: %w", searchDir, err)
 	}
 
-	if len(entries) == 0 {
-		return "", "", fmt.Errorf("no files found for uuid %s", fileUid)
-	}
-
+	prefix := fileUid + UUID_DELIMITER
 	for _, entry := range entries {
-		if entry.IsDir() {
-			continue
-		}
-
-		name := entry.Name()
-
-		if strings.HasPrefix(name, fileUid+UUID_DELIMITER) {
-			return filepath.Join(uuidDir, name), name, nil
+		if !entry.IsDir() && strings.HasPrefix(entry.Name(), prefix) {
+			return filepath.Join(searchDir, entry.Name()), entry.Name(), nil
 		}
 	}
 
-	return "", "", fmt.Errorf("no matching file found for uuid %s", fileUid)
-
+	return "", "", fmt.Errorf("no matching file found for uuid %s in %s", fileUid, searchDir)
 }
-
 func (l *LocalFileUploader[T]) Remove(fileUid string, storageDirectory string) error {
-	if err := l.AssertUUID(fileUid); err != nil {
-		return err
-	}
-	filePath, _, err := l.FindFilePathByUUID(fileUid, storageDirectory)
+	dir := filepath.Join(l.StoragePath, storageDirectory)
+	filePath, _, err := l.FindFilePathByUUID(fileUid, dir)
 	if err != nil {
 		return err
 	}
-
 	return os.Remove(filePath)
 }
-
 func (l *LocalFileUploader[T]) Revert(fileUid string, tmpDirectory string) error {
 	if err := l.AssertUUID(fileUid); err != nil {
 		return err
@@ -164,43 +140,32 @@ func (l *LocalFileUploader[T]) StripUUIDPrefix(name string) string {
 }
 
 func (l *LocalFileUploader[T]) Load(ctx *ctxPage.Field[T], fileUid string, targetedPath string) error {
-	if err := l.AssertUUID(fileUid); err != nil {
-		return err
-	}
-	r, w := ctx.Request, ctx.Writer
-
 	dirPath := filepath.Join(l.StoragePath, targetedPath)
-	filePath, _, err := l.FindFilePathByUUID(fileUid, dirPath)
+	filePath, fileName, err := l.FindFilePathByUUID(fileUid, dirPath)
 	if err != nil {
-		http.Error(w, "File not found", http.StatusNotFound)
-		return fmt.Errorf("file not found for uid %s: %w", fileUid, err)
+		http.Error(ctx.Writer, "File not found", http.StatusNotFound)
+		return err
 	}
 
 	file, err := os.Open(filePath)
 	if err != nil {
-		http.Error(w, "Could not open file", http.StatusInternalServerError)
+		http.Error(ctx.Writer, "Could not open file", http.StatusInternalServerError)
 		return err
 	}
 	defer file.Close()
 
-	filename := l.StripUUIDPrefix(file.Name()) + filepath.Ext(filePath)
+	// Fixed: Strip prefix from the base fileName, not the full path
+	cleanName := strings.TrimPrefix(fileName, fileUid+UUID_DELIMITER)
 
-	// Set header expected by filepond.
-	// This tells FilePond the name of the file.
-	w.Header().Set("Content-Disposition", fmt.Sprintf("inline; filename=\"%s\"", filename))
-
-	// Optional: CORS header if your frontend is on a different domain/port
+	ctx.Writer.Header().Set("Content-Disposition", fmt.Sprintf("inline; filename=\"%s\"", cleanName))
 	if l.LoadCorsEnabled {
-		w.Header().Set("Access-Control-Expose-Headers", "Content-Disposition")
+		ctx.Writer.Header().Set("Access-Control-Expose-Headers", "Content-Disposition")
 	}
 
-	// serve the content of the file back.
 	fileStat, _ := file.Stat()
-	http.ServeContent(w, r, filename, fileStat.ModTime(), file)
-
+	http.ServeContent(ctx.Writer, ctx.Request, cleanName, fileStat.ModTime(), file)
 	return nil
 }
-
 func (l *LocalFileUploader[T]) ListStorageFiles(targetedPath string) (map[string]FileReadData, error) {
 	return l.listFiles(filepath.Join(l.StoragePath, targetedPath))
 }
@@ -209,60 +174,31 @@ func (l *LocalFileUploader[T]) ListTempFiles(tmpDirectory string) (map[string]Fi
 	return l.listFiles(filepath.Join(l.TempStoragePath, tmpDirectory))
 }
 
-func (l *LocalFileUploader[T]) listFiles(targetedPath string) (map[string]FileReadData, error) {
-	targetDir := filepath.Join(l.StoragePath, targetedPath)
-
-	if err := os.MkdirAll(targetDir, 0755); err != nil {
-		return nil, fmt.Errorf("failed to create directory: %w", err)
-	}
+func (l *LocalFileUploader[T]) listFiles(targetDir string) (map[string]FileReadData, error) {
 	entries, err := os.ReadDir(targetDir)
-
-	// Early return if directory doesn't exist. It will be created if a user actually saves a file
 	if err != nil {
 		return map[string]FileReadData{}, nil
 	}
 
 	results := make(map[string]FileReadData)
-
 	for _, entry := range entries {
-		if !entry.IsDir() {
+		if entry.IsDir() {
 			continue
 		}
 
-		uuidKey := entry.Name()
-		uuidPath := filepath.Join(targetDir, uuidKey)
-
-		// Read the content of the UUID folder
-		filesInUUIDDir, err := os.ReadDir(uuidPath)
-		if err != nil {
-			logger.Assert("Failed to read uuid directory: %s", uuidPath)
-			continue
-		}
-
-		// Ensure there is at least one file as specified by filepond
-		if len(filesInUUIDDir) == 0 {
-			continue
-		}
-
-		// get the first file
-		targetFile := filesInUUIDDir[0]
-
-		// get file info
-		info, err := targetFile.Info()
-		if err != nil {
-			logger.Assert("Failed to stat file: %s", targetFile.Name())
-			continue
-		}
-
-		results[uuidKey] = FileReadData{
-			Name: targetFile.Name(),
-			Size: info.Size(),
+		name := entry.Name()
+		if strings.Contains(name, UUID_DELIMITER) {
+			parts := strings.SplitN(name, UUID_DELIMITER, 2)
+			uid := parts[0]
+			info, _ := entry.Info()
+			results[uid] = FileReadData{
+				Name: parts[1],
+				Size: info.Size(),
+			}
 		}
 	}
-
 	return results, nil
 }
-
 func (l *LocalFileUploader[T]) CountStorageFiles(storagePath string) (int, error) {
 	return l.countFiles(filepath.Join(l.StoragePath, storagePath))
 }

@@ -14,7 +14,7 @@ func RegisterFileUploadConfigResolvers[T core.Model]() {
 				MultipleBool:         v.MultipleBool.Get(ctx),
 				MaxFilenameLengthInt: v.MaxFilenameLengthInt.Get(ctx),
 				MaxFileSizeBytesInt:  v.MaxFileSizeBytesInt.Get(ctx),
-				MaxFileCountInt:      v.MaxFileCountInt.Get(ctx),
+				MaxFileCountInt:      v.MaxStorageFileCountInt.Get(ctx),
 				MinFileCountInt:      v.MinFileCountInt.Get(ctx),
 				AllowedMimeTypesArr:  v.AllowedMimeTypesArr.Get(ctx),
 				BlockedExtensionsArr: v.BlockedExtensionsArr.Get(ctx),

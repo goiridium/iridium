@@ -147,9 +147,9 @@ func (i *FileUploadResolvable[T, Val]) MaxSizeBytesFn(size func(ctx *ctxPage.Fie
 	return i
 }
 
-// MaxFiles determines the maximum number of files that can be uploaded.
-func (i *FileUploadResolvable[T, Val]) MaxFiles(count int) *FileUploadResolvable[T, Val] {
-	util.SetFieldValue(&i.MaxFileCountInt, uint(10))
+// MaxFileCountStorage determines the maximum number of files that can be uploaded.
+func (i *FileUploadResolvable[T, Val]) StorageMaxFileCount(count int) *FileUploadResolvable[T, Val] {
+	util.SetFieldValue(&i.MaxStorageFileCountInt, uint(10))
 	i.RulesArr = append(i.RulesArr, &rules.FileRule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, fs []*files.FileMetadata) (bool, []string) {
 			if i.FilePondDriver == nil {
@@ -168,19 +168,24 @@ func (i *FileUploadResolvable[T, Val]) MaxFiles(count int) *FileUploadResolvable
 	return i
 }
 
-// MaxFilesFn is a callback to determine the state of MaxFiles
-func (i *FileUploadResolvable[T, Val]) MaxFilesFn(files func(ctx *ctxPage.Field[T]) uint) *FileUploadResolvable[T, Val] {
-	util.SetFieldValue(&i.MaxFileCountInt, files)
+// MaxFilesFn is a callback to determine the state of MaxFileCountStorage
+func (i *FileUploadResolvable[T, Val]) StorageMaxFileCountFn(files func(ctx *ctxPage.Field[T]) uint) *FileUploadResolvable[T, Val] {
+	util.SetFieldValue(&i.MaxStorageFileCountInt, files)
 	return i
 }
 
-func (i *FileUploadResolvable[T, Val]) MinFiles(files uint) *FileUploadResolvable[T, Val] {
-	util.SetFieldValue(&i.MinFileCountInt, files)
+func (i *FileUploadResolvable[T, Val]) TempMaxFileCount(count int) *FileUploadResolvable[T, Val] {
+	util.SetFieldValue(&i.MaxTempFileCountInt, count)
 	return i
 }
 
-func (i *FileUploadResolvable[T, Val]) MinFilesFn(files func(ctx *ctxPage.Field[T]) uint) *FileUploadResolvable[T, Val] {
-	util.SetFieldValue(&i.MinFileCountInt, files)
+func (i *FileUploadResolvable[T, Val]) TempMaxFileCountFn(count func(ctx *ctxPage.Field[T]) int) *FileUploadResolvable[T, Val] {
+	util.SetFieldValue(&i.MaxTempFileCountInt, count)
+	return i
+}
+
+func (i *FileUploadResolvable[T, Val]) StorageMaxDirSize(max uint64) *FileUploadResolvable[T, Val] {
+	util.SetFieldValue(&i.MaxStorageDirSizeBytesInt, max)
 	return i
 }
 
