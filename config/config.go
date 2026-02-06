@@ -81,6 +81,14 @@ type IridiumConfig struct {
 
 	// LocalAssetsPath allows you to override the default location of your application's static assets.
 	LocalAssetsPath string
+
+	// RootFileStoragePath is the path to store uploaded files. This path is used by Iridium's default FileUploader.
+	// If a custom file driver is provided, this path is ignored.
+	RootFileStoragePath string
+
+	// RootFileTempStoragePath is the path to store temporary files. This path is used by Iridium's default FileUploader.
+	// If a custom file driver is provided, this path is ignored.
+	RootFileTempStoragePath string
 }
 
 func (c *IridiumConfig) GetLocation() *time.Location {
@@ -109,6 +117,8 @@ func NewIridiumConfig() *IridiumConfig {
 		HTMXPreload:               false,
 		ShowStartupBanner:         true,
 		LocalAssetsPath:           "/static/assets",
+		RootFileStoragePath:       "./test_files/storage",
+		RootFileTempStoragePath:   "./test_files/tmp",
 	}
 }
 

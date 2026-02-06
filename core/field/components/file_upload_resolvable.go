@@ -7,6 +7,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	"github.com/iridiumgo/iridium/core/context/ctxRules"
@@ -37,11 +38,17 @@ type FileUploadResolvable[T core.Model, Val types.Value] struct {
 	RulesArr       []*rules.FileRule
 }
 
-func NewFileUploadResolvable[T core.Model](name string) *FileUploadResolvable[T, string] {
+func NewFileUploadResolvable[T core.Model](name string, drivers ...files.FilePondDriver[T]) *FileUploadResolvable[T, string] {
+	var driver files.FilePondDriver[T]
+	driver = files.NewLocalFileUploader[T](config.Config.RootFileTempStoragePath, config.Config.RootFileStoragePath, false)
+	if len(drivers) > 0 {
+		driver = drivers[0]
+	}
+
 	u := &FileUploadResolvable[T, string]{
 		BaseFormFieldResolvable:    field.NewBaseFormFieldResolvable[T](name),
 		FileUploadConfigResolvable: nested.NewFileUploadConfigResolvable[T](),
-		FilePondDriver:             files.NewLocalFileUploader[T]("./test_files/tmp", "./test_files/storage", false),
+		FilePondDriver:             driver,
 		RulesArr:                   []*rules.FileRule{},
 	}
 	return u

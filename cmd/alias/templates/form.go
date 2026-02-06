@@ -9,6 +9,7 @@ var FormAliasImportTemplate = []string{
 	"github.com/iridiumgo/iridium/core/form",
 	"github.com/iridiumgo/iridium/core/driver",
 	"github.com/iridiumgo/iridium/core/types",
+	"github.com/iridiumgo/iridium/core/files",
 	"time",
 }
 
@@ -60,8 +61,8 @@ func FormRange(name string) *components.RangeResolvable[{{.QualifiedTypeName}}, 
 	return components.NewRangeResolvable[{{.QualifiedTypeName}},int](name)
 }
 
-func FormFileUpload(name string) *components.FileUploadResolvable[{{.QualifiedTypeName}},string] {
-	return components.NewFileUploadResolvable[{{.QualifiedTypeName}}](name)
+func FormFileUpload(name string, drivers ...files.FilePondDriver[{{.QualifiedTypeName}}]) *components.FileUploadResolvable[{{.QualifiedTypeName}},string] {
+	return components.NewFileUploadResolvable[{{.QualifiedTypeName}}](name, drivers...)
 }
 
 func FormCustom(name string) *components.CustomResolvable[{{.QualifiedTypeName}}] {
