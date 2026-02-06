@@ -72,7 +72,7 @@ func MaxFileNameLength(length int) *FileRule {
 		ValidationCallback: func(ctx ctxRules.ICtxRule, files []*files.FileMetadata) (bool, []string) {
 			for _, f := range files {
 				if len(f.FileNameUnSafe) > length {
-					return false, []string{fmt.Sprintf("File name of %s exceeds maximum allowed length (%d characters)", f.FileNameUnSafe, length)}
+					return false, []string{fmt.Sprintf("File name exceeds maximum allowed length (%d characters)", length)}
 				}
 			}
 			return true, nil
