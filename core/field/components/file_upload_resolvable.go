@@ -155,11 +155,11 @@ func (i *FileUploadResolvable[T, Val]) MaxFiles(count int) *FileUploadResolvable
 			if i.FilePondDriver == nil {
 				logger.Assert("You did not set a FilePondDriver for this field!")
 			}
-			fileData, err := i.FilePondDriver.ListFiles(i.StoragePathStr.Get(ctx.(*ctxPage.Field[T])))
+			fileCount, err := i.FilePondDriver.CountStorageFiles(i.StoragePathStr.Get(ctx.(*ctxPage.Field[T])))
 			if err != nil {
 				return false, []string{"An unexpected error occurred"}
 			}
-			if len(fileData) > count {
+			if fileCount > count {
 				return false, []string{"Maximum file count exceeded"}
 			}
 			return true, []string{}
@@ -246,6 +246,10 @@ func (r *FileUploadResolvable[T, Val]) Validate(ctx *ctxPage.Field[T], files []*
 		}
 	}
 	return true, nil
+}
+
+func (r *FileUploadResolvable[T, Val]) GetDir(ctx *ctxPage.Field[T]) string {
+	return r.StoragePathStr.Get(ctx)
 }
 
 //func (i FileUploadResolvable[T,Val])

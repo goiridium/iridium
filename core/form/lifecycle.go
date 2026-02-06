@@ -283,7 +283,8 @@ func (flm *FormLifecycleManager[T]) RunFileUploadLifecycle(fileUploader field.IF
 	}
 
 	// Run validation hooks
-	passed, err := fileUploader.Validate(flm.createFieldLevelContext(node), metaFiles)
+	ctx := flm.createFieldLevelContext(node)
+	passed, err := fileUploader.Validate(ctx, metaFiles)
 	if err != nil {
 		return "", err
 	}
@@ -292,7 +293,7 @@ func (flm *FormLifecycleManager[T]) RunFileUploadLifecycle(fileUploader field.IF
 	}
 
 	// Run the driver implementation
-	uuid, err = fileUploader.GetFilePondDriver().Process(metaFiles)
+	uuid, err = fileUploader.GetFilePondDriver().Process(metaFiles, fileUploader.GetDir(ctx))
 	if err != nil {
 		return "", err
 	}

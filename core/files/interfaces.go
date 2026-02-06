@@ -15,19 +15,22 @@ type FilePondDriver[T core.Model] interface {
 	// Although process expects a map of fileheaders, filepond actually does singluar request even if the user uploads multiple files at once.
 	// Meaning we should only ever expect one file in thie multi-part file header map when processing. We run this once for each file upload individually, essentially.
 	// Additionally, filepond recommends in their docs that the folder name be the uuid returned to the user: ./storage/tmp/{uuid}/{filename}
-	Process(files []*FileMetadata) (string, error)
+	Process(files []*FileMetadata, tmpDirectory string) (string, error)
 
 	// MoveProcessed is called after a form is submitted. It will move files in a tmp directory used by Process, into their final storage location
-	MoveProcessed(fileUid string, targetedPath string) error
+	MoveProcessed(fileUid string, filePath string) error
 
 	// Revert will temporary files. When Process places them in a tmp directory, the user can ask to remove them before submitting their form
-	Revert(fileUid string) error
+	Revert(fileUid string, tmpDirectory string) error
 
 	// Load will serve up a stored file back to the front-end so users can edit it.
 	Load(ctx *ctxPage.Field[T], fileUid string, targetedPath string) error
 
 	// Remove will remove any files stored in permanent storage. For removing temp files, see Revert
-	Remove(fileUid string, targetedPath string) error
+	Remove(fileUid string, storageDirectory string) error
 
-	ListFiles(targetedPath string) (map[string]FileReadData, error)
+	ListStorageFiles(storageDirectory string) (map[string]FileReadData, error)
+	ListTempFiles(tmpDirectory string) (map[string]FileReadData, error)
+	CountStorageFiles(storagePath string) (int, error)
+	CountTmpFiles(tmpDirectory string) (int, error)
 }
