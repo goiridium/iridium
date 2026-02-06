@@ -49,6 +49,7 @@ templ (fp *FileUpload) Component() {
    if fp.MaxFileSizeBytesInt > 0 {
        maxFileSizeMB = fmt.Sprintf("%.2fMB", float64(fp.MaxFileSizeBytesInt)/(1024*1024))
    }
+   name := strings.Replace(fp.FormPathNameStr, "+", "_", -1)
 }}
 
     <div
@@ -86,7 +87,7 @@ templ (fp *FileUpload) Component() {
             if fp.CaptureBool {
                 capture
             }
-            name={ fp.NameStr }
+            name={ name }
         />
     </div>
 }

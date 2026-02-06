@@ -9,10 +9,12 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/context/ctxRules"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components/nested"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/files"
+	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/types"
 	"github.com/iridiumgo/iridium/core/util"
@@ -139,8 +141,23 @@ func (i *FileUploadResolvable[T, Val]) MaxSizeBytesFn(size func(ctx *ctxPage.Fie
 }
 
 // MaxFiles determines the maximum number of files that can be uploaded.
-func (i *FileUploadResolvable[T, Val]) MaxFiles(files uint) *FileUploadResolvable[T, Val] {
-	util.SetFieldValue(&i.MaxFileCountInt, files)
+func (i *FileUploadResolvable[T, Val]) MaxFiles(count int) *FileUploadResolvable[T, Val] {
+	//util.SetFieldValue(&i.MaxFileCountInt, count)
+	i.RulesArr = append(i.RulesArr, &rules.FileRule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, fs []*files.FileMetadata) (bool, []string) {
+			if i.FilePondDriver == nil {
+				logger.Assert("You did not set a FilePondDriver for this field!")
+			}
+			fileData, err := i.FilePondDriver.ListFiles(i.StoragePathStr.Get(ctx.(*ctxPage.Field[T])))
+			if err != nil {
+				return false, []string{"An unexpected error occurred"}
+			}
+			if len(fileData) > count {
+				return false, []string{"Maximum file count exceeded"}
+			}
+			return true, []string{}
+		},
+	})
 	return i
 }
 
