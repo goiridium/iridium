@@ -29,7 +29,7 @@ func RegisterFileUploadResolvers[T core.Model]() {
 			fup.FailedValidationBool, fup.ValidationMessageArr = field2.RunFieldValidation(ctx, fup.ValueArr, v.UserDefinedRules.GetRuleList(), fup.GenerateImplicitRules())
 
 			// get inital files data
-			data, err := v.GetFilePondDriver().ListFiles(fup.StoragePathStr)
+			data, err := v.GetFilePondDriver().ListStorageFiles(fup.StoragePathStr)
 			if err != nil {
 				return nil, err
 			}
