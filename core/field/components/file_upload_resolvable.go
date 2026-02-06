@@ -142,7 +142,7 @@ func (i *FileUploadResolvable[T, Val]) MaxSizeBytesFn(size func(ctx *ctxPage.Fie
 
 // MaxFiles determines the maximum number of files that can be uploaded.
 func (i *FileUploadResolvable[T, Val]) MaxFiles(count int) *FileUploadResolvable[T, Val] {
-	//util.SetFieldValue(&i.MaxFileCountInt, count)
+	util.SetFieldValue(&i.MaxFileCountInt, uint(10))
 	i.RulesArr = append(i.RulesArr, &rules.FileRule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, fs []*files.FileMetadata) (bool, []string) {
 			if i.FilePondDriver == nil {
@@ -217,7 +217,7 @@ func (i *FileUploadResolvable[T, Val]) AllowedMimeTypesFn(mimeTypes func(ctx *ct
 }
 
 func (i *FileUploadResolvable[T, Val]) Rules(rules ...*rules.FileRule) *FileUploadResolvable[T, Val] {
-	i.RulesArr = rules
+	i.RulesArr = append(i.RulesArr, rules...)
 	return i
 }
 

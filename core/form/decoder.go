@@ -8,6 +8,7 @@ import (
 	"github.com/go-playground/form"
 	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/form/formConfig"
 	"github.com/iridiumgo/iridium/core/globals"
 )
 
@@ -119,7 +120,7 @@ func ParseFormToGorilla(values url.Values) url.Values {
 		if len(v) == 0 {
 			continue
 		}
-		parts := strings.Split(k, "+")
+		parts := strings.Split(k, formConfig.NestedDelimiter)
 		last := parts[len(parts)-1]
 		if existing, ok := parsed[last]; ok {
 			parsed[last] = append(existing, v...)

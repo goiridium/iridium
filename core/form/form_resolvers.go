@@ -223,7 +223,7 @@ func RegisterFormResolver[T core.Model]() {
 			}
 
 			// Handle file pond files
-			for _, field := range formDefinition.FieldsArr {
+			for _, field := range formDefinition.FieldsMap {
 				if uploader, ok := field.(field2.IFieldFileUpload[T]); ok {
 					id, ok := data.Values[field.GetFormPathNameStr()]
 					if !ok || len(id) < 1 {
