@@ -5,6 +5,7 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
+	"github.com/iridiumgo/iridium/core/form/formConfig"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
@@ -81,11 +82,11 @@ func (bf *BaseFieldResolvable[T]) Copy() *BaseFieldResolvable[T] {
 }
 
 func (r *BaseFieldResolvable[T]) ISetNestedPrefixKey(prefix string) {
-	r.FormPathNameStr = prefix + "+" + r.FormPathNameStr
+	r.FormPathNameStr = prefix + formConfig.NestedDelimiter + r.FormPathNameStr
 }
 
 func (r *BaseFieldResolvable[T]) ISetRelationshipPrefixKey(prefix string) {
-	r.FormPathNameStr = prefix + "." + r.FormPathNameStr
+	r.FormPathNameStr = prefix + formConfig.RelationDelimiter + r.FormPathNameStr
 }
 
 func (r *BaseFieldResolvable[T]) IDisable() {

@@ -3,6 +3,8 @@ package util
 import (
 	"fmt"
 	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/form/formConfig"
+
 	"net/url"
 	"reflect"
 	"strconv"
@@ -52,7 +54,7 @@ func structToURLValuesRecursive(v reflect.Value, t reflect.Type, prefix string, 
 		// Build full path
 		fullPath := fieldName
 		if prefix != "" {
-			fullPath = prefix + "+" + fieldName
+			fullPath = prefix + formConfig.NestedDelimiter + fieldName
 		}
 
 		// Handle different types
