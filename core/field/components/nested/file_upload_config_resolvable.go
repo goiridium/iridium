@@ -16,39 +16,39 @@ const (
 )
 
 type FileUploadConfigResolvable[T core.Model] struct {
-	MultipleBool         util.Resolvable[*ctxPage.Field[T], bool]
-	MaxFilenameLengthInt util.Resolvable[*ctxPage.Field[T], uint]
-	MaxFileSizeBytesInt  util.Resolvable[*ctxPage.Field[T], uint64]
-	MaxFileCountInt      util.Resolvable[*ctxPage.Field[T], uint]
-	MinFileCountInt      util.Resolvable[*ctxPage.Field[T], uint]
-	AllowedMimeTypesArr  util.Resolvable[*ctxPage.Field[T], []string]
-	BlockedExtensionsArr util.Resolvable[*ctxPage.Field[T], []string]
-	AllowedExtensionsArr util.Resolvable[*ctxPage.Field[T], []string]
+	MultipleBool              util.Resolvable[*ctxPage.Field[T], bool]
+	MaxFilenameLengthInt      util.Resolvable[*ctxPage.Field[T], uint]
+	MaxFileSizeBytesInt       util.Resolvable[*ctxPage.Field[T], uint64]
+	MaxStorageFileCountInt    util.Resolvable[*ctxPage.Field[T], uint]
+	MaxTempFileCountInt       util.Resolvable[*ctxPage.Field[T], uint]
+	MaxStorageDirSizeBytesInt util.Resolvable[*ctxPage.Field[T], uint64]
+	MaxTempDirBytesInt        util.Resolvable[*ctxPage.Field[T], uint64]
+	AllowedMimeTypesArr       util.Resolvable[*ctxPage.Field[T], []string]
+	BlockedExtensionsArr      util.Resolvable[*ctxPage.Field[T], []string]
+	AllowedExtensionsArr      util.Resolvable[*ctxPage.Field[T], []string]
 }
 
 func NewFileUploadConfigResolvable[T core.Model]() *FileUploadConfigResolvable[T] {
 	return &FileUploadConfigResolvable[T]{
-		MultipleBool:         util.Resolvable[*ctxPage.Field[T], bool]{StaticValue: false, IsStatic: true},
-		MaxFilenameLengthInt: util.Resolvable[*ctxPage.Field[T], uint]{StaticValue: MaxFilenameLength, IsStatic: true},
-		MaxFileSizeBytesInt:  util.Resolvable[*ctxPage.Field[T], uint64]{StaticValue: MaxFileSizeBytes, IsStatic: true},
-		MaxFileCountInt:      util.Resolvable[*ctxPage.Field[T], uint]{StaticValue: MaxFileCount, IsStatic: true},
-		MinFileCountInt:      util.Resolvable[*ctxPage.Field[T], uint]{StaticValue: MinFileCount, IsStatic: true},
-		AllowedMimeTypesArr:  util.Resolvable[*ctxPage.Field[T], []string]{StaticValue: []string{}, IsStatic: true},
-		BlockedExtensionsArr: util.Resolvable[*ctxPage.Field[T], []string]{StaticValue: []string{}, IsStatic: true},
-		AllowedExtensionsArr: util.Resolvable[*ctxPage.Field[T], []string]{StaticValue: []string{}, IsStatic: true},
+		MultipleBool:           util.Resolvable[*ctxPage.Field[T], bool]{StaticValue: false, IsStatic: true},
+		MaxFilenameLengthInt:   util.Resolvable[*ctxPage.Field[T], uint]{StaticValue: MaxFilenameLength, IsStatic: true},
+		MaxFileSizeBytesInt:    util.Resolvable[*ctxPage.Field[T], uint64]{StaticValue: MaxFileSizeBytes, IsStatic: true},
+		MaxStorageFileCountInt: util.Resolvable[*ctxPage.Field[T], uint]{StaticValue: MaxFileCount, IsStatic: true},
+		AllowedMimeTypesArr:    util.Resolvable[*ctxPage.Field[T], []string]{StaticValue: []string{}, IsStatic: true},
+		BlockedExtensionsArr:   util.Resolvable[*ctxPage.Field[T], []string]{StaticValue: []string{}, IsStatic: true},
+		AllowedExtensionsArr:   util.Resolvable[*ctxPage.Field[T], []string]{StaticValue: []string{}, IsStatic: true},
 	}
 }
 
 func (i *FileUploadConfigResolvable[T]) Copy() *FileUploadConfigResolvable[T] {
 	return &FileUploadConfigResolvable[T]{
-		MultipleBool:         i.MultipleBool,
-		MaxFilenameLengthInt: i.MaxFilenameLengthInt,
-		MaxFileSizeBytesInt:  i.MaxFileSizeBytesInt,
-		MaxFileCountInt:      i.MaxFileCountInt,
-		MinFileCountInt:      i.MinFileCountInt,
-		AllowedMimeTypesArr:  i.AllowedMimeTypesArr,
-		BlockedExtensionsArr: i.BlockedExtensionsArr,
-		AllowedExtensionsArr: i.AllowedExtensionsArr,
+		MultipleBool:           i.MultipleBool,
+		MaxFilenameLengthInt:   i.MaxFilenameLengthInt,
+		MaxFileSizeBytesInt:    i.MaxFileSizeBytesInt,
+		MaxStorageFileCountInt: i.MaxStorageFileCountInt,
+		AllowedMimeTypesArr:    i.AllowedMimeTypesArr,
+		BlockedExtensionsArr:   i.BlockedExtensionsArr,
+		AllowedExtensionsArr:   i.AllowedExtensionsArr,
 	}
 }
 
