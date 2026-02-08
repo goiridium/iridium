@@ -19,7 +19,7 @@ type LocalFileUploader struct {
 	LoadCorsEnabled bool
 }
 
-func NewLocalFileUploader(tempStoragePath string, storagePath string, loadCorsEnabled bool) *LocalFileUploader[T] {
+func NewLocalFileUploader(tempStoragePath string, storagePath string, loadCorsEnabled bool) *LocalFileUploader {
 	return &LocalFileUploader{
 		TempStoragePath: tempStoragePath,
 		StoragePath:     storagePath,
@@ -164,21 +164,21 @@ func (l *LocalFileUploader) Load(w http.ResponseWriter, r *http.Request, fileUid
 	http.ServeContent(w, r, cleanName, fileStat.ModTime(), file)
 	return nil
 }
-func (l *LocalFileUploader) ListStorageFiles(targetedPath string) (map[string]FileReadData, error) {
+func (l *LocalFileUploader) ListStorageFiles(targetedPath string) (map[string]*FileReadData, error) {
 	return l.listFiles(filepath.Join(l.StoragePath, targetedPath))
 }
 
-func (l *LocalFileUploader) ListTempFiles(tmpDirectory string) (map[string]FileReadData, error) {
+func (l *LocalFileUploader) ListTempFiles(tmpDirectory string) (map[string]*FileReadData, error) {
 	return l.listFiles(filepath.Join(l.TempStoragePath, tmpDirectory))
 }
 
-func (l *LocalFileUploader) listFiles(targetDir string) (map[string]FileReadData, error) {
+func (l *LocalFileUploader) listFiles(targetDir string) (map[string]*FileReadData, error) {
 	entries, err := os.ReadDir(targetDir)
 	if err != nil {
-		return map[string]FileReadData{}, nil
+		return map[string]*FileReadData{}, nil
 	}
 
-	results := make(map[string]FileReadData)
+	results := make(map[string]*FileReadData)
 	for _, entry := range entries {
 		if entry.IsDir() {
 			continue
@@ -189,9 +189,11 @@ func (l *LocalFileUploader) listFiles(targetDir string) (map[string]FileReadData
 			parts := strings.SplitN(name, UUID_DELIMITER, 2)
 			uid := parts[0]
 			info, _ := entry.Info()
-			results[uid] = FileReadData{
-				Name: parts[1],
-				Size: info.Size(),
+			results[uid] = &FileReadData{
+				Name:      parts[1],
+				Size:      info.Size(),
+				Mime:      entry.Type().String(),
+				Extension: filepath.Ext(parts[1]),
 			}
 		}
 	}

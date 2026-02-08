@@ -51,14 +51,13 @@ templ (fp *FileUpload) Component() {
    }
    name := strings.Replace(fp.FormPathNameStr, "+", "_", -1)
 }}
-
+    //        <!-- data-min-files={ fmt.Sprintf("%d", fp.MinFileCountInt) }
     <div
         id={ util.HashString( fp.FormPathNameStr + "-upload-container") }
         x-data="filePondUpload()"
         data-name={ fp.FormPathNameStr }
         data-allow-multiple={ fmt.Sprintf("%t", fp.MultipleBool) }
         data-max-files={ fmt.Sprintf("%d", fp.MaxStorageFileCountInt) }
-        data-min-files={ fmt.Sprintf("%d", fp.MinFileCountInt) }
         if maxFileSizeMB != "" {
             data-max-file-size={ maxFileSizeMB }
         }

@@ -2,10 +2,9 @@ package components
 
 import (
 	"fmt"
-	"os"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/context/ctxRules"
 	"github.com/iridiumgo/iridium/core/field/components/nested"
 	"github.com/iridiumgo/iridium/core/files"
 	"github.com/iridiumgo/iridium/core/rules"
@@ -22,7 +21,7 @@ type FileUploadConcrete struct {
 	UploadEndpointStr string
 	CaptureBool       bool
 	DraggableBool     bool
-	InitialFiles      map[string]files.FileReadData
+	InitialFiles      map[string]*files.FileReadData
 	Driver            files.FilePondDriver
 }
 
@@ -50,10 +49,70 @@ func (i *FileUploadConcrete) GenerateImplicitRules() []rules.IRule {
 	return i.BaseFormFieldConcrete.GenerateImplicitRules()
 }
 
-func (i *FileUploadConcrete) Validate(files []*files.FileMetadata) (bool, error) {
-	rs := []*rules.FileRule{}
-	rs = append(rs, rules.MaxFileSize(i.MaxFileSizeBytesInt))
-	rs = append(rs, rules.MaxFileCount(i.MaxStorageFileCountInt, i.StoragePathStr))
-	rs = append(rs, rules.MaxFileCount(i.MaxStorageFileCountInt, i.))
-}
+func (i *FileUploadConcrete) Validate(ctx ctxRules.ICtxRule, fs []*files.FileMetadata) (bool, error) {
+	// combine the proposed files with the existing temp and storage files
+	tmpFiles, err := i.Driver.ListTempFiles(i.StoragePathStr)
+	if err != nil {
+		return false, err
+	}
+	storageFiles, err := i.Driver.ListStorageFiles(i.StoragePathStr)
+	if err != nil {
+		return false, err
+	}
 
+	var allTempFiles []rules.FileRuleData
+	for _, t := range tmpFiles {
+		allTempFiles = append(allTempFiles, t)
+	}
+	for _, t := range fs {
+		allTempFiles = append(allTempFiles, t)
+	}
+
+	var allStorageFiles []rules.FileRuleData
+	for _, t := range storageFiles {
+		allStorageFiles = append(allStorageFiles, t)
+	}
+	for _, t := range fs {
+		allStorageFiles = append(allTempFiles, t)
+	}
+
+	// temp
+	var tempRules []*rules.FileRule
+	tempRules = append(tempRules, rules.MaxFileSize(i.MaxFileSizeBytesInt))
+	tempRules = append(tempRules, rules.MaxFileCount(i.MaxTempFileCountInt))
+	tempRules = append(tempRules, rules.MaxDirSizeBytes(i.MaxTempDirBytesInt))
+
+	if i.AllowedMimeTypesArr != nil && len(i.AllowedMimeTypesArr) != 0 {
+		tempRules = append(tempRules, rules.AllowedMimeTypes(i.AllowedMimeTypesArr))
+	}
+	if i.AllowedExtensionsArr != nil && len(i.AllowedExtensionsArr) != 0 {
+		tempRules = append(tempRules, rules.AllowedExtensions(i.AllowedExtensionsArr))
+	}
+
+	// storage
+	var storageRules []*rules.FileRule
+	tempRules = append(tempRules, rules.MaxFileSize(i.MaxFileSizeBytesInt))
+	tempRules = append(tempRules, rules.MaxFileCount(i.MaxStorageFileCountInt))
+	tempRules = append(tempRules, rules.MaxDirSizeBytes(i.MaxStorageDirSizeBytesInt))
+
+	if i.AllowedMimeTypesArr != nil && len(i.AllowedMimeTypesArr) != 0 {
+		tempRules = append(tempRules, rules.AllowedMimeTypes(i.AllowedMimeTypesArr))
+	}
+	if i.AllowedExtensionsArr != nil && len(i.AllowedExtensionsArr) != 0 {
+		tempRules = append(tempRules, rules.AllowedExtensions(i.AllowedExtensionsArr))
+	}
+
+	for _, tmpRule := range tempRules {
+		passed, msg := tmpRule.ValidationCallback(ctx, allTempFiles)
+		if !passed {
+			return false, fmt.Errorf("%s", msg)
+		}
+	}
+	for _, storageRule := range storageRules {
+		passed, msg := storageRule.ValidationCallback(ctx, allStorageFiles)
+		if !passed {
+			return false, fmt.Errorf("%s", msg)
+		}
+	}
+	return true, nil
+}
