@@ -199,6 +199,7 @@ func (i *FileUploadResolvable[T, Val]) StorageMaxDirSizeFn(fn func(ctx *ctxPage.
 func (i *FileUploadResolvable[T, Val]) TempMaxDirSize(max int64) *FileUploadResolvable[T, Val] {
 	util.SetFieldValue(&i.MaxStorageDirSizeBytesInt, max)
 	i.setTempMaxDirSize = true
+	return i
 }
 
 func (i *FileUploadResolvable[T, Val]) TempMaxDirSizeFn(fn func(ctx *ctxPage.Field[T]) int64) *FileUploadResolvable[T, Val] {
