@@ -25,6 +25,7 @@ func RegisterFileUploadResolvers[T core.Model]() {
 				FileUploadConfigConcrete: v.FileUploadConfigResolvable.Resolve(ctx),
 				DraggableBool:            v.DraggableBool.Get(ctx),
 				CaptureBool:              v.CaptureBool.Get(ctx),
+				Driver:                   v.GetFilePondDriver(),
 			}
 			fup.FailedValidationBool, fup.ValidationMessageArr = field2.RunFieldValidation(ctx, fup.ValueArr, v.UserDefinedRules.GetRuleList(), fup.GenerateImplicitRules())
 

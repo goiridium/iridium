@@ -2,13 +2,20 @@ package rules
 
 import (
 	"fmt"
+	"os"
 	"slices"
 
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxRules"
+	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/files"
+	"github.com/iridiumgo/iridium/core/types"
 )
 
-type RuleValidationCallback func(ctx ctxRules.ICtxRule, files []*files.FileMetadata) (bool, []string)
+type RuleValidationCallback func(
+	ctx ctxRules.ICtxRule,
+	files []*files.FileMetadata,
+) (bool, []string)
 
 type FileRule struct {
 	ValidationCallback RuleValidationCallback
@@ -28,15 +35,32 @@ func MaxFileSize(sizeBytes int64) *FileRule {
 
 }
 
-func MinFileSize(sizeBytes int64) *FileRule {
+func MaxFileCount(count int, targetDir string) *FileRule {
 	return &FileRule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, files []*files.FileMetadata) (bool, []string) {
-			for _, f := range files {
-				if f.SizeBytes < sizeBytes {
-					return false, []string{fmt.Sprintf("File size is less than minimum allowed (%d bytes)", sizeBytes)}
-				}
+			fs, err := os.ReadDir(targetDir)
+			if err != nil {
+				return false, []string{fmt.Sprintf("Failed to read directory %s: %w", targetDir, err)}
 			}
-			return true, nil
+			if len(fs)+len(files) > count {
+				return false, []string{fmt.Sprintf("Maximum file count exceeded (%d)", count)}
+			}
+			return true, []string{}
+		},
+	}
+}
+
+func MaxDirSizeBytes(bytes int64, targetDir string) *FileRule {
+	return &FileRule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, files []*files.FileMetadata) (bool, []string) {
+			fi, err := os.Stat(targetDir)
+			if err != nil {
+				return false, []string{fmt.Sprintf("Failed to stat directory %s: %w", targetDir, err)}
+			}
+			if fi.Size() > bytes {
+				return false, []string{fmt.Sprintf("Maximum directory size exceeded (%d bytes)", bytes)}
+			}
+			return true, []string{}
 		},
 	}
 }

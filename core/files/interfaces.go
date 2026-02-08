@@ -1,8 +1,7 @@
 package files
 
 import (
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"net/http"
 )
 
 // FilePondDriver specifies the functions required to interface with filepond and allows users to customize
@@ -10,7 +9,7 @@ import (
 // For the sake of simplicity with Iridium V1, we've ignored a few additional file pond features (will come eventually)
 // those being: Fetch, ProcessChunks, & Restore
 // https://pqina.nl/filepond/docs/api/server/
-type FilePondDriver[T core.Model] interface {
+type FilePondDriver interface {
 	// Process handles uploading a file asynchronously to a temporary directory and supplying a unique for the form to reference.
 	// Although process expects a map of fileheaders, filepond actually does singluar request even if the user uploads multiple files at once.
 	// Meaning we should only ever expect one file in thie multi-part file header map when processing. We run this once for each file upload individually, essentially.
@@ -24,7 +23,7 @@ type FilePondDriver[T core.Model] interface {
 	Revert(fileUid string, tmpDirectory string) error
 
 	// Load will serve up a stored file back to the front-end so users can edit it.
-	Load(ctx *ctxPage.Field[T], fileUid string, targetedPath string) error
+	Load(w http.ResponseWriter, r *http.Request, fileUid string, targetedPath string) error
 
 	// Remove will remove any files stored in permanent storage. For removing temp files, see Revert
 	Remove(fileUid string, storageDirectory string) error

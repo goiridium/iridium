@@ -9,33 +9,31 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/ctxPage"
 )
 
 const UUID_DELIMITER = "_"
 
-type LocalFileUploader[T core.Model] struct {
+type LocalFileUploader struct {
 	TempStoragePath string
 	StoragePath     string
 	LoadCorsEnabled bool
 }
 
-func NewLocalFileUploader[T core.Model](tempStoragePath string, storagePath string, loadCorsEnabled bool) *LocalFileUploader[T] {
-	return &LocalFileUploader[T]{
+func NewLocalFileUploader(tempStoragePath string, storagePath string, loadCorsEnabled bool) *LocalFileUploader[T] {
+	return &LocalFileUploader{
 		TempStoragePath: tempStoragePath,
 		StoragePath:     storagePath,
 		LoadCorsEnabled: loadCorsEnabled,
 	}
 }
 
-func (l *LocalFileUploader[T]) UUIDPrefix() (uid string, prefix string) {
+func (l *LocalFileUploader) UUIDPrefix() (uid string, prefix string) {
 	uid = uuid.New().String()
 	prefix = uid + UUID_DELIMITER
 	return
 }
 
-func (l *LocalFileUploader[T]) Process(fileHeaders []*FileMetadata, tmpDirectory string) (string, error) {
+func (l *LocalFileUploader) Process(fileHeaders []*FileMetadata, tmpDirectory string) (string, error) {
 	if len(fileHeaders) != 1 {
 		return "", fmt.Errorf("expected at least one file header, got 0")
 	}
@@ -72,7 +70,7 @@ func (l *LocalFileUploader[T]) Process(fileHeaders []*FileMetadata, tmpDirectory
 	return uid, nil
 }
 
-func (l *LocalFileUploader[T]) MoveProcessed(fileUid string, dir string) error {
+func (l *LocalFileUploader) MoveProcessed(fileUid string, dir string) error {
 	tmpDirectory := filepath.Join(l.TempStoragePath, dir)
 	targetDirectory := filepath.Join(l.StoragePath, dir)
 
@@ -89,7 +87,7 @@ func (l *LocalFileUploader[T]) MoveProcessed(fileUid string, dir string) error {
 	return os.Rename(sourcePath, targetPath)
 }
 
-func (l *LocalFileUploader[T]) FindFilePathByUUID(fileUid string, searchDir string) (fullPath string, fileName string, err error) {
+func (l *LocalFileUploader) FindFilePathByUUID(fileUid string, searchDir string) (fullPath string, fileName string, err error) {
 	if err = l.AssertUUID(fileUid); err != nil {
 		return "", "", err
 	}
@@ -108,7 +106,7 @@ func (l *LocalFileUploader[T]) FindFilePathByUUID(fileUid string, searchDir stri
 
 	return "", "", fmt.Errorf("no matching file found for uuid %s in %s", fileUid, searchDir)
 }
-func (l *LocalFileUploader[T]) Remove(fileUid string, storageDirectory string) error {
+func (l *LocalFileUploader) Remove(fileUid string, storageDirectory string) error {
 	dir := filepath.Join(l.StoragePath, storageDirectory)
 	filePath, _, err := l.FindFilePathByUUID(fileUid, dir)
 	if err != nil {
@@ -116,7 +114,7 @@ func (l *LocalFileUploader[T]) Remove(fileUid string, storageDirectory string) e
 	}
 	return os.Remove(filePath)
 }
-func (l *LocalFileUploader[T]) Revert(fileUid string, tmpDirectory string) error {
+func (l *LocalFileUploader) Revert(fileUid string, tmpDirectory string) error {
 	if err := l.AssertUUID(fileUid); err != nil {
 		return err
 	}
@@ -128,28 +126,28 @@ func (l *LocalFileUploader[T]) Revert(fileUid string, tmpDirectory string) error
 	return os.Remove(filePath)
 }
 
-func (l *LocalFileUploader[T]) AssertUUID(uid string) error {
+func (l *LocalFileUploader) AssertUUID(uid string) error {
 	if _, err := uuid.Parse(uid); err != nil {
 		return fmt.Errorf("invalid file uid: %s", uid)
 	}
 	return nil
 }
 
-func (l *LocalFileUploader[T]) StripUUIDPrefix(name string) string {
+func (l *LocalFileUploader) StripUUIDPrefix(name string) string {
 	return strings.Split(name, UUID_DELIMITER)[1]
 }
 
-func (l *LocalFileUploader[T]) Load(ctx *ctxPage.Field[T], fileUid string, targetedPath string) error {
+func (l *LocalFileUploader) Load(w http.ResponseWriter, r *http.Request, fileUid string, targetedPath string) error {
 	dirPath := filepath.Join(l.StoragePath, targetedPath)
 	filePath, fileName, err := l.FindFilePathByUUID(fileUid, dirPath)
 	if err != nil {
-		http.Error(ctx.Writer, "File not found", http.StatusNotFound)
+		http.Error(w, "File not found", http.StatusNotFound)
 		return err
 	}
 
 	file, err := os.Open(filePath)
 	if err != nil {
-		http.Error(ctx.Writer, "Could not open file", http.StatusInternalServerError)
+		http.Error(w, "Could not open file", http.StatusInternalServerError)
 		return err
 	}
 	defer file.Close()
@@ -157,24 +155,24 @@ func (l *LocalFileUploader[T]) Load(ctx *ctxPage.Field[T], fileUid string, targe
 	// Fixed: Strip prefix from the base fileName, not the full path
 	cleanName := strings.TrimPrefix(fileName, fileUid+UUID_DELIMITER)
 
-	ctx.Writer.Header().Set("Content-Disposition", fmt.Sprintf("inline; filename=\"%s\"", cleanName))
+	w.Header().Set("Content-Disposition", fmt.Sprintf("inline; filename=\"%s\"", cleanName))
 	if l.LoadCorsEnabled {
-		ctx.Writer.Header().Set("Access-Control-Expose-Headers", "Content-Disposition")
+		w.Header().Set("Access-Control-Expose-Headers", "Content-Disposition")
 	}
 
 	fileStat, _ := file.Stat()
-	http.ServeContent(ctx.Writer, ctx.Request, cleanName, fileStat.ModTime(), file)
+	http.ServeContent(w, r, cleanName, fileStat.ModTime(), file)
 	return nil
 }
-func (l *LocalFileUploader[T]) ListStorageFiles(targetedPath string) (map[string]FileReadData, error) {
+func (l *LocalFileUploader) ListStorageFiles(targetedPath string) (map[string]FileReadData, error) {
 	return l.listFiles(filepath.Join(l.StoragePath, targetedPath))
 }
 
-func (l *LocalFileUploader[T]) ListTempFiles(tmpDirectory string) (map[string]FileReadData, error) {
+func (l *LocalFileUploader) ListTempFiles(tmpDirectory string) (map[string]FileReadData, error) {
 	return l.listFiles(filepath.Join(l.TempStoragePath, tmpDirectory))
 }
 
-func (l *LocalFileUploader[T]) listFiles(targetDir string) (map[string]FileReadData, error) {
+func (l *LocalFileUploader) listFiles(targetDir string) (map[string]FileReadData, error) {
 	entries, err := os.ReadDir(targetDir)
 	if err != nil {
 		return map[string]FileReadData{}, nil
@@ -199,15 +197,15 @@ func (l *LocalFileUploader[T]) listFiles(targetDir string) (map[string]FileReadD
 	}
 	return results, nil
 }
-func (l *LocalFileUploader[T]) CountStorageFiles(storagePath string) (int, error) {
+func (l *LocalFileUploader) CountStorageFiles(storagePath string) (int, error) {
 	return l.countFiles(filepath.Join(l.StoragePath, storagePath))
 }
 
-func (l *LocalFileUploader[T]) CountTmpFiles(tmpDirectory string) (int, error) {
+func (l *LocalFileUploader) CountTmpFiles(tmpDirectory string) (int, error) {
 	return l.countFiles(filepath.Join(l.TempStoragePath, tmpDirectory))
 }
 
-func (l *LocalFileUploader[T]) countFiles(targetedPath string) (int, error) {
+func (l *LocalFileUploader) countFiles(targetedPath string) (int, error) {
 	if err := os.MkdirAll(targetedPath, 0755); err != nil {
 		return 0, fmt.Errorf("failed to create directory: %w", err)
 	}

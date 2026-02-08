@@ -11,6 +11,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/field"
+	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/files"
 	"github.com/iridiumgo/iridium/core/form/options"
 	"github.com/iridiumgo/iridium/core/notification"
@@ -261,19 +262,11 @@ func (flm *FormLifecycleManager[T]) RunLiveLifecycle(changedFieldPath string) (*
 	return results, nil
 }
 
-func (flm *FormLifecycleManager[T]) RunFileUploadLifecycle(fileUploader field.IFieldFileUpload[T], fileHeaders map[string][]*multipart.FileHeader) (uuid string, err error) {
-	// find node in tree
-	changedFieldPath := fileUploader.GetFormPathNameStr()
-	var node *FormNode[T]
-	var ok bool
-	if node, ok = flm.FlatForm[fileUploader.GetFormPathNameStr()]; !ok {
-		return "", errors.New("No field found for file upload: " + changedFieldPath)
-	}
-
+func (flm *FormLifecycleManager[T]) RunFileUploadLifecycle(fileUploader *components.FileUploadConcrete, fileHeaders map[string][]*multipart.FileHeader) (uuid string, err error) {
 	// get the files from the file header map that match the field name
-	fs, ok := fileHeaders[node.FullPath]
+	fs, ok := fileHeaders[fileUploader.GetFormName()]
 	if !ok {
-		return "", errors.New("No files found for field: " + changedFieldPath)
+		return "", errors.New("No files found for field: " + fileUploader.GetFormName())
 	}
 
 	// Extract metadata from files
@@ -282,18 +275,16 @@ func (flm *FormLifecycleManager[T]) RunFileUploadLifecycle(fileUploader field.IF
 		return "", err
 	}
 
-	// Run validation hooks
-	ctx := flm.createFieldLevelContext(node)
-	passed, err := fileUploader.Validate(ctx, metaFiles)
+	passed, err := fileUploader.Validate(metaFiles)
 	if err != nil {
 		return "", err
 	}
 	if !passed {
-		return "", errors.New("File validation failed for field: " + changedFieldPath)
+		return "", errors.New("File validation failed for field: " + fileUploader.GetFormName())
 	}
 
 	// Run the driver implementation
-	uuid, err = fileUploader.GetFilePondDriver().Process(metaFiles, fileUploader.GetDir(ctx))
+	uuid, err = fileUploader.Driver.Process(metaFiles, fileUploader.StoragePathStr)
 	if err != nil {
 		return "", err
 	}
@@ -301,14 +292,12 @@ func (flm *FormLifecycleManager[T]) RunFileUploadLifecycle(fileUploader field.IF
 	return uuid, nil
 }
 
-func (flm *FormLifecycleManager[T]) RunFileLoadLifecycle(fileUploader field.IFieldFileUpload[T], uuid string, targetedPath string) (err error) {
-	changedFieldPath := fileUploader.GetFormPathNameStr()
-	var node *FormNode[T]
-	var ok bool
-	if node, ok = flm.FlatForm[fileUploader.GetFormPathNameStr()]; !ok {
+func (flm *FormLifecycleManager[T]) RunFileLoadLifecycle(fileUploader *components.FileUploadConcrete, uuid string, targetedPath string) (err error) {
+	changedFieldPath := fileUploader.GetFormName()
+	if _, ok := flm.FlatForm[fileUploader.GetFormName()]; !ok {
 		return errors.New("No field found for file upload: " + changedFieldPath)
 	}
-	return fileUploader.GetFilePondDriver().Load(flm.createFieldLevelContext(node), uuid, targetedPath)
+	return fileUploader.Driver.Load(flm.FormCtx.Writer, flm.FormCtx.Request, uuid, targetedPath)
 }
 
 // ResolveTarget allows the form to resolve a single targeted field. This is useful for working with targeted parts of your form
