@@ -25,6 +25,22 @@ type FileMetadata struct {
 	FileHeader *multipart.FileHeader
 }
 
+func (f *FileMetadata) GetExtension() string {
+	return f.ExtensionUnSafe
+}
+
+func (f *FileMetadata) GetName() string {
+	return f.FileNameUnSafe
+}
+
+func (f *FileMetadata) GetSize() int64 {
+	return f.SizeBytes
+}
+
+func (f *FileMetadata) GetMimeType() string {
+	return f.MimeType
+}
+
 // ExtractMetadata will open and inspect files before passing their information deeper into Iridium (like to our validation rules,
 // and then our file drivers). While it's unfortunate we need to scan every file server-side because we are provided meta-data in the request,
 // you really should never trust request metadata about files. Way too easy for an attacker to manipulate :/

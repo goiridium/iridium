@@ -275,7 +275,12 @@ func (flm *FormLifecycleManager[T]) RunFileUploadLifecycle(fileUploader *compone
 		return "", err
 	}
 
-	passed, err := fileUploader.Validate(metaFiles)
+	targetedFieldNode, ok := flm.FlatForm[fileUploader.GetFormName()]
+	if !ok {
+		return "", errors.New(fmt.Sprintf("Unable to resolved targeted field %s apart of the current form", fileUploader.GetFormName()))
+	}
+	fctx := flm.createFieldLevelContext(targetedFieldNode)
+	passed, err := fileUploader.Validate(fctx, metaFiles)
 	if err != nil {
 		return "", err
 	}

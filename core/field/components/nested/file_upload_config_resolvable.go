@@ -30,13 +30,16 @@ type FileUploadConfigResolvable[T core.Model] struct {
 
 func NewFileUploadConfigResolvable[T core.Model]() *FileUploadConfigResolvable[T] {
 	return &FileUploadConfigResolvable[T]{
-		MultipleBool:           util.Resolvable[*ctxPage.Field[T], bool]{StaticValue: false, IsStatic: true},
-		MaxFilenameLengthInt:   util.Resolvable[*ctxPage.Field[T], int]{StaticValue: MaxFilenameLength, IsStatic: true},
-		MaxFileSizeBytesInt:    util.Resolvable[*ctxPage.Field[T], int64]{StaticValue: MaxFileSizeBytes, IsStatic: true},
-		MaxStorageFileCountInt: util.Resolvable[*ctxPage.Field[T], int]{StaticValue: MaxFileCount, IsStatic: true},
-		AllowedMimeTypesArr:    util.Resolvable[*ctxPage.Field[T], []string]{StaticValue: []string{}, IsStatic: true},
-		BlockedExtensionsArr:   util.Resolvable[*ctxPage.Field[T], []string]{StaticValue: []string{}, IsStatic: true},
-		AllowedExtensionsArr:   util.Resolvable[*ctxPage.Field[T], []string]{StaticValue: []string{}, IsStatic: true},
+		MultipleBool:              util.Resolvable[*ctxPage.Field[T], bool]{StaticValue: false, IsStatic: true},
+		MaxFilenameLengthInt:      util.Resolvable[*ctxPage.Field[T], int]{StaticValue: MaxFilenameLength, IsStatic: true},
+		MaxFileSizeBytesInt:       util.Resolvable[*ctxPage.Field[T], int64]{StaticValue: MaxFileSizeBytes, IsStatic: true},
+		MaxStorageFileCountInt:    util.Resolvable[*ctxPage.Field[T], int]{StaticValue: MaxFileCount, IsStatic: true},
+		MaxTempFileCountInt:       util.Resolvable[*ctxPage.Field[T], int]{StaticValue: MaxFileCount * 3, IsStatic: true},
+		MaxStorageDirSizeBytesInt: util.Resolvable[*ctxPage.Field[T], int64]{StaticValue: 1024 * 1024 * 100, IsStatic: true},
+		MaxTempDirBytesInt:        util.Resolvable[*ctxPage.Field[T], int64]{StaticValue: 1024 * 1024 * 100, IsStatic: true},
+		AllowedMimeTypesArr:       util.Resolvable[*ctxPage.Field[T], []string]{StaticValue: []string{}, IsStatic: true},
+		BlockedExtensionsArr:      util.Resolvable[*ctxPage.Field[T], []string]{StaticValue: []string{}, IsStatic: true},
+		AllowedExtensionsArr:      util.Resolvable[*ctxPage.Field[T], []string]{StaticValue: []string{}, IsStatic: true},
 	}
 }
 

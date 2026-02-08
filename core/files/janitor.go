@@ -11,7 +11,7 @@ import (
 const DEFAULT_INTERVAL = 30 * time.Minute
 const DEFAULT_MAX_AGE = 24 * time.Hour
 
-func (l *LocalFileUploader[T]) StartJanitor(path string, intervals ...time.Duration) *LocalFileUploader[T] {
+func (l *LocalFileUploader) StartJanitor(path string, intervals ...time.Duration) *LocalFileUploader {
 	var interval, maxAge time.Duration
 	if len(intervals) > 0 {
 		interval = intervals[0]
@@ -33,7 +33,7 @@ func (l *LocalFileUploader[T]) StartJanitor(path string, intervals ...time.Durat
 	return l
 }
 
-func (l *LocalFileUploader[T]) cleanupOldFiles(root string, maxAge time.Duration) {
+func (l *LocalFileUploader) cleanupOldFiles(root string, maxAge time.Duration) {
 	now := time.Now()
 
 	filepath.Walk(root, func(path string, info os.FileInfo, err error) error {

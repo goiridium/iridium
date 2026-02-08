@@ -61,7 +61,7 @@ func FormRange(name string) *components.RangeResolvable[{{.QualifiedTypeName}}, 
 	return components.NewRangeResolvable[{{.QualifiedTypeName}},int](name)
 }
 
-func FormFileUpload(name string, drivers ...files.FilePondDriver[{{.QualifiedTypeName}}]) *components.FileUploadResolvable[{{.QualifiedTypeName}},string] {
+func FormFileUpload(name string, drivers ...files.FilePondDriver) *components.FileUploadResolvable[{{.QualifiedTypeName}},string] {
 	return components.NewFileUploadResolvable[{{.QualifiedTypeName}}](name, drivers...)
 }
 
