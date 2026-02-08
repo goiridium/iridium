@@ -321,21 +321,23 @@ func (flm *FormLifecycleManager[T]) ResolveTarget(name string) (field.IFormField
 	return resolved, nil
 }
 
-// Context
 func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *ctxPage.Field[T] {
 	requiresValidation := flm.ValidationOptions.RequiresValidation(node.FullPath)
 
-	// get field value implementation
 	getArrFn := func(path string) ([]string, error) {
 		targetNode, err := node.GetNode(path)
 		if err != nil {
 			return []string{}, err
 		}
 
-		if val, exists := flm.Data[targetNode.FullPath]; exists {
-			return val, nil
+		f, err := flm.ResolveTarget(targetNode.FullPath)
+		if err != nil {
+			return []string{}, err
 		}
-		return []string{}, errors.New("Could not find value or default value for field at path: " + path)
+		if f.HasFailedValidation() {
+			return []string{}, errors.New(fmt.Sprintf("Field %s failed validation with messages: %v ", path, f.GetValidationMessages()))
+		}
+		return f.GetValue(), nil
 	}
 
 	// Set field implementation
