@@ -172,7 +172,7 @@ func RunFileUploadCallback[T core.Model](v *form.FormResolvable[T]) http.Handler
 
 		switch r.Method {
 		case http.MethodPost:
-			uuid, err := lifecycleManager.RunFileUploadLifecycle(fileUploader, data.Files)
+			uuid, err := lifecycleManager.RunFileUploadLifecycle(concreteFileUploader, data.Files)
 			if err != nil {
 				w.WriteHeader(http.StatusBadRequest)
 				w.Write([]byte(err.Error()))
@@ -201,7 +201,7 @@ func RunFileUploadCallback[T core.Model](v *form.FormResolvable[T]) http.Handler
 			}
 
 			// 2. Call the load method
-			err = lifecycleManager.RunFileLoadLifecycle(fileUploader, fileUid, targetedPath)
+			err = lifecycleManager.RunFileLoadLifecycle(concreteFileUploader, fileUid, targetedPath)
 			if err != nil {
 				http.Error(w, err.Error(), http.StatusInternalServerError)
 				return
@@ -219,8 +219,8 @@ func RunFileUploadCallback[T core.Model](v *form.FormResolvable[T]) http.Handler
 				http.Error(w, "File ID missing", http.StatusBadRequest)
 				return
 			}
-			err := fileUploader.GetFilePondDriver().Remove(fileUid, targetedPath)
-			err = fileUploader.GetFilePondDriver().Revert(fileUid, targetedPath)
+			err := concreteFileUploader.Driver.Remove(fileUid, targetedPath)
+			err = concreteFileUploader.Driver.Revert(fileUid, targetedPath)
 			if err != nil {
 				http.Error(w, err.Error(), http.StatusInternalServerError)
 				return

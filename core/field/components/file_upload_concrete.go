@@ -1,7 +1,11 @@
 package components
 
 import (
+	"fmt"
+	"os"
+
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	"github.com/iridiumgo/iridium/core/field/components/nested"
 	"github.com/iridiumgo/iridium/core/files"
 	"github.com/iridiumgo/iridium/core/rules"
@@ -19,6 +23,7 @@ type FileUploadConcrete struct {
 	CaptureBool       bool
 	DraggableBool     bool
 	InitialFiles      map[string]files.FileReadData
+	Driver            files.FilePondDriver
 }
 
 func (i *FileUploadConcrete) GetName() string {
@@ -44,3 +49,11 @@ func (i *FileUploadConcrete) GenerateImplicitRules() []rules.IRule {
 	}
 	return i.BaseFormFieldConcrete.GenerateImplicitRules()
 }
+
+func (i *FileUploadConcrete) Validate(files []*files.FileMetadata) (bool, error) {
+	rs := []*rules.FileRule{}
+	rs = append(rs, rules.MaxFileSize(i.MaxFileSizeBytesInt))
+	rs = append(rs, rules.MaxFileCount(i.MaxStorageFileCountInt, i.StoragePathStr))
+	rs = append(rs, rules.MaxFileCount(i.MaxStorageFileCountInt, i.))
+}
+

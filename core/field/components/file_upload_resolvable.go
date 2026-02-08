@@ -33,12 +33,12 @@ type FileUploadResolvable[T core.Model, Val types.Value] struct {
 	CaptureBool    util.Resolvable[*ctxPage.Field[T], bool]
 	DraggableBool  util.Resolvable[*ctxPage.Field[T], bool]
 	DeletableBool  util.Resolvable[*ctxPage.Field[T], bool]
-	FilePondDriver files.FilePondDriver[T]
+	FilePondDriver files.FilePondDriver
 	VisibilityFn   func(ctx *ctxPage.Field[T], fileUid string) bool
 	RulesArr       []*rules.FileRule
 }
 
-func NewFileUploadResolvable[T core.Model](name string, drivers ...files.FilePondDriver[T]) *FileUploadResolvable[T, string] {
+func NewFileUploadResolvable[T core.Model](name string, drivers ...files.FilePondDriver) *FileUploadResolvable[T, string] {
 	var driver files.FilePondDriver[T]
 	driver = files.NewLocalFileUploader[T](config.Config.RootFileTempStoragePath, config.Config.RootFileStoragePath, false)
 	if len(drivers) > 0 {
@@ -136,7 +136,7 @@ func (i *FileUploadResolvable[T, Val]) DeletableFn(fn func(ctx *ctxPage.Field[T]
 // File Upload config setters
 
 // MaxSizeBytes determines the maximum size of the file in bytes. Rule applies to all files if Multiple is enabled.
-func (i *FileUploadResolvable[T, Val]) MaxSizeBytes(size uint64) *FileUploadResolvable[T, Val] {
+func (i *FileUploadResolvable[T, Val]) MaxSizeBytes(size int64) *FileUploadResolvable[T, Val] {
 	util.SetFieldValue(&i.MaxFileSizeBytesInt, size)
 	return i
 }
@@ -149,7 +149,7 @@ func (i *FileUploadResolvable[T, Val]) MaxSizeBytesFn(size func(ctx *ctxPage.Fie
 
 // MaxFileCountStorage determines the maximum number of files that can be uploaded.
 func (i *FileUploadResolvable[T, Val]) StorageMaxFileCount(count int) *FileUploadResolvable[T, Val] {
-	util.SetFieldValue(&i.MaxStorageFileCountInt, uint(10))
+	util.SetFieldValue(&i.MaxStorageFileCountInt, count)
 	i.RulesArr = append(i.RulesArr, &rules.FileRule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, fs []*files.FileMetadata) (bool, []string) {
 			if i.FilePondDriver == nil {
@@ -169,7 +169,7 @@ func (i *FileUploadResolvable[T, Val]) StorageMaxFileCount(count int) *FileUploa
 }
 
 // MaxFilesFn is a callback to determine the state of MaxFileCountStorage
-func (i *FileUploadResolvable[T, Val]) StorageMaxFileCountFn(files func(ctx *ctxPage.Field[T]) uint) *FileUploadResolvable[T, Val] {
+func (i *FileUploadResolvable[T, Val]) StorageMaxFileCountFn(files func(ctx *ctxPage.Field[T]) int) *FileUploadResolvable[T, Val] {
 	util.SetFieldValue(&i.MaxStorageFileCountInt, files)
 	return i
 }
@@ -184,17 +184,17 @@ func (i *FileUploadResolvable[T, Val]) TempMaxFileCountFn(count func(ctx *ctxPag
 	return i
 }
 
-func (i *FileUploadResolvable[T, Val]) StorageMaxDirSize(max uint64) *FileUploadResolvable[T, Val] {
+func (i *FileUploadResolvable[T, Val]) StorageMaxDirSize(max int64) *FileUploadResolvable[T, Val] {
 	util.SetFieldValue(&i.MaxStorageDirSizeBytesInt, max)
 	return i
 }
 
-func (i *FileUploadResolvable[T, Val]) MaxFilenameLength(length uint) *FileUploadResolvable[T, Val] {
+func (i *FileUploadResolvable[T, Val]) MaxFilenameLength(length int) *FileUploadResolvable[T, Val] {
 	util.SetFieldValue(&i.MaxFilenameLengthInt, length)
 	return i
 }
 
-func (i *FileUploadResolvable[T, Val]) MaxFilenameLengthFn(length func(ctx *ctxPage.Field[T]) uint) *FileUploadResolvable[T, Val] {
+func (i *FileUploadResolvable[T, Val]) MaxFilenameLengthFn(length func(ctx *ctxPage.Field[T]) int) *FileUploadResolvable[T, Val] {
 	util.SetFieldValue(&i.MaxFilenameLengthInt, length)
 	return i
 }
@@ -233,7 +233,7 @@ func (i *FileUploadResolvable[T, Val]) Rules(rules ...*rules.FileRule) *FileUplo
 	return i
 }
 
-func (i *FileUploadResolvable[T, Val]) GetFilePondDriver() files.FilePondDriver[T] {
+func (i *FileUploadResolvable[T, Val]) GetFilePondDriver() files.FilePondDriver {
 	return i.FilePondDriver
 }
 
@@ -241,20 +241,6 @@ func (i *FileUploadResolvable[T, Val]) GetFilePondDriver() files.FilePondDriver[
 func (r *FileUploadResolvable[T, Val]) Visibility(fn func(ctx *ctxPage.Field[T], fileUid string) bool) *FileUploadResolvable[T, Val] {
 	r.VisibilityFn = fn
 	return r
-}
-
-func (r *FileUploadResolvable[T, Val]) Validate(ctx *ctxPage.Field[T], files []*files.FileMetadata) (bool, error) {
-	for _, rule := range r.RulesArr {
-		passed, msg := rule.ValidationCallback(ctx, files)
-		if !passed {
-			return false, errors.New(strings.Join(msg, ", "))
-		}
-	}
-	return true, nil
-}
-
-func (r *FileUploadResolvable[T, Val]) GetDir(ctx *ctxPage.Field[T]) string {
-	return r.StoragePathStr.Get(ctx)
 }
 
 //func (i FileUploadResolvable[T,Val])
@@ -294,13 +280,13 @@ func (r *FileUploadResolvable[T, Val]) LiveFn(value func(ctx *ctxPage.Field[T]) 
 }
 
 // DebounceMs will apply a millisecond debounce rate to your field to prevent excessive server requests.
-func (r *FileUploadResolvable[T, Val]) DebounceMs(debounce uint) *FileUploadResolvable[T, Val] {
+func (r *FileUploadResolvable[T, Val]) DebounceMs(debounce int) *FileUploadResolvable[T, Val] {
 	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
 	return r
 }
 
 // DebounceMsFn is a callback wrapper for DebounceMs
-func (r *FileUploadResolvable[T, Val]) DebounceMsFn(debounce func(ctx *ctxPage.Field[T]) uint) *FileUploadResolvable[T, Val] {
+func (r *FileUploadResolvable[T, Val]) DebounceMsFn(debounce func(ctx *ctxPage.Field[T]) int) *FileUploadResolvable[T, Val] {
 	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
 	return r
 }
