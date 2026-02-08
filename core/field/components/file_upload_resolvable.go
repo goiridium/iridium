@@ -24,13 +24,15 @@ type FileUploadResolvable[T core.Model, Val types.Value] struct {
 	// For example, if you are using the LocalFileUploader and set the base storage path to "./storage",
 	// and set the StoragePath to "uploads", the files will be stored in "./storage/uploads".
 	// The location of temporary files is not affected by this field.
-	StoragePathStr util.Resolvable[*ctxPage.Field[T], string]
-	CaptureBool    util.Resolvable[*ctxPage.Field[T], bool]
-	DraggableBool  util.Resolvable[*ctxPage.Field[T], bool]
-	DeletableBool  util.Resolvable[*ctxPage.Field[T], bool]
-	FilePondDriver files.FilePondDriver
-	VisibilityFn   func(ctx *ctxPage.Field[T], fileUid string) bool
-	RulesArr       []*rules.FileRule
+	StoragePathStr      util.Resolvable[*ctxPage.Field[T], string]
+	CaptureBool         util.Resolvable[*ctxPage.Field[T], bool]
+	DraggableBool       util.Resolvable[*ctxPage.Field[T], bool]
+	DeletableBool       util.Resolvable[*ctxPage.Field[T], bool]
+	FilePondDriver      files.FilePondDriver
+	VisibilityFn        func(ctx *ctxPage.Field[T], fileUid string) bool
+	RulesArr            []*rules.FileRule
+	setTempMaxFileCount bool
+	setTempMaxDirSize   bool
 }
 
 func NewFileUploadResolvable[T core.Model](name string, drivers ...files.FilePondDriver) *FileUploadResolvable[T, string] {
@@ -45,6 +47,8 @@ func NewFileUploadResolvable[T core.Model](name string, drivers ...files.FilePon
 		FileUploadConfigResolvable: nested.NewFileUploadConfigResolvable[T](),
 		FilePondDriver:             driver,
 		RulesArr:                   []*rules.FileRule{},
+		setTempMaxFileCount:        false,
+		setTempMaxDirSize:          false,
 	}
 	return u
 }
@@ -145,27 +149,61 @@ func (i *FileUploadResolvable[T, Val]) MaxSizeBytesFn(size func(ctx *ctxPage.Fie
 // MaxFileCountStorage determines the maximum number of files that can be uploaded.
 func (i *FileUploadResolvable[T, Val]) StorageMaxFileCount(count int) *FileUploadResolvable[T, Val] {
 	util.SetFieldValue(&i.MaxStorageFileCountInt, count)
+	if !i.setTempMaxFileCount {
+		util.SetFieldValue(&i.MaxTempFileCountInt, count*3)
+	}
 	return i
 }
 
 // MaxFilesFn is a callback to determine the state of MaxFileCountStorage
 func (i *FileUploadResolvable[T, Val]) StorageMaxFileCountFn(files func(ctx *ctxPage.Field[T]) int) *FileUploadResolvable[T, Val] {
 	util.SetFieldValue(&i.MaxStorageFileCountInt, files)
+	if !i.setTempMaxFileCount {
+		util.SetFieldValue(&i.MaxTempFileCountInt, func(ctx *ctxPage.Field[T]) int {
+			return files(ctx) * 3
+		})
+	}
 	return i
 }
 
 func (i *FileUploadResolvable[T, Val]) TempMaxFileCount(count int) *FileUploadResolvable[T, Val] {
 	util.SetFieldValue(&i.MaxTempFileCountInt, count)
+	i.setTempMaxFileCount = true
 	return i
 }
 
 func (i *FileUploadResolvable[T, Val]) TempMaxFileCountFn(count func(ctx *ctxPage.Field[T]) int) *FileUploadResolvable[T, Val] {
 	util.SetFieldValue(&i.MaxTempFileCountInt, count)
+	i.setTempMaxFileCount = true
 	return i
 }
 
 func (i *FileUploadResolvable[T, Val]) StorageMaxDirSize(max int64) *FileUploadResolvable[T, Val] {
 	util.SetFieldValue(&i.MaxStorageDirSizeBytesInt, max)
+	if !i.setTempMaxDirSize {
+		util.SetFieldValue(&i.MaxStorageDirSizeBytesInt, max*2)
+	}
+	return i
+}
+
+func (i *FileUploadResolvable[T, Val]) StorageMaxDirSizeFn(fn func(ctx *ctxPage.Field[T]) int64) *FileUploadResolvable[T, Val] {
+	util.SetFieldValue(&i.MaxStorageDirSizeBytesInt, fn)
+	if !i.setTempMaxDirSize {
+		util.SetFieldValue(&i.MaxStorageDirSizeBytesInt, func(ctx *ctxPage.Field[T]) int64 {
+			return fn(ctx) * 2
+		})
+	}
+	return i
+}
+
+func (i *FileUploadResolvable[T, Val]) TempMaxDirSize(max int64) *FileUploadResolvable[T, Val] {
+	util.SetFieldValue(&i.MaxStorageDirSizeBytesInt, max)
+	i.setTempMaxDirSize = true
+}
+
+func (i *FileUploadResolvable[T, Val]) TempMaxDirSizeFn(fn func(ctx *ctxPage.Field[T]) int64) *FileUploadResolvable[T, Val] {
+	util.SetFieldValue(&i.MaxStorageDirSizeBytesInt, fn)
+	i.setTempMaxDirSize = true
 	return i
 }
 

@@ -73,7 +73,7 @@ func (i *FileUploadConcrete) Validate(ctx ctxRules.ICtxRule, fs []*files.FileMet
 		allStorageFiles = append(allStorageFiles, t)
 	}
 	for _, t := range fs {
-		allStorageFiles = append(allTempFiles, t)
+		allStorageFiles = append(allStorageFiles, t)
 	}
 
 	// temp
@@ -91,25 +91,25 @@ func (i *FileUploadConcrete) Validate(ctx ctxRules.ICtxRule, fs []*files.FileMet
 
 	// storage
 	var storageRules []*rules.FileRule
-	tempRules = append(tempRules, rules.MaxFileSize(i.MaxFileSizeBytesInt))
-	tempRules = append(tempRules, rules.MaxFileCount(i.MaxStorageFileCountInt))
-	tempRules = append(tempRules, rules.MaxDirSizeBytes(i.MaxStorageDirSizeBytesInt))
+	storageRules = append(storageRules, rules.MaxFileSize(i.MaxFileSizeBytesInt))
+	storageRules = append(storageRules, rules.MaxFileCount(i.MaxStorageFileCountInt))
+	storageRules = append(storageRules, rules.MaxDirSizeBytes(i.MaxStorageDirSizeBytesInt))
 
 	if i.AllowedMimeTypesArr != nil && len(i.AllowedMimeTypesArr) != 0 {
-		tempRules = append(tempRules, rules.AllowedMimeTypes(i.AllowedMimeTypesArr))
+		storageRules = append(storageRules, rules.AllowedMimeTypes(i.AllowedMimeTypesArr))
 	}
 	if i.AllowedExtensionsArr != nil && len(i.AllowedExtensionsArr) != 0 {
-		tempRules = append(tempRules, rules.AllowedExtensions(i.AllowedExtensionsArr))
+		storageRules = append(storageRules, rules.AllowedExtensions(i.AllowedExtensionsArr))
 	}
 
-	for _, tmpRule := range tempRules {
-		passed, msg := tmpRule.ValidationCallback(ctx, allTempFiles)
+	for _, storageRule := range storageRules {
+		passed, msg := storageRule.ValidationCallback(ctx, allStorageFiles)
 		if !passed {
 			return false, fmt.Errorf("%s", msg)
 		}
 	}
-	for _, storageRule := range storageRules {
-		passed, msg := storageRule.ValidationCallback(ctx, allStorageFiles)
+	for _, tempRule := range tempRules {
+		passed, msg := tempRule.ValidationCallback(ctx, allTempFiles)
 		if !passed {
 			return false, fmt.Errorf("%s", msg)
 		}
