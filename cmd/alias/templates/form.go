@@ -107,6 +107,17 @@ func Get[T types.Value](ctx *ctxPage.Field[{{.QualifiedTypeName}}], path string)
 	}
 	return parsed, nil
 }
-
+func GetRaw[T types.Value](ctx *ctxPage.Field[{{.QualifiedTypeName}}], path string) (T, error) {
+	var zero T
+	x, err := ctx.GetRawArr(path)
+	if err != nil {
+		return zero, err
+	}
+	parsed, err := types.Parse[T](x)
+	if err != nil {
+		return zero, err
+	}
+	return parsed, nil
+}
 
 `
