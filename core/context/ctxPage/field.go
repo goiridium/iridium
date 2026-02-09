@@ -22,10 +22,10 @@ type Field[M core.Model] struct {
 	SetArrFn func(target string, value []string) error
 
 	// GetFn retrieves the string value corresponding to the specified field by its relative path
-	GetFn func(path string) (string, error)
+	GetFn func(path string, validate bool) (string, error)
 
 	// GetArrFn retrieves an array of strings for multi-value form fields.
-	GetArrFn func(path string) ([]string, error)
+	GetArrFn func(path string, validate bool) ([]string, error)
 
 	// Data holds form field values as key-value pairs, of the field's name `string`, to its value `[]string`
 	Data url.Values
@@ -35,11 +35,19 @@ type Field[M core.Model] struct {
 }
 
 func (ctx *Field[M]) Get(target string) (string, error) {
-	return ctx.GetFn(target)
+	return ctx.GetFn(target, true)
 }
 
 func (ctx *Field[M]) GetArr(target string) ([]string, error) {
-	return ctx.GetArrFn(target)
+	return ctx.GetArrFn(target, true)
+}
+
+func (ctx *Field[M]) GetRaw(target string) (string, error) {
+	return ctx.GetFn(target, false)
+}
+
+func (ctx *Field[M]) GetRawArr(target string) ([]string, error) {
+	return ctx.GetArrFn(target, false)
 }
 
 func (ctx *Field[M]) Set(target string, value string) error {

@@ -316,26 +316,37 @@ func (flm *FormLifecycleManager[T]) ResolveTarget(name string) (field.IFormField
 	fctx := flm.createFieldLevelContext(targetedFieldNode)
 	resolved, failedValidation := targetedFieldNode.Resolve(fctx)
 	if failedValidation {
-		return nil, errors.New(fmt.Sprintf("The targeted field %s failed its validation checks", name))
+		return nil, errors.New(fmt.Sprintf("The targeted field %s failed its validation checks. Messages: %v", name, resolved.GetValidationMessages()))
 	}
+	return resolved, nil
+}
+
+func (flm *FormLifecycleManager[T]) ResolveTargetNoValidation(name string) (field.IFormField, error) {
+	targetedFieldNode, ok := flm.FlatForm[name]
+	if !ok {
+		return nil, errors.New(fmt.Sprintf("Unable to resolved targeted field %s apart of the current form", name))
+	}
+	fctx := flm.createFieldLevelContext(targetedFieldNode)
+	resolved, _ := targetedFieldNode.Resolve(fctx)
 	return resolved, nil
 }
 
 func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *ctxPage.Field[T] {
 	requiresValidation := flm.ValidationOptions.RequiresValidation(node.FullPath)
 
-	getArrFn := func(path string) ([]string, error) {
+	getArrFn := func(path string, validate bool) ([]string, error) {
 		targetNode, err := node.GetNode(path)
 		if err != nil {
 			return []string{}, err
 		}
-
-		f, err := flm.ResolveTarget(targetNode.FullPath)
+		var f field.IFormField
+		if validate {
+			f, err = flm.ResolveTarget(targetNode.FullPath)
+		} else {
+			f, err = flm.ResolveTargetNoValidation(targetNode.FullPath)
+		}
 		if err != nil {
 			return []string{}, err
-		}
-		if f.HasFailedValidation() {
-			return []string{}, errors.New(fmt.Sprintf("Field %s failed validation with messages: %v ", path, f.GetValidationMessages()))
 		}
 		return f.GetValue(), nil
 	}
@@ -391,8 +402,8 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 			return setArrFn(path, []string{value})
 		},
 		SetArrFn: setArrFn,
-		GetFn: func(path string) (string, error) {
-			val, err := getArrFn(path)
+		GetFn: func(path string, validate bool) (string, error) {
+			val, err := getArrFn(path, validate)
 			if err != nil {
 				return "", err
 			}
