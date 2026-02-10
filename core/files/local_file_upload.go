@@ -14,20 +14,20 @@ import (
 const UUID_DELIMITER = "_"
 
 type LocalFileUploader struct {
-	TempStoragePath string
-	StoragePath     string
-	LoadCorsEnabled bool
+	TempStoragePathStr  string
+	StoragePathStr      string
+	LoadCorsEnabledBool bool
 }
 
 func NewLocalFileUploader(tempStoragePath string, storagePath string, loadCorsEnabled bool) *LocalFileUploader {
 	return &LocalFileUploader{
-		TempStoragePath: tempStoragePath,
-		StoragePath:     storagePath,
-		LoadCorsEnabled: loadCorsEnabled,
+		TempStoragePathStr:  tempStoragePath,
+		StoragePathStr:      storagePath,
+		LoadCorsEnabledBool: loadCorsEnabled,
 	}
 }
 
-func (l *LocalFileUploader) UUIDPrefix() (uid string, prefix string) {
+func (l *LocalFileUploader) uuidPrefix() (uid string, prefix string) {
 	uid = uuid.New().String()
 	prefix = uid + UUID_DELIMITER
 	return
@@ -39,13 +39,13 @@ func (l *LocalFileUploader) Process(fileHeaders []*FileMetadata, tmpDirectory st
 	}
 	targetFile := fileHeaders[0]
 
-	folderPath := filepath.Join(l.TempStoragePath, tmpDirectory)
+	folderPath := filepath.Join(l.TempStoragePathStr, tmpDirectory)
 
 	if err := os.MkdirAll(folderPath, 0755); err != nil {
 		return "", fmt.Errorf("failed to create directory: %w", err)
 	}
 
-	uid, prefix := l.UUIDPrefix()
+	uid, prefix := l.uuidPrefix()
 
 	filePath := filepath.Join(folderPath, prefix+targetFile.FileNameUnSafe)
 
@@ -71,8 +71,8 @@ func (l *LocalFileUploader) Process(fileHeaders []*FileMetadata, tmpDirectory st
 }
 
 func (l *LocalFileUploader) MoveProcessed(fileUid string, dir string) error {
-	tmpDirectory := filepath.Join(l.TempStoragePath, dir)
-	targetDirectory := filepath.Join(l.StoragePath, dir)
+	tmpDirectory := filepath.Join(l.TempStoragePathStr, dir)
+	targetDirectory := filepath.Join(l.StoragePathStr, dir)
 
 	sourcePath, fileName, err := l.FindFilePathByUUID(fileUid, tmpDirectory)
 	if err != nil {
@@ -107,7 +107,7 @@ func (l *LocalFileUploader) FindFilePathByUUID(fileUid string, searchDir string)
 	return "", "", fmt.Errorf("no matching file found for uuid %s in %s", fileUid, searchDir)
 }
 func (l *LocalFileUploader) Remove(fileUid string, storageDirectory string) error {
-	dir := filepath.Join(l.StoragePath, storageDirectory)
+	dir := filepath.Join(l.StoragePathStr, storageDirectory)
 	filePath, _, err := l.FindFilePathByUUID(fileUid, dir)
 	if err != nil {
 		return err
@@ -138,7 +138,7 @@ func (l *LocalFileUploader) StripUUIDPrefix(name string) string {
 }
 
 func (l *LocalFileUploader) Load(w http.ResponseWriter, r *http.Request, fileUid string, targetedPath string) error {
-	dirPath := filepath.Join(l.StoragePath, targetedPath)
+	dirPath := filepath.Join(l.StoragePathStr, targetedPath)
 	filePath, fileName, err := l.FindFilePathByUUID(fileUid, dirPath)
 	if err != nil {
 		http.Error(w, "File not found", http.StatusNotFound)
@@ -156,7 +156,7 @@ func (l *LocalFileUploader) Load(w http.ResponseWriter, r *http.Request, fileUid
 	cleanName := strings.TrimPrefix(fileName, fileUid+UUID_DELIMITER)
 
 	w.Header().Set("Content-Disposition", fmt.Sprintf("inline; filename=\"%s\"", cleanName))
-	if l.LoadCorsEnabled {
+	if l.LoadCorsEnabledBool {
 		w.Header().Set("Access-Control-Expose-Headers", "Content-Disposition")
 	}
 
@@ -165,11 +165,11 @@ func (l *LocalFileUploader) Load(w http.ResponseWriter, r *http.Request, fileUid
 	return nil
 }
 func (l *LocalFileUploader) ListStorageFiles(targetedPath string) (map[string]*FileReadData, error) {
-	return l.listFiles(filepath.Join(l.StoragePath, targetedPath))
+	return l.listFiles(filepath.Join(l.StoragePathStr, targetedPath))
 }
 
 func (l *LocalFileUploader) ListTempFiles(tmpDirectory string) (map[string]*FileReadData, error) {
-	return l.listFiles(filepath.Join(l.TempStoragePath, tmpDirectory))
+	return l.listFiles(filepath.Join(l.TempStoragePathStr, tmpDirectory))
 }
 
 func (l *LocalFileUploader) listFiles(targetDir string) (map[string]*FileReadData, error) {
@@ -200,11 +200,11 @@ func (l *LocalFileUploader) listFiles(targetDir string) (map[string]*FileReadDat
 	return results, nil
 }
 func (l *LocalFileUploader) CountStorageFiles(storagePath string) (int, error) {
-	return l.countFiles(filepath.Join(l.StoragePath, storagePath))
+	return l.countFiles(filepath.Join(l.StoragePathStr, storagePath))
 }
 
 func (l *LocalFileUploader) CountTmpFiles(tmpDirectory string) (int, error) {
-	return l.countFiles(filepath.Join(l.TempStoragePath, tmpDirectory))
+	return l.countFiles(filepath.Join(l.TempStoragePathStr, tmpDirectory))
 }
 
 func (l *LocalFileUploader) countFiles(targetedPath string) (int, error) {
@@ -223,4 +223,19 @@ func (l *LocalFileUploader) countFiles(targetedPath string) (int, error) {
 		count++
 	}
 	return count, nil
+}
+
+func (l *LocalFileUploader) TempStoragePath(path string) *LocalFileUploader {
+	l.TempStoragePathStr = path
+	return l
+}
+
+func (l *LocalFileUploader) StoragePath(path string) *LocalFileUploader {
+	l.StoragePathStr = path
+	return l
+}
+
+func (l *LocalFileUploader) LoadCorsEnabled(enabled bool) *LocalFileUploader {
+	l.LoadCorsEnabledBool = enabled
+	return l
 }
