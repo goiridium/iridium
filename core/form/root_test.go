@@ -18,20 +18,20 @@ func TestPopulate(t *testing.T) {
 	t.Run("test form tree population", func(t *testing.T) {
 		f := form.NewForm[TestForm](nodeDriver).
 			Schema(
-				components.NewInputResolvable[TestForm]("joe"),
-				components.NewInputResolvable[TestForm]("mary"),
+				components.NewInputResolvable[TestForm, string]("joe"),
+				components.NewInputResolvable[TestForm, string]("mary"),
 				layout.NewGridResolvable[TestForm]("grid").
 					Schema(
-						components.NewInputResolvable[TestForm]("barry"),
-						components.NewSelectResolvable[TestForm]("jerry"),
+						components.NewInputResolvable[TestForm, string]("barry"),
+						components.NewSelectResolvable[TestForm, string]("jerry"),
 						layout.NewGridResolvable[TestForm]("nested-grid").
 							Schema(
-								components.NewInputResolvable[TestForm]("gerry"),
+								components.NewInputResolvable[TestForm, string]("gerry"),
 							),
 					),
 				layout.NewCardResolvable[TestForm]("card").
 					Schema(
-						components.NewInputResolvable[TestForm]("larry"),
+						components.NewInputResolvable[TestForm, string]("larry"),
 					),
 			)
 
@@ -47,7 +47,7 @@ func TestPopulate(t *testing.T) {
 		if nodes["grid"].SubFields.Len() != 3 {
 			t.Errorf("Expected 2 subfields, got %d", nodes["grid"].SubFields.Len())
 		}
-		if nodes["grid+nested-grid"].SubFields.Len() != 1 {
+		if nodes["grid::nested-grid"].SubFields.Len() != 1 {
 			t.Errorf("Expected 1 subfields, got %d", nodes["grid"].SubFields.Len())
 		}
 		if nodes["card"].SubFields.Len() != 1 {
@@ -62,12 +62,12 @@ func TestPopulate(t *testing.T) {
 		checkExists("joe")
 		checkExists("mary")
 		checkExists("grid")
-		checkExists("grid+barry")
-		checkExists("grid+jerry")
-		checkExists("grid+nested-grid")
-		checkExists("grid+nested-grid+gerry")
+		checkExists("grid::barry")
+		checkExists("grid::jerry")
+		checkExists("grid::nested-grid")
+		checkExists("grid::nested-grid::gerry")
 		checkExists("card")
-		checkExists("card+larry")
+		checkExists("card::larry")
 	})
 
 	t.Run("ensure empty form doesn't throw error", func(t *testing.T) {

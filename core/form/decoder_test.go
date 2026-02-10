@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/form"
 )
 
@@ -19,16 +20,16 @@ type TestStruct struct {
 func (t TestStruct) GetId() uint { return t.Id }
 
 func TestParseFormToGorilla(t *testing.T) {
-	t.Run("strips prefixes separated by +", func(t *testing.T) {
+	t.Run("strips prefixes separated by ::", func(t *testing.T) {
 		input := url.Values{
-			"user+first_name":  []string{"John"},
-			"user+last_name":   []string{"Doe"},
-			"user+middle-name": []string{"Smith"},
-			"user+middle.name": []string{"Harry"},
-			"age":              []string{"30"},
-			"meta+data+id":     []string{"123"},
-			"tags[]":           []string{"go", "htmx"},
-			"whatever+tags[1]": []string{"htmx"},
+			"user::first_name":  []string{"John"},
+			"user::last_name":   []string{"Doe"},
+			"user::middle-name": []string{"Smith"},
+			"user::middle.name": []string{"Harry"},
+			"age":               []string{"30"},
+			"meta::data::id":    []string{"123"},
+			"tags[]":            []string{"go", "htmx"},
+			"whatever::tags[1]": []string{"htmx"},
 		}
 
 		expected := url.Values{
@@ -63,7 +64,8 @@ func TestFormValuesToType(t *testing.T) {
 			t.Fatalf("Unexpected error: %v", err)
 		}
 
-		expectedDate, _ := time.Parse("2006-01-02", "2023-10-25")
+		expectedDate, _ := time.ParseInLocation("2006-01-02", "2023-10-25", config.Config.TimeZone)
+
 		expected := &TestStruct{
 			Name:      "Alice",
 			Age:       25,
