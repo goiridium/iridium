@@ -197,6 +197,14 @@ func (flm *FormLifecycleManager[T]) RunActionLifecycle() (*field.FormResolutionR
 		return results, nil
 	}
 
+	// Clear the data of any field values that are not allowed based on resolution
+	allowedFields := results.GetValidFields()
+	for key, _ := range flm.Data {
+		if !allowedFields.Contains(key) {
+			delete(flm.Data, key)
+		}
+	}
+
 	parsedForm := ParseFormToGorilla(flm.Data)
 	model, err := FormValuesToType[T](parsedForm)
 	if err != nil {

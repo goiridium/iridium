@@ -61,6 +61,7 @@ type IField interface {
 	SetDefaultValue(defaultValue []string) *BaseFieldConcrete
 	SetDisabled(disabled bool) *BaseFieldConcrete
 	IsDisabled() bool
+	IsReadOnly() bool
 	GetLabel() string
 	GetName() string
 	GetId() string
@@ -104,4 +105,14 @@ type FormResolutionResult struct {
 	// Iridium itself. Meaning fields along an AfterStateUpdated chain that were not directly interacted with by the user.
 	// These then must be added to the list of touched fields by the user and Iridium before rendering out the final form.
 	TouchedFields collections.Set[string]
+}
+
+func (frr *FormResolutionResult) GetValidFields() collections.Set[string] {
+	set := collections.SetOf[string]()
+	for key, field := range frr.FieldsMap {
+		if !field.IsDisabled() && !field.IsHidden() && !field.HasFailedValidation() && !field.IsReadOnly() {
+			set.Add(key)
+		}
+	}
+	return set
 }

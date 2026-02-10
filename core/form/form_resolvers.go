@@ -101,15 +101,15 @@ func RegisterFormResolver[T core.Model]() {
 	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxPage.FormSubmit[T]](
 		resolvers.FormResolverLive,
 		func(ctx *ctxPage.FormSubmit[T], v *FormResolvable[T]) (*FormConcrete, error) {
-			data, err := helpers.GetFormData(ctx.Request)
+			// Resolve form instance
+			formDefinition := v.FormDefinition.Resolve(ctx)
+
+			data, err := helpers.GetFormData(ctx.Request, formDefinition.AcceptedFieldsNames())
 			if err != nil {
 				return nil, err
 			}
 			ctx.Data = data.Values
 			data.Values.Set(core.GetIDFieldName[T](), ctx.TargetId)
-
-			// Resolve form instance
-			formDefinition := v.FormDefinition.Resolve(ctx)
 
 			if formDefinition.DisabledBool {
 				return nil, errors.New("Form is disabled")
@@ -169,7 +169,10 @@ func RegisterFormResolver[T core.Model]() {
 	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxPage.FormSubmit[T]](
 		resolvers.FormResolverAction,
 		func(ctx *ctxPage.FormSubmit[T], v *FormResolvable[T]) (*FormConcrete, error) {
-			data, err := helpers.GetFormData(ctx.Request)
+			// Resolve form instance
+			formDefinition := v.FormDefinition.Resolve(ctx)
+
+			data, err := helpers.GetFormData(ctx.Request, formDefinition.AcceptedFieldsNames())
 			if err != nil {
 				return nil, err
 			}
@@ -179,9 +182,6 @@ func RegisterFormResolver[T core.Model]() {
 				http.Error(ctx.Writer, "Could not get form data", 500)
 				return nil, err
 			}
-
-			// Resolve form instance
-			formDefinition := v.FormDefinition.Resolve(ctx)
 
 			if formDefinition.DisabledBool {
 				return nil, errors.New("Form is disabled")

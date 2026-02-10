@@ -8,6 +8,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/network/helpers"
@@ -54,7 +55,7 @@ func RegisterRepeaterResolvers[T core.Model]() {
 		func(w http.ResponseWriter, r *http.Request, v *RepeaterResolvable[T]) (*ctxPage.FormSubmit[T], error) {
 			dr := v.ModelDriver
 			model, targetId, _ := driver.GetModelFromRequest(r, dr)
-			data, err := helpers.GetFormData(r)
+			data, err := helpers.GetFormData(r, collections.SetOf[string]()) // TODO - check the form list here for the collections.
 			if err != nil {
 				return nil, err
 			}
