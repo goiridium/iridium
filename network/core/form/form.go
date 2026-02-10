@@ -146,7 +146,7 @@ func RunFileUploadCallback[T core.Model](v *form.FormResolvable[T]) http.Handler
 		}
 
 		// Create lifecycle manager
-		data, err := helpers.GetFormData(ctx.Request)
+		data, err := helpers.GetFormData(ctx.Request, formDefinition.AcceptedFieldsNames())
 		data.Values.Set(core.GetIDFieldName[T](), ctx.TargetId)
 		changedFieldName := fileUploader.GetFormPathNameStr()
 
@@ -164,6 +164,11 @@ func RunFileUploadCallback[T core.Model](v *form.FormResolvable[T]) http.Handler
 		var concreteFileUploader *components.FileUploadConcrete
 		if concreteFileUploader, ok = ff.(*components.FileUploadConcrete); !ok {
 			http.Error(w, "Targeted field is not a file uploader... "+changedFieldName, http.StatusBadRequest)
+			return
+		}
+
+		if concreteFileUploader.DisabledBool || concreteFileUploader.ReadOnlyBool {
+			http.Error(w, "", http.StatusBadRequest)
 			return
 		}
 

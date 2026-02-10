@@ -2,6 +2,7 @@ package form
 
 import (
 	traits2 "github.com/iridiumgo/iridium/core/action/traits"
+	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/field"
 )
@@ -14,6 +15,17 @@ type FormDefinitonConcrete[T any] struct {
 	FormHooksArr   *FormLifecycleHooks[T]
 	ModelDriver    driver.IDriver[T]
 	DisabledBool   bool
+}
+
+// AcceptedFieldsNames returns a list of field name that were defined apart of the form.
+// This is to ensure crafty users don't submit forms with additional fields that don't map
+// to the underlying struct in an effort to overwrite fields by guessing the underlying struct's fields.
+func (fd *FormDefinitonConcrete[T]) AcceptedFieldsNames() collections.Set[string] {
+	set := collections.SetOf[string]()
+	for key, _ := range fd.FieldsMap {
+		set.Add(key)
+	}
+	return set
 }
 
 func (fd *FormDefinitonConcrete[T]) GetFields() []field.IFormFieldResolvable[T] {
