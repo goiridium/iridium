@@ -250,7 +250,7 @@ func RegisterFormResolver[T core.Model]() {
 						if !util2.ValidateFileNameOnly(fileId) {
 							return &FormConcrete{}, errors.New("Invalid file path")
 						}
-						err := uploader.GetFilePondDriver().MoveProcessed(fileId, concreteFileUploader.StoragePathStr)
+						err := uploader.GetFilePondDriver().MoveProcessed(fileId, concreteFileUploader.PathStr)
 						if err != nil {
 							return nil, err
 						}

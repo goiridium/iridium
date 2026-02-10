@@ -20,7 +20,7 @@ func RegisterFileUploadResolvers[T core.Model]() {
 
 			fup := &FileUploadConcrete{
 				BaseFormFieldConcrete:    v.BaseFormFieldResolvable.Resolve(ctx),
-				StoragePathStr:           v.StoragePathStr.Get(ctx),
+				PathStr:                  v.PathStr.Get(ctx),
 				UploadEndpointStr:        slug,
 				FileUploadConfigConcrete: v.FileUploadConfigResolvable.Resolve(ctx),
 				DraggableBool:            v.DraggableBool.Get(ctx),
@@ -30,7 +30,7 @@ func RegisterFileUploadResolvers[T core.Model]() {
 			fup.FailedValidationBool, fup.ValidationMessageArr = field2.RunFieldValidation(ctx, fup.ValueArr, v.UserDefinedRules.GetRuleList(), fup.GenerateImplicitRules())
 
 			// get inital files data
-			data, err := v.GetFilePondDriver().ListStorageFiles(fup.StoragePathStr)
+			data, err := v.GetFilePondDriver().ListStorageFiles(fup.PathStr)
 			if err != nil {
 				return nil, err
 			}

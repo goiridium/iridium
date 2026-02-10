@@ -19,12 +19,12 @@ import (
 type FileUploadResolvable[T core.Model, Val types.Value] struct {
 	*field.BaseFormFieldResolvable[T]
 	*nested.FileUploadConfigResolvable[T]
-	// StoragePath is the storage path to save and read files from.
+	// Path is the storage path to save and read files from.
 	// Please note: This is not the absolute path on disk, but the path used by your FilePondDriver implementation.
 	// For example, if you are using the LocalFileUploader and set the base storage path to "./storage",
-	// and set the StoragePath to "uploads", the files will be stored in "./storage/uploads".
+	// and set the Path to "uploads", the files will be stored in "./storage/uploads".
 	// The location of temporary files is not affected by this field.
-	StoragePathStr      util.Resolvable[*ctxPage.Field[T], string]
+	PathStr             util.Resolvable[*ctxPage.Field[T], string]
 	CaptureBool         util.Resolvable[*ctxPage.Field[T], bool]
 	DraggableBool       util.Resolvable[*ctxPage.Field[T], bool]
 	DeletableBool       util.Resolvable[*ctxPage.Field[T], bool]
@@ -53,13 +53,13 @@ func NewFileUploadResolvable[T core.Model](name string, drivers ...files.FilePon
 	return u
 }
 
-func (i *FileUploadResolvable[T, Val]) StoragePath(path string) *FileUploadResolvable[T, Val] {
-	util.SetFieldValue(&i.StoragePathStr, path)
+func (i *FileUploadResolvable[T, Val]) Path(path string) *FileUploadResolvable[T, Val] {
+	util.SetFieldValue(&i.PathStr, path)
 	return i
 }
 
-func (i *FileUploadResolvable[T, Val]) StoragePathFn(fn func(ctx *ctxPage.Field[T]) string) *FileUploadResolvable[T, Val] {
-	util.SetFieldValue(&i.StoragePathStr, fn)
+func (i *FileUploadResolvable[T, Val]) PathFn(fn func(ctx *ctxPage.Field[T]) string) *FileUploadResolvable[T, Val] {
+	util.SetFieldValue(&i.PathStr, fn)
 	return i
 }
 
