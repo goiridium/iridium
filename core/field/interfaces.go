@@ -19,6 +19,7 @@ type IFieldResolvable[T core.Model] interface {
 	GetName() string
 	GetFormPathNameStr() string
 	IGetDefaultValue() []string
+	ISetParentLayout(layout *BaseFormFieldLayoutResolvable[T])
 }
 
 type IFormFieldResolvable[T core.Model] interface {

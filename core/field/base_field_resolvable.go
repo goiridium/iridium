@@ -26,13 +26,13 @@ type BaseFieldResolvable[T core.Model] struct {
 	MutateStateBeforeValidateFn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)
 	MutateStateBeforeFillFn     func(state []string, ctx *ctxPage.Field[T]) ([]string, error)
 	AfterStateUpdatedFn         func(state []string, ctx *ctxPage.Field[T]) ([]string, error)
+	ParentLayout                *BaseFormFieldLayoutResolvable[T]
 }
 
 func NewBaseFieldResolvable[T core.Model](name string) *BaseFieldResolvable[T] {
 	return &BaseFieldResolvable[T]{
 		IDStr:                       fieldUtil.SanitizeNameToId(name),
 		Name:                        name,
-		FormPathNameStr:             name,
 		HiddenBool:                  util.Resolvable[*ctxPage.Field[T], bool]{StaticValue: false, IsStatic: true},
 		LabelStr:                    util.Resolvable[*ctxPage.Field[T], string]{StaticValue: name, IsStatic: true},
 		ColumnSpanMap:               util.Resolvable[*ctxPage.Field[T], map[string]int]{StaticValue: map[string]int{}, IsStatic: true},
@@ -108,6 +108,28 @@ func (ir *BaseFieldResolvable[T]) GetMutateStateBeforeFill() func(state []string
 	return ir.MutateStateBeforeFillFn
 }
 
-func (rg *BaseFieldResolvable[T]) GetFormPathNameStr() string {
-	return rg.FormPathNameStr
+func (br *BaseFieldResolvable[T]) ISetParentLayout(layout *BaseFormFieldLayoutResolvable[T]) {
+	br.ParentLayout = layout
+}
+
+// Build path by walking up the tree
+func (bf *BaseFieldResolvable[T]) GetFormPathNameStr() string {
+	// If cached, return it
+	if bf.FormPathNameStr != "" {
+		return bf.FormPathNameStr
+	}
+
+	// Build path by walking up the parent chain
+	if bf.ParentLayout == nil {
+		bf.FormPathNameStr = bf.Name
+	} else {
+		parentPath := bf.ParentLayout.GetFormPathNameStr()
+		if parentPath == "" {
+			bf.FormPathNameStr = bf.Name
+		} else {
+			bf.FormPathNameStr = parentPath + formConfig.NestedDelimiter + bf.Name
+		}
+	}
+
+	return bf.FormPathNameStr
 }

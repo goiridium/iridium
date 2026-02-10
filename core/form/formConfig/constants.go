@@ -1,6 +1,6 @@
 package formConfig
 
 const (
-	NestedDelimiter   = "_"
+	NestedDelimiter   = "::"
 	RelationDelimiter = ","
 )

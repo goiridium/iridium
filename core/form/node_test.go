@@ -3,17 +3,19 @@ package form_test
 import (
 	"testing"
 
+	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/field/layout"
 	"github.com/iridiumgo/iridium/core/form"
 )
 
 func TestGetNode(t *testing.T) {
+	batch.RegisterUserType[TestForm]()
 	t.Run("test node navigation", func(t *testing.T) {
 		f := form.NewForm[TestForm](nodeDriver).
 			Schema(
-				components.NewInputResolvable[TestForm]("joe"),
-				components.NewInputResolvable[TestForm]("mary"),
+				components.NewInputResolvable[TestForm, string]("joe"),
+				components.NewInputResolvable[TestForm, string]("mary"),
 			)
 
 		ctx := basicEmptyCtx()
@@ -31,10 +33,10 @@ func TestGetNode(t *testing.T) {
 	t.Run("test nested node navigation", func(t *testing.T) {
 		f := form.NewForm[TestForm](nodeDriver).
 			Schema(
-				components.NewInputResolvable[TestForm]("joe"),
+				components.NewInputResolvable[TestForm, string]("joe"),
 				layout.NewGridResolvable[TestForm]("grid").
 					Schema(
-						components.NewInputResolvable[TestForm]("mary"),
+						components.NewInputResolvable[TestForm, string]("mary"),
 					),
 			)
 
@@ -47,7 +49,7 @@ func TestGetNode(t *testing.T) {
 			if err != nil {
 				t.Error("Expected to be able to resolve another node via path")
 			}
-			if targetNode.FullPath != "grid+mary" {
+			if targetNode.FullPath != "grid::mary" {
 				t.Errorf("Expected path mary, got %s", targetNode.FullPath)
 			}
 		}
@@ -58,10 +60,10 @@ func TestGetNode(t *testing.T) {
 	t.Run("test nested node navigation from bottom up", func(t *testing.T) {
 		f := form.NewForm[TestForm](nodeDriver).
 			Schema(
-				components.NewInputResolvable[TestForm]("joe"),
+				components.NewInputResolvable[TestForm, string]("joe"),
 				layout.NewGridResolvable[TestForm]("grid").
 					Schema(
-						components.NewInputResolvable[TestForm]("mary"),
+						components.NewInputResolvable[TestForm, string]("mary"),
 					),
 			)
 
@@ -70,7 +72,7 @@ func TestGetNode(t *testing.T) {
 
 		searchPath := func(path string) {
 			nodes := root.FlattenNodes()
-			targetNode, err := nodes["grid+mary"].GetNode(path)
+			targetNode, err := nodes["grid::mary"].GetNode(path)
 			if err != nil {
 				t.Error("Expected to be able to resolve another node via path")
 			}
@@ -85,24 +87,24 @@ func TestGetNode(t *testing.T) {
 	t.Run("test many nested and nested to nested", func(t *testing.T) {
 		f := form.NewForm[TestForm](nodeDriver).
 			Schema(
-				components.NewInputResolvable[TestForm]("joe"),
+				components.NewInputResolvable[TestForm, string]("joe"),
 				layout.NewGridResolvable[TestForm]("grid1").
 					Schema(
-						components.NewInputResolvable[TestForm]("mary"),
+						components.NewInputResolvable[TestForm, string]("mary"),
 						layout.NewGridResolvable[TestForm]("grid2").
 							Schema(
-								components.NewInputResolvable[TestForm]("harry"),
+								components.NewInputResolvable[TestForm, string]("harry"),
 								layout.NewGridResolvable[TestForm]("grid3").
 									Schema(
-										components.NewInputResolvable[TestForm]("barry"),
+										components.NewInputResolvable[TestForm, string]("barry"),
 									),
 							),
 						layout.NewGridResolvable[TestForm]("grid4").
 							Schema(
-								components.NewInputResolvable[TestForm]("jerry"),
+								components.NewInputResolvable[TestForm, string]("jerry"),
 								layout.NewGridResolvable[TestForm]("grid5").
 									Schema(
-										components.NewInputResolvable[TestForm]("garry"),
+										components.NewInputResolvable[TestForm, string]("garry"),
 									),
 							),
 					),
@@ -113,6 +115,9 @@ func TestGetNode(t *testing.T) {
 
 		searchPath := func(starting string, path string, ending string) {
 			nodes := root.FlattenNodes()
+			if len(nodes) != 11 {
+				t.Errorf("Expected 10 nodes, got %d", len(nodes))
+			}
 			targetNode, err := nodes[starting].GetNode(path)
 			if err != nil {
 				t.Error("Expected to be able to resolve another node via path")
@@ -121,18 +126,18 @@ func TestGetNode(t *testing.T) {
 				t.Errorf("Expected path joe, got %s", targetNode.FullPath)
 			}
 		}
-		searchPath("grid1+grid2+grid3+barry", "../../../../joe", "joe") // one too many out is fine if at root
-		searchPath("grid1+grid2+grid3+barry", "../../../joe", "joe")
-		searchPath("grid1+grid2+harry", "../grid4/grid5/garry", "garry")
+		searchPath("grid1::grid2::grid3::barry", "../../../../joe", "joe") // one too many out is fine if at root
+		searchPath("grid1::grid2::grid3::barry", "../../../joe", "joe")
+		searchPath("grid1::grid2::harry", "../grid4/grid5/garry", "garry")
 	})
 	t.Run("test invalid path", func(t *testing.T) {
 		f := form.NewForm[TestForm](nodeDriver).
 			Schema(
-				components.NewInputResolvable[TestForm]("joe"),
-				components.NewInputResolvable[TestForm]("barry"),
+				components.NewInputResolvable[TestForm, string]("joe"),
+				components.NewInputResolvable[TestForm, string]("barry"),
 				layout.NewGridResolvable[TestForm]("grid").
 					Schema(
-						components.NewInputResolvable[TestForm]("harry"),
+						components.NewInputResolvable[TestForm, string]("harry"),
 					),
 			)
 		ctx := basicEmptyCtx()
@@ -154,7 +159,7 @@ func TestGetNode(t *testing.T) {
 	t.Run("can search for itself", func(t *testing.T) {
 		f := form.NewForm[TestForm](nodeDriver).
 			Schema(
-				components.NewInputResolvable[TestForm]("joe"),
+				components.NewInputResolvable[TestForm, string]("joe"),
 			)
 		ctx := basicEmptyCtx()
 		root := form.NewFormTree[TestForm](f.Resolve(ctx).FieldsArr, ctx)

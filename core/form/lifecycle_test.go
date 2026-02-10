@@ -8,6 +8,7 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	driver2 "github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/driver/arraydriver"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/field"
@@ -34,10 +35,10 @@ func TestRunLoad(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
 	t.Run("test happy path fill cycle", func(t *testing.T) {
-		f := form.NewForm[TestForm](driver).
+		f := GetNewTestForm(driver).
 			Schema(
-				components.NewInputResolvable[TestForm]("name"),
-				components.NewInputResolvable[TestForm]("age"),
+				components.NewInputResolvable[TestForm, string]("name"),
+				components.NewInputResolvable[TestForm, string]("age"),
 			)
 
 		data := map[string][]string{
@@ -58,10 +59,10 @@ func TestRunLoad(t *testing.T) {
 
 	t.Run("mutate form data before fill", func(t *testing.T) {
 		t.Run("test mutate form data before fill", func(t *testing.T) {
-			f := form.NewForm[TestForm](driver).
+			f := GetNewTestForm(driver).
 				Schema(
-					components.NewInputResolvable[TestForm]("name"),
-					components.NewInputResolvable[TestForm]("age"),
+					components.NewInputResolvable[TestForm, string]("name"),
+					components.NewInputResolvable[TestForm, string]("age"),
 				).
 				MutateFormDataBeforeFill(func(data url.Values, ctx *ctxPage.FormSubmit[TestForm]) error {
 					data.Set("name", "Harry")
@@ -85,10 +86,10 @@ func TestRunLoad(t *testing.T) {
 		})
 
 		t.Run("test returns error if mutate form data before fill has issue", func(t *testing.T) {
-			f := form.NewForm[TestForm](driver).
+			f := GetNewTestForm(driver).
 				Schema(
-					components.NewInputResolvable[TestForm]("name"),
-					components.NewInputResolvable[TestForm]("age"),
+					components.NewInputResolvable[TestForm, string]("name"),
+					components.NewInputResolvable[TestForm, string]("age"),
 				).
 				MutateFormDataBeforeFill(func(data url.Values, ctx *ctxPage.FormSubmit[TestForm]) error {
 					return errors.New("error")
@@ -112,15 +113,15 @@ func TestRunLoad(t *testing.T) {
 
 	t.Run("test MutateStateBeforeFill", func(t *testing.T) {
 		t.Run("happy path", func(t *testing.T) {
-			f := form.NewForm[TestForm](driver).
+			f := GetNewTestForm(driver).
 				Schema(
-					components.NewInputResolvable[TestForm]("name").
-						MutateStateBeforeFill(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
-							return []string{"Harry"}, nil
+					components.NewInputResolvable[TestForm, string]("name").
+						MutateStateBeforeFill(func(state string, ctx *ctxPage.Field[TestForm]) (string, error) {
+							return "Harry", nil
 						}),
-					components.NewInputResolvable[TestForm]("age").
-						MutateStateBeforeFill(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
-							return []string{state[0] + "-post-fixed"}, nil
+					components.NewInputResolvable[TestForm, string]("age").
+						MutateStateBeforeFill(func(state string, ctx *ctxPage.Field[TestForm]) (string, error) {
+							return state + "-post-fixed", nil
 						}),
 				)
 
@@ -141,9 +142,9 @@ func TestRunLoad(t *testing.T) {
 		})
 
 		t.Run("test returning multiple values", func(t *testing.T) {
-			f := form.NewForm[TestForm](driver).
+			f := GetNewTestForm(driver).
 				Schema(
-					components.NewInputResolvable[TestForm]("name").
+					components.NewInputResolvable[TestForm, []string]("name").
 						MutateStateBeforeFill(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
 							return []string{"Harry", "Harry"}, nil
 						}),
@@ -163,11 +164,11 @@ func TestRunLoad(t *testing.T) {
 		})
 
 		t.Run("test returning value and err", func(t *testing.T) {
-			f := form.NewForm[TestForm](driver).
+			f := GetNewTestForm(driver).
 				Schema(
-					components.NewInputResolvable[TestForm]("name").
-						MutateStateBeforeFill(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
-							return []string{"Harry"}, errors.New("error")
+					components.NewInputResolvable[TestForm, string]("name").
+						MutateStateBeforeFill(func(state string, ctx *ctxPage.Field[TestForm]) (string, error) {
+							return "Harry", errors.New("error")
 						}),
 				)
 			data := map[string][]string{
@@ -185,7 +186,7 @@ func TestRunLoad(t *testing.T) {
 		})
 
 		t.Run("test nested method", func(t *testing.T) {
-			f := form.NewForm[TestForm](driver).
+			f := GetNewTestForm(driver).
 				Schema(
 					layout.NewCardResolvable[TestForm]("card-1").
 						Schema(
@@ -195,9 +196,9 @@ func TestRunLoad(t *testing.T) {
 										Schema(
 											layout.NewCardResolvable[TestForm]("card-4").
 												Schema(
-													components.NewInputResolvable[TestForm]("name").
-														MutateStateBeforeFill(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
-															return []string{"Harry"}, nil
+													components.NewInputResolvable[TestForm, string]("name").
+														MutateStateBeforeFill(func(state string, ctx *ctxPage.Field[TestForm]) (string, error) {
+															return "Harry", nil
 														}),
 												),
 										),
@@ -205,7 +206,7 @@ func TestRunLoad(t *testing.T) {
 						),
 				)
 			data := map[string][]string{
-				"card-1+card-2+card-3+card-4+name": {"Joe"},
+				"card-1::card-2::card-3::card-4::name": {"Joe"},
 			}
 			ctx := basicEmptyCtx()
 			manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
@@ -225,7 +226,7 @@ func TestRunLoad(t *testing.T) {
 	t.Run("test after fill", func(t *testing.T) {
 		t.Run("happy path", func(t *testing.T) {
 			var x = 1
-			f := form.NewForm[TestForm](driver).
+			f := GetNewTestForm(driver).
 				Schema().
 				AfterFill(func(ctx *ctxPage.FormSubmit[TestForm]) error {
 					x += 1
@@ -247,7 +248,7 @@ func TestRunLoad(t *testing.T) {
 			}
 		})
 		t.Run("failure exits", func(t *testing.T) {
-			f := form.NewForm[TestForm](driver).
+			f := GetNewTestForm(driver).
 				Schema().
 				AfterFill(func(ctx *ctxPage.FormSubmit[TestForm]) error {
 					return errors.New("New error")
@@ -274,9 +275,9 @@ func TestRunValidationLifecycle(t *testing.T) {
 	// We use IgnoreAllFieldValidation to focus purely on the flow, not verification itself.
 	t.Run("MutateFormDataBeforeValidation", func(t *testing.T) {
 		t.Run("modifies data before validation", func(t *testing.T) {
-			f := form.NewForm[TestForm](driver).
+			f := GetNewTestForm(driver).
 				Schema(
-					components.NewInputResolvable[TestForm]("name"),
+					components.NewInputResolvable[TestForm, string]("name"),
 				).
 				MutateFormDataBeforeValidation(func(data url.Values, ctx *ctxPage.FormSubmit[TestForm]) error {
 					data.Set("name", "ModifiedName")
@@ -298,8 +299,8 @@ func TestRunValidationLifecycle(t *testing.T) {
 		})
 
 		t.Run("returns error stops execution", func(t *testing.T) {
-			f := form.NewForm[TestForm](driver).
-				Schema(components.NewInputResolvable[TestForm]("name")).
+			f := GetNewTestForm(driver).
+				Schema(components.NewInputResolvable[TestForm, string]("name")).
 				MutateFormDataBeforeValidation(func(data url.Values, ctx *ctxPage.FormSubmit[TestForm]) error {
 					return errors.New("block validation")
 				})
@@ -321,13 +322,13 @@ func TestRunValidationLifecycle(t *testing.T) {
 
 	t.Run("test mutate form level state before validation", func(t *testing.T) {
 		t.Run("simple mutation", func(t *testing.T) {
-			f := form.NewForm[TestForm](driver).
+			f := GetNewTestForm(driver).
 				Schema(
-					components.NewInputResolvable[TestForm]("name").
-						MutateStateBeforeValidate(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
-							return []string{state[0] + "-mutated"}, nil
+					components.NewInputResolvable[TestForm, string]("name").
+						MutateStateBeforeValidate(func(state string, ctx *ctxPage.Field[TestForm]) (string, error) {
+							return state + "-mutated", nil
 						}),
-				).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
+				).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil }).AfterAction(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
 			ctx := basicEmptyCtx()
 			data := map[string][]string{"name": {"larry"}}
 			manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
@@ -342,11 +343,11 @@ func TestRunValidationLifecycle(t *testing.T) {
 		})
 
 		t.Run("failure in mutation stops process", func(t *testing.T) {
-			f := form.NewForm[TestForm](driver).
+			f := GetNewTestForm(driver).
 				Schema(
-					components.NewInputResolvable[TestForm]("name").
-						MutateStateBeforeValidate(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
-							return []string{state[0] + "-mutated"}, errors.New("error")
+					components.NewInputResolvable[TestForm, string]("name").
+						MutateStateBeforeValidate(func(state string, ctx *ctxPage.Field[TestForm]) (string, error) {
+							return state + "-mutated", errors.New("error")
 						}),
 				).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
 			ctx := basicEmptyCtx()
@@ -362,12 +363,12 @@ func TestRunValidationLifecycle(t *testing.T) {
 		})
 
 		t.Run("ensure that mutating state before validation allows rules to pass", func(t *testing.T) {
-			f := form.NewForm[TestForm](driver).
+			f := GetNewTestForm(driver).
 				Schema(
-					components.NewInputResolvable[TestForm]("name").
+					components.NewInputResolvable[TestForm, string]("name").
 						Required().
-						MutateStateBeforeValidate(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
-							return []string{"Now can pass required"}, nil
+						MutateStateBeforeValidate(func(state string, ctx *ctxPage.Field[TestForm]) (string, error) {
+							return "Now can pass required", nil
 						}),
 				).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
 			ctx := basicEmptyCtx()
@@ -382,12 +383,12 @@ func TestRunValidationLifecycle(t *testing.T) {
 			}
 		})
 		t.Run("ensure that mutating state before validation allows rules to fail", func(t *testing.T) {
-			f := form.NewForm[TestForm](driver).
+			f := GetNewTestForm(driver).
 				Schema(
-					components.NewInputResolvable[TestForm]("name").
+					components.NewInputResolvable[TestForm, string]("name").
 						Required().
-						MutateStateBeforeValidate(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
-							return []string{""}, nil
+						MutateStateBeforeValidate(func(state string, ctx *ctxPage.Field[TestForm]) (string, error) {
+							return "", nil
 						}),
 				).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
 			ctx := basicEmptyCtx()
@@ -406,9 +407,9 @@ func TestRunValidationLifecycle(t *testing.T) {
 	t.Run("Test Actions", func(t *testing.T) {
 		t.Run("all action callbacks can fire", func(t *testing.T) {
 			var runCount = 0
-			f := form.NewForm[TestForm](driver).
+			f := GetNewTestForm(driver).
 				Schema(
-					components.NewInputResolvable[TestForm]("name"),
+					components.NewInputResolvable[TestForm, string]("name"),
 				).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error {
 				runCount += 1
 				return nil
@@ -432,9 +433,9 @@ func TestRunValidationLifecycle(t *testing.T) {
 		})
 		t.Run("Ensure failure in before action callback prevents action", func(t *testing.T) {
 			var actionRan = false
-			f := form.NewForm[TestForm](driver).
+			f := GetNewTestForm(driver).
 				Schema(
-					components.NewInputResolvable[TestForm]("name"),
+					components.NewInputResolvable[TestForm, string]("name"),
 				).
 				BeforeAction(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error {
 					return errors.New("error")
@@ -457,9 +458,9 @@ func TestRunValidationLifecycle(t *testing.T) {
 		})
 		t.Run("Ensure validation failures prevent action from running", func(t *testing.T) {
 			var actionRan = false
-			f := form.NewForm[TestForm](driver).
+			f := GetNewTestForm(driver).
 				Schema(
-					components.NewInputResolvable[TestForm]("name").
+					components.NewInputResolvable[TestForm, string]("name").
 						Required(),
 				).
 				Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error {
@@ -483,9 +484,9 @@ func TestRunValidationLifecycle(t *testing.T) {
 		})
 
 		t.Run("Ensure that after action callback can modify the model", func(t *testing.T) {
-			f := form.NewForm[TestForm](driver).
+			f := GetNewTestForm(driver).
 				Schema(
-					components.NewInputResolvable[TestForm]("Name"),
+					components.NewInputResolvable[TestForm, string]("Name"),
 				).BeforeAction(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error {
 				model.Name += "-before"
 				return nil
@@ -513,9 +514,9 @@ func TestRunValidationLifecycle(t *testing.T) {
 
 		t.Run("Ensure parsing error stops action", func(t *testing.T) {
 			var actionRan bool
-			f := form.NewForm[TestForm](driver).
+			f := GetNewTestForm(driver).
 				Schema(
-					components.NewInputResolvable[TestForm]("Age"),
+					components.NewInputResolvable[TestForm, string]("Age"),
 				).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error {
 				actionRan = true
 				return nil
@@ -536,9 +537,9 @@ func TestRunValidationLifecycle(t *testing.T) {
 		})
 
 		t.Run("Ensure errors in actions early exists", func(t *testing.T) {
-			f := form.NewForm[TestForm](driver).
+			f := GetNewTestForm(driver).
 				Schema(
-					components.NewInputResolvable[TestForm]("Age"),
+					components.NewInputResolvable[TestForm, string]("Age"),
 				).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error {
 				return errors.New("error")
 			})
@@ -554,9 +555,9 @@ func TestRunValidationLifecycle(t *testing.T) {
 			}
 		})
 		t.Run("Ensure errors in after actions early exists", func(t *testing.T) {
-			f := form.NewForm[TestForm](driver).
+			f := GetNewTestForm(driver).
 				Schema(
-					components.NewInputResolvable[TestForm]("Age"),
+					components.NewInputResolvable[TestForm, string]("Age"),
 				).AfterAction(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error {
 				return errors.New("error")
 			})
@@ -578,12 +579,12 @@ func TestRunLiveLifecycle(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
 	t.Run("test simple internal state mutation", func(t *testing.T) {
-		f := form.NewForm[TestForm](driver).
+		f := GetNewTestForm(driver).
 			Schema(
-				components.NewInputResolvable[TestForm]("Age").
+				components.NewInputResolvable[TestForm, string]("Age").
 					Live().
-					AfterStateUpdated(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
-						return []string{"2"}, nil
+					AfterStateUpdated(func(state string, ctx *ctxPage.Field[TestForm]) (string, error) {
+						return "2", nil
 					}),
 			).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
 		ctx := basicEmptyCtx()
@@ -598,12 +599,12 @@ func TestRunLiveLifecycle(t *testing.T) {
 		})
 	})
 	t.Run("returning an error exits the request", func(t *testing.T) {
-		f := form.NewForm[TestForm](driver).
+		f := GetNewTestForm(driver).
 			Schema(
-				components.NewInputResolvable[TestForm]("Age").
+				components.NewInputResolvable[TestForm, string]("Age").
 					Live().
-					AfterStateUpdated(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
-						return []string{"2"}, errors.New("error")
+					AfterStateUpdated(func(state string, ctx *ctxPage.Field[TestForm]) (string, error) {
+						return "2", errors.New("error")
 					}),
 			).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
 		ctx := basicEmptyCtx()
@@ -618,7 +619,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 		}
 	})
 	t.Run("Not found target field results in error", func(t *testing.T) {
-		f := form.NewForm[TestForm](driver).
+		f := GetNewTestForm(driver).
 			Schema().Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
 		ctx := basicEmptyCtx()
 		data := map[string][]string{}
@@ -635,14 +636,14 @@ func TestRunLiveLifecycle(t *testing.T) {
 	// Mutation via Set
 	t.Run("Set mutation", func(t *testing.T) {
 		t.Run("simple mutation", func(t *testing.T) {
-			f := form.NewForm[TestForm](driver).
+			f := GetNewTestForm(driver).
 				Schema(
-					components.NewInputResolvable[TestForm]("Name"),
-					components.NewInputResolvable[TestForm]("Age").
+					components.NewInputResolvable[TestForm, string]("Name"),
+					components.NewInputResolvable[TestForm, string]("Age").
 						Live().
-						AfterStateUpdated(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
+						AfterStateUpdated(func(state string, ctx *ctxPage.Field[TestForm]) (string, error) {
 							ctx.SetFn("Name", "Larry")
-							return []string{"2"}, nil
+							return "2", nil
 						}),
 				).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
 			ctx := basicEmptyCtx()
@@ -659,14 +660,14 @@ func TestRunLiveLifecycle(t *testing.T) {
 		})
 		t.Run("wrong set target results in error at user's discretion", func(t *testing.T) {
 			var internalError error
-			f := form.NewForm[TestForm](driver).
+			f := GetNewTestForm(driver).
 				Schema(
-					components.NewInputResolvable[TestForm]("Name"),
-					components.NewInputResolvable[TestForm]("Age").
+					components.NewInputResolvable[TestForm, string]("Name"),
+					components.NewInputResolvable[TestForm, string]("Age").
 						Live().
-						AfterStateUpdated(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
+						AfterStateUpdated(func(state string, ctx *ctxPage.Field[TestForm]) (string, error) {
 							internalError = ctx.SetFn("Doesnt exist!", "Larry")
-							return []string{"2"}, nil
+							return "2", nil
 						}),
 				).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
 			ctx := basicEmptyCtx()
@@ -685,17 +686,17 @@ func TestRunLiveLifecycle(t *testing.T) {
 			})
 		})
 		t.Run("mutation chain", func(t *testing.T) {
-			f := form.NewForm[TestForm](driver).
+			f := GetNewTestForm(driver).
 				Schema(
-					components.NewInputResolvable[TestForm]("Name").
-						AfterStateUpdated(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
-							return []string{state[0] + "-mutated"}, nil
+					components.NewInputResolvable[TestForm, string]("Name").
+						AfterStateUpdated(func(state string, ctx *ctxPage.Field[TestForm]) (string, error) {
+							return state + "-mutated", nil
 						}),
-					components.NewInputResolvable[TestForm]("Age").
+					components.NewInputResolvable[TestForm, string]("Age").
 						Live().
-						AfterStateUpdated(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
+						AfterStateUpdated(func(state string, ctx *ctxPage.Field[TestForm]) (string, error) {
 							ctx.SetFn("Name", "Larry")
-							return []string{"2"}, nil
+							return "2", nil
 						}),
 				).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
 			ctx := basicEmptyCtx()
@@ -712,17 +713,17 @@ func TestRunLiveLifecycle(t *testing.T) {
 		})
 		t.Run("mutation chain errors are handled by originator", func(t *testing.T) {
 			var propagatedError error
-			f := form.NewForm[TestForm](driver).
+			f := GetNewTestForm(driver).
 				Schema(
-					components.NewInputResolvable[TestForm]("Name").
-						AfterStateUpdated(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
+					components.NewInputResolvable[TestForm, string]("Name").
+						AfterStateUpdated(func(state string, ctx *ctxPage.Field[TestForm]) (string, error) {
 							return state, errors.New("error")
 						}),
-					components.NewInputResolvable[TestForm]("Age").
+					components.NewInputResolvable[TestForm, string]("Age").
 						Live().
-						AfterStateUpdated(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
+						AfterStateUpdated(func(state string, ctx *ctxPage.Field[TestForm]) (string, error) {
 							propagatedError = ctx.SetFn("Name", "Larry")
-							return []string{"2"}, nil
+							return "2", nil
 						}),
 				).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
 			ctx := basicEmptyCtx()
@@ -742,15 +743,15 @@ func TestRunLiveLifecycle(t *testing.T) {
 		})
 
 		t.Run("Mutation will also validate local field", func(t *testing.T) {
-			f := form.NewForm[TestForm](driver).
+			f := GetNewTestForm(driver).
 				Schema(
-					components.NewInputResolvable[TestForm]("Name").
+					components.NewInputResolvable[TestForm, string]("Name").
 						Required(),
-					components.NewInputResolvable[TestForm]("Age").
+					components.NewInputResolvable[TestForm, string]("Age").
 						Live().
 						Required().
-						AfterStateUpdated(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
-							return []string{""}, nil
+						AfterStateUpdated(func(state string, ctx *ctxPage.Field[TestForm]) (string, error) {
+							return "", nil
 						}),
 				).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
 			ctx := basicEmptyCtx()
@@ -762,25 +763,25 @@ func TestRunLiveLifecycle(t *testing.T) {
 			}
 
 			// Check age was validated but name was not
-			if result.FieldsMap["Name"].GetValidationMessages() != "" {
-				t.Errorf("Expected Name field to not be validated, got %v", result.FieldsMap["Name"].GetValidationMessage())
+			if len(result.FieldsMap["Name"].GetValidationMessages()) != 0 {
+				t.Errorf("Expected Name field to not be validated, got %v", result.FieldsMap["Name"].GetValidationMessages())
 			}
-			if result.FieldsMap["Age"].GetValidationMessages() == "" {
-				t.Errorf("Expected Age field to be validated, got %v", result.FieldsMap["Age"].GetValidationMessage())
+			if len(result.FieldsMap["Age"].GetValidationMessages()) == 0 {
+				t.Errorf("Expected Age field to be validated, got %v", result.FieldsMap["Age"].GetValidationMessages())
 			}
 		})
 
 		t.Run("Mutation will validate all fields in AfterStateUpdated chain", func(t *testing.T) {
-			f := form.NewForm[TestForm](driver).
+			f := GetNewTestForm(driver).
 				Schema(
-					components.NewInputResolvable[TestForm]("Name").
+					components.NewInputResolvable[TestForm, string]("Name").
 						Required(),
-					components.NewInputResolvable[TestForm]("Age").
+					components.NewInputResolvable[TestForm, string]("Age").
 						Live().
 						Required().
-						AfterStateUpdated(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
+						AfterStateUpdated(func(state string, ctx *ctxPage.Field[TestForm]) (string, error) {
 							ctx.SetFn("Name", "")
-							return []string{""}, nil
+							return "", nil
 						}),
 				).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
 			ctx := basicEmptyCtx()
@@ -791,25 +792,24 @@ func TestRunLiveLifecycle(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			// Check age was validated but name was not
-			if result.FieldsMap["Name"].GetValidationMessage() == "" {
-				t.Errorf("Expected Name field to be validated, got %v", result.FieldsMap["Name"].GetValidationMessage())
+			if len(result.FieldsMap["Name"].GetValidationMessages()) == 0 {
+				t.Errorf("Expected Name field to be validated, got %v", result.FieldsMap["Name"].GetValidationMessages())
 			}
-			if result.FieldsMap["Age"].GetValidationMessage() == "" {
-				t.Errorf("Expected Age field to be validated, got %v", result.FieldsMap["Age"].GetValidationMessage())
+			if len(result.FieldsMap["Age"].GetValidationMessages()) == 0 {
+				t.Errorf("Expected Age field to be validated, got %v", result.FieldsMap["Age"].GetValidationMessages())
 			}
 		})
 	})
 
 	t.Run("get mutation", func(t *testing.T) {
 		t.Run("Simple get request", func(t *testing.T) {
-			f := form.NewForm[TestForm](driver).
+			f := GetNewTestForm(driver).
 				Schema(
-					components.NewInputResolvable[TestForm]("DrinkingAge"),
-					components.NewInputResolvable[TestForm]("Age").
+					components.NewInputResolvable[TestForm, string]("DrinkingAge"),
+					components.NewInputResolvable[TestForm, string]("Age").
 						Live().
-						AfterStateUpdated(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
-							value, _ := ctx.GetArr("DrinkingAge") // Make our user always the drinking age🍻
+						AfterStateUpdated(func(state string, ctx *ctxPage.Field[TestForm]) (string, error) {
+							value, _ := ctx.Get("DrinkingAge") // Make our user always the drinking age🍻
 							return value, nil
 						}),
 				).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
@@ -827,13 +827,13 @@ func TestRunLiveLifecycle(t *testing.T) {
 		})
 		t.Run("Wrong path results in error", func(t *testing.T) {
 			var propogatedError error
-			f := form.NewForm[TestForm](driver).
+			f := GetNewTestForm(driver).
 				Schema(
-					components.NewInputResolvable[TestForm]("Age").
+					components.NewInputResolvable[TestForm, string]("Age").
 						Live().
-						AfterStateUpdated(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
-							var value []string
-							value, propogatedError = ctx.GetArr("DoesntExist")
+						AfterStateUpdated(func(state string, ctx *ctxPage.Field[TestForm]) (string, error) {
+							var value string
+							value, propogatedError = ctx.Get("DoesntExist")
 							return value, nil
 						}),
 				).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
@@ -849,17 +849,17 @@ func TestRunLiveLifecycle(t *testing.T) {
 			}
 			// Since a missed path returns an empty string array, we can check that as well if a user forgets to check their errors
 			ValidateResult(t, result, map[string]FormFieldResult{
-				"Age": {Name: "Age", Value: []string{}, Length: 0},
+				"Age": {Name: "Age", Value: []string{""}, Length: 1},
 			})
 		})
 		t.Run("get a value from a field that has no value", func(t *testing.T) {
-			f := form.NewForm[TestForm](driver).
+			f := GetNewTestForm(driver).
 				Schema(
-					components.NewInputResolvable[TestForm]("Job"),
-					components.NewInputResolvable[TestForm]("Age").
+					components.NewInputResolvable[TestForm, string]("Job"),
+					components.NewInputResolvable[TestForm, string]("Age").
 						Live().
-						AfterStateUpdated(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
-							value, _ := ctx.GetArr("Job")
+						AfterStateUpdated(func(state string, ctx *ctxPage.Field[TestForm]) (string, error) {
+							value, _ := ctx.Get("Job")
 							if len(value) != 0 {
 								t.Errorf("Expected empty array, got %v", value)
 							}
@@ -874,7 +874,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 				t.Fatal(err)
 			}
 			ValidateResult(t, result, map[string]FormFieldResult{
-				"Age": {Name: "Age", Value: []string{}, Length: 0},
+				"Age": {Name: "Age", Value: []string{""}, Length: 1},
 				"Job": {Name: "Job", Value: []string{}, Length: 0},
 			})
 		})
@@ -882,29 +882,29 @@ func TestRunLiveLifecycle(t *testing.T) {
 
 	// relative pathing
 	t.Run("relative pathing", func(t *testing.T) {
-		f := form.NewForm[TestForm](driver).
+		f := GetNewTestForm(driver).
 			Schema(
 				layout.NewCardResolvable[TestForm]("card").
 					Schema(
-						components.NewInputResolvable[TestForm]("B").
-							AfterStateUpdated(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
-								ctx.SetArr("C", state)
+						components.NewInputResolvable[TestForm, string]("B").
+							AfterStateUpdated(func(state string, ctx *ctxPage.Field[TestForm]) (string, error) {
+								ctx.Set("C", state)
 								return state, nil
 							}),
-						components.NewInputResolvable[TestForm]("C"),
+						components.NewInputResolvable[TestForm, string]("C"),
 					),
-				components.NewInputResolvable[TestForm]("A").
+				components.NewInputResolvable[TestForm, string]("A").
 					Live().
-					AfterStateUpdated(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
+					AfterStateUpdated(func(state string, ctx *ctxPage.Field[TestForm]) (string, error) {
 						ctx.SetFn("./card/B", "q")
-						return []string{"q"}, nil
+						return "q", nil
 					}),
 			)
 		ctx := basicEmptyCtx()
 		data := map[string][]string{
-			"A":      {"x"},
-			"card+B": {"y"},
-			"card+C": {"z"},
+			"A":       {"x"},
+			"card::B": {"y"},
+			"card::C": {"z"},
 		}
 		manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
 		result, err := manager.RunLiveLifecycle("A")
@@ -922,12 +922,12 @@ func TestRunLiveLifecycle(t *testing.T) {
 
 	// multi use
 	t.Run("multiple set and get calls work in order", func(t *testing.T) {
-		f := form.NewForm[TestForm](driver).
+		f := GetNewTestForm(driver).
 			Schema(
-				components.NewInputResolvable[TestForm]("Age"),
-				components.NewInputResolvable[TestForm]("DrinkingAge").
+				components.NewInputResolvable[TestForm, string]("Age"),
+				components.NewInputResolvable[TestForm, string]("DrinkingAge").
 					Live().
-					AfterStateUpdated(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
+					AfterStateUpdated(func(state string, ctx *ctxPage.Field[TestForm]) (string, error) {
 						err := ctx.SetFn("Age", "2")
 						if err != nil {
 							t.Errorf("Expected no error, got %v", err)
@@ -939,7 +939,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 						if value != "2" {
 							t.Errorf("Expected value to be 2, got %v", value)
 						}
-						return []string{"10"}, nil
+						return "10", nil
 					}),
 			)
 		ctx := basicEmptyCtx()
@@ -958,13 +958,13 @@ func TestRunLiveLifecycle(t *testing.T) {
 
 	//validation
 	t.Run("AfterStateUpdated has its validation run after internal state mutated", func(t *testing.T) {
-		f := form.NewForm[TestForm](driver).
+		f := GetNewTestForm(driver).
 			Schema(
-				components.NewInputResolvable[TestForm]("Age").
+				components.NewInputResolvable[TestForm, string]("Age").
 					Live().
 					Required().
-					AfterStateUpdated(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
-						return []string{""}, nil // Change it to a value that doesn't pass required, even though original value does
+					AfterStateUpdated(func(state string, ctx *ctxPage.Field[TestForm]) (string, error) {
+						return "", nil // Change it to a value that doesn't pass required, even though original value does
 					}),
 			).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
 		ctx := basicEmptyCtx()
@@ -975,16 +975,16 @@ func TestRunLiveLifecycle(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		if result.FieldsMap["Age"].GetValidationMessage() == "" {
-			t.Errorf("Expected Age field fail validation, got %v", result.FieldsMap["Age"].GetValidationMessage())
+		if len(result.FieldsMap["Age"].GetValidationMessages()) == 0 {
+			t.Errorf("Expected Age field fail validation, got %v", result.FieldsMap["Age"].GetValidationMessages())
 		}
 	})
 
 	// Return values
 	t.Run("AfterStateUpdated returns null we expect an empty array for its value", func(t *testing.T) {
-		f := form.NewForm[TestForm](driver).
+		f := GetNewTestForm(driver).
 			Schema(
-				components.NewInputResolvable[TestForm]("Age").
+				components.NewInputResolvable[TestForm, []string]("Age").
 					Live().
 					AfterStateUpdated(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
 						return nil, nil
@@ -1002,9 +1002,9 @@ func TestRunLiveLifecycle(t *testing.T) {
 		})
 	})
 	t.Run("AfterStateUpdated returns empty array we expect an empty array", func(t *testing.T) {
-		f := form.NewForm[TestForm](driver).
+		f := GetNewTestForm(driver).
 			Schema(
-				components.NewInputResolvable[TestForm]("Age").
+				components.NewInputResolvable[TestForm, []string]("Age").
 					Live().
 					AfterStateUpdated(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
 						return []string{}, nil
@@ -1024,11 +1024,11 @@ func TestRunLiveLifecycle(t *testing.T) {
 
 	// Cannot Run live tests
 	t.Run("cannot run a live lifecycle on a field not marked live", func(t *testing.T) {
-		f := form.NewForm[TestForm](driver).
+		f := GetNewTestForm(driver).
 			Schema(
-				components.NewInputResolvable[TestForm]("Age").
-					AfterStateUpdated(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
-						return []string{"2"}, nil
+				components.NewInputResolvable[TestForm, string]("Age").
+					AfterStateUpdated(func(state string, ctx *ctxPage.Field[TestForm]) (string, error) {
+						return "2", nil
 					}),
 			).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
 		ctx := basicEmptyCtx()
@@ -1043,13 +1043,13 @@ func TestRunLiveLifecycle(t *testing.T) {
 		}
 	})
 	t.Run("cannot run a live lifecycle on a field marked disabled", func(t *testing.T) {
-		f := form.NewForm[TestForm](driver).
+		f := GetNewTestForm(driver).
 			Schema(
-				components.NewInputResolvable[TestForm]("Age").
+				components.NewInputResolvable[TestForm, string]("Age").
 					Live().
 					Disabled().
-					AfterStateUpdated(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
-						return []string{"2"}, nil
+					AfterStateUpdated(func(state string, ctx *ctxPage.Field[TestForm]) (string, error) {
+						return "2", nil
 					}),
 			).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
 		ctx := basicEmptyCtx()
@@ -1064,13 +1064,13 @@ func TestRunLiveLifecycle(t *testing.T) {
 		}
 	})
 	t.Run("cannot run a live lifecycle on a field marked readonly", func(t *testing.T) {
-		f := form.NewForm[TestForm](driver).
+		f := GetNewTestForm(driver).
 			Schema(
-				components.NewInputResolvable[TestForm]("Age").
+				components.NewInputResolvable[TestForm, string]("Age").
 					Live().
 					ReadOnly().
-					AfterStateUpdated(func(state []string, ctx *ctxPage.Field[TestForm]) ([]string, error) {
-						return []string{"2"}, nil
+					AfterStateUpdated(func(state string, ctx *ctxPage.Field[TestForm]) (string, error) {
+						return "2", nil
 					}),
 			).Action(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
 		ctx := basicEmptyCtx()
@@ -1133,4 +1133,8 @@ func arrcmp(a, b []string) bool {
 		}
 	}
 	return true
+}
+
+func GetNewTestForm(driver driver2.IDriver[TestForm]) *form.FormDefinitionResolvable[TestForm] {
+	return form.NewForm[TestForm](driver).AfterAction(func(model *TestForm, ctx *ctxPage.FormSubmit[TestForm]) error { return nil })
 }
