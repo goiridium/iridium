@@ -76,6 +76,19 @@ func AllowedExtensions(extensions []string) *FileRule {
 	}
 }
 
+func BlockedExtensions(extensions []string) *FileRule {
+	return &FileRule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, files []FileRuleData) (bool, []string) {
+			for _, f := range files {
+				if slices.Contains(extensions, f.GetExtension()) {
+					return false, []string{fmt.Sprintf("File extension of %s not allowed", f.GetExtension())}
+				}
+			}
+			return true, nil
+		},
+	}
+}
+
 func AllowedMimeTypes(mimeTypes []string) *FileRule {
 	return &FileRule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, files []FileRuleData) (bool, []string) {

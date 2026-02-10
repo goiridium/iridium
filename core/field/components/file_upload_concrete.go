@@ -17,7 +17,7 @@ import (
 type FileUploadConcrete struct {
 	*field.BaseFormFieldConcrete
 	*nested.FileUploadConfigConcrete
-	StoragePathStr    string
+	PathStr           string
 	UploadEndpointStr string
 	CaptureBool       bool
 	DraggableBool     bool
@@ -51,11 +51,11 @@ func (i *FileUploadConcrete) GenerateImplicitRules() []rules.IRule {
 
 func (i *FileUploadConcrete) Validate(ctx ctxRules.ICtxRule, fs []*files.FileMetadata) (bool, error) {
 	// combine the proposed files with the existing temp and storage files
-	tmpFiles, err := i.Driver.ListTempFiles(i.StoragePathStr)
+	tmpFiles, err := i.Driver.ListTempFiles(i.PathStr)
 	if err != nil {
 		return false, err
 	}
-	storageFiles, err := i.Driver.ListStorageFiles(i.StoragePathStr)
+	storageFiles, err := i.Driver.ListStorageFiles(i.PathStr)
 	if err != nil {
 		return false, err
 	}
@@ -88,6 +88,9 @@ func (i *FileUploadConcrete) Validate(ctx ctxRules.ICtxRule, fs []*files.FileMet
 	if i.AllowedExtensionsArr != nil && len(i.AllowedExtensionsArr) != 0 {
 		tempRules = append(tempRules, rules.AllowedExtensions(i.AllowedExtensionsArr))
 	}
+	if i.BlockedExtensionsArr != nil && len(i.BlockedExtensionsArr) != 0 {
+		tempRules = append(tempRules, rules.BlockedExtensions(i.BlockedExtensionsArr))
+	}
 
 	// storage
 	var storageRules []*rules.FileRule
@@ -100,6 +103,9 @@ func (i *FileUploadConcrete) Validate(ctx ctxRules.ICtxRule, fs []*files.FileMet
 	}
 	if i.AllowedExtensionsArr != nil && len(i.AllowedExtensionsArr) != 0 {
 		storageRules = append(storageRules, rules.AllowedExtensions(i.AllowedExtensionsArr))
+	}
+	if i.BlockedExtensionsArr != nil && len(i.BlockedExtensionsArr) != 0 {
+		storageRules = append(storageRules, rules.BlockedExtensions(i.BlockedExtensionsArr))
 	}
 
 	for _, storageRule := range storageRules {

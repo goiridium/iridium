@@ -289,7 +289,7 @@ func (flm *FormLifecycleManager[T]) RunFileUploadLifecycle(fileUploader *compone
 	}
 
 	// Run the driver implementation
-	uuid, err = fileUploader.Driver.Process(metaFiles, fileUploader.StoragePathStr)
+	uuid, err = fileUploader.Driver.Process(metaFiles, fileUploader.PathStr)
 	if err != nil {
 		return "", err
 	}

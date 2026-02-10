@@ -168,7 +168,7 @@ func RunFileUploadCallback[T core.Model](v *form.FormResolvable[T]) http.Handler
 		}
 
 		// get storage page
-		targetedPath := concreteFileUploader.StoragePathStr
+		targetedPath := concreteFileUploader.PathStr
 
 		switch r.Method {
 		case http.MethodPost:
