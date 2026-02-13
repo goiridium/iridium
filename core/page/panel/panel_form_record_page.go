@@ -210,6 +210,3 @@ func (cpp *PanelFormRecordPage[T]) SubNavigable(fn func(ctx *context.PanelPageRe
 }
 
 // END GENERATED METHODS
-
-// END GENERATED METHODS
-// END GENERATED METHODS

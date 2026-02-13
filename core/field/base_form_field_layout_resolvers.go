@@ -17,6 +17,11 @@ func RegisterBaseFormFieldLayoutResolvers[T core.Model]() {
 			//	fieldUtil.ConstrainColumnSpans(gridColumnMap, field)
 			//}
 
+			var fields []IFormField
+			for _, f := range brfl.GetFields(&ctx.FormSubmit) {
+				fields = append(fields, f.Resolve(ctx))
+			}
+
 			// The resolved subfields in the Field and FieldMap variables are set elsewhere.
 			// We can't resolve them in here because each individual fields needs to create its own context.
 			// If we tried to resolve them here, then we'd end up only able to use the ctx for the layout
@@ -27,6 +32,7 @@ func RegisterBaseFormFieldLayoutResolvers[T core.Model]() {
 					ctx, resolvers.BaseFormFieldResolver, brfl.BaseFormFieldResolvable,
 				),
 				GridColumnMap: brfl.SchemaColumnsArr.Get(ctx),
+				Fields:        fields,
 			}, nil
 		},
 	)

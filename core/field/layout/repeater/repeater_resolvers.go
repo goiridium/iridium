@@ -55,7 +55,7 @@ func RegisterRepeaterResolvers[T core.Model]() {
 		func(w http.ResponseWriter, r *http.Request, v *RepeaterResolvable[T]) (*ctxPage.FormSubmit[T], error) {
 			dr := v.ModelDriver
 			model, targetId, _ := driver.GetModelFromRequest(r, dr)
-			data, err := helpers.GetFormData(r, collections.SetOf[string]()) // TODO - check the form list here for the collections.
+			data, err := helpers.GetFormData(r, collections.SetOf[string]()) // TODO - check the form list here for the collections in terms of what can be accepted. Only allow fields that have theirs names defined by the developer
 			if err != nil {
 				return nil, err
 			}
