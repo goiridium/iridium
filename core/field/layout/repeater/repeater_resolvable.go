@@ -164,7 +164,7 @@ func (rg *RepeaterResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T])
 	// our form setters/getters, we need to dynamically generate these duplicated fields before ever resolving the repeater.
 	// So they can eventually be understood in our form pipeline. It's unfortuantely a bit more complicated than normal :/
 	util.SetFieldValue(&rg.SchemaArr, func(ctx *ctxPage.FormSubmit[T]) []field.IFormFieldResolvable[T] {
-
+		originalFields := fields
 		finalFields := make([]field.IFormFieldResolvable[T], 0)
 		currentRepeaterCardCount := rg.gridCount.Get(ctx)
 		if ctx.Request.Context().Value("adding_repeater") != nil {
@@ -172,21 +172,26 @@ func (rg *RepeaterResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T])
 		}
 		for i := range currentRepeaterCardCount {
 			logger.Debug("Creating new repeater card for index %d", i)
+			// Create a new repeater card
+
 			// Copy the inital fields
 			var newFields []field.IFormFieldResolvable[T]
-			for _, f := range fields {
+			for _, f := range originalFields {
 				newField := f.Copy()
-				//fieldNamePrefix := fmt.Sprintf("%s[%d]", rg.FormPathNameStr, i)
-				//newField.ISetRelationshipPrefixKey(fieldNamePrefix)
+				for _, x := range rg.SchemaArrResolutionMutations {
+					newField = x(newField)
+				}
 				newFields = append(newFields, newField)
 			}
-			// Create new repeater card to house newly created fields
+
 			rcr := rg.generateRepeaterCard(i)
-			rcr.SetSchemaArr(newFields)
+			rcr.Schema(newFields...)
 			rcr.Index = i
+			// Set the parent element of this new card to the actual repeater.
+			rcr.ISetParentLayout(rg.BaseFormFieldLayoutResolvable)
 			finalFields = append(
 				finalFields,
-				rcr.Copy(),
+				rcr,
 			)
 		}
 		return finalFields
