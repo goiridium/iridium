@@ -1,9 +1,7 @@
 package repeater
 
 import (
-	"context"
 	"fmt"
-	"net/http"
 	"strconv"
 	"strings"
 
@@ -15,8 +13,6 @@ import (
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/util"
-	"github.com/iridiumgo/iridium/network/routes"
-	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 /*
@@ -32,14 +28,22 @@ type RepeaterResolvable[T core.Model] struct {
 	DuplicateableBool util.Resolvable[*ctxPage.Field[T], bool]
 	CollapsableBool   util.Resolvable[*ctxPage.Field[T], bool]
 	gridCount         util.Resolvable[*ctxPage.FormSubmit[T], int]
+	MaxCardCount      util.Resolvable[*ctxPage.FormSubmit[T], int]
+	MinCardCount      util.Resolvable[*ctxPage.FormSubmit[T], int]
 	AddRoute          string
 }
 
 func NewRepeaterResolvable[T core.Model](name string) *RepeaterResolvable[T] {
 	rr := &RepeaterResolvable[T]{
 		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),
+		MaxCardCount:                  util.Resolvable[*ctxPage.FormSubmit[T], int]{StaticValue: 10, IsStatic: true},
 	}
+
+	util.SetFieldValue(&rr.LiveBool, true) // Needs to be live only when adding or deleting etc...
 	util.SetFieldValue(&rr.gridCount, func(ctx *ctxPage.FormSubmit[T]) int {
+		maxCount := rr.MaxCardCount.Get(ctx)
+		minCount := rr.MinCardCount.Get(ctx)
+
 		// Check to see if we recieved a count (from front-end)
 		for key, val := range ctx.Data {
 			if strings.Contains(key, name+"._Count") && len(val) > 0 {
@@ -47,7 +51,8 @@ func NewRepeaterResolvable[T core.Model](name string) *RepeaterResolvable[T] {
 				if err != nil || count < 0 {
 					count = 0
 				}
-				return count
+
+				return min(max(minCount, count), maxCount)
 			}
 		}
 
@@ -62,40 +67,12 @@ func NewRepeaterResolvable[T core.Model](name string) *RepeaterResolvable[T] {
 					num = 0
 				}
 				count = max(count, num)
+				return min(max(minCount, count), maxCount)
 			}
 		}
-		return count + 1
+		return min(max(minCount, count), maxCount)
 	})
 
-	// Setup add method
-	rr.Actionable.Register(name+routes.RepeaterAdd, func(route string, mux wrapper.IMux) {
-		rr.AddRoute = route
-		bootstrap.RegisterAction[*RepeaterResolvable[T], *ctxPage.FormSubmit[T]](
-			route, func(ctx *ctxPage.FormSubmit[T]) {
-				r, w := ctx.Request, ctx.Writer
-				c := context.WithValue(r.Context(), "adding_repeater", true)
-				ctx.Request = r.WithContext(c)
-
-				schemas := rr.SchemaArr.Get(ctx)
-				firstRepeater, ok := schemas[len(schemas)-1].(*RepeaterCardResolvable[T])
-				if !ok {
-					http.Error(w, "Could not find first repeater", http.StatusInternalServerError)
-					return
-				}
-				rcc := firstRepeater.Resolve(&ctxPage.Field[T]{
-					FormSubmit: *ctx,
-					Data:       ctx.Data,
-				})
-				comp := rcc.Component()
-				w.Header().Set("Content-Type", "text/html")
-				err := comp.Render(r.Context(), w)
-				if err != nil {
-					http.Error(w, "Could not render component", http.StatusInternalServerError)
-					return
-				}
-			}, rr, mux,
-		)
-	})
 	return rr
 }
 
@@ -116,6 +93,24 @@ func (rg *RepeaterResolvable[T]) Deleteable() *RepeaterResolvable[T] {
 
 func (rg *RepeaterResolvable[T]) DeleteableFn(deleteable func(ctx *ctxPage.Field[T]) bool) *RepeaterResolvable[T] {
 	util.SetFieldValue(&rg.DeleteableBool, deleteable)
+	return rg
+}
+func (rg *RepeaterResolvable[T]) MaxCount(count int) *RepeaterResolvable[T] {
+	util.SetFieldValue(&rg.MaxCardCount, count)
+	return rg
+}
+
+func (rg *RepeaterResolvable[T]) MaxCountFn(count func(ctx *ctxPage.FormSubmit[T]) int) *RepeaterResolvable[T] {
+	util.SetFieldValue(&rg.MaxCardCount, count)
+	return rg
+}
+func (rg *RepeaterResolvable[T]) MinCount(count int) *RepeaterResolvable[T] {
+	util.SetFieldValue(&rg.MinCardCount, count)
+	return rg
+}
+
+func (rg *RepeaterResolvable[T]) MinCountFn(count func(ctx *ctxPage.FormSubmit[T]) int) *RepeaterResolvable[T] {
+	util.SetFieldValue(&rg.MinCardCount, count)
 	return rg
 }
 
@@ -167,9 +162,6 @@ func (rg *RepeaterResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T])
 		originalFields := fields
 		finalFields := make([]field.IFormFieldResolvable[T], 0)
 		currentRepeaterCardCount := rg.gridCount.Get(ctx)
-		if ctx.Request.Context().Value("adding_repeater") != nil {
-			currentRepeaterCardCount++
-		}
 		for i := range currentRepeaterCardCount {
 			logger.Debug("Creating new repeater card for index %d", i)
 			// Create a new repeater card

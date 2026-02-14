@@ -8,9 +8,9 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/field/attributes"
 	"github.com/iridiumgo/iridium/network/helpers"
 )
 
@@ -29,6 +29,14 @@ func RegisterRepeaterResolvers[T core.Model]() {
 				ResolvedJson:                "[]",
 				AddRequestRoute:             slug,
 			}
+
+			var err error
+			rc.AttributesMap, err = attributes.GenerateLiveToggleFieldAttributes(&rc.BaseFormFieldConcrete, ctx)
+			rc.AttributesMap["hx-trigger"] = "add_repeater from:body"
+			if err != nil {
+				return nil, err
+			}
+
 			if ctx.Model != nil {
 				val := reflect.ValueOf(ctx.Model)
 				if val.Kind() == reflect.Ptr {
@@ -55,7 +63,7 @@ func RegisterRepeaterResolvers[T core.Model]() {
 		func(w http.ResponseWriter, r *http.Request, v *RepeaterResolvable[T]) (*ctxPage.FormSubmit[T], error) {
 			dr := v.ModelDriver
 			model, targetId, _ := driver.GetModelFromRequest(r, dr)
-			data, err := helpers.GetFormData(r, collections.SetOf[string]()) // TODO - check the form list here for the collections in terms of what can be accepted. Only allow fields that have theirs names defined by the developer
+			data, err := helpers.GetFormData(r)
 			if err != nil {
 				return nil, err
 			}

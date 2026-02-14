@@ -23,6 +23,12 @@ func GenerateLiveToggleFieldAttributes[T core.Model](field *field.BaseFormFieldC
 	})
 }
 
+func GenerateLiveButtonFieldAttributes[T core.Model](field *field.BaseFormFieldConcrete, ctx *ctxPage.Field[T]) (map[string]any, error) {
+	return generateLiveRouteAttributes(field, ctx, func(route string) map[string]any {
+		return attributes.LiveButtonAttributes(route)
+	})
+}
+
 func generateLiveRouteAttributes[T core.Model](field *field.BaseFormFieldConcrete, ctx *ctxPage.Field[T], attrFn func(route string) map[string]any) (map[string]any, error) {
 	var att = field.AttributesMap
 	if field.LiveBool == true {

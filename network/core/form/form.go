@@ -146,7 +146,7 @@ func RunFileUploadCallback[T core.Model](v *form.FormResolvable[T]) http.Handler
 		}
 
 		// Create lifecycle manager
-		data, err := helpers.GetFormData(ctx.Request, formDefinition.AcceptedFieldsNames())
+		data, err := helpers.GetFormData(ctx.Request)
 		data.Values.Set(core.GetIDFieldName[T](), ctx.TargetId)
 		changedFieldName := fileUploader.GetFormPathNameStr()
 

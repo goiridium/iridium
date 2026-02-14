@@ -93,6 +93,7 @@ func (brfl *BaseFormFieldLayoutResolvable[T]) Resolve(ctx *ctxPage.Field[T]) *Ba
 }
 
 func (bf *BaseFormFieldLayoutResolvable[T]) ISetFormRoute(fn routes.SlugResolver) {
+	bf.SlugResolver = fn
 	bf.SchemaArrResolutionMutations = append(bf.SchemaArrResolutionMutations, func(resolvable IFormFieldResolvable[T]) IFormFieldResolvable[T] {
 		resolvable.ISetFormRoute(fn)
 		return resolvable
