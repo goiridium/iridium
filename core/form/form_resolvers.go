@@ -104,7 +104,7 @@ func RegisterFormResolver[T core.Model]() {
 			// Resolve form instance
 			formDefinition := v.FormDefinition.Resolve(ctx)
 
-			data, err := helpers.GetFormData(ctx.Request, formDefinition.AcceptedFieldsNames())
+			data, err := helpers.GetFormData(ctx.Request)
 			if err != nil {
 				return nil, err
 			}
@@ -172,7 +172,7 @@ func RegisterFormResolver[T core.Model]() {
 			// Resolve form instance
 			formDefinition := v.FormDefinition.Resolve(ctx)
 
-			data, err := helpers.GetFormData(ctx.Request, formDefinition.AcceptedFieldsNames())
+			data, err := helpers.GetFormData(ctx.Request)
 			if err != nil {
 				return nil, err
 			}

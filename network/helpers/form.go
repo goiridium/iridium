@@ -19,12 +19,7 @@ type FormData struct {
 	TouchedFields collections.Set[string]
 }
 
-// GetFormData will return the current requests form data including files
-// Its passed the current request as well as acceptedFields. acceptedFields
-// are used to filter out any unwanted form data that may be sent by the client. Unwanted information
-// is such that does not map to a field defined on the form that is not readonly/disabled.
-// This prevents attackers attempting to overwrite fields by guessing the underlying struct's fields.
-func GetFormData(r *http.Request, acceptedFields collections.Set[string]) (*FormData, error) {
+func GetFormData(r *http.Request) (*FormData, error) {
 	// Handle multipart forms (file uploads)
 	if strings.Contains(r.Header.Get("Content-Type"), "multipart/form-data") {
 		if err := r.ParseMultipartForm(config.Config.MultiPartFormSizeBytes); err != nil {
@@ -41,13 +36,6 @@ func GetFormData(r *http.Request, acceptedFields collections.Set[string]) (*Form
 	// Handle regular forms
 	if err := r.ParseForm(); err != nil {
 		return nil, err
-	}
-
-	// Remove any unwanted keys due to a malicious request.
-	for key, _ := range r.PostForm {
-		if !acceptedFields.Contains(key) {
-			delete(r.PostForm, key)
-		}
 	}
 
 	// Extract our touched fields

@@ -48,7 +48,7 @@ templ (r *Repeater) Component() {
               <input type="hidden" :name="baseName + '.Order[]'" :value="id" />
            </template>
            <input type="hidden" name={ fmt.Sprintf("%s._Count", baseName) } :value="repeaterCount" />
-
+           <input type="hidden" name={r.FormPathNameStr} {r.AttributesMap...} />
 
 
            <div
@@ -67,10 +67,9 @@ templ (r *Repeater) Component() {
               <div class="flex justify-center mt-4">
                  <button
                     type="button"
-                    hx-post={ r.AddRequestRoute }
-                    hx-target="previous .repeater-container"
-                    hx-swap="beforeend"
+                    name={r.FormPathNameStr}
                     class="repeater-add-button-centered"
+                    @click="repeaterCount++; $nextTick(()=>$dispatch('add_repeater'))"
                  >
                     @icons.Plus.Size("sm").Component()
                     <span>Add Item</span>
