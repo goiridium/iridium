@@ -5,7 +5,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxPage"
 )
 
 func TestTextArea(t *testing.T) {
@@ -55,7 +55,7 @@ func TestTextArea(t *testing.T) {
 		{
 			Name: "LiveFn True",
 			Form: Form("name", d).Schema(
-				FormTextArea("Name").LiveFn(func(ctx *context.FieldContext[BasicModel]) bool {
+				FormTextArea("Name").LiveFn(func(ctx *ctxPage.Field[BasicModel]) bool {
 					return true
 				}),
 			),
@@ -76,7 +76,7 @@ func TestTextArea(t *testing.T) {
 		{
 			Name: "LiveFn False",
 			Form: Form("name", d).Schema(
-				FormTextArea("Name").LiveFn(func(ctx *context.FieldContext[BasicModel]) bool {
+				FormTextArea("Name").LiveFn(func(ctx *ctxPage.Field[BasicModel]) bool {
 					return false
 				}),
 			),
@@ -131,7 +131,7 @@ func TestTextArea(t *testing.T) {
 		{
 			Name: "AttributeFn",
 			Form: Form("name", d).Schema(
-				FormTextArea("Name").AttributesFn(func(ctx *context.FieldContext[BasicModel]) templ.Attributes {
+				FormTextArea("Name").AttributesFn(func(ctx *ctxPage.Field[BasicModel]) templ.Attributes {
 					return templ.Attributes{"hx-post": "random-url"}
 				}),
 			),
@@ -150,7 +150,7 @@ func TestTextArea(t *testing.T) {
 		{
 			Name: "Debounce",
 			Form: Form("name", d).Schema(
-				FormTextArea("Name").Debounce(750).Live(),
+				FormTextArea("Name").DebounceMs(750).Live(),
 			),
 			Checks: []ElementCheck{
 				{
@@ -165,7 +165,7 @@ func TestTextArea(t *testing.T) {
 		{
 			Name: "DebounceFn",
 			Form: Form("name", d).Schema(
-				FormTextArea("Name").DebounceFn(func(ctx *context.FieldContext[BasicModel]) uint {
+				FormTextArea("Name").DebounceMsFn(func(ctx *ctxPage.Field[BasicModel]) uint {
 					return 234
 				}).Live(),
 			),
@@ -213,7 +213,7 @@ func TestTextArea(t *testing.T) {
 		{
 			Name: "LabelFn",
 			Form: Form("name", d).Schema(
-				FormTextArea("Name").LabelFn(func(ctx *context.FieldContext[BasicModel]) string {
+				FormTextArea("Name").LabelFn(func(ctx *ctxPage.Field[BasicModel]) string {
 					return "What is good!"
 				}),
 			),
@@ -244,7 +244,7 @@ func TestTextArea(t *testing.T) {
 		{
 			Name: "DefaultValueFn",
 			Form: Form("name", d).Schema(
-				FormTextArea("Name").DefaultValueFn(func(ctx *context.FieldContext[BasicModel]) string {
+				FormTextArea("Name").DefaultValueFn(func(ctx *ctxPage.Field[BasicModel]) string {
 					return "Apple"
 				}),
 			),
@@ -263,7 +263,7 @@ func TestTextArea(t *testing.T) {
 		{
 			Name: "DefaultArrValue",
 			Form: Form("name", d).Schema(
-				FormTextArea("Name").DefaultArrValue([]string{"Apple"}),
+				FormTextArea("Name").DefaultValue("Apple"),
 			),
 			Checks: []ElementCheck{
 				{
@@ -278,8 +278,8 @@ func TestTextArea(t *testing.T) {
 		{
 			Name: "DefaultArrValueFn",
 			Form: Form("name", d).Schema(
-				FormTextArea("Name").DefaultArrValueFn(func(ctx *context.FieldContext[BasicModel]) []string {
-					return []string{"Apple"}
+				FormTextArea("Name").DefaultValueFn(func(ctx *ctxPage.Field[BasicModel]) string {
+					return "Apple"
 				}),
 			),
 			Checks: []ElementCheck{
@@ -312,7 +312,7 @@ func TestTextArea(t *testing.T) {
 		{
 			Name: "DisabledFn True",
 			Form: Form("name", d).Schema(
-				FormTextArea("Name").DisabledFn(func(ctx *context.FieldContext[BasicModel]) bool {
+				FormTextArea("Name").DisabledFn(func(ctx *ctxPage.Field[BasicModel]) bool {
 					return true
 				}),
 			),
@@ -329,7 +329,7 @@ func TestTextArea(t *testing.T) {
 		{
 			Name: "DisabledFn False",
 			Form: Form("name", d).Schema(
-				FormTextArea("Name").DisabledFn(func(ctx *context.FieldContext[BasicModel]) bool {
+				FormTextArea("Name").DisabledFn(func(ctx *ctxPage.Field[BasicModel]) bool {
 					return false
 				}),
 			),
@@ -363,7 +363,7 @@ func TestTextArea(t *testing.T) {
 		{
 			Name: "ReadonlyFn True",
 			Form: Form("name", d).Schema(
-				FormTextArea("Name").ReadOnlyFn(func(ctx *context.FieldContext[BasicModel]) bool {
+				FormTextArea("Name").ReadOnlyFn(func(ctx *ctxPage.Field[BasicModel]) bool {
 					return true
 				}),
 			),
@@ -380,7 +380,7 @@ func TestTextArea(t *testing.T) {
 		{
 			Name: "ReadonlyFn False",
 			Form: Form("name", d).Schema(
-				FormTextArea("Name").ReadOnlyFn(func(ctx *context.FieldContext[BasicModel]) bool {
+				FormTextArea("Name").ReadOnlyFn(func(ctx *ctxPage.Field[BasicModel]) bool {
 					return false
 				}),
 			),
@@ -412,7 +412,7 @@ func TestTextArea(t *testing.T) {
 		{
 			Name: "ColumnSpanFixedFn",
 			Form: Form("name", d).FixedColumns(2).Schema(
-				FormTextArea("Name").ColumnSpanFixedFn(func(ctx *context.FieldContext[BasicModel]) int {
+				FormTextArea("Name").ColumnSpanFixedFn(func(ctx *ctxPage.Field[BasicModel]) int {
 					return 2
 				}),
 			),
@@ -472,7 +472,7 @@ func TestTextArea(t *testing.T) {
 		{
 			Name: "ColumnSpanFn",
 			Form: Form("name", d).FixedColumns(10).Schema(
-				FormTextArea("Name").ColumnSpanFn(func(ctx *context.FieldContext[BasicModel]) map[string]int {
+				FormTextArea("Name").ColumnSpanFn(func(ctx *ctxPage.Field[BasicModel]) map[string]int {
 					return map[string]int{
 						"xs": 2,
 						"md": 5,
@@ -495,7 +495,7 @@ func TestTextArea(t *testing.T) {
 				"md": 6,
 				"lg": 7,
 			}).Schema(
-				FormTextArea("Name").ColumnSpanFn(func(ctx *context.FieldContext[BasicModel]) map[string]int {
+				FormTextArea("Name").ColumnSpanFn(func(ctx *ctxPage.Field[BasicModel]) map[string]int {
 					return map[string]int{
 						"xs": 2,
 						"md": 5,
@@ -548,11 +548,11 @@ func TestTextArea(t *testing.T) {
 		{
 			Name: "Mutate State Before Fill",
 			Form: Form("name", d).Schema(
-				FormTextArea("Name").MutateStateBeforeFill(func(state []string, ctx *context.FieldContext[BasicModel]) ([]string, error) {
+				FormTextArea("Name").MutateStateBeforeFill(func(state string, ctx *ctxPage.Field[BasicModel]) (string, error) {
 					if len(state) == 0 {
-						return []string{"Apple"}, nil
+						return "Apple", nil
 					}
-					return []string{state[0] + "Apple"}, nil
+					return state + "Apple", nil
 				}),
 			),
 			Checks: []ElementCheck{

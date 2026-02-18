@@ -325,7 +325,7 @@ func BenchmarkGet(b *testing.B) {
 	om := NewOrderedMap[int, string]()
 
 	// Setup
-	for i := 0; i < 1000; i++ {
+	for i := range 1000 {
 		om.Set(i, "value")
 	}
 
@@ -339,7 +339,7 @@ func BenchmarkDeepCopy(b *testing.B) {
 	om := NewOrderedMap[int, TestStruct]()
 
 	// Setup
-	for i := 0; i < 100; i++ {
+	for i := range 100 {
 		om.Set(
 			i, TestStruct{
 				Name:  "test",

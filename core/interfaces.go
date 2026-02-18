@@ -124,7 +124,7 @@ func getModelInfo[T any]() *modelInfo {
 }
 
 func analyzeModel(t reflect.Type) *modelInfo {
-	if t.Kind() == reflect.Ptr {
+	if t.Kind() == reflect.Pointer {
 		t = t.Elem()
 	}
 

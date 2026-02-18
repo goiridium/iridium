@@ -51,7 +51,7 @@ var _ driver.IDriver[Job] = (*JobArrayDriver)(nil)
 
 // Global pool for reusing large index slices to avoid GC churn
 var indicesPool = sync.Pool{
-	New: func() interface{} {
+	New: func() any {
 		// Pre-allocate for 10M to avoid resizing
 		s := make([]int, 0, 100)
 		return &s
@@ -107,7 +107,7 @@ func (d *JobArrayDriver) ListQuery(columns []driver.IDriverColumn[Job], filters 
 	if cap(indices) < dataLen {
 		indices = make([]int, 0, dataLen)
 	}
-	for i := 0; i < dataLen; i++ {
+	for i := range dataLen {
 		indices = append(indices, i)
 	}
 
@@ -195,13 +195,11 @@ func (d *JobArrayDriver) parallelMergeSort(indices []int, cmp func(a, b int) int
 	// Recursive step: Split in half
 	mid := length / 2
 	var wg sync.WaitGroup
-	wg.Add(1)
 
 	// Fork: Sort the left half in a new goroutine
-	go func() {
-		defer wg.Done()
+	wg.Go(func() {
 		d.parallelMergeSort(indices[:mid], cmp, threshold)
-	}()
+	})
 
 	// Compute: Sort the right half in current goroutine
 	d.parallelMergeSort(indices[mid:], cmp, threshold)
@@ -269,7 +267,7 @@ func (d *JobArrayDriver) applySearchParallel(indices []int, ctx *ctxDriver.Colum
 	searchTerm := strings.ToLower(ctx.TableRequest.Search)
 	data := *d.data
 
-	for i := 0; i < numCPU; i++ {
+	for i := range numCPU {
 		start := i * chunkSize
 		end := start + chunkSize
 		if start >= len(indices) {
@@ -426,10 +424,7 @@ func (d *JobArrayDriver) applyPagination(indices []int, ctx *ctxDriver.Column) [
 	if offset >= len(indices) {
 		return []int{}
 	}
-	end := offset + ctx.TableRequest.PerPage
-	if end > len(indices) {
-		end = len(indices)
-	}
+	end := min(offset+ctx.TableRequest.PerPage, len(indices))
 	return indices[offset:end]
 }
 

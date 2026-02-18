@@ -20,7 +20,7 @@ func StructToURLValues[T core.Model](s T) (url.Values, error) {
 	t := reflect.TypeOf(s)
 
 	// Handle pointers
-	if v.Kind() == reflect.Ptr {
+	if v.Kind() == reflect.Pointer {
 		if v.IsNil() {
 			return values, nil
 		}
@@ -117,7 +117,7 @@ func addFieldToURLValues(fieldValue reflect.Value, path string, values url.Value
 		}
 
 	case reflect.Struct:
-		if fieldValue.Type() == reflect.TypeOf(time.Time{}) {
+		if fieldValue.Type() == reflect.TypeFor[time.Time]() {
 			t := fieldValue.Interface().(time.Time)
 			if !t.IsZero() {
 				values.Set(path, t.Format("2006-01-02T15:04:05Z"))
@@ -127,7 +127,7 @@ func addFieldToURLValues(fieldValue reflect.Value, path string, values url.Value
 			structToURLValuesRecursive(fieldValue, fieldValue.Type(), path, values)
 		}
 
-	case reflect.Ptr:
+	case reflect.Pointer:
 		if !fieldValue.IsNil() {
 			addFieldToURLValues(fieldValue.Elem(), path, values)
 		}
@@ -164,12 +164,12 @@ func StructToMap(s core.Model) (map[string]string, error) {
 }
 
 // Enhanced StructToSlice that respects form field order and tags
-func StructToSlice(s interface{}) ([]string, error) {
+func StructToSlice(s any) ([]string, error) {
 	v := reflect.ValueOf(s)
 	t := reflect.TypeOf(s)
 
 	// Handle pointers
-	if v.Kind() == reflect.Ptr {
+	if v.Kind() == reflect.Pointer {
 		if v.IsNil() {
 			return nil, fmt.Errorf("cannot convert nil pointer to slice")
 		}
@@ -205,11 +205,11 @@ func StructToSlice(s interface{}) ([]string, error) {
 }
 
 // New utility: get field names in order (useful for table headers)
-func StructFieldNames(s interface{}) ([]string, error) {
+func StructFieldNames(s any) ([]string, error) {
 	t := reflect.TypeOf(s)
 
 	// Handle pointers
-	if t.Kind() == reflect.Ptr {
+	if t.Kind() == reflect.Pointer {
 		t = t.Elem()
 	}
 
@@ -218,8 +218,8 @@ func StructFieldNames(s interface{}) ([]string, error) {
 	}
 
 	var names []string
-	for i := 0; i < t.NumField(); i++ {
-		field := t.Field(i)
+	for field := range t.Fields() {
+		field := field
 
 		if !field.IsExported() {
 			continue
@@ -248,8 +248,8 @@ func URLValuesToMap(values url.Values) map[string]string {
 }
 
 // New utility: Convert url.Values to nested map structure
-func URLValuesToNestedMap(values url.Values) map[string]interface{} {
-	result := make(map[string]interface{})
+func URLValuesToNestedMap(values url.Values) map[string]any {
+	result := make(map[string]any)
 
 	for key, vals := range values {
 		if len(vals) == 0 {
@@ -258,9 +258,9 @@ func URLValuesToNestedMap(values url.Values) map[string]interface{} {
 
 		if strings.Contains(key, ".") {
 			setNestedMapValue(result, key, vals[0])
-		} else if strings.HasSuffix(key, "[]") {
+		} else if before, ok := strings.CutSuffix(key, "[]"); ok {
 			// Array field
-			fieldName := strings.TrimSuffix(key, "[]")
+			fieldName := before
 			result[fieldName] = vals
 		} else {
 			if len(vals) == 1 {
@@ -294,12 +294,12 @@ func fieldValueToString(value reflect.Value) string {
 		return ""
 	}
 
-	if value.Kind() == reflect.Ptr && value.IsNil() {
+	if value.Kind() == reflect.Pointer && value.IsNil() {
 		return ""
 	}
 
 	switch value.Kind() {
-	case reflect.Ptr:
+	case reflect.Pointer:
 		return fieldValueToString(value.Elem())
 	case reflect.String:
 		return value.String()
@@ -315,7 +315,7 @@ func fieldValueToString(value reflect.Value) string {
 		}
 		return strings.Join(items, ", ")
 	case reflect.Struct:
-		if value.Type() == reflect.TypeOf(time.Time{}) {
+		if value.Type() == reflect.TypeFor[time.Time]() {
 			t := value.Interface().(time.Time)
 			if t.IsZero() {
 				return ""
@@ -329,7 +329,7 @@ func fieldValueToString(value reflect.Value) string {
 	}
 }
 
-func setNestedMapValue(data map[string]interface{}, path string, value string) {
+func setNestedMapValue(data map[string]any, path string, value string) {
 	parts := strings.Split(path, ".")
 	current := data
 
@@ -337,9 +337,9 @@ func setNestedMapValue(data map[string]interface{}, path string, value string) {
 	for i := 0; i < len(parts)-1; i++ {
 		part := parts[i]
 		if _, exists := current[part]; !exists {
-			current[part] = make(map[string]interface{})
+			current[part] = make(map[string]any)
 		}
-		if nested, ok := current[part].(map[string]interface{}); ok {
+		if nested, ok := current[part].(map[string]any); ok {
 			current = nested
 		}
 	}
@@ -351,7 +351,7 @@ func setNestedMapValue(data map[string]interface{}, path string, value string) {
 func StructToValues(v any) url.Values {
 	values := url.Values{}
 	val := reflect.ValueOf(v)
-	if val.Kind() == reflect.Ptr {
+	if val.Kind() == reflect.Pointer {
 		val = val.Elem()
 	}
 	typ := val.Type()

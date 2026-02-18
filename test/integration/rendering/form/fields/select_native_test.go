@@ -5,7 +5,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxPage"
 	"github.com/iridiumgo/iridium/core/field/components"
 )
 
@@ -13,7 +13,7 @@ func TestFormSelectNative(t *testing.T) {
 	setup()
 	d := getDriver()
 	selector := "select[name='Name']"
-	formSelect := func() *components.SelectResolvable[BasicModel] {
+	formSelect := func() *components.SelectResolvable[BasicModel, string] {
 		return FormSelect("Name").Native()
 	}
 	tests := []FormTestCase{
@@ -59,7 +59,7 @@ func TestFormSelectNative(t *testing.T) {
 		{
 			Name: "LiveFn True",
 			Form: Form("name", d).Schema(
-				formSelect().LiveFn(func(ctx *context.FieldContext[BasicModel]) bool {
+				formSelect().LiveFn(func(ctx *ctxPage.Field[BasicModel]) bool {
 					return true
 				}),
 			),
@@ -80,7 +80,7 @@ func TestFormSelectNative(t *testing.T) {
 		{
 			Name: "LiveFn False",
 			Form: Form("name", d).Schema(
-				formSelect().LiveFn(func(ctx *context.FieldContext[BasicModel]) bool {
+				formSelect().LiveFn(func(ctx *ctxPage.Field[BasicModel]) bool {
 					return false
 				}),
 			),
@@ -136,7 +136,7 @@ func TestFormSelectNative(t *testing.T) {
 		{
 			Name: "AttributeFn",
 			Form: Form("name", d).Schema(
-				formSelect().AttributesFn(func(ctx *context.FieldContext[BasicModel]) templ.Attributes {
+				formSelect().AttributesFn(func(ctx *ctxPage.Field[BasicModel]) templ.Attributes {
 					return templ.Attributes{"hx-post": "random-url"}
 				}),
 			),
@@ -170,7 +170,7 @@ func TestFormSelectNative(t *testing.T) {
 		//{
 		//	Name: "DebounceFn",
 		//	Form: Form("name", d).Schema(
-		//		formSelect().DebounceFn(func(ctx *context.FieldContext[BasicModel]) uint {
+		//		formSelect().DebounceFn(func(ctx *ctxPage.Field[BasicModel]) uint {
 		//			return 234
 		//		}).Live(),
 		//	),
@@ -218,7 +218,7 @@ func TestFormSelectNative(t *testing.T) {
 		{
 			Name: "LabelFn",
 			Form: Form("name", d).Schema(
-				formSelect().LabelFn(func(ctx *context.FieldContext[BasicModel]) string {
+				formSelect().LabelFn(func(ctx *ctxPage.Field[BasicModel]) string {
 					return "What is good!"
 				}),
 			),
@@ -255,7 +255,7 @@ func TestFormSelectNative(t *testing.T) {
 		{
 			Name: "DefaultValueFn",
 			Form: Form("name", d).Schema(
-				formSelect().DefaultValueFn(func(ctx *context.FieldContext[BasicModel]) string {
+				formSelect().DefaultValueFn(func(ctx *ctxPage.Field[BasicModel]) string {
 					return "on"
 				}).OptionsUnordered(map[string]string{
 					"on":  "On Label",
@@ -273,49 +273,6 @@ func TestFormSelectNative(t *testing.T) {
 				},
 			},
 		},
-
-		// Default Value Arr
-		{
-			Name: "DefaultArrValue",
-			Form: Form("name", d).Schema(
-				formSelect().DefaultArrValue([]string{"on", "extra is ignored!"}).OptionsUnordered(map[string]string{
-					"on":  "On Label",
-					"off": "Off Label",
-				}),
-			),
-			Checks: []ElementCheck{
-				{
-					Selector: "select[name='Name'] option[value='on']",
-					Attributes: map[string]string{
-						"value":    "on",
-						"selected": "",
-					},
-					Text: "On Label",
-				},
-			},
-		},
-		{
-			Name: "DefaultArrValueFn",
-			Form: Form("name", d).Schema(
-				formSelect().DefaultArrValueFn(func(ctx *context.FieldContext[BasicModel]) []string {
-					return []string{"on", "extra is ignored!"}
-				}).OptionsUnordered(map[string]string{
-					"on":  "On Label",
-					"off": "Off Label",
-				}),
-			),
-			Checks: []ElementCheck{
-				{
-					Selector: "select[name='Name'] option[value='on']",
-					Attributes: map[string]string{
-						"value":    "on",
-						"selected": "",
-					},
-					Text: "On Label",
-				},
-			},
-		},
-
 		// Disabled
 		{
 			Name: "Disabled",
@@ -335,7 +292,7 @@ func TestFormSelectNative(t *testing.T) {
 		{
 			Name: "DisabledFn True",
 			Form: Form("name", d).Schema(
-				formSelect().DisabledFn(func(ctx *context.FieldContext[BasicModel]) bool {
+				formSelect().DisabledFn(func(ctx *ctxPage.Field[BasicModel]) bool {
 					return true
 				}),
 			),
@@ -352,7 +309,7 @@ func TestFormSelectNative(t *testing.T) {
 		{
 			Name: "DisabledFn False",
 			Form: Form("name", d).Schema(
-				formSelect().DisabledFn(func(ctx *context.FieldContext[BasicModel]) bool {
+				formSelect().DisabledFn(func(ctx *ctxPage.Field[BasicModel]) bool {
 					return false
 				}),
 			),
@@ -383,7 +340,7 @@ func TestFormSelectNative(t *testing.T) {
 		{
 			Name: "ReadonlyFn True",
 			Form: Form("name", d).Schema(
-				formSelect().ReadOnlyFn(func(ctx *context.FieldContext[BasicModel]) bool {
+				formSelect().ReadOnlyFn(func(ctx *ctxPage.Field[BasicModel]) bool {
 					return true
 				}),
 			),
@@ -397,7 +354,7 @@ func TestFormSelectNative(t *testing.T) {
 		{
 			Name: "ReadonlyFn False",
 			Form: Form("name", d).Schema(
-				formSelect().ReadOnlyFn(func(ctx *context.FieldContext[BasicModel]) bool {
+				formSelect().ReadOnlyFn(func(ctx *ctxPage.Field[BasicModel]) bool {
 					return false
 				}),
 			),
@@ -445,7 +402,7 @@ func TestFormSelectNative(t *testing.T) {
 		{
 			Name: "ColumnSpanFixedFn",
 			Form: Form("name", d).FixedColumns(2).Schema(
-				formSelect().ColumnSpanFixedFn(func(ctx *context.FieldContext[BasicModel]) int {
+				formSelect().ColumnSpanFixedFn(func(ctx *ctxPage.Field[BasicModel]) int {
 					return 2
 				}),
 			),
@@ -505,7 +462,7 @@ func TestFormSelectNative(t *testing.T) {
 		{
 			Name: "ColumnSpanFn",
 			Form: Form("name", d).FixedColumns(10).Schema(
-				formSelect().ColumnSpanFn(func(ctx *context.FieldContext[BasicModel]) map[string]int {
+				formSelect().ColumnSpanFn(func(ctx *ctxPage.Field[BasicModel]) map[string]int {
 					return map[string]int{
 						"xs": 2,
 						"md": 5,
@@ -528,7 +485,7 @@ func TestFormSelectNative(t *testing.T) {
 				"md": 6,
 				"lg": 7,
 			}).Schema(
-				formSelect().ColumnSpanFn(func(ctx *context.FieldContext[BasicModel]) map[string]int {
+				formSelect().ColumnSpanFn(func(ctx *ctxPage.Field[BasicModel]) map[string]int {
 					return map[string]int{
 						"xs": 2,
 						"md": 5,
@@ -581,8 +538,8 @@ func TestFormSelectNative(t *testing.T) {
 		{
 			Name: "Mutate State Before Fill",
 			Form: Form("name", d).Schema(
-				formSelect().MutateStateBeforeFill(func(state []string, ctx *context.FieldContext[BasicModel]) ([]string, error) {
-					return []string{"on"}, nil
+				formSelect().MutateStateBeforeFill(func(state string, ctx *ctxPage.Field[BasicModel]) (string, error) {
+					return "on", nil
 				}).OptionsUnordered(map[string]string{
 					"on":  "On Label",
 					"off": "Off Label",

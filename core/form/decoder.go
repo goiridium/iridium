@@ -26,11 +26,11 @@ func init() {
 		return time.ParseInLocation(globals.RFC3339MilliNoZ, vals[0], config.Config.GetLocation())
 	}
 
-	Decoder.RegisterCustomTypeFunc(func(vals []string) (interface{}, error) {
+	Decoder.RegisterCustomTypeFunc(func(vals []string) (any, error) {
 		return parseFunc(vals)
 	}, time.Time{})
 
-	Decoder.RegisterCustomTypeFunc(func(vals []string) (interface{}, error) {
+	Decoder.RegisterCustomTypeFunc(func(vals []string) (any, error) {
 		t, err := parseFunc(vals)
 		if err != nil {
 			return nil, err
@@ -38,7 +38,7 @@ func init() {
 		return &t, nil
 	}, &time.Time{})
 
-	Decoder.RegisterCustomTypeFunc(func(vals []string) (interface{}, error) {
+	Decoder.RegisterCustomTypeFunc(func(vals []string) (any, error) {
 		if len(vals) == 0 || vals[0] == "" {
 			return []time.Time{}, nil
 		}
@@ -53,7 +53,7 @@ func init() {
 		return results, nil
 	}, []time.Time{})
 
-	Decoder.RegisterCustomTypeFunc(func(vals []string) (interface{}, error) {
+	Decoder.RegisterCustomTypeFunc(func(vals []string) (any, error) {
 		if len(vals) == 0 || vals[0] == "" {
 			return []*time.Time{}, nil
 		}
@@ -80,11 +80,11 @@ func init() {
 		return t.In(config.Config.GetLocation()).Format(globals.RFC3339MilliNoZ)
 	}
 
-	Encoder.RegisterCustomTypeFunc(func(x interface{}) ([]string, error) {
+	Encoder.RegisterCustomTypeFunc(func(x any) ([]string, error) {
 		return []string{formatFunc(x.(time.Time))}, nil
 	}, time.Time{})
 
-	Encoder.RegisterCustomTypeFunc(func(x interface{}) ([]string, error) {
+	Encoder.RegisterCustomTypeFunc(func(x any) ([]string, error) {
 		t := x.(*time.Time)
 		if t == nil {
 			return []string{""}, nil
@@ -92,7 +92,7 @@ func init() {
 		return []string{formatFunc(*t)}, nil
 	}, &time.Time{})
 
-	Encoder.RegisterCustomTypeFunc(func(x interface{}) ([]string, error) {
+	Encoder.RegisterCustomTypeFunc(func(x any) ([]string, error) {
 		times := x.([]time.Time)
 		results := make([]string, len(times))
 		for i, t := range times {
@@ -101,7 +101,7 @@ func init() {
 		return results, nil
 	}, []time.Time{})
 
-	Encoder.RegisterCustomTypeFunc(func(x interface{}) ([]string, error) {
+	Encoder.RegisterCustomTypeFunc(func(x any) ([]string, error) {
 		times := x.([]*time.Time)
 		results := make([]string, len(times))
 		for i, t := range times {

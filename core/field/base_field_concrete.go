@@ -46,7 +46,7 @@ func (bf *BaseFieldConcrete) GetColumnSpan() map[string]int {
 	return bf.ColumnSpanMap
 }
 
-func (bf *BaseFieldConcrete) ColumnSpan(spans interface{}) *BaseFieldConcrete {
+func (bf *BaseFieldConcrete) ColumnSpan(spans any) *BaseFieldConcrete {
 	switch v := spans.(type) {
 	case int:
 		// If an integer is passed, set it for all breakpoints

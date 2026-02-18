@@ -40,7 +40,7 @@ func (i *InputConcrete) Description(description string) *InputConcrete {
 }
 
 // Override
-func (i *InputConcrete) ColumnSpan(spans interface{}) *InputConcrete {
+func (i *InputConcrete) ColumnSpan(spans any) *InputConcrete {
 	i.BaseFieldConcrete.ColumnSpan(spans)
 	return i
 }

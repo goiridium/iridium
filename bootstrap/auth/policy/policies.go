@@ -12,7 +12,7 @@ import (
 )
 
 // Policy is the base interface for all policies (can be empty for type checking)
-type Policy interface{}
+type Policy any
 
 // PolicyWithBefore allows a policy to run logic before any ability check
 // Return true to allow, false to deny, nil to continue to ability methods
@@ -31,12 +31,12 @@ var (
 )
 
 // RegisterPolicy associates a model type with a policy instance
-func RegisterPolicy(model interface{}, policy Policy) {
+func RegisterPolicy(model any, policy Policy) {
 	policyRegistryMu.Lock()
 	defer policyRegistryMu.Unlock()
 
 	t := reflect.TypeOf(model)
-	if t.Kind() == reflect.Ptr {
+	if t.Kind() == reflect.Pointer {
 		t = t.Elem()
 	}
 	policyRegistry[t] = policy
@@ -44,7 +44,7 @@ func RegisterPolicy(model interface{}, policy Policy) {
 }
 
 // RegisterPolicies registers multiple policies at once
-func RegisterPolicies(policies map[interface{}]Policy) {
+func RegisterPolicies(policies map[any]Policy) {
 	for model, policy := range policies {
 		RegisterPolicy(model, policy)
 	}
@@ -57,12 +57,12 @@ func RegisterTypedPolicy[T core.Model](policy Policy) {
 }
 
 // GetPolicy retrieves the policy for a given model instance
-func GetPolicyFor(model interface{}) (Policy, bool) {
+func GetPolicyFor(model any) (Policy, bool) {
 	policyRegistryMu.RLock()
 	defer policyRegistryMu.RUnlock()
 
 	t := reflect.TypeOf(model)
-	if t.Kind() == reflect.Ptr {
+	if t.Kind() == reflect.Pointer {
 		t = t.Elem()
 	}
 	policy, ok := policyRegistry[t]
@@ -77,7 +77,7 @@ func GetPolicyByType[Type any]() (Policy, bool) {
 	var zero Type
 	modelType := reflect.TypeOf(zero)
 
-	if modelType.Kind() == reflect.Ptr {
+	if modelType.Kind() == reflect.Pointer {
 		modelType = modelType.Elem()
 	}
 	policy, ok := policyRegistry[modelType]
@@ -85,13 +85,13 @@ func GetPolicyByType[Type any]() (Policy, bool) {
 }
 
 // HasPolicy checks if a policy is registered for the given model
-func HasPolicy(model interface{}) bool {
+func HasPolicy(model any) bool {
 	_, ok := GetPolicyFor(model)
 	return ok
 }
 
 // CallPolicyMethod attempts to call a policy method using reflection
-func CallPolicyMethod(policy Policy, ability string, ctx context.CustomContext, args ...interface{}) (auth.Response, bool) {
+func CallPolicyMethod(policy Policy, ability string, ctx context.CustomContext, args ...any) (auth.Response, bool) {
 	methodName := capitalize(ability)
 	policyValue := reflect.ValueOf(policy)
 	method := policyValue.MethodByName(methodName)
@@ -138,7 +138,7 @@ func CallPolicyMethod(policy Policy, ability string, ctx context.CustomContext, 
 	result := results[0]
 
 	// Handle Response return type
-	if result.Type() == reflect.TypeOf(auth.Response{}) {
+	if result.Type() == reflect.TypeFor[auth.Response]() {
 		return result.Interface().(auth.Response), true
 	}
 
@@ -151,7 +151,7 @@ func CallPolicyMethod(policy Policy, ability string, ctx context.CustomContext, 
 	}
 
 	// Handle *bool return type
-	if result.Kind() == reflect.Ptr && result.Elem().Kind() == reflect.Bool {
+	if result.Kind() == reflect.Pointer && result.Elem().Kind() == reflect.Bool {
 		if result.IsNil() {
 			return auth.Response{}, false // Continue to next check
 		}

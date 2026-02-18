@@ -1,4 +1,4 @@
-//go:generate go run github.com/iridiumgo/iridium/cmd/alias -group=resource -type=Company -source=./test/integration/app/config/company/model.go -driver=array
+//go:generate go run github.com/iridiumgo/iridium/cmd/alias -group=resource -type=Company -source=./test/integration/basic_app/config/company/model.go -driver=array
 package company
 
 import (
@@ -7,8 +7,8 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/driver/arraydriver"
-	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/page/panel"
+	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 	"github.com/iridiumgo/iridium/view/icon/icons"
 )
 
@@ -33,7 +33,7 @@ func NewCompanyResource() CompanyResource {
 }
 
 func GetCompanyTable() *CompanyTable {
-	return Table("city", companyDriver).
+	return Table(companyDriver).
 		Columns(
 			TextColumn("Name").Sortable(),
 		)
@@ -41,7 +41,7 @@ func GetCompanyTable() *CompanyTable {
 }
 
 func GetCompanyForm() *CompanyForm {
-	return Form("city", companyDriver).
+	return Form(companyDriver).
 		Schema(
 			FormInput("Name").Required(),
 		)
@@ -54,7 +54,7 @@ func NewListPage() IPanel.IPanelPage {
 }
 
 func NewViewPage() IPanel.IPanelPage {
-	return panel.NewPanelFormRecordPage[Company]("view", "{id}/view", GetCompanyForm(), companyDriver).
+	return panel.NewPanelFormRecordPage[Company]("view", "{id}/view", GetCompanyForm()).
 		TitleFn(func(ctx *context.PanelPageRecordContext[Company]) string {
 			return "Viewing #" + strconv.FormatUint(uint64(ctx.Model.Id), 10) + " Company"
 		}).
@@ -68,7 +68,7 @@ func NewCreatePage() IPanel.IPanelPage {
 }
 
 func NewEditPage() IPanel.IPanelPage {
-	return panel.NewPanelFormRecordPage[Company]("edit", "{id}/edit", GetCompanyForm(), companyDriver).
+	return panel.NewPanelFormRecordPage[Company]("edit", "{id}/edit", GetCompanyForm()).
 		TitleFn(func(ctx *context.PanelPageRecordContext[Company]) string {
 			return "Editing #" + strconv.FormatUint(uint64(ctx.Model.Id), 10) + " Company"
 		}).

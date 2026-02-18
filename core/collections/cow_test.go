@@ -51,11 +51,11 @@ func TestCowMap_Concurrent(t *testing.T) {
 	const writesPerWorker = 100
 
 	// Concurrent Writers
-	for i := 0; i < workers; i++ {
+	for i := range workers {
 		wg.Add(1)
 		go func(id int) {
 			defer wg.Done()
-			for j := 0; j < writesPerWorker; j++ {
+			for j := range writesPerWorker {
 				key := (id * writesPerWorker) + j
 				m.Store(key, j)
 			}
@@ -63,15 +63,13 @@ func TestCowMap_Concurrent(t *testing.T) {
 	}
 
 	// Concurrent Readers
-	for i := 0; i < workers; i++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			for j := 0; j < writesPerWorker; j++ {
+	for range workers {
+		wg.Go(func() {
+			for range writesPerWorker {
 				// Just ensure we can read without panicking
 				_ = m.Load()
 			}
-		}()
+		})
 	}
 
 	wg.Wait()
