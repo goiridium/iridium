@@ -15,7 +15,6 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/core/util"
-	"iridium_app/iridium/models"
 )
 
 // --- Mocks & Stubs ---
@@ -24,6 +23,10 @@ import (
 type MockCtx struct {
 	context.Context // Embed standard context to satisfy likely interface reqs
 	Number          int
+}
+
+func (m *MockCtx) GetOrSetSessionID() string {
+	return ""
 }
 
 func (m *MockCtx) GetWriter() http.ResponseWriter {
@@ -39,11 +42,11 @@ func (m *MockCtx) GetPanelPath() string {
 }
 
 func (m *MockCtx) User() (auth.IUser, bool) {
-	return &models.User{}, true
+	return &User{}, true
 }
 
 func (m *MockCtx) UserPtr() auth.IUser {
-	return &models.User{}
+	return &User{}
 }
 
 // MockTemplComponent implements templ.Component
