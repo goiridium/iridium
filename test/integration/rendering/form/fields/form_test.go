@@ -3,6 +3,7 @@ package fields_test
 import (
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -107,13 +108,7 @@ func verifyHTML(t *testing.T, htmlBody string, checks []ElementCheck) {
 			classStr, _ := selection.Attr("class")
 			classes := strings.Fields(classStr)
 			for _, reqClass := range check.Classes {
-				found := false
-				for _, c := range classes {
-					if c == reqClass {
-						found = true
-						break
-					}
-				}
+				found := slices.Contains(classes, reqClass)
 				if !found {
 					t.Errorf("[%s] Missing expected class: %q. (Found: %s)",
 						check.Selector, reqClass, classStr)

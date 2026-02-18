@@ -490,7 +490,6 @@ func (d *GormDriver[T]) GetDBFields() map[string]bool {
 
 	fields := map[string]bool{}
 	for field := range t.Fields() {
-		field := field
 
 		// Skip ignored fields
 		if field.PkgPath != "" { // unexported

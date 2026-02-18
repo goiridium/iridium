@@ -219,7 +219,6 @@ func StructFieldNames(s any) ([]string, error) {
 
 	var names []string
 	for field := range t.Fields() {
-		field := field
 
 		if !field.IsExported() {
 			continue
