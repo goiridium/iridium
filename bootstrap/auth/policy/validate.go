@@ -15,8 +15,8 @@ func ValidatePolicyMethods(policy Policy) []error {
 	policyValue := reflect.ValueOf(policy)
 	policyType := policyValue.Type()
 
-	for i := 0; i < policyType.NumMethod(); i++ {
-		method := policyType.Method(i)
+	for method := range policyType.Methods() {
+		method := method
 
 		// Skip Before/After hooks
 		if method.Name == "Before" || method.Name == "After" {

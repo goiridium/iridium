@@ -194,7 +194,7 @@ func (a *Context) LogoutUser() {
 	}
 
 	// Remove user data
-	session.Values = make(map[interface{}]interface{})
+	session.Values = make(map[any]any)
 
 	// Clear HTMX History cache + other vals
 	a.AppendHXTrigger("HX-Trigger", "ClearHTMXSession")

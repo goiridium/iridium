@@ -84,7 +84,7 @@ func GetActionMap() map[string]http.HandlerFunc {
 // enforcePtrOrInterface ensures t is a Pointer OR an Interface.
 func enforcePtrOrInterface(t reflect.Type, contextMsg string) {
 	kind := t.Kind()
-	if kind != reflect.Ptr && kind != reflect.Interface {
+	if kind != reflect.Pointer && kind != reflect.Interface {
 		msg := fmt.Sprintf("Iridium Bootstrap Error: %s requires a POINTER (e.g. *User) or INTERFACE type. Got: %s (Kind: %s)", contextMsg, t.Name(), kind)
 		logger.Error(msg)
 		panic(msg)
@@ -99,7 +99,7 @@ func safeIsNil(i any) bool {
 	val := reflect.ValueOf(i)
 	kind := val.Kind()
 	switch kind {
-	case reflect.Ptr, reflect.Interface, reflect.Map, reflect.Slice, reflect.Chan, reflect.Func:
+	case reflect.Pointer, reflect.Interface, reflect.Map, reflect.Slice, reflect.Chan, reflect.Func:
 		return val.IsNil()
 	default:
 		return false

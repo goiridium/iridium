@@ -65,7 +65,7 @@ type fieldCache struct {
 func getFieldIndices[T any](columns []string) map[string]fieldCache {
 	cache := make(map[string]fieldCache, len(columns))
 	baseType := reflect.TypeFor[T]()
-	if baseType.Kind() == reflect.Ptr {
+	if baseType.Kind() == reflect.Pointer {
 		baseType = baseType.Elem()
 	}
 
@@ -77,7 +77,7 @@ func getFieldIndices[T any](columns []string) map[string]fieldCache {
 
 		for _, part := range parts {
 			// Handle pointers in the chain
-			if currentType.Kind() == reflect.Ptr {
+			if currentType.Kind() == reflect.Pointer {
 				currentType = currentType.Elem()
 			}
 
@@ -141,7 +141,7 @@ func (d *ArrayDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []
 
 	// 2. Pre-allocate pipeline slice
 	resultIndices := make([]int, totalLen)
-	for i := 0; i < totalLen; i++ {
+	for i := range totalLen {
 		resultIndices[i] = i
 	}
 
@@ -345,7 +345,7 @@ func (d *ArrayDriver[T]) convertToRow(item *T, rawColumns []string, idColumnExis
 
 	// Prepare reflection once
 	itemValue := reflect.ValueOf(*item)
-	if itemValue.Kind() == reflect.Ptr {
+	if itemValue.Kind() == reflect.Pointer {
 		itemValue = itemValue.Elem()
 	}
 
@@ -420,7 +420,7 @@ func (d *ArrayDriver[T]) applyFilters(data []T, indices []int, filters []driver.
 
 			// Reflection setup
 			itemValue := reflect.ValueOf(*item)
-			if itemValue.Kind() == reflect.Ptr {
+			if itemValue.Kind() == reflect.Pointer {
 				itemValue = itemValue.Elem()
 			}
 
@@ -558,7 +558,7 @@ func (d *ArrayDriver[T]) applySearch(data []T, indices []int, columns []driver.I
 
 			if !itemValueInitialized {
 				itemValue = reflect.ValueOf(*item)
-				if itemValue.Kind() == reflect.Ptr {
+				if itemValue.Kind() == reflect.Pointer {
 					itemValue = itemValue.Elem()
 				}
 				itemValueInitialized = true
@@ -584,10 +584,7 @@ func (d *ArrayDriver[T]) applySearch(data []T, indices []int, columns []driver.I
 }
 
 func (d *ArrayDriver[T]) applyPagination(indices []int, ctx *ctxDriver.Column) []int {
-	page := ctx.TableRequest.Page
-	if page < 1 {
-		page = 1
-	}
+	page := max(ctx.TableRequest.Page, 1)
 
 	perPage := ctx.TableRequest.PerPage
 	if perPage < 1 {
@@ -601,10 +598,7 @@ func (d *ArrayDriver[T]) applyPagination(indices []int, ctx *ctxDriver.Column) [
 		return []int{}
 	}
 
-	end := offset + perPage
-	if end > total {
-		end = total
-	}
+	end := min(offset+perPage, total)
 
 	return indices[offset:end]
 }

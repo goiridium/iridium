@@ -1,6 +1,7 @@
 package collections
 
 import (
+	"maps"
 	"sync"
 	"sync/atomic"
 )
@@ -35,9 +36,7 @@ func (c *CowMap[K, V]) Store(key K, val V) {
 
 	oldMap := c.Load()
 	newMap := make(map[K]V, len(oldMap)+1)
-	for k, v := range oldMap {
-		newMap[k] = v
-	}
+	maps.Copy(newMap, oldMap)
 	newMap[key] = val
 	c.value.Store(newMap)
 }

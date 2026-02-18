@@ -1,4 +1,4 @@
-//go:generate go run github.com/iridiumgo/iridium/cmd/alias -group=resource -type=City -source=./test/integration/app/config/city/model.go -driver=gorm
+//go:generate go run github.com/iridiumgo/iridium/cmd/alias -group=resource -type=City -source=./test/integration/basic_app/config/city/model.go -driver=gorm
 package city
 
 import (
@@ -6,8 +6,8 @@ import (
 
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver/gormdriver"
-	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/page/panel"
+	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 	"github.com/iridiumgo/iridium/view/icon/icons"
 )
 
@@ -25,14 +25,14 @@ func NewCityResource() CityResource {
 }
 
 func GetCityTable() *CityTable {
-	return Table("city", gormdriver.Get[City]()).
+	return Table(gormdriver.Get[City]()).
 		Columns(
 			TextColumn("Name").Sortable(),
 		)
 }
 
 func GetCityForm() *CityForm {
-	return Form("city", gormdriver.Get[City]()).
+	return Form(gormdriver.Get[City]()).
 		Schema(
 			FormInput("Name").Required(),
 		)
@@ -44,7 +44,7 @@ func NewListPage() IPanel.IPanelPage {
 		Description("List of cities")
 }
 func NewViewPage() IPanel.IPanelPage {
-	return panel.NewPanelFormRecordPage[City]("view", "{id}/view", GetCityForm(), gormdriver.Get[City]()).
+	return panel.NewPanelFormRecordPage[City]("view", "{id}/view", GetCityForm()).
 		TitleFn(func(ctx *context.PanelPageRecordContext[City]) string {
 			return "Viewing #" + strconv.FormatUint(uint64(ctx.Model.ID), 10) + " City"
 		}).
@@ -58,7 +58,7 @@ func NewCreatePage() IPanel.IPanelPage {
 }
 
 func NewEditPage() IPanel.IPanelPage {
-	return panel.NewPanelFormRecordPage[City]("edit", "{id}/edit", GetCityForm(), gormdriver.Get[City]()).
+	return panel.NewPanelFormRecordPage[City]("edit", "{id}/edit", GetCityForm()).
 		TitleFn(func(ctx *context.PanelPageRecordContext[City]) string {
 			return "Editing #" + strconv.FormatUint(uint64(ctx.Model.ID), 10) + " City"
 		}).

@@ -39,7 +39,7 @@ func RegisterRepeaterResolvers[T core.Model]() {
 
 			if ctx.Model != nil {
 				val := reflect.ValueOf(ctx.Model)
-				if val.Kind() == reflect.Ptr {
+				if val.Kind() == reflect.Pointer {
 					val = val.Elem()
 				}
 

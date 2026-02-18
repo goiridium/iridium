@@ -11,7 +11,7 @@ import (
 	"github.com/iridiumgo/iridium/core/logger"
 )
 
-type GateFunc func(ctx context.CustomContext, args ...interface{}) bool
+type GateFunc func(ctx context.CustomContext, args ...any) bool
 type SimpleGateFunc func(ctx context.CustomContext) bool
 
 type TypedGateFunc[Ctx context.CustomContext, User auth.IUser, Arg any] func(ctx Ctx, user User, arg Arg) bool
@@ -34,13 +34,13 @@ func DefineGate(name string, fn GateFunc) {
 
 // DefineSimpleGate defines a gate that doesn't need a target
 func DefineSimpleGate(name string, fn SimpleGateFunc) {
-	DefineGate(name, func(ctx context.CustomContext, args ...interface{}) bool {
+	DefineGate(name, func(ctx context.CustomContext, args ...any) bool {
 		return fn(ctx)
 	})
 }
 
 func DefineTypedGate[Ctx context.CustomContext, User auth.IUser, Arg any](name string, gateFunc TypedGateFunc[Ctx, User, Arg]) {
-	DefineGate(name, func(ctx context.CustomContext, args ...interface{}) bool {
+	DefineGate(name, func(ctx context.CustomContext, args ...any) bool {
 		if len(args) == 0 {
 			logger.Assert("Target not provided... Please check your gate definition.")
 			return false
@@ -95,17 +95,17 @@ func DefineSimpleTypedGate[Ctx context.CustomContext, User auth.IUser](name stri
 }
 
 // Can checks if user is authorized for an ability on a target model
-func Can(ctx context.CustomContext, ability string, args ...interface{}) bool {
+func Can(ctx context.CustomContext, ability string, args ...any) bool {
 	return check(ctx, ability, args...).Allowed
 }
 
 // Cannot is the inverse of Can
-func Cannot(ctx context.CustomContext, ability string, args ...interface{}) bool {
+func Cannot(ctx context.CustomContext, ability string, args ...any) bool {
 	return !Can(ctx, ability, args...)
 }
 
 // Any checks if user has any of the given abilities
-func Any(ctx context.CustomContext, abilities []string, args ...interface{}) bool {
+func Any(ctx context.CustomContext, abilities []string, args ...any) bool {
 	for _, ability := range abilities {
 		if Can(ctx, ability, args...) {
 			return true
@@ -127,7 +127,7 @@ func Any(ctx context.CustomContext, abilities []string, args ...interface{}) boo
 //}
 
 // Inspect returns a Response object with detailed authorization info
-func Inspect(ctx context.CustomContext, ability string, args ...interface{}) auth.Response {
+func Inspect(ctx context.CustomContext, ability string, args ...any) auth.Response {
 	return check(ctx, ability, args...)
 }
 
@@ -145,7 +145,7 @@ func Inspect(ctx context.CustomContext, ability string, args ...interface{}) aut
 //}
 
 // HasAbilities checks if user has all the given abilities
-func HasAbilities(ctx context.CustomContext, abilities []string, args ...interface{}) bool {
+func HasAbilities(ctx context.CustomContext, abilities []string, args ...any) bool {
 	for _, ability := range abilities {
 		if Cannot(ctx, ability, args...) {
 			return false
@@ -154,7 +154,7 @@ func HasAbilities(ctx context.CustomContext, abilities []string, args ...interfa
 	return true
 }
 
-func check(ctx context.CustomContext, ability string, args ...interface{}) auth.Response {
+func check(ctx context.CustomContext, ability string, args ...any) auth.Response {
 	// 1. Try model Policy first (if target provided)
 	if len(args) > 0 && args[0] != nil {
 		target := args[0]

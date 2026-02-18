@@ -320,8 +320,8 @@ func TestRegisterContextResolver(t *testing.T) {
 
 	t.Run("Can store interfaces for your chosen types", func(t *testing.T) {
 		resolverName := "interface_resolvers"
-		type A interface{}
-		type B interface{}
+		type A any
+		type B any
 		RegisterContextResolver[A, B, *MockCtx](resolverName, func(ctx *MockCtx, i A) (B, error) {
 			return nil, nil
 		})

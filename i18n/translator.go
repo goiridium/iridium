@@ -39,7 +39,7 @@ func SetLocale(locale string) {
 	GlobalTranslator.Locale = locale
 }
 
-func T(key string, args ...interface{}) string {
+func T(key string, args ...any) string {
 	if GlobalTranslator == nil {
 		if len(args) == 0 {
 			return key

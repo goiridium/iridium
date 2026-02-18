@@ -45,7 +45,7 @@ func Serve(mux *http.ServeMux, app *IridiumApp) {
 		port = startPort
 	)
 
-	for i := 0; i < maxPortAttempts; i++ {
+	for range maxPortAttempts {
 		addr := fmt.Sprintf("%s:%d", host, port)
 		ln, err = net.Listen("tcp", addr)
 		if err == nil {

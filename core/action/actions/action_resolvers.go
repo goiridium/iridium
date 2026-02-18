@@ -3,6 +3,7 @@ package actions
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 
 	"github.com/a-h/templ"
@@ -198,9 +199,7 @@ func registerConcreteResolver[RoutingContext context.CustomSlugContext, ButtonCo
 			if ac.ButtonObj.AttributesMap == nil {
 				ac.ButtonObj.AttributesMap = make(templ.Attributes)
 			}
-			for key, value := range att {
-				ac.ButtonObj.AttributesMap[key] = value
-			}
+			maps.Copy(ac.ButtonObj.AttributesMap, att)
 			return ac, nil
 		},
 	)

@@ -1,6 +1,8 @@
 package blocks
 
 import (
+	"maps"
+
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/attributes/shortcuts"
 	"github.com/iridiumgo/iridium/view/icon"
@@ -112,9 +114,7 @@ func (br *ButtonConcrete) Copy() *ButtonConcrete {
 	// Deep copy the attributes map
 	copiedAttrs := make(map[string]any)
 	if br.AttributesMap != nil {
-		for k, v := range br.AttributesMap {
-			copiedAttrs[k] = v
-		}
+		maps.Copy(copiedAttrs, br.AttributesMap)
 	}
 
 	return &ButtonConcrete{

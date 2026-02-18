@@ -1,6 +1,8 @@
 package icon
 
 import (
+	"maps"
+
 	"github.com/a-h/templ"
 )
 
@@ -110,9 +112,7 @@ func (i *Icon) GlobalStrokeWidth(w string) *Icon {
 }
 
 func (i *Icon) GlobalAttributes(attrs templ.Attributes) *Icon {
-	for k, v := range attrs {
-		i.AttributesMap[k] = v
-	}
+	maps.Copy(i.AttributesMap, attrs)
 	return i
 }
 

@@ -1,6 +1,8 @@
 package blocks
 
 import (
+	"maps"
+
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/attributes/shortcuts"
 	"github.com/iridiumgo/iridium/view/icon"
@@ -169,9 +171,7 @@ func (br *ButtonResolvable[Context]) Copy() *ButtonResolvable[Context] {
 	// Deep copy the attributes map
 	copiedAttrs := make(map[string]any)
 	if br.AttributesMap.StaticValue != nil {
-		for k, v := range br.AttributesMap.StaticValue {
-			copiedAttrs[k] = v
-		}
+		maps.Copy(copiedAttrs, br.AttributesMap.StaticValue)
 	}
 
 	return &ButtonResolvable[Context]{

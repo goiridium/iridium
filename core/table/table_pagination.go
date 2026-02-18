@@ -41,10 +41,9 @@ func NewPaginationInfo(currentPage, totalRecords int64, perPage int64, perPageOp
 		perPage = 10
 	}
 
-	totalPages := (totalRecords + perPage - 1) / perPage // Ceiling division
-	if totalPages < 1 {
-		totalPages = 1
-	}
+	totalPages := max(
+		// Ceiling division
+		(totalRecords+perPage-1)/perPage, 1)
 
 	// Ensure current page is within bounds
 	if currentPage > totalPages {
@@ -52,10 +51,7 @@ func NewPaginationInfo(currentPage, totalRecords int64, perPage int64, perPageOp
 	}
 
 	startRecord := (currentPage-1)*perPage + 1
-	endRecord := currentPage * perPage
-	if endRecord > totalRecords {
-		endRecord = totalRecords
-	}
+	endRecord := min(currentPage*perPage, totalRecords)
 
 	p := &PaginationConcrete{
 		PaginationStyle: paginationStyle,

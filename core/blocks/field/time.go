@@ -57,7 +57,7 @@ func (dtb *TimeBlock) GetCustomConfig() map[string]any {
 	if dtb.CustomConfigMap != nil && len(dtb.CustomConfigMap) > 0 {
 		return dtb.CustomConfigMap
 	}
-	configMap := make(map[string]interface{})
+	configMap := make(map[string]any)
 
 	switch dtb.ModeConst {
 	case config.ModeMultiple:

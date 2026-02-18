@@ -63,7 +63,7 @@ func (d *GormDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []d
 		modelValue := reflect.ValueOf(model)
 
 		// Handle pointer types
-		if modelValue.Kind() == reflect.Ptr {
+		if modelValue.Kind() == reflect.Pointer {
 			if modelValue.IsNil() {
 				continue // Skip nil pointers
 			}
@@ -99,7 +99,7 @@ func (d *GormDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []d
 				// TODO - apply state callback here...
 				// Standard GORM models often use pointers for relationships
 				val := fieldValue.Interface()
-				if fieldValue.Kind() == reflect.Ptr && !fieldValue.IsNil() {
+				if fieldValue.Kind() == reflect.Pointer && !fieldValue.IsNil() {
 					val = fieldValue.Elem().Interface()
 				}
 
@@ -462,7 +462,7 @@ func (d *GormDriver[T]) getNestedFieldValue(modelValue reflect.Value, colName st
 	current := modelValue
 
 	for _, part := range parts {
-		if current.Kind() == reflect.Ptr {
+		if current.Kind() == reflect.Pointer {
 			if current.IsNil() {
 				return reflect.Value{}
 			}
@@ -484,13 +484,13 @@ func (d *GormDriver[T]) getNestedFieldValue(modelValue reflect.Value, colName st
 func (d *GormDriver[T]) GetDBFields() map[string]bool {
 	var zero T
 	t := reflect.TypeOf(zero)
-	if t.Kind() == reflect.Ptr {
+	if t.Kind() == reflect.Pointer {
 		t = t.Elem()
 	}
 
 	fields := map[string]bool{}
-	for i := 0; i < t.NumField(); i++ {
-		field := t.Field(i)
+	for field := range t.Fields() {
+		field := field
 
 		// Skip ignored fields
 		if field.PkgPath != "" { // unexported
@@ -502,10 +502,10 @@ func (d *GormDriver[T]) GetDBFields() map[string]bool {
 
 		// If custom column name is set
 		if strings.Contains(tag, "column:") {
-			parts := strings.Split(tag, ";")
-			for _, part := range parts {
-				if strings.HasPrefix(part, "column:") {
-					name = strings.TrimPrefix(part, "column:")
+			parts := strings.SplitSeq(tag, ";")
+			for part := range parts {
+				if after, ok := strings.CutPrefix(part, "column:"); ok {
+					name = after
 					break
 				}
 			}

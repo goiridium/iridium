@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/driver/gormdriver"
 	"github.com/iridiumgo/iridium/core/iridium"
 	"github.com/iridiumgo/iridium/test/integration/basic_app/config/city"
@@ -15,15 +14,11 @@ import (
 
 func Run(mux *http.ServeMux) *iridium.IridiumApp {
 	db := initDB()
-	//database.DB = db
 
 	gormdriver.SetGlobalDB(db)
 	return iridium.NewIridiumApp().
 		RegisterPanels(
 			NewTestPanel(mux),
-		).
-		RegisterConfig(
-			config.NewIridiumConfig(),
 		).
 		Initialize(mux)
 

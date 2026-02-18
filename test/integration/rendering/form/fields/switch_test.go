@@ -5,7 +5,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxPage"
 )
 
 func TestFormSwitch(t *testing.T) {
@@ -55,7 +55,7 @@ func TestFormSwitch(t *testing.T) {
 		{
 			Name: "LiveFn True",
 			Form: Form("name", d).Schema(
-				FormSwitch("Name").LiveFn(func(ctx *context.FieldContext[BasicModel]) bool {
+				FormSwitch("Name").LiveFn(func(ctx *ctxPage.Field[BasicModel]) bool {
 					return true
 				}),
 			),
@@ -76,7 +76,7 @@ func TestFormSwitch(t *testing.T) {
 		{
 			Name: "LiveFn False",
 			Form: Form("name", d).Schema(
-				FormSwitch("Name").LiveFn(func(ctx *context.FieldContext[BasicModel]) bool {
+				FormSwitch("Name").LiveFn(func(ctx *ctxPage.Field[BasicModel]) bool {
 					return false
 				}),
 			),
@@ -132,7 +132,7 @@ func TestFormSwitch(t *testing.T) {
 		{
 			Name: "AttributeFn",
 			Form: Form("name", d).Schema(
-				FormSwitch("Name").AttributesFn(func(ctx *context.FieldContext[BasicModel]) templ.Attributes {
+				FormSwitch("Name").AttributesFn(func(ctx *ctxPage.Field[BasicModel]) templ.Attributes {
 					return templ.Attributes{"hx-post": "random-url"}
 				}),
 			),
@@ -166,7 +166,7 @@ func TestFormSwitch(t *testing.T) {
 		//{
 		//	Name: "DebounceFn",
 		//	Form: Form("name", d).Schema(
-		//		FormSwitch("Name").DebounceFn(func(ctx *context.FieldContext[BasicModel]) uint {
+		//		FormSwitch("Name").DebounceFn(func(ctx *ctxPage.Field[BasicModel]) uint {
 		//			return 234
 		//		}).Live(),
 		//	),
@@ -214,7 +214,7 @@ func TestFormSwitch(t *testing.T) {
 		{
 			Name: "LabelFn",
 			Form: Form("name", d).Schema(
-				FormSwitch("Name").LabelFn(func(ctx *context.FieldContext[BasicModel]) string {
+				FormSwitch("Name").LabelFn(func(ctx *ctxPage.Field[BasicModel]) string {
 					return "What is good!"
 				}),
 			),
@@ -230,8 +230,8 @@ func TestFormSwitch(t *testing.T) {
 		{
 			Name: "DefaultValue",
 			Form: Form("name", d).Schema(
-				FormSwitch("Name").DefaultValue("on"),
-				FormSwitch("Job").DefaultValue(""),
+				FormSwitch("Name").DefaultValue(true),
+				FormSwitch("Job").DefaultValue(false),
 			),
 			Checks: []ElementCheck{
 				{
@@ -255,8 +255,8 @@ func TestFormSwitch(t *testing.T) {
 		{
 			Name: "DefaultValueFn",
 			Form: Form("name", d).Schema(
-				FormSwitch("Name").DefaultValueFn(func(ctx *context.FieldContext[BasicModel]) string {
-					return "on"
+				FormSwitch("Name").DefaultValueFn(func(ctx *ctxPage.Field[BasicModel]) bool {
+					return true
 				}),
 			),
 			Checks: []ElementCheck{
@@ -270,43 +270,6 @@ func TestFormSwitch(t *testing.T) {
 				},
 			},
 		},
-
-		// Default Value Arr
-		{
-			Name: "DefaultArrValue",
-			Form: Form("name", d).Schema(
-				FormSwitch("Name").DefaultArrValue([]string{"on"}),
-			),
-			Checks: []ElementCheck{
-				{
-					Selector: selector,
-					Attributes: map[string]string{
-						"id":      "Name",
-						"name":    "Name",
-						"checked": "",
-					},
-				},
-			},
-		},
-		{
-			Name: "DefaultArrValueFn",
-			Form: Form("name", d).Schema(
-				FormSwitch("Name").DefaultArrValueFn(func(ctx *context.FieldContext[BasicModel]) []string {
-					return []string{"on"}
-				}),
-			),
-			Checks: []ElementCheck{
-				{
-					Selector: selector,
-					Attributes: map[string]string{
-						"id":      "Name",
-						"name":    "Name",
-						"checked": "",
-					},
-				},
-			},
-		},
-
 		// Disabled
 		{
 			Name: "Disabled",
@@ -326,7 +289,7 @@ func TestFormSwitch(t *testing.T) {
 		{
 			Name: "DisabledFn True",
 			Form: Form("name", d).Schema(
-				FormSwitch("Name").DisabledFn(func(ctx *context.FieldContext[BasicModel]) bool {
+				FormSwitch("Name").DisabledFn(func(ctx *ctxPage.Field[BasicModel]) bool {
 					return true
 				}),
 			),
@@ -343,7 +306,7 @@ func TestFormSwitch(t *testing.T) {
 		{
 			Name: "DisabledFn False",
 			Form: Form("name", d).Schema(
-				FormSwitch("Name").DisabledFn(func(ctx *context.FieldContext[BasicModel]) bool {
+				FormSwitch("Name").DisabledFn(func(ctx *ctxPage.Field[BasicModel]) bool {
 					return false
 				}),
 			),
@@ -377,7 +340,7 @@ func TestFormSwitch(t *testing.T) {
 		{
 			Name: "ReadonlyFn True",
 			Form: Form("name", d).Schema(
-				FormSwitch("Name").ReadOnlyFn(func(ctx *context.FieldContext[BasicModel]) bool {
+				FormSwitch("Name").ReadOnlyFn(func(ctx *ctxPage.Field[BasicModel]) bool {
 					return true
 				}),
 			),
@@ -394,7 +357,7 @@ func TestFormSwitch(t *testing.T) {
 		{
 			Name: "ReadonlyFn False",
 			Form: Form("name", d).Schema(
-				FormSwitch("Name").ReadOnlyFn(func(ctx *context.FieldContext[BasicModel]) bool {
+				FormSwitch("Name").ReadOnlyFn(func(ctx *ctxPage.Field[BasicModel]) bool {
 					return false
 				}),
 			),
@@ -426,7 +389,7 @@ func TestFormSwitch(t *testing.T) {
 		{
 			Name: "ColumnSpanFixedFn",
 			Form: Form("name", d).FixedColumns(2).Schema(
-				FormSwitch("Name").ColumnSpanFixedFn(func(ctx *context.FieldContext[BasicModel]) int {
+				FormSwitch("Name").ColumnSpanFixedFn(func(ctx *ctxPage.Field[BasicModel]) int {
 					return 2
 				}),
 			),
@@ -486,7 +449,7 @@ func TestFormSwitch(t *testing.T) {
 		{
 			Name: "ColumnSpanFn",
 			Form: Form("name", d).FixedColumns(10).Schema(
-				FormSwitch("Name").ColumnSpanFn(func(ctx *context.FieldContext[BasicModel]) map[string]int {
+				FormSwitch("Name").ColumnSpanFn(func(ctx *ctxPage.Field[BasicModel]) map[string]int {
 					return map[string]int{
 						"xs": 2,
 						"md": 5,
@@ -509,7 +472,7 @@ func TestFormSwitch(t *testing.T) {
 				"md": 6,
 				"lg": 7,
 			}).Schema(
-				FormSwitch("Name").ColumnSpanFn(func(ctx *context.FieldContext[BasicModel]) map[string]int {
+				FormSwitch("Name").ColumnSpanFn(func(ctx *ctxPage.Field[BasicModel]) map[string]int {
 					return map[string]int{
 						"xs": 2,
 						"md": 5,
@@ -562,8 +525,8 @@ func TestFormSwitch(t *testing.T) {
 		{
 			Name: "Mutate State Before Fill",
 			Form: Form("name", d).Schema(
-				FormSwitch("Name").MutateStateBeforeFill(func(state []string, ctx *context.FieldContext[BasicModel]) ([]string, error) {
-					return []string{"on"}, nil
+				FormSwitch("Name").MutateStateBeforeFill(func(state bool, ctx *ctxPage.Field[BasicModel]) (bool, error) {
+					return true, nil
 				}),
 			),
 			Checks: []ElementCheck{
