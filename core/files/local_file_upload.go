@@ -74,7 +74,7 @@ func (l *LocalFileUploader) MoveProcessed(fileUid string, dir string) error {
 	tmpDirectory := filepath.Join(l.TempStoragePathStr, dir)
 	targetDirectory := filepath.Join(l.StoragePathStr, dir)
 
-	sourcePath, fileName, err := l.FindFilePathByUUID(fileUid, tmpDirectory)
+	sourcePath, fileName, err := l.FindFileByUUID(fileUid, tmpDirectory)
 	if err != nil {
 		return err
 	}
@@ -87,28 +87,48 @@ func (l *LocalFileUploader) MoveProcessed(fileUid string, dir string) error {
 	return os.Rename(sourcePath, targetPath)
 }
 
-func (l *LocalFileUploader) FindFilePathByUUID(fileUid string, searchDir string) (fullPath string, fileName string, err error) {
+func (l *LocalFileUploader) FindFileByUUID(fileUid string, searchDir ...string) (string, string, error) {
+	var err error
 	if err = l.AssertUUID(fileUid); err != nil {
 		return "", "", err
 	}
 
-	entries, err := os.ReadDir(searchDir)
-	if err != nil {
-		return "", "", fmt.Errorf("failed to read directory %s: %w", searchDir, err)
-	}
-
-	prefix := fileUid + UUID_DELIMITER
-	for _, entry := range entries {
-		if !entry.IsDir() && strings.HasPrefix(entry.Name(), prefix) {
-			return filepath.Join(searchDir, entry.Name()), entry.Name(), nil
+	find := func(fileUid string, searchDir string) (path string, name string, err error) {
+		entries, err := os.ReadDir(searchDir)
+		if err != nil {
+			return "", "", fmt.Errorf("failed to read directory %s: %w", searchDir, err)
 		}
+
+		prefix := fileUid + UUID_DELIMITER
+		for _, entry := range entries {
+			if !entry.IsDir() && strings.HasPrefix(entry.Name(), prefix) {
+				return filepath.Join(searchDir, entry.Name()), entry.Name(), nil
+			}
+		}
+		return "", "", fmt.Errorf("no matching file found for uuid %s in %s", fileUid, searchDir)
 	}
 
-	return "", "", fmt.Errorf("no matching file found for uuid %s in %s", fileUid, searchDir)
+	var path, name string
+	if len(searchDir) != 0 {
+		for _, dir := range searchDir {
+			path, name, err = find(fileUid, dir)
+			if err == nil {
+				return path, name, nil
+			}
+		}
+		return path, name, err
+	}
+
+	path, name, err = find(fileUid, l.TempStoragePathStr)
+	if err == nil {
+		return path, name, nil
+	}
+	// try the storage directory as well
+	return find(fileUid, l.StoragePathStr)
 }
 func (l *LocalFileUploader) Remove(fileUid string, storageDirectory string) error {
 	dir := filepath.Join(l.StoragePathStr, storageDirectory)
-	filePath, _, err := l.FindFilePathByUUID(fileUid, dir)
+	filePath, _, err := l.FindFileByUUID(fileUid, dir)
 	if err != nil {
 		return err
 	}
@@ -118,7 +138,7 @@ func (l *LocalFileUploader) Revert(fileUid string, tmpDirectory string) error {
 	if err := l.AssertUUID(fileUid); err != nil {
 		return err
 	}
-	filePath, _, err := l.FindFilePathByUUID(fileUid, tmpDirectory)
+	filePath, _, err := l.FindFileByUUID(fileUid, tmpDirectory)
 	if err != nil {
 		return err
 	}
@@ -139,7 +159,7 @@ func (l *LocalFileUploader) StripUUIDPrefix(name string) string {
 
 func (l *LocalFileUploader) Load(w http.ResponseWriter, r *http.Request, fileUid string, targetedPath string) error {
 	dirPath := filepath.Join(l.StoragePathStr, targetedPath)
-	filePath, fileName, err := l.FindFilePathByUUID(fileUid, dirPath)
+	filePath, fileName, err := l.FindFileByUUID(fileUid, dirPath)
 	if err != nil {
 		http.Error(w, "File not found", http.StatusNotFound)
 		return err
