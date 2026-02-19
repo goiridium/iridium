@@ -29,6 +29,14 @@ func RegisterFileUploadResolvers[T core.Model]() {
 			}
 			fup.FailedValidationBool, fup.ValidationMessageArr = field2.RunFieldValidation(ctx, fup.ValueArr, v.UserDefinedRules.GetRuleList(), fup.GenerateImplicitRules())
 
+			// Mutate the current value of the form field to be the actual disk path
+			fullPath, _, err := v.GetFilePondDriver().FindFilePathByUUID(fup.ValueArr[0], fup.PathStr)
+			// Could not convert UUID to full path
+			if err != nil {
+				return nil, err
+			}
+			fup.ValueArr[0] = fullPath
+
 			// get inital files data
 			data, err := v.GetFilePondDriver().ListStorageFiles(fup.PathStr)
 			if err != nil {

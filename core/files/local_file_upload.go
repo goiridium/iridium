@@ -152,7 +152,6 @@ func (l *LocalFileUploader) Load(w http.ResponseWriter, r *http.Request, fileUid
 	}
 	defer file.Close()
 
-	// Fixed: Strip prefix from the base fileName, not the full path
 	cleanName := strings.TrimPrefix(fileName, fileUid+UUID_DELIMITER)
 
 	w.Header().Set("Content-Disposition", fmt.Sprintf("inline; filename=\"%s\"", cleanName))
