@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"reflect"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
@@ -109,7 +110,11 @@ func RegisterFormResolver[T core.Model]() {
 				return nil, err
 			}
 			ctx.Data = data.Values
-			data.Values.Set(core.GetIDFieldName[T](), ctx.TargetId)
+
+			// Set the model id if the type is not ANY
+			if reflect.TypeFor[T]() != reflect.TypeFor[any]() {
+				data.Values.Set(core.GetIDFieldName[T](), ctx.TargetId)
+			}
 
 			if formDefinition.DisabledBool {
 				return nil, errors.New("Form is disabled")
@@ -177,7 +182,10 @@ func RegisterFormResolver[T core.Model]() {
 				return nil, err
 			}
 			ctx.Data = data.Values
-			data.Values.Set(core.GetIDFieldName[T](), ctx.TargetId)
+			// Set the model id if the type is not ANY
+			if reflect.TypeFor[T]() != reflect.TypeFor[any]() {
+				data.Values.Set(core.GetIDFieldName[T](), ctx.TargetId)
+			}
 			if err != nil {
 				http.Error(ctx.Writer, "Could not get form data", 500)
 				return nil, err
