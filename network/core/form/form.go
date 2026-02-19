@@ -2,6 +2,7 @@ package form
 
 import (
 	"net/http"
+	"reflect"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
@@ -147,7 +148,9 @@ func RunFileUploadCallback[T core.Model](v *form.FormResolvable[T]) http.Handler
 
 		// Create lifecycle manager
 		data, err := helpers.GetFormData(ctx.Request)
-		data.Values.Set(core.GetIDFieldName[T](), ctx.TargetId)
+		if reflect.TypeFor[T]() != reflect.TypeFor[any]() {
+			data.Values.Set(core.GetIDFieldName[T](), ctx.TargetId)
+		}
 		changedFieldName := fileUploader.GetFormPathNameStr()
 
 		lifecycleManager := form.NewFormLifecycleManager(
