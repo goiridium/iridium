@@ -119,6 +119,10 @@ func NewFormLifecycleManager[T core.Model](
 	validationOptions *options.FieldValidation,
 ) *FormLifecycleManager[T] {
 	f := NewFormTree[T](definition.FieldsArr, formSubmitContext)
+
+	// Perform component level value mutations. Used often with the file-uploader to convert a UUID to a path
+	// for convienent access by the user
+
 	return &FormLifecycleManager[T]{
 		Form:              f,
 		FlatForm:          f.FlattenNodes(),
