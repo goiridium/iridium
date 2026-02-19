@@ -28,7 +28,7 @@ type FilePondDriver interface {
 	// Remove will remove any files stored in permanent storage. For removing temp files, see Revert
 	Remove(fileUid string, storageDirectory string) error
 
-	FindFilePathByUUID(fileUid string, searchDir string) (fullPath string, fileName string, err error)
+	FindFileByUUID(fileUid string, searchDir ...string) (fullPath string, fileName string, err error)
 
 	ListStorageFiles(storageDirectory string) (map[string]*FileReadData, error)
 	ListTempFiles(tmpDirectory string) (map[string]*FileReadData, error)
