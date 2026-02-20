@@ -1325,7 +1325,7 @@
 /* Navigation Top Menu */
 @layer components {
     .nav-top-header {
-        @apply flex items-center w-full;
+        @apply flex items-center;
     }
 
     .nav-top-link {
