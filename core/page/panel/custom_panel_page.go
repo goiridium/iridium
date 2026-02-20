@@ -52,6 +52,9 @@ func (cpp *CustomPanelPage) RegisterRoutes(mux wrapper.IMux) {
 	}
 	cpp.BasePage.RegisterRoutes(mux, cpp.GetComponent)
 	cpp.PanelPageResolvable.RegisterRoutes(mux)
+	for _, w := range cpp.HeaderWidgetsArr {
+		w.RegisterRoutes(mux)
+	}
 }
 
 func (cpp *CustomPanelPage) SetContent(c templ.Component) *CustomPanelPage {
