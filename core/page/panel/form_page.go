@@ -92,3 +92,8 @@ func (ptp *FormPage[T]) Slug(slug string) {
 	ptp.SlugStr = slug
 	ptp.Form.SetSlug(slug)
 }
+
+func (ptp *FormPage[T]) CustomMiddleware(middleware ...func(http.Handler) http.Handler) *FormPage[T] {
+	ptp.CustomMiddlewareArr = middleware
+	return ptp
+}

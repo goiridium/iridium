@@ -7,12 +7,6 @@ import (
 	"github.com/iridiumgo/iridium/core/logger"
 )
 
-type IMux interface {
-	HandleFunc(pattern string, handler func(w http.ResponseWriter, r *http.Request))
-	Handle(pattern string, handler http.Handler)
-	WithMiddleware(middleware ...func(http.Handler) http.Handler) IMux
-}
-
 type PanelMux struct {
 	baseMux     *http.ServeMux
 	subMux      *http.ServeMux

@@ -57,3 +57,8 @@ func (fp *TablePage[T]) Slug(value string) {
 	fp.SlugStr = value
 	fp.TableResolvable.Slug(value)
 }
+
+func (fp *TablePage[T]) CustomMiddleware(middleware ...func(http.Handler) http.Handler) *TablePage[T] {
+	fp.CustomMiddlewareArr = middleware
+	return fp
+}

@@ -59,20 +59,6 @@ func (p *BasePage) RegisterRoutes(
 	mux.HandleFunc(p.SlugStr, finalHandler.ServeHTTP)
 }
 
-// CustomMiddleware allows you to attach specific middleware to this page.
-// Special notes: Generally, you should attach middleware to your panels to apply across all pages
-// however in certain cases some pages (like login) need their own middleware
-// Note: A middleware applied to a page, will be applied to ALL routes under that page, including subpages
-func (p *BasePage) CustomMiddleware(middleware ...func(next http.Handler) http.Handler) *BasePage {
-	p.CustomMiddlewareArr = middleware
-	return p
-}
-
-func (p *BasePage) AppendCustomMiddleware(middleware ...func(next http.Handler) http.Handler) *BasePage {
-	p.CustomMiddlewareArr = append(p.CustomMiddlewareArr, middleware...)
-	return p
-}
-
 // AuthMiddleware sets the authentication middleware for this page. Please note: this isn't meant to be used by users.
 // Please use `CanAccess` for your page instead.
 // This simply exists to allow users to use their `CanAccess` method and set general custom middleware
@@ -92,9 +78,12 @@ func (p *BasePage) ISetSlug(value string) {
 }
 
 func (p *BasePage) GetPageMux(mux wrapper.IMux) wrapper.IMux {
-	middleware := make([]func(http.Handler) http.Handler, 0)
+	middleware := make([]func(http.Handler) http.Handler, 0, len(p.AuthMiddlewareArr)+len(p.CustomMiddlewareArr))
 	middleware = append(middleware, p.AuthMiddlewareArr...)
 	middleware = append(middleware, p.CustomMiddlewareArr...)
 
+	if len(middleware) == 0 {
+		return mux
+	}
 	return mux.WithMiddleware(middleware...)
 }
