@@ -164,7 +164,7 @@ func (a *Panel) RootMiddleware(middleware ...func(next http.Handler) http.Handle
 	return a
 }
 
-func (a *Panel) SetThemePath(path string) *Panel {
+func (a *Panel) ThemePath(path string) *Panel {
 	a.themePath = path
 	return a
 }
@@ -230,9 +230,9 @@ func (a *Panel) RegisterResources() {
 }
 
 func (a *Panel) RegisterWidgets() {
-	// for _, w := range a.widgets {
-	//	w.RegisterRoutes(a.generatePanelMux())
-	// }
+	for _, w := range a.widgets {
+		w.RegisterRoutes(a.generatePanelMux())
+	}
 }
 
 func (a *Panel) GetNavStyle() NavigationStyle {
