@@ -19,11 +19,11 @@ import (
 )
 
 func main() {
-	var typeName = flag.String("type", "", "TypeStr name to generate resource aliases for")
+	var typeName = flag.String("type", "all", "TypeStr name to generate resource aliases for")
 	var sourceFile = flag.String("source", "", "Source file containing the type (relative to project root)")
-	var templatesFlag = flag.String("templates", "", "Comma-separated list of templates to generate (forms,filters,tables,actions)")
+	var templatesFlag = flag.String("templates", "all", "Comma-separated list of templates to generate (forms,filters,tables,actions)")
 	var groupFlag = flag.String("group", "", "Template group to generate (resource,admin,crud,all)")
-	var driverFlag = flag.String("driver", "", "Name of the driver to use for templates")
+	var driverFlag = flag.String("driver", "array", "Name of the driver to use for templates")
 	var configPath = flag.String("config", "", "Path to the template config file")
 	flag.Parse()
 
@@ -81,6 +81,8 @@ func processFile(filename, typeName, sourceFile, templatesSelection, group strin
 		return fmt.Errorf("failed to find project root: %v", err)
 	}
 
+	isAnyType := strings.TrimSpace(typeName) == "any"
+
 	var checkFile string
 	if sourceFile != "" {
 		checkFile = filepath.Join(projectRoot, sourceFile)
@@ -99,7 +101,8 @@ func processFile(filename, typeName, sourceFile, templatesSelection, group strin
 		return fmt.Errorf("failed to parse source file %s: %v", checkFile, err)
 	}
 
-	if !structExists(node, typeName) {
+	// If -type=any, we intentionally skip validating the type exists in a source file.
+	if !isAnyType && !structExists(node, typeName) {
 		return fmt.Errorf("struct %s not found in %s", typeName, checkFile)
 	}
 
@@ -181,7 +184,8 @@ func processFile(filename, typeName, sourceFile, templatesSelection, group strin
 	result.WriteString("import (\n")
 
 	// Only import the source model package if it is NOT the same package
-	if sourceFile != "" && !isSamePackage {
+	// (and if we are not generating for 'any', since there is no source type to import)
+	if !isAnyType && sourceFile != "" && !isSamePackage {
 		result.WriteString(fmt.Sprintf("\t\"%s\"\n", sourcePackageImport))
 	}
 
@@ -206,14 +210,24 @@ func processFile(filename, typeName, sourceFile, templatesSelection, group strin
 	// Generate aliases
 	var qualifiedTypeName string
 
-	// Only prepend package name if it is NOT the same package
-	if sourceFile != "" && !isSamePackage {
+	// If -type=any, force the generic type argument to be 'any'
+	if isAnyType {
+		qualifiedTypeName = "any"
+	} else if sourceFile != "" && !isSamePackage {
+		// Only prepend package name if it is NOT the same package
 		qualifiedTypeName = sourcePackageName + "." + typeName
 	} else {
 		qualifiedTypeName = typeName
 	}
 
-	if err := generateResourceAliases(&result, typeName, qualifiedTypeName, selectedTemplates, driverConfig); err != nil {
+	// Important: avoid generating identifiers literally named `any` in templates.
+	// We keep the model type as `any`, but use "Any" as the local TypeName for symbol/type names.
+	localTypeName := typeName
+	if isAnyType {
+		localTypeName = "Any"
+	}
+
+	if err := generateResourceAliases(&result, localTypeName, qualifiedTypeName, selectedTemplates, driverConfig); err != nil {
 		return err
 	}
 
