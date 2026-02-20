@@ -4,12 +4,12 @@ package company
 import (
 	"strconv"
 
+	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/driver/arraydriver"
 	"github.com/iridiumgo/iridium/core/page/panel"
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
-	"github.com/iridiumgo/iridium/view/icon/icons"
 )
 
 var companyDriver driver.IDriver[Company]

@@ -21,6 +21,10 @@ github.com/gorilla/sessions v1.4.0 h1:kpIYOp/oi6MG/p5PgxApU8srsSw9tuFbt46Lt7auzq
 github.com/gorilla/sessions v1.4.0/go.mod h1:FLWm50oby91+hl7p/wRxDth9bWSuk0qVL2emc7lT5ik=
 github.com/inconshreveable/mousetrap v1.1.0 h1:wN+x4NVGpMsO7ErUn/mUI3vEoE6Jt13X2s0bqwp9tc8=
 github.com/inconshreveable/mousetrap v1.1.0/go.mod h1:vpF70FUmC8bwa3OWnCshd2FqLfsEA9PFc4w1p2J65bw=
+github.com/iridiumgo/iridium-icons v1.0.3 h1:xsuGsxICMKrWamFKn0iD29ES6BN5CrstXIZnmDmXt1w=
+github.com/iridiumgo/iridium-icons v1.0.3/go.mod h1:FTXD2M+3gIbsYDsh/ddWQvjEClO7B2rgB+EHwH03mFY=
+github.com/iridiumgo/iridium-icons v1.0.4 h1:wMWKL2zwD72bdRfSEH8V4+YP0VpWZOFGmBRb1vx5xb8=
+github.com/iridiumgo/iridium-icons v1.0.4/go.mod h1:FTXD2M+3gIbsYDsh/ddWQvjEClO7B2rgB+EHwH03mFY=
 github.com/jinzhu/inflection v1.0.0 h1:K317FqzuhWc8YvSVlFMCCUb36O/S9MCKRDI7QkRKD/E=
 github.com/jinzhu/inflection v1.0.0/go.mod h1:h+uFLlag+Qp1Va5pdKtLDYj+kHp5pxUVkryuEj+Srlc=
 github.com/jinzhu/now v1.1.5 h1:/o9tlHleP7gOFmsnYNz3RGnqzefHA47wQpKrrdTIwXQ=

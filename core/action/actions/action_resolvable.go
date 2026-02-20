@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
@@ -16,7 +17,6 @@ import (
 	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/util"
 	"github.com/iridiumgo/iridium/network/wrapper"
-	"github.com/iridiumgo/iridium/view/icon"
 )
 
 type ActionResolvable[RoutingContext context.CustomContext, ButtonContext context.CustomContext, T core.Model] struct {

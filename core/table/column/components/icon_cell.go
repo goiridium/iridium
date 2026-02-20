@@ -1,8 +1,8 @@
 package components
 
 import (
+	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/view/icon"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"

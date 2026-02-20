@@ -4,9 +4,9 @@ import (
 	"slices"
 	"time"
 
+	"github.com/iridiumgo/iridium-icons/icon"
+	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/core/enum"
-	"github.com/iridiumgo/iridium/view/icon"
-	"github.com/iridiumgo/iridium/view/icon/icons"
 )
 
 var Config *IridiumConfig
