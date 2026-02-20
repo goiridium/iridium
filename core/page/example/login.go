@@ -39,10 +39,12 @@ func GetLoginForm[T auth.IUser](d driver.IDriver[T]) *form.FormDefinitionResolva
 			components.NewInputResolvable[T, string]("Password").
 				Password(),
 		).Action(func(model *T, ctx *ctxPage.FormSubmit[T]) error {
-		_, err := auth2.LoginUser(ctx.Writer, ctx.Request, ctx.Data["Email"][0], ctx.Data["Password"][0])
-		if err != nil {
-			ctx.HXRedirect("/admin/appointments")
-		}
+		_, _ = auth2.LoginUser(ctx.Writer, ctx.Request, ctx.Data["Email"][0], ctx.Data["Password"][0])
+		//if err != nil {
+		ctx.HardReloadTo("/admin/appointments")
+		//}
+		return nil
+	}).AfterAction(func(model *T, ctx *ctxPage.FormSubmit[T]) error {
 		return nil
 	})
 }

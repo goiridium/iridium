@@ -2,59 +2,101 @@ package auth
 
 import (
 	"errors"
+	"math/rand"
 	"net/http"
 	"time"
 
+	"github.com/google/uuid"
+	"github.com/gorilla/sessions"
 	"github.com/iridiumgo/iridium/bootstrap/auth"
-	"github.com/iridiumgo/iridium/core/logger"
 	"golang.org/x/crypto/bcrypt"
 )
 
 var (
 	ErrInvalidCredentials = errors.New("invalid credentials")
+	ErrTooManyAttempts    = errors.New("too many login attempts")
+
+	dummyHash []byte
 )
 
-// Fixed delay to mitigate timing attacks.
-const loginTimebox = 350 * time.Millisecond
+const (
+	maxPasswordLength = 1024
+	sessionMaxAge     = 8 * 60 * 60 // 8 hours
+	bcryptCost        = 14
+)
+
+func init() {
+	h, err := bcrypt.GenerateFromPassword(
+		[]byte("iridium-dummy-"+uuid.New().String()),
+		bcryptCost,
+	)
+	if err != nil {
+		panic("failed to initialize auth dummy hash")
+	}
+	dummyHash = h
+}
+
+func loginTimebox() time.Duration {
+	jitter := time.Duration(rand.Int63n(int64(100 * time.Millisecond)))
+	return 500*time.Millisecond + jitter
+}
 
 func LoginUser(w http.ResponseWriter, r *http.Request, email, password string) (auth.IUser, error) {
 	start := time.Now()
+	box := loginTimebox()
 	defer func() {
-		elapsed := time.Since(start)
-		if elapsed < loginTimebox {
-			time.Sleep(loginTimebox - elapsed)
+		if elapsed := time.Since(start); elapsed < box {
+			time.Sleep(box - elapsed)
 		}
 	}()
+
+	// Guard against bcrypt truncation DoS
+	if len(password) > maxPasswordLength {
+		_ = bcrypt.CompareHashAndPassword(dummyHash, []byte("wrong"))
+		return nil, ErrInvalidCredentials
+	}
 
 	userType := auth.UserFactory()
 	user, err := userType.GetByEmail(email)
 	if err != nil {
-		logger.Debug("Invalid email for user %s", email)
-		// Dummy bcrypt check to avoid timing attacks
-		dummyHash := "$2a$10$7EqJtq98hPqEX7fNZaFWoO6qfL1bHy4p6tYjX1vXK1P3UjE4iY/EG"
-		_ = ComparePassword(dummyHash, dummyHash)
+		_ = bcrypt.CompareHashAndPassword(dummyHash, []byte("wrong"))
 		return nil, ErrInvalidCredentials
 	}
 
 	if !ComparePassword(user.GetPasswordHash(), password) {
-		logger.Debug("Invalid password for user %d", user.GetId())
 		return nil, ErrInvalidCredentials
 	}
 
-	// Set Gorilla session
-	session, _ := auth.Store.Get(r, "iridium-session")
-	logger.Debug("Found user id during login of %d", user.GetId())
-	session.Values["user_id"] = user.GetId()
-	logger.Debug("Setting user id to %d", session.Values["user_id"])
-	err = session.Save(r, w)
-	if err != nil {
-		return nil, err
+	// Destroy old session
+	old, err := auth.Store.Get(r, "iridium-session")
+	if err == nil {
+		old.Options.MaxAge = -1
+		_ = old.Save(r, w)
 	}
+
+	// Create fresh session
+	session, _ := auth.Store.New(r, "iridium-session")
+	session.Values = map[interface{}]interface{}{}
+	session.Values["user_id"] = user.GetId()
+	session.Values["created_at"] = time.Now().Unix()
+	session.Values["expires_at"] = time.Now().Add(sessionMaxAge * time.Second).Unix()
+	session.Options = &sessions.Options{
+		MaxAge:   sessionMaxAge,
+		HttpOnly: true,
+		Secure:   true,
+		SameSite: http.SameSiteStrictMode,
+		Path:     "/",
+	}
+	_ = session.Save(r, w)
 
 	return user, nil
 }
 
-func ComparePassword(hashedPassword string, plainPassword string) bool {
-	err := bcrypt.CompareHashAndPassword([]byte(hashedPassword), []byte(plainPassword))
-	return err == nil
+func ComparePassword(hashedPassword, plainPassword string) bool {
+	return bcrypt.CompareHashAndPassword([]byte(hashedPassword), []byte(plainPassword)) == nil
+}
+
+func HashPassword(password string) (string, error) {
+	b, err := bcrypt.GenerateFromPassword([]byte(password), bcryptCost)
+	return string(b), err
 }
