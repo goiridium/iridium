@@ -1,5 +1,5 @@
-* Update the table contexts to be able to all get the current state of the table and the FeId so that we can update after an action
-* Allow the HX headers for that to be set properly if multiple are needed.
+* - Update the table contexts to be able to all get the current state of the table and the FeId so that we can update after an action
+* - Allow the HX headers for that to be set properly if multiple are needed.
 * Test the implicit rules & all rules.
 * - Ensure that we can not be loggged in and still setup the SSE notifications + events.
 * - Figure out the event duplication
