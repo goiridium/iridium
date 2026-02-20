@@ -1,6 +1,8 @@
 package action
 
 import (
+	"github.com/iridiumgo/iridium-icons/icon"
+	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
@@ -11,8 +13,6 @@ import (
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/layout/menu"
 	"github.com/iridiumgo/iridium/core/util"
-	"github.com/iridiumgo/iridium/view/icon"
-	"github.com/iridiumgo/iridium/view/icon/icons"
 )
 
 type RowGroupedActionsResolvable[T core.Model] struct {

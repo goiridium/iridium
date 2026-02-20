@@ -3,6 +3,7 @@ package resource
 import (
 	"strings"
 
+	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/action/traits"
@@ -11,7 +12,6 @@ import (
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 	"github.com/iridiumgo/iridium/core/table"
 	"github.com/iridiumgo/iridium/network/wrapper"
-	"github.com/iridiumgo/iridium/view/icon"
 )
 
 type BaseResource[T core.Model] struct {

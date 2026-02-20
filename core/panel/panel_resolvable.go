@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/context"
@@ -19,7 +20,6 @@ import (
 	"github.com/iridiumgo/iridium/network/routes"
 	"github.com/iridiumgo/iridium/network/sse"
 	"github.com/iridiumgo/iridium/network/wrapper"
-	"github.com/iridiumgo/iridium/view/icon"
 )
 
 type NavigationStyle string

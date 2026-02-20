@@ -6,7 +6,7 @@ import (
 	"github.com/iridiumgo/iridium/core/field/components/config"
 	"github.com/iridiumgo/iridium/core/rules"
 
-	"github.com/iridiumgo/iridium/view/icon"
+	"github.com/iridiumgo/iridium-icons/icon"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"

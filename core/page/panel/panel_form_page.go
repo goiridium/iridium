@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/bootstrap/views"
@@ -20,7 +21,6 @@ import (
 	networkForm "github.com/iridiumgo/iridium/network/core/form"
 	routes2 "github.com/iridiumgo/iridium/network/routes"
 	"github.com/iridiumgo/iridium/network/wrapper"
-	"github.com/iridiumgo/iridium/view/icon"
 )
 
 type panelFormPageContext = *context.PanelPage

@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/bootstrap/views"
@@ -19,7 +20,6 @@ import (
 	"github.com/iridiumgo/iridium/core/widget"
 	routes2 "github.com/iridiumgo/iridium/network/routes"
 	"github.com/iridiumgo/iridium/network/wrapper"
-	"github.com/iridiumgo/iridium/view/icon"
 )
 
 type customPanelPageContext = *context.PanelPage

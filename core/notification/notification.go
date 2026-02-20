@@ -2,11 +2,11 @@ package notification
 
 import (
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/network/sse"
-	"github.com/iridiumgo/iridium/view/icon"
 )
 
 type Notification struct {

@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
@@ -15,7 +16,6 @@ import (
 	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/types"
 	"github.com/iridiumgo/iridium/core/util"
-	"github.com/iridiumgo/iridium/view/icon"
 )
 
 type TimeResolvable[T core.Model, val types.Value] struct {

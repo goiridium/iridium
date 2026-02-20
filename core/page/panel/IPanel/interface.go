@@ -3,11 +3,11 @@ package IPanel
 import (
 	"hash/fnv"
 
+	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/widget"
-	"github.com/iridiumgo/iridium/view/icon"
 )
 
 type IPanelPage interface {

@@ -4,11 +4,11 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/blocks/field"
 	config2 "github.com/iridiumgo/iridium/core/field/components/config"
 	"github.com/iridiumgo/iridium/core/table/filter/config"
-	"github.com/iridiumgo/iridium/view/icon"
 )
 
 type TimeFilterConcrete[T core.Model, Query any] struct {
