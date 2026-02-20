@@ -10,6 +10,7 @@ var FormAliasImportTemplate = []string{
 	"github.com/iridiumgo/iridium/core/driver",
 	"github.com/iridiumgo/iridium/core/types",
 	"github.com/iridiumgo/iridium/core/files",
+	"github.com/iridiumgo/iridium/bootstrap/batch",
 	"time",
 }
 
@@ -120,4 +121,7 @@ func GetRaw[T types.Value](ctx *ctxPage.Field[{{.QualifiedTypeName}}], path stri
 	return parsed, nil
 }
 
+func init(){
+	batch.RegisterUserType[{{.QualifiedTypeName}}]()
+}
 `
