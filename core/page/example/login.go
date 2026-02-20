@@ -23,9 +23,11 @@ func UserLoginPage[T auth.IUser](d driver.IDriver[T]) page.IPage {
 	form.RegisterFormResolver[T]()
 	batch.RegisterUserType[T]()
 	return panel.NewFormPage[T]("login", "/login", GetLoginForm[T](d)).
-		AppendCustomMiddleware(func(next http.Handler) http.Handler {
-			fmt.Println("Custom middleware")
-			return next
+		CustomMiddleware(func(next http.Handler) http.Handler {
+			return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				fmt.Println("Custom middleware")
+				next.ServeHTTP(w, r)
+			})
 		}).
 		View(func(w http.ResponseWriter, r *http.Request, f *form.FormConcrete) (templ.Component, error) {
 			return NewLogin(f).Component(), nil
