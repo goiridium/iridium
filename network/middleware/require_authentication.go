@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"context"
 	"net/http"
 	"strings"
 
@@ -9,57 +10,68 @@ import (
 	"github.com/iridiumgo/iridium/core/logger"
 )
 
-// TODO - need to cache the local user object per request to prevent each request hitting the DB.
 func RequireAuthMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		logger.Debug("[Auth] Incoming request: %s %s", r.Method, r.URL.Path)
+		w.Header().Set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+		w.Header().Set("Pragma", "no-cache")
+		w.Header().Set("Expires", "0")
 
-		panelPath := r.Context().Value(ctxkeys.PanelPath)
-		if panelPath == nil {
-			logger.Debug("[Auth] No panel path found in context — rejecting request.")
-			http.Error(w, "Internal Server Error", http.StatusForbidden)
+		panelPathVal := r.Context().Value(ctxkeys.PanelPath)
+		panelPath, ok := panelPathVal.(string)
+		if !ok || panelPath == "" {
+			logger.Error("[Auth] panel path missing or invalid")
+			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			return
 		}
 
-		panelPathStr := panelPath.(string)
-		logger.Debug("[Auth] Panel path: %s", panelPathStr)
-
-		if strings.HasPrefix(r.URL.Path, "login") || strings.HasPrefix(r.URL.Path, "/login") {
-			logger.Debug("[Auth] Login route detected, skipping auth check.")
+		loginPath := panelPath + "/login"
+		if r.URL.Path == loginPath || strings.HasPrefix(r.URL.Path, loginPath+"/") {
 			next.ServeHTTP(w, r)
 			return
 		}
 
-		// get the session
+		// Load session
 		session, err := auth.Store.Get(r, "iridium-session")
 		if err != nil {
-			logger.Error("[Auth] Failed to get session: %v", err)
+			logger.Error("[Auth] Failed to load session: %v", err)
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			return
 		}
-		logger.Debug("[Auth] Session retrieved successfully.")
 
-		// Check if user_id exists in session
-		userID, ok := session.Values["user_id"].(uint)
-		if !ok || userID == 0 {
-			logger.Debug("[Auth] No user_id in session or empty value. Redirecting to login.")
-			http.Redirect(w, r, panelPathStr+"/login", http.StatusSeeOther)
+		// Extract user ID from session
+		var userID uint
+		switch v := session.Values["user_id"].(type) {
+		case uint:
+			userID = v
+		case int:
+			if v > 0 {
+				userID = uint(v)
+			}
+		case int64:
+			if v > 0 {
+				userID = uint(v)
+			}
+		default:
+			http.Redirect(w, r, loginPath, http.StatusSeeOther)
 			return
 		}
-		logger.Debug("[Auth] Found user_id in session: %s", userID)
 
-		// Load user from DB
+		if userID == 0 {
+			http.Redirect(w, r, loginPath, http.StatusSeeOther)
+			return
+		}
+
+		// ---- Load user from DB ----
 		userType := auth.UserFactory()
 		user, err := userType.GetById(userID)
 		if err != nil {
-			logger.Warn("[Auth] User not found in database for id=%s. Redirecting to login.", userID)
-			http.Redirect(w, r, panelPathStr+"/login", http.StatusSeeOther)
+			logger.Warn("[Auth] User not found (id=%d)", userID)
+			http.Redirect(w, r, loginPath, http.StatusSeeOther)
 			return
 		}
-		logger.Debug("[Auth] User loaded from database: ID=%d, Email=%s", user.GetId(), user.GetEmail())
 
-		//httpContext.WithValue(r.Context(), "user", &user)
-		next.ServeHTTP(w, r)
-		logger.Debug("[Auth] Request completed successfully.")
+		// ---- Attach user to request context ----
+		ctx := context.WithValue(r.Context(), ctxkeys.User, user)
+		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }

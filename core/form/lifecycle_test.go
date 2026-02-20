@@ -24,9 +24,6 @@ type TestForm struct {
 	Age  int
 }
 
-// TODO - make sure to test the active sets and touched fields.
-// We're adding the live field immediantely to the active set. We don't pop it though
-
 var driver *arraydriver.ArrayDriver[TestForm]
 
 func (t TestForm) GetId() uint { return t.Id }

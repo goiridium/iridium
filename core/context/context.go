@@ -73,7 +73,9 @@ func (a *Context) GetPanelPath() string {
 
 // HXRedirect will perform an HTMX redirect to the given URL, swapping the content of the #content element
 // with the response from the URL.
-// HXRedirect prepends the current panel context. See HXRedirectRaw for full control
+// HXRedirect prepends the current panel route to the provided URL. So a url of "/appointments" will become "/admin/appointments"
+// if your panel is called "admin" for example.
+// See HXRedirectRaw for full control
 func (a *Context) HXRedirect(url string) {
 	a.HXRedirectRaw(a.GetPanelPath() + url)
 }
@@ -106,12 +108,10 @@ func (a *Context) Reload() {
 	}
 
 	if a.Request.Header.Get("HX-Request") == "true" {
-		// Create the HX-Location payload
-		// This tells HTMX: "Fetch this path, put it in #content, and use a morph swap"
 		locationPayload := map[string]string{
 			"path":   redirectRoute,
-			"target": "#content", // The ID you want to refresh
-			"swap":   "morph",    // Since you are using the morph extension
+			"target": "#content",
+			"swap":   "morph",
 		}
 
 		jsonPayload, err := json.Marshal(locationPayload)
@@ -122,12 +122,8 @@ func (a *Context) Reload() {
 			a.Writer.Header().Set("HX-Location", string(jsonPayload))
 		}
 
-		// Crucial: You can now set OTHER headers here, and they will run!
-		// a.Writer.Header().Set("HX-Trigger", `{"showMessage": "Saved Successfully"}`)
-
 		a.Writer.WriteHeader(http.StatusOK)
 	} else {
-		// Normal request → standard redirect
 		http.Redirect(a.Writer, a.Request, redirectRoute, http.StatusSeeOther)
 	}
 }
