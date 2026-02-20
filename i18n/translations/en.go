@@ -38,6 +38,7 @@ var En = map[string]string{
 
 	"errors.default":           "Error",
 	"errors.page.default_desc": "Something went wrong (error %d).",
+	"errors.too_many_attempts": "Too many attempts. Please try again later.",
 
 	/* Validation */
 	"validation.readonly_modified":     "This field cannot be modified",
