@@ -2,6 +2,7 @@
 package example
 
 import (
+	"fmt"
 	"net/http"
 
 	"github.com/a-h/templ"
@@ -22,6 +23,10 @@ func UserLoginPage[T auth.IUser](d driver.IDriver[T]) page.IPage {
 	form.RegisterFormResolver[T]()
 	batch.RegisterUserType[T]()
 	return panel.NewFormPage[T]("login", "/login", GetLoginForm[T](d)).
+		AppendCustomMiddleware(func(next http.Handler) http.Handler {
+			fmt.Println("Custom middleware")
+			return next
+		}).
 		View(func(w http.ResponseWriter, r *http.Request, f *form.FormConcrete) (templ.Component, error) {
 			return NewLogin(f).Component(), nil
 		})

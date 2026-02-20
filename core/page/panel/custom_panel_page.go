@@ -47,13 +47,15 @@ func (cpp *CustomPanelPage) GetComponent(w http.ResponseWriter, r *http.Request)
 }
 
 func (cpp *CustomPanelPage) RegisterRoutes(mux wrapper.IMux) {
+	scopedMux := cpp.GetPageMux(mux)
+
 	for _, a := range cpp.GetSubPages() {
-		a.RegisterRoutes(mux)
+		a.RegisterRoutes(scopedMux)
 	}
-	cpp.BasePage.RegisterRoutes(mux, cpp.GetComponent)
-	cpp.PanelPageResolvable.RegisterRoutes(mux)
+	cpp.BasePage.RegisterRoutes(scopedMux, cpp.GetComponent)
+	cpp.PanelPageResolvable.RegisterRoutes(scopedMux)
 	for _, w := range cpp.HeaderWidgetsArr {
-		w.RegisterRoutes(mux)
+		w.RegisterRoutes(scopedMux)
 	}
 }
 

@@ -55,13 +55,15 @@ func NewPanelFormRecordPage[T core.Model](name string, slug string, f *form.Form
 }
 
 func (ptp *PanelFormRecordPage[T]) RegisterRoutes(mux wrapper.IMux) {
-	networkForm.RegisterRoutes[T](ptp.Form, mux)
-	ptp.BasePage.RegisterRoutes(mux, ptp.GetComponent)
+	scopedMux := ptp.GetPageMux(mux)
+
+	networkForm.RegisterRoutes[T](ptp.Form, scopedMux)
+	ptp.BasePage.RegisterRoutes(scopedMux, ptp.GetComponent)
 	for _, w := range ptp.HeaderWidgetsArr {
-		w.RegisterRoutes(mux)
+		w.RegisterRoutes(scopedMux)
 	}
 	for _, a := range ptp.GetSubPages() {
-		a.RegisterRoutes(mux)
+		a.RegisterRoutes(scopedMux)
 	}
 }
 
