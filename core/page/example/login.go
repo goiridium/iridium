@@ -2,7 +2,6 @@
 package example
 
 import (
-	"fmt"
 	"net/http"
 
 	"github.com/a-h/templ"
@@ -19,15 +18,16 @@ import (
 )
 
 func UserLoginPage[T auth.IUser](d driver.IDriver[T]) page.IPage {
+	// TODO - allow alias maker to accept interfaces
 	panel.RegisterPageResolvers[T]()
 	form.RegisterFormResolver[T]()
 	batch.RegisterUserType[T]()
+
+	limiter := NewDefaultIPRateLimiter()
+
 	return panel.NewFormPage[T]("login", "/login", GetLoginForm[T](d)).
 		CustomMiddleware(func(next http.Handler) http.Handler {
-			return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				fmt.Println("Custom middleware")
-				next.ServeHTTP(w, r)
-			})
+			return limiter.BasicIPRateLimiter(next)
 		}).
 		View(func(w http.ResponseWriter, r *http.Request, f *form.FormConcrete) (templ.Component, error) {
 			return NewLogin(f).Component(), nil
