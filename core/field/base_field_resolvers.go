@@ -15,14 +15,14 @@ func RegisterBaseFieldResolver[T core.Model]() {
 		resolvers.BaseFieldResolver,
 		func(ctx *ctxPage.Field[T], bf *BaseFieldResolvable[T]) (*BaseFieldConcrete, error) {
 			// Either check the value provided by the model
-			//currentValue, ok := ctx.Data[bf.GetName()] // TODO - I think we need to build a proper Data value
+			currentValue, ok := ctx.Data[bf.GetName()] // TODO - I think we need to build a proper Data value
 			// from the user model. This is required to load back in model data. However, it ends up being ""
 			// for some reason when using a repeater... Perhaps this doesnt need a change but should investigate.
 
 			// Or check the form path to get it from the request.
-			//if currentValue == nil {
-			currentValue, ok := ctx.Data[bf.GetFormPathNameStr()]
-			//}
+			if currentValue == nil {
+				currentValue, ok = ctx.Data[bf.GetFormPathNameStr()]
+			}
 
 			if !ok || currentValue == nil {
 				currentValue = bf.DefaultValueArr.Get(ctx)

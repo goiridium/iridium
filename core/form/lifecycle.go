@@ -14,7 +14,6 @@ import (
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/files"
 	"github.com/iridiumgo/iridium/core/form/options"
-	"github.com/iridiumgo/iridium/core/notification"
 )
 
 // MAX_SET_CHAIN_DEPTH is the maximum number of AfterStateUpdated callbacks that can be chained together.
@@ -66,9 +65,6 @@ func NewFormLifecycleHooks[T core.Model](driver driver.IDriver[T]) *FormLifecycl
 			return nil
 		},
 		AfterAction: func(model *T, ctx *ctxPage.FormSubmit[T]) error {
-			notification.NewNotification("Success").
-				Type(notification.Success).
-				Send(ctx)
 			ctx.Reload()
 			return nil
 		},
