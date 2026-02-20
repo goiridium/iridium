@@ -22,7 +22,7 @@ func main() {
 	var typeName = flag.String("type", "all", "TypeStr name to generate resource aliases for")
 	var sourceFile = flag.String("source", "", "Source file containing the type (relative to project root)")
 	var templatesFlag = flag.String("templates", "all", "Comma-separated list of templates to generate (forms,filters,tables,actions)")
-	var groupFlag = flag.String("group", "", "Template group to generate (resource,admin,crud,all)")
+	var groupFlag = flag.String("group", "resource", "Template group to generate (resource,admin,crud,all)")
 	var driverFlag = flag.String("driver", "array", "Name of the driver to use for templates")
 	var configPath = flag.String("config", "", "Path to the template config file")
 	flag.Parse()
