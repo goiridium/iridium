@@ -55,8 +55,10 @@ func (fp *FormPage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (tem
 }
 
 func (fp *FormPage[T]) RegisterRoutes(mux wrapper.IMux) {
-	networkForm.RegisterRoutes[T](fp.Form, mux)
-	fp.BasePage.RegisterRoutes(mux, fp.GetComponent)
+	scopedMux := fp.GetPageMux(mux)
+
+	networkForm.RegisterRoutes[T](fp.Form, scopedMux)
+	fp.BasePage.RegisterRoutes(scopedMux, fp.GetComponent)
 }
 
 func (fp *FormPage[T]) CanAccess(fn func(ctx *context.PanelPage) bool) *FormPage[T] {

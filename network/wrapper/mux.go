@@ -10,6 +10,7 @@ import (
 type IMux interface {
 	HandleFunc(pattern string, handler func(w http.ResponseWriter, r *http.Request))
 	Handle(pattern string, handler http.Handler)
+	WithMiddleware(middleware ...func(http.Handler) http.Handler) IMux
 }
 
 type PanelMux struct {
@@ -67,6 +68,13 @@ func NewPanelMux(routePrefix string, base *http.ServeMux, exemptPaths []string,
 		http.StripPrefix(routePrefix, conditionalMiddleware(pm.subMux)))
 
 	return pm
+}
+
+func (pm *PanelMux) WithMiddleware(middleware ...func(http.Handler) http.Handler) IMux {
+	return &MiddlewareMux{
+		parent:     pm,
+		middleware: middleware,
+	}
 }
 
 func (pm *PanelMux) SubMux() *http.ServeMux {

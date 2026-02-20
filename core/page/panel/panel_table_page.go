@@ -41,13 +41,15 @@ func NewPanelTablePage[T core.Model](name string, slug string, t *table2.TableDe
 }
 
 func (ptp *PanelTablePage[T]) RegisterRoutes(mux wrapper.IMux) {
-	ptp.BasePage.RegisterRoutes(mux, ptp.GetComponent)
-	networkTable.RegisterRoutes[T](ptp.TableResolvable, mux)
+	scopedMux := ptp.GetPageMux(mux)
+
+	ptp.BasePage.RegisterRoutes(scopedMux, ptp.GetComponent)
+	networkTable.RegisterRoutes[T](ptp.TableResolvable, scopedMux)
 	for _, a := range ptp.GetSubPages() {
-		a.RegisterRoutes(mux)
+		a.RegisterRoutes(scopedMux)
 	}
 	for _, w := range ptp.HeaderWidgetsArr {
-		w.RegisterRoutes(mux)
+		w.RegisterRoutes(scopedMux)
 	}
 }
 
