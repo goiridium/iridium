@@ -5,6 +5,7 @@ import (
 
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/page/panel"
+	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 type BasicModel struct {
@@ -17,8 +18,9 @@ func (b BasicModel) GetId() uint {
 }
 
 func registerNewForm(mux *http.ServeMux, def *form.FormDefinitionResolvable[BasicModel]) {
+	w := wrapper.NewGeneralMux(mux)
 	p := panel.NewFormPage[BasicModel]("create", "create", def)
-	p.RegisterRoutes(mux)
+	p.RegisterRoutes(w)
 }
 
 func generateNewForm(def *form.FormDefinitionResolvable[BasicModel]) *form.FormResolvable[BasicModel] {
