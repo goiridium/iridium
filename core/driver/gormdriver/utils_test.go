@@ -3,6 +3,7 @@ package gormdriver_test
 import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/network/request"
 )
@@ -84,8 +85,8 @@ func (t *TestFilter[T]) UsingCustomQueryCallback() bool {
 	return t.UsingCustomQueryCallbackBool
 }
 
-func NewColumnContext(request request.TableRequest) *driver.ColumnContext {
-	return &context.ColumnContext{
+func NewColumnContext(request request.TableRequest) *ctxDriver.Column {
+	return &ctxDriver.Column{
 		Context:      context.NewContext(nil, nil),
 		TableRequest: request,
 	}

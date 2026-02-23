@@ -183,7 +183,9 @@ func (d *GormDriver[T]) Create(v *T) (*T, error) {
 	if err != nil {
 		return nil, err
 	}
-	d.AfterSaveCallback(v)
+	if d.AfterSaveCallback != nil {
+		d.AfterSaveCallback(v)
+	}
 	return v, nil
 }
 
