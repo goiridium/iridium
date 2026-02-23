@@ -1,7 +1,9 @@
 package rules
 
 import (
+	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/iridiumgo/iridium/core/context/ctxRules"
 	"github.com/iridiumgo/iridium/i18n"
@@ -9,7 +11,7 @@ import (
 
 func Single() *Rule {
 	return &Rule{
-		CurrentlyRequired: true,
+		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			if len(value) > 1 {
 				return false, w(i18n.T("validation.single"))
@@ -69,7 +71,7 @@ func RequiredWith(fields []string) *Rule {
 // Filled passes if at least one item is non-empty.
 func Filled() *Rule {
 	return &Rule{
-		CurrentlyRequired: true,
+		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			for _, s := range value {
 				if strings.TrimSpace(s) != "" {
@@ -129,12 +131,13 @@ func Prohibits(other string) *Rule {
 func MaxLength(length int) *Rule {
 	return &Rule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
-			for _, s := range value {
-				if len(s) > length {
-					return false, w(i18n.T("validation.max_length", length))
-				}
+			if slices.ContainsFunc(value, func(s string) bool {
+				return utf8.RuneCountInString(s) > length
+			}) {
+				return false, w(i18n.T("validation.max_length", length))
 			}
-			return true, []string{}
+
+			return true, nil
 		},
 	}
 }
@@ -142,10 +145,10 @@ func MaxLength(length int) *Rule {
 func MinLength(length int) *Rule {
 	return &Rule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
-			for _, s := range value {
-				if len(s) < length {
-					return false, w(i18n.T("validation.min_length", length))
-				}
+			if slices.ContainsFunc(value, func(s string) bool {
+				return utf8.RuneCountInString(s) < length
+			}) {
+				return false, w(i18n.T("validation.min_length", length))
 			}
 			return true, []string{}
 		},
@@ -156,7 +159,7 @@ func ExactLength(length int) *Rule {
 	return &Rule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			for _, s := range value {
-				if len(s) != length {
+				if utf8.RuneCountInString(s) != length {
 					return false, w(i18n.T("validation.exact_length", length))
 				}
 			}
@@ -169,7 +172,7 @@ func LengthBetween(min, max int) *Rule {
 	return &Rule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			for _, s := range value {
-				if len(s) < min || len(s) > max {
+				if utf8.RuneCountInString(s) < min || utf8.RuneCountInString(s) > max {
 					return false, w(i18n.T("validation.length_between", min, max))
 				}
 			}
@@ -200,12 +203,6 @@ func ExactMatch(expected []string) *Rule {
 			// Check lengths first
 			if len(value) != len(expected) {
 				return false, w(i18n.T("validation.readonly_modified"))
-			}
-
-			// Create a map for order-independent comparison (typical for multi-selects)
-			expectedMap := make(map[string]struct{})
-			for _, v := range expected {
-				expectedMap[v] = struct{}{}
 			}
 
 			for _, v := range value {
