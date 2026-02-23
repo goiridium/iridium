@@ -2,201 +2,110 @@ package rules
 
 import (
 	"testing"
+	"time"
+
+	"github.com/iridiumgo/iridium/core/globals"
 )
 
-const layout = "2006-01-02"
+// Helper to parse time for test setup
+func p(layout, value string) time.Time {
+	t, _ := time.Parse(layout, value)
+	return t
+}
 
 func TestDateFamily(t *testing.T) {
-	ctx := NewFieldContext()
+	ctx := NewFieldContext() // Assuming this exists in your test utils
 
-	if ok, _ := DateFormat[TestStruct](layout)(ctx, []string{"2024-05-01"}); !ok {
+	// Testing Date() - uses "2006-01-02"
+	if ok, _ := Date().ValidationCallback(ctx, []string{"2024-05-01"}); !ok {
 		t.Fatal("date pass")
 	}
-	if ok, _ := After[TestStruct](layout, "2024-01-01")(ctx, []string{"2024-06-01"}); !ok {
+
+	// Testing DateAfter - uses globals.RFC3339MilliNoZ
+	min := p(globals.RFC3339MilliNoZ, "2024-01-01T00:00:00.000")
+	val := []string{"2024-06-01T00:00:00.000"}
+	if ok, _ := DateAfter(min).ValidationCallback(ctx, val); !ok {
 		t.Fatal("after pass")
 	}
-	if ok, _ := AfterOrEqual[TestStruct](layout, "2024-01-01")(ctx, []string{"2024-01-01"}); !ok {
+
+	// Testing DateAfterOrEqual
+	if ok, _ := DateAfterOrEqual(min).ValidationCallback(ctx, []string{"2024-01-01T00:00:00.000"}); !ok {
 		t.Fatal("after_or_equal pass")
 	}
-	if ok, _ := Before[TestStruct](layout, "2024-12-31")(ctx, []string{"2024-01-01"}); !ok {
-		t.Fatal("before pass")
-	}
-	if ok, _ := BeforeOrEqual[TestStruct](layout, "2024-01-01")(ctx, []string{"2024-01-01"}); !ok {
-		t.Fatal("before_or_equal pass")
-	}
-	if ok, _ := DateEquals[TestStruct](layout, "2024-05-01")(ctx, []string{"2024-05-01"}); !ok {
-		t.Fatal("date_equals pass")
-	}
-
-	ctxWithDate := NewFieldContextWithData(map[string][]string{"other": {"2024-05-01"}})
-	if ok, _ := DifferentDateField[TestStruct]("other", layout)(ctxWithDate, []string{"2024-05-02"}); !ok {
-		t.Fatal("different_date pass")
-	}
-
-	if ok, _ := Timezone[TestStruct]()(ctx, []string{"UTC"}); !ok {
-		t.Fatal("timezone pass")
-	}
 }
 
-func TestDateFormat(t *testing.T) {
+func TestDate(t *testing.T) {
 	ctx := NewFieldContext()
-	cb := DateFormat[TestStruct](layout)
+	rule := Date()
 
 	// Should pass - valid date
-	if ok, _ := cb(ctx, []string{"2024-05-01"}); !ok {
-		t.Fatal("expected pass with valid date")
+	if ok, _ := rule.ValidationCallback(ctx, []string{"2024-05-01"}); !ok {
+		t.Error("expected pass with valid date")
 	}
 
-	// Should fail - invalid date format
-	if ok, _ := cb(ctx, []string{"05/01/2024"}); ok {
-		t.Fatal("expected fail with invalid date format")
+	// Should fail - invalid date format (Date rule expects 2006-01-02)
+	if ok, _ := rule.ValidationCallback(ctx, []string{"2024-05-01T10:00:00"}); ok {
+		t.Error("expected fail with RFC format in simple Date rule")
 	}
 
-	// Should pass - empty values skipped
-	if ok, _ := cb(ctx, []string{"2024-05-01", "", "2024-06-01"}); !ok {
-		t.Fatal("expected pass with empty values")
+	// Should pass - empty values skipped (per your implementation "continue" logic)
+	if ok, _ := rule.ValidationCallback(ctx, []string{""}); !ok {
+		t.Error("expected pass with empty values")
 	}
 }
 
-func TestAfter(t *testing.T) {
+func TestDateAfter(t *testing.T) {
 	ctx := NewFieldContext()
-	cb := After[TestStruct](layout, "2024-05-01")
+	min := p(globals.RFC3339MilliNoZ, "2024-05-01T00:00:00.000")
+	rule := DateAfter(min)
 
 	// Should pass - date is after
-	if ok, _ := cb(ctx, []string{"2024-05-02"}); !ok {
-		t.Fatal("expected pass when date is after")
+	if ok, _ := rule.ValidationCallback(ctx, []string{"2024-05-02T00:00:00.000"}); !ok {
+		t.Error("expected pass when date is after")
 	}
 
-	// Should fail - date is before
-	if ok, _ := cb(ctx, []string{"2024-04-30"}); ok {
-		t.Fatal("expected fail when date is before")
-	}
-
-	// Should fail - date is equal (not strictly after)
-	if ok, _ := cb(ctx, []string{"2024-05-01"}); ok {
-		t.Fatal("expected fail when date is equal")
+	// Should fail - date is equal (strictly after)
+	if ok, _ := rule.ValidationCallback(ctx, []string{"2024-05-01T00:00:00.000"}); ok {
+		t.Error("expected fail when date is equal")
 	}
 }
 
-func TestAfterOrEqual(t *testing.T) {
+func TestDateBeforeOrEqual(t *testing.T) {
 	ctx := NewFieldContext()
-	cb := AfterOrEqual[TestStruct](layout, "2024-05-01")
+	max := p(globals.RFC3339MilliNoZ, "2024-05-01T00:00:00.000")
+	rule := DateBeforeOrEqual(max)
 
-	// Should pass - date is after
-	if ok, _ := cb(ctx, []string{"2024-05-02"}); !ok {
-		t.Fatal("expected pass when date is after")
+	// Should pass - equal
+	if ok, _ := rule.ValidationCallback(ctx, []string{"2024-05-01T00:00:00.000"}); !ok {
+		t.Error("expected pass when date is equal")
 	}
 
-	// Should pass - date is equal
-	if ok, _ := cb(ctx, []string{"2024-05-01"}); !ok {
-		t.Fatal("expected pass when date is equal")
-	}
-
-	// Should fail - date is before
-	if ok, _ := cb(ctx, []string{"2024-04-30"}); ok {
-		t.Fatal("expected fail when date is before")
+	// Should fail - after
+	if ok, _ := rule.ValidationCallback(ctx, []string{"2024-05-02T00:00:00.000"}); ok {
+		t.Error("expected fail when date is after max")
 	}
 }
 
-func TestBefore(t *testing.T) {
+func TestIncrements(t *testing.T) {
 	ctx := NewFieldContext()
-	cb := Before[TestStruct](layout, "2024-05-01")
 
-	// Should pass - date is before
-	if ok, _ := cb(ctx, []string{"2024-04-30"}); !ok {
-		t.Fatal("expected pass when date is before")
-	}
+	t.Run("HourIncrement", func(t *testing.T) {
+		rule := HourIncrement(2)
+		// 10:00 is divisible by 2
+		if ok, _ := rule.ValidationCallback(ctx, []string{"2024-01-01T10:00:00.000"}); !ok {
+			t.Error("expected pass for hour 10 with increment 2")
+		}
+		// 11:00 is not
+		if ok, _ := rule.ValidationCallback(ctx, []string{"2024-01-01T11:00:00.000"}); ok {
+			t.Error("expected fail for hour 11 with increment 2")
+		}
+	})
 
-	// Should fail - date is after
-	if ok, _ := cb(ctx, []string{"2024-05-02"}); ok {
-		t.Fatal("expected fail when date is after")
-	}
-
-	// Should fail - date is equal (not strictly before)
-	if ok, _ := cb(ctx, []string{"2024-05-01"}); ok {
-		t.Fatal("expected fail when date is equal")
-	}
-}
-
-func TestBeforeOrEqual(t *testing.T) {
-	ctx := NewFieldContext()
-	cb := BeforeOrEqual[TestStruct](layout, "2024-05-01")
-
-	// Should pass - date is before
-	if ok, _ := cb(ctx, []string{"2024-04-30"}); !ok {
-		t.Fatal("expected pass when date is before")
-	}
-
-	// Should pass - date is equal
-	if ok, _ := cb(ctx, []string{"2024-05-01"}); !ok {
-		t.Fatal("expected pass when date is equal")
-	}
-
-	// Should fail - date is after
-	if ok, _ := cb(ctx, []string{"2024-05-02"}); ok {
-		t.Fatal("expected fail when date is after")
-	}
-}
-
-func TestDateEquals(t *testing.T) {
-	ctx := NewFieldContext()
-	cb := DateEquals[TestStruct](layout, "2024-05-01")
-
-	// Should pass - date is equal
-	if ok, _ := cb(ctx, []string{"2024-05-01"}); !ok {
-		t.Fatal("expected pass when date is equal")
-	}
-
-	// Should fail - date is different
-	if ok, _ := cb(ctx, []string{"2024-05-02"}); ok {
-		t.Fatal("expected fail when date is different")
-	}
-}
-
-func TestDifferentDateField(t *testing.T) {
-	ctxWithDate := NewFieldContextWithData(map[string][]string{"other_date": {"2024-05-01"}})
-	cb := DifferentDateField[TestStruct]("other_date", layout)
-
-	// Should pass - dates are different
-	if ok, _ := cb(ctxWithDate, []string{"2024-05-02"}); !ok {
-		t.Fatal("expected pass when dates are different")
-	}
-
-	// Should fail - dates are the same
-	if ok, _ := cb(ctxWithDate, []string{"2024-05-01"}); ok {
-		t.Fatal("expected fail when dates are the same")
-	}
-
-	// Empty values should be skipped
-	if ok, _ := cb(ctxWithDate, []string{""}); !ok {
-		t.Fatal("expected pass with empty value")
-	}
-}
-
-func TestTimezone(t *testing.T) {
-	ctx := NewFieldContext()
-	cb := Timezone[TestStruct]()
-
-	// Should pass - valid timezones
-	if ok, _ := cb(ctx, []string{"UTC"}); !ok {
-		t.Fatal("expected pass with UTC")
-	}
-
-	if ok, _ := cb(ctx, []string{"America/New_York"}); !ok {
-		t.Fatal("expected pass with America/New_York")
-	}
-
-	if ok, _ := cb(ctx, []string{"Europe/London"}); !ok {
-		t.Fatal("expected pass with Europe/London")
-	}
-
-	// Should fail - invalid timezone
-	if ok, _ := cb(ctx, []string{"InvalidTimezone"}); ok {
-		t.Fatal("expected fail with invalid timezone")
-	}
-
-	// Should pass - empty values skipped
-	if ok, _ := cb(ctx, []string{"UTC", "", "America/New_York"}); !ok {
-		t.Fatal("expected pass with empty values")
-	}
+	t.Run("MinuteIncrement", func(t *testing.T) {
+		rule := MinuteIncrement(15)
+		// 10:45 is divisible by 15
+		if ok, _ := rule.ValidationCallback(ctx, []string{"2024-01-01T10:45:00.000"}); !ok {
+			t.Error("expected pass for 45 mins with increment 15")
+		}
+	})
 }

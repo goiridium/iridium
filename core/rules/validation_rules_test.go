@@ -6,12 +6,12 @@ import (
 
 func TestRequired(t *testing.T) {
 	ctx := NewFieldContext()
-	cb := Required[TestStruct]()
-	ok, _ := cb(ctx, []string{"a"})
+	cb := Required()
+	ok, _ := cb.Validate(ctx, []string{"a"})
 	if !ok {
 		t.Fatalf("expected pass")
 	}
-	ok, _ = cb(ctx, []string{""})
+	ok, _ = cb.Validate(ctx, []string{""})
 	if ok {
 		t.Fatalf("expected fail")
 	}
