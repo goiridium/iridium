@@ -3,6 +3,7 @@ package rules
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/iridiumgo/iridium/core/context/ctxRules"
 )
@@ -64,10 +65,12 @@ func MaxDirSizeBytes(bytes int64) *FileRule {
 }
 
 func AllowedExtensions(extensions []string) *FileRule {
+	extensions = normalizeExtensions(extensions)
 	return &FileRule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, files []FileRuleData) (bool, []string) {
 			for _, f := range files {
-				if !slices.Contains(extensions, f.GetExtension()) {
+				ext := normalizeExtension(f.GetExtension())
+				if !slices.Contains(extensions, ext) {
 					return false, []string{fmt.Sprintf("File extension of %s not allowed", f.GetExtension())}
 				}
 			}
@@ -77,10 +80,12 @@ func AllowedExtensions(extensions []string) *FileRule {
 }
 
 func BlockedExtensions(extensions []string) *FileRule {
+	extensions = normalizeExtensions(extensions)
 	return &FileRule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, files []FileRuleData) (bool, []string) {
 			for _, f := range files {
-				if slices.Contains(extensions, f.GetExtension()) {
+				ext := normalizeExtension(f.GetExtension())
+				if slices.Contains(extensions, ext) {
 					return false, []string{fmt.Sprintf("File extension of %s not allowed", f.GetExtension())}
 				}
 			}
@@ -106,11 +111,38 @@ func MaxFileNameLength(length int) *FileRule {
 	return &FileRule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, files []FileRuleData) (bool, []string) {
 			for _, f := range files {
-				if len(f.GetExtension()) > length {
+				if len(f.GetName()) > length {
 					return false, []string{fmt.Sprintf("File name exceeds maximum allowed length (%d characters)", length)}
 				}
 			}
 			return true, nil
 		},
 	}
+}
+
+var extensionAliases = map[string]string{
+	"jpeg": "jpg",
+	"jpe":  "jpg",
+	"tif":  "tiff",
+	"tgz":  "tar",
+	"yml":  "yaml",
+}
+
+func normalizeExtension(ext string) string {
+	ext = strings.ToLower(strings.TrimSpace(ext))
+	if strings.HasPrefix(ext, ".") {
+		ext = ext[1:]
+	}
+	if alias, ok := extensionAliases[ext]; ok {
+		ext = alias
+	}
+	return ext
+}
+
+func normalizeExtensions(extensions []string) []string {
+	normalized := make([]string, len(extensions))
+	for i, ext := range extensions {
+		normalized[i] = normalizeExtension(ext)
+	}
+	return normalized
 }
