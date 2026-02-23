@@ -171,14 +171,14 @@ func (r *SwitchResolvable[T, Val]) AttributesFn(attributes func(ctx *ctxPage.Fie
 }
 
 // MutateStateBeforeValidate allows you to modify the field's state on inital form load.
-func (r *SwitchResolvable[T, Val]) MutateStateBeforeFill(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error), skipEmptyValues ...bool) *SwitchResolvable[T, Val] {
-	r.MutateStateBeforeFillFn = fieldUtil.FieldStateTypeConverter(fn, skipEmptyValues...)
+func (r *SwitchResolvable[T, Val]) MutateStateBeforeFill(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error)) *SwitchResolvable[T, Val] {
+	r.MutateStateBeforeFillFn = fieldUtil.FieldStateTypeConverter(fn, false)
 	return r
 }
 
 // MutateStateBeforeValidate allows you to modify the field's state prior to running validation Rules.
-func (r *SwitchResolvable[T, Val]) MutateStateBeforeValidate(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error), skipEmptyValues ...bool) *SwitchResolvable[T, Val] {
-	r.MutateStateBeforeValidateFn = fieldUtil.FieldStateTypeConverter(fn, skipEmptyValues...)
+func (r *SwitchResolvable[T, Val]) MutateStateBeforeValidate(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error)) *SwitchResolvable[T, Val] {
+	r.MutateStateBeforeValidateFn = fieldUtil.FieldStateTypeConverter(fn, false)
 	return r
 }
 
@@ -238,24 +238,11 @@ func (ir *SwitchResolvable[T, Val]) VisibleFn(value func(ctx *ctxPage.Field[T]) 
 	return ir
 }
 
-func (ir *SwitchResolvable[T, Val]) Same(other string) *SwitchResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
-	return ir
-}
-
-// TODO - update with typing conversions!
-func (ir *SwitchResolvable[T, Val]) In(allowed ...string) *SwitchResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
-	return ir
-}
-
-func (ir *SwitchResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *SwitchResolvable[T, Val] {
-	var customRules []*rules.CustomRule[T]
-	for _, r := range rs {
-		customRules = append(customRules, rules.Custom[T](r))
-	}
-	ir.CustomValidationRulesArr = customRules
-	return ir
+// Rules //
+// Rules allows you to provide a list of validation rules to run on your field.
+func (r *SwitchResolvable[T, Val]) Rules(fns ...*rules.Rule) *SwitchResolvable[T, Val] {
+	r.ValidationRulesArr = fns
+	return r
 }
 
 func (ir *SwitchResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *SwitchResolvable[T, Val] {
@@ -284,6 +271,20 @@ func (r *SwitchResolvable[T, Val]) RequiredWith(fields ...string) *SwitchResolva
 	return r
 }
 
+func (ir *SwitchResolvable[T, Val]) Same(other string) *SwitchResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
+	return ir
+}
+
+func (ir *SwitchResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *SwitchResolvable[T, Val] {
+	var customRules []*rules.CustomRule[T]
+	for _, r := range rs {
+		customRules = append(customRules, rules.Custom[T](r))
+	}
+	ir.CustomValidationRulesArr = customRules
+	return ir
+}
+
 func (r *SwitchResolvable[T, Val]) Filled() *SwitchResolvable[T, Val] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Filled())
 	return r
@@ -294,30 +295,19 @@ func (r *SwitchResolvable[T, Val]) Prohibited() *SwitchResolvable[T, Val] {
 	return r
 }
 
-func (ir *SwitchResolvable[T, Val]) NoImplicitRules() *SwitchResolvable[T, Val] {
-	ir.ImplicitRulesBool = false
-	return ir
-}
-
-// Rules //
-// Rules allows you to provide a list of validation rules to run on your field.
-func (r *SwitchResolvable[T, Val]) Rules(fns ...*rules.Rule) *SwitchResolvable[T, Val] {
-	r.ValidationRulesArr = fns
-	return r
-}
-
 func (r *SwitchResolvable[T, Val]) Prohibits(other string) *SwitchResolvable[T, Val] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
 	return r
 }
 
-func (ir *SwitchResolvable[T, Val]) Boolean() *SwitchResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Boolean())
+// TODO - update with typing conversions!
+func (ir *SwitchResolvable[T, Val]) In(allowed ...string) *SwitchResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
 	return ir
 }
 
-func (ir *SwitchResolvable[T, Val]) Declined() *SwitchResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Declined())
+func (ir *SwitchResolvable[T, Val]) NoImplicitRules() *SwitchResolvable[T, Val] {
+	ir.ImplicitRulesBool = false
 	return ir
 }
 
@@ -333,6 +323,16 @@ func (ir *SwitchResolvable[T, Val]) Accepted() *SwitchResolvable[T, Val] {
 
 func (ir *SwitchResolvable[T, Val]) AcceptedIf(field string, equals string) *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AcceptedIf(field, equals))
+	return ir
+}
+
+func (ir *SwitchResolvable[T, Val]) Boolean() *SwitchResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Boolean())
+	return ir
+}
+
+func (ir *SwitchResolvable[T, Val]) Declined() *SwitchResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Declined())
 	return ir
 }
 
