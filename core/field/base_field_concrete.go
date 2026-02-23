@@ -160,7 +160,7 @@ func (rg *BaseFieldConcrete) GenerateImplicitRules() []rules.IRule {
 		outRules = append(outRules, rules.Prohibited())
 	}
 	if rg.ReadOnlyBool {
-		outRules = append(outRules, rules.ExactMatch(rg.DefaultValueArr)) // TODO - this is not a true read only. It should the original server value not just the default value
+		outRules = append(outRules, rules.Is(rg.DefaultValueArr)) // TODO - this is not a true read only. It should the original server value not just the default value
 	}
 	if rg.RequiredBool {
 		outRules = append(outRules, rules.Required())

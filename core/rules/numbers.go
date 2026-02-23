@@ -1,12 +1,14 @@
 package rules
 
 import (
-	"fmt"
 	"math"
-	"regexp"
 	"strconv"
+	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/iridiumgo/iridium/core/context/ctxRules"
+	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/i18n"
 )
 
@@ -34,8 +36,25 @@ func Numeric() *Rule {
 
 // Decimal validates decimal format with max decimal places using REGEX.
 func Decimals(maxDecimalPlaces int) *Rule {
-	rx := regexp.MustCompile(fmt.Sprintf(`^[+-]?\d+(?:\.(\d{1,%d}))?$`, maxDecimalPlaces))
-	return regexAll(rx, i18n.T("validation.decimal", strconv.Itoa(maxDecimalPlaces)))
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			for _, v := range value {
+				if v == "" {
+					continue
+				}
+				if _, err := strconv.ParseFloat(v, 64); err != nil {
+					return false, w(i18n.T("validation.numeric", maxDecimalPlaces))
+				}
+
+				if dot := strings.IndexByte(v, '.'); dot != -1 {
+					if len(value)-dot-1 > maxDecimalPlaces {
+						return false, w(i18n.T("validation.decimal", strconv.Itoa(maxDecimalPlaces)))
+					}
+				}
+			}
+			return true, nil
+		},
+	}
 }
 
 // Integer validates that each non-empty value is a valid whole number using strconv.ParseInt
@@ -79,8 +98,25 @@ func NumberBetween(min, max float64) *Rule {
 // Digits validates that each value is exactly n numeric digits.
 // Example: Digits(3) will validate that each value is exactly 3 digits long.
 func Digits(n int) *Rule {
-	rx := regexp.MustCompile(fmt.Sprintf(`^\d{%d}$`, n))
-	return regexAll(rx, i18n.T("validation.digits", strconv.Itoa(n)))
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			for _, v := range value {
+				if v == "" {
+					continue
+				}
+				if utf8.RuneCountInString(v) != n {
+					return false, w(i18n.T("validation.digits", n))
+				}
+
+				for _, r := range v {
+					if !unicode.IsDigit(r) {
+						return false, w(i18n.T("validation.digits", n))
+					}
+				}
+			}
+			return true, []string{}
+		},
+	}
 }
 
 // EqualsInteger validates that all non-empty values are exactly equal to target.
@@ -176,25 +212,31 @@ func Step(step float64, epsilon ...float64) *Rule {
 	if len(epsilon) > 0 {
 		e = epsilon[0]
 	}
+
 	return &Rule{
 		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			if step <= 0 {
+				logger.Error("Step must be greater than 0")
+				return false, []string{}
+			}
+
 			for _, s := range value {
 				if s == "" {
 					continue
 				}
+
 				n, err := strconv.ParseFloat(s, 64)
 				if err != nil {
 					return false, w(i18n.T("validation.numeric"))
 				}
 
-				// Check if the number is a multiple of the step.
-				remainder := math.Abs(math.Remainder(n, step))
-
-				if remainder > e && math.Abs(remainder-step) > e {
+				q := n / step
+				if math.Abs(q-math.Round(q)) > e {
 					return false, w(i18n.T("validation.step", fmtFloat(step)))
 				}
 			}
+
 			return true, []string{}
 		},
 	}
