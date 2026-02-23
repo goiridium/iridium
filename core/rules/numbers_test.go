@@ -113,3 +113,33 @@ func TestInteger(t *testing.T) {
 		t.Error("Integer passed decimal")
 	}
 }
+
+func TestStep_ValidFloatingPointCases(t *testing.T) {
+	tests := map[float64][]string{
+		0.1:   []string{"0.1", "0.2", "0.3", "0.4", "1", "1203.3"},
+		1:     []string{"1", "1203"},
+		10.25: []string{"10.25", "20.50"},
+		2:     []string{"-2", "-40"},
+	}
+
+	for step, vals := range tests {
+		ok, _ := Step(step).ValidationCallback(nil, vals)
+		if !ok {
+			t.Fatalf("expected %s to be valid for step %f", vals, step)
+		}
+	}
+}
+
+func TestStep_InValidFloatingPointCases(t *testing.T) {
+	tests := map[float64][]string{
+		0.1: []string{"0.01", "0.1"}, // One is wrong
+		2:   []string{"3", "333"},
+	}
+
+	for step, vals := range tests {
+		ok, _ := Step(step).ValidationCallback(nil, vals)
+		if ok {
+			t.Fatalf("expected %s to be invalid for step %f", vals, step)
+		}
+	}
+}

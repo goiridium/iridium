@@ -7,17 +7,30 @@ import (
 	"github.com/iridiumgo/iridium/i18n"
 )
 
+var trueBools = map[string]any{
+	"true": nil, "1": nil, "on": nil, "yes": nil,
+}
+
+var falseBools = map[string]any{
+	"false": nil, "0": nil, "off": nil, "no": nil,
+}
+
+var bools = map[string]any{
+	"true": nil, "1": nil, "on": nil, "yes": nil,
+	"false": nil, "0": nil, "off": nil, "no": nil,
+}
+
 // Accepted passes when every non-empty value represents an explicit user “yes/accept”.
 func Accepted() *Rule {
-	acceptedMap := map[string]bool{"yes": true, "on": true, "1": true, "true": true}
 	return &Rule{
 		CurrentlyRequired: true,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			for _, s := range value {
+				s = strings.ToLower(strings.TrimSpace(s))
 				if s == "" {
 					continue
 				}
-				if !acceptedMap[strings.ToLower(strings.TrimSpace(s))] {
+				if _, ok := trueBools[s]; !ok {
 					return false, w(i18n.T("validation.accepted"))
 				}
 			}
@@ -41,39 +54,34 @@ func AcceptedIf(field string, equals string) *Rule {
 
 // Boolean passes when every non-empty value is a valid boolean representation.
 func Boolean() *Rule {
-	valid := map[string]bool{
-		"true": true, "false": true,
-		"1": true, "0": true,
-		"on": true, "off": true,
-		"yes": true, "no": true,
-	}
 	return &Rule{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
-			for _, s := range value {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, values []string) (bool, []string) {
+			for _, s := range values {
+				s = strings.ToLower(strings.TrimSpace(s))
 				if s == "" {
 					continue
 				}
-				if !valid[strings.ToLower(strings.TrimSpace(s))] {
+				if _, ok := bools[s]; !ok {
 					return false, w(i18n.T("validation.boolean"))
 				}
 			}
-			return true, []string{}
+			return true, nil
 		},
 	}
 }
 
 // Declined passes when every non-empty value represents an explicit user “no/decline”.
 func Declined() *Rule {
-	declinedMap := map[string]bool{"no": true, "off": true, "0": true, "false": true}
 	return &Rule{
 		CurrentlyRequired: true,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			for _, s := range value {
+				s = strings.ToLower(strings.TrimSpace(s))
 				if s == "" {
 					continue
 				}
-				if !declinedMap[strings.ToLower(strings.TrimSpace(s))] {
+				if _, ok := falseBools[s]; !ok {
 					return false, w(i18n.T("validation.declined"))
 				}
 			}

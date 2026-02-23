@@ -197,7 +197,7 @@ func Bail(rulesList ...Rule) *Rule {
 	}
 }
 
-func ExactMatch(expected []string) *Rule {
+func Is(expected []string) *Rule {
 	return &Rule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			// Check lengths first
@@ -205,12 +205,11 @@ func ExactMatch(expected []string) *Rule {
 				return false, w(i18n.T("validation.readonly_modified"))
 			}
 
-			for _, v := range value {
-				if _, ok := expectedMap[v]; !ok {
+			for i := range len(value) {
+				if value[i] != expected[i] {
 					return false, w(i18n.T("validation.readonly_modified"))
 				}
 			}
-
 			return true, []string{}
 		},
 	}
