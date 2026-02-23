@@ -72,8 +72,6 @@ func ArrayCount(count int) *Rule {
 	}
 }
 
-const RuleArrayCount string = "Count"
-
 // MinCount requires at least min non-empty items in the []string.
 func ArrayMinCount(min int) *Rule {
 	return &Rule{
