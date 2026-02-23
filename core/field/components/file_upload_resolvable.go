@@ -299,13 +299,13 @@ func (r *FileUploadResolvable[T, Val]) LiveFn(value func(ctx *ctxPage.Field[T]) 
 }
 
 // DebounceMs will apply a millisecond debounce rate to your field to prevent excessive server requests.
-func (r *FileUploadResolvable[T, Val]) DebounceMs(debounce int) *FileUploadResolvable[T, Val] {
+func (r *FileUploadResolvable[T, Val]) DebounceMs(debounce uint) *FileUploadResolvable[T, Val] {
 	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
 	return r
 }
 
 // DebounceMsFn is a callback wrapper for DebounceMs
-func (r *FileUploadResolvable[T, Val]) DebounceMsFn(debounce func(ctx *ctxPage.Field[T]) int) *FileUploadResolvable[T, Val] {
+func (r *FileUploadResolvable[T, Val]) DebounceMsFn(debounce func(ctx *ctxPage.Field[T]) uint) *FileUploadResolvable[T, Val] {
 	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
 	return r
 }

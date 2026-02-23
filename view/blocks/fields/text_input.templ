@@ -62,7 +62,9 @@ templ inputField(i *Input) {
             class="input"
 			disabled?={ i.IsDisabled() }
 			readonly?={ i.IsReadOnly() && !i.IsDisabled() }
-			required?={ i.IsRequired() }
+			if i.IsRequired() {
+			    required 
+			}
 			{ i.GetAttributes()... }
 		/>
 		// Suffix icon
