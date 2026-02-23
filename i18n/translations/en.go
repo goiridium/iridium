@@ -41,6 +41,7 @@ var En = map[string]string{
 	"errors.too_many_attempts": "Too many attempts. Please try again later.",
 
 	/* Validation */
+	"validation.general":               "Validation failed",
 	"validation.readonly_modified":     "This field cannot be modified",
 	"validation.all_errors":            "All errors",
 	"validaiton.max_length":            "Maximum length is %d characters",

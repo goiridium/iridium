@@ -2,30 +2,72 @@ package rules
 
 import (
 	"encoding/json"
-	"regexp"
+	"net"
+	"net/mail"
 	"strings"
 	"unicode"
 
+	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context/ctxRules"
+	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/i18n"
 )
 
 // Alpha validates that each non-empty value consists only of letters.
 func Alpha() *Rule {
-	rx := regexp.MustCompile(`^[A-Za-z]+$`)
-	return regexAll(rx, i18n.T("validation.alpha"))
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			for _, s := range value {
+				if s == "" {
+					continue
+				}
+				if strings.IndexFunc(s, func(c rune) bool {
+					return !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'))
+				}) != -1 {
+					return false, w(i18n.T("validation.alpha"))
+				}
+			}
+			return true, []string{}
+		},
+	}
 }
 
 // AlphaNumeric validates that each non-empty value consists only of letters and digits.
 func AlphaNumeric() *Rule {
-	rx := regexp.MustCompile(`^[A-Za-z0-9]+$`)
-	return regexAll(rx, i18n.T("validation.alpha_numeric"))
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			for _, s := range value {
+				if s == "" {
+					continue
+				}
+				if strings.IndexFunc(s, func(c rune) bool {
+					return !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'))
+				}) != -1 {
+					return false, w(i18n.T("validation.alpha_numeric"))
+				}
+			}
+			return true, []string{}
+		},
+	}
 }
 
-// AlphaDash validates that values contain only letters, hyphens, or underscores.
+// AlphaDash validates that values contain only letters, numbers, hyphens, or underscores.
 func AlphaDash() *Rule {
-	rx := regexp.MustCompile(`^[A-Za-z\-_]+$`)
-	return regexAll(rx, i18n.T("validation.alpha_dash"))
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			for _, s := range value {
+				if s == "" {
+					continue
+				}
+				if strings.IndexFunc(s, func(c rune) bool {
+					return !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_')
+				}) != -1 {
+					return false, w(i18n.T("validation.alpha_dash"))
+				}
+			}
+			return true, []string{}
+		},
+	}
 }
 
 // Ascii validates that each rune is ASCII and printable.
@@ -33,8 +75,8 @@ func Ascii() *Rule {
 	return &Rule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			for _, s := range value {
-				for _, r := range s {
-					if r > unicode.MaxASCII || !unicode.IsPrint(r) {
+				for i := 0; i < len(s); i++ {
+					if s[i] > unicode.MaxASCII {
 						return false, w(i18n.T("validation.ascii"))
 					}
 				}
@@ -119,13 +161,17 @@ func Uppercase() *Rule {
 func Same(other string) *Rule {
 	return &Rule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
-			ov, _ := ctx.GetArr(other)
-			ref := ""
-			if len(ov) > 0 {
-				ref = ov[0]
+			ov, err := ctx.GetArr(other)
+			if err != nil {
+				logger.Error("Same rule error: failed to get other field value", "field", other, "error", err)
+				return false, w(i18n.T("validation.general"))
 			}
-			for _, s := range value {
-				if s != ref {
+			if len(ov) != len(value) {
+				return false, w(i18n.T("validation.same", other))
+			}
+
+			for i := range len(ov) {
+				if ov[i] != value[i] {
 					return false, w(i18n.T("validation.same", other))
 				}
 			}
@@ -160,23 +206,31 @@ func StartsWith(prefixes ...string) *Rule {
 
 // Email validates that each non-empty value matches a basic email pattern.
 func Email() *Rule {
-	rx := regexp.MustCompile(`^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$`)
-	return regexAll(rx, i18n.T("validation.email"))
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			for _, s := range value {
+				if s == "" {
+					continue
+				}
+				if _, err := mail.ParseAddress(s); err != nil {
+					return false, w(i18n.T("validation.email"))
+				}
+			}
+			return true, []string{}
+		},
+	}
 }
 
 // In validates that every value appears in the allowed set.
 func In(allowed []string) *Rule {
-	set := make(map[string]struct{}, len(allowed))
-	for _, a := range allowed {
-		set[a] = struct{}{}
-	}
+	set := collections.SetOf[string](allowed...)
 	return &Rule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			for _, v := range value {
 				if v == "" {
 					continue
 				}
-				if _, ok := set[v]; !ok {
+				if !set.Contains(v) {
 					return false, w(i18n.T("validation.in", strings.Join(allowed, ", ")))
 				}
 			}
@@ -206,15 +260,13 @@ func DoesntStartWith(prefixes ...string) *Rule {
 
 // IPAddress validates that each non-empty value is a valid IPv4 or IPv6 address.
 func IPAddress() *Rule {
-	ip4 := regexp.MustCompile(`^((25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)\.){3}(25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)$`)
-	ip6 := regexp.MustCompile(`^([0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4}$`)
 	return &Rule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			for _, s := range value {
 				if s == "" {
 					continue
 				}
-				if !(ip4.MatchString(s) || ip6.MatchString(s)) {
+				if ip := net.ParseIP(s); ip == nil {
 					return false, w(i18n.T("validation.ip_address"))
 				}
 			}
