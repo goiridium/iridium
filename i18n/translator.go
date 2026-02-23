@@ -41,32 +41,19 @@ func SetLocale(locale string) {
 
 func T(key string, args ...any) string {
 	if GlobalTranslator == nil {
-		if len(args) == 0 {
-			return key
-		}
-		return fmt.Sprintf(key, args...)
+		return key
 	}
-	// try Locale
 	if msg, ok := lookup(GlobalTranslator.Catalog, GlobalTranslator.Locale, key); ok {
-		if len(args) == 0 {
-			return msg
-		}
 		return fmt.Sprintf(msg, args...)
 	}
-	// fallback to default
+
 	if GlobalTranslator.FallbackLocal != "" && GlobalTranslator.FallbackLocal != GlobalTranslator.Locale {
 		if msg, ok := lookup(GlobalTranslator.Catalog, GlobalTranslator.FallbackLocal, key); ok {
-			if len(args) == 0 {
-				return msg
-			}
 			return fmt.Sprintf(msg, args...)
 		}
 	}
-	// missing key -> return key (formatted if args provided)
-	if len(args) == 0 {
-		return key
-	}
-	return fmt.Sprintf(key, args...)
+
+	return key
 }
 
 func lookup(cat Catalog, locale, key string) (string, bool) {
