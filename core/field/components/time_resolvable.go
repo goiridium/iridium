@@ -412,14 +412,14 @@ func (r *TimeResolvable[T, Val]) AttributesFn(attributes func(ctx *ctxPage.Field
 }
 
 // MutateStateBeforeValidate allows you to modify the field's state on inital form load.
-func (r *TimeResolvable[T, Val]) MutateStateBeforeFill(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error), skipEmptyValues ...bool) *TimeResolvable[T, Val] {
-	r.MutateStateBeforeFillFn = fieldUtil.FieldStateTypeConverter(fn, skipEmptyValues...)
+func (r *TimeResolvable[T, Val]) MutateStateBeforeFill(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error)) *TimeResolvable[T, Val] {
+	r.MutateStateBeforeFillFn = fieldUtil.FieldStateTypeConverter(fn, false)
 	return r
 }
 
 // MutateStateBeforeValidate allows you to modify the field's state prior to running validation Rules.
-func (r *TimeResolvable[T, Val]) MutateStateBeforeValidate(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error), skipEmptyValues ...bool) *TimeResolvable[T, Val] {
-	r.MutateStateBeforeValidateFn = fieldUtil.FieldStateTypeConverter(fn, skipEmptyValues...)
+func (r *TimeResolvable[T, Val]) MutateStateBeforeValidate(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error)) *TimeResolvable[T, Val] {
+	r.MutateStateBeforeValidateFn = fieldUtil.FieldStateTypeConverter(fn, false)
 	return r
 }
 
@@ -479,6 +479,12 @@ func (ir *TimeResolvable[T, Val]) VisibleFn(value func(ctx *ctxPage.Field[T]) bo
 	return ir
 }
 
+// TODO - update with typing conversions!
+func (ir *TimeResolvable[T, Val]) In(allowed ...string) *TimeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
+	return ir
+}
+
 func (ir *TimeResolvable[T, Val]) NoImplicitRules() *TimeResolvable[T, Val] {
 	ir.ImplicitRulesBool = false
 	return ir
@@ -489,31 +495,6 @@ func (ir *TimeResolvable[T, Val]) NoImplicitRules() *TimeResolvable[T, Val] {
 func (r *TimeResolvable[T, Val]) Rules(fns ...*rules.Rule) *TimeResolvable[T, Val] {
 	r.ValidationRulesArr = fns
 	return r
-}
-
-func (r *TimeResolvable[T, Val]) Prohibits(other string) *TimeResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
-	return r
-}
-
-func (ir *TimeResolvable[T, Val]) Same(other string) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
-	return ir
-}
-
-// TODO - update with typing conversions!
-func (ir *TimeResolvable[T, Val]) In(allowed ...string) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
-	return ir
-}
-
-func (ir *TimeResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *TimeResolvable[T, Val] {
-	var customRules []*rules.CustomRule[T]
-	for _, r := range rs {
-		customRules = append(customRules, rules.Custom[T](r))
-	}
-	ir.CustomValidationRulesArr = customRules
-	return ir
 }
 
 func (ir *TimeResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *TimeResolvable[T, Val] {
@@ -542,6 +523,20 @@ func (r *TimeResolvable[T, Val]) RequiredWith(fields ...string) *TimeResolvable[
 	return r
 }
 
+func (ir *TimeResolvable[T, Val]) Same(other string) *TimeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
+	return ir
+}
+
+func (ir *TimeResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *TimeResolvable[T, Val] {
+	var customRules []*rules.CustomRule[T]
+	for _, r := range rs {
+		customRules = append(customRules, rules.Custom[T](r))
+	}
+	ir.CustomValidationRulesArr = customRules
+	return ir
+}
+
 func (r *TimeResolvable[T, Val]) Filled() *TimeResolvable[T, Val] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Filled())
 	return r
@@ -552,9 +547,9 @@ func (r *TimeResolvable[T, Val]) Prohibited() *TimeResolvable[T, Val] {
 	return r
 }
 
-func (ir *TimeResolvable[T, Val]) DateAfter(min time.Time) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateAfter(min))
-	return ir
+func (r *TimeResolvable[T, Val]) Prohibits(other string) *TimeResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
+	return r
 }
 
 func (ir *TimeResolvable[T, Val]) DateAfterOrEqual(min time.Time) *TimeResolvable[T, Val] {
@@ -574,6 +569,11 @@ func (ir *TimeResolvable[T, Val]) DateBeforeOrEqual(max time.Time) *TimeResolvab
 
 func (ir *TimeResolvable[T, Val]) DateEquals(exact time.Time) *TimeResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateEquals(exact))
+	return ir
+}
+
+func (ir *TimeResolvable[T, Val]) DateAfter(min time.Time) *TimeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateAfter(min))
 	return ir
 }
 

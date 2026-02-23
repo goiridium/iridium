@@ -13,18 +13,14 @@ func FieldStateTypeConverter[T core.Model, Val types.Value](
 	fn func(state Val, ctx *ctxPage.Field[T]) (Val, error),
 	skipEmptyValues ...bool,
 ) func(state []string, ctx *ctxPage.Field[T]) ([]string, error) {
-	shouldSkipEmptyValues := true
-	var userRequestedASkip *bool
+	var shouldSkipEmptyValues bool
+
 	if len(skipEmptyValues) > 0 {
-		userRequestedASkip = &skipEmptyValues[0]
-	}
-
-	if userRequestedASkip != nil && *userRequestedASkip {
-		shouldSkipEmptyValues = true
+		shouldSkipEmptyValues = skipEmptyValues[0]
 	} else {
+		// Default to true, UNLESS it's a string/slice
+		shouldSkipEmptyValues = true
 		rv := reflect.TypeOf((*Val)(nil)).Elem()
-
-		// If Val is a string or ANY slice, we never skip empty values.
 		if rv.Kind() == reflect.String || rv.Kind() == reflect.Slice {
 			shouldSkipEmptyValues = false
 		}

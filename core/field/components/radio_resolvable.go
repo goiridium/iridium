@@ -240,14 +240,14 @@ func (r *RadioResolvable[T, Val]) AttributesFn(attributes func(ctx *ctxPage.Fiel
 }
 
 // MutateStateBeforeValidate allows you to modify the field's state on inital form load.
-func (r *RadioResolvable[T, Val]) MutateStateBeforeFill(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error), skipEmptyValues ...bool) *RadioResolvable[T, Val] {
-	r.MutateStateBeforeFillFn = fieldUtil.FieldStateTypeConverter(fn, skipEmptyValues...)
+func (r *RadioResolvable[T, Val]) MutateStateBeforeFill(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error)) *RadioResolvable[T, Val] {
+	r.MutateStateBeforeFillFn = fieldUtil.FieldStateTypeConverter(fn, false)
 	return r
 }
 
 // MutateStateBeforeValidate allows you to modify the field's state prior to running validation Rules.
-func (r *RadioResolvable[T, Val]) MutateStateBeforeValidate(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error), skipEmptyValues ...bool) *RadioResolvable[T, Val] {
-	r.MutateStateBeforeValidateFn = fieldUtil.FieldStateTypeConverter(fn, skipEmptyValues...)
+func (r *RadioResolvable[T, Val]) MutateStateBeforeValidate(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error)) *RadioResolvable[T, Val] {
+	r.MutateStateBeforeValidateFn = fieldUtil.FieldStateTypeConverter(fn, false)
 	return r
 }
 
@@ -307,6 +307,11 @@ func (ir *RadioResolvable[T, Val]) VisibleFn(value func(ctx *ctxPage.Field[T]) b
 	return ir
 }
 
+func (ir *RadioResolvable[T, Val]) Same(other string) *RadioResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
+	return ir
+}
+
 func (ir *RadioResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *RadioResolvable[T, Val] {
 	var customRules []*rules.CustomRule[T]
 	for _, r := range rs {
@@ -314,6 +319,39 @@ func (ir *RadioResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallb
 	}
 	ir.CustomValidationRulesArr = customRules
 	return ir
+}
+
+func (r *RadioResolvable[T, Val]) Filled() *RadioResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Filled())
+	return r
+}
+
+func (r *RadioResolvable[T, Val]) Prohibited() *RadioResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
+	return r
+}
+
+func (r *RadioResolvable[T, Val]) Prohibits(other string) *RadioResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
+	return r
+}
+
+// TODO - update with typing conversions!
+func (ir *RadioResolvable[T, Val]) In(allowed ...string) *RadioResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
+	return ir
+}
+
+func (ir *RadioResolvable[T, Val]) NoImplicitRules() *RadioResolvable[T, Val] {
+	ir.ImplicitRulesBool = false
+	return ir
+}
+
+// Rules //
+// Rules allows you to provide a list of validation rules to run on your field.
+func (r *RadioResolvable[T, Val]) Rules(fns ...*rules.Rule) *RadioResolvable[T, Val] {
+	r.ValidationRulesArr = fns
+	return r
 }
 
 func (ir *RadioResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *RadioResolvable[T, Val] {
@@ -342,41 +380,8 @@ func (r *RadioResolvable[T, Val]) RequiredWith(fields ...string) *RadioResolvabl
 	return r
 }
 
-func (r *RadioResolvable[T, Val]) Filled() *RadioResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Filled())
-	return r
-}
-
-func (r *RadioResolvable[T, Val]) Prohibited() *RadioResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
-	return r
-}
-
-func (ir *RadioResolvable[T, Val]) NoImplicitRules() *RadioResolvable[T, Val] {
-	ir.ImplicitRulesBool = false
-	return ir
-}
-
-// Rules //
-// Rules allows you to provide a list of validation rules to run on your field.
-func (r *RadioResolvable[T, Val]) Rules(fns ...*rules.Rule) *RadioResolvable[T, Val] {
-	r.ValidationRulesArr = fns
-	return r
-}
-
-func (r *RadioResolvable[T, Val]) Prohibits(other string) *RadioResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
-	return r
-}
-
-func (ir *RadioResolvable[T, Val]) Same(other string) *RadioResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
-	return ir
-}
-
-// TODO - update with typing conversions!
-func (ir *RadioResolvable[T, Val]) In(allowed ...string) *RadioResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
+func (ir *RadioResolvable[T, Val]) ArrayContains(needle string) *RadioResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayContains(needle))
 	return ir
 }
 
@@ -402,11 +407,6 @@ func (ir *RadioResolvable[T, Val]) ArrayMaxCount(max int) *RadioResolvable[T, Va
 
 func (ir *RadioResolvable[T, Val]) ArrayCountBetween(min, max int) *RadioResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayCountBetween(min, max))
-	return ir
-}
-
-func (ir *RadioResolvable[T, Val]) ArrayContains(needle string) *RadioResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayContains(needle))
 	return ir
 }
 

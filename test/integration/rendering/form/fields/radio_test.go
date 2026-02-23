@@ -146,41 +146,6 @@ func TestFormRadio(t *testing.T) {
 				},
 			},
 		},
-
-		//// Debounce
-		//{
-		//	Name: "Debounce",
-		//	Form: Form("name", d).Schema(
-		//		FormRadio("Name").Debounce(750).Live(),
-		//	),
-		//	Checks: []ElementCheck{
-		//		{
-		//			Selector: selector,
-		//			Attributes: map[string]string{
-		//				"id":         "Name",
-		//				"hx-trigger": "input changed delay:750ms",
-		//			},
-		//		},
-		//	},
-		//},
-		//{
-		//	Name: "DebounceFn",
-		//	Form: Form("name", d).Schema(
-		//		FormRadio("Name").DebounceFn(func(ctx *ctxPage.Field[BasicModel]) uint {
-		//			return 234
-		//		}).Live(),
-		//	),
-		//	Checks: []ElementCheck{
-		//		{
-		//			Selector: selector,
-		//			Attributes: map[string]string{
-		//				"id":         "Name",
-		//				"hx-trigger": "input changed delay:234ms",
-		//			},
-		//		},
-		//	},
-		//},
-
 		// Required
 		{
 			Name: "Required",
