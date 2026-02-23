@@ -47,7 +47,7 @@ func Decimals(maxDecimalPlaces int) *Rule {
 				}
 
 				if dot := strings.IndexByte(v, '.'); dot != -1 {
-					if len(value)-dot-1 > maxDecimalPlaces {
+					if len(v)-dot-1 > maxDecimalPlaces {
 						return false, w(i18n.T("validation.decimal", strconv.Itoa(maxDecimalPlaces)))
 					}
 				}
