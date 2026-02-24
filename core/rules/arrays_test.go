@@ -4,23 +4,6 @@ import (
 	"testing"
 )
 
-func TestArrayBasics(t *testing.T) {
-	ctx := NewFieldContext()
-
-	if ok, _ := ArrayCountBetween(1, 2).ValidationCallback(ctx, []string{"a", "b"}); !ok {
-		t.Fatal("array count between pass")
-	}
-	if ok, _ := ArrayContains("x").ValidationCallback(ctx, []string{"a", "x"}); !ok {
-		t.Fatal("array contains pass")
-	}
-	if ok, _ := ArrayDoesntContain("x").ValidationCallback(ctx, []string{"a", "b"}); !ok {
-		t.Fatal("array doesnt contain pass")
-	}
-	if ok, _ := ArrayDistinct().ValidationCallback(ctx, []string{"a", "b"}); !ok {
-		t.Fatal("array distinct pass")
-	}
-}
-
 func TestArrayContains(t *testing.T) {
 	ctx := NewFieldContext()
 	rule := ArrayContains("target")
@@ -105,6 +88,9 @@ func TestArrayCounts(t *testing.T) {
 			t.Fatal("exact count pass")
 		}
 		if ok, _ := rule.ValidationCallback(ctx, []string{"a", "b"}); ok {
+			t.Fatal("exact count fail")
+		}
+		if ok, _ := rule.ValidationCallback(ctx, []string{"a", "b", "", "", "c"}); ok {
 			t.Fatal("exact count fail")
 		}
 	})
