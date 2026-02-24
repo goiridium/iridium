@@ -13,24 +13,20 @@ func p(layout, value string) time.Time {
 	return t
 }
 
-func TestDateFamily(t *testing.T) {
-	ctx := NewFieldContext() // Assuming this exists in your test utils
+func TestDateTime(t *testing.T) {
+	ctx := NewFieldContext()
+	rule := DateTime()
 
-	// Testing Date() - uses "2006-01-02"
-	if ok, _ := Date().ValidationCallback(ctx, []string{"2024-05-01"}); !ok {
-		t.Fatal("date pass")
+	if ok, _ := rule.ValidationCallback(ctx, []string{"2024-05-01"}); ok {
+		t.Error("expected fail with only date")
 	}
 
-	// Testing DateAfter - uses globals.RFC3339MilliNoZ
-	min := p(globals.RFC3339MilliNoZ, "2024-01-01T00:00:00.000")
-	val := []string{"2024-06-01T00:00:00.000"}
-	if ok, _ := DateAfter(min).ValidationCallback(ctx, val); !ok {
-		t.Fatal("after pass")
+	if ok, _ := rule.ValidationCallback(ctx, []string{"2024-05-01T10:00:00.000"}); !ok {
+		t.Error("expected pass with RFC format in simple Date rule")
 	}
 
-	// Testing DateAfterOrEqual
-	if ok, _ := DateAfterOrEqual(min).ValidationCallback(ctx, []string{"2024-01-01T00:00:00.000"}); !ok {
-		t.Fatal("after_or_equal pass")
+	if ok, _ := rule.ValidationCallback(ctx, []string{""}); !ok {
+		t.Error("expected pass with empty values")
 	}
 }
 
@@ -38,17 +34,39 @@ func TestDate(t *testing.T) {
 	ctx := NewFieldContext()
 	rule := Date()
 
-	// Should pass - valid date
 	if ok, _ := rule.ValidationCallback(ctx, []string{"2024-05-01"}); !ok {
 		t.Error("expected pass with valid date")
 	}
 
-	// Should fail - invalid date format (Date rule expects 2006-01-02)
 	if ok, _ := rule.ValidationCallback(ctx, []string{"2024-05-01T10:00:00"}); ok {
 		t.Error("expected fail with RFC format in simple Date rule")
 	}
 
-	// Should pass - empty values skipped (per your implementation "continue" logic)
+	if ok, _ := rule.ValidationCallback(ctx, []string{""}); !ok {
+		t.Error("expected pass with empty values")
+	}
+}
+
+func TestTime(t *testing.T) {
+	ctx := NewFieldContext()
+	rule := Time()
+
+	if ok, _ := rule.ValidationCallback(ctx, []string{"2024-05-01"}); ok {
+		t.Error("expected fail")
+	}
+
+	if ok, _ := rule.ValidationCallback(ctx, []string{"2024-05-01T10:00:00"}); ok {
+		t.Error("expected fail")
+	}
+
+	if ok, _ := rule.ValidationCallback(ctx, []string{"10:00:05"}); !ok {
+		t.Error("expected pass with empty values")
+	}
+
+	if ok, _ := rule.ValidationCallback(ctx, []string{"10:00:05.123"}); !ok {
+		t.Error("expected pass with empty values")
+	}
+
 	if ok, _ := rule.ValidationCallback(ctx, []string{""}); !ok {
 		t.Error("expected pass with empty values")
 	}
@@ -56,8 +74,8 @@ func TestDate(t *testing.T) {
 
 func TestDateAfter(t *testing.T) {
 	ctx := NewFieldContext()
-	min := p(globals.RFC3339MilliNoZ, "2024-05-01T00:00:00.000")
-	rule := DateAfter(min)
+	date := p(globals.RFC3339MilliNoZ, "2024-05-01T00:00:00.000")
+	rule := DateAfter(date)
 
 	// Should pass - date is after
 	if ok, _ := rule.ValidationCallback(ctx, []string{"2024-05-02T00:00:00.000"}); !ok {
@@ -70,10 +88,58 @@ func TestDateAfter(t *testing.T) {
 	}
 }
 
+func TestDateAfterOrEqual(t *testing.T) {
+	ctx := NewFieldContext()
+	date := p(globals.RFC3339MilliNoZ, "2024-05-01T00:00:00.000")
+	rule := DateAfterOrEqual(date)
+
+	// Should pass - date is after
+	if ok, _ := rule.ValidationCallback(ctx, []string{"2024-05-02T00:00:00.000"}); !ok {
+		t.Error("expected pass")
+	}
+	if ok, _ := rule.ValidationCallback(ctx, []string{"2024-05-01T00:00:00.000"}); !ok {
+		t.Error("expected pass")
+	}
+
+	// Should fail - date is before
+	if ok, _ := rule.ValidationCallback(ctx, []string{"2024-04-01T00:00:00.000"}); ok {
+		t.Error("expected fail")
+	}
+
+	if ok, _ := rule.ValidationCallback(ctx, []string{""}); !ok {
+		t.Error("expected fail")
+	}
+}
+
+func TestDateBefore(t *testing.T) {
+	ctx := NewFieldContext()
+	date := p(globals.RFC3339MilliNoZ, "2024-05-01T00:00:00.000")
+	rule := DateBeforeOrEqual(date)
+
+	// Should fail - equal
+	if ok, _ := rule.ValidationCallback(ctx, []string{"2024-05-01T00:00:00.000"}); !ok {
+		t.Error("expected pass when date is equal")
+	}
+
+	// Should fail - after
+	if ok, _ := rule.ValidationCallback(ctx, []string{"2024-05-02T00:00:00.000"}); ok {
+		t.Error("expected fail when date is after max")
+	}
+
+	// Should pass - before
+	if ok, _ := rule.ValidationCallback(ctx, []string{"2024-01-02T00:00:00.000"}); !ok {
+		t.Error("expected fail when date is after max")
+	}
+
+	if ok, _ := rule.ValidationCallback(ctx, []string{""}); !ok {
+		t.Error("expected fail when date is after max")
+	}
+}
+
 func TestDateBeforeOrEqual(t *testing.T) {
 	ctx := NewFieldContext()
-	max := p(globals.RFC3339MilliNoZ, "2024-05-01T00:00:00.000")
-	rule := DateBeforeOrEqual(max)
+	date := p(globals.RFC3339MilliNoZ, "2024-05-01T00:00:00.000")
+	rule := DateBeforeOrEqual(date)
 
 	// Should pass - equal
 	if ok, _ := rule.ValidationCallback(ctx, []string{"2024-05-01T00:00:00.000"}); !ok {
@@ -84,6 +150,29 @@ func TestDateBeforeOrEqual(t *testing.T) {
 	if ok, _ := rule.ValidationCallback(ctx, []string{"2024-05-02T00:00:00.000"}); ok {
 		t.Error("expected fail when date is after max")
 	}
+}
+
+func TestDateEquals(t *testing.T) {
+	ctx := NewFieldContext()
+	date := p(globals.RFC3339MilliNoZ, "2024-05-01T00:00:00.000")
+	rule := DateBeforeOrEqual(date)
+
+	if ok, _ := rule.Validate(ctx, []string{"2024-05-01T00:00:00.000"}); !ok {
+		t.Error("expected pass when date is equal")
+	}
+
+	if ok, _ := rule.Validate(ctx, []string{"2025-05-01T00:00:00.000"}); ok {
+		t.Error("expected fail when date is after max")
+	}
+
+	if ok, _ := rule.Validate(ctx, []string{"2025-01-01T00:00:00.000"}); ok {
+		t.Error("expected fail when date is before max")
+	}
+
+	if ok, _ := rule.Validate(ctx, []string{""}); !ok {
+		t.Error("expected pass when date is empty")
+	}
+
 }
 
 func TestIncrements(t *testing.T) {
