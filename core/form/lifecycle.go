@@ -329,6 +329,19 @@ func (flm *FormLifecycleManager[T]) ResolveTarget(name string) (field.IFormField
 	return resolved, nil
 }
 
+func ResolveTypedTarget[FormType core.Model, Target field.IFormField](lifecycle *FormLifecycleManager[FormType], name string) (Target, error) {
+	var zero Target
+	x, err := lifecycle.ResolveTarget(name)
+	if err != nil {
+		return zero, err
+	}
+	c, ok := x.(Target)
+	if !ok {
+		return zero, errors.New("Could not properly cast field to target type")
+	}
+	return c, nil
+}
+
 func (flm *FormLifecycleManager[T]) ResolveTargetNoValidation(name string) (field.IFormField, error) {
 	targetedFieldNode, ok := flm.FlatForm[name]
 	if !ok {
