@@ -2,6 +2,156 @@ package rules
 
 import "testing"
 
+func TestSingle(t *testing.T) {
+	ctx := NewFieldContext()
+	rule := Single()
+
+	t.Run("Two values provided", func(t *testing.T) {
+		if ok, _ := rule.ValidationCallback(ctx, []string{"a", "b"}); ok {
+			t.Fatal("expected fail")
+		}
+	})
+
+	t.Run("One empty value provided", func(t *testing.T) {
+		if ok, _ := rule.ValidationCallback(ctx, []string{""}); !ok {
+			t.Fatal("expected pass")
+		}
+	})
+
+	t.Run("Many empties and a single non-empty", func(t *testing.T) {
+		if ok, _ := rule.ValidationCallback(ctx, []string{"", "", "a"}); ok {
+			t.Fatal("expected fail")
+		}
+	})
+
+	t.Run("A single value", func(t *testing.T) {
+		if ok, _ := rule.ValidationCallback(ctx, []string{"a"}); !ok {
+			t.Fatal("expected pass")
+		}
+	})
+}
+
+func TestRequired(t *testing.T) {
+	ctx := NewFieldContext()
+	cb := Required()
+
+	t.Run("Value is set", func(t *testing.T) {
+		if ok, _ := cb.ValidationCallback(ctx, []string{"a"}); !ok {
+			t.Fatal("expected pass")
+		}
+	})
+
+	t.Run("Value array is many empty", func(t *testing.T) {
+		if ok, _ := cb.ValidationCallback(ctx, make([]string, 5)); ok {
+			t.Fatal("expected fail")
+		}
+	})
+
+	t.Run("Value array is a single empty", func(t *testing.T) {
+		if ok, _ := cb.Validate(ctx, []string{""}); ok {
+			t.Fatal("expected fail")
+		}
+	})
+
+	t.Run("Value array is a single non-empty, rest are empties", func(t *testing.T) {
+		x := make([]string, 5)
+		x[3] = "a"
+		if ok, _ := cb.Validate(ctx, x); ok {
+			t.Fatal("expected fail")
+		}
+	})
+}
+
+func TestRequiredIf(t *testing.T) {
+	ctx := NewFieldContextWithData(map[string][]string{
+		"fieldOne": {"b"},
+	})
+
+	t.Run("Field is not-empty and condition for required met", func(t *testing.T) {
+		rule := RequiredIf("fieldOne", "b")
+		if ok, _ := rule.Validate(ctx, []string{"a"}); !ok {
+			t.Fatal("expected pass")
+		}
+	})
+
+	t.Run("Field is empty and condition for required met", func(t *testing.T) {
+		rule := RequiredIf("fieldOne", "b")
+		if ok, _ := rule.Validate(ctx, []string{""}); ok {
+			t.Fatal("expected fail")
+		}
+	})
+
+	t.Run("Field is empty and condition for required not met", func(t *testing.T) {
+		rule := RequiredIf("fieldOne", "c")
+		if ok, _ := rule.Validate(ctx, []string{""}); !ok {
+			t.Fatal("expected pass")
+		}
+	})
+
+	t.Run("Field is not-empty and condition for required not met", func(t *testing.T) {
+		rule := RequiredIf("fieldOne", "c")
+		if ok, _ := rule.Validate(ctx, []string{"a"}); !ok {
+			t.Fatal("expected pass")
+		}
+	})
+}
+
+func TestRequiredWith(t *testing.T) {
+	ctx := NewFieldContextWithData(map[string][]string{
+		"fieldOne":   {"b"},
+		"fieldTwo":   {},
+		"fieldThree": {"c"},
+	})
+
+	t.Run("Has required field, but value is empty", func(t *testing.T) {
+		if ok, _ := RequiredWith([]string{"fieldOne"}).Validate(ctx, []string{""}); ok {
+			t.Fatal("expected fail")
+		}
+	})
+
+	t.Run("Has required field, but value is non-empty", func(t *testing.T) {
+		if ok, _ := RequiredWith([]string{"fieldOne"}).Validate(ctx, []string{"a"}); !ok {
+			t.Fatal("expected pass")
+		}
+	})
+
+	t.Run("Required field list is empty, value is empty", func(t *testing.T) {
+		if ok, _ := RequiredWith([]string{""}).Validate(ctx, []string{""}); !ok {
+			t.Fatal("expected pass")
+		}
+	})
+
+	t.Run("Required field list is empty, value is non-empty", func(t *testing.T) {
+		if ok, _ := RequiredWith([]string{""}).Validate(ctx, []string{"a", "b"}); !ok {
+			t.Fatal("expected pass")
+		}
+	})
+
+	t.Run("One field is empty, the other is not - value is non-empty", func(t *testing.T) {
+		if ok, _ := RequiredWith([]string{"fieldOne", "fieldTwo"}).Validate(ctx, []string{"a", "b"}); !ok {
+			t.Fatal("expected pass")
+		}
+	})
+
+	t.Run("One field is empty, the other is not - value is empty", func(t *testing.T) {
+		if ok, _ := RequiredWith([]string{"fieldOne", "fieldTwo"}).Validate(ctx, []string{}); ok {
+			t.Fatal("expected pass")
+		}
+	})
+
+	t.Run("Required field is empty, value is empty", func(t *testing.T) {
+		if ok, _ := RequiredWith([]string{"fieldTwo"}).Validate(ctx, []string{}); !ok {
+			t.Fatal("expected pass")
+		}
+	})
+
+	t.Run("Required field is empty, value is not-empty", func(t *testing.T) {
+		if ok, _ := RequiredWith([]string{"fieldTwo"}).Validate(ctx, []string{"a"}); !ok {
+			t.Fatal("expected pass")
+		}
+	})
+}
+
 func TestLengthBetween(t *testing.T) {
 	t.Run("Basic", func(t *testing.T) {
 		if passed, _ := LengthBetween(1, 2).Validate(nil, []string{"a"}); !passed {
