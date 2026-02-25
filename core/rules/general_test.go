@@ -243,6 +243,11 @@ func TestMaxLength(t *testing.T) {
 			t.Fatal("max length failed")
 		}
 	})
+	t.Run("Empty values are ignored", func(t *testing.T) {
+		if passed, _ := MaxLength(2).Validate(nil, []string{""}); !passed {
+			t.Fatal("expected pass")
+		}
+	})
 }
 
 func TestMinLength(t *testing.T) {
@@ -267,6 +272,40 @@ func TestMinLength(t *testing.T) {
 			t.Fatal("expected failure")
 		}
 	})
+	t.Run("Empty values are ignored", func(t *testing.T) {
+		if passed, _ := MinLength(2).Validate(nil, []string{""}); !passed {
+			t.Fatal("expected pass")
+		}
+	})
+}
+
+func TestExactLength(t *testing.T) {
+	ctx := NewFieldContext()
+	rule := ExactLength(2)
+
+	t.Run("Matches length or all values", func(t *testing.T) {
+		if ok, _ := rule.ValidationCallback(ctx, []string{"ab", "bb"}); !ok {
+			t.Fatal("Expected pass")
+		}
+	})
+
+	t.Run("One value does not match", func(t *testing.T) {
+		if ok, _ := rule.ValidationCallback(ctx, []string{"ab", "bbv"}); ok {
+			t.Fatal("Expected fail")
+		}
+	})
+
+	t.Run("True rune count", func(t *testing.T) {
+		if ok, _ := rule.ValidationCallback(nil, []string{"🫡✅️"}); !ok {
+			t.Fatal("length between failed")
+		}
+	})
+
+	t.Run("Empty values are ignored", func(t *testing.T) {
+		if ok, _ := rule.Validate(ctx, []string{}); !ok {
+			t.Fatal("Expected pass")
+		}
+	})
 }
 
 func TestLengthBetween(t *testing.T) {
@@ -278,6 +317,11 @@ func TestLengthBetween(t *testing.T) {
 	t.Run("True rune count", func(t *testing.T) {
 		if passed, _ := LengthBetween(1, 1).Validate(nil, []string{"🤘"}); !passed {
 			t.Fatal("length between failed")
+		}
+	})
+	t.Run("Empty values are ignored", func(t *testing.T) {
+		if ok, _ := LengthBetween(1, 2).Validate(nil, []string{}); !ok {
+			t.Fatal("Expected pass")
 		}
 	})
 }
