@@ -21,7 +21,8 @@ func Single() *Rule {
 	}
 }
 
-// Required checks if a field has at least one non-empty value.
+// Required checks if then length of the value array is non-zero,
+// and all trimmed values are not equal to ""
 func Required() *Rule {
 	return &Rule{
 		CurrentlyRequired: true,
@@ -30,11 +31,11 @@ func Required() *Rule {
 				return false, w(i18n.T("validation.required"))
 			}
 			for _, v := range value {
-				if strings.TrimSpace(v) != "" {
-					return true, []string{}
+				if strings.TrimSpace(v) == "" {
+					return false, w(i18n.T("validation.required"))
 				}
 			}
-			return false, w(i18n.T("validation.required"))
+			return true, []string{}
 		},
 	}
 }
