@@ -186,17 +186,15 @@ func LengthBetween(min, max int) *Rule {
 }
 
 // Bail groups together multiple rules and stops on the first failure.
-func Bail(rulesList ...Rule) *Rule {
+func Bail(rulesList ...IRule) *Rule {
 	return &Rule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
-			var failed = false
 			for _, r := range rulesList {
-				if ok, msg := r.ValidationCallback(ctx, value); !ok {
-					failed = true
+				if ok, msg := r.Validate(ctx, value); !ok {
 					return false, msg
 				}
 			}
-			return !failed, []string{}
+			return true, []string{}
 		},
 	}
 }

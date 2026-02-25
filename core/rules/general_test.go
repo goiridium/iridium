@@ -1,6 +1,10 @@
 package rules
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/iridiumgo/iridium/core/context/ctxPage"
+)
 
 func TestSingle(t *testing.T) {
 	ctx := NewFieldContext()
@@ -322,6 +326,54 @@ func TestLengthBetween(t *testing.T) {
 	t.Run("Empty values are ignored", func(t *testing.T) {
 		if ok, _ := LengthBetween(1, 2).Validate(nil, []string{}); !ok {
 			t.Fatal("Expected pass")
+		}
+	})
+}
+
+func TestBail(t *testing.T) {
+	var out string
+	ruleOne := &CustomRule[string]{
+		ValidationCallback: func(ctx *ctxPage.Field[string], value []string) (bool, []string) {
+			out += value[0]
+			return true, nil
+		},
+	}
+	ruleTwo := &CustomRule[string]{
+		ValidationCallback: func(ctx *ctxPage.Field[string], value []string) (bool, []string) {
+			out += value[0]
+			return true, nil
+		},
+	}
+	ruleThree := &CustomRule[string]{
+		ValidationCallback: func(ctx *ctxPage.Field[string], value []string) (bool, []string) {
+			return false, []string{"aa"}
+		},
+	}
+	t.Run("Test that all rules run", func(t *testing.T) {
+		out = ""
+		expectedOut := "aa"
+
+		if ok, _ := Bail(ruleOne, ruleTwo).Validate(&ctxPage.Field[string]{}, []string{"a"}); !ok {
+			t.Fatal("expected pass in bail command")
+		}
+		if out != expectedOut {
+			t.Fatalf("expected %s, got %s", expectedOut, out)
+		}
+	})
+	t.Run("Test that all rules run", func(t *testing.T) {
+		out = ""
+		expectedOut := "a"
+
+		if ok, _ := Bail(ruleOne, ruleThree, ruleTwo).Validate(&ctxPage.Field[string]{}, []string{"a"}); ok {
+			t.Fatal("expected failure in bail command")
+		}
+		if out != expectedOut {
+			t.Fatalf("expected %s, got %s", expectedOut, out)
+		}
+	})
+	t.Run("Empty bail command", func(t *testing.T) {
+		if ok, _ := Bail().Validate(&ctxPage.Field[string]{}, []string{"a"}); !ok {
+			t.Fatal("expected pass")
 		}
 	})
 }
