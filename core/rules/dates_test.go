@@ -75,7 +75,7 @@ func TestTime(t *testing.T) {
 func TestDateAfter(t *testing.T) {
 	ctx := NewFieldContext()
 	date := p(globals.RFC3339MilliNoZ, "2024-05-01T00:00:00.000")
-	rule := DateAfter(date)
+	rule := TimeAfter(date)
 
 	// Should pass - date is after
 	if ok, _ := rule.ValidationCallback(ctx, []string{"2024-05-02T00:00:00.000"}); !ok {
@@ -91,7 +91,7 @@ func TestDateAfter(t *testing.T) {
 func TestDateAfterOrEqual(t *testing.T) {
 	ctx := NewFieldContext()
 	date := p(globals.RFC3339MilliNoZ, "2024-05-01T00:00:00.000")
-	rule := DateAfterOrEqual(date)
+	rule := TimeAfterOrEqual(date)
 
 	// Should pass - date is after
 	if ok, _ := rule.ValidationCallback(ctx, []string{"2024-05-02T00:00:00.000"}); !ok {
@@ -114,7 +114,7 @@ func TestDateAfterOrEqual(t *testing.T) {
 func TestDateBefore(t *testing.T) {
 	ctx := NewFieldContext()
 	date := p(globals.RFC3339MilliNoZ, "2024-05-01T00:00:00.000")
-	rule := DateBeforeOrEqual(date)
+	rule := TimeBeforeOrEqual(date)
 
 	// Should fail - equal
 	if ok, _ := rule.ValidationCallback(ctx, []string{"2024-05-01T00:00:00.000"}); !ok {
@@ -139,7 +139,7 @@ func TestDateBefore(t *testing.T) {
 func TestDateBeforeOrEqual(t *testing.T) {
 	ctx := NewFieldContext()
 	date := p(globals.RFC3339MilliNoZ, "2024-05-01T00:00:00.000")
-	rule := DateBeforeOrEqual(date)
+	rule := TimeBeforeOrEqual(date)
 
 	// Should pass - equal
 	if ok, _ := rule.ValidationCallback(ctx, []string{"2024-05-01T00:00:00.000"}); !ok {
@@ -155,7 +155,7 @@ func TestDateBeforeOrEqual(t *testing.T) {
 func TestDateEquals(t *testing.T) {
 	ctx := NewFieldContext()
 	date := p(globals.RFC3339MilliNoZ, "2024-05-01T00:00:00.000")
-	rule := DateBeforeOrEqual(date)
+	rule := TimeBeforeOrEqual(date)
 
 	if ok, _ := rule.Validate(ctx, []string{"2024-05-01T00:00:00.000"}); !ok {
 		t.Error("expected pass when date is equal")

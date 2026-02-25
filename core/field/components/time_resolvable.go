@@ -548,27 +548,27 @@ func (ir *TimeResolvable[T, Val]) NoImplicitRules() *TimeResolvable[T, Val] {
 }
 
 func (ir *TimeResolvable[T, Val]) DateAfter(min time.Time) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateAfter(min))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeAfter(min))
 	return ir
 }
 
 func (ir *TimeResolvable[T, Val]) DateAfterOrEqual(min time.Time) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateAfterOrEqual(min))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeAfterOrEqual(min))
 	return ir
 }
 
 func (ir *TimeResolvable[T, Val]) DateBefore(max time.Time) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateBefore(max))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeBefore(max))
 	return ir
 }
 
 func (ir *TimeResolvable[T, Val]) DateBeforeOrEqual(max time.Time) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateBeforeOrEqual(max))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeBeforeOrEqual(max))
 	return ir
 }
 
 func (ir *TimeResolvable[T, Val]) DateEquals(exact time.Time) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DateEquals(exact))
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeEquals(exact))
 	return ir
 }
 
