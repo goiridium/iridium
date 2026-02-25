@@ -46,7 +46,6 @@ func Required() *Rule {
 }
 
 // RequiredIf requires this field when another field equals a specific value.
-// TODO - for ths currently required mutation i think we need to return a pointer?
 func RequiredIf(field, equals string) *Rule {
 	r := &Rule{}
 	r.ValidationCallback = func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {

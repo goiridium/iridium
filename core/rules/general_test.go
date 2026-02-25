@@ -300,7 +300,7 @@ func TestExactLength(t *testing.T) {
 	})
 
 	t.Run("True rune count", func(t *testing.T) {
-		if ok, _ := rule.ValidationCallback(nil, []string{"🫡✅️"}); !ok {
+		if ok, _ := rule.ValidationCallback(nil, []string{"🫡z"}); !ok {
 			t.Fatal("length between failed")
 		}
 	})
