@@ -12,7 +12,6 @@ import (
 	"github.com/iridiumgo/iridium/core/collections"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
-	field2 "github.com/iridiumgo/iridium/core/field"
 	attributes2 "github.com/iridiumgo/iridium/core/field/attributes"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/types"
@@ -65,7 +64,7 @@ func registerSelectResolvers[T core.Model, Val types.Value]() {
 				},
 			}
 			// Run validation & update concrete form
-			sc.FailedValidationBool, sc.ValidationMessageArr = field2.RunFieldValidation(ctx, sc.ValueArr, i.UserDefinedRules.GetRuleList(), sc.GenerateImplicitRules())
+			sc.Validate(ctx, sc.ValueArr, i.UserDefinedRules.GetRuleList(), sc.GenerateImplicitRules())
 
 			// Generate the alpine keys and labels.
 			var liveAttrs templ.Attributes
@@ -90,6 +89,8 @@ func registerSelectResolvers[T core.Model, Val types.Value]() {
 					OptionsArr: v.OptionsArr.Get(ctx),
 				},
 			}
+			snc.Validate(ctx, snc.ValueArr, v.UserDefinedRules.GetRuleList(), snc.GenerateImplicitRules())
+
 			if !snc.DisabledBool && !snc.ReadOnlyBool {
 				var err error
 				snc.AttributesMap, err = attributes2.GenerateLiveToggleFieldAttributes(snc.BaseFormFieldConcrete, ctx)

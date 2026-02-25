@@ -6,7 +6,6 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/blocks/field"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
-	field2 "github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/attributes"
 	"github.com/iridiumgo/iridium/core/types"
 )
@@ -28,7 +27,7 @@ func registerRangeResolvers[T core.Model, Val types.Value]() {
 					StepFloat: i.StepFloat.Get(ctx),
 				},
 			}
-			concreteRange.FailedValidationBool, concreteRange.ValidationMessageArr = field2.RunFieldValidation(ctx, concreteRange.ValueArr, i.UserDefinedRules.GetRuleList(), concreteRange.GenerateImplicitRules())
+			concreteRange.Validate(ctx, concreteRange.ValueArr, i.UserDefinedRules.GetRuleList(), concreteRange.GenerateImplicitRules())
 
 			if !concreteRange.DisabledBool && !concreteRange.ReadOnlyBool {
 				var err error

@@ -2,6 +2,7 @@ package field
 
 import (
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/context/ctxRules"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/rules"
 )
@@ -154,16 +155,25 @@ func (bf *BaseFieldConcrete) IsHidden() bool {
 	return bf.HiddenBool
 }
 
-func (rg *BaseFieldConcrete) GenerateImplicitRules() []rules.IRule {
+func (bf *BaseFieldConcrete) GenerateImplicitRules() []rules.IRule {
 	var outRules []rules.IRule
-	if rg.DisabledBool {
+	if bf.DisabledBool {
 		outRules = append(outRules, rules.Prohibited())
 	}
-	if rg.ReadOnlyBool {
-		outRules = append(outRules, rules.Is(rg.DefaultValueArr)) // TODO - this is not a true read only. It should the original server value not just the default value
+	if bf.ReadOnlyBool {
+		outRules = append(outRules, rules.Is(bf.DefaultValueArr)) // TODO - this is not a true read only. It should the original server value not just the default value
 	}
-	if rg.RequiredBool {
+	if bf.RequiredBool {
 		outRules = append(outRules, rules.Required())
 	}
 	return outRules
+}
+
+// Validate will execute the field level validationf or this field. It runs all rules, and applies the required mutations if rules affect any.
+// Implicit rules can't be grabbed from the base field since they are dependent on the actual field, not this embedded struct.
+func (bf *BaseFieldConcrete) Validate(ctx ctxRules.ICtxRule, value []string, baseFieldRules []rules.IRule, implicit []rules.IRule) {
+	result := RunFieldValidation(ctx, value, baseFieldRules, implicit)
+	bf.RequiredBool = result.NowRequired
+	bf.FailedValidationBool = result.Failed
+	bf.ValidationMessageArr = result.ValidationMsgs
 }
