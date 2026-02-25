@@ -8,7 +8,6 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/blocks/field"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
-	field2 "github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/attributes"
 	"github.com/iridiumgo/iridium/core/types"
 )
@@ -45,7 +44,7 @@ func reg[T core.Model, val types.Value]() {
 					MinuteIncrementInt: i.MinuteIncrementInt.Get(ctx),
 				},
 			}
-			dateTimeConcrete.FailedValidationBool, dateTimeConcrete.ValidationMessageArr = field2.RunFieldValidation(ctx, dateTimeConcrete.ValueArr, i.UserDefinedRules.GetRuleList(), dateTimeConcrete.GenerateImplicitRules())
+			dateTimeConcrete.Validate(ctx, dateTimeConcrete.ValueArr, i.UserDefinedRules.GetRuleList(), dateTimeConcrete.GenerateImplicitRules())
 
 			if !dateTimeConcrete.DisabledBool && !dateTimeConcrete.ReadOnlyBool {
 				var err error

@@ -6,7 +6,6 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/blocks/field"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
-	field2 "github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/attributes"
 	"github.com/iridiumgo/iridium/core/types"
 )
@@ -41,7 +40,7 @@ func registerInput[T core.Model, Val types.Value]() {
 					MinLengthInt:     i.MinLengthInt.Get(ctx),
 				},
 			}
-			inputConcrete.FailedValidationBool, inputConcrete.ValidationMessageArr = field2.RunFieldValidation(ctx, inputConcrete.ValueArr, i.UserDefinedRules.GetRuleList(), inputConcrete.GenerateImplicitRules())
+			inputConcrete.Validate(ctx, inputConcrete.ValueArr, i.UserDefinedRules.GetRuleList(), inputConcrete.GenerateImplicitRules())
 
 			if !inputConcrete.DisabledBool && !inputConcrete.ReadOnlyBool {
 				var err error

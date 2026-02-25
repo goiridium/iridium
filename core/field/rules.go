@@ -5,20 +5,28 @@ import (
 	"github.com/iridiumgo/iridium/core/rules"
 )
 
-func RunFieldValidation(ctx ctxRules.ICtxRule, value []string, baseFieldRules []rules.IRule, implicit []rules.IRule) (bool, []string) {
-	var validationMsgs []string
-	var failed bool
+type ValidationResult struct {
+	Failed         bool
+	ValidationMsgs []string
+	NowRequired    bool
+}
+
+func RunFieldValidation(ctx ctxRules.ICtxRule, value []string, baseFieldRules []rules.IRule, implicit []rules.IRule) *ValidationResult {
 	if !ctx.WillValidate() {
-		return false, validationMsgs
+		return &ValidationResult{}
 	}
 	// Run registered rules (if any)
 	r := append(baseFieldRules, implicit...)
+	out := &ValidationResult{Failed: false, ValidationMsgs: []string{}}
 	for _, rule := range r {
 		ok, msg := rule.Validate(ctx, value)
 		if !ok {
-			failed = true
-			validationMsgs = append(validationMsgs, msg...)
+			out.Failed = true
+			out.ValidationMsgs = append(out.ValidationMsgs, msg...)
+		}
+		if out.NowRequired == false {
+			out.NowRequired = rule.Required()
 		}
 	}
-	return failed, validationMsgs
+	return out
 }

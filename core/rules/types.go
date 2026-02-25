@@ -23,6 +23,10 @@ func (r *Rule) Validate(ctx ctxRules.ICtxRule, value []string) (bool, []string) 
 	return r.ValidationCallback(ctx, value)
 }
 
+func (r *Rule) Required() bool {
+	return r.CurrentlyRequired
+}
+
 type CustomRule[M core.Model] struct {
 	ValidationCallback CustomArrValidationCallback[M]
 	// CurrentlyRequired is a flag set by the validation rule itself. Certain rules and determine whether the field is required or not when run
@@ -34,6 +38,11 @@ func (cr *CustomRule[M]) Validate(ctx ctxRules.ICtxRule, value []string) (bool, 
 	return cr.ValidationCallback(ctx.(*ctxPage.Field[M]), value)
 }
 
+func (cr *CustomRule[M]) Required() bool {
+	return cr.CurrentlyRequired
+}
+
 type IRule interface {
 	Validate(ctx ctxRules.ICtxRule, value []string) (bool, []string)
+	Required() bool
 }

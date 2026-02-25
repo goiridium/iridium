@@ -5,7 +5,6 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxPage"
-	field2 "github.com/iridiumgo/iridium/core/field"
 )
 
 func RegisterCustomResolvers[T core.Model]() {
@@ -16,7 +15,7 @@ func RegisterCustomResolvers[T core.Model]() {
 				BaseFormFieldConcrete: v.BaseFormFieldResolvable.Resolve(ctx),
 				TemplComponent:        v.TemplComponent.Get(ctx),
 			}
-			cc.FailedValidationBool, cc.ValidationMessageArr = field2.RunFieldValidation(ctx, cc.ValueArr, v.UserDefinedRules.GetRuleList(), cc.GenerateImplicitRules())
+			cc.Validate(ctx, cc.ValueArr, v.UserDefinedRules.GetRuleList(), cc.GenerateImplicitRules())
 			return cc, nil
 		},
 	)
