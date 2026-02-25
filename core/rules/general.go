@@ -46,10 +46,10 @@ func Required() *Rule {
 }
 
 // RequiredIf requires this field when another field equals a specific value.
-func RequiredIf(field, equals string) *Rule {
+func RequiredIf(field string, equals []string) *Rule {
 	r := &Rule{}
 	r.ValidationCallback = func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
-		if ov, err := ctx.GetArr(field); err == nil && len(ov) > 0 && ov[0] == equals {
+		if ov, err := ctx.GetArr(field); err == nil && slices.Equal(ov, equals) {
 			r.CurrentlyRequired = true
 			return Required().ValidationCallback(ctx, value) // TODO - check if value in here
 		}
@@ -64,7 +64,11 @@ func RequiredWith(fields []string) *Rule {
 		CurrentlyRequired: true,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			for _, f := range fields {
-				if ov, err := ctx.GetArr(f); err == nil && len(ov) > 0 && strings.TrimSpace(ov[0]) != "" {
+				if ov, err := ctx.GetArr(f); err == nil &&
+					len(ov) > 0 &&
+					slices.ContainsFunc(ov, func(s string) bool {
+						return s != ""
+					}) {
 					return Required().ValidationCallback(ctx, value)
 				}
 			}

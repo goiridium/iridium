@@ -52,7 +52,7 @@ func (r *{{.Name}}Resolvable[T,Val]) Required() *{{.Name}}Resolvable[T,Val] {
 }
 `
 var RequiredIf = `
-func (r *{{.Name}}Resolvable[T,Val]) RequiredIf(field, equals string) *{{.Name}}Resolvable[T,Val] {
+func (r *{{.Name}}Resolvable[T,Val]) RequiredIf(field string, equals []string) *{{.Name}}Resolvable[T,Val] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
 	return r
 }

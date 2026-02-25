@@ -26,7 +26,7 @@ type notificationAction struct {
 	URL   string `json:"url"`
 }
 
-func NewNotification(title string) *Notification {
+func New(title string) *Notification {
 	return &Notification{
 		TitleStr:            title,
 		TypeStr:             Info.String(),
