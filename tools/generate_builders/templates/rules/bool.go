@@ -16,7 +16,7 @@ func (ir *{{.Name}}Resolvable[T,Val]) Accepted() *{{.Name}}Resolvable[T,Val] {
 `
 
 var AcceptedIf = `
-func (ir *{{.Name}}Resolvable[T,Val]) AcceptedIf(field string, equals string) *{{.Name}}Resolvable[T,Val] {
+func (ir *{{.Name}}Resolvable[T,Val]) AcceptedIf(field string, equals []string) *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AcceptedIf(field, equals))
 	return ir
 }
