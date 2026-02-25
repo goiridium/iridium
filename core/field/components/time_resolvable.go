@@ -479,21 +479,36 @@ func (ir *TimeResolvable[T, Val]) VisibleFn(value func(ctx *ctxPage.Field[T]) bo
 	return ir
 }
 
-// Rules //
-// Rules allows you to provide a list of validation rules to run on your field.
-func (r *TimeResolvable[T, Val]) Rules(fns ...*rules.Rule) *TimeResolvable[T, Val] {
-	r.ValidationRulesArr = fns
+func (r *TimeResolvable[T, Val]) RequiredIf(field string, equals []string) *TimeResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
 	return r
 }
 
-func (r *TimeResolvable[T, Val]) Prohibits(other string) *TimeResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
+func (r *TimeResolvable[T, Val]) RequiredWith(fields ...string) *TimeResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
+	return r
+}
+
+func (r *TimeResolvable[T, Val]) Prohibited() *TimeResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
 	return r
 }
 
 func (ir *TimeResolvable[T, Val]) Same(other string) *TimeResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
 	return ir
+}
+
+func (ir *TimeResolvable[T, Val]) NoImplicitRules() *TimeResolvable[T, Val] {
+	ir.ImplicitRulesBool = false
+	return ir
+}
+
+// Rules //
+// Rules allows you to provide a list of validation rules to run on your field.
+func (r *TimeResolvable[T, Val]) Rules(fns ...*rules.Rule) *TimeResolvable[T, Val] {
+	r.ValidationRulesArr = fns
+	return r
 }
 
 func (ir *TimeResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *TimeResolvable[T, Val] {
@@ -521,18 +536,8 @@ func (r *TimeResolvable[T, Val]) Required() *TimeResolvable[T, Val] {
 	return r
 }
 
-func (r *TimeResolvable[T, Val]) RequiredIf(field string, equals []string) *TimeResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
-	return r
-}
-
-func (r *TimeResolvable[T, Val]) RequiredWith(fields ...string) *TimeResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
-	return r
-}
-
-func (r *TimeResolvable[T, Val]) Prohibited() *TimeResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
+func (r *TimeResolvable[T, Val]) Prohibits(other string) *TimeResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
 	return r
 }
 
@@ -542,8 +547,8 @@ func (ir *TimeResolvable[T, Val]) In(allowed ...string) *TimeResolvable[T, Val] 
 	return ir
 }
 
-func (ir *TimeResolvable[T, Val]) NoImplicitRules() *TimeResolvable[T, Val] {
-	ir.ImplicitRulesBool = false
+func (ir *TimeResolvable[T, Val]) DateEquals(exact time.Time) *TimeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeEquals(exact))
 	return ir
 }
 
@@ -564,11 +569,6 @@ func (ir *TimeResolvable[T, Val]) DateBefore(max time.Time) *TimeResolvable[T, V
 
 func (ir *TimeResolvable[T, Val]) DateBeforeOrEqual(max time.Time) *TimeResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeBeforeOrEqual(max))
-	return ir
-}
-
-func (ir *TimeResolvable[T, Val]) DateEquals(exact time.Time) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeEquals(exact))
 	return ir
 }
 

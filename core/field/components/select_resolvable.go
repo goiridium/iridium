@@ -471,32 +471,11 @@ func (ir *SelectResolvable[T, Val]) VisibleFn(value func(ctx *ctxPage.Field[T]) 
 	return ir
 }
 
-// TODO - update with typing conversions!
-func (ir *SelectResolvable[T, Val]) In(allowed ...string) *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
-	return ir
-}
-
-func (ir *SelectResolvable[T, Val]) NoImplicitRules() *SelectResolvable[T, Val] {
-	ir.ImplicitRulesBool = false
-	return ir
-}
-
 // Rules //
 // Rules allows you to provide a list of validation rules to run on your field.
 func (r *SelectResolvable[T, Val]) Rules(fns ...*rules.Rule) *SelectResolvable[T, Val] {
 	r.ValidationRulesArr = fns
 	return r
-}
-
-func (r *SelectResolvable[T, Val]) Prohibits(other string) *SelectResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
-	return r
-}
-
-func (ir *SelectResolvable[T, Val]) Same(other string) *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
-	return ir
 }
 
 func (ir *SelectResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *SelectResolvable[T, Val] {
@@ -524,6 +503,17 @@ func (r *SelectResolvable[T, Val]) Required() *SelectResolvable[T, Val] {
 	return r
 }
 
+func (r *SelectResolvable[T, Val]) Prohibits(other string) *SelectResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
+	return r
+}
+
+// TODO - update with typing conversions!
+func (ir *SelectResolvable[T, Val]) In(allowed ...string) *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
+	return ir
+}
+
 func (r *SelectResolvable[T, Val]) RequiredIf(field string, equals []string) *SelectResolvable[T, Val] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
 	return r
@@ -539,18 +529,13 @@ func (r *SelectResolvable[T, Val]) Prohibited() *SelectResolvable[T, Val] {
 	return r
 }
 
-func (ir *SelectResolvable[T, Val]) ArrayContains(needle string) *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayContains(needle))
+func (ir *SelectResolvable[T, Val]) Same(other string) *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
 	return ir
 }
 
-func (ir *SelectResolvable[T, Val]) ArrayDoesntContain(needle string) *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayDoesntContain(needle))
-	return ir
-}
-
-func (ir *SelectResolvable[T, Val]) ArrayDistinct() *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayDistinct())
+func (ir *SelectResolvable[T, Val]) NoImplicitRules() *SelectResolvable[T, Val] {
+	ir.ImplicitRulesBool = false
 	return ir
 }
 
@@ -569,6 +554,41 @@ func (ir *SelectResolvable[T, Val]) ArrayCountBetween(min, max int) *SelectResol
 	return ir
 }
 
+func (ir *SelectResolvable[T, Val]) ArrayContains(needle string) *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayContains(needle))
+	return ir
+}
+
+func (ir *SelectResolvable[T, Val]) ArrayDoesntContain(needle string) *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayDoesntContain(needle))
+	return ir
+}
+
+func (ir *SelectResolvable[T, Val]) ArrayDistinct() *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayDistinct())
+	return ir
+}
+
+func (ir *SelectResolvable[T, Val]) AlphaNumeric() *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AlphaNumeric())
+	return ir
+}
+
+func (ir *SelectResolvable[T, Val]) AlphaDash() *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AlphaDash())
+	return ir
+}
+
+func (ir *SelectResolvable[T, Val]) DoesntEndWith(suffixes ...string) *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntEndWith(suffixes...))
+	return ir
+}
+
+func (ir *SelectResolvable[T, Val]) EndsWith(suffixes ...string) *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EndsWith(suffixes...))
+	return ir
+}
+
 func (ir *SelectResolvable[T, Val]) Lowercase() *SelectResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Lowercase())
 	return ir
@@ -584,18 +604,18 @@ func (ir *SelectResolvable[T, Val]) Email() *SelectResolvable[T, Val] {
 	return ir
 }
 
+func (ir *SelectResolvable[T, Val]) Json() *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Json())
+	return ir
+}
+
 func (ir *SelectResolvable[T, Val]) Alpha() *SelectResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Alpha())
 	return ir
 }
 
-func (ir *SelectResolvable[T, Val]) AlphaNumeric() *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AlphaNumeric())
-	return ir
-}
-
-func (ir *SelectResolvable[T, Val]) AlphaDash() *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AlphaDash())
+func (ir *SelectResolvable[T, Val]) Ascii() *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Ascii())
 	return ir
 }
 
@@ -606,26 +626,6 @@ func (ir *SelectResolvable[T, Val]) StartsWith(prefixes ...string) *SelectResolv
 
 func (ir *SelectResolvable[T, Val]) IPAddress() *SelectResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IPAddress())
-	return ir
-}
-
-func (ir *SelectResolvable[T, Val]) Json() *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Json())
-	return ir
-}
-
-func (ir *SelectResolvable[T, Val]) Ascii() *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Ascii())
-	return ir
-}
-
-func (ir *SelectResolvable[T, Val]) DoesntEndWith(suffixes ...string) *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntEndWith(suffixes...))
-	return ir
-}
-
-func (ir *SelectResolvable[T, Val]) EndsWith(suffixes ...string) *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EndsWith(suffixes...))
 	return ir
 }
 

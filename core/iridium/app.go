@@ -6,6 +6,7 @@ import (
 	"github.com/gorilla/sessions"
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/config"
+	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/panel"
 	"github.com/iridiumgo/iridium/i18n"
@@ -32,6 +33,7 @@ func NewIridiumApp(cfgs ...*config.IridiumConfig) *IridiumApp {
 		ExternalPages: make([]page.IPage, 0),
 	}
 	App.setConfig(cfg)
+	logger.SetLevel(logger.LevelFromString(cfg.InternalLogLevel))
 	InitDefaultBootstraps()
 
 	return App
