@@ -61,25 +61,10 @@ func RequiredWith(fields []string) *Rule {
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			for _, f := range fields {
 				if ov, err := ctx.GetArr(f); err == nil && len(ov) > 0 && strings.TrimSpace(ov[0]) != "" {
-					return Required().ValidationCallback(ctx, value) // TODO - check if value in here
+					return Required().ValidationCallback(ctx, value)
 				}
 			}
 			return true, []string{}
-		},
-	}
-}
-
-// Filled passes if at least one item is non-empty.
-func Filled() *Rule {
-	return &Rule{
-		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
-			for _, s := range value {
-				if strings.TrimSpace(s) != "" {
-					return true, []string{}
-				}
-			}
-			return false, w(i18n.T("validation.filled"))
 		},
 	}
 }
@@ -129,6 +114,7 @@ func Prohibits(other string) *Rule {
 	}
 }
 
+// MaxLength ensures all values in the value array are less than or equal to N in length
 func MaxLength(length int) *Rule {
 	return &Rule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
@@ -137,12 +123,12 @@ func MaxLength(length int) *Rule {
 			}) {
 				return false, w(i18n.T("validation.max_length", length))
 			}
-
 			return true, nil
 		},
 	}
 }
 
+// MinLength ensures all values in the value array are greater than or equal to N in length
 func MinLength(length int) *Rule {
 	return &Rule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {

@@ -152,6 +152,123 @@ func TestRequiredWith(t *testing.T) {
 	})
 }
 
+func TestProhibited(t *testing.T) {
+	ctx := NewFieldContext()
+	rule := Prohibited()
+
+	t.Run("Length is empty", func(t *testing.T) {
+		if ok, _ := rule.Validate(ctx, []string{}); !ok {
+			t.Fatal("expected fail")
+		}
+	})
+
+	t.Run("All empty values", func(t *testing.T) {
+		x := make([]string, 5)
+		if ok, _ := rule.Validate(ctx, x); !ok {
+			t.Fatal("expected fail")
+		}
+	})
+
+	t.Run("Non-empty values", func(t *testing.T) {
+		if ok, _ := rule.Validate(ctx, []string{"a"}); ok {
+			t.Fatal("expected fail")
+		}
+	})
+
+	t.Run("Mix of empty and non-empty values", func(t *testing.T) {
+		x := make([]string, 5)
+		x[1] = "a"
+		x[4] = "a"
+		if ok, _ := rule.Validate(ctx, x); ok {
+			t.Fatal("expected fail")
+		}
+	})
+}
+
+func TestProhibits(t *testing.T) {
+	ctx := NewFieldContextWithData(map[string][]string{
+		"filled": {"b"},
+		"empty":  {""},
+	})
+
+	t.Run("Other field is empty, current field has value", func(t *testing.T) {
+		if ok, _ := Prohibits("empty").Validate(ctx, []string{"a"}); !ok {
+			t.Fatal("expected fail")
+		}
+	})
+
+	t.Run("Other field is empty, current field has no value", func(t *testing.T) {
+		if ok, _ := Prohibits("empty").Validate(ctx, []string{""}); !ok {
+			t.Fatal("expected fail")
+		}
+	})
+
+	t.Run("Other field is NOT empty, current field has no value", func(t *testing.T) {
+		if ok, _ := Prohibits("filled").Validate(ctx, []string{""}); !ok {
+			t.Fatal("expected fail")
+		}
+	})
+
+	t.Run("Other field is NOT empty, current field has value", func(t *testing.T) {
+		if ok, _ := Prohibits("filled").Validate(ctx, []string{"a"}); ok {
+			t.Fatal("expected pass")
+		}
+	})
+}
+
+func TestMaxLength(t *testing.T) {
+	t.Run("All below or at length count", func(t *testing.T) {
+		if passed, _ := MaxLength(2).Validate(nil, []string{"a"}); !passed {
+			t.Fatal("max length failed")
+		}
+		if passed, _ := MaxLength(2).Validate(nil, []string{"a", "ab", "", "🤣😮"}); !passed {
+			t.Fatal("max length failed")
+		}
+	})
+	t.Run("All above length count", func(t *testing.T) {
+		if passed, _ := MaxLength(2).Validate(nil, []string{"aasdawdawdawd"}); passed {
+			t.Fatal("expected failure")
+		}
+		if passed, _ := MaxLength(2).Validate(nil, []string{"a323f", "abasd", "vvs", "sa🤣😮"}); passed {
+			t.Fatal("expected failure")
+		}
+	})
+	t.Run("One is above length count", func(t *testing.T) {
+		if passed, _ := MaxLength(2).Validate(nil, []string{"aa", "b", "TOOLONG", "cc"}); passed {
+			t.Fatal("expected failure")
+		}
+	})
+	t.Run("True rune count", func(t *testing.T) {
+		if passed, _ := MaxLength(1).Validate(nil, []string{"💍"}); !passed {
+			t.Fatal("max length failed")
+		}
+	})
+}
+
+func TestMinLength(t *testing.T) {
+	t.Run("All at or above length count", func(t *testing.T) {
+		if passed, _ := MinLength(2).Validate(nil, []string{"ab"}); !passed {
+			t.Fatal("max length failed")
+		}
+		if passed, _ := MinLength(2).Validate(nil, []string{"ab", "abc", "abdefe", "🤣😮"}); !passed {
+			t.Fatal("max length failed")
+		}
+	})
+	t.Run("All below length count", func(t *testing.T) {
+		if passed, _ := MinLength(3).Validate(nil, []string{"ab"}); passed {
+			t.Fatal("expected failure")
+		}
+		if passed, _ := MinLength(3).Validate(nil, []string{"a", "ab", "", "🤣😮"}); passed {
+			t.Fatal("expected failure")
+		}
+	})
+	t.Run("One is below length count", func(t *testing.T) {
+		if passed, _ := MinLength(2).Validate(nil, []string{"aa", "bbv", "aaaw", "c"}); passed {
+			t.Fatal("expected failure")
+		}
+	})
+}
+
 func TestLengthBetween(t *testing.T) {
 	t.Run("Basic", func(t *testing.T) {
 		if passed, _ := LengthBetween(1, 2).Validate(nil, []string{"a"}); !passed {
@@ -161,19 +278,6 @@ func TestLengthBetween(t *testing.T) {
 	t.Run("True rune count", func(t *testing.T) {
 		if passed, _ := LengthBetween(1, 1).Validate(nil, []string{"🤘"}); !passed {
 			t.Fatal("length between failed")
-		}
-	})
-}
-
-func TestMaxLength(t *testing.T) {
-	t.Run("Basic", func(t *testing.T) {
-		if passed, _ := MaxLength(2).Validate(nil, []string{"a"}); !passed {
-			t.Fatal("max length failed")
-		}
-	})
-	t.Run("True rune count", func(t *testing.T) {
-		if passed, _ := MaxLength(1).Validate(nil, []string{"💍"}); !passed {
-			t.Fatal("max length failed")
 		}
 	})
 }

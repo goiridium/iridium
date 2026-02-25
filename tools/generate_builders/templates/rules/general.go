@@ -7,7 +7,6 @@ var GeneralRules = map[string]string{
 	"Required":        Required,
 	"RequiredIf":      RequiredIf,
 	"RequiredWith":    RequiredWith,
-	"Filled":          Filled,
 	"Prohibited":      Prohibited,
 	"Prohibits":       Prohibits,
 	"Same":            Same,
@@ -62,13 +61,6 @@ func (r *{{.Name}}Resolvable[T,Val]) RequiredIf(field, equals string) *{{.Name}}
 var RequiredWith = `
 func (r *{{.Name}}Resolvable[T,Val]) RequiredWith(fields ...string) *{{.Name}}Resolvable[T,Val] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
-	return r
-}
-`
-
-var Filled = `
-func (r *{{.Name}}Resolvable[T,Val]) Filled() *{{.Name}}Resolvable[T,Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Filled())
 	return r
 }
 `
