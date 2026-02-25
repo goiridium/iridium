@@ -9,6 +9,11 @@ import (
 	"github.com/iridiumgo/iridium/i18n"
 )
 
+// Note: utf8.RuneCountInString does not necessarily mean things
+// that appear as two chars will have a length of 2. On my mac,
+// the heart emoji is converted to two characters, whereas a
+// smiley face is considered one. 😁=1 & ❤️=2
+
 func Single() *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
@@ -119,6 +124,9 @@ func MaxLength(length int) *Rule {
 	return &Rule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			if slices.ContainsFunc(value, func(s string) bool {
+				if strings.TrimSpace(s) == "" {
+					return false
+				}
 				return utf8.RuneCountInString(s) > length
 			}) {
 				return false, w(i18n.T("validation.max_length", length))
@@ -133,6 +141,9 @@ func MinLength(length int) *Rule {
 	return &Rule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			if slices.ContainsFunc(value, func(s string) bool {
+				if strings.TrimSpace(s) == "" {
+					return false
+				}
 				return utf8.RuneCountInString(s) < length
 			}) {
 				return false, w(i18n.T("validation.min_length", length))
@@ -146,6 +157,9 @@ func ExactLength(length int) *Rule {
 	return &Rule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			for _, s := range value {
+				if strings.TrimSpace(s) == "" {
+					continue
+				}
 				if utf8.RuneCountInString(s) != length {
 					return false, w(i18n.T("validation.exact_length", length))
 				}
@@ -159,6 +173,9 @@ func LengthBetween(min, max int) *Rule {
 	return &Rule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			for _, s := range value {
+				if strings.TrimSpace(s) == "" {
+					continue
+				}
 				if utf8.RuneCountInString(s) < min || utf8.RuneCountInString(s) > max {
 					return false, w(i18n.T("validation.length_between", min, max))
 				}
