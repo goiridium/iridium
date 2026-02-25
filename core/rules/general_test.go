@@ -377,3 +377,31 @@ func TestBail(t *testing.T) {
 		}
 	})
 }
+
+func TestIs(t *testing.T) {
+	ctx := NewFieldContext()
+
+	t.Run("Lengths are different", func(t *testing.T) {
+		x := make([]string, 1)
+		y := make([]string, 2)
+		if ok, _ := Is(x).Validate(ctx, y); ok {
+			t.Fatal("expected fail")
+		}
+	})
+
+	t.Run("Values are not identical", func(t *testing.T) {
+		x := []string{"a"}
+		y := []string{"a", "c"}
+		if ok, _ := Is(x).Validate(ctx, y); ok {
+			t.Fatal("expected fail")
+		}
+	})
+
+	t.Run("Values are identical", func(t *testing.T) {
+		x := []string{"a"}
+		y := []string{"a"}
+		if ok, _ := Is(x).Validate(ctx, y); !ok {
+			t.Fatal("expected pass")
+		}
+	})
+}

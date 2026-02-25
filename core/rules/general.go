@@ -199,6 +199,7 @@ func Bail(rulesList ...IRule) *Rule {
 	}
 }
 
+// Is is a rule that states this field must be EXACTLY equal to the provided string.
 func Is(expected []string) *Rule {
 	return &Rule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
