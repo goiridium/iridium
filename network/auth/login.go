@@ -81,6 +81,7 @@ func LoginUser(w http.ResponseWriter, r *http.Request, email, password string) (
 	session.Values["created_at"] = time.Now().Unix()
 	session.Values["expires_at"] = time.Now().Add(sessionMaxAge * time.Second).Unix()
 	session.Options = &sessions.Options{
+		// TODO - domain?
 		MaxAge:   sessionMaxAge,
 		HttpOnly: true,
 		Secure:   true,
