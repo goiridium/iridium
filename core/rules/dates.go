@@ -57,7 +57,7 @@ func Time() *Rule {
 }
 
 // After validates that each non-empty value parses and is strictly after the given min date.
-func DateAfter(min time.Time) *Rule {
+func TimeAfter(min time.Time) *Rule {
 	return &Rule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			for _, s := range value {
@@ -75,7 +75,7 @@ func DateAfter(min time.Time) *Rule {
 }
 
 // AfterOrEqual validates that each non-empty value parses and is >= the given min date.
-func DateAfterOrEqual(min time.Time) *Rule {
+func TimeAfterOrEqual(min time.Time) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
@@ -94,7 +94,7 @@ func DateAfterOrEqual(min time.Time) *Rule {
 }
 
 // Before validates that each non-empty value parses and is strictly before the given max date.
-func DateBefore(max time.Time) *Rule {
+func TimeBefore(max time.Time) *Rule {
 	return &Rule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 			for _, s := range value {
@@ -112,7 +112,7 @@ func DateBefore(max time.Time) *Rule {
 }
 
 // BeforeOrEqual validates that each non-empty value parses and is <= the given max date.
-func DateBeforeOrEqual(max time.Time) *Rule {
+func TimeBeforeOrEqual(max time.Time) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
@@ -130,8 +130,8 @@ func DateBeforeOrEqual(max time.Time) *Rule {
 	}
 }
 
-// DateEquals validates that each non-empty value parses and equals the given exact date.
-func DateEquals(exact time.Time) *Rule {
+// TimeEquals validates that each non-empty value parses and equals the given exact date.
+func TimeEquals(exact time.Time) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {

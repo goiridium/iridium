@@ -86,7 +86,10 @@ func NumberBetween(min, max float64) *Rule {
 					continue
 				}
 				n, err := strconv.ParseFloat(s, 64)
-				if err != nil || n < min || n > max {
+				if err != nil {
+					return false, w(i18n.T("validation.numeric"))
+				}
+				if n < min || n > max {
 					return false, w(i18n.T("validation.between_number", fmtFloat(min), fmtFloat(max)))
 				}
 			}
@@ -131,6 +134,9 @@ func EqualsInteger(target int64) *Rule {
 					continue
 				}
 				n, err := strconv.ParseInt(s, 10, 64)
+				if err != nil {
+					return false, w(i18n.T("validation.numeric"))
+				}
 				if err != nil || n != target {
 					return false, w(i18n.T("validation.equals_integer", strconv.FormatInt(target, 10)))
 				}

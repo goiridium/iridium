@@ -59,7 +59,7 @@ func ArrayDistinct() *Rule {
 	}
 }
 
-// ArrayCount requires exactly count non-empty items in the []string.
+// ArrayCount the length of the value array must equal count exactly.
 func ArrayCount(count int) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,

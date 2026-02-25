@@ -1,6 +1,7 @@
 package rules
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/iridiumgo/iridium/core/context/ctxRules"
@@ -40,11 +41,11 @@ func Accepted() *Rule {
 }
 
 // AcceptedIf requires Accepted to pass only if another field equals a specific value.
-func AcceptedIf(field string, equals string) *Rule {
+func AcceptedIf(field string, equals []string) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
-			if other, err := ctx.GetArr(field); err == nil && len(other) > 0 && other[0] == equals {
+			if other, err := ctx.GetArr(field); err == nil && slices.Equal(other, value) {
 				return Accepted().ValidationCallback(ctx, value)
 			}
 			return true, []string{}
