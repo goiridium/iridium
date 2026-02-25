@@ -189,10 +189,6 @@ func parseReflection[V Value](input []string) (V, error) {
 	return result, nil
 }
 
-// ---------------------------------------------------------------------
-// INTERNAL HELPERS
-// ---------------------------------------------------------------------
-
 // parseSingle converts a string to a specific reflect.Value based on targetType
 func parseSingleReflect(s string, targetType reflect.Type) (reflect.Value, error) {
 	// Handle Time specifically

@@ -147,7 +147,7 @@ func handleErrorPage(w http.ResponseWriter, r *http.Request, statusCode int, err
 		desc := i18n.T(descKey)
 
 		ctx := context2.NewContext(r, w)
-		notification.NewNotification(title).
+		notification.New(title).
 			Description(desc).
 			Position(notification.TopRight).
 			Type(notification.Danger).Send(&ctx)
