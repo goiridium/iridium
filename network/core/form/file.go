@@ -96,7 +96,6 @@ func RunFileUploadCallback[T core.Model](v *form.FormResolvable[T]) http.Handler
 				return
 			}
 
-			// 2. Call the load method
 			err = lifecycleManager.RunFileLoadLifecycle(concreteFileUploader, fileUid, targetedPath)
 			if err != nil {
 				http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -115,6 +114,8 @@ func RunFileUploadCallback[T core.Model](v *form.FormResolvable[T]) http.Handler
 				http.Error(w, "File ID missing", http.StatusBadRequest)
 				return
 			}
+			// TODO - delete is failing because we're trying to remove it from both places and accepting an error here
+			//  need to figure out where it is first because calling one or the other!
 			err := concreteFileUploader.Driver.Remove(fileUid, targetedPath)
 			err = concreteFileUploader.Driver.Revert(fileUid, targetedPath)
 			if err != nil {
