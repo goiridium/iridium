@@ -880,7 +880,7 @@
     }
 
     .input-icon {
-        @apply absolute inset-y-0 flex items-center justify-center w-9 text-muted-foreground;
+        @apply absolute inset-y-0 flex items-center justify-center w-9 ;
 
         &[data-icon-left] {
             @apply left-0;
@@ -900,7 +900,7 @@
             @apply cursor-pointer hover:text-primary transition-colors;
             &[data-icon-left] > *:hover,
             &[data-icon-right] > *:hover {
-                @apply bg-muted text-primary;
+                @apply bg-muted text-primary text-muted-foreground;
             }
         }
 
