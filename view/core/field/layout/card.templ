@@ -4,6 +4,7 @@ import "github.com/iridiumgo/iridium/core/field/layout"
 import "github.com/iridiumgo/iridium/core/field/fieldUtil"
 import "fmt"
 import "github.com/iridiumgo/iridium-icons/icon/icons"
+import "github.com/iridiumgo/iridium/core/blocks"
 
 
 type Card struct {
@@ -22,6 +23,8 @@ templ (s *Card) Component() {
             s.StartCollapsedBool = false
         }
 
+        canCollapse := s.CollapsableBool && !s.InlineBool && !s.AsideBool
+
     }}
 
     <div data-form-card
@@ -30,12 +33,17 @@ templ (s *Card) Component() {
         data-header-position={ s.HeaderPositionStr }
         x-data={fmt.Sprintf("{expanded: %v}", !s.StartCollapsedBool)}>
         if !s.NoHeaderBool {
-            <header data-form-card-header>
+            <header data-form-card-header
+                if canCollapse {
+                    @click.shift="expanded = !expanded"
+                }
+
+            >
                 <div data-form-card-header-bar>
                     <h2>
                         { s.LabelStr }
                     </h2>
-                    if s.CollapsableBool && !s.InlineBool && !s.AsideBool {
+                    if canCollapse {
                         <button
                             type="button"
                             data-form-card-toggle
@@ -70,29 +78,35 @@ templ (s *Card) Component() {
                 }
             ></div>
         }
-       <section
-           data-form-card-content
-            class={ fmt.Sprintf("%s", fieldUtil.BuildGridColsClass(s.GridColumnMap)) }
-            x-show="expanded"
-           { s.GetXCollapseAttr() }
-        >
-          for _, field := range s.GetSchema() {
-            if !field.IsHidden() {
-                <div
-                  class={ fieldUtil.BuildColumnSpanAttrs(field.GetColumnSpan()) }
-                >
-                 @field.Component()
-                </div>
-            }
+       <div
+        data-form-card-content-wrapper
+          if canCollapse {
+              x-show="expanded"
+              { s.GetXCollapseAttr() }
           }
-       </section>
+      >
+          <section
+              data-form-card-content
+              class={ fmt.Sprintf("%s", fieldUtil.BuildGridColsClass(s.GridColumnMap)) }
+          >
+             for _, field := range s.GetSchema() {
+               if !field.IsHidden() {
+                   <div
+                     class={ fieldUtil.BuildColumnSpanAttrs(field.GetColumnSpan()) }
+                   >
+                    @field.Component()
+                   </div>
+               }
+             }
+          </section>
+      </div>
     </div>
 }
 
 func (s *Card) GetXCollapseAttr() string {
     command := "x-collapse"
     if s.CollapseDurationMsInt != 0 {
-        command += fmt.Sprintf(".duration.%dms", s.CollapseDurationMsInt) 
+        command += fmt.Sprintf(".duration.%dms", s.CollapseDurationMsInt)
     }
     if s.CollapseMinPxInt != 0 {
         command += fmt.Sprintf(".min.%dpx", s.CollapseMinPxInt)
