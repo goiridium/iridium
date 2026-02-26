@@ -248,26 +248,69 @@ export default (pollInterval = 0, basePath = "", feId = "") => ({
     setPerPage(v) { this.perPage = v; this.page = 1; },
 
     setFilter(col, value) {
-        if (!value) delete this.filters[col];
-        else this.filters[col] = value;
+        if (!value) {
+            const updated = { ...this.filters };
+            delete updated[col];
+            this.filters = updated;  // reassign to trigger reactivity
+        } else {
+            this.filters = { ...this.filters, [col]: value };
+        }
         this.page = 1;
     },
-    clearFilter(col) { delete this.filters[col]; this.page = 1; },
-    clearAllFilters() { this.filters = {}; this.page = 1; },
 
-    setSort(col, dir) {
-        if (!dir) delete this.sorts[col];
-        else this.sorts[col] = dir;
+    clearFilter(col) {
+        const updated = { ...this.filters };
+        delete updated[col];
+        this.filters = updated;
+        this.page = 1;
+        // Tell any listeners to clear their state - useful for alpine components like time or select
+        window.dispatchEvent(new CustomEvent('table-filter:clear', {
+            detail: { name: col }
+        }));
     },
-    removeSort(col) { delete this.sorts[col]; },
-    clearSorts() { this.sorts = {}; },
+
+    clearAllFilters() {
+        const keys = Object.keys(this.filters);
+        this.filters = {};
+        this.page = 1;
+        keys.forEach(col => {
+            window.dispatchEvent(new CustomEvent('table-filter:clear', {
+                detail: { name: col }
+            }));
+        });
+    },
+    setSort(col, dir) {
+        if (!dir) {
+            const updated = { ...this.sorts };
+            delete updated[col];
+            this.sorts = updated;
+        } else {
+            this.sorts = { ...this.sorts, [col]: dir };
+        }
+    },
+
+    removeSort(col) {
+        const updated = { ...this.sorts };
+        delete updated[col];
+        this.sorts = updated;
+    },
+
+    clearSorts() {
+        this.sorts = {};
+    },
+
     toggleSort(col) {
         const dir = this.sorts[col];
-        if (dir === 'asc') this.sorts[col] = 'desc';
-        else if (dir === 'desc') delete this.sorts[col];
-        else this.sorts[col] = 'asc';
+        if (dir === 'asc') {
+            this.sorts = { ...this.sorts, [col]: 'desc' };
+        } else if (dir === 'desc') {
+            const updated = { ...this.sorts };
+            delete updated[col];
+            this.sorts = updated;
+        } else {
+            this.sorts = { ...this.sorts, [col]: 'asc' };
+        }
     },
-
     // Selection Logic
     clearRowIds() { this.rowIds = []; },
     addRowId(id) { if (!this.rowIds.includes(id)) this.rowIds.push(id); },

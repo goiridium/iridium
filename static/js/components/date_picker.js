@@ -7,7 +7,10 @@ export const date_picker = (config, defaultDate) => ({
 
     init() {
         this.setup();
+        this.listenForExternalClear()
     },
+
+
 
     setup() {
         this.isMultiple = config.mode === 'multiple';
@@ -28,41 +31,53 @@ export const date_picker = (config, defaultDate) => ({
             closeOnSelect: !this.isMultipleOrRange,
             clickOpens: !inputEl.disabled,
             onChange: (selectedDates) => {
-                if (this.isRange) {
-                    if (selectedDates.length === 2) {
-                        this.updateHiddenInputs(selectedDates);
-                    }
-                } else if (this.isMultiple) {
-                    this.updateHiddenInputs(selectedDates);
-                } else {
-                    this.updateHiddenInputs(selectedDates);
-                    this.triggerTouched();
-                    this.triggerHtmx();
+                this.updateHiddenInputs(selectedDates);
+                if (!this.isRange || selectedDates.length === 2) {
+                    this.dispatchChange(selectedDates);
                 }
             },
             onReady: (selectedDates) => {
-                this.updateHiddenInputs(selectedDates)
+                this.updateHiddenInputs(selectedDates);
             },
             onClose: (selectedDates) => {
                 this.updateHiddenInputs(selectedDates);
-
-                this.triggerTouched();
-                // Manually trigger event if is multiple and input is closed
                 if (this.isMultiple || (this.isRange && selectedDates.length === 2)) {
-                    this.triggerHtmx();
+                    this.dispatchChange(selectedDates);
                 }
-
-
+                this.triggerTouched();
             }
         });
 
-        // Prevent internal flatpickr change event from bubbling. We have full control.
-        this.$el.addEventListener('change', (e) => {
-            // If the event wasn't dispatched by our triggerHtmx method, kill it.
-            if (!e.detail || !e.detail.finalized) {
-                e.stopPropagation();
+        // Watch for external clears via Alpine (e.g. clearAllFilters sets filters = {})
+        this.$watch(() => this.$el.closest('[x-data]')?.__x?.$data?.filters?.[inputEl.dataset.name], (val) => {
+            if ((val === undefined || val === '' || val === null) && this.fp?.selectedDates?.length > 0) {
+                this.fp.clear();
+                this.updateHiddenInputs([]);
             }
-        }, { capture: true });
+        });
+    },
+
+
+    listenForExternalClear() {
+        window.addEventListener('table-filter:clear', (e) => {
+            if (e.detail.name === this.$refs.input?.dataset.name && this.fp) {
+                this.fp.clear();
+                this.updateHiddenInputs([]);
+            }
+        });
+    },
+
+    dispatchChange(selectedDates) {
+        const inputEl = this.$refs.input;
+        const value = selectedDates.length > 0 ? inputEl.value : '';
+
+        window.dispatchEvent(new CustomEvent('table-filter:change', {
+            detail: {
+                name: inputEl.dataset.name,
+                value,
+                dates: selectedDates,
+            }
+        }));
     },
 
     transformDefaultDate(defaultDate) {

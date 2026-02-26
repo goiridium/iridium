@@ -1,6 +1,7 @@
 package filter
 
 import (
+	"fmt"
 	"time"
 
 	"github.com/a-h/templ"
@@ -135,8 +136,14 @@ func (dfc *TimeFilterConcrete[T, Query]) Component() templ.Component {
 		return templ.NopComponent
 	}
 	dfc.AttributesMap = map[string]any{
-		"@change": "setFilter('" + dfc.Key + "', $event.target.value)",
-		"x-model": "filters." + dfc.Key,
+		"@date-picker:change.window": fmt.Sprintf(
+			"$event.detail.name === '%s' && setFilter('%s', $event.detail.value)",
+			dfc.Key, dfc.Key,
+		),
+		"@date-picker:clear.window": fmt.Sprintf(
+			"$event.detail.name === '%s' && clearFilter('%s')",
+			dfc.Key, dfc.Key,
+		),
 	}
 	return dfc.TimeBlock.BlockComponent(dfc)
 }
