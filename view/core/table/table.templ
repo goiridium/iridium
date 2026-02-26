@@ -139,47 +139,53 @@ templ (c *Table[T]) TopBar() {
 
 templ (c *Table[T]) BulkActionSection() {
      if c.HasBulkActions() {
-        <div class="table-bulk-actions" x-show="selectedRows.length > 0" x-collapse>
-            for _, action := range c.BulkActions {
-                @action.Component()
-            }
+        <div  x-show="selectedRows.length > 0" x-collapse>
+         <div class="table-bulk-actions">
+                for _, action := range c.BulkActions {
+                    @action.Component()
+                }
+            </div>
         </div>
+
     }
 }
 
 templ (c *Table[T]) ActiveFilters() {
     <div
-        x-show="Object.keys(filters).length > 0 || search"
-        class="active-filters-container"
-        x-collapse
+      x-collapse
+       x-show="Object.keys(filters).length > 0 || search"
     >
-        <div class="active-filters-list">
-            <span class="text-sm">Active Filters:</span>
-            <template x-for="[key, value] in Object.entries(filters)" :key="key">
-                <button
-                    @click="clearFilter(key)"
-                    class="badge badge-secondary active-filter-badge"
-                >
-                    <span x-text="key + ': ' + value"></span>
-                    @icons.X.Component()
-                </button>
-            </template>
-            <template x-if="search">
-                <button
-                    @click="setSearch('')"
-                    class="badge badge-secondary active-filter-badge"
-                >
-                    <span x-text="'Search: ' + search"></span>
-                    @icons.X.Component()
-                </button>
-            </template>
-        </div>
-        <button
-            @click="clearAllFilters(); setSearch('')"
-            class="btn-sm-link"
+        <div
+            class="active-filters-container"
         >
-            Clear all
-        </button>
+            <div class="active-filters-list">
+                <span class="text-sm">Active Filters:</span>
+                <template x-for="[key, value] in Object.entries(filters)" :key="key">
+                    <button
+                        @click="clearFilter(key)"
+                        class="badge badge-secondary active-filter-badge"
+                    >
+                        <span x-text="key + ': ' + value"></span>
+                        @icons.X.Component()
+                    </button>
+                </template>
+                <template x-if="search">
+                    <button
+                        @click="setSearch('')"
+                        class="badge badge-secondary active-filter-badge"
+                    >
+                        <span x-text="'Search: ' + search"></span>
+                        @icons.X.Component()
+                    </button>
+                </template>
+            </div>
+            <button
+                @click="clearAllFilters(); setSearch('')"
+                class="btn-sm-link"
+            >
+                Clear all
+            </button>
+        </div>
     </div>
 }
 

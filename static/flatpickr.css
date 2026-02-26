@@ -14,52 +14,52 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 Adjusted for shadcn compatability for Iridium.
  */
 
-/*====== Wrapper ======*/
+
+/* ─── Wrapper ────────────────────────────────────────────────────────────── */
+
 .flatpickr-wrapper {
     position: relative;
     display: inline-block;
+    width: 100%;
 }
 
-/*====== Main Calendar Container ======*/
+/* ─── Calendar container ─────────────────────────────────────────────────── */
+
 .flatpickr-calendar {
-    /* Display & Visibility */
-    background: transparent;
+    background: var(--popover);
+    color: var(--popover-foreground);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow:
+            0 4px 6px -1px hsl(var(--foreground) / 0.08),
+            0 2px 4px -2px hsl(var(--foreground) / 0.06);
+    font-size: 14px;
+    line-height: 24px;
     opacity: 0;
     display: none;
     text-align: center;
     visibility: hidden;
     padding: 0;
-
-    /* Positioning */
     direction: ltr;
     position: absolute;
     width: 307.875px;
-
-    /* Box Model */
-    -webkit-box-sizing: border-box;
     box-sizing: border-box;
-
-    /* Theming - shadcn */
-    background: var(--popover);
-    color: var(--popover-foreground);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-
-    /* Typography */
-    font-size: 14px;
-    line-height: 24px;
-
-    /* Animation */
-    -webkit-animation: none;
     animation: none;
-
-    /* Touch */
-    -ms-touch-action: manipulation;
     touch-action: manipulation;
 }
 
-/*====== Calendar States ======*/
+/* Arrow carets — hidden in shadcn theme */
+.flatpickr-calendar:before,
+.flatpickr-calendar:after {
+    display: none;
+}
+
+.flatpickr-calendar:focus {
+    outline: 0;
+}
+
+/* ─── Calendar states ────────────────────────────────────────────────────── */
+
 .flatpickr-calendar.open,
 .flatpickr-calendar.inline {
     opacity: 1;
@@ -73,8 +73,7 @@ Adjusted for shadcn compatability for Iridium.
 }
 
 .flatpickr-calendar.animate.open {
-    -webkit-animation: fpFadeInDown 300ms cubic-bezier(.23,1,.32,1);
-    animation: fpFadeInDown 300ms cubic-bezier(.23,1,.32,1);
+    animation: fpFadeInDown 200ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .flatpickr-calendar.inline {
@@ -85,7 +84,7 @@ Adjusted for shadcn compatability for Iridium.
 
 .flatpickr-calendar.static {
     position: absolute;
-    top: calc(100% + 2px);
+    top: calc(100% + 4px);
 }
 
 .flatpickr-calendar.static.open {
@@ -93,13 +92,13 @@ Adjusted for shadcn compatability for Iridium.
     display: block;
 }
 
+/* ─── Range / time edge cases ────────────────────────────────────────────── */
+
 .flatpickr-calendar.multiMonth .flatpickr-days .dayContainer:nth-child(n+1) .flatpickr-day.inRange:nth-child(7n+7) {
-    -webkit-box-shadow: none !important;
     box-shadow: none !important;
 }
 
 .flatpickr-calendar.multiMonth .flatpickr-days .dayContainer:nth-child(n+2) .flatpickr-day.inRange:nth-child(7n+1) {
-    -webkit-box-shadow: -2px 0 0 var(--accent), 5px 0 0 var(--accent);
     box-shadow: -2px 0 0 var(--accent), 5px 0 0 var(--accent);
 }
 
@@ -123,46 +122,12 @@ Adjusted for shadcn compatability for Iridium.
     height: auto;
 }
 
-/*====== Arrow Positioning (hidden in shadcn theme) ======*/
-.flatpickr-calendar:before,
-.flatpickr-calendar:after {
-    position: absolute;
-    display: block;
-    pointer-events: none;
-    border: solid transparent;
-    content: '';
-    height: 0;
-    width: 0;
-    left: 22px;
-    display: none; /* Hidden in shadcn theme */
-}
+/* ─── Month navigation ───────────────────────────────────────────────────── */
 
-.flatpickr-calendar.rightMost:before,
-.flatpickr-calendar.arrowRight:before,
-.flatpickr-calendar.rightMost:after,
-.flatpickr-calendar.arrowRight:after {
-    left: auto;
-    right: 22px;
-}
-
-.flatpickr-calendar.arrowCenter:before,
-.flatpickr-calendar.arrowCenter:after {
-    left: 50%;
-    right: 50%;
-}
-
-.flatpickr-calendar:focus {
-    outline: 0;
-}
-
-/*====== Month Navigation Container ======*/
 .flatpickr-months {
-    display: -webkit-box;
-    display: -webkit-flex;
-    display: -ms-flexbox;
     display: flex;
     align-items: center;
-    padding: 0.5rem 0;
+    padding: 0.625rem 0.5rem;
     position: relative;
 }
 
@@ -174,115 +139,89 @@ Adjusted for shadcn compatability for Iridium.
     line-height: 1;
     text-align: center;
     position: relative;
-    -webkit-user-select: none;
-    -moz-user-select: none;
-    -ms-user-select: none;
     user-select: none;
     overflow: hidden;
-    -webkit-box-flex: 1;
-    -webkit-flex: 1;
-    -ms-flex: 1;
     flex: 1;
 }
 
-/*====== Month Navigation Buttons ======*/
 .flatpickr-months .flatpickr-prev-month,
 .flatpickr-months .flatpickr-next-month {
-    -webkit-user-select: none;
-    -moz-user-select: none;
-    -ms-user-select: none;
     user-select: none;
     text-decoration: none;
     cursor: pointer;
     position: absolute;
     top: 50%;
     transform: translateY(-50%);
-    height: 2rem;
-    width: 2rem;
+    height: 1.75rem;
+    width: 1.75rem;
     padding: 0;
     z-index: 3;
     display: flex;
     align-items: center;
     justify-content: center;
     border-radius: var(--radius-md);
-    color: var(--popover-foreground);
+    border: 1px solid var(--border);
+    background: var(--background);
+    color: var(--muted-foreground);
     fill: currentColor;
-    transition: background-color 0.15s ease-in-out;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
+
+.flatpickr-months .flatpickr-prev-month.flatpickr-prev-month { left: 0.5rem; }
+.flatpickr-months .flatpickr-next-month.flatpickr-next-month { right: 0.5rem; }
 
 .flatpickr-months .flatpickr-prev-month.flatpickr-disabled,
 .flatpickr-months .flatpickr-next-month.flatpickr-disabled {
-    display: none;
-}
-
-.flatpickr-months .flatpickr-prev-month i,
-.flatpickr-months .flatpickr-next-month i {
-    position: relative;
-}
-
-.flatpickr-months .flatpickr-prev-month.flatpickr-prev-month,
-.flatpickr-months .flatpickr-next-month.flatpickr-prev-month {
-    left: 0;
-}
-
-.flatpickr-months .flatpickr-prev-month.flatpickr-next-month,
-.flatpickr-months .flatpickr-next-month.flatpickr-next-month {
-    right: 0;
+    opacity: 0.3;
+    pointer-events: none;
 }
 
 .flatpickr-months .flatpickr-prev-month:hover,
 .flatpickr-months .flatpickr-next-month:hover {
     background: var(--accent);
     color: var(--accent-foreground);
-}
-
-.flatpickr-months .flatpickr-prev-month:hover svg,
-.flatpickr-months .flatpickr-next-month:hover svg {
-    fill: currentColor;
+    border-color: var(--accent);
 }
 
 .flatpickr-months .flatpickr-prev-month svg,
 .flatpickr-months .flatpickr-next-month svg {
-    width: 1rem;
-    height: 1rem;
+    width: 0.875rem;
+    height: 0.875rem;
+    fill: currentColor;
 }
 
 .flatpickr-months .flatpickr-prev-month svg path,
 .flatpickr-months .flatpickr-next-month svg path {
-    -webkit-transition: fill .1s;
-    transition: fill .1s;
     fill: inherit;
+    transition: fill 0.1s;
 }
 
-/*====== Current Month & Year ======*/
+/* ─── Current month/year display ─────────────────────────────────────────── */
+
 .flatpickr-current-month {
-    font-size: 1rem;
-    line-height: inherit;
+    font-size: 0.9rem;
     font-weight: 500;
     color: var(--popover-foreground);
     position: absolute;
     width: 75%;
     left: 12.5%;
-    padding: 7.48px 0 0 0;
-    line-height: 1;
     height: 34px;
-    display: inline-block;
-    text-align: center;
-    -webkit-transform: translate3d(0,0,0);
-    transform: translate3d(0,0,0);
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 0.25rem;
+    gap: 0.125rem;
+    transform: translate3d(0, 0, 0);
 }
 
 .flatpickr-current-month span.cur-month {
     font-family: inherit;
-    font-weight: 700;
+    font-weight: 600;
     color: inherit;
     display: inline-block;
-    margin-left: .5ch;
-    padding: 0;
+    padding: 0.125rem 0.25rem;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background-color 0.15s ease;
 }
 
 .flatpickr-current-month span.cur-month:hover {
@@ -291,48 +230,37 @@ Adjusted for shadcn compatability for Iridium.
 
 .flatpickr-current-month .numInputWrapper {
     width: 6ch;
-    width: 7ch\0;
     display: inline-block;
-}
-
-.flatpickr-current-month .numInputWrapper span.arrowUp:after {
-    border-bottom-color: var(--popover-foreground);
-}
-
-.flatpickr-current-month .numInputWrapper span.arrowDown:after {
-    border-top-color: var(--popover-foreground);
 }
 
 .flatpickr-current-month input.cur-year {
     background: transparent;
-    -webkit-box-sizing: border-box;
     box-sizing: border-box;
     color: inherit;
     cursor: text;
-    padding: 0 0 0 .5ch;
+    padding: 0.125rem 0.25rem;
     margin: 0;
     display: inline-block;
     font-size: inherit;
     font-family: inherit;
-    font-weight: 300;
+    font-weight: 400;
     line-height: inherit;
     height: auto;
     border: 0;
     border-radius: var(--radius-sm);
     vertical-align: initial;
-    -webkit-appearance: textfield;
-    -moz-appearance: textfield;
     appearance: textfield;
-    width: 9ch;
+    width: 5ch;
+    transition: background-color 0.15s ease;
 }
 
 .flatpickr-current-month input.cur-year:focus {
     outline: 0;
+    background: var(--accent);
 }
 
 .flatpickr-current-month input.cur-year[disabled],
 .flatpickr-current-month input.cur-year[disabled]:hover {
-    font-size: 100%;
     color: var(--muted-foreground);
     background: transparent;
     pointer-events: none;
@@ -348,18 +276,16 @@ Adjusted for shadcn compatability for Iridium.
     cursor: pointer;
     font-size: inherit;
     font-family: inherit;
-    font-weight: 300;
+    font-weight: 600;
     height: auto;
     line-height: inherit;
-    margin: -1px 0 0 0;
+    margin: 0;
     outline: none;
-    padding: 0.25rem 0.5rem;
+    padding: 0.125rem 0.25rem;
     position: relative;
     vertical-align: initial;
-    -webkit-box-sizing: border-box;
-    -webkit-appearance: menulist;
-    -moz-appearance: menulist;
     width: auto;
+    transition: background-color 0.15s ease;
 }
 
 .flatpickr-current-month .flatpickr-monthDropdown-months:focus,
@@ -372,12 +298,13 @@ Adjusted for shadcn compatability for Iridium.
 }
 
 .flatpickr-current-month .flatpickr-monthDropdown-months .flatpickr-monthDropdown-month {
-    background-color: transparent;
+    background-color: var(--popover);
     outline: none;
     padding: 0;
 }
 
-/*====== Num Input Wrapper (Year Spinners) ======*/
+/* ─── Numeric input wrapper (year spinners) ──────────────────────────────── */
+
 .numInputWrapper {
     position: relative;
     height: auto;
@@ -392,150 +319,62 @@ Adjusted for shadcn compatability for Iridium.
     width: 100%;
 }
 
-.numInputWrapper input::-ms-clear {
-    display: none;
-}
-
+.numInputWrapper input::-ms-clear { display: none; }
 .numInputWrapper input::-webkit-outer-spin-button,
 .numInputWrapper input::-webkit-inner-spin-button {
     margin: 0;
-    -webkit-appearance: none;
+    appearance: none;
 }
 
+/* Spinners — hidden in shadcn theme */
 .numInputWrapper span {
-    position: absolute;
-    right: 0;
-    width: 14px;
-    padding: 0 4px 0 2px;
-    height: 50%;
-    line-height: 50%;
-    opacity: 0;
-    cursor: pointer;
-    border: 1px solid var(--border);
-    -webkit-box-sizing: border-box;
-    box-sizing: border-box;
-    display: none; /* Hidden in shadcn theme */
+    display: none;
 }
 
-.numInputWrapper span:hover {
-    background: var(--accent);
-}
+/* ─── Weekday headers ────────────────────────────────────────────────────── */
 
-.numInputWrapper span:active {
-    background: var(--accent);
-}
-
-.numInputWrapper span:after {
-    display: block;
-    content: "";
-    position: absolute;
-}
-
-.numInputWrapper span.arrowUp {
-    top: 0;
-    border-bottom: 0;
-}
-
-.numInputWrapper span.arrowUp:after {
-    border-left: 4px solid transparent;
-    border-right: 4px solid transparent;
-    border-bottom: 4px solid var(--muted-foreground);
-    top: 26%;
-}
-
-.numInputWrapper span.arrowDown {
-    top: 50%;
-}
-
-.numInputWrapper span.arrowDown:after {
-    border-left: 4px solid transparent;
-    border-right: 4px solid transparent;
-    border-top: 4px solid var(--muted-foreground);
-    top: 40%;
-}
-
-.numInputWrapper span svg {
-    width: inherit;
-    height: auto;
-}
-
-.numInputWrapper span svg path {
-    fill: var(--muted-foreground);
-}
-
-.numInputWrapper:hover {
-    background: var(--accent);
-}
-
-.numInputWrapper:hover span {
-    opacity: 1;
-}
-
-/*====== Weekdays ======*/
 .flatpickr-weekdays {
     background: transparent;
     text-align: center;
     overflow: hidden;
     width: 100%;
-    display: -webkit-box;
-    display: -webkit-flex;
-    display: -ms-flexbox;
     display: flex;
-    -webkit-box-align: center;
-    -webkit-align-items: center;
-    -ms-flex-align: center;
     align-items: center;
-    height: 2.5rem;
-    margin-top: 0.5rem;
+    height: 2rem;
+    padding: 0 0.25rem;
+    margin-top: 0.25rem;
 }
 
 .flatpickr-weekdays .flatpickr-weekdaycontainer {
-    display: -webkit-box;
-    display: -webkit-flex;
-    display: -ms-flexbox;
     display: flex;
-    -webkit-box-flex: 1;
-    -webkit-flex: 1;
-    -ms-flex: 1;
     flex: 1;
 }
 
 span.flatpickr-weekday {
     cursor: default;
-    font-size: 0.8rem;
+    font-size: 0.75rem;
     background: transparent;
     color: var(--muted-foreground);
     line-height: 1;
     margin: 0;
     text-align: center;
     display: block;
-    -webkit-box-flex: 1;
-    -webkit-flex: 1;
-    -ms-flex: 1;
     flex: 1;
     font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
 }
 
-/*====== Days Container ======*/
-.dayContainer,
-.flatpickr-weeks {
-    padding: 1px 0 0 0;
-}
+/* ─── Days container ─────────────────────────────────────────────────────── */
 
 .flatpickr-days {
     position: relative;
     overflow: hidden;
-    display: -webkit-box;
-    display: -webkit-flex;
-    display: -ms-flexbox;
     display: flex;
-    -webkit-box-align: start;
-    -webkit-align-items: flex-start;
-    -ms-flex-align: start;
     align-items: flex-start;
     width: 100%;
+    padding: 0 0 0.25rem;  /* remove the horizontal 0.25rem */
 }
-
 .flatpickr-days:focus {
     outline: 0;
 }
@@ -547,64 +386,47 @@ span.flatpickr-weekday {
     width: 100%;
     min-width: 307.875px;
     max-width: 307.875px;
-    -webkit-box-sizing: border-box;
     box-sizing: border-box;
-    display: inline-block;
-    display: -ms-flexbox;
-    display: -webkit-box;
-    display: -webkit-flex;
     display: flex;
-    -webkit-flex-wrap: wrap;
     flex-wrap: wrap;
-    -ms-flex-wrap: wrap;
-    -ms-flex-pack: justify;
-    -webkit-justify-content: space-around;
-    justify-content: space-around;
-    -webkit-transform: translate3d(0,0,0);
-    transform: translate3d(0,0,0);
+    /* CHANGE: Changed from space-around to flex-start */
+    justify-content: flex-start;
+    transform: translate3d(0, 0, 0);
     opacity: 1;
 }
 
 .dayContainer + .dayContainer {
-    -webkit-box-shadow: -1px 0 0 var(--border);
     box-shadow: -1px 0 0 var(--border);
 }
 
-/*====== Individual Day Cell ======*/
+/* ─── Individual day cell ────────────────────────────────────────────────── */
+
 .flatpickr-day {
     background: none;
     border: 1px solid transparent;
     border-radius: var(--radius-md);
-    -webkit-box-sizing: border-box;
     box-sizing: border-box;
     color: var(--popover-foreground);
     cursor: pointer;
     font-weight: 400;
+    font-size: 0.875rem;
     width: 14.2857143%;
-    -webkit-flex-basis: 14.2857143%;
-    -ms-flex-preferred-size: 14.2857143%;
     flex-basis: 14.2857143%;
-    max-width: 2.5rem;
-    height: 2.5rem;
-    line-height: 2.5rem;
-    margin: 0;
+    /* REMOVED: max-width: 2.25rem; */
+    height: 2.25rem;
+    line-height: 2.25rem;
+    margin: 1px 0;
     display: inline-block;
     position: relative;
-    -webkit-box-pack: center;
-    -webkit-justify-content: center;
-    -ms-flex-pack: center;
     justify-content: center;
     text-align: center;
-    transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+    transition: background-color 0.1s ease, border-color 0.1s ease, color 0.1s ease;
 }
-
-/*====== Day States ======*/
+/* Hover / focus / in-range */
 .flatpickr-day.inRange,
 .flatpickr-day.prevMonthDay.inRange,
 .flatpickr-day.nextMonthDay.inRange,
 .flatpickr-day.today.inRange,
-.flatpickr-day.prevMonthDay.today.inRange,
-.flatpickr-day.nextMonthDay.today.inRange,
 .flatpickr-day:hover,
 .flatpickr-day.prevMonthDay:hover,
 .flatpickr-day.nextMonthDay:hover,
@@ -618,8 +440,11 @@ span.flatpickr-weekday {
     color: var(--accent-foreground);
 }
 
+/* Today */
 .flatpickr-day.today {
+    font-weight: 600;
     border-color: var(--primary);
+    color: var(--primary);
 }
 
 .flatpickr-day.today:hover,
@@ -629,6 +454,7 @@ span.flatpickr-weekday {
     color: var(--primary-foreground);
 }
 
+/* Selected / range endpoints */
 .flatpickr-day.selected,
 .flatpickr-day.startRange,
 .flatpickr-day.endRange,
@@ -648,12 +474,13 @@ span.flatpickr-weekday {
 .flatpickr-day.startRange.nextMonthDay,
 .flatpickr-day.endRange.nextMonthDay {
     background: var(--primary);
-    -webkit-box-shadow: none;
     box-shadow: none;
     color: var(--primary-foreground);
     border-color: var(--primary);
+    font-weight: 500;
 }
 
+/* Range border radius shaping */
 .flatpickr-day.selected.startRange,
 .flatpickr-day.startRange.startRange,
 .flatpickr-day.endRange.startRange {
@@ -666,67 +493,68 @@ span.flatpickr-weekday {
     border-radius: 0 var(--radius-md) var(--radius-md) 0;
 }
 
-.flatpickr-day.selected.startRange + .endRange:not(:nth-child(7n+1)),
-.flatpickr-day.startRange.startRange + .endRange:not(:nth-child(7n+1)),
-.flatpickr-day.endRange.startRange + .endRange:not(:nth-child(7n+1)) {
-    -webkit-box-shadow: -10px 0 0 var(--primary);
-    box-shadow: -10px 0 0 var(--primary);
-}
-
 .flatpickr-day.selected.startRange.endRange,
 .flatpickr-day.startRange.startRange.endRange,
 .flatpickr-day.endRange.startRange.endRange {
     border-radius: var(--radius-md);
 }
 
+.flatpickr-day.selected.startRange + .endRange:not(:nth-child(7n+1)),
+.flatpickr-day.startRange.startRange + .endRange:not(:nth-child(7n+1)),
+.flatpickr-day.endRange.startRange + .endRange:not(:nth-child(7n+1)) {
+    box-shadow: -10px 0 0 var(--primary);
+}
+
+/* In-range fill (no radius, connected) */
 .flatpickr-day.inRange {
     border-radius: 0;
-    -webkit-box-shadow: -5px 0 0 var(--accent), 5px 0 0 var(--accent);
     box-shadow: -5px 0 0 var(--accent), 5px 0 0 var(--accent);
 }
 
+/* Disabled / out-of-month */
 .flatpickr-day.flatpickr-disabled,
-.flatpickr-day.flatpickr-disabled:hover,
+.flatpickr-day.flatpickr-disabled:hover {
+    cursor: not-allowed;
+    color: var(--muted-foreground);
+    opacity: 0.35;
+    background: transparent;
+    border-color: transparent;
+}
+
 .flatpickr-day.prevMonthDay,
 .flatpickr-day.nextMonthDay,
 .flatpickr-day.notAllowed,
 .flatpickr-day.notAllowed.prevMonthDay,
 .flatpickr-day.notAllowed.nextMonthDay {
     color: var(--muted-foreground);
+    opacity: 0.4;
     background: transparent;
     border-color: transparent;
     cursor: default;
-}
-
-.flatpickr-day.flatpickr-disabled,
-.flatpickr-day.flatpickr-disabled:hover {
-    cursor: not-allowed;
-    color: var(--muted-foreground);
-    opacity: 0.5;
-}
-
-.flatpickr-day.week.selected {
-    border-radius: 0;
-    -webkit-box-shadow: -5px 0 0 var(--primary), 5px 0 0 var(--primary);
-    box-shadow: -5px 0 0 var(--primary), 5px 0 0 var(--primary);
 }
 
 .flatpickr-day.hidden {
     visibility: hidden;
 }
 
+/* Week selection */
+.flatpickr-day.week.selected {
+    border-radius: 0;
+    box-shadow: -5px 0 0 var(--primary), 5px 0 0 var(--primary);
+}
+
 .rangeMode .flatpickr-day {
     margin-top: 1px;
 }
 
-/*====== Week Wrapper ======*/
+/* ─── Week wrapper ───────────────────────────────────────────────────────── */
+
 .flatpickr-weekwrapper {
     float: left;
 }
 
 .flatpickr-weekwrapper .flatpickr-weeks {
     padding: 0 12px;
-    -webkit-box-shadow: 1px 0 0 var(--border);
     box-shadow: 1px 0 0 var(--border);
 }
 
@@ -747,14 +575,10 @@ span.flatpickr-weekday {
     border: none;
 }
 
-/*====== Inner Container ======*/
+/* ─── Inner / r containers ───────────────────────────────────────────────── */
+
 .flatpickr-innerContainer {
-    display: block;
-    display: -webkit-box;
-    display: -webkit-flex;
-    display: -ms-flexbox;
     display: flex;
-    -webkit-box-sizing: border-box;
     box-sizing: border-box;
     overflow: hidden;
 }
@@ -762,26 +586,22 @@ span.flatpickr-weekday {
 .flatpickr-rContainer {
     display: inline-block;
     padding: 0;
-    -webkit-box-sizing: border-box;
     box-sizing: border-box;
 }
 
-/*====== Time Picker ======*/
+/* ─── Time picker ────────────────────────────────────────────────────────── */
+
 .flatpickr-time {
     text-align: center;
     outline: 0;
-    display: block;
+    display: flex;
     height: 0;
     line-height: 40px;
     max-height: 40px;
-    -webkit-box-sizing: border-box;
     box-sizing: border-box;
     overflow: hidden;
-    display: -webkit-box;
-    display: -webkit-flex;
-    display: -ms-flexbox;
-    display: flex;
     border-top: 1px solid var(--border);
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
 }
 
 .flatpickr-time:after {
@@ -791,21 +611,10 @@ span.flatpickr-weekday {
 }
 
 .flatpickr-time .numInputWrapper {
-    -webkit-box-flex: 1;
-    -webkit-flex: 1;
-    -ms-flex: 1;
     flex: 1;
     width: 40%;
     height: 40px;
     float: left;
-}
-
-.flatpickr-time .numInputWrapper span.arrowUp:after {
-    border-bottom-color: var(--popover-foreground);
-}
-
-.flatpickr-time .numInputWrapper span.arrowDown:after {
-    border-top-color: var(--popover-foreground);
 }
 
 .flatpickr-time.hasSeconds .numInputWrapper {
@@ -818,10 +627,9 @@ span.flatpickr-weekday {
 
 .flatpickr-time input {
     background: transparent;
-    -webkit-box-shadow: none;
     box-shadow: none;
     border: 0;
-    border-radius: var(--radius-sm);
+    border-radius: 0;
     text-align: center;
     margin: 0;
     padding: 0.25rem;
@@ -830,15 +638,13 @@ span.flatpickr-weekday {
     color: var(--popover-foreground);
     font-size: 0.875rem;
     position: relative;
-    -webkit-box-sizing: border-box;
     box-sizing: border-box;
-    -webkit-appearance: textfield;
-    -moz-appearance: textfield;
     appearance: textfield;
+    transition: background-color 0.15s ease;
 }
 
 .flatpickr-time input.flatpickr-hour {
-    font-weight: bold;
+    font-weight: 600;
 }
 
 .flatpickr-time input.flatpickr-minute,
@@ -848,7 +654,6 @@ span.flatpickr-weekday {
 
 .flatpickr-time input:focus {
     outline: 0;
-    border: 0;
     background: var(--accent);
 }
 
@@ -857,15 +662,10 @@ span.flatpickr-weekday {
     height: inherit;
     float: left;
     line-height: inherit;
-    color: var(--popover-foreground);
+    color: var(--muted-foreground);
     font-weight: 500;
     width: 2%;
-    -webkit-user-select: none;
-    -moz-user-select: none;
-    -ms-user-select: none;
     user-select: none;
-    -webkit-align-self: center;
-    -ms-flex-item-align: center;
     align-self: center;
     padding: 0 0.25rem;
 }
@@ -875,44 +675,37 @@ span.flatpickr-weekday {
     width: 3.5rem;
     cursor: pointer;
     text-align: center;
-    font-weight: 400;
+    font-weight: 500;
+    border-radius: 0 0 var(--radius-lg) 0;
+    transition: background-color 0.15s ease;
 }
 
 .flatpickr-time input:hover,
 .flatpickr-time .flatpickr-am-pm:hover,
-.flatpickr-time input:focus,
 .flatpickr-time .flatpickr-am-pm:focus {
     background: var(--accent);
+    color: var(--accent-foreground);
 }
 
-/*====== Input States ======*/
+/* ─── Input field ────────────────────────────────────────────────────────── */
+
 .flatpickr-input[readonly] {
     cursor: pointer;
 }
 
-/*====== Animations ======*/
-@-webkit-keyframes fpFadeInDown {
-    from {
-        opacity: 0;
-        -webkit-transform: translate3d(0,-20px,0);
-        transform: translate3d(0,-20px,0);
-    }
-    to {
-        opacity: 1;
-        -webkit-transform: translate3d(0,0,0);
-        transform: translate3d(0,0,0);
-    }
+.flatpickr-input.active {
+    outline: none;
 }
+
+/* ─── Animation ──────────────────────────────────────────────────────────── */
 
 @keyframes fpFadeInDown {
     from {
         opacity: 0;
-        -webkit-transform: translate3d(0,-20px,0);
-        transform: translate3d(0,-20px,0);
+        transform: translate3d(0, -8px, 0);
     }
     to {
         opacity: 1;
-        -webkit-transform: translate3d(0,0,0);
-        transform: translate3d(0,0,0);
+        transform: translate3d(0, 0, 0);
     }
 }
