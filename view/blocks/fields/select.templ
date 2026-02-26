@@ -26,8 +26,6 @@ templ (s *Select) Component() {
         isSingleNullable := strconv.FormatBool(s.IsSingleNullable())
     }}
     @FieldWrapper(s) {
-    // This outer wrapper is morphed by HTMX/Alpine Morph.
-    // It preserves the 'open' state because it is NOT marked with data-no-morph.
     <div
         id={ id + "-wrapper" }
         x-data="{ open: false }"
@@ -51,6 +49,7 @@ templ (s *Select) Component() {
                             this.triggerLiveSearch();
                         });
                     });
+                    this.listenForExternalClear()
                 },
                 selectOption(key, value) {
                     if (this.optionSelected(key)) {
@@ -90,6 +89,13 @@ templ (s *Select) Component() {
                     if (this.$refs.hiddenInput) {
                         htmx.trigger(this.$refs.hiddenInput, 'change');
                     }
+                },
+                listenForExternalClear() {
+                    window.addEventListener('table-filter:clear', (e) => {
+                        if (e.detail.name === this.$refs.input?.dataset.name && this.fp) {
+                            this.removeAllOptions();
+                        }
+                    });
                 },
             }`}
         >
