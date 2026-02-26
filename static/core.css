@@ -861,13 +861,13 @@
         @apply aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive;
 
         &[data-icon-left] {
-            @apply pl-10;
+            @apply pl-12;
         }
         &[data-icon-right] {
-            @apply pr-10;
+            @apply pr-12;
         }
         &[data-icon-left][data-icon-right] {
-            @apply pl-10 pr-10;
+            @apply pl-12 pr-12;
         }
         &:not([data-icon-left]):not([data-icon-right]) {
             @apply px-3;
