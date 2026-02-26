@@ -828,6 +828,7 @@
 }
 
 /* Input */
+/* Input */
 @layer components {
     .form input[type='text'],
     .form input[type='email'],
@@ -863,35 +864,58 @@
             @apply pl-10;
         }
         &[data-icon-right] {
-            @apply pl-10;
+            @apply pr-10;
+        }
+        &[data-icon-left][data-icon-right] {
+            @apply pl-10 pr-10;
         }
         &:not([data-icon-left]):not([data-icon-right]) {
-        @apply px-3;
-    }
+            @apply px-3;
+        }
     }
 
     /* Input icons */
+    .input-wrapper {
+        @apply relative flex items-center w-full;
+    }
+
     .input-icon {
-        @apply absolute inset-y-0  flex items-center;
+        @apply absolute inset-y-0 flex items-center justify-center w-9 text-muted-foreground;
+
         &[data-icon-left] {
-            @apply left-0 pl-3;
+            @apply left-0;
+            & > * {
+                @apply border-r border-border bg-muted/50 rounded-l-md h-full w-full flex items-center justify-center px-2.5;
+            }
         }
+
         &[data-icon-right] {
-            @apply right-0 pr-3;
+            @apply right-0;
+            & > * {
+                @apply border-l border-border bg-muted/50 rounded-r-md h-full w-full flex items-center justify-center px-2.5;
+            }
         }
 
         &[data-clickable] {
-            @apply cursor-pointer hover:text-primary;
+            @apply cursor-pointer hover:text-primary transition-colors;
+            &[data-icon-left] > *:hover,
+            &[data-icon-right] > *:hover {
+                @apply bg-muted text-primary;
+            }
         }
-        &:not([data-clickable]){
+
+        &:not([data-clickable]) {
             @apply pointer-events-none;
         }
     }
+
     .input-password-visibility {
-        @apply absolute inset-y-0 right-0 pr-3 flex items-center text-muted-foreground hover:text-foreground focus:outline-none;
+        @apply absolute inset-y-0 right-0 flex items-center justify-center w-9
+        text-muted-foreground hover:text-foreground focus:outline-none
+        border-l border-border bg-muted/50 rounded-r-md
+        transition-colors cursor-pointer;
     }
 }
-
 /* Label + Legend */
 @layer components {
     .form label,
