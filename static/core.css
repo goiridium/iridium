@@ -1472,7 +1472,7 @@
     /* User Menu */
     /* Footer menu button overrides */
     footer .menu-button {
-        @apply bg-transparent border-0 shadow-none;
+        @apply bg-transparent border shadow-none;
         padding: 0.5rem;
     }
     footer .menu-button:is(.dark *) {
@@ -2725,7 +2725,6 @@
 
 
 /* Form Card */
-/* Form Card */
 @layer components {
     [data-form-card] {
         @apply bg-card text-card-foreground flex flex-col rounded-xl border shadow-sm overflow-visible h-full;
@@ -2762,11 +2761,12 @@
         @apply border-b border-border;
     }
 
+    /* Standard Vertical Content */
     [data-form-card] [data-form-card-content] {
         @apply grid gap-x-6 gap-y-4 px-6 py-4;
     }
 
-    /* --- LATERAL VARIANT STYLES (default: left) --- */
+    /* --- LATERAL VARIANT STYLES (Inline) --- */
     [data-form-card][data-inline="true"] {
         @apply flex-row items-start p-0;
     }
@@ -2778,40 +2778,25 @@
         max-width: 30%;
     }
 
-    [data-form-card][data-inline="true"] [data-form-card-header] h2 {
-        @apply break-words;
-    }
-
+    [data-form-card][data-inline="true"] [data-form-card-header] h2,
     [data-form-card][data-inline="true"] [data-form-card-description] {
-        @apply break-words pb-0;
+        @apply break-words;
     }
 
     [data-form-card][data-inline="true"] [data-form-card-border] {
         @apply h-auto self-stretch border-b-0 border-l border-border;
     }
 
+    /* Wrapper handles the flex stretch */
+    [data-form-card][data-inline="true"] [data-form-card-content-wrapper] {
+        @apply flex-1 min-w-0;
+    }
+
     [data-form-card][data-inline="true"] [data-form-card-content] {
-        @apply flex-1 min-w-0 grid grid-cols-1 gap-4 p-6 mt-0;
+        @apply grid grid-cols-1 gap-4 p-6 mt-0 h-full;
     }
 
-    /* Lateral with header on right */
-    [data-form-card][data-inline="true"][data-header-position="right"] {
-        @apply flex-row-reverse;
-    }
-
-    [data-form-card][data-inline="true"][data-header-position="right"] [data-form-card-header] {
-        @apply text-right;
-    }
-
-    [data-form-card][data-inline="true"][data-header-position="right"] [data-form-card-header-bar] {
-        @apply flex-row-reverse;
-    }
-
-    [data-form-card][data-inline="true"][data-header-position="right"] [data-form-card-border] {
-        @apply border-l-0 border-r;
-    }
-
-    /* --- LATERAL WRAPPED VARIANT STYLES (default: left) --- */
+    /* --- LATERAL WRAPPED VARIANT STYLES (Aside) --- */
     [data-form-card][data-aside="true"] {
         @apply bg-transparent border-0 shadow-none flex-row items-start gap-6 p-0;
     }
@@ -2823,43 +2808,49 @@
         max-width: 30%;
     }
 
-    [data-form-card][data-aside="true"] [data-form-card-description] {
-        @apply pb-0;
+    /* Wrapper handles the flex stretch */
+    [data-form-card][data-aside="true"] [data-form-card-content-wrapper] {
+        @apply flex-1 min-w-0;
     }
 
     [data-form-card][data-aside="true"] [data-form-card-content] {
-        @apply flex-1 min-w-0 bg-card text-card-foreground rounded-xl border shadow-sm p-6 mt-0;
+        @apply bg-card text-card-foreground rounded-xl border shadow-sm p-6 mt-0 h-full;
     }
 
-    /* Aside with header on right */
-    [data-form-card][data-aside="true"][data-header-position="right"] {
+    /* --- SHARED LATERAL LOGIC (Right Position) --- */
+    [data-form-card][data-header-position="right"] {
         @apply flex-row-reverse;
     }
 
-    [data-form-card][data-aside="true"][data-header-position="right"] [data-form-card-header] {
+    [data-form-card][data-header-position="right"] [data-form-card-header] {
         @apply text-right;
     }
 
-    /* Responsive: Stack vertically on smaller screens */
+    [data-form-card][data-header-position="right"] [data-form-card-header-bar] {
+        @apply flex-row-reverse;
+    }
+
+    [data-form-card][data-inline="true"][data-header-position="right"] [data-form-card-border] {
+        @apply border-l-0 border-r;
+    }
+
+    /* --- RESPONSIVE --- */
     @media (max-width: 768px) {
         [data-form-card][data-inline="true"],
         [data-form-card][data-aside="true"] {
             @apply flex-col gap-0;
         }
 
-        /* Header always lands on top regardless of position setting */
-        [data-form-card][data-inline="true"][data-header-position="right"],
-        [data-form-card][data-aside="true"][data-header-position="right"] {
+        /* Force column regardless of position */
+        [data-form-card][data-header-position="right"] {
             @apply flex-col;
         }
 
-        /* Reset right-aligned text and header-bar direction on mobile */
-        [data-form-card][data-inline="true"][data-header-position="right"] [data-form-card-header],
-        [data-form-card][data-aside="true"][data-header-position="right"] [data-form-card-header] {
+        [data-form-card][data-header-position="right"] [data-form-card-header] {
             @apply text-left;
         }
 
-        [data-form-card][data-inline="true"][data-header-position="right"] [data-form-card-header-bar] {
+        [data-form-card][data-header-position="right"] [data-form-card-header-bar] {
             @apply flex-row;
         }
 
@@ -2870,30 +2861,13 @@
             min-width: 0 !important;
         }
 
-        /* Restore description bottom padding when stacked */
-        [data-form-card][data-aside="true"] [data-form-card-description],
-        [data-form-card][data-inline="true"] [data-form-card-description] {
-            @apply pb-1;
-        }
-
-        [data-form-card][data-aside="true"] [data-form-card-content] {
-            @apply w-full min-w-0;
-        }
-
-        [data-form-card][data-inline="true"] [data-form-card-content] {
+        [data-form-card][data-aside="true"] [data-form-card-content-wrapper],
+        [data-form-card][data-inline="true"] [data-form-card-content-wrapper] {
             @apply w-full min-w-0;
         }
 
         [data-form-card][data-inline="true"] [data-form-card-border] {
             @apply border-l-0 border-r-0 border-b self-auto;
-        }
-
-        [data-form-card][data-inline="true"][data-header-position="right"] [data-form-card-border] {
-            @apply border-r-0 border-b;
-        }
-
-        [data-form-card][data-aside="true"] {
-            @apply gap-3;
         }
     }
 }
