@@ -2727,35 +2727,31 @@
 /* Form Card */
 @layer components {
     [data-form-card] {
-        @apply bg-card text-card-foreground flex flex-col gap-1 rounded-xl border shadow-sm overflow-auto h-full;
+        @apply bg-card text-card-foreground flex flex-col rounded-xl border shadow-sm overflow-visible h-full;
     }
 
     [data-form-card] [data-form-card-header] {
-        @apply flex flex-col gap-2 px-4 pt-4;
+        @apply relative flex flex-col gap-2 px-4 pt-4 pb-3;
     }
 
     [data-form-card] [data-form-card-header] [data-form-card-header-bar] {
-        @apply flex items-start justify-between;
+        @apply flex items-center justify-between gap-2;
+    }
+
+    [data-form-card] [data-form-card-header] [data-form-card-header-bar] h2 {
+        @apply flex-1 min-w-0;
     }
 
     [data-form-card] [data-form-card-description] {
-        @apply text-sm text-muted-foreground mb-2;
+        @apply text-sm text-muted-foreground -mb-2;
     }
 
     [data-form-card-toggle] {
-        @apply absolute top-4 right-4 p-1.5 rounded-md hover:bg-accent hover:text-accent-foreground transition-colors;
+        @apply shrink-0 p-1.5 rounded-md hover:bg-accent hover:text-accent-foreground transition-colors;
     }
 
     [data-form-card-toggle-icon] {
         @apply flex items-center justify-center text-muted-foreground;
-    }
-
-    [data-form-card] [data-form-card-header] {
-        @apply relative;
-    }
-
-    [data-form-card] [data-form-card-header] [data-form-card-header-bar] h2 {
-        @apply pr-10;
     }
 
     [data-form-card-border='true'] {
@@ -2772,9 +2768,10 @@
     }
 
     [data-form-card][data-inline="true"] [data-form-card-header] {
-        @apply shrink p-6;
+        @apply shrink-0 p-6;
         width: 18rem;
-        min-width: 12rem;
+        min-width: 10rem;
+        max-width: 30%;
     }
 
     [data-form-card][data-inline="true"] [data-form-card-header] h2 {
@@ -2790,7 +2787,7 @@
     }
 
     [data-form-card][data-inline="true"] [data-form-card-content] {
-        @apply flex-1 grid grid-cols-1 gap-4 p-6 mt-0;
+        @apply flex-1 min-w-0 grid grid-cols-1 gap-4 p-6 mt-0;
     }
 
     /* Lateral with header on right */
@@ -2807,19 +2804,17 @@
         @apply bg-transparent border-0 shadow-none flex-row items-start gap-6 p-0;
     }
 
-    /* Header stays outside the card, no background */
     [data-form-card][data-aside="true"] [data-form-card-header] {
-        @apply shrink p-0 bg-transparent;
+        @apply shrink-0 p-0 bg-transparent;
         width: 18rem;
-        min-width: 12rem;
+        min-width: 10rem;
+        max-width: 30%;
     }
 
-    /* Content section gets the card styling */
     [data-form-card][data-aside="true"] [data-form-card-content] {
-        @apply flex-1 bg-card text-card-foreground rounded-xl border shadow-sm p-6 mt-0;
+        @apply flex-1 min-w-0 bg-card text-card-foreground rounded-xl border shadow-sm p-6 mt-0;
     }
 
-    /* Lateral wrapped with header on right */
     [data-form-card][data-aside="true"][data-header-position="right"] {
         @apply flex-row-reverse;
     }
@@ -2828,28 +2823,41 @@
     @media (max-width: 768px) {
         [data-form-card][data-inline="true"],
         [data-form-card][data-aside="true"] {
-            @apply flex-col;
+            @apply flex-col gap-0;
         }
 
-        [data-form-card][data-aside="true"] [data-form-card-content]{
-            @apply w-full;
+        /* Header always lands on top regardless of position setting */
+        [data-form-card][data-inline="true"][data-header-position="right"],
+        [data-form-card][data-aside="true"][data-header-position="right"] {
+            @apply flex-col;
         }
 
         [data-form-card][data-inline="true"] [data-form-card-header],
         [data-form-card][data-aside="true"] [data-form-card-header] {
-            @apply w-full;
+            @apply w-full max-w-full;
+            width: 100% !important;
+            min-width: 0 !important;
+        }
+
+        [data-form-card][data-aside="true"] [data-form-card-content] {
+            @apply w-full min-w-0;
+        }
+
+        [data-form-card][data-inline="true"] [data-form-card-content] {
+            @apply w-full min-w-0;
         }
 
         [data-form-card][data-inline="true"] [data-form-card-border] {
             @apply border-l-0 border-r-0 border-b self-auto;
         }
 
-        [data-form-card][data-aside="true"] {
-            @apply gap-2;
+        /* Right border fix on mobile too */
+        [data-form-card][data-inline="true"][data-header-position="right"] [data-form-card-border] {
+            @apply border-r-0 border-b;
         }
 
-        [data-form-card][data-aside="true"] [data-form-card-header] {
-            @apply mb-0;
+        [data-form-card][data-aside="true"] {
+            @apply gap-2;
         }
     }
 }
