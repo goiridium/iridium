@@ -35,28 +35,28 @@ templ (s *Card) Component() {
                     <h2>
                         { s.LabelStr }
                     </h2>
+                    if s.CollapsableBool && !s.InlineBool && !s.AsideBool {
+                        <button
+                            type="button"
+                            data-form-card-toggle
+                            x-on:click="expanded = !expanded"
+                            aria-expanded="false"
+                        >
+                            <span data-form-card-toggle-icon>
+                                <template x-if="expanded">
+                                    @icons.ChevronUp.Size("md").Component()
+                                </template>
+                                <template x-if="!expanded">
+                                    @icons.ChevronDown.Size("md").Component()
+                                </template>
+                            </span>
+                        </button>
+                    }
                 </div>
                 if s.DescriptionStr != "" {
                     <p data-form-card-description>
                         { s.DescriptionStr }
                     </p>
-                }
-                if s.CollapsableBool && !s.InlineBool && !s.AsideBool {
-                    <button
-                        type="button"
-                        data-form-card-toggle
-                        x-on:click="expanded = !expanded"
-                        aria-expanded="false"
-                    >
-                        <span data-form-card-toggle-icon>
-                            <template x-if="expanded">
-                                @icons.ChevronUp.Size("lg").Component()
-                            </template>
-                            <template x-if="!expanded">
-                                @icons.ChevronDown.Size("lg").Component()
-                            </template>
-                        </span>
-                    </button>
                 }
             </header>
         }
