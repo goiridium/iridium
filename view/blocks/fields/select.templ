@@ -131,14 +131,12 @@ templ (s *Select) Component() {
 }
 
 templ (s *Select) SelectButton() {
-    {{
-        id := s.GetId()
-    }}
+    {{ id := s.GetId() }}
 
     if s.IsMultiple() {
         <button
             type="button"
-            class="btn-outline flex items-center justify-between min-h-9 h-auto py-1.5"
+            class="select-trigger multi"
             id={ id + "-trigger" }
             aria-haspopup="listbox"
             :aria-expanded="open"
@@ -147,20 +145,20 @@ templ (s *Select) SelectButton() {
             @click.stop="open = !open"
             x-ref="trigger"
         >
-            <div class="flex flex-wrap gap-1.5 flex-1 text-left">
+            <div data-select-content>
                 if !s.IsDisabled() {
                     <template x-if="values.length === 0">
-                        <span class="text-small text-muted-foreground">{s.GetPlaceholder()}</span>
+                        <span data-select-placeholder>{s.GetPlaceholder()}</span>
                     </template>
                 }
                 <template x-for="(value, index) in values" :key="index">
-                    <span class="badge-secondary" @click.shift.stop="removeOption(keys[index])">
+                    <span class="badge-secondary" data-select-badge @click.shift.stop="removeOption(keys[index])">
                         <span x-text="value"></span>
                         if !s.IsDisabled() {
                             <button
                                 type="button"
                                 @click.stop="removeOption(keys[index])"
-                                class="inline-flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 rounded-sm transition-colors -mr-1"
+                                data-select-clear-item
                                 :aria-label="'Remove ' + value"
                             >
                                 @icons.X.Component()
@@ -170,13 +168,13 @@ templ (s *Select) SelectButton() {
                 </template>
             </div>
 
-            <div class="flex items-center gap-1 shrink-0 ml-2">
+            <div data-select-actions>
                 if !s.IsDisabled() {
                     <template x-if="values.length > 0">
                         <button
                             type="button"
                             @click.stop="removeAllOptions()"
-                            class="inline-flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 rounded-sm transition-colors shrink-0"
+                            data-select-clear-all
                             aria-label="Clear all selections"
                         >
                             @icons.X.Component()
@@ -190,7 +188,7 @@ templ (s *Select) SelectButton() {
     } else {
         <button
             type="button"
-            class="btn-outline"
+            class="select-trigger single"
             id={ id + "-trigger" }
             aria-haspopup="listbox"
             :aria-expanded="open"
@@ -199,27 +197,32 @@ templ (s *Select) SelectButton() {
             @click.stop="open = !open"
             x-ref="trigger"
         >
-            if !s.IsDisabled() {
-                <template x-if="values.length === 0">
-                    <span class="text-small text-muted-foreground" x-transition.opacity>{s.GetPlaceholder()}</span>
-                </template>
-            }
-            <template x-if="values.length > 0">
-                <span class="truncate" x-text="values[0]"></span>
-            </template>
-            if s.IsSingleNullable() && !s.IsDisabled() {
+            <div data-select-content>
+                if !s.IsDisabled() {
+                    <template x-if="values.length === 0">
+                        <span data-select-placeholder x-transition.opacity>{s.GetPlaceholder()}</span>
+                    </template>
+                }
                 <template x-if="values.length > 0">
-                    <button
-                        type="button"
-                        @click.stop="removeOption(keys[0])"
-                        class="inline-flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 rounded-sm transition-colors shrink-0"
-                        aria-label="Clear selection"
-                    >
-                        @icons.X.Component()
-                    </button>
+                    <span data-select-value x-text="values[0]"></span>
                 </template>
-            }
-            @icons.ChevronsUpDown.Component()
+            </div>
+
+            <div data-select-actions>
+                if s.IsSingleNullable() && !s.IsDisabled() {
+                    <template x-if="values.length > 0">
+                        <button
+                            type="button"
+                            @click.stop="removeOption(keys[0])"
+                            data-select-clear-all
+                            aria-label="Clear selection"
+                        >
+                            @icons.X.Component()
+                        </button>
+                    </template>
+                }
+                @icons.ChevronDown.Component()
+            </div>
         </button>
     }
 }

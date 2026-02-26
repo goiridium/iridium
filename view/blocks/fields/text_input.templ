@@ -27,7 +27,6 @@ templ inputField(i *Input) {
 				@i.GetPrefixIcon().Component()
 			</div>
 		}
-		// ResolvedInput field with dynamic padding based on icons
 		<input
 		    if i.GetType() == "password" {
                 x-bind:type={ "show ? 'text' : '"+i.GetType()+"'" }
