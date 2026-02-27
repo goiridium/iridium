@@ -58,6 +58,11 @@ export default (pollInterval = 0, basePath = "", feId = "") => ({
             window.addEventListener(`refresh-table`, () => this.updateAndRefresh());
         });
 
+        window.addEventListener('table-filter:change', (e) => {
+            const { name, value } = e.detail;
+            this.setFilter(name, value);
+        });
+
         this.$nextTick(() => {
             // Listen to HTMX events to detect trigger source
             const tableEl = document.getElementById(`table-content-${this.feId}`);
