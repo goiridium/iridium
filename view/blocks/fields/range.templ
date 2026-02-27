@@ -2,6 +2,7 @@ package fields
 
 import "github.com/iridiumgo/iridium/core/blocks/field"
 import "fmt"
+import "encoding/json"
 
 type Range struct {
     field.IRangeBlock
@@ -19,12 +20,13 @@ templ (r *Range) Component() {
 		if value == "" {
 			value = fmt.Sprintf("%f", r.GetMin())
 		}
+		valueByte, _ := json.Marshal(value)
     }}
     @FieldWrapper(r) {
         // data-label-pos={r.LabelPosition}
         <div
             data-no-morph
-            x-data={"{ val: " + value + " }"}
+            x-data={"{ val: " + string(valueByte) + " }"}
             class="ir-range"
         >
             <input
