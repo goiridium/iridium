@@ -2,6 +2,8 @@ package fields
 
 import "github.com/iridiumgo/iridium/core/blocks/field"
 import "github.com/iridiumgo/iridium-icons/icon/icons"
+import "encoding/json"
+import "fmt"
 
 type Input struct {
 	field.ITextInputBlock
@@ -20,6 +22,11 @@ templ (i *Input) Component() {
 }
 
 templ inputField(i *Input) {
+    {{
+        value, _ := json.Marshal(i.GetSingleValue())
+        typeJSON, _ := json.Marshal(i.GetType())
+    }}
+
 	<div class="relative" x-data="{ show: false }">
 		// Prefix icon
 		if i.GetPrefixIcon() != nil {
@@ -29,7 +36,7 @@ templ inputField(i *Input) {
 		}
 		<input
 		    if i.GetType() == "password" {
-                x-bind:type={ "show ? 'text' : '"+i.GetType()+"'" }
+                x-bind:type={ fmt.Sprintf("show ? 'text' : %s", string(typeJSON)) }
 		    } else {
 		        type={ i.GetType() }
 		    }
@@ -37,7 +44,7 @@ templ inputField(i *Input) {
 			name={ i.GetName() }
 			id={ i.GetId() }
 			if i.GetSingleValue() !="" {
-                :value={ "'" + i.GetSingleValue() + "'" }
+                :value={ value }
 			}
 
 			if i.GetType() == "number" {
