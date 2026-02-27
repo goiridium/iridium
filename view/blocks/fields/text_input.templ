@@ -44,7 +44,7 @@ templ inputField(i *Input) {
 			name={ i.GetName() }
 			id={ i.GetId() }
 			if i.GetSingleValue() !="" {
-                :value={ value }
+                :value={ string(value) }
 			}
 
 			if i.GetType() == "number" {

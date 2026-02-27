@@ -1,6 +1,8 @@
 package blocks
 
 import "github.com/iridiumgo/iridium/core/blocks"
+import "encoding/json"
+import "fmt"
 
 type TabButtons struct {
     *blocks.TabButtonsConcrete
@@ -16,17 +18,23 @@ templ (tb *TabButtons) Component() {
 	<div class="tabs" x-data="{value : ''}" { tb.AttributesMap... }>
 		<nav role="tablist" aria-orientation="horizontal" class="w-full">
 			for _, option := range tb.OptionsMap.Items() {
-			    {{
-			        attributes, ok := tb.OptionAttributesMap[option.Key]
-			        if !ok {
-			            attributes = map[string]any{}
-			        }
-			    }}
-
-				<button type="button" role="tab" {attributes...} @click={"currentTab = '" + option.Key +"'"} :aria-selected={"currentTab == '" + option.Key +"'"}>
-					{ option.Value }
-				</button>
-			}
+                {{
+                    keyJSON, _ := json.Marshal(option.Key)
+                    attributes, ok := tb.OptionAttributesMap[option.Key]
+                    if !ok {
+                        attributes = map[string]any{}
+                    }
+                }}
+                <button
+                    type="button"
+                    role="tab"
+                    {attributes...}
+                    @click={ fmt.Sprintf("currentTab = %s", string(keyJSON)) }
+                    :aria-selected={ fmt.Sprintf("currentTab == %s", string(keyJSON)) }
+                >
+                    { option.Value }
+                </button>
+            }
 		</nav>
 	</div>
 }

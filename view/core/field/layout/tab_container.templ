@@ -1,6 +1,8 @@
 package layout
 
 import "github.com/iridiumgo/iridium/core/field/layout/tabs"
+import "encoding/json"
+import "fmt"
 
 type TabContainer struct {
     *tabs.TabContainerConcrete
@@ -13,9 +15,13 @@ func NewTabContainer(u *tabs.TabContainerConcrete) *TabContainer {
 }
 
 templ (tc *TabContainer) Component() {
+    {{
+            defaultTabJSON, _ := json.Marshal(tc.GetDefaultTabKey())
+    }}
+
         <div class="tabs"
              data-orientation={ tc.GetOrientation() }
-             x-data={"{ currentTab: '" + tc.GetDefaultTabKey() +"' }"}
+             x-data={ fmt.Sprintf("{ currentTab: %s }", string(defaultTabJSON)) }
              {tc.AttributesMap...}>
 
             <div class="tabs-nav-wrapper">

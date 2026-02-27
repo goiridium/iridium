@@ -4,6 +4,7 @@ import "github.com/iridiumgo/iridium/core/field/layout"
 import "github.com/iridiumgo/iridium/core/field/fieldUtil"
 import "fmt"
 import "github.com/iridiumgo/iridium-icons/icon/icons"
+import "encoding/json"
 
 
 type Card struct {
@@ -23,14 +24,14 @@ templ (s *Card) Component() {
         }
 
         canCollapse := s.CollapsableBool && !s.InlineBool && !s.AsideBool
-
+        collapsableByte, _ := json.Marshal(!s.CollapsableBool)
     }}
 
     <div data-form-card
         data-inline={ s.InlineBool }
         data-aside={ s.AsideBool }
         data-header-position={ s.HeaderPositionStr }
-        x-data={fmt.Sprintf("{expanded: %v}", !s.StartCollapsedBool)}>
+        x-data={fmt.Sprintf("{expanded: %s}", string(collapsableByte))}>
         if !s.NoHeaderBool {
             <header data-form-card-header
                 if canCollapse {
