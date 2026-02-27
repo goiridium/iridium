@@ -31,13 +31,17 @@ templ (tc *TabContainer) Component() {
 
                 <nav role="tablist" aria-orientation={ tc.GetAriaOrientation() } x-cloak>
                     for _, tab := range tc.Fields {
-                        {{ tab := tab.(*tabs.TabConcrete) }}
+                        {{
+                            tab := tab.(*tabs.TabConcrete)
+                            x, _ := json.Marshal(tab.GetId())
+                            tabId := string(x)
+                        }}
                         <button
                             type="button"
                             role="tab"
                             {tab.GetAttributes()...}
-                            @click={"currentTab = '" + tab.GetId() +"'"}
-                            :aria-selected={"currentTab == '" + tab.GetId() +"'"}
+                            @click={fmt.Sprintf("currentTab = %s", tabId)}
+                            :aria-selected={fmt.Sprintf("currentTab == %s", tabId)}
                             disabled?={tab.IsDisabled()}
                             >
 
@@ -65,8 +69,13 @@ templ (tc *TabContainer) Component() {
 
             <div class="card">
                 for _, tab := range tc.Fields {
+                    {{
+                        x, _ := json.Marshal(tab.GetId())
+                        tabId := string(x)
+                    }}
+
                     if tab.IsDisabled() == false {
-                       <div x-show={"currentTab == '" + tab.GetId() + "'" } role="tabpanel" class="tabs-content">
+                       <div x-show={fmt.Sprintf("currentTab == %s", tabId)} role="tabpanel" class="tabs-content">
                            @tab.Component()
                        </div>
                     }

@@ -2,6 +2,7 @@ package filters
 
 import "github.com/iridiumgo/iridium/core/collections"
 import "fmt"
+import "encoding/json"
 
 type IViewTabFilter interface {
     GetName() string
@@ -21,14 +22,27 @@ func NewTabFilter(i IViewTabFilter) *TabFilter {
 
 templ (f *TabFilter) Component() {
     // TODO - can't use x-init here, since it does two requests. Should be server side.
+    {{
+        escape := func(s string) string {
+            x, _ := json.Marshal(s)
+            return string(x)
+        }
+        name := escape(f.GetName())
+        defaultTabKey := escape(f.GetDefaultTabKey())
+    }}
+
     <div class="tabs">
-       <nav role="tablist" aria-orientation="horizontal" x-init={fmt.Sprintf("setFilter('%s', '%s')", f.GetName(), f.GetDefaultTabKey())}>
+       <nav role="tablist" aria-orientation="horizontal" x-init={fmt.Sprintf("setFilter('%s', '%s')", name, defaultTabKey)}>
             for _, tab := range f.GetTabsArr().Items() {
+                {{
+                    key := escape(tab.Key)
+                }}
+
                 <button
                     type="button"
                     role="tab"
-                    @click={fmt.Sprintf("setFilter('%s', '%s')", f.GetName(), tab.Key)}
-                    :aria-selected={fmt.Sprintf("(filters['%s'] || '%s') === '%s'", f.GetName(), f.GetDefaultTabKey(), tab.Key)}
+                    @click={fmt.Sprintf("setFilter('%s', '%s')", name, key)}
+                    :aria-selected={fmt.Sprintf("(filters['%s'] || '%s') === '%s'", name, defaultTabKey, key)}
                     >
                     <span>{ tab.Value }</span>
                 </button>

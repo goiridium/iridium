@@ -19,7 +19,7 @@
     We don't persist table options to local storage (though that is an option as well for the future if users wanted cleaner urls).
  */
 
-export default (pollInterval = 0, basePath = "", feId = "") => ({
+export default (config) => ({
     // State
     selectedRows: [],
     rowIds: [],
@@ -31,7 +31,7 @@ export default (pollInterval = 0, basePath = "", feId = "") => ({
     perPage: 10,
 
     // Config
-    pollInterval,
+    pollInterval: config.pollInterval ?? 0,
     pollTimer: null,
     isPolling: false,
     loading: false,

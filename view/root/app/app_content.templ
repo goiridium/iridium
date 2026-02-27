@@ -3,20 +3,26 @@ package app
 import "github.com/iridiumgo/iridium/core/panel"
 import "github.com/iridiumgo/iridium/view/core/modal"
 import "github.com/iridiumgo/iridium/view/root"
-//import mm "github.com/iridiumgo/iridium/view/blocks/modal"
+import "encoding/json"
+import "fmt"
 
 templ AppRoot(p *panel.PanelConcrete, content templ.Component) {
 	@root.Root() {
+	    {{
+	        sseRoute, _ := json.Marshal(p.GetSSERoute())
+	        navStyle, _ := json.Marshal(p.GetNavStyle())
+	    }}
+
 	    if p.ThemePath != "" {
 	        <link rel="stylesheet" href={p.ThemePath}/>
 	    }
 		<div
-			x-data={"global_sidebar('" + p.GetNavStyle() + "')"}
+			x-data={fmt.Sprintf("global_sidebar(%s)", string(navStyle))}
             :class="{ 'page-loaded': loaded }"
 			x-cloak
 		>
 			@p.CreateNavBar().Component()
-			<main data-main x-data={"global_sse('" + p.GetSSERoute() +"')"}>
+			<main data-main x-data={fmt.Sprintf("global_sse(%s)", string(sseRoute))}>
 				<template x-if="sidebarSide === 'left' || sidebarSide === 'right' || (sidebarSide === 'top' && $store.pageDim.isMobile())">
 					@SideBarHeader(){
 					    for _, c := range p.HeaderActionsArr {
