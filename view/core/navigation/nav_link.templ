@@ -5,6 +5,7 @@ import coreNav "github.com/iridiumgo/iridium/core/layout/navigation"
 templ NavLinkGroup(menu *coreNav.NavLinkGroup) {
 	if menu.HasSubLinks() {
 	    if menu.HasOneVisibleSubLink() {
+	    // TODO - this needs to be updated and escaped.
 	        <li
                 data-sidebar-item
                 data-has-submenu

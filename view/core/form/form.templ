@@ -3,7 +3,7 @@ package form
 import "github.com/iridiumgo/iridium/core/context/ctxkeys"
 import "github.com/iridiumgo/iridium/core/field/fieldUtil"
 import	"github.com/iridiumgo/iridium/core/form"
-import "strings"
+import "encoding/json"
 import "fmt"
 import "github.com/iridiumgo/iridium-icons/icon/icons"
 
@@ -21,14 +21,15 @@ func NewForm(form *form.FormConcrete) Form {
 templ (cf *Form) Component() {
     {{
         var panelPath string
-        if ctx.Value(ctxkeys.PanelPath) != nil {
-           panelPath = ctx.Value(ctxkeys.PanelPath).(string)
-        }
-        touchedFieldsList := ""
-        if cf.TouchedFields != nil && len(cf.TouchedFields) != 0 {
-            touchedFieldsList = "['" + strings.Join(cf.TouchedFields,"','") + "']"
-        }
+            if ctx.Value(ctxkeys.PanelPath) != nil {
+                panelPath = ctx.Value(ctxkeys.PanelPath).(string)
+            }
 
+        touchedJSON := "[]"
+        if len(cf.TouchedFields) != 0 {
+            b, _ := json.Marshal(cf.TouchedFields)
+            touchedJSON = string(b)
+        }
     }}
     <form
       id={cf.FeId}
@@ -39,7 +40,7 @@ templ (cf *Form) Component() {
       hx-swap="morph"
       hx-indicator="#htmx-indicator"
       enctype="multipart/form-data"
-      x-data={ fmt.Sprintf("global_form(%s)", touchedFieldsList) }
+      x-data={ fmt.Sprintf("global_form(%s)", touchedJSON) }
     >
         <!-- SSE Sync handler -->
         <div
