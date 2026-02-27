@@ -6,6 +6,7 @@ import (
 	"github.com/iridiumgo/iridium/core/field/layout/repeater"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/view/blocks/fields"
+	"encoding/json"
 )
 
 type Repeater struct {
@@ -18,29 +19,23 @@ func NewRepeater(u *repeater.RepeaterConcrete) *Repeater {
 
 
 templ (r *Repeater) Component() {
-    {{ baseName := strings.TrimSuffix(r.GetName(), "[]") }}
+    {{
+        baseName := strings.TrimSuffix(r.GetName(), "[]")
+        x, _ := json.Marshal(baseName)
+        baseName = string(x)
+
+        type repeaterConfig struct {
+            Name string
+        }
+        config, _ := json.Marshal(repeaterConfig{
+            Name: baseName,
+        })
+
+    }}
     @fields.FieldWrapper(r) {
         <div
            data-field-repeater
-           x-data={ fmt.Sprintf(`{
-                baseName: '%s',
-                order: [],
-                repeaterCount: 0,
-                syncOrder() {
-                    this.$nextTick(() => {
-                        this.order = Array.from(this.$el.querySelectorAll('.repeater-item'))
-                            .map(el => el.getAttribute('data-id'))
-                            .filter(id => id !== null);
-                        this.repeaterCount = this.order.length;
-                        this.refreshLabels();
-                    });
-                },
-                refreshLabels() {
-                    this.$el.querySelectorAll('[data-repeater-index]').forEach((el, i) => {
-                        el.innerText = i + 1;
-                    });
-                }
-            }`, baseName) }
+           x-data={ fmt.Sprintf("global_repeater(%v)", string(config)) }
            x-init="syncOrder()"
            class="space-y-4"
         >
