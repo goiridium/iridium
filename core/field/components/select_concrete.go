@@ -1,8 +1,6 @@
 package components
 
 import (
-	"strings"
-
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
@@ -42,14 +40,6 @@ func (i *SelectConcrete) OptionsRandom(options map[string]string) *SelectConcret
 }
 
 // Getters
-
-func (i *SelectConcrete) GetAlpineOptionsStr() (string, string) {
-	keys, labels := i.GetAlpineOptions()
-	if keys == nil || len(keys) == 0 || keys[0] == "" {
-		return "[]", "[]"
-	}
-	return "['" + strings.Join(keys, "','") + "']", "['" + strings.Join(labels, "','") + "']"
-}
 
 func (i *SelectConcrete) Attributes(attr map[string]any) *SelectConcrete {
 	i.AttributesMap = attr
