@@ -248,20 +248,21 @@ templ SelectOptions(o collections.IOrderedMap[string, string]) {
         {{
             keyJSON, _ := json.Marshal(item.Key)
             labelJSON, _ := json.Marshal(item.Value)
+            key := string(keyJSON)
+            label := string(labelJSON)
         }}
         <div
             role="option"
-            x-data={ fmt.Sprintf("{ optionKey: %s, optionLabel: %s }", string(keyJSON), string(labelJSON)) }
-            :aria-hidden="optionHidden(optionKey, optionLabel)"
-            :aria-selected="optionSelected(optionKey)"
-            @click.stop="selectOption(optionKey, optionLabel)"
-            @keydown.enter.stop="selectOption(optionKey, optionLabel)"
+            :aria-hidden={ fmt.Sprintf("$root.optionHidden(%s, %s)", key, label)}
+            :aria-selected={ fmt.Sprintf("$root.optionSelected(%s)", key)}
+            @click.stop={ fmt.Sprintf("$root.selectOption(%s, %s)", key, label)}
+            @keydown.enter.stop={ fmt.Sprintf("$root.selectOption(%s, %s)", key, label)}
             tabindex="0"
             class="cursor-pointer"
         >
             <span class="truncate">{ item.Value }</span>
 
-            <template x-if="optionSelected(optionKey)">
+            <template x-if={fmt.Sprintf("$root.optionSelected(%s)", key)}>
                 <span class="flex shrink-0 items-center justify-center">
                     @icons.Check.Component()
                 </span>
