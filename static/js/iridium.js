@@ -21,6 +21,7 @@ import table from "./components/table.js"
 import notifications from "./components/notifications.js"
 import sidebar from "./components/sidebar.js"
 import confirmDialog from "./components/confirm_dialog.js"
+import {select} from "./components/select.js"
 
 // HTMX
 window.htmx = htmx;
@@ -46,6 +47,7 @@ Alpine.data('global_sidebar', sidebar);
 Alpine.data('global_confirm_dialog', confirmDialog);
 Alpine.data('global_sse', sse);
 Alpine.data('global_form', form);
+Alpine.data('global_select', select);
 
 // Config
 // hx-history is unfortunately disabled. And we're forcing full ctxPage reloads on back and forward buttons...

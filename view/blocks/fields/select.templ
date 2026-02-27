@@ -5,7 +5,7 @@ import "strconv"
 import "fmt"
 import "github.com/iridiumgo/iridium-icons/icon/icons"
 import "github.com/iridiumgo/iridium/core/collections"
-
+import "encoding/json"
 
 type Select struct{
     field.ISelectBlock
@@ -19,11 +19,24 @@ func NewSelect(u field.ISelectBlock) *Select {
 
 templ (s *Select) Component() {
     {{
-        currentKeys, currentLabels := s.GetAlpineOptionsStr()
+        currentKeys, currentLabels := s.GetAlpineOptions()
         id := s.GetId()
-        isMultiple := strconv.FormatBool(s.IsMultiple())
-        searchingRemote := strconv.FormatBool(s.IsSearchingRemote())
-        isSingleNullable := strconv.FormatBool(s.IsSingleNullable())
+        type selectConfig struct {
+                Keys           []string `json:"keys"`
+                Values         []string `json:"values"`
+                Multiple       bool     `json:"multiple"`
+                Name           string   `json:"name"`
+                SearchingRemote bool    `json:"searchingRemote"`
+                NullableSingle  bool    `json:"nullableSingle"`
+            }
+            config, _ := json.Marshal(selectConfig{
+                Keys:            currentKeys,
+                Values:          currentLabels,
+                Multiple:        s.IsMultiple(),
+                Name:            s.GetName(),
+                SearchingRemote: s.IsSearchingRemote(),
+                NullableSingle:  s.IsSingleNullable(),
+            })
     }}
     @FieldWrapper(s) {
     <div
@@ -36,68 +49,7 @@ templ (s *Select) Component() {
             id={ id + "-container" }
             class="select"
             data-no-morph
-            x-data={`{
-                keys: ` + currentKeys + `,
-                values: ` + currentLabels + `,
-                multiple: ` + isMultiple + `,
-                searchingRemote: `+ searchingRemote + `,
-                nullableSingle: ` + isSingleNullable + `,
-                search: '',
-                init() {
-                    this.$watch('keys', (value) => {
-                        this.$nextTick(() => {
-                            this.triggerLiveSearch();
-                        });
-                    });
-                    this.listenForExternalClear()
-                },
-                selectOption(key, value) {
-                    if (this.optionSelected(key)) {
-                        this.removeOption(key)
-                        return
-                    }
-
-                    if (this.multiple) {
-                        if (!this.keys.includes(key)) {
-                            this.keys.push(key);
-                            this.values.push(value);
-                        }
-                    } else {
-                        this.keys = [key];
-                        this.values = [value];
-                        this.open = false;
-                    }
-                },
-                optionSelected(key) {
-                    return this.keys.includes(key);
-                },
-                optionHidden(key, value) {
-                    return !(value.toLowerCase().includes(this.search.toLowerCase()) || this.search == '') ;
-                },
-                removeOption(key) {
-                    const index = this.keys.indexOf(key);
-                    if (index > -1) {
-                        this.keys.splice(index, 1);
-                        this.values.splice(index, 1);
-                    }
-                },
-                removeAllOptions() {
-                    this.keys = [];
-                    this.values = [];
-                },
-                triggerLiveSearch() {
-                    if (this.$refs.hiddenInput) {
-                        htmx.trigger(this.$refs.hiddenInput, 'change');
-                    }
-                },
-                listenForExternalClear() {
-                    window.addEventListener('table-filter:clear', (e) => {
-                        if (e.detail.name === this.$refs.input?.dataset.name && this.fp) {
-                            this.removeAllOptions();
-                        }
-                    });
-                },
-            }`}
+            x-data={fmt.Sprintf("global_select(%s)", string(config)) }
         >
                 @s.HiddenInput()
                 @s.SelectButton()
@@ -294,19 +246,23 @@ templ (s *Select) SearchBox() {
 
 templ SelectOptions(o collections.IOrderedMap[string, string]) {
     for _, item := range o.Items() {
+        {{
+            keyJSON, _ := json.Marshal(item.Key)
+            labelJSON, _ := json.Marshal(item.Value)
+        }}
         <div
             role="option"
-            data-value={ item.Key }
-            :aria-hidden={ fmt.Sprintf("optionHidden('%s', '%s')", item.Key, item.Value) }
-            :aria-selected={ fmt.Sprintf("optionSelected('%s')", item.Key) }
-            @click.stop={ fmt.Sprintf("selectOption('%s', '%s')", item.Key, item.Value) }
-            @keydown.enter.stop={ fmt.Sprintf("selectOption('%s', '%s')", item.Key, item.Value) }
+            x-data={ fmt.Sprintf("{ optionKey: %s, optionLabel: %s }", string(keyJSON), string(labelJSON)) }
+            :aria-hidden="optionHidden(optionKey, optionLabel)"
+            :aria-selected="optionSelected(optionKey)"
+            @click.stop="selectOption(optionKey, optionLabel)"
+            @keydown.enter.stop="selectOption(optionKey, optionLabel)"
             tabindex="0"
             class="cursor-pointer"
         >
             <span class="truncate">{ item.Value }</span>
 
-            <template x-if={ fmt.Sprintf("optionSelected('%s')", item.Key) }>
+            <template x-if="optionSelected(optionKey)">
                 <span class="flex shrink-0 items-center justify-center">
                     @icons.Check.Component()
                 </span>
