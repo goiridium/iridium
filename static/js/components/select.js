@@ -1,10 +1,10 @@
 export const select = (config) => ({
-    keys: config.keys,
-    values: config.values,
-    multiple: config.multiple,
+    keys: config.keys || [],
+    values: config.values || [],
+    multiple: config.multiple || false,
     name: config.name,
-    searchingRemote: config.searchingRemote,
-    nullableSingle: config.nullableSingle,
+    searchingRemote: config.searchingRemote || false,
+    nullableSingle: config.nullableSingle || true,
     search: '',
     init() {
         this.$watch('keys', (value) => {
