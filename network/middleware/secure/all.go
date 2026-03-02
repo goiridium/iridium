@@ -2,7 +2,7 @@ package secure
 
 import "net/http"
 
-func Auth(next http.Handler) http.Handler {
+func All(next http.Handler) http.Handler {
 	handler := RecoveryMiddleware(next)
 
 	handler = SecurityHeadersMiddleware(handler)

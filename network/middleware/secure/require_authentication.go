@@ -19,7 +19,7 @@ func RequireUserAccount(next http.Handler) http.Handler {
 		panelPathVal := r.Context().Value(ctxkeys.PanelPath)
 		panelPath, ok := panelPathVal.(string)
 		if !ok || panelPath == "" {
-			logger.Error("[Auth] panel path missing or invalid")
+			logger.Error("[All] panel path missing or invalid")
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			return
 		}
@@ -31,9 +31,9 @@ func RequireUserAccount(next http.Handler) http.Handler {
 		}
 
 		// Load session
-		session, err := auth.Store.Get(r, "iridium-session")
+		session, err := auth.Store.Get(r, ctxkeys.AuthSessionId)
 		if err != nil {
-			logger.Error("[Auth] Failed to load session: %v", err)
+			logger.Error("[All] Failed to load session: %v", err)
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			return
 		}
@@ -65,7 +65,7 @@ func RequireUserAccount(next http.Handler) http.Handler {
 		userType := auth.UserFactory()
 		user, err := userType.GetById(userID)
 		if err != nil {
-			logger.Warn("[Auth] User not found (id=%d)", userID)
+			logger.Warn("[All] User not found (id=%d)", userID)
 			http.Redirect(w, r, loginPath, http.StatusSeeOther)
 			return
 		}

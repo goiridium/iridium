@@ -152,8 +152,8 @@ func NewIridiumConfig() *IridiumConfig {
 func SetIridiumConfig(config *IridiumConfig) {
 	Config = config
 
-	if Config.AppKey == "" {
-		panic("app_key must be set in config to a secure random value")
+	if Config.AppKey == "" || Config.AppEncryptionKey == "" {
+		panic("app_key and app_encryption_key must be set in config to secure random values. You can run this in your terminal to get one openssl rand -base64 64")
 	}
 	if Config.IsProduction() {
 		config.EnableInternalAsserts = false

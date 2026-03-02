@@ -10,6 +10,7 @@ import (
 	"github.com/gorilla/sessions"
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/config"
+	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -24,8 +25,6 @@ const (
 	maxPasswordLength = 1024
 	sessionMaxAge     = 8 * 60 * 60 // 8 hours
 	bcryptCost        = 14
-	authSessionId     = "iridium-session"
-	anonSessionId     = "iridium-anon-id"
 )
 
 func init() {
@@ -71,7 +70,7 @@ func (c *Context) LoginUser(email, password string) (auth.IUser, error) {
 	}
 
 	// Destroy old session
-	old, err := auth.Store.Get(c.Request, authSessionId)
+	old, err := auth.Store.Get(c.Request, ctxkeys.AuthSessionId)
 	if err == nil {
 		old.Options.MaxAge = -1
 		_ = old.Save(c.Request, c.Writer)
@@ -80,7 +79,7 @@ func (c *Context) LoginUser(email, password string) (auth.IUser, error) {
 	c.DestroyAnonSession()
 
 	// Create fresh session
-	session, _ := auth.Store.New(c.Request, authSessionId)
+	session, _ := auth.Store.New(c.Request, ctxkeys.AuthSessionId)
 	session.Values["user_id"] = user.GetId()
 	session.Values["created_at"] = time.Now().Unix()
 	session.Values["expires_at"] = time.Now().Add(sessionMaxAge * time.Second).Unix()
@@ -107,7 +106,7 @@ func HashPassword(password string) (string, error) {
 
 // LogoutUser logs out an authenticated user.
 func (a *Context) LogoutUser() {
-	session, err := auth.Store.Get(a.Request, authSessionId)
+	session, err := auth.Store.Get(a.Request, ctxkeys.AuthSessionId)
 	if err != nil {
 		// errorNotification()
 		return
@@ -133,14 +132,14 @@ func (a *Context) LogoutUser() {
 // that connects to an Iridium panel which is not authenticated so we can identify it
 // to send SSE notifications to. An auth panel identifies clients by their user_id and has no need for this.
 func (a *Context) GetAnonSession() string {
-	if cookie, err := a.Request.Cookie(anonSessionId); err == nil && cookie.Value != "" {
+	if cookie, err := a.Request.Cookie(ctxkeys.AnonSessionId); err == nil && cookie.Value != "" {
 		return cookie.Value
 	}
 
 	newId := uuid.New().String()
 	// Set a cookie
 	http.SetCookie(a.Writer, &http.Cookie{
-		Name:     anonSessionId,
+		Name:     ctxkeys.AnonSessionId,
 		Value:    newId,
 		MaxAge:   config.Config.GetAnonCookieMaxAge(),
 		HttpOnly: config.Config.GetCookieHttpOnly(),
@@ -154,7 +153,7 @@ func (a *Context) GetAnonSession() string {
 
 func (c *Context) DestroyAnonSession() {
 	http.SetCookie(c.Writer, &http.Cookie{
-		Name:     anonSessionId,
+		Name:     ctxkeys.AnonSessionId,
 		Value:    "",
 		Path:     "/",
 		HttpOnly: config.Config.GetCookieHttpOnly(),

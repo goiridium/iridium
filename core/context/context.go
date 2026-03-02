@@ -122,8 +122,6 @@ func (a *Context) Reload() {
 		} else {
 			a.Writer.Header().Set("HX-Location", string(jsonPayload))
 		}
-
-		a.Writer.WriteHeader(http.StatusOK)
 	} else {
 		http.Redirect(a.Writer, a.Request, redirectRoute, http.StatusSeeOther)
 	}
