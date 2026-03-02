@@ -1,6 +1,6 @@
 export const select = (config) => ({
-    keys: config.keys || [],
-    values: config.values || [],
+    keys:  [],
+    values:  [],
     multiple: config.multiple || false,
     name: config.name,
     searchingRemote: config.searchingRemote || false,
@@ -35,7 +35,16 @@ export const select = (config) => ({
         return this.keys.includes(key);
     },
     optionHidden(key, value) {
-        return !(value.toLowerCase().includes(this.search.toLowerCase()) || this.search == '') ;
+        return !value ||
+            !(value.toLowerCase().includes(this.search.toLowerCase()) || this.search == '') ;
+    },
+    allHidden() {
+        for (const key in this.keys) {
+            if (!this.optionHidden(key)) {
+                return false;
+            }
+        }
+        return true;
     },
     removeOption(key) {
         const index = this.keys.indexOf(key);
