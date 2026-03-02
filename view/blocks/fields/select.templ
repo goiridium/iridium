@@ -246,23 +246,22 @@ templ (s *Select) SearchBox() {
 templ SelectOptions(o collections.IOrderedMap[string, string]) {
     for _, item := range o.Items() {
         {{
-            keyJSON, _ := json.Marshal(item.Key)
-            labelJSON, _ := json.Marshal(item.Value)
-            key := string(keyJSON)
-            label := string(labelJSON)
+            key, _ := templ.JSONString(item.Key)
+            label, _:= templ.JSONString(item.Value)
+
         }}
         <div
             role="option"
-            :aria-hidden={ fmt.Sprintf("$root.optionHidden(%s, %s)", key, label)}
-            :aria-selected={ fmt.Sprintf("$root.optionSelected(%s)", key)}
-            @click.stop={ fmt.Sprintf("$root.selectOption(%s, %s)", key, label)}
-            @keydown.enter.stop={ fmt.Sprintf("$root.selectOption(%s, %s)", key, label)}
+            :aria-hidden={ fmt.Sprintf("optionHidden(%s, %s)", key, label)}
+            :aria-selected={ fmt.Sprintf("optionSelected(%s)", key)}
+            @click.stop={ fmt.Sprintf("selectOption(%s, %s)", key, label)}
+            @keydown.enter.stop={ fmt.Sprintf("selectOption(%s, %s)", key, label)}
             tabindex="0"
             class="cursor-pointer"
         >
             <span class="truncate">{ item.Value }</span>
 
-            <template x-if={fmt.Sprintf("$root.optionSelected(%s)", key)}>
+            <template x-if={fmt.Sprintf("optionSelected(%s)", key)}>
                 <span class="flex shrink-0 items-center justify-center">
                     @icons.Check.Component()
                 </span>

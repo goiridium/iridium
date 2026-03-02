@@ -31,14 +31,14 @@ templ (c *Table[T]) Component() {
             baseSlug = c.BaseSlug
         }
         type tableConfig struct{
-            PollMs int
-            BaseSlug string
-            FeId string
+            pollms int
+            baseslug string
+            feid string
         }
         config, _ := json.Marshal(tableConfig{
-            PollMs: c.PollMs,
-            BaseSlug: baseSlug,
-            FeId: c.GetFEId(),
+            pollms: c.PollMs,
+            baseslug: baseSlug,
+            feid: c.GetFEId(),
         })
     }}
 
