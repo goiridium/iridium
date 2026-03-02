@@ -10,7 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/core/logger"
 )
 
-func RequireAuthMiddleware(next http.Handler) http.Handler {
+func RequireUserAccount(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
 		w.Header().Set("Pragma", "no-cache")
