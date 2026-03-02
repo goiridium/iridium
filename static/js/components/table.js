@@ -31,7 +31,7 @@ export default (config) => ({
     perPage: 10,
 
     // Config
-    pollInterval: config.pollInterval ?? 0,
+    pollInterval: config.pollms ?? 0,
     pollTimer: null,
     isPolling: false,
     loading: false,
@@ -39,8 +39,8 @@ export default (config) => ({
     loadingTimer: null,
     shouldShowSkeleton: false,
     isDragging: false,
-    basePath,
-    feId,
+    basePath: config.basePath ?? '',
+    feId: config.feid ?? '',
 
     init() {
         if (!this.basePath.endsWith('/')) this.basePath += '/';

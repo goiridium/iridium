@@ -57,14 +57,14 @@ func (c *Table[T]) Component() templ.Component {
 			baseSlug = c.BaseSlug
 		}
 		type tableConfig struct {
-			PollMs   int
-			BaseSlug string
-			FeId     string
+			pollms   int
+			baseslug string
+			feid     string
 		}
 		config, _ := json.Marshal(tableConfig{
-			PollMs:   c.PollMs,
-			BaseSlug: baseSlug,
-			FeId:     c.GetFEId(),
+			pollms:   c.PollMs,
+			baseslug: baseSlug,
+			feid:     c.GetFEId(),
 		})
 		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div x-data=\"")
 		if templ_7745c5c3_Err != nil {
