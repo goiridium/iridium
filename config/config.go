@@ -1,6 +1,7 @@
 package config
 
 import (
+	"encoding/base64"
 	"net/http"
 	"time"
 
@@ -20,14 +21,14 @@ type IridiumConfig struct {
 	AppIcon *icon.Icon
 	// AppKey is the secret key used to sign and authenticate session cookies.
 	// This is provided as the first argument to gorrila/sessions NewCookieStore method
-	// This must be set to a cryptographically random value of at least 32 bytes.
+	// This must be set to a cryptographically random value
 	// You can generate one with: openssl rand -base64 64
 	// Never commit this value to source control. Use an environment variable.
 	AppKey string
 	// AppEncryptionKey is the secret key used to encrypt your session cookies.
 	// This is provided as the second argument to gorrila/sessions NewCookieStore method
-	// This must be set to a cryptographically random value of at least 32 bytes.
-	// You can generate one with: openssl rand -base64 64
+	// This must be set to a cryptographically random value
+	// You can generate one with: openssl rand -base64 32
 	// Never commit this value to source control. Use an environment variable.
 	AppEncryptionKey string
 	// AppLocale determines the language used by Iridium.
@@ -197,6 +198,18 @@ func (c *IridiumConfig) GetAnonCookieMaxAge() int {
 		return int(c.AnonCookieMaxAge.Seconds())
 	}
 	return 24 * 60 * 60 * 30
+}
+
+func (c *IridiumConfig) GetBase64Keys() ([]byte, []byte) {
+	appKey, err := base64.StdEncoding.DecodeString(c.AppKey)
+	if err != nil {
+		panic("app_key could not be base64 decoded: " + err.Error())
+	}
+	encryptKey, err := base64.StdEncoding.DecodeString(c.AppEncryptionKey)
+	if err != nil {
+		panic("app_key could not be base64 decoded: " + err.Error())
+	}
+	return appKey, encryptKey
 }
 
 func init() {

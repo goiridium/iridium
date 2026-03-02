@@ -50,7 +50,7 @@ func RequireUserAccount(next http.Handler) http.Handler {
 			http.Error(w, "Session expired. Please refresh the page.", http.StatusUnauthorized)
 			return
 		}
-		if expiresAtUnix > time.Now().Unix() {
+		if expiresAtUnix <= time.Now().Unix() {
 			http.Error(w, "Session expired. Please refresh the page.", http.StatusUnauthorized)
 			return
 		}
