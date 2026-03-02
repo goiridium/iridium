@@ -5,11 +5,12 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/iridiumgo/iridium/bootstrap/auth"
+	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 )
 
 func CSRFMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		session, _ := auth.Store.Get(r, "iridium-csrf")
+		session, _ := auth.Store.Get(r, string(ctxkeys.CSRF))
 
 		// 1. Get or Generate Token
 		token, ok := session.Values["token"].(string)
