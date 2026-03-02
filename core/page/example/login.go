@@ -7,6 +7,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/bootstrap/batch"
+	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/field/components"
@@ -23,15 +24,17 @@ func UserLoginPage[T auth.IUser](d driver.IDriver[T]) page.IPage {
 	form.RegisterFormResolver[T]()
 	batch.RegisterUserType[T]()
 
-	limiter := NewDefaultIPRateLimiter()
-
-	return panel.NewFormPage[T]("login", "/login", GetLoginForm[T](d)).
-		CustomMiddleware(func(next http.Handler) http.Handler {
-			return limiter.BasicIPRateLimiter(next)
-		}).
+	p := panel.NewFormPage[T]("login", "/login", GetLoginForm[T](d)).
 		View(func(w http.ResponseWriter, r *http.Request, f *form.FormConcrete) (templ.Component, error) {
 			return NewLogin(f).Component(), nil
 		})
+	if config.Config.IsProduction() {
+		limiter := NewDefaultIPRateLimiter()
+		p.CustomMiddleware(func(handler http.Handler) http.Handler {
+			return limiter.BasicIPRateLimiter(handler)
+		})
+	}
+	return p
 }
 
 func GetLoginForm[T auth.IUser](d driver.IDriver[T]) *form.FormDefinitionResolvable[T] {
