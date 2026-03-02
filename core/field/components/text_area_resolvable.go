@@ -6,7 +6,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/blocks/field/constants"
-	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/rules"
@@ -16,18 +16,18 @@ import (
 
 type TextAreaResolvable[T core.Model, Val types.Value] struct {
 	*field.BaseFormFieldResolvable[T]
-	PlaceholderStr util.Resolvable[*ctxPage.Field[T], string]
-	ResizeableBool util.Resolvable[*ctxPage.Field[T], bool]
-	MaxLengthInt   util.Resolvable[*ctxPage.Field[T], uint]
-	MinLengthInt   util.Resolvable[*ctxPage.Field[T], uint]
-	SpellCheckBool util.Resolvable[*ctxPage.Field[T], bool]
+	PlaceholderStr util.Resolvable[*ctxForm.Field[T], string]
+	ResizeableBool util.Resolvable[*ctxForm.Field[T], bool]
+	MaxLengthInt   util.Resolvable[*ctxForm.Field[T], uint]
+	MinLengthInt   util.Resolvable[*ctxForm.Field[T], uint]
+	SpellCheckBool util.Resolvable[*ctxForm.Field[T], bool]
 }
 
 func NewTextAreaResolvable[T core.Model, Val types.Value](name string) *TextAreaResolvable[T, Val] {
 	return &TextAreaResolvable[T, Val]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
-		MaxLengthInt:            util.Resolvable[*ctxPage.Field[T], uint]{IsStatic: true, StaticValue: constants.TextAreaMaxLength},
-		MinLengthInt:            util.Resolvable[*ctxPage.Field[T], uint]{IsStatic: true, StaticValue: constants.TextAreaMinLength},
+		MaxLengthInt:            util.Resolvable[*ctxForm.Field[T], uint]{IsStatic: true, StaticValue: constants.TextAreaMaxLength},
+		MinLengthInt:            util.Resolvable[*ctxForm.Field[T], uint]{IsStatic: true, StaticValue: constants.TextAreaMinLength},
 	}
 }
 
@@ -37,7 +37,7 @@ func (i *TextAreaResolvable[T, Val]) Placeholder(placeholder string) *TextAreaRe
 	return i
 }
 
-func (i *TextAreaResolvable[T, Val]) PlaceholderFn(fn func(fieldContext *ctxPage.Field[T]) string) *TextAreaResolvable[T, Val] {
+func (i *TextAreaResolvable[T, Val]) PlaceholderFn(fn func(fieldContext *ctxForm.Field[T]) string) *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&i.PlaceholderStr, fn)
 	return i
 }
@@ -47,7 +47,7 @@ func (i *TextAreaResolvable[T, Val]) Resizeable() *TextAreaResolvable[T, Val] {
 	return i
 }
 
-func (i *TextAreaResolvable[T, Val]) ResizeableFn(fn func(fieldContext *ctxPage.Field[T]) bool) *TextAreaResolvable[T, Val] {
+func (i *TextAreaResolvable[T, Val]) ResizeableFn(fn func(fieldContext *ctxForm.Field[T]) bool) *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&i.ResizeableBool, fn)
 	return i
 }
@@ -57,7 +57,7 @@ func (i *TextAreaResolvable[T, Val]) MaxLength(maxLength uint) *TextAreaResolvab
 	return i
 }
 
-func (i *TextAreaResolvable[T, Val]) MaxLengthFn(fn func(fieldContext *ctxPage.Field[T]) uint) *TextAreaResolvable[T, Val] {
+func (i *TextAreaResolvable[T, Val]) MaxLengthFn(fn func(fieldContext *ctxForm.Field[T]) uint) *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&i.MaxLengthInt, fn)
 	return i
 }
@@ -67,7 +67,7 @@ func (i *TextAreaResolvable[T, Val]) MinLength(minLength uint) *TextAreaResolvab
 	return i
 }
 
-func (i *TextAreaResolvable[T, Val]) MinLengthFn(fn func(fieldContext *ctxPage.Field[T]) uint) *TextAreaResolvable[T, Val] {
+func (i *TextAreaResolvable[T, Val]) MinLengthFn(fn func(fieldContext *ctxForm.Field[T]) uint) *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&i.MinLengthInt, fn)
 	return i
 }
@@ -77,14 +77,14 @@ func (i *TextAreaResolvable[T, Val]) SpellCheck() *TextAreaResolvable[T, Val] {
 	return i
 }
 
-func (i *TextAreaResolvable[T, Val]) SpellCheckFn(fn func(fieldContext *ctxPage.Field[T]) bool) *TextAreaResolvable[T, Val] {
+func (i *TextAreaResolvable[T, Val]) SpellCheckFn(fn func(fieldContext *ctxForm.Field[T]) bool) *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&i.SpellCheckBool, fn)
 	return i
 }
 
 // Copy
-func (i *TextAreaResolvable[T, Val]) Resolve(ctx *ctxPage.Field[T]) field.IFormField {
-	return bootstrap.MustResolveConcreteWithContext[*TextAreaResolvable[T, Val], *TextAreaConcrete, *ctxPage.Field[T]](
+func (i *TextAreaResolvable[T, Val]) Resolve(ctx *ctxForm.Field[T]) field.IFormField {
+	return bootstrap.MustResolveConcreteWithContext[*TextAreaResolvable[T, Val], *TextAreaConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.TextAreaResolver, i,
 	)
 }
@@ -111,7 +111,7 @@ func (r *TextAreaResolvable[T, Val]) Live() *TextAreaResolvable[T, Val] {
 }
 
 // LiveFn is a callback wrapper for Live
-func (r *TextAreaResolvable[T, Val]) LiveFn(value func(ctx *ctxPage.Field[T]) bool) *TextAreaResolvable[T, Val] {
+func (r *TextAreaResolvable[T, Val]) LiveFn(value func(ctx *ctxForm.Field[T]) bool) *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, value)
 	return r
 }
@@ -123,7 +123,7 @@ func (r *TextAreaResolvable[T, Val]) DebounceMs(debounce uint) *TextAreaResolvab
 }
 
 // DebounceMsFn is a callback wrapper for DebounceMs
-func (r *TextAreaResolvable[T, Val]) DebounceMsFn(debounce func(ctx *ctxPage.Field[T]) uint) *TextAreaResolvable[T, Val] {
+func (r *TextAreaResolvable[T, Val]) DebounceMsFn(debounce func(ctx *ctxForm.Field[T]) uint) *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
 	return r
 }
@@ -135,7 +135,7 @@ func (r *TextAreaResolvable[T, Val]) Label(label string) *TextAreaResolvable[T, 
 }
 
 // LabelFn is a callback wrapper for Label
-func (r *TextAreaResolvable[T, Val]) LabelFn(label func(ctx *ctxPage.Field[T]) string) *TextAreaResolvable[T, Val] {
+func (r *TextAreaResolvable[T, Val]) LabelFn(label func(ctx *ctxForm.Field[T]) string) *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&r.LabelStr, label)
 	return r
 }
@@ -147,7 +147,7 @@ func (r *TextAreaResolvable[T, Val]) DefaultValue(value Val) *TextAreaResolvable
 }
 
 // DefaultValueFn is a callback wrapper for DefaultValue
-func (r *TextAreaResolvable[T, Val]) DefaultValueFn(fn func(ctx *ctxPage.Field[T]) Val) *TextAreaResolvable[T, Val] {
+func (r *TextAreaResolvable[T, Val]) DefaultValueFn(fn func(ctx *ctxForm.Field[T]) Val) *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&r.DefaultValueArr, fieldUtil.DefaultValueFnTypeConverter(fn))
 	return r
 }
@@ -160,7 +160,7 @@ func (r *TextAreaResolvable[T, Val]) Disabled() *TextAreaResolvable[T, Val] {
 }
 
 // DisabledFn is a callback wrapper for Disabled
-func (r *TextAreaResolvable[T, Val]) DisabledFn(value func(ctx *ctxPage.Field[T]) bool) *TextAreaResolvable[T, Val] {
+func (r *TextAreaResolvable[T, Val]) DisabledFn(value func(ctx *ctxForm.Field[T]) bool) *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&r.DisabledBool, value)
 	return r
 }
@@ -173,7 +173,7 @@ func (r *TextAreaResolvable[T, Val]) ReadOnly() *TextAreaResolvable[T, Val] {
 }
 
 // ReadOnlyFn is a callback wrapper for ReadOnly
-func (r *TextAreaResolvable[T, Val]) ReadOnlyFn(value func(ctx *ctxPage.Field[T]) bool) *TextAreaResolvable[T, Val] {
+func (r *TextAreaResolvable[T, Val]) ReadOnlyFn(value func(ctx *ctxForm.Field[T]) bool) *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&r.ReadOnlyBool, value)
 	return r
 }
@@ -185,8 +185,8 @@ func (r *TextAreaResolvable[T, Val]) ColumnSpanFixed(spans int) *TextAreaResolva
 }
 
 // ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
-func (i *TextAreaResolvable[T, Val]) ColumnSpanFixedFn(spans func(ctx *ctxPage.Field[T]) int) *TextAreaResolvable[T, Val] {
-	util.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxPage.Field[T]) map[string]int {
+func (i *TextAreaResolvable[T, Val]) ColumnSpanFixedFn(spans func(ctx *ctxForm.Field[T]) int) *TextAreaResolvable[T, Val] {
+	util.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxForm.Field[T]) map[string]int {
 		return map[string]int{"xs": spans(ctx)}
 	})
 	return i
@@ -200,7 +200,7 @@ func (r *TextAreaResolvable[T, Val]) ColumnSpan(spans map[string]int) *TextAreaR
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
-func (r *TextAreaResolvable[T, Val]) ColumnSpanFn(spans func(ctx *ctxPage.Field[T]) map[string]int) *TextAreaResolvable[T, Val] {
+func (r *TextAreaResolvable[T, Val]) ColumnSpanFn(spans func(ctx *ctxForm.Field[T]) map[string]int) *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&r.ColumnSpanMap, spans)
 	return r
 }
@@ -218,19 +218,19 @@ func (r *TextAreaResolvable[T, Val]) Attributes(attributes templ.Attributes) *Te
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (r *TextAreaResolvable[T, Val]) AttributesFn(attributes func(ctx *ctxPage.Field[T]) templ.Attributes) *TextAreaResolvable[T, Val] {
+func (r *TextAreaResolvable[T, Val]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) templ.Attributes) *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
 
 // MutateStateBeforeValidate allows you to modify the field's state on inital form load.
-func (r *TextAreaResolvable[T, Val]) MutateStateBeforeFill(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error)) *TextAreaResolvable[T, Val] {
+func (r *TextAreaResolvable[T, Val]) MutateStateBeforeFill(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *TextAreaResolvable[T, Val] {
 	r.MutateStateBeforeFillFn = fieldUtil.FieldStateTypeConverter(fn, false)
 	return r
 }
 
 // MutateStateBeforeValidate allows you to modify the field's state prior to running validation Rules.
-func (r *TextAreaResolvable[T, Val]) MutateStateBeforeValidate(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error)) *TextAreaResolvable[T, Val] {
+func (r *TextAreaResolvable[T, Val]) MutateStateBeforeValidate(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *TextAreaResolvable[T, Val] {
 	r.MutateStateBeforeValidateFn = fieldUtil.FieldStateTypeConverter(fn, false)
 	return r
 }
@@ -238,14 +238,14 @@ func (r *TextAreaResolvable[T, Val]) MutateStateBeforeValidate(fn func(state Val
 // AfterStateUpdated is a callback that runs after the field's state has been updated. This will run directly if a user
 // changes the field value if you applied the Live callback. Updating another field's value using the field 'Set'
 // method will run the updated fields AfterStateUpdated callback.
-func (r *TextAreaResolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error), skipEmptyValues ...bool) *TextAreaResolvable[T, Val] {
+func (r *TextAreaResolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error), skipEmptyValues ...bool) *TextAreaResolvable[T, Val] {
 	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn, skipEmptyValues...)
 	return r
 }
 
 // AfterStateUpdatedArr functions the same as AfterStateUpdated it does NO type casting on your behalf. You handle the underlying
 // value of the field directly.
-func (r *TextAreaResolvable[T, Val]) AfterStateUpdatedArr(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *TextAreaResolvable[T, Val] {
+func (r *TextAreaResolvable[T, Val]) AfterStateUpdatedArr(fn func(state []string, ctx *ctxForm.Field[T]) ([]string, error)) *TextAreaResolvable[T, Val] {
 	r.AfterStateUpdatedFn = fn
 	return r
 }
@@ -257,7 +257,7 @@ func (ir *TextAreaResolvable[T, Val]) Inline() *TextAreaResolvable[T, Val] {
 }
 
 // InlineFn is a callback wrapper for Inline
-func (ir *TextAreaResolvable[T, Val]) InlineFn(value func(ctx *ctxPage.Field[T]) bool) *TextAreaResolvable[T, Val] {
+func (ir *TextAreaResolvable[T, Val]) InlineFn(value func(ctx *ctxForm.Field[T]) bool) *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&ir.InlineBool, value)
 	return ir
 }
@@ -269,7 +269,7 @@ func (ir *TextAreaResolvable[T, Val]) Hidden() *TextAreaResolvable[T, Val] {
 }
 
 // HiddenFn is a callback wrapper for Hidden
-func (ir *TextAreaResolvable[T, Val]) HiddenFn(value func(ctx *ctxPage.Field[T]) bool) *TextAreaResolvable[T, Val] {
+func (ir *TextAreaResolvable[T, Val]) HiddenFn(value func(ctx *ctxForm.Field[T]) bool) *TextAreaResolvable[T, Val] {
 	util.SetFieldValue(&ir.HiddenBool, value)
 	return ir
 }
@@ -284,8 +284,8 @@ func (ir *TextAreaResolvable[T, Val]) Visible(con ...bool) *TextAreaResolvable[T
 }
 
 // VisibleFn is a callback wrapper for Visible
-func (ir *TextAreaResolvable[T, Val]) VisibleFn(value func(ctx *ctxPage.Field[T]) bool) *TextAreaResolvable[T, Val] {
-	util.SetFieldValue(&ir.HiddenBool, func(ctx *ctxPage.Field[T]) bool {
+func (ir *TextAreaResolvable[T, Val]) VisibleFn(value func(ctx *ctxForm.Field[T]) bool) *TextAreaResolvable[T, Val] {
+	util.SetFieldValue(&ir.HiddenBool, func(ctx *ctxForm.Field[T]) bool {
 		return !value(ctx)
 	})
 	return ir

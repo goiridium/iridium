@@ -6,7 +6,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/blocks"
-	iridiumContext "github.com/iridiumgo/iridium/core/context"
+	iridiumContext "github.com/iridiumgo/iridium/core/context/ctxAction"
 )
 
 func fields() {

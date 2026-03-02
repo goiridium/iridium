@@ -4,7 +4,7 @@ import (
 	"github.com/a-h/templ"
 	traits2 "github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/files"
 	"github.com/iridiumgo/iridium/core/routes"
@@ -27,25 +27,25 @@ type IFormFieldResolvable[T core.Model] interface {
 	ICopiableField[T]
 	IFieldResolvable[T]
 	GetActionable() *traits2.Actionable
-	Resolve(context *ctxPage.Field[T]) IFormField
+	Resolve(context *ctxForm.Field[T]) IFormField
 	ISetFormRoute(fn routes.SlugResolver)
 	ISetNestedPrefixKey(prefix string)
 	ISetRelationshipPrefixKey(prefix string)
 	IDisable()
 	ISetModelDriver(driver driver.IDriver[T])
-	CanRunLiveCallback(context *ctxPage.Field[T]) bool
+	CanRunLiveCallback(context *ctxForm.Field[T]) bool
 }
 
 type IFormFieldHooksResolvable[T core.Model] interface {
-	GetMutateStateBeforeValidate() func(state []string, ctx *ctxPage.Field[T]) ([]string, error)
-	GetMutateStateBeforeFill() func(state []string, ctx *ctxPage.Field[T]) ([]string, error)
-	GetAfterStateUpdated() func(state []string, ctx *ctxPage.Field[T]) ([]string, error)
+	GetMutateStateBeforeValidate() func(state []string, ctx *ctxForm.Field[T]) ([]string, error)
+	GetMutateStateBeforeFill() func(state []string, ctx *ctxForm.Field[T]) ([]string, error)
+	GetAfterStateUpdated() func(state []string, ctx *ctxForm.Field[T]) ([]string, error)
 }
 
 type IFormFieldLayoutResolvable[T core.Model] interface {
 	IFormFieldResolvable[T]
-	GetFields(ctx *ctxPage.FormSubmit[T]) []IFormFieldResolvable[T]
-	GetFieldMap(ctx *ctxPage.FormSubmit[T]) map[string]IFormFieldResolvable[T]
+	GetFields(ctx *ctxForm.FormSubmit[T]) []IFormFieldResolvable[T]
+	GetFieldMap(ctx *ctxForm.FormSubmit[T]) map[string]IFormFieldResolvable[T]
 }
 
 type IFormFieldRepeaterResolvable[T core.Model] interface {

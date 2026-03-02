@@ -1,4 +1,4 @@
-package middleware
+package secure
 
 import (
 	"net/http"

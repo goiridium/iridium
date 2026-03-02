@@ -7,6 +7,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxAction"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
@@ -31,7 +32,7 @@ func (rm *MenuResolvable[Context]) Title(title string) *MenuResolvable[Context] 
 	return rm
 }
 
-func (rm *MenuResolvable[Context]) TitleFn(fn func(ctx *context.Action) string) *MenuResolvable[Context] {
+func (rm *MenuResolvable[Context]) TitleFn(fn func(ctx *ctxAction.Action) string) *MenuResolvable[Context] {
 	util.SetFieldValue(&rm.TitleStr, fn)
 	return rm
 }

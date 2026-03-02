@@ -52,7 +52,7 @@ func Notify(ctx context.CustomContext, notification *Notification) {
 	}
 
 	// Fallback to session ID. This is used if the panel is unauthenticated.
-	sessionID := ctx.GetOrSetSessionID()
+	sessionID := ctx.GetAnonSession()
 	sse.GlobalBroker.SendToSession(sessionID, "notify", cmd)
 }
 

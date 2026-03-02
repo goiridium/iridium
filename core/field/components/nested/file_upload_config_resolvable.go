@@ -4,7 +4,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
@@ -16,30 +16,30 @@ const (
 )
 
 type FileUploadConfigResolvable[T core.Model] struct {
-	MultipleBool              util.Resolvable[*ctxPage.Field[T], bool]
-	MaxFilenameLengthInt      util.Resolvable[*ctxPage.Field[T], int]
-	MaxFileSizeBytesInt       util.Resolvable[*ctxPage.Field[T], int64]
-	MaxStorageFileCountInt    util.Resolvable[*ctxPage.Field[T], int]
-	MaxTempFileCountInt       util.Resolvable[*ctxPage.Field[T], int]
-	MaxStorageDirSizeBytesInt util.Resolvable[*ctxPage.Field[T], int64]
-	MaxTempDirBytesInt        util.Resolvable[*ctxPage.Field[T], int64]
-	AllowedMimeTypesArr       util.Resolvable[*ctxPage.Field[T], []string]
-	BlockedExtensionsArr      util.Resolvable[*ctxPage.Field[T], []string]
-	AllowedExtensionsArr      util.Resolvable[*ctxPage.Field[T], []string]
+	MultipleBool              util.Resolvable[*ctxForm.Field[T], bool]
+	MaxFilenameLengthInt      util.Resolvable[*ctxForm.Field[T], int]
+	MaxFileSizeBytesInt       util.Resolvable[*ctxForm.Field[T], int64]
+	MaxStorageFileCountInt    util.Resolvable[*ctxForm.Field[T], int]
+	MaxTempFileCountInt       util.Resolvable[*ctxForm.Field[T], int]
+	MaxStorageDirSizeBytesInt util.Resolvable[*ctxForm.Field[T], int64]
+	MaxTempDirBytesInt        util.Resolvable[*ctxForm.Field[T], int64]
+	AllowedMimeTypesArr       util.Resolvable[*ctxForm.Field[T], []string]
+	BlockedExtensionsArr      util.Resolvable[*ctxForm.Field[T], []string]
+	AllowedExtensionsArr      util.Resolvable[*ctxForm.Field[T], []string]
 }
 
 func NewFileUploadConfigResolvable[T core.Model]() *FileUploadConfigResolvable[T] {
 	return &FileUploadConfigResolvable[T]{
-		MultipleBool:              util.Resolvable[*ctxPage.Field[T], bool]{StaticValue: false, IsStatic: true},
-		MaxFilenameLengthInt:      util.Resolvable[*ctxPage.Field[T], int]{StaticValue: MaxFilenameLength, IsStatic: true},
-		MaxFileSizeBytesInt:       util.Resolvable[*ctxPage.Field[T], int64]{StaticValue: MaxFileSizeBytes, IsStatic: true},
-		MaxStorageFileCountInt:    util.Resolvable[*ctxPage.Field[T], int]{StaticValue: MaxFileCount, IsStatic: true},
-		MaxTempFileCountInt:       util.Resolvable[*ctxPage.Field[T], int]{StaticValue: MaxFileCount * 3, IsStatic: true},
-		MaxStorageDirSizeBytesInt: util.Resolvable[*ctxPage.Field[T], int64]{StaticValue: 1024 * 1024 * 100, IsStatic: true},
-		MaxTempDirBytesInt:        util.Resolvable[*ctxPage.Field[T], int64]{StaticValue: 1024 * 1024 * 100, IsStatic: true},
-		AllowedMimeTypesArr:       util.Resolvable[*ctxPage.Field[T], []string]{StaticValue: []string{}, IsStatic: true},
-		BlockedExtensionsArr:      util.Resolvable[*ctxPage.Field[T], []string]{StaticValue: []string{}, IsStatic: true},
-		AllowedExtensionsArr:      util.Resolvable[*ctxPage.Field[T], []string]{StaticValue: []string{}, IsStatic: true},
+		MultipleBool:              util.Resolvable[*ctxForm.Field[T], bool]{StaticValue: false, IsStatic: true},
+		MaxFilenameLengthInt:      util.Resolvable[*ctxForm.Field[T], int]{StaticValue: MaxFilenameLength, IsStatic: true},
+		MaxFileSizeBytesInt:       util.Resolvable[*ctxForm.Field[T], int64]{StaticValue: MaxFileSizeBytes, IsStatic: true},
+		MaxStorageFileCountInt:    util.Resolvable[*ctxForm.Field[T], int]{StaticValue: MaxFileCount, IsStatic: true},
+		MaxTempFileCountInt:       util.Resolvable[*ctxForm.Field[T], int]{StaticValue: MaxFileCount * 3, IsStatic: true},
+		MaxStorageDirSizeBytesInt: util.Resolvable[*ctxForm.Field[T], int64]{StaticValue: 1024 * 1024 * 100, IsStatic: true},
+		MaxTempDirBytesInt:        util.Resolvable[*ctxForm.Field[T], int64]{StaticValue: 1024 * 1024 * 100, IsStatic: true},
+		AllowedMimeTypesArr:       util.Resolvable[*ctxForm.Field[T], []string]{StaticValue: []string{}, IsStatic: true},
+		BlockedExtensionsArr:      util.Resolvable[*ctxForm.Field[T], []string]{StaticValue: []string{}, IsStatic: true},
+		AllowedExtensionsArr:      util.Resolvable[*ctxForm.Field[T], []string]{StaticValue: []string{}, IsStatic: true},
 	}
 }
 
@@ -55,8 +55,8 @@ func (i *FileUploadConfigResolvable[T]) Copy() *FileUploadConfigResolvable[T] {
 	}
 }
 
-func (i *FileUploadConfigResolvable[T]) Resolve(ctx *ctxPage.Field[T]) *FileUploadConfigConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*FileUploadConfigResolvable[T], *FileUploadConfigConcrete, *ctxPage.Field[T]](
+func (i *FileUploadConfigResolvable[T]) Resolve(ctx *ctxForm.Field[T]) *FileUploadConfigConcrete {
+	return bootstrap.MustResolveConcreteWithContext[*FileUploadConfigResolvable[T], *FileUploadConfigConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.FileUploadConfigResolver, i,
 	)
 }

@@ -4,16 +4,16 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
 )
 
 func RegisterBaseFormField[T core.Model]() {
 
-	bootstrap.RegisterContextResolver[*BaseFormFieldResolvable[T], *BaseFormFieldConcrete, *ctxPage.Field[T]](
+	bootstrap.RegisterContextResolver[*BaseFormFieldResolvable[T], *BaseFormFieldConcrete, *ctxForm.Field[T]](
 		resolvers.BaseFormFieldResolver,
-		func(ctx *ctxPage.Field[T], bf *BaseFormFieldResolvable[T]) (*BaseFormFieldConcrete, error) {
+		func(ctx *ctxForm.Field[T], bf *BaseFormFieldResolvable[T]) (*BaseFormFieldConcrete, error) {
 			bcff := &BaseFormFieldConcrete{
-				BaseFieldConcrete: bootstrap.MustResolveConcreteWithContext[*BaseFieldResolvable[T], *BaseFieldConcrete, *ctxPage.Field[T]](
+				BaseFieldConcrete: bootstrap.MustResolveConcreteWithContext[*BaseFieldResolvable[T], *BaseFieldConcrete, *ctxForm.Field[T]](
 					ctx, resolvers.BaseFieldResolver, bf.BaseFieldResolvable,
 				),
 				LiveBool:      bf.LiveBool.Get(ctx),

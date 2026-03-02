@@ -2,20 +2,20 @@ package field
 
 import (
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
 type BaseFieldLayoutResolvable[T core.Model] struct {
 	*BaseFieldResolvable[T]
 	Fields  []IFieldResolvable[T]
-	Columns util.Resolvable[*ctxPage.Field[T], map[string]int]
+	Columns util.Resolvable[*ctxForm.Field[T], map[string]int]
 }
 
 func (brfl *BaseFieldLayoutResolvable[T]) GetFields() []IFieldResolvable[T] {
 	return brfl.Fields
 }
 
-func (brfl *BaseFieldLayoutResolvable[T]) GetColumns(context *ctxPage.Field[T]) map[string]int {
+func (brfl *BaseFieldLayoutResolvable[T]) GetColumns(context *ctxForm.Field[T]) map[string]int {
 	return brfl.Columns.Get(context)
 }

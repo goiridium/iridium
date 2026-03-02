@@ -5,20 +5,20 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
-	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxWidget"
 )
 
 func RegisterStatsWidgetResolvable() {
-	bootstrap.RegisterContextFactory[*StatsWidgetResolvable, *context.Widget](
+	bootstrap.RegisterContextFactory[*StatsWidgetResolvable, *ctxWidget.Widget](
 		resolvers.StatsWidgetResolver,
-		func(w http.ResponseWriter, r *http.Request, v *StatsWidgetResolvable) (*context.Widget, error) {
-			return context.NewWidgetContext(r, w), nil
+		func(w http.ResponseWriter, r *http.Request, v *StatsWidgetResolvable) (*ctxWidget.Widget, error) {
+			return ctxWidget.NewWidgetContext(r, w), nil
 		},
 	)
 
-	bootstrap.RegisterContextResolver[*StatsWidgetResolvable, *StatsWidgetConcrete, *context.Widget](
+	bootstrap.RegisterContextResolver[*StatsWidgetResolvable, *StatsWidgetConcrete, *ctxWidget.Widget](
 		resolvers.StatsWidgetResolver,
-		func(ctx *context.Widget, v *StatsWidgetResolvable) (*StatsWidgetConcrete, error) {
+		func(ctx *ctxWidget.Widget, v *StatsWidgetResolvable) (*StatsWidgetConcrete, error) {
 			var stats = make([]StatConcrete, 0)
 			for _, stat := range v.Stats {
 				stats = append(stats, *stat.Resolve(ctx))

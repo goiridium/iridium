@@ -9,7 +9,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/enum"
 	field2 "github.com/iridiumgo/iridium/core/field"
@@ -21,41 +21,41 @@ import (
 )
 
 func RegisterFormResolver[T core.Model]() {
-	bootstrap.RegisterContextFactory[*FormResolvable[T], *ctxPage.FormSubmit[T]](
+	bootstrap.RegisterContextFactory[*FormResolvable[T], *ctxForm.FormSubmit[T]](
 		resolvers.FormResolverFill,
-		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*ctxPage.FormSubmit[T], error) {
+		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*ctxForm.FormSubmit[T], error) {
 			dr := v.FormDefinition.ModelDriver
 			model, targetId, _ := driver.GetModelFromRequest(r, dr, v.FormDefinition.FieldRelationships...)
-			return ctxPage.NewFormSubmitContextWithTargetId[T](r, w, model, v.OperationConst, targetId, dr), nil
+			return ctxForm.NewFormSubmitContextWithTargetId[T](r, w, model, v.OperationConst, targetId, dr), nil
 		},
 	)
-	bootstrap.RegisterContextFactory[*FormResolvable[T], *ctxPage.FormSubmit[T]](
+	bootstrap.RegisterContextFactory[*FormResolvable[T], *ctxForm.FormSubmit[T]](
 		resolvers.FormResolverLive,
-		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*ctxPage.FormSubmit[T], error) {
+		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*ctxForm.FormSubmit[T], error) {
 			dr := v.FormDefinition.ModelDriver
 			model, targetId, err := driver.GetModelFromRequest(r, dr, v.FormDefinition.FieldRelationships...)
 			if err != nil {
 				return nil, err
 			}
-			return ctxPage.NewFormSubmitContextWithTargetId[T](r, w, model, v.OperationConst, targetId, dr), nil
+			return ctxForm.NewFormSubmitContextWithTargetId[T](r, w, model, v.OperationConst, targetId, dr), nil
 		},
 	)
-	bootstrap.RegisterContextFactory[*FormResolvable[T], *ctxPage.FormSubmit[T]](
+	bootstrap.RegisterContextFactory[*FormResolvable[T], *ctxForm.FormSubmit[T]](
 		resolvers.FormResolverAction,
-		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*ctxPage.FormSubmit[T], error) {
+		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*ctxForm.FormSubmit[T], error) {
 			dr := v.FormDefinition.ModelDriver
 			model, targetId, err := driver.GetModelFromRequest(r, dr, v.FormDefinition.FieldRelationships...)
 			if err != nil {
 				return nil, err
 			}
-			return ctxPage.NewFormSubmitContextWithTargetId[T](r, w, model, v.OperationConst, targetId, dr), nil
+			return ctxForm.NewFormSubmitContextWithTargetId[T](r, w, model, v.OperationConst, targetId, dr), nil
 		},
 	)
 
 	// Main form render
-	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxPage.FormSubmit[T]](
+	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
 		resolvers.FormResolverFill,
-		func(ctx *ctxPage.FormSubmit[T], v *FormResolvable[T]) (*FormConcrete, error) {
+		func(ctx *ctxForm.FormSubmit[T], v *FormResolvable[T]) (*FormConcrete, error) {
 			data, err := v.FormDefinition.FormHooksArr.Fill(ctx)
 			ctx.Data = data
 
@@ -99,9 +99,9 @@ func RegisterFormResolver[T core.Model]() {
 	)
 
 	// Live handler
-	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxPage.FormSubmit[T]](
+	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
 		resolvers.FormResolverLive,
-		func(ctx *ctxPage.FormSubmit[T], v *FormResolvable[T]) (*FormConcrete, error) {
+		func(ctx *ctxForm.FormSubmit[T], v *FormResolvable[T]) (*FormConcrete, error) {
 			// Resolve form instance
 			formDefinition := v.FormDefinition.Resolve(ctx)
 
@@ -171,9 +171,9 @@ func RegisterFormResolver[T core.Model]() {
 	)
 
 	// Action submit
-	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxPage.FormSubmit[T]](
+	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
 		resolvers.FormResolverAction,
-		func(ctx *ctxPage.FormSubmit[T], v *FormResolvable[T]) (*FormConcrete, error) {
+		func(ctx *ctxForm.FormSubmit[T], v *FormResolvable[T]) (*FormConcrete, error) {
 			// Resolve form instance
 			formDefinition := v.FormDefinition.Resolve(ctx)
 
@@ -274,8 +274,8 @@ func RegisterFormResolver[T core.Model]() {
 		},
 	)
 
-	bootstrap.RegisterContextResolver[*FormDefinitionResolvable[T], *FormDefinitonConcrete[T], *ctxPage.FormSubmit[T]](
-		resolvers.FormDefinitionResolver, func(ctx *ctxPage.FormSubmit[T], v *FormDefinitionResolvable[T]) (*FormDefinitonConcrete[T], error) {
+	bootstrap.RegisterContextResolver[*FormDefinitionResolvable[T], *FormDefinitonConcrete[T], *ctxForm.FormSubmit[T]](
+		resolvers.FormDefinitionResolver, func(ctx *ctxForm.FormSubmit[T], v *FormDefinitionResolvable[T]) (*FormDefinitonConcrete[T], error) {
 			r := &FormDefinitonConcrete[T]{
 				Actionable:     v.Actionable,
 				FieldsArr:      v.FieldsArr.Get(ctx),

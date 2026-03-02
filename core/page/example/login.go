@@ -7,14 +7,14 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/bootstrap/batch"
-	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/core/notification"
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/page/panel"
-	auth2 "github.com/iridiumgo/iridium/network/auth"
 )
 
 func UserLoginPage[T auth.IUser](d driver.IDriver[T]) page.IPage {
@@ -39,19 +39,21 @@ func GetLoginForm[T auth.IUser](d driver.IDriver[T]) *form.FormDefinitionResolva
 		Schema(
 			components.NewInputResolvable[T, string]("Email").
 				Live().
-				AfterStateUpdated(func(state string, ctx *ctxPage.Field[T]) (string, error) {
+				AfterStateUpdated(func(state string, ctx *ctxForm.Field[T]) (string, error) {
 					logger.Info("Email changed to %s", state)
 					return state, nil
 				}),
 			components.NewInputResolvable[T, string]("Password").
 				Password(),
-		).Action(func(model *T, ctx *ctxPage.FormSubmit[T]) error {
-		_, _ = auth2.LoginUser(ctx.Writer, ctx.Request, ctx.Data["Email"][0], ctx.Data["Password"][0])
-		//if err != nil {
-		ctx.HardReloadTo("/admin/appointments")
-		//}
-		return nil
-	}).AfterAction(func(model *T, ctx *ctxPage.FormSubmit[T]) error {
-		return nil
-	})
+		).
+		Action(func(model *T, ctx *ctxForm.FormSubmit[T]) error {
+			_, err := ctx.LoginUser(ctx.Data["Email"][0], ctx.Data["Password"][0])
+			if err != nil {
+				notification.New("Failed Login").
+					Send(ctx)
+				return nil
+			}
+			ctx.HardReloadTo("/admin/appointments")
+			return nil
+		})
 }

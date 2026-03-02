@@ -5,14 +5,14 @@ import (
 	"reflect"
 
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/types"
 )
 
 func FieldStateTypeConverter[T core.Model, Val types.Value](
-	fn func(state Val, ctx *ctxPage.Field[T]) (Val, error),
+	fn func(state Val, ctx *ctxForm.Field[T]) (Val, error),
 	skipEmptyValues ...bool,
-) func(state []string, ctx *ctxPage.Field[T]) ([]string, error) {
+) func(state []string, ctx *ctxForm.Field[T]) ([]string, error) {
 	var shouldSkipEmptyValues bool
 
 	if len(skipEmptyValues) > 0 {
@@ -26,7 +26,7 @@ func FieldStateTypeConverter[T core.Model, Val types.Value](
 		}
 	}
 
-	return func(state []string, ctx *ctxPage.Field[T]) ([]string, error) {
+	return func(state []string, ctx *ctxForm.Field[T]) ([]string, error) {
 		isEmpty := len(state) == 0
 		if !isEmpty {
 			allEmpty := true
@@ -68,9 +68,9 @@ func FieldStateTypeConverter[T core.Model, Val types.Value](
 }
 
 func DefaultValueFnTypeConverter[T core.Model, Val types.Value](
-	fn func(ctx *ctxPage.Field[T]) Val,
-) func(ctx *ctxPage.Field[T]) []string {
-	return func(ctx *ctxPage.Field[T]) []string {
+	fn func(ctx *ctxForm.Field[T]) Val,
+) func(ctx *ctxForm.Field[T]) []string {
+	return func(ctx *ctxForm.Field[T]) []string {
 		return []string{types.ToString(fn(ctx))}
 	}
 }

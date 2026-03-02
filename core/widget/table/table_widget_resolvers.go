@@ -6,8 +6,8 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
-	iridiumContext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
+	iridiumContext "github.com/iridiumgo/iridium/core/context/ctxWidget"
 	coreTable "github.com/iridiumgo/iridium/core/table"
 )
 

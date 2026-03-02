@@ -6,20 +6,20 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/core/context/ctxWidget"
 )
 
 func RegisterChartResolvers[T core.Model]() {
-	bootstrap.RegisterContextFactory[*ChartWidgetResolvable[*context.Widget], *context.Widget](
+	bootstrap.RegisterContextFactory[*ChartWidgetResolvable[*ctxWidget.Widget], *ctxWidget.Widget](
 		resolvers.ChartWidgetResolver,
-		func(w http.ResponseWriter, r *http.Request, v *ChartWidgetResolvable[*context.Widget]) (*context.Widget, error) {
-			return context.NewWidgetContext(r, w), nil
+		func(w http.ResponseWriter, r *http.Request, v *ChartWidgetResolvable[*ctxWidget.Widget]) (*ctxWidget.Widget, error) {
+			return ctxWidget.NewWidgetContext(r, w), nil
 		},
 	)
-	bootstrap.RegisterContextResolver[*ChartWidgetResolvable[*context.Widget], *ChartWidgetConcrete, *context.Widget](
+	bootstrap.RegisterContextResolver[*ChartWidgetResolvable[*ctxWidget.Widget], *ChartWidgetConcrete, *ctxWidget.Widget](
 		resolvers.ChartWidgetResolver,
-		func(ctx *context.Widget, v *ChartWidgetResolvable[*context.Widget]) (*ChartWidgetConcrete, error) {
+		func(ctx *ctxWidget.Widget, v *ChartWidgetResolvable[*ctxWidget.Widget]) (*ChartWidgetConcrete, error) {
 			return &ChartWidgetConcrete{
 				WidgetConcrete: *v.WidgetResolvable.Resolve(ctx),
 				Data:           v.GetData(ctx),
@@ -28,9 +28,9 @@ func RegisterChartResolvers[T core.Model]() {
 	)
 
 	// For widgets on form pages that need access to the form context. (ex: widget dependent on a current form value for its query)
-	bootstrap.RegisterContextResolver[*ChartWidgetResolvable[*ctxPage.Field[T]], *ChartWidgetConcrete, *ctxPage.Field[T]](
+	bootstrap.RegisterContextResolver[*ChartWidgetResolvable[*ctxForm.Field[T]], *ChartWidgetConcrete, *ctxForm.Field[T]](
 		resolvers.ChartWidgetResolver,
-		func(ctx *ctxPage.Field[T], v *ChartWidgetResolvable[*ctxPage.Field[T]]) (*ChartWidgetConcrete, error) {
+		func(ctx *ctxForm.Field[T], v *ChartWidgetResolvable[*ctxForm.Field[T]]) (*ChartWidgetConcrete, error) {
 
 			return &ChartWidgetConcrete{
 				WidgetConcrete: *v.WidgetResolvable.Resolve(ctx),

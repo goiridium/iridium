@@ -2,6 +2,7 @@ package root
 
 import "github.com/iridiumgo/iridium/view/core/notification"
 import "github.com/iridiumgo/iridium/config"
+import "github.com/iridiumgo/iridium/core/context/ctxkeys"
 
 
 
@@ -24,7 +25,9 @@ templ Root() {
 		    if config.Config.HTMXPreload {
                 hx-ext="preload"
 		    }
+		    hx-headers='js:{"X-CSRF-Token": document.querySelector("meta[name=csrf-token]").content}'
         >
+            <meta name="csrf-token" content={ ctx.Value(ctxkeys.CRSF) }>
 			{ children... }
             @notification.NotificationCentre()
 

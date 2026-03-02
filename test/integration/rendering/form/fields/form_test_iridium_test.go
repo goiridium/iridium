@@ -3,7 +3,7 @@ package fields_test
 import (
 	"time"
 
-	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/field/layout"
@@ -14,7 +14,7 @@ import (
 // BasicModel resource type aliases
 
 type BasicModelForm = form.FormDefinitionResolvable[BasicModel]
-type FieldContext = *ctxPage.Field[BasicModel]
+type FieldContext = *ctxForm.Field[BasicModel]
 
 func Form(value string, driver driver.IDriver[BasicModel]) *form.FormDefinitionResolvable[BasicModel] {
 	return form.NewForm[BasicModel](driver)

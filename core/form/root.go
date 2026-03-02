@@ -3,7 +3,7 @@ package form
 import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/field"
 )
 
@@ -11,7 +11,7 @@ type FormRoot[T core.Model] struct {
 	Root *FormNode[T]
 }
 
-func NewFormTree[T core.Model](fields []field.IFormFieldResolvable[T], ctx *ctxPage.FormSubmit[T]) *FormRoot[T] {
+func NewFormTree[T core.Model](fields []field.IFormFieldResolvable[T], ctx *ctxForm.FormSubmit[T]) *FormRoot[T] {
 	fr := &FormRoot[T]{
 		Root: NewRootNode[T](),
 	}
@@ -19,11 +19,11 @@ func NewFormTree[T core.Model](fields []field.IFormFieldResolvable[T], ctx *ctxP
 	return fr
 }
 
-func (ft *FormRoot[T]) Populate(fields []field.IFormFieldResolvable[T], ctx *ctxPage.FormSubmit[T]) {
+func (ft *FormRoot[T]) Populate(fields []field.IFormFieldResolvable[T], ctx *ctxForm.FormSubmit[T]) {
 	ft.populateNode(ft.Root, fields, ctx)
 }
 
-func (ft *FormRoot[T]) populateNode(node *FormNode[T], fields []field.IFormFieldResolvable[T], ctx *ctxPage.FormSubmit[T]) {
+func (ft *FormRoot[T]) populateNode(node *FormNode[T], fields []field.IFormFieldResolvable[T], ctx *ctxForm.FormSubmit[T]) {
 	for _, f := range fields {
 		childNode := &FormNode[T]{
 			Id:              f.GetId(),

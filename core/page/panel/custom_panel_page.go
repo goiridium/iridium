@@ -10,7 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/action/traits"
-	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
@@ -22,7 +22,7 @@ import (
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
-type customPanelPageContext = *context.PanelPage
+type customPanelPageContext = *ctxPanel.PanelPage
 
 type CustomPanelPage struct {
 	page.BasePage
@@ -41,7 +41,7 @@ func NewCustomPanelPage(name string, slug string) *CustomPanelPage {
 }
 
 func (cpp *CustomPanelPage) GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
-	return bootstrap.ResolveComponentFromResolvableWithRequest[*CustomPanelPage, *PanelPageInstance, *context.PanelPage](
+	return bootstrap.ResolveComponentFromResolvableWithRequest[*CustomPanelPage, *PanelPageInstance, *ctxPanel.PanelPage](
 		w, r, resolvers.CustomPanelPageResolver, views.PanelPage, cpp,
 	)
 }
@@ -64,11 +64,11 @@ func (cpp *CustomPanelPage) SetContent(c templ.Component) *CustomPanelPage {
 	return cpp
 }
 
-func (fp *CustomPanelPage) CanAccess(fn func(ctx *context.PanelPage) bool) *CustomPanelPage {
+func (fp *CustomPanelPage) CanAccess(fn func(ctx *ctxPanel.PanelPage) bool) *CustomPanelPage {
 	fp.AuthMiddleware(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(
 			func(w http.ResponseWriter, r *http.Request) {
-				if fn(context.NewPanelPageContext(r, w)) {
+				if fn(ctxPanel.NewPanelPageContext(r, w)) {
 					next.ServeHTTP(w, r)
 				}
 				http.Redirect(w, r, "/", http.StatusForbidden)
@@ -95,7 +95,7 @@ func (cpp *CustomPanelPage) Title(value string) *CustomPanelPage {
 }
 
 // TitleFn is a callback alias for Title.
-func (cpp *CustomPanelPage) TitleFn(fn func(ctx *context.PanelPage) string) *CustomPanelPage {
+func (cpp *CustomPanelPage) TitleFn(fn func(ctx *ctxPanel.PanelPage) string) *CustomPanelPage {
 	util.SetFieldValue(&cpp.PanelPageResolvable.TitleStr, fn)
 	return cpp
 }
@@ -107,7 +107,7 @@ func (cpp *CustomPanelPage) Description(value string) *CustomPanelPage {
 }
 
 // DescriptionFn is a callback alias for Description.
-func (cpp *CustomPanelPage) DescriptionFn(fn func(ctx *context.PanelPage) string) *CustomPanelPage {
+func (cpp *CustomPanelPage) DescriptionFn(fn func(ctx *ctxPanel.PanelPage) string) *CustomPanelPage {
 	util.SetFieldValue(&cpp.PanelPageResolvable.DescriptionStr, fn)
 	return cpp
 }
@@ -119,7 +119,7 @@ func (cpp *CustomPanelPage) HasBreadCrumbs() *CustomPanelPage {
 }
 
 // HasBreadCrumbsFn is a callback alias for HasBreadCrumbs.
-func (cpp *CustomPanelPage) HasBreadCrumbsFn(fn func(ctx *context.PanelPage) bool) *CustomPanelPage {
+func (cpp *CustomPanelPage) HasBreadCrumbsFn(fn func(ctx *ctxPanel.PanelPage) bool) *CustomPanelPage {
 	util.SetFieldValue(&cpp.PanelPageResolvable.HasBreadCrumbsBool, fn)
 	return cpp
 }
@@ -191,12 +191,12 @@ func (cpp *CustomPanelPage) ContentSize(value enum.PageSize) *CustomPanelPage {
 	return cpp
 }
 
-func (cpp *CustomPanelPage) ContentSizeFn(fn func(ctx *context.PanelPage) enum.PageSize) *CustomPanelPage {
+func (cpp *CustomPanelPage) ContentSizeFn(fn func(ctx *ctxPanel.PanelPage) enum.PageSize) *CustomPanelPage {
 	util.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, fn)
 	return cpp
 }
 
-func (cpp *CustomPanelPage) SubNavigable(fn func(ctx *context.PanelPage) enum.PageSize) *CustomPanelPage {
+func (cpp *CustomPanelPage) SubNavigable(fn func(ctx *ctxPanel.PanelPage) enum.PageSize) *CustomPanelPage {
 	util.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, fn)
 	return cpp
 }

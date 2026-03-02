@@ -13,6 +13,8 @@ import (
 	"github.com/iridiumgo/iridium/core/attributes"
 	"github.com/iridiumgo/iridium/core/blocks"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxAction"
+	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/logger"
@@ -39,41 +41,41 @@ func RegisterActionResolvers[T core.Model]() {
 }
 
 func registerGeneralAction() {
-	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*context.Action, *context.Action, any], *context.Action](
-		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*context.Action, *context.Action, any]) (*context.Action, error) {
-			return &context.Action{
+	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxAction.Action, *ctxAction.Action, any], *ctxAction.Action](
+		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]) (*ctxAction.Action, error) {
+			return &ctxAction.Action{
 				Context: context.NewContext(r, w),
 			}, nil
 		},
 	)
-	registerConcreteResolver[*context.Action, *context.Action, any](nil)
+	registerConcreteResolver[*ctxAction.Action, *ctxAction.Action, any](nil)
 }
 
 func registerPanelMenuAction[T core.Model]() {
-	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*context.PanelMenu, *context.PanelMenu, any], *context.PanelMenu](
-		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*context.PanelMenu, *context.PanelMenu, any]) (*context.PanelMenu, error) {
-			return &context.PanelMenu{
+	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxPanel.PanelMenu, *ctxPanel.PanelMenu, any], *ctxPanel.PanelMenu](
+		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxPanel.PanelMenu, *ctxPanel.PanelMenu, any]) (*ctxPanel.PanelMenu, error) {
+			return &ctxPanel.PanelMenu{
 				Context: context.NewContext(r, w),
 			}, nil
 		},
 	)
-	registerConcreteResolver[*context.PanelMenu, *context.PanelMenu, any](nil)
+	registerConcreteResolver[*ctxPanel.PanelMenu, *ctxPanel.PanelMenu, any](nil)
 }
 
 func registerPageHeaderAction[T core.Model]() {
-	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*context.PanelPage, *context.PanelPage, T], *context.PanelPage](
-		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*context.PanelPage, *context.PanelPage, T]) (*context.PanelPage, error) {
-			return &context.PanelPage{
+	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxPanel.PanelPage, *ctxPanel.PanelPage, T], *ctxPanel.PanelPage](
+		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxPanel.PanelPage, *ctxPanel.PanelPage, T]) (*ctxPanel.PanelPage, error) {
+			return &ctxPanel.PanelPage{
 				Context: context.NewContext(r, w),
 			}, nil
 		},
 	)
-	registerConcreteResolver[*context.PanelPage, *context.PanelPage, T](nil)
+	registerConcreteResolver[*ctxPanel.PanelPage, *ctxPanel.PanelPage, T](nil)
 }
 
 func registerPageHeaderRecordAction[T core.Model]() {
-	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*context.PanelPageRecordContext[T], *context.PanelPageRecordContext[T], T], *context.PanelPageRecordContext[T]](
-		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*context.PanelPageRecordContext[T], *context.PanelPageRecordContext[T], T]) (*context.PanelPageRecordContext[T], error) {
+	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxPanel.PanelPageRecordContext[T], *ctxPanel.PanelPageRecordContext[T], T], *ctxPanel.PanelPageRecordContext[T]](
+		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxPanel.PanelPageRecordContext[T], *ctxPanel.PanelPageRecordContext[T], T]) (*ctxPanel.PanelPageRecordContext[T], error) {
 			if v.ModelDriver == nil {
 				logger.Assert("Driver not set for Row Action")
 				return nil, nil
@@ -83,13 +85,13 @@ func registerPageHeaderRecordAction[T core.Model]() {
 				logger.Assert("Could not bind model from request for Header Record Action")
 				return nil, err
 			}
-			return &context.PanelPageRecordContext[T]{
-				PanelPage: &context.PanelPage{Context: context.NewContext(r, w)},
+			return &ctxPanel.PanelPageRecordContext[T]{
+				PanelPage: &ctxPanel.PanelPage{Context: context.NewContext(r, w)},
 				Model:     model,
 			}, nil
 		},
 	)
-	registerConcreteResolver[*context.PanelPageRecordContext[T], *context.PanelPageRecordContext[T], T](nil)
+	registerConcreteResolver[*ctxPanel.PanelPageRecordContext[T], *ctxPanel.PanelPageRecordContext[T], T](nil)
 }
 
 func registerTableHeaderAction[T core.Model]() {

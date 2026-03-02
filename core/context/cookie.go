@@ -1,0 +1,166 @@
+package context
+
+import (
+	"errors"
+	"math/rand"
+	"net/http"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/gorilla/sessions"
+	"github.com/iridiumgo/iridium/bootstrap/auth"
+	"github.com/iridiumgo/iridium/config"
+	"golang.org/x/crypto/bcrypt"
+)
+
+var (
+	ErrInvalidCredentials = errors.New("invalid credentials")
+	ErrTooManyAttempts    = errors.New("too many login attempts")
+
+	dummyHash []byte
+)
+
+const (
+	maxPasswordLength = 1024
+	sessionMaxAge     = 8 * 60 * 60 // 8 hours
+	bcryptCost        = 14
+	authSessionId     = "iridium-session"
+	anonSessionId     = "iridium-anon-id"
+)
+
+func init() {
+	h, err := bcrypt.GenerateFromPassword(
+		[]byte("iridium-dummy-"+uuid.New().String()),
+		bcryptCost,
+	)
+	if err != nil {
+		panic("failed to initialize auth dummy hash")
+	}
+	dummyHash = h
+}
+
+func loginTimebox() time.Duration {
+	jitter := time.Duration(rand.Int63n(int64(100 * time.Millisecond)))
+	return 500*time.Millisecond + jitter
+}
+
+func (c *Context) LoginUser(email, password string) (auth.IUser, error) {
+	start := time.Now()
+	box := loginTimebox()
+	defer func() {
+		if elapsed := time.Since(start); elapsed < box {
+			time.Sleep(box - elapsed)
+		}
+	}()
+
+	// Guard against bcrypt truncation DoS
+	if len(password) > maxPasswordLength {
+		_ = bcrypt.CompareHashAndPassword(dummyHash, []byte("wrong"))
+		return nil, ErrInvalidCredentials
+	}
+
+	userType := auth.UserFactory()
+	user, err := userType.GetByEmail(email)
+	if err != nil {
+		_ = bcrypt.CompareHashAndPassword(dummyHash, []byte("wrong"))
+		return nil, ErrInvalidCredentials
+	}
+
+	if !ComparePassword(user.GetPasswordHash(), password) {
+		return nil, ErrInvalidCredentials
+	}
+
+	// Destroy old session
+	old, err := auth.Store.Get(c.Request, authSessionId)
+	if err == nil {
+		old.Options.MaxAge = -1
+		_ = old.Save(c.Request, c.Writer)
+	}
+	// Destroy anon session if exists
+	c.DestroyAnonSession()
+
+	// Create fresh session
+	session, _ := auth.Store.New(c.Request, authSessionId)
+	session.Values["user_id"] = user.GetId()
+	session.Values["created_at"] = time.Now().Unix()
+	session.Values["expires_at"] = time.Now().Add(sessionMaxAge * time.Second).Unix()
+	session.Options = &sessions.Options{
+		MaxAge:   config.Config.GetSessionMaxAge(),
+		HttpOnly: config.Config.GetCookieHttpOnly(),
+		Secure:   config.Config.GetCookieSecure(),
+		SameSite: config.Config.GetCookieSameSite(),
+		Path:     "/",
+	}
+	_ = session.Save(c.Request, c.Writer)
+
+	return user, nil
+}
+
+func ComparePassword(hashedPassword, plainPassword string) bool {
+	return bcrypt.CompareHashAndPassword([]byte(hashedPassword), []byte(plainPassword)) == nil
+}
+
+func HashPassword(password string) (string, error) {
+	b, err := bcrypt.GenerateFromPassword([]byte(password), bcryptCost)
+	return string(b), err
+}
+
+// LogoutUser logs out an authenticated user.
+func (a *Context) LogoutUser() {
+	session, err := auth.Store.Get(a.Request, authSessionId)
+	if err != nil {
+		// errorNotification()
+		return
+	}
+
+	// Invalidate the session
+	session.Values = make(map[any]any)
+	session.Options.MaxAge = -1 // ← tells browser to delete the cookie
+
+	err = session.Save(a.Request, a.Writer)
+	if err != nil {
+		// errorNotification()
+		return
+	}
+
+	a.AppendHXTrigger("HX-Trigger", "ClearHTMXSession")
+	a.HardReload()
+}
+
+// GetAnonSession returns the anonymous session ID (UUID/Random String).
+// If one does not exist, it creates it and sets the cookie on the response.
+// This is NOT meant to be secure. This is just an id associated with any client
+// that connects to an Iridium panel which is not authenticated so we can identify it
+// to send SSE notifications to. An auth panel identifies clients by their user_id and has no need for this.
+func (a *Context) GetAnonSession() string {
+	if cookie, err := a.Request.Cookie(anonSessionId); err == nil && cookie.Value != "" {
+		return cookie.Value
+	}
+
+	newId := uuid.New().String()
+	// Set a cookie
+	http.SetCookie(a.Writer, &http.Cookie{
+		Name:     anonSessionId,
+		Value:    newId,
+		MaxAge:   config.Config.GetAnonCookieMaxAge(),
+		HttpOnly: config.Config.GetCookieHttpOnly(),
+		Secure:   config.Config.GetCookieSecure(),
+		SameSite: config.Config.GetCookieSameSite(),
+		Path:     "/",
+	})
+
+	return newId
+}
+
+func (c *Context) DestroyAnonSession() {
+	http.SetCookie(c.Writer, &http.Cookie{
+		Name:     anonSessionId,
+		Value:    "",
+		Path:     "/",
+		HttpOnly: config.Config.GetCookieHttpOnly(),
+		Secure:   config.Config.GetCookieSecure(),
+		SameSite: config.Config.GetCookieSameSite(),
+		MaxAge:   -1,
+		Expires:  time.Unix(0, 0),
+	})
+}
