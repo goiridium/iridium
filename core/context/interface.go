@@ -12,7 +12,7 @@ type CustomContext interface {
 	GetPanelPath() string
 	User() (auth.IUser, bool)
 	UserPtr() auth.IUser
-	GetOrSetSessionID() string
+	GetAnonSession() string
 }
 
 type CustomSlugContext interface {

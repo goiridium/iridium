@@ -115,7 +115,7 @@ func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if user := ctx.UserPtr(); user != nil {
 		userID = user.GetId()
 	}
-	sessionID := ctx.GetOrSetSessionID()
+	sessionID := ctx.GetAnonSession()
 
 	flusher, ok := w.(http.Flusher)
 	if !ok {

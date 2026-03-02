@@ -4,14 +4,14 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
 )
 
 func TestLiftFirstString(t *testing.T) {
 	type Model struct{}
-	ctx := &ctxPage.Field[Model]{}
+	ctx := &ctxForm.Field[Model]{}
 
-	fn := func(state string, _ *ctxPage.Field[Model]) (string, error) {
+	fn := func(state string, _ *ctxForm.Field[Model]) (string, error) {
 		return state + "-x", nil
 	}
 

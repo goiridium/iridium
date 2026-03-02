@@ -8,7 +8,7 @@ import (
 
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components"
@@ -29,32 +29,32 @@ type FormLifecycleHooks[T core.Model] struct {
 	// Fill is an optional callback that will provide an inital source of values for the form parsing.
 	// For example, when on an edit page, we need to provide some values to populate the values of our form by reading a model via a driver.
 	// On a create page, we'd end up setting this to an empty set of url.Values since all fields should be null (baring any defaults the user set which is handled elsewhere)
-	Fill      func(ctx *ctxPage.FormSubmit[T]) (url.Values, error)
-	FillModel func(ctx *ctxPage.FormSubmit[T]) (*T, error)
+	Fill      func(ctx *ctxForm.FormSubmit[T]) (url.Values, error)
+	FillModel func(ctx *ctxForm.FormSubmit[T]) (*T, error)
 
 	// Validation Hooks //
 	// MutateFormDataBeforeValidation allows users to change the current values apart of the form's submission before they are validated
-	MutateFormDataBeforeValidation func(data url.Values, ctx *ctxPage.FormSubmit[T]) error
+	MutateFormDataBeforeValidation func(data url.Values, ctx *ctxForm.FormSubmit[T]) error
 
 	// Fill Hooks //
 	// MutateFormDataBeforeFill allows users to change the current values apart of the form submission prior to validation & hydrating each field's values
-	MutateFormDataBeforeFill func(data url.Values, ctx *ctxPage.FormSubmit[T]) error
+	MutateFormDataBeforeFill func(data url.Values, ctx *ctxForm.FormSubmit[T]) error
 	// AfterFill is a hook that allows users to take an action after all form fields have had their values inserted
-	AfterFill func(ctx *ctxPage.FormSubmit[T]) error
+	AfterFill func(ctx *ctxForm.FormSubmit[T]) error
 
 	// Action Hooks //
 	// BeforeAction is a hook that runs before running the form's Action callback.
-	BeforeAction func(model *T, ctx *ctxPage.FormSubmit[T]) error
+	BeforeAction func(model *T, ctx *ctxForm.FormSubmit[T]) error
 	// Action is the core action of the form after fields have been filled, validation has passed, and a type was generated from the form's values.
 	// Generally, this would be where users save the generated type to their database, but they can do anything they want.
-	Action func(model *T, ctx *ctxPage.FormSubmit[T]) error
+	Action func(model *T, ctx *ctxForm.FormSubmit[T]) error
 	// AfterAction is a simple hook that runs after the form's Action has completed successfully.
-	AfterAction func(model *T, ctx *ctxPage.FormSubmit[T]) error
+	AfterAction func(model *T, ctx *ctxForm.FormSubmit[T]) error
 }
 
 func NewFormLifecycleHooks[T core.Model](driver driver.IDriver[T]) *FormLifecycleHooks[T] {
 	xs := &FormLifecycleHooks[T]{
-		Action: func(model *T, ctx *ctxPage.FormSubmit[T]) error {
+		Action: func(model *T, ctx *ctxForm.FormSubmit[T]) error {
 			if driver == nil {
 				return errors.New("driver is nil. Did you forget to register a driver or write a callback for your form?")
 			}
@@ -64,12 +64,12 @@ func NewFormLifecycleHooks[T core.Model](driver driver.IDriver[T]) *FormLifecycl
 			}
 			return nil
 		},
-		AfterAction: func(model *T, ctx *ctxPage.FormSubmit[T]) error {
+		AfterAction: func(model *T, ctx *ctxForm.FormSubmit[T]) error {
 			ctx.Reload()
 			return nil
 		},
 	}
-	xs.Fill = func(ctx *ctxPage.FormSubmit[T]) (url.Values, error) {
+	xs.Fill = func(ctx *ctxForm.FormSubmit[T]) (url.Values, error) {
 		var err error
 		targetModel := ctx.Model
 		if targetModel == nil {
@@ -98,7 +98,7 @@ type FormLifecycleManager[T core.Model] struct {
 	FormHooks         *FormLifecycleHooks[T]
 	Data              url.Values
 	ValidationOptions *options.FieldValidation
-	FormCtx           *ctxPage.FormSubmit[T]
+	FormCtx           *ctxForm.FormSubmit[T]
 	// activeSets tracks the stack of fields currently being "Set" in a single AfterStateUpdated chain.
 	// This is to prevent stack overflows from circular dependencies.
 	activeSets collections.Set[string]
@@ -111,7 +111,7 @@ type FormLifecycleManager[T core.Model] struct {
 func NewFormLifecycleManager[T core.Model](
 	definition *FormDefinitonConcrete[T],
 	data url.Values,
-	formSubmitContext *ctxPage.FormSubmit[T],
+	formSubmitContext *ctxForm.FormSubmit[T],
 	validationOptions *options.FieldValidation,
 ) *FormLifecycleManager[T] {
 	f := NewFormTree[T](definition.FieldsArr, formSubmitContext)
@@ -352,7 +352,7 @@ func (flm *FormLifecycleManager[T]) ResolveTargetNoValidation(name string) (fiel
 	return resolved, nil
 }
 
-func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *ctxPage.Field[T] {
+func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *ctxForm.Field[T] {
 	requiresValidation := flm.ValidationOptions.RequiresValidation(node.FullPath)
 
 	getArrFn := func(path string, validate bool) ([]string, error) {
@@ -417,7 +417,7 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 	}
 
 	// 3. Return the Context using the closures above
-	return &ctxPage.Field[T]{
+	return &ctxForm.Field[T]{
 		FormSubmit: *flm.FormCtx,
 		SetFn: func(path string, value string) error {
 			return setArrFn(path, []string{value})

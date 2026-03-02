@@ -1,15 +1,19 @@
-package context
+package ctxPanel
 
-import "net/http"
+import (
+	"net/http"
+
+	"github.com/iridiumgo/iridium/core/context"
+)
 import "github.com/iridiumgo/iridium/core"
 
 type PanelPage struct {
-	Context
+	context.Context
 }
 
 func NewPanelPageContext(request *http.Request, writer http.ResponseWriter) *PanelPage {
 	return &PanelPage{
-		Context: NewContext(request, writer),
+		Context: context.NewContext(request, writer),
 	}
 }
 

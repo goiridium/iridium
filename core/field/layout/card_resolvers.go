@@ -4,16 +4,16 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/field"
 )
 
 func RegisterCardResolvers[T core.Model]() {
-	bootstrap.RegisterContextResolver[*CardResolvable[T], *CardConcrete, *ctxPage.Field[T]](
+	bootstrap.RegisterContextResolver[*CardResolvable[T], *CardConcrete, *ctxForm.Field[T]](
 		resolvers.CardResolver,
-		func(ctx *ctxPage.Field[T], v *CardResolvable[T]) (*CardConcrete, error) {
+		func(ctx *ctxForm.Field[T], v *CardResolvable[T]) (*CardConcrete, error) {
 			return &CardConcrete{
-				BaseFormFieldLayoutConcrete: bootstrap.MustResolveConcreteWithContext[*field.BaseFormFieldLayoutResolvable[T], *field.BaseFormFieldLayoutConcrete, *ctxPage.Field[T]](
+				BaseFormFieldLayoutConcrete: bootstrap.MustResolveConcreteWithContext[*field.BaseFormFieldLayoutResolvable[T], *field.BaseFormFieldLayoutConcrete, *ctxForm.Field[T]](
 					ctx, resolvers.BaseFormFieldLayoutResolver, v.BaseFormFieldLayoutResolvable,
 				),
 				DescriptionStr:        v.DescriptionStr.Get(ctx),

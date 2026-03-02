@@ -25,7 +25,7 @@ type MockCtx struct {
 	Number          int
 }
 
-func (m *MockCtx) GetOrSetSessionID() string {
+func (m *MockCtx) GetAnonSession() string {
 	return ""
 }
 

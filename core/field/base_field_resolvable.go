@@ -3,7 +3,7 @@ package field
 import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/form/formConfig"
 	"github.com/iridiumgo/iridium/core/util"
@@ -14,18 +14,18 @@ type BaseFieldResolvable[T core.Model] struct {
 	IDStr                       string
 	Name                        string
 	FormPathNameStr             string
-	HiddenBool                  util.Resolvable[*ctxPage.Field[T], bool]
-	RequiredBool                util.Resolvable[*ctxPage.Field[T], bool]
-	LabelStr                    util.Resolvable[*ctxPage.Field[T], string]
-	InlineBool                  util.Resolvable[*ctxPage.Field[T], bool]
-	ColumnSpanMap               util.Resolvable[*ctxPage.Field[T], map[string]int]
-	DefaultValueArr             util.Resolvable[*ctxPage.Field[T], []string]
-	DisabledBool                util.Resolvable[*ctxPage.Field[T], bool]
-	ReadOnlyBool                util.Resolvable[*ctxPage.Field[T], bool]
-	AttributesMap               util.Resolvable[*ctxPage.Field[T], templ.Attributes]
-	MutateStateBeforeValidateFn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)
-	MutateStateBeforeFillFn     func(state []string, ctx *ctxPage.Field[T]) ([]string, error)
-	AfterStateUpdatedFn         func(state []string, ctx *ctxPage.Field[T]) ([]string, error)
+	HiddenBool                  util.Resolvable[*ctxForm.Field[T], bool]
+	RequiredBool                util.Resolvable[*ctxForm.Field[T], bool]
+	LabelStr                    util.Resolvable[*ctxForm.Field[T], string]
+	InlineBool                  util.Resolvable[*ctxForm.Field[T], bool]
+	ColumnSpanMap               util.Resolvable[*ctxForm.Field[T], map[string]int]
+	DefaultValueArr             util.Resolvable[*ctxForm.Field[T], []string]
+	DisabledBool                util.Resolvable[*ctxForm.Field[T], bool]
+	ReadOnlyBool                util.Resolvable[*ctxForm.Field[T], bool]
+	AttributesMap               util.Resolvable[*ctxForm.Field[T], templ.Attributes]
+	MutateStateBeforeValidateFn func(state []string, ctx *ctxForm.Field[T]) ([]string, error)
+	MutateStateBeforeFillFn     func(state []string, ctx *ctxForm.Field[T]) ([]string, error)
+	AfterStateUpdatedFn         func(state []string, ctx *ctxForm.Field[T]) ([]string, error)
 	ParentLayout                *BaseFormFieldLayoutResolvable[T]
 }
 
@@ -33,15 +33,15 @@ func NewBaseFieldResolvable[T core.Model](name string) *BaseFieldResolvable[T] {
 	return &BaseFieldResolvable[T]{
 		IDStr:                       fieldUtil.SanitizeNameToId(name),
 		Name:                        name,
-		HiddenBool:                  util.Resolvable[*ctxPage.Field[T], bool]{StaticValue: false, IsStatic: true},
-		LabelStr:                    util.Resolvable[*ctxPage.Field[T], string]{StaticValue: name, IsStatic: true},
-		ColumnSpanMap:               util.Resolvable[*ctxPage.Field[T], map[string]int]{StaticValue: map[string]int{}, IsStatic: true},
-		DefaultValueArr:             util.Resolvable[*ctxPage.Field[T], []string]{StaticValue: []string{}, IsStatic: true},
+		HiddenBool:                  util.Resolvable[*ctxForm.Field[T], bool]{StaticValue: false, IsStatic: true},
+		LabelStr:                    util.Resolvable[*ctxForm.Field[T], string]{StaticValue: name, IsStatic: true},
+		ColumnSpanMap:               util.Resolvable[*ctxForm.Field[T], map[string]int]{StaticValue: map[string]int{}, IsStatic: true},
+		DefaultValueArr:             util.Resolvable[*ctxForm.Field[T], []string]{StaticValue: []string{}, IsStatic: true},
 		UserDefinedRules:            NewUserDefinedRules[T](),
-		AttributesMap:               util.Resolvable[*ctxPage.Field[T], templ.Attributes]{StaticValue: templ.Attributes{}, IsStatic: true},
-		MutateStateBeforeValidateFn: func(state []string, ctx *ctxPage.Field[T]) ([]string, error) { return state, nil },
-		MutateStateBeforeFillFn:     func(state []string, ctx *ctxPage.Field[T]) ([]string, error) { return state, nil },
-		AfterStateUpdatedFn:         func(state []string, ctx *ctxPage.Field[T]) ([]string, error) { return state, nil },
+		AttributesMap:               util.Resolvable[*ctxForm.Field[T], templ.Attributes]{StaticValue: templ.Attributes{}, IsStatic: true},
+		MutateStateBeforeValidateFn: func(state []string, ctx *ctxForm.Field[T]) ([]string, error) { return state, nil },
+		MutateStateBeforeFillFn:     func(state []string, ctx *ctxForm.Field[T]) ([]string, error) { return state, nil },
+		AfterStateUpdatedFn:         func(state []string, ctx *ctxForm.Field[T]) ([]string, error) { return state, nil },
 	}
 }
 
@@ -94,17 +94,17 @@ func (r *BaseFieldResolvable[T]) IDisable() {
 }
 
 // GetAfterStateUpdated returns your AfterStateUpdated callback method.
-func (r *BaseFieldResolvable[T]) GetAfterStateUpdated() func(state []string, ctx *ctxPage.Field[T]) ([]string, error) {
+func (r *BaseFieldResolvable[T]) GetAfterStateUpdated() func(state []string, ctx *ctxForm.Field[T]) ([]string, error) {
 	return r.AfterStateUpdatedFn
 }
 
 // GetMutateStateBeforeValidate returns your MutateStateBeforeValidate callback method.
-func (ir *BaseFieldResolvable[T]) GetMutateStateBeforeValidate() func(state []string, ctx *ctxPage.Field[T]) ([]string, error) {
+func (ir *BaseFieldResolvable[T]) GetMutateStateBeforeValidate() func(state []string, ctx *ctxForm.Field[T]) ([]string, error) {
 	return ir.MutateStateBeforeValidateFn
 }
 
 // GetMutateStateBeforeFill returns your MutateStateBeforeFill callback method.
-func (ir *BaseFieldResolvable[T]) GetMutateStateBeforeFill() func(state []string, ctx *ctxPage.Field[T]) ([]string, error) {
+func (ir *BaseFieldResolvable[T]) GetMutateStateBeforeFill() func(state []string, ctx *ctxForm.Field[T]) ([]string, error) {
 	return ir.MutateStateBeforeFillFn
 }
 

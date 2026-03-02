@@ -2,7 +2,7 @@ package rules
 
 import (
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
 )
 
 // CustomArr allows you to use your own validation function for a multi-value field.
@@ -17,7 +17,7 @@ func CustomArr[M core.Model](fn CustomArrValidationCallback[M]) *CustomRule[M] {
 func Custom[M core.Model](fn CustomValidationCallback[M]) *CustomRule[M] {
 	return &CustomRule[M]{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx *ctxPage.Field[M], value []string) (bool, []string) {
+		ValidationCallback: func(ctx *ctxForm.Field[M], value []string) (bool, []string) {
 			var v = ""
 			if len(value) > 0 {
 				v = value[0]

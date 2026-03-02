@@ -4,7 +4,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/util"
@@ -12,8 +12,8 @@ import (
 
 type TabContainerResolvable[T core.Model] struct {
 	*field.BaseFormFieldLayoutResolvable[T]
-	DefaultTabStr util.Resolvable[*ctxPage.Field[T], string]
-	AsideBool     util.Resolvable[*ctxPage.Field[T], bool]
+	DefaultTabStr util.Resolvable[*ctxForm.Field[T], string]
+	AsideBool     util.Resolvable[*ctxForm.Field[T], bool]
 }
 
 func NewTabContainerResolvable[T core.Model](name string) *TabContainerResolvable[T] {
@@ -27,7 +27,7 @@ func (tcr *TabContainerResolvable[T]) DefaultTab(tab string) *TabContainerResolv
 	return tcr
 }
 
-func (tcr *TabContainerResolvable[T]) DefaultTabFn(fn func(ctx *ctxPage.Field[T]) string) *TabContainerResolvable[T] {
+func (tcr *TabContainerResolvable[T]) DefaultTabFn(fn func(ctx *ctxForm.Field[T]) string) *TabContainerResolvable[T] {
 	util.SetFieldValue(&tcr.DefaultTabStr, fn)
 	return tcr
 }
@@ -37,7 +37,7 @@ func (tcr *TabContainerResolvable[T]) Aside() *TabContainerResolvable[T] {
 	return tcr
 }
 
-func (tcr *TabContainerResolvable[T]) AsideFn(value func(ctx *ctxPage.Field[T]) bool) *TabContainerResolvable[T] {
+func (tcr *TabContainerResolvable[T]) AsideFn(value func(ctx *ctxForm.Field[T]) bool) *TabContainerResolvable[T] {
 	util.SetFieldValue(&tcr.AsideBool, value)
 	return tcr
 }
@@ -45,8 +45,8 @@ func (tcr *TabContainerResolvable[T]) AsideFn(value func(ctx *ctxPage.Field[T]) 
 // Other
 
 // Resolve Converts injects the current field context to resolve the concrete tab container variant
-func (tr *TabContainerResolvable[T]) Resolve(ctx *ctxPage.Field[T]) field.IFormField {
-	return bootstrap.MustResolveConcreteWithContext[*TabContainerResolvable[T], *TabContainerConcrete, *ctxPage.Field[T]](
+func (tr *TabContainerResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IFormField {
+	return bootstrap.MustResolveConcreteWithContext[*TabContainerResolvable[T], *TabContainerConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.TabContainerResolver, tr,
 	)
 }
@@ -76,8 +76,8 @@ func (rg *TabContainerResolvable[T]) SchemaColumnsFixed(columns int) *TabContain
 }
 
 // SchemaColumnsFixedFn is a callback wrapper for SchemaColumnsFixed
-func (rg *TabContainerResolvable[T]) SchemaColumnsFixedFn(spans func(ctx *ctxPage.Field[T]) int) {
-	util.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, func(ctx *ctxPage.Field[T]) map[string]int {
+func (rg *TabContainerResolvable[T]) SchemaColumnsFixedFn(spans func(ctx *ctxForm.Field[T]) int) {
+	util.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, func(ctx *ctxForm.Field[T]) map[string]int {
 		return fieldUtil.ColumnSpanFixed(spans(ctx))
 	})
 }
@@ -90,7 +90,7 @@ func (rg *TabContainerResolvable[T]) SchemaColumns(spans map[string]int) *TabCon
 }
 
 // SchemaColumnsFn is a callback wrapper for SchemaColumns
-func (rg *TabContainerResolvable[T]) SchemaColumnsFn(spans func(ctx *ctxPage.Field[T]) map[string]int) *TabContainerResolvable[T] {
+func (rg *TabContainerResolvable[T]) SchemaColumnsFn(spans func(ctx *ctxForm.Field[T]) map[string]int) *TabContainerResolvable[T] {
 	util.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, spans)
 	return rg
 }
@@ -103,8 +103,8 @@ func (rg *TabContainerResolvable[T]) ColumnsFixed(columns int) *TabContainerReso
 }
 
 // ColumnsFixedFn is a callback wrapper for ColumnsFixed
-func (rg *TabContainerResolvable[T]) ColumnsFixedFn(spans func(ctx *ctxPage.Field[T]) int) {
-	util.SetFieldValue(&rg.ColumnSpanMap, func(ctx *ctxPage.Field[T]) map[string]int {
+func (rg *TabContainerResolvable[T]) ColumnsFixedFn(spans func(ctx *ctxForm.Field[T]) int) {
+	util.SetFieldValue(&rg.ColumnSpanMap, func(ctx *ctxForm.Field[T]) map[string]int {
 		return fieldUtil.ColumnSpanFixed(spans(ctx))
 	})
 }
@@ -118,7 +118,7 @@ func (rg *TabContainerResolvable[T]) ColumnSpan(spans map[string]int) *TabContai
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
-func (rg *TabContainerResolvable[T]) ColumnSpanFn(spans func(ctx *ctxPage.Field[T]) map[string]int) *TabContainerResolvable[T] {
+func (rg *TabContainerResolvable[T]) ColumnSpanFn(spans func(ctx *ctxForm.Field[T]) map[string]int) *TabContainerResolvable[T] {
 	util.SetFieldValue(&rg.ColumnSpanMap, spans)
 	return rg
 }
@@ -137,7 +137,7 @@ func (rg *TabContainerResolvable[T]) Attributes(attributes map[string]any) *TabC
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (rg *TabContainerResolvable[T]) AttributesFn(attributes func(ctx *ctxPage.Field[T]) map[string]any) *TabContainerResolvable[T] {
+func (rg *TabContainerResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) map[string]any) *TabContainerResolvable[T] {
 	util.SetFieldValue(&rg.AttributesMap, attributes)
 	return rg
 }
@@ -149,7 +149,7 @@ func (ir *TabContainerResolvable[T]) Hidden() *TabContainerResolvable[T] {
 }
 
 // HiddenFn is a callback wrapper for Hidden
-func (ir *TabContainerResolvable[T]) HiddenFn(value func(ctx *ctxPage.Field[T]) bool) *TabContainerResolvable[T] {
+func (ir *TabContainerResolvable[T]) HiddenFn(value func(ctx *ctxForm.Field[T]) bool) *TabContainerResolvable[T] {
 	util.SetFieldValue(&ir.HiddenBool, value)
 	return ir
 }
@@ -164,8 +164,8 @@ func (ir *TabContainerResolvable[T]) Visible(con ...bool) *TabContainerResolvabl
 }
 
 // VisibleFn is a callback wrapper for Visible
-func (ir *TabContainerResolvable[T]) VisibleFn(value func(ctx *ctxPage.Field[T]) bool) *TabContainerResolvable[T] {
-	util.SetFieldValue(&ir.HiddenBool, func(ctx *ctxPage.Field[T]) bool {
+func (ir *TabContainerResolvable[T]) VisibleFn(value func(ctx *ctxForm.Field[T]) bool) *TabContainerResolvable[T] {
+	util.SetFieldValue(&ir.HiddenBool, func(ctx *ctxForm.Field[T]) bool {
 		return !value(ctx)
 	})
 	return ir

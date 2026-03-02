@@ -5,7 +5,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/blocks/field"
-	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/field/attributes"
 	"github.com/iridiumgo/iridium/core/types"
 )
@@ -15,9 +15,9 @@ func RegisterSwitch[T core.Model]() {
 }
 
 func registerSwitch[T core.Model, Val types.Value]() {
-	bootstrap.RegisterContextResolver[*SwitchResolvable[T, Val], *SwitchConcrete, *ctxPage.Field[T]](
+	bootstrap.RegisterContextResolver[*SwitchResolvable[T, Val], *SwitchConcrete, *ctxForm.Field[T]](
 		resolvers.SwitchResolver,
-		func(ctx *ctxPage.Field[T], i *SwitchResolvable[T, Val]) (*SwitchConcrete, error) {
+		func(ctx *ctxForm.Field[T], i *SwitchResolvable[T, Val]) (*SwitchConcrete, error) {
 			switchConcrete := &SwitchConcrete{
 				BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(ctx),
 				SwitchBlock: &field.SwitchBlock{

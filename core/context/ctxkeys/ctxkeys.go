@@ -3,7 +3,8 @@ package ctxkeys
 type Key string
 
 const (
-	Panel     Key = "panel"
-	PanelPath Key = "panelPath"
-	User      Key = "user"
+	Panel     Key = "ir-panel"
+	PanelPath Key = "ir-panelPath"
+	User      Key = "ir-user"
+	CSRF      Key = "ir-csrf"
 )

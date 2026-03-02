@@ -4,26 +4,26 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
 type BaseFormFieldLayoutResolvable[T core.Model] struct {
 	*BaseFormFieldResolvable[T]
-	SchemaArr                    util.Resolvable[*ctxPage.FormSubmit[T], []IFormFieldResolvable[T]]
-	SchemaMap                    util.Resolvable[*ctxPage.FormSubmit[T], map[string]IFormFieldResolvable[T]]
+	SchemaArr                    util.Resolvable[*ctxForm.FormSubmit[T], []IFormFieldResolvable[T]]
+	SchemaMap                    util.Resolvable[*ctxForm.FormSubmit[T], map[string]IFormFieldResolvable[T]]
 	SchemaArrResolutionMutations []func(resolvable IFormFieldResolvable[T]) IFormFieldResolvable[T]
-	SchemaColumnsArr             util.Resolvable[*ctxPage.Field[T], map[string]int]
+	SchemaColumnsArr             util.Resolvable[*ctxForm.Field[T], map[string]int]
 }
 
 func NewBaseFormFieldLayoutResolvable[T core.Model](name string) *BaseFormFieldLayoutResolvable[T] {
 	bffr := &BaseFormFieldLayoutResolvable[T]{
 		BaseFormFieldResolvable:      NewBaseFormFieldResolvable[T](name),
-		SchemaArr:                    util.Resolvable[*ctxPage.FormSubmit[T], []IFormFieldResolvable[T]]{StaticValue: []IFormFieldResolvable[T]{}},
-		SchemaMap:                    util.Resolvable[*ctxPage.FormSubmit[T], map[string]IFormFieldResolvable[T]]{StaticValue: map[string]IFormFieldResolvable[T]{}},
+		SchemaArr:                    util.Resolvable[*ctxForm.FormSubmit[T], []IFormFieldResolvable[T]]{StaticValue: []IFormFieldResolvable[T]{}},
+		SchemaMap:                    util.Resolvable[*ctxForm.FormSubmit[T], map[string]IFormFieldResolvable[T]]{StaticValue: map[string]IFormFieldResolvable[T]{}},
 		SchemaArrResolutionMutations: make([]func(resolvable IFormFieldResolvable[T]) IFormFieldResolvable[T], 0),
-		SchemaColumnsArr:             util.Resolvable[*ctxPage.Field[T], map[string]int]{StaticValue: map[string]int{}, IsStatic: true},
+		SchemaColumnsArr:             util.Resolvable[*ctxForm.Field[T], map[string]int]{StaticValue: map[string]int{}, IsStatic: true},
 	}
 	return bffr
 }
@@ -38,7 +38,7 @@ func (brfl *BaseFormFieldLayoutResolvable[T]) SetSchemaArr(arr []IFormFieldResol
 		f.ISetParentLayout(brfl)
 	}
 
-	util.SetFieldValue(&brfl.SchemaArr, func(ctx *ctxPage.FormSubmit[T]) []IFormFieldResolvable[T] {
+	util.SetFieldValue(&brfl.SchemaArr, func(ctx *ctxForm.FormSubmit[T]) []IFormFieldResolvable[T] {
 		for _, f := range arr {
 			for _, x := range brfl.SchemaArrResolutionMutations {
 				f = x(f)
@@ -50,7 +50,7 @@ func (brfl *BaseFormFieldLayoutResolvable[T]) SetSchemaArr(arr []IFormFieldResol
 }
 
 func (brfl *BaseFormFieldLayoutResolvable[T]) SetSchemaMap() {
-	util.SetFieldValue(&brfl.SchemaMap, func(ctx *ctxPage.FormSubmit[T]) map[string]IFormFieldResolvable[T] {
+	util.SetFieldValue(&brfl.SchemaMap, func(ctx *ctxForm.FormSubmit[T]) map[string]IFormFieldResolvable[T] {
 		var schemaMap = make(map[string]IFormFieldResolvable[T])
 		for _, f := range brfl.SchemaArr.Get(ctx) {
 			schemaMap[f.GetFormPathNameStr()] = f // TODO- name here is fine so long as all field names are unique
@@ -62,10 +62,10 @@ func (brfl *BaseFormFieldLayoutResolvable[T]) SetSchemaMap() {
 	})
 }
 
-func (brfl *BaseFormFieldLayoutResolvable[T]) GetFields(ctx *ctxPage.FormSubmit[T]) []IFormFieldResolvable[T] {
+func (brfl *BaseFormFieldLayoutResolvable[T]) GetFields(ctx *ctxForm.FormSubmit[T]) []IFormFieldResolvable[T] {
 	return brfl.SchemaArr.Get(ctx)
 }
-func (brfl *BaseFormFieldLayoutResolvable[T]) GetFieldMap(ctx *ctxPage.FormSubmit[T]) map[string]IFormFieldResolvable[T] {
+func (brfl *BaseFormFieldLayoutResolvable[T]) GetFieldMap(ctx *ctxForm.FormSubmit[T]) map[string]IFormFieldResolvable[T] {
 	return brfl.SchemaMap.Get(ctx)
 
 }
@@ -86,8 +86,8 @@ func (brfl *BaseFormFieldLayoutResolvable[T]) ISetRelationshipPrefixKey(prefix s
 	})
 }
 
-func (brfl *BaseFormFieldLayoutResolvable[T]) Resolve(ctx *ctxPage.Field[T]) *BaseFormFieldLayoutConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*BaseFormFieldLayoutResolvable[T], *BaseFormFieldLayoutConcrete, *ctxPage.Field[T]](
+func (brfl *BaseFormFieldLayoutResolvable[T]) Resolve(ctx *ctxForm.Field[T]) *BaseFormFieldLayoutConcrete {
+	return bootstrap.MustResolveConcreteWithContext[*BaseFormFieldLayoutResolvable[T], *BaseFormFieldLayoutConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.BaseFormFieldLayoutResolver, brfl,
 	)
 }

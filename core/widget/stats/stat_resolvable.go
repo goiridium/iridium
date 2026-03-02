@@ -2,18 +2,18 @@ package stats
 
 import (
 	"github.com/iridiumgo/iridium-icons/icon"
+	"github.com/iridiumgo/iridium/core/context/ctxWidget"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
-	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
 type StatResolvable struct {
 	Name        string
-	Title       util.Resolvable[*context.Widget, string]
-	Description util.Resolvable[*context.Widget, string]
-	Icon        util.Resolvable[*context.Widget, *icon.Icon]
+	Title       util.Resolvable[*ctxWidget.Widget, string]
+	Description util.Resolvable[*ctxWidget.Widget, string]
+	Icon        util.Resolvable[*ctxWidget.Widget, *icon.Icon]
 }
 
 func NewStatResolvable(name string) *StatResolvable {
@@ -37,8 +37,8 @@ func (rs *StatResolvable) SetIcon(icon any) *StatResolvable {
 	return rs
 }
 
-func (rs *StatResolvable) Resolve(ctx *context.Widget) *StatConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*StatResolvable, *StatConcrete, *context.Widget](
+func (rs *StatResolvable) Resolve(ctx *ctxWidget.Widget) *StatConcrete {
+	return bootstrap.MustResolveConcreteWithContext[*StatResolvable, *StatConcrete, *ctxWidget.Widget](
 		ctx, resolvers.StatResolver, rs,
 	)
 }

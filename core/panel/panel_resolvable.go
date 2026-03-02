@@ -8,6 +8,8 @@ import (
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxAction"
+	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/layout/menu"
 	"github.com/iridiumgo/iridium/core/layout/navigation"
 	"github.com/iridiumgo/iridium/core/logger"
@@ -49,8 +51,8 @@ type Panel struct {
 	baseMux               *http.ServeMux
 	PanelMux              wrapper.IMux
 	LoginMux              wrapper.IMux
-	UserMenuObj           *menu.MenuResolvable[*context.PanelMenu]
-	HeaderActionsArr      []*actions.ActionResolvable[*context.Action, *context.Action, any]
+	UserMenuObj           *menu.MenuResolvable[*ctxPanel.PanelMenu]
+	HeaderActionsArr      []*actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]
 	HeaderTemplComponents []templ.Component
 	SSEBroker             *sse.Broker
 	IsAuthenticated       bool
@@ -75,14 +77,14 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 
 	var concreteActions []actions.IActionConcrete
 	for _, act := range a.HeaderActionsArr {
-		concreteActions = append(concreteActions, act.Resolve(&context.Action{
+		concreteActions = append(concreteActions, act.Resolve(&ctxAction.Action{
 			Context: context.NewContext(r, w),
 		}))
 	}
 
 	var concreteMenu *menu.MenuConcrete
 	if a.UserMenuObj != nil {
-		concreteMenu = a.UserMenuObj.ResolveToConcrete(&context.PanelMenu{
+		concreteMenu = a.UserMenuObj.ResolveToConcrete(&ctxPanel.PanelMenu{
 			Context: context.NewContext(r, w),
 		})
 	}
@@ -174,13 +176,13 @@ func (a *Panel) Widgets(widget ...widget.IWidgetResolvable) *Panel {
 	return a
 }
 
-func (a *Panel) UserMenu(menu *menu.MenuResolvable[*context.PanelMenu]) *Panel {
+func (a *Panel) UserMenu(menu *menu.MenuResolvable[*ctxPanel.PanelMenu]) *Panel {
 	a.UserMenuObj = menu
 	a.Actionable.SubActionable(menu.Actionable)
 	return a
 }
 
-func (a *Panel) HeaderActions(actions ...*actions.ActionResolvable[*context.Action, *context.Action, any]) *Panel {
+func (a *Panel) HeaderActions(actions ...*actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]) *Panel {
 	for _, act := range actions {
 		a.Actionable.SubActionable(act.Actionable)
 	}

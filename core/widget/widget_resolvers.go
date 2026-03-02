@@ -6,20 +6,20 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/core/context/ctxWidget"
 )
 
 func RegisterWidgetResolvers[T core.Model]() {
-	bootstrap.RegisterContextFactory[*WidgetResolvable[*context.Widget], *context.Widget](
+	bootstrap.RegisterContextFactory[*WidgetResolvable[*ctxWidget.Widget], *ctxWidget.Widget](
 		resolvers.WidgetResolver,
-		func(w http.ResponseWriter, r *http.Request, v *WidgetResolvable[*context.Widget]) (*context.Widget, error) {
-			return context.NewWidgetContext(r, w), nil
+		func(w http.ResponseWriter, r *http.Request, v *WidgetResolvable[*ctxWidget.Widget]) (*ctxWidget.Widget, error) {
+			return ctxWidget.NewWidgetContext(r, w), nil
 		},
 	)
-	bootstrap.RegisterContextResolver[*WidgetResolvable[*context.Widget], *WidgetConcrete, *context.Widget](
+	bootstrap.RegisterContextResolver[*WidgetResolvable[*ctxWidget.Widget], *WidgetConcrete, *ctxWidget.Widget](
 		resolvers.WidgetResolver,
-		func(ctx *context.Widget, v *WidgetResolvable[*context.Widget]) (*WidgetConcrete, error) {
+		func(ctx *ctxWidget.Widget, v *WidgetResolvable[*ctxWidget.Widget]) (*WidgetConcrete, error) {
 			return &WidgetConcrete{
 				Slug:     v.Slug,
 				Name:     v.GetName(ctx),
@@ -30,9 +30,9 @@ func RegisterWidgetResolvers[T core.Model]() {
 	)
 
 	// For field context pages - say its on a an edit page and needs access to form values
-	bootstrap.RegisterContextResolver[*WidgetResolvable[*ctxPage.Field[T]], *WidgetConcrete, *ctxPage.Field[T]](
+	bootstrap.RegisterContextResolver[*WidgetResolvable[*ctxForm.Field[T]], *WidgetConcrete, *ctxForm.Field[T]](
 		resolvers.WidgetResolver,
-		func(ctx *ctxPage.Field[T], v *WidgetResolvable[*ctxPage.Field[T]]) (*WidgetConcrete, error) {
+		func(ctx *ctxForm.Field[T], v *WidgetResolvable[*ctxForm.Field[T]]) (*WidgetConcrete, error) {
 			return &WidgetConcrete{
 				Slug:     v.Slug,
 				Name:     v.GetName(ctx),

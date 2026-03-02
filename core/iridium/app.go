@@ -51,7 +51,7 @@ func (app *IridiumApp) RegisterExternalPages(pages ...page.IPage) *IridiumApp {
 
 func (app *IridiumApp) Initialize(mux *http.ServeMux) *IridiumApp {
 	config.Config = app.Config
-	auth.Store = sessions.NewCookieStore([]byte(app.Config.AppKey))
+	auth.Store = sessions.NewCookieStore([]byte(app.Config.AppKey), []byte(app.Config.AppEncryptionKey))
 	i18n.SetLocale(app.Config.AppLocale)
 	InitRoutes(mux, app)
 	app.initialized = true

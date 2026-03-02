@@ -9,7 +9,8 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/routes"
@@ -61,11 +62,11 @@ func (fp *FormPage[T]) RegisterRoutes(mux wrapper.IMux) {
 	fp.BasePage.RegisterRoutes(scopedMux, fp.GetComponent)
 }
 
-func (fp *FormPage[T]) CanAccess(fn func(ctx *context.PanelPage) bool) *FormPage[T] {
+func (fp *FormPage[T]) CanAccess(fn func(ctx *ctxPanel.PanelPage) bool) *FormPage[T] {
 	fp.AuthMiddleware(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(
 			func(w http.ResponseWriter, r *http.Request) {
-				if fn(&context.PanelPage{
+				if fn(&ctxPanel.PanelPage{
 					Context: context.NewContext(r, w),
 				}) {
 					next.ServeHTTP(w, r)
@@ -78,12 +79,12 @@ func (fp *FormPage[T]) CanAccess(fn func(ctx *context.PanelPage) bool) *FormPage
 	return fp
 }
 
-func (fp *FormPage[T]) DataCallback(fn func(ctx *ctxPage.FormSubmit[T]) (url.Values, error)) *FormPage[T] {
+func (fp *FormPage[T]) DataCallback(fn func(ctx *ctxForm.FormSubmit[T]) (url.Values, error)) *FormPage[T] {
 	fp.Form.Fill(fn)
 	return fp
 }
 
-func (fp *FormPage[T]) ActionCallback(fn func(model *T, ctx *ctxPage.FormSubmit[T]) error) *FormPage[T] {
+func (fp *FormPage[T]) ActionCallback(fn func(model *T, ctx *ctxForm.FormSubmit[T]) error) *FormPage[T] {
 	fp.Form.Action(fn)
 	return fp
 }

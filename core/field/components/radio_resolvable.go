@@ -2,7 +2,7 @@ package components
 
 import (
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/types"
 
@@ -17,17 +17,17 @@ import (
 
 type RadioResolvable[T core.Model, Val types.Value] struct {
 	*field.BaseFormFieldResolvable[T]
-	OptionsArr       util.Resolvable[*ctxPage.Field[T], collections.IOrderedMap[string, string]]
-	OptionAttributes util.Resolvable[*ctxPage.Field[T], map[string]templ.Attributes]
-	DescriptionsArr  util.Resolvable[*ctxPage.Field[T], map[string]string]
-	GroupedBool      util.Resolvable[*ctxPage.Field[T], bool]
+	OptionsArr       util.Resolvable[*ctxForm.Field[T], collections.IOrderedMap[string, string]]
+	OptionAttributes util.Resolvable[*ctxForm.Field[T], map[string]templ.Attributes]
+	DescriptionsArr  util.Resolvable[*ctxForm.Field[T], map[string]string]
+	GroupedBool      util.Resolvable[*ctxForm.Field[T], bool]
 }
 
 func NewRadioResolvable[T core.Model, Val types.Value](name string) *RadioResolvable[T, Val] {
 	return &RadioResolvable[T, Val]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
-		OptionsArr:              util.Resolvable[*ctxPage.Field[T], collections.IOrderedMap[string, string]]{StaticValue: collections.NewOrderedMap[string, string]()},
-		OptionAttributes:        util.Resolvable[*ctxPage.Field[T], map[string]templ.Attributes]{},
+		OptionsArr:              util.Resolvable[*ctxForm.Field[T], collections.IOrderedMap[string, string]]{StaticValue: collections.NewOrderedMap[string, string]()},
+		OptionAttributes:        util.Resolvable[*ctxForm.Field[T], map[string]templ.Attributes]{},
 	}
 }
 
@@ -38,7 +38,7 @@ func (r *RadioResolvable[T, Val]) Grouped() *RadioResolvable[T, Val] {
 }
 
 // GroupedFn is a callback alias for Grouped
-func (r *RadioResolvable[T, Val]) GroupedFn(fn func(ctx *ctxPage.Field[T]) bool) *RadioResolvable[T, Val] {
+func (r *RadioResolvable[T, Val]) GroupedFn(fn func(ctx *ctxForm.Field[T]) bool) *RadioResolvable[T, Val] {
 	util.SetFieldValue(&r.GroupedBool, fn)
 	return r
 }
@@ -51,7 +51,7 @@ func (r *RadioResolvable[T, Val]) Descriptions(descriptions map[string]string) *
 }
 
 // DescriptionsFn is a callback alias for Description
-func (r *RadioResolvable[T, Val]) DescriptionsFn(fn func(ctx *ctxPage.Field[T]) map[string]string) *RadioResolvable[T, Val] {
+func (r *RadioResolvable[T, Val]) DescriptionsFn(fn func(ctx *ctxForm.Field[T]) map[string]string) *RadioResolvable[T, Val] {
 	util.SetFieldValue(&r.OptionAttributes, fn)
 	return r
 }
@@ -64,8 +64,8 @@ func (r *RadioResolvable[T, Val]) Options(options []collections.Pair[string, str
 }
 
 // OptionsFn is a callback alias for Options
-func (r *RadioResolvable[T, Val]) OptionsFn(fn func(ctx *ctxPage.Field[T]) []collections.Pair[string, string]) *RadioResolvable[T, Val] {
-	util.SetFieldValue(&r.OptionsArr, func(ctx *ctxPage.Field[T]) collections.IOrderedMap[string, string] {
+func (r *RadioResolvable[T, Val]) OptionsFn(fn func(ctx *ctxForm.Field[T]) []collections.Pair[string, string]) *RadioResolvable[T, Val] {
+	util.SetFieldValue(&r.OptionsArr, func(ctx *ctxForm.Field[T]) collections.IOrderedMap[string, string] {
 		return collections.NewOrderedMapFromPairs(fn(ctx))
 	})
 	return r
@@ -78,9 +78,9 @@ func (r *RadioResolvable[T, Val]) OptionsUnordered(options map[string]string) *R
 }
 
 // OptionsUnorderedFn is a callback alias for OptionsUnordered
-func (r *RadioResolvable[T, Val]) OptionsUnorderedFn(fn func(ctx *ctxPage.Field[T]) map[string]string) *RadioResolvable[T, Val] {
+func (r *RadioResolvable[T, Val]) OptionsUnorderedFn(fn func(ctx *ctxForm.Field[T]) map[string]string) *RadioResolvable[T, Val] {
 	util.SetFieldValue(
-		&r.OptionsArr, func(ctx *ctxPage.Field[T]) collections.IOrderedMap[string, string] {
+		&r.OptionsArr, func(ctx *ctxForm.Field[T]) collections.IOrderedMap[string, string] {
 			return collections.NewUnorderedMap(fn(ctx))
 		},
 	)
@@ -88,16 +88,16 @@ func (r *RadioResolvable[T, Val]) OptionsUnorderedFn(fn func(ctx *ctxPage.Field[
 }
 
 func (r *RadioResolvable[T, Val]) Copy() field.IFormFieldResolvable[T] {
-	var options util.Resolvable[*ctxPage.Field[T], collections.IOrderedMap[string, string]]
-	var descriptions util.Resolvable[*ctxPage.Field[T], map[string]string]
+	var options util.Resolvable[*ctxForm.Field[T], collections.IOrderedMap[string, string]]
+	var descriptions util.Resolvable[*ctxForm.Field[T], map[string]string]
 	if r.OptionsArr.IsStatic {
-		options = util.Resolvable[*ctxPage.Field[T], collections.IOrderedMap[string, string]]{StaticValue: r.OptionsArr.StaticValue.DeepCopy(), IsStatic: true}
+		options = util.Resolvable[*ctxForm.Field[T], collections.IOrderedMap[string, string]]{StaticValue: r.OptionsArr.StaticValue.DeepCopy(), IsStatic: true}
 	} else {
 		options = r.OptionsArr
 	}
 	if r.DescriptionsArr.IsStatic {
 		// TODO - write map copy method
-		descriptions = util.Resolvable[*ctxPage.Field[T], map[string]string]{StaticValue: r.DescriptionsArr.StaticValue, IsStatic: true}
+		descriptions = util.Resolvable[*ctxForm.Field[T], map[string]string]{StaticValue: r.DescriptionsArr.StaticValue, IsStatic: true}
 	} else {
 		descriptions = r.DescriptionsArr
 	}
@@ -110,8 +110,8 @@ func (r *RadioResolvable[T, Val]) Copy() field.IFormFieldResolvable[T] {
 	}
 }
 
-func (r *RadioResolvable[T, Val]) Resolve(ctx *ctxPage.Field[T]) field.IFormField {
-	return bootstrap.MustResolveConcreteWithContext[*RadioResolvable[T, Val], *RadioConcrete, *ctxPage.Field[T]](
+func (r *RadioResolvable[T, Val]) Resolve(ctx *ctxForm.Field[T]) field.IFormField {
+	return bootstrap.MustResolveConcreteWithContext[*RadioResolvable[T, Val], *RadioConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.RadioResolver, r,
 	)
 }
@@ -127,7 +127,7 @@ func (r *RadioResolvable[T, Val]) Live() *RadioResolvable[T, Val] {
 }
 
 // LiveFn is a callback wrapper for Live
-func (r *RadioResolvable[T, Val]) LiveFn(value func(ctx *ctxPage.Field[T]) bool) *RadioResolvable[T, Val] {
+func (r *RadioResolvable[T, Val]) LiveFn(value func(ctx *ctxForm.Field[T]) bool) *RadioResolvable[T, Val] {
 	util.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, value)
 	return r
 }
@@ -139,7 +139,7 @@ func (r *RadioResolvable[T, Val]) DebounceMs(debounce uint) *RadioResolvable[T, 
 }
 
 // DebounceMsFn is a callback wrapper for DebounceMs
-func (r *RadioResolvable[T, Val]) DebounceMsFn(debounce func(ctx *ctxPage.Field[T]) uint) *RadioResolvable[T, Val] {
+func (r *RadioResolvable[T, Val]) DebounceMsFn(debounce func(ctx *ctxForm.Field[T]) uint) *RadioResolvable[T, Val] {
 	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
 	return r
 }
@@ -151,7 +151,7 @@ func (r *RadioResolvable[T, Val]) Label(label string) *RadioResolvable[T, Val] {
 }
 
 // LabelFn is a callback wrapper for Label
-func (r *RadioResolvable[T, Val]) LabelFn(label func(ctx *ctxPage.Field[T]) string) *RadioResolvable[T, Val] {
+func (r *RadioResolvable[T, Val]) LabelFn(label func(ctx *ctxForm.Field[T]) string) *RadioResolvable[T, Val] {
 	util.SetFieldValue(&r.LabelStr, label)
 	return r
 }
@@ -163,7 +163,7 @@ func (r *RadioResolvable[T, Val]) DefaultValue(value Val) *RadioResolvable[T, Va
 }
 
 // DefaultValueFn is a callback wrapper for DefaultValue
-func (r *RadioResolvable[T, Val]) DefaultValueFn(fn func(ctx *ctxPage.Field[T]) Val) *RadioResolvable[T, Val] {
+func (r *RadioResolvable[T, Val]) DefaultValueFn(fn func(ctx *ctxForm.Field[T]) Val) *RadioResolvable[T, Val] {
 	util.SetFieldValue(&r.DefaultValueArr, fieldUtil.DefaultValueFnTypeConverter(fn))
 	return r
 }
@@ -176,7 +176,7 @@ func (r *RadioResolvable[T, Val]) Disabled() *RadioResolvable[T, Val] {
 }
 
 // DisabledFn is a callback wrapper for Disabled
-func (r *RadioResolvable[T, Val]) DisabledFn(value func(ctx *ctxPage.Field[T]) bool) *RadioResolvable[T, Val] {
+func (r *RadioResolvable[T, Val]) DisabledFn(value func(ctx *ctxForm.Field[T]) bool) *RadioResolvable[T, Val] {
 	util.SetFieldValue(&r.DisabledBool, value)
 	return r
 }
@@ -189,7 +189,7 @@ func (r *RadioResolvable[T, Val]) ReadOnly() *RadioResolvable[T, Val] {
 }
 
 // ReadOnlyFn is a callback wrapper for ReadOnly
-func (r *RadioResolvable[T, Val]) ReadOnlyFn(value func(ctx *ctxPage.Field[T]) bool) *RadioResolvable[T, Val] {
+func (r *RadioResolvable[T, Val]) ReadOnlyFn(value func(ctx *ctxForm.Field[T]) bool) *RadioResolvable[T, Val] {
 	util.SetFieldValue(&r.ReadOnlyBool, value)
 	return r
 }
@@ -201,8 +201,8 @@ func (r *RadioResolvable[T, Val]) ColumnSpanFixed(spans int) *RadioResolvable[T,
 }
 
 // ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
-func (i *RadioResolvable[T, Val]) ColumnSpanFixedFn(spans func(ctx *ctxPage.Field[T]) int) *RadioResolvable[T, Val] {
-	util.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxPage.Field[T]) map[string]int {
+func (i *RadioResolvable[T, Val]) ColumnSpanFixedFn(spans func(ctx *ctxForm.Field[T]) int) *RadioResolvable[T, Val] {
+	util.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxForm.Field[T]) map[string]int {
 		return map[string]int{"xs": spans(ctx)}
 	})
 	return i
@@ -216,7 +216,7 @@ func (r *RadioResolvable[T, Val]) ColumnSpan(spans map[string]int) *RadioResolva
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
-func (r *RadioResolvable[T, Val]) ColumnSpanFn(spans func(ctx *ctxPage.Field[T]) map[string]int) *RadioResolvable[T, Val] {
+func (r *RadioResolvable[T, Val]) ColumnSpanFn(spans func(ctx *ctxForm.Field[T]) map[string]int) *RadioResolvable[T, Val] {
 	util.SetFieldValue(&r.ColumnSpanMap, spans)
 	return r
 }
@@ -234,19 +234,19 @@ func (r *RadioResolvable[T, Val]) Attributes(attributes templ.Attributes) *Radio
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (r *RadioResolvable[T, Val]) AttributesFn(attributes func(ctx *ctxPage.Field[T]) templ.Attributes) *RadioResolvable[T, Val] {
+func (r *RadioResolvable[T, Val]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) templ.Attributes) *RadioResolvable[T, Val] {
 	util.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
 
 // MutateStateBeforeValidate allows you to modify the field's state on inital form load.
-func (r *RadioResolvable[T, Val]) MutateStateBeforeFill(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error)) *RadioResolvable[T, Val] {
+func (r *RadioResolvable[T, Val]) MutateStateBeforeFill(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *RadioResolvable[T, Val] {
 	r.MutateStateBeforeFillFn = fieldUtil.FieldStateTypeConverter(fn, false)
 	return r
 }
 
 // MutateStateBeforeValidate allows you to modify the field's state prior to running validation Rules.
-func (r *RadioResolvable[T, Val]) MutateStateBeforeValidate(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error)) *RadioResolvable[T, Val] {
+func (r *RadioResolvable[T, Val]) MutateStateBeforeValidate(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *RadioResolvable[T, Val] {
 	r.MutateStateBeforeValidateFn = fieldUtil.FieldStateTypeConverter(fn, false)
 	return r
 }
@@ -254,14 +254,14 @@ func (r *RadioResolvable[T, Val]) MutateStateBeforeValidate(fn func(state Val, c
 // AfterStateUpdated is a callback that runs after the field's state has been updated. This will run directly if a user
 // changes the field value if you applied the Live callback. Updating another field's value using the field 'Set'
 // method will run the updated fields AfterStateUpdated callback.
-func (r *RadioResolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error), skipEmptyValues ...bool) *RadioResolvable[T, Val] {
+func (r *RadioResolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error), skipEmptyValues ...bool) *RadioResolvable[T, Val] {
 	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn, skipEmptyValues...)
 	return r
 }
 
 // AfterStateUpdatedArr functions the same as AfterStateUpdated it does NO type casting on your behalf. You handle the underlying
 // value of the field directly.
-func (r *RadioResolvable[T, Val]) AfterStateUpdatedArr(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *RadioResolvable[T, Val] {
+func (r *RadioResolvable[T, Val]) AfterStateUpdatedArr(fn func(state []string, ctx *ctxForm.Field[T]) ([]string, error)) *RadioResolvable[T, Val] {
 	r.AfterStateUpdatedFn = fn
 	return r
 }
@@ -273,7 +273,7 @@ func (ir *RadioResolvable[T, Val]) Inline() *RadioResolvable[T, Val] {
 }
 
 // InlineFn is a callback wrapper for Inline
-func (ir *RadioResolvable[T, Val]) InlineFn(value func(ctx *ctxPage.Field[T]) bool) *RadioResolvable[T, Val] {
+func (ir *RadioResolvable[T, Val]) InlineFn(value func(ctx *ctxForm.Field[T]) bool) *RadioResolvable[T, Val] {
 	util.SetFieldValue(&ir.InlineBool, value)
 	return ir
 }
@@ -285,7 +285,7 @@ func (ir *RadioResolvable[T, Val]) Hidden() *RadioResolvable[T, Val] {
 }
 
 // HiddenFn is a callback wrapper for Hidden
-func (ir *RadioResolvable[T, Val]) HiddenFn(value func(ctx *ctxPage.Field[T]) bool) *RadioResolvable[T, Val] {
+func (ir *RadioResolvable[T, Val]) HiddenFn(value func(ctx *ctxForm.Field[T]) bool) *RadioResolvable[T, Val] {
 	util.SetFieldValue(&ir.HiddenBool, value)
 	return ir
 }
@@ -300,8 +300,8 @@ func (ir *RadioResolvable[T, Val]) Visible(con ...bool) *RadioResolvable[T, Val]
 }
 
 // VisibleFn is a callback wrapper for Visible
-func (ir *RadioResolvable[T, Val]) VisibleFn(value func(ctx *ctxPage.Field[T]) bool) *RadioResolvable[T, Val] {
-	util.SetFieldValue(&ir.HiddenBool, func(ctx *ctxPage.Field[T]) bool {
+func (ir *RadioResolvable[T, Val]) VisibleFn(value func(ctx *ctxForm.Field[T]) bool) *RadioResolvable[T, Val] {
+	util.SetFieldValue(&ir.HiddenBool, func(ctx *ctxForm.Field[T]) bool {
 		return !value(ctx)
 	})
 	return ir

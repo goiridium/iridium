@@ -7,7 +7,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/network/wrapper"
@@ -35,7 +35,7 @@ func RunRoute[T core.Model](cf *form.FormResolvable[T], view ...string) http.Han
 		viewName = view[0]
 	}
 	return func(w http.ResponseWriter, r *http.Request) {
-		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*form.FormResolvable[T], *form.FormConcrete, *ctxPage.FormSubmit[T]](
+		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*form.FormResolvable[T], *form.FormConcrete, *ctxForm.FormSubmit[T]](
 			w, r, resolvers.FormResolverFill, viewName, cf,
 		)
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -58,7 +58,7 @@ func RunLiveCallback[T core.Model](cf *form.FormResolvable[T], view ...string) h
 		viewName = view[0]
 	}
 	return func(w http.ResponseWriter, r *http.Request) {
-		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*form.FormResolvable[T], *form.FormConcrete, *ctxPage.FormSubmit[T]](
+		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*form.FormResolvable[T], *form.FormConcrete, *ctxForm.FormSubmit[T]](
 			w, r, resolvers.FormResolverLive, viewName, cf,
 		)
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -82,7 +82,7 @@ func RunActionCallback[T core.Model](cf *form.FormResolvable[T], view ...string)
 		viewName = view[0]
 	}
 	return func(w http.ResponseWriter, r *http.Request) {
-		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*form.FormResolvable[T], *form.FormConcrete, *ctxPage.FormSubmit[T]](
+		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*form.FormResolvable[T], *form.FormConcrete, *ctxForm.FormSubmit[T]](
 			w, r, resolvers.FormResolverAction, viewName, cf,
 		)
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")

@@ -4,7 +4,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/util"
@@ -26,8 +26,8 @@ func (rg *GridResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 	}
 }
 
-func (rg *GridResolvable[T]) Resolve(ctx *ctxPage.Field[T]) field.IFormField {
-	return bootstrap.MustResolveConcreteWithContext[*GridResolvable[T], *GridConcrete, *ctxPage.Field[T]](
+func (rg *GridResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IFormField {
+	return bootstrap.MustResolveConcreteWithContext[*GridResolvable[T], *GridConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.GridResolver, rg,
 	)
 }
@@ -49,8 +49,8 @@ func (rg *GridResolvable[T]) SchemaColumnsFixed(columns int) *GridResolvable[T] 
 }
 
 // SchemaColumnsFixedFn is a callback wrapper for SchemaColumnsFixed
-func (rg *GridResolvable[T]) SchemaColumnsFixedFn(spans func(ctx *ctxPage.Field[T]) int) {
-	util.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, func(ctx *ctxPage.Field[T]) map[string]int {
+func (rg *GridResolvable[T]) SchemaColumnsFixedFn(spans func(ctx *ctxForm.Field[T]) int) {
+	util.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, func(ctx *ctxForm.Field[T]) map[string]int {
 		return fieldUtil.ColumnSpanFixed(spans(ctx))
 	})
 }
@@ -63,7 +63,7 @@ func (rg *GridResolvable[T]) SchemaColumns(spans map[string]int) *GridResolvable
 }
 
 // SchemaColumnsFn is a callback wrapper for SchemaColumns
-func (rg *GridResolvable[T]) SchemaColumnsFn(spans func(ctx *ctxPage.Field[T]) map[string]int) *GridResolvable[T] {
+func (rg *GridResolvable[T]) SchemaColumnsFn(spans func(ctx *ctxForm.Field[T]) map[string]int) *GridResolvable[T] {
 	util.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, spans)
 	return rg
 }
@@ -76,8 +76,8 @@ func (rg *GridResolvable[T]) ColumnsFixed(columns int) *GridResolvable[T] {
 }
 
 // ColumnsFixedFn is a callback wrapper for ColumnsFixed
-func (rg *GridResolvable[T]) ColumnsFixedFn(spans func(ctx *ctxPage.Field[T]) int) {
-	util.SetFieldValue(&rg.ColumnSpanMap, func(ctx *ctxPage.Field[T]) map[string]int {
+func (rg *GridResolvable[T]) ColumnsFixedFn(spans func(ctx *ctxForm.Field[T]) int) {
+	util.SetFieldValue(&rg.ColumnSpanMap, func(ctx *ctxForm.Field[T]) map[string]int {
 		return fieldUtil.ColumnSpanFixed(spans(ctx))
 	})
 }
@@ -91,7 +91,7 @@ func (rg *GridResolvable[T]) ColumnSpan(spans map[string]int) *GridResolvable[T]
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
-func (rg *GridResolvable[T]) ColumnSpanFn(spans func(ctx *ctxPage.Field[T]) map[string]int) *GridResolvable[T] {
+func (rg *GridResolvable[T]) ColumnSpanFn(spans func(ctx *ctxForm.Field[T]) map[string]int) *GridResolvable[T] {
 	util.SetFieldValue(&rg.ColumnSpanMap, spans)
 	return rg
 }
@@ -110,7 +110,7 @@ func (rg *GridResolvable[T]) Attributes(attributes map[string]any) *GridResolvab
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (rg *GridResolvable[T]) AttributesFn(attributes func(ctx *ctxPage.Field[T]) map[string]any) *GridResolvable[T] {
+func (rg *GridResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) map[string]any) *GridResolvable[T] {
 	util.SetFieldValue(&rg.AttributesMap, attributes)
 	return rg
 }
@@ -122,7 +122,7 @@ func (ir *GridResolvable[T]) Hidden() *GridResolvable[T] {
 }
 
 // HiddenFn is a callback wrapper for Hidden
-func (ir *GridResolvable[T]) HiddenFn(value func(ctx *ctxPage.Field[T]) bool) *GridResolvable[T] {
+func (ir *GridResolvable[T]) HiddenFn(value func(ctx *ctxForm.Field[T]) bool) *GridResolvable[T] {
 	util.SetFieldValue(&ir.HiddenBool, value)
 	return ir
 }
@@ -137,8 +137,8 @@ func (ir *GridResolvable[T]) Visible(con ...bool) *GridResolvable[T] {
 }
 
 // VisibleFn is a callback wrapper for Visible
-func (ir *GridResolvable[T]) VisibleFn(value func(ctx *ctxPage.Field[T]) bool) *GridResolvable[T] {
-	util.SetFieldValue(&ir.HiddenBool, func(ctx *ctxPage.Field[T]) bool {
+func (ir *GridResolvable[T]) VisibleFn(value func(ctx *ctxForm.Field[T]) bool) *GridResolvable[T] {
+	util.SetFieldValue(&ir.HiddenBool, func(ctx *ctxForm.Field[T]) bool {
 		return !value(ctx)
 	})
 	return ir

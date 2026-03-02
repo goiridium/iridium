@@ -6,7 +6,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/blocks/field/constants"
-	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/rules"
@@ -16,17 +16,17 @@ import (
 
 type RangeResolvable[T core.Model, Val types.Value] struct {
 	*field.BaseFormFieldResolvable[T]
-	MaxFloat  util.Resolvable[*ctxPage.Field[T], float32]
-	MinFloat  util.Resolvable[*ctxPage.Field[T], float32]
-	StepFloat util.Resolvable[*ctxPage.Field[T], float32]
+	MaxFloat  util.Resolvable[*ctxForm.Field[T], float32]
+	MinFloat  util.Resolvable[*ctxForm.Field[T], float32]
+	StepFloat util.Resolvable[*ctxForm.Field[T], float32]
 }
 
 func NewRangeResolvable[T core.Model, Val types.Value](name string) *RangeResolvable[T, Val] {
 	return &RangeResolvable[T, Val]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
-		MaxFloat:                util.Resolvable[*ctxPage.Field[T], float32]{IsStatic: true, StaticValue: constants.RangeMax},
-		MinFloat:                util.Resolvable[*ctxPage.Field[T], float32]{IsStatic: true, StaticValue: constants.RangeMin},
-		StepFloat:               util.Resolvable[*ctxPage.Field[T], float32]{IsStatic: true, StaticValue: constants.RangeNumericStep},
+		MaxFloat:                util.Resolvable[*ctxForm.Field[T], float32]{IsStatic: true, StaticValue: constants.RangeMax},
+		MinFloat:                util.Resolvable[*ctxForm.Field[T], float32]{IsStatic: true, StaticValue: constants.RangeMin},
+		StepFloat:               util.Resolvable[*ctxForm.Field[T], float32]{IsStatic: true, StaticValue: constants.RangeNumericStep},
 	}
 }
 
@@ -37,7 +37,7 @@ func (rf *RangeResolvable[T, Val]) Max(max float32) *RangeResolvable[T, Val] {
 }
 
 // MaxFn is a callback alias for Max
-func (rf *RangeResolvable[T, Val]) MaxFn(fn func(fieldContext *ctxPage.Field[T]) float32) *RangeResolvable[T, Val] {
+func (rf *RangeResolvable[T, Val]) MaxFn(fn func(fieldContext *ctxForm.Field[T]) float32) *RangeResolvable[T, Val] {
 	util.SetFieldValue(&rf.MaxFloat, fn)
 	return rf
 }
@@ -48,7 +48,7 @@ func (rf *RangeResolvable[T, Val]) Min(min float32) *RangeResolvable[T, Val] {
 	return rf
 }
 
-func (rf *RangeResolvable[T, Val]) MinFn(fn func(fieldContext *ctxPage.Field[T]) float32) *RangeResolvable[T, Val] {
+func (rf *RangeResolvable[T, Val]) MinFn(fn func(fieldContext *ctxForm.Field[T]) float32) *RangeResolvable[T, Val] {
 	util.SetFieldValue(&rf.MinFloat, fn)
 	return rf
 }
@@ -58,13 +58,13 @@ func (rf *RangeResolvable[T, Val]) Step(step float32) *RangeResolvable[T, Val] {
 	return rf
 }
 
-func (rf *RangeResolvable[T, Val]) StepFn(fn func(fieldContext *ctxPage.Field[T]) float32) *RangeResolvable[T, Val] {
+func (rf *RangeResolvable[T, Val]) StepFn(fn func(fieldContext *ctxForm.Field[T]) float32) *RangeResolvable[T, Val] {
 	util.SetFieldValue(&rf.StepFloat, fn)
 	return rf
 }
 
-func (rf *RangeResolvable[T, Val]) Resolve(ctx *ctxPage.Field[T]) field.IFormField {
-	return bootstrap.MustResolveConcreteWithContext[*RangeResolvable[T, Val], *RangeConcrete, *ctxPage.Field[T]](
+func (rf *RangeResolvable[T, Val]) Resolve(ctx *ctxForm.Field[T]) field.IFormField {
+	return bootstrap.MustResolveConcreteWithContext[*RangeResolvable[T, Val], *RangeConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.RangeResolver, rf,
 	)
 }
@@ -90,7 +90,7 @@ func (r *RangeResolvable[T, Val]) Live() *RangeResolvable[T, Val] {
 }
 
 // LiveFn is a callback wrapper for Live
-func (r *RangeResolvable[T, Val]) LiveFn(value func(ctx *ctxPage.Field[T]) bool) *RangeResolvable[T, Val] {
+func (r *RangeResolvable[T, Val]) LiveFn(value func(ctx *ctxForm.Field[T]) bool) *RangeResolvable[T, Val] {
 	util.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, value)
 	return r
 }
@@ -102,7 +102,7 @@ func (r *RangeResolvable[T, Val]) DebounceMs(debounce uint) *RangeResolvable[T, 
 }
 
 // DebounceMsFn is a callback wrapper for DebounceMs
-func (r *RangeResolvable[T, Val]) DebounceMsFn(debounce func(ctx *ctxPage.Field[T]) uint) *RangeResolvable[T, Val] {
+func (r *RangeResolvable[T, Val]) DebounceMsFn(debounce func(ctx *ctxForm.Field[T]) uint) *RangeResolvable[T, Val] {
 	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
 	return r
 }
@@ -114,7 +114,7 @@ func (r *RangeResolvable[T, Val]) Label(label string) *RangeResolvable[T, Val] {
 }
 
 // LabelFn is a callback wrapper for Label
-func (r *RangeResolvable[T, Val]) LabelFn(label func(ctx *ctxPage.Field[T]) string) *RangeResolvable[T, Val] {
+func (r *RangeResolvable[T, Val]) LabelFn(label func(ctx *ctxForm.Field[T]) string) *RangeResolvable[T, Val] {
 	util.SetFieldValue(&r.LabelStr, label)
 	return r
 }
@@ -126,7 +126,7 @@ func (r *RangeResolvable[T, Val]) DefaultValue(value Val) *RangeResolvable[T, Va
 }
 
 // DefaultValueFn is a callback wrapper for DefaultValue
-func (r *RangeResolvable[T, Val]) DefaultValueFn(fn func(ctx *ctxPage.Field[T]) Val) *RangeResolvable[T, Val] {
+func (r *RangeResolvable[T, Val]) DefaultValueFn(fn func(ctx *ctxForm.Field[T]) Val) *RangeResolvable[T, Val] {
 	util.SetFieldValue(&r.DefaultValueArr, fieldUtil.DefaultValueFnTypeConverter(fn))
 	return r
 }
@@ -139,7 +139,7 @@ func (r *RangeResolvable[T, Val]) Disabled() *RangeResolvable[T, Val] {
 }
 
 // DisabledFn is a callback wrapper for Disabled
-func (r *RangeResolvable[T, Val]) DisabledFn(value func(ctx *ctxPage.Field[T]) bool) *RangeResolvable[T, Val] {
+func (r *RangeResolvable[T, Val]) DisabledFn(value func(ctx *ctxForm.Field[T]) bool) *RangeResolvable[T, Val] {
 	util.SetFieldValue(&r.DisabledBool, value)
 	return r
 }
@@ -152,7 +152,7 @@ func (r *RangeResolvable[T, Val]) ReadOnly() *RangeResolvable[T, Val] {
 }
 
 // ReadOnlyFn is a callback wrapper for ReadOnly
-func (r *RangeResolvable[T, Val]) ReadOnlyFn(value func(ctx *ctxPage.Field[T]) bool) *RangeResolvable[T, Val] {
+func (r *RangeResolvable[T, Val]) ReadOnlyFn(value func(ctx *ctxForm.Field[T]) bool) *RangeResolvable[T, Val] {
 	util.SetFieldValue(&r.ReadOnlyBool, value)
 	return r
 }
@@ -164,8 +164,8 @@ func (r *RangeResolvable[T, Val]) ColumnSpanFixed(spans int) *RangeResolvable[T,
 }
 
 // ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
-func (i *RangeResolvable[T, Val]) ColumnSpanFixedFn(spans func(ctx *ctxPage.Field[T]) int) *RangeResolvable[T, Val] {
-	util.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxPage.Field[T]) map[string]int {
+func (i *RangeResolvable[T, Val]) ColumnSpanFixedFn(spans func(ctx *ctxForm.Field[T]) int) *RangeResolvable[T, Val] {
+	util.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxForm.Field[T]) map[string]int {
 		return map[string]int{"xs": spans(ctx)}
 	})
 	return i
@@ -179,7 +179,7 @@ func (r *RangeResolvable[T, Val]) ColumnSpan(spans map[string]int) *RangeResolva
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
-func (r *RangeResolvable[T, Val]) ColumnSpanFn(spans func(ctx *ctxPage.Field[T]) map[string]int) *RangeResolvable[T, Val] {
+func (r *RangeResolvable[T, Val]) ColumnSpanFn(spans func(ctx *ctxForm.Field[T]) map[string]int) *RangeResolvable[T, Val] {
 	util.SetFieldValue(&r.ColumnSpanMap, spans)
 	return r
 }
@@ -197,19 +197,19 @@ func (r *RangeResolvable[T, Val]) Attributes(attributes templ.Attributes) *Range
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (r *RangeResolvable[T, Val]) AttributesFn(attributes func(ctx *ctxPage.Field[T]) templ.Attributes) *RangeResolvable[T, Val] {
+func (r *RangeResolvable[T, Val]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) templ.Attributes) *RangeResolvable[T, Val] {
 	util.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
 
 // MutateStateBeforeValidate allows you to modify the field's state on inital form load.
-func (r *RangeResolvable[T, Val]) MutateStateBeforeFill(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error)) *RangeResolvable[T, Val] {
+func (r *RangeResolvable[T, Val]) MutateStateBeforeFill(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *RangeResolvable[T, Val] {
 	r.MutateStateBeforeFillFn = fieldUtil.FieldStateTypeConverter(fn, false)
 	return r
 }
 
 // MutateStateBeforeValidate allows you to modify the field's state prior to running validation Rules.
-func (r *RangeResolvable[T, Val]) MutateStateBeforeValidate(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error)) *RangeResolvable[T, Val] {
+func (r *RangeResolvable[T, Val]) MutateStateBeforeValidate(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *RangeResolvable[T, Val] {
 	r.MutateStateBeforeValidateFn = fieldUtil.FieldStateTypeConverter(fn, false)
 	return r
 }
@@ -217,14 +217,14 @@ func (r *RangeResolvable[T, Val]) MutateStateBeforeValidate(fn func(state Val, c
 // AfterStateUpdated is a callback that runs after the field's state has been updated. This will run directly if a user
 // changes the field value if you applied the Live callback. Updating another field's value using the field 'Set'
 // method will run the updated fields AfterStateUpdated callback.
-func (r *RangeResolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error), skipEmptyValues ...bool) *RangeResolvable[T, Val] {
+func (r *RangeResolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error), skipEmptyValues ...bool) *RangeResolvable[T, Val] {
 	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn, skipEmptyValues...)
 	return r
 }
 
 // AfterStateUpdatedArr functions the same as AfterStateUpdated it does NO type casting on your behalf. You handle the underlying
 // value of the field directly.
-func (r *RangeResolvable[T, Val]) AfterStateUpdatedArr(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *RangeResolvable[T, Val] {
+func (r *RangeResolvable[T, Val]) AfterStateUpdatedArr(fn func(state []string, ctx *ctxForm.Field[T]) ([]string, error)) *RangeResolvable[T, Val] {
 	r.AfterStateUpdatedFn = fn
 	return r
 }
@@ -236,7 +236,7 @@ func (ir *RangeResolvable[T, Val]) Inline() *RangeResolvable[T, Val] {
 }
 
 // InlineFn is a callback wrapper for Inline
-func (ir *RangeResolvable[T, Val]) InlineFn(value func(ctx *ctxPage.Field[T]) bool) *RangeResolvable[T, Val] {
+func (ir *RangeResolvable[T, Val]) InlineFn(value func(ctx *ctxForm.Field[T]) bool) *RangeResolvable[T, Val] {
 	util.SetFieldValue(&ir.InlineBool, value)
 	return ir
 }
@@ -248,7 +248,7 @@ func (ir *RangeResolvable[T, Val]) Hidden() *RangeResolvable[T, Val] {
 }
 
 // HiddenFn is a callback wrapper for Hidden
-func (ir *RangeResolvable[T, Val]) HiddenFn(value func(ctx *ctxPage.Field[T]) bool) *RangeResolvable[T, Val] {
+func (ir *RangeResolvable[T, Val]) HiddenFn(value func(ctx *ctxForm.Field[T]) bool) *RangeResolvable[T, Val] {
 	util.SetFieldValue(&ir.HiddenBool, value)
 	return ir
 }
@@ -263,8 +263,8 @@ func (ir *RangeResolvable[T, Val]) Visible(con ...bool) *RangeResolvable[T, Val]
 }
 
 // VisibleFn is a callback wrapper for Visible
-func (ir *RangeResolvable[T, Val]) VisibleFn(value func(ctx *ctxPage.Field[T]) bool) *RangeResolvable[T, Val] {
-	util.SetFieldValue(&ir.HiddenBool, func(ctx *ctxPage.Field[T]) bool {
+func (ir *RangeResolvable[T, Val]) VisibleFn(value func(ctx *ctxForm.Field[T]) bool) *RangeResolvable[T, Val] {
+	util.SetFieldValue(&ir.HiddenBool, func(ctx *ctxForm.Field[T]) bool {
 		return !value(ctx)
 	})
 	return ir

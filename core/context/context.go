@@ -3,13 +3,9 @@ package context
 import (
 	"encoding/json"
 	"net/http"
-	"time"
 
-	"github.com/google/uuid"
-	"github.com/gorilla/sessions"
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
-	"golang.org/x/crypto/bcrypt"
 )
 
 type Context struct {
@@ -50,7 +46,11 @@ func (a *Context) User() (auth.IUser, bool) {
 		return nil, false
 	}
 	userType := auth.UserFactory()
-	user, err := userType.GetById(userId.(uint))
+	id, ok := userId.(uint)
+	if !ok {
+		return nil, false
+	}
+	user, err := userType.GetById(id)
 	if err != nil {
 		return nil, false
 	}
@@ -175,109 +175,6 @@ func (a *Context) AppendHXTrigger(key string, value any) {
 	header.Set("HX-Trigger", string(data))
 }
 
-// TODO - handle multiple values in HX-Trigger. The notification overwrites the clear trigger
-func (a *Context) LogoutUser() {
-	session, err := auth.Store.Get(a.Request, "iridium-session")
-	if err != nil {
-		//errorNotification()
-		return
-	}
-
-	// Remove user data
-	session.Values = make(map[any]any)
-
-	// Clear HTMX History cache + other vals
-	a.AppendHXTrigger("HX-Trigger", "ClearHTMXSession")
-
-	// Save the session back to the client
-	err = session.Save(a.Request, a.Writer)
-	if err != nil {
-		//errorNotification()
-		return
-	}
-	// Force a reload
-	a.HardReload()
-}
-
 func (a *Context) GetSlugId() string {
 	return "0"
-}
-
-// GetOrSetSessionID returns the anonymous session ID (UUID/Random String).
-// If one does not exist, it creates it and sets the cookie on the response.
-// This is NOT meant to be secure. This is just an id associated with any client
-// that connects to an Iridium panel which is not authenticated so we can identify it
-// to send SSE notifications to.
-func (a *Context) GetOrSetSessionID() string {
-	const cookieName = "iridium-anon-id"
-
-	if cookie, err := a.Request.Cookie(cookieName); err == nil && cookie.Value != "" {
-		return cookie.Value
-	}
-
-	newId := uuid.New().String()
-	// Set a cookie
-	http.SetCookie(a.Writer, &http.Cookie{
-		Name:     cookieName,
-		Value:    uuid.New().String(),
-		Path:     "/",
-		HttpOnly: true,
-		Secure:   false, // Ensure you are using HTTPS or set to false for local dev
-		SameSite: http.SameSiteStrictMode,
-		Expires:  time.Now().Add(24 * time.Hour * 30), // 30 Days
-	})
-
-	return newId
-}
-
-func (a *Context) LoginUser(email, password string) {
-	start := time.Now()
-	box := loginTimebox()
-	defer func() {
-		if elapsed := time.Since(start); elapsed < box {
-			time.Sleep(box - elapsed)
-		}
-	}()
-
-	// Guard against bcrypt truncation DoS
-	if len(password) > maxPasswordLength {
-		_ = bcrypt.CompareHashAndPassword(dummyHash, []byte("wrong"))
-		return nil, ErrInvalidCredentials
-	}
-
-	userType := auth.UserFactory()
-	user, err := userType.GetByEmail(email)
-	if err != nil {
-		_ = bcrypt.CompareHashAndPassword(dummyHash, []byte("wrong"))
-		return nil, ErrInvalidCredentials
-	}
-
-	if !ComparePassword(user.GetPasswordHash(), password) {
-		return nil, ErrInvalidCredentials
-	}
-
-	// Destroy old session
-	old, err := auth.Store.Get(r, "iridium-session")
-	if err == nil {
-		old.Options.MaxAge = -1
-		_ = old.Save(r, w)
-	}
-
-	// Create fresh session
-	session, _ := auth.Store.New(r, "iridium-session")
-	session.Values = map[interface{}]interface{}{}
-	session.Values["user_id"] = user.GetId()
-	session.Values["created_at"] = time.Now().Unix()
-	session.Values["expires_at"] = time.Now().Add(sessionMaxAge * time.Second).Unix()
-	session.Options = &sessions.Options{
-		// TODO - domain?
-		MaxAge:   sessionMaxAge,
-		HttpOnly: true,
-		Secure:   true,
-		SameSite: http.SameSiteStrictMode,
-		Path:     "/",
-	}
-	_ = session.Save(r, w)
-
-	return user, nil
 }

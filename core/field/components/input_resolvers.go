@@ -5,7 +5,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/blocks/field"
-	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/field/attributes"
 	"github.com/iridiumgo/iridium/core/types"
 )
@@ -20,9 +20,9 @@ func RegisterInput[T core.Model]() {
 }
 
 func registerInput[T core.Model, Val types.Value]() {
-	bootstrap.RegisterContextResolver[*InputResolvable[T, Val], *InputConcrete, *ctxPage.Field[T]](
+	bootstrap.RegisterContextResolver[*InputResolvable[T, Val], *InputConcrete, *ctxForm.Field[T]](
 		resolvers.InputResolver,
-		func(ctx *ctxPage.Field[T], i *InputResolvable[T, Val]) (*InputConcrete, error) {
+		func(ctx *ctxForm.Field[T], i *InputResolvable[T, Val]) (*InputConcrete, error) {
 			inputConcrete := &InputConcrete{
 				BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(ctx),
 				TextInputBlock: &field.TextInputBlock{

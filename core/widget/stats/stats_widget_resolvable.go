@@ -2,10 +2,10 @@ package stats
 
 import (
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/context/ctxWidget"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
-	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/widget"
 	"github.com/iridiumgo/iridium/network/wrapper"
 
@@ -15,13 +15,13 @@ import (
 type StatsWidgetResolvable struct {
 	// TODO - for now restricting just to widget context. Though this should be adapted to allow for other contexts in when
 	// widgets are revisited in the future. (Do this by adding a Context generic var obviously)
-	widget.WidgetResolvable[*context.Widget]
+	widget.WidgetResolvable[*ctxWidget.Widget]
 	Stats []StatResolvable
 }
 
 func NewStatsWidgetResolvable(slug string) *StatsWidgetResolvable {
 	return &StatsWidgetResolvable{
-		WidgetResolvable: *widget.NewResolvableWidget[*context.Widget](slug),
+		WidgetResolvable: *widget.NewResolvableWidget[*ctxWidget.Widget](slug),
 	}
 }
 
@@ -31,13 +31,13 @@ func (rsw *StatsWidgetResolvable) SetStats(stats ...StatResolvable) *StatsWidget
 }
 
 func (rsw *StatsWidgetResolvable) ResolveViaRequest(r *http.Request, w http.ResponseWriter) widget.IWidgetConcrete {
-	return bootstrap.MustResolveConcreteWithRequest[*StatsWidgetResolvable, *StatsWidgetConcrete, *context.Widget](
+	return bootstrap.MustResolveConcreteWithRequest[*StatsWidgetResolvable, *StatsWidgetConcrete, *ctxWidget.Widget](
 		w, r, resolvers.StatsWidgetResolver, rsw,
 	)
 }
 
-func (rsw *StatsWidgetResolvable) Resolve(ctx *context.Widget) widget.IWidgetConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*StatsWidgetResolvable, *StatsWidgetConcrete, *context.Widget](
+func (rsw *StatsWidgetResolvable) Resolve(ctx *ctxWidget.Widget) widget.IWidgetConcrete {
+	return bootstrap.MustResolveConcreteWithContext[*StatsWidgetResolvable, *StatsWidgetConcrete, *ctxWidget.Widget](
 		ctx, resolvers.StatsWidgetResolver, rsw,
 	)
 }

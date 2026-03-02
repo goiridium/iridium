@@ -5,21 +5,22 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
 	irctx "github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxAction"
 )
 
 func RegisterButtonResolvers[T core.Model]() {
 	// Record-scoped action context: ButtonResolvable[*RecordActionContext[T]] -> *ButtonConcrete
-	bootstrap.RegisterContextResolver[*ButtonResolvable[*irctx.RecordActionContext[T]], *ButtonConcrete, *irctx.RecordActionContext[T]](
+	bootstrap.RegisterContextResolver[*ButtonResolvable[*ctxAction.RecordActionContext[T]], *ButtonConcrete, *ctxAction.RecordActionContext[T]](
 		resolvers.ButtonResolver,
-		func(ctx *irctx.RecordActionContext[T], v *ButtonResolvable[*irctx.RecordActionContext[T]]) (*ButtonConcrete, error) {
+		func(ctx *ctxAction.RecordActionContext[T], v *ButtonResolvable[*ctxAction.RecordActionContext[T]]) (*ButtonConcrete, error) {
 			return resolveButton(ctx, v), nil
 		},
 	)
 
 	// Generic action context: ButtonResolvable[*Action] -> *ButtonConcrete
-	bootstrap.RegisterContextResolver[*ButtonResolvable[*irctx.Action], *ButtonConcrete, *irctx.Action](
+	bootstrap.RegisterContextResolver[*ButtonResolvable[*ctxAction.Action], *ButtonConcrete, *ctxAction.Action](
 		resolvers.ButtonResolver,
-		func(ctx *irctx.Action, v *ButtonResolvable[*irctx.Action]) (*ButtonConcrete, error) {
+		func(ctx *ctxAction.Action, v *ButtonResolvable[*ctxAction.Action]) (*ButtonConcrete, error) {
 			return resolveButton(ctx, v), nil
 		},
 	)

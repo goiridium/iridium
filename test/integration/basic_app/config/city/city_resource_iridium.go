@@ -2,11 +2,13 @@
 package city
 
 import (
+	"time"
+
 	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/core/action/actions"
-	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/driver/gormdriver"
@@ -25,7 +27,6 @@ import (
 	tableComponents "github.com/iridiumgo/iridium/core/table/column/components"
 	"github.com/iridiumgo/iridium/core/table/filter"
 	"github.com/iridiumgo/iridium/core/types"
-	"time"
 )
 
 // City resource type aliases
@@ -35,7 +36,7 @@ import (
 /*########*/
 
 type CityForm = form.FormDefinitionResolvable[City]
-type FieldContext = *ctxPage.Field[City]
+type FieldContext = *ctxForm.Field[City]
 
 func Form(d ...driver.IDriver[City]) *form.FormDefinitionResolvable[City] {
 	if len(d) == 0 {
@@ -107,10 +108,10 @@ func FormTab(name string) *tabs.TabResolvable[City] {
 	return tabs.NewTabResolvable[City](name)
 }
 
-func Set[T types.Value](ctx *ctxPage.Field[City], path string, values T) error {
+func Set[T types.Value](ctx *ctxForm.Field[City], path string, values T) error {
 	return ctx.SetArr(path, types.ToStringArr[T](values))
 }
-func Get[T types.Value](ctx *ctxPage.Field[City], path string) (T, error) {
+func Get[T types.Value](ctx *ctxForm.Field[City], path string) (T, error) {
 	var zero T
 	x, err := ctx.GetArr(path)
 	if err != nil {
@@ -122,7 +123,7 @@ func Get[T types.Value](ctx *ctxPage.Field[City], path string) (T, error) {
 	}
 	return parsed, nil
 }
-func GetRaw[T types.Value](ctx *ctxPage.Field[City], path string) (T, error) {
+func GetRaw[T types.Value](ctx *ctxForm.Field[City], path string) (T, error) {
 	var zero T
 	x, err := ctx.GetRawArr(path)
 	if err != nil {
@@ -245,11 +246,11 @@ func Resource(name string) *resource.BaseResource[City] {
 /*#########*/
 /*# Pages #*/
 /*#########*/
-func Action(name string) *actions.ActionResolvable[*context.PanelPage, *context.PanelPage, City] {
+func Action(name string) *actions.ActionResolvable[*ctxPanel.PanelPage, *ctxPanel.PanelPage, City] {
 	return page.NewHeaderActionResolvable[City](name)
 }
 
-func RecordAction(name string, d driver.IDriver[City]) *actions.ActionResolvable[*context.PanelPageRecordContext[City], *context.PanelPageRecordContext[City], City] {
+func RecordAction(name string, d driver.IDriver[City]) *actions.ActionResolvable[*ctxPanel.PanelPageRecordContext[City], *ctxPanel.PanelPageRecordContext[City], City] {
 	// Driver is set to nil. This will be set by the pages required driver.
 	return page.NewHeaderRecordActionResolvable[City](name, d)
 }
@@ -269,7 +270,7 @@ func ViewPage(f *form.FormDefinitionResolvable[City]) *panel.PanelFormRecordPage
 
 func CreatePage(f *form.FormDefinitionResolvable[City]) *panel.PanelFormPage[City] {
 	return FormPage("Create", f.
-		Action(func(model *City, ctx *ctxPage.FormSubmit[City]) error {
+		Action(func(model *City, ctx *ctxForm.FormSubmit[City]) error {
 			_, err := ctx.Driver.Create(model)
 			return err
 		})).
@@ -280,7 +281,7 @@ func CreatePage(f *form.FormDefinitionResolvable[City]) *panel.PanelFormPage[Cit
 
 func EditPage(f *form.FormDefinitionResolvable[City]) *panel.PanelFormRecordPage[City] {
 	return FormRecordPage("Edit", f.
-		Action(func(model *City, ctx *ctxPage.FormSubmit[City]) error {
+		Action(func(model *City, ctx *ctxForm.FormSubmit[City]) error {
 			_, err := ctx.Driver.Update(model)
 			return err
 		})).

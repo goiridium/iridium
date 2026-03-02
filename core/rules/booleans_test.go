@@ -3,13 +3,13 @@ package rules
 import (
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
 )
 
 type TestStruct struct{}
 
-func NewFieldContext() *ctxPage.Field[TestStruct] {
-	return &ctxPage.Field[TestStruct]{
+func NewFieldContext() *ctxForm.Field[TestStruct] {
+	return &ctxForm.Field[TestStruct]{
 		Data: make(map[string][]string),
 		GetFn: func(path string, validate bool) (string, error) {
 			return "", nil
@@ -20,8 +20,8 @@ func NewFieldContext() *ctxPage.Field[TestStruct] {
 	}
 }
 
-func NewFieldContextWithData(data map[string][]string) *ctxPage.Field[TestStruct] {
-	return &ctxPage.Field[TestStruct]{
+func NewFieldContextWithData(data map[string][]string) *ctxForm.Field[TestStruct] {
+	return &ctxForm.Field[TestStruct]{
 		Data: data,
 		GetFn: func(path string, validate bool) (string, error) {
 			if val, exists := data[path]; exists && len(val) > 0 {

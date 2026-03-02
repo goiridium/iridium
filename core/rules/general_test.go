@@ -3,7 +3,7 @@ package rules
 import (
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
 )
 
 func TestSingle(t *testing.T) {
@@ -333,19 +333,19 @@ func TestLengthBetween(t *testing.T) {
 func TestBail(t *testing.T) {
 	var out string
 	ruleOne := &CustomRule[string]{
-		ValidationCallback: func(ctx *ctxPage.Field[string], value []string) (bool, []string) {
+		ValidationCallback: func(ctx *ctxForm.Field[string], value []string) (bool, []string) {
 			out += value[0]
 			return true, nil
 		},
 	}
 	ruleTwo := &CustomRule[string]{
-		ValidationCallback: func(ctx *ctxPage.Field[string], value []string) (bool, []string) {
+		ValidationCallback: func(ctx *ctxForm.Field[string], value []string) (bool, []string) {
 			out += value[0]
 			return true, nil
 		},
 	}
 	ruleThree := &CustomRule[string]{
-		ValidationCallback: func(ctx *ctxPage.Field[string], value []string) (bool, []string) {
+		ValidationCallback: func(ctx *ctxForm.Field[string], value []string) (bool, []string) {
 			return false, []string{"aa"}
 		},
 	}
@@ -353,7 +353,7 @@ func TestBail(t *testing.T) {
 		out = ""
 		expectedOut := "aa"
 
-		if ok, _ := Bail(ruleOne, ruleTwo).Validate(&ctxPage.Field[string]{}, []string{"a"}); !ok {
+		if ok, _ := Bail(ruleOne, ruleTwo).Validate(&ctxForm.Field[string]{}, []string{"a"}); !ok {
 			t.Fatal("expected pass in bail command")
 		}
 		if out != expectedOut {
@@ -364,7 +364,7 @@ func TestBail(t *testing.T) {
 		out = ""
 		expectedOut := "a"
 
-		if ok, _ := Bail(ruleOne, ruleThree, ruleTwo).Validate(&ctxPage.Field[string]{}, []string{"a"}); ok {
+		if ok, _ := Bail(ruleOne, ruleThree, ruleTwo).Validate(&ctxForm.Field[string]{}, []string{"a"}); ok {
 			t.Fatal("expected failure in bail command")
 		}
 		if out != expectedOut {
@@ -372,7 +372,7 @@ func TestBail(t *testing.T) {
 		}
 	})
 	t.Run("Empty bail command", func(t *testing.T) {
-		if ok, _ := Bail().Validate(&ctxPage.Field[string]{}, []string{"a"}); !ok {
+		if ok, _ := Bail().Validate(&ctxForm.Field[string]{}, []string{"a"}); !ok {
 			t.Fatal("expected pass")
 		}
 	})

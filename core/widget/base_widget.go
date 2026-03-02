@@ -4,8 +4,8 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/context/ctxWidget"
 
-	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
@@ -18,7 +18,7 @@ type IWidgetConcrete interface {
 type IWidgetResolvable interface {
 	GetSlug() string
 	RegisterRoutes(wrapper.IMux)
-	Resolve(ctx *context.Widget) IWidgetConcrete
+	Resolve(ctx *ctxWidget.Widget) IWidgetConcrete
 	ResolveViaRequest(r *http.Request, w http.ResponseWriter) IWidgetConcrete
 	Component(w http.ResponseWriter, r *http.Request) templ.Component
 }

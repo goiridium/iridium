@@ -2,18 +2,17 @@ package components
 
 import (
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core/context/ctxPage"
-
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
 type CustomResolvable[T core.Model] struct {
 	*field.BaseFormFieldResolvable[T]
-	TemplComponent util.Resolvable[*ctxPage.Field[T], templ.Component]
+	TemplComponent util.Resolvable[*ctxForm.Field[T], templ.Component]
 }
 
 func NewCustomResolvable[T core.Model](name string) *CustomResolvable[T] {
@@ -29,29 +28,29 @@ func (cr *CustomResolvable[T]) Component(templ templ.Component) *CustomResolvabl
 	return cr
 }
 
-func (cr *CustomResolvable[T]) ComponentFn(fn func(ctx *ctxPage.Field[T]) templ.Component) *CustomResolvable[T] {
+func (cr *CustomResolvable[T]) ComponentFn(fn func(ctx *ctxForm.Field[T]) templ.Component) *CustomResolvable[T] {
 	util.SetFieldValue(&cr.TemplComponent, fn)
 	return cr
 }
 
 // Form hooks
 
-func (ir *CustomResolvable[T]) AfterStateHydrated(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *CustomResolvable[T] {
+func (ir *CustomResolvable[T]) AfterStateHydrated(fn func(state []string, ctx *ctxForm.Field[T]) ([]string, error)) *CustomResolvable[T] {
 	ir.MutateStateBeforeFillFn = fn
 	return ir
 
 }
 
-func (ir *CustomResolvable[T]) GetAfterStateFilled() func(state []string, ctx *ctxPage.Field[T]) ([]string, error) {
+func (ir *CustomResolvable[T]) GetAfterStateFilled() func(state []string, ctx *ctxForm.Field[T]) ([]string, error) {
 	return ir.MutateStateBeforeFillFn
 }
 
-func (ir *CustomResolvable[T]) AfterStateUpdated(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *CustomResolvable[T] {
+func (ir *CustomResolvable[T]) AfterStateUpdated(fn func(state []string, ctx *ctxForm.Field[T]) ([]string, error)) *CustomResolvable[T] {
 	ir.AfterStateUpdatedFn = fn
 	return ir
 }
 
-func (ir *CustomResolvable[T]) GetAfterStateUpdated() func(state []string, ctx *ctxPage.Field[T]) ([]string, error) {
+func (ir *CustomResolvable[T]) GetAfterStateUpdated() func(state []string, ctx *ctxForm.Field[T]) ([]string, error) {
 	return ir.AfterStateUpdatedFn
 }
 
@@ -64,8 +63,8 @@ func (ir *CustomResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 	}
 }
 
-func (ir *CustomResolvable[T]) Resolve(ctx *ctxPage.Field[T]) field.IFormField {
-	return bootstrap.MustResolveConcreteWithContext[*CustomResolvable[T], *CustomConcrete, *ctxPage.Field[T]](
+func (ir *CustomResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IFormField {
+	return bootstrap.MustResolveConcreteWithContext[*CustomResolvable[T], *CustomConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.CustomResolver, ir,
 	)
 }

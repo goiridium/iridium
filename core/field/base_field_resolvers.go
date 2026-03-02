@@ -4,16 +4,16 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/enum"
 )
 
 // RegisterBaseFieldResolver wires default resolvers for base fields and validation.
 func RegisterBaseFieldResolver[T core.Model]() {
 	// Base field -> concrete (context-aware, typed)
-	bootstrap.RegisterContextResolver[*BaseFieldResolvable[T], *BaseFieldConcrete, *ctxPage.Field[T]](
+	bootstrap.RegisterContextResolver[*BaseFieldResolvable[T], *BaseFieldConcrete, *ctxForm.Field[T]](
 		resolvers.BaseFieldResolver,
-		func(ctx *ctxPage.Field[T], bf *BaseFieldResolvable[T]) (*BaseFieldConcrete, error) {
+		func(ctx *ctxForm.Field[T], bf *BaseFieldResolvable[T]) (*BaseFieldConcrete, error) {
 			// Either check the value provided by the model
 			currentValue, ok := ctx.Data[bf.GetName()] // TODO - I think we need to build a proper Data value
 			// from the user model. This is required to load back in model data. However, it ends up being ""

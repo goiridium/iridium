@@ -5,7 +5,7 @@ import (
 	"strconv"
 
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/driver/arraydriver"
 	"github.com/iridiumgo/iridium/core/page/panel"
@@ -55,7 +55,7 @@ func NewListPage() IPanel.IPanelPage {
 
 func NewViewPage() IPanel.IPanelPage {
 	return panel.NewPanelFormRecordPage[Company]("view", "{id}/view", GetCompanyForm()).
-		TitleFn(func(ctx *context.PanelPageRecordContext[Company]) string {
+		TitleFn(func(ctx *ctxPanel.PanelPageRecordContext[Company]) string {
 			return "Viewing #" + strconv.FormatUint(uint64(ctx.Model.Id), 10) + " Company"
 		}).
 		Description("View a company")
@@ -69,7 +69,7 @@ func NewCreatePage() IPanel.IPanelPage {
 
 func NewEditPage() IPanel.IPanelPage {
 	return panel.NewPanelFormRecordPage[Company]("edit", "{id}/edit", GetCompanyForm()).
-		TitleFn(func(ctx *context.PanelPageRecordContext[Company]) string {
+		TitleFn(func(ctx *ctxPanel.PanelPageRecordContext[Company]) string {
 			return "Editing #" + strconv.FormatUint(uint64(ctx.Model.Id), 10) + " Company"
 		}).
 		Description("Edit a company")

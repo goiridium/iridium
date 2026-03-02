@@ -2,13 +2,11 @@ package config
 
 import (
 	"net/http"
-	"slices"
 	"time"
 
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/core/enum"
-	"github.com/iridiumgo/iridium/core/globals"
 )
 
 var Config *IridiumConfig
@@ -20,8 +18,18 @@ type IridiumConfig struct {
 	AppDescription string
 	// AppIcon specifies the icon for your application. If you don't provide a an image, Iridium will fallback to your icon.
 	AppIcon *icon.Icon
-	// AppKey determines the session key used by gorilla/sessions.
+	// AppKey is the secret key used to sign and authenticate session cookies.
+	// This is provided as the first argument to gorrila/sessions NewCookieStore method
+	// This must be set to a cryptographically random value of at least 32 bytes.
+	// You can generate one with: openssl rand -base64 64
+	// Never commit this value to source control. Use an environment variable.
 	AppKey string
+	// AppEncryptionKey is the secret key used to encrypt your session cookies.
+	// This is provided as the second argument to gorrila/sessions NewCookieStore method
+	// This must be set to a cryptographically random value of at least 32 bytes.
+	// You can generate one with: openssl rand -base64 64
+	// Never commit this value to source control. Use an environment variable.
+	AppEncryptionKey string
 	// AppLocale determines the language used by Iridium.
 	AppLocale string
 	// AppEnv determines the environment for the application.
@@ -92,11 +100,22 @@ type IridiumConfig struct {
 	// If a custom file driver is provided, this path is ignored.
 	RootFileTempStoragePath string
 
+	// CORS //
+	// AllowedOrigins specifies which origins to accept requests from. This is directly used in iridium's CORS middleware.
+	AllowedOrigins []string
+
 	// AUTH //
 	CookiePath     string
 	CookieHttpOnly *bool
 	CookieSecure   *bool
 	CookieSameSite *http.SameSite
+	CookieDomain   string
+	// AnonCookieMaxAge sets the lifetime of the anonymous session cookie.
+	// Defaults to 30 days.
+	AnonCookieMaxAge time.Duration
+	// SessionMaxAge sets the lifetime of the authenticated session.
+	// Defaults to 8 hours.
+	SessionMaxAge time.Duration
 }
 
 func (c *IridiumConfig) GetLocation() *time.Location {
@@ -132,27 +151,52 @@ func NewIridiumConfig() *IridiumConfig {
 
 func SetIridiumConfig(config *IridiumConfig) {
 	Config = config
-	if slices.Contains([]string{"production", "prod"}, config.AppEnv) {
+
+	if Config.AppKey == "" {
+		panic("app_key must be set in config to a secure random value")
+	}
+	if Config.IsProduction() {
 		config.EnableInternalAsserts = false
 	}
 }
 
-func (c *IridiumConfig) GetCookieConfig() *http.Cookie {
-	httpOnly := true
-	if c.AppEnv == "production" {
-		httpOnly = false
-	}
-	secure := false
-	if c.AppEnv == "production" {
-		secure = true
-	}
+func (c *IridiumConfig) IsProduction() bool {
+	return c.AppEnv == "production" || c.AppEnv == "prod"
+}
 
-	return &http.Cookie{
-		Name:     globals.CookieName,
-		Path:     "/",
-		HttpOnly: httpOnly,
-		Secure:   secure,
+func (c *IridiumConfig) GetCookieSecure() bool {
+	if c.CookieSecure != nil {
+		return *c.CookieSecure
 	}
+	return c.IsProduction()
+}
+
+func (c *IridiumConfig) GetCookieHttpOnly() bool {
+	if c.CookieHttpOnly != nil {
+		return *c.CookieHttpOnly
+	}
+	return true
+}
+
+func (c *IridiumConfig) GetCookieSameSite() http.SameSite {
+	if c.CookieSameSite != nil {
+		return *c.CookieSameSite
+	}
+	return http.SameSiteStrictMode
+}
+
+func (c *IridiumConfig) GetSessionMaxAge() int {
+	if c.SessionMaxAge > 0 {
+		return int(c.SessionMaxAge.Seconds())
+	}
+	return 8 * 60 * 60
+}
+
+func (c *IridiumConfig) GetAnonCookieMaxAge() int {
+	if c.AnonCookieMaxAge > 0 {
+		return int(c.AnonCookieMaxAge.Seconds())
+	}
+	return 24 * 60 * 60 * 30
 }
 
 func init() {

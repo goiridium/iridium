@@ -8,15 +8,15 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/field/attributes"
 	"github.com/iridiumgo/iridium/network/helpers"
 )
 
 func RegisterRepeaterResolvers[T core.Model]() {
-	bootstrap.RegisterContextResolver[*RepeaterResolvable[T], *RepeaterConcrete, *ctxPage.Field[T]](
-		resolvers.RepeaterResolver, func(ctx *ctxPage.Field[T], v *RepeaterResolvable[T]) (*RepeaterConcrete, error) {
+	bootstrap.RegisterContextResolver[*RepeaterResolvable[T], *RepeaterConcrete, *ctxForm.Field[T]](
+		resolvers.RepeaterResolver, func(ctx *ctxForm.Field[T], v *RepeaterResolvable[T]) (*RepeaterConcrete, error) {
 			slug, _ := v.SlugResolver(ctx)
 			slug = ctx.GetPanelPath() + v.AddRoute
 
@@ -59,8 +59,8 @@ func RegisterRepeaterResolvers[T core.Model]() {
 	)
 	RegisterRepeaterCardResolvers[T]()
 
-	bootstrap.RegisterActionContextFactoryAllRoutes[*RepeaterResolvable[T], *ctxPage.FormSubmit[T]](
-		func(w http.ResponseWriter, r *http.Request, v *RepeaterResolvable[T]) (*ctxPage.FormSubmit[T], error) {
+	bootstrap.RegisterActionContextFactoryAllRoutes[*RepeaterResolvable[T], *ctxForm.FormSubmit[T]](
+		func(w http.ResponseWriter, r *http.Request, v *RepeaterResolvable[T]) (*ctxForm.FormSubmit[T], error) {
 			dr := v.ModelDriver
 			model, targetId, _ := driver.GetModelFromRequest(r, dr)
 			data, err := helpers.GetFormData(r)
@@ -68,7 +68,7 @@ func RegisterRepeaterResolvers[T core.Model]() {
 				return nil, err
 			}
 
-			ctx := ctxPage.NewFormSubmitContextWithTargetId[T](r, w, model, "", targetId, dr)
+			ctx := ctxForm.NewFormSubmitContextWithTargetId[T](r, w, model, "", targetId, dr)
 			ctx.Data = data.Values
 			return ctx, nil
 		},

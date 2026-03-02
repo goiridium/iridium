@@ -6,30 +6,30 @@ import (
 
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/attributes"
-	"github.com/iridiumgo/iridium/core/context/ctxPage"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/network/routes"
 )
 
-func GenerateLiveFieldAttributes[T core.Model](field *field.BaseFormFieldConcrete, ctx *ctxPage.Field[T]) (map[string]any, error) {
+func GenerateLiveFieldAttributes[T core.Model](field *field.BaseFormFieldConcrete, ctx *ctxForm.Field[T]) (map[string]any, error) {
 	return generateLiveRouteAttributes(field, ctx, func(route string) map[string]any {
 		return attributes.LiveFieldAttributes(route, field.DebounceMsInt)
 	})
 }
 
-func GenerateLiveToggleFieldAttributes[T core.Model](field *field.BaseFormFieldConcrete, ctx *ctxPage.Field[T]) (map[string]any, error) {
+func GenerateLiveToggleFieldAttributes[T core.Model](field *field.BaseFormFieldConcrete, ctx *ctxForm.Field[T]) (map[string]any, error) {
 	return generateLiveRouteAttributes(field, ctx, func(route string) map[string]any {
 		return attributes.LiveToggleFieldAttributes(route)
 	})
 }
 
-func GenerateLiveButtonFieldAttributes[T core.Model](field *field.BaseFormFieldConcrete, ctx *ctxPage.Field[T]) (map[string]any, error) {
+func GenerateLiveButtonFieldAttributes[T core.Model](field *field.BaseFormFieldConcrete, ctx *ctxForm.Field[T]) (map[string]any, error) {
 	return generateLiveRouteAttributes(field, ctx, func(route string) map[string]any {
 		return attributes.LiveButtonAttributes(route)
 	})
 }
 
-func generateLiveRouteAttributes[T core.Model](field *field.BaseFormFieldConcrete, ctx *ctxPage.Field[T], attrFn func(route string) map[string]any) (map[string]any, error) {
+func generateLiveRouteAttributes[T core.Model](field *field.BaseFormFieldConcrete, ctx *ctxForm.Field[T], attrFn func(route string) map[string]any) (map[string]any, error) {
 	var att = field.AttributesMap
 	if field.LiveBool == true {
 		panelStr := ctx.GetPanelPath()
