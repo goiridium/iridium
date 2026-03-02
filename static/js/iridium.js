@@ -1,6 +1,6 @@
 import htmx from 'htmx.org';
 import 'htmx-ext-preload';
-import Alpine from "alpinejs";
+import Alpine from "@alpinejs/csp";
 import resize from '@alpinejs/resize'
 import anchor from '@alpinejs/anchor'
 import collapse from '@alpinejs/collapse'
