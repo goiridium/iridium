@@ -251,7 +251,7 @@ templ SelectOptions(o collections.IOrderedMap[string, string]) {
         }}
         <div
             role="option"
-            :aria-hidden={ fmt.Sprintf("optionHidden(%s, %s)", key, label)}
+            x-show={fmt.Sprintf("!optionHidden(%s, %s)", key, label)}
             :aria-selected={ fmt.Sprintf("optionSelected(%s)", key)}
             @click.stop={ fmt.Sprintf("selectOption(%s, %s)", key, label)}
             @keydown.enter.stop={ fmt.Sprintf("selectOption(%s, %s)", key, label)}
@@ -267,4 +267,9 @@ templ SelectOptions(o collections.IOrderedMap[string, string]) {
             </template>
         </div>
     }
+    <div
+        x-show="allHidden()"
+    >
+        No results found
+    </div>
 }
