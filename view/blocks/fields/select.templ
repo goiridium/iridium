@@ -38,52 +38,52 @@ templ (s *Select) Component() {
             })
     }}
     @FieldWrapper(s) {
-    <div
-        id={ id + "-wrapper" }
-        x-data="{ open: false }"
-        @keydown.escape.window="open = false"
-        @click.outside="open = false"
-    >
         <div
-            id={ id + "-container" }
-            class="select"
-            data-no-morph
-            x-data={fmt.Sprintf("global_select(%s)", string(config)) }
+            id={ id + "-wrapper" }
+            x-data="{ open: false }"
+            @keydown.escape.window="open = false"
+            @click.outside="open = false"
         >
-                @s.HiddenInput()
-                @s.SelectButton()
+            <div
+                id={ id + "-container" }
+                class="select"
+                data-no-morph
+                x-data={fmt.Sprintf("global_select(%s)", string(config)) }
+            >
+                    @s.HiddenInput()
+                    @s.SelectButton()
 
-                // Teleport to the body to escape any clipping due to a surronding container
-                <template x-teleport="body">
-                     <div
-                         id={ id + "-popover" }
-                         data-popover
-                         data-scrollable
-                         x-cloak
-                         x-anchor.bottom-start="$refs.trigger"
-                         role="dialog"
-                         :aria-hidden="!open"
-                         class="select-popover border-sidebar-border"
-                     >
-                        if s.IsSearchable() {
-                            <header>
-                                @icons.Search.Component()
-                                <label for={ id + "-search" } class="sr-only">Search</label>
-                                @s.SearchBox()
-                            </header>
-                        }
-                        <div
-                            role="listbox"
-                            id={ id + "-listbox" }
-                            aria-orientation="vertical"
-                            data-no-results={s.GetNoResultsText()}
-                        >
-                            @SelectOptions(s.GetOptions())
+                    // Teleport to the body to escape any clipping due to a surronding container
+                    <template x-teleport="body">
+                         <div
+                             id={ id + "-popover" }
+                             data-popover
+                             data-scrollable
+                             x-cloak
+                             x-anchor.bottom-start="$refs.trigger"
+                             role="dialog"
+                             :aria-hidden="!open"
+                             class="select-popover border-sidebar-border"
+                         >
+                            if s.IsSearchable() {
+                                <header>
+                                    @icons.Search.Component()
+                                    <label for={ id + "-search" } class="sr-only">Search</label>
+                                    @s.SearchBox()
+                                </header>
+                            }
+                            <div
+                                role="listbox"
+                                id={ id + "-listbox" }
+                                aria-orientation="vertical"
+                                data-no-results={s.GetNoResultsText()}
+                            >
+                                @SelectOptions(s.GetOptions())
+                            </div>
                         </div>
-                    </div>
-                </template>
+                    </template>
+            </div>
         </div>
-    </div>
     }
 }
 
@@ -193,8 +193,7 @@ templ (s *Select) HiddenInput() {
         name={ s.GetName() }
         :value="keys[0] || ''"
         x-ref="hiddenInput"
-       {s.GetAttributes()...}
-
+        {s.GetAttributes()...}
     />
     if s.IsMultiple() {
         <template x-for="(key,index) in keys">
