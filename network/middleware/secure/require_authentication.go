@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
@@ -35,6 +36,22 @@ func RequireUserAccount(next http.Handler) http.Handler {
 		if err != nil {
 			logger.Error("[All] Failed to load session: %v", err)
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			return
+		}
+
+		// Check session not expired
+		expires_at, ok := session.Values["expires_at"]
+		if !ok {
+			http.Error(w, "Session expired. Please refresh the page.", http.StatusUnauthorized)
+			return
+		}
+		expiresAtUnix, ok := expires_at.(int64)
+		if !ok {
+			http.Error(w, "Session expired. Please refresh the page.", http.StatusUnauthorized)
+			return
+		}
+		if expiresAtUnix > time.Now().Unix() {
+			http.Error(w, "Session expired. Please refresh the page.", http.StatusUnauthorized)
 			return
 		}
 
