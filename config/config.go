@@ -1,12 +1,14 @@
 package config
 
 import (
+	"net/http"
 	"slices"
 	"time"
 
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/core/enum"
+	"github.com/iridiumgo/iridium/core/globals"
 )
 
 var Config *IridiumConfig
@@ -89,6 +91,12 @@ type IridiumConfig struct {
 	// RootFileTempStoragePath is the path to store temporary files. This path is used by Iridium's default FileUploader.
 	// If a custom file driver is provided, this path is ignored.
 	RootFileTempStoragePath string
+
+	// AUTH //
+	CookiePath     string
+	CookieHttpOnly *bool
+	CookieSecure   *bool
+	CookieSameSite *http.SameSite
 }
 
 func (c *IridiumConfig) GetLocation() *time.Location {
@@ -126,6 +134,24 @@ func SetIridiumConfig(config *IridiumConfig) {
 	Config = config
 	if slices.Contains([]string{"production", "prod"}, config.AppEnv) {
 		config.EnableInternalAsserts = false
+	}
+}
+
+func (c *IridiumConfig) GetCookieConfig() *http.Cookie {
+	httpOnly := true
+	if c.AppEnv == "production" {
+		httpOnly = false
+	}
+	secure := false
+	if c.AppEnv == "production" {
+		secure = true
+	}
+
+	return &http.Cookie{
+		Name:     globals.CookieName,
+		Path:     "/",
+		HttpOnly: httpOnly,
+		Secure:   secure,
 	}
 }
 

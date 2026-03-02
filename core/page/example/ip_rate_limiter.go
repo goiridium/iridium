@@ -18,7 +18,7 @@ type IPRateLimiterConfig struct {
 }
 
 var DefaultConfig = IPRateLimiterConfig{
-	MaxAttempts:   5,
+	MaxAttempts:   10,
 	Window:        10 * time.Minute,
 	BlockDuration: 15 * time.Minute,
 	MaxEntries:    5000,
