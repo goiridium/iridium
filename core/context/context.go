@@ -176,13 +176,6 @@ func (a *Context) AppendHXTrigger(key string, value any) {
 
 // TODO - handle multiple values in HX-Trigger. The notification overwrites the clear trigger
 func (a *Context) LogoutUser() {
-	//errorNotification := func() {
-	//	notification.NewNotification("Could not logout").
-	//		Description("We could not log you out, please try again later.").
-	//		Type(notification.Danger).
-	//		Send(a.Writer)
-	//}
-
 	session, err := auth.Store.Get(a.Request, "iridium-session")
 	if err != nil {
 		//errorNotification()
@@ -203,7 +196,6 @@ func (a *Context) LogoutUser() {
 	}
 	// Force a reload
 	a.HardReload()
-	//notification.NewNotification("Logging you out!").Send(a.Writer)
 }
 
 func (a *Context) GetSlugId() string {
