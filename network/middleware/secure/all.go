@@ -7,10 +7,10 @@ func All(next http.Handler) http.Handler {
 
 	handler = SecurityHeadersMiddleware(handler)
 
-	handler = CSRFMiddleware(handler)
-
 	handler = CORSMiddleware(handler)
 
+	handler = CSRFMiddleware(handler)
+	
 	handler = MaxRequestBodySize(handler)
 
 	handler = RequireUserAccount(handler)

@@ -11,6 +11,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
+	"github.com/iridiumgo/iridium/core/logger"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -73,10 +74,19 @@ func (c *Context) LoginUser(email, password string) (auth.IUser, error) {
 	old, err := auth.Store.Get(c.Request, ctxkeys.AuthSessionId)
 	if err == nil {
 		old.Options.MaxAge = -1
-		_ = old.Save(c.Request, c.Writer)
+		err = old.Save(c.Request, c.Writer)
+		if err != nil {
+			logger.Error("Error when attempting to clear old session", err)
+			return nil, err
+		}
 	}
 	// Destroy anon session if exists
 	c.DestroyAnonSession()
+	err = c.DestroyCSRFToken()
+	if err != nil {
+		logger.Error("Error when attempting to clear CSRF token", err)
+		return nil, err
+	}
 
 	// Create fresh session
 	session, _ := auth.Store.New(c.Request, ctxkeys.AuthSessionId)
@@ -162,4 +172,16 @@ func (c *Context) DestroyAnonSession() {
 		MaxAge:   -1,
 		Expires:  time.Unix(0, 0),
 	})
+}
+
+func (c *Context) DestroyCSRFToken() error {
+	session, err := auth.Store.Get(c.Request, string(ctxkeys.CSRF))
+	if err != nil {
+		return err
+	}
+
+	session.Options.MaxAge = -1
+	session.Values = map[any]any{}
+
+	return session.Save(c.Request, c.Writer)
 }
