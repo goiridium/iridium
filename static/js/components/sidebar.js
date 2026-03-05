@@ -116,11 +116,12 @@ export default (sidebarInitSide) => ({
         }
     },
     toggleDesktopLeftSize() {
-        // On mobile: toggle opening of the nav panel regardless of intended side (top/left)
-        if (this.$store.pageDim.isMobile()) {
+
+        if (Alpine.store('pageDim').isMobile()) {
             this.setHidden(this.sidebarState !== 'hidden');
             return;
         }
+
         // Desktop behavior: only toggles size when on the left
         if (this.sidebarSide !== 'left') return;
         this.sidebarState = (this.sidebarState === 'mini') ? 'full' : 'mini';

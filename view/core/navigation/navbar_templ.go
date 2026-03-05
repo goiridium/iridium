@@ -31,7 +31,7 @@ func NavBar(nav *coreNav.NavBar) templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<aside id=\"sidebar\" class=\"z-55\" data-sidebar :data-side=\"sidebarSide\" :data-sidebar-state=\"sidebarState\" aria-hidden=\"false\" :aria-hidden=\"sidebarState === 'hidden' ? 'true' : 'false'\" @keydown.window.escape=\"toggleDesktopLeftSize()\" @click.self=\"if ($store.pageDim.isMobile()) { sidebarState = 'hidden' }\"><nav aria-label=\"Sidebar navigation\" x-data=\"{\n        currentPath: window.location.pathname,\n        openFlyout: null,\n        closeTimer: null,\n      }\" x-init=\"\n        if (!Alpine.store('nav')) { Alpine.store('nav', { path: window.location.pathname }) }\n        else { Alpine.store('nav').path = window.location.pathname }\n        const updatePath = () => { Alpine.store('nav').path = window.location.pathname }\n        window.addEventListener('popstate', updatePath)\n        document.body.addEventListener('htmx:afterRequest', updatePath)\n      \">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<aside id=\"sidebar\" class=\"z-55\" data-sidebar :data-side=\"sidebarSide\" :data-sidebar-state=\"sidebarState\" aria-hidden=\"false\" :aria-hidden=\"sidebarState === 'hidden' ? 'true' : 'false'\" @keydown.window.escape=\"toggleDesktopLeftSize()\" @click.self=\"setHidden(true)\"><nav aria-label=\"Sidebar navigation\" x-data=\"global_nav_bar\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -41,7 +41,7 @@ func NavBar(nav *coreNav.NavBar) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<!-- Sidebar groups (default is sidebar OR top-on-mobile) --><template x-if=\"sideBarInitSide === 'left' || (sideBarInitSide === 'top' && $store.pageDim.isMobile())\"><section data-sidebar-section>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<template x-if=\"sideBarInitSide === 'left' || (sideBarInitSide === 'top' && $store.pageDim.isMobile())\"><section data-sidebar-section>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -58,7 +58,7 @@ func NavBar(nav *coreNav.NavBar) templ.Component {
 				var templ_7745c5c3_Var2 string
 				templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(pair.Key)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `iridium-core/view/core/navigation/navbar.templ`, Line: 42, Col: 82}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `iridium-core/view/core/navigation/navbar.templ`, Line: 30, Col: 106}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 				if templ_7745c5c3_Err != nil {
@@ -94,7 +94,7 @@ func NavBar(nav *coreNav.NavBar) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</footer></div><!-- Topbar (default is top AND not mobile) --><template x-if=\"sideBarInitSide === 'top' && !$store.pageDim.isMobile()\"><section data-sidebar-section><ul data-topbar-list>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</footer></div><template x-if=\"sideBarInitSide === 'top' && !$store.pageDim.isMobile()\"><section data-sidebar-section><ul data-topbar-list>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

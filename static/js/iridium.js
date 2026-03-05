@@ -26,6 +26,12 @@ import confirmDialog from "./components/confirm_dialog.js"
 import {select} from "./components/select.js"
 import {repeater} from "./components/layouts/repeater.js";
 
+// main entry
+import { registerNavStore } from './utils/nav.js';
+import { registerNavItem } from './components/nav_item.js';
+import { registerNavBar } from './components/nav_bar.js';
+
+
 // HTMX
 window.htmx = htmx;
 window.flatpickr = flatpickr;
@@ -44,6 +50,9 @@ RegisterHtmxAlpineMorph();
 // Alpine Stores
 registerMobileStore(Alpine);
 registerDarkMode(Alpine);
+registerNavStore(Alpine);
+registerNavItem(Alpine);
+registerNavBar(Alpine);
 
 // Alpine Data Loaders
 Alpine.data('global_table', table);
