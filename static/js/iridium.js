@@ -41,7 +41,7 @@ Alpine.plugin(sort)
 RegisterHtmxAlpineMorph();
 
 // Alpine Stores
-registerMobileStore(Alpine); // ✅ same instance
+registerMobileStore(Alpine);
 
 // Alpine Data Loaders
 Alpine.data('global_table', table);
