@@ -10,6 +10,7 @@ import persist from '@alpinejs/persist'
 import sort from '@alpinejs/sort'
 import "./utils/general.js"
 import { registerMobileStore } from "./utils/mobile.js";
+import { registerDarkMode } from "./utils/dark_mode.js";
 import "./components/file_upload"
 import "./components/security"
 import form from "./components/form"
@@ -42,6 +43,7 @@ RegisterHtmxAlpineMorph();
 
 // Alpine Stores
 registerMobileStore(Alpine);
+registerDarkMode(Alpine);
 
 // Alpine Data Loaders
 Alpine.data('global_table', table);
