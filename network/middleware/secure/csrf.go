@@ -1,6 +1,7 @@
 package secure
 
 import (
+	"crypto/subtle"
 	"net/http"
 
 	"github.com/google/uuid"
@@ -21,7 +22,11 @@ func CSRFMiddleware(next http.Handler) http.Handler {
 
 		if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Method != http.MethodOptions && r.Method != http.MethodTrace {
 			requestToken := r.Header.Get("X-CSRF-Token")
-			if requestToken == "" || requestToken != token {
+			if requestToken == "" {
+				http.Error(w, "Invalid CSRF Token", http.StatusForbidden)
+				return
+			}
+			if subtle.ConstantTimeCompare([]byte(requestToken), []byte(token)) != 1 {
 				http.Error(w, "Invalid CSRF Token", http.StatusForbidden)
 				return
 			}
