@@ -117,6 +117,14 @@ type IridiumConfig struct {
 	// SessionMaxAge sets the lifetime of the authenticated session.
 	// Defaults to 8 hours.
 	SessionMaxAge time.Duration
+
+	// CSPMode swaps out Alpine.js for Alpine.js's CSP build.
+	// Enabling this increases your application's security, but inline Alpine
+	// expressions in the Attributes system (e.g. x-init, @click, x-on:*) will
+	// no longer work. Any Alpine behaviour must instead be registered via
+	// Alpine.data() in a nonce-tagged <script> block.
+	// See: https://alpinejs.dev/advanced/csp
+	CSPMode bool
 }
 
 func (c *IridiumConfig) GetLocation() *time.Location {
