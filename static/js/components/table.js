@@ -358,5 +358,16 @@ export default (config) => ({
     startDrag(id) { this.isDragging = true; this.toggleRowSelection(id); },
     getSelectedRowsJSON() { return JSON.stringify({ ids: this.selectedRows }); },
     handleDragEnter(id) { if (this.isDragging) { this.toggleRowSelection(id); } },
-    stopDrag() { this.isDragging = false }
+    stopDrag() { this.isDragging = false },
+
+    // Table helpers
+    hasActiveFilters() {
+        return Object.keys(this.filters).length > 0 || !!this.search;
+    },
+    activeFilterCount() {
+        return Object.keys(this.filters).length;
+    },
+    activeFilterEntries() {
+        return Object.entries(this.filters);
+    },
 });
