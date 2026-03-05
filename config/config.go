@@ -118,12 +118,15 @@ type IridiumConfig struct {
 	// Defaults to 8 hours.
 	SessionMaxAge time.Duration
 
-	// CSPMode swaps out Alpine.js for Alpine.js's CSP build.
-	// Enabling this increases your application's security, but inline Alpine
-	// expressions in the Attributes system (e.g. x-init, @click, x-on:*) will
-	// no longer work. Any Alpine behaviour must instead be registered via
-	// Alpine.data() in a nonce-tagged <script> block.
-	// See: https://alpinejs.dev/advanced/csp
+	// CSPMode swaps out Alpine.js for Alpine.js's CSP build and applies stricter
+	// HTMX configuration (allowEval, allowScriptTags disabled, selfRequestsOnly enabled).
+	// See: https://htmx.org/docs/#configuration-options & https://alpinejs.dev/advanced/csp
+	//
+	// Enabling this increases your application's security, but:
+	//   - Inline Alpine expressions in the Attributes system (e.g. x-init, @click, x-on:*)
+	//     will no longer work. Alpine behaviour must be registered via Alpine.data() in a
+	//     nonce-tagged <script> block.
+	//   - Any code relying on HTMX's eval-based features will need a workaround.
 	CSPMode bool
 }
 
