@@ -8,8 +8,9 @@ export default defineConfig({
         emptyOutDir: false,
         rollupOptions: {
             input: {
-                iridium: './static/js/iridium.js',
-                charts: './static/js/charts.js',
+                iridium:     './static/js/iridium.js',
+                iridium_csp: './static/js/iridium.csp.js',
+                charts:      './static/js/charts.js',
                 date_picker: './static/js/date_picker.js',
             },
             output: {
@@ -29,7 +30,7 @@ export default defineConfig({
                 drop_console: false,
             },
             mangle: true,
-            // Allow eval for htmx
+            // Allow eval for htmx - TODO possibly remove for CSP?
             parse: {
                 bare_returns: true
             },

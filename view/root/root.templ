@@ -3,17 +3,24 @@ package root
 import "github.com/iridiumgo/iridium/view/core/notification"
 import "github.com/iridiumgo/iridium/config"
 import "github.com/iridiumgo/iridium/core/context/ctxkeys"
-
+import "github.com/iridiumgo/iridium/core/security/csp"
 
 
 templ Root() {
 	<!DOCTYPE html>
 	<html lang={config.Config.AppLocale} class="dark">
 		<head>
+            {{
+                nonce := csp.Nonce(ctx)
+                irScript := "/static/assets/js/iridium.js"
+                if config.Config.CSPMode {
+                   irScript = "/static/assets/js/iridium.csp.js"
+                }
+            }}
 			<title>{config.Config.AppName}</title>
 			<meta charset="UTF-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-			<script type="module" src="/static/assets/js/iridium.js"></script>
+            <script type="module" src={irScript} nonce={ nonce }></script>
 			<link rel="stylesheet" href="/static/assets/css/core.css"/>
 			for _, tag := range config.Config.RootTags {
                 @templ.Raw(tag)
