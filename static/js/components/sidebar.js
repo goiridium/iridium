@@ -52,7 +52,7 @@ export default (sidebarInitSide) => ({
 
     // Derive current layout from intent and breakpoint
     recomputeLayout() {
-        const mobile = this.$store.pageDim.isMobile();
+        const mobile = Alpine.store('pageDim').isMobile();
         this.sidebarSide = (this.sideBarInitSide === 'top' && !mobile) ? 'top' : 'left';
 
         if (this.sidebarSide === 'top') {
@@ -69,7 +69,7 @@ export default (sidebarInitSide) => ({
     // Explicit orientation switch
     switchTo(side) {
         const target = (side === 'top' ? 'top' : 'left');
-        if (this.sidebarSide === 'left' && ! this.$store.pageDim.isMobile()) {
+        if (this.sidebarSide === 'left' && ! Alpine.store('pageDim').isMobile()) {
             this.lastDesktopState = (this.sidebarState === 'mini') ? 'mini' : 'full';
         }
         this.sideBarInitSide = target;
@@ -96,14 +96,14 @@ export default (sidebarInitSide) => ({
 
     // Desktop-left size controls (persist)
     setMini() {
-        if (this.sidebarSide === 'left' && ! this.$store.pageDim.isMobile()) {
+        if (this.sidebarSide === 'left' && ! Alpine.store('pageDim').isMobile()) {
             this.sidebarState = 'mini';
             this.lastDesktopState = 'mini';
             this.savePersisted();
         }
     },
     setFull() {
-        if (this.sidebarSide === 'left' && ! this.$store.pageDim.isMobile()) {
+        if (this.sidebarSide === 'left' && ! Alpine.store('pageDim').isMobile()) {
             this.sidebarState = 'full';
             this.lastDesktopState = 'full';
             this.savePersisted();
@@ -111,7 +111,7 @@ export default (sidebarInitSide) => ({
     },
     // Set hidden state (primarily for mobile open/close)
     setHidden(hidden) {
-        if (this.$store.pageDim.isMobile()) {
+        if (Alpine.store('pageDim').isMobile()) {
             this.sidebarState = hidden ? 'hidden' : 'full';
         }
     },

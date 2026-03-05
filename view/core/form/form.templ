@@ -51,7 +51,7 @@ templ (cf *Form) Component() {
           hx-indicator="#htmx-indicator"
           hidden
         ></div>
-              <input data-no-morph type="hidden" name="_touched"  :value="Array.from(touched).join(',')" />
+              <input data-no-morph type="hidden" name="_touched"  :value="getTouchedFields()" />
  for _, component := range cf.FieldsArr {
         if !component.IsHidden() {
             <div

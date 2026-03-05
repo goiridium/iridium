@@ -8,7 +8,8 @@ import focus from '@alpinejs/focus'
 import morph from '@alpinejs/morph'
 import persist from '@alpinejs/persist'
 import sort from '@alpinejs/sort'
-import "./components/utils"
+import "./utils/general.js"
+import { registerMobileStore } from "./utils/mobile.js";
 import "./components/file_upload"
 import "./components/security"
 import form from "./components/form"
@@ -37,8 +38,10 @@ Alpine.plugin(focus)
 Alpine.plugin(morph)
 Alpine.plugin(persist)
 Alpine.plugin(sort)
-
 RegisterHtmxAlpineMorph();
+
+// Alpine Stores
+registerMobileStore(Alpine); // ✅ same instance
 
 // Alpine Data Loaders
 Alpine.data('global_table', table);
@@ -72,7 +75,7 @@ document.body.addEventListener('htmx:responseError', function(evt) {
         errorMessage = evt.detail.xhr.responseText;
     }
 
-    // Dispatch event to Alpine
+    // Dispatch event notification window
     window.dispatchEvent(new CustomEvent('notify', {
         detail: {
             type: 'error',

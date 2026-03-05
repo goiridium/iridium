@@ -32,4 +32,7 @@ export default (touchedFields = []) => ({
             this.markTouched(e.detail?.name);
         }, true);
     },
+    getTouchedFields() {
+        return Array.from(this.touched).join(',');
+    }
 })

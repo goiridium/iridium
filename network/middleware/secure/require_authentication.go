@@ -42,16 +42,16 @@ func RequireUserAccount(next http.Handler) http.Handler {
 		// Check session not expired
 		expires_at, ok := session.Values["expires_at"]
 		if !ok {
-			http.Error(w, "Session expired. Please refresh the page.", http.StatusUnauthorized)
+			http.Redirect(w, r, loginPath, http.StatusSeeOther)
 			return
 		}
 		expiresAtUnix, ok := expires_at.(int64)
 		if !ok {
-			http.Error(w, "Session expired. Please refresh the page.", http.StatusUnauthorized)
+			http.Redirect(w, r, loginPath, http.StatusSeeOther)
 			return
 		}
 		if expiresAtUnix <= time.Now().Unix() {
-			http.Error(w, "Session expired. Please refresh the page.", http.StatusUnauthorized)
+			http.Redirect(w, r, loginPath, http.StatusSeeOther)
 			return
 		}
 
