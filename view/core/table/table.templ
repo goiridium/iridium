@@ -163,15 +163,13 @@ templ (c *Table[T]) BulkActionSection() {
 
 templ (c *Table[T]) ActiveFilters() {
     <div
-      x-collapse
-       x-show="Object.keys(filters).length > 0 || search"
+        x-collapse
+        x-show="hasActiveFilters()"
     >
-        <div
-            class="active-filters-container"
-        >
+        <div class="active-filters-container">
             <div class="active-filters-list">
                 <span class="text-sm">Active Filters:</span>
-                <template x-for="[key, value] in Object.entries(filters)" :key="key">
+                <template x-for="[key, value] in activeFilterEntries()" :key="key">
                     <button
                         @click="clearFilter(key)"
                         class="badge badge-secondary active-filter-badge"
@@ -309,7 +307,7 @@ templ (c *Table[T]) TableHeader() {
 }
 templ (c *Table[T]) FilterPopover() {
     if c.HasOneModalFilter() {
-        <div x-data="{ popoverOpen: false, activeFilters: 0, isModalFilterOpen:false }" class="filter-popover">
+        <div x-data="global_filter_popover" class="filter-popover">
             <button
                 x-ref="popoverButton"
                 @click="popoverOpen = !popoverOpen"
@@ -317,8 +315,8 @@ templ (c *Table[T]) FilterPopover() {
             >
                 @icons.Funnel.Component()
                 <span
-                    x-show="Object.keys(filters).length > 0"
-                    x-text="Object.keys(filters).length"
+                    x-show="activeFilterCount() > 0"
+                    x-text="activeFilterCount()"
                     class="filter-popover-badge"
                     x-cloak
                 ></span>
@@ -327,11 +325,7 @@ templ (c *Table[T]) FilterPopover() {
                 x-ref="popover"
                 x-show="popoverOpen"
                 x-trap.inert="popoverOpen"
-                @click.away="
-                    if (!isModalFilterOpen && !$event.target.closest('.flatpickr-calendar')) {
-                        popoverOpen = false
-                    }
-                "
+                @click.away="handleClickAway($event, isModalFilterOpen)"
                 @modalfilter.window="isModalFilterOpen = true"
                 @modalfilter-close.window="isModalFilterOpen = false"
                 @keydown.escape.window="popoverOpen = false"
@@ -345,7 +339,7 @@ templ (c *Table[T]) FilterPopover() {
                     <div class="filter-popover-header">
                         <h3 class="filter-popover-title">Filters</h3>
                         <button
-                            :data-disabled="Object.keys(filters).length === 0"
+                            :data-disabled="activeFilterCount() === 0"
                             @click="clearAllFilters(); popoverOpen = false"
                         >
                             Reset
@@ -361,7 +355,7 @@ templ (c *Table[T]) FilterPopover() {
                 </div>
             </div>
         </div>
-	}
+    }
 }
 
 templ (c *Table[T]) TableSkeleton() {

@@ -25,6 +25,7 @@ import sidebar from "./components/sidebar.js"
 import confirmDialog from "./components/confirm_dialog.js"
 import {select} from "./components/select.js"
 import {repeater} from "./components/layouts/repeater.js";
+import tableFilterPopover from "./components/filter_popover.js"
 
 // main entry
 import { registerNavStore } from './utils/nav.js';
@@ -64,6 +65,7 @@ Alpine.data('global_sse', sse);
 Alpine.data('global_form', form);
 Alpine.data('global_select', select);
 Alpine.data('global_repeater', repeater)
+Alpine.data('global_filter_popover', tableFilterPopover);
 
 // Config
 // hx-history is unfortunately disabled. And we're forcing full ctxPage reloads on back and forward buttons...
