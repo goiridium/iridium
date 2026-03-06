@@ -1,7 +1,9 @@
 import Alpine from "@alpinejs/csp";
+import htmx from 'htmx.org';
 import { init } from "./iridium.core.js";
-init(Alpine);
 
-window.htmx.config.allowEval = false
-window.htmx.config.allowScriptTags = false
-window.htmx.config.selfRequestsOnly = true
+htmx.config.allowEval = false
+htmx.config.allowScriptTags = false
+htmx.config.selfRequestsOnly = true
+
+init(Alpine, htmx);
