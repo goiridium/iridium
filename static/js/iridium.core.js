@@ -1,6 +1,4 @@
-import htmx from 'htmx.org';
 import 'htmx-ext-preload';
-import Alpine from "@alpinejs/csp";
 import resize from '@alpinejs/resize'
 import anchor from '@alpinejs/anchor'
 import collapse from '@alpinejs/collapse'
@@ -33,77 +31,82 @@ import { registerNavItem } from './components/nav_item.js';
 import { registerNavBar } from './components/nav_bar.js';
 
 
-// HTMX
-window.htmx = htmx;
-window.flatpickr = flatpickr;
+export function init(Alpine, htmx) {
+    window.htmx = htmx;
+    window.flatpickr = flatpickr;
 
-// Alpine
-window.Alpine = Alpine;
-Alpine.plugin(anchor)
-Alpine.plugin(resize)
-Alpine.plugin(collapse)
-Alpine.plugin(focus)
-Alpine.plugin(morph)
-Alpine.plugin(persist)
-Alpine.plugin(sort)
-RegisterHtmxAlpineMorph();
+    // HTMX
+    window.htmx = htmx;
+    window.flatpickr = flatpickr;
 
-// Alpine Stores
-registerMobileStore(Alpine);
-registerDarkMode(Alpine);
-registerNavStore(Alpine);
-registerNavItem(Alpine);
-registerNavBar(Alpine);
+    // Alpine
+    window.Alpine = Alpine;
+    Alpine.plugin(anchor)
+    Alpine.plugin(resize)
+    Alpine.plugin(collapse)
+    Alpine.plugin(focus)
+    Alpine.plugin(morph)
+    Alpine.plugin(persist)
+    Alpine.plugin(sort)
+    RegisterHtmxAlpineMorph();
 
-// Alpine Data Loaders
-Alpine.data('global_table', table);
-Alpine.data('global_date_picker', date_picker);
-Alpine.data('global_notifications', notifications);
-Alpine.data('global_sidebar', sidebar);
-Alpine.data('global_confirm_dialog', confirmDialog);
-Alpine.data('global_sse', sse);
-Alpine.data('global_form', form);
-Alpine.data('global_select', select);
-Alpine.data('global_repeater', repeater)
-Alpine.data('global_filter_popover', tableFilterPopover);
+    // Alpine Stores
+    registerMobileStore(Alpine);
+    registerDarkMode(Alpine);
+    registerNavStore(Alpine);
+    registerNavItem(Alpine);
+    registerNavBar(Alpine);
 
-// Config
-// hx-history is unfortunately disabled. And we're forcing full ctxPage reloads on back and forward buttons...
-// There is likely a more elegant way to do this, but it probably requires cleaning up all alpine.js components
-// prior to saving them which seems like a lot of trouble. This is an improvement for the future.
-// https://htmx.org/essays/the-fetchening/
-htmx.config.historyCacheSize = 0;
-window.addEventListener('popstate', function(evt) {
-    window.location.reload();
-});
+    // Alpine Data Loaders
+    Alpine.data('global_table', table);
+    Alpine.data('global_date_picker', date_picker);
+    Alpine.data('global_notifications', notifications);
+    Alpine.data('global_sidebar', sidebar);
+    Alpine.data('global_confirm_dialog', confirmDialog);
+    Alpine.data('global_sse', sse);
+    Alpine.data('global_form', form);
+    Alpine.data('global_select', select);
+    Alpine.data('global_repeater', repeater)
+    Alpine.data('global_filter_popover', tableFilterPopover);
 
-Alpine.start();
+    // Config
+    // hx-history is unfortunately disabled. And we're forcing full ctxPage reloads on back and forward buttons...
+    // There is likely a more elegant way to do this, but it probably requires cleaning up all alpine.js components
+    // prior to saving them which seems like a lot of trouble. This is an improvement for the future.
+    // https://htmx.org/essays/the-fetchening/
+    htmx.config.historyCacheSize = 0;
+    window.addEventListener('popstate', function (evt) {
+        window.location.reload();
+    });
+
+    Alpine.start();
 
 
-// HTMX Errors
-document.body.addEventListener('htmx:responseError', function(evt) {
-    let errorMessage = "An error occurred while processing your request.";
+    // HTMX Errors
+    document.body.addEventListener('htmx:responseError', function (evt) {
+        let errorMessage = "An error occurred while processing your request.";
 
-    if (evt.detail.xhr.responseText) {
-        errorMessage = evt.detail.xhr.responseText;
-    }
-
-    // Dispatch event notification window
-    window.dispatchEvent(new CustomEvent('notify', {
-        detail: {
-            type: 'error',
-            description: errorMessage,
-            message: "Request Error",
+        if (evt.detail.xhr.responseText) {
+            errorMessage = evt.detail.xhr.responseText;
         }
-    }));
-});
 
-document.body.addEventListener('htmx:sendError', function(evt) {
-    window.dispatchEvent(new CustomEvent('notify', {
-        detail: {
-            type: 'error',
-            description: "Network error. Please check your connection.",
-            message: "Request Failed",
-        }
-    }));
-});
+        // Dispatch event notification window
+        window.dispatchEvent(new CustomEvent('notify', {
+            detail: {
+                type: 'error',
+                description: errorMessage,
+                message: "Request Error",
+            }
+        }));
+    });
+
+    document.body.addEventListener('htmx:sendError', function (evt) {
+        window.dispatchEvent(new CustomEvent('notify', {
+            detail: {
+                type: 'error',
+                description: "Network error. Please check your connection.",
+                message: "Request Failed",
+            }
+        }));
+    });
+}

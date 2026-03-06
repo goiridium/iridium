@@ -115,25 +115,28 @@ func HashPassword(password string) (string, error) {
 }
 
 // LogoutUser logs out an authenticated user.
-func (a *Context) LogoutUser() {
+func (a *Context) LogoutUser() error {
+	// Invalidate auth session
 	session, err := auth.Store.Get(a.Request, ctxkeys.AuthSessionId)
 	if err != nil {
-		// errorNotification()
-		return
+		return err
 	}
-
-	// Invalidate the session
 	session.Values = make(map[any]any)
-	session.Options.MaxAge = -1 // ← tells browser to delete the cookie
+	session.Options.MaxAge = -1
+	session.Save(a.Request, a.Writer)
 
-	err = session.Save(a.Request, a.Writer)
+	// Rotate CSRF token
+	csrfSession, err := auth.Store.Get(a.Request, string(ctxkeys.CSRF))
 	if err != nil {
-		// errorNotification()
-		return
+		return err
 	}
+	csrfSession.Values = make(map[any]any)
+	csrfSession.Options.MaxAge = -1
+	csrfSession.Save(a.Request, a.Writer)
 
 	a.AppendHXTrigger("HX-Trigger", "ClearHTMXSession")
 	a.HardReload()
+	return nil
 }
 
 // GetAnonSession returns the anonymous session ID (UUID/Random String).

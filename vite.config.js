@@ -9,7 +9,7 @@ export default defineConfig({
         rollupOptions: {
             input: {
                 iridium:     './static/js/iridium.js',
-                iridium_csp: './static/js/iridium.csp.js',
+                'iridium.csp': './static/js/iridium.csp.js',
                 charts:      './static/js/charts.js',
                 date_picker: './static/js/date_picker.js',
             },

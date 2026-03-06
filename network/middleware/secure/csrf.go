@@ -1,6 +1,7 @@
 package secure
 
 import (
+	"context"
 	"crypto/subtle"
 	"net/http"
 
@@ -32,7 +33,8 @@ func CSRFMiddleware(next http.Handler) http.Handler {
 			}
 		}
 
+		ctx := context.WithValue(r.Context(), ctxkeys.CSRF, token)
 		w.Header().Set("X-CSRF-Token", token)
-		next.ServeHTTP(w, r)
+		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
