@@ -29,7 +29,13 @@ func (a *SessionVars) User() (auth.IUser, bool) {
 		return nil, false
 	}
 	userType := auth.UserFactory()
-	user, err := userType.GetById(userId.(uint))
+
+	var uid uint
+	var ok bool
+	if uid, ok = userId.(uint); !ok {
+		return nil, false
+	}
+	user, err := userType.GetById(uid)
 	if err != nil {
 		return nil, false
 	}

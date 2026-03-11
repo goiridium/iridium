@@ -114,35 +114,10 @@ func Any(ctx context.CustomContext, abilities []string, args ...any) bool {
 	return false
 }
 
-//// Authorize checks authorization and returns an error if denied
-//func Authorize(ctx context.CustomContext, ability string, target interface{}) error {
-//	response := check(ctx, ability, target)
-//	if !response.Allowed {
-//		if response.Message != "" {
-//			return fmt.Errorf("%s", response.Message)
-//		}
-//		return fmt.Errorf("unauthorized to %s", ability)
-//	}
-//	return nil
-//}
-
 // Inspect returns a Response object with detailed authorization info
 func Inspect(ctx context.CustomContext, ability string, args ...any) auth.Response {
 	return check(ctx, ability, args...)
 }
-
-// ForUser checks abilities for a specific user (bypass ctx.User())
-//func ForUser(ctx context.CustomContext, user interface{}, ability string, target interface{}) bool {
-//	// Create a new context with the specified user
-//	newCtx := &context.Context{
-//		Request: ctx.GetRequest(),
-//		Writer:  ctx.GetWriter(),
-//	}
-//	// This requires your context package to support setting user
-//	// For now, we'll use the existing context
-//	// You may need to add a SetUser method to your Context
-//	return Can(newCtx, ability, target)
-//}
 
 // HasAbilities checks if user has all the given abilities
 func HasAbilities(ctx context.CustomContext, abilities []string, args ...any) bool {

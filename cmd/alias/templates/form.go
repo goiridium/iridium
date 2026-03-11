@@ -32,7 +32,7 @@ func Form(d ...driver.IDriver[{{.QualifiedTypeName}}]) *form.FormDefinitionResol
 	}
 }
 
-// Form Fields
+// Form Fields //
 
 func FormInput(name string) *components.InputResolvable[{{.QualifiedTypeName}}, string] {
 	return components.NewInputResolvable[{{.QualifiedTypeName}}, string](name)
@@ -71,7 +71,7 @@ func FormCustom(name string) *components.CustomResolvable[{{.QualifiedTypeName}}
 }
 
 
-// Form Layouts
+// Form Layouts //
 
 func FormGrid(name string) *layout.GridResolvable[{{.QualifiedTypeName}}] {
 	return layout.NewGridResolvable[{{.QualifiedTypeName}}](name)
@@ -79,10 +79,6 @@ func FormGrid(name string) *layout.GridResolvable[{{.QualifiedTypeName}}] {
 
 func FormCard(name string) *layout.CardResolvable[{{.QualifiedTypeName}}] {
 	return layout.NewCardResolvable[{{.QualifiedTypeName}}](name)
-}
-
-func FormRepeater(name string) *repeater.RepeaterResolvable[{{.QualifiedTypeName}}] {
-	return repeater.NewRepeaterResolvable[{{.QualifiedTypeName}}](name)
 }
 
 func FormTabs(name string) *tabs.TabContainerResolvable[{{.QualifiedTypeName}}] {
@@ -125,3 +121,9 @@ func init(){
 	batch.RegisterUserType[{{.QualifiedTypeName}}]()
 }
 `
+
+/*
+func FormRepeater(name string) *repeater.RepeaterResolvable[{{.QualifiedTypeName}}] {
+	return repeater.NewRepeaterResolvable[{{.QualifiedTypeName}}](name)
+}
+*/

@@ -1,6 +1,7 @@
 package form
 
 import (
+	"fmt"
 	"net/url"
 	"strings"
 	"time"
@@ -81,11 +82,19 @@ func init() {
 	}
 
 	Encoder.RegisterCustomTypeFunc(func(x any) ([]string, error) {
-		return []string{formatFunc(x.(time.Time))}, nil
+		t, ok := x.(time.Time)
+		if !ok {
+			return nil, fmt.Errorf("expected time.Time, got %T", x)
+		}
+
+		return []string{formatFunc(t)}, nil
 	}, time.Time{})
 
 	Encoder.RegisterCustomTypeFunc(func(x any) ([]string, error) {
-		t := x.(*time.Time)
+		t, ok := x.(*time.Time)
+		if !ok {
+			return nil, fmt.Errorf("expected *time.Time, got %T", x)
+		}
 		if t == nil {
 			return []string{""}, nil
 		}
@@ -93,7 +102,10 @@ func init() {
 	}, &time.Time{})
 
 	Encoder.RegisterCustomTypeFunc(func(x any) ([]string, error) {
-		times := x.([]time.Time)
+		times, ok := x.([]time.Time)
+		if !ok {
+			return nil, fmt.Errorf("expected []time.Time, got %T", x)
+		}
 		results := make([]string, len(times))
 		for i, t := range times {
 			results[i] = formatFunc(t)
@@ -102,7 +114,10 @@ func init() {
 	}, []time.Time{})
 
 	Encoder.RegisterCustomTypeFunc(func(x any) ([]string, error) {
-		times := x.([]*time.Time)
+		times, ok := x.([]*time.Time)
+		if !ok {
+			return nil, fmt.Errorf("expected []*time.Time, got %T", x)
+		}
 		results := make([]string, len(times))
 		for i, t := range times {
 			if t != nil {

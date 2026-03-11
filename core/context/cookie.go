@@ -1,8 +1,9 @@
 package context
 
 import (
+	cryptorand "crypto/rand"
+	"encoding/binary"
 	"errors"
-	"math/rand"
 	"net/http"
 	"time"
 
@@ -10,6 +11,7 @@ import (
 	"github.com/gorilla/sessions"
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/config"
+	"github.com/iridiumgo/iridium/core/cache/usercache"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/core/logger"
 	"golang.org/x/crypto/bcrypt"
@@ -40,10 +42,13 @@ func init() {
 }
 
 func loginTimebox() time.Duration {
-	jitter := time.Duration(rand.Int63n(int64(100 * time.Millisecond)))
+	var b [8]byte
+	if _, err := cryptorand.Read(b[:]); err != nil {
+		return 600 * time.Millisecond
+	}
+	jitter := time.Duration(binary.LittleEndian.Uint64(b[:]) % uint64(100*time.Millisecond))
 	return 500*time.Millisecond + jitter
 }
-
 func (c *Context) LoginUser(email, password string) (auth.IUser, error) {
 	start := time.Now()
 	box := loginTimebox()
@@ -89,7 +94,11 @@ func (c *Context) LoginUser(email, password string) (auth.IUser, error) {
 	}
 
 	// Create fresh session
-	session, _ := auth.Store.New(c.Request, ctxkeys.AuthSessionId)
+	session, err := auth.Store.New(c.Request, ctxkeys.AuthSessionId)
+	if err != nil {
+		logger.Error("Error when attempting to create new session: ", err)
+		return nil, err
+	}
 	session.Values["user_id"] = user.GetId()
 	session.Values["created_at"] = time.Now().Unix()
 	session.Values["expires_at"] = time.Now().Add(sessionMaxAge * time.Second).Unix()
@@ -100,9 +109,8 @@ func (c *Context) LoginUser(email, password string) (auth.IUser, error) {
 		SameSite: config.Config.GetCookieSameSite(),
 		Path:     "/",
 	}
-	_ = session.Save(c.Request, c.Writer)
-
-	return user, nil
+	err = session.Save(c.Request, c.Writer)
+	return user, err
 }
 
 func ComparePassword(hashedPassword, plainPassword string) bool {
@@ -116,14 +124,26 @@ func HashPassword(password string) (string, error) {
 
 // LogoutUser logs out an authenticated user.
 func (a *Context) LogoutUser() error {
-	// Invalidate auth session
 	session, err := auth.Store.Get(a.Request, ctxkeys.AuthSessionId)
 	if err != nil {
 		return err
 	}
+
+	// Invalidate any user caching middleware.
+	if uid, ok := session.Values["user_id"]; ok {
+		if id, ok := uid.(uint); ok {
+			if c, ok := usercache.GetMemoryCache(); ok {
+				c.Invalidate(id)
+			}
+		}
+	}
+
 	session.Values = make(map[any]any)
 	session.Options.MaxAge = -1
-	session.Save(a.Request, a.Writer)
+	err = session.Save(a.Request, a.Writer)
+	if err != nil {
+		return err
+	}
 
 	// Rotate CSRF token
 	csrfSession, err := auth.Store.Get(a.Request, string(ctxkeys.CSRF))
@@ -132,7 +152,10 @@ func (a *Context) LogoutUser() error {
 	}
 	csrfSession.Values = make(map[any]any)
 	csrfSession.Options.MaxAge = -1
-	csrfSession.Save(a.Request, a.Writer)
+	err = csrfSession.Save(a.Request, a.Writer)
+	if err != nil {
+		return err
+	}
 
 	a.AppendHXTrigger("HX-Trigger", "ClearHTMXSession")
 	a.HardReload()
