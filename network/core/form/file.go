@@ -74,9 +74,8 @@ func RunFileUploadCallback[T core.Model](v *form.FormResolvable[T]) http.Handler
 				w.Write([]byte(i18n.T("errors.bad_request")))
 				return
 			}
-			w.WriteHeader(http.StatusOK)
-			w.Write([]byte(uuid))
 			w.Header().Set("Content-Type", "text/plain")
+			w.Write([]byte(uuid))
 			return
 
 		case http.MethodGet:

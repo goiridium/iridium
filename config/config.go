@@ -141,7 +141,8 @@ func NewIridiumConfig() *IridiumConfig {
 	return &IridiumConfig{
 		AppName:                   "Iridium",
 		AppDescription:            "v0.1.0",
-		AppKey:                    "dawdaw",
+		AppKey:                    "",
+		AppEncryptionKey:          "",
 		AppIcon:                   icons.Anvil,
 		AppLocale:                 "en",
 		AppEnv:                    "development",
@@ -165,7 +166,7 @@ func SetIridiumConfig(config *IridiumConfig) {
 	Config = config
 
 	if Config.AppKey == "" || Config.AppEncryptionKey == "" {
-		panic("app_key and app_encryption_key must be set in config to secure random values. You can run this in your terminal to get one openssl rand -base64 64")
+		panic("app_key and app_encryption_key must be set in config to secure random values. You can run this in your terminal to get them: openssl rand -base64 64, openssl rand -base64 32")
 	}
 	if Config.IsProduction() {
 		config.EnableInternalAsserts = false
