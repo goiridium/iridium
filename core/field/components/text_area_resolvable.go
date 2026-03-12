@@ -83,7 +83,7 @@ func (i *TextAreaResolvable[T, Val]) SpellCheckFn(fn func(fieldContext *ctxForm.
 }
 
 // Copy
-func (i *TextAreaResolvable[T, Val]) Resolve(ctx *ctxForm.Field[T]) field.IFormField {
+func (i *TextAreaResolvable[T, Val]) Resolve(ctx *ctxForm.Field[T]) field.IField {
 	return bootstrap.MustResolveConcreteWithContext[*TextAreaResolvable[T, Val], *TextAreaConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.TextAreaResolver, i,
 	)

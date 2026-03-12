@@ -253,7 +253,7 @@ func (i *TimeResolvable[T, Val]) PostfixIconFn(fn func(fieldContext *ctxForm.Fie
 }
 
 // Other
-func (i *TimeResolvable[T, Val]) Resolve(ctx *ctxForm.Field[T]) field.IFormField {
+func (i *TimeResolvable[T, Val]) Resolve(ctx *ctxForm.Field[T]) field.IField {
 	return bootstrap.MustResolveConcreteWithContext[*TimeResolvable[T, Val], *TimeConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.TimeResolver, i,
 	)

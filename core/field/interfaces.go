@@ -27,7 +27,7 @@ type IFormFieldResolvable[T core.Model] interface {
 	ICopiableField[T]
 	IFieldResolvable[T]
 	GetActionable() *traits2.Actionable
-	Resolve(context *ctxForm.Field[T]) IFormField
+	Resolve(context *ctxForm.Field[T]) IField
 	ISetFormRoute(fn routes.SlugResolver)
 	ISetNestedPrefixKey(prefix string)
 	ISetRelationshipPrefixKey(prefix string)
@@ -81,16 +81,12 @@ type IFieldFileUpload[T core.Model] interface {
 	GetFilePondDriver() files.FilePondDriver
 }
 
-type IFormField interface {
-	IField
-}
-
 type IFormLayout interface {
 	IField
-	GetFields() []IFormField
-	GetFieldMap() map[string]IFormField
-	SetFields(fields []IFormField)
-	SetFieldMap(fieldsMap map[string]IFormField)
+	GetFields() []IField
+	GetFieldMap() map[string]IField
+	SetFields(fields []IField)
+	SetFieldMap(fieldsMap map[string]IField)
 }
 
 // Other
@@ -100,7 +96,7 @@ type ICopiableField[T core.Model] interface {
 
 type FormResolutionResult struct {
 	Fields              []IField
-	FieldsMap           map[string]IFormField
+	FieldsMap           map[string]IField
 	AllValidationPassed bool
 	// TouchedFields keeps track of which fields where touched during the form resolution by
 	// Iridium itself. Meaning fields along an AfterStateUpdated chain that were not directly interacted with by the user.

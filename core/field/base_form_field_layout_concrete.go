@@ -3,8 +3,8 @@ package field
 type BaseFormFieldLayoutConcrete struct {
 	BaseFormFieldConcrete
 	GridColumnMap map[string]int
-	Fields        []IFormField
-	FieldsMap     map[string]IFormField
+	Fields        []IField
+	FieldsMap     map[string]IField
 }
 
 func NewBaseFormFieldLayoutConcrete(name string) *BaseFormFieldLayoutConcrete {
@@ -13,17 +13,17 @@ func NewBaseFormFieldLayoutConcrete(name string) *BaseFormFieldLayoutConcrete {
 	}
 }
 
-func (g *BaseFormFieldLayoutConcrete) GetFields() []IFormField {
+func (g *BaseFormFieldLayoutConcrete) GetFields() []IField {
 	return g.Fields
 }
-func (g *BaseFormFieldLayoutConcrete) GetFieldMap() map[string]IFormField {
+func (g *BaseFormFieldLayoutConcrete) GetFieldMap() map[string]IField {
 	return g.FieldsMap
 }
 
-func (g *BaseFormFieldLayoutConcrete) SetFields(fields []IFormField) {
+func (g *BaseFormFieldLayoutConcrete) SetFields(fields []IField) {
 	g.Fields = fields
 }
 
-func (g *BaseFormFieldLayoutConcrete) SetFieldMap(fieldsMap map[string]IFormField) {
+func (g *BaseFormFieldLayoutConcrete) SetFieldMap(fieldsMap map[string]IField) {
 	g.FieldsMap = fieldsMap
 }

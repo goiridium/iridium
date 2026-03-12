@@ -145,7 +145,7 @@ func (rr *RepeaterResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 	}
 }
 
-func (rg *RepeaterResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IFormField {
+func (rg *RepeaterResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
 	return bootstrap.MustResolveConcreteWithContext[*RepeaterResolvable[T], *RepeaterConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.RepeaterResolver, rg,
 	)

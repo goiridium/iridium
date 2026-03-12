@@ -17,7 +17,7 @@ func RegisterBaseFormFieldLayoutResolvers[T core.Model]() {
 			//	fieldUtil.ConstrainColumnSpans(gridColumnMap, field)
 			//}
 
-			var fields []IFormField
+			var fields []IField
 			for _, f := range brfl.GetFields(&ctx.FormSubmit) {
 				fields = append(fields, f.Resolve(ctx))
 			}

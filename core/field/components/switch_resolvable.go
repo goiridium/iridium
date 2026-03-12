@@ -35,7 +35,7 @@ func (i *SwitchResolvable[T, Val]) CheckBoxFn(fn func(ctx *ctxForm.Field[T]) boo
 	return i
 }
 
-func (i *SwitchResolvable[T, Val]) Resolve(ctx *ctxForm.Field[T]) field.IFormField {
+func (i *SwitchResolvable[T, Val]) Resolve(ctx *ctxForm.Field[T]) field.IField {
 	return bootstrap.MustResolveConcreteWithContext[*SwitchResolvable[T, Val], *SwitchConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.SwitchResolver, i,
 	)

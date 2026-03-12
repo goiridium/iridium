@@ -237,7 +237,7 @@ func (s *SelectResolvable[T, Val]) MinFn(fn func(ctx *ctxForm.Field[T]) int) *Se
 	return s
 }
 
-func (s *SelectResolvable[T, Val]) Resolve(ctx *ctxForm.Field[T]) field.IFormField {
+func (s *SelectResolvable[T, Val]) Resolve(ctx *ctxForm.Field[T]) field.IField {
 	if s.NativeBool {
 		return bootstrap.MustResolveConcreteWithContext[*SelectResolvable[T, Val], *SelectNativeConcrete, *ctxForm.Field[T]](
 			ctx, resolvers.SelectNativeResolver, s,

@@ -31,16 +31,16 @@ func NewCardConcrete(name string) *CardConcrete {
 	}
 }
 
-func (g *CardConcrete) Schema(fields ...field.IFormField) *CardConcrete {
+func (g *CardConcrete) Schema(fields ...field.IField) *CardConcrete {
 	g.Fields = fields
 	return g
 }
 
-func (g *CardConcrete) GetFields() []field.IFormField {
+func (g *CardConcrete) GetFields() []field.IField {
 	return g.Fields
 }
 
-func (g *CardConcrete) GetSchema() []field.IFormField {
+func (g *CardConcrete) GetSchema() []field.IField {
 	return g.Fields
 }
 

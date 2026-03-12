@@ -94,7 +94,7 @@ func (tr *TabResolvable[T]) DisabledFn(disabled func(ctx *ctxForm.Field[T]) bool
 // Other
 
 // Resolve resolves the current tab to it's concrete representation based on the current request context
-func (tr *TabResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IFormField {
+func (tr *TabResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
 	return bootstrap.MustResolveConcreteWithContext[*TabResolvable[T], *TabConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.TabResolver, tr,
 	)
