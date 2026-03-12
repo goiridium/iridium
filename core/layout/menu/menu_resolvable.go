@@ -8,32 +8,32 @@ import (
 	"github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxAction"
-	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/core/tools"
 )
 
 type MenuResolvable[Context context.CustomContext] struct {
 	*traits.Actionable
-	TitleStr    util.Resolvable[Context, string]
+	TitleStr    tools.Resolvable[Context, string]
 	MenuActions []*MenuActionResolvable[Context]
-	PositionStr util.Resolvable[Context, MenuOffSet]
-	OffsetPxStr util.Resolvable[Context, int]
+	PositionStr tools.Resolvable[Context, MenuOffSet]
+	OffsetPxStr tools.Resolvable[Context, int]
 }
 
 func NewMenuResolvable[Context context.CustomContext]() *MenuResolvable[Context] {
 	return &MenuResolvable[Context]{
 		Actionable:  traits.NewActionable(),
 		MenuActions: make([]*MenuActionResolvable[Context], 0),
-		PositionStr: util.Resolvable[Context, MenuOffSet]{IsStatic: true, StaticValue: MenuOffSetBottom},
+		PositionStr: tools.Resolvable[Context, MenuOffSet]{IsStatic: true, StaticValue: MenuOffSetBottom},
 	}
 }
 
 func (rm *MenuResolvable[Context]) Title(title string) *MenuResolvable[Context] {
-	util.SetFieldValue(&rm.TitleStr, title)
+	tools.SetFieldValue(&rm.TitleStr, title)
 	return rm
 }
 
 func (rm *MenuResolvable[Context]) TitleFn(fn func(ctx *ctxAction.Action) string) *MenuResolvable[Context] {
-	util.SetFieldValue(&rm.TitleStr, fn)
+	tools.SetFieldValue(&rm.TitleStr, fn)
 	return rm
 }
 
@@ -46,22 +46,22 @@ func (rm *MenuResolvable[Context]) Actions(actions ...*MenuActionResolvable[Cont
 }
 
 func (rm *MenuResolvable[Context]) Position(position MenuOffSet) *MenuResolvable[Context] {
-	util.SetFieldValue(&rm.PositionStr, position)
+	tools.SetFieldValue(&rm.PositionStr, position)
 	return rm
 }
 
 func (rm *MenuResolvable[Context]) PositionFn(position func(ctx Context) MenuOffSet) *MenuResolvable[Context] {
-	util.SetFieldValue(&rm.PositionStr, position)
+	tools.SetFieldValue(&rm.PositionStr, position)
 	return rm
 }
 
 func (rm *MenuResolvable[Context]) OffsetPx(offsetPx int) *MenuResolvable[Context] {
-	util.SetFieldValue(&rm.OffsetPxStr, offsetPx)
+	tools.SetFieldValue(&rm.OffsetPxStr, offsetPx)
 	return rm
 }
 
 func (rm *MenuResolvable[Context]) OffsetPxFn(offsetPx func(ctx Context) int) *MenuResolvable[Context] {
-	util.SetFieldValue(&rm.OffsetPxStr, offsetPx)
+	tools.SetFieldValue(&rm.OffsetPxStr, offsetPx)
 	return rm
 }
 

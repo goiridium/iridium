@@ -19,7 +19,7 @@ import (
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 	util2 "github.com/iridiumgo/iridium/core/page/util"
 	"github.com/iridiumgo/iridium/core/routes"
-	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/core/tools"
 	"github.com/iridiumgo/iridium/core/widget"
 	networkForm "github.com/iridiumgo/iridium/network/core/form"
 	routes2 "github.com/iridiumgo/iridium/network/routes"
@@ -106,37 +106,37 @@ func (ptp *PanelFormRecordPage[T]) Slug(slug string) {
 
 // Title sets the title of the page.
 func (cpp *PanelFormRecordPage[T]) Title(value string) *PanelFormRecordPage[T] {
-	util.SetFieldValue(&cpp.PanelPageResolvable.TitleStr, value)
+	tools.SetFieldValue(&cpp.PanelPageResolvable.TitleStr, value)
 	return cpp
 }
 
 // TitleFn is a callback alias for Title.
 func (cpp *PanelFormRecordPage[T]) TitleFn(fn func(ctx *ctxPanel.PanelPageRecordContext[T]) string) *PanelFormRecordPage[T] {
-	util.SetFieldValue(&cpp.PanelPageResolvable.TitleStr, fn)
+	tools.SetFieldValue(&cpp.PanelPageResolvable.TitleStr, fn)
 	return cpp
 }
 
 // Description sets the description of the page.
 func (cpp *PanelFormRecordPage[T]) Description(value string) *PanelFormRecordPage[T] {
-	util.SetFieldValue(&cpp.PanelPageResolvable.DescriptionStr, value)
+	tools.SetFieldValue(&cpp.PanelPageResolvable.DescriptionStr, value)
 	return cpp
 }
 
 // DescriptionFn is a callback alias for Description.
 func (cpp *PanelFormRecordPage[T]) DescriptionFn(fn func(ctx *ctxPanel.PanelPageRecordContext[T]) string) *PanelFormRecordPage[T] {
-	util.SetFieldValue(&cpp.PanelPageResolvable.DescriptionStr, fn)
+	tools.SetFieldValue(&cpp.PanelPageResolvable.DescriptionStr, fn)
 	return cpp
 }
 
 // HasBreadCrumbs enables breadcrumbs for the page.
 func (cpp *PanelFormRecordPage[T]) HasBreadCrumbs() *PanelFormRecordPage[T] {
-	util.SetFieldValue(&cpp.PanelPageResolvable.HasBreadCrumbsBool, true)
+	tools.SetFieldValue(&cpp.PanelPageResolvable.HasBreadCrumbsBool, true)
 	return cpp
 }
 
 // HasBreadCrumbsFn is a callback alias for HasBreadCrumbs.
 func (cpp *PanelFormRecordPage[T]) HasBreadCrumbsFn(fn func(ctx *ctxPanel.PanelPageRecordContext[T]) bool) *PanelFormRecordPage[T] {
-	util.SetFieldValue(&cpp.PanelPageResolvable.HasBreadCrumbsBool, fn)
+	tools.SetFieldValue(&cpp.PanelPageResolvable.HasBreadCrumbsBool, fn)
 	return cpp
 }
 
@@ -203,17 +203,17 @@ func (cpp *PanelFormRecordPage[T]) AppendCustomMiddleware(middleware ...func(nex
 }
 
 func (cpp *PanelFormRecordPage[T]) ContentSize(value enum.PageSize) *PanelFormRecordPage[T] {
-	util.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, value)
+	tools.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, value)
 	return cpp
 }
 
 func (cpp *PanelFormRecordPage[T]) ContentSizeFn(fn func(ctx *ctxPanel.PanelPageRecordContext[T]) enum.PageSize) *PanelFormRecordPage[T] {
-	util.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, fn)
+	tools.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, fn)
 	return cpp
 }
 
 func (cpp *PanelFormRecordPage[T]) SubNavigable(fn func(ctx *ctxPanel.PanelPageRecordContext[T]) enum.PageSize) *PanelFormRecordPage[T] {
-	util.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, fn)
+	tools.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, fn)
 	return cpp
 }
 

@@ -8,14 +8,14 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/table/column/components/config"
-	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/core/tools"
 )
 
 type BadgeColumnCellResolvable[T core.Model] struct {
-	PrefixIconObj  util.Resolvable[*ctxDriver.TableCell[T], *icon.Icon]
-	PostfixIconObj util.Resolvable[*ctxDriver.TableCell[T], *icon.Icon]
-	VariantStr     util.Resolvable[*ctxDriver.TableCell[T], config.BadgeVariant]
-	CustomColorStr util.Resolvable[*ctxDriver.TableCell[T], string]
+	PrefixIconObj  tools.Resolvable[*ctxDriver.TableCell[T], *icon.Icon]
+	PostfixIconObj tools.Resolvable[*ctxDriver.TableCell[T], *icon.Icon]
+	VariantStr     tools.Resolvable[*ctxDriver.TableCell[T], config.BadgeVariant]
+	CustomColorStr tools.Resolvable[*ctxDriver.TableCell[T], string]
 }
 
 func (bccr *BadgeColumnCellResolvable[T]) Resolve(ctx *ctxForm.Field[T]) *BadgeColumnCellConcrete {

@@ -12,7 +12,7 @@ import (
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 	"github.com/iridiumgo/iridium/core/routes"
-	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/core/tools"
 	"github.com/iridiumgo/iridium/core/widget"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
@@ -20,12 +20,12 @@ import (
 type PanelPageResolvable[PageContext iridiumContext.CustomContext, T core.Model] struct {
 	*IPanel.PanelNavElement
 	Carrier            *traits.Actionable
-	TitleStr           util.Resolvable[PageContext, string]
-	DescriptionStr     util.Resolvable[PageContext, string]
-	HasBreadCrumbsBool util.Resolvable[PageContext, bool]
+	TitleStr           tools.Resolvable[PageContext, string]
+	DescriptionStr     tools.Resolvable[PageContext, string]
+	HasBreadCrumbsBool tools.Resolvable[PageContext, bool]
 	HeaderActionsArr   []actions.IActionResolvable[T]
 	HeaderWidgetsArr   []widget.IWidgetResolvable
-	ContentSizeEnum    util.Resolvable[PageContext, enum.PageSize]
+	ContentSizeEnum    tools.Resolvable[PageContext, enum.PageSize]
 }
 
 func (ppr *PanelPageResolvable[PageContext, T]) GetName() string {
@@ -44,7 +44,7 @@ func NewPanelPage[PageContext iridiumContext.CustomContext, T core.Model](name s
 	return &PanelPageResolvable[PageContext, T]{
 		PanelNavElement: IPanel.NewPanelNavElement(name, slug),
 		Carrier:         a,
-		ContentSizeEnum: util.Resolvable[PageContext, enum.PageSize]{IsStatic: true, StaticValue: config.Config.DefaultScreenSize},
+		ContentSizeEnum: tools.Resolvable[PageContext, enum.PageSize]{IsStatic: true, StaticValue: config.Config.DefaultScreenSize},
 	}
 }
 

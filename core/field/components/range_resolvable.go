@@ -10,56 +10,56 @@ import (
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/rules"
+	"github.com/iridiumgo/iridium/core/tools"
 	"github.com/iridiumgo/iridium/core/types"
-	"github.com/iridiumgo/iridium/core/util"
 )
 
 type RangeResolvable[T core.Model, Val types.Value] struct {
 	*field.BaseFormFieldResolvable[T]
-	MaxFloat  util.Resolvable[*ctxForm.Field[T], float32]
-	MinFloat  util.Resolvable[*ctxForm.Field[T], float32]
-	StepFloat util.Resolvable[*ctxForm.Field[T], float32]
+	MaxFloat  tools.Resolvable[*ctxForm.Field[T], float32]
+	MinFloat  tools.Resolvable[*ctxForm.Field[T], float32]
+	StepFloat tools.Resolvable[*ctxForm.Field[T], float32]
 }
 
 func NewRangeResolvable[T core.Model, Val types.Value](name string) *RangeResolvable[T, Val] {
 	return &RangeResolvable[T, Val]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
-		MaxFloat:                util.Resolvable[*ctxForm.Field[T], float32]{IsStatic: true, StaticValue: constants.RangeMax},
-		MinFloat:                util.Resolvable[*ctxForm.Field[T], float32]{IsStatic: true, StaticValue: constants.RangeMin},
-		StepFloat:               util.Resolvable[*ctxForm.Field[T], float32]{IsStatic: true, StaticValue: constants.RangeNumericStep},
+		MaxFloat:                tools.Resolvable[*ctxForm.Field[T], float32]{IsStatic: true, StaticValue: constants.RangeMax},
+		MinFloat:                tools.Resolvable[*ctxForm.Field[T], float32]{IsStatic: true, StaticValue: constants.RangeMin},
+		StepFloat:               tools.Resolvable[*ctxForm.Field[T], float32]{IsStatic: true, StaticValue: constants.RangeNumericStep},
 	}
 }
 
 // Max specifics the maximum value of the range in float32
 func (rf *RangeResolvable[T, Val]) Max(max float32) *RangeResolvable[T, Val] {
-	util.SetFieldValue(&rf.MaxFloat, max)
+	tools.SetFieldValue(&rf.MaxFloat, max)
 	return rf
 }
 
 // MaxFn is a callback alias for Max
 func (rf *RangeResolvable[T, Val]) MaxFn(fn func(fieldContext *ctxForm.Field[T]) float32) *RangeResolvable[T, Val] {
-	util.SetFieldValue(&rf.MaxFloat, fn)
+	tools.SetFieldValue(&rf.MaxFloat, fn)
 	return rf
 }
 
 // Min specifics the minimum value of the range in float32.
 func (rf *RangeResolvable[T, Val]) Min(min float32) *RangeResolvable[T, Val] {
-	util.SetFieldValue(&rf.MinFloat, min)
+	tools.SetFieldValue(&rf.MinFloat, min)
 	return rf
 }
 
 func (rf *RangeResolvable[T, Val]) MinFn(fn func(fieldContext *ctxForm.Field[T]) float32) *RangeResolvable[T, Val] {
-	util.SetFieldValue(&rf.MinFloat, fn)
+	tools.SetFieldValue(&rf.MinFloat, fn)
 	return rf
 }
 
 func (rf *RangeResolvable[T, Val]) Step(step float32) *RangeResolvable[T, Val] {
-	util.SetFieldValue(&rf.StepFloat, step)
+	tools.SetFieldValue(&rf.StepFloat, step)
 	return rf
 }
 
 func (rf *RangeResolvable[T, Val]) StepFn(fn func(fieldContext *ctxForm.Field[T]) float32) *RangeResolvable[T, Val] {
-	util.SetFieldValue(&rf.StepFloat, fn)
+	tools.SetFieldValue(&rf.StepFloat, fn)
 	return rf
 }
 
@@ -85,87 +85,87 @@ func (rf *RangeResolvable[T, Val]) Copy() field.IFormFieldResolvable[T] {
 
 // Live make changes to this field trigger a server request to run your field's validation and AfterStateUpdated functions.
 func (r *RangeResolvable[T, Val]) Live() *RangeResolvable[T, Val] {
-	util.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, true)
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, true)
 	return r
 }
 
 // LiveFn is a callback wrapper for Live
 func (r *RangeResolvable[T, Val]) LiveFn(value func(ctx *ctxForm.Field[T]) bool) *RangeResolvable[T, Val] {
-	util.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, value)
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, value)
 	return r
 }
 
 // DebounceMs will apply a millisecond debounce rate to your field to prevent excessive server requests.
 func (r *RangeResolvable[T, Val]) DebounceMs(debounce uint) *RangeResolvable[T, Val] {
-	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
 	return r
 }
 
 // DebounceMsFn is a callback wrapper for DebounceMs
 func (r *RangeResolvable[T, Val]) DebounceMsFn(debounce func(ctx *ctxForm.Field[T]) uint) *RangeResolvable[T, Val] {
-	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
 	return r
 }
 
 // Label allows you to set a custom label for your field.
 func (r *RangeResolvable[T, Val]) Label(label string) *RangeResolvable[T, Val] {
-	util.SetFieldValue(&r.LabelStr, label)
+	tools.SetFieldValue(&r.LabelStr, label)
 	return r
 }
 
 // LabelFn is a callback wrapper for Label
 func (r *RangeResolvable[T, Val]) LabelFn(label func(ctx *ctxForm.Field[T]) string) *RangeResolvable[T, Val] {
-	util.SetFieldValue(&r.LabelStr, label)
+	tools.SetFieldValue(&r.LabelStr, label)
 	return r
 }
 
 // DefaultValue allows you to set a default value for your field.
 func (r *RangeResolvable[T, Val]) DefaultValue(value Val) *RangeResolvable[T, Val] {
-	util.SetFieldValue(&r.DefaultValueArr, types.ToStringArr(value))
+	tools.SetFieldValue(&r.DefaultValueArr, types.ToStringArr(value))
 	return r
 }
 
 // DefaultValueFn is a callback wrapper for DefaultValue
 func (r *RangeResolvable[T, Val]) DefaultValueFn(fn func(ctx *ctxForm.Field[T]) Val) *RangeResolvable[T, Val] {
-	util.SetFieldValue(&r.DefaultValueArr, fieldUtil.DefaultValueFnTypeConverter(fn))
+	tools.SetFieldValue(&r.DefaultValueArr, fieldUtil.DefaultValueFnTypeConverter(fn))
 	return r
 }
 
 // Disabled allows you to disable your field. When a field is disabled, users can not interact with it and it will not be submitted with the form.
 // If you want to disable users from interacting with a field but still include it as part of the form submission, use the ReadOnly method instead.
 func (r *RangeResolvable[T, Val]) Disabled() *RangeResolvable[T, Val] {
-	util.SetFieldValue(&r.DisabledBool, true)
+	tools.SetFieldValue(&r.DisabledBool, true)
 	return r
 }
 
 // DisabledFn is a callback wrapper for Disabled
 func (r *RangeResolvable[T, Val]) DisabledFn(value func(ctx *ctxForm.Field[T]) bool) *RangeResolvable[T, Val] {
-	util.SetFieldValue(&r.DisabledBool, value)
+	tools.SetFieldValue(&r.DisabledBool, value)
 	return r
 }
 
 // ReadOnly allows you to make your field read only. When a field is read only, users can not interact with it but it will be submitted with the form.
 // If you want to disable a field and not include it apart of the form submission, use the Disabled method instead.
 func (r *RangeResolvable[T, Val]) ReadOnly() *RangeResolvable[T, Val] {
-	util.SetFieldValue(&r.ReadOnlyBool, true)
+	tools.SetFieldValue(&r.ReadOnlyBool, true)
 	return r
 }
 
 // ReadOnlyFn is a callback wrapper for ReadOnly
 func (r *RangeResolvable[T, Val]) ReadOnlyFn(value func(ctx *ctxForm.Field[T]) bool) *RangeResolvable[T, Val] {
-	util.SetFieldValue(&r.ReadOnlyBool, value)
+	tools.SetFieldValue(&r.ReadOnlyBool, value)
 	return r
 }
 
 // ColumnSpanFixed allows you to set a fixed column span for your field independent of the screen size.
 func (r *RangeResolvable[T, Val]) ColumnSpanFixed(spans int) *RangeResolvable[T, Val] {
-	util.SetFieldValue(&r.ColumnSpanMap, map[string]int{"xs": spans})
+	tools.SetFieldValue(&r.ColumnSpanMap, map[string]int{"xs": spans})
 	return r
 }
 
 // ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
 func (i *RangeResolvable[T, Val]) ColumnSpanFixedFn(spans func(ctx *ctxForm.Field[T]) int) *RangeResolvable[T, Val] {
-	util.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxForm.Field[T]) map[string]int {
+	tools.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxForm.Field[T]) map[string]int {
 		return map[string]int{"xs": spans(ctx)}
 	})
 	return i
@@ -174,31 +174,31 @@ func (i *RangeResolvable[T, Val]) ColumnSpanFixedFn(spans func(ctx *ctxForm.Fiel
 // ColumnSpan allows you to provide a map of column spans for different screen sizes. This is based on tailwind breakpoints.
 // Example: ColumnSpan(map[string]int{"xs": 2, "sm": 4, "md": 6 "lg": 8, "xl": 10})
 func (r *RangeResolvable[T, Val]) ColumnSpan(spans map[string]int) *RangeResolvable[T, Val] {
-	util.SetFieldValue(&r.ColumnSpanMap, spans)
+	tools.SetFieldValue(&r.ColumnSpanMap, spans)
 	return r
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
 func (r *RangeResolvable[T, Val]) ColumnSpanFn(spans func(ctx *ctxForm.Field[T]) map[string]int) *RangeResolvable[T, Val] {
-	util.SetFieldValue(&r.ColumnSpanMap, spans)
+	tools.SetFieldValue(&r.ColumnSpanMap, spans)
 	return r
 }
 
 // ColumnSpanFull will set this field's column span to the maximum allowed by the surrounding grid / form.
 func (r *RangeResolvable[T, Val]) ColumnSpanFull() *RangeResolvable[T, Val] {
-	util.SetFieldValue(&r.ColumnSpanMap, map[string]int{})
+	tools.SetFieldValue(&r.ColumnSpanMap, map[string]int{})
 	return r
 }
 
 // Attributes allows you to provide custom attributes applied inline to your field's <input/> element.
 func (r *RangeResolvable[T, Val]) Attributes(attributes templ.Attributes) *RangeResolvable[T, Val] {
-	util.SetFieldValue(&r.AttributesMap, attributes)
+	tools.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
 
 // AttributesFn is a callback wrapper for Attributes
 func (r *RangeResolvable[T, Val]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) templ.Attributes) *RangeResolvable[T, Val] {
-	util.SetFieldValue(&r.AttributesMap, attributes)
+	tools.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
 
@@ -231,40 +231,40 @@ func (r *RangeResolvable[T, Val]) AfterStateUpdatedArr(fn func(state []string, c
 
 // Inline will make your label sit inline with the field input instead of above it.
 func (ir *RangeResolvable[T, Val]) Inline() *RangeResolvable[T, Val] {
-	util.SetFieldValue(&ir.InlineBool, true)
+	tools.SetFieldValue(&ir.InlineBool, true)
 	return ir
 }
 
 // InlineFn is a callback wrapper for Inline
 func (ir *RangeResolvable[T, Val]) InlineFn(value func(ctx *ctxForm.Field[T]) bool) *RangeResolvable[T, Val] {
-	util.SetFieldValue(&ir.InlineBool, value)
+	tools.SetFieldValue(&ir.InlineBool, value)
 	return ir
 }
 
 // Hidden hides the field from the form. When enabled, no content will be rendered for this field. See Visible for the inverse.
 func (ir *RangeResolvable[T, Val]) Hidden() *RangeResolvable[T, Val] {
-	util.SetFieldValue(&ir.HiddenBool, true)
+	tools.SetFieldValue(&ir.HiddenBool, true)
 	return ir
 }
 
 // HiddenFn is a callback wrapper for Hidden
 func (ir *RangeResolvable[T, Val]) HiddenFn(value func(ctx *ctxForm.Field[T]) bool) *RangeResolvable[T, Val] {
-	util.SetFieldValue(&ir.HiddenBool, value)
+	tools.SetFieldValue(&ir.HiddenBool, value)
 	return ir
 }
 
 // Visible makes the field visible. By default, all fields are visible. See Hidden for the inverse.
 func (ir *RangeResolvable[T, Val]) Visible(con ...bool) *RangeResolvable[T, Val] {
 	if len(con) > 0 {
-		util.SetFieldValue(&ir.HiddenBool, !con[0])
+		tools.SetFieldValue(&ir.HiddenBool, !con[0])
 	}
-	util.SetFieldValue(&ir.HiddenBool, true)
+	tools.SetFieldValue(&ir.HiddenBool, true)
 	return ir
 }
 
 // VisibleFn is a callback wrapper for Visible
 func (ir *RangeResolvable[T, Val]) VisibleFn(value func(ctx *ctxForm.Field[T]) bool) *RangeResolvable[T, Val] {
-	util.SetFieldValue(&ir.HiddenBool, func(ctx *ctxForm.Field[T]) bool {
+	tools.SetFieldValue(&ir.HiddenBool, func(ctx *ctxForm.Field[T]) bool {
 		return !value(ctx)
 	})
 	return ir
@@ -322,7 +322,7 @@ func (ir *RangeResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidatio
 
 // Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
 func (r *RangeResolvable[T, Val]) Required() *RangeResolvable[T, Val] {
-	util.SetFieldValue(&r.RequiredBool, true)
+	tools.SetFieldValue(&r.RequiredBool, true)
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
 	return r
 }

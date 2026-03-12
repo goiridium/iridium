@@ -14,66 +14,66 @@ import (
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components/config"
 	"github.com/iridiumgo/iridium/core/rules"
-	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/core/tools"
 )
 
 type InputResolvable[T core.Model, Val types.Value] struct {
 	*field.BaseFormFieldResolvable[T]
-	TypeStr          util.Resolvable[*ctxForm.Field[T], string]
-	ModeStr          util.Resolvable[*ctxForm.Field[T], string]
-	NumericStepFlt   util.Resolvable[*ctxForm.Field[T], float64]
-	AutoCompleteBool util.Resolvable[*ctxForm.Field[T], bool]
-	TextStr          util.Resolvable[*ctxForm.Field[T], string]
-	DescriptionStr   util.Resolvable[*ctxForm.Field[T], string]
-	PostfixIconObj   util.Resolvable[*ctxForm.Field[T], *icon.Icon]
-	PrefixIconObj    util.Resolvable[*ctxForm.Field[T], *icon.Icon]
-	MaxValueFlt      util.Resolvable[*ctxForm.Field[T], float64]
-	MinValueFlt      util.Resolvable[*ctxForm.Field[T], float64]
-	MinLengthInt     util.Resolvable[*ctxForm.Field[T], int]
-	MaxLengthInt     util.Resolvable[*ctxForm.Field[T], int]
-	PlaceholderStr   util.Resolvable[*ctxForm.Field[T], string]
+	TypeStr          tools.Resolvable[*ctxForm.Field[T], string]
+	ModeStr          tools.Resolvable[*ctxForm.Field[T], string]
+	NumericStepFlt   tools.Resolvable[*ctxForm.Field[T], float64]
+	AutoCompleteBool tools.Resolvable[*ctxForm.Field[T], bool]
+	TextStr          tools.Resolvable[*ctxForm.Field[T], string]
+	DescriptionStr   tools.Resolvable[*ctxForm.Field[T], string]
+	PostfixIconObj   tools.Resolvable[*ctxForm.Field[T], *icon.Icon]
+	PrefixIconObj    tools.Resolvable[*ctxForm.Field[T], *icon.Icon]
+	MaxValueFlt      tools.Resolvable[*ctxForm.Field[T], float64]
+	MinValueFlt      tools.Resolvable[*ctxForm.Field[T], float64]
+	MinLengthInt     tools.Resolvable[*ctxForm.Field[T], int]
+	MaxLengthInt     tools.Resolvable[*ctxForm.Field[T], int]
+	PlaceholderStr   tools.Resolvable[*ctxForm.Field[T], string]
 }
 
 func NewInputResolvable[T core.Model, Val types.Value](name string) *InputResolvable[T, Val] {
 	return &InputResolvable[T, Val]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
-		NumericStepFlt:          util.Resolvable[*ctxForm.Field[T], float64]{StaticValue: constants.TextNumericStep, IsStatic: true},
-		TypeStr:                 util.Resolvable[*ctxForm.Field[T], string]{StaticValue: constants.TextType, IsStatic: true},
-		ModeStr:                 util.Resolvable[*ctxForm.Field[T], string]{StaticValue: config.NoneInputMode.String(), IsStatic: true},
-		MaxLengthInt:            util.Resolvable[*ctxForm.Field[T], int]{StaticValue: constants.TextMaxLength, IsStatic: true},
-		MinLengthInt:            util.Resolvable[*ctxForm.Field[T], int]{StaticValue: constants.TextMinLength, IsStatic: true},
-		MaxValueFlt:             util.Resolvable[*ctxForm.Field[T], float64]{StaticValue: constants.TextMaxValue, IsStatic: true},
-		MinValueFlt:             util.Resolvable[*ctxForm.Field[T], float64]{StaticValue: constants.TextMinValue, IsStatic: true},
+		NumericStepFlt:          tools.Resolvable[*ctxForm.Field[T], float64]{StaticValue: constants.TextNumericStep, IsStatic: true},
+		TypeStr:                 tools.Resolvable[*ctxForm.Field[T], string]{StaticValue: constants.TextType, IsStatic: true},
+		ModeStr:                 tools.Resolvable[*ctxForm.Field[T], string]{StaticValue: config.NoneInputMode.String(), IsStatic: true},
+		MaxLengthInt:            tools.Resolvable[*ctxForm.Field[T], int]{StaticValue: constants.TextMaxLength, IsStatic: true},
+		MinLengthInt:            tools.Resolvable[*ctxForm.Field[T], int]{StaticValue: constants.TextMinLength, IsStatic: true},
+		MaxValueFlt:             tools.Resolvable[*ctxForm.Field[T], float64]{StaticValue: constants.TextMaxValue, IsStatic: true},
+		MinValueFlt:             tools.Resolvable[*ctxForm.Field[T], float64]{StaticValue: constants.TextMinValue, IsStatic: true},
 	}
 }
 
 // PostfixIcon accepts a *icon.Icon to be rendered before the text within a text input.
 func (ir *InputResolvable[T, Val]) PostfixIcon(icon *icon.Icon) *InputResolvable[T, Val] {
-	util.SetFieldValue(&ir.PostfixIconObj, icon)
+	tools.SetFieldValue(&ir.PostfixIconObj, icon)
 	return ir
 }
 
 // PostfixIconFn is a callback alias for PostfixIcon
 func (ir *InputResolvable[T, Val]) PostfixIconFn(icon func(ctx *ctxForm.Field[T]) string) *InputResolvable[T, Val] {
-	util.SetFieldValue(&ir.PostfixIconObj, icon)
+	tools.SetFieldValue(&ir.PostfixIconObj, icon)
 	return ir
 }
 
 // PrefixIcon accepts a *icon.Icon to be rendered after the text within a text input.
 func (ir *InputResolvable[T, Val]) PrefixIcon(icon *icon.Icon) *InputResolvable[T, Val] {
-	util.SetFieldValue(&ir.PrefixIconObj, icon)
+	tools.SetFieldValue(&ir.PrefixIconObj, icon)
 	return ir
 }
 
 // PrefixIconFn is a callback alias for PrefixIcon
 func (ir *InputResolvable[T, Val]) PrefixIconFn(icon func(ctx *ctxForm.Field[T]) string) *InputResolvable[T, Val] {
-	util.SetFieldValue(&ir.PrefixIconObj, icon)
+	tools.SetFieldValue(&ir.PrefixIconObj, icon)
 	return ir
 }
 
 // Email sets the html input type to 'email'
 func (ir *InputResolvable[T, Val]) Email() *InputResolvable[T, Val] {
-	util.SetFieldValue(&ir.TypeStr, config.EmailInputType.String())
+	tools.SetFieldValue(&ir.TypeStr, config.EmailInputType.String())
 	if ir.ImplicitRulesBool {
 		ir.AddRule(rules.Email())
 	}
@@ -82,19 +82,19 @@ func (ir *InputResolvable[T, Val]) Email() *InputResolvable[T, Val] {
 
 // Password sets the html input type to 'password'. It also adds an eye icon that allows the password to be revealed by users.
 func (ir *InputResolvable[T, Val]) Password() *InputResolvable[T, Val] {
-	util.SetFieldValue(&ir.TypeStr, config.PasswordInputType.String())
+	tools.SetFieldValue(&ir.TypeStr, config.PasswordInputType.String())
 	return ir
 }
 
 // Text set the html input type to 'text'. This is the default input type.
 func (ir *InputResolvable[T, Val]) Text() *InputResolvable[T, Val] {
-	util.SetFieldValue(&ir.TypeStr, config.TextInputType.String())
+	tools.SetFieldValue(&ir.TypeStr, config.TextInputType.String())
 	return ir
 }
 
 // Number sets the html input type to 'number'.
 func (ir *InputResolvable[T, Val]) Number() *InputResolvable[T, int] {
-	util.SetFieldValue(&ir.TypeStr, config.NumberInputType.String())
+	tools.SetFieldValue(&ir.TypeStr, config.NumberInputType.String())
 	if ir.ImplicitRulesBool {
 		ir.AddRule(rules.Numeric())
 	}
@@ -102,7 +102,7 @@ func (ir *InputResolvable[T, Val]) Number() *InputResolvable[T, int] {
 }
 
 func (ir *InputResolvable[T, Val]) Integer() *InputResolvable[T, int] {
-	util.SetFieldValue(&ir.TypeStr, config.NumberInputType.String())
+	tools.SetFieldValue(&ir.TypeStr, config.NumberInputType.String())
 	if ir.ImplicitRulesBool {
 		ir.AddRule(rules.Numeric(), rules.Integer())
 	}
@@ -110,7 +110,7 @@ func (ir *InputResolvable[T, Val]) Integer() *InputResolvable[T, int] {
 }
 
 func (ir *InputResolvable[T, Val]) Float() *InputResolvable[T, float32] {
-	util.SetFieldValue(&ir.TypeStr, config.NumberInputType.String())
+	tools.SetFieldValue(&ir.TypeStr, config.NumberInputType.String())
 	if ir.ImplicitRulesBool {
 		ir.AddRule(rules.Numeric())
 	}
@@ -119,160 +119,160 @@ func (ir *InputResolvable[T, Val]) Float() *InputResolvable[T, float32] {
 
 // NumericStep sets the step attribute on numeric type inputs. You should apply Number when in use as well.
 func (ir *InputResolvable[T, Val]) NumericStep(step float64) *InputResolvable[T, Val] {
-	util.SetFieldValue(&ir.NumericStepFlt, step)
+	tools.SetFieldValue(&ir.NumericStepFlt, step)
 	return ir
 }
 
 // NumbericStepFn is a callback alias for NumericStep
 func (ir *InputResolvable[T, Val]) NumericStepFn(step func(ctx *ctxForm.Field[T]) int) *InputResolvable[T, Val] {
-	util.SetFieldValue(&ir.NumericStepFlt, step)
+	tools.SetFieldValue(&ir.NumericStepFlt, step)
 	return ir
 }
 
 // AutoComplete includes the html 'autocomplete' attribute to the input element.
 func (ir *InputResolvable[T, Val]) AutoComplete() *InputResolvable[T, Val] {
-	util.SetFieldValue(&ir.AutoCompleteBool, true)
+	tools.SetFieldValue(&ir.AutoCompleteBool, true)
 	return ir
 }
 
 // AutoCompleteFn is a callback alias for AutoComplete
 func (ir *InputResolvable[T, Val]) AutoCompleteFn(value func(ctx *ctxForm.Field[T]) bool) *InputResolvable[T, Val] {
-	util.SetFieldValue(&ir.AutoCompleteBool, value)
+	tools.SetFieldValue(&ir.AutoCompleteBool, value)
 	return ir
 }
 
 // Telephone sets the html input type to 'tel'
 func (ir *InputResolvable[T, Val]) Telephone() *InputResolvable[T, Val] {
-	util.SetFieldValue(&ir.TypeStr, config.TelephoneInputType.String())
+	tools.SetFieldValue(&ir.TypeStr, config.TelephoneInputType.String())
 	return ir
 }
 
 // URL sets the html input type to 'url'
 func (ir *InputResolvable[T, Val]) URL() *InputResolvable[T, Val] {
-	util.SetFieldValue(&ir.TypeStr, config.URLInputType.String())
+	tools.SetFieldValue(&ir.TypeStr, config.URLInputType.String())
 	return ir
 }
 
 // TypeFn is a callback that allows you to programtically set the html input's type. It accepts any string, but it should match a valid type option for your input.
 // This method overides any of the preset type methods like Email(), Password(), Text(), Number(), Telephone(), and URL().
 func (ir *InputResolvable[T, Val]) TypeFn(fn func(ctx *ctxForm.Field[T]) string) *InputResolvable[T, Val] {
-	util.SetFieldValue(&ir.TypeStr, fn)
+	tools.SetFieldValue(&ir.TypeStr, fn)
 	return ir
 }
 
 // ModeNone sets the html input type's mode to 'none'
 func (ir *InputResolvable[T, Val]) ModeNone() *InputResolvable[T, Val] {
-	util.SetFieldValue(&ir.ModeStr, config.NoneInputMode.String())
+	tools.SetFieldValue(&ir.ModeStr, config.NoneInputMode.String())
 	return ir
 }
 
 // ModeText sets the html input type's mode to 'text'
 func (ir *InputResolvable[T, Val]) ModeText() *InputResolvable[T, Val] {
-	util.SetFieldValue(&ir.ModeStr, config.TextInputMode.String())
+	tools.SetFieldValue(&ir.ModeStr, config.TextInputMode.String())
 	return ir
 }
 
 // ModeDecimal sets the html input type's mode to 'decimal'
 func (ir *InputResolvable[T, Val]) ModeDecimal() *InputResolvable[T, Val] {
-	util.SetFieldValue(&ir.ModeStr, config.DecimalInputMode.String())
+	tools.SetFieldValue(&ir.ModeStr, config.DecimalInputMode.String())
 	return ir
 }
 
 // ModeNumeric sets the html input type's mode to 'numeric'
 func (ir *InputResolvable[T, Val]) ModeNumeric() *InputResolvable[T, Val] {
-	util.SetFieldValue(&ir.ModeStr, config.NumericInputMode.String())
+	tools.SetFieldValue(&ir.ModeStr, config.NumericInputMode.String())
 	return ir
 }
 
 // ModeTelephone sets the html input type's mode to 'tel'
 func (ir *InputResolvable[T, Val]) ModeTelephone() *InputResolvable[T, Val] {
-	util.SetFieldValue(&ir.ModeStr, config.TelephoneInputMode.String())
+	tools.SetFieldValue(&ir.ModeStr, config.TelephoneInputMode.String())
 	return ir
 }
 
 // ModeSearch sets the html input type's mode to 'search'
 func (ir *InputResolvable[T, Val]) ModeSearch() *InputResolvable[T, Val] {
-	util.SetFieldValue(&ir.ModeStr, config.SearchInputMode.String())
+	tools.SetFieldValue(&ir.ModeStr, config.SearchInputMode.String())
 	return ir
 }
 
 // ModeEmail sets the html input type's mode to 'email'
 func (ir *InputResolvable[T, Val]) ModeEmail() *InputResolvable[T, Val] {
-	util.SetFieldValue(&ir.ModeStr, config.EmailInputMode.String())
+	tools.SetFieldValue(&ir.ModeStr, config.EmailInputMode.String())
 	return ir
 }
 
 // ModeURL sets the html input type's mode to 'url'
 func (ir *InputResolvable[T, Val]) ModeURL() *InputResolvable[T, Val] {
-	util.SetFieldValue(&ir.ModeStr, config.URLInputMode.String())
+	tools.SetFieldValue(&ir.ModeStr, config.URLInputMode.String())
 	return ir
 }
 
 // ModeFn is a callback that allows the developer to set any string value as the mode attribute for their input.
 func (ir *InputResolvable[T, Val]) ModeFn(fn func(ctx *ctxForm.Field[T]) string) *InputResolvable[T, Val] {
-	util.SetFieldValue(&ir.ModeStr, fn)
+	tools.SetFieldValue(&ir.ModeStr, fn)
 	return ir
 }
 
 func (ir *InputResolvable[T, Val]) MaxValue(val float64) *InputResolvable[T, Val] {
-	util.SetFieldValue(&ir.MaxValueFlt, val)
+	tools.SetFieldValue(&ir.MaxValueFlt, val)
 	return ir
 }
 
 func (ir *InputResolvable[T, Val]) MaxValueFn(val func(ctx *ctxForm.Field[T]) float64) *InputResolvable[T, Val] {
-	util.SetFieldValue(&ir.MaxValueFlt, val)
+	tools.SetFieldValue(&ir.MaxValueFlt, val)
 	return ir
 }
 
 func (ir *InputResolvable[T, Val]) MinValue(val float64) *InputResolvable[T, Val] {
-	util.SetFieldValue(&ir.MinValueFlt, val)
+	tools.SetFieldValue(&ir.MinValueFlt, val)
 	return ir
 }
 
 func (ir *InputResolvable[T, Val]) MinValueFn(val func(ctx *ctxForm.Field[T]) float64) *InputResolvable[T, Val] {
-	util.SetFieldValue(&ir.MinValueFlt, val)
+	tools.SetFieldValue(&ir.MinValueFlt, val)
 	return ir
 }
 
 func (ir *InputResolvable[T, Val]) Length(length int) *InputResolvable[T, Val] {
-	util.SetFieldValue(&ir.MaxLengthInt, length)
-	util.SetFieldValue(&ir.MinLengthInt, length)
+	tools.SetFieldValue(&ir.MaxLengthInt, length)
+	tools.SetFieldValue(&ir.MinLengthInt, length)
 	return ir
 }
 
 func (ir *InputResolvable[T, Val]) LengthFn(length func(ctx *ctxForm.Field[T]) int) *InputResolvable[T, Val] {
-	util.SetFieldValue(&ir.MaxLengthInt, length)
-	util.SetFieldValue(&ir.MinLengthInt, length)
+	tools.SetFieldValue(&ir.MaxLengthInt, length)
+	tools.SetFieldValue(&ir.MinLengthInt, length)
 	return ir
 }
 
 func (ir *InputResolvable[T, Val]) MinLength(length int) *InputResolvable[T, Val] {
-	util.SetFieldValue(&ir.MinLengthInt, length)
+	tools.SetFieldValue(&ir.MinLengthInt, length)
 	return ir
 }
 
 func (ir *InputResolvable[T, Val]) MinLengthFn(length func(ctx *ctxForm.Field[T]) int) *InputResolvable[T, Val] {
-	util.SetFieldValue(&ir.MinLengthInt, length)
+	tools.SetFieldValue(&ir.MinLengthInt, length)
 	return ir
 }
 
 func (ir *InputResolvable[T, Val]) MaxLength(length int) *InputResolvable[T, Val] {
-	util.SetFieldValue(&ir.MaxLengthInt, length)
+	tools.SetFieldValue(&ir.MaxLengthInt, length)
 	return ir
 }
 
 func (ir *InputResolvable[T, Val]) MaxLengthFn(length func(ctx *ctxForm.Field[T]) int) *InputResolvable[T, Val] {
-	util.SetFieldValue(&ir.MaxLengthInt, length)
+	tools.SetFieldValue(&ir.MaxLengthInt, length)
 	return ir
 }
 
 func (ir *InputResolvable[T, Val]) Placeholder(placeholder string) *InputResolvable[T, Val] {
-	util.SetFieldValue(&ir.PlaceholderStr, placeholder)
+	tools.SetFieldValue(&ir.PlaceholderStr, placeholder)
 	return ir
 }
 
 func (ir *InputResolvable[T, Val]) PlaceholderFn(placeholder func(ctx *ctxForm.Field[T]) string) *InputResolvable[T, Val] {
-	util.SetFieldValue(&ir.PlaceholderStr, placeholder)
+	tools.SetFieldValue(&ir.PlaceholderStr, placeholder)
 	return ir
 }
 
@@ -311,87 +311,87 @@ func cloneInputResolvable[T core.Model, From types.Value, To types.Value](ir *In
 
 // Live make changes to this field trigger a server request to run your field's validation and AfterStateUpdated functions.
 func (r *InputResolvable[T, Val]) Live() *InputResolvable[T, Val] {
-	util.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, true)
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, true)
 	return r
 }
 
 // LiveFn is a callback wrapper for Live
 func (r *InputResolvable[T, Val]) LiveFn(value func(ctx *ctxForm.Field[T]) bool) *InputResolvable[T, Val] {
-	util.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, value)
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, value)
 	return r
 }
 
 // DebounceMs will apply a millisecond debounce rate to your field to prevent excessive server requests.
 func (r *InputResolvable[T, Val]) DebounceMs(debounce uint) *InputResolvable[T, Val] {
-	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
 	return r
 }
 
 // DebounceMsFn is a callback wrapper for DebounceMs
 func (r *InputResolvable[T, Val]) DebounceMsFn(debounce func(ctx *ctxForm.Field[T]) uint) *InputResolvable[T, Val] {
-	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
 	return r
 }
 
 // Label allows you to set a custom label for your field.
 func (r *InputResolvable[T, Val]) Label(label string) *InputResolvable[T, Val] {
-	util.SetFieldValue(&r.LabelStr, label)
+	tools.SetFieldValue(&r.LabelStr, label)
 	return r
 }
 
 // LabelFn is a callback wrapper for Label
 func (r *InputResolvable[T, Val]) LabelFn(label func(ctx *ctxForm.Field[T]) string) *InputResolvable[T, Val] {
-	util.SetFieldValue(&r.LabelStr, label)
+	tools.SetFieldValue(&r.LabelStr, label)
 	return r
 }
 
 // DefaultValue allows you to set a default value for your field.
 func (r *InputResolvable[T, Val]) DefaultValue(value Val) *InputResolvable[T, Val] {
-	util.SetFieldValue(&r.DefaultValueArr, types.ToStringArr(value))
+	tools.SetFieldValue(&r.DefaultValueArr, types.ToStringArr(value))
 	return r
 }
 
 // DefaultValueFn is a callback wrapper for DefaultValue
 func (r *InputResolvable[T, Val]) DefaultValueFn(fn func(ctx *ctxForm.Field[T]) Val) *InputResolvable[T, Val] {
-	util.SetFieldValue(&r.DefaultValueArr, fieldUtil.DefaultValueFnTypeConverter(fn))
+	tools.SetFieldValue(&r.DefaultValueArr, fieldUtil.DefaultValueFnTypeConverter(fn))
 	return r
 }
 
 // Disabled allows you to disable your field. When a field is disabled, users can not interact with it and it will not be submitted with the form.
 // If you want to disable users from interacting with a field but still include it as part of the form submission, use the ReadOnly method instead.
 func (r *InputResolvable[T, Val]) Disabled() *InputResolvable[T, Val] {
-	util.SetFieldValue(&r.DisabledBool, true)
+	tools.SetFieldValue(&r.DisabledBool, true)
 	return r
 }
 
 // DisabledFn is a callback wrapper for Disabled
 func (r *InputResolvable[T, Val]) DisabledFn(value func(ctx *ctxForm.Field[T]) bool) *InputResolvable[T, Val] {
-	util.SetFieldValue(&r.DisabledBool, value)
+	tools.SetFieldValue(&r.DisabledBool, value)
 	return r
 }
 
 // ReadOnly allows you to make your field read only. When a field is read only, users can not interact with it but it will be submitted with the form.
 // If you want to disable a field and not include it apart of the form submission, use the Disabled method instead.
 func (r *InputResolvable[T, Val]) ReadOnly() *InputResolvable[T, Val] {
-	util.SetFieldValue(&r.ReadOnlyBool, true)
+	tools.SetFieldValue(&r.ReadOnlyBool, true)
 	return r
 }
 
 // ReadOnlyFn is a callback wrapper for ReadOnly
 func (r *InputResolvable[T, Val]) ReadOnlyFn(value func(ctx *ctxForm.Field[T]) bool) *InputResolvable[T, Val] {
-	util.SetFieldValue(&r.ReadOnlyBool, value)
+	tools.SetFieldValue(&r.ReadOnlyBool, value)
 	return r
 }
 
 // ColumnSpanFixed allows you to set a fixed column span for your field independent of the screen size.
 func (r *InputResolvable[T, Val]) ColumnSpanFixed(spans int) *InputResolvable[T, Val] {
-	util.SetFieldValue(&r.ColumnSpanMap, map[string]int{"xs": spans})
+	tools.SetFieldValue(&r.ColumnSpanMap, map[string]int{"xs": spans})
 	return r
 }
 
 // ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
 func (i *InputResolvable[T, Val]) ColumnSpanFixedFn(spans func(ctx *ctxForm.Field[T]) int) *InputResolvable[T, Val] {
-	util.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxForm.Field[T]) map[string]int {
+	tools.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxForm.Field[T]) map[string]int {
 		return map[string]int{"xs": spans(ctx)}
 	})
 	return i
@@ -400,31 +400,31 @@ func (i *InputResolvable[T, Val]) ColumnSpanFixedFn(spans func(ctx *ctxForm.Fiel
 // ColumnSpan allows you to provide a map of column spans for different screen sizes. This is based on tailwind breakpoints.
 // Example: ColumnSpan(map[string]int{"xs": 2, "sm": 4, "md": 6 "lg": 8, "xl": 10})
 func (r *InputResolvable[T, Val]) ColumnSpan(spans map[string]int) *InputResolvable[T, Val] {
-	util.SetFieldValue(&r.ColumnSpanMap, spans)
+	tools.SetFieldValue(&r.ColumnSpanMap, spans)
 	return r
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
 func (r *InputResolvable[T, Val]) ColumnSpanFn(spans func(ctx *ctxForm.Field[T]) map[string]int) *InputResolvable[T, Val] {
-	util.SetFieldValue(&r.ColumnSpanMap, spans)
+	tools.SetFieldValue(&r.ColumnSpanMap, spans)
 	return r
 }
 
 // ColumnSpanFull will set this field's column span to the maximum allowed by the surrounding grid / form.
 func (r *InputResolvable[T, Val]) ColumnSpanFull() *InputResolvable[T, Val] {
-	util.SetFieldValue(&r.ColumnSpanMap, map[string]int{})
+	tools.SetFieldValue(&r.ColumnSpanMap, map[string]int{})
 	return r
 }
 
 // Attributes allows you to provide custom attributes applied inline to your field's <input/> element.
 func (r *InputResolvable[T, Val]) Attributes(attributes templ.Attributes) *InputResolvable[T, Val] {
-	util.SetFieldValue(&r.AttributesMap, attributes)
+	tools.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
 
 // AttributesFn is a callback wrapper for Attributes
 func (r *InputResolvable[T, Val]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) templ.Attributes) *InputResolvable[T, Val] {
-	util.SetFieldValue(&r.AttributesMap, attributes)
+	tools.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
 
@@ -457,40 +457,40 @@ func (r *InputResolvable[T, Val]) AfterStateUpdatedArr(fn func(state []string, c
 
 // Inline will make your label sit inline with the field input instead of above it.
 func (ir *InputResolvable[T, Val]) Inline() *InputResolvable[T, Val] {
-	util.SetFieldValue(&ir.InlineBool, true)
+	tools.SetFieldValue(&ir.InlineBool, true)
 	return ir
 }
 
 // InlineFn is a callback wrapper for Inline
 func (ir *InputResolvable[T, Val]) InlineFn(value func(ctx *ctxForm.Field[T]) bool) *InputResolvable[T, Val] {
-	util.SetFieldValue(&ir.InlineBool, value)
+	tools.SetFieldValue(&ir.InlineBool, value)
 	return ir
 }
 
 // Hidden hides the field from the form. When enabled, no content will be rendered for this field. See Visible for the inverse.
 func (ir *InputResolvable[T, Val]) Hidden() *InputResolvable[T, Val] {
-	util.SetFieldValue(&ir.HiddenBool, true)
+	tools.SetFieldValue(&ir.HiddenBool, true)
 	return ir
 }
 
 // HiddenFn is a callback wrapper for Hidden
 func (ir *InputResolvable[T, Val]) HiddenFn(value func(ctx *ctxForm.Field[T]) bool) *InputResolvable[T, Val] {
-	util.SetFieldValue(&ir.HiddenBool, value)
+	tools.SetFieldValue(&ir.HiddenBool, value)
 	return ir
 }
 
 // Visible makes the field visible. By default, all fields are visible. See Hidden for the inverse.
 func (ir *InputResolvable[T, Val]) Visible(con ...bool) *InputResolvable[T, Val] {
 	if len(con) > 0 {
-		util.SetFieldValue(&ir.HiddenBool, !con[0])
+		tools.SetFieldValue(&ir.HiddenBool, !con[0])
 	}
-	util.SetFieldValue(&ir.HiddenBool, true)
+	tools.SetFieldValue(&ir.HiddenBool, true)
 	return ir
 }
 
 // VisibleFn is a callback wrapper for Visible
 func (ir *InputResolvable[T, Val]) VisibleFn(value func(ctx *ctxForm.Field[T]) bool) *InputResolvable[T, Val] {
-	util.SetFieldValue(&ir.HiddenBool, func(ctx *ctxForm.Field[T]) bool {
+	tools.SetFieldValue(&ir.HiddenBool, func(ctx *ctxForm.Field[T]) bool {
 		return !value(ctx)
 	})
 	return ir
@@ -516,7 +516,7 @@ func (ir *InputResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidatio
 
 // Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
 func (r *InputResolvable[T, Val]) Required() *InputResolvable[T, Val] {
-	util.SetFieldValue(&r.RequiredBool, true)
+	tools.SetFieldValue(&r.RequiredBool, true)
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
 	return r
 }

@@ -6,14 +6,14 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
-	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/core/tools"
 )
 
 type StatResolvable struct {
 	Name        string
-	Title       util.Resolvable[*ctxWidget.Widget, string]
-	Description util.Resolvable[*ctxWidget.Widget, string]
-	Icon        util.Resolvable[*ctxWidget.Widget, *icon.Icon]
+	Title       tools.Resolvable[*ctxWidget.Widget, string]
+	Description tools.Resolvable[*ctxWidget.Widget, string]
+	Icon        tools.Resolvable[*ctxWidget.Widget, *icon.Icon]
 }
 
 func NewStatResolvable(name string) *StatResolvable {
@@ -23,17 +23,17 @@ func NewStatResolvable(name string) *StatResolvable {
 }
 
 func (rs *StatResolvable) SetTitle(title any) *StatResolvable {
-	util.SetFieldValue(&rs.Title, title)
+	tools.SetFieldValue(&rs.Title, title)
 	return rs
 }
 
 func (rs *StatResolvable) SetDescription(description any) *StatResolvable {
-	util.SetFieldValue(&rs.Description, description)
+	tools.SetFieldValue(&rs.Description, description)
 	return rs
 }
 
 func (rs *StatResolvable) SetIcon(icon any) *StatResolvable {
-	util.SetFieldValue(&rs.Icon, icon)
+	tools.SetFieldValue(&rs.Icon, icon)
 	return rs
 }
 

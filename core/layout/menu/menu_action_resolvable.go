@@ -7,15 +7,15 @@ import (
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/attributes/shortcuts"
 	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/core/tools"
 	"github.com/iridiumgo/iridium/network/routes"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 type MenuActionResolvable[Context context.CustomContext] struct {
 	actions.ActionResolvable[Context, Context, any] // TODO - update any
-	TopSeparatorBool                                util.Resolvable[Context, bool]
-	BottomSeparatorBool                             util.Resolvable[Context, bool]
+	TopSeparatorBool                                tools.Resolvable[Context, bool]
+	BottomSeparatorBool                             tools.Resolvable[Context, bool]
 }
 
 func NewResolvableMenuAction[Context context.CustomContext](name string) *MenuActionResolvable[Context] {
@@ -42,33 +42,33 @@ func (mar *MenuActionResolvable[Context]) Callback(fn func(ctx Context)) *MenuAc
 }
 
 func (mar *MenuActionResolvable[Context]) Label(label string) *MenuActionResolvable[Context] {
-	util.SetFieldValue(&mar.ButtonObj.LabelStr, label)
+	tools.SetFieldValue(&mar.ButtonObj.LabelStr, label)
 	return mar
 }
 
 func (mar *MenuActionResolvable[Context]) LabelFn(label func(ctx Context) string) *MenuActionResolvable[Context] {
-	util.SetFieldValue(&mar.ButtonObj.LabelStr, label)
+	tools.SetFieldValue(&mar.ButtonObj.LabelStr, label)
 	return mar
 }
 
 func (mar *MenuActionResolvable[Context]) Icon(icon *icon.Icon) *MenuActionResolvable[Context] {
-	util.SetFieldValue(&mar.ButtonObj.IconObj, icon)
+	tools.SetFieldValue(&mar.ButtonObj.IconObj, icon)
 	return mar
 }
 
 func (mar *MenuActionResolvable[Context]) IconFn(icon func(ctx Context) *icon.Icon) *MenuActionResolvable[Context] {
-	util.SetFieldValue(&mar.ButtonObj.IconObj, icon)
+	tools.SetFieldValue(&mar.ButtonObj.IconObj, icon)
 	return mar
 }
 
 func (mar *MenuActionResolvable[Context]) ShortCut(shortcut string) *MenuActionResolvable[Context] {
 	s := shortcuts.NewShortcut(shortcut)
-	util.SetFieldValue(&mar.ButtonObj.ShortcutObj, s)
+	tools.SetFieldValue(&mar.ButtonObj.ShortcutObj, s)
 	return mar
 }
 
 func (mar *MenuActionResolvable[Context]) ShortCutFn(shortcut func(ctx Context) string) *MenuActionResolvable[Context] {
-	util.SetFieldValue(&mar.ButtonObj.ShortcutObj, func(ctx Context) *shortcuts.Shortcut {
+	tools.SetFieldValue(&mar.ButtonObj.ShortcutObj, func(ctx Context) *shortcuts.Shortcut {
 		str := shortcut(ctx)
 		s := shortcuts.NewShortcut(str)
 		return s
@@ -77,62 +77,62 @@ func (mar *MenuActionResolvable[Context]) ShortCutFn(shortcut func(ctx Context) 
 }
 
 func (mar *MenuActionResolvable[Context]) Disabled(disabled bool) *MenuActionResolvable[Context] {
-	util.SetFieldValue(&mar.ButtonObj.DisabledBool, disabled)
+	tools.SetFieldValue(&mar.ButtonObj.DisabledBool, disabled)
 	return mar
 }
 
 func (mar *MenuActionResolvable[Context]) DisabledFn(disabled func(ctx Context) bool) *MenuActionResolvable[Context] {
-	util.SetFieldValue(&mar.ButtonObj.DisabledBool, disabled)
+	tools.SetFieldValue(&mar.ButtonObj.DisabledBool, disabled)
 	return mar
 }
 
 func (mar *MenuActionResolvable[Context]) Attributes(attributes map[string]any) *MenuActionResolvable[Context] {
-	util.SetFieldValue(&mar.ButtonObj.AttributesMap, attributes)
+	tools.SetFieldValue(&mar.ButtonObj.AttributesMap, attributes)
 	return mar
 }
 
 func (mar *MenuActionResolvable[Context]) AttributesFn(attributes func(ctx Context) map[string]any) *MenuActionResolvable[Context] {
-	util.SetFieldValue(&mar.ButtonObj.AttributesMap, attributes)
+	tools.SetFieldValue(&mar.ButtonObj.AttributesMap, attributes)
 	return mar
 }
 
 func (mar *MenuActionResolvable[Context]) TopSeparator() *MenuActionResolvable[Context] {
-	util.SetFieldValue(&mar.TopSeparatorBool, true)
+	tools.SetFieldValue(&mar.TopSeparatorBool, true)
 	return mar
 }
 
 func (mar *MenuActionResolvable[Context]) TopSeparatorFn(topSeparator func(ctx Context) bool) *MenuActionResolvable[Context] {
-	util.SetFieldValue(&mar.TopSeparatorBool, topSeparator)
+	tools.SetFieldValue(&mar.TopSeparatorBool, topSeparator)
 	return mar
 }
 
 func (mar *MenuActionResolvable[Context]) BottomSeparator() *MenuActionResolvable[Context] {
-	util.SetFieldValue(&mar.BottomSeparatorBool, true)
+	tools.SetFieldValue(&mar.BottomSeparatorBool, true)
 	return mar
 }
 
 func (mar *MenuActionResolvable[Context]) BottomSeparatorFn(bottomSeparator func(ctx Context) bool) *MenuActionResolvable[Context] {
-	util.SetFieldValue(&mar.BottomSeparatorBool, bottomSeparator)
+	tools.SetFieldValue(&mar.BottomSeparatorBool, bottomSeparator)
 	return mar
 }
 
 func (mar *MenuActionResolvable[Context]) RequiresConfirmation() *MenuActionResolvable[Context] {
-	util.SetFieldValue(&mar.ButtonObj.RequiresConfirmationBool, true)
+	tools.SetFieldValue(&mar.ButtonObj.RequiresConfirmationBool, true)
 	return mar
 }
 
 func (mar *MenuActionResolvable[Context]) RequiresConfirmationFn(requiresConfirmation func(ctx Context) bool) *MenuActionResolvable[Context] {
-	util.SetFieldValue(&mar.ButtonObj.RequiresConfirmationBool, requiresConfirmation)
+	tools.SetFieldValue(&mar.ButtonObj.RequiresConfirmationBool, requiresConfirmation)
 	return mar
 }
 
 func (mar *MenuActionResolvable[Context]) ConfirmationMessage(message string) *MenuActionResolvable[Context] {
-	util.SetFieldValue(&mar.ButtonObj.ConfirmationMessageStr, message)
+	tools.SetFieldValue(&mar.ButtonObj.ConfirmationMessageStr, message)
 	return mar
 }
 
 func (mar *MenuActionResolvable[Context]) ConfirmationMessageFn(message func(ctx Context) string) *MenuActionResolvable[Context] {
-	util.SetFieldValue(&mar.ButtonObj.ConfirmationMessageStr, message)
+	tools.SetFieldValue(&mar.ButtonObj.ConfirmationMessageStr, message)
 	return mar
 }
 

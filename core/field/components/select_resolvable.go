@@ -16,44 +16,44 @@ import (
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/rules"
+	"github.com/iridiumgo/iridium/core/tools"
 	"github.com/iridiumgo/iridium/core/types"
-	"github.com/iridiumgo/iridium/core/util"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 type SelectResolvable[T core.Model, Val types.Value] struct {
 	*field.BaseFormFieldResolvable[T]
-	SearchableBool               util.Resolvable[*ctxForm.Field[T], bool]
-	ScrollableBool               util.Resolvable[*ctxForm.Field[T], bool]
-	MultipleBool                 util.Resolvable[*ctxForm.Field[T], bool]
-	OptionsArr                   util.Resolvable[*ctxForm.Field[T], collections.IOrderedMap[string, string]]
-	GroupedOptionsArr            util.Resolvable[*ctxForm.Field[T], collections.IOrderedMap[string, collections.IOrderedMap[string, string]]]
+	SearchableBool               tools.Resolvable[*ctxForm.Field[T], bool]
+	ScrollableBool               tools.Resolvable[*ctxForm.Field[T], bool]
+	MultipleBool                 tools.Resolvable[*ctxForm.Field[T], bool]
+	OptionsArr                   tools.Resolvable[*ctxForm.Field[T], collections.IOrderedMap[string, string]]
+	GroupedOptionsArr            tools.Resolvable[*ctxForm.Field[T], collections.IOrderedMap[string, collections.IOrderedMap[string, string]]]
 	NativeBool                   bool
-	RemoteSearchDebounceMsInt    util.Resolvable[*ctxForm.Field[T], uint]
-	PlaceholderStr               util.Resolvable[*ctxForm.Field[T], string]
-	NoResultsStr                 util.Resolvable[*ctxForm.Field[T], string]
-	NullableSingleBool           util.Resolvable[*ctxForm.Field[T], bool]
+	RemoteSearchDebounceMsInt    tools.Resolvable[*ctxForm.Field[T], uint]
+	PlaceholderStr               tools.Resolvable[*ctxForm.Field[T], string]
+	NoResultsStr                 tools.Resolvable[*ctxForm.Field[T], string]
+	NullableSingleBool           tools.Resolvable[*ctxForm.Field[T], bool]
 	SearchResultsCallback        func(ctx *ctxForm.SelectSearch) (collections.IOrderedMap[string, string], error)
 	GroupedSearchResultsCallback func(ctx *ctxForm.SelectSearch) (collections.IOrderedMap[string, map[string]string], error)
 	OptionLabelFromValueCallback func(ctx *ctxForm.Field[T], value string) (string, error)
 	SearchesRemoteBool           bool
-	MaxCountInt                  util.Resolvable[*ctxForm.Field[T], int]
-	MinCountInt                  util.Resolvable[*ctxForm.Field[T], int]
+	MaxCountInt                  tools.Resolvable[*ctxForm.Field[T], int]
+	MinCountInt                  tools.Resolvable[*ctxForm.Field[T], int]
 }
 
 func NewSelectResolvable[T core.Model, Val types.Value](name string) *SelectResolvable[T, Val] {
 	sr := &SelectResolvable[T, Val]{
 		BaseFormFieldResolvable:   field.NewBaseFormFieldResolvable[T](name),
-		RemoteSearchDebounceMsInt: util.Resolvable[*ctxForm.Field[T], uint]{StaticValue: 500, IsStatic: true},
+		RemoteSearchDebounceMsInt: tools.Resolvable[*ctxForm.Field[T], uint]{StaticValue: 500, IsStatic: true},
 		OptionLabelFromValueCallback: func(ctx *ctxForm.Field[T], value string) (string, error) {
 			return value, nil
 		},
-		OptionsArr:        util.Resolvable[*ctxForm.Field[T], collections.IOrderedMap[string, string]]{StaticValue: collections.NewOrderedMap[string, string](), IsStatic: true},
-		GroupedOptionsArr: util.Resolvable[*ctxForm.Field[T], collections.IOrderedMap[string, collections.IOrderedMap[string, string]]]{StaticValue: collections.NewOrderedMap[string, collections.IOrderedMap[string, string]](), IsStatic: true},
-		PlaceholderStr:    util.Resolvable[*ctxForm.Field[T], string]{StaticValue: constants.SelectPlaceholder, IsStatic: true},
-		NoResultsStr:      util.Resolvable[*ctxForm.Field[T], string]{StaticValue: constants.SelectNoResults, IsStatic: true},
-		MaxCountInt:       util.Resolvable[*ctxForm.Field[T], int]{StaticValue: constants.SelectMaxCount, IsStatic: true},
-		MinCountInt:       util.Resolvable[*ctxForm.Field[T], int]{StaticValue: constants.SelectMinCount, IsStatic: true},
+		OptionsArr:        tools.Resolvable[*ctxForm.Field[T], collections.IOrderedMap[string, string]]{StaticValue: collections.NewOrderedMap[string, string](), IsStatic: true},
+		GroupedOptionsArr: tools.Resolvable[*ctxForm.Field[T], collections.IOrderedMap[string, collections.IOrderedMap[string, string]]]{StaticValue: collections.NewOrderedMap[string, collections.IOrderedMap[string, string]](), IsStatic: true},
+		PlaceholderStr:    tools.Resolvable[*ctxForm.Field[T], string]{StaticValue: constants.SelectPlaceholder, IsStatic: true},
+		NoResultsStr:      tools.Resolvable[*ctxForm.Field[T], string]{StaticValue: constants.SelectNoResults, IsStatic: true},
+		MaxCountInt:       tools.Resolvable[*ctxForm.Field[T], int]{StaticValue: constants.SelectMaxCount, IsStatic: true},
+		MinCountInt:       tools.Resolvable[*ctxForm.Field[T], int]{StaticValue: constants.SelectMinCount, IsStatic: true},
 	}
 	return sr
 }
@@ -61,52 +61,52 @@ func NewSelectResolvable[T core.Model, Val types.Value](name string) *SelectReso
 // Local
 
 func (s *SelectResolvable[T, Val]) Placeholder(placeholder string) *SelectResolvable[T, Val] {
-	util.SetFieldValue(&s.PlaceholderStr, placeholder)
+	tools.SetFieldValue(&s.PlaceholderStr, placeholder)
 	return s
 }
 
 func (s *SelectResolvable[T, Val]) PlaceholderFn(fn func(ctx *ctxForm.Field[T]) string) *SelectResolvable[T, Val] {
-	util.SetFieldValue(&s.PlaceholderStr, fn)
+	tools.SetFieldValue(&s.PlaceholderStr, fn)
 	return s
 }
 
 func (s *SelectResolvable[T, Val]) NoResults(noResults string) *SelectResolvable[T, Val] {
-	util.SetFieldValue(&s.NoResultsStr, noResults)
+	tools.SetFieldValue(&s.NoResultsStr, noResults)
 	return s
 }
 
 func (s *SelectResolvable[T, Val]) NoResultsFn(fn func(ctx *ctxForm.Field[T]) string) *SelectResolvable[T, Val] {
-	util.SetFieldValue(&s.NoResultsStr, fn)
+	tools.SetFieldValue(&s.NoResultsStr, fn)
 	return s
 }
 
 func (s *SelectResolvable[T, Val]) Nullable() *SelectResolvable[T, Val] {
-	util.SetFieldValue(&s.NullableSingleBool, true)
+	tools.SetFieldValue(&s.NullableSingleBool, true)
 	return s
 }
 
 func (s *SelectResolvable[T, Val]) NullableFn(fn func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T, Val] {
-	util.SetFieldValue(&s.NullableSingleBool, fn)
+	tools.SetFieldValue(&s.NullableSingleBool, fn)
 	return s
 }
 
 func (s *SelectResolvable[T, Val]) Searchable() *SelectResolvable[T, Val] {
-	util.SetFieldValue(&s.SearchableBool, true)
+	tools.SetFieldValue(&s.SearchableBool, true)
 	return s
 }
 
 func (s *SelectResolvable[T, Val]) SearchableFn(fn func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T, Val] {
-	util.SetFieldValue(&s.SearchableBool, fn)
+	tools.SetFieldValue(&s.SearchableBool, fn)
 	return s
 }
 
 func (s *SelectResolvable[T, Val]) Scrollable() *SelectResolvable[T, Val] {
-	util.SetFieldValue(&s.ScrollableBool, true)
+	tools.SetFieldValue(&s.ScrollableBool, true)
 	return s
 }
 
 func (s *SelectResolvable[T, Val]) ScrollableFn(fn func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T, Val] {
-	util.SetFieldValue(&s.ScrollableBool, fn)
+	tools.SetFieldValue(&s.ScrollableBool, fn)
 	return s
 }
 
@@ -114,22 +114,22 @@ func (s *SelectResolvable[T, Val]) Multiple() *SelectResolvable[T, Val] {
 	if !strings.HasSuffix(s.Name, "[]") {
 		s.Name = s.Name + "[]"
 	}
-	util.SetFieldValue(&s.MultipleBool, true)
+	tools.SetFieldValue(&s.MultipleBool, true)
 	return s
 }
 
 func (s *SelectResolvable[T, Val]) MultipleFn(fn func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T, Val] {
-	util.SetFieldValue(&s.MultipleBool, fn)
+	tools.SetFieldValue(&s.MultipleBool, fn)
 	return s
 }
 
 func (s *SelectResolvable[T, Val]) RemoteSearchDebounceMs(debounce uint) *SelectResolvable[T, Val] {
-	util.SetFieldValue(&s.RemoteSearchDebounceMsInt, debounce)
+	tools.SetFieldValue(&s.RemoteSearchDebounceMsInt, debounce)
 	return s
 }
 
 func (s *SelectResolvable[T, Val]) RemoteSearchDebounceMsFn(fn func(ctx *ctxForm.Field[T]) uint) *SelectResolvable[T, Val] {
-	util.SetFieldValue(&s.RemoteSearchDebounceMsInt, fn)
+	tools.SetFieldValue(&s.RemoteSearchDebounceMsInt, fn)
 	return s
 }
 
@@ -137,24 +137,24 @@ func (s *SelectResolvable[T, Val]) RemoteSearchDebounceMsFn(fn func(ctx *ctxForm
 
 func (s *SelectResolvable[T, Val]) Options(options []collections.Pair[string, string]) *SelectResolvable[T, Val] {
 	col := collections.NewOrderedMapFromPairs(options)
-	util.SetFieldValue(&s.OptionsArr, col)
+	tools.SetFieldValue(&s.OptionsArr, col)
 	return s
 }
 
 func (s *SelectResolvable[T, Val]) OptionsFn(fn func(ctx *ctxForm.Field[T]) []collections.Pair[string, string]) *SelectResolvable[T, Val] {
-	util.SetFieldValue(&s.OptionsArr, func(ctx *ctxForm.Field[T]) collections.IOrderedMap[string, string] {
+	tools.SetFieldValue(&s.OptionsArr, func(ctx *ctxForm.Field[T]) collections.IOrderedMap[string, string] {
 		return collections.NewOrderedMapFromPairs(fn(ctx))
 	})
 	return s
 }
 
 func (s *SelectResolvable[T, Val]) OptionsUnordered(options map[string]string) *SelectResolvable[T, Val] {
-	util.SetFieldValue(&s.OptionsArr, collections.NewUnorderedMap(options))
+	tools.SetFieldValue(&s.OptionsArr, collections.NewUnorderedMap(options))
 	return s
 }
 
 func (s *SelectResolvable[T, Val]) OptionsUnorderedFn(fn func(ctx *ctxForm.Field[T]) map[string]string) *SelectResolvable[T, Val] {
-	util.SetFieldValue(
+	tools.SetFieldValue(
 		&s.OptionsArr, func(ctx *ctxForm.Field[T]) collections.IOrderedMap[string, string] {
 			return collections.NewUnorderedMap(fn(ctx))
 		},
@@ -208,32 +208,32 @@ func (s *SelectResolvable[T, Val]) OptionLabelFromValue(fn func(ctx *ctxForm.Fie
 }
 
 func (s *SelectResolvable[T, Val]) SearchDebounce(debounce string) *SelectResolvable[T, Val] {
-	util.SetFieldValue(&s.DebounceMsInt, debounce)
+	tools.SetFieldValue(&s.DebounceMsInt, debounce)
 	return s
 }
 
 func (s *SelectResolvable[T, Val]) SearchDebounceFn(fn func(ctx *ctxForm.Field[T]) string) *SelectResolvable[T, Val] {
-	util.SetFieldValue(&s.DebounceMsInt, fn)
+	tools.SetFieldValue(&s.DebounceMsInt, fn)
 	return s
 }
 
 func (s *SelectResolvable[T, Val]) Max(max int) *SelectResolvable[T, Val] {
-	util.SetFieldValue(&s.MaxCountInt, max)
+	tools.SetFieldValue(&s.MaxCountInt, max)
 	return s
 }
 
 func (s *SelectResolvable[T, Val]) MaxFn(fn func(ctx *ctxForm.Field[T]) int) *SelectResolvable[T, Val] {
-	util.SetFieldValue(&s.MaxCountInt, fn)
+	tools.SetFieldValue(&s.MaxCountInt, fn)
 	return s
 }
 
 func (s *SelectResolvable[T, Val]) Min(min int) *SelectResolvable[T, Val] {
-	util.SetFieldValue(&s.MinCountInt, min)
+	tools.SetFieldValue(&s.MinCountInt, min)
 	return s
 }
 
 func (s *SelectResolvable[T, Val]) MinFn(fn func(ctx *ctxForm.Field[T]) int) *SelectResolvable[T, Val] {
-	util.SetFieldValue(&s.MinCountInt, fn)
+	tools.SetFieldValue(&s.MinCountInt, fn)
 	return s
 }
 
@@ -285,87 +285,87 @@ func (s *SelectResolvable[T, Val]) reregisterActions() *SelectResolvable[T, Val]
 
 // Live make changes to this field trigger a server request to run your field's validation and AfterStateUpdated functions.
 func (r *SelectResolvable[T, Val]) Live() *SelectResolvable[T, Val] {
-	util.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, true)
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, true)
 	return r
 }
 
 // LiveFn is a callback wrapper for Live
 func (r *SelectResolvable[T, Val]) LiveFn(value func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T, Val] {
-	util.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, value)
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, value)
 	return r
 }
 
 // DebounceMs will apply a millisecond debounce rate to your field to prevent excessive server requests.
 func (r *SelectResolvable[T, Val]) DebounceMs(debounce uint) *SelectResolvable[T, Val] {
-	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
 	return r
 }
 
 // DebounceMsFn is a callback wrapper for DebounceMs
 func (r *SelectResolvable[T, Val]) DebounceMsFn(debounce func(ctx *ctxForm.Field[T]) uint) *SelectResolvable[T, Val] {
-	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
 	return r
 }
 
 // Label allows you to set a custom label for your field.
 func (r *SelectResolvable[T, Val]) Label(label string) *SelectResolvable[T, Val] {
-	util.SetFieldValue(&r.LabelStr, label)
+	tools.SetFieldValue(&r.LabelStr, label)
 	return r
 }
 
 // LabelFn is a callback wrapper for Label
 func (r *SelectResolvable[T, Val]) LabelFn(label func(ctx *ctxForm.Field[T]) string) *SelectResolvable[T, Val] {
-	util.SetFieldValue(&r.LabelStr, label)
+	tools.SetFieldValue(&r.LabelStr, label)
 	return r
 }
 
 // DefaultValue allows you to set a default value for your field.
 func (r *SelectResolvable[T, Val]) DefaultValue(value Val) *SelectResolvable[T, Val] {
-	util.SetFieldValue(&r.DefaultValueArr, types.ToStringArr(value))
+	tools.SetFieldValue(&r.DefaultValueArr, types.ToStringArr(value))
 	return r
 }
 
 // DefaultValueFn is a callback wrapper for DefaultValue
 func (r *SelectResolvable[T, Val]) DefaultValueFn(fn func(ctx *ctxForm.Field[T]) Val) *SelectResolvable[T, Val] {
-	util.SetFieldValue(&r.DefaultValueArr, fieldUtil.DefaultValueFnTypeConverter(fn))
+	tools.SetFieldValue(&r.DefaultValueArr, fieldUtil.DefaultValueFnTypeConverter(fn))
 	return r
 }
 
 // Disabled allows you to disable your field. When a field is disabled, users can not interact with it and it will not be submitted with the form.
 // If you want to disable users from interacting with a field but still include it as part of the form submission, use the ReadOnly method instead.
 func (r *SelectResolvable[T, Val]) Disabled() *SelectResolvable[T, Val] {
-	util.SetFieldValue(&r.DisabledBool, true)
+	tools.SetFieldValue(&r.DisabledBool, true)
 	return r
 }
 
 // DisabledFn is a callback wrapper for Disabled
 func (r *SelectResolvable[T, Val]) DisabledFn(value func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T, Val] {
-	util.SetFieldValue(&r.DisabledBool, value)
+	tools.SetFieldValue(&r.DisabledBool, value)
 	return r
 }
 
 // ReadOnly allows you to make your field read only. When a field is read only, users can not interact with it but it will be submitted with the form.
 // If you want to disable a field and not include it apart of the form submission, use the Disabled method instead.
 func (r *SelectResolvable[T, Val]) ReadOnly() *SelectResolvable[T, Val] {
-	util.SetFieldValue(&r.ReadOnlyBool, true)
+	tools.SetFieldValue(&r.ReadOnlyBool, true)
 	return r
 }
 
 // ReadOnlyFn is a callback wrapper for ReadOnly
 func (r *SelectResolvable[T, Val]) ReadOnlyFn(value func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T, Val] {
-	util.SetFieldValue(&r.ReadOnlyBool, value)
+	tools.SetFieldValue(&r.ReadOnlyBool, value)
 	return r
 }
 
 // ColumnSpanFixed allows you to set a fixed column span for your field independent of the screen size.
 func (r *SelectResolvable[T, Val]) ColumnSpanFixed(spans int) *SelectResolvable[T, Val] {
-	util.SetFieldValue(&r.ColumnSpanMap, map[string]int{"xs": spans})
+	tools.SetFieldValue(&r.ColumnSpanMap, map[string]int{"xs": spans})
 	return r
 }
 
 // ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
 func (i *SelectResolvable[T, Val]) ColumnSpanFixedFn(spans func(ctx *ctxForm.Field[T]) int) *SelectResolvable[T, Val] {
-	util.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxForm.Field[T]) map[string]int {
+	tools.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxForm.Field[T]) map[string]int {
 		return map[string]int{"xs": spans(ctx)}
 	})
 	return i
@@ -374,31 +374,31 @@ func (i *SelectResolvable[T, Val]) ColumnSpanFixedFn(spans func(ctx *ctxForm.Fie
 // ColumnSpan allows you to provide a map of column spans for different screen sizes. This is based on tailwind breakpoints.
 // Example: ColumnSpan(map[string]int{"xs": 2, "sm": 4, "md": 6 "lg": 8, "xl": 10})
 func (r *SelectResolvable[T, Val]) ColumnSpan(spans map[string]int) *SelectResolvable[T, Val] {
-	util.SetFieldValue(&r.ColumnSpanMap, spans)
+	tools.SetFieldValue(&r.ColumnSpanMap, spans)
 	return r
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
 func (r *SelectResolvable[T, Val]) ColumnSpanFn(spans func(ctx *ctxForm.Field[T]) map[string]int) *SelectResolvable[T, Val] {
-	util.SetFieldValue(&r.ColumnSpanMap, spans)
+	tools.SetFieldValue(&r.ColumnSpanMap, spans)
 	return r
 }
 
 // ColumnSpanFull will set this field's column span to the maximum allowed by the surrounding grid / form.
 func (r *SelectResolvable[T, Val]) ColumnSpanFull() *SelectResolvable[T, Val] {
-	util.SetFieldValue(&r.ColumnSpanMap, map[string]int{})
+	tools.SetFieldValue(&r.ColumnSpanMap, map[string]int{})
 	return r
 }
 
 // Attributes allows you to provide custom attributes applied inline to your field's <input/> element.
 func (r *SelectResolvable[T, Val]) Attributes(attributes templ.Attributes) *SelectResolvable[T, Val] {
-	util.SetFieldValue(&r.AttributesMap, attributes)
+	tools.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
 
 // AttributesFn is a callback wrapper for Attributes
 func (r *SelectResolvable[T, Val]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) templ.Attributes) *SelectResolvable[T, Val] {
-	util.SetFieldValue(&r.AttributesMap, attributes)
+	tools.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
 
@@ -431,40 +431,40 @@ func (r *SelectResolvable[T, Val]) AfterStateUpdatedArr(fn func(state []string, 
 
 // Inline will make your label sit inline with the field input instead of above it.
 func (ir *SelectResolvable[T, Val]) Inline() *SelectResolvable[T, Val] {
-	util.SetFieldValue(&ir.InlineBool, true)
+	tools.SetFieldValue(&ir.InlineBool, true)
 	return ir
 }
 
 // InlineFn is a callback wrapper for Inline
 func (ir *SelectResolvable[T, Val]) InlineFn(value func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T, Val] {
-	util.SetFieldValue(&ir.InlineBool, value)
+	tools.SetFieldValue(&ir.InlineBool, value)
 	return ir
 }
 
 // Hidden hides the field from the form. When enabled, no content will be rendered for this field. See Visible for the inverse.
 func (ir *SelectResolvable[T, Val]) Hidden() *SelectResolvable[T, Val] {
-	util.SetFieldValue(&ir.HiddenBool, true)
+	tools.SetFieldValue(&ir.HiddenBool, true)
 	return ir
 }
 
 // HiddenFn is a callback wrapper for Hidden
 func (ir *SelectResolvable[T, Val]) HiddenFn(value func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T, Val] {
-	util.SetFieldValue(&ir.HiddenBool, value)
+	tools.SetFieldValue(&ir.HiddenBool, value)
 	return ir
 }
 
 // Visible makes the field visible. By default, all fields are visible. See Hidden for the inverse.
 func (ir *SelectResolvable[T, Val]) Visible(con ...bool) *SelectResolvable[T, Val] {
 	if len(con) > 0 {
-		util.SetFieldValue(&ir.HiddenBool, !con[0])
+		tools.SetFieldValue(&ir.HiddenBool, !con[0])
 	}
-	util.SetFieldValue(&ir.HiddenBool, true)
+	tools.SetFieldValue(&ir.HiddenBool, true)
 	return ir
 }
 
 // VisibleFn is a callback wrapper for Visible
 func (ir *SelectResolvable[T, Val]) VisibleFn(value func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T, Val] {
-	util.SetFieldValue(&ir.HiddenBool, func(ctx *ctxForm.Field[T]) bool {
+	tools.SetFieldValue(&ir.HiddenBool, func(ctx *ctxForm.Field[T]) bool {
 		return !value(ctx)
 	})
 	return ir
@@ -497,7 +497,7 @@ func (ir *SelectResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidati
 
 // Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
 func (r *SelectResolvable[T, Val]) Required() *SelectResolvable[T, Val] {
-	util.SetFieldValue(&r.RequiredBool, true)
+	tools.SetFieldValue(&r.RequiredBool, true)
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
 	return r
 }

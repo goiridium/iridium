@@ -4,14 +4,14 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/core/tools"
 )
 
 type WidgetResolvable[Context context.CustomContext] struct {
 	Slug     string
-	Name     util.Resolvable[Context, string]
-	lazyLoad util.Resolvable[Context, bool]
-	hidden   util.Resolvable[Context, bool]
+	Name     tools.Resolvable[Context, string]
+	lazyLoad tools.Resolvable[Context, bool]
+	hidden   tools.Resolvable[Context, bool]
 }
 
 func NewResolvableWidget[Context context.CustomContext](slug string) *WidgetResolvable[Context] {
@@ -39,17 +39,17 @@ func (rw *WidgetResolvable[Context]) IsHidden(ctx Context) bool {
 
 // Setters
 func (rw *WidgetResolvable[Context]) SetName(name any) *WidgetResolvable[Context] {
-	util.SetFieldValue(&rw.Name, name)
+	tools.SetFieldValue(&rw.Name, name)
 	return rw
 }
 
 func (rw *WidgetResolvable[Context]) SetLazyLoad(lazyLoad any) *WidgetResolvable[Context] {
-	util.SetFieldValue(&rw.lazyLoad, lazyLoad)
+	tools.SetFieldValue(&rw.lazyLoad, lazyLoad)
 	return rw
 }
 
 func (rw *WidgetResolvable[Context]) SetHidden(hidden any) *WidgetResolvable[Context] {
-	util.SetFieldValue(&rw.hidden, hidden)
+	tools.SetFieldValue(&rw.hidden, hidden)
 	return rw
 }
 

@@ -14,7 +14,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/auth/user"
-	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/core/tools"
 )
 
 // --- Mocks & Stubs ---
@@ -76,13 +76,13 @@ func (m *MockMux) HandleFunc(pattern string, handler func(http.ResponseWriter, *
 // --- Domain Types for Testing ---
 
 type ResolvableType struct {
-	Name         util.Resolvable[*MockCtx, string]
+	Name         tools.Resolvable[*MockCtx, string]
 	StaticNumber int
 }
 
 func NewResolvableType() *ResolvableType {
 	return &ResolvableType{
-		Name:         util.Resolvable[*MockCtx, string]{IsStatic: true, StaticValue: "my-name"},
+		Name:         tools.Resolvable[*MockCtx, string]{IsStatic: true, StaticValue: "my-name"},
 		StaticNumber: 1,
 	}
 }
@@ -347,7 +347,7 @@ func TestResolveConcreteWithContext(t *testing.T) {
 	t.Run("Basic Resolver Test with static value", func(t *testing.T) {
 		ctx := &MockCtx{Number: 1}
 		resolvableType := &ResolvableType{
-			Name: util.Resolvable[*MockCtx, string]{IsStatic: true, StaticValue: "my-name"},
+			Name: tools.Resolvable[*MockCtx, string]{IsStatic: true, StaticValue: "my-name"},
 		}
 		concrete, err := ResolveConcreteWithContext[*ResolvableType, *ConcreteType, *MockCtx](
 			ctx, resolverName, resolvableType,
@@ -363,7 +363,7 @@ func TestResolveConcreteWithContext(t *testing.T) {
 	t.Run("Basic resolver test with callback value", func(t *testing.T) {
 		ctx := &MockCtx{Number: 1}
 		resolvableType := &ResolvableType{
-			Name: util.Resolvable[*MockCtx, string]{IsStatic: false, Resolver: func(ctx *MockCtx) string {
+			Name: tools.Resolvable[*MockCtx, string]{IsStatic: false, Resolver: func(ctx *MockCtx) string {
 				if ctx.Number == 1 {
 					return "context-number-1"
 				} else {

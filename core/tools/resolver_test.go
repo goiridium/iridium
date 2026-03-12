@@ -1,11 +1,11 @@
-package util_test
+package tools_test
 
 import (
 	"net/http"
 	"testing"
 
 	"github.com/iridiumgo/iridium/core/auth/user"
-	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/core/tools"
 )
 
 // Dummy context to satisfy context.CustomContext
@@ -18,9 +18,9 @@ func (dummyCtx) User() (user.IUser, bool)       { return nil, false }
 func (dummyCtx) UserPtr() user.IUser            { return nil }
 
 func TestSetFieldValue_Static(t *testing.T) {
-	var r util.Resolvable[dummyCtx, int]
+	var r tools.Resolvable[dummyCtx, int]
 
-	util.SetFieldValue(&r, 42)
+	tools.SetFieldValue(&r, 42)
 
 	if !r.IsStatic {
 		t.Fatalf("expected IsStatic = true")
@@ -34,13 +34,13 @@ func TestSetFieldValue_Static(t *testing.T) {
 }
 
 func TestSetFieldValue_Resolver(t *testing.T) {
-	var r util.Resolvable[dummyCtx, string]
+	var r tools.Resolvable[dummyCtx, string]
 
 	resolver := func(ctx dummyCtx) string {
 		return "hello"
 	}
 
-	util.SetFieldValue(&r, resolver)
+	tools.SetFieldValue(&r, resolver)
 
 	if r.IsStatic {
 		t.Fatalf("expected IsStatic = false for resolver")
@@ -61,10 +61,10 @@ func TestSetFieldValue_InvalidType_Panics(t *testing.T) {
 		}
 	}()
 
-	var r util.Resolvable[dummyCtx, int]
+	var r tools.Resolvable[dummyCtx, int]
 
 	// Pass invalid type (string cannot be assigned to int)
-	util.SetFieldValue(&r, "not an int")
+	tools.SetFieldValue(&r, "not an int")
 
 	t.Fatalf("expected panic, but SetFieldValue returned normally")
 }

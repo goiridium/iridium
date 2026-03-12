@@ -6,15 +6,15 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
-	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/core/tools"
 )
 
 type RepeaterCardResolvable[T any] struct {
 	*field.BaseFormFieldLayoutResolvable[T]
-	ReorderableBool   util.Resolvable[*ctxForm.Field[T], bool]
-	DeleteableBool    util.Resolvable[*ctxForm.Field[T], bool]
-	DuplicateableBool util.Resolvable[*ctxForm.Field[T], bool]
-	CollapsableBool   util.Resolvable[*ctxForm.Field[T], bool]
+	ReorderableBool   tools.Resolvable[*ctxForm.Field[T], bool]
+	DeleteableBool    tools.Resolvable[*ctxForm.Field[T], bool]
+	DuplicateableBool tools.Resolvable[*ctxForm.Field[T], bool]
+	CollapsableBool   tools.Resolvable[*ctxForm.Field[T], bool]
 	Index             int
 }
 
@@ -52,13 +52,13 @@ func (rcr *RepeaterCardResolvable[T]) Schema(fields ...field.IFormFieldResolvabl
 
 // SchemaColumnsFixed allows you to set a fixed column span for your layout's grid (which contains your fields).
 func (rg *RepeaterCardResolvable[T]) SchemaColumnsFixed(columns int) *RepeaterCardResolvable[T] {
-	util.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, fieldUtil.ColumnSpanFixed(columns))
+	tools.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, fieldUtil.ColumnSpanFixed(columns))
 	return rg
 }
 
 // SchemaColumnsFixedFn is a callback wrapper for SchemaColumnsFixed
 func (rg *RepeaterCardResolvable[T]) SchemaColumnsFixedFn(spans func(ctx *ctxForm.Field[T]) int) {
-	util.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, func(ctx *ctxForm.Field[T]) map[string]int {
+	tools.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, func(ctx *ctxForm.Field[T]) map[string]int {
 		return fieldUtil.ColumnSpanFixed(spans(ctx))
 	})
 }
@@ -66,26 +66,26 @@ func (rg *RepeaterCardResolvable[T]) SchemaColumnsFixedFn(spans func(ctx *ctxFor
 // SchemaColumns allows you to provide a map of column spans for different screen sizes for your layout's grid (which contains your fields).
 // This is based on tailwind breakpoints.
 func (rg *RepeaterCardResolvable[T]) SchemaColumns(spans map[string]int) *RepeaterCardResolvable[T] {
-	util.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, spans)
+	tools.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, spans)
 	return rg
 }
 
 // SchemaColumnsFn is a callback wrapper for SchemaColumns
 func (rg *RepeaterCardResolvable[T]) SchemaColumnsFn(spans func(ctx *ctxForm.Field[T]) map[string]int) *RepeaterCardResolvable[T] {
-	util.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, spans)
+	tools.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, spans)
 	return rg
 }
 
 // ColumnsFixed allows you to set a fixed column span for your layout. This is for the grid/form that contains your layout.
 // For controlling the column span of the fields inside your layout, use the SchemaColumns methods.
 func (rg *RepeaterCardResolvable[T]) ColumnsFixed(columns int) *RepeaterCardResolvable[T] {
-	util.SetFieldValue(&rg.ColumnSpanMap, fieldUtil.ColumnSpanFixed(columns))
+	tools.SetFieldValue(&rg.ColumnSpanMap, fieldUtil.ColumnSpanFixed(columns))
 	return rg
 }
 
 // ColumnsFixedFn is a callback wrapper for ColumnsFixed
 func (rg *RepeaterCardResolvable[T]) ColumnsFixedFn(spans func(ctx *ctxForm.Field[T]) int) {
-	util.SetFieldValue(&rg.ColumnSpanMap, func(ctx *ctxForm.Field[T]) map[string]int {
+	tools.SetFieldValue(&rg.ColumnSpanMap, func(ctx *ctxForm.Field[T]) map[string]int {
 		return fieldUtil.ColumnSpanFixed(spans(ctx))
 	})
 }
@@ -94,59 +94,59 @@ func (rg *RepeaterCardResolvable[T]) ColumnsFixedFn(spans func(ctx *ctxForm.Fiel
 // This is for the grid/form that contains your layout. For controlling the column span of the fields inside your layout, use the SchemaColumns methods.
 // Example: ColumnSpan(map[string]int{"xs": 2, "sm": 4, "md": 6 "lg": 8, "xl": 10})
 func (rg *RepeaterCardResolvable[T]) ColumnSpan(spans map[string]int) *RepeaterCardResolvable[T] {
-	util.SetFieldValue(&rg.ColumnSpanMap, spans)
+	tools.SetFieldValue(&rg.ColumnSpanMap, spans)
 	return rg
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
 func (rg *RepeaterCardResolvable[T]) ColumnSpanFn(spans func(ctx *ctxForm.Field[T]) map[string]int) *RepeaterCardResolvable[T] {
-	util.SetFieldValue(&rg.ColumnSpanMap, spans)
+	tools.SetFieldValue(&rg.ColumnSpanMap, spans)
 	return rg
 }
 
 // ColumnSpanFull allows you to set a full column span for your layout. This is for the grid/form that contains your layout.
 // For controlling the column span of the fields inside your layout, use the SchemaColumns methods.
 func (rg *RepeaterCardResolvable[T]) ColumnSpanFull() *RepeaterCardResolvable[T] {
-	util.SetFieldValue(&rg.ColumnSpanMap, map[string]int{})
+	tools.SetFieldValue(&rg.ColumnSpanMap, map[string]int{})
 	return rg
 }
 
 // Attributes allows you to provide custom attributes applied inline to your layout's <div/> element.'
 func (rg *RepeaterCardResolvable[T]) Attributes(attributes map[string]any) *RepeaterCardResolvable[T] {
-	util.SetFieldValue(&rg.AttributesMap, attributes)
+	tools.SetFieldValue(&rg.AttributesMap, attributes)
 	return rg
 }
 
 // AttributesFn is a callback wrapper for Attributes
 func (rg *RepeaterCardResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) map[string]any) *RepeaterCardResolvable[T] {
-	util.SetFieldValue(&rg.AttributesMap, attributes)
+	tools.SetFieldValue(&rg.AttributesMap, attributes)
 	return rg
 }
 
 // Hidden hides the field from the form. When enabled, no content will be rendered for this field.
 func (ir *RepeaterCardResolvable[T]) Hidden() *RepeaterCardResolvable[T] {
-	util.SetFieldValue(&ir.HiddenBool, true)
+	tools.SetFieldValue(&ir.HiddenBool, true)
 	return ir
 }
 
 // HiddenFn is a callback wrapper for Hidden
 func (ir *RepeaterCardResolvable[T]) HiddenFn(value func(ctx *ctxForm.Field[T]) bool) *RepeaterCardResolvable[T] {
-	util.SetFieldValue(&ir.HiddenBool, value)
+	tools.SetFieldValue(&ir.HiddenBool, value)
 	return ir
 }
 
 // Visible makes the layout visible. By default, all layouts are visible. See Hidden for the inverse.
 func (ir *RepeaterCardResolvable[T]) Visible(con ...bool) *RepeaterCardResolvable[T] {
 	if len(con) > 0 {
-		util.SetFieldValue(&ir.HiddenBool, !con[0])
+		tools.SetFieldValue(&ir.HiddenBool, !con[0])
 	}
-	util.SetFieldValue(&ir.HiddenBool, true)
+	tools.SetFieldValue(&ir.HiddenBool, true)
 	return ir
 }
 
 // VisibleFn is a callback wrapper for Visible
 func (ir *RepeaterCardResolvable[T]) VisibleFn(value func(ctx *ctxForm.Field[T]) bool) *RepeaterCardResolvable[T] {
-	util.SetFieldValue(&ir.HiddenBool, func(ctx *ctxForm.Field[T]) bool {
+	tools.SetFieldValue(&ir.HiddenBool, func(ctx *ctxForm.Field[T]) bool {
 		return !value(ctx)
 	})
 	return ir

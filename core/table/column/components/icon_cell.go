@@ -7,11 +7,11 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/core/tools"
 )
 
 type IconColumnCellResolvable[T core.Model] struct {
-	IconObj util.Resolvable[*ctxDriver.TableCell[T], *icon.Icon]
+	IconObj tools.Resolvable[*ctxDriver.TableCell[T], *icon.Icon]
 }
 
 func (iccr *IconColumnCellResolvable[T]) Resolve(ctx *ctxDriver.TableCell[T]) *IconColumnCellConcrete {

@@ -6,7 +6,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/form/formConfig"
-	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/core/tools"
 )
 
 type BaseFieldResolvable[T core.Model] struct {
@@ -14,15 +14,15 @@ type BaseFieldResolvable[T core.Model] struct {
 	IDStr                       string
 	Name                        string
 	FormPathNameStr             string
-	HiddenBool                  util.Resolvable[*ctxForm.Field[T], bool]
-	RequiredBool                util.Resolvable[*ctxForm.Field[T], bool]
-	LabelStr                    util.Resolvable[*ctxForm.Field[T], string]
-	InlineBool                  util.Resolvable[*ctxForm.Field[T], bool]
-	ColumnSpanMap               util.Resolvable[*ctxForm.Field[T], map[string]int]
-	DefaultValueArr             util.Resolvable[*ctxForm.Field[T], []string]
-	DisabledBool                util.Resolvable[*ctxForm.Field[T], bool]
-	ReadOnlyBool                util.Resolvable[*ctxForm.Field[T], bool]
-	AttributesMap               util.Resolvable[*ctxForm.Field[T], templ.Attributes]
+	HiddenBool                  tools.Resolvable[*ctxForm.Field[T], bool]
+	RequiredBool                tools.Resolvable[*ctxForm.Field[T], bool]
+	LabelStr                    tools.Resolvable[*ctxForm.Field[T], string]
+	InlineBool                  tools.Resolvable[*ctxForm.Field[T], bool]
+	ColumnSpanMap               tools.Resolvable[*ctxForm.Field[T], map[string]int]
+	DefaultValueArr             tools.Resolvable[*ctxForm.Field[T], []string]
+	DisabledBool                tools.Resolvable[*ctxForm.Field[T], bool]
+	ReadOnlyBool                tools.Resolvable[*ctxForm.Field[T], bool]
+	AttributesMap               tools.Resolvable[*ctxForm.Field[T], templ.Attributes]
 	MutateStateBeforeValidateFn func(state []string, ctx *ctxForm.Field[T]) ([]string, error)
 	MutateStateBeforeFillFn     func(state []string, ctx *ctxForm.Field[T]) ([]string, error)
 	AfterStateUpdatedFn         func(state []string, ctx *ctxForm.Field[T]) ([]string, error)
@@ -33,12 +33,12 @@ func NewBaseFieldResolvable[T core.Model](name string) *BaseFieldResolvable[T] {
 	return &BaseFieldResolvable[T]{
 		IDStr:                       fieldUtil.SanitizeNameToId(name),
 		Name:                        name,
-		HiddenBool:                  util.Resolvable[*ctxForm.Field[T], bool]{StaticValue: false, IsStatic: true},
-		LabelStr:                    util.Resolvable[*ctxForm.Field[T], string]{StaticValue: name, IsStatic: true},
-		ColumnSpanMap:               util.Resolvable[*ctxForm.Field[T], map[string]int]{StaticValue: map[string]int{}, IsStatic: true},
-		DefaultValueArr:             util.Resolvable[*ctxForm.Field[T], []string]{StaticValue: []string{}, IsStatic: true},
+		HiddenBool:                  tools.Resolvable[*ctxForm.Field[T], bool]{StaticValue: false, IsStatic: true},
+		LabelStr:                    tools.Resolvable[*ctxForm.Field[T], string]{StaticValue: name, IsStatic: true},
+		ColumnSpanMap:               tools.Resolvable[*ctxForm.Field[T], map[string]int]{StaticValue: map[string]int{}, IsStatic: true},
+		DefaultValueArr:             tools.Resolvable[*ctxForm.Field[T], []string]{StaticValue: []string{}, IsStatic: true},
 		UserDefinedRules:            NewUserDefinedRules[T](),
-		AttributesMap:               util.Resolvable[*ctxForm.Field[T], templ.Attributes]{StaticValue: templ.Attributes{}, IsStatic: true},
+		AttributesMap:               tools.Resolvable[*ctxForm.Field[T], templ.Attributes]{StaticValue: templ.Attributes{}, IsStatic: true},
 		MutateStateBeforeValidateFn: func(state []string, ctx *ctxForm.Field[T]) ([]string, error) { return state, nil },
 		MutateStateBeforeFillFn:     func(state []string, ctx *ctxForm.Field[T]) ([]string, error) { return state, nil },
 		AfterStateUpdatedFn:         func(state []string, ctx *ctxForm.Field[T]) ([]string, error) { return state, nil },
@@ -90,7 +90,7 @@ func (r *BaseFieldResolvable[T]) ISetRelationshipPrefixKey(prefix string) {
 }
 
 func (r *BaseFieldResolvable[T]) IDisable() {
-	util.SetFieldValue(&r.DisabledBool, true)
+	tools.SetFieldValue(&r.DisabledBool, true)
 }
 
 // GetAfterStateUpdated returns your AfterStateUpdated callback method.

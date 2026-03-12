@@ -5,7 +5,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/core/tools"
 )
 
 const (
@@ -16,30 +16,30 @@ const (
 )
 
 type FileUploadConfigResolvable[T core.Model] struct {
-	MultipleBool              util.Resolvable[*ctxForm.Field[T], bool]
-	MaxFilenameLengthInt      util.Resolvable[*ctxForm.Field[T], int]
-	MaxFileSizeBytesInt       util.Resolvable[*ctxForm.Field[T], int64]
-	MaxStorageFileCountInt    util.Resolvable[*ctxForm.Field[T], int]
-	MaxTempFileCountInt       util.Resolvable[*ctxForm.Field[T], int]
-	MaxStorageDirSizeBytesInt util.Resolvable[*ctxForm.Field[T], int64]
-	MaxTempDirBytesInt        util.Resolvable[*ctxForm.Field[T], int64]
-	AllowedMimeTypesArr       util.Resolvable[*ctxForm.Field[T], []string]
-	BlockedExtensionsArr      util.Resolvable[*ctxForm.Field[T], []string]
-	AllowedExtensionsArr      util.Resolvable[*ctxForm.Field[T], []string]
+	MultipleBool              tools.Resolvable[*ctxForm.Field[T], bool]
+	MaxFilenameLengthInt      tools.Resolvable[*ctxForm.Field[T], int]
+	MaxFileSizeBytesInt       tools.Resolvable[*ctxForm.Field[T], int64]
+	MaxStorageFileCountInt    tools.Resolvable[*ctxForm.Field[T], int]
+	MaxTempFileCountInt       tools.Resolvable[*ctxForm.Field[T], int]
+	MaxStorageDirSizeBytesInt tools.Resolvable[*ctxForm.Field[T], int64]
+	MaxTempDirBytesInt        tools.Resolvable[*ctxForm.Field[T], int64]
+	AllowedMimeTypesArr       tools.Resolvable[*ctxForm.Field[T], []string]
+	BlockedExtensionsArr      tools.Resolvable[*ctxForm.Field[T], []string]
+	AllowedExtensionsArr      tools.Resolvable[*ctxForm.Field[T], []string]
 }
 
 func NewFileUploadConfigResolvable[T core.Model]() *FileUploadConfigResolvable[T] {
 	return &FileUploadConfigResolvable[T]{
-		MultipleBool:              util.Resolvable[*ctxForm.Field[T], bool]{StaticValue: false, IsStatic: true},
-		MaxFilenameLengthInt:      util.Resolvable[*ctxForm.Field[T], int]{StaticValue: MaxFilenameLength, IsStatic: true},
-		MaxFileSizeBytesInt:       util.Resolvable[*ctxForm.Field[T], int64]{StaticValue: MaxFileSizeBytes, IsStatic: true},
-		MaxStorageFileCountInt:    util.Resolvable[*ctxForm.Field[T], int]{StaticValue: MaxFileCount, IsStatic: true},
-		MaxTempFileCountInt:       util.Resolvable[*ctxForm.Field[T], int]{StaticValue: MaxFileCount * 3, IsStatic: true},
-		MaxStorageDirSizeBytesInt: util.Resolvable[*ctxForm.Field[T], int64]{StaticValue: 1024 * 1024 * 100, IsStatic: true},
-		MaxTempDirBytesInt:        util.Resolvable[*ctxForm.Field[T], int64]{StaticValue: 1024 * 1024 * 100, IsStatic: true},
-		AllowedMimeTypesArr:       util.Resolvable[*ctxForm.Field[T], []string]{StaticValue: []string{}, IsStatic: true},
-		BlockedExtensionsArr:      util.Resolvable[*ctxForm.Field[T], []string]{StaticValue: []string{}, IsStatic: true},
-		AllowedExtensionsArr:      util.Resolvable[*ctxForm.Field[T], []string]{StaticValue: []string{}, IsStatic: true},
+		MultipleBool:              tools.Resolvable[*ctxForm.Field[T], bool]{StaticValue: false, IsStatic: true},
+		MaxFilenameLengthInt:      tools.Resolvable[*ctxForm.Field[T], int]{StaticValue: MaxFilenameLength, IsStatic: true},
+		MaxFileSizeBytesInt:       tools.Resolvable[*ctxForm.Field[T], int64]{StaticValue: MaxFileSizeBytes, IsStatic: true},
+		MaxStorageFileCountInt:    tools.Resolvable[*ctxForm.Field[T], int]{StaticValue: MaxFileCount, IsStatic: true},
+		MaxTempFileCountInt:       tools.Resolvable[*ctxForm.Field[T], int]{StaticValue: MaxFileCount * 3, IsStatic: true},
+		MaxStorageDirSizeBytesInt: tools.Resolvable[*ctxForm.Field[T], int64]{StaticValue: 1024 * 1024 * 100, IsStatic: true},
+		MaxTempDirBytesInt:        tools.Resolvable[*ctxForm.Field[T], int64]{StaticValue: 1024 * 1024 * 100, IsStatic: true},
+		AllowedMimeTypesArr:       tools.Resolvable[*ctxForm.Field[T], []string]{StaticValue: []string{}, IsStatic: true},
+		BlockedExtensionsArr:      tools.Resolvable[*ctxForm.Field[T], []string]{StaticValue: []string{}, IsStatic: true},
+		AllowedExtensionsArr:      tools.Resolvable[*ctxForm.Field[T], []string]{StaticValue: []string{}, IsStatic: true},
 	}
 }
 

@@ -13,7 +13,7 @@ import (
 	"github.com/iridiumgo/iridium/core/table/action"
 	"github.com/iridiumgo/iridium/core/table/config"
 	"github.com/iridiumgo/iridium/core/table/filter"
-	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/core/tools"
 	routes2 "github.com/iridiumgo/iridium/network/routes"
 )
 
@@ -22,9 +22,9 @@ import (
 type TableDefinition[M core.Model] struct {
 	*action2.Actionable
 	*id.FEIdable
-	TitleStr                util.Resolvable[*ctxDriver.Column, string]
-	TitleIconObj            util.Resolvable[*ctxDriver.Column, *icon.Icon]
-	TitleDescriptionStr     util.Resolvable[*ctxDriver.Column, string]
+	TitleStr                tools.Resolvable[*ctxDriver.Column, string]
+	TitleIconObj            tools.Resolvable[*ctxDriver.Column, *icon.Icon]
+	TitleDescriptionStr     tools.Resolvable[*ctxDriver.Column, string]
 	ColumnsMap              *collections.OrderedMap[string, IColumnResolvable[M]]
 	HeaderActionsArr        []actions.IActionResolvable[M]
 	BulkActionsArr          []actions.IActionResolvable[M]
@@ -32,24 +32,24 @@ type TableDefinition[M core.Model] struct {
 	GroupedAction           *action.RowGroupedActionsResolvable[M]
 	Sort                    []Sort
 	FiltersMap              *collections.OrderedMap[string, filter.ITableFilter[M]]
-	PaginationPerPageArr    util.Resolvable[*ctxDriver.Column, []uint]
+	PaginationPerPageArr    tools.Resolvable[*ctxDriver.Column, []uint]
 	PaginateBool            bool
-	PaginationStyleStr      util.Resolvable[*ctxDriver.Column, config.PaginationStyle]
-	InfiniteScrollBool      util.Resolvable[*ctxDriver.Column, bool]
-	ClickUrlStr             util.Resolvable[*ctxDriver.TableRow[M], string]
+	PaginationStyleStr      tools.Resolvable[*ctxDriver.Column, config.PaginationStyle]
+	InfiniteScrollBool      tools.Resolvable[*ctxDriver.Column, bool]
+	ClickUrlStr             tools.Resolvable[*ctxDriver.TableRow[M], string]
 	ModelDriver             driver.IDriver[M]
-	BulkActionPositionStr   util.Resolvable[*ctxDriver.Column, config.BulkActionsPosition]
-	ActiveFilterPositionStr util.Resolvable[*ctxDriver.Column, config.ActiveFilterPosition]
-	PollMsInt               util.Resolvable[*ctxDriver.Column, int]
-	SearchDebounceMsInt     util.Resolvable[*ctxDriver.Column, int]
-	PersistBool             util.Resolvable[*ctxDriver.Column, bool]
+	BulkActionPositionStr   tools.Resolvable[*ctxDriver.Column, config.BulkActionsPosition]
+	ActiveFilterPositionStr tools.Resolvable[*ctxDriver.Column, config.ActiveFilterPosition]
+	PollMsInt               tools.Resolvable[*ctxDriver.Column, int]
+	SearchDebounceMsInt     tools.Resolvable[*ctxDriver.Column, int]
+	PersistBool             tools.Resolvable[*ctxDriver.Column, bool]
 	hasClickAction          bool
 }
 
 func NewTable[M core.Model](driver driver.IDriver[M]) *TableDefinition[M] {
 	return &TableDefinition[M]{
 		FEIdable:                id.NewFEIdable(),
-		PaginationPerPageArr:    util.Resolvable[*ctxDriver.Column, []uint]{IsStatic: true, StaticValue: []uint{10, 25, 50}},
+		PaginationPerPageArr:    tools.Resolvable[*ctxDriver.Column, []uint]{IsStatic: true, StaticValue: []uint{10, 25, 50}},
 		Actionable:              action2.NewActionable(),
 		ColumnsMap:              collections.NewOrderedMap[string, IColumnResolvable[M]](),
 		HeaderActionsArr:        make([]actions.IActionResolvable[M], 0),
@@ -57,48 +57,48 @@ func NewTable[M core.Model](driver driver.IDriver[M]) *TableDefinition[M] {
 		ActionsArr:              make([]actions.IActionResolvable[M], 0),
 		FiltersMap:              collections.NewOrderedMap[string, filter.ITableFilter[M]](),
 		Sort:                    make([]Sort, 0),
-		BulkActionPositionStr:   util.Resolvable[*ctxDriver.Column, config.BulkActionsPosition]{IsStatic: true, StaticValue: config.BulkActionsHeader},
-		ActiveFilterPositionStr: util.Resolvable[*ctxDriver.Column, config.ActiveFilterPosition]{IsStatic: true, StaticValue: config.ActiveFilterHeader},
+		BulkActionPositionStr:   tools.Resolvable[*ctxDriver.Column, config.BulkActionsPosition]{IsStatic: true, StaticValue: config.BulkActionsHeader},
+		ActiveFilterPositionStr: tools.Resolvable[*ctxDriver.Column, config.ActiveFilterPosition]{IsStatic: true, StaticValue: config.ActiveFilterHeader},
 		ModelDriver:             driver,
-		SearchDebounceMsInt:     util.Resolvable[*ctxDriver.Column, int]{IsStatic: true, StaticValue: 500},
-		PaginationStyleStr:      util.Resolvable[*ctxDriver.Column, config.PaginationStyle]{IsStatic: true, StaticValue: config.PaginationStyleFull},
+		SearchDebounceMsInt:     tools.Resolvable[*ctxDriver.Column, int]{IsStatic: true, StaticValue: 500},
+		PaginationStyleStr:      tools.Resolvable[*ctxDriver.Column, config.PaginationStyle]{IsStatic: true, StaticValue: config.PaginationStyleFull},
 	}
 }
 
 // Setters
 
 func (rt *TableDefinition[T]) Title(title string) *TableDefinition[T] {
-	util.SetFieldValue(&rt.TitleStr, title)
+	tools.SetFieldValue(&rt.TitleStr, title)
 	return rt
 }
 
 func (rt *TableDefinition[T]) TitleDescription(description string) *TableDefinition[T] {
-	util.SetFieldValue(&rt.TitleDescriptionStr, description)
+	tools.SetFieldValue(&rt.TitleDescriptionStr, description)
 	return rt
 }
 
 func (rt *TableDefinition[T]) TitleIcon(icon *icon.Icon) *TableDefinition[T] {
-	util.SetFieldValue(&rt.TitleIconObj, icon)
+	tools.SetFieldValue(&rt.TitleIconObj, icon)
 	return rt
 }
 
 func (rt *TableDefinition[M]) PerPage(perPage []uint) *TableDefinition[M] {
-	util.SetFieldValue(&rt.PaginationPerPageArr, perPage)
+	tools.SetFieldValue(&rt.PaginationPerPageArr, perPage)
 	return rt
 }
 
 func (rt *TableDefinition[M]) PerPageFn(fn func(ctx *ctxDriver.TableRow[M]) []uint) *TableDefinition[M] {
-	util.SetFieldValue(&rt.PaginationPerPageArr, fn)
+	tools.SetFieldValue(&rt.PaginationPerPageArr, fn)
 	return rt
 }
 
 func (rt *TableDefinition[M]) PaginationStyle(style config.PaginationStyle) *TableDefinition[M] {
-	util.SetFieldValue(&rt.PaginationStyleStr, style)
+	tools.SetFieldValue(&rt.PaginationStyleStr, style)
 	return rt
 }
 
 func (rt *TableDefinition[M]) PaginationStyleFn(fn func(ctx *ctxDriver.TableRow[M]) config.PaginationStyle) *TableDefinition[M] {
-	util.SetFieldValue(&rt.PaginationStyleStr, fn)
+	tools.SetFieldValue(&rt.PaginationStyleStr, fn)
 	return rt
 }
 
@@ -170,7 +170,7 @@ func (rt *TableDefinition[M]) RowActions(actions ...actions.IActionResolvable[M]
 
 // InfiniteScroll toggles infinite scrolling for the table. It removes the footer that contains traditional pagination options
 func (rt *TableDefinition[M]) InfiniteScroll() *TableDefinition[M] {
-	util.SetFieldValue(&rt.InfiniteScrollBool, true)
+	tools.SetFieldValue(&rt.InfiniteScrollBool, true)
 	return rt
 }
 
@@ -184,61 +184,61 @@ func (rt *TableDefinition[M]) Filters(filters ...filter.ITableFilter[M]) *TableD
 
 // ClickUrl specifies a URL to navigate to when a row is clicked.
 func (rt *TableDefinition[M]) ClickUrl(url string) *TableDefinition[M] {
-	util.SetFieldValue(&rt.ClickUrlStr, url)
+	tools.SetFieldValue(&rt.ClickUrlStr, url)
 	return rt
 }
 
 // ClickUrlFn is a callback alias for ClickUrl
 func (rt *TableDefinition[M]) ClickUrlFn(fn func(ctx *ctxDriver.TableRow[M]) string) *TableDefinition[M] {
-	util.SetFieldValue(&rt.ClickUrlStr, fn)
+	tools.SetFieldValue(&rt.ClickUrlStr, fn)
 	return rt
 }
 
 // SearchDebounceMs specifies the debounce time in miliseconds for the table's search input
 func (tr *TableDefinition[M]) SearchDebounceMs(ms int) *TableDefinition[M] {
-	util.SetFieldValue(&tr.SearchDebounceMsInt, ms)
+	tools.SetFieldValue(&tr.SearchDebounceMsInt, ms)
 	return tr
 }
 
 // SearchDebounceMsFn is a callback alias for SearchDebounceMs
 func (tr *TableDefinition[M]) SearchDebounceMsFn(fn func(ctx *ctxDriver.Column) int) *TableDefinition[M] {
-	util.SetFieldValue(&tr.SearchDebounceMsInt, fn)
+	tools.SetFieldValue(&tr.SearchDebounceMsInt, fn)
 	return tr
 }
 
 // BulkActionPosition sets the position of bulk actions in the table
 func (tr *TableDefinition[M]) BulkActionPosition(position config.BulkActionsPosition) *TableDefinition[M] {
-	util.SetFieldValue(&tr.BulkActionPositionStr, position)
+	tools.SetFieldValue(&tr.BulkActionPositionStr, position)
 	return tr
 }
 
 // BulkActionPositionFn is a callback alias for BulkActionPosition
 func (tr *TableDefinition[M]) BulkActionPositionFn(fn func(ctx *ctxDriver.Column) config.BulkActionsPosition) *TableDefinition[M] {
-	util.SetFieldValue(&tr.BulkActionPositionStr, fn)
+	tools.SetFieldValue(&tr.BulkActionPositionStr, fn)
 	return tr
 }
 
 // ActiveFilterPosition sets the position of the active filters on the table
 func (tr *TableDefinition[M]) ActiveFilterPosition(position config.ActiveFilterPosition) *TableDefinition[M] {
-	util.SetFieldValue(&tr.ActiveFilterPositionStr, position)
+	tools.SetFieldValue(&tr.ActiveFilterPositionStr, position)
 	return tr
 }
 
 // ActiveFilterPositionFn is a callback alias for ActiveFilterPosition
 func (tr *TableDefinition[M]) ActiveFilterPositionFn(fn func(ctx *ctxDriver.Column) config.ActiveFilterPosition) *TableDefinition[M] {
-	util.SetFieldValue(&tr.ActiveFilterPositionStr, fn)
+	tools.SetFieldValue(&tr.ActiveFilterPositionStr, fn)
 	return tr
 }
 
 // Poll turns on polling for your table a the default rate of DefaultPollRateMs
 func (tr *TableDefinition[T]) Poll() *TableDefinition[T] {
-	util.SetFieldValue(&tr.PollMsInt, DefaultPollRateMs)
+	tools.SetFieldValue(&tr.PollMsInt, DefaultPollRateMs)
 	return tr
 }
 
 // PollFn is a callback alias used to toggle polling on and off
 func (tr *TableDefinition[T]) PollFn(fn func(ctx *ctxDriver.Column) bool) *TableDefinition[T] {
-	util.SetFieldValue(&tr.PollMsInt, func(ctx *ctxDriver.Column) int {
+	tools.SetFieldValue(&tr.PollMsInt, func(ctx *ctxDriver.Column) int {
 		val := fn(ctx)
 		if val {
 			return DefaultPollRateMs
@@ -250,13 +250,13 @@ func (tr *TableDefinition[T]) PollFn(fn func(ctx *ctxDriver.Column) bool) *Table
 
 // PollMs sets the poll rate in miliseconds for the table.
 func (tr *TableDefinition[M]) PollMs(ms int) *TableDefinition[M] {
-	util.SetFieldValue(&tr.PollMsInt, ms)
+	tools.SetFieldValue(&tr.PollMsInt, ms)
 	return tr
 }
 
 // PollMsFn is a callback alias for PollMs
 func (tr *TableDefinition[M]) PollMsFn(fn func(ctx *ctxDriver.Column) int) *TableDefinition[M] {
-	util.SetFieldValue(&tr.PollMsInt, fn)
+	tools.SetFieldValue(&tr.PollMsInt, fn)
 	return tr
 }
 
@@ -280,6 +280,6 @@ func (rt *TableDefinition[T]) FEId(id string) *TableDefinition[T] {
 // Persist enables alpine.js's persist plugin on your table, which saves state like
 // filters, searches, page numbers, etc.
 func (rt *TableDefinition[T]) Persist() *TableDefinition[T] {
-	util.SetFieldValue(&rt.PersistBool, true)
+	tools.SetFieldValue(&rt.PersistBool, true)
 	return rt
 }

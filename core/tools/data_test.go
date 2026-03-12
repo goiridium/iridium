@@ -1,10 +1,10 @@
-package util_test
+package tools_test
 
 import (
 	"reflect"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/core/tools"
 )
 
 func TestMergeMaps(t *testing.T) {
@@ -64,7 +64,7 @@ func TestMergeMaps(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := util.MergeMaps(tt.args.a, tt.args.b); !reflect.DeepEqual(got, tt.want) {
+			if got := tools.MergeMaps(tt.args.a, tt.args.b); !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("MergeMaps() = %v, want %v", got, tt.want)
 			}
 		})

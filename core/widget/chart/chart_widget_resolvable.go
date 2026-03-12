@@ -12,7 +12,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/logger"
-	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/core/tools"
 	"github.com/iridiumgo/iridium/core/widget"
 	"github.com/iridiumgo/iridium/network/wrapper"
 	"github.com/iridiumgo/iridium/view/utils"
@@ -20,14 +20,14 @@ import (
 
 type ChartWidgetResolvable[Context context.CustomContext] struct {
 	widget.WidgetResolvable[Context]
-	Type util.Resolvable[Context, string]
-	Data util.Resolvable[Context, map[string]any]
+	Type tools.Resolvable[Context, string]
+	Data tools.Resolvable[Context, map[string]any]
 }
 
 func NewResolvableChartWidget[Context context.CustomContext](slug string) *ChartWidgetResolvable[Context] {
 	return &ChartWidgetResolvable[Context]{
 		WidgetResolvable: *widget.NewResolvableWidget[Context](slug),
-		Data:             util.Resolvable[Context, map[string]any]{StaticValue: map[string]any{}, IsStatic: true},
+		Data:             tools.Resolvable[Context, map[string]any]{StaticValue: map[string]any{}, IsStatic: true},
 	}
 }
 
@@ -38,17 +38,17 @@ func (rw *ChartWidgetResolvable[Context]) GetData(ctx Context) map[string]any {
 
 // Setters
 func (rw *ChartWidgetResolvable[Context]) SetData(data any) *ChartWidgetResolvable[Context] {
-	util.SetFieldValue(&rw.Data, data)
+	tools.SetFieldValue(&rw.Data, data)
 	return rw
 }
 
 func (rw *ChartWidgetResolvable[Context]) SetType(_type any) *ChartWidgetResolvable[Context] {
-	util.SetFieldValue(&rw.Type, _type)
+	tools.SetFieldValue(&rw.Type, _type)
 	return rw
 }
 
 func (rw *ChartWidgetResolvable[Context]) SetName(name any) *ChartWidgetResolvable[Context] {
-	util.SetFieldValue(&rw.Name, name)
+	tools.SetFieldValue(&rw.Name, name)
 	return rw
 }
 

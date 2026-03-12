@@ -9,13 +9,13 @@ import (
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/rules"
+	"github.com/iridiumgo/iridium/core/tools"
 	"github.com/iridiumgo/iridium/core/types"
-	"github.com/iridiumgo/iridium/core/util"
 )
 
 type SwitchResolvable[T core.Model, Val types.Value] struct {
 	*field.BaseFormFieldResolvable[T]
-	CheckBoxBool util.Resolvable[*ctxForm.Field[T], bool]
+	CheckBoxBool tools.Resolvable[*ctxForm.Field[T], bool]
 }
 
 func NewSwitchResolvable[T core.Model, Val types.Value](name string) *SwitchResolvable[T, Val] {
@@ -26,12 +26,12 @@ func NewSwitchResolvable[T core.Model, Val types.Value](name string) *SwitchReso
 
 // Local Setters
 func (i *SwitchResolvable[T, Val]) CheckBox() *SwitchResolvable[T, Val] {
-	util.SetFieldValue(&i.CheckBoxBool, true)
+	tools.SetFieldValue(&i.CheckBoxBool, true)
 	return i
 }
 
 func (i *SwitchResolvable[T, Val]) CheckBoxFn(fn func(ctx *ctxForm.Field[T]) bool) *SwitchResolvable[T, Val] {
-	util.SetFieldValue(&i.CheckBoxBool, fn)
+	tools.SetFieldValue(&i.CheckBoxBool, fn)
 	return i
 }
 
@@ -53,87 +53,87 @@ func (i *SwitchResolvable[T, Val]) Copy() field.IFormFieldResolvable[T] {
 
 // Live make changes to this field trigger a server request to run your field's validation and AfterStateUpdated functions.
 func (r *SwitchResolvable[T, Val]) Live() *SwitchResolvable[T, Val] {
-	util.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, true)
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, true)
 	return r
 }
 
 // LiveFn is a callback wrapper for Live
 func (r *SwitchResolvable[T, Val]) LiveFn(value func(ctx *ctxForm.Field[T]) bool) *SwitchResolvable[T, Val] {
-	util.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, value)
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, value)
 	return r
 }
 
 // DebounceMs will apply a millisecond debounce rate to your field to prevent excessive server requests.
 func (r *SwitchResolvable[T, Val]) DebounceMs(debounce uint) *SwitchResolvable[T, Val] {
-	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
 	return r
 }
 
 // DebounceMsFn is a callback wrapper for DebounceMs
 func (r *SwitchResolvable[T, Val]) DebounceMsFn(debounce func(ctx *ctxForm.Field[T]) uint) *SwitchResolvable[T, Val] {
-	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
 	return r
 }
 
 // Label allows you to set a custom label for your field.
 func (r *SwitchResolvable[T, Val]) Label(label string) *SwitchResolvable[T, Val] {
-	util.SetFieldValue(&r.LabelStr, label)
+	tools.SetFieldValue(&r.LabelStr, label)
 	return r
 }
 
 // LabelFn is a callback wrapper for Label
 func (r *SwitchResolvable[T, Val]) LabelFn(label func(ctx *ctxForm.Field[T]) string) *SwitchResolvable[T, Val] {
-	util.SetFieldValue(&r.LabelStr, label)
+	tools.SetFieldValue(&r.LabelStr, label)
 	return r
 }
 
 // DefaultValue allows you to set a default value for your field.
 func (r *SwitchResolvable[T, Val]) DefaultValue(value Val) *SwitchResolvable[T, Val] {
-	util.SetFieldValue(&r.DefaultValueArr, types.ToStringArr(value))
+	tools.SetFieldValue(&r.DefaultValueArr, types.ToStringArr(value))
 	return r
 }
 
 // DefaultValueFn is a callback wrapper for DefaultValue
 func (r *SwitchResolvable[T, Val]) DefaultValueFn(fn func(ctx *ctxForm.Field[T]) Val) *SwitchResolvable[T, Val] {
-	util.SetFieldValue(&r.DefaultValueArr, fieldUtil.DefaultValueFnTypeConverter(fn))
+	tools.SetFieldValue(&r.DefaultValueArr, fieldUtil.DefaultValueFnTypeConverter(fn))
 	return r
 }
 
 // Disabled allows you to disable your field. When a field is disabled, users can not interact with it and it will not be submitted with the form.
 // If you want to disable users from interacting with a field but still include it as part of the form submission, use the ReadOnly method instead.
 func (r *SwitchResolvable[T, Val]) Disabled() *SwitchResolvable[T, Val] {
-	util.SetFieldValue(&r.DisabledBool, true)
+	tools.SetFieldValue(&r.DisabledBool, true)
 	return r
 }
 
 // DisabledFn is a callback wrapper for Disabled
 func (r *SwitchResolvable[T, Val]) DisabledFn(value func(ctx *ctxForm.Field[T]) bool) *SwitchResolvable[T, Val] {
-	util.SetFieldValue(&r.DisabledBool, value)
+	tools.SetFieldValue(&r.DisabledBool, value)
 	return r
 }
 
 // ReadOnly allows you to make your field read only. When a field is read only, users can not interact with it but it will be submitted with the form.
 // If you want to disable a field and not include it apart of the form submission, use the Disabled method instead.
 func (r *SwitchResolvable[T, Val]) ReadOnly() *SwitchResolvable[T, Val] {
-	util.SetFieldValue(&r.ReadOnlyBool, true)
+	tools.SetFieldValue(&r.ReadOnlyBool, true)
 	return r
 }
 
 // ReadOnlyFn is a callback wrapper for ReadOnly
 func (r *SwitchResolvable[T, Val]) ReadOnlyFn(value func(ctx *ctxForm.Field[T]) bool) *SwitchResolvable[T, Val] {
-	util.SetFieldValue(&r.ReadOnlyBool, value)
+	tools.SetFieldValue(&r.ReadOnlyBool, value)
 	return r
 }
 
 // ColumnSpanFixed allows you to set a fixed column span for your field independent of the screen size.
 func (r *SwitchResolvable[T, Val]) ColumnSpanFixed(spans int) *SwitchResolvable[T, Val] {
-	util.SetFieldValue(&r.ColumnSpanMap, map[string]int{"xs": spans})
+	tools.SetFieldValue(&r.ColumnSpanMap, map[string]int{"xs": spans})
 	return r
 }
 
 // ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
 func (i *SwitchResolvable[T, Val]) ColumnSpanFixedFn(spans func(ctx *ctxForm.Field[T]) int) *SwitchResolvable[T, Val] {
-	util.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxForm.Field[T]) map[string]int {
+	tools.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxForm.Field[T]) map[string]int {
 		return map[string]int{"xs": spans(ctx)}
 	})
 	return i
@@ -142,31 +142,31 @@ func (i *SwitchResolvable[T, Val]) ColumnSpanFixedFn(spans func(ctx *ctxForm.Fie
 // ColumnSpan allows you to provide a map of column spans for different screen sizes. This is based on tailwind breakpoints.
 // Example: ColumnSpan(map[string]int{"xs": 2, "sm": 4, "md": 6 "lg": 8, "xl": 10})
 func (r *SwitchResolvable[T, Val]) ColumnSpan(spans map[string]int) *SwitchResolvable[T, Val] {
-	util.SetFieldValue(&r.ColumnSpanMap, spans)
+	tools.SetFieldValue(&r.ColumnSpanMap, spans)
 	return r
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
 func (r *SwitchResolvable[T, Val]) ColumnSpanFn(spans func(ctx *ctxForm.Field[T]) map[string]int) *SwitchResolvable[T, Val] {
-	util.SetFieldValue(&r.ColumnSpanMap, spans)
+	tools.SetFieldValue(&r.ColumnSpanMap, spans)
 	return r
 }
 
 // ColumnSpanFull will set this field's column span to the maximum allowed by the surrounding grid / form.
 func (r *SwitchResolvable[T, Val]) ColumnSpanFull() *SwitchResolvable[T, Val] {
-	util.SetFieldValue(&r.ColumnSpanMap, map[string]int{})
+	tools.SetFieldValue(&r.ColumnSpanMap, map[string]int{})
 	return r
 }
 
 // Attributes allows you to provide custom attributes applied inline to your field's <input/> element.
 func (r *SwitchResolvable[T, Val]) Attributes(attributes templ.Attributes) *SwitchResolvable[T, Val] {
-	util.SetFieldValue(&r.AttributesMap, attributes)
+	tools.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
 
 // AttributesFn is a callback wrapper for Attributes
 func (r *SwitchResolvable[T, Val]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) templ.Attributes) *SwitchResolvable[T, Val] {
-	util.SetFieldValue(&r.AttributesMap, attributes)
+	tools.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
 
@@ -199,40 +199,40 @@ func (r *SwitchResolvable[T, Val]) AfterStateUpdatedArr(fn func(state []string, 
 
 // Inline will make your label sit inline with the field input instead of above it.
 func (ir *SwitchResolvable[T, Val]) Inline() *SwitchResolvable[T, Val] {
-	util.SetFieldValue(&ir.InlineBool, true)
+	tools.SetFieldValue(&ir.InlineBool, true)
 	return ir
 }
 
 // InlineFn is a callback wrapper for Inline
 func (ir *SwitchResolvable[T, Val]) InlineFn(value func(ctx *ctxForm.Field[T]) bool) *SwitchResolvable[T, Val] {
-	util.SetFieldValue(&ir.InlineBool, value)
+	tools.SetFieldValue(&ir.InlineBool, value)
 	return ir
 }
 
 // Hidden hides the field from the form. When enabled, no content will be rendered for this field. See Visible for the inverse.
 func (ir *SwitchResolvable[T, Val]) Hidden() *SwitchResolvable[T, Val] {
-	util.SetFieldValue(&ir.HiddenBool, true)
+	tools.SetFieldValue(&ir.HiddenBool, true)
 	return ir
 }
 
 // HiddenFn is a callback wrapper for Hidden
 func (ir *SwitchResolvable[T, Val]) HiddenFn(value func(ctx *ctxForm.Field[T]) bool) *SwitchResolvable[T, Val] {
-	util.SetFieldValue(&ir.HiddenBool, value)
+	tools.SetFieldValue(&ir.HiddenBool, value)
 	return ir
 }
 
 // Visible makes the field visible. By default, all fields are visible. See Hidden for the inverse.
 func (ir *SwitchResolvable[T, Val]) Visible(con ...bool) *SwitchResolvable[T, Val] {
 	if len(con) > 0 {
-		util.SetFieldValue(&ir.HiddenBool, !con[0])
+		tools.SetFieldValue(&ir.HiddenBool, !con[0])
 	}
-	util.SetFieldValue(&ir.HiddenBool, true)
+	tools.SetFieldValue(&ir.HiddenBool, true)
 	return ir
 }
 
 // VisibleFn is a callback wrapper for Visible
 func (ir *SwitchResolvable[T, Val]) VisibleFn(value func(ctx *ctxForm.Field[T]) bool) *SwitchResolvable[T, Val] {
-	util.SetFieldValue(&ir.HiddenBool, func(ctx *ctxForm.Field[T]) bool {
+	tools.SetFieldValue(&ir.HiddenBool, func(ctx *ctxForm.Field[T]) bool {
 		return !value(ctx)
 	})
 	return ir
@@ -296,7 +296,7 @@ func (ir *SwitchResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidati
 
 // Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
 func (r *SwitchResolvable[T, Val]) Required() *SwitchResolvable[T, Val] {
-	util.SetFieldValue(&r.RequiredBool, true)
+	tools.SetFieldValue(&r.RequiredBool, true)
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
 	return r
 }

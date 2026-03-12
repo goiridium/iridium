@@ -12,7 +12,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/layout/menu"
-	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/core/tools"
 )
 
 type RowGroupedActionsResolvable[T core.Model] struct {
@@ -37,12 +37,12 @@ func NewRowGroupedActionsResolvable[T core.Model]() *RowGroupedActionsResolvable
 // Setters
 
 func (rgar *RowGroupedActionsResolvable[T]) MenuTitle(title string) *RowGroupedActionsResolvable[T] {
-	util.SetFieldValue(&rgar.Menu.TitleStr, title)
+	tools.SetFieldValue(&rgar.Menu.TitleStr, title)
 	return rgar
 }
 
 func (rgar *RowGroupedActionsResolvable[T]) MenuTitleFn(title func(ctx *ctxTable.TableRowAction[T]) string) *RowGroupedActionsResolvable[T] {
-	util.SetFieldValue(&rgar.Menu.TitleStr, title)
+	tools.SetFieldValue(&rgar.Menu.TitleStr, title)
 	return rgar
 }
 
@@ -52,63 +52,63 @@ func (rgar *RowGroupedActionsResolvable[T]) MenuActions(acts ...*menu.MenuAction
 }
 
 func (rgar *RowGroupedActionsResolvable[T]) TriggerLabel(text string) *RowGroupedActionsResolvable[T] {
-	util.SetFieldValue(&rgar.Trigger.LabelStr, text)
+	tools.SetFieldValue(&rgar.Trigger.LabelStr, text)
 	return rgar
 }
 
 func (rgar *RowGroupedActionsResolvable[T]) TriggerLabelFn(text func(ctx *ctxTable.TableRowAction[T]) string) *RowGroupedActionsResolvable[T] {
-	util.SetFieldValue(&rgar.Trigger.LabelStr, text)
+	tools.SetFieldValue(&rgar.Trigger.LabelStr, text)
 	return rgar
 }
 
 func (rgar *RowGroupedActionsResolvable[T]) TriggerIcon(icon *icon.Icon) *RowGroupedActionsResolvable[T] {
-	util.SetFieldValue(&rgar.Trigger.IconObj, icon)
+	tools.SetFieldValue(&rgar.Trigger.IconObj, icon)
 	return rgar
 }
 
 func (rgar *RowGroupedActionsResolvable[T]) TriggerIconFn(icon func(ctx *ctxTable.TableRowAction[T]) *icon.Icon) *RowGroupedActionsResolvable[T] {
-	util.SetFieldValue(&rgar.Trigger.IconObj, icon)
+	tools.SetFieldValue(&rgar.Trigger.IconObj, icon)
 	return rgar
 }
 
 func (rgar *RowGroupedActionsResolvable[T]) TriggerStyle(style config.ButtonStyle) *RowGroupedActionsResolvable[T] {
-	util.SetFieldValue(&rgar.Trigger.StyleStr, style)
+	tools.SetFieldValue(&rgar.Trigger.StyleStr, style)
 	return rgar
 }
 
 func (rgar *RowGroupedActionsResolvable[T]) TriggerStyleFn(style func(ctx *ctxTable.TableRowAction[T]) config.ButtonStyle) *RowGroupedActionsResolvable[T] {
-	util.SetFieldValue(&rgar.Trigger.StyleStr, style)
+	tools.SetFieldValue(&rgar.Trigger.StyleStr, style)
 	return rgar
 }
 
 func (rgar *RowGroupedActionsResolvable[T]) TriggerSize(size config.ButtonSize) *RowGroupedActionsResolvable[T] {
-	util.SetFieldValue(&rgar.Trigger.SizeStr, size)
+	tools.SetFieldValue(&rgar.Trigger.SizeStr, size)
 	return rgar
 }
 
 func (rgar *RowGroupedActionsResolvable[T]) TriggerSizeFn(size func(ctx *ctxTable.TableRowAction[T]) config.ButtonSize) *RowGroupedActionsResolvable[T] {
-	util.SetFieldValue(&rgar.Trigger.SizeStr, size)
+	tools.SetFieldValue(&rgar.Trigger.SizeStr, size)
 	return rgar
 }
 
 func (rgar *RowGroupedActionsResolvable[T]) TriggerDisabled(disabled bool) *RowGroupedActionsResolvable[T] {
-	util.SetFieldValue(&rgar.Trigger.DisabledBool, disabled)
+	tools.SetFieldValue(&rgar.Trigger.DisabledBool, disabled)
 	return rgar
 }
 
 func (rgar *RowGroupedActionsResolvable[T]) TriggerDisabledFn(disabled func(ctx *ctxTable.TableRowAction[T]) bool) *RowGroupedActionsResolvable[T] {
-	util.SetFieldValue(&rgar.Trigger.DisabledBool, disabled)
+	tools.SetFieldValue(&rgar.Trigger.DisabledBool, disabled)
 	return rgar
 }
 
 func (rgar *RowGroupedActionsResolvable[T]) Shortcut(shortcut string) *RowGroupedActionsResolvable[T] {
 	s := shortcuts.NewShortcut(shortcut)
-	util.SetFieldValue(&rgar.Trigger.ShortcutObj, s)
+	tools.SetFieldValue(&rgar.Trigger.ShortcutObj, s)
 	return rgar
 }
 
 func (rgar *RowGroupedActionsResolvable[T]) ShortcutFn(shortcut func(ctx *ctxTable.TableRowAction[T]) string) *RowGroupedActionsResolvable[T] {
-	util.SetFieldValue(&rgar.Trigger.ShortcutObj, func(ctx *ctxTable.TableRowAction[T]) *shortcuts.Shortcut {
+	tools.SetFieldValue(&rgar.Trigger.ShortcutObj, func(ctx *ctxTable.TableRowAction[T]) *shortcuts.Shortcut {
 		str := shortcut(ctx)
 		s := shortcuts.NewShortcut(str)
 		return s
@@ -117,12 +117,12 @@ func (rgar *RowGroupedActionsResolvable[T]) ShortcutFn(shortcut func(ctx *ctxTab
 }
 
 func (rgar *RowGroupedActionsResolvable[T]) HideShortcut() *RowGroupedActionsResolvable[T] {
-	util.SetFieldValue(&rgar.Trigger.HideShortCutBool, true)
+	tools.SetFieldValue(&rgar.Trigger.HideShortCutBool, true)
 	return rgar
 }
 
 func (rgar *RowGroupedActionsResolvable[T]) HideShortcutFn(hideShortcut func(ctx *ctxTable.TableRowAction[T]) bool) *RowGroupedActionsResolvable[T] {
-	util.SetFieldValue(&rgar.Trigger.HideShortCutBool, hideShortcut)
+	tools.SetFieldValue(&rgar.Trigger.HideShortCutBool, hideShortcut)
 	return rgar
 }
 
