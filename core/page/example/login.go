@@ -20,8 +20,6 @@ import (
 
 func UserLoginPage[T user.IUser](d driver.IDriver[T]) page.IPage {
 	// TODO - allow alias maker to accept interfaces
-	panel.RegisterPageResolvers[T]()
-	form.RegisterFormResolver[T]()
 	batch.RegisterUserType[T]()
 
 	p := panel.NewFormPage[T]("login", "/login", GetLoginForm[T](d)).
