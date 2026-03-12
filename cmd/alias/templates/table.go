@@ -6,7 +6,6 @@ var TableAliasImportTemplate = []string{
 	"github.com/iridiumgo/iridium/core/table/action",
 	"github.com/iridiumgo/iridium/core/driver",
 	"github.com/iridiumgo/iridium/core/context/ctxDriver",
-	"github.com/iridiumgo/iridium/core/context/ctxPage",
 	"github.com/iridiumgo/iridium/core/context/ctxTable",
 }
 
