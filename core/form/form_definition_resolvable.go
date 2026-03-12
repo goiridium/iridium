@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
 	traits2 "github.com/iridiumgo/iridium/core/action/traits"
@@ -32,7 +31,6 @@ type FormDefinitionResolvable[T core.Model] struct {
 }
 
 func NewForm[T core.Model](driver driver.IDriver[T]) *FormDefinitionResolvable[T] {
-	batch.RegisterUserType[T]()
 	return &FormDefinitionResolvable[T]{
 		FEIdable:                    id.NewFEIdable(),
 		FieldsArr:                   tools.Resolvable[*ctxForm.FormSubmit[T], []field.IFormFieldResolvable[T]]{IsStatic: true, StaticValue: []field.IFormFieldResolvable[T]{}},
