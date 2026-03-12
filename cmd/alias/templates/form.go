@@ -3,9 +3,8 @@ package templates
 var FormAliasImportTemplate = []string{
 	"github.com/iridiumgo/iridium/core/field/components",
 	"github.com/iridiumgo/iridium/core/field/layout",
-	"github.com/iridiumgo/iridium/core/field/layout/repeater",
 	"github.com/iridiumgo/iridium/core/field/layout/tabs",
-	"github.com/iridiumgo/iridium/core/context/ctxPage",
+	"github.com/iridiumgo/iridium/core/context/ctxForm",
 	"github.com/iridiumgo/iridium/core/form",
 	"github.com/iridiumgo/iridium/core/driver",
 	"github.com/iridiumgo/iridium/core/types",
@@ -20,7 +19,7 @@ var FormAliasTemplate = `
 /*########*/
 
 type {{.TypeName}}Form = form.FormDefinitionResolvable[{{.QualifiedTypeName}}]
-type FieldContext = *ctxPage.Field[{{.QualifiedTypeName}}]
+type FieldContext = *ctxForm.Field[{{.QualifiedTypeName}}]
 
 func Form(d ...driver.IDriver[{{.QualifiedTypeName}}]) *form.FormDefinitionResolvable[{{.QualifiedTypeName}}] {
 	if len(d) == 0 {
@@ -89,10 +88,10 @@ func FormTab(name string) *tabs.TabResolvable[{{.QualifiedTypeName}}] {
 	return tabs.NewTabResolvable[{{.QualifiedTypeName}}](name)
 }
 
-func Set[T types.Value](ctx *ctxPage.Field[{{.QualifiedTypeName}}], path string, values T) error {
+func Set[T types.Value](ctx *ctxForm.Field[{{.QualifiedTypeName}}], path string, values T) error {
 	return ctx.SetArr(path, types.ToStringArr[T](values))
 }
-func Get[T types.Value](ctx *ctxPage.Field[{{.QualifiedTypeName}}], path string) (T, error) {
+func Get[T types.Value](ctx *ctxForm.Field[{{.QualifiedTypeName}}], path string) (T, error) {
 	var zero T
 	x, err := ctx.GetArr(path)
 	if err != nil {
@@ -104,7 +103,7 @@ func Get[T types.Value](ctx *ctxPage.Field[{{.QualifiedTypeName}}], path string)
 	}
 	return parsed, nil
 }
-func GetRaw[T types.Value](ctx *ctxPage.Field[{{.QualifiedTypeName}}], path string) (T, error) {
+func GetRaw[T types.Value](ctx *ctxForm.Field[{{.QualifiedTypeName}}], path string) (T, error) {
 	var zero T
 	x, err := ctx.GetRawArr(path)
 	if err != nil {
