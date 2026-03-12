@@ -7,6 +7,7 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/bootstrap/auth/policy"
+	"github.com/iridiumgo/iridium/core/auth/user"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/logger"
 )
@@ -14,8 +15,8 @@ import (
 type GateFunc func(ctx context.CustomContext, args ...any) bool
 type SimpleGateFunc func(ctx context.CustomContext) bool
 
-type TypedGateFunc[Ctx context.CustomContext, User auth.IUser, Arg any] func(ctx Ctx, user User, arg Arg) bool
-type TypedSimpleGateFunc[Ctx context.CustomContext, User auth.IUser] func(ctx Ctx, user User) bool
+type TypedGateFunc[Ctx context.CustomContext, User user.IUser, Arg any] func(ctx Ctx, user User, arg Arg) bool
+type TypedSimpleGateFunc[Ctx context.CustomContext, User user.IUser] func(ctx Ctx, user User) bool
 
 var (
 	gates   = map[string]GateFunc{}
@@ -39,7 +40,7 @@ func DefineSimpleGate(name string, fn SimpleGateFunc) {
 	})
 }
 
-func DefineTypedGate[Ctx context.CustomContext, User auth.IUser, Arg any](name string, gateFunc TypedGateFunc[Ctx, User, Arg]) {
+func DefineTypedGate[Ctx context.CustomContext, User user.IUser, Arg any](name string, gateFunc TypedGateFunc[Ctx, User, Arg]) {
 	DefineGate(name, func(ctx context.CustomContext, args ...any) bool {
 		if len(args) == 0 {
 			logger.Assert("Target not provided... Please check your gate definition.")
@@ -54,7 +55,7 @@ func DefineTypedGate[Ctx context.CustomContext, User auth.IUser, Arg any](name s
 
 		// Check provided user matches globally defined user type
 		var zero User
-		if reflect.TypeOf(zero) != reflect.TypeOf(auth.UserFactory()) {
+		if reflect.TypeOf(zero) != reflect.TypeOf(user.UserFactory()) {
 			logger.Assert("User type mismatch... Please check your gate definition and your globally defined user type.")
 			return false
 		}
@@ -72,11 +73,11 @@ func DefineTypedGate[Ctx context.CustomContext, User auth.IUser, Arg any](name s
 	})
 }
 
-func DefineSimpleTypedGate[Ctx context.CustomContext, User auth.IUser](name string, fn TypedSimpleGateFunc[Ctx, User]) {
+func DefineSimpleTypedGate[Ctx context.CustomContext, User user.IUser](name string, fn TypedSimpleGateFunc[Ctx, User]) {
 	DefineTypedGate(name, func(ctx context.CustomContext, user User, target any) bool {
 		// Check provided user matches globally defined user type
 		var zero User
-		if reflect.TypeOf(zero) != reflect.TypeOf(auth.UserFactory()) {
+		if reflect.TypeOf(zero) != reflect.TypeOf(user) {
 			logger.Assert("User type mismatch... Please check your gate definition and your globally defined user type.")
 			return false
 		}

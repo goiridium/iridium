@@ -13,7 +13,7 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/bootstrap/auth"
+	"github.com/iridiumgo/iridium/core/auth/user"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
@@ -41,11 +41,11 @@ func (m *MockCtx) GetPanelPath() string {
 	return "/admin"
 }
 
-func (m *MockCtx) User() (auth.IUser, bool) {
+func (m *MockCtx) User() (user.IUser, bool) {
 	return &User{}, true
 }
 
-func (m *MockCtx) UserPtr() auth.IUser {
+func (m *MockCtx) UserPtr() user.IUser {
 	return &User{}
 }
 

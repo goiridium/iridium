@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"github.com/iridiumgo/iridium/bootstrap/auth"
+	"github.com/iridiumgo/iridium/core/auth/user"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 )
 
@@ -33,7 +34,7 @@ func (a *Context) GetWriter() http.ResponseWriter {
 }
 
 // TOOD - remove since this is duplicated by FromCtx in sessions
-func (a *Context) User() (auth.IUser, bool) {
+func (a *Context) User() (user.IUser, bool) {
 	session, err := auth.Store.Get(a.GetRequest(), "iridium-session")
 	if err != nil {
 		return nil, false
@@ -42,10 +43,10 @@ func (a *Context) User() (auth.IUser, bool) {
 	if userId = session.Values["user_id"]; userId == nil {
 		return nil, false
 	}
-	if auth.UserFactory == nil {
+	if user.UserFactory == nil {
 		return nil, false
 	}
-	userType := auth.UserFactory()
+	userType := user.UserFactory()
 	id, ok := userId.(uint)
 	if !ok {
 		return nil, false
@@ -57,7 +58,7 @@ func (a *Context) User() (auth.IUser, bool) {
 	return user, true
 }
 
-func (a *Context) UserPtr() auth.IUser {
+func (a *Context) UserPtr() user.IUser {
 	user, _ := a.User()
 	return user
 }

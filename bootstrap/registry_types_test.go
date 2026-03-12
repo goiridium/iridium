@@ -1,6 +1,8 @@
 package bootstrap
 
-import "github.com/iridiumgo/iridium/bootstrap/auth"
+import (
+	"github.com/iridiumgo/iridium/core/auth/user"
+)
 
 type InterfaceA interface {
 	A()
@@ -36,10 +38,10 @@ func (u User) GetPasswordHash() string {
 	return u.PasswordHash
 }
 
-func (u User) GetById(id uint) (auth.IUser, error) {
+func (u User) GetById(id uint) (user.IUser, error) {
 	return u, nil
 }
 
-func (u User) GetByEmail(email string) (auth.IUser, error) {
+func (u User) GetByEmail(email string) (user.IUser, error) {
 	return u, nil
 }

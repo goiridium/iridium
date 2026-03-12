@@ -5,9 +5,9 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/config"
+	"github.com/iridiumgo/iridium/core/auth/user"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/field/components"
@@ -18,7 +18,7 @@ import (
 	"github.com/iridiumgo/iridium/core/page/panel"
 )
 
-func UserLoginPage[T auth.IUser](d driver.IDriver[T]) page.IPage {
+func UserLoginPage[T user.IUser](d driver.IDriver[T]) page.IPage {
 	// TODO - allow alias maker to accept interfaces
 	panel.RegisterPageResolvers[T]()
 	form.RegisterFormResolver[T]()
@@ -37,7 +37,7 @@ func UserLoginPage[T auth.IUser](d driver.IDriver[T]) page.IPage {
 	return p
 }
 
-func GetLoginForm[T auth.IUser](d driver.IDriver[T]) *form.FormDefinitionResolvable[T] {
+func GetLoginForm[T user.IUser](d driver.IDriver[T]) *form.FormDefinitionResolvable[T] {
 	return form.NewForm[T](d).
 		Schema(
 			components.NewInputResolvable[T, string]("Email").
