@@ -7,11 +7,11 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/core/tools"
 )
 
 type CustomColumnCellResolvable[T core.Model] struct {
-	TemplComponent util.Resolvable[*ctxDriver.TableCell[T], templ.Component]
+	TemplComponent tools.Resolvable[*ctxDriver.TableCell[T], templ.Component]
 }
 
 func (ccr *CustomColumnCellResolvable[T]) Resolve(ctx *ctxDriver.TableCell[T]) *CustomColumnCellConcrete {

@@ -11,7 +11,7 @@ import (
 	"github.com/iridiumgo/iridium/core/table/column"
 	"github.com/iridiumgo/iridium/core/table/config"
 	"github.com/iridiumgo/iridium/core/table/filter"
-	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/core/tools"
 )
 
 // TODO - change driver.IDriverFilter[T] to a concrete implementation similar to columns
@@ -46,7 +46,7 @@ type TableConcrete[T core.Model] struct {
 	PaginateBool            bool
 	PaginationStyleStr      config.PaginationStyle
 	InfiniteScrollBool      bool
-	ClickUrlStr             util.Resolvable[*ctxDriver.TableRow[T], string]
+	ClickUrlStr             tools.Resolvable[*ctxDriver.TableRow[T], string]
 	BulkActionPositionStr   config.BulkActionsPosition
 	ActiveFilterPositionStr config.ActiveFilterPosition
 	PollMsInt               int

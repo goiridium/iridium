@@ -7,7 +7,7 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/table/column"
-	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/core/tools"
 )
 
 type TextColumnResolvable[T core.Model, SearchQuery any, SortQuery any] struct {
@@ -48,52 +48,52 @@ func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) StateFn(fn func(valu
 
 // CellAttributes will apply the following attributes to all cells in this column.
 func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) CellAttributes(attrs templ.Attributes) *TextColumnResolvable[T, SearchQuery, SortQuery] {
-	util.SetFieldValue(&tcr.CellAttributesMap, attrs)
+	tools.SetFieldValue(&tcr.CellAttributesMap, attrs)
 	return tcr
 }
 
 // CellAttributesFn allows you to modify the original attributes of this column's cell. This can be done on a cell-by-cell basis for this column.
 // For example, you can use this to apply a dynamic class based on the current request, or the current model instance for this row.
 func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) CellAttributesFn(fn func(ctx *ctxDriver.TableCell[T]) templ.Attributes) *TextColumnResolvable[T, SearchQuery, SortQuery] {
-	util.SetFieldValue(&tcr.CellAttributesMap, fn)
+	tools.SetFieldValue(&tcr.CellAttributesMap, fn)
 	return tcr
 }
 
 // Label allows you to provide a label for this column.
 func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) Label(label string) *TextColumnResolvable[T, SearchQuery, SortQuery] {
-	util.SetFieldValue(&tcr.LabelStr, label)
+	tools.SetFieldValue(&tcr.LabelStr, label)
 	return tcr
 }
 
 // LabelFn is a callback wrapper for Label
 func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) LabelFn(fn func(ctx *ctxDriver.Column) string) *TextColumnResolvable[T, SearchQuery, SortQuery] {
-	util.SetFieldValue(&tcr.LabelStr, fn)
+	tools.SetFieldValue(&tcr.LabelStr, fn)
 	return tcr
 }
 
 // Sortable allows you to make this column sortable. Iridium's drivers provide default sorting for most columns. See any of the
 // GormSortable, ArraySortable, or ApiSortable methods for more information on defining how your sort query is performed.
 func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) Sortable() *TextColumnResolvable[T, SearchQuery, SortQuery] {
-	util.SetFieldValue(&tcr.SortableBool, true)
+	tools.SetFieldValue(&tcr.SortableBool, true)
 	return tcr
 }
 
 // SortableFn is a callback wrapper for Sortable. You can dynamically make this column sortable based on the current request, or the current model instance for this row for example.
 func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) SortableFn(fn func(ctx *ctxDriver.Column) bool) *TextColumnResolvable[T, SearchQuery, SortQuery] {
-	util.SetFieldValue(&tcr.SortableBool, fn)
+	tools.SetFieldValue(&tcr.SortableBool, fn)
 	return tcr
 }
 
 // Searchable allows you to make this column searchable. Iridium's drivers provide default searching for most columns. See any of the
 // GormSearchable, ArraySearchable, or ApiSearchable methods for more information on defining how your search query is performed.
 func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) Searchable() *TextColumnResolvable[T, SearchQuery, SortQuery] {
-	util.SetFieldValue(&tcr.SearchableBool, true)
+	tools.SetFieldValue(&tcr.SearchableBool, true)
 	return tcr
 }
 
 // SearchableFn is a callback wrapper for Searchable. You can dynamically make this column searchable based on the current request, or the current model instance for this row for example.
 func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) SearchableFn(fn func(ctx *ctxDriver.Column) bool) *TextColumnResolvable[T, SearchQuery, SortQuery] {
-	util.SetFieldValue(&tcr.SearchableBool, fn)
+	tools.SetFieldValue(&tcr.SearchableBool, fn)
 	return tcr
 }
 

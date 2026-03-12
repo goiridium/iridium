@@ -14,46 +14,46 @@ import (
 	"github.com/iridiumgo/iridium/core/field/components/config"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/rules"
+	"github.com/iridiumgo/iridium/core/tools"
 	"github.com/iridiumgo/iridium/core/types"
-	"github.com/iridiumgo/iridium/core/util"
 )
 
 type TimeResolvable[T core.Model, val types.Value] struct {
 	*field.BaseFormFieldResolvable[T]
-	ModeConst          util.Resolvable[*ctxForm.Field[T], config.FlatpickrMode]
-	CustomConfigMap    util.Resolvable[*ctxForm.Field[T], map[string]any]
-	PrefixIconObj      util.Resolvable[*ctxForm.Field[T], *icon.Icon]
-	PostfixIconObj     util.Resolvable[*ctxForm.Field[T], *icon.Icon]
-	DisplayFormatStr   util.Resolvable[*ctxForm.Field[T], string]
-	Time24HrBool       util.Resolvable[*ctxForm.Field[T], bool]
-	HasSecondsBool     util.Resolvable[*ctxForm.Field[T], bool]
-	WeekNumbersBool    util.Resolvable[*ctxForm.Field[T], bool]
-	HasTimeBool        util.Resolvable[*ctxForm.Field[T], bool]
-	DefaultHourInt     util.Resolvable[*ctxForm.Field[T], uint]
-	DefaultMinuteInt   util.Resolvable[*ctxForm.Field[T], uint]
-	AllowInputBool     util.Resolvable[*ctxForm.Field[T], bool]
-	HideCalendarBool   util.Resolvable[*ctxForm.Field[T], bool]
-	MaxDateT           util.Resolvable[*ctxForm.Field[T], *time.Time]
-	MinDateT           util.Resolvable[*ctxForm.Field[T], *time.Time]
-	DisableMobileBool  util.Resolvable[*ctxForm.Field[T], bool]
-	HourIncrementInt   util.Resolvable[*ctxForm.Field[T], uint]
-	MinuteIncrementInt util.Resolvable[*ctxForm.Field[T], uint]
+	ModeConst          tools.Resolvable[*ctxForm.Field[T], config.FlatpickrMode]
+	CustomConfigMap    tools.Resolvable[*ctxForm.Field[T], map[string]any]
+	PrefixIconObj      tools.Resolvable[*ctxForm.Field[T], *icon.Icon]
+	PostfixIconObj     tools.Resolvable[*ctxForm.Field[T], *icon.Icon]
+	DisplayFormatStr   tools.Resolvable[*ctxForm.Field[T], string]
+	Time24HrBool       tools.Resolvable[*ctxForm.Field[T], bool]
+	HasSecondsBool     tools.Resolvable[*ctxForm.Field[T], bool]
+	WeekNumbersBool    tools.Resolvable[*ctxForm.Field[T], bool]
+	HasTimeBool        tools.Resolvable[*ctxForm.Field[T], bool]
+	DefaultHourInt     tools.Resolvable[*ctxForm.Field[T], uint]
+	DefaultMinuteInt   tools.Resolvable[*ctxForm.Field[T], uint]
+	AllowInputBool     tools.Resolvable[*ctxForm.Field[T], bool]
+	HideCalendarBool   tools.Resolvable[*ctxForm.Field[T], bool]
+	MaxDateT           tools.Resolvable[*ctxForm.Field[T], *time.Time]
+	MinDateT           tools.Resolvable[*ctxForm.Field[T], *time.Time]
+	DisableMobileBool  tools.Resolvable[*ctxForm.Field[T], bool]
+	HourIncrementInt   tools.Resolvable[*ctxForm.Field[T], uint]
+	MinuteIncrementInt tools.Resolvable[*ctxForm.Field[T], uint]
 	setMode            bool
 }
 
 func NewTimeResolvable[T core.Model, Val types.Value](name string) *TimeResolvable[T, Val] {
 	dtr := &TimeResolvable[T, Val]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
-		ModeConst:               util.Resolvable[*ctxForm.Field[T], config.FlatpickrMode]{IsStatic: true, StaticValue: constants.TimeMode},
-		CustomConfigMap:         util.Resolvable[*ctxForm.Field[T], map[string]any]{IsStatic: true, StaticValue: make(map[string]any)},
-		PrefixIconObj:           util.Resolvable[*ctxForm.Field[T], *icon.Icon]{IsStatic: true, StaticValue: constants.TimePrefixIcon},
+		ModeConst:               tools.Resolvable[*ctxForm.Field[T], config.FlatpickrMode]{IsStatic: true, StaticValue: constants.TimeMode},
+		CustomConfigMap:         tools.Resolvable[*ctxForm.Field[T], map[string]any]{IsStatic: true, StaticValue: make(map[string]any)},
+		PrefixIconObj:           tools.Resolvable[*ctxForm.Field[T], *icon.Icon]{IsStatic: true, StaticValue: constants.TimePrefixIcon},
 	}
 	return dtr
 }
 
 // Local Setters
 func (i *TimeResolvable[T, Val]) Single() *TimeResolvable[T, Val] {
-	util.SetFieldValue(&i.ModeConst, config.ModeSingle)
+	tools.SetFieldValue(&i.ModeConst, config.ModeSingle)
 	if !i.setMode {
 		i.setMode = true
 	} else {
@@ -63,7 +63,7 @@ func (i *TimeResolvable[T, Val]) Single() *TimeResolvable[T, Val] {
 }
 
 func (i *TimeResolvable[T, Val]) Multiple() *TimeResolvable[T, []time.Time] {
-	util.SetFieldValue(&i.ModeConst, config.ModeMultiple)
+	tools.SetFieldValue(&i.ModeConst, config.ModeMultiple)
 	if !i.setMode {
 		i.setMode = true
 	} else {
@@ -73,7 +73,7 @@ func (i *TimeResolvable[T, Val]) Multiple() *TimeResolvable[T, []time.Time] {
 }
 
 func (i *TimeResolvable[T, Val]) Range() *TimeResolvable[T, []time.Time] {
-	util.SetFieldValue(&i.ModeConst, config.ModeRange)
+	tools.SetFieldValue(&i.ModeConst, config.ModeRange)
 	if !i.setMode {
 		i.setMode = true
 	} else {
@@ -83,172 +83,172 @@ func (i *TimeResolvable[T, Val]) Range() *TimeResolvable[T, []time.Time] {
 }
 
 func (i *TimeResolvable[T, Val]) CustomConfig(config map[string]any) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&i.ModeConst, config)
+	tools.SetFieldValue(&i.ModeConst, config)
 	return i
 }
 
 func (i *TimeResolvable[T, Val]) CustomConfigFn(fn func(fieldContext *ctxForm.Field[T]) map[string]any) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&i.ModeConst, fn)
+	tools.SetFieldValue(&i.ModeConst, fn)
 	return i
 }
 
 func (i *TimeResolvable[T, Val]) DisplayFormat(format string) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&i.DisplayFormatStr, format)
+	tools.SetFieldValue(&i.DisplayFormatStr, format)
 	return i
 }
 
 func (i *TimeResolvable[T, Val]) DisplayFormatFn(fn func(fieldContext *ctxForm.Field[T]) string) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&i.DisplayFormatStr, fn)
+	tools.SetFieldValue(&i.DisplayFormatStr, fn)
 	return i
 }
 
 func (i *TimeResolvable[T, Val]) Time24Hr() *TimeResolvable[T, Val] {
-	util.SetFieldValue(&i.Time24HrBool, true)
+	tools.SetFieldValue(&i.Time24HrBool, true)
 	return i
 }
 
 func (i *TimeResolvable[T, Val]) Time24HrFn(fn func(fieldContext *ctxForm.Field[T]) bool) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&i.Time24HrBool, fn)
+	tools.SetFieldValue(&i.Time24HrBool, fn)
 	return i
 }
 
 func (i *TimeResolvable[T, Val]) HideCalendar() *TimeResolvable[T, Val] {
-	util.SetFieldValue(&i.HideCalendarBool, true)
+	tools.SetFieldValue(&i.HideCalendarBool, true)
 	return i
 }
 
 func (i *TimeResolvable[T, Val]) HideCalendarFn(fn func(fieldContext *ctxForm.Field[T]) bool) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&i.HideCalendarBool, fn)
+	tools.SetFieldValue(&i.HideCalendarBool, fn)
 	return i
 }
 
 func (i *TimeResolvable[T, Val]) DisableMobile() *TimeResolvable[T, Val] {
-	util.SetFieldValue(&i.DisableMobileBool, true)
+	tools.SetFieldValue(&i.DisableMobileBool, true)
 	return i
 }
 
 func (i *TimeResolvable[T, Val]) DisableMobileFn(fn func(fieldContext *ctxForm.Field[T]) bool) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&i.DisableMobileBool, fn)
+	tools.SetFieldValue(&i.DisableMobileBool, fn)
 	return i
 }
 
 func (i *TimeResolvable[T, Val]) HourIncrement(increment uint) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&i.HourIncrementInt, increment)
+	tools.SetFieldValue(&i.HourIncrementInt, increment)
 	return i
 }
 
 func (i *TimeResolvable[T, Val]) HourIncrementFn(fn func(fieldContext *ctxForm.Field[T]) uint) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&i.HourIncrementInt, fn)
+	tools.SetFieldValue(&i.HourIncrementInt, fn)
 	return i
 }
 
 func (i *TimeResolvable[T, Val]) MinuteIncrement(increment uint) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&i.MinuteIncrementInt, increment)
+	tools.SetFieldValue(&i.MinuteIncrementInt, increment)
 	return i
 }
 
 func (i *TimeResolvable[T, Val]) MinuteIncrementFn(fn func(fieldContext *ctxForm.Field[T]) uint) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&i.MinuteIncrementInt, fn)
+	tools.SetFieldValue(&i.MinuteIncrementInt, fn)
 	return i
 }
 
 func (i *TimeResolvable[T, Val]) HasSeconds() *TimeResolvable[T, Val] {
-	util.SetFieldValue(&i.HasSecondsBool, true)
+	tools.SetFieldValue(&i.HasSecondsBool, true)
 	return i
 }
 
 func (i *TimeResolvable[T, Val]) HasSecondsFn(fn func(fieldContext *ctxForm.Field[T]) bool) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&i.HasSecondsBool, fn)
+	tools.SetFieldValue(&i.HasSecondsBool, fn)
 	return i
 }
 
 func (i *TimeResolvable[T, Val]) WeekNumbers() *TimeResolvable[T, Val] {
-	util.SetFieldValue(&i.WeekNumbersBool, true)
+	tools.SetFieldValue(&i.WeekNumbersBool, true)
 	return i
 }
 
 func (i *TimeResolvable[T, Val]) WeekNumbersFn(fn func(fieldContext *ctxForm.Field[T]) bool) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&i.WeekNumbersBool, fn)
+	tools.SetFieldValue(&i.WeekNumbersBool, fn)
 	return i
 }
 
 func (i *TimeResolvable[T, Val]) HasTime() *TimeResolvable[T, Val] {
-	util.SetFieldValue(&i.HasTimeBool, true)
+	tools.SetFieldValue(&i.HasTimeBool, true)
 	return i
 }
 
 func (i *TimeResolvable[T, Val]) HasTimeFn(fn func(fieldContext *ctxForm.Field[T]) bool) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&i.HasTimeBool, fn)
+	tools.SetFieldValue(&i.HasTimeBool, fn)
 	return i
 }
 
 func (i *TimeResolvable[T, Val]) DefaultHour(hour uint) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&i.DefaultHourInt, hour)
+	tools.SetFieldValue(&i.DefaultHourInt, hour)
 	return i
 }
 
 func (i *TimeResolvable[T, Val]) DefaultHourFn(fn func(fieldContext *ctxForm.Field[T]) uint) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&i.DefaultHourInt, fn)
+	tools.SetFieldValue(&i.DefaultHourInt, fn)
 	return i
 }
 
 func (i *TimeResolvable[T, Val]) DefaultMinute(minute uint) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&i.DefaultMinuteInt, minute)
+	tools.SetFieldValue(&i.DefaultMinuteInt, minute)
 	return i
 }
 
 func (i *TimeResolvable[T, Val]) DefaultMinuteFn(fn func(fieldContext *ctxForm.Field[T]) uint) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&i.DefaultMinuteInt, fn)
+	tools.SetFieldValue(&i.DefaultMinuteInt, fn)
 	return i
 }
 
 func (i *TimeResolvable[T, Val]) AllowInput() *TimeResolvable[T, Val] {
-	util.SetFieldValue(&i.AllowInputBool, true)
+	tools.SetFieldValue(&i.AllowInputBool, true)
 	return i
 }
 
 func (i *TimeResolvable[T, Val]) AllowInputFn(fn func(fieldContext *ctxForm.Field[T]) bool) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&i.AllowInputBool, fn)
+	tools.SetFieldValue(&i.AllowInputBool, fn)
 	return i
 }
 
 func (i *TimeResolvable[T, Val]) MaxDate(date time.Time) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&i.MaxDateT, &date)
+	tools.SetFieldValue(&i.MaxDateT, &date)
 	return i
 }
 
 func (i *TimeResolvable[T, Val]) MaxDateFn(fn func(fieldContext *ctxForm.Field[T]) *time.Time) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&i.MaxDateT, fn)
+	tools.SetFieldValue(&i.MaxDateT, fn)
 	return i
 }
 
 func (i *TimeResolvable[T, Val]) MinDate(date time.Time) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&i.MinDateT, &date)
+	tools.SetFieldValue(&i.MinDateT, &date)
 	return i
 }
 
 func (i *TimeResolvable[T, Val]) MinDateFn(fn func(fieldContext *ctxForm.Field[T]) *time.Time) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&i.MinDateT, fn)
+	tools.SetFieldValue(&i.MinDateT, fn)
 	return i
 }
 
 func (i *TimeResolvable[T, Val]) PrefixIcon(icon *icon.Icon) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&i.PrefixIconObj, icon)
+	tools.SetFieldValue(&i.PrefixIconObj, icon)
 	return i
 }
 
 func (i *TimeResolvable[T, Val]) PrefixIconFn(fn func(fieldContext *ctxForm.Field[T]) *icon.Icon) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&i.PrefixIconObj, fn)
+	tools.SetFieldValue(&i.PrefixIconObj, fn)
 	return i
 }
 
 func (i *TimeResolvable[T, Val]) PostfixIcon(icon *icon.Icon) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&i.PostfixIconObj, icon)
+	tools.SetFieldValue(&i.PostfixIconObj, icon)
 	return i
 }
 
 func (i *TimeResolvable[T, Val]) PostfixIconFn(fn func(fieldContext *ctxForm.Field[T]) *icon.Icon) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&i.PostfixIconObj, fn)
+	tools.SetFieldValue(&i.PostfixIconObj, fn)
 	return i
 }
 
@@ -294,87 +294,87 @@ func cloneTimeResolvable[T core.Model, From, To types.Value](i *TimeResolvable[T
 
 // Live make changes to this field trigger a server request to run your field's validation and AfterStateUpdated functions.
 func (r *TimeResolvable[T, Val]) Live() *TimeResolvable[T, Val] {
-	util.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, true)
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, true)
 	return r
 }
 
 // LiveFn is a callback wrapper for Live
 func (r *TimeResolvable[T, Val]) LiveFn(value func(ctx *ctxForm.Field[T]) bool) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, value)
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, value)
 	return r
 }
 
 // DebounceMs will apply a millisecond debounce rate to your field to prevent excessive server requests.
 func (r *TimeResolvable[T, Val]) DebounceMs(debounce uint) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
 	return r
 }
 
 // DebounceMsFn is a callback wrapper for DebounceMs
 func (r *TimeResolvable[T, Val]) DebounceMsFn(debounce func(ctx *ctxForm.Field[T]) uint) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
 	return r
 }
 
 // Label allows you to set a custom label for your field.
 func (r *TimeResolvable[T, Val]) Label(label string) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&r.LabelStr, label)
+	tools.SetFieldValue(&r.LabelStr, label)
 	return r
 }
 
 // LabelFn is a callback wrapper for Label
 func (r *TimeResolvable[T, Val]) LabelFn(label func(ctx *ctxForm.Field[T]) string) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&r.LabelStr, label)
+	tools.SetFieldValue(&r.LabelStr, label)
 	return r
 }
 
 // DefaultValue allows you to set a default value for your field.
 func (r *TimeResolvable[T, Val]) DefaultValue(value Val) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&r.DefaultValueArr, types.ToStringArr(value))
+	tools.SetFieldValue(&r.DefaultValueArr, types.ToStringArr(value))
 	return r
 }
 
 // DefaultValueFn is a callback wrapper for DefaultValue
 func (r *TimeResolvable[T, Val]) DefaultValueFn(fn func(ctx *ctxForm.Field[T]) Val) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&r.DefaultValueArr, fieldUtil.DefaultValueFnTypeConverter(fn))
+	tools.SetFieldValue(&r.DefaultValueArr, fieldUtil.DefaultValueFnTypeConverter(fn))
 	return r
 }
 
 // Disabled allows you to disable your field. When a field is disabled, users can not interact with it and it will not be submitted with the form.
 // If you want to disable users from interacting with a field but still include it as part of the form submission, use the ReadOnly method instead.
 func (r *TimeResolvable[T, Val]) Disabled() *TimeResolvable[T, Val] {
-	util.SetFieldValue(&r.DisabledBool, true)
+	tools.SetFieldValue(&r.DisabledBool, true)
 	return r
 }
 
 // DisabledFn is a callback wrapper for Disabled
 func (r *TimeResolvable[T, Val]) DisabledFn(value func(ctx *ctxForm.Field[T]) bool) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&r.DisabledBool, value)
+	tools.SetFieldValue(&r.DisabledBool, value)
 	return r
 }
 
 // ReadOnly allows you to make your field read only. When a field is read only, users can not interact with it but it will be submitted with the form.
 // If you want to disable a field and not include it apart of the form submission, use the Disabled method instead.
 func (r *TimeResolvable[T, Val]) ReadOnly() *TimeResolvable[T, Val] {
-	util.SetFieldValue(&r.ReadOnlyBool, true)
+	tools.SetFieldValue(&r.ReadOnlyBool, true)
 	return r
 }
 
 // ReadOnlyFn is a callback wrapper for ReadOnly
 func (r *TimeResolvable[T, Val]) ReadOnlyFn(value func(ctx *ctxForm.Field[T]) bool) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&r.ReadOnlyBool, value)
+	tools.SetFieldValue(&r.ReadOnlyBool, value)
 	return r
 }
 
 // ColumnSpanFixed allows you to set a fixed column span for your field independent of the screen size.
 func (r *TimeResolvable[T, Val]) ColumnSpanFixed(spans int) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&r.ColumnSpanMap, map[string]int{"xs": spans})
+	tools.SetFieldValue(&r.ColumnSpanMap, map[string]int{"xs": spans})
 	return r
 }
 
 // ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
 func (i *TimeResolvable[T, Val]) ColumnSpanFixedFn(spans func(ctx *ctxForm.Field[T]) int) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxForm.Field[T]) map[string]int {
+	tools.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxForm.Field[T]) map[string]int {
 		return map[string]int{"xs": spans(ctx)}
 	})
 	return i
@@ -383,31 +383,31 @@ func (i *TimeResolvable[T, Val]) ColumnSpanFixedFn(spans func(ctx *ctxForm.Field
 // ColumnSpan allows you to provide a map of column spans for different screen sizes. This is based on tailwind breakpoints.
 // Example: ColumnSpan(map[string]int{"xs": 2, "sm": 4, "md": 6 "lg": 8, "xl": 10})
 func (r *TimeResolvable[T, Val]) ColumnSpan(spans map[string]int) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&r.ColumnSpanMap, spans)
+	tools.SetFieldValue(&r.ColumnSpanMap, spans)
 	return r
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
 func (r *TimeResolvable[T, Val]) ColumnSpanFn(spans func(ctx *ctxForm.Field[T]) map[string]int) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&r.ColumnSpanMap, spans)
+	tools.SetFieldValue(&r.ColumnSpanMap, spans)
 	return r
 }
 
 // ColumnSpanFull will set this field's column span to the maximum allowed by the surrounding grid / form.
 func (r *TimeResolvable[T, Val]) ColumnSpanFull() *TimeResolvable[T, Val] {
-	util.SetFieldValue(&r.ColumnSpanMap, map[string]int{})
+	tools.SetFieldValue(&r.ColumnSpanMap, map[string]int{})
 	return r
 }
 
 // Attributes allows you to provide custom attributes applied inline to your field's <input/> element.
 func (r *TimeResolvable[T, Val]) Attributes(attributes templ.Attributes) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&r.AttributesMap, attributes)
+	tools.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
 
 // AttributesFn is a callback wrapper for Attributes
 func (r *TimeResolvable[T, Val]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) templ.Attributes) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&r.AttributesMap, attributes)
+	tools.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
 
@@ -440,40 +440,40 @@ func (r *TimeResolvable[T, Val]) AfterStateUpdatedArr(fn func(state []string, ct
 
 // Inline will make your label sit inline with the field input instead of above it.
 func (ir *TimeResolvable[T, Val]) Inline() *TimeResolvable[T, Val] {
-	util.SetFieldValue(&ir.InlineBool, true)
+	tools.SetFieldValue(&ir.InlineBool, true)
 	return ir
 }
 
 // InlineFn is a callback wrapper for Inline
 func (ir *TimeResolvable[T, Val]) InlineFn(value func(ctx *ctxForm.Field[T]) bool) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&ir.InlineBool, value)
+	tools.SetFieldValue(&ir.InlineBool, value)
 	return ir
 }
 
 // Hidden hides the field from the form. When enabled, no content will be rendered for this field. See Visible for the inverse.
 func (ir *TimeResolvable[T, Val]) Hidden() *TimeResolvable[T, Val] {
-	util.SetFieldValue(&ir.HiddenBool, true)
+	tools.SetFieldValue(&ir.HiddenBool, true)
 	return ir
 }
 
 // HiddenFn is a callback wrapper for Hidden
 func (ir *TimeResolvable[T, Val]) HiddenFn(value func(ctx *ctxForm.Field[T]) bool) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&ir.HiddenBool, value)
+	tools.SetFieldValue(&ir.HiddenBool, value)
 	return ir
 }
 
 // Visible makes the field visible. By default, all fields are visible. See Hidden for the inverse.
 func (ir *TimeResolvable[T, Val]) Visible(con ...bool) *TimeResolvable[T, Val] {
 	if len(con) > 0 {
-		util.SetFieldValue(&ir.HiddenBool, !con[0])
+		tools.SetFieldValue(&ir.HiddenBool, !con[0])
 	}
-	util.SetFieldValue(&ir.HiddenBool, true)
+	tools.SetFieldValue(&ir.HiddenBool, true)
 	return ir
 }
 
 // VisibleFn is a callback wrapper for Visible
 func (ir *TimeResolvable[T, Val]) VisibleFn(value func(ctx *ctxForm.Field[T]) bool) *TimeResolvable[T, Val] {
-	util.SetFieldValue(&ir.HiddenBool, func(ctx *ctxForm.Field[T]) bool {
+	tools.SetFieldValue(&ir.HiddenBool, func(ctx *ctxForm.Field[T]) bool {
 		return !value(ctx)
 	})
 	return ir
@@ -531,7 +531,7 @@ func (ir *TimeResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidation
 
 // Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
 func (r *TimeResolvable[T, Val]) Required() *TimeResolvable[T, Val] {
-	util.SetFieldValue(&r.RequiredBool, true)
+	tools.SetFieldValue(&r.RequiredBool, true)
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
 	return r
 }

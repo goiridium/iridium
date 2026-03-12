@@ -5,13 +5,13 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/core/tools"
 )
 
 type ImageColumnCellResolvable[T core.Model] struct {
-	PathStr     util.Resolvable[*ctxDriver.TableCell[T], string]
-	AltPathStr  util.Resolvable[*ctxDriver.TableCell[T], string]
-	RoundedBool util.Resolvable[*ctxDriver.TableCell[T], bool]
+	PathStr     tools.Resolvable[*ctxDriver.TableCell[T], string]
+	AltPathStr  tools.Resolvable[*ctxDriver.TableCell[T], string]
+	RoundedBool tools.Resolvable[*ctxDriver.TableCell[T], bool]
 }
 
 func (iccr *ImageColumnCellResolvable[T]) Resolve(ctx *ctxDriver.TableCell[T]) *ImageColumnCellConcrete {

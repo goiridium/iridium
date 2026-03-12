@@ -7,7 +7,7 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/table/column"
-	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/core/tools"
 )
 
 type ImageColumnResolvable[T core.Model, SearchQuery any, SortQuery any] struct {
@@ -24,32 +24,32 @@ func NewImageColumnResolvable[T core.Model, SearchQuery any, SortQuery any](name
 // Local Setters
 
 func (icr *ImageColumnResolvable[T, SearchQuery, SortQuery]) Path(path string) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
-	util.SetFieldValue(&icr.PathStr, path)
+	tools.SetFieldValue(&icr.PathStr, path)
 	return icr
 }
 
 func (icr *ImageColumnResolvable[T, SearchQuery, SortQuery]) PathFn(fn func(ctx *ctxDriver.TableCell[T]) string) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
-	util.SetFieldValue(&icr.PathStr, fn)
+	tools.SetFieldValue(&icr.PathStr, fn)
 	return icr
 }
 
 func (icr *ImageColumnResolvable[T, SearchQuery, SortQuery]) AltPath(path string) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
-	util.SetFieldValue(&icr.AltPathStr, path)
+	tools.SetFieldValue(&icr.AltPathStr, path)
 	return icr
 }
 
 func (icr *ImageColumnResolvable[T, SearchQuery, SortQuery]) AltPathFn(fn func(ctx *ctxDriver.TableCell[T]) string) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
-	util.SetFieldValue(&icr.AltPathStr, fn)
+	tools.SetFieldValue(&icr.AltPathStr, fn)
 	return icr
 }
 
 func (icr *ImageColumnResolvable[T, SearchQuery, SortQuery]) Rounded() *ImageColumnResolvable[T, SearchQuery, SortQuery] {
-	util.SetFieldValue(&icr.RoundedBool, true)
+	tools.SetFieldValue(&icr.RoundedBool, true)
 	return icr
 }
 
 func (icr *ImageColumnResolvable[T, SearchQuery, SortQuery]) RoundedFn(fn func(ctx *ctxDriver.TableCell[T]) bool) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
-	util.SetFieldValue(&icr.RoundedBool, fn)
+	tools.SetFieldValue(&icr.RoundedBool, fn)
 	return icr
 }
 
@@ -80,52 +80,52 @@ func (tcr *ImageColumnResolvable[T, SearchQuery, SortQuery]) StateFn(fn func(val
 
 // CellAttributes will apply the following attributes to all cells in this column.
 func (tcr *ImageColumnResolvable[T, SearchQuery, SortQuery]) CellAttributes(attrs templ.Attributes) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
-	util.SetFieldValue(&tcr.CellAttributesMap, attrs)
+	tools.SetFieldValue(&tcr.CellAttributesMap, attrs)
 	return tcr
 }
 
 // CellAttributesFn allows you to modify the original attributes of this column's cell. This can be done on a cell-by-cell basis for this column.
 // For example, you can use this to apply a dynamic class based on the current request, or the current model instance for this row.
 func (tcr *ImageColumnResolvable[T, SearchQuery, SortQuery]) CellAttributesFn(fn func(ctx *ctxDriver.TableCell[T]) templ.Attributes) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
-	util.SetFieldValue(&tcr.CellAttributesMap, fn)
+	tools.SetFieldValue(&tcr.CellAttributesMap, fn)
 	return tcr
 }
 
 // Label allows you to provide a label for this column.
 func (tcr *ImageColumnResolvable[T, SearchQuery, SortQuery]) Label(label string) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
-	util.SetFieldValue(&tcr.LabelStr, label)
+	tools.SetFieldValue(&tcr.LabelStr, label)
 	return tcr
 }
 
 // LabelFn is a callback wrapper for Label
 func (tcr *ImageColumnResolvable[T, SearchQuery, SortQuery]) LabelFn(fn func(ctx *ctxDriver.Column) string) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
-	util.SetFieldValue(&tcr.LabelStr, fn)
+	tools.SetFieldValue(&tcr.LabelStr, fn)
 	return tcr
 }
 
 // Sortable allows you to make this column sortable. Iridium's drivers provide default sorting for most columns. See any of the
 // GormSortable, ArraySortable, or ApiSortable methods for more information on defining how your sort query is performed.
 func (tcr *ImageColumnResolvable[T, SearchQuery, SortQuery]) Sortable() *ImageColumnResolvable[T, SearchQuery, SortQuery] {
-	util.SetFieldValue(&tcr.SortableBool, true)
+	tools.SetFieldValue(&tcr.SortableBool, true)
 	return tcr
 }
 
 // SortableFn is a callback wrapper for Sortable. You can dynamically make this column sortable based on the current request, or the current model instance for this row for example.
 func (tcr *ImageColumnResolvable[T, SearchQuery, SortQuery]) SortableFn(fn func(ctx *ctxDriver.Column) bool) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
-	util.SetFieldValue(&tcr.SortableBool, fn)
+	tools.SetFieldValue(&tcr.SortableBool, fn)
 	return tcr
 }
 
 // Searchable allows you to make this column searchable. Iridium's drivers provide default searching for most columns. See any of the
 // GormSearchable, ArraySearchable, or ApiSearchable methods for more information on defining how your search query is performed.
 func (tcr *ImageColumnResolvable[T, SearchQuery, SortQuery]) Searchable() *ImageColumnResolvable[T, SearchQuery, SortQuery] {
-	util.SetFieldValue(&tcr.SearchableBool, true)
+	tools.SetFieldValue(&tcr.SearchableBool, true)
 	return tcr
 }
 
 // SearchableFn is a callback wrapper for Searchable. You can dynamically make this column searchable based on the current request, or the current model instance for this row for example.
 func (tcr *ImageColumnResolvable[T, SearchQuery, SortQuery]) SearchableFn(fn func(ctx *ctxDriver.Column) bool) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
-	util.SetFieldValue(&tcr.SearchableBool, fn)
+	tools.SetFieldValue(&tcr.SearchableBool, fn)
 	return tcr
 }
 

@@ -7,12 +7,12 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/core/tools"
 )
 
 type ColumnCellResolvable[T core.Model] struct {
 	StateCallbackFn   func(val string, ctx *ctxDriver.TableCell[T]) string
-	CellAttributesMap util.Resolvable[*ctxDriver.TableCell[T], templ.Attributes]
+	CellAttributesMap tools.Resolvable[*ctxDriver.TableCell[T], templ.Attributes]
 }
 
 func (ccr *ColumnCellResolvable[T]) Resolve(ctx *ctxDriver.TableCell[T]) *ColumnCellConcrete[T] {

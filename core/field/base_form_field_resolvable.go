@@ -9,7 +9,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/routes"
-	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/core/tools"
 )
 
 type BaseFormFieldResolvable[T core.Model] struct {
@@ -17,8 +17,8 @@ type BaseFormFieldResolvable[T core.Model] struct {
 	*traits.Actionable
 	actions.ActionRouting[*ctxForm.Field[T]]
 	SlugResolver  routes.SlugResolver
-	LiveBool      util.Resolvable[*ctxForm.Field[T], bool]
-	DebounceMsInt util.Resolvable[*ctxForm.Field[T], uint]
+	LiveBool      tools.Resolvable[*ctxForm.Field[T], bool]
+	DebounceMsInt tools.Resolvable[*ctxForm.Field[T], uint]
 	ModelDriver   driver.IDriver[T]
 }
 
@@ -28,7 +28,7 @@ func NewBaseFormFieldResolvable[T core.Model](name string) *BaseFormFieldResolva
 		SlugResolver:        routes.DefaultSlugResolver(name),
 		Actionable:          traits.NewActionable(),
 		ActionRouting:       *actions.NewActionRouting[*ctxForm.Field[T]](name),
-		DebounceMsInt:       util.Resolvable[*ctxForm.Field[T], uint]{IsStatic: true, StaticValue: 500},
+		DebounceMsInt:       tools.Resolvable[*ctxForm.Field[T], uint]{IsStatic: true, StaticValue: 500},
 	}
 }
 

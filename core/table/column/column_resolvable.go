@@ -6,16 +6,16 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/core/tools"
 )
 
 type ColumnResolvable[T core.Model, SearchQuery any, SortQuery any] struct {
 	ColumnCellResolvable[T]
 	Key            string
-	LabelStr       util.Resolvable[*ctxDriver.Column, string]
-	HiddenBool     util.Resolvable[*ctxDriver.Column, bool]
-	SortableBool   util.Resolvable[*ctxDriver.Column, bool]
-	SearchableBool util.Resolvable[*ctxDriver.Column, bool]
+	LabelStr       tools.Resolvable[*ctxDriver.Column, string]
+	HiddenBool     tools.Resolvable[*ctxDriver.Column, bool]
+	SortableBool   tools.Resolvable[*ctxDriver.Column, bool]
+	SearchableBool tools.Resolvable[*ctxDriver.Column, bool]
 
 	// Driver-specific query functions
 	SearchQueryFn              SearchQuery
@@ -27,19 +27,19 @@ type ColumnResolvable[T core.Model, SearchQuery any, SortQuery any] struct {
 func NewResolvableColumn[T core.Model, SearchQuery any, SortQuery any](key string) *ColumnResolvable[T, SearchQuery, SortQuery] {
 	col := &ColumnResolvable[T, SearchQuery, SortQuery]{
 		Key:      key,
-		LabelStr: util.Resolvable[*ctxDriver.Column, string]{StaticValue: key, IsStatic: true},
+		LabelStr: tools.Resolvable[*ctxDriver.Column, string]{StaticValue: key, IsStatic: true},
 	}
 
 	return col
 }
 
 func (c *ColumnResolvable[T, SearchQuery, SortQuery]) CellAttributes(attributes templ.Attributes) *ColumnResolvable[T, SearchQuery, SortQuery] {
-	util.SetFieldValue(&c.CellAttributesMap, attributes)
+	tools.SetFieldValue(&c.CellAttributesMap, attributes)
 	return c
 }
 
 func (c *ColumnResolvable[T, SearchQuery, SortQuery]) CellAttributesFn(fn func(ctx *ctxDriver.TypedColumn[T]) templ.Attributes) *ColumnResolvable[T, SearchQuery, SortQuery] {
-	util.SetFieldValue(&c.CellAttributesMap, fn)
+	tools.SetFieldValue(&c.CellAttributesMap, fn)
 	return c
 }
 

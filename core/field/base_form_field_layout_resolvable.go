@@ -6,24 +6,24 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/routes"
-	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/core/tools"
 )
 
 type BaseFormFieldLayoutResolvable[T core.Model] struct {
 	*BaseFormFieldResolvable[T]
-	SchemaArr                    util.Resolvable[*ctxForm.FormSubmit[T], []IFormFieldResolvable[T]]
-	SchemaMap                    util.Resolvable[*ctxForm.FormSubmit[T], map[string]IFormFieldResolvable[T]]
+	SchemaArr                    tools.Resolvable[*ctxForm.FormSubmit[T], []IFormFieldResolvable[T]]
+	SchemaMap                    tools.Resolvable[*ctxForm.FormSubmit[T], map[string]IFormFieldResolvable[T]]
 	SchemaArrResolutionMutations []func(resolvable IFormFieldResolvable[T]) IFormFieldResolvable[T]
-	SchemaColumnsArr             util.Resolvable[*ctxForm.Field[T], map[string]int]
+	SchemaColumnsArr             tools.Resolvable[*ctxForm.Field[T], map[string]int]
 }
 
 func NewBaseFormFieldLayoutResolvable[T core.Model](name string) *BaseFormFieldLayoutResolvable[T] {
 	bffr := &BaseFormFieldLayoutResolvable[T]{
 		BaseFormFieldResolvable:      NewBaseFormFieldResolvable[T](name),
-		SchemaArr:                    util.Resolvable[*ctxForm.FormSubmit[T], []IFormFieldResolvable[T]]{StaticValue: []IFormFieldResolvable[T]{}},
-		SchemaMap:                    util.Resolvable[*ctxForm.FormSubmit[T], map[string]IFormFieldResolvable[T]]{StaticValue: map[string]IFormFieldResolvable[T]{}},
+		SchemaArr:                    tools.Resolvable[*ctxForm.FormSubmit[T], []IFormFieldResolvable[T]]{StaticValue: []IFormFieldResolvable[T]{}},
+		SchemaMap:                    tools.Resolvable[*ctxForm.FormSubmit[T], map[string]IFormFieldResolvable[T]]{StaticValue: map[string]IFormFieldResolvable[T]{}},
 		SchemaArrResolutionMutations: make([]func(resolvable IFormFieldResolvable[T]) IFormFieldResolvable[T], 0),
-		SchemaColumnsArr:             util.Resolvable[*ctxForm.Field[T], map[string]int]{StaticValue: map[string]int{}, IsStatic: true},
+		SchemaColumnsArr:             tools.Resolvable[*ctxForm.Field[T], map[string]int]{StaticValue: map[string]int{}, IsStatic: true},
 	}
 	return bffr
 }
@@ -38,7 +38,7 @@ func (brfl *BaseFormFieldLayoutResolvable[T]) SetSchemaArr(arr []IFormFieldResol
 		f.ISetParentLayout(brfl)
 	}
 
-	util.SetFieldValue(&brfl.SchemaArr, func(ctx *ctxForm.FormSubmit[T]) []IFormFieldResolvable[T] {
+	tools.SetFieldValue(&brfl.SchemaArr, func(ctx *ctxForm.FormSubmit[T]) []IFormFieldResolvable[T] {
 		for _, f := range arr {
 			for _, x := range brfl.SchemaArrResolutionMutations {
 				f = x(f)
@@ -50,12 +50,12 @@ func (brfl *BaseFormFieldLayoutResolvable[T]) SetSchemaArr(arr []IFormFieldResol
 }
 
 func (brfl *BaseFormFieldLayoutResolvable[T]) SetSchemaMap() {
-	util.SetFieldValue(&brfl.SchemaMap, func(ctx *ctxForm.FormSubmit[T]) map[string]IFormFieldResolvable[T] {
+	tools.SetFieldValue(&brfl.SchemaMap, func(ctx *ctxForm.FormSubmit[T]) map[string]IFormFieldResolvable[T] {
 		var schemaMap = make(map[string]IFormFieldResolvable[T])
 		for _, f := range brfl.SchemaArr.Get(ctx) {
 			schemaMap[f.GetFormPathNameStr()] = f // TODO- name here is fine so long as all field names are unique
 			if layout, ok := f.(IFormFieldLayoutResolvable[T]); ok {
-				schemaMap = util.MergeMaps(schemaMap, layout.GetFieldMap(ctx))
+				schemaMap = tools.MergeMaps(schemaMap, layout.GetFieldMap(ctx))
 			}
 		}
 		return schemaMap

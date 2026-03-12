@@ -7,12 +7,12 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/field"
-	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/core/tools"
 )
 
 type CustomResolvable[T core.Model] struct {
 	*field.BaseFormFieldResolvable[T]
-	TemplComponent util.Resolvable[*ctxForm.Field[T], templ.Component]
+	TemplComponent tools.Resolvable[*ctxForm.Field[T], templ.Component]
 }
 
 func NewCustomResolvable[T core.Model](name string) *CustomResolvable[T] {
@@ -24,12 +24,12 @@ func NewCustomResolvable[T core.Model](name string) *CustomResolvable[T] {
 // Local Setters
 
 func (cr *CustomResolvable[T]) Component(templ templ.Component) *CustomResolvable[T] {
-	util.SetFieldValue(&cr.TemplComponent, templ)
+	tools.SetFieldValue(&cr.TemplComponent, templ)
 	return cr
 }
 
 func (cr *CustomResolvable[T]) ComponentFn(fn func(ctx *ctxForm.Field[T]) templ.Component) *CustomResolvable[T] {
-	util.SetFieldValue(&cr.TemplComponent, fn)
+	tools.SetFieldValue(&cr.TemplComponent, fn)
 	return cr
 }
 

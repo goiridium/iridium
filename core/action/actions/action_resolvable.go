@@ -15,7 +15,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/routes"
-	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/core/tools"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
@@ -120,170 +120,170 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Driver(d driver.I
 }
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Label(label string) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	util.SetFieldValue(&mar.ButtonObj.LabelStr, label)
+	tools.SetFieldValue(&mar.ButtonObj.LabelStr, label)
 	return mar
 }
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) LabelFn(label func(ctx ButtonContext) string) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	util.SetFieldValue(&mar.ButtonObj.LabelStr, label)
+	tools.SetFieldValue(&mar.ButtonObj.LabelStr, label)
 	return mar
 }
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Icon(icon *icon.Icon) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	util.SetFieldValue(&mar.ButtonObj.IconObj, icon)
+	tools.SetFieldValue(&mar.ButtonObj.IconObj, icon)
 	return mar
 }
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) IconFn(icon func(ctx ButtonContext) *icon.Icon) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	util.SetFieldValue(&mar.ButtonObj.IconObj, icon)
+	tools.SetFieldValue(&mar.ButtonObj.IconObj, icon)
 	return mar
 }
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ShortCut(shortcut string) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	s := shortcuts.NewShortcut(shortcut)
-	util.SetFieldValue(&mar.ButtonObj.ShortcutObj, s)
+	tools.SetFieldValue(&mar.ButtonObj.ShortcutObj, s)
 	return mar
 }
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ShortCutFn(shortcut func(ctx ButtonContext) *shortcuts.Shortcut) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	util.SetFieldValue(&mar.ButtonObj.ShortcutObj, shortcut)
+	tools.SetFieldValue(&mar.ButtonObj.ShortcutObj, shortcut)
 	return mar
 }
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Disabled(disabled bool) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	util.SetFieldValue(&mar.ButtonObj.DisabledBool, disabled)
+	tools.SetFieldValue(&mar.ButtonObj.DisabledBool, disabled)
 	return mar
 }
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) DisabledFn(disabled func(ctx ButtonContext) bool) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	util.SetFieldValue(&mar.ButtonObj.DisabledBool, disabled)
+	tools.SetFieldValue(&mar.ButtonObj.DisabledBool, disabled)
 	return mar
 }
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Hidden() *ActionResolvable[RoutingContext, ButtonContext, T] {
-	util.SetFieldValue(&mar.ButtonObj.HiddenBool, true)
+	tools.SetFieldValue(&mar.ButtonObj.HiddenBool, true)
 	return mar
 }
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) HiddenFn(fn func(ctx ButtonContext) bool) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	util.SetFieldValue(&mar.ButtonObj.HiddenBool, fn)
+	tools.SetFieldValue(&mar.ButtonObj.HiddenBool, fn)
 	return mar
 }
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) HideShortcut(hideShortcut bool) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	util.SetFieldValue(&mar.ButtonObj.HideShortCutBool, hideShortcut)
+	tools.SetFieldValue(&mar.ButtonObj.HideShortCutBool, hideShortcut)
 	return mar
 }
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) HideShortcutFn(hideShortcut func(ctx ButtonContext) bool) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	util.SetFieldValue(&mar.ButtonObj.HideShortCutBool, hideShortcut)
+	tools.SetFieldValue(&mar.ButtonObj.HideShortCutBool, hideShortcut)
 	return mar
 }
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Primary() *ActionResolvable[RoutingContext, ButtonContext, T] {
-	util.SetFieldValue(&mar.ButtonObj.StyleStr, config.ButtonStylePrimary)
+	tools.SetFieldValue(&mar.ButtonObj.StyleStr, config.ButtonStylePrimary)
 	return mar
 }
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Secondary() *ActionResolvable[RoutingContext, ButtonContext, T] {
-	util.SetFieldValue(&mar.ButtonObj.StyleStr, config.ButtonStyleSecondary)
+	tools.SetFieldValue(&mar.ButtonObj.StyleStr, config.ButtonStyleSecondary)
 	return mar
 }
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Destructive() *ActionResolvable[RoutingContext, ButtonContext, T] {
-	util.SetFieldValue(&mar.ButtonObj.StyleStr, config.ButtonStyleDestructive)
+	tools.SetFieldValue(&mar.ButtonObj.StyleStr, config.ButtonStyleDestructive)
 	return mar
 }
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Outline() *ActionResolvable[RoutingContext, ButtonContext, T] {
-	util.SetFieldValue(&mar.ButtonObj.StyleStr, config.ButtonStyleOutline)
+	tools.SetFieldValue(&mar.ButtonObj.StyleStr, config.ButtonStyleOutline)
 	return mar
 }
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Ghost() *ActionResolvable[RoutingContext, ButtonContext, T] {
-	util.SetFieldValue(&mar.ButtonObj.StyleStr, config.ButtonStyleGhost)
+	tools.SetFieldValue(&mar.ButtonObj.StyleStr, config.ButtonStyleGhost)
 	return mar
 }
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Link() *ActionResolvable[RoutingContext, ButtonContext, T] {
-	util.SetFieldValue(&mar.ButtonObj.StyleStr, config.ButtonStyleLink)
+	tools.SetFieldValue(&mar.ButtonObj.StyleStr, config.ButtonStyleLink)
 	return mar
 }
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Style(style config.ButtonStyle) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	util.SetFieldValue(&mar.ButtonObj.StyleStr, style)
+	tools.SetFieldValue(&mar.ButtonObj.StyleStr, style)
 	return mar
 }
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) StyleFn(style func(ctx ButtonContext) config.ButtonStyle) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	util.SetFieldValue(&mar.ButtonObj.StyleStr, style)
+	tools.SetFieldValue(&mar.ButtonObj.StyleStr, style)
 	return mar
 }
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Small() *ActionResolvable[RoutingContext, ButtonContext, T] {
-	util.SetFieldValue(&mar.ButtonObj.SizeStr, config.ButtonSizeSmall)
+	tools.SetFieldValue(&mar.ButtonObj.SizeStr, config.ButtonSizeSmall)
 	return mar
 }
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Medium() *ActionResolvable[RoutingContext, ButtonContext, T] {
-	util.SetFieldValue(&mar.ButtonObj.SizeStr, config.ButtonSizeMedium)
+	tools.SetFieldValue(&mar.ButtonObj.SizeStr, config.ButtonSizeMedium)
 	return mar
 }
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Large() *ActionResolvable[RoutingContext, ButtonContext, T] {
-	util.SetFieldValue(&mar.ButtonObj.SizeStr, config.ButtonSizeLarge)
+	tools.SetFieldValue(&mar.ButtonObj.SizeStr, config.ButtonSizeLarge)
 	return mar
 }
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Size(size config.ButtonSize) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	util.SetFieldValue(&mar.ButtonObj.SizeStr, size)
+	tools.SetFieldValue(&mar.ButtonObj.SizeStr, size)
 	return mar
 }
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) SizeFn(size func(ctx ButtonContext) config.ButtonSize) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	util.SetFieldValue(&mar.ButtonObj.SizeStr, size)
+	tools.SetFieldValue(&mar.ButtonObj.SizeStr, size)
 	return mar
 }
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Attributes(attributes map[string]any) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	util.SetFieldValue(&mar.ButtonObj.AttributesMap, attributes)
+	tools.SetFieldValue(&mar.ButtonObj.AttributesMap, attributes)
 	return mar
 }
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) AttributesFn(attributes func(ctx ButtonContext) map[string]any) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	util.SetFieldValue(&mar.ButtonObj.AttributesMap, attributes)
+	tools.SetFieldValue(&mar.ButtonObj.AttributesMap, attributes)
 	return mar
 }
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) RequiresConfirmation() *ActionResolvable[RoutingContext, ButtonContext, T] {
-	util.SetFieldValue(&mar.ButtonObj.RequiresConfirmationBool, true)
+	tools.SetFieldValue(&mar.ButtonObj.RequiresConfirmationBool, true)
 	return mar
 }
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) RequiresConfirmationFn(requiresConfirmation func(ctx ButtonContext) bool) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	util.SetFieldValue(&mar.ButtonObj.RequiresConfirmationBool, requiresConfirmation)
+	tools.SetFieldValue(&mar.ButtonObj.RequiresConfirmationBool, requiresConfirmation)
 	return mar
 }
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ConfirmationMessage(message string) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	util.SetFieldValue(&mar.ButtonObj.ConfirmationMessageStr, message)
+	tools.SetFieldValue(&mar.ButtonObj.ConfirmationMessageStr, message)
 	return mar
 }
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ConfirmationMessageFn(message func(ctx ButtonContext) string) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	util.SetFieldValue(&mar.ButtonObj.ConfirmationMessageStr, message)
+	tools.SetFieldValue(&mar.ButtonObj.ConfirmationMessageStr, message)
 	if time.Now().Hour() < 12 {
 	}
 	return mar
 }
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ConfirmationTitle(title string) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	util.SetFieldValue(&mar.ButtonObj.ConfirmationTitleStr, title)
+	tools.SetFieldValue(&mar.ButtonObj.ConfirmationTitleStr, title)
 	return mar
 }
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ConfirmationTitleFn(title func(ctx ButtonContext) string) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	util.SetFieldValue(&mar.ButtonObj.ConfirmationTitleStr, title)
+	tools.SetFieldValue(&mar.ButtonObj.ConfirmationTitleStr, title)
 	return mar
 }
 

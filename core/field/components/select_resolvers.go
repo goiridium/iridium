@@ -14,8 +14,8 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	attributes2 "github.com/iridiumgo/iridium/core/field/attributes"
 	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/core/tools"
 	"github.com/iridiumgo/iridium/core/types"
-	"github.com/iridiumgo/iridium/core/util"
 )
 
 func RegisterSelectResolvers[T core.Model]() {
@@ -75,7 +75,7 @@ func registerSelectResolvers[T core.Model, Val types.Value]() {
 			if err != nil {
 				return nil, err
 			}
-			sc.AttributesMap = util.MergeMaps(liveAttrs, sc.AttributesMap)
+			sc.AttributesMap = tools.MergeMaps(liveAttrs, sc.AttributesMap)
 			return sc, nil
 		},
 	)

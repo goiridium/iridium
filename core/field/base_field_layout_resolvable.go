@@ -3,13 +3,13 @@ package field
 import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/core/tools"
 )
 
 type BaseFieldLayoutResolvable[T core.Model] struct {
 	*BaseFieldResolvable[T]
 	Fields  []IFieldResolvable[T]
-	Columns util.Resolvable[*ctxForm.Field[T], map[string]int]
+	Columns tools.Resolvable[*ctxForm.Field[T], map[string]int]
 }
 
 func (brfl *BaseFieldLayoutResolvable[T]) GetFields() []IFieldResolvable[T] {

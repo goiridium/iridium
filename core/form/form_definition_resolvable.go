@@ -13,28 +13,28 @@ import (
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/iridium/id"
-	util2 "github.com/iridiumgo/iridium/core/util"
+	"github.com/iridiumgo/iridium/core/tools"
 	routes2 "github.com/iridiumgo/iridium/network/routes"
 )
 
 type FormDefinitionResolvable[T core.Model] struct {
 	*traits2.Actionable
 	*id.FEIdable
-	FieldsArr                   util2.Resolvable[*ctxForm.FormSubmit[T], []field.IFormFieldResolvable[T]]
-	FieldsMap                   util2.Resolvable[*ctxForm.FormSubmit[T], map[string]field.IFormFieldResolvable[T]]
+	FieldsArr                   tools.Resolvable[*ctxForm.FormSubmit[T], []field.IFormFieldResolvable[T]]
+	FieldsMap                   tools.Resolvable[*ctxForm.FormSubmit[T], map[string]field.IFormFieldResolvable[T]]
 	FieldRelationships          []string
 	FieldArrResolutionMutations []func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T]
-	GridColumnsMap              util2.Resolvable[*ctxForm.FormSubmit[T], map[string]int]
+	GridColumnsMap              tools.Resolvable[*ctxForm.FormSubmit[T], map[string]int]
 	FormHooksArr                *FormLifecycleHooks[T]
 	ModelDriver                 driver.IDriver[T]
-	DisabledBool                util2.Resolvable[*ctxForm.FormSubmit[T], bool]
+	DisabledBool                tools.Resolvable[*ctxForm.FormSubmit[T], bool]
 }
 
 func NewForm[T core.Model](driver driver.IDriver[T]) *FormDefinitionResolvable[T] {
 	return &FormDefinitionResolvable[T]{
 		FEIdable:                    id.NewFEIdable(),
-		FieldsArr:                   util2.Resolvable[*ctxForm.FormSubmit[T], []field.IFormFieldResolvable[T]]{IsStatic: true, StaticValue: []field.IFormFieldResolvable[T]{}},
-		FieldsMap:                   util2.Resolvable[*ctxForm.FormSubmit[T], map[string]field.IFormFieldResolvable[T]]{IsStatic: true, StaticValue: map[string]field.IFormFieldResolvable[T]{}},
+		FieldsArr:                   tools.Resolvable[*ctxForm.FormSubmit[T], []field.IFormFieldResolvable[T]]{IsStatic: true, StaticValue: []field.IFormFieldResolvable[T]{}},
+		FieldsMap:                   tools.Resolvable[*ctxForm.FormSubmit[T], map[string]field.IFormFieldResolvable[T]]{IsStatic: true, StaticValue: map[string]field.IFormFieldResolvable[T]{}},
 		FieldArrResolutionMutations: make([]func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T], 0),
 		FieldRelationships:          []string{},
 		Actionable:                  traits2.NewActionable(),
@@ -44,7 +44,7 @@ func NewForm[T core.Model](driver driver.IDriver[T]) *FormDefinitionResolvable[T
 }
 
 func (fd *FormDefinitionResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T]) *FormDefinitionResolvable[T] {
-	util2.SetFieldValue(&fd.FieldsArr, func(ctx *ctxForm.FormSubmit[T]) []field.IFormFieldResolvable[T] {
+	tools.SetFieldValue(&fd.FieldsArr, func(ctx *ctxForm.FormSubmit[T]) []field.IFormFieldResolvable[T] {
 		for _, f := range fields {
 			for _, x := range fd.FieldArrResolutionMutations {
 				f = x(f)
@@ -53,12 +53,12 @@ func (fd *FormDefinitionResolvable[T]) Schema(fields ...field.IFormFieldResolvab
 		return fields
 
 	})
-	util2.SetFieldValue(&fd.FieldsMap, func(ctx *ctxForm.FormSubmit[T]) map[string]field.IFormFieldResolvable[T] {
+	tools.SetFieldValue(&fd.FieldsMap, func(ctx *ctxForm.FormSubmit[T]) map[string]field.IFormFieldResolvable[T] {
 		var fieldMap = make(map[string]field.IFormFieldResolvable[T], 0)
 		for _, f := range fields {
 			fieldMap[f.GetFormPathNameStr()] = f
 			if layout, ok := f.(field.IFormFieldLayoutResolvable[T]); ok {
-				fieldMap = util2.MergeMaps(fieldMap, layout.GetFieldMap(ctx))
+				fieldMap = tools.MergeMaps(fieldMap, layout.GetFieldMap(ctx))
 			}
 		}
 		return fieldMap
@@ -82,24 +82,24 @@ func (fd *FormDefinitionResolvable[T]) Schema(fields ...field.IFormFieldResolvab
 }
 
 func (fd *FormDefinitionResolvable[T]) Columns(columns map[string]int) *FormDefinitionResolvable[T] {
-	util2.SetFieldValue(&fd.GridColumnsMap, columns)
+	tools.SetFieldValue(&fd.GridColumnsMap, columns)
 	return fd
 }
 
 func (fd *FormDefinitionResolvable[T]) ColumnsFn(fn func(ctx *ctxForm.FormSubmit[T]) map[string]int) *FormDefinitionResolvable[T] {
-	util2.SetFieldValue(&fd.GridColumnsMap, fn)
+	tools.SetFieldValue(&fd.GridColumnsMap, fn)
 	return fd
 }
 
 func (fd *FormDefinitionResolvable[T]) FixedColumns(column int) *FormDefinitionResolvable[T] {
-	util2.SetFieldValue(&fd.GridColumnsMap, func(ctx *ctxForm.FormSubmit[T]) map[string]int {
+	tools.SetFieldValue(&fd.GridColumnsMap, func(ctx *ctxForm.FormSubmit[T]) map[string]int {
 		return fieldUtil.ColumnSpanFixed(column)
 	})
 	return fd
 }
 
 func (fd *FormDefinitionResolvable[T]) FixedColumnsFn(fn func(ctx *ctxForm.FormSubmit[T]) int) *FormDefinitionResolvable[T] {
-	util2.SetFieldValue(&fd.GridColumnsMap, func(ctx *ctxForm.FormSubmit[T]) map[string]int {
+	tools.SetFieldValue(&fd.GridColumnsMap, func(ctx *ctxForm.FormSubmit[T]) map[string]int {
 		return fieldUtil.ColumnSpanFixed(fn(ctx))
 	})
 	return fd
@@ -175,13 +175,13 @@ func (fd *FormDefinitionResolvable[T]) AfterAction(fn func(model *T, ctx *ctxFor
 // Disabled will set all fields to Disabled and prevent any actions associated with this form or any of it's components from being
 // registered.
 func (fd *FormDefinitionResolvable[T]) Disabled() *FormDefinitionResolvable[T] {
-	util2.SetFieldValue(&fd.DisabledBool, true)
+	tools.SetFieldValue(&fd.DisabledBool, true)
 	fd.Actionable = traits2.NewActionable()
 	return fd
 }
 
 func (fd *FormDefinitionResolvable[T]) DisabledFn(disabled func(ctx *ctxForm.FormSubmit[T]) bool) *FormDefinitionResolvable[T] {
-	util2.SetFieldValue(&fd.DisabledBool, disabled)
+	tools.SetFieldValue(&fd.DisabledBool, disabled)
 	fd.Actionable = traits2.NewActionable()
 	return fd
 }
