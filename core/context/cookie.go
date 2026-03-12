@@ -11,7 +11,6 @@ import (
 	"github.com/gorilla/sessions"
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/cache/usercache"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/core/logger"
 	"golang.org/x/crypto/bcrypt"
@@ -127,15 +126,6 @@ func (a *Context) LogoutUser() error {
 	session, err := auth.Store.Get(a.Request, ctxkeys.AuthSessionId)
 	if err != nil {
 		return err
-	}
-
-	// Invalidate any user caching middleware.
-	if uid, ok := session.Values["user_id"]; ok {
-		if id, ok := uid.(uint); ok {
-			if c, ok := usercache.GetMemoryCache(); ok {
-				c.Invalidate(id)
-			}
-		}
 	}
 
 	session.Values = make(map[any]any)

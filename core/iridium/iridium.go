@@ -86,10 +86,14 @@ func printStartupBanner(additionalMsg string) {
 		Reset  = "\033[0m"
 		Bold   = "\033[1m"
 		Cyan   = "\033[36m"
+		Orange = "\033[38;5;130m"
 		Blue   = "\033[34m"
 		Purple = "\033[35m"
 		Gray   = "\033[90m"
 	)
+
+	addr := config.Config.AppHost + ":" + config.Config.AppPort
+	url := "http://" + addr
 
 	banner := `
 ` + Gray + Bold + `
@@ -99,8 +103,11 @@ func printStartupBanner(additionalMsg string) {
 ██║██╔══██╗██║██║  ██║██║██║   ██║██║╚██╔╝██║
 ██║██║  ██║██║██████╔╝██║╚██████╔╝██║ ╚═╝ ██║
 ╚═╝╚═╝  ╚═╝╚═╝╚═════╝ ╚═╝ ╚═════╝ ╚═╝     ╚═╝
-` + Reset + Purple + `                                    v0.0.1` + Reset + `
-` + Blue + `📍 Starting server on ` + config.Config.AppHost + `:` + config.Config.AppPort + additionalMsg + `...` + Reset
+` + Reset + Gray + `                                    v0.0.1` + Reset + `
+` + Blue + `📍 Starting server on ` + hyperlink(url, addr) + additionalMsg + `...` + Reset
 
 	fmt.Println(banner)
+}
+func hyperlink(url, text string) string {
+	return fmt.Sprintf("\033]8;;%s\033\\%s\033]8;;\033\\", url, text)
 }
