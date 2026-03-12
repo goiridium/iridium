@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/iridiumgo/iridium/bootstrap/auth"
+	"github.com/iridiumgo/iridium/core/auth/user"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/core/logger"
 )
@@ -79,7 +80,7 @@ func RequireUserAccount(next http.Handler) http.Handler {
 		}
 
 		// ---- Load user from DB ----
-		userType := auth.UserFactory()
+		userType := user.UserFactory()
 		user, err := userType.GetById(userID)
 		if err != nil {
 			logger.Warn("[All] User not found (id=%d)", userID)

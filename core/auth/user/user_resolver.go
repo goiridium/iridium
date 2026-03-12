@@ -1,10 +1,10 @@
-package auth
+package user
 
 var (
 	UserFactory func() IUser
 )
 
-func SetUser[T IUser]() {
+func RegisterType[T IUser]() {
 	UserFactory = func() IUser {
 		var u T
 		return u

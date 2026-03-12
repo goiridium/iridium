@@ -3,15 +3,15 @@ package context
 import (
 	"net/http"
 
-	"github.com/iridiumgo/iridium/bootstrap/auth"
+	"github.com/iridiumgo/iridium/core/auth/user"
 )
 
 type CustomContext interface {
 	GetWriter() http.ResponseWriter
 	GetRequest() *http.Request
 	GetPanelPath() string
-	User() (auth.IUser, bool)
-	UserPtr() auth.IUser
+	User() (user.IUser, bool)
+	UserPtr() user.IUser
 	GetAnonSession() string
 }
 

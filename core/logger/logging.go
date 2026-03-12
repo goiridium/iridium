@@ -90,3 +90,7 @@ func Assert(msg string, args ...any) {
 		Error("[ASSERT FAILURE RECOVERED] "+msg, args...)
 	}
 }
+
+func init() {
+	globalLevel.Store(3)
+}

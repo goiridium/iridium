@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/iridiumgo/iridium/bootstrap/auth"
+	"github.com/iridiumgo/iridium/core/auth/user"
 	"github.com/iridiumgo/iridium/core/util"
 )
 
@@ -14,8 +14,8 @@ type dummyCtx struct{}
 func (dummyCtx) GetWriter() http.ResponseWriter { return nil }
 func (dummyCtx) GetRequest() *http.Request      { return nil }
 func (dummyCtx) GetPanelPath() string           { return "" }
-func (dummyCtx) User() (auth.IUser, bool)       { return nil, false }
-func (dummyCtx) UserPtr() auth.IUser            { return nil }
+func (dummyCtx) User() (user.IUser, bool)       { return nil, false }
+func (dummyCtx) UserPtr() user.IUser            { return nil }
 
 func TestSetFieldValue_Static(t *testing.T) {
 	var r util.Resolvable[dummyCtx, int]

@@ -4,6 +4,7 @@ import (
 	"errors"
 
 	"github.com/iridiumgo/iridium/bootstrap/auth"
+	"github.com/iridiumgo/iridium/core/auth/user"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/core/panel"
@@ -19,7 +20,7 @@ func FromCtx(ctx context.CustomContext) *SessionVars {
 		ctx: ctx,
 	}
 }
-func (a *SessionVars) User() (auth.IUser, bool) {
+func (a *SessionVars) User() (user.IUser, bool) {
 	session, err := auth.Store.Get(a.ctx.GetRequest(), "iridium-session")
 	if err != nil {
 		return nil, false
@@ -28,7 +29,7 @@ func (a *SessionVars) User() (auth.IUser, bool) {
 	if userId = session.Values["user_id"]; userId == nil {
 		return nil, false
 	}
-	userType := auth.UserFactory()
+	userType := user.UserFactory()
 
 	var uid uint
 	var ok bool
@@ -42,7 +43,7 @@ func (a *SessionVars) User() (auth.IUser, bool) {
 	return user, true
 }
 
-func (a *SessionVars) UserPtr() auth.IUser {
+func (a *SessionVars) UserPtr() user.IUser {
 	user, _ := a.User()
 	return user
 }

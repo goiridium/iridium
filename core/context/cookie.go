@@ -11,6 +11,7 @@ import (
 	"github.com/gorilla/sessions"
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/config"
+	"github.com/iridiumgo/iridium/core/auth/user"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/core/logger"
 	"golang.org/x/crypto/bcrypt"
@@ -48,7 +49,7 @@ func loginTimebox() time.Duration {
 	jitter := time.Duration(binary.LittleEndian.Uint64(b[:]) % uint64(100*time.Millisecond))
 	return 500*time.Millisecond + jitter
 }
-func (c *Context) LoginUser(email, password string) (auth.IUser, error) {
+func (c *Context) LoginUser(email, password string) (user.IUser, error) {
 	start := time.Now()
 	box := loginTimebox()
 	defer func() {
@@ -63,7 +64,7 @@ func (c *Context) LoginUser(email, password string) (auth.IUser, error) {
 		return nil, ErrInvalidCredentials
 	}
 
-	userType := auth.UserFactory()
+	userType := user.UserFactory()
 	user, err := userType.GetByEmail(email)
 	if err != nil {
 		_ = bcrypt.CompareHashAndPassword(dummyHash, []byte("wrong"))
