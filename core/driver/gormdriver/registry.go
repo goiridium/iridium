@@ -67,5 +67,6 @@ func Get[T core.Model]() *GormDriver[T] {
 }
 
 func NewGormDriver[T core.Model](db *gorm.DB) *GormDriver[T] {
+	SetGlobalDB(db)
 	return &GormDriver[T]{db: db}
 }
