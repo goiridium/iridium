@@ -4,7 +4,6 @@ import (
 	"strings"
 
 	"github.com/iridiumgo/iridium-icons/icon"
-	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/driver"
@@ -26,7 +25,6 @@ type BaseResource[T core.Model] struct {
 }
 
 func NewResource[T core.Model](name string) *BaseResource[T] {
-	batch.RegisterUserType[T]()
 	slug := "/" + strings.ToLower(strings.ReplaceAll(name, " ", "-"))
 
 	return &BaseResource[T]{
