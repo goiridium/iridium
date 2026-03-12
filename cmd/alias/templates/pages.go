@@ -11,7 +11,6 @@ var PageAliasImportTemplate = []string{
 	"github.com/iridiumgo/iridium/core/table",
 	"github.com/iridiumgo/iridium/core/enum",
 	"github.com/iridiumgo/iridium/core/action/actions",
-	"github.com/iridiumgo/iridium/core/context",
 	"github.com/iridiumgo/iridium/core/driver",
 }
 

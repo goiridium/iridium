@@ -7,6 +7,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
@@ -35,6 +36,7 @@ type PanelFormRecordPage[T core.Model] struct {
 }
 
 func NewPanelFormRecordPage[T core.Model](name string, slug string, f *form.FormDefinitionResolvable[T]) *PanelFormRecordPage[T] {
+	batch.RegisterUserType[T]()
 	slug = routes.Slugify(slug)
 	dd := f.ModelDriver
 	if dd == nil {

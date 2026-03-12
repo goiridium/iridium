@@ -265,6 +265,8 @@ func parseTemplateSelection(selection, group string) []string {
 			log.Printf("Warning: unknown template %q, skipping", name)
 		}
 	}
+
+	// Always append the general for extras required for any template
 	return valid
 }
 

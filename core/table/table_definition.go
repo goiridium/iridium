@@ -2,6 +2,7 @@ package table
 
 import (
 	"github.com/iridiumgo/iridium-icons/icon"
+	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	action2 "github.com/iridiumgo/iridium/core/action/traits"
@@ -47,6 +48,7 @@ type TableDefinition[M core.Model] struct {
 }
 
 func NewTable[M core.Model](driver driver.IDriver[M]) *TableDefinition[M] {
+	batch.RegisterUserType[M]()
 	return &TableDefinition[M]{
 		FEIdable:                id.NewFEIdable(),
 		PaginationPerPageArr:    tools.Resolvable[*ctxDriver.Column, []uint]{IsStatic: true, StaticValue: []uint{10, 25, 50}},

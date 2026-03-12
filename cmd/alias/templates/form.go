@@ -115,10 +115,6 @@ func GetRaw[T types.Value](ctx *ctxForm.Field[{{.QualifiedTypeName}}], path stri
 	}
 	return parsed, nil
 }
-
-func init(){
-	batch.RegisterUserType[{{.QualifiedTypeName}}]()
-}
 `
 
 /*

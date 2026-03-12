@@ -339,7 +339,7 @@ func ResolveConcreteWithContext[T any, M any, C context.CustomContext](ctx C, re
 	fn, ok := resolvers[resolverWithCtxKey{typ: tType, ctxTyp: cType, name: resolverName}]
 
 	if !ok {
-		return zero, fmt.Errorf("no resolver registered for type=%s, ctx=%s, name=%q", tType, cType, resolverName)
+		return zero, fmt.Errorf("no resolver registered for type=%s, ctx=%s, name=%q. Did you forget to batch register your type with batch.RegisterUserType[T]()?", tType, cType, resolverName)
 	}
 
 	// Signature: func(ctx C, v T) (M, error)
