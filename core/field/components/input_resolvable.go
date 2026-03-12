@@ -276,7 +276,7 @@ func (ir *InputResolvable[T, Val]) PlaceholderFn(placeholder func(ctx *ctxForm.F
 	return ir
 }
 
-func (ir *InputResolvable[T, Val]) Resolve(ctx *ctxForm.Field[T]) field.IFormField {
+func (ir *InputResolvable[T, Val]) Resolve(ctx *ctxForm.Field[T]) field.IField {
 	return bootstrap.MustResolveConcreteWithContext[*InputResolvable[T, Val], *InputConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.InputResolver, ir,
 	)

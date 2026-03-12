@@ -63,7 +63,7 @@ func (ir *CustomResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 	}
 }
 
-func (ir *CustomResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IFormField {
+func (ir *CustomResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
 	return bootstrap.MustResolveConcreteWithContext[*CustomResolvable[T], *CustomConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.CustomResolver, ir,
 	)

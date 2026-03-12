@@ -18,7 +18,7 @@ type TabContainerConcrete struct {
 func NewTabContainerConcrete() *TabContainerConcrete {
 	return &TabContainerConcrete{
 		BaseFormFieldLayoutConcrete: &field.BaseFormFieldLayoutConcrete{
-			Fields: []field.IFormField{},
+			Fields: []field.IField{},
 		},
 	}
 }

@@ -45,7 +45,7 @@ func (tcr *TabContainerResolvable[T]) AsideFn(value func(ctx *ctxForm.Field[T]) 
 // Other
 
 // Resolve Converts injects the current field context to resolve the concrete tab container variant
-func (tr *TabContainerResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IFormField {
+func (tr *TabContainerResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
 	return bootstrap.MustResolveConcreteWithContext[*TabContainerResolvable[T], *TabContainerConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.TabContainerResolver, tr,
 	)

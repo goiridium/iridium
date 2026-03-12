@@ -265,7 +265,7 @@ func (r *FileUploadResolvable[T, Val]) Visibility(fn func(ctx *ctxForm.Field[T],
 //func (i FileUploadResolvable[T,Val])
 
 // Other
-func (fup *FileUploadResolvable[T, Val]) Resolve(ctx *ctxForm.Field[T]) field.IFormField {
+func (fup *FileUploadResolvable[T, Val]) Resolve(ctx *ctxForm.Field[T]) field.IField {
 	return bootstrap.MustResolveConcreteWithContext[*FileUploadResolvable[T, Val], *FileUploadConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.FileUploadResolver, fup,
 	)

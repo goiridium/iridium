@@ -23,11 +23,11 @@ func NewRepeaterConcrete(name string) *RepeaterConcrete {
 	}
 }
 
-func (g *RepeaterConcrete) GetFields() []field.IFormField {
+func (g *RepeaterConcrete) GetFields() []field.IField {
 	return g.Fields
 }
 
-func (g *RepeaterConcrete) GetSchema() []field.IFormField {
+func (g *RepeaterConcrete) GetSchema() []field.IField {
 	return g.Fields
 }
 

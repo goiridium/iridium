@@ -35,7 +35,7 @@ func (rcr *RepeaterCardResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 	}
 }
 
-func (rcr *RepeaterCardResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IFormField {
+func (rcr *RepeaterCardResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
 	return bootstrap.MustResolveConcreteWithContext[*RepeaterCardResolvable[T], *RepeaterCardConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.RepeaterCardResolver, rcr,
 	)

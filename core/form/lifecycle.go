@@ -316,7 +316,7 @@ func (flm *FormLifecycleManager[T]) RunFileLoadLifecycle(fileUploader *component
 // ResolveTarget allows the form to resolve a single targeted field. This is useful for working with targeted parts of your form
 // where the form does not require a full resolution. For example, resolving your file_upload resolvable component
 // to handle file uploads.
-func (flm *FormLifecycleManager[T]) ResolveTarget(name string) (field.IFormField, error) {
+func (flm *FormLifecycleManager[T]) ResolveTarget(name string) (field.IField, error) {
 	targetedFieldNode, ok := flm.FlatForm[name]
 	if !ok {
 		return nil, errors.New(fmt.Sprintf("Unable to resolved targeted field %s apart of the current form", name))
@@ -329,7 +329,7 @@ func (flm *FormLifecycleManager[T]) ResolveTarget(name string) (field.IFormField
 	return resolved, nil
 }
 
-func ResolveTypedTarget[FormType core.Model, Target field.IFormField](lifecycle *FormLifecycleManager[FormType], name string) (Target, error) {
+func ResolveTypedTarget[FormType core.Model, Target field.IField](lifecycle *FormLifecycleManager[FormType], name string) (Target, error) {
 	var zero Target
 	x, err := lifecycle.ResolveTarget(name)
 	if err != nil {
@@ -342,7 +342,7 @@ func ResolveTypedTarget[FormType core.Model, Target field.IFormField](lifecycle 
 	return c, nil
 }
 
-func (flm *FormLifecycleManager[T]) ResolveTargetNoValidation(name string) (field.IFormField, error) {
+func (flm *FormLifecycleManager[T]) ResolveTargetNoValidation(name string) (field.IField, error) {
 	targetedFieldNode, ok := flm.FlatForm[name]
 	if !ok {
 		return nil, errors.New(fmt.Sprintf("Unable to resolved targeted field %s apart of the current form", name))
@@ -360,7 +360,7 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 		if err != nil {
 			return []string{}, err
 		}
-		var f field.IFormField
+		var f field.IField
 		if validate {
 			f, err = flm.ResolveTarget(targetNode.FullPath)
 		} else {
@@ -442,7 +442,7 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 // resolveForm resolves a form. It will return all resolved fields and a status result struct
 // resolveForm becomes the entry point
 func (flm *FormLifecycleManager[T]) resolveForm() *field.FormResolutionResult {
-	fieldsMap := make(map[string]field.IFormField)
+	fieldsMap := make(map[string]field.IField)
 	allPassed := true
 
 	// We delegate the heavy lifting to a recursive function
@@ -456,7 +456,7 @@ func (flm *FormLifecycleManager[T]) resolveForm() *field.FormResolutionResult {
 }
 
 // resolveNodes handles the recursive step for any slice of fields
-func (flm *FormLifecycleManager[T]) resolveNodes(nodes []*FormNode[T], fieldsMap *map[string]field.IFormField, allPassed *bool) []field.IField {
+func (flm *FormLifecycleManager[T]) resolveNodes(nodes []*FormNode[T], fieldsMap *map[string]field.IField, allPassed *bool) []field.IField {
 	var resolved []field.IField
 
 	for _, node := range nodes {
@@ -471,12 +471,7 @@ func (flm *FormLifecycleManager[T]) resolveNodes(nodes []*FormNode[T], fieldsMap
 		if layout, ok := resolvedNode.(field.IFormLayout); ok {
 			// Resolve children of this specific layout
 			childResolved := flm.resolveNodes(node.SubFields.Values(), fieldsMap, allPassed)
-			// TODO - remove useless cast.
-			var casted []field.IFormField
-			for _, child := range childResolved {
-				casted = append(casted, child)
-			}
-			layout.SetFields(casted)
+			layout.SetFields(childResolved)
 		}
 
 		// Track the resolved node

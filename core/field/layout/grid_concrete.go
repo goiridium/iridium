@@ -18,16 +18,16 @@ func NewGridConcrete(name string) *GridConcrete {
 	}
 }
 
-func (g *GridConcrete) Schema(fields ...field.IFormField) *GridConcrete {
+func (g *GridConcrete) Schema(fields ...field.IField) *GridConcrete {
 	g.Fields = fields
 	return g
 }
 
-func (g *GridConcrete) GetFields() []field.IFormField {
+func (g *GridConcrete) GetFields() []field.IField {
 	return g.Fields
 }
 
-func (g *GridConcrete) GetSchema() []field.IFormField {
+func (g *GridConcrete) GetSchema() []field.IField {
 	return g.Fields
 }
 

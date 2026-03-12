@@ -110,7 +110,7 @@ func (r *RadioResolvable[T, Val]) Copy() field.IFormFieldResolvable[T] {
 	}
 }
 
-func (r *RadioResolvable[T, Val]) Resolve(ctx *ctxForm.Field[T]) field.IFormField {
+func (r *RadioResolvable[T, Val]) Resolve(ctx *ctxForm.Field[T]) field.IField {
 	return bootstrap.MustResolveConcreteWithContext[*RadioResolvable[T, Val], *RadioConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.RadioResolver, r,
 	)

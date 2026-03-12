@@ -47,7 +47,7 @@ func (rg *CardResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 	}
 }
 
-func (rg *CardResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IFormField {
+func (rg *CardResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
 	return bootstrap.MustResolveConcreteWithContext[*CardResolvable[T], *CardConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.CardResolver, rg,
 	)

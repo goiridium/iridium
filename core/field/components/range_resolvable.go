@@ -63,7 +63,7 @@ func (rf *RangeResolvable[T, Val]) StepFn(fn func(fieldContext *ctxForm.Field[T]
 	return rf
 }
 
-func (rf *RangeResolvable[T, Val]) Resolve(ctx *ctxForm.Field[T]) field.IFormField {
+func (rf *RangeResolvable[T, Val]) Resolve(ctx *ctxForm.Field[T]) field.IField {
 	return bootstrap.MustResolveConcreteWithContext[*RangeResolvable[T, Val], *RangeConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.RangeResolver, rf,
 	)

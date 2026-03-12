@@ -239,7 +239,7 @@ func RegisterFormResolver[T core.Model]() {
 					}
 
 					// get concrete file uploader for path
-					var ff field2.IFormField
+					var ff field2.IField
 					if ff, ok = results.FieldsMap[field.GetFormPathNameStr()]; !ok {
 						return &FormConcrete{}, errors.New("Could not find field: " + field.GetFormPathNameStr())
 					}

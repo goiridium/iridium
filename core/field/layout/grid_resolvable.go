@@ -26,7 +26,7 @@ func (rg *GridResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 	}
 }
 
-func (rg *GridResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IFormField {
+func (rg *GridResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
 	return bootstrap.MustResolveConcreteWithContext[*GridResolvable[T], *GridConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.GridResolver, rg,
 	)
