@@ -3,7 +3,6 @@ package field
 import (
 	"github.com/a-h/templ"
 	traits2 "github.com/iridiumgo/iridium/core/action/traits"
-	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/files"
@@ -13,7 +12,7 @@ import (
 	"github.com/iridiumgo/iridium/core"
 )
 
-// Resolvable
+// IFieldResolvable is a concrete variant of a form field
 type IFieldResolvable[T core.Model] interface {
 	GetId() string
 	GetName() string
@@ -53,7 +52,7 @@ type IFormFieldRepeaterResolvable[T core.Model] interface {
 	GetCount() int
 }
 
-// Concrete
+// IField is a concrete variant of a form field
 type IField interface {
 	Component() templ.Component
 	GetColumnSpan() map[string]int
@@ -92,24 +91,4 @@ type IFormLayout interface {
 // Other
 type ICopiableField[T core.Model] interface {
 	Copy() IFormFieldResolvable[T]
-}
-
-type FormResolutionResult struct {
-	Fields              []IField
-	FieldsMap           map[string]IField
-	AllValidationPassed bool
-	// TouchedFields keeps track of which fields where touched during the form resolution by
-	// Iridium itself. Meaning fields along an AfterStateUpdated chain that were not directly interacted with by the user.
-	// These then must be added to the list of touched fields by the user and Iridium before rendering out the final form.
-	TouchedFields collections.Set[string]
-}
-
-func (frr *FormResolutionResult) GetValidFields() collections.Set[string] {
-	set := collections.SetOf[string]()
-	for key, field := range frr.FieldsMap {
-		if !field.IsDisabled() && !field.IsHidden() && !field.HasFailedValidation() && !field.IsReadOnly() {
-			set.Add(key)
-		}
-	}
-	return set
 }
