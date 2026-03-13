@@ -32,9 +32,6 @@ import { registerNavBar } from './components/nav_bar.js';
 
 
 export function init(Alpine, htmx) {
-    window.htmx = htmx;
-    window.flatpickr = flatpickr;
-
     // HTMX
     window.htmx = htmx;
     window.flatpickr = flatpickr;
@@ -78,9 +75,6 @@ export function init(Alpine, htmx) {
     window.addEventListener('popstate', function (evt) {
         window.location.reload();
     });
-
-    Alpine.start();
-
 
     // HTMX Errors
     document.body.addEventListener('htmx:responseError', function (evt) {

@@ -7,3 +7,4 @@ htmx.config.allowScriptTags = false
 htmx.config.selfRequestsOnly = true
 
 init(Alpine, htmx);
+Alpine.start();
