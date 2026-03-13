@@ -1,1 +1,1 @@
-import{i,h as s,m}from"./chunks/iridium.core-cTgtmUg2.js";i(m,s);
+import{i as s,m as i,h as r}from"./chunks/iridium.core-rqw4lREN.js";s(i,r),i.start();
