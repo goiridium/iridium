@@ -11,6 +11,10 @@ import (
 // Dummy context to satisfy context.CustomContext
 type dummyCtx struct{}
 
+func (c dummyCtx) GetAnonSession() string {
+	return ""
+}
+
 func (dummyCtx) GetWriter() http.ResponseWriter { return nil }
 func (dummyCtx) GetRequest() *http.Request      { return nil }
 func (dummyCtx) GetPanelPath() string           { return "" }
