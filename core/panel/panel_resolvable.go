@@ -17,7 +17,10 @@ import (
 	"github.com/iridiumgo/iridium/core/page/example"
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 	"github.com/iridiumgo/iridium/core/resource"
+	"github.com/iridiumgo/iridium/core/tools"
 	"github.com/iridiumgo/iridium/core/widget"
+	"github.com/iridiumgo/iridium/network/middleware"
+	"github.com/iridiumgo/iridium/network/middleware/secure"
 	"github.com/iridiumgo/iridium/network/middleware/util"
 	"github.com/iridiumgo/iridium/network/routes"
 	"github.com/iridiumgo/iridium/network/sse"
@@ -48,6 +51,7 @@ type Panel struct {
 	panelMiddleware       []func(next http.Handler) http.Handler
 	authMiddleware        []func(next http.Handler) http.Handler
 	rootMiddleware        []func(next http.Handler) http.Handler
+	sseMiddleware         []func(next http.Handler) http.Handler
 	baseMux               *http.ServeMux
 	PanelMux              wrapper.IMux
 	LoginMux              wrapper.IMux
@@ -215,23 +219,23 @@ func (a *Panel) GetPages() []IPanel.IPanelPage {
 	return pages
 }
 
-func (a *Panel) RegisterPages() {
+func (a *Panel) registerPages() {
 	for _, p := range a.pages {
 		p.RegisterRoutes(a.generatePanelMux())
 	}
 }
 
-func (a *Panel) RegisterDashboardPage() {
+func (a *Panel) registerDashboardPage() {
 	a.dashboardPage.RegisterRoutes(a.generatePanelMux())
 }
 
-func (a *Panel) RegisterResources() {
+func (a *Panel) registerResources() {
 	for _, r := range a.resources {
 		r.RegisterRoutes(a.generatePanelMux())
 	}
 }
 
-func (a *Panel) RegisterWidgets() {
+func (a *Panel) registerWidgets() {
 	for _, w := range a.widgets {
 		w.RegisterRoutes(a.generatePanelMux())
 	}
@@ -260,17 +264,18 @@ func (a *Panel) generatePanelMux() wrapper.IMux {
 
 func (a *Panel) RegisterRoutes() {
 	a.generatePanelMux()
-	a.RegisterLoginPage()
-	a.RegisterDashboardPage()
-	a.RegisterPages()
-	a.RegisterResources()
-	a.RegisterWidgets()
+	a.registerLoginPage()
+	a.registerDashboardPage()
+	a.registerPages()
+	a.registerResources()
+	a.registerWidgets()
+	a.registerSSE()
 
 	// Register all nested actions
 	a.Execute(a.generatePanelMux())
 }
 
-func (a *Panel) RegisterLoginPage() {
+func (a *Panel) registerLoginPage() {
 	if a.loginPage != nil {
 		a.loginPage.RegisterRoutes(a.generatePanelMux())
 	}
@@ -280,17 +285,20 @@ func (a *Panel) GetPanelMux() wrapper.IMux {
 	return a.generatePanelMux()
 }
 
-// SSE enables server-sent events for this panel.
-// SSE includes allowing tables to ~instantly~ refresh and enables sending notifications in real-time to clients.
-func (a *Panel) SSE(middleware []func(http.Handler) http.Handler) *Panel {
+func (a *Panel) registerSSE() {
 	if a.SSEBroker != nil {
 		logger.Warn("SSE already registered. Please register it only once per panel :)")
-		return a
 	}
 	a.SSEBroker = sse.NewBroker().Start()
 
-	finalHandler := util.ChainHandlers(a.SSEBroker, middleware...)
+	finalHandler := tools.ChainHandlers(a.SSEBroker, a.sseMiddleware...)
 	a.baseMux.Handle(a.path+routes.SSERoute, finalHandler)
+}
+
+// SSE enables server-sent events for this panel.
+// SSE includes allowing tables to ~instantly~ refresh and enables sending notifications in real-time to clients.
+func (a *Panel) SSE(middleware ...func(next http.Handler) http.Handler) *Panel {
+	a.sseMiddleware = middleware
 	return a
 }
 

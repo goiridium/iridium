@@ -1,21 +1,20 @@
 package secure
 
-import "net/http"
+import (
+	"net/http"
+
+	"github.com/iridiumgo/iridium/core/tools"
+)
 
 func All(next http.Handler) http.Handler {
-	handler := RecoveryMiddleware(next)
-
-	handler = SecurityHeadersMiddleware(handler)
-
-	handler = CORSMiddleware(handler)
-
-	handler = CSRFMiddleware(handler)
-	
-	handler = MaxRequestBodySize(handler)
-
-	handler = RequireUserAccount(handler)
-
-	handler = CSP(handler)
-
-	return handler
+	return tools.ChainHandlers(
+		next,
+		RecoveryMiddleware,
+		SecurityHeadersMiddleware,
+		CORSMiddleware,
+		CSRFMiddleware,
+		MaxRequestBodySize,
+		RequireUserAccount,
+		CSP,
+	)
 }
