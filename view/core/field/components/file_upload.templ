@@ -54,7 +54,7 @@ templ (fp *FileUpload) Component() {
     //        <!-- data-min-files={ fmt.Sprintf("%d", fp.MinFileCountInt) }
     <div
         id={ util.HashString( fp.FormPathNameStr + "-upload-container") }
-        x-data="filePondUpload()"
+        x-data="global_file_upload()"
         data-name={ fp.FormPathNameStr }
         data-allow-multiple={ fmt.Sprintf("%t", fp.MultipleBool) }
         data-max-files={ fmt.Sprintf("%d", fp.MaxStorageFileCountInt) }
