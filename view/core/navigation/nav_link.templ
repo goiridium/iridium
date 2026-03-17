@@ -34,7 +34,7 @@ templ NavLinkGroup(menu *coreNav.NavLinkGroup) {
                             if menu.Link.Icon != nil {
                                 @menu.Link.Icon.Component()
                             }
-                            <span data-sidebar-label>{ urlName }</span>
+                            <span data-sidebar-label>{ menu.Link.Name }</span>
                         </div>
                     </summary>
                     <ul data-sidebar-sublist>
