@@ -33,6 +33,59 @@ export default () => ({
         });
     },
 
+    initToast(toast) {
+        const el = this.$el;
+        const isBottom = this.position.includes('bottom');
+        const child = el.firstElementChild;
+
+        if (isBottom) {
+            child.setAttribute('data-toast-position', 'bottom');
+            child.classList.add('opacity-0', 'translate-y-full');
+        } else {
+            child.classList.add('opacity-0', '-translate-y-full');
+        }
+
+        setTimeout(() => {
+            setTimeout(() => {
+                child.classList.remove('opacity-0', isBottom ? 'translate-y-full' : '-translate-y-full');
+                child.classList.add('opacity-100', 'translate-y-0');
+                setTimeout(() => this.stackToasts(), 10);
+            }, 5);
+        }, 50);
+
+        if (!toast.mustBeDismissed) {
+            setTimeout(() => this.burnToast(toast.id), toast.timeout);
+        }
+    },
+
+    showToast(detail) {
+        let newPosition = detail.position || this.position || 'top-right';
+        if (detail.position) this.position = newPosition;
+        this.toasts.unshift({
+            id: detail.id || 'toast-' + Date.now() + '-' + Math.random().toString(16).slice(2),
+            html: detail.html,
+            message: detail.message,
+            description: detail.description,
+            timeout: detail.timeout || 5000,
+            dismissable: detail.dismissable !== undefined ? detail.dismissable : true,
+            mustBeDismissed: detail.mustBeDismissed || false,
+            type: detail.type || 'default',
+            padHtml: detail.padHtml !== undefined ? detail.padHtml : true,
+            position: newPosition,
+        });
+        this.$nextTick(() => this.stackToasts());
+    },
+
+    setLayout(detail) {
+        this.layout = detail.layout;
+        this.expanded = detail.layout === 'expanded';
+        this.stackToasts();
+    },
+
+    handleNotify(detail) {
+        window.dispatchEvent(new CustomEvent('toast-show', { detail }));
+    },
+
     deleteToastWithId(id){
         for(let i = 0; i < this.toasts.length; i++){
             if(this.toasts[i].id === id){
