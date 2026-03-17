@@ -9,7 +9,7 @@ import sort from '@alpinejs/sort'
 import "./utils/general.js"
 import { registerMobileStore } from "./utils/mobile.js";
 import { registerDarkMode } from "./utils/dark_mode.js";
-import "./components/file_upload"
+import filePond from "./components/file_upload"
 import "./components/security"
 import form from "./components/form"
 import {RegisterHtmxAlpineMorph} from "./htmx/htmx_alpine_morph.js"
@@ -65,6 +65,7 @@ export function init(Alpine, htmx) {
     Alpine.data('global_select', select);
     Alpine.data('global_repeater', repeater)
     Alpine.data('global_filter_popover', tableFilterPopover);
+    Alpine.data('global_file_upload', filePond);
 
     // Config
     // hx-history is unfortunately disabled. And we're forcing full ctxPage reloads on back and forward buttons...

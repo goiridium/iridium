@@ -1,320 +1,319 @@
 import * as FilePond from 'filepond';
 import FilePondPluginGetFile from 'filepond-plugin-get-file';
 FilePond.registerPlugin(FilePondPluginGetFile);
-window.filePondUpload = function() {
-    return {
-        pond: null,
+export default () => ({
+    pond: null,
 
-        init() {
-            const root = this.$root;
-            const input = this.$refs.input;
-            const parentForm = root.closest('form');
+    init() {
+        const root = this.$root;
+        const input = this.$refs.input;
+        const parentForm = root.closest('form');
 
-            if (!input) {
-                console.error('FilePond: input element not found');
-                return;
+        if (!input) {
+            console.error('FilePond: input element not found');
+            return;
+        }
+
+        // Read configuration from data attributes with null safety
+        const config = {
+            name: root.dataset.name || '',
+            allowMultiple: root.dataset.allowMultiple === 'true',
+            maxFiles: parseInt(root.dataset.maxFiles) || 0,
+            minFiles: parseInt(root.dataset.minFiles) || 0,
+            maxFileSize: root.dataset.maxFileSize || null,
+            maxFilenameLength: parseInt(root.dataset.maxFilenameLength) || 0,
+            acceptedTypes: this.parseJSON(root.dataset.acceptedTypes, []),
+            blockedExtensions: this.parseJSON(root.dataset.blockedExtensions, []),
+            initialFiles: this.parseJSON(root.dataset.initialFiles, []),
+            endpoint: root.dataset.endpoint || null,
+            draggable: root.dataset.draggable === 'true',
+            capture: root.dataset.capture === 'true'
+        };
+        console.log(config.name)
+
+        // Build FilePond options
+        const options = {
+            allowMultiple: config.allowMultiple,
+            allowDownloadByUrl: true,
+            labelFileProcessingError: function(serverError) {
+                return serverError.body;
             }
+        };
 
-            // Read configuration from data attributes with null safety
-            const config = {
-                name: root.dataset.name || '',
-                allowMultiple: root.dataset.allowMultiple === 'true',
-                maxFiles: parseInt(root.dataset.maxFiles) || 0,
-                minFiles: parseInt(root.dataset.minFiles) || 0,
-                maxFileSize: root.dataset.maxFileSize || null,
-                maxFilenameLength: parseInt(root.dataset.maxFilenameLength) || 0,
-                acceptedTypes: this.parseJSON(root.dataset.acceptedTypes, []),
-                blockedExtensions: this.parseJSON(root.dataset.blockedExtensions, []),
-                initialFiles: this.parseJSON(root.dataset.initialFiles, []),
-                endpoint: root.dataset.endpoint || null,
-                draggable: root.dataset.draggable === 'true',
-                capture: root.dataset.capture === 'true'
-            };
-            console.log(config.name)
+        if (config.maxFiles > 0) {
+            options.maxFiles = config.maxFiles;
+        }
 
-            // Build FilePond options
-            const options = {
-                allowMultiple: config.allowMultiple,
-                allowDownloadByUrl: true,
-                labelFileProcessingError: function(serverError) {
-                    return serverError.body;
+        if (config.minFiles > 0) {
+            options.required = true;
+            options.minFiles = config.minFiles;
+        }
+
+        if (config.maxFileSize) {
+            options.maxFileSize = config.maxFileSize;
+        }
+
+        if (config.maxFilenameLength > 0) {
+            options.maxFilenameLength = config.maxFilenameLength;
+        }
+
+        if (config.acceptedTypes && config.acceptedTypes.length > 0) {
+            options.acceptedFileTypes = config.acceptedTypes;
+        }
+
+        if (config.blockedExtensions && config.blockedExtensions.length > 0) {
+            options.fileValidateTypeDetectType = (source, type) => {
+                const filename = source.name.toLowerCase();
+                const blocked = config.blockedExtensions.map(ext =>
+                    ext.startsWith('.') ? ext : '.' + ext
+                );
+
+                const hasBlockedExt = blocked.some(ext =>
+                    filename.endsWith(ext.toLowerCase())
+                );
+
+                if (hasBlockedExt) {
+                    return Promise.reject('File type not allowed');
                 }
+
+                return Promise.resolve(type);
             };
+        }
 
-            if (config.maxFiles > 0) {
-                options.maxFiles = config.maxFiles;
-            }
-
-            if (config.minFiles > 0) {
-                options.required = true;
-                options.minFiles = config.minFiles;
-            }
-
-            if (config.maxFileSize) {
-                options.maxFileSize = config.maxFileSize;
-            }
-
-            if (config.maxFilenameLength > 0) {
-                options.maxFilenameLength = config.maxFilenameLength;
-            }
-
-            if (config.acceptedTypes && config.acceptedTypes.length > 0) {
-                options.acceptedFileTypes = config.acceptedTypes;
-            }
-
-            if (config.blockedExtensions && config.blockedExtensions.length > 0) {
-                options.fileValidateTypeDetectType = (source, type) => {
-                    const filename = source.name.toLowerCase();
-                    const blocked = config.blockedExtensions.map(ext =>
-                        ext.startsWith('.') ? ext : '.' + ext
-                    );
-
-                    const hasBlockedExt = blocked.some(ext =>
-                        filename.endsWith(ext.toLowerCase())
-                    );
-
-                    if (hasBlockedExt) {
-                        return Promise.reject('File type not allowed');
-                    }
-
-                    return Promise.resolve(type);
-                };
-            }
-
-            // Load existing files
-            if (config.initialFiles) {
-                options.files = Object.entries(config.initialFiles).map(([uid, fileData]) => ({
-                    source: uid,
-                    options: {
-                        type: 'local',
-                        file: {
-                            name: fileData.Name,
-                            size: fileData.Size,
-                            type: 'image/png',
-                        },
-                        metadata: {
-                            url:`${config.endpoint}?id=${uid}`,
-                        },
+        // Load existing files
+        if (config.initialFiles) {
+            options.files = Object.entries(config.initialFiles).map(([uid, fileData]) => ({
+                source: uid,
+                options: {
+                    type: 'local',
+                    file: {
+                        name: fileData.Name,
+                        size: fileData.Size,
+                        type: 'image/png',
                     },
-
-                }));
-            }
-
-            options.server = {
-                // Upload
-                process: (fieldName, file, metadata, load, error, progress, abort, transfer, options) => {
-                    const formData = new FormData();
-                    formData.append(config.name, file, file.name);
-
-                    if (parentForm) {
-                        const currentData = new FormData(parentForm);
-                        for (const [key, value] of currentData.entries()) {
-                            if (key !== config.name && key !== 'filepond') {
-                                formData.append(key, value);
-                            }
-                        }
-                    }
-
-                    const request = new XMLHttpRequest();
-                    request.open('POST', config.endpoint);
-
-                    request.setRequestHeader("Upload-File-Name", config.name)
-                    request.setRequestHeader("Wrap", "false")
-
-                    request.upload.onprogress = (e) => {
-                        progress(e.lengthComputable, e.loaded, e.total);
-                    };
-
-                    request.onload = () => {
-                        if (request.status >= 200 && request.status < 300) {
-                            load(request.responseText);
-                        } else {
-                            console.error(request.responseText)
-                            error(request.responseText || "Upload failed");
-                        }
-                    };
-
-                    request.onerror = () => {
-                        error("Network error occurred");
-                    };
-
-                    request.send(formData);
-
-                    return {
-                        abort: () => {
-                            request.abort();
-
-                            abort();
-                        },
-                    };
+                    metadata: {
+                        url:`${config.endpoint}?id=${uid}`,
+                    },
                 },
 
+            }));
+        }
 
-                remove: (uniqueFileId, load, error) => {
-                    // Exact same logic as revert
-                    const formData = new FormData();
+        options.server = {
+            // Upload
+            process: (fieldName, file, metadata, load, error, progress, abort, transfer, options) => {
+                const formData = new FormData();
+                formData.append(config.name, file, file.name);
 
-                    if (parentForm) {
-                        const currentData = new FormData(parentForm);
-                        for (const [key, value] of currentData.entries()) {
-                            if (key !== config.name && key !== 'filepond') {
-                                formData.append(key, value);
-                            }
+                if (parentForm) {
+                    const currentData = new FormData(parentForm);
+                    for (const [key, value] of currentData.entries()) {
+                        if (key !== config.name && key !== 'filepond') {
+                            formData.append(key, value);
                         }
                     }
+                }
 
-                    fetch(`${config.endpoint}?id=${uniqueFileId}&_method=DELETE`, {
-                        method: 'POST',
-                        headers: {
-                            'Upload-File-Name': config.name,
-                            'Wrap': 'false'
-                        },
-                        body: formData,
-                    })
-                        .then(res => {
-                            if (res.ok) load();
-                            else error('Server error');
-                        })
-                        .catch(error);
-                },
+                const request = new XMLHttpRequest();
+                request.open('POST', config.endpoint);
 
-                // 2. REVERT/DELETE (DELETE)
-                // Uses manual fetch -> Add headers to the fetch options
-                revert: (uniqueFileId, load, error) => {
-                    console.log("reverting")
-                    const formData = new FormData();
+                request.setRequestHeader("Upload-File-Name", config.name)
+                request.setRequestHeader("Wrap", "false")
 
-                    if (parentForm) {
-                        const currentData = new FormData(parentForm);
-                        for (const [key, value] of currentData.entries()) {
-                            if (key !== config.name && key !== 'filepond') {
-                                formData.append(key, value);
-                            }
+                request.upload.onprogress = (e) => {
+                    progress(e.lengthComputable, e.loaded, e.total);
+                };
+
+                request.onload = () => {
+                    if (request.status >= 200 && request.status < 300) {
+                        load(request.responseText);
+                    } else {
+                        console.error(request.responseText)
+                        error(request.responseText || "Upload failed");
+                    }
+                };
+
+                request.onerror = () => {
+                    error("Network error occurred");
+                };
+
+                request.send(formData);
+
+                return {
+                    abort: () => {
+                        request.abort();
+
+                        abort();
+                    },
+                };
+            },
+
+
+            remove: (uniqueFileId, load, error) => {
+                // Exact same logic as revert
+                const formData = new FormData();
+
+                if (parentForm) {
+                    const currentData = new FormData(parentForm);
+                    for (const [key, value] of currentData.entries()) {
+                        if (key !== config.name && key !== 'filepond') {
+                            formData.append(key, value);
                         }
                     }
+                }
 
-                    fetch(`${config.endpoint}?id=${uniqueFileId}&_method=DELETE`, {
-                        method: 'POST',
-                        headers: {
-                            'Upload-File-Name': config.name,
-                            'Wrap': 'false',
-                        },
-                        body: formData,
+                fetch(`${config.endpoint}?id=${uniqueFileId}&_method=DELETE`, {
+                    method: 'POST',
+                    headers: {
+                        'Upload-File-Name': config.name,
+                        'Wrap': 'false'
+                    },
+                    body: formData,
+                })
+                    .then(res => {
+                        if (res.ok) load();
+                        else error('Server error');
                     })
-                        .then(res => {
-                            if (res.ok) load();
-                            else error('Server error');
-                        })
-                        .catch(error);
-                },
+                    .catch(error);
+            },
 
-                // 3. LOAD (GET)
-                // Uses manual fetch -> Add headers to the fetch options
-                load: (source, load, error, progress, abort, headers) => {
-                    const controller = new AbortController();
-                    const signal = controller.signal;
+            // 2. REVERT/DELETE (DELETE)
+            // Uses manual fetch -> Add headers to the fetch options
+            revert: (uniqueFileId, load, error) => {
+                console.log("reverting")
+                const formData = new FormData();
 
-                    fetch(`${config.endpoint}?id=${source}`, {
-                        method: 'GET',
-                        headers: {
-                            'Upload-File-Name': config.name,
-                            'Wrap': 'false'
-                        },
-                        signal: signal
+                if (parentForm) {
+                    const currentData = new FormData(parentForm);
+                    for (const [key, value] of currentData.entries()) {
+                        if (key !== config.name && key !== 'filepond') {
+                            formData.append(key, value);
+                        }
+                    }
+                }
+
+                fetch(`${config.endpoint}?id=${uniqueFileId}&_method=DELETE`, {
+                    method: 'POST',
+                    headers: {
+                        'Upload-File-Name': config.name,
+                        'Wrap': 'false',
+                    },
+                    body: formData,
+                })
+                    .then(res => {
+                        if (res.ok) load();
+                        else error('Server error');
                     })
-                        .then(res => {
-                            if (!res.ok) throw new Error(res.statusText);
+                    .catch(error);
+            },
 
-                            let headerString = '';
-                            res.headers.forEach((value, key) => {
-                                headerString += `${key}: ${value}\r\n`;
-                            });
-                            headers(headerString);
+            // 3. LOAD (GET)
+            // Uses manual fetch -> Add headers to the fetch options
+            load: (source, load, error, progress, abort, headers) => {
+                const controller = new AbortController();
+                const signal = controller.signal;
 
-                            const disposition = res.headers.get('Content-Disposition');
-                            let filename = source;
+                fetch(`${config.endpoint}?id=${source}`, {
+                    method: 'GET',
+                    headers: {
+                        'Upload-File-Name': config.name,
+                        'Wrap': 'false'
+                    },
+                    signal: signal
+                })
+                    .then(res => {
+                        if (!res.ok) throw new Error(res.statusText);
 
-                            if (disposition && disposition.indexOf('filename=') !== -1) {
-                                const matches = /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/.exec(disposition);
-                                if (matches != null && matches[1]) {
-                                    filename = matches[1].replace(/['"]/g, '');
-                                }
-                            }
-
-                            // 3. Return both blob and filename to the next .then()
-                            return Promise.all([res.blob(), filename]);
-                        })
-                        .then(([blob, filename]) => {
-                            progress(true, blob.size, blob.size);
-
-                            const file = new File([blob], filename, { type: blob.type });
-
-                            load(file);
-                        })
-                        .catch(err => {
-                            if (err.name !== 'AbortError') {
-                                error(err.message);
-                            }
+                        let headerString = '';
+                        res.headers.forEach((value, key) => {
+                            headerString += `${key}: ${value}\r\n`;
                         });
+                        headers(headerString);
 
-                    return {
-                        abort: () => {
-                            controller.abort();
-                            abort();
-                        },
-                    };
-                },
-            };
+                        const disposition = res.headers.get('Content-Disposition');
+                        let filename = source;
 
-            // Labels
-            options.labelIdle = config.draggable
-                ? 'Drag & Drop your files or <span class="filepond--label-action">Browse</span>'
-                : 'Click to <span class="filepond--label-action">Browse</span>';
+                        if (disposition && disposition.indexOf('filename=') !== -1) {
+                            const matches = /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/.exec(disposition);
+                            if (matches != null && matches[1]) {
+                                filename = matches[1].replace(/['"]/g, '');
+                            }
+                        }
 
-            // options.labelFileProcessing = 'Uploading';
-            // options.labelFileProcessingComplete = 'Upload complete';
-            // options.labelFileProcessingAborted = 'Upload cancelled';
-            // options.labelFileProcessingError = 'Error during upload';
-            // options.labelTapToCancel = 'tap to cancel';
-            // options.labelTapToRetry = 'tap to retry';
-            // options.labelTapToUndo = 'tap to undo';
+                        // 3. Return both blob and filename to the next .then()
+                        return Promise.all([res.blob(), filename]);
+                    })
+                    .then(([blob, filename]) => {
+                        progress(true, blob.size, blob.size);
+
+                        const file = new File([blob], filename, { type: blob.type });
+
+                        load(file);
+                    })
+                    .catch(err => {
+                        if (err.name !== 'AbortError') {
+                            error(err.message);
+                        }
+                    });
+
+                return {
+                    abort: () => {
+                        controller.abort();
+                        abort();
+                    },
+                };
+            },
+        };
+
+        // Labels
+        options.labelIdle = config.draggable
+            ? 'Drag & Drop your files or <span class="filepond--label-action">Browse</span>'
+            : 'Click to <span class="filepond--label-action">Browse</span>';
+
+        // options.labelFileProcessing = 'Uploading';
+        // options.labelFileProcessingComplete = 'Upload complete';
+        // options.labelFileProcessingAborted = 'Upload cancelled';
+        // options.labelFileProcessingError = 'Error during upload';
+        // options.labelTapToCancel = 'tap to cancel';
+        // options.labelTapToRetry = 'tap to retry';
+        // options.labelTapToUndo = 'tap to undo';
 
 
-            // options.storeAsFile=true;
+        // options.storeAsFile=true;
 
-            options.credits = [];
+        options.credits = [];
 
-            if (config.maxFileSize) {
-                options.labelMaxFileSizeExceeded = 'File is too large';
-                options.labelMaxFileSize = 'Maximum file size is ' + config.maxFileSize;
-            }
+        if (config.maxFileSize) {
+            options.labelMaxFileSizeExceeded = 'File is too large';
+            options.labelMaxFileSize = 'Maximum file size is ' + config.maxFileSize;
+        }
 
-            if (config.maxFiles > 0) {
-                options.labelMaxFilesExceeded = 'Maximum number of files exceeded';
-                options.labelMaxFiles = 'Maximum of ' + config.maxFiles + ' files allowed';
-            }
+        if (config.maxFiles > 0) {
+            options.labelMaxFilesExceeded = 'Maximum number of files exceeded';
+            options.labelMaxFiles = 'Maximum of ' + config.maxFiles + ' files allowed';
+        }
 
-            //FilePond.registerPlugin(FilePondPluginGetFile);
-            // Create FilePond instance
-            this.pond = FilePond.create(input, options);
-        },
+        //FilePond.registerPlugin(FilePondPluginGetFile);
+        // Create FilePond instance
+        this.pond = FilePond.create(input, options);
+    },
 
-        parseJSON(str, fallback) {
-            if (!str || str === 'null' || str === 'undefined') {
-                return fallback;
-            }
-            try {
-                return JSON.parse(str);
-            } catch (e) {
-                console.error('FilePond: Failed to parse JSON', str, e);
-                return fallback;
-            }
-        },
+    parseJSON(str, fallback) {
+        if (!str || str === 'null' || str === 'undefined') {
+            return fallback;
+        }
+        try {
+            return JSON.parse(str);
+        } catch (e) {
+            console.error('FilePond: Failed to parse JSON', str, e);
+            return fallback;
+        }
+    },
 
-        destroy() {
-            if (this.pond) {
-                this.pond.destroy();
-            }
+    destroy() {
+        if (this.pond) {
+            this.pond.destroy();
         }
     }
-}
+
+})
