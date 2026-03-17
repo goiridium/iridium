@@ -58,7 +58,9 @@ export default () => ({
         }
     },
 
-    showToast(detail) {
+    showToast(event) {
+        event.stopPropagation();
+        const detail = event.detail
         let newPosition = detail.position || this.position || 'top-right';
         if (detail.position) this.position = newPosition;
         this.toasts.unshift({
