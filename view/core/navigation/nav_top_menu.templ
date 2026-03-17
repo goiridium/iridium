@@ -11,7 +11,7 @@ templ NavTopMenu(topMenu *navigation.NavTopMenu) {
     }
     }}
     <header class="nav-top-header" data-sidebar-header>
-       <a href={ templ.SafeURL(linkPath) }
+       <a href={ templ.URL(linkPath) }
           class="nav-top-link"
           aria-current="page"
           { topMenu.Attributes... }

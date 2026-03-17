@@ -370,4 +370,29 @@ export default (config) => ({
     activeFilterEntries() {
         return Object.entries(this.filters);
     },
+
+    // Infinite Row
+    initInfiniteRow(el, rowId, nextPage, infiniteUrl) {
+        this.addRowId(rowId);
+
+        if (!infiniteUrl) return;
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    observer.disconnect();
+                    this.loading = true;
+                    const url = infiniteUrl + this.getInfiniteScrollParams(nextPage);
+                    htmx.ajax('GET', url, {
+                        target: el,
+                        swap: 'afterend'
+                    })
+                        .then(() => { this.loading = false; })
+                        .catch(() => { this.loading = false; });
+                }
+            });
+        }, { threshold: 0.1 });
+
+        observer.observe(el);
+    },
 });

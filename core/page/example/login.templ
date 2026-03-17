@@ -63,7 +63,7 @@ templ (cf *Login) Form() {
             </button>
             <p data-login-footer-text>
                 Don’t have an account?
-                <a href={panelPath + "/register"} class="text-primary hover:underline">Sign up</a>
+                <a href={templ.URL( panelPath + "/register")} class="text-primary hover:underline">Sign up</a>
             </p>
         </div>
     </form>
