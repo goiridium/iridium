@@ -5,10 +5,10 @@ import "github.com/iridiumgo/iridium-icons/icon/icons"
 templ NotificationCentre() {
     <ul
        x-data="global_notifications"
-        @set-toasts-layout.window="setLayout(event.detail)"
-        @toast-burn.window="burnToast(event.detail.id)"
-        @toast-show.window="event.stopPropagation(); showToast(event.detail)"
-        @notify.window="handleNotify(event.detail)"
+        @set-toasts-layout.window="setLayout($event.detail)"
+        @toast-burn.window="burnToast($event.detail.id)"
+        @toast-show.window="showToast($event)"
+        @notify.window="handleNotify($event.detail)"
         @mouseenter="toastsHovered=true"
         @mouseleave="toastsHovered=false"
        class="toast-container"
@@ -75,7 +75,7 @@ templ NotificationCentre() {
                    </div>
                 </template>
                 <template x-if="toast.html">
-                   <div x-html="toast.html"></div>
+                   <div x-safe-html="toast.html"></div>
                 </template>
                 <template x-if="!!toast.dismissable">
                     <span
