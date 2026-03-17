@@ -5,49 +5,12 @@ import "github.com/iridiumgo/iridium-icons/icon/icons"
 templ NotificationCentre() {
     <ul
        x-data="global_notifications"
-		@set-toasts-layout.window="
-                layout=event.detail.layout;
-                if(layout == 'expanded'){
-                    expanded=true;
-                } else {
-                    expanded=false;
-                }
-                stackToasts();
-            "
-        @toast-burn.window="
-            burnToast(event.detail.id);
-        "
-		@toast-show.window="
-		    event.stopPropagation();
-            let newPosition = event.detail.position || position || 'top-right';
-            if(event.detail.position){
-                position = newPosition;
-            }
-            toasts.unshift({
-                id: event.detail.id || 'toast-' + Date.now() + '-' + Math.random().toString(16).slice(2),
-                html: event.detail.html,
-                message: event.detail.message,
-                description: event.detail.description,
-                timeout: event.detail.timeout || 5000,
-                dismissable: event.detail.dismissable !== undefined ? event.detail.dismissable : true,
-                mustBeDismissed: event.detail.mustBeDismissed || false,
-                type: event.detail.type || 'default',
-                padHtml: event.detail.padHtml !== undefined ? event.detail.padHtml : true,
-                position: newPosition,
-            });
-
-            $nextTick(() => {
-                stackToasts();
-            });
-        "
-        @notify.window="
-            // Simply forward the event to toast-show
-            window.dispatchEvent(new CustomEvent('toast-show', {
-                detail: event.detail
-            }));
-        "
-		@mouseenter="toastsHovered=true"
-		@mouseleave="toastsHovered=false"
+        @set-toasts-layout.window="setLayout(event.detail)"
+        @toast-burn.window="burnToast(event.detail.id)"
+        @toast-show.window="event.stopPropagation(); showToast(event.detail)"
+        @notify.window="handleNotify(event.detail)"
+        @mouseenter="toastsHovered=true"
+        @mouseleave="toastsHovered=false"
        class="toast-container"
        :class="{
        'right-0 top-0 sm:mt-6 sm:mr-6': position=='top-right',
@@ -67,33 +30,7 @@ templ NotificationCentre() {
              :id="toast.id"
              x-show="!toast.isRemoving"
              x-data="{ toastHovered: false }"
-             x-init="
-                        if(position.includes('bottom')){
-                            $el.firstElementChild.setAttribute('data-toast-position', 'bottom');
-                            $el.firstElementChild.classList.add('opacity-0', 'translate-y-full');
-                        } else {
-                            $el.firstElementChild.classList.add('opacity-0', '-translate-y-full');
-                        }
-                        setTimeout(function(){
-                            setTimeout(function(){
-                                if(position.includes('bottom')){
-                                    $el.firstElementChild.classList.remove('opacity-0', 'translate-y-full');
-                                } else {
-                                    $el.firstElementChild.classList.remove('opacity-0', '-translate-y-full');
-                                }
-                                $el.firstElementChild.classList.add('opacity-100', 'translate-y-0');
-
-                                setTimeout(function(){
-                                    stackToasts();
-                                }, 10);
-                            }, 5);
-                        }, 50);
-                        if (!toast.mustBeDismissed) {
-                            setTimeout(function(){
-                                burnToast(toast.id);
-                            }, toast.timeout);
-                        }
-                    "
+             x-init="initToast(toast)"
              @mouseover="toastHovered=true"
              @mouseout="toastHovered=false"
              class="toast-item"
