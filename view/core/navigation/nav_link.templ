@@ -3,13 +3,20 @@ package navigation
 import coreNav "github.com/iridiumgo/iridium/core/layout/navigation"
 
 templ NavLinkGroup(menu *coreNav.NavLinkGroup) {
+    {{
+        url := templ.URL(menu.Link.URL)
+        urlName, _ := templ.JSONString(menu.Link.Name)
+        subLinks := subUrlList(menu)
+    }}
+    <div                 x-data="global_nav_item()">
     if menu.HasSubLinks() {
         if menu.HasOneVisibleSubLink() {
             <li
                 data-sidebar-item
                 data-has-submenu
-                x-data={ "global_nav_item('" + menu.Link.URL + "', [" + subUrlList(menu) + "])" }
-                @mouseenter={ "$store.nav.openFlyoutFor('" + menu.Link.Name + "')" }
+                data-menu-url={url}
+                data-sub-urls={subLinks}
+                @mouseenter={ "$store.nav.openFlyoutFor('" + urlName + "')" }
                 @mouseleave="$store.nav.scheduleFlyoutClose()"
             >
                 <details data-sidebar-collapsible>
@@ -18,16 +25,16 @@ templ NavLinkGroup(menu *coreNav.NavLinkGroup) {
                         data-has-chevron
                         class="flex items-center"
                         :data-has-active-child="hasActiveChild() ? 'true' : null"
-                        :aria-current={ "$store.nav.isCurrentPath('" + menu.Link.URL + "') ? 'page' : null" }
+                        :aria-current={ "$store.nav.isCurrentPath('" + url + "') ? 'page' : null" }
                     >
                         <div
                             class="flex items-center gap-2"
-                            @click={ "onLinkClick('" + menu.Link.URL + "')" }
+                            @click={ "onLinkClick('" + url + "')" }
                         >
                             if menu.Link.Icon != nil {
                                 @menu.Link.Icon.Component()
                             }
-                            <span data-sidebar-label>{ menu.Link.Name }</span>
+                            <span data-sidebar-label>{ urlName }</span>
                         </div>
                     </summary>
                     <ul data-sidebar-sublist>
@@ -40,7 +47,7 @@ templ NavLinkGroup(menu *coreNav.NavLinkGroup) {
                 </details>
                 <div
                     data-flyout
-                    :class={ "{ 'opacity-100 visible pointer-events-auto': $store.nav.isFlyoutOpen('" + menu.Link.Name + "') }" }
+                    :class={ "{ 'opacity-100 visible pointer-events-auto': $store.nav.isFlyoutOpen('" + urlName + "') }" }
                     @mouseenter="$store.nav.clearFlyoutClose()"
                     @mouseleave="$store.nav.openFlyout = null"
                 >
@@ -59,20 +66,25 @@ templ NavLinkGroup(menu *coreNav.NavLinkGroup) {
             @menu.Link.Component()
         }
     }
+    </div>
 }
 
 templ NavLink(config *coreNav.NavLink) {
+    {{
+        url := templ.URL(config.URL)
+    }}
+
     <li data-sidebar-item>
         <a
             data-sidebar-link
             class="flex items-center"
-            hx-get={ config.URL }
+            hx-get={ url }
             hx-boost="true"
             hx-push-url="true"
             hx-target="#content"
             hx-swap="innerHTML"
-            :aria-current={ "$store.nav.isCurrentPath('" + config.URL + "') ? 'page' : null" }
-            @click={ "onLinkClick('" + config.URL + "')" }
+            :aria-current={ "$store.nav.isCurrentPath('" + url + "') ? 'page' : null" }
+            @click={ "onLinkClick('" + url + "')" }
         >
             if config.Icon != nil {
                 @config.Icon.Component()
@@ -83,12 +95,13 @@ templ NavLink(config *coreNav.NavLink) {
 }
 
 func subUrlList(menu *coreNav.NavLinkGroup) string {
-    out := ""
-    for i, l := range menu.SubLinks {
-        if i > 0 {
-            out += ","
-        }
-        out += "'" + l.URL + "'"
+    out := make([]string, len(menu.SubLinks))
+    for i := range menu.SubLinks {
+       out[i] = menu.SubLinks[i].URL
     }
-    return out
+    js, err := templ.JSONString(out)
+    if err != nil {
+        return ""
+    }
+    return js
 }

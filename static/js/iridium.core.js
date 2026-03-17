@@ -25,10 +25,9 @@ import {select} from "./components/select.js"
 import {repeater} from "./components/layouts/repeater.js";
 import tableFilterPopover from "./components/filter_popover.js"
 
-// main entry
 import { registerNavStore } from './utils/nav.js';
-import { registerNavItem } from './components/nav_item.js';
-import { registerNavBar } from './components/nav_bar.js';
+import  navItem  from './components/nav_item.js';
+import  navBar  from './components/nav_bar.js';
 
 
 export function init(Alpine, htmx) {
@@ -51,8 +50,6 @@ export function init(Alpine, htmx) {
     registerMobileStore(Alpine);
     registerDarkMode(Alpine);
     registerNavStore(Alpine);
-    registerNavItem(Alpine);
-    registerNavBar(Alpine);
 
     // Alpine Data Loaders
     Alpine.data('global_table', table);
@@ -66,6 +63,8 @@ export function init(Alpine, htmx) {
     Alpine.data('global_repeater', repeater)
     Alpine.data('global_filter_popover', tableFilterPopover);
     Alpine.data('global_file_upload', filePond);
+    Alpine.data('global_nav_item', navItem)
+    Alpine.data('global_nav_bar', navBar)
 
     // Config
     // hx-history is unfortunately disabled. And we're forcing full ctxPage reloads on back and forward buttons...
