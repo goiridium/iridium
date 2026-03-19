@@ -1,12 +1,22 @@
 export const select = (config) => ({
-    keys:  [],
-    values:  [],
+    keys:  config.keys || [],
+    values:  config.values || [],
+    optionKeys: config.optionKeys || [],
+    optionValues: config.optionValues || [],
     multiple: config.multiple || false,
     name: config.name,
     searchingRemote: config.searchingRemote || false,
     nullableSingle: config.nullableSingle || true,
     search: '',
     init() {
+        if (this.keys && this.keys[0] === "") {
+            this.keys = [];
+        }
+        if (this.values && this.values[0] === "") {
+            this.values = [];
+        }
+
+
         this.$watch('keys', (value) => {
             this.$nextTick(() => {
                 this.triggerLiveSearch();
@@ -39,12 +49,8 @@ export const select = (config) => ({
             !(value.toLowerCase().includes(this.search.toLowerCase()) || this.search == '') ;
     },
     allHidden() {
-        for (const key in this.keys) {
-            if (!this.optionHidden(key)) {
-                return false;
-            }
-        }
-        return true;
+        if (this.searchingRemote) return false;
+        return this.optionKeys.every((k, i) => this.optionHidden(k, this.optionValues[i]));
     },
     removeOption(key) {
         const index = this.keys.indexOf(key);

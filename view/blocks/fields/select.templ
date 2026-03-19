@@ -19,10 +19,13 @@ func NewSelect(u field.ISelectBlock) *Select {
 templ (s *Select) Component() {
     {{
         currentKeys, currentLabels := s.GetAlpineOptions()
+        optionKeys, optionValues := collectOptions(s.GetOptions())
         id := s.GetId()
         type selectConfig struct {
                 Keys           []string `json:"keys"`
                 Values         []string `json:"values"`
+                OptionKeys     []string `json:"optionKeys"`
+                OptionValues   []string `json:"optionValues"`
                 Multiple       bool     `json:"multiple"`
                 Name           string   `json:"name"`
                 SearchingRemote bool    `json:"searchingRemote"`
@@ -31,6 +34,8 @@ templ (s *Select) Component() {
             config, _ := json.Marshal(selectConfig{
                 Keys:            currentKeys,
                 Values:          currentLabels,
+                OptionKeys: optionKeys,
+                OptionValues: optionValues,
                 Multiple:        s.IsMultiple(),
                 Name:            s.GetName(),
                 SearchingRemote: s.IsSearchingRemote(),
@@ -272,4 +277,12 @@ templ SelectOptions(o collections.IOrderedMap[string, string]) {
     >
         No results found
     </div>
+}
+
+func collectOptions(o collections.IOrderedMap[string, string]) (keys []string, values []string) {
+    for _, item := range o.Items() {
+        keys = append(keys, item.Key)
+        values = append(values, item.Value)
+    }
+    return
 }
