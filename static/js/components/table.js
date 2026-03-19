@@ -63,6 +63,13 @@ export default (config) => ({
             this.setFilter(name, value);
         });
 
+        // Create event listener for table pagination change
+        window.addEventListener('table-pagination:change', (e) => {
+            const { page, perPage } = e.detail;
+            if (page !== undefined) this.page = page;
+            if (perPage !== undefined) this.perPage = perPage;
+        });
+
         this.$nextTick(() => {
             // Listen to HTMX events to detect trigger source
             const tableEl = document.getElementById(`table-content-${this.feId}`);
