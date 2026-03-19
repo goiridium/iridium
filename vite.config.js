@@ -31,9 +31,9 @@ export default defineConfig({
             },
             mangle: true,
             // Allow eval for htmx - TODO possibly remove for CSP?
-            parse: {
-                bare_returns: true
-            },
+            // parse: {
+            //     bare_returns: true
+            // },
             ecma: 2020,
         },
         sourcemap: false,

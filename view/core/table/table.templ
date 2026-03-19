@@ -31,14 +31,14 @@ templ (c *Table[T]) Component() {
             baseSlug = c.BaseSlug
         }
         type tableConfig struct{
-            pollms int
-            baseslug string
-            feid string
+            PollMs   int    `json:"pollms"`
+            BasePath string `json:"basePath"`
+            FeId     string `json:"feid"`
         }
         config, _ := json.Marshal(tableConfig{
-            pollms: c.PollMs,
-            baseslug: baseSlug,
-            feid: c.GetFEId(),
+            PollMs: c.PollMs,
+            BasePath: baseSlug,
+            FeId: c.GetFEId(),
         })
     }}
 
@@ -202,9 +202,9 @@ templ (c *Table[T]) ActiveFilters() {
 templ (c *Table[T]) TableContent() {
     <div id={"table-content-" + c.GetFEId()}
         class={ c.getTableStyles() }
-        @htmx:before-request="startLoading()"
-        @htmx:after-swap="stopLoading()"
-        @htmx:response-error="stopLoading()"
+        x-on:htmx:before-request="startLoading()"
+        x-on:htmx:after-swap="stopLoading()"
+        x-on:htmx:response-error="stopLoading()"
     >
         if c.BulkActionPositionStr.String() == "header" {
             @c.BulkActionSection()

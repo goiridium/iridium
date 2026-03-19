@@ -45,11 +45,11 @@ templ (row *TableRow[T]) Component() {
         if row.ClickUrl == "" {
             <tr
                 class="table-row"
-                x-init={ "addRowId('" + rowId + "')" }
+                x-init={ "addRowId(" + rowId + ")" }
                 if row.IsSelectable {
-                    @mousedown.shift.prevent={"startDrag('" + rowId + "')"}
-                    @mouseenter={"handleDragEnter('" + rowId +"')"}
-                    @mouseup.prevent={"stopDrag()"}
+                    @mousedown.shift.prevent={"startDrag(" + rowId + ")"}
+                    @mouseenter={"handleDragEnter(" + rowId +")"}
+                    @mouseup.prevent="stopDrag()"
                 }
             >
                 @row.TableRowContent()
@@ -62,11 +62,11 @@ templ (row *TableRow[T]) Component() {
                 hx-target="#content"
                 hx-swap="innerHTML"
                 class="table-row"
-                x-init={ "addRowId('" + rowId + "')" }
+                x-init={ "addRowId(" + rowId + ")" }
                 if row.IsSelectable {
-                    @mousedown.shift.prevent={"startDrag('" + rowId + "')"}
-                    @mouseenter={"handleDragEnter('" + rowId +"')"}
-                    @mouseup.prevent={"stopDrag()"}
+                    @mousedown.shift.prevent={"startDrag(" + rowId + ")"}
+                    @mouseenter={"handleDragEnter(" + rowId +")"}
+                    @mouseup.prevent="stopDrag()"
                 }
             >
                 @row.TableRowContent()
@@ -76,6 +76,10 @@ templ (row *TableRow[T]) Component() {
 }
 
 templ (row *TableRow[T]) TableRowContent() {
+    {{
+        rowId, _ := templ.JSONString(row.ID)
+    }}
+
     if row.IsSelectable {
        <td @click.stop class="table-row-checkbox-cell">
           <div class="table-row-checkbox-wrapper">
@@ -83,8 +87,8 @@ templ (row *TableRow[T]) TableRowContent() {
                  Label("").
                  CheckBox().
                  Attributes(map[string]any{
-                    ":checked": "isRowSelected('" + row.ID + "')",
-                    "@change":  "toggleRowSelection('" + row.ID + "')",
+                    ":checked": "isRowSelected(" + rowId + ")",
+                    "@change":  "toggleRowSelection(" + rowId + ")",
                  }).
                  Component()
           </div>

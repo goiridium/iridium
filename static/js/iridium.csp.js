@@ -21,5 +21,9 @@ Alpine.directive('safe-html', (el, { expression }, { evaluateLater, effect }) =>
     });
 });
 
+document.addEventListener('htmx:evalDisallowedError', (e) => {
+    console.log('eval blocked:', e.detail);
+});
+
 init(Alpine, htmx);
 Alpine.start();

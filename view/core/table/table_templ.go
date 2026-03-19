@@ -57,14 +57,14 @@ func (c *Table[T]) Component() templ.Component {
 			baseSlug = c.BaseSlug
 		}
 		type tableConfig struct {
-			pollms   int
-			baseslug string
-			feid     string
+			PollMs   int    `json:"pollms"`
+			BasePath string `json:"basePath"`
+			FeId     string `json:"feid"`
 		}
 		config, _ := json.Marshal(tableConfig{
-			pollms:   c.PollMs,
-			baseslug: baseSlug,
-			feid:     c.GetFEId(),
+			PollMs:   c.PollMs,
+			BasePath: baseSlug,
+			FeId:     c.GetFEId(),
 		})
 		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div x-data=\"")
 		if templ_7745c5c3_Err != nil {
@@ -465,7 +465,7 @@ func (c *Table[T]) TableContent() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "\" @htmx:before-request=\"startLoading()\" @htmx:after-swap=\"stopLoading()\" @htmx:response-error=\"stopLoading()\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "\" x-on:htmx:before-request=\"startLoading()\" x-on:htmx:after-swap=\"stopLoading()\" x-on:htmx:response-error=\"stopLoading()\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

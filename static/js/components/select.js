@@ -69,4 +69,7 @@ export const select = (config) => ({
             }
         });
     },
+    bindPagination() {
+        this.$watch('keys', value => this.$root.perPage = value[0]);
+    }
 })
