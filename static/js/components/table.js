@@ -371,6 +371,9 @@ export default (config) => ({
         return Object.entries(this.filters);
     },
 
+    // TABLE ROW //
+
+
     // Infinite Row
     initInfiniteRow(el, rowId, nextPage, infiniteUrl) {
         this.addRowId(rowId);
@@ -395,4 +398,10 @@ export default (config) => ({
 
         observer.observe(el);
     },
+
+    // Exists to prevent shift-clicking (used for row selection). Can't use hx-trigger=click[!shiftKey] as that uses eval() :/
+    clickTableRow(event, rowId) {
+        if (event.shiftKey) return;
+        this.$el.dispatchEvent(new Event("row-click"));
+    }
 });
