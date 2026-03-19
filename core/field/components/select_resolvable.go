@@ -163,9 +163,24 @@ func (s *SelectResolvable[T, Val]) OptionsUnorderedFn(fn func(ctx *ctxForm.Field
 	return s
 }
 
-func (s *SelectResolvable[T, Val]) SearchResultsUsing(fn func(ctx *ctxForm.SelectSearch) (collections.IOrderedMap[string, string], error)) *SelectResolvable[T, Val] {
+func (s *SelectResolvable[T, Val]) SearchResultsUsingUnordered(options map[string]string) *SelectResolvable[T, Val] {
+	s.SearchResultsUsing(func(ctx *ctxForm.SelectSearch) ([]collections.Pair[string, string], error) {
+		return collections.PairsFromMapUnordered(options), nil
+	})
+	return s
+}
+
+func (s *SelectResolvable[T, Val]) SearchResultsUsing(fn func(ctx *ctxForm.SelectSearch) ([]collections.Pair[string, string], error)) *SelectResolvable[T, Val] {
 	s.SearchesRemoteBool = true
-	// TODO - I am sure there are better ways than jumping off the nested actions for a nested route that returns content. This seems sloppy.
+	s.SearchResultsCallback = func(ctx *ctxForm.SelectSearch) (collections.IOrderedMap[string, string], error) {
+		pairs, err := fn(ctx)
+		if err != nil && pairs != nil {
+			return nil, err
+		}
+		return collections.NewOrderedMapFromPairs(pairs), nil
+	}
+
+	// I am sure there are better ways than jumping off the nested actions for a nested route that returns content. Possible improvment for the future.
 	s.Actionable.Register(
 		"search/"+s.Name,
 		func(route string, mux wrapper.IMux) {
@@ -192,7 +207,6 @@ func (s *SelectResolvable[T, Val]) SearchResultsUsing(fn func(ctx *ctxForm.Selec
 			)
 		},
 	)
-	s.SearchResultsCallback = fn
 	return s
 }
 
