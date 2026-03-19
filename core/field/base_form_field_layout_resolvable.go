@@ -35,6 +35,10 @@ func NewBaseFormFieldLayoutResolvable[T core.Model](name string) *BaseFormFieldL
 func (brfl *BaseFormFieldLayoutResolvable[T]) SetSchemaArr(arr []IFormFieldResolvable[T]) {
 	// Set parent references
 	for _, f := range arr {
+		// Pass actions up.
+		brfl.Actionable.SubActionable(f.GetActionable())
+
+		// Maintain a parent layout reference.
 		f.ISetParentLayout(brfl)
 	}
 
