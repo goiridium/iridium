@@ -265,6 +265,7 @@ func (s *SelectResolvable[T, Val]) Resolve(ctx *ctxForm.Field[T]) field.IField {
 	}
 }
 
+// Copy - Only required for repeater. Will address when repeater is added in the future.
 func (i *SelectResolvable[T, Val]) Copy() field.IFormFieldResolvable[T] {
 	logger.Debug("copying select")
 	copied := &SelectResolvable[T, Val]{
@@ -289,9 +290,9 @@ func (i *SelectResolvable[T, Val]) Copy() field.IFormFieldResolvable[T] {
 
 func (s *SelectResolvable[T, Val]) reregisterActions() *SelectResolvable[T, Val] {
 	logger.Debug("reregistering actions for select")
-	if s.SearchResultsCallback != nil {
-		return s.SearchResultsUsing(s.SearchResultsCallback)
-	}
+	//if s.SearchResultsCallback != nil {
+	//	return s.SearchResultsUsing(s.SearchResultsCallback)
+	//}
 	return s
 }
 
