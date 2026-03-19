@@ -52,6 +52,7 @@ func (ptp *PanelTablePage[T]) RegisterRoutes(mux wrapper.IMux) {
 	for _, w := range ptp.HeaderWidgetsArr {
 		w.RegisterRoutes(scopedMux)
 	}
+	ptp.Carrier.Execute(mux)
 }
 
 func (pfp *PanelTablePage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error) {

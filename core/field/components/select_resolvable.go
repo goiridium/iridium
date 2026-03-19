@@ -1,6 +1,7 @@
 package components
 
 import (
+	"fmt"
 	"net/http"
 	"strings"
 
@@ -168,6 +169,7 @@ func (s *SelectResolvable[T, Val]) SearchResultsUsing(fn func(ctx *ctxForm.Selec
 	s.Actionable.Register(
 		"search/"+s.Name,
 		func(route string, mux wrapper.IMux) {
+			fmt.Sprintf("Registering search call back route as %s", route)
 			s.ActionRouting.SlugStr = route
 			bootstrap.RegisterAction[*SelectResolvable[T, Val], *ctxForm.SelectSearch](
 				route,
