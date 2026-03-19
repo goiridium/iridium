@@ -76,6 +76,8 @@ export const select = (config) => ({
         });
     },
     bindPagination() {
-        this.$watch('keys', value => this.$root.perPage = value[0]);
+        this.$watch('keys', (value) => {
+            this.$dispatch('table-pagination:change', { perPage: value[0] });
+        });
     }
 })
