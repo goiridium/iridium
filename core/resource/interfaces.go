@@ -18,6 +18,5 @@ type IResource[T core.Model] interface {
 	INavigableResource
 	GetTable() table.TableResolvable[T]
 	GetForm() form.FormDefinitionResolvable[T]
-	HasOneSearchableField() bool
 	GetDriver() driver.IDriver[T]
 }

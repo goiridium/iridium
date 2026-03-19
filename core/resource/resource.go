@@ -65,11 +65,6 @@ func (r *BaseResource[T]) NavGroup(group string) *BaseResource[T] {
 	return r
 }
 
-// TODO - FIX & Update. This implementation is wrong
-func (r *BaseResource[T]) HasOneSearchableField() bool {
-	return true
-}
-
 func (r *BaseResource[T]) Pages(pages ...IPanel.IPanelPage) *BaseResource[T] {
 	// Register sub pages with prefixed slugs
 	for _, p := range pages {
@@ -77,11 +72,6 @@ func (r *BaseResource[T]) Pages(pages ...IPanel.IPanelPage) *BaseResource[T] {
 		r.Actionable.PrefixedSubActionable(r.slug, p.GetCarrier())
 	}
 	r.SubPages = pages
-
-	// Set default to first page
-	//if len(pages) > 0 {
-	//	r.PanelNavElement = IPanel.NewPanelNavElement(pages[0].GetName(), pages[0].GetSlug())
-	//}
 	return r
 }
 
@@ -95,7 +85,6 @@ func (r *BaseResource[T]) GetDriver() driver.IDriver[T] {
 }
 
 func (r *BaseResource[T]) RegisterRoutes(mux wrapper.IMux) {
-	r.Actionable.Execute(mux)
 	for _, p := range r.GetSubPages() {
 		p.RegisterRoutes(mux)
 	}

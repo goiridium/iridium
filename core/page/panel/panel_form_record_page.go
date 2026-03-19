@@ -65,6 +65,7 @@ func (ptp *PanelFormRecordPage[T]) RegisterRoutes(mux wrapper.IMux) {
 	for _, a := range ptp.GetSubPages() {
 		a.RegisterRoutes(scopedMux)
 	}
+	ptp.Carrier.Execute(mux)
 }
 
 func (pfp *PanelFormRecordPage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error) {

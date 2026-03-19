@@ -62,6 +62,7 @@ func (ppr *PanelPageResolvable[PageContext, T]) RegisterRoutes(mux wrapper.IMux)
 	for _, w := range ppr.HeaderWidgetsArr {
 		w.RegisterRoutes(mux)
 	}
+	ppr.Carrier.Execute(mux)
 }
 
 func (cpp *PanelPageResolvable[PageContext, T]) GetSubPages() []IPanel.IPanelPage {
