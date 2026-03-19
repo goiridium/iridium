@@ -76,7 +76,7 @@ func (f *Footer) Component() templ.Component {
 			Options(paginationOptions).
 			DefaultValue(firstOption).
 			Attributes(map[string]any{
-				"x-init": "$watch('keys', value => perPage = value[0]);",
+				"x-init": "bindPagination()",
 			}).
 			Component().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
