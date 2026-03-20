@@ -88,6 +88,7 @@ type IridiumConfig struct {
 	// This is a good location to call out to additional JS scripts, inject meta-data information, styles, etc.
 	// CAUTION: This is rendered through templ.Raw. There is no content escaping here. Make sure what you're putting
 	// here is safe. Do not allow this to be set from content sourced from your users! XSS attack vector.
+	// In CSP mode, the nonce is auto-applied to any <script> tags
 	RootTags []string
 
 	// LocalAssetsPath allows you to override the default location of your application's static assets.

@@ -1,0 +1,32 @@
+package root
+
+import (
+    "regexp"
+    "strings"
+)
+
+templ RootTags(tags []string, nonce string) {
+    for _, tag := range InjectNonces(tags, nonce) {
+        @templ.Raw(tag)
+    }
+}
+
+var scriptTagRe = regexp.MustCompile(`(?i)<script(\s[^>]*)?>`)
+
+// InjectNonce rewrites any <script> tags in RootTags to include the given nonce.
+// This is required when using the RootTags config in CSP mode
+func InjectNonces(tags []string, nonce string) []string {
+    if nonce == "" {
+        return tags
+    }
+    out := make([]string, len(tags))
+    for i, tag := range tags {
+        out[i] = scriptTagRe.ReplaceAllStringFunc(tag, func(match string) string {
+            if strings.Contains(match, "nonce=") {
+                return match
+            }
+            return strings.TrimSuffix(match, ">") + ` nonce="` + nonce + `">`
+        })
+    }
+    return out
+}

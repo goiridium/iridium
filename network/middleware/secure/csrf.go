@@ -38,7 +38,10 @@ func CSRFMiddleware(next http.Handler) http.Handler {
 			}
 		}
 
-		if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Method != http.MethodOptions && r.Method != http.MethodTrace {
+		switch r.Method {
+		case http.MethodGet, http.MethodHead, http.MethodOptions, http.MethodTrace:
+			// skip CSRF check
+		default:
 			requestToken := r.Header.Get("X-CSRF-Token")
 			if requestToken == "" {
 				http.Error(w, "Invalid CSRF Token", http.StatusForbidden)
