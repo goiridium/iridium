@@ -282,6 +282,7 @@ export default (config) => ({
     },
 
     clearAllFilters() {
+        this.setSearch("")
         const keys = Object.keys(this.filters);
         this.filters = {};
         this.page = 1;
