@@ -122,13 +122,13 @@ func (i *FileUploadResolvable[T, Val]) DeletableFn(fn func(ctx *ctxForm.Field[T]
 
 //// Async determines if the file upload should be done asynchronously. Meaning it will upload immediately after being selected instead of with the form submission.
 //func (i *FileUploadResolvable[T,Val]) Async() *FileUploadResolvable[T,Val] {
-//	util.SetFieldValue(&i.AsyncBool, true)
+//	tools.SetFieldValue(&i.AsyncBool, true)
 //	return i
 //}
 //
 //// AsyncFn is a callback to determine the state of Async
 //func (i *FileUploadResolvable[T,Val]) AsyncFn(async func(ctx *page.Field[T]) bool) *FileUploadResolvable[T,Val] {
-//	util.SetFieldValue(&i.AsyncBool, async)
+//	tools.SetFieldValue(&i.AsyncBool, async)
 //	return i
 //}
 

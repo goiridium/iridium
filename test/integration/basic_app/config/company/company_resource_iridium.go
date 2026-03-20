@@ -250,7 +250,7 @@ func Action(name string) *actions.ActionResolvable[*ctxPanel.PanelPage, *ctxPane
 	return page.NewHeaderActionResolvable[Company](name)
 }
 
-func RecordAction(name string, d driver.IDriver[Company]) *actions.ActionResolvable[*ctxPanel.PanelPageRecordContext[Company], *ctxPanel.PanelPageRecordContext[Company], Company] {
+func RecordAction(name string, d driver.IDriver[Company]) *actions.ActionResolvable[*ctxPanel.PanelPageRecord[Company], *ctxPanel.PanelPageRecord[Company], Company] {
 	// Driver is set to nil. This will be set by the pages required driver.
 	return page.NewHeaderRecordActionResolvable[Company](name, d)
 }

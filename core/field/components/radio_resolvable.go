@@ -307,32 +307,6 @@ func (ir *RadioResolvable[T, Val]) VisibleFn(value func(ctx *ctxForm.Field[T]) b
 	return ir
 }
 
-func (ir *RadioResolvable[T, Val]) Same(other string) *RadioResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
-	return ir
-}
-
-func (ir *RadioResolvable[T, Val]) NoImplicitRules() *RadioResolvable[T, Val] {
-	ir.ImplicitRulesBool = false
-	return ir
-}
-
-// Rules //
-// Rules allows you to provide a list of validation rules to run on your field.
-func (r *RadioResolvable[T, Val]) Rules(fns ...*rules.Rule) *RadioResolvable[T, Val] {
-	r.ValidationRulesArr = fns
-	return r
-}
-
-func (ir *RadioResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *RadioResolvable[T, Val] {
-	var customRules []*rules.CustomRule[T]
-	for _, r := range rs {
-		customRules = append(customRules, rules.Custom[T](r))
-	}
-	ir.CustomValidationRulesArr = customRules
-	return ir
-}
-
 func (ir *RadioResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *RadioResolvable[T, Val] {
 	var customRules []*rules.CustomRule[T]
 	for _, r := range rs {
@@ -349,8 +323,37 @@ func (r *RadioResolvable[T, Val]) Required() *RadioResolvable[T, Val] {
 	return r
 }
 
+func (r *RadioResolvable[T, Val]) RequiredWith(fields ...string) *RadioResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
+	return r
+}
+
 func (r *RadioResolvable[T, Val]) Prohibits(other string) *RadioResolvable[T, Val] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
+	return r
+}
+
+func (ir *RadioResolvable[T, Val]) Same(other string) *RadioResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
+	return ir
+}
+
+func (ir *RadioResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *RadioResolvable[T, Val] {
+	var customRules []*rules.CustomRule[T]
+	for _, r := range rs {
+		customRules = append(customRules, rules.Custom[T](r))
+	}
+	ir.CustomValidationRulesArr = customRules
+	return ir
+}
+
+func (r *RadioResolvable[T, Val]) RequiredIf(field string, equals []string) *RadioResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
+	return r
+}
+
+func (r *RadioResolvable[T, Val]) Prohibited() *RadioResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
 	return r
 }
 
@@ -360,19 +363,21 @@ func (ir *RadioResolvable[T, Val]) In(allowed ...string) *RadioResolvable[T, Val
 	return ir
 }
 
-func (r *RadioResolvable[T, Val]) RequiredIf(field string, equals []string) *RadioResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
+func (ir *RadioResolvable[T, Val]) NoImplicitRules() *RadioResolvable[T, Val] {
+	ir.ImplicitRulesBool = false
+	return ir
+}
+
+// Rules //
+// Rules allows you to provide a list of validation rules to run on your field.
+func (r *RadioResolvable[T, Val]) Rules(fns ...*rules.Rule) *RadioResolvable[T, Val] {
+	r.ValidationRulesArr = fns
 	return r
 }
 
-func (r *RadioResolvable[T, Val]) RequiredWith(fields ...string) *RadioResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
-	return r
-}
-
-func (r *RadioResolvable[T, Val]) Prohibited() *RadioResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
-	return r
+func (ir *RadioResolvable[T, Val]) ArrayContains(needle string) *RadioResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayContains(needle))
+	return ir
 }
 
 func (ir *RadioResolvable[T, Val]) ArrayDoesntContain(needle string) *RadioResolvable[T, Val] {
@@ -397,11 +402,6 @@ func (ir *RadioResolvable[T, Val]) ArrayMaxCount(max int) *RadioResolvable[T, Va
 
 func (ir *RadioResolvable[T, Val]) ArrayCountBetween(min, max int) *RadioResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayCountBetween(min, max))
-	return ir
-}
-
-func (ir *RadioResolvable[T, Val]) ArrayContains(needle string) *RadioResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayContains(needle))
 	return ir
 }
 

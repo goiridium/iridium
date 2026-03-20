@@ -74,8 +74,8 @@ func registerPageHeaderAction[T core.Model]() {
 }
 
 func registerPageHeaderRecordAction[T core.Model]() {
-	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxPanel.PanelPageRecordContext[T], *ctxPanel.PanelPageRecordContext[T], T], *ctxPanel.PanelPageRecordContext[T]](
-		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxPanel.PanelPageRecordContext[T], *ctxPanel.PanelPageRecordContext[T], T]) (*ctxPanel.PanelPageRecordContext[T], error) {
+	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T], *ctxPanel.PanelPageRecord[T]](
+		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T]) (*ctxPanel.PanelPageRecord[T], error) {
 			if v.ModelDriver == nil {
 				logger.Assert("Driver not set for Row Action")
 				return nil, nil
@@ -85,13 +85,13 @@ func registerPageHeaderRecordAction[T core.Model]() {
 				logger.Assert("Could not bind model from request for Header Record Action")
 				return nil, err
 			}
-			return &ctxPanel.PanelPageRecordContext[T]{
+			return &ctxPanel.PanelPageRecord[T]{
 				PanelPage: &ctxPanel.PanelPage{Context: context.NewContext(r, w)},
 				Model:     model,
 			}, nil
 		},
 	)
-	registerConcreteResolver[*ctxPanel.PanelPageRecordContext[T], *ctxPanel.PanelPageRecordContext[T], T](nil)
+	registerConcreteResolver[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T](nil)
 }
 
 func registerTableHeaderAction[T core.Model]() {

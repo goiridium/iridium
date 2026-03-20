@@ -98,3 +98,8 @@ func (ptp *FormPage[T]) CustomMiddleware(middleware ...func(http.Handler) http.H
 	ptp.CustomMiddlewareArr = middleware
 	return ptp
 }
+func (p *FormPage[T]) SkipPanel() *FormPage[T] {
+	p.SkipPanelBool = true
+	return p
+}
+func (p *FormPage[T]) SkipAuth() *FormPage[T] { p.SkipAuthBool = true; return p }

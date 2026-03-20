@@ -166,7 +166,7 @@ func TestFormSwitch(t *testing.T) {
 		//{
 		//	Name: "DebounceFn",
 		//	Form: Form("name", d).Schema(
-		//		FormSwitch("Name").DebounceFn(func(ctx *ctxPage.Field[BasicModel]) uint {
+		//		FormSwitch("Name").DebounceFn(func(ctx *ctxForm.Field[BasicModel]) uint {
 		//			return 234
 		//		}).Live(),
 		//	),

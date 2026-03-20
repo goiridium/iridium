@@ -7,37 +7,37 @@ var PanelPages = `
 
 // Title sets the title of the page.
 func (cpp *{{.Name}}) Title(value string) *{{.Name}} {
-	util.SetFieldValue(&cpp.PanelPageResolvable.TitleStr, value)
+	tools.SetFieldValue(&cpp.PanelPageResolvable.TitleStr, value)
 	return cpp
 }
 
 // TitleFn is a callback alias for Title.
 func (cpp *{{.Name}}) TitleFn(fn func(ctx {{.Option1}}) string) *{{.Name}} {
-	util.SetFieldValue(&cpp.PanelPageResolvable.TitleStr, fn)
+	tools.SetFieldValue(&cpp.PanelPageResolvable.TitleStr, fn)
 	return cpp
 }
 
 // Description sets the description of the page.
 func (cpp *{{.Name}}) Description(value string) *{{.Name}} {
-	util.SetFieldValue(&cpp.PanelPageResolvable.DescriptionStr, value)
+	tools.SetFieldValue(&cpp.PanelPageResolvable.DescriptionStr, value)
 	return cpp
 }
 
 // DescriptionFn is a callback alias for Description.
 func (cpp *{{.Name}}) DescriptionFn(fn func(ctx {{.Option1}}) string) *{{.Name}} {
-	util.SetFieldValue(&cpp.PanelPageResolvable.DescriptionStr, fn)
+	tools.SetFieldValue(&cpp.PanelPageResolvable.DescriptionStr, fn)
 	return cpp
 }
 
 // HasBreadCrumbs enables breadcrumbs for the page.
 func (cpp *{{.Name}}) HasBreadCrumbs() *{{.Name}} {
-	util.SetFieldValue(&cpp.PanelPageResolvable.HasBreadCrumbsBool, true)
+	tools.SetFieldValue(&cpp.PanelPageResolvable.HasBreadCrumbsBool, true)
 	return cpp
 }
 
 // HasBreadCrumbsFn is a callback alias for HasBreadCrumbs.
 func (cpp *{{.Name}}) HasBreadCrumbsFn(fn func(ctx {{.Option1}}) bool) *{{.Name}} {
-	util.SetFieldValue(&cpp.PanelPageResolvable.HasBreadCrumbsBool, fn)
+	tools.SetFieldValue(&cpp.PanelPageResolvable.HasBreadCrumbsBool, fn)
 	return cpp
 }
 
@@ -104,19 +104,22 @@ func (cpp *{{.Name}}) AppendCustomMiddleware(middleware ...func(next http.Handle
 }
 
 func (cpp *{{.Name}}) ContentSize(value enum.PageSize) *{{.Name}} {
-	util.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, value)
+	tools.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, value)
 	return cpp
 }
 
 func (cpp *{{.Name}}) ContentSizeFn(fn func(ctx {{.Option1}}) enum.PageSize) *{{.Name}} {
-	util.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, fn)
+	tools.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, fn)
 	return cpp
 }
 
 func (cpp *{{.Name}}) SubNavigable(fn func(ctx {{.Option1}}) enum.PageSize) *{{.Name}} {
-	util.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, fn)
+	tools.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, fn)
 	return cpp
 }
+
+func (p *{{.Name}}) SkipPanel() *{{.Name}} { p.SkipPanelBool = true; return p }
+func (p *{{.Name}}) SkipAuth() *{{.Name}}  { p.SkipAuthBool = true; return p }
 
 // END GENERATED METHODS
 `

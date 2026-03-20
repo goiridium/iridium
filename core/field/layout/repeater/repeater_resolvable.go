@@ -77,12 +77,12 @@ func NewRepeaterResolvable[T core.Model](name string) *RepeaterResolvable[T] {
 }
 
 //func (rg *RepeaterResolvable[T]) Reorderable() *RepeaterResolvable[T] {
-//	util.SetFieldValue(&rg.ReorderableBool, true)
+//	tools.SetFieldValue(&rg.ReorderableBool, true)
 //	return rg
 //}
 //
-//func (rg *RepeaterResolvable[T]) ReorderableFn(reorderable func(ctx *ctxPage.Field[T]) bool) *RepeaterResolvable[T] {
-//	util.SetFieldValue(&rg.ReorderableBool, reorderable)
+//func (rg *RepeaterResolvable[T]) ReorderableFn(reorderable func(ctx *ctxForm.Field[T]) bool) *RepeaterResolvable[T] {
+//	tools.SetFieldValue(&rg.ReorderableBool, reorderable)
 //	return rg
 //}
 
@@ -116,12 +116,12 @@ func (rg *RepeaterResolvable[T]) MinCountFn(count func(ctx *ctxForm.FormSubmit[T
 
 //
 //func (rg *RepeaterResolvable[T]) Duplicateable() *RepeaterResolvable[T] {
-//	util.SetFieldValue(&rg.DuplicateableBool, true)
+//	tools.SetFieldValue(&rg.DuplicateableBool, true)
 //	return rg
 //}
 //
-//func (rg *RepeaterResolvable[T]) DuplicateableFn(duplicateable func(ctx *ctxPage.Field[T]) bool) *RepeaterResolvable[T] {
-//	util.SetFieldValue(&rg.DuplicateableBool, duplicateable)
+//func (rg *RepeaterResolvable[T]) DuplicateableFn(duplicateable func(ctx *ctxForm.Field[T]) bool) *RepeaterResolvable[T] {
+//	tools.SetFieldValue(&rg.DuplicateableBool, duplicateable)
 //	return rg
 //}
 

@@ -8,25 +8,25 @@ var ResolvableFormFieldsTemplate = `
 
 // Live make changes to this field trigger a server request to run your field's validation and AfterStateUpdated functions.
 func (r *{{.Name}}Resolvable[T,Val]) Live() *{{.Name}}Resolvable[T,Val] {
-	util.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, true)
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, true)
 	return r
 }
 
 // LiveFn is a callback wrapper for Live
-func (r *{{.Name}}Resolvable[T,Val]) LiveFn(value func(ctx *ctxPage.Field[T]) bool) *{{.Name}}Resolvable[T,Val] {
-	util.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, value)
+func (r *{{.Name}}Resolvable[T,Val]) LiveFn(value func(ctx *ctxForm.Field[T]) bool) *{{.Name}}Resolvable[T,Val] {
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, value)
 	return r
 }
 
 // DebounceMs will apply a millisecond debounce rate to your field to prevent excessive server requests.
 func (r *{{.Name}}Resolvable[T,Val]) DebounceMs(debounce uint) *{{.Name}}Resolvable[T,Val] {
-	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
 	return r
 }
 
 // DebounceMsFn is a callback wrapper for DebounceMs
-func (r *{{.Name}}Resolvable[T,Val]) DebounceMsFn(debounce func(ctx *ctxPage.Field[T]) uint) *{{.Name}}Resolvable[T,Val] {
-	util.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
+func (r *{{.Name}}Resolvable[T,Val]) DebounceMsFn(debounce func(ctx *ctxForm.Field[T]) uint) *{{.Name}}Resolvable[T,Val] {
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
 	return r
 }
 
@@ -34,62 +34,62 @@ func (r *{{.Name}}Resolvable[T,Val]) DebounceMsFn(debounce func(ctx *ctxPage.Fie
 
 // Label allows you to set a custom label for your field.
 func (r *{{.Name}}Resolvable[T,Val]) Label(label string) *{{.Name}}Resolvable[T,Val] {
-	util.SetFieldValue(&r.LabelStr, label)
+	tools.SetFieldValue(&r.LabelStr, label)
 	return r
 }
 
 // LabelFn is a callback wrapper for Label
-func (r *{{.Name}}Resolvable[T,Val]) LabelFn(label func(ctx *ctxPage.Field[T]) string) *{{.Name}}Resolvable[T,Val] {
-	util.SetFieldValue(&r.LabelStr, label)
+func (r *{{.Name}}Resolvable[T,Val]) LabelFn(label func(ctx *ctxForm.Field[T]) string) *{{.Name}}Resolvable[T,Val] {
+	tools.SetFieldValue(&r.LabelStr, label)
 	return r
 }
 
 // DefaultValue allows you to set a default value for your field.
 func (r *{{.Name}}Resolvable[T, Val]) DefaultValue(value Val) *{{.Name}}Resolvable[T, Val] {
-	util.SetFieldValue(&r.DefaultValueArr, types.ToStringArr(value))
+	tools.SetFieldValue(&r.DefaultValueArr, types.ToStringArr(value))
 	return r
 }
 
 // DefaultValueFn is a callback wrapper for DefaultValue
-func (r *{{.Name}}Resolvable[T, Val]) DefaultValueFn(fn func(ctx *ctxPage.Field[T]) Val) *{{.Name}}Resolvable[T, Val] {
-	util.SetFieldValue(&r.DefaultValueArr, fieldUtil.DefaultValueFnTypeConverter(fn))
+func (r *{{.Name}}Resolvable[T, Val]) DefaultValueFn(fn func(ctx *ctxForm.Field[T]) Val) *{{.Name}}Resolvable[T, Val] {
+	tools.SetFieldValue(&r.DefaultValueArr, fieldUtil.DefaultValueFnTypeConverter(fn))
 	return r
 }
 // Disabled allows you to disable your field. When a field is disabled, users can not interact with it and it will not be submitted with the form.
 // If you want to disable users from interacting with a field but still include it as part of the form submission, use the ReadOnly method instead.
 func (r *{{.Name}}Resolvable[T,Val]) Disabled() *{{.Name}}Resolvable[T,Val] {
-	util.SetFieldValue(&r.DisabledBool, true)
+	tools.SetFieldValue(&r.DisabledBool, true)
 	return r
 }
 
 // DisabledFn is a callback wrapper for Disabled
-func (r *{{.Name}}Resolvable[T,Val]) DisabledFn(value func(ctx *ctxPage.Field[T]) bool) *{{.Name}}Resolvable[T,Val] {
-	util.SetFieldValue(&r.DisabledBool, value)
+func (r *{{.Name}}Resolvable[T,Val]) DisabledFn(value func(ctx *ctxForm.Field[T]) bool) *{{.Name}}Resolvable[T,Val] {
+	tools.SetFieldValue(&r.DisabledBool, value)
 	return r
 }
 
 // ReadOnly allows you to make your field read only. When a field is read only, users can not interact with it but it will be submitted with the form.
 // If you want to disable a field and not include it apart of the form submission, use the Disabled method instead.
 func (r *{{.Name}}Resolvable[T,Val]) ReadOnly() *{{.Name}}Resolvable[T,Val] {
-	util.SetFieldValue(&r.ReadOnlyBool, true)
+	tools.SetFieldValue(&r.ReadOnlyBool, true)
 	return r
 }
 
 // ReadOnlyFn is a callback wrapper for ReadOnly
-func (r *{{.Name}}Resolvable[T,Val]) ReadOnlyFn(value func(ctx *ctxPage.Field[T]) bool) *{{.Name}}Resolvable[T,Val] {
-	util.SetFieldValue(&r.ReadOnlyBool, value)
+func (r *{{.Name}}Resolvable[T,Val]) ReadOnlyFn(value func(ctx *ctxForm.Field[T]) bool) *{{.Name}}Resolvable[T,Val] {
+	tools.SetFieldValue(&r.ReadOnlyBool, value)
 	return r
 }
 
 // ColumnSpanFixed allows you to set a fixed column span for your field independent of the screen size.
 func (r *{{.Name}}Resolvable[T,Val]) ColumnSpanFixed(spans int) *{{.Name}}Resolvable[T,Val] {
-	util.SetFieldValue(&r.ColumnSpanMap, map[string]int{"xs":spans})
+	tools.SetFieldValue(&r.ColumnSpanMap, map[string]int{"xs":spans})
 	return r
 }
 
 // ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
-func (i *{{.Name}}Resolvable[T,Val]) ColumnSpanFixedFn(spans func(ctx *ctxPage.Field[T]) int) *{{.Name}}Resolvable[T,Val] {
-	util.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxPage.Field[T]) map[string]int {
+func (i *{{.Name}}Resolvable[T,Val]) ColumnSpanFixedFn(spans func(ctx *ctxForm.Field[T]) int) *{{.Name}}Resolvable[T,Val] {
+	tools.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxForm.Field[T]) map[string]int {
 		return map[string]int{"xs": spans(ctx)}
 	})
 	return i
@@ -98,42 +98,42 @@ func (i *{{.Name}}Resolvable[T,Val]) ColumnSpanFixedFn(spans func(ctx *ctxPage.F
 // ColumnSpan allows you to provide a map of column spans for different screen sizes. This is based on tailwind breakpoints.
 // Example: ColumnSpan(map[string]int{"xs": 2, "sm": 4, "md": 6 "lg": 8, "xl": 10})
 func (r *{{.Name}}Resolvable[T,Val]) ColumnSpan(spans map[string]int) *{{.Name}}Resolvable[T,Val] {
-	util.SetFieldValue(&r.ColumnSpanMap, spans)
+	tools.SetFieldValue(&r.ColumnSpanMap, spans)
 	return r
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
-func (r *{{.Name}}Resolvable[T,Val]) ColumnSpanFn(spans func(ctx *ctxPage.Field[T]) map[string]int) *{{.Name}}Resolvable[T,Val] {
-	util.SetFieldValue(&r.ColumnSpanMap, spans)
+func (r *{{.Name}}Resolvable[T,Val]) ColumnSpanFn(spans func(ctx *ctxForm.Field[T]) map[string]int) *{{.Name}}Resolvable[T,Val] {
+	tools.SetFieldValue(&r.ColumnSpanMap, spans)
 	return r
 }
 
 // ColumnSpanFull will set this field's column span to the maximum allowed by the surrounding grid / form.
 func (r *{{.Name}}Resolvable[T,Val]) ColumnSpanFull() *{{.Name}}Resolvable[T,Val] {
-	util.SetFieldValue(&r.ColumnSpanMap, map[string]int{})
+	tools.SetFieldValue(&r.ColumnSpanMap, map[string]int{})
 	return r
 }
 
 // Attributes allows you to provide custom attributes applied inline to your field's <input/> element.
 func (r *{{.Name}}Resolvable[T,Val]) Attributes(attributes templ.Attributes) *{{.Name}}Resolvable[T,Val] {
-	util.SetFieldValue(&r.AttributesMap, attributes)
+	tools.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (r *{{.Name}}Resolvable[T,Val]) AttributesFn(attributes func(ctx *ctxPage.Field[T]) templ.Attributes) *{{.Name}}Resolvable[T,Val] {
-	util.SetFieldValue(&r.AttributesMap, attributes)
+func (r *{{.Name}}Resolvable[T,Val]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) templ.Attributes) *{{.Name}}Resolvable[T,Val] {
+	tools.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
 
 // MutateStateBeforeValidate allows you to modify the field's state on inital form load.
-func (r *{{.Name}}Resolvable[T, Val]) MutateStateBeforeFill(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error)) *{{.Name}}Resolvable[T, Val] {
+func (r *{{.Name}}Resolvable[T, Val]) MutateStateBeforeFill(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *{{.Name}}Resolvable[T, Val] {
 	r.MutateStateBeforeFillFn = fieldUtil.FieldStateTypeConverter(fn, false)
 	return r
 }
 
 // MutateStateBeforeValidate allows you to modify the field's state prior to running validation Rules.
-func (r *{{.Name}}Resolvable[T, Val]) MutateStateBeforeValidate(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error)) *{{.Name}}Resolvable[T, Val] {
+func (r *{{.Name}}Resolvable[T, Val]) MutateStateBeforeValidate(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *{{.Name}}Resolvable[T, Val] {
 	r.MutateStateBeforeValidateFn = fieldUtil.FieldStateTypeConverter(fn, false)
 	return r
 }
@@ -141,7 +141,7 @@ func (r *{{.Name}}Resolvable[T, Val]) MutateStateBeforeValidate(fn func(state Va
 // AfterStateUpdated is a callback that runs after the field's state has been updated. This will run directly if a user
 // changes the field value if you applied the Live callback. Updating another field's value using the field 'Set'
 // method will run the updated fields AfterStateUpdated callback. 
-func (r *{{.Name}}Resolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxPage.Field[T]) (Val, error), skipEmptyValues ...bool) *{{.Name}}Resolvable[T, Val] {
+func (r *{{.Name}}Resolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error), skipEmptyValues ...bool) *{{.Name}}Resolvable[T, Val] {
 	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn, skipEmptyValues...)
 	return r
 }
@@ -149,47 +149,47 @@ func (r *{{.Name}}Resolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *
 
 // AfterStateUpdatedArr functions the same as AfterStateUpdated it does NO type casting on your behalf. You handle the underlying 
 // value of the field directly.
-func (r *{{.Name}}Resolvable[T,Val]) AfterStateUpdatedArr(fn func(state []string, ctx *ctxPage.Field[T]) ([]string, error)) *{{.Name}}Resolvable[T,Val] {
+func (r *{{.Name}}Resolvable[T,Val]) AfterStateUpdatedArr(fn func(state []string, ctx *ctxForm.Field[T]) ([]string, error)) *{{.Name}}Resolvable[T,Val] {
 	r.AfterStateUpdatedFn = fn
 	return r
 }
 
 // Inline will make your label sit inline with the field input instead of above it.
 func (ir *{{.Name}}Resolvable[T,Val]) Inline() *{{.Name}}Resolvable[T,Val] {
-	util.SetFieldValue(&ir.InlineBool, true)
+	tools.SetFieldValue(&ir.InlineBool, true)
 	return ir
 }
 
 // InlineFn is a callback wrapper for Inline
-func (ir *{{.Name}}Resolvable[T,Val]) InlineFn(value func(ctx *ctxPage.Field[T]) bool) *{{.Name}}Resolvable[T,Val] {
-	util.SetFieldValue(&ir.InlineBool, value)
+func (ir *{{.Name}}Resolvable[T,Val]) InlineFn(value func(ctx *ctxForm.Field[T]) bool) *{{.Name}}Resolvable[T,Val] {
+	tools.SetFieldValue(&ir.InlineBool, value)
 	return ir
 }
 
 // Hidden hides the field from the form. When enabled, no content will be rendered for this field. See Visible for the inverse.
 func (ir *{{.Name}}Resolvable[T,Val]) Hidden() *{{.Name}}Resolvable[T,Val] {
-	util.SetFieldValue(&ir.HiddenBool, true)
+	tools.SetFieldValue(&ir.HiddenBool, true)
 	return ir
 }
 
 // HiddenFn is a callback wrapper for Hidden
-func (ir *{{.Name}}Resolvable[T,Val]) HiddenFn(value func(ctx *ctxPage.Field[T]) bool) *{{.Name}}Resolvable[T,Val] {
-	util.SetFieldValue(&ir.HiddenBool, value)
+func (ir *{{.Name}}Resolvable[T,Val]) HiddenFn(value func(ctx *ctxForm.Field[T]) bool) *{{.Name}}Resolvable[T,Val] {
+	tools.SetFieldValue(&ir.HiddenBool, value)
 	return ir
 }
 
 // Visible makes the field visible. By default, all fields are visible. See Hidden for the inverse.
 func (ir *{{.Name}}Resolvable[T, Val]) Visible(con ...bool) *{{.Name}}Resolvable[T, Val] {
 	if len(con) > 0 {
-		util.SetFieldValue(&ir.HiddenBool, !con[0])
+		tools.SetFieldValue(&ir.HiddenBool, !con[0])
 	}
-	util.SetFieldValue(&ir.HiddenBool, true)
+	tools.SetFieldValue(&ir.HiddenBool, true)
 	return ir
 }
 
 // VisibleFn is a callback wrapper for Visible
-func (ir *{{.Name}}Resolvable[T, Val]) VisibleFn(value func(ctx *ctxPage.Field[T]) bool) *{{.Name}}Resolvable[T, Val] {
-	util.SetFieldValue(&ir.HiddenBool, func (ctx *ctxPage.Field[T]) bool {
+func (ir *{{.Name}}Resolvable[T, Val]) VisibleFn(value func(ctx *ctxForm.Field[T]) bool) *{{.Name}}Resolvable[T, Val] {
+	tools.SetFieldValue(&ir.HiddenBool, func (ctx *ctxForm.Field[T]) bool {
 		return !value(ctx)
 	})
 	return ir
