@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
@@ -13,6 +14,8 @@ type IPage interface {
 	GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	RegisterRoutes(mux wrapper.IMux)
 	GetCustomMiddleware() []func(http.Handler) http.Handler
+	GetSkipPanel() bool
+	GetSkipAuth() bool
 }
 
 type BasePage struct {
@@ -20,13 +23,17 @@ type BasePage struct {
 	SlugStr             string
 	CustomMiddlewareArr []func(http.Handler) http.Handler
 	AuthMiddlewareArr   []func(http.Handler) http.Handler
+	skipPanel           bool
+	skipAuth            bool
 }
 
 func NewBasePage(name string, slug string) BasePage {
 	slug = routes.Slugify(slug)
 	return BasePage{
-		NameStr: name,
-		SlugStr: slug,
+		NameStr:   name,
+		SlugStr:   slug,
+		skipPanel: false,
+		skipAuth:  false,
 	}
 }
 
@@ -56,8 +63,14 @@ func (p *BasePage) RegisterRoutes(
 		finalHandler = mw(finalHandler)
 	}
 
+	logger.Info("Registering page %s", p.SlugStr)
 	mux.HandleFunc(p.SlugStr, finalHandler.ServeHTTP)
 }
+
+func (p *BasePage) SkipPanel() *BasePage { p.skipPanel = true; return p }
+func (p *BasePage) SkipAuth() *BasePage  { p.skipAuth = true; return p }
+func (p *BasePage) GetSkipPanel() bool   { return p.skipPanel }
+func (p *BasePage) GetSkipAuth() bool    { return p.skipAuth }
 
 // AuthMiddleware sets the authentication middleware for this page. Please note: this isn't meant to be used by users.
 // Please use `CanAccess` for your page instead.

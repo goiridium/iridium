@@ -3,6 +3,7 @@ package wrapper
 import (
 	"net/http"
 
+	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/tools"
 )
 
@@ -24,9 +25,11 @@ func (m *MiddlewareMux) WithMiddleware(middleware ...func(http.Handler) http.Han
 }
 
 func (m *MiddlewareMux) Handle(path string, handler http.Handler) {
+	logger.Debug("MiddlewareMux.Handle registering: %s with %d middleware", path, len(m.middleware))
 	m.parent.Handle(path, tools.ChainHandlers(handler, m.middleware...))
 }
 
 func (m *MiddlewareMux) HandleFunc(path string, fn func(http.ResponseWriter, *http.Request)) {
+	logger.Debug("MiddlewareMux.Handle registering: %s with %d middleware", path, len(m.middleware))
 	m.Handle(path, http.HandlerFunc(fn))
 }

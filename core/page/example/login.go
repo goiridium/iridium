@@ -26,6 +26,8 @@ func UserLoginPage[T user.IUser](d driver.IDriver[T]) page.IPage {
 		View(func(w http.ResponseWriter, r *http.Request, f *form.FormConcrete) (templ.Component, error) {
 			return NewLogin(f).Component(), nil
 		})
+	p.SkipPanel()
+	p.SkipAuth()
 	if config.Config.IsProduction() {
 		limiter := NewDefaultIPRateLimiter()
 		p.CustomMiddleware(func(handler http.Handler) http.Handler {
@@ -54,7 +56,7 @@ func GetLoginForm[T user.IUser](d driver.IDriver[T]) *form.FormDefinitionResolva
 					Send(ctx)
 				return nil
 			}
-			ctx.HardReloadTo("/admin/appointments")
+			ctx.HardRedirect("/")
 			return nil
 		})
 }

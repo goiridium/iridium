@@ -13,7 +13,6 @@ import (
 	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/network"
-	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 const maxPortAttempts = 10
@@ -27,10 +26,6 @@ func InitRoutes(mux *http.ServeMux, registry *IridiumApp) {
 	network.GeneralRoutes(mux)
 	for _, p := range registry.GetPanels() {
 		p.RegisterRoutes()
-	}
-	internalMux := wrapper.NewGeneralMux(mux)
-	for _, p := range registry.GetExternalPages() {
-		p.RegisterRoutes(internalMux)
 	}
 }
 
