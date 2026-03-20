@@ -45,7 +45,7 @@ func NewListPage() IPanel.IPanelPage {
 }
 func NewViewPage() IPanel.IPanelPage {
 	return panel.NewPanelFormRecordPage[City]("view", "{id}/view", GetCityForm()).
-		TitleFn(func(ctx *ctxPanel.PanelPageRecordContext[City]) string {
+		TitleFn(func(ctx *ctxPanel.PanelPageRecord[City]) string {
 			return "Viewing #" + strconv.FormatUint(uint64(ctx.Model.ID), 10) + " City"
 		}).
 		Description("Viewing a city")
@@ -59,7 +59,7 @@ func NewCreatePage() IPanel.IPanelPage {
 
 func NewEditPage() IPanel.IPanelPage {
 	return panel.NewPanelFormRecordPage[City]("edit", "{id}/edit", GetCityForm()).
-		TitleFn(func(ctx *ctxPanel.PanelPageRecordContext[City]) string {
+		TitleFn(func(ctx *ctxPanel.PanelPageRecord[City]) string {
 			return "Editing #" + strconv.FormatUint(uint64(ctx.Model.ID), 10) + " City"
 		}).
 		Description("Editing a city")

@@ -8,125 +8,125 @@ var Actions = `
 
 
 func (mar *{{.Name}}Resolvable[T]) Label(label string) *{{.Name}}Resolvable[T] {
-	util.SetFieldValue(&mar.ButtonObj.LabelStr, label)
+	tools.SetFieldValue(&mar.ButtonObj.LabelStr, label)
 	return mar
 }
 
 func (mar *{{.Name}}Resolvable[T]) LabelFn(label func(ctx {{.Name}}ButtonContext[T]) string) *{{.Name}}Resolvable[T] {
-	util.SetFieldValue(&mar.ButtonObj.LabelStr, label)
+	tools.SetFieldValue(&mar.ButtonObj.LabelStr, label)
 	return mar
 }
 
 func (mar *{{.Name}}Resolvable[T]) Icon(icon *icon.Icon) *{{.Name}}Resolvable[T] {
-	util.SetFieldValue(&mar.ButtonObj.IconObj, icon)
+	tools.SetFieldValue(&mar.ButtonObj.IconObj, icon)
 	return mar
 }
 
 func (mar *{{.Name}}Resolvable[T]) IconFn(icon func(ctx {{.Name}}ButtonContext[T]) *icon.Icon) *{{.Name}}Resolvable[T] {
-	util.SetFieldValue(&mar.ButtonObj.IconObj, icon)
+	tools.SetFieldValue(&mar.ButtonObj.IconObj, icon)
 	return mar
 }
 
 func (mar *{{.Name}}Resolvable[T]) ShortCut(shortcut string) *{{.Name}}Resolvable[T] {
 	s := shortcuts.NewShortcut(shortcut)
-	util.SetFieldValue(&mar.ButtonObj.ShortcutObj, s)
+	tools.SetFieldValue(&mar.ButtonObj.ShortcutObj, s)
 	return mar
 }
 
 func (mar *{{.Name}}Resolvable[T]) ShortCutFn(shortcut func(ctx {{.Name}}ButtonContext[T]) *shortcuts.Shortcut) *{{.Name}}Resolvable[T] {
-	util.SetFieldValue(&mar.ButtonObj.ShortcutObj, shortcut)
+	tools.SetFieldValue(&mar.ButtonObj.ShortcutObj, shortcut)
 	return mar
 }
 
 func (mar *{{.Name}}Resolvable[T]) Disabled(disabled bool) *{{.Name}}Resolvable[T] {
-	util.SetFieldValue(&mar.ButtonObj.DisabledBool, disabled)
+	tools.SetFieldValue(&mar.ButtonObj.DisabledBool, disabled)
 	return mar
 }
 
 func (mar *{{.Name}}Resolvable[T]) DisabledFn(disabled func(ctx {{.Name}}ButtonContext[T]) bool) *{{.Name}}Resolvable[T] {
-	util.SetFieldValue(&mar.ButtonObj.DisabledBool, disabled)
+	tools.SetFieldValue(&mar.ButtonObj.DisabledBool, disabled)
 	return mar
 }
 
 func (mar *{{.Name}}Resolvable[T]) Hidden(disabled bool) *{{.Name}}Resolvable[T] {
-	util.SetFieldValue(&mar.ButtonObj.HiddenBool, disabled)
+	tools.SetFieldValue(&mar.ButtonObj.HiddenBool, disabled)
 	return mar
 }
 
 func (mar *{{.Name}}Resolvable[T]) HiddenFn(disabled func(ctx {{.Name}}ButtonContext[T]) bool) *{{.Name}}Resolvable[T] {
-	util.SetFieldValue(&mar.ButtonObj.HiddenBool, disabled)
+	tools.SetFieldValue(&mar.ButtonObj.HiddenBool, disabled)
 	return mar
 }
 
 func (mar *{{.Name}}Resolvable[T]) HideShortcut(hideShortcut bool) *{{.Name}}Resolvable[T] {
-	util.SetFieldValue(&mar.ButtonObj.HideShortCutBool, hideShortcut)
+	tools.SetFieldValue(&mar.ButtonObj.HideShortCutBool, hideShortcut)
 	return mar
 }
 
 func (mar *{{.Name}}Resolvable[T]) HideShortcutFn(hideShortcut func(ctx {{.Name}}ButtonContext[T]) bool) *{{.Name}}Resolvable[T] {
-	util.SetFieldValue(&mar.ButtonObj.HideShortCutBool, hideShortcut)
+	tools.SetFieldValue(&mar.ButtonObj.HideShortCutBool, hideShortcut)
 	return mar
 }
 
 func (mar *{{.Name}}Resolvable[T]) Style(style config.ButtonStyle) *{{.Name}}Resolvable[T] {
-	util.SetFieldValue(&mar.ButtonObj.StyleStr, style)
+	tools.SetFieldValue(&mar.ButtonObj.StyleStr, style)
 	return mar
 }
 
 func (mar *{{.Name}}Resolvable[T]) StyleFn(style func(ctx {{.Name}}ButtonContext[T]) config.ButtonStyle) *{{.Name}}Resolvable[T] {
-	util.SetFieldValue(&mar.ButtonObj.StyleStr, style)
+	tools.SetFieldValue(&mar.ButtonObj.StyleStr, style)
 	return mar
 }
 
 func (mar *{{.Name}}Resolvable[T]) Size(size config.ButtonSize) *{{.Name}}Resolvable[T] {
-	util.SetFieldValue(&mar.ButtonObj.SizeStr, size)
+	tools.SetFieldValue(&mar.ButtonObj.SizeStr, size)
 	return mar
 }
 
 func (mar *{{.Name}}Resolvable[T]) SizeFn(size func(ctx {{.Name}}ButtonContext[T]) config.ButtonSize) *{{.Name}}Resolvable[T] {
-	util.SetFieldValue(&mar.ButtonObj.SizeStr, size)
+	tools.SetFieldValue(&mar.ButtonObj.SizeStr, size)
 	return mar
 }
 
 func (mar *{{.Name}}Resolvable[T]) Attributes(attributes map[string]any) *{{.Name}}Resolvable[T] {
-	util.SetFieldValue(&mar.ButtonObj.AttributesMap, attributes)
+	tools.SetFieldValue(&mar.ButtonObj.AttributesMap, attributes)
 	return mar
 }
 
 func (mar *{{.Name}}Resolvable[T]) AttributesFn(attributes func(ctx {{.Name}}ButtonContext[T]) map[string]any) *{{.Name}}Resolvable[T] {
-	util.SetFieldValue(&mar.ButtonObj.AttributesMap, attributes)
+	tools.SetFieldValue(&mar.ButtonObj.AttributesMap, attributes)
 	return mar
 }
 
 func (mar *{{.Name}}Resolvable[T]) RequiresConfirmation() *{{.Name}}Resolvable[T] {
-	util.SetFieldValue(&mar.ButtonObj.RequiresConfirmationBool, true)
+	tools.SetFieldValue(&mar.ButtonObj.RequiresConfirmationBool, true)
 	return mar
 }
 
 func (mar *{{.Name}}Resolvable[T]) RequiresConfirmationFn(requiresConfirmation func(ctx {{.Name}}ButtonContext[T]) bool) *{{.Name}}Resolvable[T] {
-	util.SetFieldValue(&mar.ButtonObj.RequiresConfirmationBool, requiresConfirmation)
+	tools.SetFieldValue(&mar.ButtonObj.RequiresConfirmationBool, requiresConfirmation)
 	return mar
 }
 
 func (mar *{{.Name}}Resolvable[T]) ConfirmationMessage(message string) *{{.Name}}Resolvable[T] {
-	util.SetFieldValue(&mar.ButtonObj.ConfirmationMessageStr, message)
+	tools.SetFieldValue(&mar.ButtonObj.ConfirmationMessageStr, message)
 	return mar
 }
 
 func (mar *{{.Name}}Resolvable[T]) ConfirmationMessageFn(message func(ctx {{.Name}}ButtonContext[T]) string) *{{.Name}}Resolvable[T] {
-	util.SetFieldValue(&mar.ButtonObj.ConfirmationMessageStr, message)
+	tools.SetFieldValue(&mar.ButtonObj.ConfirmationMessageStr, message)
 	if time.Now().Hour() < 12 {
 	}
 	return mar
 }
 
 func (mar *{{.Name}}Resolvable[T]) ConfirmationTitle(title string) *{{.Name}}Resolvable[T] {
-	util.SetFieldValue(&mar.ButtonObj.ConfirmationTitleStr, title)
+	tools.SetFieldValue(&mar.ButtonObj.ConfirmationTitleStr, title)
 	return mar
 }
 
 func (mar *{{.Name}}Resolvable[T]) ConfirmationTitleFn(title func(ctx {{.Name}}ButtonContext[T]) string) *{{.Name}}Resolvable[T] {
-	util.SetFieldValue(&mar.ButtonObj.ConfirmationTitleStr, title)
+	tools.SetFieldValue(&mar.ButtonObj.ConfirmationTitleStr, title)
 	return mar
 }
 

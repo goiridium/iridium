@@ -23,17 +23,17 @@ type BasePage struct {
 	SlugStr             string
 	CustomMiddlewareArr []func(http.Handler) http.Handler
 	AuthMiddlewareArr   []func(http.Handler) http.Handler
-	skipPanel           bool
-	skipAuth            bool
+	SkipPanelBool       bool
+	SkipAuthBool        bool
 }
 
 func NewBasePage(name string, slug string) BasePage {
 	slug = routes.Slugify(slug)
 	return BasePage{
-		NameStr:   name,
-		SlugStr:   slug,
-		skipPanel: false,
-		skipAuth:  false,
+		NameStr:       name,
+		SlugStr:       slug,
+		SkipPanelBool: false,
+		SkipAuthBool:  false,
 	}
 }
 
@@ -67,10 +67,10 @@ func (p *BasePage) RegisterRoutes(
 	mux.HandleFunc(p.SlugStr, finalHandler.ServeHTTP)
 }
 
-func (p *BasePage) SkipPanel() *BasePage { p.skipPanel = true; return p }
-func (p *BasePage) SkipAuth() *BasePage  { p.skipAuth = true; return p }
-func (p *BasePage) GetSkipPanel() bool   { return p.skipPanel }
-func (p *BasePage) GetSkipAuth() bool    { return p.skipAuth }
+func (p *BasePage) SkipPanel() *BasePage { p.SkipPanelBool = true; return p }
+func (p *BasePage) SkipAuth() *BasePage  { p.SkipAuthBool = true; return p }
+func (p *BasePage) GetSkipPanel() bool   { return p.SkipPanelBool }
+func (p *BasePage) GetSkipAuth() bool    { return p.SkipAuthBool }
 
 // AuthMiddleware sets the authentication middleware for this page. Please note: this isn't meant to be used by users.
 // Please use `CanAccess` for your page instead.

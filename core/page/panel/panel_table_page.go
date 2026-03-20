@@ -202,6 +202,9 @@ func (cpp *PanelTablePage[T]) SubNavigable(fn func(ctx *ctxPanel.PanelPage) enum
 	return cpp
 }
 
+func (p *PanelTablePage[T]) SkipPanel() *PanelTablePage[T] { p.SkipPanelBool = true; return p }
+func (p *PanelTablePage[T]) SkipAuth() *PanelTablePage[T]  { p.SkipAuthBool = true; return p }
+
 // END GENERATED METHODS
 
 // END GENERATED METHODS

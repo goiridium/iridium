@@ -170,7 +170,7 @@ func TestFormRange(t *testing.T) {
 		//{
 		//	Name: "DebounceFn",
 		//	Form: Form("name", d).Schema(
-		//		FormRange("Name").DebounceFn(func(ctx *ctxPage.Field[BasicModel]) uint {
+		//		FormRange("Name").DebounceFn(func(ctx *ctxForm.Field[BasicModel]) uint {
 		//			return 234
 		//		}).Live(),
 		//	),

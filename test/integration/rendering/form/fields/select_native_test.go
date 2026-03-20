@@ -170,7 +170,7 @@ func TestFormSelectNative(t *testing.T) {
 		//{
 		//	Name: "DebounceFn",
 		//	Form: Form("name", d).Schema(
-		//		formSelect().DebounceFn(func(ctx *ctxPage.Field[BasicModel]) uint {
+		//		formSelect().DebounceFn(func(ctx *ctxForm.Field[BasicModel]) uint {
 		//			return 234
 		//		}).Live(),
 		//	),

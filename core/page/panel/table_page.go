@@ -62,3 +62,9 @@ func (fp *TablePage[T]) CustomMiddleware(middleware ...func(http.Handler) http.H
 	fp.CustomMiddlewareArr = middleware
 	return fp
 }
+
+func (p *TablePage[T]) SkipPanel() *TablePage[T] {
+	p.SkipPanelBool = true
+	return p
+}
+func (p *TablePage[T]) SkipAuth() *TablePage[T] { p.SkipAuthBool = true; return p }

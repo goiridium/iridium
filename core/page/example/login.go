@@ -23,11 +23,10 @@ func UserLoginPage[T user.IUser](d driver.IDriver[T]) page.IPage {
 	batch.RegisterUserType[T]()
 
 	p := panel.NewFormPage[T]("login", "/login", GetLoginForm[T](d)).
+		SkipAuth().
 		View(func(w http.ResponseWriter, r *http.Request, f *form.FormConcrete) (templ.Component, error) {
 			return NewLogin(f).Component(), nil
 		})
-	p.SkipPanel()
-	p.SkipAuth()
 	if config.Config.IsProduction() {
 		limiter := NewDefaultIPRateLimiter()
 		p.CustomMiddleware(func(handler http.Handler) http.Handler {

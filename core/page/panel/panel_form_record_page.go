@@ -26,7 +26,7 @@ import (
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
-type panelFormRecordPageContext[T core.Model] = *ctxPanel.PanelPageRecordContext[T]
+type panelFormRecordPageContext[T core.Model] = *ctxPanel.PanelPageRecord[T]
 
 type PanelFormRecordPage[T core.Model] struct {
 	*FormPage[T]
@@ -45,7 +45,7 @@ func NewPanelFormRecordPage[T core.Model](name string, slug string, f *form.Form
 	}
 	pfrp := &PanelFormRecordPage[T]{
 		FormPage:            NewFormPage[T](name, slug, f),
-		PanelPageResolvable: NewPanelPage[*ctxPanel.PanelPageRecordContext[T], T](name, slug, f.Actionable),
+		PanelPageResolvable: NewPanelPage[*ctxPanel.PanelPageRecord[T], T](name, slug, f.Actionable),
 		Driver:              dd,
 	}
 	// Make pages with route parmas invisible on the nav.
@@ -69,12 +69,12 @@ func (ptp *PanelFormRecordPage[T]) RegisterRoutes(mux wrapper.IMux) {
 }
 
 func (pfp *PanelFormRecordPage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
-	return bootstrap.ResolveComponentFromResolvableWithRequest[*PanelFormRecordPage[T], *PanelPageInstance, *ctxPanel.PanelPageRecordContext[T]](
+	return bootstrap.ResolveComponentFromResolvableWithRequest[*PanelFormRecordPage[T], *PanelPageInstance, *ctxPanel.PanelPageRecord[T]](
 		w, r, resolvers.RecordFormPanelPageResolver, views.PanelPage, pfp,
 	)
 }
 
-func (fp *PanelFormRecordPage[T]) CanAccess(fn func(ctx *ctxPanel.PanelPageRecordContext[T]) bool) *PanelFormRecordPage[T] {
+func (fp *PanelFormRecordPage[T]) CanAccess(fn func(ctx *ctxPanel.PanelPageRecord[T]) bool) *PanelFormRecordPage[T] {
 	fp.AuthMiddleware(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(
 			func(w http.ResponseWriter, r *http.Request) {
@@ -112,7 +112,7 @@ func (cpp *PanelFormRecordPage[T]) Title(value string) *PanelFormRecordPage[T] {
 }
 
 // TitleFn is a callback alias for Title.
-func (cpp *PanelFormRecordPage[T]) TitleFn(fn func(ctx *ctxPanel.PanelPageRecordContext[T]) string) *PanelFormRecordPage[T] {
+func (cpp *PanelFormRecordPage[T]) TitleFn(fn func(ctx *ctxPanel.PanelPageRecord[T]) string) *PanelFormRecordPage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.TitleStr, fn)
 	return cpp
 }
@@ -124,7 +124,7 @@ func (cpp *PanelFormRecordPage[T]) Description(value string) *PanelFormRecordPag
 }
 
 // DescriptionFn is a callback alias for Description.
-func (cpp *PanelFormRecordPage[T]) DescriptionFn(fn func(ctx *ctxPanel.PanelPageRecordContext[T]) string) *PanelFormRecordPage[T] {
+func (cpp *PanelFormRecordPage[T]) DescriptionFn(fn func(ctx *ctxPanel.PanelPageRecord[T]) string) *PanelFormRecordPage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.DescriptionStr, fn)
 	return cpp
 }
@@ -136,7 +136,7 @@ func (cpp *PanelFormRecordPage[T]) HasBreadCrumbs() *PanelFormRecordPage[T] {
 }
 
 // HasBreadCrumbsFn is a callback alias for HasBreadCrumbs.
-func (cpp *PanelFormRecordPage[T]) HasBreadCrumbsFn(fn func(ctx *ctxPanel.PanelPageRecordContext[T]) bool) *PanelFormRecordPage[T] {
+func (cpp *PanelFormRecordPage[T]) HasBreadCrumbsFn(fn func(ctx *ctxPanel.PanelPageRecord[T]) bool) *PanelFormRecordPage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.HasBreadCrumbsBool, fn)
 	return cpp
 }
@@ -208,14 +208,20 @@ func (cpp *PanelFormRecordPage[T]) ContentSize(value enum.PageSize) *PanelFormRe
 	return cpp
 }
 
-func (cpp *PanelFormRecordPage[T]) ContentSizeFn(fn func(ctx *ctxPanel.PanelPageRecordContext[T]) enum.PageSize) *PanelFormRecordPage[T] {
+func (cpp *PanelFormRecordPage[T]) ContentSizeFn(fn func(ctx *ctxPanel.PanelPageRecord[T]) enum.PageSize) *PanelFormRecordPage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, fn)
 	return cpp
 }
 
-func (cpp *PanelFormRecordPage[T]) SubNavigable(fn func(ctx *ctxPanel.PanelPageRecordContext[T]) enum.PageSize) *PanelFormRecordPage[T] {
+func (cpp *PanelFormRecordPage[T]) SubNavigable(fn func(ctx *ctxPanel.PanelPageRecord[T]) enum.PageSize) *PanelFormRecordPage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, fn)
 	return cpp
 }
+
+func (p *PanelFormRecordPage[T]) SkipPanel() *PanelFormRecordPage[T] {
+	p.SkipPanelBool = true
+	return p
+}
+func (p *PanelFormRecordPage[T]) SkipAuth() *PanelFormRecordPage[T] { p.SkipAuthBool = true; return p }
 
 // END GENERATED METHODS
