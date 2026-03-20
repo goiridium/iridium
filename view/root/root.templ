@@ -25,9 +25,7 @@ templ Root() {
             <meta name="csrf-token" content={ csrfStr }>
             <script type="module" src={irScript} nonce={ nonce }></script>
 			<link rel="stylesheet" href="/static/assets/css/core.css"/>
-			for _, tag := range config.Config.RootTags {
-                @templ.Raw(tag)
-			}
+			@RootTags(config.Config.RootTags, nonce)
 		</head>
 		<body
 		    x-data="{ loaded: false }"
@@ -42,3 +40,4 @@ templ Root() {
 		</body>
 	</html>
 }
+
