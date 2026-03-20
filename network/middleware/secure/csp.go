@@ -16,19 +16,10 @@ func CSP(next http.Handler) http.Handler {
 		ctx := context.WithValue(r.Context(), ctxkeys.NonceKey, nonce)
 		r = r.WithContext(ctx)
 
-		w.Header().Set("Content-Security-Policy", fmt.Sprintf(`
-			default-src 'self';
-			script-src 'nonce-%s' 'strict-dynamic';
-			connect-src 'self';
-			style-src 'self';
-			img-src 'self' data:;
-			font-src 'self';
-			base-uri 'self';
-			form-action 'self';
-			frame-ancestors 'self';
-			object-src 'none';
-			require-trusted-types-for 'script';
-		`, nonce)) // may need to remove require-trusted-types-for
+		w.Header().Set("Content-Security-Policy", fmt.Sprintf(
+			"default-src 'self'; script-src 'nonce-%s' 'strict-dynamic'; connect-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; object-src 'none';",
+			nonce,
+		))
 		next.ServeHTTP(w, r)
 	})
 }
@@ -38,5 +29,5 @@ func newNonce() string {
 	if _, err := rand.Read(b); err != nil {
 		panic(err)
 	}
-	return base64.StdEncoding.EncodeToString(b)
+	return base64.RawURLEncoding.EncodeToString(b)
 }

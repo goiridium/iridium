@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/core/tools"
 )
 
 type PanelMux struct {
@@ -14,8 +15,8 @@ type PanelMux struct {
 }
 
 func NewPanelMux(routePrefix string, base *http.ServeMux, exemptPaths []string,
-	panelMiddleware []func(http.Handler) http.Handler, authMiddleware []func(http.Handler) http.Handler,
-	rootMiddleware []func(handler http.Handler) http.Handler,
+	middleware []func(http.Handler) http.Handler,
+	authMiddleware []func(http.Handler) http.Handler,
 ) *PanelMux {
 	if routePrefix == "" {
 		panic("Route prefix cannot be empty")
@@ -43,16 +44,10 @@ func NewPanelMux(routePrefix string, base *http.ServeMux, exemptPaths []string,
 			}
 
 			var handler http.Handler = next
-
-			if isExempt {
-				// Apply only general panelMiddleware, skip auth
-				handler = wrapWithMiddleware(handler, rootMiddleware...)
-			} else {
-				// Apply all panelMiddleware including auth
-				handler = wrapWithMiddleware(handler, panelMiddleware...)
-				handler = wrapWithMiddleware(handler, authMiddleware...)
-				handler = wrapWithMiddleware(handler, rootMiddleware...)
+			if !isExempt {
+				handler = tools.ChainHandlers(handler, authMiddleware...)
 			}
+			handler = tools.ChainHandlers(handler, middleware...)
 
 			handler.ServeHTTP(w, r)
 		})
@@ -85,13 +80,6 @@ func (pm *PanelMux) HandleFunc(path string, fn func(http.ResponseWriter, *http.R
 	path = validatePath(path)
 	logger.Debug("Registering route: %s", pm.routePrefix+path)
 	pm.subMux.HandleFunc(path, fn)
-}
-
-func wrapWithMiddleware(h http.Handler, middleware ...func(http.Handler) http.Handler) http.Handler {
-	for i := len(middleware) - 1; i >= 0; i-- {
-		h = middleware[i](h)
-	}
-	return h
 }
 
 // TODO - It'd be better to wrap all route construction in a type with a string builder to always build
