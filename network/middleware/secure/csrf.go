@@ -10,15 +10,32 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 )
 
+/*
+
+HEADERS AREN'T BEING SET AT ALL!! LOOK AT THE RESPONSE IN CHROME! NON OF THE SECURE HEADERS
+
+*/
+
 func CSRFMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		session, _ := auth.Store.Get(r, string(ctxkeys.CSRF))
+		key := string(ctxkeys.CSRF)
 
-		token, ok := session.Values["token"].(string)
+		session, _ := auth.Store.Get(r, key)
+		rotate := func() string {
+			t := uuid.New().String()
+			session.Values[key] = t
+			if err := session.Save(r, w); err != nil {
+				w.WriteHeader(http.StatusInternalServerError)
+				return ""
+			}
+			return t
+		}
+
+		token, ok := session.Values[key].(string)
 		if !ok || token == "" {
-			token = uuid.New().String()
-			session.Values["token"] = token
-			session.Save(r, w)
+			if token = rotate(); token == "" {
+				return
+			}
 		}
 
 		if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Method != http.MethodOptions && r.Method != http.MethodTrace {
@@ -29,6 +46,9 @@ func CSRFMiddleware(next http.Handler) http.Handler {
 			}
 			if subtle.ConstantTimeCompare([]byte(requestToken), []byte(token)) != 1 {
 				http.Error(w, "Invalid CSRF Token", http.StatusForbidden)
+				return
+			}
+			if token = rotate(); token == "" {
 				return
 			}
 		}

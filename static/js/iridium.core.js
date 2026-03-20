@@ -10,7 +10,7 @@ import "./utils/general.js"
 import { registerMobileStore } from "./utils/mobile.js";
 import { registerDarkMode } from "./utils/dark_mode.js";
 import filePond from "./components/file_upload"
-import "./components/security"
+import {registerSecurity} from "./components/security.js";
 import form from "./components/form"
 import {RegisterHtmxAlpineMorph} from "./htmx/htmx_alpine_morph.js"
 import sse from "./components/sse.js"
@@ -50,6 +50,7 @@ export function init(Alpine, htmx) {
     registerMobileStore(Alpine);
     registerDarkMode(Alpine);
     registerNavStore(Alpine);
+    registerSecurity(Alpine);
 
     // Alpine Data Loaders
     Alpine.data('global_table', table);
