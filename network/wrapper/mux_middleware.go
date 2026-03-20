@@ -1,6 +1,10 @@
 package wrapper
 
-import "net/http"
+import (
+	"net/http"
+
+	"github.com/iridiumgo/iridium/core/tools"
+)
 
 // MiddlewareMux wraps an IMux and applies middleware to every route registered through it.
 type MiddlewareMux struct {
@@ -20,7 +24,7 @@ func (m *MiddlewareMux) WithMiddleware(middleware ...func(http.Handler) http.Han
 }
 
 func (m *MiddlewareMux) Handle(path string, handler http.Handler) {
-	m.parent.Handle(path, wrapWithMiddleware(handler, m.middleware...))
+	m.parent.Handle(path, tools.ChainHandlers(handler, m.middleware...))
 }
 
 func (m *MiddlewareMux) HandleFunc(path string, fn func(http.ResponseWriter, *http.Request)) {

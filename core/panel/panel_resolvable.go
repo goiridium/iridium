@@ -45,9 +45,8 @@ type Panel struct {
 	widgets               []widget.IWidgetResolvable
 	themePath             string
 	navStyle              NavigationStyle
-	panelMiddleware       []func(next http.Handler) http.Handler
+	middleware            []func(next http.Handler) http.Handler
 	authMiddleware        []func(next http.Handler) http.Handler
-	rootMiddleware        []func(next http.Handler) http.Handler
 	sseMiddleware         []func(next http.Handler) http.Handler
 	baseMux               *http.ServeMux
 	PanelMux              wrapper.IMux
@@ -98,7 +97,7 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 		widgets:               a.widgets,
 		ThemePath:             a.themePath,
 		navStyle:              a.navStyle,
-		middleWare:            a.panelMiddleware,
+		middleWare:            a.middleware,
 		authMiddleware:        a.authMiddleware,
 		baseMux:               a.baseMux,
 		PanelMux:              a.PanelMux,
@@ -152,18 +151,13 @@ func (a *Panel) DashboardPage(page IPanel.IPanelPage) *Panel {
 	return a
 }
 
-func (a *Panel) PanelMiddleware(middleware ...func(next http.Handler) http.Handler) *Panel {
-	a.panelMiddleware = middleware
+func (a *Panel) Middleware(middleware ...func(next http.Handler) http.Handler) *Panel {
+	a.middleware = middleware
 	return a
 }
 
 func (a *Panel) AuthMiddleware(middleware ...func(next http.Handler) http.Handler) *Panel {
 	a.authMiddleware = middleware
-	return a
-}
-
-func (a *Panel) RootMiddleware(middleware ...func(next http.Handler) http.Handler) *Panel {
-	a.rootMiddleware = middleware
 	return a
 }
 
@@ -243,7 +237,7 @@ func (a *Panel) GetNavStyle() NavigationStyle {
 }
 
 func (a *Panel) GetMiddleWare() []func(next http.Handler) http.Handler {
-	return a.panelMiddleware
+	return a.middleware
 }
 
 func (a *Panel) GetAuthMiddleware() []func(next http.Handler) http.Handler {
@@ -255,7 +249,7 @@ func (a *Panel) generatePanelMux() wrapper.IMux {
 		return a.PanelMux
 	}
 	a.PanelMux = wrapper.NewPanelMux(a.path, a.baseMux, []string{"/login", "/login/"},
-		a.panelMiddleware, a.authMiddleware, a.rootMiddleware)
+		a.middleware, a.authMiddleware)
 	return a.PanelMux
 }
 
