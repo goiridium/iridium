@@ -1,6 +1,10 @@
 package wrapper
 
-import "net/http"
+import (
+	"net/http"
+
+	"github.com/iridiumgo/iridium/core/logger"
+)
 
 type GeneralMux struct {
 	baseMux *http.ServeMux
@@ -15,6 +19,7 @@ func (g *GeneralMux) HandleFunc(pattern string, handler func(w http.ResponseWrit
 }
 
 func (g *GeneralMux) Handle(pattern string, handler http.Handler) {
+	logger.Debug("GeneralMux.Handle registering: %s", pattern)
 	g.baseMux.Handle(pattern, handler)
 }
 

@@ -3,6 +3,7 @@ package context
 import (
 	"encoding/json"
 	"net/http"
+	"path"
 
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/core/auth/user"
@@ -137,6 +138,18 @@ func (a *Context) HardReload() {
 		// Normal request → standard redirect
 		http.Redirect(a.Writer, a.Request, a.Request.URL.RequestURI(), http.StatusSeeOther)
 	}
+}
+
+// HardRedirect will redirect the user via a full page reload to a specific path inside the current panel.
+// For example, calling HardRedirect("/users") will attempt to redirect the user to "/admin/users" assuming
+// your panel's base route is "/admin"
+func (a *Context) HardRedirect(url string) {
+	panelPath, ok := a.Request.Context().Value(ctxkeys.PanelPath).(string)
+	if !ok {
+		http.Error(a.Writer, "Internal Server Error", http.StatusInternalServerError)
+		return
+	}
+	http.Redirect(a.Writer, a.Request, path.Join(panelPath, url), http.StatusSeeOther)
 }
 
 // HardReload issues a full page reload to a new url.

@@ -12,7 +12,6 @@ import (
 
 	"github.com/iridiumgo/iridium/core/resource"
 	"github.com/iridiumgo/iridium/core/widget"
-	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 type PanelConcrete struct {
@@ -25,8 +24,6 @@ type PanelConcrete struct {
 	navStyle              NavigationStyle
 	middleWare            []func(next http.Handler) http.Handler
 	authMiddleware        []func(next http.Handler) http.Handler
-	baseMux               *http.ServeMux
-	PanelMux              wrapper.IMux
 	HeaderActionsArr      []actions.IActionConcrete
 	UserMenuObj           *menu.MenuConcrete
 	HeaderTemplComponents []templ.Component

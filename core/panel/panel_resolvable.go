@@ -1,15 +1,17 @@
 package panel
 
 import (
+	"context"
 	"net/http"
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/action/traits"
-	"github.com/iridiumgo/iridium/core/context"
+	ircontext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxAction"
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
+	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/core/layout/menu"
 	"github.com/iridiumgo/iridium/core/layout/navigation"
 	"github.com/iridiumgo/iridium/core/logger"
@@ -46,10 +48,11 @@ type Panel struct {
 	themePath             string
 	navStyle              NavigationStyle
 	middleware            []func(next http.Handler) http.Handler
+	panelMiddleware       []func(next http.Handler) http.Handler
 	authMiddleware        []func(next http.Handler) http.Handler
 	sseMiddleware         []func(next http.Handler) http.Handler
 	baseMux               *http.ServeMux
-	PanelMux              wrapper.IMux
+	muxStack              *wrapper.PanelMuxStack
 	LoginMux              wrapper.IMux
 	UserMenuObj           *menu.MenuResolvable[*ctxPanel.PanelMenu]
 	HeaderActionsArr      []*actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]
@@ -78,14 +81,14 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 	var concreteActions []actions.IActionConcrete
 	for _, act := range a.HeaderActionsArr {
 		concreteActions = append(concreteActions, act.Resolve(&ctxAction.Action{
-			Context: context.NewContext(r, w),
+			Context: ircontext.NewContext(r, w),
 		}))
 	}
 
 	var concreteMenu *menu.MenuConcrete
 	if a.UserMenuObj != nil {
 		concreteMenu = a.UserMenuObj.ResolveToConcrete(&ctxPanel.PanelMenu{
-			Context: context.NewContext(r, w),
+			Context: ircontext.NewContext(r, w),
 		})
 	}
 
@@ -99,8 +102,6 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 		navStyle:              a.navStyle,
 		middleWare:            a.middleware,
 		authMiddleware:        a.authMiddleware,
-		baseMux:               a.baseMux,
-		PanelMux:              a.PanelMux,
 		HeaderActionsArr:      concreteActions,
 		HeaderTemplComponents: a.HeaderTemplComponents,
 		UserMenuObj:           concreteMenu,
@@ -153,6 +154,11 @@ func (a *Panel) DashboardPage(page IPanel.IPanelPage) *Panel {
 
 func (a *Panel) Middleware(middleware ...func(next http.Handler) http.Handler) *Panel {
 	a.middleware = middleware
+	return a
+}
+
+func (a *Panel) PanelMiddleware(middleware ...func(next http.Handler) http.Handler) *Panel {
+	a.panelMiddleware = middleware
 	return a
 }
 
@@ -210,28 +216,6 @@ func (a *Panel) GetPages() []IPanel.IPanelPage {
 	return pages
 }
 
-func (a *Panel) registerPages() {
-	for _, p := range a.pages {
-		p.RegisterRoutes(a.generatePanelMux())
-	}
-}
-
-func (a *Panel) registerDashboardPage() {
-	a.dashboardPage.RegisterRoutes(a.generatePanelMux())
-}
-
-func (a *Panel) registerResources() {
-	for _, r := range a.resources {
-		r.RegisterRoutes(a.generatePanelMux())
-	}
-}
-
-func (a *Panel) registerWidgets() {
-	for _, w := range a.widgets {
-		w.RegisterRoutes(a.generatePanelMux())
-	}
-}
-
 func (a *Panel) GetNavStyle() NavigationStyle {
 	return a.navStyle
 }
@@ -244,18 +228,60 @@ func (a *Panel) GetAuthMiddleware() []func(next http.Handler) http.Handler {
 	return a.authMiddleware
 }
 
-func (a *Panel) generatePanelMux() wrapper.IMux {
-	if a.PanelMux != nil {
-		return a.PanelMux
+func (a *Panel) generateStack() *wrapper.PanelMuxStack {
+	if a.muxStack != nil {
+		return a.muxStack
 	}
-	a.PanelMux = wrapper.NewPanelMux(a.path, a.baseMux, []string{"/login", "/login/"},
-		a.middleware, a.authMiddleware)
-	return a.PanelMux
+
+	subMux := http.NewServeMux()
+
+	// Inject panel into context before stripping the prefix
+	mountHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := context.WithValue(r.Context(), ctxkeys.Panel, a)
+		ctx = context.WithValue(ctx, ctxkeys.PanelPath, a.path)
+		http.StripPrefix(a.path, subMux).ServeHTTP(w, r.WithContext(ctx))
+	})
+
+	a.baseMux.Handle(a.path+"/{path...}", mountHandler)
+	a.baseMux.Handle(a.path, mountHandler)
+
+	rootMux := wrapper.NewGeneralMux(subMux).WithMiddleware(a.middleware...)
+	panelMux := rootMux.WithMiddleware(a.panelMiddleware...)
+	authMux := panelMux.WithMiddleware(a.authMiddleware...)
+
+	a.muxStack = &wrapper.PanelMuxStack{Root: rootMux, Panel: panelMux, Auth: authMux}
+	return a.muxStack
+}
+
+func (a *Panel) registerPages() {
+	stack := a.generateStack()
+	for _, p := range a.pages {
+		p.RegisterRoutes(stack.MuxFor(p))
+	}
+	if a.loginPage != nil {
+		a.loginPage.RegisterRoutes(stack.MuxFor(a.loginPage))
+	}
+}
+
+func (a *Panel) registerDashboardPage() {
+	a.dashboardPage.RegisterRoutes(a.generateStack().Auth)
+}
+
+func (a *Panel) registerResources() {
+	// resources always need auth
+	stack := a.generateStack()
+	for _, r := range a.resources {
+		r.RegisterRoutes(stack.Auth)
+	}
+}
+func (a *Panel) registerWidgets() {
+	for _, w := range a.widgets {
+		w.RegisterRoutes(a.generateStack().Auth)
+	}
 }
 
 func (a *Panel) RegisterRoutes() {
-	a.generatePanelMux()
-	a.registerLoginPage()
+	a.generateStack()
 	a.registerDashboardPage()
 	a.registerPages()
 	a.registerResources()
@@ -263,17 +289,7 @@ func (a *Panel) RegisterRoutes() {
 	a.registerSSE()
 
 	// Register all nested actions
-	a.Execute(a.generatePanelMux())
-}
-
-func (a *Panel) registerLoginPage() {
-	if a.loginPage != nil {
-		a.loginPage.RegisterRoutes(a.generatePanelMux())
-	}
-}
-
-func (a *Panel) GetPanelMux() wrapper.IMux {
-	return a.generatePanelMux()
+	a.Execute(a.generateStack().Auth)
 }
 
 func (a *Panel) registerSSE() {

@@ -10,12 +10,6 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 )
 
-/*
-
-HEADERS AREN'T BEING SET AT ALL!! LOOK AT THE RESPONSE IN CHROME! NON OF THE SECURE HEADERS
-
-*/
-
 func CSRFMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		key := string(ctxkeys.CSRF)
