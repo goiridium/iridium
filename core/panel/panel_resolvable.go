@@ -254,6 +254,7 @@ func (a *Panel) generateStack() *wrapper.PanelMuxStack {
 }
 
 func (a *Panel) registerPages() {
+	// TODO - this does not do stack.MuxFor for sub-pages. This needs to be addressed.
 	stack := a.generateStack()
 	for _, p := range a.pages {
 		p.RegisterRoutes(stack.MuxFor(p))
