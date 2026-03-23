@@ -22,7 +22,7 @@ func Action(name string) *actions.ActionResolvable[*ctxPanel.PanelPage, *ctxPane
 	return page.NewHeaderActionResolvable[{{.QualifiedTypeName}}](name)
 }
 
-func RecordAction(name string, d driver.IDriver[{{.QualifiedTypeName}}]) *actions.ActionResolvable[*ctxPanel.PanelPageRecordContext[{{.QualifiedTypeName}}], *ctxPanel.PanelPageRecordContext[{{.QualifiedTypeName}}], {{.QualifiedTypeName}}] {
+func RecordAction(name string, d driver.IDriver[{{.QualifiedTypeName}}]) *actions.ActionResolvable[*ctxPanel.PanelPageRecord[{{.QualifiedTypeName}}], *ctxPanel.PanelPageRecord[{{.QualifiedTypeName}}], {{.QualifiedTypeName}}] {
 	// Driver is set to nil. This will be set by the pages required driver.
 	return page.NewHeaderRecordActionResolvable[{{.QualifiedTypeName}}](name, d)
 }
