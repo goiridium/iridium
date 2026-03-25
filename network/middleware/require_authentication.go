@@ -1,4 +1,4 @@
-package secure
+package middleware
 
 import (
 	"context"
