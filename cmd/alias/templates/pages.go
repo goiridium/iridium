@@ -28,20 +28,20 @@ func RecordAction(name string, d driver.IDriver[{{.QualifiedTypeName}}]) *action
 }
 
 func ListPage(t *table.TableDefinition[{{.QualifiedTypeName}}]) *panel.PanelTablePage[{{.QualifiedTypeName}}] {
-	return TablePage("List", t).
+	return PanelTablePage("List", t).
 		Title("{{.TypeName}}").
 		Description("List of {{.TypeName}}s").
 		ContentSize(enum.PageSize6Xl)
 }
 
 func ViewPage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.PanelFormRecordPage[{{.QualifiedTypeName}}] {
-	return FormRecordPage("View",  f.Disabled()).
+	return PanelFormRecordPage("View",  f.Disabled()).
 		Title("{{.TypeName}}").
 		Description("View {{.TypeName}} details.")
 }
 
 func CreatePage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.PanelFormPage[{{.QualifiedTypeName}}] {
-	return FormPage("Create",  f.
+	return PanelFormPage("Create",  f.
 		Action(func(model *{{.QualifiedTypeName}}, ctx *ctxForm.FormSubmit[{{.QualifiedTypeName}}]) error {
 			_, err := ctx.Driver.Create(model)
 			return err
@@ -52,7 +52,7 @@ func CreatePage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel
 }
 
 func EditPage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.PanelFormRecordPage[{{.QualifiedTypeName}}] {
-	return FormRecordPage("Edit", f.
+	return PanelFormRecordPage("Edit", f.
 		Action(func(model *{{.QualifiedTypeName}}, ctx *ctxForm.FormSubmit[{{.QualifiedTypeName}}]) error {
 			_, err := ctx.Driver.Update(model)
 			return err
