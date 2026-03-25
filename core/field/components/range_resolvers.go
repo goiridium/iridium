@@ -22,9 +22,9 @@ func registerRangeResolvers[T core.Model, Val types.Value]() {
 			concreteRange := &RangeConcrete{
 				BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(ctx),
 				RangeBlock: &field.RangeBlock{
-					MaxFloat:  i.MaxFloat.Get(ctx),
-					MinFloat:  i.MinFloat.Get(ctx),
-					StepFloat: i.StepFloat.Get(ctx),
+					MaxFloat:  i.MaxVal.Get(ctx),
+					MinFloat:  i.MinVal.Get(ctx),
+					StepFloat: i.StepVal.Get(ctx),
 				},
 			}
 			concreteRange.Validate(ctx, concreteRange.ValueArr, i.UserDefinedRules.GetRuleList(), concreteRange.GenerateImplicitRules())

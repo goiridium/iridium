@@ -1,7 +1,7 @@
 package fields
 
 import "github.com/iridiumgo/iridium/core/blocks/field"
-import "fmt"
+import "strconv"
 import "encoding/json"
 
 type Range struct {
@@ -18,7 +18,7 @@ templ (r *Range) Component() {
 	{{
 		value := r.GetSingleValue()
 		if value == "" {
-			value = fmt.Sprintf("%f", r.GetMin())
+            value = strconv.FormatFloat(float64(r.GetMin()), 'f', -1, 64)
 		}
 		valueByte, _ := json.Marshal(value)
     }}

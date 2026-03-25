@@ -57,8 +57,8 @@ func FormTime(name string) *components.TimeResolvable[{{.QualifiedTypeName}}, ti
 	return components.NewTimeResolvable[{{.QualifiedTypeName}}, time.Time](name)
 }
 
-func FormRange(name string) *components.RangeResolvable[{{.QualifiedTypeName}}, int] {
-	return components.NewRangeResolvable[{{.QualifiedTypeName}},int](name)
+func FormRange(name string) *components.RangeResolvable[{{.QualifiedTypeName}}, float64] {
+	return components.NewRangeResolvable[{{.QualifiedTypeName}},float64](name)
 }
 
 func FormFileUpload(name string, drivers ...files.FilePondDriver) *components.FileUploadResolvable[{{.QualifiedTypeName}},string] {

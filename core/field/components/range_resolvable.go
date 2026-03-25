@@ -16,50 +16,50 @@ import (
 
 type RangeResolvable[T core.Model, Val types.Value] struct {
 	*field.BaseFormFieldResolvable[T]
-	MaxFloat  tools.Resolvable[*ctxForm.Field[T], float32]
-	MinFloat  tools.Resolvable[*ctxForm.Field[T], float32]
-	StepFloat tools.Resolvable[*ctxForm.Field[T], float32]
+	MaxVal  tools.Resolvable[*ctxForm.Field[T], float64]
+	MinVal  tools.Resolvable[*ctxForm.Field[T], float64]
+	StepVal tools.Resolvable[*ctxForm.Field[T], float64]
 }
 
-func NewRangeResolvable[T core.Model, Val types.Value](name string) *RangeResolvable[T, Val] {
-	return &RangeResolvable[T, Val]{
+func NewRangeResolvable[T core.Model, Val types.Value](name string) *RangeResolvable[T, float64] {
+	return &RangeResolvable[T, float64]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
-		MaxFloat:                tools.Resolvable[*ctxForm.Field[T], float32]{IsStatic: true, StaticValue: constants.RangeMax},
-		MinFloat:                tools.Resolvable[*ctxForm.Field[T], float32]{IsStatic: true, StaticValue: constants.RangeMin},
-		StepFloat:               tools.Resolvable[*ctxForm.Field[T], float32]{IsStatic: true, StaticValue: constants.RangeNumericStep},
+		MaxVal:                  tools.Resolvable[*ctxForm.Field[T], float64]{IsStatic: true, StaticValue: constants.RangeMax},
+		MinVal:                  tools.Resolvable[*ctxForm.Field[T], float64]{IsStatic: true, StaticValue: constants.RangeMin},
+		StepVal:                 tools.Resolvable[*ctxForm.Field[T], float64]{IsStatic: true, StaticValue: constants.RangeNumericStep},
 	}
 }
 
 // Max specifics the maximum value of the range in float32
-func (rf *RangeResolvable[T, Val]) Max(max float32) *RangeResolvable[T, Val] {
-	tools.SetFieldValue(&rf.MaxFloat, max)
+func (rf *RangeResolvable[T, Val]) Max(max float64) *RangeResolvable[T, Val] {
+	tools.SetFieldValue(&rf.MaxVal, max)
 	return rf
 }
 
 // MaxFn is a callback alias for Max
-func (rf *RangeResolvable[T, Val]) MaxFn(fn func(fieldContext *ctxForm.Field[T]) float32) *RangeResolvable[T, Val] {
-	tools.SetFieldValue(&rf.MaxFloat, fn)
+func (rf *RangeResolvable[T, Val]) MaxFn(fn func(fieldContext *ctxForm.Field[T]) float64) *RangeResolvable[T, Val] {
+	tools.SetFieldValue(&rf.MaxVal, fn)
 	return rf
 }
 
 // Min specifics the minimum value of the range in float32.
-func (rf *RangeResolvable[T, Val]) Min(min float32) *RangeResolvable[T, Val] {
-	tools.SetFieldValue(&rf.MinFloat, min)
+func (rf *RangeResolvable[T, Val]) Min(min float64) *RangeResolvable[T, Val] {
+	tools.SetFieldValue(&rf.MinVal, min)
 	return rf
 }
 
-func (rf *RangeResolvable[T, Val]) MinFn(fn func(fieldContext *ctxForm.Field[T]) float32) *RangeResolvable[T, Val] {
-	tools.SetFieldValue(&rf.MinFloat, fn)
+func (rf *RangeResolvable[T, Val]) MinFn(fn func(fieldContext *ctxForm.Field[T]) float64) *RangeResolvable[T, Val] {
+	tools.SetFieldValue(&rf.MinVal, fn)
 	return rf
 }
 
-func (rf *RangeResolvable[T, Val]) Step(step float32) *RangeResolvable[T, Val] {
-	tools.SetFieldValue(&rf.StepFloat, step)
+func (rf *RangeResolvable[T, Val]) Step(step float64) *RangeResolvable[T, Val] {
+	tools.SetFieldValue(&rf.StepVal, step)
 	return rf
 }
 
-func (rf *RangeResolvable[T, Val]) StepFn(fn func(fieldContext *ctxForm.Field[T]) float32) *RangeResolvable[T, Val] {
-	tools.SetFieldValue(&rf.StepFloat, fn)
+func (rf *RangeResolvable[T, Val]) StepFn(fn func(fieldContext *ctxForm.Field[T]) float64) *RangeResolvable[T, Val] {
+	tools.SetFieldValue(&rf.StepVal, fn)
 	return rf
 }
 
@@ -71,11 +71,15 @@ func (rf *RangeResolvable[T, Val]) Resolve(ctx *ctxForm.Field[T]) field.IField {
 
 // Copy
 func (rf *RangeResolvable[T, Val]) Copy() field.IFormFieldResolvable[T] {
-	return &RangeResolvable[T, Val]{
+	return cloneRange[T, Val, Val](rf)
+}
+
+func cloneRange[T core.Model, From types.Value, To types.Value](rf *RangeResolvable[T, From]) *RangeResolvable[T, To] {
+	return &RangeResolvable[T, To]{
 		BaseFormFieldResolvable: rf.BaseFormFieldResolvable.Copy(),
-		MaxFloat:                rf.MaxFloat,
-		MinFloat:                rf.MinFloat,
-		StepFloat:               rf.StepFloat,
+		MaxVal:                  rf.MaxVal,
+		MinVal:                  rf.MinVal,
+		StepVal:                 rf.StepVal,
 	}
 }
 
@@ -385,11 +389,6 @@ func (ir *RangeResolvable[T, Val]) GreaterThanOrEqual(target float64, epsilon ..
 
 func (ir *RangeResolvable[T, Val]) Decimals(maxPlaces int) *RangeResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Decimals(maxPlaces))
-	return ir
-}
-
-func (ir *RangeResolvable[T, Val]) Integer() *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Integer())
 	return ir
 }
 

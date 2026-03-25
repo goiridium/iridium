@@ -9,16 +9,16 @@ import (
 
 type IRangeBlock interface {
 	IFieldBlock
-	GetMin() float32
-	GetMax() float32
-	GetStep() float32
+	GetMin() float64
+	GetMax() float64
+	GetStep() float64
 	BlockComponent(block IRangeBlock) templ.Component
 }
 
 type RangeBlock struct {
-	MinFloat  float32
-	MaxFloat  float32
-	StepFloat float32
+	MinFloat  float64
+	MaxFloat  float64
+	StepFloat float64
 }
 
 func NewRangeBlock() *RangeBlock {
@@ -29,15 +29,15 @@ func NewRangeBlock() *RangeBlock {
 	}
 }
 
-func (rb *RangeBlock) GetMin() float32 {
+func (rb *RangeBlock) GetMin() float64 {
 	return rb.MinFloat
 }
 
-func (rb *RangeBlock) GetMax() float32 {
+func (rb *RangeBlock) GetMax() float64 {
 	return rb.MaxFloat
 }
 
-func (rb *RangeBlock) GetStep() float32 {
+func (rb *RangeBlock) GetStep() float64 {
 	return rb.StepFloat
 }
 
