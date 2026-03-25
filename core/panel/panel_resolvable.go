@@ -16,7 +16,6 @@ import (
 	"github.com/iridiumgo/iridium/core/layout/navigation"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/page"
-	"github.com/iridiumgo/iridium/core/page/example"
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 	"github.com/iridiumgo/iridium/core/resource"
 	"github.com/iridiumgo/iridium/core/tools"
@@ -39,11 +38,8 @@ type Panel struct {
 	id                    string
 	path                  string
 	resources             map[string]resource.INavigableResource
-	pages                 map[string]IPanel.IPanelPage
-	loginPage             page.IPage
-	registrationPage      page.IPage
-	passwordResetPage     page.IPage
-	dashboardPage         page.IPage
+	panelPages            map[string]IPanel.IPanelPage
+	pages                 []page.IPage
 	widgets               []widget.IWidgetResolvable
 	themePath             string
 	navStyle              NavigationStyle
@@ -65,15 +61,13 @@ type Panel struct {
 func NewPanel(mux *http.ServeMux) *Panel {
 	return &Panel{
 		resources:             make(map[string]resource.INavigableResource),
-		pages:                 make(map[string]IPanel.IPanelPage),
+		panelPages:            make(map[string]IPanel.IPanelPage),
 		path:                  routes.DefaultRoutePrefixAdmin,
 		id:                    routes.DefaultNamePrefixAdmin,
 		baseMux:               mux,
 		Actionable:            traits.NewActionable(),
 		HeaderTemplComponents: GetDefaultHeaderTemplComponents(),
-		dashboardPage:         example.GetDefaultDashboard(),
 		NavTopMenu:            *navigation.NewNavTopMenu(),
-		loginPage:             example.UserLoginPage(),
 	}
 }
 
@@ -97,7 +91,7 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 		id:                    a.id,
 		path:                  a.path,
 		resources:             a.resources,
-		pages:                 a.pages,
+		pages:                 a.panelPages,
 		widgets:               a.widgets,
 		ThemePath:             a.themePath,
 		navStyle:              a.navStyle,
@@ -131,25 +125,20 @@ func (a *Panel) Resources(resource ...resource.INavigableResource) *Panel {
 	return a
 }
 
-func (a *Panel) Pages(page ...IPanel.IPanelPage) *Panel {
+func (a *Panel) PanelPages(page ...IPanel.IPanelPage) *Panel {
 	for _, p := range page {
-		a.pages[p.GetSlug()] = p
+		a.panelPages[p.GetSlug()] = p
 	}
+	return a
+}
+
+func (a *Panel) Pages(pageV ...page.IPage) *Panel {
+	a.pages = pageV
 	return a
 }
 
 func (a *Panel) NavStyle(style NavigationStyle) *Panel {
 	a.navStyle = style
-	return a
-}
-
-func (a *Panel) LoginPage(page page.IPage) *Panel {
-	a.loginPage = page
-	return a
-}
-
-func (a *Panel) DashboardPage(page IPanel.IPanelPage) *Panel {
-	a.dashboardPage = page
 	return a
 }
 
@@ -211,7 +200,7 @@ func (a *Panel) GetResources() []resource.INavigableResource {
 
 func (a *Panel) GetPages() []IPanel.IPanelPage {
 	var pages []IPanel.IPanelPage
-	for _, p := range a.pages {
+	for _, p := range a.panelPages {
 		pages = append(pages, p)
 	}
 	return pages
@@ -257,16 +246,12 @@ func (a *Panel) generateStack() *wrapper.PanelMuxStack {
 func (a *Panel) registerPages() {
 	// TODO - this does not do stack.MuxFor for sub-pages. This needs to be addressed.
 	stack := a.generateStack()
+	for _, p := range a.panelPages {
+		p.RegisterRoutes(stack.MuxFor(p))
+	}
 	for _, p := range a.pages {
 		p.RegisterRoutes(stack.MuxFor(p))
 	}
-	if a.loginPage != nil {
-		a.loginPage.RegisterRoutes(stack.MuxFor(a.loginPage))
-	}
-}
-
-func (a *Panel) registerDashboardPage() {
-	a.dashboardPage.RegisterRoutes(a.generateStack().Auth)
 }
 
 func (a *Panel) registerResources() {
@@ -284,7 +269,6 @@ func (a *Panel) registerWidgets() {
 
 func (a *Panel) RegisterRoutes() {
 	a.generateStack()
-	a.registerDashboardPage()
 	a.registerPages()
 	a.registerResources()
 	a.registerWidgets()

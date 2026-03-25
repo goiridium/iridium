@@ -14,7 +14,7 @@ func NewTestPanel(mux *http.ServeMux) *panel.Panel {
 		ID("test").
 		Path("test").
 		Resources(city.NewCityResource(), company.NewCompanyResource()).
-		Pages().
+		PanelPages().
 		RootMiddleware(
 			middleware.SetPanel,
 		).
