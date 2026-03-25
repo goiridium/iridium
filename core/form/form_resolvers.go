@@ -94,6 +94,7 @@ func RegisterFormResolver[T core.Model]() {
 				SubmitVisibleBool: submitVisible,
 				GridColumnsMap:    formDefinition.GridColumnsMap,
 				DisabledBool:      formDefinition.DisabledBool,
+				HideFooterBool:    formDefinition.HideFooterBool,
 			}, nil
 		},
 	)
@@ -166,6 +167,7 @@ func RegisterFormResolver[T core.Model]() {
 				GridColumnsMap:    formDefinition.GridColumnsMap,
 				DisabledBool:      formDefinition.DisabledBool,
 				TouchedFields:     touched.ToSlice(),
+				HideFooterBool:    formDefinition.HideFooterBool,
 			}, nil
 		},
 	)
@@ -226,6 +228,7 @@ func RegisterFormResolver[T core.Model]() {
 					GridColumnsMap:    formDefinition.GridColumnsMap,
 					DisabledBool:      formDefinition.DisabledBool,
 					TouchedFields:     data.TouchedFields.ToSlice(),
+					HideFooterBool:    formDefinition.HideFooterBool,
 				}
 				return concrete, nil
 			}
@@ -284,6 +287,7 @@ func RegisterFormResolver[T core.Model]() {
 				FormHooksArr:   v.FormHooksArr,
 				ModelDriver:    v.ModelDriver,
 				DisabledBool:   v.DisabledBool.Get(ctx),
+				HideFooterBool: v.HideFooterBool.Get(ctx),
 			}
 			// Disable all fields if form is disabled
 			if r.DisabledBool {

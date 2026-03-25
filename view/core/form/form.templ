@@ -63,7 +63,7 @@ templ (cf *Form) Component() {
         }
       }
 
-      if cf.SubmitVisibleBool || len(cf.FooterActions) > 0 {
+      if (cf.SubmitVisibleBool || len(cf.FooterActions) > 0) && !cf.HideFooterBool {
           <div
             data-form-footer
             class={fieldUtil.BuildColumnSpanAttrs(cf.GridColumnsMap)}

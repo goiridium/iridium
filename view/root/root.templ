@@ -24,7 +24,7 @@ templ Root() {
 			<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
             <meta name="csrf-token" content={ csrfStr }>
             <script type="module" src={irScript} nonce={ nonce }></script>
-			<link rel="stylesheet" href="/static/assets/css/core.css"/>
+			<link rel="stylesheet" href="/static/assets/css/core.css" nonce={ nonce }/>
 			@RootTags(config.Config.RootTags, nonce)
 		</head>
 		<body

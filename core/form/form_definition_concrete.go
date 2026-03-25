@@ -15,6 +15,7 @@ type FormDefinitonConcrete[T any] struct {
 	FormHooksArr   *FormLifecycleHooks[T]
 	ModelDriver    driver.IDriver[T]
 	DisabledBool   bool
+	HideFooterBool bool
 }
 
 // AcceptedFieldsNames returns a list of field name that were defined apart of the form.
