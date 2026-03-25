@@ -28,6 +28,7 @@ type FormDefinitionResolvable[T core.Model] struct {
 	FormHooksArr                *FormLifecycleHooks[T]
 	ModelDriver                 driver.IDriver[T]
 	DisabledBool                tools.Resolvable[*ctxForm.FormSubmit[T], bool]
+	HideFooterBool              tools.Resolvable[*ctxForm.FormSubmit[T], bool]
 }
 
 func NewForm[T core.Model](driver driver.IDriver[T]) *FormDefinitionResolvable[T] {
@@ -40,6 +41,7 @@ func NewForm[T core.Model](driver driver.IDriver[T]) *FormDefinitionResolvable[T
 		Actionable:                  traits2.NewActionable(),
 		FormHooksArr:                NewFormLifecycleHooks[T](driver),
 		ModelDriver:                 driver,
+		HideFooterBool:              tools.Resolvable[*ctxForm.FormSubmit[T], bool]{IsStatic: true, StaticValue: false},
 	}
 }
 
@@ -183,6 +185,15 @@ func (fd *FormDefinitionResolvable[T]) Disabled() *FormDefinitionResolvable[T] {
 func (fd *FormDefinitionResolvable[T]) DisabledFn(disabled func(ctx *ctxForm.FormSubmit[T]) bool) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.DisabledBool, disabled)
 	fd.Actionable = traits2.NewActionable()
+	return fd
+}
+
+func (fd *FormDefinitionResolvable[T]) HideFooter() *FormDefinitionResolvable[T] {
+	tools.SetFieldValue(&fd.HideFooterBool, true)
+	return fd
+}
+func (fd *FormDefinitionResolvable[T]) HideFooterFn(fn func(ctx *ctxForm.FormSubmit[T]) bool) *FormDefinitionResolvable[T] {
+	tools.SetFieldValue(&fd.HideFooterBool, fn)
 	return fd
 }
 

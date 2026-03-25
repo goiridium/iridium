@@ -3,7 +3,6 @@ package context
 import (
 	"encoding/json"
 	"net/http"
-	"path"
 
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/core/auth/user"
@@ -74,92 +73,73 @@ func (a *Context) GetPanelPath() string {
 	return panelPrefix.(string)
 }
 
-// HXRedirect will perform an HTMX redirect to the given URL, swapping the content of the #content element
-// with the response from the URL.
-// HXRedirect prepends the current panel route to the provided URL. So a url of "/appointments" will become "/admin/appointments"
-// if your panel is called "admin" for example.
-// See HXRedirectRaw for full control
+// HXRedirect performs an HTMX-boosted navigation to a panel-relative URL,
+// swapping only the #content element.
 func (a *Context) HXRedirect(url string) {
 	a.HXRedirectRaw(a.GetPanelPath() + url)
 }
 
-// HXRedirect will perform an HTMX redirect to the given URL, swapping the content of the #content element
-// with the response from the URL.
+// HXRedirectRaw performs an HTMX-boosted navigation to an absolute URL,
+// swapping only the #content element.
 func (a *Context) HXRedirectRaw(url string) {
-	data := struct {
-		Path   string `json:"path"`
-		Target string `json:"target"`
-		Swap   string `json:"swap"`
-	}{
-		Path:   url,
-		Target: "#content",
-		Swap:   "innerHTML",
-	}
-	jsonData, err := json.MarshalIndent(data, "", "  ")
+	payload, err := json.Marshal(map[string]string{
+		"path":   url,
+		"target": "#content",
+		"swap":   "innerHTML",
+	})
 	if err != nil {
-		panic(err)
-	}
-	a.Writer.Header().Set("HX-Location", string(jsonData))
-}
-
-// Reload is a `soft` reload that tries to reload only the content inside of the #content div (like a form or table).
-// It tries not to reload your sidebar, or any other content other than your main page content, if possible.
-func (a *Context) Reload() {
-	redirectRoute := a.Request.Header.Get("Hx-Current-Url")
-	if redirectRoute == "" {
-		redirectRoute = a.Request.URL.RequestURI()
-	}
-
-	if a.Request.Header.Get("HX-Request") == "true" {
-		locationPayload := map[string]string{
-			"path":   redirectRoute,
-			"target": "#content",
-			"swap":   "morph",
-		}
-
-		jsonPayload, err := json.Marshal(locationPayload)
-		if err != nil {
-			// Fallback if JSON fails
-			a.Writer.Header().Set("HX-Location", redirectRoute)
-		} else {
-			a.Writer.Header().Set("HX-Location", string(jsonPayload))
-		}
-	} else {
-		http.Redirect(a.Writer, a.Request, redirectRoute, http.StatusSeeOther)
-	}
-}
-
-// HardReload issues a full page reload. This will reload all scripts, the current page, etc.
-func (a *Context) HardReload() {
-	if a.Request.Header.Get("HX-Request") == "true" {
-		a.Writer.Header().Set("HX-Refresh", "true")
-		a.Writer.WriteHeader(http.StatusOK)
-	} else {
-		// Normal request → standard redirect
-		http.Redirect(a.Writer, a.Request, a.Request.URL.RequestURI(), http.StatusSeeOther)
-	}
-}
-
-// HardRedirect will redirect the user via a full page reload to a specific path inside the current panel.
-// For example, calling HardRedirect("/users") will attempt to redirect the user to "/admin/users" assuming
-// your panel's base route is "/admin"
-func (a *Context) HardRedirect(url string) {
-	panelPath, ok := a.Request.Context().Value(ctxkeys.PanelPath).(string)
-	if !ok {
 		http.Error(a.Writer, "Internal Server Error", http.StatusInternalServerError)
 		return
 	}
-	http.Redirect(a.Writer, a.Request, path.Join(panelPath, url), http.StatusSeeOther)
+	a.Writer.Header().Set("HX-Location", string(payload))
 }
 
-// HardReload issues a full page reload to a new url.
-func (a *Context) HardReloadTo(url string) {
+// Reload performs a soft reload of the #content element only, preserving the
+// sidebar and other layout chrome. Falls back to a full redirect for non-HTMX requests.
+func (a *Context) Reload() {
+	currentURL := a.Request.Header.Get("HX-Current-Url")
+	if currentURL == "" {
+		currentURL = a.Request.URL.RequestURI()
+	}
+
+	if a.Request.Header.Get("HX-Request") != "true" {
+		http.Redirect(a.Writer, a.Request, currentURL, http.StatusSeeOther)
+		return
+	}
+
+	payload, err := json.Marshal(map[string]string{
+		"path":   currentURL,
+		"target": "#content",
+		"swap":   "morph",
+	})
+	if err != nil {
+		// Plain string fallback is valid for HX-Location
+		a.Writer.Header().Set("HX-Location", currentURL)
+		return
+	}
+	a.Writer.Header().Set("HX-Location", string(payload))
+}
+
+// HardReload triggers a full page reload of the current URL, re-fetching all
+// scripts and layout. Works for both HTMX and standard requests.
+func (a *Context) HardReload() {
+	a.HardRedirect(a.Request.URL.RequestURI())
+}
+
+// HardRedirect triggers a full page navigation to a panel-relative URL.
+// Unlike HXRedirect, this reloads the entire page including scripts and layout.
+func (a *Context) HardRedirect(url string) {
+	a.HardRedirectRaw(a.GetPanelPath() + url)
+}
+
+// HardRedirectRaw triggers a full page navigation to an absolute URL.
+// Unlike HXRedirectRaw, this reloads the entire page including scripts and layout.
+func (a *Context) HardRedirectRaw(url string) {
 	if a.Request.Header.Get("HX-Request") == "true" {
 		a.Writer.Header().Set("HX-Redirect", url)
 		a.Writer.WriteHeader(http.StatusOK)
 		return
 	}
-
 	http.Redirect(a.Writer, a.Request, url, http.StatusSeeOther)
 }
 

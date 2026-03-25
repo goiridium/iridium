@@ -21,6 +21,7 @@ type FormConcrete struct {
 	SubmitVisibleBool bool
 	DisabledBool      bool
 	TouchedFields     []string
+	HideFooterBool    bool
 }
 
 func (fi *FormConcrete) Component() templ.Component {

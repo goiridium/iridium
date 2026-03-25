@@ -24,6 +24,7 @@ func UserLoginPage[T user.IUser](d driver.IDriver[T]) page.IPage {
 
 	p := panel.NewFormPage[T]("login", "/login", GetLoginForm[T](d)).
 		SkipAuth().
+		SkipPanel().
 		View(func(w http.ResponseWriter, r *http.Request, f *form.FormConcrete) (templ.Component, error) {
 			return NewLogin(f).Component(), nil
 		})
@@ -57,5 +58,6 @@ func GetLoginForm[T user.IUser](d driver.IDriver[T]) *form.FormDefinitionResolva
 			}
 			ctx.HardRedirect("/")
 			return nil
-		})
+		}).
+		HideFooter()
 }
