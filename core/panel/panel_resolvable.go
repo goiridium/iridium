@@ -73,6 +73,7 @@ func NewPanel(mux *http.ServeMux) *Panel {
 		HeaderTemplComponents: GetDefaultHeaderTemplComponents(),
 		dashboardPage:         example.GetDefaultDashboard(),
 		NavTopMenu:            *navigation.NewNavTopMenu(),
+		loginPage:             example.UserLoginPage(),
 	}
 }
 
