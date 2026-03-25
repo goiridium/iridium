@@ -73,8 +73,8 @@ func FormTime(name string) *components.TimeResolvable[User, time.Time] {
 	return components.NewTimeResolvable[User, time.Time](name)
 }
 
-func FormRange(name string) *components.RangeResolvable[User, int] {
-	return components.NewRangeResolvable[User, int](name)
+func FormRange(name string) *components.RangeResolvable[User, float64] {
+	return components.NewRangeResolvable[User, float64](name)
 }
 
 func FormFileUpload(name string, drivers ...files.FilePondDriver) *components.FileUploadResolvable[User, string] {
@@ -243,20 +243,20 @@ func RecordAction(name string, d driver.IDriver[User]) *actions.ActionResolvable
 }
 
 func ListPage(t *table.TableDefinition[User]) *panel.PanelTablePage[User] {
-	return TablePage("List", t).
+	return PanelTablePage("List", t).
 		Title("User").
 		Description("List of Users").
 		ContentSize(enum.PageSize6Xl)
 }
 
 func ViewPage(f *form.FormDefinitionResolvable[User]) *panel.PanelFormRecordPage[User] {
-	return FormRecordPage("View", f.Disabled()).
+	return PanelFormRecordPage("View", f.Disabled()).
 		Title("User").
 		Description("View User details.")
 }
 
 func CreatePage(f *form.FormDefinitionResolvable[User]) *panel.PanelFormPage[User] {
-	return FormPage("Create", f.
+	return PanelFormPage("Create", f.
 		Action(func(model *User, ctx *ctxForm.FormSubmit[User]) error {
 			_, err := ctx.Driver.Create(model)
 			return err
@@ -267,7 +267,7 @@ func CreatePage(f *form.FormDefinitionResolvable[User]) *panel.PanelFormPage[Use
 }
 
 func EditPage(f *form.FormDefinitionResolvable[User]) *panel.PanelFormRecordPage[User] {
-	return FormRecordPage("Edit", f.
+	return PanelFormRecordPage("Edit", f.
 		Action(func(model *User, ctx *ctxForm.FormSubmit[User]) error {
 			_, err := ctx.Driver.Update(model)
 			return err
@@ -276,16 +276,24 @@ func EditPage(f *form.FormDefinitionResolvable[User]) *panel.PanelFormRecordPage
 		Description("Editing a User.")
 }
 
-func TablePage(name string, t *table.TableDefinition[User]) *panel.PanelTablePage[User] {
+func PanelTablePage(name string, t *table.TableDefinition[User]) *panel.PanelTablePage[User] {
 	return panel.NewPanelTablePage[User](name, name, t)
 }
 
-func FormPage(name string, f *form.FormDefinitionResolvable[User]) *panel.PanelFormPage[User] {
+func PanelFormPage(name string, f *form.FormDefinitionResolvable[User]) *panel.PanelFormPage[User] {
 	return panel.NewPanelFormPage[User](name, name, f)
 }
 
-func FormRecordPage(name string, f *form.FormDefinitionResolvable[User]) *panel.PanelFormRecordPage[User] {
+func PanelFormRecordPage(name string, f *form.FormDefinitionResolvable[User]) *panel.PanelFormRecordPage[User] {
 	return panel.NewPanelFormRecordPage[User](name, "/{id}/"+name, f)
+}
+
+func FormPage(name string, f *form.FormDefinitionResolvable[User]) *panel.FormPage[User] {
+	return panel.NewFormPage[User](name, name, f)
+}
+
+func TablePage(name string, t *table.TableDefinition[User]) *panel.TablePage[User] {
+	return panel.NewTablePage[User](name, name, t)
 }
 
 // Pair is a shorthand for collections.Pair[string,string].

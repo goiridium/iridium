@@ -1,7 +1,7 @@
 package constants
 
 const (
-	RangeNumericStep float32 = 0.01
-	RangeMin         float32 = 0
-	RangeMax         float32 = 100
+	RangeNumericStep float64 = 1
+	RangeMin         float64 = 0
+	RangeMax         float64 = 100
 )
