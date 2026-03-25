@@ -1,28 +1,24 @@
-//go:generate go run github.com/iridiumgo/iridium/cmd/alias -group=resource -type=IUser -source=./bootstrap/auth/user.go -driver=gorm
+//go:generate go run github.com/iridiumgo/iridium/cmd/alias -type=User
 package example
 
 import (
 	"net/http"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/auth/user"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/form"
-	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/notification"
 	"github.com/iridiumgo/iridium/core/page"
-	"github.com/iridiumgo/iridium/core/page/panel"
 )
 
-func UserLoginPage[T user.IUser](d driver.IDriver[T]) page.IPage {
-	// TODO - allow alias maker to accept interfaces
-	batch.RegisterUserType[T]()
+type User struct {
+	Email    string
+	Password string
+}
 
-	p := panel.NewFormPage[T]("login", "/login", GetLoginForm[T](d)).
+func UserLoginPage() page.IPage {
+	p := FormPage("login", GetLoginForm()).
 		SkipAuth().
 		SkipPanel().
 		View(func(w http.ResponseWriter, r *http.Request, f *form.FormConcrete) (templ.Component, error) {
@@ -37,22 +33,21 @@ func UserLoginPage[T user.IUser](d driver.IDriver[T]) page.IPage {
 	return p
 }
 
-func GetLoginForm[T user.IUser](d driver.IDriver[T]) *form.FormDefinitionResolvable[T] {
-	return form.NewForm[T](d).
+func GetLoginForm() *form.FormDefinitionResolvable[User] {
+	return Form().
 		Schema(
-			components.NewInputResolvable[T, string]("Email").
+			FormInput("Email").
 				Live().
-				AfterStateUpdated(func(state string, ctx *ctxForm.Field[T]) (string, error) {
-					logger.Info("Email changed to %s", state)
-					return state, nil
-				}),
-			components.NewInputResolvable[T, string]("Password").
+				Email(),
+			FormInput("Password").
 				Password(),
 		).
-		Action(func(model *T, ctx *ctxForm.FormSubmit[T]) error {
-			_, err := ctx.LoginUser(ctx.Data["Email"][0], ctx.Data["Password"][0])
+		Action(func(model *User, ctx *ctxForm.FormSubmit[User]) error {
+			_, err := ctx.LoginUser(model.Email, model.Password)
 			if err != nil {
-				notification.New("Failed Login").
+				notification.New("Login Failed").
+					Danger().
+					Description("Please try again...").
 					Send(ctx)
 				return nil
 			}
