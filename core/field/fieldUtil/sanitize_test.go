@@ -3,7 +3,7 @@ package fieldUtil_test
 import (
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/field/util"
+	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 )
 
 func TestSanitizeNameToId(t *testing.T) {

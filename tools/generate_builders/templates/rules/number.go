@@ -12,6 +12,7 @@ var NumberRules = map[string]string{
 	"GreaterThanOrEqual": GreaterThanOrEqual,
 	"LessThan":           LessThan,
 	"LessThanOrEqual":    LessThanOrEqual,
+	"Step":               Step,
 }
 
 var Numeric = `
@@ -87,6 +88,14 @@ func (ir *{{.Name}}Resolvable[T,Val]) LessThan(target float64) *{{.Name}}Resolva
 var LessThanOrEqual = `
 func (ir *{{.Name}}Resolvable[T,Val]) LessThanOrEqual(target float64, epsilon ...float64) *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LessThanOrEqual(target, epsilon...))
+	return ir
+}
+`
+
+var Step = `
+// Step validates that the field value is a multiple of the given step.
+func (ir *{{.Name}}Resolvable[T,Val]) Step(step float64, epsilon ...float64) *{{.Name}}Resolvable[T,Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Step(step, epsilon...))
 	return ir
 }
 `

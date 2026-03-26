@@ -9,7 +9,6 @@ import (
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/table"
-	networkTable "github.com/iridiumgo/iridium/network/core/table"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
@@ -34,7 +33,7 @@ func (fp *TablePage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (te
 
 func (fp *TablePage[T]) RegisterRoutes(mux wrapper.IMux) {
 	fp.BasePage.RegisterRoutes(mux, fp.GetComponent)
-	networkTable.RegisterRoutes[T](fp.TableResolvable, mux)
+	fp.TableResolvable.RegisterRoutes(mux)
 }
 
 func (fp *TablePage[T]) CanAccess(fn func(ctx *context.Context) bool) *TablePage[T] {
@@ -55,7 +54,7 @@ func (fp *TablePage[T]) CanAccess(fn func(ctx *context.Context) bool) *TablePage
 
 func (fp *TablePage[T]) Slug(value string) {
 	fp.SlugStr = value
-	fp.TableResolvable.Slug(value)
+	fp.TableResolvable.SetSlug(value)
 }
 
 func (fp *TablePage[T]) CustomMiddleware(middleware ...func(http.Handler) http.Handler) *TablePage[T] {

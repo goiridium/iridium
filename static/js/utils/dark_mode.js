@@ -17,4 +17,10 @@ export function registerDarkMode(Alpine) {
             document.documentElement.className = this.on ? 'dark' : 'light';
         }
     });
+
+    Alpine.data('theme_switcher', () => ({
+        toggle() {
+            Alpine.store('darkMode').toggle();
+        }
+    }));
 }

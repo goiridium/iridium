@@ -1,9 +1,9 @@
 package table
 
-import "fmt"
 import "github.com/iridiumgo/iridium/core/field/components"
 import "github.com/iridiumgo/iridium/core/table"
-import  "github.com/iridiumgo/iridium/core"
+import "github.com/iridiumgo/iridium/core"
+import "fmt"
 
 type TableRow[T core.Model] struct {
     *table.TableRowInstance[T]
@@ -24,7 +24,7 @@ templ (row *TableRow[T]) Component() {
     if row.IsInfiniteTrigger {
        <tr
            if row.ClickUrl != "" {
-               x-on:click="clickTableRow($event)"
+               x-on:click="clickTableRow"
                hx-trigger="row-click"
                hx-get={ row.ClickUrl }
                hx-push-url="true"
@@ -32,12 +32,14 @@ templ (row *TableRow[T]) Component() {
                hx-swap="innerHTML"
            }
            class="table-row"
-           x-data={ fmt.Sprintf(`{ rowId: '%s', nextPage: %d, infiniteUrl: '%s' }`, rowId, row.InfiniteTriggerNextPage, infiniteUrl) }
-           x-init="initInfiniteRow($el, rowId, nextPage, infiniteUrl)"
+           data-row-id={ rowId }
+           data-infinite-trigger
+           data-next-page={ fmt.Sprint(row.InfiniteTriggerNextPage) }
+           data-infinite-url={ infiniteUrl }
            if row.IsSelectable {
-               @mousedown.shift.prevent="startDrag(rowId)"
-               @mouseenter="handleDragEnter(rowId)"
-               @mouseup.prevent="stopDrag()"
+               @mousedown.shift.prevent="handleStartDrag"
+               @mouseenter="handleDragEnterEvent"
+               @mouseup.prevent="stopDrag"
            }
        >
            @row.TableRowContent()
@@ -46,29 +48,29 @@ templ (row *TableRow[T]) Component() {
         if row.ClickUrl == "" {
             <tr
                 class="table-row"
-                x-init={ "addRowId(" + rowId + ")" }
+                data-row-id={ rowId }
                 if row.IsSelectable {
-                    @mousedown.shift.prevent={"startDrag(" + rowId + ")"}
-                    @mouseenter={"handleDragEnter(" + rowId +")"}
-                    @mouseup.prevent="stopDrag()"
+                    @mousedown.shift.prevent="handleStartDrag"
+                    @mouseenter="handleDragEnterEvent"
+                    @mouseup.prevent="stopDrag"
                 }
             >
                 @row.TableRowContent()
             </tr>
         } else {
             <tr
-                x-on:click="clickTableRow($event)"
+                x-on:click="clickTableRow"
                 hx-trigger="row-click"
                 hx-get={ row.ClickUrl }
                 hx-push-url="true"
                 hx-target="#content"
                 hx-swap="innerHTML"
                 class="table-row"
-                x-init={ "addRowId(" + rowId + ")" }
+                data-row-id={ rowId }
                 if row.IsSelectable {
-                    @mousedown.shift.prevent={"startDrag(" + rowId + ")"}
-                    @mouseenter={"handleDragEnter(" + rowId +")"}
-                    @mouseup.prevent="stopDrag()"
+                    @mousedown.shift.prevent="handleStartDrag"
+                    @mouseenter="handleDragEnterEvent"
+                    @mouseup.prevent="stopDrag"
                 }
             >
                 @row.TableRowContent()
@@ -84,13 +86,16 @@ templ (row *TableRow[T]) TableRowContent() {
 
     if row.IsSelectable {
        <td @click.stop class="table-row-checkbox-cell">
-          <div class="table-row-checkbox-wrapper">
+          <div class="table-row-checkbox-wrapper"
+               x-data="global_table_row_check"
+               data-row-id={ rowId }
+          >
               @components.NewSwitchConcrete("switch").
                  Label("").
                  CheckBox().
                  Attributes(map[string]any{
-                    ":checked": "isRowSelected(" + rowId + ")",
-                    "@change":  "toggleRowSelection(" + rowId + ")",
+                    ":checked": "rowSelected",
+                    "@change":  "toggleRow",
                  }).
                  Component()
           </div>

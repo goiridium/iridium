@@ -7,9 +7,16 @@
     "build:css": "npx @tailwindcss/cli -i ./static/core.css -o ./static/assets/css/core.css --minify",
     "build:js": "vite build",
     "build": "npm run build:css && npm run build:js",
-    "dev": "vite"
+    "dev": "vite",
+    "test": "bash scripts/test-all.sh",
+    "test:verbose": "bash scripts/test-all.sh --verbose",
+    "test:go": "bash scripts/test-all.sh --go-only",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:report": "playwright show-report test/e2e/report"
   },
   "devDependencies": {
+    "@playwright/test": "^1.58.2",
     "copyfiles": "^2.4.1",
     "tailwindcss": "^4.1.12",
     "terser": "^5.44.1",

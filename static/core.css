@@ -134,7 +134,7 @@
     * {
         @apply border-border outline-ring/50;
         scrollbar-width: thin;  /* Firefox */
-        scrollbar-color: rgba(100,100,100,0.3) transparent;
+        scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
     }
     html {
         @apply scroll-smooth;
@@ -148,20 +148,20 @@
     }
 
     *:not(select)::-webkit-scrollbar {
-        width: 6px;
+        width: var(--scrollbar-width);
     }
 
     *:not(select)::-webkit-scrollbar-track {
-        background: transparent;
+        background: var(--scrollbar-track);
     }
 
     *:not(select)::-webkit-scrollbar-thumb {
-        background-color: rgba(100,100,100,0.3);
-        border-radius: 9999px;
+        background-color: var(--scrollbar-thumb);
+        border-radius: var(--scrollbar-radius);
     }
 
     *:not(select)::-webkit-scrollbar-thumb:hover {
-        background-color: rgba(100,100,100,0.5);
+        background-color: color-mix(in oklch, var(--scrollbar-thumb) 100%, black 20%);
     }
 
     /* Alpine.js */
@@ -247,10 +247,6 @@
 }
 
 @layer components {
-    .form {
-        @apply grid gap-4;
-    }
-
     [data-login-container] {
         @apply min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-background to-muted/20 p-4 gap-6;
     }
@@ -828,7 +824,6 @@
 }
 
 /* Input */
-/* Input */
 @layer components {
     .form input[type='text'],
     .form input[type='email'],
@@ -1055,7 +1050,6 @@
 }
 
 /* Range */
-/* Range */
 @layer components {
     .ir-range {
         @apply flex gap-2;
@@ -1182,26 +1176,74 @@
     }
 
     .select-trigger {
-        @apply appearance-none file:text-foreground placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground dark:bg-input/30 border-input flex h-9 w-full min-w-0 rounded-md border bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm;
+        /* Standard base styles */
+        @apply appearance-none file:text-foreground placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground dark:bg-input/30 border-input flex items-stretch p-0 w-full min-w-0 rounded-md border bg-transparent text-base shadow-xs transition-[color,box-shadow] outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm;
         @apply focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px];
         @apply aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive;
         @apply overflow-hidden;
 
         &.single {
-            @apply h-9;
+            @apply h-9; /* Fixed height for single */
         }
 
         &.multi {
-            @apply min-h-9 h-auto py-1.5;
+            @apply min-h-9 h-auto; /* Auto height for multi-wrap */
         }
 
-        /* Container for text/badges */
+        /* Prefix and Postfix Blocks */
+        [data-select-prefix],
+        [data-select-postfix] {
+            /* flex-1 with items-stretch on the parent makes these fill height */
+            @apply flex shrink-0 items-center justify-center w-9 bg-muted/50 text-muted-foreground transition-colors self-stretch;
+
+            /* Ensures the background/border spans the full height even in multi-select */
+            height: auto;
+            min-height: 100%;
+
+            &:empty {
+                display: none;
+            }
+
+            svg {
+                @apply size-4;
+            }
+        }
+
+        [data-select-prefix] {
+            @apply border-r border-input; /* Match the main border color */
+        }
+
+        [data-select-postfix] {
+            @apply border-l border-input; /* Match the main border color */
+        }
+
+        /* Middle Content Area */
         [data-select-content] {
-            @apply flex flex-1 items-center gap-1.5 text-left min-w-0;
+            @apply flex flex-1 items-center gap-1.5 text-left min-w-0 px-3 py-1;
 
             &.flex-wrap {
                 @apply flex-wrap;
             }
+        }
+
+        /* Actions Area (Clear & Chevron) */
+        [data-select-actions] {
+            @apply flex shrink-0 items-center gap-1.5 px-2;
+
+            /* If no postfix icon is present, keep the standard right padding */
+            &:last-child {
+                @apply pr-3;
+            }
+
+            > svg {
+                @apply size-4 shrink-0 opacity-50;
+            }
+        }
+
+        /* Multi-select Badges */
+        [data-select-badge] {
+            @apply max-w-full inline-flex items-center gap-1 truncate border-accent py-0.5 px-2 text-xs;
+            > span { @apply truncate; }
         }
 
         /* Text constraints */
@@ -1213,22 +1255,7 @@
         [data-select-placeholder] {
             @apply text-muted-foreground;
         }
-
-        /* Badges in multi-select */
-        [data-select-badge] {
-            @apply max-w-full inline-flex items-center gap-1 truncate border-accent;
-
-            > span { @apply truncate; }
-        }
-
-        /* Icons and Actions */
-        [data-select-actions] {
-            @apply flex shrink-0 items-center gap-1 ml-2;
-
-            svg {
-                @apply size-4 shrink-0 opacity-50;
-            }
-        }
+    
 
         /* Clear buttons */
         [data-select-clear-item],
@@ -1242,7 +1269,6 @@
         @apply transition-[visibility];
 
         @apply p-1 z-50 min-w-[8rem] mx-2 w-auto overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-md outline-none;
-        min-width: 8rem !important;
 
         &[data-scrollable] [role='listbox'] {
             @apply max-h-[300px] overflow-y-auto;
@@ -1833,6 +1859,57 @@
     @apply w-8 h-8;
     &[data-image-circle] {
         @apply rounded-full;
+    }
+}
+
+@layer components {
+    /* Overlay */
+    .modal-overlay {
+        @apply fixed inset-0 z-50 grid place-items-center;
+        @apply bg-black/60 backdrop-blur-sm;
+    }
+
+    /* Dialog */
+    .modal-dialog {
+        @apply relative w-full max-w-lg;
+        @apply border bg-background text-foreground;
+        @apply rounded-lg shadow-lg;
+        @apply p-6;
+        @apply duration-200;
+        @apply max-h-[90vh] overflow-y-auto;
+    }
+
+    /* Close button */
+    .modal-close-btn {
+        @apply absolute right-4 top-4;
+        @apply inline-flex items-center justify-center;
+        @apply rounded-sm opacity-70;
+        @apply ring-offset-background transition-opacity;
+        @apply hover:opacity-100;
+        @apply focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2;
+    }
+
+    /* Content layout */
+    .modal-content {
+        @apply grid gap-4;
+    }
+
+    /* Header (shadcn style) */
+    .modal-header {
+        @apply flex flex-col space-y-1.5 text-center sm:text-left;
+    }
+
+    .modal-title {
+        @apply text-lg font-semibold leading-none tracking-tight;
+    }
+
+    .modal-description {
+        @apply text-sm text-muted-foreground;
+    }
+
+    /* Footer */
+    .modal-footer {
+        @apply flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2;
     }
 }
 
@@ -2551,36 +2628,7 @@
             align-self: stretch;
         }
 
-        /* Responsive: Stack on mobile */
-        @media (max-width: 768px) {
-            /*&[data-orientation='aside'] {*/
-            /*    @apply flex-col;*/
-            /*}*/
-
-            /*&[data-orientation='aside'] .tabs-nav-wrapper {*/
-            /*    @apply w-full flex-row items-center rounded-t-lg rounded-bl-none border-r border-b-0;*/
-            /*    max-height: none;*/
-            /*    overflow: visible;*/
-            /*}*/
-
-            /*&[data-orientation='aside'] .tabs-nav-wrapper .tabs-title {*/
-            /*    @apply px-4 py-0 border-b-0 border-r;*/
-            /*}*/
-
-            /*&[data-orientation='aside'] [role='tablist'] {*/
-            /*    @apply flex-row overflow-x-auto overflow-y-hidden p-2;*/
-            /*    flex: 1;*/
-            /*    min-h: auto;*/
-            /*}*/
-
-            /*&[data-orientation='aside'] [role='tab'] {*/
-            /*    @apply w-auto justify-center whitespace-nowrap;*/
-            /*}*/
-
-            /*&[data-orientation='aside'] > .card {*/
-            /*    @apply rounded-t-none rounded-b-lg;*/
-            /*}*/
-        }
+        /* TODO: Responsive aside-tab stacking for mobile */
     }
 }
 
@@ -2638,8 +2686,8 @@
 
 
 .file-drop.dragover {
-    border-color: #007bff; /* highlight on drag */
-    background-color: #f8f9fa;
+    border-color: var(--ring);
+    background-color: var(--muted);
 }
 
 /* Toasts */
@@ -2934,9 +2982,7 @@
 
         [data-form-card][data-inline="true"] [data-form-card-header],
         [data-form-card][data-aside="true"] [data-form-card-header] {
-            @apply w-full max-w-full pb-3;
-            width: 100% !important;
-            min-width: 0 !important;
+            @apply w-full max-w-full min-w-0 pb-3;
         }
 
         [data-form-card][data-aside="true"] [data-form-card-content-wrapper],

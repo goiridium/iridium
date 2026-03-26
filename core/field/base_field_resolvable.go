@@ -1,6 +1,8 @@
 package field
 
 import (
+	"strings"
+
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
@@ -11,6 +13,7 @@ import (
 
 type BaseFieldResolvable[T core.Model] struct {
 	*UserDefinedRules[T]
+	RelationshipObj             Relationship
 	IDStr                       string
 	Name                        string
 	FormPathNameStr             string
@@ -73,6 +76,7 @@ func (bf *BaseFieldResolvable[T]) Copy() *BaseFieldResolvable[T] {
 		DisabledBool:                bf.DisabledBool,
 		ReadOnlyBool:                bf.ReadOnlyBool,
 		UserDefinedRules:            bf.UserDefinedRules,
+		RelationshipObj:             bf.RelationshipObj,
 		AttributesMap:               bf.AttributesMap,
 		MutateStateBeforeValidateFn: bf.MutateStateBeforeFillFn,
 		MutateStateBeforeFillFn:     bf.MutateStateBeforeFillFn,
@@ -87,6 +91,36 @@ func (r *BaseFieldResolvable[T]) ISetNestedPrefixKey(prefix string) {
 
 func (r *BaseFieldResolvable[T]) ISetRelationshipPrefixKey(prefix string) {
 	r.FormPathNameStr = prefix + formConfig.RelationDelimiter + r.FormPathNameStr
+}
+
+// GetFieldRelationship returns a map of relationship names that this field
+// requires.  When a Relationship struct is set on the field, its Name is used
+// directly.  As a backward-compatible fallback, dotted field names such as
+// "Car[0].Make" are parsed to extract the relationship name ("Car").
+func (r *BaseFieldResolvable[T]) GetFieldRelationship() map[string]any {
+	out := make(map[string]any)
+
+	// Prefer the explicit Relationship struct when it has been set.
+	if r.RelationshipObj.Name != "" {
+		out[r.RelationshipObj.Name] = nil
+		return out
+	}
+
+	// Fallback: parse relationship from dotted field name.
+	name := r.GetName()
+	if !strings.Contains(name, ".") {
+		return out
+	}
+
+	first := strings.Split(name, ".")[0]
+
+	// Strip array index: Car[0] → Car
+	if i := strings.Index(first, "["); i != -1 {
+		first = first[:i]
+	}
+
+	out[first] = nil
+	return out
 }
 
 func (r *BaseFieldResolvable[T]) IDisable() {

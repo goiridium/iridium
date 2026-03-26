@@ -13,7 +13,7 @@ const idPrefix = "iridium-"
 //
 //	For example, it allows for sse events to target specific components with update requests, or to enable alpine's persist
 //	plugin, we need some way to identify different form components.
-//	This is rudimentary, but it gets the job done 🤷
+//	This is rudimentary, but it gets the job done
 func GetRandCmpId() string {
 	uid, err := uuid.NewUUID()
 	var uuidStr string

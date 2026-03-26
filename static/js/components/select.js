@@ -1,14 +1,34 @@
-export const select = (config) => ({
-    keys:  config.keys || [],
-    values:  config.values || [],
-    optionKeys: config.optionKeys || [],
-    optionValues: config.optionValues || [],
-    multiple: config.multiple || false,
-    name: config.name,
-    searchingRemote: config.searchingRemote || false,
-    nullableSingle: config.nullableSingle || true,
+export const select = () => ({
+    id: '',
+    keys: [],
+    values: [],
+    optionKeys: [],
+    optionValues: [],
+    multiple: false,
+    name: '',
+    searchingRemote: false,
+    nullableSingle: true,
     search: '',
+    open: false,
+    _remoteTimer: null,
+
     init() {
+        const raw = this.$el.dataset.selectConfig;
+        if (raw) {
+            try {
+                const config = JSON.parse(raw);
+                this.id = config.id || '';
+                this.keys = config.keys || [];
+                this.values = config.values || [];
+                this.optionKeys = config.optionKeys || [];
+                this.optionValues = config.optionValues || [];
+                this.multiple = config.multiple || false;
+                this.name = config.name || '';
+                this.searchingRemote = config.searchingRemote || false;
+                this.nullableSingle = config.nullableSingle !== undefined ? config.nullableSingle : true;
+            } catch { /* ignore parse errors */ }
+        }
+
         if (this.keys && this.keys[0] === "") {
             this.keys = [];
         }
@@ -48,7 +68,7 @@ export const select = (config) => ({
         return !value ||
             !(value.toLowerCase().includes(this.search.toLowerCase()) || this.search == '') ;
     },
-    allHidden() {
+    get allHidden() {
         if (this.searchingRemote) return false;
         return this.optionKeys.every((k, i) => this.optionHidden(k, this.optionValues[i]));
     },
@@ -79,5 +99,34 @@ export const select = (config) => ({
         this.$watch('keys', (value) => {
             this.$dispatch('table-pagination:change', { perPage: value[0] });
         });
-    }
+    },
+    scheduleRemoteSearch(event) {
+        clearTimeout(this._remoteTimer);
+        this._remoteTimer = setTimeout(() => {
+            document.dispatchEvent(
+                new CustomEvent('iridium-search-' + this.id)
+            );
+        }, 300);
+    },
+
+    toggleOpen() { this.open = !this.open; },
+    closeDropdown() { this.open = false; },
+
+    selectOptionFromEvent(event) {
+        const el = event.currentTarget;
+        const key = el.dataset.optionKey;
+        const value = el.dataset.optionValue;
+        if (key !== undefined) this.selectOption(key, value);
+    },
+
+    isOptionHidden(el) {
+        const key = el.dataset.optionKey;
+        const value = el.dataset.optionValue;
+        return this.optionHidden(key, value);
+    },
+
+    isOptionSelected(el) {
+        const key = el.dataset.optionKey;
+        return this.optionSelected(key);
+    },
 })

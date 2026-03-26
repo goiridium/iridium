@@ -3,6 +3,7 @@ package core
 import (
 	"fmt"
 	"reflect"
+	"strconv"
 	"sync"
 )
 
@@ -17,83 +18,88 @@ type IDAware interface {
 	SetId(uint)
 }
 
-// GetID safely retrieves the ID from a model of type T.
-// We accept *T to avoid copying the struct.
-// Usage: core.GetID[MyModel](&myModel)
-func GetID[T any](v *T) uint {
+func GetID[T any](v *T) string {
 	if v == nil {
-		return 0
+		return ""
 	}
 
-	// Defer to interfaces if possible
-	if m, ok := any(v).(interface{ GetId() uint }); ok {
+	if m, ok := any(v).(interface{ GetId() string }); ok {
 		return m.GetId()
 	}
-	if m, ok := any(*v).(interface{ GetId() uint }); ok {
+	if m, ok := any(*v).(interface{ GetId() string }); ok {
 		return m.GetId()
 	}
 
-	// Reflection Fallback (Cached via Generics)
 	info := getModelInfo[T]()
 	if !info.valid {
-		return 0
+		return ""
 	}
 
-	val := reflect.ValueOf(v).Elem() // Dereference *T to get T
-
-	// Safety check: ensure we are looking at a struct
+	val := reflect.ValueOf(v).Elem()
 	if val.Kind() != reflect.Struct {
-		return 0
+		return ""
 	}
 
 	f := val.FieldByIndex(info.idFieldIndex)
-	switch info.idKind {
-	case reflect.Uint, reflect.Uint64, reflect.Uint32:
-		return uint(f.Uint())
-	case reflect.Int, reflect.Int64, reflect.Int32:
-		return uint(f.Int())
-	}
-
-	return 0
+	return fieldToString(f, info.idKind)
 }
 
-// SetID safely sets the ID on a model of type T.
-func SetID[T any](v *T, id uint) error {
+func SetID[T any](v *T, id string) error {
 	if v == nil {
 		return fmt.Errorf("model is nil")
 	}
 
-	// Check if interface is implemented
-	if m, ok := any(v).(interface{ SetId(uint) }); ok {
+	if m, ok := any(v).(interface{ SetId(string) }); ok {
 		m.SetId(id)
 		return nil
 	}
 
-	// Reflection fallback
 	info := getModelInfo[T]()
 	if !info.valid {
-		tName := reflect.TypeFor[T]().Name()
-		return fmt.Errorf("no suitable 'ID' or 'Id' field found on struct %s", tName)
+		return fmt.Errorf("no suitable ID field found on struct %T", *v)
 	}
 
 	val := reflect.ValueOf(v).Elem()
-
-	if val.Kind() != reflect.Struct {
-		return fmt.Errorf("SetID expects a struct pointer, got pointer to %v", val.Kind())
-	}
-
 	f := val.FieldByIndex(info.idFieldIndex)
 	if !f.CanSet() {
-		return fmt.Errorf("field is not settable (ensure it is exported)")
+		return fmt.Errorf("ID field is not settable")
 	}
 
-	switch info.idKind {
-	case reflect.Uint, reflect.Uint64, reflect.Uint32:
-		f.SetUint(uint64(id))
-	case reflect.Int, reflect.Int64, reflect.Int32:
-		f.SetInt(int64(id))
-	}
+	return stringToField(f, info.idKind, id)
+}
 
+func fieldToString(f reflect.Value, kind reflect.Kind) string {
+	switch kind {
+	case reflect.String:
+		return f.String()
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		return strconv.FormatUint(f.Uint(), 10)
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		return strconv.FormatInt(f.Int(), 10)
+	default:
+		return fmt.Sprintf("%v", f.Interface())
+	}
+}
+
+func stringToField(f reflect.Value, kind reflect.Kind, id string) error {
+	switch kind {
+	case reflect.String:
+		f.SetString(id)
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		n, err := strconv.ParseUint(id, 10, 64)
+		if err != nil {
+			return fmt.Errorf("cannot parse %q as uint ID: %w", id, err)
+		}
+		f.SetUint(n)
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		n, err := strconv.ParseInt(id, 10, 64)
+		if err != nil {
+			return fmt.Errorf("cannot parse %q as int ID: %w", id, err)
+		}
+		f.SetInt(n)
+	default:
+		return fmt.Errorf("unsupported ID field type: %v", kind)
+	}
 	return nil
 }
 
@@ -101,7 +107,7 @@ func SetID[T any](v *T, id uint) error {
 // Reflection cache
 //
 
-var modelCache sync.Map // map[reflect.Type]*modelInfo
+var modelCache sync.Map
 
 type modelInfo struct {
 	idFieldIndex []int
@@ -139,14 +145,6 @@ func analyzeModel(t reflect.Type) *modelInfo {
 	}
 
 	if field, ok := t.FieldByName("Id"); ok {
-		info.idFieldIndex = field.Index
-		info.idKind = field.Type.Kind()
-		info.valid = true
-		info.fieldName = field.Name
-		return info
-	}
-
-	if field, ok := t.FieldByName("id"); ok {
 		info.idFieldIndex = field.Index
 		info.idKind = field.Type.Kind()
 		info.valid = true

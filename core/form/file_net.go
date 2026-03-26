@@ -9,13 +9,12 @@ import (
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/files/util"
-	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/form/options"
 	"github.com/iridiumgo/iridium/i18n"
 	"github.com/iridiumgo/iridium/network/helpers"
 )
 
-func RunFileUploadCallback[T core.Model](v *form.FormResolvable[T]) http.HandlerFunc {
+func RunFileUploadCallback[T core.Model](v *FormResolvable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		// Properly mark the method - delete requested required to be marked POST to retain form content across network.
 		if r.Method == "POST" && r.URL.Query().Get("_method") == "DELETE" {
@@ -48,12 +47,12 @@ func RunFileUploadCallback[T core.Model](v *form.FormResolvable[T]) http.Handler
 			data.Values.Set(core.GetIDFieldName[T](), ctx.TargetId)
 		}
 
-		lifecycleManager := form.NewFormLifecycleManager(
+		lifecycleManager := NewFormLifecycleManager(
 			formDefinition, data.Values, ctx, options.NewCustomFieldValidation(data.GetFieldsToValidate(uploadFieldName)...),
 		)
 
 		// Resolve concrete file uploader
-		concreteFileUploader, err := form.ResolveTypedTarget[T, *components.FileUploadConcrete](lifecycleManager, uploadFieldName)
+		concreteFileUploader, err := ResolveTypedTarget[T, *components.FileUploadConcrete](lifecycleManager, uploadFieldName)
 		if err != nil || concreteFileUploader == nil {
 			http.Error(w, i18n.T("errors.internal"), http.StatusInternalServerError)
 			return

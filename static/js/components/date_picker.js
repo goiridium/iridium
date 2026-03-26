@@ -1,18 +1,31 @@
-export const date_picker = (config, defaultDate) => ({
+export const date_picker = () => ({
     fp: null,
     isMultiple: false,
     isMultipleOrRange: false,
     isRange: false,
     inputElement: null,
+    _config: {},
+    _defaultDate: null,
 
     init() {
+        // Read config from data attributes (CSP-safe, no function args)
+        const rawConfig = this.$el.dataset.pickerConfig;
+        const rawDefault = this.$el.dataset.pickerDefault;
+        if (rawConfig) {
+            try { this._config = JSON.parse(rawConfig); } catch { this._config = {}; }
+        }
+        if (rawDefault) {
+            try { this._defaultDate = JSON.parse(rawDefault); } catch { this._defaultDate = rawDefault; }
+        }
+
         this.setup();
         this.listenForExternalClear()
     },
 
-
-
     setup() {
+        const config = this._config;
+        const defaultDate = this._defaultDate;
+
         this.isMultiple = config.mode === 'multiple';
         this.isRange = config.mode === 'range';
         this.isMultipleOrRange = this.isMultiple || this.isRange;
@@ -187,10 +200,10 @@ export const date_picker = (config, defaultDate) => ({
 
             let finalStr;
 
-            if (config.noCalendar) {
+            if (this._config.noCalendar) {
                 // Time Picker only: Force Year 1
                 finalStr = `0001-01-01T${hh}:${mm}:${ss}.000`;
-            } else if (!config.enableTime) {
+            } else if (!this._config.enableTime) {
                 // Date Picker only: Force Midnight
                 finalStr = `${y}-${m}-${d}T00:00:00.000`;
             } else {

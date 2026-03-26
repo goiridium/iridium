@@ -1,0 +1,24 @@
+// Lightweight Alpine sub-component for individual select options.
+// Nested inside global_select, accesses parent's methods via scope chain.
+// Reads key/value from data-option-key and data-option-value.
+export default () => ({
+    key: '',
+    value: '',
+
+    init() {
+        this.key = this.$el.dataset.optionKey || '';
+        this.value = this.$el.dataset.optionValue || '';
+    },
+
+    get selected() {
+        return this.optionSelected(this.key);
+    },
+
+    get visible() {
+        return !this.optionHidden(this.key, this.value);
+    },
+
+    select() {
+        this.selectOption(this.key, this.value);
+    }
+})

@@ -4,9 +4,9 @@ import "github.com/iridiumgo/iridium-icons/icon/icons"
 
 
 templ ThemeSwitcher() {
-	<div>
+	<div x-data="theme_switcher">
 		<button
-			@click="$store.darkMode.toggle()"
+			@click="toggle"
 			class="btn-ghost p-2"
 		>
 		    <span x-show="$store.darkMode.on">

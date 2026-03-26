@@ -72,28 +72,28 @@ func TestRequiredIf(t *testing.T) {
 	})
 
 	t.Run("Field is not-empty and condition for required met", func(t *testing.T) {
-		rule := RequiredIf("fieldOne", "b")
+		rule := RequiredIf("fieldOne", []string{"b"})
 		if ok, _ := rule.Validate(ctx, []string{"a"}); !ok {
 			t.Fatal("expected pass")
 		}
 	})
 
 	t.Run("Field is empty and condition for required met", func(t *testing.T) {
-		rule := RequiredIf("fieldOne", "b")
+		rule := RequiredIf("fieldOne", []string{"b"})
 		if ok, _ := rule.Validate(ctx, []string{""}); ok {
 			t.Fatal("expected fail")
 		}
 	})
 
 	t.Run("Field is empty and condition for required not met", func(t *testing.T) {
-		rule := RequiredIf("fieldOne", "c")
+		rule := RequiredIf("fieldOne", []string{"c"})
 		if ok, _ := rule.Validate(ctx, []string{""}); !ok {
 			t.Fatal("expected pass")
 		}
 	})
 
 	t.Run("Field is not-empty and condition for required not met", func(t *testing.T) {
-		rule := RequiredIf("fieldOne", "c")
+		rule := RequiredIf("fieldOne", []string{"c"})
 		if ok, _ := rule.Validate(ctx, []string{"a"}); !ok {
 			t.Fatal("expected pass")
 		}

@@ -3,12 +3,12 @@ package gormdriver
 import (
 	"fmt"
 	"reflect"
-	"strconv"
 	"strings"
 
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/context/ctxTable"
+	"github.com/iridiumgo/iridium/core/form"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
@@ -36,7 +36,7 @@ func (d *GormDriver[T]) GlobalQuery(fn GormGlobalQuery[T]) *GormDriver[T] {
 }
 
 func (d *GormDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []driver.IDriverFilter[T], ctx *ctxDriver.Column) (*driver.ListQueryResult[T], error) {
-	rawColumns, idColumnExists := d.getRawColumns(columns)
+	rawColumns, _ := d.getRawColumns(columns)
 
 	// QueryFn the database
 	perPage := ctx.TableRequest.PerPage
@@ -56,79 +56,24 @@ func (d *GormDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []d
 
 	// Use reflection to iterate through the results
 	for _, model := range queryBuilderResult.Models {
+		values, err := form.ParseTypeToValues[T](&model)
+		if err != nil {
+			return nil, err
+		}
 		var rowData []string
-		var rowID string
-
-		// get reflection value of the model
-		modelValue := reflect.ValueOf(model)
-
-		// Handle pointer types
-		if modelValue.Kind() == reflect.Pointer {
-			if modelValue.IsNil() {
-				continue // Skip nil pointers
+		for _, x := range columns {
+			val, ok := values[x.GetKey()]
+			if !ok || len(val) == 0 {
+				return nil, err // Create good error statement
 			}
-			modelValue = modelValue.Elem()
+			rowData = append(rowData, val[0])
 		}
 
-		// get the ID
-		idField := modelValue.FieldByName("ID")
-		if idField.IsValid() && idField.CanInterface() {
-			if id, ok := idField.Interface().(uint); ok {
-				rowID = strconv.FormatUint(uint64(id), 10)
-			} else {
-				// Handle cases where ID might be int, int64 etc.
-				if id64, ok := idField.Interface().(int64); ok {
-					rowID = strconv.FormatInt(id64, 10)
-				} else if idInt, ok := idField.Interface().(int); ok {
-					rowID = strconv.Itoa(idInt)
-				}
-			}
-		}
-
-		// get data for other columns in the order they were queried
-		// var columnInstances = make([]column.IColumnInstance[T], 0)
-		for _, colName := range rawColumns {
-			if colName == "ID" && !idColumnExists {
-				continue
-			}
-
-			fieldValue := d.getNestedFieldValue(modelValue, colName)
-			var strValue string
-
-			if fieldValue.IsValid() && fieldValue.CanInterface() {
-				// TODO - apply state callback here...
-				// Standard GORM models often use pointers for relationships
-				val := fieldValue.Interface()
-				if fieldValue.Kind() == reflect.Pointer && !fieldValue.IsNil() {
-					val = fieldValue.Elem().Interface()
-				}
-
-				strValue = fmt.Sprintf("%v", val)
-			} else {
-				strValue = ""
-			}
-			rowData = append(rowData, strValue)
-
-			// // Resolve the column instance
-			// currentConcreteColumn, _ := columns.get(colName)
-			// tableCellContext := &context.TableCell[T]{
-			// 	Column: *ctx,
-			// 	Value:         strValue,
-			// 	Model:         &model,
-			// }
-			// columnInstances = append(
-			// 	columnInstances,
-			// 	currentConcreteColumn.Resolve(tableCellContext),
-			// )
-		}
-
-		queryResult.Rows = append(
-			queryResult.Rows, driver.ListQueryResultRow[T]{
-				ID:    rowID,
-				Data:  rowData,
-				Model: model,
-			},
-		)
+		queryResult.Rows = append(queryResult.Rows, driver.ListQueryResultRow[T]{
+			ID:    values["ID"][0],
+			Data:  rowData,
+			Model: model,
+		})
 	}
 
 	logger.Debug("%v", queryResult)
@@ -136,10 +81,6 @@ func (d *GormDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []d
 }
 
 func (d *GormDriver[T]) FindByID(id string, relations ...string) (*T, error) {
-	// _, err := strconv.Atoi(id)
-	// if err == nil {
-	//	return nil, err
-	// }
 	var result T
 	query := d.db.Model(&result)
 	if d.globalQueryFn != nil {
@@ -159,7 +100,7 @@ func (d *GormDriver[T]) FindByID(id string, relations ...string) (*T, error) {
 			}
 
 			// Only auto-preload if it's not already there
-			if !isPreloaded && !isJoined {
+			if !isPreloaded && !isJoined && rel != "" {
 				query = query.Preload(rel)
 			}
 		}
@@ -173,7 +114,7 @@ func (d *GormDriver[T]) FindByID(id string, relations ...string) (*T, error) {
 	return &result, nil
 }
 
-func (d *GormDriver[T]) Create(v *T) (*T, error) {
+func (d *GormDriver[T]) Create(v ...*T) ([]*T, error) {
 	var zero T
 	query := d.db.Model(&zero)
 	if d.globalQueryFn != nil {
@@ -184,72 +125,92 @@ func (d *GormDriver[T]) Create(v *T) (*T, error) {
 		return nil, err
 	}
 	if d.AfterSaveCallback != nil {
-		d.AfterSaveCallback(v)
+		for _, item := range v {
+			if item != nil {
+				d.AfterSaveCallback(item)
+			}
+		}
 	}
 	return v, nil
 }
 
-func (d *GormDriver[T]) Update(v *T) (*T, error) {
-	// Perform the update
+func (d *GormDriver[T]) Update(v ...*T) ([]*T, error) {
+	var zeroForTable T
+	tableName := d.db.NamingStrategy.TableName(reflect.TypeOf(zeroForTable).Name())
+	idFieldName := core.GetIDFieldName[T]()
+
+	for _, item := range v {
+		id := core.GetID(item)
+
+		var zero T // fresh zero each iteration so GORM cannot pollute the model pointer
+		query := d.db.Model(&zero)
+		if d.globalQueryFn != nil {
+			d.globalQueryFn(query)
+		}
+
+		// Zero the PK on a shallow copy before passing to Updates.  GORM emits
+		// any non-zero PK in the struct as an additional AND clause; for string
+		// PKs this is emitted unquoted (raw SQL identifier), which causes a
+		// syntax error in SQLite.  The explicit Where clause below is the
+		// authoritative row selector, so the PK on the copy is not needed.
+		cpy := *item
+		if idFieldName != "" {
+			if f := reflect.ValueOf(&cpy).Elem().FieldByName(idFieldName); f.IsValid() && f.CanSet() {
+				f.SetZero()
+			}
+		}
+
+		result := query.Where(fmt.Sprintf("%s.id = ?", tableName), id).Updates(&cpy)
+		if result.Error != nil {
+			return nil, result.Error
+		}
+
+		// Reload the record using a parameterised WHERE so that both uint and
+		// string primary keys are handled safely (db.First(item, rawString)
+		// treats the string as raw SQL, which breaks for non-numeric slugs).
+		if err := d.db.Where(fmt.Sprintf("%s.id = ?", tableName), id).First(item).Error; err != nil {
+			return nil, err
+		}
+	}
+
+	return v, nil
+}
+
+func (d *GormDriver[T]) Upsert(v ...*T) ([]*T, error) {
+	var zeroForTable T
+	tableName := d.db.NamingStrategy.TableName(reflect.TypeOf(zeroForTable).Name())
+
 	var zero T
 	query := d.db.Model(&zero)
 	if d.globalQueryFn != nil {
 		d.globalQueryFn(query)
 	}
-	tableName := query.NamingStrategy.TableName(reflect.TypeOf(zero).Name())
-	result := query.Where(fmt.Sprintf("%s.id = ?", tableName), core.GetID(v)).Updates(v)
-	if result.Error != nil {
-		return nil, result.Error
-	}
 
-	// reload V
-	if err := query.First(v, core.GetID(v)).Error; err != nil {
-		return nil, err
-	}
-
-	return v, nil
-}
-
-func (d *GormDriver[T]) Upsert(v *T) (*T, error) {
-	var zero T
-	query := d.db.Model(&zero)
-	if d.globalQueryFn != nil {
-		d.globalQueryFn(query)
-	}
-	err := query.Clauses(clause.OnConflict{
-		UpdateAll: true,
-	}).Create(v).Error
-
+	err := query.Clauses(clause.OnConflict{UpdateAll: true}).Create(v).Error
 	if err != nil {
 		return nil, err
 	}
 
-	// Reload V
-	if err := query.First(v, core.GetID(v)).Error; err != nil {
-		return nil, err
+	for _, item := range v {
+		// Use a parameterised WHERE clause so that string PKs (e.g. slugs)
+		// are safely quoted rather than emitted as raw SQL identifiers.
+		if err := d.db.Where(fmt.Sprintf("%s.id = ?", tableName), core.GetID(item)).First(item).Error; err != nil {
+			return nil, err
+		}
 	}
 
 	return v, nil
 }
 
-func (d *GormDriver[T]) Delete(v *T) error {
+func (d *GormDriver[T]) Delete(v ...*T) error {
 	var zero T
 	query := d.db.Model(&zero)
 	if d.globalQueryFn != nil {
 		d.globalQueryFn(query)
 	}
+	// GORM handles slice delete natively
 	return query.Delete(v).Error
 }
-
-func (d *GormDriver[T]) BulkDelete(vs []T) error {
-	var zero T
-	query := d.db.Model(&zero)
-	if d.globalQueryFn != nil {
-		d.globalQueryFn(query)
-	}
-	return query.Delete(&vs).Error
-}
-
 func (d *GormDriver[T]) GetName() string {
 	return d.name
 }
@@ -279,7 +240,13 @@ func (d *GormDriver[T]) GetRelationships(columns []string) collections.Set[strin
 	relations := collections.SetOf[string]()
 	for _, c := range columns {
 		if strings.Contains(c, ".") {
-			relations.Add(strings.Split(c, ".")[0])
+			first := strings.Split(c, ".")[0]
+
+			// Strip array index: Car[0] → Car
+			if i := strings.Index(first, "["); i != -1 {
+				first = first[:i]
+			}
+			relations.Add(first)
 		}
 	}
 	return relations
@@ -301,10 +268,18 @@ func (d *GormDriver[T]) QueryBuilder(columns []driver.IDriverColumn[T], filterMa
 		d.globalQueryFn(query)
 	}
 
-	// Preload any relationships based on the request columns
-	// We want to allow devs who specify a preload or join to be able to override our auto-magical joins however.
-	// It's their responsibility then to be aware of null/default values.
+	// Preload relationships.  First, collect relationship names from columns
+	// that carry an explicit Relationship.  Then fall back to the legacy
+	// dot-sniffing heuristic for columns that do not yet carry relationship
+	// metadata (backward compatible).
 	relations := d.GetRelationships(columnKeys)
+
+	for _, col := range columns {
+		if relName := col.GetRelationshipName(); relName != "" {
+			relations.Add(relName)
+		}
+	}
+
 	for _, rel := range relations.ToSlice() {
 		// Check if the developer already handled this in GlobalQuery
 		_, isPreloaded := query.Statement.Preloads[rel]

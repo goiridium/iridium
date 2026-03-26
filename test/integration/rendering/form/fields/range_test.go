@@ -250,7 +250,7 @@ func TestFormRange(t *testing.T) {
 		{
 			Name: "DefaultValueFn",
 			Form: Form("name", d).Schema(
-				FormRange("Name").DefaultValueFn(func(ctx *ctxForm.Field[BasicModel]) int {
+				FormRange("Name").DefaultValueFn(func(ctx *ctxForm.Field[BasicModel]) float64 {
 					return 22
 				}),
 			),
@@ -521,7 +521,7 @@ func TestFormRange(t *testing.T) {
 		{
 			Name: "Mutate State Before Fill",
 			Form: Form("name", d).Schema(
-				FormRange("Name").MutateStateBeforeFill(func(state int, ctx *ctxForm.Field[BasicModel]) (int, error) {
+				FormRange("Name").MutateStateBeforeFill(func(state float64, ctx *ctxForm.Field[BasicModel]) (float64, error) {
 					return 22, nil
 				}),
 			),

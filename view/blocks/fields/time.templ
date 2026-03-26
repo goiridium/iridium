@@ -1,7 +1,6 @@
 package fields
 
 import (
-    "fmt"
     "time"
     "github.com/iridiumgo/iridium/core/blocks/field"
     "encoding/json"
@@ -55,7 +54,9 @@ templ (dt *Time) Component() {
 
     <div
     data-no-morph
-        x-data={ fmt.Sprintf("global_date_picker(%s, %s)", configJSON, defaultDateJSON) }
+        x-data="global_date_picker"
+        data-picker-config={ configJSON }
+        data-picker-default={ defaultDateJSON }
     >
         @FieldWrapper(dt) {
             <div class="relative" >

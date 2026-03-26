@@ -25,6 +25,7 @@ type BasePage struct {
 	AuthMiddlewareArr   []func(http.Handler) http.Handler
 	SkipPanelBool       bool
 	SkipAuthBool        bool
+	SubHandlers         map[string][]http.HandlerFunc
 }
 
 func NewBasePage(name string, slug string) BasePage {
@@ -41,7 +42,21 @@ func (p *BasePage) RegisterRoutes(
 	mux wrapper.IMux,
 	getComponent func(w http.ResponseWriter, r *http.Request) (templ.Component, error),
 ) {
-	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+
+	register := func(h http.HandlerFunc) {
+		var finalHandler http.Handler = h
+
+		for _, mw := range p.AuthMiddlewareArr {
+			finalHandler = mw(finalHandler)
+		}
+		for _, mw := range p.CustomMiddlewareArr {
+			finalHandler = mw(finalHandler)
+		}
+
+		logger.Info("Registering page %s", p.SlugStr)
+		mux.HandleFunc(p.SlugStr, finalHandler.ServeHTTP)
+	}
+	register(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		comp, err := getComponent(w, r)
 		if err != nil {
 			http.Error(w, "Could not view page", http.StatusInternalServerError)
@@ -53,18 +68,9 @@ func (p *BasePage) RegisterRoutes(
 			http.Error(w, "Could not view page", http.StatusInternalServerError)
 			return
 		}
-	})
-	var finalHandler http.Handler = handler
+	}))
+	// TODO - allow for custom route registration
 
-	for _, mw := range p.AuthMiddlewareArr {
-		finalHandler = mw(finalHandler)
-	}
-	for _, mw := range p.CustomMiddlewareArr {
-		finalHandler = mw(finalHandler)
-	}
-
-	logger.Info("Registering page %s", p.SlugStr)
-	mux.HandleFunc(p.SlugStr, finalHandler.ServeHTTP)
 }
 
 func (p *BasePage) SkipPanel() *BasePage { p.SkipPanelBool = true; return p }

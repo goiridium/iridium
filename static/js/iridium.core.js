@@ -16,18 +16,27 @@ import {RegisterHtmxAlpineMorph} from "./htmx/htmx_alpine_morph.js"
 import sse from "./components/sse.js"
 import flatpickr from "flatpickr";
 import {date_picker} from "./components/date_picker"
+import modal from "./components/modal.js"
 
 import table from "./components/table.js"
+import tableSort from "./components/table_sort.js"
+import tableRowCheck from "./components/table_row_check.js"
 import notifications from "./components/notifications.js"
+import toastItem from "./components/toast_item.js"
 import sidebar from "./components/sidebar.js"
 import confirmDialog from "./components/confirm_dialog.js"
 import {select} from "./components/select.js"
+import selectOption from "./components/select_option.js"
 import {repeater} from "./components/layouts/repeater.js";
 import tableFilterPopover from "./components/filter_popover.js"
 
 import { registerNavStore } from './utils/nav.js';
 import  navItem  from './components/nav_item.js';
+import  navLink  from './components/nav_link.js';
 import  navBar  from './components/nav_bar.js';
+import tabContainer from './components/tab_container.js';
+import tabButton from './components/tab_button.js';
+import tabFilter from './components/tab_filter.js';
 
 
 export function init(Alpine, htmx) {
@@ -54,18 +63,28 @@ export function init(Alpine, htmx) {
 
     // Alpine Data Loaders
     Alpine.data('global_table', table);
+    Alpine.data('global_table_sort', tableSort);
+    Alpine.data('global_table_row_check', tableRowCheck);
     Alpine.data('global_date_picker', date_picker);
     Alpine.data('global_notifications', notifications);
+    Alpine.data('global_toast_item', toastItem);
     Alpine.data('global_sidebar', sidebar);
     Alpine.data('global_confirm_dialog', confirmDialog);
     Alpine.data('global_sse', sse);
     Alpine.data('global_form', form);
     Alpine.data('global_select', select);
+    Alpine.data('global_select_option', selectOption);
     Alpine.data('global_repeater', repeater)
     Alpine.data('global_filter_popover', tableFilterPopover);
     Alpine.data('global_file_upload', filePond);
     Alpine.data('global_nav_item', navItem)
+    Alpine.data('global_nav_link', navLink)
     Alpine.data('global_nav_bar', navBar)
+    Alpine.data('global_modal', modal);
+    Alpine.data('global_tab_container', tabContainer);
+    Alpine.data('global_tab_button', tabButton);
+    Alpine.data('global_tab_filter', tabFilter);
+    Alpine.data('global_body', () => ({ loaded: false, init() { this.loaded = true; } }));
 
     // Config
     // hx-history is unfortunately disabled. And we're forcing full ctxPage reloads on back and forward buttons...

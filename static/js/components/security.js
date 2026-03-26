@@ -11,7 +11,6 @@ export function registerSecurity(Alpine) {
     // We set this value in a global 'security' Alpine.Js store to avoid stale X-CSRF-Tokens
     document.body.addEventListener('htmx:afterRequest', (e) => {
         const newToken = e.detail.xhr.getResponseHeader('X-CSRF-Token');
-        console.log('new csrf token:', newToken);
         if (newToken) Alpine.store('security').csrf = newToken;
     });
 
@@ -21,6 +20,36 @@ export function registerSecurity(Alpine) {
 
         getCSRF() {
             return JSON.stringify({'X-CSRF-Token': this.csrf})
+        },
+
+        // Refresh the CSRF token by issuing a lightweight GET (which returns
+        // the current token in the X-CSRF-Token response header).
+        refreshToken() {
+            fetch(location.href, {
+                method: 'GET',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin',
+            }).then(res => {
+                const token = res.headers.get('X-CSRF-Token');
+                if (token) {
+                    this.csrf = token;
+                    const meta = document.querySelector('meta[name="csrf-token"]');
+                    if (meta) meta.setAttribute('content', token);
+                }
+            }).catch(() => {});
         }
-    })
+    });
+
+    // When the browser restores a page from bfcache (back/forward nav) the
+    // cached CSRF token is stale.  Fetch a fresh one so the next POST works.
+    window.addEventListener('pageshow', (e) => {
+        if (e.persisted) {
+            Alpine.store('security').refreshToken();
+        }
+    });
+
+    // HTMX history restore also surfaces stale tokens.
+    document.body.addEventListener('htmx:historyRestore', () => {
+        Alpine.store('security').refreshToken();
+    });
 }

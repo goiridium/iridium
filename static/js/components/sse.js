@@ -1,4 +1,5 @@
-export default (endpoint = '/events') => ({
+export default () => ({
+    endpoint: '/events',
     source: null,
     reconnectTimeout: null,
     connected: false,
@@ -11,7 +12,12 @@ export default (endpoint = '/events') => ({
     maxDelay: 30000,
 
     init() {
-        if (!endpoint) return;
+        // Read endpoint from data attribute
+        const raw = this.$el.dataset.sseRoute;
+        if (raw) {
+            try { this.endpoint = JSON.parse(raw); } catch { this.endpoint = raw; }
+        }
+        if (!this.endpoint) return;
         this.connect();
         window.addEventListener('beforeunload', () => this.disconnect());
     },
@@ -20,7 +26,7 @@ export default (endpoint = '/events') => ({
         if (this.reconnectTimeout) clearTimeout(this.reconnectTimeout);
         if (this.source) this.disconnect();
 
-        this.source = new EventSource(endpoint);
+        this.source = new EventSource(this.endpoint);
 
         this.source.onopen = () => {
             // Send a successful reconnection message if we've been attempting, not on boot.
@@ -61,8 +67,7 @@ export default (endpoint = '/events') => ({
 
                 // Notify user on the FIRST failure
                 if (this.reconnectAttempts === 1) {
-                    this.networkFailureToastId = 'toast-' + Date.now() + '-' + Math.random().toString(16).slice(2),
-                    console.log("ID TO BURN" + this.networkFailureToastId)
+                    this.networkFailureToastId = 'toast-' + Date.now() + '-' + Math.random().toString(16).slice(2);
                     this.notifyUser({
                         id: this.networkFailureToastId,
                         type: 'warning',

@@ -18,7 +18,6 @@ import (
 	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/tools"
 	"github.com/iridiumgo/iridium/core/widget"
-	routes2 "github.com/iridiumgo/iridium/network/routes"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
@@ -134,7 +133,7 @@ func (cpp *CustomPanelPage) HeaderWidgets(widgets ...widget.IWidgetResolvable) *
 // TODO - update generate builders method for type here
 func (cpp *CustomPanelPage) HeaderActions(actions ...actions.IActionResolvable[any]) *CustomPanelPage {
 	for _, a := range actions {
-		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr)+routes2.DefaultHeaderActionsPrefix, a.GetActionable())
+		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr), a.GetActionable())
 	}
 
 	cpp.PanelPageResolvable.HeaderActionsArr = actions

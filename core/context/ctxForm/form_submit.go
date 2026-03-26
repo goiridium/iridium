@@ -39,3 +39,11 @@ func NewFormSubmitContextWithTargetId[M core.Model](request *http.Request, write
 		Driver:    dr,
 	}
 }
+
+// GetSlugId returns the target record ID so that IdSlugResolver correctly
+// substitutes {id} in form action / live routes for record-level forms
+// (edit, view).  Without this override the embedded context.Context always
+// returns "0", resulting in broken hx-post attributes on edit forms.
+func (fs *FormSubmit[M]) GetSlugId() string {
+	return fs.TargetId
+}

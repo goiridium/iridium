@@ -14,11 +14,13 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/enum"
+	"github.com/iridiumgo/iridium/core/form"
+	"github.com/iridiumgo/iridium/core/tools"
 )
 
 type ArrayDriver[T core.Model] struct {
 	store         sliceStore[T]
-	mu            sync.RWMutex
+	mu            *sync.RWMutex
 	name          string
 	nextID        uint
 	globalQueryFn ArrayGlobalQuery[T]
@@ -29,15 +31,21 @@ type ArrayFilterQuery[T core.Model] = func(data *T, ctx *ctxTable.FilterQuery) b
 type ArraySearchQuery[T core.Model] = func(data *T, ctx *ctxDriver.ColumnSearchQueryContext) bool
 type ArraySortQuery[T core.Model] = func(a, b *T, ctx *ctxDriver.ColumnSortQueryContext) bool
 
-func NewArrayDriver[T core.Model](data *[]T) *ArrayDriver[T] {
-	return newArrayDriverFromStore[T](valueSliceStore[T]{data: data})
+func NewArrayDriver[T core.Model](data *[]T, mu *sync.RWMutex) *ArrayDriver[T] {
+	if mu == nil {
+		mu = &sync.RWMutex{}
+	}
+	return newArrayDriverFromStore[T](valueSliceStore[T]{data: data}, mu)
 }
 
-func NewPtrArrayDriver[T core.Model](data *[]*T) *ArrayDriver[T] {
-	return newArrayDriverFromStore[T](ptrSliceStore[T]{data: data})
+func NewPtrArrayDriver[T core.Model](data *[]*T, mu *sync.RWMutex) *ArrayDriver[T] {
+	if mu == nil {
+		mu = &sync.RWMutex{}
+	}
+	return newArrayDriverFromStore[T](ptrSliceStore[T]{data: data}, mu)
 }
 
-func newArrayDriverFromStore[T core.Model](store sliceStore[T]) *ArrayDriver[T] {
+func newArrayDriverFromStore[T core.Model](store sliceStore[T], mu *sync.RWMutex) *ArrayDriver[T] {
 	batch.RegisterTypesForDriver[T, ArraySearchQuery[T], ArraySortQuery[T], ArrayFilterQuery[T]]()
 	var maxID uint = 0
 
@@ -47,8 +55,10 @@ func newArrayDriverFromStore[T core.Model](store sliceStore[T]) *ArrayDriver[T] 
 			if item == nil {
 				continue
 			}
-			if id := core.GetID[T](item); id > maxID {
-				maxID = id
+			if idStr := core.GetID[T](item); idStr != "" {
+				if n, err := strconv.ParseUint(idStr, 10, 64); err == nil && uint(n) > maxID {
+					maxID = uint(n)
+				}
 			}
 		}
 	}
@@ -57,6 +67,7 @@ func newArrayDriverFromStore[T core.Model](store sliceStore[T]) *ArrayDriver[T] 
 		store:  store,
 		name:   "array",
 		nextID: maxID + 1,
+		mu:     mu,
 	}
 }
 
@@ -116,24 +127,6 @@ func getFieldIndices[T any](columns []string) map[string]fieldCache {
 	return cache
 }
 
-// fastToString avoids the heavy overhead of fmt.Sprintf for common types
-func fastToString(v reflect.Value) string {
-	switch v.Kind() {
-	case reflect.String:
-		return v.String()
-	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
-		return strconv.FormatInt(v.Int(), 10)
-	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
-		return strconv.FormatUint(v.Uint(), 10)
-	case reflect.Bool:
-		return strconv.FormatBool(v.Bool())
-	case reflect.Float32, reflect.Float64:
-		return strconv.FormatFloat(v.Float(), 'f', -1, 64)
-	default:
-		return fmt.Sprintf("%v", v.Interface())
-	}
-}
-
 func (d *ArrayDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []driver.IDriverFilter[T], ctx *ctxDriver.Column) (*driver.ListQueryResult[T], error) {
 	d.mu.RLock()
 	defer d.mu.RUnlock()
@@ -155,7 +148,7 @@ func (d *ArrayDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []
 		resultIndices = d.globalQueryFn(d.store.Get, totalLen)
 	}
 
-	rawColumns, idColumnExists := d.getRawColumns(columns)
+	rawColumns, _ := d.getRawColumns(columns)
 
 	// Optimization: Pre-calculate field indices for all columns involved
 	fieldMap := getFieldIndices[T](rawColumns)
@@ -171,11 +164,24 @@ func (d *ArrayDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []
 	// Result Construction
 	rows := make([]driver.ListQueryResultRow[T], 0, len(resultIndices))
 	for _, idx := range resultIndices {
-		item := d.store.Get(idx)
-		if item == nil {
-			continue
+		values, err := form.ParseTypeToValues[T](d.store.Get(idx))
+		if err != nil {
+			return nil, err
 		}
-		rows = append(rows, d.convertToRow(item, rawColumns, idColumnExists, fieldMap))
+		var rowData []string
+		for _, x := range columns {
+			val, ok := values[x.GetKey()]
+			if !ok || len(val) == 0 {
+				return nil, err // Create good error statement
+			}
+			rowData = append(rowData, val[0])
+		}
+
+		rows = append(rows, driver.ListQueryResultRow[T]{
+			ID:    values["ID"][0],
+			Data:  rowData,
+			Model: *d.store.Get(idx),
+		})
 	}
 
 	return &driver.ListQueryResult[T]{
@@ -195,240 +201,162 @@ func (d *ArrayDriver[T]) FindByID(id string, _ ...string) (*T, error) {
 		return nil, fmt.Errorf("no data source")
 	}
 
-	targetID, err := strconv.ParseUint(id, 10, 64)
-	if err != nil {
-		return nil, fmt.Errorf("invalid ID format: %v", err)
-	}
-
 	for i := 0; i < d.store.Len(); i++ {
 		item := d.store.Get(i)
 		if item == nil {
 			continue
 		}
-		if uint64(core.GetID[T](item)) == targetID {
-			return item, nil
+		if core.GetID[T](item) == id {
+			// Return a copy so callers cannot mutate the store.
+			cpy := *item
+			return &cpy, nil
 		}
 	}
 	return nil, fmt.Errorf("item with ID %s not found", id)
 }
-
-func (d *ArrayDriver[T]) Create(v *T) (*T, error) {
+func (d *ArrayDriver[T]) Create(v ...*T) ([]*T, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 
-	if v == nil || d.store == nil {
+	if len(v) == 0 || d.store == nil {
 		return nil, fmt.Errorf("invalid args")
 	}
 
-	// Auto-increment logic
-	currentID := core.GetID[T](v)
-
-	if currentID == 0 {
-		newID := d.nextID
-		d.nextID++
-		if err := core.SetID[T](v, newID); err != nil {
-			return nil, err
+	for _, item := range v {
+		if item == nil {
+			continue
 		}
-	} else {
-		if currentID >= d.nextID {
-			d.nextID = currentID + 1
+		currentID := core.GetID[T](item)
+		if currentID == "" {
+			newID := d.nextID
+			d.nextID++
+			if err := core.SetID[T](item, strconv.FormatUint(uint64(newID), 10)); err != nil {
+				return nil, err
+			}
+		} else {
+			if n, err := strconv.ParseUint(currentID, 10, 64); err == nil && uint(n) >= d.nextID {
+				d.nextID = uint(n) + 1
+			}
 		}
+		d.store.Append(item)
 	}
 
-	d.store.Append(v)
 	return v, nil
 }
 
-func (d *ArrayDriver[T]) Update(v *T) (*T, error) {
+func (d *ArrayDriver[T]) Update(v ...*T) ([]*T, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 
-	if v == nil || d.store == nil {
+	if len(v) == 0 || d.store == nil {
 		return nil, fmt.Errorf("invalid args")
 	}
 
-	id := core.GetID[T](v)
-	if id == 0 {
-		return nil, fmt.Errorf("item does not have an ID field")
-	}
-
-	for i := 0; i < d.store.Len(); i++ {
-		item := d.store.Get(i)
+	for _, item := range v {
 		if item == nil {
 			continue
 		}
-		if core.GetID[T](item) == id {
-			d.store.Set(i, v)
-			return v, nil
+		id := core.GetID[T](item)
+		if id == "" {
+			return nil, fmt.Errorf("item does not have an ID field")
 		}
-	}
-	return nil, fmt.Errorf("item with ID %d not found", id)
-}
 
-func (d *ArrayDriver[T]) Upsert(v *T) (*T, error) {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-
-	if v == nil || d.store == nil {
-		return nil, fmt.Errorf("model is nil")
-	}
-
-	id := core.GetID[T](v)
-
-	if id == 0 {
-		newID := d.nextID
-		d.nextID++
-		if err := core.SetID[T](v, newID); err != nil {
-			return nil, err
+		found := false
+		for i := 0; i < d.store.Len(); i++ {
+			existing := d.store.Get(i)
+			if existing == nil {
+				continue
+			}
+			if core.GetID[T](existing) == id {
+				d.store.Set(i, item)
+				found = true
+				break
+			}
 		}
-		d.store.Append(v)
-		return v, nil
-	}
-
-	for i := 0; i < d.store.Len(); i++ {
-		item := d.store.Get(i)
-		if item == nil {
-			continue
-		}
-		if core.GetID[T](item) == id {
-			d.store.Set(i, v)
-			return v, nil
+		if !found {
+			return nil, fmt.Errorf("item with ID %s not found", id)
 		}
 	}
 
-	d.store.Append(v)
-	if id >= d.nextID {
-		d.nextID = id + 1
-	}
 	return v, nil
 }
 
-func (d *ArrayDriver[T]) Delete(v *T) error {
+func (d *ArrayDriver[T]) Upsert(v ...*T) ([]*T, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 
-	if v == nil || d.store == nil {
+	if len(v) == 0 || d.store == nil {
+		return nil, fmt.Errorf("invalid args")
+	}
+
+	for _, item := range v {
+		if item == nil {
+			continue
+		}
+		id := core.GetID[T](item)
+
+		if id == "" {
+			newID := d.nextID
+			d.nextID++
+			if err := core.SetID[T](item, strconv.FormatUint(uint64(newID), 10)); err != nil {
+				return nil, err
+			}
+			d.store.Append(item)
+			continue
+		}
+
+		found := false
+		for i := 0; i < d.store.Len(); i++ {
+			existing := d.store.Get(i)
+			if existing == nil {
+				continue
+			}
+			if core.GetID[T](existing) == id {
+				d.store.Set(i, item)
+				found = true
+				break
+			}
+		}
+
+		if !found {
+			d.store.Append(item)
+		}
+
+		if n, err := strconv.ParseUint(id, 10, 64); err == nil && uint(n) >= d.nextID {
+			d.nextID = uint(n) + 1
+		}
+	}
+
+	return v, nil
+}
+
+func (d *ArrayDriver[T]) Delete(v ...*T) error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
+	if len(v) == 0 || d.store == nil {
 		return fmt.Errorf("invalid args")
 	}
 
-	id := core.GetID[T](v)
+	// Build a set for O(1) lookups instead of O(n*m) nested loops
+	toDelete := make(map[string]struct{}, len(v))
+	for _, item := range v {
+		if item != nil {
+			toDelete[core.GetID[T](item)] = struct{}{}
+		}
+	}
 
-	for i := 0; i < d.store.Len(); i++ {
+	for i := d.store.Len() - 1; i >= 0; i-- {
 		item := d.store.Get(i)
 		if item == nil {
 			continue
 		}
-		if core.GetID[T](item) == id {
+		if _, found := toDelete[core.GetID[T](item)]; found {
 			d.store.Delete(i)
-			return nil
 		}
 	}
-	return fmt.Errorf("item with ID %d not found", id)
-}
 
-func (d *ArrayDriver[T]) BulkDelete(vs []T) error {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-
-	if d.store == nil || len(vs) == 0 {
-		return nil
-	}
-
-	toDelete := make(map[uint64]struct{}, len(vs))
-	for i := range vs {
-		toDelete[uint64(core.GetID[T](&vs[i]))] = struct{}{}
-	}
-
-	// Efficient in-place compaction depends on the concrete backing slice type.
-	switch s := d.store.(type) {
-	case valueSliceStore[T]:
-		if s.data == nil {
-			return nil
-		}
-
-		data := *s.data
-		n := 0
-		for i := range data {
-			if _, found := toDelete[uint64(core.GetID[T](&data[i]))]; !found {
-				data[n] = data[i]
-				n++
-			}
-		}
-		*s.data = data[:n]
-		return nil
-
-	case ptrSliceStore[T]:
-		if s.data == nil {
-			return nil
-		}
-
-		data := *s.data
-		n := 0
-		for i := range data {
-			if data[i] == nil {
-				continue
-			}
-			if _, found := toDelete[uint64(core.GetID[T](data[i]))]; !found {
-				data[n] = data[i]
-				n++
-			}
-		}
-		*s.data = data[:n]
-		return nil
-
-	default:
-		// Safe fallback (O(n^2) worst-case due to shifting), should not happen unless a new store type is added.
-		for i := d.store.Len() - 1; i >= 0; i-- {
-			item := d.store.Get(i)
-			if item == nil {
-				d.store.Delete(i)
-				continue
-			}
-			if _, found := toDelete[uint64(core.GetID[T](item))]; found {
-				d.store.Delete(i)
-			}
-		}
-		return nil
-	}
-}
-
-// --- Helpers ---
-
-func (d *ArrayDriver[T]) convertToRow(item *T, rawColumns []string, idColumnExists bool, fieldMap map[string]fieldCache) driver.ListQueryResultRow[T] {
-	rowID := strconv.FormatUint(uint64(core.GetID[T](item)), 10)
-
-	rowData := make([]string, 0, len(rawColumns))
-
-	// Prepare reflection once
-	itemValue := reflect.ValueOf(*item)
-	if itemValue.Kind() == reflect.Pointer {
-		itemValue = itemValue.Elem()
-	}
-
-	for _, colName := range rawColumns {
-		if colName == "ID" && !idColumnExists {
-			continue
-		}
-
-		// Optimization: Use Cached Index
-		var strValue string
-		if info, ok := fieldMap[colName]; ok && info.valid {
-			fieldValue := itemValue.FieldByIndex(info.index)
-			strValue = fastToString(fieldValue)
-		} else {
-			f := itemValue.FieldByName(colName)
-			if f.IsValid() {
-				strValue = fastToString(f)
-			}
-		}
-		rowData = append(rowData, strValue)
-	}
-
-	return driver.ListQueryResultRow[T]{
-		ID:    rowID,
-		Data:  rowData,
-		Model: *item,
-	}
+	return nil
 }
 
 func (d *ArrayDriver[T]) applyFilters(indices []int, filters []driver.IDriverFilter[T], ctx *ctxDriver.Column, fieldMap map[string]fieldCache) []int {
@@ -479,7 +407,7 @@ func (d *ArrayDriver[T]) applyFilters(indices []int, filters []driver.IDriverFil
 
 			if info, ok := fieldMap[req.Name]; ok && info.valid {
 				field := itemValue.FieldByIndex(info.index)
-				valStr := fastToString(field)
+				valStr := tools.FastToString(field)
 				if !strings.Contains(strings.ToLower(valStr), strings.ToLower(req.Value)) {
 					matchesAll = false
 					break
@@ -549,8 +477,8 @@ func (d *ArrayDriver[T]) applySorting(indices []int, columns []driver.IDriverCol
 		valA := reflect.ValueOf(*itemA).FieldByIndex(colIndex.index)
 		valB := reflect.ValueOf(*itemB).FieldByIndex(colIndex.index)
 
-		strA := fastToString(valA)
-		strB := fastToString(valB)
+		strA := tools.FastToString(valA)
+		strB := tools.FastToString(valB)
 
 		if sortData.Direction == enum.SORTASCENDING {
 			return strA < strB
@@ -623,7 +551,7 @@ func (d *ArrayDriver[T]) applySearch(indices []int, columns []driver.IDriverColu
 			}
 
 			if fieldInfo, ok := fieldMap[info.col.GetKey()]; ok && fieldInfo.valid {
-				valStr := strings.ToLower(fastToString(itemValue.FieldByIndex(fieldInfo.index)))
+				valStr := strings.ToLower(tools.FastToString(itemValue.FieldByIndex(fieldInfo.index)))
 				if strings.Contains(valStr, searchTerm) {
 					matches = true
 					break

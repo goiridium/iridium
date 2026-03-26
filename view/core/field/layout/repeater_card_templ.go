@@ -122,7 +122,7 @@ func (r *RepeaterCard) Component() templ.Component {
 			}
 		}
 		if r.DeleteableBool && !r.DisabledBool {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<button type=\"button\" @click=\"$el.closest('.repeater-item').remove(); syncOrder();\" class=\"p-1 hover:bg-muted rounded text-destructive\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<button type=\"button\" @click=\"removeItem\" class=\"p-1 hover:bg-muted rounded text-destructive\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

@@ -1,0 +1,280 @@
+package request_test
+
+import (
+	"fmt"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/iridiumgo/iridium/core/enum"
+	"github.com/iridiumgo/iridium/network/request"
+)
+
+func makeReq(query string) *httptest.ResponseRecorder {
+	_ = httptest.NewRecorder()
+	return nil
+}
+
+// helper: build a GET request with the given query string
+func newReq(query string) *httptest.ResponseRecorder {
+	_ = query
+	return nil
+}
+
+// -----------------------------------------------------------------------
+// NewTableRequest — defaults
+// -----------------------------------------------------------------------
+
+func TestNewTableRequest_Defaults(t *testing.T) {
+	t.Parallel()
+	r := httptest.NewRequest("GET", "/table", nil)
+	tr := request.NewTableRequest(r)
+
+	if tr.Page != 1 {
+		t.Errorf("default Page: got %d, want 1", tr.Page)
+	}
+	if tr.PerPage != 10 {
+		t.Errorf("default PerPage: got %d, want 10", tr.PerPage)
+	}
+	if len(tr.Filters) != 0 {
+		t.Errorf("default Filters: expected empty, got %v", tr.Filters)
+	}
+	if len(tr.Sort) != 0 {
+		t.Errorf("default Sort: expected empty, got %v", tr.Sort)
+	}
+	if tr.Search != "" {
+		t.Errorf("default Search: got %q, want empty", tr.Search)
+	}
+}
+
+// -----------------------------------------------------------------------
+// NewTableRequest — pagination
+// -----------------------------------------------------------------------
+
+func TestNewTableRequest_Pagination(t *testing.T) {
+	t.Parallel()
+
+	t.Run("page and per_page parsed", func(t *testing.T) {
+		t.Parallel()
+		r := httptest.NewRequest("GET", "/table?page=3&per_page=25", nil)
+		tr := request.NewTableRequest(r)
+		if tr.Page != 3 {
+			t.Errorf("Page: got %d, want 3", tr.Page)
+		}
+		if tr.PerPage != 25 {
+			t.Errorf("PerPage: got %d, want 25", tr.PerPage)
+		}
+	})
+
+	t.Run("invalid page falls back to default", func(t *testing.T) {
+		t.Parallel()
+		r := httptest.NewRequest("GET", "/table?page=abc", nil)
+		tr := request.NewTableRequest(r)
+		if tr.Page != 1 {
+			t.Errorf("Page: got %d, want 1 for invalid input", tr.Page)
+		}
+	})
+
+	t.Run("invalid per_page falls back to default", func(t *testing.T) {
+		t.Parallel()
+		r := httptest.NewRequest("GET", "/table?per_page=xyz", nil)
+		tr := request.NewTableRequest(r)
+		if tr.PerPage != 10 {
+			t.Errorf("PerPage: got %d, want 10 for invalid input", tr.PerPage)
+		}
+	})
+
+	t.Run("page 1 explicitly set", func(t *testing.T) {
+		t.Parallel()
+		r := httptest.NewRequest("GET", "/table?page=1", nil)
+		tr := request.NewTableRequest(r)
+		if tr.Page != 1 {
+			t.Errorf("Page: got %d, want 1", tr.Page)
+		}
+	})
+}
+
+// -----------------------------------------------------------------------
+// NewTableRequest — search
+// -----------------------------------------------------------------------
+
+func TestNewTableRequest_Search(t *testing.T) {
+	t.Parallel()
+
+	t.Run("search param captured", func(t *testing.T) {
+		t.Parallel()
+		r := httptest.NewRequest("GET", "/table?search=hello+world", nil)
+		tr := request.NewTableRequest(r)
+		if tr.Search != "hello world" {
+			t.Errorf("Search: got %q, want 'hello world'", tr.Search)
+		}
+	})
+
+	t.Run("empty search returns empty string", func(t *testing.T) {
+		t.Parallel()
+		r := httptest.NewRequest("GET", "/table?search=", nil)
+		tr := request.NewTableRequest(r)
+		if tr.Search != "" {
+			t.Errorf("Search: got %q, want empty", tr.Search)
+		}
+	})
+
+	t.Run("search clamped at MaxLength", func(t *testing.T) {
+		t.Parallel()
+		long := strings.Repeat("a", request.MaxLength+50)
+		r := httptest.NewRequest("GET", "/table?search="+long, nil)
+		tr := request.NewTableRequest(r)
+		if len(tr.Search) > request.MaxLength {
+			t.Errorf("Search not clamped: length %d > MaxLength %d", len(tr.Search), request.MaxLength)
+		}
+	})
+}
+
+// -----------------------------------------------------------------------
+// NewTableRequest — filters
+// -----------------------------------------------------------------------
+
+func TestNewTableRequest_Filters(t *testing.T) {
+	t.Parallel()
+
+	t.Run("single filter parsed", func(t *testing.T) {
+		t.Parallel()
+		r := httptest.NewRequest("GET", "/table?filter[status]=active", nil)
+		tr := request.NewTableRequest(r)
+		if len(tr.Filters) != 1 {
+			t.Fatalf("expected 1 filter, got %d", len(tr.Filters))
+		}
+		if tr.Filters[0].Name != "status" {
+			t.Errorf("filter Name: got %q, want 'status'", tr.Filters[0].Name)
+		}
+		if tr.Filters[0].Value != "active" {
+			t.Errorf("filter Value: got %q, want 'active'", tr.Filters[0].Value)
+		}
+	})
+
+	t.Run("multiple filters parsed", func(t *testing.T) {
+		t.Parallel()
+		r := httptest.NewRequest("GET", "/table?filter[status]=active&filter[type]=admin", nil)
+		tr := request.NewTableRequest(r)
+		if len(tr.Filters) != 2 {
+			t.Fatalf("expected 2 filters, got %d: %v", len(tr.Filters), tr.Filters)
+		}
+	})
+
+	t.Run("non-filter params ignored", func(t *testing.T) {
+		t.Parallel()
+		r := httptest.NewRequest("GET", "/table?page=2&search=foo", nil)
+		tr := request.NewTableRequest(r)
+		if len(tr.Filters) != 0 {
+			t.Errorf("expected no filters, got %v", tr.Filters)
+		}
+	})
+
+	t.Run("filter key clamped at MaxLength", func(t *testing.T) {
+		t.Parallel()
+		longKey := strings.Repeat("x", request.MaxLength+10)
+		r := httptest.NewRequest("GET", fmt.Sprintf("/table?filter[%s]=val", longKey), nil)
+		tr := request.NewTableRequest(r)
+		// The clamped key won't match filter[ prefix correctly — so it may be 0 or 1 filter
+		// Just verify it doesn't panic and filter keys are bounded
+		for _, f := range tr.Filters {
+			if len(f.Name) > request.MaxLength {
+				t.Errorf("filter name exceeds MaxLength: len=%d", len(f.Name))
+			}
+		}
+	})
+}
+
+// -----------------------------------------------------------------------
+// NewTableRequest — sort
+// -----------------------------------------------------------------------
+
+func TestNewTableRequest_Sort(t *testing.T) {
+	t.Parallel()
+
+	t.Run("ascending sort parsed", func(t *testing.T) {
+		t.Parallel()
+		r := httptest.NewRequest("GET", "/table?sort[name]=asc", nil)
+		tr := request.NewTableRequest(r)
+		if len(tr.Sort) != 1 {
+			t.Fatalf("expected 1 sort, got %d", len(tr.Sort))
+		}
+		if tr.Sort[0].Column != "name" {
+			t.Errorf("sort Column: got %q, want 'name'", tr.Sort[0].Column)
+		}
+		if tr.Sort[0].Direction != enum.SORTASCENDING {
+			t.Errorf("sort Direction: got %q, want 'asc'", tr.Sort[0].Direction)
+		}
+	})
+
+	t.Run("descending sort parsed", func(t *testing.T) {
+		t.Parallel()
+		r := httptest.NewRequest("GET", "/table?sort[created_at]=desc", nil)
+		tr := request.NewTableRequest(r)
+		if len(tr.Sort) != 1 {
+			t.Fatalf("expected 1 sort, got %d", len(tr.Sort))
+		}
+		if tr.Sort[0].Direction != enum.SORTDESCENDING {
+			t.Errorf("sort Direction: got %q, want 'desc'", tr.Sort[0].Direction)
+		}
+	})
+
+	t.Run("unknown direction yields SORTNONE", func(t *testing.T) {
+		t.Parallel()
+		r := httptest.NewRequest("GET", "/table?sort[name]=sideways", nil)
+		tr := request.NewTableRequest(r)
+		if len(tr.Sort) != 1 {
+			t.Fatalf("expected 1 sort entry, got %d", len(tr.Sort))
+		}
+		if tr.Sort[0].Direction != enum.SORTNONE {
+			t.Errorf("expected SORTNONE for unknown direction, got %q", tr.Sort[0].Direction)
+		}
+	})
+
+	t.Run("multiple sort columns", func(t *testing.T) {
+		t.Parallel()
+		r := httptest.NewRequest("GET", "/table?sort[name]=asc&sort[created_at]=desc", nil)
+		tr := request.NewTableRequest(r)
+		if len(tr.Sort) != 2 {
+			t.Fatalf("expected 2 sort entries, got %d", len(tr.Sort))
+		}
+	})
+
+	t.Run("no sort params yields empty slice", func(t *testing.T) {
+		t.Parallel()
+		r := httptest.NewRequest("GET", "/table", nil)
+		tr := request.NewTableRequest(r)
+		if len(tr.Sort) != 0 {
+			t.Errorf("expected empty sort, got %v", tr.Sort)
+		}
+	})
+}
+
+// -----------------------------------------------------------------------
+// NewTableRequest — combined
+// -----------------------------------------------------------------------
+
+func TestNewTableRequest_Combined(t *testing.T) {
+	t.Parallel()
+	r := httptest.NewRequest("GET",
+		"/table?page=2&per_page=20&search=test&filter[status]=active&sort[name]=asc",
+		nil,
+	)
+	tr := request.NewTableRequest(r)
+
+	if tr.Page != 2 {
+		t.Errorf("Page: got %d, want 2", tr.Page)
+	}
+	if tr.PerPage != 20 {
+		t.Errorf("PerPage: got %d, want 20", tr.PerPage)
+	}
+	if tr.Search != "test" {
+		t.Errorf("Search: got %q, want 'test'", tr.Search)
+	}
+	if len(tr.Filters) != 1 {
+		t.Errorf("Filters: expected 1, got %d", len(tr.Filters))
+	}
+	if len(tr.Sort) != 1 {
+		t.Errorf("Sort: expected 1, got %d", len(tr.Sort))
+	}
+}

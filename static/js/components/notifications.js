@@ -33,6 +33,32 @@ export default () => ({
         });
     },
 
+    get positionClass() {
+        const map = {
+            'top-right':     'right-0 top-0 sm:mt-6 sm:mr-6',
+            'top-left':      'left-0 top-0 sm:mt-6 sm:ml-6',
+            'top-center':    'left-1/2 -translate-x-1/2 top-0 sm:mt-6',
+            'top':           'left-1/2 -translate-x-1/2 top-0 sm:mt-6',
+            'bottom-right':  'right-0 bottom-0 sm:mr-6 sm:mb-6',
+            'bottom-left':   'left-0 bottom-0 sm:ml-6 sm:mb-6',
+            'bottom-center': 'left-1/2 -translate-x-1/2 bottom-0 sm:mb-6',
+            'bottom':        'left-1/2 -translate-x-1/2 bottom-0 sm:mb-6',
+        };
+        return map[this.position] || '';
+    },
+
+    get stackingAttr() {
+        return this.expanded ? 'expanded' : 'default';
+    },
+
+    setHovered() { this.toastsHovered = true; },
+    clearHovered() { this.toastsHovered = false; },
+    handleSetLayout(event) { this.setLayout(event.detail); },
+    handleBurnEvent(event) { this.burnToast(event.detail.id); },
+    handleNotify(event) {
+        window.dispatchEvent(new CustomEvent('toast-show', { detail: event.detail }));
+    },
+
     initToast(toast) {
         const el = this.$el;
         const isBottom = this.position.includes('bottom');
@@ -82,10 +108,6 @@ export default () => ({
         this.layout = detail.layout;
         this.expanded = detail.layout === 'expanded';
         this.stackToasts();
-    },
-
-    handleNotify(detail) {
-        window.dispatchEvent(new CustomEvent('toast-show', { detail }));
     },
 
     deleteToastWithId(id){

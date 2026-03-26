@@ -33,6 +33,7 @@ type IFormFieldResolvable[T core.Model] interface {
 	IDisable()
 	ISetModelDriver(driver driver.IDriver[T])
 	CanRunLiveCallback(context *ctxForm.Field[T]) bool
+	GetFieldRelationship() map[string]any
 }
 
 type IFormFieldHooksResolvable[T core.Model] interface {

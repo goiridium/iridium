@@ -1,6 +1,8 @@
 package field
 
 import (
+	"maps"
+
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
@@ -15,6 +17,7 @@ type BaseFormFieldLayoutResolvable[T core.Model] struct {
 	SchemaMap                    tools.Resolvable[*ctxForm.FormSubmit[T], map[string]IFormFieldResolvable[T]]
 	SchemaArrResolutionMutations []func(resolvable IFormFieldResolvable[T]) IFormFieldResolvable[T]
 	SchemaColumnsArr             tools.Resolvable[*ctxForm.Field[T], map[string]int]
+	FieldRelationships           map[string]any
 }
 
 func NewBaseFormFieldLayoutResolvable[T core.Model](name string) *BaseFormFieldLayoutResolvable[T] {
@@ -24,6 +27,7 @@ func NewBaseFormFieldLayoutResolvable[T core.Model](name string) *BaseFormFieldL
 		SchemaMap:                    tools.Resolvable[*ctxForm.FormSubmit[T], map[string]IFormFieldResolvable[T]]{StaticValue: map[string]IFormFieldResolvable[T]{}},
 		SchemaArrResolutionMutations: make([]func(resolvable IFormFieldResolvable[T]) IFormFieldResolvable[T], 0),
 		SchemaColumnsArr:             tools.Resolvable[*ctxForm.Field[T], map[string]int]{StaticValue: map[string]int{}, IsStatic: true},
+		FieldRelationships:           make(map[string]any),
 	}
 	return bffr
 }
@@ -40,6 +44,9 @@ func (brfl *BaseFormFieldLayoutResolvable[T]) SetSchemaArr(arr []IFormFieldResol
 
 		// Maintain a parent layout reference.
 		f.ISetParentLayout(brfl)
+
+		// Track field relationships
+		maps.Copy(brfl.FieldRelationships, f.GetFieldRelationship())
 	}
 
 	tools.SetFieldValue(&brfl.SchemaArr, func(ctx *ctxForm.FormSubmit[T]) []IFormFieldResolvable[T] {
@@ -71,7 +78,9 @@ func (brfl *BaseFormFieldLayoutResolvable[T]) GetFields(ctx *ctxForm.FormSubmit[
 }
 func (brfl *BaseFormFieldLayoutResolvable[T]) GetFieldMap(ctx *ctxForm.FormSubmit[T]) map[string]IFormFieldResolvable[T] {
 	return brfl.SchemaMap.Get(ctx)
-
+}
+func (brfl *BaseFormFieldLayoutResolvable[T]) GetFieldRelationship() map[string]any {
+	return brfl.FieldRelationships
 }
 
 func (brfl *BaseFormFieldLayoutResolvable[T]) ISetNestedPrefixKey(prefix string) {

@@ -1,8 +1,8 @@
 package form
 
 import (
+	"maps"
 	"net/url"
-	"strings"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
@@ -22,7 +22,7 @@ type FormDefinitionResolvable[T core.Model] struct {
 	*id.FEIdable
 	FieldsArr                   tools.Resolvable[*ctxForm.FormSubmit[T], []field.IFormFieldResolvable[T]]
 	FieldsMap                   tools.Resolvable[*ctxForm.FormSubmit[T], map[string]field.IFormFieldResolvable[T]]
-	FieldRelationships          []string
+	FieldRelationships          map[string]any
 	FieldArrResolutionMutations []func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T]
 	GridColumnsMap              tools.Resolvable[*ctxForm.FormSubmit[T], map[string]int]
 	FormHooksArr                *FormLifecycleHooks[T]
@@ -37,7 +37,7 @@ func NewForm[T core.Model](driver driver.IDriver[T]) *FormDefinitionResolvable[T
 		FieldsArr:                   tools.Resolvable[*ctxForm.FormSubmit[T], []field.IFormFieldResolvable[T]]{IsStatic: true, StaticValue: []field.IFormFieldResolvable[T]{}},
 		FieldsMap:                   tools.Resolvable[*ctxForm.FormSubmit[T], map[string]field.IFormFieldResolvable[T]]{IsStatic: true, StaticValue: map[string]field.IFormFieldResolvable[T]{}},
 		FieldArrResolutionMutations: make([]func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T], 0),
-		FieldRelationships:          []string{},
+		FieldRelationships:          make(map[string]any),
 		Actionable:                  traits2.NewActionable(),
 		FormHooksArr:                NewFormLifecycleHooks[T](driver),
 		ModelDriver:                 driver,
@@ -59,6 +59,7 @@ func (fd *FormDefinitionResolvable[T]) Schema(fields ...field.IFormFieldResolvab
 		var fieldMap = make(map[string]field.IFormFieldResolvable[T], 0)
 		for _, f := range fields {
 			fieldMap[f.GetFormPathNameStr()] = f
+			// Add relationships
 			if layout, ok := f.(field.IFormFieldLayoutResolvable[T]); ok {
 				fieldMap = tools.MergeMaps(fieldMap, layout.GetFieldMap(ctx))
 			}
@@ -75,10 +76,7 @@ func (fd *FormDefinitionResolvable[T]) Schema(fields ...field.IFormFieldResolvab
 	for _, f := range fields {
 		fd.Actionable.PrefixedSubActionable(routes2.FormActions, f.GetActionable())
 
-		// Add relationships
-		if strings.Contains(f.GetName(), ".") {
-			fd.FieldRelationships = append(fd.FieldRelationships, strings.Split(f.GetName(), ".")[0])
-		}
+		maps.Copy(fd.FieldRelationships, f.GetFieldRelationship())
 	}
 	return fd
 }
@@ -199,15 +197,15 @@ func (fd *FormDefinitionResolvable[T]) HideFooterFn(fn func(ctx *ctxForm.FormSub
 
 // Copy
 func (fd *FormDefinitionResolvable[T]) Copy() *FormDefinitionResolvable[T] {
-	//var fields = make([]field.IFormFieldResolvable[T], len(fd.FieldsArr))
-	//actionable := traits2.NewActionable()
-	//for index, f := range fd.FieldsArr {
+	// var fields = make([]field.IFormFieldResolvable[T], len(fd.FieldsArr))
+	// actionable := traits2.NewActionable()
+	// for index, f := range fd.FieldsArr {
 	//	copiedField := f.Copy()
 	//	fields[index] = copiedField
 	//	if !fd.DisabledBool {
 	//		actionable.PrefixedSubActionable(routes2.FormActions, copiedField.GetActionable())
 	//	}
-	//}
+	// }
 
 	return &FormDefinitionResolvable[T]{
 		FEIdable:                    fd.FEIdable,

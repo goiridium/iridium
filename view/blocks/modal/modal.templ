@@ -11,7 +11,7 @@ func NewModal(t templ.Component) *Modal {
 }
 
 templ (m *Modal) Component() {
-<button type="button" onclick="document.getElementById('alert-dialog').showModal()" class="btn-outline">Open alert dialog</button>
+<button type="button" data-opens-dialog="alert-dialog" class="btn-outline">Open alert dialog</button>
 <dialog id="alert-dialog" x-ref="dialog" class="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message">
     <article>
         <header>
@@ -20,8 +20,8 @@ templ (m *Modal) Component() {
         </header>
         @m.Comp
         <footer class="flex justify-end space-x-2">
-            <button type="button" class="btn-outline" @click="cancel()">Cancel</button>
-            <button type="button" class="btn-primary" @click="proceed()">Continue</button>
+            <button type="button" class="btn-outline" @click="cancel">Cancel</button>
+            <button type="button" class="btn-primary" @click="proceed">Continue</button>
         </footer>
     </article>
 </dialog>

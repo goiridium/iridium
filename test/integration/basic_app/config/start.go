@@ -4,19 +4,25 @@ import (
 	"net/http"
 	"time"
 
+	iridiumconfig "github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/driver/gormdriver"
 	"github.com/iridiumgo/iridium/core/iridium"
 	"github.com/iridiumgo/iridium/test/integration/basic_app/config/city"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
-	//"iridium_app/iridium/database"
 )
 
 func Run(mux *http.ServeMux) *iridium.IridiumApp {
 	db := initDB()
 
 	gormdriver.SetGlobalDB(db)
-	return iridium.NewIridiumApp().
+
+	cfg := iridiumconfig.NewIridiumConfig()
+	// Test-only keys — never use these values in production
+	cfg.AppKey = "dGVzdC1hcHAta2V5LWZvci11bml0LXRlc3Rpbmctb25seS10ZXN0aW5n"
+	cfg.AppEncryptionKey = "dGVzdC1lbmMta2V5LWZvcnRlc3Q="
+
+	return iridium.NewIridiumApp(cfg).
 		RegisterPanels(
 			NewTestPanel(mux),
 		).

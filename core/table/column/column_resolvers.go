@@ -15,6 +15,7 @@ func RegisterColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
 			return &ColumConcrete[T]{
 				ColumnCellResolvable:       rc.ColumnCellResolvable,
 				Key:                        rc.Key,
+				RelationshipNameStr:        rc.RelationshipNameStr,
 				LabelStr:                   rc.LabelStr.Get(ctx),
 				SortableBool:               rc.SortableBool.Get(ctx),
 				SearchableBool:             rc.SearchableBool.Get(ctx),

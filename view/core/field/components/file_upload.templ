@@ -5,6 +5,7 @@ import "encoding/json"
 import "strings"
 import "fmt"
 import "github.com/iridiumgo/iridium/view/core/field/components/util"
+import "github.com/iridiumgo/iridium/view/blocks/fields"
 
 type FileUpload struct {
     *components.FileUploadConcrete
@@ -17,6 +18,12 @@ func NewFileUpload(u *components.FileUploadConcrete) *FileUpload{
 }
 
 templ (fp *FileUpload) Component() {
+    @fields.FieldWrapper(fp) {
+        @fileUploadInner(fp)
+    }
+}
+
+templ fileUploadInner(fp *FileUpload) {
 {{
    jsonBytes, _ := json.Marshal(fp.InitialFiles)
    jsonString := string(jsonBytes)
@@ -51,10 +58,9 @@ templ (fp *FileUpload) Component() {
    }
    name := strings.Replace(fp.FormPathNameStr, "+", "_", -1)
 }}
-    //        <!-- data-min-files={ fmt.Sprintf("%d", fp.MinFileCountInt) }
     <div
         id={ util.HashString( fp.FormPathNameStr + "-upload-container") }
-        x-data="global_file_upload()"
+        x-data="global_file_upload"
         data-name={ fp.FormPathNameStr }
         data-allow-multiple={ fmt.Sprintf("%t", fp.MultipleBool) }
         data-max-files={ fmt.Sprintf("%d", fp.MaxStorageFileCountInt) }

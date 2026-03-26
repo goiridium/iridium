@@ -10,12 +10,13 @@ import (
 
 type ColumConcrete[T core.Model] struct {
 	ColumnCellResolvable[T]
-	Key            string
-	LabelStr       string
-	SortableBool   bool
-	SearchableBool bool
-	WidthStr       string
-	AttributesMap  templ.Attributes
+	Key                string
+	RelationshipNameStr string
+	LabelStr           string
+	SortableBool       bool
+	SearchableBool     bool
+	WidthStr           string
+	AttributesMap      templ.Attributes
 
 	// Driver-specific query functions
 	SortQueryFn                any
@@ -84,6 +85,10 @@ func NewColumn[T core.Model](key string) *ColumConcrete[T] {
 
 func (bc *ColumConcrete[T]) GetKey() string {
 	return bc.Key
+}
+
+func (bc *ColumConcrete[T]) GetRelationshipName() string {
+	return bc.RelationshipNameStr
 }
 
 func (bc *ColumConcrete[T]) GetLabel() string {
