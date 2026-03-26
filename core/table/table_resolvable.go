@@ -9,6 +9,7 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/routes"
+	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 const DefaultPollRateMs = 4000
@@ -32,12 +33,15 @@ func NewResolvableTable[M core.Model](prefixSlug string, tableDefinition *TableD
 	}
 }
 
-func (rt *TableResolvable[M]) Slug(slug string) *TableResolvable[M] {
+func (rt *TableResolvable[M]) SetSlug(slug string) {
 	rt.RootSlug = slug
 	rt.TableSlug = slug + "/table"
 	rt.DataSlug = slug + "/table/data"
 	rt.RowSlug = slug + "/table/row"
-	return rt
+}
+
+func (rt *TableResolvable[M]) RegisterRoutes(mux wrapper.IMux) {
+	RegisterRoutes(rt, mux)
 }
 
 // Resolvers

@@ -19,7 +19,7 @@
     We don't persist table options to local storage (though that is an option as well for the future if users wanted cleaner urls).
  */
 
-export default (config) => ({
+export default () => ({
     // State
     selectedRows: [],
     rowIds: [],
@@ -30,19 +30,30 @@ export default (config) => ({
     page: 1,
     perPage: 10,
 
-    // Config
-    pollInterval: config.pollms ?? 0,
+    // Config (read from data-table-config in init)
+    pollInterval: 0,
     pollTimer: null,
     isPolling: false,
     loading: false,
+    _infiniteObservers: [],
     loadingDelayMs: 200,
     loadingTimer: null,
     shouldShowSkeleton: false,
     isDragging: false,
-    basePath: config.basePath ?? '',
-    feId: config.feid ?? '',
+    basePath: '',
+    feId: '',
 
     init() {
+        const raw = this.$el.dataset.tableConfig;
+        if (raw) {
+            try {
+                const config = JSON.parse(raw);
+                this.pollInterval = config.pollms ?? 0;
+                this.basePath = config.basePath ?? '';
+                this.feId = config.feid ?? '';
+            } catch { /* ignore parse errors */ }
+        }
+
         if (!this.basePath.endsWith('/')) this.basePath += '/';
 
         // Hydrate from Browser URL (using Namespaced keys)
@@ -104,6 +115,9 @@ export default (config) => ({
         });
 
         if (this.pollInterval > 0) this.startPolling();
+
+        // Sync row IDs after Alpine processes x-if templates on initial render
+        this.$nextTick(() => this.syncRows());
     },
 
 
@@ -360,6 +374,8 @@ export default (config) => ({
         if (this.loadingTimer) clearTimeout(this.loadingTimer);
         this.loading = false;
         this.shouldShowSkeleton = false;
+        // After skeleton hides, x-if renders real rows — sync their IDs
+        this.$nextTick(() => this.syncRows());
     },
 
     // Drag & Drop
@@ -392,6 +408,10 @@ export default (config) => ({
             entries.forEach(entry => {
                 if (entry.isIntersecting) {
                     observer.disconnect();
+                    const idx = this._infiniteObservers.indexOf(observer);
+                    if (idx > -1) this._infiniteObservers.splice(idx, 1);
+                    // Mark this row so syncRows won't re-observe it after append
+                    el.setAttribute('data-infinite-triggered', 'true');
                     this.loading = true;
                     const url = infiniteUrl + this.getInfiniteScrollParams(nextPage);
                     htmx.ajax('GET', url, {
@@ -404,6 +424,7 @@ export default (config) => ({
             });
         }, { threshold: 0.1 });
 
+        this._infiniteObservers.push(observer);
         observer.observe(el);
     },
 
@@ -412,5 +433,41 @@ export default (config) => ({
     clickTableRow(event) {
         if (event.shiftKey) return;
         this.$el.dispatchEvent(new Event("row-click"));
-    }
+    },
+
+    clearFilterFromEvent(event) {
+        const key = event.currentTarget.dataset.filterKey;
+        if (key) this.clearFilter(key);
+    },
+
+    clearSearch() {
+        this.setSearch('');
+    },
+
+    handleStartDrag(event) {
+        const rowId = event.currentTarget.dataset.rowId;
+        if (rowId) this.startDrag(rowId);
+    },
+    handleDragEnterEvent(event) {
+        const rowId = event.currentTarget.dataset.rowId;
+        if (rowId) this.handleDragEnter(rowId);
+    },
+
+    // scan DOM for all rows and register them (replaces per-row x-init)
+    syncRows() {
+        // Disconnect all stale infinite scroll observers before re-registering
+        this._infiniteObservers.forEach(obs => obs.disconnect());
+        this._infiniteObservers = [];
+        this.clearRowIds();
+        this.$el.querySelectorAll('[data-row-id]').forEach(el => {
+            this.addRowId(el.dataset.rowId);
+        });
+        // Init infinite scroll triggers — skip rows already triggered to avoid re-fetching
+        this.$el.querySelectorAll('[data-infinite-trigger]:not([data-infinite-triggered])').forEach(el => {
+            const rowId = el.dataset.rowId;
+            const nextPage = parseInt(el.dataset.nextPage) || 1;
+            const infiniteUrl = el.dataset.infiniteUrl || '';
+            this.initInfiniteRow(el, rowId, nextPage, infiniteUrl);
+        });
+    },
 });

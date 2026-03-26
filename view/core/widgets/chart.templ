@@ -48,18 +48,7 @@ templ (c *Chart) Component() {
             log.Printf("Error marshalling series: %v", err)
             seriesJSON = []byte("[]")
         }
-
-        // Build the Alpine x-data call
-        dataCall := fmt.Sprintf(
-            "global_apex_charts(%s, %s, %d, '%s')",
-            string(categoriesJSON),
-            string(seriesJSON),
-            height,
-            chartType,
-        )
     }}
-
-    <script type="module" src="/static/assets/js/charts.js"></script>
 
     <div class="card" data-slim>
         <header class="border-b">
@@ -71,8 +60,10 @@ templ (c *Chart) Component() {
                 id={ c.Id }
                 x-ignore
                 data-apex-chart-pending
-                x-data={ dataCall }
-                @destroy.window="destroy()"
+                data-chart-categories={ string(categoriesJSON) }
+                data-chart-series={ string(seriesJSON) }
+                data-chart-height={ fmt.Sprint(height) }
+                data-chart-type={ chartType }
             >
             </div>
         </section>

@@ -52,7 +52,7 @@ templ (r *RepeaterCard) Component() {
              if r.DeleteableBool && !r.DisabledBool {
                 <button
                    type="button"
-                   @click="$el.closest('.repeater-item').remove(); syncOrder();"
+                   @click="removeItem"
                    class="p-1 hover:bg-muted rounded text-destructive"
                 >
                    @icons.Trash2.Size("sm").Component()

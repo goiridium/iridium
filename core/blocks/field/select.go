@@ -2,6 +2,7 @@ package field
 
 import (
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/blocks/field/constants"
@@ -25,6 +26,8 @@ type ISelectBlock interface {
 	GetRemoteSearchUrl() string
 	IsSearchingRemote() bool
 	IsSingleNullable() bool
+	GetPrefixIcon() *icon.Icon
+	GetPostfixIcon() *icon.Icon
 	BlockComponent(block ISelectBlock) templ.Component
 }
 
@@ -45,6 +48,8 @@ type SelectBlock struct {
 	NullableSingleBool     bool
 	MaxCountInt            int
 	MinCountInt            int
+	PrefixIconObj          *icon.Icon
+	PostfixIconObj         *icon.Icon
 }
 
 func NewSelectBlock() *SelectBlock {
@@ -114,6 +119,14 @@ func (sb *SelectBlock) GetRemoteSearchUrl() string {
 
 func (sb *SelectBlock) IsSearchingRemote() bool {
 	return sb.RemoteSearchUrlStr != "" && sb.SearchableBool && sb.SearchesRemoteBool
+}
+
+func (sb *SelectBlock) GetPrefixIcon() *icon.Icon {
+	return sb.PrefixIconObj
+}
+
+func (sb *SelectBlock) GetPostfixIcon() *icon.Icon {
+	return sb.PostfixIconObj
 }
 
 func (sb *SelectBlock) IsSingleNullable() bool {

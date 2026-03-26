@@ -17,6 +17,7 @@ import (
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	util2 "github.com/iridiumgo/iridium/core/files/util"
 	"github.com/iridiumgo/iridium/core/form/options"
+	"github.com/iridiumgo/iridium/core/tools"
 	"github.com/iridiumgo/iridium/network/helpers"
 )
 
@@ -25,7 +26,7 @@ func RegisterFormResolver[T core.Model]() {
 		resolvers.FormResolverFill,
 		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*ctxForm.FormSubmit[T], error) {
 			dr := v.FormDefinition.ModelDriver
-			model, targetId, _ := driver.GetModelFromRequest(r, dr, v.FormDefinition.FieldRelationships...)
+			model, targetId, _ := driver.GetModelFromRequest(r, dr, tools.MapStrKeysArr(v.FormDefinition.FieldRelationships)...)
 			return ctxForm.NewFormSubmitContextWithTargetId[T](r, w, model, v.OperationConst, targetId, dr), nil
 		},
 	)
@@ -33,7 +34,7 @@ func RegisterFormResolver[T core.Model]() {
 		resolvers.FormResolverLive,
 		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*ctxForm.FormSubmit[T], error) {
 			dr := v.FormDefinition.ModelDriver
-			model, targetId, err := driver.GetModelFromRequest(r, dr, v.FormDefinition.FieldRelationships...)
+			model, targetId, err := driver.GetModelFromRequest(r, dr, tools.MapStrKeysArr(v.FormDefinition.FieldRelationships)...)
 			if err != nil {
 				return nil, err
 			}
@@ -44,7 +45,7 @@ func RegisterFormResolver[T core.Model]() {
 		resolvers.FormResolverAction,
 		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*ctxForm.FormSubmit[T], error) {
 			dr := v.FormDefinition.ModelDriver
-			model, targetId, err := driver.GetModelFromRequest(r, dr, v.FormDefinition.FieldRelationships...)
+			model, targetId, err := driver.GetModelFromRequest(r, dr, tools.MapStrKeysArr(v.FormDefinition.FieldRelationships)...)
 			if err != nil {
 				return nil, err
 			}

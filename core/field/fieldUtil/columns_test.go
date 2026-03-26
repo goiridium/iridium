@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/field/util"
+	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 )
 
 // Mock implementation for testing

@@ -12,11 +12,10 @@ type IDriver[T core.Model] interface {
 	FindByID(id string, relations ...string) (*T, error)
 
 	// CRUD operations
-	Create(v *T) (*T, error)
-	Update(new *T) (*T, error)
-	Upsert(new *T) (*T, error)
-	Delete(v *T) error
-	BulkDelete(vs []T) error
+	Create(v ...*T) ([]*T, error)
+	Update(v ...*T) ([]*T, error)
+	Upsert(v ...*T) ([]*T, error)
+	Delete(v ...*T) error
 
 	// Query capabilities
 	SupportsFiltering() bool

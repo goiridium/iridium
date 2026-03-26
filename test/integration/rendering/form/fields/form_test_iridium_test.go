@@ -46,8 +46,8 @@ func FormDateTime(name string) *components.TimeResolvable[BasicModel, time.Time]
 	return components.NewTimeResolvable[BasicModel, time.Time](name)
 }
 
-func FormRange(name string) *components.RangeResolvable[BasicModel,int] {
-	return components.NewRangeResolvable[BasicModel,int](name)
+func FormRange(name string) *components.RangeResolvable[BasicModel, float64] {
+	return components.NewRangeResolvable[BasicModel, float64](name)
 }
 
 func FormFileUpload(name string) *components.FileUploadResolvable[BasicModel,string] {

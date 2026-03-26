@@ -31,7 +31,7 @@ func NavBar(nav *coreNav.NavBar) templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<aside id=\"sidebar\" class=\"z-55\" data-sidebar :data-side=\"sidebarSide\" :data-sidebar-state=\"sidebarState\" aria-hidden=\"false\" :aria-hidden=\"sidebarState === 'hidden' ? 'true' : 'false'\" @keydown.window.escape=\"toggleDesktopLeftSize()\" @click.self=\"setHidden(true)\"><nav aria-label=\"Sidebar navigation\" x-data=\"global_nav_bar\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<aside id=\"sidebar\" class=\"z-55\" data-sidebar :data-side=\"sidebarSide\" :data-sidebar-state=\"sidebarState\" aria-hidden=\"false\" :aria-hidden=\"ariaHidden\" @keydown.window.escape=\"toggleDesktopLeftSize\" @click.self=\"closeMobileSidebar\"><nav aria-label=\"Sidebar navigation\" x-data=\"global_nav_bar\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -41,7 +41,7 @@ func NavBar(nav *coreNav.NavBar) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<template x-if=\"sideBarInitSide === 'left' || (sideBarInitSide === 'top' && $store.pageDim.isMobile())\"><section data-sidebar-section>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<template x-if=\"showLeftContent\"><section data-sidebar-section>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -84,7 +84,7 @@ func NavBar(nav *coreNav.NavBar) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</section></template><div data-sidebar-footer x-show=\"sideBarInitSide === 'left' || (sideBarInitSide === 'top' && $store.pageDim.isMobile())\" x-cloak><footer>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</section></template><div data-sidebar-footer x-show=\"showLeftContent\" x-cloak><footer>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -94,7 +94,7 @@ func NavBar(nav *coreNav.NavBar) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</footer></div><template x-if=\"sideBarInitSide === 'top' && !$store.pageDim.isMobile()\"><section data-sidebar-section><ul data-topbar-list>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</footer></div><template x-if=\"showTopContent\"><section data-sidebar-section><ul data-topbar-list>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -110,7 +110,7 @@ func NavBar(nav *coreNav.NavBar) templ.Component {
 				}
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "</ul></section></template><div data-sidebar-footer x-show=\"sideBarInitSide === 'top' && !$store.pageDim.isMobile()\" x-cloak><footer>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "</ul></section></template><div data-sidebar-footer x-show=\"showTopContent\" x-cloak><footer>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

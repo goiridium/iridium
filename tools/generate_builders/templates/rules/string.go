@@ -9,10 +9,11 @@ var StringRules = map[string]string{
 	"EndsWith":      EndsWith,
 	"Lowercase":     Lowercase,
 	"Uppercase":     Uppercase,
-	"StartsWith":    StartsWith,
-	"Email":         Email,
-	"IPAddress":     IPAddress,
-	"Json":          Json,
+	"StartsWith":       StartsWith,
+	"DoesntStartWith":  DoesntStartWith,
+	"Email":            Email,
+	"IPAddress":        IPAddress,
+	"Json":             Json,
 }
 
 var Alpha = `
@@ -95,6 +96,13 @@ func (ir *{{.Name}}Resolvable[T,Val]) IPAddress() *{{.Name}}Resolvable[T,Val] {
 var Json = `
 func (ir *{{.Name}}Resolvable[T,Val]) Json() *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Json())
+	return ir
+}
+`
+
+var DoesntStartWith = `
+func (ir *{{.Name}}Resolvable[T,Val]) DoesntStartWith(prefixes ...string) *{{.Name}}Resolvable[T,Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntStartWith(prefixes...))
 	return ir
 }
 `

@@ -5,13 +5,11 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core/context/ctxWidget"
-	networkTable "github.com/iridiumgo/iridium/network/core/table"
-
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/context/ctxWidget"
 	"github.com/iridiumgo/iridium/core/table"
 	"github.com/iridiumgo/iridium/core/widget"
 	"github.com/iridiumgo/iridium/network/wrapper"
@@ -52,5 +50,5 @@ func (rw *TableWidgetResolvable[M]) Component(w http.ResponseWriter, r *http.Req
 }
 
 func (rw *TableWidgetResolvable[M]) RegisterRoutes(mux wrapper.IMux) {
-	networkTable.RegisterRoutes[M](rw.Table, mux)
+	table.RegisterRoutes[M](rw.Table, mux)
 }

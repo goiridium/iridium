@@ -2,7 +2,6 @@ package layout
 
 import "github.com/iridiumgo/iridium/core/field/layout/tabs"
 import "encoding/json"
-import "fmt"
 
 type TabContainer struct {
     *tabs.TabContainerConcrete
@@ -21,7 +20,8 @@ templ (tc *TabContainer) Component() {
 
         <div class="tabs"
              data-orientation={ tc.GetOrientation() }
-             x-data={ fmt.Sprintf("{ currentTab: %s }", string(defaultTabJSON)) }
+             x-data="global_tab_container"
+             data-default-tab={ string(defaultTabJSON) }
              {tc.AttributesMap...}>
 
             <div class="tabs-nav-wrapper">
@@ -39,9 +39,11 @@ templ (tc *TabContainer) Component() {
                         <button
                             type="button"
                             role="tab"
+                            x-data="global_tab_button"
+                            data-tab-id={tabId}
                             {tab.GetAttributes()...}
-                            @click={fmt.Sprintf("currentTab = %s", tabId)}
-                            :aria-selected={fmt.Sprintf("currentTab == %s", tabId)}
+                            @click="activate"
+                            :aria-selected="isSelected"
                             disabled?={tab.IsDisabled()}
                             >
 
@@ -75,7 +77,7 @@ templ (tc *TabContainer) Component() {
                     }}
 
                     if tab.IsDisabled() == false {
-                       <div x-show={fmt.Sprintf("currentTab == %s", tabId)} role="tabpanel" class="tabs-content">
+                       <div x-data="global_tab_button" data-tab-id={tabId} x-show="isSelected" role="tabpanel" class="tabs-content">
                            @tab.Component()
                        </div>
                     }

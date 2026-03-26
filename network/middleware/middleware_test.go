@@ -1,0 +1,386 @@
+package middleware
+
+import (
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/iridiumgo/iridium/config"
+	"github.com/iridiumgo/iridium/core/context/ctxkeys"
+)
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+// okHandler is a simple handler that writes 200 OK with "OK" in the body.
+var okHandler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write([]byte("OK"))
+})
+
+func body(t *testing.T, rec *httptest.ResponseRecorder) string {
+	t.Helper()
+	b, err := io.ReadAll(rec.Body)
+	if err != nil {
+		t.Fatalf("reading response body: %v", err)
+	}
+	return string(b)
+}
+
+// ---------------------------------------------------------------------------
+// RecoveryMiddleware
+// ---------------------------------------------------------------------------
+
+func TestRecoveryMiddleware_PanicReturns500(t *testing.T) {
+	panicHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		panic("something went wrong")
+	})
+
+	handler := RecoveryMiddleware(panicHandler)
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	rec := httptest.NewRecorder()
+
+	handler.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusInternalServerError {
+		t.Errorf("expected status 500, got %d", rec.Code)
+	}
+
+	got := body(t, rec)
+	if !strings.Contains(got, "Internal Server Error") {
+		t.Errorf("expected body to contain 'Internal Server Error', got %q", got)
+	}
+}
+
+func TestRecoveryMiddleware_NoPanicPassesThrough(t *testing.T) {
+	handler := RecoveryMiddleware(okHandler)
+	req := httptest.NewRequest(http.MethodGet, "/foo", nil)
+	rec := httptest.NewRecorder()
+
+	handler.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Errorf("expected status 200, got %d", rec.Code)
+	}
+	if got := body(t, rec); got != "OK" {
+		t.Errorf("expected body 'OK', got %q", got)
+	}
+}
+
+// ---------------------------------------------------------------------------
+// RemoveTrailingSlash
+// ---------------------------------------------------------------------------
+
+func TestRemoveTrailingSlash(t *testing.T) {
+	cases := []struct {
+		name           string
+		pattern        string
+		url            string
+		wantStatus     int
+		wantLocation   string
+		wantPassThrough bool
+	}{
+		{
+			name:            "root slash is kept as-is",
+			pattern:         "/",
+			url:             "/",
+			wantStatus:      http.StatusOK,
+			wantPassThrough: true,
+		},
+		{
+			name:         "trailing slash redirects",
+			pattern:      "/foo/",
+			url:          "/foo/",
+			wantStatus:   http.StatusMovedPermanently,
+			wantLocation: "/foo",
+		},
+		{
+			name:            "no trailing slash passes through",
+			pattern:         "/foo",
+			url:             "/foo",
+			wantStatus:      http.StatusOK,
+			wantPassThrough: true,
+		},
+		{
+			name:         "query string is preserved in redirect",
+			pattern:      "/foo/",
+			url:          "/foo/?q=1",
+			wantStatus:   http.StatusMovedPermanently,
+			wantLocation: "/foo?q=1",
+		},
+	}
+
+	for _, tc := range cases {
+		tc := tc
+		t.Run(tc.name, func(t *testing.T) {
+			called := false
+			next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				called = true
+				w.WriteHeader(http.StatusOK)
+				_, _ = w.Write([]byte("OK"))
+			})
+
+			handler := RemoveTrailingSlash(next)
+			req := httptest.NewRequest(http.MethodGet, tc.url, nil)
+			// r.Pattern is set by http.ServeMux during routing; set it manually here.
+			req.Pattern = tc.pattern
+			rec := httptest.NewRecorder()
+
+			handler.ServeHTTP(rec, req)
+
+			if rec.Code != tc.wantStatus {
+				t.Errorf("status: got %d, want %d", rec.Code, tc.wantStatus)
+			}
+
+			if tc.wantPassThrough && !called {
+				t.Error("expected next handler to be called, but it was not")
+			}
+			if !tc.wantPassThrough && called {
+				t.Error("expected next handler NOT to be called, but it was")
+			}
+
+			if tc.wantLocation != "" {
+				got := rec.Header().Get("Location")
+				if got != tc.wantLocation {
+					t.Errorf("Location: got %q, want %q", got, tc.wantLocation)
+				}
+			}
+		})
+	}
+}
+
+// ---------------------------------------------------------------------------
+// MaxRequestBodySize
+// ---------------------------------------------------------------------------
+
+func TestMaxRequestBodySize(t *testing.T) {
+	const limit int64 = 100
+
+	// Save original and restore after tests so other tests are not affected.
+	origLimit := config.Config.MaxMultiPartFormSizeBytes
+	config.Config.MaxMultiPartFormSizeBytes = limit
+	t.Cleanup(func() { config.Config.MaxMultiPartFormSizeBytes = origLimit })
+
+	t.Run("content length over limit returns 413", func(t *testing.T) {
+		handler := MaxRequestBodySize(okHandler)
+		req := httptest.NewRequest(http.MethodPost, "/upload", nil)
+		req.ContentLength = limit + 1
+		rec := httptest.NewRecorder()
+
+		handler.ServeHTTP(rec, req)
+
+		if rec.Code != http.StatusRequestEntityTooLarge {
+			t.Errorf("expected status 413, got %d", rec.Code)
+		}
+		if !strings.Contains(body(t, rec), "Request Entity Too Large") {
+			t.Errorf("expected body to contain 'Request Entity Too Large', got %q", rec.Body.String())
+		}
+	})
+
+	t.Run("content length at limit passes through", func(t *testing.T) {
+		handler := MaxRequestBodySize(okHandler)
+		req := httptest.NewRequest(http.MethodPost, "/upload", nil)
+		req.ContentLength = limit
+		rec := httptest.NewRecorder()
+
+		handler.ServeHTTP(rec, req)
+
+		if rec.Code != http.StatusOK {
+			t.Errorf("expected status 200, got %d", rec.Code)
+		}
+	})
+
+	t.Run("content length under limit passes through", func(t *testing.T) {
+		handler := MaxRequestBodySize(okHandler)
+		req := httptest.NewRequest(http.MethodPost, "/upload", nil)
+		req.ContentLength = limit - 1
+		rec := httptest.NewRecorder()
+
+		handler.ServeHTTP(rec, req)
+
+		if rec.Code != http.StatusOK {
+			t.Errorf("expected status 200, got %d", rec.Code)
+		}
+	})
+}
+
+// ---------------------------------------------------------------------------
+// CORSMiddleware
+// ---------------------------------------------------------------------------
+
+func TestCORSMiddleware(t *testing.T) {
+	origOrigins := config.Config.AllowedOrigins
+	t.Cleanup(func() { config.Config.AllowedOrigins = origOrigins })
+
+	config.Config.AllowedOrigins = []string{"https://allowed.example.com"}
+
+	t.Run("allowed origin sets Access-Control-Allow-Origin", func(t *testing.T) {
+		handler := CORSMiddleware(okHandler)
+		req := httptest.NewRequest(http.MethodGet, "/", nil)
+		req.Header.Set("Origin", "https://allowed.example.com")
+		rec := httptest.NewRecorder()
+
+		handler.ServeHTTP(rec, req)
+
+		if rec.Code != http.StatusOK {
+			t.Errorf("expected status 200, got %d", rec.Code)
+		}
+		got := rec.Header().Get("Access-Control-Allow-Origin")
+		if got != "https://allowed.example.com" {
+			t.Errorf("Access-Control-Allow-Origin: got %q, want %q", got, "https://allowed.example.com")
+		}
+	})
+
+	t.Run("disallowed origin does not set Access-Control-Allow-Origin", func(t *testing.T) {
+		handler := CORSMiddleware(okHandler)
+		req := httptest.NewRequest(http.MethodGet, "/", nil)
+		req.Header.Set("Origin", "https://evil.example.com")
+		rec := httptest.NewRecorder()
+
+		handler.ServeHTTP(rec, req)
+
+		got := rec.Header().Get("Access-Control-Allow-Origin")
+		if got != "" {
+			t.Errorf("expected no Access-Control-Allow-Origin header, got %q", got)
+		}
+	})
+
+	t.Run("OPTIONS preflight returns 204 and skips next handler", func(t *testing.T) {
+		called := false
+		next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			called = true
+			w.WriteHeader(http.StatusOK)
+		})
+
+		handler := CORSMiddleware(next)
+		req := httptest.NewRequest(http.MethodOptions, "/", nil)
+		req.Header.Set("Origin", "https://allowed.example.com")
+		rec := httptest.NewRecorder()
+
+		handler.ServeHTTP(rec, req)
+
+		if rec.Code != http.StatusNoContent {
+			t.Errorf("expected status 204, got %d", rec.Code)
+		}
+		if called {
+			t.Error("expected next handler NOT to be called for OPTIONS preflight, but it was")
+		}
+	})
+
+	t.Run("Vary: Origin is always set", func(t *testing.T) {
+		handler := CORSMiddleware(okHandler)
+
+		for _, origin := range []string{"https://allowed.example.com", "https://other.com", ""} {
+			req := httptest.NewRequest(http.MethodGet, "/", nil)
+			if origin != "" {
+				req.Header.Set("Origin", origin)
+			}
+			rec := httptest.NewRecorder()
+			handler.ServeHTTP(rec, req)
+
+			vary := rec.Header().Get("Vary")
+			if vary != "Origin" {
+				t.Errorf("for origin %q: Vary header: got %q, want 'Origin'", origin, vary)
+			}
+		}
+	})
+}
+
+// ---------------------------------------------------------------------------
+// SecurityHeadersMiddleware
+// ---------------------------------------------------------------------------
+
+func TestSecurityHeadersMiddleware(t *testing.T) {
+	handler := SecurityHeadersMiddleware(okHandler)
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	rec := httptest.NewRecorder()
+
+	handler.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected status 200, got %d", rec.Code)
+	}
+
+	t.Run("Content-Security-Policy is set and non-empty", func(t *testing.T) {
+		csp := rec.Header().Get("Content-Security-Policy")
+		if csp == "" {
+			t.Error("expected Content-Security-Policy header to be set")
+		}
+		if !strings.Contains(csp, "default-src 'self'") {
+			t.Errorf("Content-Security-Policy missing 'default-src': %q", csp)
+		}
+	})
+
+	t.Run("X-Frame-Options is SAMEORIGIN", func(t *testing.T) {
+		got := rec.Header().Get("X-Frame-Options")
+		if got != "SAMEORIGIN" {
+			t.Errorf("X-Frame-Options: got %q, want 'SAMEORIGIN'", got)
+		}
+	})
+
+	t.Run("X-Content-Type-Options is nosniff", func(t *testing.T) {
+		got := rec.Header().Get("X-Content-Type-Options")
+		if got != "nosniff" {
+			t.Errorf("X-Content-Type-Options: got %q, want 'nosniff'", got)
+		}
+	})
+
+	t.Run("X-XSS-Protection is 0", func(t *testing.T) {
+		got := rec.Header().Get("X-XSS-Protection")
+		if got != "0" {
+			t.Errorf("X-XSS-Protection: got %q, want '0'", got)
+		}
+	})
+
+	t.Run("Referrer-Policy is set", func(t *testing.T) {
+		got := rec.Header().Get("Referrer-Policy")
+		if got == "" {
+			t.Error("expected Referrer-Policy header to be set")
+		}
+	})
+}
+
+func TestSecurityHeadersMiddleware_NonceInContext(t *testing.T) {
+	var capturedNonce string
+	captureHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		val, _ := r.Context().Value(ctxkeys.NonceKey).(string)
+		capturedNonce = val
+		w.WriteHeader(http.StatusOK)
+	})
+
+	handler := SecurityHeadersMiddleware(captureHandler)
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	rec := httptest.NewRecorder()
+
+	handler.ServeHTTP(rec, req)
+
+	if capturedNonce == "" {
+		t.Error("expected nonce to be set in request context, got empty string")
+	}
+
+	// The nonce should also appear in the CSP header.
+	csp := rec.Header().Get("Content-Security-Policy")
+	if !strings.Contains(csp, capturedNonce) {
+		t.Errorf("CSP header does not contain the nonce %q: %q", capturedNonce, csp)
+	}
+}
+
+func TestSecurityHeadersMiddleware_NoHSTSOutsideProduction(t *testing.T) {
+	origEnv := config.Config.AppEnv
+	config.Config.AppEnv = "development"
+	t.Cleanup(func() { config.Config.AppEnv = origEnv })
+
+	handler := SecurityHeadersMiddleware(okHandler)
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	rec := httptest.NewRecorder()
+
+	handler.ServeHTTP(rec, req)
+
+	got := rec.Header().Get("Strict-Transport-Security")
+	if got != "" {
+		t.Errorf("expected no Strict-Transport-Security header in non-production, got %q", got)
+	}
+}

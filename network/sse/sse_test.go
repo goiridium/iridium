@@ -1,0 +1,254 @@
+package sse
+
+import (
+	"encoding/json"
+	"testing"
+	"time"
+)
+
+// drainWithTimeout reads one message from ch within d, returns ("", false) on timeout.
+func drainWithTimeout(ch chan string, d time.Duration) (string, bool) {
+	select {
+	case msg := <-ch:
+		return msg, true
+	case <-time.After(d):
+		return "", false
+	}
+}
+
+// -----------------------------------------------------------------------
+// NewBroker / NoAuth
+// -----------------------------------------------------------------------
+
+func TestNewBroker_Defaults(t *testing.T) {
+	b := NewBroker()
+	if b == nil {
+		t.Fatal("NewBroker returned nil")
+	}
+	if !b.RequiresAuth {
+		t.Error("expected RequiresAuth=true by default")
+	}
+	if b.Clients == nil {
+		t.Error("Clients map should be initialised")
+	}
+}
+
+func TestNewBroker_SetsGlobalBroker(t *testing.T) {
+	b := NewBroker()
+	if GlobalBroker != b {
+		t.Error("NewBroker should assign GlobalBroker")
+	}
+}
+
+func TestBroker_NoAuth(t *testing.T) {
+	b := NewBroker()
+	ret := b.NoAuth()
+	if b.RequiresAuth {
+		t.Error("NoAuth should set RequiresAuth=false")
+	}
+	if ret != b {
+		t.Error("NoAuth should return the same broker (fluent)")
+	}
+}
+
+// -----------------------------------------------------------------------
+// send / routing helpers (unit test broker internals via listen loop)
+// -----------------------------------------------------------------------
+
+func startedBroker(t *testing.T) *Broker {
+	t.Helper()
+	b := NewBroker().NoAuth().Start()
+	t.Cleanup(func() {
+		// flush the notifier to stop the listen goroutine from blocking on close
+	})
+	return b
+}
+
+// addFakeClient registers a channel as a client and returns it.
+func addFakeClient(b *Broker, userID uint, sessionID string) chan string {
+	ch := make(chan string, ClientMessageBufferSize)
+	b.NewClients <- clientConnection{
+		Channel:   ch,
+		UserID:    userID,
+		SessionID: sessionID,
+	}
+	time.Sleep(10 * time.Millisecond) // let listen() process the registration
+	return ch
+}
+
+func removeFakeClient(b *Broker, ch chan string) {
+	b.ClosingClients <- ch
+	time.Sleep(10 * time.Millisecond)
+}
+
+// -----------------------------------------------------------------------
+// Broadcast
+// -----------------------------------------------------------------------
+
+func TestBroadcast_SendsToAllClients(t *testing.T) {
+	b := startedBroker(t)
+
+	ch1 := addFakeClient(b, 1, "s1")
+	ch2 := addFakeClient(b, 2, "s2")
+	defer removeFakeClient(b, ch1)
+	defer removeFakeClient(b, ch2)
+
+	b.Broadcast("test-event", map[string]string{"hello": "world"})
+	time.Sleep(20 * time.Millisecond)
+
+	for _, ch := range []chan string{ch1, ch2} {
+		msg, ok := drainWithTimeout(ch, 100*time.Millisecond)
+		if !ok {
+			t.Error("expected broadcast message but got none")
+			continue
+		}
+		var sm StreamMessage
+		if err := json.Unmarshal([]byte(msg), &sm); err != nil {
+			t.Errorf("broadcast message is not valid JSON: %v", err)
+		}
+		if sm.Type != "test-event" {
+			t.Errorf("expected type=test-event, got %q", sm.Type)
+		}
+	}
+}
+
+func TestBroadcast_EmptyClients_NoBlock(t *testing.T) {
+	b := startedBroker(t)
+	// Should not block or panic when there are no clients
+	done := make(chan struct{})
+	go func() {
+		b.Broadcast("ping", nil)
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(500 * time.Millisecond):
+		t.Error("Broadcast blocked with no clients")
+	}
+}
+
+// -----------------------------------------------------------------------
+// SendToSession
+// -----------------------------------------------------------------------
+
+func TestSendToSession_DeliverToMatchingSession(t *testing.T) {
+	b := startedBroker(t)
+
+	target := addFakeClient(b, 0, "session-abc")
+	other := addFakeClient(b, 0, "session-xyz")
+	defer removeFakeClient(b, target)
+	defer removeFakeClient(b, other)
+
+	b.SendToSession("session-abc", "ping", "pong")
+	time.Sleep(20 * time.Millisecond)
+
+	if _, ok := drainWithTimeout(target, 100*time.Millisecond); !ok {
+		t.Error("expected message for matching session, got none")
+	}
+	if msg, ok := drainWithTimeout(other, 50*time.Millisecond); ok {
+		t.Errorf("non-matching session should not receive message, got: %s", msg)
+	}
+}
+
+func TestSendToSession_EmptySessionID_Noop(t *testing.T) {
+	b := startedBroker(t)
+	ch := addFakeClient(b, 0, "")
+	defer removeFakeClient(b, ch)
+
+	// Empty session id should be a no-op (function returns early)
+	b.SendToSession("", "event", nil)
+	time.Sleep(20 * time.Millisecond)
+
+	if msg, ok := drainWithTimeout(ch, 50*time.Millisecond); ok {
+		t.Errorf("empty sessionID should be a no-op, got: %s", msg)
+	}
+}
+
+// -----------------------------------------------------------------------
+// SendToUser
+// -----------------------------------------------------------------------
+
+func TestSendToUser_DeliverToMatchingUser(t *testing.T) {
+	b := startedBroker(t)
+
+	target := addFakeClient(b, 42, "")
+	other := addFakeClient(b, 99, "")
+	defer removeFakeClient(b, target)
+	defer removeFakeClient(b, other)
+
+	b.SendToUser(42, "user-event", "payload")
+	time.Sleep(20 * time.Millisecond)
+
+	if _, ok := drainWithTimeout(target, 100*time.Millisecond); !ok {
+		t.Error("expected message for matching user, got none")
+	}
+	if msg, ok := drainWithTimeout(other, 50*time.Millisecond); ok {
+		t.Errorf("non-matching user should not receive message, got: %s", msg)
+	}
+}
+
+func TestSendToUser_ZeroUserID_Noop(t *testing.T) {
+	b := startedBroker(t)
+	ch := addFakeClient(b, 0, "")
+	defer removeFakeClient(b, ch)
+
+	b.SendToUser(0, "event", nil)
+	time.Sleep(20 * time.Millisecond)
+
+	if msg, ok := drainWithTimeout(ch, 50*time.Millisecond); ok {
+		t.Errorf("userID=0 should be a no-op, got: %s", msg)
+	}
+}
+
+// -----------------------------------------------------------------------
+// UpdateByFeID
+// -----------------------------------------------------------------------
+
+func TestUpdateByFeID_BroadcastsSyncEvent(t *testing.T) {
+	b := startedBroker(t)
+
+	ch := addFakeClient(b, 0, "sess")
+	defer removeFakeClient(b, ch)
+
+	feID := "iridium-abc123"
+	b.UpdateByFeID(feID)
+	time.Sleep(20 * time.Millisecond)
+
+	msg, ok := drainWithTimeout(ch, 100*time.Millisecond)
+	if !ok {
+		t.Fatal("expected UpdateByFeID broadcast, got none")
+	}
+	var sm StreamMessage
+	if err := json.Unmarshal([]byte(msg), &sm); err != nil {
+		t.Fatalf("invalid JSON: %v", err)
+	}
+	expected := "sync-" + feID
+	if sm.Type != expected {
+		t.Errorf("expected event type %q, got %q", expected, sm.Type)
+	}
+}
+
+// -----------------------------------------------------------------------
+// StreamMessage JSON shape
+// -----------------------------------------------------------------------
+
+func TestStreamMessage_JSONShape(t *testing.T) {
+	sm := StreamMessage{
+		Type:    "notify",
+		Payload: map[string]string{"msg": "hello"},
+	}
+	b, err := json.Marshal(sm)
+	if err != nil {
+		t.Fatalf("marshal error: %v", err)
+	}
+	var out map[string]any
+	if err := json.Unmarshal(b, &out); err != nil {
+		t.Fatalf("unmarshal error: %v", err)
+	}
+	if out["type"] != "notify" {
+		t.Errorf("expected type=notify, got %v", out["type"])
+	}
+	if out["payload"] == nil {
+		t.Error("expected non-nil payload")
+	}
+}

@@ -10,9 +10,9 @@ templ NavBar(nav *coreNav.NavBar) {
         :data-side="sidebarSide"
         :data-sidebar-state="sidebarState"
         aria-hidden="false"
-        :aria-hidden="sidebarState === 'hidden' ? 'true' : 'false'"
-        @keydown.window.escape="toggleDesktopLeftSize()"
-        @click.self="setHidden(true)"
+        :aria-hidden="ariaHidden"
+        @keydown.window.escape="toggleDesktopLeftSize"
+        @click.self="closeMobileSidebar"
     >
         <nav
             aria-label="Sidebar navigation"
@@ -22,7 +22,7 @@ templ NavBar(nav *coreNav.NavBar) {
                 @nav.NavTopMenu.Component()
             }
 
-            <template x-if="sideBarInitSide === 'left' || (sideBarInitSide === 'top' && $store.pageDim.isMobile())">
+            <template x-if="showLeftContent">
                 <section data-sidebar-section>
                     for _, pair := range nav.GroupedLinks().Items() {
                         <div role="group" class="text-sm" aria-labelledby="group-label-sidebar-content-1">
@@ -39,7 +39,7 @@ templ NavBar(nav *coreNav.NavBar) {
                 </section>
             </template>
 
-            <div data-sidebar-footer x-show="sideBarInitSide === 'left' || (sideBarInitSide === 'top' && $store.pageDim.isMobile())" x-cloak>
+            <div data-sidebar-footer x-show="showLeftContent" x-cloak>
                 <footer>
                     if nav.UserMenuObj != nil {
                         @nav.UserMenuObj.Component()
@@ -47,7 +47,7 @@ templ NavBar(nav *coreNav.NavBar) {
                 </footer>
             </div>
 
-            <template x-if="sideBarInitSide === 'top' && !$store.pageDim.isMobile()">
+            <template x-if="showTopContent">
                 <section data-sidebar-section>
                     <ul data-topbar-list>
                         for _, lg := range nav.GroupedLinks().Items() {
@@ -60,7 +60,7 @@ templ NavBar(nav *coreNav.NavBar) {
                 </section>
             </template>
 
-            <div data-sidebar-footer x-show="sideBarInitSide === 'top' && !$store.pageDim.isMobile()" x-cloak>
+            <div data-sidebar-footer x-show="showTopContent" x-cloak>
                 <footer>
                     for _, a := range nav.HeaderActionsArr {
                         @a.Component()

@@ -16,8 +16,8 @@ var companyDriver driver.IDriver[Company]
 
 func NewCompanyResource() CompanyResource {
 	companyDriver = arraydriver.NewArrayDriver[Company](&[]Company{
-		{Id: 1, Name: "Apple"},
-		{Id: 2, Name: "Google"},
+		{ID: 1, Name: "Apple"},
+		{ID: 2, Name: "Google"},
 	})
 
 	return Resource("Company").
@@ -56,7 +56,7 @@ func NewListPage() IPanel.IPanelPage {
 func NewViewPage() IPanel.IPanelPage {
 	return panel.NewPanelFormRecordPage[Company]("view", "{id}/view", GetCompanyForm()).
 		TitleFn(func(ctx *ctxPanel.PanelPageRecord[Company]) string {
-			return "Viewing #" + strconv.FormatUint(uint64(ctx.Model.Id), 10) + " Company"
+			return "Viewing #" + strconv.FormatUint(uint64(ctx.Model.ID), 10) + " Company"
 		}).
 		Description("View a company")
 }
@@ -70,7 +70,7 @@ func NewCreatePage() IPanel.IPanelPage {
 func NewEditPage() IPanel.IPanelPage {
 	return panel.NewPanelFormRecordPage[Company]("edit", "{id}/edit", GetCompanyForm()).
 		TitleFn(func(ctx *ctxPanel.PanelPageRecord[Company]) string {
-			return "Editing #" + strconv.FormatUint(uint64(ctx.Model.Id), 10) + " Company"
+			return "Editing #" + strconv.FormatUint(uint64(ctx.Model.ID), 10) + " Company"
 		}).
 		Description("Edit a company")
 }

@@ -1,5 +1,7 @@
 // charts.js
-export const apex_chart = (categories, series, height = 280, chartType = 'area') => ({
+// CSP-safe: no function arguments in the x-data expression.
+// Config is read from data-chart-* attributes on the element.
+export const apex_chart = () => ({
     chart: null,
     chartId: null,
 
@@ -20,6 +22,12 @@ export const apex_chart = (categories, series, height = 280, chartType = 'area')
     },
 
     initChart() {
+        // Read config from data attributes (CSP-safe — no inline expression args)
+        const categories = JSON.parse(this.$el.dataset.chartCategories || '[]');
+        const series = JSON.parse(this.$el.dataset.chartSeries || '[]');
+        const height = parseInt(this.$el.dataset.chartHeight) || 280;
+        const chartType = this.$el.dataset.chartType || 'area';
+
         // Destroy any existing chart on this element
         if (this.chart) {
             try {
@@ -114,13 +122,15 @@ window.Alpine.data('global_apex_charts', apex_chart);
 // 2. Function to initialize pending charts
 const initPendingCharts = () => {
     document.querySelectorAll('[data-apex-chart-pending]').forEach(wrapper => {
-        // Remove x-ignore attribute
+        // Remove x-ignore so Alpine will process this element
         wrapper.removeAttribute('x-ignore');
         wrapper.removeAttribute('data-apex-chart-pending');
 
+        // Set x-data to the registered component name (no args — CSP-safe)
+        wrapper.setAttribute('x-data', 'global_apex_charts');
+
         // Use nextTick to ensure DOM updates are processed
         queueMicrotask(() => {
-            // Initialize Alpine on this element
             window.Alpine.initTree(wrapper);
         });
     });

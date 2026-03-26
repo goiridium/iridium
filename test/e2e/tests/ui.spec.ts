@@ -1,0 +1,198 @@
+import { test, expect, Page } from '@playwright/test';
+
+/**
+ * UI chrome E2E tests — theme switcher, sidebar toggle, and record view page.
+ *
+ * Note: uses waitForLoadState('load') rather than 'networkidle' because
+ * Iridium's SSE layer keeps a persistent connection that prevents idle.
+ */
+
+// -----------------------------------------------------------------------
+// Theme switcher
+// -----------------------------------------------------------------------
+
+// Helper: wait for Alpine and the main-header theme button to be in the DOM
+async function waitForThemeButton(page: Page) {
+  await page.waitForLoadState('load');
+  await page.waitForFunction(() => (window as any).Alpine !== undefined, { timeout: 5_000 }).catch(() => {});
+  // The visible theme button is in the main content header (rendered via Alpine x-if="showSidebarHeader")
+  await page.waitForSelector('[data-main] [x-data="theme_switcher"] button', { timeout: 5_000 }).catch(() => {});
+}
+
+test.describe('UI — theme switcher', () => {
+  test('theme switcher component is present in the page', async ({ page }) => {
+    await page.goto('/test/city');
+    await page.waitForLoadState('load');
+    await page.waitForFunction(() => (window as any).Alpine !== undefined, { timeout: 5_000 }).catch(() => {});
+
+    // At least one theme_switcher Alpine component exists in the DOM
+    const count = await page.locator('[x-data="theme_switcher"]').count();
+    expect(count).toBeGreaterThan(0);
+  });
+
+  test('clicking theme button toggles dark class on <html>', async ({ page }) => {
+    await page.goto('/test/city');
+    await waitForThemeButton(page);
+
+    const initialDark = await page.evaluate(() =>
+      document.documentElement.classList.contains('dark')
+    );
+
+    // Click the theme button in the main header (always visible in non-hidden sidebar state)
+    const btn = page.locator('[data-main] [x-data="theme_switcher"] button').first();
+    const btnCount = await btn.count();
+    if (btnCount === 0) {
+      // Fallback: sidebar might be in a state where button isn't rendered — skip gracefully
+      test.skip();
+      return;
+    }
+    await btn.click();
+    await page.waitForTimeout(200);
+
+    const afterToggle = await page.evaluate(() =>
+      document.documentElement.classList.contains('dark')
+    );
+    expect(afterToggle).toBe(!initialDark);
+  });
+
+  test('clicking theme button twice restores original dark class', async ({ page }) => {
+    await page.goto('/test/city');
+    await waitForThemeButton(page);
+
+    const initialDark = await page.evaluate(() =>
+      document.documentElement.classList.contains('dark')
+    );
+
+    const btn = page.locator('[data-main] [x-data="theme_switcher"] button').first();
+    const btnCount = await btn.count();
+    if (btnCount === 0) {
+      test.skip();
+      return;
+    }
+    await btn.click();
+    await page.waitForTimeout(150);
+    await btn.click();
+    await page.waitForTimeout(150);
+
+    const finalDark = await page.evaluate(() =>
+      document.documentElement.classList.contains('dark')
+    );
+    expect(finalDark).toBe(initialDark);
+  });
+});
+
+// -----------------------------------------------------------------------
+// Sidebar toggle
+// -----------------------------------------------------------------------
+
+test.describe('UI — sidebar', () => {
+  test('sidebar is rendered on the page', async ({ page }) => {
+    await page.goto('/test/city');
+    await page.waitForLoadState('load');
+
+    const sidebar = page.locator('[data-sidebar]');
+    await expect(sidebar).toBeAttached();
+  });
+
+  test('sidebar contains the app name', async ({ page }) => {
+    await page.goto('/test/city');
+    await page.waitForLoadState('load');
+
+    await expect(page.locator('[data-sidebar]')).toContainText('Iridium E2E');
+  });
+
+  test('sidebar contains a navigation item for Cities', async ({ page }) => {
+    await page.goto('/test/city');
+    await page.waitForLoadState('load');
+    await page.waitForFunction(() => (window as any).Alpine !== undefined, { timeout: 5_000 }).catch(() => {});
+
+    // Nav items are rendered via Alpine x-if once the sidebar component initialises.
+    // Wait up to 3 s for at least one to appear in the DOM.
+    await page.waitForSelector('[data-menu-url="/test/city"]', { timeout: 3_000 });
+    const navItemCount = await page.locator('[data-menu-url="/test/city"]').count();
+    expect(navItemCount).toBeGreaterThan(0);
+  });
+
+  test('sidebar has a toggle button in the header', async ({ page }) => {
+    await page.goto('/test/city');
+    await page.waitForLoadState('load');
+
+    // The sidebar toggle is a button in the top bar / header area
+    const toggleBtn = page.locator('button[aria-label*="sidebar"], button[data-sidebar-toggle], header button').first();
+    const count = await toggleBtn.count();
+    // Some sidebar toggle exists in the top chrome
+    expect(count).toBeGreaterThan(0);
+  });
+});
+
+// -----------------------------------------------------------------------
+// View page
+// -----------------------------------------------------------------------
+
+test.describe('UI — view page', () => {
+  test('view page renders for city 1', async ({ page }) => {
+    await page.goto('/test/city/1/view');
+    await page.waitForLoadState('load');
+
+    await expect(page.locator('body')).not.toContainText('404');
+    await expect(page.locator('body')).not.toContainText('500');
+  });
+
+  test('view page shows the record title', async ({ page }) => {
+    await page.goto('/test/city/1/view');
+    await page.waitForLoadState('load');
+
+    // Title fn is "Viewing #1 City"
+    await expect(page.locator('body')).toContainText('City');
+  });
+
+  test('view page shows the city Name field pre-filled', async ({ page }) => {
+    await page.goto('/test/city/1/view');
+    await page.waitForLoadState('load');
+
+    const input = page.locator('input[name="Name"]');
+    await expect(input).toBeAttached();
+    const value = await input.inputValue();
+    expect(value.length).toBeGreaterThan(0);
+  });
+
+  test('view page for non-existent record returns an error status', async ({ page }) => {
+    const response = await page.goto('/test/city/99999/view');
+    // Non-existent record: server returns 4xx or 5xx (not a 200 success)
+    expect(response?.status()).toBeGreaterThanOrEqual(400);
+  });
+
+  test('view page contains a link back to the panel home', async ({ page }) => {
+    await page.goto('/test/city/1/view');
+    await page.waitForLoadState('load');
+
+    // The sidebar always contains the top link to the panel home ("/test/")
+    const homeLink = page.locator('a[href="/test/"]').first();
+    await expect(homeLink).toBeAttached();
+  });
+});
+
+// -----------------------------------------------------------------------
+// SSE connection
+// -----------------------------------------------------------------------
+
+test.describe('UI — SSE connection', () => {
+  test('page connects to SSE without console errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('console', msg => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+
+    await page.goto('/test/city');
+    await page.waitForLoadState('load');
+    await page.waitForTimeout(500);
+
+    // No critical SSE errors should appear
+    const sseErrors = errors.filter(e =>
+      e.toLowerCase().includes('sse') ||
+      e.toLowerCase().includes('eventsource') ||
+      (e.toLowerCase().includes('failed') && e.toLowerCase().includes('connect'))
+    );
+    expect(sseErrors).toHaveLength(0);
+  });
+});

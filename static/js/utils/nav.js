@@ -27,6 +27,10 @@ export function registerNavStore(Alpine) {
             clearTimeout(this._closeTimer);
         },
 
+        closeFlyout() {
+            this.openFlyout = null;
+        },
+
         isFlyoutOpen(label) {
             return this.openFlyout === label;
         },

@@ -10,6 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/enum"
@@ -17,6 +18,7 @@ import (
 	"github.com/iridiumgo/iridium/core/iridium/id"
 	"github.com/iridiumgo/iridium/core/routes"
 	routes2 "github.com/iridiumgo/iridium/network/routes"
+	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 type FormResolvable[T core.Model] struct {
@@ -83,7 +85,7 @@ func (cf *FormResolvable[T]) Fill(fn func(ctx *ctxForm.FormSubmit[T]) (url.Value
 	return cf
 }
 
-func (cf *FormResolvable[T]) SetSlug(slug string) *FormResolvable[T] {
+func (cf *FormResolvable[T]) SetSlug(slug string) {
 	if !strings.HasPrefix(slug, "/") {
 		slug = "/" + slug
 	}
@@ -112,7 +114,6 @@ func (cf *FormResolvable[T]) SetSlug(slug string) *FormResolvable[T] {
 		resolvable.ISetFormRoute(defaultFieldSlugResolver)
 		return resolvable
 	})
-	return cf
 }
 
 // SlugResolver will apply the callback to resolve the slug. It apply its to all fields as well since they need to be
@@ -150,6 +151,14 @@ func (cf *FormResolvable[T]) ResolveSlugs(ctx context.CustomSlugContext) (action
 		return "", "", ""
 	}
 	return
+}
+
+func (cf *FormResolvable[T]) RegisterRoutes(mux wrapper.IMux) {
+	RegisterRoutes[T](cf, mux)
+}
+
+func (cf *FormResolvable[T]) GetActionable() *traits.Actionable {
+	return cf.FormDefinition.Actionable
 }
 
 // Resolvers

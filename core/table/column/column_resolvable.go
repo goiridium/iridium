@@ -11,11 +11,12 @@ import (
 
 type ColumnResolvable[T core.Model, SearchQuery any, SortQuery any] struct {
 	ColumnCellResolvable[T]
-	Key            string
-	LabelStr       tools.Resolvable[*ctxDriver.Column, string]
-	HiddenBool     tools.Resolvable[*ctxDriver.Column, bool]
-	SortableBool   tools.Resolvable[*ctxDriver.Column, bool]
-	SearchableBool tools.Resolvable[*ctxDriver.Column, bool]
+	Key                 string
+	RelationshipNameStr string
+	LabelStr            tools.Resolvable[*ctxDriver.Column, string]
+	HiddenBool          tools.Resolvable[*ctxDriver.Column, bool]
+	SortableBool        tools.Resolvable[*ctxDriver.Column, bool]
+	SearchableBool      tools.Resolvable[*ctxDriver.Column, bool]
 
 	// Driver-specific query functions
 	SearchQueryFn              SearchQuery

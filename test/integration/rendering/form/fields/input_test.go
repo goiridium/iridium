@@ -244,7 +244,7 @@ func TestRenderTextInput(t *testing.T) {
 					Attributes: map[string]string{
 						"id":     "Name",
 						"type":   "text",
-						":value": "'Apple'",
+						":value": "\"Apple\"",
 					},
 				},
 			},
@@ -262,7 +262,7 @@ func TestRenderTextInput(t *testing.T) {
 					Attributes: map[string]string{
 						"id":     "Name",
 						"type":   "text",
-						":value": "'Apple'",
+						":value": "\"Apple\"",
 					},
 				},
 			},
@@ -280,7 +280,7 @@ func TestRenderTextInput(t *testing.T) {
 					Attributes: map[string]string{
 						"id":     "Name",
 						"type":   "text",
-						":value": "'Apple'",
+						":value": "\"Apple\"",
 					},
 				},
 			},
@@ -298,7 +298,7 @@ func TestRenderTextInput(t *testing.T) {
 					Attributes: map[string]string{
 						"id":     "Name",
 						"type":   "text",
-						":value": "'Apple'",
+						":value": "\"Apple\"",
 					},
 				},
 			},
@@ -572,7 +572,7 @@ func TestRenderTextInput(t *testing.T) {
 					Attributes: map[string]string{
 						"id":     "Name",
 						"type":   "text",
-						":value": "'Apple'",
+						":value": "\"Apple\"",
 					},
 				},
 			},

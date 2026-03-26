@@ -4,7 +4,6 @@ import "github.com/iridiumgo/iridium/core/panel"
 import "github.com/iridiumgo/iridium/view/core/modal"
 import "github.com/iridiumgo/iridium/view/root"
 import "encoding/json"
-import "fmt"
 
 templ AppRoot(p *panel.PanelConcrete, content templ.Component) {
 	@root.Root() {
@@ -17,13 +16,14 @@ templ AppRoot(p *panel.PanelConcrete, content templ.Component) {
 	        <link rel="stylesheet" href={p.ThemePath}/>
 	    }
 		<div
-			x-data={fmt.Sprintf("global_sidebar(%s)", string(navStyle))}
-            :class="{ 'page-loaded': loaded }"
+			x-data="global_sidebar"
+			data-nav-style={ string(navStyle) }
+            :class="pageClass"
 			x-cloak
 		>
 			@p.CreateNavBar().Component()
-			<main data-main x-data={fmt.Sprintf("global_sse(%s)", string(sseRoute))}>
-				<template x-if="sidebarSide === 'left' || sidebarSide === 'right' || (sidebarSide === 'top' && $store.pageDim.isMobile())">
+			<main data-main x-data="global_sse" data-sse-route={ string(sseRoute) }>
+				<template x-if="showSidebarHeader">
 					@SideBarHeader(){
 					    for _, c := range p.HeaderActionsArr {
 					        @c.Component()
@@ -35,11 +35,11 @@ templ AppRoot(p *panel.PanelConcrete, content templ.Component) {
 				</template>
 				<div id="content" data-content>
                     @content
-                    		//@mm.Modal()
 				</div>
 			</main>
 		</div>
 		@modal.ConfirmDialog()
+		@modal.Modal()
 	}
 }
 

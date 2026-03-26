@@ -45,7 +45,7 @@ func AcceptedIf(field string, equals []string) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
-			if other, err := ctx.GetArr(field); err == nil && slices.Equal(other, value) {
+			if other, err := ctx.GetArr(field); err == nil && slices.Equal(other, equals) {
 				return Accepted().ValidationCallback(ctx, value)
 			}
 			return true, []string{}

@@ -173,7 +173,12 @@ func (bf *BaseFieldConcrete) GenerateImplicitRules() []rules.IRule {
 // Implicit rules can't be grabbed from the base field since they are dependent on the actual field, not this embedded struct.
 func (bf *BaseFieldConcrete) Validate(ctx ctxRules.ICtxRule, value []string, baseFieldRules []rules.IRule, implicit []rules.IRule) {
 	result := RunFieldValidation(ctx, value, baseFieldRules, implicit)
-	bf.RequiredBool = result.NowRequired
+	// Only update RequiredBool from validation results when we actually ran validation.
+	// When WillValidate() is false, RunFieldValidation returns NowRequired=false which
+	// would incorrectly erase the RequiredBool=true set by the resolver.
+	if ctx.WillValidate() {
+		bf.RequiredBool = result.NowRequired
+	}
 	bf.FailedValidationBool = result.Failed
 	bf.ValidationMessageArr = result.ValidationMsgs
 }

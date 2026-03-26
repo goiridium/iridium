@@ -140,7 +140,7 @@ func registerTableBulkAction[T core.Model]() {
 				return nil, err
 			}
 			ids := r.Form["ids"]
-			//model, err := driver.GetModelFromRequest[T](r, v.Driver)
+			// model, err := driver.GetModelFromRequest[T](r, v.Driver)
 			var models = make([]T, 0)
 			for _, id := range ids {
 				logger.Debug("ID: " + id)
@@ -187,7 +187,11 @@ func registerConcreteResolver[RoutingContext context.CustomSlugContext, ButtonCo
 			}
 
 			var att map[string]any
-			if ar.CallbackFn != nil {
+			if ar.Registerable != nil {
+				att = map[string]any{
+					"data-modal-url": ctx.GetPanelPath() + slug + "/modal/form",
+				}
+			} else if ar.CallbackFn != nil {
 				if attrStrat == nil {
 					att = attributes.ActionAttributes(slug, requiresConfirmation,
 						confirmationMessage, confirmationTitle, ctx.GetPanelPath(),

@@ -30,6 +30,9 @@ func registerSelectResolvers[T core.Model, Val types.Value]() {
 		func(ctx *ctxForm.Field[T], i *SelectResolvable[T, Val]) (*SelectConcrete, error) {
 			var options collections.IOrderedMap[string, string]
 			var err error
+
+			baseField := i.BaseFormFieldResolvable.Resolve(ctx)
+
 			// TODO - we may no longer need this search results callback here. Should come from elsewhere...
 			if i.SearchResultsCallback != nil {
 				options, err = i.SearchResultsCallback(&ctxForm.SelectSearch{
@@ -40,12 +43,23 @@ func registerSelectResolvers[T core.Model, Val types.Value]() {
 					logger.Assert("You had an issue with your search results callback. Reverify")
 					return nil, err
 				}
+				for _, x := range baseField.ValueArr {
+					if x != "" {
+						if _, ok := options.Get(x); !ok {
+							label, err := i.OptionLabelFromValueCallback(ctx, x)
+							if err != nil {
+								label = x
+							}
+							options.Set(x, label)
+						}
+					}
+				}
 			} else {
 				options = i.OptionsArr.Get(ctx)
 			}
 
 			sc := &SelectConcrete{
-				BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(ctx),
+				BaseFormFieldConcrete: baseField,
 				SelectBlock: &field.SelectBlock{
 					SearchableBool:     i.SearchableBool.Get(ctx),
 					ScrollableBool:     i.ScrollableBool.Get(ctx),
@@ -61,8 +75,13 @@ func registerSelectResolvers[T core.Model, Val types.Value]() {
 					SearchesRemoteBool:     i.SearchesRemoteBool,
 					MaxCountInt:            i.MaxCountInt.Get(ctx),
 					MinCountInt:            i.MinCountInt.Get(ctx),
+					PrefixIconObj:          i.PrefixIconObj.Get(ctx),
+					PostfixIconObj:         i.PostfixIconObj.Get(ctx),
 				},
+				HasCustomKeyValidation: i.HasCustomKeyValidation,
 			}
+			// Add options implicit rule based on select type (fixed content, or searching)
+
 			// Run validation & update concrete form
 			sc.Validate(ctx, sc.ValueArr, i.UserDefinedRules.GetRuleList(), sc.GenerateImplicitRules())
 

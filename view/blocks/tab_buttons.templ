@@ -2,7 +2,6 @@ package blocks
 
 import "github.com/iridiumgo/iridium/core/blocks"
 import "encoding/json"
-import "fmt"
 
 type TabButtons struct {
     *blocks.TabButtonsConcrete
@@ -28,9 +27,11 @@ templ (tb *TabButtons) Component() {
                 <button
                     type="button"
                     role="tab"
+                    x-data="global_tab_button"
+                    data-tab-id={ string(keyJSON) }
                     {attributes...}
-                    @click={ fmt.Sprintf("currentTab = %s", string(keyJSON)) }
-                    :aria-selected={ fmt.Sprintf("currentTab == %s", string(keyJSON)) }
+                    @click="activate"
+                    :aria-selected="isSelected"
                 >
                     { option.Value }
                 </button>

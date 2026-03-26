@@ -8,28 +8,26 @@ templ NavLinkGroup(menu *coreNav.NavLinkGroup) {
         urlName, _ := templ.JSONString(menu.Link.Name)
         subLinks := subUrlList(menu)
     }}
-    <div                 x-data="global_nav_item()">
+    <div x-data="global_nav_item" data-menu-url={url} data-sub-urls={subLinks} data-flyout-name={urlName}>
     if menu.HasSubLinks() {
         if menu.HasOneVisibleSubLink() {
             <li
                 data-sidebar-item
                 data-has-submenu
-                data-menu-url={url}
-                data-sub-urls={subLinks}
-                @mouseenter={ "$store.nav.openFlyoutFor('" + urlName + "')" }
-                @mouseleave="$store.nav.scheduleFlyoutClose()"
+                @mouseenter="openFlyout"
+                @mouseleave="scheduleFlyoutClose"
             >
                 <details data-sidebar-collapsible>
                     <summary
                         data-sidebar-link
                         data-has-chevron
                         class="flex items-center"
-                        :data-has-active-child="hasActiveChild() ? 'true' : null"
-                        :aria-current={ "$store.nav.isCurrentPath('" + url + "') ? 'page' : null" }
+                        :data-has-active-child="activeChildAttr"
+                        :aria-current="currentPage"
                     >
                         <div
                             class="flex items-center gap-2"
-                            @click={ "onLinkClick('" + url + "')" }
+                            @click="handleClick"
                         >
                             if menu.Link.Icon != nil {
                                 @menu.Link.Icon.Component()
@@ -47,9 +45,9 @@ templ NavLinkGroup(menu *coreNav.NavLinkGroup) {
                 </details>
                 <div
                     data-flyout
-                    :class={ "{ 'opacity-100 visible pointer-events-auto': $store.nav.isFlyoutOpen('" + urlName + "') }" }
-                    @mouseenter="$store.nav.clearFlyoutClose()"
-                    @mouseleave="$store.nav.openFlyout = null"
+                    :class="flyoutClass"
+                    @mouseenter="clearFlyoutClose"
+                    @mouseleave="closeFlyout"
                 >
                     <ul data-flyout-list>
                         for _, link := range menu.SubLinks {
@@ -74,7 +72,7 @@ templ NavLink(config *coreNav.NavLink) {
         url := templ.URL(config.URL)
     }}
 
-    <li data-sidebar-item>
+    <li data-sidebar-item x-data="global_nav_link" data-nav-url={url}>
         <a
             data-sidebar-link
             class="flex items-center"
@@ -83,8 +81,8 @@ templ NavLink(config *coreNav.NavLink) {
             hx-push-url="true"
             hx-target="#content"
             hx-swap="innerHTML"
-            :aria-current={ "$store.nav.isCurrentPath('" + url + "') ? 'page' : null" }
-            @click={ "onLinkClick('" + url + "')" }
+            :aria-current="currentPage"
+            @click="handleClick"
         >
             if config.Icon != nil {
                 @config.Icon.Component()

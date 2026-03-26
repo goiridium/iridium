@@ -22,6 +22,7 @@ templ (s *Select) Component() {
         optionKeys, optionValues := collectOptions(s.GetOptions())
         id := s.GetId()
         type selectConfig struct {
+                ID string `json:"id"`
                 Keys           []string `json:"keys"`
                 Values         []string `json:"values"`
                 OptionKeys     []string `json:"optionKeys"`
@@ -32,6 +33,7 @@ templ (s *Select) Component() {
                 NullableSingle  bool    `json:"nullableSingle"`
             }
             config, _ := json.Marshal(selectConfig{
+                ID: id,
                 Keys:            currentKeys,
                 Values:          currentLabels,
                 OptionKeys: optionKeys,
@@ -44,20 +46,30 @@ templ (s *Select) Component() {
     }}
     @FieldWrapper(s) {
         <div
-            id={ id + "-wrapper" }
-            x-data="{ open: false }"
-            @keydown.escape.window="open = false"
-            @click.outside="open = false"
+            id={ id + "-container" }
+            class="select"
+            data-no-morph
+            x-data="global_select"
+            data-select-config={ string(config) }
+            @keydown.escape.window="closeDropdown"
+            @click.outside="closeDropdown"
         >
-            <div
-                id={ id + "-container" }
-                class="select"
-                data-no-morph
-                x-data={fmt.Sprintf("global_select(%s)", string(config)) }
-            >
                     @s.HiddenInput()
                     @s.SelectButton()
 
+                    if s.IsSearchingRemote() {
+                        <span
+                            id={ id + "-search-relay" }
+                            aria-hidden="true"
+                            style="display:none"
+                            hx-get={ s.GetRemoteSearchUrl() }
+                            hx-trigger={ fmt.Sprintf("iridium-search-%s from:document", id) }
+                            hx-include={ "#" + id + "-search" }
+                            hx-swap="innerHTML"
+                            hx-target={ "#" + id + "-listbox" }
+                            hx-push-url="false"
+                        ></span>
+                    }
                     // Teleport to the body to escape any clipping due to a surronding container
                     <template x-teleport="body">
                          <div
@@ -65,6 +77,13 @@ templ (s *Select) Component() {
                              data-popover
                              data-scrollable
                              x-cloak
+                             x-show="open"
+                             x-transition:enter="transition ease-out duration-150"
+                             x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
+                             x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+                             x-transition:leave="transition ease-in duration-100"
+                             x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+                             x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
                              x-anchor.bottom-start="$refs.trigger"
                              role="dialog"
                              :aria-hidden="!open"
@@ -87,14 +106,12 @@ templ (s *Select) Component() {
                             </div>
                         </div>
                     </template>
-            </div>
         </div>
     }
 }
 
 templ (s *Select) SelectButton() {
     {{ id := s.GetId() }}
-
     if s.IsMultiple() {
         <button
             type="button"
@@ -104,9 +121,15 @@ templ (s *Select) SelectButton() {
             :aria-expanded="open"
             aria-controls={ id + "-listbox" }
             disabled?={ s.IsDisabled() }
-            @click.stop="open = !open"
+            @click.stop="toggleOpen"
             x-ref="trigger"
         >
+            if s.GetPrefixIcon() != nil {
+            <div data-select-prefix>
+                @s.GetPrefixIcon().Component()
+            </div>
+            }
+
             <div data-select-content>
                 if !s.IsDisabled() {
                     <template x-if="values.length === 0">
@@ -145,8 +168,13 @@ templ (s *Select) SelectButton() {
                 }
                 @icons.ChevronDown.Component()
             </div>
-        </button>
 
+            if s.GetPostfixIcon() != nil {
+            <div data-select-postfix>
+                @s.GetPostfixIcon().Component()
+            </div>
+            }
+        </button>
     } else {
         <button
             type="button"
@@ -156,9 +184,16 @@ templ (s *Select) SelectButton() {
             :aria-expanded="open"
             aria-controls={ id + "-listbox" }
             disabled?={ s.IsDisabled() }
-            @click.stop="open = !open"
+            @click.stop="toggleOpen"
             x-ref="trigger"
         >
+            if s.GetPrefixIcon() != nil {
+                <div data-select-prefix>
+                    @s.GetPrefixIcon().Component()
+                </div>
+            }
+
+
             <div data-select-content>
                 if !s.IsDisabled() {
                     <template x-if="values.length === 0">
@@ -185,6 +220,12 @@ templ (s *Select) SelectButton() {
                 }
                 @icons.ChevronDown.Component()
             </div>
+
+            if s.GetPostfixIcon() != nil {
+                <div data-select-postfix>
+                    @s.GetPostfixIcon().Component()
+                </div>
+            }
         </button>
     }
 }
@@ -232,16 +273,12 @@ templ (s *Select) SearchBox() {
         disabled?={ s.IsDisabled() }
         :aria-expanded="open"
         if s.IsSearchingRemote() {
-            hx-get={ s.GetRemoteSearchUrl() }
-            hx-trigger={fmt.Sprintf("input changed delay:%vms", s.GetRemoteSearchDebounceMs())}
-            hx-swap="innerHTML"
-            hx-target={ "#" + id + "-listbox" }
-            hx-push-url="false"
+            @input="scheduleRemoteSearch"
         } else {
             x-model="search"
         }
         @click.stop=""
-        @keydown.enter.prevent="open = false"
+        @keydown.enter.prevent="closeDropdown"
         @keydown.down.prevent="$focus.wrap().next()"
         @keydown.up.prevent="$focus.wrap().previous()"
     />
@@ -249,23 +286,21 @@ templ (s *Select) SearchBox() {
 
 templ SelectOptions(o collections.IOrderedMap[string, string]) {
     for _, item := range o.Items() {
-        {{
-            key, _ := templ.JSONString(item.Key)
-            label, _:= templ.JSONString(item.Value)
-
-        }}
         <div
             role="option"
-            x-show={fmt.Sprintf("!optionHidden(%s, %s)", key, label)}
-            :aria-selected={ fmt.Sprintf("optionSelected(%s)", key)}
-            @click.stop={ fmt.Sprintf("selectOption(%s, %s)", key, label)}
-            @keydown.enter.stop={ fmt.Sprintf("selectOption(%s, %s)", key, label)}
+            x-data="global_select_option"
+            data-option-key={ item.Key }
+            data-option-value={ item.Value }
+            x-show="visible"
+            :aria-selected="selected"
+            @click.stop="select"
+            @keydown.enter.stop="select"
             tabindex="0"
             class="cursor-pointer"
         >
             <span class="truncate">{ item.Value }</span>
 
-            <template x-if={fmt.Sprintf("optionSelected(%s)", key)}>
+            <template x-if="selected">
                 <span class="flex shrink-0 items-center justify-center">
                     @icons.Check.Component()
                 </span>
@@ -273,7 +308,7 @@ templ SelectOptions(o collections.IOrderedMap[string, string]) {
         </div>
     }
     <div
-        x-show="allHidden()"
+        x-show="allHidden"
     >
         No results found
     </div>

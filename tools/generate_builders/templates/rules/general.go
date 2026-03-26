@@ -12,6 +12,10 @@ var GeneralRules = map[string]string{
 	"Same":            Same,
 	"In":              In,
 	"NoImplicitRules": NoImplicitRules,
+	"MaxLength":       MaxLength,
+	"MinLength":       MinLength,
+	"ExactLength":     ExactLength,
+	"LengthBetween":   LengthBetween,
 }
 
 var Rules = `
@@ -96,6 +100,38 @@ func (ir *{{.Name}}Resolvable[T,Val]) In(allowed ...string) *{{.Name}}Resolvable
 var NoImplicitRules = `
 func (ir *{{.Name}}Resolvable[T,Val]) NoImplicitRules() *{{.Name}}Resolvable[T,Val] {
 	ir.ImplicitRulesBool = false
+	return ir
+}
+`
+
+var MaxLength = `
+// MaxLength validates that the field value does not exceed the given length.
+func (ir *{{.Name}}Resolvable[T,Val]) MaxLength(length int) *{{.Name}}Resolvable[T,Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MaxLength(length))
+	return ir
+}
+`
+
+var MinLength = `
+// MinLength validates that the field value is at least the given length.
+func (ir *{{.Name}}Resolvable[T,Val]) MinLength(length int) *{{.Name}}Resolvable[T,Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MinLength(length))
+	return ir
+}
+`
+
+var ExactLength = `
+// ExactLength validates that the field value is exactly the given length.
+func (ir *{{.Name}}Resolvable[T,Val]) ExactLength(length int) *{{.Name}}Resolvable[T,Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLength(length))
+	return ir
+}
+`
+
+var LengthBetween = `
+// LengthBetween validates that the field value length is between min and max (inclusive).
+func (ir *{{.Name}}Resolvable[T,Val]) LengthBetween(min, max int) *{{.Name}}Resolvable[T,Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetween(min, max))
 	return ir
 }
 `

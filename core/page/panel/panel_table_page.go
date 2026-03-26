@@ -19,8 +19,6 @@ import (
 	table2 "github.com/iridiumgo/iridium/core/table"
 	"github.com/iridiumgo/iridium/core/tools"
 	"github.com/iridiumgo/iridium/core/widget"
-	networkTable "github.com/iridiumgo/iridium/network/core/table"
-	routes2 "github.com/iridiumgo/iridium/network/routes"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
@@ -37,7 +35,7 @@ func NewPanelTablePage[T core.Model](name string, slug string, t *table2.TableDe
 		TablePage:           NewTablePage[T](name, slug, t),
 		PanelPageResolvable: NewPanelPage[panelTablePageContext, T](name, slug, t.Actionable),
 	}
-	//ptp.PanelPageResolvable.Carrier.PrefixedSubActionable(slug, t.Actionable)
+	// ptp.PanelPageResolvable.Carrier.PrefixedSubActionable(slug, t.Actionable)
 	return ptp
 }
 
@@ -45,7 +43,7 @@ func (ptp *PanelTablePage[T]) RegisterRoutes(mux wrapper.IMux) {
 	scopedMux := ptp.GetPageMux(mux)
 
 	ptp.BasePage.RegisterRoutes(scopedMux, ptp.GetComponent)
-	networkTable.RegisterRoutes[T](ptp.TableResolvable, scopedMux)
+	ptp.TableResolvable.RegisterRoutes(mux)
 	for _, a := range ptp.GetSubPages() {
 		a.RegisterRoutes(scopedMux)
 	}
@@ -135,7 +133,7 @@ func (cpp *PanelTablePage[T]) HeaderWidgets(widgets ...widget.IWidgetResolvable)
 // TODO - update generate builders method for type here
 func (cpp *PanelTablePage[T]) HeaderActions(actions ...actions.IActionResolvable[T]) *PanelTablePage[T] {
 	for _, a := range actions {
-		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr)+routes2.DefaultHeaderActionsPrefix, a.GetActionable())
+		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr), a.GetActionable())
 	}
 
 	cpp.PanelPageResolvable.HeaderActionsArr = actions

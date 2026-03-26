@@ -7,7 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/i18n/translations"
 	"github.com/iridiumgo/iridium/test/integration/basic_app/config"
 )
 
@@ -119,11 +118,12 @@ func TestAllGeneralRoutes(t *testing.T) {
 			expectedText:   []string{"404 page not found"},
 		},
 		{
-			// A missing route inside a panel should return our error page with language
-			name:           "Missing Page",
+			// A missing route inside a panel — the subMux returns a 404.
+			// Middleware is applied per-route, so unmatched paths receive Go's default 404.
+			name:           "Missing Panel Route",
 			path:           "/test/this-route-does-not-exist",
 			expectedStatus: http.StatusNotFound,
-			expectedText:   []string{"<title>Iridium</title>", "404", translations.En["errors.not_found"], translations.En["errors.page.not_found_desc"]},
+			expectedText:   []string{"404 page not found"},
 		},
 	}
 

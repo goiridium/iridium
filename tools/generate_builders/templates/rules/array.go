@@ -4,6 +4,7 @@ var ArrayRules = map[string]string{
 	"ArrayContains":      ArrayContains,
 	"ArrayDoesntContain": ArrayDoesntContain,
 	"ArrayDistinct":      ArrayDistinct,
+	"ArrayCount":         ArrayCount,
 	"ArrayMinCount":      ArrayMinCount,
 	"ArrayMaxCount":      ArrayMaxCount,
 	"ArrayCountBetween":  ArrayCountBetween,
@@ -26,6 +27,14 @@ func (ir *{{.Name}}Resolvable[T,Val]) ArrayDoesntContain(needle string) *{{.Name
 var ArrayDistinct = `
 func (ir *{{.Name}}Resolvable[T,Val]) ArrayDistinct() *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayDistinct())
+	return ir
+}
+`
+
+var ArrayCount = `
+// ArrayCount validates that the array has exactly the given number of elements.
+func (ir *{{.Name}}Resolvable[T,Val]) ArrayCount(count int) *{{.Name}}Resolvable[T,Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayCount(count))
 	return ir
 }
 `

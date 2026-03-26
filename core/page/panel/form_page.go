@@ -14,7 +14,6 @@ import (
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/routes"
-	networkForm "github.com/iridiumgo/iridium/network/core/form"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
@@ -58,7 +57,7 @@ func (fp *FormPage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (tem
 func (fp *FormPage[T]) RegisterRoutes(mux wrapper.IMux) {
 	scopedMux := fp.GetPageMux(mux)
 
-	networkForm.RegisterRoutes[T](fp.Form, scopedMux)
+	fp.Form.RegisterRoutes(scopedMux)
 	fp.BasePage.RegisterRoutes(scopedMux, fp.GetComponent)
 }
 

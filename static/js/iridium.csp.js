@@ -22,7 +22,7 @@ Alpine.directive('safe-html', (el, { expression }, { evaluateLater, effect }) =>
 });
 
 document.addEventListener('htmx:evalDisallowedError', (e) => {
-    console.log('eval blocked:', e.detail);
+    console.warn('[Iridium] CSP: eval blocked by htmx:', e.detail);
 });
 
 init(Alpine, htmx);

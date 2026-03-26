@@ -1,6 +1,19 @@
 import * as FilePond from 'filepond';
 import FilePondPluginGetFile from 'filepond-plugin-get-file';
 FilePond.registerPlugin(FilePondPluginGetFile);
+
+// Helper: read the current CSRF token from the Alpine security store,
+// falling back to the <meta> tag if the store isn't available yet.
+function csrfToken() {
+    try {
+        return window.Alpine?.store('security')?.csrf
+            || document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
+            || '';
+    } catch (_) {
+        return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+    }
+}
+
 export default () => ({
     pond: null,
 
@@ -29,8 +42,6 @@ export default () => ({
             draggable: root.dataset.draggable === 'true',
             capture: root.dataset.capture === 'true'
         };
-        console.log(config.name)
-
         // Build FilePond options
         const options = {
             allowMultiple: config.allowMultiple,
@@ -119,12 +130,18 @@ export default () => ({
 
                 request.setRequestHeader("Upload-File-Name", config.name)
                 request.setRequestHeader("Wrap", "false")
+                request.setRequestHeader("X-CSRF-Token", csrfToken())
 
                 request.upload.onprogress = (e) => {
                     progress(e.lengthComputable, e.loaded, e.total);
                 };
 
                 request.onload = () => {
+                    // Update CSRF token from response (server rotates after each POST)
+                    const newToken = request.getResponseHeader('X-CSRF-Token');
+                    if (newToken) {
+                        try { window.Alpine.store('security').csrf = newToken; } catch(_) {}
+                    }
                     if (request.status >= 200 && request.status < 300) {
                         load(request.responseText);
                     } else {
@@ -166,11 +183,14 @@ export default () => ({
                     method: 'POST',
                     headers: {
                         'Upload-File-Name': config.name,
-                        'Wrap': 'false'
+                        'Wrap': 'false',
+                        'X-CSRF-Token': csrfToken(),
                     },
                     body: formData,
                 })
                     .then(res => {
+                        const t = res.headers.get('X-CSRF-Token');
+                        if (t) try { window.Alpine.store('security').csrf = t; } catch(_) {}
                         if (res.ok) load();
                         else error('Server error');
                     })
@@ -180,7 +200,6 @@ export default () => ({
             // 2. REVERT/DELETE (DELETE)
             // Uses manual fetch -> Add headers to the fetch options
             revert: (uniqueFileId, load, error) => {
-                console.log("reverting")
                 const formData = new FormData();
 
                 if (parentForm) {
@@ -197,10 +216,13 @@ export default () => ({
                     headers: {
                         'Upload-File-Name': config.name,
                         'Wrap': 'false',
+                        'X-CSRF-Token': csrfToken(),
                     },
                     body: formData,
                 })
                     .then(res => {
+                        const t = res.headers.get('X-CSRF-Token');
+                        if (t) try { window.Alpine.store('security').csrf = t; } catch(_) {}
                         if (res.ok) load();
                         else error('Server error');
                     })

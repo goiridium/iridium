@@ -14,6 +14,7 @@ import (
 type SelectConcrete struct {
 	*field.BaseFormFieldConcrete
 	*field2.SelectBlock
+	HasCustomKeyValidation bool
 }
 
 func NewSelectConcrete(name string) *SelectConcrete {
@@ -69,7 +70,12 @@ func (i *SelectConcrete) GenerateImplicitRules() []rules.IRule {
 
 	outRules := i.BaseFormFieldConcrete.GenerateImplicitRules()
 
-	outRules = append(outRules, rules.In(i.OptionsMap.Keys()))
+	// If users use remote searching, they need to specify how to enforce the key selection themselves
+	// That is often just checking the key (usually an ID) is present in the target table. I don't want to do this for them
+	// right now since it'll probably just screw up and piss people off.
+	if !i.HasCustomKeyValidation && !i.SearchesRemoteBool {
+		outRules = append(outRules, rules.In(i.OptionsMap.Keys()))
+	}
 
 	if i.MultipleBool {
 		min := i.MinCountInt

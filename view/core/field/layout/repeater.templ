@@ -21,21 +21,13 @@ func NewRepeater(u *repeater.RepeaterConcrete) *Repeater {
 templ (r *Repeater) Component() {
     {{
         baseName := strings.TrimSuffix(r.GetName(), "[]")
-        x, _ := json.Marshal(baseName)
-        baseName = string(x)
-
-        type repeaterConfig struct {
-            Name string
-        }
-        config, _ := json.Marshal(repeaterConfig{
-            Name: baseName,
-        })
-
+        baseNameJSON, _ := json.Marshal(baseName)
     }}
     @fields.FieldWrapper(r) {
         <div
            data-field-repeater
-           x-data={ fmt.Sprintf("global_repeater(%v)", string(config)) }
+           x-data="global_repeater"
+           data-repeater-name={ string(baseNameJSON) }
            x-init="syncOrder()"
            class="space-y-4"
         >
@@ -49,9 +41,9 @@ templ (r *Repeater) Component() {
            <div
               class="repeater-container"
               if r.ReorderableBool {
-                 x-sort="() => { syncOrder(); }"
+                 x-sort="syncOrder"
               }
-              @htmx:after-swap="syncOrder()"
+              @htmx:after-swap="syncOrder"
            >
               for _, card := range r.Fields {
                   @card.Component()
@@ -64,7 +56,7 @@ templ (r *Repeater) Component() {
                     type="button"
                     name={r.FormPathNameStr}
                     class="repeater-add-button-centered"
-                    @click="repeaterCount++; $nextTick(()=>$dispatch('add_repeater'))"
+                    @click="addItem"
                  >
                     @icons.Plus.Size("sm").Component()
                     <span>Add Item</span>

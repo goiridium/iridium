@@ -56,7 +56,7 @@ func TestAccepted(t *testing.T) {
 
 func TestAcceptedIf(t *testing.T) {
 	ctx := NewFieldContextWithData(map[string][]string{"tos": {"required"}})
-	cb := AcceptedIf("tos", "required")
+	cb := AcceptedIf("tos", []string{"required"})
 
 	ok, _ := cb.Validate(ctx, []string{"on"})
 	if !ok {

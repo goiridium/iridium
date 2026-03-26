@@ -43,7 +43,8 @@ templ (c *Table[T]) Component() {
     }}
 
     <div
-        x-data={fmt.Sprintf("global_table(%s)", string(config)) }
+        x-data="global_table"
+        data-table-config={ string(config) }
     >
         @c.PinnedFilters()
         <div
@@ -171,25 +172,26 @@ templ (c *Table[T]) ActiveFilters() {
                 <span class="text-sm">Active Filters:</span>
                 <template x-for="[key, value] in activeFilterEntries()" :key="key">
                     <button
-                        @click="clearFilter(key)"
+                        @click="clearFilterFromEvent"
                         class="badge badge-secondary active-filter-badge"
+                        :data-filter-key="key"
                     >
-                        <span x-text="key + ': ' + value"></span>
+                        <span><span x-text="key"></span>: <span x-text="value"></span></span>
                         @icons.X.Component()
                     </button>
                 </template>
                 <template x-if="search">
                     <button
-                        @click="setSearch('')"
+                        @click="clearSearch"
                         class="badge badge-secondary active-filter-badge"
                     >
-                        <span x-text="'Search: ' + search"></span>
+                        <span>Search: <span x-text="search"></span></span>
                         @icons.X.Component()
                     </button>
                 </template>
             </div>
             <button
-                @click="clearAllFilters()"
+                @click="clearAllFilters"
                 class="btn-sm-link"
             >
                 Clear all
@@ -209,7 +211,7 @@ templ (c *Table[T]) TableContent() {
         if c.BulkActionPositionStr.String() == "header" {
             @c.BulkActionSection()
         }
-       <div class="table-content-wrapper" x-init="clearRowIds();">
+       <div class="table-content-wrapper">
           <div class="table-scroll-wrapper">
               <table class="table w-full">
                  @c.TableHeader()
@@ -273,23 +275,23 @@ templ (c *Table[T]) TableHeader() {
                 </th>
             }
             for _, column := range c.Columns {
-                {{
-                    x, _ := json.Marshal(column.GetLabel())
-                    label := string(x)
-                }}
 
                 <th class={ templ.KV("table-header-cell-sortable", column.IsSortable()) }>
                     if column.IsSortable() {
-                        <div class="table-header-sort-icon" @click={ fmt.Sprintf("toggleSort(%s)", label) }>
+                        <div class="table-header-sort-icon"
+                            x-data="global_table_sort"
+                            data-sort-col={ column.GetLabel() }
+                            @click="toggle"
+                        >
                             { column.GetLabel() }
                             <span>
-                                <span x-show={ fmt.Sprintf("getSortDirection(%s) === 'asc'", label) }>
+                                <span x-show="isAsc">
                                     @icons.ChevronUp.Component()
                                 </span>
-                                <span x-show={ fmt.Sprintf("getSortDirection(%s) === 'desc'", label) }>
+                                <span x-show="isDesc">
                                     @icons.ChevronDown.Component()
                                 </span>
-                                <span x-show={ fmt.Sprintf("getSortDirection(%s) === null", label) }>
+                                <span x-show="isNone">
                                     @icons.ChevronsUpDown.Component()
                                 </span>
                             </span>
@@ -325,7 +327,7 @@ templ (c *Table[T]) FilterPopover() {
                 x-ref="popover"
                 x-show="popoverOpen"
                 x-trap.inert="popoverOpen"
-                @click.away="handleClickAway($event, isModalFilterOpen)"
+                @click.away="handleClickAway"
                 @modalfilter.window="isModalFilterOpen = true"
                 @modalfilter-close.window="isModalFilterOpen = false"
                 @keydown.escape.window="popoverOpen = false"
@@ -339,8 +341,8 @@ templ (c *Table[T]) FilterPopover() {
                     <div class="filter-popover-header">
                         <h3 class="filter-popover-title">Filters</h3>
                         <button
-                            :data-disabled="activeFilterCount() === 0"
-                            @click="clearAllFilters(); popoverOpen = false"
+                            :data-disabled="noActiveFilters"
+                            @click="resetFilters"
                         >
                             Reset
                         </button>

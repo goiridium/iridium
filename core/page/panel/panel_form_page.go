@@ -19,8 +19,6 @@ import (
 	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/tools"
 	"github.com/iridiumgo/iridium/core/widget"
-	networkForm "github.com/iridiumgo/iridium/network/core/form"
-	routes2 "github.com/iridiumgo/iridium/network/routes"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
@@ -43,7 +41,7 @@ func NewPanelFormPage[T core.Model](name string, slug string, f *form.FormDefini
 func (ptp *PanelFormPage[T]) RegisterRoutes(mux wrapper.IMux) {
 	scopedMux := ptp.GetPageMux(mux)
 
-	networkForm.RegisterRoutes[T](ptp.Form, scopedMux)
+	form.RegisterRoutes[T](ptp.Form, scopedMux)
 	ptp.BasePage.RegisterRoutes(scopedMux, ptp.GetComponent)
 	for _, w := range ptp.HeaderWidgetsArr {
 		w.RegisterRoutes(scopedMux)
@@ -149,7 +147,7 @@ func (cpp *PanelFormPage[T]) HeaderWidgets(widgets ...widget.IWidgetResolvable) 
 // TODO - update generate builders method for type here
 func (cpp *PanelFormPage[T]) HeaderActions(actions ...actions.IActionResolvable[T]) *PanelFormPage[T] {
 	for _, a := range actions {
-		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr)+routes2.DefaultHeaderActionsPrefix, a.GetActionable())
+		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr), a.GetActionable())
 	}
 
 	cpp.PanelPageResolvable.HeaderActionsArr = actions

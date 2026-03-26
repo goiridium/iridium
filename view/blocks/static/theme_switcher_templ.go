@@ -31,7 +31,7 @@ func ThemeSwitcher() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div><button @click=\"$store.darkMode.toggle()\" class=\"btn-ghost p-2\"><span x-show=\"$store.darkMode.on\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div x-data=\"theme_switcher\"><button @click=\"toggle\" class=\"btn-ghost p-2\"><span x-show=\"$store.darkMode.on\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

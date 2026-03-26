@@ -1,29 +1,53 @@
-export default (sidebarInitSide) => ({
-    // Default from server
-    sideBarInitSide: sidebarInitSide || 'left',
-    // Runtime state
+export default () => ({
+    sideBarInitSide: 'left',
     sidebarSide: 'left',
     sidebarState: 'full',        // 'full' | 'mini' | 'hidden'
     lastDesktopState: 'full',    // remembered for LEFT on desktop
+    loaded: false,
+
     init() {
+        const raw = this.$el.dataset.navStyle;
+        if (raw) {
+            try { this.sideBarInitSide = JSON.parse(raw); } catch { this.sideBarInitSide = raw; }
+        }
+
         this.loadPersisted();
         this.recomputeLayout();
-        const onResize = () => this.recomputeLayout();
-        window.addEventListener('resize', onResize, { passive: true });
+        this.loaded = true;
+
+        window.addEventListener('resize', () => this.recomputeLayout(), { passive: true });
 
         // Keep state sticky across htmx swaps
-        document.body.addEventListener('htmx:beforeSwap', (e) => {
-            // only content swaps; layout persists
-            // ensure our state is saved before DOM mutations
+        document.body.addEventListener('htmx:beforeSwap', () => {
             this.savePersisted();
         });
-        document.body.addEventListener('htmx:afterSwap', (e) => {
-            // re-apply derived classes if needed after new content is in
+        document.body.addEventListener('htmx:afterSwap', () => {
             this.recomputeLayout();
         });
     },
 
-    // Persistence (global store + localStorage)
+    get pageClass() {
+        return this.loaded ? 'page-loaded' : '';
+    },
+
+    get showSidebarHeader() {
+        return this.sidebarSide === 'left' || this.sidebarSide === 'right' ||
+            (this.sidebarSide === 'top' && Alpine.store('pageDim').isMobile());
+    },
+
+    get showLeftContent() {
+        return this.sideBarInitSide === 'left' ||
+            (this.sideBarInitSide === 'top' && Alpine.store('pageDim').isMobile());
+    },
+
+    get showTopContent() {
+        return this.sideBarInitSide === 'top' && !Alpine.store('pageDim').isMobile();
+    },
+
+    get ariaHidden() {
+        return this.sidebarState === 'hidden' ? 'true' : 'false';
+    },
+
     savePersisted() {
         try {
             const payload = {
@@ -69,7 +93,7 @@ export default (sidebarInitSide) => ({
     // Explicit orientation switch
     switchTo(side) {
         const target = (side === 'top' ? 'top' : 'left');
-        if (this.sidebarSide === 'left' && ! Alpine.store('pageDim').isMobile()) {
+        if (this.sidebarSide === 'left' && !Alpine.store('pageDim').isMobile()) {
             this.lastDesktopState = (this.sidebarState === 'mini') ? 'mini' : 'full';
         }
         this.sideBarInitSide = target;
@@ -96,19 +120,25 @@ export default (sidebarInitSide) => ({
 
     // Desktop-left size controls (persist)
     setMini() {
-        if (this.sidebarSide === 'left' && ! Alpine.store('pageDim').isMobile()) {
+        if (this.sidebarSide === 'left' && !Alpine.store('pageDim').isMobile()) {
             this.sidebarState = 'mini';
             this.lastDesktopState = 'mini';
             this.savePersisted();
         }
     },
     setFull() {
-        if (this.sidebarSide === 'left' && ! Alpine.store('pageDim').isMobile()) {
+        if (this.sidebarSide === 'left' && !Alpine.store('pageDim').isMobile()) {
             this.sidebarState = 'full';
             this.lastDesktopState = 'full';
             this.savePersisted();
         }
     },
+
+    // Mobile sidebar close (called from @click.self on aside overlay)
+    closeMobileSidebar() {
+        this.setHidden(true);
+    },
+
     // Set hidden state (primarily for mobile open/close)
     setHidden(hidden) {
         if (Alpine.store('pageDim').isMobile()) {
@@ -116,7 +146,6 @@ export default (sidebarInitSide) => ({
         }
     },
     toggleDesktopLeftSize() {
-
         if (Alpine.store('pageDim').isMobile()) {
             this.setHidden(this.sidebarState !== 'hidden');
             return;
@@ -128,5 +157,4 @@ export default (sidebarInitSide) => ({
         this.lastDesktopState = this.sidebarState;
         this.savePersisted();
     },
-
 })
