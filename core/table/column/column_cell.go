@@ -21,6 +21,10 @@ func (ccr *ColumnCellResolvable[T]) Resolve(ctx *ctxDriver.TableCell[T]) *Column
 	)
 }
 
+func (ccr *ColumnCellResolvable[T]) GetStateCallback() func(val string, ctx *ctxDriver.TableCell[T]) string {
+	return ccr.StateCallbackFn
+}
+
 type ColumnCellConcrete[T core.Model] struct {
 	StateFn           func(val string, ctx *ctxDriver.TableCell[T]) string
 	CellAttributesMap templ.Attributes
