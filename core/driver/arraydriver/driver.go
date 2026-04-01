@@ -172,7 +172,7 @@ func (d *ArrayDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []
 		for _, x := range columns {
 			val, ok := values[x.GetKey()]
 			if !ok || len(val) == 0 {
-				return nil, err // Create good error statement
+				return nil, fmt.Errorf("column %s not found in result", x.GetKey())
 			}
 			rowData = append(rowData, val[0])
 		}
