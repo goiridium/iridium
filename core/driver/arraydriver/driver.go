@@ -171,10 +171,21 @@ func (d *ArrayDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []
 		var rowData []string
 		for _, x := range columns {
 			val, ok := values[x.GetKey()]
-			if !ok || len(val) == 0 {
-				return nil, fmt.Errorf("column %s not found in result", x.GetKey())
+			// Check for column data from actual model, otherwise set to ""
+			cellValue := ""
+			if ok {
+				cellValue = val[0]
 			}
-			rowData = append(rowData, val[0])
+			// Apply any state callbacks attached to this column's cell
+			stateCallback := x.GetStateCallback()
+			if stateCallback != nil {
+				cellValue = stateCallback(cellValue, &ctxDriver.TableCell[T]{
+					Column: ctx,
+					Model:  d.store.Get(idx),
+					Value:  cellValue,
+				})
+			}
+			rowData = append(rowData, cellValue)
 		}
 
 		rows = append(rows, driver.ListQueryResultRow[T]{
