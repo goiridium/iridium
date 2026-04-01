@@ -164,7 +164,8 @@ func (d *ArrayDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []
 	// Result Construction
 	rows := make([]driver.ListQueryResultRow[T], 0, len(resultIndices))
 	for _, idx := range resultIndices {
-		values, err := form.ParseTypeToValues[T](d.store.Get(idx))
+		model := d.store.Get(idx)
+		values, err := form.ParseTypeToValues[T](model)
 		if err != nil {
 			return nil, err
 		}
@@ -189,7 +190,7 @@ func (d *ArrayDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []
 		}
 
 		rows = append(rows, driver.ListQueryResultRow[T]{
-			ID:    values["ID"][0],
+			ID:    core.GetID[T](model),
 			Data:  rowData,
 			Model: *d.store.Get(idx),
 		})

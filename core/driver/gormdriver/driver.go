@@ -63,20 +63,30 @@ func (d *GormDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []d
 		var rowData []string
 		for _, x := range columns {
 			val, ok := values[x.GetKey()]
-			if !ok || len(val) == 0 {
-				return nil, err // Create good error statement
+			// Check for column data from actual model, otherwise set to ""
+			cellValue := ""
+			if ok {
+				cellValue = val[0]
 			}
-			rowData = append(rowData, val[0])
+			// Apply any state callbacks attached to this column's cell
+			stateCallback := x.GetStateCallback()
+			if stateCallback != nil {
+				cellValue = stateCallback(cellValue, &ctxDriver.TableCell[T]{
+					Column: ctx,
+					Model:  &model,
+					Value:  cellValue,
+				})
+			}
+			rowData = append(rowData, cellValue)
 		}
 
 		queryResult.Rows = append(queryResult.Rows, driver.ListQueryResultRow[T]{
-			ID:    values["ID"][0],
+			ID:    core.GetID[T](model),
 			Data:  rowData,
 			Model: model,
 		})
 	}
 
-	logger.Debug("%v", queryResult)
 	return queryResult, nil
 }
 
