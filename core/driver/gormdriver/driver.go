@@ -81,7 +81,7 @@ func (d *GormDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []d
 		}
 
 		queryResult.Rows = append(queryResult.Rows, driver.ListQueryResultRow[T]{
-			ID:    core.GetID[T](model),
+			ID:    core.GetID[T](&model),
 			Data:  rowData,
 			Model: model,
 		})

@@ -2,8 +2,10 @@ package drivertest
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
+	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/network/request"
@@ -27,6 +29,9 @@ func RunBehaviouralSuite(t *testing.T, factory DriverFactory) {
 	})
 	t.Run("EdgeCases", func(t *testing.T) {
 		runEdgeCases(t, factory)
+	})
+	t.Run("StateCallback", func(t *testing.T) {
+		runStateCallback(t, factory)
 	})
 }
 
@@ -926,6 +931,271 @@ func runEdgeCases(t *testing.T, factory DriverFactory) {
 		found1.Name = "Mutated"
 		if found2.Name != "Original" {
 			t.Errorf("mutation leaked between FindByID calls")
+		}
+	})
+}
+
+// -----------------------------------------------------------------------
+// StateCallback sub-suite
+// -----------------------------------------------------------------------
+
+func runStateCallback(t *testing.T, factory DriverFactory) {
+	// ---- state transform is applied ----------------------------------------
+
+	t.Run("callback_transforms_cell_value", func(t *testing.T) {
+		t.Parallel()
+		d := factory(t)
+		_, err := d.Create(&TestModel{Name: "Alice", Status: "open", Score: 10})
+		if err != nil {
+			t.Fatalf("Create: %v", err)
+		}
+
+		col := ColWithState[TestModel]("Name", func(val string, _ *ctxDriver.TableCell[TestModel]) string {
+			return strings.ToUpper(val)
+		})
+
+		res, err := d.ListQuery(
+			[]driver.IDriverColumn[TestModel]{col},
+			nil,
+			DefaultCtx(),
+		)
+		if err != nil {
+			t.Fatalf("ListQuery: %v", err)
+		}
+		if len(res.Rows) != 1 {
+			t.Fatalf("expected 1 row, got %d", len(res.Rows))
+		}
+		if res.Rows[0].Data[0] != "ALICE" {
+			t.Errorf("state callback: expected %q, got %q", "ALICE", res.Rows[0].Data[0])
+		}
+	})
+
+	// ---- ctx carries the correct model and raw value -----------------------
+
+	t.Run("callback_receives_model_and_raw_value", func(t *testing.T) {
+		t.Parallel()
+		d := factory(t)
+		_, err := d.Create(&TestModel{Name: "Bob", Status: "open", Score: 42})
+		if err != nil {
+			t.Fatalf("Create: %v", err)
+		}
+
+		var capturedModel *TestModel
+		var capturedRaw string
+
+		col := ColWithState[TestModel]("Name", func(val string, ctx *ctxDriver.TableCell[TestModel]) string {
+			capturedModel = ctx.Model
+			capturedRaw = val
+			return val + "-seen"
+		})
+
+		res, err := d.ListQuery(
+			[]driver.IDriverColumn[TestModel]{col},
+			nil,
+			DefaultCtx(),
+		)
+		if err != nil {
+			t.Fatalf("ListQuery: %v", err)
+		}
+		if len(res.Rows) != 1 {
+			t.Fatalf("expected 1 row, got %d", len(res.Rows))
+		}
+		if capturedRaw != "Bob" {
+			t.Errorf("ctx.Value: expected %q, got %q", "Bob", capturedRaw)
+		}
+		if capturedModel == nil {
+			t.Fatal("ctx.Model was nil")
+		}
+		if capturedModel.Name != "Bob" {
+			t.Errorf("ctx.Model.Name: expected %q, got %q", "Bob", capturedModel.Name)
+		}
+		if res.Rows[0].Data[0] != "Bob-seen" {
+			t.Errorf("transformed value: expected %q, got %q", "Bob-seen", res.Rows[0].Data[0])
+		}
+	})
+
+	// ---- callback on a non-struct-field key (returns "") before transform --
+
+	t.Run("callback_on_missing_field_receives_empty_string", func(t *testing.T) {
+		t.Parallel()
+		d := factory(t)
+		_, err := d.Create(&TestModel{Name: "Carol", Status: "open", Score: 5})
+		if err != nil {
+			t.Fatalf("Create: %v", err)
+		}
+
+		col := ColWithState[TestModel]("NonExistentField", func(val string, ctx *ctxDriver.TableCell[TestModel]) string {
+			// val must be "" since the key has no matching struct field.
+			return "computed:" + ctx.Model.Name
+		})
+
+		res, err := d.ListQuery(
+			[]driver.IDriverColumn[TestModel]{col},
+			nil,
+			DefaultCtx(),
+		)
+		if err != nil {
+			t.Fatalf("ListQuery: %v", err)
+		}
+		if len(res.Rows) != 1 {
+			t.Fatalf("expected 1 row, got %d", len(res.Rows))
+		}
+		if res.Rows[0].Data[0] != "computed:Carol" {
+			t.Errorf("expected %q, got %q", "computed:Carol", res.Rows[0].Data[0])
+		}
+	})
+
+	// ---- no callback → raw value unchanged ---------------------------------
+
+	t.Run("no_callback_returns_raw_value", func(t *testing.T) {
+		t.Parallel()
+		d := factory(t)
+		_, err := d.Create(&TestModel{Name: "Dave", Status: "closed", Score: 7})
+		if err != nil {
+			t.Fatalf("Create: %v", err)
+		}
+
+		res, err := d.ListQuery(
+			Cols[TestModel](Col[TestModel]("Status")),
+			nil,
+			DefaultCtx(),
+		)
+		if err != nil {
+			t.Fatalf("ListQuery: %v", err)
+		}
+		if len(res.Rows) != 1 {
+			t.Fatalf("expected 1 row, got %d", len(res.Rows))
+		}
+		if res.Rows[0].Data[0] != "closed" {
+			t.Errorf("expected raw value %q, got %q", "closed", res.Rows[0].Data[0])
+		}
+	})
+
+	// ---- missing field, no callback → empty string -------------------------
+
+	t.Run("missing_field_no_callback_returns_empty_string", func(t *testing.T) {
+		t.Parallel()
+		d := factory(t)
+		_, err := d.Create(&TestModel{Name: "Eve", Status: "open", Score: 3})
+		if err != nil {
+			t.Fatalf("Create: %v", err)
+		}
+
+		res, err := d.ListQuery(
+			Cols[TestModel](Col[TestModel]("NoSuchField")),
+			nil,
+			DefaultCtx(),
+		)
+		if err != nil {
+			t.Fatalf("ListQuery with missing field: %v", err)
+		}
+		if len(res.Rows) != 1 {
+			t.Fatalf("expected 1 row, got %d", len(res.Rows))
+		}
+		if res.Rows[0].Data[0] != "" {
+			t.Errorf("missing field: expected empty string, got %q", res.Rows[0].Data[0])
+		}
+	})
+
+	// ---- callback applied to every row in a multi-row result ---------------
+
+	t.Run("callback_applied_to_every_row", func(t *testing.T) {
+		t.Parallel()
+		d := factory(t)
+		_, err := d.Create(
+			&TestModel{Name: "Foo", Score: 1},
+			&TestModel{Name: "Bar", Score: 2},
+			&TestModel{Name: "Baz", Score: 3},
+		)
+		if err != nil {
+			t.Fatalf("Create: %v", err)
+		}
+
+		col := ColWithState[TestModel]("Name", func(val string, _ *ctxDriver.TableCell[TestModel]) string {
+			return "[" + val + "]"
+		})
+
+		res, err := d.ListQuery(
+			[]driver.IDriverColumn[TestModel]{col},
+			nil,
+			DefaultCtx(),
+		)
+		if err != nil {
+			t.Fatalf("ListQuery: %v", err)
+		}
+		if res.Count != 3 {
+			t.Fatalf("expected 3 rows, got %d", res.Count)
+		}
+		for i, row := range res.Rows {
+			if !strings.HasPrefix(row.Data[0], "[") || !strings.HasSuffix(row.Data[0], "]") {
+				t.Errorf("row[%d]: callback not applied, got %q", i, row.Data[0])
+			}
+		}
+	})
+
+	// ---- callback on one column does not affect sibling columns ------------
+
+	t.Run("callback_isolated_to_its_column", func(t *testing.T) {
+		t.Parallel()
+		d := factory(t)
+		_, err := d.Create(&TestModel{Name: "Grace", Status: "pending", Score: 9})
+		if err != nil {
+			t.Fatalf("Create: %v", err)
+		}
+
+		nameCol := ColWithState[TestModel]("Name", func(val string, _ *ctxDriver.TableCell[TestModel]) string {
+			return "MODIFIED"
+		})
+		statusCol := Col[TestModel]("Status") // no callback
+
+		res, err := d.ListQuery(
+			[]driver.IDriverColumn[TestModel]{nameCol, statusCol},
+			nil,
+			DefaultCtx(),
+		)
+		if err != nil {
+			t.Fatalf("ListQuery: %v", err)
+		}
+		if len(res.Rows) != 1 {
+			t.Fatalf("expected 1 row, got %d", len(res.Rows))
+		}
+		if res.Rows[0].Data[0] != "MODIFIED" {
+			t.Errorf("Name column: expected %q, got %q", "MODIFIED", res.Rows[0].Data[0])
+		}
+		if res.Rows[0].Data[1] != "pending" {
+			t.Errorf("Status column: expected %q (unmodified), got %q", "pending", res.Rows[0].Data[1])
+		}
+	})
+
+	// ---- row.ID uses core.GetID, not struct field lookup -------------------
+	// This catches the regression where drivers read values["ID"] to set
+	// ListQueryResultRow.ID instead of using core.GetID[T](model).  A string
+	// PK model (like SlugModel) cannot round-trip through values["ID"] because
+	// ParseTypeToValues may key the field under "id" or skip it, but core.GetID
+	// calls the model's GetId() method directly.
+
+	t.Run("row_id_set_via_core_get_id", func(t *testing.T) {
+		t.Parallel()
+		d := factory(t)
+		created, err := d.Create(&TestModel{Name: "Hank", Score: 11})
+		if err != nil {
+			t.Fatalf("Create: %v", err)
+		}
+		expectedID := fmt.Sprint(created[0].ID)
+
+		res, err := d.ListQuery(
+			Cols[TestModel](Col[TestModel]("Name")),
+			nil,
+			DefaultCtx(),
+		)
+		if err != nil {
+			t.Fatalf("ListQuery: %v", err)
+		}
+		if len(res.Rows) != 1 {
+			t.Fatalf("expected 1 row, got %d", len(res.Rows))
+		}
+		if res.Rows[0].ID != expectedID {
+			t.Errorf("row.ID: expected %q (from core.GetID), got %q", expectedID, res.Rows[0].ID)
 		}
 	})
 }
