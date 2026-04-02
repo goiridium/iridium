@@ -31,24 +31,44 @@ func NewResolvableChartWidget[Context context.CustomContext](slug string) *Chart
 	}
 }
 
-// Getters
+// GetData resolves the data map for the given context.
 func (rw *ChartWidgetResolvable[Context]) GetData(ctx Context) map[string]any {
 	return rw.Data.Get(ctx)
 }
 
-// Setters
-func (rw *ChartWidgetResolvable[Context]) SetData(data any) *ChartWidgetResolvable[Context] {
+// ChartData sets a static data map for the chart.
+func (rw *ChartWidgetResolvable[Context]) ChartData(data map[string]any) *ChartWidgetResolvable[Context] {
 	tools.SetFieldValue(&rw.Data, data)
 	return rw
 }
 
-func (rw *ChartWidgetResolvable[Context]) SetType(_type any) *ChartWidgetResolvable[Context] {
-	tools.SetFieldValue(&rw.Type, _type)
+// ChartDataFn sets the chart data via a context-resolved callback.
+func (rw *ChartWidgetResolvable[Context]) ChartDataFn(fn func(Context) map[string]any) *ChartWidgetResolvable[Context] {
+	tools.SetFieldValue(&rw.Data, fn)
 	return rw
 }
 
-func (rw *ChartWidgetResolvable[Context]) SetName(name any) *ChartWidgetResolvable[Context] {
+// ChartType sets the chart type (e.g. "area", "bar", "line").
+func (rw *ChartWidgetResolvable[Context]) ChartType(chartType string) *ChartWidgetResolvable[Context] {
+	tools.SetFieldValue(&rw.Type, chartType)
+	return rw
+}
+
+// ChartTypeFn sets the chart type via a context-resolved callback.
+func (rw *ChartWidgetResolvable[Context]) ChartTypeFn(fn func(Context) string) *ChartWidgetResolvable[Context] {
+	tools.SetFieldValue(&rw.Type, fn)
+	return rw
+}
+
+// WidgetName sets a static display name for the widget.
+func (rw *ChartWidgetResolvable[Context]) WidgetName(name string) *ChartWidgetResolvable[Context] {
 	tools.SetFieldValue(&rw.Name, name)
+	return rw
+}
+
+// WidgetNameFn sets the display name via a context-resolved callback.
+func (rw *ChartWidgetResolvable[Context]) WidgetNameFn(fn func(Context) string) *ChartWidgetResolvable[Context] {
+	tools.SetFieldValue(&rw.Name, fn)
 	return rw
 }
 

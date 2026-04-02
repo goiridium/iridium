@@ -11,9 +11,9 @@ func RegisterStatResolvers() {
 		resolvers.StatResolver, func(ctx *ctxWidget.Widget, v *StatResolvable) (*StatConcrete, error) {
 			return &StatConcrete{
 				Name:        v.Name,
-				Title:       v.Title.Get(ctx),
-				Description: v.Description.Get(ctx),
-				Icon:        v.Icon.Get(ctx),
+				Title:       v.TitleStr.Get(ctx),
+				Description: v.DescriptionStr.Get(ctx),
+				Icon:        v.IconObj.Get(ctx),
 			}, nil
 		},
 	)

@@ -47,12 +47,24 @@ func InitDB() *gorm.DB {
 		panic("e2e: failed to migrate: " + err.Error())
 	}
 
+	// 15 cities with alphabetically spread names so sort tests are deterministic.
 	cities := []City{
-		{Name: "Toronto", Founded: time.Date(1793, 8, 27, 0, 0, 0, 0, time.UTC), Population: 4_000_000},
-		{Name: "Calgary", Founded: time.Date(1894, 11, 7, 0, 0, 0, 0, time.UTC), Population: 1_000_000},
-		{Name: "Vancouver", Founded: time.Date(1886, 4, 6, 0, 0, 0, 0, time.UTC), Population: 2_000_000},
-		{Name: "Montreal", Founded: time.Date(1642, 5, 17, 0, 0, 0, 0, time.UTC), Population: 4_200_000},
-		{Name: "Ottawa", Founded: time.Date(1826, 9, 26, 0, 0, 0, 0, time.UTC), Population: 1_000_000},
+		{Name: "Auckland", Population: 1_700_000},
+		{Name: "Berlin", Population: 3_700_000},
+		{Name: "Calgary", Population: 1_300_000},
+		{Name: "Dallas", Population: 1_300_000},
+		{Name: "Edinburgh", Population: 530_000},
+		{Name: "Frankfurt", Population: 760_000},
+		{Name: "Glasgow", Population: 633_000},
+		{Name: "Helsinki", Population: 660_000},
+		{Name: "Istanbul", Population: 15_000_000},
+		{Name: "Jakarta", Population: 10_500_000},
+		// These 5 appear only on page 2 (with default per-page of 10)
+		{Name: "Montreal", Population: 4_200_000},
+		{Name: "Ottawa", Population: 1_000_000},
+		{Name: "Toronto", Population: 4_000_000},
+		{Name: "Vancouver", Population: 2_000_000},
+		{Name: "Zurich", Population: 415_000},
 	}
 	db.Create(&cities)
 	return db
@@ -70,11 +82,21 @@ func NewCityResource() resource.IResource[City] {
 			newCreatePage(driver),
 			newEditPage(driver),
 			newViewPage(driver),
+			newInfiniteListPage(driver),
 		)
 }
 
 func getCityTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
 	return table.NewTable[City](driver).
+		Columns(
+			tableComponents.NewTextColumnResolvable[City, gormdriver.GormSearchQuery[City], gormdriver.GormSortQuery[City]]("Name").Sortable(),
+			tableComponents.NewTextColumnResolvable[City, gormdriver.GormSearchQuery[City], gormdriver.GormSortQuery[City]]("Population").Sortable(),
+		)
+}
+
+func getCityInfiniteTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
+	return table.NewTable[City](driver).
+		InfiniteScroll().
 		Columns(
 			tableComponents.NewTextColumnResolvable[City, gormdriver.GormSearchQuery[City], gormdriver.GormSortQuery[City]]("Name").Sortable(),
 			tableComponents.NewTextColumnResolvable[City, gormdriver.GormSearchQuery[City], gormdriver.GormSortQuery[City]]("Population").Sortable(),
@@ -108,6 +130,12 @@ func newListPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
 	return panel.NewPanelTablePage[City]("", "", getCityTable(driver)).
 		Title("Cities").
 		Description("List of cities")
+}
+
+func newInfiniteListPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
+	return panel.NewPanelTablePage[City]("Infinite", "infinite", getCityInfiniteTable(driver)).
+		Title("Cities (Infinite Scroll)").
+		Description("Cities with infinite scroll")
 }
 
 func newViewPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {

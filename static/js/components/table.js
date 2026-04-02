@@ -42,6 +42,7 @@ export default () => ({
     isDragging: false,
     basePath: '',
     feId: '',
+    isInfinite: false,
 
     init() {
         const raw = this.$el.dataset.tableConfig;
@@ -51,6 +52,7 @@ export default () => ({
                 this.pollInterval = config.pollms ?? 0;
                 this.basePath = config.basePath ?? '';
                 this.feId = config.feid ?? '';
+                this.isInfinite = config.infinite ?? false;
             } catch { /* ignore parse errors */ }
         }
 
@@ -211,9 +213,14 @@ export default () => ({
 
     triggerTableUpdate() {
         this.$nextTick(() => {
+            // For infinite scroll tables use innerHTML so any rows that were appended
+            // by previous infinite scroll triggers are cleanly removed when
+            // sort/filter/search changes.  Morph can leave orphaned page-N rows in the
+            // tbody which then appear out-of-order after the new sort is applied.
+            const swap = this.isInfinite ? 'innerHTML' : 'morph';
             htmx.ajax('get', this.basePath + 'table/data', {
                 target: '#table-content-' + this.feId,
-                swap: 'morph',
+                swap,
                 values: this.getServerParams()
             });
         });
@@ -418,7 +425,12 @@ export default () => ({
                         target: el,
                         swap: 'afterend'
                     })
-                        .then(() => { this.loading = false; })
+                        .then(() => {
+                            this.loading = false;
+                            // Register the observer for the newly-appended trigger row
+                            // (if any) so that subsequent pages also load correctly.
+                            this.$nextTick(() => this.syncRows());
+                        })
                         .catch(() => { this.loading = false; });
                 }
             });

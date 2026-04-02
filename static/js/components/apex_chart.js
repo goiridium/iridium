@@ -9,14 +9,10 @@ export const apex_chart = () => ({
         this.chartId = this.$id('chart');
         this.initChart();
 
-        // Listen for theme changes if needed
+        // Reinitialize on theme change so colors (including grid borders) stay correct
         this.$watch('$store.theme', () => {
             if (this.chart) {
-                this.chart.updateOptions({
-                    tooltip: {
-                        theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light'
-                    }
-                });
+                this.initChart();
             }
         });
     },
@@ -42,18 +38,24 @@ export const apex_chart = () => ({
         this.$el.innerHTML = '';
 
         // Get CSS variables for theming
-        const primary = getComputedStyle(document.documentElement)
-            .getPropertyValue('--color-primary').trim();
-        const mutedForeground = getComputedStyle(document.documentElement)
-            .getPropertyValue('--color-muted-foreground').trim();
         const chart1 = getComputedStyle(document.documentElement)
             .getPropertyValue('--color-chart-1').trim();
+        const mutedForeground = getComputedStyle(document.documentElement)
+            .getPropertyValue('--color-muted-foreground').trim();
+
+        // CSS variables can be oklch() values — appending a hex alpha suffix produces an invalid
+        // color. Use theme-aware rgba values for borders/text instead.
+        const isDark = document.documentElement.classList.contains('dark');
+        const gridBorderColor = isDark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.08)';
 
         const options = {
             chart: {
                 type: chartType,
                 height: height,
                 toolbar: { show: false },
+                // Removes the extra space ApexCharts reserves above the chart area, which
+                // otherwise renders as a visible white/background-colored strip.
+                parentHeightOffset: 0,
                 animations: {
                     enabled: true,
                     easing: 'easeOutElastic',
@@ -82,14 +84,15 @@ export const apex_chart = () => ({
                 }
             },
             grid: {
-                borderColor: mutedForeground + '33',
+                borderColor: gridBorderColor,
                 strokeDashArray: 4,
+                padding: { top: -10, right: 0, bottom: 0, left: 10 },
                 yaxis: { lines: { show: false } },
                 xaxis: { lines: { show: false } }
             },
             dataLabels: { enabled: false },
             tooltip: {
-                theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light',
+                theme: isDark ? 'dark' : 'light',
                 followCursor: true
             },
             xaxis: {

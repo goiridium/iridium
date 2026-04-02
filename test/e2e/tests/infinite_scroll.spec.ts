@@ -1,0 +1,270 @@
+import { test, expect, Page } from '@playwright/test';
+
+/**
+ * Infinite scroll E2E tests — verifies that sorting and scrolling on an
+ * infinite-scroll table produces the correct, non-duplicated rows.
+ *
+ * The seeded dataset has 15 cities (10 on page 1, 5 on page 2 at per-page=10):
+ *   Page 1 ASC:  Auckland, Berlin, Calgary, Dallas, Edinburgh, Frankfurt,
+ *                Glasgow, Helsinki, Istanbul, Jakarta
+ *   Page 2 ASC:  Montreal, Ottawa, Toronto, Vancouver, Zurich
+ *
+ *   Page 1 DESC: Zurich, Vancouver, Toronto, Ottawa, Montreal,
+ *                Jakarta, Istanbul, Helsinki, Glasgow, Frankfurt
+ *   Page 2 DESC: Edinburgh, Dallas, Calgary, Berlin, Auckland
+ */
+
+const INFINITE_URL = '/test/city/infinite';
+
+async function gotoInfiniteTable(page: Page) {
+  await page.goto(INFINITE_URL);
+  await page.waitForLoadState('load');
+  await page.waitForSelector('table', { state: 'visible' });
+  // Wait for Alpine to initialise the infinite scroll component
+  await page.waitForFunction(() => (window as any).Alpine !== undefined, { timeout: 5_000 }).catch(() => {});
+}
+
+/** Returns the text content of each visible data cell in the Name column (index 0). */
+async function getNameColumnValues(page: Page): Promise<string[]> {
+  const cells = page.locator('table tbody tr td:first-child');
+  const count = await cells.count();
+  const values: string[] = [];
+  for (let i = 0; i < count; i++) {
+    const text = (await cells.nth(i).textContent())?.trim() ?? '';
+    if (text) values.push(text);
+  }
+  return values;
+}
+
+/** Waits for a table/data response and returns. */
+async function waitForTableData(page: Page) {
+  return page.waitForResponse(
+    resp => resp.url().includes('table/data') && resp.status() === 200,
+    { timeout: 5_000 },
+  );
+}
+
+// -----------------------------------------------------------------------
+// Rendering
+// -----------------------------------------------------------------------
+
+test.describe('Infinite scroll — rendering', () => {
+  test('renders the infinite table with rows', async ({ page }) => {
+    await gotoInfiniteTable(page);
+    const rows = page.locator('table tbody tr');
+    await expect(rows.first()).toBeVisible();
+    const count = await rows.count();
+    expect(count).toBeGreaterThan(0);
+  });
+
+  test('renders the Name column header', async ({ page }) => {
+    await gotoInfiniteTable(page);
+    await expect(page.locator('table thead')).toContainText('Name');
+  });
+
+  test('shows first page of cities (ascending by default)', async ({ page }) => {
+    await gotoInfiniteTable(page);
+    const names = await getNameColumnValues(page);
+    // The first row should be Auckland (first alphabetically)
+    expect(names[0]).toBe('Auckland');
+    // Berlin should appear before Jakarta on page 1
+    const berlinIdx = names.indexOf('Berlin');
+    const jakartaIdx = names.indexOf('Jakarta');
+    expect(berlinIdx).toBeGreaterThanOrEqual(0);
+    expect(jakartaIdx).toBeGreaterThan(berlinIdx);
+  });
+
+  test('does not show a traditional pagination footer', async ({ page }) => {
+    await gotoInfiniteTable(page);
+    // Infinite scroll tables have no "Next page" button
+    await expect(page.locator('[aria-label="Next page"], .pagination-next')).toHaveCount(0);
+  });
+});
+
+// -----------------------------------------------------------------------
+// Sort — descending order reflects in page 1 results
+// -----------------------------------------------------------------------
+
+test.describe('Infinite scroll — sorting', () => {
+  test('clicking Name header sorts page 1 descending', async ({ page }) => {
+    await gotoInfiniteTable(page);
+
+    // Click once for ASC (already ASC by default on first click in some implementations),
+    // then again for DESC. We want DESC so click twice.
+    const nameHeader = page.locator('table th').filter({ hasText: /^Name$/ }).first();
+
+    // First click → ASC (or first sort direction)
+    await Promise.all([
+      waitForTableData(page),
+      nameHeader.click(),
+    ]);
+    await page.waitForTimeout(300);
+
+    // Second click → DESC
+    await Promise.all([
+      waitForTableData(page),
+      nameHeader.click(),
+    ]);
+    await page.waitForTimeout(300);
+
+    const names = await getNameColumnValues(page);
+    // In DESC order page 1 should start with Zurich
+    expect(names[0]).toBe('Zurich');
+    // Vancouver comes after Zurich
+    const zurichIdx = names.indexOf('Zurich');
+    const vancouverIdx = names.indexOf('Vancouver');
+    expect(zurichIdx).toBeGreaterThanOrEqual(0);
+    expect(vancouverIdx).toBeGreaterThan(zurichIdx);
+  });
+
+  test('rows are in descending order after sorting', async ({ page }) => {
+    await gotoInfiniteTable(page);
+
+    const nameHeader = page.locator('table th').filter({ hasText: /^Name$/ }).first();
+
+    // Two clicks → DESC
+    await Promise.all([waitForTableData(page), nameHeader.click()]);
+    await page.waitForTimeout(200);
+    await Promise.all([waitForTableData(page), nameHeader.click()]);
+    await page.waitForTimeout(300);
+
+    const names = await getNameColumnValues(page);
+    // Verify the visible names are in non-ascending order
+    for (let i = 0; i < names.length - 1; i++) {
+      expect(names[i].localeCompare(names[i + 1])).toBeGreaterThanOrEqual(0);
+    }
+  });
+});
+
+// -----------------------------------------------------------------------
+// Scroll — loading page 2 while sorted
+// -----------------------------------------------------------------------
+
+test.describe('Infinite scroll — sort + scroll', () => {
+  test('page 2 loads after scrolling to the bottom', async ({ page }) => {
+    await gotoInfiniteTable(page);
+
+    // Scroll to the bottom of the table to trigger the IntersectionObserver
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.waitForTimeout(800);
+
+    const names = await getNameColumnValues(page);
+    // With 15 cities and default per-page=10, after one scroll we should see > 10 rows
+    expect(names.length).toBeGreaterThan(10);
+  });
+
+  test('page 2 rows appear in correct DESC order after sort + scroll', async ({ page }) => {
+    await gotoInfiniteTable(page);
+
+    const nameHeader = page.locator('table th').filter({ hasText: /^Name$/ }).first();
+
+    // Sort descending (two clicks)
+    await Promise.all([waitForTableData(page), nameHeader.click()]);
+    await page.waitForTimeout(200);
+    await Promise.all([waitForTableData(page), nameHeader.click()]);
+    await page.waitForTimeout(400);
+
+    // Scroll to trigger loading page 2
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+
+    // Wait for the second page to load
+    await page.waitForResponse(
+      resp => resp.url().includes('table/data') && resp.status() === 200,
+      { timeout: 5_000 },
+    );
+    await page.waitForTimeout(500);
+
+    const names = await getNameColumnValues(page);
+
+    // All 15 cities should be present
+    expect(names.length).toBe(15);
+
+    // The full list in DESC order should include page-2 cities after page-1 cities
+    // DESC: Zurich, Vancouver, Toronto, Ottawa, Montreal (page 1),
+    //       Jakarta, Istanbul, Helsinki, Glasgow, Frankfurt (page 1 cont.),
+    //       Edinburgh, Dallas, Calgary, Berlin, Auckland   (page 2)
+    expect(names[0]).toBe('Zurich');
+    expect(names[14]).toBe('Auckland');
+
+    // Verify the entire combined list is sorted descending
+    for (let i = 0; i < names.length - 1; i++) {
+      expect(names[i].localeCompare(names[i + 1])).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  test('no duplicate rows after sort change followed by scroll', async ({ page }) => {
+    await gotoInfiniteTable(page);
+
+    const nameHeader = page.locator('table th').filter({ hasText: /^Name$/ }).first();
+
+    // Sort ASC (one click)
+    await Promise.all([waitForTableData(page), nameHeader.click()]);
+    await page.waitForTimeout(200);
+
+    // Scroll to load page 2 in ASC order
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.waitForResponse(
+      resp => resp.url().includes('table/data') && resp.status() === 200,
+      { timeout: 5_000 },
+    );
+    await page.waitForTimeout(400);
+
+    // Now change to DESC — this should replace all rows, not append
+    await Promise.all([waitForTableData(page), nameHeader.click()]);
+    await page.waitForTimeout(400);
+
+    const names = await getNameColumnValues(page);
+
+    // After the sort flip the table resets to page 1 only (10 rows)
+    expect(names.length).toBeLessThanOrEqual(10);
+
+    // No duplicates: every city name should appear at most once
+    const unique = new Set(names);
+    expect(unique.size).toBe(names.length);
+
+    // Page 1 DESC should start with Zurich
+    expect(names[0]).toBe('Zurich');
+  });
+
+  test('page 2 rows after scroll are not from stale unsorted state', async ({ page }) => {
+    await gotoInfiniteTable(page);
+
+    const nameHeader = page.locator('table th').filter({ hasText: /^Name$/ }).first();
+
+    // Sort DESC (two clicks)
+    await Promise.all([waitForTableData(page), nameHeader.click()]);
+    await page.waitForTimeout(200);
+    await Promise.all([waitForTableData(page), nameHeader.click()]);
+    await page.waitForTimeout(400);
+
+    // Scroll to load page 2
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.waitForResponse(
+      resp => resp.url().includes('table/data') && resp.status() === 200,
+      { timeout: 5_000 },
+    );
+    await page.waitForTimeout(500);
+
+    const names = await getNameColumnValues(page);
+
+    // In DESC order, the page-2 cities should NOT include any page-1 DESC cities
+    // Page 1 DESC: Zurich, Vancouver, Toronto, Ottawa, Montreal, Jakarta, Istanbul, Helsinki, Glasgow, Frankfurt
+    // Page 2 DESC: Edinburgh, Dallas, Calgary, Berlin, Auckland
+    const page2Expected = ['Edinburgh', 'Dallas', 'Calgary', 'Berlin', 'Auckland'];
+    const page1Cities = ['Zurich', 'Vancouver', 'Toronto', 'Ottawa', 'Montreal', 'Jakarta', 'Istanbul', 'Helsinki', 'Glasgow', 'Frankfurt'];
+
+    // All page 2 cities should be present
+    for (const city of page2Expected) {
+      expect(names).toContain(city);
+    }
+
+    // The last 5 entries should be the page-2 DESC cities in order
+    const lastFive = names.slice(-5);
+    expect(lastFive).toEqual(page2Expected);
+
+    // No page-1 city should appear in the last 5
+    for (const city of page1Cities) {
+      expect(lastFive).not.toContain(city);
+    }
+  });
+});
