@@ -16,7 +16,7 @@ type StatsWidgetResolvable struct {
 	// TODO - for now restricting just to widget context. Though this should be adapted to allow for other contexts in when
 	// widgets are revisited in the future. (Do this by adding a Context generic var obviously)
 	widget.WidgetResolvable[*ctxWidget.Widget]
-	Stats []StatResolvable
+	StatsArr []StatResolvable
 }
 
 func NewStatsWidgetResolvable(slug string) *StatsWidgetResolvable {
@@ -25,8 +25,9 @@ func NewStatsWidgetResolvable(slug string) *StatsWidgetResolvable {
 	}
 }
 
-func (rsw *StatsWidgetResolvable) SetStats(stats ...StatResolvable) *StatsWidgetResolvable {
-	rsw.Stats = stats
+// Stats sets the stat items to display in the widget.
+func (rsw *StatsWidgetResolvable) Stats(stats ...StatResolvable) *StatsWidgetResolvable {
+	rsw.StatsArr = stats
 	return rsw
 }
 

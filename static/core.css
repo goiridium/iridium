@@ -1187,7 +1187,24 @@
         }
 
         &.multi {
-            @apply min-h-9 h-auto; /* Auto height for multi-wrap */
+            /* Allow height to grow as badges wrap onto new lines */
+            @apply min-h-9 h-auto items-start;
+
+            /* Badges wrap inside the content area, pushing the trigger taller */
+            [data-select-content] {
+                @apply flex-wrap py-1.5;
+            }
+
+            /* Pin the clear/chevron column to the top-right so it doesn't float
+               to the vertical centre when there are many rows of badges */
+            [data-select-actions] {
+                @apply self-start pt-[0.3125rem]; /* ~5px — aligns with first badge row */
+            }
+
+            [data-select-prefix],
+            [data-select-postfix] {
+                @apply self-start pt-[0.3125rem];
+            }
         }
 
         /* Prefix and Postfix Blocks */
@@ -1220,10 +1237,6 @@
         /* Middle Content Area */
         [data-select-content] {
             @apply flex flex-1 items-center gap-1.5 text-left min-w-0 px-3 py-1;
-
-            &.flex-wrap {
-                @apply flex-wrap;
-            }
         }
 
         /* Actions Area (Clear & Chevron) */
@@ -2286,11 +2299,31 @@
     
     /* Table Topbar */
     .table-topbar {
-        @apply flex flex-col gap-3 px-4 py-3 border-b sm:flex-row sm:justify-between sm:items-center;
+        /* Stay on one row until the viewport is genuinely too narrow (below `sm`).
+           At sm+ the filter area and actions sit side-by-side.  Going to flex-col
+           on every intermediate width caused the filter popover button to wrap below
+           the modal on tables that were merely narrowed, not mobile-small. */
+        @apply flex flex-col gap-3 px-4 py-3 border-b sm:flex-row sm:justify-between sm:items-start;
     }
 
     .table-topbar-filters {
-        @apply flex items-center gap-2 flex-wrap flex-1;
+        /* Allow filters to wrap onto a second line only when there are truly too many
+           to fit, not on every slight width change.  min-width: 0 lets flex children
+           shrink before wrapping. */
+        @apply flex items-center gap-2 flex-wrap flex-1 min-w-0;
+
+        > * {
+            @apply shrink-0;
+        }
+
+        /* Selects inside the topbar should be auto-sized, not expand to fill the row */
+        .select {
+            @apply w-auto;
+
+            .select-trigger {
+                @apply w-auto min-w-[8rem] max-w-[14rem];
+            }
+        }
     }
 
     .table-topbar-actions {
@@ -2839,6 +2872,18 @@
 
     .stat-widget-name {
         @apply text-xs mt-2 text-muted-foreground;
+    }
+}
+
+/* ApexCharts overrides */
+@layer components {
+    /* ApexCharts positions the tooltip as `absolute` inside the chart SVG wrapper.
+       When the page has been scrolled, or the chart lives inside a transformed
+       ancestor, the absolute-to-viewport math breaks and the tooltip drifts away
+       from the cursor.  Switching to `fixed` keeps it anchored to the viewport,
+       which is exactly where ApexCharts places it when followCursor is enabled. */
+    .apexcharts-tooltip {
+        position: fixed !important;
     }
 }
 

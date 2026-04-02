@@ -20,7 +20,7 @@ func RegisterStatsWidgetResolvable() {
 		resolvers.StatsWidgetResolver,
 		func(ctx *ctxWidget.Widget, v *StatsWidgetResolvable) (*StatsWidgetConcrete, error) {
 			var stats = make([]StatConcrete, 0)
-			for _, stat := range v.Stats {
+			for _, stat := range v.StatsArr {
 				stats = append(stats, *stat.Resolve(ctx))
 			}
 

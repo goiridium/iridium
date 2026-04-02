@@ -10,10 +10,10 @@ import (
 )
 
 type StatResolvable struct {
-	Name        string
-	Title       tools.Resolvable[*ctxWidget.Widget, string]
-	Description tools.Resolvable[*ctxWidget.Widget, string]
-	Icon        tools.Resolvable[*ctxWidget.Widget, *icon.Icon]
+	Name           string
+	TitleStr       tools.Resolvable[*ctxWidget.Widget, string]
+	DescriptionStr tools.Resolvable[*ctxWidget.Widget, string]
+	IconObj        tools.Resolvable[*ctxWidget.Widget, *icon.Icon]
 }
 
 func NewStatResolvable(name string) *StatResolvable {
@@ -22,18 +22,39 @@ func NewStatResolvable(name string) *StatResolvable {
 	}
 }
 
-func (rs *StatResolvable) SetTitle(title any) *StatResolvable {
-	tools.SetFieldValue(&rs.Title, title)
+// Title sets a static title string for this stat.
+func (rs *StatResolvable) Title(title string) *StatResolvable {
+	tools.SetFieldValue(&rs.TitleStr, title)
 	return rs
 }
 
-func (rs *StatResolvable) SetDescription(description any) *StatResolvable {
-	tools.SetFieldValue(&rs.Description, description)
+// TitleFn sets the title via a context-resolved callback.
+func (rs *StatResolvable) TitleFn(fn func(ctx *ctxWidget.Widget) string) *StatResolvable {
+	tools.SetFieldValue(&rs.TitleStr, fn)
 	return rs
 }
 
-func (rs *StatResolvable) SetIcon(icon any) *StatResolvable {
-	tools.SetFieldValue(&rs.Icon, icon)
+// Description sets a static description (typically the displayed value) for this stat.
+func (rs *StatResolvable) Description(description string) *StatResolvable {
+	tools.SetFieldValue(&rs.DescriptionStr, description)
+	return rs
+}
+
+// DescriptionFn sets the description via a context-resolved callback.
+func (rs *StatResolvable) DescriptionFn(fn func(ctx *ctxWidget.Widget) string) *StatResolvable {
+	tools.SetFieldValue(&rs.DescriptionStr, fn)
+	return rs
+}
+
+// Icon sets a static icon for this stat.
+func (rs *StatResolvable) Icon(i *icon.Icon) *StatResolvable {
+	tools.SetFieldValue(&rs.IconObj, i)
+	return rs
+}
+
+// IconFn sets the icon via a context-resolved callback.
+func (rs *StatResolvable) IconFn(fn func(ctx *ctxWidget.Widget) *icon.Icon) *StatResolvable {
+	tools.SetFieldValue(&rs.IconObj, fn)
 	return rs
 }
 

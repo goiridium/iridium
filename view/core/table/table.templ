@@ -34,11 +34,13 @@ templ (c *Table[T]) Component() {
             PollMs   int    `json:"pollms"`
             BasePath string `json:"basePath"`
             FeId     string `json:"feid"`
+            Infinite bool   `json:"infinite"`
         }
         config, _ := json.Marshal(tableConfig{
-            PollMs: c.PollMs,
+            PollMs:   c.PollMs,
             BasePath: baseSlug,
-            FeId: c.GetFEId(),
+            FeId:     c.GetFEId(),
+            Infinite: c.IsInfinitelyScrolling,
         })
     }}
 
