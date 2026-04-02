@@ -11,30 +11,37 @@ import (
 	"github.com/iridiumgo/iridium/network/request"
 )
 
+// Ensure TestColumn implements IDriverColumn at compile time.
+var _ driver.IDriverColumn[TestModel] = (*TestColumn[TestModel])(nil)
+
 // -----------------------------------------------------------------------
 // Column helper
 // -----------------------------------------------------------------------
 
 // TestColumn is a minimal driver.IDriverColumn[T] implementation for tests.
 type TestColumn[T core.Model] struct {
-	Key              string
-	RelationshipName string
-	Searchable       bool
-	Sortable         bool
-	SearchQueryFn    any
-	SortQueryFn      any
+	Key               string
+	RelationshipName  string
+	Searchable        bool
+	Sortable          bool
+	SearchQueryFn     any
+	SortQueryFn       any
 	CustomSearchQuery bool
 	CustomSortQuery   bool
+	StateCallbackFn   func(val string, ctx *ctxDriver.TableCell[T]) string
 }
 
-func (c *TestColumn[T]) GetKey() string                { return c.Key }
-func (c *TestColumn[T]) GetRelationshipName() string   { return c.RelationshipName }
-func (c *TestColumn[T]) IsSearchable() bool            { return c.Searchable }
-func (c *TestColumn[T]) IsSortable() bool              { return c.Sortable }
-func (c *TestColumn[T]) GetSearchQuery() any           { return c.SearchQueryFn }
-func (c *TestColumn[T]) GetSortQuery() any             { return c.SortQueryFn }
-func (c *TestColumn[T]) UsingCustomSearchQuery() bool  { return c.CustomSearchQuery }
-func (c *TestColumn[T]) UsingCustomSortQuery() bool    { return c.CustomSortQuery }
+func (c *TestColumn[T]) GetKey() string               { return c.Key }
+func (c *TestColumn[T]) GetRelationshipName() string  { return c.RelationshipName }
+func (c *TestColumn[T]) IsSearchable() bool           { return c.Searchable }
+func (c *TestColumn[T]) IsSortable() bool             { return c.Sortable }
+func (c *TestColumn[T]) GetSearchQuery() any          { return c.SearchQueryFn }
+func (c *TestColumn[T]) GetSortQuery() any            { return c.SortQueryFn }
+func (c *TestColumn[T]) UsingCustomSearchQuery() bool { return c.CustomSearchQuery }
+func (c *TestColumn[T]) UsingCustomSortQuery() bool   { return c.CustomSortQuery }
+func (c *TestColumn[T]) GetStateCallback() func(val string, ctx *ctxDriver.TableCell[T]) string {
+	return c.StateCallbackFn
+}
 
 // Col creates a plain column (not searchable, not sortable).
 func Col[T core.Model](key string) *TestColumn[T] {
@@ -49,6 +56,14 @@ func SearchableCol[T core.Model](key string) *TestColumn[T] {
 // SortableCol creates a column that participates in default sort.
 func SortableCol[T core.Model](key string) *TestColumn[T] {
 	return &TestColumn[T]{Key: key, Sortable: true}
+}
+
+// ColWithState creates a plain column with a state-transform callback.
+// The callback receives the raw string value for the cell and may return any
+// replacement string.  Use this to test that drivers invoke the callback and
+// propagate its return value into row.Data.
+func ColWithState[T core.Model](key string, fn func(val string, ctx *ctxDriver.TableCell[T]) string) *TestColumn[T] {
+	return &TestColumn[T]{Key: key, StateCallbackFn: fn}
 }
 
 // RelCol creates a column with an explicit relationship name.
