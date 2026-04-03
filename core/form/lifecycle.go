@@ -250,9 +250,13 @@ func (flm *FormLifecycleManager[T]) RunLiveLifecycle(changedFieldPath string) (*
 		flm.touchedFields.Add(changedFieldPath)
 		flm.activeSets.Add(changedFieldPath)
 		fieldCtx := flm.createFieldLevelContext(node)
-		currentState := flm.Data[changedFieldPath]
 
-		newState, err := hook(currentState, fieldCtx)
+		f, err := flm.ResolveTarget(node.FullPath)
+		if err != nil {
+			return nil, err
+		}
+
+		newState, err := hook(f.GetValue(), fieldCtx)
 		if err != nil {
 			return nil, err
 		}
