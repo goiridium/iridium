@@ -16,6 +16,7 @@ import (
 	"github.com/iridiumgo/iridium/core/field/layout"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/form/options"
+	"github.com/iridiumgo/iridium/core/rules"
 )
 
 type TestForm struct {
@@ -629,6 +630,34 @@ func TestRunLiveLifecycle(t *testing.T) {
 			t.Errorf("Expected nil result, got %v", result)
 		}
 	})
+	t.Run("AfterStateUpdated is never called when the current not doesn't pass validation", func(t *testing.T) {
+		ran := 0
+		f := GetNewTestForm(driver).
+			Schema(
+				components.NewInputResolvable[TestForm, string]("Age").
+					Live().
+					Rules(
+						rules.Numeric(),
+					).
+					AfterStateUpdated(func(state string, ctx *ctxForm.Field[TestForm]) (string, error) {
+						ran++
+						return "2", nil
+					}),
+			).Action(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error { return nil })
+		ctx := basicEmptyCtx()
+		data := map[string][]string{"Age": {"NOT an numeric!!"}}
+		manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewCustomFieldValidation("Age"))
+		result, err := manager.RunLiveLifecycle("Age")
+		if err == nil {
+			t.Errorf("Expected error, since field does not pass validation!")
+		}
+		if result != nil {
+			t.Errorf("Expected nil result, got %v", result)
+		}
+		if ran != 0 {
+			t.Errorf("Expected AfterStateUpdated to not be called, but it was")
+		}
+	})
 
 	// Mutation via Set
 	t.Run("Set mutation", func(t *testing.T) {
@@ -953,7 +982,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 		})
 	})
 
-	//validation
+	// validation
 	t.Run("AfterStateUpdated has its validation run after internal state mutated", func(t *testing.T) {
 		f := GetNewTestForm(driver).
 			Schema(
