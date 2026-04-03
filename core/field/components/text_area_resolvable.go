@@ -21,6 +21,7 @@ type TextAreaResolvable[T core.Model, Val types.Value] struct {
 	MaxLengthInt   tools.Resolvable[*ctxForm.Field[T], uint]
 	MinLengthInt   tools.Resolvable[*ctxForm.Field[T], uint]
 	SpellCheckBool tools.Resolvable[*ctxForm.Field[T], bool]
+	RowsInt        tools.Resolvable[*ctxForm.Field[T], uint]
 }
 
 func NewTextAreaResolvable[T core.Model, Val types.Value](name string) *TextAreaResolvable[T, Val] {
@@ -82,6 +83,20 @@ func (i *TextAreaResolvable[T, Val]) SpellCheckFn(fn func(fieldContext *ctxForm.
 	return i
 }
 
+// Rows sets the visible number of text lines (the HTML rows attribute).
+// When set, the textarea renders with this fixed height rather than the
+// browser default. Use 0 to leave unset.
+func (i *TextAreaResolvable[T, Val]) Rows(rows uint) *TextAreaResolvable[T, Val] {
+	tools.SetFieldValue(&i.RowsInt, rows)
+	return i
+}
+
+// RowsFn is a callback wrapper for Rows.
+func (i *TextAreaResolvable[T, Val]) RowsFn(fn func(fieldContext *ctxForm.Field[T]) uint) *TextAreaResolvable[T, Val] {
+	tools.SetFieldValue(&i.RowsInt, fn)
+	return i
+}
+
 // Copy
 func (i *TextAreaResolvable[T, Val]) Resolve(ctx *ctxForm.Field[T]) field.IField {
 	return bootstrap.MustResolveConcreteWithContext[*TextAreaResolvable[T, Val], *TextAreaConcrete, *ctxForm.Field[T]](
@@ -97,6 +112,7 @@ func (i *TextAreaResolvable[T, Val]) Copy() field.IFormFieldResolvable[T] {
 		MaxLengthInt:            i.MaxLengthInt,
 		MinLengthInt:            i.MinLengthInt,
 		SpellCheckBool:          i.SpellCheckBool,
+		RowsInt:                 i.RowsInt,
 	}
 }
 

@@ -26,6 +26,7 @@ func registerTextArea[T core.Model, Val types.Value]() {
 					MaxLengthInt:   i.MaxLengthInt.Get(ctx),
 					MinLengthInt:   i.MinLengthInt.Get(ctx),
 					SpellCheckBool: i.SpellCheckBool.Get(ctx),
+					RowsInt:        i.RowsInt.Get(ctx),
 				},
 			}
 			textAreaConcrete.Validate(ctx, textAreaConcrete.ValueArr, i.UserDefinedRules.GetRuleList(), textAreaConcrete.GenerateImplicitRules())

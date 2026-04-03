@@ -30,6 +30,9 @@ templ (ta *TextArea) Component() {
             if ta.GetMinLength() > 0 {
                 minlength={ta.GetMinLength()}
             }
+            if ta.GetRows() > 0 {
+                rows={ta.GetRows()}
+            }
             {ta.GetAttributes()...}
         >
             if len(ta.GetSingleValue()) > 0 {

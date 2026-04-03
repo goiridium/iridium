@@ -2708,7 +2708,15 @@
 @layer components {
     .form textarea,
     .textarea {
-        @apply border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 flex field-sizing-content min-h-16 w-full rounded-md border bg-transparent px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 md:text-sm;
+        @apply border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 flex field-sizing-content min-h-16 max-h-64 w-full rounded-md border bg-transparent px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 md:text-sm;
+    }
+
+    /* When an explicit rows attribute is set, honour it: disable field-sizing-content
+       so the browser respects the row count, and remove the max-height cap. */
+    .form textarea[rows],
+    .textarea[rows] {
+        field-sizing: fixed;
+        max-height: none;
     }
 
     .form textarea[data-resizable="false"],
@@ -2884,6 +2892,21 @@
        which is exactly where ApexCharts places it when followCursor is enabled. */
     .apexcharts-tooltip {
         position: fixed !important;
+        z-index: 9999 !important;
+        overflow: visible !important;
+        pointer-events: none;
+    }
+
+    /* Ensure the tooltip wrapper doesn't clip its children */
+    .apexcharts-tooltip-wrapper,
+    .apexcharts-tooltiptext-container {
+        overflow: visible !important;
+    }
+
+    /* The chart's SVG wrapper must not clip fixed-positioned tooltips */
+    .apexcharts-canvas,
+    .apexcharts-canvas svg {
+        overflow: visible !important;
     }
 }
 

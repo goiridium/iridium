@@ -14,6 +14,7 @@ type ITextAreaBlock interface {
 	GetMaxLength() uint
 	GetMinLength() uint
 	IsSpellChecked() bool
+	GetRows() uint
 	BlockComponent(block ITextAreaBlock) templ.Component
 }
 
@@ -23,6 +24,7 @@ type TextAreaBlock struct {
 	MaxLengthInt   uint
 	MinLengthInt   uint
 	SpellCheckBool bool
+	RowsInt        uint
 }
 
 func NewTextAreaBlock() *TextAreaBlock {
@@ -50,6 +52,10 @@ func (tib *TextAreaBlock) GetMinLength() uint {
 
 func (tib *TextAreaBlock) IsSpellChecked() bool {
 	return tib.SpellCheckBool
+}
+
+func (tib *TextAreaBlock) GetRows() uint {
+	return tib.RowsInt
 }
 
 func (tib *TextAreaBlock) BlockComponent(block ITextAreaBlock) templ.Component {
