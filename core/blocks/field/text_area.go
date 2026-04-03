@@ -4,33 +4,32 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
-	"github.com/iridiumgo/iridium/core/blocks/field/constants"
 )
 
 type ITextAreaBlock interface {
 	IFieldBlock
 	GetPlaceholder() string
 	IsResizeable() bool
-	GetMaxLength() uint
-	GetMinLength() uint
+	GetMaxLength() int
+	GetMinLength() int
 	IsSpellChecked() bool
-	GetRows() uint
+	GetRows() int
 	BlockComponent(block ITextAreaBlock) templ.Component
 }
 
 type TextAreaBlock struct {
 	PlaceholderStr string
 	ResizeableBool bool
-	MaxLengthInt   uint
-	MinLengthInt   uint
+	MaxLengthInt   int
+	MinLengthInt   int
 	SpellCheckBool bool
-	RowsInt        uint
+	RowsInt        int
 }
 
 func NewTextAreaBlock() *TextAreaBlock {
 	return &TextAreaBlock{
-		MaxLengthInt: constants.TextAreaMaxLength,
-		MinLengthInt: constants.TextAreaMinLength,
+		MaxLengthInt: -1,
+		MinLengthInt: -1,
 	}
 }
 
@@ -42,11 +41,11 @@ func (tib *TextAreaBlock) IsResizeable() bool {
 	return tib.ResizeableBool
 }
 
-func (tib *TextAreaBlock) GetMaxLength() uint {
+func (tib *TextAreaBlock) GetMaxLength() int {
 	return tib.MaxLengthInt
 }
 
-func (tib *TextAreaBlock) GetMinLength() uint {
+func (tib *TextAreaBlock) GetMinLength() int {
 	return tib.MinLengthInt
 }
 
@@ -54,7 +53,7 @@ func (tib *TextAreaBlock) IsSpellChecked() bool {
 	return tib.SpellCheckBool
 }
 
-func (tib *TextAreaBlock) GetRows() uint {
+func (tib *TextAreaBlock) GetRows() int {
 	return tib.RowsInt
 }
 
