@@ -321,16 +321,19 @@ export default () => ({
         } else {
             this.sorts = { ...this.sorts, [col]: dir };
         }
+        this.page = 1;
     },
 
     removeSort(col) {
         const updated = { ...this.sorts };
         delete updated[col];
         this.sorts = updated;
+        this.page = 1;
     },
 
     clearSorts() {
         this.sorts = {};
+        this.page = 1;
     },
 
     toggleSort(col) {
@@ -344,6 +347,7 @@ export default () => ({
         } else {
             this.sorts = { ...this.sorts, [col]: 'asc' };
         }
+        this.page = 1;
     },
     // Selection Logic
     clearRowIds() { this.rowIds = []; },

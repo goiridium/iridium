@@ -10,6 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/driver/gormdriver"
 	"github.com/iridiumgo/iridium/core/field/components"
+	"github.com/iridiumgo/iridium/core/field/layout"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/page/panel"
 	panelPage "github.com/iridiumgo/iridium/core/page/panel/IPanel"
@@ -27,10 +28,12 @@ func init() {
 // City is the test model
 type City struct {
 	gorm.Model
-	Name       string
-	Founded    time.Time
-	Population uint
-	Logo       string
+	Name        string
+	Founded     time.Time
+	Population  uint
+	Logo        string
+	Description string
+	Notes       string
 }
 
 func (c City) GetId() uint {
@@ -83,6 +86,7 @@ func NewCityResource() resource.IResource[City] {
 			newEditPage(driver),
 			newViewPage(driver),
 			newInfiniteListPage(driver),
+			newLayoutPage(driver),
 		)
 }
 
@@ -158,4 +162,56 @@ func newEditPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
 			return "Editing #" + strconv.Itoa(int(ctx.Model.ID)) + " City"
 		}).
 		Description("Edit a city")
+}
+
+// getLayoutForm builds a form that exercises column spans, grid nesting,
+// card sections, and the textarea component for E2E layout testing.
+func getLayoutForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
+	return form.NewForm[City](driver).
+		FixedColumns(2).
+		Schema(
+			// Full-width name field
+			components.NewInputResolvable[City, string]("Name").
+				Required().
+				Label("City Name").
+				ColumnSpanFull(),
+
+			// Two side-by-side fields (each spans 1 column in the 2-col grid)
+			components.NewInputResolvable[City, int]("Population").
+				Numeric().
+				Label("Population"),
+
+			components.NewInputResolvable[City, string]("Logo").
+				Label("Logo URL"),
+
+			// Full-width textarea with 4 rows
+			components.NewTextAreaResolvable[City, string]("Description").
+				Label("Description").
+				Rows(4).
+				Placeholder("Enter a description...").
+				ColumnSpanFull(),
+
+			// Card section containing two nested fields
+			layout.NewCardResolvable[City]("details-card").
+				Label("Additional Details").
+				SchemaColumnsFixed(2).
+				ColumnSpanFull().
+				Schema(
+					components.NewTextAreaResolvable[City, string]("Notes").
+						Label("Internal Notes").
+						Rows(3).
+						Placeholder("Notes..."),
+
+					components.NewInputResolvable[City, int]("Population").
+						Numeric().
+						Label("Population (in card)").
+						Disabled(),
+				),
+		)
+}
+
+func newLayoutPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
+	return panel.NewPanelFormPage[City]("layout", "layout", getLayoutForm(driver)).
+		Title("Layout Test").
+		Description("Tests form layout features")
 }
