@@ -41,22 +41,26 @@ func ViewPage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.P
 }
 
 func CreatePage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.PanelFormPage[{{.QualifiedTypeName}}] {
-	return PanelFormPage("Create",  f.
-		Action(func(model *{{.QualifiedTypeName}}, ctx *ctxForm.FormSubmit[{{.QualifiedTypeName}}]) error {
+	if f.FormHooksArr.Action == nil {
+		f.Action(func(model *{{.QualifiedTypeName}}, ctx *ctxForm.FormSubmit[{{.QualifiedTypeName}}]) error {
 			_, err := ctx.Driver.Create(model)
 			return err
-		})).
+		})
+	}	
+	return PanelFormPage("Create",  f).
 		Title("Create {{.TypeName}}").
 		Description("Define a new {{.TypeName}}.")
 		
 }
 
 func EditPage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.PanelFormRecordPage[{{.QualifiedTypeName}}] {
-	return PanelFormRecordPage("Edit", f.
-		Action(func(model *{{.QualifiedTypeName}}, ctx *ctxForm.FormSubmit[{{.QualifiedTypeName}}]) error {
+	if f.FormHooksArr.Action == nil {
+		f.Action(func(model *{{.QualifiedTypeName}}, ctx *ctxForm.FormSubmit[{{.QualifiedTypeName}}]) error {
 			_, err := ctx.Driver.Update(model)
 			return err
-		})).
+		})
+	}		
+	return PanelFormRecordPage("Edit", f).
 		Title("Edit {{.TypeName}}").
 		Description("Editing a {{.TypeName}}.")
 }
