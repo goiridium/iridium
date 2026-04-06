@@ -256,11 +256,14 @@ func ViewPage(f *form.FormDefinitionResolvable[User]) *panel.PanelFormRecordPage
 }
 
 func CreatePage(f *form.FormDefinitionResolvable[User]) *panel.PanelFormPage[User] {
-	return PanelFormPage("Create", f.
-		Action(func(model *User, ctx *ctxForm.FormSubmit[User]) error {
+	if f.FormHooksArr.Action == nil {
+		f.Action(func(model *User, ctx *ctxForm.FormSubmit[User]) error {
 			_, err := ctx.Driver.Create(model)
 			return err
-		})).
+		})
+	}
+
+	return PanelFormPage("Create", f).
 		Title("Create User").
 		Description("Define a new User.")
 
