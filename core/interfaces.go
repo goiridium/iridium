@@ -14,8 +14,8 @@ type Model any
 // If a model implements this, the driver uses it instead of reflection (20-30x faster).
 // It's a nice speed improvement for high-throughput applications if required. Otherwise you can ignore this.
 type IDAware interface {
-	GetId() uint
-	SetId(uint)
+	GetId() string
+	SetId(string)
 }
 
 func GetID[T any](v *T) string {
