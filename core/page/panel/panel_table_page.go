@@ -141,7 +141,7 @@ func (cpp *PanelTablePage[T]) HeaderActions(actions ...actions.IActionResolvable
 }
 
 // NavigationName sets the name of the page in the navigation bar.
-func (cpp *PanelTablePage[T]) NavigationName(value string) *PanelTablePage[T] {
+func (cpp *PanelTablePage[T]) NavigationLabel(value string) *PanelTablePage[T] {
 	cpp.PanelPageResolvable.NavName = value
 	return cpp
 }
@@ -161,6 +161,11 @@ func (cpp *PanelTablePage[T]) NavigationIcon(value *icon.Icon) *PanelTablePage[T
 // NavigationOrder sets the order of the page in the navigation bar. This is relative to other pages in the same group.
 func (cpp *PanelTablePage[T]) NavigationOrder(value int) *PanelTablePage[T] {
 	cpp.PanelPageResolvable.NavOrderInt = value
+	return cpp
+}
+
+func (cpp *PanelTablePage[T]) NavigationHidden() *PanelTablePage[T] {
+	cpp.PanelPageResolvable.NavVisible = true
 	return cpp
 }
 
