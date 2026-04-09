@@ -96,7 +96,7 @@ func (fp *PanelFormRecordPage[T]) CanAccess(fn func(ctx *ctxPanel.PanelPageRecor
 
 func (ptp *PanelFormRecordPage[T]) Slug(slug string) {
 	ptp.FormPage.Slug(slug)
-	ptp.NavigationName(slug)
+	ptp.NavigationLabel(slug)
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY
@@ -157,7 +157,7 @@ func (cpp *PanelFormRecordPage[T]) HeaderActions(actions ...actions.IActionResol
 }
 
 // NavigationName sets the name of the page in the navigation bar.
-func (cpp *PanelFormRecordPage[T]) NavigationName(value string) *PanelFormRecordPage[T] {
+func (cpp *PanelFormRecordPage[T]) NavigationLabel(value string) *PanelFormRecordPage[T] {
 	cpp.PanelPageResolvable.NavName = value
 	return cpp
 }
@@ -177,6 +177,11 @@ func (cpp *PanelFormRecordPage[T]) NavigationIcon(value *icon.Icon) *PanelFormRe
 // NavigationOrder sets the order of the page in the navigation bar. This is relative to other pages in the same group.
 func (cpp *PanelFormRecordPage[T]) NavigationOrder(value int) *PanelFormRecordPage[T] {
 	cpp.PanelPageResolvable.NavOrderInt = value
+	return cpp
+}
+
+func (cpp *PanelFormRecordPage[T]) NavigationHidden() *PanelFormRecordPage[T] {
+	cpp.PanelPageResolvable.NavVisible = true
 	return cpp
 }
 
