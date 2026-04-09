@@ -165,7 +165,7 @@ func (cpp *CustomPanelPage) NavigationOrder(value int) *CustomPanelPage {
 }
 
 func (cpp *CustomPanelPage) NavigationHidden() *CustomPanelPage {
-	cpp.PanelPageResolvable.NavVisible = true
+	cpp.PanelPageResolvable.NavVisible = false
 	return cpp
 }
 

@@ -69,14 +69,6 @@ func (cpp *PanelPageResolvable[PageContext, T]) GetSubPages() []IPanel.IPanelPag
 	return cpp.SubPages
 }
 
-func (cpp *PanelPageResolvable[PageContext, T]) GetNavSubPages() []IPanel.IPanelNavElement {
-	var navSubPages = make([]IPanel.IPanelNavElement, len(cpp.SubPages))
-	for i, sp := range cpp.SubPages {
-		navSubPages[i] = sp
-	}
-	return navSubPages
-}
-
 // Resolve will resolve the panelpageresolvable to its concrete form including all resolvable components like widgets and actions.
 func (ppr *PanelPageResolvable[PageContext, T]) Resolve(ctx PageContext) *PanelPageConcrete {
 	return bootstrap.MustResolveConcreteWithContext[*PanelPageResolvable[PageContext, T], *PanelPageConcrete, PageContext](

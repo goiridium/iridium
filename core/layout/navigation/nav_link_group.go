@@ -18,7 +18,9 @@ type NavLinkGroup struct {
 func NewNavLinkGroup(prefix string, navEle IPanel.IPanelNavElement) *NavLinkGroup {
 	subLinks := make([]*NavLink, 0)
 	for _, navEle := range navEle.GetSubPages() {
-		subLinks = append(subLinks, NewNavLink(prefix, navEle))
+		if navEle != nil && navEle.IsVisible() {
+			subLinks = append(subLinks, NewNavLink(prefix, navEle))
+		}
 	}
 
 	return &NavLinkGroup{
