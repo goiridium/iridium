@@ -179,7 +179,7 @@ func (cpp *PanelFormPage[T]) NavigationOrder(value int) *PanelFormPage[T] {
 }
 
 func (cpp *PanelFormPage[T]) NavigationHidden() *PanelFormPage[T] {
-	cpp.PanelPageResolvable.NavVisible = true
+	cpp.PanelPageResolvable.NavVisible = false
 	return cpp
 }
 

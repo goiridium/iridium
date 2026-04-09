@@ -83,7 +83,7 @@ func (cpp *{{.Name}}) NavigationOrder(value int) *{{.Name}} {
 }
 
 func (cpp *{{.Name}}) NavigationHidden() *{{.Name}} {
-	cpp.PanelPageResolvable.NavVisible = true
+	cpp.PanelPageResolvable.NavVisible = false
 	return cpp
 }
 

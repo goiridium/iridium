@@ -34,15 +34,6 @@ func NewResource[T core.Model](name string) *BaseResource[T] {
 	}
 }
 
-func (r *BaseResource[T]) GetNavSubPages() []IPanel.IPanelNavElement {
-	navigationElements := make([]IPanel.IPanelNavElement, 0)
-	for _, p := range r.SubPages {
-		if p.IsVisible() {
-			navigationElements = append(navigationElements, p)
-		}
-	}
-	return navigationElements
-}
 func (r *BaseResource[T]) GetSubPages() []IPanel.IPanelPage {
 	return r.SubPages
 }
@@ -87,7 +78,7 @@ func (r *BaseResource[T]) Slug(slug string) *BaseResource[T] {
 // Navigation
 
 func (r *BaseResource[T]) NavigationHidden() *BaseResource[T] {
-	r.PanelNavElement.NavVisible = true
+	r.PanelNavElement.NavVisible = false
 	return r
 }
 

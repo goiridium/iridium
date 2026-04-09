@@ -30,8 +30,9 @@ func NewNavBar(prefix string,
 ) *NavBar {
 	links := make([]*NavLinkGroup, 0)
 	for _, navEle := range navElements {
-		if navEle != nil {
-			links = append(links, NewNavLinkGroup(prefix, navEle))
+		if navEle != nil && navEle.IsVisible() {
+			grp := NewNavLinkGroup(prefix, navEle)
+			links = append(links, grp)
 		}
 	}
 
