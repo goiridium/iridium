@@ -72,6 +72,16 @@ func (swc *SwitchFilterConcrete[T, Query]) Inline() *SwitchFilterConcrete[T, Que
 	return swc
 }
 
+func (swc *SwitchFilterConcrete[T, Query]) Description(des string) *SwitchFilterConcrete[T, Query] {
+	swc.DescriptionStr = des
+	return swc
+}
+
+func (swc *SwitchFilterConcrete[T, Query]) Tooltip(tip string) *SwitchFilterConcrete[T, Query] {
+	swc.TooltipStr = tip
+	return swc
+}
+
 func (swc *SwitchFilterConcrete[T, Query]) Disabled() *SwitchFilterConcrete[T, Query] {
 	swc.DisabledBool = true
 	return swc

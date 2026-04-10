@@ -54,6 +54,8 @@ func RegisterBaseFieldResolver[T core.Model]() {
 				ReadOnlyBool:         bf.ReadOnlyBool.Get(ctx),
 				AttributesMap:        bf.AttributesMap.Get(ctx),
 				InlineBool:           bf.InlineBool.Get(ctx),
+				TooltipStr:           bf.TooltipStr.Get(ctx),
+				DescriptionStr:       bf.DescriptionStr.Get(ctx),
 			}, nil
 		},
 	)

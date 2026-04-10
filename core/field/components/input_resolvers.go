@@ -28,7 +28,6 @@ func registerInput[T core.Model, Val types.Value]() {
 				TextInputBlock: &field.TextInputBlock{
 					TypeStr:          i.TypeStr.Get(ctx),
 					ModeStr:          i.ModeStr.Get(ctx),
-					DescriptionStr:   i.DescriptionStr.Get(ctx),
 					NumericStepFlt:   i.NumericStepFlt.Get(ctx),
 					AutoCompleteBool: i.AutoCompleteBool.Get(ctx),
 					PlaceholderStr:   i.PlaceholderStr.Get(ctx),
