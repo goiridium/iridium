@@ -104,11 +104,6 @@ func (tfc *TextFilterConcrete[T, Query]) ModeURL() *TextFilterConcrete[T, Query]
 	return tfc
 }
 
-func (tfc *TextFilterConcrete[T, Query]) Description(descriptionStr string) *TextFilterConcrete[T, Query] {
-	tfc.DescriptionStr = descriptionStr
-	return tfc
-}
-
 func (tfc *TextFilterConcrete[T, Query]) NumericStep(step float64) *TextFilterConcrete[T, Query] {
 	tfc.NumericStepFlt = step
 	return tfc
@@ -160,7 +155,7 @@ func (tfc *TextFilterConcrete[T, Query]) GetSingleValue() string {
 }
 
 func (tfc *TextFilterConcrete[T, Query]) GetDescription() string {
-	return tfc.DescriptionStr
+	return tfc.FilterField.DescriptionStr
 }
 
 func (tfc *TextFilterConcrete[T, Query]) GetInline() bool {
@@ -204,6 +199,16 @@ func (swc *TextFilterConcrete[T, Query]) Label(label string) *TextFilterConcrete
 
 func (swc *TextFilterConcrete[T, Query]) Inline() *TextFilterConcrete[T, Query] {
 	swc.InlineBool = true
+	return swc
+}
+
+func (swc *TextFilterConcrete[T, Query]) Description(des string) *TextFilterConcrete[T, Query] {
+	swc.DescriptionStr = des
+	return swc
+}
+
+func (swc *TextFilterConcrete[T, Query]) Tooltip(tip string) *TextFilterConcrete[T, Query] {
+	swc.TooltipStr = tip
 	return swc
 }
 

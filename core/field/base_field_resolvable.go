@@ -84,6 +84,8 @@ func (bf *BaseFieldResolvable[T]) Copy() *BaseFieldResolvable[T] {
 		MutateStateBeforeFillFn:     bf.MutateStateBeforeFillFn,
 		AfterStateUpdatedFn:         bf.AfterStateUpdatedFn,
 		InlineBool:                  bf.InlineBool,
+		TooltipStr:                  bf.TooltipStr,
+		DescriptionStr:              bf.DescriptionStr,
 	}
 }
 

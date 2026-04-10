@@ -152,6 +152,16 @@ func (swc *TimeFilterConcrete[T, Query]) Inline() *TimeFilterConcrete[T, Query] 
 	return swc
 }
 
+func (swc *TimeFilterConcrete[T, Query]) Description(des string) *TimeFilterConcrete[T, Query] {
+	swc.DescriptionStr = des
+	return swc
+}
+
+func (swc *TimeFilterConcrete[T, Query]) Tooltip(tip string) *TimeFilterConcrete[T, Query] {
+	swc.TooltipStr = tip
+	return swc
+}
+
 func (swc *TimeFilterConcrete[T, Query]) Disabled() *TimeFilterConcrete[T, Query] {
 	swc.DisabledBool = true
 	return swc

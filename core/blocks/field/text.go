@@ -28,7 +28,6 @@ type ITextInputBlock interface {
 type TextInputBlock struct {
 	TypeStr          string
 	ModeStr          string
-	DescriptionStr   string
 	NumericStepFlt   float64
 	AutoCompleteBool bool
 	PlaceholderStr   string

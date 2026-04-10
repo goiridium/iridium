@@ -15,6 +15,17 @@ func (swc *{{.Name}}Concrete[T, Query]) Inline() *{{.Name}}Concrete[T, Query] {
 	return swc
 }
 
+func (swc *{{.Name}}Concrete[T, Query]) Description(des string) *{{.Name}}Concrete[T, Query] {
+	swc.DescriptionStr = des
+	return swc
+}
+
+func (swc *{{.Name}}Concrete[T, Query]) Tooltip(tip string) *{{.Name}}Concrete[T, Query] {
+	swc.TooltipStr = tip
+	return swc
+}
+
+
 func (swc *{{.Name}}Concrete[T, Query]) Disabled() *{{.Name}}Concrete[T, Query] {
 	swc.DisabledBool = true
 	return swc
