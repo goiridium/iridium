@@ -333,6 +333,30 @@ func (r *TimeResolvable[T, Val]) LabelFn(label func(ctx *ctxForm.Field[T]) strin
 	return r
 }
 
+// Tooltip is a method to set the tooltip for a particular field
+func (r *TimeResolvable[T, Val]) Tooltip(tip string) *TimeResolvable[T, Val] {
+	tools.SetFieldValue(&r.TooltipStr, tip)
+	return r
+}
+
+// TooltipFn is a callback alias for Tooltip
+func (r *TimeResolvable[T, Val]) TooltipFn(fn func(ctx *ctxForm.Field[T]) string) *TimeResolvable[T, Val] {
+	tools.SetFieldValue(&r.TooltipStr, fn)
+	return r
+}
+
+// Description is a method to set the description for a particular field
+func (r *TimeResolvable[T, Val]) Description(description string) *TimeResolvable[T, Val] {
+	tools.SetFieldValue(&r.DescriptionStr, description)
+	return r
+}
+
+// DescriptionFn is a callback alias for Description
+func (r *TimeResolvable[T, Val]) DescriptionFn(fn func(ctx *ctxForm.Field[T]) string) *TimeResolvable[T, Val] {
+	tools.SetFieldValue(&r.DescriptionStr, fn)
+	return r
+}
+
 // DefaultValue allows you to set a default value for your field.
 func (r *TimeResolvable[T, Val]) DefaultValue(value Val) *TimeResolvable[T, Val] {
 	tools.SetFieldValue(&r.DefaultValueArr, types.ToStringArr(value))
@@ -484,28 +508,8 @@ func (ir *TimeResolvable[T, Val]) VisibleFn(value func(ctx *ctxForm.Field[T]) bo
 	return ir
 }
 
-// MinLength validates that the field value is at least the given length.
-func (ir *TimeResolvable[T, Val]) MinLength(length int) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MinLength(length))
-	return ir
-}
-
-// Rules //
-// Rules allows you to provide a list of validation rules to run on your field.
-func (r *TimeResolvable[T, Val]) Rules(fns ...*rules.Rule) *TimeResolvable[T, Val] {
-	r.ValidationRulesArr = fns
-	return r
-}
-
-// Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
-func (r *TimeResolvable[T, Val]) Required() *TimeResolvable[T, Val] {
-	tools.SetFieldValue(&r.RequiredBool, true)
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
-	return r
-}
-
-func (r *TimeResolvable[T, Val]) RequiredWith(fields ...string) *TimeResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
+func (r *TimeResolvable[T, Val]) RequiredIf(field string, equals []string) *TimeResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
 	return r
 }
 
@@ -515,19 +519,42 @@ func (ir *TimeResolvable[T, Val]) MaxLength(length int) *TimeResolvable[T, Val] 
 	return ir
 }
 
+func (ir *TimeResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *TimeResolvable[T, Val] {
+	var customRules []*rules.CustomRule[T]
+	for _, r := range rs {
+		customRules = append(customRules, rules.Custom[T](r))
+	}
+	ir.CustomValidationRulesArr = customRules
+	return ir
+}
+
+// Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
+func (r *TimeResolvable[T, Val]) Required() *TimeResolvable[T, Val] {
+	tools.SetFieldValue(&r.RequiredBool, true)
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
+	return r
+}
+
+func (r *TimeResolvable[T, Val]) Prohibits(other string) *TimeResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
+	return r
+}
+
 // ExactLength validates that the field value is exactly the given length.
 func (ir *TimeResolvable[T, Val]) ExactLength(length int) *TimeResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLength(length))
 	return ir
 }
 
-func (ir *TimeResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *TimeResolvable[T, Val] {
-	var customRules []*rules.CustomRule[T]
-	for _, r := range rs {
-		customRules = append(customRules, rules.CustomArr[T](r))
-	}
-	ir.CustomValidationRulesArr = customRules
+// LengthBetween validates that the field value length is between min and max (inclusive).
+func (ir *TimeResolvable[T, Val]) LengthBetween(min, max int) *TimeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetween(min, max))
 	return ir
+}
+
+func (r *TimeResolvable[T, Val]) RequiredWith(fields ...string) *TimeResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
+	return r
 }
 
 func (r *TimeResolvable[T, Val]) Prohibited() *TimeResolvable[T, Val] {
@@ -545,44 +572,31 @@ func (ir *TimeResolvable[T, Val]) NoImplicitRules() *TimeResolvable[T, Val] {
 	return ir
 }
 
-func (ir *TimeResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *TimeResolvable[T, Val] {
+// MinLength validates that the field value is at least the given length.
+func (ir *TimeResolvable[T, Val]) MinLength(length int) *TimeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MinLength(length))
+	return ir
+}
+
+// Rules //
+// Rules allows you to provide a list of validation rules to run on your field.
+func (r *TimeResolvable[T, Val]) Rules(fns ...*rules.Rule) *TimeResolvable[T, Val] {
+	r.ValidationRulesArr = fns
+	return r
+}
+
+func (ir *TimeResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *TimeResolvable[T, Val] {
 	var customRules []*rules.CustomRule[T]
 	for _, r := range rs {
-		customRules = append(customRules, rules.Custom[T](r))
+		customRules = append(customRules, rules.CustomArr[T](r))
 	}
 	ir.CustomValidationRulesArr = customRules
 	return ir
 }
 
-// LengthBetween validates that the field value length is between min and max (inclusive).
-func (ir *TimeResolvable[T, Val]) LengthBetween(min, max int) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetween(min, max))
-	return ir
-}
-
-func (r *TimeResolvable[T, Val]) RequiredIf(field string, equals []string) *TimeResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
-	return r
-}
-
-func (r *TimeResolvable[T, Val]) Prohibits(other string) *TimeResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
-	return r
-}
-
 // TODO - update with typing conversions!
 func (ir *TimeResolvable[T, Val]) In(allowed ...string) *TimeResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
-	return ir
-}
-
-func (ir *TimeResolvable[T, Val]) DateAfter(min time.Time) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeAfter(min))
-	return ir
-}
-
-func (ir *TimeResolvable[T, Val]) DateAfterOrEqual(min time.Time) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeAfterOrEqual(min))
 	return ir
 }
 
@@ -598,6 +612,16 @@ func (ir *TimeResolvable[T, Val]) DateBeforeOrEqual(max time.Time) *TimeResolvab
 
 func (ir *TimeResolvable[T, Val]) DateEquals(exact time.Time) *TimeResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeEquals(exact))
+	return ir
+}
+
+func (ir *TimeResolvable[T, Val]) DateAfter(min time.Time) *TimeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeAfter(min))
+	return ir
+}
+
+func (ir *TimeResolvable[T, Val]) DateAfterOrEqual(min time.Time) *TimeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeAfterOrEqual(min))
 	return ir
 }
 

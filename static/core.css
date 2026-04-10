@@ -288,8 +288,39 @@
     }
 }
 
-/* Validation Message */
 @layer components {
+    .ir-field-label {
+        @apply block text-sm;
+    }
+
+    .ir-field-label-inner {
+        @apply inline-flex items-center gap-1 text-sm;
+    }
+
+    .ir-required-icon {
+        @apply inline-flex items-center text-red-500;
+    }
+
+    .ir-tooltip-wrapper {
+        @apply inline-flex items-center;
+    }
+
+    .ir-tooltip-icon {
+        @apply inline-flex items-center text-zinc-400 cursor-default hover:text-zinc-600 dark:hover:text-zinc-300 transition-colors;
+    }
+
+    .ir-tooltip {
+        @apply z-50 w-max max-w-xs rounded-md bg-zinc-900 dark:bg-zinc-700 px-3 py-1.5 text-xs text-white shadow-md;  /* remove absolute */
+    }
+
+    .ir-field-label-row {
+        @apply flex items-center justify-between gap-2 mb-1;
+    }
+
+    .ir-field-description {
+        @apply text-xs text-zinc-400 dark:text-zinc-500 text-right;
+    }
+
     .validation-message {
         @apply mt-2 flex items-center gap-2;
     }

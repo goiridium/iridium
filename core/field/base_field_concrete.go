@@ -16,6 +16,8 @@ type BaseFieldConcrete struct {
 	HiddenBool           bool
 	ValueArr             []string
 	LabelStr             string
+	TooltipStr           string
+	DescriptionStr       string
 	FailedValidationBool bool
 	ValidationMessageArr []string
 	ColumnSpanMap        map[string]int
@@ -149,6 +151,14 @@ func (bf *BaseFieldConcrete) IsReadOnly() bool {
 
 func (bf *BaseFieldConcrete) IsInline() bool {
 	return bf.InlineBool
+}
+
+func (bf *BaseFieldConcrete) GetTooltip() string {
+	return bf.TooltipStr
+}
+
+func (bf *BaseFieldConcrete) GetDescription() string {
+	return bf.DescriptionStr
 }
 
 func (bf *BaseFieldConcrete) IsHidden() bool {

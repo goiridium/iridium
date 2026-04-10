@@ -8,6 +8,8 @@ type FilterField struct {
 	ValueArr           []string
 	DefaultValueArr    []string
 	LabelStr           string
+	TooltipStr         string
+	DescriptionStr     string
 	RequiredBool       bool
 	ReadOnlyBool       bool
 	DisabledBool       bool
@@ -88,4 +90,12 @@ func (ff *FilterField) GetValidationMessages() []string {
 
 func (ff *FilterField) IsHidden() bool {
 	return ff.HiddenBool
+}
+
+func (ff *FilterField) GetTooltip() string {
+	return ff.TooltipStr
+}
+
+func (ff *FilterField) GetDescription() string {
+	return ff.DescriptionStr
 }

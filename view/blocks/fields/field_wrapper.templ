@@ -1,8 +1,8 @@
 package fields
 
 import (
-    "github.com/iridiumgo/iridium-icons/icon/icons"
-    "fmt"
+	"fmt"
+	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/i18n"
 )
 
@@ -12,94 +12,133 @@ type ViewFormField interface {
     IsRequired() bool
     IsInline() bool
     GetValidationMessages() []string
+    GetTooltip() string
+    GetDescription() string
 }
 
-
 templ Label(field ViewFormField) {
-    if !field.IsRequired() {
-        <label class="block text-sm" for={field.GetId()}>{ field.GetLabel() }</label>
-    } else {
-        <label class="block" for={field.GetId()}>
-            <span class="inline-flex items-center gap-1 text-sm">
-                { field.GetLabel() }
-                if field.IsRequired() {
+    <div class="ir-field-label-row">
+        <label class="ir-field-label" for={ field.GetId() }>
+            if field.IsRequired() {
+                <span class="ir-field-label-inner">
+                    { field.GetLabel() }
+                    if field.GetTooltip() != "" {
+                        @Tooltip(field.GetTooltip())
+                    }
                     @RequiredIcon()
+                </span>
+            } else {
+                { field.GetLabel() }
+                if field.GetTooltip() != "" {
+                    @Tooltip(field.GetTooltip())
                 }
-            </span>
+            }
         </label>
-    }
+        if field.GetDescription() != "" {
+            @LabelDescription(field.GetDescription())
+        }
+    </div>
+}
+
+templ LabelDescription(text string) {
+	<span class="ir-field-description">{ text }</span>
+}
+
+templ Tooltip(text string) {
+	<span
+		class="ir-tooltip-wrapper"
+		x-data="{ open: false }"
+		@mouseenter="open = true"
+		@mouseleave="open = false"
+		x-ref="tooltipTrigger"
+	>
+		<span class="ir-tooltip-icon">
+			@icons.Info.Size("xs").Component()
+		</span>
+		<div
+			x-anchor.bottom-center.offset.8="$refs.tooltipTrigger"
+			x-show="open"
+			x-cloak
+			x-transition:enter="transition ease-out duration-200"
+			x-transition:enter-start="opacity-0 scale-95"
+			x-transition:enter-end="opacity-100 scale-100"
+			x-transition:leave="transition ease-in duration-150"
+			x-transition:leave-start="opacity-100 scale-100"
+			x-transition:leave-end="opacity-0 scale-95"
+			class="ir-tooltip"
+		>
+			{ text }
+		</div>
+	</span>
 }
 
 
 templ ValidationMessages(errors []string) {
-    if len(errors) > 0 {
-        <div class="validation-message">
-            <p class="validation-message-primary">
-                { errors[0] }
-            </p>
-
-            if len(errors) > 1 {
-                <div
-                    class="validation-popover-wrapper"
-                    x-data="{ open: false }"
-                >
-                    <button
-                        type="button"
-                        class="validation-badge"
-                        @mouseenter="open = true"
-                        @mouseleave="open = false"
-                        x-ref="trigger"
-                    >
-                        +{ fmt.Sprint(len(errors) - 1) }
-                    </button>
-
-                    <div
-                        x-anchor.bottom-center.offset.8="$refs.trigger"
-                        x-show="open"
-                        x-cloak
-                        x-transition:enter="transition ease-out duration-200"
-                        x-transition:enter-start="opacity-0 scale-95"
-                        x-transition:enter-end="opacity-100 scale-100"
-                        x-transition:leave="transition ease-in duration-150"
-                        x-transition:leave-start="opacity-100 scale-100"
-                        x-transition:leave-end="opacity-0 scale-95"
-                        class="validation-popover"
-                    >
-                        <div class="validation-popover-content">
-                            <div class="validation-popover-header">
-                                <span class="validation-popover-title">
-                                    {i18n.T("validation.all_errors")} ({ fmt.Sprint(len(errors)) })
-                                </span>
-                            </div>
-
-                            <div class="validation-popover-body">
-                                <ul class="validation-error-list">
-                                    for _, err := range errors {
-                                        <li class="validation-error-item">
-                                            <span class="validation-error-icon">
-                                                @icons.X.Size("xs").Component()
-                                            </span>
-                                            <span class="validation-error-text">{ err }</span>
-                                        </li>
-                                    }
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            }
-        </div>
-    }
+	if len(errors) > 0 {
+		<div class="validation-message">
+			<p class="validation-message-primary">
+				{ errors[0] }
+			</p>
+			if len(errors) > 1 {
+				<div
+					class="validation-popover-wrapper"
+					x-data="{ open: false }"
+				>
+					<button
+						type="button"
+						class="validation-badge"
+						@mouseenter="open = true"
+						@mouseleave="open = false"
+						x-ref="trigger"
+					>
+						+{ fmt.Sprint(len(errors) - 1) }
+					</button>
+					<div
+						x-anchor.bottom-center.offset.8="$refs.trigger"
+						x-show="open"
+						x-cloak
+						x-transition:enter="transition ease-out duration-200"
+						x-transition:enter-start="opacity-0 scale-95"
+						x-transition:enter-end="opacity-100 scale-100"
+						x-transition:leave="transition ease-in duration-150"
+						x-transition:leave-start="opacity-100 scale-100"
+						x-transition:leave-end="opacity-0 scale-95"
+						class="validation-popover"
+					>
+						<div class="validation-popover-content">
+							<div class="validation-popover-header">
+								<span class="validation-popover-title">
+									{ i18n.T("validation.all_errors") } ({ fmt.Sprint(len(errors)) })
+								</span>
+							</div>
+							<div class="validation-popover-body">
+								<ul class="validation-error-list">
+									for _, err := range errors {
+										<li class="validation-error-item">
+											<span class="validation-error-icon">
+												@icons.X.Size("xs").Component()
+											</span>
+											<span class="validation-error-text">{ err }</span>
+										</li>
+									}
+								</ul>
+							</div>
+						</div>
+					</div>
+				</div>
+			}
+		</div>
+	}
 }
 
 templ FieldWrapper(field ViewFormField) {
-    @Label(field)
-    {children...}
-    @ValidationMessages(field.GetValidationMessages())
+	@Label(field)
+	{ children... }
+	@ValidationMessages(field.GetValidationMessages())
 }
 
 templ RequiredIcon() {
-	<span class="inline-flex items-center text-red-500" aria-label="Required">
+	<span class="ir-required-icon" aria-label="Required">
 		@icons.Asterisk.Size("xs").Component()
 	</span>
 }
