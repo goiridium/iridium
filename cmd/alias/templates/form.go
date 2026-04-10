@@ -80,6 +80,11 @@ func FormCard(name string) *layout.CardResolvable[{{.QualifiedTypeName}}] {
 	return layout.NewCardResolvable[{{.QualifiedTypeName}}](name)
 }
 
+func FormFieldSet(name string) *layout.FieldSetResolvable[{{.QualifiedTypeName}}] {
+	return layout.NewFieldSetResolvable[{{.QualifiedTypeName}}](name)
+}
+
+
 func FormTabs(name string) *tabs.TabContainerResolvable[{{.QualifiedTypeName}}] {
 	return tabs.NewTabContainerResolvable[{{.QualifiedTypeName}}](name)
 }

@@ -17,29 +17,63 @@ type ViewFormField interface {
 }
 
 templ Label(field ViewFormField) {
-    <div class="ir-field-label-row">
+    if field.IsInline() {
+        // inline: just the label+tooltip, no description or row wrapper
         <label class="ir-field-label" for={ field.GetId() }>
-            if field.IsRequired() {
-                <span class="ir-field-label-inner">
-                    { field.GetLabel() }
-                    if field.GetTooltip() != "" {
-                        @Tooltip(field.GetTooltip())
-                    }
-                    @RequiredIcon()
-                </span>
-            } else {
+            <span class="ir-field-label-inner">
                 { field.GetLabel() }
                 if field.GetTooltip() != "" {
                     @Tooltip(field.GetTooltip())
                 }
-            }
+                if field.IsRequired() {
+                    @RequiredIcon()
+                }
+            </span>
         </label>
-        if field.GetDescription() != "" {
-            @LabelDescription(field.GetDescription())
-        }
-    </div>
+    } else {
+        <div class="ir-field-label-row">
+            <label class="ir-field-label" for={ field.GetId() }>
+                if field.IsRequired() {
+                    <span class="ir-field-label-inner">
+                        { field.GetLabel() }
+                        if field.GetTooltip() != "" {
+                            @Tooltip(field.GetTooltip())
+                        }
+                        @RequiredIcon()
+                    </span>
+                } else {
+                    { field.GetLabel() }
+                    if field.GetTooltip() != "" {
+                        @Tooltip(field.GetTooltip())
+                    }
+                }
+            </label>
+            if field.GetDescription() != "" {
+                @LabelDescription(field.GetDescription())
+            }
+        </div>
+    }
 }
 
+templ FieldWrapper(field ViewFormField) {
+    if field.IsInline() {
+        <div class="ir-field-wrapper">
+            if field.GetDescription() != "" {
+                @LabelDescription(field.GetDescription())
+            }
+            <div class="ir-field-wrapper-inline">
+                @Label(field)
+                { children... }
+            </div>
+        </div>
+    } else {
+        <div class="ir-field-wrapper">
+            @Label(field)
+            { children... }
+        </div>
+    }
+    @ValidationMessages(field.GetValidationMessages())
+}
 templ LabelDescription(text string) {
 	<span class="ir-field-description">{ text }</span>
 }
@@ -129,12 +163,6 @@ templ ValidationMessages(errors []string) {
 			}
 		</div>
 	}
-}
-
-templ FieldWrapper(field ViewFormField) {
-	@Label(field)
-	{ children... }
-	@ValidationMessages(field.GetValidationMessages())
 }
 
 templ RequiredIcon() {

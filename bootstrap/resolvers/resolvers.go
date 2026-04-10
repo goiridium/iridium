@@ -26,7 +26,7 @@ const (
 	TableResolver     = "table::resolver"
 	TableCellResolver = "table::resolver:cell"
 
-	//Table Actions
+	// Table Actions
 	TableRowAction         = "table::resolver:action"
 	TableHeaderAction      = "table::resolver:header-action"
 	BulkActionResolver     = "table::resolver:bulk-action"
@@ -44,6 +44,7 @@ const (
 	// Layout
 	GridResolver         = "layout::resolver:grid"
 	CardResolver         = "layout::resolver:card"
+	FieldSetResolver     = "layout::resolver:fieldset"
 	RepeaterResolver     = "layout::resolver:repeater"
 	RepeaterCardResolver = "layout::resolver:repeater:card"
 	TabContainerResolver = "layout::resolver:tab-container"
