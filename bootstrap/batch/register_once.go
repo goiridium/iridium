@@ -82,11 +82,12 @@ func RegisterUserType[T core.Model]() {
 			// Layouts
 			layout.RegisterCardResolvers[T]()
 			layout.RegisterGridResolvers[T]()
+			layout.RegisterFieldSetResolvers[T]()
 			repeater.RegisterRepeaterResolvers[T]()
 
 			// Forms
 			panel.RegisterPageResolvers[T]()
-			//table2.RegisterTablePageResolver[T]()
+			// table2.RegisterTablePageResolver[T]()
 
 			// Widgets
 			chart.RegisterChartResolvers[T]()

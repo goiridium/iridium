@@ -22,6 +22,11 @@ func layoutViews() {
 			return viewLayout.NewCard(u).Component(), nil
 		},
 	)
+	bootstrap.RegisterNamedView[*layout2.FieldSetConcrete](
+		views.FieldSet, func(u *layout2.FieldSetConcrete) (templ.Component, error) {
+			return viewLayout.NewFieldset(u).Component(), nil
+		},
+	)
 	bootstrap.RegisterNamedView[*repeater.RepeaterConcrete](
 		views.Repeater, func(u *repeater.RepeaterConcrete) (templ.Component, error) {
 			return viewLayout.NewRepeater(u).Component(), nil

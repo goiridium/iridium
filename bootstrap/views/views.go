@@ -79,6 +79,7 @@ const (
 	// Layout
 	Grid         = "layout::view:grid"
 	Card         = "layout::view:card"
+	FieldSet     = "layout::view:fieldset"
 	Repeater     = "layout::view:repeater"
 	RepeaterCard = "layout::view:repeater-card"
 	TabContainer = "layout::view:tab-container"

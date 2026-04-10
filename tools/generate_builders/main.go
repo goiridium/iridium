@@ -33,7 +33,7 @@ var templateMap = map[string]*template.Template{
 	TemplateResolvableTableColumns: template.Must(template.New("resolvable_table_columns").Parse(templates.ResolvableTableColumnsTemplate)),
 	TemplatePanelPages:             template.Must(template.New("template_panel_pages").Parse(templates.PanelPages)),
 	TemplateTableFilters:           template.Must(template.New("template_table_filters").Parse(templates.TableFilters)),
-	//TemplateActions:                template.Must(template.New("template_actions").Parse(templates.Actions)),
+	// TemplateActions:                template.Must(template.New("template_actions").Parse(templates.Actions)),
 }
 
 const (
@@ -43,7 +43,7 @@ const (
 	TemplateResolvableTableColumns = "resolvable_table_columns" // Example for column-specific methods
 	TemplatePanelPages             = "template_panel_pages"
 	TemplateTableFilters           = "template_table_filters"
-	//TemplateActions                = "template_actions"
+	// TemplateActions                = "template_actions"
 )
 
 const (
@@ -82,6 +82,7 @@ func main() {
 		// Resolvable Layouts
 		{Name: "Grid", FilePath: "core/field/layout/grid_resolvable.go", TemplateType: TemplateResolvableFormLayouts},
 		{Name: "Card", FilePath: "core/field/layout/card_resolvable.go", TemplateType: TemplateResolvableFormLayouts},
+		{Name: "FieldSet", FilePath: "core/field/layout/fieldset_resolvable.go", TemplateType: TemplateResolvableFormLayouts},
 		{Name: "Tab", FilePath: "core/field/layout/tabs/tab_resolvable.go", TemplateType: TemplateResolvableFormLayouts},
 		{Name: "TabContainer", FilePath: "core/field/layout/tabs/tab_container_resolvable.go", TemplateType: TemplateResolvableFormLayouts},
 		{Name: "Repeater", FilePath: "core/field/layout/repeater/repeater_resolvable.go", TemplateType: TemplateResolvableFormLayouts},
@@ -103,14 +104,14 @@ func main() {
 		// Filters
 		{Name: "SelectFilter", FilePath: "core/table/filter/select_filter_concrete.go", TemplateType: TemplateTableFilters},
 		{Name: "SwitchFilter", FilePath: "core/table/filter/switch_filter_concrete.go", TemplateType: TemplateTableFilters},
-		//{Name: "TabFilter", FilePath: "core/table/filter/tab_filter_concrete.go", TemplateType: TemplateTableFilters},
+		// {Name: "TabFilter", FilePath: "core/table/filter/tab_filter_concrete.go", TemplateType: TemplateTableFilters},
 		{Name: "TextFilter", FilePath: "core/table/filter/text_filter_concrete.go", TemplateType: TemplateTableFilters},
 		{Name: "TimeFilter", FilePath: "core/table/filter/time_filter_concrete.go", TemplateType: TemplateTableFilters},
 
 		// Actions
-		//{Name: "RowAction", FilePath: "core/table/action/row_action_resolvable.go", TemplateType: TemplateActions},
-		//{Name: "BulkAction", FilePath: "core/table/action/bulk_action_resolvable.go", TemplateType: TemplateActions},
-		//{Name: "HeaderAction", FilePath: "core/table/action/header_action_resolvable.go", TemplateType: TemplateActions},
+		// {Name: "RowAction", FilePath: "core/table/action/row_action_resolvable.go", TemplateType: TemplateActions},
+		// {Name: "BulkAction", FilePath: "core/table/action/bulk_action_resolvable.go", TemplateType: TemplateActions},
+		// {Name: "HeaderAction", FilePath: "core/table/action/header_action_resolvable.go", TemplateType: TemplateActions},
 	}
 
 	for _, cfg := range configs {

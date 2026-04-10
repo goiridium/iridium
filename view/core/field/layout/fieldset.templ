@@ -1,0 +1,37 @@
+package layout
+
+import "github.com/iridiumgo/iridium/core/field/layout"
+import "github.com/iridiumgo/iridium/core/field/fieldUtil"
+
+type Fieldset struct {
+    *layout.FieldSetConcrete
+}
+
+func NewFieldset(u *layout.FieldSetConcrete) *Fieldset {
+    return &Fieldset{
+        FieldSetConcrete: u,
+    }
+}
+
+templ (f *Fieldset) Component() {
+    <fieldset data-fieldset data-borderless?={ f.IsBorderless() }>
+        if f.GetLabel() != "" {
+            <legend class="fieldset-legend">{ f.GetLabel() }</legend>
+        }
+        <div
+            data-grid
+            class={ fieldUtil.BuildGridColsClass(f.GridColumnMap) }
+        >
+            for _, field := range f.GetSchema() {
+                if !field.IsHidden() {
+                    <div
+                        class={ fieldUtil.BuildColumnSpanAttrs(field.GetColumnSpan()) }
+                        data-grid-item
+                    >
+                        @field.Component()
+                    </div>
+                }
+            }
+        </div>
+    </fieldset>
+}
