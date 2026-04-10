@@ -385,6 +385,30 @@ func (r *SelectResolvable[T, Val]) LabelFn(label func(ctx *ctxForm.Field[T]) str
 	return r
 }
 
+// Tooltip is a method to set the tooltip for a particular field
+func (r *SelectResolvable[T, Val]) Tooltip(tip string) *SelectResolvable[T, Val] {
+	tools.SetFieldValue(&r.TooltipStr, tip)
+	return r
+}
+
+// TooltipFn is a callback alias for Tooltip
+func (r *SelectResolvable[T, Val]) TooltipFn(fn func(ctx *ctxForm.Field[T]) string) *SelectResolvable[T, Val] {
+	tools.SetFieldValue(&r.TooltipStr, fn)
+	return r
+}
+
+// Description is a method to set the description for a particular field
+func (r *SelectResolvable[T, Val]) Description(description string) *SelectResolvable[T, Val] {
+	tools.SetFieldValue(&r.DescriptionStr, description)
+	return r
+}
+
+// DescriptionFn is a callback alias for Description
+func (r *SelectResolvable[T, Val]) DescriptionFn(fn func(ctx *ctxForm.Field[T]) string) *SelectResolvable[T, Val] {
+	tools.SetFieldValue(&r.DescriptionStr, fn)
+	return r
+}
+
 // DefaultValue allows you to set a default value for your field.
 func (r *SelectResolvable[T, Val]) DefaultValue(value Val) *SelectResolvable[T, Val] {
 	tools.SetFieldValue(&r.DefaultValueArr, types.ToStringArr(value))
@@ -536,14 +560,13 @@ func (ir *SelectResolvable[T, Val]) VisibleFn(value func(ctx *ctxForm.Field[T]) 
 	return ir
 }
 
-func (r *SelectResolvable[T, Val]) RequiredIf(field string, equals []string) *SelectResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
-	return r
-}
-
-func (r *SelectResolvable[T, Val]) Prohibits(other string) *SelectResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
-	return r
+func (ir *SelectResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *SelectResolvable[T, Val] {
+	var customRules []*rules.CustomRule[T]
+	for _, r := range rs {
+		customRules = append(customRules, rules.CustomArr[T](r))
+	}
+	ir.CustomValidationRulesArr = customRules
+	return ir
 }
 
 // TODO - update with typing conversions!
@@ -552,28 +575,8 @@ func (ir *SelectResolvable[T, Val]) In(allowed ...string) *SelectResolvable[T, V
 	return ir
 }
 
-// MinLength validates that the field value is at least the given length.
-func (ir *SelectResolvable[T, Val]) MinLength(length int) *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MinLength(length))
-	return ir
-}
-
-// Rules //
-// Rules allows you to provide a list of validation rules to run on your field.
-func (r *SelectResolvable[T, Val]) Rules(fns ...*rules.Rule) *SelectResolvable[T, Val] {
-	r.ValidationRulesArr = fns
-	return r
-}
-
-// Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
-func (r *SelectResolvable[T, Val]) Required() *SelectResolvable[T, Val] {
-	tools.SetFieldValue(&r.RequiredBool, true)
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
-	return r
-}
-
-func (r *SelectResolvable[T, Val]) RequiredWith(fields ...string) *SelectResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
+func (r *SelectResolvable[T, Val]) RequiredIf(field string, equals []string) *SelectResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
 	return r
 }
 
@@ -583,19 +586,42 @@ func (ir *SelectResolvable[T, Val]) MaxLength(length int) *SelectResolvable[T, V
 	return ir
 }
 
+func (ir *SelectResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *SelectResolvable[T, Val] {
+	var customRules []*rules.CustomRule[T]
+	for _, r := range rs {
+		customRules = append(customRules, rules.Custom[T](r))
+	}
+	ir.CustomValidationRulesArr = customRules
+	return ir
+}
+
+// Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
+func (r *SelectResolvable[T, Val]) Required() *SelectResolvable[T, Val] {
+	tools.SetFieldValue(&r.RequiredBool, true)
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
+	return r
+}
+
+func (r *SelectResolvable[T, Val]) Prohibits(other string) *SelectResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
+	return r
+}
+
 // ExactLength validates that the field value is exactly the given length.
 func (ir *SelectResolvable[T, Val]) ExactLength(length int) *SelectResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLength(length))
 	return ir
 }
 
-func (ir *SelectResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *SelectResolvable[T, Val] {
-	var customRules []*rules.CustomRule[T]
-	for _, r := range rs {
-		customRules = append(customRules, rules.CustomArr[T](r))
-	}
-	ir.CustomValidationRulesArr = customRules
+// LengthBetween validates that the field value length is between min and max (inclusive).
+func (ir *SelectResolvable[T, Val]) LengthBetween(min, max int) *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetween(min, max))
 	return ir
+}
+
+func (r *SelectResolvable[T, Val]) RequiredWith(fields ...string) *SelectResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
+	return r
 }
 
 func (r *SelectResolvable[T, Val]) Prohibited() *SelectResolvable[T, Val] {
@@ -613,19 +639,17 @@ func (ir *SelectResolvable[T, Val]) NoImplicitRules() *SelectResolvable[T, Val] 
 	return ir
 }
 
-func (ir *SelectResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *SelectResolvable[T, Val] {
-	var customRules []*rules.CustomRule[T]
-	for _, r := range rs {
-		customRules = append(customRules, rules.Custom[T](r))
-	}
-	ir.CustomValidationRulesArr = customRules
+// MinLength validates that the field value is at least the given length.
+func (ir *SelectResolvable[T, Val]) MinLength(length int) *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MinLength(length))
 	return ir
 }
 
-// LengthBetween validates that the field value length is between min and max (inclusive).
-func (ir *SelectResolvable[T, Val]) LengthBetween(min, max int) *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetween(min, max))
-	return ir
+// Rules //
+// Rules allows you to provide a list of validation rules to run on your field.
+func (r *SelectResolvable[T, Val]) Rules(fns ...*rules.Rule) *SelectResolvable[T, Val] {
+	r.ValidationRulesArr = fns
+	return r
 }
 
 func (ir *SelectResolvable[T, Val]) ArrayCountBetween(min, max int) *SelectResolvable[T, Val] {
@@ -664,18 +688,8 @@ func (ir *SelectResolvable[T, Val]) ArrayMaxCount(max int) *SelectResolvable[T, 
 	return ir
 }
 
-func (ir *SelectResolvable[T, Val]) Email() *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Email())
-	return ir
-}
-
-func (ir *SelectResolvable[T, Val]) Json() *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Json())
-	return ir
-}
-
-func (ir *SelectResolvable[T, Val]) Alpha() *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Alpha())
+func (ir *SelectResolvable[T, Val]) IPAddress() *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IPAddress())
 	return ir
 }
 
@@ -694,28 +708,8 @@ func (ir *SelectResolvable[T, Val]) Ascii() *SelectResolvable[T, Val] {
 	return ir
 }
 
-func (ir *SelectResolvable[T, Val]) DoesntEndWith(suffixes ...string) *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntEndWith(suffixes...))
-	return ir
-}
-
 func (ir *SelectResolvable[T, Val]) EndsWith(suffixes ...string) *SelectResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EndsWith(suffixes...))
-	return ir
-}
-
-func (ir *SelectResolvable[T, Val]) Uppercase() *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Uppercase())
-	return ir
-}
-
-func (ir *SelectResolvable[T, Val]) IPAddress() *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IPAddress())
-	return ir
-}
-
-func (ir *SelectResolvable[T, Val]) Lowercase() *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Lowercase())
 	return ir
 }
 
@@ -724,8 +718,38 @@ func (ir *SelectResolvable[T, Val]) StartsWith(prefixes ...string) *SelectResolv
 	return ir
 }
 
+func (ir *SelectResolvable[T, Val]) Json() *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Json())
+	return ir
+}
+
+func (ir *SelectResolvable[T, Val]) Alpha() *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Alpha())
+	return ir
+}
+
+func (ir *SelectResolvable[T, Val]) DoesntEndWith(suffixes ...string) *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntEndWith(suffixes...))
+	return ir
+}
+
+func (ir *SelectResolvable[T, Val]) Lowercase() *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Lowercase())
+	return ir
+}
+
+func (ir *SelectResolvable[T, Val]) Uppercase() *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Uppercase())
+	return ir
+}
+
 func (ir *SelectResolvable[T, Val]) DoesntStartWith(prefixes ...string) *SelectResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntStartWith(prefixes...))
+	return ir
+}
+
+func (ir *SelectResolvable[T, Val]) Email() *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Email())
 	return ir
 }
 

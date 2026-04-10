@@ -92,6 +92,30 @@ func (r *SwitchResolvable[T, Val]) LabelFn(label func(ctx *ctxForm.Field[T]) str
 	return r
 }
 
+// Tooltip is a method to set the tooltip for a particular field
+func (r *SwitchResolvable[T, Val]) Tooltip(tip string) *SwitchResolvable[T, Val] {
+	tools.SetFieldValue(&r.TooltipStr, tip)
+	return r
+}
+
+// TooltipFn is a callback alias for Tooltip
+func (r *SwitchResolvable[T, Val]) TooltipFn(fn func(ctx *ctxForm.Field[T]) string) *SwitchResolvable[T, Val] {
+	tools.SetFieldValue(&r.TooltipStr, fn)
+	return r
+}
+
+// Description is a method to set the description for a particular field
+func (r *SwitchResolvable[T, Val]) Description(description string) *SwitchResolvable[T, Val] {
+	tools.SetFieldValue(&r.DescriptionStr, description)
+	return r
+}
+
+// DescriptionFn is a callback alias for Description
+func (r *SwitchResolvable[T, Val]) DescriptionFn(fn func(ctx *ctxForm.Field[T]) string) *SwitchResolvable[T, Val] {
+	tools.SetFieldValue(&r.DescriptionStr, fn)
+	return r
+}
+
 // DefaultValue allows you to set a default value for your field.
 func (r *SwitchResolvable[T, Val]) DefaultValue(value Val) *SwitchResolvable[T, Val] {
 	tools.SetFieldValue(&r.DefaultValueArr, types.ToStringArr(value))
@@ -243,23 +267,19 @@ func (ir *SwitchResolvable[T, Val]) VisibleFn(value func(ctx *ctxForm.Field[T]) 
 	return ir
 }
 
-// TODO - update with typing conversions!
-func (ir *SwitchResolvable[T, Val]) In(allowed ...string) *SwitchResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
+// MaxLength validates that the field value does not exceed the given length.
+func (ir *SwitchResolvable[T, Val]) MaxLength(length int) *SwitchResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MaxLength(length))
 	return ir
 }
 
-// MinLength validates that the field value is at least the given length.
-func (ir *SwitchResolvable[T, Val]) MinLength(length int) *SwitchResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MinLength(length))
+func (ir *SwitchResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *SwitchResolvable[T, Val] {
+	var customRules []*rules.CustomRule[T]
+	for _, r := range rs {
+		customRules = append(customRules, rules.Custom[T](r))
+	}
+	ir.CustomValidationRulesArr = customRules
 	return ir
-}
-
-// Rules //
-// Rules allows you to provide a list of validation rules to run on your field.
-func (r *SwitchResolvable[T, Val]) Rules(fns ...*rules.Rule) *SwitchResolvable[T, Val] {
-	r.ValidationRulesArr = fns
-	return r
 }
 
 // Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
@@ -269,15 +289,9 @@ func (r *SwitchResolvable[T, Val]) Required() *SwitchResolvable[T, Val] {
 	return r
 }
 
-func (r *SwitchResolvable[T, Val]) RequiredWith(fields ...string) *SwitchResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
+func (r *SwitchResolvable[T, Val]) Prohibits(other string) *SwitchResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
 	return r
-}
-
-// MaxLength validates that the field value does not exceed the given length.
-func (ir *SwitchResolvable[T, Val]) MaxLength(length int) *SwitchResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MaxLength(length))
-	return ir
 }
 
 // ExactLength validates that the field value is exactly the given length.
@@ -286,13 +300,15 @@ func (ir *SwitchResolvable[T, Val]) ExactLength(length int) *SwitchResolvable[T,
 	return ir
 }
 
-func (ir *SwitchResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *SwitchResolvable[T, Val] {
-	var customRules []*rules.CustomRule[T]
-	for _, r := range rs {
-		customRules = append(customRules, rules.CustomArr[T](r))
-	}
-	ir.CustomValidationRulesArr = customRules
+// LengthBetween validates that the field value length is between min and max (inclusive).
+func (ir *SwitchResolvable[T, Val]) LengthBetween(min, max int) *SwitchResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetween(min, max))
 	return ir
+}
+
+func (r *SwitchResolvable[T, Val]) RequiredWith(fields ...string) *SwitchResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
+	return r
 }
 
 func (r *SwitchResolvable[T, Val]) Prohibited() *SwitchResolvable[T, Val] {
@@ -310,18 +326,31 @@ func (ir *SwitchResolvable[T, Val]) NoImplicitRules() *SwitchResolvable[T, Val] 
 	return ir
 }
 
-func (ir *SwitchResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *SwitchResolvable[T, Val] {
+// MinLength validates that the field value is at least the given length.
+func (ir *SwitchResolvable[T, Val]) MinLength(length int) *SwitchResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MinLength(length))
+	return ir
+}
+
+// Rules //
+// Rules allows you to provide a list of validation rules to run on your field.
+func (r *SwitchResolvable[T, Val]) Rules(fns ...*rules.Rule) *SwitchResolvable[T, Val] {
+	r.ValidationRulesArr = fns
+	return r
+}
+
+func (ir *SwitchResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *SwitchResolvable[T, Val] {
 	var customRules []*rules.CustomRule[T]
 	for _, r := range rs {
-		customRules = append(customRules, rules.Custom[T](r))
+		customRules = append(customRules, rules.CustomArr[T](r))
 	}
 	ir.CustomValidationRulesArr = customRules
 	return ir
 }
 
-// LengthBetween validates that the field value length is between min and max (inclusive).
-func (ir *SwitchResolvable[T, Val]) LengthBetween(min, max int) *SwitchResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetween(min, max))
+// TODO - update with typing conversions!
+func (ir *SwitchResolvable[T, Val]) In(allowed ...string) *SwitchResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
 	return ir
 }
 
@@ -330,9 +359,14 @@ func (r *SwitchResolvable[T, Val]) RequiredIf(field string, equals []string) *Sw
 	return r
 }
 
-func (r *SwitchResolvable[T, Val]) Prohibits(other string) *SwitchResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
-	return r
+func (ir *SwitchResolvable[T, Val]) Accepted() *SwitchResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Accepted())
+	return ir
+}
+
+func (ir *SwitchResolvable[T, Val]) AcceptedIf(field string, equals []string) *SwitchResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AcceptedIf(field, equals))
+	return ir
 }
 
 func (ir *SwitchResolvable[T, Val]) Boolean() *SwitchResolvable[T, Val] {
@@ -347,16 +381,6 @@ func (ir *SwitchResolvable[T, Val]) Declined() *SwitchResolvable[T, Val] {
 
 func (ir *SwitchResolvable[T, Val]) DeclinedIf(field string, equals string) *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DeclinedIf(field, equals))
-	return ir
-}
-
-func (ir *SwitchResolvable[T, Val]) Accepted() *SwitchResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Accepted())
-	return ir
-}
-
-func (ir *SwitchResolvable[T, Val]) AcceptedIf(field string, equals []string) *SwitchResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AcceptedIf(field, equals))
 	return ir
 }
 

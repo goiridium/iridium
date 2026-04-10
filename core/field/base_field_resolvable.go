@@ -20,6 +20,8 @@ type BaseFieldResolvable[T core.Model] struct {
 	HiddenBool                  tools.Resolvable[*ctxForm.Field[T], bool]
 	RequiredBool                tools.Resolvable[*ctxForm.Field[T], bool]
 	LabelStr                    tools.Resolvable[*ctxForm.Field[T], string]
+	TooltipStr                  tools.Resolvable[*ctxForm.Field[T], string]
+	DescriptionStr              tools.Resolvable[*ctxForm.Field[T], string]
 	InlineBool                  tools.Resolvable[*ctxForm.Field[T], bool]
 	ColumnSpanMap               tools.Resolvable[*ctxForm.Field[T], map[string]int]
 	DefaultValueArr             tools.Resolvable[*ctxForm.Field[T], []string]

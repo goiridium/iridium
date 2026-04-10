@@ -16,4 +16,6 @@ type IFieldBlock interface {
 	IsDisabled() bool
 	IsInline() bool
 	GetAttributes() templ.Attributes
+	GetTooltip() string
+	GetDescription() string
 }

@@ -327,6 +327,30 @@ func (r *FileUploadResolvable[T, Val]) LabelFn(label func(ctx *ctxForm.Field[T])
 	return r
 }
 
+// Tooltip is a method to set the tooltip for a particular field
+func (r *FileUploadResolvable[T, Val]) Tooltip(tip string) *FileUploadResolvable[T, Val] {
+	tools.SetFieldValue(&r.TooltipStr, tip)
+	return r
+}
+
+// TooltipFn is a callback alias for Tooltip
+func (r *FileUploadResolvable[T, Val]) TooltipFn(fn func(ctx *ctxForm.Field[T]) string) *FileUploadResolvable[T, Val] {
+	tools.SetFieldValue(&r.TooltipStr, fn)
+	return r
+}
+
+// Description is a method to set the description for a particular field
+func (r *FileUploadResolvable[T, Val]) Description(description string) *FileUploadResolvable[T, Val] {
+	tools.SetFieldValue(&r.DescriptionStr, description)
+	return r
+}
+
+// DescriptionFn is a callback alias for Description
+func (r *FileUploadResolvable[T, Val]) DescriptionFn(fn func(ctx *ctxForm.Field[T]) string) *FileUploadResolvable[T, Val] {
+	tools.SetFieldValue(&r.DescriptionStr, fn)
+	return r
+}
+
 // DefaultValue allows you to set a default value for your field.
 func (r *FileUploadResolvable[T, Val]) DefaultValue(value Val) *FileUploadResolvable[T, Val] {
 	tools.SetFieldValue(&r.DefaultValueArr, types.ToStringArr(value))
