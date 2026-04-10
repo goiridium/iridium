@@ -2,6 +2,7 @@ package templates
 
 var WidgetImportTemplate = []string{
 	`widgetTable "github.com/iridiumgo/iridium/core/widget/table"`,
+	`github.com/iridiumgo/iridium/core/widget/stats`,
 }
 
 var WidgetAliasTemplate = `
@@ -12,8 +13,13 @@ func TableWidget(slug string, t *table.TableDefinition[{{.QualifiedTypeName}}]) 
 	return widgetTable.NewResolvableTableWidget(slug, t)
 }
 
-// StatWidget
+// StatWidget creates a new basic staticitics widget. You can provide a list of Stats via the Stats
+// method.
 func StatWidget(slug string) *stats.StatsWidgetResolvable{
 	return stats.NewStatsWidgetResolvable(slug)
+}
+// Stat is a particular stat that is attached to a StatWidget inside that Widget's Stats method.
+func Stat(name string) *stats.StatResolvable{
+	return stats.NewStatResolvable(name)
 }
 `
