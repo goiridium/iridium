@@ -58,6 +58,7 @@ const (
 	StatWidget  = "widget::view:stat"
 	ChartWidget = "widget::view:chart"
 	TableWidget = "widget::view:table"
+	FormWidget  = "widget::view:form-widget"
 
 	// Fields
 	FormInput        = "form::field:input"
