@@ -79,6 +79,7 @@ const (
 	// Widgets
 	WidgetResolver      = "widget::resolver"
 	TableWidgetResolver = "widget::resolver:table"
+	FormWidgetResolver  = "widget::resolver:form"
 	ChartWidgetResolver = "widget::resolver:chart"
 	StatsWidgetResolver = "widget::resolver:stats"
 	StatResolver        = "widget::resolver:stat"

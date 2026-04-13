@@ -20,6 +20,7 @@ import (
 	"github.com/iridiumgo/iridium/core/table/column"
 	"github.com/iridiumgo/iridium/core/widget"
 	"github.com/iridiumgo/iridium/core/widget/chart"
+	form2 "github.com/iridiumgo/iridium/core/widget/form"
 	"github.com/iridiumgo/iridium/core/widget/stats"
 	"github.com/iridiumgo/iridium/core/widget/table"
 )
@@ -93,6 +94,7 @@ func RegisterUserType[T core.Model]() {
 			chart.RegisterChartResolvers[T]()
 			widget.RegisterWidgetResolvers[T]()
 			table.RegisterTableWidgetResolvers[T]()
+			form2.RegisterFormWidgetResolvers[T]()
 			stats.RegisterStatResolvers()
 			stats.RegisterStatsWidgetResolvable()
 
