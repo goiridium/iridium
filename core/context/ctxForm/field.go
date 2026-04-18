@@ -11,6 +11,7 @@ import (
 // You are able to access the current request, writer, model, operation, in addition to the current state of the form's data
 // (changes as it progresses through it's lifecycle). You can also use the setters to set the state of other fields
 // from within a form field's function callbacks (like AfterStateUpdated)
+
 type Field[M core.Model] struct {
 	FormSubmit[M]
 

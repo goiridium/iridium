@@ -14,7 +14,7 @@ type FormWidgetResolvable[M core.Model] struct {
 	Form *form.FormResolvable[M]
 }
 
-func NewResolvableTableWidget[M core.Model](slug string, definition *form.FormDefinitionResolvable[M]) *FormWidgetResolvable[M] {
+func NewResolvableFormWidget[M core.Model](slug string, definition *form.FormDefinitionResolvable[M]) *FormWidgetResolvable[M] {
 	if !strings.HasPrefix(slug, "/") {
 		slug = "/" + slug
 	}

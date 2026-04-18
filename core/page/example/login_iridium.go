@@ -25,6 +25,8 @@ import (
 	tableComponents "github.com/iridiumgo/iridium/core/table/column/components"
 	"github.com/iridiumgo/iridium/core/table/filter"
 	"github.com/iridiumgo/iridium/core/types"
+	"github.com/iridiumgo/iridium/core/widget/stats"
+	widgetTable "github.com/iridiumgo/iridium/core/widget/table"
 	"time"
 )
 
@@ -93,6 +95,10 @@ func FormGrid(name string) *layout.GridResolvable[User] {
 
 func FormCard(name string) *layout.CardResolvable[User] {
 	return layout.NewCardResolvable[User](name)
+}
+
+func FormFieldSet(name string) *layout.FieldSetResolvable[User] {
+	return layout.NewFieldSetResolvable[User](name)
 }
 
 func FormTabs(name string) *tabs.TabContainerResolvable[User] {
@@ -262,7 +268,6 @@ func CreatePage(f *form.FormDefinitionResolvable[User]) *panel.PanelFormPage[Use
 			return err
 		})
 	}
-
 	return PanelFormPage("Create", f).
 		Title("Create User").
 		Description("Define a new User.")
@@ -270,11 +275,13 @@ func CreatePage(f *form.FormDefinitionResolvable[User]) *panel.PanelFormPage[Use
 }
 
 func EditPage(f *form.FormDefinitionResolvable[User]) *panel.PanelFormRecordPage[User] {
-	return PanelFormRecordPage("Edit", f.
-		Action(func(model *User, ctx *ctxForm.FormSubmit[User]) error {
+	if f.FormHooksArr.Action == nil {
+		f.Action(func(model *User, ctx *ctxForm.FormSubmit[User]) error {
 			_, err := ctx.Driver.Update(model)
 			return err
-		})).
+		})
+	}
+	return PanelFormRecordPage("Edit", f).
 		Title("Edit User").
 		Description("Editing a User.")
 }
@@ -304,4 +311,22 @@ type Pair = collections.Pair[string, string]
 
 func init() {
 	batch.RegisterUserType[User]()
+}
+
+// TableWidget creates a new widget based on your supplied table definition.
+// The slug is the relative slug based on the current page. For example, a page at /admin/appointments
+// with a table widget with slug "my-widget", will have its routes registered at /admin/appointments/my-widgets/**
+func TableWidget(slug string, t *table.TableDefinition[User]) *widgetTable.TableWidgetResolvable[User] {
+	return widgetTable.NewResolvableTableWidget(slug, t)
+}
+
+// StatWidget creates a new basic staticitics widget. You can provide a list of Stats via the Stats
+// method.
+func StatWidget(slug string) *stats.StatsWidgetResolvable {
+	return stats.NewStatsWidgetResolvable(slug)
+}
+
+// Stat is a particular stat that is attached to a StatWidget inside that Widget's Stats method.
+func Stat(name string) *stats.StatResolvable {
+	return stats.NewStatResolvable(name)
 }
