@@ -2,10 +2,9 @@
 package company
 
 import (
-	"time"
-
 	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/core/action/actions"
+	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
@@ -15,7 +14,6 @@ import (
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/field/layout"
-	"github.com/iridiumgo/iridium/core/field/layout/repeater"
 	"github.com/iridiumgo/iridium/core/field/layout/tabs"
 	"github.com/iridiumgo/iridium/core/files"
 	"github.com/iridiumgo/iridium/core/form"
@@ -27,6 +25,9 @@ import (
 	tableComponents "github.com/iridiumgo/iridium/core/table/column/components"
 	"github.com/iridiumgo/iridium/core/table/filter"
 	"github.com/iridiumgo/iridium/core/types"
+	"github.com/iridiumgo/iridium/core/widget/stats"
+	widgetTable "github.com/iridiumgo/iridium/core/widget/table"
+	"time"
 )
 
 // Company resource type aliases
@@ -48,7 +49,7 @@ func Form(d ...driver.IDriver[Company]) *form.FormDefinitionResolvable[Company] 
 	}
 }
 
-// Form Fields
+// Form Fields //
 
 func FormInput(name string) *components.InputResolvable[Company, string] {
 	return components.NewInputResolvable[Company, string](name)
@@ -86,7 +87,7 @@ func FormCustom(name string) *components.CustomResolvable[Company] {
 	return components.NewCustomResolvable[Company](name)
 }
 
-// Form Layouts
+// Form Layouts //
 
 func FormGrid(name string) *layout.GridResolvable[Company] {
 	return layout.NewGridResolvable[Company](name)
@@ -96,8 +97,8 @@ func FormCard(name string) *layout.CardResolvable[Company] {
 	return layout.NewCardResolvable[Company](name)
 }
 
-func FormRepeater(name string) *repeater.RepeaterResolvable[Company] {
-	return repeater.NewRepeaterResolvable[Company](name)
+func FormFieldSet(name string) *layout.FieldSetResolvable[Company] {
+	return layout.NewFieldSetResolvable[Company](name)
 }
 
 func FormTabs(name string) *tabs.TabContainerResolvable[Company] {
@@ -134,10 +135,6 @@ func GetRaw[T types.Value](ctx *ctxForm.Field[Company], path string) (T, error) 
 		return zero, err
 	}
 	return parsed, nil
-}
-
-func init() {
-	batch.RegisterUserType[Company]()
 }
 
 /*#########*/
@@ -240,10 +237,6 @@ func Resource(name string) *resource.BaseResource[Company] {
 }
 
 /*#########*/
-/*# Rules #*/
-/*#########*/
-
-/*#########*/
 /*# Pages #*/
 /*#########*/
 func Action(name string) *actions.ActionResolvable[*ctxPanel.PanelPage, *ctxPanel.PanelPage, Company] {
@@ -256,47 +249,84 @@ func RecordAction(name string, d driver.IDriver[Company]) *actions.ActionResolva
 }
 
 func ListPage(t *table.TableDefinition[Company]) *panel.PanelTablePage[Company] {
-	return TablePage("List", t).
+	return PanelTablePage("List", t).
 		Title("Company").
 		Description("List of Companys").
 		ContentSize(enum.PageSize6Xl)
 }
 
 func ViewPage(f *form.FormDefinitionResolvable[Company]) *panel.PanelFormRecordPage[Company] {
-	return FormRecordPage("View", f.Disabled()).
+	return PanelFormRecordPage("View", f.Disabled()).
 		Title("Company").
 		Description("View Company details.")
 }
 
 func CreatePage(f *form.FormDefinitionResolvable[Company]) *panel.PanelFormPage[Company] {
-	return FormPage("Create", f.
-		Action(func(model *Company, ctx *ctxForm.FormSubmit[Company]) error {
+	if f.FormHooksArr.Action == nil {
+		f.Action(func(model *Company, ctx *ctxForm.FormSubmit[Company]) error {
 			_, err := ctx.Driver.Create(model)
 			return err
-		})).
+		})
+	}
+	return PanelFormPage("Create", f).
 		Title("Create Company").
 		Description("Define a new Company.")
 
 }
 
 func EditPage(f *form.FormDefinitionResolvable[Company]) *panel.PanelFormRecordPage[Company] {
-	return FormRecordPage("Edit", f.
-		Action(func(model *Company, ctx *ctxForm.FormSubmit[Company]) error {
+	if f.FormHooksArr.Action == nil {
+		f.Action(func(model *Company, ctx *ctxForm.FormSubmit[Company]) error {
 			_, err := ctx.Driver.Update(model)
 			return err
-		})).
+		})
+	}
+	return PanelFormRecordPage("Edit", f).
 		Title("Edit Company").
 		Description("Editing a Company.")
 }
 
-func TablePage(name string, t *table.TableDefinition[Company]) *panel.PanelTablePage[Company] {
+func PanelTablePage(name string, t *table.TableDefinition[Company]) *panel.PanelTablePage[Company] {
 	return panel.NewPanelTablePage[Company](name, name, t)
 }
 
-func FormPage(name string, f *form.FormDefinitionResolvable[Company]) *panel.PanelFormPage[Company] {
+func PanelFormPage(name string, f *form.FormDefinitionResolvable[Company]) *panel.PanelFormPage[Company] {
 	return panel.NewPanelFormPage[Company](name, name, f)
 }
 
-func FormRecordPage(name string, f *form.FormDefinitionResolvable[Company]) *panel.PanelFormRecordPage[Company] {
+func PanelFormRecordPage(name string, f *form.FormDefinitionResolvable[Company]) *panel.PanelFormRecordPage[Company] {
 	return panel.NewPanelFormRecordPage[Company](name, "/{id}/"+name, f)
+}
+
+func FormPage(name string, f *form.FormDefinitionResolvable[Company]) *panel.FormPage[Company] {
+	return panel.NewFormPage[Company](name, name, f)
+}
+
+func TablePage(name string, t *table.TableDefinition[Company]) *panel.TablePage[Company] {
+	return panel.NewTablePage[Company](name, name, t)
+}
+
+// Pair is a shorthand for collections.Pair[string,string].
+type Pair = collections.Pair[string, string]
+
+func init() {
+	batch.RegisterUserType[Company]()
+}
+
+// TableWidget creates a new widget based on your supplied table definition.
+// The slug is the relative slug based on the current page. For example, a page at /admin/appointments
+// with a table widget with slug "my-widget", will have its routes registered at /admin/appointments/my-widgets/**
+func TableWidget(slug string, t *table.TableDefinition[Company]) *widgetTable.TableWidgetResolvable[Company] {
+	return widgetTable.NewResolvableTableWidget(slug, t)
+}
+
+// StatWidget creates a new basic staticitics widget. You can provide a list of Stats via the Stats
+// method.
+func StatWidget(slug string) *stats.StatsWidgetResolvable {
+	return stats.NewStatsWidgetResolvable(slug)
+}
+
+// Stat is a particular stat that is attached to a StatWidget inside that Widget's Stats method.
+func Stat(name string) *stats.StatResolvable {
+	return stats.NewStatResolvable(name)
 }

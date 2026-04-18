@@ -41,6 +41,11 @@ func NewFormPage[T core.Model](name string, slug string, f *form.FormDefinitionR
 	}
 }
 
+func (fp *FormPage[T]) CustomRoutes(fn func(mux wrapper.IMux)) *FormPage[T] {
+	fp.CustomRoutesFn = fn
+	return fp
+}
+
 func (fp *FormPage[T]) View(fn func(w http.ResponseWriter, r *http.Request, f *form.FormConcrete) (templ.Component, error)) *FormPage[T] {
 	fp.viewResolverFn = fn
 	return fp

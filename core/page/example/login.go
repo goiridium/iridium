@@ -10,6 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/notification"
 	"github.com/iridiumgo/iridium/core/page"
+	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 type User struct {
@@ -21,6 +22,11 @@ func UserLoginPage() page.IPage {
 	p := FormPage("login", GetLoginForm()).
 		SkipAuth().
 		SkipPanel().
+		CustomRoutes(func(mux wrapper.IMux) {
+			mux.HandleFunc("/whatever", func(w http.ResponseWriter, r *http.Request) {
+				w.Write([]byte{'H', 'E', 'L'})
+			})
+		}).
 		View(func(w http.ResponseWriter, r *http.Request, f *form.FormConcrete) (templ.Component, error) {
 			return NewLogin(f).Component(), nil
 		})

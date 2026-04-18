@@ -96,6 +96,11 @@ func (cpp *{{.Name}}) SubPages(pages ...IPanel.IPanelPage) *{{.Name}} {
 	return cpp
 }
 
+func (cpp *{{.Name}})[T]) CustomRoutes(r []http.HandlerFunc) *{{.Name}})[T] {
+	fp.CustomSubRoutesArr = r
+	return fp
+}
+
 // CustomMiddleware accepts a list of custom middleware to be applied to the page itself. It replaces all custom middleware with what is provided.
 func (cpp *{{.Name}}) CustomMiddleware(middleware ...func(http.Handler) http.Handler) *{{.Name}} {
 	cpp.CustomMiddlewareArr = middleware

@@ -209,6 +209,3 @@ func (p *CustomPanelPage) SkipPanel() *CustomPanelPage { p.SkipPanelBool = true;
 func (p *CustomPanelPage) SkipAuth() *CustomPanelPage  { p.SkipAuthBool = true; return p }
 
 // END GENERATED METHODS
-
-// END GENERATED METHODS
-// END GENERATED METHODS
