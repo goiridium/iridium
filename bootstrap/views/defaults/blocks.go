@@ -15,60 +15,60 @@ import (
 )
 
 func blockViews() {
-	bootstrap.RegisterNamedView[*blocks.ButtonConcrete](
+	bootstrap.RegisterNamedView(
 		views.Button, func(u *blocks.ButtonConcrete) (templ.Component, error) {
 			return blocksView.NewButton(u).Component(), nil
 		},
 	)
 
-	bootstrap.RegisterNamedView[*blocks.TabButtonsConcrete](
+	bootstrap.RegisterNamedView(
 		views.TabButtons,
 		func(u *blocks.TabButtonsConcrete) (templ.Component, error) {
 			return blocksView.NewTabButtons(u).Component(), nil
 		},
 	)
 
-	bootstrap.RegisterNamedView[*menu.MenuConcrete](
+	bootstrap.RegisterNamedView(
 		views.Menu, func(u *menu.MenuConcrete) (templ.Component, error) {
 			return layout.NewMenu(u).UserMenuComponent(), nil
 		},
 	)
-	bootstrap.RegisterNamedView[*menu.MenuActionConcrete](
+	bootstrap.RegisterNamedView(
 		views.MenuAction, func(u *menu.MenuActionConcrete) (templ.Component, error) {
 			return layout.NewMenuAction(u.IActionConcrete.GetButtonBlock()).Component(), nil
 		},
 	)
 
-	bootstrap.RegisterNamedView[field.ITextInputBlock](
+	bootstrap.RegisterNamedView(
 		views.InputBlock, func(u field.ITextInputBlock) (templ.Component, error) {
 			return fieldBlocks.NewInput(u).Component(), nil
 		},
 	)
 
-	bootstrap.RegisterNamedView[field.ISwitchBlock](
+	bootstrap.RegisterNamedView(
 		views.SwitchBlock, func(u field.ISwitchBlock) (templ.Component, error) {
 			return fieldBlocks.NewSwitch(u).Component(), nil
 		},
 	)
 
-	bootstrap.RegisterNamedView[field.IRangeBlock](
+	bootstrap.RegisterNamedView(
 		views.RangeBlock, func(u field.IRangeBlock) (templ.Component, error) {
 			return fieldBlocks.NewRange(u).Component(), nil
 		},
 	)
 
-	//bootstrap.RegisterNamedView[field.IRadioBlock](
+	//bootstrap.RegisterNamedView(
 	//	views.RadioBlock, func(u field.IRadioBlock) (templ.Component, error) {
 	//		return fieldBlocks.NewRadio(u).Component(), nil
 	//	},
 	//)
 
-	bootstrap.RegisterNamedView[field.ISelectNativeBlock](
+	bootstrap.RegisterNamedView(
 		views.SelectNativeBlock, func(u field.ISelectNativeBlock) (templ.Component, error) {
 			return fieldBlocks.NewSelectNative(u).Component(), nil
 		},
 	)
-	bootstrap.RegisterNamedView[field.ISelectBlock](
+	bootstrap.RegisterNamedView(
 		views.SelectBlock, func(u field.ISelectBlock) (templ.Component, error) {
 			return fieldBlocks.NewSelect(u).Component(), nil
 		},
@@ -78,18 +78,18 @@ func blockViews() {
 			return fieldBlocks.SelectOptions(u), nil
 		},
 	)
-	bootstrap.RegisterNamedView[field.ITextAreaBlock](
+	bootstrap.RegisterNamedView(
 		views.TextAreaBlock, func(u field.ITextAreaBlock) (templ.Component, error) {
 			return fieldBlocks.NewTextArea(u).Component(), nil
 		},
 	)
-	bootstrap.RegisterNamedView[field.ITimeBlock](
+	bootstrap.RegisterNamedView(
 		views.TimePickerBlock, func(u field.ITimeBlock) (templ.Component, error) {
 			return fieldBlocks.NewTime(u).Component(), nil
 		},
 	)
 
-	bootstrap.RegisterNamedView[field.IRadioBlock](
+	bootstrap.RegisterNamedView(
 		views.RadioBlock, func(u field.IRadioBlock) (templ.Component, error) {
 			return fieldBlocks.NewRadio(u).Component(), nil
 		},

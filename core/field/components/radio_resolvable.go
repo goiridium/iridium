@@ -336,82 +336,14 @@ func (ir *RadioResolvable[T, Val]) VisibleFn(value func(ctx *ctxForm.Field[T]) b
 	return ir
 }
 
-func (ir *RadioResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *RadioResolvable[T, Val] {
-	var customRules []*rules.CustomRule[T]
-	for _, r := range rs {
-		customRules = append(customRules, rules.CustomArr[T](r))
-	}
-	ir.CustomValidationRulesArr = customRules
+func (ir *RadioResolvable[T, Val]) NoImplicitRules() *RadioResolvable[T, Val] {
+	ir.ImplicitRulesBool = false
 	return ir
-}
-
-func (r *RadioResolvable[T, Val]) RequiredWith(fields ...string) *RadioResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
-	return r
-}
-
-// MinLength validates that the field value is at least the given length.
-func (ir *RadioResolvable[T, Val]) MinLength(length int) *RadioResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MinLength(length))
-	return ir
-}
-
-func (ir *RadioResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *RadioResolvable[T, Val] {
-	var customRules []*rules.CustomRule[T]
-	for _, r := range rs {
-		customRules = append(customRules, rules.Custom[T](r))
-	}
-	ir.CustomValidationRulesArr = customRules
-	return ir
-}
-
-// Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
-func (r *RadioResolvable[T, Val]) Required() *RadioResolvable[T, Val] {
-	tools.SetFieldValue(&r.RequiredBool, true)
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
-	return r
 }
 
 // ExactLength validates that the field value is exactly the given length.
 func (ir *RadioResolvable[T, Val]) ExactLength(length int) *RadioResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLength(length))
-	return ir
-}
-
-// TODO - update with typing conversions!
-func (ir *RadioResolvable[T, Val]) In(allowed ...string) *RadioResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
-	return ir
-}
-
-// MaxLength validates that the field value does not exceed the given length.
-func (ir *RadioResolvable[T, Val]) MaxLength(length int) *RadioResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MaxLength(length))
-	return ir
-}
-
-func (r *RadioResolvable[T, Val]) RequiredIf(field string, equals []string) *RadioResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
-	return r
-}
-
-func (r *RadioResolvable[T, Val]) Prohibited() *RadioResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
-	return r
-}
-
-func (r *RadioResolvable[T, Val]) Prohibits(other string) *RadioResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
-	return r
-}
-
-func (ir *RadioResolvable[T, Val]) Same(other string) *RadioResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
-	return ir
-}
-
-func (ir *RadioResolvable[T, Val]) NoImplicitRules() *RadioResolvable[T, Val] {
-	ir.ImplicitRulesBool = false
 	return ir
 }
 
@@ -428,8 +360,71 @@ func (r *RadioResolvable[T, Val]) Rules(fns ...*rules.Rule) *RadioResolvable[T, 
 	return r
 }
 
-func (ir *RadioResolvable[T, Val]) ArrayDoesntContain(needle string) *RadioResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayDoesntContain(needle))
+func (r *RadioResolvable[T, Val]) Prohibited() *RadioResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
+	return r
+}
+
+func (ir *RadioResolvable[T, Val]) Same(other string) *RadioResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
+	return ir
+}
+
+// MinLength validates that the field value is at least the given length.
+func (ir *RadioResolvable[T, Val]) MinLength(length int) *RadioResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MinLength(length))
+	return ir
+}
+
+func (r *RadioResolvable[T, Val]) Prohibits(other string) *RadioResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
+	return r
+}
+
+func (ir *RadioResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *RadioResolvable[T, Val] {
+	var customRules []*rules.CustomRule[T]
+	for _, r := range rs {
+		customRules = append(customRules, rules.Custom[T](r))
+	}
+	ir.CustomValidationRulesArr = customRules
+	return ir
+}
+
+func (ir *RadioResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *RadioResolvable[T, Val] {
+	var customRules []*rules.CustomRule[T]
+	for _, r := range rs {
+		customRules = append(customRules, rules.CustomArr[T](r))
+	}
+	ir.CustomValidationRulesArr = customRules
+	return ir
+}
+
+// Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
+func (r *RadioResolvable[T, Val]) Required() *RadioResolvable[T, Val] {
+	tools.SetFieldValue(&r.RequiredBool, true)
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
+	return r
+}
+
+func (r *RadioResolvable[T, Val]) RequiredIf(field string, equals []string) *RadioResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
+	return r
+}
+
+func (r *RadioResolvable[T, Val]) RequiredWith(fields ...string) *RadioResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
+	return r
+}
+
+// TODO - update with typing conversions!
+func (ir *RadioResolvable[T, Val]) In(allowed ...string) *RadioResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
+	return ir
+}
+
+// MaxLength validates that the field value does not exceed the given length.
+func (ir *RadioResolvable[T, Val]) MaxLength(length int) *RadioResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MaxLength(length))
 	return ir
 }
 
@@ -461,6 +456,11 @@ func (ir *RadioResolvable[T, Val]) ArrayCountBetween(min, max int) *RadioResolva
 
 func (ir *RadioResolvable[T, Val]) ArrayContains(needle string) *RadioResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayContains(needle))
+	return ir
+}
+
+func (ir *RadioResolvable[T, Val]) ArrayDoesntContain(needle string) *RadioResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayDoesntContain(needle))
 	return ir
 }
 

@@ -82,6 +82,7 @@ func (cpp *{{.Name}}) NavigationOrder(value int) *{{.Name}} {
 	return cpp
 }
 
+// NavigationHidden will hide the following page from your navigation bar
 func (cpp *{{.Name}}) NavigationHidden() *{{.Name}} {
 	cpp.PanelPageResolvable.NavVisible = false
 	return cpp
@@ -96,9 +97,11 @@ func (cpp *{{.Name}}) SubPages(pages ...IPanel.IPanelPage) *{{.Name}} {
 	return cpp
 }
 
-func (cpp *{{.Name}})[T]) CustomRoutes(r []http.HandlerFunc) *{{.Name}})[T] {
-	fp.CustomSubRoutesArr = r
-	return fp
+// CustomRoutes allows passes you a mux allowing you to register routes under this page, with this page's middleware.
+// This is useful for custom pages, or if you've included custom component on your page that need some sort of backend route form functionality.
+func (cpp *{{.Name}}) CustomRoutes(fn func(mux wrapper.IMux)) *{{.Name}} {
+	cpp.CustomRoutesFn = fn
+	return cpp
 }
 
 // CustomMiddleware accepts a list of custom middleware to be applied to the page itself. It replaces all custom middleware with what is provided.
@@ -113,11 +116,13 @@ func (cpp *{{.Name}}) AppendCustomMiddleware(middleware ...func(next http.Handle
 	return cpp
 }
 
+// ContentSize determines the content size of the page, based on the supplied enum.PageSize
 func (cpp *{{.Name}}) ContentSize(value enum.PageSize) *{{.Name}} {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, value)
 	return cpp
 }
 
+// ContentSizeFn is a callback alias for ContentSize
 func (cpp *{{.Name}}) ContentSizeFn(fn func(ctx {{.Option1}}) enum.PageSize) *{{.Name}} {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, fn)
 	return cpp
@@ -128,7 +133,9 @@ func (cpp *{{.Name}}) SubNavigable(fn func(ctx {{.Option1}}) enum.PageSize) *{{.
 	return cpp
 }
 
+// SkipPanel will skip applying the panel middleware defined in your panel
 func (p *{{.Name}}) SkipPanel() *{{.Name}} { p.SkipPanelBool = true; return p }
+// SkipAuth will skip applyinng the auth middleware defined in your panel
 func (p *{{.Name}}) SkipAuth() *{{.Name}}  { p.SkipAuthBool = true; return p }
 
 // END GENERATED METHODS

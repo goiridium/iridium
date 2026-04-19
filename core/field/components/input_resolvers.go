@@ -20,7 +20,7 @@ func RegisterInput[T core.Model]() {
 }
 
 func registerInput[T core.Model, Val types.Value]() {
-	bootstrap.RegisterContextResolver[*InputResolvable[T, Val], *InputConcrete, *ctxForm.Field[T]](
+	bootstrap.RegisterContextResolver(
 		resolvers.InputResolver,
 		func(ctx *ctxForm.Field[T], i *InputResolvable[T, Val]) (*InputConcrete, error) {
 			inputConcrete := &InputConcrete{
