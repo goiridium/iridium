@@ -508,40 +508,9 @@ func (ir *TimeResolvable[T, Val]) VisibleFn(value func(ctx *ctxForm.Field[T]) bo
 	return ir
 }
 
-// TODO - update with typing conversions!
-func (ir *TimeResolvable[T, Val]) In(allowed ...string) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
-	return ir
-}
-
-// MaxLength validates that the field value does not exceed the given length.
-func (ir *TimeResolvable[T, Val]) MaxLength(length int) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MaxLength(length))
-	return ir
-}
-
-func (r *TimeResolvable[T, Val]) RequiredIf(field string, equals []string) *TimeResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
-	return r
-}
-
-func (r *TimeResolvable[T, Val]) Prohibited() *TimeResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
-	return r
-}
-
-func (r *TimeResolvable[T, Val]) Prohibits(other string) *TimeResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
-	return r
-}
-
-func (ir *TimeResolvable[T, Val]) Same(other string) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
-	return ir
-}
-
-func (ir *TimeResolvable[T, Val]) NoImplicitRules() *TimeResolvable[T, Val] {
-	ir.ImplicitRulesBool = false
+// ExactLength validates that the field value is exactly the given length.
+func (ir *TimeResolvable[T, Val]) ExactLength(length int) *TimeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLength(length))
 	return ir
 }
 
@@ -558,18 +527,14 @@ func (r *TimeResolvable[T, Val]) Rules(fns ...*rules.Rule) *TimeResolvable[T, Va
 	return r
 }
 
-func (ir *TimeResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *TimeResolvable[T, Val] {
-	var customRules []*rules.CustomRule[T]
-	for _, r := range rs {
-		customRules = append(customRules, rules.CustomArr[T](r))
-	}
-	ir.CustomValidationRulesArr = customRules
-	return ir
+func (r *TimeResolvable[T, Val]) Prohibited() *TimeResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
+	return r
 }
 
-func (r *TimeResolvable[T, Val]) RequiredWith(fields ...string) *TimeResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
-	return r
+func (ir *TimeResolvable[T, Val]) Same(other string) *TimeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
+	return ir
 }
 
 // MinLength validates that the field value is at least the given length.
@@ -578,10 +543,24 @@ func (ir *TimeResolvable[T, Val]) MinLength(length int) *TimeResolvable[T, Val] 
 	return ir
 }
 
+func (r *TimeResolvable[T, Val]) Prohibits(other string) *TimeResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
+	return r
+}
+
 func (ir *TimeResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *TimeResolvable[T, Val] {
 	var customRules []*rules.CustomRule[T]
 	for _, r := range rs {
 		customRules = append(customRules, rules.Custom[T](r))
+	}
+	ir.CustomValidationRulesArr = customRules
+	return ir
+}
+
+func (ir *TimeResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *TimeResolvable[T, Val] {
+	var customRules []*rules.CustomRule[T]
+	for _, r := range rs {
+		customRules = append(customRules, rules.CustomArr[T](r))
 	}
 	ir.CustomValidationRulesArr = customRules
 	return ir
@@ -594,9 +573,30 @@ func (r *TimeResolvable[T, Val]) Required() *TimeResolvable[T, Val] {
 	return r
 }
 
-// ExactLength validates that the field value is exactly the given length.
-func (ir *TimeResolvable[T, Val]) ExactLength(length int) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLength(length))
+func (r *TimeResolvable[T, Val]) RequiredIf(field string, equals []string) *TimeResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
+	return r
+}
+
+func (r *TimeResolvable[T, Val]) RequiredWith(fields ...string) *TimeResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
+	return r
+}
+
+// TODO - update with typing conversions!
+func (ir *TimeResolvable[T, Val]) In(allowed ...string) *TimeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
+	return ir
+}
+
+// MaxLength validates that the field value does not exceed the given length.
+func (ir *TimeResolvable[T, Val]) MaxLength(length int) *TimeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MaxLength(length))
+	return ir
+}
+
+func (ir *TimeResolvable[T, Val]) NoImplicitRules() *TimeResolvable[T, Val] {
+	ir.ImplicitRulesBool = false
 	return ir
 }
 

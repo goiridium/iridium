@@ -178,6 +178,7 @@ func (cpp *PanelFormPage[T]) NavigationOrder(value int) *PanelFormPage[T] {
 	return cpp
 }
 
+// NavigationHidden will hide the following page from your navigation bar
 func (cpp *PanelFormPage[T]) NavigationHidden() *PanelFormPage[T] {
 	cpp.PanelPageResolvable.NavVisible = false
 	return cpp
@@ -189,6 +190,13 @@ func (cpp *PanelFormPage[T]) SubPages(pages ...IPanel.IPanelPage) *PanelFormPage
 		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr), p.GetCarrier())
 	}
 	cpp.PanelPageResolvable.SubPages = pages
+	return cpp
+}
+
+// CustomRoutes allows passes you a mux allowing you to register routes under this page, with this page's middleware.
+// This is useful for custom pages, or if you've included custom component on your page that need some sort of backend route form functionality.
+func (cpp *PanelFormPage[T]) CustomRoutes(fn func(mux wrapper.IMux)) *PanelFormPage[T] {
+	cpp.CustomRoutesFn = fn
 	return cpp
 }
 
@@ -204,11 +212,13 @@ func (cpp *PanelFormPage[T]) AppendCustomMiddleware(middleware ...func(next http
 	return cpp
 }
 
+// ContentSize determines the content size of the page, based on the supplied enum.PageSize
 func (cpp *PanelFormPage[T]) ContentSize(value enum.PageSize) *PanelFormPage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, value)
 	return cpp
 }
 
+// ContentSizeFn is a callback alias for ContentSize
 func (cpp *PanelFormPage[T]) ContentSizeFn(fn func(ctx *ctxPanel.PanelPage) enum.PageSize) *PanelFormPage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, fn)
 	return cpp
@@ -219,8 +229,11 @@ func (cpp *PanelFormPage[T]) SubNavigable(fn func(ctx *ctxPanel.PanelPage) enum.
 	return cpp
 }
 
+// SkipPanel will skip applying the panel middleware defined in your panel
 func (p *PanelFormPage[T]) SkipPanel() *PanelFormPage[T] { p.SkipPanelBool = true; return p }
-func (p *PanelFormPage[T]) SkipAuth() *PanelFormPage[T]  { p.SkipAuthBool = true; return p }
+
+// SkipAuth will skip applyinng the auth middleware defined in your panel
+func (p *PanelFormPage[T]) SkipAuth() *PanelFormPage[T] { p.SkipAuthBool = true; return p }
 
 // END GENERATED METHODS
 

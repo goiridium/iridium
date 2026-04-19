@@ -164,6 +164,7 @@ func (cpp *CustomPanelPage) NavigationOrder(value int) *CustomPanelPage {
 	return cpp
 }
 
+// NavigationHidden will hide the following page from your navigation bar
 func (cpp *CustomPanelPage) NavigationHidden() *CustomPanelPage {
 	cpp.PanelPageResolvable.NavVisible = false
 	return cpp
@@ -175,6 +176,13 @@ func (cpp *CustomPanelPage) SubPages(pages ...IPanel.IPanelPage) *CustomPanelPag
 		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr), p.GetCarrier())
 	}
 	cpp.PanelPageResolvable.SubPages = pages
+	return cpp
+}
+
+// CustomRoutes allows passes you a mux allowing you to register routes under this page, with this page's middleware.
+// This is useful for custom pages, or if you've included custom component on your page that need some sort of backend route form functionality.
+func (cpp *CustomPanelPage) CustomRoutes(fn func(mux wrapper.IMux)) *CustomPanelPage {
+	cpp.CustomRoutesFn = fn
 	return cpp
 }
 
@@ -190,11 +198,13 @@ func (cpp *CustomPanelPage) AppendCustomMiddleware(middleware ...func(next http.
 	return cpp
 }
 
+// ContentSize determines the content size of the page, based on the supplied enum.PageSize
 func (cpp *CustomPanelPage) ContentSize(value enum.PageSize) *CustomPanelPage {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, value)
 	return cpp
 }
 
+// ContentSizeFn is a callback alias for ContentSize
 func (cpp *CustomPanelPage) ContentSizeFn(fn func(ctx *ctxPanel.PanelPage) enum.PageSize) *CustomPanelPage {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, fn)
 	return cpp
@@ -205,7 +215,10 @@ func (cpp *CustomPanelPage) SubNavigable(fn func(ctx *ctxPanel.PanelPage) enum.P
 	return cpp
 }
 
+// SkipPanel will skip applying the panel middleware defined in your panel
 func (p *CustomPanelPage) SkipPanel() *CustomPanelPage { p.SkipPanelBool = true; return p }
-func (p *CustomPanelPage) SkipAuth() *CustomPanelPage  { p.SkipAuthBool = true; return p }
+
+// SkipAuth will skip applyinng the auth middleware defined in your panel
+func (p *CustomPanelPage) SkipAuth() *CustomPanelPage { p.SkipAuthBool = true; return p }
 
 // END GENERATED METHODS
