@@ -72,7 +72,11 @@ func (p *BasePage) RegisterRoutes(
 	}))
 
 	if p.CustomRoutesFn != nil {
-		p.CustomRoutesFn(mux)
+		customMux := p.GetPageMux(mux)
+		if p.SlugStr != "" {
+			customMux = wrapper.NewPrefixMux(customMux, p.SlugStr)
+		}
+		p.CustomRoutesFn(customMux)
 	}
 }
 
