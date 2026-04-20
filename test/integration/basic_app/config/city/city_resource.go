@@ -14,8 +14,8 @@ import (
 func NewCityResource() CityResource {
 	return Resource("City").
 		Driver(gormdriver.Get[City]()).
-		Icon(icons.Calendar).
-		NavGroup("Resources").
+		NavigationIcon(icons.Calendar).
+		NavigationGroup("Resources").
 		Pages(
 			NewListPage(),
 			NewViewPage(),
@@ -39,12 +39,12 @@ func GetCityForm() *CityForm {
 }
 
 func NewListPage() IPanel.IPanelPage {
-	return panel.NewPanelTablePage[City]("", "", GetCityTable()).
+	return panel.NewPanelTablePage("", "", GetCityTable()).
 		Title("Cities").
 		Description("List of cities")
 }
 func NewViewPage() IPanel.IPanelPage {
-	return panel.NewPanelFormRecordPage[City]("view", "{id}/view", GetCityForm()).
+	return panel.NewPanelFormRecordPage("view", "{id}/view", GetCityForm()).
 		TitleFn(func(ctx *ctxPanel.PanelPageRecord[City]) string {
 			return "Viewing #" + strconv.FormatUint(uint64(ctx.Model.ID), 10) + " City"
 		}).
@@ -52,7 +52,7 @@ func NewViewPage() IPanel.IPanelPage {
 }
 
 func NewCreatePage() IPanel.IPanelPage {
-	return panel.NewPanelFormPage[City]("create", "create", GetCityForm()).
+	return panel.NewPanelFormPage("create", "create", GetCityForm()).
 		Title("Create City").
 		Description("Create a new city")
 }

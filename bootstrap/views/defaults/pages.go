@@ -12,7 +12,7 @@ import (
 func pageViews() {
 	bootstrap.RegisterNamedView[*new2.BasePageInstance](
 		views.BasePage, func(u *new2.BasePageInstance) (templ.Component, error) {
-			if u.Content == nil {
+			if u.ContentObj == nil {
 				return templ.NopComponent, nil
 			}
 			return page.NewBasePage(u).Component(), nil

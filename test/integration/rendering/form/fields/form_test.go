@@ -38,7 +38,7 @@ func setup() {
 func getDriver() *arraydriver.ArrayDriver[BasicModel] {
 	return arraydriver.NewArrayDriver[BasicModel](&[]BasicModel{
 		{Id: 1, Name: "Apple"},
-	})
+	}, nil)
 }
 
 func execute(t *testing.T, testCase FormTestCase) {

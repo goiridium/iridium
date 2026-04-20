@@ -26,7 +26,7 @@ type customPanelPageContext = *ctxPanel.PanelPage
 type CustomPanelPage struct {
 	page.BasePage
 	*PanelPageResolvable[customPanelPageContext, any]
-	Content templ.Component
+	ContentObj templ.Component
 }
 
 func NewCustomPanelPage(name string, slug string) *CustomPanelPage {
@@ -35,7 +35,7 @@ func NewCustomPanelPage(name string, slug string) *CustomPanelPage {
 	return &CustomPanelPage{
 		BasePage:            page.NewBasePage(name, slug),
 		PanelPageResolvable: NewPanelPage[customPanelPageContext, any](name, slug, &traits.Actionable{}),
-		Content:             templ.NopComponent,
+		ContentObj:          templ.NopComponent,
 	}
 }
 
@@ -58,8 +58,8 @@ func (cpp *CustomPanelPage) RegisterRoutes(mux wrapper.IMux) {
 	}
 }
 
-func (cpp *CustomPanelPage) SetContent(c templ.Component) *CustomPanelPage {
-	cpp.Content = c
+func (cpp *CustomPanelPage) Content(c templ.Component) *CustomPanelPage {
+	cpp.ContentObj = c
 	return cpp
 }
 
@@ -71,7 +71,6 @@ func (fp *CustomPanelPage) CanAccess(fn func(ctx *ctxPanel.PanelPage) bool) *Cus
 					next.ServeHTTP(w, r)
 				}
 				http.Redirect(w, r, "/", http.StatusForbidden)
-				return
 			},
 		)
 	})

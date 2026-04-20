@@ -8,5 +8,5 @@ import (
 func GetDefaultDashboard() IPanel.IPanelPage {
 	return panel.NewCustomPanelPage("Dashboard", "/").
 		NavigationOrder(-1000).
-		SetContent(Dashboard())
+		Content(Dashboard())
 }

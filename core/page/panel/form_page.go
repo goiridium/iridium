@@ -32,9 +32,9 @@ func NewFormPage[T core.Model](name string, slug string, f *form.FormDefinitionR
 		Form:     resolvableForm,
 		viewResolverFn: func(w http.ResponseWriter, r *http.Request, f *form.FormConcrete) (templ.Component, error) {
 			PageInstance := &page.BasePageInstance{
-				Name:    name,
-				Slug:    slug,
-				Content: f.Component(),
+				Name:       name,
+				Slug:       slug,
+				ContentObj: f.Component(),
 			}
 			return bootstrap.ResolveTypedView(views.BasePage, PageInstance)
 		},

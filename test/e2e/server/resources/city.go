@@ -78,8 +78,8 @@ func NewCityResource() resource.IResource[City] {
 	driver := gormdriver.Get[City]()
 	return resource.NewResource[City]("City").
 		Driver(driver).
-		Icon(icons.Building).
-		NavGroup("Resources").
+		NavigationIcon(icons.Building).
+		NavigationGroup("Resources").
 		Pages(
 			newListPage(driver),
 			newCreatePage(driver),
