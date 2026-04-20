@@ -41,9 +41,9 @@ func RegisterPageResolvers[T core.Model]() {
 				return &PanelPageInstance{
 					PanelPageConcrete: panelPageConcrete,
 					BasePageInstance: &page.BasePageInstance{
-						Name:    v.NameStr,
-						Slug:    v.SlugStr,
-						Content: formPageContent,
+						Name:       v.NameStr,
+						Slug:       v.SlugStr,
+						ContentObj: formPageContent,
 					},
 				}, nil
 			},
@@ -77,9 +77,9 @@ func RegisterPageResolvers[T core.Model]() {
 				return &PanelPageInstance{
 					PanelPageConcrete: v.PanelPageResolvable.Resolve(ctx),
 					BasePageInstance: &page.BasePageInstance{
-						Name:    v.NameStr,
-						Slug:    v.SlugStr,
-						Content: comp,
+						Name:       v.NameStr,
+						Slug:       v.SlugStr,
+						ContentObj: comp,
 					},
 				}, nil
 			},
@@ -101,9 +101,9 @@ func RegisterPageResolvers[T core.Model]() {
 				return &PanelPageInstance{
 					PanelPageConcrete: v.PanelPageResolvable.Resolve(ctx),
 					BasePageInstance: &page.BasePageInstance{
-						Name:    v.NameStr,
-						Slug:    v.SlugStr,
-						Content: v.Content,
+						Name:       v.NameStr,
+						Slug:       v.SlugStr,
+						ContentObj: v.ContentObj,
 					},
 				}, nil
 			},
@@ -126,9 +126,9 @@ func RegisterPageResolvers[T core.Model]() {
 				return &PanelPageInstance{
 					PanelPageConcrete: v.PanelPageResolvable.Resolve(ctx),
 					BasePageInstance: &page.BasePageInstance{
-						Name:    v.TablePage.NameStr,
-						Slug:    v.TablePage.BasePage.SlugStr,
-						Content: formPageContent,
+						Name:       v.TablePage.NameStr,
+						Slug:       v.TablePage.BasePage.SlugStr,
+						ContentObj: formPageContent,
 					},
 				}, nil
 			},

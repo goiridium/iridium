@@ -5,11 +5,12 @@ package page
 
 //lint:file-ignore SA4006 This context is only used if a nested component is present.
 
-import "github.com/a-h/templ"
-import templruntime "github.com/a-h/templ/runtime"
-
-import "github.com/iridiumgo/iridium/core/page"
-import "github.com/iridiumgo/iridium/view/root"
+import (
+	"github.com/a-h/templ"
+	templruntime "github.com/a-h/templ/runtime"
+	"github.com/iridiumgo/iridium/core/page"
+	"github.com/iridiumgo/iridium/view/root"
+)
 
 type BasePage struct {
 	page.BasePageInstance
@@ -54,7 +55,7 @@ func (p *BasePage) Component() templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = p.Content.Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = p.ContentObj.Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

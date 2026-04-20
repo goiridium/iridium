@@ -18,12 +18,12 @@ func NewCompanyResource() CompanyResource {
 	companyDriver = arraydriver.NewArrayDriver[Company](&[]Company{
 		{ID: 1, Name: "Apple"},
 		{ID: 2, Name: "Google"},
-	})
+	}, nil)
 
 	return Resource("Company").
 		Driver(companyDriver).
-		Icon(icons.Calendar).
-		NavGroup("Resources").
+		NavigationIcon(icons.Calendar).
+		NavigationGroup("Resources").
 		Pages(
 			NewListPage(),
 			NewViewPage(),
