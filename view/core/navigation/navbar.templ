@@ -1,7 +1,11 @@
 package navigation
 
+import (
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/views/defaults/hooks"
+	coreNav "github.com/iridiumgo/iridium/core/layout/navigation"
+)
 
-import coreNav "github.com/iridiumgo/iridium/core/layout/navigation"
 templ NavBar(nav *coreNav.NavBar) {
     <aside
         id="sidebar"
@@ -22,6 +26,10 @@ templ NavBar(nav *coreNav.NavBar) {
                 @nav.NavTopMenu.Component()
             }
 
+            <div x-show="showLeftContent" x-cloak>
+                @bootstrap.MustResolveStaticView(hooks.NavLeftTop)
+            </div>
+
             <template x-if="showLeftContent">
                 <section data-sidebar-section>
                     for _, pair := range nav.GroupedLinks().Items() {
@@ -40,6 +48,7 @@ templ NavBar(nav *coreNav.NavBar) {
             </template>
 
             <div data-sidebar-footer x-show="showLeftContent" x-cloak>
+                @bootstrap.MustResolveStaticView(hooks.NavLeftBottom)
                 <footer>
                     if nav.UserMenuObj != nil {
                         @nav.UserMenuObj.Component()
