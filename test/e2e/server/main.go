@@ -3,11 +3,16 @@
 package main
 
 import (
+	"context"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 
+	"github.com/a-h/templ"
 	iridiumconfig "github.com/iridiumgo/iridium/config"
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/views/defaults/hooks"
 	"github.com/iridiumgo/iridium/core/driver/gormdriver"
 	"github.com/iridiumgo/iridium/core/iridium"
 	"github.com/iridiumgo/iridium/core/logger"
@@ -39,6 +44,37 @@ func main() {
 	iridium.NewIridiumApp(cfg).
 		RegisterPanels(newTestPanel(mux)).
 		Initialize(mux)
+
+	// Example: register custom view hooks.
+	// NewIridiumApp registers all hooks with NopComponent (renders nothing),
+	// so any RegisterStaticView call after it will override the default.
+	//
+	// In a real app these would be proper templ components defined in a .templ file.
+	// Here we use templ.ComponentFunc so no code generation step is required.
+
+	// Page-level header — spans the full body, outside the sidebar layout.
+	bootstrap.RegisterStaticView(hooks.RootTop, templ.ComponentFunc(func(_ context.Context, w io.Writer) error {
+		_, err := io.WriteString(w, `<header style="background:#1e293b;color:#e2e8f0;padding:.75rem 1.5rem;font-size:.875rem;border-bottom:1px solid #334155;">Custom Page Header</header>`)
+		return err
+	}))
+
+	// Page-level footer — spans the full body, outside the sidebar layout.
+	bootstrap.RegisterStaticView(hooks.RootBottom, templ.ComponentFunc(func(_ context.Context, w io.Writer) error {
+		_, err := io.WriteString(w, `<footer style="background:#1e293b;color:#94a3b8;padding:.75rem 1.5rem;font-size:.75rem;border-top:1px solid #334155;text-align:center;">Custom Page Footer</footer>`)
+		return err
+	}))
+
+	// Content-area header — sits at the top of the main content section, inside the sidebar layout.
+	bootstrap.RegisterStaticView(hooks.ContentTop, templ.ComponentFunc(func(_ context.Context, w io.Writer) error {
+		_, err := io.WriteString(w, `<div style="padding:.5rem 1rem;background:#0f172a;color:#94a3b8;font-size:.75rem;border-bottom:1px solid #1e293b;">Content Area Header</div>`)
+		return err
+	}))
+
+	// Content-area footer — sits at the bottom of the main content section, inside the sidebar layout.
+	bootstrap.RegisterStaticView(hooks.ContentBottom, templ.ComponentFunc(func(_ context.Context, w io.Writer) error {
+		_, err := io.WriteString(w, `<div style="padding:.5rem 1rem;background:#0f172a;color:#94a3b8;font-size:.75rem;border-top:1px solid #1e293b;">Content Area Footer</div>`)
+		return err
+	}))
 
 	// Test-only helper: POST /e2e/notify?type=success&title=Hello&description=World
 	// Reads the ir-anon-id session cookie and dispatches an SSE notification to

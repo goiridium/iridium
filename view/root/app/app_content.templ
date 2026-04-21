@@ -2,6 +2,8 @@ package app
 
 import (
 	"encoding/json"
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/views/defaults/hooks"
 	"github.com/iridiumgo/iridium/core/panel"
 	"github.com/iridiumgo/iridium/core/security/csp"
 	"github.com/iridiumgo/iridium/view/core/modal"
@@ -19,6 +21,7 @@ templ AppRoot(p *panel.PanelConcrete, content templ.Component) {
 			<link rel="stylesheet" href={ p.ThemePath } nonce={ nonce }/>
 		}
 		<div
+			data-app
 			x-data="global_sidebar"
 			data-nav-style={ string(navStyle) }
 			:class="pageClass"
@@ -37,7 +40,9 @@ templ AppRoot(p *panel.PanelConcrete, content templ.Component) {
 					}
 				</template>
 				<div id="content" data-content>
+					@bootstrap.MustResolveStaticView(hooks.ContentTop)
 					@content
+					@bootstrap.MustResolveStaticView(hooks.ContentBottom)
 				</div>
 			</main>
 		</div>
