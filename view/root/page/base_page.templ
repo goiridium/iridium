@@ -4,17 +4,18 @@ import "github.com/iridiumgo/iridium/core/page"
 import "github.com/iridiumgo/iridium/view/root"
 
 type BasePage struct {
-    page.BasePageInstance
+	page.BasePageInstance
 }
 
 func NewBasePage(u *page.BasePageInstance) *BasePage {
-    return &BasePage{
-        BasePageInstance: *u,
-    }
+	return &BasePage{
+		BasePageInstance: *u,
+	}
 }
 
 templ (p *BasePage) Component() {
-    @root.Root() {
-        @p.Content
-    }
+	@root.Root() {
+		@p.ContentObj
+	}
 }
+
