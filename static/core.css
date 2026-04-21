@@ -296,7 +296,7 @@
 
     /* Field wrappers */
     .ir-field-wrapper {
-        @apply flex flex-col gap-1;
+        @apply flex flex-col gap-2;
     }
 
     .ir-field-wrapper-inline {
@@ -929,6 +929,15 @@
         &:not([data-icon-left]):not([data-icon-right]) {
             @apply px-3;
         }
+
+        /* Keep the native calendar/clock indicator on the right so it never
+           overlaps a prefix icon. Also prevent it from overflowing on mobile. */
+        &::-webkit-calendar-picker-indicator {
+            position: absolute;
+            right: 0.5rem;
+            opacity: 0.5;
+            cursor: pointer;
+        }
     }
 
     /* Input icons */
@@ -1338,7 +1347,7 @@
         /* Clear buttons */
         [data-select-clear-item],
         [data-select-clear-all] {
-            @apply inline-flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 rounded-sm transition-colors shrink-0;
+            @apply inline-flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 rounded-sm transition-colors shrink-0 p-0 leading-none;
         }
     }
 
@@ -1648,6 +1657,10 @@
 
     [data-sidebar][data-sidebar-state="mini"] [data-sidebar-link] {
         @apply justify-center;
+    }
+
+    [data-sidebar][data-sidebar-state="mini"] [data-sidebar-item]:not(:has(svg)) {
+        display: none;
     }
 
     [data-sidebar][data-sidebar-state="mini"] [data-has-chevron]::after {
@@ -2782,7 +2795,7 @@
 @layer components {
     .form textarea,
     .textarea {
-        @apply border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 flex field-sizing-content min-h-16 max-h-64 w-full rounded-md border bg-transparent px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 md:text-sm;
+        @apply border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 flex field-sizing-content min-h-16 w-full rounded-md border bg-transparent px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 md:text-sm;
     }
 
     /* When an explicit rows attribute is set, honour it: disable field-sizing-content

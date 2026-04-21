@@ -8,8 +8,8 @@ templ SideBarHeader() {
 	<header class="nav-header">
 		<div class="nav-header-actions">
 			@bootstrap.MustResolveStaticView(views.SidebarCollapser)
-			{children...}
 			<div class="ml-auto flex items-center gap-2">
+				{children...}
 				@bootstrap.MustResolveStaticView(hooks.NavHeaderRight)
 			</div>
 		</div>
