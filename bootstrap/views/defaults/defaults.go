@@ -14,4 +14,5 @@ func RegisterDefaultViews() {
 	pageViews()
 	exampleViews()
 	notificationViews()
+	registerHooks()
 }

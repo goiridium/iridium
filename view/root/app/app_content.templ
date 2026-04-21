@@ -4,37 +4,39 @@ import "github.com/iridiumgo/iridium/core/panel"
 import "github.com/iridiumgo/iridium/view/core/modal"
 import "github.com/iridiumgo/iridium/view/root"
 import "encoding/json"
+import "github.com/iridiumgo/iridium/bootstrap"
+import "github.com/iridiumgo/iridium/bootstrap/views"
 
 templ AppRoot(p *panel.PanelConcrete, content templ.Component) {
 	@root.Root() {
-	    {{
-	        sseRoute, _ := json.Marshal(p.GetSSERoute())
-	        navStyle, _ := json.Marshal(p.GetNavStyle())
-	    }}
-
-	    if p.ThemePath != "" {
-	        <link rel="stylesheet" href={p.ThemePath}/>
-	    }
+		{{
+			sseRoute, _ := json.Marshal(p.GetSSERoute())
+			navStyle, _ := json.Marshal(p.GetNavStyle())
+		}}
+		if p.ThemePath != "" {
+			<link rel="stylesheet" href={ p.ThemePath }/>
+		}
 		<div
 			x-data="global_sidebar"
 			data-nav-style={ string(navStyle) }
-            :class="pageClass"
+			:class="pageClass"
 			x-cloak
 		>
 			@p.CreateNavBar().Component()
 			<main data-main x-data="global_sse" data-sse-route={ string(sseRoute) }>
+				@bootstrap.MustResolveStaticView(views.HookTopOfPage)
 				<template x-if="showSidebarHeader">
-					@SideBarHeader(){
-					    for _, c := range p.HeaderActionsArr {
-					        @c.Component()
-					    }
-					    for _, c := range p.HeaderTemplComponents {
-					        @c
-					    }
+					@SideBarHeader() {
+						for _, c := range p.HeaderActionsArr {
+							@c.Component()
+						}
+						for _, c := range p.HeaderTemplComponents {
+							@c
+						}
 					}
 				</template>
 				<div id="content" data-content>
-                    @content
+					@content
 				</div>
 			</main>
 		</div>
@@ -42,4 +44,3 @@ templ AppRoot(p *panel.PanelConcrete, content templ.Component) {
 		@modal.Modal()
 	}
 }
-
