@@ -1,43 +1,47 @@
 package root
 
-import "github.com/iridiumgo/iridium/view/core/notification"
-import "github.com/iridiumgo/iridium/config"
-import "github.com/iridiumgo/iridium/core/context/ctxkeys"
-import "github.com/iridiumgo/iridium/core/security/csp"
-
+import (
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/views/defaults/hooks"
+	"github.com/iridiumgo/iridium/config"
+	"github.com/iridiumgo/iridium/core/context/ctxkeys"
+	"github.com/iridiumgo/iridium/core/security/csp"
+	"github.com/iridiumgo/iridium/view/core/notification"
+)
 
 templ Root() {
 	<!DOCTYPE html>
-	<html lang={config.Config.AppLocale} class="dark">
+	<html lang={ config.Config.AppLocale } class="dark">
 		<head>
-            {{
-                nonce := csp.Nonce(ctx)
-                irScript := "/static/assets/js/iridium.js"
-                if config.Config.CSPMode {
-                   irScript = "/static/assets/js/iridium.csp.js"
-                }
-                csrf := ctx.Value(ctxkeys.CSRF)
-                csrfStr, _ := csrf.(string)
-            }}
-			<title>{config.Config.AppName}</title>
+			{{
+				nonce := csp.Nonce(ctx)
+				irScript := "/static/assets/js/iridium.js"
+				if config.Config.CSPMode {
+					irScript = "/static/assets/js/iridium.csp.js"
+				}
+				csrf := ctx.Value(ctxkeys.CSRF)
+				csrfStr, _ := csrf.(string)
+			}}
+			<title>{ config.Config.AppName }</title>
 			<meta charset="UTF-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-            <meta name="csrf-token" content={ csrfStr }>
-            <script type="module" src={irScript} nonce={ nonce }></script>
-            <script type="module" src="/static/assets/js/charts.js" nonce={ nonce }></script>
+			<meta name="csrf-token" content={ csrfStr }/>
+			<script type="module" src={ irScript } nonce={ nonce }></script>
+			<script type="module" src="/static/assets/js/charts.js" nonce={ nonce }></script>
 			<link rel="stylesheet" href="/static/assets/css/core.css" nonce={ nonce }/>
 			@RootTags(config.Config.RootTags, nonce)
 		</head>
 		<body
-		    x-data="global_body"
-		    if config.Config.HTMXPreload {
-                hx-ext="preload"
-		    }
-            :hx-headers="$store.security.getCSRF()"
-        >
+			x-data="global_body"
+			if config.Config.HTMXPreload {
+				hx-ext="preload"
+			}
+			:hx-headers="$store.security.getCSRF()"
+		>
+			@bootstrap.MustResolveStaticView(hooks.RootTop)
 			{ children... }
-            @notification.NotificationCentre()
+			@notification.NotificationCentre()
+			@bootstrap.MustResolveStaticView(hooks.RootBottom)
 		</body>
 	</html>
 }
-
