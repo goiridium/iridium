@@ -29,6 +29,7 @@ templ AppRoot(p *panel.PanelConcrete, content templ.Component) {
 		>
 			@p.CreateNavBar().Component()
 			<main data-main x-data="global_sse" data-sse-route={ string(sseRoute) }>
+				@bootstrap.MustResolveStaticView(hooks.MainTop)
 				<template x-if="showSidebarHeader">
 					@SideBarHeader() {
 						for _, c := range p.HeaderActionsArr {
@@ -39,11 +40,13 @@ templ AppRoot(p *panel.PanelConcrete, content templ.Component) {
 						}
 					}
 				</template>
+				@bootstrap.MustResolveStaticView(hooks.ContentWideTop)
 				<div id="content" data-content>
 					@bootstrap.MustResolveStaticView(hooks.ContentTop)
 					@content
 					@bootstrap.MustResolveStaticView(hooks.ContentBottom)
 				</div>
+				@bootstrap.MustResolveStaticView(hooks.ContentWideBottom)
 			</main>
 		</div>
 		@modal.ConfirmDialog()
