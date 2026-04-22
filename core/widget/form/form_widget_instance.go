@@ -14,5 +14,5 @@ type FormWidgetInstance struct {
 }
 
 func (rw *FormWidgetInstance) Component() templ.Component {
-	return bootstrap.MustResolveTypedView(views.TableWidget, rw)
+	return bootstrap.MustResolveTypedView(views.FormWidget, rw)
 }

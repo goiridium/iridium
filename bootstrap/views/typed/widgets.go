@@ -18,7 +18,7 @@ func WidgetViews[T core.Model]() {
 	)
 
 	bootstrap.RegisterNamedView[*form.FormWidgetInstance](
-		views.TableWidget, func(u *form.FormWidgetInstance) (templ.Component, error) {
+		views.FormWidget, func(u *form.FormWidgetInstance) (templ.Component, error) {
 			return viewWidgets.NewFormWidget(u).Component(), nil
 		},
 	)
