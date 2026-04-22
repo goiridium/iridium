@@ -187,12 +187,14 @@ func RegisterAction[T any, Context context.CustomContext](path string, fn func(c
 		builder, ok := factory.(func(http.ResponseWriter, *http.Request, T) (Context, error))
 		if !ok {
 			logger.Error("action factory signature mismatch")
+			http.Error(writer, "Internal Server Error", http.StatusInternalServerError)
 			return
 		}
 
 		ctx, err := builder(tracked, request, v)
 		if err != nil {
 			logger.Error("context factory failed: %v", err)
+			http.Error(writer, "Internal Server Error", http.StatusInternalServerError)
 			return
 		}
 

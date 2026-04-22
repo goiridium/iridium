@@ -23,7 +23,7 @@ func NewTable[T core.Model](u *table.TableInstance[T]) *Table[T] {
 templ (c *Table[T]) Component() {
 	{{
 		var baseSlug string
-		panelPrefix := ctx.Value(ctxkeys.PanelPath).(string)
+		panelPrefix, _ := ctx.Value(ctxkeys.PanelPath).(string)
 		if panelPrefix != "" {
 			baseSlug = panelPrefix + c.BaseSlug
 		} else {

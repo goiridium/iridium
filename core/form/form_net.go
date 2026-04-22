@@ -38,8 +38,14 @@ func RunRoute[T core.Model](cf *FormResolvable[T], view ...string) http.HandlerF
 			w, r, resolvers.FormResolverFill, viewName, cf,
 		)
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		if comp == nil {
+		// Treat any error as a failure even when a partial component is returned —
+		// rendering a partially-constructed form is worse than a 500.
+		if err != nil {
 			logger.Assert(err.Error())
+			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			return
+		}
+		if comp == nil {
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			return
 		}
@@ -61,8 +67,12 @@ func RunLiveCallback[T core.Model](cf *FormResolvable[T], view ...string) http.H
 			w, r, resolvers.FormResolverLive, viewName, cf,
 		)
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		if comp == nil {
+		if err != nil {
 			logger.Assert(err.Error())
+			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			return
+		}
+		if comp == nil {
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			return
 		}

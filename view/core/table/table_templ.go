@@ -50,7 +50,9 @@ func (c *Table[T]) Component() templ.Component {
 		}
 		ctx = templ.ClearChildren(ctx)
 		var baseSlug string
-		panelPrefix := ctx.Value(ctxkeys.PanelPath).(string)
+		// PanelPath is always set by the panel mount middleware. Use comma-ok
+		// anyway so a stray render outside of a panel does not panic mid-template.
+		panelPrefix, _ := ctx.Value(ctxkeys.PanelPath).(string)
 		if panelPrefix != "" {
 			baseSlug = panelPrefix + c.BaseSlug
 		} else {

@@ -57,7 +57,7 @@ func NewTableRequest(r *http.Request) TableRequest {
 				tr.Filters = append(
 					tr.Filters, TableFilter{
 						Name:  name,
-						Value: values[0],
+						Value: clamp(values[0]),
 					},
 				)
 			}

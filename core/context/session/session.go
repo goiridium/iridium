@@ -29,6 +29,9 @@ func (a *SessionVars) User() (user.IUser, bool) {
 	if userId = session.Values["user_id"]; userId == nil {
 		return nil, false
 	}
+	if user.UserFactory == nil {
+		return nil, false
+	}
 	userType := user.UserFactory()
 
 	var uid uint

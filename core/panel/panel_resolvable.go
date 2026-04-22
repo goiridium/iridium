@@ -110,7 +110,7 @@ func (a *Panel) ID(id string) *Panel {
 }
 
 func (a *Panel) Path(path string) *Panel {
-	if path[0] != '/' {
+	if len(path) == 0 || path[0] != '/' {
 		path = "/" + path
 	}
 	a.path = path

@@ -1,9 +1,12 @@
 package middleware
 
 import (
+	"bufio"
 	"bytes"
 	"context"
+	"errors"
 	"io"
+	"net"
 	"net/http"
 	"strings"
 
@@ -27,6 +30,29 @@ func (rw *responseWriter) Write(b []byte) (int, error) {
 
 func (rw *responseWriter) WriteHeader(statusCode int) {
 	rw.status = statusCode
+}
+
+// Flush writes any buffered bytes to the underlying writer and flushes it.
+// This allows SSE and other streaming handlers wrapped by WrapContent to
+// push data to the client instead of having flush calls drop silently.
+func (rw *responseWriter) Flush() {
+	if rw.body != nil && rw.body.Len() > 0 {
+		_, _ = rw.ResponseWriter.Write(rw.body.Bytes())
+		rw.body.Reset()
+	}
+	if f, ok := rw.ResponseWriter.(http.Flusher); ok {
+		f.Flush()
+	}
+}
+
+// Hijack delegates to the underlying writer when it supports hijacking
+// (e.g. for websocket upgrades). Returns an error if the wrapped writer
+// does not implement http.Hijacker.
+func (rw *responseWriter) Hijack() (net.Conn, *bufio.ReadWriter, error) {
+	if h, ok := rw.ResponseWriter.(http.Hijacker); ok {
+		return h.Hijack()
+	}
+	return nil, nil, errors.New("responseWriter: underlying writer does not implement http.Hijacker")
 }
 
 // Spa is a middleware function that will permits HTMX requests & wrap full page reloads in content.

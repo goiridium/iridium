@@ -47,8 +47,8 @@ func (cf *Form) Component() templ.Component {
 		}
 		ctx = templ.ClearChildren(ctx)
 		var panelPath string
-		if ctx.Value(ctxkeys.PanelPath) != nil {
-			panelPath = ctx.Value(ctxkeys.PanelPath).(string)
+		if v, ok := ctx.Value(ctxkeys.PanelPath).(string); ok {
+			panelPath = v
 		}
 
 		touchedJSON := "[]"
