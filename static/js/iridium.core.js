@@ -10,12 +10,11 @@ import "./utils/general.js"
 import { registerMobileStore } from "./utils/mobile.js";
 import { registerDarkMode } from "./utils/dark_mode.js";
 import filePond from "./components/file_upload"
-import {registerSecurity} from "./components/security.js";
+import { registerSecurity } from "./components/security.js";
 import form from "./components/form"
-import {RegisterHtmxAlpineMorph} from "./htmx/htmx_alpine_morph.js"
+import { RegisterHtmxAlpineMorph } from "./htmx/htmx_alpine_morph.js"
 import sse from "./components/sse.js"
 import flatpickr from "flatpickr";
-import {date_picker} from "./components/date_picker"
 import modal from "./components/modal.js"
 
 import table from "./components/table.js"
@@ -25,15 +24,15 @@ import notifications from "./components/notifications.js"
 import toastItem from "./components/toast_item.js"
 import sidebar from "./components/sidebar.js"
 import confirmDialog from "./components/confirm_dialog.js"
-import {select} from "./components/select.js"
+import { select } from "./components/select.js"
 import selectOption from "./components/select_option.js"
-import {repeater} from "./components/layouts/repeater.js";
+import { repeater } from "./components/layouts/repeater.js";
 import tableFilterPopover from "./components/filter_popover.js"
 
 import { registerNavStore } from './utils/nav.js';
-import  navItem  from './components/nav_item.js';
-import  navLink  from './components/nav_link.js';
-import  navBar  from './components/nav_bar.js';
+import navItem from './components/nav_item.js';
+import navLink from './components/nav_link.js';
+import navBar from './components/nav_bar.js';
 import tabContainer from './components/tab_container.js';
 import tabButton from './components/tab_button.js';
 import tabFilter from './components/tab_filter.js';
@@ -92,12 +91,12 @@ export function init(Alpine, htmx) {
     // prior to saving them which seems like a lot of trouble. This is an improvement for the future.
     // https://htmx.org/essays/the-fetchening/
     htmx.config.historyCacheSize = 0;
-    window.addEventListener('popstate', function (evt) {
+    window.addEventListener('popstate', function(evt) {
         window.location.reload();
     });
 
     // HTMX Errors
-    document.body.addEventListener('htmx:responseError', function (evt) {
+    document.body.addEventListener('htmx:responseError', function(evt) {
         let errorMessage = "An error occurred while processing your request.";
 
         if (evt.detail.xhr.responseText) {
@@ -114,7 +113,7 @@ export function init(Alpine, htmx) {
         }));
     });
 
-    document.body.addEventListener('htmx:sendError', function (evt) {
+    document.body.addEventListener('htmx:sendError', function(evt) {
         window.dispatchEvent(new CustomEvent('notify', {
             detail: {
                 type: 'error',

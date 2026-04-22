@@ -15,8 +15,7 @@ func NewImageColumn[T core.Model](u components.ImageColumnInstance[T]) *ImageCol
 
 templ (ic *ImageColumn[T]) Component() {
 	{{ key, _ := templ.JSONString(ic.Key) }}
-	<td x-show={ "!isColumnHidden('" + key + "')" } { ic.AttributesMap... }>
+	<td x-show={ "!isColumnHidden(" + key + ")" } { ic.AttributesMap... }>
 		<img class="ir-image-column" data-image-circle?={ ic.RoundedBool } src={ ic.GetImagePath() } alt={ ic.AltPathStr }/>
 	</td>
 }
-
