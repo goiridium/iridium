@@ -546,8 +546,9 @@ func (ir *SelectResolvable[T, Val]) HiddenFn(value func(ctx *ctxForm.Field[T]) b
 func (ir *SelectResolvable[T, Val]) Visible(con ...bool) *SelectResolvable[T, Val] {
 	if len(con) > 0 {
 		tools.SetFieldValue(&ir.HiddenBool, !con[0])
+		return ir
 	}
-	tools.SetFieldValue(&ir.HiddenBool, true)
+	tools.SetFieldValue(&ir.HiddenBool, false)
 	return ir
 }
 

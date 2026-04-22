@@ -72,7 +72,11 @@ func Spa(next http.Handler) http.Handler {
 				next.ServeHTTP(w, r)
 				return
 			}
-			p := panelValue.(*panel.Panel)
+			p, ok := panelValue.(*panel.Panel)
+			if !ok {
+				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+				return
+			}
 
 			if r.Header.Get("Wrap") == "false" {
 				next.ServeHTTP(w, r)

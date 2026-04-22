@@ -260,8 +260,9 @@ func (ir *CardResolvable[T]) HiddenFn(value func(ctx *ctxForm.Field[T]) bool) *C
 func (ir *CardResolvable[T]) Visible(con ...bool) *CardResolvable[T] {
 	if len(con) > 0 {
 		tools.SetFieldValue(&ir.HiddenBool, !con[0])
+		return ir
 	}
-	tools.SetFieldValue(&ir.HiddenBool, true)
+	tools.SetFieldValue(&ir.HiddenBool, false)
 	return ir
 }
 

@@ -87,7 +87,7 @@ func (d *GormDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []d
 			val, ok := values[x.GetKey()]
 			// Check for column data from actual model, otherwise set to ""
 			cellValue := ""
-			if ok {
+			if ok && len(val) > 0 {
 				cellValue = val[0]
 			}
 			// Apply any state callbacks attached to this column's cell

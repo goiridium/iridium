@@ -13,6 +13,11 @@ import (
 // against CPU exhaustion attacks.
 var MaxLength = 255
 
+// MaxPerPage caps per-page page size to stop clients from asking the database
+// to materialise huge result sets. Pick a number large enough for legitimate
+// exports but small enough to keep a single query bounded.
+const MaxPerPage = 500
+
 type TableRequest struct {
 	Filters []TableFilter
 	Sort    []TableSort
@@ -77,15 +82,19 @@ func NewTableRequest(r *http.Request) TableRequest {
 		}
 	}
 
-	// Parse pagination
+	// Parse pagination. Clamp to sensible bounds so a hostile or malformed
+	// request cannot request negative offsets or arbitrarily large pages.
 	if pageStr := query.Get("page"); pageStr != "" {
-		if page, err := strconv.Atoi(pageStr); err == nil {
+		if page, err := strconv.Atoi(pageStr); err == nil && page >= 1 {
 			tr.Page = page
 		}
 	}
 
 	if perPageStr := query.Get("per_page"); perPageStr != "" {
-		if perPage, err := strconv.Atoi(perPageStr); err == nil {
+		if perPage, err := strconv.Atoi(perPageStr); err == nil && perPage >= 1 {
+			if perPage > MaxPerPage {
+				perPage = MaxPerPage
+			}
 			tr.PerPage = perPage
 		}
 	}

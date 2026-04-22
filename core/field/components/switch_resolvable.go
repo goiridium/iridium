@@ -254,8 +254,9 @@ func (ir *SwitchResolvable[T, Val]) HiddenFn(value func(ctx *ctxForm.Field[T]) b
 func (ir *SwitchResolvable[T, Val]) Visible(con ...bool) *SwitchResolvable[T, Val] {
 	if len(con) > 0 {
 		tools.SetFieldValue(&ir.HiddenBool, !con[0])
+		return ir
 	}
-	tools.SetFieldValue(&ir.HiddenBool, true)
+	tools.SetFieldValue(&ir.HiddenBool, false)
 	return ir
 }
 
