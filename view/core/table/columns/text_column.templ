@@ -15,7 +15,7 @@ func NewConcreteTextColumn[T core.Model](u components.TextColumnInstance[T]) *Te
 
 templ (tc *TextColumn[T]) Component() {
 	{{ key, _ := templ.JSONString(tc.Key) }}
-	<td x-show={ "!isColumnHidden('" + key + "')" } { tc.AttributesMap... }>
+	<td x-show={ "!isColumnHidden(" + key + ")" } { tc.AttributesMap... }>
 		{ tc.ValueStr }
 	</td>
 }

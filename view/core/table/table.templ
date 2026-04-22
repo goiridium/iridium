@@ -279,7 +279,7 @@ templ (c *Table[T]) TableHeader() {
 				{{ key, _ := templ.JSONString(column.GetKey()) }}
 				<th
 					class={ templ.KV("table-header-cell-sortable", column.IsSortable()) }
-					x-show={ "!isColumnHidden('" + key + "')" }
+					x-show={ "!isColumnHidden(" + key + ")" }
 				>
 					if column.IsSortable() {
 						<div
@@ -487,4 +487,3 @@ func (c *Table[T]) getTableStyles() string {
 	}
 	return ""
 }
-
