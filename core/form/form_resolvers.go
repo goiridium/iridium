@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"reflect"
 
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -57,9 +58,9 @@ func RegisterFormResolver[T core.Model]() {
 	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
 		resolvers.FormResolverFill,
 		func(ctx *ctxForm.FormSubmit[T], v *FormResolvable[T]) (*FormConcrete, error) {
-			data, err := v.FormDefinition.FormHooksArr.Fill(ctx)
-			if err != nil {
-				return nil, fmt.Errorf("form fill failed: %w", err)
+			data, _ := v.FormDefinition.FormHooksArr.Fill(ctx)
+			if data == nil {
+				data = url.Values{}
 			}
 			ctx.Data = data
 

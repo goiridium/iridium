@@ -1,11 +1,8 @@
 package middleware
 
 import (
-	"bufio"
 	"bytes"
 	"context"
-	"errors"
-	"net"
 	"net/http"
 
 	"github.com/a-h/templ"
@@ -194,19 +191,6 @@ func (rc *responseCapture) WriteHeader(statusCode int) {
 
 func (rc *responseCapture) Header() http.Header {
 	return rc.header
-}
-
-func (rc *responseCapture) Flush() {
-	if f, ok := rc.ResponseWriter.(http.Flusher); ok {
-		f.Flush()
-	}
-}
-
-func (rc *responseCapture) Hijack() (net.Conn, *bufio.ReadWriter, error) {
-	if h, ok := rc.ResponseWriter.(http.Hijacker); ok {
-		return h.Hijack()
-	}
-	return nil, nil, errors.New("responseCapture: underlying writer does not implement http.Hijacker")
 }
 
 // applyCapturedHeaders overwrites dst with contents of src, preserving multi-value headers like Set-Cookie.
