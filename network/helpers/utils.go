@@ -10,10 +10,11 @@ func WrapFilterName(name string) string {
 }
 
 func UnWrapFilterName(name string) (string, bool) {
-	if len(name) < len("filter[")+1 {
+	const prefix = "filter["
+	if !strings.HasPrefix(name, prefix) || !strings.HasSuffix(name, "]") {
 		return "", false
 	}
-	return name[len("filter[") : len(name)-1], true
+	return name[len(prefix) : len(name)-1], true
 }
 
 func WrapSortName(name string) string {
@@ -21,10 +22,11 @@ func WrapSortName(name string) string {
 }
 
 func UnWrapSortName(name string) (string, bool) {
-	if len(name) < len("sort[")+1 {
+	const prefix = "sort["
+	if !strings.HasPrefix(name, prefix) || !strings.HasSuffix(name, "]") {
 		return "", false
 	}
-	return name[len("sort[") : len(name)-1], true
+	return name[len(prefix) : len(name)-1], true
 }
 
 // GetFirstSegment get the first segment of url to match the panel requested.

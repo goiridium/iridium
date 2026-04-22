@@ -141,7 +141,14 @@ func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	defer func() {
-		b.ClosingClients <- messageChan
+		// Non-blocking cleanup: if the broker loop has stopped accepting
+		// (e.g. the server is shutting down), avoid deadlocking the
+		// HTTP goroutine on an unbuffered channel send.
+		select {
+		case b.ClosingClients <- messageChan:
+		case <-time.After(time.Second):
+			logger.Warn("[SSE] Timed out delivering client close signal")
+		}
 	}()
 
 	heartbeat := time.NewTicker(30 * time.Second)

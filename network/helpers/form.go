@@ -48,8 +48,22 @@ func GetFormData(r *http.Request) (*FormData, error) {
 }
 
 func extractTouchedFields(values url.Values) collections.Set[string] {
-	values.Get("_touched")
-	return collections.SetOf[string](strings.Split(values.Get("_touched"), ",")...)
+	raw := values.Get("_touched")
+	if raw == "" {
+		return collections.SetOf[string]()
+	}
+	// Trim whitespace around each token so ` name` does not silently fail to
+	// match any registered field. Empty tokens are discarded.
+	parts := strings.Split(raw, ",")
+	cleaned := make([]string, 0, len(parts))
+	for _, p := range parts {
+		p = strings.TrimSpace(p)
+		if p == "" {
+			continue
+		}
+		cleaned = append(cleaned, p)
+	}
+	return collections.SetOf[string](cleaned...)
 }
 
 func (f *FormData) GetFieldsToValidate(additionalField ...string) []string {

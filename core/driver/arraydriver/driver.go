@@ -15,6 +15,7 @@ import (
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/form"
+	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/tools"
 )
 
@@ -396,7 +397,14 @@ func (d *ArrayDriver[T]) applyFilters(indices []int, filters []driver.IDriverFil
 			}
 
 			if customDef != nil && customDef.GetQueryCallback() != nil {
-				fn := customDef.GetQueryCallback().(ArrayFilterQuery[T])
+				fn, ok := customDef.GetQueryCallback().(ArrayFilterQuery[T])
+				if !ok {
+					logger.Assert(fmt.Sprintf(
+						"arraydriver: custom filter callback for %q has wrong type %T, expected ArrayFilterQuery[T] — skipping",
+						req.Name, customDef.GetQueryCallback(),
+					))
+					continue
+				}
 				if !fn(item, &ctxTable.FilterQuery{
 					Context: ctx.Context,
 					Name:    req.Name,
@@ -455,7 +463,14 @@ func (d *ArrayDriver[T]) applySorting(indices []int, columns []driver.IDriverCol
 
 	var customSortFn ArraySortQuery[T]
 	if customCol != nil && customCol.UsingCustomSortQuery() {
-		customSortFn = customCol.GetSortQuery().(ArraySortQuery[T])
+		if fn, ok := customCol.GetSortQuery().(ArraySortQuery[T]); ok {
+			customSortFn = fn
+		} else {
+			logger.Assert(fmt.Sprintf(
+				"arraydriver: custom sort callback for column %q has wrong type %T, expected ArraySortQuery[T] — falling back to default",
+				sortData.Column, customCol.GetSortQuery(),
+			))
+		}
 	}
 
 	colIndex, hasIndex := fieldMap[sortData.Column]
@@ -516,8 +531,8 @@ func (d *ArrayDriver[T]) applySearch(indices []int, columns []driver.IDriverColu
 	for _, col := range columns {
 		if col.IsSearchable() {
 			info := searchColInfo{col: col}
-			if col.UsingCustomSortQuery() {
-				if fn, ok := col.GetSortQuery().(ArraySearchQuery[T]); ok {
+			if col.UsingCustomSearchQuery() {
+				if fn, ok := col.GetSearchQuery().(ArraySearchQuery[T]); ok {
 					info.isCustom = true
 					info.customFn = fn
 				}

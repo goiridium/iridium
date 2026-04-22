@@ -42,6 +42,10 @@ func (n *Notification) Send(ctx context.CustomContext) {
 }
 
 func Notify(ctx context.CustomContext, notification *Notification) {
+	if sse.GlobalBroker == nil {
+		return
+	}
+
 	// Try to send to Authenticated User
 	user := ctx.UserPtr()
 	cmd := GenerateNotifyCmd(notification)

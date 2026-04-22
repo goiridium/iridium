@@ -58,6 +58,9 @@ func RegisterFormResolver[T core.Model]() {
 		resolvers.FormResolverFill,
 		func(ctx *ctxForm.FormSubmit[T], v *FormResolvable[T]) (*FormConcrete, error) {
 			data, err := v.FormDefinition.FormHooksArr.Fill(ctx)
+			if err != nil {
+				return nil, fmt.Errorf("form fill failed: %w", err)
+			}
 			ctx.Data = data
 
 			// Resolve form instance
@@ -74,9 +77,6 @@ func RegisterFormResolver[T core.Model]() {
 			}
 
 			submitVisible := v.OperationConst != enum.FormOperationView
-			if err != nil && submitVisible {
-				return &FormConcrete{}, err
-			}
 
 			actionRoute, liveRoute, dataRoute := v.ResolveSlugs(ctx)
 
@@ -122,15 +122,17 @@ func RegisterFormResolver[T core.Model]() {
 				return nil, errors.New("Form is disabled")
 			}
 
-			if err != nil {
-				return &FormConcrete{}, err
-			}
 			changedFieldName := ctx.Request.Header.Get("Hx-Trigger-Name")
 			if changedFieldName == "" {
 				changedFieldName = ctx.Request.Header.Get("Hx-Trigger")
 				if changedFieldName == "" {
 					return &FormConcrete{}, fmt.Errorf("missing Hx-Trigger-* header")
 				}
+			}
+			// Cap client-supplied header length to bound allocations and error-message size.
+			const maxTriggerNameLen = 256
+			if len(changedFieldName) > maxTriggerNameLen {
+				return &FormConcrete{}, errors.New("invalid live request")
 			}
 
 			lifecycleManager := NewFormLifecycleManager(
@@ -144,9 +146,6 @@ func RegisterFormResolver[T core.Model]() {
 			}
 
 			submitVisible := v.OperationConst != enum.FormOperationView
-			if err != nil && submitVisible {
-				return &FormConcrete{}, err
-			}
 
 			actionRoute, liveRoute, dataRoute := v.ResolveSlugs(ctx)
 
@@ -189,10 +188,6 @@ func RegisterFormResolver[T core.Model]() {
 			if reflect.TypeFor[T]() != reflect.TypeFor[any]() {
 				data.Values.Set(core.GetIDFieldName[T](), ctx.TargetId)
 			}
-			if err != nil {
-				http.Error(ctx.Writer, "Could not get form data", 500)
-				return nil, err
-			}
 
 			if formDefinition.DisabledBool {
 				return nil, errors.New("Form is disabled")
@@ -215,9 +210,6 @@ func RegisterFormResolver[T core.Model]() {
 			if !results.AllValidationPassed {
 				actionRoute, liveRoute, dataRoute := v.ResolveSlugs(ctx)
 
-				if err != nil {
-					return nil, err
-				}
 				submitVisible := v.OperationConst != enum.FormOperationView
 				concrete := &FormConcrete{
 					FEIdable:          v.FEIdable,

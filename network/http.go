@@ -48,9 +48,18 @@ func GeneralRoutes(mux *http.ServeMux) {
 							brPath := path + ".br"
 							if f, err := fileSystem.Open(brPath); err == nil {
 								defer f.Close()
+								rs, ok := f.(io.ReadSeeker)
+								if !ok {
+									http.FileServer(fileSystem).ServeHTTP(w, r)
+									return
+								}
+								modTime := time.Now()
+								if fi, statErr := f.Stat(); statErr == nil {
+									modTime = fi.ModTime()
+								}
 								w.Header().Set("Content-Encoding", "br")
 								w.Header().Set("Content-Type", mime.TypeByExtension(filepath.Ext(path)))
-								http.ServeContent(w, r, path, time.Now(), f.(io.ReadSeeker))
+								http.ServeContent(w, r, path, modTime, rs)
 								return
 							}
 						}
@@ -60,9 +69,18 @@ func GeneralRoutes(mux *http.ServeMux) {
 							gzPath := path + ".gz"
 							if f, err := fileSystem.Open(gzPath); err == nil {
 								defer f.Close()
+								rs, ok := f.(io.ReadSeeker)
+								if !ok {
+									http.FileServer(fileSystem).ServeHTTP(w, r)
+									return
+								}
+								modTime := time.Now()
+								if fi, statErr := f.Stat(); statErr == nil {
+									modTime = fi.ModTime()
+								}
 								w.Header().Set("Content-Encoding", "gzip")
 								w.Header().Set("Content-Type", mime.TypeByExtension(filepath.Ext(path)))
-								http.ServeContent(w, r, path, time.Now(), f.(io.ReadSeeker))
+								http.ServeContent(w, r, path, modTime, rs)
 								return
 							}
 						}

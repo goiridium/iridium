@@ -134,8 +134,8 @@ func (cf *Login) Form() templ.Component {
 		}
 		ctx = templ.ClearChildren(ctx)
 		var panelPath string
-		if ctx.Value(ctxkeys.PanelPath) != nil {
-			panelPath = ctx.Value(ctxkeys.PanelPath).(string)
+		if v, ok := ctx.Value(ctxkeys.PanelPath).(string); ok {
+			panelPath = v
 		}
 		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<form class=\"form\" hx-post=\"")
 		if templ_7745c5c3_Err != nil {

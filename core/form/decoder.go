@@ -11,6 +11,7 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/form/formConfig"
 	"github.com/iridiumgo/iridium/core/globals"
+	"github.com/iridiumgo/iridium/core/logger"
 )
 
 var Encoder *form.Encoder
@@ -138,6 +139,14 @@ func ParseFormToGorilla(values url.Values) url.Values {
 		parts := strings.Split(k, formConfig.NestedDelimiter)
 		last := parts[len(parts)-1]
 		if existing, ok := parsed[last]; ok {
+			// Two different nested paths share the same terminal segment.
+			// The gorilla/form decoder will silently pick one value and drop
+			// the other, which corrupts multi-section forms. Log loudly so
+			// the conflict surfaces instead of becoming invisible data loss.
+			logger.Warn(
+				"ParseFormToGorilla: terminal key collision for segment %q (keys share final segment) — value may be dropped by decoder",
+				last,
+			)
 			parsed[last] = append(existing, v...)
 		} else {
 			parsed[last] = v

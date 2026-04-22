@@ -16,11 +16,6 @@ type RadioConcrete struct {
 	*field2.RadioBlock
 }
 
-func (cr *RadioConcrete) GetDebounceRate() string {
-	// TODO implement me
-	panic("implement me")
-}
-
 func NewRadioConcrete(name string) *RadioConcrete {
 	return &RadioConcrete{
 		BaseFormFieldConcrete: field.NewBaseFormFieldConcrete(name),
@@ -32,7 +27,6 @@ func (i *RadioConcrete) GetName() string {
 	return i.FormPathNameStr
 }
 
-// Setters
 func (cr *RadioConcrete) Options(options collections.IOrderedMap[string, string]) *RadioConcrete {
 	cr.OptionsMap = options
 	return cr

@@ -3,6 +3,7 @@ package gormdriver
 import (
 	"fmt"
 	"reflect"
+	"regexp"
 	"strings"
 
 	"github.com/iridiumgo/iridium/core/collections"
@@ -23,10 +24,31 @@ type GormFilterQuery[T core.Model] = func(query *gorm.DB, ctx *ctxTable.FilterQu
 type GormSortQuery[T core.Model] = func(query *gorm.DB, ctx *ctxDriver.ColumnSortQueryContext)
 type GormSearchQuery[T core.Model] = func(query *gorm.DB, ctx *ctxDriver.ColumnSearchQueryContext)
 
+// columnNamePattern defines the set of characters allowed in a column identifier
+// before it is concatenated into a raw SQL fragment. Anything that does not
+// match is rejected to prevent SQL injection from a developer-supplied key.
+var columnNamePattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_.]*$`)
+
+// isSafeColumnIdentifier reports whether name is safe to embed directly in a
+// SQL fragment (e.g. ORDER BY x, WHERE x LIKE ?). Dotted table.column names
+// are allowed; anything containing whitespace, quotes, semicolons, or other
+// metacharacters is rejected.
+func isSafeColumnIdentifier(name string) bool {
+	return columnNamePattern.MatchString(name)
+}
+
 var DefaultSearchQuery = func(query *gorm.DB, ctx *ctxDriver.ColumnSearchQueryContext) {
+	if !isSafeColumnIdentifier(ctx.Name) {
+		logger.Error("gormdriver: rejected unsafe column name in DefaultSearchQuery: %q", ctx.Name)
+		return
+	}
 	query.Or(query.Where(ctx.Name+" LIKE ?", "%"+ctx.Value+"%"))
 }
 var DefaultSortQuery = func(query *gorm.DB, ctx *ctxDriver.ColumnSortQueryContext) {
+	if !isSafeColumnIdentifier(ctx.Name) {
+		logger.Error("gormdriver: rejected unsafe column name in DefaultSortQuery: %q", ctx.Name)
+		return
+	}
 	query.Order(ctx.Name + " " + ctx.Value.String())
 }
 

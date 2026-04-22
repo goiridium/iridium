@@ -56,20 +56,36 @@ func RequireUserAccount(next http.Handler) http.Handler {
 			return
 		}
 
-		// Extract user ID from session
+		// Extract user ID from session.
+		// Multiple integer types are accepted because gob and json session
+		// codecs decode numeric values differently; logging non-standard types
+		// surfaces inconsistencies in session write paths. Negative values are
+		// treated as an explicit auth failure, not a silent no-op.
+		rawUserID := session.Values["user_id"]
 		var userID uint
-		switch v := session.Values["user_id"].(type) {
+		switch v := rawUserID.(type) {
 		case uint:
 			userID = v
 		case int:
-			if v > 0 {
-				userID = uint(v)
+			if v < 0 {
+				logger.Warn("[All] negative user_id in session: %d", v)
+				http.Redirect(w, r, loginPath, http.StatusSeeOther)
+				return
 			}
+			logger.Warn("[All] session user_id stored as int (expected uint): %d", v)
+			userID = uint(v)
 		case int64:
-			if v > 0 {
-				userID = uint(v)
+			if v < 0 {
+				logger.Warn("[All] negative user_id in session: %d", v)
+				http.Redirect(w, r, loginPath, http.StatusSeeOther)
+				return
 			}
+			logger.Warn("[All] session user_id stored as int64 (expected uint): %d", v)
+			userID = uint(v)
 		default:
+			if rawUserID != nil {
+				logger.Warn("[All] unexpected user_id type in session: %T", rawUserID)
+			}
 			http.Redirect(w, r, loginPath, http.StatusSeeOther)
 			return
 		}

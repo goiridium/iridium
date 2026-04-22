@@ -242,7 +242,7 @@ func (flm *FormLifecycleManager[T]) RunLiveLifecycle(changedFieldPath string) (*
 		return nil, errors.New("field not found")
 	}
 	if !node.ResolvableField.CanRunLiveCallback(flm.createFieldLevelContext(node)) {
-		return nil, errors.New("Cannot run live callback for field: " + changedFieldPath)
+		return nil, errors.New("live callback not permitted for field")
 	}
 
 	// Run After State Updated hook

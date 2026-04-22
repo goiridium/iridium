@@ -43,6 +43,10 @@ func RunFileUploadCallback[T core.Model](v *FormResolvable[T]) http.HandlerFunc 
 
 		// Create lifecycle manager
 		data, err := helpers.GetFormData(ctx.Request)
+		if err != nil {
+			http.Error(w, i18n.T("errors.bad_request"), http.StatusBadRequest)
+			return
+		}
 		if reflect.TypeFor[T]() != reflect.TypeFor[any]() {
 			data.Values.Set(core.GetIDFieldName[T](), ctx.TargetId)
 		}
@@ -112,16 +116,17 @@ func RunFileUploadCallback[T core.Model](v *FormResolvable[T]) http.HandlerFunc 
 				http.Error(w, "File ID missing", http.StatusBadRequest)
 				return
 			}
-			// TODO - delete is failing because we're trying to remove it from both places and accepting an error here
-			//  need to figure out where it is first because calling one or the other!
-			err := concreteFileUploader.Driver.Remove(fileUid, targetedPath)
-			err = concreteFileUploader.Driver.Revert(fileUid, targetedPath)
-			if err != nil {
-				http.Error(w, err.Error(), http.StatusInternalServerError)
+			// The client may ask us to delete a file that currently lives in either
+			// the processed-files path (Remove) or the pending-upload path (Revert).
+			// Attempt both; succeed if either one reports deletion, so the caller
+			// gets a 200 regardless of which side the file ended up on.
+			removeErr := concreteFileUploader.Driver.Remove(fileUid, targetedPath)
+			revertErr := concreteFileUploader.Driver.Revert(fileUid, targetedPath)
+			if removeErr != nil && revertErr != nil {
+				http.Error(w, removeErr.Error(), http.StatusInternalServerError)
 				return
-			} else {
-				w.WriteHeader(http.StatusOK)
 			}
+			w.WriteHeader(http.StatusOK)
 		}
 	}
 }
