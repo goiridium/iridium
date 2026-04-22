@@ -1,37 +1,37 @@
 package columns
 
 import "github.com/iridiumgo/iridium/core/table/column/components"
-import 	"github.com/iridiumgo/iridium/core"
-
+import "github.com/iridiumgo/iridium/core"
 
 type BadgeColumn[T core.Model] struct {
-    components.BadgeColumnInstance[T]
+	components.BadgeColumnInstance[T]
 }
 
-
 func NewBadgeColumn[T core.Model](u components.BadgeColumnInstance[T]) *BadgeColumn[T] {
-    return &BadgeColumn[T]{
-        BadgeColumnInstance: u,
-    }
+	return &BadgeColumn[T]{
+		BadgeColumnInstance: u,
+	}
 }
 
 templ (bc *BadgeColumn[T]) Component() {
-    <td { bc.AttributesMap... }>
-        if bc.ValueStr != "" {
-            <span
-                class={ bc.GetBadgeClasses() }
-                if bc.CustomColorStr != "" {
-                    style={ bc.CustomColorStr }
-                }
-            >
-                if bc.PrefixIconObj != nil {
-                    @bc.PrefixIconObj.Component()
-                }
-                { bc.ValueStr }
-                if bc.PostfixIconObj != nil {
-                    @bc.PostfixIconObj.Component()
-                }
-            </span>
-        }
-    </td>
+	{{ key, _ := templ.JSONString(bc.Key) }}
+	<td x-show={ "!isColumnHidden('" + key + "')" } { bc.AttributesMap... }>
+		if bc.ValueStr != "" {
+			<span
+				class={ bc.GetBadgeClasses() }
+				if bc.CustomColorStr != "" {
+					style={ bc.CustomColorStr }
+				}
+			>
+				if bc.PrefixIconObj != nil {
+					@bc.PrefixIconObj.Component()
+				}
+				{ bc.ValueStr }
+				if bc.PostfixIconObj != nil {
+					@bc.PostfixIconObj.Component()
+				}
+			</span>
+		}
+	</td>
 }
+

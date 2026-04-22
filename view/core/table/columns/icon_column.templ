@@ -1,21 +1,22 @@
 package columns
 
 import "github.com/iridiumgo/iridium/core/table/column/components"
-import 	"github.com/iridiumgo/iridium/core"
-
+import "github.com/iridiumgo/iridium/core"
 
 type IconColumn[T core.Model] struct {
-    components.IconColumnInstance[T]
+	components.IconColumnInstance[T]
 }
 
 func NewIconColumn[T core.Model](u components.IconColumnInstance[T]) *IconColumn[T] {
-    return &IconColumn[T]{
-        IconColumnInstance: u,
-    }
+	return &IconColumn[T]{
+		IconColumnInstance: u,
+	}
 }
 
 templ (ic *IconColumn[T]) Component() {
-	<td { ic.AttributesMap... }>
-        @ic.IconObj.Component()
+	{{ key, _ := templ.JSONString(ic.Key) }}
+	<td x-show={ "!isColumnHidden('" + key + "')" } { ic.AttributesMap... }>
+		@ic.IconObj.Component()
 	</td>
 }
+

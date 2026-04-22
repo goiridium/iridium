@@ -9,5 +9,6 @@ import (
 type IColumnResolvable[M core.Model] interface {
 	GetKey() string
 	IsHidden() bool
+	ShouldHide(ctx *ctxDriver.Column) bool
 	Resolve(context *ctxDriver.Column) column.IColumnConcrete[M]
 }

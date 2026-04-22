@@ -1,21 +1,22 @@
 package columns
 
 import "github.com/iridiumgo/iridium/core/table/column/components"
-import 	"github.com/iridiumgo/iridium/core"
-
+import "github.com/iridiumgo/iridium/core"
 
 type ImageColumn[T core.Model] struct {
-    components.ImageColumnInstance[T]
+	components.ImageColumnInstance[T]
 }
 
 func NewImageColumn[T core.Model](u components.ImageColumnInstance[T]) *ImageColumn[T] {
-    return &ImageColumn[T]{
-        ImageColumnInstance: u,
-    }
+	return &ImageColumn[T]{
+		ImageColumnInstance: u,
+	}
 }
 
 templ (ic *ImageColumn[T]) Component() {
-    <td { ic.AttributesMap... }>
-        <img class="ir-image-column" data-image-circle?={ic.RoundedBool} src={ic.GetImagePath()} alt={ic.AltPathStr} />
-    </td>
+	{{ key, _ := templ.JSONString(ic.Key) }}
+	<td x-show={ "!isColumnHidden('" + key + "')" } { ic.AttributesMap... }>
+		<img class="ir-image-column" data-image-circle?={ ic.RoundedBool } src={ ic.GetImagePath() } alt={ ic.AltPathStr }/>
+	</td>
 }
+

@@ -10,13 +10,15 @@ import (
 
 type ColumConcrete[T core.Model] struct {
 	ColumnCellResolvable[T]
-	Key                string
+	Key                 string
 	RelationshipNameStr string
-	LabelStr           string
-	SortableBool       bool
-	SearchableBool     bool
-	WidthStr           string
-	AttributesMap      templ.Attributes
+	LabelStr            string
+	SortableBool        bool
+	SearchableBool      bool
+	ToggleableBool      bool
+	HiddenByDefaultBool bool
+	WidthStr            string
+	AttributesMap       templ.Attributes
 
 	// Driver-specific query functions
 	SortQueryFn                any
@@ -105,6 +107,14 @@ func (bc *ColumConcrete[T]) GetAttributes() templ.Attributes {
 
 func (bc *ColumConcrete[T]) IsSearchable() bool {
 	return bc.SearchableBool
+}
+
+func (bc *ColumConcrete[T]) IsToggleable() bool {
+	return bc.ToggleableBool
+}
+
+func (bc *ColumConcrete[T]) IsHiddenByDefault() bool {
+	return bc.HiddenByDefaultBool
 }
 
 func (bc *ColumConcrete[T]) IsSortable() bool {

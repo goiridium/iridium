@@ -2,13 +2,13 @@ package table
 
 import "github.com/iridiumgo/iridium-icons/icon/icons"
 import "github.com/iridiumgo/iridium/core/field/components"
-import	"github.com/iridiumgo/iridium/core/table"
+import "github.com/iridiumgo/iridium/core/table"
 import "fmt"
 import "strconv"
 import "github.com/iridiumgo/iridium/core/table/filter"
 import "encoding/json"
-import 	"github.com/iridiumgo/iridium/core"
-import 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
+import "github.com/iridiumgo/iridium/core"
+import "github.com/iridiumgo/iridium/core/context/ctxkeys"
 
 type Table[T core.Model] struct {
 	*table.TableInstance[T]
@@ -20,414 +20,466 @@ func NewTable[T core.Model](u *table.TableInstance[T]) *Table[T] {
 	}
 }
 
-
 templ (c *Table[T]) Component() {
-    {{
-        var baseSlug string
-        panelPrefix := ctx.Value(ctxkeys.PanelPath).(string)
-        if panelPrefix != "" {
-            baseSlug = panelPrefix + c.BaseSlug
-        } else {
-            baseSlug = c.BaseSlug
-        }
-        type tableConfig struct{
-            PollMs   int    `json:"pollms"`
-            BasePath string `json:"basePath"`
-            FeId     string `json:"feid"`
-            Infinite bool   `json:"infinite"`
-        }
-        config, _ := json.Marshal(tableConfig{
-            PollMs:   c.PollMs,
-            BasePath: baseSlug,
-            FeId:     c.GetFEId(),
-            Infinite: c.IsInfinitelyScrolling,
-        })
-    }}
-
-    <div
-        x-data="global_table"
-        data-table-config={ string(config) }
-    >
-        @c.PinnedFilters()
-        <div
-            x-on:mouseenter="stopPolling()"
-            x-on:mouseleave="startPolling()"
-            class="table-container">
-            @c.TitleHeader()
-            @c.TopBar()
-            @c.TableContent()
-        </div>
-    </div>
+	{{
+		var baseSlug string
+		panelPrefix := ctx.Value(ctxkeys.PanelPath).(string)
+		if panelPrefix != "" {
+			baseSlug = panelPrefix + c.BaseSlug
+		} else {
+			baseSlug = c.BaseSlug
+		}
+		type tableConfig struct {
+			PollMs               int      `json:"pollms"`
+			BasePath             string   `json:"basePath"`
+			FeId                 string   `json:"feid"`
+			Infinite             bool     `json:"infinite"`
+			AllToggleableColKeys []string `json:"allToggleableColKeys"`
+			DefaultHiddenColKeys []string `json:"defaultHiddenColKeys"`
+		}
+		config, _ := json.Marshal(tableConfig{
+			PollMs:               c.PollMs,
+			BasePath:             baseSlug,
+			FeId:                 c.GetFEId(),
+			Infinite:             c.IsInfinitelyScrolling,
+			AllToggleableColKeys: c.GetAllToggleableColumnKeys(),
+			DefaultHiddenColKeys: c.GetDefaultHiddenColumnKeys(),
+		})
+	}}
+	<div
+		x-data="global_table"
+		data-table-config={ string(config) }
+	>
+		@c.PinnedFilters()
+		<div
+			x-on:mouseenter="stopPolling()"
+			x-on:mouseleave="startPolling()"
+			class="table-container"
+		>
+			@c.TitleHeader()
+			@c.TopBar()
+			@c.TableContent()
+		</div>
+	</div>
 }
 
 templ (c *Table[T]) TitleHeader() {
-    if c.Title != "" {
-        <div class="table-title-header">
-            <h3 class="table-title-text">
-                if c.TitleIcon != nil {
-                    @c.TitleIcon.Component()
-                }
-                { c.Title }
-            </h3>
-
-            if c.TitleDescription != "" {
-                <div class="table-title-description">
-                    { c.TitleDescription }
-                </div>
-            }
-        </div>
-    }
+	if c.Title != "" {
+		<div class="table-title-header">
+			<h3 class="table-title-text">
+				if c.TitleIcon != nil {
+					@c.TitleIcon.Component()
+				}
+				{ c.Title }
+			</h3>
+			if c.TitleDescription != "" {
+				<div class="table-title-description">
+					{ c.TitleDescription }
+				</div>
+			}
+		</div>
+	}
 }
-templ (c *Table[T]) PinnedFilters() {
-    {{
-        var aboveTableFilters = make([]filter.ITableFilter[T],0)
-        for _, filter := range c.Filters {
-            if !filter.IsHidden() {
-                if filter.IsAboveTable() {
-                   aboveTableFilters = append(aboveTableFilters, filter)
-                }
-            }
-        }
-    }}
 
-    if len(aboveTableFilters) != 0 {
-        <div class="table-pinned-filters">
-            for _, filter := range aboveTableFilters {
-                if !filter.IsHidden() {
-                   @filter.Component()
-            	}
-            }
-        </div>
-    }
+templ (c *Table[T]) PinnedFilters() {
+	{{
+		var aboveTableFilters = make([]filter.ITableFilter[T], 0)
+		for _, filter := range c.Filters {
+			if !filter.IsHidden() {
+				if filter.IsAboveTable() {
+					aboveTableFilters = append(aboveTableFilters, filter)
+				}
+			}
+		}
+	}}
+	if len(aboveTableFilters) != 0 {
+		<div class="table-pinned-filters">
+			for _, filter := range aboveTableFilters {
+				if !filter.IsHidden() {
+					@filter.Component()
+				}
+			}
+		</div>
+	}
 }
 
 templ (c *Table[T]) TopBar() {
-    <div>
-        <!-- FiltersMap and Search Row -->
-        <div class="table-topbar">
-            <div class="table-topbar-filters">
-                @c.FilterPopover()
-                for _, filter := range c.Filters {
-                    if !filter.IsHidden() {
-                        if filter.IsPinned() {
-                            @filter.Component()
-                        }
-                    }
-                }
-            </div>
-            <div class="table-topbar-actions">
-                <div class="table-header-actions-slot">
-                    for _, a := range c.HeaderActions {
-                        @a.Component()
-                    }
-                </div>
-
-                if c.Searchable {
-                    {{
-                        alpineInput := "@input"
-                        if c.SearchDebounceMs > 0 {
-                            alpineInput = alpineInput + ".debounce." + strconv.Itoa(c.SearchDebounceMs) + "ms"
-                        }
-                        alpineModel := "x-model"
-                        if c.SearchDebounceMs > 0 {
-                            alpineModel = alpineModel + ".debounce." + strconv.Itoa(c.SearchDebounceMs) + "ms"
-                        }
-                    }}
-                    @components.NewInputConcrete("Search").
-                        SetPrefixIcon(icons.Search).
-                        SetInline(true).
-                        SetAttributes(map[string]any{
-                            alpineModel: "search",
-                            alpineInput:  "setSearch($event.target.value)",
-                        }).
-                        Component()
-                }
-            </div>
-        </div>
-        <!-- Active Filters Row -->
-        if c.ActiveFilterPositionStr.String() == "header" {
-            @c.ActiveFilters()
-        }
-    </div>
+	<div>
+		<!-- FiltersMap and Search Row -->
+		<div class="table-topbar">
+			<div class="table-topbar-filters">
+				@c.FilterPopover()
+				@c.ColumnVisibilityPopover()
+				for _, filter := range c.Filters {
+					if !filter.IsHidden() {
+						if filter.IsPinned() {
+							@filter.Component()
+						}
+					}
+				}
+			</div>
+			<div class="table-topbar-actions">
+				<div class="table-header-actions-slot">
+					for _, a := range c.HeaderActions {
+						@a.Component()
+					}
+				</div>
+				if c.Searchable {
+					{{
+						alpineInput := "@input"
+						if c.SearchDebounceMs > 0 {
+							alpineInput = alpineInput + ".debounce." + strconv.Itoa(c.SearchDebounceMs) + "ms"
+						}
+						alpineModel := "x-model"
+						if c.SearchDebounceMs > 0 {
+							alpineModel = alpineModel + ".debounce." + strconv.Itoa(c.SearchDebounceMs) + "ms"
+						}
+					}}
+					@components.NewInputConcrete("Search").
+						SetPrefixIcon(icons.Search).
+						SetInline(true).
+						SetAttributes(map[string]any{
+							alpineModel: "search",
+							alpineInput: "setSearch($event.target.value)",
+						}).
+						Component()
+				}
+			</div>
+		</div>
+		<!-- Active Filters Row -->
+		if c.ActiveFilterPositionStr.String() == "header" {
+			@c.ActiveFilters()
+		}
+	</div>
 }
 
 templ (c *Table[T]) BulkActionSection() {
-     if c.HasBulkActions() {
-        <div  x-show="selectedRows.length > 0" x-collapse>
-         <div class="table-bulk-actions">
-                for _, action := range c.BulkActions {
-                    @action.Component()
-                }
-            </div>
-        </div>
-
-    }
+	if c.HasBulkActions() {
+		<div x-show="selectedRows.length > 0" x-collapse>
+			<div class="table-bulk-actions">
+				for _, action := range c.BulkActions {
+					@action.Component()
+				}
+			</div>
+		</div>
+	}
 }
 
 templ (c *Table[T]) ActiveFilters() {
-    <div
-        x-collapse
-        x-show="hasActiveFilters()"
-    >
-        <div class="active-filters-container">
-            <div class="active-filters-list">
-                <span class="text-sm">Active Filters:</span>
-                <template x-for="[key, value] in activeFilterEntries()" :key="key">
-                    <button
-                        @click="clearFilterFromEvent"
-                        class="badge badge-secondary active-filter-badge"
-                        :data-filter-key="key"
-                    >
-                        <span><span x-text="key"></span>: <span x-text="value"></span></span>
-                        @icons.X.Component()
-                    </button>
-                </template>
-                <template x-if="search">
-                    <button
-                        @click="clearSearch"
-                        class="badge badge-secondary active-filter-badge"
-                    >
-                        <span>Search: <span x-text="search"></span></span>
-                        @icons.X.Component()
-                    </button>
-                </template>
-            </div>
-            <button
-                @click="clearAllFilters"
-                class="btn-sm-link"
-            >
-                Clear all
-            </button>
-        </div>
-    </div>
+	<div
+		x-collapse
+		x-show="hasActiveFilters()"
+	>
+		<div class="active-filters-container">
+			<div class="active-filters-list">
+				<span class="text-sm">Active Filters:</span>
+				<template x-for="[key, value] in activeFilterEntries()" :key="key">
+					<button
+						@click="clearFilterFromEvent"
+						class="badge badge-secondary active-filter-badge"
+						:data-filter-key="key"
+					>
+						<span><span x-text="key"></span>: <span x-text="value"></span></span>
+						@icons.X.Component()
+					</button>
+				</template>
+				<template x-if="search">
+					<button
+						@click="clearSearch"
+						class="badge badge-secondary active-filter-badge"
+					>
+						<span>Search: <span x-text="search"></span></span>
+						@icons.X.Component()
+					</button>
+				</template>
+			</div>
+			<button
+				@click="clearAllFilters"
+				class="btn-sm-link"
+			>
+				Clear all
+			</button>
+		</div>
+	</div>
 }
 
-
 templ (c *Table[T]) TableContent() {
-    <div id={"table-content-" + c.GetFEId()}
-        class={ c.getTableStyles() }
-        x-on:htmx:before-request="startLoading()"
-        x-on:htmx:after-swap="stopLoading()"
-        x-on:htmx:response-error="stopLoading()"
-    >
-        if c.BulkActionPositionStr.String() == "header" {
-            @c.BulkActionSection()
-        }
-       <div class="table-content-wrapper">
-          <div class="table-scroll-wrapper">
-              <table class="table w-full">
-                 @c.TableHeader()
-
-                 // Render BOTH the skeleton and the real body
-                 if c.IsInfinitelyScrolling {
-                    @c.TableBody()
-                 } else {
-                     <template x-if="shouldShowSkeleton">
-                         @c.TableSkeleton()
-                     </template>
-                     <template x-if="!shouldShowSkeleton">
-                          @c.TableBody()
-                     </template>
-                 }
-              </table>
-          </div>
-          @c.BelowContent()
-       </div>
-    </div>
+	<div
+		id={ "table-content-" + c.GetFEId() }
+		class={ c.getTableStyles() }
+		x-on:htmx:before-request="startLoading()"
+		x-on:htmx:after-swap="stopLoading()"
+		x-on:htmx:response-error="stopLoading()"
+	>
+		if c.BulkActionPositionStr.String() == "header" {
+			@c.BulkActionSection()
+		}
+		<div class="table-content-wrapper">
+			<div class="table-scroll-wrapper">
+				<table class="table w-full">
+					@c.TableHeader()
+					// Render BOTH the skeleton and the real body
+					if c.IsInfinitelyScrolling {
+						@c.TableBody()
+					} else {
+						<template x-if="shouldShowSkeleton">
+							@c.TableSkeleton()
+						</template>
+						<template x-if="!shouldShowSkeleton">
+							@c.TableBody()
+						</template>
+					}
+				</table>
+			</div>
+			@c.BelowContent()
+		</div>
+	</div>
 }
 
 templ (c *Table[T]) TableBody() {
-    <tbody>
-        @c.TableRows()
-        if c.IsInfinitelyScrolling {
-            {{
-                columnCount := len(c.Columns)
-                if c.HasBulkActions() {
-                    columnCount += 1
-                }
-                if c.HasRowActions() {
-                    columnCount += 1
-                }
-            }}
-            <tr x-show="loading" class="animate-pulse text-center">
-                <td colspan={fmt.Sprintf("%d", columnCount)} class="py-4">
-                    Loading more...
-                </td>
-            </tr>
-        }
-
-    </tbody>
+	<tbody>
+		@c.TableRows()
+		if c.IsInfinitelyScrolling {
+			{{
+				columnCount := len(c.Columns)
+				if c.HasBulkActions() {
+					columnCount += 1
+				}
+				if c.HasRowActions() {
+					columnCount += 1
+				}
+			}}
+			<tr x-show="loading" class="animate-pulse text-center">
+				<td colspan={ fmt.Sprintf("%d", columnCount) } class="py-4">
+					Loading more...
+				</td>
+			</tr>
+		}
+	</tbody>
 }
 
 templ (c *Table[T]) TableHeader() {
-    <thead class="table-header">
-        <tr>
-            if c.HasBulkActions() {
-                <th @click.stop class="table-header-checkbox-cell">
-                    <div class="table-header-checkbox-wrapper">
-                        @components.NewSwitchConcrete("id").
-                            Label("").
-                            CheckBox().
-                            Attributes(map[string]any{
-                                "@change":  "toggleSelectAllVisibleRows()",
-                                ":checked": "isAllVisibleRowsSelected()",
-                            }).
-                            Component()
-                    </div>
-                </th>
-            }
-            for _, column := range c.Columns {
-
-                <th class={ templ.KV("table-header-cell-sortable", column.IsSortable()) }>
-                    if column.IsSortable() {
-                        <div class="table-header-sort-icon"
-                            x-data="global_table_sort"
-                            data-sort-col={ column.GetLabel() }
-                            @click="toggle"
-                        >
-                            { column.GetLabel() }
-                            <span>
-                                <span x-show="isAsc">
-                                    @icons.ChevronUp.Component()
-                                </span>
-                                <span x-show="isDesc">
-                                    @icons.ChevronDown.Component()
-                                </span>
-                                <span x-show="isNone">
-                                    @icons.ChevronsUpDown.Component()
-                                </span>
-                            </span>
-                        </div>
-                    } else {
-                        { column.GetLabel() }
-                    }
-                </th>
-            }
-            if c.HasRowActions() {
-                <th></th>
-            }
-        </tr>
-    </thead>
+	<thead class="table-header">
+		<tr>
+			if c.HasBulkActions() {
+				<th @click.stop class="table-header-checkbox-cell">
+					<div class="table-header-checkbox-wrapper">
+						@components.NewSwitchConcrete("id").
+							Label("").
+							CheckBox().
+							Attributes(map[string]any{
+								"@change":  "toggleSelectAllVisibleRows()",
+								":checked": "isAllVisibleRowsSelected()",
+							}).
+							Component()
+					</div>
+				</th>
+			}
+			for _, column := range c.Columns {
+				{{ key, _ := templ.JSONString(column.GetKey()) }}
+				<th
+					class={ templ.KV("table-header-cell-sortable", column.IsSortable()) }
+					x-show={ "!isColumnHidden('" + key + "')" }
+				>
+					if column.IsSortable() {
+						<div
+							class="table-header-sort-icon"
+							x-data="global_table_sort"
+							data-sort-col={ column.GetLabel() }
+							@click="toggle"
+						>
+							{ column.GetLabel() }
+							<span>
+								<span x-show="isAsc">
+									@icons.ChevronUp.Component()
+								</span>
+								<span x-show="isDesc">
+									@icons.ChevronDown.Component()
+								</span>
+								<span x-show="isNone">
+									@icons.ChevronsUpDown.Component()
+								</span>
+							</span>
+						</div>
+					} else {
+						{ column.GetLabel() }
+					}
+				</th>
+			}
+			if c.HasRowActions() {
+				<th></th>
+			}
+		</tr>
+	</thead>
 }
+
 templ (c *Table[T]) FilterPopover() {
-    if c.HasOneModalFilter() {
-        <div x-data="global_filter_popover" class="filter-popover">
-            <button
-                x-ref="popoverButton"
-                @click="popoverOpen = !popoverOpen"
-                class="filter-popover-trigger"
-            >
-                @icons.Funnel.Component()
-                <span
-                    x-show="activeFilterCount() > 0"
-                    x-text="activeFilterCount()"
-                    class="filter-popover-badge"
-                    x-cloak
-                ></span>
-            </button>
-            <div
-                x-ref="popover"
-                x-show="popoverOpen"
-                x-trap.inert="popoverOpen"
-                @click.away="handleClickAway"
-                @modalfilter.window="isModalFilterOpen = true"
-                @modalfilter-close.window="isModalFilterOpen = false"
-                @keydown.escape.window="popoverOpen = false"
-                x-anchor.bottom.flip.shift.offset.8="$refs.popoverButton"
-                class="filter-popover-content"
-                x-cloak
-                x-transition:enter.duration.300ms
-                x-transition:leave.duration.200ms
-            >
-                <div class="filter-popover-inner">
-                    <div class="filter-popover-header">
-                        <h3 class="filter-popover-title">Filters</h3>
-                        <button
-                            :data-disabled="noActiveFilters"
-                            @click="resetFilters"
-                        >
-                            Reset
-                        </button>
-                    </div>
-                    <div class="filter-popover-list">
-                        for _, filter := range c.Filters {
-                            if filter.IsInFilterModal() {
-                                @filter.Component()
-                            }
-                        }
-                    </div>
-                </div>
-            </div>
-        </div>
-    }
+	if c.HasOneModalFilter() {
+		<div x-data="global_filter_popover" class="filter-popover">
+			<button
+				x-ref="popoverButton"
+				@click="popoverOpen = !popoverOpen"
+				class="filter-popover-trigger"
+			>
+				@icons.Funnel.Component()
+				<span
+					x-show="activeFilterCount() > 0"
+					x-text="activeFilterCount()"
+					class="filter-popover-badge"
+					x-cloak
+				></span>
+			</button>
+			<div
+				x-ref="popover"
+				x-show="popoverOpen"
+				x-trap.inert="popoverOpen"
+				@click.away="handleClickAway"
+				@modalfilter.window="isModalFilterOpen = true"
+				@modalfilter-close.window="isModalFilterOpen = false"
+				@keydown.escape.window="popoverOpen = false"
+				x-anchor.bottom.flip.shift.offset.8="$refs.popoverButton"
+				class="filter-popover-content"
+				x-cloak
+				x-transition:enter.duration.300ms
+				x-transition:leave.duration.200ms
+			>
+				<div class="filter-popover-inner">
+					<div class="filter-popover-header">
+						<h3 class="filter-popover-title">Filters</h3>
+						<button
+							:data-disabled="noActiveFilters"
+							@click="resetFilters"
+						>
+							Reset
+						</button>
+					</div>
+					<div class="filter-popover-list">
+						for _, filter := range c.Filters {
+							if filter.IsInFilterModal() {
+								@filter.Component()
+							}
+						}
+					</div>
+				</div>
+			</div>
+		</div>
+	}
+}
+
+templ (c *Table[T]) ColumnVisibilityPopover() {
+	if c.HasToggleableColumns() {
+		<div x-data="global_filter_popover" class="filter-popover">
+			<button
+				x-ref="popoverButton"
+				@click="popoverOpen = !popoverOpen"
+				class="filter-popover-trigger"
+				aria-label="Toggle columns"
+			>
+				@icons.Columns3.Component()
+			</button>
+			<div
+				x-ref="popover"
+				x-show="popoverOpen"
+				x-trap.inert="popoverOpen"
+				@click.away="handleClickAway"
+				@keydown.escape.window="popoverOpen = false"
+				x-anchor.bottom.flip.shift.offset.8="$refs.popoverButton"
+				class="filter-popover-content col-visibility-popover-content"
+				x-cloak
+				x-transition:enter.duration.300ms
+				x-transition:leave.duration.200ms
+			>
+				<div class="filter-popover-inner">
+					<div class="filter-popover-header">
+						<h3 class="filter-popover-title">Columns</h3>
+					</div>
+					<div class="col-visibility-list" role="listbox" aria-multiselectable="true">
+						for _, col := range c.Columns {
+							if col.IsToggleable() {
+								<div
+									role="option"
+									tabindex="0"
+									:aria-selected={ "!isColumnHidden('" + col.GetKey() + "')" }
+									@click={ "toggleColumnVisibility('" + col.GetKey() + "')" }
+									@keydown.enter={ "toggleColumnVisibility('" + col.GetKey() + "')" }
+									@keydown.space.prevent={ "toggleColumnVisibility('" + col.GetKey() + "')" }
+								>
+									<span>{ col.GetLabel() }</span>
+									<template x-if={ "!isColumnHidden('" + col.GetKey() + "')" }>
+										@icons.Check.Component()
+									</template>
+								</div>
+							}
+						}
+					</div>
+				</div>
+			</div>
+		</div>
+	}
 }
 
 templ (c *Table[T]) TableSkeleton() {
-    {{
-        columnCount := len(c.Columns)
-        if c.HasBulkActions() {
-            columnCount += 1
-        }
-        if c.HasRowActions() {
-            columnCount += 1
-        }
-    }}
-    <tbody class="animate-pulse">
-        for i := 0; i < int(c.TableFooter.Paginator.PerPage); i++ {
-            <tr class="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
-                // Checkbox Column Skeleton
-                if c.HasBulkActions() {
-                    <td class="table-row-checkbox-cell">
-                        <div class="table-row-checkbox-wrapper">
-                            <div class="h-4 w-4 rounded bg-muted"></div>
-                        </div>
-                    </td>
-                }
-
-                // Data Columns Skeleton
-                for _ = range c.Columns {
-                    <td>
-                        if i % 2 == 0 {
-                            <div class="h-4 w-[80%] rounded bg-muted"></div>
-                        } else {
-                            <div class="h-4 w-[60%] rounded bg-muted"></div>
-                        }
-                    </td>
-                }
-
-                // Actions Column Skeleton
-                if c.HasRowActions() {
-                    <td class="table-row-actions-cell">
-                        <div class="flex justify-end gap-2">
-                             <div class="h-8 w-8 rounded bg-muted"></div>
-                        </div>
-                    </td>
-                }
-            </tr>
-        }
-    </tbody>
+	{{
+		columnCount := len(c.Columns)
+		if c.HasBulkActions() {
+			columnCount += 1
+		}
+		if c.HasRowActions() {
+			columnCount += 1
+		}
+	}}
+	<tbody class="animate-pulse">
+		for i := 0; i < int(c.TableFooter.Paginator.PerPage); i++ {
+			<tr class="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
+				// Checkbox Column Skeleton
+				if c.HasBulkActions() {
+					<td class="table-row-checkbox-cell">
+						<div class="table-row-checkbox-wrapper">
+							<div class="h-4 w-4 rounded bg-muted"></div>
+						</div>
+					</td>
+				}
+				// Data Columns Skeleton
+				for _, col := range c.Columns {
+					<td x-show={ "!isColumnHidden('" + col.GetKey() + "')" }>
+						if i % 2 == 0 {
+							<div class="h-4 w-[80%] rounded bg-muted"></div>
+						} else {
+							<div class="h-4 w-[60%] rounded bg-muted"></div>
+						}
+					</td>
+				}
+				// Actions Column Skeleton
+				if c.HasRowActions() {
+					<td class="table-row-actions-cell">
+						<div class="flex justify-end gap-2">
+							<div class="h-8 w-8 rounded bg-muted"></div>
+						</div>
+					</td>
+				}
+			</tr>
+		}
+	</tbody>
 }
 
 // Seperated because it needs to be a fragment with <tbody> parent for HTMX to swap correctly
 templ (c *Table[T]) TableRows() {
-    for _, tableRow := range c.TableRowInstances {
-        @tableRow.Component()
-    }
-
+	for _, tableRow := range c.TableRowInstances {
+		@tableRow.Component()
+	}
 }
 
 templ (c *Table[T]) BelowContent() {
-    if c.ActiveFilterPositionStr.String() == "footer" {
-        @c.ActiveFilters()
-    }
-    if c.BulkActionPositionStr.String() == "footer" {
-        @c.BulkActionSection()
-    }
-    if c.IsInfinitelyScrolling == false {
-        @c.TableFooter.Component()
-    }
+	if c.ActiveFilterPositionStr.String() == "footer" {
+		@c.ActiveFilters()
+	}
+	if c.BulkActionPositionStr.String() == "footer" {
+		@c.BulkActionSection()
+	}
+	if c.IsInfinitelyScrolling == false {
+		@c.TableFooter.Component()
+	}
 }
-
 
 func (c *Table[T]) getTableStyles() string {
 	if c.IsInfinitelyScrolling {
@@ -435,3 +487,4 @@ func (c *Table[T]) getTableStyles() string {
 	}
 	return ""
 }
+
