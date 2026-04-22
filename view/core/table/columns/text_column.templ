@@ -1,8 +1,7 @@
 package columns
 
 import "github.com/iridiumgo/iridium/core/table/column/components"
-import 	"github.com/iridiumgo/iridium/core"
-
+import "github.com/iridiumgo/iridium/core"
 
 type TextColumn[T core.Model] struct {
 	components.TextColumnInstance[T]
@@ -14,9 +13,9 @@ func NewConcreteTextColumn[T core.Model](u components.TextColumnInstance[T]) *Te
 	}
 }
 
-
 templ (tc *TextColumn[T]) Component() {
-	<td { tc.CellAttributesMap... }>
+	{{ key, _ := templ.JSONString(tc.Key) }}
+	<td x-show={ "!isColumnHidden('" + key + "')" } { tc.AttributesMap... }>
 		{ tc.ValueStr }
 	</td>
 }

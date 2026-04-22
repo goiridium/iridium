@@ -172,7 +172,7 @@ func (rt *TableResolvable[M]) resolveActions(c *ctxDriver.Column) *collections.O
 func (rt *TableResolvable[T]) ResolveColumns(ctx *ctxDriver.Column) *collections.OrderedMap[string, column.IColumnConcrete[T]] {
 	var columns = collections.NewOrderedMap[string, column.IColumnConcrete[T]]()
 	for _, pair := range rt.TableDefinition.ColumnsMap.Items() {
-		if pair.Value.IsHidden() {
+		if pair.Value.ShouldHide(ctx) {
 			continue
 		}
 		columns.Set(pair.Key, pair.Value.Resolve(ctx))

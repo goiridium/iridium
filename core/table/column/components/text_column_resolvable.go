@@ -71,6 +71,29 @@ func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) LabelFn(fn func(ctx 
 	return tcr
 }
 
+func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) Toggleable() *TextColumnResolvable[T, SearchQuery, SortQuery] {
+	tcr.ToggleableBool = true
+	return tcr
+}
+
+func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) HiddenByDefault() *TextColumnResolvable[T, SearchQuery, SortQuery] {
+	tcr.ToggleableBool = true
+	tcr.HiddenByDefaultBool = true
+	return tcr
+}
+
+// Exclude permanently hides this column server-side. It will never be sent to the frontend.
+func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) Exclude() *TextColumnResolvable[T, SearchQuery, SortQuery] {
+	tools.SetFieldValue(&tcr.HiddenBool, true)
+	return tcr
+}
+
+// ExcludeFn hides this column server-side when the provided callback returns true.
+func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) ExcludeFn(fn func(ctx *ctxDriver.Column) bool) *TextColumnResolvable[T, SearchQuery, SortQuery] {
+	tools.SetFieldValue(&tcr.HiddenBool, fn)
+	return tcr
+}
+
 // Sortable allows you to make this column sortable. Iridium's drivers provide default sorting for most columns. See any of the
 // GormSortable, ArraySortable, or ApiSortable methods for more information on defining how your sort query is performed.
 func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) Sortable() *TextColumnResolvable[T, SearchQuery, SortQuery] {
@@ -113,7 +136,4 @@ func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) SearchQueryUsing(fn 
 	return tcr
 }
 
-// END GENERATED METHODS
-
-// END GENERATED METHODS
 // END GENERATED METHODS

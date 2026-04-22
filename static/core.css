@@ -2576,6 +2576,30 @@
         @apply opacity-50 cursor-not-allowed pointer-events-none underline;
     }
 
+    /* Column visibility popover — tighter width than filter popover */
+    .col-visibility-popover-content {
+        @apply min-w-[180px];
+    }
+
+    .col-visibility-list {
+        @apply flex flex-col p-1;
+
+        [role='option'] {
+            @apply relative flex cursor-default select-none items-center justify-between
+            rounded-sm px-2 py-1.5 text-sm outline-none transition-colors
+            [&_svg]:shrink-0 [&_svg]:size-4 [&_svg]:text-foreground w-full;
+
+            &:hover,
+            &:focus-visible {
+                @apply bg-accent text-accent-foreground cursor-pointer;
+            }
+
+            &[aria-selected='false'] svg {
+                @apply invisible;
+            }
+        }
+    }
+
 }
 
 /* Tabs */

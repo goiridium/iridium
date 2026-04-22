@@ -17,6 +17,8 @@ type ColumnResolvable[T core.Model, SearchQuery any, SortQuery any] struct {
 	HiddenBool          tools.Resolvable[*ctxDriver.Column, bool]
 	SortableBool        tools.Resolvable[*ctxDriver.Column, bool]
 	SearchableBool      tools.Resolvable[*ctxDriver.Column, bool]
+	ToggleableBool      bool
+	HiddenByDefaultBool bool
 
 	// Driver-specific query functions
 	SearchQueryFn              SearchQuery
@@ -50,6 +52,43 @@ func (tcr *ColumnResolvable[T, SearchQuery, SortQuery]) GetKey() string {
 
 func (tcr *ColumnResolvable[T, SearchQuery, SortQuery]) IsHidden() bool {
 	return false
+}
+
+func (tcr *ColumnResolvable[T, SearchQuery, SortQuery]) ShouldHide(ctx *ctxDriver.Column) bool {
+	return tcr.HiddenBool.Get(ctx)
+}
+
+// Toggleable makes this column user-togglable in the column visibility UI.
+func (tcr *ColumnResolvable[T, SearchQuery, SortQuery]) Toggleable() *ColumnResolvable[T, SearchQuery, SortQuery] {
+	tcr.ToggleableBool = true
+	return tcr
+}
+
+// HiddenByDefault makes this column hidden by default in the column visibility UI (implies Toggleable).
+func (tcr *ColumnResolvable[T, SearchQuery, SortQuery]) HiddenByDefault() *ColumnResolvable[T, SearchQuery, SortQuery] {
+	tcr.ToggleableBool = true
+	tcr.HiddenByDefaultBool = true
+	return tcr
+}
+
+// Exclude permanently hides this column server-side. It will never be sent to the frontend.
+func (tcr *ColumnResolvable[T, SearchQuery, SortQuery]) Exclude() *ColumnResolvable[T, SearchQuery, SortQuery] {
+	tools.SetFieldValue(&tcr.HiddenBool, true)
+	return tcr
+}
+
+// ExcludeFn hides this column server-side when the provided callback returns true.
+func (tcr *ColumnResolvable[T, SearchQuery, SortQuery]) ExcludeFn(fn func(ctx *ctxDriver.Column) bool) *ColumnResolvable[T, SearchQuery, SortQuery] {
+	tools.SetFieldValue(&tcr.HiddenBool, fn)
+	return tcr
+}
+
+// IncludeFn hides this column server-side when the provided callback returns false.
+func (tcr *ColumnResolvable[T, SearchQuery, SortQuery]) IncludeFn(fn func(ctx *ctxDriver.Column) bool) *ColumnResolvable[T, SearchQuery, SortQuery] {
+	tools.SetFieldValue(&tcr.HiddenBool, func(ctx *ctxDriver.Column) bool {
+		return !fn(ctx)
+	})
+	return tcr
 }
 
 func (rc *ColumnResolvable[T, SearchQuery, SortQuery]) Resolve(ctx *ctxDriver.Column) *ColumConcrete[T] {

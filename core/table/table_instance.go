@@ -40,6 +40,35 @@ func (tc *TableInstance[T]) HasBulkActions() bool {
 	return len(tc.BulkActions) > 0
 }
 
+func (tc *TableInstance[T]) HasToggleableColumns() bool {
+	for _, col := range tc.Columns {
+		if col.IsToggleable() {
+			return true
+		}
+	}
+	return false
+}
+
+func (tc *TableInstance[T]) GetDefaultHiddenColumnKeys() []string {
+	var keys []string
+	for _, col := range tc.Columns {
+		if col.IsHiddenByDefault() {
+			keys = append(keys, col.GetKey())
+		}
+	}
+	return keys
+}
+
+func (tc *TableInstance[T]) GetAllToggleableColumnKeys() []string {
+	var keys []string
+	for _, col := range tc.Columns {
+		if col.IsToggleable() {
+			keys = append(keys, col.GetKey())
+		}
+	}
+	return keys
+}
+
 func (tc *TableInstance[T]) HasFilters() bool {
 	return len(tc.Filters) > 0
 }

@@ -25,6 +25,8 @@ type IColumn[T core.Model] interface {
 	GetLabel() string
 	IsSortable() bool
 	IsSearchable() bool
+	IsToggleable() bool
+	IsHiddenByDefault() bool
 	GetWidth() string
 	GetAttributes() templ.Attributes
 }

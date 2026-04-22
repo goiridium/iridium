@@ -29,6 +29,8 @@ export default () => ({
     search: '',
     page: 1,
     perPage: 10,
+    hiddenColumns: [],
+    allToggleableColumnKeys: [],
 
     // Config (read from data-table-config in init)
     pollInterval: 0,
@@ -53,6 +55,8 @@ export default () => ({
                 this.basePath = config.basePath ?? '';
                 this.feId = config.feid ?? '';
                 this.isInfinite = config.infinite ?? false;
+                this.allToggleableColumnKeys = config.allToggleableColKeys ?? [];
+                this.hiddenColumns = config.defaultHiddenColKeys ?? [];
             } catch { /* ignore parse errors */ }
         }
 
@@ -74,6 +78,11 @@ export default () => ({
         window.addEventListener('table-filter:change', (e) => {
             const { name, value } = e.detail;
             this.setFilter(name, value);
+        });
+
+        window.addEventListener(`table-columns:change:${this.feId}`, (e) => {
+            const { visibleKeys } = e.detail;
+            this.hiddenColumns = this.allToggleableColumnKeys.filter(k => !visibleKeys.includes(k));
         });
 
         // Create event listener for table pagination change
@@ -404,6 +413,18 @@ export default () => ({
     },
     activeFilterEntries() {
         return Object.entries(this.filters);
+    },
+
+    // Column Visibility
+    isColumnHidden(key) {
+        return this.hiddenColumns.includes(key);
+    },
+    toggleColumnVisibility(key) {
+        if (this.hiddenColumns.includes(key)) {
+            this.hiddenColumns = this.hiddenColumns.filter(k => k !== key);
+        } else {
+            this.hiddenColumns = [...this.hiddenColumns, key];
+        }
     },
 
     // TABLE ROW //

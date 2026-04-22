@@ -117,6 +117,29 @@ func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) LabelFn(fn func(ctx
 	return tcr
 }
 
+func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) Toggleable() *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
+	tcr.ToggleableBool = true
+	return tcr
+}
+
+func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) HiddenByDefault() *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
+	tcr.ToggleableBool = true
+	tcr.HiddenByDefaultBool = true
+	return tcr
+}
+
+// Exclude permanently hides this column server-side. It will never be sent to the frontend.
+func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) Exclude() *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
+	tools.SetFieldValue(&tcr.HiddenBool, true)
+	return tcr
+}
+
+// ExcludeFn hides this column server-side when the provided callback returns true.
+func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) ExcludeFn(fn func(ctx *ctxDriver.Column) bool) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
+	tools.SetFieldValue(&tcr.HiddenBool, fn)
+	return tcr
+}
+
 // Sortable allows you to make this column sortable. Iridium's drivers provide default sorting for most columns. See any of the
 // GormSortable, ArraySortable, or ApiSortable methods for more information on defining how your sort query is performed.
 func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) Sortable() *BadgeColumnResolvable[T, SearchQuery, SortQuery] {

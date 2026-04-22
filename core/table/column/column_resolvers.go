@@ -19,6 +19,8 @@ func RegisterColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
 				LabelStr:                   rc.LabelStr.Get(ctx),
 				SortableBool:               rc.SortableBool.Get(ctx),
 				SearchableBool:             rc.SearchableBool.Get(ctx),
+				ToggleableBool:             rc.ToggleableBool,
+				HiddenByDefaultBool:        rc.HiddenByDefaultBool,
 				SearchQueryFn:              rc.SearchQueryFn,
 				SortQueryFn:                rc.SortQueryFn,
 				UsingCustomSearchQueryBool: rc.UsingCustomSearchQueryBool,
