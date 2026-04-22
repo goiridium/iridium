@@ -30,7 +30,7 @@ func GenerateLiveButtonFieldAttributes[T core.Model](field *field.BaseFormFieldC
 }
 
 func generateLiveRouteAttributes[T core.Model](field *field.BaseFormFieldConcrete, ctx *ctxForm.Field[T], attrFn func(route string) map[string]any) (map[string]any, error) {
-	var att = field.AttributesMap
+	att := field.AttributesMap
 	if field.LiveBool == true {
 		panelStr := ctx.GetPanelPath()
 		if ctx.Request == nil {
@@ -43,10 +43,12 @@ func generateLiveRouteAttributes[T core.Model](field *field.BaseFormFieldConcret
 			return nil, err
 		}
 		url := panelStr + route + routes.FormLiveRoute
-		var result map[string]any
-		result = attrFn(url)
+		result := attrFn(url)
 		maps.Copy(result, att)
 		return result, nil
 	}
-	return att, nil
+	// Always return a fresh copy — callers may mutate the result.
+	result := make(map[string]any, len(att))
+	maps.Copy(result, att)
+	return result, nil
 }

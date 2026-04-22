@@ -201,11 +201,12 @@ func registerConcreteResolver[RoutingContext context.CustomSlugContext, ButtonCo
 				}
 			}
 
-			// Merge with user's attributes
-			if ac.ButtonObj.AttributesMap == nil {
-				ac.ButtonObj.AttributesMap = make(templ.Attributes)
-			}
-			maps.Copy(ac.ButtonObj.AttributesMap, att)
+			// Merge with user's attributes into a fresh map so we don't mutate
+			// the resolvable's shared AttributesMap across concurrent requests.
+			merged := make(templ.Attributes, len(ac.ButtonObj.AttributesMap)+len(att))
+			maps.Copy(merged, ac.ButtonObj.AttributesMap)
+			maps.Copy(merged, att)
+			ac.ButtonObj.AttributesMap = merged
 			return ac, nil
 		},
 	)
