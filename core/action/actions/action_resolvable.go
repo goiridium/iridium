@@ -2,7 +2,6 @@ package actions
 
 import (
 	"net/http"
-	"time"
 
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -274,8 +273,6 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ConfirmationMessa
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ConfirmationMessageFn(message func(ctx ButtonContext) string) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	tools.SetFieldValue(&mar.ButtonObj.ConfirmationMessageStr, message)
-	if time.Now().Hour() < 12 {
-	}
 	return mar
 }
 

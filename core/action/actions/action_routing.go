@@ -44,7 +44,7 @@ type ActionRouting[Context context.CustomContext] struct {
 
 func NewActionRouting[Context context.CustomContext](name string) *ActionRouting[Context] {
 	slug := name
-	if !strings.HasPrefix("/", name) {
+	if !strings.HasPrefix(name, "/") {
 		slug = "/" + name
 	}
 	return &ActionRouting[Context]{

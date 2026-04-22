@@ -35,7 +35,7 @@ func (l *LocalFileUploader) uuidPrefix() (uid string, prefix string) {
 
 func (l *LocalFileUploader) Process(fileHeaders []*FileMetadata, tmpDirectory string) (string, error) {
 	if len(fileHeaders) != 1 {
-		return "", fmt.Errorf("expected at least one file header, got 0")
+		return "", fmt.Errorf("expected exactly one file header, got %d", len(fileHeaders))
 	}
 	targetFile := fileHeaders[0]
 
@@ -154,7 +154,11 @@ func (l *LocalFileUploader) AssertUUID(uid string) error {
 }
 
 func (l *LocalFileUploader) StripUUIDPrefix(name string) string {
-	return strings.Split(name, UUID_DELIMITER)[1]
+	parts := strings.SplitN(name, UUID_DELIMITER, 2)
+	if len(parts) < 2 {
+		return name
+	}
+	return parts[1]
 }
 
 func (l *LocalFileUploader) Load(w http.ResponseWriter, r *http.Request, fileUid string, targetedPath string) error {
@@ -236,7 +240,7 @@ func (l *LocalFileUploader) countFiles(targetedPath string) (int, error) {
 	}
 	count := 0
 	for _, entry := range entries {
-		if !entry.IsDir() {
+		if entry.IsDir() {
 			continue
 		}
 		count++

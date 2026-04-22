@@ -96,6 +96,11 @@ func RequireUserAccount(next http.Handler) http.Handler {
 		}
 
 		// ---- Load user from DB ----
+		if user.UserFactory == nil {
+			logger.Error("[All] user.UserFactory is not configured")
+			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			return
+		}
 		userType := user.UserFactory()
 		user, err := userType.GetById(userID)
 		if err != nil {
