@@ -3,6 +3,7 @@ package files
 import (
 	"fmt"
 	"io"
+	"mime"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -178,12 +179,22 @@ func (l *LocalFileUploader) Load(w http.ResponseWriter, r *http.Request, fileUid
 
 	cleanName := strings.TrimPrefix(fileName, fileUid+UUID_DELIMITER)
 
-	w.Header().Set("Content-Disposition", fmt.Sprintf("inline; filename=\"%s\"", cleanName))
+	// mime.FormatMediaType handles quoting/escaping per RFC 2231 so filenames
+	// containing quotes or CRLF can't break out of the header.
+	disposition := mime.FormatMediaType("inline", map[string]string{"filename": cleanName})
+	if disposition == "" {
+		disposition = "inline"
+	}
+	w.Header().Set("Content-Disposition", disposition)
 	if l.LoadCorsEnabledBool {
 		w.Header().Set("Access-Control-Expose-Headers", "Content-Disposition")
 	}
 
-	fileStat, _ := file.Stat()
+	fileStat, err := file.Stat()
+	if err != nil {
+		http.Error(w, "Could not stat file", http.StatusInternalServerError)
+		return err
+	}
 	http.ServeContent(w, r, cleanName, fileStat.ModTime(), file)
 	return nil
 }

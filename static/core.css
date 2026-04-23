@@ -317,6 +317,13 @@
         @apply flex-1 min-w-0;
     }
 
+    /* Fixed-width controls (switches/checkboxes) should not be grown by the
+       inline wrapper's flex-1 rule above. Without this, side-by-side toggles
+       each expand to fill their wrapper's remaining space. */
+    .ir-field-wrapper-inline > input[type='checkbox'] {
+        @apply flex-none;
+    }
+
     .ir-field-label-inner {
         @apply inline-flex items-center gap-1 text-sm;
     }

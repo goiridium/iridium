@@ -77,6 +77,7 @@ func ErrorPages(next http.Handler) http.Handler {
 					return
 				}
 				handleErrorPage(w, r, captured.status, comp)
+				return
 			case http.StatusInternalServerError:
 				comp, err := bootstrap.ResolveStaticView(views.ErrorInternalServerErrorView)
 				if err != nil {

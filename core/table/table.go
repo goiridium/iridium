@@ -27,8 +27,12 @@ func HandleTableRows[T core.Model](t *TableResolvable[T]) http.HandlerFunc {
 		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*TableResolvable[T], *TableInstance[T], *ctxDriver.Column](
 			w, r, resolvers.TableResolverList, views.TableRow, t,
 		)
-		err = comp.Render(r.Context(), w)
 		if err != nil {
+			logger.Assert(err.Error())
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		if err := comp.Render(r.Context(), w); err != nil {
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			return
 		}
@@ -61,8 +65,12 @@ func HandleTable[T core.Model](t *TableResolvable[T]) http.HandlerFunc {
 		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*TableResolvable[T], templ.Component, *ctxDriver.Column](
 			w, r, resolvers.TableResolverList, views.TableViewBase, t,
 		)
-		err = comp.Render(r.Context(), w)
 		if err != nil {
+			logger.Assert(err.Error())
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		if err := comp.Render(r.Context(), w); err != nil {
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			return
 		}

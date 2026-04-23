@@ -109,8 +109,13 @@ func (a *Panel) ID(id string) *Panel {
 	return a
 }
 
+// Path sets the URL prefix under which this panel is mounted. The prefix is
+// normalized to start with a leading "/". An empty string is treated as the
+// root path "/".
 func (a *Panel) Path(path string) *Panel {
-	if path[0] != '/' {
+	if path == "" {
+		path = "/"
+	} else if path[0] != '/' {
 		path = "/" + path
 	}
 	a.path = path

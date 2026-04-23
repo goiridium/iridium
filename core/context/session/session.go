@@ -21,7 +21,7 @@ func FromCtx(ctx context.CustomContext) *SessionVars {
 	}
 }
 func (a *SessionVars) User() (user.IUser, bool) {
-	session, err := auth.Store.Get(a.ctx.GetRequest(), "iridium-session")
+	session, err := auth.Store.Get(a.ctx.GetRequest(), ctxkeys.AuthSessionId)
 	if err != nil {
 		return nil, false
 	}

@@ -64,10 +64,32 @@ func (b *Broker) NoAuth() *Broker {
 	return b
 }
 
-// Start runs the broker loop in a goroutine. Needs to be called at startup
+// Start runs the broker loop in a goroutine. Needs to be called at startup.
+// The loop is self-restarting: a panic in the dispatch path is logged and
+// the loop resumes, so a single bad message does not take SSE down for the
+// entire process.
 func (b *Broker) Start() *Broker {
-	go b.listen()
+	go func() {
+		for {
+			if crashed := b.runListen(); !crashed {
+				return
+			}
+		}
+	}()
 	return b
+}
+
+// runListen runs the broker event loop. Returns true if it exited due to a
+// panic (Start will relaunch it), false on graceful termination.
+func (b *Broker) runListen() (crashed bool) {
+	defer func() {
+		if r := recover(); r != nil {
+			logger.Error(fmt.Sprintf("[SSE] broker panic: %v", r))
+			crashed = true
+		}
+	}()
+	b.listen()
+	return false
 }
 
 func (b *Broker) listen() {
@@ -132,12 +154,21 @@ func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	flusher.Flush()
 	logger.Debug("[SSE] Connection response flushed.")
 
-	// Register client
+	// Register client. Use a bounded wait so a stalled broker loop can't
+	// hang this HTTP goroutine indefinitely.
 	messageChan := make(chan string, ClientMessageBufferSize)
-	b.NewClients <- clientConnection{
+	select {
+	case b.NewClients <- clientConnection{
 		Channel:   messageChan,
 		UserID:    userID,
 		SessionID: sessionID,
+	}:
+	case <-time.After(time.Second):
+		logger.Warn("[SSE] Timed out registering client; broker stalled")
+		http.Error(w, "SSE unavailable", http.StatusServiceUnavailable)
+		return
+	case <-r.Context().Done():
+		return
 	}
 
 	defer func() {
@@ -226,5 +257,12 @@ func (b *Broker) send(targetUserID uint, targetSessionID *string, eventName stri
 		internalMsg.TargetSessionID = targetSessionID
 	}
 
-	b.Notifier <- internalMsg
+	// Never block the caller on a full Notifier buffer: if the broker is
+	// stalled or saturated, drop the event and log rather than propagate
+	// backpressure into the request handlers that called Send.
+	select {
+	case b.Notifier <- internalMsg:
+	default:
+		logger.Warn("[SSE] Notifier buffer full; dropping event " + eventName)
+	}
 }

@@ -1,12 +1,16 @@
 package iridium
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net"
 	"net/http"
 	"os"
+	"os/signal"
 	"strconv"
+	"syscall"
+	"time"
 
 	defaults2 "github.com/iridiumgo/iridium/bootstrap/defaults"
 	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
@@ -60,7 +64,22 @@ func Serve(mux *http.ServeMux, app *IridiumApp) {
 		os.Exit(1)
 	}
 
-	server := &http.Server{Handler: mux}
+	// Conservative defaults protect against Slowloris and runaway requests.
+	// WriteTimeout is deliberately unset so SSE long-lived streams aren't
+	// killed mid-connection; tune here if you introduce non-SSE long polls.
+	//
+	// MaxHeaderBytes caps per-connection header size — this applies to the
+	// SSE handshake (and any future WebSocket upgrade), not the streamed
+	// body that follows. Go's default is 1 MiB, which is a Slowloris-style
+	// DoS footgun; 64 KiB is generous for legitimate traffic (cookies +
+	// CSRF + Referer + HTMX headers all fit comfortably under 8 KiB).
+	server := &http.Server{
+		Handler:           mux,
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		IdleTimeout:       120 * time.Second,
+		MaxHeaderBytes:    1 << 16, // 64 KiB
+	}
 	app.Config.AppPort = strconv.Itoa(port)
 
 	if app.Config.ShowStartupBanner {
@@ -70,9 +89,28 @@ func Serve(mux *http.ServeMux, app *IridiumApp) {
 			printStartupBanner("")
 		}
 	}
-	if err := server.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
-		logger.Error("error starting server: %s\n", err)
-		os.Exit(1)
+
+	// Graceful shutdown: on SIGINT/SIGTERM, stop accepting new connections
+	// and give in-flight requests up to 30s to complete before forcing exit.
+	shutdownCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	serveErr := make(chan error, 1)
+	go func() { serveErr <- server.Serve(ln) }()
+
+	select {
+	case err := <-serveErr:
+		if err != nil && !errors.Is(err, http.ErrServerClosed) {
+			logger.Error("error starting server: %s\n", err)
+			os.Exit(1)
+		}
+	case <-shutdownCtx.Done():
+		logger.Info("shutdown signal received; draining connections")
+		drainCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		if err := server.Shutdown(drainCtx); err != nil {
+			logger.Error("graceful shutdown failed: %s\n", err)
+		}
 	}
 }
 
