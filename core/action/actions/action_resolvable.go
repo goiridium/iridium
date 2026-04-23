@@ -13,6 +13,7 @@ import (
 	"github.com/iridiumgo/iridium/core/blocks/config"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/net"
 	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/tools"
@@ -286,13 +287,20 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ConfirmationTitle
 	return mar
 }
 
+// ModalTitle is a placeholder setter for the modal dialog title. It is not yet
+// wired through to the modal renderer; calling it surfaces an assertion in
+// development so the missing wiring is loud rather than silent.
+//
+// TODO: plumb title/description through to the modal component and remove the assertion.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalTitle(title string) *ActionResolvable[RoutingContext, ButtonContext, T] {
-
+	logger.Assert("ModalTitle is not yet implemented; value will be ignored")
 	return mar
 }
 
+// ModalDescription is a placeholder setter for the modal dialog description.
+// See ModalTitle.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalDescription(description string) *ActionResolvable[RoutingContext, ButtonContext, T] {
-
+	logger.Assert("ModalDescription is not yet implemented; value will be ignored")
 	return mar
 }
 

@@ -10,6 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/files/util"
 	"github.com/iridiumgo/iridium/core/form/options"
+	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/i18n"
 	"github.com/iridiumgo/iridium/network/helpers"
 )
@@ -98,12 +99,10 @@ func RunFileUploadCallback[T core.Model](v *FormResolvable[T]) http.HandlerFunc 
 				return
 			}
 
-			err = lifecycleManager.RunFileLoadLifecycle(concreteFileUploader, fileUid, targetedPath)
-			if err != nil {
-				http.Error(w, err.Error(), http.StatusInternalServerError)
+			if err := lifecycleManager.RunFileLoadLifecycle(concreteFileUploader, fileUid, targetedPath); err != nil {
+				logger.Error("file load failed: " + err.Error())
+				http.Error(w, i18n.T("errors.internal"), http.StatusInternalServerError)
 				return
-			} else {
-				w.WriteHeader(http.StatusOK)
 			}
 
 		case http.MethodDelete:
@@ -123,7 +122,8 @@ func RunFileUploadCallback[T core.Model](v *FormResolvable[T]) http.HandlerFunc 
 			removeErr := concreteFileUploader.Driver.Remove(fileUid, targetedPath)
 			revertErr := concreteFileUploader.Driver.Revert(fileUid, targetedPath)
 			if removeErr != nil && revertErr != nil {
-				http.Error(w, removeErr.Error(), http.StatusInternalServerError)
+				logger.Error("file remove failed: " + removeErr.Error() + "; revert failed: " + revertErr.Error())
+				http.Error(w, i18n.T("errors.internal"), http.StatusInternalServerError)
 				return
 			}
 			w.WriteHeader(http.StatusOK)

@@ -80,7 +80,7 @@ func (bf *BaseFieldResolvable[T]) Copy() *BaseFieldResolvable[T] {
 		UserDefinedRules:            bf.UserDefinedRules,
 		RelationshipObj:             bf.RelationshipObj,
 		AttributesMap:               bf.AttributesMap,
-		MutateStateBeforeValidateFn: bf.MutateStateBeforeFillFn,
+		MutateStateBeforeValidateFn: bf.MutateStateBeforeValidateFn,
 		MutateStateBeforeFillFn:     bf.MutateStateBeforeFillFn,
 		AfterStateUpdatedFn:         bf.AfterStateUpdatedFn,
 		InlineBool:                  bf.InlineBool,

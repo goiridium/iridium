@@ -1,8 +1,6 @@
 package chart
 
 import (
-	"fmt"
-	"math/rand"
 	"net/http"
 
 	"github.com/a-h/templ"
@@ -85,21 +83,19 @@ func (rw *ChartWidgetResolvable[Context]) Resolve(ctx Context) widget.IWidgetCon
 }
 
 func (rw *ChartWidgetResolvable[Context]) RegisterRoutes(mux wrapper.IMux) {
-	str := fmt.Sprintf("%d", rand.Int())
 	mux.HandleFunc(
-		"/widget/"+rw.Slug+str, func(w http.ResponseWriter, r *http.Request) {
+		"/widget/"+rw.Slug, func(w http.ResponseWriter, r *http.Request) {
 			comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*ChartWidgetResolvable[Context], *ChartWidgetConcrete, Context](
 				w, r, resolvers.ChartWidgetResolver, views.ChartWidget, rw,
 			)
 			if err != nil {
-				logger.Assert(err.Error())
+				logger.Error("chart widget resolve failed: " + err.Error())
 				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 				utils.RenderingError().Render(r.Context(), w)
 				return
 			}
-			err = comp.Render(r.Context(), w)
-			if err != nil {
-				logger.Assert(err.Error())
+			if err := comp.Render(r.Context(), w); err != nil {
+				logger.Error("chart widget render failed: " + err.Error())
 				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 				utils.RenderingError().Render(r.Context(), w)
 				return
@@ -113,7 +109,7 @@ func (rw *ChartWidgetResolvable[Context]) Component(w http.ResponseWriter, r *ht
 		w, r, resolvers.ChartWidgetResolver, views.ChartWidget, rw,
 	)
 	if err != nil {
-		logger.Assert(err.Error())
+		logger.Error("chart widget resolve failed: " + err.Error())
 		return utils.RenderingError()
 	}
 	return comp

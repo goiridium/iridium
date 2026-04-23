@@ -29,7 +29,18 @@ func (rw *responseWriter) WriteHeader(statusCode int) {
 	rw.status = statusCode
 }
 
-// Spa is a middleware function that will permits HTMX requests & wrap full page reloads in content.
+// Spa is the panel's full-page/partial response dispatcher. On HTMX, JSON, or
+// explicit Wrap=false requests it streams the inner handler's response
+// unchanged (partial). On regular navigations and refreshes it buffers the
+// inner response and wraps it in the panel's AppRoot shell so the client
+// always receives a complete HTML document.
+//
+// Caching: because the same URL legitimately serves two different bodies
+// depending on the HX-Request header, we advertise that via Vary. Vary alone
+// is unreliable across browsers for heuristic caching (Safari in particular
+// has known bugs with custom Vary headers), so panel HTML responses are also
+// marked no-store to guarantee the browser refetches on refresh instead of
+// replaying a cached HTMX fragment.
 func Spa(next http.Handler) http.Handler {
 	return http.HandlerFunc(
 		func(w http.ResponseWriter, r *http.Request) {
@@ -40,6 +51,10 @@ func Spa(next http.Handler) http.Handler {
 				next.ServeHTTP(w, r)
 				return
 			}
+
+			// Panel HTML is request-specific (partial vs wrapped). Prevent
+			// browsers from replaying a cached HTMX fragment on refresh.
+			w.Header().Set("Cache-Control", "no-store")
 
 			panelValue := r.Context().Value(ctxkeys.Panel)
 			if panelValue == nil {
