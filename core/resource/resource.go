@@ -44,6 +44,15 @@ func (r *BaseResource[T]) GetIcon() *icon.Icon                       { return r.
 func (r *BaseResource[T]) GetTable() table.TableResolvable[T]        { return r.table }
 func (r *BaseResource[T]) GetForm() form.FormDefinitionResolvable[T] { return r.form }
 
+// Pages registers sub-pages that live underneath this resource's slug in the
+// URL tree (e.g. a custom "/admin/user/analytics" hung off the User resource).
+// The resource's slug is prefixed onto each sub-page's slug automatically,
+// and actions defined on the sub-page are wired into the resource's action
+// tree with the same prefix.
+//
+// This is distinct from Panel.PanelPages (which adds pages *alongside*
+// resources at the panel root) — use Resource.Pages when the page
+// conceptually belongs to one resource.
 func (r *BaseResource[T]) Pages(pages ...IPanel.IPanelPage) *BaseResource[T] {
 	// Register sub pages with prefixed slugs
 	for _, p := range pages {
@@ -54,6 +63,9 @@ func (r *BaseResource[T]) Pages(pages ...IPanel.IPanelPage) *BaseResource[T] {
 	return r
 }
 
+// Driver sets the persistence backend for this resource. The framework uses
+// the driver for table listing, form load/save, and navigation badge counts.
+// See driver.IDriver for the contract implementations must honor.
 func (r *BaseResource[T]) Driver(driver driver.IDriver[T]) *BaseResource[T] {
 	r.driver = driver
 	return r

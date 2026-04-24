@@ -33,7 +33,7 @@ func (a *Context) GetWriter() http.ResponseWriter {
 	return a.Writer
 }
 
-// TOOD - remove since this is duplicated by FromCtx in sessions
+// TODO - remove since this is duplicated by FromCtx in sessions
 func (a *Context) User() (user.IUser, bool) {
 	session, err := auth.Store.Get(a.GetRequest(), ctxkeys.AuthSessionId)
 	if err != nil {

@@ -297,7 +297,6 @@ func ResolveContextFromRequest[T any, C context.CustomContext](resolverName stri
 	factory, okF := factories[key]
 	if !okF {
 		msg := fmt.Sprintf("no context factory registered for type=%s, ctx=%s, name=%q", tType, cType, resolverName)
-		logger.Assert(msg)
 		return zero, errors.New(msg)
 	}
 
@@ -443,7 +442,7 @@ func ResolveComponentFromResolvableWithRequest[T any, M any, C context.CustomCon
 func MustResolveConcreteWithContext[T any, M any, C context.CustomContext](ctx C, resolverName string, v T) M {
 	m, err := ResolveConcreteWithContext[T, M, C](ctx, resolverName, v)
 	if err != nil {
-		logger.Assert("MustResolveConcreteWithContext failed: %v", err)
+		logger.Error("MustResolveConcreteWithContext failed: %v", err)
 		var zero M
 		return zero
 	}
@@ -453,7 +452,7 @@ func MustResolveConcreteWithContext[T any, M any, C context.CustomContext](ctx C
 func MustResolveConcreteWithRequest[T any, M any, C context.CustomContext](w http.ResponseWriter, r *http.Request, resolverName string, v T) M {
 	m, err := ResolveConcreteWithRequest[T, M, C](w, r, resolverName, v)
 	if err != nil {
-		logger.Assert("MustResolveConcreteWithRequest failed: %v", err)
+		logger.Error("MustResolveConcreteWithRequest failed: %v", err)
 		var zero M
 		return zero
 	}
@@ -463,7 +462,7 @@ func MustResolveConcreteWithRequest[T any, M any, C context.CustomContext](w htt
 func MustResolveViewFromConcrete[M any](viewName string, payload M) templ.Component {
 	comp, err := ResolveTypedView[M](viewName, payload)
 	if err != nil {
-		logger.Assert("MustResolveViewFromConcrete failed: %v", err)
+		logger.Error("MustResolveViewFromConcrete failed: %v", err)
 		return utils.RenderingError()
 	}
 	return comp
@@ -472,7 +471,7 @@ func MustResolveViewFromConcrete[M any](viewName string, payload M) templ.Compon
 func MustResolveTypedView[T any](viewName string, payload T) templ.Component {
 	comp, err := ResolveTypedView(viewName, payload)
 	if err != nil {
-		logger.Assert("MustResolveTypedView failed: %v", err)
+		logger.Error("MustResolveTypedView failed: %v", err)
 		return utils.RenderingError()
 	}
 	return comp
@@ -486,7 +485,7 @@ func MustResolveComponentFromResolvableWithContext[T any, M any, C context.Custo
 ) templ.Component {
 	comp, err := ResolveComponentFromResolvableWithContext[T, M, C](ctx, resolverName, viewName, v)
 	if err != nil {
-		logger.Assert("MustResolveComponentFromResolvableWithContext failed: %v", err)
+		logger.Error("MustResolveComponentFromResolvableWithContext failed: %v", err)
 		return utils.RenderingError()
 	}
 	return comp

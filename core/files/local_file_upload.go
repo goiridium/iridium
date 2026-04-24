@@ -1,8 +1,10 @@
 package files
 
 import (
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"mime"
 	"net/http"
 	"os"
@@ -74,6 +76,13 @@ func (l *LocalFileUploader) Process(fileHeaders []*FileMetadata, tmpDirectory st
 func (l *LocalFileUploader) MoveProcessed(fileUid string, dir string) error {
 	tmpDirectory := filepath.Join(l.TempStoragePathStr, dir)
 	targetDirectory := filepath.Join(l.StoragePathStr, dir)
+
+	// Before moving the processed file, see if it already exists (previously uploaded and now being resubmitted, and skip it)
+	_, _, err := l.FindFileByUUID(fileUid, targetDirectory)
+	if err == nil {
+		// Found the file in the target already, this is probably a resubmission, so skip
+		return nil
+	}
 
 	sourcePath, fileName, err := l.FindFileByUUID(fileUid, tmpDirectory)
 	if err != nil {
@@ -166,13 +175,11 @@ func (l *LocalFileUploader) Load(w http.ResponseWriter, r *http.Request, fileUid
 	dirPath := filepath.Join(l.StoragePathStr, targetedPath)
 	filePath, fileName, err := l.FindFileByUUID(fileUid, dirPath)
 	if err != nil {
-		http.Error(w, "File not found", http.StatusNotFound)
 		return err
 	}
 
 	file, err := os.Open(filePath)
 	if err != nil {
-		http.Error(w, "Could not open file", http.StatusInternalServerError)
 		return err
 	}
 	defer file.Close()
@@ -192,7 +199,6 @@ func (l *LocalFileUploader) Load(w http.ResponseWriter, r *http.Request, fileUid
 
 	fileStat, err := file.Stat()
 	if err != nil {
-		http.Error(w, "Could not stat file", http.StatusInternalServerError)
 		return err
 	}
 	http.ServeContent(w, r, cleanName, fileStat.ModTime(), file)
@@ -209,7 +215,12 @@ func (l *LocalFileUploader) ListTempFiles(tmpDirectory string) (map[string]*File
 func (l *LocalFileUploader) listFiles(targetDir string) (map[string]*FileReadData, error) {
 	entries, err := os.ReadDir(targetDir)
 	if err != nil {
-		return map[string]*FileReadData{}, nil
+		// A missing directory is expected on first use, so treat it as empty.
+		// Real errors (permissions, IO) should surface so callers can react.
+		if errors.Is(err, fs.ErrNotExist) {
+			return map[string]*FileReadData{}, nil
+		}
+		return nil, fmt.Errorf("failed to read directory %s: %w", targetDir, err)
 	}
 
 	results := make(map[string]*FileReadData)

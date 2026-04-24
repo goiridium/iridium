@@ -9,6 +9,8 @@ import (
 	"github.com/iridiumgo/iridium/network/sse"
 )
 
+// Notification represents a user-facing notification that can be dispatched
+// over SSE to an authenticated user or anonymous session.
 type Notification struct {
 	TitleStr            string
 	DescriptionStr      string
