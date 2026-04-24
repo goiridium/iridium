@@ -75,11 +75,20 @@ func NewResolvableForm[T core.Model](slugPrefix string, formDefinition *FormDefi
 	return x
 }
 
+// Action registers the submit handler for the form. It runs after validation
+// succeeds and receives the populated model along with the submission context.
+// Return a non-nil error to reject the submission; the error is surfaced back
+// to the user. If no Action is set, the framework falls back to the form's
+// driver's default implementation
 func (cf *FormResolvable[T]) Action(fn func(model *T, ctx *ctxForm.FormSubmit[T]) error) *FormResolvable[T] {
 	cf.FormDefinition.FormHooksArr.Action = fn
 	return cf
 }
 
+// Fill registers a hook that populates the initial form values on render
+// (edit pages, prefilled create pages). Returning an error falls back to
+// empty form values — the render is not aborted. If no Fill is set, the
+// framework pulls the model from the driver by ID and maps its fields.
 func (cf *FormResolvable[T]) Fill(fn func(ctx *ctxForm.FormSubmit[T]) (url.Values, error)) *FormResolvable[T] {
 	cf.FormDefinition.FormHooksArr.Fill = fn
 	return cf

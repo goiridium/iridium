@@ -128,7 +128,7 @@ func deepCopyValue[V any](v V) V {
 	// Try JSON marshaling for deep copy
 	data, err := json.Marshal(v)
 	if err != nil {
-		// If marshaling fails, return ori ginal (shallow copy)
+		// If marshaling fails, return original (shallow copy)
 		return v
 	}
 

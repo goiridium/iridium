@@ -34,7 +34,7 @@ func RunFileUploadCallback[T core.Model](v *FormResolvable[T]) http.HandlerFunc 
 			return
 		}
 
-		// TODO - this should be renmaed to Upload-FIELD-Name
+		// TODO - this should be renamed to Upload-FIELD-Name
 		uploadFieldName := ctx.Request.Header.Get("Upload-File-Name")
 		// Ensure chosen field exists in form definition
 		if _, ok := formDefinition.FieldsMap[uploadFieldName]; !ok {

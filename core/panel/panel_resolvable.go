@@ -122,6 +122,9 @@ func (a *Panel) Path(path string) *Panel {
 	return a
 }
 
+// Resources registers model-backed resources (list + CRUD forms derived from
+// an IDriver). Resources appear in the panel navigation and each gets its own
+// URL subtree under the panel's Path.
 func (a *Panel) Resources(resource ...resource.INavigableResource) *Panel {
 	for _, r := range resource {
 		a.resources[r.GetSlug()] = r
@@ -130,6 +133,10 @@ func (a *Panel) Resources(resource ...resource.INavigableResource) *Panel {
 	return a
 }
 
+// PanelPages registers custom pages that are part of the panel shell (wrapped
+// in the panel chrome — nav, header, etc.) but are not tied to a model.
+// Use this for dashboards, reports, or any standalone admin screen that
+// belongs alongside the resource pages.
 func (a *Panel) PanelPages(page ...IPanel.IPanelPage) *Panel {
 	for _, p := range page {
 		a.panelPages[p.GetSlug()] = p
@@ -137,26 +144,43 @@ func (a *Panel) PanelPages(page ...IPanel.IPanelPage) *Panel {
 	return a
 }
 
+// Pages registers top-level pages served at the panel's Path but *without*
+// the panel chrome (no nav, no header). Use this for login, landing, or any
+// public-facing route that shares the panel's URL prefix and middleware
+// but should render as a standalone page.
 func (a *Panel) Pages(pageV ...page.IPage) *Panel {
 	a.pages = pageV
 	return a
 }
 
+// NavStyle selects the panel's navigation layout (sidebar vs top nav).
 func (a *Panel) NavStyle(style NavigationStyle) *Panel {
 	a.navStyle = style
 	return a
 }
 
+// Middleware registers HTTP middleware that wraps *every* route under this
+// panel, both public pages and authenticated resources. Runs before both
+// AuthMiddleware and PanelMiddleware. Use for cross-cutting concerns like
+// request logging or CSRF.
 func (a *Panel) Middleware(middleware ...func(next http.Handler) http.Handler) *Panel {
 	a.middleware = middleware
 	return a
 }
 
+// PanelMiddleware registers middleware that wraps only the authenticated
+// panel routes (resources, panel pages) — not public Pages. Runs after
+// AuthMiddleware, so the request is already authenticated. Use for
+// panel-specific concerns like permission checks or tenant scoping.
 func (a *Panel) PanelMiddleware(middleware ...func(next http.Handler) http.Handler) *Panel {
 	a.panelMiddleware = middleware
 	return a
 }
 
+// AuthMiddleware registers middleware responsible for authenticating the
+// request and populating the auth context. Runs before PanelMiddleware.
+// Only applies to panel routes — public Pages bypass it. Typically a single
+// session-validation middleware.
 func (a *Panel) AuthMiddleware(middleware ...func(next http.Handler) http.Handler) *Panel {
 	a.authMiddleware = middleware
 	return a

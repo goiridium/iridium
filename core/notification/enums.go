@@ -1,5 +1,6 @@
 package notification
 
+// NotificationType controls the visual style of a notification (success, danger, info, warning).
 type NotificationType string
 
 const (
@@ -13,6 +14,7 @@ func (nt NotificationType) String() string {
 	return string(nt)
 }
 
+// NotificationPosition determines where a notification is anchored on screen.
 type NotificationPosition string
 
 const (
