@@ -9,6 +9,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
+	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/panel"
 	"github.com/iridiumgo/iridium/network/routes"
 	"github.com/iridiumgo/iridium/view/root/app"
@@ -125,10 +126,13 @@ func WrapContent(next http.Handler, w http.ResponseWriter, r *http.Request, p *p
 			return
 		}
 	} else {
-		// If the status was not OK (e.g., 404, 500), pass through the error page/text
+		// If the status was not OK (e.g., 404, 500), pass through the error page/text.
+		// The header is already committed by WriteHeader so a Write failure here
+		// means the connection is broken; log and move on — we can't send a new
+		// status to the client at this point.
 		w.WriteHeader(captured.status)
 		if _, err := w.Write(captured.body.Bytes()); err != nil {
-			http.Error(w, "Failed to write response", http.StatusInternalServerError)
+			logger.Error("spa: failed to write captured error body: " + err.Error())
 		}
 	}
 }

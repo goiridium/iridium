@@ -34,37 +34,54 @@ type ipEntry struct {
 }
 
 type IPRateLimiter struct {
-	mu      sync.Mutex
-	entries map[string]*ipEntry
-	config  IPRateLimiterConfig
+	mu       sync.Mutex
+	entries  map[string]*ipEntry
+	config   IPRateLimiterConfig
+	stop     chan struct{}
+	stopOnce sync.Once
 }
 
 func NewDefaultIPRateLimiter() *IPRateLimiter {
 	return NewIPRateLimiter(DefaultConfig)
 }
 
+// NewIPRateLimiter constructs a rate limiter and starts its background
+// cleanup goroutine. Call Stop() to halt the goroutine when the limiter is
+// no longer needed (shutdown, hot reload, test teardown); otherwise it
+// runs until process exit.
 func NewIPRateLimiter(cfg IPRateLimiterConfig) *IPRateLimiter {
 	rl := &IPRateLimiter{
 		entries: make(map[string]*ipEntry),
 		config:  cfg,
+		stop:    make(chan struct{}),
 	}
 	go rl.cleanupLoop()
 	return rl
 }
 
+// Stop halts the background cleanup goroutine. Safe to call multiple times.
+func (rl *IPRateLimiter) Stop() {
+	rl.stopOnce.Do(func() { close(rl.stop) })
+}
+
 func (rl *IPRateLimiter) cleanupLoop() {
 	ticker := time.NewTicker(rl.config.Window)
 	defer ticker.Stop()
-	for range ticker.C {
-		rl.mu.Lock()
-		now := time.Now()
-		for ip, entry := range rl.entries {
-			// If not blocked and hasn't been seen in a full window, delete it
-			if entry.blockedAt.IsZero() && now.Sub(entry.lastSeen) > rl.config.Window {
-				delete(rl.entries, ip)
+	for {
+		select {
+		case <-rl.stop:
+			return
+		case <-ticker.C:
+			rl.mu.Lock()
+			now := time.Now()
+			for ip, entry := range rl.entries {
+				// If not blocked and hasn't been seen in a full window, delete it
+				if entry.blockedAt.IsZero() && now.Sub(entry.lastSeen) > rl.config.Window {
+					delete(rl.entries, ip)
+				}
 			}
+			rl.mu.Unlock()
 		}
-		rl.mu.Unlock()
 	}
 }
 

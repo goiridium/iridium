@@ -8,6 +8,14 @@ import (
 	"github.com/iridiumgo/iridium/core/panel"
 )
 
+// GetPanel extracts the active *panel.Panel from a request context. The panel
+// is injected by the panel router middleware, so this only succeeds inside a
+// handler registered through Panel.RegisterRoutes.
+//
+// Failure modes (missing context, missing value, wrong type) all route through
+// logger.Assert: hard panic in dev when EnableInternalAsserts is on so the bug
+// is caught immediately, and a logged error + nil return in prod so the
+// request degrades instead of crashing.
 func GetPanel(ctx context.Context) *panel.Panel {
 	if ctx == nil {
 		logger.Assert("Can not get panel from nil context")
@@ -15,15 +23,19 @@ func GetPanel(ctx context.Context) *panel.Panel {
 	}
 	p := ctx.Value(ctxkeys.Panel)
 	if p == nil {
-		panic("Could not find panel in context")
+		logger.Assert("Could not find panel in context")
+		return nil
 	}
 	panelPtr, ok := p.(*panel.Panel)
 	if !ok {
-		panic("panel in context is not *panel.Panel")
+		logger.Assert("panel in context is not *panel.Panel")
+		return nil
 	}
 	return panelPtr
 }
 
+// GetPanelPath extracts the URL prefix of the active panel from a request
+// context. Same lifecycle and failure semantics as GetPanel.
 func GetPanelPath(ctx context.Context) string {
 	if ctx == nil {
 		logger.Assert("Can not get panel path from nil context")
@@ -36,7 +48,8 @@ func GetPanelPath(ctx context.Context) string {
 	}
 	panelPath, ok := val.(string)
 	if !ok {
-		panic("panelPath in context is not string")
+		logger.Assert("panelPath in context is not string")
+		return ""
 	}
 	return panelPath
 }

@@ -41,16 +41,18 @@ func RunRoute[T core.Model](cf *FormResolvable[T], view ...string) http.HandlerF
 		// Treat any error as a failure even when a partial component is returned —
 		// rendering a partially-constructed form is worse than a 500.
 		if err != nil {
-			logger.Assert(err.Error())
+			logger.Error("form fill resolve failed: " + err.Error())
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			return
 		}
 		if comp == nil {
+			logger.Error("form fill resolve returned nil component")
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			return
 		}
 		err = comp.Render(r.Context(), w)
 		if err != nil {
+			logger.Error("form fill render failed: " + err.Error())
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			return
 		}
@@ -68,17 +70,18 @@ func RunLiveCallback[T core.Model](cf *FormResolvable[T], view ...string) http.H
 		)
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		if err != nil {
-			logger.Assert(err.Error())
+			logger.Error("form live resolve failed: " + err.Error())
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			return
 		}
 		if comp == nil {
+			logger.Error("form live resolve returned nil component")
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			return
 		}
 		err = comp.Render(r.Context(), w)
 		if err != nil {
-			logger.Assert(err.Error())
+			logger.Error("form live render failed: " + err.Error())
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			return
 		}
@@ -96,14 +99,14 @@ func RunActionCallback[T core.Model](cf *FormResolvable[T], view ...string) http
 		)
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		if err != nil {
-			logger.Assert(err.Error())
+			logger.Error("form action resolve failed: " + err.Error())
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			return
 		}
 		if comp != nil {
 			err = comp.Render(r.Context(), w)
 			if err != nil {
-				logger.Assert(err.Error())
+				logger.Error("form action render failed: " + err.Error())
 				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 				return
 			}
