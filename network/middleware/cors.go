@@ -29,7 +29,7 @@ func CORSMiddleware(next http.Handler) http.Handler {
 		}
 
 		// Handle preflight
-		if r.Method == "OPTIONS" {
+		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}

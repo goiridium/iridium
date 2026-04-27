@@ -18,8 +18,8 @@ import (
 func RunFileUploadCallback[T core.Model](v *FormResolvable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		// Properly mark the method - delete requested required to be marked POST to retain form content across network.
-		if r.Method == "POST" && r.URL.Query().Get("_method") == "DELETE" {
-			r.Method = "DELETE"
+		if r.Method == http.MethodPost && r.URL.Query().Get("_method") == http.MethodDelete {
+			r.Method = http.MethodDelete
 		}
 
 		// create context

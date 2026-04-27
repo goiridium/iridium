@@ -7,6 +7,7 @@ import (
 
 	"github.com/a-h/templ"
 	context2 "github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/i18n"
 
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -163,7 +164,7 @@ func handleErrorPage(w http.ResponseWriter, r *http.Request, statusCode int, err
 
 	rootComponent := root.ExternalRoot(errorPage)
 	if err := rootComponent.Render(context.Background(), w); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		logger.Error("error_pages: failed to render error page: " + err.Error())
 	}
 }
 
