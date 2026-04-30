@@ -168,7 +168,7 @@ func (m *Menu) UserMenuComponent() templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<button class=\"menu-button\"><img src=\"../../../static/assets/img/profile.png\" class=\"menu-button-avatar\"> <span class=\"menu-button-text\"><span class=\"menu-button-username\">User</span> <span class=\"menu-button-handle\">user 2</span></span><div class=\"menu-button-icon\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<button class=\"menu-button\"><img src=\"../../../static/assets/img/profile.png\" class=\"menu-button-avatar\" alt=\"\"> <span class=\"menu-button-text\"><span class=\"menu-button-username\">User</span> <span class=\"menu-button-handle\">user 2</span></span><div class=\"menu-button-icon\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

@@ -15,8 +15,27 @@ func NewPanelPage(u *panel.PanelPageInstance) *PanelPage {
 
 templ (p *PanelPage) Component() {
 	<div class={ fmt.Sprintf("panel-page %s", p.ContentSizeEnum.String()) }>
-		for _, p := range p.SubPagesArr {
-			{ p.NavName }
+		if len(p.PageTabsArr) > 0 {
+			<div class="tabs panel-page-tabs">
+				<nav role="tablist" aria-orientation="horizontal">
+					for _, tab := range p.PageTabsArr {
+						<a
+							role="tab"
+							class="panel-page-tab"
+							hx-boost="true"
+							hx-target="#content"
+							hx-swap="innerHTML"
+							href={ templ.URL(tab.URL) }
+							aria-selected={ ariaSelected(tab.IsActive) }
+						>
+							if tab.IconObj != nil {
+								@tab.IconObj.Component()
+							}
+							<span>{ tab.Name }</span>
+						</a>
+					}
+				</nav>
+			</div>
 		}
 		<header class="panel-page-header">
 			<div class="panel-page-header-content">
@@ -46,3 +65,9 @@ templ (p *PanelPage) Component() {
 	</div>
 }
 
+func ariaSelected(active bool) string {
+	if active {
+		return "true"
+	}
+	return "false"
+}

@@ -56,6 +56,25 @@ func (ppr *PanelPageResolvable[PageContext, T]) GetCarrier() *traits.Actionable 
 	return ppr.Carrier
 }
 
+// shareTabsWithSubPages publishes the tab list (parent + each sub-page) onto
+// the parent and every sub-page so they all render the same tab strip. Called
+// by the SubPages(...) setters on each panel page variant.
+func (ppr *PanelPageResolvable[PageContext, T]) shareTabsWithSubPages(pages []IPanel.IPanelPage) {
+	if len(pages) == 0 {
+		ppr.PanelNavElement.SetPageTabs(nil)
+		return
+	}
+	tabs := make([]IPanel.IPanelNavElement, 0, len(pages)+1)
+	tabs = append(tabs, ppr.PanelNavElement)
+	for _, p := range pages {
+		tabs = append(tabs, p)
+	}
+	ppr.PanelNavElement.SetPageTabs(tabs)
+	for _, p := range pages {
+		p.SetPageTabs(tabs)
+	}
+}
+
 func (ppr *PanelPageResolvable[PageContext, T]) RegisterRoutes(mux wrapper.IMux) {
 	// Register any nested actions apart of this page that were carried up via the Actionable trait
 	ppr.Carrier.Execute(mux)
@@ -87,4 +106,15 @@ type PanelPageConcrete struct {
 	IconObj            *icon.Icon
 	HeaderWidgetsArr   []widget.IWidgetConcrete
 	ContentSizeEnum    enum.PageSize
+	PageTabsArr        []PageTabConcrete
+}
+
+// PageTabConcrete is a single tab rendered above a panel page. It links to
+// either the parent page or one of its sub-pages, with IsActive set when the
+// current request is for that tab's URL.
+type PageTabConcrete struct {
+	Name     string
+	URL      string
+	IconObj  *icon.Icon
+	IsActive bool
 }
