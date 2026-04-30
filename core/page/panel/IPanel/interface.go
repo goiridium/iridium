@@ -26,6 +26,8 @@ type IPanelNavElement interface {
 	IsVisible() bool
 	GetSubPages() []IPanelPage
 	GetSubPageNavs() []IPanelNavElement
+	GetPageTabs() []IPanelNavElement
+	SetPageTabs([]IPanelNavElement)
 }
 
 type PanelNavElement struct {
@@ -36,6 +38,11 @@ type PanelNavElement struct {
 	NavName     string
 	NavIcon     *icon.Icon
 	SubPages    []IPanelPage
+	// PageTabs is the shared list of nav elements rendered as tabs at the top
+	// of a parent page and any of its sub-pages. The list typically contains
+	// the parent followed by each sub-page so visitors can switch between
+	// related pages without going through the side nav.
+	PageTabs []IPanelNavElement
 }
 
 func NewPanelNavElement(name string, slug string) *PanelNavElement {
@@ -81,6 +88,19 @@ func (n *PanelNavElement) GetSubPageNavs() []IPanelNavElement {
 		out = append(out, p.(IPanelNavElement))
 	}
 	return out
+}
+
+// GetPageTabs returns the list of nav elements that should be rendered as
+// page-level tabs at the top of this page. See PageTabs for details.
+func (n *PanelNavElement) GetPageTabs() []IPanelNavElement {
+	return n.PageTabs
+}
+
+// SetPageTabs replaces the tab list rendered at the top of this page.
+// Called when a parent registers its sub-pages so each tab participant shares
+// the same tab list.
+func (n *PanelNavElement) SetPageTabs(tabs []IPanelNavElement) {
+	n.PageTabs = tabs
 }
 
 // hashNameToOrder produces a deterministic integer value based on the name within the range of 1000 - 2000

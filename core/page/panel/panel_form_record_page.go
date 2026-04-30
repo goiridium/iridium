@@ -192,6 +192,7 @@ func (cpp *PanelFormRecordPage[T]) SubPages(pages ...IPanel.IPanelPage) *PanelFo
 		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr), p.GetCarrier())
 	}
 	cpp.PanelPageResolvable.SubPages = pages
+	cpp.PanelPageResolvable.shareTabsWithSubPages(pages)
 	return cpp
 }
 

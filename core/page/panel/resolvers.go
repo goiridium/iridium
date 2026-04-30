@@ -11,7 +11,9 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/page"
+	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 	"github.com/iridiumgo/iridium/core/widget"
 )
 
@@ -163,20 +165,39 @@ func resolveBasePanelPage[Context context.CustomContext, T core.Model](ctx Conte
 		widgets = append(widgets, wid.ResolveViaRequest(ctx.GetRequest(), ctx.GetWriter()))
 	}
 
-	//var subPages = make([]PanelPageConcrete, 0, len(ppr.SubPagesArr))
-	//for _, sp := range ppr.SubPagesArr {
-	//	subPages = append(subPages, *sp.Resolve(ctx))
-	//}
+	pageTabs := buildPageTabs(ctx, v.PanelNavElement.GetPageTabs())
 
 	return &PanelPageConcrete{
-		PanelNavElement: v.PanelNavElement,
-		//Carrier: ppr.Carrier,
-		TitleStr: v.TitleStr.Get(ctx),
-		//SubPagesArr:        subPages,
+		PanelNavElement:    v.PanelNavElement,
+		TitleStr:           v.TitleStr.Get(ctx),
 		DescriptionStr:     v.DescriptionStr.Get(ctx),
 		HasBreadCrumbsBool: v.HasBreadCrumbsBool.Get(ctx),
 		HeaderActionsArr:   headerActions,
 		HeaderWidgetsArr:   widgets,
 		ContentSizeEnum:    v.ContentSizeEnum.Get(ctx),
+		PageTabsArr:        pageTabs,
 	}, nil
+}
+
+func buildPageTabs(ctx context.CustomContext, navs []IPanel.IPanelNavElement) []PageTabConcrete {
+	if len(navs) == 0 {
+		return nil
+	}
+	prefix := ctx.GetPanelPath()
+	currentPath := ""
+	if r := ctx.GetRequest(); r != nil && r.URL != nil {
+		currentPath = prefix + r.URL.Path
+	}
+	out := make([]PageTabConcrete, 0, len(navs))
+	for _, nav := range navs {
+		url := prefix + nav.GetSlug()
+		logger.Info("currentPath %s, url %s", currentPath, url)
+		out = append(out, PageTabConcrete{
+			Name:     nav.GetName(),
+			URL:      url,
+			IconObj:  nav.GetNavIcon(),
+			IsActive: currentPath == url,
+		})
+	}
+	return out
 }
