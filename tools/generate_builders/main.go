@@ -86,7 +86,6 @@ func main() {
 		{Name: "Tab", FilePath: "core/field/layout/tabs/tab_resolvable.go", TemplateType: TemplateResolvableFormLayouts},
 		{Name: "TabContainer", FilePath: "core/field/layout/tabs/tab_container_resolvable.go", TemplateType: TemplateResolvableFormLayouts},
 		{Name: "Repeater", FilePath: "core/field/layout/repeater/repeater_resolvable.go", TemplateType: TemplateResolvableFormLayouts},
-		{Name: "RepeaterCard", FilePath: "core/field/layout/repeater/repeater_card_resolvable.go", TemplateType: TemplateResolvableFormLayouts},
 
 		// Resolvable Columns
 		{Name: "TextColumn", FilePath: "core/table/column/components/text_column_resolvable.go", TemplateType: TemplateResolvableTableColumns},

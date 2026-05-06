@@ -2,6 +2,8 @@ package repeater
 
 import (
 	"fmt"
+	"net/url"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -11,15 +13,27 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
-	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/core/form/formConfig"
 	"github.com/iridiumgo/iridium/core/tools"
 )
 
-/*
-TODO - need to move the repeaters logic server side. Adding and duplicating components should be done server side.
-We'll insert a new row as an endpoint. We can just create a /add with an option id to duplicate a row and then only return
-the row's id.
-*/
+// Repeater renders a repeating set of "card" sub-forms that round-trip into a Go slice on the model
+// (e.g. Nested []NestedItem).  The user defines the inner schema once and the
+// server stamps it out N times based on the count in the submitted form data
+// or the length of the slice when filling.
+//
+// Field naming:
+//   - Each generated field's HTML form name (FormPathNameStr) ends with a
+//     gorilla/form-compatible terminal like "Nested[0].Whatever" so that
+//     ParseFormToGorilla → FormValuesToType decodes back into a slice.
+//   - The Iridium-internal tree path stays "::"-delimited
+//     (e.g. "Nested::[0]::Nested[0].Whatever") so per-field navigation, the
+//     FlatForm map, and live-cycle hooks keep working.
+//
+// Add / delete / reorder are server-driven: the front-end fires an
+// `iridium:repeater-update` event that re-runs the live form lifecycle, the
+// repeater's Schema callback normalizes the submitted data (compacts gaps from
+// deletions, applies Order[] from drag-and-drop), and the form re-renders.
 
 type RepeaterResolvable[T core.Model] struct {
 	*field.BaseFormFieldLayoutResolvable[T]
@@ -27,64 +41,34 @@ type RepeaterResolvable[T core.Model] struct {
 	DeleteableBool    tools.Resolvable[*ctxForm.Field[T], bool]
 	DuplicateableBool tools.Resolvable[*ctxForm.Field[T], bool]
 	CollapsableBool   tools.Resolvable[*ctxForm.Field[T], bool]
-	gridCount         tools.Resolvable[*ctxForm.FormSubmit[T], int]
 	MaxCardCount      tools.Resolvable[*ctxForm.FormSubmit[T], int]
 	MinCardCount      tools.Resolvable[*ctxForm.FormSubmit[T], int]
-	AddRoute          string
+	originalFieldsArr []field.IFormFieldResolvable[T]
 }
 
 func NewRepeaterResolvable[T core.Model](name string) *RepeaterResolvable[T] {
 	rr := &RepeaterResolvable[T]{
 		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),
-		MaxCardCount:                  tools.Resolvable[*ctxForm.FormSubmit[T], int]{StaticValue: 10, IsStatic: true},
+		MaxCardCount:                  tools.Resolvable[*ctxForm.FormSubmit[T], int]{StaticValue: 100, IsStatic: true},
+		MinCardCount:                  tools.Resolvable[*ctxForm.FormSubmit[T], int]{StaticValue: 0, IsStatic: true},
 	}
 
-	tools.SetFieldValue(&rr.LiveBool, true) // Needs to be live only when adding or deleting etc...
-	tools.SetFieldValue(&rr.gridCount, func(ctx *ctxForm.FormSubmit[T]) int {
-		maxCount := rr.MaxCardCount.Get(ctx)
-		minCount := rr.MinCardCount.Get(ctx)
-
-		// Check to see if we recieved a count (from front-end)
-		for key, val := range ctx.Data {
-			if strings.Contains(key, name+"._Count") && len(val) > 0 {
-				count, err := strconv.Atoi(val[0])
-				if err != nil || count < 0 {
-					count = 0
-				}
-
-				return min(max(minCount, count), maxCount)
-			}
-		}
-
-		// If no count, we're probably sourcing the data from the server. We should try to determine the count based off the keys
-		count := 0
-		for key, _ := range ctx.Data {
-			// This is a bit kludgey admittedly. Perhaps the decoder can include some sizing information.. Don't know how easy that is however.
-			if strings.Contains(key, name) && key != name {
-				idx := strings.Index(key, "[")
-				num, err := strconv.Atoi(key[idx+1 : idx+2])
-				if err != nil {
-					num = 0
-				}
-				count = max(count, num)
-				return min(max(minCount, count), maxCount)
-			}
-		}
-		return min(max(minCount, count), maxCount)
-	})
+	// Repeaters are always live — the front-end fires repeater-update events
+	// that drive add / delete / reorder through the live cycle.
+	tools.SetFieldValue(&rr.LiveBool, true)
 
 	return rr
 }
 
-//func (rg *RepeaterResolvable[T]) Reorderable() *RepeaterResolvable[T] {
-//	tools.SetFieldValue(&rg.ReorderableBool, true)
-//	return rg
-//}
-//
-//func (rg *RepeaterResolvable[T]) ReorderableFn(reorderable func(ctx *ctxForm.Field[T]) bool) *RepeaterResolvable[T] {
-//	tools.SetFieldValue(&rg.ReorderableBool, reorderable)
-//	return rg
-//}
+func (rg *RepeaterResolvable[T]) Reorderable() *RepeaterResolvable[T] {
+	tools.SetFieldValue(&rg.ReorderableBool, true)
+	return rg
+}
+
+func (rg *RepeaterResolvable[T]) ReorderableFn(reorderable func(ctx *ctxForm.Field[T]) bool) *RepeaterResolvable[T] {
+	tools.SetFieldValue(&rg.ReorderableBool, reorderable)
+	return rg
+}
 
 func (rg *RepeaterResolvable[T]) Deleteable() *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.DeleteableBool, true)
@@ -95,6 +79,7 @@ func (rg *RepeaterResolvable[T]) DeleteableFn(deleteable func(ctx *ctxForm.Field
 	tools.SetFieldValue(&rg.DeleteableBool, deleteable)
 	return rg
 }
+
 func (rg *RepeaterResolvable[T]) MaxCount(count int) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.MaxCardCount, count)
 	return rg
@@ -104,6 +89,7 @@ func (rg *RepeaterResolvable[T]) MaxCountFn(count func(ctx *ctxForm.FormSubmit[T
 	tools.SetFieldValue(&rg.MaxCardCount, count)
 	return rg
 }
+
 func (rg *RepeaterResolvable[T]) MinCount(count int) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.MinCardCount, count)
 	return rg
@@ -113,17 +99,6 @@ func (rg *RepeaterResolvable[T]) MinCountFn(count func(ctx *ctxForm.FormSubmit[T
 	tools.SetFieldValue(&rg.MinCardCount, count)
 	return rg
 }
-
-//
-//func (rg *RepeaterResolvable[T]) Duplicateable() *RepeaterResolvable[T] {
-//	tools.SetFieldValue(&rg.DuplicateableBool, true)
-//	return rg
-//}
-//
-//func (rg *RepeaterResolvable[T]) DuplicateableFn(duplicateable func(ctx *ctxForm.Field[T]) bool) *RepeaterResolvable[T] {
-//	tools.SetFieldValue(&rg.DuplicateableBool, duplicateable)
-//	return rg
-//}
 
 func (rg *RepeaterResolvable[T]) Collapsable() *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.CollapsableBool, true)
@@ -142,6 +117,9 @@ func (rr *RepeaterResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 		DeleteableBool:                rr.DeleteableBool,
 		DuplicateableBool:             rr.DuplicateableBool,
 		CollapsableBool:               rr.CollapsableBool,
+		MaxCardCount:                  rr.MaxCardCount,
+		MinCardCount:                  rr.MinCardCount,
+		originalFieldsArr:             rr.originalFieldsArr,
 	}
 }
 
@@ -151,40 +129,44 @@ func (rg *RepeaterResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
 	)
 }
 
-// Schema defines the fields that will be rendered in this layout.
+// Schema defines the per-card sub-form.  The fields you pass here are deep-
+// copied for each card on every form resolution, with their HTML names
+// rewritten so they round-trip into a slice on the model.
+//
+// For v1, schema entries are expected to be terminal field components (Input,
+// Select, Switch, Time, Range, etc.).  Nested layouts inside a card are not
+// guaranteed to round-trip correctly because the gorilla decoder uses dotted
+// paths and array indices, not Iridium's "::" delimiter — adding nested
+// layouts is a v2 task.
 func (rg *RepeaterResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T]) *RepeaterResolvable[T] {
-	// You may be curious WHY we have to go about parsing and generating these fields here
-	// instead of how we traditionally generate renderable fields at the resolution step,
-	// Well that's because this is a repeater & to be able to reference different repeater elements using
-	// our form setters/getters, we need to dynamically generate these duplicated fields before ever resolving the repeater.
-	// So they can eventually be understood in our form pipeline. It's unfortuantely a bit more complicated than normal :/
+	// Runtime check to ensure no layouts are provided, as per comment above
+	for _, f := range fields {
+		if _, ok := f.(field.IFormFieldLayoutResolvable[T]); ok {
+			panic(fmt.Sprintf("Repeaters cannot contain nested layouts — field '%s' is a layout. This is a future feature that is not quite ready....", f.GetName()))
+		}
+	}
+
+	rg.originalFieldsArr = fields
+
+	// Eagerly wire actionable carriers so live actions on inner fields are
+	// reachable even before any card is generated.  Without this the form's
+	// action tree never sees the repeater's children.
+	for _, f := range fields {
+		rg.Actionable.SubActionable(f.GetActionable())
+	}
+
 	tools.SetFieldValue(&rg.SchemaArr, func(ctx *ctxForm.FormSubmit[T]) []field.IFormFieldResolvable[T] {
-		originalFields := fields
-		finalFields := make([]field.IFormFieldResolvable[T], 0)
-		currentRepeaterCardCount := rg.gridCount.Get(ctx)
-		for i := range currentRepeaterCardCount {
-			logger.Debug("Creating new repeater card for index %d", i)
-			// Create a new repeater card
+		// Step 1: normalize the data so card indices are 0..N-1 contiguous.
+		// This collapses gaps left by deletions and applies any Order[]
+		// reorder permutation submitted by the front-end.
+		min := rg.MinCardCount.Get(ctx)
+		max := rg.MaxCardCount.Get(ctx)
+		count := normalizeRepeaterData(ctx.Data, rg.GetName(), min, max)
 
-			// Copy the inital fields
-			var newFields []field.IFormFieldResolvable[T]
-			for _, f := range originalFields {
-				newField := f.Copy()
-				for _, x := range rg.SchemaArrResolutionMutations {
-					newField = x(newField)
-				}
-				newFields = append(newFields, newField)
-			}
-
-			rcr := rg.generateRepeaterCard(i)
-			rcr.Schema(newFields...)
-			rcr.Index = i
-			// Set the parent element of this new card to the actual repeater.
-			rcr.ISetParentLayout(rg.BaseFormFieldLayoutResolvable)
-			finalFields = append(
-				finalFields,
-				rcr,
-			)
+		// Step 2: stamp out N cards.
+		finalFields := make([]field.IFormFieldResolvable[T], 0, count)
+		for i := 0; i < count; i++ {
+			finalFields = append(finalFields, rg.buildCardForIndex(i))
 		}
 		return finalFields
 	})
@@ -192,17 +174,243 @@ func (rg *RepeaterResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T])
 	return rg
 }
 
-func (rg *RepeaterResolvable[T]) generateRepeaterCard(index int) *RepeaterCardResolvable[T] {
-	//card := NewRepeaterCardResolvable[T](fmt.Sprintf("%d", index))
-	card := NewRepeaterCardResolvable[T](fmt.Sprintf("%d", index))
-	card.SchemaColumnsArr = rg.SchemaColumnsArr
-	card.Index = index
-	card.ReorderableBool = rg.ReorderableBool
-	card.DeleteableBool = rg.DeleteableBool
-	card.DuplicateableBool = rg.DuplicateableBool
-	card.CollapsableBool = rg.CollapsableBool
-	card.DisabledBool = rg.DisabledBool
-	return card
+// buildCardForIndex generates a fully-wired card for the given index by
+// deep-copying the user-defined schema and rewriting each field's path so the
+// terminal segment is "RepeaterName[i].FieldName" — which is what gorilla/form
+// expects when decoding into a slice.
+func (rg *RepeaterResolvable[T]) buildCardForIndex(i int) *RepeaterCardResolvable[T] {
+	repeaterName := rg.GetName()
+	repeaterPath := rg.GetFormPathNameStr()
+	cardName := fmt.Sprintf("[%d]", i)
+	cardPath := repeaterPath + formConfig.NestedDelimiter + cardName
+
+	// Copy and rename each user-defined field
+	newFields := make([]field.IFormFieldResolvable[T], 0, len(rg.originalFieldsArr))
+	for _, f := range rg.originalFieldsArr {
+		newField := f.Copy()
+		// Apply schema-level mutations (model driver, slug resolver, etc.)
+		for _, x := range rg.SchemaArrResolutionMutations {
+			newField = x(newField)
+		}
+		// Apply form-level mutations (model driver injection from FormDefinition)
+		for _, x := range rg.BaseFormFieldLayoutResolvable.SchemaArrResolutionMutations {
+			newField = x(newField)
+		}
+		// Override the form path so the LAST "::" segment is gorilla-decodable
+		gorillaTerminal := fmt.Sprintf("%s[%d].%s", repeaterName, i, newField.GetName())
+		newField.ISetFormPathName(cardPath + formConfig.NestedDelimiter + gorillaTerminal)
+		newFields = append(newFields, newField)
+	}
+
+	rcr := NewRepeaterCardResolvable[T](cardName)
+	rcr.SchemaColumnsArr = rg.SchemaColumnsArr
+	rcr.Index = i
+	rcr.RepeaterNameStr = repeaterName
+	rcr.ReorderableBool = rg.ReorderableBool
+	rcr.DeleteableBool = rg.DeleteableBool
+	rcr.DuplicateableBool = rg.DuplicateableBool
+	rcr.CollapsableBool = rg.CollapsableBool
+	rcr.DisabledBool = rg.DisabledBool
+	rcr.Schema(newFields...)
+	rcr.ISetParentLayout(rg.BaseFormFieldLayoutResolvable)
+	return rcr
+}
+
+// normalizeRepeaterData rewrites url.Values in place so that all keys
+// belonging to this repeater have contiguous, zero-based indices.  It also
+// applies any Order[] permutation supplied by the front-end (drag reorder).
+//
+// Returns the final card count, clamped to [min, max].
+//
+// We have to handle TWO key shapes because data flows through this function
+// at different lifecycle points:
+//   - Fill (edit): keys are gorilla-form encoded — "Nested[0].Whatever"
+//   - Submit (action / live): keys are full Iridium paths —
+//     "Nested::[0]::Nested[0].Whatever"
+//
+// Both contain the index inside the FIRST set of brackets after the
+// repeater's name (with or without an intervening "::").  We extract the
+// index from there and, when rewriting, substitute every occurrence of
+// "[oldIdx]" with "[newIdx]" in the key — that handles both the card-path
+// segment and the inner gorilla terminal at the same time.
+//
+// Edge cases:
+//   - If neither _Count nor data keys are present, count starts at 0 and is
+//     bumped to MinCount when needed (so empty edits show MinCount cards).
+//   - When the front-end requests MORE cards than there is data for (e.g.
+//     the "add" button just bumped _Count), the trailing slots emit as
+//     fresh empty cards.
+func normalizeRepeaterData(data url.Values, name string, minCount, maxCount int) int {
+	if data == nil {
+		if minCount > 0 {
+			return clamp(minCount, minCount, maxCount)
+		}
+		return 0
+	}
+
+	countKey := name + "._Count"
+	orderKey := name + ".Order[]"
+
+	// 1. Walk all keys that belong to this repeater and pull out their
+	//    OLD index.  ownsKey returns false for unrelated form fields.
+	seenIdx := map[int]bool{}
+	for k := range data {
+		if k == countKey || k == orderKey {
+			continue
+		}
+		idx, ok := extractRepeaterIndex(k, name)
+		if !ok {
+			continue
+		}
+		seenIdx[idx] = true
+	}
+
+	// 2. Default sequencing is ascending old-index order.
+	oldOrder := make([]int, 0, len(seenIdx))
+	for idx := range seenIdx {
+		oldOrder = append(oldOrder, idx)
+	}
+	sort.Ints(oldOrder)
+
+	// 3. Honor Order[] from drag-reorder if the front-end sent one.
+	if vals, ok := data[orderKey]; ok && len(vals) > 0 {
+		desired := make([]int, 0, len(vals))
+		seenInOrder := map[int]bool{}
+		for _, v := range vals {
+			n, err := strconv.Atoi(strings.TrimSpace(v))
+			if err != nil {
+				continue
+			}
+			if seenInOrder[n] {
+				continue
+			}
+			seenInOrder[n] = true
+			desired = append(desired, n)
+		}
+		// Defensive: append any old indices the Order[] omitted, so we
+		// don't silently lose data the front-end forgot to mention.
+		for _, idx := range oldOrder {
+			if !seenInOrder[idx] {
+				desired = append(desired, idx)
+			}
+		}
+		oldOrder = desired
+		delete(data, orderKey)
+	}
+
+	// 4. _Count is authoritative when present (covers "add" where the
+	//    new card has no data keys yet).  Otherwise infer from data.
+	count := len(oldOrder)
+	if vals, ok := data[countKey]; ok && len(vals) > 0 {
+		if n, err := strconv.Atoi(vals[0]); err == nil && n >= 0 {
+			count = n
+		}
+	}
+	count = clamp(count, minCount, maxCount)
+
+	// 5. Drop trailing old indices that fall past the clamped count.
+	if count < len(oldOrder) {
+		oldOrder = oldOrder[:count]
+	}
+
+	// 6. Build a remap (oldIdx -> newIdx) and rewrite all matching keys.
+	remap := make(map[int]int, len(oldOrder))
+	for newIdx, oldIdx := range oldOrder {
+		remap[oldIdx] = newIdx
+	}
+	rewritten := url.Values{}
+	for k, v := range data {
+		if k == countKey {
+			continue
+		}
+		idx, owned := extractRepeaterIndex(k, name)
+		if !owned {
+			rewritten[k] = v
+			continue
+		}
+		newIdx, kept := remap[idx]
+		if !kept {
+			// Old index that didn't survive the permutation — was deleted.
+			continue
+		}
+		// Replace every [<oldIdx>] occurrence in the key with [<newIdx>].
+		// In practice that's the card-path segment (Nested::[N]::) plus the
+		// inner gorilla terminal (Nested[N].) — both keyed off the same N.
+		rewritten[swapBracketIndex(k, idx, newIdx)] = v
+	}
+
+	// 7. Replace the original data in place.  We can't reassign the map
+	//    header (caller holds a reference), so clear-then-copy.
+	for k := range data {
+		if k == countKey || isRepeaterKey(k, name) {
+			delete(data, k)
+		}
+	}
+	for k, v := range rewritten {
+		data[k] = v
+	}
+	data[countKey] = []string{strconv.Itoa(count)}
+	return count
+}
+
+// extractRepeaterIndex pulls the integer between the FIRST "[" after the
+// repeater name and its matching "]".  Matches both gorilla form (Foo[3].x)
+// and Iridium full-path form (Foo::[3]::Foo[3].x).  The optional "::"
+// between the name and "[" is what lets the same scanner cover both shapes.
+func extractRepeaterIndex(key, name string) (int, bool) {
+	if !strings.HasPrefix(key, name) {
+		return 0, false
+	}
+	rest := key[len(name):]
+	if strings.HasPrefix(rest, "::") {
+		rest = rest[2:]
+	}
+	if !strings.HasPrefix(rest, "[") {
+		return 0, false
+	}
+	rest = rest[1:]
+	end := strings.Index(rest, "]")
+	if end <= 0 {
+		return 0, false
+	}
+	n, err := strconv.Atoi(rest[:end])
+	if err != nil || n < 0 {
+		return 0, false
+	}
+	return n, true
+}
+
+// isRepeaterKey returns true if the given form-data key is one we own — i.e.
+// we should clear it out before writing the rewritten map back.
+func isRepeaterKey(key, name string) bool {
+	_, ok := extractRepeaterIndex(key, name)
+	return ok
+}
+
+// swapBracketIndex replaces every occurrence of "[<old>]" in key with
+// "[<new>]".  Inside the same key both the card-path index and the inner
+// gorilla terminal index are the same N, so a single global replace handles
+// both.
+func swapBracketIndex(key string, oldIdx, newIdx int) string {
+	from := "[" + strconv.Itoa(oldIdx) + "]"
+	to := "[" + strconv.Itoa(newIdx) + "]"
+	return strings.ReplaceAll(key, from, to)
+}
+
+func clamp(v, min, max int) int {
+	if min < 0 {
+		min = 0
+	}
+	if max < min {
+		max = min
+	}
+	if v < min {
+		return min
+	}
+	if v > max {
+		return max
+	}
+	return v
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY
@@ -312,7 +520,4 @@ func (ir *RepeaterResolvable[T]) VisibleFn(value func(ctx *ctxForm.Field[T]) boo
 	return ir
 }
 
-// END GENERATED METHODS
-
-// END GENERATED METHODS
 // END GENERATED METHODS

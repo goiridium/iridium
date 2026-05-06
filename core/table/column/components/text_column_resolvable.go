@@ -71,11 +71,13 @@ func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) LabelFn(fn func(ctx 
 	return tcr
 }
 
+// Toggleable allows users to toggle the visiblity (client side) of this column on and off
 func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) Toggleable() *TextColumnResolvable[T, SearchQuery, SortQuery] {
 	tcr.ToggleableBool = true
 	return tcr
 }
 
+// HiddenByDefault sets the Toggleable state of this column to false by default (it also ensure this field is toggleable)
 func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) HiddenByDefault() *TextColumnResolvable[T, SearchQuery, SortQuery] {
 	tcr.ToggleableBool = true
 	tcr.HiddenByDefaultBool = true

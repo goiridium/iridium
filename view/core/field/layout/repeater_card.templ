@@ -17,42 +17,39 @@ func NewRepeaterCard(u *repeater.RepeaterCardConcrete) *RepeaterCard {
 }
 
 
+// A single repeater card.  data-repeater-index is the card's old (server-
+// rendered) index — when the user drags a card to a new position, the JS
+// reads these values in DOM order and emits them as Order[] hidden inputs so
+// the server can apply the permutation on the next live request.
 templ (r *RepeaterCard) Component() {
-    {{ baseName := strings.TrimSuffix(r.GetName(), "[]") }}
+    {{
+        orderName := fmt.Sprintf("%s.Order[]", r.RepeaterNameStr)
+    }}
     <div
         class="repeater-item"
+        data-repeater-card
+        data-repeater-index={ fmt.Sprint(r.Index) }
         x-sort:item
-        data-id={ r.GetId() }
     >
+       <input type="hidden" name={ orderName } :value="$el.parentElement.dataset.repeaterIndex" x-init="$el.value = $el.parentElement.dataset.repeaterIndex" />
+
        <div data-repeater-toolbar>
           <div class="flex items-center gap-2">
              if r.ReorderableBool && !r.DisabledBool {
-                <button type="button" x-sort:handle class="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground">
+                <button type="button" data-repeater-handle class="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground">
                    @icons.GripVertical.Size("sm").Component()
                 </button>
              }
-             <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70" data-repeater-index>
+             <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70" data-repeater-display-index>
                 { fmt.Sprint(r.Index + 1) }
              </span>
           </div>
 
           <div class="flex items-center gap-1">
-             if r.DuplicateableBool && !r.DisabledBool {
-                <button
-                   type="button"
-                   hx-post={ fmt.Sprintf("/admin/repeater/%s/duplicate", baseName) }
-                   hx-include="closest .repeater-item"
-                   hx-target="closest .repeater-container"
-                   hx-swap="beforeend"
-                   class="p-1 hover:bg-muted rounded text-muted-foreground"
-                >
-                   @icons.Copy.Size("sm").Component()
-                </button>
-             }
              if r.DeleteableBool && !r.DisabledBool {
                 <button
                    type="button"
-                   @click="removeItem"
+                   @click={ fmt.Sprintf("removeItem(%d)", r.Index) }
                    class="p-1 hover:bg-muted rounded text-destructive"
                 >
                    @icons.Trash2.Size("sm").Component()
@@ -63,12 +60,12 @@ templ (r *RepeaterCard) Component() {
 
        <div data-repeater-content class={ fieldUtil.BuildGridColsClass(r.GridColumnMap) }>
           for _, f := range r.GetFields() {
-            if !f.IsHidden() {
-                 <div class={ fieldUtil.BuildColumnSpanAttrs(f.GetColumnSpan()) }>
-                    <div data-field-key={ strings.Split(f.GetName(), ".")[len(strings.Split(f.GetName(), "."))-1] }>
-                        @f.Component()
-                    </div>
-                 </div>
+             if !f.IsHidden() {
+                <div class={ fieldUtil.BuildColumnSpanAttrs(f.GetColumnSpan()) }>
+                   <div data-field-key={ strings.Split(f.GetName(), ".")[len(strings.Split(f.GetName(), "."))-1] }>
+                       @f.Component()
+                   </div>
+                </div>
              }
           }
        </div>

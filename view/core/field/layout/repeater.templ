@@ -2,11 +2,9 @@ package layout
 
 import (
 	"fmt"
-	"strings"
 	"github.com/iridiumgo/iridium/core/field/layout/repeater"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/view/blocks/fields"
-	"encoding/json"
 )
 
 type Repeater struct {
@@ -17,44 +15,61 @@ func NewRepeater(u *repeater.RepeaterConcrete) *Repeater {
 	return &Repeater{RepeaterConcrete: u}
 }
 
-
+// The repeater renders its cards inside a host element that listens for
+// `iridium-repeater-update` and re-fetches itself via the form's live route.
+// Add / delete / reorder all dispatch this event from the JS side; the server
+// re-renders the entire repeater, which is how indices get compacted after a
+// delete and how Order[] gets honored after a drag-reorder.
+//
+// The hx-* attributes sit on a hidden input that carries the repeater's
+// FormPathNameStr as its name — that's what makes HTMX populate the
+// HX-Trigger-Name header on the request, which the live form-resolver uses
+// to look up which field triggered the update.  Listening via `from:body`
+// lets the event dispatched on the parent <div> bubble up to the input's
+// trigger handler.  hx-include="closest form" picks up the rest of the
+// form on every request.
 templ (r *Repeater) Component() {
-    {{
-        baseName := strings.TrimSuffix(r.GetName(), "[]")
-        baseNameJSON, _ := json.Marshal(baseName)
-    }}
     @fields.FieldWrapper(r) {
         <div
+           { r.AttributesMap... }
            data-field-repeater
+           data-repeater-name={ r.GetName() }
            x-data="global_repeater"
-           data-repeater-name={ string(baseNameJSON) }
-           x-init="syncOrder()"
-           class="space-y-4"
         >
-           <template x-for="id in order">
-              <input type="hidden" :name="baseName + '.Order[]'" :value="id" />
-           </template>
-           <input type="hidden" name={ fmt.Sprintf("%s._Count", baseName) } :value="repeaterCount" />
-           <input type="hidden" name={r.FormPathNameStr} {r.AttributesMap...} />
-
+           {{ countName := fmt.Sprintf("%s._Count", r.GetName()) }}
+           <input
+              type="hidden"
+              name={ countName }
+              :value="repeaterCount"
+              x-init={ fmt.Sprintf("repeaterCount = %d", len(r.Fields)) }
+           />
+           <input
+              type="hidden"
+              name={ r.FormPathNameStr }
+              hx-post={ r.LiveRoute }
+              hx-trigger="iridium-repeater-update from:body"
+              hx-include="closest form"
+              hx-target="closest form"
+              hx-swap="morph"
+              hx-ext="alpine-morph"
+           />
 
            <div
               class="repeater-container"
-              if r.ReorderableBool {
+              if r.ReorderableBool && !r.DisabledBool {
                  x-sort="syncOrder"
+                 x-sort:config="{ handle: '[data-repeater-handle]' }"
               }
-              @htmx:after-swap="syncOrder"
            >
               for _, card := range r.Fields {
-                  @card.Component()
+                 @card.Component()
               }
            </div>
 
-           if !r.DisabledBool {
+           if r.CanAdd() {
               <div class="flex justify-center mt-4">
                  <button
                     type="button"
-                    name={r.FormPathNameStr}
                     class="repeater-add-button-centered"
                     @click="addItem"
                  >
