@@ -94,6 +94,7 @@ func (cpp *{{.Name}}) SubPages(pages ...IPanel.IPanelPage) *{{.Name}} {
 		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr), p.GetCarrier())
 	}
 	cpp.PanelPageResolvable.SubPages = pages
+	cpp.PanelPageResolvable.shareTabsWithSubPages(pages)
 	return cpp
 }
 

@@ -26,6 +26,7 @@ import sidebar from "./components/sidebar.js"
 import confirmDialog from "./components/confirm_dialog.js"
 import { select } from "./components/select.js"
 import selectOption from "./components/select_option.js"
+import { date_picker } from "./components/date_picker.js"
 import { repeater } from "./components/layouts/repeater.js";
 import tableFilterPopover from "./components/filter_popover.js"
 

@@ -14,6 +14,7 @@ type RepeaterCardConcrete struct {
 	DuplicateableBool bool
 	CollapsableBool   bool
 	Index             int
+	RepeaterNameStr   string
 }
 
 func NewRepeaterCardConcrete(name string) *RepeaterCardConcrete {

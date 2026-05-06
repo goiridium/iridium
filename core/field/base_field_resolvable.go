@@ -97,6 +97,15 @@ func (r *BaseFieldResolvable[T]) ISetRelationshipPrefixKey(prefix string) {
 	r.FormPathNameStr = prefix + formConfig.RelationDelimiter + r.FormPathNameStr
 }
 
+// ISetFormPathName overrides the field's full HTML form name (and tree path).
+// Used by the repeater to inject a gorilla/form-compatible terminal segment
+// (e.g. "Nested[0].Whatever") so the encoded data round-trips into a slice
+// when the form is decoded.  The last "::" segment of FormPathNameStr is what
+// ParseFormToGorilla strips down to before handing off to the gorilla decoder.
+func (r *BaseFieldResolvable[T]) ISetFormPathName(path string) {
+	r.FormPathNameStr = path
+}
+
 // GetFieldRelationship returns a map of relationship names that this field
 // requires.  When a Relationship struct is set on the field, its Name is used
 // directly.  As a backward-compatible fallback, dotted field names such as

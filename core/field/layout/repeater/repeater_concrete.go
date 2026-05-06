@@ -13,8 +13,12 @@ type RepeaterConcrete struct {
 	DeleteableBool    bool
 	DuplicateableBool bool
 	CollapsableBool   bool
-	ResolvedJson      string
-	AddRequestRoute   string
+	MinCount          int
+	MaxCount          int
+	// LiveRoute is the fully-resolved URL the front-end POSTs to when add /
+	// delete / reorder fires.  Computed in the resolver from the form's
+	// slug + panel path so the templ can drop it straight into hx-post.
+	LiveRoute string
 }
 
 func NewRepeaterConcrete(name string) *RepeaterConcrete {
@@ -29,6 +33,23 @@ func (g *RepeaterConcrete) GetFields() []field.IField {
 
 func (g *RepeaterConcrete) GetSchema() []field.IField {
 	return g.Fields
+}
+
+// CanAdd reports whether the front-end should render the "add" button.  Driven
+// by MaxCount so we don't let the user push past the limit client-side; the
+// server-side normalization also enforces the cap, this is just UX.
+func (g *RepeaterConcrete) CanAdd() bool {
+	if g.DisabledBool {
+		return false
+	}
+	return g.MaxCount <= 0 || len(g.Fields) < g.MaxCount
+}
+
+func (g *RepeaterConcrete) CanRemove() bool {
+	if g.DisabledBool || !g.DeleteableBool {
+		return false
+	}
+	return len(g.Fields) > g.MinCount
 }
 
 func (r *RepeaterConcrete) Component() templ.Component {

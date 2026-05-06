@@ -19,6 +19,8 @@ export default () => ({
     get activeChildAttr() {
         const nav = Alpine.store('nav');
         const cur = nav.normalize(nav.path || location.pathname);
+        console.log("nav", nav)
+        console.log("cur", cur)
         return this.subUrls.map(u => nav.normalize(u)).includes(cur) ? 'true' : null;
     },
 

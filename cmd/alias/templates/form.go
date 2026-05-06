@@ -10,6 +10,7 @@ var FormAliasImportTemplate = []string{
 	"github.com/iridiumgo/iridium/core/types",
 	"github.com/iridiumgo/iridium/core/files",
 	"github.com/iridiumgo/iridium/bootstrap/batch",
+	"github.com/iridiumgo/iridium/core/field/layout/repeater",
 	"time",
 }
 
@@ -84,6 +85,9 @@ func FormFieldSet(name string) *layout.FieldSetResolvable[{{.QualifiedTypeName}}
 	return layout.NewFieldSetResolvable[{{.QualifiedTypeName}}](name)
 }
 
+func FormRepeater(name string) *repeater.RepeaterResolvable[{{.QualifiedTypeName}}] {
+	return repeater.NewRepeaterResolvable[{{.QualifiedTypeName}}](name)
+}
 
 func FormTabs(name string) *tabs.TabContainerResolvable[{{.QualifiedTypeName}}] {
 	return tabs.NewTabContainerResolvable[{{.QualifiedTypeName}}](name)
