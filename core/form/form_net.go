@@ -13,12 +13,9 @@ import (
 )
 
 func RegisterRoutes[T core.Model](fp *FormResolvable[T], mux wrapper.IMux) {
-	// Fill (initial GET render) honors FillViewOverride if a feature
-	// like the action-modal flow has set it. Live and action routes
-	// always use the default form view so morph-target swaps only
-	// replace the inner <form> on subsequent requests — chrome rendered
-	// once during fill stays put across re-renders.
 	if fp.FillViewOverride != "" {
+		// Generally used for say a form inside a modal, where the override is the
+		// modal content wrapping the normal fill content of a form
 		mux.Handle(fp.FormRoute, RunRoute(fp, fp.FillViewOverride))
 	} else {
 		mux.Handle(fp.FormRoute, RunRoute(fp))

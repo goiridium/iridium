@@ -3,11 +3,6 @@ package modal
 // Modal renders the global modal shell that lives at the top of the
 // document.  The actual content is swapped into #modal-content by HTMX
 // when an action button with data-modal-url is clicked.
-//
-// The dialog's width is driven by `sizeClass` on the Alpine component,
-// which is set from the data-modal-size attribute of whatever button
-// triggered the open.  Empty `sizeClass` falls through to the default
-// size in core.css (.modal-dialog).
 templ Modal() {
 	<div
 		id="global-modal"
