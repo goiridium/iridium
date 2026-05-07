@@ -18,6 +18,9 @@ const (
 	// Form
 	FormViewBase     = "form::view:base"
 	FormViewExternal = "form::view:external"
+	// FormViewModal renders a form wrapped in modal-dialog chrome
+	// (header with title + description above the form).
+	FormViewModal = "form::view:modal"
 
 	// Navigation
 	NavBar           = "nav::view:bar"

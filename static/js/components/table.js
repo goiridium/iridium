@@ -65,10 +65,26 @@ export default () => ({
         // Hydrate from Browser URL (using Namespaced keys)
         this.hydrateFromURL();
 
-        // Add all watchers
+        // Add all watchers.
         const watchList = ['search', 'page', 'filters', 'sorts'];
         watchList.forEach(key => this.$watch(key, () => this.updateAndRefresh()));
-        this.$watch('perPage', () => this.page = 1 && this.updateAndRefresh());
+        this.$watch('perPage', () => {
+            this.page = 1;
+            this.updateAndRefresh();
+        });
+
+        // Re-hydrate when the browser restores the page from bfcache.
+        window.addEventListener('pageshow', (e) => {
+            if (e.persisted) {
+                this.hydrateFromURL();
+                this.triggerTableUpdate();
+            }
+        });
+        document.body.addEventListener('htmx:historyRestore', () => {
+            this.hydrateFromURL();
+            this.triggerTableUpdate();
+        });
+
         // Allow sse events (or any client side event) to force refresh the table.
         this.$nextTick(() => {
             window.addEventListener(`sync-${this.feId}`, () => this.updateAndRefresh());
@@ -138,6 +154,12 @@ export default () => ({
     },
 
     hydrateFromURL() {
+        this.search = '';
+        this.page = 1;
+        this.perPage = 10;
+        this.filters = {};
+        this.sorts = {};
+
         const params = new URLSearchParams(window.location.search);
         const prefix = this.feId ? `${this.feId}_` : '';
 
@@ -145,26 +167,37 @@ export default () => ({
         const map = {
             search: this.paramKey('search'),
             page: this.paramKey('page'),
-            perPage: this.paramKey('per_page')
+            perPage: this.paramKey('per_page'),
         };
 
         if (params.has(map.search)) this.search = params.get(map.search);
-        if (params.has(map.page)) this.page = parseInt(params.get(map.page));
-        if (params.has(map.perPage)) this.perPage = parseInt(params.get(map.perPage));
+        if (params.has(map.page)) {
+            const n = parseInt(params.get(map.page));
+            if (!Number.isNaN(n) && n > 0) this.page = n;
+        }
+        if (params.has(map.perPage)) {
+            const n = parseInt(params.get(map.perPage));
+            if (!Number.isNaN(n) && n > 0) this.perPage = n;
+        }
 
         const selKey = this.paramKey('selected');
         if (params.has(selKey)) {
             this.selectedRows = params.get(selKey).split(',').map(id => parseInt(id) || id);
         }
 
-        // Complex (Arrays/Objects)
+        // Complex (Arrays/Objects). Build new objects rather than mutating
+        // in place so Alpine reactivity picks up the change.
+        const newFilters = {};
+        const newSorts = {};
         for (const [k, v] of params.entries()) {
             const fMatch = k.match(new RegExp(`^${prefix}filter\\[(.+)\\]$`));
-            if (fMatch) this.filters[fMatch[1]] = v;
+            if (fMatch) newFilters[fMatch[1]] = v;
 
             const sMatch = k.match(new RegExp(`^${prefix}sort\\[(.+)\\]$`));
-            if (sMatch) this.sorts[sMatch[1]] = v;
+            if (sMatch) newSorts[sMatch[1]] = v;
         }
+        this.filters = newFilters;
+        this.sorts = newSorts;
     },
 
     updateAndRefresh() {

@@ -504,14 +504,87 @@ func (d *ArrayDriver[T]) applySorting(indices []int, columns []driver.IDriverCol
 		valA := reflect.ValueOf(*itemA).FieldByIndex(colIndex.index)
 		valB := reflect.ValueOf(*itemB).FieldByIndex(colIndex.index)
 
-		strA := tools.FastToString(valA)
-		strB := tools.FastToString(valB)
-
+		cmp := compareReflectValues(valA, valB)
 		if sortData.Direction == enum.SORTASCENDING {
-			return strA < strB
+			return cmp < 0
 		}
-		return strA > strB
+		return cmp > 0
 	})
+}
+
+// compareReflectValues returns -1/0/+1 for the natural ordering between
+// the two reflect values.  Type-aware so that an `int` column sorts
+// numerically (2 before 10) rather than lexicographically ("10" before
+// "2").  For string fields we make a best-effort attempt to parse both
+// sides as numbers; if both parse cleanly we sort numerically, otherwise
+// we fall back to lexicographic ordering — that handles the common case
+// of ID-like string columns ("user-2" vs "user-10") without making
+// genuinely textual columns weird.
+func compareReflectValues(a, b reflect.Value) int {
+	switch a.Kind() {
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		ai, bi := a.Int(), b.Int()
+		switch {
+		case ai < bi:
+			return -1
+		case ai > bi:
+			return 1
+		}
+		return 0
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		ai, bi := a.Uint(), b.Uint()
+		switch {
+		case ai < bi:
+			return -1
+		case ai > bi:
+			return 1
+		}
+		return 0
+	case reflect.Float32, reflect.Float64:
+		af, bf := a.Float(), b.Float()
+		switch {
+		case af < bf:
+			return -1
+		case af > bf:
+			return 1
+		}
+		return 0
+	case reflect.Bool:
+		ab, bb := a.Bool(), b.Bool()
+		switch {
+		case !ab && bb:
+			return -1
+		case ab && !bb:
+			return 1
+		}
+		return 0
+	}
+
+	// String + everything else: stringify, then attempt numeric coercion
+	// before falling back to lexicographic compare.  Common case where
+	// this matters: a `string` column that holds "10" / "2" / "100" —
+	// users always expect numeric ordering even though the underlying
+	// type is text.
+	sa := tools.FastToString(a)
+	sb := tools.FastToString(b)
+	if af, ea := strconv.ParseFloat(sa, 64); ea == nil {
+		if bf, eb := strconv.ParseFloat(sb, 64); eb == nil {
+			switch {
+			case af < bf:
+				return -1
+			case af > bf:
+				return 1
+			}
+			return 0
+		}
+	}
+	switch {
+	case sa < sb:
+		return -1
+	case sa > sb:
+		return 1
+	}
+	return 0
 }
 
 func (d *ArrayDriver[T]) applySearch(indices []int, columns []driver.IDriverColumn[T], ctx *ctxDriver.Column, fieldMap map[string]fieldCache) []int {

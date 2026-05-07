@@ -1,0 +1,33 @@
+package modal
+
+import (
+    "github.com/iridiumgo/iridium/core/form"
+    formView "github.com/iridiumgo/iridium/view/core/form"
+)
+
+// ModalForm wraps a FormConcrete in modal-dialog chrome (header with
+// title + description above the form).  Used as the FILL view for forms
+// that have been registered through an action's ModalForm() — see
+// core/action/actions/action_resolvable.go.
+type ModalForm struct {
+    *form.FormConcrete
+}
+
+func NewModalForm(c *form.FormConcrete) *ModalForm {
+    return &ModalForm{FormConcrete: c}
+}
+
+templ (m *ModalForm) Component() {
+    if m.ModalHeaderObj != nil {
+        <header class="modal-header" data-form-modal-header>
+            if m.ModalHeaderObj.Title != "" {
+                <h2 class="modal-title">{ m.ModalHeaderObj.Title }</h2>
+            }
+            if m.ModalHeaderObj.Description != "" {
+                <p class="modal-description">{ m.ModalHeaderObj.Description }</p>
+            }
+        </header>
+    }
+    {{ inner := formView.NewForm(m.FormConcrete) }}
+    @inner.Component()
+}

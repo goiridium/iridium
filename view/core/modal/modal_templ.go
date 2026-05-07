@@ -8,6 +8,14 @@ package modal
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
+// Modal renders the global modal shell that lives at the top of the
+// document.  The actual content is swapped into #modal-content by HTMX
+// when an action button with data-modal-url is clicked.
+//
+// The dialog's width is driven by `sizeClass` on the Alpine component,
+// which is set from the data-modal-size attribute of whatever button
+// triggered the open.  Empty `sizeClass` falls through to the default
+// size in core.css (.modal-dialog).
 func Modal() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -29,7 +37,7 @@ func Modal() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div id=\"global-modal\" x-data=\"global_modal\" x-cloak x-show=\"open\" class=\"modal-overlay\" x-transition.opacity.duration.200ms><div class=\"modal-dialog\" x-on:click.outside=\"close\" x-transition:enter=\"ease-out duration-200\" x-transition:enter-start=\"opacity-0 scale-95\" x-transition:enter-end=\"opacity-100 scale-100\" x-transition:leave=\"ease-in duration-150\" x-transition:leave-start=\"opacity-100 scale-100\" x-transition:leave-end=\"opacity-0 scale-95\"><button class=\"modal-close-btn\" x-on:click=\"close\" aria-label=\"Close modal\"><span class=\"text-xl leading-none\">&times;</span></button><div id=\"modal-content\" class=\"modal-content\"></div></div></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div id=\"global-modal\" x-data=\"global_modal\" x-cloak x-show=\"open\" class=\"modal-overlay\" x-transition.opacity.duration.200ms><div class=\"modal-dialog\" :class=\"sizeClass\" x-on:click.outside=\"close\" x-transition:enter=\"ease-out duration-200\" x-transition:enter-start=\"opacity-0 scale-95\" x-transition:enter-end=\"opacity-100 scale-100\" x-transition:leave=\"ease-in duration-150\" x-transition:leave-start=\"opacity-100 scale-100\" x-transition:leave-end=\"opacity-0 scale-95\"><button class=\"modal-close-btn\" x-on:click=\"close\" aria-label=\"Close modal\" type=\"button\"><span class=\"text-xl leading-none\">&times;</span></button><div id=\"modal-content\" class=\"modal-content\"></div></div></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

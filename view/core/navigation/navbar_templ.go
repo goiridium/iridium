@@ -35,7 +35,7 @@ func NavBar(nav *coreNav.NavBar) templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<aside id=\"sidebar\" class=\"z-55\" data-sidebar :data-side=\"sidebarSide\" :data-sidebar-state=\"sidebarState\" aria-hidden=\"false\" :aria-hidden=\"ariaHidden\" @keydown.window.escape=\"toggleDesktopLeftSize\" @click.self=\"closeMobileSidebar\"><nav aria-label=\"Sidebar navigation\" x-data=\"global_nav_bar\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<aside id=\"sidebar\" class=\"z-55\" data-sidebar :data-side=\"sidebarSide\" :data-sidebar-state=\"sidebarState\" aria-hidden=\"false\" :aria-hidden=\"ariaHidden\" @keydown.window.escape=\"!document.querySelector('dialog[open]') && toggleDesktopLeftSize()\" @click.self=\"closeMobileSidebar\"><nav aria-label=\"Sidebar navigation\" x-data=\"global_nav_bar\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

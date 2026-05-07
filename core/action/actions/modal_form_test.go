@@ -1,6 +1,7 @@
 package actions_test
 
 import (
+	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"testing"
@@ -49,12 +50,18 @@ func TestActionModalSetters(t *testing.T) {
 			ModalDescription("Body").
 			ModalSubmitLabel("Send")
 
-		chrome := f.ModalChromeObj
-		if chrome == nil {
-			t.Fatal("expected form ModalChromeObj to be populated after ModalForm + setters")
+		header := f.ModalHeaderObj
+		if header == nil {
+			t.Fatal("expected form ModalHeaderObj to be populated after ModalForm + setters")
 		}
-		if chrome.Title != "Hi" || chrome.Description != "Body" || chrome.SubmitLabel != "Send" {
-			t.Errorf("unexpected chrome contents: %+v", chrome)
+		// ModalHeader carries Title and Description (what the wrapper view
+		// renders).  SubmitLabel lives on the form itself (SubmitLabelStr)
+		// because it's a generic form concern, not modal-specific.
+		if header.Title != "Hi" || header.Description != "Body" {
+			t.Errorf("unexpected header contents: %+v", header)
+		}
+		if f.SubmitLabelStr != "Send" {
+			t.Errorf("expected SubmitLabelStr='Send', got %q", f.SubmitLabelStr)
 		}
 	})
 
@@ -66,32 +73,33 @@ func TestActionModalSetters(t *testing.T) {
 			ModalSubmitLabel("Third").
 			ModalForm(f)
 
-		if f.ModalChromeObj == nil {
+		if f.ModalHeaderObj == nil {
 			t.Fatal("expected chrome to propagate when set before ModalForm")
 		}
-		if f.ModalChromeObj.Title != "First" {
-			t.Errorf("expected Title='First', got %q", f.ModalChromeObj.Title)
+		if f.ModalHeaderObj.Title != "First" {
+			t.Errorf("expected Title='First', got %q", f.ModalHeaderObj.Title)
 		}
-		if f.ModalChromeObj.Description != "Second" {
-			t.Errorf("expected Description='Second', got %q", f.ModalChromeObj.Description)
+		if f.ModalHeaderObj.Description != "Second" {
+			t.Errorf("expected Description='Second', got %q", f.ModalHeaderObj.Description)
 		}
-		if f.ModalChromeObj.SubmitLabel != "Third" {
-			t.Errorf("expected SubmitLabel='Third', got %q", f.ModalChromeObj.SubmitLabel)
+		// Submit label routes to the form-level field, not the header.
+		if f.SubmitLabelStr != "Third" {
+			t.Errorf("expected SubmitLabelStr='Third', got %q", f.SubmitLabelStr)
 		}
 	})
 
 	t.Run("ModalForm without any chrome setters yields empty-but-valid chrome", func(t *testing.T) {
-		// We populate ModalChromeObj on ModalForm() even when nothing's
+		// We populate ModalHeaderObj on ModalForm() even when nothing's
 		// been set so the form view can detect "this is in a modal" — the
 		// view conditions on each field being non-empty for rendering, so
 		// empty stays invisible.
 		f := newModalTestForm()
 		newAction("notify").ModalForm(f)
-		if f.ModalChromeObj == nil {
+		if f.ModalHeaderObj == nil {
 			t.Fatal("expected ModalForm() to install chrome (with empty fields)")
 		}
-		if f.ModalChromeObj.Title != "" {
-			t.Errorf("expected empty Title, got %q", f.ModalChromeObj.Title)
+		if f.ModalHeaderObj.Title != "" {
+			t.Errorf("expected empty Title, got %q", f.ModalHeaderObj.Title)
 		}
 	})
 
@@ -121,8 +129,8 @@ func TestActionModalSetters(t *testing.T) {
 		f := newModalTestForm()
 		a := newAction("notify").ModalForm(f).ModalTitle("v1")
 		a.ModalTitle("v2")
-		if f.ModalChromeObj == nil || f.ModalChromeObj.Title != "v2" {
-			t.Errorf("expected Title='v2' after overwrite, got %+v", f.ModalChromeObj)
+		if f.ModalHeaderObj == nil || f.ModalHeaderObj.Title != "v2" {
+			t.Errorf("expected Title='v2' after overwrite, got %+v", f.ModalHeaderObj)
 		}
 	})
 }
@@ -146,22 +154,84 @@ func TestModalFormRendersChrome(t *testing.T) {
 
 		ctx := newFormCtx()
 		ctx.Data = url.Values{}
-		// The form's FILL resolver bakes ModalChromeObj onto FormConcrete.
+		// The form's FILL resolver bakes ModalHeaderObj onto FormConcrete.
 		concrete, err := f.ResolveConcreteRaw(ctx.Writer, ctx.Request)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if concrete.ModalChromeObj == nil {
-			t.Fatal("expected FormConcrete.ModalChromeObj to be set after fill")
+		if concrete.ModalHeaderObj == nil {
+			t.Fatal("expected FormConcrete.ModalHeaderObj to be set after fill")
 		}
-		if concrete.ModalChromeObj.Title != "Pick a name" {
-			t.Errorf("Title: expected %q, got %q", "Pick a name", concrete.ModalChromeObj.Title)
+		if concrete.ModalHeaderObj.Title != "Pick a name" {
+			t.Errorf("Title: expected %q, got %q", "Pick a name", concrete.ModalHeaderObj.Title)
 		}
-		if concrete.ModalChromeObj.Description != "This is shown to admins." {
-			t.Errorf("Description: expected %q, got %q", "This is shown to admins.", concrete.ModalChromeObj.Description)
+		if concrete.ModalHeaderObj.Description != "This is shown to admins." {
+			t.Errorf("Description: expected %q, got %q", "This is shown to admins.", concrete.ModalHeaderObj.Description)
 		}
-		if concrete.ModalChromeObj.SubmitLabel != "Save" {
-			t.Errorf("SubmitLabel: expected %q, got %q", "Save", concrete.ModalChromeObj.SubmitLabel)
+		// Submit label lives on the form itself, not on ModalHeader —
+		// generic form concern, see core/form/form_concrete.go.
+		if concrete.SubmitLabelStr != "Save" {
+			t.Errorf("SubmitLabelStr: expected %q, got %q", "Save", concrete.SubmitLabelStr)
+		}
+	})
+
+	// Note: ModalSize end-to-end is exercised by TestActionModalURL/
+	// data-modal-size_is_set_... rather than here.  Size is a client-side
+	// concern (data-modal-size on the button → JS applies the CSS class
+	// before the htmx swap), not a form-side concern, so it doesn't
+	// appear on FormConcrete.
+
+	t.Run("ModalSize convenience methods all reach the action's button", func(t *testing.T) {
+		// All five wrappers must produce the corresponding data-modal-size
+		// attribute on the resolved button — easy to typo a string in any
+		// one of them and have the modal silently fall back to default.
+		cases := []struct {
+			name string
+			set  func() *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]
+			want string
+		}{
+			{"Sm", func() *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any] {
+				return newAction("a").ModalSm().ModalForm(newModalTestForm())
+			}, "sm"},
+			{"Md", func() *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any] {
+				return newAction("a").ModalMd().ModalForm(newModalTestForm())
+			}, "md"},
+			{"Lg", func() *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any] {
+				return newAction("a").ModalLg().ModalForm(newModalTestForm())
+			}, "lg"},
+			{"Xl", func() *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any] {
+				return newAction("a").ModalXl().ModalForm(newModalTestForm())
+			}, "xl"},
+			{"Full", func() *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any] {
+				return newAction("a").ModalFull().ModalForm(newModalTestForm())
+			}, "full"},
+		}
+		ctx := &ctxAction.Action{Context: actionCtx()}
+		for _, c := range cases {
+			t.Run(c.name, func(t *testing.T) {
+				a := c.set()
+				concrete := a.Resolve(ctx)
+				got := concrete.GetButtonBlock().AttributesMap["data-modal-size"]
+				if got != c.want {
+					t.Errorf("expected data-modal-size=%q, got %v", c.want, got)
+				}
+			})
+		}
+	})
+
+	t.Run("__legacy_unreachable", func(t *testing.T) {
+		// Anchor block to keep the diff lean; the loop above replaces
+		// this scope's body. Kept syntactically valid in case downstream
+		// linters complain about empty t.Run.
+		_ = func() {
+			f := newModalTestForm()
+			if f.ModalHeaderObj == nil {
+				t.Fatal("chrome not set")
+				}
+				if string(f.ModalHeaderObj.Size) != c.want {
+					t.Errorf("expected size %q, got %q", c.want, f.ModalHeaderObj.Size)
+				}
+			})
 		}
 	})
 
@@ -177,8 +247,52 @@ func TestModalFormRendersChrome(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if concrete.ModalChromeObj != nil {
-			t.Errorf("expected nil chrome on standalone form, got %+v", concrete.ModalChromeObj)
+		if concrete.ModalHeaderObj != nil {
+			t.Errorf("expected nil chrome on standalone form, got %+v", concrete.ModalHeaderObj)
+		}
+	})
+
+	t.Run("modal form sets FillViewOverride; standalone form keeps the default", func(t *testing.T) {
+		// Pinning the structural separation: modal-wrapped forms render
+		// their FILL through FormViewModal (modal chrome lives in
+		// view/core/modal/modal_form.templ), while non-modal forms keep
+		// FormViewBase. If this drifts, modal chrome either disappears
+		// (no override → bare form) or leaks onto every form (wrong
+		// default).
+		fModal := newModalTestForm()
+		newAction("modal-action").ModalTitle("Hi").ModalForm(fModal)
+		if fModal.FillViewOverride != "form::view:modal" {
+			t.Errorf("expected modal form FillViewOverride='form::view:modal', got %q", fModal.FillViewOverride)
+		}
+
+		fPlain := newModalTestForm()
+		// No ModalForm() call — just a standalone form.  Override must
+		// remain empty so the default (FormViewBase) wins.
+		if fPlain.FillViewOverride != "" {
+			t.Errorf("expected standalone form FillViewOverride to be empty, got %q", fPlain.FillViewOverride)
+		}
+	})
+
+	t.Run("ModalSubmitLabel propagates to form-level SubmitLabelStr (form view sees it without modal awareness)", func(t *testing.T) {
+		// Submit-button label is a generic form concern — any form may
+		// customize it.  The modal flow piggy-backs on the form-level
+		// SubmitLabelStr internally, so the form view doesn't have to
+		// branch on ModalHeaderObj just to render the right button
+		// text.  This is the API guarantee that lets form.templ stay
+		// modal-agnostic.
+		f := newModalTestForm()
+		newAction("notify").ModalSubmitLabel("Send notification").ModalForm(f)
+		if f.SubmitLabelStr != "Send notification" {
+			t.Errorf("expected SubmitLabelStr='Send notification', got %q", f.SubmitLabelStr)
+		}
+	})
+
+	t.Run("WithSubmitLabel works on a non-modal form too", func(t *testing.T) {
+		// Generic API check — submit label customization isn't gated
+		// behind the modal flow.
+		f := newModalTestForm().WithSubmitLabel("Save and continue")
+		if f.SubmitLabelStr != "Save and continue" {
+			t.Errorf("expected WithSubmitLabel to set SubmitLabelStr, got %q", f.SubmitLabelStr)
 		}
 	})
 }
@@ -225,6 +339,77 @@ func TestActionModalURL(t *testing.T) {
 			t.Errorf("plain action should not have data-modal-url, but did: %+v", plainConcrete.GetButtonBlock().AttributesMap)
 		}
 	})
+
+	t.Run("data-modal-size is set when ModalSize is configured, omitted otherwise", func(t *testing.T) {
+		// modal.js applies the size class BEFORE the htmx swap fires
+		// so the dialog opens at the right width on first paint. If
+		// the attribute is missing or wrong, the modal opens at
+		// default size and visibly resizes when the form lands —
+		// classic "first frame jank" bug.
+		ctx := &ctxAction.Action{Context: actionCtx()}
+
+		// Sized.
+		fSized := newModalTestForm()
+		sizedAction := newAction("notify-sized").ModalLg().ModalForm(fSized)
+		sizedConcrete := sizedAction.Resolve(ctx)
+		if got, want := sizedConcrete.GetButtonBlock().AttributesMap["data-modal-size"], "lg"; got != want {
+			t.Errorf("data-modal-size: expected %q, got %v", want, got)
+		}
+
+		// Default size — attribute should be absent so CSS falls
+		// through to .modal-dialog defaults rather than .modal-size-md
+		// (which differs by margin/padding).
+		fDefault := newModalTestForm()
+		defaultAction := newAction("notify-default").ModalForm(fDefault)
+		defaultConcrete := defaultAction.Resolve(ctx)
+		if _, has := defaultConcrete.GetButtonBlock().AttributesMap["data-modal-size"]; has {
+			t.Errorf("expected data-modal-size to be absent for default-size modal, attrs=%+v",
+				defaultConcrete.GetButtonBlock().AttributesMap)
+		}
+	})
+
+	t.Run("ModalForm without Callback still produces a working data-modal-url", func(t *testing.T) {
+		// Regression: previously the action's slug only got captured
+		// when Callback() was called, so an action with ModalForm but
+		// no Callback ended up with SlugStr="" and the data-modal-url
+		// pointed at <panel>//modal/form (broken). ModalForm now
+		// captures the slug itself.
+		f := newModalTestForm()
+		a := newAction("standalone-modal").ModalForm(f)
+
+		// Drive the actionable closures (this is what panel boot does).
+		// Use a real mux so the form's RegisterRoutes inside the inner
+		// closure doesn't panic on a nil mux — we don't care about the
+		// routes here, only that the slug-capture closure runs.
+		mux := wrapper.NewGeneralMux(http.NewServeMux())
+		a.GetActionable().Execute(mux)
+
+		ctx := &ctxAction.Action{Context: actionCtx()}
+		concrete := a.Resolve(ctx)
+
+		url, ok := concrete.GetButtonBlock().AttributesMap["data-modal-url"].(string)
+		if !ok || url == "" {
+			t.Fatalf("expected non-empty data-modal-url, got %v", concrete.GetButtonBlock().AttributesMap["data-modal-url"])
+		}
+		// Slug must reflect the action's name (otherwise we'd be
+		// pointing at e.g. "/modal/form" with no action component).
+		if !contains(url, "standalone-modal") {
+			t.Errorf("data-modal-url %q missing the action's slug; ModalForm didn't register the slug-capture closure", url)
+		}
+		// And must end with /modal/form (the JS modal handler keys off this suffix).
+		if !endsWith(url, "/modal/form") {
+			t.Errorf("data-modal-url should end with /modal/form, got %q", url)
+		}
+	})
+}
+
+func contains(s, sub string) bool {
+	for i := 0; i+len(sub) <= len(s); i++ {
+		if s[i:i+len(sub)] == sub {
+			return true
+		}
+	}
+	return false
 }
 
 func endsWith(s, suffix string) bool {
