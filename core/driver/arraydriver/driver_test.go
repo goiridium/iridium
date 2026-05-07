@@ -498,6 +498,130 @@ func TestArrayDriver_Sort_NonePreservesInsertionOrder(t *testing.T) {
 }
 
 // -----------------------------------------------------------------------
+// Default sort: numeric coercion
+//
+// Regression: previously the array driver always stringified field values
+// before comparing, so a numeric column (Score=2 vs Score=10) sorted as
+// "10" < "2" lexicographically. Pin numeric ordering for the typed-int
+// case AND for the string-that-looks-like-a-number case (digits-only
+// strings should sort numerically when both sides parse cleanly).
+// -----------------------------------------------------------------------
+
+func TestArrayDriver_DefaultSort_IntColumnSortsNumerically(t *testing.T) {
+	t.Parallel()
+	data := make([]drivertest.TestModel, 0)
+	d := arraydriver.NewArrayDriver(&data, &sync.RWMutex{})
+
+	_, err := d.Create(
+		&drivertest.TestModel{Name: "A", Score: 2},
+		&drivertest.TestModel{Name: "B", Score: 10},
+		&drivertest.TestModel{Name: "C", Score: 1},
+	)
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+
+	res, err := d.ListQuery(
+		drivertest.Cols[drivertest.TestModel](drivertest.SortableCol[drivertest.TestModel]("Score")),
+		nil,
+		drivertest.NewCtx(request.TableRequest{
+			Page:    1,
+			PerPage: 10,
+			Sort:    []request.TableSort{{Column: "Score", Direction: enum.SORTASCENDING}},
+		}),
+	)
+	if err != nil {
+		t.Fatalf("ListQuery: %v", err)
+	}
+	// Expect numeric order: 1, 2, 10.  String-sort would have given
+	// "1", "10", "2" which would surface as Name=C, Name=B, Name=A —
+	// the exact bug this guards against.
+	want := []string{"C", "A", "B"}
+	for i, name := range want {
+		if res.Rows[i].Model.Name != name {
+			t.Errorf("row[%d]: expected %q, got %q (string sort would have given Name=%q)",
+				i, name, res.Rows[i].Model.Name,
+				[]string{"C", "B", "A"}[i])
+		}
+	}
+}
+
+func TestArrayDriver_DefaultSort_StringColumnCoercesToNumberWhenPossible(t *testing.T) {
+	t.Parallel()
+	data := make([]drivertest.TestModel, 0)
+	d := arraydriver.NewArrayDriver(&data, &sync.RWMutex{})
+
+	// Status holds digit-only strings — both sides parse cleanly as
+	// numbers, so the user expects numeric ordering even though the
+	// underlying type is text.
+	_, err := d.Create(
+		&drivertest.TestModel{Name: "A", Status: "9"},
+		&drivertest.TestModel{Name: "B", Status: "100"},
+		&drivertest.TestModel{Name: "C", Status: "20"},
+	)
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+
+	res, err := d.ListQuery(
+		drivertest.Cols[drivertest.TestModel](drivertest.SortableCol[drivertest.TestModel]("Status")),
+		nil,
+		drivertest.NewCtx(request.TableRequest{
+			Page:    1,
+			PerPage: 10,
+			Sort:    []request.TableSort{{Column: "Status", Direction: enum.SORTASCENDING}},
+		}),
+	)
+	if err != nil {
+		t.Fatalf("ListQuery: %v", err)
+	}
+	// Expect numeric: 9 (A), 20 (C), 100 (B).  String sort would give
+	// "100" < "20" < "9" → B, C, A.
+	want := []string{"A", "C", "B"}
+	for i, name := range want {
+		if res.Rows[i].Model.Name != name {
+			t.Errorf("row[%d]: expected %q, got %q", i, name, res.Rows[i].Model.Name)
+		}
+	}
+}
+
+func TestArrayDriver_DefaultSort_StringColumnFallsBackToLexicographic(t *testing.T) {
+	t.Parallel()
+	data := make([]drivertest.TestModel, 0)
+	d := arraydriver.NewArrayDriver(&data, &sync.RWMutex{})
+
+	// Mix numeric and non-numeric strings — coercion should NOT kick
+	// in (one side fails ParseFloat) so we want plain lexicographic.
+	_, err := d.Create(
+		&drivertest.TestModel{Name: "A", Status: "banana"},
+		&drivertest.TestModel{Name: "B", Status: "apple"},
+		&drivertest.TestModel{Name: "C", Status: "cherry"},
+	)
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+
+	res, err := d.ListQuery(
+		drivertest.Cols[drivertest.TestModel](drivertest.SortableCol[drivertest.TestModel]("Status")),
+		nil,
+		drivertest.NewCtx(request.TableRequest{
+			Page:    1,
+			PerPage: 10,
+			Sort:    []request.TableSort{{Column: "Status", Direction: enum.SORTASCENDING}},
+		}),
+	)
+	if err != nil {
+		t.Fatalf("ListQuery: %v", err)
+	}
+	want := []string{"B", "A", "C"} // apple, banana, cherry
+	for i, name := range want {
+		if res.Rows[i].Model.Name != name {
+			t.Errorf("row[%d]: expected %q, got %q", i, name, res.Rows[i].Model.Name)
+		}
+	}
+}
+
+// -----------------------------------------------------------------------
 // Custom sort callback
 // -----------------------------------------------------------------------
 

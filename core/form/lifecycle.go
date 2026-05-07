@@ -205,6 +205,17 @@ func (flm *FormLifecycleManager[T]) RunActionLifecycle() (*field.FormResolutionR
 		}
 	}
 
+	// Re-attach the target record's ID after the allowed-fields filter strips
+	// it.  The ID isn't a user-defined form field (no FormInput("ID")) so the
+	// filter above considers it "not allowed" and deletes it. But the decoded
+	// model needs to carry its ID into Upsert/Update — without this the
+	// resulting struct has ID=0 and the driver finds the first record with
+	// id "0" instead of the one the user is editing. Classic "every edit
+	// updates the first record" symptom.
+	if idField := core.GetIDFieldName[T](); idField != "" && flm.FormCtx.TargetId != "" {
+		flm.Data[idField] = []string{flm.FormCtx.TargetId}
+	}
+
 	parsedForm := ParseFormToGorilla(flm.Data)
 	model, err := FormValuesToType[T](parsedForm)
 	if err != nil {

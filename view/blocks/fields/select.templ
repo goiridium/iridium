@@ -307,11 +307,6 @@ templ SelectOptions(o collections.IOrderedMap[string, string]) {
             </template>
         </div>
     }
-    <div
-        x-show="allHidden"
-    >
-        No results found
-    </div>
 }
 
 func collectOptions(o collections.IOrderedMap[string, string]) (keys []string, values []string) {

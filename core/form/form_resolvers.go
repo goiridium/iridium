@@ -97,7 +97,8 @@ func RegisterFormResolver[T core.Model]() {
 				GridColumnsMap:    formDefinition.GridColumnsMap,
 				DisabledBool:      formDefinition.DisabledBool,
 				HideFooterBool:    formDefinition.HideFooterBool,
-				ModalChromeObj:    v.ModalChromeObj,
+				ModalHeaderObj:    v.ModalHeaderObj,
+				SubmitLabelStr:    v.SubmitLabelStr,
 			}, nil
 		},
 	)
@@ -170,7 +171,8 @@ func RegisterFormResolver[T core.Model]() {
 				DisabledBool:      formDefinition.DisabledBool,
 				TouchedFields:     touched.ToSlice(),
 				HideFooterBool:    formDefinition.HideFooterBool,
-				ModalChromeObj:    v.ModalChromeObj,
+				ModalHeaderObj:    v.ModalHeaderObj,
+				SubmitLabelStr:    v.SubmitLabelStr,
 			}, nil
 		},
 	)
@@ -225,7 +227,8 @@ func RegisterFormResolver[T core.Model]() {
 					DisabledBool:      formDefinition.DisabledBool,
 					TouchedFields:     data.TouchedFields.ToSlice(),
 					HideFooterBool:    formDefinition.HideFooterBool,
-					ModalChromeObj:    v.ModalChromeObj,
+					ModalHeaderObj:    v.ModalHeaderObj,
+					SubmitLabelStr:    v.SubmitLabelStr,
 				}
 				return concrete, nil
 			}

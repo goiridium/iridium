@@ -13,11 +13,19 @@ import (
 )
 
 func RegisterRoutes[T core.Model](fp *FormResolvable[T], mux wrapper.IMux) {
-	mux.Handle(fp.FormRoute, RunRoute(fp))
+	// Fill (initial GET render) honors FillViewOverride if a feature
+	// like the action-modal flow has set it. Live and action routes
+	// always use the default form view so morph-target swaps only
+	// replace the inner <form> on subsequent requests — chrome rendered
+	// once during fill stays put across re-renders.
+	if fp.FillViewOverride != "" {
+		mux.Handle(fp.FormRoute, RunRoute(fp, fp.FillViewOverride))
+	} else {
+		mux.Handle(fp.FormRoute, RunRoute(fp))
+	}
 	mux.Handle(fp.LiveRoute, RunLiveCallback(fp))
 	mux.Handle(fp.ActionRoute, RunActionCallback(fp))
 	mux.Handle(fp.FileUploadRoute, RunFileUploadCallback(fp))
-
 }
 
 func RegisterRoutesWithView[T core.Model](fp *FormResolvable[T], mux wrapper.IMux, viewName string) {

@@ -15,7 +15,7 @@ templ NavBar(nav *coreNav.NavBar) {
         :data-sidebar-state="sidebarState"
         aria-hidden="false"
         :aria-hidden="ariaHidden"
-        @keydown.window.escape="toggleDesktopLeftSize"
+        @keydown.window.escape="!document.querySelector('dialog[open]') && toggleDesktopLeftSize()"
         @click.self="closeMobileSidebar"
     >
         <nav

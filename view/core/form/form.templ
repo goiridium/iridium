@@ -31,23 +31,14 @@ templ (cf *Form) Component() {
             touchedJSON = string(b)
         }
 
-        // submitLabel falls back to "Submit" unless the action-modal flow
-        // overrode it via ModalChrome — see core/form/modal.go.
+        // submitLabel falls back to "Submit" unless overridden via
+        // FormResolvable.WithSubmitLabel(...) — generic form concern,
+        // not modal-specific.
         submitLabel := "Submit"
-        if cf.ModalChromeObj != nil && cf.ModalChromeObj.SubmitLabel != "" {
-            submitLabel = cf.ModalChromeObj.SubmitLabel
+        if cf.SubmitLabelStr != "" {
+            submitLabel = cf.SubmitLabelStr
         }
     }}
-    if cf.ModalChromeObj != nil {
-        <header class="modal-header" data-form-modal-header>
-            if cf.ModalChromeObj.Title != "" {
-                <h2 class="modal-title">{ cf.ModalChromeObj.Title }</h2>
-            }
-            if cf.ModalChromeObj.Description != "" {
-                <p class="modal-description">{ cf.ModalChromeObj.Description }</p>
-            }
-        </header>
-    }
     <form
       id={cf.FeId}
       class={ fmt.Sprintf("form %s", fieldUtil.BuildGridColsClass(cf.GridColumnsMap)) }

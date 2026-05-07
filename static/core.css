@@ -1406,13 +1406,19 @@
         @apply placeholder:text-muted-foreground flex h-10 flex-1 w-full rounded-md bg-transparent py-3 text-sm border-none shadow-none outline-none ring-0 focus:ring-0 focus:ring-offset-0 focus-visible:ring-0 disabled:cursor-not-allowed disabled:opacity-50 min-w-0;
       }
     }
-    [role="listbox"]:not(:has([data-value]:not([aria-hidden="true"])))::before {
-      @apply flex items-center justify-center p-6 text-sm truncate;
-    }
-    [role="listbox"][data-empty]:not(
-        :has([data-value]:not([aria-hidden="true"]))
+    /* Empty / no-results state.  Two scenarios drive this:
+       1. Client-side search has hidden every option (Alpine x-show flips
+          the option's inline style to "display: none").
+       2. Server-side (remote) search swapped in zero options.
+       Both reduce to "the listbox has no [role=option] child without
+       display:none on it". The :has() selector handles both branches; the
+       message text comes from data-no-results, set by the templ from
+       GetNoResultsText() on the underlying SelectBlock. */
+    [role="listbox"][data-no-results]:not(
+        :has([role="option"]:not([style*="display: none"]))
       )::before {
-      @apply content-[attr(data-empty)];
+      content: attr(data-no-results);
+      @apply flex items-center justify-center px-3 py-6 text-sm text-muted-foreground italic;
     }
   }
 }
@@ -1982,44 +1988,66 @@
 }
 
 @layer components {
-  /* Overlay */
+  /* Overlay — full-viewport backdrop with a subtle blur so the modal feels
+     anchored above the page rather than floating over a flat dim. */
   .modal-overlay {
     @apply fixed inset-0 z-50 grid place-items-center;
     @apply bg-black/60 backdrop-blur-sm;
+    @apply px-4 sm:px-6;
   }
 
-  /* Dialog */
+  /* Dialog — default (medium) width.  Padded to give the form room without
+     looking cramped at small sizes; max-height + overflow keep tall forms
+     scrollable inside the dialog instead of busting through the viewport. */
   .modal-dialog {
     @apply relative w-full max-w-lg;
     @apply border bg-background text-foreground;
-    @apply rounded-lg shadow-lg;
-    @apply p-6;
+    @apply rounded-lg shadow-2xl;
+    @apply p-6 pt-7;
     @apply duration-200;
     @apply max-h-[90vh] overflow-y-auto;
+    /* Smooth out the focus ring so the button doesn't flash when the
+       modal first opens. */
+    outline: none;
+  }
+
+  /* Size variants — applied via x-bind:class from modal.js based on the
+     data-modal-size attribute of the action button that opened the modal.
+     "default" (no class) is medium; explicit modifiers override. */
+  .modal-size-sm  { @apply max-w-sm; }
+  .modal-size-md  { @apply max-w-md; }
+  .modal-size-lg  { @apply max-w-2xl; }
+  .modal-size-xl  { @apply max-w-4xl; }
+  .modal-size-full {
+    @apply max-w-[min(96rem,calc(100vw-2rem))];
+    @apply max-h-[calc(100vh-2rem)];
   }
 
   /* Close button */
   .modal-close-btn {
-    @apply absolute right-4 top-4;
-    @apply inline-flex items-center justify-center;
-    @apply rounded-sm opacity-70;
-    @apply ring-offset-background transition-opacity;
-    @apply hover:opacity-100;
+    @apply absolute right-3 top-3;
+    @apply inline-flex h-7 w-7 items-center justify-center;
+    @apply rounded-md opacity-60 hover:opacity-100;
+    @apply ring-offset-background transition-all;
+    @apply hover:bg-accent hover:text-accent-foreground;
     @apply focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2;
   }
 
-  /* Content layout */
+  /* Content layout — gentle vertical rhythm between header / form /
+     footer slots without the form having to know about the modal. */
   .modal-content {
-    @apply grid gap-4;
+    @apply flex flex-col gap-4;
   }
 
-  /* Header (shadcn style) */
+  /* Header (shadcn-style header above the form) */
   .modal-header {
-    @apply flex flex-col space-y-1.5 text-center sm:text-left;
+    @apply flex flex-col gap-1.5 pb-2;
+    @apply border-b border-border/40;
+    @apply pr-8; /* leave room for the close button */
   }
 
   .modal-title {
-    @apply text-lg font-semibold leading-none tracking-tight;
+    @apply text-base font-semibold leading-tight tracking-tight;
   }
 
   .modal-description {
@@ -2028,7 +2056,9 @@
 
   /* Footer */
   .modal-footer {
-    @apply flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2;
+    @apply flex flex-col-reverse gap-2 pt-2;
+    @apply border-t border-border/40;
+    @apply sm:flex-row sm:justify-end sm:space-x-2;
   }
 }
 

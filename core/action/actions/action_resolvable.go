@@ -31,6 +31,7 @@ type ActionResolvable[RoutingContext context.CustomContext, ButtonContext contex
 	modalTitle       string
 	modalDescription string
 	modalSubmitLabel string
+	modalSize        string
 }
 
 func NewActionResolvable[Context context.CustomContext, T core.Model](name string, resolver string, routeprefix string) *ActionResolvable[Context, Context, T] {
@@ -319,17 +320,64 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalSubmitLabel(
 	return mar
 }
 
+// ModalSize sets the rendered width of the modal.  Pass one of the
+// form.ModalSize constants (sm/md/lg/xl/full) — kept as a string here so
+// the action package doesn't have to import core/form.  Empty string falls
+// back to the default (medium).
+//
+// Convenience wrappers (ModalSm / ModalMd / ModalLg / ModalXl / ModalFull)
+// avoid making callers import the constants for the common cases.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalSize(size string) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	mar.modalSize = size
+	mar.applyModalChromeIfRegistered()
+	return mar
+}
+
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalSm() *ActionResolvable[RoutingContext, ButtonContext, T] {
+	return mar.ModalSize("sm")
+}
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalMd() *ActionResolvable[RoutingContext, ButtonContext, T] {
+	return mar.ModalSize("md")
+}
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalLg() *ActionResolvable[RoutingContext, ButtonContext, T] {
+	return mar.ModalSize("lg")
+}
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalXl() *ActionResolvable[RoutingContext, ButtonContext, T] {
+	return mar.ModalSize("xl")
+}
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalFull() *ActionResolvable[RoutingContext, ButtonContext, T] {
+	return mar.ModalSize("full")
+}
+
 // ModalForm registers a form to render inside a modal when this action's
 // button is clicked. The form is registered as a sub-actionable under the
 // action's slug; HTMX fetches the form HTML into #modal-content via the
 // data-modal-url attribute set on the action's button (see
 // action_resolvers.go).
 //
+// You don't need to also call Callback() — ModalForm is enough on its own.
+// The form's own .Action(...) callback handles submission; the action
+// button's only job is to open the modal.  ModalForm registers the
+// action's slug so the resolver can build the right data-modal-url even
+// without a Callback present.
+//
 // If the form implements net.ModalConfigurable (any *form.FormResolvable[T]
-// does), the action's ModalTitle/ModalDescription/ModalSubmitLabel are
-// forwarded into a ModalChrome on the form so the rendered HTML carries a
-// header with title + description and a custom submit-button label.
+// does), the action's ModalTitle / ModalDescription / ModalSubmitLabel /
+// ModalSize are forwarded into a ModalHeader on the form so the rendered
+// HTML carries a header with title + description and a custom
+// submit-button label.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalForm(f net.NetRegisterable) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	// Capture the action's slug so the resolver can build a correct
+	// data-modal-url even if the user didn't also call Callback().  Without
+	// this, ActionRouting.SlugStr stays empty and the modal-url ends up
+	// pointing at the panel root + "/modal/form" — silently broken.
+	mar.Actionable.Register(
+		mar.routeprefix+mar.GetName(),
+		func(route string, mux wrapper.IMux) {
+			mar.ActionRouting.SlugStr = route
+		},
+	)
+
 	mar.Actionable.PrefixedSubActionable(mar.routeprefix+mar.GetName()+"/modal", f.GetActionable())
 	mar.Actionable.Register(mar.routeprefix+mar.GetName()+"/modal", func(route string, mux wrapper.IMux) {
 		f.SetSlug(route)
@@ -341,9 +389,9 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalForm(f net.N
 }
 
 // applyModalChromeIfRegistered forwards the currently-stashed modal
-// title / description / submit-label onto the registered form.  Called any
-// time one of those values (or the form itself) is set, so callers can
-// supply them in any order.
+// title / description / submit-label / size onto the registered form.
+// Called any time one of those values (or the form itself) is set, so
+// callers can supply them in any order.
 //
 // No-op if either no form has been registered yet or the form doesn't
 // implement net.ModalConfigurable (anything that isn't a form will fall
@@ -356,7 +404,7 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) applyModalChromeI
 	if !ok {
 		return
 	}
-	cfg.WithModalChrome(mar.modalTitle, mar.modalDescription, mar.modalSubmitLabel)
+	cfg.WithModalChrome(mar.modalTitle, mar.modalDescription, mar.modalSubmitLabel, mar.modalSize)
 }
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Copy() IActionResolvable[T] {
@@ -371,5 +419,6 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Copy() IActionRes
 		modalTitle:       mar.modalTitle,
 		modalDescription: mar.modalDescription,
 		modalSubmitLabel: mar.modalSubmitLabel,
+		modalSize:        mar.modalSize,
 	}
 }
