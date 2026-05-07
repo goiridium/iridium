@@ -33,6 +33,10 @@ type FormResolvable[T core.Model] struct {
 	ActionSlugResolverFn   routes.SlugResolver
 	LiveSlugResolverFn     routes.SlugResolver
 	FormDataSlugResolverFn routes.SlugResolver
+	// ModalChromeObj is set by the action-modal flow (see ActionResolvable.
+	// ModalForm) to decorate the rendered form with a title / description
+	// header and a custom submit-button label.  Nil for ordinary forms.
+	ModalChromeObj *ModalChrome
 }
 
 func NewResolvableForm[T core.Model](slugPrefix string, formDefinition *FormDefinitionResolvable[T]) *FormResolvable[T] {
@@ -144,6 +148,22 @@ func (cf *FormResolvable[T]) SlugResolver(fn routes.SlugResolverConfig) *FormRes
 func (cf *FormResolvable[T]) Operation(operation enum.FormOperation) *FormResolvable[T] {
 	cf.OperationConst = operation
 	return cf
+}
+
+// WithModalChrome decorates this form so that the rendered HTML carries a
+// modal-style header with title + description and uses the supplied submit
+// label.  Called by ActionResolvable.ModalForm when an action is configured
+// to present a sub-form in a modal — see core/action/actions/action_
+// resolvable.go.  Standalone forms ignore this entirely.
+//
+// Implements net.ModalConfigurable so the action package (which can't import
+// form to avoid an import cycle) can drive this via interface assertion.
+func (cf *FormResolvable[T]) WithModalChrome(title, description, submitLabel string) {
+	cf.ModalChromeObj = &ModalChrome{
+		Title:       title,
+		Description: description,
+		SubmitLabel: submitLabel,
+	}
 }
 
 func (cf *FormResolvable[T]) ResolveSlugs(ctx context.CustomSlugContext) (actionRoute string, liveRoute string, dataRoute string) {

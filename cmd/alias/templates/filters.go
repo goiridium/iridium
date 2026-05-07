@@ -16,9 +16,9 @@ func TimeFilter(name string) *filter.TimeFilterConcrete[{{.QualifiedTypeName}}, 
 	return filter.NewTimeFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}](name)
 }
 
-//func TabFilter(name string) *filter.TabFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}] {
-//	return filter.NewTabFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}]("status")
-//}
+func TabFilter(name string) *filter.TabFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}] {
+	return filter.NewTabFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}](name)
+}
 
 func SwitchFilter(name string) *filter.SwitchFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}] {
 	return filter.NewSwitchFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}](name)

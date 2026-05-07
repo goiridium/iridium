@@ -1,89 +1,197 @@
 package filter
 
-//import (
-//	"github.com/a-h/templ"
-//	"github.com/iridiumgo/iridium/bootstrap"
-//	"github.com/iridiumgo/iridium/bootstrap/views"
-//	"github.com/iridiumgo/iridium/core"
-//	"github.com/iridiumgo/iridium/core/collections"
-//	"github.com/iridiumgo/iridium/core/context"
-//	"gorm.io/gorm"
-//)
+import (
+	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/collections"
+	"github.com/iridiumgo/iridium/core/table/filter/config"
+)
+
+// TabFilterConcrete renders a row of mutually-exclusive tab buttons above
+// (or wherever positioned) the table.  Clicking a tab sets a single filter
+// value (the tab's key) on the table; the user-supplied query callback is
+// then run with that value to narrow the rows.
 //
-//type TabFilterConcrete[T core.Model] struct {
-//	UniversalFilter[T]
-//	TabsMap         collections.IOrderedMap[string, string]
-//	AttributesMap   templ.Attributes
-//	DefaultTabKey   string
-//	PreSelectTabKey string
-//}
+// Tabs are intended for low-cardinality enumerations a user toggles between
+// constantly — order status, active/archived, role, etc.  For larger sets
+// or free-form values, use SelectFilter or TextFilter instead.
 //
-//func NewTabFilterConcrete[T core.Model](name string) *TabFilterConcrete[T] {
-//	return &TabFilterConcrete[T]{
-//		UniversalFilter: *NewUniversalFilter[T](name),
-//		TabsMap:         collections.NewOrderedMap[string, string](),
-//	}
-//}
-//
-//// Local
-//
-//func (tfc *TabFilterConcrete[T]) TabsRandom(tabs map[string]string) *TabFilterConcrete[T] {
-//	for k, v := range tabs {
-//		tfc.TabsMap.Set(k, v)
-//	}
-//	return tfc
-//}
-//
-//func (tfc *TabFilterConcrete[T]) Tabs(tabs collections.IOrderedMap[string, string]) *TabFilterConcrete[T] {
-//	tfc.TabsMap = tabs
-//	return tfc
-//}
-//
-//func (tfc *TabFilterConcrete[T]) Attributes(attributes templ.Attributes) *TabFilterConcrete[T] {
-//	tfc.AttributesMap = attributes
-//	return tfc
-//}
-//
-//func (tfc *TabFilterConcrete[T]) DefaultTab(key string) *TabFilterConcrete[T] {
-//	tfc.DefaultTabKey = key
-//	return tfc
-//}
-//
-//func (tfc *TabFilterConcrete[T]) PreSelectTab(key string) *TabFilterConcrete[T] {
-//	tfc.PreSelectTabKey = key
-//	return tfc
-//}
-//
-//// View Interface
-//func (tfc *TabFilterConcrete[T]) GetName() string {
-//	return tfc.Key
-//}
-//
-//func (tfc *TabFilterConcrete[T]) GetTabsArr() collections.IOrderedMap[string, string] {
-//	return tfc.TabsMap
-//}
-//
-//func (tfc *TabFilterConcrete[T]) GetDefaultTabKey() string {
-//	if tfc.TabsMap == nil {
-//		return ""
-//	}
-//	if _, present := tfc.TabsMap.get(tfc.DefaultTabKey); !present || tfc.DefaultTabKey == "" {
-//		return ""
-//	}
-//	return tfc.DefaultTabKey
-//}
-//
-//func (tfc *TabFilterConcrete[T]) Component() templ.Component {
-//	if tfc.TabsMap == nil || tfc.TabsMap.Len() == 0 {
-//		return templ.NopComponent
-//	}
-//	return bootstrap.MustResolveTypedView(views.TableTabsFilter, tfc)
-//}
-//
-//
+// Type parameters mirror the rest of the filter family:
+//   - T     — the model type the table is over.
+//   - Query — the driver-specific filter callback signature (e.g.
+//     gormdriver.GormFilterQuery[T] for GORM, drivers.ArrayQuery[T] for
+//     in-memory data).  The driver picks the matching callback off the
+//     filter at list-query time.
+type TabFilterConcrete[T core.Model, Query any] struct {
+	*UniversalFilter[T, Query]
+	*FilterField
+	// TabsMap is the ordered list of {key -> label} entries shown as tabs.
+	// Iteration order is preserved so the UI matches the user's setup.
+	TabsMap collections.IOrderedMap[string, string]
+	// DefaultTabKey, if set, is auto-selected by the front-end Alpine
+	// component (tab_filter.js) when the URL has no filter value yet
+	// for this filter — effectively a pre-selection on first render.
+	DefaultTabKey string
+}
+
+func NewTabFilterConcrete[T core.Model, Query any](name string) *TabFilterConcrete[T, Query] {
+	return &TabFilterConcrete[T, Query]{
+		UniversalFilter: NewUniversalFilter[T, Query](name),
+		FilterField:     NewFilterField(name),
+		TabsMap:         collections.NewOrderedMap[string, string](),
+	}
+}
+
+// Tabs replaces the tab list with an explicitly-ordered map.
+func (tfc *TabFilterConcrete[T, Query]) Tabs(tabs collections.IOrderedMap[string, string]) *TabFilterConcrete[T, Query] {
+	tfc.TabsMap = tabs
+	return tfc
+}
+
+// TabsFromPairs is a convenience wrapper for callers that have a
+// []collections.Pair on hand.  Equivalent to NewOrderedMapFromPairs +
+// Tabs(...) but lets the call-site read top-to-bottom.
+func (tfc *TabFilterConcrete[T, Query]) TabsFromPairs(tabs []collections.Pair[string, string]) *TabFilterConcrete[T, Query] {
+	tfc.TabsMap = collections.NewOrderedMapFromPairs(tabs)
+	return tfc
+}
+
+// TabsRandom takes a plain map and inserts the entries in iteration order.
+// Use only when the caller genuinely doesn't care about display order —
+// Go maps don't preserve insertion order, so the resulting tab order is
+// non-deterministic across runs.
+func (tfc *TabFilterConcrete[T, Query]) TabsRandom(tabs map[string]string) *TabFilterConcrete[T, Query] {
+	for k, v := range tabs {
+		tfc.TabsMap.Set(k, v)
+	}
+	return tfc
+}
+
+// DefaultTab marks one tab as the "no filter applied yet" state.  When the
+// user first lands on the table, the JS Alpine component (tab_filter.js)
+// looks for this key and treats it as "selected" without firing a query.
+func (tfc *TabFilterConcrete[T, Query]) DefaultTab(key string) *TabFilterConcrete[T, Query] {
+	tfc.DefaultTabKey = key
+	return tfc
+}
+
+// View interface satisfaction — the templ component
+// (view/core/table/filters/tab_filters.templ) calls these to render.
+
+func (tfc *TabFilterConcrete[T, Query]) GetName() string {
+	return tfc.Key
+}
+
+func (tfc *TabFilterConcrete[T, Query]) GetTabsArr() collections.IOrderedMap[string, string] {
+	return tfc.TabsMap
+}
+
+// GetDefaultTabKey returns the configured default tab key, or "" if none
+// was set OR if the configured key isn't actually one of the tabs (we
+// never want to point the JS at a phantom tab).
+func (tfc *TabFilterConcrete[T, Query]) GetDefaultTabKey() string {
+	if tfc.TabsMap == nil || tfc.DefaultTabKey == "" {
+		return ""
+	}
+	if _, present := tfc.TabsMap.Get(tfc.DefaultTabKey); !present {
+		return ""
+	}
+	return tfc.DefaultTabKey
+}
+
+func (tfc *TabFilterConcrete[T, Query]) Component() templ.Component {
+	if tfc.HiddenBool {
+		return templ.NopComponent
+	}
+	if tfc.TabsMap == nil || tfc.TabsMap.Len() == 0 {
+		return templ.NopComponent
+	}
+	return bootstrap.MustResolveTypedView(views.TableTabsFilter, tfc)
+}
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY
 // Generated by: go run tools/generate_builders/main.go
 // To regenerate: go generate ./...
+
+// Label specifies the label of the filter element
+func (swc *TabFilterConcrete[T, Query]) Label(label string) *TabFilterConcrete[T, Query] {
+	swc.LabelStr = label
+	return swc
+}
+
+// Inline specifies if the label should be placed inline with the filter component
+func (swc *TabFilterConcrete[T, Query]) Inline() *TabFilterConcrete[T, Query] {
+	swc.InlineBool = true
+	return swc
+}
+
+// Description specifics the filter component's description (if applicable)
+func (swc *TabFilterConcrete[T, Query]) Description(des string) *TabFilterConcrete[T, Query] {
+	swc.DescriptionStr = des
+	return swc
+}
+
+// Tooltip specifies the tooltip of the filter component
+func (swc *TabFilterConcrete[T, Query]) Tooltip(tip string) *TabFilterConcrete[T, Query] {
+	swc.TooltipStr = tip
+	return swc
+}
+
+// Disabled determines if the filter component should remain visible, yet disabled from user input
+func (swc *TabFilterConcrete[T, Query]) Disabled() *TabFilterConcrete[T, Query] {
+	swc.DisabledBool = true
+	return swc
+}
+
+// Attributes allows you to supply custom HTML attributes to this filter
+func (swc *TabFilterConcrete[T, Query]) Attributes(attrs map[string]any) *TabFilterConcrete[T, Query] {
+	swc.AttributesMap = attrs
+	return swc
+}
+
+// DefaultValue specifies the default value for this filter element
+func (swc *TabFilterConcrete[T, Query]) DefaultValue(value string) *TabFilterConcrete[T, Query] {
+	swc.DefaultValueArr = []string{value}
+	return swc
+}
+
+func (swc *TabFilterConcrete[T, Query]) DefaultArrValue(value []string) *TabFilterConcrete[T, Query] {
+	swc.DefaultValueArr = value
+	return swc
+}
+
+// Query lets you supply a driver-specific callback to translate this
+// filter's selected tab key into rows.  E.g. for the array driver:
+//
+//	Query(func(item *T, ctx *ctxTable.FilterQuery) bool {
+//	    return item.Status == ctx.Value
+//	})
+func (swc *TabFilterConcrete[T, Query]) Query(fn Query) *TabFilterConcrete[T, Query] {
+	swc.QueryCallback = fn
+	swc.UsingCustomQueryCallbackBool = true
+	return swc
+}
+
+// Pinned places this filter to the right of the filter modal inline with your search bar.
+func (swc *TabFilterConcrete[T, Query]) Pinned() *TabFilterConcrete[T, Query] {
+	swc.PositionSet.Add(config.Pinned)
+	return swc
+}
+
+// AboveTable places this filter above the table — the most common
+// placement for tab filters because they're meant to be the user's
+// primary navigation across "kinds of rows".
+func (swc *TabFilterConcrete[T, Query]) AboveTable() *TabFilterConcrete[T, Query] {
+	swc.PositionSet.Add(config.AboveTable)
+	return swc
+}
+
+// InFilterModal places this filter in the filter modal.
+func (swc *TabFilterConcrete[T, Query]) InFilterModal() *TabFilterConcrete[T, Query] {
+	swc.PositionSet.Add(config.Modal)
+	return swc
+}
 
 // END GENERATED METHODS

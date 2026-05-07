@@ -1,32 +1,37 @@
 package typed
 
 import (
+	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/table/filter"
+	filterView "github.com/iridiumgo/iridium/view/core/table/filters"
 )
 
-func FilterViews[T core.Model]() {
-	//bootstrap.RegisterNamedView[*filter.SwitchFilterConcrete[T]](
-	//	views.TableSwitchFilter, func(u *filter.SwitchFilterConcrete[T]) (templ.Component, error) {
-	//		return components.NewSwitch(u).Component(), nil
-	//	},
-	//)
+// FilterViews registers per-model (non-driver-specific) filter view
+// bindings.  Currently a no-op — text / select / switch / time filters
+// render through the field-block templates of their underlying form-field
+// (see core/blocks/field), so they don't need a typed view registration.
+//
+// Tab filters DO have a dedicated view but are generic over the driver's
+// FilterQuery type, so they're registered through TabFilterViews from
+// the driver's RegisterTypesForDriver pipeline rather than here — that's
+// what avoids the
+//
+//	typed -> driver -> bootstrap/batch -> typed
+//
+// import cycle that broke this previously.
+func FilterViews[T core.Model]() {}
 
-	// TODO - make array query not hard coded
-	//bootstrap.RegisterNamedView[*filter.TextFilterConcrete[T, drivers.ArrayQuery[T]]](
-	//	views.TableInputFilter, func(u *filter.TextFilterConcrete[T, drivers.ArrayQuery[T]]) (templ.Component, error) {
-	//		return filterView.NewInputFilter(u).Component(), nil
-	//	},
-	//)
-
-	//bootstrap.RegisterNamedView[*filter.TabFilterConcrete[T]](
-	//	views.TableTabsFilter, func(u *filter.TabFilterConcrete[T]) (templ.Component, error) {
-	//		return filterView.NewTabFilter(u).Component(), nil
-	//	},
-	//)
-	//
-	//bootstrap.RegisterNamedView[*filter.DateFilterConcrete[T]](
-	//	views.TableDateFilter, func(u *filter.DateFilterConcrete[T]) (templ.Component, error) {
-	//		return filterView.NewDateFilter(u).Component(), nil
-	//	},
-	//)
+// TabFilterViews wires up the typed view for a tab filter parameterized
+// over (T, Query).  Called from each driver's
+// batch.RegisterTypesForDriver so the driver supplies its FilterQuery
+// type — that keeps `typed` from having to import the driver packages.
+func TabFilterViews[T core.Model, Query any]() {
+	bootstrap.RegisterNamedView[*filter.TabFilterConcrete[T, Query]](
+		views.TableTabsFilter, func(u *filter.TabFilterConcrete[T, Query]) (templ.Component, error) {
+			return filterView.NewTabFilter(u).Component(), nil
+		},
+	)
 }
