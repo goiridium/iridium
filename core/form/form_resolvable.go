@@ -170,39 +170,13 @@ func (cf *FormResolvable[T]) WithSubmitLabel(label string) *FormResolvable[T] {
 }
 
 // WithModalChrome marks this form for rendering inside a modal dialog
-// and stores the title + description that the modal-form WRAPPER view
-// (view/core/modal/modal_form.templ) will render above the form.  The
-// form's own templ is unaware of any of this — it just renders a normal
-// form.  Called by ActionResolvable.ModalForm; standalone forms ignore
-// it entirely.
-//
-// Implements net.ModalConfigurable so the action package (which can't
-// import form to avoid an import cycle) can drive this via interface
-// assertion.  The signature still takes 4 strings for that interface's
-// stability — `submitLabel` and `size` route to OTHER fields, not into
-// ModalHeader:
-//
-//   - submitLabel → FormResolvable.SubmitLabelStr (generic form
-//     concern; modal isn't special — any form can override its submit
-//     label, and the form view reads SubmitLabelStr regardless).
-//   - size → no Go-side state.  The action puts data-modal-size on its
-//     button so the front-end JS can apply the size class BEFORE the
-//     htmx swap fires (avoids first-frame reflow). Server-side has no
-//     reason to remember it.  See action_resolvers.go.
-//
-// Side-effects on the form:
-//   - Sets ModalHeaderObj{Title, Description} for the wrapper view.
-//   - Sets SubmitLabelStr from submitLabel.
-//   - Sets FillViewOverride to FormViewModal so the FILL route renders
-//     wrapped HTML; live + action keep using the bare form view.
-func (cf *FormResolvable[T]) WithModalChrome(title, description, submitLabel, size string) {
+// and stores the title + description for the modal's header.
+func (cf *FormResolvable[T]) WithModalChrome(title, description string) {
 	cf.ModalHeaderObj = &ModalHeader{
 		Title:       title,
 		Description: description,
 	}
-	cf.SubmitLabelStr = submitLabel
 	cf.FillViewOverride = views.FormViewModal
-	_ = size // routed client-side via data-modal-size; see comment above.
 }
 
 func (cf *FormResolvable[T]) ResolveSlugs(ctx context.CustomSlugContext) (actionRoute string, liveRoute string, dataRoute string) {

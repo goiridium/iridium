@@ -1,21 +1,6 @@
 // Global modal Alpine component.
-//
 // Listens for `open-modal` / `close-modal` on the window, manages the
-// shared #modal-content target that HTMX swaps form HTML into, and
-// handles its own Esc-to-close.
-//
-// Esc handling: we register a CAPTURE-phase listener so we run before any
-// bubble-phase window listener (the navbar's @keydown.window.escape, for
-// example).  When the modal is open we preventDefault + stopPropagation
-// and the navbar's listener never fires.  No global state needed —
-// stopping propagation in the capture phase is enough.
-//
-// (An earlier revision of this file also published Alpine.store('modal')
-// + had the navbar gate its handler on it.  That was redundant: the
-// stopPropagation already prevents the navbar's bubble listener from
-// running.  The store has been removed.  Native <dialog> elements opened
-// elsewhere are handled by a different defensive check on the navbar
-// side — see view/core/navigation/navbar.templ.)
+// shared #modal-content target that HTMX swaps form HTML into.
 export default () => ({
     open: false,
     sizeClass: '',

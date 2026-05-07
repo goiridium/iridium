@@ -31,9 +31,6 @@ templ (cf *Form) Component() {
             touchedJSON = string(b)
         }
 
-        // submitLabel falls back to "Submit" unless overridden via
-        // FormResolvable.WithSubmitLabel(...) — generic form concern,
-        // not modal-specific.
         submitLabel := "Submit"
         if cf.SubmitLabelStr != "" {
             submitLabel = cf.SubmitLabelStr

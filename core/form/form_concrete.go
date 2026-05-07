@@ -23,12 +23,9 @@ type FormConcrete struct {
 	TouchedFields     []string
 	HideFooterBool    bool
 	SubmitLabelStr    string
-	// ModalHeaderObj — when non-nil — signals that this form is being
-	// rendered inside a modal dialog. The form view itself ignores it;
-	// the modal-form WRAPPER view (view/core/modal/modal_form.templ)
-	// reads it to render the title + description header above the form.
-	// Kept on FormConcrete because both views resolve from the same
-	// concrete instance.
+	// ModalHeaderObj when non-nil signals that this form is being
+	// rendered inside a modal dialog. The form view itself ignores it
+	// but it s a signal to swap out the view used to render itself.
 	ModalHeaderObj *ModalHeader
 }
 

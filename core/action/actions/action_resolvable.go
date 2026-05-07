@@ -417,7 +417,7 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) applyModalChromeI
 	if !ok {
 		return
 	}
-	cfg.WithModalChrome(mar.modalTitle, mar.modalDescription, mar.modalSubmitLabel, mar.modalSize)
+	cfg.WithModalChrome(mar.modalTitle, mar.modalDescription)
 }
 
 // Copy is a deep copy of the ActionResolvable. Not for end user use.

@@ -19,6 +19,9 @@ import (
 	"github.com/iridiumgo/iridium/core/tools"
 )
 
+// ArrayDriver is a one potential implementation of a driver of an in-memory array. It supports both []T and []*T as data sources via the sliceStore interface and accompanying implementations.
+// ArrayDrivers are great for giving access into in-memory data structures that by virtue of the requirements of very rapid access, or protoyping staying inside the application, and don't live
+// outside of it in a DB, file, etc. etc.
 type ArrayDriver[T core.Model] struct {
 	store         sliceStore[T]
 	mu            *sync.RWMutex
@@ -513,13 +516,9 @@ func (d *ArrayDriver[T]) applySorting(indices []int, columns []driver.IDriverCol
 }
 
 // compareReflectValues returns -1/0/+1 for the natural ordering between
-// the two reflect values.  Type-aware so that an `int` column sorts
+// the two reflect values. Type-aware so that an int column sorts
 // numerically (2 before 10) rather than lexicographically ("10" before
-// "2").  For string fields we make a best-effort attempt to parse both
-// sides as numbers; if both parse cleanly we sort numerically, otherwise
-// we fall back to lexicographic ordering — that handles the common case
-// of ID-like string columns ("user-2" vs "user-10") without making
-// genuinely textual columns weird.
+// "2"). Otherwise we just fall back to strings.
 func compareReflectValues(a, b reflect.Value) int {
 	switch a.Kind() {
 	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
