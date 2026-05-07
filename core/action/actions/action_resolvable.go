@@ -13,7 +13,6 @@ import (
 	"github.com/iridiumgo/iridium/core/blocks/config"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/net"
 	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/tools"
@@ -23,12 +22,15 @@ import (
 type ActionResolvable[RoutingContext context.CustomContext, ButtonContext context.CustomContext, T core.Model] struct {
 	*traits.Actionable
 	ActionRouting[RoutingContext]
-	ButtonObj    blocks.ButtonResolvable[ButtonContext]
-	routeprefix  string
-	SlugResolver routes.SlugResolverConfig
-	ModelDriver  driver.IDriver[T]
-	Resolver     string
-	Registerable net.NetRegisterable
+	ButtonObj        blocks.ButtonResolvable[ButtonContext]
+	routeprefix      string
+	SlugResolver     routes.SlugResolverConfig
+	ModelDriver      driver.IDriver[T]
+	Resolver         string
+	Registerable     net.NetRegisterable
+	modalTitle       string
+	modalDescription string
+	modalSubmitLabel string
 }
 
 func NewActionResolvable[Context context.CustomContext, T core.Model](name string, resolver string, routeprefix string) *ActionResolvable[Context, Context, T] {
@@ -287,23 +289,46 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ConfirmationTitle
 	return mar
 }
 
-// ModalTitle is a placeholder setter for the modal dialog title. It is not yet
-// wired through to the modal renderer; calling it surfaces an assertion in
-// development so the missing wiring is loud rather than silent.
+// ModalTitle sets the title rendered above the form when this action opens
+// a modal sub-form (see ModalForm).  Standalone actions ignore it.
 //
-// TODO: plumb title/description through to the modal component and remove the assertion.
+// Resolution-time: the value is captured here and forwarded to the form
+// when its routes are registered (i.e. at panel boot).  Calling order
+// between ModalTitle / ModalDescription / ModalSubmitLabel / ModalForm is
+// not significant — whichever sets a value last wins.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalTitle(title string) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	logger.Assert("ModalTitle is not yet implemented; value will be ignored")
+	mar.modalTitle = title
+	mar.applyModalChromeIfRegistered()
 	return mar
 }
 
-// ModalDescription is a placeholder setter for the modal dialog description.
-// See ModalTitle.
+// ModalDescription sets the descriptive subtitle rendered under the modal
+// title.  See ModalTitle for resolution-time behaviour.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalDescription(description string) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	logger.Assert("ModalDescription is not yet implemented; value will be ignored")
+	mar.modalDescription = description
+	mar.applyModalChromeIfRegistered()
 	return mar
 }
 
+// ModalSubmitLabel overrides the default "Submit" text on the modal form's
+// submit button.  Useful for actions whose semantics differ from a generic
+// submit — e.g. "Delete" on a destructive action, "Send" on a notification.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalSubmitLabel(label string) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	mar.modalSubmitLabel = label
+	mar.applyModalChromeIfRegistered()
+	return mar
+}
+
+// ModalForm registers a form to render inside a modal when this action's
+// button is clicked. The form is registered as a sub-actionable under the
+// action's slug; HTMX fetches the form HTML into #modal-content via the
+// data-modal-url attribute set on the action's button (see
+// action_resolvers.go).
+//
+// If the form implements net.ModalConfigurable (any *form.FormResolvable[T]
+// does), the action's ModalTitle/ModalDescription/ModalSubmitLabel are
+// forwarded into a ModalChrome on the form so the rendered HTML carries a
+// header with title + description and a custom submit-button label.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalForm(f net.NetRegisterable) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	mar.Actionable.PrefixedSubActionable(mar.routeprefix+mar.GetName()+"/modal", f.GetActionable())
 	mar.Actionable.Register(mar.routeprefix+mar.GetName()+"/modal", func(route string, mux wrapper.IMux) {
@@ -311,17 +336,40 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalForm(f net.N
 		f.RegisterRoutes(mux)
 	})
 	mar.Registerable = f
+	mar.applyModalChromeIfRegistered()
 	return mar
+}
+
+// applyModalChromeIfRegistered forwards the currently-stashed modal
+// title / description / submit-label onto the registered form.  Called any
+// time one of those values (or the form itself) is set, so callers can
+// supply them in any order.
+//
+// No-op if either no form has been registered yet or the form doesn't
+// implement net.ModalConfigurable (anything that isn't a form will fall
+// into this bucket — silently ignored is intentional).
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) applyModalChromeIfRegistered() {
+	if mar.Registerable == nil {
+		return
+	}
+	cfg, ok := mar.Registerable.(net.ModalConfigurable)
+	if !ok {
+		return
+	}
+	cfg.WithModalChrome(mar.modalTitle, mar.modalDescription, mar.modalSubmitLabel)
 }
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Copy() IActionResolvable[T] {
 	return &ActionResolvable[RoutingContext, ButtonContext, T]{
-		Actionable:    mar.Actionable.DeepCopy(),
-		ActionRouting: *mar.ActionRouting.DeepCopy(),
-		ButtonObj:     *mar.ButtonObj.Copy(),
-		routeprefix:   mar.routeprefix,
-		SlugResolver:  mar.SlugResolver,
-		ModelDriver:   mar.ModelDriver,
-		Resolver:      mar.Resolver,
+		Actionable:       mar.Actionable.DeepCopy(),
+		ActionRouting:    *mar.ActionRouting.DeepCopy(),
+		ButtonObj:        *mar.ButtonObj.Copy(),
+		routeprefix:      mar.routeprefix,
+		SlugResolver:     mar.SlugResolver,
+		ModelDriver:      mar.ModelDriver,
+		Resolver:         mar.Resolver,
+		modalTitle:       mar.modalTitle,
+		modalDescription: mar.modalDescription,
+		modalSubmitLabel: mar.modalSubmitLabel,
 	}
 }

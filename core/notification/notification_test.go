@@ -1,0 +1,216 @@
+package notification_test
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/iridiumgo/iridium-icons/icon/icons"
+	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
+	"github.com/iridiumgo/iridium/core/notification"
+)
+
+func init() {
+	// GenerateNotifyCmd renders the notification's templ component, which
+	// requires the notification view to be registered.  Production wires
+	// this up via RegisterDefaultViews on app boot — tests need to do the
+	// same so the renderer doesn't fall back to the "encountered an error"
+	// stub.
+	defaults.RegisterDefaultViews()
+}
+
+// ---------- Builder defaults ----------
+
+func TestNew(t *testing.T) {
+	t.Run("New seeds sane defaults", func(t *testing.T) {
+		// New() is the public entry point.  Whatever defaults it sets are
+		// what every notification will start with — getting these wrong
+		// silently degrades every notification on the platform.  Pin them
+		// explicitly so a refactor can't quietly re-default to e.g.
+		// non-dismissable.
+		n := notification.New("hello")
+		if n.TitleStr != "hello" {
+			t.Errorf("expected title 'hello', got %q", n.TitleStr)
+		}
+		if n.TypeStr != notification.Info.String() {
+			t.Errorf("expected default type 'info', got %q", n.TypeStr)
+		}
+		if n.PositionStr != notification.TopRight.String() {
+			t.Errorf("expected default position 'top-right', got %q", n.PositionStr)
+		}
+		if !n.DismissableBool {
+			t.Errorf("expected default to be dismissable")
+		}
+		if n.MustBeDismissedBool {
+			t.Errorf("expected MustBeDismissed default to be false")
+		}
+		if n.TimeoutMsInt != 5000 {
+			t.Errorf("expected default timeout 5000ms, got %d", n.TimeoutMsInt)
+		}
+	})
+}
+
+// ---------- Type setters ----------
+
+func TestNotificationTypes(t *testing.T) {
+	cases := []struct {
+		name string
+		set  func(*notification.Notification) *notification.Notification
+		want string
+	}{
+		{"Success", func(n *notification.Notification) *notification.Notification { return n.Success() }, "success"},
+		{"Danger", func(n *notification.Notification) *notification.Notification { return n.Danger() }, "danger"},
+		{"Warning", func(n *notification.Notification) *notification.Notification { return n.Warning() }, "warning"},
+		{"Info", func(n *notification.Notification) *notification.Notification { return n.Info() }, "info"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			n := c.set(notification.New("x"))
+			if n.TypeStr != c.want {
+				t.Errorf("expected type %q, got %q", c.want, n.TypeStr)
+			}
+		})
+	}
+}
+
+// ---------- Position setters ----------
+
+func TestNotificationPositions(t *testing.T) {
+	cases := []struct {
+		name string
+		set  func(*notification.Notification) *notification.Notification
+		want string
+	}{
+		{"TopLeft", func(n *notification.Notification) *notification.Notification { return n.TopLeft() }, "top-left"},
+		{"TopRight", func(n *notification.Notification) *notification.Notification { return n.TopRight() }, "top-right"},
+		{"BottomLeft", func(n *notification.Notification) *notification.Notification { return n.BottomLeft() }, "bottom-left"},
+		{"BottomRight", func(n *notification.Notification) *notification.Notification { return n.BottomRight() }, "bottom-right"},
+		{"Top", func(n *notification.Notification) *notification.Notification { return n.Top() }, "top"},
+		{"Bottom", func(n *notification.Notification) *notification.Notification { return n.Bottom() }, "bottom"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			n := c.set(notification.New("x"))
+			if n.PositionStr != c.want {
+				t.Errorf("expected position %q, got %q", c.want, n.PositionStr)
+			}
+		})
+	}
+}
+
+// ---------- Other builder methods ----------
+
+func TestNotificationBuilders(t *testing.T) {
+	t.Run("Description sets description", func(t *testing.T) {
+		n := notification.New("x").Description("more info")
+		if n.DescriptionStr != "more info" {
+			t.Errorf("expected description 'more info', got %q", n.DescriptionStr)
+		}
+	})
+
+	t.Run("Icon assigns icon pointer", func(t *testing.T) {
+		n := notification.New("x").Icon(icons.Bell)
+		if n.IconObj == nil {
+			t.Fatal("expected icon to be set")
+		}
+	})
+
+	t.Run("TimeoutMs overrides default timeout", func(t *testing.T) {
+		n := notification.New("x").TimeoutMs(1234)
+		if n.TimeoutMsInt != 1234 {
+			t.Errorf("expected timeout 1234, got %d", n.TimeoutMsInt)
+		}
+	})
+
+	t.Run("NotDismissable flips the flag off", func(t *testing.T) {
+		n := notification.New("x").NotDismissable()
+		if n.DismissableBool {
+			t.Errorf("expected NotDismissable() to clear DismissableBool")
+		}
+	})
+
+	t.Run("MustBeDismissed sets the strict-dismiss flag", func(t *testing.T) {
+		n := notification.New("x").MustBeDismissed()
+		if !n.MustBeDismissedBool {
+			t.Errorf("expected MustBeDismissed() to set MustBeDismissedBool")
+		}
+	})
+
+	t.Run("Builder methods chain and survive interleaving", func(t *testing.T) {
+		// Sanity: a realistic chain doesn't lose any state.
+		n := notification.New("Hello").
+			Description("World").
+			Success().
+			Icon(icons.Check).
+			BottomRight().
+			TimeoutMs(2000).
+			NotDismissable().
+			MustBeDismissed()
+		if n.TitleStr != "Hello" || n.DescriptionStr != "World" {
+			t.Errorf("title/desc lost in chain: %+v", n)
+		}
+		if n.TypeStr != "success" {
+			t.Errorf("type lost in chain: %q", n.TypeStr)
+		}
+		if n.PositionStr != "bottom-right" {
+			t.Errorf("position lost in chain: %q", n.PositionStr)
+		}
+		if n.TimeoutMsInt != 2000 {
+			t.Errorf("timeout lost in chain: %d", n.TimeoutMsInt)
+		}
+		if n.DismissableBool {
+			t.Errorf("expected dismissable=false after chain")
+		}
+		if !n.MustBeDismissedBool {
+			t.Errorf("expected MustBeDismissed=true after chain")
+		}
+	})
+}
+
+// ---------- Cmd serialization ----------
+
+func TestGenerateNotifyCmd(t *testing.T) {
+	t.Run("populates SSE payload from Notification fields", func(t *testing.T) {
+		n := notification.New("Heads up").
+			Description("Something happened").
+			Success().
+			BottomLeft().
+			TimeoutMs(3000).
+			MustBeDismissed()
+		cmd := notification.GenerateNotifyCmd(n)
+		if cmd.TypeStr != "success" {
+			t.Errorf("Type: expected 'success', got %q", cmd.TypeStr)
+		}
+		if cmd.Position != "bottom-left" {
+			t.Errorf("Position: expected 'bottom-left', got %q", cmd.Position)
+		}
+		if cmd.TimeoutMs != 3000 {
+			t.Errorf("TimeoutMs: expected 3000, got %d", cmd.TimeoutMs)
+		}
+		if !cmd.MustBeDismissed {
+			t.Errorf("expected MustBeDismissed=true in cmd")
+		}
+		if !cmd.PadHTMLBool {
+			t.Errorf("expected PadHTMLBool=true (default) in cmd")
+		}
+		// Rendered HTML should contain the title — proves the component
+		// actually executed.  We don't pin the full markup since that's
+		// view-internal, but a missing title would mean rendering broke.
+		if !strings.Contains(cmd.HTML, "Heads up") {
+			t.Errorf("expected rendered HTML to contain title, got %q", cmd.HTML)
+		}
+	})
+
+	t.Run("empty notification renders without panicking", func(t *testing.T) {
+		// Defensive: GenerateNotifyCmd must never panic — Send() is
+		// fire-and-forget and any panic would kill the request handler
+		// that triggered the notification.
+		cmd := notification.GenerateNotifyCmd(&notification.Notification{})
+		// Empty notification still produces a valid (if unstyled) cmd.
+		if cmd.HTML == "" {
+			// We don't assert non-empty because the templ might choose
+			// to render nothing for an empty notification — what we
+			// care about is that it returned cleanly.
+			t.Log("note: empty notification rendered to empty HTML; that's fine")
+		}
+	})
+}

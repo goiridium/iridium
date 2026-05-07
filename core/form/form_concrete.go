@@ -22,6 +22,11 @@ type FormConcrete struct {
 	DisabledBool      bool
 	TouchedFields     []string
 	HideFooterBool    bool
+	// ModalChromeObj — when non-nil — wraps the rendered form in a modal-
+	// style header (title + description) and overrides the submit button
+	// label.  Set by FormResolvable.WithModalChrome via the action-modal
+	// flow; nil for ordinary form pages.
+	ModalChromeObj *ModalChrome
 }
 
 func (fi *FormConcrete) Component() templ.Component {
