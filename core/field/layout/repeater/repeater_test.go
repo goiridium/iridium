@@ -1,6 +1,7 @@
 package repeater_test
 
 import (
+	"fmt"
 	"net/http/httptest"
 	"net/url"
 	"reflect"
@@ -194,12 +195,17 @@ func TestRepeaterNormalization(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		// After normalization we should see Nested[0] and Nested[1] only.
-		if v := data.Get("Nested[0].Whatever"); v != "first" {
-			t.Errorf("Nested[0].Whatever expected 'first', got %q", v)
+		// After normalization we expect canonical full-path keys (the form
+		// the field-resolver looks up at render time) — and the original
+		// gorilla shapes should be gone.
+		if v := data.Get("Nested::[0]::Nested[0].Whatever"); v != "first" {
+			t.Errorf("expected canonical key for slot 0 to hold 'first', got %q", v)
 		}
-		if v := data.Get("Nested[1].Whatever"); v != "third" {
-			t.Errorf("Nested[1].Whatever expected 'third' after compaction, got %q", v)
+		if v := data.Get("Nested::[1]::Nested[1].Whatever"); v != "third" {
+			t.Errorf("expected canonical key for slot 1 to hold 'third' after compaction, got %q", v)
+		}
+		if _, has := data["Nested[0].Whatever"]; has {
+			t.Error("expected gorilla-shape key Nested[0].Whatever to be replaced by canonical form")
 		}
 		if _, has := data["Nested[2].Whatever"]; has {
 			t.Error("expected old gap key Nested[2].Whatever to be gone after normalization")
@@ -227,14 +233,14 @@ func TestRepeaterNormalization(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		// gamma → 0, alpha → 1, beta → 2
-		if v := data.Get("Nested[0].Whatever"); v != "gamma" {
+		// gamma → 0, alpha → 1, beta → 2 (canonical full-path keys)
+		if v := data.Get("Nested::[0]::Nested[0].Whatever"); v != "gamma" {
 			t.Errorf("expected gamma at position 0, got %q", v)
 		}
-		if v := data.Get("Nested[1].Whatever"); v != "alpha" {
+		if v := data.Get("Nested::[1]::Nested[1].Whatever"); v != "alpha" {
 			t.Errorf("expected alpha at position 1, got %q", v)
 		}
-		if v := data.Get("Nested[2].Whatever"); v != "beta" {
+		if v := data.Get("Nested::[2]::Nested[2].Whatever"); v != "beta" {
 			t.Errorf("expected beta at position 2, got %q", v)
 		}
 		// Order[] should be consumed
@@ -264,10 +270,10 @@ func TestRepeaterNormalization(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if v := data.Get("Nested[0].Whatever"); v != "alpha" {
+		if v := data.Get("Nested::[0]::Nested[0].Whatever"); v != "alpha" {
 			t.Errorf("expected alpha at 0, got %q", v)
 		}
-		if v := data.Get("Nested[1].Whatever"); v != "beta" {
+		if v := data.Get("Nested::[1]::Nested[1].Whatever"); v != "beta" {
 			t.Errorf("expected beta preserved at 1, got %q", v)
 		}
 	})
@@ -308,16 +314,28 @@ func TestRepeaterPersistence(t *testing.T) {
 		}
 		ctx.Data = fillData
 		manager := form.NewFormLifecycleManager[RepeaterTestModel](f.Resolve(ctx), fillData, ctx, options.NewIgnoreAllFieldValidation())
-		_, err = manager.RunLoadLifecycle()
+		result, err := manager.RunLoadLifecycle()
 		if err != nil {
 			t.Fatal(err)
 		}
-		// Verify the encoded keys exist with right values
-		if v := fillData.Get("Nested[0].Whatever"); v != "a" {
-			t.Errorf("expected fill Nested[0].Whatever=a, got %q", v)
+		// Critical: the encoded model values need to actually surface in
+		// the resolved field VALUES, not just sit in fillData.  Field
+		// lookup at resolve time goes by FormPathNameStr, so the data has
+		// to be in canonical full-path form by the time resolution runs.
+		// This is the regression that was breaking edit-page reloads.
+		if v := result.FieldsMap["Nested::[0]::Nested[0].Whatever"]; v == nil || len(v.GetValue()) == 0 || v.GetValue()[0] != "a" {
+			t.Errorf("expected card 0 'Whatever' field to resolve to 'a', got %v", val(v))
 		}
-		if v := fillData.Get("Nested[1].Count"); v != "2" {
-			t.Errorf("expected fill Nested[1].Count=2, got %q", v)
+		if v := result.FieldsMap["Nested::[1]::Nested[1].Count"]; v == nil || len(v.GetValue()) == 0 || v.GetValue()[0] != "2" {
+			t.Errorf("expected card 1 'Count' field to resolve to '2', got %v", val(v))
+		}
+		// And the canonical key form should be present in the data so
+		// later lifecycle steps see consistent state.
+		if v := fillData.Get("Nested::[0]::Nested[0].Whatever"); v != "a" {
+			t.Errorf("expected canonical fill key for slot 0 = 'a', got %q", v)
+		}
+		if v := fillData.Get("Nested::[1]::Nested[1].Count"); v != "2" {
+			t.Errorf("expected canonical fill key for slot 1 = '2', got %q", v)
 		}
 
 		// Now simulate a submit: build form data from the same shape but
@@ -585,6 +603,15 @@ func TestRepeaterMinMaxEnforcement(t *testing.T) {
 }
 
 // ---------- helpers (test-only) ----------
+
+// val safely formats a resolved field's value array for an error message
+// without panicking when the field is nil.
+func val(f field.IField) string {
+	if f == nil {
+		return "<nil>"
+	}
+	return fmt.Sprintf("%v", f.GetValue())
+}
 
 func itoa(n int) string {
 	if n == 0 {

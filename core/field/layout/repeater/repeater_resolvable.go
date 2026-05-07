@@ -313,7 +313,14 @@ func normalizeRepeaterData(data url.Values, name string, minCount, maxCount int)
 		oldOrder = oldOrder[:count]
 	}
 
-	// 6. Build a remap (oldIdx -> newIdx) and rewrite all matching keys.
+	// 6. Build a remap (oldIdx -> newIdx) and rewrite all matching keys to
+	//    the canonical Iridium full-path form. Submitted form data already
+	//    arrives in this shape, but a fresh fill produces gorilla-only keys
+	//    (e.g. "Nested[0].Whatever") because that's what gorilla/form's
+	//    encoder spits out — and field lookup at resolve time happens by
+	//    FormPathNameStr, which is the FULL path. Always normalizing to the
+	//    full form means the field-resolver finds its value whether we got
+	//    here from Fill or Submit.
 	remap := make(map[int]int, len(oldOrder))
 	for newIdx, oldIdx := range oldOrder {
 		remap[oldIdx] = newIdx
@@ -333,10 +340,15 @@ func normalizeRepeaterData(data url.Values, name string, minCount, maxCount int)
 			// Old index that didn't survive the permutation — was deleted.
 			continue
 		}
-		// Replace every [<oldIdx>] occurrence in the key with [<newIdx>].
-		// In practice that's the card-path segment (Nested::[N]::) plus the
-		// inner gorilla terminal (Nested[N].) — both keyed off the same N.
-		rewritten[swapBracketIndex(k, idx, newIdx)] = v
+		canonical, ok := canonicalRepeaterKey(k, name, idx, newIdx)
+		if !ok {
+			// Defensive: shouldn't happen for keys that extractRepeaterIndex
+			// already accepted, but if it does we'd rather keep the value
+			// (with a swapped index) than silently drop it.
+			rewritten[swapBracketIndex(k, idx, newIdx)] = v
+			continue
+		}
+		rewritten[canonical] = v
 	}
 
 	// 7. Replace the original data in place.  We can't reassign the map
@@ -395,6 +407,35 @@ func swapBracketIndex(key string, oldIdx, newIdx int) string {
 	from := "[" + strconv.Itoa(oldIdx) + "]"
 	to := "[" + strconv.Itoa(newIdx) + "]"
 	return strings.ReplaceAll(key, from, to)
+}
+
+// canonicalRepeaterKey returns the FULL Iridium path form for a repeater key
+// at the new index.  The shape is:
+//
+//	<name>::[<newIdx>]::<name>[<newIdx>].<inner>
+//
+// Where <inner> is everything after the gorilla terminal "<name>[<oldIdx>]."
+// in the source key.  Works for both source shapes:
+//
+//	Nested[0].Whatever            -> Nested::[1]::Nested[1].Whatever
+//	Nested::[0]::Nested[0].Whatever -> Nested::[1]::Nested[1].Whatever
+//
+// Returns (key, false) when the gorilla terminal can't be located, which
+// means the key wasn't actually one of ours and the caller should fall back
+// to the simpler swapBracketIndex.
+func canonicalRepeaterKey(key, name string, oldIdx, newIdx int) (string, bool) {
+	gorillaTerminal := fmt.Sprintf("%s[%d].", name, oldIdx)
+	pos := strings.Index(key, gorillaTerminal)
+	if pos < 0 {
+		return key, false
+	}
+	inner := key[pos+len(gorillaTerminal):]
+	return fmt.Sprintf(
+		"%s%s[%d]%s%s[%d].%s",
+		name, formConfig.NestedDelimiter, newIdx,
+		formConfig.NestedDelimiter, name, newIdx,
+		inner,
+	), true
 }
 
 func clamp(v, min, max int) int {
