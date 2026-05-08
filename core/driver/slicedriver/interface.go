@@ -1,4 +1,4 @@
-package arraydriver
+package slicedriver
 
 type sliceStore[T any] interface {
 	Len() int

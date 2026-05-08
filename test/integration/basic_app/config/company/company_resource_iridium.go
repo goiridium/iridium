@@ -10,7 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/driver/arraydriver"
+	"github.com/iridiumgo/iridium/core/driver/slicedriver"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/field/layout"
@@ -151,31 +151,31 @@ func Table(driver driver.IDriver[Company]) *table.TableDefinition[Company] {
 // Columns
 
 // TextColumn will render a new text column in your table. It will retrieve the associated field in your chosen struct by your provided name to populate its data.
-func TextColumn(name string) *tableComponents.TextColumnResolvable[Company, arraydriver.ArraySearchQuery[Company], arraydriver.ArraySortQuery[Company]] {
-	return tableComponents.NewTextColumnResolvable[Company, arraydriver.ArraySearchQuery[Company], arraydriver.ArraySortQuery[Company]](name)
+func TextColumn(name string) *tableComponents.TextColumnResolvable[Company, slicedriver.ArraySearchQuery[Company], slicedriver.ArraySortQuery[Company]] {
+	return tableComponents.NewTextColumnResolvable[Company, slicedriver.ArraySearchQuery[Company], slicedriver.ArraySortQuery[Company]](name)
 }
 
 // BadgeColumn will render a new badge column in your table. It will retrieve the associated field in your chosen struct by your provided name to populate its data.
-func BadgeColumn(name string) *tableComponents.BadgeColumnResolvable[Company, arraydriver.ArraySearchQuery[Company], arraydriver.ArraySortQuery[Company]] {
-	return tableComponents.NewBadgeColumnResolvable[Company, arraydriver.ArraySearchQuery[Company], arraydriver.ArraySortQuery[Company]](name)
+func BadgeColumn(name string) *tableComponents.BadgeColumnResolvable[Company, slicedriver.ArraySearchQuery[Company], slicedriver.ArraySortQuery[Company]] {
+	return tableComponents.NewBadgeColumnResolvable[Company, slicedriver.ArraySearchQuery[Company], slicedriver.ArraySortQuery[Company]](name)
 }
 
 // ImageColumn will render a new image column in your table. It will retrieve the associated field in your chosen struct by your provided name to insert into it's href tag.
 // Be sure to make sure your application is serving that image content to have it be displayed properly.
-func ImageColumn(name string) *tableComponents.ImageColumnResolvable[Company, arraydriver.ArraySearchQuery[Company], arraydriver.ArraySortQuery[Company]] {
-	return tableComponents.NewImageColumnResolvable[Company, arraydriver.ArraySearchQuery[Company], arraydriver.ArraySortQuery[Company]](name)
+func ImageColumn(name string) *tableComponents.ImageColumnResolvable[Company, slicedriver.ArraySearchQuery[Company], slicedriver.ArraySortQuery[Company]] {
+	return tableComponents.NewImageColumnResolvable[Company, slicedriver.ArraySearchQuery[Company], slicedriver.ArraySortQuery[Company]](name)
 }
 
 // BadgeColumn will render a new icon column in your table.
 // BadgeColumn requires you to use the Icon/IconFn callbacks to set the icon based on your row's data.
 // We do not pull data from your associated struct here.
-func IconColumn(name string) *tableComponents.IconColumnResolvable[Company, arraydriver.ArraySearchQuery[Company], arraydriver.ArraySortQuery[Company]] {
-	return tableComponents.NewIconColumnResolvable[Company, arraydriver.ArraySearchQuery[Company], arraydriver.ArraySortQuery[Company]](name)
+func IconColumn(name string) *tableComponents.IconColumnResolvable[Company, slicedriver.ArraySearchQuery[Company], slicedriver.ArraySortQuery[Company]] {
+	return tableComponents.NewIconColumnResolvable[Company, slicedriver.ArraySearchQuery[Company], slicedriver.ArraySortQuery[Company]](name)
 }
 
 // CustomColumn accepts a templ component to render in a new column apart of your table.
-func CustomColumn(name string) *tableComponents.CustomColumnResolvable[Company, arraydriver.ArraySearchQuery[Company], arraydriver.ArraySortQuery[Company]] {
-	return tableComponents.NewCustomColumnResolvable[Company, arraydriver.ArraySearchQuery[Company], arraydriver.ArraySortQuery[Company]](name)
+func CustomColumn(name string) *tableComponents.CustomColumnResolvable[Company, slicedriver.ArraySearchQuery[Company], slicedriver.ArraySortQuery[Company]] {
+	return tableComponents.NewCustomColumnResolvable[Company, slicedriver.ArraySearchQuery[Company], slicedriver.ArraySortQuery[Company]](name)
 }
 
 // Table Actions
@@ -207,24 +207,24 @@ func HeaderAction(name string) *actions.ActionResolvable[*ctxTable.Table[Company
 /*###########*/
 /*# Filters #*/
 /*###########*/
-func TextFilter(name string) *filter.TextFilterConcrete[Company, arraydriver.ArrayFilterQuery[Company]] {
-	return filter.NewTextFilterConcrete[Company, arraydriver.ArrayFilterQuery[Company]](name)
+func TextFilter(name string) *filter.TextFilterConcrete[Company, slicedriver.ArrayFilterQuery[Company]] {
+	return filter.NewTextFilterConcrete[Company, slicedriver.ArrayFilterQuery[Company]](name)
 }
 
-func TimeFilter(name string) *filter.TimeFilterConcrete[Company, arraydriver.ArrayFilterQuery[Company]] {
-	return filter.NewTimeFilterConcrete[Company, arraydriver.ArrayFilterQuery[Company]](name)
+func TimeFilter(name string) *filter.TimeFilterConcrete[Company, slicedriver.ArrayFilterQuery[Company]] {
+	return filter.NewTimeFilterConcrete[Company, slicedriver.ArrayFilterQuery[Company]](name)
 }
 
-//func TabFilter(name string) *filter.TabFilterConcrete[Company, arraydriver.ArrayFilterQuery[Company]] {
-//	return filter.NewTabFilterConcrete[Company, arraydriver.ArrayFilterQuery[Company]]("status")
+//func TabFilter(name string) *filter.TabFilterConcrete[Company, slicedriver.ArrayFilterQuery[Company]] {
+//	return filter.NewTabFilterConcrete[Company, slicedriver.ArrayFilterQuery[Company]]("status")
 //}
 
-func SwitchFilter(name string) *filter.SwitchFilterConcrete[Company, arraydriver.ArrayFilterQuery[Company]] {
-	return filter.NewSwitchFilterConcrete[Company, arraydriver.ArrayFilterQuery[Company]](name)
+func SwitchFilter(name string) *filter.SwitchFilterConcrete[Company, slicedriver.ArrayFilterQuery[Company]] {
+	return filter.NewSwitchFilterConcrete[Company, slicedriver.ArrayFilterQuery[Company]](name)
 }
 
-func SelectFilter(name string) *filter.SelectFilterConcrete[Company, arraydriver.ArrayFilterQuery[Company]] {
-	return filter.NewSelectFilterConcrete[Company, arraydriver.ArrayFilterQuery[Company]](name)
+func SelectFilter(name string) *filter.SelectFilterConcrete[Company, slicedriver.ArrayFilterQuery[Company]] {
+	return filter.NewSelectFilterConcrete[Company, slicedriver.ArrayFilterQuery[Company]](name)
 }
 
 /*############*/

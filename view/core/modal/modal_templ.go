@@ -11,11 +11,6 @@ import templruntime "github.com/a-h/templ/runtime"
 // Modal renders the global modal shell that lives at the top of the
 // document.  The actual content is swapped into #modal-content by HTMX
 // when an action button with data-modal-url is clicked.
-//
-// The dialog's width is driven by `sizeClass` on the Alpine component,
-// which is set from the data-modal-size attribute of whatever button
-// triggered the open.  Empty `sizeClass` falls through to the default
-// size in core.css (.modal-dialog).
 func Modal() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

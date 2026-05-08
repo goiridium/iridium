@@ -10,7 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/driver/arraydriver"
+	"github.com/iridiumgo/iridium/core/driver/slicedriver"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/field/layout"
@@ -151,31 +151,31 @@ func Table(driver driver.IDriver[User]) *table.TableDefinition[User] {
 // Columns
 
 // TextColumn will render a new text column in your table. It will retrieve the associated field in your chosen struct by your provided name to populate its data.
-func TextColumn(name string) *tableComponents.TextColumnResolvable[User, arraydriver.ArraySearchQuery[User], arraydriver.ArraySortQuery[User]] {
-	return tableComponents.NewTextColumnResolvable[User, arraydriver.ArraySearchQuery[User], arraydriver.ArraySortQuery[User]](name)
+func TextColumn(name string) *tableComponents.TextColumnResolvable[User, slicedriver.ArraySearchQuery[User], slicedriver.ArraySortQuery[User]] {
+	return tableComponents.NewTextColumnResolvable[User, slicedriver.ArraySearchQuery[User], slicedriver.ArraySortQuery[User]](name)
 }
 
 // BadgeColumn will render a new badge column in your table. It will retrieve the associated field in your chosen struct by your provided name to populate its data.
-func BadgeColumn(name string) *tableComponents.BadgeColumnResolvable[User, arraydriver.ArraySearchQuery[User], arraydriver.ArraySortQuery[User]] {
-	return tableComponents.NewBadgeColumnResolvable[User, arraydriver.ArraySearchQuery[User], arraydriver.ArraySortQuery[User]](name)
+func BadgeColumn(name string) *tableComponents.BadgeColumnResolvable[User, slicedriver.ArraySearchQuery[User], slicedriver.ArraySortQuery[User]] {
+	return tableComponents.NewBadgeColumnResolvable[User, slicedriver.ArraySearchQuery[User], slicedriver.ArraySortQuery[User]](name)
 }
 
 // ImageColumn will render a new image column in your table. It will retrieve the associated field in your chosen struct by your provided name to insert into it's href tag.
 // Be sure to make sure your application is serving that image content to have it be displayed properly.
-func ImageColumn(name string) *tableComponents.ImageColumnResolvable[User, arraydriver.ArraySearchQuery[User], arraydriver.ArraySortQuery[User]] {
-	return tableComponents.NewImageColumnResolvable[User, arraydriver.ArraySearchQuery[User], arraydriver.ArraySortQuery[User]](name)
+func ImageColumn(name string) *tableComponents.ImageColumnResolvable[User, slicedriver.ArraySearchQuery[User], slicedriver.ArraySortQuery[User]] {
+	return tableComponents.NewImageColumnResolvable[User, slicedriver.ArraySearchQuery[User], slicedriver.ArraySortQuery[User]](name)
 }
 
 // BadgeColumn will render a new icon column in your table.
 // BadgeColumn requires you to use the Icon/IconFn callbacks to set the icon based on your row's data.
 // We do not pull data from your associated struct here.
-func IconColumn(name string) *tableComponents.IconColumnResolvable[User, arraydriver.ArraySearchQuery[User], arraydriver.ArraySortQuery[User]] {
-	return tableComponents.NewIconColumnResolvable[User, arraydriver.ArraySearchQuery[User], arraydriver.ArraySortQuery[User]](name)
+func IconColumn(name string) *tableComponents.IconColumnResolvable[User, slicedriver.ArraySearchQuery[User], slicedriver.ArraySortQuery[User]] {
+	return tableComponents.NewIconColumnResolvable[User, slicedriver.ArraySearchQuery[User], slicedriver.ArraySortQuery[User]](name)
 }
 
 // CustomColumn accepts a templ component to render in a new column apart of your table.
-func CustomColumn(name string) *tableComponents.CustomColumnResolvable[User, arraydriver.ArraySearchQuery[User], arraydriver.ArraySortQuery[User]] {
-	return tableComponents.NewCustomColumnResolvable[User, arraydriver.ArraySearchQuery[User], arraydriver.ArraySortQuery[User]](name)
+func CustomColumn(name string) *tableComponents.CustomColumnResolvable[User, slicedriver.ArraySearchQuery[User], slicedriver.ArraySortQuery[User]] {
+	return tableComponents.NewCustomColumnResolvable[User, slicedriver.ArraySearchQuery[User], slicedriver.ArraySortQuery[User]](name)
 }
 
 // Table Actions
@@ -207,24 +207,24 @@ func HeaderAction(name string) *actions.ActionResolvable[*ctxTable.Table[User], 
 /*###########*/
 /*# Filters #*/
 /*###########*/
-func TextFilter(name string) *filter.TextFilterConcrete[User, arraydriver.ArrayFilterQuery[User]] {
-	return filter.NewTextFilterConcrete[User, arraydriver.ArrayFilterQuery[User]](name)
+func TextFilter(name string) *filter.TextFilterConcrete[User, slicedriver.ArrayFilterQuery[User]] {
+	return filter.NewTextFilterConcrete[User, slicedriver.ArrayFilterQuery[User]](name)
 }
 
-func TimeFilter(name string) *filter.TimeFilterConcrete[User, arraydriver.ArrayFilterQuery[User]] {
-	return filter.NewTimeFilterConcrete[User, arraydriver.ArrayFilterQuery[User]](name)
+func TimeFilter(name string) *filter.TimeFilterConcrete[User, slicedriver.ArrayFilterQuery[User]] {
+	return filter.NewTimeFilterConcrete[User, slicedriver.ArrayFilterQuery[User]](name)
 }
 
-//func TabFilter(name string) *filter.TabFilterConcrete[User, arraydriver.ArrayFilterQuery[User]] {
-//	return filter.NewTabFilterConcrete[User, arraydriver.ArrayFilterQuery[User]]("status")
+//func TabFilter(name string) *filter.TabFilterConcrete[User, slicedriver.ArrayFilterQuery[User]] {
+//	return filter.NewTabFilterConcrete[User, slicedriver.ArrayFilterQuery[User]]("status")
 //}
 
-func SwitchFilter(name string) *filter.SwitchFilterConcrete[User, arraydriver.ArrayFilterQuery[User]] {
-	return filter.NewSwitchFilterConcrete[User, arraydriver.ArrayFilterQuery[User]](name)
+func SwitchFilter(name string) *filter.SwitchFilterConcrete[User, slicedriver.ArrayFilterQuery[User]] {
+	return filter.NewSwitchFilterConcrete[User, slicedriver.ArrayFilterQuery[User]](name)
 }
 
-func SelectFilter(name string) *filter.SelectFilterConcrete[User, arraydriver.ArrayFilterQuery[User]] {
-	return filter.NewSelectFilterConcrete[User, arraydriver.ArrayFilterQuery[User]](name)
+func SelectFilter(name string) *filter.SelectFilterConcrete[User, slicedriver.ArrayFilterQuery[User]] {
+	return filter.NewSelectFilterConcrete[User, slicedriver.ArrayFilterQuery[User]](name)
 }
 
 /*############*/
