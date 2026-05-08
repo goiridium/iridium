@@ -11,10 +11,10 @@
       },
       {
         "name": "array",
-        "import_path": "github.com/iridiumgo/iridium/core/driver/arraydriver",
-        "search_query_name":  "arraydriver.ArraySearchQuery",
-        "sort_query_name": "arraydriver.ArraySearchQuery",
-        "filter_query_name": "arraydriver.ArraySearchQuery",
+        "import_path": "github.com/iridiumgo/iridium/core/driver/slicedriver",
+        "search_query_name":  "slicedriver.ArraySearchQuery",
+        "sort_query_name": "slicedriver.ArraySearchQuery",
+        "filter_query_name": "slicedriver.ArraySearchQuery",
         "generic": true
       },
       {

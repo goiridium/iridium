@@ -4,13 +4,13 @@ import (
 	"testing"
 
 	"github.com/iridiumgo/iridium/bootstrap/batch"
-	"github.com/iridiumgo/iridium/core/driver/arraydriver"
+	"github.com/iridiumgo/iridium/core/driver/slicedriver"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/field/layout"
 	"github.com/iridiumgo/iridium/core/form"
 )
 
-var nodeDriver *arraydriver.ArrayDriver[TestForm]
+var nodeDriver *slicedriver.SliceDriver[TestForm]
 
 func TestPopulate(t *testing.T) {
 	batch.RegisterUserType[TestForm]()

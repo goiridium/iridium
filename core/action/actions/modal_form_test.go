@@ -12,7 +12,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxAction"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/driver/arraydriver"
+	"github.com/iridiumgo/iridium/core/driver/slicedriver"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/form"
@@ -31,7 +31,7 @@ type ModalFormUser struct {
 
 func (u ModalFormUser) GetId() uint { return u.Id }
 
-var modalFormDriver *arraydriver.ArrayDriver[ModalFormUser]
+var modalFormDriver *slicedriver.SliceDriver[ModalFormUser]
 
 func init() {
 	batch.RegisterUserType[ModalFormUser]()

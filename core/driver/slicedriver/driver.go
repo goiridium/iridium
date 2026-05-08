@@ -1,4 +1,4 @@
-package arraydriver
+package slicedriver
 
 import (
 	"fmt"
@@ -19,10 +19,10 @@ import (
 	"github.com/iridiumgo/iridium/core/tools"
 )
 
-// ArrayDriver is a one potential implementation of a driver of an in-memory array. It supports both []T and []*T as data sources via the sliceStore interface and accompanying implementations.
-// ArrayDrivers are great for giving access into in-memory data structures that by virtue of the requirements of very rapid access, or protoyping staying inside the application, and don't live
+// SliceDriver is a one potential implementation of a driver of an in-memory array. It supports both []T and []*T as data sources via the sliceStore interface and accompanying implementations.
+// SlicerDrivers are great for giving access into in-memory data structures that by virtue of the requirements of very rapid access, or protoyping staying inside the application, and don't live
 // outside of it in a DB, file, etc. etc.
-type ArrayDriver[T core.Model] struct {
+type SliceDriver[T core.Model] struct {
 	store         sliceStore[T]
 	mu            *sync.RWMutex
 	name          string
@@ -35,21 +35,21 @@ type ArrayFilterQuery[T core.Model] = func(data *T, ctx *ctxTable.FilterQuery) b
 type ArraySearchQuery[T core.Model] = func(data *T, ctx *ctxDriver.ColumnSearchQueryContext) bool
 type ArraySortQuery[T core.Model] = func(a, b *T, ctx *ctxDriver.ColumnSortQueryContext) bool
 
-func NewArrayDriver[T core.Model](data *[]T, mu *sync.RWMutex) *ArrayDriver[T] {
+func NewSliceDriver[T core.Model](data *[]T, mu *sync.RWMutex) *SliceDriver[T] {
 	if mu == nil {
 		mu = &sync.RWMutex{}
 	}
-	return newArrayDriverFromStore[T](valueSliceStore[T]{data: data}, mu)
+	return newSliceDriverFromStore[T](valueSliceStore[T]{data: data}, mu)
 }
 
-func NewPtrArrayDriver[T core.Model](data *[]*T, mu *sync.RWMutex) *ArrayDriver[T] {
+func NewPtrSliceDriver[T core.Model](data *[]*T, mu *sync.RWMutex) *SliceDriver[T] {
 	if mu == nil {
 		mu = &sync.RWMutex{}
 	}
-	return newArrayDriverFromStore[T](ptrSliceStore[T]{data: data}, mu)
+	return newSliceDriverFromStore[T](ptrSliceStore[T]{data: data}, mu)
 }
 
-func newArrayDriverFromStore[T core.Model](store sliceStore[T], mu *sync.RWMutex) *ArrayDriver[T] {
+func newSliceDriverFromStore[T core.Model](store sliceStore[T], mu *sync.RWMutex) *SliceDriver[T] {
 	batch.RegisterTypesForDriver[T, ArraySearchQuery[T], ArraySortQuery[T], ArrayFilterQuery[T]]()
 	var maxID uint = 0
 
@@ -67,7 +67,7 @@ func newArrayDriverFromStore[T core.Model](store sliceStore[T], mu *sync.RWMutex
 		}
 	}
 
-	return &ArrayDriver[T]{
+	return &SliceDriver[T]{
 		store:  store,
 		name:   "array",
 		nextID: maxID + 1,
@@ -75,7 +75,7 @@ func newArrayDriverFromStore[T core.Model](store sliceStore[T], mu *sync.RWMutex
 	}
 }
 
-func (ad *ArrayDriver[T]) GlobalQuery(fn ArrayGlobalQuery[T]) *ArrayDriver[T] {
+func (ad *SliceDriver[T]) GlobalQuery(fn ArrayGlobalQuery[T]) *SliceDriver[T] {
 	ad.globalQueryFn = fn
 	return ad
 }
@@ -131,7 +131,7 @@ func getFieldIndices[T any](columns []string) map[string]fieldCache {
 	return cache
 }
 
-func (d *ArrayDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []driver.IDriverFilter[T], ctx *ctxDriver.Column) (*driver.ListQueryResult[T], error) {
+func (d *SliceDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []driver.IDriverFilter[T], ctx *ctxDriver.Column) (*driver.ListQueryResult[T], error) {
 	d.mu.RLock()
 	defer d.mu.RUnlock()
 
@@ -209,7 +209,7 @@ func (d *ArrayDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []
 	}, nil
 }
 
-func (d *ArrayDriver[T]) FindByID(id string, _ ...string) (*T, error) {
+func (d *SliceDriver[T]) FindByID(id string, _ ...string) (*T, error) {
 	d.mu.RLock()
 	defer d.mu.RUnlock()
 
@@ -230,7 +230,7 @@ func (d *ArrayDriver[T]) FindByID(id string, _ ...string) (*T, error) {
 	}
 	return nil, fmt.Errorf("item with ID %s not found", id)
 }
-func (d *ArrayDriver[T]) Create(v ...*T) ([]*T, error) {
+func (d *SliceDriver[T]) Create(v ...*T) ([]*T, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 
@@ -260,7 +260,7 @@ func (d *ArrayDriver[T]) Create(v ...*T) ([]*T, error) {
 	return v, nil
 }
 
-func (d *ArrayDriver[T]) Update(v ...*T) ([]*T, error) {
+func (d *SliceDriver[T]) Update(v ...*T) ([]*T, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 
@@ -297,7 +297,7 @@ func (d *ArrayDriver[T]) Update(v ...*T) ([]*T, error) {
 	return v, nil
 }
 
-func (d *ArrayDriver[T]) Upsert(v ...*T) ([]*T, error) {
+func (d *SliceDriver[T]) Upsert(v ...*T) ([]*T, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 
@@ -346,7 +346,7 @@ func (d *ArrayDriver[T]) Upsert(v ...*T) ([]*T, error) {
 	return v, nil
 }
 
-func (d *ArrayDriver[T]) Delete(v ...*T) error {
+func (d *SliceDriver[T]) Delete(v ...*T) error {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 
@@ -375,7 +375,7 @@ func (d *ArrayDriver[T]) Delete(v ...*T) error {
 	return nil
 }
 
-func (d *ArrayDriver[T]) applyFilters(indices []int, filters []driver.IDriverFilter[T], ctx *ctxDriver.Column, fieldMap map[string]fieldCache) []int {
+func (d *SliceDriver[T]) applyFilters(indices []int, filters []driver.IDriverFilter[T], ctx *ctxDriver.Column, fieldMap map[string]fieldCache) []int {
 	if len(ctx.TableRequest.Filters) == 0 {
 		return indices
 	}
@@ -403,7 +403,7 @@ func (d *ArrayDriver[T]) applyFilters(indices []int, filters []driver.IDriverFil
 				fn, ok := customDef.GetQueryCallback().(ArrayFilterQuery[T])
 				if !ok {
 					logger.Assert(fmt.Sprintf(
-						"arraydriver: custom filter callback for %q has wrong type %T, expected ArrayFilterQuery[T] — skipping",
+						"slicedriver: custom filter callback for %q has wrong type %T, expected ArrayFilterQuery[T] — skipping",
 						req.Name, customDef.GetQueryCallback(),
 					))
 					continue
@@ -446,7 +446,7 @@ func (d *ArrayDriver[T]) applyFilters(indices []int, filters []driver.IDriverFil
 	return indices[:n]
 }
 
-func (d *ArrayDriver[T]) applySorting(indices []int, columns []driver.IDriverColumn[T], ctx *ctxDriver.Column, fieldMap map[string]fieldCache) {
+func (d *SliceDriver[T]) applySorting(indices []int, columns []driver.IDriverColumn[T], ctx *ctxDriver.Column, fieldMap map[string]fieldCache) {
 	if len(ctx.TableRequest.Sort) == 0 {
 		return
 	}
@@ -470,7 +470,7 @@ func (d *ArrayDriver[T]) applySorting(indices []int, columns []driver.IDriverCol
 			customSortFn = fn
 		} else {
 			logger.Assert(fmt.Sprintf(
-				"arraydriver: custom sort callback for column %q has wrong type %T, expected ArraySortQuery[T] — falling back to default",
+				"slicedriver: custom sort callback for column %q has wrong type %T, expected ArraySortQuery[T] — falling back to default",
 				sortData.Column, customCol.GetSortQuery(),
 			))
 		}
@@ -586,7 +586,7 @@ func compareReflectValues(a, b reflect.Value) int {
 	return 0
 }
 
-func (d *ArrayDriver[T]) applySearch(indices []int, columns []driver.IDriverColumn[T], ctx *ctxDriver.Column, fieldMap map[string]fieldCache) []int {
+func (d *SliceDriver[T]) applySearch(indices []int, columns []driver.IDriverColumn[T], ctx *ctxDriver.Column, fieldMap map[string]fieldCache) []int {
 	if ctx.TableRequest.Search == "" {
 		return indices
 	}
@@ -667,7 +667,7 @@ func (d *ArrayDriver[T]) applySearch(indices []int, columns []driver.IDriverColu
 	return indices[:n]
 }
 
-func (d *ArrayDriver[T]) applyPagination(indices []int, ctx *ctxDriver.Column) []int {
+func (d *SliceDriver[T]) applyPagination(indices []int, ctx *ctxDriver.Column) []int {
 	page := max(ctx.TableRequest.Page, 1)
 
 	perPage := ctx.TableRequest.PerPage
@@ -687,7 +687,7 @@ func (d *ArrayDriver[T]) applyPagination(indices []int, ctx *ctxDriver.Column) [
 	return indices[offset:end]
 }
 
-func (d *ArrayDriver[T]) getRawColumns(columns []driver.IDriverColumn[T]) ([]string, bool) {
+func (d *SliceDriver[T]) getRawColumns(columns []driver.IDriverColumn[T]) ([]string, bool) {
 	var rawColumns []string
 	idColumnExists := false
 	for _, c := range columns {
@@ -702,7 +702,7 @@ func (d *ArrayDriver[T]) getRawColumns(columns []driver.IDriverColumn[T]) ([]str
 	return rawColumns, idColumnExists
 }
 
-func (d *ArrayDriver[T]) GetName() string         { return d.name }
-func (d *ArrayDriver[T]) SupportsFiltering() bool { return true }
-func (d *ArrayDriver[T]) SupportsSearching() bool { return true }
-func (d *ArrayDriver[T]) SupportsSorting() bool   { return true }
+func (d *SliceDriver[T]) GetName() string         { return d.name }
+func (d *SliceDriver[T]) SupportsFiltering() bool { return true }
+func (d *SliceDriver[T]) SupportsSearching() bool { return true }
+func (d *SliceDriver[T]) SupportsSorting() bool   { return true }

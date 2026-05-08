@@ -62,10 +62,10 @@ func GetDefaultTemplateConfig(name string) *DriverTemplateConfig {
 		},
 		"array": {
 			Name:            "array",
-			Path:            "github.com/iridiumgo/iridium/core/driver/arraydriver",
-			SearchQueryName: "arraydriver.ArraySearchQuery",
-			SortQueryName:   "arraydriver.ArraySortQuery",
-			FilterQueryName: "arraydriver.ArrayFilterQuery",
+			Path:            "github.com/iridiumgo/iridium/core/driver/slicedriver",
+			SearchQueryName: "slicedriver.ArraySearchQuery",
+			SortQueryName:   "slicedriver.ArraySortQuery",
+			FilterQueryName: "slicedriver.ArrayFilterQuery",
 			Generic:         true,
 		},
 	}

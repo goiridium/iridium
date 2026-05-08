@@ -10,7 +10,7 @@ import (
 	"github.com/PuerkitoBio/goquery"
 	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/driver/arraydriver"
+	"github.com/iridiumgo/iridium/core/driver/slicedriver"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/iridium"
 )
@@ -35,8 +35,8 @@ func setup() {
 	iridium.InitDefaultBootstraps()
 }
 
-func getDriver() *arraydriver.ArrayDriver[BasicModel] {
-	return arraydriver.NewArrayDriver[BasicModel](&[]BasicModel{
+func getDriver() *slicedriver.SliceDriver[BasicModel] {
+	return slicedriver.NewSliceDriver[BasicModel](&[]BasicModel{
 		{Id: 1, Name: "Apple"},
 	}, nil)
 }

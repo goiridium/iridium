@@ -20,7 +20,7 @@ type FilterModel struct {
 
 func (m FilterModel) GetId() uint { return m.Id }
 
-// arrayQuery matches what arraydriver.ArrayFilterQuery[T] aliases to.  We
+// arrayQuery matches what slicedriver.ArrayFilterQuery[T] aliases to.  We
 // re-declare it locally so the test doesn't have to import the driver
 // package and risk an init-order surprise across test runs.
 type arrayQuery = func(data *FilterModel, ctx *ctxTable.FilterQuery) bool

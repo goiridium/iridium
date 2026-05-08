@@ -9,7 +9,7 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/driver/arraydriver"
+	"github.com/iridiumgo/iridium/core/driver/slicedriver"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components"
@@ -34,7 +34,7 @@ type RepeaterTestModel struct {
 
 func (t RepeaterTestModel) GetId() uint { return t.Id }
 
-var repeaterTestDriver *arraydriver.ArrayDriver[RepeaterTestModel]
+var repeaterTestDriver *slicedriver.SliceDriver[RepeaterTestModel]
 
 func init() {
 	batch.RegisterUserType[RepeaterTestModel]()
@@ -343,15 +343,17 @@ func TestRepeaterPersistence(t *testing.T) {
 		// would produce.  After ParseFormToGorilla strips the prefix, the
 		// gorilla decoder builds the slice.
 		submitData := url.Values{
-			"Name":                                      {"outer"},
-			"Nested::[0]::Nested[0].Whatever":           {"a"},
-			"Nested::[0]::Nested[0].Count":              {"1"},
-			"Nested::[1]::Nested[1].Whatever":           {"b"},
-			"Nested::[1]::Nested[1].Count":              {"2"},
-			"Nested._Count":                             {"2"},
+			"Name":                            {"outer"},
+			"Nested::[0]::Nested[0].Whatever": {"a"},
+			"Nested::[0]::Nested[0].Count":    {"1"},
+			"Nested::[1]::Nested[1].Whatever": {"b"},
+			"Nested::[1]::Nested[1].Count":    {"2"},
+			"Nested._Count":                   {"2"},
 		}
 		captured, allPassed := runActionAndDecode(t, basicForm().
-			FillModel(func(ctx *ctxForm.FormSubmit[RepeaterTestModel]) (*RepeaterTestModel, error) { return &RepeaterTestModel{}, nil }).
+			FillModel(func(ctx *ctxForm.FormSubmit[RepeaterTestModel]) (*RepeaterTestModel, error) {
+				return &RepeaterTestModel{}, nil
+			}).
 			Schema(
 				components.NewInputResolvable[RepeaterTestModel, string]("Name"),
 				repeater.NewRepeaterResolvable[RepeaterTestModel]("Nested").

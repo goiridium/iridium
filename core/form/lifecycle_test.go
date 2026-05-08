@@ -9,7 +9,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	driver2 "github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/driver/arraydriver"
+	"github.com/iridiumgo/iridium/core/driver/slicedriver"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components"
@@ -25,7 +25,7 @@ type TestForm struct {
 	Age  int
 }
 
-var driver *arraydriver.ArrayDriver[TestForm]
+var driver *slicedriver.SliceDriver[TestForm]
 
 func (t TestForm) GetId() uint { return t.Id }
 

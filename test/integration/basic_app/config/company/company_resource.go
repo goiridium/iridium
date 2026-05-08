@@ -7,7 +7,7 @@ import (
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/driver/arraydriver"
+	"github.com/iridiumgo/iridium/core/driver/slicedriver"
 	"github.com/iridiumgo/iridium/core/page/panel"
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 )
@@ -15,7 +15,7 @@ import (
 var companyDriver driver.IDriver[Company]
 
 func NewCompanyResource() CompanyResource {
-	companyDriver = arraydriver.NewArrayDriver[Company](&[]Company{
+	companyDriver = slicedriver.NewSliceDriver[Company](&[]Company{
 		{ID: 1, Name: "Apple"},
 		{ID: 2, Name: "Google"},
 	}, nil)
