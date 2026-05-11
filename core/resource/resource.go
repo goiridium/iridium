@@ -12,6 +12,16 @@ import (
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
+// BaseResource bundles a model T with everything you need to expose it as a
+// section of the admin panel: a driver (read/write), a table (the list page),
+// a form (create/edit/view), navigation metadata, and any number of sub-pages.
+// In day-to-day code, end users build a *BaseResource[T] via the generated
+// alias `Resource("Users")` and chain setters from there — see the resources
+// in iridium_forge/iridium/resources/ for canonical examples.
+//
+// A resource's slug is the prefix every page underneath it lives at
+// (e.g. /admin/users, /admin/users/{id}/view).  Override with .Slug() if the
+// auto-slug from the name doesn't fit your routes.
 type BaseResource[T core.Model] struct {
 	*IPanel.PanelNavElement
 	*traits.Actionable
@@ -81,35 +91,64 @@ func (r *BaseResource[T]) RegisterRoutes(mux wrapper.IMux) {
 	}
 }
 
+// Slug overrides the URL path segment for this resource.  By default the
+// slug is derived from the resource name (Slugify), so "User Accounts"
+// becomes "user-accounts".  Set this when you want stable URLs that don't
+// follow the name (e.g. a public-facing /admin/users that you don't want
+// to break if the display name later changes).
 func (r *BaseResource[T]) Slug(slug string) *BaseResource[T] {
 	r.slug = slug
 	r.PanelNavElement.NavSlug = slug
 	return r
 }
 
-// Navigation
+// ---------- Navigation ----------
+//
+// The Navigation* setters control how this resource appears in the panel's
+// sidebar.  They're independent of the resource's actual routes — the
+// resource still works if the user reaches it directly by URL even when
+// NavigationHidden() is set.
 
+// NavigationHidden suppresses this resource from the sidebar entirely.
+// Useful for resources that exist only as click-through targets (e.g. a
+// detail page reached from another resource's row action) where having
+// them in the navbar would be noise.
 func (r *BaseResource[T]) NavigationHidden() *BaseResource[T] {
 	r.PanelNavElement.NavVisible = false
 	return r
 }
 
+// NavigationOrder sets the sort order among siblings in the sidebar.
+// Lower numbers appear first.  Resources without an explicit order fall
+// back to insertion order, so set this when you want a deterministic
+// arrangement that survives reordering of registration code.
 func (r *BaseResource[T]) NavigationOrder(o int) *BaseResource[T] {
 	r.PanelNavElement.NavOrderInt = o
 	return r
 }
 
+// NavigationGroup buckets this resource under a labelled section in the
+// sidebar (e.g. "Resources", "Settings", "Reports").  Resources sharing
+// the same group string appear together under one heading.  Empty group
+// = top-level (no heading).
 func (r *BaseResource[T]) NavigationGroup(group string) *BaseResource[T] {
 	r.PanelNavElement.NavGroupStr = group
 	return r
 }
 
+// NavigationIcon sets the leading icon shown next to this resource's
+// label in the sidebar.  Use a value from the iridium-icons package
+// (e.g. icons.Briefcase).
 func (r *BaseResource[T]) NavigationIcon(icon *icon.Icon) *BaseResource[T] {
 	r.icon = icon
 	r.PanelNavElement.NavIcon = icon
 	return r
 }
 
+// NavigationLabel overrides the text shown for this resource in the
+// sidebar.  By default the label tracks the resource name; set this
+// when you want the URL/code name to differ from what the user sees
+// (e.g. internal name "User" → label "Team Members").
 func (r *BaseResource[T]) NavigationLabel(label string) *BaseResource[T] {
 	r.PanelNavElement.NavName = label
 	return r

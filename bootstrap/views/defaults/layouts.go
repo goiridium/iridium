@@ -8,6 +8,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	layout2 "github.com/iridiumgo/iridium/core/field/layout"
 	"github.com/iridiumgo/iridium/core/field/layout/tabs"
+	"github.com/iridiumgo/iridium/core/field/layout/wizard"
 	viewLayout "github.com/iridiumgo/iridium/view/core/field/layout"
 )
 
@@ -46,6 +47,17 @@ func layoutViews() {
 	bootstrap.RegisterNamedView[*tabs.TabConcrete](
 		views.Tab, func(u *tabs.TabConcrete) (templ.Component, error) {
 			return viewLayout.NewTab(u).Component(), nil
+		},
+	)
+
+	bootstrap.RegisterNamedView[*wizard.WizardConcrete](
+		views.Wizard, func(u *wizard.WizardConcrete) (templ.Component, error) {
+			return viewLayout.NewWizard(u).Component(), nil
+		},
+	)
+	bootstrap.RegisterNamedView[*wizard.WizardStepConcrete](
+		views.WizardStep, func(u *wizard.WizardStepConcrete) (templ.Component, error) {
+			return viewLayout.NewWizardStep(u).Component(), nil
 		},
 	)
 }

@@ -19,9 +19,28 @@ import (
 	"github.com/iridiumgo/iridium/core/logger"
 )
 
+// GormGlobalQuery is the signature for a global pre-query hook that
+// runs once per ListQuery before any column-level filter / sort /
+// search.  Use it to fold in soft-delete clauses, multi-tenant
+// scoping, default ordering, etc.  Mutate the *gorm.DB in place.
 type GormGlobalQuery[T core.Model] = func(query *gorm.DB)
+
+// GormFilterQuery is the signature end users supply to a TextFilter /
+// SelectFilter / TabFilter etc. when the table is backed by a
+// GORM driver.  Push WHERE clauses onto the query using ctx.Value
+// (the user-supplied filter value).
 type GormFilterQuery[T core.Model] = func(query *gorm.DB, ctx *ctxTable.FilterQuery)
+
+// GormSortQuery is the signature for a column's .SortQueryUsing(...)
+// callback under GORM.  Push an ORDER BY onto the query branching on
+// ctx.Asc() / ctx.Desc().  See DefaultSortQuery for the boilerplate
+// implementation that handles plain columns safely.
 type GormSortQuery[T core.Model] = func(query *gorm.DB, ctx *ctxDriver.ColumnSortQueryContext)
+
+// GormSearchQuery is the signature for a column's .SearchQueryUsing(...)
+// callback under GORM.  Push a LIKE / FTS / etc. clause onto the query
+// using ctx.Value (the search term).  See DefaultSearchQuery for the
+// safe LIKE-based default.
 type GormSearchQuery[T core.Model] = func(query *gorm.DB, ctx *ctxDriver.ColumnSearchQueryContext)
 
 // columnNamePattern defines the set of characters allowed in a column identifier

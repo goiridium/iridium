@@ -19,11 +19,19 @@ templ (row *TableRow[T]) Component() {
     {{
         rowId, _ := templ.JSONString(row.ID)
         infiniteUrl := templ.URL(row.InfiniteTriggerUrl)
+        // RowClickAttributes wins over ClickUrl when both are set —
+        // see TableDefinition.RowClickAction for the rationale.
+        hasClickAction := len(row.RowClickAttributes) > 0
     }}
 
     if row.IsInfiniteTrigger {
        <tr
-           if row.ClickUrl != "" {
+           if hasClickAction {
+               x-on:click="clickTableRow"
+               hx-trigger="row-click"
+               { row.RowClickAttributes... }
+           }
+           if !hasClickAction && row.ClickUrl != "" {
                x-on:click="clickTableRow"
                hx-trigger="row-click"
                hx-get={ row.ClickUrl }
@@ -45,7 +53,22 @@ templ (row *TableRow[T]) Component() {
            @row.TableRowContent()
        </tr>
     } else {
-        if row.ClickUrl == "" {
+        if hasClickAction {
+            <tr
+                x-on:click="clickTableRow"
+                hx-trigger="row-click"
+                { row.RowClickAttributes... }
+                class="table-row"
+                data-row-id={ rowId }
+                if row.IsSelectable {
+                    @mousedown.shift.prevent="handleStartDrag"
+                    @mouseenter="handleDragEnterEvent"
+                    @mouseup.prevent="stopDrag"
+                }
+            >
+                @row.TableRowContent()
+            </tr>
+        } else if row.ClickUrl == "" {
             <tr
                 class="table-row"
                 data-row-id={ rowId }

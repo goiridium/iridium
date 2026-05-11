@@ -63,58 +63,85 @@ func NewSelectResolvable[T core.Model, Val types.Value](name string) *SelectReso
 	return sr
 }
 
-// Local
+// ---------- Local options & display ----------
 
+// Placeholder sets the greyed-out hint text shown when no option is
+// selected.  Empty string falls back to the framework's default
+// ("Select an option").
 func (s *SelectResolvable[T, Val]) Placeholder(placeholder string) *SelectResolvable[T, Val] {
 	tools.SetFieldValue(&s.PlaceholderStr, placeholder)
 	return s
 }
 
+// PlaceholderFn is the per-request variant of Placeholder.
 func (s *SelectResolvable[T, Val]) PlaceholderFn(fn func(ctx *ctxForm.Field[T]) string) *SelectResolvable[T, Val] {
 	tools.SetFieldValue(&s.PlaceholderStr, fn)
 	return s
 }
 
+// NoResults customizes the message shown inside the dropdown when a
+// search yields zero hits.  Defaults to a translated "No results
+// found." — override when the field's domain calls for something more
+// specific (e.g. "No matching customers").
 func (s *SelectResolvable[T, Val]) NoResults(noResults string) *SelectResolvable[T, Val] {
 	tools.SetFieldValue(&s.NoResultsStr, noResults)
 	return s
 }
 
+// NoResultsFn is the per-request variant of NoResults.
 func (s *SelectResolvable[T, Val]) NoResultsFn(fn func(ctx *ctxForm.Field[T]) string) *SelectResolvable[T, Val] {
 	tools.SetFieldValue(&s.NoResultsStr, fn)
 	return s
 }
 
+// Nullable lets a single-select field be cleared back to "no value"
+// after an option has been picked, by exposing an X button next to
+// the input.  Has no effect on Multiple selects (those are inherently
+// nullable — just deselect everything).
 func (s *SelectResolvable[T, Val]) Nullable() *SelectResolvable[T, Val] {
 	tools.SetFieldValue(&s.NullableSingleBool, true)
 	return s
 }
 
+// NullableFn is the per-request variant of Nullable.
 func (s *SelectResolvable[T, Val]) NullableFn(fn func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T, Val] {
 	tools.SetFieldValue(&s.NullableSingleBool, fn)
 	return s
 }
 
+// Searchable adds a search input at the top of the dropdown that
+// filters the visible options client-side (or via SearchResultsUsing if
+// set).  Use for any select with more than ~10 options — picking from
+// a long static list is faster with type-ahead than scrolling.
 func (s *SelectResolvable[T, Val]) Searchable() *SelectResolvable[T, Val] {
 	tools.SetFieldValue(&s.SearchableBool, true)
 	return s
 }
 
+// SearchableFn is the per-request variant of Searchable.
 func (s *SelectResolvable[T, Val]) SearchableFn(fn func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T, Val] {
 	tools.SetFieldValue(&s.SearchableBool, fn)
 	return s
 }
 
+// Scrollable caps the dropdown's height and adds a scrollbar instead
+// of letting it grow to fit every option.  Sensible default for any
+// list that might exceed viewport height.
 func (s *SelectResolvable[T, Val]) Scrollable() *SelectResolvable[T, Val] {
 	tools.SetFieldValue(&s.ScrollableBool, true)
 	return s
 }
 
+// ScrollableFn is the per-request variant of Scrollable.
 func (s *SelectResolvable[T, Val]) ScrollableFn(fn func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T, Val] {
 	tools.SetFieldValue(&s.ScrollableBool, fn)
 	return s
 }
 
+// Multiple turns the select into a multi-select.  Multiple selections
+// round-trip through the form as an array — the field's HTML name gets
+// a "[]" suffix automatically so gorilla/form decodes into a slice on
+// the model.  Pair with Min/Max to constrain the count.
 func (s *SelectResolvable[T, Val]) Multiple() *SelectResolvable[T, Val] {
 	if !strings.HasSuffix(s.Name, "[]") {
 		s.Name = s.Name + "[]"
@@ -138,14 +165,26 @@ func (s *SelectResolvable[T, Val]) RemoteSearchDebounceMsFn(fn func(ctx *ctxForm
 	return s
 }
 
-// No Grouping
+// ---------- Options ----------
+//
+// Options come in two flavours: explicitly-ordered (Pair slices) and
+// unordered (Go maps).  Use the ordered variants when display order
+// matters — Go maps don't preserve insertion order across runs, so the
+// unordered variants only make sense when the dropdown is sorted by
+// label downstream or the order genuinely doesn't matter.
 
+// Options sets the dropdown's options to an explicitly-ordered list of
+// (value, label) pairs.  Iteration order is preserved verbatim.
 func (s *SelectResolvable[T, Val]) Options(options []collections.Pair[string, string]) *SelectResolvable[T, Val] {
 	col := collections.NewOrderedMapFromPairs(options)
 	tools.SetFieldValue(&s.OptionsArr, col)
 	return s
 }
 
+// OptionsFn is the per-request variant of Options.  Useful when the
+// option set depends on the model being edited, the current user, or
+// any other context (e.g. "show countries the user is authorized to
+// ship to").
 func (s *SelectResolvable[T, Val]) OptionsFn(fn func(ctx *ctxForm.Field[T]) []collections.Pair[string, string]) *SelectResolvable[T, Val] {
 	tools.SetFieldValue(&s.OptionsArr, func(ctx *ctxForm.Field[T]) collections.IOrderedMap[string, string] {
 		return collections.NewOrderedMapFromPairs(fn(ctx))
@@ -153,11 +192,15 @@ func (s *SelectResolvable[T, Val]) OptionsFn(fn func(ctx *ctxForm.Field[T]) []co
 	return s
 }
 
+// OptionsUnordered is a convenience for callers that have a Go map on
+// hand.  Display order is non-deterministic across runs — only use
+// when order genuinely doesn't matter (or you sort downstream).
 func (s *SelectResolvable[T, Val]) OptionsUnordered(options map[string]string) *SelectResolvable[T, Val] {
 	tools.SetFieldValue(&s.OptionsArr, collections.NewUnorderedMap(options))
 	return s
 }
 
+// OptionsUnorderedFn is the per-request variant of OptionsUnordered.
 func (s *SelectResolvable[T, Val]) OptionsUnorderedFn(fn func(ctx *ctxForm.Field[T]) map[string]string) *SelectResolvable[T, Val] {
 	tools.SetFieldValue(
 		&s.OptionsArr, func(ctx *ctxForm.Field[T]) collections.IOrderedMap[string, string] {

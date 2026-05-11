@@ -169,6 +169,14 @@ func (cf *FormResolvable[T]) WithSubmitLabel(label string) *FormResolvable[T] {
 	return cf
 }
 
+// SetSubmitLabel is the interface-driven mutator (net.SubmitLabelConfigurable)
+// — the action-modal flow uses this so it doesn't need to know the form's
+// generic parameter T.  WithSubmitLabel is the chainable builder-style
+// alias for end-user code.
+func (cf *FormResolvable[T]) SetSubmitLabel(label string) {
+	cf.SubmitLabelStr = label
+}
+
 // WithModalChrome marks this form for rendering inside a modal dialog
 // and stores the title + description for the modal's header.
 func (cf *FormResolvable[T]) WithModalChrome(title, description string) {

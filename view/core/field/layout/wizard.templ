@@ -1,0 +1,157 @@
+package layout
+
+import "github.com/iridiumgo/iridium/core/field/layout/wizard"
+import "fmt"
+
+// Wizard renders the multi-step wizard layout.  All steps live in the
+// DOM at once; only the active step is x-show'd.  Back / Next / Submit
+// buttons live in the footer at the bottom of the wizard's card and
+// are wired to the global_wizard Alpine component (see
+// static/js/components/wizard.js).
+//
+// Submit is special: it only renders on the LAST step.  This keeps the
+// user from accidentally posting a half-filled form by hitting Enter
+// from inside an early step's field.  The wizard also hides the form's
+// own footer (via data-form-hide-footer-when-wizard) so we don't get
+// two submit buttons stacked on top of each other.
+type Wizard struct {
+    *wizard.WizardConcrete
+}
+
+func NewWizard(u *wizard.WizardConcrete) *Wizard {
+    return &Wizard{
+        WizardConcrete: u,
+    }
+}
+
+templ (w *Wizard) Component() {
+    {{
+        steps := w.GetSteps()
+        stepCount := len(steps)
+        nextLabel := w.NextLabelStr
+        if nextLabel == "" {
+            nextLabel = "Next"
+        }
+        backLabel := w.BackLabelStr
+        if backLabel == "" {
+            backLabel = "Back"
+        }
+        submitLabel := w.SubmitLabelStr
+        if submitLabel == "" {
+            submitLabel = "Submit"
+        }
+        wizardData := fmt.Sprintf("global_wizard({ stepCount: %d, skipable: %t })", stepCount, w.SkipableBool)
+        nextShow := fmt.Sprintf("active < %d", stepCount-1)
+        submitShow := fmt.Sprintf("active === %d", stepCount-1)
+    }}
+
+    <div
+        class="wizard"
+        x-data={ wizardData }
+        data-form-hide-footer-when-wizard
+        { w.AttributesMap... }
+    >
+        <nav class="wizard-nav" aria-label="Wizard steps">
+            <ol class="wizard-steps">
+                for i, step := range steps {
+                    @w.stepMarker(i, step)
+                }
+            </ol>
+        </nav>
+
+        <div class="wizard-body">
+            for i, step := range steps {
+                {{
+                    idxStr := fmt.Sprint(i)
+                    activeMatch := fmt.Sprintf("active === %d", i)
+                }}
+                <section
+                    class="wizard-step-content"
+                    data-step-index={ idxStr }
+                    x-show={ activeMatch }
+                    x-cloak
+                    role="tabpanel"
+                >
+                    @step.Component()
+                </section>
+            }
+        </div>
+
+        <footer class="wizard-footer">
+            <button
+                type="button"
+                class="wizard-btn wizard-btn-back"
+                @click="back"
+                x-show="active > 0"
+                x-cloak
+            >
+                { backLabel }
+            </button>
+            <button
+                type="button"
+                class="wizard-btn wizard-btn-next"
+                @click="next"
+                x-show={ nextShow }
+                x-cloak
+            >
+                { nextLabel }
+            </button>
+            <button
+                type="submit"
+                class="wizard-btn wizard-btn-submit"
+                x-show={ submitShow }
+                x-cloak
+            >
+                { submitLabel }
+            </button>
+        </footer>
+    </div>
+}
+
+// stepMarker renders one entry in the header strip.  Pulled into a
+// helper templ because the conditional skip-vs-locked rendering needs
+// element-level branching that's awkward inline.
+templ (w *Wizard) stepMarker(idx int, step *wizard.WizardStepConcrete) {
+    {{
+        idxStr := fmt.Sprint(idx)
+        clickHandler := fmt.Sprintf("go(%d)", idx)
+        stateAttr := fmt.Sprintf("stepState(%d)", idx)
+    }}
+    if w.SkipableBool {
+        <li
+            class="wizard-step-marker"
+            data-step-index={ idxStr }
+            :data-state={ stateAttr }
+            @click={ clickHandler }
+            role="button"
+            tabindex="0"
+        >
+            @w.stepMarkerInner(idx, step)
+        </li>
+    } else {
+        <li
+            class="wizard-step-marker"
+            data-step-index={ idxStr }
+            :data-state={ stateAttr }
+            aria-disabled="true"
+        >
+            @w.stepMarkerInner(idx, step)
+        </li>
+    }
+}
+
+templ (w *Wizard) stepMarkerInner(idx int, step *wizard.WizardStepConcrete) {
+    <span class="wizard-step-circle">
+        if step.GetIcon() != nil {
+            @step.GetIcon().Component()
+        } else {
+            { fmt.Sprint(idx + 1) }
+        }
+    </span>
+    <span class="wizard-step-text">
+        <span class="wizard-step-label">{ step.GetLabel() }</span>
+        if step.GetDescription() != "" {
+            <span class="wizard-step-description">{ step.GetDescription() }</span>
+        }
+    </span>
+}

@@ -13,6 +13,14 @@ import (
 	"github.com/iridiumgo/iridium/core/types"
 )
 
+// SwitchResolvable is a boolean field rendered as a toggle switch (default)
+// or a checkbox (CheckBox()).  The semantics are identical — both round-trip
+// to a single bool on the model — the difference is purely visual.
+//
+// Use the switch styling for "this is on / this is off" settings the user
+// flips frequently.  Use CheckBox for tabular contexts where switches feel
+// out-of-place (compact lists, inside repeater cards), or for legal-style
+// "I agree" prompts where users expect the checkbox idiom.
 type SwitchResolvable[T core.Model, Val types.Value] struct {
 	*field.BaseFormFieldResolvable[T]
 	CheckBoxBool tools.Resolvable[*ctxForm.Field[T], bool]
@@ -25,11 +33,16 @@ func NewSwitchResolvable[T core.Model, Val types.Value](name string) *SwitchReso
 }
 
 // Local Setters
+
+// CheckBox renders this field as a checkbox instead of the default
+// toggle switch.  Same on/off semantics — only the visual differs.  See
+// the type comment for guidance on when to prefer one over the other.
 func (i *SwitchResolvable[T, Val]) CheckBox() *SwitchResolvable[T, Val] {
 	tools.SetFieldValue(&i.CheckBoxBool, true)
 	return i
 }
 
+// CheckBoxFn is the per-request variant of CheckBox.
 func (i *SwitchResolvable[T, Val]) CheckBoxFn(fn func(ctx *ctxForm.Field[T]) bool) *SwitchResolvable[T, Val] {
 	tools.SetFieldValue(&i.CheckBoxBool, fn)
 	return i

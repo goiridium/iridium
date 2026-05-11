@@ -219,22 +219,6 @@ func TestModalFormRendersChrome(t *testing.T) {
 		}
 	})
 
-	t.Run("__legacy_unreachable", func(t *testing.T) {
-		// Anchor block to keep the diff lean; the loop above replaces
-		// this scope's body. Kept syntactically valid in case downstream
-		// linters complain about empty t.Run.
-		_ = func() {
-			f := newModalTestForm()
-			if f.ModalHeaderObj == nil {
-				t.Fatal("chrome not set")
-				}
-				if string(f.ModalHeaderObj.Size) != c.want {
-					t.Errorf("expected size %q, got %q", c.want, f.ModalHeaderObj.Size)
-				}
-			})
-		}
-	})
-
 	t.Run("forms not wrapped by a modal action have nil chrome (no regression)", func(t *testing.T) {
 		// Standalone forms must NOT pick up chrome out of nowhere — this
 		// is the unsupported-feature-still-works guarantee.

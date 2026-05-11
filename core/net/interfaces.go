@@ -19,3 +19,12 @@ type NetRegisterable interface {
 type ModalConfigurable interface {
 	WithModalChrome(title, description string)
 }
+
+// SubmitLabelConfigurable is implemented by NetRegisterable values that can
+// customize their submit-button text.  Pulled out as its own interface
+// because submit-label is a generic form concern — not modal-specific —
+// and we don't want callers that only care about the submit label to need
+// to know about modals.
+type SubmitLabelConfigurable interface {
+	SetSubmitLabel(label string)
+}
