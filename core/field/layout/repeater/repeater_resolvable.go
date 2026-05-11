@@ -60,51 +60,75 @@ func NewRepeaterResolvable[T core.Model](name string) *RepeaterResolvable[T] {
 	return rr
 }
 
+// Reorderable shows a drag handle on each card and lets the user reorder
+// them.  The new order is submitted as a hidden Order[] array which the
+// repeater applies in normalizeRepeaterData before the form re-renders.
 func (rg *RepeaterResolvable[T]) Reorderable() *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.ReorderableBool, true)
 	return rg
 }
 
+// ReorderableFn is the per-request variant — useful when reorder should
+// only be available to certain users or in certain modes.
 func (rg *RepeaterResolvable[T]) ReorderableFn(reorderable func(ctx *ctxForm.Field[T]) bool) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.ReorderableBool, reorderable)
 	return rg
 }
 
+// Deleteable shows a delete button on each card.  Deleting fires an
+// iridium:repeater-update event; normalizeRepeaterData compacts the gap
+// from the deleted index, and the form re-renders with N-1 cards.  Pair
+// with MinCount to keep at least one card on screen.
 func (rg *RepeaterResolvable[T]) Deleteable() *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.DeleteableBool, true)
 	return rg
 }
 
+// DeleteableFn is the per-request variant of Deleteable.
 func (rg *RepeaterResolvable[T]) DeleteableFn(deleteable func(ctx *ctxForm.Field[T]) bool) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.DeleteableBool, deleteable)
 	return rg
 }
 
+// MaxCount caps the number of cards.  Once reached, the Add button is
+// hidden client-side AND the server clamps card count in
+// normalizeRepeaterData (defence-in-depth — a hand-crafted POST with
+// extra cards still gets trimmed).
 func (rg *RepeaterResolvable[T]) MaxCount(count int) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.MaxCardCount, count)
 	return rg
 }
 
+// MaxCountFn is the per-request variant of MaxCount.
 func (rg *RepeaterResolvable[T]) MaxCountFn(count func(ctx *ctxForm.FormSubmit[T]) int) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.MaxCardCount, count)
 	return rg
 }
 
+// MinCount sets the minimum number of cards that must always be present.
+// Used to guarantee at least one card on initial render even when the
+// model's slice is nil or empty, and to stop the user from deleting the
+// last card.
 func (rg *RepeaterResolvable[T]) MinCount(count int) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.MinCardCount, count)
 	return rg
 }
 
+// MinCountFn is the per-request variant of MinCount.
 func (rg *RepeaterResolvable[T]) MinCountFn(count func(ctx *ctxForm.FormSubmit[T]) int) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.MinCardCount, count)
 	return rg
 }
 
+// Collapsable adds a chevron toggle on each card so users can fold
+// individual cards down to a header summary.  Collapsed state is purely
+// client-side — it doesn't survive a re-render of the form.
 func (rg *RepeaterResolvable[T]) Collapsable() *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.CollapsableBool, true)
 	return rg
 }
 
+// CollapsableFn is the per-request variant of Collapsable.
 func (rg *RepeaterResolvable[T]) CollapsableFn(collapsable func(ctx *ctxForm.Field[T]) bool) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.CollapsableBool, collapsable)
 	return rg
@@ -365,31 +389,63 @@ func normalizeRepeaterData(data url.Values, name string, minCount, maxCount int)
 	return count
 }
 
-// extractRepeaterIndex pulls the integer between the FIRST "[" after the
-// repeater name and its matching "]".  Matches both gorilla form (Foo[3].x)
-// and Iridium full-path form (Foo::[3]::Foo[3].x).  The optional "::"
-// between the name and "[" is what lets the same scanner cover both shapes.
+// extractRepeaterIndex pulls the card index out of a repeater field's key.
+// The invariant across every shape we ever produce is that the gorilla
+// terminal "<name>[<n>]." appears somewhere in the key — at the very start
+// for top-level fill (Foo[3].x), and embedded deeper for live/submit
+// (Foo::[3]::Foo[3].x) or for repeaters nested inside layouts
+// (Options::CallLetterCo::CallLetters::[0]::CallLetters[0].CallLetter).
+//
+// We scan for that substring rather than insisting on a prefix match,
+// because layout containers (FormTabs / FormFieldSet / etc.) prepend
+// their own "::"-delimited names onto child paths and the repeater's
+// name no longer sits at position 0.
 func extractRepeaterIndex(key, name string) (int, bool) {
-	if !strings.HasPrefix(key, name) {
-		return 0, false
+	needle := name + "["
+	search := key
+	offset := 0
+	for {
+		pos := strings.Index(search, needle)
+		if pos < 0 {
+			return 0, false
+		}
+		// Ensure the match is at the start of a "segment" — either at the
+		// very beginning of the key, or right after a "::" delimiter.  Without
+		// this guard a field literally named "MyCallLetters" would be matched
+		// when we asked about "CallLetters", which is a footgun for users
+		// whose schemas happen to share suffixes.
+		absPos := offset + pos
+		if absPos > 0 {
+			before := key[:absPos]
+			if !strings.HasSuffix(before, formConfig.NestedDelimiter) {
+				// Move on past this false positive.
+				search = key[absPos+1:]
+				offset = absPos + 1
+				continue
+			}
+		}
+		rest := key[absPos+len(needle):]
+		end := strings.Index(rest, "]")
+		if end <= 0 {
+			return 0, false
+		}
+		n, err := strconv.Atoi(rest[:end])
+		if err != nil || n < 0 {
+			// Numeric parse failed — advance past this occurrence.
+			search = key[absPos+1:]
+			offset = absPos + 1
+			continue
+		}
+		// Confirm this is the gorilla terminal (followed by ".") or the
+		// card-path marker followed by "::".  Anything else means it's some
+		// other field that happens to embed the name.
+		tail := rest[end+1:]
+		if strings.HasPrefix(tail, ".") || strings.HasPrefix(tail, formConfig.NestedDelimiter) || tail == "" {
+			return n, true
+		}
+		search = key[absPos+1:]
+		offset = absPos + 1
 	}
-	rest := key[len(name):]
-	if strings.HasPrefix(rest, "::") {
-		rest = rest[2:]
-	}
-	if !strings.HasPrefix(rest, "[") {
-		return 0, false
-	}
-	rest = rest[1:]
-	end := strings.Index(rest, "]")
-	if end <= 0 {
-		return 0, false
-	}
-	n, err := strconv.Atoi(rest[:end])
-	if err != nil || n < 0 {
-		return 0, false
-	}
-	return n, true
 }
 
 // isRepeaterKey returns true if the given form-data key is one we own — i.e.
@@ -412,13 +468,18 @@ func swapBracketIndex(key string, oldIdx, newIdx int) string {
 // canonicalRepeaterKey returns the FULL Iridium path form for a repeater key
 // at the new index.  The shape is:
 //
-//	<name>::[<newIdx>]::<name>[<newIdx>].<inner>
+//	<prefix><name>::[<newIdx>]::<name>[<newIdx>].<inner>
 //
-// Where <inner> is everything after the gorilla terminal "<name>[<oldIdx>]."
-// in the source key.  Works for both source shapes:
+// Where <prefix> is whatever layout path the repeater itself sits under
+// (empty for top-level repeaters, "Options::CallLetterCo::" for one nested
+// in tabs, etc.) and <inner> is everything after the gorilla terminal
+// "<name>[<oldIdx>]." in the source key.  Works for all source shapes:
 //
-//	Nested[0].Whatever            -> Nested::[1]::Nested[1].Whatever
-//	Nested::[0]::Nested[0].Whatever -> Nested::[1]::Nested[1].Whatever
+//	Nested[0].Whatever                                      -> Nested::[1]::Nested[1].Whatever
+//	Nested::[0]::Nested[0].Whatever                         -> Nested::[1]::Nested[1].Whatever
+//	Options::Tab::CallLetters[0].CallLetter                 -> Options::Tab::CallLetters::[1]::CallLetters[1].CallLetter
+//	Options::Tab::CallLetters::[0]::CallLetters[0].CallLetter
+//	                                                        -> Options::Tab::CallLetters::[1]::CallLetters[1].CallLetter
 //
 // Returns (key, false) when the gorilla terminal can't be located, which
 // means the key wasn't actually one of ours and the caller should fall back
@@ -430,8 +491,29 @@ func canonicalRepeaterKey(key, name string, oldIdx, newIdx int) (string, bool) {
 		return key, false
 	}
 	inner := key[pos+len(gorillaTerminal):]
+
+	// Whatever sits before the gorilla terminal in the source key is the
+	// layout prefix this repeater lives under — strip any existing card
+	// marker ("<name>::[<old>]::") that was already there so we don't
+	// double it after we re-emit the canonical form.
+	prefix := key[:pos]
+	cardMarker := fmt.Sprintf("%s%s[%d]%s", name, formConfig.NestedDelimiter, oldIdx, formConfig.NestedDelimiter)
+	if idx := strings.Index(prefix, cardMarker); idx >= 0 {
+		prefix = prefix[:idx]
+	} else {
+		// No card marker — but the prefix might still end in the bare
+		// repeater name from a "<prefix>::<name>" reference (e.g. fill
+		// keys constructed from a layout-path tree).  Trim a trailing
+		// "<name>::" so we don't double-name it in the rewrite.
+		trail := name + formConfig.NestedDelimiter
+		if strings.HasSuffix(prefix, trail) {
+			prefix = prefix[:len(prefix)-len(trail)]
+		}
+	}
+
 	return fmt.Sprintf(
-		"%s%s[%d]%s%s[%d].%s",
+		"%s%s%s[%d]%s%s[%d].%s",
+		prefix,
 		name, formConfig.NestedDelimiter, newIdx,
 		formConfig.NestedDelimiter, name, newIdx,
 		inner,

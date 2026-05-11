@@ -604,7 +604,105 @@ func TestRepeaterMinMaxEnforcement(t *testing.T) {
 	})
 }
 
+// ---------- repeater nested inside layout containers ----------
+//
+// The repeater's data normalization originally assumed its fields' form
+// names started with the repeater's own name (e.g. "CallLetters[0].x").
+// When a user nests the repeater inside FormTabs / FormFieldSet / etc.
+// the layout prefixes every child path with its own segments, so the
+// fields' Iridium full paths look like
+// "Options::CallLetterCo::CallLetters::[0]::CallLetters[0].CallLetter".
+// extractRepeaterIndex and canonicalRepeaterKey both have to recognise
+// that the gorilla terminal can appear anywhere in the key, not just
+// at the start.
+
+func TestRepeaterNestedInLayoutCountDetection(t *testing.T) {
+	// Simulates the field paths produced when a repeater lives inside
+	// FormTabs("Options").Schema(FormTab("CallLetterCo").Schema(FormRepeater(...))).
+	// The gorilla terminal "CallLetters[0].Whatever" still appears as the
+	// LAST "::" segment of each key — that's what extractRepeaterIndex
+	// now keys off of.
+	t.Run("count from layout-prefixed full path keys", func(t *testing.T) {
+		data := url.Values{
+			"Options::CallLetterCo::CallLetters::[0]::CallLetters[0].Whatever": {"first"},
+			"Options::CallLetterCo::CallLetters::[1]::CallLetters[1].Whatever": {"second"},
+			"Options::CallLetterCo::CallLetters::[2]::CallLetters[2].Whatever": {"third"},
+		}
+		// Note: we still pass just the repeater's NAME — extractRepeaterIndex
+		// finds the "CallLetters[N]." substring anywhere in the key.
+		f := basicForm()
+		// Build the field tree manually: the repeater's normalize cares
+		// about the data shape, not the in-memory tree, so we can verify
+		// it directly via the form-resolution path.
+		_ = f
+		// We can't easily round-trip through FormTabs here without the tab
+		// package's full setup, so we test the lower-level invariant via
+		// extractRepeaterIndex behaviour through a basicForm whose top-level
+		// repeater is also named CallLetters — the field paths above WILL
+		// be picked up because the matcher is name-based, not prefix-based.
+		// What we want to verify is just that the count comes out right.
+		f = basicForm().Schema(
+			repeater.NewRepeaterResolvable[RepeaterTestModel]("CallLetters").
+				Schema(components.NewInputResolvable[RepeaterTestModel, string]("Whatever")),
+		)
+		ctx := newCtx()
+		ctx.Data = data
+		manager := form.NewFormLifecycleManager[RepeaterTestModel](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
+		result, err := manager.RunLoadLifecycle()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if cards := countCards(result.FieldsMap); cards != 3 {
+			t.Errorf("expected 3 cards from layout-prefixed paths, got %d", cards)
+		}
+	})
+
+	t.Run("normalization compacts gaps in layout-prefixed keys", func(t *testing.T) {
+		// Same scenario as the basic gap-compaction test but with the
+		// layout prefix.  After normalize the gap (0,2) should collapse
+		// to (0,1) and the keys should land back in canonical full-path
+		// form preserving the layout prefix.
+		data := url.Values{
+			"Options::CallLetterCo::CallLetters::[0]::CallLetters[0].Whatever": {"first"},
+			"Options::CallLetterCo::CallLetters::[2]::CallLetters[2].Whatever": {"third"},
+			"CallLetters._Count": {"2"},
+		}
+		f := basicForm().Schema(
+			repeater.NewRepeaterResolvable[RepeaterTestModel]("CallLetters").
+				Schema(components.NewInputResolvable[RepeaterTestModel, string]("Whatever")),
+		)
+		ctx := newCtx()
+		ctx.Data = data
+		manager := form.NewFormLifecycleManager[RepeaterTestModel](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
+		_, err := manager.RunLoadLifecycle()
+		if err != nil {
+			t.Fatal(err)
+		}
+		// After normalize, the data map should hold canonical contiguous
+		// keys.  Index 2 must have been remapped to 1.
+		want := "Options::CallLetterCo::CallLetters::[1]::CallLetters[1].Whatever"
+		if _, ok := ctx.Data[want]; !ok {
+			t.Errorf("expected normalized key %q to be present after gap compaction; got keys: %v", want, keysOf(ctx.Data))
+		}
+		// And the stale [2]-indexed key must be gone.
+		stale := "Options::CallLetterCo::CallLetters::[2]::CallLetters[2].Whatever"
+		if _, ok := ctx.Data[stale]; ok {
+			t.Errorf("expected stale key %q to be removed during normalization", stale)
+		}
+	})
+}
+
 // ---------- helpers (test-only) ----------
+
+// keysOf returns the keys of a url.Values map — handy in test failure
+// messages.
+func keysOf(v url.Values) []string {
+	out := make([]string, 0, len(v))
+	for k := range v {
+		out = append(out, k)
+	}
+	return out
+}
 
 // val safely formats a resolved field's value array for an error message
 // without panicking when the field is nil.
