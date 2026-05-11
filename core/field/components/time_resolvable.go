@@ -18,6 +18,16 @@ import (
 	"github.com/iridiumgo/iridium/core/types"
 )
 
+// TimeResolvable is the date / date-time / range picker, backed by
+// flatpickr on the front-end.  Pick the mode by calling exactly one of
+// Single() / Multiple() / Range() — the default is Single.
+//
+// The Val type parameter shifts depending on mode: Single hands callbacks
+// a time.Time, while Multiple and Range hand them a []time.Time.  This
+// keeps AfterStateUpdated etc. type-safe to whatever mode the field is
+// in, but means that calling .Multiple() / .Range() returns a fresh
+// resolvable with a different Val parameter — so chain them BEFORE
+// the mode-typed setters or capture the returned value.
 type TimeResolvable[T core.Model, val types.Value] struct {
 	*field.BaseFormFieldResolvable[T]
 	ModeConst          tools.Resolvable[*ctxForm.Field[T], config.FlatpickrMode]
@@ -51,7 +61,15 @@ func NewTimeResolvable[T core.Model, Val types.Value](name string) *TimeResolvab
 	return dtr
 }
 
-// Local Setters
+// ---------- Mode setters ----------
+//
+// Exactly one of Single / Multiple / Range may be called per field.
+// Calling more than one panics — the modes are mutually exclusive and
+// silently picking a winner would hide bugs.
+
+// Single (the default) is a one-date picker.  Callbacks receive a
+// time.Time.  No need to call this explicitly unless you want to be
+// explicit about intent — newly-constructed fields are already Single.
 func (i *TimeResolvable[T, Val]) Single() *TimeResolvable[T, Val] {
 	tools.SetFieldValue(&i.ModeConst, config.ModeSingle)
 	if !i.setMode {
@@ -62,6 +80,9 @@ func (i *TimeResolvable[T, Val]) Single() *TimeResolvable[T, Val] {
 	return i
 }
 
+// Multiple lets the user pick any number of discrete dates.  The
+// returned resolvable is re-typed to []time.Time — chain further
+// setters off the return value, not the original.
 func (i *TimeResolvable[T, Val]) Multiple() *TimeResolvable[T, []time.Time] {
 	tools.SetFieldValue(&i.ModeConst, config.ModeMultiple)
 	if !i.setMode {
@@ -72,6 +93,10 @@ func (i *TimeResolvable[T, Val]) Multiple() *TimeResolvable[T, []time.Time] {
 	return cloneTimeResolvable[T, Val, []time.Time](i)
 }
 
+// Range lets the user pick a contiguous from-to range.  Like Multiple,
+// the returned resolvable is re-typed to []time.Time — the slice will
+// always have length 2 (start, end) once the user has picked both
+// dates.
 func (i *TimeResolvable[T, Val]) Range() *TimeResolvable[T, []time.Time] {
 	tools.SetFieldValue(&i.ModeConst, config.ModeRange)
 	if !i.setMode {

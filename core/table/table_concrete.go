@@ -47,6 +47,10 @@ type TableConcrete[T core.Model] struct {
 	PaginationStyleStr      config.PaginationStyle
 	InfiniteScrollBool      bool
 	ClickUrlStr             tools.Resolvable[*ctxDriver.TableRow[T], string]
+	// RowClickActionResolvable, when non-nil, is resolved per-row to
+	// produce the attributes that drive the row's click behaviour.
+	// See TableDefinition.RowClickAction for the user-facing API.
+	RowClickActionResolvable actions.IActionResolvable[T]
 	BulkActionPositionStr   config.BulkActionsPosition
 	ActiveFilterPositionStr config.ActiveFilterPosition
 	PollMsInt               int

@@ -9,6 +9,22 @@ import (
 	"github.com/iridiumgo/iridium/core/tools"
 )
 
+// ColumnResolvable is the base column type that every concrete column
+// (TextColumn, BadgeColumn, IconColumn, etc.) embeds.  Defining a column
+// connects three things to the table:
+//
+//   - A KEY into the model.  Most columns use a field name on T directly
+//     (e.g. "Name").  For nested or array values use Iridium's path
+//     syntax — "Nested[0].Whatever" reads index 0 of a Nested slice.
+//   - A LABEL shown in the column header (defaults to the key).
+//   - Optional sort/search support via Sortable / Searchable, with
+//     driver-specific query callbacks (SortQueryUsing / SearchQueryUsing).
+//
+// The two type parameters SearchQuery and SortQuery are driver-typed
+// callback signatures.  They differ between the GORM driver (which
+// receives a *gorm.DB to chain ordering/where clauses onto) and the
+// in-memory slice driver (which receives a (a, b *T) bool comparator).
+// The driver picks the matching callback at list-query time.
 type ColumnResolvable[T core.Model, SearchQuery any, SortQuery any] struct {
 	ColumnCellResolvable[T]
 	Key                 string

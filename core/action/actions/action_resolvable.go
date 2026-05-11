@@ -330,6 +330,27 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ConfirmationTitle
 	return mar
 }
 
+// ---------- Modal sub-form ----------
+//
+// An action can wrap a form so that clicking the action's button opens a
+// modal dialog containing the form (see ModalForm).  The setters in this
+// section configure that modal — title, description, submit-button label,
+// and the rendered size.  All four are independent and can be set in any
+// order; the action stashes them locally and forwards them onto the form
+// every time something changes (see applyModalChromeIfRegistered).  This
+// way ModalForm can come before OR after the chrome setters and the user
+// gets the same result.
+//
+// Title and description are rendered by the modal-form WRAPPER view
+// (view/core/modal/modal_form.templ), NOT the form's own templ — this
+// keeps modal chrome out of the form view so the same form can render
+// either bare (panel page) or wrapped (modal) without conditional logic.
+// Submit-label routes to the form's SubmitLabelStr because it's a generic
+// form concern (any form may want a custom button label).  Size is a
+// pure client-side concern: it lands on the action's button as
+// data-modal-size, JS reads it and applies the corresponding CSS class
+// to the dialog before the htmx swap completes.
+
 // ModalTitle sets the title rendered above the form when this action opens
 // a modal sub-form (see ModalForm).
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalTitle(title string) *ActionResolvable[RoutingContext, ButtonContext, T] {
@@ -342,6 +363,16 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalTitle(title 
 // title.  See ModalTitle for resolution-time behaviour.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalDescription(description string) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	mar.modalDescription = description
+	mar.applyModalChromeIfRegistered()
+	return mar
+}
+
+// ModalSubmitLabel sets the text on the submit button of the form rendered
+// inside this action's modal.  Routes to the form's SubmitLabelStr (a
+// generic form concern) rather than onto the modal header — see the
+// SubmitLabelConfigurable interface in core/net for the rationale.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalSubmitLabel(label string) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	mar.modalSubmitLabel = label
 	mar.applyModalChromeIfRegistered()
 	return mar
 }
@@ -413,14 +444,27 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) applyModalChromeI
 	if mar.Registerable == nil {
 		return
 	}
-	cfg, ok := mar.Registerable.(net.ModalConfigurable)
-	if !ok {
-		return
+	if cfg, ok := mar.Registerable.(net.ModalConfigurable); ok {
+		cfg.WithModalChrome(mar.modalTitle, mar.modalDescription)
 	}
-	cfg.WithModalChrome(mar.modalTitle, mar.modalDescription)
+	// Submit-label routing is independent of modal chrome: a registerable
+	// can opt into one and not the other.  See net.SubmitLabelConfigurable.
+	if cfg, ok := mar.Registerable.(net.SubmitLabelConfigurable); ok {
+		cfg.SetSubmitLabel(mar.modalSubmitLabel)
+	}
 }
 
 // Copy is a deep copy of the ActionResolvable. Not for end user use.
+//
+// Note: Registerable is carried by reference, not deep-copied.  The
+// registered form/registerable is shared state — its routes are
+// registered once at startup with closures that already capture the
+// original, and re-registering with a copy would double-bind them.
+// What matters at resolve-time is that the copy reports
+// Registerable != nil so the button picks up data-modal-url; that's
+// what this assignment guarantees.  Without it, copies of modal
+// actions (e.g. from RowClickAction's per-row Copy().Resolve(...))
+// silently lose their modal-url and the modal never opens.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Copy() IActionResolvable[T] {
 	return &ActionResolvable[RoutingContext, ButtonContext, T]{
 		Actionable:       mar.Actionable.DeepCopy(),
@@ -430,6 +474,7 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Copy() IActionRes
 		SlugResolver:     mar.SlugResolver,
 		ModelDriver:      mar.ModelDriver,
 		Resolver:         mar.Resolver,
+		Registerable:     mar.Registerable,
 		modalTitle:       mar.modalTitle,
 		modalDescription: mar.modalDescription,
 		modalSubmitLabel: mar.modalSubmitLabel,

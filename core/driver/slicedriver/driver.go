@@ -19,9 +19,25 @@ import (
 	"github.com/iridiumgo/iridium/core/tools"
 )
 
-// SliceDriver is a one potential implementation of a driver of an in-memory array. It supports both []T and []*T as data sources via the sliceStore interface and accompanying implementations.
-// SlicerDrivers are great for giving access into in-memory data structures that by virtue of the requirements of very rapid access, or protoyping staying inside the application, and don't live
-// outside of it in a DB, file, etc. etc.
+// SliceDriver is one potential implementation of a driver — backed by an
+// in-memory Go slice.  It supports both []T and []*T as data sources via
+// the sliceStore interface and accompanying implementations.
+//
+// SliceDrivers are great for giving access into in-memory data structures
+// that by virtue of the requirements of very rapid access, or prototyping
+// staying inside the application, don't live outside of it in a DB, file,
+// etc. etc.
+//
+// All operations take an internal sync.RWMutex so a single driver instance
+// is safe to share across goroutines.  The slice itself is taken by
+// pointer — mutations through Create/Update/Delete mutate the underlying
+// storage in place, so the caller's slice variable stays in sync.
+//
+// Filter / sort / search callbacks are typed via the ArrayFilterQuery,
+// ArraySortQuery, and ArraySearchQuery aliases below — these are the
+// signatures end users supply to .Query(...) on filters and to
+// .SortQueryUsing / .SearchQueryUsing on columns when the table's
+// driver is a SliceDriver.
 type SliceDriver[T core.Model] struct {
 	store         sliceStore[T]
 	mu            *sync.RWMutex
@@ -30,11 +46,33 @@ type SliceDriver[T core.Model] struct {
 	globalQueryFn ArrayGlobalQuery[T]
 }
 
+// ArrayGlobalQuery is the signature for a global pre-filter that runs
+// before any column-level filter / sort / search.  Use it to fold in
+// constraints that apply to every query — soft-deleted rows, ownership
+// scoping, etc.  Returns the indices of rows that should be considered.
 type ArrayGlobalQuery[T core.Model] = func(get func(i int) *T, n int) []int
+
+// ArrayFilterQuery is the signature end users supply to a TextFilter /
+// SelectFilter / TabFilter etc. when the table is backed by a
+// SliceDriver.  Return true to keep the row, false to drop it.  ctx
+// carries the filter's user-supplied value.
 type ArrayFilterQuery[T core.Model] = func(data *T, ctx *ctxTable.FilterQuery) bool
+
+// ArraySearchQuery is the signature for a column's .SearchQueryUsing(...)
+// callback under SliceDriver.  Return true to include the row in the
+// search results.  ctx.Value carries the user's search term.
 type ArraySearchQuery[T core.Model] = func(data *T, ctx *ctxDriver.ColumnSearchQueryContext) bool
+
+// ArraySortQuery is the signature for a column's .SortQueryUsing(...)
+// callback under SliceDriver.  Return true if a should sort before b
+// for the current direction (read ctx.Asc() / ctx.Desc() to branch).
 type ArraySortQuery[T core.Model] = func(a, b *T, ctx *ctxDriver.ColumnSortQueryContext) bool
 
+// NewSliceDriver creates a SliceDriver over a slice of values.  Pass
+// the address of your slice so the driver can mutate it on
+// Create/Update/Delete.  mu may be nil — the driver creates its own
+// RWMutex.  Pass an external mutex when the same slice is read from
+// other goroutines outside the driver.
 func NewSliceDriver[T core.Model](data *[]T, mu *sync.RWMutex) *SliceDriver[T] {
 	if mu == nil {
 		mu = &sync.RWMutex{}
@@ -42,6 +80,10 @@ func NewSliceDriver[T core.Model](data *[]T, mu *sync.RWMutex) *SliceDriver[T] {
 	return newSliceDriverFromStore[T](valueSliceStore[T]{data: data}, mu)
 }
 
+// NewPtrSliceDriver is the pointer-slice variant of NewSliceDriver.
+// Use this when your data is naturally *T — typically because the
+// model has methods on the pointer receiver and you need stable
+// identity across reads.
 func NewPtrSliceDriver[T core.Model](data *[]*T, mu *sync.RWMutex) *SliceDriver[T] {
 	if mu == nil {
 		mu = &sync.RWMutex{}

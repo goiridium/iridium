@@ -9,6 +9,17 @@ import (
 	"github.com/iridiumgo/iridium/core/table/filter/config"
 )
 
+// TextFilterConcrete is the workhorse filter — a free-form text input that
+// runs the user-supplied Query callback every time the input changes
+// (debounced).  Type / Mode setters mirror the HTML <input type=...>
+// inputmode=... attributes so the right keyboard shows up on mobile and
+// the browser applies the right validation hints.
+//
+// Type parameters mirror the rest of the filter family:
+//   - T     — the model type the table is over.
+//   - Query — the driver-specific filter callback signature; the driver
+//     picks the matching callback off the filter at list-query time.
+//     E.g. for the slice driver: func(*T, *ctxTable.FilterQuery) bool.
 type TextFilterConcrete[T core.Model, Query any] struct {
 	*UniversalFilter[T, Query]
 	*FilterField

@@ -45,6 +45,15 @@ func NewForm[T core.Model](driver driver.IDriver[T]) *FormDefinitionResolvable[T
 	}
 }
 
+// Schema declares the fields rendered by the form, in order.  This is the
+// shape end users build when they call Form().Schema(FormInput("Name"), ...).
+// Order here is render order; layout fields (FormGrid, FormRepeater) flatten
+// their children into the same field map so live updates and validation can
+// address them by their full path (e.g. "Nested::[0]::Whatever").
+//
+// Schema can be called more than once but each call replaces the previous
+// schema — this is by design so a single resource can swap its form for
+// different operations (create vs. edit) by branching before .Schema().
 func (fd *FormDefinitionResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T]) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.FieldsArr, func(ctx *ctxForm.FormSubmit[T]) []field.IFormFieldResolvable[T] {
 		for _, f := range fields {
@@ -81,16 +90,29 @@ func (fd *FormDefinitionResolvable[T]) Schema(fields ...field.IFormFieldResolvab
 	return fd
 }
 
+// Columns sets a per-breakpoint grid column count for the form.  Keys are
+// breakpoint names ("default", "sm", "md", "lg", "xl") and values are the
+// number of columns the form's grid should expose at that breakpoint.
+// Individual fields opt into multi-column spans via .ColumnSpan(n) /
+// .ColumnSpanFull() — without that, every field renders one-per-row.
+//
+// Use FixedColumns when the breakpoint distinction doesn't matter.
 func (fd *FormDefinitionResolvable[T]) Columns(columns map[string]int) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.GridColumnsMap, columns)
 	return fd
 }
 
+// ColumnsFn is the deferred variant of Columns — the column count map is
+// produced per-request, so it can branch on permissions, the user's
+// preferences, the model being edited, etc.
 func (fd *FormDefinitionResolvable[T]) ColumnsFn(fn func(ctx *ctxForm.FormSubmit[T]) map[string]int) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.GridColumnsMap, fn)
 	return fd
 }
 
+// FixedColumns is a shorthand for "the same column count at every
+// breakpoint".  Equivalent to Columns(map[string]int{"default": column,
+// "sm": column, ...}) — handy when responsive layout isn't a concern.
 func (fd *FormDefinitionResolvable[T]) FixedColumns(column int) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.GridColumnsMap, func(ctx *ctxForm.FormSubmit[T]) map[string]int {
 		return fieldUtil.ColumnSpanFixed(column)
@@ -98,6 +120,8 @@ func (fd *FormDefinitionResolvable[T]) FixedColumns(column int) *FormDefinitionR
 	return fd
 }
 
+// FixedColumnsFn is the deferred variant of FixedColumns — the column
+// count is produced per-request rather than fixed at build time.
 func (fd *FormDefinitionResolvable[T]) FixedColumnsFn(fn func(ctx *ctxForm.FormSubmit[T]) int) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.GridColumnsMap, func(ctx *ctxForm.FormSubmit[T]) map[string]int {
 		return fieldUtil.ColumnSpanFixed(fn(ctx))
@@ -110,6 +134,11 @@ func (fd *FormDefinitionResolvable[T]) FeId(id string) *FormDefinitionResolvable
 	return fd
 }
 
+// Driver swaps the data driver this form reads/writes through.  Resources
+// usually share one driver between table + form, but a form can override
+// here when, say, a form needs to write through a different store than the
+// table reads from (audit log, dual-write, etc.).  Reinstalls the lifecycle
+// hooks so default Action / Fill point at the new driver.
 func (fd *FormDefinitionResolvable[T]) Driver(driver driver.IDriver[T]) *FormDefinitionResolvable[T] {
 	fd.ModelDriver = driver
 	fd.FormHooksArr = NewFormLifecycleHooks[T](driver)
@@ -146,27 +175,56 @@ func (fd *FormDefinitionResolvable[T]) GetModelDriver() driver.IDriver[T] {
 	return fd.ModelDriver
 }
 
-// Lifecycle Manger Hooks
+// ---------- Lifecycle hooks ----------
+//
+// The form lifecycle, in order, is:
+//   Fill → MutateFormDataBeforeFill → (render) → AfterFill →
+//   (user submits) → MutateFormDataBeforeValidation → (validate) →
+//   BeforeAction → Action → AfterAction
+//
+// Every hook is optional.  Returning a non-nil error from any hook
+// short-circuits the rest of the lifecycle and surfaces the error to the
+// user.  See core/form/lifecycle.go for the canonical sequence.
+
+// MutateFormDataBeforeFill runs after the initial url.Values has been
+// produced (by Fill / FillModel / driver default) but BEFORE the field
+// resolvers project it onto the rendered form.  Use this to derive
+// computed defaults, redact, or rename keys without rewriting Fill.
 func (fd *FormDefinitionResolvable[T]) MutateFormDataBeforeFill(fn func(data url.Values, ctx *ctxForm.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
 	fd.FormHooksArr.MutateFormDataBeforeFill = fn
 	return fd
 }
 
+// AfterFill runs once the form has been populated with its initial values
+// and is about to be rendered.  Useful for last-mile decisions like
+// disabling fields based on the loaded model, or emitting analytics.
 func (fd *FormDefinitionResolvable[T]) AfterFill(fn func(ctx *ctxForm.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
 	fd.FormHooksArr.AfterFill = fn
 	return fd
 }
 
+// MutateFormDataBeforeValidation runs on submit, after the request body has
+// been parsed but BEFORE field-level validators see it.  Mirror of
+// MutateFormDataBeforeFill on the inbound path — coerce, normalize, or
+// trim values here so validators see canonical data.
 func (fd *FormDefinitionResolvable[T]) MutateFormDataBeforeValidation(fn func(data url.Values, ctx *ctxForm.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
 	fd.FormHooksArr.MutateFormDataBeforeValidation = fn
 	return fd
 }
 
+// BeforeAction runs after validation has succeeded and the model has been
+// populated, but BEFORE the form's Action callback (or the driver's
+// default writer) fires.  Returning an error here aborts the write — use
+// it for cross-field checks that don't fit a single field's validator.
 func (fd *FormDefinitionResolvable[T]) BeforeAction(fn func(model *T, ctx *ctxForm.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
 	fd.FormHooksArr.BeforeAction = fn
 	return fd
 }
 
+// AfterAction runs once the form's Action has succeeded.  Returning an
+// error here doesn't roll back the write (the action already committed) —
+// it just surfaces the error to the user.  Common uses: enqueueing
+// background work, cache invalidation, audit logging.
 func (fd *FormDefinitionResolvable[T]) AfterAction(fn func(model *T, ctx *ctxForm.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
 	fd.FormHooksArr.AfterAction = fn
 	return fd
@@ -180,16 +238,24 @@ func (fd *FormDefinitionResolvable[T]) Disabled() *FormDefinitionResolvable[T] {
 	return fd
 }
 
+// DisabledFn is the per-request variant of Disabled — same semantics, but
+// the boolean is computed on each render so a form can be disabled for
+// some users (e.g. read-only roles) and not others.
 func (fd *FormDefinitionResolvable[T]) DisabledFn(disabled func(ctx *ctxForm.FormSubmit[T]) bool) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.DisabledBool, disabled)
 	fd.Actionable = traits2.NewActionable()
 	return fd
 }
 
+// HideFooter suppresses the form's footer (submit button + any registered
+// footer slots).  Useful for view-style pages where the form is rendered
+// for display only — pair with Disabled() to make that intent explicit.
 func (fd *FormDefinitionResolvable[T]) HideFooter() *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.HideFooterBool, true)
 	return fd
 }
+
+// HideFooterFn is the per-request variant of HideFooter.
 func (fd *FormDefinitionResolvable[T]) HideFooterFn(fn func(ctx *ctxForm.FormSubmit[T]) bool) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.HideFooterBool, fn)
 	return fd
