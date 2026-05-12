@@ -1,0 +1,23 @@
+package layout
+
+import "github.com/iridiumgo/iridium/core/field/layout/wizard"
+
+// WizardStep renders a single step's inner fields.  The active-step
+// gating is done by the parent Wizard component via x-show, so this
+// view doesn't need to know whether it's currently visible — it just
+// renders its children.
+type WizardStep struct {
+    *wizard.WizardStepConcrete
+}
+
+func NewWizardStep(u *wizard.WizardStepConcrete) *WizardStep {
+    return &WizardStep{
+        WizardStepConcrete: u,
+    }
+}
+
+templ (s *WizardStep) Component() {
+    for _, f := range s.Fields {
+        @f.Component()
+    }
+}

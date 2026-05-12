@@ -19,6 +19,12 @@ type TableRowInstance[T core.Model] struct {
 	GroupedActions          *action.RowGroupedActionsConcrete
 	IsSelectable            bool
 	ClickUrl                string // panelPath + t.Schema.GetSlug() + "/" + row.ID + "/view"
+	// RowClickAttributes holds the resolved button attributes from
+	// TableDefinition.RowClickAction — typically hx-post / hx-confirm /
+	// data-modal-url and friends.  When non-empty, these spread onto
+	// the <tr> and replace the ClickUrl-driven behaviour.  See
+	// view/core/table/table_row.templ.
+	RowClickAttributes      templ.Attributes
 	IsInfiniteTrigger       bool
 	InfiniteTriggerUrl      string
 	InfiniteTriggerNextPage int

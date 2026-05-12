@@ -755,6 +755,161 @@
   }
 }
 
+/* Wizard — multi-step stepper.  Header strip (.wizard-nav) lays out
+   markers horizontally with a connecting line; each marker reflects
+   its step's state via [data-state].  Body holds every step's content
+   stacked in the DOM and only one is x-show'd at a time.  Footer
+   houses Back / Next / Submit. */
+@layer components {
+  .wizard {
+    @apply flex flex-col gap-6 rounded-xl border bg-card text-card-foreground p-6 shadow-sm;
+  }
+
+  .wizard-nav {
+    @apply w-full;
+  }
+
+  .wizard-steps {
+    @apply flex items-start justify-between gap-2 list-none p-0 m-0 relative;
+
+    /* The connecting line behind the markers — sits at circle-center
+       height and stretches from the first to the last marker.  Drawn
+       with a pseudo-element so we don't need an extra DOM node. */
+    &::before {
+      content: '';
+      @apply absolute top-4 left-0 right-0 h-px bg-border;
+      z-index: 0;
+    }
+  }
+
+  .wizard-step-marker {
+    @apply flex flex-col items-center gap-2 flex-1 min-w-0 relative cursor-default select-none;
+    z-index: 1;
+
+    /* Skipable wizards make markers clickable — give them the same
+       hover affordance as a button. */
+    &[role="button"] {
+      @apply cursor-pointer;
+
+      &:hover .wizard-step-circle {
+        @apply ring-2 ring-primary/30;
+      }
+
+      &:focus-visible {
+        @apply outline-none;
+
+        .wizard-step-circle {
+          @apply ring-2 ring-ring;
+        }
+      }
+    }
+
+    &[aria-disabled="true"] {
+      @apply cursor-default;
+    }
+  }
+
+  .wizard-step-circle {
+    @apply flex h-8 w-8 items-center justify-center rounded-full border-2 bg-background text-sm font-medium transition-colors shrink-0;
+    @apply border-border text-muted-foreground;
+
+    /* Icon size when an icon is rendered inside the circle. */
+    > svg {
+      @apply h-4 w-4;
+    }
+  }
+
+  /* State-driven styling — global_wizard sets data-state="current",
+     "complete", or "upcoming" on each marker. */
+  .wizard-step-marker[data-state="current"] {
+    .wizard-step-circle {
+      @apply border-primary bg-primary text-primary-foreground;
+    }
+
+    .wizard-step-label {
+      @apply text-foreground font-semibold;
+    }
+  }
+
+  .wizard-step-marker[data-state="complete"] {
+    .wizard-step-circle {
+      @apply border-primary bg-primary/10 text-primary;
+    }
+
+    .wizard-step-label {
+      @apply text-foreground;
+    }
+  }
+
+  .wizard-step-marker[data-state="upcoming"] {
+    .wizard-step-circle {
+      @apply border-border bg-background text-muted-foreground;
+    }
+
+    .wizard-step-label {
+      @apply text-muted-foreground;
+    }
+  }
+
+  .wizard-step-text {
+    @apply flex flex-col items-center gap-0.5 text-center min-w-0 max-w-full;
+  }
+
+  .wizard-step-label {
+    @apply text-sm leading-tight truncate max-w-full;
+  }
+
+  .wizard-step-description {
+    @apply text-xs text-muted-foreground leading-tight line-clamp-2 max-w-full;
+  }
+
+  .wizard-body {
+    @apply flex flex-col;
+  }
+
+  .wizard-step-content {
+    @apply flex flex-col gap-6;
+
+    /* When an inner schema is grid-shaped, let the grid take over —
+       same trick as the repeater card. */
+    &[class*="grid-cols-"] {
+      @apply grid;
+    }
+  }
+
+  .wizard-footer {
+    @apply flex items-center justify-between gap-2 border-t pt-4 mt-2;
+  }
+
+  /* Back is left-aligned; Next + Submit are right-aligned.  Push
+     Back away from the others by giving it auto-margin on the right
+     when no other left-side content exists. */
+  .wizard-btn-back {
+    @apply mr-auto;
+  }
+
+  .wizard-btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium
+        shadow-sm transition-colors disabled:pointer-events-none disabled:opacity-50;
+  }
+
+  .wizard-btn-back {
+    @apply border bg-background hover:bg-accent hover:text-accent-foreground;
+  }
+
+  .wizard-btn-next,
+  .wizard-btn-submit {
+    @apply bg-primary text-primary-foreground hover:bg-primary/90;
+  }
+
+  /* Hide the form's own footer when a wizard is in the form — the
+     wizard renders its own submit button on the final step.  Without
+     this users see two submit buttons stacked. */
+  .form:has([data-form-hide-footer-when-wizard]) > footer {
+    @apply hidden;
+  }
+}
+
 /* Checkbox */
 @layer components {
   .form input[type="checkbox"]:not([role="switch"]),

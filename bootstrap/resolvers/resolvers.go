@@ -49,6 +49,8 @@ const (
 	RepeaterCardResolver = "layout::resolver:repeater:card"
 	TabContainerResolver = "layout::resolver:tab-container"
 	TabResolver          = "layout::resolver:tab"
+	WizardResolver       = "layout::resolver:wizard"
+	WizardStepResolver   = "layout::resolver:wizard:step"
 
 	// Page (panel pages and specialized pages)
 	BasePanelPageResolver       = "page::resolver:panel:base"

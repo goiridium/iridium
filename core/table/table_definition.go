@@ -22,28 +22,41 @@ import (
 type TableDefinition[M core.Model] struct {
 	*action2.Actionable
 	*id.FEIdable
-	TitleStr                tools.Resolvable[*ctxDriver.Column, string]
-	TitleIconObj            tools.Resolvable[*ctxDriver.Column, *icon.Icon]
-	TitleDescriptionStr     tools.Resolvable[*ctxDriver.Column, string]
-	ColumnsMap              *collections.OrderedMap[string, IColumnResolvable[M]]
-	HeaderActionsArr        []actions.IActionResolvable[M]
-	BulkActionsArr          []actions.IActionResolvable[M]
-	ActionsArr              []actions.IActionResolvable[M]
-	GroupedAction           *action.RowGroupedActionsResolvable[M]
-	Sort                    []Sort
-	FiltersMap              *collections.OrderedMap[string, filter.ITableFilter[M]]
-	PaginationPerPageArr    tools.Resolvable[*ctxDriver.Column, []uint]
-	PaginateBool            bool
-	PaginationStyleStr      tools.Resolvable[*ctxDriver.Column, config.PaginationStyle]
-	InfiniteScrollBool      tools.Resolvable[*ctxDriver.Column, bool]
-	ClickUrlStr             tools.Resolvable[*ctxDriver.TableRow[M], string]
-	ModelDriver             driver.IDriver[M]
-	BulkActionPositionStr   tools.Resolvable[*ctxDriver.Column, config.BulkActionsPosition]
-	ActiveFilterPositionStr tools.Resolvable[*ctxDriver.Column, config.ActiveFilterPosition]
-	PollMsInt               tools.Resolvable[*ctxDriver.Column, int]
-	SearchDebounceMsInt     tools.Resolvable[*ctxDriver.Column, int]
-	PersistBool             tools.Resolvable[*ctxDriver.Column, bool]
-	hasClickAction          bool
+	TitleStr             tools.Resolvable[*ctxDriver.Column, string]
+	TitleIconObj         tools.Resolvable[*ctxDriver.Column, *icon.Icon]
+	TitleDescriptionStr  tools.Resolvable[*ctxDriver.Column, string]
+	ColumnsMap           *collections.OrderedMap[string, IColumnResolvable[M]]
+	HeaderActionsArr     []actions.IActionResolvable[M]
+	BulkActionsArr       []actions.IActionResolvable[M]
+	ActionsArr           []actions.IActionResolvable[M]
+	GroupedAction        *action.RowGroupedActionsResolvable[M]
+	Sort                 []Sort
+	FiltersMap           *collections.OrderedMap[string, filter.ITableFilter[M]]
+	PaginationPerPageArr tools.Resolvable[*ctxDriver.Column, []uint]
+	PaginateBool         bool
+	PaginationStyleStr   tools.Resolvable[*ctxDriver.Column, config.PaginationStyle]
+	InfiniteScrollBool   tools.Resolvable[*ctxDriver.Column, bool]
+	ClickUrlStr          tools.Resolvable[*ctxDriver.TableRow[M], string]
+	// RowClickActionResolvable is the action that fires when the user
+	// clicks anywhere on a row (outside of the bulk-select checkbox or
+	// the row-actions cell, which both stop propagation).  The action's
+	// resolved button attributes (hx-post / hx-get / hx-confirm /
+	// data-modal-url / etc.) are spread directly onto the <tr>, so
+	// row-click actions can do anything a regular action can — open a
+	// modal, fire a callback, navigate via HX-Redirect, you name it.
+	//
+	// When both ClickUrl and RowClickAction are set, the action wins;
+	// ClickUrl is the legacy URL-only path and remains for backwards
+	// compatibility but is superseded by this richer action-based
+	// pattern.
+	RowClickActionResolvable actions.IActionResolvable[M]
+	ModelDriver              driver.IDriver[M]
+	BulkActionPositionStr    tools.Resolvable[*ctxDriver.Column, config.BulkActionsPosition]
+	ActiveFilterPositionStr  tools.Resolvable[*ctxDriver.Column, config.ActiveFilterPosition]
+	PollMsInt                tools.Resolvable[*ctxDriver.Column, int]
+	SearchDebounceMsInt      tools.Resolvable[*ctxDriver.Column, int]
+	PersistBool              tools.Resolvable[*ctxDriver.Column, bool]
+	hasClickAction           bool
 }
 
 func NewTable[M core.Model](driver driver.IDriver[M]) *TableDefinition[M] {
@@ -65,38 +78,54 @@ func NewTable[M core.Model](driver driver.IDriver[M]) *TableDefinition[M] {
 	}
 }
 
-// Setters
+// ---------- Setters ----------
 
+// Title sets the heading shown above the table.  Defaults to empty —
+// when omitted, the table renders with no header bar.
 func (rt *TableDefinition[T]) Title(title string) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.TitleStr, title)
 	return rt
 }
 
+// TitleDescription sets the descriptive subtitle shown below the title.
+// Empty values are skipped — there's no header sub-section unless this
+// is set.
 func (rt *TableDefinition[T]) TitleDescription(description string) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.TitleDescriptionStr, description)
 	return rt
 }
 
+// TitleIcon sets a leading icon next to the title.  Pair with Title to
+// give the table a visual identity in dashboards or split-pane views.
 func (rt *TableDefinition[T]) TitleIcon(icon *icon.Icon) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.TitleIconObj, icon)
 	return rt
 }
 
+// PerPage sets the page-size options shown in the table footer.  The
+// first value in the slice is the default.  Use this to tune for the
+// expected row size — heavy rows want smaller page sizes, narrow rows
+// can fit more before scrolling becomes onerous.
 func (rt *TableDefinition[M]) PerPage(perPage []uint) *TableDefinition[M] {
 	tools.SetFieldValue(&rt.PaginationPerPageArr, perPage)
 	return rt
 }
 
+// PerPageFn is the per-request variant of PerPage — useful when the
+// available page sizes depend on user role / device class.
 func (rt *TableDefinition[M]) PerPageFn(fn func(ctx *ctxDriver.TableRow[M]) []uint) *TableDefinition[M] {
 	tools.SetFieldValue(&rt.PaginationPerPageArr, fn)
 	return rt
 }
 
+// PaginationStyle picks between the supported pagination layouts in
+// config.PaginationStyle (numbered, simple prev/next, etc.).
 func (rt *TableDefinition[M]) PaginationStyle(style config.PaginationStyle) *TableDefinition[M] {
 	tools.SetFieldValue(&rt.PaginationStyleStr, style)
 	return rt
 }
 
+// PaginationStyleFn is the per-request variant of PaginationStyle.
 func (rt *TableDefinition[M]) PaginationStyleFn(fn func(ctx *ctxDriver.TableRow[M]) config.PaginationStyle) *TableDefinition[M] {
 	tools.SetFieldValue(&rt.PaginationStyleStr, fn)
 	return rt
@@ -108,6 +137,13 @@ func (rt *TableDefinition[T]) Driver(driver driver.IDriver[T]) *TableDefinition[
 	return rt
 }
 
+// HeaderActions registers actions rendered as buttons in the table's
+// header bar.  These run at the table level, not per-row — typical
+// uses are "Create new", "Export CSV", "Refresh".  Each action's
+// callback fires on the table-level driver, not on a specific row.
+//
+// Will panic if no driver has been registered yet — call .Driver()
+// first (or NewTable / Table().Driver chain) before adding actions.
 func (rt *TableDefinition[T]) HeaderActions(actions ...actions.IActionResolvable[T]) *TableDefinition[T] {
 	for _, a := range actions {
 		if rt.ModelDriver == nil {
@@ -183,14 +219,49 @@ func (rt *TableDefinition[M]) Filters(filters ...filter.ITableFilter[M]) *TableD
 }
 
 // ClickUrl specifies a URL to navigate to when a row is clicked.
+//
+// Deprecated: prefer RowClickAction for new tables — actions can do
+// everything ClickUrl does (via HX-Redirect from the callback) plus
+// open modals, run server-side side effects, gate on confirmation,
+// etc.  ClickUrl is retained for backwards compatibility.
 func (rt *TableDefinition[M]) ClickUrl(url string) *TableDefinition[M] {
 	tools.SetFieldValue(&rt.ClickUrlStr, url)
 	return rt
 }
 
-// ClickUrlFn is a callback alias for ClickUrl
+// ClickUrlFn is the per-row variant of ClickUrl.
+//
+// Deprecated: see ClickUrl.
 func (rt *TableDefinition[M]) ClickUrlFn(fn func(ctx *ctxDriver.TableRow[M]) string) *TableDefinition[M] {
 	tools.SetFieldValue(&rt.ClickUrlStr, fn)
+	return rt
+}
+
+// RowClickAction wires an action that fires when the user clicks
+// anywhere on a row.  This replaces the URL-only ClickUrl with the
+// full action machinery — the action can:
+//
+//   - open a modal form (.ModalForm(...))
+//   - fire a server-side callback that mutates state
+//   - navigate via Hx-Redirect from inside the callback
+//   - require confirmation before firing
+//
+// The action receives the row's model in its callback context
+// (*ctxTable.TableRowAction[T]), so it knows which row was clicked.
+// Construct via the generated alias RowAction("name").Callback(...)
+// — same builder used for inline row actions, the only difference
+// is where the action is registered on the table.
+//
+// Clicks on the bulk-select checkbox or the row-actions cell don't
+// fire RowClickAction — both stop propagation so the user can still
+// select / use inline actions without triggering the row-level click.
+func (rt *TableDefinition[M]) RowClickAction(a actions.IActionResolvable[M]) *TableDefinition[M] {
+	if rt.ModelDriver == nil {
+		logger.Assert("CAN NOT SET ACTIONS WITHOUT DRIVER")
+	}
+	a.ISetDriver(rt.ModelDriver)
+	rt.Actionable.PrefixedSubActionable("/row-click-action/", a.GetActionable())
+	rt.RowClickActionResolvable = a
 	return rt
 }
 

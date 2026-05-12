@@ -88,6 +88,8 @@ const (
 	RepeaterCard = "layout::view:repeater-card"
 	TabContainer = "layout::view:tab-container"
 	Tab          = "layout::view:tab"
+	Wizard       = "layout::view:wizard"
+	WizardStep   = "layout::view:wizard:step"
 
 	// Blocks
 	Button            = "block::view:button"

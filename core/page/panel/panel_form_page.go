@@ -24,6 +24,16 @@ import (
 
 type panelFormPageContext = *ctxPanel.PanelPage
 
+// PanelFormPage is the shared backbone for form-shaped panel pages.
+// Resources don't construct this directly; instead, end users build it
+// through the operation-flavored variants the alias generator emits:
+// CreatePage, EditPage, and ViewPage (see core/page/panel/IPanel and
+// the generated aliases in iridium/resources/<resource>/<resource>_resource.go).
+//
+// Each variant pre-configures the form's lifecycle for its purpose
+// (Create vs. Edit-on-existing-record vs. read-only View) but they all
+// share the chrome, header actions, sub-page tabs, breadcrumbs, and
+// auth gates wired up here.
 type PanelFormPage[T core.Model] struct {
 	*FormPage[T]
 	*PanelPageResolvable[panelFormPageContext, T]
@@ -58,11 +68,22 @@ func (pfp *PanelFormPage[T]) GetComponent(w http.ResponseWriter, r *http.Request
 	)
 }
 
+// View overrides the renderer for this form page entirely.  By default
+// the form is rendered through the FormViewBase view (form chrome +
+// fields).  Pass a custom function here when you want full control over
+// the layout — e.g. wrapping the form in a multi-column dashboard, or
+// inlining additional sections around it.  The provided FormConcrete is
+// the fully-resolved form ready to be embedded in your component.
 func (pfp *PanelFormPage[T]) View(fn func(w http.ResponseWriter, r *http.Request, f *form.FormConcrete) (templ.Component, error)) *PanelFormPage[T] {
 	pfp.viewResolverFn = fn
 	return pfp
 }
 
+// CanAccess installs an auth gate on this page.  fn returns true to
+// allow the request through; false redirects to "/" with a 403.  Useful
+// for page-level authorization that's stricter than the panel's default
+// auth middleware.  Replaces any auth middleware previously set on this
+// page.
 func (fp *PanelFormPage[T]) CanAccess(fn func(ctx *ctxPanel.PanelPage) bool) *PanelFormPage[T] {
 	fp.AuthMiddleware(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(
@@ -80,13 +101,29 @@ func (fp *PanelFormPage[T]) CanAccess(fn func(ctx *ctxPanel.PanelPage) bool) *Pa
 	return fp
 }
 
-// Form Page Setters
+// ---------- Form pass-through setters ----------
+//
+// These setters tunnel through to the underlying FormResolvable so the
+// page can be configured in one chain rather than having to reach for
+// the form definition separately.
 
+// SlugResolver overrides how the form's slug is parsed for incoming
+// requests.  Most pages don't need this — the framework picks a
+// reasonable default based on whether the slug contains "{id}".  Use
+// this when your routes use a non-default ID parameter shape (e.g. a
+// composite key, a slug instead of an int).
 func (ptp *PanelFormPage[T]) SlugResolver(resolver routes.SlugResolverConfig) *PanelFormPage[T] {
 	ptp.FormPage.Form.SlugResolver(resolver)
 	return ptp
 }
 
+// Operation tags the form with one of the FormOperation values
+// (Create / Edit / View).  Operation drives whether the framework
+// expects to load an existing record before rendering, and whether the
+// form's action saves a new row or updates an existing one.  Each
+// CreatePage/EditPage/ViewPage variant already calls this with the
+// right value — only call it directly if you're using the lower-level
+// PanelFormPage constructor.
 func (ptp *PanelFormPage[T]) Operation(operation enum.FormOperation) *PanelFormPage[T] {
 	ptp.FormPage.Form.Operation(operation)
 	return ptp

@@ -330,6 +330,7 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ConfirmationTitle
 	return mar
 }
 
+
 // ModalTitle sets the title rendered above the form when this action opens
 // a modal sub-form (see ModalForm).
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalTitle(title string) *ActionResolvable[RoutingContext, ButtonContext, T] {
@@ -345,6 +346,7 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalDescription(
 	mar.applyModalChromeIfRegistered()
 	return mar
 }
+
 
 // ModalSubmitLabel sets the text on the submit button of the form
 // rendered inside this action's modal. Routes onto the form's

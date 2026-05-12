@@ -23,6 +23,17 @@ import (
 
 type customPanelPageContext = *ctxPanel.PanelPage
 
+// CustomPanelPage is the escape hatch for "I want a panel page that
+// doesn't fit table / form / record".  You hand it any templ.Component
+// via .Content(...) and the framework wraps it in the panel chrome
+// (sidebar, header, breadcrumbs, header actions, sub-page tabs) the same
+// way it would for any other panel page.
+//
+// Use this for dashboards, custom report views, settings screens with
+// non-form content, or one-off integrations that don't slot into a
+// CRUD-shaped resource.  For typical CRUD use BaseResource + ListPage /
+// CreatePage / EditPage / ViewPage instead — those wire the table and
+// form for you.
 type CustomPanelPage struct {
 	page.BasePage
 	*PanelPageResolvable[customPanelPageContext, any]
@@ -58,11 +69,20 @@ func (cpp *CustomPanelPage) RegisterRoutes(mux wrapper.IMux) {
 	}
 }
 
+// Content sets the templ.Component rendered as the body of this page.
+// The framework wraps it in the panel chrome (sidebar, header, breadcrumbs)
+// — your component just renders the content area.
 func (cpp *CustomPanelPage) Content(c templ.Component) *CustomPanelPage {
 	cpp.ContentObj = c
 	return cpp
 }
 
+// CanAccess installs an auth gate that runs before the page renders.
+// Return true from fn to allow access; return false to redirect to "/"
+// with a 403.  Use this for per-page authorization that's not covered
+// by your panel-wide auth middleware.
+//
+// Replaces any previously-set auth middleware on this page.
 func (fp *CustomPanelPage) CanAccess(fn func(ctx *ctxPanel.PanelPage) bool) *CustomPanelPage {
 	fp.AuthMiddleware(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(
