@@ -10,6 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/enum"
@@ -26,7 +27,8 @@ func RegisterFormResolver[T core.Model]() {
 	bootstrap.RegisterContextFactory[*FormResolvable[T], *ctxForm.FormSubmit[T]](
 		resolvers.FormResolverFill,
 		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*ctxForm.FormSubmit[T], error) {
-			dr := v.FormDefinition.ModelDriver
+			drFn := v.FormDefinition.ModelDriver
+			dr := drFn.Get(ctxDriver.NewResolveContext(w, r))
 			model, targetId, _ := driver.GetModelFromRequest(r, dr, tools.MapStrKeysArr(v.FormDefinition.FieldRelationships)...)
 			return ctxForm.NewFormSubmitContextWithTargetId[T](r, w, model, v.OperationConst, targetId, dr), nil
 		},
@@ -34,7 +36,8 @@ func RegisterFormResolver[T core.Model]() {
 	bootstrap.RegisterContextFactory[*FormResolvable[T], *ctxForm.FormSubmit[T]](
 		resolvers.FormResolverLive,
 		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*ctxForm.FormSubmit[T], error) {
-			dr := v.FormDefinition.ModelDriver
+			drFn := v.FormDefinition.ModelDriver
+			dr := drFn.Get(ctxDriver.NewResolveContext(w, r))
 			model, targetId, err := driver.GetModelFromRequest(r, dr, tools.MapStrKeysArr(v.FormDefinition.FieldRelationships)...)
 			if err != nil {
 				return nil, err
@@ -45,7 +48,8 @@ func RegisterFormResolver[T core.Model]() {
 	bootstrap.RegisterContextFactory[*FormResolvable[T], *ctxForm.FormSubmit[T]](
 		resolvers.FormResolverAction,
 		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*ctxForm.FormSubmit[T], error) {
-			dr := v.FormDefinition.ModelDriver
+			drFn := v.FormDefinition.ModelDriver
+			dr := drFn.Get(ctxDriver.NewResolveContext(w, r))
 			model, targetId, err := driver.GetModelFromRequest(r, dr, tools.MapStrKeysArr(v.FormDefinition.FieldRelationships)...)
 			if err != nil {
 				return nil, err
@@ -290,7 +294,9 @@ func RegisterFormResolver[T core.Model]() {
 				FieldsMap:      v.FieldsMap.Get(ctx),
 				GridColumnsMap: v.GridColumnsMap.Get(ctx),
 				FormHooksArr:   v.FormHooksArr,
-				ModelDriver:    v.ModelDriver,
+				ModelDriver: v.ModelDriver.Get(&ctxDriver.Resolve{
+					Context: ctx.Context,
+				}),
 				DisabledBool:   v.DisabledBool.Get(ctx),
 				HideFooterBool: v.HideFooterBool.Get(ctx),
 			}

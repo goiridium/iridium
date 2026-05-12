@@ -11,6 +11,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/action/actions"
+	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/enum"
@@ -29,15 +30,15 @@ type panelFormRecordPageContext[T core.Model] = *ctxPanel.PanelPageRecord[T]
 type PanelFormRecordPage[T core.Model] struct {
 	*FormPage[T]
 	*PanelPageResolvable[panelFormRecordPageContext[T], T]
-	Driver driver.IDriver[T]
+	Driver tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]
 }
 
 func NewPanelFormRecordPage[T core.Model](name string, slug string, f *form.FormDefinitionResolvable[T]) *PanelFormRecordPage[T] {
 	slug = routes.Slugify(slug)
 	dd := f.ModelDriver
-	if dd == nil {
-		logger.Assert("You can not create a new panel form record page without a model driver attached to the form.")
-	}
+	//if dd.Resolver == nil || dd.StaticValue == nil {
+	//	logger.Assert("You can not create a new panel form record page without a model driver attached to the form.")
+	//}
 	if !strings.Contains(slug, "{id}") {
 		logger.Assert("You can not create a new panel form record page without a {id} route parameter. Did you mean FormPage instead?.")
 	}
@@ -76,7 +77,9 @@ func (fp *PanelFormRecordPage[T]) CanAccess(fn func(ctx *ctxPanel.PanelPageRecor
 	fp.AuthMiddleware(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(
 			func(w http.ResponseWriter, r *http.Request) {
-				model, _, err := driver.GetModelFromRequest[T](r, fp.Driver)
+				dCtx := ctxDriver.NewResolveContext(w, r)
+				dr := fp.Driver.Get(dCtx)
+				model, _, err := driver.GetModelFromRequest[T](r, dr)
 				if err != nil {
 					logger.Warn("Failed to get model from request. User is denied access. Error:", err)
 					http.Redirect(w, r, "/", http.StatusInternalServerError)

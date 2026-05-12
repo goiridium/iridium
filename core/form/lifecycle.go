@@ -9,6 +9,7 @@ import (
 
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/collections"
+	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/field"
@@ -16,6 +17,7 @@ import (
 	"github.com/iridiumgo/iridium/core/files"
 	"github.com/iridiumgo/iridium/core/form/formConfig"
 	"github.com/iridiumgo/iridium/core/form/options"
+	"github.com/iridiumgo/iridium/core/tools"
 )
 
 // frameworkBookkeepingSuffixes lists key-suffix patterns that the
@@ -106,9 +108,12 @@ type FormLifecycleHooks[T core.Model] struct {
 	AfterAction func(model *T, ctx *ctxForm.FormSubmit[T]) error
 }
 
-func NewFormLifecycleHooks[T core.Model](driver driver.IDriver[T]) *FormLifecycleHooks[T] {
+func NewFormLifecycleHooks[T core.Model](driverFn tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]) *FormLifecycleHooks[T] {
 	xs := &FormLifecycleHooks[T]{
 		Action: func(model *T, ctx *ctxForm.FormSubmit[T]) error {
+			driver := driverFn.Get(&ctxDriver.Resolve{
+				Context: ctx.Context,
+			})
 			if driver == nil {
 				return errors.New("driver is nil. Did you forget to register a driver or write a callback for your form?")
 			}

@@ -8,6 +8,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
 	traits2 "github.com/iridiumgo/iridium/core/action/traits"
+	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/field"
@@ -26,12 +27,13 @@ type FormDefinitionResolvable[T core.Model] struct {
 	FieldArrResolutionMutations []func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T]
 	GridColumnsMap              tools.Resolvable[*ctxForm.FormSubmit[T], map[string]int]
 	FormHooksArr                *FormLifecycleHooks[T]
-	ModelDriver                 driver.IDriver[T]
+	ModelDriver                 tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]
 	DisabledBool                tools.Resolvable[*ctxForm.FormSubmit[T], bool]
 	HideFooterBool              tools.Resolvable[*ctxForm.FormSubmit[T], bool]
 }
 
-func NewForm[T core.Model](driver driver.IDriver[T]) *FormDefinitionResolvable[T] {
+func NewForm[T core.Model](d driver.IDriver[T]) *FormDefinitionResolvable[T] {
+	resolvableDriver := tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]{IsStatic: true, StaticValue: d}
 	return &FormDefinitionResolvable[T]{
 		FEIdable:                    id.NewFEIdable(),
 		FieldsArr:                   tools.Resolvable[*ctxForm.FormSubmit[T], []field.IFormFieldResolvable[T]]{IsStatic: true, StaticValue: []field.IFormFieldResolvable[T]{}},
@@ -39,8 +41,8 @@ func NewForm[T core.Model](driver driver.IDriver[T]) *FormDefinitionResolvable[T
 		FieldArrResolutionMutations: make([]func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T], 0),
 		FieldRelationships:          make(map[string]any),
 		Actionable:                  traits2.NewActionable(),
-		FormHooksArr:                NewFormLifecycleHooks[T](driver),
-		ModelDriver:                 driver,
+		FormHooksArr:                NewFormLifecycleHooks[T](resolvableDriver),
+		ModelDriver:                 resolvableDriver,
 		HideFooterBool:              tools.Resolvable[*ctxForm.FormSubmit[T], bool]{IsStatic: true, StaticValue: false},
 	}
 }
@@ -138,9 +140,18 @@ func (fd *FormDefinitionResolvable[T]) FeId(id string) *FormDefinitionResolvable
 // Driver swaps the data driver this form reads/writes through.  Resources
 // usually share one driver between table + form, but a form can override
 // here.
-func (fd *FormDefinitionResolvable[T]) Driver(driver driver.IDriver[T]) *FormDefinitionResolvable[T] {
-	fd.ModelDriver = driver
-	fd.FormHooksArr = NewFormLifecycleHooks[T](driver)
+func (fd *FormDefinitionResolvable[T]) Driver(dr driver.IDriver[T]) *FormDefinitionResolvable[T] {
+	resolvableDriver := tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]{IsStatic: true, StaticValue: dr}
+	fd.ModelDriver = resolvableDriver
+	fd.FormHooksArr = NewFormLifecycleHooks[T](resolvableDriver)
+	return fd
+}
+
+// DriverFn is a callback alias for Driver
+func (fd *FormDefinitionResolvable[T]) DriverFn(fn func(ctx *ctxDriver.Resolve) driver.IDriver[T]) *FormDefinitionResolvable[T] {
+	resolvableDriver := tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]{IsStatic: false, Resolver: fn}
+	fd.ModelDriver = resolvableDriver
+	fd.FormHooksArr = NewFormLifecycleHooks[T](resolvableDriver)
 	return fd
 }
 
@@ -170,7 +181,7 @@ func (fd *FormDefinitionResolvable[T]) FillModel(fn func(ctx *ctxForm.FormSubmit
 	return fd
 }
 
-func (fd *FormDefinitionResolvable[T]) GetModelDriver() driver.IDriver[T] {
+func (fd *FormDefinitionResolvable[T]) GetModelDriver() tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]] {
 	return fd.ModelDriver
 }
 
