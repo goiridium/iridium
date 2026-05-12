@@ -431,7 +431,9 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) applyModalChromeI
 	if cfg, ok := mar.Registerable.(net.ModalConfigurable); ok {
 		cfg.WithModalChrome(mar.modalTitle, mar.modalDescription)
 	}
-
+	if cfg, ok := mar.Registerable.(net.SubmitLabelConfigurable); ok {
+		cfg.SetSubmitLabel(mar.modalSubmitLabel)
+	}
 }
 
 // Copy is a deep copy of the ActionResolvable. Not for end user use.
