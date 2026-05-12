@@ -5,7 +5,7 @@
 // fires `iridium:repeater-update`. The form's HTMX live-trigger picks that up
 // and POSTs the form, the server normalizes indices in the submitted data,
 // and re-renders the whole repeater with the new layout.  This keeps the
-// front-end stupid and the server authoritative — same approach Filament
+// front-end stupid and the server authoritative - same approach Filament
 // takes.
 export const repeater = () => ({
     repeaterCount: 0,
@@ -32,7 +32,7 @@ export const repeater = () => ({
     /**
      * Remove the card at the given index from the DOM, leaving a gap in the
      * indices.  The server's normalization pass detects the gap and compacts
-     * the remaining cards down — that's what makes the indices contiguous
+     * the remaining cards down - that's what makes the indices contiguous
      * again on the next render.
      */
     removeItem(index) {
@@ -47,7 +47,7 @@ export const repeater = () => ({
      * Called by x-sort after a drag finishes.  We just re-read the cards in
      * their new DOM order and update the Order[] hidden inputs in place;
      * each card carries its ORIGINAL (server-rendered) index in its
-     * data-repeater-index, and that's what we want to ship — it tells the
+     * data-repeater-index, and that's what we want to ship - it tells the
      * server "this OLD index is now at this NEW position".
      */
     syncOrder() {

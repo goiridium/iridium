@@ -25,7 +25,7 @@ func NewSwitchConcrete(name string) *SwitchConcrete {
 }
 
 func (i *SwitchConcrete) GetName() string {
-	return i.FormPathNameStr
+	return i.DataPathStr
 }
 
 // Local Setters

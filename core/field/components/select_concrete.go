@@ -25,7 +25,7 @@ func NewSelectConcrete(name string) *SelectConcrete {
 }
 
 func (i *SelectConcrete) GetName() string {
-	return i.FormPathNameStr
+	return i.DataPathStr
 }
 
 // Setters

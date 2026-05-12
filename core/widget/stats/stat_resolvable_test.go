@@ -11,7 +11,7 @@ import (
 var nilCtx = (*ctxWidget.Widget)(nil)
 
 // -----------------------------------------------------------------------
-// StatResolvable — static setters
+// StatResolvable - static setters
 // -----------------------------------------------------------------------
 
 func TestStatResolvable_Title_Static(t *testing.T) {
@@ -78,7 +78,7 @@ func TestStatResolvable_Name(t *testing.T) {
 }
 
 // -----------------------------------------------------------------------
-// StatResolvable — chaining
+// StatResolvable - chaining
 // -----------------------------------------------------------------------
 
 func TestStatResolvable_Chaining(t *testing.T) {
@@ -100,7 +100,7 @@ func TestStatResolvable_Chaining(t *testing.T) {
 }
 
 // -----------------------------------------------------------------------
-// StatsWidgetResolvable — Stats() / StatsArr
+// StatsWidgetResolvable - Stats() / StatsArr
 // -----------------------------------------------------------------------
 
 func TestStatsWidgetResolvable_Stats(t *testing.T) {

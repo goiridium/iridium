@@ -10,19 +10,19 @@ import (
 )
 
 // TabFilterConcrete renders a row of mutually-exclusive tab buttons above
-// (or wherever positioned) the table.  Clicking a tab sets a single filter
+// (or wherever positioned) the table. Clicking a tab sets a single filter
 // value (the tab's key) on the table; the user-supplied query callback is
 // then run with that value to narrow the rows.
 //
 // Tabs are intended for low-cardinality enumerations a user toggles between
-// constantly — order status, active/archived, role, etc.  For larger sets
+// constantly - order status, active/archived, role, etc. For larger sets
 // or free-form values, use SelectFilter or TextFilter instead.
 //
 // Type parameters mirror the rest of the filter family:
-//   - T     — the model type the table is over.
-//   - Query — the driver-specific filter callback signature (e.g.
+//   - T     - the model type the table is over.
+//   - Query - the driver-specific filter callback signature (e.g.
 //     gormdriver.GormFilterQuery[T] for GORM, drivers.ArrayQuery[T] for
-//     in-memory data).  The driver picks the matching callback off the
+//     in-memory data). The driver picks the matching callback off the
 //     filter at list-query time.
 type TabFilterConcrete[T core.Model, Query any] struct {
 	*UniversalFilter[T, Query]
@@ -32,7 +32,7 @@ type TabFilterConcrete[T core.Model, Query any] struct {
 	TabsMap collections.IOrderedMap[string, string]
 	// DefaultTabKey, if set, is auto-selected by the front-end Alpine
 	// component (tab_filter.js) when the URL has no filter value yet
-	// for this filter — effectively a pre-selection on first render.
+	// for this filter - effectively a pre-selection on first render.
 	DefaultTabKey string
 }
 
@@ -51,7 +51,7 @@ func (tfc *TabFilterConcrete[T, Query]) Tabs(tabs collections.IOrderedMap[string
 }
 
 // TabsFromPairs is a convenience wrapper for callers that have a
-// []collections.Pair on hand.  Equivalent to NewOrderedMapFromPairs +
+// []collections.Pair on hand. Equivalent to NewOrderedMapFromPairs +
 // Tabs(...) but lets the call-site read top-to-bottom.
 func (tfc *TabFilterConcrete[T, Query]) TabsFromPairs(tabs []collections.Pair[string, string]) *TabFilterConcrete[T, Query] {
 	tfc.TabsMap = collections.NewOrderedMapFromPairs(tabs)
@@ -59,7 +59,7 @@ func (tfc *TabFilterConcrete[T, Query]) TabsFromPairs(tabs []collections.Pair[st
 }
 
 // TabsRandom takes a plain map and inserts the entries in iteration order.
-// Use only when the caller genuinely doesn't care about display order —
+// Use only when the caller genuinely doesn't care about display order -
 // Go maps don't preserve insertion order, so the resulting tab order is
 // non-deterministic across runs.
 func (tfc *TabFilterConcrete[T, Query]) TabsRandom(tabs map[string]string) *TabFilterConcrete[T, Query] {
@@ -69,7 +69,7 @@ func (tfc *TabFilterConcrete[T, Query]) TabsRandom(tabs map[string]string) *TabF
 	return tfc
 }
 
-// DefaultTab marks one tab as the "no filter applied yet" state.  When the
+// DefaultTab marks one tab as the "no filter applied yet" state. When the
 // user first lands on the table, the JS Alpine component (tab_filter.js)
 // looks for this key and treats it as "selected" without firing a query.
 func (tfc *TabFilterConcrete[T, Query]) DefaultTab(key string) *TabFilterConcrete[T, Query] {
@@ -77,7 +77,7 @@ func (tfc *TabFilterConcrete[T, Query]) DefaultTab(key string) *TabFilterConcret
 	return tfc
 }
 
-// View interface satisfaction — the templ component
+// View interface satisfaction - the templ component
 // (view/core/table/filters/tab_filters.templ) calls these to render.
 
 func (tfc *TabFilterConcrete[T, Query]) GetName() string {
@@ -163,7 +163,7 @@ func (swc *TabFilterConcrete[T, Query]) DefaultArrValue(value []string) *TabFilt
 }
 
 // Query lets you supply a driver-specific callback to translate this
-// filter's selected tab key into rows.  E.g. for the array driver:
+// filter's selected tab key into rows. E.g. for the array driver:
 //
 //	Query(func(item *T, ctx *ctxTable.FilterQuery) bool {
 //	    return item.Status == ctx.Value
@@ -180,7 +180,7 @@ func (swc *TabFilterConcrete[T, Query]) Pinned() *TabFilterConcrete[T, Query] {
 	return swc
 }
 
-// AboveTable places this filter above the table — the most common
+// AboveTable places this filter above the table - the most common
 // placement for tab filters because they're meant to be the user's
 // primary navigation across "kinds of rows".
 func (swc *TabFilterConcrete[T, Query]) AboveTable() *TabFilterConcrete[T, Query] {

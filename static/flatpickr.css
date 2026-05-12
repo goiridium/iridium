@@ -48,7 +48,7 @@ Adjusted for shadcn compatability for Iridium.
     touch-action: manipulation;
 }
 
-/* Arrow carets — hidden in shadcn theme */
+/* Arrow carets - hidden in shadcn theme */
 .flatpickr-calendar:before,
 .flatpickr-calendar:after {
     display: none;
@@ -326,7 +326,7 @@ Adjusted for shadcn compatability for Iridium.
     appearance: none;
 }
 
-/* Spinners — hidden in shadcn theme */
+/* Spinners - hidden in shadcn theme */
 .numInputWrapper span {
     display: none;
 }

@@ -61,7 +61,7 @@ func colCtx(req request.TableRequest) *ctxDriver.Column {
 }
 
 // -----------------------------------------------------------------------
-// Shared behavioural suite — SQLite backend
+// Shared behavioural suite - SQLite backend
 // -----------------------------------------------------------------------
 
 func TestGormDriver_BehaviouralSuite_SQLite(t *testing.T) {
@@ -172,7 +172,7 @@ func TestGormDriver_AutoPreload_NotDuplicatedWhenAlreadyPreloadedInGlobalQuery(t
 	db.Create(&drivertest.TestModelWithUser{Title: "Doc2", UserID: user.ID})
 
 	d := gormdriver.NewGormDriver[drivertest.TestModelWithUser](db)
-	// Explicitly preload in GlobalQuery — the driver must not add a second
+	// Explicitly preload in GlobalQuery - the driver must not add a second
 	// Preload clause for the same association.
 	d.GlobalQuery(func(q *gorm.DB) {
 		q.Preload("User")
@@ -218,7 +218,7 @@ func TestGormDriver_FindByID_WithExplicitRelation(t *testing.T) {
 }
 
 // -----------------------------------------------------------------------
-// Update — reload from DB after save
+// Update - reload from DB after save
 // -----------------------------------------------------------------------
 
 func TestGormDriver_Update_ReloadsFromDB(t *testing.T) {
@@ -380,7 +380,7 @@ func TestGormDriver_FilterCallback_FilterWithNoMatchingDefinitionSkipped(t *test
 	db.Create(&[]drivertest.TestModel{{Name: "A"}, {Name: "B"}})
 
 	// Request references a filter key that has no corresponding IDriverFilter
-	// definition — the GORM driver should silently ignore it.
+	// definition - the GORM driver should silently ignore it.
 	res, err := d.ListQuery(
 		drivertest.Cols[drivertest.TestModel](drivertest.Col[drivertest.TestModel]("Name")),
 		nil,
@@ -399,7 +399,7 @@ func TestGormDriver_FilterCallback_FilterWithNoMatchingDefinitionSkipped(t *test
 }
 
 // -----------------------------------------------------------------------
-// Sort — custom GORM callback
+// Sort - custom GORM callback
 // -----------------------------------------------------------------------
 
 func TestGormDriver_CustomSortCallback_InvokedAndOverridesDefault(t *testing.T) {
@@ -464,7 +464,7 @@ func TestGormDriver_CustomSortCallback_NotCalledForDifferentColumn(t *testing.T)
 		),
 	}
 
-	// Sort request targets "Score", not "Name" — callback must not fire.
+	// Sort request targets "Score", not "Name" - callback must not fire.
 	_, err := d.ListQuery(
 		[]driver.IDriverColumn[drivertest.TestModel]{col},
 		nil,
@@ -548,7 +548,7 @@ func TestGormDriver_Postgres_CRUD(t *testing.T) {
 		}
 		_, err = d.FindByID(fmt.Sprint(created[0].ID))
 		if err == nil {
-			t.Error("expected error after Delete — record still retrievable")
+			t.Error("expected error after Delete - record still retrievable")
 		}
 	})
 
@@ -633,8 +633,8 @@ func TestGormDriver_RelCol_TriggersPreload(t *testing.T) {
 
 	d := gormdriver.NewGormDriver[drivertest.TestModelWithUser](db)
 
-	// Use RelCol — the column key is "Title" (no dot) but the relationship
-	// name is explicitly "User".  The driver must preload User via the
+	// Use RelCol - the column key is "Title" (no dot) but the relationship
+	// name is explicitly "User". The driver must preload User via the
 	// GetRelationshipName() path, not dot-sniffing.
 	res, err := d.ListQuery(
 		drivertest.Cols[drivertest.TestModelWithUser](
@@ -667,7 +667,7 @@ func TestGormDriver_RelCol_AndDotSniffing_NoDuplicate(t *testing.T) {
 	d := gormdriver.NewGormDriver[drivertest.TestModelWithUser](db)
 
 	// Both a dotted column key AND an explicit RelCol point to "User".
-	// The driver must not Preload("User") twice — that would error or
+	// The driver must not Preload("User") twice - that would error or
 	// produce duplicate rows in some GORM versions.
 	res, err := d.ListQuery(
 		drivertest.Cols[drivertest.TestModelWithUser](
@@ -727,7 +727,7 @@ func TestGormDriver_HasMany_PreloadedViaRelCol(t *testing.T) {
 
 	d := gormdriver.NewGormDriver[drivertest.TestModelWithHasMany](db)
 
-	// Use RelCol with explicit "Comments" — no dot in the column key.
+	// Use RelCol with explicit "Comments" - no dot in the column key.
 	res, err := d.ListQuery(
 		drivertest.Cols[drivertest.TestModelWithHasMany](
 			drivertest.Col[drivertest.TestModelWithHasMany]("Name"),
@@ -914,7 +914,7 @@ func TestGormDriver_GlobalQuery_WithRelationshipPreload(t *testing.T) {
 }
 
 // -----------------------------------------------------------------------
-// GetRelationships — legacy dot-sniffing unit tests
+// GetRelationships - legacy dot-sniffing unit tests
 // -----------------------------------------------------------------------
 
 func TestGormDriver_GetRelationships_DotSniffing(t *testing.T) {
@@ -965,7 +965,7 @@ func openPostgresDB(t *testing.T, dsn string) *gorm.DB {
 //
 // These tests prove that the GORM driver works correctly when the model's
 // primary key is a string (slug, UUID, etc.) rather than an auto-increment
-// uint.  The array driver does not support string PKs, so this suite is
+// uint. The array driver does not support string PKs, so this suite is
 // intentionally gormdriver-only.
 // -----------------------------------------------------------------------
 
@@ -1075,7 +1075,7 @@ func TestGormDriver_StringPK_Delete(t *testing.T) {
 		t.Fatalf("Delete: %v", err)
 	}
 	if _, err := d.FindByID("delete-me"); err == nil {
-		t.Error("expected error after Delete — record still retrievable")
+		t.Error("expected error after Delete - record still retrievable")
 	}
 }
 
@@ -1089,7 +1089,7 @@ func TestGormDriver_StringPK_Upsert(t *testing.T) {
 		t.Fatalf("Upsert (insert): %v", err)
 	}
 
-	// Upsert again with same ID — must update.
+	// Upsert again with same ID - must update.
 	second := &drivertest.SlugModel{ID: "upsert-slug", Title: "Updated", Views: 42}
 	result, err := d.Upsert(second)
 	if err != nil {

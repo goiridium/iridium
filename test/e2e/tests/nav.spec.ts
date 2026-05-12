@@ -12,11 +12,11 @@ import { test, expect, Page } from '@playwright/test';
 async function gotoApp(page: Page) {
   await page.goto('/test/city');
   await page.waitForLoadState('load');
-  // Wait for Alpine.js to initialise (with short timeout — don't block the test)
+  // Wait for Alpine.js to initialise (with short timeout - don't block the test)
   await page.waitForFunction(() => (window as any).Alpine !== undefined, { timeout: 5000 }).catch(() => {});
   // Wait briefly for Alpine to remove x-cloak and render the nav
   await page.waitForSelector('nav, aside, [data-nav]', { state: 'visible', timeout: 5000 }).catch(() => {
-    // Some layouts may not have a visible nav role — fall through
+    // Some layouts may not have a visible nav role - fall through
   });
 }
 
@@ -24,7 +24,7 @@ async function gotoApp(page: Page) {
 // Sidebar active state
 // -----------------------------------------------------------------------
 
-test.describe('Navigation — active link', () => {
+test.describe('Navigation - active link', () => {
   test('navigating to city list marks city nav item as active', async ({ page }) => {
     await page.goto('/test/city');
     await page.waitForLoadState('load');
@@ -54,8 +54,8 @@ test.describe('Navigation — active link', () => {
       // The group header itself should NOT have an active class (it just toggles expand)
       const cls = await summaries.first().getAttribute('class') ?? '';
       // "active" class should not appear just from clicking a group header
-      // Exact class name depends on your CSS — we just check no explicit "active" class is applied
-      // (This is a soft test — primarily a regression guard)
+      // Exact class name depends on your CSS - we just check no explicit "active" class is applied
+      // (This is a soft test - primarily a regression guard)
       expect(cls).not.toMatch(/\bactive\b/i);
     }
   });
@@ -65,7 +65,7 @@ test.describe('Navigation — active link', () => {
 // Navigation flow
 // -----------------------------------------------------------------------
 
-test.describe('Navigation — routing', () => {
+test.describe('Navigation - routing', () => {
   test('navigating to city create page works', async ({ page }) => {
     await page.goto('/test/city/create');
     await page.waitForLoadState('load');

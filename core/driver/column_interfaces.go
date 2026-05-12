@@ -16,7 +16,7 @@ type IDriverColumn[T core.Model] interface {
 	IsSortable() bool
 
 	// GetRelationshipName returns the name of the relationship this column
-	// belongs to (e.g. "User", "Cars").  An empty string means the column
+	// belongs to (e.g. "User", "Cars"). An empty string means the column
 	// lives directly on the parent model and has no relationship context.
 	// Drivers use this to decide which associations to preload.
 	GetRelationshipName() string

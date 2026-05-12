@@ -24,9 +24,9 @@ func RegisterRepeaterResolvers[T core.Model]() {
 			}
 
 			// Resolve the live route once so the templ can stamp it onto
-			// the host <div>'s hx-post.  Everything else (hx-trigger,
+			// the host <div>'s hx-post. Everything else (hx-trigger,
 			// hx-include, hx-target) is hard-coded in the templ for
-			// clarity — see repeater.templ.
+			// clarity - see repeater.templ.
 			if v.SlugResolver == nil {
 				return nil, errors.New("repeater: SlugResolver was never set; was this field added to a form?")
 			}

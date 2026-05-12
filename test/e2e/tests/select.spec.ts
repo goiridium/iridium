@@ -17,7 +17,7 @@ import { test, expect, Page } from '@playwright/test';
 // Alpine.js global_select component existence
 // -----------------------------------------------------------------------
 
-test.describe('Select — Alpine component registration', () => {
+test.describe('Select - Alpine component registration', () => {
   test('global_select Alpine component is registered', async ({ page }) => {
     await page.goto('/test/city');
     await page.waitForLoadState('load');
@@ -39,7 +39,7 @@ test.describe('Select — Alpine component registration', () => {
     // If Alpine is present, the component should be registered
     const alpinePresent = await page.evaluate(() => typeof (window as any).Alpine !== 'undefined');
     if (alpinePresent) {
-      // Component may be named differently — just verify no console errors
+      // Component may be named differently - just verify no console errors
       const consoleErrors: string[] = [];
       page.on('console', msg => {
         if (msg.type() === 'error') consoleErrors.push(msg.text());
@@ -79,7 +79,7 @@ test.describe('Select — Alpine component registration', () => {
 // Select transition / animation
 // -----------------------------------------------------------------------
 
-test.describe('Select — dropdown animation', () => {
+test.describe('Select - dropdown animation', () => {
   test('select dropdown uses x-transition (CSS class check in rendered HTML)', async ({ page }) => {
     await page.goto('/test/city');
     await page.waitForLoadState('load');
@@ -89,7 +89,7 @@ test.describe('Select — dropdown animation', () => {
     const count = await selectDropdowns.count();
 
     if (count === 0) {
-      // No x-transition:enter elements on this page — skip rather than fail
+      // No x-transition:enter elements on this page - skip rather than fail
       // (This test validates the framework feature; the City page may not include a select field)
       test.skip();
       return;

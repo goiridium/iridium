@@ -11,12 +11,23 @@ import (
 	"github.com/iridiumgo/iridium/core/tools"
 )
 
+// BaseFieldResolvable is the common root struct of every form field.
+// It contains general information all form field types need to share
 type BaseFieldResolvable[T core.Model] struct {
 	*UserDefinedRules[T]
-	RelationshipObj             Relationship
-	IDStr                       string
-	Name                        string
-	FormPathNameStr             string
+	RelationshipObj Relationship
+	IDStr           string
+	Name            string
+	// DataSegmentStr is what this field contributes to its descendants'
+	// data paths. For leaf fields it's the field's own name. For
+	// presentational layouts it's empty (they're transparent - see
+	// NewBaseFormFieldLayoutResolvable, which clears the segment).
+	// For data-shaping layouts (repeater cards) it's "<RepeaterName>[<Index>]".
+	DataSegmentStr string
+	// DataPathStr / TreePathStr are lazy caches of the full path
+	// computed by walking up the parent chain. Set on first read.
+	DataPathStr                 string
+	TreePathStr                 string
 	HiddenBool                  tools.Resolvable[*ctxForm.Field[T], bool]
 	RequiredBool                tools.Resolvable[*ctxForm.Field[T], bool]
 	LabelStr                    tools.Resolvable[*ctxForm.Field[T], string]
@@ -38,6 +49,7 @@ func NewBaseFieldResolvable[T core.Model](name string) *BaseFieldResolvable[T] {
 	return &BaseFieldResolvable[T]{
 		IDStr:                       fieldUtil.SanitizeNameToId(name),
 		Name:                        name,
+		DataSegmentStr:              name,
 		HiddenBool:                  tools.Resolvable[*ctxForm.Field[T], bool]{StaticValue: false, IsStatic: true},
 		LabelStr:                    tools.Resolvable[*ctxForm.Field[T], string]{StaticValue: name, IsStatic: true},
 		ColumnSpanMap:               tools.Resolvable[*ctxForm.Field[T], map[string]int]{StaticValue: map[string]int{}, IsStatic: true},
@@ -58,19 +70,26 @@ func (bf *BaseFieldResolvable[T]) GetName() string {
 	return bf.Name
 }
 
-func (bf *BaseFieldResolvable[T]) GetFullPathName() string {
-	return bf.FormPathNameStr
-}
-
 func (bf *BaseFieldResolvable[T]) IGetDefaultValue() []string {
 	return []string{}
 }
 
 func (bf *BaseFieldResolvable[T]) Copy() *BaseFieldResolvable[T] {
+	// DataPathStr and TreePathStr are intentionally NOT copied - they're
+	// lazy caches of the field's address in its tree. The copy is going
+	// to be placed somewhere new (typically a fresh repeater card), so
+	// its paths must be recomputed from the new parent chain. Carrying
+	// the source's cached paths would produce the wrong answer in the
+	// destination tree.
+	//
+	// DataSegmentStr IS copied - it's a per-field declaration of what
+	// this node contributes to the data path (its own name for leaves,
+	// "" for transparent layouts, "<RepeaterName>[<i>]" for opaque
+	// cards) and stays valid in the new tree position.
 	return &BaseFieldResolvable[T]{
 		IDStr:                       bf.IDStr,
 		Name:                        bf.Name,
-		FormPathNameStr:             bf.FormPathNameStr,
+		DataSegmentStr:              bf.DataSegmentStr,
 		RequiredBool:                bf.RequiredBool,
 		LabelStr:                    bf.LabelStr,
 		ColumnSpanMap:               bf.ColumnSpanMap,
@@ -89,26 +108,25 @@ func (bf *BaseFieldResolvable[T]) Copy() *BaseFieldResolvable[T] {
 	}
 }
 
-func (r *BaseFieldResolvable[T]) ISetNestedPrefixKey(prefix string) {
-	r.FormPathNameStr = prefix + formConfig.NestedDelimiter + r.FormPathNameStr
+// ISetDataPath overrides the field's HTML form name (the gorilla-shaped
+// path). The repeater uses this when stamping cards to inject the slice
+// index (e.g. "Items[0].Name") that gorilla/form needs for slice decoding.
+// You almost never want to call this from end-user code - the path is
+// otherwise computed automatically by walking the parent layout chain.
+func (r *BaseFieldResolvable[T]) ISetDataPath(path string) {
+	r.DataPathStr = path
 }
 
-func (r *BaseFieldResolvable[T]) ISetRelationshipPrefixKey(prefix string) {
-	r.FormPathNameStr = prefix + formConfig.RelationDelimiter + r.FormPathNameStr
-}
-
-// ISetFormPathName overrides the field's full HTML form name (and tree path).
-// Used by the repeater to inject a gorilla/form-compatible terminal segment
-// (e.g. "Nested[0].Whatever") so the encoded data round-trips into a slice
-// when the form is decoded.  The last "::" segment of FormPathNameStr is what
-// ParseFormToGorilla strips down to before handing off to the gorilla decoder.
-func (r *BaseFieldResolvable[T]) ISetFormPathName(path string) {
-	r.FormPathNameStr = path
+// ISetTreePath overrides the field's tree-unique identifier. The
+// repeater uses this in tandem with ISetDataPath to give each card's
+// inner fields a unique TreePath
+func (r *BaseFieldResolvable[T]) ISetTreePath(path string) {
+	r.TreePathStr = path
 }
 
 // GetFieldRelationship returns a map of relationship names that this field
-// requires.  When a Relationship struct is set on the field, its Name is used
-// directly.  As a backward-compatible fallback, dotted field names such as
+// requires. When a Relationship struct is set on the field, its Name is used
+// directly. As a backward-compatible fallback, dotted field names such as
 // "Car[0].Make" are parsed to extract the relationship name ("Car").
 func (r *BaseFieldResolvable[T]) GetFieldRelationship() map[string]any {
 	out := make(map[string]any)
@@ -159,24 +177,60 @@ func (br *BaseFieldResolvable[T]) ISetParentLayout(layout *BaseFormFieldLayoutRe
 	br.ParentLayout = layout
 }
 
-// Build path by walking up the tree
-func (bf *BaseFieldResolvable[T]) GetFormPathNameStr() string {
-	// If cached, return it
-	if bf.FormPathNameStr != "" {
-		return bf.FormPathNameStr
+// GetDataPathStr returns the HTML form name for this field: the gorilla-
+// shaped path that the browser POSTs and the gorilla/form decoder uses
+// to project values back onto the model.
+//
+// Walks up the parent-layout chain. Each node contributes its
+// DataSegmentStr (the field name for leaves, "" for transparent
+// layouts, "<RepeaterName>[<i>]" for repeater cards); segments are
+// joined with ".". Transparent layouts vanish from the path because
+// their segment is empty and the join skips empties.
+func (bf *BaseFieldResolvable[T]) GetDataPathStr() string {
+	if bf.DataPathStr != "" {
+		return bf.DataPathStr
 	}
 
-	// Build path by walking up the parent chain
-	if bf.ParentLayout == nil {
-		bf.FormPathNameStr = bf.Name
+	prefix := ""
+	if bf.ParentLayout != nil {
+		prefix = bf.ParentLayout.GetDataPathStr()
+	}
+
+	if bf.DataSegmentStr == "" {
+		// Transparent - pass through. Don't cache an empty result as
+		// the final answer because that would prevent any future
+		// SetCardPosition or similar pre-stamp from taking effect on
+		// the same instance (defence in depth; the constructor sets
+		// DataSegmentStr exactly once today).
+		return prefix
+	}
+
+	if prefix == "" {
+		bf.DataPathStr = bf.DataSegmentStr
 	} else {
-		parentPath := bf.ParentLayout.GetFormPathNameStr()
-		if parentPath == "" {
-			bf.FormPathNameStr = bf.Name
-		} else {
-			bf.FormPathNameStr = parentPath + formConfig.NestedDelimiter + bf.Name
-		}
+		bf.DataPathStr = prefix + formConfig.DataPathDelimiter + bf.DataSegmentStr
+	}
+	return bf.DataPathStr
+}
+
+// GetTreePathStr returns this field's unique address in the form tree.
+// Every layout contributes its name (or, for repeater cards, its "[i]"
+// index) - so two fields named "Description" living in two different
+// tabs end up with different tree paths. Used as the FieldsMap key,
+// the live-update target identifier, and the Set/Get path navigator.
+func (bf *BaseFieldResolvable[T]) GetTreePathStr() string {
+	if bf.TreePathStr != "" {
+		return bf.TreePathStr
 	}
 
-	return bf.FormPathNameStr
+	prefix := ""
+	if bf.ParentLayout != nil {
+		prefix = bf.ParentLayout.GetTreePathStr()
+	}
+	if prefix == "" {
+		bf.TreePathStr = bf.Name
+	} else {
+		bf.TreePathStr = prefix + formConfig.NestedDelimiter + bf.Name
+	}
+	return bf.TreePathStr
 }

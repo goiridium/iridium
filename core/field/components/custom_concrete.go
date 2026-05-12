@@ -13,7 +13,7 @@ type CustomConcrete struct {
 }
 
 func (i *CustomConcrete) GetName() string {
-	return i.FormPathNameStr
+	return i.DataPathStr
 }
 
 func NewCustomConcrete(name string) *CustomConcrete {

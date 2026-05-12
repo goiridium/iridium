@@ -1,7 +1,7 @@
 import { test, expect, Page } from '@playwright/test';
 
 /**
- * Pagination E2E tests — verifies per-page selector and pagination controls.
+ * Pagination E2E tests - verifies per-page selector and pagination controls.
  *
  * Note: uses waitForLoadState('load') rather than 'networkidle' because
  * Iridium's SSE layer keeps a persistent connection that prevents idle.
@@ -18,7 +18,7 @@ async function gotoTable(page: Page) {
 // Per-page selector
 // -----------------------------------------------------------------------
 
-test.describe('Pagination — per-page selector', () => {
+test.describe('Pagination - per-page selector', () => {
   test('per-page selector is present on the table page', async ({ page }) => {
     await gotoTable(page);
 
@@ -87,7 +87,7 @@ test.describe('Pagination — per-page selector', () => {
 // Pagination state
 // -----------------------------------------------------------------------
 
-test.describe('Pagination — display', () => {
+test.describe('Pagination - display', () => {
   test('table footer shows total record count', async ({ page }) => {
     await gotoTable(page);
 
@@ -121,7 +121,7 @@ test.describe('Pagination — display', () => {
 // URL state persistence
 // -----------------------------------------------------------------------
 
-test.describe('Pagination — URL state', () => {
+test.describe('Pagination - URL state', () => {
   test('table page URL loads without query params', async ({ page }) => {
     const response = await page.goto('/test/city');
     expect(response?.status()).toBe(200);

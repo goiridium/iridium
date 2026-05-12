@@ -34,17 +34,17 @@ type FormResolvable[T core.Model] struct {
 	LiveSlugResolverFn     routes.SlugResolver
 	FormDataSlugResolverFn routes.SlugResolver
 	// SubmitLabelStr is forwarded onto the resolved FormConcrete so the
-	// rendered submit button can show a non-default label.  Generic —
+	// rendered submit button can show a non-default label. Generic -
 	// any form may set this, modal or not.
 	SubmitLabelStr string
 	// ModalHeaderObj is set by the action-modal flow (see ActionResolvable
 	// .ModalForm) and read by the modal-form WRAPPER view rather than the
-	// form's own templ.  Nil for ordinary forms.
+	// form's own templ. Nil for ordinary forms.
 	ModalHeaderObj *ModalHeader
 	// FillViewOverride lets a feature like the action-modal flow swap
 	// the FILL route's view from the default (FormViewBase) to a wrapping
-	// view (FormViewModal).  Empty string = use the default.  Live and
-	// action routes always use FormViewBase regardless — so a modal-
+	// view (FormViewModal). Empty string = use the default. Live and
+	// action routes always use FormViewBase regardless - so a modal-
 	// wrapped form's chrome is rendered ONCE (initial fill) and HTMX
 	// live/action responses only swap the inner <form>.
 	FillViewOverride string
@@ -102,7 +102,7 @@ func (cf *FormResolvable[T]) Action(fn func(model *T, ctx *ctxForm.FormSubmit[T]
 
 // Fill registers a hook that populates the initial form values on render
 // (edit pages, prefilled create pages). Returning an error falls back to
-// empty form values — the render is not aborted. If no Fill is set, the
+// empty form values - the render is not aborted. If no Fill is set, the
 // framework pulls the model from the driver by ID and maps its fields.
 func (cf *FormResolvable[T]) Fill(fn func(ctx *ctxForm.FormSubmit[T]) (url.Values, error)) *FormResolvable[T] {
 	cf.FormDefinition.FormHooksArr.Fill = fn
@@ -161,8 +161,8 @@ func (cf *FormResolvable[T]) Operation(operation enum.FormOperation) *FormResolv
 	return cf
 }
 
-// WithSubmitLabel customizes the text on the form's submit button.  Empty
-// string = default ("Submit").  Generic enough for any form; the
+// WithSubmitLabel customizes the text on the form's submit button. Empty
+// string = default ("Submit"). Generic enough for any form; the
 // action-modal flow piggy-backs on this for ModalSubmitLabel.
 func (cf *FormResolvable[T]) WithSubmitLabel(label string) *FormResolvable[T] {
 	cf.SubmitLabelStr = label

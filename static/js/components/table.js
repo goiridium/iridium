@@ -427,7 +427,7 @@ export default () => ({
         if (this.loadingTimer) clearTimeout(this.loadingTimer);
         this.loading = false;
         this.shouldShowSkeleton = false;
-        // After skeleton hides, x-if renders real rows — sync their IDs
+        // After skeleton hides, x-if renders real rows - sync their IDs
         this.$nextTick(() => this.syncRows());
     },
 
@@ -532,7 +532,7 @@ export default () => ({
         this.$el.querySelectorAll('[data-row-id]').forEach(el => {
             this.addRowId(el.dataset.rowId);
         });
-        // Init infinite scroll triggers — skip rows already triggered to avoid re-fetching
+        // Init infinite scroll triggers - skip rows already triggered to avoid re-fetching
         this.$el.querySelectorAll('[data-infinite-trigger]:not([data-infinite-triggered])').forEach(el => {
             const rowId = el.dataset.rowId;
             const nextPage = parseInt(el.dataset.nextPage) || 1;

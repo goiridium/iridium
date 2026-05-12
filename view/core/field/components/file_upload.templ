@@ -56,12 +56,12 @@ templ fileUploadInner(fp *FileUpload) {
    if fp.MaxFileSizeBytesInt > 0 {
        maxFileSizeMB = fmt.Sprintf("%.2fMB", float64(fp.MaxFileSizeBytesInt)/(1024*1024))
    }
-   name := strings.Replace(fp.FormPathNameStr, "+", "_", -1)
+   name := strings.Replace(fp.DataPathStr, "+", "_", -1)
 }}
     <div
-        id={ util.HashString( fp.FormPathNameStr + "-upload-container") }
+        id={ util.HashString( fp.DataPathStr + "-upload-container") }
         x-data="global_file_upload"
-        data-name={ fp.FormPathNameStr }
+        data-name={ fp.DataPathStr }
         data-allow-multiple={ fmt.Sprintf("%t", fp.MultipleBool) }
         data-max-files={ fmt.Sprintf("%d", fp.MaxStorageFileCountInt) }
         if maxFileSizeMB != "" {

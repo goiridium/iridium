@@ -30,7 +30,7 @@ func NewRepeater(u *repeater.RepeaterConcrete) *Repeater {
 // delete and how Order[] gets honored after a drag-reorder.
 //
 // The hx-* attributes sit on a hidden input that carries the repeater's
-// FormPathNameStr as its name — that's what makes HTMX populate the
+// FormPathNameStr as its name - that's what makes HTMX populate the
 // HX-Trigger-Name header on the request, which the live form-resolver uses
 // to look up which field triggered the update.  Listening via `from:body`
 // lets the event dispatched on the parent <div> bubble up to the input's
@@ -126,9 +126,9 @@ func (r *Repeater) Component() templ.Component {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var6 string
-			templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(r.FormPathNameStr)
+			templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(r.GetName())
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `iridium-core/view/core/field/layout/repeater.templ`, Line: 48, Col: 38}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `iridium-core/view/core/field/layout/repeater.templ`, Line: 48, Col: 32}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
 			if templ_7745c5c3_Err != nil {

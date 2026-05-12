@@ -16,7 +16,7 @@ type RepeaterConcrete struct {
 	MinCount          int
 	MaxCount          int
 	// LiveRoute is the fully-resolved URL the front-end POSTs to when add /
-	// delete / reorder fires.  Computed in the resolver from the form's
+	// delete / reorder fires. Computed in the resolver from the form's
 	// slug + panel path so the templ can drop it straight into hx-post.
 	LiveRoute string
 }
@@ -35,7 +35,7 @@ func (g *RepeaterConcrete) GetSchema() []field.IField {
 	return g.Fields
 }
 
-// CanAdd reports whether the front-end should render the "add" button.  Driven
+// CanAdd reports whether the front-end should render the "add" button. Driven
 // by MaxCount so we don't let the user push past the limit client-side; the
 // server-side normalization also enforces the cap, this is just UX.
 func (g *RepeaterConcrete) CanAdd() bool {

@@ -14,7 +14,7 @@ import (
 //
 //  1. give route construction a named type instead of stringly-typed paths,
 //     so "passing the wrong string" becomes harder;
-//  2. provide Sub(), which stdlib has no equivalent for — substituting
+//  2. provide Sub(), which stdlib has no equivalent for - substituting
 //     "{name}" placeholders positionally with values. This replaces the
 //     hand-rolled index-walking in ActionRoute.GetPostPath.
 //

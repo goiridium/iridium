@@ -1,4 +1,4 @@
-// E2E test resources — City model with GORM driver and seeded data.
+// E2E test resources - City model with GORM driver and seeded data.
 package resources
 
 import (

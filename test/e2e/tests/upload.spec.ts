@@ -16,11 +16,11 @@ import * as os from 'os';
  *
  * Note: FilePond replaces the original <input class="filepond"> with its own
  * shadow-like DOM.  The original input is detached; FilePond inserts:
- *   .filepond--root          — outer container
- *   .filepond--browser       — hidden <input type="file"> it uses internally
- *   .filepond--drop-label    — "Drag & Drop / Browse" label (visible when empty)
- *   .filepond--item          — one per queued / processed file
- *   .filepond--file-status   — status text inside an item
+ *   .filepond--root          - outer container
+ *   .filepond--browser       - hidden <input type="file"> it uses internally
+ *   .filepond--drop-label    - "Drag & Drop / Browse" label (visible when empty)
+ *   .filepond--item          - one per queued / processed file
+ *   .filepond--file-status   - status text inside an item
  */
 
 const CREATE_URL = '/test/city/create';
@@ -66,7 +66,7 @@ async function setFilePondFiles(page: Page, filePaths: string[]) {
 // FilePond rendering
 // -----------------------------------------------------------------------
 
-test.describe('File upload — FilePond rendering', () => {
+test.describe('File upload - FilePond rendering', () => {
   test('FilePond container renders on the create form', async ({ page }) => {
     await gotoCreateForm(page);
 
@@ -95,7 +95,7 @@ test.describe('File upload — FilePond rendering', () => {
 // File selection
 // -----------------------------------------------------------------------
 
-test.describe('File upload — file selection', () => {
+test.describe('File upload - file selection', () => {
   test('selecting a valid image file adds it to the FilePond list', async ({ page }) => {
     await gotoCreateForm(page);
 
@@ -124,7 +124,7 @@ test.describe('File upload — file selection', () => {
 // Server-side upload (integration)
 // -----------------------------------------------------------------------
 
-test.describe('File upload — server upload', () => {
+test.describe('File upload - server upload', () => {
   test('uploading a valid file returns a UUID and marks item as idle', async ({ page }) => {
     await gotoCreateForm(page);
 
@@ -177,17 +177,17 @@ test.describe('File upload — server upload', () => {
         () => document.querySelectorAll('.filepond--item').length === 0,
         { timeout: 5_000 },
       ).catch(() => {
-        // Some implementations animate out — accept either 0 items or item in remove state
+        // Some implementations animate out - accept either 0 items or item in remove state
       });
     }
   });
 });
 
 // -----------------------------------------------------------------------
-// Validation — client-side (FilePond plugin-based)
+// Validation - client-side (FilePond plugin-based)
 // -----------------------------------------------------------------------
 
-test.describe('File upload — client-side validation', () => {
+test.describe('File upload - client-side validation', () => {
   test('file exceeding max size shows an error label', async ({ page }) => {
     await gotoCreateForm(page);
 
@@ -213,7 +213,7 @@ test.describe('File upload — client-side validation', () => {
       },
       { timeout: 6_000 },
     ).catch(() => {
-      // Max-file-size validation may be applied before queuing — item may not appear
+      // Max-file-size validation may be applied before queuing - item may not appear
     });
 
     // Either: item exists and has error state, OR no items (rejected before queue)
@@ -231,7 +231,7 @@ test.describe('File upload — client-side validation', () => {
 // Field configuration (data attributes)
 // -----------------------------------------------------------------------
 
-test.describe('File upload — field configuration', () => {
+test.describe('File upload - field configuration', () => {
   test('upload container has correct max-file-size attribute', async ({ page }) => {
     await gotoCreateForm(page);
 

@@ -1,6 +1,8 @@
 package repeater
 
 import (
+	"fmt"
+
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
@@ -8,6 +10,12 @@ import (
 	"github.com/iridiumgo/iridium/core/tools"
 )
 
+// RepeaterCardResolvable wraps one row of a repeater. It's the only
+// data-shaping layout in the framework; every other layout type
+// (FormTabs, FormFieldSet, FormCard, FormWizard, etc.) is presentational
+// and contributes only to the tree path. The card sets DataSegmentStr
+// to "<RepeaterName>[<Index>]" at construction time, which is what
+// gorilla/form needs to round-trip a slice element on the model.
 type RepeaterCardResolvable[T any] struct {
 	*field.BaseFormFieldLayoutResolvable[T]
 	ReorderableBool   tools.Resolvable[*ctxForm.Field[T], bool]
@@ -17,8 +25,20 @@ type RepeaterCardResolvable[T any] struct {
 	Index             int
 	// RepeaterNameStr is the name of the parent repeater (e.g. "Nested").
 	// The card uses it on the front-end to scope its hidden Order[] input
-	// without having to walk the DOM.
+	// without having to walk the DOM. Also used by SetCardPosition to
+	// stamp the "<RepeaterName>[<Index>]" data segment.
 	RepeaterNameStr string
+}
+
+// SetCardPosition records this card's slot inside the parent repeater
+// and stamps the data segment ("<RepeaterName>[<Index>]") onto the
+// underlying layout struct. The data segment is what gets injected
+// into descendants' data paths so a child input named "Name" in card 0
+// of repeater "Items" ends up with HTML name "Items[0].Name".
+func (rcr *RepeaterCardResolvable[T]) SetCardPosition(repeaterName string, index int) {
+	rcr.RepeaterNameStr = repeaterName
+	rcr.Index = index
+	rcr.DataSegmentStr = fmt.Sprintf("%s[%d]", repeaterName, index)
 }
 
 func NewRepeaterCardResolvable[T any](name string) *RepeaterCardResolvable[T] {

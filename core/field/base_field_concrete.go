@@ -7,10 +7,19 @@ import (
 	"github.com/iridiumgo/iridium/core/rules"
 )
 
+// BaseFieldConcrete is the resolved form-field handed to views.
+// It is embedded inside of other more refined form fields like inputs, switches, etc.
 type BaseFieldConcrete struct {
-	IDStr                string
-	NameStr              string
-	FormPathNameStr      string
+	IDStr   string
+	NameStr string
+	// DataPathStr gorilla-shaped, used as the HTML <input name=…>
+	//     attribute and the value-lookup key during fill. Presentational
+	//      layouts (tabs, fieldset, card, wizard, grid) DON'T contribute.
+	DataPathStr string
+
+	// TreePathStr tree-unique, used for live-update targets,
+	// FieldsMap keys, and Set/Get navigation. Every layout contributes.
+	TreePathStr          string
 	InlineBool           bool
 	RequiredBool         bool
 	HiddenBool           bool
@@ -91,8 +100,17 @@ func (bf *BaseFieldConcrete) GetName() string {
 	return bf.NameStr
 }
 
+// GetFormName returns the HTML form name for this field: the gorilla-
+// shaped data path that the browser POSTs and the model decodes from.
+// Distinct from GetName(), which returns only the bare field name.
 func (bf *BaseFieldConcrete) GetFormName() string {
-	return bf.FormPathNameStr
+	return bf.DataPathStr
+}
+
+// GetTreePath returns this field's unique tree address, used for live-
+// update targeting, FieldsMap lookups, and Set/Get path navigation.
+func (bf *BaseFieldConcrete) GetTreePath() string {
+	return bf.TreePathStr
 }
 
 func (bf *BaseFieldConcrete) SetValue(value []string) {

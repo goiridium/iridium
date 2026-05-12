@@ -6,13 +6,13 @@ import (
 )
 
 // TestModel is the shared model used by both the array and GORM behavioural
-// suites.  The GORM tags are inert for the array driver.
+// suites. The GORM tags are inert for the array driver.
 //
 // GetId / SetId implement the core fast-path interface (GetId() string /
 // SetId(string)) so that the array driver can detect a zero-valued uint ID
 // as "not yet assigned" and apply auto-increment correctly.
 type TestModel struct {
-	ID        uint      `gorm:"primarykey"`
+	ID        uint `gorm:"primarykey"`
 	Name      string
 	Status    string
 	Score     int
@@ -44,7 +44,7 @@ func (m *TestModel) SetId(id string) {
 
 // TestUser is used for GORM relationship tests (BelongsTo target).
 type TestUser struct {
-	ID   uint   `gorm:"primarykey"`
+	ID   uint `gorm:"primarykey"`
 	Name string
 }
 
@@ -76,14 +76,14 @@ func (m *TestModelWithUser) SetId(id string) {
 
 // TestTag models a ManyToMany target (used for GORM pivot-table tests).
 type TestTag struct {
-	ID   uint   `gorm:"primarykey"`
+	ID   uint `gorm:"primarykey"`
 	Name string
 }
 
 // TestModelWithTags models a many-to-many relationship through a GORM
 // auto-managed join table.
 type TestModelWithTags struct {
-	ID   uint      `gorm:"primarykey"`
+	ID   uint `gorm:"primarykey"`
 	Name string
 	Tags []TestTag `gorm:"many2many:test_model_tags;"`
 }
@@ -105,7 +105,7 @@ func (m *TestModelWithTags) SetId(id string) {
 }
 
 // TestModelWithNested is used by the array driver to verify nested struct
-// field access without any GORM relationships — "Author" is a plain embedded
+// field access without any GORM relationships - "Author" is a plain embedded
 // struct, not a database association.
 type TestModelWithNested struct {
 	ID     uint `gorm:"primarykey"`
@@ -134,9 +134,9 @@ func (m *TestModelWithNested) SetId(id string) {
 
 // TestModelWithHasMany models a one-to-many relationship for GORM.
 type TestModelWithHasMany struct {
-	ID       uint             `gorm:"primarykey"`
+	ID       uint `gorm:"primarykey"`
 	Name     string
-	Comments []TestComment    `gorm:"foreignKey:ParentID"`
+	Comments []TestComment `gorm:"foreignKey:ParentID"`
 }
 
 func (m TestModelWithHasMany) GetId() string {
@@ -157,7 +157,7 @@ func (m *TestModelWithHasMany) SetId(id string) {
 
 // TestComment is the child side of the HasMany relationship.
 type TestComment struct {
-	ID       uint   `gorm:"primarykey"`
+	ID       uint `gorm:"primarykey"`
 	ParentID uint
 	Body     string
 }
@@ -167,8 +167,8 @@ type TestComment struct {
 //
 // SlugModel demonstrates that the GORM driver works correctly when the
 // primary key is a string (e.g. a human-readable slug or UUID) rather
-// than an auto-incrementing uint.  The model assigns its own ID before
-// passing it to the driver — GORM will not auto-fill a string PK.
+// than an auto-incrementing uint. The model assigns its own ID before
+// passing it to the driver - GORM will not auto-fill a string PK.
 // -----------------------------------------------------------------------
 
 // SlugModel is a GORM-backed model whose primary key is a plain string.

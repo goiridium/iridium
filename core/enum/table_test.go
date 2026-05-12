@@ -7,7 +7,7 @@ import (
 )
 
 // -----------------------------------------------------------------------
-// SortIconDirection — String
+// SortIconDirection - String
 // -----------------------------------------------------------------------
 
 func TestSortIconDirection_String(t *testing.T) {

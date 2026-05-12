@@ -15,7 +15,7 @@ import (
 )
 
 // -----------------------------------------------------------------------
-// Shared behavioural suite — value slice variant (NewArrayDriver)
+// Shared behavioural suite - value slice variant (NewArrayDriver)
 // -----------------------------------------------------------------------
 
 func TestArrayDriver_BehaviouralSuite_ValueSlice(t *testing.T) {
@@ -26,7 +26,7 @@ func TestArrayDriver_BehaviouralSuite_ValueSlice(t *testing.T) {
 }
 
 // -----------------------------------------------------------------------
-// Shared behavioural suite — pointer slice variant (NewPtrArrayDriver)
+// Shared behavioural suite - pointer slice variant (NewPtrArrayDriver)
 // -----------------------------------------------------------------------
 
 func TestArrayDriver_BehaviouralSuite_PtrSlice(t *testing.T) {
@@ -280,7 +280,7 @@ func TestArrayDriver_GlobalQuery_CombinesWithSearch(t *testing.T) {
 		return out
 	})
 
-	// Search for "Al" — "Alice" matches but "Alpha" is excluded by GlobalQuery.
+	// Search for "Al" - "Alice" matches but "Alpha" is excluded by GlobalQuery.
 	res, err := d.ListQuery(
 		drivertest.Cols[drivertest.TestModel](drivertest.SearchableCol[drivertest.TestModel]("Name")),
 		nil,
@@ -488,7 +488,7 @@ func TestArrayDriver_Sort_NonePreservesInsertionOrder(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ListQuery: %v", err)
 	}
-	// No sort applied — insertion order must be preserved.
+	// No sort applied - insertion order must be preserved.
 	want := []string{"C", "A", "B"}
 	for i, name := range want {
 		if res.Rows[i].Model.Name != name {
@@ -533,8 +533,8 @@ func TestArrayDriver_DefaultSort_IntColumnSortsNumerically(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ListQuery: %v", err)
 	}
-	// Expect numeric order: 1, 2, 10.  String-sort would have given
-	// "1", "10", "2" which would surface as Name=C, Name=B, Name=A —
+	// Expect numeric order: 1, 2, 10. String-sort would have given
+	// "1", "10", "2" which would surface as Name=C, Name=B, Name=A -
 	// the exact bug this guards against.
 	want := []string{"C", "A", "B"}
 	for i, name := range want {
@@ -551,7 +551,7 @@ func TestArrayDriver_DefaultSort_StringColumnCoercesToNumberWhenPossible(t *test
 	data := make([]drivertest.TestModel, 0)
 	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
 
-	// Status holds digit-only strings — both sides parse cleanly as
+	// Status holds digit-only strings - both sides parse cleanly as
 	// numbers, so the user expects numeric ordering even though the
 	// underlying type is text.
 	_, err := d.Create(
@@ -575,7 +575,7 @@ func TestArrayDriver_DefaultSort_StringColumnCoercesToNumberWhenPossible(t *test
 	if err != nil {
 		t.Fatalf("ListQuery: %v", err)
 	}
-	// Expect numeric: 9 (A), 20 (C), 100 (B).  String sort would give
+	// Expect numeric: 9 (A), 20 (C), 100 (B). String sort would give
 	// "100" < "20" < "9" → B, C, A.
 	want := []string{"A", "C", "B"}
 	for i, name := range want {
@@ -590,7 +590,7 @@ func TestArrayDriver_DefaultSort_StringColumnFallsBackToLexicographic(t *testing
 	data := make([]drivertest.TestModel, 0)
 	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
 
-	// Mix numeric and non-numeric strings — coercion should NOT kick
+	// Mix numeric and non-numeric strings - coercion should NOT kick
 	// in (one side fails ParseFloat) so we want plain lexicographic.
 	_, err := d.Create(
 		&drivertest.TestModel{Name: "A", Status: "banana"},

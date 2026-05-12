@@ -12,14 +12,17 @@ import (
 	"github.com/iridiumgo/iridium/core"
 )
 
-// IFieldResolvable is a concrete variant of a form field
+// IFieldResolvable is the minimal contract every form field implements
+// for naming and addressing.
 type IFieldResolvable[T core.Model] interface {
 	GetId() string
 	GetName() string
-	GetFormPathNameStr() string
+	GetDataPathStr() string
+	GetTreePathStr() string
 	IGetDefaultValue() []string
 	ISetParentLayout(layout *BaseFormFieldLayoutResolvable[T])
-	ISetFormPathName(path string)
+	ISetDataPath(path string)
+	ISetTreePath(path string)
 }
 
 type IFormFieldResolvable[T core.Model] interface {
@@ -29,8 +32,6 @@ type IFormFieldResolvable[T core.Model] interface {
 	GetActionable() *traits2.Actionable
 	Resolve(context *ctxForm.Field[T]) IField
 	ISetFormRoute(fn routes.SlugResolver)
-	ISetNestedPrefixKey(prefix string)
-	ISetRelationshipPrefixKey(prefix string)
 	IDisable()
 	ISetModelDriver(driver driver.IDriver[T])
 	CanRunLiveCallback(context *ctxForm.Field[T]) bool

@@ -26,7 +26,7 @@ type FileUploadConcrete struct {
 }
 
 func (i *FileUploadConcrete) GetName() string {
-	return i.FormPathNameStr
+	return i.DataPathStr
 }
 
 func (fuc *FileUploadConcrete) GetDebounceRate() string {

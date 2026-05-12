@@ -10,7 +10,7 @@ import (
 var nilCtx = (*ctxWidget.Widget)(nil)
 
 // -----------------------------------------------------------------------
-// ChartWidgetResolvable — ChartData
+// ChartWidgetResolvable - ChartData
 // -----------------------------------------------------------------------
 
 func TestChartWidgetResolvable_ChartData_Static(t *testing.T) {
@@ -41,7 +41,7 @@ func TestChartWidgetResolvable_ChartDataFn(t *testing.T) {
 }
 
 // -----------------------------------------------------------------------
-// ChartWidgetResolvable — ChartType
+// ChartWidgetResolvable - ChartType
 // -----------------------------------------------------------------------
 
 func TestChartWidgetResolvable_ChartType_Static(t *testing.T) {
@@ -61,7 +61,7 @@ func TestChartWidgetResolvable_ChartTypeFn(t *testing.T) {
 }
 
 // -----------------------------------------------------------------------
-// ChartWidgetResolvable — WidgetName
+// ChartWidgetResolvable - WidgetName
 // -----------------------------------------------------------------------
 
 func TestChartWidgetResolvable_WidgetName_Static(t *testing.T) {
@@ -81,7 +81,7 @@ func TestChartWidgetResolvable_WidgetNameFn(t *testing.T) {
 }
 
 // -----------------------------------------------------------------------
-// ChartWidgetResolvable — Slug
+// ChartWidgetResolvable - Slug
 // -----------------------------------------------------------------------
 
 func TestChartWidgetResolvable_Slug(t *testing.T) {
@@ -92,7 +92,7 @@ func TestChartWidgetResolvable_Slug(t *testing.T) {
 }
 
 // -----------------------------------------------------------------------
-// ChartWidgetResolvable — default data is empty map (not nil)
+// ChartWidgetResolvable - default data is empty map (not nil)
 // -----------------------------------------------------------------------
 
 func TestChartWidgetResolvable_DefaultData_NotNil(t *testing.T) {
@@ -104,7 +104,7 @@ func TestChartWidgetResolvable_DefaultData_NotNil(t *testing.T) {
 }
 
 // -----------------------------------------------------------------------
-// ChartWidgetResolvable — chaining
+// ChartWidgetResolvable - chaining
 // -----------------------------------------------------------------------
 
 func TestChartWidgetResolvable_Chaining(t *testing.T) {

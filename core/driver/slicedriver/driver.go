@@ -403,7 +403,7 @@ func (d *SliceDriver[T]) applyFilters(indices []int, filters []driver.IDriverFil
 				fn, ok := customDef.GetQueryCallback().(ArrayFilterQuery[T])
 				if !ok {
 					logger.Assert(fmt.Sprintf(
-						"slicedriver: custom filter callback for %q has wrong type %T, expected ArrayFilterQuery[T] — skipping",
+						"slicedriver: custom filter callback for %q has wrong type %T, expected ArrayFilterQuery[T] - skipping",
 						req.Name, customDef.GetQueryCallback(),
 					))
 					continue
@@ -470,7 +470,7 @@ func (d *SliceDriver[T]) applySorting(indices []int, columns []driver.IDriverCol
 			customSortFn = fn
 		} else {
 			logger.Assert(fmt.Sprintf(
-				"slicedriver: custom sort callback for column %q has wrong type %T, expected ArraySortQuery[T] — falling back to default",
+				"slicedriver: custom sort callback for column %q has wrong type %T, expected ArraySortQuery[T] - falling back to default",
 				sortData.Column, customCol.GetSortQuery(),
 			))
 		}
@@ -560,8 +560,8 @@ func compareReflectValues(a, b reflect.Value) int {
 	}
 
 	// String + everything else: stringify, then attempt numeric coercion
-	// before falling back to lexicographic compare.  Common case where
-	// this matters: a `string` column that holds "10" / "2" / "100" —
+	// before falling back to lexicographic compare. Common case where
+	// this matters: a `string` column that holds "10" / "2" / "100" -
 	// users always expect numeric ordering even though the underlying
 	// type is text.
 	sa := tools.FastToString(a)
