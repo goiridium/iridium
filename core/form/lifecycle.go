@@ -207,6 +207,18 @@ func (flm *FormLifecycleManager[T]) RunActionLifecycle() (*field.FormResolutionR
 		}
 	}
 
+	// Strip data entries that belong to layouts (the repeater itself,
+	// FormTabs / FormFieldSet / FormCard, etc.). .
+	for key := range flm.Data {
+		node, ok := flm.FlatForm[key]
+		if !ok || node == nil || node.ResolvableField == nil {
+			continue
+		}
+		if _, isLayout := node.ResolvableField.(field.IFormFieldLayoutResolvable[T]); isLayout {
+			delete(flm.Data, key)
+		}
+	}
+
 	// Re-attach the target record's ID after the allowed-fields filter (potentially) strips
 	// it. This is a tad kludgy, but there can't be many other methods here.
 	// We need to carry the ID of a record through to the driver layer if we want to update
