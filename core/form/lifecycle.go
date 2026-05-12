@@ -199,10 +199,15 @@ func (flm *FormLifecycleManager[T]) RunLoadLifecycle() (*field.FormResolutionRes
 				fieldCtx := flm.createFieldLevelContext(node)
 				currentState := flm.Data[path]
 				newState, err := fn(currentState, fieldCtx)
-				if err == nil {
+				if err != nil {
+					return nil, err
+				}
+				// Same "don't register empty slices" guard as in
+				// RunActionLifecycle — see that loop for the rationale.
+				if len(newState) > 0 {
 					flm.Data[path] = newState
 				} else {
-					return nil, err
+					delete(flm.Data, path)
 				}
 			}
 		}
@@ -236,10 +241,15 @@ func (flm *FormLifecycleManager[T]) RunActionLifecycle() (*field.FormResolutionR
 		if fn := node.ResolvableField.GetMutateStateBeforeValidate(); fn != nil {
 			fieldCtx := flm.createFieldLevelContext(node)
 			newState, err := fn(flm.Data[path], fieldCtx)
-			if err == nil {
+			if err != nil {
+				return nil, err
+			}
+			// Only register the field in form data if the hook produced
+			// an actual value.
+			if len(newState) > 0 {
 				flm.Data[path] = newState
 			} else {
-				return nil, err
+				delete(flm.Data, path)
 			}
 		}
 	}
@@ -293,6 +303,14 @@ func (flm *FormLifecycleManager[T]) RunActionLifecycle() (*field.FormResolutionR
 	// then it won't be present, and will default to 0, thus always updating the 0'th model.
 	if idField := core.GetIDFieldName[T](); idField != "" && flm.FormCtx.TargetId != "" {
 		flm.Data[idField] = []string{flm.FormCtx.TargetId}
+	}
+
+	// Clear any length of zero values from the data to avoid some potential panics
+	// ive seen with the form decorder and nil values
+	for key, vals := range flm.Data {
+		if len(vals) == 0 {
+			delete(flm.Data, key)
+		}
 	}
 
 	// Form data arrives already gorilla-shaped because the HTML form name
