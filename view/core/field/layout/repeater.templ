@@ -45,7 +45,7 @@ templ (r *Repeater) Component() {
            />
            <input
               type="hidden"
-              name={ r.GetName() }
+              name={ r.GetFormIdentifier() }
               hx-post={ r.LiveRoute }
               hx-trigger="iridium-repeater-update from:body"
               hx-include="closest form"
