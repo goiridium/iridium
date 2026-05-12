@@ -13,9 +13,9 @@ func TestFormSwitch(t *testing.T) {
 	d := getDriver()
 	selector := "input[type='checkbox']"
 	tests := []FormTestCase{
-		///
-		/// Common Tests
-		///
+		// /
+		// / Common Tests
+		// /
 		{
 			Name: "Standard RenderInputTests Render",
 			Form: Form("name", d).Schema(
@@ -147,8 +147,8 @@ func TestFormSwitch(t *testing.T) {
 			},
 		},
 
-		//// Debounce
-		//{
+		// // Debounce
+		// {
 		//	Name: "Debounce",
 		//	Form: Form("name", d).Schema(
 		//		FormSwitch("Name").Debounce(750).Live(),
@@ -162,8 +162,8 @@ func TestFormSwitch(t *testing.T) {
 		//			},
 		//		},
 		//	},
-		//},
-		//{
+		// },
+		// {
 		//	Name: "DebounceFn",
 		//	Form: Form("name", d).Schema(
 		//		FormSwitch("Name").DebounceFn(func(ctx *ctxForm.Field[BasicModel]) uint {
@@ -179,7 +179,7 @@ func TestFormSwitch(t *testing.T) {
 		//			},
 		//		},
 		//	},
-		//},
+		// },
 
 		// Required
 		{
@@ -375,7 +375,7 @@ func TestFormSwitch(t *testing.T) {
 		// Column Span Fixed
 		{
 			Name: "ColumnSpanFixed",
-			Form: Form("name", d).FixedColumns(2).Schema(
+			Form: Form("name", d).ColumnsFixed(2).Schema(
 				FormSwitch("Name").ColumnSpanFixed(2),
 			),
 			Checks: []ElementCheck{
@@ -388,7 +388,7 @@ func TestFormSwitch(t *testing.T) {
 		},
 		{
 			Name: "ColumnSpanFixedFn",
-			Form: Form("name", d).FixedColumns(2).Schema(
+			Form: Form("name", d).ColumnsFixed(2).Schema(
 				FormSwitch("Name").ColumnSpanFixedFn(func(ctx *ctxForm.Field[BasicModel]) int {
 					return 2
 				}),
@@ -403,7 +403,7 @@ func TestFormSwitch(t *testing.T) {
 		},
 		{
 			Name: "ColumnSpanFixed Is Upper Bounded by Form Columns",
-			Form: Form("name", d).FixedColumns(2).Schema(
+			Form: Form("name", d).ColumnsFixed(2).Schema(
 				FormSwitch("Name").ColumnSpanFixed(3),
 			),
 			Checks: []ElementCheck{
@@ -416,7 +416,7 @@ func TestFormSwitch(t *testing.T) {
 		},
 		{
 			Name: "ColumnSpanFixed Is Lower Bounded by Form Columns",
-			Form: Form("name", d).FixedColumns(2).Schema(
+			Form: Form("name", d).ColumnsFixed(2).Schema(
 				FormSwitch("Name").ColumnSpanFixed(-1),
 			),
 			Checks: []ElementCheck{
@@ -431,7 +431,7 @@ func TestFormSwitch(t *testing.T) {
 		// Column Span Dynamic
 		{
 			Name: "ColumnSpan",
-			Form: Form("name", d).FixedColumns(10).Schema(
+			Form: Form("name", d).ColumnsFixed(10).Schema(
 				FormSwitch("Name").ColumnSpan(map[string]int{
 					"xs": 2,
 					"md": 5,
@@ -448,7 +448,7 @@ func TestFormSwitch(t *testing.T) {
 		},
 		{
 			Name: "ColumnSpanFn",
-			Form: Form("name", d).FixedColumns(10).Schema(
+			Form: Form("name", d).ColumnsFixed(10).Schema(
 				FormSwitch("Name").ColumnSpanFn(func(ctx *ctxForm.Field[BasicModel]) map[string]int {
 					return map[string]int{
 						"xs": 2,
@@ -509,7 +509,7 @@ func TestFormSwitch(t *testing.T) {
 		},
 		{
 			Name: "ColumnSpanFull with fixed columns",
-			Form: Form("name", d).FixedColumns(2).Schema(
+			Form: Form("name", d).ColumnsFixed(2).Schema(
 				FormSwitch("Name").ColumnSpanFull(),
 			),
 			Checks: []ElementCheck{
