@@ -12,16 +12,7 @@ import (
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
-// BaseResource bundles a model T with everything you need to expose it as a
-// section of the admin panel: a driver (read/write), a table (the list page),
-// a form (create/edit/view), navigation metadata, and any number of sub-pages.
-// In day-to-day code, end users build a *BaseResource[T] via the generated
-// alias `Resource("Users")` and chain setters from there — see the resources
-// in iridium_forge/iridium/resources/ for canonical examples.
-//
-// A resource's slug is the prefix every page underneath it lives at
-// (e.g. /admin/users, /admin/users/{id}/view).  Override with .Slug() if the
-// auto-slug from the name doesn't fit your routes.
+// BaseResource bundles together all information required for a paritcular resource.
 type BaseResource[T core.Model] struct {
 	*IPanel.PanelNavElement
 	*traits.Actionable
@@ -59,10 +50,6 @@ func (r *BaseResource[T]) GetForm() form.FormDefinitionResolvable[T] { return r.
 // The resource's slug is prefixed onto each sub-page's slug automatically,
 // and actions defined on the sub-page are wired into the resource's action
 // tree with the same prefix.
-//
-// This is distinct from Panel.PanelPages (which adds pages *alongside*
-// resources at the panel root) - use Resource.Pages when the page
-// conceptually belongs to one resource.
 func (r *BaseResource[T]) Pages(pages ...IPanel.IPanelPage) *BaseResource[T] {
 	// Register sub pages with prefixed slugs
 	for _, p := range pages {
@@ -75,7 +62,7 @@ func (r *BaseResource[T]) Pages(pages ...IPanel.IPanelPage) *BaseResource[T] {
 
 // Driver sets the persistence backend for this resource. The framework uses
 // the driver for table listing, form load/save, and navigation badge counts.
-// See driver.IDriver for the contract implementations must honor.
+// See driver.IDriver for the contract implementations must honour.
 func (r *BaseResource[T]) Driver(driver driver.IDriver[T]) *BaseResource[T] {
 	r.driver = driver
 	return r
@@ -102,13 +89,6 @@ func (r *BaseResource[T]) Slug(slug string) *BaseResource[T] {
 	return r
 }
 
-// ---------- Navigation ----------
-//
-// The Navigation* setters control how this resource appears in the panel's
-// sidebar.  They're independent of the resource's actual routes — the
-// resource still works if the user reaches it directly by URL even when
-// NavigationHidden() is set.
-
 // NavigationHidden suppresses this resource from the sidebar entirely.
 // Useful for resources that exist only as click-through targets (e.g. a
 // detail page reached from another resource's row action) where having
@@ -119,7 +99,7 @@ func (r *BaseResource[T]) NavigationHidden() *BaseResource[T] {
 }
 
 // NavigationOrder sets the sort order among siblings in the sidebar.
-// Lower numbers appear first.  Resources without an explicit order fall
+// Lower numbers appear first. Resources without an explicit order fall
 // back to insertion order, so set this when you want a deterministic
 // arrangement that survives reordering of registration code.
 func (r *BaseResource[T]) NavigationOrder(o int) *BaseResource[T] {

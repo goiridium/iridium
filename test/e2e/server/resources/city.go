@@ -168,7 +168,7 @@ func newEditPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
 // card sections, and the textarea component for E2E layout testing.
 func getLayoutForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
 	return form.NewForm[City](driver).
-		FixedColumns(2).
+		ColumnsFixed(2).
 		Schema(
 			// Full-width name field
 			components.NewInputResolvable[City, string]("Name").

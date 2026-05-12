@@ -13,36 +13,29 @@ var FilterAliasTemplate = `
 // a Query callback that translates the filter's value into a driver-
 // specific predicate.  Pass them to a table via .Filters(...).
 
-// TextFilter is a free-form text input — debounced, runs Query on every
-// change.  The most flexible filter; pair with .Pinned() to keep it
-// inline with the table's search bar.
+// TextFilter is a free-form text input - debounced, runs Query on every
+// change. 
 func TextFilter(name string) *filter.TextFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}] {
 	return filter.NewTextFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}](name)
 }
 
-// TimeFilter is a date / date-time picker.  Use .Range() for between-
-// dates filtering, .HasTime() to include time-of-day in the picker.
+// TimeFilter is a date / date-time picker.
 func TimeFilter(name string) *filter.TimeFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}] {
 	return filter.NewTimeFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}](name)
 }
 
-// TabFilter is a row of mutually-exclusive tab buttons.  Use for
-// low-cardinality state toggles (status, role, archived/active) where
-// the user wants to switch between "kinds of rows" with one click.
-// Place it .AboveTable() — that's its idiomatic position.
+// TabFilter is a row of mutually-exclusive tab buttons. 
+// Usually place .AboveTable().
 func TabFilter(name string) *filter.TabFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}] {
 	return filter.NewTabFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}](name)
 }
 
-// SwitchFilter is a single boolean toggle.  Use for "show only X" type
-// predicates (e.g. "Show only my records", "Hide archived").
+// SwitchFilter is a single boolean toggle filter.
 func SwitchFilter(name string) *filter.SwitchFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}] {
 	return filter.NewSwitchFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}](name)
 }
 
-// SelectFilter is a dropdown — single or multi-select via .Multiple().
-// Use when the option set is too large for tabs but is enumerable up
-// front; for free-form text use TextFilter instead.
+// SelectFilter is a dropdown; single or multi-select via .Multiple().
 func SelectFilter(name string) *filter.SelectFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}] {
 	return filter.NewSelectFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}](name)
 }

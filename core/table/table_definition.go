@@ -39,16 +39,7 @@ type TableDefinition[M core.Model] struct {
 	ClickUrlStr          tools.Resolvable[*ctxDriver.TableRow[M], string]
 	// RowClickActionResolvable is the action that fires when the user
 	// clicks anywhere on a row (outside of the bulk-select checkbox or
-	// the row-actions cell, which both stop propagation).  The action's
-	// resolved button attributes (hx-post / hx-get / hx-confirm /
-	// data-modal-url / etc.) are spread directly onto the <tr>, so
-	// row-click actions can do anything a regular action can — open a
-	// modal, fire a callback, navigate via HX-Redirect, you name it.
-	//
-	// When both ClickUrl and RowClickAction are set, the action wins;
-	// ClickUrl is the legacy URL-only path and remains for backwards
-	// compatibility but is superseded by this richer action-based
-	// pattern.
+	// the row-actions cell, which both stop propagation).
 	RowClickActionResolvable actions.IActionResolvable[M]
 	ModelDriver              driver.IDriver[M]
 	BulkActionPositionStr    tools.Resolvable[*ctxDriver.Column, config.BulkActionsPosition]
@@ -77,8 +68,6 @@ func NewTable[M core.Model](driver driver.IDriver[M]) *TableDefinition[M] {
 		PaginationStyleStr:      tools.Resolvable[*ctxDriver.Column, config.PaginationStyle]{IsStatic: true, StaticValue: config.PaginationStyleFull},
 	}
 }
-
-// ---------- Setters ----------
 
 // Title sets the heading shown above the table.  Defaults to empty —
 // when omitted, the table renders with no header bar.
@@ -141,9 +130,6 @@ func (rt *TableDefinition[T]) Driver(driver driver.IDriver[T]) *TableDefinition[
 // header bar.  These run at the table level, not per-row — typical
 // uses are "Create new", "Export CSV", "Refresh".  Each action's
 // callback fires on the table-level driver, not on a specific row.
-//
-// Will panic if no driver has been registered yet — call .Driver()
-// first (or NewTable / Table().Driver chain) before adding actions.
 func (rt *TableDefinition[T]) HeaderActions(actions ...actions.IActionResolvable[T]) *TableDefinition[T] {
 	for _, a := range actions {
 		if rt.ModelDriver == nil {
@@ -238,23 +224,7 @@ func (rt *TableDefinition[M]) ClickUrlFn(fn func(ctx *ctxDriver.TableRow[M]) str
 }
 
 // RowClickAction wires an action that fires when the user clicks
-// anywhere on a row.  This replaces the URL-only ClickUrl with the
-// full action machinery — the action can:
-//
-//   - open a modal form (.ModalForm(...))
-//   - fire a server-side callback that mutates state
-//   - navigate via Hx-Redirect from inside the callback
-//   - require confirmation before firing
-//
-// The action receives the row's model in its callback context
-// (*ctxTable.TableRowAction[T]), so it knows which row was clicked.
-// Construct via the generated alias RowAction("name").Callback(...)
-// — same builder used for inline row actions, the only difference
-// is where the action is registered on the table.
-//
-// Clicks on the bulk-select checkbox or the row-actions cell don't
-// fire RowClickAction — both stop propagation so the user can still
-// select / use inline actions without triggering the row-level click.
+// anywhere on a row.
 func (rt *TableDefinition[M]) RowClickAction(a actions.IActionResolvable[M]) *TableDefinition[M] {
 	if rt.ModelDriver == nil {
 		logger.Assert("CAN NOT SET ACTIONS WITHOUT DRIVER")

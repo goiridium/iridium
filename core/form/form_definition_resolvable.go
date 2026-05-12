@@ -45,15 +45,9 @@ func NewForm[T core.Model](driver driver.IDriver[T]) *FormDefinitionResolvable[T
 	}
 }
 
-// Schema declares the fields rendered by the form, in order.  This is the
-// shape end users build when they call Form().Schema(FormInput("Name"), ...).
-// Order here is render order; layout fields (FormGrid, FormRepeater) flatten
-// their children into the same field map so live updates and validation can
-// address them by their full path (e.g. "Nested::[0]::Whatever").
-//
-// Schema can be called more than once but each call replaces the previous
-// schema — this is by design so a single resource can swap its form for
-// different operations (create vs. edit) by branching before .Schema().
+// Schema declares the fields rendered by the form, in order.
+// You need to supply a list of different form fields and layouts here
+// to construct your form's definition.
 func (fd *FormDefinitionResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T]) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.FieldsArr, func(ctx *ctxForm.FormSubmit[T]) []field.IFormFieldResolvable[T] {
 		for _, f := range fields {
@@ -105,33 +99,31 @@ func (fd *FormDefinitionResolvable[T]) Schema(fields ...field.IFormFieldResolvab
 // Individual fields opt into multi-column spans via .ColumnSpan(n) /
 // .ColumnSpanFull() — without that, every field renders one-per-row.
 //
-// Use FixedColumns when the breakpoint distinction doesn't matter.
+// Use ColumnsFixed when the breakpoint distinction doesn't matter.
 func (fd *FormDefinitionResolvable[T]) Columns(columns map[string]int) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.GridColumnsMap, columns)
 	return fd
 }
 
-// ColumnsFn is the deferred variant of Columns — the column count map is
-// produced per-request, so it can branch on permissions, the user's
-// preferences, the model being edited, etc.
+// ColumnsFn is the deferred variant of Columns.
 func (fd *FormDefinitionResolvable[T]) ColumnsFn(fn func(ctx *ctxForm.FormSubmit[T]) map[string]int) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.GridColumnsMap, fn)
 	return fd
 }
 
-// FixedColumns is a shorthand for "the same column count at every
+// ColumnsFixed is a shorthand for "the same column count at every
 // breakpoint".  Equivalent to Columns(map[string]int{"default": column,
 // "sm": column, ...}) — handy when responsive layout isn't a concern.
-func (fd *FormDefinitionResolvable[T]) FixedColumns(column int) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) ColumnsFixed(column int) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.GridColumnsMap, func(ctx *ctxForm.FormSubmit[T]) map[string]int {
 		return fieldUtil.ColumnSpanFixed(column)
 	})
 	return fd
 }
 
-// FixedColumnsFn is the deferred variant of FixedColumns — the column
+// ColumnsFixedFn is the deferred variant of ColumnsFixed — the column
 // count is produced per-request rather than fixed at build time.
-func (fd *FormDefinitionResolvable[T]) FixedColumnsFn(fn func(ctx *ctxForm.FormSubmit[T]) int) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) ColumnsFixedFn(fn func(ctx *ctxForm.FormSubmit[T]) int) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.GridColumnsMap, func(ctx *ctxForm.FormSubmit[T]) map[string]int {
 		return fieldUtil.ColumnSpanFixed(fn(ctx))
 	})
@@ -145,9 +137,7 @@ func (fd *FormDefinitionResolvable[T]) FeId(id string) *FormDefinitionResolvable
 
 // Driver swaps the data driver this form reads/writes through.  Resources
 // usually share one driver between table + form, but a form can override
-// here when, say, a form needs to write through a different store than the
-// table reads from (audit log, dual-write, etc.).  Reinstalls the lifecycle
-// hooks so default Action / Fill point at the new driver.
+// here.
 func (fd *FormDefinitionResolvable[T]) Driver(driver driver.IDriver[T]) *FormDefinitionResolvable[T] {
 	fd.ModelDriver = driver
 	fd.FormHooksArr = NewFormLifecycleHooks[T](driver)
@@ -183,17 +173,6 @@ func (fd *FormDefinitionResolvable[T]) FillModel(fn func(ctx *ctxForm.FormSubmit
 func (fd *FormDefinitionResolvable[T]) GetModelDriver() driver.IDriver[T] {
 	return fd.ModelDriver
 }
-
-// ---------- Lifecycle hooks ----------
-//
-// The form lifecycle, in order, is:
-//   Fill → MutateFormDataBeforeFill → (render) → AfterFill →
-//   (user submits) → MutateFormDataBeforeValidation → (validate) →
-//   BeforeAction → Action → AfterAction
-//
-// Every hook is optional.  Returning a non-nil error from any hook
-// short-circuits the rest of the lifecycle and surfaces the error to the
-// user.  See core/form/lifecycle.go for the canonical sequence.
 
 // MutateFormDataBeforeFill runs after the initial url.Values has been
 // produced (by Fill / FillModel / driver default) but BEFORE the field
@@ -231,9 +210,9 @@ func (fd *FormDefinitionResolvable[T]) BeforeAction(fn func(model *T, ctx *ctxFo
 }
 
 // AfterAction runs once the form's Action has succeeded.  Returning an
-// error here doesn't roll back the write (the action already committed) —
-// it just surfaces the error to the user.  Common uses: enqueueing
-// background work, cache invalidation, audit logging.
+// error here doesn't roll back the write (the action already committed) -
+// it just surfaces the error to the user.
+// You often want to call ctx.Reload() here to update the form after changing the underlying data in Action.
 func (fd *FormDefinitionResolvable[T]) AfterAction(fn func(model *T, ctx *ctxForm.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
 	fd.FormHooksArr.AfterAction = fn
 	return fd
@@ -272,16 +251,6 @@ func (fd *FormDefinitionResolvable[T]) HideFooterFn(fn func(ctx *ctxForm.FormSub
 
 // Copy
 func (fd *FormDefinitionResolvable[T]) Copy() *FormDefinitionResolvable[T] {
-	// var fields = make([]field.IFormFieldResolvable[T], len(fd.FieldsArr))
-	// actionable := traits2.NewActionable()
-	// for index, f := range fd.FieldsArr {
-	//	copiedField := f.Copy()
-	//	fields[index] = copiedField
-	//	if !fd.DisabledBool {
-	//		actionable.PrefixedSubActionable(routes2.FormActions, copiedField.GetActionable())
-	//	}
-	// }
-
 	return &FormDefinitionResolvable[T]{
 		FEIdable:                    fd.FEIdable,
 		Actionable:                  fd.Actionable,
