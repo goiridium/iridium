@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"mime/multipart"
 	"net/url"
+	"strings"
 
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/collections"
@@ -13,8 +14,61 @@ import (
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/files"
+	"github.com/iridiumgo/iridium/core/form/formConfig"
 	"github.com/iridiumgo/iridium/core/form/options"
 )
+
+// frameworkBookkeepingSuffixes lists key-suffix patterns that the
+// framework's JS or templ layer emits for its own bookkeeping (repeater
+// counts, drag-reorder permutations, etc.) and that have no corresponding
+// model attribute — so they must be stripped before the gorilla/form
+// decoder sees the data.
+var frameworkBookkeepingSuffixes = []string{
+	"._Count",  // Repeater card count
+	".Order[]", // Repeater drag-reorder permutation
+}
+
+// frameworkBookkeepingKeys lists exact key matches for top-level
+// framework bookkeeping that aren't suffix patterns.
+var frameworkBookkeepingKeys = map[string]struct{}{
+	"_touched": {}, // form-level "user has interacted with this field" set
+}
+
+// isFrameworkBookkeepingKey reports whether a form-data key is internal
+// framework state (vs. a real model attribute).  Catches three classes:
+//
+//   - Layouts in the resolved field tree (FormTabs, FormFieldSet,
+//     FormRepeater, FormCard, etc.).  These are structural — their
+//     hidden inputs post under the layout's identifier with no model
+//     attribute behind them.
+//   - Tree-path-only keys (anything containing "::") — these are
+//     internal addresses, never gorilla/form-shaped.
+//   - Known repeater bookkeeping suffixes (._Count, .Order[]) and the
+//     form-level _touched marker.  Belt-and-suspenders against the
+//     allowed-fields filter missing one of them.
+//
+// Letting any of these reach gorilla risks the decoder mis-projecting
+// an empty value onto a real model field (typically a slice), which
+// panics with "index out of range [0] with length 0".
+func isFrameworkBookkeepingKey[T core.Model](key string, flatForm map[string]*FormNode[T]) bool {
+	if _, isReserved := frameworkBookkeepingKeys[key]; isReserved {
+		return true
+	}
+	if strings.Contains(key, formConfig.NestedDelimiter) {
+		return true
+	}
+	for _, suffix := range frameworkBookkeepingSuffixes {
+		if strings.HasSuffix(key, suffix) {
+			return true
+		}
+	}
+	if node, ok := flatForm[key]; ok && node != nil && node.ResolvableField != nil {
+		if _, isLayout := node.ResolvableField.(field.IFormFieldLayoutResolvable[T]); isLayout {
+			return true
+		}
+	}
+	return false
+}
 
 // MAX_SET_CHAIN_DEPTH is the maximum number of AfterStateUpdated callbacks that can be chained together.
 // This is a safety mechanism.
@@ -207,14 +261,27 @@ func (flm *FormLifecycleManager[T]) RunActionLifecycle() (*field.FormResolutionR
 		}
 	}
 
-	// Strip data entries that belong to layouts (the repeater itself,
-	// FormTabs / FormFieldSet / FormCard, etc.). .
+	// Strip framework-internal keys before the gorilla decoder sees the
+	// data.  Three overlapping classes of bookkeeping are at risk of
+	// leaking through:
+	//
+	//   1. Layout identifiers (the repeater's hidden live-trigger input,
+	//      tab/fieldset/card containers, etc.).  These post under the
+	//      layout's tree path with empty values and have no model
+	//      attribute — letting them through panics gorilla when the
+	//      corresponding model field is a slice.
+	//   2. Tree-path-only keys (anything containing "::").  Tree paths
+	//      use "::" as a separator; gorilla expects "." for nested
+	//      paths and "[i]" for indices, so any "::" key has no chance
+	//      of matching the model — but a malformed key with empty
+	//      values can still trip the decoder's array-index access.
+	//   3. Repeater bookkeeping suffixes ("._Count", ".Order[]") and
+	//      the form-level "_touched" marker.  These are emitted by the
+	//      JS / templ layer for the framework's own use and are never
+	//      model attributes.  Belt-and-suspenders against the allowed-
+	//      fields filter missing one of them.
 	for key := range flm.Data {
-		node, ok := flm.FlatForm[key]
-		if !ok || node == nil || node.ResolvableField == nil {
-			continue
-		}
-		if _, isLayout := node.ResolvableField.(field.IFormFieldLayoutResolvable[T]); isLayout {
+		if isFrameworkBookkeepingKey[T](key, flm.FlatForm) {
 			delete(flm.Data, key)
 		}
 	}
