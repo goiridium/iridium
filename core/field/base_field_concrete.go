@@ -113,6 +113,28 @@ func (bf *BaseFieldConcrete) GetTreePath() string {
 	return bf.TreePathStr
 }
 
+// GetFormIdentifier returns the canonical address used to find this
+// field in the form's flat lookup map (FlatForm + FieldsMap).  It's
+// the data path when present (every concrete field with a model
+// attribute) and the tree path otherwise (presentational layouts and
+// the repeater itself, which contribute nothing to the data path but
+// still need a stable, unique handle for live updates and Set/Get
+// navigation).
+//
+// This is the single source of truth for "what name should the
+// browser send so the server can look this field back up?" — every
+// site that renders an HTML form-name attribute OR that keys into
+// FlatForm should call this method so the two stay in lockstep.  When
+// they drift, live updates start to misfire silently because the
+// browser is asking for one address and the server is indexed under
+// another.
+func (bf *BaseFieldConcrete) GetFormIdentifier() string {
+	if bf.DataPathStr != "" {
+		return bf.DataPathStr
+	}
+	return bf.TreePathStr
+}
+
 func (bf *BaseFieldConcrete) SetValue(value []string) {
 	bf.ValueArr = value
 }

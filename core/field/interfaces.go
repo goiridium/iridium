@@ -69,7 +69,20 @@ type IField interface {
 	GetName() string
 	GetId() string
 	GetValue() []string
+	// GetFormName returns the gorilla-shaped data path used as the HTML
+	// <input name=…> attribute for ordinary fields.  Empty for
+	// presentational layouts and the repeater itself (which contribute
+	// nothing to the data path).
 	GetFormName() string
+	// GetTreePath returns the tree-unique identifier (every layout
+	// contributes its segment).  Always non-empty.
+	GetTreePath() string
+	// GetFormIdentifier returns the canonical lookup key for this
+	// field in the form's flat map — data path when non-empty, tree
+	// path otherwise.  Use this anywhere you need a stable handle that
+	// matches the server-side FlatForm key (e.g. the repeater's hidden
+	// live-update input's name attribute).
+	GetFormIdentifier() string
 	SetValue(value []string)
 	HasFailedValidation() bool
 	GetValidationMessages() []string
