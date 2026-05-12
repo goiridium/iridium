@@ -9,6 +9,7 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/logger"
@@ -22,7 +23,9 @@ func RegisterPageResolvers[T core.Model]() {
 	{
 		bootstrap.RegisterContextFactory[*PanelFormRecordPage[T], *ctxPanel.PanelPageRecord[T]](
 			resolvers.RecordFormPanelPageResolver, func(w http.ResponseWriter, r *http.Request, v *PanelFormRecordPage[T]) (*ctxPanel.PanelPageRecord[T], error) {
-				model, _, err := driver.GetModelFromRequest[T](r, v.Driver)
+				dCtx := ctxDriver.NewResolveContext(w, r)
+				dr := v.Driver.Get(dCtx)
+				model, _, err := driver.GetModelFromRequest[T](r, dr)
 				if err != nil {
 					return nil, err
 				}

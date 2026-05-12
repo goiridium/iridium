@@ -6,6 +6,7 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/action/traits"
+	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/routes"
@@ -19,7 +20,7 @@ type BaseFormFieldResolvable[T core.Model] struct {
 	SlugResolver  routes.SlugResolver
 	LiveBool      tools.Resolvable[*ctxForm.Field[T], bool]
 	DebounceMsInt tools.Resolvable[*ctxForm.Field[T], uint]
-	ModelDriver   driver.IDriver[T]
+	ModelDriver   tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]
 }
 
 func NewBaseFormFieldResolvable[T core.Model](name string) *BaseFormFieldResolvable[T] {
@@ -56,8 +57,8 @@ func (bf *BaseFormFieldResolvable[T]) CanRunLiveCallback(ctx *ctxForm.Field[T]) 
 	return isLive && !(isDisabled || isReadOnly)
 }
 
-func (bf *BaseFormFieldResolvable[T]) ISetModelDriver(driver driver.IDriver[T]) {
-	bf.ModelDriver = driver
+func (bf *BaseFormFieldResolvable[T]) ISetModelDriver(dFn tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]) {
+	bf.ModelDriver = dFn
 }
 
 func (bf *BaseFormFieldResolvable[T]) Copy() *BaseFormFieldResolvable[T] {
