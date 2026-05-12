@@ -17,7 +17,7 @@ func formViews() {
 		},
 	)
 	// Modal-wrapped form (action-modal flow's FILL view).  Re-uses the
-	// same FormConcrete that FormViewBase takes — the wrapper templ adds
+	// same FormConcrete that FormViewBase takes - the wrapper templ adds
 	// the header above and otherwise delegates to the form view.
 	bootstrap.RegisterNamedView(
 		views.FormViewModal, func(v *form.FormConcrete) (templ.Component, error) {

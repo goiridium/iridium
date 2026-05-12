@@ -7,11 +7,11 @@ import { test, expect, Page } from '@playwright/test';
  * grids/cards, textarea rows attribute, and responsive layout attributes.
  *
  * The test form lives at /test/city/layout and is a 2-column grid with:
- *   - Name          — ColumnSpanFull (spans both columns)
- *   - Population    — default span (1 column)
- *   - Logo URL      — default span (1 column)
- *   - Description   — ColumnSpanFull textarea with rows=4
- *   - Card section  — ColumnSpanFull, contains Notes textarea + disabled Population
+ *   - Name          - ColumnSpanFull (spans both columns)
+ *   - Population    - default span (1 column)
+ *   - Logo URL      - default span (1 column)
+ *   - Description   - ColumnSpanFull textarea with rows=4
+ *   - Card section  - ColumnSpanFull, contains Notes textarea + disabled Population
  */
 
 const LAYOUT_URL = '/test/city/layout';
@@ -26,7 +26,7 @@ async function gotoLayout(page: Page) {
 // Form grid structure
 // -----------------------------------------------------------------------
 
-test.describe('Form layout — grid structure', () => {
+test.describe('Form layout - grid structure', () => {
   test('form element has 2-column grid class', async ({ page }) => {
     await gotoLayout(page);
 
@@ -50,7 +50,7 @@ test.describe('Form layout — grid structure', () => {
 // Column spans
 // -----------------------------------------------------------------------
 
-test.describe('Form layout — column spans', () => {
+test.describe('Form layout - column spans', () => {
   test('full-width Name field spans both columns', async ({ page }) => {
     await gotoLayout(page);
 
@@ -91,7 +91,7 @@ test.describe('Form layout — column spans', () => {
 // Card section (nested layout)
 // -----------------------------------------------------------------------
 
-test.describe('Form layout — card section', () => {
+test.describe('Form layout - card section', () => {
   test('card section renders with data-form-card attribute', async ({ page }) => {
     await gotoLayout(page);
 
@@ -145,7 +145,7 @@ test.describe('Form layout — card section', () => {
 // Textarea rows attribute
 // -----------------------------------------------------------------------
 
-test.describe('Form layout — textarea rows', () => {
+test.describe('Form layout - textarea rows', () => {
   test('Description textarea has rows=4', async ({ page }) => {
     await gotoLayout(page);
 
@@ -175,7 +175,7 @@ test.describe('Form layout — textarea rows', () => {
 // Side-by-side fields render in the same visual row
 // -----------------------------------------------------------------------
 
-test.describe('Form layout — visual layout', () => {
+test.describe('Form layout - visual layout', () => {
   test('Population and Logo fields are on the same visual row', async ({ page }) => {
     await gotoLayout(page);
 

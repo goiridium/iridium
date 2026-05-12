@@ -198,6 +198,8 @@ func (flm *FormLifecycleManager[T]) RunActionLifecycle() (*field.FormResolutionR
 	}
 
 	// Clear the data of any field values that are not allowed based on resolution
+	// This is a security measure to prevent crafty users guessing the struct type
+	// and crafting a targeted form POST to attempt to update fields they shouldnt.
 	allowedFields := results.GetValidFields()
 	for key, _ := range flm.Data {
 		if !allowedFields.Contains(key) {
@@ -214,8 +216,9 @@ func (flm *FormLifecycleManager[T]) RunActionLifecycle() (*field.FormResolutionR
 		flm.Data[idField] = []string{flm.FormCtx.TargetId}
 	}
 
-	parsedForm := ParseFormToGorilla(flm.Data)
-	model, err := FormValuesToType[T](parsedForm)
+	// Form data arrives already gorilla-shaped because the HTML form name
+	// is the field's data path by construction. So off to the decoder right away.
+	model, err := FormValuesToType[T](flm.Data)
 	if err != nil {
 		return nil, err
 	}

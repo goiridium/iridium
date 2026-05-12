@@ -17,7 +17,7 @@ import (
 type DriverFactory func(t *testing.T) driver.IDriver[TestModel]
 
 // RunBehaviouralSuite executes the shared CRUD and ListQuery behavioural
-// tests against any IDriver[TestModel].  It is the caller's responsibility
+// tests against any IDriver[TestModel]. It is the caller's responsibility
 // to supply a factory that returns a fully initialised, empty driver.
 func RunBehaviouralSuite(t *testing.T, factory DriverFactory) {
 	t.Helper()
@@ -254,7 +254,7 @@ func runCRUD(t *testing.T, factory DriverFactory) {
 		if err != nil {
 			t.Fatalf("first Upsert: %v", err)
 		}
-		// Upsert the same ID with updated values — must update, not duplicate.
+		// Upsert the same ID with updated values - must update, not duplicate.
 		second, err := d.Upsert(&TestModel{ID: first[0].ID, Name: "Frank v2", Score: 50})
 		if err != nil {
 			t.Fatalf("second Upsert: %v", err)
@@ -288,7 +288,7 @@ func runCRUD(t *testing.T, factory DriverFactory) {
 		}
 		_, err = d.FindByID(fmt.Sprint(created[0].ID))
 		if err == nil {
-			t.Error("expected error after Delete — record still retrievable")
+			t.Error("expected error after Delete - record still retrievable")
 		}
 	})
 
@@ -858,7 +858,7 @@ func runEdgeCases(t *testing.T, factory DriverFactory) {
 		if err := d.Delete(created[0]); err != nil {
 			t.Fatalf("first Delete: %v", err)
 		}
-		// Second delete of the same record — should not panic.
+		// Second delete of the same record - should not panic.
 		// Some drivers may error, some may not; we just check for no panics.
 		_ = d.Delete(created[0])
 	})
@@ -1169,7 +1169,7 @@ func runStateCallback(t *testing.T, factory DriverFactory) {
 
 	// ---- row.ID uses core.GetID, not struct field lookup -------------------
 	// This catches the regression where drivers read values["ID"] to set
-	// ListQueryResultRow.ID instead of using core.GetID[T](model).  A string
+	// ListQueryResultRow.ID instead of using core.GetID[T](model). A string
 	// PK model (like SlugModel) cannot round-trip through values["ID"] because
 	// ParseTypeToValues may key the field under "id" or skip it, but core.GetID
 	// calls the model's GetId() method directly.

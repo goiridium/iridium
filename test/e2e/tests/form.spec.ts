@@ -1,7 +1,7 @@
 import { test, expect, Page } from '@playwright/test';
 
 /**
- * Form E2E tests — validates form rendering, server-side validation errors,
+ * Form E2E tests - validates form rendering, server-side validation errors,
  * live callback / reactivity, successful submission, and edit-page behaviour.
  *
  * Key design decisions:
@@ -11,8 +11,8 @@ import { test, expect, Page } from '@playwright/test';
  *    than `waitForLoadState('networkidle')`, which never fires because
  *    Iridium keeps a persistent SSE connection open.
  *  - The City form has:
- *      Name       — required, minLength 2, maxLength 100
- *      Population — numeric, live (debounce 300 ms, hx-post → /form/live)
+ *      Name       - required, minLength 2, maxLength 100
+ *      Population - numeric, live (debounce 300 ms, hx-post → /form/live)
  */
 
 const CREATE_URL = '/test/city/create';
@@ -80,7 +80,7 @@ async function submitAndWait(page: Page, urlMatch: string | RegExp) {
 
 // ── Form rendering ────────────────────────────────────────────────────────────
 
-test.describe('Form — rendering', () => {
+test.describe('Form - rendering', () => {
   test('create form renders a <form> element', async ({ page }) => {
     await gotoCreate(page);
     await expect(page.locator('form')).toBeVisible();
@@ -134,7 +134,7 @@ test.describe('Form — rendering', () => {
 
 // ── Live callback / reactivity ────────────────────────────────────────────────
 
-test.describe('Form — live callback / reactivity', () => {
+test.describe('Form - live callback / reactivity', () => {
   test('Population input has hx-post pointing to the live route', async ({ page }) => {
     await gotoCreate(page);
     const hxPost = await page.locator('input[name="Population"]').getAttribute('hx-post');
@@ -190,7 +190,7 @@ test.describe('Form — live callback / reactivity', () => {
       page.locator('input[name="Population"]').fill('42'),
     ]);
 
-    // Page must not have navigated — create form should still be visible
+    // Page must not have navigated - create form should still be visible
     await expect(page.locator('form')).toBeVisible();
     expect(page.url()).toContain('/create');
   });
@@ -212,7 +212,7 @@ test.describe('Form — live callback / reactivity', () => {
 
 // ── Server-side validation errors ─────────────────────────────────────────────
 
-test.describe('Form — server-side validation', () => {
+test.describe('Form - server-side validation', () => {
   test('submitting empty form returns validation error for Name', async ({ page }) => {
     await gotoCreate(page);
     await disableBrowserValidation(page);
@@ -285,7 +285,7 @@ test.describe('Form — server-side validation', () => {
 
 // ── Successful form submission ────────────────────────────────────────────────
 
-test.describe('Form — successful submission', () => {
+test.describe('Form - successful submission', () => {
   test('submitting a valid create form returns HTTP 200', async ({ page }) => {
     await gotoCreate(page);
 
@@ -338,7 +338,7 @@ test.describe('Form — successful submission', () => {
 
 // ── Edit form ─────────────────────────────────────────────────────────────────
 
-test.describe('Form — edit page', () => {
+test.describe('Form - edit page', () => {
   test('edit form renders a <form> element', async ({ page }) => {
     await gotoEdit(page);
     await expect(page.locator('form')).toBeVisible();

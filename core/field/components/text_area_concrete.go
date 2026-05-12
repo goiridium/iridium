@@ -16,7 +16,7 @@ type TextAreaConcrete struct {
 }
 
 func (i *TextAreaConcrete) GetName() string {
-	return i.FormPathNameStr
+	return i.DataPathStr
 }
 
 func NewTextAreaConcrete(name string) *TextAreaConcrete {

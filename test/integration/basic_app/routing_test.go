@@ -118,7 +118,7 @@ func TestAllGeneralRoutes(t *testing.T) {
 			expectedText:   []string{"404 page not found"},
 		},
 		{
-			// A missing route inside a panel — the subMux returns a 404.
+			// A missing route inside a panel - the subMux returns a 404.
 			// Middleware is applied per-route, so unmatched paths receive Go's default 404.
 			name:           "Missing Panel Route",
 			path:           "/test/this-route-does-not-exist",

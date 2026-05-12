@@ -19,37 +19,10 @@ type TestStruct struct {
 
 func (t TestStruct) GetId() uint { return t.Id }
 
-func TestParseFormToGorilla(t *testing.T) {
-	t.Run("strips prefixes separated by ::", func(t *testing.T) {
-		input := url.Values{
-			"user::first_name":  []string{"John"},
-			"user::last_name":   []string{"Doe"},
-			"user::middle-name": []string{"Smith"},
-			"user::middle.name": []string{"Harry"},
-			"age":               []string{"30"},
-			"meta::data::id":    []string{"123"},
-			"tags[]":            []string{"go", "htmx"},
-			"whatever::tags[1]": []string{"htmx"},
-		}
-
-		expected := url.Values{
-			"first_name":  []string{"John"},
-			"last_name":   []string{"Doe"},
-			"middle-name": []string{"Smith"},
-			"middle.name": []string{"Harry"},
-			"age":         []string{"30"},
-			"id":          []string{"123"},
-			"tags[]":      []string{"go", "htmx"},
-			"tags[1]":     []string{"htmx"},
-		}
-
-		result := form.ParseFormToGorilla(input)
-
-		if !reflect.DeepEqual(result, expected) {
-			t.Errorf("Expected %v, got %v", expected, result)
-		}
-	})
-}
+// ParseFormToGorilla was removed in the dual-path refactor - form data
+// arrives already gorilla-shaped because the HTML form name IS the
+// field's data path. The dedicated translation step is no longer
+// needed (see core/field/base_field_resolvable.go for the rationale).
 
 func TestFormValuesToType(t *testing.T) {
 	t.Run("decodes basic values and custom time format", func(t *testing.T) {

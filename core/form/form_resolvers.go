@@ -236,20 +236,25 @@ func RegisterFormResolver[T core.Model]() {
 			// Handle file pond files
 			for _, field := range formDefinition.FieldsMap {
 				if uploader, ok := field.(field2.IFieldFileUpload[T]); ok {
-					id, ok := data.Values[field.GetFormPathNameStr()]
+					// data.Values keys on the HTML form name (data path)
+					// - that's what the browser POSTs. FieldsMap keys on
+					// the tree path because that's how SchemaMap is built.
+					dataPath := field.GetDataPathStr()
+					treePath := field.GetTreePathStr()
+					id, ok := data.Values[dataPath]
 					if !ok || len(id) < 1 {
 						continue
 					}
 
 					// get concrete file uploader for path
 					var ff field2.IField
-					if ff, ok = results.FieldsMap[field.GetFormPathNameStr()]; !ok {
-						return &FormConcrete{}, errors.New("Could not find field: " + field.GetFormPathNameStr())
+					if ff, ok = results.FieldsMap[treePath]; !ok {
+						return &FormConcrete{}, errors.New("Could not find field: " + treePath)
 					}
 					// convert to concrete file uploader
 					var concreteFileUploader *components.FileUploadConcrete
 					if concreteFileUploader, ok = ff.(*components.FileUploadConcrete); !ok {
-						return &FormConcrete{}, errors.New("Field is not a file uploader: " + field.GetFormPathNameStr())
+						return &FormConcrete{}, errors.New("Field is not a file uploader: " + treePath)
 					}
 
 					// Move processed files

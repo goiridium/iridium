@@ -59,15 +59,19 @@ func TestPopulate(t *testing.T) {
 				t.Errorf("Expected node %s to exist", path)
 			}
 		}
+		// FlatForm keys by DATA path; presentational layouts (grid, card)
+		// have empty data paths and fall back to tree path for keying.
+		// Leaf fields inside those layouts are keyed by their bare names
+		// because the layouts don't contribute to the data path.
 		checkExists("joe")
 		checkExists("mary")
 		checkExists("grid")
-		checkExists("grid::barry")
-		checkExists("grid::jerry")
+		checkExists("barry")
+		checkExists("jerry")
 		checkExists("grid::nested-grid")
-		checkExists("grid::nested-grid::gerry")
+		checkExists("gerry")
 		checkExists("card")
-		checkExists("card::larry")
+		checkExists("larry")
 	})
 
 	t.Run("ensure empty form doesn't throw error", func(t *testing.T) {

@@ -47,7 +47,7 @@ func generateLiveRouteAttributes[T core.Model](field *field.BaseFormFieldConcret
 		maps.Copy(result, att)
 		return result, nil
 	}
-	// Always return a fresh copy — callers may mutate the result.
+	// Always return a fresh copy - callers may mutate the result.
 	result := make(map[string]any, len(att))
 	maps.Copy(result, att)
 	return result, nil

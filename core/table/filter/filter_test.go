@@ -10,7 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/core/table/filter/config"
 )
 
-// FilterModel is the model used across filter tests.  Trivial — what we
+// FilterModel is the model used across filter tests. Trivial - what we
 // care about is the filter's own behaviour, not query application.
 type FilterModel struct {
 	Id     uint
@@ -20,14 +20,14 @@ type FilterModel struct {
 
 func (m FilterModel) GetId() uint { return m.Id }
 
-// arrayQuery matches what slicedriver.ArrayFilterQuery[T] aliases to.  We
+// arrayQuery matches what slicedriver.ArrayFilterQuery[T] aliases to. We
 // re-declare it locally so the test doesn't have to import the driver
 // package and risk an init-order surprise across test runs.
 type arrayQuery = func(data *FilterModel, ctx *ctxTable.FilterQuery) bool
 
 func init() {
 	// MustResolveTypedView in TabFilterConcrete.Component requires the
-	// view registry to be populated — RegisterDefaultViews wires up the
+	// view registry to be populated - RegisterDefaultViews wires up the
 	// global registrations the production app uses.
 	defaults.RegisterDefaultViews()
 }
@@ -37,9 +37,9 @@ func init() {
 func TestUniversalFilterBasics(t *testing.T) {
 	t.Run("Key + DriverName defaults", func(t *testing.T) {
 		// Every filter starts with DriverName="all" so the driver layer
-		// applies it to any backend that recognizes the key.  If this
+		// applies it to any backend that recognizes the key. If this
 		// default ever drifts to something else, every existing
-		// resource quietly stops filtering.  Pin it.
+		// resource quietly stops filtering. Pin it.
 		f := filter.NewUniversalFilter[FilterModel, arrayQuery]("status")
 		if f.GetKey() != "status" {
 			t.Errorf("expected key 'status', got %q", f.GetKey())
@@ -65,7 +65,7 @@ func TestUniversalFilterBasics(t *testing.T) {
 	t.Run("Query callback registration sets the using-custom flag", func(t *testing.T) {
 		// If UsingCustomQueryCallback() doesn't flip to true, the
 		// driver falls back to the generic field-equality match,
-		// silently ignoring the user's custom Query — a nasty class
+		// silently ignoring the user's custom Query - a nasty class
 		// of bug to debug.
 		f := filter.NewUniversalFilter[FilterModel, arrayQuery]("status")
 		if f.UsingCustomQueryCallback() {
@@ -83,7 +83,7 @@ func TestUniversalFilterBasics(t *testing.T) {
 func TestTabFilter(t *testing.T) {
 	t.Run("Tabs + DefaultTab + getter shape", func(t *testing.T) {
 		// The view component reads through GetName / GetTabsArr /
-		// GetDefaultTabKey — these are the contract with the templ.
+		// GetDefaultTabKey - these are the contract with the templ.
 		// Pin them so a refactor can't quietly break the rendered HTML.
 		tabs := collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{
 			{Key: "active", Value: "Active"},
@@ -110,8 +110,8 @@ func TestTabFilter(t *testing.T) {
 
 	t.Run("DefaultTab pointing at a missing key resolves to empty (no phantom default)", func(t *testing.T) {
 		// Defensive: a typo in DefaultTab shouldn't leave the JS
-		// auto-selecting a non-existent tab — it'd silently break
-		// pre-selection.  We resolve to "" and the JS treats that as
+		// auto-selecting a non-existent tab - it'd silently break
+		// pre-selection. We resolve to "" and the JS treats that as
 		// "no pre-selection".
 		tabs := collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{
 			{Key: "active", Value: "Active"},
@@ -164,14 +164,14 @@ func TestTabFilter(t *testing.T) {
 
 	t.Run("Component renders nothing when there are no tabs", func(t *testing.T) {
 		// Empty tab list should be a no-op render rather than a broken
-		// empty <div class="tabs"> with no buttons inside.  This was
+		// empty <div class="tabs"> with no buttons inside. This was
 		// the behavior in the original implementation; keep it.
 		tf := filter.NewTabFilterConcrete[FilterModel, arrayQuery]("status")
 		if tf.Component() == nil {
 			t.Fatal("Component() returned nil rather than a NopComponent")
 		}
-		// NopComponent is a sentinel — calling Render on it produces
-		// no output.  Hard to test without spinning up a renderer; the
+		// NopComponent is a sentinel - calling Render on it produces
+		// no output. Hard to test without spinning up a renderer; the
 		// fact that we get a non-nil component back without panicking
 		// is what we care about.
 	})
@@ -250,7 +250,7 @@ func TestTextFilter(t *testing.T) {
 
 	t.Run("position setters route to PositionSet correctly", func(t *testing.T) {
 		// All filter types share Pinned / AboveTable / InFilterModal
-		// — text filter is the canary; if it works, the generated
+		// - text filter is the canary; if it works, the generated
 		// methods on the others follow the same pattern.
 		tf := filter.NewTextFilterConcrete[FilterModel, arrayQuery]("name").
 			Pinned().
@@ -350,9 +350,9 @@ func TestSelectFilter(t *testing.T) {
 func TestSwitchFilter(t *testing.T) {
 	t.Run("IsSwitched recognises common truthy strings", func(t *testing.T) {
 		// IsSwitched is what the driver's filter logic reads to decide
-		// whether the switch is "on".  Truthy parsing has historically
+		// whether the switch is "on". Truthy parsing has historically
 		// been a bug magnet (case sensitivity, missing values like "1"
-		// or "yes", etc.) — pin the recognised list.
+		// or "yes", etc.) - pin the recognised list.
 		cases := []struct {
 			val  string
 			want bool
@@ -400,7 +400,7 @@ func TestSwitchFilter(t *testing.T) {
 func TestTimeFilter(t *testing.T) {
 	t.Run("Single / Multiple / Range mode toggles", func(t *testing.T) {
 		// These three are mutually exclusive and surface different
-		// flatpickr configurations on the front-end.  Pin them.
+		// flatpickr configurations on the front-end. Pin them.
 		tf := filter.NewTimeFilterConcrete[FilterModel, arrayQuery]("date")
 		tf.Single()
 		// "single" is the underlying value of config2.ModeSingle; we

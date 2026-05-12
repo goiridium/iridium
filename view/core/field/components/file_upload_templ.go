@@ -126,15 +126,15 @@ func fileUploadInner(fp *FileUpload) templ.Component {
 		if fp.MaxFileSizeBytesInt > 0 {
 			maxFileSizeMB = fmt.Sprintf("%.2fMB", float64(fp.MaxFileSizeBytesInt)/(1024*1024))
 		}
-		name := strings.Replace(fp.FormPathNameStr, "+", "_", -1)
+		name := strings.Replace(fp.DataPathStr, "+", "_", -1)
 		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div id=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var4 string
-		templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(util.HashString(fp.FormPathNameStr + "-upload-container"))
+		templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(util.HashString(fp.DataPathStr + "-upload-container"))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `iridium-core/view/core/field/components/file_upload.templ`, Line: 62, Col: 71}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `iridium-core/view/core/field/components/file_upload.templ`, Line: 62, Col: 67}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
 		if templ_7745c5c3_Err != nil {
@@ -145,9 +145,9 @@ func fileUploadInner(fp *FileUpload) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var5 string
-		templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(fp.FormPathNameStr)
+		templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(fp.DataPathStr)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `iridium-core/view/core/field/components/file_upload.templ`, Line: 64, Col: 38}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `iridium-core/view/core/field/components/file_upload.templ`, Line: 64, Col: 34}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
 		if templ_7745c5c3_Err != nil {

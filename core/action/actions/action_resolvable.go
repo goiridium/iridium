@@ -339,9 +339,19 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalTitle(title 
 }
 
 // ModalDescription sets the descriptive subtitle rendered under the modal
-// title.  See ModalTitle for resolution-time behaviour.
+// title. See ModalTitle for resolution-time behaviour.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalDescription(description string) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	mar.modalDescription = description
+	mar.applyModalChromeIfRegistered()
+	return mar
+}
+
+// ModalSubmitLabel sets the text on the submit button of the form
+// rendered inside this action's modal. Routes onto the form's
+// SubmitLabelStr (a generic form concern) rather than onto the modal
+// header - see net.SubmitLabelConfigurable for the rationale.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalSubmitLabel(label string) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	mar.modalSubmitLabel = label
 	mar.applyModalChromeIfRegistered()
 	return mar
 }
@@ -385,7 +395,7 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalFull() *Acti
 // action_resolvers.go).
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalForm(f net.NetRegisterable) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	// Capture the action's slug so the resolver can build a correct
-	// data-modal-url even if the user didn't also call Callback().  Without
+	// data-modal-url even if the user didn't also call Callback(). Without
 	// this, ActionRouting.SlugStr stays empty and the modal-url ends up
 	// pointing at the panel root + "/modal/form"
 	mar.Actionable.Register(
@@ -409,18 +419,31 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalForm(f net.N
 // title / description / submit-label / size onto the registered form.
 // Called any time one of those values (or the form itself) is set, so
 // callers can supply them in any order.
+//
+// Title and description go through net.ModalConfigurable. Submit label
+// goes through net.SubmitLabelConfigurable independently - they're
+// separate interfaces because submit-label isn't modal-specific (any
+// form may want a custom button label).
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) applyModalChromeIfRegistered() {
 	if mar.Registerable == nil {
 		return
 	}
-	cfg, ok := mar.Registerable.(net.ModalConfigurable)
-	if !ok {
-		return
+	if cfg, ok := mar.Registerable.(net.ModalConfigurable); ok {
+		cfg.WithModalChrome(mar.modalTitle, mar.modalDescription)
 	}
-	cfg.WithModalChrome(mar.modalTitle, mar.modalDescription)
+
 }
 
 // Copy is a deep copy of the ActionResolvable. Not for end user use.
+//
+// Registerable is carried by REFERENCE (not deep-copied) on purpose.
+// The registered form has its routes wired through closures captured
+// against the original at startup; rebinding them to a clone would
+// re-register the same routes on the mux. What the resolver needs at
+// render time is just "Registerable != nil" so the button picks up
+// data-modal-url - and a shared pointer gives us that. Without this
+// field on the copy, RowClickAction's per-row Copy().Resolve(...) would
+// silently strip data-modal-url and the modal would never open.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Copy() IActionResolvable[T] {
 	return &ActionResolvable[RoutingContext, ButtonContext, T]{
 		Actionable:       mar.Actionable.DeepCopy(),
@@ -430,6 +453,7 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Copy() IActionRes
 		SlugResolver:     mar.SlugResolver,
 		ModelDriver:      mar.ModelDriver,
 		Resolver:         mar.Resolver,
+		Registerable:     mar.Registerable,
 		modalTitle:       mar.modalTitle,
 		modalDescription: mar.modalDescription,
 		modalSubmitLabel: mar.modalSubmitLabel,

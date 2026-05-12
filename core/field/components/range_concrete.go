@@ -23,7 +23,7 @@ func NewRangeConcrete(name string) *RangeConcrete {
 }
 
 func (i *RangeConcrete) GetName() string {
-	return i.FormPathNameStr
+	return i.DataPathStr
 }
 
 func (i *RangeConcrete) GenerateImplicitRules() []rules.IRule {

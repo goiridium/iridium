@@ -191,7 +191,7 @@ func registerConcreteResolver[RoutingContext context.CustomSlugContext, ButtonCo
 				att = map[string]any{
 					"data-modal-url": ctx.GetPanelPath() + slug + "/modal/form",
 				}
-				// Optional size hint — modal.js applies a corresponding
+				// Optional size hint - modal.js applies a corresponding
 				// CSS class on the dialog before the content swaps in,
 				// so the modal opens at the right width without a
 				// "first frame" reflow. Empty string means use default.

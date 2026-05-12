@@ -29,6 +29,13 @@ func NewBaseFormFieldLayoutResolvable[T core.Model](name string) *BaseFormFieldL
 		SchemaColumnsArr:             tools.Resolvable[*ctxForm.Field[T], map[string]int]{StaticValue: map[string]int{}, IsStatic: true},
 		FieldRelationships:           make(map[string]any),
 	}
+	// Layouts are TRANSPARENT to the data path by default. The base
+	// field resolvable populates DataSegmentStr with the field's name
+	// for leaf-field behaviour; clear it back to "" here so that
+	// presentational layouts (FormTabs, FormFieldSet, FormCard,
+	// FormGrid, FormWizard, etc.) don't accidentally inject their own
+	// name into descendants' HTML form names.
+	bffr.DataSegmentStr = ""
 	return bffr
 }
 
@@ -64,7 +71,14 @@ func (brfl *BaseFormFieldLayoutResolvable[T]) SetSchemaMap() {
 	tools.SetFieldValue(&brfl.SchemaMap, func(ctx *ctxForm.FormSubmit[T]) map[string]IFormFieldResolvable[T] {
 		var schemaMap = make(map[string]IFormFieldResolvable[T])
 		for _, f := range brfl.SchemaArr.Get(ctx) {
-			schemaMap[f.GetFormPathNameStr()] = f // TODO- name here is fine so long as all field names are unique
+			// Key on data path (HTML form name) so live updates from the
+			// browser find their target. Layouts with no data segment
+			// fall back to tree path.
+			key := f.GetDataPathStr()
+			if key == "" {
+				key = f.GetTreePathStr()
+			}
+			schemaMap[key] = f
 			if layout, ok := f.(IFormFieldLayoutResolvable[T]); ok {
 				schemaMap = tools.MergeMaps(schemaMap, layout.GetFieldMap(ctx))
 			}
@@ -83,22 +97,6 @@ func (brfl *BaseFormFieldLayoutResolvable[T]) GetFieldRelationship() map[string]
 	return brfl.FieldRelationships
 }
 
-func (brfl *BaseFormFieldLayoutResolvable[T]) ISetNestedPrefixKey(prefix string) {
-	brfl.BaseFormFieldResolvable.ISetNestedPrefixKey(prefix)
-	brfl.SchemaArrResolutionMutations = append(brfl.SchemaArrResolutionMutations, func(resolvable IFormFieldResolvable[T]) IFormFieldResolvable[T] {
-		resolvable.ISetNestedPrefixKey(prefix)
-		return resolvable
-	})
-}
-
-func (brfl *BaseFormFieldLayoutResolvable[T]) ISetRelationshipPrefixKey(prefix string) {
-	brfl.BaseFormFieldResolvable.ISetRelationshipPrefixKey(prefix)
-	brfl.SchemaArrResolutionMutations = append(brfl.SchemaArrResolutionMutations, func(resolvable IFormFieldResolvable[T]) IFormFieldResolvable[T] {
-		resolvable.ISetRelationshipPrefixKey(prefix)
-		return resolvable
-	})
-}
-
 func (brfl *BaseFormFieldLayoutResolvable[T]) Resolve(ctx *ctxForm.Field[T]) *BaseFormFieldLayoutConcrete {
 	return bootstrap.MustResolveConcreteWithContext[*BaseFormFieldLayoutResolvable[T], *BaseFormFieldLayoutConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.BaseFormFieldLayoutResolver, brfl,
@@ -114,7 +112,6 @@ func (bf *BaseFormFieldLayoutResolvable[T]) ISetFormRoute(fn routes.SlugResolver
 }
 
 func (brfl *BaseFormFieldLayoutResolvable[T]) Copy() *BaseFormFieldLayoutResolvable[T] {
-
 	return &BaseFormFieldLayoutResolvable[T]{
 		BaseFormFieldResolvable:      brfl.BaseFormFieldResolvable.Copy(),
 		SchemaArr:                    brfl.SchemaArr,

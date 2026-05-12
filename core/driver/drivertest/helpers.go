@@ -1,6 +1,6 @@
 // Package drivertest provides shared test helpers and a behavioural suite for
-// implementations of driver.IDriver[T].  It is intended to be imported by
-// driver-specific test packages only — it is not part of the public API.
+// implementations of driver.IDriver[T]. It is intended to be imported by
+// driver-specific test packages only - it is not part of the public API.
 package drivertest
 
 import (
@@ -60,7 +60,7 @@ func SortableCol[T core.Model](key string) *TestColumn[T] {
 
 // ColWithState creates a plain column with a state-transform callback.
 // The callback receives the raw string value for the cell and may return any
-// replacement string.  Use this to test that drivers invoke the callback and
+// replacement string. Use this to test that drivers invoke the callback and
 // propagate its return value into row.Data.
 func ColWithState[T core.Model](key string, fn func(val string, ctx *ctxDriver.TableCell[T]) string) *TestColumn[T] {
 	return &TestColumn[T]{Key: key, StateCallbackFn: fn}

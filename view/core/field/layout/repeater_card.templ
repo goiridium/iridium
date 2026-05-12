@@ -18,7 +18,7 @@ func NewRepeaterCard(u *repeater.RepeaterCardConcrete) *RepeaterCard {
 
 
 // A single repeater card.  data-repeater-index is the card's old (server-
-// rendered) index — when the user drags a card to a new position, the JS
+// rendered) index - when the user drags a card to a new position, the JS
 // reads these values in DOM order and emits them as Order[] hidden inputs so
 // the server can apply the permutation on the next live request.
 templ (r *RepeaterCard) Component() {

@@ -11,8 +11,8 @@ import (
 
 func init() {
 	// GenerateNotifyCmd renders the notification's templ component, which
-	// requires the notification view to be registered.  Production wires
-	// this up via RegisterDefaultViews on app boot — tests need to do the
+	// requires the notification view to be registered. Production wires
+	// this up via RegisterDefaultViews on app boot - tests need to do the
 	// same so the renderer doesn't fall back to the "encountered an error"
 	// stub.
 	defaults.RegisterDefaultViews()
@@ -23,7 +23,7 @@ func init() {
 func TestNew(t *testing.T) {
 	t.Run("New seeds sane defaults", func(t *testing.T) {
 		// New() is the public entry point.  Whatever defaults it sets are
-		// what every notification will start with — getting these wrong
+		// what every notification will start with - getting these wrong
 		// silently degrades every notification on the platform.  Pin them
 		// explicitly so a refactor can't quietly re-default to e.g.
 		// non-dismissable.
@@ -192,7 +192,7 @@ func TestGenerateNotifyCmd(t *testing.T) {
 		if !cmd.PadHTMLBool {
 			t.Errorf("expected PadHTMLBool=true (default) in cmd")
 		}
-		// Rendered HTML should contain the title — proves the component
+		// Rendered HTML should contain the title - proves the component
 		// actually executed.  We don't pin the full markup since that's
 		// view-internal, but a missing title would mean rendering broke.
 		if !strings.Contains(cmd.HTML, "Heads up") {
@@ -201,14 +201,14 @@ func TestGenerateNotifyCmd(t *testing.T) {
 	})
 
 	t.Run("empty notification renders without panicking", func(t *testing.T) {
-		// Defensive: GenerateNotifyCmd must never panic — Send() is
+		// Defensive: GenerateNotifyCmd must never panic - Send() is
 		// fire-and-forget and any panic would kill the request handler
 		// that triggered the notification.
 		cmd := notification.GenerateNotifyCmd(&notification.Notification{})
 		// Empty notification still produces a valid (if unstyled) cmd.
 		if cmd.HTML == "" {
 			// We don't assert non-empty because the templ might choose
-			// to render nothing for an empty notification — what we
+			// to render nothing for an empty notification - what we
 			// care about is that it returned cleanly.
 			t.Log("note: empty notification rendered to empty HTML; that's fine")
 		}

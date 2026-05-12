@@ -10,7 +10,7 @@ const (
 	// ModalSizeXLarge is roughly 2/3 viewport width
 	ModalSizeXLarge ModalSize = "xl"
 	// ModalSizeFull lets the dialog fill the viewport with a small
-	// margin.  For quasi-page-style modals.
+	// margin. For quasi-page-style modals.
 	ModalSizeFull ModalSize = "full"
 )
 

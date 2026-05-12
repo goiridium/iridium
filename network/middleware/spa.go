@@ -128,7 +128,7 @@ func WrapContent(next http.Handler, w http.ResponseWriter, r *http.Request, p *p
 	} else {
 		// If the status was not OK (e.g., 404, 500), pass through the error page/text.
 		// The header is already committed by WriteHeader so a Write failure here
-		// means the connection is broken; log and move on — we can't send a new
+		// means the connection is broken; log and move on - we can't send a new
 		// status to the client at this point.
 		w.WriteHeader(captured.status)
 		if _, err := w.Write(captured.body.Bytes()); err != nil {

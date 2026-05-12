@@ -1,7 +1,7 @@
 import { test, expect, Page } from '@playwright/test';
 
 /**
- * Table E2E tests — verifies rendering, sorting, searching, and navigation
+ * Table E2E tests - verifies rendering, sorting, searching, and navigation
  * on the Cities table page within the test panel.
  */
 
@@ -20,7 +20,7 @@ async function gotoTable(page: Page) {
 // Basic rendering
 // -----------------------------------------------------------------------
 
-test.describe('Table — rendering', () => {
+test.describe('Table - rendering', () => {
   test('renders the table with data rows', async ({ page }) => {
     await gotoTable(page);
     const rows = page.locator('table tbody tr');
@@ -48,7 +48,7 @@ test.describe('Table — rendering', () => {
 // Column sorting
 // -----------------------------------------------------------------------
 
-test.describe('Table — sorting', () => {
+test.describe('Table - sorting', () => {
   test('clicking Name column header triggers sort request', async ({ page }) => {
     await gotoTable(page);
 
@@ -102,7 +102,7 @@ test.describe('Table — sorting', () => {
 // Row navigation
 // -----------------------------------------------------------------------
 
-test.describe('Table — row navigation', () => {
+test.describe('Table - row navigation', () => {
   test('direct URL navigation to a record view page works', async ({ page }) => {
     // Navigate directly to the view page for city #1 (seeded data)
     await page.goto('/test/city/1/view');

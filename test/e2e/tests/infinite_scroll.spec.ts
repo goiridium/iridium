@@ -1,7 +1,7 @@
 import { test, expect, Page } from '@playwright/test';
 
 /**
- * Infinite scroll E2E tests — verifies that sorting and scrolling on an
+ * Infinite scroll E2E tests - verifies that sorting and scrolling on an
  * infinite-scroll table produces the correct, non-duplicated rows.
  *
  * The seeded dataset has 15 cities (10 on page 1, 5 on page 2 at per-page=10):
@@ -48,7 +48,7 @@ async function waitForTableData(page: Page) {
 // Rendering
 // -----------------------------------------------------------------------
 
-test.describe('Infinite scroll — rendering', () => {
+test.describe('Infinite scroll - rendering', () => {
   test('renders the infinite table with rows', async ({ page }) => {
     await gotoInfiniteTable(page);
     const rows = page.locator('table tbody tr');
@@ -82,10 +82,10 @@ test.describe('Infinite scroll — rendering', () => {
 });
 
 // -----------------------------------------------------------------------
-// Sort — descending order reflects in page 1 results
+// Sort - descending order reflects in page 1 results
 // -----------------------------------------------------------------------
 
-test.describe('Infinite scroll — sorting', () => {
+test.describe('Infinite scroll - sorting', () => {
   test('clicking Name header sorts page 1 descending', async ({ page }) => {
     await gotoInfiniteTable(page);
 
@@ -137,10 +137,10 @@ test.describe('Infinite scroll — sorting', () => {
 });
 
 // -----------------------------------------------------------------------
-// Scroll — loading page 2 while sorted
+// Scroll - loading page 2 while sorted
 // -----------------------------------------------------------------------
 
-test.describe('Infinite scroll — sort + scroll', () => {
+test.describe('Infinite scroll - sort + scroll', () => {
   test('page 2 loads after scrolling to the bottom', async ({ page }) => {
     await gotoInfiniteTable(page);
 
@@ -209,7 +209,7 @@ test.describe('Infinite scroll — sort + scroll', () => {
     );
     await page.waitForTimeout(400);
 
-    // Now change to DESC — this should replace all rows, not append
+    // Now change to DESC - this should replace all rows, not append
     await Promise.all([waitForTableData(page), nameHeader.click()]);
     await page.waitForTimeout(400);
 

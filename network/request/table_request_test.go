@@ -22,7 +22,7 @@ func newReq(query string) *httptest.ResponseRecorder {
 }
 
 // -----------------------------------------------------------------------
-// NewTableRequest — defaults
+// NewTableRequest - defaults
 // -----------------------------------------------------------------------
 
 func TestNewTableRequest_Defaults(t *testing.T) {
@@ -48,7 +48,7 @@ func TestNewTableRequest_Defaults(t *testing.T) {
 }
 
 // -----------------------------------------------------------------------
-// NewTableRequest — pagination
+// NewTableRequest - pagination
 // -----------------------------------------------------------------------
 
 func TestNewTableRequest_Pagination(t *testing.T) {
@@ -95,7 +95,7 @@ func TestNewTableRequest_Pagination(t *testing.T) {
 }
 
 // -----------------------------------------------------------------------
-// NewTableRequest — search
+// NewTableRequest - search
 // -----------------------------------------------------------------------
 
 func TestNewTableRequest_Search(t *testing.T) {
@@ -131,7 +131,7 @@ func TestNewTableRequest_Search(t *testing.T) {
 }
 
 // -----------------------------------------------------------------------
-// NewTableRequest — filters
+// NewTableRequest - filters
 // -----------------------------------------------------------------------
 
 func TestNewTableRequest_Filters(t *testing.T) {
@@ -175,7 +175,7 @@ func TestNewTableRequest_Filters(t *testing.T) {
 		longKey := strings.Repeat("x", request.MaxLength+10)
 		r := httptest.NewRequest("GET", fmt.Sprintf("/table?filter[%s]=val", longKey), nil)
 		tr := request.NewTableRequest(r)
-		// The clamped key won't match filter[ prefix correctly — so it may be 0 or 1 filter
+		// The clamped key won't match filter[ prefix correctly - so it may be 0 or 1 filter
 		// Just verify it doesn't panic and filter keys are bounded
 		for _, f := range tr.Filters {
 			if len(f.Name) > request.MaxLength {
@@ -186,7 +186,7 @@ func TestNewTableRequest_Filters(t *testing.T) {
 }
 
 // -----------------------------------------------------------------------
-// NewTableRequest — sort
+// NewTableRequest - sort
 // -----------------------------------------------------------------------
 
 func TestNewTableRequest_Sort(t *testing.T) {
@@ -251,7 +251,7 @@ func TestNewTableRequest_Sort(t *testing.T) {
 }
 
 // -----------------------------------------------------------------------
-// NewTableRequest — combined
+// NewTableRequest - combined
 // -----------------------------------------------------------------------
 
 func TestNewTableRequest_Combined(t *testing.T) {

@@ -38,7 +38,7 @@ func ReadDriverTemplateConfig(path string) ([]DriverTemplateConfig, error) {
 		}
 	}(file)
 
-	// Strict decoding: unknown keys indicate a typo or stale config — fail
+	// Strict decoding: unknown keys indicate a typo or stale config - fail
 	// loudly rather than silently ignore a field the user thought they set.
 	var root configRoot
 	dec := json.NewDecoder(file)

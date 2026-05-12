@@ -51,7 +51,7 @@ func (r *BaseResource[T]) GetForm() form.FormDefinitionResolvable[T] { return r.
 // tree with the same prefix.
 //
 // This is distinct from Panel.PanelPages (which adds pages *alongside*
-// resources at the panel root) — use Resource.Pages when the page
+// resources at the panel root) - use Resource.Pages when the page
 // conceptually belongs to one resource.
 func (r *BaseResource[T]) Pages(pages ...IPanel.IPanelPage) *BaseResource[T] {
 	// Register sub pages with prefixed slugs

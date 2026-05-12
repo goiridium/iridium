@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ---------------------------------------------------------------------------
-# test-all.sh — run the full Iridium test suite
+# test-all.sh - run the full Iridium test suite
 #
 # Steps:
 #   1. Start Postgres via docker-compose.test.yml
@@ -110,7 +110,7 @@ if $RUN_GO; then
   # full suite (SQLite + Postgres) runs and is expected to pass.
   if [[ -z "${TEST_POSTGRES_DSN:-}" ]]; then
     SKIP_PKGS+=("github.com/iridiumgo/iridium/core/driver/gormdriver")
-    warn "Skipping gormdriver tests (no TEST_POSTGRES_DSN — use --no-postgres to see this warning)"
+    warn "Skipping gormdriver tests (no TEST_POSTGRES_DSN - use --no-postgres to see this warning)"
   fi
 
   # Build the skip pattern for grep
@@ -119,7 +119,7 @@ if $RUN_GO; then
   PACKAGES=$(go list ./... 2>/dev/null | grep -vE "$SKIP_PATTERN" || true)
 
   if [[ -z "$PACKAGES" ]]; then
-    warn "No Go packages found — skipping Go tests"
+    warn "No Go packages found - skipping Go tests"
   else
     set +e
     # shellcheck disable=SC2086

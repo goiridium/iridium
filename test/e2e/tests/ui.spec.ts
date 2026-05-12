@@ -1,7 +1,7 @@
 import { test, expect, Page } from '@playwright/test';
 
 /**
- * UI chrome E2E tests — theme switcher, sidebar toggle, and record view page.
+ * UI chrome E2E tests - theme switcher, sidebar toggle, and record view page.
  *
  * Note: uses waitForLoadState('load') rather than 'networkidle' because
  * Iridium's SSE layer keeps a persistent connection that prevents idle.
@@ -19,7 +19,7 @@ async function waitForThemeButton(page: Page) {
   await page.waitForSelector('[data-main] [x-data="theme_switcher"] button', { timeout: 5_000 }).catch(() => {});
 }
 
-test.describe('UI — theme switcher', () => {
+test.describe('UI - theme switcher', () => {
   test('theme switcher component is present in the page', async ({ page }) => {
     await page.goto('/test/city');
     await page.waitForLoadState('load');
@@ -42,7 +42,7 @@ test.describe('UI — theme switcher', () => {
     const btn = page.locator('[data-main] [x-data="theme_switcher"] button').first();
     const btnCount = await btn.count();
     if (btnCount === 0) {
-      // Fallback: sidebar might be in a state where button isn't rendered — skip gracefully
+      // Fallback: sidebar might be in a state where button isn't rendered - skip gracefully
       test.skip();
       return;
     }
@@ -85,7 +85,7 @@ test.describe('UI — theme switcher', () => {
 // Sidebar toggle
 // -----------------------------------------------------------------------
 
-test.describe('UI — sidebar', () => {
+test.describe('UI - sidebar', () => {
   test('sidebar is rendered on the page', async ({ page }) => {
     await page.goto('/test/city');
     await page.waitForLoadState('load');
@@ -129,7 +129,7 @@ test.describe('UI — sidebar', () => {
 // View page
 // -----------------------------------------------------------------------
 
-test.describe('UI — view page', () => {
+test.describe('UI - view page', () => {
   test('view page renders for city 1', async ({ page }) => {
     await page.goto('/test/city/1/view');
     await page.waitForLoadState('load');
@@ -176,7 +176,7 @@ test.describe('UI — view page', () => {
 // SSE connection
 // -----------------------------------------------------------------------
 
-test.describe('UI — SSE connection', () => {
+test.describe('UI - SSE connection', () => {
   test('page connects to SSE without console errors', async ({ page }) => {
     const errors: string[] = [];
     page.on('console', msg => {

@@ -16,11 +16,11 @@ const (
 	NavLeftTop    string = "nav-left-top"    // below the nav top menu, above links
 	NavLeftBottom string = "nav-left-bottom" // above the user menu footer
 
-	// Content-area hooks (inside #content div — bounded by content padding)
+	// Content-area hooks (inside #content div - bounded by content padding)
 	ContentTop    string = "content-top"
 	ContentBottom string = "content-bottom"
 
-	// Wide content hooks (outside #content div — full width of the main area)
+	// Wide content hooks (outside #content div - full width of the main area)
 	ContentWideTop    string = "content-wide-top"
 	ContentWideBottom string = "content-wide-bottom"
 )

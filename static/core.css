@@ -1288,7 +1288,7 @@
       /* Pin the clear/chevron column to the top-right so it doesn't float
                to the vertical centre when there are many rows of badges */
       [data-select-actions] {
-        @apply self-start pt-[0.3125rem]; /* ~5px — aligns with first badge row */
+        @apply self-start pt-[0.3125rem]; /* ~5px - aligns with first badge row */
       }
 
       [data-select-prefix],
@@ -1988,7 +1988,7 @@
 }
 
 @layer components {
-  /* Overlay — full-viewport backdrop with a subtle blur so the modal feels
+  /* Overlay - full-viewport backdrop with a subtle blur so the modal feels
      anchored above the page rather than floating over a flat dim. */
   .modal-overlay {
     @apply fixed inset-0 z-50 grid place-items-center;
@@ -1996,7 +1996,7 @@
     @apply px-4 sm:px-6;
   }
 
-  /* Dialog — default (medium) width.  Padded to give the form room without
+  /* Dialog - default (medium) width.  Padded to give the form room without
      looking cramped at small sizes; max-height + overflow keep tall forms
      scrollable inside the dialog instead of busting through the viewport. */
   .modal-dialog {
@@ -2011,7 +2011,7 @@
     outline: none;
   }
 
-  /* Size variants — applied via x-bind:class from modal.js based on the
+  /* Size variants - applied via x-bind:class from modal.js based on the
      data-modal-size attribute of the action button that opened the modal.
      "default" (no class) is medium; explicit modifiers override. */
   .modal-size-sm  { @apply max-w-sm; }
@@ -2033,7 +2033,7 @@
     @apply focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2;
   }
 
-  /* Content layout — gentle vertical rhythm between header / form /
+  /* Content layout - gentle vertical rhythm between header / form /
      footer slots without the form having to know about the modal. */
   .modal-content {
     @apply flex flex-col gap-4;
@@ -2620,7 +2620,7 @@
     @apply opacity-50 cursor-not-allowed pointer-events-none underline;
   }
 
-  /* Column visibility popover — tighter width than filter popover */
+  /* Column visibility popover - tighter width than filter popover */
   .col-visibility-popover-content {
     @apply min-w-[180px];
   }

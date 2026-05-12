@@ -17,7 +17,7 @@ type TimeConcrete struct {
 }
 
 func (i *TimeConcrete) GetName() string {
-	return i.FormPathNameStr
+	return i.DataPathStr
 }
 
 func NewTimeConcrete(name string) *TimeConcrete {

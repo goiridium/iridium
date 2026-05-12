@@ -68,7 +68,7 @@ func Serve(mux *http.ServeMux, app *IridiumApp) {
 	// WriteTimeout is deliberately unset so SSE long-lived streams aren't
 	// killed mid-connection; tune here if you introduce non-SSE long polls.
 	//
-	// MaxHeaderBytes caps per-connection header size — this applies to the
+	// MaxHeaderBytes caps per-connection header size - this applies to the
 	// SSE handshake (and any future WebSocket upgrade), not the streamed
 	// body that follows. Go's default is 1 MiB, which is a Slowloris-style
 	// DoS footgun; 64 KiB is generous for legitimate traffic (cookies +

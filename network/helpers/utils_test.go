@@ -61,7 +61,7 @@ func TestUnWrapFilterName(t *testing.T) {
 
 	t.Run("too short returns false", func(t *testing.T) {
 		t.Parallel()
-		// "filter[" (no closing bracket) — length 7 is < len("filter[")+1=8
+		// "filter[" (no closing bracket) - length 7 is < len("filter[")+1=8
 		_, ok := helpers.UnWrapFilterName("filter[")
 		if ok {
 			t.Error("expected ok=false for too-short input")
@@ -131,7 +131,7 @@ func TestUnWrapSortName(t *testing.T) {
 
 	t.Run("too short returns false", func(t *testing.T) {
 		t.Parallel()
-		// "sort[" (no closing bracket) — length 5 is < len("sort[")+1=6
+		// "sort[" (no closing bracket) - length 5 is < len("sort[")+1=6
 		_, ok := helpers.UnWrapSortName("sort[")
 		if ok {
 			t.Error("expected ok=false for too-short input")

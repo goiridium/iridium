@@ -13,7 +13,7 @@ import { test, expect, Page } from '@playwright/test';
  *     component renders the toast.
  *
  * Note: waitForLoadState('networkidle') never settles because SSE keeps a
- * persistent open connection — all tests use 'load' plus explicit waits.
+ * persistent open connection - all tests use 'load' plus explicit waits.
  */
 
 const BASE_URL = '/test/city';
@@ -68,7 +68,7 @@ async function waitForToast(page: Page, timeout = 6_000) {
 // Toast rendering
 // -----------------------------------------------------------------------
 
-test.describe('Notifications — toast rendering', () => {
+test.describe('Notifications - toast rendering', () => {
   test('success notification appears as a toast', async ({ page }) => {
     await gotoAndWaitForAlpine(page);
 
@@ -136,7 +136,7 @@ test.describe('Notifications — toast rendering', () => {
 // Multiple toasts
 // -----------------------------------------------------------------------
 
-test.describe('Notifications — multiple toasts', () => {
+test.describe('Notifications - multiple toasts', () => {
   test('two notifications both appear', async ({ page }) => {
     await gotoAndWaitForAlpine(page);
 
@@ -158,7 +158,7 @@ test.describe('Notifications — multiple toasts', () => {
 // Toast dismissal
 // -----------------------------------------------------------------------
 
-test.describe('Notifications — dismissal', () => {
+test.describe('Notifications - dismissal', () => {
   test('clicking the dismiss button removes the toast', async ({ page }) => {
     await gotoAndWaitForAlpine(page);
 
@@ -170,7 +170,7 @@ test.describe('Notifications — dismissal', () => {
     const closeBtnCount = await closeBtn.count();
 
     if (closeBtnCount === 0) {
-      // Some toast configurations may not render a dismiss button — skip
+      // Some toast configurations may not render a dismiss button - skip
       test.skip();
       return;
     }
@@ -182,7 +182,7 @@ test.describe('Notifications — dismissal', () => {
       () => document.querySelectorAll('.toast-item').length === 0,
       { timeout: 3_000 },
     ).catch(() => {
-      // Dismissed toasts may fade out and detach asynchronously — acceptable
+      // Dismissed toasts may fade out and detach asynchronously - acceptable
     });
   });
 });
@@ -191,7 +191,7 @@ test.describe('Notifications — dismissal', () => {
 // SSE transport
 // -----------------------------------------------------------------------
 
-test.describe('Notifications — SSE transport', () => {
+test.describe('Notifications - SSE transport', () => {
   test('notification endpoint returns 204 when session cookie is present', async ({ page }) => {
     await gotoAndWaitForAlpine(page);
 

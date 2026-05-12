@@ -31,6 +31,11 @@ func TestGetNode(t *testing.T) {
 	})
 
 	t.Run("test nested node navigation", func(t *testing.T) {
+		// "grid" is a presentational layout (FormGrid) and contributes
+		// nothing to its child's DATA path, so mary's FullPath in the
+		// flat map equals just "mary" - gorilla wouldn't see the "grid"
+		// segment either. Tree navigation by NAME ("./grid/mary") still
+		// walks the structural tree regardless of how nodes are keyed.
 		f := form.NewForm[TestForm](nodeDriver).
 			Schema(
 				components.NewInputResolvable[TestForm, string]("joe"),
@@ -49,8 +54,8 @@ func TestGetNode(t *testing.T) {
 			if err != nil {
 				t.Error("Expected to be able to resolve another node via path")
 			}
-			if targetNode.FullPath != "grid::mary" {
-				t.Errorf("Expected path mary, got %s", targetNode.FullPath)
+			if targetNode.Name != "mary" {
+				t.Errorf("Expected to land on 'mary', got %s", targetNode.Name)
 			}
 		}
 		searchPath("./grid/mary")
@@ -72,12 +77,15 @@ func TestGetNode(t *testing.T) {
 
 		searchPath := func(path string) {
 			nodes := root.FlattenNodes()
-			targetNode, err := nodes["grid::mary"].GetNode(path)
+			// FlatForm keys by data path; mary's data path is "mary"
+			// (the grid is data-transparent). Tree-walking by relative
+			// path still gets us back up to the sibling "joe".
+			targetNode, err := nodes["mary"].GetNode(path)
 			if err != nil {
 				t.Error("Expected to be able to resolve another node via path")
 			}
-			if targetNode.FullPath != "joe" {
-				t.Errorf("Expected path joe, got %s", targetNode.FullPath)
+			if targetNode.Name != "joe" {
+				t.Errorf("Expected to land on 'joe', got %s", targetNode.Name)
 			}
 		}
 		searchPath("../joe")
@@ -126,9 +134,13 @@ func TestGetNode(t *testing.T) {
 				t.Errorf("Expected path joe, got %s", targetNode.FullPath)
 			}
 		}
-		searchPath("grid1::grid2::grid3::barry", "../../../../joe", "joe") // one too many out is fine if at root
-		searchPath("grid1::grid2::grid3::barry", "../../../joe", "joe")
-		searchPath("grid1::grid2::harry", "../grid4/grid5/garry", "garry")
+		// Grids are presentational - they contribute nothing to data
+		// paths, so each leaf field is keyed in FlatForm by its own
+		// bare name. Relative tree navigation still works via parent
+		// pointers regardless of how nodes are keyed.
+		searchPath("barry", "../../../../joe", "joe") // one too many out is fine if at root
+		searchPath("barry", "../../../joe", "joe")
+		searchPath("harry", "../grid4/grid5/garry", "garry")
 	})
 	t.Run("test invalid path", func(t *testing.T) {
 		f := form.NewForm[TestForm](nodeDriver).

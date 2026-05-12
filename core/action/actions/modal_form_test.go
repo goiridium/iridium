@@ -22,7 +22,7 @@ import (
 )
 
 // ModalFormUser is a tiny model used purely so the form has somewhere to
-// decode into.  No fields are exercised by the modal-chrome tests; it's
+// decode into. No fields are exercised by the modal-chrome tests; it's
 // here because every form is generic over a model type.
 type ModalFormUser struct {
 	Id   uint
@@ -55,7 +55,7 @@ func TestActionModalSetters(t *testing.T) {
 			t.Fatal("expected form ModalHeaderObj to be populated after ModalForm + setters")
 		}
 		// ModalHeader carries Title and Description (what the wrapper view
-		// renders).  SubmitLabel lives on the form itself (SubmitLabelStr)
+		// renders). SubmitLabel lives on the form itself (SubmitLabelStr)
 		// because it's a generic form concern, not modal-specific.
 		if header.Title != "Hi" || header.Description != "Body" {
 			t.Errorf("unexpected header contents: %+v", header)
@@ -90,7 +90,7 @@ func TestActionModalSetters(t *testing.T) {
 
 	t.Run("ModalForm without any chrome setters yields empty-but-valid chrome", func(t *testing.T) {
 		// We populate ModalHeaderObj on ModalForm() even when nothing's
-		// been set so the form view can detect "this is in a modal" — the
+		// been set so the form view can detect "this is in a modal" - the
 		// view conditions on each field being non-empty for rendering, so
 		// empty stays invisible.
 		f := newModalTestForm()
@@ -104,7 +104,7 @@ func TestActionModalSetters(t *testing.T) {
 	})
 
 	t.Run("registerable that doesn't implement ModalConfigurable is silently skipped", func(t *testing.T) {
-		// Defensive: type-assertion failure is a no-op.  Action lifecycle
+		// Defensive: type-assertion failure is a no-op. Action lifecycle
 		// shouldn't panic when the registerable isn't a form (or any
 		// future registerable that doesn't opt into modal chrome).
 		dummy := &fakeNonFormRegisterable{}
@@ -117,9 +117,9 @@ func TestActionModalSetters(t *testing.T) {
 			ModalForm(dummy)
 		if dummy.slug == "" {
 			// We did still hand the registerable a slug via SetSlug,
-			// only the chrome forwarding is skipped.  Slug-setting
+			// only the chrome forwarding is skipped. Slug-setting
 			// happens lazily inside the actionable closure though, so
-			// we can't assert it directly without registering routes —
+			// we can't assert it directly without registering routes -
 			// this is just a no-panic smoke test.
 		}
 	})
@@ -168,7 +168,7 @@ func TestModalFormRendersChrome(t *testing.T) {
 		if concrete.ModalHeaderObj.Description != "This is shown to admins." {
 			t.Errorf("Description: expected %q, got %q", "This is shown to admins.", concrete.ModalHeaderObj.Description)
 		}
-		// Submit label lives on the form itself, not on ModalHeader —
+		// Submit label lives on the form itself, not on ModalHeader -
 		// generic form concern, see core/form/form_concrete.go.
 		if concrete.SubmitLabelStr != "Save" {
 			t.Errorf("SubmitLabelStr: expected %q, got %q", "Save", concrete.SubmitLabelStr)
@@ -176,14 +176,14 @@ func TestModalFormRendersChrome(t *testing.T) {
 	})
 
 	// Note: ModalSize end-to-end is exercised by TestActionModalURL/
-	// data-modal-size_is_set_... rather than here.  Size is a client-side
+	// data-modal-size_is_set_... rather than here. Size is a client-side
 	// concern (data-modal-size on the button → JS applies the CSS class
 	// before the htmx swap), not a form-side concern, so it doesn't
 	// appear on FormConcrete.
 
 	t.Run("ModalSize convenience methods all reach the action's button", func(t *testing.T) {
 		// All five wrappers must produce the corresponding data-modal-size
-		// attribute on the resolved button — easy to typo a string in any
+		// attribute on the resolved button - easy to typo a string in any
 		// one of them and have the modal silently fall back to default.
 		cases := []struct {
 			name string
@@ -219,24 +219,8 @@ func TestModalFormRendersChrome(t *testing.T) {
 		}
 	})
 
-	t.Run("__legacy_unreachable", func(t *testing.T) {
-		// Anchor block to keep the diff lean; the loop above replaces
-		// this scope's body. Kept syntactically valid in case downstream
-		// linters complain about empty t.Run.
-		_ = func() {
-			f := newModalTestForm()
-			if f.ModalHeaderObj == nil {
-				t.Fatal("chrome not set")
-				}
-				if string(f.ModalHeaderObj.Size) != c.want {
-					t.Errorf("expected size %q, got %q", c.want, f.ModalHeaderObj.Size)
-				}
-			})
-		}
-	})
-
 	t.Run("forms not wrapped by a modal action have nil chrome (no regression)", func(t *testing.T) {
-		// Standalone forms must NOT pick up chrome out of nowhere — this
+		// Standalone forms must NOT pick up chrome out of nowhere - this
 		// is the unsupported-feature-still-works guarantee.
 		def := form.NewForm[ModalFormUser](modalFormDriver).
 			Schema(components.NewInputResolvable[ModalFormUser, string]("Name"))
@@ -266,7 +250,7 @@ func TestModalFormRendersChrome(t *testing.T) {
 		}
 
 		fPlain := newModalTestForm()
-		// No ModalForm() call — just a standalone form.  Override must
+		// No ModalForm() call - just a standalone form. Override must
 		// remain empty so the default (FormViewBase) wins.
 		if fPlain.FillViewOverride != "" {
 			t.Errorf("expected standalone form FillViewOverride to be empty, got %q", fPlain.FillViewOverride)
@@ -274,11 +258,11 @@ func TestModalFormRendersChrome(t *testing.T) {
 	})
 
 	t.Run("ModalSubmitLabel propagates to form-level SubmitLabelStr (form view sees it without modal awareness)", func(t *testing.T) {
-		// Submit-button label is a generic form concern — any form may
-		// customize it.  The modal flow piggy-backs on the form-level
+		// Submit-button label is a generic form concern - any form may
+		// customize it. The modal flow piggy-backs on the form-level
 		// SubmitLabelStr internally, so the form view doesn't have to
 		// branch on ModalHeaderObj just to render the right button
-		// text.  This is the API guarantee that lets form.templ stay
+		// text. This is the API guarantee that lets form.templ stay
 		// modal-agnostic.
 		f := newModalTestForm()
 		newAction("notify").ModalSubmitLabel("Send notification").ModalForm(f)
@@ -288,7 +272,7 @@ func TestModalFormRendersChrome(t *testing.T) {
 	})
 
 	t.Run("WithSubmitLabel works on a non-modal form too", func(t *testing.T) {
-		// Generic API check — submit label customization isn't gated
+		// Generic API check - submit label customization isn't gated
 		// behind the modal flow.
 		f := newModalTestForm().WithSubmitLabel("Save and continue")
 		if f.SubmitLabelStr != "Save and continue" {
@@ -301,8 +285,8 @@ func TestModalFormRendersChrome(t *testing.T) {
 
 // The action's resolved button must carry a data-modal-url attribute
 // pointing at <panel>/<action-slug>/modal/form so the front-end click-handler
-// (modal.js) can fetch the form HTML and pop the modal.  If this URL is
-// wrong the modal silently never opens — exactly the kind of soft failure
+// (modal.js) can fetch the form HTML and pop the modal. If this URL is
+// wrong the modal silently never opens - exactly the kind of soft failure
 // users have already hit on this feature.
 func TestActionModalURL(t *testing.T) {
 	t.Run("action with ModalForm gets data-modal-url; ones without don't", func(t *testing.T) {
@@ -316,7 +300,7 @@ func TestActionModalURL(t *testing.T) {
 		// Resolve via the action's own resolver path so we exercise the
 		// real attribute-generation branch (Registerable != nil).
 		// Use a real request so GetPanelPath() inside the resolver
-		// doesn't panic on a nil Request — this matches what production
+		// doesn't panic on a nil Request - this matches what production
 		// hands the resolver.
 		ctx := &ctxAction.Action{
 			Context: actionCtx(),
@@ -327,7 +311,7 @@ func TestActionModalURL(t *testing.T) {
 		if !hasModalURL {
 			t.Fatalf("expected modal action to have data-modal-url attribute; got %+v", modalConcrete.GetButtonBlock().AttributesMap)
 		}
-		// The URL should end with "/modal/form" — that's the convention
+		// The URL should end with "/modal/form" - that's the convention
 		// modal.js relies on, and changing it requires updating the JS.
 		urlStr, _ := modalURL.(string)
 		if !endsWith(urlStr, "/modal/form") {
@@ -344,7 +328,7 @@ func TestActionModalURL(t *testing.T) {
 		// modal.js applies the size class BEFORE the htmx swap fires
 		// so the dialog opens at the right width on first paint. If
 		// the attribute is missing or wrong, the modal opens at
-		// default size and visibly resizes when the form lands —
+		// default size and visibly resizes when the form lands -
 		// classic "first frame jank" bug.
 		ctx := &ctxAction.Action{Context: actionCtx()}
 
@@ -356,7 +340,7 @@ func TestActionModalURL(t *testing.T) {
 			t.Errorf("data-modal-size: expected %q, got %v", want, got)
 		}
 
-		// Default size — attribute should be absent so CSS falls
+		// Default size - attribute should be absent so CSS falls
 		// through to .modal-dialog defaults rather than .modal-size-md
 		// (which differs by margin/padding).
 		fDefault := newModalTestForm()
@@ -379,7 +363,7 @@ func TestActionModalURL(t *testing.T) {
 
 		// Drive the actionable closures (this is what panel boot does).
 		// Use a real mux so the form's RegisterRoutes inside the inner
-		// closure doesn't panic on a nil mux — we don't care about the
+		// closure doesn't panic on a nil mux - we don't care about the
 		// routes here, only that the slug-capture closure runs.
 		mux := wrapper.NewGeneralMux(http.NewServeMux())
 		a.GetActionable().Execute(mux)
@@ -422,7 +406,7 @@ func endsWith(s, suffix string) bool {
 // ---------- helpers ----------
 
 // newAction builds an ActionResolvable in the simplest configuration we
-// can — a panel-page-level action over the `any` model.  All the modal
+// can - a panel-page-level action over the `any` model. All the modal
 // wiring under test lives on ActionResolvable itself and is independent of
 // which specific routing/button context we pick.
 func newAction(name string) *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any] {
@@ -440,7 +424,7 @@ func actionCtx() context.Context {
 }
 
 // fakeNonFormRegisterable satisfies NetRegisterable but NOT
-// ModalConfigurable — used to verify the action skips chrome forwarding
+// ModalConfigurable - used to verify the action skips chrome forwarding
 // gracefully when handed something that isn't a form.
 type fakeNonFormRegisterable struct {
 	slug string

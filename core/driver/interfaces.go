@@ -11,7 +11,7 @@ import (
 // framework needs to render tables and run form submissions.
 //
 // The Supports* flags advertise optional capabilities. A driver that returns
-// false from SupportsFiltering is still valid — the framework hides the
+// false from SupportsFiltering is still valid - the framework hides the
 // filter UI. Drivers that return true must also implement IQueryableDriver
 // so the framework can push filter/search/sort into the query plan; otherwise
 // the framework falls back to in-memory filtering of ListQuery results.
@@ -26,7 +26,7 @@ type IDriver[T core.Model] interface {
 	// and filters. Pagination and sorting live on ctx.
 	ListQuery(columns []IDriverColumn[T], filters []IDriverFilter[T], ctx *ctxDriver.Column) (*ListQueryResult[T], error)
 	// FindByID returns the row whose primary key matches id, optionally
-	// preloading the named relations (driver-specific — a flat array driver
+	// preloading the named relations (driver-specific - a flat array driver
 	// can ignore them).
 	FindByID(id string, relations ...string) (*T, error)
 

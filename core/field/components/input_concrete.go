@@ -31,7 +31,7 @@ func NewInputConcrete(name string) *InputConcrete {
 //}
 
 func (i *InputConcrete) GetName() string {
-	return i.FormPathNameStr
+	return i.DataPathStr
 }
 
 func (i *InputConcrete) Description(description string) *InputConcrete {

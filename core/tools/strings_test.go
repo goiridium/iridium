@@ -47,7 +47,7 @@ func TestFastToString(t *testing.T) {
 
 func TestFastToString_DefaultCase(t *testing.T) {
 	t.Parallel()
-	// A struct falls through to fmt.Sprintf — just ensure it doesn't panic
+	// A struct falls through to fmt.Sprintf - just ensure it doesn't panic
 	type myStruct struct{ Name string }
 	v := reflect.ValueOf(myStruct{Name: "test"})
 	result := tools.FastToString(v)

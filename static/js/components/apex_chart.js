@@ -18,7 +18,7 @@ export const apex_chart = () => ({
     },
 
     initChart() {
-        // Read config from data attributes (CSP-safe — no inline expression args)
+        // Read config from data attributes (CSP-safe - no inline expression args)
         const categories = JSON.parse(this.$el.dataset.chartCategories || '[]');
         const series = JSON.parse(this.$el.dataset.chartSeries || '[]');
         const height = parseInt(this.$el.dataset.chartHeight) || 280;
@@ -43,7 +43,7 @@ export const apex_chart = () => ({
         const mutedForeground = getComputedStyle(document.documentElement)
             .getPropertyValue('--color-muted-foreground').trim();
 
-        // CSS variables can be oklch() values — appending a hex alpha suffix produces an invalid
+        // CSS variables can be oklch() values - appending a hex alpha suffix produces an invalid
         // color. Use theme-aware rgba values for borders/text instead.
         const isDark = document.documentElement.classList.contains('dark');
         const gridBorderColor = isDark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.08)';
@@ -129,7 +129,7 @@ const initPendingCharts = () => {
         wrapper.removeAttribute('x-ignore');
         wrapper.removeAttribute('data-apex-chart-pending');
 
-        // Set x-data to the registered component name (no args — CSP-safe)
+        // Set x-data to the registered component name (no args - CSP-safe)
         wrapper.setAttribute('x-data', 'global_apex_charts');
 
         // Use nextTick to ensure DOM updates are processed

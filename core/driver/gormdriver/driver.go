@@ -180,10 +180,10 @@ func (d *GormDriver[T]) Update(v ...*T) ([]*T, error) {
 			d.globalQueryFn(query)
 		}
 
-		// Zero the PK on a shallow copy before passing to Updates.  GORM emits
+		// Zero the PK on a shallow copy before passing to Updates. GORM emits
 		// any non-zero PK in the struct as an additional AND clause; for string
 		// PKs this is emitted unquoted (raw SQL identifier), which causes a
-		// syntax error in SQLite.  The explicit Where clause below is the
+		// syntax error in SQLite. The explicit Where clause below is the
 		// authoritative row selector, so the PK on the copy is not needed.
 		cpy := *item
 		if idFieldName != "" {
@@ -300,8 +300,8 @@ func (d *GormDriver[T]) QueryBuilder(columns []driver.IDriverColumn[T], filterMa
 		d.globalQueryFn(query)
 	}
 
-	// Preload relationships.  First, collect relationship names from columns
-	// that carry an explicit Relationship.  Then fall back to the legacy
+	// Preload relationships. First, collect relationship names from columns
+	// that carry an explicit Relationship. Then fall back to the legacy
 	// dot-sniffing heuristic for columns that do not yet carry relationship
 	// metadata (backward compatible).
 	relations := d.GetRelationships(columnKeys)

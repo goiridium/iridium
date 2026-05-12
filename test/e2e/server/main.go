@@ -1,4 +1,4 @@
-// E2E test server — serves the basic_app integration panel on port 8787.
+// E2E test server - serves the basic_app integration panel on port 8787.
 // Used exclusively by Playwright tests. Not for production.
 package main
 
@@ -10,9 +10,9 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
-	iridiumconfig "github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views/defaults/hooks"
+	iridiumconfig "github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/driver/gormdriver"
 	"github.com/iridiumgo/iridium/core/iridium"
 	"github.com/iridiumgo/iridium/core/logger"
@@ -36,7 +36,7 @@ func main() {
 
 	cfg := iridiumconfig.NewIridiumConfig()
 	cfg.AppName = "Iridium E2E"
-	// Test-only keys — never use in production
+	// Test-only keys - never use in production
 	cfg.AppKey = "dGVzdC1hcHAta2V5LWZvci11bml0LXRlc3Rpbmctb25seS10ZXN0aW5n"
 	cfg.AppEncryptionKey = "dGVzdC1lbmMta2V5LWZvcnRlc3Q="
 	cfg.AppEnv = "test"
@@ -52,25 +52,25 @@ func main() {
 	// In a real app these would be proper templ components defined in a .templ file.
 	// Here we use templ.ComponentFunc so no code generation step is required.
 
-	// Page-level header — spans the full body, outside the sidebar layout.
+	// Page-level header - spans the full body, outside the sidebar layout.
 	bootstrap.RegisterStaticView(hooks.RootTop, templ.ComponentFunc(func(_ context.Context, w io.Writer) error {
 		_, err := io.WriteString(w, `<header style="background:#1e293b;color:#e2e8f0;padding:.75rem 1.5rem;font-size:.875rem;border-bottom:1px solid #334155;">Custom Page Header</header>`)
 		return err
 	}))
 
-	// Page-level footer — spans the full body, outside the sidebar layout.
+	// Page-level footer - spans the full body, outside the sidebar layout.
 	bootstrap.RegisterStaticView(hooks.RootBottom, templ.ComponentFunc(func(_ context.Context, w io.Writer) error {
 		_, err := io.WriteString(w, `<footer style="background:#1e293b;color:#94a3b8;padding:.75rem 1.5rem;font-size:.75rem;border-top:1px solid #334155;text-align:center;">Custom Page Footer</footer>`)
 		return err
 	}))
 
-	// Content-area header — sits at the top of the main content section, inside the sidebar layout.
+	// Content-area header - sits at the top of the main content section, inside the sidebar layout.
 	bootstrap.RegisterStaticView(hooks.ContentTop, templ.ComponentFunc(func(_ context.Context, w io.Writer) error {
 		_, err := io.WriteString(w, `<div style="padding:.5rem 1rem;background:#0f172a;color:#94a3b8;font-size:.75rem;border-bottom:1px solid #1e293b;">Content Area Header</div>`)
 		return err
 	}))
 
-	// Content-area footer — sits at the bottom of the main content section, inside the sidebar layout.
+	// Content-area footer - sits at the bottom of the main content section, inside the sidebar layout.
 	bootstrap.RegisterStaticView(hooks.ContentBottom, templ.ComponentFunc(func(_ context.Context, w io.Writer) error {
 		_, err := io.WriteString(w, `<div style="padding:.5rem 1rem;background:#0f172a;color:#94a3b8;font-size:.75rem;border-top:1px solid #1e293b;">Content Area Footer</div>`)
 		return err
@@ -91,10 +91,10 @@ func main() {
 // handleTestNotify sends a notification directly to the anonymous SSE session
 // identified by the ir-anon-id cookie.  Query params:
 //
-//	type        — success | danger | warning | info  (default: info)
-//	title       — notification title (default: "Test Notification")
-//	description — optional description
-//	timeout     — timeout in ms (default: 30000 so Playwright has time to assert)
+//	type        - success | danger | warning | info  (default: info)
+//	title       - notification title (default: "Test Notification")
+//	description - optional description
+//	timeout     - timeout in ms (default: 30000 so Playwright has time to assert)
 func handleTestNotify(w http.ResponseWriter, r *http.Request) {
 	cookie, err := r.Cookie("ir-anon-id")
 	if err != nil || cookie.Value == "" {
