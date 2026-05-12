@@ -3,6 +3,7 @@ package table
 import (
 	"net/http"
 
+	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
@@ -34,7 +35,8 @@ func RegisterTableResolvers[T core.Model]() {
 				PaginateBool:            rt.TableDefinition.PaginateBool,
 				PaginationStyleStr:      rt.TableDefinition.PaginationStyleStr.Get(ctx),
 				InfiniteScrollBool:      rt.TableDefinition.InfiniteScrollBool.Get(ctx),
-				ClickUrlStr:             rt.TableDefinition.ClickUrlStr,
+				ClickUrlStr:              rt.TableDefinition.ClickUrlStr,
+				RowClickActionResolvable: rt.TableDefinition.RowClickActionResolvable,
 				BulkActionPositionStr:   rt.TableDefinition.BulkActionPositionStr.Get(ctx),
 				ActiveFilterPositionStr: rt.TableDefinition.ActiveFilterPositionStr.Get(ctx),
 				PollMsInt:               rt.TableDefinition.PollMsInt.Get(ctx),
@@ -113,6 +115,19 @@ func RegisterTableResolvers[T core.Model]() {
 					concreteGroupedActions = concreteTable.GroupedActions.Resolve(tableRowActionContext)
 				}
 
+				// Resolve the optional row-click action down to its
+				// concrete attributes — these (hx-post / hx-confirm /
+				// data-modal-url / etc.) are spread onto the <tr> by
+				// the row template so the row click drives the same
+				// machinery as a regular action button.
+				var rowClickAttrs templ.Attributes
+				if concreteTable.RowClickActionResolvable != nil {
+					resolved := concreteTable.RowClickActionResolvable.Copy().Resolve(tableRowActionContext)
+					if resolved != nil {
+						rowClickAttrs = resolved.GetButtonBlock().AttributesMap
+					}
+				}
+
 				// Create row instance
 				tr := TableRowInstance[T]{
 					ID:                      rowResult.ID,
@@ -121,6 +136,7 @@ func RegisterTableResolvers[T core.Model]() {
 					GroupedActions:          concreteGroupedActions,
 					IsSelectable:            concreteTable.HasABulkAction(),
 					ClickUrl:                concreteTable.ClickUrlStr.Get(rowContext),
+					RowClickAttributes:      rowClickAttrs,
 					IsInfiniteTrigger:       concreteTable.InfiniteScrollBool == true && rowResult.ID == data.Rows[len(data.Rows)-1].ID,
 					InfiniteTriggerUrl:      panelPath + concreteTable.Slug + "/table/row",
 					InfiniteTriggerNextPage: int(data.Page + 1),
