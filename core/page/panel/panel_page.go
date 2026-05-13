@@ -25,6 +25,7 @@ type PanelPageResolvable[PageContext iridiumContext.CustomContext, T core.Model]
 	HasBreadCrumbsBool tools.Resolvable[PageContext, bool]
 	HeaderActionsArr   []actions.IActionResolvable[T]
 	HeaderWidgetsArr   []widget.IWidgetResolvable
+	FooterWidgetsArr   []widget.IWidgetResolvable
 	ContentSizeEnum    tools.Resolvable[PageContext, enum.PageSize]
 }
 
@@ -50,6 +51,9 @@ func NewPanelPage[PageContext iridiumContext.CustomContext, T core.Model](name s
 
 func (ppr *PanelPageResolvable[PageContext, T]) GetHeaderWidgets() []widget.IWidgetResolvable {
 	return ppr.HeaderWidgetsArr
+}
+func (ppr *PanelPageResolvable[PageContext, T]) GetFooterWidgets() []widget.IWidgetResolvable {
+	return ppr.FooterWidgetsArr
 }
 
 func (ppr *PanelPageResolvable[PageContext, T]) GetCarrier() *traits.Actionable {
@@ -81,6 +85,9 @@ func (ppr *PanelPageResolvable[PageContext, T]) RegisterRoutes(mux wrapper.IMux)
 	for _, w := range ppr.HeaderWidgetsArr {
 		w.RegisterRoutes(mux)
 	}
+	for _, w := range ppr.FooterWidgetsArr {
+		w.RegisterRoutes(mux)
+	}
 	ppr.Carrier.Execute(mux)
 }
 
@@ -105,6 +112,7 @@ type PanelPageConcrete struct {
 	HeaderActionsArr   []actions.IActionConcrete
 	IconObj            *icon.Icon
 	HeaderWidgetsArr   []widget.IWidgetConcrete
+	FooterWidgetsArr   []widget.IWidgetConcrete
 	ContentSizeEnum    enum.PageSize
 	PageTabsArr        []PageTabConcrete
 }

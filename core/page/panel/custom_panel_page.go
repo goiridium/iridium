@@ -148,6 +148,12 @@ func (cpp *CustomPanelPage) HeaderWidgets(widgets ...widget.IWidgetResolvable) *
 	return cpp
 }
 
+// FooterWidgets accepts a list of widgets to be displayed in the footer of the page (beneath the submit for a form page).
+func (cpp *CustomPanelPage) FooterWidgets(widgets ...widget.IWidgetResolvable) *CustomPanelPage {
+	cpp.PanelPageResolvable.FooterWidgetsArr = widgets
+	return cpp
+}
+
 // HeaderActions accepts a list of actions to be displayed on the right side of the header of the page.
 // TODO - update generate builders method for type here
 func (cpp *CustomPanelPage) HeaderActions(actions ...actions.IActionResolvable[any]) *CustomPanelPage {
