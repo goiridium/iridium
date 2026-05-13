@@ -23,24 +23,24 @@ func RegisterTableResolvers[T core.Model]() {
 	bootstrap.RegisterContextResolver[*TableResolvable[T], *TableConcrete[T], *ctxDriver.Column](
 		resolvers.TableResolver, func(ctx *ctxDriver.Column, rt *TableResolvable[T]) (*TableConcrete[T], error) {
 			return &TableConcrete[T]{
-				Slug:                    rt.RootSlug,
-				ColumnsMap:              rt.ResolveColumns(ctx),
-				HeaderActionsArr:        rt.ResolveHeaderActions(ctx),
-				BulkActionsArr:          rt.ResolveBulkActions(ctx),
-				ActionsArr:              rt.TableDefinition.ActionsArr,
-				GroupedActions:          rt.TableDefinition.GroupedAction,
-				SortArr:                 rt.TableDefinition.Sort,
-				FiltersMap:              rt.TableDefinition.FiltersMap,
-				PaginationPerPageArr:    rt.TableDefinition.PaginationPerPageArr.Get(ctx),
-				PaginateBool:            rt.TableDefinition.PaginateBool,
-				PaginationStyleStr:      rt.TableDefinition.PaginationStyleStr.Get(ctx),
-				InfiniteScrollBool:      rt.TableDefinition.InfiniteScrollBool.Get(ctx),
+				Slug:                     rt.RootSlug,
+				ColumnsMap:               rt.ResolveColumns(ctx),
+				HeaderActionsArr:         rt.ResolveHeaderActions(ctx),
+				BulkActionsArr:           rt.ResolveBulkActions(ctx),
+				ActionsArr:               rt.TableDefinition.ActionsArr,
+				GroupedActions:           rt.TableDefinition.GroupedAction,
+				SortArr:                  rt.TableDefinition.Sort,
+				FiltersMap:               rt.TableDefinition.FiltersMap,
+				PaginationPerPageArr:     rt.TableDefinition.PaginationPerPageArr.Get(ctx),
+				PaginateBool:             rt.TableDefinition.PaginateBool,
+				PaginationStyleStr:       rt.TableDefinition.PaginationStyleStr.Get(ctx),
+				InfiniteScrollBool:       rt.TableDefinition.InfiniteScrollBool.Get(ctx),
 				ClickUrlStr:              rt.TableDefinition.ClickUrlStr,
 				RowClickActionResolvable: rt.TableDefinition.RowClickActionResolvable,
-				BulkActionPositionStr:   rt.TableDefinition.BulkActionPositionStr.Get(ctx),
-				ActiveFilterPositionStr: rt.TableDefinition.ActiveFilterPositionStr.Get(ctx),
-				PollMsInt:               rt.TableDefinition.PollMsInt.Get(ctx),
-				SearchDebounceMsInt:     rt.TableDefinition.SearchDebounceMsInt.Get(ctx),
+				BulkActionPositionStr:    rt.TableDefinition.BulkActionPositionStr.Get(ctx),
+				ActiveFilterPositionStr:  rt.TableDefinition.ActiveFilterPositionStr.Get(ctx),
+				PollMsInt:                rt.TableDefinition.PollMsInt.Get(ctx),
+				SearchDebounceMsInt:      rt.TableDefinition.SearchDebounceMsInt.Get(ctx),
 			}, nil
 		},
 	)
@@ -57,9 +57,14 @@ func RegisterTableResolvers[T core.Model]() {
 	bootstrap.RegisterContextResolver[*TableResolvable[T], *TableInstance[T], *ctxDriver.Column](
 		resolvers.TableResolverList,
 		func(ctx *ctxDriver.Column, v *TableResolvable[T]) (*TableInstance[T], error) {
+			// Resolve the driver
+			d := v.TableDefinition.ModelDriver.Get(&ctxDriver.Resolve{
+				Context: ctx.Context,
+			})
+
 			panelPath := ctx.GetPanelPath()
 			concreteTable := *v.Resolve(ctx)
-			if v.TableDefinition.ModelDriver == nil {
+			if d == nil {
 				logger.Assert("ModelDriver not set for table. Aborting render...")
 				return &TableInstance[T]{}, nil
 			}
@@ -69,7 +74,7 @@ func RegisterTableResolvers[T core.Model]() {
 				driverFilters = append(driverFilters, filter.GetDriverFilter())
 			}
 
-			data, err := v.TableDefinition.ModelDriver.ListQuery(concreteTable.DriverColumns(), driverFilters, ctx)
+			data, err := d.ListQuery(concreteTable.DriverColumns(), driverFilters, ctx)
 			if err != nil {
 				return &TableInstance[T]{}, err
 			}
