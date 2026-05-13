@@ -168,7 +168,7 @@ func resolveBasePanelPage[Context context.CustomContext, T core.Model](ctx Conte
 		headerWidgets = append(headerWidgets, wid.ResolveViaRequest(ctx.GetRequest(), ctx.GetWriter()))
 	}
 	var footerWidgets = make([]widget.IWidgetConcrete, 0, len(v.FooterWidgetsArr))
-	for _, wid := range v.HeaderWidgetsArr {
+	for _, wid := range v.FooterWidgetsArr {
 		footerWidgets = append(footerWidgets, wid.ResolveViaRequest(ctx.GetRequest(), ctx.GetWriter()))
 	}
 
