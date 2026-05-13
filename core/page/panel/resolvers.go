@@ -163,9 +163,13 @@ func resolveBasePanelPage[Context context.CustomContext, T core.Model](ctx Conte
 		headerActions = append(headerActions, a.Resolve(ctx))
 	}
 
-	var widgets = make([]widget.IWidgetConcrete, 0, len(v.HeaderWidgetsArr))
+	var headerWidgets = make([]widget.IWidgetConcrete, 0, len(v.HeaderWidgetsArr))
 	for _, wid := range v.HeaderWidgetsArr {
-		widgets = append(widgets, wid.ResolveViaRequest(ctx.GetRequest(), ctx.GetWriter()))
+		headerWidgets = append(headerWidgets, wid.ResolveViaRequest(ctx.GetRequest(), ctx.GetWriter()))
+	}
+	var footerWidgets = make([]widget.IWidgetConcrete, 0, len(v.FooterWidgetsArr))
+	for _, wid := range v.HeaderWidgetsArr {
+		footerWidgets = append(footerWidgets, wid.ResolveViaRequest(ctx.GetRequest(), ctx.GetWriter()))
 	}
 
 	pageTabs := buildPageTabs(ctx, v.PanelNavElement.GetPageTabs())
@@ -176,7 +180,8 @@ func resolveBasePanelPage[Context context.CustomContext, T core.Model](ctx Conte
 		DescriptionStr:     v.DescriptionStr.Get(ctx),
 		HasBreadCrumbsBool: v.HasBreadCrumbsBool.Get(ctx),
 		HeaderActionsArr:   headerActions,
-		HeaderWidgetsArr:   widgets,
+		HeaderWidgetsArr:   headerWidgets,
+		FooterWidgetsArr:   footerWidgets,
 		ContentSizeEnum:    v.ContentSizeEnum.Get(ctx),
 		PageTabsArr:        pageTabs,
 	}, nil

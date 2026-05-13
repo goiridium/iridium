@@ -61,6 +61,9 @@ func (ptp *PanelFormRecordPage[T]) RegisterRoutes(mux wrapper.IMux) {
 	for _, w := range ptp.HeaderWidgetsArr {
 		w.RegisterRoutes(scopedMux)
 	}
+	for _, w := range ptp.FooterWidgetsArr {
+		w.RegisterRoutes(scopedMux)
+	}
 	for _, a := range ptp.GetSubPages() {
 		a.RegisterRoutes(scopedMux)
 	}
@@ -145,6 +148,12 @@ func (cpp *PanelFormRecordPage[T]) HasBreadCrumbsFn(fn func(ctx *ctxPanel.PanelP
 // HeaderWidgets accepts a list of widgets to be displayed in the header of the page.
 func (cpp *PanelFormRecordPage[T]) HeaderWidgets(widgets ...widget.IWidgetResolvable) *PanelFormRecordPage[T] {
 	cpp.PanelPageResolvable.HeaderWidgetsArr = widgets
+	return cpp
+}
+
+// FooterWidgets accepts a list of widgets to be displayed in the footer of the page (beneath the submit for a form page).
+func (cpp *PanelFormRecordPage[T]) FooterWidgets(widgets ...widget.IWidgetResolvable) *PanelFormRecordPage[T] {
+	cpp.PanelPageResolvable.FooterWidgetsArr = widgets
 	return cpp
 }
 
