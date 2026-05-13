@@ -14,6 +14,7 @@ type IPanelPage interface {
 	page.IPage
 	IPanelNavElement
 	GetHeaderWidgets() []widget.IWidgetResolvable
+	GetFooterWidgets() []widget.IWidgetResolvable
 	GetCarrier() *traits.Actionable
 }
 
