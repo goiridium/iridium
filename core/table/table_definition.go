@@ -9,7 +9,6 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/iridium/id"
-	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/table/action"
 	"github.com/iridiumgo/iridium/core/table/config"
 	"github.com/iridiumgo/iridium/core/table/filter"
@@ -19,29 +18,29 @@ import (
 
 // TableDefinition is a structure that contains the required options to render out a data table in Iridium.
 // They require a dedicated Driver to source the data for the table prior to rendering.
-type TableDefinition[M core.Model] struct {
+type TableDefinition[T core.Model] struct {
 	*action2.Actionable
 	*id.FEIdable
 	TitleStr             tools.Resolvable[*ctxDriver.Column, string]
 	TitleIconObj         tools.Resolvable[*ctxDriver.Column, *icon.Icon]
 	TitleDescriptionStr  tools.Resolvable[*ctxDriver.Column, string]
-	ColumnsMap           *collections.OrderedMap[string, IColumnResolvable[M]]
-	HeaderActionsArr     []actions.IActionResolvable[M]
-	BulkActionsArr       []actions.IActionResolvable[M]
-	ActionsArr           []actions.IActionResolvable[M]
-	GroupedAction        *action.RowGroupedActionsResolvable[M]
+	ColumnsMap           *collections.OrderedMap[string, IColumnResolvable[T]]
+	HeaderActionsArr     []actions.IActionResolvable[T]
+	BulkActionsArr       []actions.IActionResolvable[T]
+	ActionsArr           []actions.IActionResolvable[T]
+	GroupedAction        *action.RowGroupedActionsResolvable[T]
 	Sort                 []Sort
-	FiltersMap           *collections.OrderedMap[string, filter.ITableFilter[M]]
+	FiltersMap           *collections.OrderedMap[string, filter.ITableFilter[T]]
 	PaginationPerPageArr tools.Resolvable[*ctxDriver.Column, []uint]
 	PaginateBool         bool
 	PaginationStyleStr   tools.Resolvable[*ctxDriver.Column, config.PaginationStyle]
 	InfiniteScrollBool   tools.Resolvable[*ctxDriver.Column, bool]
-	ClickUrlStr          tools.Resolvable[*ctxDriver.TableRow[M], string]
+	ClickUrlStr          tools.Resolvable[*ctxDriver.TableRow[T], string]
 	// RowClickActionResolvable is the action that fires when the user
 	// clicks anywhere on a row (outside of the bulk-select checkbox or
 	// the row-actions cell, which both stop propagation).
-	RowClickActionResolvable actions.IActionResolvable[M]
-	ModelDriver              driver.IDriver[M]
+	RowClickActionResolvable actions.IActionResolvable[T]
+	ModelDriver              tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]
 	BulkActionPositionStr    tools.Resolvable[*ctxDriver.Column, config.BulkActionsPosition]
 	ActiveFilterPositionStr  tools.Resolvable[*ctxDriver.Column, config.ActiveFilterPosition]
 	PollMsInt                tools.Resolvable[*ctxDriver.Column, int]
@@ -50,20 +49,21 @@ type TableDefinition[M core.Model] struct {
 	hasClickAction           bool
 }
 
-func NewTable[M core.Model](driver driver.IDriver[M]) *TableDefinition[M] {
-	return &TableDefinition[M]{
+func NewTable[T core.Model](d driver.IDriver[T]) *TableDefinition[T] {
+	drFn := tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]{IsStatic: true, StaticValue: d}
+	return &TableDefinition[T]{
 		FEIdable:                id.NewFEIdable(),
 		PaginationPerPageArr:    tools.Resolvable[*ctxDriver.Column, []uint]{IsStatic: true, StaticValue: []uint{10, 25, 50}},
 		Actionable:              action2.NewActionable(),
-		ColumnsMap:              collections.NewOrderedMap[string, IColumnResolvable[M]](),
-		HeaderActionsArr:        make([]actions.IActionResolvable[M], 0),
-		BulkActionsArr:          make([]actions.IActionResolvable[M], 0),
-		ActionsArr:              make([]actions.IActionResolvable[M], 0),
-		FiltersMap:              collections.NewOrderedMap[string, filter.ITableFilter[M]](),
+		ColumnsMap:              collections.NewOrderedMap[string, IColumnResolvable[T]](),
+		HeaderActionsArr:        make([]actions.IActionResolvable[T], 0),
+		BulkActionsArr:          make([]actions.IActionResolvable[T], 0),
+		ActionsArr:              make([]actions.IActionResolvable[T], 0),
+		FiltersMap:              collections.NewOrderedMap[string, filter.ITableFilter[T]](),
 		Sort:                    make([]Sort, 0),
 		BulkActionPositionStr:   tools.Resolvable[*ctxDriver.Column, config.BulkActionsPosition]{IsStatic: true, StaticValue: config.BulkActionsHeader},
 		ActiveFilterPositionStr: tools.Resolvable[*ctxDriver.Column, config.ActiveFilterPosition]{IsStatic: true, StaticValue: config.ActiveFilterHeader},
-		ModelDriver:             driver,
+		ModelDriver:             drFn,
 		SearchDebounceMsInt:     tools.Resolvable[*ctxDriver.Column, int]{IsStatic: true, StaticValue: 500},
 		PaginationStyleStr:      tools.Resolvable[*ctxDriver.Column, config.PaginationStyle]{IsStatic: true, StaticValue: config.PaginationStyleFull},
 	}
@@ -95,34 +95,46 @@ func (rt *TableDefinition[T]) TitleIcon(icon *icon.Icon) *TableDefinition[T] {
 // first value in the slice is the default.  Use this to tune for the
 // expected row size — heavy rows want smaller page sizes, narrow rows
 // can fit more before scrolling becomes onerous.
-func (rt *TableDefinition[M]) PerPage(perPage []uint) *TableDefinition[M] {
+func (rt *TableDefinition[T]) PerPage(perPage []uint) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.PaginationPerPageArr, perPage)
 	return rt
 }
 
 // PerPageFn is the per-request variant of PerPage — useful when the
 // available page sizes depend on user role / device class.
-func (rt *TableDefinition[M]) PerPageFn(fn func(ctx *ctxDriver.TableRow[M]) []uint) *TableDefinition[M] {
+func (rt *TableDefinition[T]) PerPageFn(fn func(ctx *ctxDriver.TableRow[T]) []uint) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.PaginationPerPageArr, fn)
 	return rt
 }
 
 // PaginationStyle picks between the supported pagination layouts in
 // config.PaginationStyle (numbered, simple prev/next, etc.).
-func (rt *TableDefinition[M]) PaginationStyle(style config.PaginationStyle) *TableDefinition[M] {
+func (rt *TableDefinition[T]) PaginationStyle(style config.PaginationStyle) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.PaginationStyleStr, style)
 	return rt
 }
 
 // PaginationStyleFn is the per-request variant of PaginationStyle.
-func (rt *TableDefinition[M]) PaginationStyleFn(fn func(ctx *ctxDriver.TableRow[M]) config.PaginationStyle) *TableDefinition[M] {
+func (rt *TableDefinition[T]) PaginationStyleFn(fn func(ctx *ctxDriver.TableRow[T]) config.PaginationStyle) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.PaginationStyleStr, fn)
 	return rt
 }
 
 // Driver accepts an Iridium driver to define where to source the table's data from
-func (rt *TableDefinition[T]) Driver(driver driver.IDriver[T]) *TableDefinition[T] {
-	rt.ModelDriver = driver
+func (rt *TableDefinition[T]) Driver(d driver.IDriver[T]) *TableDefinition[T] {
+	dFn := tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]{IsStatic: true, StaticValue: d}
+	rt.ModelDriver = dFn
+	return rt
+}
+
+// DriverFn is a callback alias for Driver. CAUTION: Try to avoid swapping your drivers to a complelety different
+// driver type particuarlly when involved with a table. Your table's column level callbacks like the custom
+// sort query, search query, are injected based on the inital definition you provide during type generation
+// and then later run-time asserted. Its highly encouraged you avoid runtime swapping to entirely different driver
+// types (say from GORM -> Array) here, to avoid potentially panicing your application.
+func (rt *TableDefinition[T]) DriverFn(fn func(ctx *ctxDriver.Resolve) driver.IDriver[T]) *TableDefinition[T] {
+	dFn := tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]{IsStatic: false, Resolver: fn}
+	rt.ModelDriver = dFn
 	return rt
 }
 
@@ -132,9 +144,6 @@ func (rt *TableDefinition[T]) Driver(driver driver.IDriver[T]) *TableDefinition[
 // callback fires on the table-level driver, not on a specific row.
 func (rt *TableDefinition[T]) HeaderActions(actions ...actions.IActionResolvable[T]) *TableDefinition[T] {
 	for _, a := range actions {
-		if rt.ModelDriver == nil {
-			logger.Assert("CAN NOT SET ACTIONS WITHOUT DRIVER")
-		}
 		a.ISetDriver(rt.ModelDriver)
 		rt.Actionable.PrefixedSubActionable(routes2.DefaultHeaderActionsPrefix, a.GetActionable())
 	}
@@ -144,7 +153,7 @@ func (rt *TableDefinition[T]) HeaderActions(actions ...actions.IActionResolvable
 
 // Columns accepts a list of column types. The name of each column should exactly match the name of the field apart
 // of the underlying struct for the table.
-func (rt *TableDefinition[M]) Columns(columns ...IColumnResolvable[M]) *TableDefinition[M] {
+func (rt *TableDefinition[T]) Columns(columns ...IColumnResolvable[T]) *TableDefinition[T] {
 	for _, c := range columns {
 		rt.ColumnsMap.Set(c.GetKey(), c)
 	}
@@ -152,11 +161,8 @@ func (rt *TableDefinition[M]) Columns(columns ...IColumnResolvable[M]) *TableDef
 }
 
 // BulkActions accepts a list of bulk actions (actions that operate over 1 or more) rows as a group.
-func (rt *TableDefinition[M]) BulkActions(actions ...actions.IActionResolvable[M]) *TableDefinition[M] {
+func (rt *TableDefinition[T]) BulkActions(actions ...actions.IActionResolvable[T]) *TableDefinition[T] {
 	for _, a := range actions {
-		if rt.ModelDriver == nil {
-			logger.Assert("CAN NOT SET ACTIONS WITHOUT DRIVER")
-		}
 		a.ISetDriver(rt.ModelDriver)
 		rt.Actionable.PrefixedSubActionable("/bulk-actions/", a.GetActionable())
 	}
@@ -166,7 +172,7 @@ func (rt *TableDefinition[M]) BulkActions(actions ...actions.IActionResolvable[M
 
 // To implement...
 // GroupedActions accepts a list of grouped actions. Unlike RowActions that are rendered in the row, these are placed inside a dropdown.
-// func (rt *TableDefinition[M]) GroupedActions(a *action.RowGroupedActionsResolvable[M]) *TableDefinition[M] {
+// func (rt *TableDefinition[T]) GroupedActions(a *action.RowGroupedActionsResolvable[T]) *TableDefinition[T] {
 //	rt.GroupedAction = a
 //	for _, subActions := range a.Menu.MenuActions {
 //		if rt.ModelDriver == nil {
@@ -178,11 +184,8 @@ func (rt *TableDefinition[M]) BulkActions(actions ...actions.IActionResolvable[M
 // }
 
 // RowActions accepts a list of actions to render inline in your row. These actions accept callbacks to allow the user to run server side actions.
-func (rt *TableDefinition[M]) RowActions(actions ...actions.IActionResolvable[M]) *TableDefinition[M] {
+func (rt *TableDefinition[T]) RowActions(actions ...actions.IActionResolvable[T]) *TableDefinition[T] {
 	for _, a := range actions {
-		if rt.ModelDriver == nil {
-			logger.Assert("CAN NOT SET ACTIONS WITHOUT DRIVER")
-		}
 		a.ISetDriver(rt.ModelDriver)
 		rt.Actionable.PrefixedSubActionable("/actions/", a.GetActionable())
 	}
@@ -191,13 +194,13 @@ func (rt *TableDefinition[M]) RowActions(actions ...actions.IActionResolvable[M]
 }
 
 // InfiniteScroll toggles infinite scrolling for the table. It removes the footer that contains traditional pagination options
-func (rt *TableDefinition[M]) InfiniteScroll() *TableDefinition[M] {
+func (rt *TableDefinition[T]) InfiniteScroll() *TableDefinition[T] {
 	tools.SetFieldValue(&rt.InfiniteScrollBool, true)
 	return rt
 }
 
 // Filters accepts a list of user defined table filters. Filters are displayed in the order they are provided in.
-func (rt *TableDefinition[M]) Filters(filters ...filter.ITableFilter[M]) *TableDefinition[M] {
+func (rt *TableDefinition[T]) Filters(filters ...filter.ITableFilter[T]) *TableDefinition[T] {
 	for _, f := range filters {
 		rt.FiltersMap.Set(f.GetKey(), f)
 	}
@@ -210,7 +213,7 @@ func (rt *TableDefinition[M]) Filters(filters ...filter.ITableFilter[M]) *TableD
 // everything ClickUrl does (via HX-Redirect from the callback) plus
 // open modals, run server-side side effects, gate on confirmation,
 // etc.  ClickUrl is retained for backwards compatibility.
-func (rt *TableDefinition[M]) ClickUrl(url string) *TableDefinition[M] {
+func (rt *TableDefinition[T]) ClickUrl(url string) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.ClickUrlStr, url)
 	return rt
 }
@@ -218,17 +221,14 @@ func (rt *TableDefinition[M]) ClickUrl(url string) *TableDefinition[M] {
 // ClickUrlFn is the per-row variant of ClickUrl.
 //
 // Deprecated: see ClickUrl.
-func (rt *TableDefinition[M]) ClickUrlFn(fn func(ctx *ctxDriver.TableRow[M]) string) *TableDefinition[M] {
+func (rt *TableDefinition[T]) ClickUrlFn(fn func(ctx *ctxDriver.TableRow[T]) string) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.ClickUrlStr, fn)
 	return rt
 }
 
 // RowClickAction wires an action that fires when the user clicks
 // anywhere on a row.
-func (rt *TableDefinition[M]) RowClickAction(a actions.IActionResolvable[M]) *TableDefinition[M] {
-	if rt.ModelDriver == nil {
-		logger.Assert("CAN NOT SET ACTIONS WITHOUT DRIVER")
-	}
+func (rt *TableDefinition[T]) RowClickAction(a actions.IActionResolvable[T]) *TableDefinition[T] {
 	a.ISetDriver(rt.ModelDriver)
 	rt.Actionable.PrefixedSubActionable("/row-click-action/", a.GetActionable())
 	rt.RowClickActionResolvable = a
@@ -236,37 +236,37 @@ func (rt *TableDefinition[M]) RowClickAction(a actions.IActionResolvable[M]) *Ta
 }
 
 // SearchDebounceMs specifies the debounce time in miliseconds for the table's search input
-func (tr *TableDefinition[M]) SearchDebounceMs(ms int) *TableDefinition[M] {
+func (tr *TableDefinition[T]) SearchDebounceMs(ms int) *TableDefinition[T] {
 	tools.SetFieldValue(&tr.SearchDebounceMsInt, ms)
 	return tr
 }
 
 // SearchDebounceMsFn is a callback alias for SearchDebounceMs
-func (tr *TableDefinition[M]) SearchDebounceMsFn(fn func(ctx *ctxDriver.Column) int) *TableDefinition[M] {
+func (tr *TableDefinition[T]) SearchDebounceMsFn(fn func(ctx *ctxDriver.Column) int) *TableDefinition[T] {
 	tools.SetFieldValue(&tr.SearchDebounceMsInt, fn)
 	return tr
 }
 
 // BulkActionPosition sets the position of bulk actions in the table
-func (tr *TableDefinition[M]) BulkActionPosition(position config.BulkActionsPosition) *TableDefinition[M] {
+func (tr *TableDefinition[T]) BulkActionPosition(position config.BulkActionsPosition) *TableDefinition[T] {
 	tools.SetFieldValue(&tr.BulkActionPositionStr, position)
 	return tr
 }
 
 // BulkActionPositionFn is a callback alias for BulkActionPosition
-func (tr *TableDefinition[M]) BulkActionPositionFn(fn func(ctx *ctxDriver.Column) config.BulkActionsPosition) *TableDefinition[M] {
+func (tr *TableDefinition[T]) BulkActionPositionFn(fn func(ctx *ctxDriver.Column) config.BulkActionsPosition) *TableDefinition[T] {
 	tools.SetFieldValue(&tr.BulkActionPositionStr, fn)
 	return tr
 }
 
 // ActiveFilterPosition sets the position of the active filters on the table
-func (tr *TableDefinition[M]) ActiveFilterPosition(position config.ActiveFilterPosition) *TableDefinition[M] {
+func (tr *TableDefinition[T]) ActiveFilterPosition(position config.ActiveFilterPosition) *TableDefinition[T] {
 	tools.SetFieldValue(&tr.ActiveFilterPositionStr, position)
 	return tr
 }
 
 // ActiveFilterPositionFn is a callback alias for ActiveFilterPosition
-func (tr *TableDefinition[M]) ActiveFilterPositionFn(fn func(ctx *ctxDriver.Column) config.ActiveFilterPosition) *TableDefinition[M] {
+func (tr *TableDefinition[T]) ActiveFilterPositionFn(fn func(ctx *ctxDriver.Column) config.ActiveFilterPosition) *TableDefinition[T] {
 	tools.SetFieldValue(&tr.ActiveFilterPositionStr, fn)
 	return tr
 }
@@ -290,13 +290,13 @@ func (tr *TableDefinition[T]) PollFn(fn func(ctx *ctxDriver.Column) bool) *Table
 }
 
 // PollMs sets the poll rate in miliseconds for the table.
-func (tr *TableDefinition[M]) PollMs(ms int) *TableDefinition[M] {
+func (tr *TableDefinition[T]) PollMs(ms int) *TableDefinition[T] {
 	tools.SetFieldValue(&tr.PollMsInt, ms)
 	return tr
 }
 
 // PollMsFn is a callback alias for PollMs
-func (tr *TableDefinition[M]) PollMsFn(fn func(ctx *ctxDriver.Column) int) *TableDefinition[M] {
+func (tr *TableDefinition[T]) PollMsFn(fn func(ctx *ctxDriver.Column) int) *TableDefinition[T] {
 	tools.SetFieldValue(&tr.PollMsInt, fn)
 	return tr
 }
@@ -309,7 +309,7 @@ func (rt *TableDefinition[T]) GetFilterList() []filter.ITableFilter[T] {
 	return rt.FiltersMap.Values()
 }
 
-func (rt *TableDefinition[T]) GetDriver() driver.IDriver[T] {
+func (rt *TableDefinition[T]) GetDriver() tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]] {
 	return rt.ModelDriver
 }
 

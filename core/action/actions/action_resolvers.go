@@ -14,6 +14,7 @@ import (
 	"github.com/iridiumgo/iridium/core/blocks"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxAction"
+	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/driver"
@@ -76,11 +77,13 @@ func registerPageHeaderAction[T core.Model]() {
 func registerPageHeaderRecordAction[T core.Model]() {
 	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T], *ctxPanel.PanelPageRecord[T]](
 		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T]) (*ctxPanel.PanelPageRecord[T], error) {
-			if v.ModelDriver == nil {
+			dCtx := ctxDriver.NewResolveContext(w, r)
+			d := v.ModelDriver.Get(dCtx)
+			if d == nil {
 				logger.Assert("Driver not set for Row Action")
 				return nil, nil
 			}
-			model, _, err := driver.GetModelFromRequest[T](r, v.ModelDriver)
+			model, _, err := driver.GetModelFromRequest[T](r, d)
 			if err != nil {
 				logger.Assert("Could not bind model from request for Header Record Action")
 				return nil, err
@@ -110,11 +113,13 @@ func registerTableHeaderAction[T core.Model]() {
 func registerTableRowAction[T core.Model]() {
 	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T], *ctxTable.TableRowAction[T]](
 		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T]) (*ctxTable.TableRowAction[T], error) {
-			if v.ModelDriver == nil {
+			dCtx := ctxDriver.NewResolveContext(w, r)
+			d := v.ModelDriver.Get(dCtx)
+			if d == nil {
 				logger.Assert("Driver not set for Row Action")
 				return nil, nil
 			}
-			model, _, err := driver.GetModelFromRequest[T](r, v.ModelDriver)
+			model, _, err := driver.GetModelFromRequest[T](r, d)
 			if err != nil {
 				logger.Assert("Could not bind model from request for Row Action")
 				return nil, err
@@ -131,7 +136,9 @@ func registerTableRowAction[T core.Model]() {
 func registerTableBulkAction[T core.Model]() {
 	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxTable.TableBulkAction[T], *ctxTable.Table[T], T], *ctxTable.TableBulkAction[T]](
 		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxTable.TableBulkAction[T], *ctxTable.Table[T], T]) (*ctxTable.TableBulkAction[T], error) {
-			if v.ModelDriver == nil {
+			dCtx := ctxDriver.NewResolveContext(w, r)
+			d := v.ModelDriver.Get(dCtx)
+			if d == nil {
 				logger.Assert("Driver not set for Row Action")
 				return nil, nil
 			}
@@ -144,7 +151,7 @@ func registerTableBulkAction[T core.Model]() {
 			var models = make([]T, 0)
 			for _, id := range ids {
 				logger.Debug("ID: " + id)
-				model, err := v.ModelDriver.FindByID(id)
+				model, err := d.FindByID(id)
 				if err != nil {
 					logger.Assert("Could not bind model from request for Row Action")
 					return nil, err

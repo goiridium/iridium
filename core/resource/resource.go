@@ -4,11 +4,13 @@ import (
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/action/traits"
+	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/table"
+	"github.com/iridiumgo/iridium/core/tools"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
@@ -21,7 +23,7 @@ type BaseResource[T core.Model] struct {
 	icon   *icon.Icon
 	table  table.TableResolvable[T]
 	form   form.FormDefinitionResolvable[T]
-	driver driver.IDriver[T]
+	driver tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]
 }
 
 func NewResource[T core.Model](name string) *BaseResource[T] {
@@ -63,12 +65,18 @@ func (r *BaseResource[T]) Pages(pages ...IPanel.IPanelPage) *BaseResource[T] {
 // Driver sets the persistence backend for this resource. The framework uses
 // the driver for table listing, form load/save, and navigation badge counts.
 // See driver.IDriver for the contract implementations must honour.
-func (r *BaseResource[T]) Driver(driver driver.IDriver[T]) *BaseResource[T] {
-	r.driver = driver
+func (r *BaseResource[T]) Driver(d driver.IDriver[T]) *BaseResource[T] {
+	r.driver = tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]{IsStatic: true, StaticValue: d}
 	return r
 }
 
-func (r *BaseResource[T]) GetDriver() driver.IDriver[T] {
+// DriverFn is a callback alias for Driver
+func (r *BaseResource[T]) DriverFn(fn func(ctx *ctxDriver.Resolve) driver.IDriver[T]) *BaseResource[T] {
+	r.driver = tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]{IsStatic: false, Resolver: fn}
+	return r
+}
+
+func (r *BaseResource[T]) GetDriver() tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]] {
 	return r.driver
 }
 

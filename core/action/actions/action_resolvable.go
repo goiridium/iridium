@@ -12,6 +12,7 @@ import (
 	"github.com/iridiumgo/iridium/core/blocks"
 	"github.com/iridiumgo/iridium/core/blocks/config"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/net"
 	"github.com/iridiumgo/iridium/core/routes"
@@ -30,7 +31,7 @@ type ActionResolvable[RoutingContext context.CustomContext, ButtonContext contex
 	ButtonObj        blocks.ButtonResolvable[ButtonContext]
 	routeprefix      string
 	SlugResolver     routes.SlugResolverConfig
-	ModelDriver      driver.IDriver[T]
+	ModelDriver      tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]
 	Resolver         string
 	Registerable     net.NetRegisterable
 	modalTitle       string
@@ -70,7 +71,7 @@ func NewRecordActionResolvableDisparate[RoutingContext context.CustomContext, Bu
 ) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	x := NewActionResolvableDisparate[RoutingContext, ButtonContext, T](name, resolver, routeprefix)
 	x.SlugResolver = routes.IdSlugResolver
-	x.ModelDriver = d
+	x.ModelDriver = tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]{IsStatic: true, StaticValue: d}
 	return x
 }
 
@@ -94,8 +95,8 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Callback(fn func(
 }
 
 // ISetDriver is a method that allows the driver to be set at runtime. Not for end user use.
-func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ISetDriver(d driver.IDriver[T]) {
-	mar.ModelDriver = d
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ISetDriver(drFn tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]) {
+	mar.ModelDriver = drFn
 }
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Resolve(ctx context.CustomContext) IActionConcrete {
@@ -127,7 +128,13 @@ func (ar *ActionResolvable[RoutingContext, ButtonContext, T]) ResolveRaw(httpWri
 // Driver sets the driver for this particular action. Drivers are required if the action is model aware, and needs to for example, fetch a model before supplying
 // it in the Callback method. General actions like header actions that aren't on record pages don't require a driver.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Driver(d driver.IDriver[T]) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	mar.ModelDriver = d
+	mar.ModelDriver = tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]{IsStatic: true, StaticValue: d}
+	return mar
+}
+
+// DriverFn is a callback alias for Driver
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) DriverFn(fn func(ctx *ctxDriver.Resolve) driver.IDriver[T]) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	mar.ModelDriver = tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]{IsStatic: false, Resolver: fn}
 	return mar
 }
 
@@ -330,7 +337,6 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ConfirmationTitle
 	return mar
 }
 
-
 // ModalTitle sets the title rendered above the form when this action opens
 // a modal sub-form (see ModalForm).
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalTitle(title string) *ActionResolvable[RoutingContext, ButtonContext, T] {
@@ -346,7 +352,6 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalDescription(
 	mar.applyModalChromeIfRegistered()
 	return mar
 }
-
 
 // ModalSubmitLabel sets the text on the submit button of the form
 // rendered inside this action's modal. Routes onto the form's
