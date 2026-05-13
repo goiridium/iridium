@@ -95,37 +95,37 @@ func (fd *FormDefinitionResolvable[T]) Schema(fields ...field.IFormFieldResolvab
 	return fd
 }
 
-// Columns sets a per-breakpoint grid column count for the form.  Keys are
+// SchemaColumns sets a per-breakpoint grid column count for the form.  Keys are
 // breakpoint names ("default", "sm", "md", "lg", "xl") and values are the
 // number of columns the form's grid should expose at that breakpoint.
 // Individual fields opt into multi-column spans via .ColumnSpan(n) /
 // .ColumnSpanFull() — without that, every field renders one-per-row.
 //
-// Use ColumnsFixed when the breakpoint distinction doesn't matter.
-func (fd *FormDefinitionResolvable[T]) Columns(columns map[string]int) *FormDefinitionResolvable[T] {
+// Use SchemaColumnsFixed when the breakpoint distinction doesn't matter.
+func (fd *FormDefinitionResolvable[T]) SchemaColumns(columns map[string]int) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.GridColumnsMap, columns)
 	return fd
 }
 
-// ColumnsFn is the deferred variant of Columns.
-func (fd *FormDefinitionResolvable[T]) ColumnsFn(fn func(ctx *ctxForm.FormSubmit[T]) map[string]int) *FormDefinitionResolvable[T] {
+// SchemaColumnsFn is the deferred variant of SchemaColumns.
+func (fd *FormDefinitionResolvable[T]) SchemaColumnsFn(fn func(ctx *ctxForm.FormSubmit[T]) map[string]int) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.GridColumnsMap, fn)
 	return fd
 }
 
-// ColumnsFixed is a shorthand for "the same column count at every
-// breakpoint".  Equivalent to Columns(map[string]int{"default": column,
+// SchemaColumnsFixed is a shorthand for "the same column count at every
+// breakpoint".  Equivalent to SchemaColumns(map[string]int{"default": column,
 // "sm": column, ...}) — handy when responsive layout isn't a concern.
-func (fd *FormDefinitionResolvable[T]) ColumnsFixed(column int) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) SchemaColumnsFixed(column int) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.GridColumnsMap, func(ctx *ctxForm.FormSubmit[T]) map[string]int {
 		return fieldUtil.ColumnSpanFixed(column)
 	})
 	return fd
 }
 
-// ColumnsFixedFn is the deferred variant of ColumnsFixed — the column
+// SchemaColumnsFixedFn is the deferred variant of SchemaColumnsFixed — the column
 // count is produced per-request rather than fixed at build time.
-func (fd *FormDefinitionResolvable[T]) ColumnsFixedFn(fn func(ctx *ctxForm.FormSubmit[T]) int) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) SchemaColumnsFixedFn(fn func(ctx *ctxForm.FormSubmit[T]) int) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.GridColumnsMap, func(ctx *ctxForm.FormSubmit[T]) map[string]int {
 		return fieldUtil.ColumnSpanFixed(fn(ctx))
 	})
