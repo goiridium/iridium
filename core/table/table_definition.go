@@ -76,6 +76,12 @@ func (rt *TableDefinition[T]) Title(title string) *TableDefinition[T] {
 	return rt
 }
 
+// TitleFn is a callback alias for Title
+func (rt *TableDefinition[T]) TitleFn(fn func(ctx *ctxDriver.Column) string) *TableDefinition[T] {
+	tools.SetFieldValue(&rt.TitleStr, fn)
+	return rt
+}
+
 // TitleDescription sets the descriptive subtitle shown below the title.
 // Empty values are skipped — there's no header sub-section unless this
 // is set.
@@ -84,10 +90,22 @@ func (rt *TableDefinition[T]) TitleDescription(description string) *TableDefinit
 	return rt
 }
 
+// TitleDescriptionFn is a callback alias for TitleDescription
+func (rt *TableDefinition[T]) TitleDescriptionFn(fn func(ctx *ctxDriver.Column) string) *TableDefinition[T] {
+	tools.SetFieldValue(&rt.TitleDescriptionStr, fn)
+	return rt
+}
+
 // TitleIcon sets a leading icon next to the title.  Pair with Title to
 // give the table a visual identity in dashboards or split-pane views.
 func (rt *TableDefinition[T]) TitleIcon(icon *icon.Icon) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.TitleIconObj, icon)
+	return rt
+}
+
+// TitleIconFn is a callback alias for TitleIcon
+func (rt *TableDefinition[T]) TitleIconFn(fn func(ctx *ctxDriver.Column) *icon.Icon) *TableDefinition[T] {
+	tools.SetFieldValue(&rt.TitleIconObj, fn)
 	return rt
 }
 
