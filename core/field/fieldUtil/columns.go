@@ -54,10 +54,13 @@ func ConstrainColumnSpans(limited map[string]int, field HasColumnSpan) {
 	// Ensure the limited map has all breakpoints
 	fullLimited := AssertColumnSpanFull(limited)
 
-	// If the provided columns are empty, just use 1 to have each element span a single entry
-	if field.GetColumnSpan() == nil || len(field.GetColumnSpan()) == 0 {
+	// If the provided columns are nil (unset), just use 1 to have each element span a single entry
+	if field.GetColumnSpan() == nil {
 		field.SetColumnSpan(ColumnSpanFixed(1))
 		return
+	} else if len(field.GetColumnSpan()) == 0 {
+		// If the provided columns are initalized but empty, then set to max (used for ColumnSpanFull)
+		field.SetColumnSpan(fullLimited)
 	}
 
 	// Ensure the field's column span has all breakpoints
