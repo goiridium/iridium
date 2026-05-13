@@ -61,6 +61,12 @@ templ (p *PanelPage) Component() {
 			<div class="panel-page-content">
 				@p.PanelPageInstance.ContentObj
 			</div>
+			<div class="panel-page-widgets">
+                for _, w := range p.FooterWidgetsArr {
+                    @w.Component()
+                }
+            </div>
+
 		</section>
 	</div>
 }

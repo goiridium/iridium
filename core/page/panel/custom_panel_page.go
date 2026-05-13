@@ -67,6 +67,9 @@ func (cpp *CustomPanelPage) RegisterRoutes(mux wrapper.IMux) {
 	for _, w := range cpp.HeaderWidgetsArr {
 		w.RegisterRoutes(scopedMux)
 	}
+	for _, w := range cpp.FooterWidgetsArr {
+		w.RegisterRoutes(scopedMux)
+	}
 }
 
 // Content sets the templ.Component rendered as the body of this page.
