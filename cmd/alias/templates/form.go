@@ -11,7 +11,7 @@ var FormAliasImportTemplate = []string{
 	"github.com/iridiumgo/iridium/core/files",
 	"github.com/iridiumgo/iridium/bootstrap/batch",
 	"github.com/iridiumgo/iridium/core/field/layout/repeater",
-	"github.com/iridiumgo/iridium/core/field/layout/wizard",
+	//"github.com/iridiumgo/iridium/core/field/layout/wizard",
 	"time",
 }
 
