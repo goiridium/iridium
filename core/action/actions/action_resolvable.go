@@ -176,7 +176,11 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ShortcutFn(shortc
 }
 
 // Disabled does a client side disabled of this action. IT DOES NOT PREVENT USERS FROM CALLING THE ROUTE DIRECTLY. THIS IS CLIENT SIDE.
-func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Disabled(disabled bool) *ActionResolvable[RoutingContext, ButtonContext, T] {
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Disabled(dV ...bool) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	disabled := true
+	if len(dV) > 0 {
+		disabled = dV[0]
+	}
 	tools.SetFieldValue(&mar.ButtonObj.DisabledBool, disabled)
 	return mar
 }
@@ -188,8 +192,12 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) DisabledFn(disabl
 }
 
 // Hidden hides the button from the front-end. IT DOES NOT PREVENT USERS FROM CALLING THE ROUTE DIRECTLY. THIS IS CLIENT SIDE.
-func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Hidden() *ActionResolvable[RoutingContext, ButtonContext, T] {
-	tools.SetFieldValue(&mar.ButtonObj.HiddenBool, true)
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Hidden(bV ...bool) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	hidden := true
+	if len(bV) > 0 {
+		hidden = bV[0]
+	}
+	tools.SetFieldValue(&mar.ButtonObj.HiddenBool, hidden)
 	return mar
 }
 
