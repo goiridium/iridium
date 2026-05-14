@@ -399,7 +399,7 @@ func (c *Table[T]) ActiveFilters() templ.Component {
 			templ_7745c5c3_Var9 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "<div x-collapse x-show=\"hasActiveFilters()\"><div class=\"active-filters-container\"><div class=\"active-filters-list\"><span class=\"text-sm\">Active Filters:</span><template x-for=\"[key, value] in activeFilterEntries()\" :key=\"key\"><button @click=\"clearFilterFromEvent\" class=\"badge badge-secondary active-filter-badge\" :data-filter-key=\"key\"><span><span x-text=\"value\"></span>: <span x-text=\"value\"></span></span>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "<div x-collapse x-show=\"hasActiveFilters()\"><div class=\"active-filters-container\"><div class=\"active-filters-list\"><span class=\"text-sm\">Active Filters:</span><template x-for=\"[key, value] in activeFilterEntries()\" :key=\"key\"><button @click=\"clearFilterFromEvent\" class=\"badge badge-secondary active-filter-badge\" :data-filter-key=\"key\"><span><span x-text=\"key\"></span>: <span x-text=\"value\"></span></span>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
