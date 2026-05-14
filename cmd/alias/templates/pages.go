@@ -79,7 +79,7 @@ func EditPage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.P
 // in order to display custom fields.
 // If your custom page requires network routes, feel free to use the CustomRoutes
 // method apart of PanelCustomPage. That will subclass a new route under the proper middleware & mux for this page
-func PanelCustomPage(name string) {
+func PanelCustomPage(name string) *panel.CustomPanelPage{
 	return panel.NewCustomPanelPage(name,name)
 }
 
