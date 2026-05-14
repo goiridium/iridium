@@ -74,6 +74,15 @@ func EditPage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.P
 		Description("Editing a {{.TypeName}}.")
 }
 
+// PanelCustomPage is a custom page apart of your panel.
+// CustomPages require you to provide a templ component inside of their .Content() method
+// in order to display custom fields.
+// If your custom page requires network routes, feel free to use the CustomRoutes
+// method apart of PanelCustomPage. That will subclass a new route under the proper middleware & mux for this page
+func PanelCustomPage(name string) {
+	return panel.NewCustomPanelPage(name,name)
+}
+
 // PanelTablePage is a table page apart of a panel.
 func PanelTablePage(name string, t *table.TableDefinition[{{.QualifiedTypeName}}]) *panel.PanelTablePage[{{.QualifiedTypeName}}] {
 	return panel.NewPanelTablePage[{{.QualifiedTypeName}}](name, name, t)
