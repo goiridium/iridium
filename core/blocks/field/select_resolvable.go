@@ -1,0 +1,36 @@
+package field
+
+import (
+	"github.com/iridiumgo/iridium-icons/icon"
+	"github.com/iridiumgo/iridium/core/collections"
+	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/core/tools"
+)
+
+type SelectBlockResolvable[Ctx context.CustomContext, T any] struct {
+	SearchableBool               tools.Resolvable[Ctx, bool]
+	ScrollableBool               tools.Resolvable[Ctx, bool]
+	MultipleBool                 tools.Resolvable[Ctx, bool]
+	OptionsArr                   tools.Resolvable[Ctx, collections.IOrderedMap[string, string]]
+	GroupedOptionsArr            tools.Resolvable[Ctx, collections.IOrderedMap[string, collections.IOrderedMap[string, string]]]
+	NativeBool                   bool
+	RemoteSearchDebounceMsInt    tools.Resolvable[Ctx, uint]
+	PlaceholderStr               tools.Resolvable[Ctx, string]
+	NoResultsStr                 tools.Resolvable[Ctx, string]
+	NullableSingleBool           tools.Resolvable[Ctx, bool]
+	SearchResultsCallback        func(ctx *ctxForm.SelectSearch) (collections.IOrderedMap[string, string], error)
+	GroupedSearchResultsCallback func(ctx *ctxForm.SelectSearch) (collections.IOrderedMap[string, map[string]string], error)
+	OptionLabelFromValueCallback func(ctx Ctx, value string) (string, error)
+	SearchesRemoteBool           bool
+	MaxCountInt                  tools.Resolvable[Ctx, int]
+	MinCountInt                  tools.Resolvable[Ctx, int]
+	HasCustomKeyValidation       bool
+	PrefixIconObj                tools.Resolvable[Ctx, *icon.Icon]
+	PostfixIconObj               tools.Resolvable[Ctx, *icon.Icon]
+}
+
+func NewSelectBlockResolvable[Ctx context.CustomContext, T any]() *SelectBlockResolvable[Ctx, T] {
+	return &SelectBlockResolvable[Ctx, T]{}
+
+}

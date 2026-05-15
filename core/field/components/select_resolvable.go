@@ -10,6 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
+	block "github.com/iridiumgo/iridium/core/blocks/field"
 	"github.com/iridiumgo/iridium/core/blocks/field/constants"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
@@ -25,25 +26,7 @@ import (
 
 type SelectResolvable[T core.Model, Val types.Value] struct {
 	*field.BaseFormFieldResolvable[T]
-	SearchableBool               tools.Resolvable[*ctxForm.Field[T], bool]
-	ScrollableBool               tools.Resolvable[*ctxForm.Field[T], bool]
-	MultipleBool                 tools.Resolvable[*ctxForm.Field[T], bool]
-	OptionsArr                   tools.Resolvable[*ctxForm.Field[T], collections.IOrderedMap[string, string]]
-	GroupedOptionsArr            tools.Resolvable[*ctxForm.Field[T], collections.IOrderedMap[string, collections.IOrderedMap[string, string]]]
-	NativeBool                   bool
-	RemoteSearchDebounceMsInt    tools.Resolvable[*ctxForm.Field[T], uint]
-	PlaceholderStr               tools.Resolvable[*ctxForm.Field[T], string]
-	NoResultsStr                 tools.Resolvable[*ctxForm.Field[T], string]
-	NullableSingleBool           tools.Resolvable[*ctxForm.Field[T], bool]
-	SearchResultsCallback        func(ctx *ctxForm.SelectSearch) (collections.IOrderedMap[string, string], error)
-	GroupedSearchResultsCallback func(ctx *ctxForm.SelectSearch) (collections.IOrderedMap[string, map[string]string], error)
-	OptionLabelFromValueCallback func(ctx *ctxForm.Field[T], value string) (string, error)
-	SearchesRemoteBool           bool
-	MaxCountInt                  tools.Resolvable[*ctxForm.Field[T], int]
-	MinCountInt                  tools.Resolvable[*ctxForm.Field[T], int]
-	HasCustomKeyValidation       bool
-	PrefixIconObj                tools.Resolvable[*ctxForm.Field[T], *icon.Icon]
-	PostfixIconObj               tools.Resolvable[*ctxForm.Field[T], *icon.Icon]
+	*block.SelectBlockResolvable[*ctxForm.Field[T], T]
 }
 
 func NewSelectResolvable[T core.Model, Val types.Value](name string) *SelectResolvable[T, Val] {
