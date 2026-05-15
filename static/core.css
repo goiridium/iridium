@@ -1921,6 +1921,12 @@
 
   [data-sidebar] nav > [data-sidebar-section] {
     @apply flex min-h-0 flex-1 flex-col gap-2 p-2;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+  }
+
+  [data-sidebar][data-side="top"] nav > [data-sidebar-section] {
     overflow: visible;
   }
 
