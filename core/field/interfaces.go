@@ -19,7 +19,6 @@ import (
 type IFieldResolvable[T core.Model] interface {
 	GetId() string
 	GetName() string
-	UpdateBaseName(name string)
 	GetDataPathStr() string
 	GetTreePathStr() string
 	IGetDefaultValue() []string
