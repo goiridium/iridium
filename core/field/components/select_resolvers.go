@@ -8,7 +8,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/blocks/field"
+	"github.com/iridiumgo/iridium/core/blocks/bfield"
 	"github.com/iridiumgo/iridium/core/collections"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
@@ -60,7 +60,7 @@ func registerSelectResolvers[T core.Model, Val types.Value]() {
 
 			sc := &SelectConcrete{
 				BaseFormFieldConcrete: baseField,
-				SelectBlock: &field.SelectBlock{
+				SelectBlock: &bfield.SelectBlock{
 					SearchableBool:     i.SearchableBool.Get(ctx),
 					ScrollableBool:     i.ScrollableBool.Get(ctx),
 					MultipleBool:       i.MultipleBool.Get(ctx),
@@ -104,7 +104,7 @@ func registerSelectResolvers[T core.Model, Val types.Value]() {
 		resolvers.SelectNativeResolver, func(ctx *ctxForm.Field[T], v *SelectResolvable[T, Val]) (*SelectNativeConcrete, error) {
 			snc := &SelectNativeConcrete{
 				BaseFormFieldConcrete: v.BaseFormFieldResolvable.Resolve(ctx),
-				SelectNativeBlock: &field.SelectNativeBlock{
+				SelectNativeBlock: &bfield.SelectNativeBlock{
 					OptionsArr: v.OptionsArr.Get(ctx),
 				},
 			}

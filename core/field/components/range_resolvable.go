@@ -5,7 +5,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/blocks/field/constants"
+	"github.com/iridiumgo/iridium/core/blocks/bfield"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
@@ -16,17 +16,13 @@ import (
 
 type RangeResolvable[T core.Model, Val types.Value] struct {
 	*field.BaseFormFieldResolvable[T]
-	MaxVal  tools.Resolvable[*ctxForm.Field[T], float64]
-	MinVal  tools.Resolvable[*ctxForm.Field[T], float64]
-	StepVal tools.Resolvable[*ctxForm.Field[T], float64]
+	*bfield.RangeBlockResolvable[*ctxForm.Field[T]]
 }
 
 func NewRangeResolvable[T core.Model, Val types.Value](name string) *RangeResolvable[T, float64] {
 	return &RangeResolvable[T, float64]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
-		MaxVal:                  tools.Resolvable[*ctxForm.Field[T], float64]{IsStatic: true, StaticValue: constants.RangeMax},
-		MinVal:                  tools.Resolvable[*ctxForm.Field[T], float64]{IsStatic: true, StaticValue: constants.RangeMin},
-		StepVal:                 tools.Resolvable[*ctxForm.Field[T], float64]{IsStatic: true, StaticValue: constants.RangeNumericStep},
+		RangeBlockResolvable:    bfield.NewRangeBlockResolvable[*ctxForm.Field[T]](),
 	}
 }
 
@@ -77,9 +73,7 @@ func (rf *RangeResolvable[T, Val]) Copy() field.IFormFieldResolvable[T] {
 func cloneRange[T core.Model, From types.Value, To types.Value](rf *RangeResolvable[T, From]) *RangeResolvable[T, To] {
 	return &RangeResolvable[T, To]{
 		BaseFormFieldResolvable: rf.BaseFormFieldResolvable.Copy(),
-		MaxVal:                  rf.MaxVal,
-		MinVal:                  rf.MinVal,
-		StepVal:                 rf.StepVal,
+		RangeBlockResolvable:    rf.RangeBlockResolvable.Clone(),
 	}
 }
 
@@ -304,15 +298,31 @@ func (ir *RangeResolvable[T, Val]) VisibleFn(value func(ctx *ctxForm.Field[T]) b
 	return ir
 }
 
-// MaxLength validates that the field value does not exceed the given length.
-func (ir *RangeResolvable[T, Val]) MaxLength(length int) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MaxLength(length))
+func (ir *RangeResolvable[T, Val]) Same(other string) *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
 	return ir
 }
 
-// MinLength validates that the field value is at least the given length.
-func (ir *RangeResolvable[T, Val]) MinLength(length int) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MinLength(length))
+// Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
+func (r *RangeResolvable[T, Val]) Required() *RangeResolvable[T, Val] {
+	tools.SetFieldValue(&r.RequiredBool, true)
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
+	return r
+}
+
+func (r *RangeResolvable[T, Val]) Prohibited() *RangeResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
+	return r
+}
+
+func (r *RangeResolvable[T, Val]) Prohibits(other string) *RangeResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
+	return r
+}
+
+// TODO - update with typing conversions!
+func (ir *RangeResolvable[T, Val]) In(allowed ...string) *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
 	return ir
 }
 
@@ -320,6 +330,13 @@ func (ir *RangeResolvable[T, Val]) MinLength(length int) *RangeResolvable[T, Val
 func (ir *RangeResolvable[T, Val]) LengthBetween(min, max int) *RangeResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetween(min, max))
 	return ir
+}
+
+// Rules //
+// Rules allows you to provide a list of validation rules to run on your field.
+func (r *RangeResolvable[T, Val]) Rules(fns ...*rules.Rule) *RangeResolvable[T, Val] {
+	r.ValidationRulesArr = fns
+	return r
 }
 
 func (ir *RangeResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *RangeResolvable[T, Val] {
@@ -340,13 +357,8 @@ func (ir *RangeResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidatio
 	return ir
 }
 
-func (r *RangeResolvable[T, Val]) Prohibited() *RangeResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
-	return r
-}
-
-func (r *RangeResolvable[T, Val]) Prohibits(other string) *RangeResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
+func (r *RangeResolvable[T, Val]) RequiredIf(field string, equals []string) *RangeResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
 	return r
 }
 
@@ -356,39 +368,9 @@ func (ir *RangeResolvable[T, Val]) ExactLength(length int) *RangeResolvable[T, V
 	return ir
 }
 
-// Rules //
-// Rules allows you to provide a list of validation rules to run on your field.
-func (r *RangeResolvable[T, Val]) Rules(fns ...*rules.Rule) *RangeResolvable[T, Val] {
-	r.ValidationRulesArr = fns
-	return r
-}
-
-func (r *RangeResolvable[T, Val]) RequiredIf(field string, equals []string) *RangeResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
-	return r
-}
-
 func (r *RangeResolvable[T, Val]) RequiredWith(fields ...string) *RangeResolvable[T, Val] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
 	return r
-}
-
-// TODO - update with typing conversions!
-func (ir *RangeResolvable[T, Val]) In(allowed ...string) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
-	return ir
-}
-
-// Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
-func (r *RangeResolvable[T, Val]) Required() *RangeResolvable[T, Val] {
-	tools.SetFieldValue(&r.RequiredBool, true)
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
-	return r
-}
-
-func (ir *RangeResolvable[T, Val]) Same(other string) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
-	return ir
 }
 
 func (ir *RangeResolvable[T, Val]) NoImplicitRules() *RangeResolvable[T, Val] {
@@ -396,38 +378,15 @@ func (ir *RangeResolvable[T, Val]) NoImplicitRules() *RangeResolvable[T, Val] {
 	return ir
 }
 
-func (ir *RangeResolvable[T, Val]) GreaterThan(target float64) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.GreaterThan(target))
+// MaxLength validates that the field value does not exceed the given length.
+func (ir *RangeResolvable[T, Val]) MaxLength(length int) *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MaxLength(length))
 	return ir
 }
 
-func (ir *RangeResolvable[T, Val]) LessThan(target float64) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LessThan(target))
-	return ir
-}
-
-func (ir *RangeResolvable[T, Val]) LessThanOrEqual(target float64, epsilon ...float64) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LessThanOrEqual(target, epsilon...))
-	return ir
-}
-
-func (ir *RangeResolvable[T, Val]) Numeric() *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Numeric())
-	return ir
-}
-
-func (ir *RangeResolvable[T, Val]) EqualsInteger(target int64) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EqualsInteger(target))
-	return ir
-}
-
-func (ir *RangeResolvable[T, Val]) Equals(target float64, epsilon ...float64) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Equals(target, epsilon...))
-	return ir
-}
-
-func (ir *RangeResolvable[T, Val]) GreaterThanOrEqual(target float64, epsilon ...float64) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.GreaterThanOrEqual(target, epsilon...))
+// MinLength validates that the field value is at least the given length.
+func (ir *RangeResolvable[T, Val]) MinLength(length int) *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MinLength(length))
 	return ir
 }
 
@@ -448,6 +407,41 @@ func (ir *RangeResolvable[T, Val]) NumberBetween(min, max float64) *RangeResolva
 
 func (ir *RangeResolvable[T, Val]) Digits(length int) *RangeResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Digits(length))
+	return ir
+}
+
+func (ir *RangeResolvable[T, Val]) Equals(target float64, epsilon ...float64) *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Equals(target, epsilon...))
+	return ir
+}
+
+func (ir *RangeResolvable[T, Val]) GreaterThan(target float64) *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.GreaterThan(target))
+	return ir
+}
+
+func (ir *RangeResolvable[T, Val]) GreaterThanOrEqual(target float64, epsilon ...float64) *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.GreaterThanOrEqual(target, epsilon...))
+	return ir
+}
+
+func (ir *RangeResolvable[T, Val]) LessThan(target float64) *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LessThan(target))
+	return ir
+}
+
+func (ir *RangeResolvable[T, Val]) Numeric() *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Numeric())
+	return ir
+}
+
+func (ir *RangeResolvable[T, Val]) EqualsInteger(target int64) *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EqualsInteger(target))
+	return ir
+}
+
+func (ir *RangeResolvable[T, Val]) LessThanOrEqual(target float64, epsilon ...float64) *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LessThanOrEqual(target, epsilon...))
 	return ir
 }
 

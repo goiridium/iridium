@@ -1,51 +1,52 @@
 package fields
 
-import "github.com/iridiumgo/iridium/core/blocks/field"
+import "github.com/iridiumgo/iridium/core/blocks/bfield"
 import "strconv"
 import "encoding/json"
 
 type Range struct {
-    field.IRangeBlock
+	bfield.IRangeBlock
 }
 
-func NewRange(u field.IRangeBlock) *Range {
-    return &Range{
-        IRangeBlock: u,
-    }
+func NewRange(u bfield.IRangeBlock) *Range {
+	return &Range{
+		IRangeBlock: u,
+	}
 }
 
 templ (r *Range) Component() {
 	{{
 		value := r.GetSingleValue()
 		if value == "" {
-            value = strconv.FormatFloat(float64(r.GetMin()), 'f', -1, 64)
+			value = strconv.FormatFloat(float64(r.GetMin()), 'f', -1, 64)
 		}
 		valueByte, _ := json.Marshal(value)
-    }}
-    @FieldWrapper(r) {
-        // data-label-pos={r.LabelPosition}
-        <div
-            data-no-morph
-            x-data={"{ val: " + string(valueByte) + " }"}
-            class="ir-range"
-        >
-            <input
-                type="range"
-                id={r.GetId()}
-                name={r.GetName()}
-                disabled?={r.IsDisabled()}
-                required?={r.IsRequired()}
-                readonly?={r.IsReadOnly()}
-                min={r.GetMin()}
-                max={r.GetMax()}
-                step={r.GetStep()}
-                x-model="val"
-                value={value}
-                {r.GetAttributes()...}
-            >
-            <div class="text-center text-sm text-muted-foreground">
-                <span x-text="val"></span>
-            </div>
-        </div>
-    }
+	}}
+	@FieldWrapper(r) {
+		// data-label-pos={r.LabelPosition}
+		<div
+			data-no-morph
+			x-data={ "{ val: " + string(valueByte) + " }" }
+			class="ir-range"
+		>
+			<input
+				type="range"
+				id={ r.GetId() }
+				name={ r.GetName() }
+				disabled?={ r.IsDisabled() }
+				required?={ r.IsRequired() }
+				readonly?={ r.IsReadOnly() }
+				min={ r.GetMin() }
+				max={ r.GetMax() }
+				step={ r.GetStep() }
+				x-model="val"
+				value={ value }
+				{ r.GetAttributes()... }
+			/>
+			<div class="text-center text-sm text-muted-foreground">
+				<span x-text="val"></span>
+			</div>
+		</div>
+	}
 }
+

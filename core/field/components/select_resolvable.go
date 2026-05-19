@@ -10,7 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/blocks/field/constants"
+	"github.com/iridiumgo/iridium/core/blocks/bfield"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/field"
@@ -25,40 +25,13 @@ import (
 
 type SelectResolvable[T core.Model, Val types.Value] struct {
 	*field.BaseFormFieldResolvable[T]
-	SearchableBool               tools.Resolvable[*ctxForm.Field[T], bool]
-	ScrollableBool               tools.Resolvable[*ctxForm.Field[T], bool]
-	MultipleBool                 tools.Resolvable[*ctxForm.Field[T], bool]
-	OptionsArr                   tools.Resolvable[*ctxForm.Field[T], collections.IOrderedMap[string, string]]
-	GroupedOptionsArr            tools.Resolvable[*ctxForm.Field[T], collections.IOrderedMap[string, collections.IOrderedMap[string, string]]]
-	NativeBool                   bool
-	RemoteSearchDebounceMsInt    tools.Resolvable[*ctxForm.Field[T], uint]
-	PlaceholderStr               tools.Resolvable[*ctxForm.Field[T], string]
-	NoResultsStr                 tools.Resolvable[*ctxForm.Field[T], string]
-	NullableSingleBool           tools.Resolvable[*ctxForm.Field[T], bool]
-	SearchResultsCallback        func(ctx *ctxForm.SelectSearch) (collections.IOrderedMap[string, string], error)
-	GroupedSearchResultsCallback func(ctx *ctxForm.SelectSearch) (collections.IOrderedMap[string, map[string]string], error)
-	OptionLabelFromValueCallback func(ctx *ctxForm.Field[T], value string) (string, error)
-	SearchesRemoteBool           bool
-	MaxCountInt                  tools.Resolvable[*ctxForm.Field[T], int]
-	MinCountInt                  tools.Resolvable[*ctxForm.Field[T], int]
-	HasCustomKeyValidation       bool
-	PrefixIconObj                tools.Resolvable[*ctxForm.Field[T], *icon.Icon]
-	PostfixIconObj               tools.Resolvable[*ctxForm.Field[T], *icon.Icon]
+	*bfield.SelectBlockResolvable[*ctxForm.Field[T]]
 }
 
 func NewSelectResolvable[T core.Model, Val types.Value](name string) *SelectResolvable[T, Val] {
 	sr := &SelectResolvable[T, Val]{
-		BaseFormFieldResolvable:   field.NewBaseFormFieldResolvable[T](name),
-		RemoteSearchDebounceMsInt: tools.Resolvable[*ctxForm.Field[T], uint]{StaticValue: 500, IsStatic: true},
-		OptionLabelFromValueCallback: func(ctx *ctxForm.Field[T], value string) (string, error) {
-			return value, nil
-		},
-		OptionsArr:        tools.Resolvable[*ctxForm.Field[T], collections.IOrderedMap[string, string]]{StaticValue: collections.NewOrderedMap[string, string](), IsStatic: true},
-		GroupedOptionsArr: tools.Resolvable[*ctxForm.Field[T], collections.IOrderedMap[string, collections.IOrderedMap[string, string]]]{StaticValue: collections.NewOrderedMap[string, collections.IOrderedMap[string, string]](), IsStatic: true},
-		PlaceholderStr:    tools.Resolvable[*ctxForm.Field[T], string]{StaticValue: constants.SelectPlaceholder, IsStatic: true},
-		NoResultsStr:      tools.Resolvable[*ctxForm.Field[T], string]{StaticValue: constants.SelectNoResults, IsStatic: true},
-		MaxCountInt:       tools.Resolvable[*ctxForm.Field[T], int]{StaticValue: constants.SelectMaxCount, IsStatic: true},
-		MinCountInt:       tools.Resolvable[*ctxForm.Field[T], int]{StaticValue: constants.SelectMinCount, IsStatic: true},
+		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
+		SelectBlockResolvable:   bfield.NewSelectBlockResolvable[*ctxForm.Field[T]](),
 	}
 	return sr
 }
@@ -330,23 +303,8 @@ func (s *SelectResolvable[T, Val]) Resolve(ctx *ctxForm.Field[T]) field.IField {
 
 func (i *SelectResolvable[T, Val]) Copy() field.IFormFieldResolvable[T] {
 	copied := &SelectResolvable[T, Val]{
-		BaseFormFieldResolvable:      i.BaseFormFieldResolvable.Copy(),
-		SearchableBool:               i.SearchableBool,
-		ScrollableBool:               i.ScrollableBool,
-		MultipleBool:                 i.MultipleBool,
-		PlaceholderStr:               i.PlaceholderStr,
-		NoResultsStr:                 i.NoResultsStr,
-		OptionsArr:                   i.OptionsArr,
-		GroupedOptionsArr:            i.GroupedOptionsArr,
-		NativeBool:                   i.NativeBool,
-		RemoteSearchDebounceMsInt:    i.RemoteSearchDebounceMsInt,
-		SearchResultsCallback:        i.SearchResultsCallback,
-		GroupedSearchResultsCallback: i.GroupedSearchResultsCallback,
-		OptionLabelFromValueCallback: i.OptionLabelFromValueCallback,
-		MaxCountInt:                  i.MaxCountInt,
-		MinCountInt:                  i.MinCountInt,
-		PrefixIconObj:                i.PrefixIconObj,
-		PostfixIconObj:               i.PostfixIconObj,
+		BaseFormFieldResolvable: i.BaseFormFieldResolvable.Copy(),
+		SelectBlockResolvable:   i.SelectBlockResolvable.Clone(),
 	}
 	return copied
 }
@@ -572,39 +530,17 @@ func (ir *SelectResolvable[T, Val]) VisibleFn(value func(ctx *ctxForm.Field[T]) 
 	return ir
 }
 
-// Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
-func (r *SelectResolvable[T, Val]) Required() *SelectResolvable[T, Val] {
-	tools.SetFieldValue(&r.RequiredBool, true)
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
-	return r
-}
-
-func (ir *SelectResolvable[T, Val]) Same(other string) *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
-	return ir
-}
-
-func (ir *SelectResolvable[T, Val]) NoImplicitRules() *SelectResolvable[T, Val] {
-	ir.ImplicitRulesBool = false
-	return ir
-}
-
-// MaxLength validates that the field value does not exceed the given length.
-func (ir *SelectResolvable[T, Val]) MaxLength(length int) *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MaxLength(length))
-	return ir
-}
-
-// MinLength validates that the field value is at least the given length.
-func (ir *SelectResolvable[T, Val]) MinLength(length int) *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MinLength(length))
-	return ir
-}
-
 // LengthBetween validates that the field value length is between min and max (inclusive).
 func (ir *SelectResolvable[T, Val]) LengthBetween(min, max int) *SelectResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetween(min, max))
 	return ir
+}
+
+// Rules //
+// Rules allows you to provide a list of validation rules to run on your field.
+func (r *SelectResolvable[T, Val]) Rules(fns ...*rules.Rule) *SelectResolvable[T, Val] {
+	r.ValidationRulesArr = fns
+	return r
 }
 
 func (ir *SelectResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *SelectResolvable[T, Val] {
@@ -625,6 +561,51 @@ func (ir *SelectResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidati
 	return ir
 }
 
+func (r *SelectResolvable[T, Val]) RequiredIf(field string, equals []string) *SelectResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
+	return r
+}
+
+// ExactLength validates that the field value is exactly the given length.
+func (ir *SelectResolvable[T, Val]) ExactLength(length int) *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLength(length))
+	return ir
+}
+
+func (r *SelectResolvable[T, Val]) RequiredWith(fields ...string) *SelectResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
+	return r
+}
+
+func (ir *SelectResolvable[T, Val]) NoImplicitRules() *SelectResolvable[T, Val] {
+	ir.ImplicitRulesBool = false
+	return ir
+}
+
+// MaxLength validates that the field value does not exceed the given length.
+func (ir *SelectResolvable[T, Val]) MaxLength(length int) *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MaxLength(length))
+	return ir
+}
+
+// MinLength validates that the field value is at least the given length.
+func (ir *SelectResolvable[T, Val]) MinLength(length int) *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MinLength(length))
+	return ir
+}
+
+func (ir *SelectResolvable[T, Val]) Same(other string) *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
+	return ir
+}
+
+// Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
+func (r *SelectResolvable[T, Val]) Required() *SelectResolvable[T, Val] {
+	tools.SetFieldValue(&r.RequiredBool, true)
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
+	return r
+}
+
 func (r *SelectResolvable[T, Val]) Prohibited() *SelectResolvable[T, Val] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
 	return r
@@ -635,32 +616,19 @@ func (r *SelectResolvable[T, Val]) Prohibits(other string) *SelectResolvable[T, 
 	return r
 }
 
-// ExactLength validates that the field value is exactly the given length.
-func (ir *SelectResolvable[T, Val]) ExactLength(length int) *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLength(length))
-	return ir
-}
-
-// Rules //
-// Rules allows you to provide a list of validation rules to run on your field.
-func (r *SelectResolvable[T, Val]) Rules(fns ...*rules.Rule) *SelectResolvable[T, Val] {
-	r.ValidationRulesArr = fns
-	return r
-}
-
-func (r *SelectResolvable[T, Val]) RequiredIf(field string, equals []string) *SelectResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
-	return r
-}
-
-func (r *SelectResolvable[T, Val]) RequiredWith(fields ...string) *SelectResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
-	return r
-}
-
 // TODO - update with typing conversions!
 func (ir *SelectResolvable[T, Val]) In(allowed ...string) *SelectResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
+	return ir
+}
+
+func (ir *SelectResolvable[T, Val]) ArrayMinCount(min int) *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayMinCount(min))
+	return ir
+}
+
+func (ir *SelectResolvable[T, Val]) ArrayMaxCount(max int) *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayMaxCount(max))
 	return ir
 }
 
@@ -690,18 +658,8 @@ func (ir *SelectResolvable[T, Val]) ArrayCount(count int) *SelectResolvable[T, V
 	return ir
 }
 
-func (ir *SelectResolvable[T, Val]) ArrayMinCount(min int) *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayMinCount(min))
-	return ir
-}
-
-func (ir *SelectResolvable[T, Val]) ArrayMaxCount(max int) *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayMaxCount(max))
-	return ir
-}
-
-func (ir *SelectResolvable[T, Val]) StartsWith(prefixes ...string) *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.StartsWith(prefixes...))
+func (ir *SelectResolvable[T, Val]) Lowercase() *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Lowercase())
 	return ir
 }
 
@@ -715,8 +673,8 @@ func (ir *SelectResolvable[T, Val]) IPAddress() *SelectResolvable[T, Val] {
 	return ir
 }
 
-func (ir *SelectResolvable[T, Val]) DoesntEndWith(suffixes ...string) *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntEndWith(suffixes...))
+func (ir *SelectResolvable[T, Val]) AlphaNumeric() *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AlphaNumeric())
 	return ir
 }
 
@@ -725,8 +683,13 @@ func (ir *SelectResolvable[T, Val]) EndsWith(suffixes ...string) *SelectResolvab
 	return ir
 }
 
-func (ir *SelectResolvable[T, Val]) Lowercase() *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Lowercase())
+func (ir *SelectResolvable[T, Val]) Uppercase() *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Uppercase())
+	return ir
+}
+
+func (ir *SelectResolvable[T, Val]) StartsWith(prefixes ...string) *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.StartsWith(prefixes...))
 	return ir
 }
 
@@ -745,11 +708,6 @@ func (ir *SelectResolvable[T, Val]) Alpha() *SelectResolvable[T, Val] {
 	return ir
 }
 
-func (ir *SelectResolvable[T, Val]) AlphaNumeric() *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AlphaNumeric())
-	return ir
-}
-
 func (ir *SelectResolvable[T, Val]) AlphaDash() *SelectResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AlphaDash())
 	return ir
@@ -760,8 +718,8 @@ func (ir *SelectResolvable[T, Val]) Ascii() *SelectResolvable[T, Val] {
 	return ir
 }
 
-func (ir *SelectResolvable[T, Val]) Uppercase() *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Uppercase())
+func (ir *SelectResolvable[T, Val]) DoesntEndWith(suffixes ...string) *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntEndWith(suffixes...))
 	return ir
 }
 

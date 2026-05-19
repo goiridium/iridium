@@ -1,0 +1,52 @@
+package bfield
+
+import (
+	"github.com/iridiumgo/iridium-icons/icon"
+	"github.com/iridiumgo/iridium/core/blocks/bfield/constants"
+	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/field/components/config"
+	"github.com/iridiumgo/iridium/core/tools"
+)
+
+type InputBlockResolvable[Ctx context.CustomContext] struct {
+	TypeStr          tools.Resolvable[Ctx, string]
+	ModeStr          tools.Resolvable[Ctx, string]
+	NumericStepFlt   tools.Resolvable[Ctx, float64]
+	AutoCompleteBool tools.Resolvable[Ctx, bool]
+	TextStr          tools.Resolvable[Ctx, string]
+	PostfixIconObj   tools.Resolvable[Ctx, *icon.Icon]
+	PrefixIconObj    tools.Resolvable[Ctx, *icon.Icon]
+	MaxValueFlt      tools.Resolvable[Ctx, float64]
+	MinValueFlt      tools.Resolvable[Ctx, float64]
+	MinLengthInt     tools.Resolvable[Ctx, int]
+	MaxLengthInt     tools.Resolvable[Ctx, int]
+	PlaceholderStr   tools.Resolvable[Ctx, string]
+}
+
+func NewInputBlockResolvable[Ctx context.CustomContext]() *InputBlockResolvable[Ctx] {
+	return &InputBlockResolvable[Ctx]{
+		NumericStepFlt: tools.Resolvable[Ctx, float64]{StaticValue: constants.TextNumericStep, IsStatic: true},
+		TypeStr:        tools.Resolvable[Ctx, string]{StaticValue: constants.TextType, IsStatic: true},
+		ModeStr:        tools.Resolvable[Ctx, string]{StaticValue: config.NoneInputMode.String(), IsStatic: true},
+		MaxLengthInt:   tools.Resolvable[Ctx, int]{StaticValue: constants.TextMaxLength, IsStatic: true},
+		MinLengthInt:   tools.Resolvable[Ctx, int]{StaticValue: constants.TextMinLength, IsStatic: true},
+		MaxValueFlt:    tools.Resolvable[Ctx, float64]{StaticValue: constants.TextMaxValue, IsStatic: true},
+		MinValueFlt:    tools.Resolvable[Ctx, float64]{StaticValue: constants.TextMinValue, IsStatic: true},
+	}
+}
+func (s *InputBlockResolvable[Ctx]) Clone() *InputBlockResolvable[Ctx] {
+	return &InputBlockResolvable[Ctx]{
+		TextStr:          s.TextStr,
+		PostfixIconObj:   s.PostfixIconObj,
+		PrefixIconObj:    s.PrefixIconObj,
+		TypeStr:          s.TypeStr,
+		ModeStr:          s.ModeStr,
+		NumericStepFlt:   s.NumericStepFlt,
+		AutoCompleteBool: s.AutoCompleteBool,
+		MaxValueFlt:      s.MaxValueFlt,
+		MinValueFlt:      s.MinValueFlt,
+		MaxLengthInt:     s.MaxLengthInt,
+		MinLengthInt:     s.MinLengthInt,
+		PlaceholderStr:   s.PlaceholderStr,
+	}
+}

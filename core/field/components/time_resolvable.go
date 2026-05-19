@@ -8,7 +8,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/blocks/field/constants"
+	"github.com/iridiumgo/iridium/core/blocks/bfield"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components/config"
@@ -22,33 +22,13 @@ import (
 // flatpickr on the front-end.
 type TimeResolvable[T core.Model, val types.Value] struct {
 	*field.BaseFormFieldResolvable[T]
-	ModeConst          tools.Resolvable[*ctxForm.Field[T], config.FlatpickrMode]
-	CustomConfigMap    tools.Resolvable[*ctxForm.Field[T], map[string]any]
-	PrefixIconObj      tools.Resolvable[*ctxForm.Field[T], *icon.Icon]
-	PostfixIconObj     tools.Resolvable[*ctxForm.Field[T], *icon.Icon]
-	DisplayFormatStr   tools.Resolvable[*ctxForm.Field[T], string]
-	Time24HrBool       tools.Resolvable[*ctxForm.Field[T], bool]
-	HasSecondsBool     tools.Resolvable[*ctxForm.Field[T], bool]
-	WeekNumbersBool    tools.Resolvable[*ctxForm.Field[T], bool]
-	HasTimeBool        tools.Resolvable[*ctxForm.Field[T], bool]
-	DefaultHourInt     tools.Resolvable[*ctxForm.Field[T], uint]
-	DefaultMinuteInt   tools.Resolvable[*ctxForm.Field[T], uint]
-	AllowInputBool     tools.Resolvable[*ctxForm.Field[T], bool]
-	HideCalendarBool   tools.Resolvable[*ctxForm.Field[T], bool]
-	MaxDateT           tools.Resolvable[*ctxForm.Field[T], *time.Time]
-	MinDateT           tools.Resolvable[*ctxForm.Field[T], *time.Time]
-	DisableMobileBool  tools.Resolvable[*ctxForm.Field[T], bool]
-	HourIncrementInt   tools.Resolvable[*ctxForm.Field[T], uint]
-	MinuteIncrementInt tools.Resolvable[*ctxForm.Field[T], uint]
-	setMode            bool
+	*bfield.TimeBlockResolvable[*ctxForm.Field[T]]
 }
 
 func NewTimeResolvable[T core.Model, Val types.Value](name string) *TimeResolvable[T, Val] {
 	dtr := &TimeResolvable[T, Val]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
-		ModeConst:               tools.Resolvable[*ctxForm.Field[T], config.FlatpickrMode]{IsStatic: true, StaticValue: constants.TimeMode},
-		CustomConfigMap:         tools.Resolvable[*ctxForm.Field[T], map[string]any]{IsStatic: true, StaticValue: make(map[string]any)},
-		PrefixIconObj:           tools.Resolvable[*ctxForm.Field[T], *icon.Icon]{IsStatic: true, StaticValue: constants.TimePrefixIcon},
+		TimeBlockResolvable:     bfield.NewTimeBlockResolvable[*ctxForm.Field[T]](),
 	}
 	return dtr
 }
@@ -56,8 +36,8 @@ func NewTimeResolvable[T core.Model, Val types.Value](name string) *TimeResolvab
 // Single (default) indicates this field will be handling a single date/time field.
 func (i *TimeResolvable[T, Val]) Single() *TimeResolvable[T, Val] {
 	tools.SetFieldValue(&i.ModeConst, config.ModeSingle)
-	if !i.setMode {
-		i.setMode = true
+	if !i.SetMode {
+		i.SetMode = true
 	} else {
 		panic("Cannot set mode more than once")
 	}
@@ -68,8 +48,8 @@ func (i *TimeResolvable[T, Val]) Single() *TimeResolvable[T, Val] {
 // returned resolvable is re-typed to []time.Time
 func (i *TimeResolvable[T, Val]) Multiple() *TimeResolvable[T, []time.Time] {
 	tools.SetFieldValue(&i.ModeConst, config.ModeMultiple)
-	if !i.setMode {
-		i.setMode = true
+	if !i.SetMode {
+		i.SetMode = true
 	} else {
 		panic("Cannot set mode more than once")
 	}
@@ -79,8 +59,8 @@ func (i *TimeResolvable[T, Val]) Multiple() *TimeResolvable[T, []time.Time] {
 // Range lets the user pick a contiguous from-to range.
 func (i *TimeResolvable[T, Val]) Range() *TimeResolvable[T, []time.Time] {
 	tools.SetFieldValue(&i.ModeConst, config.ModeRange)
-	if !i.setMode {
-		i.setMode = true
+	if !i.SetMode {
+		i.SetMode = true
 	} else {
 		panic("Cannot set mode more than once")
 	}
@@ -271,25 +251,7 @@ func (i *TimeResolvable[T, Val]) Copy() field.IFormFieldResolvable[T] {
 func cloneTimeResolvable[T core.Model, From, To types.Value](i *TimeResolvable[T, From]) *TimeResolvable[T, To] {
 	return &TimeResolvable[T, To]{
 		BaseFormFieldResolvable: i.BaseFormFieldResolvable.Copy(),
-		ModeConst:               i.ModeConst,
-		CustomConfigMap:         i.CustomConfigMap,
-		PrefixIconObj:           i.PrefixIconObj,
-		PostfixIconObj:          i.PostfixIconObj,
-		DisplayFormatStr:        i.DisplayFormatStr,
-		Time24HrBool:            i.Time24HrBool,
-		HasSecondsBool:          i.HasSecondsBool,
-		WeekNumbersBool:         i.WeekNumbersBool,
-		HasTimeBool:             i.HasTimeBool,
-		DefaultHourInt:          i.DefaultHourInt,
-		DefaultMinuteInt:        i.DefaultMinuteInt,
-		AllowInputBool:          i.AllowInputBool,
-		MaxDateT:                i.MaxDateT,
-		MinDateT:                i.MinDateT,
-		HourIncrementInt:        i.HourIncrementInt,
-		MinuteIncrementInt:      i.MinuteIncrementInt,
-		DisableMobileBool:       i.DisableMobileBool,
-		HideCalendarBool:        i.HideCalendarBool,
-		setMode:                 i.setMode,
+		TimeBlockResolvable:     i.TimeBlockResolvable.Clone(),
 	}
 }
 
@@ -514,22 +476,9 @@ func (ir *TimeResolvable[T, Val]) VisibleFn(value func(ctx *ctxForm.Field[T]) bo
 	return ir
 }
 
-// TODO - update with typing conversions!
-func (ir *TimeResolvable[T, Val]) In(allowed ...string) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
-	return ir
-}
-
-// Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
-func (r *TimeResolvable[T, Val]) Required() *TimeResolvable[T, Val] {
-	tools.SetFieldValue(&r.RequiredBool, true)
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
+func (r *TimeResolvable[T, Val]) RequiredWith(fields ...string) *TimeResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
 	return r
-}
-
-func (ir *TimeResolvable[T, Val]) Same(other string) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
-	return ir
 }
 
 func (ir *TimeResolvable[T, Val]) NoImplicitRules() *TimeResolvable[T, Val] {
@@ -549,10 +498,45 @@ func (ir *TimeResolvable[T, Val]) MinLength(length int) *TimeResolvable[T, Val] 
 	return ir
 }
 
+func (ir *TimeResolvable[T, Val]) Same(other string) *TimeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
+	return ir
+}
+
+// Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
+func (r *TimeResolvable[T, Val]) Required() *TimeResolvable[T, Val] {
+	tools.SetFieldValue(&r.RequiredBool, true)
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
+	return r
+}
+
+func (r *TimeResolvable[T, Val]) Prohibited() *TimeResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
+	return r
+}
+
+func (r *TimeResolvable[T, Val]) Prohibits(other string) *TimeResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
+	return r
+}
+
+// TODO - update with typing conversions!
+func (ir *TimeResolvable[T, Val]) In(allowed ...string) *TimeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
+	return ir
+}
+
 // LengthBetween validates that the field value length is between min and max (inclusive).
 func (ir *TimeResolvable[T, Val]) LengthBetween(min, max int) *TimeResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetween(min, max))
 	return ir
+}
+
+// Rules //
+// Rules allows you to provide a list of validation rules to run on your field.
+func (r *TimeResolvable[T, Val]) Rules(fns ...*rules.Rule) *TimeResolvable[T, Val] {
+	r.ValidationRulesArr = fns
+	return r
 }
 
 func (ir *TimeResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *TimeResolvable[T, Val] {
@@ -573,13 +557,8 @@ func (ir *TimeResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidation
 	return ir
 }
 
-func (r *TimeResolvable[T, Val]) Prohibited() *TimeResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
-	return r
-}
-
-func (r *TimeResolvable[T, Val]) Prohibits(other string) *TimeResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
+func (r *TimeResolvable[T, Val]) RequiredIf(field string, equals []string) *TimeResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
 	return r
 }
 
@@ -587,23 +566,6 @@ func (r *TimeResolvable[T, Val]) Prohibits(other string) *TimeResolvable[T, Val]
 func (ir *TimeResolvable[T, Val]) ExactLength(length int) *TimeResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLength(length))
 	return ir
-}
-
-// Rules //
-// Rules allows you to provide a list of validation rules to run on your field.
-func (r *TimeResolvable[T, Val]) Rules(fns ...*rules.Rule) *TimeResolvable[T, Val] {
-	r.ValidationRulesArr = fns
-	return r
-}
-
-func (r *TimeResolvable[T, Val]) RequiredIf(field string, equals []string) *TimeResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
-	return r
-}
-
-func (r *TimeResolvable[T, Val]) RequiredWith(fields ...string) *TimeResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
-	return r
 }
 
 func (ir *TimeResolvable[T, Val]) DateAfter(min time.Time) *TimeResolvable[T, Val] {

@@ -1,4 +1,4 @@
-package field
+package bfield
 
 import (
 	"time"
@@ -7,7 +7,7 @@ import (
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
-	"github.com/iridiumgo/iridium/core/blocks/field/constants"
+	"github.com/iridiumgo/iridium/core/blocks/bfield/constants"
 	"github.com/iridiumgo/iridium/core/field/components/config"
 )
 

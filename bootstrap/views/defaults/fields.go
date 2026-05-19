@@ -40,6 +40,11 @@ func fieldViews() {
 			return viewComponents.NewRange(u).Component(), nil
 		},
 	)
+	bootstrap.RegisterNamedView[*components.ColorConcrete](
+		views.FormColor, func(u *components.ColorConcrete) (templ.Component, error) {
+			return viewComponents.NewColor(u).Component(), nil
+		},
+	)
 	bootstrap.RegisterNamedView[*components.TimeConcrete](
 		views.FormTimePicker, func(u *components.TimeConcrete) (templ.Component, error) {
 			return viewComponents.NewTimePicker(u).Component(), nil
