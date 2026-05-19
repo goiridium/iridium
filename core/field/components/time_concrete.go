@@ -2,7 +2,7 @@ package components
 
 import (
 	"github.com/a-h/templ"
-	field2 "github.com/iridiumgo/iridium/core/blocks/field"
+	"github.com/iridiumgo/iridium/core/blocks/bfield"
 	"github.com/iridiumgo/iridium/core/field/components/config"
 	"github.com/iridiumgo/iridium/core/rules"
 
@@ -13,7 +13,7 @@ import (
 
 type TimeConcrete struct {
 	*field.BaseFormFieldConcrete
-	*field2.TimeBlock
+	*bfield.TimeBlock
 }
 
 func (i *TimeConcrete) GetName() string {
@@ -23,7 +23,7 @@ func (i *TimeConcrete) GetName() string {
 func NewTimeConcrete(name string) *TimeConcrete {
 	return &TimeConcrete{
 		BaseFormFieldConcrete: field.NewBaseFormFieldConcrete(name),
-		TimeBlock:             field2.NewTimeBlock(),
+		TimeBlock:             bfield.NewTimeBlock(),
 	}
 }
 

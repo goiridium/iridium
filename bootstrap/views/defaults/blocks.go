@@ -2,16 +2,16 @@ package defaults
 
 import (
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core/blocks/field"
+	"github.com/iridiumgo/iridium/core/blocks/bfield"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/layout/menu"
+	fieldBlocks "github.com/iridiumgo/iridium/view/blocks/fields"
 	"github.com/iridiumgo/iridium/view/core/field/layout"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/blocks"
 	blocksView "github.com/iridiumgo/iridium/view/blocks"
-	fieldBlocks "github.com/iridiumgo/iridium/view/blocks/fields"
 )
 
 func blockViews() {
@@ -40,36 +40,36 @@ func blockViews() {
 	)
 
 	bootstrap.RegisterNamedView(
-		views.InputBlock, func(u field.ITextInputBlock) (templ.Component, error) {
+		views.InputBlock, func(u bfield.ITextInputBlock) (templ.Component, error) {
 			return fieldBlocks.NewInput(u).Component(), nil
 		},
 	)
 
 	bootstrap.RegisterNamedView(
-		views.SwitchBlock, func(u field.ISwitchBlock) (templ.Component, error) {
+		views.SwitchBlock, func(u bfield.ISwitchBlock) (templ.Component, error) {
 			return fieldBlocks.NewSwitch(u).Component(), nil
 		},
 	)
 
 	bootstrap.RegisterNamedView(
-		views.RangeBlock, func(u field.IRangeBlock) (templ.Component, error) {
+		views.RangeBlock, func(u bfield.IRangeBlock) (templ.Component, error) {
 			return fieldBlocks.NewRange(u).Component(), nil
 		},
 	)
 
-	//bootstrap.RegisterNamedView(
+	// bootstrap.RegisterNamedView(
 	//	views.RadioBlock, func(u field.IRadioBlock) (templ.Component, error) {
 	//		return fieldBlocks.NewRadio(u).Component(), nil
 	//	},
-	//)
+	// )
 
 	bootstrap.RegisterNamedView(
-		views.SelectNativeBlock, func(u field.ISelectNativeBlock) (templ.Component, error) {
+		views.SelectNativeBlock, func(u bfield.ISelectNativeBlock) (templ.Component, error) {
 			return fieldBlocks.NewSelectNative(u).Component(), nil
 		},
 	)
 	bootstrap.RegisterNamedView(
-		views.SelectBlock, func(u field.ISelectBlock) (templ.Component, error) {
+		views.SelectBlock, func(u bfield.ISelectBlock) (templ.Component, error) {
 			return fieldBlocks.NewSelect(u).Component(), nil
 		},
 	)
@@ -79,18 +79,18 @@ func blockViews() {
 		},
 	)
 	bootstrap.RegisterNamedView(
-		views.TextAreaBlock, func(u field.ITextAreaBlock) (templ.Component, error) {
+		views.TextAreaBlock, func(u bfield.ITextAreaBlock) (templ.Component, error) {
 			return fieldBlocks.NewTextArea(u).Component(), nil
 		},
 	)
 	bootstrap.RegisterNamedView(
-		views.TimePickerBlock, func(u field.ITimeBlock) (templ.Component, error) {
+		views.TimePickerBlock, func(u bfield.ITimeBlock) (templ.Component, error) {
 			return fieldBlocks.NewTime(u).Component(), nil
 		},
 	)
 
 	bootstrap.RegisterNamedView(
-		views.RadioBlock, func(u field.IRadioBlock) (templ.Component, error) {
+		views.RadioBlock, func(u bfield.IRadioBlock) (templ.Component, error) {
 			return fieldBlocks.NewRadio(u).Component(), nil
 		},
 	)

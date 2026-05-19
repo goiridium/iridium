@@ -8,13 +8,13 @@ package fields
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/iridiumgo/iridium/core/blocks/field"
+import "github.com/iridiumgo/iridium/core/blocks/bfield"
 
 type SelectNative struct {
-	field.ISelectNativeBlock
+	bfield.ISelectNativeBlock
 }
 
-func NewSelectNative(u field.ISelectNativeBlock) *SelectNative {
+func NewSelectNative(u bfield.ISelectNativeBlock) *SelectNative {
 	return &SelectNative{
 		ISelectNativeBlock: u,
 	}

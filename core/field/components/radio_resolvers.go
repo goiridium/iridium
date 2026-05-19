@@ -4,7 +4,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/blocks/field"
+	"github.com/iridiumgo/iridium/core/blocks/bfield"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/field/attributes"
 	"github.com/iridiumgo/iridium/core/types"
@@ -20,7 +20,7 @@ func registerRadio[T core.Model, Val types.Value]() {
 		func(ctx *ctxForm.Field[T], i *RadioResolvable[T, Val]) (*RadioConcrete, error) {
 			radioConcrete := &RadioConcrete{
 				BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(ctx),
-				RadioBlock: &field.RadioBlock{
+				RadioBlock: &bfield.RadioBlock{
 					OptionsMap:          i.OptionsArr.Get(ctx),
 					OptionAttributesMap: i.OptionAttributes.Get(ctx),
 					DescriptionsMap:     i.DescriptionsArr.Get(ctx),

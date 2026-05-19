@@ -3,7 +3,7 @@ package filter
 import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/blocks/field"
+	"github.com/iridiumgo/iridium/core/blocks/bfield"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/table/filter/config"
 )
@@ -11,14 +11,14 @@ import (
 type SelectFilterConcrete[T core.Model, Query any] struct {
 	*UniversalFilter[T, Query]
 	*FilterField
-	*field.SelectBlock
+	*bfield.SelectBlock
 }
 
 func NewSelectFilterConcrete[T core.Model, Query any](name string) *SelectFilterConcrete[T, Query] {
 	return &SelectFilterConcrete[T, Query]{
 		UniversalFilter: NewUniversalFilter[T, Query](name),
 		FilterField:     NewFilterField(name),
-		SelectBlock:     field.NewSelectBlock(),
+		SelectBlock:     bfield.NewSelectBlock(),
 	}
 }
 

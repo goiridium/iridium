@@ -8,7 +8,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/blocks/field/constants"
+	"github.com/iridiumgo/iridium/core/blocks/bfield"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components/config"
@@ -22,33 +22,13 @@ import (
 // flatpickr on the front-end.
 type TimeResolvable[T core.Model, val types.Value] struct {
 	*field.BaseFormFieldResolvable[T]
-	ModeConst          tools.Resolvable[*ctxForm.Field[T], config.FlatpickrMode]
-	CustomConfigMap    tools.Resolvable[*ctxForm.Field[T], map[string]any]
-	PrefixIconObj      tools.Resolvable[*ctxForm.Field[T], *icon.Icon]
-	PostfixIconObj     tools.Resolvable[*ctxForm.Field[T], *icon.Icon]
-	DisplayFormatStr   tools.Resolvable[*ctxForm.Field[T], string]
-	Time24HrBool       tools.Resolvable[*ctxForm.Field[T], bool]
-	HasSecondsBool     tools.Resolvable[*ctxForm.Field[T], bool]
-	WeekNumbersBool    tools.Resolvable[*ctxForm.Field[T], bool]
-	HasTimeBool        tools.Resolvable[*ctxForm.Field[T], bool]
-	DefaultHourInt     tools.Resolvable[*ctxForm.Field[T], uint]
-	DefaultMinuteInt   tools.Resolvable[*ctxForm.Field[T], uint]
-	AllowInputBool     tools.Resolvable[*ctxForm.Field[T], bool]
-	HideCalendarBool   tools.Resolvable[*ctxForm.Field[T], bool]
-	MaxDateT           tools.Resolvable[*ctxForm.Field[T], *time.Time]
-	MinDateT           tools.Resolvable[*ctxForm.Field[T], *time.Time]
-	DisableMobileBool  tools.Resolvable[*ctxForm.Field[T], bool]
-	HourIncrementInt   tools.Resolvable[*ctxForm.Field[T], uint]
-	MinuteIncrementInt tools.Resolvable[*ctxForm.Field[T], uint]
-	setMode            bool
+	*bfield.TimeBlockResolvable[*ctxForm.Field[T]]
 }
 
 func NewTimeResolvable[T core.Model, Val types.Value](name string) *TimeResolvable[T, Val] {
 	dtr := &TimeResolvable[T, Val]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
-		ModeConst:               tools.Resolvable[*ctxForm.Field[T], config.FlatpickrMode]{IsStatic: true, StaticValue: constants.TimeMode},
-		CustomConfigMap:         tools.Resolvable[*ctxForm.Field[T], map[string]any]{IsStatic: true, StaticValue: make(map[string]any)},
-		PrefixIconObj:           tools.Resolvable[*ctxForm.Field[T], *icon.Icon]{IsStatic: true, StaticValue: constants.TimePrefixIcon},
+		TimeBlockResolvable:     bfield.NewTimeBlockResolvable[*ctxForm.Field[T]](),
 	}
 	return dtr
 }
@@ -56,8 +36,8 @@ func NewTimeResolvable[T core.Model, Val types.Value](name string) *TimeResolvab
 // Single (default) indicates this field will be handling a single date/time field.
 func (i *TimeResolvable[T, Val]) Single() *TimeResolvable[T, Val] {
 	tools.SetFieldValue(&i.ModeConst, config.ModeSingle)
-	if !i.setMode {
-		i.setMode = true
+	if !i.SetMode {
+		i.SetMode = true
 	} else {
 		panic("Cannot set mode more than once")
 	}
@@ -68,8 +48,8 @@ func (i *TimeResolvable[T, Val]) Single() *TimeResolvable[T, Val] {
 // returned resolvable is re-typed to []time.Time
 func (i *TimeResolvable[T, Val]) Multiple() *TimeResolvable[T, []time.Time] {
 	tools.SetFieldValue(&i.ModeConst, config.ModeMultiple)
-	if !i.setMode {
-		i.setMode = true
+	if !i.SetMode {
+		i.SetMode = true
 	} else {
 		panic("Cannot set mode more than once")
 	}
@@ -79,8 +59,8 @@ func (i *TimeResolvable[T, Val]) Multiple() *TimeResolvable[T, []time.Time] {
 // Range lets the user pick a contiguous from-to range.
 func (i *TimeResolvable[T, Val]) Range() *TimeResolvable[T, []time.Time] {
 	tools.SetFieldValue(&i.ModeConst, config.ModeRange)
-	if !i.setMode {
-		i.setMode = true
+	if !i.SetMode {
+		i.SetMode = true
 	} else {
 		panic("Cannot set mode more than once")
 	}
@@ -289,7 +269,7 @@ func cloneTimeResolvable[T core.Model, From, To types.Value](i *TimeResolvable[T
 		MinuteIncrementInt:      i.MinuteIncrementInt,
 		DisableMobileBool:       i.DisableMobileBool,
 		HideCalendarBool:        i.HideCalendarBool,
-		setMode:                 i.setMode,
+		SetMode:                 i.SetMode,
 	}
 }
 

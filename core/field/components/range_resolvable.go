@@ -5,7 +5,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/blocks/field/constants"
+	"github.com/iridiumgo/iridium/core/blocks/bfield"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
@@ -16,17 +16,13 @@ import (
 
 type RangeResolvable[T core.Model, Val types.Value] struct {
 	*field.BaseFormFieldResolvable[T]
-	MaxVal  tools.Resolvable[*ctxForm.Field[T], float64]
-	MinVal  tools.Resolvable[*ctxForm.Field[T], float64]
-	StepVal tools.Resolvable[*ctxForm.Field[T], float64]
+	*bfield.RangeBlockResolvable[*ctxForm.Field[T]]
 }
 
 func NewRangeResolvable[T core.Model, Val types.Value](name string) *RangeResolvable[T, float64] {
 	return &RangeResolvable[T, float64]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
-		MaxVal:                  tools.Resolvable[*ctxForm.Field[T], float64]{IsStatic: true, StaticValue: constants.RangeMax},
-		MinVal:                  tools.Resolvable[*ctxForm.Field[T], float64]{IsStatic: true, StaticValue: constants.RangeMin},
-		StepVal:                 tools.Resolvable[*ctxForm.Field[T], float64]{IsStatic: true, StaticValue: constants.RangeNumericStep},
+		RangeBlockResolvable:    bfield.NewRangeBlockResolvable[*ctxForm.Field[T]](),
 	}
 }
 

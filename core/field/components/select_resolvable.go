@@ -10,8 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
-	block "github.com/iridiumgo/iridium/core/blocks/field"
-	"github.com/iridiumgo/iridium/core/blocks/field/constants"
+	"github.com/iridiumgo/iridium/core/blocks/bfield"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/field"
@@ -26,22 +25,13 @@ import (
 
 type SelectResolvable[T core.Model, Val types.Value] struct {
 	*field.BaseFormFieldResolvable[T]
-	*block.SelectBlockResolvable[*ctxForm.Field[T], T]
+	*bfield.SelectBlockResolvable[*ctxForm.Field[T]]
 }
 
 func NewSelectResolvable[T core.Model, Val types.Value](name string) *SelectResolvable[T, Val] {
 	sr := &SelectResolvable[T, Val]{
-		BaseFormFieldResolvable:   field.NewBaseFormFieldResolvable[T](name),
-		RemoteSearchDebounceMsInt: tools.Resolvable[*ctxForm.Field[T], uint]{StaticValue: 500, IsStatic: true},
-		OptionLabelFromValueCallback: func(ctx *ctxForm.Field[T], value string) (string, error) {
-			return value, nil
-		},
-		OptionsArr:        tools.Resolvable[*ctxForm.Field[T], collections.IOrderedMap[string, string]]{StaticValue: collections.NewOrderedMap[string, string](), IsStatic: true},
-		GroupedOptionsArr: tools.Resolvable[*ctxForm.Field[T], collections.IOrderedMap[string, collections.IOrderedMap[string, string]]]{StaticValue: collections.NewOrderedMap[string, collections.IOrderedMap[string, string]](), IsStatic: true},
-		PlaceholderStr:    tools.Resolvable[*ctxForm.Field[T], string]{StaticValue: constants.SelectPlaceholder, IsStatic: true},
-		NoResultsStr:      tools.Resolvable[*ctxForm.Field[T], string]{StaticValue: constants.SelectNoResults, IsStatic: true},
-		MaxCountInt:       tools.Resolvable[*ctxForm.Field[T], int]{StaticValue: constants.SelectMaxCount, IsStatic: true},
-		MinCountInt:       tools.Resolvable[*ctxForm.Field[T], int]{StaticValue: constants.SelectMinCount, IsStatic: true},
+		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
+		SelectBlockResolvable:   bfield.NewSelectBlockResolvable[*ctxForm.Field[T]](),
 	}
 	return sr
 }
