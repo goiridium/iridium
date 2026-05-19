@@ -57,6 +57,12 @@ func blockViews() {
 		},
 	)
 
+	bootstrap.RegisterNamedView(
+		views.ColorBlock, func(u bfield.IColorBlock) (templ.Component, error) {
+			return fieldBlocks.NewColor(u).Component(), nil
+		},
+	)
+
 	// bootstrap.RegisterNamedView(
 	//	views.RadioBlock, func(u field.IRadioBlock) (templ.Component, error) {
 	//		return fieldBlocks.NewRadio(u).Component(), nil
