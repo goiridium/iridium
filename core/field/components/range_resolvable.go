@@ -73,9 +73,7 @@ func (rf *RangeResolvable[T, Val]) Copy() field.IFormFieldResolvable[T] {
 func cloneRange[T core.Model, From types.Value, To types.Value](rf *RangeResolvable[T, From]) *RangeResolvable[T, To] {
 	return &RangeResolvable[T, To]{
 		BaseFormFieldResolvable: rf.BaseFormFieldResolvable.Copy(),
-		MaxVal:                  rf.MaxVal,
-		MinVal:                  rf.MinVal,
-		StepVal:                 rf.StepVal,
+		RangeBlockResolvable:    rf.RangeBlockResolvable.Clone(),
 	}
 }
 

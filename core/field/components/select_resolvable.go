@@ -303,23 +303,8 @@ func (s *SelectResolvable[T, Val]) Resolve(ctx *ctxForm.Field[T]) field.IField {
 
 func (i *SelectResolvable[T, Val]) Copy() field.IFormFieldResolvable[T] {
 	copied := &SelectResolvable[T, Val]{
-		BaseFormFieldResolvable:      i.BaseFormFieldResolvable.Copy(),
-		SearchableBool:               i.SearchableBool,
-		ScrollableBool:               i.ScrollableBool,
-		MultipleBool:                 i.MultipleBool,
-		PlaceholderStr:               i.PlaceholderStr,
-		NoResultsStr:                 i.NoResultsStr,
-		OptionsArr:                   i.OptionsArr,
-		GroupedOptionsArr:            i.GroupedOptionsArr,
-		NativeBool:                   i.NativeBool,
-		RemoteSearchDebounceMsInt:    i.RemoteSearchDebounceMsInt,
-		SearchResultsCallback:        i.SearchResultsCallback,
-		GroupedSearchResultsCallback: i.GroupedSearchResultsCallback,
-		OptionLabelFromValueCallback: i.OptionLabelFromValueCallback,
-		MaxCountInt:                  i.MaxCountInt,
-		MinCountInt:                  i.MinCountInt,
-		PrefixIconObj:                i.PrefixIconObj,
-		PostfixIconObj:               i.PostfixIconObj,
+		BaseFormFieldResolvable: i.BaseFormFieldResolvable.Copy(),
+		SelectBlockResolvable:   i.SelectBlockResolvable.Clone(),
 	}
 	return copied
 }

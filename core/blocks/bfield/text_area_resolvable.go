@@ -21,3 +21,14 @@ func NewTextAreaBlockResolvable[Ctx context.CustomContext]() *TextAreaBlockResol
 		RowsInt:      tools.Resolvable[Ctx, int]{IsStatic: true, StaticValue: -1},
 	}
 }
+
+func (i *TextAreaBlockResolvable[Ctx]) Clone() *TextAreaBlockResolvable[Ctx] {
+	return &TextAreaBlockResolvable[Ctx]{
+		PlaceholderStr: i.PlaceholderStr,
+		ResizeableBool: i.ResizeableBool,
+		MaxLengthInt:   i.MaxLengthInt,
+		MinLengthInt:   i.MinLengthInt,
+		SpellCheckBool: i.SpellCheckBool,
+		RowsInt:        i.RowsInt,
+	}
+}

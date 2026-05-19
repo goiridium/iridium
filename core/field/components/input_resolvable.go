@@ -271,18 +271,7 @@ func (ir *InputResolvable[T, Val]) Copy() field.IFormFieldResolvable[T] {
 func cloneInputResolvable[T core.Model, From types.Value, To types.Value](ir *InputResolvable[T, From]) *InputResolvable[T, To] {
 	return &InputResolvable[T, To]{
 		BaseFormFieldResolvable: ir.BaseFormFieldResolvable.Copy(),
-		TextStr:                 ir.TextStr,
-		PostfixIconObj:          ir.PostfixIconObj,
-		PrefixIconObj:           ir.PrefixIconObj,
-		TypeStr:                 ir.TypeStr,
-		ModeStr:                 ir.ModeStr,
-		NumericStepFlt:          ir.NumericStepFlt,
-		AutoCompleteBool:        ir.AutoCompleteBool,
-		MaxValueFlt:             ir.MaxValueFlt,
-		MinValueFlt:             ir.MinValueFlt,
-		MaxLengthInt:            ir.MaxLengthInt,
-		MinLengthInt:            ir.MinLengthInt,
-		PlaceholderStr:          ir.PlaceholderStr,
+		InputBlockResolvable:    ir.InputBlockResolvable.Clone(),
 	}
 }
 

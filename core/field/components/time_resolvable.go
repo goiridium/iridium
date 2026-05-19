@@ -251,25 +251,7 @@ func (i *TimeResolvable[T, Val]) Copy() field.IFormFieldResolvable[T] {
 func cloneTimeResolvable[T core.Model, From, To types.Value](i *TimeResolvable[T, From]) *TimeResolvable[T, To] {
 	return &TimeResolvable[T, To]{
 		BaseFormFieldResolvable: i.BaseFormFieldResolvable.Copy(),
-		ModeConst:               i.ModeConst,
-		CustomConfigMap:         i.CustomConfigMap,
-		PrefixIconObj:           i.PrefixIconObj,
-		PostfixIconObj:          i.PostfixIconObj,
-		DisplayFormatStr:        i.DisplayFormatStr,
-		Time24HrBool:            i.Time24HrBool,
-		HasSecondsBool:          i.HasSecondsBool,
-		WeekNumbersBool:         i.WeekNumbersBool,
-		HasTimeBool:             i.HasTimeBool,
-		DefaultHourInt:          i.DefaultHourInt,
-		DefaultMinuteInt:        i.DefaultMinuteInt,
-		AllowInputBool:          i.AllowInputBool,
-		MaxDateT:                i.MaxDateT,
-		MinDateT:                i.MinDateT,
-		HourIncrementInt:        i.HourIncrementInt,
-		MinuteIncrementInt:      i.MinuteIncrementInt,
-		DisableMobileBool:       i.DisableMobileBool,
-		HideCalendarBool:        i.HideCalendarBool,
-		SetMode:                 i.SetMode,
+		TimeBlockResolvable:     i.TimeBlockResolvable.Clone(),
 	}
 }
 

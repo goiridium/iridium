@@ -46,3 +46,24 @@ func NewSelectBlockResolvable[Ctx context.CustomContext]() *SelectBlockResolvabl
 		MinCountInt:       tools.Resolvable[Ctx, int]{StaticValue: constants.SelectMinCount, IsStatic: true},
 	}
 }
+
+func (i *SelectBlockResolvable[Ctx]) Clone() *SelectBlockResolvable[Ctx] {
+	return &SelectBlockResolvable[Ctx]{
+		SearchableBool:               i.SearchableBool,
+		ScrollableBool:               i.ScrollableBool,
+		MultipleBool:                 i.MultipleBool,
+		PlaceholderStr:               i.PlaceholderStr,
+		NoResultsStr:                 i.NoResultsStr,
+		OptionsArr:                   i.OptionsArr,
+		GroupedOptionsArr:            i.GroupedOptionsArr,
+		NativeBool:                   i.NativeBool,
+		RemoteSearchDebounceMsInt:    i.RemoteSearchDebounceMsInt,
+		SearchResultsCallback:        i.SearchResultsCallback,
+		GroupedSearchResultsCallback: i.GroupedSearchResultsCallback,
+		OptionLabelFromValueCallback: i.OptionLabelFromValueCallback,
+		MaxCountInt:                  i.MaxCountInt,
+		MinCountInt:                  i.MinCountInt,
+		PrefixIconObj:                i.PrefixIconObj,
+		PostfixIconObj:               i.PostfixIconObj,
+	}
+}

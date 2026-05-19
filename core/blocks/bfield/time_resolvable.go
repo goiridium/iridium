@@ -39,3 +39,27 @@ func NewTimeBlockResolvable[Ctx context.CustomContext]() *TimeBlockResolvable[Ct
 		PrefixIconObj:   tools.Resolvable[Ctx, *icon.Icon]{IsStatic: true, StaticValue: constants.TimePrefixIcon},
 	}
 }
+
+func (i *TimeBlockResolvable[Ctx]) Clone() *TimeBlockResolvable[Ctx] {
+	return &TimeBlockResolvable[Ctx]{
+		ModeConst:          i.ModeConst,
+		CustomConfigMap:    i.CustomConfigMap,
+		PrefixIconObj:      i.PrefixIconObj,
+		PostfixIconObj:     i.PostfixIconObj,
+		DisplayFormatStr:   i.DisplayFormatStr,
+		Time24HrBool:       i.Time24HrBool,
+		HasSecondsBool:     i.HasSecondsBool,
+		WeekNumbersBool:    i.WeekNumbersBool,
+		HasTimeBool:        i.HasTimeBool,
+		DefaultHourInt:     i.DefaultHourInt,
+		DefaultMinuteInt:   i.DefaultMinuteInt,
+		AllowInputBool:     i.AllowInputBool,
+		MaxDateT:           i.MaxDateT,
+		MinDateT:           i.MinDateT,
+		HourIncrementInt:   i.HourIncrementInt,
+		MinuteIncrementInt: i.MinuteIncrementInt,
+		DisableMobileBool:  i.DisableMobileBool,
+		HideCalendarBool:   i.HideCalendarBool,
+		SetMode:            i.SetMode,
+	}
+}
