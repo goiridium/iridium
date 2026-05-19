@@ -57,6 +57,7 @@ func RegisterUserType[T core.Model]() {
 			components.RegisterSwitch[T]()
 			components.RegisterDateTime[T]()
 			components.RegisterRangeResolvers[T]()
+			components.RegisterColorResolvers[T]()
 			components.RegisterFileUploadResolvers[T]()
 			tabs.RegisterTabsResolvers[T]()
 			tabs.RegisterTabResolvers[T]()

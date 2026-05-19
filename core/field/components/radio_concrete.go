@@ -2,7 +2,7 @@ package components
 
 import (
 	"github.com/a-h/templ"
-	field2 "github.com/iridiumgo/iridium/core/blocks/field"
+	"github.com/iridiumgo/iridium/core/blocks/bfield"
 	"github.com/iridiumgo/iridium/core/rules"
 
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -13,13 +13,13 @@ import (
 
 type RadioConcrete struct {
 	*field.BaseFormFieldConcrete
-	*field2.RadioBlock
+	*bfield.RadioBlock
 }
 
 func NewRadioConcrete(name string) *RadioConcrete {
 	return &RadioConcrete{
 		BaseFormFieldConcrete: field.NewBaseFormFieldConcrete(name),
-		RadioBlock:            field2.NewRadioBlock(),
+		RadioBlock:            bfield.NewRadioBlock(),
 	}
 }
 

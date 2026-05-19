@@ -1,0 +1,69 @@
+package bfield
+
+import (
+	"github.com/iridiumgo/iridium-icons/icon"
+	"github.com/iridiumgo/iridium/core/blocks/bfield/constants"
+	"github.com/iridiumgo/iridium/core/collections"
+	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/core/tools"
+)
+
+type SelectBlockResolvable[Ctx context.CustomContext] struct {
+	SearchableBool               tools.Resolvable[Ctx, bool]
+	ScrollableBool               tools.Resolvable[Ctx, bool]
+	MultipleBool                 tools.Resolvable[Ctx, bool]
+	OptionsArr                   tools.Resolvable[Ctx, collections.IOrderedMap[string, string]]
+	GroupedOptionsArr            tools.Resolvable[Ctx, collections.IOrderedMap[string, collections.IOrderedMap[string, string]]]
+	NativeBool                   bool
+	RemoteSearchDebounceMsInt    tools.Resolvable[Ctx, uint]
+	PlaceholderStr               tools.Resolvable[Ctx, string]
+	NoResultsStr                 tools.Resolvable[Ctx, string]
+	NullableSingleBool           tools.Resolvable[Ctx, bool]
+	SearchResultsCallback        func(ctx *ctxForm.SelectSearch) (collections.IOrderedMap[string, string], error)
+	GroupedSearchResultsCallback func(ctx *ctxForm.SelectSearch) (collections.IOrderedMap[string, map[string]string], error)
+	OptionLabelFromValueCallback func(ctx Ctx, value string) (string, error)
+	SearchesRemoteBool           bool
+	MaxCountInt                  tools.Resolvable[Ctx, int]
+	MinCountInt                  tools.Resolvable[Ctx, int]
+	HasCustomKeyValidation       bool
+	PrefixIconObj                tools.Resolvable[Ctx, *icon.Icon]
+	PostfixIconObj               tools.Resolvable[Ctx, *icon.Icon]
+}
+
+func NewSelectBlockResolvable[Ctx context.CustomContext]() *SelectBlockResolvable[Ctx] {
+	return &SelectBlockResolvable[Ctx]{
+
+		RemoteSearchDebounceMsInt: tools.Resolvable[Ctx, uint]{StaticValue: 500, IsStatic: true},
+		OptionLabelFromValueCallback: func(ctx Ctx, value string) (string, error) {
+			return value, nil
+		},
+		OptionsArr:        tools.Resolvable[Ctx, collections.IOrderedMap[string, string]]{StaticValue: collections.NewOrderedMap[string, string](), IsStatic: true},
+		GroupedOptionsArr: tools.Resolvable[Ctx, collections.IOrderedMap[string, collections.IOrderedMap[string, string]]]{StaticValue: collections.NewOrderedMap[string, collections.IOrderedMap[string, string]](), IsStatic: true},
+		PlaceholderStr:    tools.Resolvable[Ctx, string]{StaticValue: constants.SelectPlaceholder, IsStatic: true},
+		NoResultsStr:      tools.Resolvable[Ctx, string]{StaticValue: constants.SelectNoResults, IsStatic: true},
+		MaxCountInt:       tools.Resolvable[Ctx, int]{StaticValue: constants.SelectMaxCount, IsStatic: true},
+		MinCountInt:       tools.Resolvable[Ctx, int]{StaticValue: constants.SelectMinCount, IsStatic: true},
+	}
+}
+
+func (i *SelectBlockResolvable[Ctx]) Clone() *SelectBlockResolvable[Ctx] {
+	return &SelectBlockResolvable[Ctx]{
+		SearchableBool:               i.SearchableBool,
+		ScrollableBool:               i.ScrollableBool,
+		MultipleBool:                 i.MultipleBool,
+		PlaceholderStr:               i.PlaceholderStr,
+		NoResultsStr:                 i.NoResultsStr,
+		OptionsArr:                   i.OptionsArr,
+		GroupedOptionsArr:            i.GroupedOptionsArr,
+		NativeBool:                   i.NativeBool,
+		RemoteSearchDebounceMsInt:    i.RemoteSearchDebounceMsInt,
+		SearchResultsCallback:        i.SearchResultsCallback,
+		GroupedSearchResultsCallback: i.GroupedSearchResultsCallback,
+		OptionLabelFromValueCallback: i.OptionLabelFromValueCallback,
+		MaxCountInt:                  i.MaxCountInt,
+		MinCountInt:                  i.MinCountInt,
+		PrefixIconObj:                i.PrefixIconObj,
+		PostfixIconObj:               i.PostfixIconObj,
+	}
+}

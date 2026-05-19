@@ -2,7 +2,7 @@ package components
 
 import (
 	"github.com/a-h/templ"
-	field2 "github.com/iridiumgo/iridium/core/blocks/field"
+	"github.com/iridiumgo/iridium/core/blocks/bfield"
 	"github.com/iridiumgo/iridium/core/rules"
 
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -12,7 +12,7 @@ import (
 
 type TextAreaConcrete struct {
 	*field.BaseFormFieldConcrete
-	*field2.TextAreaBlock
+	*bfield.TextAreaBlock
 }
 
 func (i *TextAreaConcrete) GetName() string {
@@ -22,7 +22,7 @@ func (i *TextAreaConcrete) GetName() string {
 func NewTextAreaConcrete(name string) *TextAreaConcrete {
 	return &TextAreaConcrete{
 		BaseFormFieldConcrete: field.NewBaseFormFieldConcrete(name),
-		TextAreaBlock:         field2.NewTextAreaBlock(),
+		TextAreaBlock:         bfield.NewTextAreaBlock(),
 	}
 }
 

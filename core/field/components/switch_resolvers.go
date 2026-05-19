@@ -4,7 +4,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/blocks/field"
+	"github.com/iridiumgo/iridium/core/blocks/bfield"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/field/attributes"
 	"github.com/iridiumgo/iridium/core/types"
@@ -20,7 +20,7 @@ func registerSwitch[T core.Model, Val types.Value]() {
 		func(ctx *ctxForm.Field[T], i *SwitchResolvable[T, Val]) (*SwitchConcrete, error) {
 			switchConcrete := &SwitchConcrete{
 				BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(ctx),
-				SwitchBlock: &field.SwitchBlock{
+				SwitchBlock: &bfield.SwitchBlock{
 					CheckBoxBool: i.CheckBoxBool.Get(ctx),
 				},
 			}

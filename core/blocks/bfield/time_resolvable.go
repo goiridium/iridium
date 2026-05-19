@@ -1,0 +1,65 @@
+package bfield
+
+import (
+	"time"
+
+	"github.com/iridiumgo/iridium-icons/icon"
+	"github.com/iridiumgo/iridium/core/blocks/bfield/constants"
+	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/field/components/config"
+	"github.com/iridiumgo/iridium/core/tools"
+)
+
+type TimeBlockResolvable[Ctx context.CustomContext] struct {
+	ModeConst          tools.Resolvable[Ctx, config.FlatpickrMode]
+	CustomConfigMap    tools.Resolvable[Ctx, map[string]any]
+	PrefixIconObj      tools.Resolvable[Ctx, *icon.Icon]
+	PostfixIconObj     tools.Resolvable[Ctx, *icon.Icon]
+	DisplayFormatStr   tools.Resolvable[Ctx, string]
+	Time24HrBool       tools.Resolvable[Ctx, bool]
+	HasSecondsBool     tools.Resolvable[Ctx, bool]
+	WeekNumbersBool    tools.Resolvable[Ctx, bool]
+	HasTimeBool        tools.Resolvable[Ctx, bool]
+	DefaultHourInt     tools.Resolvable[Ctx, uint]
+	DefaultMinuteInt   tools.Resolvable[Ctx, uint]
+	AllowInputBool     tools.Resolvable[Ctx, bool]
+	HideCalendarBool   tools.Resolvable[Ctx, bool]
+	MaxDateT           tools.Resolvable[Ctx, *time.Time]
+	MinDateT           tools.Resolvable[Ctx, *time.Time]
+	DisableMobileBool  tools.Resolvable[Ctx, bool]
+	HourIncrementInt   tools.Resolvable[Ctx, uint]
+	MinuteIncrementInt tools.Resolvable[Ctx, uint]
+	SetMode            bool
+}
+
+func NewTimeBlockResolvable[Ctx context.CustomContext]() *TimeBlockResolvable[Ctx] {
+	return &TimeBlockResolvable[Ctx]{
+		ModeConst:       tools.Resolvable[Ctx, config.FlatpickrMode]{IsStatic: true, StaticValue: constants.TimeMode},
+		CustomConfigMap: tools.Resolvable[Ctx, map[string]any]{IsStatic: true, StaticValue: make(map[string]any)},
+		PrefixIconObj:   tools.Resolvable[Ctx, *icon.Icon]{IsStatic: true, StaticValue: constants.TimePrefixIcon},
+	}
+}
+
+func (i *TimeBlockResolvable[Ctx]) Clone() *TimeBlockResolvable[Ctx] {
+	return &TimeBlockResolvable[Ctx]{
+		ModeConst:          i.ModeConst,
+		CustomConfigMap:    i.CustomConfigMap,
+		PrefixIconObj:      i.PrefixIconObj,
+		PostfixIconObj:     i.PostfixIconObj,
+		DisplayFormatStr:   i.DisplayFormatStr,
+		Time24HrBool:       i.Time24HrBool,
+		HasSecondsBool:     i.HasSecondsBool,
+		WeekNumbersBool:    i.WeekNumbersBool,
+		HasTimeBool:        i.HasTimeBool,
+		DefaultHourInt:     i.DefaultHourInt,
+		DefaultMinuteInt:   i.DefaultMinuteInt,
+		AllowInputBool:     i.AllowInputBool,
+		MaxDateT:           i.MaxDateT,
+		MinDateT:           i.MinDateT,
+		HourIncrementInt:   i.HourIncrementInt,
+		MinuteIncrementInt: i.MinuteIncrementInt,
+		DisableMobileBool:  i.DisableMobileBool,
+		HideCalendarBool:   i.HideCalendarBool,
+		SetMode:            i.SetMode,
+	}
+}

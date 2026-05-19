@@ -60,6 +60,11 @@ func FormSwitch(name string) *components.SwitchResolvable[{{.QualifiedTypeName}}
 	return components.NewSwitchResolvable[{{.QualifiedTypeName}},bool](name)
 }
 
+// FormColorPicker displays a native colour selector on the form. 
+func FormColorPicker(name string) *components.ColorResolvable[{{.QualifiedTypeName}}, string] {
+	return components.NewColorResolvable[{{.QualifiedTypeName}}, string](name)
+}
+
 // FormTime is a date/time picker.
 func FormTime(name string) *components.TimeResolvable[{{.QualifiedTypeName}}, time.Time] {
 	return components.NewTimeResolvable[{{.QualifiedTypeName}}, time.Time](name)

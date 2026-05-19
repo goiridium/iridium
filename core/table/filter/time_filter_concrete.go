@@ -6,7 +6,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/blocks/field"
+	"github.com/iridiumgo/iridium/core/blocks/bfield"
 	config2 "github.com/iridiumgo/iridium/core/field/components/config"
 	"github.com/iridiumgo/iridium/core/table/filter/config"
 )
@@ -14,14 +14,14 @@ import (
 type TimeFilterConcrete[T core.Model, Query any] struct {
 	*UniversalFilter[T, Query]
 	*FilterField
-	*field.TimeBlock
+	*bfield.TimeBlock
 }
 
 func NewTimeFilterConcrete[T core.Model, Query any](name string) *TimeFilterConcrete[T, Query] {
 	return &TimeFilterConcrete[T, Query]{
 		UniversalFilter: NewUniversalFilter[T, Query](name),
 		FilterField:     NewFilterField(name),
-		TimeBlock:       field.NewTimeBlock(),
+		TimeBlock:       bfield.NewTimeBlock(),
 	}
 }
 
