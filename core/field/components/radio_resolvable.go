@@ -85,25 +85,9 @@ func (r *RadioResolvable[T, Val]) OptionsUnorderedFn(fn func(ctx *ctxForm.Field[
 }
 
 func (r *RadioResolvable[T, Val]) Copy() field.IFormFieldResolvable[T] {
-	var options tools.Resolvable[*ctxForm.Field[T], collections.IOrderedMap[string, string]]
-	var descriptions tools.Resolvable[*ctxForm.Field[T], map[string]string]
-	if r.OptionsArr.IsStatic {
-		options = tools.Resolvable[*ctxForm.Field[T], collections.IOrderedMap[string, string]]{StaticValue: r.OptionsArr.StaticValue.DeepCopy(), IsStatic: true}
-	} else {
-		options = r.OptionsArr
-	}
-	if r.DescriptionsArr.IsStatic {
-		// TODO - write map copy method
-		descriptions = tools.Resolvable[*ctxForm.Field[T], map[string]string]{StaticValue: r.DescriptionsArr.StaticValue, IsStatic: true}
-	} else {
-		descriptions = r.DescriptionsArr
-	}
 	return &RadioResolvable[T, Val]{
 		BaseFormFieldResolvable: r.BaseFormFieldResolvable.Copy(),
-		OptionsArr:              options,
-		OptionAttributes:        r.OptionAttributes,
-		DescriptionsArr:         descriptions,
-		GroupedBool:             r.GroupedBool,
+		RadioBlockResolvable:    r.RadioBlockResolvable.Clone(),
 	}
 }
 

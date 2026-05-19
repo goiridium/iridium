@@ -34,3 +34,19 @@ func NewInputBlockResolvable[Ctx context.CustomContext]() *InputBlockResolvable[
 		MinValueFlt:    tools.Resolvable[Ctx, float64]{StaticValue: constants.TextMinValue, IsStatic: true},
 	}
 }
+func (s *InputBlockResolvable[Ctx]) Clone() *InputBlockResolvable[Ctx] {
+	return &InputBlockResolvable[Ctx]{
+		TextStr:          s.TextStr,
+		PostfixIconObj:   s.PostfixIconObj,
+		PrefixIconObj:    s.PrefixIconObj,
+		TypeStr:          s.TypeStr,
+		ModeStr:          s.ModeStr,
+		NumericStepFlt:   s.NumericStepFlt,
+		AutoCompleteBool: s.AutoCompleteBool,
+		MaxValueFlt:      s.MaxValueFlt,
+		MinValueFlt:      s.MinValueFlt,
+		MaxLengthInt:     s.MaxLengthInt,
+		MinLengthInt:     s.MinLengthInt,
+		PlaceholderStr:   s.PlaceholderStr,
+	}
+}

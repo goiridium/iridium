@@ -101,12 +101,7 @@ func (i *TextAreaResolvable[T, Val]) Resolve(ctx *ctxForm.Field[T]) field.IField
 func (i *TextAreaResolvable[T, Val]) Copy() field.IFormFieldResolvable[T] {
 	return &TextAreaResolvable[T, Val]{
 		BaseFormFieldResolvable: i.BaseFormFieldResolvable.Copy(),
-		PlaceholderStr:          i.PlaceholderStr,
-		ResizeableBool:          i.ResizeableBool,
-		MaxLengthInt:            i.MaxLengthInt,
-		MinLengthInt:            i.MinLengthInt,
-		SpellCheckBool:          i.SpellCheckBool,
-		RowsInt:                 i.RowsInt,
+		TextAreaBlockResolvable: i.TextAreaBlockResolvable.Clone(),
 	}
 }
 
